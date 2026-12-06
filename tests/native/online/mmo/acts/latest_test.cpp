@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/acts/latest.h: a reader never sees half a write while a writer thread publishes. An odd counter and a
 // block never written are refused. The velocity comes from samples at least 100 ms apart.
 #include "online/mmo/acts/latest.h"
@@ -9,7 +9,7 @@
 #include <cstdio>
 #include <thread>
 
-using namespace coop::mmo::acts;
+using namespace sbo::mmo::acts;
 
 int main() {
   { // reader_never_sees_half_write

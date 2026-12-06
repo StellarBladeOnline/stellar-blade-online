@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A roster row on SB's menu stage (characters/stage.lua) over a fake BP_Studio_GameMenu_C: each row puts its body,
 -- face, hair and hidden parts on the stage EVE's components, a row's hair without the hair materials SB's dressing put
 -- on EVE's fringe; EVE's entry and off give back exactly what the stage had;
@@ -15,9 +15,9 @@
 -- the show played each tick while our entry is on, the shown row's hair bodies held kinematic and reset at off, a first tick with the stage still entered leaves it, a missing
 -- export logged once. The stage is found again by its name, not by a walk, while it holds that address; a gone stage
 -- is walked for anew; two stages in the player's world refuse; one in another world is passed over. The hook works on
--- its context's stage only. A leave answered off while entered calls o.stuck once. Then the wiring: coop character
+-- its context's stage only. A leave answered off while entered calls o.stuck once. Then the wiring: sbo character
 -- stage, the hook's M.off_modules check.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={GetPlayer=function() return nil end}
 FName=function(x) return x end
 -- characters/size.lua writes the shared skeleton: any read of it here fails the test.
@@ -192,7 +192,7 @@ for _,id in ipairs(Roster.list) do
     local s=w.studio
     local before=looks(s)
     local ok,line=w.st.show(id)
-    assert(ok and line==row.name..' is on the menu stage. coop character stage off gives EVE back.',id..': '..line)
+    assert(ok and line==row.name..' is on the menu stage. sbo character stage off gives EVE back.',id..': '..line)
     assert(path(s.MeshBody)==row.body,id..' body')
     assert(s.MeshBody.AnimClass.path==STUDIO_ANIM and not touched(w,'MeshBody:anim'),id..': the studio AnimBP stays')
     assert((s.MeshBody.PhysicsAssetOverride and s.MeshBody.PhysicsAssetOverride.path)==row.physics,
@@ -435,7 +435,7 @@ assert(w.st.pose() and #w.still==0,'No row shown: nothing stilled')
 local function dll(w)
     local d={answer={enter=2,leave=6,state=8},calls={}}
     w.native=function(name)
-        local which=name:match('^coop_stage_(%a+)$')
+        local which=name:match('^sbo_stage_(%a+)$')
         if not which or d.missing then return nil,'not exported' end
         return function(...)
             assert(select('#',...)==8,name..': 8 arguments, the most it hands back')
@@ -449,7 +449,7 @@ w=world()
 local d=dll(w)
 for n,want in pairs({[3]='the menu stage is busy: SB is entering or leaving it, try again',
     [4]='no menu stage in this map: it waits for the next map',
-    [5]='the native part refused the menu stage (not the pinned game build, coop off, or after its fault)'}) do
+    [5]='the native part refused the menu stage (not the pinned game build, sbo off, or after its fault)'}) do
     d.answer.enter=n
     ok,line=w.st.enter()
     assert(not ok and line==want,tostring(line))
@@ -457,7 +457,7 @@ end
 assert(w.Stage.MISSING=='no menu stage in this map: it waits for the next map')
 d.answer.enter=1
 ok,line=w.st.enter()
-assert(ok and line=='The menu stage is on. coop character stage off closes it.',line)
+assert(ok and line=='The menu stage is on. sbo character stage off closes it.',line)
 -- A leave answered wait: asked again at each tick until the DLL answers leaving.
 d.answer.leave,d.answer.state=7,1
 ok,line=w.st.leave()
@@ -521,7 +521,7 @@ d=dll(w)
 s=w.studio
 local leave_saw
 w.native=function(name)
-    if name~='coop_stage_leave' then return nil,'not exported' end
+    if name~='sbo_stage_leave' then return nil,'not exported' end
     return function() leave_saw=path(s.MeshBody); return 1,2,3,4,5,6 end
 end
 assert(w.st.show('kaya'))
@@ -530,7 +530,7 @@ assert(ok and line=='EVE is on the menu stage. The menu stage closes.',line)
 assert(leave_saw==EVE_BODY,'EVE back before the leave')
 -- The DLL's enter on a stage whose EVE SB has not dressed (entered from the DLL, not through SB's menu: her body,
 -- face, fringe and ponytail empty). Its dressing (FUN_141cab890, faked: her suit, face and hair, then SB's
--- NotifyBP_SetupTarget) runs inside coop_stage_enter. The creator shows its first row before the enter: the row stays
+-- NotifyBP_SetupTarget) runs inside sbo_stage_enter. The creator shows its first row before the enter: the row stays
 -- over the dressing, EVE's entry gives the dressed look back, never the empty one, and asks the dressing again.
 w=world()
 s=w.studio
@@ -550,7 +550,7 @@ local function dress()
 end
 local asked={}
 w.native=function(name)
-    local which=name:match('^coop_stage_(%a+)$')
+    local which=name:match('^sbo_stage_(%a+)$')
     return function()
         asked[#asked+1]=which
         if which=='enter' then dress(); return 1,2 end
@@ -585,9 +585,9 @@ d=dll(w)
 d.missing=true
 assert(not w.st.enter())
 ok,line=w.st.enter()
-assert(not ok and line=='the native part has no coop_stage_enter',line)
+assert(not ok and line=='the native part has no sbo_stage_enter',line)
 said=0
-for _,l in ipairs(w.log) do if l:find('has no coop_stage_enter',1,true) then said=said+1 end end
+for _,l in ipairs(w.log) do if l:find('has no sbo_stage_enter',1,true) then said=said+1 end end
 assert(said==1,'One log line')
 
 -- The lookup: one walk, then the stage by its name while it holds that address. Our entry's show at each tick walks no
@@ -645,7 +645,7 @@ assert(w.stuck==1,'The tick finds the stage off while entered')
 w.st.tick()
 assert(w.stuck==1,'Once')
 
--- The wiring: coop character stage <id>|eve|off reaches the stage; the hook checks M.off_modules first.
+-- The wiring: sbo character stage <id>|eve|off reaches the stage; the hook checks M.off_modules first.
 w=world()
 s=w.studio
 local hooked={}
@@ -654,7 +654,7 @@ local shown={}
 local M={off_modules={},print=function() end,tell=function(build) shown[#shown+1]=build(require('ui.text').en) end}
 local wired=require('characters.wiring').new(M)
 ok,line=wired.character('stage','lily')
-assert(ok and line=='Lily is on the menu stage. coop character stage off gives EVE back.',line)
+assert(ok and line=='Lily is on the menu stage. sbo character stage off gives EVE back.',line)
 assert(#hooked==1 and hooked[1][1]=='/Game/GameDesign/Level/Studio/BP_Studio_GameMenu.BP_Studio_GameMenu_C:NotifyBP_SetupTarget')
 s.MeshBody.SkeletalMesh=LoadAsset(EVE_BODY)
 M.off_modules.characters=true
@@ -666,7 +666,7 @@ assert(path(s.MeshBody)==Roster.get('lily').body,'characters on: Lily shown agai
 ok,line=wired.character('stage','nobody')
 assert(not ok and line=='no character nobody',line)
 ok,line=wired.character('stage')
-assert(not ok and line=='Use: coop character stage <name>|eve|on|off',line)
+assert(not ok and line=='Use: sbo character stage <name>|eve|on|off',line)
 ok,line=wired.character('stage','off')
 assert(ok and line=='EVE is on the menu stage.',line)
 assert(path(s.MeshBody)==EVE_BODY,'EVE back')
@@ -739,7 +739,7 @@ w.st.title(function(which) titled[#titled+1]=which; return which=='enter' and 'e
 assert(w.st.titled())
 w.st.tick() -- The creator view's enter ticks the stage first.
 ok,line=w.st.enter()
-assert(ok and line=='The menu stage is on. coop character stage off closes it.',line)
+assert(ok and line=='The menu stage is on. sbo character stage off closes it.',line)
 assert(w.st.show('kaya') and w.st.show('eve'))
 ok=w.st.close()
 assert(ok and table.concat(titled,',')=='state,enter,leave',table.concat(titled,','))

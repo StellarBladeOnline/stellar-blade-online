@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/story_lines.py: the story lines of docs/dev/story-dump.md from parsed saves held in memory and from saves
 written into a temporary folder, their digest, and the snapshot, diff, digest, digest-lines and compare commands. The
 expected lines of story_case.json are in story_case.txt, which tests/lua/story/together/snapshot_test.lua holds the
@@ -207,8 +207,8 @@ with tempfile.TemporaryDirectory() as tmp:
     assert run('diff', a, c)[:2] == (0, '\n'.join(save_read.diff(L.story(case), L.story(changed))) + '\n')
     assert run('digest', a) == (0, digest + '\n', '') and run('digest', b) == (0, digest + '\n', '')
     # A dump as the game writes it: comment lines, blank lines, CRLF ends, the lines in another order.
-    dump = tmp / 'StellarCoopStory.txt'
-    dump.write_bytes(('# coop story dump\r\n\r\n' + '\r\n'.join(reversed(expected)) + '\r\n  \r\n').encode())
+    dump = tmp / 'sbo-story-dump.txt'
+    dump.write_bytes(('# sbo story dump\r\n\r\n' + '\r\n'.join(reversed(expected)) + '\r\n  \r\n').encode())
     assert run('digest-lines', dump) == (0, digest + '\n', '')
     assert run('compare', a, dump) == (0, f'save {digest} {len(expected)} lines\ndump {digest} {len(expected)} lines\n'
                                           'same story: every line matches\n', '')

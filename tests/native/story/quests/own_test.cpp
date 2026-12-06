@@ -1,13 +1,13 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The mod's own quests in the quest unit (story/quests/own.h) against fake memory laid out like the pinned build: the
 // logic, world and manager globals, the unit's ID map with its allocation bits (inline, or on the heap past 128 slots),
-// quest objects with their groups, containers and tasks. Covered: nothing read off a co-op save, on SB's logic thread,
+// quest objects with their groups, containers and tasks. Covered: nothing read off a coop save, on SB's logic thread,
 // before the world or manager exist (the unit getter never called then) or with a stale slot; none, held (state,
 // active group, its first task's state) and Quest_Epic_12 seen; the prologue (164) and Quest_Epic_11 (24, its state and
 // active group) read beside On Time (163); Quest_Sub_005's state (in progress, complete, absent, or an object that is
-// no quest); the acquire of either quest once (refused when held or when SB says false, never off a co-op save); the
+// no quest); the acquire of either quest once (refused when held or when SB says false, never off a coop save); the
 // first task's Complete only in progress at the asked group with its task in progress, in that group, through a task
 // vtable whose +0x60 is SB's Complete (or the one that ends children), never another; each ask word's one call (watch
 // none, acquire and prologue their quest, complete, talked, zone4 and tell their fixed group, next the active one);
@@ -21,7 +21,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::quest;
+using namespace sbo::quest;
 using own::acquire;
 using own::Answer;
 using own::complete;
@@ -160,7 +160,7 @@ void epic11(Game &g, int32_t state, int32_t active) {
 } // namespace
 
 int main() {
-  // Off a co-op save, nothing is read and the getter is never called; none on a co-op save with other quests.
+  // Off a coop save, nothing is read and the getter is never called; none on a coop save with other quests.
   {
     Game g = game({{3, 0x40000}, {9, 0x41000}});
     assert(look(g, kBase, kMain).held == Held::unread && g.units == 0);
@@ -235,7 +235,7 @@ int main() {
     g.put(kUnit + kMapBitsHeap, uint64_t(0)); // 140 slots with inline bits: implausible, unread.
     assert(look(g, kBase, kCoopSlot).held == Held::unread);
   }
-  // The acquire: on a co-op save only, once, with the unit's manager and owner and our ID; refused when held or when
+  // The acquire: on a coop save only, once, with the unit's manager and owner and our ID; refused when held or when
   // SB says false.
   {
     Game g = game({{3, 0x40000}});

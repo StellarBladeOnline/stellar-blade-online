@@ -1,29 +1,29 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The shared fight's worker side: the gates, same-place enemies' asks and pass, the spawn filter's hook and fight_pass;
 // and the rows' asks and log (rows/rows.h's batches), whose game-thread calls share the take-over's gate.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
-// coop fight pilot probe|on|off|status|test <how far>|test target|test exec. probe: while on, same-place enemies' lines
-// this side sends go to coop-fight.log; on: our same_place on now (the co-op menu's row; as host, the guest hears it),
-// and a pilot off lifted; off: the probe off and same-place enemies off on this side until the next coop fight on,
+// sbo fight pilot probe|on|off|status|test <how far>|test target|test exec. probe: while on, same-place enemies' lines
+// this side sends go to sbo-fight.log; on: our same_place on now (the SBO menu's row; as host, the guest hears it),
+// and a pilot off lifted; off: the probe off and same-place enemies off on this side until the next sbo fight on,
 // probe, record or replay, or pilot on (each drawn copy goes back to the game, and the host tells her); status: the
-// pilot line, and the stats lines at the next pass; test: how far the drawn side goes from now on, until coop fight on;
+// pilot line, and the stats lines at the next pass; test: how far the drawn side goes from now on, until sbo fight on;
 // test target: SB's force target once, on the first enemy this side owns (game/pilot.h's Taker::test); test exec: the
 // first frozen copy this side draws loses its balance at the job's next turn, so it can be taken down
 // (Engine::exec_test); test bstart|phase|finish|summon: stage 5's solo probes at the job's next turn, only while a
 // replay runs (Engine::boss_test).
 bool pilot_stats_now = false;
-std::string ask_pilot(const coop::Request &request) {
+std::string ask_pilot(const sbo::Request &request) {
   switch (request.pilot) {
   case PilotAsk::off: {
     const bool probe = pilot_probe.exchange(false);
     fight_engine.pilot_off(true);
-    return std::string("same-place enemies off until the next coop fight on (every drawn copy goes back to the "
+    return std::string("same-place enemies off until the next sbo fight on (every drawn copy goes back to the "
                        "game)") +
            (probe ? "; pilot probe off" : "");
   }
@@ -42,7 +42,7 @@ std::string ask_pilot(const coop::Request &request) {
   if (!pinned)
     return std::string(what) + " refused: " + engine_reason;
   if (blocked)
-    return std::string(what) + " refused: coop off";
+    return std::string(what) + " refused: sbo off";
   if (pilot_faulted)
     return std::string(what) + " refused: same-place enemies stopped for this run (a fault)";
   if (request.pilot == PilotAsk::on) {
@@ -54,33 +54,33 @@ std::string ask_pilot(const coop::Request &request) {
   if (request.pilot == PilotAsk::target) {
     pilot_target_ask = true;
     return "pilot test target: the game's force target on the first enemy this side owns, toward our EVE, at the next "
-           "frame (only in net mode 0 with no logic task in flight); coop-link.log says what it did, then the enemy's "
+           "frame (only in net mode 0 with no logic task in flight); sbo-link.log says what it did, then the enemy's "
            "target, aggro level and detect result each time they change for a second";
   }
   if (request.pilot == PilotAsk::exec) {
     fight_engine.exec_test();
     return "pilot test exec: at the job's next turn, the first frozen copy this side draws loses its balance; take it "
-           "down while it is groggy. coop-link.log says what the job did (fight pilot test exec ...), then fight exec "
+           "down while it is groggy. sbo-link.log says what the job did (fight pilot test exec ...), then fight exec "
            "lines for the takedown and pilot released and converged lines for the copy";
   }
   if (request.pilot >= PilotAsk::bstart) {
     static const char *const kSay[] = {
         ("the frozen boss copy nearest our EVE gets the host's boss start (SetBattleMode, once while it stays in "
-         "battle mode, which it leaves 10 s later: no host repeats it); coop-link.log says its battle mode, "
+         "battle mode, which it leaves 10 s later: no host repeats it); sbo-link.log says its battle mode, "
          "first-time latch, on-battle flag, states 30 and 39 and AI task before, then each change for 1 s (fight "
-         "pilot test bstart ...). From the next coop fight replay until coop fight on, boss copies get no "
+         "pilot test bstart ...). From the next sbo fight replay until sbo fight on, boss copies get no "
          "BattleMode_5s"),
         ("the frozen boss copy nearest our EVE gets its first phase row it lacks, then 5 s later the dispel of its "
-         "floor, as the host's phase lines would bring them; coop-link.log says each line, stat 107 and the rows the "
+         "floor, as the host's phase lines would bring them; sbo-link.log says each line, stat 107 and the rows the "
          "game took (fight pilot test phase ...)"),
         ("the frozen boss copy nearest our EVE is held at 1 HP for 10 s, then gets the host's HP back; hit it once "
-         "only after a line shows state27=1. coop-link.log says each change of its HP, DeathReady, FinishReady and "
+         "only after a line shows state27=1. sbo-link.log says each change of its HP, DeathReady, FinishReady and "
          "states 27 and 3 (fight pilot test finish ...)"),
         ("a DollHead summon 3 m ahead of our EVE under key 4026531841:0, with its row's effects and our freeze "
-         "(removed at once if the game refuses it); coop-link.log says each change for 10 s (fight pilot test summon "
-         "...); it goes 3 s later, or at coop fight off")};
+         "(removed at once if the game refuses it); sbo-link.log says each change for 10 s (fight pilot test summon "
+         "...); it goes 3 s later, or at sbo fight off")};
     if (!fight_worker.replaying())
-      return std::string(what) + " refused: only while coop fight replay runs";
+      return std::string(what) + " refused: only while sbo fight replay runs";
     fight_engine.boss_test(request.pilot);
     return std::string(what) + ": at the job's next turn, " +
            kSay[uint8_t(request.pilot) - uint8_t(PilotAsk::bstart)];
@@ -94,20 +94,20 @@ std::string ask_pilot(const coop::Request &request) {
         "all of it (freeze, movement component, root, speed, velocity and Show replay)"};
     pilot_test = uint8_t(request.test);
     return std::string("pilot test: the copies this side draws get ") + kSay[uint8_t(request.test)] +
-           " until coop fight on; coop record with coop fight record as host, then coop replay with coop fight "
+           " until sbo fight on; sbo record with sbo fight record as host, then sbo replay with sbo fight "
            "replay, plays them from a recording";
   }
   if (pilot_probe.exchange(true))
     return "pilot probe is already on";
   return "pilot probe on: the SBE and show lines of the enemies this side owns, the lines it takes from her and how it "
-         "drives the copies it draws go to coop-fight.log (a line a second each) while the shared fight runs (alone: "
-         "coop fight record, as host)";
+         "drives the copies it draws go to sbo-fight.log (a line a second each) while the shared fight runs (alone: "
+         "sbo fight record, as host)";
 }
 
 // Same-place enemies' output at each worker pass: the newest SBE and the show lines the game thread captured. Those
 // for her go to her while the shared fight runs on (SBE on channel 1 unreliable, the lines on channel 2 reliable) and
-// into a recording being made (coop record). Her show lines among this pass's channel 2 lines go to the drawn side.
-// While same-place enemies run (PHASE11-STAGE3 7 rule 13), and at once for coop fight pilot status, coop-fight.log
+// into a recording being made (sbo record). Her show lines among this pass's channel 2 lines go to the drawn side.
+// While same-place enemies run (PHASE11-STAGE3 7 rule 13), and at once for sbo fight pilot status, sbo-fight.log
 // gets a stats line a second (the pilot line, the capture's counts, the bytes a second both ways) and the drawn side's
 // counts when they moved. With the probe, also each line out and in, and the stats line carries the newest SBE. A
 // fault is logged once.
@@ -131,8 +131,8 @@ void pilot_pass(uint64_t now_ms, bool linked, const std::vector<std::string> &li
                   fault_in_dll(pilot_fault_rva)
                       ? "the drawn copies are put back and let go"
                       : "the drawn copies are let go, and those the drive moved keep their movement component off "
-                        "and our speed override until they leave the map (a fault outside StellarCoop.dll gets no "
-                        "second call)");
+                        "and our speed override until they leave the map (a fault outside StellarBladeOnline.dll gets "
+                        "no second call)");
     say(text);
   }
   uint8_t sbe[pilot::kMaxSbe];
@@ -225,7 +225,7 @@ void pilot_pass(uint64_t now_ms, bool linked, const std::vector<std::string> &li
   else
     trace_fight(std::string("pilot probe: no SBE in the last second: ") +
                 (pilot_owned ? "the enemies this side owns were not found"
-                             : "no enemy this side owns (only coop fight on or record pairs enemies)") + tail);
+                             : "no enemy this side owns (only sbo fight on or record pairs enemies)") + tail);
   pilot_last_size = 0;
   const uint64_t moved = drive.frames + drive.unresolved + drive.sbe + drive.sbe_refused + drive.lines +
                          drive.lines_refused + drive.not_drawn + pilot_in_bad + pilot_in_lost;
@@ -252,7 +252,7 @@ void pilot_pass(uint64_t now_ms, bool linked, const std::vector<std::string> &li
 }
 } // namespace
 
-std::string ask_fight(const coop::Request &request, int marker) {
+std::string ask_fight(const sbo::Request &request, int marker) {
   if (request.fight == Fight::pilot)
     return ask_pilot(request);
   // A refused on leaves a running test as it is.
@@ -266,7 +266,7 @@ std::string ask_fight(const coop::Request &request, int marker) {
 
 std::string fight_status() { return fight_worker.detail(); }
 
-// coop-status.txt's pilot line: "pilot=refused why=<why>" off the pinned build or after coop off, "pilot=stopped" after
+// sbo-status.txt's pilot line: "pilot=refused why=<why>" off the pinned build or after sbo off, "pilot=stopped" after
 // the pilot's latch, else the shared fight's word (Worker::pilot: "on piloted=<n>", to which " owned=<n> drawn=<n>"
 // is added, "off why=<word>" or "stopped"),
 // with " probe=on" while the probe runs and " test=<freeze|cmc|drive>" while a test holds the drawn side back, before
@@ -275,7 +275,7 @@ std::string pilot_status() {
   if (!game_pinned)
     return "pilot=refused why=" + engine_reason;
   if (blocked)
-    return "pilot=refused why=coop off";
+    return "pilot=refused why=sbo off";
   if (pilot_faulted)
     return "pilot=stopped";
   static const char *const kTests[] = {"freeze", "cmc", "drive", "replay"};
@@ -296,7 +296,7 @@ namespace {
 // otherwise; the consumer of its delayed queue (FUN_141c1df70) always calls through the slot; neither has a CFG check.
 // So one aligned 8-byte store into the slot routes both call sites through filter_execute from then on, and no
 // instruction byte of the game changes. The worker makes it once a run, by a compare-and-swap from Execute only, and
-// undoes it at coop off and after a fault in the hook, by a compare-and-swap from our hook only: another mod's value
+// undoes it at sbo off and after a fault in the hook, by a compare-and-swap from our hook only: another mod's value
 // is never overwritten. The DLL is pinned (never unloaded), so a thread still inside the hook after the undo is safe.
 constexpr uint64_t kSpawnSlot = 0x145c15ea0, kExecute = 0x141c11ce0, kRowByName = 0x141a9b690;
 // SpawnRequest: its row's name (an FName, +0x28) and the SpawnIndex byte Execute passes NewActor (+0x30); the
@@ -346,7 +346,7 @@ uint64_t filter_key(const uint8_t *request) {
   }
 }
 // The slot's target once swapped, on whichever thread SB spawns from: Execute, as SB would call it, unless the gate is
-// open (fight::Engine::filtering: the guest's session asked with filter, or coop fight spawn probe) and the engine's
+// open (fight::Engine::filtering: the guest's session asked with filter, or sbo fight spawn probe) and the engine's
 // table holds the request's key. That request gets null, which every caller takes (the immediate path returns it,
 // the delayed one ignores it), and is counted and pushed for the log. Execute reads RCX only, so a one-argument hook
 // forwards all it needs; it runs outside the guard, so a fault inside the game's own code is never taken for ours.
@@ -368,7 +368,7 @@ void *filter_execute(void *request) {
 const char kSlotName[] = "0x145c15ea0";
 uint64_t execute_address() { return base + (kExecute - game::kImageBase); }
 uint64_t hook_address() { return reinterpret_cast<uintptr_t>(&filter_execute); }
-// Once a run, on the worker thread, when the gate first opens on the pinned build before coop off and before a fault
+// Once a run, on the worker thread, when the gate first opens on the pinned build before sbo off and before a fault
 // of the hook: the slot swapped from Execute to the hook. A slot that holds anything else (another mod's hook) is
 // refused and never written.
 void filter_install() {
@@ -387,8 +387,8 @@ void filter_install() {
     say("spawn filter refused: " + std::string(kSlotName) + " holds " + slot_value(held) +
         ", not the game's Execute (another mod's hook?); left as it is, every spawn goes on as without the filter");
 }
-// The slot back to Execute by a compare-and-swap from our hook only, at coop off and after a fault of the hook. If the
-// swap cannot be made, the hook stays and passes every request on: the gate is shut at coop off, and the latch after
+// The slot back to Execute by a compare-and-swap from our hook only, at sbo off and after a fault of the hook. If the
+// swap cannot be made, the hook stays and passes every request on: the gate is shut at sbo off, and the latch after
 // a fault.
 void filter_undo(const char *why) {
   if (filter_state != Filter::on)
@@ -445,18 +445,18 @@ void filter_pass() {
 }
 } // namespace
 
-// coop lion's, coop gardener fight's, coop tendril fight's, the shop's Shock Bolt's, coop mxiii's eight, the Night
+// sbo lion's, sbo gardener fight's, sbo tendril fight's, the shop's Shock Bolt's, sbo mxiii's eight, the Night
 // Operation shop's, Lily's signal's and the hall lobbies' rows (Lua's lion rows, gardener rows, tendril rows, bolt rows, mxiii rows, shop
 // rows, signal rows, mxspawn rows, mxenv rows, mxupper rows, mxmiddle rows, mxlower rows, mxnames rows, mxlily rows, mxrecords rows and halls rows requests): the addresses of
 // the tables that batch writes (0 for the others) for the game thread, which adds that batch's rows at the first frame
-// its gate holds. An ask it has not taken yet is replaced. Refused off the pinned build, after coop off and after the
+// its gate holds. An ask it has not taken yet is replaced. Refused off the pinned build, after sbo off and after the
 // rows' fault; once every row of a batch is in, nothing more is asked of it (the rows stay for the game run).
-std::string ask_rows(const coop::Request &request) {
+std::string ask_rows(const sbo::Request &request) {
   RowsJob &j = *kJobs[request.batch < kRowWordCount ? request.batch : 0];
   const std::string word = j.batch.word, n = std::to_string(j.batch.count);
   if (!game_pinned || blocked || lion_faulted)
     return word + " rows refused: " +
-           (blocked        ? std::string("coop off")
+           (blocked        ? std::string("sbo off")
             : lion_faulted ? std::string("the rows stopped for this run (a fault)")
                            : engine_reason);
   uint32_t asks = 0;
@@ -535,7 +535,7 @@ void lion_pass() {
 } // namespace
 
 bool fight_pass(uint64_t now_ms, bool linked, bool hosting, int marker, const std::vector<std::string> &lines,
-                bool (*send)(const std::string &, bool), coop::Life mate, uint64_t partner,
+                bool (*send)(const std::string &, bool), sbo::Life mate, uint64_t partner,
                 const std::vector<uint32_t> &qte_ended, bool together) {
   fight_send = send;
   lion_pass(); // The rows' answers, logged here at every pass whatever the fight does.
@@ -573,6 +573,6 @@ bool fight_pass(uint64_t now_ms, bool linked, bool hosting, int marker, const st
   return fight_engine.on();
 }
 
-std::vector<coop::boss_rows::Owner> fight_qte_owners() { return fight_worker.qte_owners(); }
+std::vector<sbo::boss_rows::Owner> fight_qte_owners() { return fight_worker.qte_owners(); }
 
-} // namespace coop::pose
+} // namespace sbo::pose

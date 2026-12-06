@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The keys the SBO login checks proofs with: the server's JWKS, or one built-in key while no JWKS fetch worked.
 // tests/native/online/auth/jwt_test.cpp checks it.
 #pragma once
@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace coop::auth {
+namespace sbo::auth {
 
 // The built-in key: the release copies the server's current JWKS key (kid, x, y) here by hand (docs/dev/building.md).
 // While the slot is empty, a login whose JWKS fetch fails cannot check its own proof: it counts as unreachable and
@@ -37,4 +37,4 @@ inline std::vector<Key> keyring(int status, std::string_view body, const std::ve
   return ring;
 }
 
-} // namespace coop::auth
+} // namespace sbo::auth

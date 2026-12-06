@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The match loadout (design 10.1, L3-entry-return.md 6.1 E10b): SB's preset Preset_Eve_Max put on our EVE with SB's
 // own functions, in the order of SB's preset applier FUN_141c247f0 with two steps of the mod's around it: the
 // acquirable skills removed first, and before the equip loop, the protector slots and the slots holding an item with
@@ -12,7 +12,7 @@
 #include <cstdint>
 #include <string>
 
-namespace coop::preset {
+namespace sbo::preset {
 
 constexpr char kPreset[] = "Preset_Eve_Max";
 // ChangeLevel's type and the row's level field, in the applier's order (0x141c248f8 to 0x141c24975).
@@ -107,4 +107,4 @@ template <class G> Pass apply(G &g) {
   return p;
 }
 
-} // namespace coop::preset
+} // namespace sbo::preset

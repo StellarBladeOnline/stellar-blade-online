@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// The co-op save slot's native side: the marker grammar against the same table as tests/tools/save_guard_test.py, the
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// The coop save slot's native side: the marker grammar against the same table as tests/tools/save_guard_test.py, the
 // entered-slot read against a fake memory image at a relocated base (the plausible() guard, every failed read), every
 // row of the slot= line's table in PHASE7's order of rules and AUTO-COOP-SAVE §4.4's saves= verdicts, and the save
 // name's walk through a byte-exact fake of SB's constant table, its latch and the read-only probe line.
@@ -15,10 +15,10 @@
 #include <tuple>
 #include <vector>
 
-using namespace coop::slot;
+using namespace sbo::slot;
 
 namespace {
-constexpr uint64_t kBase = 0x7ff600000000, kAt = kBase + (kClient - coop::game::kImageBase);
+constexpr uint64_t kBase = 0x7ff600000000, kAt = kBase + (kClient - sbo::game::kImageBase);
 // Above 4 GB, like the heap the game allocates the client on: a read of only the pointer's low half misses it.
 constexpr uint64_t kObject = 0x1f2a4c30000;
 
@@ -46,7 +46,7 @@ struct Image {
   }
   int index() {
     reads = 0;
-    return coop::slot::index(kBase, [this](uint64_t at, void *out, size_t n) { return read(at, out, n); });
+    return sbo::slot::index(kBase, [this](uint64_t at, void *out, size_t n) { return read(at, out, n); });
   }
 };
 
@@ -73,15 +73,15 @@ struct Bytes {
   }
   Name find() {
     reads = 0;
-    return coop::slot::find(kBase, [this](uint64_t at, void *out, size_t n) { return read(at, out, n); });
+    return sbo::slot::find(kBase, [this](uint64_t at, void *out, size_t n) { return read(at, out, n); });
   }
   std::string probe() {
     reads = 0;
-    return coop::slot::probe(kBase, [this](uint64_t at, void *out, size_t n) { return read(at, out, n); });
+    return sbo::slot::probe(kBase, [this](uint64_t at, void *out, size_t n) { return read(at, out, n); });
   }
 };
 
-constexpr uint64_t kNamesAt = kBase + (kNames - coop::game::kImageBase);
+constexpr uint64_t kNamesAt = kBase + (kNames - sbo::game::kImageBase);
 constexpr uint64_t kTable = 0x1f2a5000000, kElements = 0x1f2a5100000, kHash = 0x1f2a5200000, kData = 0x1f2a5300010;
 constexpr uint32_t kOther = 0x12345672; // Another constant's key in the name's bucket (the low 6 bits match).
 static_assert((kOther & 63) == (kNameKey & 63));
@@ -134,7 +134,7 @@ Image client(uint64_t pointer, bool field = false, int32_t slot = 0) {
 int main() {
   // The marker: the same cases as save_guard_test.py's MARKS (PHASE7 §5.1, plus tabs and the 4096-byte edge).
   const std::string tool = "StellarBladeSave04.sav\n"
-                           "# StellarCoop's manual co-op slot for this Steam account: coop no (and later shared "
+                           "# SBO's manual coop slot for this Steam account: sbo no (and later shared "
                            "features) run only on it.\n"
                            "# Copied from StellarBladeSave00.sav at 2026-10-15T20:01:02Z by tools/save_guard.py. Never "
                            "copied back to a main slot.\n"
@@ -381,7 +381,7 @@ int main() {
   assert(moved_state.swap(kBase, image, cas, true) == "the save name reads ?: the save name moved");
   assert(cas_calls == calls && moved_state.latched());
   // The Online save (online/saves/shell.h): its name reads online. Its line says online (never coop, the marker
-  // ignored). Its switch goes from the player's own saves or the co-op copies only, with no way back.
+  // ignored). Its switch goes from the player's own saves or the coop copies only, with no way back.
   assert(line(0, kNotRead, true, Saves::online) == "slot=online index=0 marker=? saves=online");
   assert(line(0, 0, true, Saves::online) == "slot=online index=0 marker=0 saves=online");
   assert(line(0, kNone, false, Saves::online) == "slot=none index=0 marker=none saves=online");
@@ -429,7 +429,7 @@ int main() {
   m.put(kObject + 0x868, int32_t(2));
   m.put(kObject + 0x86c, int32_t(0));
   m.put(kObject + 0x54, int32_t(-1));
-  m.put(kBase + (kKeyCache - coop::game::kImageBase), kNameKey);
+  m.put(kBase + (kKeyCache - sbo::game::kImageBase), kNameKey);
   const std::string probed = m.probe(), expected = "saves probe: client 0x1f2a4c30000 cache=5 load_slot=2 load_mode=0 "
                                                    "entered=-1; table 0x1f2a5000000 entry 0x1f2a5100040 data "
                                                    "0x1f2a5300010 num 17 text StellarBladeSave; saves=main; key cache "
@@ -454,7 +454,7 @@ int main() {
   m.put(kObject + 0x86c, int32_t(2));
   auto read = [&m](uint64_t at, void *out, size_t size) { return m.read(at, out, size); };
   assert(field(kBase, read, kLoadMode) == 2);
-  // Our EVE's GUID at client +0x58, coop gift's owner for its inventory read.
+  // Our EVE's GUID at client +0x58, sbo gift's owner for its inventory read.
   m.put(kObject + 0x58, int32_t(0x51));
   assert(field(kBase, read, kPlayerGuid) == 0x51);
   m.put(kAt, uint64_t(0));

@@ -1,9 +1,9 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- The revive's guard, the game thread's read: a respawn or a warp in flight, and our EVE's GUID ----
 // Read straight from the client game-flow singleton's and the world's globals, never through their getters (which
@@ -36,7 +36,7 @@ static_assert(!warp_busy(0, 0, 0, 0) && warp_busy(1, 0, 0, 0) && !warp_busy(0, 1
               "busy: a warp, the camp request with its wait, or the world's respawn");
 
 // ---- The zone type, the game thread's call (Seamless gap phase 4) ----
-// sbo::kCurrentZoneRow, FUN_141d01910(&zone FName): the ZoneTable row of the client's zone (+0x68), whose +0x25 is
+// lobby::kCurrentZoneRow, FUN_141d01910(&zone FName): the ZoneTable row of the client's zone (+0x68), whose +0x25 is
 // its type (ESBZoneType: 0 None, 1 Public, 2 TrainningRoom, 3 SpiritRoom, 4 TestZone, 5 BossChallenge, 6 Nikke). It
 // calls 141a98e30 (the tables' getter, which allocates while 0x1470373b0 is null) and runs the row's first use (row +8,
 // vfunc +0x20), as SB's FUN_141cf7630 does. So the call is made each 250 ms only in game (flow and phase), with the
@@ -75,7 +75,7 @@ std::string warp_alias(uint64_t name) {
   if (!name || (uint32_t(name) == none && !(name >> 32)))
     return "none";
   std::string text = camps_name(name);
-  return coop::alias_word(text) ? text : "none";
+  return sbo::alias_word(text) ? text : "none";
 }
 void warp_say(std::string line) {
   warp_text_out.lines.push_back(std::move(line));
@@ -134,13 +134,13 @@ __declspec(noinline) void zone_body() {
       at<int32_t>(client + travel::kFlow) != travel::kInGame ||
       at<int32_t>(client + travel::kPhase) != travel::kPlaying)
     return;
-  const uint64_t zone = at<uint64_t>(client + sbo::kZone); // The local copy the call reads.
+  const uint64_t zone = at<uint64_t>(client + lobby::kZone); // The local copy the call reads.
   if (zone_called && zone == zone_last)
     return;
   zone_called = true, zone_last = zone;
   using ZoneRowOf = uint8_t *(*)(const uint64_t *zone);
-  const uint8_t *row = reinterpret_cast<ZoneRowOf>(base + (sbo::kCurrentZoneRow - game::kImageBase))(&zone);
-  const uint32_t raw = row ? row[sbo::kZoneType] : 0, type = coop::wire_zone(raw);
+  const uint8_t *row = reinterpret_cast<ZoneRowOf>(base + (lobby::kCurrentZoneRow - game::kImageBase))(&zone);
+  const uint32_t raw = row ? row[lobby::kZoneType] : 0, type = sbo::wire_zone(raw);
   warp_zonetype = type;
   // The log: each change of type; a zone with no row, or a type this build does not know, once per alias.
   const std::string alias = warp_alias(zone);
@@ -156,7 +156,7 @@ __declspec(noinline) void zone_body() {
       warp_say("zone " + alias + ": type unknown");
   } else if (raw != type) {
     if (first())
-      warp_say("zone " + alias + ": type " + std::to_string(raw) + " is past " + std::to_string(coop::kMaxZoneType) +
+      warp_say("zone " + alias + ": type " + std::to_string(raw) + " is past " + std::to_string(sbo::kMaxZoneType) +
                ", sent as 0");
   } else if (type != zone_logged) {
     warp_say("zone " + alias + ": type " + std::to_string(type));
@@ -205,4 +205,4 @@ void warp_tick() {
   warp_publish();
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

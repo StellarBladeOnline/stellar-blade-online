@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The weather's manifest (world/weather/wiring.lua): what it reads late, what it exports, its words; built with
 -- world/weather/weather.lua stubbed (weather_test tests it), day/night's reason read late through M; the members'
 -- regions from their ghosts' maps (online/partner's exports); the forecast export's block from the wxf= line.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local got
 package.loaded['world.weather.weather']={new=function(o) got=o
     return {slow=function() end,regions=function() return {'xion'} end} end}
@@ -30,7 +30,7 @@ local M={log=function() end,print=function() end,settings={weather=true},off_mod
     link={status=function() return '' end,mode=function() return 'host' end,members=function() return {} end,
         match=function() return nil end}}
 local words=wiring.new(M)
-assert(M.weather and type(words.weather)=='function','The export and the coop weather word')
+assert(M.weather and type(words.weather)=='function','The export and the sbo weather word')
 assert(got.why()=='clock' and got.solo()==true)
 assert(#got.parts==11 and got.parts[11].pass and got.parts[11].off and got.parts[1].pass and got.parts[2].off and got.parts[3].pass and got.parts[4].off and
     got.parts[5].pass and got.parts[5].off and got.parts[6].pass and got.parts[6].off and got.parts[7].pass and

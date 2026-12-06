@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// The photo hunt's photo check (online/modes/photohunt/game.lua, coop photohunt): at each photo SB's selfie mode takes,
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// The photo hunt's photo check (online/modes/photohunt/game.lua, sbo photohunt): at each photo SB's selfie mode takes,
 // SB's own check of a photo challenge row, FUN_141f0d7a0, for the rows Lua armed. Lua makes the rows' FNames with
 // FNAME_Find and asks "photohunt <ask> <index> <number> ..." (1 to 3 rows) or "photohunt off" (link/protocol.h). Each
 // frame while armed, on the game thread under the part's own latch (online/modes/photohunt/photohunt_game.inc), tick()
@@ -21,7 +21,7 @@
 // The answer, in the engine line's photohunt= (glue/tick/status.inc): "<ask> <shots> <v1>,<v2>,<v3> <l1><l2><l3>"
 // (shots since the ask; v the number of the last shot that gave that row a 3, 0 for none; l each row's result at the
 // last shot), one v and one l per armed row in the ask's order; or "<ask> none <why>" (unpinned: another build; off:
-// after coop off; fault: after the latch). No field before the first ask of the run, after photohunt off and after a
+// after sbo off; fault: after the latch). No field before the first ask of the run, after photohunt off and after a
 // new Lua session.
 // Pure, so tests/native/online/modes/photohunt/photohunt_test.cpp checks it over a fake game.
 #pragma once
@@ -31,7 +31,7 @@
 #include <cstdint>
 #include <string>
 
-namespace coop::photohunt {
+namespace sbo::photohunt {
 
 // ---- SB's own, build 26123051 ----
 // The photo UI's logic type and vtable: vtable 0x145c3bee0, whose slot 2 (0x145c3bef0, FUN_141f09650) returns 0xf2.
@@ -147,4 +147,4 @@ inline std::string field(uint32_t ask, const char *why, const Answer &a) {
   return a.ask == ask ? " photohunt=" + text(a) : std::string();
 }
 
-} // namespace coop::photohunt
+} // namespace sbo::photohunt

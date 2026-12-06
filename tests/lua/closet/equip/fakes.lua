@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Copies tests/lua/ui/kit/pause_tab_test.lua's free (a freed widget reads invalid, any other read counts in touched).
 -- Fakes of SB's Equipment page for closet/equip/list.lua and salon.lua: a ListView (ListView_Inven) or TileView
 -- (TileView_ItemList) with GetListItems, GetNumItems, AddItem, RemoveItem, BP_GetSelectedItem, GetIndexForItem and

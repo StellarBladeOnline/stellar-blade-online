@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Shared quests' pure logic on the build machine: the generated table (rows, shapes, step marks, the chained Epic
 // acquire folded in, a Request's hand-in events left out), quest_deny, tuples from live quests, the lines and their
 // strict parser (bounds, the largest legal line, fuzzed junk), the record file, and a host and a guest over the
@@ -20,10 +20,10 @@
 #include <string>
 #include <vector>
 
-using namespace coop::quest;
-using coop::fight_tag;
-using coop::kMaxMessage;
-using coop::quest_tag;
+using namespace sbo::quest;
+using sbo::fight_tag;
+using sbo::kMaxMessage;
+using sbo::quest_tag;
 
 namespace {
 
@@ -445,7 +445,7 @@ void lines() {
 
 void record_file() {
   const std::string text =
-      "# StellarCoop shared quests for co-op slot 2. h = shared steps this player made as host, g = steps taken as "
+      "# SBO shared quests for coop slot 2. h = shared steps this player made as host, g = steps taken as "
       "guest.\n"
       "# role, partner SteamID, quest ID, sequence, state, acquire mark, finished groups, active-group tasks, "
       "completion mark.\n"
@@ -673,7 +673,7 @@ void holds() {
 }
 
 // Together only, for a kill task too: one the host's kill completed while she stood elsewhere is not hers. Nothing
-// of that quest is planned, and coop quests force does not apply it either: the target stays alive in her world
+// of that quest is planned, and sbo quests force does not apply it either: the target stays alive in her world
 // until her own play gets there.
 void kill_elsewhere() {
   auto link = std::make_unique<Link>();

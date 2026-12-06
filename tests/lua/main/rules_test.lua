@@ -1,17 +1,19 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- main/rules.lua over a fake link and server: the fixed defaults until the server answers, then the server's rules in
--- the settings, logged at each change; a guest keeps her server's rules over her host's line, takes his line only
--- without a server answer and refuses any other member's line, logged once a sender; the host sends his rules while
--- a member is linked, again every 5 s; a rule written in the settings by hand never survives a pass that changes the
--- rules.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- main/rules.lua over a fake link, file and server: in solo the player's sbo-settings.txt values, a menu change kept;
+-- in Coop the host sends his own values while a member is linked, again every 5 s; his guest takes his newest line and
+-- refuses any other member's line, logged once a sender; in Online only the SBO server's rules count (the fixed
+-- defaults until it answers), the file and the host's line ignored, no line sent, a value set by hand gone at the next
+-- pass; back from Online the file's values again.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Link=require('core.link')
 local Rules=require('main.rules')
 
-local settings=Link.parse_settings('')
-local server,t,logs=nil,0,{}
+local FILE='enemy_hp_scale=2.0\nkill_credit=fought\nrevive=off\nfight_chars=15011001 7\n'
+local file=FILE
+local settings=Link.parse_settings(file)
+local server,online,t,logs=nil,false,0,{}
 local L={_mode='none',_host=nil,_others=0,_sent={},_inbox={}}
 function L.mode() return L._mode end
 function L.host() return L._host and {id=L._host} or nil end
@@ -31,88 +33,102 @@ local function has(text)
     for _,l in ipairs(logs) do if l:find(text,1,true) then n=n+1 end end
     return n
 end
-local r=Rules.new({settings=settings,server=function() return server end,link=L,clock=function() return t end,
+local r=Rules.new({settings=settings,server=function() return server end,online=function() return online end,
+    own=function() return file and Link.parse_settings(file) or nil end,link=L,clock=function() return t end,
     log=function(m) logs[#logs+1]=m end})
 
--- fixed_until_server: no answer yet, the fixed defaults, logged once.
+-- solo_file_rules: the file's values hold, logged once; the server's answer counts for nothing outside Online.
+server={version=3,values={enemy_hp_scale=1,revive=true}}
 r.tick(); r.tick()
-assert(settings.enemy_hp_scale==1.35 and settings.scaling_online==false and settings.scaling_sp==true)
-assert(#logs==1 and logs[1]:find('^rules: the fixed defaults %(no answer from the SBO server yet%), version 0: '
-    ..'shared_enemies=on;'),logs[1])
--- server_rules_applied: the server's answer in the settings, a refused value at its fixed default with a line.
-server={version=3,values={enemy_hp_scale=2,bosses=false,kill_credit='all',scaling_online=true}}
+assert(settings.enemy_hp_scale==2 and settings.kill_credit=='fought' and settings.revive==false
+    and settings.fight_chars[2]==7 and settings.scaling_online==false)
+assert(#logs==1 and logs[1]:find('^rules: sbo%-settings%.txt %(solo and Coop%): shared_enemies=on;fight_chars=15011001 '
+    ..'7;guest_kills=at_once;kill_credit=fought;enemy_hp_scale=2.0;'),logs[1])
+-- A menu change (ui/kit/menu.lua writes the file and the setting) holds: no pass takes it back.
+settings.enemy_hp_scale,file=3,FILE:gsub('enemy_hp_scale=2.0','enemy_hp_scale=3')
 r.tick()
-assert(settings.enemy_hp_scale==2 and settings.bosses==false and settings.kill_credit=='together'
-    and settings.scaling_online==true)
-assert(has('rules: the SBO server, version 3: ')==1 and has("'all' is not allowed for kill_credit")==1,
-    table.concat(logs,'\n'))
--- A value set by hand (a menu row or a console word of an older build) goes at the next change.
-settings.enemy_hp_scale=4
-server={version=4,values={enemy_hp_scale=2.5}}
-r.tick()
-assert(settings.enemy_hp_scale==2.5 and settings.bosses==true)
--- host_sends_rules: nothing sent with no member linked; then the line at once, again only after 5 s or a change.
+assert(settings.enemy_hp_scale==3 and #logs==1)
+-- coop_host_sends_own: nothing sent with no member linked; then his own values at once, version 0, again only after
+-- 5 s or a change.
 L._mode,L._host='host','1'
 r.tick()
 assert(#L._sent==0)
 L._others=1
 r.tick()
-assert(#L._sent==1 and L._sent[1]:find('^rules 4 shared_enemies=on;'),L._sent[1])
-assert(L._sent[1]:find(';enemy_hp_scale=2.5;',1,true))
+assert(#L._sent==1 and L._sent[1]:find('^rules 0 shared_enemies=on;fight_chars=15011001 7;'),L._sent[1])
+assert(L._sent[1]:find(';enemy_hp_scale=3;',1,true) and L._sent[1]:find(';revive=off;',1,true),L._sent[1])
 t=4.9; r.tick(); assert(#L._sent==1)
 t=5; r.tick(); assert(#L._sent==2)
-server={version=5,values={}}
-r.tick(); assert(#L._sent==3 and L._sent[3]:find('^rules 5 '),L._sent[3])
--- A member's line on the host is refused: the host keeps the server's rules.
+settings.revive=true
+r.tick(); assert(#L._sent==3 and L._sent[3]:find(';revive=on;',1,true),L._sent[3])
+-- A member's line on the host is refused: the host keeps his own values.
 hear('9','1 enemy_hp_scale=4')
 r.tick()
-assert(settings.enemy_hp_scale==1.35 and has('a line from 9 refused: only the host')==1)
--- guest_keeps_server_rules: a guest with her own server answer applies it. Her host's line that differs is not
--- applied: nothing proves it holds the server's rules. Logged once a line.
+assert(settings.enemy_hp_scale==3 and has('a line from 9 refused: only the host')==1)
+-- coop_guest_takes_host: until his line comes, her own values; then his, logged; her menu change does not hold.
 L._mode,L._host,L._others='guest','7',1
-server={version=6,values={enemy_hp_scale=1}}
-hear('7','8 enemy_hp_scale=3;revive=off;aggro=host')
 r.tick()
-hear('7','8 enemy_hp_scale=3;revive=off;aggro=host')
+assert(settings.enemy_hp_scale==3)
+hear('7','0 enemy_hp_scale=1.5;revive=off;aggro=host;kill_credit=together')
 r.tick()
-assert(settings.enemy_hp_scale==1 and settings.revive==true and settings.aggro=='game')
-assert(has('differs from the SBO server\'s rules, not applied: version 8: ')==1,table.concat(logs,'\n'))
-assert(#L._sent==3,'A guest sends no rules')
--- guest_uses_host_rules: with no server answer, her host's newest line counts.
-server=nil
+assert(settings.enemy_hp_scale==1.5 and settings.revive==false and settings.aggro=='host'
+    and settings.kill_credit=='together' and settings.fight_chars[1]==nil)
+assert(has('rules: Coop: the host of the Coop session, version 0: ')==1,table.concat(logs,'\n'))
+settings.enemy_hp_scale=4
 r.tick()
-assert(settings.enemy_hp_scale==3 and settings.revive==false and settings.aggro=='host')
-assert(has('rules: the host of the online session (no answer from the SBO server), version 8: ')==1)
--- host_only_rules: a line from another member is refused, logged once a sender; the host's rules stay.
-hear('9','9 enemy_hp_scale=4'); hear('9','9 enemy_hp_scale=4')
+assert(settings.enemy_hp_scale==1.5 and #L._sent==3,'A guest sends no rules')
+-- host_only_rules: a line from another member is refused, logged once a sender; a line with no version from her host
+-- is no rules line.
+hear('5','9 enemy_hp_scale=4'); hear('5','9 enemy_hp_scale=4')
 r.tick()
-assert(settings.enemy_hp_scale==3 and has('a line from 9 refused')==1,table.concat(logs,'\n'))
-hear('5','1 revive=on')
-r.tick()
-assert(settings.revive==false and has('a line from 5 refused: only the host')==1)
--- A line with no version from her host is no rules line.
+assert(settings.enemy_hp_scale==1.5 and has('a line from 5 refused')==1,table.concat(logs,'\n'))
 hear('7','enemy_hp_scale=4')
 r.tick()
-assert(settings.enemy_hp_scale==3 and has('a line from 7 refused: not a rules line')==1)
--- Another host: the old host's rules go, the fixed defaults count until the new host's line comes.
-L._host='8'
-r.tick()
-assert(settings.enemy_hp_scale==1.35)
-hear('8','2 enemy_hp_scale=1.5')
-r.tick()
-assert(settings.enemy_hp_scale==1.5)
--- Her server answers: its rules count over the host's line.
-server={version=6,values={enemy_hp_scale=1}}
-r.tick()
-assert(settings.enemy_hp_scale==1 and settings.revive==true)
--- Out of the session: her server's rules again.
+assert(settings.enemy_hp_scale==1.5 and has('a line from 7 refused: not a rules line')==1)
+-- Out of the session: her own values from the file again (the 3 the menu wrote), logged.
 L._mode,L._host='none',nil
 r.tick()
-assert(settings.enemy_hp_scale==1 and settings.revive==true)
--- No link (the mod without the Steam link): the server's or the fixed rules, nothing sent.
-local s2=Link.parse_settings('')
-local r2=Rules.new({settings=s2,server=function() return nil end,link=nil,clock=function() return 0 end,
+assert(settings.enemy_hp_scale==3 and settings.kill_credit=='fought' and settings.fight_chars[2]==7)
+assert(has('rules: sbo-settings.txt (solo and Coop): ')==2)
+-- online_server_rules: in Online the server's answer, whatever the file or a host's line says; a refused value at its
+-- fixed default with a line.
+online=true
+server={version=4,values={enemy_hp_scale=2.5,kill_credit='all',scaling_online=true}}
+r.tick()
+assert(settings.enemy_hp_scale==2.5 and settings.kill_credit=='together' and settings.revive==true
+    and settings.scaling_online==true and settings.fight_chars[1]==nil)
+assert(has('rules: Online: the SBO server, version 4: ')==1 and has("'all' is not allowed for kill_credit")==1)
+-- A value set by hand goes at the next pass.
+settings.enemy_hp_scale=4
+r.tick()
+assert(settings.enemy_hp_scale==2.5 and has('rules: Online: the SBO server, version 4: ')==1)
+-- online_no_host_line: a guest in Online keeps the server's rules over her host's line. A host there sends none.
+L._mode,L._host,L._others='guest','7',1
+hear('7','0 enemy_hp_scale=1.5')
+r.tick()
+assert(settings.enemy_hp_scale==2.5)
+L._mode,L._host='host','1'
+local sent=#L._sent
+t=20; r.tick()
+assert(#L._sent==sent,'Online: no rules line sent')
+-- online_fixed_defaults: no server answer in Online: the fixed defaults, never the file.
+server=nil
+r.tick()
+assert(settings.enemy_hp_scale==1.35 and settings.revive==true and settings.kill_credit=='together')
+assert(has('rules: Online: the fixed defaults (no answer from the SBO server yet), version 0: ')==1)
+-- Back from Online: the file's values again.
+online,L._mode,L._host,L._others=false,'none',nil,0
+r.tick()
+assert(settings.enemy_hp_scale==3 and settings.revive==false and has('rules: sbo-settings.txt (solo and Coop): ')==3)
+-- A file it cannot read: the values in the settings stay, said so.
+online=true; r.tick(); online,file=false,nil
+r.tick()
+assert(settings.enemy_hp_scale==1.35 and has(', the file unread, the values held: ')==1)
+-- No link (the mod without the Steam link): the file's values, nothing sent.
+local s2=Link.parse_settings('revive=off')
+local r2=Rules.new({settings=s2,server=function() return nil end,online=function() return false end,
+    own=function() return Link.parse_settings('revive=off') end,link=nil,clock=function() return 0 end,
     log=function() end})
 r2.tick()
-assert(s2.shared_enemies==true and s2.scaling_online==false)
+assert(s2.revive==false and s2.shared_enemies==true)
 print('rules_test ok')

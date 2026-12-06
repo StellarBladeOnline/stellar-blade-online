@@ -15,8 +15,8 @@ The code is split as for the [shared world](../world/objects-internals.md):
 - `native/src/story/together/story_worker.inc`: Lua's request, the slot swaps, channel 2 and the status line on the
   worker;
 - `native/src/game/quests/sync.h` and `game/quests/engine.h`: the guest's quest steps the host makes (`SBQ35 step`);
-- `mod/StellarCoop/Scripts/story/together/commands.lua` and `story/together/wiring.lua`: the setting, `coop scenes` and
-  the notices.
+- `mod/StellarBladeOnline/Scripts/story/together/commands.lua` and `story/together/wiring.lua`: the setting,
+  `sbo scenes` and the notices.
 
 ## Model
 
@@ -55,11 +55,11 @@ scene it closed in. Results of a scene that is not shared are logged once for ea
 | 3, InputCounter OnStartBlock | `0x145d223b0` | `0x14254a440` | each InputCounter block, with the last one's count before its widget's next start |
 | 4, ZoneEvent action run | `0x145bfece8` | `0x141b7a3c0` | the row the action runs and his zone (client `+0x68`), for trips |
 
-The worker swaps hooks 1 to 3 once a run, when the gates first open (`shared_story` on, a friend linked, a co-op save,
+The worker swaps hooks 1 to 3 once a run, when the gates first open (`shared_story` on, a friend linked, a coop save,
 no match lobby or SBO lobby session), on the pinned build only. Each swap is one aligned 8-byte compare-and-swap from
 the game's function to our hook, so a slot that holds another mod's value is left as it is and logged with what each
 missing hook costs. Hook 4's slot is the SBO lobby's (`game/sbo.h`'s `kJoinSlot`), which the shared world uses too:
-`join_slot_install()` swaps it once for whichever feature needs it first. `coop off` and the first fault swap our
+`join_slot_install()` swaps it once for whichever feature needs it first. `sbo off` and the first fault swap our
 slots back from our hook only.
 
 A QTE or InputCounter result is final once its Result shows (QTE `+0x7d8`, InputCounter `+0x820`) or its block
@@ -177,9 +177,9 @@ holds; her copy plays out with the results it has. While a copy starts or plays,
 photo pause is not held, so the cutscene wait does not freeze her game under it. A copy that leaves her theater manager
 ends the follow.
 
-Every game call runs on the game thread, in `coop_tick` under `lion_gate`, under story together's own SEH latch. An
+Every game call runs on the game thread, in `sbo_tick` under `lion_gate`, under story together's own SEH latch. An
 applying flag keeps her own hooks from sending what SBO applied for her. SBO never calls Stop `0x1424d8a40`, do-skip
-`0x1424d5010` or CreateSBZoneEvent on her copy. At `coop off`, or after a fault in StellarCoop.dll's own code,
+`0x1424d5010` or CreateSBZoneEvent on her copy. At `sbo off`, or after a fault in StellarBladeOnline.dll's own code,
 `story_undo` gives her copy back: the pause and the input holds are released when they still stand. After a fault
 outside the DLL her copy stays as it stands. The log says so.
 
@@ -217,9 +217,9 @@ progress in his active group, the step's zones for a `t` mark. Then `Engine::app
 his own unit. SB runs the step's events with his EVE as caster. His next pass sends the change to her. A second line
 of a quest stepped in the same pass waits for his next walk. So does a line while he is out of game, a cutscene of his
 plays or his game is paused (a menu or photo mode), up to 16 waiting lines. A load drops them. Each line gets one log
-line. The host's `coop quests status` answer counts her steps applied and refused.
+line. The host's `sbo quests status` answer counts her steps applied and refused.
 
-In an online session of more than 2 players these lines run within the pair only, as story together's `SBS` lines do.
+In a Coop session of more than 2 players these lines run within the pair only, as story together's `SBS` lines do.
 The worker hands the engine `Link::partner()` (`quest::Engine::pair`). The host's pass drops a step line from any other
 guest with `quests: a step line from guest <SteamID> not taken: her game is not the pair`. A guest whose partner is 0
 sends none: `Guest::lead()` logs `step of hers not sent: she is not the host's pair (more than 2 players)`.
@@ -266,7 +266,7 @@ on bit of spectate's word). It hands the fight the QTE scenes that ended here.
 
 ## Status line
 
-`coop-status.txt` holds one `story=` line, which `coop scenes status` prints:
+`sbo-status.txt` holds one `story=` line, which `sbo scenes status` prints:
 
 ```
 story=<on|off|waiting why=<friend|match|save|partner>> scene=<none|starting|shared|out> sent= skipped= denied=
@@ -274,9 +274,9 @@ invalid= received= started= attached= shared= fallbacks= applied= refused= dropp
 queued= overflow= bad= gaps= hooks= inbox_dropped= unsent= elsewhere=
 ```
 
-It reads `story=off why=build` on another game build, `story=off why=coop_off` after `coop off` and `story=stopped`
+It reads `story=off why=build` on another game build, `story=off why=sbo_off` after `sbo off` and `story=stopped`
 after a fault. The line moves with every position of a shared scene, so `core/link.lua` does not log its changes as
-`link:` lines; the native log has its events. `coop status` and `coop scenes status` still print it.
+`link:` lines; the native log has its events. `sbo status` and `sbo scenes status` still print it.
 
 | Field | Counts |
 | --- | --- |
@@ -312,7 +312,7 @@ after a fault. The line moves with every position of a shared scene, so `core/li
 as soon as the native part has judged the save slot, `story/together/wiring.lua` sends `scenes off` for
 `shared_story=off`, or `scenes on` for `shared_story=on` while the `story=` line reads off by the setting (`story=off
 scene=`). It sends nothing while that line already agrees, or while it reads `story=off why=`, where the native part
-refuses any request. The Options row sends `scenes on` or `scenes off` at once. `coop scenes on|off` sends the request
+refuses any request. The Options row sends `scenes on` or `scenes off` at once. `sbo scenes on|off` sends the request
 itself, leaves the setting alone and cancels the load's request. The notices come from the `story=` line: on with her
 each time it reads `on` after anything else and stopped when it changes to `stopped`.
 

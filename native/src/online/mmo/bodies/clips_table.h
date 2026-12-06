@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Written by tools/realm_tables.py from an eve-extract listing of the paks of build 26123051. Do not edit by hand.
 // The clip table of the realm bodies, the rows of online/mmo/bodies/clips.lua. kClips is sorted by name
 // for clip_id; kClipLen holds each length in ms by id - kFirstClip. Ids are append-only, from 16 with no gap.
@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace coop::mmo::bodies {
+namespace sbo::mmo::bodies {
 
 struct ClipRow { const char *name; uint16_t id; uint32_t len_ms; };
 
@@ -3693,4 +3693,4 @@ inline uint32_t clip_len(uint16_t id) {
     return kClipLen[id - kFirstClip];
 }
 
-}  // namespace coop::mmo::bodies
+}  // namespace sbo::mmo::bodies

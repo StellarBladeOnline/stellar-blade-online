@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The closet's head part (closet/head/wear.lua) with fake UE4SS objects, copied from tests/lua/eve/wear_test.lua (a
 -- strict EVE, part(), asset/mesh/colour, calls/since, the store, the clock) with SBPonytail and SBPonytailShort fakes
 -- that keep their visibility and OverrideClothPhysicsAsset. The store stands for closet/dress.lua, which writes
@@ -504,7 +504,7 @@ local tests = {
     end,
     -- SB's own hair (no closet hair, o.own_parts: EVE's head only): the stock hair fit wearing its mesh has its parts
     -- off hidden once a second, again when the game shows one again; shown again once none is off, by a closet hair
-    -- and by coop off.
+    -- and by sbo off.
     sbs_own_hair_hides_its_parts_turned_off = function()
         local w = world()
         local function tick() w.now = w.now + 1; w.head.parts_tick() end
@@ -526,7 +526,7 @@ local tests = {
         tick() same(w.eve.hair.cut, {[0] = true})
         ok(w.wear({hair('p.tri')})) same(w.eve.hair.cut, {}, 'a closet hair: every section shows')
         ok(w.head.give_back()) tick() same(w.eve.hair.cut, {[0] = true}, "SB's own again")
-        w.head.stop() same(w.eve.hair.cut, {}, 'coop off: shown again')
+        w.head.stop() same(w.eve.hair.cut, {}, 'sbo off: shown again')
         w.paused = true
         tick() same(w.eve.hair.cut, {}, 'paused: no call')
     end,
@@ -866,7 +866,7 @@ local tests = {
         ok(w.head.wear({}))
         ok(since(n):find('SBHair physics HR01_PhysicsAsset false', 1, true), since(n))
         ok(since(n):find('SBHair rotation 0 0 0', 1, true), since(n))
-        -- coop off: everything back.
+        -- sbo off: everything back.
         w = world()
         ok(w.wear({hair('SB.Hair_001')}))
         w.head.stop()
@@ -894,7 +894,7 @@ local tests = {
         ok(trace:find('^SBHair mesh CH_P_EVE_Hair01 true|SBHair anim HR01_AnimBP_C|SBHair physics none false|'
             .. 'SBHair material 0 MI_HR01_TypeB|SBHair rotation 0 0 0|'), trace)
         ok(trace:find('SBPonytail mesh CH_P_EVE_Hair_PonyTail_2 true', 1, true), trace)
-        ok(logs[1]:find('^head: restore from coop%-closet%.txt: SBHair back; SBPonytail back'), logs[1])
+        ok(logs[1]:find('^head: restore from sbo%-closet%.txt: SBHair back; SBPonytail back'), logs[1])
         -- A component that no longer shows a closet piece is left alone. The log says so.
         w = world()
         ok(w.wear({hair('SB.Hair_001')}))
@@ -950,7 +950,7 @@ local tests = {
             asked, logs = {}, {}
             Head.new({log = function(m) logs[#logs + 1] = m end, fits = fits}).restore(line)
             for _, p in ipairs(asked) do ok(not p:find('EVE_0', 1, true), 'no find of the gone EVE: ' .. p) end
-            ok(logs[1]:find('^head: restore from coop%-closet%.txt: the EVE of the line is gone %(a load%), no walk for '
+            ok(logs[1]:find('^head: restore from sbo%-closet%.txt: the EVE of the line is gone %(a load%), no walk for '
                 .. 'her; SBHair: nothing to give back'), logs[1])
             eq(w.eve.hair.SkeletalMesh, h07, 'the new EVE keeps what she wears')
         end)
@@ -1462,7 +1462,7 @@ local tests = {
         ok(w.last():find('^something outside keeps changing her Glasses %('), w.last())
     end,
 
-    -- Taken off (its None tile), closet off and coop off destroy a made component.
+    -- Taken off (its None tile), closet off and sbo off destroy a made component.
     a_made_piece_off_is_destroyed = function()
         local w = world()
         ok(w.wear({hair('SB.Hair_001'), {fit = 'p.mask', slot = 'Mask'}}))

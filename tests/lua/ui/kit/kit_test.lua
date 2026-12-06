@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Uplink kit (ui/kit/kit.lua's Ui.kit) with fake UE4SS objects and clock: nothing at all until a group is added;
 -- the assets warmed one lookup a 250 ms tick, the build in one call once the classes are in (default font and flat
 -- colour) and again once the look's assets are in (sounds after; not while the menu is open; each texture the first
@@ -12,8 +12,8 @@
 -- no rebuild storm; the root an earlier Lua load left swept; the first engine error, in a build's own update too,
 -- turning the kit off (off(): the notice line above EVE is the fallback); a look that cannot be had only degrading;
 -- an image's texture made at run time, refused without turning the kit off; the mouse cursor for a group that asks;
--- nothing while the world is hidden or after coop off; the veil (the root collapsed, the warm-up faster).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- nothing while the world is hidden or after sbo off; the veil (the root collapsed, the warm-up faster).
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 -- UE4SS refuses any call from a lua_State it did not create (a coroutine is one); the tests run on the main thread.
@@ -181,7 +181,7 @@ local function kit(options)
     end)
     k.add('menu',{x=180,y=330,w=1240,h=1500,hit=true},function(b)
         b.panel(0,0,1240,1500)
-        local v={title=b.text(40,30,'CO-OP','title'),row=b.row(40,200,760),bar=b.bar(40,900,400,12,T.teal)}
+        local v={title=b.text(40,30,'COOP','title'),row=b.row(40,200,760),bar=b.bar(40,900,400,12,T.teal)}
         v.hints=b.hints(40,1400,300,{{'move','Move'},{'enter','Select'},{'escape','Close'}})
         return v
     end)
@@ -308,9 +308,9 @@ local function text(t) for _,o in ipairs(of('TextBlock')) do if stores[o].text==
 assert(text('Alex').font.FontObject==asset('Bold') and text('Alex').font.Size==36)
 assert(text('Alex').last.SetColorAndOpacity[1].SpecifiedColor==T.teal and
     text('Alex').last.SetColorAndOpacity[1].ColorUseRule==0,'Teal, the partner colour')
-assert(text('CO-OP').font.Size==56 and text('Move').font.FontObject==asset('Bold') and text('Move').font.Size==30)
-assert(text('CO-OP').last.SetColorAndOpacity[1].SpecifiedColor==T.text)
-assert(vis(select(2,text('CO-OP')))==3 and vis(borders[2])==3 and vis(select(2,text('Alex')))==nil,
+assert(text('COOP').font.Size==56 and text('Move').font.FontObject==asset('Bold') and text('Move').font.Size==30)
+assert(text('COOP').last.SetColorAndOpacity[1].SpecifiedColor==T.text)
+assert(vis(select(2,text('COOP')))==3 and vis(borders[2])==3 and vis(select(2,text('Alex')))==nil,
     "In the menu hit tests pass through all but its rows; the card's group lets them all through")
 local function textured(name)
     local list={}
@@ -570,11 +570,11 @@ n=#calls; k.slow(false); assert(#calls==n,'Nothing while hidden')
 k.slow(true)
 assert(vis(r)==4 and k.view('card') and viewport[1]==r)
 
--- coop off: the root goes, its path too; nothing after.
+-- sbo off: the root goes, its path too; nothing after.
 k.stop()
 assert(#viewport==0 and saved==nil and k.view('card')==nil)
 n=#calls; k.slow(true); k.tick(clock+1); k.sound('open'); k.show('menu',true,clock); k.scale(90); k.stop()
-assert(#calls==n and k.slow(true)==nil,'Nothing after coop off')
+assert(#calls==n and k.slow(true)==nil,'Nothing after sbo off')
 
 -- A texture only LoadAsset brings in (the lobby's art in a world), warmed while the root built without it is up: held
 -- by a collapsed image of that root, so the engine's GC, which frees what nothing references, leaves it to the build
@@ -728,7 +728,7 @@ modes.Brush='copy'
 registry[PATHS.key_escape]=nil
 k=kit()
 up(k)
-assert(text('CO-OP').font.FontObject==asset('Roboto') and text('CO-OP').font.Size==56,'Roboto for Bold')
+assert(text('COOP').font.FontObject==asset('Roboto') and text('COOP').font.Size==56,'Roboto for Bold')
 assert(text('Alex').font.FontObject==asset('Roboto'))
 assert(logs[#logs]:find('; look: Bold missing %(Roboto%), brush tiling did not take, key_escape missing$'),
     logs[#logs])
@@ -740,13 +740,13 @@ reset()
 modes.Font='raise'
 k=kit()
 up(k)
-assert(text('CO-OP').font.FontObject==asset('Bold') and count('TextBlock.SetFont')==#of('TextBlock'),'Through SetFont')
+assert(text('COOP').font.FontObject==asset('Bold') and count('TextBlock.SetFont')==#of('TextBlock'),'Through SetFont')
 reset()
 modes.Font='raise'; modes.SetFont='no overload'
 raise['TextBlock.SetColorAndOpacity']='no FSlateColor'
 k=kit()
 up(k)
-assert(text('CO-OP').font.Size==24 and k.ready(),'The default font stays')
+assert(text('COOP').font.Size==24 and k.ready(),'The default font stays')
 assert(logs[#logs]:find('font writes refused %(default font%)') and logs[#logs]:find('text colour refused %(white%)'),
     logs[#logs])
 assert(count('TextBlock.SetColorAndOpacity')==1,'Tried once')
@@ -888,7 +888,7 @@ up(k)
 assert(vis(viewport[1])==3 and vis(of('Border')[1])==nil)
 
 -- Addresses reused after a map change (the root and the menu's canvas now other objects): a sound, hidden, moved,
--- shown with its tween, coop off: not one call reaches them.
+-- shown with its tween, sbo off: not one call reaches them.
 reset()
 k=kit()
 up(k)
@@ -944,7 +944,7 @@ assert(#logs==2 and logs[2]:find('^UI built: '),logs[2])
 
 
 -- The menu's input: the game's keys off while open (UIOnlyEx on our root, no mouse lock), back on at close; each once;
--- not before the root is up; back on when the kit turns off by a fault, or at coop off.
+-- not before the root is up; back on when the kit turns off by a fault, or at sbo off.
 reset()
 k=kit()
 local LIB='WidgetBlueprintLibrary.'
@@ -967,8 +967,8 @@ reset()
 k=kit()
 up(k)
 k.input(true); k.stop()
-assert(count(LIB..'SetInputMode_GameOnly')==1,'coop off too')
--- coop ui reset: given back now whoever holds it, even when the kit thinks the game has it; without a player
+assert(count(LIB..'SetInputMode_GameOnly')==1,'sbo off too')
+-- sbo ui reset: given back now whoever holds it, even when the kit thinks the game has it; without a player
 -- controller, still due (the menu's next input(false) tries again); the kit off too.
 reset()
 k=kit()
@@ -1070,7 +1070,7 @@ registry[root_path]=viewport[1]
 reloaded=kit()
 reloaded.slow(true,true)
 assert(#viewport==0 and count(LIB..'SetInputMode_GameAndUIEx')==1 and pc.bShowMouseCursor==true,'Shown again')
--- At the title (the co-op saves' question), given back as GameAndUIEx with no widget, no mouse lock and the cursor
+-- At the title (the coop saves' question), given back as GameAndUIEx with no widget, no mouse lock and the cursor
 -- kept, so the title menu keeps its mouse; GameOnly when the engine refuses it (the kit stays on); in a world GameOnly.
 reset()
 k=kit()
@@ -1088,9 +1088,9 @@ k.input(true); k.input(false)
 assert(count(LIB..'SetInputMode_GameAndUIEx')==2 and count(LIB..'SetInputMode_GameOnly')==2,'A world: GameOnly')
 k.slow(true,true)
 k.input(true); k.reset()
-assert(count(LIB..'SetInputMode_GameAndUIEx')==3,'coop ui reset at the title too')
+assert(count(LIB..'SetInputMode_GameAndUIEx')==3,'sbo ui reset at the title too')
 -- The menu's mouse cursor: shown while the menu holds the game's input (set after its input mode), never for a group's
--- field; the value found put back when it gives the input back, when a field takes it, at coop ui reset and when the
+-- field; the value found put back when it gives the input back, when a field takes it, at sbo ui reset and when the
 -- kit stops. paused() never reads our own cursor as a game screen.
 reset()
 k=kit()
@@ -1114,7 +1114,7 @@ pc.bShowMouseCursor=true
 k.input(true); k.input(false); assert(pc.bShowMouseCursor==true,'The value found: shown stays shown')
 assert(k.paused()==true,'Not ours: a game screen')
 pc.bShowMouseCursor=false
-k.input(true); k.reset(); assert(pc.bShowMouseCursor==false,'coop ui reset')
+k.input(true); k.reset(); assert(pc.bShowMouseCursor==false,'sbo ui reset')
 -- SB gives the game its input back on its own (a window activation, an input device switch): it applies GameOnly and
 -- clears bShowMouseCursor. While a holder that asked for it (again: the closet menu's) holds the input, the next frame
 -- takes it again, once; the value found still goes back at the end. Every other holder is left alone, as before: the
@@ -1162,7 +1162,7 @@ pc.bShowMouseCursor=false; k.tick(clock+11.2)
 assert(count(LIB..'SetInputMode_UIOnlyEx')==taken,'Nothing taken while hidden')
 k.slow(true)
 k.input(false,'closet')
--- coop ui reset with no player controller leaves the kit thinking it holds the input: no take-again for a UI that holds
+-- sbo ui reset with no player controller leaves the kit thinking it holds the input: no take-again for a UI that holds
 -- nothing.
 k.input(true,'closet',true,true)
 local held_pc=pc
@@ -1171,7 +1171,7 @@ k.reset()
 pc=held_pc
 taken=count(LIB..'SetInputMode_UIOnlyEx')
 pc.bShowMouseCursor=false; k.tick(clock+20)
-assert(count(LIB..'SetInputMode_UIOnlyEx')==taken,'Nothing taken after coop ui reset')
+assert(count(LIB..'SetInputMode_UIOnlyEx')==taken,'Nothing taken after sbo ui reset')
 -- Our root gone (a map change, until the next step rebuilds it) while the input is still ours: nothing taken, nothing
 -- said.
 k.input(false)
@@ -1203,7 +1203,7 @@ assert(dot and k.view('card').dot.texture(made)==true and stores[dot].brush.Reso
 raise['Image.SetBrushFromTexture']='refused'
 assert(k.view('card').dot.texture(made)==false and not k.off() and k.view('card'),'Refused: false, the kit on')
 raise['Image.SetBrushFromTexture']=nil
-k.input(true); k.stop(); assert(pc.bShowMouseCursor==false,'coop off')
+k.input(true); k.stop(); assert(pc.bShowMouseCursor==false,'sbo off')
 -- The game paused or showing the mouse cursor (a screen of its own), or not (false when unread), and its language
 -- (nil when unread); nothing once off, where the language is the last one read (the fallback notices keep it), and
 -- the pause only when asked always.
@@ -1391,7 +1391,7 @@ k=chat_kit()
 up(k)
 local cells={}
 for _,o in ipairs(of('TextBlock')) do cells[#cells+1]=pos(o) end
-assert(table.concat(cells,' ')=='60,142 876,142','The co-op menu\'s row: its value in its last 600 units')
+assert(table.concat(cells,' ')=='60,142 876,142','The SBO menu\'s row: its value in its last 600 units')
 local box=of('EditableTextBox')[1]
 local bs=stores[box]
 assert(bs.props.ClearKeyboardFocusOnCommit==false and bs.props.RevertTextOnEscape==true)
@@ -1468,7 +1468,7 @@ up(k)
 assert(stores[of('EditableTextBox')[1]].style.Font.Size==10 and not k.off()
     and logs[#logs]:find('text box style refused (default box)',1,true),logs[#logs])
 
--- A shade: flat colour that takes the mouse in a hit group (the co-op saves' question: no click reaches the title menu
+-- A shade: flat colour that takes the mouse in a hit group (the coop saves' question: no click reaches the title menu
 -- under it), and lets it through elsewhere. Hidden with its group, never removed; whole() false while hidden.
 reset()
 k=Ui.kit({store=store,log=function(m) logs[#logs+1]=m end})

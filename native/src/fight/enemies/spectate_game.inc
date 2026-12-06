@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // Spectate in the game (phase 3; fight/enemies/spectate.h decides, spectate_worker.inc swaps the slot and logs). Each
 // frame on the game thread, in game with lion_gate open: our EVE's life, the death screen's state, the job's facts
@@ -9,7 +9,7 @@
 // spectate_filter, which swallows Left and Right as spectate.h says and hands every other press to SB's handler
 // unchanged.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // HUDDead on 26123051 (read in Ghidra): the death screen's UI logic (ESBUILogicType_HUDDead 0x14: its vtable +0x10,
 // 0x141619b70, is mov eax,0x14; ret), found as the death path FUN_141a6efe0 reaches it: the client cache
@@ -189,7 +189,7 @@ __declspec(noinline) bool spectate_after_fault() {
     spectate_set(hud, life == 3 ? 1 : 4);
   return true;
 }
-// coop_tick runs it while not blocked. After coop off it runs while the hold is ours (its Out::off gives it back).
+// sbo_tick runs it while not blocked. After sbo off it runs while the hold is ours (its Out::off gives it back).
 bool spectate_holding() {
   return spectate_faulted ? !spectate_released : spectator.on() || spectate_held || spectate_test_until;
 }
@@ -227,7 +227,7 @@ __declspec(noinline) bool spectate_swallows(uintptr_t hud, uintptr_t msg) {
 }
 // The slot's target once swapped. A press spectate swallows returns with no call, counted for the worker's log (no
 // allocation, lock or log line here); any other press, one on another thread than the tick's, after a fault or after
-// coop off goes to SB's handler with the same arguments, outside the guard. The message is never written.
+// sbo off goes to SB's handler with the same arguments, outside the guard. The message is never written.
 void spectate_filter(void *hud, void *msg) {
   if (spectate_live && !spectate_faulted && !blocked && GetCurrentThreadId() == spectate_thread) {
     bool swallow = false;
@@ -245,4 +245,4 @@ void spectate_filter(void *hud, void *msg) {
   game_function<SpecPress>(kSpecPress)(hud, msg);
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

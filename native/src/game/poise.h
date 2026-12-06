@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Stagger resistance (phase 8), the parts free of Windows: SB's poise compare, the players who made an enemy react,
 // the poise window's length, the verdict on its end and a quiet log. tests/native/game/poise_test.cpp checks it.
 //
@@ -35,7 +35,7 @@
 #include <string>
 #include <utility>
 
-namespace coop::poise {
+namespace sbo::poise {
 
 // FSB: HitDefenseLevel (stat 37), AdditiveHitLevel (stat 103).
 constexpr size_t kHitDefense = 0x1ac, kAdditiveHit = 0x2b4;
@@ -249,4 +249,4 @@ private:
   Entry e_[kEnemies * 4];
 };
 
-} // namespace coop::poise
+} // namespace sbo::poise

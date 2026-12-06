@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of link/core.h, inside class Link (see there).
 // The players' lines on channel 0: chat, race, gift, vitals, night, bike, photo mode, mods, DLCs, the New Game+ cycle.
 public:
@@ -35,7 +35,7 @@ public:
         out.push_back(mod.first);
     return out;
   }
-  // mod_names from Lua's coop-state.txt, before each tick(): off sends the paks line alone, without the pak lines. A
+  // mod_names from Lua's sbo-state.txt, before each tick(): off sends the paks line alone, without the pak lines. A
   // change sends ours again to each friend, so hers forgets our names when it goes off.
   void mod_names(bool on) {
     if (on == names_)
@@ -45,7 +45,7 @@ public:
       p.paks_at = 0;
   }
 
-  // The synced photo mode (FEATURE-PARITY.md 6.3), from Lua's coop-state.txt, before each tick(): ours ('0', '1' or
+  // The synced photo mode (FEATURE-PARITY.md 6.3), from Lua's sbo-state.txt, before each tick(): ours ('0', '1' or
   // 's'; 'c' while the host's cutscene plays, which its Lua writes only), our photo_sync as she gets it (both only
   // while this game can pause, so she never counts on a pause it cannot make), photo_freeze_max in s (0: no cap), and
   // cut: our Lua asks for the pause during the host's cutscene (the guest's cutscene_wait=on, the host on her map). No
@@ -61,18 +61,18 @@ public:
   // mode (not a selfie), photo_sync=both on both PCs, and photo_freeze_max has not run out since she entered it; or, as
   // the guest with cut, the host's cutscene plays and photo_freeze_max has not run out since it began.
   bool photo_freeze() const { return freeze_; }
-  // coop-status.txt's photo line; frozen: our pause tag is held (glue/tick.cpp), which coop freeze holds too.
+  // sbo-status.txt's photo line; frozen: our pause tag is held (glue/tick.cpp), which sbo freeze holds too.
   std::string photo_status(bool frozen) const {
     return std::string("photo=") + photo_ + " peer_photo=" + theirs_ + " frozen=" + (frozen ? "1" : "0") +
            " sync=" + sync_name(sync_);
   }
-  // Chat and vitals (UI-DESIGN 4.2, 4.3, 5). A session is a friend past the handshake, or coop loopback (glue/tick.cpp,
+  // Chat and vitals (UI-DESIGN 4.2, 4.3, 5). A session is a friend past the handshake, or sbo loopback (glue/tick.cpp,
   // set before each tick()), where with no friend linked our lines come back as hers and our vitals stand in for hers
   // (5.4, the solo tests). Its end empties the lines waiting for Lua, forgets her vitals and logs the counts, never a
   // text: chat text never reaches an event, a notice or the status.
   void loopback(bool on) { loopback_ = on; }
   bool chatting() const { return linked() || loopback_; }
-  // A line typed here (coop-say.txt), cleaned again, reliable to the friend past the handshake (or back as hers). False
+  // A line typed here (sbo-say.txt), cleaned again, reliable to the friend past the handshake (or back as hers). False
   // when nothing is left of it, or, with a "fail" line for Lua, when it cannot go: no session, past kSayPerSecond,
   // Steam refused it. Worker thread, after tick().
   bool say(const std::string &text) {
@@ -95,7 +95,7 @@ public:
     ++chat_out_;
     return true;
   }
-  // A race line from Lua (coop-race.txt), as it is, reliable to the friend past the handshake, or back as hers
+  // A race line from Lua (sbo-race.txt), as it is, reliable to the friend past the handshake, or back as hers
   // ("race <text>" for Lua) in the loopback with no friend. False when it cannot go: no session, a match lobby, more
   // than 2 players (Doro races are for two), or, counted as dropped, a text race_line() would not carry, past
   // kRacePerSecond, or Steam refused it. Worker thread, after tick().
@@ -154,7 +154,7 @@ public:
     ++(ok ? dr_out_ : dr_dropped_);
     return ok;
   }
-  // A line of a mode of online sessions from Lua (a mode request, "<word> <text>", online/modes/fishing/round.lua's),
+  // A line of a mode of Coop sessions from Lua (a mode request, "<word> <text>", online/modes/fishing/round.lua's),
   // as it is, reliable to every member past the handshake: the host and each guest. False when it cannot go: in a
   // match lobby or with nobody linked, or, counted as dropped, a text mode_line() would not carry, past kModePerSecond
   // (logged once a 60 s line), or Steam refused it.
@@ -175,7 +175,7 @@ public:
     ++(ok ? mode_out_ : mode_dropped_);
     return ok;
   }
-  // coop gift's line (cutmenus/mailbox.lua, through a gift request): reliable to the friend past the handshake, or
+  // sbo gift's line (cutmenus/mailbox.lua, through a gift request): reliable to the friend past the handshake, or
   // back as hers ("gift <payload>" for Lua) in the loopback with no friend, at most kGiftPerSecond a second. Each one
   // goes in the log, as each of hers does: a gift moves items between two saves. A gift that cannot go (no session, a
   // match lobby, a send with more than 2 players, past the rate, Steam refused it) comes back to Lua at once as her
@@ -243,7 +243,7 @@ public:
     const Vitals *v = mate_vitals(partner());
     return v ? life_of(*v) : Life::unknown;
   }
-  // Night Operation's line (online/modes/nightop/run.lua, through coop-night.txt): reliable on channel 0 to the friend
+  // Night Operation's line (online/modes/nightop/run.lua, through sbo-night.txt): reliable on channel 0 to the friend
   // past the handshake, an "h" line only while we own the lobby and a "g" line only as her guest, at most
   // kNightPerSecond a second (one log line a minute past it). False when it cannot go, in a match lobby and with more
   // than 2 players (Night Operation's run is for two). Her last one is the status's night= line while the session
@@ -264,7 +264,7 @@ public:
         sent = true;
     return sent;
   }
-  // Our parked bike's payload (vehicles/bike/ride.lua, through coop-parked.txt), kept when bike_ok() takes it, in any
+  // Our parked bike's payload (vehicles/bike/ride.lua, through sbo-parked.txt), kept when bike_ok() takes it, in any
   // lobby or none: send_bike() hands it to each member. False when refused. Worker thread, after tick().
   bool bike(const std::string &payload) {
     if (!bike_ok(payload))
@@ -272,7 +272,7 @@ public:
     bike_ = payload;
     return true;
   }
-  // For coop-chat.txt (glue/steam.cpp), oldest first: "in <SteamID> <text>" (a member's, chat_clean(); ours in the
+  // For sbo-chat.txt (glue/steam.cpp), oldest first: "in <SteamID> <text>" (a member's, chat_clean(); ours in the
   // loopback), "fail" (ours could not go), "race <text>" (her race line), "score <SteamID> <text>" (a member's score
   // attack line, with her SteamID from Steam), "mode <SteamID> <word> <text>" (a member's mode line, the same way),
   // "dr <SteamID> <text>" (a member's Doro race line of a match round, the same way), "gift <payload>" (her gift line,

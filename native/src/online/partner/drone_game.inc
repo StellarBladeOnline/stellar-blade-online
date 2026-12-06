@@ -1,14 +1,14 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there). After rows_game.inc, fight_game_shared.inc and
 // pilot_game_shared.inc: lion_gate, game_function and kFindCharacter.
 // Her drone (online/partner/drone.h), the game thread's look: once a second while her capture is live, SB's companion
 // lookup for the drone's CharID, then each FSBActor's character, the one nearest her main mesh kept in drone_actor for
-// the worker's coop-drone.txt. Under its own SEH latch: a fault sets drone none for the run, the ghost goes on and
+// the worker's sbo-drone.txt. Under its own SEH latch: a fault sets drone none for the run, the ghost goes on and
 // worker.inc logs it once.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 std::atomic<bool> drone_faulted{false};
 std::atomic<uint64_t> drone_fault_code{0}, drone_fault_rva{0}, drone_fault_address{0};
@@ -84,7 +84,7 @@ __declspec(noinline) bool drone_look(const Part &main_mesh, uint64_t &actor) {
   return true;
 }
 
-// Once a second on the game thread, pinned, before coop off and the latch: her drone while her capture is live (sent
+// Once a second on the game thread, pinned, before sbo off and the latch: her drone while her capture is live (sent
 // to the loopback, a recording or a friend), else none. A logic task in flight waits for a later frame.
 void drone_tick() {
   const uint64_t now = GetTickCount64();
@@ -109,4 +109,4 @@ void drone_tick() {
     drone_actor = actor, drone_next = now + kDroneLookMs;
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

@@ -1,11 +1,11 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // fight.scaling's copy of fight/tiers/tiers_game.inc's hold, arm and job, without the spawn rows, the kill watch and the
 // colours. It has no hold for the zone's type: the SP arena counts too.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- Enemy scaling (fight/scaling/scaling.h): the game thread's hold and arm, the job on SB's logic thread ----
 // The worker hands Lua's line over under scaling_m; the job takes it with try_lock only. The game thread reads the hold
@@ -13,20 +13,20 @@ namespace {
 // per logic turn, pushing itself again from inside SB's drain as the fight's job does: a census every
 // fight::kCensusTurns turns (new raises only while nothing holds them). Both threads run under this part's latch: the
 // first fault ends Enemy scaling for the run. The raises already made stay on their actors until these leave the map.
-// After coop off or scaling off the job ends at its next turn.
+// After sbo off or scaling off the job ends at its next turn.
 // SB's functions, called only from inside the job and as world tiers' job calls them (glue/tick/fight_game_shared.inc):
 // ApplyStat 0x141ba9960 (stat, 0, delta, 0, no cause, 0, 0, 0, no notify, ignore NoDamage).
-coop::scaling::Scaling scaling_core; // The logic thread's.
-coop::scaling::Beat scaling_beat;
+sbo::scaling::Scaling scaling_core; // The logic thread's.
+sbo::scaling::Beat scaling_beat;
 char scaling_map_said[200] = {}; // The refused actor map's values, written once before the latch; scaling_pass says them.
 std::atomic<bool> scaling_faulted{false}, scaling_on{false};
 std::atomic<uint64_t> scaling_fault_code{0}, scaling_fault_rva{0}, scaling_fault_address{0};
-std::atomic<uint8_t> scaling_hold{uint8_t(coop::scaling::Hold::load)}; // The game thread's last read.
+std::atomic<uint8_t> scaling_hold{uint8_t(sbo::scaling::Hold::load)}; // The game thread's last read.
 std::atomic<uint32_t> scaling_epoch{0};                                 // Moved at each map load the game thread sees.
 // Lua's line, under scaling_m: the worker's copy, numbered so the job takes each change once.
 struct ScalingWant {
   uint32_t seq = 0;
-  coop::scaling::Line line{};
+  sbo::scaling::Line line{};
 };
 std::mutex scaling_m;
 ScalingWant scaling_want;
@@ -36,21 +36,21 @@ bool scaling_inited = false; // The game thread's: the ring's vtable set.
 // The logic thread's.
 uint32_t scaling_seq = 0, scaling_epoch_seen = 0, scaling_census_turn = fight::kNever;
 bool scaling_prune = false; // A load since the last whole walk in play: forget_absent() is due.
-std::vector<coop::scaling::Actor> scaling_actors;
+std::vector<sbo::scaling::Actor> scaling_actors;
 std::vector<uint64_t> scaling_las, scaling_fsbs; // Each census actor's logic actor and FSBActor, in that order.
 
 constexpr size_t kScalingActive = 0x26a8; // FSBActor +0x26a8: active (SetActiveActor 0x141a51c60 compares it at 0x141a51c79)
 
 // The logic thread's reads of one logic actor (world tiers' tiers_read). False when the slot holds no logic actor of
 // that GUID.
-bool scaling_read(uint64_t la, uint32_t guid, coop::scaling::Actor &a, uint64_t &fsb) {
+bool scaling_read(uint64_t la, uint32_t guid, sbo::scaling::Actor &a, uint64_t &fsb) {
   if (!game::plausible(la) || at<uint64_t>(la) != base + (fight::kActorVtable - game::kImageBase) ||
       at<uint32_t>(la + fight::kGuid) != guid)
     return false;
   fsb = at<uint64_t>(la + fight::kFsb); // Logic actor +0x60: its FSBActor (ApplyStat reads it there, 0x141ba9979).
   if (!game::plausible(fsb))
     return false;
-  a = coop::scaling::Actor();
+  a = sbo::scaling::Actor();
   a.guid = guid;
   a.fsb = fsb; // A new FSBActor under a GUID seen before is a new actor.
   a.controlled = at<uint8_t>(la + fight::kControlled) == 1;
@@ -62,8 +62,8 @@ bool scaling_read(uint64_t la, uint32_t guid, coop::scaling::Actor &a, uint64_t 
   return true;
 }
 // One actor's stats for its raise: FSBActor +0x118 + 4t (SetStat 0x141a68770 stores stat t there, 0x141a6879b).
-coop::scaling::Stats scaling_stats(uint64_t fsb) {
-  using namespace coop::scaling;
+sbo::scaling::Stats scaling_stats(uint64_t fsb) {
+  using namespace sbo::scaling;
   const auto stat = [&](int t) { return at<float>(fsb + fight::kStatBase + 4 * size_t(t)); };
   Stats s;
   s.max_hp_value = stat(kStatMaxHpValue), s.max_hp_rate = stat(kStatMaxHpRate);
@@ -73,7 +73,7 @@ coop::scaling::Stats scaling_stats(uint64_t fsb) {
 // The census: the logic actor map walked as world tiers' census walks it (at most fight::kMaxCensus slots), each actor
 // read, then SB's ApplyStat for each stat of each raise census() makes.
 void scaling_census(uint64_t logic, bool rolling) {
-  using namespace fight; // kMaxSlots is named fight:: below: game/table.h's coop::pose::kMaxSlots (64) would hide it.
+  using namespace fight; // kMaxSlots is named fight:: below: game/table.h's sbo::pose::kMaxSlots (64) would hide it.
   const uint64_t data = at<uint64_t>(logic + kMapData), heap = at<uint64_t>(logic + kMapBitsHeap);
   const int32_t num = at<int32_t>(logic + kMapNum), bits = at<int32_t>(logic + kMapNumBits);
   const int32_t slots = std::min(num, bits);
@@ -94,7 +94,7 @@ void scaling_census(uint64_t logic, bool rolling) {
       if (!(word >> b & 1))
         continue;
       const uint64_t element = data + uint64_t(w * 32 + b) * kElement;
-      coop::scaling::Actor a;
+      sbo::scaling::Actor a;
       uint64_t fsb = 0;
       const uint64_t la = at<uint64_t>(element + 8);
       if (!scaling_read(la, at<uint32_t>(element), a, fsb))
@@ -114,11 +114,11 @@ void scaling_census(uint64_t logic, bool rolling) {
   };
   const auto stats = [&](uint32_t guid) {
     const size_t i = index(guid);
-    return i < scaling_fsbs.size() ? scaling_stats(scaling_fsbs[i]) : coop::scaling::Stats();
+    return i < scaling_fsbs.size() ? scaling_stats(scaling_fsbs[i]) : sbo::scaling::Stats();
   };
-  for (const coop::scaling::Raise &r : scaling_core.census(scaling_actors, rolling, stats)) {
+  for (const sbo::scaling::Raise &r : scaling_core.census(scaling_actors, rolling, stats)) {
     void *const la = reinterpret_cast<void *>(scaling_las[index(r.guid)]);
-    for (const coop::scaling::Raise::Stat &s : r.stats)
+    for (const sbo::scaling::Raise::Stat &s : r.stats)
       game_function<ApplyStat>(kApplyStat)(la, s.id, 0, s.delta, 0, nullptr, 0, 0, 0, 0, 1);
   }
 }
@@ -133,7 +133,7 @@ __declspec(noinline) void scaling_simulate_body(fight::Job &job) {
   const uint32_t turn = at<uint32_t>(logic + fight::kTurn);
   if (!scaling_beat.fresh(job, turn))
     return;
-  // Off, coop off or latched: no push, so the job ends. A net mode other than 0: no call; the arm comes back at 0.
+  // Off, sbo off or latched: no push, so the job ends. A net mode other than 0: no call; the arm comes back at 0.
   if (!scaling_on || blocked || scaling_beat.latched() || !game::plausible(net) ||
       at<int32_t>(net + fight::kNetMode) != 0)
     return;
@@ -154,7 +154,7 @@ __declspec(noinline) void scaling_simulate_body(fight::Job &job) {
   if (scaling_census_turn == fight::kNever || turn < scaling_census_turn ||
       turn - scaling_census_turn >= fight::kCensusTurns) {
     scaling_census_turn = turn;
-    scaling_census(logic, scaling_hold == uint8_t(coop::scaling::Hold::none));
+    scaling_census(logic, scaling_hold == uint8_t(sbo::scaling::Hold::none));
     scaling_seen = scaling_core.seen(), scaling_raised = scaling_core.raised();
   }
   if (!scaling_beat.latched())
@@ -179,7 +179,7 @@ bool scaling_plain(uint64_t from, void *out, size_t n) {
 // The game thread's frame: the map load (also while off, so the actors that left the map meanwhile are forgotten), then
 // while on the rest of the hold and the arm.
 __declspec(noinline) void scaling_frame(bool on) {
-  using coop::scaling::Hold;
+  using sbo::scaling::Hold;
   const uint64_t block = base + (game::kGlobalsBlock - game::kImageBase);
   const uint64_t net = at<uint64_t>(block + fight::kNetAt), logic = at<uint64_t>(block + fight::kLogicAt),
                  world = at<uint64_t>(block + fight::kWorldAt);
@@ -208,7 +208,7 @@ __declspec(noinline) void scaling_frame(bool on) {
   if (fight::Job *j = scaling_beat.arm(go, turn, paused, task, clock_us() / 1000))
     game_function<SendJob>(kSendJob)(nullptr, j, 0);
 }
-// Each frame on the pinned build before coop off until the latch.
+// Each frame on the pinned build before sbo off until the latch.
 void scaling_tick() {
   if (!std::exchange(scaling_inited, true))
     scaling_beat.init(&kScalingJobVtable);
@@ -220,4 +220,4 @@ void scaling_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

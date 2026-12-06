@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The options layer (closet/options.lua) over a fake dress and a fake store: piece toggles per outfit and variant
 -- (followers copy their leader), the chosen variant, values kept only where they differ from the pack, saved values
 -- of a gone outfit, variant or slot ignored and said once, the tick that shows a change on the worn look, a shape key
@@ -511,7 +511,7 @@ local tests = {
     -- turned off during a rescan's repaint gives the pack colour back.
     the_palette_and_options_agree_across_a_rescan = function()
         dyed_rig(function(r)
-            local paks, list = 'C:\\SB\\Content\\Paks', 'C:\\SB\\coop-cns-packs.txt'
+            local paks, list = 'C:\\SB\\Content\\Paks', 'C:\\SB\\sbo-cns-packs.txt'
             local file = '~mods\\S\\s.dekcns.json'
             local listed = '1 1 ' .. file .. '\n'
             local text = '[{"UniqueFitID":"s","DisplayName":"S","OutfitPaths":["/Game/P/V1.V1"],'
@@ -950,7 +950,7 @@ local tests = {
             same(r.o.toggles().s, {[3] = false, [4] = true, [5] = false, [6] = false}, 'and follows it off')
         end)
     end,
-    -- coop closet option <fit> toggle <i> on|off: a set value that cannot show says why (a follower's value is its
+    -- sbo closet option <fit> toggle <i> on|off: a set value that cannot show says why (a follower's value is its
     -- leader's; two toggles on one slot show it only when both are on). StageFighter_sf_fighter's 33 follows Collar
     -- (29) and Top (37).
     a_set_toggle_that_cannot_show_says_why = function()
@@ -1067,7 +1067,7 @@ local tests = {
             r.o.tick() r.o.tick()
             same(r.o.toggles().s, {[3] = true, [4] = false, [5] = true, [6] = false}, 'slot 9 ignored, slot 4 kept')
             eq(r.o.variant('s'), 1, 'a gone variant: the first')
-            Fits.use({s = suit('s')}) -- coop closet rescan
+            Fits.use({s = suit('s')}) -- sbo closet rescan
             r.o.tick()
             eq(count(r.log, 'no toggle on slot 9'), 1, 'said once')
             eq(count(r.log, 'gone is not installed'), 1, 'said once')
@@ -1133,14 +1133,14 @@ local tests = {
             eq(r.o.variant('s'), 1, 'the first worn') eq(Fits.get('s').Mesh, '/Game/P/V1.V1')
             eq(count(r.log, 's variant 2: its mesh does not load'), 1, 'said once')
             eq(r.file, 's variant=2', 'the value stays in the file')
-            Fits.use({s = suit('s')}) -- coop closet rescan: the chosen variant tried again
+            Fits.use({s = suit('s')}) -- sbo closet rescan: the chosen variant tried again
             r.o.tick()
             eq(Fits.get('s').Mesh, '/Game/P/V1.V1', 'still the first')
             eq(count(r.log, 's variant 2: its mesh does not load'), 1, 'said once')
             eq(count(r.log, 'has no variant'), 0, 'not said gone')
         end)
     end,
-    coop_closet_option_sets_a_variant_or_a_toggle = function()
+    sbo_closet_option_sets_a_variant_or_a_toggle = function()
         with_suit(function()
             package.loaded.UEHelpers = package.loaded.UEHelpers or {GetPlayer = function() return nil end}
             local r = rig()

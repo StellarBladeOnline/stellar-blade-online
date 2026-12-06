@@ -1,12 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- ui/kit/wheel.lua on a fake kit: the slot under a direction, the stick's sectors, the pages split, the game's piece
 -- sizes and pivots at 80 %; the open (the input taken with no cursor, the mouse centred, the open sound), the stick and
 -- the mouse pointing (past the dead zone, once moved), the highlight that stays, the release that plays once (or
 -- nothing when nothing was pointed at), the input back 150 ms after, a click and A, Esc and B, the pages, a guard, the
--- window lost, the HUD hidden, the refusals and coop off.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- window lost, the HUD hidden, the refusals and sbo off.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local Wheel=require('ui.kit.wheel')
@@ -189,7 +189,7 @@ assert(v.labels[2].s~='' and v.icons[2].on)
 fkey=0
 w.tick(clock)
 assert(not w.is_open())
--- A guard reason, the window lost (73, 2, 13), the HUD hidden, the game paused, coop ui reset: closed, nothing played.
+-- A guard reason, the window lost (73, 2, 13), the HUD hidden, the game paused, sbo ui reset: closed, nothing played.
 held,fkey,stick=1,2,0
 local s=spec('pad')
 local guard=nil
@@ -236,7 +236,7 @@ kit_off=false
 local old=Wheel.new({kit=kit,theme={},words=function() return T.en end})
 ok,word=old.open(spec('pad'))
 assert(not ok and word=='native')
--- coop off: closed, no call.
+-- sbo off: closed, no call.
 assert(w.open(spec('pad')))
 local before=#closes
 w.stop()

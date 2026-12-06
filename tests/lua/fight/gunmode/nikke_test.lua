@@ -1,19 +1,19 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Gun mode's rounds (fight/gunmode/nikke.lua) over fakes: the status text (its nikke= and engine= lines as the native
 -- part writes them), the link's request, the pause, the FName lookup, EVE's controller and pawn and the clock. Covered:
 -- fight/gunmode/rows.lua says what native/src/fight/gunmode/nikke_rows.h writes (every row's table, name and ID, every
 -- patch's field, kind and value, the round and its price); Nikke.answer reads its own ask's count or refusal and no
 -- other ask's; the rows verdict from the nikke= line (a shut gate decides nothing, a refusal is said once); ready()
 -- only once a tick read the rows and a slot=coop line, false again after a tick on your own save (slot=main, its count
--- then nil); an unread status, slot=none and slot=unknown keep the verdict, the count and the takes; another co-op
+-- then nil); an unread status, slot=none and slot=unknown keep the verdict, the count and the takes; another coop
 -- save's slot index reads the count again; the count's read only while watched, its ask number in 20000..32767
 -- (wrapped from 32767 to 20000) and never the one the engine line shows; take() asks SB's remove with EVE's GUID,
 -- lowers the count until a read shows the take or SETTLE s of play pass (paused time not counted), the second logged
 -- once. It refuses while paused, before the rows are in and for a count that is no whole number above 0. An unread
 -- inventory is logged once.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=100
 os.clock=function() return clock end
 package.loaded.UEHelpers={}
@@ -175,12 +175,12 @@ assert(not s.ready() and #requests==0 and count('refused')==0)
 -- The rows in without a slot=coop line: not ready, no read.
 nikke=ROWS
 step(); s.tick()
-assert(not s.ready() and #requests==0,'Not ready without a co-op save')
--- The co-op save loaded: ready once a tick read the slot line (ready() reads no file).
+assert(not s.ready() and #requests==0,'Not ready without a coop save')
+-- The coop save loaded: ready once a tick read the slot line (ready() reads no file).
 slot=COOP
 assert(not s.ready(),'ready() reads no file')
 step(); s.tick()
-assert(s.ready(),'Ready after a tick on the co-op save')
+assert(s.ready(),'Ready after a tick on the coop save')
 -- The read starts, its ask skips the number the engine line shows (20001, another ask's answer).
 assert(#requests==1,'One read')
 local a=last_ask()
@@ -291,17 +291,17 @@ for _,state in ipairs({'unread','slot=none index=? marker=? saves=coop','slot=un
 end
 step(); s.tick()
 assert(s.ready() and s.count()==6)
--- Another co-op save (another slot index): its count is read again.
+-- Another coop save (another slot index): its count is read again.
 slot='slot=coop index=3 marker=1 saves=coop'
 step(); s.tick()
-assert(s.ready() and s.count()==nil,'Another co-op save: '..tostring(s.count()))
+assert(s.ready() and s.count()==nil,'Another coop save: '..tostring(s.count()))
 slot=COOP
 answer(7)
 answer(7)
--- The same slot index from the other files (the manual co-op slot, then the co-op save files): read again each time.
+-- The same slot index from the other files (the manual coop slot, then the coop save files): read again each time.
 slot='slot=coop index=1 marker=1 saves=main'
 step(); s.tick()
-assert(s.ready() and s.count()==nil,'The manual co-op slot: '..tostring(s.count()))
+assert(s.ready() and s.count()==nil,'The manual coop slot: '..tostring(s.count()))
 slot=COOP
 answer(7)
 assert(s.count()==7)
@@ -309,10 +309,10 @@ slot='slot=coop index=1 marker=1 saves=main'
 step(); s.tick()
 slot=COOP
 step(); s.tick()
-assert(s.count()==nil,'Back on the co-op save files: '..tostring(s.count()))
+assert(s.count()==nil,'Back on the coop save files: '..tostring(s.count()))
 answer(7)
 
--- Another save loaded: not ready, no count, no take, until a tick reads the co-op save again.
+-- Another save loaded: not ready, no count, no take, until a tick reads the coop save again.
 slot='slot=main index=2 marker=1 saves=main'
 step(); s.tick()
 assert(not s.ready() and s.count()==nil,'Not ready on your own save: '..tostring(s.count()))
@@ -325,12 +325,12 @@ slot=COOP
 step(); s.tick()
 assert(s.ready() and s.count()==nil,'Ready again, the count read again')
 
--- coop off: no more reads.
+-- sbo off: no more reads.
 s.stop()
 step(5); s.tick()
 before=#requests
 step(5); s.tick()
-assert(#requests==before,'No read after coop off')
+assert(#requests==before,'No read after sbo off')
 
 -- A refusal that is no shut gate: said once, never ready.
 nikke='nikke=refused asks=1 why=dup'
@@ -364,8 +364,8 @@ for _=1,2*(Nikke.LAST_ASK-Nikke.ASKS+1)+2 do
 end
 assert(wraps==2,wraps..' wraps')
 
--- The rows asked only once a co-op save has loaded from the co-op save files (slot=coop with saves=coop), after which
--- the native part refuses `coop saves main` for the game run: never at the title, never on the manual co-op slot
+-- The rows asked only once a coop save has loaded from the coop save files (slot=coop with saves=coop), after which
+-- the native part refuses `sbo saves main` for the game run: never at the title, never on the manual coop slot
 -- (slot=coop with saves=main, one of your own files), never on your own save.
 local finds=0
 StaticFindObject=function()
@@ -386,7 +386,7 @@ slot=COOP
 step(); s.tick()
 assert(#asked==1 and asked[1]:find('^nikke rows ShopTable=0x%x+ ShopItemTable=0x%x+ RewardGroupTable=0x%x+$'),
     tostring(asked[1]))
-assert(count('rounds: a co-op save loaded: the rows asked (try 1 of 4)')==1)
+assert(count('rounds: a coop save loaded: the rows asked (try 1 of 4)')==1)
 -- A shut gate decides nothing: asked again Nikke.RETRY s later, at most Nikke.TRIES times a load.
 nikke='nikke=refused asks=1 why=busy'
 step(); s.tick()
@@ -405,7 +405,7 @@ nikke='nikke=refused asks='..Nikke.TRIES..' why=busy'
 step(); s.tick()
 step(Nikke.RETRY*3); s.tick()
 assert(#asked==Nikke.TRIES,'At most Nikke.TRIES asks a load: '..#asked)
--- The next load of a co-op save asks again; a refusal that is no shut gate ends it for the run.
+-- The next load of a coop save asks again; a refusal that is no shut gate ends it for the run.
 slot='slot=none index=? marker=? saves=coop'
 step(); s.tick()
 slot=COOP

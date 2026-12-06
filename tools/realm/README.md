@@ -92,6 +92,7 @@ project before it makes the AnimBP. The pak never references the module.
 
 ## Ship
 
-`python3 tools/install.py --zip --realm-pak "$SBO_REALM_OUT"` puts the three files into the release zip at
-`SB/Content/Paks/~mods/SBORealm/`. `python3 tools/release.py <tag> --realm-pak "$SBO_REALM_OUT"` passes the folder to
-that build.
+Once a build passes its game test, copy its three files to `assets/sbo/SB/Content/Paks/~mods/SBORealm/` and update
+their lines in `assets/manifest.json` (see Git LFS in [CONTRIBUTING.md](../../CONTRIBUTING.md)).
+`python3 tools/install.py --zip` and `tools/release.py` put the files of `assets/sbo` into the release zip at the same
+paths.

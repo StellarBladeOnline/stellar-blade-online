@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // A fake Steam for the link's tests, shared by link_core_test and link_match_test: one process plays every client's
 // Steam (each its own id, inboxes and friends) over shared lobbies, calls and names, so several Links talk through it.
 #pragma once
@@ -20,7 +20,7 @@
 #include <utility>
 #include <vector>
 
-using namespace coop;
+using namespace sbo;
 
 inline constexpr uint64_t kMe = 1001, kFriend = 2002, kOther = 3003, kStranger = 9009;
 // Clients 0 to 7's ids: us, Kaanta, then six players who are no one's Steam friends.

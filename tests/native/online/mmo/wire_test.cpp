@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/wire.h against SBO-Server's docs/relay.md, revision 4: the header and nonce of its two test vectors, the
 // size of each message the game sends, every relay message read back, each rule that drops a whole datagram, the
 // replay window and the wrap of u16 numbers; the byte vectors of SBO-Server's world/tests/wire_test.cpp (revision 4),
@@ -11,7 +11,7 @@
 #include <cstdio>
 #include <cstring>
 
-using namespace coop::mmo;
+using namespace sbo::mmo;
 
 namespace {
 std::string hex(const uint8_t *p, size_t n) {

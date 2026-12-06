@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Steamworks 1.59's layouts and values the link reads, the SessionRequest's SteamID, the flat API table and its loader.
 #pragma once
 
@@ -9,7 +9,7 @@
 #include <string>
 #include <type_traits>
 
-namespace coop {
+namespace sbo {
 
 // Steamworks 1.59 types, as the game's steam_api64.dll lays them out (callbacks packed on 8 bytes).
 struct FriendGame { // FriendGameInfo_t
@@ -219,4 +219,4 @@ template <class Resolve> std::string load(Api &api, Resolve resolve) {
   return missing;
 }
 
-} // namespace coop
+} // namespace sbo

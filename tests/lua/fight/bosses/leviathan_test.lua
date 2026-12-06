@@ -1,14 +1,14 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/bosses/leviathan.lua with fake UE4SS objects: list only reads (a line per asset: missing, or its class with a
 -- mesh's or clip's skeleton and a class's super class, a class found once its Blueprint's package loads; the
 -- CharacterTable rows that name it, by row name or name field, with their ID and MeshScale; a table it cannot read said
 -- so) and spawns nothing; show spawns one plain /Script/Engine.Actor 6 m ahead of EVE, facing her, with collision off
--- and one mesh component (a static one for the statue), writes coop-leviathan.txt and plays each clip of the mesh's
+-- and one mesh component (a static one for the statue), writes sbo-leviathan.txt and plays each clip of the mesh's
 -- skeleton twice in turn, a log line a step, a clip the engine collected found again without counting as a Doro reload;
 -- a second show replaces the first; play holds one clip (by suffix, else anywhere in its name, any case) and play alone
--- resumes the cycle; off, coop off, a map change, no EVE and its first error remove it and clear the file (kept when
+-- resumes the cycle; off, sbo off, a map change, no EVE and its first error remove it and clear the file (kept when
 -- the removal fails, and swept by the next show, which shows nothing new while that fails), with no call on an object
 -- that took its actor's place; a pawn that is no SBCharacter, or a mesh of another class (also after list), shows
 -- nothing; the next Lua load sweeps what the file names, once; no SpawnActor call ever takes another class than
@@ -20,21 +20,21 @@
 -- material and default puts the mesh's own back, the skin kept across play, move and a new show; move and skin make no
 -- call on a display whose actor is gone. The free camera: show and play turn it on, cam toggles it and sets its speed;
 -- on, a plain actor with one CameraComponent where the game's camera was is the view target, and the controller ignores
--- move and look input; a coop-leviathan.txt that cannot be written leaves it off; each frame the keys (QWERTY and
+-- move and look input; a sbo-leviathan.txt that cannot be written leaves it off; each frame the keys (QWERTY and
 -- AZERTY, Shift 4 times as fast, a hitch capped at 0.1 s) and the mouse move and turn it, and nothing reads a key while
--- the co-op menu is open; off, coop off, a map change, its first error and the next Lua load put the view back on what
+-- the SBO menu is open; off, sbo off, a map change, its first error and the next Lua load put the view back on what
 -- it showed before (EVE when that is gone), leave a view the game took meanwhile, put both ignore flags back as they
 -- were, and remove its actor.
--- coop gardener and coop tendril: one command a creature, each with its own usage line, list, clips (of its own folder
+-- sbo gardener and sbo tendril: one command a creature, each with its own usage line, list, clips (of its own folder
 -- and skeleton), automatic distance and height (its lowest point at EVE's feet) and skins (none but its own for the
 -- Gardener, the Hydra's for the Tendril, kept for that creature's next show only); showing one removes another
 -- creature's display and says so, move and play of another creature leave it as it is, off from any creature's
 -- command removes it, a failed removal is named by the creature its mesh belongs to.
--- coop mann, coop nier, coop orcal and coop enya: the early Mann plays the clips of his skeleton; a NieR machine (a
+-- sbo mann, sbo nier, sbo orcal and sbo enya: the early Mann plays the clips of his skeleton; a NieR machine (a
 -- word a mesh) and a prototype statue play none, the NieR blend spaces listed as assets and never played; a statue
 -- whose lowest point is below its root stands with that point at EVE's feet; Orcal's test mesh, which names no
 -- skeleton, shows with no clip.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local function fname(t) return {type=function() return 'FName' end,ToString=function() return t end} end
@@ -189,7 +189,7 @@ function eve:IsA(k) return k.path=='/Script/SB.SBCharacter' end
 function eve:GetWorld() return world end
 function eve:K2_GetActorRotation() return {Pitch=0,Yaw=eve_yaw,Roll=0} end
 player=eve
-local stored -- coop-leviathan.txt's line.
+local stored -- sbo-leviathan.txt's line.
 local store={save=function(line) stored=line; return true end,load=function() return stored end,
     clear=function() stored=nil end}
 local save=store.save
@@ -199,7 +199,7 @@ local function last() return logs[#logs] end
 local function close(a,b) return math.abs(a-b)<1e-6 end
 local menu_open=false
 local lv=L.new({log=log,store=store,blocked=function() return menu_open end})
-local USE='Use: coop leviathan [list] | show [body|a|b|tentacle|statue] [<distance m>|auto] [<height m>|auto] '
+local USE='Use: sbo leviathan [list] | show [body|a|b|tentacle|statue] [<distance m>|auto] [<height m>|auto] '
     ..'[<scale>] | move <distance m>|auto [<height m>|auto] | skin statue|hydra|default | cam [<m/s>] | '
     ..'play [<clip>] | off'
 local NO_CAM=', no free camera (no player controller)' -- Until the camera's part below.
@@ -239,7 +239,7 @@ assert(logged('list row Test_Boss Type=? Flag=? DeadAlias=? DespawnShow=Despawn/
 assert(logged('list row CH_M_NA_10_Test Type=? Flag=? DeadAlias=? DespawnShow=? DefaultStanceAlias=? '
     ..'BehaviorTreeRes=? DefaultDetectAIAlias=? NarrowDetectAIAlias=? RefAppearance=? ID=7 MeshScale=?'))
 assert(last()=='list CharacterTable rows=4 named=3' and not logged('list row M_Hydra'),last())
--- coop leviathan list says the same; a table it cannot read is said so.
+-- sbo leviathan list says the same; a table it cannot read is said so.
 assert(select(2,lv.command('list'))==why)
 assets[TABLE],character_table.destroyed=nil,true -- Collected, and none to load.
 local _,again=lv.command('list')
@@ -296,7 +296,7 @@ assert(table.concat(m.calls,'|')=='play M_Leviathan_BattleIdle01 true|rate 1|at 
 -- play: a clip held looping, named by its end, else by any part, in any case; play alone: the cycle goes on.
 m.calls={}
 ok,why=lv.command('play','LIGHTNINGBALL')
-assert(ok and why=='Leviathan body holds M_Leviathan_LightningBall1_1 looping'..NO_CAM..'; coop leviathan play goes '
+assert(ok and why=='Leviathan body holds M_Leviathan_LightningBall1_1 looping'..NO_CAM..'; sbo leviathan play goes '
     ..'back to the cycle.',why)
 tick_at(114); assert(last()=='play M_Leviathan_LightningBall1_1 looping',last())
 tick_at(500); tick_at(900)
@@ -320,9 +320,9 @@ tick_at(902); assert(last()=='play M_LeviathanTentacleA_BashLeft_1 looping',last
 -- off: gone, the file cleared; then nothing to remove.
 ok,why=lv.command('off')
 assert(ok and why=='Leviathan removed.' and spawned[2].destroyed and stored==nil
-    and last()=='removed (coop leviathan off)')
+    and last()=='removed (sbo leviathan off)')
 assert(tick_at(903)==nil and select(2,lv.command('off'))=='No Leviathan is shown.')
-assert(select(2,lv.command('play'))=='no Leviathan is shown: coop leviathan show first')
+assert(select(2,lv.command('play'))=='no Leviathan is shown: sbo leviathan show first')
 -- The statue: a StaticMeshComponent, no animation mode, no clip.
 ok,why=lv.command('show','statue')
 local s=spawned[3].components[1]
@@ -342,10 +342,10 @@ player=object({IsA=function() return false end})
 assert(select(2,lv.command('show'))=='no EVE in the world' and #spawned==4)
 player=eve
 
--- coop off removes it.
+-- sbo off removes it.
 lv.command('show')
 lv.stop()
-assert(spawned[5].destroyed and stored==nil and last()=='removed (coop off)' and lv.tick()==nil)
+assert(spawned[5].destroyed and stored==nil and last()=='removed (sbo off)' and lv.tick()==nil)
 lv.stop()
 -- A map change (EVE on another map, or none) removes it.
 lv.command('show')
@@ -384,7 +384,7 @@ assert(ok and stuck.destroys==1 and stored==tentacle_path..'\t'..path('M_Leviath
 tentacle.K2_DestroyActor=function() error('busy',0) end
 ok,why=lv.command('off')
 assert(ok and stored==tentacle_path..'\t'..path('M_LeviathanTentacleA')
-    and last()=='removed (coop leviathan off): busy' and lv.tick()==nil,last())
+    and last()=='removed (sbo leviathan off): busy' and lv.tick()==nil,last())
 tentacle.destroyed,stored=true,nil
 -- Its first error removes it.
 lv.command('show')
@@ -496,7 +496,7 @@ eve_at,eve_yaw={X=10,Y=20,Z=-87},90
 moved.GetFullName=function() return 'Other /Game/Other.Other:PersistentLevel.Other' end
 local at_was=mm.at
 ok,why=lv.command('move','10')
-assert(not ok and why=='no Leviathan is shown: coop leviathan show first' and mm.at==at_was and not moved.destroyed
+assert(not ok and why=='no Leviathan is shown: sbo leviathan show first' and mm.at==at_was and not moved.destroyed
     and last()=='removed (its actor is gone)' and stored==nil,why)
 lv.command('show')
 local gone=newest()
@@ -506,7 +506,7 @@ assert(ok and why=='Leviathan skin statue for the next show.' and gone.component
 lv.command('skin','default')
 lv.command('off')
 ok,why=lv.command('move','10')
-assert(not ok and why=='no Leviathan is shown: coop leviathan show first')
+assert(not ok and why=='no Leviathan is shown: sbo leviathan show first')
 
 -- skin: every slot to the material, default back to the mesh's own; kept across play, move and a new show; a missing
 -- material changes nothing; with nothing shown, kept for the next show.
@@ -640,7 +640,7 @@ down={Left=true,Down=true}
 fly(6005.15)
 assert(close(lens.rot.Yaw,50) and close(lens.rot.Pitch,-20),'The arrows turned back')
 down={}
--- Nothing reads a key or the mouse while the co-op menu is open; the camera stays.
+-- Nothing reads a key or the mouse while the SBO menu is open; the camera stays.
 menu_open,down=true,{W=true}
 local reads,mouse_reads=pc.reads,pc.mouse_reads
 fly(6005.1)
@@ -667,14 +667,14 @@ lv.command('skin','default')
 -- file the display's alone.
 ok,why=lv.command('cam')
 assert(ok and why=="Free camera off: the game's camera is back." and back() and camera.destroyed,why)
-assert(last()=='cam off (coop leviathan cam): move ignored 0, look ignored 0',last())
+assert(last()=='cam off (sbo leviathan cam): move ignored 0, look ignored 0',last())
 assert(stored==display_path..'\t'..path('CH_M_NA_10'),stored)
 ok,why=lv.command('cam')
 camera,camera_path=newest()
 assert(ok and why:find('^Free camera on: W or Z, S, A or Q, D move it') and pc.view==camera and pc.move_n==1,why)
 -- play keeps it on, and turns it on when it is off.
 ok,why=lv.command('play','battle')
-assert(ok and why=='Leviathan body holds IdleRun_BS_Battle looping; coop leviathan play goes back to the cycle.',why)
+assert(ok and why=='Leviathan body holds IdleRun_BS_Battle looping; sbo leviathan play goes back to the cycle.',why)
 lv.command('cam')
 ok,why=lv.command('play')
 assert(ok and why=='Leviathan body back to its cycle, free camera on.' and pc.view==newest(),why)
@@ -728,10 +728,10 @@ pc.view=dialogue
 ok,why=lv.command('cam')
 assert(ok and pc.view==dialogue and pc.move_n==0 and pc.look_n==0 and newest().destroyed,'Taken: left to the game')
 pc.view=eve
--- A coop-leviathan.txt that cannot be written: no free camera, its actor gone, the controller as it was.
-store.save=function() return false,'cannot write coop-leviathan.txt' end
+-- A sbo-leviathan.txt that cannot be written: no free camera, its actor gone, the controller as it was.
+store.save=function() return false,'cannot write sbo-leviathan.txt' end
 ok,why=lv.command('cam')
-assert(not ok and why=='no free camera: coop-leviathan.txt not written (cannot write coop-leviathan.txt)'
+assert(not ok and why=='no free camera: sbo-leviathan.txt not written (cannot write sbo-leviathan.txt)'
     and newest().destroyed and pc.view==eve and pc.move_n==0 and pc.look_n==0 and not lv.filming(),why)
 store.save=save
 -- A camera that cannot be made: the show stands and says so, its actor gone, nothing of the controller changed.
@@ -741,11 +741,11 @@ assert(ok and why:find(', no free camera %(.*the camera could not be added%); ')
     and back() and stored=='/Game/Map.Map:PersistentLevel.Actor_'..(#spawned-1)..'\t'..path('CH_M_NA_10'),why)
 no_camera=false
 lv.command('off')
--- coop off.
+-- sbo off.
 lv.command('show')
 camera=newest()
 lv.stop()
-assert(back() and camera.destroyed and stored==nil and last()=='cam off (coop off): move ignored 0, look ignored 0',
+assert(back() and camera.destroyed and stored==nil and last()=='cam off (sbo off): move ignored 0, look ignored 0',
     last())
 -- A map change: with the display, both go; the camera alone goes too.
 lv.command('show')
@@ -836,8 +836,8 @@ L.new({log=log,store=store}).restore()
 assert(stored==nil and last()=='restore: the free camera of an earlier Lua load off: its controller is gone',last())
 controller=nil
 
--- coop gardener and coop tendril: the same viewer with their own meshes, clips, defaults and skins, and one display
--- between the three. new gives one command a creature, coop leviathan's also as command; no LIST names a path twice.
+-- sbo gardener and sbo tendril: the same viewer with their own meshes, clips, defaults and skins, and one display
+-- between the three. new gives one command a creature, sbo leviathan's also as command; no LIST names a path twice.
 local cmds=L.new({log=log})
 assert(cmds.command==cmds.commands.leviathan)
 local n_cmds=0
@@ -849,9 +849,9 @@ for name,who in pairs(L.CREATURES) do
 end
 local gd,td=L.CREATURES.gardener,L.CREATURES.tendril
 local gardener,tendril=lv.commands.gardener,lv.commands.tendril
-assert(gd.USE=='Use: coop gardener [list] | show [body] [<distance m>|auto] [<height m>|auto] [<scale>] | move '
+assert(gd.USE=='Use: sbo gardener [list] | show [body] [<distance m>|auto] [<height m>|auto] [<scale>] | move '
     ..'<distance m>|auto [<height m>|auto] | skin default | cam [<m/s>] | play [<clip>] | off',gd.USE)
-assert(td.USE=='Use: coop tendril [list] | show [body] [<distance m>|auto] [<height m>|auto] [<scale>] | move '
+assert(td.USE=='Use: sbo tendril [list] | show [body] [<distance m>|auto] [<height m>|auto] [<scale>] | move '
     ..'<distance m>|auto [<height m>|auto] | skin hydra|default | cam [<m/s>] | play [<clip>] | off',td.USE)
 for _,bad in ipairs({{'show','a'},{'show','statue'},{'skin','statue'},{'skin','hydra'},{'list','x'},{'move'}}) do
     local done,said=gardener(table.unpack(bad))
@@ -907,7 +907,7 @@ tick_at(8017); assert(last()=='show body step 3/4 Mon_Gardener_S_03_Toxic_Beam 6
 tick_at(8029); assert(last()=='show body step 4/4 IdleRun_BS_Battle 3.00 s twice',last())
 assert(table.concat(gm.calls,'|'):find('|play IdleRun_BS_Battle true|',1,true))
 ok,why=gardener('play','TOXIC_BEAM')
-assert(ok and why=='Gardener body holds Mon_Gardener_S_03_Toxic_Beam looping'..NO_CAM..'; coop gardener play goes '
+assert(ok and why=='Gardener body holds Mon_Gardener_S_03_Toxic_Beam looping'..NO_CAM..'; sbo gardener play goes '
     ..'back to the cycle.',why)
 assert(select(2,gardener('play','hide')):find(' holds Mon_Gardener_C_Hide looping',1,true),'Its end, the first')
 assert(select(2,gardener('play','unhide')):find(' holds Mon_Gardener_C_UnHide looping',1,true))
@@ -919,8 +919,8 @@ assert(ok and why=='Gardener body skin default on its 3 material slots.' and slo
 local g_at=gm.at
 for _,c in ipairs({{lv.command,'Leviathan','leviathan'},{tendril,'Tendril','tendril'}}) do
     local run,title,word=c[1],c[2],c[3]
-    assert(select(2,run('move','10'))=='no '..title..' is shown: coop '..word..' show first' and gm.at==g_at)
-    assert(select(2,run('play','idle'))=='no '..title..' is shown: coop '..word..' show first')
+    assert(select(2,run('move','10'))=='no '..title..' is shown: sbo '..word..' show first' and gm.at==g_at)
+    assert(select(2,run('play','idle'))=='no '..title..' is shown: sbo '..word..' show first')
 end
 ok,why=lv.command('skin','statue')
 assert(ok and why=='Leviathan skin statue for the next show.' and slots(gm)=='own 0,own 1,own 2',why)
@@ -965,7 +965,7 @@ lv.command('show')
 assert(slots(newest().components[1])=='own 0,own 1,own 2','The Leviathan keeps its own skin')
 -- off from another creature's command removes whichever is shown; then nothing.
 ok,why=gardener('off')
-assert(ok and why=='Leviathan removed.' and newest().destroyed and stored==nil and last()=='removed (coop gardener off)',
+assert(ok and why=='Leviathan removed.' and newest().destroyed and stored==nil and last()=='removed (sbo gardener off)',
     why)
 assert(select(2,gardener('off'))=='No Gardener is shown.')
 tendril('skin','default')
@@ -982,7 +982,7 @@ stuck_g.K2_DestroyActor=g_destroy
 L.new({log=log,store=store}).restore()
 assert(stuck_g.destroys==1 and stored==nil and last()=='restore: the display of an earlier Lua load destroyed',last())
 
--- coop mann: his own clips in turn; 1.6 radii is under 6 m, and his lowest point, 11 cm under his root, at EVE's feet.
+-- sbo mann: his own clips in turn; 1.6 radii is under 6 m, and his lowest point, 11 cm under his root, at EVE's feet.
 local mann,nier,orcal,enya=lv.commands.mann,lv.commands.nier,lv.commands.orcal,lv.commands.enya
 local m_sk=asset('CH_NPC_Mann_Skeleton',{'/Script/Engine.Skeleton'},nil,'mann')
 asset('CH_NPC_Mann',MESH,{Skeleton=m_sk,ExtendedBounds={SphereRadius=220,Origin={X=0,Y=0,Z=168},
@@ -995,8 +995,8 @@ assert(ok and why=='Mann body shown 6 m ahead, 0.1 m up, scale 1, 2 clips in tur
 assert(stored==select(2,newest())..'\t'..path('CH_NPC_Mann','mann') and newest().components[1].at.Z==-87+11,stored)
 tick_at(9000); assert(last()=='show body step 1/2 NPC_Mann_P_Idle 28.33 s twice',last())
 assert(select(2,mann('play','think')):find(' holds NPC_Maan_P_Think looping',1,true))
--- coop nier: a word a mesh, no clip, its blend space a listed asset of its skeleton that is never played.
-local NIER_USE='Use: coop nier [list] | show [square|squareb|cylinder|cylinderb|cylinderc|sphere|sphereb] '
+-- sbo nier: a word a mesh, no clip, its blend space a listed asset of its skeleton that is never played.
+local NIER_USE='Use: sbo nier [list] | show [square|squareb|cylinder|cylinderb|cylinderc|sphere|sphereb] '
     ..'[<distance m>|auto] [<height m>|auto] [<scale>] | move <distance m>|auto [<height m>|auto] | skin default | '
     ..'cam [<m/s>] | play [<clip>] | off'
 assert(L.CREATURES.nier.USE==NIER_USE,L.CREATURES.nier.USE)
@@ -1017,7 +1017,7 @@ tick_at(9100); tick_at(9200)
 assert(table.concat(sq.calls,'|')=='mesh CH_M_NA_951_TypeB|scale 1|collision 0|mode 1|scale 1',
     table.concat(sq.calls,'|'))
 assert(select(2,nier('play','base'))=='no clip of the shown squareb ends with or holds base')
--- coop orcal: a statue 1.27 m deep under its root stands on EVE's feet, 3 m ahead; coop enya's off removes it.
+-- sbo orcal: a statue 1.27 m deep under its root stands on EVE's feet, 3 m ahead; sbo enya's off removes it.
 asset('XionElder_Native_Preview',MESH,{Skeleton=asset('XionElder_Native_Preview_Skeleton',{'/Script/Engine.Skeleton'},
     nil,'orcal'),ExtendedBounds={SphereRadius=110,Origin={X=0,Y=0,Z=-24},BoxExtent={X=60,Y=60,Z=103}}},'orcal')
 ok,why=orcal('show','native')
@@ -1044,7 +1044,7 @@ assert(ok and why=='Orcal prototype removed.' and newest().destroyed and stored=
 for k,c in ipairs(spawn_classes) do assert(c=='/Script/Engine.Actor',k..': '..c) end
 assert(#spawn_classes==#spawned)
 for _,name in ipairs({'fight/bosses/leviathan','fight/bosses/commands'}) do
-    local f=assert(io.open('mod/StellarCoop/Scripts/'..name..'.lua','rb'))
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/'..name..'.lua','rb'))
     local src=f:read('a')
     f:close()
     for call in src:gmatch('[:.]([%a_][%w_]*)%s*%(') do

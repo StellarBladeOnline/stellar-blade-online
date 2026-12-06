@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// The keep, free of Windows: the object paths Lua asks to keep (core/keep.lua writes them all to coop-keep.txt), each
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// The keep, free of Windows: the object paths Lua asks to keep (core/keep.lua writes them all to sbo-keep.txt), each
 // once, handed in batches to SB's own async loader by glue/tick/keep_game.inc, whose handles hold the assets for the
 // game run, as the bike's preload does (game/bike.h). So no asset SBO uses at a talk, an arrival or a screen is
 // loaded on the game thread there. tests/native/game/keep_test.cpp checks this file on the build machine.
@@ -15,7 +15,7 @@
 
 #include "game/bike.h" // object_path: the form SB's streamable manager takes.
 
-namespace coop::keep {
+namespace sbo::keep {
 // About 190 paths are asked today (the UI kit's 74, SBO Xion's people 27, the weather 24, gun mode 20 and the rest):
 // 128 filled up on 2026-12-04 (keep=128 128 125, the rest refused), so twice that leaves room. Every array sized from
 // it grows with it (glue/tick/keep_game.inc's batches, 256 x 193 bytes of path text; kFileBytes); core/keep.lua's
@@ -23,7 +23,7 @@ namespace coop::keep {
 constexpr int kMaxPaths = 256;
 constexpr size_t kMaxPath = 192; // As anim::kMaxPath.
 constexpr uint64_t kPollMs = 250;
-constexpr size_t kFileBytes = kMaxPaths * (kMaxPath + 2); // coop-keep.txt at its longest, "\r\n" line ends.
+constexpr size_t kFileBytes = kMaxPaths * (kMaxPath + 2); // sbo-keep.txt at its longest, "\r\n" line ends.
 // The mount roots a kept path may start with: the game's content, the engine's and SB's SkyCreator weather plugin
 // (its rain and snow system, world/weather/rain/rain.lua's Rain.SYSTEM). A new root needs its mount checked in SB's
 // paks first. core/keep.lua's Keep.ROOTS is the same list.
@@ -60,7 +60,7 @@ public:
     paths_.emplace_back(p);
     return Add::added;
   }
-  // coop-keep.txt's text, one path a line: each added; the count refused (a bad path, or the list full).
+  // sbo-keep.txt's text, one path a line: each added; the count refused (a bad path, or the list full).
   int add_lines(std::string_view text) {
     int refused = 0;
     while (!text.empty()) {
@@ -99,4 +99,4 @@ private:
 inline std::string line(const List &l) {
   return "keep=" + std::to_string(l.asked()) + " " + std::to_string(l.settled()) + " " + std::to_string(l.in());
 }
-} // namespace coop::keep
+} // namespace sbo::keep

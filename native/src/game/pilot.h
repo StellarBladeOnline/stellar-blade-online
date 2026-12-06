@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Phase 11 stages 3a to 3c, the same enemy in the same place, as pure logic: the owner of a pair (the side whose AI
 // runs it: the host's in 3a; in 3b the host hands it over by its rule, Owners and rule(), each change at the next owner
 // epoch oe, and in 3c a takedown hands it to its executor, Execs) streams each enemy's root at 30 Hz and its Shows; the
@@ -45,7 +45,7 @@
 #include "game/partner/engine.h" // UE's object array, UObject and transform offsets
 #include "game/stream.h" // blend_transform
 
-namespace coop::pilot {
+namespace sbo::pilot {
 
 // ---- SBE ----
 
@@ -1704,7 +1704,7 @@ public:
       counts.events_lost += !take(events_[i]);
     events_n_ = 0;
   }
-  // coop fight pilot test: how far the drawn side goes (link/protocol.h's PilotTest; replay, all of it, by default). A
+  // sbo fight pilot test: how far the drawn side goes (link/protocol.h's PilotTest; replay, all of it, by default). A
   // change puts each pair back once at its next frame, so nothing a larger step changed stays; the step then takes
   // again what it needs from the frame after.
   void limit(PilotTest t) {
@@ -1714,7 +1714,7 @@ public:
     for (Pair &p : pairs_)
       p.reset = p.row.hguid != 0;
   }
-  // A pair still held: the glue runs one more frame after coop off, to put them back.
+  // A pair still held: the glue runs one more frame after sbo off, to put them back.
   bool holding() const {
     return std::any_of(pairs_, pairs_ + kMaxEnemies, [](const Pair &p) { return p.row.hguid != 0; });
   }
@@ -2218,7 +2218,7 @@ constexpr size_t kActorArray = 0x28, kActorCount = 0x30, kLocalIndex = 0x3c, kFs
 constexpr size_t kAi = 0x710, kAiOwner = 0x718, kAiTarget = 0x9b8, kAiResult = 0x774, kAiLevel = 0x77c;
 constexpr float kTargetHold = 100;      // The hold SB's own AggroToConstructor effect gives.
 constexpr uint64_t kTakeMs = 250;       // A take-over waits this long at most for a logic task or for its copy.
-constexpr uint64_t kTargetTestMs = 1000; // coop fight pilot test target reads its enemy this long.
+constexpr uint64_t kTargetTestMs = 1000; // sbo fight pilot test target reads its enemy this long.
 
 // The side that takes a pair over (stage 3b, PHASE11-STAGE3 3.8). The job thaws the copy in the turn its owner
 // changes; in the frame the table says so, the Driver puts the copy back (rows(): our replays stopped, its movement
@@ -2231,7 +2231,7 @@ constexpr uint64_t kTargetTestMs = 1000; // coop fight pilot test target reads i
 // without AI refuse it: the pair stays in refused() while the table says it is ours at that epoch, and the job gives
 // it back with own-no target. A take-over is a pair this side owns at an epoch it did not own it at in the last
 // fresh table with same-place enemies on, and that came to it by a hand-over (Owned::taken): never a pair back after
-// an own-no, place 0 or a start over, nor one the host has held since its start (epoch 0). coop fight pilot test
+// an own-no, place 0 or a start over, nor one the host has held since its start (epoch 0). sbo fight pilot test
 // target (test()) forces the target on the first pair this side owns, however it came to own it, and notes its target,
 // aggro level and detect result whenever they change for kTargetTestMs. Nothing after fault(). Fixed memory, no
 // pointer kept.
@@ -2470,4 +2470,4 @@ inline std::string sbe_text(const uint8_t *data, size_t size) {
   return text;
 }
 
-} // namespace coop::pilot
+} // namespace sbo::pilot

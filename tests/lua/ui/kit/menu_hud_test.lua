@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Copied from tests/lua/closet/hud_test.lua (November 2026), the SBO menu's entry.
 -- The SBO menu's HUD entry: the chat glyph, then on a pad SB's PlayStation LB and D-pad Left glyphs (pad chat, every
 -- pad: one scheme), on the keyboard the chat key's icon, right of gun mode's entry. The real entry over a fake UMG: on
 -- the keyboard the key's glyph sits on the D-pad marker's own key cell; with no such cell or no closet key the entry
 -- shows none (an Image with no brush draws a white square). After a Lua reload the entry takes an earlier load's
 -- widgets again and makes none over them.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local H=require('ui.kit.menu_hud')
 local P='/Game/Art/UI/Texture/Interaction/'
 -- A pad (the marker's gamepad layer up, or a pad's DPad_Up on the marker's up button): SB's PlayStation D-pad Left,
@@ -254,7 +254,7 @@ do
     local holder=h.overlay.named.closetholder
     assert(#h.overlay.kids==1 and h.overlay.kids[1]==holder and #holder.kids==1,'the entry once in the overlay')
 end
--- 6. hide (coop off): the entry off the HUD, never built again by a later tick. A freed entry whose address another
+-- 6. hide (sbo off): the entry off the HUD, never built again by a later tick. A freed entry whose address another
 --    object took is not touched.
 do
     now=0; world()

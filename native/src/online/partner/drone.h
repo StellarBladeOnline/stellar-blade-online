@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Her drone found the game's way (the ghost's fidelity, phase 5 Task 4). SB's own companion caller FUN_141a885d0 asks
 // FUN_141aafe60 for a CharID kind's ID, then FUN_141aae2f0 for the FSBActors of that ID in the world's actor manager.
 // online/partner/drone_game.inc makes the same two calls once a second on the game thread, takes each FSBActor's
@@ -12,7 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::drone {
+namespace sbo::drone {
 
 // On the pinned build: FUN_141aafe60(kind) returns the CharID of a companion kind, FUN_142623400(FUN_141a986c0(),
 // hash(L"CharID_N_Drone"), 0x4e2a) for kDroneKind 0x11 (20010 when the table has no row); FUN_141aae2f0(manager,
@@ -58,10 +58,10 @@ inline bool may_ask(uint64_t char_table, uint64_t tables, bool globals, bool cal
   return char_table && tables && globals && calls_ok;
 }
 
-} // namespace coop::drone
+} // namespace sbo::drone
 
-namespace coop::pose {
+namespace sbo::pose {
 // Her drone's character (CH_Drone_BP_C), 0 for none. The game thread writes it once a second (drone_game.inc); the
-// worker names it in coop-drone.txt.
+// worker names it in sbo-drone.txt.
 inline std::atomic<uint64_t> drone_actor{0};
-} // namespace coop::pose
+} // namespace sbo::pose

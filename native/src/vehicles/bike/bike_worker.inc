@@ -1,10 +1,10 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The bike's native side, the worker's (game/bike.h): the asks and bike_pass.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 uint32_t bike_load_logged = 0, bike_gate_logged = 0;
@@ -19,8 +19,8 @@ std::atomic<uint64_t> bike_life_next{0};
 // The status line's bike words (glue/tick/status.inc): the preload's state, the gate's and EVE's life state when read.
 std::string bike_status() {
   if (const uint64_t now = GetTickCount64(); now >= bike_life_next) {
-    coop::Vitals v{};
-    bike_life = fight::vitals(base, rpm, v) ? int32_t(v[coop::vital::life]) : -1;
+    sbo::Vitals v{};
+    bike_life = fight::vitals(base, rpm, v) ? int32_t(v[sbo::vital::life]) : -1;
     bike_life_next = now + bike::kLifeMs;
   }
   const bike::Word load = bike::unpack(bike_load_word), gate = bike::unpack(bike_gate_word);
@@ -32,26 +32,26 @@ std::string bike_status() {
 } // namespace
 
 // Lua's bike load <clip>, bike free, bike gate on or bike gate off: for the game thread's next frame. Refused off the
-// pinned build, after coop off and after the latch.
-std::string ask_bike(const coop::Request &request) {
+// pinned build, after sbo off and after the latch.
+std::string ask_bike(const sbo::Request &request) {
   if (!game_pinned || blocked || bike_faulted)
-    return "bike refused: " + (blocked        ? std::string("coop off")
+    return "bike refused: " + (blocked        ? std::string("sbo off")
                                : bike_faulted ? std::string("the bike's native side stopped for this run (a fault)")
                                               : engine_reason);
   switch (request.bike) {
-  case coop::BikeAsk::load:
-  case coop::BikeAsk::free: {
-    const bool load = request.bike == coop::BikeAsk::load;
+  case sbo::BikeAsk::load:
+  case sbo::BikeAsk::free: {
+    const bool load = request.bike == sbo::BikeAsk::load;
     std::lock_guard<std::mutex> lock(bike_m);
     ++bike_load_asked;
     bike_load_ask = load ? anim::widen(request.path) : anim::Path();
     return load ? std::string("bike preload asked: ") + bike::kMesh + " and " + request.path
                 : std::string("bike preload release asked");
   }
-  case coop::BikeAsk::gate_on:
-  case coop::BikeAsk::gate_off:
-    bike_want(request.bike == coop::BikeAsk::gate_on);
-    return request.bike == coop::BikeAsk::gate_on ? "bike gate on asked" : "bike gate off asked";
+  case sbo::BikeAsk::gate_on:
+  case sbo::BikeAsk::gate_off:
+    bike_want(request.bike == sbo::BikeAsk::gate_on);
+    return request.bike == sbo::BikeAsk::gate_on ? "bike gate on asked" : "bike gate off asked";
   }
   return "bike refused: an ask this build does not know";
 }
@@ -89,4 +89,4 @@ std::string bike_pass() {
   return "The bike stopped until the game restarts (a fault).";
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

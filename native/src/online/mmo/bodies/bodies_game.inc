@@ -1,19 +1,19 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there). After acts_game.inc (acts_name, acts_read,
 // realm_latest_block), notify_game.inc (the gate), pose_game_shared.inc (clock_us, objects) and worker.inc (dir,
 // read_file).
 // The realm's bodies on the game thread (DESIGN 10.1, 10.5 to 10.9): the one 256-slot table glue/steam.cpp's
 // realm_pass writes through realm_table_write. Each frame's body work in bodies_tick: the table copied when new,
-// the bodies Lua built (coop-realm-display.txt, read when Lua asks realm display) checked against the object array,
+// the bodies Lua built (sbo-realm-display.txt, read when Lua asks realm display) checked against the object array,
 // each root placed D late (smooth.h), the moves replayed (replay.h) with SB's single-node calls or, on a body that runs
 // the realm AnimBP (DESIGN 10.3), as dynamic montages through the montage UFunctions with the AnimBP's variables
 // written each frame, each body hidden or shown on change (rules.h), the audible set and the realm body set handed to
 // the notify gate (notify_game.inc), then the audible bodies' show keys and footsteps (showkeys.h, footstep.h).
 // Under its own SEH latch: the first fault hides every body it can, gives the hook slots back and stops the part for
-// the run (one log line); the realm session keeps running. coop off does the same without the log line: Lua's pass
-// stops with coop off, so the bodies stay hidden until a map change or the sweep of the next Lua load.
+// the run (one log line); the realm session keeps running. sbo off does the same without the log line: Lua's pass
+// stops with sbo off, so the bodies stay hidden until a map change or the sweep of the next Lua load.
 //
 // Game facts (Ghidra, build 26123051, each read twice for S6):
 // - FUN_1441088f0(component, const FVector *, const FRotator *, bool sweep, FHitResult *hit, uint8 teleport): SB's
@@ -77,9 +77,9 @@
 // gate looked at in that second. Its sounds off mutes every body (rules.h's View.muted). No held sound is counted: the realm
 // hooks no state notify, so nothing sees them. While realm probe runs each play that starts logs its slot, the slot's
 // aseq and this clock (the echo delay measure, DESIGN 9).
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
-namespace mb = coop::mmo::bodies;
+namespace mb = sbo::mmo::bodies;
 constexpr uint64_t kRealmPlaceRoot = 0x1441088f0;   // SetWorldLocationAndRotation's body.
 constexpr uint64_t kRealmPlayAnim = 0x14411b6b0;    // PlayAnimation's body.
 constexpr uint64_t kRealmSetPosition = 0x14411b860; // SetPosition's body.
@@ -160,7 +160,7 @@ static_assert(offsetof(RealmBeginTrailsParms, second_index) == 0x8 &&
               sizeof(RealmBeginTrailsParms) == 0x18);
 constexpr uint8_t kRealmTargetWeapon = 0x04; // shows_table.h flags bit 2: the key goes on the weapon.
 constexpr float kRealmTopSpeed = 800;         // IdleRun_BS_Peaceful's Speed axis (its pak data).
-constexpr uint32_t kRealmDisplayMax = 1 << 20; // coop-realm-display.txt: 256 bodies and every clip line fit.
+constexpr uint32_t kRealmDisplayMax = 1 << 20; // sbo-realm-display.txt: 256 bodies and every clip line fit.
 
 mb::Table realm_bodies_table;
 // The worker's hand-over: the display Lua last asked for (under realm_bodies_m), her view bits, the status counters.
@@ -168,7 +168,7 @@ std::mutex realm_bodies_m;
 mb::Display realm_display_next;
 bool realm_display_ready = false; // Under realm_bodies_m.
 std::atomic<uint32_t> realm_view_bits{0};
-bool realm_bodies_done = false; // The game thread's: coop off or the fault cleaned up, bodies_tick no more.
+bool realm_bodies_done = false; // The game thread's: sbo off or the fault cleaned up, bodies_tick no more.
 std::atomic<uint32_t> realm_count_drawn{0}, realm_count_full{0}, realm_count_simple{0}, realm_count_plays{0}, realm_count_skipped{0}, realm_count_late{0}, realm_count_gaps{0}, realm_count_slots{0},
     realm_count_refused{0};
 std::array<std::atomic<uint16_t>, mb::Replay::kNeed> realm_need_ids{};
@@ -493,7 +493,7 @@ void realm_play(RealmBody &b, const mb::Play &p, uint64_t now) {
     realm_replay.ask(id);
     return;
   }
-  const bool loop = p.arg & coop::mmo::acts::kArgLoop, hold = p.arg & coop::mmo::acts::kArgHold;
+  const bool loop = p.arg & sbo::mmo::acts::kArgLoop, hold = p.arg & sbo::mmo::acts::kArgHold;
   game_function<RealmPlayAnim>(kRealmPlayAnim)(b.mesh, clip, loop);
   if (p.start_ms)
     game_function<RealmSetPosition>(kRealmSetPosition)(b.mesh, float(p.start_ms) / 1000.f, false);
@@ -717,7 +717,7 @@ __declspec(noinline) void realm_bodies_frame() {
       realm_samples[i].push(sample);
       if (realm_replay.on_record(uint8_t(i), s.act, s.act_arrival_us, s.act_age, s.half_rtt_ms, now, d_us)) {
         realm_keys.cut(uint8_t(i)); // A newer move: the last show's waiting keys go.
-        const mb::ShowRow *row = s.act.arg & coop::mmo::acts::kArgShow ? mb::show_row(s.act.action) : nullptr;
+        const mb::ShowRow *row = s.act.arg & sbo::mmo::acts::kArgShow ? mb::show_row(s.act.action) : nullptr;
         if (row && !row->first_clip) { // A show with no clip: its keys from when its record says it started.
           const int64_t lead =
               mb::Replay::lead_us(s.act, s.act_arrival_us, s.act_age, s.half_rtt_ms, now, d_us);
@@ -733,7 +733,7 @@ __declspec(noinline) void realm_bodies_frame() {
   realm_view.photo = bits & 1, realm_view.solo = bits & 2, realm_view.inside = bits & 4;
   realm_view.muted = !realm_bench_sounds.load(std::memory_order_relaxed);
   realm_view.cutscene = theater_was.plays;
-  if (coop::mmo::acts::LatestValue her; coop::mmo::acts::read(realm_latest_block, her)) // Her place as the listener.
+  if (sbo::mmo::acts::LatestValue her; sbo::mmo::acts::read(realm_latest_block, her)) // Her place as the listener.
     realm_view.cam[0] = float(her.x), realm_view.cam[1] = float(her.y), realm_view.cam[2] = float(her.z);
 
   std::array<mb::Body, mb::kGateBodies> listed{};
@@ -868,7 +868,7 @@ void realm_bench_tick(uint64_t start, uint64_t end) {
   realm_bench_took_us = realm_bench_worst_us = 0, realm_bench_ticks = 0;
   realm_bench_plays = plays, realm_bench_skipped = skipped, realm_bench_gate = gate;
 }
-// Each frame on the pinned build until coop off or the latch; then once more to hide every body and give the hook
+// Each frame on the pinned build until sbo off or the latch; then once more to hide every body and give the hook
 // slots back.
 void bodies_tick() {
   if (blocked && !realm_bodies_faulted) {
@@ -902,28 +902,28 @@ void bodies_tick() {
 }
 
 // ---- The worker's side ----
-std::string realm_bodies_ask(const coop::Request &r) {
-  if (r.realm == coop::RealmAsk::view) {
+std::string realm_bodies_ask(const sbo::Request &r) {
+  if (r.realm == sbo::RealmAsk::view) {
     realm_view_bits = r.map_hash;
     return std::string();
   }
-  if (r.realm == coop::RealmAsk::bench) { // Off: the sounds back on with every other setting.
-    if (r.map_hash == coop::kRealmBenchOff)
+  if (r.realm == sbo::RealmAsk::bench) { // Off: the sounds back on with every other setting.
+    if (r.map_hash == sbo::kRealmBenchOff)
       realm_bench_sounds = true;
-    realm_bench_on = r.map_hash != coop::kRealmBenchOff;
+    realm_bench_on = r.map_hash != sbo::kRealmBenchOff;
     return std::string();
   }
-  if (r.realm == coop::RealmAsk::benchset) {
+  if (r.realm == sbo::RealmAsk::benchset) {
     if (r.text == "sounds")
       realm_bench_sounds = r.map_hash == 1;
     return std::string();
   }
-  if (r.realm != coop::RealmAsk::display)
+  if (r.realm != sbo::RealmAsk::display)
     return std::string();
   if (blocked)
-    return "realm display refused: coop off";
+    return "realm display refused: sbo off";
   bool exists = false;
-  const std::string text = read_file(dir + L"coop-realm-display.txt", exists, kRealmDisplayMax + 1);
+  const std::string text = read_file(dir + L"sbo-realm-display.txt", exists, kRealmDisplayMax + 1);
   mb::Display d;
   if (!exists || text.size() > kRealmDisplayMax || !mb::parse_display(text, d))
     return "realm display " + std::to_string(r.map_hash) + " refused: the file is missing or malformed";
@@ -993,6 +993,6 @@ void realm_bodies_lines(std::vector<std::string> &out) {
 } // namespace
 
 // ---- The worker's side (glue/tick.h) ----
-void realm_table_write(const coop::mmo::bodies::Slots &slots) { coop::mmo::bodies::write(realm_bodies_table, slots); }
+void realm_table_write(const sbo::mmo::bodies::Slots &slots) { sbo::mmo::bodies::write(realm_bodies_table, slots); }
 uint64_t realm_clock_us() { return clock_us(); }
-} // namespace coop::pose
+} // namespace sbo::pose

@@ -1,25 +1,26 @@
 # Settings and files
 
-The files the mod reads and writes in the game's save folder, outside `Mods/StellarCoop/`, are listed in
+The files the mod reads and writes in the game's save folder, outside `Mods/StellarBladeOnline/`, are listed in
 [Saves](saves.md#what-the-mod-reads-and-writes).
 
-## coop-settings.txt
+## sbo-settings.txt
 
-The mod writes `Mods/StellarCoop/coop-settings.txt` with the defaults when the file is missing. After that, only the
-[SBO menu](interface.md#sbo-menu) changes it, one line at a time, and keeps the file as it was before its first change since
-the mod loaded as `coop-settings.old.txt`. The release zip does not include the file, and an install neither adds nor
-removes it (`tools/install.py --uninstall` backs it up with the folder, then removes it). The file is read when the mod
-loads (game start, or Ctrl+R). Delete it to get the defaults back.
+The mod writes `Mods/StellarBladeOnline/sbo-settings.txt` with the defaults when the file is missing. After that, only
+the [SBO menu](interface.md#sbo-menu) changes it, one line at a time, and keeps the file as it was before its first
+change since the mod loaded as `sbo-settings.old.txt`. The release zip does not include the file, and an install
+neither adds nor removes it (`tools/install.py --uninstall` backs it up with the folder, then removes it). The file is
+read when the mod loads (game start, or Ctrl+R). Delete it to get the defaults back.
 
 The file the mod writes:
 
 ```
-# StellarCoop settings, read when the mod loads (game start, or Ctrl+R). The SBO menu (its Online tab opens on menu_key)
-# changes them too, one line at a time, and keeps the file as it was as coop-settings.old.txt. Delete this file to get
-# the defaults back.
+# SBO settings, read when the mod loads (game start, or Ctrl+R). The SBO menu (its Online tab opens on menu_key)
+# changes them too, one line at a time, and keeps the file as it was as sbo-settings.old.txt. Delete this file to get
+# the defaults back. The play rules (shared enemies, bosses, enemy scaling, kill credit, revive and the PvP test) count
+# in solo and Coop. In Online the SBO server decides them. The menus show no setting there.
 # Keys: F1 to F12 except F10, optionally with Shift+, Ctrl+ or Alt+ in front (for example Shift+F7). menu_key opens the
 # SBO menu on its Online tab, whose first row hosts; host_key hosts at once, or none. follow_key travels to the host
-# (follow_host below), or none. race_key drops a checkpoint while you record a race track (coop race record). bike_key
+# (follow_host below), or none. race_key drops a checkpoint while you record a race track (sbo race record). bike_key
 # gets EVE on the bike or off it (bike below), or none. gun_key brings the rifle out or puts it away (gun_mode below),
 # or none. emote_key, held, opens the emote wheel; releasing it plays the emote you point at; or none. closet_key, held,
 # opens the function wheel (gun mode, the bike, SBO Xion, the last camp); releasing it runs the one you point at.
@@ -41,7 +42,7 @@ emote_pad=dpad_left
 # and B on the keyboard, which Stellar Blade leaves free.
 drift_keys=Gamepad_RightTrigger B
 # The bike: on or off, on by default. On, the mod keeps Stellar Blade's own bike loaded. bike_key, the function wheel's
-# Bike or the console command coop bike puts EVE on it or takes her off, on any save. The bike stays where she gets off:
+# Bike or the console command sbo bike puts EVE on it or takes her off, on any save. The bike stays where she gets off:
 # its place is kept for each save, in the mod folder. Off gets her off the bike, removes her parked bike from every
 # world (its place stays), hides the other players' parked bikes and frees the bike's files. bike_pose, a test of two
 # ways to show EVE's riding pose, read at each mount: rig (a hidden copy of her plays the pose, her body follows it) or
@@ -53,16 +54,16 @@ bike_pose=rig
 gun_mode=on
 # Who can join a session you host: public (any player of your version, from Find a session), friends (your Steam
 # friends, from their friends list or the Friends tab of Find a session), invitation (the friends you invite or anyone
-# you give your join code to; the co-op menu shows and copies it) or closed (nobody; Private in the co-op menu). A
+# you give your join code to; the SBO menu shows and copies it) or closed (nobody; Private in the SBO menu). A
 # player who is not your Steam friend waits until you accept or deny them. friends_ask, with public or invitation: off
 # (your Steam friends join at once) or on (they wait for your answer too). max_players: 2 to 4, the players a session
 # you host holds, you included. Only you and your first guest share enemies, the world and the story.
 who_can_join=public
 friends_ask=off
 max_players=4
-# Co-op saves, the co-op copies of your saves (StellarBladeCoop00.sav to 04.sav): ask (a question on the title
-# screen), always (the copies at every title, no question) or off (no copies; the manual co-op slot that
-# StellarCoopSlot.txt names is then the only co-op save).
+# Coop saves, the coop copies of your saves (StellarBladeCoop00.sav to 04.sav): ask (a question on the title
+# screen), always (the copies at every title, no question) or off (no copies; the manual coop slot that
+# StellarCoopSlot.txt names is then the only coop save).
 auto_coop_save=ask
 # Your friend's Steam name above her ghost: on or off.
 name_tag=on
@@ -73,16 +74,65 @@ send_rate=60
 # sounds (her steps, voice, swings and hits) and faces (her eyes, face and shape keys). Each one but cloth also stops
 # sending yours when off.
 # For example: dyes=off
-# Play rules: shared enemies and their bosses, enemy scaling (damage, HP and balance), kill credit, same place,
-# same spawns, flinches, revive and the PvP test are the SBO server's to decide, not yours. This file holds none of
-# them: a rule written here is ignored. Without an answer from the server the mod uses its fixed defaults.
+# Shared enemies, experimental: on or off. On, the enemies you and your friend both fight share one HP bar and one
+# death, while both of you play a coop save. fight_chars: auto (every common enemy, and with bosses=on the bosses
+# and Alpha Naytibas) or the enemy character ids to share instead, separated by spaces (sbo fight probe logs them),
+# for example fight_chars=15011001.
+shared_enemies=on
+fight_chars=auto
+# guest_kills, the host's for both games: for the guest, at_once (an enemy her hit kills dies at once on her screen)
+# or confirmed (it stays at 1 HP until the host's game agrees, about one ping later, so it never dies on her screen
+# alone).
+guest_kills=at_once
+# Two-player scaling, the host's values for both games (the guest's are not used): enemy_damage_scale multiplies the
+# damage a shared enemy deals, 1.0 to 2.0; enemy_hp_scale its maximum HP, enemy_balance_scale its balance gauge, each
+# from 1.0 (no change) to 4.0. kill_credit, the host's too:
+# a shared enemy dies in your game, with its rewards, drops and achievements, only if you took part in its fight.
+# together: you hit it, it targeted you, or you stood within 30 m when it died. fought: you hit it or it targeted you.
+enemy_hp_scale=1.35
+enemy_balance_scale=1.15
+enemy_damage_scale=1.0
+kill_credit=together
+# Same place, experimental, the host's for both games: on or off. As guest, yours decides nothing at a start; the
+# SBO menu's row can still stop it on your screen, and start it again, while shared enemies wait or run. On, each
+# shared enemy stands in the same place on both screens. aggro, the host's too: game (an enemy fights whoever hit it
+# last, or else the nearer player) or host (enemies fight the host only).
+same_place=on
+aggro=game
+# Same spawns, experimental, the host's for both games: on or off. On, while both players stand within 100 m of each
+# other in one zone, the guest's game adds the common enemies the host's game has there and removes those it lacks.
+# Bosses, quest and event enemies, and the enemies a save records, stay as they are.
+same_spawns=on
+# Extra enemies, experimental, the host's for both games, used only with same_spawns=on: enemy_extra adds 0 to 3 more
+# of each common enemy where both players stand within 100 m of each other in one zone, in both games. Each one stands
+# 2 to 4 m from its enemy and goes once both players are more than 120 m from it, or when shared enemies stop. Bosses,
+# Alpha Naytibas, Elites, quest and event enemies, and the enemies a save records get none.
+enemy_extra=0
+# Enemy scaling by the player count, the host's for both games: on or off. scaling_sp in a Survival Protocol run,
+# scaling_online in the rest of play. Off, the enemies stay as one player meets them.
+scaling_sp=on
+scaling_online=off
 # Spawn filter, experimental, yours, used when you are the guest and the host has same_spawns=on: on or off, on by
 # default, not tested in game yet. On, the mod changes one pointer in the game's memory on your PC. An enemy your
 # game removed because the host's game no longer has it, or a shared enemy you fought that died in both games, then
 # stays away when your zone resets after your death or your camp rest, instead of appearing for a moment before it is
 # removed.
 spawn_filter=on
-# Shared quests, experimental: on or off, on by default. On, while you and your friend both play a co-op save, a
+# Shared bosses, experimental, the host's for both games: on or off. On, a boss or an Alpha Naytiba that both games
+# hold shares one HP bar and one death, as a common enemy does. With same_place=on, aggro decides whom it fights.
+# boss_hp_scale, the host's too, multiplies a shared boss's maximum HP in place of enemy_hp_scale, from 1.0 (no change)
+# to 4.0.
+bosses=on
+boss_hp_scale=2.0
+# boss_finish, the host's: first (the first finisher press on any screen counts) or host (the host's press only).
+boss_finish=first
+# Shared flinches and stagger resistance, experimental, the host's for every game: on or off, on by default, not
+# tested in game yet. hit_reactions: a light hit that makes a shared enemy flinch on one screen makes it flinch on the
+# other screens too. stagger_resist: after a shared enemy reacts to hits from two or more players, light hits stop
+# making it flinch for a short time. That time grows by 1.5 s for each extra player, 6 s at most.
+hit_reactions=on
+stagger_resist=on
+# Shared quests, experimental: on or off, on by default. On, while you and your friend both play a coop save, a
 # quest step the host makes while you stand in the same zone, with that quest at the same point in your game, is made
 # in your game too (Epic, Sub and Request quests). A step made without you is never given to you. As the guest, a
 # step you make first in the host's zone, with that quest where his stands, is made in his game too (not a kill, item
@@ -92,18 +142,25 @@ spawn_filter=on
 shared_quests=on
 quest_deny=
 # Shared world, experimental: on or off, on by default, not tested in game yet. On, while you and your friend both
-# play a co-op save and both have it on, a door, lever, switch, crane, lift or shortcut that one of you works through
+# play a coop save and both have it on, a door, lever, switch, crane, lift or shortcut that one of you works through
 # the game changes in the other's game too, at once or, for most of them, when that zone next loads. Chests, supply
 # boxes, collectibles and anything that gives an item stay each player's own, and the doors the main story opens move
 # with quest steps only. A camp rest also brings the enemies of its area back in each other player's game there.
 # Off, your changes and rests are not sent and other players' are not made in your game.
 shared_world=on
 # Story together, experimental: on or off, on by default, not tested in game yet. On, while you and your friend both
-# play a co-op save and both have it on, a story scene the host plays (a cutscene or a talk) plays in the guest's game
+# play a coop save and both have it on, a story scene the host plays (a cutscene or a talk) plays in the guest's game
 # too, with the host's choices, QTE results and skips. A story trip the host starts, such as Lily's warp, takes the
 # guest along. A scene the guest's game cannot play keeps the cutscene wait. Off, the host's scenes are not sent and
 # none plays in your game.
 shared_story=on
+# Revive, experimental: on or off, on by default. The host's for both games of a Coop session: on, while you are on
+# the death screen and your friend stands within 2 m of your EVE for 3 s, your game revives you where you fell, with
+# full health and your recovery items refilled as at a camp. It needs the shared enemies running (shared_enemies=on,
+# on a coop save). It never happens during a boss fight on your side. In a coop Night Operation run, on also turns
+# your death into a 30 s down: your friend revives you by holding the interact key next to your EVE, or you type
+# sbo nightop revive.
+revive=on
 # Spectate, yours: on or off. Down in a shared boss fight, you watch a friend until the boss falls or changes phase.
 spectate=on
 # Synced photo mode: while your friend is in photo mode, your game pauses. both: pause and be paused (both PCs need
@@ -120,19 +177,19 @@ photo_pause=full
 # Cutscene wait: on or off. Yours, as the guest: on, your game pauses while a cutscene plays in the host's game and you
 # are both on one map, with the same pause as photo sync and for at most photo_freeze_max.
 cutscene_wait=on
-# Follow the host, as the guest, on a co-op save: ask, always or off. When the host is on another map, or more than
+# Follow the host, as the guest, on a coop save: ask, always or off. When the host is on another map, or more than
 # 150 m from you on yours, ask shows a notice once. follow_key then takes you to where the host last stood on solid
 # ground: at once on his map, from another map through the game's own fast travel to the camp nearest him first (one
 # of the camps you have found). always starts that travel by itself 5 s later unless you press follow_key; off does
 # neither. On the death screen, with revive=on and a friend alive on your map, follow_key takes you back to that
-# friend (always: by itself after 5 s). With follow_key=none, only the console command coop travel host travels.
+# friend (always: by itself after 5 s). With follow_key=none, only the console command sbo travel host travels.
 follow_host=ask
 # Solid partner, experimental: on or off, on by default. Yours: on, your EVE cannot walk through your friend's ghost
 # while she walks, runs or falls. The ghost lets her through while it overlaps her, while your feet are 60 cm or more
 # apart in height, after 2 s of contact (until you are 50 cm apart) and while your friend is down. A dodge into it
 # stops at it. Enemies, NPCs and the camera pass through it.
 collide=on
-# The co-op menu: ui_scale 75 to 150 (%), ui_sounds on or off, ui_language game (the game's language) or english.
+# The SBO menu: ui_scale 75 to 150 (%), ui_sounds on or off, ui_language game (the game's language) or english.
 ui_scale=100
 ui_sounds=on
 ui_language=game
@@ -155,20 +212,24 @@ card_details=on
 status_overlay=compact
 # Day and night: on or off, on by default. On, the sky follows one clock shared by every player: one real hour is one
 # game day, with the night from about :52 to :12 past each hour (UTC). Off gives each map Stellar Blade's own light in
-# solo only: in an online session, a match or the realm the cycle stays on.
+# solo only: in a Coop session, a match or the realm the cycle stays on.
 daynight=on
 # Night darkness: 0 (light nights) to 100 (dark nights), 50 by default.
 daynight_dark=50
 # Weather: on or off, on by default. On, each region has its own weather from the same clock, the same for every
-# player. Off keeps the sky clear in solo only: in an online session, a match or the realm the weather stays on.
+# player. Off keeps the sky clear in solo only: in a Coop session, a match or the realm the weather stays on.
 weather=on
-# Shortcut saves, a test tool: on or off, on by default. On, coop shortcut load <map> <1-4> writes one of the game's
-# cut developer saves as your co-op slot 5 (StellarBladeCoop04.sav, backed up first), without its achievement list.
+# Shortcut saves, a test tool: on or off, on by default. On, sbo shortcut load <map> <1-4> writes one of the game's
+# cut developer saves as your coop slot 5 (StellarBladeCoop04.sav, backed up first), without its achievement list.
 # A Steam achievement it still unlocks cannot be taken back: use it only on a Steam account whose achievements do not
 # matter (docs/usage.md, Cut Load Shortcut saves).
 shortcut_load=on
-# SBO lobby: on or off, on by default. On, the recruiter's Join saves the co-op game and opens the PvP lobby in Xion,
-# and each co-op save is copied before the game rewrites it (the 10 newest kept per slot).
+# PvP test, a test tool: on or off, on by default. On, sbo pvp on starts it while you and your friend both play a
+# coop save with shared_enemies=off. A stand-in enemy follows your friend's ghost in your game, and your hits on it
+# take HP from your friend's EVE in their game, down to 1 HP.
+pvp_spike=on
+# SBO lobby: on or off, on by default. On, the recruiter's Join saves the coop game and opens the PvP lobby in Xion,
+# and each coop save is copied before the game rewrites it (the 10 newest kept per slot).
 sbo_lobby=on
 # Online tab: on or off, on by default. On, the pause menu gets an Online tab after Settings. RB on Settings (E on
 # the keyboard) or a click on the tab opens the Online page inside the pause menu.
@@ -180,14 +241,14 @@ hide_popups=on
 # Score attack: on or off, on by default. On, you play each round of a score attack match in the SBO lobby. Off, you
 # sit out its rounds.
 scoreattack=on
-# Fishing tournament: on or off, on by default. On, you fish in each tournament the host of your online session starts
-# with coop fish start. Off, you sit out its tournaments. As the host you cannot start one.
+# Fishing tournament: on or off, on by default. On, you fish in each tournament the host of your Coop session starts
+# with sbo fish start. Off, you sit out its tournaments. As the host you cannot start one.
 fishing=on
 # Doro races in matches: on or off, on by default. On, you race each round of a Doro race match in the SBO lobby.
-# Off, you sit out its rounds. Doro races in an online session do not read it.
+# Off, you sit out its rounds. Doro races in a Coop session do not read it.
 race_match=on
 # Photo hunt: on or off, on by default. On, you photograph the targets of each photo hunt the host of your
-# online session starts with coop photohunt start. Off, you sit out its rounds. As the host you cannot start one.
+# Coop session starts with sbo photohunt start. Off, you sit out its rounds. As the host you cannot start one.
 photohunt=on
 ```
 
@@ -209,10 +270,10 @@ photohunt=on
 | `closet_key` | same as `menu_key`, or `none`: held, it opens the [function wheel](interface.md#function-wheel); releasing it runs the entry you point at. Pressed while the SBO menu is open, it closes the menu. Settings tab, Controls, Function wheel; it applies at once | `F1` |
 | `emote_pad` | `dpad_left` or `off`: on a controller, `dpad_left` opens the [emote wheel](interface.md#emote-wheel) while D-pad Left is held 0.3 s and plays the emote you point at on its release. A tap of D-pad Left stays the game's. Settings tab, Controls, Emote wheel on a controller (D-pad Left held or Off); it applies at once | `dpad_left` |
 | `pause_tab` | `on` or `off`: the [Online tab](interface.md#pause-menu) after Settings in the game's pause menu, which opens the Online page. Off, RB on Settings goes to Equipment as in the game. Settings tab, Controls, Online tab in the pause menu; it applies from the next pause menu | `on` |
-| `who_can_join` | `public`, `friends`, `invitation` or `closed`: who can join an online session you host. `public`: any player of your version, who finds it in the session list. `friends`: your Steam friends. `invitation`: the friends you invite or anyone with your [join code](playing-with-a-friend.md#join-codes). `closed`: nobody (Private in the SBO menu). The words `code` and `private` from 0.11 and older read as `invitation`; the file keeps them | `public` |
+| `who_can_join` | `public`, `friends`, `invitation` or `closed`: who can join a Coop session you host. `public`: any player of your version, who finds it in the session list. `friends`: your Steam friends. `invitation`: the friends you invite or anyone with your [join code](playing-with-a-friend.md#join-codes). `closed`: nobody (Private in the SBO menu). The words `code` and `private` from 0.11 and older read as `invitation`; the file keeps them | `public` |
 | `friends_ask` | `on` or `off`, with `public` or `invitation`: `on` makes your Steam friends wait for your answer like other players. The SBO menu shows it as Friends join without asking, On while `friends_ask=off` | `off` |
-| `max_players` | `2` to `4`: the players an online session you host holds, you included (Players on the Settings tab and the Create a session screen), from the next session you host. Past 2, shared enemies, the shared world and story together run between you and one guest only ([More than 2 players](playing-with-a-friend.md#more-than-2-players)) | `4` |
-| `auto_coop_save` | `ask`, `always` or `off`: the [co-op saves](playing-with-a-friend.md#co-op-saves) at the title | `ask` |
+| `max_players` | `2` to `4`: the players a Coop session you host holds, you included (Players on the Settings tab and the Create a session screen), from the next session you host. Past 2, shared enemies, the shared world and story together run between you and one guest only ([More than 2 players](playing-with-a-friend.md#more-than-2-players)) | `4` |
+| `auto_coop_save` | `ask`, `always` or `off`: the [coop saves](playing-with-a-friend.md#coop-saves) at the title | `ask` |
 | `name_tag` | `on` or `off`: your friend's Steam name above their ghost | `on` |
 | `send_rate` | `10` to `60` poses sent a second at most (a link that cannot keep up lowers it to 30 or 20 for a while: [link health](../online/steam-link-internals.md#link-health-in-the-log)) | `60` |
 | `cloth` | `on` or `off`: her ponytail as cloth on the ghost you see | `on` |
@@ -221,12 +282,31 @@ photohunt=on
 | `drone` | `on` or `off`: her drone beside the ghost you see. Off also stops sending yours | `on` |
 | `sounds` | `on` or `off`: her steps, voice, swings and hits played where her game played them. Off also stops sending yours | `on` |
 | `faces` | `on` or `off`: her eyes, face and shape keys move on the ghost you see. Off also stops sending yours | `on` |
+| `shared_enemies` | `on` or `off`: [shared enemies](../fight/enemies.md#shared-enemies-experimental), experimental | `on` |
+| `fight_chars` | `auto` (every common enemy), or at most 16 enemy character ids, whole numbers separated by spaces | `auto` |
+| `guest_kills` | `at_once` or `confirmed`: as the guest, whether an enemy your hit kills dies at once on your screen or waits for the host's game (see [shared enemies](../fight/enemies.md#shared-enemies-experimental)); the host's value counts for both games | `at_once` |
+| `enemy_hp_scale` | `1.0` to `4.0`: the host's multiplier for a shared enemy's maximum HP, used in both games | `1.35` |
+| `enemy_balance_scale` | `1.0` to `4.0`: the host's multiplier for a shared enemy's balance gauge, used in both games | `1.15` |
+| `enemy_damage_scale` | `1.0` to `2.0`: the host's multiplier for the damage a shared enemy deals with two players. At `n` players it is `1 + (value - 1) x (n - 1)`, see [enemy scaling](../fight/scaling.md) | `1.0` |
+| `kill_credit` | `together` or `fought`: when a shared enemy dies in your game, with its rewards and achievements: you hit it, it targeted you, or (`together` only) you stood within 30 m when it died (see [shared enemies](../fight/enemies.md#shared-enemies-experimental)); the host's value counts for both games | `together` |
+| `same_place` | `on` or `off`: [same place](../fight/enemies.md#same-place-experimental), experimental; the host's value counts for both games | `on` |
+| `hit_reactions` | `on` or `off`: [shared flinches](../fight/enemies.md#flinches-and-stagger-resistance), experimental; the host's value counts for every game | `on` |
+| `stagger_resist` | `on` or `off`: [stagger resistance](../fight/enemies.md#flinches-and-stagger-resistance), experimental; the host's value counts for every game | `on` |
+| `aggro` | `game` or `host`: with same place, whether each enemy fights the player who hit it last (or else the nearer one) or the host only; the host's value counts for both games | `game` |
+| `same_spawns` | `on` or `off`: [same spawns](../fight/enemies.md#same-spawns-experimental), experimental; the host's value counts for both games | `on` |
+| `enemy_extra` | `0` to `3`: [extra enemies](../fight/enemies.md#extra-enemies-experimental) for each common enemy, experimental, with same spawns only; the host's value counts for both games | `0` |
+| `scaling_sp` | `on` or `off`: [enemy scaling](../fight/scaling.md) by the player count in a Survival Protocol run; the host's value counts for both games; no menu row | `on` |
+| `scaling_online` | `on` or `off`: enemy scaling by the player count out of a Survival Protocol run, with the two-player scales of shared enemies (`enemy_hp_scale`, `enemy_balance_scale`, `boss_hp_scale`). Off, every enemy keeps its own HP, balance and damage. The host's value counts for both games; no menu row | `off` |
 | `spawn_filter` | `on` or `off`: the [spawn filter](../fight/enemies.md#spawn-filter-experimental), experimental; your own, used when you are the guest; no menu row | `on` |
+| `bosses` | `on` or `off`: [shared bosses](../fight/enemies.md#shared-bosses-experimental), experimental; the host's value counts for both games | `on` |
+| `boss_hp_scale` | `1.0` to `4.0`: the host's multiplier for a shared boss's maximum HP, used in both games | `2.0` |
+| `boss_finish` | `first` or `host`: whose [finisher](../fight/enemies.md#the-finisher) ends a shared boss, the first press on any screen or the host's only; the host's value counts for both games, from the next start of shared enemies. Settings tab, Combat, Boss finisher (host's) | `first` |
 | `shared_quests` | `on` or `off`: [shared quests](playing-with-a-friend.md#shared-quests-experimental), experimental; both players need it on | `on` |
 | `quest_deny` | quest names or numbers separated by spaces or commas, at most 200 characters: quests never shared; the host's value counts | empty |
 | `shared_world` | `on` or `off`: the [shared world](../world/objects.md), experimental; doors, levers, lifts and shortcuts one player works change in the other's game too; a member's camp rest resets that area in the game of each other member there ([Camp rests in a shared area](playing-with-a-friend.md#camp-rests-in-a-shared-area)); each player's own. Both need it on | `on` |
 | `shared_story` | `on` or `off`: [story together](../story/together.md), experimental; a cutscene or a talk the host plays plays in the guest's game too, with his choices, QTE results and skips; each player's own; both need it on | `on` |
-| `hide_popups` | `on` or `off`: the game's Tutorial and Record popups (its own Settings rows) are Off while at least one other player is linked with you. Only a value that was On is turned off. Your values come back when the last player leaves, when you set it off or at `coop off`. The game's settings file keeps your values the whole time. Turn one on in the game's Settings during online play and it stays on until you leave. Each player's own. Settings tab, Session, Hide popups online; it applies at once | `on` |
+| `hide_popups` | `on` or `off`: the game's Tutorial and Record popups (its own Settings rows) are Off while at least one other player is linked with you. Only a value that was On is turned off. Your values come back when the last player leaves, when you set it off or at `sbo off`. The game's settings file keeps your values the whole time. Turn one on in the game's Settings during online play and it stays on until you leave. Each player's own. Settings tab, Session, Hide popups online; it applies at once | `on` |
+| `revive` | `on` or `off`: your friend may [revive](playing-with-a-friend.md#revive-by-your-friend-experimental) your EVE where she fell, experimental; `follow_key` on the death screen takes you [back to a living friend](playing-with-a-friend.md#back-to-a-friend-after-a-death); in a coop Night Operation run, your death is a [down](../online/modes/nightop.md#down-and-revive); the host's value counts for both games | `on` |
 | `spectate` | `on` or `off`: down in a shared boss fight, you [watch a living friend](../fight/enemies.md#down-in-a-boss-fight-spectate) and get up when the boss falls, changes phase or reaches an HP scene; each player's own. Settings tab, Session, Watch a friend when I fall; it applies at once | `on` |
 | `photo_sync` | `both`, `notice` or `off`: the [synced photo mode](playing-with-a-friend.md#synced-photo-mode); a pause needs `both` on both PCs | `both` |
 | `photo_freeze_max` | `0` (no limit) or `30` to `3600`: the longest pause your friend's photo mode holds your game in, in seconds | `600` |
@@ -246,203 +326,219 @@ photohunt=on
 | `partner_card` | `on` or `off`: your friend's card at the top left | `on` |
 | `card_details` | `on` or `off`: the ping and your friend's map on the card | `on` |
 | `status_overlay` | `off`, `compact` or `detailed`: the [status strip](interface.md#status-strip-above-the-card) above the card | `compact` |
-| `daynight` | `on` or `off`: the [day and night cycle](../world/daynight-internals.md). On, the sun moves on the open maps and SBO's own maps by one clock that every player shares: one real hour is one game day and the night runs from about :52 to :12 past each hour (UTC). Off gives each map Stellar Blade's own fixed light, in solo only: an online session, a match or the realm keeps the cycle on, with one notice when it starts. The Terrace hall gets a day of its own with the cycle on. Settings tab, Display, Day and night; it applies at once | `on` |
-| `daynight_dark` | `0` to `100`: how dark the night of the [day and night cycle](../world/daynight-internals.md) is on this PC: 0 gives light nights, 100 dark ones. It never turns the night off, so it also counts in an online session. Settings tab, Display, Night darkness, in steps of 10; it applies at once | `50` |
-| `weather` | `on` or `off`: the [weather](../world/weather.md). On, each region has its own weather from the shared clock, the same for every player. Off keeps the sky clear, in solo only: an online session, a match or the realm keeps it on, with one notice when it starts. Settings tab, Display, Weather; it applies at once | `on` |
-| `shortcut_load` | `on` or `off`: lets `coop shortcut load` write a [cut developer save](../cutmenus/menus.md#loading-one-coop-shortcut-load) as co-op slot 5; it can unlock Steam achievements; no menu row | `on` |
-| `sbo_lobby` | `on` or `off`: the [SBO lobby](../online/lobby.md), a test. On, the recruiter's Join saves the co-op game and takes you to the lobby in Xion's training room (a hall lobby with the hall lobby pak), and each co-op save is copied before the game rewrites it (10 copies kept per slot). At each arrival in the lobby the screen stays black until the lobby menu is ready, 8 s at most, then fades onto the open menu. No menu row | `on` |
+| `daynight` | `on` or `off`: the [day and night cycle](../world/daynight-internals.md). On, the sun moves on the open maps and SBO's own maps by one clock that every player shares: one real hour is one game day and the night runs from about :52 to :12 past each hour (UTC). Off gives each map Stellar Blade's own fixed light, in solo only: a Coop session, a match or the realm keeps the cycle on, with one notice when it starts. The Terrace hall gets a day of its own with the cycle on. Settings tab, Display, Day and night; it applies at once | `on` |
+| `daynight_dark` | `0` to `100`: how dark the night of the [day and night cycle](../world/daynight-internals.md) is on this PC: 0 gives light nights, 100 dark ones. It never turns the night off, so it also counts in a Coop session. Settings tab, Display, Night darkness, in steps of 10; it applies at once | `50` |
+| `weather` | `on` or `off`: the [weather](../world/weather.md). On, each region has its own weather from the shared clock, the same for every player. Off keeps the sky clear, in solo only: a Coop session, a match or the realm keeps it on, with one notice when it starts. Settings tab, Display, Weather; it applies at once | `on` |
+| `shortcut_load` | `on` or `off`: lets `sbo shortcut load` write a [cut developer save](../cutmenus/menus.md#loading-one-sbo-shortcut-load) as coop slot 5; it can unlock Steam achievements; no menu row | `on` |
+| `pvp_spike` | `on` or `off`: lets `sbo pvp on` start the [PvP test](../online/lobby.md#the-pvp-test) with your friend: a stand-in enemy at their ghost takes your hits for their game, down to 1 HP; needs `shared_enemies=off`; no menu row | `on` |
+| `sbo_lobby` | `on` or `off`: the [SBO lobby](../online/lobby.md), a test. On, the recruiter's Join saves the coop game and takes you to the lobby in Xion's training room (a hall lobby with the hall lobby pak), and each coop save is copied before the game rewrites it (10 copies kept per slot). At each arrival in the lobby the screen stays black until the lobby menu is ready, 8 s at most, then fades onto the open menu. No menu row | `on` |
 | `scoreattack` | `on` or `off`: [score attack](../online/modes/scoreattack.md), a match mode of the SBO lobby. On, you play each round of a score attack lobby you are in. Off locks the lobby menu's Score attack row. You then sit out its rounds, with a notice. Settings tab, Modes, Score attack; read at each round's start | `on` |
-| `fishing` | `on` or `off`: the [fishing tournament](../online/modes/fishing.md), a mode of online sessions. On, you fish in each tournament the host of your online session starts with `coop fish start`. Off refuses your own start as the host. A guest with it off sits out each tournament, with a notice. Settings tab, Modes, Fishing tournament; read at each start | `on` |
-| `race_match` | `on` or `off`: [Doro races in matches](../online/modes/race.md#races-in-a-match) of the SBO lobby. On, you race each round of a race lobby you are in. Off locks the lobby menu's Doro race row. You then sit out its rounds, with a notice. Settings tab, Modes, Doro race; read at each round's start. Doro races in an online session do not read it | `on` |
-| `photohunt` | `on` or `off`: the [photo hunt](../online/modes/photohunt.md), a mode of online sessions. On, you photograph the targets of each photo hunt the host of your online session starts with `coop photohunt start`. Off refuses your own start as the host. A guest with it off sits out each round, with a notice. Settings tab, Modes, Photo hunt; read at each start | `on` |
+| `fishing` | `on` or `off`: the [fishing tournament](../online/modes/fishing.md), a mode of Coop sessions. On, you fish in each tournament the host of your Coop session starts with `sbo fish start`. Off refuses your own start as the host. A guest with it off sits out each tournament, with a notice. Settings tab, Modes, Fishing tournament; read at each start | `on` |
+| `race_match` | `on` or `off`: [Doro races in matches](../online/modes/race.md#races-in-a-match) of the SBO lobby. On, you race each round of a race lobby you are in. Off locks the lobby menu's Doro race row. You then sit out its rounds, with a notice. Settings tab, Modes, Doro race; read at each round's start. Doro races in a Coop session do not read it | `on` |
+| `photohunt` | `on` or `off`: the [photo hunt](../online/modes/photohunt.md), a mode of Coop sessions. On, you photograph the targets of each photo hunt the host of your Coop session starts with `sbo photohunt start`. Off refuses your own start as the host. A guest with it off sits out each round, with a notice. Settings tab, Modes, Photo hunt; read at each start | `on` |
 
 Rules:
 
 - `F10` is refused because it opens the console (as does `~`). Function keys do not depend on the keyboard layout.
 - Names and values ignore case, a UTF-8 BOM (Notepad) is accepted, and lines starting with `#` are comments.
-- A refused value keeps its default, and `UE4SS.log` gives the reason in a `[StellarCoop] settings:` line. An unknown
+- A refused value keeps its default, and `UE4SS.log` gives the reason in a `[SBO] settings:` line. An unknown
   setting is ignored with a note.
 - If two actions share one key, all the keys go back to their defaults: `F5` for the menu, `none` to host, `F6`, `F7`,
   `F8`, `F9`, `F3`, `F4`, `F2` and `F1`.
 - A file written before `follow_key` existed that already holds `F7` for another action keeps it there: `follow_key`
   then reads `none`, with no log line.
 - A file with no `race_key` line (one written before Doro races) whose other keys already use `F9`: `race_key` reads
-  `none`, and `UE4SS.log` says so, for example `[StellarCoop] settings: F9 is leave_key: race_key has no key`.
-  `coop race cp` still sets checkpoints.
+  `none`, and `UE4SS.log` says so, for example `[SBO] settings: F9 is leave_key: race_key has no key`.
+  `sbo race cp` still sets checkpoints.
 - A file with no `bike_key` line (one written before the bike) whose other keys already use `F3`: `bike_key` reads
-  `none` the same way, for example `[StellarCoop] settings: F3 is status_key: bike_key has no key`. `coop bike` still
+  `none` the same way, for example `[SBO] settings: F3 is status_key: bike_key has no key`. `sbo bike` still
   works.
 - A file with no `gun_key` line whose other keys already use `F4`: `gun_key` reads `none` the same way, for example
-  `[StellarCoop] settings: F4 is leave_key: gun_key has no key`. `coop gun` and a tap of D-pad Right still work.
+  `[SBO] settings: F4 is leave_key: gun_key has no key`. `sbo gun` and a tap of D-pad Right still work.
 - A file with no `emote_key` line whose other keys already use `F2`: `emote_key` reads `none` the same way, for
-  example `[StellarCoop] settings: F2 is status_key: emote_key has no key`. `coop emote` and D-pad Left held still
+  example `[SBO] settings: F2 is status_key: emote_key has no key`. `sbo emote` and D-pad Left held still
   play the emotes.
 - A file with no `closet_key` line whose other keys already use `F1`: `closet_key` reads `none` the same way, for
-  example `[StellarCoop] settings: F1 is status_key: closet_key has no key`. `coop closet menu` still opens the
+  example `[SBO] settings: F1 is status_key: closet_key has no key`. `sbo closet menu` still opens the
   pause menu's Equipment page.
 - A file with no `menu_key` line (one written before the menu existed): the menu takes `host_key`'s key, and
   `host_key` counts as `none`. The first `menu_key` that the menu writes into such a file also writes `host_key=none`.
 - A file from a version that sent at most 30 poses a second and still says `send_rate=20`, the old default, reads
   60. The mod writes `send_rate=60` and the new comment into it once, keeps the file as it was as
-  `coop-settings.old.txt`, and logs a `[StellarCoop] settings:` line. Any other rate stays.
+  `sbo-settings.old.txt`, and logs a `[SBO] settings:` line. Any other rate stays.
 - A file whose same spawns comment says the setting stays off until it has been tested in game was written by a
   development build before 0.4.0-beta.1, with `same_place`, `same_spawns` and `bosses` off. The mod sets each of the
-  three that says `off` to `on` and writes the new comment once, keeps the file as it was as `coop-settings.old.txt`,
-  and logs a `[StellarCoop] settings:` line. An `off` set after that stays.
+  three that says `off` to `on` and writes the new comment once, keeps the file as it was as `sbo-settings.old.txt`,
+  and logs a `[SBO] settings:` line. An `off` set after that stays.
 - A file written by 0.4.0-beta.1 (its `kill_credit` comment still names `all`) gets `kill_credit=together` in place of
-  `all` and the new comment once, keeps the file as it was as `coop-settings.old.txt`, and logs a
-  `[StellarCoop] settings:` line. `kill_credit=fought` stays. A hand-written `kill_credit=all` is refused and reads
+  `all` and the new comment once, keeps the file as it was as `sbo-settings.old.txt`, and logs a
+  `[SBO] settings:` line. `kill_credit=fought` stays. A hand-written `kill_credit=all` is refused and reads
   `together`.
 - A file written by 0.5.0-beta.1 to 0.10.0 has comments that say `spawn_filter`, `shared_quests`, `revive`, `collide`
   and, from 0.7.0-beta.1, `shortcut_load` are off (a PvP test build adds `pvp_spike`). The mod sets each of them that
   says `off` to `on` and writes the new comment once. `photo_name_tag` and `status_overlay` go with the `shared_quests`
   comment, which the same versions wrote: `on` and `compact`. The old ghost comment, which said `dyes` and `effects`
-  are off unless set, is replaced too. The mod keeps the file as it was as `coop-settings.old.txt` and logs a
-  `[StellarCoop] settings:` line. An `off` set after that stays.
+  are off unless set, is replaced too. The mod keeps the file as it was as `sbo-settings.old.txt` and logs a
+  `[SBO] settings:` line. An `off` set after that stays.
 - A file written by 0.11.0 has a ghost comment that does not name `drone`, `sounds` and `faces`. The mod writes the new
-  comment once, keeps the file as it was as `coop-settings.old.txt` and logs `[StellarCoop] settings: the comments in
-  coop-settings.txt now read as this version writes them; no setting changed`.
-- A file written before the play rules came from the server holds their lines (`shared_enemies`, the scales,
-  `kill_credit`, `revive`, `pvp_spike` and the others of [Play rules](#play-rules)). The mod removes those lines and
-  their comments once, writes a note on the play rules in their place and keeps the file as it was as
-  `coop-settings.old.txt`. It logs `[StellarCoop] settings: shared_enemies, fight_chars, ... are play rules of the SBO
-  server now: removed from coop-settings.txt`. A rule line written there later is ignored, with a `settings:` line.
-- The `[StellarCoop] keys:` line gives the keys in use, the name tag and the send rate, for example
+  comment once, keeps the file as it was as `sbo-settings.old.txt` and logs `[SBO] settings: the comments in
+  sbo-settings.txt now read as this version writes them; no setting changed`.
+- A file written by a build that took the play rules out of it (they came from the SBO server alone then) holds a
+  note that starts `# Play rules: shared enemies and their bosses` in place of their lines. The mod writes the rule
+  lines and their comments back once at their defaults, where the note was. Your other lines stay as they are. A
+  rule line you wrote there by hand keeps its value. The mod keeps the file as it was as `sbo-settings.old.txt` and
+  logs `[SBO] settings: the play rules are set in sbo-settings.txt again for solo and Coop: shared_enemies,
+  fight_chars, ... at their defaults, written back`.
+- The `[SBO] keys:` line gives the keys in use, the name tag and the send rate, for example
   `keys: menu=F5 host=none status=F6 leave=F8 race=F9, name tag on, 60 poses a second`. Another line says when a mod
-  loaded earlier binds the same key; both actions then run. The `[StellarCoop] photo sync:` line gives the photo
+  loaded earlier binds the same key; both actions then run. The `[SBO] photo sync:` line gives the photo
   settings in use.
 
 ## Play rules
 
-Players do not set what changes play. The SBO server decides the play rules below. `coop-settings.txt` holds none of
-them. The SBO menu has no row for them.
+The play rules are the settings that change play for every player: `shared_enemies`, `fight_chars`, `guest_kills`,
+`kill_credit`, the four scales (`enemy_hp_scale`, `enemy_balance_scale`, `enemy_damage_scale`, `boss_hp_scale`),
+`same_place`, `aggro`, `same_spawns`, `enemy_extra`, `bosses`, `boss_finish`, `hit_reactions`, `stagger_resist`,
+`revive`, `pvp_spike`, `scaling_sp` and `scaling_online`. Their source depends on where you play.
 
-- The mod asks the server `GET /v1/rules` once the SBO sign-in holds, then every 10 minutes. It asks only while the
-  title's Online flow is closed and the title does not show. A failed call is tried again after 1 minute. The last
-  answer is kept until the mod reloads. It is never written to a file.
-- Until the server answers, the fixed defaults below hold.
-- In an online session the host sends the rules he plays with on the mode line every 5 seconds while a player is
-  linked. A guest who has the server's answer plays with that answer. A host line that differs from it is not applied,
-  since nothing proves it holds the server's rules. `UE4SS.log` says so once for each such line. A guest with no
-  server answer plays with the host's line. A rules line from any other player is refused. `UE4SS.log` says so once
-  for each player, for example
-  `[StellarCoop] rules: a line from 7656... refused: only the host of the online session sends the rules`.
-- Each change of the rules in effect logs one line with where they come from, their version and every value, for
-  example `[StellarCoop] rules: the SBO server, version 3: shared_enemies=on;fight_chars=auto;...`.
-- A value the mod refuses keeps its fixed default, with a `[StellarCoop] rules:` line that says why.
+- Solo: your own lines of `sbo-settings.txt`, which the SBO menu changes as before.
+- Coop, the two-player session on the coop save: the host's values count for both games. While a player is linked
+  the host's game sends its values every 5 seconds and at each change. His guest plays with them. A rules line from
+  any other player is refused. `UE4SS.log` says so once for each player, for example
+  `[SBO] rules: a line from 7656... refused: only the host of the Coop session sends the rules`. Out of the
+  session the guest plays with her own lines again.
+- Online, the MMO entered from the title's Online entry on the Online save: the SBO server decides. The mod asks it
+  `GET /v1/rules` once the SBO sign-in holds, then every 10 minutes, and keeps the last answer until the mod reloads.
+  Until it answers the fixed defaults hold. A value the mod refuses keeps its fixed default, with a line. Your
+  `sbo-settings.txt` lines and any host's line count for nothing there.
 
-| Rule | Values | Fixed default |
-| --- | --- | --- |
-| `shared_enemies` | `on` or `off`: [shared enemies](../fight/enemies.md#shared-enemies-experimental), experimental | `on` |
-| `fight_chars` | `auto` (every common enemy), or at most 16 enemy character ids, whole numbers separated by spaces | `auto` |
-| `guest_kills` | `at_once` or `confirmed`: as the guest, whether an enemy your hit kills dies at once on your screen or waits for the host's game (see [shared enemies](../fight/enemies.md#shared-enemies-experimental)) | `at_once` |
-| `kill_credit` | `together` or `fought`: when a shared enemy dies in your game, with its rewards and achievements: you hit it, it targeted you, or (`together` only) you stood within 30 m when it died (see [shared enemies](../fight/enemies.md#shared-enemies-experimental)) | `together` |
-| `enemy_hp_scale` | `1.0` to `4.0`: the multiplier for a shared enemy's maximum HP | `1.35` |
-| `enemy_balance_scale` | `1.0` to `4.0`: the multiplier for a shared enemy's balance gauge | `1.15` |
-| `enemy_damage_scale` | `1.0` to `2.0`: the multiplier for the damage a shared enemy deals with two players. At `n` players it is `1 + (value - 1) x (n - 1)`, see [enemy scaling](../fight/scaling.md) | `1.0` |
-| `boss_hp_scale` | `1.0` to `4.0`: the multiplier for a shared boss's maximum HP | `2.0` |
-| `same_place` | `on` or `off`: [same place](../fight/enemies.md#same-place-experimental), experimental | `on` |
-| `aggro` | `game` or `host`: with same place, whether each enemy fights the player who hit it last (or else the nearer one) or the host only | `game` |
-| `same_spawns` | `on` or `off`: [same spawns](../fight/enemies.md#same-spawns-experimental), experimental | `on` |
-| `enemy_extra` | `0` to `3`: [extra enemies](../fight/enemies.md#extra-enemies-experimental) for each common enemy, experimental, with same spawns only | `0` |
-| `bosses` | `on` or `off`: [shared bosses](../fight/enemies.md#shared-bosses-experimental), experimental | `on` |
-| `boss_finish` | `first` or `host`: whose [finisher](../fight/enemies.md#the-finisher) ends a shared boss, the first press on any screen or the host's only, from the next start of shared enemies. | `first` |
-| `hit_reactions` | `on` or `off`: [shared flinches](../fight/enemies.md#flinches-and-stagger-resistance), experimental | `on` |
-| `stagger_resist` | `on` or `off`: [stagger resistance](../fight/enemies.md#flinches-and-stagger-resistance), experimental | `on` |
-| `revive` | `on` or `off`: your friend may [revive](playing-with-a-friend.md#revive-by-your-friend-experimental) your EVE where she fell, experimental; `follow_key` on the death screen takes you [back to a living friend](playing-with-a-friend.md#back-to-a-friend-after-a-death); in a co-op Night Operation run, your death is a [down](../online/modes/nightop.md#down-and-revive) | `on` |
-| `pvp_spike` | `on` or `off`: lets `coop pvp on` start the [PvP test](../online/lobby.md#the-pvp-test) with your friend: a stand-in enemy at their ghost takes your hits for their game, down to 1 HP; needs `shared_enemies` off | `on` |
-| `scaling_sp` | `on` or `off`: [enemy scaling](../fight/scaling.md) by the player count in a Survival Protocol run | `on` |
-| `scaling_online` | `on` or `off`: enemy scaling by the player count in the rest of online play, with the two-player scales of shared enemies (`enemy_hp_scale`, `enemy_balance_scale`, `boss_hp_scale`). Off, every enemy keeps its own HP, balance and damage | `off` |
+The fixed defaults are the defaults of the table above, the same as the SBO server's: `enemy_damage_scale` is `1.0`,
+so enemies deal the game's own damage. Enemy scaling by the player count runs in Survival Protocol runs only by default
+(`scaling_sp=on`, `scaling_online=off`).
 
-Enemy scaling by the player count runs in Survival Protocol runs only by default. The rest of online play has no
-scaling unless the server's rules turn `scaling_online` on.
+Each change of the source logs one line with every value, for example
+`[SBO] rules: Online: the SBO server, version 3: shared_enemies=on;fight_chars=auto;...` or
+`[SBO] rules: sbo-settings.txt (solo and Coop): shared_enemies=on;...`.
+
+### Online locks the settings
+
+In Online a player changes no setting and no rule. The mod counts as Online while the Online save is loaded or its
+name is in use (until the game restarts), while the title's Online flow is open and while the realm is joined.
+
+- The SBO menu shows no Settings tab and no Help tab. The pause menu's Online page shows the session's rows (host,
+  find, join, invite, chat, leave), its players and the SBO blocks (your character, your SBO name). The Create a
+  session screen shows Start and Back only. The SBO lobby's settings screen keeps its mute rows and Report.
+- A change of a setting from any screen is refused. `UE4SS.log` says `[SBO] menu: <setting>=<value>
+  refused: no setting changes in Online`.
+- These console words are refused with a `[SBO] STOP: coop ... is refused in Online` line: `sbo keys`,
+  `sbo look <name> <on|off>`, `sbo freeze`, `sbo fight` (all but `status`), `sbo spectate`, `sbo quests`,
+  `sbo world`, `sbo scenes` and `sbo daynight` (all but `status`), `sbo weather` (all but `status` and
+  `forecast`), `sbo bike tune`, `sbo scaling` and `sbo tiers` (all but `status`), `sbo sp players`, `sbo nightop
+  start` with `noaggro` or `nomove`, `sbo race look`, `probe` and `drive`, `sbo travel spot` and `probe`, `sbo lobby
+  hop`, `back`, `view`, `seq` and `parts`, `sbo saves` (all but `probe`), `sbo gift`, `sbo xion` (all but
+  `status`), and the test words `sbo fly`, `slowmo`, `glide`, `chainspin`, `devmenu`, `devinfo`, `shortcut`, `pvp`,
+  `no`, `recruiter`, `revive`, `scene`, `lines`, `lily`, `mxiii`, `leviathan`, `lion`, `gardener`, `tendril`, `mann`,
+  `nier`, `orcal` and `enya`. The developer test words are refused too: `sbo realm benchset`, `sbo loopback`,
+  `sbo record`, `sbo replay`, `sbo bench ghosts`, `sbo realm with`, `probe`, `mirror` and `bench`. The `off` of
+  these last eight stays open, so a test started before Online can still be stopped. Every other word runs as in solo.
+
+A staff member with the `dev` power of the SBO server (an admin by default) can still run the test words in Online. The
+settings words, `sbo bike tune`, `sbo scaling`, `sbo tiers` and the rules stay refused for staff too. Her game asks
+sbo-api `POST /v1/staff/dev` with the word first. The server writes it into the moderation log. The word runs once the
+server's answer names it, at most 30 s after she typed it. Until then the console says `sbo <word> waits for the SBO
+server`. A refusal, a server that does not answer or a lost answer leave the word refused. A player without the staff
+claim gets the same refusal as before, with no request. See
+[Staff tools](../online/staff.md#developer-test-words-in-online).
+
+`sbo bike tune <name> <value>` changes a riding value in solo and on the host of a Coop session. The guest of a Coop
+session reads the values only.
 
 ## Files in the mod folder
 
-Everything the mod writes stays in `Mods/StellarCoop/`, apart from the save folder files listed in
+Everything the mod writes stays in `Mods/StellarBladeOnline/`, apart from the save folder files listed in
 [saves.md](saves.md#what-the-mod-reads-and-writes). An install never removes these files, and
 `tools/install.py --uninstall` backs them up before it removes the folder.
 
 | File | Written by | What it is |
 | --- | --- | --- |
-| `coop-settings.txt` | Lua, once, then the SBO menu | Your settings (see above) |
-| `coop-settings.old.txt` | Lua, at the menu's first change since the mod loaded | `coop-settings.txt` as it was before that change |
-| `coop-guide.txt` | Lua, on the guide's Don't show again or a close on its last page | One line. While it exists, the [guide](interface.md#guide) does not open by itself |
-| `coop-records.txt` | Lua, after a challenge or Night Operation success that beats the best kept or a Doro race finish in a match that beats your best time on its track | Your best runs, one `best_<name>=<score> <seconds>` line each (see [online/modes/challenges.md](../online/modes/challenges.md#best-runs-coop-recordstxt)). Your best race times, one `best_race_<sum>=<ms> <track>` line each (see [Best times](../online/modes/race.md#best-times)). Written to `coop-records.txt.tmp` first, then renamed |
-| `coop-blocked.txt` | native, after `coop remove`, `coop block` or `coop unblock` | Your [block list](playing-with-a-friend.md#block-list): two comment lines, then a salted hash of each blocked SteamID, one a line |
-| `coop-status.txt` | native | The current state, as `coop status` shows it |
-| `coop-link.log` | native | This run's header and numbered events, in UTC like `UE4SS.log`, repeats counted, capped at 1 MB |
-| `coop-link.old.log` | native | The previous run's `coop-link.log`, moved there at start |
-| `coop-report.txt` | native | Written on `coop report` |
-| `coop-record.bin` | native | The last recording (`coop record`) |
-| `nightop-probe.txt` | native | The `coop no` poller's lines, capped at 4 MB |
+| `sbo-settings.txt` | Lua, once, then the SBO menu | Your settings (see above) |
+| `sbo-settings.old.txt` | Lua, at the menu's first change since the mod loaded | `sbo-settings.txt` as it was before that change |
+| `sbo-guide.txt` | Lua, on the guide's Don't show again or a close on its last page | One line. While it exists, the [guide](interface.md#guide) does not open by itself |
+| `sbo-records.txt` | Lua, after a challenge or Night Operation success that beats the best kept or a Doro race finish in a match that beats your best time on its track | Your best runs, one `best_<name>=<score> <seconds>` line each (see [online/modes/challenges.md](../online/modes/challenges.md#best-runs-sbo-recordstxt)). Your best race times, one `best_race_<sum>=<ms> <track>` line each (see [Best times](../online/modes/race.md#best-times)). Written to `sbo-records.txt.tmp` first, then renamed |
+| `sbo-blocked.txt` | native, after `sbo remove`, `sbo block` or `sbo unblock` | Your [block list](playing-with-a-friend.md#block-list): two comment lines, then a salted hash of each blocked SteamID, one a line |
+| `sbo-status.txt` | native | The current state, as `sbo status` shows it |
+| `sbo-link.log` | native | This run's header and numbered events, in UTC like `UE4SS.log`, repeats counted, capped at 1 MB |
+| `sbo-link.old.log` | native | The previous run's `sbo-link.log`, moved there at start |
+| `sbo-report.txt` | native | Written on `sbo report` |
+| `sbo-record.bin` | native | The last recording (`sbo record`) |
+| `nightop-probe.txt` | native | The `sbo no` poller's lines, capped at 4 MB |
 | `nightop-probe.old.txt` | native | An earlier run's last probe file, moved there when the native part starts and finds one |
-| `coop-fight.log` | native | The shared enemies' probe actors and stats lines, capped at 4 MB |
-| `coop-fight.old.log` | native | The previous run's `coop-fight.log` |
-| `coop-fight-record.txt` | native | The last shared-enemies recording (`coop fight record`) |
-| `coop-spectate.txt` | Lua | The [spectate](../fight/enemies.md#down-in-a-boss-fight-spectate) camera's object path, so the next Lua load (Ctrl+R) can give the view back to your EVE and remove it |
-| `coop-death-screen.txt` | Lua | Two numbers while the friend's revive hides the game's death screen: its visibility from before and its address, so the next Lua load (Ctrl+R) can show it again. Removed when the screen is shown again, or when the next Lua load finds it not hidden or finds another widget |
-| `coop-quests.log` | native | The shared quests' steps made, held and refused, snapshots and stats lines, capped at 4 MB |
-| `coop-quests.old.log` | native | The previous run's `coop-quests.log` |
-| `coop-quests-record.txt` | native | The last shared quests recording (`coop quests record`) |
-| `coop-request.txt` | Lua | A console request for the native part |
-| `coop-session.txt` | Lua | A token per Lua load |
-| `coop-components.txt` | Lua | Your EVE's capture (the component table) |
-| `coop-remote.txt` | native | The remote table the ghost is built from. In a match lobby or an online session of more than 2 players, `coop-remote-<k>.txt` holds the table of the member in ghost slot k, 1 to 6 |
-| `coop-cns.txt` | native, at start | The assets your CNS packs declare, one `<path> <outfit>` line each (empty without CNS packs): with `coop-shared-assets.txt`, the only paths from a mod's folder the ghost loads |
-| `coop-cns-packs.txt` | native, at start | Your CNS packs for the Stellar Closet, one `<size> <time> <path>` line each (see [The pack catalogue](../closet/cns-import.md#the-pack-catalogue)). The line of a copied pack ends in a tab and its copy's name |
-| `coop-cns-pack-<n>.json` | native, at start | A copy of a CNS pack whose path has letters outside ASCII, which Lua cannot open. The closet reads the pack from it |
-| `coop-cns-call.txt` | Lua | The crash sentinel's marker: `<path> <outfit>` while the ghost hands the engine an asset your CNS packs declare or a mod you both have holds (the container name in place of the outfit), empty otherwise. Written in place, with no `.tmp` file (see [When a mod asset fails](../online/partner.md#when-a-mod-asset-fails)) |
-| `coop-shared-assets.txt` | native, when the list changes | The assets of the mods you and your friend both have in one version, one `<path> <container>` line each: loaded by the ghost as CNS paths are (see [Mods you both have](../online/partner.md#mods-you-both-have)) |
-| `coop-cns-aside.txt` | Lua | The mod assets set aside after a crash: `version <mod version>`, then one `<path> <outfit>` line each. Cleared by `coop cns reset` and by another mod version |
-| `coop-display.txt` | Lua | The ghost Lua built for that table |
-| `coop-drone.txt` | native, when the drone it finds changes | Your EVE's drone for her capture: `drone 0x<actor>` or `drone none` (see [Capture](../online/partner-internals.md#1-capture)) |
-| `coop-names.txt` | native | The asset names (sounds and world effects) the other player's game sent for their ghost: a head line `book <n>`, then one `name <k> ...` line each. `coop-names-<k>.txt` holds those of the member in ghost slot k, 1 to 6 (see [Her sounds, played](../online/partner-internals.md#her-sounds-played)) |
-| `coop-loaded.txt` | Lua | The objects Lua loaded for those names, one `loaded <k> 0x<object> 0x<class> 0x<a\|0> 0x<b\|0>` line each, for the native part to play the ghost's sounds and effects. `coop-loaded-<k>.txt` is ghost slot k's. `coop off` removes them |
-| `coop-state.txt` | Lua | Whether a save is loaded or the title screen is shown, the send rate, your photo mode and the photo settings |
-| `coop-puppet.txt` | Lua | The ghost's object path, so the next Lua load can remove a ghost left standing |
-| `coop-ui.txt` | Lua | The co-op UI's on-screen root, so the next Lua load (Ctrl+R) can remove it and, if the menu was open, give the game its keys back |
-| `coop-say.txt` | Lua | A chat line you typed, for a moment: the native part takes and deletes it at its next pass |
-| `coop-chat.txt` | native | Your friend's chat, race and gift lines and the camp rests of the other players, for a moment: Lua takes and deletes the file within 250 ms, or within a frame while a race is armed |
-| `StellarCoopStory.txt` | Lua, on `coop story` | The [story dump](../dev/story-dump.md#the-file), replaced at each run |
-| `coop-story.txt` | you | A [story dump request](../dev/story-dump.md#the-request-file-coop-storytxt): the mod removes it and runs the dump once a world is loaded |
-| `coop-night.txt` | Lua | Your side of a Night Operation run, for a moment: the native part takes and deletes it at its next pass and sends it to your friend |
-| `coop-night-<steamid>-<index>.txt` | Lua | Your Night Operation shop points on that co-op slot, one line (see [online/modes/nightop-shop.md](../online/modes/nightop-shop.md)) |
-| `coop-gift-<steamid>-<index>.txt` | Lua | Your mailbox on that co-op slot: the gifts that wait, the ones you sent that wait for an answer or come back, and the last 64 gifts taken (see [Cut mailbox](../cutmenus/menus.md#cut-mailbox-coop-gift)) |
-| `coop-gift-toast.txt` | Lua | While a gift's toast shows: its object path, so the next Lua load (Ctrl+R) can take it off |
-| `coop-race.txt` | Lua | Your [Doro race](../online/modes/race.md) lines, for a moment: the native part takes and deletes the file at its next pass |
-| `coop-track-<name>.txt` | Lua, on `coop race save` | A Doro race track |
-| `coop-tracks.txt` | Lua, on `coop race save` and `coop race match pick <name>` | The names of your tracks that a [match lobby](../online/modes/race.md#tracks-a-room-offers) may offer, one a line, the newest 32 |
-| `coop-look.txt` | Lua | While the Doro look is on: EVE's object path, a dash (older versions wrote her main mesh's animation option there; the native part now keeps it and puts it back at a new Lua load), the Doro's object path, the names of the parts the look hid and, once the look hid the drone's body, the drone's object path, so the next Lua load (Ctrl+R) can show both again |
-| `coop-race-doros.txt` | Lua | While a race shows Doros: their object paths, so the next Lua load (Ctrl+R) can remove them |
-| `coop-drive.txt` | Lua | While the [bike](../vehicles/bike.md) drives EVE: her object path and her movement's four values from before, so the next Lua load (Ctrl+R) can put them back |
-| `coop-bike.txt` | Lua | While EVE rides the [bike](../vehicles/bike.md): her object path and her main mesh's relative rotation and location from before, then on a `bike_pose=rig` ride the hidden copy's actor path and the mesh it wears, so the next Lua load (Ctrl+R) can free her body from the copy, remove the copy, put her mesh back and hide the bike |
-| `coop-bike-<steamid>-<saves><index>.txt` | Lua, each time the bike is parked at a new place, never in the SBO lobby | Where your [bike](../vehicles/bike.md#where-the-bike-stays) stands for that Steam account and save, one line: version 1, the map, its position and its rotation (see [The place per save](../vehicles/bike-internals.md#the-place-per-save)) |
-| `coop-bike-stand.txt` | Lua | While your parked bike stands in the world: its actor path, so the next Lua load (Ctrl+R) can remove it |
-| `coop-bike-copies.txt` | Lua | While the other players' parked bikes show: their actor paths, tab-separated, so the next Lua load (Ctrl+R) can remove them |
-| `coop-xion-rooms.txt` | Lua | While the rooms of [SBO Xion](../world/maps/sboxion.md#the-rooms) are open: the pieces of Stellar Blade hidden in their doorways with the values read before, on one line, so the next Lua load (Ctrl+R) can put them back |
-| `coop-xion-npcs.txt` | Lua, while an [NPC](../world/maps/sboxion.md#the-npcs) of SBO Xion is shown | The object path of each NPC's body, on one line, so the next Lua load (Ctrl+R) can remove a body the earlier load left |
-| `coop-mxiii-mila.txt` | Lua, when Mila's body appears in Matrix XIII ([Lily's signal](../world/lily-signal.md#the-zone-talks)) | Her body's object path, so the next Lua load (Ctrl+R) can remove a body the earlier load left |
-| `coop-sky.txt` | Lua, when the [day and night cycle](../world/daynight-internals.md) reads a world's lights | The originals of that world's lights and SkyCreators, one line: the world's key, then each part's values. A Lua reload (Ctrl+R) puts back the lights as the world had them, not the ones the cycle dimmed |
-| `coop-parked.txt` | Lua | Your parked bike's line (`park <map> <x> <y> <z> <pitch> <yaw> <roll>` or `none`), for a moment: the native part takes and deletes it at its next pass and sends it to the players linked with you |
-| `coop-keep.txt` | Lua | The object paths of the assets the mod keeps in memory, one a line, the whole list each time it grows, for a moment: the native part takes and deletes it at its next pass |
-| `coop-sbo.txt` | Lua | The object path of the SBO lobby's last menu camera, so the next Lua load (Ctrl+R) can remove it if it still stands |
-| `coop-leviathan.txt` | Lua | While `coop leviathan show`, `coop gardener show` or `coop tendril show` shows a mesh or the free camera is on: the mesh actor's object path and the mesh's, the camera actor's path, the player controller's path, whether its move and look input were ignored before and the path of its view target before, so the next Lua load (Ctrl+R) can remove both and give the controller back |
-| `coop-devmenu.txt` | Lua | After a `coop devmenu` row reached the game, until `coop off`: one line, so `coop off` runs `clear` and `lockswitch` even after a Lua reload (Ctrl+R) |
-| `coop-bench.txt` | Lua, from the first `coop bench ghosts` on | The [ghost bench](../online/partner-internals.md#the-benchs-files)'s ghosts for the native part, or `bench off` once the bench ended. Kept after that |
-| `coop-bench-table.txt` | native, while the ghost bench runs | EVE's capture table, which the bench ghosts are built on. Deleted when the bench ends. A crash can leave it until the next bench run ends |
-| `coop-bench-out.txt` | native, once a second while the ghost bench runs | The bench's last second: frame times, the native tick's own time, the ghost writes and every 10 s the memory. Deleted when the bench ends. A crash can leave it until the next bench run ends |
-| `coop-bench-ghosts.txt` | Lua, while the ghost bench runs | The bench ghosts' object paths, one a line, so the next Lua load (Ctrl+R) can remove them. That load empties it |
-| `coop-gun.txt` | Lua | While [gun mode](../fight/gunmode.md) has changed the game: the table fields with their values from before; the masked keys; her body meshes under the rifle layer with their own post-process class; whether the rifle is out; her mesh's rotation and her movement's facing flags from before the aim; the hidden drone parts with their visibility from before; the aim camera's modifier; the morph's cube; the HUD entry and the crosshair in SB's HUD. The next Lua load (Ctrl+R) puts them back and removes the rifle, the cube, the modifier and the entry |
-| `coop-wear.txt` | Lua | While `coop wear` puts a look on: your EVE's object path and, for her hair and her suit, the worn mesh's path and her own look (the mesh's path, the hair's animation Blueprint class, the hair's physics asset and the materials the game set on its slots), so the next Lua load (Ctrl+R) can give it back |
+| `sbo-fight.log` | native | The shared enemies' probe actors and stats lines, capped at 4 MB |
+| `sbo-fight.old.log` | native | The previous run's `sbo-fight.log` |
+| `sbo-fight-record.txt` | native | The last shared-enemies recording (`sbo fight record`) |
+| `sbo-spectate.txt` | Lua | The [spectate](../fight/enemies.md#down-in-a-boss-fight-spectate) camera's object path, so the next Lua load (Ctrl+R) can give the view back to your EVE and remove it |
+| `sbo-death-screen.txt` | Lua | Two numbers while the friend's revive hides the game's death screen: its visibility from before and its address, so the next Lua load (Ctrl+R) can show it again. Removed when the screen is shown again, or when the next Lua load finds it not hidden or finds another widget |
+| `sbo-quests.log` | native | The shared quests' steps made, held and refused, snapshots and stats lines, capped at 4 MB |
+| `sbo-quests.old.log` | native | The previous run's `sbo-quests.log` |
+| `sbo-quests-record.txt` | native | The last shared quests recording (`sbo quests record`) |
+| `sbo-request.txt` | Lua | A console request for the native part |
+| `sbo-session.txt` | Lua | A token per Lua load |
+| `sbo-components.txt` | Lua | Your EVE's capture (the component table) |
+| `sbo-remote.txt` | native | The remote table the ghost is built from. In a match lobby or a Coop session of more than 2 players, `sbo-remote-<k>.txt` holds the table of the member in ghost slot k, 1 to 6 |
+| `sbo-cns.txt` | native, at start | The assets your CNS packs declare, one `<path> <outfit>` line each (empty without CNS packs): with `sbo-shared-assets.txt`, the only paths from a mod's folder the ghost loads |
+| `sbo-cns-packs.txt` | native, at start | Your CNS packs for the Stellar Closet, one `<size> <time> <path>` line each (see [The pack catalogue](../closet/cns-import.md#the-pack-catalogue)). The line of a copied pack ends in a tab and its copy's name |
+| `sbo-cns-pack-<n>.json` | native, at start | A copy of a CNS pack whose path has letters outside ASCII, which Lua cannot open. The closet reads the pack from it |
+| `sbo-cns-call.txt` | Lua | The crash sentinel's marker: `<path> <outfit>` while the ghost hands the engine an asset your CNS packs declare or a mod you both have holds (the container name in place of the outfit), empty otherwise. Written in place, with no `.tmp` file (see [When a mod asset fails](../online/partner.md#when-a-mod-asset-fails)) |
+| `sbo-shared-assets.txt` | native, when the list changes | The assets of the mods you and your friend both have in one version, one `<path> <container>` line each: loaded by the ghost as CNS paths are (see [Mods you both have](../online/partner.md#mods-you-both-have)) |
+| `sbo-cns-aside.txt` | Lua | The mod assets set aside after a crash: `version <mod version>`, then one `<path> <outfit>` line each. Cleared by `sbo cns reset` and by another mod version |
+| `sbo-display.txt` | Lua | The ghost Lua built for that table |
+| `sbo-drone.txt` | native, when the drone it finds changes | Your EVE's drone for her capture: `drone 0x<actor>` or `drone none` (see [Capture](../online/partner-internals.md#1-capture)) |
+| `sbo-names.txt` | native | The asset names (sounds and world effects) the other player's game sent for their ghost: a head line `book <n>`, then one `name <k> ...` line each. `sbo-names-<k>.txt` holds those of the member in ghost slot k, 1 to 6 (see [Her sounds, played](../online/partner-internals.md#her-sounds-played)) |
+| `sbo-loaded.txt` | Lua | The objects Lua loaded for those names, one `loaded <k> 0x<object> 0x<class> 0x<a\|0> 0x<b\|0>` line each, for the native part to play the ghost's sounds and effects. `sbo-loaded-<k>.txt` is ghost slot k's. `sbo off` removes them |
+| `sbo-state.txt` | Lua | Whether a save is loaded or the title screen is shown, the send rate, your photo mode and the photo settings |
+| `sbo-puppet.txt` | Lua | The ghost's object path, so the next Lua load can remove a ghost left standing |
+| `sbo-ui.txt` | Lua | The SBO UI's on-screen root, so the next Lua load (Ctrl+R) can remove it and, if the menu was open, give the game its keys back |
+| `sbo-say.txt` | Lua | A chat line you typed, for a moment: the native part takes and deletes it at its next pass |
+| `sbo-chat.txt` | native | Your friend's chat, race and gift lines and the camp rests of the other players, for a moment: Lua takes and deletes the file within 250 ms, or within a frame while a race is armed |
+| `sbo-story-dump.txt` | Lua, on `sbo story` | The [story dump](../dev/story-dump.md#the-file), replaced at each run |
+| `sbo-story.txt` | you | A [story dump request](../dev/story-dump.md#the-request-file-sbo-storytxt): the mod removes it and runs the dump once a world is loaded |
+| `sbo-night.txt` | Lua | Your side of a Night Operation run, for a moment: the native part takes and deletes it at its next pass and sends it to your friend |
+| `sbo-night-<steamid>-<index>.txt` | Lua | Your Night Operation shop points on that coop slot, one line (see [online/modes/nightop-shop.md](../online/modes/nightop-shop.md)) |
+| `sbo-gift-<steamid>-<index>.txt` | Lua | Your mailbox on that coop slot: the gifts that wait, the ones you sent that wait for an answer or come back, and the last 64 gifts taken (see [Cut mailbox](../cutmenus/menus.md#cut-mailbox-sbo-gift)) |
+| `sbo-gift-toast.txt` | Lua | While a gift's toast shows: its object path, so the next Lua load (Ctrl+R) can take it off |
+| `sbo-race.txt` | Lua | Your [Doro race](../online/modes/race.md) lines, for a moment: the native part takes and deletes the file at its next pass |
+| `sbo-track-<name>.txt` | Lua, on `sbo race save` | A Doro race track |
+| `sbo-tracks.txt` | Lua, on `sbo race save` and `sbo race match pick <name>` | The names of your tracks that a [match lobby](../online/modes/race.md#tracks-a-room-offers) may offer, one a line, the newest 32 |
+| `sbo-look.txt` | Lua | While the Doro look is on: EVE's object path, a dash (older versions wrote her main mesh's animation option there; the native part now keeps it and puts it back at a new Lua load), the Doro's object path, the names of the parts the look hid and, once the look hid the drone's body, the drone's object path, so the next Lua load (Ctrl+R) can show both again |
+| `sbo-race-doros.txt` | Lua | While a race shows Doros: their object paths, so the next Lua load (Ctrl+R) can remove them |
+| `sbo-drive.txt` | Lua | While the [bike](../vehicles/bike.md) drives EVE: her object path and her movement's four values from before, so the next Lua load (Ctrl+R) can put them back |
+| `sbo-bike.txt` | Lua | While EVE rides the [bike](../vehicles/bike.md): her object path and her main mesh's relative rotation and location from before, then on a `bike_pose=rig` ride the hidden copy's actor path and the mesh it wears, so the next Lua load (Ctrl+R) can free her body from the copy, remove the copy, put her mesh back and hide the bike |
+| `sbo-bike-<steamid>-<saves><index>.txt` | Lua, each time the bike is parked at a new place, never in the SBO lobby | Where your [bike](../vehicles/bike.md#where-the-bike-stays) stands for that Steam account and save, one line: version 1, the map, its position and its rotation (see [The place per save](../vehicles/bike-internals.md#the-place-per-save)) |
+| `sbo-bike-stand.txt` | Lua | While your parked bike stands in the world: its actor path, so the next Lua load (Ctrl+R) can remove it |
+| `sbo-bike-copies.txt` | Lua | While the other players' parked bikes show: their actor paths, tab-separated, so the next Lua load (Ctrl+R) can remove them |
+| `sbo-xion-rooms.txt` | Lua | While the rooms of [SBO Xion](../world/maps/sboxion.md#the-rooms) are open: the pieces of Stellar Blade hidden in their doorways with the values read before, on one line, so the next Lua load (Ctrl+R) can put them back |
+| `sbo-xion-npcs.txt` | Lua, while an [NPC](../world/maps/sboxion.md#the-npcs) of SBO Xion is shown | The object path of each NPC's body, on one line, so the next Lua load (Ctrl+R) can remove a body the earlier load left |
+| `sbo-mxiii-mila.txt` | Lua, when Mila's body appears in Matrix XIII ([Lily's signal](../world/lily-signal.md#the-zone-talks)) | Her body's object path, so the next Lua load (Ctrl+R) can remove a body the earlier load left |
+| `sbo-sky.txt` | Lua, when the [day and night cycle](../world/daynight-internals.md) reads a world's lights | The originals of that world's lights and SkyCreators, one line: the world's key, then each part's values. A Lua reload (Ctrl+R) puts back the lights as the world had them, not the ones the cycle dimmed |
+| `sbo-parked.txt` | Lua | Your parked bike's line (`park <map> <x> <y> <z> <pitch> <yaw> <roll>` or `none`), for a moment: the native part takes and deletes it at its next pass and sends it to the players linked with you |
+| `sbo-keep.txt` | Lua | The object paths of the assets the mod keeps in memory, one a line, the whole list each time it grows, for a moment: the native part takes and deletes it at its next pass |
+| `sbo-sbo.txt` | Lua | The object path of the SBO lobby's last menu camera, so the next Lua load (Ctrl+R) can remove it if it still stands |
+| `sbo-leviathan.txt` | Lua | While `sbo leviathan show`, `sbo gardener show` or `sbo tendril show` shows a mesh or the free camera is on: the mesh actor's object path and the mesh's, the camera actor's path, the player controller's path, whether its move and look input were ignored before and the path of its view target before, so the next Lua load (Ctrl+R) can remove both and give the controller back |
+| `sbo-devmenu.txt` | Lua | After a `sbo devmenu` row reached the game, until `sbo off`: one line, so `sbo off` runs `clear` and `lockswitch` even after a Lua reload (Ctrl+R) |
+| `sbo-bench.txt` | Lua, from the first `sbo bench ghosts` on | The [ghost bench](../online/partner-internals.md#the-benchs-files)'s ghosts for the native part, or `bench off` once the bench ended. Kept after that |
+| `sbo-bench-table.txt` | native, while the ghost bench runs | EVE's capture table, which the bench ghosts are built on. Deleted when the bench ends. A crash can leave it until the next bench run ends |
+| `sbo-bench-out.txt` | native, once a second while the ghost bench runs | The bench's last second: frame times, the native tick's own time, the ghost writes and every 10 s the memory. Deleted when the bench ends. A crash can leave it until the next bench run ends |
+| `sbo-bench-ghosts.txt` | Lua, while the ghost bench runs | The bench ghosts' object paths, one a line, so the next Lua load (Ctrl+R) can remove them. That load empties it |
+| `sbo-gun.txt` | Lua | While [gun mode](../fight/gunmode.md) has changed the game: the table fields with their values from before; the masked keys; her body meshes under the rifle layer with their own post-process class; whether the rifle is out; her mesh's rotation and her movement's facing flags from before the aim; the hidden drone parts with their visibility from before; the aim camera's modifier; the morph's cube; the HUD entry and the crosshair in SB's HUD. The next Lua load (Ctrl+R) puts them back and removes the rifle, the cube, the modifier and the entry |
+| `sbo-wear.txt` | Lua | While `sbo wear` puts a look on: your EVE's object path and, for her hair and her suit, the worn mesh's path and her own look (the mesh's path, the hair's animation Blueprint class, the hair's physics asset and the materials the game set on its slots), so the next Lua load (Ctrl+R) can give it back |
 
 Each file shared between Lua and the native part is written in full to a `.tmp` file beside it and then renamed over it,
 so neither side reads a half-written file. The names and loaded files are appended to instead. Each side reads only the
 whole lines past its last offset. When the native part starts, it deletes the capture, remote, display, state, chat,
-night, parked bike line, drone, names and loaded files, `coop-race.txt` and any stale request or report. Then it writes
-`coop-cns.txt`, `coop-cns-packs.txt` and the pack copies again. The chat files and `coop-race.txt` are also deleted
+night, parked bike line, drone, names and loaded files, `sbo-race.txt` and any stale request or report. Then it writes
+`sbo-cns.txt`, `sbo-cns-packs.txt` and the pack copies again. The chat files and `sbo-race.txt` are also deleted
 when a session ends and when the game exits.
-A run without `coop no` writes no probe file, so `nightop-probe.old.txt` can be older than the previous run.
+A run without `sbo no` writes no probe file, so `nightop-probe.old.txt` can be older than the previous run.
 
 An install and the release zip both add `Scripts/version.lua`. An install also writes `install-manifest.txt`; the
 release zip adds `INSTALL.md`, `CHANGELOG.md` and `SHA256SUMS.txt`.

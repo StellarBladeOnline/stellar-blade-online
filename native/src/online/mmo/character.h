@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Her stored character, the one other players see her as (SBO-Server docs/api.md, GET and PUT /v1/me/character):
 // read after the sign-in and set by the character creator, with the API token of the SBO sign-in. The server holds an
 // id ("eve" or a roster id), never an asset path. Each answer becomes one word Lua reads from the chr= line. A 401 asks
@@ -15,7 +15,7 @@
 #include <string>
 #include <string_view>
 
-namespace coop::mmo {
+namespace sbo::mmo {
 
 constexpr char kCharacterPath[] = "/v1/me/character";
 constexpr size_t kMaxCharacterBytes = 32; // The server's id CHECK: 1 to 32 bytes of a-z, 0-9 and _.
@@ -123,4 +123,4 @@ private:
   uint64_t note_ = 0;
 };
 
-} // namespace coop::mmo
+} // namespace sbo::mmo

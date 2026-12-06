@@ -1,9 +1,9 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 using PlayByPath = int32_t (*)(void *character, int32_t slot, const FStringArg *path, int32_t *guid_out,
                                const int32_t *guid, float start, float end, float rate, float blend_in, float blend_out,
@@ -140,8 +140,8 @@ void anim_publish() {
   anim_held = anim_track.held();
   anim_word = anim_track.word(); // Last: the worker reads the others once the word changed.
 }
-// Each frame on the pinned build until the latch, while coop off has not come or ours still plays: a new ask taken
-// and run (ours stopped first when it still plays), ours stopped at a new Lua load and at coop off, the watch every
+// Each frame on the pinned build until the latch, while sbo off has not come or ours still plays: a new ask taken
+// and run (ours stopped first when it still plays), ours stopped at a new Lua load and at sbo off, the watch every
 // anim::kWatchMs, then the ride's foot IK once its play is over. The first fault closes the latch, after one try to
 // stop ours.
 void anim_tick() {
@@ -187,4 +187,4 @@ void anim_tick() {
     anim_publish();
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

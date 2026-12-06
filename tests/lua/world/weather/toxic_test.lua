@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/weather/toxic/toxic.lua: when a toxic storm can hurt EVE (the state on or held, the wx= line's kind toxic with
 -- an amount), her exposure (no roof), one notice each time such a storm starts where she is, none after off().
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Toxic=require('world.weather.toxic.toxic')
 local Notice=require('world.weather.ui.notice')
 local Rule=require('world.weather.rule')

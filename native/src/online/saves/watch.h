@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The save watcher's logic, free of Windows: the worker lists the save files every 5 s (name, size, modification time)
 // and hands the list here, which logs what changed since the previous list. It never opens a save. It maps when the
 // game writes its saves. tests/native/online/saves/watch_test.cpp checks this file on the build machine.
@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace coop {
+namespace sbo {
 
 class SaveWatch {
 public:
@@ -47,7 +47,7 @@ public:
     return lines;
   }
 
-  // For coop report: counts since the baseline, then the last change of each file that changed, by name.
+  // For sbo report: counts since the baseline, then the last change of each file that changed, by name.
   std::string summary() const {
     if (!started_)
       return "saves: not watched yet";
@@ -72,4 +72,4 @@ private:
   int added_ = 0, changed_ = 0, removed_ = 0;
 };
 
-} // namespace coop
+} // namespace sbo

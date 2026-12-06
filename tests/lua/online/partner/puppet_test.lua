@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The ghost with fake UE4SS objects: built from the remote table one mesh a frame, each part on the mesh the table names
 -- (LoadAsset, never SetMaterial) or on the base suit with a bone remap, left out with its followers when it has no
 -- fallback; your EVE's render flags on each part; the display file; hidden until the first pose and after a second
@@ -9,7 +9,7 @@
 -- basesuit, the sweep; a
 -- mesh resolved and added in one frame, a cached mesh checked again, a failed table tried again (2 s apart, 3 times,
 -- then said on screen), the strict table read; every UE4SS call on UE4SS's own Lua state, never in a coroutine;
--- a friend's ghost exactly at the mailbox, coop where's line, and whether a save is loaded; the name tag (whose ghost,
+-- a friend's ghost exactly at the mailbox, sbo where's line, and whether a save is loaded; the name tag (whose ghost,
 -- turned to the camera at each pose, left out alone when it fails), our photo mode hiding the ghost or its tag, the map
 -- notice on screen, a title round trip; with
 -- cloth on, the ponytail on a SkeletalMeshComponent with her outfit's collision (said when it cannot have it),
@@ -22,7 +22,7 @@
 -- (GetAsset for one LoadAsset misses), its materials with dyes off, the cloth line's collision, the outfits not shown
 -- said once a generation; a leader with other bones and no fallback drawn on its own mesh by name. Hidden slots on
 -- the parts drawn on their own mesh.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 -- UE4SS refuses any call from a lua_State it did not create (process_lua_function, lua_instances): a coroutine is one.
@@ -506,7 +506,7 @@ assert(ghost.tick()==nil and ghost.status()=='ghost=off','Off: nothing')
 send(500,her_parts())
 assert(ghost.tick()==nil and #spawned==0,'Off: no ghost, even with a table')
 local ok,message=ghost.toggle()
-assert(ok and message:find('^Ghost on: ') and not message:find('runs coop puppet'),message)
+assert(ok and message:find('^Ghost on: ') and not message:find('runs sbo puppet'),message)
 assert(ghost.status()=='ghost=waiting')
 assert(ghost.tick()==nil and #spawned==0,'EVE must have been in the world 2 s')
 clock=clock+2
@@ -823,7 +823,7 @@ assert(message:find('^Ghost 507 built'),message)
 -- Toggled off: removed; the table is kept for the next toggle.
 actor=spawned[#spawned]
 ok,message=ghost.toggle()
-assert(ok and message=='Ghost 507 removed (coop puppet).' and actor.destroyed and stored==nil,message)
+assert(ok and message=='Ghost 507 removed (sbo puppet).' and actor.destroyed and stored==nil,message)
 assert(ghost.status()=='ghost=off')
 ghost.toggle()
 build()
@@ -1055,7 +1055,7 @@ ghost.place()
 assert(root.at.X==1 and root.at.Y==402 and root.at.Z==-87 and root.rot.Yaw==45 and root.rot.Pitch==1 and
     root.rot.Roll==2 and actor.hidden==false,'Exactly at the mailbox')
 
--- coop where: the nearest camp of the leaf classes (an invalid one skipped; the nearest neither first nor last, so
+-- sbo where: the nearest camp of the leaf classes (an invalid one skipped; the nearest neither first nor last, so
 -- neither the first nor the last found passes for it), the world origin and flags, her ghost.
 local function camp(id,at) return object('Camp',{EnvActorName=fname(id),K2_GetActorLocation=function() return at end}) end
 local camps={Env_VendingMachine_C={camp('Xion_10_EnvS_007',{X=1,Y=-498,Z=3})},Env_VendingMachine_Simple_C={invalid},
@@ -1096,7 +1096,7 @@ ok,message=ghost.where()
 assert(ok and message:find(' ghost=none$') and message:find(' camp=Xion_10_EnvS_016:'),'No link, no ghost: still a line')
 camps.SBSpawnPoint=nil -- None loaded: the field says so, the line stays.
 assert(select(2,ghost.where()):find(' spawn=none origin=',1,true),'No spawn point')
--- coop near: the zone objects within range, nearest first, each once though SBZoneEnvActor also returns them; a
+-- sbo near: the zone objects within range, nearest first, each once though SBZoneEnvActor also returns them; a
 -- breakable named by its alias; a field that fails says why in place; the camps of where count too (teleport 3 m,
 -- vending machine 5 m; the Tetrapod at 9 m is out of the default 8 m).
 do
@@ -1223,14 +1223,14 @@ ghost.place()
 box.RelativeScale3D.Z=23
 ok,message=ghost.place()
 assert(ok==false and message:find('^Cloth reset failed: .*no reset; this ghost\'s cloth still simulates but is never reset again '
-    ..'%(coop look cloth off removes it%)$'),tostring(message))
+    ..'%(sbo look cloth off removes it%)$'),tostring(message))
 assert(actor.hidden==false and not actor.destroyed,'The ghost stays, shown')
 clock=clock+1
 ghost.place()
 box.RelativeScale3D.Z=24
 assert(ghost.place()==nil and actor.hidden==false and pony.resets==2,'Said once')
 fail_reset=false
--- coop look: the ghost removed and built again at once with what the look says now.
+-- sbo look: the ghost removed and built again at once with what the look says now.
 look.cloth=false
 assert(ghost.rebuild('look')=='Ghost 700 removed (look).' and actor.destroyed and displays[#displays]=='withdrawn')
 ok,message=build()
@@ -1563,7 +1563,7 @@ assert(ok==false and message=='Effect named by path not loaded: /Game/Mods/Gone/
 cns[QUEEN]=nil
 end
 
--- Doro mode (coop race look): every part hidden and one Doro hung on part 0, her feet, never named in the display
+-- Doro mode (sbo race look): every part hidden and one Doro hung on part 0, her feet, never named in the display
 -- file; animated from her feet between poses (while a race drives, by its top speed, leaned by her yaw); a new table keeps the parts hidden and a rebuild the mode; off removes the
 -- Doro and shows the parts as the table says; a Doro that cannot be made leaves the ghost drawn as her.
 local DORO=require('core.actors').ASSETS
@@ -2258,7 +2258,7 @@ do
     assert(ok and spawned[#spawned].parts[1].mesh==meshes[BASE_BODY],message)
     assert(message:find(plain(GAME_NO_SKELETON)..' has no skeleton'),message)
 end
--- A body of SBO's own pak (coop character): a game folder path the cooked registry does not list, no CNS pack
+-- A body of SBO's own pak (sbo character): a game folder path the cooked registry does not list, no CNS pack
 -- declaring it. LoadAsset misses it, GetAsset loads it: drawn on its own mesh, not on the base body.
 do
     local KAYA='/Game/Art/Character/SBO/Kaya/SBO_Kaya_Body.SBO_Kaya_Body'
@@ -2330,18 +2330,18 @@ for call,mark in pairs({['LoadAsset '..SUIT]=SUIT_MARK,['GetAsset '..SUIT]=SUIT_
 end
 assert(sdisk[Sentinel.MARKER]=='','Empty once the calls returned')
 -- The game died inside SetSkeletalMesh with her suit: the next Lua load sets it aside. Never looked up again, her body
--- on the base suit with the reason, said with the outfits not shown; coop cns names it; coop cns reset brings it back.
+-- on the base suit with the reason, said with the outfits not shown; sbo cns names it; sbo cns reset brings it back.
 sdisk[Sentinel.MARKER]=SUIT_MARK
 local sentinel,crashed=Sentinel.new(sfiles,'v1')
 assert(crashed and crashed.path==SUIT and sdisk[Sentinel.MARKER]=='')
 ok,message=fresh(907,sentinel)
 assert(ok and spawned[#spawned].parts[1].mesh==meshes[BASE_BODY],message)
 assert(not (seen(finds,SUIT) or seen(loads,SUIT) or seen(gets,SUIT)),'A set-aside asset is never looked up')
-assert(message:find('; CharacterMesh0: '..plain(SUIT)..' set aside after a crash %(coop cns reset%), drawn as '
+assert(message:find('; CharacterMesh0: '..plain(SUIT)..' set aside after a crash %(sbo cns reset%), drawn as '
     ..plain(BASE_BODY)),message)
 assert(said[#said]:find('Foo_Suit',1,true),said[#said])
 ok,message=ghost.cns()
-assert(ok and message=='CNS part on; set aside after a crash: '..SUIT..' (Foo_Suit) (coop cns reset clears both).',
+assert(ok and message=='CNS part on; set aside after a crash: '..SUIT..' (Foo_Suit) (sbo cns reset clears both).',
     message)
 assert(ghost.cns('now')==false and ghost.cns('reset','x')==false)
 ok,message=ghost.cns('reset')
@@ -2358,11 +2358,11 @@ assert(not (seen(finds,BASE_BODY) or seen(loads,BASE_BODY) or seen(gets,BASE_BOD
 cns[BASE_BODY],sdisk[Sentinel.LIST]=nil,'version v1\n'
 -- The CNS part's own guard. A Lua error while her suit is set on its part: the ghost is not failed (no try counted)
 -- but built again without the CNS part, her body on the base suit, no mod material; one line says it. Later tables
--- too, until coop cns reset.
+-- too, until sbo cns reset.
 fail_mesh=SUIT
 local tries_said=#said
 ok,message=fresh(908,Sentinel.new(sfiles,'v1'))
-assert(ok==false and message:find('^CNS part of the ghost off until coop cns reset or the next Lua load %(.*bad mod mesh%):')
+assert(ok==false and message:find('^CNS part of the ghost off until sbo cns reset or the next Lua load %(.*bad mod mesh%):')
     ,message)
 assert(sdisk[Sentinel.MARKER]=='','The marker emptied on the error too')
 ok,message=build()
@@ -2642,7 +2642,7 @@ dyeable=false
 
 -- Her sounds' assets (online/partner/assets.lua): one loader for every ghost slot, made the first time a ghost is
 -- built with sounds or effects on; that ghost's slot watched with its files and the kinds its look wants, unwatched
--- when the ghost goes; every ghost's tick drives it; coop off ends it.
+-- when the ghost goes; every ghost's tick drives it; sbo off ends it.
 do
     local made,watched,ticks,offs=0,{},0,0
     package.loaded['online.partner.assets']={new=function()
@@ -2677,7 +2677,7 @@ do
     assert(watched[2]==nil,'its ghost gone: unwatched')
     h.toggle()
     P.assets_off()
-    assert(offs==1,'coop off: the loader removes every slot\'s loaded file')
+    assert(offs==1,'sbo off: the loader removes every slot\'s loaded file')
     package.loaded['online.partner.assets']=nil
 end
 -- A member in a solo area: her ghost hides and new stamps never show it; the line once a stay; back at the next stamp.
@@ -2741,7 +2741,7 @@ end
 -- No coroutine anywhere in the mod: UE4SS refuses every call made from one (ue4ss() above), and fakes of other
 -- modules may lack that check.
 local scripts=0
-for path in io.popen("find mod/StellarCoop/Scripts -name '*.lua'"):lines() do
+for path in io.popen("find mod/StellarBladeOnline/Scripts -name '*.lua'"):lines() do
     local file=assert(io.open(path))
     assert(not file:read('a'):find('coroutine%.'),path..' uses a coroutine')
     file:close()

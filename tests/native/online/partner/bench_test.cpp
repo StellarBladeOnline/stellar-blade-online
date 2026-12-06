@@ -1,9 +1,9 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// online/partner/bench.h on the build machine: coop-bench.txt's parse and a pass's reading of it, her pose loop, one
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// online/partner/bench.h on the build machine: sbo-bench.txt's parse and a pass's reading of it, her pose loop, one
 // pose written into a bench ghost over fake memory laid out like the pinned build (its own fake object array, in the
-// shape of tests/native/game/partner/engine_test.cpp's), the stride's frames and coop-bench-out.txt's line.
+// shape of tests/native/game/partner/engine_test.cpp's), the stride's frames and sbo-bench-out.txt's line.
 #include "online/partner/bench.h"
 
 #include <cassert>
@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::pose;
+using namespace sbo::pose;
 
 namespace {
 template <class T> void poke(uintptr_t where, T value) {

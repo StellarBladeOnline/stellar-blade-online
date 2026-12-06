@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/tiers/ui/page.lua over a fake tiers flow: no title without SP; the save's setting, the state and the open
 -- seeds; Select turns the setting over, pays now or says why the tiers are off.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Page=require('fight.tiers.ui.page')
 local W={tiers={title='World tiers',save='This save',on='On',off='Off',now_on='World tiers are on for this save.',
     now_off='World tiers are off for this save.',state='State',active='Active',held='Held',pay='Pay now',
@@ -43,7 +43,7 @@ ok,said=row('pay').select()
 assert(ok and f.pays==1 and said=='4 seeds',tostring(said))
 ok,said=row('save').select()
 assert(ok and said==W.tiers.now_off and f.sets[2]==false)
-f.refuse='world tiers run on a co-op save only'
+f.refuse='world tiers run on a coop save only'
 ok,said=row('save').select()
 assert(ok==false and said==f.refuse)
 ok,said=row('pay').select()

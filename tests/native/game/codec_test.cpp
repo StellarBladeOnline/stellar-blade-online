@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The pose codec on the build machine: round trips within NetPose's bounds (effect slots too), the decoder's refusals
 // one defect at a time, and fuzzed input (random and mutated messages) that must never crash or yield a non-finite
 // value. Codec v2's deltas: rebuilds within the sender's tolerance and at its edge, their refusals, fuzzed deltas,
@@ -17,7 +17,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::pose;
+using namespace sbo::pose;
 
 namespace {
 Table table() {
@@ -56,7 +56,7 @@ void random_rotation(std::mt19937_64 &rng, float *q) {
 }
 
 // Her drone's table (table_test.cpp's kFreeTable): part 0 with two bones, part 1 free with three.
-const std::string kFreeTable = "SBT " + std::to_string(coop::kProtocol) +
+const std::string kFreeTable = "SBT " + std::to_string(sbo::kProtocol) +
                                "\ngeneration 7\nmap /game/x\npart 0 - - - 1 2 Body /Game/A/Body.Body\nnames 0 a b\n"
                                "part 1 - - - 1 3 CharacterMesh0 /Game/Art/Character/NPC/CH_NPC_Drone/CH_NPC_Drone."
                                "CH_NPC_Drone\nfree 1\nnames 1 c d e\n";
@@ -430,7 +430,7 @@ int main() {
     bad[1] = 'X';
     refused(bad, "magic");
     bad = good;
-    bad[3] = uint8_t(coop::kProtocol + 1);
+    bad[3] = uint8_t(sbo::kProtocol + 1);
     refused(bad, "protocol");
     bad = good;
     bad[4] ^= 1; // generation's low byte
@@ -849,7 +849,7 @@ int main() {
     bad[2] = 'P';
     delta_refused(bad, "magic");
     bad = good_delta;
-    bad[3] = uint8_t(coop::kProtocol + 1);
+    bad[3] = uint8_t(sbo::kProtocol + 1);
     delta_refused(bad, "protocol");
     bad = good_delta;
     bad[4] ^= 1; // another table's

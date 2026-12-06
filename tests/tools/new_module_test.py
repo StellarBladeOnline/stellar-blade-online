@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/new_module.py on a copy of the trees it reads and edits, in a temporary directory: each refusal exits with 2
 and changes nothing, --dry-run changes nothing, then a Lua module (world/nm_lanterns) and a native one in a nested
 category (online/modes/nm_duel) are made with every file and every registration in place, the tool's own checks pass
@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / 'tools/new_module.py'
-S = 'mod/StellarCoop/Scripts'
+S = 'mod/StellarBladeOnline/Scripts'
 COPY = ('mod', 'native/src', 'tests/lua', 'tests/native', 'tests/tools/modules_test.py', 'tests/tools/install_test.py',
         'tools/install.py', 'tools/ue4ss.py', 'docs', 'LICENSE', 'NOTICE', 'INSTALL.md', 'EXCLUDED-PARTIES.md')
 LICENSE = 'Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors'
@@ -88,9 +88,9 @@ with tempfile.TemporaryDirectory() as tmp:
     refused(root, 'unknown category online/lobby', 'online/lobby/nm_lanterns', '--title', 'Lanterns')
     refused(root, 'already exists', 'world/teamshop', '--title', 'Team shop')
     refused(root, 'already exists', 'online/modes', '--title', 'Modes')
-    refused(root, 'coop bike is already a console word', 'world/bike', '--title', 'Lanterns')
+    refused(root, 'sbo bike is already a console word', 'world/bike', '--title', 'Lanterns')
     # A word online/partner/commands.lua makes in a loop: only main.lua's load names it.
-    refused(root, 'coop replay is already a console word', 'world/replay', '--title', 'Replays')
+    refused(root, 'sbo replay is already a console word', 'world/replay', '--title', 'Replays')
     refused(root, 'has a namespace pose already', 'world/pose', '--title', 'Poses', '--native')  # In native/src.
     # The whole environment but PATH: Python does not start on Windows without SYSTEMROOT.
     refused(root, 'lua5.4 did not start', 'world/nm_lanterns', '--title', 'Lanterns', env={**os.environ, 'PATH': ''})
@@ -173,7 +173,7 @@ with tempfile.TemporaryDirectory() as tmp:
         'docs/online/modes/nm_duel.md', 'native/src/online/modes/nm_duel/nm_duel.h',
         'tests/native/online/modes/nm_duel/nm_duel_test.cpp'}, sorted(set(after) - set(before))
     header = text(root, 'native/src/online/modes/nm_duel/nm_duel.h')
-    assert header.startswith('// ' + LICENSE) and '#pragma once' in header and 'namespace coop::nm_duel {' in header
+    assert header.startswith('// ' + LICENSE) and '#pragma once' in header and 'namespace sbo::nm_duel {' in header
     native_test = text(root, 'tests/native/online/modes/nm_duel/nm_duel_test.cpp')
     assert '#include "online/modes/nm_duel/nm_duel.h"' in native_test, native_test
     assert modules(root)[-2:] == ['world.nm_lanterns', 'online.modes.nm_duel']

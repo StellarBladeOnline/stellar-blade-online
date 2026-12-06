@@ -1,8 +1,8 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online.mmo's copy of the play calls of online/partner/play_game.inc (December 2026), with the footstep cap of
-// online/partner/sound.h's viewer (32 a second for all): its own from then on, in coop::mmo::bodies.
+// online/partner/sound.h's viewer (32 a second for all): its own from then on, in sbo::mmo::bodies.
 // A realm body's footsteps (DESIGN 10.10). SB's footstep notify needs an SBCharacter owner, so the gate (notify.h)
 // swallows it on a realm body and pushes it to the footstep ring; the game thread plays the sound part itself with her
 // own EVE's footstep set, the way SB's footstep notify FUN_142019370 makes it (Ghidra, build 26123051, read twice):
@@ -31,7 +31,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::mmo::bodies {
+namespace sbo::mmo::bodies {
 
 // SB's play calls (online/partner/play_game.inc's, renamed).
 constexpr uint64_t kFootMakeSound = 0x1441ff120, kFootPlaceSound = 0x1441088f0, kFootAttachSound = 0x1441090b0,
@@ -96,4 +96,4 @@ template <class Find> uint64_t surface_record(Find &&find, uint32_t her_surface)
   return uint8_t(her_surface) ? find(uint8_t(0)) : 0;
 }
 
-} // namespace coop::mmo::bodies
+} // namespace sbo::mmo::bodies

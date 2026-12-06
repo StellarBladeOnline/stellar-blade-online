@@ -1,10 +1,11 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// The ghost's pose path, the game thread's half: the shared state, EVE's read and encode, the ghost's write, coop_tick's body.
+// The ghost's pose path, the game thread's half: the shared state, EVE's read and encode, the ghost's write, sbo_tick's
+// body.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 std::atomic<int> current_part{-1}; // The part being read or written, for the fault line.
 // Effects' own latch (ROADMAP 4.8): the game thread turns them off at their first fault, the worker logs it once.
@@ -48,7 +49,7 @@ std::vector<std::string> outbox;
 // Her asset names (game/events.h's SBA lines), under m too: the lines the game thread named since the worker's last
 // asset_lines(); asset_keys_reset, set by asset_keys_clear() at a link session's start or end (the game thread takes it
 // in its next hold of m and drops its asset keys before it names another asset); each ghost slot's loaded
-// objects by key, from the slot's coop-loaded file, with the kind and the int parameters her SBA line named for that
+// objects by key, from the slot's sbo-loaded file, with the kind and the int parameters her SBA line named for that
 // key (the worker writes them in place; asset_slot_reset() empties one; play_game.inc copies an entry out under m).
 std::vector<std::string> asset_named;
 bool asset_keys_reset = false;
@@ -76,7 +77,7 @@ bool out_fresh = false;
 std::array<Message, kInbox> inbox;
 size_t inbox_count = 0;
 // Each native tick gap over 100 ms, for the worker's line (game/core.h's gap_line): its end as a FILETIME, its length,
-// the frame it ended in and the coop_tick before it, in µs. The worker takes them every 250 ms, with the outbox.
+// the frame it ended in and the sbo_tick before it, in µs. The worker takes them every 250 ms, with the outbox.
 struct Gap {
   uint64_t filetime, gap_us, frame, tick_us;
 };
@@ -84,7 +85,7 @@ std::array<Gap, 8> gaps;
 size_t gap_count = 0;
 
 uint64_t last_frame = 0, next_capture = 0;
-uint64_t coop_tick_us = 0; // The last coop_tick's own time, entry to exit.
+uint64_t sbo_tick_us = 0; // The last sbo_tick's own time, entry to exit.
 Gap gap_waiting{};         // A gap not in gaps yet (the lock was busy, or gaps was full)...
 bool gap_held = false;     // ...while this is set. A newer gap takes its place: the 60 s line counts both.
 uint32_t sequence = 0; // Of the poses sent: never restarts in a run, so a pose still in flight is always the older.
@@ -99,7 +100,7 @@ Message out_back;
 bool out_ready = false; // out_back holds a pose the worker has not been handed yet.
 std::array<Message, kInbox> game_inbox;
 size_t game_inbox_count = 0;
-// The send interval: 20 poses a second (N4) until coop-state.txt says otherwise (send_rate, 10 to 60; Lua's default is
+// The send interval: 20 poses a second (N4) until sbo-state.txt says otherwise (send_rate, 10 to 60; Lua's default is
 // 60), and never more than the link's cap (link/pose_cap.h PoseCap). The worker stores it, the game thread reads it.
 std::atomic<uint64_t> send_us{50'000};
 
@@ -448,7 +449,7 @@ void stream(uint64_t now_us) {
       continue;
     Drawn &ghost = *slot;
     if (ghost.drawn() && !ghost.ghost_gone) {
-      // Lua destroys a ghost (a level change, coop puppet, coop basesuit) and withdraws its display in the same frame,
+      // Lua destroys a ghost (a level change, sbo puppet, sbo basesuit) and withdraws its display in the same frame,
       // but the worker reads that withdrawal only within 250 ms: a destroyed ghost is no refused write, just the end.
       if (!alive(objects, static_cast<uintptr_t>(ghost.display.puppet[0].object)))
         ghost.ghost_gone = true;
@@ -498,7 +499,7 @@ void game_tick() {
       ++window_long_gaps;
       FILETIME utc;
       GetSystemTimePreciseAsFileTime(&utc);
-      gap_waiting = {uint64_t(utc.dwHighDateTime) << 32 | utc.dwLowDateTime, gap, frame, coop_tick_us};
+      gap_waiting = {uint64_t(utc.dwHighDateTime) << 32 | utc.dwLowDateTime, gap, frame, sbo_tick_us};
       gap_held = true;
     }
   }
@@ -566,4 +567,4 @@ void guarded_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

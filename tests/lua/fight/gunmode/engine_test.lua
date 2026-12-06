@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Gun mode and the engine objects it keeps across frames, over a fake UE4SS (fake.lua): the input mask gives the keys
--- back after coop fly's AddActionMapping moved the action mappings to a new buffer; the muzzle flash finds its asset
+-- back after sbo fly's AddActionMapping moved the action mappings to a new buffer; the muzzle flash finds its asset
 -- again once the engine collected it. The cases are engine_test's of 5492c007 fitted to luke's gun mode.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Fake=dofile('tests/lua/fight/gunmode/fake.lua')
 -- The laser sight needs Niagara's objects, which the fake lacks: here a laser that draws nothing.
 package.loaded['fight.gunmode.laser']=function() return function() end,function() end end
@@ -20,7 +20,7 @@ local function toggle(gun,on)
     assert(gun.state.on==on,on and 'the rifle is out' or 'the rifle is away')
 end
 
--- 1. Rifle out, then coop fly adds its mappings and the array moves (the old buffer freed). Putting the rifle away
+-- 1. Rifle out, then sbo fly adds its mappings and the array moves (the old buffer freed). Putting the rifle away
 --    writes the keys into the array as it is now, nothing into the old buffer (48e10f34).
 do
     local w=Fake.new(); w.install()

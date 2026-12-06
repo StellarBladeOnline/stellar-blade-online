@@ -1,17 +1,17 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- ui/text.lua, pure (no fakes): a language's table only under one of the 23 culture names
 -- ui/text/culture.lua's culture() gives, and either empty or with exactly T.en's keys at every
 -- level, each word with T.en's format placeholders in T.en's order (Lua's format has no positional arguments; a percent
 -- sign, %%, may stand anywhere, as Turkish puts it first); T.pick's choice (the game's culture through culture(),
 -- English with ui_language=english, for a culture with no table and for a word a table lacks); in every language, every
 -- notice within the feed's 200 bytes a line (Chat.clean) with a 32-byte name, every menu row, value and key hint within
--- its column, the co-op saves' question, with its invite line, within its 5 rows (Chat.wrap), Night Operation's card
+-- its column, the coop saves' question, with its invite line, within its 5 rows (Chat.wrap), Night Operation's card
 -- and result panel within their columns, the challenges' words: a name for each of
 -- online/modes/nightop/challenges.lua's ids, as the card's title, the Best row and the lines under the heading within
--- their columns, the notices with the longest name within 200 bytes (the co-op one with a partner's 32-byte name too),
--- the co-op line's hint and sentences within theirs, the status strip's rows (online/partner/hud.lua): the second with
+-- their columns, the notices with the longest name within 200 bytes (the coop one with a partner's 32-byte name too),
+-- the coop line's hint and sentences within theirs, the status strip's rows (online/partner/hud.lua): the second with
 -- every fact within its columns, the top one with its connection lost and paused words whole before the status line,
 -- which comes without its prefix, the race's panel, marker, banner and results within theirs, the lobby menu's rows,
 -- settings, values and status within their columns and its waiting-room notice within 200 bytes, Find a session's
@@ -24,7 +24,7 @@
 -- in every language; its English as main.lua says it; the New Game+ notice (T.cycle) within 200 bytes with every
 -- count word and difficulty on both sides; its English; the bike's refusals with each side word and a six-digit
 -- distance or another map's 32-byte name, the paid fetch's offer after them with the longest key name and betacrystal,
--- the fetch's other lines with a 32-byte money name, within 200 bytes; coop gift's notices with a 32-byte name and
+-- the fetch's other lines with a 32-byte money name, within 200 bytes; sbo gift's notices with a 32-byte name and
 -- alias within 200 bytes; the 30 module names in every table; the notice
 -- of a module that failed to load with the longest of them within 200 bytes; the Online page's words, one for each
 -- category and section of ui/kit/online_model.lua, each within its column; Stellar Closet's Equipment page words: a
@@ -35,7 +35,7 @@
 -- the SBO sign-in's notices within 200 bytes, banned with a 60-byte reason and with no_reason; the shared world's
 -- notices, each of T.en's keys in every table, within 200 bytes with channel 65535 and a ban's end date; the weather
 -- forecast's header, regions and spells within the Online page's columns.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
 local CULTURES=require('ui.text.culture').CULTURES -- The game's text cultures.
 local Chat=require('core.line')
@@ -139,7 +139,7 @@ local function notices(w)
     for _,place in pairs(w.group.places) do lines[#lines+1]=w.group.solo:format(NAME,place) end
     -- The bike's refusals (vehicles/bike/ride.lua) with the paid fetch's offer after them, as its mount joins them:
     -- each side word with a six-digit distance (positions reach 10,000,000 cm), another map with a 32-byte name; the
-    -- offer with the longest key name (Shift+F12, as long as coop bike when bike_key is none) and betacrystal, the word
+    -- offer with the longest key name (Shift+F12, as long as sbo bike when bike_key is none) and betacrystal, the word
     -- ride.lua puts when SB's name would pass 200 bytes (fill gives the other fetch lines a 32-byte name, fetch.lua's
     -- NAME_MAX).
     local offer=w.bike.offer:format('Shift+F12',500,'betacrystal')
@@ -323,7 +323,7 @@ for name in pairs(CULTURES) do
     for _,k in ipairs({'reading','empty','overlay'}) do fits(name..'.picker.'..k,pk[k],LABEL) end
     for _,k in ipairs({'online','busy','away'}) do fits(name..'.picker.'..k,pk[k],VALUE) end
     assert(Chat.clean(pk.sent:format('W'))==pk.sent:format('W'),name..'.picker.sent: over 200 bytes or a control')
-    -- The co-op saves' question (online/saves/saves.lua): its text within 5 body rows of 78 columns, as each phase
+    -- The coop saves' question (online/saves/saves.lua): its text within 5 body rows of 78 columns, as each phase
     -- shows it, the question with the invite line a held invite adds.
     local s=w.saves
     for _,texts in ipairs({{s.new,s.new_about,s.invite},{s.old,s.old_about,s.invite},{s.failed,s.see_log..'.'}}) do
@@ -355,7 +355,7 @@ for name in pairs(CULTURES) do
     for _,text in ipairs({n.died,n.time_up,n.mate_died,n.you_died}) do fits(name..'.night: '..text,text,54) end
     for k,text in pairs(n.why) do fits(name..'.night.why.'..k,text,54) end
     for _,k in ipairs({'waves','kills','points','time'}) do fits(name..'.night.'..k,n[k],40) end
-    -- The co-op line (ui/kit/menu.lua): the booth hint's word after the longest menu key name, within the hint's 700
+    -- The coop line (ui/kit/menu.lua): the booth hint's word after the longest menu key name, within the hint's 700
     -- units; each sentence in the menu's note (the status style, 78 columns as the saves' question's body) with a
     -- 32-byte name, and within the feed's line.
     fits(name..'.line.prompt','Shift+F12  '..w.line.prompt,700//UNIT)
@@ -770,7 +770,7 @@ for name in pairs(CULTURES) do
         assert(select(2,t:gsub('%%d',''))==2,name..'.sp.notice.'..k..': two %d')
         fits(name..'.sp.notice.'..k,t:format(1,2),40)
     end
-    -- The pair-only refusal of coop sp start (online/modes/sp/coop.lua), a notice within 200 bytes.
+    -- The pair-only refusal of sbo sp start (online/modes/sp/coop.lua), a notice within 200 bytes.
     local pair=w.sp and w.sp.start and w.sp.start.pair_only
     assert(type(pair)=='string' and #pair<=200,name..'.sp.start.pair_only is missing or too long')
     assert(name~='en' or pair=='Survival Protocol takes 2 players for now',pair)

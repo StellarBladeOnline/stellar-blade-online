@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// The CNS pack list for closet/packs.lua (closet/packs.h, coop-cns-packs.txt) on the build machine: only CNS packs,
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// The CNS pack list for closet/packs.lua (closet/packs.h, sbo-cns-packs.txt) on the build machine: only CNS packs,
 // "<size> <time> <path>" in decimal, sorted by path, the path last with its spaces and '\\' kept; empty text without
 // packs; kMaxCnsPacks lines at most; a path with a byte outside ASCII copied (a tab and the copy's name at the end of
 // its line, the copies numbered from 1 in list order), a path with a tab or a line end left out.
@@ -10,10 +10,10 @@
 #include <cassert>
 #include <cstdio>
 
-using coop::kMaxCnsPacks;
-using coop::closet::copy_name;
-using coop::closet::pack_list;
-using coop::closet::PackFile;
+using sbo::kMaxCnsPacks;
+using sbo::closet::copy_name;
+using sbo::closet::pack_list;
+using sbo::closet::PackFile;
 using Copies = std::vector<std::pair<std::string, std::string>>;
 
 int main() {
@@ -34,11 +34,11 @@ int main() {
                                {"~mods\\Tab\there.dekcns.json", 4, 40},
                                {"~mods\\Line\nend.dekcns.json", 5, 50}});
   assert(utf8.text == "3 30 ~mods\\Plain\\p.dekcns.json\n"
-                      "1 10 ~mods\\Tenues d'\u00e9t\u00e9\\robe.dekcns.json\tcoop-cns-pack-1.json\n"
-                      "2 20 ~mods\\\u670d\u88c5\\b.dekcns.json\tcoop-cns-pack-2.json\n");
-  assert(utf8.copies == (Copies{{"~mods\\Tenues d'\u00e9t\u00e9\\robe.dekcns.json", "coop-cns-pack-1.json"},
-                                {"~mods\\\u670d\u88c5\\b.dekcns.json", "coop-cns-pack-2.json"}}));
-  assert(copy_name(1) == "coop-cns-pack-1.json" && copy_name(256) == "coop-cns-pack-256.json");
+                      "1 10 ~mods\\Tenues d'\u00e9t\u00e9\\robe.dekcns.json\tsbo-cns-pack-1.json\n"
+                      "2 20 ~mods\\\u670d\u88c5\\b.dekcns.json\tsbo-cns-pack-2.json\n");
+  assert(utf8.copies == (Copies{{"~mods\\Tenues d'\u00e9t\u00e9\\robe.dekcns.json", "sbo-cns-pack-1.json"},
+                                {"~mods\\\u670d\u88c5\\b.dekcns.json", "sbo-cns-pack-2.json"}}));
+  assert(copy_name(1) == "sbo-cns-pack-1.json" && copy_name(256) == "sbo-cns-pack-256.json");
   std::vector<PackFile> packs;
   for (size_t k = 0; k <= kMaxCnsPacks; ++k)
     packs.push_back({"~mods/" + std::to_string(1000 + k) + ".dekcns.json", k, k});

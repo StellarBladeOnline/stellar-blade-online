@@ -1,11 +1,11 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/race/doro.lua with fake UE4SS objects: Doro.pick's mapping (blend space input and play rate from the
 -- speed, all fours while sprinting with its hold, the ghost's speed threshold with its hysteresis, take-off, a held
 -- fall and landing, emotes only while standing, the smoothing; while a race drives, all fours by the top speed, the
 -- faster play rate, the stumble, the lean and the landing pitch), Doro.apply's calls, Doro.remove (only the actor spawn
--- made); the look (only parts not already hidden are hidden, listed and written to coop-look.txt before EVE changes;
+-- made); the look (only parts not already hidden are hidden, listed and written to sbo-look.txt before EVE changes;
 -- the Doro placed at her main mesh each frame; the 250 ms check hides again and counts, and logs the flags the game
 -- changed; her tick option asked of the native part, race tick on at look on and off at each way out, its re-sets as
 -- the native part counts them on the minute line; off clears only those parts and keeps the file when a step fails;
@@ -16,9 +16,9 @@
 -- it), Doro.detach, and with a fake collector that drops what no live component holds, no clip loaded again while a
 -- Doro stands, and the loads at the look's making left out of its minute line; a clip missing on this PC. The drone
 -- that follows EVE: found by its class at look on and when the one held goes, never on a timer; its main mesh hidden
--- only when shown and only once recorded in coop-look.txt, shown again on each way out and by the next Lua load (only
+-- only when shown and only once recorded in sbo-look.txt, shown again on each way out and by the next Lua load (only
 -- when still hidden), and no other drone touched.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local function fname(t) return {type=function() return 'FName' end,ToString=function() return t end} end
@@ -162,7 +162,7 @@ FindAllOf=function(name)
     finds=finds+1
     return #drones>0 and drones or nil
 end
-local stored -- coop-look.txt's line.
+local stored -- sbo-look.txt's line.
 local store={save=function(line) stored=line; return true end,load=function() return stored end,
     clear=function() stored=nil end}
 local logs={}
@@ -434,7 +434,7 @@ assert(look.log==log and not look.active())
 assert(look.tick()==nil,'Off: nothing')
 clock=100
 ok,why=look.on()
-assert(ok and why=='Doro look on: 4 parts of EVE hidden; coop race look off shows her again.',why)
+assert(ok and why=='Doro look on: 4 parts of EVE hidden; sbo race look off shows her again.',why)
 local doro=spawned[#spawned]
 local root=doro.components[1]
 assert(doro.collision==false and root.mesh==mesh_asset and root.scale.X==1.5 and not root.parent,'A Doro of its own')
@@ -540,8 +540,8 @@ look.tick()
 assert(root.rot.Pitch==0 and root.rot.Roll==0,'No tilt once the drive is gone')
 eve.Mesh.K2_GetComponentRotation=function() return {Pitch=0,Yaw=0,Roll=0} end
 -- Off: only the listed parts are shown again, the tick option asked back, the file and the Doro are gone.
-ok,why=look.off('coop race look off')
-assert(ok and why=='Doro look off (coop race look off): 4 parts shown again, tick option 3 asked back.',why)
+ok,why=look.off('sbo race look off')
+assert(ok and why=='Doro look off (sbo race look off): 4 parts shown again, tick option 3 asked back.',why)
 assert(asks[#asks]=='race tick off')
 for _,p in ipairs({body,face,hair,blade}) do assert(p.bHiddenInGame==false,p.name) end
 assert(pony.bHiddenInGame==true and pony.writes==0,'The game\'s own hidden part stays hidden')
@@ -594,11 +594,11 @@ eve.broken=false
 ok,why=look.on()
 assert(not ok and why:find('stays off until the mod reloads',1,true),why)
 -- A file that cannot be written: EVE is never changed.
-local look2=new_look({save=function() return false,'cannot write coop-look.txt' end,load=function() end,
+local look2=new_look({save=function() return false,'cannot write sbo-look.txt' end,load=function() end,
     clear=function() end})
 local writes=body.writes
 ok,why=look2.on()
-assert(not ok and why:find('^Doro look not turned on: cannot write coop%-look%.txt%. Doro look off %(error%): 0 '),why)
+assert(not ok and why:find('^Doro look not turned on: cannot write sbo%-look%.txt%. Doro look off %(error%): 0 '),why)
 assert(body.writes==writes and body.bHiddenInGame==false and body.VisibilityBasedAnimTickOption==3,'Never written')
 assert(spawned[#spawned].destroyed,'Its Doro gone')
 -- No native part: no look, EVE never written. An ask the link refuses: the look goes off again, its parts shown.
@@ -606,11 +606,11 @@ local bare=Doro.new({log=log,store=store})
 writes=body.writes
 ok,why=bare.on()
 assert(not ok and why=='the Doro look needs the native part' and body.writes==writes and not bare.active())
-refuse='coop-request.txt unwritable'
+refuse='sbo-request.txt unwritable'
 local refused=new_look()
 ok,why=refused.on()
 refuse=nil
-assert(not ok and why:find('^Doro look not turned on: race tick on not asked: coop%-request%.txt unwritable%.'),why)
+assert(not ok and why:find('^Doro look not turned on: race tick on not asked: sbo%-request%.txt unwritable%.'),why)
 assert(body.bHiddenInGame==false and not refused.active() and spawned[#spawned].destroyed)
 -- Her rotation unreadable for the yaw line, a log line only: the look stays on.
 local look3=new_look()
@@ -645,7 +645,7 @@ by_path['/Game/Map.Map:PersistentLevel.Actor_'..#spawned]=left
 local line=stored
 local fresh=new_look()
 fresh.restore()
-assert(last()=='look restored 4 parts from coop-look.txt' and stored==nil,last())
+assert(last()=='look restored 4 parts from sbo-look.txt' and stored==nil,last())
 assert(body.bHiddenInGame==false and face.bHiddenInGame==false and pony.bHiddenInGame==true and left.destroyed)
 lines=#logs
 stored=line
@@ -654,7 +654,7 @@ assert(#logs==lines and stored==line,'Once a Lua load')
 -- Look on runs it first too.
 fresh=new_look()
 eve.parts[2].bHiddenInGame=true
-assert(fresh.on() and logs[lines+1]=='look restored 1 parts from coop-look.txt',logs[lines+1])
+assert(fresh.on() and logs[lines+1]=='look restored 1 parts from sbo-look.txt',logs[lines+1])
 fresh.off('test')
 -- A file an older version left, her tick option's number in its second field: nothing written to her mesh.
 by_path['/Game/Map.Map:PersistentLevel.EVE_1']=eve
@@ -668,7 +668,7 @@ stored='/Game/Map.Map:PersistentLevel.EVE_9\t3\t/Game/Map.Map:PersistentLevel.Ac
 writes=body.writes
 fresh=new_look()
 fresh.restore()
-assert(stored==nil and body.writes==writes and last()=='look restored 0 parts from coop-look.txt',last())
+assert(stored==nil and body.writes==writes and last()=='look restored 0 parts from sbo-look.txt',last())
 -- An actor at the saved path whose root shows another mesh is no Doro of ours: left standing.
 local stranger=world:SpawnActor(class('/Script/Engine.Actor'),{},{})
 stranger:AddComponentByClass(class('/Script/Engine.SkeletalMeshComponent'),false,'identity',false)
@@ -721,7 +721,7 @@ end
 local failed=0
 for k=lines+1,#logs do if logs[k]:find('^probe phase=two_legs_%d+ failed: .*no instance$') then failed=failed+1 end end
 assert(failed==3 and last():find('^probe anim=%? bs=failed rate=ok '),last())
--- Another object where its Doro was (a map change): the probe ends at its next step with no call on it, and coop off
+-- Another object where its Doro was (a map change): the probe ends at its next step with no call on it, and sbo off
 -- destroys nothing.
 probe=new_look()
 assert(probe.probe())
@@ -740,12 +740,12 @@ p.GetFullName=function() return 'Other /Game/Other.Other:PersistentLevel.Other' 
 probe.stop()
 assert(not p.destroyed)
 
--- coop off: the look off (logged), the probe's Doro gone.
+-- sbo off: the look off (logged), the probe's Doro gone.
 local all=new_look()
 assert(all.on() and all.probe())
 p=spawned[#spawned]
 all.stop()
-assert(p.destroyed and not all.active() and last():find('^Doro look off %(coop off%)'),last())
+assert(p.destroyed and not all.active() and last():find('^Doro look off %(sbo off%)'),last())
 assert(body.bHiddenInGame==false and stored==nil)
 
 -- The drone that follows EVE (EVE's actor at 10, 20, 0): the nearest CH_Drone_BP_C within 30 m, shown or not; only its
@@ -765,7 +765,7 @@ local function drone_of(name,x,class)
 end
 local sub,drone=drone_of('Sub',200,'CH_Drone_Sequence_BP_C'),drone_of('Drone',300)
 local other,away=drone_of('Other',1000),drone_of('Away',5000)
--- The drone's mesh is hidden only once its path is in coop-look.txt.
+-- The drone's mesh is hidden only once its path is in sbo-look.txt.
 local hide=drone.Mesh.SetHiddenInGame
 function drone.Mesh:SetHiddenInGame(on,children)
     assert(not on or stored and stored:find('\t/Game/Map.Map:PersistentLevel.Drone$'),'Recorded before it is hidden')
@@ -777,7 +777,7 @@ local function untouched()
 end
 local flyer=new_look()
 local function seconds(n) for _=1,n do clock=clock+1; flyer.tick() end end
--- Look on: the drone's mesh hidden, its path in coop-look.txt after the parts'; the game showing it again: hidden again
+-- Look on: the drone's mesh hidden, its path in sbo-look.txt after the parts'; the game showing it again: hidden again
 -- at the next second and counted; a minute with one search only; look off: shown again.
 local searched=finds
 lines=#logs
@@ -840,10 +840,10 @@ assert(ok and why=='Doro look off (test): 4 parts shown again, tick option 3 ask
 drone.destroyed,other.destroyed,dm.bHiddenInGame=nil,nil,false
 other.Mesh.bHiddenInGame,other.Mesh.writes=false,0
 untouched()
--- coop off.
+-- sbo off.
 assert(flyer.on() and dm.bHiddenInGame==true)
 flyer.stop()
-assert(dm.bHiddenInGame==false and last():find('^Doro look off %(coop off%): 4 parts and the drone'),last())
+assert(dm.bHiddenInGame==false and last():find('^Doro look off %(sbo off%): 4 parts and the drone'),last())
 -- A map change: off, the drone shown while it is still the one it hid; once another object is at its place, no call.
 assert(flyer.on() and dm.bHiddenInGame==true)
 player=eve_of('EVE_4')
@@ -866,24 +866,24 @@ clock=clock+1
 ok,why=broken.tick()
 eve.broken=false
 assert(ok==false and why:find('Doro look off %(error%): 4 parts and the drone') and dm.bHiddenInGame==false,why)
--- The next Lua load (Ctrl+R with the look on): the drone shown from coop-look.txt; only an SB character there whose
+-- The next Lua load (Ctrl+R with the look on): the drone shown from sbo-look.txt; only an SB character there whose
 -- main mesh is still hidden.
 local left_on=new_look()
 assert(left_on.on() and dm.bHiddenInGame==true)
 by_path['/Game/Map.Map:PersistentLevel.Drone']=drone
 new_look().restore()
-assert(dm.bHiddenInGame==false and stored==nil and last()=='look restored 4 parts and the drone from coop-look.txt',
+assert(dm.bHiddenInGame==false and stored==nil and last()=='look restored 4 parts and the drone from sbo-look.txt',
     last())
 local line_left='/Game/Map.Map:PersistentLevel.EVE_1\t3\t/Game/Map.Map:PersistentLevel.Actor_98\tCharacterMesh0'
     ..'\t/Game/Map.Map:PersistentLevel.Drone'
 stored,writes=line_left,dm.writes
 new_look().restore()
-assert(dm.writes==writes and stored==nil and last()=='look restored 0 parts from coop-look.txt',last())
+assert(dm.writes==writes and stored==nil and last()=='look restored 0 parts from sbo-look.txt',last())
 local plain=object({bHidden=true,IsA=function() return false end,Mesh=part('CharacterMesh0',true)})
 by_path['/Game/Map.Map:PersistentLevel.Drone']=plain
 stored=line_left
 new_look().restore()
-assert(plain.Mesh.writes==0 and stored==nil and last()=='look restored 0 parts from coop-look.txt',last())
+assert(plain.Mesh.writes==0 and stored==nil and last()=='look restored 0 parts from sbo-look.txt',last())
 by_path['/Game/Map.Map:PersistentLevel.Drone']=nil
 untouched()
 -- None within 30 m at look on: said, and not looked for again this look.

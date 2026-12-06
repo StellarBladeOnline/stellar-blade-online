@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/bosses/lion.lua with fake UE4SS objects. Its row list (fight/bosses/lion_rows.lua, generated with lion_rows.h)
 -- matches native/src/fight/bosses/lion_rows.h's generated recipe row for row (names, IDs, each patched field's kind and
 -- value, no field more), and so do the Gardener's (R.GARDENER, kGardenerRecipe), the Tendril's (R.TENDRIL,
@@ -8,7 +8,7 @@
 -- tables are kLionTables in order. The rows are the Lion's own: no value names a Behemoth row or asset but the sound
 -- set, every reference lands on a Lion row or a shipped generic one, the steps' moves are Lion moves, the phase-2
 -- stance turns at HP under 60% and starts the roar's effect, which uses the phase-2 roar skill. The lion line parses in
--- each of its forms. coop lion finds the 14 tables its rows go into (a missing one, no EVE or no lion line asks
+-- each of its forms. sbo lion finds the 14 tables its rows go into (a missing one, no EVE or no lion line asks
 -- nothing; a table it never writes may be missing), asks the rows once with their addresses in the native order, waits
 -- for the answer (a waiting line, or a refusal from before the ask, is no answer; a map change, a refusal, a fault, 30
 -- s or SB's lookups finding fewer rows stop it), reads every row back through FindRow (the first value that differs
@@ -21,12 +21,12 @@
 -- its death and its body's despawn with the spawn counts; none after 5 s stops. While a Lion lives, the boss name (only
 -- the live TextBlock_BossName reading <M_LionC> set to Lion, again after the game writes it back; FindAllOf at most
 -- every 10 s while none is held).
--- coop lion intro plays the entrance on a display copy first and spawns where its root ended (at the spot when that is
+-- sbo lion intro plays the entrance on a display copy first and spawns where its root ended (at the spot when that is
 -- too far), removing the copy as soon as the body shows; a map change during it spawns nothing; a copy that cannot be
--- made spawns at once. A second command waits while one runs (brain does not); coop off ends the job and the copy.
+-- made spawns at once. A second command waits while one runs (brain does not); sbo off ends the job and the copy.
 -- Never AddRow, RemoveRow or a call from a coroutine, and the source names no save, quest, item, reward, achievement,
 -- possession, console, destroy or row call, and no spawn but its one CreateActor and its one SpawnDefaultController.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local socket_cost=nil -- s the next hand read takes on the clock: what the follow line's longest tick and parts time.
@@ -79,7 +79,7 @@ do
     for n in assert(src:match('constexpr TableInfo kTables%[kTableCount%] = {(.-)\n};')):gmatch('{"(%a+)", 0x') do
         names[#names+1]=n
     end
-    assert(#enum==40 and #names==40,'40 tables')
+    assert(#enum==45 and #names==45,'45 tables')
     for i,n in ipairs(names) do assert(L.TABLES[i]==n,'kLionTables order: '..n) end
     -- A header's patch array, in order.
     local function parse(text,array)
@@ -286,7 +286,7 @@ do
     assert(f[3].Name=='Item_HP2Burst_Potion_Name' and f[4].Name=='Item_Buff_HP2MP_Name')
     assert(f[3].IncludeDropPool==0 and f[4].IncludeDropPool==0,'Shop items only: no drop pool')
 end
--- EVE's Tachy ChainSpin's rows come next (coop chainspin, eve/chainspin.lua): 9 steps that follow the Tachy NPC's
+-- EVE's Tachy ChainSpin's rows come next (sbo chainspin, eve/chainspin.lua): 9 steps that follow the Tachy NPC's
 -- Show of EVE's ChainSpin clip (3.25 s in all), strike through her ChainStab collision group and take SB's two shipped
 -- ChainSpin moves, then the skill that starts them and the effect whose UseSkill action (69) starts the skill, only
 -- while EVE is in Tachy Mode. The skill has no acquisition, Fusion branch or achievement tag.
@@ -621,10 +621,10 @@ local lion=new()
 -- Usage and nothing reached without EVE, a table or a lion line.
 for _,w in ipairs({{'x'},{'rows','x'},{'brain'},{'brain','cat'},{'intro','now'},{'unfreeze','all'},{nil,nil,'x'}}) do
     local ok,why=lion.command(w[1],w[2],w[3])
-    assert(ok==false and why=='Use: coop lion [intro] | rows | control | brain skulling|lurker | unfreeze [init]',
+    assert(ok==false and why=='Use: sbo lion [intro] | rows | control | brain skulling|lurker | unfreeze [init]',
         tostring(why))
 end
-assert(select(2,lion.command('unfreeze'))=='No living Lion followed: coop lion spawns one.','unfreeze with no Lion')
+assert(select(2,lion.command('unfreeze'))=='No living Lion followed: sbo lion spawns one.','unfreeze with no Lion')
 player=nil
 local ok,why=lion.command()
 assert(ok==false and why:find('^no EVE in the world') and #asked==0 and #calls==0,why)
@@ -636,7 +636,7 @@ assert(last()=='tables: 13/14 found, missing SkillTable: nothing asked',last())
 present.SkillTable=true
 status_text='mod=v\n'
 ok,why=lion.command()
-assert(ok==false and why:find('^coop%-status%.txt has no lion line') and #asked==0,why)
+assert(ok==false and why:find('^sbo%-status%.txt has no lion line') and #asked==0,why)
 assert(last():find('^tables: 14/14 found: CharacterTable=0x'),last())
 refuse_ask='the Steam link needs the native part'
 lion_status('off')
@@ -644,7 +644,7 @@ ok,why=lion.command('rows')
 assert(ok==false and why=='Lion rows not asked: the Steam link needs the native part' and #asked==0,why)
 refuse_ask=nil
 
--- coop lion rows: one ask with its 14 addresses in kLionTables' order, then the wait; the quest and choice tables no
+-- sbo lion rows: one ask with its 14 addresses in kLionTables' order, then the wait; the quest and choice tables no
 -- row of it uses, not loaded, change nothing.
 at(100)
 present.QuestTable,present.TheaterSelectDataTable=false,false
@@ -654,10 +654,10 @@ assert(ok and asked[1]==REQUEST and #asked==1,asked[1])
 assert(last()=='rows asked of the native part (lion=off): its answer is the next asks= past 0',last())
 assert(logged('^tables: 14/14 found: '..REQUEST:sub(11):gsub('%-','%%-')..'$'),'R1 with every address')
 ok,why=lion.command()
-assert(ok==false and why=='coop lion is busy (the wait for the Lion rows): try again in a few seconds',why)
+assert(ok==false and why=='sbo lion is busy (the wait for the Lion rows): try again in a few seconds',why)
 ok,why=lion.command('brain','lurker')
-assert(ok and why=='coop lion spawns 50021 (M_LionC_Lurker, the Lesser Lurker tree) until the mod reloads.',why)
-ok,why=lion.command('brain','skulling'); assert(ok and why:find('^coop lion spawns 50020 %(M_LionC, the Skulling'))
+assert(ok and why=='sbo lion spawns 50021 (M_LionC_Lurker, the Lesser Lurker tree) until the mod reloads.',why)
+ok,why=lion.command('brain','skulling'); assert(ok and why:find('^sbo lion spawns 50020 %(M_LionC, the Skulling'))
 lion_status('waiting added=10/237 asks=0 spawns=? why=busy ticks=3')
 at(100.1); assert(lion.tick()==nil and not logged('^rows wait'),'Not due before 0.25 s')
 at(100.25); assert(lion.tick()==nil and last()=='rows wait for the game thread: lion=waiting added=10/237 asks=0 '
@@ -668,12 +668,12 @@ lion_status(ROWS_IN:format(1,'6'))
 at(100.75)
 ok,why=lion.tick()
 assert(ok and why=='Lion rows in: 237/237 added, SB finds them by ID (char 2/2, skills 23/23, stance 2/2) and they '
-    ..'read back as written; coop lion spawns one.',tostring(why))
+    ..'read back as written; sbo lion spawns one.',tostring(why))
 assert(lines[#lines-1]=='rows answer: lion='..ROWS_IN:format(1,'6') and last()=='rows read back through FindRow: '
     ..'237/237 authored rows, 3178 fields as written (2156 differ from the template row)',last())
 assert(#calls==0 and #asked==1,'Rows only: no spawn')
 
--- coop lion with the rows in: no ask, the read-back, the spawn call, then the body after 0.3 s.
+-- sbo lion with the rows in: no ask, the read-back, the spawn call, then the body after 0.3 s.
 on_create=spawns_lion
 at(200)
 ok,why=lion.command()
@@ -868,7 +868,7 @@ assert(ok==false and why=='M_LionC_Lurker 50021: the spawn call returned but no 
 assert(finds==f0+5 and last()=='spawn 50021: CreateActor returned; no body after 5 s',last())
 lion.command('brain','skulling')
 
--- coop lion control: 50110 through the same call, no rows needed; the body the nearest new character.
+-- sbo lion control: 50110 through the same call, no rows needed; the body the nearest new character.
 lion_status('off')
 on_create=spawns_lion
 body('CH_M_NA_15_Antlion_C',{X=1200,Y=0,Z=200}) -- One standing there before the call: never taken for the new one.
@@ -903,7 +903,7 @@ at(700.5); assert(lion.tick()==nil,'A waiting line is no answer')
 lion_status('refused added=3/220 asks=3 spawns=6 why=net table=- row=- detail=1')
 at(700.75)
 ok,why=lion.tick()
-assert(ok==false and why=='The native part refused the Lion rows (why=net, table=-, row=-): coop-link.log says why; '
+assert(ok==false and why=='The native part refused the Lion rows (why=net, table=-, row=-): sbo-link.log says why; '
     ..'asking again skips the rows already in.' and #calls==3,tostring(why))
 -- A fault, the 30 s limit and a map change each stop the wait.
 lion_status('off')
@@ -922,7 +922,7 @@ lion_status('off')
 at(900); assert(lion.command())
 at(929.9); assert(lion.tick()==nil)
 at(930.15); ok,why=lion.tick()
-assert(ok==false and why=='No answer on the Lion rows in 30 s (lion=off): coop-link.log says why.',tostring(why))
+assert(ok==false and why=='No answer on the Lion rows in 30 s (lion=off): sbo-link.log says why.',tostring(why))
 at(1000); assert(lion.command())
 local map=world.GetFullName
 world.GetFullName=function() return 'World /Game/Maps/B07.B07' end
@@ -930,7 +930,7 @@ at(1000.25); ok,why=lion.tick()
 assert(ok==false and why=='The map changed while the Lion rows were asked: no spawn.',tostring(why))
 world.GetFullName=map
 
--- coop lion intro: the entrance on a display copy at the spot (on EVE's feet, facing her), then the Lion where its
+-- sbo lion intro: the entrance on a display copy at the spot (on EVE's feet, facing her), then the Lion where its
 -- root ended, the copy removed as soon as the body shows (before its controller), so the two never stand together.
 lion_status(ROWS_IN:format(1,'6'))
 root={X=1300,Y=0,Z=-500}
@@ -974,13 +974,13 @@ assert(lion.command('intro') and calls[6][1]==50020,'At once')
 assert(logged('^entrance: skipped %(.*CH_M_NA_02_Large is missing on this PC%)$'),'Why, in its line')
 at(1301.5); assert(lion.tick())
 assets[MESH],mesh_asset.destroyed=mesh_asset,nil
--- coop off during the entrance: the copy removed, the job and the followed bodies dropped.
+-- sbo off during the entrance: the copy removed, the job and the followed bodies dropped.
 at(1400); assert(lion.command('intro'))
 copy=actors[#actors]
 lion.stop()
-assert(copy.destroyed and last()=='coop off: the entrance ended; 3 Lion bodies no longer followed (they stay)',last())
-at(1413); assert(lion.tick()==nil and #calls==6,'Nothing after coop off')
-assert(lion.command('rows'),'A new command after coop off would run (main.lua refuses it)')
+assert(copy.destroyed and last()=='sbo off: the entrance ended; 3 Lion bodies no longer followed (they stay)',last())
+at(1413); assert(lion.tick()==nil and #calls==6,'Nothing after sbo off')
+assert(lion.command('rows'),'A new command after sbo off would run (main.lua refuses it)')
 
 -- A body SB sent far away and moved back for the next spawn (a Lion at 466 m came back on 2026-10-23) is that spawn's,
 -- and its old follow ends as recycled; a body near the spot before the call is still never taken (the Antlion above).
@@ -1118,7 +1118,7 @@ assert(logged('^lion 1 %(50020%) had no anim instance: its own class built none,
     'The refused write\'s line')
 assert(led.Mesh.SkeletalMesh:GetFName():ToString()=='CH_M_NA_02_Large','Its own mesh back')
 
--- Lion.rows, the shop's way to the cut items' rows: asked like coop lion rows, waiting (true, its message, true) while
+-- Lion.rows, the shop's way to the cut items' rows: asked like sbo lion rows, waiting (true, its message, true) while
 -- busy for anything else, then done with the end once they are in, its answer the tick's; with the rows in, the
 -- read-back and done at once; a refusal before any ask goes to done too.
 do
@@ -1130,7 +1130,7 @@ do
     ok,why,waiting=shopper.rows(function(o,m) said={o,m}; return o,'shop: '..m end)
     assert(ok and waiting and said==nil and #asked==asks+1 and asked[#asked]==REQUEST,tostring(why))
     ok,why=shopper.rows(function(o,m) return o,'busy: '..m end)
-    assert(ok==false and why=='busy: coop lion is busy (the wait for the Lion rows): try again in a few seconds',why)
+    assert(ok==false and why=='busy: sbo lion is busy (the wait for the Lion rows): try again in a few seconds',why)
     lion_status(ROWS_IN:format(1,'6'))
     at(5000.25)
     ok,why=shopper.tick()
@@ -1144,7 +1144,7 @@ do
 end
 -- Lion.rows with word bolt, the shop's Shock Bolt: the bolt rows request with its 4 addresses, read on the bolt
 -- line, on a job of its own (a lion rows ask meanwhile is not busy), its 4 rows read back, its [LI] lines starting with
--- bolt; a frame where both jobs end says both, one where the bolt's alone ends says its own; coop off ends its wait.
+-- bolt; a frame where both jobs end says both, one where the bolt's alone ends says its own; sbo off ends its wait.
 do
     local shopper=new()
     local asks,said=#asked,nil
@@ -1167,7 +1167,7 @@ do
         ..'template row%)$'),'R4 of the bolt rows')
     ok,why,waiting=shopper.rows(function(o,m) return o,'at once: '..m end,'bolt')
     assert(ok and not waiting and why:find('^at once: Shock Bolt rows in: 4/4') and #asked==asks+2,tostring(why))
-    -- A refusal ends the bolt's job alone; coop off ends a wait with its own line.
+    -- A refusal ends the bolt's job alone; sbo off ends a wait with its own line.
     local other=new()
     status_text='mod=v\nslot=coop\nlion='..ROWS_IN:format(1,'6')..'\nbolt=off\n'
     at(6100)
@@ -1177,14 +1177,14 @@ do
     at(6100.25)
     ok,why=other.tick()
     assert(ok==false and why=='bolt: The native part refused the Shock Bolt rows (why=size, table=ProjectileTable, '
-        ..'row=P_Eve_Gun_ShootShockSlug1_Projectile1): coop-link.log says why; asking again skips the rows already in.',
+        ..'row=P_Eve_Gun_ShootShockSlug1_Projectile1): sbo-link.log says why; asking again skips the rows already in.',
         tostring(why))
     status_text='mod=v\nslot=coop\nlion=off\nbolt=off\n'
     at(6200)
     assert(select(3,other.rows(function(o,m) return o,m end,'bolt')))
     other.stop()
-    assert(last()=='bolt coop off: the wait for the Shock Bolt rows ended',last())
-    at(6230); assert(other.tick()==nil,'No answer after coop off')
+    assert(last()=='bolt sbo off: the wait for the Shock Bolt rows ended',last())
+    at(6230); assert(other.tick()==nil,'No answer after sbo off')
 end
 -- Lion.rows with word shop, the Night Operation shop's screen: the shop rows request with its 3 addresses, read
 -- on the shop line, on a job of its own, its 6 rows read back, its [LI] lines starting with shop.
@@ -1231,8 +1231,8 @@ end
 -- its one destroy call drops the component it added itself, when the leader fails.
 do
     local src=''
-    for _,p in ipairs({'mod/StellarCoop/Scripts/fight/bosses/lion.lua',
-        'mod/StellarCoop/Scripts/fight/bosses/enemy.lua'}) do
+    for _,p in ipairs({'mod/StellarBladeOnline/Scripts/fight/bosses/lion.lua',
+        'mod/StellarBladeOnline/Scripts/fight/bosses/enemy.lua'}) do
         local f=assert(io.open(p,'rb'))
         src=src..f:read('a')
         f:close()

@@ -1,15 +1,15 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Online save's pick (online/saves/pick.h): the hold and its release, the detour wanted through the load and in a
-// world while the save name reads StellarBladeOnln, the title guard only at the title, coop off, the lines said once;
+// world while the save name reads StellarBladeOnln, the title guard only at the title, sbo off, the lines said once;
 // the guard's rewrite of the title's load request.
 #include "online/saves/pick.h"
 
 #include <cassert>
 #include <cstdio>
 
-namespace op = coop::online_pick;
+namespace op = sbo::online_pick;
 
 namespace {
 bool has(const std::vector<std::string> &lines, const char *words) {
@@ -28,7 +28,7 @@ int main() {
   s.title = true;
   // Nothing held, the player's own saves: nothing wanted, nothing said.
   assert(p.pass(s, w).empty() && !w.pick && !w.guard);
-  // A hold refused off the pinned build or after coop off.
+  // A hold refused off the pinned build or after sbo off.
   s.pinned = false;
   assert(p.hold(true, s, "another build").find("refused: another build") != std::string::npos && !p.held());
   s.pinned = true;
@@ -63,10 +63,10 @@ int main() {
   lines = p.pass(s, w);
   assert(lines.size() == 2 && has(lines, "refused for this run") && has(lines, "fault 0xc0000005"));
   assert(p.pass(s, w).empty());
-  // coop off: everything released, said once.
+  // sbo off: everything released, said once.
   s.blocked = true;
   lines = p.pass(s, w);
-  assert(!w.pick && !w.guard && has(lines, "released: coop off") && has(lines, "stops guarding") && !p.held());
+  assert(!w.pick && !w.guard && has(lines, "released: sbo off") && has(lines, "stops guarding") && !p.held());
   assert(p.pass(s, w).empty());
 
   // A hold before the switch reads back, then "saves online off" with the player's own saves: released.

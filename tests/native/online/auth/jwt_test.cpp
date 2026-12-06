@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/auth/jwt.h and keys.h: the proof's parts and claims, junk refused, the time window with its leeway, the
 // CNG key blob, a JWKS with members and keys the mod does not use, check() over a fake verifier, a kid the keys lack
 // and the key ring. The vectors come from make_vectors.mjs.
@@ -12,8 +12,8 @@
 #include <cstdio>
 #include <cstring>
 
-using namespace coop;
-using namespace coop::auth;
+using namespace sbo;
+using namespace sbo::auth;
 using namespace vectors;
 
 int main() {

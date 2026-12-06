@@ -47,7 +47,7 @@ Force pushes and branch deletions are refused on `main` and `dev`.
 [docs/dev/structure.md](docs/dev/structure.md) is the rule. In short:
 
 - Every feature is a module: one folder in its category under
-  `mod/StellarCoop/Scripts/` (for example `online/lobby/` or
+  `mod/StellarBladeOnline/Scripts/` (for example `online/lobby/` or
   `fight/bosses/`), the same folder under `native/src/` for its C++ parts,
   and under `tests/` for its tests. `eve/`, `cutmenus/`, `closet/` and
   `characters/` are modules with a folder of their own at the top.
@@ -80,7 +80,7 @@ rules for it, including how to run a workflow of several agents.
 
 Native code that reads or writes the game's memory runs on the game thread
 behind its feature's fault guard. It stops cleanly on a map change, a
-cutscene, photo mode and `coop off`.
+cutscene, photo mode and `sbo off`.
 
 ## Tests
 
@@ -115,12 +115,18 @@ Every change keeps the tests passing. New logic comes with a test.
 
 - Docs, comments and commit messages are in English.
 - Write plainly: say what the code does, with names, numbers and commands.
+- Use three names. SBO is the mod. Coop is the mode where players play the story together on the coop save; the
+  host decides. Online is the MMO behind the title menu's Online entry; the server decides.
 - Text shown in game goes into every language file under `ui/text/`.
 
 ## What never goes into the repository
 
 - Notes, plans, research logs, chat logs or prompts.
-- Game files: paks, assets, extracted tables or saves.
+- Game files: the game's own paks, assets, extracted tables or saves.
+- A pak that was not validated in game. SBO's paks and Survival Protocol's
+  paks go under `assets/` through Git LFS (see Git LFS below) once a game
+  test passed. Tries stay in `build/`. SP's `RoguelikeMode_P` stays out: its
+  14 full SB tables wait to become rows that SBO adds at run time.
 - Secrets, tokens and API keys.
 - Code from another mod without its author's written permission. With it,
   the author is credited in [NOTICE](NOTICE).
@@ -128,3 +134,24 @@ Every change keeps the tests passing. New logic comes with a test.
 New files start with the three license lines that every source file has.
 
 Change no file in the game's mod folder while Stellar Blade is running.
+
+## Git LFS
+
+The paks that SBO ships are under `assets/`, at the game's own paths:
+`assets/sbo/SB/Content/Paks/~mods/` for SBO's, `assets/sp/SB/...` for
+Survival Protocol's. Git LFS stores them (`.gitattributes`: `*.pak`, `*.ucas`,
+`*.utoc` and `*.7z` under `assets/`). Each commit pins their versions, so any
+PC builds the same release.
+
+- Install Git LFS, then run `git lfs install` once.
+- `git clone` then downloads the paks too (about 440 MB). For the code alone,
+  clone with `GIT_LFS_SKIP_SMUDGE=1 git clone <url>`. The project's account
+  has 10 GiB of LFS download a month for everyone together, so skip the paks
+  when you do not need them. `git lfs pull` gets them later.
+- Without the paks, each one is a small pointer file. `tools/install.py`
+  refuses such a file with: run git lfs install then git lfs pull.
+- To add or replace a pak, copy the validated build to its path under
+  `assets/` and write its sha256, size and version into
+  `assets/manifest.json`. `python3 tests/tools/assets_test.py` checks both.
+  Every version stays in the LFS storage, so replace a pak only for a new
+  validated build.

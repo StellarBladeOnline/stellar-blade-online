@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // One realm session, the game's side, between a 200 join answer and its end (relay.md "Timings"): hello every 500 ms
 // until the welcome, at most 10; then presence 10 a second, ping every 2 s and an ack within 100 ms of a rel; the
 // reliable layer's receiving half, delivering numbers in order only; the roster of the channel; the mid and far sets
@@ -29,7 +29,7 @@
 #include <string>
 #include <vector>
 
-namespace coop::mmo {
+namespace sbo::mmo {
 
 constexpr uint64_t kHelloMs = 500, kPresenceMs = 100, kPingMs = 2000, kSilenceMs = 15000;
 constexpr int kHellos = 10, kByes = 3, kClockSamples = 8;
@@ -491,4 +491,4 @@ private:
   uint32_t superseded_ = 0;
 };
 
-} // namespace coop::mmo
+} // namespace sbo::mmo

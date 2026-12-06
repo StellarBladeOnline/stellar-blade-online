@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- world/weather/ui/forecast.lua and coop weather forecast (world/weather/weather.lua): her region and the members'
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- world/weather/ui/forecast.lua and sbo weather forecast (world/weather/weather.lua): her region and the members'
 -- regions, each once, two spells each in local time, a calm row for a region with none; the command prints the same
 -- rows; nothing without the native part's wxf= line.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Forecast=require('world.weather.ui.forecast')
 local Rule=require('world.weather.rule')
 local Weather=require('world.weather.weather')
@@ -41,7 +41,7 @@ for _,lang in ipairs({'fr','ja','ar','th'}) do
     for _,r in ipairs(all.rows) do assert(r.text~=r.id,lang..': '..r.id) end
 end
 
--- 3. coop weather forecast: the same rows, her region first, then the members' regions; English words. The PC's
+-- 3. sbo weather forecast: the same rows, her region first, then the members' regions; English words. The PC's
 -- clock (o.now) runs 1000 s ahead of the line's shared clock: the rain is still to come.
 local status='wx=on r=xion k=clear a=0 w=0 m=0 au=0 bolt=0,0,0 src=pc cal=1\n'
     ..'wxf=now=1763380000;xion:rain:1763380920:1763381370;desert:sand:1763379000:1763381000\n'

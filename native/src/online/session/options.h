@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The game's Tutorial and RecordPopup options during online play (the hide_popups setting): SB keeps each option of
 // its Settings as a 0x18-byte object in one registry, a TMap from a key byte to the option (FUN_1421fdb60 looks one up).
 // The value, an int32 at +0x10, is 0 for On and 1 for Off. SetValue (vtable +0xa8) writes it; vtable slot 2 (+0x10)
@@ -14,7 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::options {
+namespace sbo::options {
 
 constexpr uint64_t kRegistry = 0x147037630; // FUN_1421fdca0's function-local static TMap (guard 0x14703762c).
 constexpr uint64_t kLookup = 0x1421fdb60;   // SB's lookup, read for the layout below; never called.
@@ -135,4 +135,4 @@ template <class Read> uint64_t find(Read &&read, uint64_t map, uint8_t key) {
   return 0;
 }
 
-} // namespace coop::options
+} // namespace sbo::options

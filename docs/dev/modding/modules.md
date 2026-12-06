@@ -8,7 +8,7 @@ registered.
 [New module](new-module.md) does the skeleton and the registrations for you with `tools/new_module.py`. Read this page
 to know what it wrote.
 
-Script paths below (`online/lobby/wiring.lua`) are relative to `mod/StellarCoop/Scripts/`, native ones
+Script paths below (`online/lobby/wiring.lua`) are relative to `mod/StellarBladeOnline/Scripts/`, native ones
 (`glue/tick.cpp`) to `native/src/`. Paths that start with `mod/`, `native/`, `tests/`, `docs/` or `tools/` and
 every command are from the repository root.
 
@@ -21,7 +21,7 @@ rows and a docs page.
 | --- | --- |
 | Lua folder | `online/lobby/` |
 | Manifest | `online/lobby/wiring.lua` |
-| Console words | `online/lobby/commands.lua`: `coop match` and `coop sbo` |
+| Console words | `online/lobby/commands.lua`: `sbo match` and `sbo lobby` |
 | Screens | `online/lobby/ui/lobby.lua` and `online/lobby/ui/lobby_model.lua` |
 | Native folder | `native/src/online/lobby/` |
 | Native headers | `loading.h` and `preset.h`; the row header `halls_rows.h` |
@@ -58,10 +58,10 @@ the lines between them left out:
 #include "online/lobby/loading_worker.inc" // Likewise.
 ```
 
-`coop_tick` in the same file calls the loading part behind its own latch:
+`sbo_tick` in the same file calls the loading part behind its own latch:
 
 ```cpp
-  // The SBO lobby arrival's black lifted, its own latch: one write an ask, after coop off too.
+  // The SBO lobby arrival's black lifted, its own latch: one write an ask, after sbo off too.
   if (game_pinned && !loading_faulted)
     loading_tick();
 ```
@@ -76,12 +76,12 @@ files:
 
 - `link/protocol.h`: `Command::loading` and the parse of `loading lift`;
 - `link/core/requests.inc`: `case Command::loading:` among the words the glue answers;
-- `glue/steam.cpp`: `event(coop::pose::ask_loading())` for the word, `coop::pose::loading_pass()` in the worker's
+- `glue/steam.cpp`: `event(sbo::pose::ask_loading())` for the word, `sbo::pose::loading_pass()` in the worker's
   pass;
 - `glue/tick.h`: the declarations of `ask_loading` and `loading_pass`;
 - `tests/native/link/protocol_test.cpp`: `loading lift` parses, its near misses do not.
 
-A part that writes a line of `coop-status.txt` adds it in `glue/tick/status.inc`. The team shop's
+A part that writes a line of `sbo-status.txt` adds it in `glue/tick/status.inc`. The team shop's
 `teamshop_status()` gives its `teamshopui=` line there.
 
 ## A skeleton module
@@ -96,18 +96,18 @@ in Python, after the `#!` line of a script):
 ```lua
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 ```
 
 ### wiring.lua
 
-`mod/StellarCoop/Scripts/world/example/wiring.lua`, cut down from `world/teamshop/wiring.lua`:
+`mod/StellarBladeOnline/Scripts/world/example/wiring.lua`, cut down from `world/teamshop/wiring.lua`:
 
 ```lua
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- The example's wiring (world/example/): coop example.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- The example's wiring (world/example/): sbo example.
 return {
 uses={},
 exports={'example'},
@@ -115,7 +115,7 @@ new=function(M)
 local print=M.print
 -- The example (world/example/example.lua), logging [EX] lines.
 M.example=require('world.example.example').new({
-    log=function(m) print('[StellarCoop][EX] '..tostring(m)..'\n') end})
+    log=function(m) print('[SBO][EX] '..tostring(m)..'\n') end})
 return require('world.example.commands').new({example=M.example})
 end,
 }
@@ -133,8 +133,8 @@ everything the module gets from outside, so a test can hand it fakes.
 ```lua
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- The example: counts the asks of coop example in this Lua load.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- The example: counts the asks of sbo example in this Lua load.
 local Example={}
 -- o: log(message), the module's log line.
 function Example.new(o)
@@ -153,17 +153,17 @@ return Example
 ### commands.lua
 
 `world/example/commands.lua`, from `world/teamshop/commands.lua`. Each field of the table `new` returns is a word:
-`self.example` is `coop example`. A handler returns `true` or `false` with a message, which the console logs after
+`self.example` is `sbo example`. A handler returns `true` or `false` with a message, which the console logs after
 `OK:` or `STOP:`. A word that two modules define makes the loader raise.
 
 ```lua
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- coop example: alone or status, the example's status. world/example/wiring.lua builds it with new(o) at each Lua load
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- sbo example: alone or status, the example's status. world/example/wiring.lua builds it with new(o) at each Lua load
 -- and main/loader.lua merges it into the command table. o: example (world/example/example.lua's).
 local Example={}
-local USE='Use: coop example [status]'
+local USE='Use: sbo example [status]'
 function Example.new(o)
     local self={}
     function self.example(sub,extra)
@@ -182,7 +182,7 @@ return Example
 ```lua
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 dofile('tests/lua/main/isolation.lua')('world.example')
 print('world.example_off_test ok')
 ```
@@ -196,10 +196,10 @@ counting.
 ```lua
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- world/example/commands.lua over world/example/example.lua: coop example and coop example status say the count of
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- world/example/commands.lua over world/example/example.lua: sbo example and sbo example status say the count of
 -- asks and log one line each; any other word is the usage line and logs nothing.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local logged={}
 local example=require('world.example.example').new({log=function(m) logged[#logged+1]=m end})
 local Cmd=require('world.example.commands').new({example=example})
@@ -208,7 +208,7 @@ assert(ok and said=='example: on, ask 1' and logged[1]=='status, ask 1',said)
 ok,said=Cmd.example('status')
 assert(ok and said=='example: on, ask 2' and #logged==2,said)
 ok,said=Cmd.example('stop')
-assert(not ok and said=='Use: coop example [status]' and #logged==2,said)
+assert(not ok and said=='Use: sbo example [status]' and #logged==2,said)
 print('example_commands_test ok')
 ```
 
@@ -244,8 +244,8 @@ The rules are in [structure.md: Rules](../structure.md#rules). This section show
 ### No require, no include
 
 A module's files and tests never `require`, `dofile` or `#include` another module's files. They never fake one
-through `package.loaded` or `package.preload` and never patch a field of one. `coop match join` in `online.lobby`
-needs what `coop join` in `online.session` does. It holds its own copy of it in `online/lobby/commands.lua`.
+through `package.loaded` or `package.preload` and never patch a field of one. `sbo match join` in `online.lobby`
+needs what `sbo join` in `online.session` does. It holds its own copy of it in `online/lobby/commands.lua`.
 
 ### Reading another module
 
@@ -274,7 +274,7 @@ The second is `get`, for code that checks whether the other module is there. `wo
 
 ```lua
             local lion=o.lion and o.lion()
-            if not lion or not lion.adopt then return 'no coop lion to fix it' end
+            if not lion or not lion.adopt then return 'no sbo lion to fix it' end
 ```
 
 The third is `view`, for an object read field by field, here with a guard that refuses. `online/lobby/wiring.lua`,
@@ -355,7 +355,7 @@ A hook stays registered while its module is off, so each callback starts with th
 `tests/lua/main/isolation.lua` loads `main.lua` with every module on. Then it loads it once for each fault of the
 named module: its `require` raises, its `new` raises at its start, its `new` raises after it ran, each build step
 raises (one load per step). Each load must turn that module off and no other one. Frames and passes, alone and in a
-linked online session, each key bind and each hook, `coop ui reset` and `coop off` must then run without an error.
+linked Coop session, each key bind and each hook, `sbo ui reset` and `sbo off` must then run without an error.
 No line may read `OK: nil` or `STOP: nil`. The notice must name the module.
 
 A module's off test shows that the rest of SBO keeps working without it. Every module has one, so together they show
@@ -381,9 +381,9 @@ In this order, with the example's lines:
 3. For a build step, add its call to `main/ui.lua` (see [A build step](#a-build-step)).
 4. List its shipped files in `tests/tools/install_test.py`: each Lua file without `.lua` in the `Scripts/` list
    (`'world/example/commands', 'world/example/example'`) and the module path in the list of wirings
-   (`'world/example'`). The test fails when that list and the files under `mod/StellarCoop/` differ.
+   (`'world/example'`). The test fails when that list and the files under `mod/StellarBladeOnline/` differ.
 5. For native parts: headers in the block at the top of `glue/tick.cpp`, a row header after the other row headers
-   below `rows/rows.h`, each part after the parts whose names it uses, its tick call in `coop_tick` behind its latch,
+   below `rows/rows.h`, each part after the parts whose names it uses, its tick call in `sbo_tick` behind its latch,
    its pass call in `glue/steam.cpp`, the declarations in `glue/tick.h`. A request word or a status line also changes
    `link/` or `glue/tick/status.inc`, as `loading lift` shows above. Only the includes in `glue/tick.cpp` are part of
    [Adding a module](../structure.md#adding-a-module). The other lines change shared pieces: ask MotherSphere first.

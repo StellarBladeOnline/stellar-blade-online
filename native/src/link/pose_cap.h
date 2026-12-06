@@ -1,13 +1,13 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The adaptive pose rate: each member's cap.
 #pragma once
 
 #include <cstddef>
 #include <cstdint>
 
-namespace coop {
+namespace sbo {
 
 // The adaptive pose rate: Steam's view of a friend's session, read once a second, caps the poses we send a second, so a
 // link that cannot carry them does not queue them (Steam never expires a queued unreliable message: each one waits its
@@ -71,4 +71,4 @@ struct PoseCap {
   }
 };
 
-} // namespace coop
+} // namespace sbo

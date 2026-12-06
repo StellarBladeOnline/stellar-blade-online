@@ -1,8 +1,8 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Steam link's logic, free of Windows: lobby, invites, join codes, match lobbies (quick match, a private match
-// lobby by code, relay only, the host's countdown and round lines), the session list (the rows an online session's host
+// lobby by code, relay only, the host's countdown and round lines), the session list (the rows a Coop session's host
 // writes, the Public search, the friends' lobbies), members, the host's approval of a joiner who is not her Steam
 // friend (or of any joiner with friends_ask=on), handshake (with the SBO peer proofs of Public lobbies), liveness and
 // status, the synced photo mode's line, the chat and vitals lines, the follow's camps lines, Night Operation's night
@@ -34,7 +34,7 @@
 #include "link/pose_cap.h"
 #include "link/steam.h"
 
-namespace coop {
+namespace sbo {
 
 // The session list (Find a session): ELobbyDistanceFilter Worldwide; EFriendRelationship Blocked, Ignored and
 // IgnoredFriend (a host the player blocked on Steam); k_cchMaxSteamNetworkingPingLocationString. At most kMaxRows rows,
@@ -80,7 +80,7 @@ inline uint64_t splitmix64(uint64_t x) {
   x = (x ^ x >> 27) * 0x94d049bb133111ebull;
   return x ^ x >> 31;
 }
-// The block list's key for a SteamID64: FNV-1a 64 over a fixed salt and its digits, so coop-blocked.txt shows no
+// The block list's key for a SteamID64: FNV-1a 64 over a fixed salt and its digits, so sbo-blocked.txt shows no
 // SteamID as it is. It hides little: a personal SteamID is 76561197960265728 plus a 32-bit account number. One PC
 // hashes all 2^32 in about 5 minutes, which lists every SteamID in the file.
 inline uint64_t block_hash(uint64_t id) {
@@ -89,7 +89,7 @@ inline uint64_t block_hash(uint64_t id) {
     h = (h ^ static_cast<uint8_t>(c)) * 0x100000001b3ull;
   return h;
 }
-constexpr size_t kMaxBlockFile = 1 << 20; // coop-blocked.txt's bytes read at start: about 60000 players.
+constexpr size_t kMaxBlockFile = 1 << 20; // sbo-blocked.txt's bytes read at start: about 60000 players.
 constexpr int kReliable = 8 | 32, kUnreliable = 1 | 32; // Reliable or Unreliable|NoNagle, |AutoRestartBrokenSession.
 constexpr int kChannel = 0, kPoseChannel = 1, kFightChannel = 2;
 constexpr size_t kMaxBinary = 65536; // game/table.h kMaxTable
@@ -120,7 +120,7 @@ constexpr uint64_t kScorePerSecond = 16;
 // Doro race lines of a match round (online/modes/race/match/model.lua's), the same way: a racer sends a split about
 // each second, the host's busiest moment its track, up to six cps lines and its go line at once (8 lines).
 constexpr uint64_t kDrPerSecond = 16;
-// Lines of the modes of online sessions (online/modes/fishing/round.lua's), all modes together: the most we send a
+// Lines of the modes of Coop sessions (online/modes/fishing/round.lua's), all modes together: the most we send a
 // second, which is also the most we keep a second from each member. The score attack's value, for the same reason.
 constexpr uint64_t kModePerSecond = 16;
 constexpr size_t kChatInbox = 64;
@@ -135,7 +135,7 @@ constexpr uint64_t kPingPerSecond = 4, kRoundPerSecond = 8;
 // long a member stays over one of her channel windows (0, 1 or 2) in a match lobby before she is refused. Each receive
 // reads 16 messages a channel for all members together.
 constexpr uint64_t kLinesPerSecond = 128, kFloodMs = 5000;
-// coop gift's lines a second, each way: a gift, its answer and a resend each 10 s are a few a minute.
+// sbo gift's lines a second, each way: a gift, its answer and a resend each 10 s are a few a minute.
 constexpr uint64_t kGiftPerSecond = 8;
 // A hello we send unasked, or to answer a repeated one, waits this long after our last to the same member.
 constexpr uint64_t kHelloAgainMs = 10000;
@@ -166,7 +166,7 @@ inline std::string join_refusal(uint32_t response) {
   switch (response) {
   case 2: // DoesntExist
     return "Could not join: that game no longer exists.";
-  case 3: // NotAllowed. Our guess for a lobby its owner shut (a Private online session, a match lobby at the start of a
+  case 3: // NotAllowed. Our guess for a lobby its owner shut (a Private Coop session, a match lobby at the start of a
           // round); which response Steam gives for one set not joinable was never read in game.
     return "Could not join: that game is closed (a private session, or a match that started).";
   case 4: // Full
@@ -217,17 +217,17 @@ private:
   std::string tag_, my_name_;
   bool started_ = false;
   uint64_t create_call_ = 0, join_call_ = 0, joining_ = 0; // Pending call results, and the lobby being joined.
-  bool cancel_ = false, report_ = false;                  // coop leave while a call was pending; coop report.
+  bool cancel_ = false, report_ = false;                  // sbo leave while a call was pending; sbo report.
   uint64_t lobby_ = 0, host_id_ = 0;
   bool host_ = false;
-  // An online session: the players it holds at most (max_players: ours as we host it, from the host's let line on a
+  // A Coop session: the players it holds at most (max_players: ours as we host it, from the host's let line on a
   // guest, 0 before it came); on a guest, the members the host's let line names with its pair (0: none).
   int max_players_ = 0;
-  bool crowd_ = false;      // More than 2 players in an online session's lobby at the last pass (poll_members()).
+  bool crowd_ = false;      // More than 2 players in a Coop session's lobby at the last pass (poll_members()).
   bool slot0_seen_ = false; // slots()'s bit 0 at the end of the last tick(), as glue/tick.h's peer() got it.
   std::set<uint64_t> let_;
   uint64_t pair_ = 0;
-  std::string mode_; // The lobby's match mode (kModeKey) as of the last pass; empty in a co-op lobby or none.
+  std::string mode_; // The lobby's match mode (kModeKey) as of the last pass; empty in a coop lobby or none.
   std::string room_, hall_; // Its room and hall words (kRoomKey, kHallKey) as of the last pass, or empty.
   int hour_ = -1;           // Its pinned minute (kHourKey) as of the last pass, -1 for none.
   // In a match lobby: when the countdown reaches 0 on our clock (0: none runs), and our last round this run.
@@ -246,7 +246,7 @@ private:
   bool regrouping_ = false, ice_off_ = false, public_ = false;
   int ice_tries_ = 0;         // Relay only refusals in a row (kIceTries).
   uint64_t ice_retry_at_ = 0; // When guard() may ask Steam for relay only again.
-  bool world_ = false; // A save is loaded (Lua's coop-state.txt).
+  bool world_ = false; // A save is loaded (Lua's sbo-state.txt).
   uint64_t held_ = 0;  // An invite waiting for a world, or for the pending lobby call to end, and how it came.
   std::string held_how_;
   // The host's lobby a guest lost, when, her name, and the tries started (kRejoinAt); lobby 0 when none.
@@ -257,17 +257,17 @@ private:
   } rejoin_;
   std::vector<Peer> peers_;
   std::set<uint64_t> strangers_; // Non-members already logged once.
-  std::set<uint64_t> muted_;     // The players coop mute named, in any lobby, for the game run (my call 18).
-  // The block list (block_hash()es, coop-blocked.txt), kept across lobbies and game runs.
+  std::set<uint64_t> muted_;     // The players sbo mute named, in any lobby, for the game run (my call 18).
+  // The block list (block_hash()es, sbo-blocked.txt), kept across lobbies and game runs.
   std::set<uint64_t> blocked_;
   std::map<uint64_t, std::string> blocked_now_; // The players blocked in this game run, by SteamID: their names.
-  bool blocks_kept_ = false; // coop-blocked.txt was not read in full: never written (blocks()).
+  bool blocks_kept_ = false; // sbo-blocked.txt was not read in full: never written (blocks()).
   bool blocks_changed_ = false; // take_blocks() owes the file a write.
   // While we host: who_can_join of the lobby asked for, its join code (empty outside who_can_join=invitation), the
   // members let in, those refused with when a reject may go to her again (0: she is gone), all for this lobby only;
   // our code once the copy request asked for it.
   Who hosting_ = Who::friends;
-  // The session list's rows while we host an online session: written (Public and Friends only), listed (Public),
+  // The session list's rows while we host a Coop session: written (Public and Friends only), listed (Public),
   // whether Steam friends wait for our answer too (friends_ask=on, from the host request), the members' count as last
   // written, the times sbo_ping and sbo_host are read again (refresh_rows()). Lua's where and rules words, kept for the
   // next lobby.
@@ -306,7 +306,7 @@ private:
   std::map<uint64_t, uint64_t> refused_;
   uint64_t next_info_ = 0, next_relay_ = 0, next_peers_line_ = 0;
   uint64_t passes_ = 0, full_batches_ = 0; // For the 60 s line: tick() calls and receive batches that came back full.
-  uint32_t pose_rate_ = kPoseCaps[0]; // The player's send_rate (Lua's coop-state.txt).
+  uint32_t pose_rate_ = kPoseCaps[0]; // The player's send_rate (Lua's sbo-state.txt).
   int relay_ = 0;
   bool relay_known_ = false, overlay_ = false;
   std::deque<std::string> notices_; // The last kNotices, oldest first; notice_count_ numbers the newest.
@@ -355,7 +355,7 @@ private:
   uint32_t photo_max_ = 0;
   bool freeze_ = false, capped_ = false, cut_ = false;
   uint64_t freeze_since_ = 0;
-  // Chat and vitals: coop loopback runs; a session held at the last pass; the lines for Lua and this session's counts;
+  // Chat and vitals: sbo loopback runs; a session held at the last pass; the lines for Lua and this session's counts;
   // our rate window; ours as last sent and when; ours back as hers in the loopback and when (a member's are her
   // Peer's).
   bool loopback_ = false, chat_session_ = false;
@@ -381,7 +381,7 @@ private:
   Window gift_window_; // Our gift lines.
   Vitals vitals_{}, mate_{}, own_{}; // own_: our last read, sent or not.
   uint32_t party_ = 0, vitals_party_ = 0; // Our SP run's party id (set_party()); the one our last vit line sent.
-  // coop mark: our marks this run (one count a game process, never reset) and the last mark's status line, or empty.
+  // sbo mark: our marks this run (one count a game process, never reset) and the last mark's status line, or empty.
   uint32_t marks_ = 0;
   std::string mark_;
   uint64_t vitals_at_ = 0, mate_at_ = 0, own_at_ = 0;
@@ -391,7 +391,7 @@ private:
   std::string bike_; // Our parked bike's payload from Lua (empty: none came yet), for send_bike().
   Window night_window_;
   bool night_logged_ = false;
-  // SBO peer proofs: whether our lobby asks them (a Public online session or a Public match lobby), whether we checked
+  // SBO peer proofs: whether our lobby asks them (a Public Coop session or a Public match lobby), whether we checked
   // its host's as a guest; our proof (empty: none), the glue's checker (none: every proof fails) and the counts.
   bool proofs_ = false, host_checked_ = false;
   std::string proof_;
@@ -401,4 +401,4 @@ private:
   std::function<std::string(const std::string &)> proof_name_;
   std::map<uint64_t, std::string> sbo_names_;
 };
-} // namespace coop
+} // namespace sbo

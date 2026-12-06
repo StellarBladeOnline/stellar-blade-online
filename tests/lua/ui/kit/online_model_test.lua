@@ -1,12 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- The Online page's arrangement (ui/kit/online_model.lua): its categories in the solo state and in an online session,
--- each with its sections and the rows visible now. No Test tools category and no row that opens the co-op menu: F5
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- The Online page's arrangement (ui/kit/online_model.lua): its categories in the solo state and in a Coop session,
+-- each with its sections and the rows visible now. No Test tools category and no row that opens the SBO menu: F5
 -- keeps them. Every row of today's main page and Options is placed once or left out with a reason. Hidden rows, empty
 -- sections and empty categories drop. The order stays the same from call to call. Only ui/kit/online_page.lua requires
 -- it.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local O=require('ui.kit.online_model')
 local Model=require('ui.kit.model')
 
@@ -63,20 +63,30 @@ local function hosting(extra)
     return ctx
 end
 
--- The state: an online session while we host or join, else solo (no session, or before Steam).
+-- The state: a Coop session while we host or join, else solo (no session, or before Steam).
 assert(O.state({mode='none'})=='solo' and O.state({})=='solo')
 assert(O.state({mode='host'})=='session' and O.state({mode='guest'})=='session')
 
 -- The two states' category lists, in the approved order. No Test tools, even with module pages in the ctx: they stay
--- in the co-op menu (F5).
+-- in the SBO menu (F5).
 local page=O.new()
 local got=ids(page.categories(SOLO))
 assert(got=='session world combat modes controls display others photo saves help',got)
-assert(not got:find('players',1,true),'Solo: no players category, its rows are the online session\'s')
+assert(not got:find('players',1,true),'Solo: no players category, its rows are the Coop session\'s')
 got=ids(page.categories(hosting()))
 assert(got=='session players world combat modes controls display others photo saves help',got)
-assert(O.OPEN_MENU==nil,'No Open the co-op menu row')
+assert(O.OPEN_MENU==nil,'No Open the SBO menu row')
 assert(ids(page.categories(hosting({mode='guest'})))==got,'A guest sees the same categories')
+-- online_play_only: in Online only the session and its players, with no setting row (Who can join, Players, ...).
+got=ids(page.categories(hosting({online=true})))
+assert(got=='session players',got)
+for _,cat in ipairs(page.categories(hosting({online=true}))) do
+    for _,sec in ipairs(cat.sections) do
+        assert(sec.id~='hosting','No hosting section in Online')
+        for _,row in ipairs(sec.rows) do assert(not row.key,'A setting row in Online: '..tostring(row.key)) end
+    end
+end
+assert(ids(page.categories(SOLO))=='session world combat modes controls display others photo saves help')
 
 -- Each category's sections and rows with every row shown.
 local BOTH={
@@ -90,11 +100,12 @@ local BOTH={
     'saves(saves:auto_coop_save)',
     'help(help:guide report)',
 }
--- Shared world, Combat and Game modes in both states. No play rule has a row (shared enemies, the scales, kill credit,
--- bosses, revive): the SBO server decides them.
+-- Shared world, Combat and Game modes in both states: a host sets her rules before she hosts.
 local RULES={
-    'world(sharing:shared_quests shared_world shared_story cutscene_wait|travel:follow_host)',
-    'combat(rules:spectate)',
+    'world(sharing:shared_enemies same_place same_spawns bosses shared_quests shared_world shared_story cutscene_wait'
+        ..'|travel:follow_host)',
+    'combat(difficulty:enemy_hp_scale enemy_balance_scale enemy_damage_scale boss_hp_scale enemy_extra'
+        ..'|rules:aggro boss_finish kill_credit hit_reactions stagger_resist revive spectate)',
     'modes(modes:scoreattack fishing race_match photohunt)',
 }
 local want={'session(play:host find join_code|hosting:who_can_join friends_ask max_players)'}
@@ -107,7 +118,7 @@ want={
 }
 for _,line in ipairs(RULES) do want[#want+1]=line end
 for _,line in ipairs(BOTH) do want[#want+1]=line end
-same(dump(page.categories(hosting())),want,'online session')
+same(dump(page.categories(hosting())),want,'Coop session')
 
 -- Every row of today's main page and Options is placed once, or left out with a reason. Nothing else is placed but
 -- the mute rows' place.
@@ -203,9 +214,9 @@ for id in ids(page.categories(SOLO)):gmatch('%S+') do
     assert(session_ids[at]==id,'Solo\'s '..id..' out of the session\'s order')
 end
 
--- The co-op menu's model behind each row: the Options page's for its rows and the mute rows, the main page's for its
+-- The SBO menu's model behind each row: the Options page's for its rows and the mute rows, the main page's for its
 -- rows. A row's confirm runs through that model's 3 s window (Host a session's too, on the page only); forget() drops
--- a first Select, as the co-op menu's move does.
+-- a first Select, as the SBO menu's move does.
 do
     local p=O.new()
     local function opt_row(id) for _,r in ipairs(Model.OPTIONS) do if (r.key or r.id)==id then return r end end end
@@ -244,7 +255,7 @@ end
 -- Only the pause menu's Online page (ui/kit/online_page.lua) and the SBO menu's Settings tab (ui/kit/hub_settings.lua)
 -- require it.
 local scripts=0
-for path in io.popen("find mod/StellarCoop/Scripts -name '*.lua'"):lines() do
+for path in io.popen("find mod/StellarBladeOnline/Scripts -name '*.lua'"):lines() do
     if not path:find('ui/kit/online_model.lua',1,true) and not path:find('ui/kit/online_page.lua',1,true)
         and not path:find('ui/kit/hub_settings.lua',1,true) then
         local file=assert(io.open(path))

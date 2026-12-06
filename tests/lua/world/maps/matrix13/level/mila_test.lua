@@ -1,12 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/maps/matrix13/level/mila.lua over a fake Doro: she appears once at the place asked, with Kara's mesh, the
 -- sitting clip looped and the marker's yaw turned to the mesh's forward; asking again does nothing; another place moves
 -- her; no place removes her; a body gone with its world comes back; a failure logs one STOP and never retries; the next
--- Lua load sweeps the path kept in her file; coop mxiii mila changes her pose (a held clip at its second) and scale, at
+-- Lua load sweeps the path kept in her file; sbo mxiii mila changes her pose (a held clip at its second) and scale, at
 -- once or at her next spawn, and refuses what is not a pose, a second or a scale.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local object=function(t)
     t=t or {}
     t.type=function() return 'UObject' end
@@ -49,7 +49,7 @@ assert(#spawns==1 and s.world==world and s.look.path:find('CH_NPC_Kara.CH_NPC_Ka
 assert(s.at==Mila.PLACES.shelf.at and s.rot.Yaw==-185 and s.rot.Pitch==0)
 assert(s.d.mesh.clip.path==Mila.CLIP and s.d.mesh.loop==true and Mila.CLIP:find('CH_NPC_ScavengerFemale_A',1,true))
 assert(s.d.mesh.rate==1 and s.d.mesh.at==nil and s.d.mesh.scale.X==0.9 and s.d.mesh.scale.Z==0.9,'Corpse sit, 0.9')
-assert(files['coop-mxiii-mila.txt']=='/x/Actor_1' and #lines==1 and lines[1]=='Mila sits at shelf')
+assert(files['sbo-mxiii-mila.txt']=='/x/Actor_1' and #lines==1 and lines[1]=='Mila sits at shelf')
 -- Asked again: nothing more.
 m.set('shelf',eve)
 assert(#spawns==1 and removed==0)
@@ -76,7 +76,7 @@ noclip.set('floor',eve)
 assert(lines[#lines]:find('the corpse sit clip is missing',1,true) and #spawns==3)
 fail=nil
 -- A new Lua load removes the body the last one left, once.
-files['coop-mxiii-mila.txt']='/x/Old'
+files['sbo-mxiii-mila.txt']='/x/Old'
 swept={}
 local again=new()
 again.set(nil,eve); again.set(nil,eve)
@@ -90,7 +90,7 @@ do
     at.set('shelf',eve)
     assert(#spawns==n+1,'A reused address is no body')
 end
--- coop mxiii mila: a held clip at once on her body, at its second, without notifies; a loop again plays at rate 1.
+-- sbo mxiii mila: a held clip at once on her body, at its second, without notifies; a loop again plays at rate 1.
 do
     local pm=new()
     local ok,text=pm.command()
@@ -110,7 +110,7 @@ do
     for _,bad in ipairs({{'0'},{'5'},{'1.5'},{'x'},{'2','-1'},{'2','x'},{'1','3'},{'scale'},{'scale','0.4'},
         {'scale','1.6'}}) do
         ok,text=pm.command(bad[1],bad[2])
-        assert(not ok and text:find('^Use: coop mxiii mila'),table.concat(bad,' '))
+        assert(not ok and text:find('^Use: sbo mxiii mila'),table.concat(bad,' '))
     end
     assert(d.mesh.loop==true and d.mesh.scale.X==1.1,'A refusal changes nothing')
     -- A body that failed stays away until a new choice.

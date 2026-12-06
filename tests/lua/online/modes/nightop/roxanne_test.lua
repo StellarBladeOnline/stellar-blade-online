@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Roxanne's Night Operation choices (online/modes/nightop/roxanne.lua, online/modes/nightop/roxanne_text.lua) over
 -- fakes: the status text, the four test rows of TheaterSelectDataTable (FName fields by comparison index, DisplayText
 -- as an FText), the language library, a text library whose PolyglotDataToText raises as UE4SS does on a Lua-table map,
@@ -14,15 +14,15 @@
 -- reload); the Korean sources back with the rows' shipped values; a pick read from the widgets, looked
 -- for at each tick, only when a SelectIndex turns from -1 to a line of ours (her own Shop, End and a widget first seen
 -- on a line do nothing), a box built for a later dialogue watched while an older one stays valid; a level booked and
--- started through coop nightop start once EVE is out of Xion, held through the map load (slot=none, then unknown) and
--- dropped with a supplies pick on another co-op save and at the title, its refusals said once each, and a host's booking held
+-- started through sbo nightop start once EVE is out of Xion, held through the map load (slot=none, then unknown) and
+-- dropped with a supplies pick on another coop save and at the title, its refusals said once each, and a host's booking held
 -- while the run asks the partner, tried again 30 s after an ask the partner could not join; a guest's pick; the
 -- supplies opening the shop's screen after her goodbye, dropped 30 s on (a load included); roxanne on asked again
 -- when the native part reads
--- off; off on another save and at coop off (roxanne off, asked again every 10 s while her list reads on, then the rows'
+-- off; off on another save and at sbo off (roxanne off, asked again every 10 s while her list reads on, then the rows'
 -- shipped values only once it reads off, never while it reads on or after a fault); cancel; an arm, a start or a shop
 -- open that raises.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=100
 os.clock=function() return clock end
 -- FName: a registry; FNAME_Find on an unknown name gives None (index 0).
@@ -151,7 +151,7 @@ local function labels_in(lang)
         assert(label(r.row)==want,r.row..' reads '..label(r.row)..', not '..want)
     end
 end
--- Not on a co-op save, or no roxanne line: nothing read.
+-- Not on a coop save, or no roxanne line: nothing read.
 status_text='mod=v\nslot=main index=0\nroxanne=unread asks=0 want=off why=none\n'
 rox.tick()
 status_text='mod=v\nslot=coop index=4\n'
@@ -196,7 +196,7 @@ widget.SelectIndex=2 -- Night Operation (Hard).
 at(112.25); rox.tick()
 assert(told[1]=='B' and last()=='roxanne: hard booked: it starts once EVE is out of Xion with no one within 40 m',
     last())
--- In Xion, no start; out of it, coop nightop start hard, its refusal said once, then its start.
+-- In Xion, no start; out of it, sbo nightop start hard, its refusal said once, then its start.
 at(113); rox.tick(); assert(#starts==0)
 -- Leaving Xion is a map load: the status reads slot=none, then unknown, for a while. The booking holds, nothing asked.
 local loads=#asked
@@ -242,7 +242,7 @@ assert(told[#told]=='B' and last()=='roxanne: easy booked: it starts once EVE is
     last())
 assert(rox.cancel()=='easy')
 shown={widget}
--- A guest's pick: the host starts a co-op run.
+-- A guest's pick: the host starts a coop run.
 status_text='mod=v\nslot=coop index=4\nlink=guest lobby=7\nroxanne=on asks=2 want=on why=none\n'
 widget.SelectIndex=-1; at(160); rox.tick()
 widget.SelectIndex=0; at(160.25); rox.tick()
@@ -258,7 +258,7 @@ status_text='mod=v\nslot=coop index=4\nlink=none lobby=0\nroxanne=on asks=2 want
 widget.SelectIndex=-1; at(161); rox.tick()
 widget.SelectIndex=1; at(161.25); rox.tick()
 assert(rox.cancel()=='normal' and rox.cancel()==nil)
--- Another co-op save loaded (another index): the booking and a supplies pick go.
+-- Another coop save loaded (another index): the booking and a supplies pick go.
 widget.SelectIndex=-1; at(161.5); rox.tick()
 widget.SelectIndex=1; at(161.75); rox.tick()
 widget.SelectIndex=-1; at(161.8); rox.tick()
@@ -267,10 +267,10 @@ status_text='mod=v\nslot=none index=4 marker=? saves=coop\nroxanne=on asks=2 wan
 at(162); rox.tick()
 status_text='mod=v\nslot=coop index=3\nlink=none lobby=0\nroxanne=on asks=2 want=on why=none\n'
 at(162.25); rox.tick()
-assert(last()=='roxanne: another co-op save (index 3): the booked normal run dropped' and rox.cancel()==nil,last())
+assert(last()=='roxanne: another coop save (index 3): the booked normal run dropped' and rox.cancel()==nil,last())
 at(170); rox.tick(); assert(shops==1,'No supplies on the other save')
 status_text='mod=v\nslot=coop index=4\nlink=none lobby=0\nroxanne=on asks=2 want=on why=none\n'
--- A host's booking (an online session): the start only asks the partner, so the booking holds while the run asks, is
+-- A host's booking (a Coop session): the start only asks the partner, so the booking holds while the run asks, is
 -- tried again 30 s after an ask the partner could not join, and goes once the run counts down.
 local run_phase,host_starts=nil,0
 local host=Roxanne.new({log=function(m) logs[#logs+1]=m end,status=function() return status_text end,
@@ -355,7 +355,7 @@ start_answer={true,'Night Operation (hard) starts in 5 s (run 0x01)'}
 status_text='mod=v\nslot=main index=0\nroxanne=on asks=2 want=on why=none\n'
 local offs=#asked
 at(171); rox.tick()
-assert(asked[#asked]=='roxanne off' and last()=='roxanne off (not a co-op save): asked the native part: roxanne off; '
+assert(asked[#asked]=='roxanne off' and last()=='roxanne off (not a coop save): asked the native part: roxanne off; '
     ..'the 4 rows go back once her list reads off',last())
 assert(exec('Temp_TS_Select_Test_2')=='Success2','Ours while her list reads on')
 at(175); rox.tick(); assert(#asked==offs+1 and exec('Temp_TS_Select_Test_2')=='Success2')
@@ -369,7 +369,7 @@ assert(exec('Temp_TS_Select_Test_2')=='None' and task('Temp_TS_Select_Test_2')==
 labels_in(nil)
 said=#logs
 at(183); rox.tick(); assert(#logs==said and #asked==offs+2,'Once')
--- Back on a co-op save in Xion: on again; coop off asks off, then tick(true) puts the rows back once her list reads
+-- Back on a coop save in Xion: on again; sbo off asks off, then tick(true) puts the rows back once her list reads
 -- off.
 status_text='mod=v\nslot=coop index=4\nroxanne=off asks=4 want=off why=none\n'
 rox.tick()
@@ -377,11 +377,11 @@ assert(asked[#asked]=='roxanne on' and exec('Temp_TS_Select_Test_1')=='Success2'
 status_text='mod=v\nslot=coop index=4\nroxanne=on asks=5 want=on why=none\n'
 rox.stop()
 assert(asked[#asked]=='roxanne off' and exec('Temp_TS_Select_Test_1')=='Success2'
-    and last():find('^roxanne off %(coop off%)'))
+    and last():find('^roxanne off %(sbo off%)'))
 offs=#asked
-at(184); rox.tick(true); assert(#asked==offs and exec('Temp_TS_Select_Test_1')=='Success2','No arm after coop off')
+at(184); rox.tick(true); assert(#asked==offs and exec('Temp_TS_Select_Test_1')=='Success2','No arm after sbo off')
 status_text='mod=v\nslot=coop index=4\nroxanne=on asks=6 want=off why=gate\n'
-at(194.5); rox.tick(true); assert(#asked==offs+1 and asked[#asked]=='roxanne off','Asked again after coop off')
+at(194.5); rox.tick(true); assert(#asked==offs+1 and asked[#asked]=='roxanne off','Asked again after sbo off')
 status_text='mod=v\nslot=coop index=4\nroxanne=off asks=7 want=off why=none\n'
 at(195); rox.tick(true)
 assert(exec('Temp_TS_Select_Test_1')=='None' and last()=='roxanne: her two choices back, the 4 rows shipped')

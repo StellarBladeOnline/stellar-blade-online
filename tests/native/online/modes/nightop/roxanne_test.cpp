@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Roxanne's and Lily's choice lists in SB's select cache (online/modes/nightop/roxanne.h) against fake memory laid out
 // like the pinned build: the world global, its +0xe0 holder, the TMap's elements at +0x5f0, her entry among others; on,
 // off, a moved element array, an entry the game changed, and reads that fail. Lily's 8 rows are checked as a set in the
@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::roxanne;
+using namespace sbo::roxanne;
 
 namespace {
 constexpr uint64_t kBase = 0x7ff600000000, kWorld = 0x20000, kHolderAt = 0x30000, kElements = 0x40000,
@@ -62,7 +62,7 @@ struct Game {
     return uint64_t(number) << 32 | it->second;
   }
   uint64_t name(const char *text) {
-    const coop::lion::NameParts p = coop::lion::split_number(text);
+    const sbo::lion::NameParts p = sbo::lion::split_number(text);
     return name(text, p.len, p.number);
   }
   // SB's FUN_1417024c0 on the map at holder +0x5f0: a linear look at the elements' keys (the hash is SB's).

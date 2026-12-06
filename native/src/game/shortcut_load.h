@@ -1,8 +1,8 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// coop shortcut load: one of the cut Load Shortcut menu's developer saves (game/shortcut.h) made into a save the
-// released game loads, with its achievement data taken out. glue/steam.cpp writes the result into co-op slot 5
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// sbo shortcut load: one of the cut Load Shortcut menu's developer saves (game/shortcut.h) made into a save the
+// released game loads, with its achievement data taken out. glue/steam.cpp writes the result into coop slot 5
 // (StellarBladeCoop04.sav) through game/twins.h's Convert::plant; the player loads it with the game's own Load Game.
 //
 // What the game does with a loaded save (Ghidra, 2026-10-27): FUN_1421e44d0 runs nine fix-up passes on it. The save's
@@ -47,9 +47,9 @@
 #include "game/shortcut.h" // name()
 #include "game/twins.h"    // crc32(), game_save()
 
-namespace coop::shortcut {
+namespace sbo::shortcut {
 
-constexpr int kSlot = 4; // Co-op slot 5, StellarBladeCoop04.sav: the one a shortcut save goes to.
+constexpr int kSlot = 4; // Coop slot 5, StellarBladeCoop04.sav: the one a shortcut save goes to.
 // The 12 distinct files' CRC-32 in the pinned build's paks (G03 2 to 4 are F02 1 to 3).
 constexpr uint32_t kPinned[] = {0x7edc57b1, 0xea03b476, 0x6fd0b77e, 0x00602f19, 0x7d2dd982, 0x22f93399,
                                 0x0b6a83e8, 0xf2329ce2, 0x2d33039c, 0xc93f5d31, 0x864887b3, 0x0b9dd5d3};
@@ -412,4 +412,4 @@ inline std::string cleaned_line(int file, const Cleaned &done, size_t bytes) {
          (gone.empty() ? "" : " (" + gone + ")") + ", " + std::to_string(bytes) + " bytes";
 }
 
-} // namespace coop::shortcut
+} // namespace sbo::shortcut

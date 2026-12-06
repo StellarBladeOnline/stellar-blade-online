@@ -1,6 +1,6 @@
 # Playing with a friend
 
-One player hosts a session and the others join it through Steam. An online session holds 2 to 4 players, the host
+One player hosts a session and the others join it through Steam. A Coop session holds 2 to 4 players, the host
 included ([More than 2 players](#more-than-2-players)); the match lobbies of up to 8 players start from the
 [SBO lobby](../online/lobby.md) instead. Shared enemies and your friend's EVE have their own pages,
 [Shared enemies](../fight/enemies.md) and [Ghost](../online/partner.md). How the link and the features below work is in
@@ -9,14 +9,14 @@ included ([More than 2 players](#more-than-2-players)); the match lobbies of up 
 1. The host presses F5 and selects Host a session. The [Create a session screen](interface.md#create-a-session-screen)
    opens on the values in effect: Who can join, Players, then the session rules. Start creates a Steam lobby for as
    many players as Players says (`max_players`, 2 to 4, 4 by default), open as Who can join says:
-   - Public (the default): the online session shows in Find a session for every player of your version, with your
+   - Public (the default): the Coop session shows in Find a session for every player of your version, with your
      Steam name, region and nearest camp. No dialog opens. A player who is not your Steam friend asks to join and
      waits for your answer (see [Asking to join](#asking-to-join)). Public play needs an
      [SBO sign-in](../online/auth.md): hosting a Public session, the Public tab and joining a Public session sign in
      to the SBO server first, as Search in the [SBO lobby](../online/lobby.md#search) does. Friends only, Invitation
      and Private sessions never contact the server.
    - Friends only: invite your friend from the Online tab (see [Inviting a friend](#inviting-a-friend)). Your Steam
-     friends who have the mod can also join from Find a session, from their friends list or with `coop join`.
+     friends who have the mod can also join from Find a session, from their friends list or with `sbo join`.
    - Invitation: a notice gives your [join code](#join-codes). Invite friends from the Online tab. The session shows in
      no list: only the friends you invite and the players you give the code to can join.
    - Private: nobody can join, not even with an invite or a code (`Hosting a private session: nobody can join it.`).
@@ -24,7 +24,7 @@ included ([More than 2 players](#more-than-2-players)); the match lobbies of up 
    Friends join without asking, under Public and Invitation, is On by default: your Steam friends get in at once. Off
    makes them wait for your answer too. Each row is the same setting as on the Options page: a change there shows here
    and the other way round. Who can join, Friends join without asking and Players count for the next session you host.
-   Back closes the screen without hosting. `coop host public` (or `friends`, `invitation`, `closed`) hosts at once with
+   Back closes the screen without hosting. `sbo host public` (or `friends`, `invitation`, `closed`) hosts at once with
    that value, without the screen.
 2. Your friend accepts the invite in Steam, or selects your session in [Find a session](#finding-a-session). If their
    game is closed when they accept an invite, Steam starts it. They join once a save is loaded (EVE in a world, not on
@@ -36,7 +36,7 @@ included ([More than 2 players](#more-than-2-players)); the match lobbies of up 
 More about sessions:
 
 - The host leads. When the host leaves, every guest leaves too (`Session ended: <host> left.`).
-- A guest cannot host. The menu shows a guest Leave the session instead of Host a session, and `coop host` answers
+- A guest cannot host. The menu shows a guest Leave the session instead of Host a session, and `sbo host` answers
   `You are in <host>'s game: leave it first.`, so a guest's key press never ends the host's session.
 - If the guest loses the host's lobby another way (Steam drops them, a network cut), their game rejoins it
   automatically. It tries at 2, 12 and 42 s and gives up at 60 s (`Lost <host>'s game: rejoining.`, then
@@ -50,8 +50,9 @@ More about sessions:
   [Notices](interface.md#notices)).
 
 The ghost is display only. Items, unlocks and progress are not copied between your two games, except the consumables
-you send with [`coop gift`](../cutmenus/menus.md#cut-mailbox-coop-gift), which leave one co-op save and go into the other. The experimental
-[shared enemies](../fight/enemies.md#shared-enemies-experimental) are on by default and run on [co-op saves](#co-op-saves) only.
+you send with [`sbo gift`](../cutmenus/menus.md#cut-mailbox-sbo-gift), which leave one coop save and go into the other.
+The experimental [shared enemies](../fight/enemies.md#shared-enemies-experimental) are on by default and run on [coop
+saves](#coop-saves) only.
 
 Achievements follow one rule: a shared enemy you fight together counts for both of you, and nothing done without you
 reaches your save. The mod never unlocks an achievement itself. Your game unlocks them from what happens in your own
@@ -64,11 +65,11 @@ not die in your game, so it gives you no kill, rewards, drops, quest progress or
 Each of you plays in your own world, from your own save. Supply boxes, collectibles, passcode doors and camps are each
 player's own: a box you open stays closed and full in your friend's world until they open it there, and what is in it
 goes to you only. With the [shared world](../world/objects.md) (experimental, on by default), a door, lever, switch, crane,
-lift or shortcut that one of you works changes in the other's world too, on co-op saves; with it off, they move only in
+lift or shortcut that one of you works changes in the other's world too, on coop saves; with it off, they move only in
 the world of the player who uses them. Vendors, the request board and quest givers work for both players;
 [shared quests](#shared-quests-experimental) says which quest steps are shared. Nothing one player opens, buys or picks
 up is copied into the other player's game. While you are linked, the game's tutorial and record popups are off in each
-game that has [`hide_popups`](settings.md#coop-settingstxt) on (the default). Each player's own values come back at
+game that has [`hide_popups`](settings.md#sbo-settingstxt) on (the default). Each player's own values come back at
 the end of the session.
 
 ## More than 2 players
@@ -102,7 +103,7 @@ session of 3 or 4 players has not been tested in game yet.
   the down notice ([Revive by your friend](#revive-by-your-friend-experimental)).
 - The [partner HUD](interface.md#partner-hud) keeps its card for the pair on the host and for the host on a guest.
   Each other member gets a row beside the card. The status line names the card's player and adds `+<n>` for the
-  others, for example `Co-op: hosting Alex +2.`
+  others, for example `Coop: hosting Alex +2.`
 - Gifts, Doro races, Night Operation runs and the PvP test are for 2 players. Past 2, each is refused with the reason,
   for example `Doro races are for 2 players at most; this session has 3`. A refused gift takes nothing from your save.
   A gift sent while you were 2 still gets its answer once a third player is in.
@@ -112,7 +113,7 @@ session of 3 or 4 players has not been tested in game yet.
 - Once the lobby holds 3 players or more, your game starts each member's link at 30 poses a second, as in a match
   lobby. A link steps back up toward 60 after 10 s with Steam's send queue calm.
 - Options > Chat holds a mute row for each other member. A muted member's chat lines stop showing on your screen for
-  the game run, as with `coop mute`.
+  the game run, as with `sbo mute`.
 
 ## Inviting a friend
 
@@ -120,13 +121,13 @@ While you host, Invite a friend in the Online tab (F5, or the pause menu's Onlin
 are online, with their state (Online, Busy or Away). Move with the D-pad, the left stick or the arrow keys. A, Enter or
 a click on a friend sends that friend a Steam invite: `Invite sent to <name>.` B or Esc goes back. No Steam overlay
 opens. The friend accepts in Steam, as with any invite. If Steam gives no friend list, the one row is
-`Invite with the Steam overlay`, which opens Steam's invite overlay as `coop invite` does. More in
+`Invite with the Steam overlay`, which opens Steam's invite overlay as `sbo invite` does. More in
 [interface.md](interface.md#friend-picker).
 
 ## Finding a session
 
-Find a session, on the co-op menu's main page and on the co-op line outside a session, opens the
-[Sessions screen](interface.md#sessions-screen). Its Public tab lists the Public online sessions of the players whose
+Find a session, on the SBO menu's main page and on the coop line outside a session, opens the
+[Sessions screen](interface.md#sessions-screen). Its Public tab lists the Public Coop sessions of the players whose
 mod runs your protocol and whose game runs your build. Its Friends tab lists the sessions your Steam friends host with
 Public or Friends only. Neither tab shows an Invitation or Private session, a full one, one whose host you blocked on
 Steam or on your [block list](#block-list), or your own. The Public tab needs an [SBO sign-in](../online/auth.md). It
@@ -138,8 +139,8 @@ and on Refresh (F, or Y on a controller), 5 s apart at least. It never searches 
 
 Select a row to join that session. A Steam friend of the host gets in at once, unless the host set Friends join
 without asking to Off. Anyone else waits for the host's answer (see [Asking to join](#asking-to-join)). The console
-reads the same list: `coop list public` or `coop list friends` searches, `coop list` prints the rows and
-`coop join <row>` joins one (see [Session commands](../usage.md#session-commands)).
+reads the same list: `sbo list public` or `sbo list friends` searches, `sbo list` prints the rows and
+`sbo join <row>` joins one (see [Session commands](../usage.md#session-commands)).
 
 ## Join codes
 
@@ -179,11 +180,11 @@ shows every key, controller button and click does nothing, so a press meant for 
   its own keys and controller. The mod's keys do nothing.
 - On the player who waits, Enter, Esc, A, B or a click on Close (after the same first second) cancels the request:
   their game leaves your lobby. Their popup closes by itself once you answer, with the game's accept sound when you let them in.
-- A popup opens in a world, while the game is not paused and the chat box is closed. It closes the co-op menu as it
+- A popup opens in a world, while the game is not paused and the chat box is closed. It closes the SBO menu as it
   opens. Until then it waits. It hides while the game pauses and comes back after.
 - With no answer for 60 s, the native part refuses the player, even if the question never showed (with
-  `coop ui off`, for example).
-- `coop ui reset` answers an open question with Deny. On the player who waits, it hides the popup for that lobby and
+  `sbo ui off`, for example).
+- `sbo ui reset` answers an open question with Deny. On the player who waits, it hides the popup for that lobby and
   they keep waiting for your answer.
 - A denied player cannot come back to that lobby. Their game shows `<host> refused the link: you were not let in` and
   leaves.
@@ -200,31 +201,31 @@ shows every key, controller button and click does nothing, so a press meant for 
   host. When it is another guest, only that link stops: `No link with <name>: Steam would not set relay only.`
 - While a player who is not your Steam friend is in your session, the menu shows Remove <name>, which also blocks
   them. After a Lua reload (Ctrl+R) that row stays hidden for a player let in before the reload;
-  `coop remove <SteamID>` still works.
-- `coop allow <SteamID>` and `coop deny <SteamID>` answer from the console. `coop status` shows the waiting player on
+  `sbo remove <SteamID>` still works.
+- `sbo allow <SteamID>` and `sbo deny <SteamID>` answer from the console. `sbo status` shows the waiting player on
   its `pending=` line, with the SteamID masked to `***` and its last 4 digits. These commands take the 4 digits too.
 
 ### Block list
 
-Remove (the menu row or `coop remove <SteamID>`) keeps the player out of every game you host from then on, in later
+Remove (the menu row or `sbo remove <SteamID>`) keeps the player out of every game you host from then on, in later
 lobbies and after the game restarts. Deny only refuses them for the current lobby.
 
 - When a blocked player joins a later game of yours, the native part refuses them before any question or handshake.
   Their game shows `<host> refused the link: you cannot join this session again` and leaves. Yours shows
   `A player on your block list tried to join and was refused.` This works in a match lobby you host too. When a
   match lobby comes to you because its host left, a blocked player in it is removed at that moment.
-- `coop block <SteamID>` blocks a player without a session. If that player is in the game you host, they are removed
+- `sbo block <SteamID>` blocks a player without a session. If that player is in the game you host, they are removed
   as well.
-- `coop unblock <SteamID>` takes one player off the list and `coop unblock all` empties it. A player unblocked while
+- `sbo unblock <SteamID>` takes one player off the list and `sbo unblock all` empties it. A player unblocked while
   still in your lobby is greeted again (or asked about, if not your Steam friend) at once. For a player you blocked
-  in this game run, `coop unblock` also takes the 4 digits the logs show after `***`.
-- For a player blocked in an earlier game run, `coop unblock` needs the full SteamID, 17 digits. The logs and the
-  block list never hold it whole. Ask the player for it: their own `coop-status.txt` shows it after `steamid=` on its
+  in this game run, `sbo unblock` also takes the 4 digits the logs show after `***`.
+- For a player blocked in an earlier game run, `sbo unblock` needs the full SteamID, 17 digits. The logs and the
+  block list never hold it whole. Ask the player for it: their own `sbo-status.txt` shows it after `steamid=` on its
   first line. Their Steam profile shows it too, in the address `steamcommunity.com/profiles/<SteamID>`, unless they
-  set a custom one. While a player is in your lobby, your `coop-status.txt` has it on their `peer=` and `member=`
+  set a custom one. While a player is in your lobby, your `sbo-status.txt` has it on their `peer=` and `member=`
   lines, so you can note it before a remove.
-- `coop blocked` prints how many players the list holds. It cannot name them.
-- The list is `coop-blocked.txt` in the mod folder. It holds a hash of each SteamID, so the SteamIDs do not show as
+- `sbo blocked` prints how many players the list holds. It cannot name them.
+- The list is `sbo-blocked.txt` in the mod folder. It holds a hash of each SteamID, so the SteamIDs do not show as
   they are. The hash does not keep them secret. The salt is the same for every player. Steam has about 4 billion
   personal accounts, few enough for one PC to hash them all in a few minutes. Anyone who gets your file can list every
   SteamID on it that way, so do not share it. Keep it when you update the mod (see
@@ -239,7 +240,7 @@ lobbies and after the game restarts. Deny only refuses them for the current lobb
 
 ## Following the host
 
-As the guest on a co-op save, you can go where the host plays. When the host is on another map, or more than 150 m
+As the guest on a coop save, you can go where the host plays. When the host is on another map, or more than 150 m
 from you on yours, one notice offers it: `<host> is in <map>. Press F7 to travel to them.` On your map the offer ends
 once he is back within 100 m. Nothing changes in the host's game. This has not been tested in game yet.
 
@@ -253,18 +254,18 @@ once he is back within 100 m. Nothing changes in the host's game. This has not b
 
 The game's fast travel does not check whether your save has activated a camp, and activating a camp counts toward the
 game's camp trophies, so the camp travel takes only a camp the mod reads as activated in your save: one the game's own
-camp list would show. `coop status` lists them on its `activated=` line.
+camp list would show. `sbo status` lists them on its `activated=` line.
 
 - `follow_host=ask` (the default) shows that notice. With `always`, it reads
   `Following <host> in 5 s. Press F7 to stay.` and the travel starts 5 s later unless you press F7. With `off`, nothing
   shows and F7 does nothing.
-- With `follow_key=none`, no notice shows and `always` starts nothing. `coop travel host` still travels.
+- With `follow_key=none`, no notice shows and `always` starts nothing. `sbo travel host` still travels.
 - The camp travel reaches only camps your save has activated, as the game's camp menu does. If the game refuses a
   camp, the mod tries the next camp of the list, 3 calls at most.
 - Only the 120 camps, phone booths and tetrapods of the game's camp table that lead to one story map can be used.
   Autosave points and the camps of the developer test maps are never sent or taken.
 - The travel waits while your EVE is down, while a respawn or another travel is under way, while the game is paused,
-  in photo mode or in a menu (the co-op menu included), during a Night Operation run or a cutscene, during a boss fight
+  in photo mode or in a menu (the SBO menu included), during a Night Operation run or a cutscene, during a boss fight
   on your side or while an enemy near you is in battle. It also waits for 10 s after the last travel, while you or the
   host stand in a [solo area](#solo-areas) or while the host's game loads, plays a cutscene, warps or fights a boss.
   F7 then shows `You cannot travel now. Try again in a moment.` On his map, so does no answer from his game in 10 s.
@@ -278,9 +279,9 @@ camp list would show. `coop status` lists them on its `activated=` line.
   ([Back to a friend after a death](#back-to-a-friend-after-a-death)).
 - The game refuses its camp travel and its spot warp inside [SBO Xion](../world/maps/sboxion.md), whose zone has type
   5. The follow takes that module's own ways there. When the host stands in SBO Xion and you do not, F7 enters it
-  next to him through `coop xion`'s warp. Without the SBO Xion pak it shows
+  next to him through `sbo xion`'s warp. Without the SBO Xion pak it shows
   `SBO Xion is not ready on this PC: you cannot follow <host> there.` When you stand in SBO Xion and he does not, F7
-  leaves it as `coop xion leave` does. The offer for his map shows again once you are out. With both of you inside,
+  leaves it as `sbo xion leave` does. The offer for his map shows again once you are out. With both of you inside,
   no offer shows: nothing teleports inside SBO Xion.
 
 ## A player down
@@ -320,9 +321,9 @@ on his map nearest his EVE. F7 calls the game's own in-place respawn, as the rev
 with full health and your recovery items refilled. The zone does not reset. Once your EVE stands, your game puts her
 where your friend last stood on solid ground, as F7 does on one map. This has not been tested in game yet.
 
-- The offer needs your own `revive=on`, a co-op save, shared enemies running with no boss fight on your side, no Night
-  Operation run and no [solo area](#solo-areas) on either side. It comes once per death. While it shows, F7 is the way
-  back. At any other time F7 is the follow.
+- The offer needs `revive=on` in the [play rules](settings.md#play-rules) in effect, a coop save, shared enemies
+  running with no boss fight on your side, no Night Operation run and no [solo area](#solo-areas) on either side. It
+  comes once per death. While it shows, F7 is the way back. At any other time F7 is the follow.
 - With `follow_host=always` it reads `Going back to <name> in 5 s. Press F7 to stay.` The way back then starts by
   itself 5 s later unless you press F7. With `follow_host=off` or `follow_key=none`, no notice shows (a log line only).
 - If your friend leaves, goes down or enters a solo area between your respawn and the warp, you stay up where you fell
@@ -338,7 +339,8 @@ where your friend last stood on solid ground, as F7 does on one map. This has no
 
 ## Revive by your friend (experimental)
 
-With the [play rule](settings.md#play-rules) `revive` on (on by default, not tested in game yet), your friend can
+With the [play rule](settings.md#play-rules) `revive` on (Options > Session > Friend can revive me in solo and Coop,
+the host's value for both games of a Coop session; on by default, not tested in game yet), your friend can
 revive you where you fell. On the death screen you see `<name> can revive you: wait, or respawn at a camp.` Your
 friend sees `<name> is down. Stand next to them for 3 s to revive them.` Once their EVE has stood within 2 m of yours
 across, and 1 m up or down, for 3 s in a row, your game calls the game's own in-place respawn on your EVE. You get up
@@ -346,18 +348,18 @@ where you fell with full health, and your recovery items are refilled as at a ca
 You see `Revived by <name>.` and your friend sees `You revived <name>.` Until then the death screen's respawn works as
 usual.
 
-The revive also needs shared enemies running (`shared_enemies=on`, both on co-op saves), your friend alive on your map,
+The revive also needs shared enemies running (`shared_enemies=on`, both on coop saves), your friend alive on your map,
 no boss fight on your side and no respawn under way. It does not run while you or your friend stand in a
 [solo area](#solo-areas). Your friend's down notice waits then too. Only the downed player's setting counts.
 
-Shared enemies do not run in [SBO Xion](../world/maps/sboxion.md). A co-op save takes their place there, so any member
+Shared enemies do not run in [SBO Xion](../world/maps/sboxion.md). A coop save takes their place there, so any member
 can be revived in it, host and pair or not. While another member stands in SBO Xion, its own respawn after a death
 waits 10 s so that a friend can revive you first. The death screen then reads
-`<name> can revive you. Otherwise you get up here in <n> s.` with the seconds left. With `coop xion recover off`, or
+`<name> can revive you. Otherwise you get up here in <n> s.` with the seconds left. With `sbo xion recover off`, or
 once its recovery stopped, no such respawn comes: the usual notice shows. After a revive there the death screen is
 told that its revival ended, so the game gives back the mouse cursor. This has not been tested in game yet.
 
-During a co-op Night Operation run this revive and its notices stand aside: with `revive=on` the run has its own
+During a coop Night Operation run this revive and its notices stand aside: with `revive=on` the run has its own
 revive, with the interact key and a 30 s limit (see [Down and revive](../online/modes/nightop.md#down-and-revive)). With
 `revive=off` a death there ends the run.
 
@@ -378,7 +380,7 @@ member in another zone gets nothing. This has not been tested in game yet.
   until the game restarts: `Other players' camp rests no longer reset your area until the game restarts. UE4SS.log
   says why.`
 - Each player's own `shared_world` counts. Off, your rests are not sent and other players' rests leave your area as it
-  is. Rests go between co-op saves only. Nothing is sent or reset in a [solo area](#solo-areas).
+  is. Rests go between coop saves only. Nothing is sent or reset in a [solo area](#solo-areas).
 - In a session of more than 2 players, a guest outside the pair has no shared fight in her game. Other players' rests
   do not reset her area yet.
 
@@ -416,8 +418,9 @@ no solo area, so no notice shows for her.
 
 ## Known limits
 
-- The friend's `<name> is down` notice does not know the downed player's `revive` setting, since no line carries it.
-  With `revive=off` on the downed side, standing next to them does nothing.
+- The friend's `<name> is down` notice does not read the `revive` rule of the downed side. In Coop both games play with
+  the host's value, so they agree once his rules line came. Before it, with `revive=off` on the downed side, standing
+  next to them does nothing.
 - On one map a shared enemy keeps one HP bar at any distance: the host's hits on an enemy 500 m from the guest lower
   her copy's HP too. Its death reaches her game only if she took part in its fight (`kill_credit`).
 - A boss fight that the guest starts alone can pair with the host's copy of that boss. Her boss then takes the HP of
@@ -440,12 +443,12 @@ no solo area, so no notice shows for her.
   rests do not reset her area. She gets no offer to go back after a death either.
 - Two rests of one zone within 30 s reset it once in each game.
 
-## Co-op saves
+## Coop saves
 
-On the title screen, once the on-screen UI has loaded (a few seconds), the mod asks whether to play on co-op copies of
+On the title screen, once the on-screen UI has loaded (a few seconds), the mod asks whether to play on coop copies of
 your saves, while the game uses your own saves (`auto_coop_save=ask`, the default). At the mod's first run the
 [guide](interface.md#guide) comes first.
-[INSTALL.md: Co-op saves](../../INSTALL.md#co-op-saves) lists the choices; [saves.md](saves.md#co-op-saves) has the files
+[INSTALL.md: Coop saves](../../INSTALL.md#coop-saves) lists the choices; [saves.md](saves.md#coop-saves) has the files
 and the rules.
 
 | Key | In the question |
@@ -456,40 +459,40 @@ and the rules.
 | Esc; B | Decide later (while the copies are made: no switch, the game stays on your own saves) |
 | Left click | The choice under the mouse |
 
-The question opens with Convert and play co-op (or Play co-op) selected. For 1 s after it shows, Enter, Space, A and a
+The question opens with Convert and play coop (or Play coop) selected. For 1 s after it shows, Enter, Space, A and a
 click do nothing, so a press meant for the title screen does not answer it; the arrows, Esc and B act at once. While
 the question shows, the game ignores its own keys and a dark shade over the screen takes the mouse, so neither reaches
 the title menu. The game gets its keys back 150 ms after the question closes. A controller the mod cannot read (see
 [Controller](interface.md#controller)) cannot answer it: after 60 s with no key, it closes as Decide later, and
 `auto_coop_save=always` or `off` skips it. Choosing Continue or Load Game before the question shows loads your own
-save; the question comes back at the next title screen. `coop ui reset` closes it as Decide later.
+save; the question comes back at the next title screen. `sbo ui reset` closes it as Decide later.
 
 A friend's invite accepted on the title screen waits until a save loads (`Invite held: joining once your save has
 loaded.`). The question then starts with `Your friend's invite waits until your save loads.` If you already answered
 Play solo normally or Decide later on that title screen, it asks once more when the invite comes.
 
 `auto_coop_save=always` makes the copies and switches to them at each title screen without asking; `off` turns the
-question and the automatic copies off. Options > Saves > Co-op saves changes it at once. The result shows as a notice in
-the feed (see [Notices](interface.md#notices)). While the game uses the co-op copies, the title screen shows `CO-OP SAVES` at the
+question and the automatic copies off. Options > Saves > Coop saves changes it at once. The result shows as a notice in
+the feed (see [Notices](interface.md#notices)). While the game uses the coop copies, the title screen shows `COOP SAVES` at the
 top right, whatever `auto_coop_save` says, and the question does not show.
 
-To go on with a co-op character alone, without the mod, type `coop saves export N M` twice within 10 s at the title: it
-backs up your `StellarBladeSave0M.sav`, then writes the co-op copy `StellarBladeCoop0N.sav` over it, unchanged. It
-refuses a co-op copy that still holds the mod's items (the two cut stimpacks, the Shock Bolt, Beta Seeds), has Shock
+To go on with a coop character alone, without the mod, type `sbo saves export N M` twice within 10 s at the title: it
+backs up your `StellarBladeSave0M.sav`, then writes the coop copy `StellarBladeCoop0N.sav` over it, unchanged. It
+refuses a coop copy that still holds the mod's items (the two cut stimpacks, the Shock Bolt, Beta Seeds), has Shock
 Bolts as the selected ammo, or names the cut Matrix XIII area as its map, its camp, its last full camp or its last
-simple camp, and `coop-link.log` says what to use up, sell or switch, or to rest at a full camp (one with a phone booth)
-outside the area. A co-op save that started New Game+ with any of these keeps them in a copy that playing does not
-change: the export keeps refusing it. It refuses a co-op copy that names an item of the
+simple camp, and `sbo-link.log` says what to use up, sell or switch, or to rest at a full camp (one with a phone booth)
+outside the area. A coop save that started New Game+ with any of these keeps them in a copy that playing does not
+change: the export keeps refusing it. It refuses a coop copy that names an item of the
 [team shop](../world/teamshop.md) (a name that starts with `SBOTeam_`) in an item name field (`ItemAlias`), which the
 inventory and a pickup left in the world use, or on a quick slot.
-Some co-op saves can never be exported, since the game keeps these names in the save for good. The refusal says so for
+Some coop saves can never be exported, since the game keeps these names in the save for good. The refusal says so for
 each: one that holds rows of the Matrix XIII area's zones (names that start with `DLC02_`, kept once it has played
 there), one that names Lily's quests A Second Signal or On Time ([world/lily-signal.md](../world/lily-signal.md)) and
 one that names a Matrix XIII record (`Records_MX13_...` or `Ach_Album_Unlock_MX13_...`). It also refuses a developer
 save that
-[`coop shortcut load`](../cutmenus/menus.md#loading-one-coop-shortcut-load) wrote in co-op slot 5 (`StellarBladeCoop04.sav`, so N is 4),
-played or not, since the developer's progress and cut items would land in your own save. The rules are in
-[saves.md](saves.md#co-op-saves). The export has not been tested in game yet.
+[`sbo shortcut load`](../cutmenus/menus.md#loading-one-sbo-shortcut-load) wrote in coop slot 5
+(`StellarBladeCoop04.sav`, so N is 4), played or not, since the developer's progress and cut items would land in your
+own save. The rules are in [saves.md](saves.md#coop-saves). The export has not been tested in game yet.
 
 ## Synced photo mode
 
@@ -498,23 +501,23 @@ until the photographer leaves photo mode. The paused player can open the pause m
 so both of you can pose for one shot. With both in photo mode, each game resumes only when both have left. The pause is
 the game's own pause, held in memory only, and nothing is saved. This has not been tested in game yet.
 
-- Both PCs need `photo_sync=both` (the default) in [coop-settings.txt](settings.md#coop-settingstxt). `notice` on either PC gives
-  a notice and no pause. `off` gives neither.
+- Both PCs need `photo_sync=both` (the default) in [sbo-settings.txt](settings.md#sbo-settingstxt). `notice` on either
+  PC gives a notice and no pause. `off` gives neither.
 - Selfie mode gives a notice only, because the game itself does not pause in selfie mode.
 - The pause ends when the photographer leaves photo mode, when the connection is lost (after 10 s; it comes back if
-  they are still in photo mode when they return), when either of you leaves (F8), with `coop off`, and after
+  they are still in photo mode when they return), when either of you leaves (F8), with `sbo off`, and after
   `photo_freeze_max` seconds (10 min by default) until the photographer's next photo session.
 - During your own photo or selfie mode, the mod's screen is hidden (the feed, the menu, the partner HUD), and notices
   wait until it ends, then show above EVE. Your friend's ghost stays in the shot unless `photo_ghost=off`, and its name
   tag too unless `photo_name_tag=off`.
 - The pause works on game build 26123051 only. On another build, or after a fault (`photo pause off: ...` in the log),
   photo sync gives notices only.
-- `coop freeze <seconds>` (1 to 3600) holds the same pause in your game alone, so you can test it without a friend.
-  `coop freeze off` ends it, and so does a load.
+- `sbo freeze <seconds>` (1 to 3600) holds the same pause in your game alone, so you can test it without a friend.
+  `sbo freeze off` ends it, and so does a load.
 
 ### Photo mode pause (experimental)
 
-Options > Photo mode > Photo mode pause (experimental), or `photo_pause` in `coop-settings.txt`, changes how your own
+Options > Photo mode > Photo mode pause (experimental), or `photo_pause` in `sbo-settings.txt`, changes how your own
 photo mode stops your game:
 
 - Full (`full`, the default): the game's own pause. Nothing moves while you take photos, as without the mod.
@@ -526,8 +529,8 @@ photo mode stops your game:
 
 The mod sets the game's console variable `SB.PhotoMode.PauseMethod` (0 for Full, 1 for Scenery live), and only when it
 differs from the setting. The game reads it each time photo mode opens, so a change applies from your next photo mode.
-`coop off` sets it back to 0 when it can: during a load there is no player controller to set it with, and the log then
-says `photo pause: no player controller at coop off`. Whether the game keeps the value after it exits has not been
+`sbo off` sets it back to 0 when it can: during a load there is no player controller to set it with, and the log then
+says `photo pause: no player controller at sbo off`. Whether the game keeps the value after it exits has not been
 checked, so choose Full before you remove the mod. The setting does not change your friend's game, and the synced photo
 pause above works the same with both values.
 
@@ -535,7 +538,7 @@ pause above works the same with both values.
 
 While a cutscene plays in the host's game and both EVEs are on one map, the guest's game holds the same pause as photo
 sync, and the guest sees `<host> is watching a cutscene. Your game waits until it ends.` once per pause. The pause ends
-when the cutscene ends, and otherwise as the photo pause does (connection lost, F8, `coop off` or `photo_freeze_max`).
+when the cutscene ends, and otherwise as the photo pause does (connection lost, F8, `sbo off` or `photo_freeze_max`).
 It works with any `photo_sync` value. `cutscene_wait=off` (Options > Session > Wait for host cutscenes) keeps the
 guest's game running. Only the host's cutscenes pause the other game.
 
@@ -547,15 +550,15 @@ watches it instead of waiting. The cutscene wait covers the scenes her game cann
 
 ## Shared quests (experimental)
 
-Shared quests carry the quest steps that the host and the guest make together into the guest's co-op save. They are
-on by default and have not been tested in game yet. Back up your saves before you play a co-op save with them on
+Shared quests carry the quest steps that the host and the guest make together into the guest's coop save. They are
+on by default and have not been tested in game yet. Back up your saves before you play a coop save with them on
 (see [saves.md](saves.md)), and keep Steam Cloud off.
 
-They run while a friend is linked, both players play a co-op save and both have them on: Options > Saves > Shared
-quests (experimental) in the co-op menu, or `shared_quests=on` in [coop-settings.txt](settings.md#coop-settingstxt). The row asks
-`coop quests on` or `coop quests off` at once, and with the setting on the mod asks `coop quests on` by itself once a
-load. In an online session of more than 2 players, they run between the host and each guest. Steps go from the host
-to the guest, except a step the guest makes first (see below). Four times a second the
+They run while a friend is linked, both players play a coop save and both have them on: Options > Saves > Shared
+quests (experimental) in the SBO menu, or `shared_quests=on` in [sbo-settings.txt](settings.md#sbo-settingstxt). The
+row asks `sbo quests on` or `sbo quests off` at once, and with the setting on the mod asks `sbo quests on` by itself
+once a load. In a Coop session of more than 2 players, they run between the host and each guest. Steps go from the
+host to the guest, except a step the guest makes first (see below). Four times a second the
 host's game reads its own quests, and when an Epic, Sub or Request quest moves (the quest starts, one of its tasks is
 done, or a group of its tasks ends), it sends that quest's state to the guest. Her game makes the same step through
 the game's own quest functions, at most one step every 250 ms, when both of these hold:
@@ -573,7 +576,7 @@ her. She gets one notice, `You are behind <name> on <quest>. Finish it in your o
 that quest herself; once her quest stands where the host's stands, the next step made together is shared again.
 
 A step the guest makes first goes the other way. When her quest stood where the host's last quest line stood and she
-stands in his zone, her game sends the step to the host's, which makes it in his co-op save through the same quest
+stands in his zone, her game sends the step to the host's, which makes it in his coop save through the same quest
 functions. Kill steps, item steps, steps that move the player and quests the host never shares are not sent. His game
 makes her step once he is in game with no cutscene playing and the game not paused. Up to 16 of her steps wait for
 that. A load on his side drops them. This is part of shared quests: it needs `shared_quests` on, whatever
@@ -586,18 +589,18 @@ Some steps wait in her game:
 - A step whose scenes or events act in another zone waits until she stands in one of the zones they act in:
   `<name>'s step on <quest> waits until you reach <zone>.`
 - A kill step waits until her own copy of the task is done: she kills the target, or a shared enemy dies in both games
-  (`<quest> waits until you kill its target yourself. coop quests force <number> skips that step.`). A forced kill
+  (`<quest> waits until you kill its target yourself. sbo quests force <number> skips that step.`). A forced kill
   step leaves the target alive in her world.
 - A task that stands for an item waits until she picks the item up in her own game. No notice comes for it;
-  `coop quests status` shows `waits for your own pickup`.
+  `sbo quests status` shows `waits for your own pickup`.
 - A Request the host accepted is accepted on her board too once her board offers it. Its tasks follow the host's,
   except a task that stands for an item. Then it waits until she hands it in at her own request board, where her game
   gives her the reward and takes the delivered items (`<quest> is ready: hand it in at your request board.`).
 - A step that the game's tables cannot place in a zone, and that the host's game did not see happen, waits too. She
   plays it herself or forces it.
 
-`coop quests force <number>` makes, where she stands, the step that quest holds for a kill or for a place the tables
-cannot give. The number is the one in the kill notice and in `coop quests status`. The command is sent only when typed
+`sbo quests force <number>` makes, where she stands, the step that quest holds for a kill or for a place the tables
+cannot give. The number is the one in the kill notice and in `sbo quests status`. The command is sent only when typed
 twice for the same quest within 10 s, because the game may then unlock that quest's trophies. A step that waits for its
 zone, a step that waits for her own pickup, a Request at her board and a quest the host moved without her cannot be
 forced.
@@ -613,32 +616,32 @@ a quest by its table name, such as `Quest_Sub_017`.
 
 When her side comes on, the host sends the state of every quest it moved while linked with her, and only those: steps
 from the host's solo play are not sent. Nothing is undone in either game when the session ends; the steps her game made
-stay in her co-op save once the game saves. Each player's saved world (opened doors, supply boxes, enemies killed for
+stay in her coop save once the game saves. Each player's saved world (opened doors, supply boxes, enemies killed for
 good) stays their own, so an enemy the host killed out of her sight is still alive in her world. Both saves should be
 on the same New Game Plus cycle: other cycles have not been tested. A notice says when they differ (see
 [Known limits](#known-limits)).
 
-Each co-op slot keeps a record beside it in your save folder, `StellarCoopQuests0N.txt` (N the slot), which notes the
+Each coop slot keeps a record beside it in your save folder, `StellarCoopQuests0N.txt` (N the slot), which notes the
 steps shared with each friend, as host and as guest. It is a text file, which Steam Cloud does not sync. Without it,
 sharing goes on from where both games stand.
 
-`coop quests status` answers with the `quests=` line and writes the whole status into `UE4SS.log` as
+`sbo quests status` answers with the `quests=` line and writes the whole status into `UE4SS.log` as
 `quests_status=<n> ...` lines: the role, the zone, how many steps her game made and how many the game refused, and for
 each quest that waits, why (`waits for its zone <zone>`, `waits for your own kill`, `waits for your own pickup`,
 `hand it in at your board`, `not on your board yet`, `unseen by the host`, `behind the host, not shared`, `ahead of
 the host`), with the quest's number.
-`coop-quests.log` in the mod folder logs each step the host sends, each step her game made, held or refused with the
+`sbo-quests.log` in the mod folder logs each step the host sends, each step her game made, held or refused with the
 events it starts, and each snapshot. Its stats line each minute counts the quests tracked, the steps made and refused,
 the holds by reason and the quests ahead, with the mean and longest time of a pass in microseconds.
 
-- `quests=off`: not asked, or `coop quests off`.
-- `quests=waiting mode=on why=friend`: no friend linked. `why=save`: this game does not play a co-op save (a notice
+- `quests=off`: not asked, or `sbo quests off`.
+- `quests=waiting mode=on why=friend`: no friend linked. `why=save`: this game does not play a coop save (a notice
   says so once one of your own saves is loaded). `why=game`: the game's world or quest data is not loaded yet.
 - `quests=on mode=on role=<host|guest> partner=<on|off>`: running; `partner=off` while your friend's side is off.
 - `quests=stopped`: stopped for this run after an error; the ghost, the link and shared enemies go on.
 
-To test alone on a co-op save, `coop quests record` writes the host's side of your play to `coop-quests-record.txt` in
-the mod folder, at most once a second. Load another co-op save whose quests stand before those steps (the load ends the
-recording, and the file keeps it), then `coop quests replay` plays the recording into it as the guest's side: each step
-goes once you stand in the zone where it was recorded. Loading another save ends a replay too. `coop quests probe` only
-reads: it logs what it finds of your quests in `coop-quests.log` and makes no step. `coop quests off` ends any of them.
+To test alone on a coop save, `sbo quests record` writes the host's side of your play to `sbo-quests-record.txt` in
+the mod folder, at most once a second. Load another coop save whose quests stand before those steps (the load ends the
+recording, and the file keeps it), then `sbo quests replay` plays the recording into it as the guest's side: each step
+goes once you stand in the zone where it was recorded. Loading another save ends a replay too. `sbo quests probe` only
+reads: it logs what it finds of your quests in `sbo-quests.log` and makes no step. `sbo quests off` ends any of them.

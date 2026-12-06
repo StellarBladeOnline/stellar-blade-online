@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- What gun mode looks up, over a fake UE4SS (fake.lua) that counts its engine calls: UE4SS 3.0.1's StaticFindObject
 -- and FindAllOf walk the object array, FindFirstOf too. Each case counts the finds of one walk that luke's gun mode
 -- made each frame, each round or at each rifle out. It fails when that walk comes back.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Fake=dofile('tests/lua/fight/gunmode/fake.lua')
 -- The laser sight needs Niagara's objects, which the fake lacks: here a laser that draws nothing.
 package.loaded['fight.gunmode.laser']=function() return function() end,function() end end
@@ -204,7 +204,7 @@ end
 --    the system on its frame.
 do
     local Keep=require('core.keep')
-    local src=assert(io.open('mod/StellarCoop/Scripts/fight/gunmode/laser.lua')):read('a')
+    local src=assert(io.open('mod/StellarBladeOnline/Scripts/fight/gunmode/laser.lua')):read('a')
     local base=assert(src:match("local base='([^']+)'"),'laser.lua names its assets\' folder')
     local want,wanted=Keep.want,{}
     Keep.want=function(paths) for _,p in ipairs(paths) do wanted[p]=true end end

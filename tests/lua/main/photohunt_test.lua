@@ -1,8 +1,8 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- The photo hunt's wiring through main.lua: its round on the link, with os.time as its clock, [PH] log lines, coop
--- photohunt on the round, and its records file. coop-records.txt in the mod folder is read and written through
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- The photo hunt's wiring through main.lua: its round on the link, with os.time as its clock, [PH] log lines, sbo
+-- photohunt on the round, and its records file. sbo-records.txt in the mod folder is read and written through
 -- core/link.lua's files: no file, the .tmp write, a round that beats the best or not, a failed write, a refused
 -- rename, the write in place, a file that cannot be opened. The other lines of the file stay.
 dofile('tests/lua/main/fixture.lua')
@@ -15,15 +15,15 @@ Board.new=function(opts) b=opts; return board_new(opts) end -- The screens main.
 load_main(true)
 assert(o and o.clock==os.time and o.link==fake_link,'Built on the link')
 o.log('hello')
-assert(printed[#printed]=='[StellarCoop][PH] hello\n',printed[#printed])
-coop('photohunt')
+assert(printed[#printed]=='[SBO][PH] hello\n',printed[#printed])
+sbo('photohunt')
 assert(printed[#printed]:find('photohunt: no photo hunt yet',1,true),printed[#printed])
-local P='mod/StellarCoop\\coop-records.txt'
--- No file: a first best, written through coop-records.txt.tmp with the challenges' header line.
+local P='mod/StellarBladeOnline\\sbo-records.txt'
+-- No file: a first best, written through sbo-records.txt.tmp with the challenges' header line.
 assert(o.record('Xion',2,140)==true and nr.read==P and nr.wrote[1]==P..'.tmp' and disk.files[P..'.tmp']==nil)
-assert(disk.files[P]=='# StellarCoop: your best challenge runs on this PC (score and seconds).\nbest_photohunt_xion=2 140\n',
+assert(disk.files[P]=='# SBO: your best challenge runs on this PC (score and seconds).\nbest_photohunt_xion=2 140\n',
     disk.files[P])
-assert(printed[#printed]=='[StellarCoop][PH] new best in Xion: 2 points, last at 140 s\n',printed[#printed])
+assert(printed[#printed]=='[SBO][PH] new best in Xion: 2 points, last at 140 s\n',printed[#printed])
 -- Fewer points, or the same points in more seconds: no record. More points, or the same in fewer seconds: a record.
 -- Another world is another key. The other lines stay.
 disk.files[P]='best_fish_10=138 1\nbest_photohunt_xion=2 140\n'
@@ -36,13 +36,13 @@ assert(disk.files[P]=='best_fish_10=138 1\nbest_photohunt_xion=2 139\nbest_photo
 local was=disk.files[P]
 disk.fail[P..'.tmp']='write'
 assert(not o.record('Xion',3,100) and disk.files[P]==was)
-assert(printed[#printed]=='[StellarCoop][PH] record not written: '..P..'.tmp\n',printed[#printed])
+assert(printed[#printed]=='[SBO][PH] record not written: '..P..'.tmp\n',printed[#printed])
 disk.fail[P..'.tmp']='rename'
 local files=package.loaded['core.link'].files
 local remove=files.remove
 files.remove=function() return nil,'in use',13 end
 assert(not o.record('Xion',3,100) and disk.files[P]==was)
-assert(printed[#printed]=='[StellarCoop][PH] record not written: '..P..'\n',printed[#printed])
+assert(printed[#printed]=='[SBO][PH] record not written: '..P..'\n',printed[#printed])
 files.remove=remove
 -- The rename refused once the old file went: written in place.
 assert(o.record('Xion',3,100)==true and disk.files[P]:find('\nbest_photohunt_xion=3 100\n',1,true))
@@ -57,8 +57,8 @@ assert(disk.files[P]:find('\nbest_photohunt_xion=3 100\n',1,true))
 -- side, which arms the native part at GO with the three targets' FNames, then its screens (online/modes/photohunt/
 -- ui/board.lua, built on the kit's hud step: the start and Camera notices in the menu's words, the card each pass,
 -- hidden on the title screen); a valid photo in the engine line makes the host's own claim and its board line, with
--- the shot's words once the selfie mode closes; coop off ends the round with no line and no ask after it: it takes the
--- ask back and hides the card; the pass line is guarded; photohunt=off and a save that is not a co-op one refuse the
+-- the shot's words once the selfie mode closes; sbo off ends the round with no line and no ask after it: it takes the
+-- ask back and hides the card; the pass line is guarded; photohunt=off and a save that is not a coop one refuse the
 -- host's start. The screens name us by our Steam name and a member by hers. The game side's notices reach the screen:
 -- a fault answer to the round's ask says the photo checks stopped.
 local T=1000
@@ -85,7 +85,7 @@ local member=fake_link.member
 link_me,fake_link.member='Me',function(id) return id=='2002' and {id='2002',name='P2'} or nil end
 assert(b.name('1001')=='Me' and b.name('2002')=='P2' and b.name('3003')==nil,'Our Steam name, then a member\'s')
 link_me,fake_link.member=nil,member
-coop('photohunt','start','1')
+sbo('photohunt','start','1')
 assert(round.round().phase=='play' and fake_link.modes[#fake_link.modes]:find('^photohunt go %d+ 1 Xion %w+,%w+,%w+ 1001,2002$'),
     tostring(fake_link.modes[#fake_link.modes]))
 -- A notice said: on the screen's notice line, or in the chat feed once the kit is up.
@@ -105,7 +105,7 @@ end
 loops[2].f() -- In the countdown: no ask.
 assert(arms()==0)
 assert(kit_shown.photohunt==true and not kit_shown.photohunt_result,'The pass ticks the screens: the card')
-Where.world=function() return false,true end -- The title screen: the co-op saves' badge takes the card's place.
+Where.world=function() return false,true end -- The title screen: the coop saves' badge takes the card's place.
 loops[2].f()
 assert(kit_shown.photohunt==false,'Hidden on the title screen')
 Where.world=function() return true,false end
@@ -130,9 +130,9 @@ assert(told(first..' counts: 1 point.'),'Said once the selfie mode closed')
 loops[2].f()
 assert(fake_link.modes[#fake_link.modes]:find('^photohunt board %d+ 1001:0,0:0,0:0$'),fake_link.modes[#fake_link.modes])
 local lines=#fake_link.modes
-coop('off')
-assert(round.round().phase=='over' and round.round().why=='coop off' and #fake_link.modes==lines,'No line')
-assert(kit_shown.photohunt==false,'coop off hides the card')
+sbo('off')
+assert(round.round().phase=='over' and round.round().why=='sbo off' and #fake_link.modes==lines,'No line')
+assert(kit_shown.photohunt==false,'sbo off hides the card')
 local back=false
 for i=#asked,1,-1 do
     if asked[i]:find('^photohunt %d+ ') then break end
@@ -142,7 +142,7 @@ assert(back,'The ask taken back, before the native part goes off')
 local after=#asked
 T=T+1
 loops[2].f()
-assert(#asked==after,'No pass and no ask after coop off')
+assert(#asked==after,'No pass and no ask after sbo off')
 -- Guarded: a tick that raises is logged once and the loop goes on.
 load_main(true)
 round.tick=function() error('boom',0) end
@@ -152,14 +152,14 @@ local errors=0
 local ERROR='photohunt: error (logged once until the mod reloads; the other modules go on): boom'
 for _,l in ipairs(printed) do if l:find(ERROR,1,true) then errors=errors+1 end end
 assert(errors==1,'Logged once')
--- The photohunt setting and the co-op save check reach the round through main.lua: each refuses the host's start.
+-- The photohunt setting and the coop save check reach the round through main.lua: each refuses the host's start.
 settings_text='photohunt=off\n'
 load_main(true)
 assert(select(2,round.start('1'))=='off','photohunt=off from the settings')
 settings_text=''
 load_main(true)
 status_text=status_text:gsub('slot=coop ','slot=normal ')
-assert(select(2,round.start('1'))=='slot','Off a co-op save')
+assert(select(2,round.start('1'))=='slot','Off a coop save')
 status_text=status_text:gsub('slot=normal ','slot=coop ')
 assert(round.start('1'),'Both hold: it starts')
 T=T+5 -- GO: the ask, then a fault answer to it.

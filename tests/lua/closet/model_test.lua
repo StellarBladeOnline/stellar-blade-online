@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The menu's data model (closet/ui/model.lua): tabs, rows, tiles and the pure choice edits.
 local run = dofile('tests/lua/closet/run.lua')
 package.loaded.UEHelpers = {GetPlayer = function() return nil end} -- dress.lua needs it to load
@@ -233,7 +233,7 @@ local tests = {
         ok(good, why)
     end,
 
-    -- With pictures (coop closet thumbs given), Clear preview pictures is the row before Reset Stellar Closet.
+    -- With pictures (sbo closet thumbs given), Clear preview pictures is the row before Reset Stellar Closet.
     clear_preview_pictures_comes_before_reset = function()
         local rows = Model.new({slots = Slots, fits = Fits, installed = function() return true end, pictures = true})
             .rows('full')

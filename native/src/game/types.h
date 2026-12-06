@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The shared fight's types around Engine (fight/enemies/engine.h): the pair table and stream flags for the game thread,
 // the job SB's logic thread runs, its counts and snapshot, the logic actors a turn reads, and the ring queues.
 #pragma once
@@ -25,7 +25,7 @@
 #include "game/pvp.h"        // pvp::Counts: the PvP test's counts
 #include "game/memory.h"      // kImageBase, kGlobalsBlock, plausible, get
 
-namespace coop::fight {
+namespace sbo::fight {
 
 using game::kImageBase;
 using game::plausible;
@@ -559,6 +559,6 @@ private:
 };
 
 constexpr size_t kMail = 128; // Lines or events each way between two hand-overs; more are lost (counted).
-constexpr size_t kProbeTold = kMail / 4; // coop fight spawn probe's verdicts a census.
+constexpr size_t kProbeTold = kMail / 4; // sbo fight spawn probe's verdicts a census.
 
-} // namespace coop::fight
+} // namespace sbo::fight

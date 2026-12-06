@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/sp/assets/pack.py on a fake game folder with 7-Zip faked: the files it takes, the ones it refuses, the
 sbo-assets.lua stamp, the 7z switches and the check of the archive's list. Nothing runs 7-Zip.
 Run: python3 tests/tools/sp_assets_pack_test.py"""

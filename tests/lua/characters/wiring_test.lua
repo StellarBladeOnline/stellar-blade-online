@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The characters' wiring (characters/wiring.lua) with the Steam link: M.characters.tick runs wear's tick, then the
 -- stage's; M.characters.stop gives EVE's look back on the menu stage, then leaves it, then runs wear's stop; the stage's
--- DLL calls go through package.loadlib on the mod folder's StellarCoop.dll; a new Lua load whose first tick finds the
--- stage still entered leaves it. The character creator's export, uses, guards and its place in the tick and the stop.
--- Each part of the tick runs in its own M.guarded: an error in the stage's still runs the creator's. A refused open
--- from the Online page says its ui/text notice.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- DLL calls go through package.loadlib on the mod folder's StellarBladeOnline.dll; a new Lua load whose first tick
+-- finds the stage still entered leaves it. The character creator's export, uses, guards and its place in the tick and
+-- the stop. Each part of the tick runs in its own M.guarded: an error in the stage's still runs the creator's. A
+-- refused open from the Online page says its ui/text notice.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={GetPlayer=function() return nil end}
 local order={}
 local Wear=require('characters.wear')
@@ -30,7 +30,7 @@ local answer={state=1,leave=6}
 local dlls,raise,errors={},nil,{}
 package.loadlib=function(dll,name)
     dlls[#dlls+1]=dll
-    local which=name:match('^coop_stage_(%a+)$')
+    local which=name:match('^sbo_stage_(%a+)$')
     if not which then return nil,'not exported' end
     return function(...)
         assert(select('#',...)==8,name..': 8 arguments')
@@ -43,7 +43,7 @@ local function store() return {save=function() return true end,load=function() e
 local function wired()
     order={}
     -- main/frame.lua's M.guarded: the error's name in errors, nothing given back.
-    local M={off_modules={},folder='C:\\SB\\Mods\\StellarCoop',print=function() end,tell=function() end,
+    local M={off_modules={},folder='C:\\SB\\Mods\\StellarBladeOnline',print=function() end,tell=function() end,
         guarded=function(name,f,...)
             local ok,a,b=pcall(f,...)
             if ok then return a,b end
@@ -57,15 +57,15 @@ end
 local M=wired()
 M.characters.tick()
 assert(table.concat(order,',')=='wear tick,state,leave',table.concat(order,','))
-assert(dlls[1]=='C:\\SB\\Mods\\StellarCoop\\StellarCoop.dll',tostring(dlls[1]))
+assert(dlls[1]=='C:\\SB\\Mods\\StellarBladeOnline\\StellarBladeOnline.dll',tostring(dlls[1]))
 order={}
 M.characters.tick()
 assert(table.concat(order,',')=='wear tick','Left: wear tick only')
--- coop off: EVE's look back on the stage, the leave, then wear's stop.
+-- sbo off: EVE's look back on the stage, the leave, then wear's stop.
 M=wired()
 M.characters.stop()
 assert(table.concat(order,',')=='restore,leave,wear stop',table.concat(order,','))
--- A leave answered wait at coop off: wear's stop still runs (the DLL's coop_tick finishes the leave).
+-- A leave answered wait at sbo off: wear's stop still runs (the DLL's sbo_tick finishes the leave).
 answer.leave=7
 M=wired()
 M.characters.stop()
@@ -162,7 +162,7 @@ assert(ok and C.is_open() and holder=='character_creator',tostring(line))
 M.off_modules['online.lobby']=nil; held=false
 -- The title's creator (online.entry's title stage): refused while the in-game one is open or off the title; open, its
 -- stage enter goes to the flow's ask, never to the DLL's stage; its close hands nil to done; release gives the stage
--- back to the DLL's: the in-game creator enters through coop_stage_enter again.
+-- back to the DLL's: the in-game creator enters through sbo_stage_enter again.
 local T=M.character_title
 local asked,got={},'none'
 local function topen(at_title)
@@ -192,7 +192,7 @@ assert(asked[#asked]=='leave','The close leaves through the flow')
 assert(T.release())
 order={}
 ok,line=C.open(2)
-assert(ok and table.concat(order,','):find('enter'),'In game: coop_stage_enter again: '..table.concat(order,','))
+assert(ok and table.concat(order,','):find('enter'),'In game: sbo_stage_enter again: '..table.concat(order,','))
 M.character_creator={tick=function() order[#order+1]='creator tick' end,
     stop=function() order[#order+1]='creator stop' end}
 order={}
@@ -239,7 +239,7 @@ M.characters.tick(); M.characters.tick()
 assert(table.concat(looks,',')=='0,17,17,0',table.concat(looks,','))
 M.character_creator=C
 C.stop()
-assert(not C.is_open() and holder==nil,'coop off: closed, the input given back')
+assert(not C.is_open() and holder==nil,'sbo off: closed, the input given back')
 -- The Online page's row (character_block, main/input.lua lists it): the stored pick's name, EVE when none is stored.
 -- Its press answers ok and a function, run once SB's menu closed: the creator on its Character tab. A refused open
 -- says its why on screen.

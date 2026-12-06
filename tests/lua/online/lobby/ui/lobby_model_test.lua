@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The lobby screens' model: the lobby menu's rows, actions, status and members by state, the mode rows, the score
 -- attack's Challenge row and the Doro race's Track row, the cursor, the settings rows of both tabs and the countdown's
 -- resync.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local M=require('online.lobby.ui.lobby_model')
 local function ids(v) local t={} for i,r in ipairs(v.rows) do t[i]=r.id..(r.locked and '*' or '') end return table.concat(t,',') end
 local me={id='76561198000000002',name='Eve'}
@@ -38,7 +38,7 @@ assert(ids(code)=='ffa*,scoreattack*,race*,more*,code,cancel,room,settings,leave
     and M.act(code,'code').copy)
 local joined=M.view({match={state='open',mode='ffa',members=2,limit=8},role='guest',me=me,last='join',now=0})
 assert(ids(joined)=='ffa*,scoreattack*,race*,more*,cancel,room,settings,leave')
--- An online session: its member count over its host's max_players (limit), over 4 (the most) while it is not known.
+-- A Coop session: its member count over its host's max_players (limit), over 4 (the most) while it is not known.
 local coop=M.view({role='guest',me=me,now=0})
 assert(coop.state=='code' and coop.status.key=='status.private' and coop.status.args[1]==1 and coop.status.args[2]==4)
 coop=M.view({role='guest',me=me,limit=2,now=0})
@@ -235,4 +235,14 @@ for _,row in ipairs(sbo) do assert(not row.locked) end
 in_o.settings=nil
 sbo=M.settings(M.view(in_o),'sbo',in_o)
 assert(sbo[2].value=='on' and sbo[8].value=='game' and sbo[9].value=='on')
+-- online_no_setting_rows: in Online no setting row (chat, display), the mute rows and the report stay; with nobody to
+-- mute no chat header either.
+in_o.online=true
+sbo=M.settings(M.view(in_o),'sbo',in_o)
+assert(keys(sbo)=='head:chat,mute,mute,mute,mute,head:help,report',keys(sbo))
+local members=in_o.members
+in_o.members={members[5]}
+sbo=M.settings(M.view(in_o),'sbo',in_o)
+assert(keys(sbo)=='head:help,report',keys(sbo))
+in_o.members,in_o.online=members,nil
 print('lobby_model_test ok')

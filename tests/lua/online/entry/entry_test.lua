@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The online entry (online/entry/entry.lua) over a fake engine: nothing away from the title; at the title the classes
 -- once a visit (waiting for a pawn), the hooks once a Lua load once the classes are in memory (every 4th pass), the
 -- menu looked up once a second until found (10 looks at most) and ShortCut shown; RefreshMenuItem shows it again;
@@ -8,8 +8,9 @@
 -- without one, logged with the later notice and nothing
 -- else; the visit's counts at its end; off() and stop() silence the hooks and the tick; stop collapses ShortCut it
 -- showed; the newestsave= line once a stay in SBO Xion, or the older-DLL line after WAIT passes; a raising engine
--- call costs one log line and never raises out.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- call costs one log line and never raises out. A left click on the shown ShortCut under the mouse accepts it once, a
+-- PressAccept less than SAME s from it being the same accept.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Entry=require('online.entry.entry')
 
 local lines,hooks,said={},{},0
@@ -44,6 +45,7 @@ function E.show(w,text)
     w.vis,w.text=0,text
 end
 function E.hide(w) w.vis=1 end
+function E.hovered(w) return w.hovered==true end
 function E.gamepad() if env.raise=='pad' then error('no library') end return env.pad end
 function E.classes()
     return {pc='SBLobbyPlayerController /Script/SB.X',pawn=env.pawn,mode='SBLobbyGameMode /Script/SB.SBLobbyGameMode',
@@ -224,12 +226,82 @@ do
     assert(opened==2)
 end
 
--- coop off: ShortCut collapsed again; nothing after.
+-- Left clicks (o.clicks, read each title pass): an accept only with ShortCut shown under the mouse, at the title, the
+-- flow not open; presses at other times are dropped; a click and a PressAccept less than SAME s apart are one accept
+-- (either order); a click elsewhere is said once a visit; no count is said once a load.
+do
+    local l5,h5,opened,now,busy,title,presses={},{},0,10,false,true,0
+    env.raise,env.ready=nil,true
+    button.vis,button.hovered=1,true
+    local g=Entry.new({log=function(l) l5[#l5+1]=l end,engine=E,hook=function(p,cb) h5[p]=cb end,
+        title=function() return title end,map=function() end,status=function() return '' end,
+        off=function() return false end,text=function() return 'Online' end,later=function() error('no notice') end,
+        accept=function() opened=opened+1; return true end,busy=function() return busy end,
+        clicks=function() local n=presses; presses=0; return n end,clock=function() return now end})
+    local function click(n) presses=presses+(n or 1); now=now+1; g.tick() end
+    env.menu=nil
+    presses=2
+    for _=1,5 do g.tick() end
+    assert(button.vis==1 and opened==0 and presses==0,'Presses before ShortCut shows: dropped')
+    env.menu=set
+    for _=1,3 do g.tick() end -- Pass 8: shown.
+    assert(button.vis==0 and opened==0)
+    button.hovered=false
+    click(); click()
+    assert(opened==0)
+    local said=0
+    for _,l in ipairs(l5) do if l=='entry: a click at the title, not on Online (said once a visit)' then said=said+1 end end
+    assert(said==1,table.concat(l5,'|'))
+    button.hovered=true
+    click(2)
+    assert(opened==1 and l5[#l5]=='entry: Online accepted: the Online flow opens'
+        and l5[#l5-1]=='entry: click on WB_Lobby_Menu_Btn_ShortCut (the Online entry)',table.concat(l5,'|'))
+    now=now+0.2
+    h5.event(button,'PressAccept')
+    assert(opened==1 and l5[#l5]=='entry: Online accepted by event 0.20 s after the click: the same accept (dropped)',
+        l5[#l5])
+    now=now+1
+    h5.event(button,'PressAccept')
+    assert(opened==2)
+    presses=1; now=now+0.1; g.tick()
+    assert(opened==2 and l5[#l5]:find('Online accepted by click 0.10 s after the event',1,true),l5[#l5])
+    busy=true
+    click()
+    assert(opened==2 and presses==0,'The flow open: its clicks are dropped')
+    busy=false
+    g.tick()
+    assert(opened==2,'Not kept for after the flow')
+    click()
+    assert(opened==3)
+    button.vis=1
+    click()
+    assert(opened==3,'ShortCut not shown: no accept')
+    button.vis=0
+    title=false
+    click()
+    assert(opened==3 and presses==1,'Away from the title: not read')
+    title=true
+    button.hovered=false
+end
+-- No count (the closet module off): said once, nothing else.
+do
+    local l6,n6={},0
+    local g=Entry.new({log=function(l) l6[#l6+1]=l end,engine=E,hook=function() end,
+        title=function() return true end,map=function() end,status=function() return '' end,
+        off=function() return false end,text=function() return 'Online' end,later=function() end,
+        accept=function() n6=n6+1; return true end,clicks=function() return nil end})
+    for _=1,20 do g.tick() end
+    local c=0
+    for _,l in ipairs(l6) do if l:find('entry: no left click count',1,true) then c=c+1 end end
+    assert(c==1 and n6==0,table.concat(l6,'|'))
+end
+
+-- sbo off: ShortCut collapsed again; nothing after.
 st.title,st.map=true,nil
 passes(4)
 assert(button.vis==0)
 e.stop()
-assert(button.vis==1 and has('entry: coop off: ShortCut collapsed again'))
+assert(button.vis==1 and has('entry: sbo off: ShortCut collapsed again'))
 n=#lines
 hooks.event(button,'PressAccept'); hooks.refresh(set); passes(8)
 assert(#lines==n and button.vis==1 and said==1,'Stopped: silent')

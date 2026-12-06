@@ -1,16 +1,16 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The game side of a fishing tournament (online/modes/fishing/game.lua) on a fake round, status, clock and world: the
 -- fish table read from SB's two tables by row name (a missing row, a bad value, an ID of 0, points below 0, a shared ID
--- refused) and fish()'s sit outs (fishing=off, off a co-op save, a table that cannot be read, read once a Lua load);
+-- refused) and fish()'s sit outs (fishing=off, off a coop save, a table that cannot be read, read once a Lua load);
 -- the engine line's book answers; the asks once a second from GO, never with the number the engine line shows, again
 -- after a lost answer, one last ask at our end (after G.LOST when an answer is lost), then none; a catch before GO; the
 -- baseline taken again after a map change, a loading screen, a slot change and each none answer but unread, which keeps
 -- it, the answer of an ask sent before the event dropped; no ask while the world is not loaded; a fall or a missing
--- fish counting nothing; a jump of 3; a fish not in the table logged once and never sent; coop off, a round replaced
+-- fish counting nothing; a jump of 3; a fish not in the table logged once and never sent; sbo off, a round replaced
 -- and a round that ended.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local G=require('online.modes.fishing.game')
 local rows=require('online.modes.fishing.rows')
 
@@ -230,12 +230,12 @@ map='/game/art/bg/worldmap/level_p/f02'
 now=166; g.tick()
 assert(#asked==1,'No last ask: nothing to count it against')
 
--- coop off (the round's stop), a round replaced, a round that ended: no more asks.
+-- sbo off (the round's stop), a round replaced, a round that ended: no more asks.
 for _,case in ipairs({'stop','replaced','ended'}) do
     start()
     now=106; g.tick(); answer('9201:1'); g.tick() -- The baseline: the next ask is due a second later.
     local k=#asked
-    if case=='stop' then g.stop('coop off')
+    if case=='stop' then g.stop('sbo off')
     elseif case=='replaced' then cur={seed=8,minutes=1,go=100,phase='play'}
     else cur.phase='over' end
     now=107; g.tick()

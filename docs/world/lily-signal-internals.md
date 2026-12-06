@@ -3,7 +3,7 @@
 `world/maps/matrix13/quest/on_time.lua` starts a prologue quest of the mod's own in Phase 5, adds a choice to Lily's
 menu, starts a longer quest of the mod's own and plays three talks (player's side: [Lily's signal](lily-signal.md)).
 Nothing of it has run in game yet. It joins pieces that exist for other features: a rows batch through SB's AddRow, the
-select cache swap of Roxanne's choices, `coop scene`'s borrowed theater rows and `coop mxiii`'s camp travel.
+select cache swap of Roxanne's choices, `sbo scene`'s borrowed theater rows and `sbo mxiii`'s camp travel.
 
 ## The rows
 
@@ -33,12 +33,12 @@ select cache swap of Roxanne's choices, `coop scene`'s borrowed theater rows and
    - The native part knows 40 tables (RewardGroupTable the 40th), the 5 quest ones after the first 20; the signal
      request names those 5 only.
 2. When: only with the test pak, since nothing else uses the rows and AddRow on these tables has not run in game. At the
-   title while the game uses the co-op save files (`core/enemy.lua`'s `title_batch`, which
-   `world/maps/matrix13/level/travel.lua` uses too), so a co-op save that holds a quest finds its rows when it loads; in
-   game on a co-op save, once a Lua load, asked or, when already in, read back, also after a title batch that a shut
+   title while the game uses the coop save files (`core/enemy.lua`'s `title_batch`, which
+   `world/maps/matrix13/level/travel.lua` uses too), so a coop save that holds a quest finds its rows when it loads; in
+   game on a coop save, once a Lua load, asked or, when already in, read back, also after a title batch that a shut
    gate (`busy`, `net`, `unread`) refused at each try. Rows added in game come after the save loaded, too late for a
    quest it holds. Nothing else runs until the rows read back as written in that Lua load. The rows share the one SEH
-   latch of every batch, so a fault here would stop the Lion's, the shop's and `coop mxiii`'s batches for the run too;
+   latch of every batch, so a fault here would stop the Lion's, the shop's and `sbo mxiii`'s batches for the run too;
    the pak gate keeps that risk to players who can use the feature.
 3. Words: `world/maps/matrix13/quest/text.lua`'s lines (English and French there, the 21 other languages from
    `world/maps/matrix13/words.lua` by id) go into both quests' `TitleName_` and
@@ -53,9 +53,9 @@ select cache swap of Roxanne's choices, `coop scene`'s borrowed theater rows and
 ## The quests
 
 4. The quests' reads and asks: `story/quests/own.h` (free of Windows, tested against fake memory) runs on the game
-   thread every 250 ms on a co-op save until `coop off`, under its own SEH latch, with the shared quests' save-slot line
+   thread every 250 ms on a coop save until `sbo off`, under its own SEH latch, with the shared quests' save-slot line
    and offsets, but only from Lua's first signal request: `signal watch`, which Lua sends once a Lua load when the cheap
-   gates hold (a co-op save, solo, the test pak found, the rows read back). Before it, nothing calls SB's quest unit
+   gates hold (a coop save, solo, the test pak found, the rows read back). Before it, nothing calls SB's quest unit
    getter and the line reads `signalquest=unread`.
    - It reads the local player's quest unit (`FUN_141c5fad0`, called only once the world and the manager exist, never on
      SB's logic thread): the ID map through its allocation bits for 163, 164, 24 (Quest_Epic_11), 25 (Quest_Epic_12) and
@@ -72,7 +72,7 @@ select cache swap of Roxanne's choices, `coop scene`'s borrowed theater rows and
      `signalquest=` line gives the read and the last request's answer. The Steam wire protocol does not change: these
      are local requests from Lua.
 5. The prologue: once every gate below up to Quest_Sub_005 holds, Quest_Epic_11 reads group 3 (M04) in progress and
-   neither quest is held, Lua waits 5 s with the game unpaused and no game screen shown, reads `coop scene`'s
+   neither quest is held, Lua waits 5 s with the game unpaused and no game screen shown, reads `sbo scene`'s
    theater observers once (no cutscene of the game may play then), and asks `signal prologue`, once a Lua load. With
    the native part's `theater=` field (SB's own theater test) there is no walk; without it, as before.
 
@@ -82,7 +82,7 @@ select cache swap of Roxanne's choices, `coop scene`'s borrowed theater rows and
    come in order). Roxanne's keeps her two rows in her order; Lily's checks her eight (`TS_Xion_Lily_Choice_1` to `_8`)
    as a set, since the cache's order of them is not known, and installs a new array of nine: the borrowed row, then her
    eight as the entry held them. The glue keeps one state and SEH latch for each list (`lily on`, `lily off`, the
-   `lily=` line). Lua asks on while every gate holds, read in this order: a co-op save, solo, the test pak found, the
+   `lily=` line). Lua asks on while every gate holds, read in this order: a coop save, solo, the test pak found, the
    rows read back, the words written, the quest unit read, Quest_Epic_12 not in it, Quest_Sub_005 complete (`sub005=` 3
    or more), and either the prologue at its task (label 1, "The other signal") or "On Time" at M06's task (label 2,
    "About Matrix 13"); off as soon as one fails; a load (slot none or unknown) changes nothing. The choice box has six
@@ -96,7 +96,7 @@ select cache swap of Roxanne's choices, `coop scene`'s borrowed theater rows and
    slot). The talk is asked as soon as a theater of the game is seen (looked for every 0.5 s; the talk player then waits
    for its end), 0.5 s after a game screen closed, or 5 s after the pick when neither showed. After the prologue talk
    Lua asks `signal talked`, waits up to 15 s for the prologue to complete, then asks `signal acquire` and, once the
-   line reads `held`, calls `coop mxiii` (its co-op save check, the follow's guards, the test pak, the mxiii rows, the
+   line reads `held`, calls `sbo mxiii` (its coop save check, the follow's guards, the test pak, the mxiii rows, the
    travel). After the end talk Lua asks `signal tell`. A talk that does not play, a refused ask or a wait that runs out
    logs a `STOP:` line and the flow goes on.
 
@@ -122,18 +122,18 @@ select cache swap of Roxanne's choices, `coop scene`'s borrowed theater rows and
      again from its start 30 s later at the earliest; a scene that ends as none, failed (also an end before its last
      line) or cut is not marked. On the kit, a fight or a screen hides the group within a second, and the line it cut
      short shows again in full after.
-   - A load, a session, a main save, `coop off` or a pick at Lily drop the scene under way, unmarked, and all but the
+   - A load, a session, a main save, `sbo off` or a pick at Lily drop the scene under way, unmarked, and all but the
      pick also take Mila's body away.
    - `oblivion=true` lines need `oblivion=1` on the `signalquest=` line, which `story/quests/own.h` reads from
      Quest_Sub_030 (ID 69) the way it reads Quest_Sub_005.
-   - The played scenes go in `coop-mxiii-talks-<co-op slot index>.txt` beside `coop-settings.txt`, cleared when "On
+   - The played scenes go in `sbo-mxiii-talks-<coop slot index>.txt` beside `sbo-settings.txt`, cleared when "On
      Time" is acquired again.
 9. The talks: `world/maps/matrix13/quest/subtitles.lua` plays a talk by name. A talk is its unused subtitle-only
    sequence (`Subtitle_POD_1stMeetAdam_01`, `_ArriveDED_01` or `_1stMeetAdam_02`, read offline: no binding, camera or
    audio track) with its windows' lengths, and its lines in `world/maps/matrix13/talks/<name>.lua`, one per window.
    - `story/scenes/scene.lua`'s `talk` points its two borrowed EventTheaterTable rows at Quinn's unused theater
      `Subtitle_NPC_Quinn_Common_Condition1` and sets that theater's take's `TemplateSequence` to the talk's sequence in
-     memory, as `coop scene emil` does with the farewell's take, and puts it back on Quinn's own sequence when the talk
+     memory, as `sbo scene emil` does with the farewell's take, and puts it back on Quinn's own sequence when the talk
      ends.
    - A UE4SS hook on `WB_Theater_Subtitle3_Slot_C:UpdateText` (a Blueprint function; UE4SS runs such a hook after it)
      returns at once unless a talk runs. During a talk, the k-th call is window k, checked against the slot's `Duration`
@@ -173,18 +173,18 @@ select cache swap of Roxanne's choices, `coop scene`'s borrowed theater rows and
    and its task in progress for 10 s (SB's EnterZone check did not fire after the camp travel), Lua asks `signal
    complete`, once a visit. Once she stands 2 s inside the Fusion Drive room's box with the quest at M05, Lua asks
    `signal zone4`, once a visit. The box is the planned area's (zone 4's room Z4R18 in zone 1's plan frame, turned
-   into world centimetres in `world/maps/matrix13/quest/on_time.lua`); the test pak has no zone 4 room there, so `coop
+   into world centimetres in `world/maps/matrix13/quest/on_time.lua`); the test pak has no zone 4 room there, so `sbo
    lily signal next` stands in for it.
 
 ## Export
 
-10. Export: `game/twins.h`'s `mod_only` refuses a co-op save that names `Quest_Sub_MX13_00` or `Quest_Sub_MX13_01`
+10. Export: `game/twins.h`'s `mod_only` refuses a coop save that names `Quest_Sub_MX13_00` or `Quest_Sub_MX13_01`
     anywhere (an FString in a released-game save, the tracked quest and `CompleteQuestList` included). The save keeps
     a finished quest's alias, so the refusal says the save cannot be exported, with no "export it again".
 
 ## Not checked offline
 
-Not checked offline: AddRow on the quest tables (only the Lion's, the shop's and `coop mxiii`'s batches went through it
+Not checked offline: AddRow on the quest tables (only the Lion's, the shop's and `sbo mxiii`'s batches went through it
 in game) and TheaterSelectDataTable's class and row size; that the quest UI reads the title and description written
 after AddRow (live or at acquire: both come after the write); that a quest acquired by ID shows the new-quest notice and
 the tracker; that EnterZone fires after a camp travel; that the task Complete (`+0x60`) starts the next group; how 8

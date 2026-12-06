@@ -1,9 +1,9 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// Survival Protocol's run started from the co-op save (coop sp start, online/modes/sp/run/run.lua), the native half,
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// Survival Protocol's run started from the coop save (sbo sp start, online/modes/sp/run/run.lua), the native half,
 // free of Windows: the guards, the stage map's walk and the pick by the stage word, the newest slot of the title's
-// list, the death and result screens, the trip's states, the answer word, coop-status.txt's sprun line and the log
+// list, the death and result screens, the trip's states, the answer word, sbo-status.txt's sprun line and the log
 // lines. online/modes/sp/run_game.inc makes the reads and SB's calls on the game thread under its own SEH latch,
 // run_worker.inc takes Lua's three requests. tests/native/online/modes/sp/run_test.cpp checks this file.
 //
@@ -61,7 +61,7 @@
 #include "game/travel.h" // kInGame, kPlaying
 #include "online/modes/sp/xion/clerk.h" // The SP clerk's choice list: run_game.inc and run_worker.inc swap it.
 
-namespace coop::sprun {
+namespace sbo::sprun {
 
 // ---- SB's function and globals, this module's own (image addresses) ----
 // Boss Challenge entry: (client, const FName *key, const u8 *preset, u8 D).
@@ -120,9 +120,9 @@ inline const char *verb_word(Verb v) {
   return size_t(v) < std::size(kWords) ? kWords[size_t(v)] : "?";
 }
 
-// Why a request did nothing. off: coop off. build: not the pinned build. fault: this part's latch. client: the
+// Why a request did nothing. off: sbo off. build: not the pinned build. fault: this part's latch. client: the
 // client, the world or the tables are not made. names: the FName pool is not made. coop: the game is not on the
-// co-op save files. slot: no entered slot, or (back) another slot than at the start. newest: the title list's newest
+// coop save files. slot: no entered slot, or (back) another slot than at the start. newest: the title list's newest
 // slot is not the entered slot. busy: a start's save or a way back is under way. run: a Boss Challenge run is on.
 // retry: SB's retry is armed. flow, phase, warp, camp, reload: not in game, not playing, a warp written, the death
 // screen's camp request, SB's reload under way. logic: our EVE is not in the world's actor map. theater: a cutscene
@@ -201,7 +201,7 @@ inline Why trip_refusal(Trip t) {
          : t == Trip::started || t == Trip::arrived ? Why::run
                                                     : Why::none;
 }
-// The first guard of coop sp start that fails, or Why::none, before the save and again right before SB's entry.
+// The first guard of sbo sp start that fails, or Why::none, before the save and again right before SB's entry.
 // key_ok: exactly one usable stage has the asked word.
 inline Why start_guard(const Reads &r, bool key_ok) {
   if (!r.ready)
@@ -263,7 +263,7 @@ inline Why trip_guard(const Reads &r, int32_t slot_at_start) {
     return Why::notarena;
   return Why::none;
 }
-// The way out of SBO Xion (a type-5 zone with no run): the co-op slot, the shared guards. This side does not name the
+// The way out of SBO Xion (a type-5 zone with no run): the coop slot, the shared guards. This side does not name the
 // map (that is world.maps.sboxion's): run.lua asks sprun back with no run only while core.where puts EVE on
 // /game/sbo_world/xion_p.
 inline Why xion_guard(const Reads &r) {
@@ -277,7 +277,7 @@ inline Why xion_guard(const Reads &r) {
     return Why::source;
   return Why::none;
 }
-// What coop sp back does this frame: a refusal, nothing more (one is under way, or done), the reload after the run's
+// What sbo sp back does this frame: a refusal, nothing more (one is under way, or done), the reload after the run's
 // nine writes, or the reload alone. Asked again it makes no second call.
 enum class Call : uint8_t { none, trip, xion };
 struct Plan {
@@ -317,8 +317,8 @@ inline Trip run_step(Trip t, bool &saw_travel, uint8_t run, int32_t flow, int32_
 // The way back after SB's reload was queued, from game/sbo.h's ReloadWatch: done is the return; past its 60 s on the
 // title (flow 0) or in the lobby flow (flow 1) the reload will not come back, the trip ends as left; else it is
 // still watched.
-inline Trip back_step(sbo::ReloadWatch::Step w, int32_t flow) {
-  using Step = sbo::ReloadWatch::Step;
+inline Trip back_step(lobby::ReloadWatch::Step w, int32_t flow) {
+  using Step = lobby::ReloadWatch::Step;
   return w == Step::done                                ? Trip::returned
          : w == Step::timeout && (flow == 0 || flow == 1) ? Trip::left
                                                           : Trip::back;
@@ -457,7 +457,7 @@ inline const char *ended_word(const Screens &s) {
   return s.death > 0 ? "death" : s.results >= 0 ? "results" : "none";
 }
 
-// A request as the worker hands it to the game thread: its number, its verb, whether the saves are the co-op ones,
+// A request as the worker hands it to the game thread: its number, its verb, whether the saves are the coop ones,
 // and for a start the tier (for the status line) and the stage word.
 struct Ask {
   uint32_t asks = 0;
@@ -493,13 +493,13 @@ struct Snap {
 };
 
 inline std::string num(int32_t v) { return v < 0 ? std::string("-") : std::to_string(v); }
-// coop-status.txt's sprun line (online/modes/sp/run/run.lua reads it):
+// sbo-status.txt's sprun line (online/modes/sp/run/run.lua reads it):
 //   sprun=off                                       (never asked this game run)
 //   sprun=fault asks=<a> where=<text, maybe with spaces>
 //   sprun=<verb> asks=<a> why=<word> tier=<t> saved=<0|1> start=<al> arrived=<0|1> back=<al> returned=<0|1>
 //        left=<0|1> ended=<none|results|death> newest=<slot> slot=<slot> held=<byte>
 // One line. "-" is a value not read or a call not made. held= is client+kKeep. Its key is not keep=: core/keep.lua
-// reads keep= anywhere in coop-status.txt.
+// reads keep= anywhere in sbo-status.txt.
 inline std::string status_line(uint64_t word, bool faulted, const std::string &where, const Snap &s, const Steps &t) {
   const Answer a = unpack(word);
   const std::string asks = " asks=" + std::to_string(a.asks);
@@ -513,7 +513,7 @@ inline std::string status_line(uint64_t word, bool faulted, const std::string &w
          " returned=" + bit(t.returned) + " left=" + bit(t.left) + " ended=" + ended_word(s.screens) +
          " newest=" + num(s.newest) + " slot=" + num(s.slot) + " held=" + num(s.keep);
 }
-// The log line for an answer (coop-link.log and, through Lua, UE4SS.log). stages: the list's count.
+// The log line for an answer (sbo-link.log and, through Lua, UE4SS.log). stages: the list's count.
 inline std::string describe(const Answer &a, const Steps &t, uint32_t stages) {
   const std::string head = std::string("sprun ") + verb_word(a.verb) + ": ";
   if (a.why == Why::stuck)
@@ -524,11 +524,11 @@ inline std::string describe(const Answer &a, const Steps &t, uint32_t stages) {
     return head + std::to_string(stages) + " stages";
   if (a.verb == Verb::start)
     return head + "saved, SB's entry returned 1: the warp is queued";
-  return head + (t.returned ? "EVE is back on the co-op save" : "SB's reload is under way");
+  return head + (t.returned ? "EVE is back on the coop save" : "SB's reload is under way");
 }
 // One listed stage for the log: "sprun list <n>: <key text> usable=<0|1>".
 inline std::string list_line(size_t n, const char *key, bool ok) {
   return "sprun list " + std::to_string(n) + ": " + key + " usable=" + (ok ? "1" : "0");
 }
 
-} // namespace coop::sprun
+} // namespace sbo::sprun

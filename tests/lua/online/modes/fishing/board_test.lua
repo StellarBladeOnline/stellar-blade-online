@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The fishing tournament's screens (online/modes/fishing/ui/board.lua): the corner board's title line and its rows
 -- (the go line's players at 0 before the first board, the top three, ours fourth when we are not among them); the
 -- result panel's line, notes and ranking. Then on a fake kit and round: the two groups' places; the corner board
@@ -10,7 +10,7 @@
 -- screen (the panel stays); with the kit off GO, each change of our place or points, our end, the first three, our
 -- place and a new personal best come as notices; an error in the HUD gives one STOP line and notices from then on;
 -- stop hides every group.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Board=require('online.modes.fishing.ui.board')
 local T=require('ui.text')
 local en=T.en
@@ -111,7 +111,7 @@ assert(kit.shown.fishing and not kit.shown.fishing_result and corner.title.text=
 assert(corner.title.c=='warn' and corner.rows[1].label.text=='1  Ann' and corner.rows[2].label.c=='teal')
 assert(corner.rows[3].label.text=='1  ABCDEFGHIJKLMNOP...' and corner.rows[3].back.on and not corner.rows[4].back.on)
 assert(corner.rows[4].label.text=='' and corner.rows[2].value.text=='0' and corner.rows[1].value.c=='text')
--- The title screen: the co-op saves' badge takes the corner's place.
+-- The title screen: the coop saves' badge takes the corner's place.
 title_screen=true; board.tick()
 assert(not kit.shown.fishing,'Hidden on the title screen')
 title_screen=false; board.tick()
@@ -180,7 +180,7 @@ assert(#told==1 and told[1]==en.fishing.host_left and not kit.shown.fishing and 
 round={seed=11,minutes=1,ids={'1001','2002'},me='2002',go=100,phase='over',why='void'}
 board.tick(); board.tick()
 assert(#told==2 and told[2]=='The tournament was cancelled.',told[2])
-for _,why in ipairs({'left','replaced','out','coop off'}) do
+for _,why in ipairs({'left','replaced','out','sbo off'}) do
     round={seed=12,minutes=1,ids={'1001','2002'},me='2002',go=100,phase='over',why=why}
     board.tick()
 end
@@ -190,7 +190,7 @@ board.notice('starts','ABCDEFGHIJKLMNOPQRS',10)
 board.notice('out','off'); board.notice('out','slot'); board.notice('out','table')
 board.notice('reloaded')
 assert(told[3]=='ABCDEFGHIJKLMNOP... starts a fishing tournament: 10 min.',told[3])
-assert(told[4]=="Fishing tournament is off in the SBO menu's Settings." and told[5]=='Load a co-op save to fish in the tournament.')
+assert(told[4]=="Fishing tournament is off in the SBO menu's Settings." and told[5]=='Load a coop save to fish in the tournament.')
 assert(told[6]=='Could not read the fish table.' and told[7]==en.fishing.reloaded and #told==7)
 -- With the kit off: GO, each change of our place or points, our end, the first three, our place and a new personal
 -- best, each once.
@@ -240,7 +240,7 @@ assert(#told==0,'GO was marked said before the HUD failed')
 round.board={row('2002',30,1,1),row('1001',0,0,2)}
 board.tick()
 assert(#logs==1 and #told==1 and told[1]=='Fishing tournament: place 1, 30 points.','Notices now')
--- stop hides every group (coop off: no tick may come after it).
+-- stop hides every group (sbo off: no tick may come after it).
 local b2=Board.new({round=function() return round end,name=name,clock=function() return clock end,
     log=function() end})
 b2.hud({kit=kit,theme=theme,settings=settings})

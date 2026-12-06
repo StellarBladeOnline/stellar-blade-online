@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """No path that builds or ships the mod for other people can make the owner's local sign-in build (CMake option
 SBO_AUTH_LOCAL, tools/install.py --auth-local). A text scan, case blind, for auth-local, auth_local or SBO_AUTH_LOCAL
 in every file under .github/ (the release workflows), every file under tools/ (release.py, which runs install.py --zip,

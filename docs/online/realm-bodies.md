@@ -8,9 +8,9 @@ own clips on it. No bone is sent. Playing together over the Steam link does not 
 The drawing has passed its host tests only. Its game tests (the mirror, bots on a local relay, the bench) are still
 to run. The rates and caps on this page come from the code, not from a measure in the game.
 
-The code is the `online.mmo` module: `mod/StellarCoop/Scripts/online/mmo/` and `native/src/online/mmo/`. The session,
-the join and the commands are on [SBO shared world](mmo.md). The relay's side is SBO-Server's `docs/relay.md` (realm
-wire revision 4) and `world/README.md` (the bots and the load test).
+The code is the `online.mmo` module: `mod/StellarBladeOnline/Scripts/online/mmo/` and `native/src/online/mmo/`. The
+session, the join and the commands are on [SBO shared world](mmo.md). The relay's side is SBO-Server's `docs/relay.md`
+(realm wire revision 4) and `world/README.md` (the bots and the load test).
 
 ## The parts
 
@@ -19,10 +19,10 @@ wire revision 4) and `world/README.md` (the bots and the load test).
 | Sender | `native/src/online/mmo/acts/acts.h`, `acts_game.inc`, `latest.h`, `outfit.h`; Lua's `online/mmo/acts/items.lua` | Game thread, then the realm worker |
 | Wire | `native/src/online/mmo/wire.h`, `session.h`, `glue/realm.h` | Realm worker |
 | Slot table | `native/src/online/mmo/bodies/table.h`, `feed.h`, `bench.h` | Worker writes, game thread copies |
-| Body build | `mod/StellarCoop/Scripts/online/mmo/bodies/bodies.lua`, `build.lua`, `outfit.lua`, `looks.lua`, `load.lua`, `ponytail.lua`, `paths.lua` | Lua, every 250 ms |
+| Body build | `mod/StellarBladeOnline/Scripts/online/mmo/bodies/bodies.lua`, `build.lua`, `outfit.lua`, `looks.lua`, `load.lua`, `ponytail.lua`, `paths.lua` | Lua, every 250 ms |
 | Drawing | `native/src/online/mmo/bodies/bodies_game.inc`, `display.h`, `smooth.h`, `replay.h`, `rules.h` | Game thread |
 | Sounds and effects | `native/src/online/mmo/bodies/showkeys.h`, `footstep.h`, `notify.h`, `notify_game.inc` | Game thread |
-| Tables | `mod/StellarCoop/Scripts/online/mmo/bodies/clips.lua`, `shows.lua`; `native/src/online/mmo/bodies/clips_table.h`, `shows_table.h` | Written by `tools/realm_tables.py` |
+| Tables | `mod/StellarBladeOnline/Scripts/online/mmo/bodies/clips.lua`, `shows.lua`; `native/src/online/mmo/bodies/clips_table.h`, `shows_table.h` | Written by `tools/realm_tables.py` |
 | AnimBP | The pak `zSBO_Realm_P`, built by `tools/realm/realm_pak_build.py` | See `tools/realm/README.md` |
 
 The worker and the game thread share two blocks under a sequence counter: the sender's latest state (one writer, the
@@ -141,7 +141,7 @@ again.
 | `profile` | On a change of look or outfit. The relay takes one a second |
 | `mid` entries | 10 a second: the 39 nearest players within 150 m, kept until 175 m |
 | `far` entries | 2 a second: the rest within 1 km |
-| `coop-realm-bodies.txt` | At most twice a second, from the worker |
+| `sbo-realm-bodies.txt` | At most twice a second, from the worker |
 | Lua's body pass | Every 250 ms. One asset resolves per pass, four clips load per pass |
 | Moves started | 16 a frame for all bodies. The rest start a frame later, further into their clip |
 | Sound, Niagara and trail keys | The audible set only: the nearest 8 full bodies within 30 m. 16 keys a second a body, 4 spawns a frame, 8 trails at once |
@@ -206,7 +206,7 @@ A viewer rebuilds a body only when the slot's SteamID, look or outfit changes. A
 A move is any clip SB plays in one of EVE's custom animation slots, or any show that plays on her. The tables hold
 1,828 clips and 544 shows of build 26123051.
 
-1. Find the name. Run `coop realm probe on`, play the move, then `coop realm probe off`. `coop-link.log` names each
+1. Find the name. Run `sbo realm probe on`, play the move, then `sbo realm probe off`. `sbo-link.log` names each
    missing one: `realm act: clip <name> not in the table` or `realm act: show <name> not in the table`.
 2. Make an eve-extract listing of your paks: one JSON file per package, at `<dir>/<package path>.json`.
 3. Run `python3 -I tools/realm_tables.py tables --listing <dir>`. It reads every clip under
@@ -221,7 +221,7 @@ A move is any clip SB plays in one of EVE's custom animation slots, or any show 
    `tests/tools/realm_tables_fixture/` and a check to `tests/tools/realm_tables_test.py`, as `test_gun_clips_included`
    does for the gun clips.
 6. Run `python3 -I tests/tools/realm_tables_test.py` and `python3 tools/install.py --dry-run`. The sender looks names up
-   in `clips_table.h`, compiled into `StellarCoop.dll`, so a new move needs the new DLL on the sender's PC.
+   in `clips_table.h`, compiled into `StellarBladeOnline.dll`, so a new move needs the new DLL on the sender's PC.
 
 A viewer whose table lacks an id keeps that body on locomotion for that move. A show's kept keys are sound, Niagara and
 trail keys. Conditional keys, keys on the other actor, hit-side keys, voice, vibration, decals and camera keys are left
@@ -251,15 +251,15 @@ Viewers whose `looks.lua` lacks the new look draw EVE's base suit for it.
 
 | Word | Does |
 | --- | --- |
-| `coop realm probe on` / `off` | Logs each record the sender makes (`realm act:` lines with the clip, the rate and the start), each missing name and one `realm probe:` counter line a second. Adds the `realm_acts` status line. Refused after `coop off` |
-| `coop realm mirror <0-18>` / `off` | Draws her own sender in slot 191, 3 m to her right, in that look (0 is EVE in her outfit). It needs no sign-in and no session |
-| `coop realm bench <0-64> [full\|simple\|mix]` / `off` | Puts up to 64 bodies in slots 192 to 255 on a ring around her, with or without a session. `mix` makes even bodies full and odd ones simple. Bench 0 gives the line with no body. Writes one `realm bench:` line a second to `coop-link.log` |
-| `coop realm benchset <word> <value>` | Changes one bench setting until `bench off`: `ring <1-300>` (metres, 5 by default), `acts <0-8>` (records a second per body), `look <0-18\|mix>`, `post`, `hair`, `springs`, `sounds` and `cold` with `on` or `off` |
+| `sbo realm probe on` / `off` | Logs each record the sender makes (`realm act:` lines with the clip, the rate and the start), each missing name and one `realm probe:` counter line a second. Adds the `realm_acts` status line. Refused after `sbo off` |
+| `sbo realm mirror <0-18>` / `off` | Draws her own sender in slot 191, 3 m to her right, in that look (0 is EVE in her outfit). It needs no sign-in and no session |
+| `sbo realm bench <0-64> [full\|simple\|mix]` / `off` | Puts up to 64 bodies in slots 192 to 255 on a ring around her, with or without a session. `mix` makes even bodies full and odd ones simple. Bench 0 gives the line with no body. Writes one `realm bench:` line a second to `sbo-link.log` |
+| `sbo realm benchset <word> <value>` | Changes one bench setting until `bench off`: `ring <1-300>` (metres, 5 by default), `acts <0-8>` (records a second per body), `look <0-18\|mix>`, `post`, `hair`, `springs`, `sounds` and `cold` with `on` or `off` |
 
 The bench's `cold on` skips Lua's preload of the core clips and takes any clip of the table, so each clip loads the
 first time it arrives. `post off`, `hair off` and `springs off` turn off the post-process AnimBP, the hair AnimBP and
 the AnimBP's spring bones on each body at its next pass. `sounds off` empties the audible set. After a Lua reload,
-run `coop realm bench off` once: the Lua switches start again while the native settings stay.
+run `sbo realm bench off` once: the Lua switches start again while the native settings stay.
 
 The bench line:
 
@@ -277,7 +277,7 @@ delay from her move to its replay. See SBO-Server's `world/README.md`.
 
 ## Status lines
 
-`coop realm status` and `coop-status.txt` show these lines under the `realm=` line of [SBO shared world](mmo.md):
+`sbo realm status` and `sbo-status.txt` show these lines under the `realm=` line of [SBO shared world](mmo.md):
 
 ```
 realm_acts records=<n> superseded=<n> unknown=<n> tears=<n> pairs=<n> shows=<n>

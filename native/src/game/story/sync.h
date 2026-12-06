@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Story together: the host's story scenes and story trips, followed in the guest's game, as pure logic. The host leads
 // and never waits. A boss QTE scene the shared fight gave to a member (its qte-own line, handed over by the hub as a
 // Leader) is led by that member at that try: the other side follows it as below, with the roles swapped. For each scene
@@ -64,7 +64,7 @@
 #include "game/boss_rows.h"   // by_scene, qte_rows, Owner
 #include "game/story/rows.h"
 
-namespace coop::story {
+namespace sbo::story {
 
 // ---- Lines ----
 
@@ -390,11 +390,11 @@ inline std::vector<uint32_t> spawns_of(const std::vector<std::string> &paths) {
 
 // What the glue knows each pass.
 struct Gates {
-  bool setting = true;    // shared_story on (coop-settings.txt, or coop scenes on|off until reload)
+  bool setting = true;    // shared_story on (sbo-settings.txt, or sbo scenes on|off until reload)
   uint64_t partner = 0;   // her SteamID while she is linked, else 0
   bool host = false;      // we host: we lead every scene no Leader names, trips go only from us
-  bool match = false;     // a match lobby or the SBO lobby, where nobody plays a co-op save
-  bool coop_save = false; // we play a co-op save
+  bool match = false;     // a match lobby or the SBO lobby, where nobody plays a coop save
+  bool coop_save = false; // we play a coop save
   bool in_game = false;   // in game, not loading, not on the logic thread: her lines wait otherwise
   uint8_t hooks = 0;      // our hooks in (kHookTalk, kHookQte, kHookCounter), told to her on our on line
   uint8_t me = kHostMember;    // our member number
@@ -587,7 +587,7 @@ public:
     }
   }
 
-  // coop-status.txt's line:
+  // sbo-status.txt's line:
   //   story=<on|off|waiting why=<friend|match|save|partner>> scene=<none|starting|shared|out> sent=<n> ... gaps=<n>
   std::string status() const {
     static const char *const kStates[] = {"none", "starting", "shared", "out"};
@@ -629,7 +629,7 @@ public:
 
   Counters counters;
   std::vector<std::string> out;       // Lines to send her on channel 2, reliable, taken by the glue.
-  std::vector<std::string> log;       // Lines for coop-*.log, taken by the glue.
+  std::vector<std::string> log;       // Lines for sbo-*.log, taken by the glue.
   std::vector<std::string> qte_ended; // Boss QTE scenes that ended here while followed or led, taken by the glue.
 
 private:
@@ -1225,4 +1225,4 @@ private:
   std::set<std::string> said_;
 };
 
-} // namespace coop::story
+} // namespace sbo::story

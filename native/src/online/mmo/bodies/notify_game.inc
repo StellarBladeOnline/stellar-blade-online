@@ -1,11 +1,11 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there). After fight_worker_shared.inc (swap_slot) and
 // pose_game_shared.inc (clock_us, base); before online/mmo/bodies/bodies_game.inc, which feeds it.
 // The realm bodies' notify gate (DESIGN 10.10, online/mmo/bodies/notify.h) in SB: both HandleNotify slots and the
 // vibration state's begin slot swapped to ours by compare-and-swap from SB's value only (another value: left, one log
-// line), given back only where ours still sits, at coop off and after the bodies' fault. Each hook answers as SB's own
+// line), given back only where ours still sits, at sbo off and after the bodies' fault. Each hook answers as SB's own
 // code while the gate is off or its owner is no realm body. A fault inside a hook turns the gate off for the run.
 //
 // Game facts (Ghidra, build 26123051, each read twice for S6):
@@ -25,7 +25,7 @@
 //   owner at +0xb0 (0x1420194a0).
 // - SBAnimNotifyState_Vibration: vtable 0x145c60840 (class getter 0x142658f90, constructor 0x14266e6c0); its
 //   NotifyBegin slot +0x270 = 0x145c60ab0 holds 0x142028b80(state, mesh, anim, float total duration).
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 constexpr uint64_t kRealmHandleSlotA = 0x145947e68, kRealmHandleSlotB = 0x1463c5388; // HandleNotify slots.
 constexpr uint64_t kRealmHandleStub = 0x140e43a70;                                    // XOR AL,AL; RET.
@@ -35,8 +35,8 @@ constexpr uint64_t kRealmNotifyVibration = 0x145c61050, kRealmNotifyFootStep = 0
 constexpr size_t kRealmEventNotify = 0x48, kRealmNotifyMesh = 0x20, kRealmMeshOwner = 0xb0;
 using RealmStateBegin = void (*)(uint64_t state, uint64_t mesh, uint64_t anim, float duration);
 
-coop::mmo::bodies::Sets realm_gate;
-coop::mmo::bodies::FootRing realm_feet;
+sbo::mmo::bodies::Sets realm_gate;
+sbo::mmo::bodies::FootRing realm_feet;
 std::atomic<bool> realm_gate_on{false}, realm_bodies_faulted{false}, realm_bodies_hooked{false};
 std::atomic<uint64_t> realm_bodies_fault_code{0}, realm_bodies_fault_rva{0}, realm_bodies_fault_address{0};
 std::atomic<uint32_t> realm_gate_swallowed{0}, realm_count_audible{0};
@@ -54,8 +54,8 @@ bool realm_handle_notify(uint64_t instance, uint64_t event) {
     const uint64_t owner = game::plausible(mesh) ? at<uint64_t>(mesh + kRealmMeshOwner) : 0;
     const uint64_t notify = at<uint64_t>(event + kRealmEventNotify);
     const uint64_t vtable = game::plausible(notify) ? at<uint64_t>(notify) : 0;
-    swallow = coop::mmo::bodies::gate(owner, notify, vtable, realm_gate, realm_feet, clock_us()) ==
-              coop::mmo::bodies::Gate::swallow;
+    swallow = sbo::mmo::bodies::gate(owner, notify, vtable, realm_gate, realm_feet, clock_us()) ==
+              sbo::mmo::bodies::Gate::swallow;
   } __except (fault_filter(GetExceptionInformation(), realm_bodies_fault_code, realm_bodies_fault_rva,
                            realm_bodies_fault_address)) {
     realm_gate_on = false;
@@ -70,7 +70,7 @@ void realm_vibration_begin(uint64_t state, uint64_t mesh, uint64_t anim, float d
   if (realm_gate_on.load(std::memory_order_relaxed)) {
     __try {
       const uint64_t owner = game::plausible(mesh) ? at<uint64_t>(mesh + kRealmMeshOwner) : 0;
-      ours = owner && coop::mmo::bodies::notify_detail::in(realm_gate.bodies, realm_gate.n_bodies, owner);
+      ours = owner && sbo::mmo::bodies::notify_detail::in(realm_gate.bodies, realm_gate.n_bodies, owner);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
       ours = false;
     }
@@ -107,12 +107,12 @@ void realm_notify_hook(bool on) {
     };
     const bool mine = realm_hooks_held & (1u << i);
     if (on && !mine) {
-      if (coop::mmo::bodies::swap(cas, s.sb, s.ours))
+      if (sbo::mmo::bodies::swap(cas, s.sb, s.ours))
         realm_hooks_held |= 1u << i;
       else if (!realm_notify_refused)
         realm_notify_refused = held ? held : 1;
     } else if (!on && mine) {
-      if (!coop::mmo::bodies::restore(cas, s.ours, s.sb) && !realm_notify_refused)
+      if (!sbo::mmo::bodies::restore(cas, s.ours, s.sb) && !realm_notify_refused)
         realm_notify_refused = held ? held : 1; // Another hook sits on ours: ours stays (it answers as SB's code).
       realm_hooks_held &= ~(1u << i);
     }
@@ -122,8 +122,8 @@ void realm_notify_hook(bool on) {
 }
 
 // The bodies of this frame into the gate: every realm body actor, then the audible ones (rules.h).
-void realm_gate_sets(const coop::mmo::bodies::Body *bodies, size_t n, const coop::mmo::bodies::View &view) {
-  namespace mb = coop::mmo::bodies;
+void realm_gate_sets(const sbo::mmo::bodies::Body *bodies, size_t n, const sbo::mmo::bodies::View &view) {
+  namespace mb = sbo::mmo::bodies;
   n = std::min(n, mb::kGateBodies);
   for (size_t i = 0; i < n; ++i)
     realm_gate.bodies[i].store(bodies[i].actor, std::memory_order_relaxed);
@@ -141,4 +141,4 @@ void realm_gate_clear() {
   realm_count_audible = 0;
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

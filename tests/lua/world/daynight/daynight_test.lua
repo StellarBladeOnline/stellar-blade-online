@@ -1,17 +1,17 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/daynight/daynight.lua over a fake engine: one request per change, the map read once per EVE, the menu's
 -- setting, the rules' cases (photo mode, Night Operation, the SBO lobby, Xion's story night read every 2 s),
--- the command's words, a fixed map and the title, the status with an older DLL, coop off, a refused ask, the
+-- the command's words, a fixed map and the title, the status with an older DLL, sbo off, a refused ask, the
 -- third-party plugin's file logged once; the sky dressing: the domes looked up once per world and hidden once, a
 -- missing one logged once, the star layer made once with its material loaded once a world and faded on change, the
--- SkyCreators' time on change and back at an off, Xion's night dome, coop off, a Lua reload that finds the layer by its
+-- SkyCreators' time on change and back at an off, Xion's night dome, sbo off, a Lua reload that finds the layer by its
 -- tag, an earlier load's dressing put back by a new load that starts off; SBO's own maps: the Sun turned, its intensity
 -- and colour and the SkyLight's scaled, Matrix XIII's exposure bias lowered, each written on change only and put back
 -- at an off; the Terrace hall's day (its lamps, fog cube and Sun temperature); the native line's zone type; Xion's night
 -- twins sent once a world.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rule=require('world.daynight.rule')
 local Daynight=require('world.daynight.daynight')
 FName=function(t) return {type=function() return 'FName' end,ToString=function() return t end} end
@@ -142,7 +142,7 @@ local lists={[HOTEL]={[SUN]={fill,sun},[SKY_LIGHT]={skylight}},
     [MX]={[SUN]={mx_sun},[SKY_LIGHT]={new_light('SkyLight',0,0,0)},[VOLUME]={zone1,ppv}}}
 -- EVE at address at in a world of map; each EVE in a world of her own unless world says it.
 local function new_eve(at,map,world) return {at=at,map=map,world=world or at} end
--- coop-sky.txt: its line and whether a write fails.
+-- sbo-sky.txt: its line and whether a write fails.
 local sky_file={line=nil,fails=nil,writes=0}
 local eve=new_eve(0x100,W)
 local o={log=function(m) printed[#printed+1]=m end,
@@ -217,7 +217,7 @@ asked={asked[1]}
 -- 2. daynight=off from the menu: one off; back on: one cycle.
 settings.daynight=false; D.slow(false); assert(asked[2]=='sky off' and logged('daynight: off %(daynight=off%)'))
 settings.daynight=true; D.slow(false); assert(asked[3]=='sky cycle 8 0')
--- Outside solo daynight=off and coop daynight off count for nothing: the cycle stays; back in solo they count again.
+-- Outside solo daynight=off and sbo daynight off count for nothing: the cycle stays; back in solo they count again.
 local solo=false
 o.solo=function() return solo end
 settings.daynight=false; D.slow(false); assert(asked[3]=='sky cycle 8 0' and #asked==3 and D.reason()=='clock')
@@ -246,7 +246,7 @@ assert(D.command('off')); D.slow(false); assert(asked[#asked]=='sky off')
 assert(D.command('on')); D.slow(false); assert(asked[#asked]=='sky cycle 8 0')
 settings.daynight=false; local ok,why=D.command('hour','3'); assert(not ok and why:find('daynight=off'))
 settings.daynight=true
-ok,why=D.command('hour','24'); assert(not ok and why=='coop daynight hour: a number from 0 to under 24',why)
+ok,why=D.command('hour','24'); assert(not ok and why=='sbo daynight hour: a number from 0 to under 24',why)
 -- 5. A fixed map, then the title (no EVE): off each time; back on the Wasteland: the cycle.
 eve=new_eve(0x200,'/game/art/bg/worldmap/level_p/c05'); D.slow(false); assert(asked[#asked]=='sky off')
 eve=new_eve(0x210,W); D.slow(false); assert(asked[#asked]=='sky cycle 8 0')
@@ -261,9 +261,9 @@ st.text=NOON
 assert(D.status():find('12:00') and D.status():find('20 min') and D.status():find('painted sky'),D.status())
 local before=#asked
 st.text='engine=on\n'; D.slow(false); assert(D.status():find('the native part gives no sky line') and #asked==before)
--- 8. coop off: one off, then nothing.
+-- 8. sbo off: one off, then nothing.
 before=#asked; D.slow(true); D.slow(true); assert(#asked==before+1 and asked[#asked]=='sky off')
-assert(logged('daynight: off %(coop off%)'))
+assert(logged('daynight: off %(sbo off%)'))
 -- 9. The third-party plugin found: one log line at the first pass, never again.
 assert(count_logged('activate_day_night_cycle.cps')==1)
 -- A refused ask: logged once, asked again at each pass until it goes through.
@@ -363,7 +363,7 @@ assert(asked[#asked]=='sky off' and xion_day.hidden==true and night_actor.bHidde
 night_actor.bHidden,xion_day.hidden=true,false
 flag.bActiveVolume=false; for _=1,8 do D.slow(false) end
 assert(asked[#asked]=='sky cycle 8 205' and night_actor.bHidden==false and xion_day.hidden==true)
--- 16b. Xion's lamps (world/daynight/lamps.lua), one call per pass: lit at el -5, out at el -3, given back at coop off.
+-- 16b. Xion's lamps (world/daynight/lamps.lua), one call per pass: lit at el -5, out at el -3, given back at sbo off.
 do
     local lamps,made=Rule.MAPS[E04].lamps,{}
     local function level(shown)
@@ -382,7 +382,7 @@ do
     st.el=-3; DL.slow(false)
     assert(made[lamps.night[2]].shown==false and made[lamps.day[2]].shown==true,'Out by day')
     st.el=-5; DL.slow(false); DL.slow(true)
-    assert(made[lamps.night[1]].shown==false and made[lamps.day[1]].shown==true,'Given back at coop off')
+    assert(made[lamps.night[1]].shown==false and made[lamps.day[1]].shown==true,'Given back at sbo off')
     for p in pairs(made) do streamed[p]=nil end
 end
 -- 16c. SBO Xion's lamps: its levels start shown and no SB sequence hides them, so with daynight=off in solo their day
@@ -408,13 +408,13 @@ do
     for p in pairs(made) do streamed[p]=nil end
 end
 -- 17. Review Focus 1: a new load at night finds the tagged layer (no second AddComponentByClass), hides the domes
---     again; coop off after that reload shows every dome.
+--     again; sbo off after that reload shows every dome.
 eve=new_eve(0x700,W); st.el=-10; D.slow(false); local added=calls.add_component
 assert(added==1 and logged("an earlier load's star layer"))
 local D2=Daynight.new(o); D2.slow(false)
 assert(calls.add_component==added and dome.hidden==true and layer.visible==true)
 D2.slow(true); assert(dome.hidden==false and layer.visible==false)
-assert(D2.stars()==0,'coop off: no star fade')
+assert(D2.stars()==0,'sbo off: no star fade')
 -- A new load that starts off while the native part still holds an earlier load's cycle puts that load's dressing back.
 dome.hidden,layer.visible=true,true
 settings.daynight=false
@@ -444,7 +444,7 @@ assert(math.abs(mx_sun.color.G-0.8*((192/255+0.055)/1.055)^2.4)<1e-9)
 D.slow(true)
 assert(ppv.Settings.AutoExposureBias==1.0 and mx_sun.intensity==4 and mx_sun.rot.Pitch==-8 and mx_sun.rot.Yaw==85)
 assert(math.abs(mx_sun.color.G-((192/255+0.055)/1.055)^2.4)<1e-9 and mx_sun.color.R==1)
--- 21. A Lua reload in the Hotel hall at full night (Ctrl+R). The new load takes the originals from coop-sky.txt, not
+-- 21. A Lua reload in the Hotel hall at full night (Ctrl+R). The new load takes the originals from sbo-sky.txt, not
 --     the light the earlier one dimmed: the night stays 0.15 times 7.5 (no compounding), the day gives 7.5 back and an
 --     off the map's rotation and colour. A new EVE in the same world finds the load's own copy.
 local function night() st.state,st.el,st.le,st.ly,st.k,st.amb,st.ev,st.tint='cycle',-30,30,128,0.15,0.2,-1,{0.7,0.8,1} end
@@ -477,20 +477,20 @@ D=Daynight.new(o); D.slow(false); D.slow(true); assert(creator.time==12)
 D=Daynight.new(o); D.slow(false); D.slow(false); settings.daynight=false
 D=Daynight.new(o); D.slow(false); assert(creator.time==12,'A reload that starts off puts it back too')
 settings.daynight=true
--- A game started again (the native part off at the first pass): coop-sky.txt is an older run's, so the light is read.
+-- A game started again (the native part off at the first pass): sbo-sky.txt is an older run's, so the light is read.
 sun.intensity,sun.Intensity=6,6
 st.state='off'; D=Daynight.new(o); eve=new_eve(0x7C0,HOTEL); D.slow(false)
 night(); D.slow(false); D.slow(false); assert(math.abs(sun.intensity-0.9)<1e-9,'0.15 times the 6 read')
 D.slow(true); sun.intensity,sun.Intensity=7.5,7.5
--- A damaged coop-sky.txt line for this world (a number short): the light is read instead.
+-- A damaged sbo-sky.txt line for this world (a number short): the light is read instead.
 sun.intensity,sun.Intensity=7.5,7.5
 sky_file.line='/game/sbo_lobby/lobby_hotel 1984\tSkyLight=1,1,1,1,0,0\tSun=0.5,1,1,x,-58,-52'
 st.state='cycle'; day(); D=Daynight.new(o); eve=new_eve(0x7C0,HOTEL); D.slow(false)
 night(); D.slow(false); assert(math.abs(sun.intensity-1.125)<1e-9 and sky_file.line:find('Sun=7.5,',1,true))
 D.slow(true)
--- coop-sky.txt that cannot be written: one line, the cycle goes on.
+-- sbo-sky.txt that cannot be written: one line, the cycle goes on.
 sky_file.fails='disk full'; D=Daynight.new(o); eve=new_eve(0x7E0,HOTEL); D.slow(false); D.slow(false)
-assert(count_logged('coop%-sky%.txt not written %(disk full%)')==1 and math.abs(sun.intensity-1.125)<1e-9)
+assert(count_logged('sbo%-sky%.txt not written %(disk full%)')==1 and math.abs(sun.intensity-1.125)<1e-9)
 D.slow(true); sky_file.fails=nil
 day()
 -- 22. Spire 4: its sky sublevels stream. A dome waits for its sublevel with no lookup (a miss costs 25 to 35 ms);

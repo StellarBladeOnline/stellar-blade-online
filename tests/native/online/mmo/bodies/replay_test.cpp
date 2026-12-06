@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/bodies/replay.h on fake tables: an early move waits, a late one starts inside its clip, a clip started
 // past its length is skipped unless it loops or holds, 16 plays a frame, an unresolved id asked of Lua, the newest aseq
 // rule with its wrap, a rebuild that keeps the aseq, saturated and future times, a dropped slot, a show's anim keys at
@@ -12,8 +12,8 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::mmo::bodies;
-using coop::mmo::acts::Act;
+using namespace sbo::mmo::bodies;
+using sbo::mmo::acts::Act;
 
 namespace {
 constexpr uint16_t kClip = 100, kLong = 101, kShow = 200;
@@ -65,8 +65,8 @@ int main() {
   }
   { // loop_and_hold_never_skipped
     Replay r = fresh();
-    r.on_record(1, act(1, kClip, 520, coop::mmo::acts::kArgLoop), T, 0, 0, T, D);
-    r.on_record(2, act(1, kClip, 520, coop::mmo::acts::kArgHold), T, 0, 0, T, D);
+    r.on_record(1, act(1, kClip, 520, sbo::mmo::acts::kArgLoop), T, 0, 0, T, D);
+    r.on_record(2, act(1, kClip, 520, sbo::mmo::acts::kArgHold), T, 0, 0, T, D);
     assert(r.due(T, out, 32) == 2 && r.skipped() == 0);
   }
   { // sixteen_a_frame: 20 due, 16 then 4 the next frame with start grown
@@ -116,7 +116,7 @@ int main() {
     Replay r = fresh();
     r.on_record(1, act(1, kLong, 65535), T, 255, 65535, T, D);
     assert(r.due(T, out, 32) == 0 && r.skipped() == 1);
-    r.on_record(2, act(1, kLong, 65535, coop::mmo::acts::kArgLoop), T, 255, 65535, T, D);
+    r.on_record(2, act(1, kLong, 65535, sbo::mmo::acts::kArgLoop), T, 255, 65535, T, D);
     assert(r.due(T, out, 32) == 1 && out[0].start_ms == 65535 + 1020 + 65535 - 120);
   }
   { // negative_never_scheduled: arrival in the future after a clock step
@@ -134,7 +134,7 @@ int main() {
   }
   { // show_plays_anim_keys_at_times: anim keys at 0 and 300 ms, the sound key between gives none
     Replay r = fresh();
-    r.on_record(1, act(1, kShow, 120, coop::mmo::acts::kArgShow), T, 0, 0, T, D);
+    r.on_record(1, act(1, kShow, 120, sbo::mmo::acts::kArgShow), T, 0, 0, T, D);
     assert(r.due(T, out, 32) == 1 && out[0].action == kClip && out[0].start_ms == 0);
     assert(out[0].show == kShow); // The first anim key's play carries the show: its keys start with it.
     assert(r.due(T + 299'000, out, 32) == 0);
@@ -148,7 +148,7 @@ int main() {
   }
   { // a newer record drops the slot's waiting keys
     Replay r = fresh();
-    r.on_record(1, act(1, kShow, 120, coop::mmo::acts::kArgShow), T, 0, 0, T, D);
+    r.on_record(1, act(1, kShow, 120, sbo::mmo::acts::kArgShow), T, 0, 0, T, D);
     r.due(T, out, 32);
     r.on_record(1, act(2, kClip, 120), T + 100'000, 0, 0, T + 100'000, D);
     assert(r.due(T + 100'000, out, 32) == 1 && out[0].action == kClip);
@@ -193,10 +193,10 @@ int main() {
     MontageCall m = montage_for(p);
     assert(m.kind == MontageCall::play && m.slot == 0 && m.blend_in == 0.1f && m.blend_out == 0.15f && m.rate == 1.f);
     assert(m.loops == 1 && m.start_s == 0.08f);
-    p.arg = coop::mmo::acts::kArgLoop;
+    p.arg = sbo::mmo::acts::kArgLoop;
     m = montage_for(p);
     assert(m.loops == MontageCall::kForever);
-    p.arg = coop::mmo::acts::kArgHold;
+    p.arg = sbo::mmo::acts::kArgHold;
     assert(montage_for(p).loops == 1);
   }
   { // vars_from_slot: speed from the ground velocity (capped at 800), direction its share to her right, the anim

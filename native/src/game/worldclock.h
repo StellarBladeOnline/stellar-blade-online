@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The shared world clock and the weather calendar, free of Windows, tested by tests/native/game/worldclock_test.cpp.
 // One real hour is one game day: t is UTC ms plus the clock offset (0, Steam's or later the realm's), day = floor((t -
 // 120 s) / 3600 s), hour = 24 * (((t - 120 s) mod 3600 s) / 3600 s). The calendar draws at most one spell a game day
@@ -14,7 +14,7 @@
 
 #include <cstdint>
 
-namespace coop::worldclock {
+namespace sbo::worldclock {
 
 constexpr uint32_t kCalendar = 1;
 constexpr int kRegions = 10;
@@ -384,4 +384,4 @@ struct Offset {
   }
 };
 
-} // namespace coop::worldclock
+} // namespace sbo::worldclock

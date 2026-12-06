@@ -1,13 +1,13 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // What other modules' parts read of world/objects/world_game.inc, cut from it whole and in order.
 // tick.cpp includes this file right before it.
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 std::atomic<bool> world_faulted{false};
 std::atomic<uint64_t> world_fault_code{0}, world_fault_rva{0}, world_fault_address{0};
-// Set by the worker once its swaps are made, cleared at coop off: the hooks push only then.
+// Set by the worker once its swaps are made, cleared at sbo off: the hooks push only then.
 std::atomic<bool> world_hooked{false};
 // The FName "self" (index | number << 32) as the worker found it before the swaps; 0 when the game has none.
 std::atomic<uint64_t> world_self{0};
@@ -71,7 +71,7 @@ struct WinWorldGame {
   }
   void run_event(uint64_t world, int32_t caster, uint64_t row) {
     using RunZoneEvent = void (*)(uintptr_t, int32_t, const uint64_t *, int32_t);
-    game_function<RunZoneEvent>(sbo::kRunZoneEvent)(world, caster, &row, 0);
+    game_function<RunZoneEvent>(lobby::kRunZoneEvent)(world, caster, &row, 0);
   }
   uint64_t spawn_row(uint64_t tables, uint64_t alias) {
     using SpawnRow = uintptr_t (*)(uintptr_t, uint64_t, const uint64_t *);
@@ -147,4 +147,4 @@ __declspec(noinline) bool world_in_game() {
   return world_engine.caster != 0;
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

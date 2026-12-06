@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- The closet's wiring (closet/wiring.lua) over stub parts: coop off stops each part under a guard of its own, so a part
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- The closet's wiring (closet/wiring.lua) over stub parts: sbo off stops each part under a guard of its own, so a part
 -- whose stop raises never skips the others. The dress refuses while SBO's own state holds EVE's body, read through its
 -- modules' exports.
 local run = dofile('tests/lua/closet/run.lua')
@@ -206,7 +206,7 @@ local tests = {
         eq(given.presets.ponytail(), 'SB.Ponytail_Long', "the head part's ponytail read")
         eq(type(given.presets.preload), 'function', 'the async route for its meshes')
     end,
-    coop_off_stops_every_part = function()
+    sbo_off_stops_every_part = function()
         local M, stopped, logged = wire({})
         M.closet.stop()
         same(stopped, ALL, 'every part, in order') same(logged, {}, 'nothing raised')
@@ -219,7 +219,7 @@ local tests = {
         ok(logged[1]:find('^closet: .*dress raised'), logged[1])
         ok(logged[2]:find('^closet options: .*options raised'), logged[2])
     end,
-    -- The bike ride (the runtime's riding), the Doro look, the rifle out, an emote, a coop wear suit (eve/wear.lua's
+    -- The bike ride (the runtime's riding), the Doro look, the rifle out, an emote, a sbo wear suit (eve/wear.lua's
     -- worn() leaves a hair alone out): each one's key (closet.refused) and its words, for the dress. Off modules' stubs
     -- hold nothing.
     sbo_state_that_holds_her_body_refuses = function()
@@ -238,11 +238,11 @@ local tests = {
             on = {[key] = true}
             local got, why = given.dress.busy()
             eq(got, key, key) eq(type(why), 'string', key .. ': its words')
-            if key == 'wear' then ok(why:find('coop wear off suit', 1, true), why) end
+            if key == 'wear' then ok(why:find('sbo wear off suit', 1, true), why) end
         end
     end,
     -- The SBO menu's Closet row (M.closet_open, ui/kit/hub_online.lua's has.closet): shown answers true while the closet
-    -- is on and nil once coop off's M.closet.stop ran, so the row goes.
+    -- is on and nil once sbo off's M.closet.stop ran, so the row goes.
     closet_open_is_exported = function()
         local M = wire({})
         eq(M.closet_open.shown(), true, 'closet on: the row shows')
@@ -697,7 +697,7 @@ local tests = {
         M.pause_page = nil
         eq(given.dress.paused(), true, 'no pause_page at all')
     end,
-    -- Task 10: coop closet thumbs' run from Make preview pictures (menu=true) on the Equipment page is not refused for
+    -- Task 10: sbo closet thumbs' run from Make preview pictures (menu=true) on the Equipment page is not refused for
     -- the pause (closet/thumbs.lua's 'screen' wait reads the wiring's paused); on another tab it is. The real
     -- closet/thumbs.lua over the options the wiring gave, with a folder and no EVE (its next wait: loading).
     thumbs_run_on_the_equipment_page = function()
@@ -873,7 +873,7 @@ local tests = {
     the_dress_module_lines_go_through_the_masking_print = function()
         local _, _, _, given = wire({})
         given.dress_mod.log('dress: /Game/X.X is not in this game')
-        eq(given.printed and given.printed[#given.printed], '[StellarCoop][CL] dress: /Game/X.X is not in this game\n')
+        eq(given.printed and given.printed[#given.printed], '[SBO][CL] dress: /Game/X.X is not in this game\n')
     end,
     -- P5 Make preview: a made icon (o.made) is read again from its framed file, goes on its salon tile with its
     -- texture and on SB's list rows in place (a refill moved the selection to SB's first row), with its texture
@@ -1008,7 +1008,7 @@ local tests = {
             M.kit.paused = function() return true end
             eq(given.list.master(), nil, 'the list needs the pause menu')
             eq(given.salon.find(), 'grid', 'the salon walks') eq(given.finds, 1)
-            ok(contains(given.printed, "[StellarCoop][CL] salon: the grid shows with no pause menu\n"))
+            ok(contains(given.printed, "[SBO][CL] salon: the grid shows with no pause menu\n"))
             given.printed = {}
             now = now + 1
             eq(given.salon.find(), 'grid') same(given.printed, {}, 'once')
@@ -1017,7 +1017,7 @@ local tests = {
             eq(given.salon.find(), nil)
             now = now + 1
             eq(given.salon.find(), nil)
-            same(given.printed, {'[StellarCoop][CL] salon: no grid\n'}, 'a reason once while it stays')
+            same(given.printed, {'[SBO][CL] salon: no grid\n'}, 'a reason once while it stays')
             M.pause_tab = nil
             now = now + 1
             eq(given.salon.find(), nil, 'no pause tab: still a walk, still no grid')
@@ -1040,7 +1040,7 @@ local tests = {
             arm(M)
             given.printed = {}
             walk(false) walk(false)
-            same(given.printed, {'[StellarCoop][CL] salon: no walk while the game is not paused\n'})
+            same(given.printed, {'[SBO][CL] salon: no walk while the game is not paused\n'})
             arm(M)
             given.printed, given.find_why = {}, 'no grid'
             walk(true) walk(true)
@@ -1048,7 +1048,7 @@ local tests = {
             eq(walk(true), 'grid')
             given.find_why = 'no grid'
             walk(true)
-            same(given.printed, {'[StellarCoop][CL] salon: no grid\n', '[StellarCoop][CL] salon: no grid\n'},
+            same(given.printed, {'[SBO][CL] salon: no grid\n', '[SBO][CL] salon: no grid\n'},
                 'again after a shown grid')
         end)
         os.clock = clock
@@ -1071,7 +1071,7 @@ local tests = {
             eq(given.salon.find(), nil, 'a world shop: no walk') eq(given.finds, nil)
             now = now + 1
             eq(given.salon.find(), nil)
-            same(given.printed, {'[StellarCoop][CL] salon: no walk: the game was not paused on the Equipment page '
+            same(given.printed, {'[SBO][CL] salon: no walk: the game was not paused on the Equipment page '
                 .. 'since\n'}, 'one line')
             arm(M)
             M.pause_tab = {master = function() return nil end}
@@ -1150,7 +1150,7 @@ local tests = {
         same(given.rows.o.choices, {}, 'nothing worn')
     end,
     -- One list, one salon and one studio: the wiring's, ticked and stopped by the page (closet/equip/page.lua). Over
-    -- the real list and a fake Equipment page, one tick adds our rows once; coop off takes them out once.
+    -- the real list and a fake Equipment page, one tick adds our rows once; sbo off takes them out once.
     one_list_and_one_studio = function()
         local F = dofile('tests/lua/closet/equip/fakes.lua')
         F.reset()
@@ -1170,7 +1170,7 @@ local tests = {
         M.closet.stop()
         eq(ours(), 0) eq(F.count('RemoveItem'), 3, 'taken out once') same(logged, {}, 'nothing raised')
     end,
-    -- coop off (closet off) with the Colour page up: the native hold 0, SB's list and tab strip back, the page's canvas
+    -- sbo off (closet off) with the Colour page up: the native hold 0, SB's list and tab strip back, the page's canvas
     -- out of the master, our rows out of SB's list.
     off_drops_the_hold_and_shows_sbs_list = function()
         local F = dofile('tests/lua/closet/equip/fakes.lua')
@@ -1297,10 +1297,10 @@ local tests = {
         M.menu = nil
         eq(given.thumbs.menu_open(), false, 'no SBO menu: nothing waits')
     end,
-    -- coop closet menu and the Closet row (M.closet_open.open, handed to the commands): the SBO menu closes at once, then
-    -- the next closet tick asks M.pause_open_equip once. 'opened' and 'shown' (the open menu now on Equipment) tell
-    -- nothing; 'locked', 'off' and no export tell closet.equip.no_open once.
-    coop_closet_menu_opens_the_equipment_page = function()
+    -- sbo closet menu and the Closet row (M.closet_open.open, handed to the commands): the SBO menu closes at once,
+    -- then the next closet tick asks M.pause_open_equip once. 'opened' and 'shown' (the open menu now on Equipment)
+    -- tell nothing; 'locked', 'off' and no export tell closet.equip.no_open once.
+    sbo_closet_menu_opens_the_equipment_page = function()
         local M, _, _, given = wire({})
         local T = require('ui.text')
         local calls, told = {}, {}

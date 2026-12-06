@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// Online sessions of 3 and 4 players (phase 7b1) against the shared fake Steam (fake_steam.h), several Links through
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// Coop sessions of 3 and 4 players (phase 7b1) against the shared fake Steam (fake_steam.h), several Links through
 // its Mesh: the host's let line and the pair, the host in slot 0 on every guest, a joiner every guest holds until the
 // host lets her in, refused and removed members, the host's questions one at a time with each joiner's wait line, the
 // host leaving, a guest leaving, the follow's camps answers to the asker only, the spot answers to the asker only, the
@@ -54,7 +54,7 @@ int notices(const std::string &status, const std::string &text) {
     n += status.rfind("notice=", at) != npos;
   return n;
 }
-// Link 0 hosts an online session with these words after host; links 1 to n-1 join it in turn, each the host's Steam
+// Link 0 hosts a Coop session with these words after host; links 1 to n-1 join it in turn, each the host's Steam
 // friend (none asks), each once the ones before are linked. The lobby's id.
 uint64_t group(Mesh &m, int n, const std::string &how = "") {
   for (int i = 2; i < n; ++i)
@@ -641,7 +641,7 @@ int main() {
     m.round();
     assert(noticed(m.status(3), "Could not join: that game is full.") && m[3].lobby() == 0);
   }
-  // Mode lines in an online session of three (the fishing tournament's): a mode request goes reliable to every member
+  // Mode lines in a Coop session of three (the fishing tournament's): a mode request goes reliable to every member
   // past the handshake, guest to guest included. It reaches each one's Lua as "mode <sender's SteamID> <word>
   // <text>", the id from Steam. A text mode_line() would not carry never goes. At most kModePerSecond a second each
   // way: ours past it is dropped with one log line a minute, a member's the same. The counts get a line of their own

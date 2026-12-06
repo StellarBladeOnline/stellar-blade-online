@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/mmo/mmo.lua and rule.lua on fakes: the realm= line read; the map hash sent once per map, 0 on the title screen;
 -- EVE's place sent only while realm is on; each new notice said once in the player's words, none from the line a new
--- Lua load finds; state() with the weather region of a realm region; coop realm's words.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- Lua load finds; state() with the weather region of a realm region; sbo realm's words.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rule=require('online.mmo.rule')
 local Mmo=require('online.mmo.mmo')
 local T=require('ui.text')
@@ -27,7 +27,11 @@ end
 local m=Mmo.new({ask=function(l) asks[#asks+1]=l return true end,status=function() return status end,
     her=function() return map and eve or nil end,map_of=function() return map end,
     place=function() return 100.4,-200.6,3000,-90 end,
-    tell=function(build) told[#told+1]=build(T.en) end,log=print})
+    tell=function(build)
+        local text=build(T.en)
+        assert(type(text)=='string','A notice with no text (core/line.lua fails on it)')
+        told[#told+1]=text
+    end,log=print})
 status='realm=off joined=0 map=00000000 r=00000000 ch=0 n=0 rtt=0 mid=0 far=0 err=- note=3:lost until=0'
 m.tick() -- A new Lua load: the native part's last notice is not said again; its map 0 is EVE's (none).
 assert(#asks==0 and #told==0)
@@ -78,7 +82,7 @@ assert(select(2,m.command('with','76561198100000001'))=='realm with 765611981000
     asks[1]=='realm with 76561198100000001')
 assert(m.command('with','off') and asks[2]=='realm with off')
 assert(not m.command('with') and not m.command('with','123') and not m.command('on','x') and #asks==2)
--- Her SBO name: the name= line read; coop name asks it, coop name <pseudo> sends its bytes as hex (spaces and any
+-- Her SBO name: the name= line read; sbo name asks it, sbo name <pseudo> sends its bytes as hex (spaces and any
 -- script kept), refuses over 48 bytes with the length words, refuses in a build without the sign-in; each new answer
 -- said once in the player's words, none from the line a new Lua load finds; the Online page's block.
 local nl=Rule.read_name('realm=off signin=1\nname=set shown=416e61204c6961 next=1796000000 note=4:set why=- '
@@ -138,6 +142,13 @@ assert(not nc and why_nc:find('48 bytes') and #asks==1)
 assert(not m.name_check('') and not m.name_check(nil) and #asks==1)
 local ns=m.name_state()
 assert(ns.word=='free' and ns.note==9 and ns.name=='Lyra' and not ns.busy)
+-- Its answer is the creator's to show: no notice (no words hold one), the next answer said again.
+told={}
+m.tick()
+assert(#told==0,'free is no notice')
+status='realm=off signin=1\nname=- shown=- next=0 note=10:name_taken why=- until=0 busy=0'
+m.tick()
+assert(#told==1 and told[1]==W.taken)
 status='realm=off signin=0\nname=- shown=- next=0 note=9:free why=- until=0 busy=0'
 assert(select(2,m.name_check('Lyra'))==Mmo.NAME_REFUSED and #asks==1)
 status='auth=off 0 0 0'
@@ -176,7 +187,7 @@ for _,bad in ipairs({-1,4294967296,1.5,'3',nil}) do
     assert(not ok and why_look==Mmo.LOOK_BAD)
 end
 assert(#asks==3)
--- coop realm spike is gone with the realm bodies (S6): the word is refused with the use line. Each tick ends with
+-- sbo realm spike is gone with the realm bodies (S6): the word is refused with the use line. Each tick ends with
 -- the realm bodies' pass (o.bodies).
 local passes=0
 local ms=Mmo.new({ask=function(l) asks[#asks+1]=l return true end,status=function() return '' end,
@@ -188,14 +199,14 @@ ms.tick()
 ms.tick()
 assert(passes==2,'the bodies pass runs at each tick: '..passes)
 
--- The realm sender: coop realm probe on|off; each new realm_outfit gen sends one realm outfit <hex> (acts/items.lua's
+-- The realm sender: sbo realm probe on|off; each new realm_outfit gen sends one realm outfit <hex> (acts/items.lua's
 -- record, the ItemTable read through o.item_rows), the same gen none; realm at's three extra words: the state bits and
 -- the stance from o.at_state, the newest gun shot from o.shot as <clip id>,<ms since> once, then -.
 asks={}
 assert(select(2,m.command('probe','on'))=='realm probe on' and asks[1]=='realm probe on')
 assert(m.command('probe','off') and asks[2]=='realm probe off')
 assert(not m.command('probe') and not m.command('probe','maybe') and #asks==2)
--- coop realm mirror <0-18>|off: the mirror slot's look (online/mmo/bodies/feed.h) asked of the native part.
+-- sbo realm mirror <0-18>|off: the mirror slot's look (online/mmo/bodies/feed.h) asked of the native part.
 asks={}
 assert(select(2,m.command('mirror','3'))=='realm mirror 3' and asks[1]=='realm mirror 3')
 assert(m.command('mirror','0') and m.command('mirror','18') and m.command('mirror','off'))
@@ -205,7 +216,7 @@ for _,bad in ipairs({'19','-1','x','on','1.5',''}) do
     assert(not ok and why_mirror==Mmo.USE,bad)
 end
 assert(not m.command('mirror') and #asks==4)
--- coop realm bench and benchset (DESIGN 13): through commands.lua's third word (main/input.lua passes coop and 7
+-- sbo realm bench and benchset (DESIGN 13): through commands.lua's third word (main/input.lua passes coop and 7
 -- words) to the native part; post, hair, springs and cold to the bodies' pass (o.bench), sounds the native part's
 -- alone; bench off sets every switch back on.
 do

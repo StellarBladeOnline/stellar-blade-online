@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of link/core.h, inside class Link (see there).
 // Channel 0's dispatch: each line a member sends, by kind.
 private:
@@ -17,7 +17,7 @@ private:
       return;
     if (!match() && (k == Kind::score || k == Kind::dr))
       return;
-    // The host's let and wait lines reach a guest of an online session only, from the host only: any other is junk.
+    // The host's let and wait lines reach a guest of a Coop session only, from the host only: any other is junk.
     if ((k == Kind::let || k == Kind::wait) && (host_ || match() || peer.id != host_id_)) {
       if (++peer.invalid == 1)
         event("invalid message from " + peer.name);
@@ -310,7 +310,7 @@ private:
         event("dropped dr lines from " + peer.name + ": " + why);
       break;
     }
-    // Her line of a mode of online sessions, with her SteamID from Steam: the mode's module checks who may send which.
+    // Her line of a mode of Coop sessions, with her SteamID from Steam: the mode's module checks who may send which.
     case Kind::mode: {
       if (!peer.compatible || !peer.accepted)
         break;

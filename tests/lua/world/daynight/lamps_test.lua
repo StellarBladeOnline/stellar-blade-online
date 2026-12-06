@@ -1,12 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/daynight/lamps.lua over fake streaming levels: nothing written by day while SB's look is the day side; the
 -- night side written once at dusk and the day side at dawn; SB's own write put back within 2 s; the day side given back
 -- at an off (a level SB changed meanwhile left to it); nothing written during Xion's story night or while its power
 -- is off in the story; a level that raises left alone; the rows of rule.lua; SBO Xion's levels, which start shown with
 -- no SB sequence to hide them, put on the day side while the sky is not ours.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rule=require('world.daynight.rule')
 local Lamps=require('world.daynight.lamps')
 
@@ -86,7 +86,7 @@ assert(night_side() and writes()==6 and count_logged('daynight: lamps lit, 2 lev
 L.pass(true,false,false)
 assert(day_side() and writes()==10 and count_logged('daynight: lamps out, 4 levels written')==1)
 
--- 6. An off at night (coop off, sky off): the day side given back; a level SB changed meanwhile is left to it.
+-- 6. An off at night (sbo off, sky off): the day side given back; a level SB changed meanwhile is left to it.
 L.pass(true,true,false); assert(night_side() and writes()==14)
 levels[night2].shown=false -- SB's own write.
 L.pass(false,false,false)

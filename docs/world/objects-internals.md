@@ -14,8 +14,8 @@ The code is split as for the shared quests:
   and game calls that other modules' parts read in `native/src/glue/tick/world_game_shared.inc`;
 - `native/src/world/objects/world_worker.inc`: Lua's request, the slot swaps, channel 2 and the status line on the
   worker;
-- `mod/StellarCoop/Scripts/world/objects/commands.lua` and `world/objects/wiring.lua`: the setting, `coop world` and the
-  notices.
+- `mod/StellarBladeOnline/Scripts/world/objects/commands.lua` and `world/objects/wiring.lua`: the setting, `sbo world`
+  and the notices.
 
 ## Roots
 
@@ -39,10 +39,11 @@ only when `0x141d1e100` finds it live in the current zone, so the R4 read calls 
 in another zone. The worker finds the FName `self` once, with FName's find, before it swaps anything.
 
 The worker swaps the R1, R2 and R4 slots once a run, when the gates first open (`shared_world` on, a friend linked, a
-co-op save, no match lobby or SBO lobby session), on the pinned build only. Each swap is one aligned 8-byte
+coop save, no match lobby or SBO lobby session), on the pinned build only. Each swap is one aligned 8-byte
 compare-and-swap from the game's run to our hook, as the spawn filter does, so a slot that holds another mod's value is
 left as it is and logged. R3's slot is the one the SBO lobby hooks for the recruiter's Join (`game/sbo.h`'s
-`kJoinSlot`): `join_slot_install()` swaps it once for whichever of the two features needs it first. The lobby's hook hands each ZoneEvent action to the shared world before its own Join test. `coop off` and the first fault swap our slots
+`kJoinSlot`): `join_slot_install()` swaps it once for whichever of the two features needs it first. The lobby's hook
+hands each ZoneEvent action to the shared world before its own Join test. `sbo off` and the first fault swap our slots
 back.
 
 Each hook reads the node before it calls the game's run and pushes a fixed-size root into a ring of 64. The hook
@@ -169,7 +170,7 @@ pair; its ObjectState counts only for an alias on the ObjectState list. Before a
 each FName's text, writes the line, parses it back and checks the lists.
 
 The worker hands our lines to `send_fight()` for the pair only (`Link::partner()`, the host and the guest in ghost slot
-0 in an online session of more than 2 players), which refuses a line while its channel 2 queue holds 256. A refused line
+0 in a Coop session of more than 2 players), which refuses a line while its channel 2 queue holds 256. A refused line
 waits with the lines after it for the next pass, up to 1,024 (`game/objects/sync.h`'s `Outbox`); a new partner, or none,
 drops what waits, as the link drops its own queue then.
 
@@ -186,14 +187,14 @@ The worker takes her `SBW` lines out of channel 2 before the shared fight sees t
 (up to 1,024 waiting there; past that they are dropped and counted as `inbox_dropped=`). The game thread queues them in
 arrival order, up to 256; when the queue is full, the newest line is dropped and the log says so once per full spell.
 A line is dropped on arrival (`gated=`) when our setting is off, no friend is linked, we are in a match lobby or the
-SBO lobby, we do not play a co-op save, or her side is not on. It is refused (`refused=`) when the lists do not hold it.
+SBO lobby, we do not play a coop save, or her side is not on. It is refused (`refused=`) when the lists do not hold it.
 When one of our own gates closes, or a new partner links, the queue is dropped. Her `off` does not drop it: she sent
 those lines while she was on. A load (a map, the title, leaving Xion) reads `slot=none` or `slot=unknown` for a
-while, because Lua's world flag is false without EVE; the co-op save gate keeps the last verdict through those
+while, because Lua's world flag is false without EVE; the coop save gate keeps the last verdict through those
 (`world::slot_coop()`), so neither side turns off and her lines wait in the queue until we are in game. A main save
 ends it.
 
-Each frame, `coop_tick` applies up to 8 queued lines when the game is ready for them: `lion_gate` open (net mode 0, no
+Each frame, `sbo_tick` applies up to 8 queued lines when the game is ready for them: `lion_gate` open (net mode 0, no
 logic task in flight), the client in game and playing (flow 2, phase `0xe`), the world's level manager present, not on
 SB's logic thread (`0x1470683b0`) and our own player found. That player, the caster of every call, is read the way
 SB's load restore reads it at `0x141fe2cdb`: the actor of client `+0x58` in the world's actor map (`0x141aae0d0` on
@@ -224,7 +225,7 @@ applied and counts in `kept`. The catch-up keeps such a state by the same check 
   when the progress is above 0 (0 adds); then `0x141fe33c0`. An A1 guard that refuses (the lists missed something)
   stops the whole line. A tag that does not read back does not stop the parts after it, as SB's node runs them anyway. The line then counts as refused (`game`).
 
-A line the game refuses is not tried again. Each refusal is logged once per env or row in `coop-link.log`, for up to
+A line the game refuses is not tried again. Each refusal is logged once per env or row in `sbo-link.log`, for up to
 256 of them; after that one line says the rest are only counted.
 
 ## The trap floor's end
@@ -357,7 +358,7 @@ that, 7 guests asking at once after a group travel would cost 7 x 128 reads in o
 
 ## Status line
 
-`coop-status.txt` holds one `world=` line, which `coop world status` prints:
+`sbo-status.txt` holds one `world=` line, which `sbo world status` prints:
 
 ```
 world=<on|off|waiting why=<friend|match|save|partner>> sent= skipped= denied= echoes= invalid= full= received=
@@ -365,7 +366,7 @@ applied= refused= gated= queued= overflow= bad= gaps= asked= caught= kept= same=
 elsewhere=
 ```
 
-It reads `world=off why=build` on another game build, `world=off why=coop_off` after `coop off` and `world=stopped`
+It reads `world=off why=build` on another game build, `world=off why=sbo_off` after `sbo off` and `world=stopped`
 after a fault.
 
 | Field | Counts |
@@ -393,7 +394,7 @@ after a fault.
 | `unsent` | our lines dropped unsent: past 1,024 waiting for the link, or at a new partner |
 | `elsewhere` | hook calls on a thread other than the game thread |
 
-The line changes with its counters. Each change goes to `UE4SS.log` as a `[StellarCoop] link:` line.
+The line changes with its counters. Each change goes to `UE4SS.log` as a `[SBO] link:` line.
 
 ## Lua side
 
@@ -401,7 +402,7 @@ The line changes with its counters. Each change goes to `UE4SS.log` as a `[Stell
 judged the save slot, `world/objects/wiring.lua` sends the request `world on` when the setting is on; the native part
 starts off. The Options row sends `world on` at once, or `world off` each time it turns off (the `world=` line lags a
 `world on` by a worker pass and a frame, so it is not read there). `shared_world=off` at a reload sends `world off` when
-an earlier load turned it on. `coop world on|off` sends the request itself and leaves the setting alone. The notices
+an earlier load turned it on. `sbo world on|off` sends the request itself and leaves the setting alone. The notices
 come from the `world=` line: on with her each time it reads `on` after anything else and stopped when it changes to
 `stopped`.
 

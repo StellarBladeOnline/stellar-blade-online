@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- vehicles/bike/fetch.lua over fakes (EVE, the player controller with its remove request and nightop.probe as
 -- cutmenus/mailbox_test.lua fakes them; the real nightop.shop reads her GUID): the price and its timings; a start asks
 -- the native part for her betacrystal count; one payment at a time; too little money refuses with her count and removes
@@ -8,7 +8,7 @@
 -- price; paused time not counted; a late remove (the fall after SETTLE s of play) still pays; failed after SETTLE+LATE
 -- s of play without the fall, with the last count read; after the remove a read with no answer or a failed read goes
 -- again; failed when no answer comes before the remove; a read whose answer was lost asked again with its number.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FName=function(text) return {ToString=function() return text end} end
 local removes={}
 local pc={ServerRequest_ItemBucketItemRemove=function(_,...) removes[#removes+1]=table.pack(...) end}
@@ -82,8 +82,8 @@ assert(F.start(40) and F.step(40+Fetch.READ+0.1)=='failed','No answer from the n
 local rm=#removes
 assert(F.start(50)); engine='engine=on items='..asked[#asked]:match('^items (%d+) ')..' none nobucket x=1'
 local r3,why3=F.step(50.5); assert(r3=='failed' and why3:find('nobucket',1,true) and #removes==rm)
--- A read whose answer is lost (coop gift's read answered after it: the engine line holds one answer) goes again with
--- its number after LOST s, before the remove and after it; the fetch then pays. Our numbers start at 32768, so coop
+-- A read whose answer is lost (sbo gift's read answered after it: the engine line holds one answer) goes again with
+-- its number after LOST s, before the remove and after it; the fetch then pays. Our numbers start at 32768, so sbo
 -- gift's, from 1, never answer for ours.
 assert(Fetch.LOST==1 and asked[1]:match('^items (%d+) ')=='32768')
 local function gift() engine='engine=on reason=pinned me=81 items=3 7 x=1' end

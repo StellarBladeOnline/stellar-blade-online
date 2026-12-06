@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """The checks between two modules' row files, which no module test may make (modules_test.py R3). The generated copies
 equal their source rows: eve/chainspin_rows.lua's CHAINSPIN is the ChainSpin rows of fight/bosses/lion_rows.lua's ROWS,
 in order (11, the EffectTable row P_Eve_Tachy_Skill_ChainSpin1_Use among them);
@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECK = r"""
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local function same(a,b,at)
     if type(a)~=type(b) then error(at..': '..type(a)..' vs '..type(b)) end
     if type(a)~='table' then assert(a==b,at..': '..tostring(a)..' vs '..tostring(b)); return end

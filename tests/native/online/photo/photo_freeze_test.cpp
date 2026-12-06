@@ -1,12 +1,12 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The synced photo mode's pause (online/photo/photo_freeze.h) against a fake SB pause set that behaves like
 // FUN_1422b07b0: the world pauses when the set's first tag comes and resumes when its last goes, a call without the set
 // or a player controller does nothing, and a load makes a new, running world while the set keeps its tags. Checked: the
 // removal at the DLL's start and at each Lua load, the pause and its release, overlaps with SB's own pausers (its menu,
 // its photo mode), a load while held (paused again, at most every 250 ms) and while the friend leaves during it (no
-// leaked tag), a pause the game refuses, and coop freeze, which holds one world only.
+// leaked tag), a pause the game refuses, and sbo freeze, which holds one world only.
 #include "online/photo/photo_freeze.h"
 
 #include <cassert>
@@ -14,7 +14,7 @@
 #include <set>
 #include <string>
 
-using namespace coop::photo;
+using namespace sbo::photo;
 
 namespace {
 const std::string kOurs = "StellarCoopFreeze";
@@ -184,7 +184,7 @@ int main() {
     assert(sb.calls == calls + 2 && !f.held() && sb.tags.empty() && sb.resumes == 1);
   }
 
-  // coop freeze holds one world: a load ends it (removed, never held again for that number) while a new coop freeze
+  // sbo freeze holds one world: a load ends it (removed, never held again for that number) while a new sbo freeze
   // holds again. With the friend's photo mode too, a load pauses the new world, as above.
   {
     Sb sb;
@@ -211,7 +211,7 @@ int main() {
     assert(!f.held() && sb.tags.empty() && !sb.paused);
   }
 
-  // A game that refuses the pause under coop freeze: the first check ends it, so it never toggles.
+  // A game that refuses the pause under sbo freeze: the first check ends it, so it never toggles.
   {
     Sb sb;
     Game g{sb};

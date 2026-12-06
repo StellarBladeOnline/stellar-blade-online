@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Enemy scaling's decisions on the build machine (fight/scaling/scaling.h): one raise per actor, who is skipped, the
 // boss rate for bosses, the deltas of each stat, the line checks and the status line. Neutral numbers.
 #include "fight/scaling/scaling.h"
@@ -10,7 +10,7 @@
 #include <cstdio>
 #include <limits>
 
-using namespace coop::scaling;
+using namespace sbo::scaling;
 
 namespace {
 

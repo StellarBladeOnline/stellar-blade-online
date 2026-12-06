@@ -1,17 +1,17 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- The team shop (world/teamshop/shop.lua) and coop teamshop (world/teamshop/commands.lua) over fakes: the status text
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- The team shop (world/teamshop/shop.lua) and sbo teamshop (world/teamshop/commands.lua) over fakes: the status text
 -- (its slot=, teamshop= and teamshopui= lines as the native part writes them), ItemTable, ShopTable and ShopItemTable
 -- with the rows as the native part writes them, the clock, the pause and a request log. Covered:
 -- world/teamshop/rows.lua (every row in one of the three tables, the ShopTable row last); on your own save, open()
 -- refuses and asks nothing;
--- the title on your own saves asks nothing; on the co-op save files one request with the three tables in the native
+-- the title on your own saves asks nothing; on the coop save files one request with the three tables in the native
 -- part's order, then the read-back; open() before the read-back refuses; a refusal, a fault or rows that read back
 -- other than written keep the shop shut with the reason (said once), also after a Lua reload; a shut gate's refusal
 -- decides nothing; no teamshopui line, its fault, the pause and an open under way refuse; the open's answer is logged
--- (opened, refused, no answer in Shop.WAIT s); coop off drops the waits; the command's argument and link checks.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- (opened, refused, no answer in Shop.WAIT s); sbo off drops the waits; the command's argument and link checks.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=100
 os.clock=function() return clock end
 local next_address=0x90000
@@ -90,21 +90,21 @@ local function opens() local n=0; for _,l in ipairs(asked) do if l=='teamshop op
 slot='slot=main index=2 marker=none saves=main'
 local s=new()
 local ok,msg=s.open()
-assert(not ok and msg:find('co%-op save only') and #asked==0,msg)
+assert(not ok and msg:find('coop save only') and #asked==0,msg)
 slot='slot=none index=? marker=? saves=?'
 ok,msg=s.open()
-assert(not ok and msg:find('co%-op save only') and #asked==0,msg)
+assert(not ok and msg:find('coop save only') and #asked==0,msg)
 -- Title on own saves: nothing asked.
 for _=1,4 do s.title(true,false) end
 assert(#asked==0 and #logs==0,'Not on your own saves')
 
--- Title on the co-op save files: one request, its three tables only, in the native part's order (kLionTables).
+-- Title on the coop save files: one request, its three tables only, in the native part's order (kLionTables).
 slot=COOP
 s=new()
 s.title(true,true)
 assert(#asked==1 and asked[1]==REQUEST,asked[1])
 assert(asked[1]:match('^teamshop rows ItemTable=0x%x+ ShopTable=0x%x+ ShopItemTable=0x%x+$'))
-assert(logged('title: the co-op save files: the rows asked before any save loads (try 1 of 4)'),logs[#logs])
+assert(logged('title: the coop save files: the rows asked before any save loads (try 1 of 4)'),logs[#logs])
 s.title(true,true)
 assert(#asked==1,'Asked once')
 -- The rows in, not read back yet: the shop stays shut.
@@ -153,7 +153,7 @@ s.stop()
 s=new()
 ok=s.open()
 assert(ok and #asked==1 and asked[1]=='teamshop open')
--- coop off: the open's wait dropped, nothing said after.
+-- sbo off: the open's wait dropped, nothing said after.
 s.stop()
 clock=clock+10
 s.tick()
@@ -209,7 +209,7 @@ ok,msg=s.open()
 assert(not ok and msg:find('read back other than written',1,true) and opens()==0,msg)
 assert(count('the team shop stays shut')==1,logs[#logs])
 tables.ShopItemTable.rows=fresh('ShopItemTable')
--- coop off during the title's wait: nothing asked after.
+-- sbo off during the title's wait: nothing asked after.
 line='teamshop=off'
 s=new()
 s.title(true,true)
@@ -218,11 +218,11 @@ clock=clock+0.5
 s.tick()
 assert(#asked==1)
 
--- coop teamshop: no argument; without the Steam link, a refusal.
+-- sbo teamshop: no argument; without the Steam link, a refusal.
 ok,msg=Commands.new({}).teamshop()
 assert(not ok and msg=='the team shop needs the Steam link and the native part',msg)
 ok,msg=Commands.new({shop={open=function() return true,'x' end}}).teamshop('now')
-assert(not ok and msg=='Use: coop teamshop',msg)
+assert(not ok and msg=='Use: sbo teamshop',msg)
 ok,msg=Commands.new({shop={open=function() return true,'x' end}}).teamshop()
 assert(ok and msg=='x')
 print('world/teamshop/shop_test: ok')

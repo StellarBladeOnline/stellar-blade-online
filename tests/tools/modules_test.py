@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-"""No module depends on another (docs/dev/structure.md). A module is a folder of mod/StellarCoop/Scripts with a
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+"""No module depends on another (docs/dev/structure.md). A module is a folder of mod/StellarBladeOnline/Scripts with a
 wiring.lua (fight/bosses/ is fight.bosses), with its tests under tests/lua/<its path>/ and its native part in its folder
 of native/src. scan(root) lists the violations, each as '<rule> <file>:<line>: <what>':
 R1 main.lua's MODULES names exactly the folders with a wiring.lua; each has tests/lua/<path>/off_test.lua.
@@ -38,7 +38,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPTS = 'mod/StellarCoop/Scripts'
+SCRIPTS = 'mod/StellarBladeOnline/Scripts'
 SRC = 'native/src'
 SHARED_LUA = ('main.lua', 'main/', 'core/', 'ui/kit/', 'ui/text.lua', 'ui/text/')
 SHARED_LUA_TESTS = ('tests/lua/main/', 'tests/lua/ui/text_test.lua')
@@ -269,7 +269,7 @@ INC = re.compile(r'#include "([^"]+)"')
 NAMESPACE = re.compile(r'\bnamespace\s+([\w:]+)\s*\{')
 QUALIFIED = re.compile(r'(?<![\w:])(?:\w+::)*(\w+)::([A-Za-z_]\w*)')
 NOT_TYPES = {'return', 'case', 'else', 'new', 'delete', 'throw', 'sizeof', 'typename', 'goto', 'do', 'not', 'and', 'or'}
-NS_OPEN = re.compile(r'^namespace (coop::pose )?\{\s*(//.*)?$')
+NS_OPEN = re.compile(r'^namespace (sbo::pose )?\{\s*(//.*)?$')
 LOCAL = r'(?:\b(?:auto|int|bool|char|float|double|size_t|uint\d+_t|int\d+_t|uintptr_t|std::[\w:<>]+|[A-Z]\w*)[\s*&]+)'
 
 
@@ -330,7 +330,7 @@ def top_names(code):
 
 
 def part_names(raw):
-    """The names a part defines at its top level, inside its namespaces (coop::pose and the anonymous one)."""
+    """The names a part defines at its top level, inside its namespaces (sbo::pose and the anonymous one)."""
     code = strip_c(raw)
     names, depth, item = set(), 0, []
     for line in code.splitlines():
@@ -387,7 +387,7 @@ def check_native(root, out):
                 out.append(f'R8 {name}:{line_of(raw, m.start())}: includes {m.group(1)} of module folder {d}')
         for m in QUALIFIED.finditer(code):
             space, what = m.groups()
-            if space in ('std', 'coop') or what in spaces: continue
+            if space in ('std', 'sbo') or what in spaces: continue
             found = [h for h, (last, names) in heads.items() if space in last and what in names]
             if found and not any(of(h) == mine or of(h) in SHARED_NATIVE for h in found):
                 out.append(f'R8 {name}:{line_of(code, m.start())}: reads {space}::{what} of {found[0]}')
@@ -450,12 +450,12 @@ CLEAN = {
     'tests/lua/beta/run_test.lua': "package.loaded['core.line']={}\nlocal R=require('beta.run')\n",
     'tests/lua/main/fixture.lua': "package.loaded['alpha.core']={}\n",
     f'{SRC}/glue/tick.cpp': TICK,
-    f'{SRC}/game/memory.h': '#pragma once\nnamespace coop::game { inline int kShared = 1; }\n',
-    f'{SRC}/alpha/alpha.h': '#pragma once\nnamespace coop::alpha { constexpr int kAlphaOnly = 3; }\n',
-    f'{SRC}/alpha/alpha_game.inc': 'namespace coop::pose {\nint alpha_count = 0;\n'
-                                   'void alpha_tick() { alpha_count++; }\n} // namespace coop::pose\n',
-    f'{SRC}/beta/beta_game.inc': 'namespace coop::pose {\nvoid beta_tick() { int alpha_count = game::kShared; }\n'
-                                 '} // namespace coop::pose\n',
+    f'{SRC}/game/memory.h': '#pragma once\nnamespace sbo::game { inline int kShared = 1; }\n',
+    f'{SRC}/alpha/alpha.h': '#pragma once\nnamespace sbo::alpha { constexpr int kAlphaOnly = 3; }\n',
+    f'{SRC}/alpha/alpha_game.inc': 'namespace sbo::pose {\nint alpha_count = 0;\n'
+                                   'void alpha_tick() { alpha_count++; }\n} // namespace sbo::pose\n',
+    f'{SRC}/beta/beta_game.inc': 'namespace sbo::pose {\nvoid beta_tick() { int alpha_count = game::kShared; }\n'
+                                 '} // namespace sbo::pose\n',
     'tests/native/beta/beta_test.cpp': '#include "game/memory.h"\nint main() { return 0; }\n',
 }
 assert scan_of(CLEAN) == [], scan_of(CLEAN)
@@ -466,7 +466,7 @@ PLANTS = [
     ({'R3'}, {'tests/lua/beta/run_test.lua': "local A=require('alpha.core')\n"}),
     ({'R3'}, {'tests/lua/beta/run_test.lua': "package.loaded['alpha.core']={new=function() end}\n"}),
     ({'R3'}, {'tests/lua/beta/run_test.lua': "require('alpha.core').new=function() end\n"}),
-    ({'R3'}, {'tests/lua/beta/run_test.lua': "dofile('mod/StellarCoop/Scripts/alpha/core.lua')\n"}),
+    ({'R3'}, {'tests/lua/beta/run_test.lua': "dofile('mod/StellarBladeOnline/Scripts/alpha/core.lua')\n"}),
     ({'R3'}, {f'{S}/core/line.lua': "local A=require('alpha.core')\nreturn {}\n"}),
     ({'R3'}, {'tests/lua/core/line_test.lua': "package.preload['beta.run']=function() end\n"}),
     ({'R4'}, {B: BETA.replace("uses={'alpha'}", 'uses={}')}),
@@ -485,10 +485,10 @@ PLANTS = [
     ({'R7'}, {B: BETA.replace('M.off_modules.beta', 'M.off_modules.alpha')}),
     ({'R1'}, {'tests/lua/beta/off_test.lua': None}),
     ({'R1'}, {f'{S}/main.lua': "local MODULES={'alpha'}\n"}),
-    ({'R8'}, {f'{SRC}/beta/beta_game.inc': 'namespace coop::pose {\nvoid beta_tick() { alpha_count = 2; }\n'
-                                           '} // namespace coop::pose\n'}),
-    ({'R8'}, {f'{SRC}/beta/beta_game.inc': 'namespace coop::pose {\nint beta_v() { return alpha::kAlphaOnly; }\n'
-                                           '} // namespace coop::pose\n'}),
+    ({'R8'}, {f'{SRC}/beta/beta_game.inc': 'namespace sbo::pose {\nvoid beta_tick() { alpha_count = 2; }\n'
+                                           '} // namespace sbo::pose\n'}),
+    ({'R8'}, {f'{SRC}/beta/beta_game.inc': 'namespace sbo::pose {\nint beta_v() { return alpha::kAlphaOnly; }\n'
+                                           '} // namespace sbo::pose\n'}),
     ({'R8'}, {'tests/native/beta/beta_test.cpp': '#include "alpha/alpha.h"\nint main() { return 0; }\n'}),
     ({'R8'}, {f'{SRC}/game/memory.h': '#pragma once\n#include "alpha/alpha.h"\n'}),
 ]
@@ -512,11 +512,11 @@ NESTED.update({
     'tests/lua/main/fixture.lua': "package.loaded['cat.alpha.core']={}\n",
     f'{SRC}/glue/tick.cpp': ('#include "cat/alpha/alpha_game.inc"\n#include "beta/beta_game.inc"\n'
                             '#include "cat/delta/delta_game.inc"\n'),
-    f'{SRC}/cat/delta/delta_game.inc': 'namespace coop::pose {\nvoid delta_tick() {}\n} // namespace coop::pose\n',
+    f'{SRC}/cat/delta/delta_game.inc': 'namespace sbo::pose {\nvoid delta_tick() {}\n} // namespace sbo::pose\n',
 })
 assert scan_of(NESTED) == [], scan_of(NESTED)
-for change in ({f'{SRC}/cat/delta/delta_game.inc': 'namespace coop::pose {\nvoid delta_tick() { alpha_count = 2; }\n'
-                                                   '} // namespace coop::pose\n'},
+for change in ({f'{SRC}/cat/delta/delta_game.inc': 'namespace sbo::pose {\nvoid delta_tick() { alpha_count = 2; }\n'
+                                                   '} // namespace sbo::pose\n'},
                {f'{SRC}/cat/delta/delta.h': '#pragma once\n#include "cat/alpha/alpha.h"\n'}):
     got = scan_of({**NESTED, **change})
     assert {v.split()[0] for v in got} == {'R8'}, (change, got)

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // A member as the link holds her, her rate windows and the callback counters.
 #pragma once
 
@@ -11,7 +11,7 @@
 #include "link/pose_cap.h"
 #include "link/protocol.h"
 
-namespace coop {
+namespace sbo {
 
 // One second of a member's messages on a channel that passed the rate limit; whether that second went over it, and
 // since when each second has (0: the last one did not).
@@ -23,7 +23,7 @@ struct Window {
 struct Peer {
   uint64_t id = 0;
   std::string name; // From Steam, never from the peer's own messages; cleaned.
-  // Her ghost slot, 0 to kMaxRemote - 1: the lowest no other peer held when she came in. In an online session slot 0
+  // Her ghost slot, 0 to kMaxRemote - 1: the lowest no other peer held when she came in. In a Coop session slot 0
   // is the pair's ghost: the host's on a guest, the first guest let in on the host (poll_members()).
   size_t slot = 0;
   bool hello_sent = false, hello_received = false, accepted = false, compatible = false, lost = false;
@@ -32,8 +32,8 @@ struct Peer {
   // as our last wait line gave it to her (0: none sent).
   bool asking = false;
   uint64_t asking_at = 0, wait_sent = 0;
-  uint64_t got_in = 0; // On an online session's host: when she got in, at once or once let in. The pair's hand-over.
-  // On a guest of an online session, a member other than the host for whom Steam refused relay only kIceTries times:
+  uint64_t got_in = 0; // On a Coop session's host: when she got in, at once or once let in. The pair's hand-over.
+  // On a guest of a Coop session, a member other than the host for whom Steam refused relay only kIceTries times:
   // no link with her while she stays in the lobby (poll_members()); ours with the host and the others stays.
   bool no_relay = false;
   int invalid = 0; // Junk messages received; only the first is logged.
@@ -43,7 +43,7 @@ struct Peer {
   int64_t rtt_ms = -1;
   int session_state = 0, session_ping = -1;
   Window pose_window, fight_window; // Channels 1 and 2, received.
-  // Our let line as she last got it (on an online session's host), sent again after each hello of hers.
+  // Our let line as she last got it (on a Coop session's host), sent again after each hello of hers.
   std::string let_sent;
   // The follow on the host: her last camps? (an id), when it came, whether it still waits for our answer. Then our
   // number for it (camps_n_), which the status gives Lua: two guests' ids may meet, ours never do.
@@ -69,7 +69,7 @@ struct Peer {
   Window race_window;      // Her race lines.
   Window score_window;     // Her score attack lines.
   Window dr_window;        // Her Doro race lines of a match round.
-  Window mode_window;      // Her lines of the modes of online sessions.
+  Window mode_window;      // Her lines of the modes of Coop sessions.
   Window gift_window;      // Her gift lines.
   Window ping_window;      // Her pings.
   Window line_window;      // All her channel-0 lines, for the flood rule only.
@@ -126,4 +126,4 @@ struct Counters {
   int join_requested = 0, data_update = 0, chat_update = 0, session_request = 0;
 };
 
-} // namespace coop
+} // namespace sbo

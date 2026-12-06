@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Frame time from the spacing of native ticks, free of Windows, tested by tests/native/game/frametime_test.cpp: the
 // last 4096 spacings in a ring and their percentiles. glue/tick.cpp adds one each frame; the native tick line and the
 // weather bench (world/weather/weather_worker.inc) read p50, p95 and p99. No heap.
@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <cstring>
 
-namespace coop {
+namespace sbo {
 
 struct FrameTimes {
   static constexpr int kSize = 4096;
@@ -39,4 +39,4 @@ private:
   int n_ = 0, next_ = 0;
 };
 
-} // namespace coop
+} // namespace sbo

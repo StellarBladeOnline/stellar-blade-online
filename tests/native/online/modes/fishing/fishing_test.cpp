@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The fishing tournament's book read (online/modes/fishing/fishing.h) against a fake memory image laid out like the
 // pinned build: the logic singleton, its actor map, our logic actor, its FSBActor and the book's TSet with its hash
 // chains. Covered: every fish of the book, IDs ascending, over chains with collisions, and the engine line's answer; an
@@ -19,10 +19,10 @@
 #include <utility>
 #include <vector>
 
-using namespace coop::fishing;
+using namespace sbo::fishing;
 
 namespace {
-constexpr uint64_t kBase = 0x7ff600000000, kAt = kBase + (coop::pilot::kLogicSingletonAt - coop::game::kImageBase);
+constexpr uint64_t kBase = 0x7ff600000000, kAt = kBase + (sbo::pilot::kLogicSingletonAt - sbo::game::kImageBase);
 constexpr uint64_t kLogic = 0x100000, kActors = 0x110000, kActorHash = 0x111000, kActor = 0x120000, kFsb = 0x130000,
                    kBookAt = 0x140000, kFishData = 0x150000, kFishHash = 0x151000;
 constexpr uint32_t kMe = 0x51;
@@ -47,7 +47,7 @@ struct Image {
     return true;
   }
   Book book(uint32_t guid = kMe) {
-    return coop::fishing::book(kBase, guid, [this](uint64_t at, void *out, size_t n) { return read(at, out, n); });
+    return sbo::fishing::book(kBase, guid, [this](uint64_t at, void *out, size_t n) { return read(at, out, n); });
   }
 };
 
@@ -105,14 +105,14 @@ Image full() {
   at<uint64_t>(mine, kActorValue, kActor);
   at<uint32_t>(other, 0, kMe + 4); // The same bucket of four as ours: a chain of two.
   at<uint64_t>(other, kActorValue, uint64_t(0xdead0));
-  set(m, kLogic + coop::fight::kMapData, kActors, kActorHash, 4, kActorElement, kActorNext,
+  set(m, kLogic + sbo::fight::kMapData, kActors, kActorHash, 4, kActorElement, kActorNext,
       {{kMe, mine}, {kMe + 4, other}});
-  m.put(kActor, kBase + (coop::fight::kActorVtable - coop::game::kImageBase));
-  m.put(kActor + coop::fight::kGuid, kMe);
-  m.put(kActor + coop::fight::kAlive, uint8_t(1));
-  m.put(kActor + coop::fight::kFsb, kFsb);
+  m.put(kActor, kBase + (sbo::fight::kActorVtable - sbo::game::kImageBase));
+  m.put(kActor + sbo::fight::kGuid, kMe);
+  m.put(kActor + sbo::fight::kAlive, uint8_t(1));
+  m.put(kActor + sbo::fight::kFsb, kFsb);
   m.put(kFsb + kBook, kBookAt);
-  m.put(kBookAt, kBase + (kBookVtable - coop::game::kImageBase));
+  m.put(kBookAt, kBase + (kBookVtable - sbo::game::kImageBase));
   set(m, kFishHeader, kFishData, kFishHash, 8, kFishElement, kFishNext,
       {fish(9220, 3), fish(9201, 1), fish(9228, 2), fish(9209, 12), fish(9245, 1)});
   return m;
@@ -163,7 +163,7 @@ int main() {
   {
     Image m = full();
     assert(m.book(0).why == Why::noeve && m.book(kMe + 1).why == Why::noeve);
-    m.put(kLogic + coop::fight::kMapData + kSetFree, int32_t(2));
+    m.put(kLogic + sbo::fight::kMapData + kSetFree, int32_t(2));
     assert(m.book().why == Why::noeve);
   }
   { // GUID 0, even with an actor of GUID 0 under key 0 in the map: SB's test wants a GUID above 0.
@@ -171,8 +171,8 @@ int main() {
     std::vector<uint8_t> zero;
     at<uint32_t>(zero, 0, 0);
     at<uint64_t>(zero, kActorValue, kActor);
-    set(m, kLogic + coop::fight::kMapData, kActors, kActorHash, 4, kActorElement, kActorNext, {{0, zero}});
-    m.put(kActor + coop::fight::kGuid, uint32_t(0));
+    set(m, kLogic + sbo::fight::kMapData, kActors, kActorHash, 4, kActorElement, kActorNext, {{0, zero}});
+    m.put(kActor + sbo::fight::kGuid, uint32_t(0));
     assert(m.book(0).why == Why::noeve);
   }
   {
@@ -182,17 +182,17 @@ int main() {
   }
   {
     Image m = full();
-    m.put(kActor + coop::fight::kGuid, kMe + 4); // Another GUID.
+    m.put(kActor + sbo::fight::kGuid, kMe + 4); // Another GUID.
     assert(m.book().why == Why::noeve);
   }
   {
     Image m = full();
-    m.put(kActor + coop::fight::kAlive, uint8_t(0));
+    m.put(kActor + sbo::fight::kAlive, uint8_t(0));
     assert(m.book().why == Why::noeve);
   }
   {
     Image m = full();
-    m.put(kActor + coop::fight::kFsb, uint64_t(0));
+    m.put(kActor + sbo::fight::kFsb, uint64_t(0));
     assert(m.book().why == Why::noeve);
   }
   { // nobook: the set-up made none.
@@ -203,7 +203,7 @@ int main() {
   // unread: what a read cannot trust.
   {
     Image m = full();
-    m.put(kBookAt, kBase + (coop::fight::kActorVtable - coop::game::kImageBase)); // A book of another vtable.
+    m.put(kBookAt, kBase + (sbo::fight::kActorVtable - sbo::game::kImageBase)); // A book of another vtable.
     unread(m, "book vtable");
   }
   {

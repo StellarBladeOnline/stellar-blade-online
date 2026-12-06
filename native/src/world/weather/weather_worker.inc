@@ -1,11 +1,11 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// The weather, the worker's side: Lua's asks (world/weather/weather.lua), the log and coop-status.txt's wx= and wxf=
+// The weather, the worker's side: Lua's asks (world/weather/weather.lua), the log and sbo-status.txt's wx= and wxf=
 // lines (world/weather/weather.h). The weather is the shared calendar's at the shared clock (game/worldclock.h,
 // glue/tick/clock_shared.inc), with the overrides of glue/tick/weather_worker_shared.inc. Lua alone decides solo: it
-// asks set only in solo and clear when solo ends. coop weather bench (Lua, solo only) asks weather bench at the start
+// asks set only in solo and clear when solo ends. sbo weather bench (Lua, solo only) asks weather bench at the start
 // of each window it measures: the frame times start again (glue/tick/worker.inc's frame_bench) and, from the first
 // ask on, the status carries a third line wxt= with that window's frame p50, p95, p99 in us and its frame count.
 // The toxic storm's damage (world/weather/weather_game.inc, after this part): the worker hands the game thread the
@@ -13,7 +13,7 @@
 // tox= counts the ticks the job started. One log line when the damage starts ("toxic: hurting"), one when it stops with its
 // reason, the toxic part's fault once.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 weather::State weather_state = weather::State::none; // Lua's last want.
@@ -110,7 +110,7 @@ void weather_pass() {
   say(std::string("weather: ") + weather::word(weather_state) + " in " + weather::region_name(weather_region));
 }
 
-// coop-status.txt's wx= and wxf= lines, each with its newline: rewritten after an ask and at most every 250 ms.
+// sbo-status.txt's wx= and wxf= lines, each with its newline: rewritten after an ask and at most every 250 ms.
 std::string weather_status() {
   const uint64_t now = now_ms();
   if (weather_lines_ms && now >= weather_lines_ms && now - weather_lines_ms < kWeatherLinesMs)
@@ -135,4 +135,4 @@ std::string weather_status() {
   return weather_lines;
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

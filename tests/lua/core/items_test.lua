@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- core/items.lua: the grant call with its checks; EVE's GUID from her spawn info (0x51 as vehicles/bike/fetch_test.lua
 -- and cutmenus/mailbox_test.lua give it), 10 items a buy at most.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FName=function(text) return {ToString=function() return text end} end
 local Shop=require('core.items')
 assert(Shop.MOST==10)

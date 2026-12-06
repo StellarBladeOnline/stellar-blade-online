@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of link/core.h, inside class Link (see there).
 // The members and the pair: who is linked, the partner and the leader, ghost slots, the members pass.
 public:
@@ -24,7 +24,7 @@ public:
         return true;
     return false;
   }
-  // The pair of an online session (its SteamID), or 0: the one guest who plays the shared fight, the shared world and
+  // The pair of a Coop session (its SteamID), or 0: the one guest who plays the shared fight, the shared world and
   // story together with the host (phase 7b1; the shared quests keep their record per partner). On the host, the guest
   // past the handshake in ghost slot 0; on a guest, the host past the handshake, while the host's let line names us as
   // the pair. 0 in a match lobby, which has members and no partner. The pair leaving, the guest who got in first of
@@ -38,7 +38,7 @@ public:
         return p.id;
     return 0;
   }
-  // On a guest of an online session, the host past the handshake (her SteamID), whom every host-led feature follows:
+  // On a guest of a Coop session, the host past the handshake (her SteamID), whom every host-led feature follows:
   // the photo and cutscene pause, the follow's camps lines. 0 on the host, outside a session and in a match lobby.
   uint64_t leader() const {
     if (match() || host_)
@@ -117,8 +117,8 @@ private:
   // so a member's first message always finds its peer. On the host, a new member who is not her Steam friend (nor let
   // in before in this lobby) waits for her answer with no hello, refused at kApprovalMs; a member refused in this
   // lobby is never a peer again and gets a reject each time she comes in, and every 10 s while she stays (a
-  // StellarCoop game leaves on the first). A member on the host's block list is refused that way before any question
-  // or hello. The host's questions come one at a time, in the order the joiners came (ask_next()). In a co-op lobby,
+  // SBO game leaves on the first). A member on the host's block list is refused that way before any question
+  // or hello. The host's questions come one at a time, in the order the joiners came (ask_next()). In a coop lobby,
   // the host leaving ends the session for every guest (D1: the leader is always the host), even though Steam hands the
   // lobby to one of them. Any other loss of her lobby may be ours (a network cut): the guest leaves and tries to get
   // back in for 60 s. A guest greets only the host and the members the host's let line names (held()); one the host
@@ -177,7 +177,7 @@ private:
       if (players != players_)
         put(kPlayersKey, players_ = players);
     }
-    // A third player in an online session's lobby: each link still at 60 poses a second starts again at 30, as a new
+    // A third player in a Coop session's lobby: each link still at 60 poses a second starts again at 30, as a new
     // one does (each upload now carries a stream per member). PoseCap steps it up again once Steam's queue stays calm.
     const bool crowd = !match() && n > 2;
     if (crowd && !crowd_)
@@ -214,7 +214,7 @@ private:
         continue;
       }
       event(peers_[i].name + " left the lobby");
-      // On a guest of an online session, for a member the host let in (the host's own leaving ended the session
+      // On a guest of a Coop session, for a member the host let in (the host's own leaving ended the session
       // above); in a match lobby, on its owner only.
       if (host_ || (!match() && ((peers_[i].compatible && peers_[i].accepted) || let_.count(peers_[i].id))))
         notice(peers_[i].name + " left.");
@@ -256,7 +256,7 @@ private:
         // A match lobby lets everyone in: no approval. With friends_ask=on (ask_), Steam friends wait too.
         const bool pal = api_.has_friend(friends_, id, kImmediateFriends);
         peer.asking = host_ && !match() && !allowed_.count(id) && (ask_ || !pal);
-        // In an online session the pair's ghost holds slot 0 on both sides (glue/tick.h reads SBE from slot 0 only): on
+        // In a Coop session the pair's ghost holds slot 0 on both sides (glue/tick.h reads SBE from slot 0 only): on
         // a guest the host's; on the host the first guest, who comes in without waiting for an answer while no other
         // guest is let in, or is let in first (handle(): allow), or got in first of those still linked (above).
         peer.slot = !match() && (host_ ? peer.asking || std::any_of(peers_.begin(), peers_.end(),
@@ -271,7 +271,7 @@ private:
           continue;
         peer.name = name_of(id);
         peer.last_heard = peer.got_in = now_;
-        // 30 a second to start (my call 20, design 7.4) in a match lobby or in an online session of more than 2
+        // 30 a second to start (my call 20, design 7.4) in a match lobby or in a Coop session of more than 2
         // players: each upload carries a stream per member.
         if (match() || n > 2)
           peer.cap.level = 1;
@@ -333,7 +333,7 @@ private:
     }
     ask_next();
   }
-  // An online session's host: our let line to each guest past the handshake when it changed, or after her hello; a
+  // A Coop session's host: our let line to each guest past the handshake when it changed, or after her hello; a
   // refused send goes again at the next pass. It names the pair (partner()), then the guests past our handshake in the
   // order they came, then our max_players. With slot 0 free, a guest past the handshake takes it at the next pass
   // (poll_members()): a guest who has had no let line yet waits for that one, so she never hears that the shared

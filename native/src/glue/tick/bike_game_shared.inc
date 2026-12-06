@@ -1,9 +1,9 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // What the keep (glue/tick/keep_game.inc) reads of vehicles/bike/bike_game.inc, cut from it whole and in order: the
 // bike's async-load types and its name and find calls. tick.cpp includes this file and keep_game.inc right before it.
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 struct SoftPath { // FSoftObjectPath: the asset's FName, then its sub-path FString (empty).
   uint64_t name;
@@ -41,4 +41,4 @@ uintptr_t bike_find(const char *path) {
   return soft.name ? game_function<ResolveObject>(bike::kResolveObject)(&soft) : 0;
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

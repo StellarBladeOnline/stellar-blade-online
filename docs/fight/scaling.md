@@ -5,12 +5,12 @@ Module `fight.scaling`. Untested in game.
 ## What players see
 
 Enemies get tougher with each player. In a Survival Protocol run, the count is SP's player count. In the open world, it
-is 2 while the pair of an online session is linked, else 1. `coop sp players <1-4>` sets a fake count for tests.
+is 2 while the pair of a Coop session is linked, else 1. `sbo sp players <1-4>` sets a fake count for tests.
 
 Two [play rules](../players/settings.md#play-rules) turn it on or off per mode: `scaling_sp` (on by default) in a
-Survival Protocol run and `scaling_online` (off by default) in the rest of online play. By default only SP runs scale
-(decision F5: no scaling in normal online play). Where a rule is off, n stays 1. The four scales are play rules too: the
-SBO server decides them. In an online session the host's rules count.
+Survival Protocol run and `scaling_online` (off by default) in the rest of play. By default only SP runs scale
+(decision F5). Where a rule is off, n stays 1. The four scales are play rules too. In solo and Coop they come from
+`sbo-settings.txt`, the host's for both games of a Coop session. In Online the SBO server decides them.
 
 Each scale is `1 + (setting - 1) x (n - 1)`. The settings keep their meaning as the 2-player value. With 1 player every
 scale is 1, so nothing changes.
@@ -24,13 +24,13 @@ scale is 1, so nothing changes.
 
 A settings table without `enemy_damage_scale` gives 1.0, its fixed default: enemies deal SB's own damage.
 
-`coop scaling` (or `coop scaling status`) shows the native part's line: `scaling=<on|off> n=<n> seen=<n> raised=<n>
+`sbo scaling` (or `sbo scaling status`) shows the native part's line: `scaling=<on|off> n=<n> seen=<n> raised=<n>
 why=<word>`. `why` is the hold while on (`none`, `load`, `net`, `theater`, `photo`) or why it is off (`none`, `off`
-after coop off, `build` off the pinned build, `fault`, or the latch's word).
+after sbo off, `build` off the pinned build, `fault`, or the latch's word).
 
 ## How it works
 
-- `mod/StellarCoop/Scripts/fight/scaling/scaling.lua` decides n every 250 ms (`main/pass.lua` ticks `M.scaling`).
+- `mod/StellarBladeOnline/Scripts/fight/scaling/scaling.lua` decides n every 250 ms (`main/pass.lua` ticks `M.scaling`).
   - With `scaling_sp` off in an SP run, or `scaling_online` off out of one, n is 1.
   - In an SP run (`sp_party.in_run()`), n moves only when SP's wave seq (`sp_party.wave().seq`) rises. A joiner or a
     leaver counts from the next wave, so an enemy alive at the change keeps its raise.
@@ -38,7 +38,7 @@ after coop off, `build` off the pinned build, `fault`, or the latch's word).
   - It sends `scaling set <n> <hp> <balance> <attack> <boss>` with the four scales, or `scaling off` at 1 player. It
     sends a line only when it changes. A refused ask is asked again at the next tick. The native part starts off, so
     a first `scaling off` is sent only while its line says on (a Lua load after an earlier one).
-  - It asks nothing after `coop off`.
+  - It asks nothing after `sbo off`.
   - On a guest, the four scales and n come from the host's line on mode word `scale`. A line from any other member is
     refused and its sender's first one logged.
 - `native/src/fight/scaling/scaling.h` holds the decisions: the census, the raise of each stat, the line checks and the
@@ -63,9 +63,9 @@ after coop off, `build` off the pinned build, `fault`, or the latch's word).
 ## Tests
 
 - `tests/lua/fight/scaling/scaling_test.lua`: the formula against the table above, the line, n moved only at a wave
-  start in an SP run, off at one player, a refused ask asked again, nothing after coop off, n kept at 1 by the rules
+  start in an SP run, off at one player, a refused ask asked again, nothing after sbo off, n kept at 1 by the rules
   per mode, a scale line from a member who is not the host refused.
-- `tests/lua/fight/scaling/commands_test.lua`: `coop scaling`.
+- `tests/lua/fight/scaling/commands_test.lua`: `sbo scaling`.
 - `tests/lua/fight/scaling/wiring_test.lua`: the module loads through `main.lua` and ticks.
 - `tests/lua/fight/scaling/off_test.lua`: a failure of this module at load turns this module off alone.
 - `tests/native/fight/scaling/scaling_test.cpp`: one raise per actor, who is skipped, the boss scale for bosses, the

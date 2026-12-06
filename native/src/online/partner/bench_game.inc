@@ -1,13 +1,13 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there). After online/partner/pose_game.inc (current_part,
 // raise_max), whose game_tick calls it inside the partner's fault guard (guarded_tick's latch): a fault here turns the
 // members' ghosts and the bench off together.
 // The ghost bench, the game thread's half (online/partner/bench.h): the worker's newest bench list taken, her pose
 // recorded then looped, one pose a frame into every bench ghost due, and the per-second counters for the worker.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // Hand-over (bench.h's BenchLive), guarded by bench_m: the worker's newest list (null: the bench is off); the game
 // thread swaps it in and the worker frees what comes back at its next hand-over.
@@ -75,4 +75,4 @@ __declspec(noinline) void bench_stream(const Live &live) {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

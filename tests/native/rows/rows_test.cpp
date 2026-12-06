@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Lion's rows, the Gardener's, the Tendril's, the Shock Bolt's and Matrix XIII's on the build machine against fake
 // memory laid out like the pinned build (Matrix XIII's camp and env-spawn rows with patches of their own, in the two
 // zone tables no other batch reads, and its 2 shipped trigger rows patched in place, never added, a wrong zone table,
@@ -52,6 +52,7 @@
 #include "world/teamshop/teamshop_rows.h"
 #include "fight/gunmode/nikke_rows.h"
 #include "world/maps/sboxion/sboxion_rows.h"
+#include "online/modes/sp/sp_rows.h"
 
 #include <algorithm>
 #include <cassert>
@@ -63,7 +64,7 @@
 #include <utility>
 #include <vector>
 
-using namespace coop::lion;
+using namespace sbo::lion;
 
 namespace {
 constexpr uint64_t kBase = 0x7ff600000000;
@@ -129,6 +130,7 @@ struct Game {
   std::vector<Put> puts;
   std::map<uint64_t, uint64_t> donors; // Donor row -> table index, for the copy's size.
   int constructs = 0, copies = 0;
+  bool constructed = false; // InitializeStruct ran on the block and no copy into it followed yet.
   uint64_t skill_override = 0; // A registry that gives another row for one skill ID.
   uint32_t skill_override_id = 0;
   std::set<std::string> no_name; // Texts the game makes no FName for.
@@ -139,6 +141,13 @@ struct Game {
       for (size_t i = 0; i < b.count; ++i) {
         const Row &r = b.rows[i];
         const size_t t = size_t(r.table);
+        if (!r.donor) // No template: the struct's own defaults.
+          continue;
+        bool earlier = false; // A template the batch itself adds before this row: never a shipped row.
+        for (size_t k = 0; k < i; ++k)
+          earlier = earlier || (b.rows[k].table == r.table && !std::strcmp(b.rows[k].name, r.donor));
+        if (earlier)
+          continue;
         const uint64_t key = name(r.donor);
         const TableInfo &info = table_info(r.table);
         if (rows.count({tables[t], key})) { // Already a donor of an earlier row: a shipped row still has its ID.
@@ -188,6 +197,8 @@ struct Game {
     donor_rows(kTeamshop);
     donor_rows(kNikke);
     donor_rows(kSboxion);
+    for (const Batch *b : kSpBatches)
+      donor_rows(*b);
   }
   uint64_t vtable_at = 0;
 
@@ -236,13 +247,15 @@ struct Game {
     assert(row == block);
     const uint32_t size = table_info(Table(table_of_struct(rs))).size;
     std::memset(mem.at(row, size), 0, size);
+    copied.assign(size, 0); // A row with no template keeps these defaults where no patch writes.
+    constructed = true;
     ++constructs;
   }
   void copy(uint64_t rs, uint64_t dest, uint64_t src) {
     const size_t t = table_of_struct(rs);
     const uint32_t size = table_info(Table(t)).size;
     if (dest != block) { // Back over a shipped row, once its copy into the block was patched.
-      assert(src == block && donors.count(dest) && donors[dest] == t && constructs == copies);
+      assert(src == block && donors.count(dest) && donors[dest] == t && !constructed);
       Put put;
       put.table = t, put.name = 0, put.row = dest;
       for (const auto &kv : rows)
@@ -254,7 +267,8 @@ struct Game {
       std::memcpy(mem.at(dest, size), mem.at(src, size), size);
       return;
     }
-    assert(donors.count(src) && donors[src] == t && constructs == copies + 1);
+    assert(donors.count(src) && donors[src] == t && constructed);
+    constructed = false;
     std::memcpy(mem.at(dest, size), mem.at(src, size), size);
     copied.assign(mem.at(src, size), mem.at(src, size) + size);
     ++copies;
@@ -262,6 +276,7 @@ struct Game {
   // SB's AddRow: our block copied into a row of its own, RowMap and (with an ID) the ID map filled.
   void add(uint64_t add_row, uint64_t table, uint64_t n, uint64_t row) {
     assert(add_row == rebased(kAddRow) && row == block);
+    constructed = false;
     size_t t = 0;
     while (tables[t] != table)
       ++t;
@@ -320,10 +335,12 @@ struct Game {
       return out;
     }
     for (int32_t k = 0; k < num; ++k) {
-      const size_t item = (data - block) + (kind == Kind::names ? 8 : 16) * size_t(k);
+      const size_t item = (data - block) + (kind == Kind::names ? 8 : kind == Kind::bytes ? 1 : 16) * size_t(k);
       if (k)
         out += "|";
-      if (kind == Kind::names) {
+      if (kind == Kind::bytes)
+        out += std::to_string(a.block[item]);
+      else if (kind == Kind::names) {
         uint64_t n;
         std::memcpy(&n, a.block.data() + item, 8);
         const uint32_t number = uint32_t(n >> 32);
@@ -358,7 +375,7 @@ int main() {
   static_assert(kRows == 237, "the 4 cut items' rows, the Tachy ChainSpin's 11, 21 commands, 21 skills, 80 steps, 61 "
                               "moves, 25 target filters, 5 results, the effect, 2 anim sets, 2 stances, the dead and "
                               "appearance rows and the two CharacterTable rows");
-  const auto rows_of = [](Table t) { return coop::lion::rows_of(kLion, t); };
+  const auto rows_of = [](Table t) { return sbo::lion::rows_of(kLion, t); };
   assert(rows_of(Table::step) == 89 && rows_of(Table::skill) == 23 && rows_of(Table::command) == 21 &&
          rows_of(Table::move) == 61 && rows_of(Table::filter) == 25 && rows_of(Table::result) == 5 &&
          rows_of(Table::effect) == 2 && rows_of(Table::anim) == 2 && rows_of(Table::stance) == 2 &&
@@ -366,14 +383,14 @@ int main() {
          rows_of(Table::item) == 2 && rows_of(Table::consumable) == 1 && rows_of(Table::projectile) == 0);
   // The Gardener's batch: ToxicBeam's 3 steps, 3 skills and their commands, its stance, 3 CharacterTable rows.
   static_assert(kGardenerRows == 13, "the Gardener's 13 rows");
-  assert(coop::lion::rows_of(kGardener, Table::step) == 3 && coop::lion::rows_of(kGardener, Table::skill) == 3 &&
-         coop::lion::rows_of(kGardener, Table::command) == 3 && coop::lion::rows_of(kGardener, Table::stance) == 1 &&
-         coop::lion::rows_of(kGardener, Table::character) == 3);
+  assert(sbo::lion::rows_of(kGardener, Table::step) == 3 && sbo::lion::rows_of(kGardener, Table::skill) == 3 &&
+         sbo::lion::rows_of(kGardener, Table::command) == 3 && sbo::lion::rows_of(kGardener, Table::stance) == 1 &&
+         sbo::lion::rows_of(kGardener, Table::character) == 3);
   // The Tendril's batch: 11 skills with their commands and 45 steps, 28 target filters, 5 results, its turn, 2 anim
   // sets, its stance, its dead, appearance and CharacterTable rows.
   static_assert(kTendrilRows == 107, "the Tendril's 107 rows");
   {
-    const auto of = [](Table t) { return coop::lion::rows_of(kTendril, t); };
+    const auto of = [](Table t) { return sbo::lion::rows_of(kTendril, t); };
     assert(of(Table::step) == 45 && of(Table::skill) == 11 && of(Table::command) == 11 && of(Table::filter) == 28 &&
            of(Table::result) == 5 && of(Table::move) == 1 && of(Table::anim) == 2 && of(Table::stance) == 1 &&
            of(Table::dead) == 1 && of(Table::appearance) == 1 && of(Table::character) == 1);
@@ -527,8 +544,24 @@ int main() {
       assert(size_t(world[k].t) == 25 + k && !std::strcmp(info.name, world[k].name) && info.size == world[k].size &&
              info.id && !info.transient[0]);
     }
-    static_assert(kTableCount == 40, "25 tables, Matrix XIII's seven, Lily's two, the records' three, the hall "
-                                     "lobbies' two and gun mode's one");
+    static_assert(kTableCount == 45, "25 tables, Matrix XIII's seven, Lily's two, the records' three, the hall "
+                                     "lobbies' two, gun mode's one and Survival Protocol's five");
+    // Survival Protocol's five, last: each with its FStructParams' SizeOf in Ghidra on 26123051, an Id (UInt32) at
+    // +0x10 and no Transient property.
+    const struct {
+      Table t;
+      const char *name;
+      uint32_t size;
+    } sp[] = {{Table::boss, "BossChallengeTable", 0x100},
+              {Table::aeffect, "EventActorEffectTable", 0x50},
+              {Table::iaction, "EventItemActionTable", 0x48},
+              {Table::turntable, "TurntableSoundTable", 0x80},
+              {Table::phase, "ZonePhaseEventTable", 0xd8}};
+    for (size_t k = 0; k < 5; ++k) {
+      const TableInfo &info = table_info(sp[k].t);
+      assert(size_t(sp[k].t) == 40 + k && !std::strcmp(info.name, sp[k].name) && info.size == sp[k].size &&
+             info.id && !info.transient[0]);
+    }
     // Gun mode's one, last: RewardGroupTable, with an ID at +0x10 and no Transient field.
     assert(size_t(Table::reward) == 39 && !std::strcmp(table_info(Table::reward).name, "RewardGroupTable") &&
            table_info(Table::reward).size == 0x80 && table_info(Table::reward).id &&
@@ -704,7 +737,7 @@ int main() {
     }
     assert(n == sizeof kHallsPatches / sizeof kHallsPatches[0] && n == 25 + 171 * 4 &&
            kHalls.patches == kHallsPatches && !std::strcmp(kHalls.word, "halls"));
-    assert(std::equal(seats, seats + 5, kSeats) && coop::lion::rows_of(kHalls, Table::env) == 171);
+    assert(std::equal(seats, seats + 5, kSeats) && sbo::lion::rows_of(kHalls, Table::env) == 171);
     for (const Row &r : all) // The world and zone tables are the halls batch's alone.
       assert(r.table != Table::world && r.table != Table::zone);
     for (const Batch *b : {&kMxiii, &kMxspawn, &kMxenv, &kMxupper, &kMxmiddle, &kMxlower, &kMxnames, &kMxlily,
@@ -871,7 +904,7 @@ int main() {
     for (const char *boss : {"DLC02_20_E_CharS_904", "DLC02_30_E_CharS_029", "DLC02_40_E_CharS_051"})
       assert(value(kMxspawn, row(kMxspawn, boss), 0x44) == 1); // SaveType Save.
     assert(text(kMxspawn, row(kMxspawn, "DLC02_30_E_CharS_029"), 0x20) == stalker.name);
-    // No warp switch, PlayerWarp event or warp row is left (coop mxiii warp replaces them).
+    // No warp switch, PlayerWarp event or warp row is left (sbo mxiii warp replaces them).
     for (const Batch *b : mx)
       for (size_t i = 0; i < b->count; ++i)
         assert(b->rows[i].table != Table::warp && !std::strstr(b->rows[i].name, "_E_ZoneWarp_"));
@@ -1221,7 +1254,7 @@ int main() {
         else
           assert(g.list_field(add, x.at, x.kind) == x.text);
       }
-      const uint64_t donor = g.find(g.tables[size_t(r.table)], g.name(r.donor));
+      const uint64_t donor = r.donor ? g.find(g.tables[size_t(r.table)], g.name(r.donor)) : 0;
       if (shipped) {
         const Game::Put &p = g.puts[put++];
         assert(p.row == donor && !std::memcmp(g.mem.at(donor, info.size), p.block.data(), info.size));
@@ -1637,6 +1670,40 @@ int main() {
     assert(describe(kSboxion, b) == "sboxion rows refused Zone_SBO_Xion: ID 1000131 taken; 1/2 added");
   }
   {
+    // template_free_rows: a row with no template starts from InitializeStruct alone (no copy), its patches over the
+    // struct's defaults; a later row of the batch may take it as its template once AddRow put it in. A list of bytes
+    // (TEnumAsByte values) lands in the pool, one byte an item; a byte list item that is no number from 0 to 255
+    // refuses the row before AddRow.
+    static const Patch kPatches[] = {
+        {0x14, Kind::u8, 1, nullptr},           // PhaseEventType
+        {0x18, Kind::bytes, 0, "0|20|255"},     // ActiveEventType
+        {0x28, Kind::names, 0, "A_1|B"},        // ActiveEvent
+        {0xb0, Kind::name, 0, "Next_002"},      // NextPhaseEvent
+        {0x18, Kind::bytes, 0, "7"},            // ActiveEventType
+        {0xb8, Kind::f32, 3, nullptr},          // PhaseEventDelayTime
+        {0x18, Kind::bytes, 0, "3|256"},        // ActiveEventType: 256 is no byte
+    };
+    static const Row kRows[] = {{Table::phase, "T_Phase_001", nullptr, 900001, 0, 4},
+                                {Table::phase, "T_Phase_002", "T_Phase_001", 900002, 4, 2},
+                                {Table::phase, "T_Phase_003", "T_Phase_001", 900003, 6, 1}};
+    static const Batch kGood{"tphase", kRows, 2, kPatches}, kBad{"tphase", kRows, 3, kPatches};
+    Game g;
+    Builder b(kGood);
+    const Answer a = b.run(g, kBase, g.tables, g.block);
+    assert(a.state == State::rows && a.added == 2 && g.adds.size() == 2 && g.constructs == 2 && g.copies == 1);
+    verify(g, b, kGood, 0);
+    assert(g.list_field(g.adds[0], 0x18, Kind::bytes) == "0|20|255" &&
+           g.list_field(g.adds[1], 0x18, Kind::bytes) == "7" &&
+           g.list_field(g.adds[1], 0x28, Kind::names) == "A_1|B" && // Kept from the first row, its template.
+           g.name_text(Game::field<uint64_t>(g.adds[1], 0xb0)) == "Next_002" && g.adds[1].block[0x14] == 1);
+    for (size_t k = 0x1c; k < 0xd8; ++k) // The first row: the defaults where no patch wrote.
+      assert((k >= 0x18 && k < 0x38) || k == 0xb0 || (k > 0xb0 && k < 0xb8) || g.adds[0].block[k] == 0);
+    Game h;
+    Builder c(kBad);
+    const Answer d = c.run(h, kBase, h.tables, h.block);
+    assert(d.state == State::refused && d.why == Why::pool && d.row == 2 && d.added == 2 && h.adds.size() == 2);
+  }
+  {
     // teamshop_rows_build: the team shop's batch on its own Builder adds every row from its template with its patches
     // as written. A later run adds nothing.
     Game g;
@@ -1940,7 +2007,7 @@ int main() {
     a.why = Why::net, a.detail = 3, s.word = pack(a, 4);
     assert(status_line(kLion, s) == "lion=refused added=3/237 asks=4 spawns=7 why=net table=- row=- detail=3");
     a.why = Why::off, s.word = pack(a, 5);
-    assert(status_line(kLion, s) == "lion=refused added=3/237 asks=5 spawns=7 why=coop_off table=- row=-");
+    assert(status_line(kLion, s) == "lion=refused added=3/237 asks=5 spawns=7 why=sbo_off table=- row=-");
     a = Answer(), a.state = State::fault, a.added = 30, s.word = pack(a, 6), s.fault = "the game at 0x1441815b0";
     assert(status_line(kLion, s) == "lion=fault added=30/237 asks=6 spawns=7 where=the game at 0x1441815b0");
     // The Gardener's line: its word, its own counts.
@@ -1986,6 +2053,105 @@ int main() {
     a = Answer(), a.state = State::rows, a.added = 6;
     ss.word = pack(a, 2);
     assert(status_line(kShop, ss) == "shop=rows added=6/6 asks=2 spawns=? char=0/0 skills=0/0 stance=0/0");
+  }
+
+  {
+    // sp_rows: Survival Protocol's batches (online/modes/sp/sp_rows.h, tools/sp/rows/gen.py): sp1 to sp7, at most 255
+    // rows each (a byte counts them), 1617 rows in all; names and IDs unique in each table across them and against
+    // every other batch's added rows; every patch inside its struct past the ID, clear of a Transient array, no two of
+    // a row on the same bytes, its kind's value in range; each batch's CharacterTable rows last; a row with a template
+    // names one of its table added earlier in its batch, or itself (the 7 shipped rows SP changes); the four renumbered
+    // IDs and the rows SP fires kept, the dead ones left out. Then a whole run of the seven batches in order.
+    static_assert(sizeof kSpBatches / sizeof kSpBatches[0] == 7, "seven SP batches");
+    const Batch *const others[] = {&kLion,   &kGardener, &kTendril, &kBolt,    &kMxiii,     &kShop,
+                                   &kSignal, &kMxspawn,  &kMxenv,   &kMxupper, &kMxmiddle,  &kMxlower,
+                                   &kMxnames, &kMxlily,  &kMxrecords, &kHalls, &kTeamshop, &kNikke,
+                                   &kSboxion};
+    std::set<std::pair<size_t, std::string>> names;
+    std::set<std::pair<size_t, uint32_t>> ids;
+    for (const Batch *b : others)
+      for (size_t i = 0; i < b->count; ++i)
+        if (!shipped_row(b->rows[i]))
+          names.insert({size_t(b->rows[i].table), b->rows[i].name}), ids.insert({size_t(b->rows[i].table), b->rows[i].id});
+    size_t total = 0, shipped = 0;
+    std::map<std::string, uint32_t> sp_ids;
+    for (const Batch *b : kSpBatches) {
+      assert(b->count <= 255 && b->count > 0 && !std::strncmp(b->word, "sp", 2));
+      total += b->count;
+      bool characters = false;
+      size_t patches = 0;
+      for (size_t i = 0; i < b->count; ++i) {
+        const Row &r = b->rows[i];
+        const TableInfo &info = table_info(r.table);
+        assert(r.first == patches);
+        patches += r.count;
+        characters = characters || r.table == Table::character;
+        assert(!characters || r.table == Table::character);
+        if (shipped_row(r))
+          ++shipped, assert(r.table == Table::boss || r.table == Table::spawn);
+        else {
+          assert(names.insert({size_t(r.table), r.name}).second && info.id && ids.insert({size_t(r.table), r.id}).second);
+          bool earlier = !r.donor;
+          for (size_t k = 0; k < i && !earlier; ++k)
+            earlier = b->rows[k].table == r.table && !std::strcmp(b->rows[k].name, r.donor);
+          assert(earlier);
+        }
+        sp_ids[std::string(info.name) + "." + r.name] = r.id;
+        for (size_t p = r.first; p < size_t(r.first) + r.count; ++p) {
+          const Patch &x = b->patches[p];
+          assert(x.at >= kIdAt + 4 && x.at + kind_size(x.kind) <= info.size);
+          for (uint16_t at : info.transient)
+            assert(!at || x.at + kind_size(x.kind) <= at || x.at >= at + 16u);
+          const bool num = x.kind == Kind::f32 || x.kind == Kind::i32 || x.kind == Kind::u8;
+          assert(num ? x.text == nullptr : x.text != nullptr);
+          assert(x.kind == Kind::f32 || (x.f == float(int32_t(x.f)) && x.f > -16777216.0f && x.f < 16777216.0f));
+          assert(x.kind != Kind::u8 || (x.f >= 0 && x.f <= 255));
+          for (size_t q = r.first; q < p; ++q)
+            assert(b->patches[q].at + kind_size(b->patches[q].kind) <= x.at || x.at + kind_size(x.kind) <= b->patches[q].at);
+        }
+      }
+    }
+    assert(total == 1617 && shipped == 7);
+    assert(sp_ids.at("EventActorEffectTable.RL_AE_Recover") == 1060 &&
+           sp_ids.at("EventActorEffectTable.RL_AE_KillMobs") == 1061 &&
+           sp_ids.at("ZoneEventTable.RL_ZE_StartWaves") == 8594 && sp_ids.at("ZoneEventTable.RL_ZE_Refill_001") == 8595);
+    assert(sp_ids.count("EventActorEffectTable.RL_AE_RavenPhase2") && sp_ids.count("EventActorEffectTable.RL_AE_ScarletPhase2") &&
+           sp_ids.count("EffectTable.RL_E_ScarletPhase2") && sp_ids.count("BossChallengeTable.BC_RL_D1") &&
+           sp_ids.count("BossChallengeTable.BC_Xion_Boss_Mann"));
+    assert(!sp_ids.count("EventActorEffectTable.RL_AE_Dmg20") && !sp_ids.count("EffectTable.RL_E_MaxHPDmg20") &&
+           !sp_ids.count("EventSpawnTable.RL_W09_E_CharS_001") && !sp_ids.count("CharacterTable.SP_Mob_RL_M_Behemoth_001") &&
+           !sp_ids.count("ZoneEventTable.RL_MX_P_001"));
+    Game g;
+    size_t from = 0, put = 0;
+    for (const Batch *b : kSpBatches) {
+      Builder sb(*b);
+      const Answer a = sb.run(g, kBase, g.tables, g.block);
+      assert(a.state == State::rows && a.why == Why::none && a.added == b->count);
+      verify(g, sb, *b, from, put);
+      size_t in_place = 0;
+      for (size_t i = 0; i < b->count; ++i)
+        in_place += shipped_row(b->rows[i]);
+      from += b->count - in_place, put += in_place;
+      assert(sb.run(g, kBase, g.tables, g.block).added == b->count && g.adds.size() == from); // Nothing twice.
+    }
+    // Spot checks: the stage row's zone (an FName), a renumbered ID in its table's ID map, an EventSpawn row's place,
+    // a phase row's event kinds as bytes.
+    const auto added = [&g](Table t, const char *name) -> const Game::Add & {
+      for (const Game::Add &x : g.adds)
+        if (x.table == size_t(t) && g.name_text(x.name) == name)
+          return x;
+      assert(false);
+      return g.adds[0];
+    };
+    assert(g.name_text(Game::field<uint64_t>(added(Table::boss, "BC_RL_D1"), 0x20)) == "Zone_Xion_Boss_Mann");
+    assert(g.id_name(g.tables[size_t(Table::zevent)], 8594) == g.name("RL_ZE_StartWaves"));
+    assert(Game::field<float>(added(Table::spawn, "RL2_W01_E_CharS_001"), 0x208) == 87513.9296875f);
+    assert(g.list_field(added(Table::phase, "RL_PB1_Abaddon"), 0x18, Kind::bytes) == "0");
+    Status st;
+    Answer last;
+    last.state = State::rows, last.added = uint8_t(kSp7.count);
+    st.word = pack(last, 1);
+    assert(status_line(kSp7, st) == "sp7=rows added=177/177 asks=1 spawns=? char=0/54 skills=0/0 stance=0/0");
   }
 
   std::puts("lion_rows_test: ok");

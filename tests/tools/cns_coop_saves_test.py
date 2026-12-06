@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/compat/cns_coop_saves.py on a stand-in for CNS's main.lua written for this test: the local names the blocks
 use, the same shape, SBO's own code. No line of CNS is needed. With lua5.4, the stand-in runs with the two blocks
 in on temporary saves. On a PC with CNS v2.2 installed, a copy of its main.lua also goes through apply and remove.
@@ -160,7 +160,7 @@ with tempfile.TemporaryDirectory() as tmp:
     [copy] = backups()
     assert copy.read_bytes() == STAND_IN, copy
     code, out = run(cns.check, main, KNOWN)
-    assert code == 0 and 'with the co-op saves change' in out, out
+    assert code == 0 and 'with the coop saves change' in out, out
 
     # 3. Apply twice: the markers are found, nothing is written, no second backup.
     code, out = run(cns.apply, main, KNOWN)
@@ -178,7 +178,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # 5. Blocks of another version of this tool: check says so, apply writes the current ones.
     main.write_bytes(patched.replace(b'twin (Save00 or Coop00)', b'other save'))
     code, out = run(cns.check, main, KNOWN)
-    assert code == 0 and 'other co-op saves blocks' in out, out
+    assert code == 0 and 'other coop saves blocks' in out, out
     assert run(cns.apply, main, KNOWN)[0] == 0 and main.read_bytes() == patched
 
     # 6. A file of another hash is refused by each command and left alone, without a backup.
@@ -233,7 +233,7 @@ with tempfile.TemporaryDirectory() as tmp:
         cns.main(['--game', str(game)])
         cns.main(['--game', str(game), '--check'])
         cns.main(['--game', str(game), '--remove'])
-    assert 'Applied' in out.getvalue() and 'with the co-op saves change' in out.getvalue(), out.getvalue()
+    assert 'Applied' in out.getvalue() and 'with the coop saves change' in out.getvalue(), out.getvalue()
     assert (game / cns.CNS).read_bytes() == STAND_IN
     cns.KNOWN = real_known
     told = subprocess.run([sys.executable, '-I', ROOT / 'tools/compat/cns_coop_saves.py', '--help'],
@@ -266,7 +266,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # Solo only: CNS's run on the solo save, no run on the missing twin, so no failed read in the log.
     got, solo, coop = play('solo', solo=['BS_Solo', 'BS_Both'])
     assert got == {'keys': ['BS_Solo BS_Both'], 'where': solo, 'read': solo, 'log': ''}, got
-    # Co-op only: the fallback resolves the co-op copy.
+    # Coop only: the fallback resolves the coop copy.
     got, solo, coop = play('coop', coop=['BS_Coop'])
     assert got == {'keys': ['BS_Coop'], 'where': coop, 'read': coop, 'log': ''}, got
     # Both: one run on each, the union, the first path put back.
@@ -276,7 +276,7 @@ with tempfile.TemporaryDirectory() as tmp:
     got, solo, coop = play('neither')
     assert got == {'keys': [''], 'where': 'nil', 'read': '',
                    'log': 'stand-in: no save found|stand-in: cannot read nil'}, got
-    # The cache reset: a key added to the co-op copy shows only after the reset, read again from both saves.
+    # The cache reset: a key added to the coop copy shows only after the reset, read again from both saves.
     got, solo, coop = play('reset', solo=['BS_Solo'], coop=['BS_Coop'], late='StellarBladeCoop00.sav')
     assert got == {'keys': ['BS_Solo BS_Coop', 'BS_Solo BS_Coop', 'BS_Solo BS_Coop BS_Late'], 'where': solo,
                    'read': f'{solo} {coop} {solo} {coop}', 'log': ''}, got

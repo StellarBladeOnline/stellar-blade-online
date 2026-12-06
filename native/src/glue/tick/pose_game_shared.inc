@@ -1,23 +1,23 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // What other modules' parts read of online/partner/pose_game.inc, cut from it whole and in order.
 // tick.cpp includes this file right before it, with partner's sound_game.inc between them.
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 uintptr_t base = 0, objects = 0;
 std::atomic<bool> engine_on{false}, blocked{false}, faulted{false};
 std::string engine_reason = "not checked yet"; // Worker only.
 std::atomic<uint64_t> ticks{0}, doubles{0};
 std::atomic<uint64_t> fault_code{0}, fault_rva{0}, fault_address{0};
-// The XInput pads (coop_pad): the worker loads XInputGetState once, the game thread polls it. pad_seen is the game
+// The XInput pads (sbo_pad): the worker loads XInputGetState once, the game thread polls it. pad_seen is the game
 // thread's last read for the worker's log: the slots connected as bits, kPadUnread before the first poll, kPadMissing
 // when System32 has no XInput.
 using XInputGetStateFn = DWORD(WINAPI *)(DWORD, XINPUT_STATE *);
 std::atomic<XInputGetStateFn> xinput_get{nullptr};
 constexpr int kPadUnread = -1, kPadMissing = -2;
 std::atomic<int> pad_seen{kPadUnread};
-// Whether coop_pad reads the game's own controller events (pad_game.inc's hooks on Slate's handler) in place of XInput:
+// Whether sbo_pad reads the game's own controller events (pad_game.inc's hooks on Slate's handler) in place of XInput:
 // the worker sets it once the three slots are ours and clears it before it gives them back.
 std::atomic<bool> pad_slate{false};
 // SB's input device as the game thread last read it (pad_game.inc's uidev_tick): -1 before the first read and after
@@ -144,4 +144,4 @@ void refused(Drawn &ghost, int part, Io r) {
   pending.push_back(line);
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

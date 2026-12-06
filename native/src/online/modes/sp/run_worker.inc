@@ -1,12 +1,12 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// coop sp start and coop sp back, the worker's side (online/modes/sp/run.h): Lua's three requests, the log lines of
+// sbo sp start and sbo sp back, the worker's side (online/modes/sp/run.h): Lua's three requests, the log lines of
 // the game thread's answers and the sprun status line. The SP clerk's choice list (online/modes/sp/xion/clerk.h): its
-// on and off, their log lines and the spclerk status line.
+// on and off, their log lines and the spclerk status line. SP's text keys (online/modes/sp/text.h): their log lines.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 uint32_t spclerk_logged = 0; // The clerk's last answer said.
@@ -41,6 +41,26 @@ void spclerk_pass() {
                                            spclerk::shape_word(s.shape)));
   }
 }
+uint32_t sptext_logged[sptext::kTableCount] = {}; // SP's text keys: each table's last pass said.
+bool sptext_fault_logged = false;
+// Each worker pass: SP's text keys (online/modes/sp/text_game.inc), a line for each table's pass and the fault once.
+void sptext_pass() {
+  if (sptext_faulted) {
+    if (std::exchange(sptext_fault_logged, true))
+      return;
+    char text[300];
+    std::snprintf(text, sizeof text,
+                  "sptext: fault 0x%08llx at %s reading 0x%llx, off until the game restarts; the keys already added "
+                  "stay",
+                  static_cast<unsigned long long>(sptext_fault_code.load()), fault_where(sptext_fault_rva).c_str(),
+                  static_cast<unsigned long long>(sptext_fault_address.load()));
+    say(text);
+    return;
+  }
+  for (size_t t = 0; t < sptext::kTableCount; ++t)
+    if (const uint32_t w = sptext_words[t]; w != sptext_logged[t])
+      sptext_logged[t] = w, say(sptext::line(t, w));
+}
 uint32_t sprun_count = 0;  // The requests answered or handed over, the worker's.
 uint32_t sprun_logged = 0; // The last answer said.
 uint32_t sprun_said = 0;   // The request whose answer is awaited.
@@ -49,17 +69,17 @@ bool sprun_fault_logged = false;
 
 // "sprun list", "sprun start <tier 1-6> <stage word>" and "sprun back" (link/protocol.h's Request::sprun 1, 2 or 3,
 // the tier in Request::number and the stage word in Request::stage), for the game thread's next frame. A request it
-// has not taken yet is replaced. Refused off the pinned build, after coop off and after the latch's fault: the answer
+// has not taken yet is replaced. Refused off the pinned build, after sbo off and after the latch's fault: the answer
 // then reads off, build or fault with no call made. Another number than 1 to 3 is refused with verb, no call made.
 // The SP clerk's choice list (online/modes/sp/xion/clerk.lua): spclerk on or off (Request::sprun 5 or 6) at the first
-// frame the rows' gate holds. Refused off the pinned build, after coop off and after the clerk's or SP's run's fault.
+// frame the rows' gate holds. Refused off the pinned build, after sbo off and after the clerk's or SP's run's fault.
 // online.modes.sp's copy of online/modes/nightop/nightop_worker.inc's ask_roxanne.
 std::string ask_spclerk(bool on) {
   const std::string word = std::string("spclerk") + (on ? " on" : " off");
   if (!game_pinned || spclerk_faulted || sprun_faulted || blocked)
     return word + " refused: " +
            (spclerk_faulted || sprun_faulted ? std::string("the SP clerk's choices stopped for this run (a fault)")
-            : blocked                        ? std::string("coop off")
+            : blocked                        ? std::string("sbo off")
                                              : engine_reason);
   {
     std::lock_guard<std::mutex> lock(spclerk_m);
@@ -70,7 +90,7 @@ std::string ask_spclerk(bool on) {
          std::to_string(lion::kGateTicks) + " frames)";
 }
 
-std::string ask_sprun(const coop::Request &request) {
+std::string ask_sprun(const sbo::Request &request) {
   if (request.sprun == 5 || request.sprun == 6) // link/protocol.h's spclerk on and off.
     return ask_spclerk(request.sprun == 5);
   sprun::Ask ask;
@@ -78,7 +98,7 @@ std::string ask_sprun(const coop::Request &request) {
   ask.verb = sprun::verb_of(request.sprun);
   ask.tier = request.number;
   // A longer word would be cut here and could name another stage.
-  static_assert(coop::kMaxStage <= sprun::kStageChars, "the parse's cap must fit the stage word's room");
+  static_assert(sbo::kMaxStage <= sprun::kStageChars, "the parse's cap must fit the stage word's room");
   std::snprintf(ask.stage, sizeof ask.stage, "%s", request.stage.c_str()); // At most kStageChars, cut by the parse.
   const std::string head = std::string("sprun ") + sprun::verb_word(ask.verb);
   if (!game_pinned || sprun_faulted || blocked || ask.verb == sprun::Verb::none) {
@@ -105,6 +125,7 @@ std::string ask_sprun(const coop::Request &request) {
 // once, with a warning when it came while SB's entry or the way back's writes ran.
 void sprun_pass() {
   spclerk_pass();
+  sptext_pass();
   if (sprun_faulted) {
     if (std::exchange(sprun_fault_logged, true))
       return;
@@ -132,7 +153,7 @@ void sprun_pass() {
     say(sprun::list_line(i + 1, sprun_listed[i].key, sprun_listed[i].ok));
 }
 
-// coop-status.txt's sprun line (online/modes/sp/run.h's status_line), then the spclerk line
+// sbo-status.txt's sprun line (online/modes/sp/run.h's status_line), then the spclerk line
 // (online/modes/sp/xion/clerk.h's status_line).
 std::string sprun_status() {
   sprun::Snap s;
@@ -146,4 +167,4 @@ std::string sprun_status() {
          "\n" + spclerk::status_line(spclerk::kClerk, spclerk_read());
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

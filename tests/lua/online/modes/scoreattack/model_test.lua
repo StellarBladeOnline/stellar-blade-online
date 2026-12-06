@@ -1,11 +1,11 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A score attack round without the game (online/modes/scoreattack/model.lua): the challenges planted rooms offer, the
 -- host's pick and the Random draw, the score texts and their refusals, a run's result, the host's checks against
 -- honest and inflated runs, the ranking with shared places, and the host's wait over a fake clock: ready, done,
 -- refusals, leavers, a late ready, the deadline, then the rank text and the match's end.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Sa=require('online.modes.scoreattack.model')
 local C=require('online.modes.scoreattack.challenges')
 local W=require('online.modes.scoreattack.waves')

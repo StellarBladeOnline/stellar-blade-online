@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/weather/air/sand.lua over fake UE calls: dust and sand wind on the camera root with their spawn rates scaled
 -- by the amount, the sandstorm sound, SB's story sandstorm volume read every 2 s in the Great Desert, off() removes
 -- both systems and the sound.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Sand=require('world.weather.air.sand')
 local sets,spawned,played,logs,finds,reads={},{},{},{},0,0
 local world=1

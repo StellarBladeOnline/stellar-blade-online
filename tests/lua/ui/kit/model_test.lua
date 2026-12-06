@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- The co-op menu's model: the main page's rows by session state (the join code and the player let in who is not a
--- Steam friend included), the co-op line's (a camp phone booth's page: the same session rows, Co-op menu and
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- The SBO menu's model: the main page's rows by session state (the join code and the player let in who is not a
+-- Steam friend included), the coop line's (a camp phone booth's page: the same session rows, SBO menu and
 -- Hang up), a cursor that skips section headers and wraps, Leave and Remove only on a second Select of
--- that same row within 3 s, the Options tree (every co-op setting as a toggle, a choice, a range or a key),
--- its values read as the mod reads coop-settings.txt, each change as the one line to rewrite, key rebinds checked
+-- that same row within 3 s, the Options tree (every coop setting as a toggle, a choice, a range or a key),
+-- its values read as the mod reads sbo-settings.txt, each change as the one line to rewrite, key rebinds checked
 -- against the other keys, Enter for a key's default and Reset all keys.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local M=require('ui.kit.model')
 local SF=require('core.settings_file')
 local K=require('core.keybind')
@@ -77,7 +77,7 @@ assert(menu.current({}).id=='options','A header in its place: the next row')
 -- Select: each row's action; Leave asks first and counts a second Select within 3 s.
 menu=M.new()
 assert(menu.select(NONE,0)=='host')
--- The pause menu's Online page asks for a second Select on Host a session too (its model's confirm set); the co-op
+-- The pause menu's Online page asks for a second Select on Host a session too (its model's confirm set); the coop
 -- menu's model, made with none, hosts at once (above and below).
 do
     local page=M.new(nil,{host=true})
@@ -86,7 +86,7 @@ do
     page.move(NONE,1); page.move(NONE,-1)
     assert(page.select(NONE,15)=='confirm_host','A move between two Selects: asked again')
     assert(page.select(NONE,16)=='host')
-    assert(M.new().select(NONE,20)=='host','The co-op menu\'s model hosts at once')
+    assert(M.new().select(NONE,20)=='host','The SBO menu\'s model hosts at once')
 end
 menu.move(NONE,1)
 assert(menu.select(NONE,0)=='find')
@@ -193,18 +193,16 @@ local values=M.read('')
 assert(values.status_key==s.status_key.name and values.leave_key==s.leave_key.name and values.send_rate=='60'
     and values.name_tag=='on' and values.cloth=='on' and values.dyes=='on' and values.effects=='on'
     and values.drone=='on' and values.sounds=='on' and values.faces=='on'
-    and values.menu_key=='F5' and values.host_key=='none'
+    and values.shared_enemies=='on' and values.menu_key=='F5' and values.host_key=='none'
     and values.photo_freeze_max=='600' and values.ui_scale=='100' and values.ui_sounds=='on'
-    and values.ui_language=='game' and values.chat=='on' and values.shared_quests=='on'
+    and values.ui_language=='game' and values.chat=='on' and values.enemy_hp_scale=='1.35'
+    and values.enemy_balance_scale=='1.15' and values.kill_credit=='together' and values.same_place=='on'
+    and values.aggro=='game' and values.same_spawns=='on' and values.enemy_extra=='0' and values.bosses=='on'
+    and values.boss_hp_scale=='2.0' and values.shared_quests=='on' and values.revive=='on'
     and values.follow_host=='ask' and values.follow_key=='F7' and values.collide=='on' and values.race_key=='F9'
     and values.photo_name_tag=='on' and values.status_overlay=='compact' and values.bike=='on'
-    and values.bike_key=='F3' and values.gun_mode=='on'
-    and values.gun_key=='F4' and values.spectate=='on' and values.bike_pose=='rig')
--- no_rule_rows: a play rule (core/link.lua's PLAY_RULES) has no row and no value here: the SBO server decides it.
-for _,name in ipairs(Link.PLAY_RULES) do
-    assert(values[name]==nil,name..' is a play rule: no row')
-    for _,row in ipairs(M.OPTIONS) do assert(row.key~=name,name..' is a play rule: no row') end
-end
+    and values.bike_key=='F3' and values.hit_reactions=='on' and values.stagger_resist=='on' and values.gun_mode=='on'
+    and values.gun_key=='F4' and values.spectate=='on' and values.boss_finish=='first' and values.bike_pose=='rig')
 
 -- Values as the mod reads the file: the last line it takes, any case; a refused value leaves the default.
 values=M.read('send_rate=25\nsend_rate=99\nNAME_TAG=Off\nphoto_sync=NOTICE\nstatus_key=shift+f7\nui_scale=7\n'
@@ -252,18 +250,24 @@ assert(ids(menu,NONE)=='head:controls menu_key status_key leave_key follow_key r
     ..'photo_sync '
     ..'photo_freeze_max photo_ghost '
     ..'photo_name_tag photo_pause head:partner name_tag partner_bar partner_arrow partner_card card_details head:ghost cloth dyes '
-    ..'effects drone sounds faces collide send_rate head:session who_can_join max_players spectate '
+    ..'effects drone sounds faces collide send_rate head:session who_can_join max_players revive spectate '
     ..'cutscene_wait follow_host shared_world '
     ..'shared_story hide_popups '
     ..'head:modes scoreattack fishing race_match photohunt '
     ..'head:saves '
     ..'auto_coop_save '
     ..'shared_quests '
+    ..'head:combat '
+    ..'shared_enemies '
+    ..'same_place hit_reactions stagger_resist '
+    ..'aggro same_spawns enemy_extra bosses boss_finish enemy_hp_scale enemy_balance_scale enemy_damage_scale '
+    ..'boss_hp_scale kill_credit '
     ..'head:display '
     ..'status_overlay ui_scale ui_sounds ui_language daynight weather daynight_dark head:chat chat',
     ids(menu,NONE))
 -- The ones the mod takes at its next load only: the name tag is part of the ghost's build; gun mode reads gun_mode and
--- gun_key when it starts (fight/gunmode/mode.lua). The shared enemies apply at once (main.lua asks coop fight on or off).
+-- gun_key when it starts (fight/gunmode/mode.lua). The shared enemies apply at once (main.lua asks sbo fight on or
+-- off).
 local AT_LOAD={name_tag=true,gun_mode=true,gun_key=true}
 for _,row in ipairs(M.OPTIONS) do
     assert((row.reload==true)==(AT_LOAD[row.key]==true),tostring(row.key))
@@ -289,15 +293,19 @@ assert(select(3,menu.change(NONE,values,1))=='notice' and select(3,menu.change(N
 on('photo_pause')
 assert(values.photo_pause=='full' and select(3,menu.change(NONE,values,1))=='scenery'
     and select(3,menu.change(NONE,values,-1))=='scenery')
--- The co-op saves at the title: ask (the default), always or off, wrapping; in effect at once.
+-- The coop saves at the title: ask (the default), always or off, wrapping; in effect at once.
 on('auto_coop_save')
 assert(values.auto_coop_save=='ask' and select(3,menu.change(NONE,values,1))=='always'
     and select(3,menu.change(NONE,values,-1))=='off' and not menu.current(NONE).reload)
 assert(M.read('auto_coop_save=OFF\n').auto_coop_save=='off' and M.read('auto_coop_save=x\n').auto_coop_save=='ask')
--- Shared quests: on by default, a toggle in effect at once (main.lua asks coop quests on or off).
+-- Shared quests: on by default, a toggle in effect at once (main.lua asks sbo quests on or off).
 on('shared_quests')
 assert(values.shared_quests=='on' and select(3,menu.change(NONE,values,1))=='off' and not menu.current(NONE).reload)
 assert(M.read('shared_quests=OFF\n').shared_quests=='off' and M.read('shared_quests=x\n').shared_quests=='on')
+-- Revive by the friend: on by default, a toggle in effect at once (online/group/group.lua reads it at each tick).
+on('revive')
+assert(values.revive=='on' and select(3,menu.change(NONE,values,1))=='off' and not menu.current(NONE).reload)
+assert(M.read('revive=OFF\n').revive=='off' and M.read('revive=x\n').revive=='on')
 -- Spectate (yours): on by default, a toggle in effect at once.
 on('spectate')
 assert(values.spectate=='on' and select(3,menu.change(NONE,values,1))=='off' and not menu.current(NONE).reload)
@@ -323,7 +331,7 @@ assert(M.read('who_can_join=code\n').who_can_join=='invitation'
     and M.read('who_can_join=x\n').who_can_join=='public')
 local function asks(who)
     local rows=ids(M.new('options'),{mode='none',values={who_can_join=who}})
-    return rows:find(' who_can_join friends_ask max_players spectate ',1,true)~=nil
+    return rows:find(' who_can_join friends_ask max_players revive ',1,true)~=nil
 end
 assert(asks('public') and asks('invitation') and not asks('friends') and not asks('closed') and not asks(nil))
 assert(values.friends_ask=='off' and M.read('friends_ask=ON\n').friends_ask=='on')
@@ -337,7 +345,7 @@ on('max_players')
 assert(values.max_players=='4' and select(3,menu.change(NONE,values,-1))=='3'
     and menu.change(NONE,values,1)==nil and not menu.current(NONE).reload)
 assert(M.read('max_players=2\n').max_players=='2' and M.read('max_players=5\n').max_players=='4')
--- Mute rows: one per other player of an online session past the handshake, under Chat at the end of Options, the same
+-- Mute rows: one per other player of a Coop session past the handshake, under Chat at the end of Options, the same
 -- row each call; Select says to mute or unmute her. None outside a session nor for one still connecting.
 local MEMBERS={{id='21',linked=true,muted=false,name='Kaanta'},{id='22',linked=true,muted=true,name='Lucas'},
     {id='23',linked=false,muted=false,name='Wait'}}
@@ -383,6 +391,39 @@ for _,v in ipairs({'0','60','105','3600'}) do
 end
 on('ui_language')
 assert(select(3,menu.change(NONE,values,1))=='english')
+-- The host's scaling: 1.0 to 4.0 in steps of 0.05, as the file holds it (no float residue: 1.35 then 1.4); kill credit
+-- together or fought.
+on('enemy_hp_scale')
+assert(select(3,menu.change(NONE,values,1))=='1.4' and select(3,menu.change(NONE,values,-1))=='1.3')
+assert(menu.change(NONE,{enemy_hp_scale='4'},1)==nil and menu.change(NONE,{enemy_hp_scale='1'},-1)==nil)
+assert(select(3,menu.change(NONE,{enemy_hp_scale='1.05'},-1))=='1' and
+    select(3,menu.change(NONE,{enemy_hp_scale='3.95'},1))=='4')
+file=assert(SF.set(Link.DEFAULT,'enemy_hp_scale',select(3,menu.change(NONE,values,1))))
+assert(M.read(file).enemy_hp_scale=='1.4' and Link.parse_settings(file).enemy_hp_scale==1.4)
+on('enemy_balance_scale')
+assert(select(3,menu.change(NONE,values,-1))=='1.1')
+-- damage_setting_default_and_range (the menu's): enemy_damage_scale from 1.0 in 0.05 steps, held at 1.0 and 2.0.
+on('enemy_damage_scale')
+assert(select(3,menu.change(NONE,values,1))=='1.05' and select(3,menu.change(NONE,values,-1))=='1')
+assert(menu.change(NONE,{enemy_damage_scale='2'},1)==nil and menu.change(NONE,{enemy_damage_scale='1'},-1)==nil)
+assert(select(3,menu.change(NONE,{enemy_damage_scale='1.95'},1))=='2')
+-- The host's boss_hp_scale the same way, from its 2.0.
+on('boss_hp_scale')
+assert(select(3,menu.change(NONE,values,1))=='2.05' and select(3,menu.change(NONE,values,-1))=='1.95')
+file=assert(SF.set(Link.DEFAULT,'boss_hp_scale',select(3,menu.change(NONE,values,1))))
+assert(M.read(file).boss_hp_scale=='2.05' and Link.parse_settings(file).boss_hp_scale==2.05)
+on('bosses')
+assert(select(3,menu.change(NONE,values,1))=='off')
+-- The boss finisher (the host's): first (the default) or host, wrapping, shown as First press and The host only.
+on('boss_finish')
+local finish=menu.current(NONE)
+assert(values.boss_finish=='first' and finish.default=='first' and table.concat(finish.values,' ')=='first host'
+    and select(3,menu.change(NONE,values,1))=='host' and select(3,menu.change(NONE,values,-1))=='host')
+assert(M.read('boss_finish=HOST\n').boss_finish=='host' and M.read('boss_finish=last\n').boss_finish=='first')
+local EN=require('ui.text').en
+assert(M.shown(EN,finish,'host')=='The host only' and M.shown(EN,finish,'first')=='First press')
+on('kill_credit')
+assert(select(3,menu.change(NONE,values,1))=='fought' and select(3,menu.change(NONE,values,-1))=='fought')
 on('ui_scale')
 assert(select(3,menu.change(NONE,values,1))=='105')
 -- Through the file: the line is rewritten, read back, and the mod reads the same.
@@ -397,8 +438,8 @@ assert(M.read(file).cloth=='off' and Link.parse_settings(file).cloth==false,'On 
 menu=M.new()
 assert(menu.change(NONE,values,1)==nil)
 
--- The co-op line (a camp phone booth): the main page's own session rows (the same tables) in the line's order, then
--- Co-op menu and Hang up; Leave still asks for a second Select; Co-op menu turns to the main page; Hang up and Back
+-- The coop line (a camp phone booth): the main page's own session rows (the same tables) in the line's order, then
+-- SBO menu and Hang up; Leave still asks for a second Select; SBO menu turns to the main page; Hang up and Back
 -- close.
 assert(M.new().page()=='main' and M.new('line').page()=='line' and M.LINE[1].head=='line')
 for _,row in ipairs(M.LINE) do

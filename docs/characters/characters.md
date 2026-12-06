@@ -1,11 +1,11 @@
 # Characters
 
-`coop character` puts one of SBO's characters on EVE in place of her own look. It is display only: EVE keeps her
+`sbo character` puts one of SBO's characters on EVE in place of her own look. It is display only: EVE keeps her
 moves, her equipment and her save. The character creator picks the character other players see. Its first open comes
 at the first Online arrival.
 
 The characters' meshes are in SBO's pak `zSBO_Characters_P`. That pak is not published yet. It ships with the next
-release. Without it `coop character <name>` answers that the character is missing on this PC.
+release. Without it `sbo character <name>` answers that the character is missing on this PC.
 
 None of the character creator has been tested in game yet.
 
@@ -40,23 +40,23 @@ has no row: her look is 0.
 
 | Word | Does |
 | --- | --- |
-| `coop character <id>` | Puts that character on EVE. A Stellar Closet look is set aside first. It comes back at `coop character off` |
-| `coop character <id> mix` | The same, with EVE's suit materials kept on the character's body |
-| `coop character off` | Gives EVE her own look back |
-| `coop character list` | Names the 18 ids with their names |
-| `coop character` or `coop character status` | Prints the wear's status line |
-| `coop character pick` | Opens the [character creator](#the-character-creator) on its Character tab |
-| `coop character stage <id>` or `coop character stage eve` | Test word: shows that character, or EVE again, on SB's menu stage. It needs no Steam link |
-| `coop character stage on` | Test word: the native part enters SB's menu stage. While it is on, SB's menu show plays on the stage |
-| `coop character stage off` | Test word: gives the stage EVE her look back, then the native part leaves the stage |
+| `sbo character <id>` | Puts that character on EVE. A Stellar Closet look is set aside first. It comes back at `sbo character off` |
+| `sbo character <id> mix` | The same, with EVE's suit materials kept on the character's body |
+| `sbo character off` | Gives EVE her own look back |
+| `sbo character list` | Names the 18 ids with their names |
+| `sbo character` or `sbo character status` | Prints the wear's status line |
+| `sbo character pick` | Opens the [character creator](#the-character-creator) on its Character tab |
+| `sbo character stage <id>` or `sbo character stage eve` | Test word: shows that character, or EVE again, on SB's menu stage. It needs no Steam link |
+| `sbo character stage on` | Test word: the native part enters SB's menu stage. While it is on, SB's menu show plays on the stage |
+| `sbo character stage off` | Test word: gives the stage EVE her look back, then the native part leaves the stage |
 
-Each answer shows as a notice on screen. `coop character <id>`, `off`, `status` and `pick` need the Steam link.
-`coop character stage on` needs the native part. Without it `coop character stage off` only gives the stage EVE her
+Each answer shows as a notice on screen. `sbo character <id>`, `off`, `status` and `pick` need the Steam link.
+`sbo character stage on` needs the native part. Without it `sbo character stage off` only gives the stage EVE her
 look back.
 
-The worn character is kept in `coop-character.txt`. It goes on again at the next game start, once EVE is in the
-world. A cutscene gives EVE's look back while it plays. A body the game puts on (a suit from SB's menu, `coop wear`)
-sets the character aside until the next `coop character <id>`. EVE's own body back, at the end of Tachy Mode, brings
+The worn character is kept in `sbo-character.txt`. It goes on again at the next game start, once EVE is in the
+world. A cutscene gives EVE's look back while it plays. A body the game puts on (a suit from SB's menu, `sbo wear`)
+sets the character aside until the next `sbo character <id>`. EVE's own body back, at the end of Tachy Mode, brings
 the character back. A row that keeps the character's own size changes how EVE's clips scale her bones while it is
 worn.
 
@@ -68,11 +68,11 @@ menu stage, the studio where SB's Esc menu shows EVE (`BP_Studio_GameMenu_C`).
 ### When it opens
 
 - At the first Online arrival while no character is stored. An Online arrival is the first of these to turn on: an
-  online session as host or guest, an arrival in the SBO lobby once its black hold is over, a join of the
+  Coop session as host or guest, an arrival in the SBO lobby once its black hold is over, a join of the
   [shared world](../online/mmo.md), a shared world join refused with 428 `name_required`, or the SBO sign-in. The
   creator opens on the Identity tab. A renewal of the sign-in proof (`auth=` signing, expired or unreachable, then
   `ok` again) is no new arrival. The sign-in counts again only after a sign-out.
-- `coop character pick` opens it on the Character tab.
+- `sbo character pick` opens it on the Character tab.
 - The Online page of the pause menu has a Characters block with one row, Character. The row shows the stored pick, or
   EVE when none is stored. Select closes the pause menu, then opens the creator on the Character tab. A refusal shows
   a notice on screen: the map has no menu stage, the menu stage is busy, or the creator cannot open now.
@@ -83,9 +83,9 @@ An arrival while the creator is already open (opened from the Online page) is sp
 
 The creator opens in the game world only. It needs EVE in the world and no cutscene, photo mode or pause. It stays
 shut during a fight: EVE in battle, or an engaged enemy within 30 m. It also stays shut while EVE rides the bike,
-wears the Doro look, holds the rifle out, plays an emote or wears a `coop wear` suit. A match, the lobby's arrival
+wears the Doro look, holds the rifle out, plays an emote or wears a `sbo wear` suit. A match, the lobby's arrival
 hold, another SBO screen or another SBO panel that holds the game's keys keeps it shut as well. While it is open the
-same guards run each second. A failed guard closes it with nothing saved. `coop off` and `coop ui reset` close it
+same guards run each second. A failed guard closes it with nothing saved. `sbo off` and `sbo ui reset` close it
 the same way.
 
 `Ending_P`, `Epilogue_P` and SB's title map have no menu stage. There the creator does not open. It waits for the next
@@ -108,7 +108,7 @@ one pass (about 1.55 s). EVE's idle goes on. A row change plays no show. The gam
 the game's keys, so EVE does not move and Esc never reaches SB.
 
 At the close the stage EVE gets her dressed look back. Then the native part shows SB's HUD again and leaves the stage
-with SB's fade. The HUD also comes back after a map change, after `coop off`, after SB's own menu closed the stage and
+with SB's fade. The HUD also comes back after a map change, after `sbo off`, after SB's own menu closed the stage and
 after a fault in the stage's game calls.
 
 ### Identity
@@ -143,10 +143,10 @@ lowest foot vertex in the body's bind pose, hair left out.
 Select on Confirm does these steps in order:
 
 1. Sets the checked name on the SBO server, when signed in and a new name was checked free.
-2. Writes the pick to `coop-creator.txt` and to `coop-creator-unsent.txt`, the mark of a pick the server has not
+2. Writes the pick to `sbo-creator.txt` and to `sbo-creator-unsent.txt`, the mark of a pick the server has not
    taken yet.
 3. Sends the pick to the SBO server, when signed in.
-4. Puts the pick on EVE through `coop character <id>`, or `coop character off` for EVE.
+4. Puts the pick on EVE through `sbo character <id>`, or `sbo character off` for EVE.
 5. Gives the stage EVE her own look back, leaves the stage and closes.
 
 ### Keys
@@ -168,8 +168,8 @@ the creator.
 
 ## Where the choice goes
 
-`coop-creator.txt` holds the pick: `eve` or a roster id. It is a separate file from `coop-character.txt`, which holds
-the row worn now. The two differ after a `coop character <id>` typed in the console.
+`sbo-creator.txt` holds the pick: `eve` or a roster id. It is a separate file from `sbo-character.txt`, which holds
+the row worn now. The two differ after a `sbo character <id>` typed in the console.
 
 Signed in to SBO, the game asks the server for the stored character once per sign-in (`GET /v1/me/character`). It
 waits up to 10 checks for the answer before it trusts the file alone.
@@ -177,7 +177,7 @@ waits up to 10 checks for the answer before it trusts the file alone.
 - The server holds none and the file holds a pick: the game sends the file's pick (`PUT /v1/me/character`).
 - The server holds another id: the server wins. The file takes the server's id. EVE wears it once, at the next check
   where every guard passes, unless a new pick changed the file in between.
-- The server holds another id while `coop-creator-unsent.txt` holds the file's pick: the pick wins. The game sends it
+- The server holds another id while `sbo-creator-unsent.txt` holds the file's pick: the pick wins. The game sends it
   again. This covers a pick whose `PUT` failed: the server unreachable, a 429, or a character request still running.
 - No answer, an older server without the route, or any refusal: the file decides.
 
@@ -196,47 +196,47 @@ The pick reaches other players in two ways:
 
 | File | What it holds |
 | --- | --- |
-| `mod/StellarCoop/Scripts/characters/roster.lua` | The 18 rows: meshes, face, hair, size, look number, Lily's group |
-| `mod/StellarCoop/Scripts/characters/wear.lua` | A row on EVE's own components, kept in `coop-character.txt` |
-| `mod/StellarCoop/Scripts/characters/size.lua` | The character's own size while a row with it is worn: a claim on the shared `core/skeleton_size.lua` |
-| `mod/StellarCoop/Scripts/characters/front.lua` | `coop character`'s notices, the Stellar Closet look set aside first |
-| `mod/StellarCoop/Scripts/characters/aside.lua` | The Stellar Closet look set aside, kept in `coop-character-closet.txt` |
-| `mod/StellarCoop/Scripts/characters/commands.lua` | The console words |
-| `mod/StellarCoop/Scripts/characters/stage.lua` | A row on the stage EVE's components, the post-hook on SB's rebuild of her (`NotifyBP_SetupTarget`), the menu shows, the native part's calls |
-| `mod/StellarCoop/Scripts/characters/ui/creator.lua` | The creator's model: entries, tabs, counts, Select and Back, the guards' run |
-| `mod/StellarCoop/Scripts/characters/ui/creator_view.lua` | The creator's screen in the kit |
-| `mod/StellarCoop/Scripts/characters/arrival.lua` | The first Online arrival and the server's stored character |
-| `mod/StellarCoop/Scripts/characters/wiring.lua` | The guards, the exports `character_creator`, `character_look`, `character_block`, `character_roster` (EVE and the roster's ids and names, for the title's Online flow) and `character_take` (the character of the slot played from the title, worn after the load), the tick and stop |
+| `mod/StellarBladeOnline/Scripts/characters/roster.lua` | The 18 rows: meshes, face, hair, size, look number, Lily's group |
+| `mod/StellarBladeOnline/Scripts/characters/wear.lua` | A row on EVE's own components, kept in `sbo-character.txt` |
+| `mod/StellarBladeOnline/Scripts/characters/size.lua` | The character's own size while a row with it is worn: a claim on the shared `core/skeleton_size.lua` |
+| `mod/StellarBladeOnline/Scripts/characters/front.lua` | `sbo character`'s notices, the Stellar Closet look set aside first |
+| `mod/StellarBladeOnline/Scripts/characters/aside.lua` | The Stellar Closet look set aside, kept in `sbo-character-closet.txt` |
+| `mod/StellarBladeOnline/Scripts/characters/commands.lua` | The console words |
+| `mod/StellarBladeOnline/Scripts/characters/stage.lua` | A row on the stage EVE's components, the post-hook on SB's rebuild of her (`NotifyBP_SetupTarget`), the menu shows, the native part's calls |
+| `mod/StellarBladeOnline/Scripts/characters/ui/creator.lua` | The creator's model: entries, tabs, counts, Select and Back, the guards' run |
+| `mod/StellarBladeOnline/Scripts/characters/ui/creator_view.lua` | The creator's screen in the kit |
+| `mod/StellarBladeOnline/Scripts/characters/arrival.lua` | The first Online arrival and the server's stored character |
+| `mod/StellarBladeOnline/Scripts/characters/wiring.lua` | The guards, the exports `character_creator`, `character_look`, `character_block`, `character_roster` (EVE and the roster's ids and names, for the title's Online flow) and `character_take` (the character of the slot played from the title, worn after the load), the tick and stop |
 | `native/src/characters/stage.h` | The stage's enter and leave as a state machine, tested on the host |
 | `native/src/characters/stage_game.inc` | The game calls behind the stage's fault guard |
 | `native/src/characters/stage_worker.inc` | The stage's log lines |
 
 The characters tick runs every 250 ms: the wear first, then the stage, then the creator, then the arrival. Each part
 runs in its own guard, so an error in one stops none of the others. It gives the shared world the worn row's look at
-its first tick, then at each change (`realm look <n>`). `coop off` closes the creator, gives the
+its first tick, then at each change (`realm look <n>`). `sbo off` closes the creator, gives the
 stage EVE her look back, leaves the stage, then stops the wear.
 
-The native part exports `coop_stage_enter`, `coop_stage_leave`, `coop_stage_state` and `coop_stage_dress`. Lua loads
-them from `StellarCoop.dll`. Each answers one word: `on`, `entering`, `busy`, `missing`, `off`, `leaving`, `wait` or
-`idle`. The enter runs only while SB's studio is idle. A leave answered `wait` is asked again at each tick. The native part
-finishes it itself after `coop off`. After a map change with the stage still entered, the native part calls SB's leave,
-sets `SB.HLOD` back to 1, then counts the stage's scan effect out as SB's own finalizer does. While the map loads it
-waits for the new world. A fault in the game calls turns the stage off for the run. When that happens while the stage
-is entered, a notice asks the player to open and close the game menu: SB's own leave then gives the game view back. At the first tick of a new
-Lua load, a stage still entered from the old load is left.
+The native part exports `sbo_stage_enter`, `sbo_stage_leave`, `sbo_stage_state` and `sbo_stage_dress`. Lua loads
+them from `StellarBladeOnline.dll`. Each answers one word: `on`, `entering`, `busy`, `missing`, `off`, `leaving`, `wait`
+or `idle`. The enter runs only while SB's studio is idle. A leave answered `wait` is asked again at each tick. The
+native part finishes it itself after `sbo off`. After a map change with the stage still entered, the native part calls
+SB's leave, sets `SB.HLOD` back to 1, then counts the stage's scan effect out as SB's own finalizer does. While the map
+loads it waits for the new world. A fault in the game calls turns the stage off for the run. When that happens while the
+stage is entered, a notice asks the player to open and close the game menu: SB's own leave then gives the game view
+back. At the first tick of a new Lua load, a stage still entered from the old load is left.
 
-Log lines in `UE4SS.log` start with `[StellarCoop][CH]`:
+Log lines in `UE4SS.log` start with `[SBO][CH]`:
 
 - `creator: Online arrival (<entry>)`, with the entry `session`, `lobby`, `realm`, `named` or `signin`
 - `creator: waits: <reason>`, once for each new reason
 - `creator: open on tab <n> with <id>`
 - `creator: the server holds no character: filled with <id>`
-- `creator: the server holds <id>: coop-creator.txt takes it`
+- `creator: the server holds <id>: sbo-creator.txt takes it`
 - `creator: the server holds <id>: <pick> was not sent yet, sent again`
 - `creator: not opened from the Online page: <reason>`
 - `stage: entered (<answer>)`, `stage: left`
 - `stage eve: not dressed again: <answer>`
 - `stage: the native part stopped while the stage was entered: open and close the game menu to leave it`
 
-`coop-link.log` gets `menu stage: left with SB's leave and SB.HLOD back to 1 after a map change (<n> this run)` for
+`sbo-link.log` gets `menu stage: left with SB's leave and SB.HLOD back to 1 after a map change (<n> this run)` for
 each repair. A fault writes one `menu stage fault` line.

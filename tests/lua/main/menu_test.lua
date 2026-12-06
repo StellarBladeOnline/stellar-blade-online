@@ -1,42 +1,42 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- The co-op menu (ui/kit/menu.lua, ui/kit/model.lua and ui/text.lua for real on fixture.lua's fake kit): it opens,
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- The SBO menu (ui/kit/menu.lua, ui/kit/model.lua and ui/text.lua for real on fixture.lua's fake kit): it opens,
 -- moves, runs its rows, changes and applies settings (the shared enemies', shared quests', shared world's, story
--- together's and same place's rows ask the native part at once), rebinds keys and migrates an old file; and the co-op
+-- together's and same place's rows ask the native part at once), rebinds keys and migrates an old file; and the coop
 -- line, which opens at a camp phone booth (online/session/booth.lua on a fake FindAllOf) with its hint shown there;
 -- Find a session, which opens the Sessions screen and hands it the keys, the pad and the mouse; Host a session, which
 -- opens the Create a session screen the same way.
 dofile('tests/lua/main/fixture.lua')
 local T=require('ui.text')
--- The co-op menu (ui/kit/menu.lua, ui/kit/model.lua and ui/text.lua for real; the kit faked). menu_key opens it in a
+-- The SBO menu (ui/kit/menu.lua, ui/kit/model.lua and ui/text.lua for real; the kit faked). menu_key opens it in a
 -- world only, with its root up and the game not paused; its keys move, wrap over headers, select and go back; Host
 -- closes it and, while the Create a session screen cannot open, hosts at once (the Steam overlay takes the focus); the
--- game's input comes back 150 ms after a close; it closes when the world or our HUD goes, also at coop off.
+-- game's input comes back 150 ms after a close; it closes when the world or our HUD goes, also at sbo off.
 settings_text,status_text,link_mode,in_world,photo_mode='',plain,'none',false,false
 load_main(true)
-assert(kit_opts.scale==100 and kit_opts.sounds==true and kit_opts.store=='store coop-ui.txt'
+assert(kit_opts.scale==100 and kit_opts.sounds==true and kit_opts.store=='store sbo-ui.txt'
     and type(kit_opts.log)=='function',
     'The kit gets the settings, the UI log and its own path store')
 assert(menu_view and #menu_view.rows==11 and menu_place.fixed,'The SBO menu\'s body is added before the first slow')
 quarter(); assert(kit_calls[#kit_calls]=='slow false','No world: the HUD hidden')
 in_world=true; quarter(); assert(kit_calls[#kit_calls]=='slow true')
-key('F5'); assert(last()=='[StellarCoop] STOP: the SBO menu opens in the game world only\n','Its root not up yet')
+key('F5'); assert(last()=='[SBO] STOP: the SBO menu opens in the game world only\n','Its root not up yet')
 kit_ready,kit_paused=true,true
 key('F5')
-assert(last()=='[StellarCoop] STOP: the SBO menu does not open while the game is paused or shows a menu\n',last())
+assert(last()=='[SBO] STOP: the SBO menu does not open while the game is paused or shows a menu\n',last())
 assert(fed()=='The SBO menu does not open while the game is paused or shows a menu.',chat_calls[#chat_calls])
 kit_language='fr-FR'; key('F5'); kit_language=nil
-assert(last()=='[StellarCoop] STOP: the SBO menu does not open while the game is paused or shows a menu\n'
+assert(last()=='[SBO] STOP: the SBO menu does not open while the game is paused or shows a menu\n'
     and fed()=="Le menu SBO ne s'ouvre pas quand le jeu est en pause ou affiche un menu.",chat_calls[#chat_calls])
 kit_paused=false
 assert(lv.o.blocked()==false)
 key('F5')
 assert(kit_said('show sbo_menu true') and kit_said('input true sbo_menu') and kit_sounds[#kit_sounds]=='open')
-assert(lv.o.blocked()==true,'coop leviathan\'s free camera reads no key while the menu is open')
+assert(lv.o.blocked()==true,'sbo leviathan\'s free camera reads no key while the menu is open')
 assert(screen()=='SESSION||disabled\nHost a session||focus\nFind a session||normal\nJoin with a code||normal\nSTELLAR CLOSET||disabled\nCloset||normal',screen())
 assert(tabs()=='Online*|Shop|Settings|Help',tabs())
-assert(strip_view.title.s=='SBO' and menu_view.note.s=='Co-op: not in a session.' and menu_view.status.s==''
+assert(strip_view.title.s=='SBO' and menu_view.note.s=='Coop: not in a session.' and menu_view.status.s==''
     and menu_view.hints[1].s=='Move' and menu_view.hints[3].s=='Back')
 assert(menu_view.hints.keys=='move enter escape','The menu moves on W, A, S, D (Z, Q on AZERTY) and the arrows')
 -- E and Q (the tab keys) change the tab.
@@ -63,7 +63,7 @@ key('W'); key('Z'); assert(focus()=='Closet','Up wraps over the headers onto the
 key('DOWN_ARROW'); assert(focus()=='Host a session')
 local executed=executes
 press('F7'); flush(); assert(executes==executed+1 and focus()=='Host a session','A free F-key does nothing')
-cr.refuse='Create a session opens in the game world only' -- coop host alone then hosts at once.
+cr.refuse='Create a session opens in the game world only' -- sbo host alone then hosts at once.
 key('RETURN')
 cr.refuse=nil
 assert(asked[#asked]=='host public 4' and kit_said('show sbo_menu false') and kit_sounds[#kit_sounds]=='close',
@@ -81,14 +81,14 @@ link_mode='host'
 key('F5'); assert(focus()=='Leave the session' and screen():find('Invite a friend (Steam)|',1,true))
 asks=input_asks
 ping_ms,friend_linked=118,false; quarter()
-assert(menu_view.note.s=='Co-op: not in a session.' and input_asks==asks,
+assert(menu_view.note.s=='Coop: not in a session.' and input_asks==asks,
     'No ping before she is linked; open: no input asked')
-friend_linked=true; quarter(); assert(menu_view.note.s=='Co-op: not in a session. · 118 ms','Her ping once linked')
+friend_linked=true; quarter(); assert(menu_view.note.s=='Coop: not in a session. · 118 ms','Her ping once linked')
 ping_ms=nil
 asks=#asked
 key('RETURN'); assert(#asked==asks and menu_view.note.s=='Select again within 3 s to leave.')
 clock=clock+1; key('SPACE')
-assert(asked[#asked]=='leave' and menu_view.note.s=='Co-op: not in a session.','Left: the summary again')
+assert(asked[#asked]=='leave' and menu_view.note.s=='Coop: not in a session.','Left: the summary again')
 -- Invite opens the friend picker in the tab (ui/kit/friend_picker.lua), the menu kept open. Keys: the arrows move,
 -- Enter invites, Esc goes back (friends stop). The pad: down, A invites, B goes back.
 link_pals={{id='9002',state=1,name='Abe'},{id='9001',state=2,name='Ann'}}
@@ -124,13 +124,13 @@ in_world,photo_mode,kit_off,kit_paused=true,false,false,false; quarter()
 key('F5'); assert(focus()=='Leave the session')
 kit_off=true
 key('F5'); key('F5')
-local MENU_OFF='[StellarCoop] STOP: the SBO menu is off (the UI stopped, see the log): use the coop commands\n'
+local MENU_OFF='[SBO] STOP: the SBO menu is off (the UI stopped, see the log): use the sbo commands\n'
 assert(last()==MENU_OFF)
 -- In a French game the refusal goes on the line above EVE in French: the kit off keeps the language it last read.
 kit_off,kit_language=false,'fr-FR'; key('F5'); key('F5')
 kit_off,kit_language=true,nil; key('F5')
 assert(last()==MENU_OFF and said[#said]=="Le menu SBO est coupé (l'interface s'est arrêtée, voir UE4SS.log) : "
-    ..'utilisez les commandes coop.',said[#said])
+    ..'utilisez les commandes sbo.',said[#said])
 -- Off between two slow ticks (a refused input mode, a draw that faults): closed at the next key, no row run unseen.
 link_mode,kit_off,input_refused='none',false,true
 asks=#asked
@@ -155,7 +155,7 @@ do
     package.loaded.UEHelpers.GetPlayer=function() return eve end
     fight=true
     key('F5')
-    assert(not kit_shown.sbo_menu and last()=='[StellarCoop] STOP: the SBO menu does not open in combat\n',last())
+    assert(not kit_shown.sbo_menu and last()=='[SBO] STOP: the SBO menu does not open in combat\n',last())
     fight=false
     clock=clock+1
     key('F5'); assert(kit_shown.sbo_menu,'No fight: it opens')
@@ -188,7 +188,7 @@ category(CAT.others); to('Ponytail cloth'); local rebuilt=#rebuilds
 key('RIGHT_ARROW')
 assert(settings_text=='# mine\nname_tag=on\ncloth=off\n' and look.cloth==false and #rebuilds==rebuilt+1
     and select(2,focus())=='Off' and kit_sounds[#kit_sounds]=='change'
-    and logged('menu: cloth=off saved in coop-settings.txt'))
+    and logged('menu: cloth=off saved in sbo-settings.txt'))
 key('LEFT_ARROW'); assert(look.cloth==true and settings_text=='# mine\nname_tag=on\ncloth=on\n')
 category(CAT.photo); to('Photo sync'); key('D'); quarter()
 assert(photos[#photos]:find(' notice 600$') and select(2,focus())=='Notice only','At once: the state line has it')
@@ -200,49 +200,48 @@ key('A'); loops[2].f(); assert(cv.value==0 and select(2,focus())=='Full')
 category(CAT.others); to('Poses sent a second'); key('LEFT_ARROW'); quarter(); assert(states[#states]=='world=1 rate=55')
 -- Who can join: Public (no line: the default), Friends only, Invitation, Private, at once for the next Host. Under
 -- Public and Invitation, Friends join without asking: On while friends_ask=off, Off adds ask to the host request.
--- coop host checks each, the Create a session screen refused so that it hosts at once.
+-- sbo host checks each, the Create a session screen refused so that it hosts at once.
 cr.refuse='Create a session opens in the game world only'
 category(CAT.session); to('Who can join'); assert(select(2,focus())=='Public')
 key('RETURN')
 assert(settings_text:find('\nwho_can_join=friends\n',1,true) and select(2,focus())=='Friends only')
-coop('host'); assert(asked[#asked]=='host friends 4','At once: the next Host is Friends only')
+sbo('host'); assert(asked[#asked]=='host friends 4','At once: the next Host is Friends only')
 assert(not screen():find('Friends join without asking',1,true),'Under Public and Invitation only')
-key('RETURN'); coop('host'); assert(asked[#asked]=='host invitation 4' and select(2,focus())=='Invitation')
+key('RETURN'); sbo('host'); assert(asked[#asked]=='host invitation 4' and select(2,focus())=='Invitation')
 to('Friends join without asking'); assert(select(2,focus())=='On','friends_ask=off: Steam friends join at once')
 key('RETURN'); assert(settings_text:find('\nfriends_ask=on\n',1,true) and select(2,focus())=='Off')
-coop('host'); assert(asked[#asked]=='host invitation ask 4','Steam friends wait for the answer too')
-to('Who can join'); key('RETURN'); coop('host')
+sbo('host'); assert(asked[#asked]=='host invitation ask 4','Steam friends wait for the answer too')
+to('Who can join'); key('RETURN'); sbo('host')
 assert(asked[#asked]=='host closed 4' and select(2,focus())=='Private' and not screen():find('without asking',1,true))
-key('RETURN'); coop('host'); assert(asked[#asked]=='host public ask 4' and select(2,focus())=='Public')
+key('RETURN'); sbo('host'); assert(asked[#asked]=='host public ask 4' and select(2,focus())=='Public')
 cr.refuse=nil
 category(CAT.display); to('Name tag'); key('RETURN')
 assert(settings_text:find('\nname_tag=off\n',1,true) and select(2,focus())=='Off'
     and menu_view.note.s=='Saved. It takes effect when the mod reloads (game start or Ctrl+R).')
--- Shared enemies at once, a play rule with no row (the SBO server decides it; server_rules stands for its answer): on
--- (the fixed default, so the load already asks coop fight on as soon as the native part judged the save), off asks
--- coop fight off while coop fight on waits or runs; a probe, record or replay goes on.
+-- Shared enemies at once: on (the default, so the load already asks sbo fight on as soon as the native part judged
+-- the save), off asks sbo fight off while sbo fight on waits or runs; a probe, record or replay goes on.
 local fight_asks=#asked
-category(CAT.world); assert(not screen():find('Shared enemies',1,true),'No row: a play rule')
+category(CAT.world); to('Shared enemies (experimental)'); assert(select(2,focus())=='On')
 quarter(); assert(#asked==fight_asks,'No slot line yet: it waits')
 status_text=with_slot('slot=main index=0 marker=4\n')
 quarter()
 assert(#asked==fight_asks+1 and asked[#asked]=='fight on scale 100 100'
     and logged('OK: shared_enemies=on: asked the native part: fight on scale 100 100'))
 quarter(); assert(#asked==fight_asks+1,'Once')
-fight_text='fight=waiting mode=on why=not on a co-op save (slot=main index=0 marker=4)'
-server_rules.shared_enemies='off'
+fight_text='fight=waiting mode=on why=not on a coop save (slot=main index=0 marker=4)'
+key('RETURN')
+assert(settings_text:find('\nshared_enemies=off\n',1,true) and select(2,focus())=='Off'
+    and menu_view.note.s~='Saved. It takes effect when the mod reloads (game start or Ctrl+R).')
 quarter()
 assert(#asked==fight_asks+2 and asked[#asked]=='fight off'
     and logged('OK: shared_enemies=off: asked the native part: fight off'))
 quarter(); assert(#asked==fight_asks+2,'Once')
 fight_text='fight=on mode=probe actors=12 eve=1 turn=40 turns_per_s=60 writes=armed sim_us=8/30 threads=1/1/2'
-server_rules.shared_enemies='on'
-quarter(); assert(#asked==fight_asks+3 and asked[#asked]=='fight on scale 100 100')
-server_rules.shared_enemies='off'
-quarter(); assert(#asked==fight_asks+3,'The probe goes on')
+key('RETURN'); quarter(); assert(#asked==fight_asks+3 and asked[#asked]=='fight on scale 100 100')
+key('RETURN'); quarter(); assert(#asked==fight_asks+3 and select(2,focus())=='Off','The probe goes on')
 fight_text=nil
 -- Shared quests at once: On by default, while this load read it off (fixture.lua), so the first press writes off and
--- asks nothing; on asks coop quests on (the native part judged the save above), off asks coop quests off while coop
+-- asks nothing; on asks sbo quests on (the native part judged the save above), off asks sbo quests off while sbo
 -- quests on waits or runs.
 do
     local asks=#asked
@@ -264,7 +263,7 @@ do
     fight_asks=fight_asks+2 -- The counts below go on from these two asks.
 end
 -- Shared world at once, the same way: On by default, read off at this load, so the first press asks nothing; on asks
--- coop world on, off asks coop world off each time, whatever the world= line says (it reads off for a moment after a
+-- sbo world on, off asks sbo world off each time, whatever the world= line says (it reads off for a moment after a
 -- world on).
 do
     local asks=#asked
@@ -286,7 +285,7 @@ do
     fight_asks=fight_asks+2
 end
 -- Story together at once: On by default and on at this load, where the native part's own on agrees, so the load asked
--- nothing; off asks coop scenes off, on asks coop scenes on, each once.
+-- nothing; off asks sbo scenes off, on asks sbo scenes on, each once.
 do
     local asks=#asked
     to('Story together (experimental)'); assert(select(2,focus())=='On' and #asked==asks)
@@ -313,42 +312,81 @@ do
     key('RETURN'); quarter()
     assert(popup_asks[#popup_asks]=='popups on' and select(2,focus())=='On' and #popup_asks==asks+2)
 end
--- Same place, a play rule (no row): while a mode that pairs (on, record, replay) waits or runs, the server's off asks
--- coop fight pilot off at once and on asks coop fight pilot on; with none, or a probe, nothing (the next coop fight on
--- carries it).
-server_rules.same_place='on'
-quarter(); assert(#asked==fight_asks+3,'No mode asked: the next coop fight on carries it')
+-- The host's scaling in percent, 5 a step, written as the file holds it; kill credit a choice. Neither asks anything:
+-- each counts from the next start of shared enemies.
+category(CAT.combat); to("Enemy HP (host's)"); assert(select(2,focus())=='135 %')
+key('RIGHT_ARROW')
+assert(settings_text:find('\nenemy_hp_scale=1.4\n',1,true) and select(2,focus())=='140 %' and #asked==fight_asks+3)
+to("Enemy balance (host's)"); key('LEFT_ARROW')
+assert(settings_text:find('\nenemy_balance_scale=1.1\n',1,true) and select(2,focus())=='110 %')
+to('My kill rewards'); assert(select(2,focus())=='Fought or within 30 m')
+key('RETURN')
+assert(settings_text:find('\nkill_credit=fought\n',1,true) and select(2,focus())=='Only enemies I fought'
+    and #asked==fight_asks+3)
+quarter(); assert(#asked==fight_asks+3)
+-- Same place, the host's for both games: On by default. While a mode that pairs (on, record, replay) waits or runs,
+-- off asks sbo fight pilot off at once and on asks sbo fight pilot on; with none, or a probe, nothing (the next
+-- sbo fight on carries it).
+category(CAT.world); to('Same place (experimental)'); assert(select(2,focus())=='On')
+key('RETURN')
+assert(settings_text:find('\nsame_place=off\n',1,true) and select(2,focus())=='Off')
+quarter(); assert(#asked==fight_asks+3,'No mode asked: the next sbo fight on carries it')
+key('RETURN')
+assert(settings_text:find('\nsame_place=on\n',1,true) and select(2,focus())=='On')
+quarter(); assert(#asked==fight_asks+3,'No mode asked: the next sbo fight on carries it')
 fight_text='fight=on mode=on role=host enemies=2 claims=0 refused=0 kills=0 floored=0 sim_us=9/20 threads=1/1/2'
 quarter(); assert(#asked==fight_asks+3,'Only a change asks')
-server_rules.same_place='off'; quarter()
-assert(#asked==fight_asks+4 and asked[#asked]=='fight pilot off'
+key('RETURN'); quarter()
+assert(settings_text:find('\nsame_place=off\n',1,true) and #asked==fight_asks+4 and asked[#asked]=='fight pilot off'
     and logged('OK: same_place=off: asked the native part: fight pilot off'))
 quarter(); assert(#asked==fight_asks+4,'Once')
 fight_text='fight=waiting mode=record why=no save loaded'
-server_rules.same_place='on'; quarter()
+key('RETURN'); quarter()
 assert(#asked==fight_asks+5 and asked[#asked]=='fight pilot on'
     and logged('OK: same_place=on: asked the native part: fight pilot on'))
 fight_text='fight=on mode=probe actors=12 eve=1 turn=40 turns_per_s=60 writes=armed sim_us=8/30 threads=1/1/2'
-server_rules.same_place='off'; quarter(); assert(#asked==fight_asks+5,'The probe: nothing')
+key('RETURN'); quarter(); assert(#asked==fight_asks+5 and select(2,focus())=='Off','The probe: nothing')
 fight_text=nil
--- Shared flinches and stagger resistance, play rules (no rows): while a mode that pairs waits or runs, a change of
--- either asks coop fight stagger with both values at once; with a probe, nothing.
+-- Shared flinches and Stagger resistance, the host's for both games: On by default. While a mode that pairs waits or
+-- runs, a change of either row asks sbo fight stagger with both values at once; with a probe, nothing.
 fight_text='fight=on mode=on role=host enemies=2 claims=0 refused=0 kills=0 floored=0 sim_us=9/20 threads=1/1/2'
 local stagger_asks=#asked
-server_rules.hit_reactions='off'; quarter() -- Off, as pinned() reads it: no change, nothing asked.
-assert(#asked==stagger_asks)
-server_rules.hit_reactions='on'; quarter()
-assert(#asked==stagger_asks+1 and asked[#asked]=='fight stagger 1 0'
-    and logged('OK: stagger: asked the native part: fight stagger 1 0'))
+category(CAT.combat); to('Shared flinches (experimental)'); assert(select(2,focus())=='On')
+key('RETURN'); quarter() -- Off, as pinned() read it at load: no change, nothing asked.
+assert(settings_text:find('\nhit_reactions=off\n',1,true) and #asked==stagger_asks)
+key('RETURN'); quarter()
+assert(settings_text:find('\nhit_reactions=on\n',1,true) and #asked==stagger_asks+1
+    and asked[#asked]=='fight stagger 1 0' and logged('OK: stagger: asked the native part: fight stagger 1 0'))
 quarter(); assert(#asked==stagger_asks+1,'Once')
 fight_text='fight=on mode=probe actors=12 eve=1 turn=40 turns_per_s=60 writes=armed sim_us=8/30 threads=1/1/2'
-server_rules.hit_reactions='off'; quarter(); assert(#asked==stagger_asks+1,'The probe: nothing')
+key('RETURN'); quarter(); assert(#asked==stagger_asks+1 and select(2,focus())=='Off','The probe: nothing')
 fight_text=nil
--- The menu writes no play rule: Combat holds Spectate alone.
-category(CAT.combat)
-for _,word in ipairs({"Enemy HP (host's)","Boss HP (host's)",'My kill rewards','Shared flinches'}) do
-    assert(not screen():find(word,1,true),word..': a play rule, no row')
-end
+-- Who same-place enemies fight, the host's: Both players (aggro=game) by default, The host only (aggro=host); the
+-- next start of shared enemies carries it, so the row asks nothing.
+to("Enemies attack (host's)"); assert(select(2,focus())=='Both players')
+key('RETURN')
+assert(settings_text:find('\naggro=host\n',1,true) and select(2,focus())=='The host only')
+quarter(); assert(#asked==fight_asks+6,'The next start carries it')
+-- Same spawns, the host's for both games: On by default; the next start of shared enemies carries it, so the row asks
+-- nothing either.
+category(CAT.world); to('Same spawns (experimental)'); assert(select(2,focus())=='On')
+key('RETURN')
+assert(settings_text:find('\nsame_spawns=off\n',1,true) and select(2,focus())=='Off')
+loops[2].f(); assert(#asked==fight_asks+6,'The next start carries it')
+-- Extra enemies, the host's: 0 by default, 0 to 3, also from the next start.
+category(CAT.combat); to("Extra enemies (host's)"); assert(select(2,focus())=='0')
+key('RIGHT_ARROW')
+assert(settings_text:find('\nenemy_extra=1\n',1,true) and select(2,focus())=='1')
+loops[2].f(); assert(#asked==fight_asks+6,'The next start carries it')
+-- Shared bosses, the host's for both games: On by default; Boss HP (host's) 200 % by default, 5 % a step. Both count
+-- from the next start of shared enemies, so neither row asks anything.
+category(CAT.world); to('Shared bosses (experimental)'); assert(select(2,focus())=='On')
+key('RETURN')
+assert(settings_text:find('\nbosses=off\n',1,true) and select(2,focus())=='Off')
+category(CAT.combat); to("Boss HP (host's)"); assert(select(2,focus())=='200 %')
+key('RIGHT_ARROW')
+assert(settings_text:find('\nboss_hp_scale=2.05\n',1,true) and select(2,focus())=='205 %')
+loops[2].f(); assert(#asked==fight_asks+6,'The next start carries them')
 status_text=plain
 category(CAT.display); to('Menu size'); key('RIGHT_ARROW'); assert(kit_calls[#kit_calls]=='scale 105' and select(2,focus())=='105 %')
 to('Menu sounds'); key('A'); assert(kit_calls[#kit_calls]=='sounds false')
@@ -358,7 +396,7 @@ to('Day and night'); assert(select(2,focus())=='On')
 local day_asks=#asked
 key('RETURN')
 assert(settings_text:find('\ndaynight=off\n',1,true) and select(2,focus())=='Off' and #asked==day_asks
-    and logged('menu: daynight=off saved in coop-settings.txt'))
+    and logged('menu: daynight=off saved in sbo-settings.txt'))
 key('RETURN'); assert(settings_text:find('\ndaynight=on\n',1,true) and select(2,focus())=='On')
 -- The Online tab: On by default; a change is saved at once and the next 250 ms pass asks the native part pausetab off
 -- or on (ui/kit/pause_tab.lua's slow; the fixture's stand-in asks as it does).
@@ -375,18 +413,18 @@ key('RIGHT_ARROW')
 assert(focus()=='Langue du menu' and select(2,focus())=='Langue du jeu' and menu_view.hints[1].s=='Déplacer')
 quarter(); assert(tabs()=='En ligne|Boutique|Réglages*|Aide',tabs()) -- The tabs' words at the next 250 ms pass.
 -- A write that fails: said, nothing changed.
-write_refusal='cannot write coop-settings.txt: busy'
+write_refusal='cannot write sbo-settings.txt: busy'
 do
     local before_text=settings_text
     key('LEFT_ARROW')
-    assert(settings_text==before_text and menu_view.note.s=='Non enregistré : cannot write coop-settings.txt: busy'
-        and logged('menu: ui_language=english not saved: cannot write coop-settings.txt: busy'))
+    assert(settings_text==before_text and menu_view.note.s=='Non enregistré : cannot write sbo-settings.txt: busy'
+        and logged('menu: ui_language=english not saved: cannot write sbo-settings.txt: busy'))
 end
 write_refusal,kit_language=nil,nil
 key('ESCAPE'); assert(focus()==CAT.display,'Esc: back to the section list, on Display')
 key('ESCAPE'); assert(not kit_shown.sbo_menu)
--- In an online session, Options ends with a mute row for each other player past the handshake, in the SBO lobby's
--- words; Select runs coop mute or coop unmute for her.
+-- In a Coop session, Options ends with a mute row for each other player past the handshake, in the SBO lobby's
+-- words; Select runs sbo mute or sbo unmute for her.
 link_mode,fake_link.members='host',function()
     return {{id='21',slot=0,linked=true,muted=false,name='Kaanta'},{id='22',slot=1,linked=true,muted=true,name='Lucas'}}
 end
@@ -434,13 +472,13 @@ key('F7'); assert(logged('key F7: status'))
 -- The follow key took the file's F9 with the menu key's change (every key comes from the file): F9 follows now.
 clock=clock+1
 key('F9'); assert(logged('key F9: follow'))
--- coop off: closed, the kit stopped (it gives the game its input back), no key opens it again.
-coop('off')
+-- sbo off: closed, the kit stopped (it gives the game its input back), no key opens it again.
+sbo('off')
 assert(kit_calls[#kit_calls]=='stop nil')
 n=#kit_calls
 key('DOWN_ARROW'); key('F7','SHIFT')
-assert(#kit_calls==n and last()=='[StellarCoop] STOP: coop off is active until the game restarts\n',
-    'Nothing after coop off')
+assert(#kit_calls==n and last()=='[SBO] STOP: sbo off is active until the game restarts\n',
+    'Nothing after sbo off')
 -- The migration on the user's own file (Shift+F5, F6 and F8 because another mod binds F5, F6 and F8): Shift+F5 opens
 -- the menu, nothing hosts by itself; a file that sets both keys keeps host_key hosting at once.
 settings_text='host_key=Shift+F5\nstatus_key=Shift+F6\nleave_key=Shift+F8\n'
@@ -457,11 +495,11 @@ assert(logged('settings: F9 is host_key: race_key has no key') and ra.keys==0,'A
 settings_text='menu_key=F5\nhost_key=F9\nwho_can_join=private\n'
 load_main(true)
 key('F9'); assert(asked[#asked]=='host invitation 4' and logged('key F9: host'))
-coop('host')
+sbo('host')
 assert(asked[#asked]=='host invitation 4' and last():find('OK: asked the native part: host invitation 4',1,true))
 assert(settings_text:find('\nwho_can_join=private\n',1,true))
 -- A key's default again: Enter on its row while it waits (Space and the pad's A too), refused while another key holds
--- it; Reset all keys on a second Select within 3 s; coop keys reset with a key's name, all or no name. Each works at
+-- it; Reset all keys on a second Select within 3 s; sbo keys reset with a key's name, all or no name. Each works at
 -- once.
 settings_text='menu_key=F11\nstatus_key=Shift+F6\nleave_key=F5\n'
 load_main(true)
@@ -477,7 +515,7 @@ clock=clock+1
 key('F8'); assert(logged('key F8: leave'),'The leave key\'s default, at once')
 key('UP_ARROW'); key('UP_ARROW'); key('RETURN'); key('RETURN')
 assert(settings_text=='menu_key=F5\nstatus_key=F6\nleave_key=F8\n' and select(2,focus())=='F5'
-    and logged('menu: menu_key=F5 saved in coop-settings.txt'))
+    and logged('menu: menu_key=F5 saved in sbo-settings.txt'))
 key('ESCAPE'); key('ESCAPE')
 settings_text='# mine\nmenu_key=F11\nstatus_key=F12\nleave_key=Shift+F8\nhost_key=F2\n'
 clock=clock+1
@@ -490,47 +528,47 @@ assert(menu_view.note.s=='Select again within 3 s to reset every key.' and setti
 clock=clock+1; key('RETURN')
 assert(settings_text=='# mine\nmenu_key=F5\nstatus_key=F6\nleave_key=F8\nhost_key=none\nfollow_key=F7\nrace_key=F9\n'
     ..'bike_key=F3\ngun_key=F4\nemote_key=F2\ncloset_key=F1\n'
-    and logged('menu: every key at its default saved in coop-settings.txt'),settings_text)
+    and logged('menu: every key at its default saved in sbo-settings.txt'),settings_text)
 key('ESCAPE'); key('ESCAPE')
 settings_text='menu_key=F11\nstatus_key=F5\nhost_key=F2\n'
 load_main(true)
 in_world,kit_ready=true,true; quarter()
-coop('keys','reset','menu')
-assert(last()=="[StellarCoop] STOP: menu_key stays F11: its default is status_key's key now; change status_key first, "
-    ..'or type coop keys reset all\n',last())
-coop('keys','reset','status'); assert(last()=='[StellarCoop] OK: status_key=F6\n',last())
-coop('keys','reset','MENU_KEY'); assert(last()=='[StellarCoop] OK: menu_key=F5\n',last())
-coop('keys','reset','host')
-assert(last()=='[StellarCoop] OK: host_key=none\n' and settings_text=='menu_key=F5\nstatus_key=F6\nhost_key=none\n')
-coop('keys','reset','closet'); assert(last()=='[StellarCoop] OK: closet_key=F1\n',last())
+sbo('keys','reset','menu')
+assert(last()=="[SBO] STOP: menu_key stays F11: its default is status_key's key now; change status_key first, "
+    ..'or type sbo keys reset all\n',last())
+sbo('keys','reset','status'); assert(last()=='[SBO] OK: status_key=F6\n',last())
+sbo('keys','reset','MENU_KEY'); assert(last()=='[SBO] OK: menu_key=F5\n',last())
+sbo('keys','reset','host')
+assert(last()=='[SBO] OK: host_key=none\n' and settings_text=='menu_key=F5\nstatus_key=F6\nhost_key=none\n')
+sbo('keys','reset','closet'); assert(last()=='[SBO] OK: closet_key=F1\n',last())
 clock=clock+1
 key('F5'); assert(kit_said('show sbo_menu true') and logged('key F5: menu'),'The menu key\'s default, at once')
 key('ESCAPE')
 settings_text='menu_key=F11\nrace_key=F2\n'
-local ALL='[StellarCoop] OK: menu_key=F5 host_key=none status_key=F6 leave_key=F8 follow_key=F7 race_key=F9 '
+local ALL='[SBO] OK: menu_key=F5 host_key=none status_key=F6 leave_key=F8 follow_key=F7 race_key=F9 '
     ..'bike_key=F3 emote_key=F2 closet_key=F1: every key at its default\n'
-coop('keys','reset'); assert(last()==ALL,last())
+sbo('keys','reset'); assert(last()==ALL,last())
 settings_text='race_key=F2\n'
-coop('keys','reset','all'); assert(last()==ALL and settings_text:find('race_key=F9\n',1,true))
+sbo('keys','reset','all'); assert(last()==ALL and settings_text:find('race_key=F9\n',1,true))
 for _,typed in ipairs({{'keys'},{'keys','set'},{'keys','reset','chat'},{'keys','reset','all','now'}}) do
-    coop(table.unpack(typed))
-    assert(last()=='[StellarCoop] STOP: Use: coop keys reset [menu|closet|host|status|leave|follow|race|bike|emote|all]'
+    sbo(table.unpack(typed))
+    assert(last()=='[SBO] STOP: Use: sbo keys reset [menu|closet|host|status|leave|follow|race|bike|emote|all]'
         ..' (closet: the function wheel key, menu: the SBO menu\'s Online tab key)\n',last())
 end
 settings_text=nil
-coop('keys','reset'); assert(last()=='[StellarCoop] STOP: coop-settings.txt cannot be read\n',last())
+sbo('keys','reset'); assert(last()=='[SBO] STOP: sbo-settings.txt cannot be read\n',last())
 settings_text=''
 load_main(false)
-coop('keys','reset')
-assert(last()=='[StellarCoop] STOP: coop keys needs the co-op UI, which needs the Steam link\n',last())
+sbo('keys','reset')
+assert(last()=='[SBO] STOP: sbo keys needs the SBO UI, which needs the Steam link\n',last())
 settings_text,in_world,kit_ready='',false,false
 
--- The co-op line (online/session/booth.lua, ui/kit/hub_online.lua and ui/text.lua for real on the fake kit;
+-- The coop line (online/session/booth.lua, ui/kit/hub_online.lua and ui/text.lua for real on the fake kit;
 -- booth_test and hub_online_test test them alone). Within 3 m of a camp phone booth the menu key opens the SBO menu on
 -- its Online tab with the line's sentence by state on the status line; 3.1 m away, the same rows with no sentence. Esc
 -- closes; Leave still asks twice; Host and Invite run the same commands and close as away from a booth. The hint shows at a booth with nothing open. It hides with the menu, a
--- box, a question, the Sessions screen or the Create a session screen open, while paused and after coop off. No scan
--- while the menu is open, while paused, nor after coop off, with EVE 100 m from the last scan's spot and 30 s after it;
+-- box, a question, the Sessions screen or the Create a session screen open, while paused and after sbo off. No scan
+-- while the menu is open, while paused, nor after sbo off, with EVE 100 m from the last scan's spot and 30 s after it;
 -- none either back where it ran.
 (function()
     local CAMP='Env_Camp_TeleportMachine_C'
@@ -549,9 +587,9 @@ settings_text,in_world,kit_ready='',false,false
     assert(bt.scans==2 and logged('booths: 1 on /game/e04 (0.0 ms)'),'One scan, both classes')
     assert(not kit_shown.line_hint,'The hint from the next 250 ms: the list was empty when it was asked')
     quarter()
-    assert(kit_shown.line_hint and kit_views.line_hint.text.s=='F5  Co-op line',kit_views.line_hint.text.s)
+    assert(kit_shown.line_hint and kit_views.line_hint.text.s=='F5  Coop line',kit_views.line_hint.text.s)
     kit_language='fr-FR'; quarter()
-    assert(kit_views.line_hint.text.s=='F5  Ligne co-op','In the game\'s language: '..kit_views.line_hint.text.s)
+    assert(kit_views.line_hint.text.s=='F5  Ligne coop','In the game\'s language: '..kit_views.line_hint.text.s)
     kit_language=nil; quarter()
     -- Free: Host, Join, Join with a code.
     key('F5')
@@ -651,39 +689,39 @@ settings_text,in_world,kit_ready='',false,false
     assert(not kit_shown.line_hint and bt.scans==scans,'Paused')
     kit_paused=false; quarter(); assert(not kit_shown.line_hint and bt.scans==scans+2,'The scan due, far from the booth')
     bt.me.at.X=0; quarter(); assert(kit_shown.line_hint and bt.scans==scans+2,'Found by the first scan')
-    -- The co-op saves' question, still open on the first 250 ms back in the world (it closes after the menu's turn).
+    -- The coop saves' question, still open on the first 250 ms back in the world (it closes after the menu's turn).
     saves_info={saves='main',convert='idle',slot='none',steamid='76561198000000001'}
     in_world,at_title=false,true; quarter(); assert(kit_shown.saves and not kit_shown.line_hint)
     in_world,at_title=true,false; quarter()
     assert(not kit_shown.saves and not kit_shown.line_hint,'The saves\' question was open')
     quarter(); assert(kit_shown.line_hint)
     saves_info={}
-    -- coop off: hidden, and no scan after.
-    coop('off')
-    assert(not kit_shown.line_hint,'coop off hides it')
+    -- sbo off: hidden, and no scan after.
+    sbo('off')
+    assert(not kit_shown.line_hint,'sbo off hides it')
     scans=bt.scans
     bt.me.at.X=20000; clock=clock+30
     for _=1,40 do quarter() end
-    assert(bt.scans==scans and not kit_shown.line_hint,'No scan after coop off')
+    assert(bt.scans==scans and not kit_shown.line_hint,'No scan after sbo off')
     bt.me.at.X=0
     -- The hint names the menu key as set, whatever closet_key is.
     settings_text='menu_key=Shift+F7\ncloset_key=F1\n'
     load_main(true)
     in_world,kit_ready=true,true; quarter(); quarter()
-    assert(kit_views.line_hint.text.s=='Shift+F7  Co-op line',kit_views.line_hint.text.s)
-    coop('off')
+    assert(kit_views.line_hint.text.s=='Shift+F7  Coop line',kit_views.line_hint.text.s)
+    sbo('off')
     settings_text='menu_key=Shift+F7\ncloset_key=none\n'
     load_main(true)
     in_world,kit_ready=true,true; quarter(); quarter()
-    assert(kit_views.line_hint.text.s=='Shift+F7  Co-op line',kit_views.line_hint.text.s)
-    coop('off')
+    assert(kit_views.line_hint.text.s=='Shift+F7  Coop line',kit_views.line_hint.text.s)
+    sbo('off')
     bt.world,link_mode,in_world,kit_ready,settings_text={},'none',false,false,''
 end)()
--- Find a session (the main page and the co-op line): the menu closes and the Sessions screen opens
+-- Find a session (the main page and the coop line): the menu closes and the Sessions screen opens
 -- (online/session/ui/sessions.lua, faked; sessions_test tests it). While it is open it takes the keys, the pad and the
 -- mouse: the arrows, W, S, Enter, Space and Esc; Q and E (A and E on AZERTY) its tabs; F and Y its Refresh; LB and RB;
 -- a left click; a right one as Back. The pad's bike does nothing there. The menu key and View held close it. Each 250
--- ms it gets the HUD's shown; coop ui reset closes it.
+-- ms it gets the HUD's shown; sbo ui reset closes it.
 ;(function()
     local function pad(...) for _,e in ipairs({...}) do pd.q[#pd.q+1]=e end; loops[1].f() end
     local function navs(n) return table.concat(ss.calls,' ',n+1) end
@@ -726,12 +764,12 @@ end)()
     local slows=#ss.slows
     quarter(); assert(#ss.slows==slows+1 and ss.slows[#ss.slows]==true,'Its slow gets the HUD shown')
     key('F5'); assert(not ss.open and not kit_shown.sbo_menu,'The menu key closes it: it opens nothing')
-    -- View held closes it; coop ui reset closes it.
+    -- View held closes it; sbo ui reset closes it.
     key('F5'); to('Find a session'); key('RETURN'); assert(ss.open)
     pad(7); assert(not ss.open and not kit_shown.sbo_menu and logged('pad: menu'))
     key('F5'); to('Find a session'); key('RETURN'); assert(ss.open)
     n=#ss.calls
-    coop('ui','reset'); assert(not ss.open and ss.calls[n+1]=='close')
+    sbo('ui','reset'); assert(not ss.open and ss.calls[n+1]=='close')
     -- It cannot open (the kit off or not up): the menu closes and the log says why.
     ss.refuse='Find a session opens in the game world only'
     key('F5'); to('Find a session'); key('RETURN')
@@ -743,10 +781,10 @@ end)()
     key('F'); key('E'); assert(#ss.calls==n)
     in_world,kit_ready=false,false
 end)()
--- Host a session (the main page and the co-op line): the menu closes and the Create a session screen opens
--- (online/session/ui/create.lua, faked; create_test tests it) through coop host alone. While it is open it takes the
+-- Host a session (the main page and the coop line): the menu closes and the Create a session screen opens
+-- (online/session/ui/create.lua, faked; create_test tests it) through sbo host alone. While it is open it takes the
 -- keys, the pad and the mouse: the arrows, W, S, A, D, Q, Enter, Space and Esc; E and F do nothing there. The menu key
--- and View held close it; coop ui reset closes it. Its view gives the settings in effect and whether coop-settings.txt
+-- and View held close it; sbo ui reset closes it. Its view gives the settings in effect and whether sbo-settings.txt
 -- reads; its act writes a change as the Options page does and hosts Start's word. host_key hosts at once, never through
 -- it.
 ;(function()
@@ -757,22 +795,21 @@ end)()
     kit_ready=true; quarter()
     assert(cr.o.log and cr.o.words and cr.o.act and cr.o.view,'Built with its view and act')
     local v=cr.o.view()
-    assert(v.values.who_can_join=='friends' and v.values.max_players=='4' and v.values.shared_enemies==nil
-        and v.readable and v.role=='none')
+    assert(v.values.who_can_join=='friends' and v.values.shared_enemies=='on' and v.readable and v.role=='none')
     settings_text=nil
-    assert(cr.o.view().readable==false,'coop-settings.txt cannot be read')
+    assert(cr.o.view().readable==false,'sbo-settings.txt cannot be read')
     settings_text='who_can_join=friends\n'
     -- A change: written in the file as Options writes it, in effect at once (its view shows it).
     assert(cr.o.act({set='who_can_join',value='invitation'}))
     assert(settings_text=='who_can_join=invitation\n' and cr.o.view().values.who_can_join=='invitation',settings_text)
-    assert(logged('menu: who_can_join=invitation saved in coop-settings.txt'))
+    assert(logged('menu: who_can_join=invitation saved in sbo-settings.txt'))
     -- A change not saved: false, why and the note in the player's words, which the screen shows on its right pane.
-    write_refusal='cannot write coop-settings.txt: busy'
+    write_refusal='cannot write sbo-settings.txt: busy'
     local saved,why,note=cr.o.act({set='who_can_join',value='closed'})
     write_refusal=nil
-    assert(saved==false and why=='not saved: cannot write coop-settings.txt: busy' and settings_text==
-        'who_can_join=invitation\n' and note=='Not saved: cannot write coop-settings.txt: busy',tostring(note))
-    -- Start: coop host with its word, at once.
+    assert(saved==false and why=='not saved: cannot write sbo-settings.txt: busy' and settings_text==
+        'who_can_join=invitation\n' and note=='Not saved: cannot write sbo-settings.txt: busy',tostring(note))
+    -- Start: sbo host with its word, at once.
     cr.o.act({host='closed'})
     assert(asked[#asked]=='host closed 4' and logged('OK: asked the native part: host closed 4'))
     -- The Host row: the menu gives way to the screen, which keeps the input past the menu's late give-back.
@@ -796,12 +833,12 @@ end)()
     local slows=#cr.slows
     quarter(); assert(#cr.slows==slows+1 and cr.slows[#cr.slows]==true,'Its slow gets the HUD shown')
     key('F5'); assert(not cr.open and not kit_shown.sbo_menu,'The menu key closes it and opens nothing')
-    -- View held closes it; coop ui reset closes it; console coop host alone opens it.
+    -- View held closes it; sbo ui reset closes it; console sbo host alone opens it.
     key('F5'); key('RETURN'); assert(cr.open)
     pad(7); assert(not cr.open and not kit_shown.sbo_menu and logged('pad: menu'))
-    coop('host'); assert(cr.open and asked[#asked]=='host closed 4','coop host alone: the screen')
+    sbo('host'); assert(cr.open and asked[#asked]=='host closed 4','sbo host alone: the screen')
     n=#cr.calls
-    coop('ui','reset'); assert(not cr.open and cr.calls[n+1]=='close')
+    sbo('ui','reset'); assert(not cr.open and cr.calls[n+1]=='close')
     -- Closed, the keys are nobody's here.
     n=#cr.calls
     key('F'); key('E'); key('D'); assert(#cr.calls==n)
@@ -813,7 +850,7 @@ end)()
     in_world,kit_ready,settings_text=false,false,''
 end)()
 -- TEST TOOLS on the Help tab: EVE's cut moves (eve/ui/tools.lua) after Guide and Write a bug report; Select opens its
--- page, Debug flight asks coop fly on through the console's path (a co-op save) and shows On once taken; off a co-op
+-- page, Debug flight asks sbo fly on through the console's path (a coop save) and shows On once taken; off a coop
 -- save the refusal shows under the rows; Back comes back to its row.
 ;(function()
     settings_text,status_text,link_mode,in_world='',with_slot('slot=coop index=4 marker=4\n'),'none',true
@@ -830,12 +867,12 @@ end)()
         menu_view.note.s)
     status_text=with_slot('slot=main index=0 marker=4\n')
     key('DOWN_ARROW'); key('RIGHT_ARROW')
-    assert(focus()=='Slow motion' and select(2,focus())=='Off' and menu_view.note.s:find('runs only on a co-op save',1,
+    assert(focus()=='Slow motion' and select(2,focus())=='Off' and menu_view.note.s:find('runs only on a coop save',1,
         true),menu_view.note.s)
     key('ESCAPE')
     assert(strip_view.title.s=='SBO' and focus()=="EVE's cut moves",'Back on its row')
-    -- The developer menu's page (cutmenus/ui/devmenu.lua): its rows from the top, No damage asked through coop
-    -- devmenu (on a co-op save), the panel through coop devinfo.
+    -- The developer menu's page (cutmenus/ui/devmenu.lua): its rows from the top, No damage asked through sbo
+    -- devmenu (on a coop save), the panel through sbo devinfo.
     status_text=with_slot('slot=coop index=4 marker=4\n')
     key('DOWN_ARROW'); key('RETURN')
     assert(screen():find('^EVE||disabled\nNo damage|Off|focus\n'),screen())
@@ -847,7 +884,7 @@ end)()
     assert(asked[#asked]=='devinfo quest' and select(2,focus())=='Quests')
     key('ESCAPE')
     assert(focus()=='Developer menu')
-    -- The cut models' page (fight/bosses/ui/viewer.lua): Show asks coop leviathan show body and reads what is shown.
+    -- The cut models' page (fight/bosses/ui/viewer.lua): Show asks sbo leviathan show body and reads what is shown.
     key('DOWN_ARROW'); key('RETURN')
     assert(screen()=='Model|Leviathan|focus\nPart|body|normal\n'
         ..'Skin|default|normal\nShow|Nothing shown|normal\nFree camera|Off|normal\nRemove||normal',screen())
@@ -859,7 +896,7 @@ end)()
     key('ESCAPE')
     in_world,kit_ready,status_text=false,false,plain
 end)()
--- coop ui reset (and the focus watchdog, the same M.ui_reset) closes the menu forced: a tab whose leave waits (a
+-- sbo ui reset (and the focus watchdog, the same M.ui_reset) closes the menu forced: a tab whose leave waits (a
 -- leave held by its tab, here the Online tab's) reverts at once, no leave survives the kit's reset.
 ;(function()
     local Loader=require('main.loader')
@@ -875,14 +912,14 @@ end)()
     kit_ready=true; quarter()
     key('F5'); tab('Online')
     key('ESCAPE'); assert(kit_shown.sbo_menu and held.left==1 and held.forced==false,'The leave waits: still open')
-    coop('ui','reset')
-    assert(not kit_shown.sbo_menu and held.left==2 and held.forced==true,'coop ui reset: closed forced')
+    sbo('ui','reset')
+    assert(not kit_shown.sbo_menu and held.left==2 and held.forced==true,'sbo ui reset: closed forced')
     held.leave=leave
     in_world,kit_ready=false,false
 end)()
 -- The Online tab's Closet row (ui/kit/hub_online.lua, closet/wiring.lua's closet_open): pad A, Enter, Space and a
--- click on it each close the SBO menu at once, then the next frame asks coop_pause_open_equip once (the pause menu on
--- its Equipment page). coop closet menu does the same. An answer other than opened or shown tells
+-- click on it each close the SBO menu at once, then the next frame asks sbo_pause_open_equip once (the pause menu on
+-- its Equipment page). sbo closet menu does the same. An answer other than opened or shown tells
 -- closet.equip.no_open in the chat.
 ;(function()
     local function pad(...) for _,e in ipairs({...}) do pd.q[#pd.q+1]=e end; loops[1].f() end
@@ -912,17 +949,17 @@ end)()
         for j,r in ipairs(menu_view.rows) do r.hover=nil end
     end
     local calls=po.calls
-    coop('closet','menu'); loops[1].f()
-    assert(po.calls==calls+1,'coop closet menu asks the same')
+    sbo('closet','menu'); loops[1].f()
+    assert(po.calls==calls+1,'sbo closet menu asks the same')
     po.answer=3
-    coop('closet','menu'); loops[1].f()
+    sbo('closet','menu'); loops[1].f()
     assert(fed()==T.en.closet.equip.no_open,tostring(fed()))
     po.answer=1
     in_world,kit_ready=false,false
 end)()
 -- Survival Protocol: the SBO menu's Modes tab shows only while SP's SBO mode is installed (sbo-catalogue.txt with an
 -- sbo= line in SP's folder, read at most every 2 s). It lists SP's page and the world tiers' page. SP's page: Open
--- Survival Protocol first, then, off a co-op save, one row that says why, then the online rows; its title on the
+-- Survival Protocol first, then, off a coop save, one row that says why, then the online rows; its title on the
 -- status line. Host opens the normal session with
 -- Who can join (public here) and Players (max_players) as set. Back comes back to the row. toggle('modes', page) opens
 -- the menu on that page as Select on its row opens it. Open Survival Protocol closes the menu.
@@ -930,7 +967,7 @@ end)()
     local Loader=require('main.loader')
     local run,M=Loader.run,nil
     Loader.run=function(state,list) M=state; return run(state,list) end
-    local CATALOGUE='mod/StellarCoop\\..\\RoguelikeMode\\sbo-catalogue.txt'
+    local CATALOGUE='mod/StellarBladeOnline\\..\\RoguelikeMode\\sbo-catalogue.txt'
     settings_text,status_text,link_mode,in_world='',plain,'none',true
     load_main(true)
     Loader.run=run
@@ -948,7 +985,7 @@ end)()
     key('RETURN')
     assert(menu_view.status.s=='Survival Protocol' and screen()=='Open Survival Protocol||focus\nRuns||disabled\n'
         ..'Not available now||normal\nOnline||disabled\nHost a session||normal\nJoin a friend||normal',screen())
-    key('DOWN_ARROW'); key('RETURN'); assert(menu_view.note.s:find('co-op save',1,true),menu_view.note.s)
+    key('DOWN_ARROW'); key('RETURN'); assert(menu_view.note.s:find('coop save',1,true),menu_view.note.s)
     key('DOWN_ARROW'); key('RETURN')
     assert(asked[#asked]=='host public 4',asked[#asked])
     assert(not settings_text:find('max_players',1,true),'Players stays as set')
@@ -991,7 +1028,7 @@ end)()
         return false
     end
     local function frames() for _=1,3 do clock=clock+0.1; loops[1].f() end end -- The input back after a close.
-    local CATALOGUE='mod/StellarCoop\\..\\RoguelikeMode\\sbo-catalogue.txt'
+    local CATALOGUE='mod/StellarBladeOnline\\..\\RoguelikeMode\\sbo-catalogue.txt'
     local MAP='/game/sbo_world/xion_p'
     disk.files[CATALOGUE]='version=1\nsbo=1\ntier=1|1|Stage_a|One\ntier=2|0|Stage_b|Two\n'
         ..'item=a_one|1|colour|0|-|Red\n'

@@ -1,21 +1,22 @@
 # Day and night: how it works
 
 The player's side is in [Features](../features.md#features), the `daynight` setting in
-[Settings](../players/settings.md#coop-settingstxt) and `coop daynight` in [Keys and commands](../usage.md#console-commands). The
-cycle ran in game on 2026-11-18 on v0.11.0-277-gd9bb23bf. That build switched to SB's light in talk scenes and at choice
-boxes. Keeping the cycle's light through talks, cutscenes, menus and choice boxes came after that build. So did the 2 s
-glides. Neither has run in game yet. Every address and offset below is build 26123051's, read in Ghidra.
+[Settings](../players/settings.md#sbo-settingstxt) and `sbo daynight` in [Keys and
+commands](../usage.md#console-commands). The cycle ran in game on 2026-11-18 on v0.11.0-277-gd9bb23bf. That build
+switched to SB's light in talk scenes and at choice boxes. Keeping the cycle's light through talks, cutscenes, menus and
+choice boxes came after that build. So did the 2 s glides. Neither has run in game yet. Every address and offset below
+is build 26123051's, read in Ghidra.
 
 The code:
 
 - `native/src/world/daynight/sky.h`: the clock, the sun and moon, the light factors, the writer of SB's env array and
   the status line, with no Windows types, tested on the build machine;
-- `native/src/world/daynight/sky_game.inc`: the game thread's pass inside `coop_tick`, under its own SEH latch;
-- `native/src/world/daynight/sky_worker.inc`: Lua's request, the log lines and the `sky=` line of `coop-status.txt`;
-- `mod/StellarCoop/Scripts/world/daynight/rule.lua`: the map table and the rules, with no engine call;
-- `mod/StellarCoop/Scripts/world/daynight/daynight.lua`: the request in the 250 ms pass, the sky dressing and SBO's own
-  maps;
-- `mod/StellarCoop/Scripts/world/daynight/commands.lua`: `coop daynight`.
+- `native/src/world/daynight/sky_game.inc`: the game thread's pass inside `sbo_tick`, under its own SEH latch;
+- `native/src/world/daynight/sky_worker.inc`: Lua's request, the log lines and the `sky=` line of `sbo-status.txt`;
+- `mod/StellarBladeOnline/Scripts/world/daynight/rule.lua`: the map table and the rules, with no engine call;
+- `mod/StellarBladeOnline/Scripts/world/daynight/daynight.lua`: the request in the 250 ms pass, the sky dressing and
+  SBO's own maps;
+- `mod/StellarBladeOnline/Scripts/world/daynight/commands.lua`: `sbo daynight`.
 
 The list of features follows the README of dCharisma1's "Activate Day Night Cycle" plugin for CPS. SBO uses none of its
 code or values.
@@ -167,7 +168,7 @@ How each kind of sky is dressed:
 | Case | Read through | Request |
 | --- | --- | --- |
 | `daynight=off`, in solo | the setting, `link.members()` and `link.match()` | `sky off` |
-| `coop daynight off`, in solo | the command | `sky off` |
+| `sbo daynight off`, in solo | the command | `sky off` |
 | No EVE (the title screen) | the map read | `sky off` |
 | A map with no row or a fixed one | the table | `sky off` |
 | The SBO lobby in Xion's training room | `sbo.in_lobby()` with no hall | `sky off` |
@@ -176,14 +177,14 @@ How each kind of sky is dressed:
 | The training room | `zt=2` on the native sky line | `sky off`: SB's light |
 | Photo mode | `photo_state()` | `sky hold`: the hour it opened at, a pinned one included |
 | Our game paused for another player's photo mode or the host's cutscene | `link.photo().frozen` | `sky hold`, as in photo mode |
-| `coop daynight hour <h>` | the command | `sky hour <minute> <hz> <H>` |
+| `sbo daynight hour <h>` | the command | `sky hour <minute> <hz> <H>` |
 | A private match whose host pinned the hour | `link.hour()`, the lobby's `sbo_hour` key (online.lobby's `match_hour`) | `sky hour <minute> <hz> <H>` |
 | Night Operation runs | `night.running()` | `sky hour 0 <hz> <H>`: midnight |
 | Anything else | | `sky cycle <hz> <H>` |
 
 Solo means no member linked (hosting with nobody linked counts), no match and no realm join (`Rule.solo`, a copy of
-`world/weather/rule.lua`'s). In an online session, a match or the realm, `daynight=off` and `coop daynight off` count for
-nothing. `coop daynight off` is refused there. The weather module says it once with a notice (see
+`world/weather/rule.lua`'s). In a Coop session, a match or the realm, `daynight=off` and `sbo daynight off` count for
+nothing. `sbo daynight off` is refused there. The weather module says it once with a notice (see
 [Weather: how it works](weather-internals.md#the-solo-rule)).
 
 SB's menus and screens (the pause menu, choice boxes, shops, the map) change nothing: the world stays in view behind
@@ -255,9 +256,9 @@ The rules of a pass (`sky::Sky::pass`):
   a glide keeps its target hour. A map with no element glides the light the status line prints. A change seen under
   SB's forced settings glides once they end; a pass under them stops a running glide, which goes on from what the
   elements hold once they end. A waiting array does the same. A world where no pass reached the elements yet (SB's
-  forced settings on arrival) draws a change at once: there is no light of that world to glide from. An off, `coop off`,
+  forced settings on arrival) draws a change at once: there is no light of that world to glide from. An off, `sbo off`,
   a fault, another world or a clock that steps back end it at once.
-- An off (the request or `coop off`): each element of the current world that still holds our value or its original gets
+- An off (the request or `sbo off`): each element of the current world that still holds our value or its original gets
   its originals back once, then nothing is written.
 - The first fault: one try to put SB's values back, then the cycle stays off for the game run (state `fault`).
 
@@ -267,7 +268,7 @@ is set) and `+0x14A0` (the blended sun intensity at the camera) say for free whe
 
 ## The request and the status line
 
-Lua asks through `coop-request.txt`, a local file that never goes on the wire:
+Lua asks through `sbo-request.txt`, a local file that never goes on the wire:
 
 ```
 sky off
@@ -283,7 +284,7 @@ module's `sky_bits()`) and the map's weather region (0 to 9, 127 for none). Lua 
 from `worldclock::weather_at` with the weather's overrides and hands each element's values to `sky::weather_light`
 (`native/src/world/daynight/weather_light.h`). In this build that function changes nothing.
 
-`coop-status.txt` gets one line at each worker pass:
+`sbo-status.txt` gets one line at each worker pass:
 
 ```
 sky=cycle h=13.4200 el=62.5 le=62.490 ly=215.975 k=1.000 moon=0 amb=1.000 eve=1.000 ev=0.00 tint=1.00,1.00,1.00 n=114 lit=20 seen=1 zt=1
@@ -308,7 +309,7 @@ from the mixed direction, `h` the old draw's until half way, the new one's from 
 `h`, so its time changes once, at half way; the star layer's fade and Xion's night dome follow `el`, so the stars fade
 in over the glide.
 
-`coop-link.log` gets a `sky:` line at each change of state and at each new world the cycle writes in, for example
+`sbo-link.log` gets a `sky:` line at each change of state and at each new world the cycle writes in, for example
 `sky: cycle, 114 volumes, 20 in the sun`, then `sky: not written: <why>` once per request off the pinned build and the
 fault once. `UE4SS.log` gets a `daynight:` line at each change of the request or its reason (`daynight: cycle 8 0
 (clock)`) and one at each world entry with what the lookups found and the time they took. A part that is missing or
@@ -316,7 +317,7 @@ that refuses a write gets one line, once per world.
 
 ## Lua's part
 
-`main/pass.lua` calls `daynight.slow(off)` in the 250 ms loop, after `coop off` too, so the cycle asks `sky off` once
+`main/pass.lua` calls `daynight.slow(off)` in the 250 ms loop, after `sbo off` too, so the cycle asks `sky off` once
 then. The pass reads the map with `U.map_of` only when EVE's address changes, never on a timer. It reads SB's state only
 on a map whose row is on, decides the request and sends it only when it changes. Then it dresses the sky from the status
 line's values while the native state is one where the sky follows our sun (`cycle`, `pinned`, `held` or `forced`).
@@ -355,8 +356,8 @@ put that load's dressing back.
 
 The originals of a world (each engine light's intensity, colour and rotation, Matrix XIII's bias, each SkyCreator's
 time) are read at the first lookup in that world, a world being its map and its address. A new EVE in the same world,
-such as a respawn, finds them again in the Lua load's copy. They also go into `coop-sky.txt` beside
-`coop-settings.txt`, one line:
+such as a respawn, finds them again in the Lua load's copy. They also go into `sbo-sky.txt` beside
+`sbo-settings.txt`, one line:
 
 ```
 /game/sbo_lobby/lobby_hotel 2214587392	SkyLight=1,1,1,1,0,0	Sun=7.5,1,1,1,-58,-52

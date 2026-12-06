@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- coop closet thumbs (closet/thumbs.lua) on a fake game: the cache folder and file names, the capture queue (every
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- sbo closet thumbs (closet/thumbs.lua) on a fake game: the cache folder and file names, the capture queue (every
 -- installed fit's pieces and full, cached ones skipped unless redo, a changed stamp captured again), one capture a
 -- frame after the textures' wait, the sections shown per picture, the rig's settings, the rig removed on each end path
--- (done, coop off, a map change, a Lua reload), the refusals and the waits, a run from the menu's row that waits for
+-- (done, sbo off, a map change, a Lua reload), the refusals and the waits, a run from the menu's row that waits for
 -- its close, a missing mesh, a folder the export did not make, the framing, the AActor link entries the header cites.
 local run = dofile('tests/lua/closet/run.lua')
 package.loaded.UEHelpers = {GetPlayer = function() return nil end}
@@ -483,7 +483,7 @@ local tests = {
     end,
 
     the_rig_goes_on_each_end_path = function()
-        -- coop off (stop).
+        -- sbo off (stop).
         local r = game()
         ok(r.thumbs.run(false))
         r.thumbs.tick()
@@ -673,7 +673,7 @@ local tests = {
     -- a view only as big as the square needs; the square is drawn MAKE_WAIT ticks later and written at the tick after
     -- (draw and export in one tick of 18-23 ms), done(true, file) at the tick after its export
     -- (the answer's icon import and reicons 2 ms over the export); no pixel read and no last.png
-    -- (coop closet debug off); the press's time logged with its draw, its export, last.png and the mark apart.
+    -- (sbo closet debug off); the press's time logged with its draw, its export, last.png and the mark apart.
     make_crops_the_box_from_the_full_view = function()
         local r = game({no_dirs = true})
         local framed, draws = {}, {}
@@ -711,12 +711,12 @@ local tests = {
             .. '29.9; asked 300.0 0.0 100.0, pitch -3.0 yaw 180.0 roll 0.0, fov 29.9; controller camera ? fov ?', 1,
             true), r.log[#r.log - 1])
         ok(r.log[#r.log - 2]:find('uv 0.396 0.000 0.562 1.000 of a 736x414 view; took 0 ms on the game thread (press '
-            .. '0, draw 0, export 0, last.png 0, mark 0, 4 ticks apart); make-view\\last.png off (coop closet debug on '
+            .. '0, draw 0, export 0, last.png 0, mark 0, 4 ticks apart); make-view\\last.png off (sbo closet debug on '
             .. 'writes it)', 1, true),
             r.log[#r.log - 2])
         ok(r.log[#r.log]:find('preview look: 1 capture, camera cut true, warm-up none; no camera; capture weight nil',
             1, true), r.log[#r.log])
-        ok(r.log[#r.log]:find('curve none (override nil); volumes not read (coop closet debug on reads them)', 1, true),
+        ok(r.log[#r.log]:find('curve none (override nil); volumes not read (sbo closet debug on reads them)', 1, true),
             r.log[#r.log])
         r.thumbs.tick()
         eq(#framed, 1, 'no export in the tick of its answer')
@@ -751,8 +751,8 @@ local tests = {
         ok(w * 1000 / 3840 >= Thumbs.SIZE * Thumbs.INSET * Thumbs.VIEW_SS, 'the crop holds VIEW_SS pixels a pixel')
         same({Thumbs.view_size(Thumbs.crop({x = 0, y = 0, s = 300}))}, {Thumbs.VIEW_W, Thumbs.VIEW_H}, 'at most')
     end,
-    -- Last.png only while coop closet debug is on (closet/debug.lua), its folder made when the export did not
-    -- make it; a second Make preview waits for the first's export; coop off drops a capture not yet written; a
+    -- Last.png only while sbo closet debug is on (closet/debug.lua), its folder made when the export did not
+    -- make it; a second Make preview waits for the first's export; sbo off drops a capture not yet written; a
     -- capture gone before its draw (a map change) answers false.
     -- Coop off between the square's draw and its export lets the held square go (Thumbs.frame_drop); a
     -- canvas warm-up due while a square is held waits for the tick after its export.
@@ -786,15 +786,15 @@ local tests = {
             holding = false
             r.thumbs.tick()
             eq(#r.warmed, 2, 'the warm-up once free')
-            -- Review of 7b2611da: coop off between the square's export and its answer drops the answer.
+            -- Review of 7b2611da: sbo off between the square's export and its answer drops the answer.
             r.actor.valid = true
             local answers = {}
             ok(r.thumbs.make(MAID, shot, {x = 1520, y = 0, s = 2160}, function(...) answers[#answers + 1] = {...} end))
             for _ = 1, Thumbs.MAKE_WAIT + 1 do r.thumbs.tick() end
             r.thumbs.stop()
             r.thumbs.tick()
-            eq(#answers, 0, 'no answer after coop off')
-            ok(logged(r, 'closet thumbs: ' .. MAID .. ' preview written, its answer dropped at coop off'), r.log[#r.log])
+            eq(#answers, 0, 'no answer after sbo off')
+            ok(logged(r, 'closet thumbs: ' .. MAID .. ' preview written, its answer dropped at sbo off'), r.log[#r.log])
         end)
         restore()
         Thumbs.frame_drop, Thumbs.framing_held = drop, held
@@ -872,14 +872,14 @@ local tests = {
         local view = 'M\\closet-thumbs\\make-view'
         same(named(r, 'mkdir')[1], {'mkdir', view}, 'the view folder made when the export did not make it')
         eq(#named(r, 'export'), 2, 'exported again') ok(r.files[view .. '\\last.png'], 'last.png')
-        ok(r.log[#r.log - 2]:find('last.png written (coop closet debug on)', 1, true), r.log[#r.log - 2])
+        ok(r.log[#r.log - 2]:find('last.png written (sbo closet debug on)', 1, true), r.log[#r.log - 2])
         r.actor.valid = true
         ok(r.thumbs.make(MAID, shot, box))
         r.thumbs.stop()
-        eq(#named(r, 'destroy'), 2, 'coop off: the capture gone') eq(#named(r, 'release'), 2, 'its target released')
+        eq(#named(r, 'destroy'), 2, 'sbo off: the capture gone') eq(#named(r, 'release'), 2, 'its target released')
         ok(logged(r, 'preview stopped before its export'))
         for _ = 1, Thumbs.MAKE_WAIT + 1 do r.thumbs.tick() end
-        eq(#named(r, 'export'), 2, 'nothing written after coop off')
+        eq(#named(r, 'export'), 2, 'nothing written after sbo off')
         r.actor.valid = true
         local answers = {}
         ok(r.thumbs.make(MAID, shot, box, function(...) answers[#answers + 1] = {...} end))
@@ -994,7 +994,7 @@ local tests = {
         eq(#named(r, 'capture'), Thumbs.WARM_N + 1, 'no warm-up capture after the picture')
         ok(logged(r, 'preview look: 1 capture, camera cut true, warm-up 5 of 5 captures, the last 250 ms before'),
             r.log[#r.log])
-        -- The framing left without a picture (cool), coop off (stop): the warm capture and its target gone.
+        -- The framing left without a picture (cool), sbo off (stop): the warm capture and its target gone.
         r.actor.valid = true
         ok(r.thumbs.warm(shot)) r.thumbs.cool()
         eq(#named(r, 'destroy'), 2, 'cool: gone') eq(named(r, 'release')[#named(r, 'release')][2], r.rt)
@@ -1014,7 +1014,7 @@ local tests = {
         busy, why = r.thumbs.warm(shot)
         ok(not busy and why:find('being made', 1, true), tostring(why))
     end,
-    -- Review of b4b0ceb5: the look line names each exposure curve (the capture's, the camera's); while coop closet
+    -- Review of b4b0ceb5: the look line names each exposure curve (the capture's, the camera's); while sbo closet
     -- debug is on, the world's PostProcessVolumes with a curve too.
     the_look_line_names_the_exposure_curves = function()
         local Debug = require('closet.debug')
@@ -1022,7 +1022,7 @@ local tests = {
         local q = {bOverride_AutoExposureBiasCurve = true, AutoExposureBiasCurve = curve}
         local line = Thumbs.look_like(obj({PostProcessSettings = q}), nil)
         ok(line:find('curve CurveFloat /Game/Curves/Bias.Bias (override true)', 1, true), line)
-        eq(Thumbs.volumes(), 'volumes not read (coop closet debug on reads them)', 'off: no object walk')
+        eq(Thumbs.volumes(), 'volumes not read (sbo closet debug on reads them)', 'off: no object walk')
         local asked
         FindAllOf = function(name)
             asked = name
@@ -1126,7 +1126,7 @@ local tests = {
     -- The header cites each AActor function by its FClassFunctionLinkInfo entry {CreateFuncPtr, Name}, 16 bytes, and
     -- that entry's constructor and FFunctionParams: never an entry's Name field or the next function's constructor.
     the_actor_functions_are_cited_by_their_link_entries = function()
-        local f = assert(io.open('mod/StellarCoop/Scripts/closet/thumbs.lua', 'rb'))
+        local f = assert(io.open('mod/StellarBladeOnline/Scripts/closet/thumbs.lua', 'rb'))
         local src = f:read('a')
         f:close()
         for _, want in ipairs({'AddComponentByClass: link entry 0x1464cb810, constructor 0x1446be8d0',

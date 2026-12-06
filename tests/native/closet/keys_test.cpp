@@ -1,10 +1,10 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The closet's native reads as glue/tick.cpp's exports hand them to Lua (closet/keys.h), checked on the build machine
 // (no Windows): the camera's held keys (1 + one bit a key held, 1 alone when no window of SB's is in front), the mouse
 // wheel's notches, the menu's held up and down and the Up and Down arrow presses (counted, read, dropped), the game
-// window's subclass for the wheel with its give-back at coop off, the pad's X, L3 and R3 as bits and its right stick
+// window's subclass for the wheel with its give-back at sbo off, the pad's X, L3 and R3 as bits and its right stick
 // and triggers as levels.
 #include "closet/keys.h"
 
@@ -13,11 +13,11 @@
 #include <map>
 #include <set>
 
-using coop::PadState;
+using sbo::PadState;
 
 int main() {
-  using coop::closet::held_keys;
-  using coop::closet::kHeldKeys;
+  using sbo::closet::held_keys;
+  using sbo::closet::kHeldKeys;
   // The keys in bit order: right mouse, middle mouse, Shift, I, J, K, L, U, O, left mouse (Win32 virtual-key codes).
   assert(kHeldKeys.size() == 10);
   assert(kHeldKeys[0] == 0x02 && kHeldKeys[1] == 0x04 && kHeldKeys[2] == 0x10);
@@ -38,7 +38,7 @@ int main() {
   const std::set<int> some = {0x02, 0x10, 'L', 'A'};
   assert(held_keys(true, [&](int k) { return some.count(k) > 0; }) == 1 + 1 + 4 + 64);
   // The mouse wheel: 65 + the whole notches (120 a notch, up positive), the part of a notch kept for the next read.
-  using coop::closet::wheel_answer;
+  using sbo::closet::wheel_answer;
   int carry = 0;
   assert(wheel_answer(true, carry, 0) == 65 && carry == 0);
   assert(wheel_answer(true, carry, 120) == 66 && carry == 0);
@@ -55,9 +55,9 @@ int main() {
   // Not in front: no notch, the kept part dropped.
   carry = 70;
   assert(wheel_answer(false, carry, 240) == 65 && carry == 0);
-  // The Up and Down arrow presses the window's subclass counted (coop_navpress): 2 + up + 17 * down, each 0 to 16,
+  // The Up and Down arrow presses the window's subclass counted (sbo_navpress): 2 + up + 17 * down, each 0 to 16,
   // the rest kept for the next read; 1 when not in front, the counts dropped.
-  using coop::closet::press_answer;
+  using sbo::closet::press_answer;
   int up = 0, down = 0;
   assert(press_answer(true, up, down) == 2);
   up = 3, down = 0;
@@ -70,9 +70,9 @@ int main() {
   up = 5, down = 7;
   assert(press_answer(false, up, down) == 1 && up == 0 && down == 0);
   // The counts the window procedure adds to (VK_UP 0x26, VK_DOWN 0x28; other keys nothing), read 16 of each at a
-  // time; drop (coop_navdrop, a closet page opening) forgets a backlog of any size.
+  // time; drop (sbo_navdrop, a closet page opening) forgets a backlog of any size.
   {
-    coop::closet::NavPresses presses;
+    sbo::closet::NavPresses presses;
     for (int i = 0; i < 2000; ++i)
       presses.add(0x28);
     presses.add(0x26);
@@ -83,7 +83,7 @@ int main() {
     assert(presses.read(true) == 2);
     presses.add(0x26);
     assert(presses.read(false) == 1 && presses.read(true) == 2);
-    // The left mouse button's presses (coop_clicks): 2 + the presses, 16 a read, the rest kept; 1 not in front (the
+    // The left mouse button's presses (sbo_clicks): 2 + the presses, 16 a read, the rest kept; 1 not in front (the
     // count dropped); drop forgets them with the arrows' (a closet page opens).
     assert(presses.read_clicks(true) == 2);
     for (int i = 0; i < 20; ++i)
@@ -99,9 +99,9 @@ int main() {
     presses.add_click();
     assert(presses.read(true) == 2 && presses.read_clicks(true) == 3); // Separate counts.
   }
-  // The menu's held keys (coop_nav): 1 + 1 for up (Up arrow, W, Z), + 2 for down (Down arrow, S), + 4 for left (Left
+  // The menu's held keys (sbo_nav): 1 + 1 for up (Up arrow, W, Z), + 2 for down (Down arrow, S), + 4 for left (Left
   // arrow, A, Q), + 8 for right (Right arrow, D): a closet slider repeats a held left or right.
-  using coop::closet::nav_keys;
+  using sbo::closet::nav_keys;
   assert(nav_keys(true, none) == 1 && nav_keys(true, all) == 16);
   assert(nav_keys(false, all) == 1);
   for (int vk : {0x26, int('W'), int('Z')})
@@ -135,19 +135,19 @@ int main() {
     constexpr int kMine = 99;
     win.games = {1, 2};
     win.procs = {{1, 10}, {2, 20}, {3, 30}};
-    coop::closet::WheelHook<int, int> hook;
+    sbo::closet::WheelHook<int, int> hook;
     // Nothing in front, or a window of another class (the UE4SS console): nothing subclassed.
     assert(!hook.hook(win, kMine, false) && win.sets == 0);
     win.front_ = 3;
     assert(!hook.hook(win, kMine, false) && win.sets == 0 && hook.window() == 0);
-    // After coop off nothing is subclassed, even SB's window in front.
+    // After sbo off nothing is subclassed, even SB's window in front.
     win.front_ = 1;
     assert(!hook.hook(win, kMine, true) && win.sets == 0 && win.procs[1] == 10);
     // SB's window: ours on it once, the old procedure kept as next; later reads swap nothing.
     assert(hook.hook(win, kMine, false) && win.procs[1] == kMine && hook.next == 10 && hook.window() == 1);
     assert(hook.hook(win, kMine, false) && win.sets == 1);
     // A failed swap keeps no window.
-    coop::closet::WheelHook<int, int> refused;
+    sbo::closet::WheelHook<int, int> refused;
     win.fail = true;
     win.front_ = 2;
     assert(!refused.hook(win, kMine, false) && refused.window() == 0 && win.procs[2] == 20);
@@ -160,7 +160,7 @@ int main() {
     // The window gone: the next one in front is subclassed.
     win.gone = {1};
     assert(hook.hook(win, kMine, false) && hook.window() == 2 && win.procs[2] == kMine && hook.next == 20);
-    // coop off: the old procedure back while ours is the window's, once; the window forgotten.
+    // sbo off: the old procedure back while ours is the window's, once; the window forgotten.
     assert(hook.give_back(win, kMine) && win.procs[2] == 20 && hook.window() == 0);
     const int after = win.sets;
     assert(!hook.give_back(win, kMine) && win.sets == after);
@@ -170,22 +170,22 @@ int main() {
     assert(hook.hook(win, kMine, false) && win.procs[2] == kMine);
     win.procs[2] = 77;
     assert(!hook.give_back(win, kMine) && win.procs[2] == 77 && hook.window() == 0);
-    // A window gone before coop off: nothing to give back.
+    // A window gone before sbo off: nothing to give back.
     win.procs[2] = 20;
     assert(hook.hook(win, kMine, false));
     win.gone = {2};
     const int gone_sets = win.sets;
     assert(!hook.give_back(win, kMine) && win.sets == gone_sets && hook.window() == 0);
   }
-  // X, L3, R3 and Back: coop_padbits' bits (1 X, 2 L3, 4 R3, 8 Back) of the buttons; no other button counts.
-  using coop::closet::pad_bits;
+  // X, L3, R3 and Back: sbo_padbits' bits (1 X, 2 L3, 4 R3, 8 Back) of the buttons; no other button counts.
+  using sbo::closet::pad_bits;
   assert(pad_bits(0) == 0 && pad_bits(PadState::X) == 1 && pad_bits(PadState::LEFT_THUMB) == 2 &&
          pad_bits(PadState::RIGHT_THUMB) == 4 && pad_bits(PadState::BACK) == 8 && pad_bits(0xffff) == 15);
   assert(pad_bits(uint16_t(~(PadState::X | PadState::LEFT_THUMB | PadState::RIGHT_THUMB | PadState::BACK))) == 0);
   assert(pad_bits(PadState::X | PadState::RIGHT_THUMB) == 5);
-  // The right stick and the triggers as coop_levels' answers: 1 + 65 * which + the level, which 0 right x, 1 right
+  // The right stick and the triggers as sbo_levels' answers: 1 + 65 * which + the level, which 0 right x, 1 right
   // y, 2 left trigger, 3 right trigger; a stick axis 0 to 64 (32 at rest), a trigger 0 to 64 (0 at rest).
-  using coop::closet::pad_level;
+  using sbo::closet::pad_level;
   PadState s;
   assert(pad_level(s, 0) == 1 + 32 && pad_level(s, 1) == 1 + 65 + 32 && pad_level(s, 2) == 1 + 130 &&
          pad_level(s, 3) == 1 + 195);

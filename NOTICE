@@ -15,7 +15,7 @@ parties it excludes are defined in its section 0 and listed in its Appendix
 A; EXCLUDED-PARTIES.md repeats the list.
 
 The License is published at
-https://github.com/MotherSphere/stellar-blade-coop. To contact the Licensor,
+https://github.com/StellarBladeOnline/stellar-blade-online. To contact the Licensor,
 for example to ask for the written permission that section 21 of the License
 requires to run a server, open an issue there.
 
@@ -38,7 +38,7 @@ Party.
 
 SURVIVAL PROTOCOL
 
-Night Operation's run (coop nightop), the challenges (coop challenge,
+Night Operation's run (sbo nightop), the challenges (sbo challenge,
 which run on the same code) and the friend's revive adapt code from Survival
 Protocol by SchizoEffective (Nexus Mods, Stellar Blade mod 4009,
 https://www.nexusmods.com/stellarblade/mods/4009). The challenge list
@@ -50,11 +50,11 @@ SchizoEffective gave permission to use this code in Stellar Blade Online on
 GPL-3.0 to a license that bans AyakaMods. The adapted code is licensed here
 under the SBO License, version 1.0 or any later version that the Licensor
 publishes, with the additional permission above. The adapted functions are
-marked in mod/StellarCoop/Scripts/online/modes/nightop/run.lua,
+marked in mod/StellarBladeOnline/Scripts/online/modes/nightop/run.lua,
 online/modes/nightop/waves.lua and core/unreal.lua.
 
 Survival Protocol's scripts, by SchizoEffective, are in
-mod/StellarCoop/Scripts/online/modes/sp/legacy/. They are licensed there
+mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/. They are licensed there
 under the SBO License, version 1.0 or any later version that the Licensor
 publishes, with the additional permission above.
 
@@ -74,7 +74,7 @@ any later version that the Licensor publishes. He later gave MotherSphere
 his permission to use his own work from Eve On Wheels in Stellar Blade
 Online: his Lua, his riding poses and animations and his plugins. The
 adapted code is licensed here under those terms. The adapted functions are
-marked in mod/StellarCoop/Scripts/vehicles/bike/model.lua,
+marked in mod/StellarBladeOnline/Scripts/vehicles/bike/model.lua,
 vehicles/bike/sound.lua and vehicles/bike/ride.lua.
 
 The bike kit pak (zSBO_BikeKit_P, built by tools/bike/kit_pak.py from the
@@ -98,8 +98,8 @@ these sounds, which he converted to the game's sound format:
 
 The kit pak holds nothing else of Eve On Wheels: no motorcycle model,
 texture or material, no riding pose, no outfit, no table data and no CPS
-plugin. tools/bike/kit_pak.py builds it into build/; it is not part of this
-repository yet.
+plugin. tools/bike/kit_pak.py builds it into build/. The repository keeps
+it in assets/sbo through Git LFS.
 
 EVE HOVERBIKE
 
@@ -110,30 +110,27 @@ riding pose while EVE's body and outfit parts copy its bones.
 kwisatz gave his written permission on 2026-11-20 to adapt that code into
 Stellar Blade Online under the SBO License, version 1.0 or any later
 version that the Licensor publishes, in his comment on pull request 11:
-https://github.com/MotherSphere/stellar-blade-coop/pull/11#issuecomment-7047471384
+https://github.com/StellarBladeOnline/stellar-blade-online/pull/11#issuecomment-7047471384
 The adapted code is licensed here under those terms. It is
-mod/StellarCoop/Scripts/vehicles/bike/rig.lua (its header says so) and the
+mod/StellarBladeOnline/Scripts/vehicles/bike/rig.lua (its header says so) and the
 rig way in vehicles/bike/ride.lua. Stellar Blade Online contains no file
 from Eve Hoverbike.
 
 GUN MODE
 
 Gun mode's rifle stance and laser sight
-(mod/StellarCoop/Scripts/fight/gunmode/stance.lua and
+(mod/StellarBladeOnline/Scripts/fight/gunmode/stance.lua and
 fight/gunmode/laser.lua) are luke77's RifleStance, which Lucas (luke77)
 contributed to this project in the commit "feat: add standing rifle stance
 and aiming laser". Gun mode around them is by SchizoEffective.
 
-Stellar Blade Online ships no animation file. Gun mode's rifle layer
-needs an optional pak, zNGMSpike_P, which holds the layer (ABP_NGM_Spike)
-and the rifle clips it plays. The pak is not part of Stellar Blade
-Online. tools/gunmode/rebuild/ngm_spike_build_a4.py makes it on the
-player's own PC from an Unreal project that is not in this repository.
-This repository does not record where those rifle clips come from. The
-scripts in tools/gunmode/blender/ made an earlier standing rifle set from
-Mixamo's "Rifle 8-Way Locomotion Pack" (Adobe, under Mixamo's terms) and
-from Stellar Blade's own animations, both read on the player's own PC.
-Neither is in this repository.
+Gun mode's rifle layer comes in the pak zNGMSpike_P by luke77: the layer
+(ABP_NGM_Spike), its four poses and the aim camera's modifier. The
+repository keeps it in assets/sbo through Git LFS. The release zip ships
+it. The scripts in tools/gunmode/blender/ made an earlier standing rifle
+set from Mixamo's "Rifle 8-Way Locomotion Pack" (Adobe, under Mixamo's
+terms) and from Stellar Blade's own animations, both read on the
+player's own PC. That earlier set is not in this repository.
 
 THIRD-PARTY COMPONENTS
 
@@ -215,7 +212,7 @@ under the SBO License. They copy no code from these repositories.
 
 ARTWORK
 
-The Mother Sphere illustration (mod/StellarCoop/Assets/MotherSphere.png,
+The Mother Sphere illustration (mod/StellarBladeOnline/Assets/MotherSphere.png,
 shown in the guide the mod opens at its first run) is by timediffer24
 (https://x.com/timediffer24) and was given to this project. It is not
 licensed under the SBO License, and the release zip does not contain it.

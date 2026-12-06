@@ -1,15 +1,15 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there). After fight_worker_shared.inc (swap_slot,
 // slot_value, Filter) and freeze_game_shared.inc (story_scene).
 // Her sounds, the worker's side (online/partner/sound.h): the originals relocated once a run, then three sets swapped
 // apart, each all or none. The context set while sounds or her world effects are wanted, the audio sinks while
 // sounds are, the world-effect sinks while effects are. A set another mod's hook refuses stays as it is for the run.
-// sound_undo gives the sound sets back at coop off and after a sounds fault, worldfx_undo the world-effect set at coop
+// sound_undo gives the sound sets back at sbo off and after a sounds fault, worldfx_undo the world-effect set at sbo
 // off and after a world effects fault; a look turned off gives a set back until it is on again.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 bool shared_scene() { return story_scene; }
 
@@ -91,7 +91,7 @@ void sound_give_back(SoundSet &s, const char *why, Filter after) {
       say(head + " holds " + slot_value(held) + ", left as it is");
   }
 }
-// coop off (block()) and after a sounds fault: the context and audio sets back, neither swapped again this run.
+// sbo off (block()) and after a sounds fault: the context and audio sets back, neither swapped again this run.
 void sound_undo(const char *why) {
   sounds_wanted = false;
   for (size_t k = 0; k < kWorldSet; ++k) {
@@ -99,16 +99,16 @@ void sound_undo(const char *why) {
     sound_sets[k].state = Filter::off;
   }
 }
-// coop off (block()) and after a world effects fault: the world-effect set back, not swapped again this run.
+// sbo off (block()) and after a world effects fault: the world-effect set back, not swapped again this run.
 void worldfx_undo(const char *why) {
   worldfx_wanted = false;
   sound_give_back(sound_sets[kWorldSet], why, Filter::off);
   sound_sets[kWorldSet].state = Filter::off;
 }
 
-// Worker, every 250 ms after coop-state.txt is read: sounds the sounds look. The effects look is on while her capture
+// Worker, every 250 ms after sbo-state.txt is read: sounds the sounds look. The effects look is on while her capture
 // names effect lines or a ghost's display names effect boxes (Lua writes neither with effects off). On the pinned build
-// with the engine on and before coop off, the originals are relocated once, then each set swaps in while wanted (once:
+// with the engine on and before sbo off, the originals are relocated once, then each set swaps in while wanted (once:
 // a refused set stays refused) and back while not. After a sounds fault the sound sets go back, after a world effects
 // fault the world-effect set; the other feature goes on.
 void sound_pass(bool sounds) {
@@ -144,7 +144,7 @@ void sound_pass(bool sounds) {
   }
 }
 
-// coop-status.txt's sounds word: fault after its latch, refused when a set was refused, on while the audio sinks are
+// sbo-status.txt's sounds word: fault after its latch, refused when a set was refused, on while the audio sinks are
 // ours, else off.
 std::string sound_status() {
   if (sounds_faulted)
@@ -162,4 +162,4 @@ std::string worldfx_status() {
   return sound_sets[kWorldSet].state == Filter::on && worldfx_wanted ? "on" : "off";
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

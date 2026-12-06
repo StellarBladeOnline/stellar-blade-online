@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Gun mode's pure parts with lua5.4 alone: its settings lines, the polled keys' edges and taps, the crosshair point in
 -- EVE's frame, the rounds' spread with its setting and the rifle's magazine (rounds, reloads, the HUD count, running
 -- dry, a refill). Also the one zone event gun mode may fire and the NIKKE round's DestTarget over fake tables.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Config=require('fight.gunmode.config')
 local Input=require('fight.gunmode.input')
 local Aim=require('fight.gunmode.aim')
@@ -74,7 +74,7 @@ do
         local s,bad=Config.parse('gun_spread='..v..'\n')
         assert(s.spread==nil and #bad==1 and bad[1]=='gun_spread: degrees from 0 to 10','gun_spread='..v)
     end
-    local f=assert(io.open('mod/StellarCoop/Scripts/fight/gunmode/mode.lua'))
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/fight/gunmode/mode.lua'))
     local src=f:read('a'); f:close()
     local writes,spread=0,0
     for line in src:gmatch('[^\n]+') do
@@ -186,7 +186,8 @@ do
     assert(GunMode.allowed(2,fire))
     for _,kind in ipairs({0,1,3,5,6,10,15,16,19}) do assert(not GunMode.allowed(kind,fire),kind) end
     assert(not GunMode.allowed(2,'MultiplayTest_ZoneE_059') and not GunMode.allowed(2,nil))
-    local f=assert(io.open('mod/StellarCoop/Scripts/fight/gunmode/mode.lua','rb')); local src=f:read('a'); f:close()
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/fight/gunmode/mode.lua','rb'))
+    local src=f:read('a'); f:close()
     local _,calls=src:gsub('CreateSBZoneEvent%(','')
     assert(calls==1,calls..' CreateSBZoneEvent calls in mode.lua')
     local guard=src:match('local function zone_event%(kind,name%)(.-)\r?\nend')

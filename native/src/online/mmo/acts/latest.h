@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The realm sender's latest state (DESIGN 8.3), from the game thread to glue/steam.cpp's worker: her root place, yaw
 // and velocity, the state and anim bytes, and the newest action record with the time it was seen. One writer (the game
 // thread, online/mmo/acts/acts_game.inc), any number of readers. A sequence counter guards the copy: odd while the
@@ -15,7 +15,7 @@
 #include <cstring>
 #include <type_traits>
 
-namespace coop::mmo::acts {
+namespace sbo::mmo::acts {
 
 // The 6-byte action record of DESIGN 6.5. action: 0 back to locomotion, 1 jump, 2 double jump, 16 to 4095 a clip id,
 // or a show id when arg bit 7 is set. ago_ms: ms from the moment the sender saw it, saturated at 65535. arg: bits 0 to
@@ -98,4 +98,4 @@ struct Motion {
   }
 };
 
-} // namespace coop::mmo::acts
+} // namespace sbo::mmo::acts

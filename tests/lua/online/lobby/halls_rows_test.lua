@@ -1,17 +1,17 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The hall lobbies' world, zone and seat rows (online/lobby/halls_rows.lua) over fakes: the status text (its halls=
 -- line as the native part writes it), ZoneEnvSpawnTable, WorldTable and ZoneTable with the rows as the native part
 -- writes them, the lobby pak gate and the clock. Covered: its 181 rows against online/lobby/halls_rows.h's kHallsRecipe
 -- and kHallsPatches (names, templates, IDs, each patched field's kind and value, no field more) and against
 -- online/lobby/sbo_maps.lua (names, IDs, the cooked map's path, each kept seat's row but the camp ones, with its zone
 -- and the donor of its sit loop); no pak: nothing asked or said at the title, the gate read once a Lua load; with it,
--- the title's batch on the co-op save files only, once, with the 3 tables its rows use, then read back, ok() nil until
+-- the title's batch on the coop save files only, once, with the 3 tables its rows use, then read back, ok() nil until
 -- then and true after; a Lua reload with the rows in: ok() true from the halls line, nothing asked; a refusal (a taken
 -- ID, a fault, rows that read back other than written): ok() false and one log line, also after a reload; a shut gate's
 -- refusal: asked again later, ok() nil meanwhile.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=100
 os.clock=function() return clock end
 local next_address=0x70000
@@ -151,14 +151,14 @@ local function count(text) local n=0; for _,l in ipairs(logs) do if l:find(text,
 local h=new()
 for _=1,3 do h.title(true,true) end
 assert(#asked==0 and #logs==0 and gates==1 and h.ok()==nil,'No pak: nothing at the title')
--- The pak: not on your own saves, then once on the co-op save files, with the 3 tables its rows go into.
+-- The pak: not on your own saves, then once on the coop save files, with the 3 tables its rows go into.
 version,gates='1234-5678',0
 h=new()
 h.title(true,false)
 assert(#asked==0 and gates==0,'Not on your own saves')
 h.title(true,true)
 assert(#asked==1 and asked[1]==REQUEST,asked[1])
-assert(logged('title: the co-op save files and lobby pak 1234-5678: the rows asked before any save loads (try 1 of 4)'))
+assert(logged('title: the coop save files and lobby pak 1234-5678: the rows asked before any save loads (try 1 of 4)'))
 h.title(true,true)
 assert(#asked==1 and gates==1 and h.ok()==nil,'Asked once, pending')
 line=ROWS_IN:format(1)
@@ -216,7 +216,7 @@ h.tick()
 assert(logged('halls: rows refused (they read back other than written), lobby stays in Xion') and h.ok()==false
     and count('lobby stays in Xion')==1,logs[#logs])
 tables.ZoneTable.rows=fresh('ZoneTable')
--- coop off: the title's wait ended, nothing asked after.
+-- sbo off: the title's wait ended, nothing asked after.
 line='halls=off'
 h=new()
 h.title(true,true)

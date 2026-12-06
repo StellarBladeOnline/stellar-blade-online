@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Notices on screen with fake UE4SS objects and clock: 4 s each, in order, at most 4 queued; dropped with no EVE; the
 -- line 120 cm above her, turned to the camera, wrapped at 40 columns (the shared fight's longest on two lines); in
 -- Latin-1 only (the engine's default font): a notice whose words go past it in English, '?' for what is left past it;
 -- hidden during our own photo mode, the queue kept;
 -- spawned again once invalid or once its address holds another object; a frame with a stale player controller skipped; the first engine error turns it off with
--- one line, and no engine call follows; so does coop off, which hides it first.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- one line, and no engine call follows; so does sbo off, which hides it first.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local calls=0 -- Every engine call the fakes see.
@@ -145,8 +145,8 @@ assert(label.text==string.rep('?',40)..'\n'..string.rep('?',5),'Past Latin-1 wit
 -- The shared fight's notices (main.lua): the short ones on one line, the longest reason (the slot line) on two.
 clock=clock+4; n.say('Shared fight on: 12 enemies linked'); n.tick()
 assert(label.text=='Shared fight on: 12 enemies linked',label.text)
-clock=clock+4; n.say('Shared fight off: not on the co-op save (slot=main index=0 marker=4)'); n.tick()
-assert(label.text=='Shared fight off: not on the co-op save\n(slot=main index=0 marker=4)',label.text)
+clock=clock+4; n.say('Shared fight off: not on the coop save (slot=main index=0 marker=4)'); n.tick()
+assert(label.text=='Shared fight off: not on the coop save\n(slot=main index=0 marker=4)',label.text)
 
 
 -- The default font draws Latin-1 only. Words past it (Japanese, Polish, Turkish...): the English line given with them.
@@ -207,7 +207,7 @@ n.say('moved'); n.tick()
 assert(#spawned==before+2 and spawned[#spawned].label.text=='moved' and freed.label.text=='again',
     'Spawned again, the other object left alone')
 
--- coop off: the line on screen goes at once, and no engine call follows.
+-- sbo off: the line on screen goes at once, and no engine call follows.
 local shown=spawned[#spawned]
 assert(not shown.hidden and shown.label.text=='moved')
 n.stop(); assert(shown.hidden==true)

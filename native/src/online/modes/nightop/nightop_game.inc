@@ -1,18 +1,18 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- The Night Operation shop in SB's own shop screen (online/modes/nightop/shop_ui.h), the game thread's calls ----
 // The worker hands over the ask (open, open bolt, close) with its number; the next frame takes it with try_lock only,
 // reads the client and its UI manager and makes the game's own find, open and init, or find and close, out of line
-// under its own latch. Every kReadMs after the first ask (not after coop off), it reads whether a shop screen is open
+// under its own latch. Every kReadMs after the first ask (not after sbo off), it reads whether a shop screen is open
 // and, with the client in game (flow 2) and inside the rows' gate (lion_gate: net mode 0, no logic task in flight, so
-// no purchase runs meanwhile), the bucket's Beta Seeds through the UI's own count. A close asked after coop off still
-// runs (coop off asks it first). The first fault ends the shop screen's calls for the run. The UI manager's find, open
-// and close and ui_reads are coop devinfo's (eve/debug_game.inc).
+// no purchase runs meanwhile), the bucket's Beta Seeds through the UI's own count. A close asked after sbo off still
+// runs (sbo off asks it first). The first fault ends the shop screen's calls for the run. The UI manager's find, open
+// and close and ui_reads are sbo devinfo's (eve/debug_game.inc).
 using ShopInit = void (*)(void *logic, const uint64_t *shop, const uint64_t *instance, const uint64_t *title);
 using ShopBucket = void *(*)(void *player_data);
 using ShopCount = int32_t (*)(void *bucket, const uint64_t *item);
@@ -131,7 +131,7 @@ void nightshop_tick() {
 // only and, once the rows' gate holds (refused after lion::kGateTicks shut frames), points the list's entry in SB's
 // select cache at our names or puts the list's own back, out of line under the list's own latch; reads go through
 // safe_read, the find and the allocation are SB's. Every kReadMs after the first ask it looks at the entry again (a
-// game rebuild of the cache shows as off). After coop off only off is taken (coop off asks it first). The first fault
+// game rebuild of the cache shows as off). After sbo off only off is taken (sbo off asks it first). The first fault
 // ends that list's choices for the run, as they stand; the other list goes on.
 struct WinRoxanneGame : WinShockGame {
   int32_t find(uint64_t map, uint64_t name) {
@@ -192,7 +192,7 @@ void swap_tick(SwapSide &side) {
   }
   if (got) {
     side.taken = asked, side.wanted = want, side.pending = true, side.waited = 0;
-    if (blocked && want) // After coop off: only off.
+    if (blocked && want) // After sbo off: only off.
       side.pending = false, side.done = asked, side.why = roxanne::Why::gate;
   }
   roxanne::Shape shape = roxanne::Shape::unread;
@@ -222,4 +222,4 @@ void swap_tick(SwapSide &side) {
     swap_publish(side, shape);
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

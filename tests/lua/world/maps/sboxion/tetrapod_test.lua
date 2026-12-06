@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Tetrapod's door of SBO Xion (world/maps/sboxion/tetrapod.lua) over a fake world. The frame: SB's own point
 -- inside the ship reads (81, 624, 332) in the ship frame and a point taken to the world and back is the same. The
 -- data: EVE arrives inside 1.2 m from the hatch box, 13 cm over SB's point, facing the cabin. SB's point
@@ -9,17 +9,17 @@
 -- looked at for the next 8 passes. The way out: two passes in the hatch box, the black, then SB's point in front of
 -- the Tetrapod. A pass outside the box between two passes inside starts the count again. While the recovery is busy
 -- nothing is counted. A refused teleport and a black that raises each change one log line. An error in a pass turns
--- the door off with one line until the next arrival. coop xion tetrapod in and out ask the move at once, refuse a
+-- the door off with one line until the next arrival. sbo xion tetrapod in and out ask the move at once, refuse a
 -- second one under way and say where EVE is with no word. An arrival drops a move that waits. No EVE: nothing.
 -- The floor: SB ships the ship with no collision, so the way in asks the engine to make its parts solid before the
--- move and the way out and coop off put them back. After the way in EVE is watched until she stands: under the point
+-- move and the way out and sbo off put them back. After the way in EVE is watched until she stands: under the point
 -- by more than 60 cm she is put on it again, the ship is asked again on each pass while its last call wrote no part
 -- (not found, or 0 parts) and a black that is up at once comes every 6 passes. After 32 passes with no floor she is
 -- put back outside with the ship as SB ships it. The passes before the ship's level reads loaded and visible do not
 -- count: a level that comes in after 40 passes still lets her stand; one that does not come in 120 passes sends her
 -- back outside. A recovery that moved her out of the ship ends the watch. No other part of the module waits for this
 -- door, so it has no busy().
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Tetrapod=require('world.maps.sboxion.tetrapod')
 local D=require('world.maps.sboxion.data')
 local T=D.TETRAPOD
@@ -221,11 +221,11 @@ broken=nil
 pass(5)
 assert(#blacks==0,'off')
 local ok,line=door.go('in')
-assert(not ok and line=='coop xion tetrapod: the door is off until the next arrival: lost pawn',line)
+assert(not ok and line=='sbo xion tetrapod: the door is off until the next arrival: lost pawn',line)
 fresh()
 pass(2)
 assert(#blacks==1,'the next arrival turns it on again')
--- coop xion tetrapod [in|out].
+-- sbo xion tetrapod [in|out].
 fresh()
 eve=STEPS
 ok,line=door.go()
@@ -233,7 +233,7 @@ assert(ok and line=='EVE is outside the Tetrapod, door on',line)
 ok,line=door.go('in')
 assert(ok and line=='in: the move is asked' and #blacks==1,line)
 ok,line=door.go('out')
-assert(not ok and line=='coop xion tetrapod: a move is under way' and #blacks==1,line)
+assert(not ok and line=='sbo xion tetrapod: a move is under way' and #blacks==1,line)
 pass(2)
 assert(#puts==1 and near(puts[1].at.X,IN.X))
 ok,line=door.go()
@@ -246,10 +246,10 @@ assert(ok and #blacks==2,line)
 pass(2)
 assert(#puts==2 and puts[2].at.X==T.OUT.X)
 ok,line=door.go('up')
-assert(not ok and line=='Use: coop xion tetrapod [in|out|probe [<n>|only <n>]]',line)
+assert(not ok and line=='Use: sbo xion tetrapod [in|out|probe [<n>|only <n>]]',line)
 eve=nil
 ok,line=door.go('in')
-assert(not ok and line=='coop xion tetrapod: no EVE',line)
+assert(not ok and line=='sbo xion tetrapod: no EVE',line)
 -- The floor. The way in makes the ship solid, the first pass that reads her walking says so.
 fresh()
 eve=DOOR
@@ -385,7 +385,7 @@ pass(3)
 local said=0
 for _,l in ipairs(logs) do if l:find('tetrapod: ship: unread (no actor)',1,true) then said=said+1 end end
 assert(#puts>=2 and said==1,'One line: '..said)
--- coop off puts the ship back when this stay made it solid. Otherwise it asks nothing.
+-- sbo off puts the ship back when this stay made it solid. Otherwise it asks nothing.
 fresh()
 door.stop()
 assert(#ships==0,'Nothing was made solid')
@@ -404,10 +404,10 @@ door.arrive()
 eve=STEPS
 pass(4)
 assert(#puts==0,'the arrival dropped the move')
--- The probe (coop xion tetrapod probe). Its words: alone from part 1, <n> from part n, only <n> part n alone. Another
+-- The probe (sbo xion tetrapod probe). Its words: alone from part 1, <n> from part n, only <n> part n alone. Another
 -- word, a part out of 1 to 124, only with no part and one word too many are refused with the use line, with nothing
 -- asked.
-local USE='Use: coop xion tetrapod [in|out|probe [<n>|only <n>]]'
+local USE='Use: sbo xion tetrapod [in|out|probe [<n>|only <n>]]'
 fresh()
 eve=STEPS
 for _,words in ipairs({{'probe','0'},{'probe','125'},{'probe','x'},{'probe','1.5'},{'probe','-1'},{'probe','only'},
@@ -421,15 +421,15 @@ assert(#blacks==0 and #logs==1,'Nothing asked')
 -- second probe waits for this one.
 ok,line=door.go('probe')
 assert(ok and line=='probe: the move is asked' and #blacks==1,line)
-assert(logged('tetrapod: probe asked (coop xion tetrapod probe); black up in 0.3 s; EVE moves in 2 passes'),logs[#logs])
+assert(logged('tetrapod: probe asked (sbo xion tetrapod probe); black up in 0.3 s; EVE moves in 2 passes'),logs[#logs])
 ok,line=door.go('probe','only','3')
-assert(not ok and line=='coop xion tetrapod: a move is under way',line)
+assert(not ok and line=='sbo xion tetrapod: a move is under way',line)
 lands=3
 pass(2)
 assert(table.concat(order,', ')=='black, ship false, put' and #ships==1,'No part solid: '..table.concat(order,', '))
 assert(near(puts[1].at.Z,IN.Z+10) and logged('tetrapod: probe: EVE at (16638, -24558, -1852), yaw -132.2'),logs[#logs])
 ok,line=door.go('probe')
-assert(not ok and line=='coop xion tetrapod: a move is under way','A probe under way')
+assert(not ok and line=='sbo xion tetrapod: a move is under way','A probe under way')
 -- She falls with no floor: each pass that reads her 60 cm under the point puts her on it again, said once.
 eve.Z=eve.Z-100
 pass()
@@ -454,7 +454,7 @@ assert(table.concat(writes,' ')=='1 2 3' and asks==3,'One more each pass, in the
 assert(logged('tetrapod: probe: part 3/4 C3 (M3): NoCollision, now BlockAll; EVE at (16638, -24558, -1842), mode 3, '
     ..'life 1'),logs[#logs])
 -- 4. Her life no longer alive: one line with the last two parts made solid and her place, then no more part and no
--- more move. The recovery handles the death. coop off puts the ship back as SB ships it.
+-- more move. The recovery handles the death. sbo off puts the ship back as SB ships it.
 life=3
 n=#puts
 pass()
@@ -464,7 +464,7 @@ eve.Z=eve.Z-100
 pass(10)
 assert(#writes==3 and #puts==n and #ships==1,'Nothing more')
 door.stop()
-assert(ships[2]==false and #ships==2,'coop off')
+assert(ships[2]==false and #ships==2,'sbo off')
 -- A death before any part.
 fresh()
 eve=STEPS
@@ -515,7 +515,7 @@ fresh()
 eve,lands=DOOR,3
 pass(4)
 ok,line=door.go('probe')
-assert(not ok and line=='coop xion tetrapod: a move is under way','The watch is under way')
+assert(not ok and line=='sbo xion tetrapod: a move is under way','The watch is under way')
 -- 6. probe 3: parts 1 and 2 stay as SB ships them. After a way in the probe's move puts the ship back as SB ships it
 -- first.
 fresh()
@@ -591,7 +591,7 @@ n=#ships
 pass()
 assert(logged('tetrapod: probe: EVE is out of the ship at (-12973, 19176, 85): the probe ends') and #writes==1
     and #ships==n+1 and ships[#ships]==false,logs[#logs])
--- coop off and an arrival end a probe.
+-- sbo off and an arrival end a probe.
 fresh()
 eve=STEPS
 list=ship_list(4)
@@ -599,7 +599,7 @@ door.go('probe')
 pass(3)
 door.stop()
 pass(3)
-assert(#writes==1 and ships[#ships]==false,'coop off')
+assert(#writes==1 and ships[#ships]==false,'sbo off')
 fresh()
 eve=STEPS
 list=ship_list(4)

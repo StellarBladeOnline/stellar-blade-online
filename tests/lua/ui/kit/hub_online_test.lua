@@ -1,11 +1,11 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- ui/kit/hub_online.lua over fakes: the row list by state, the focus (first selectable row, header skip, wrap, clamp),
 -- the select paths (away, in place with a confirm and lobby menu), the friend picker of Invite (pad, keys, mouse,
 -- friends stop on every way out, the overlay row), the status and detail lines, the mouse
 -- (a click, and a hover that takes the focus only when the mouse moved), the leave, back and hints.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
 local O=require('ui.kit.hub_online')
 
@@ -52,7 +52,7 @@ local actions={}
 actions.away=function(a) actions.away_got=a end
 actions.act=function(a) actions.acted=a; if a=='confirm_leave' then return true,'Select again within 3 s to leave.' end return true end
 local link={mode=function() return mode end,friend=function() return nil end,others=function() return 0 end,
-  members=function() return {} end,stranger=function() return nil end,summary=function() return 'Co-op: not in a session.' end}
+  members=function() return {} end,stranger=function() return nil end,summary=function() return 'Coop: not in a session.' end}
 local chat={notice=function() return nil end}
 local ctx=function() return {mode=mode,chat=false,values={}} end
 local tab=O.new{rows=rows,link=link,words=function() return T.en end,ctx=ctx,actions=actions,chat=chat,
@@ -62,14 +62,14 @@ local tab=O.new{rows=rows,link=link,words=function() return T.en end,ctx=ctx,act
 assert(tab.id=='online' and tab.title(T.en)=='Online' and tab.enter()==nil)
 tab.draw(); assert(got.s[1].label=='SESSION' and got.s[1].kind=='header' and got.s[2].label=='Host a session' and got.f==2,
   'focus starts on the first selectable row')
-assert(got.st=='' and got.d=='Co-op: not in a session.','away from a booth: no status, the summary in the detail')
+assert(got.st=='' and got.d=='Coop: not in a session.','away from a booth: no status, the summary in the detail')
 tab.nav('up'); tab.draw(); assert(got.s[got.f].label=='Join with a code','up skips the header and wraps')
 tab.nav('select'); assert(calls[1]=='close' and actions.away_got=='join_code')
 mode='host'; tab.nav('down') -- the list shrank under the focus: it clamps, then wraps onto Leave
 tab.draw(); assert(got.s[got.f].label==T.en.row.leave,'clamped, then down wraps over the header')
 tab.nav('select'); assert(actions.acted=='confirm_leave'); tab.draw(); assert(got.d=='Select again within 3 s to leave.')
 tab.nav('select'); assert(actions.acted=='leave')
-mode='none'; booth={id='B'}; tab.draw(); assert(got.st==T.en.line.free and got.d=='Co-op: not in a session.','near a booth: the line in the status')
+mode='none'; booth={id='B'}; tab.draw(); assert(got.st==T.en.line.free and got.d=='Coop: not in a session.','near a booth: the line in the status')
 lobby=true; tab.draw(); hover=#got.s; tab.nav('click'); assert(calls[#calls-1]=='close' and calls[#calls]=='lobby')
 hover=1; tab.nav('click'); assert(calls[#calls]=='lobby' and #calls==3,'a click on a header does nothing')
 

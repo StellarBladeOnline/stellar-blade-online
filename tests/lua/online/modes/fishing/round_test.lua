@@ -1,19 +1,19 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- A fishing tournament on a fake link and clock (online/modes/fishing/round.lua): coop fish start and its refusals;
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- A fishing tournament on a fake link and clock (online/modes/fishing/round.lua): sbo fish start and its refusals;
 -- the host's go, board, checks (each refusal of the design's section 7), rank and record; a guest's go, ready, catch,
 -- board, rank and record, her sit-out and the lines she drops; who may send which line; a guest who is lost and comes
--- back; the host leaving; a guest who leaves or whose rejoin gives up, then comes back; coop fish stop; a guest's and
+-- back; the host leaving; a guest who leaves or whose rejoin gives up, then comes back; sbo fish stop; a guest's and
 -- the host's Lua reload; a guest's rejoin; a pass whose status was not read; 2, 4 and 8 players.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Round=require('online.modes.fishing.round')
 local Fm=require('online.modes.fishing.model')
 
 local HOST,P2,P3='1001','2002','4003'
 local POINTS={[9220]=138,[9201]=30,[9230]=0}
 local t=1000
--- A fake link: our SteamID, the online session's host (nil for none), whether the status says a chat session holds,
+-- A fake link: our SteamID, the Coop session's host (nil for none), whether the status says a chat session holds,
 -- the members, a match lobby, the fish lines waiting and the ones we sent. status: the status text, which holds the
 -- native part's notices. unread: a pass whose status was not read (core/link.lua's changes() then has no host, no
 -- SteamID of ours and chatting() nil).
@@ -69,7 +69,7 @@ local function said(o,line)
 end
 local function last(list) return list[#list] end
 
--- coop fish start's refusals: the minutes, a match lobby or no online session, a guest, nobody else past the
+-- sbo fish start's refusals: the minutes, a match lobby or no Coop session, a guest, nobody else past the
 -- handshake (a member still in her handshake or lost does not count), the game side's why. Nothing goes.
 local L=fake(HOST)
 local r,o=make(L)
@@ -154,7 +154,7 @@ assert(#L.sent==n and r.status():find('ranked; board: .*; ranking: 1%. P2 138 %(
     r.status())
 assert(#o.stopped==0)
 
--- coop fish stop on the host: void to every game, then our tournament ends. Nothing to stop after it. Each refusal is
+-- sbo fish stop on the host: void to every game, then our tournament ends. Nothing to stop after it. Each refusal is
 -- logged again in a new tournament; our own catch in the countdown is refused for time too.
 t=2000
 assert(r.start('1'))
@@ -164,7 +164,7 @@ assert(said(o,'rank: refused P2: time')==2,'Once a sender and reason each tourna
 assert(r.catch(9220,138) and said(o,'rank: refused P1: time')==1)
 assert(r.cancel() and last(L.sent)=='void '..seed and r.round().why=='void' and last(o.stopped)=='void')
 assert(select(2,r.cancel())=='none')
--- The host's session ends (coop off, leave): ours ends with it, with no line. A status not read ends nothing.
+-- The host's session ends (sbo off, leave): ours ends with it, with no line. A status not read ends nothing.
 assert(r.start('1'))
 L.session,L.chat=nil,nil
 r.tick()
@@ -173,20 +173,20 @@ L.chat=false
 n=#L.sent
 r.tick()
 assert(r.round().why=='left' and last(o.stopped)=='left' and #L.sent==n)
--- We are in another host's online session: ours ends the same way.
+-- We are in another host's Coop session: ours ends the same way.
 L.session,L.chat={id=HOST},true
 assert(r.start('1'))
 n=#L.sent
 L.session={id=P2}
 r.tick()
 assert(r.round().why=='left' and #L.sent==n)
--- coop off: no line.
+-- sbo off: no line.
 L.session,L.chat={id=HOST},true
 assert(r.start('1'))
 n=#L.sent
-r.stop('coop off')
+r.stop('sbo off')
 r.tick()
-assert(r.round().why=='coop off' and #L.sent==n and select(2,r.cancel())=='none')
+assert(r.round().why=='sbo off' and #L.sent==n and select(2,r.cancel())=='none')
 -- The host's Lua reload: a new round, no tournament; the first catch of the old seed gets void.
 r,o=make(L)
 L.from(P2,'catch '..seed..' 9220 138'); r.tick()
@@ -279,7 +279,7 @@ r.tick()
 -- A rank of ours that does not name us (lost at the rank): the ranking, no record.
 assert(r.round().phase=='ranked' and r.round().list[1].id==HOST and #o.records==1)
 
--- A guest whose game sits out (off a co-op save): the notice with the why, no ready, the tournament over for her.
+-- A guest whose game sits out (off a coop save): the notice with the why, no ready, the tournament over for her.
 L=fake(P3)
 r,o=make(L,false)
 L.from(HOST,'go 20 10 1001,2002,4003'); r.tick()
@@ -301,7 +301,7 @@ L.from(HOST,'rank 30 5 2002:168:2,1001:0:0'); r.tick()
 assert(r.round().phase=='ranked' and r.round().minutes==5 and o.records[1]=='5 168 2' and #L.sent==0)
 assert(r.status()=='tournament 30, 5 minutes, ranked; ranking: 1. P2 168 (2 fish), 2. P1 0 (0 fish)',r.status())
 
--- A guest whose own link ends while her host plays on: her coop leave ('Left the session.'), or a rejoin that gave up.
+-- A guest whose own link ends while her host plays on: her sbo leave ('Left the session.'), or a rejoin that gave up.
 -- Her tournament ends as left, never host_left, whatever notice came before the go line. Back in the host's session,
 -- a rank that names her gives her the ranking and her record; one that does not name her changes nothing.
 L=fake(P2)

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- main/loader.lua alone, with fake modules in package.preload: before any new runs, every export of every manifest is
 -- the stub (also those of a module whose require raises, read from its wiring.lua's exports through
 -- package.searchpath); the modules load in list order; an on module's exports are what its new left in M, nil
@@ -8,7 +8,7 @@
 -- set its exports) or a build step that raises turns that module alone off: one log line, the traceback on the next,
 -- its name in off_notes, its exports back to the stub, its words gone, its later build steps skipped; a manifest with
 -- needs raises; view reads the field at each read, get gives nil while the module is off; M.off is kept.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Loader=require('main.loader')
 local STUB=assert(Loader.STUB,'main/loader.lua has no stub')
 local logged={}
@@ -130,7 +130,7 @@ assert(offs==6,'No other module went off: '..offs)
 wiring('dup1',{uses={},exports={},new=function() return {same=function() end} end})
 wiring('dup2',{uses={},exports={},new=function() return {same=function() end} end})
 local ok,why=pcall(Loader.run,fresh(),{'dup1','dup2'})
-assert(not ok and tostring(why):find('coop same is defined twice',1,true),tostring(why))
+assert(not ok and tostring(why):find('sbo same is defined twice',1,true),tostring(why))
 wiring('needy',{needs={'one'},uses={},exports={},new=function() end})
 ok,why=pcall(Loader.run,fresh(),{'needy'})
 assert(not ok and tostring(why):find('needs',1,true),tostring(why))

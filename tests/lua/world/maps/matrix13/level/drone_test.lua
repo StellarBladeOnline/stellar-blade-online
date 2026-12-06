@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/maps/matrix13/level/drone.lua with fake UE4SS objects: nothing outside world 2800; in it, the hook once, each
 -- radius the blueprint writes scaled once and never compounded on a tick that wrote nothing, the cone set once per
 -- light and put back on stopping and forgotten, never called, on leaving; a raise stops it for good. RegisterHook runs
 -- once a stay at most, only once the class is in memory (a fake loaded): a refused try waits for the next stay with one
 -- line; a class not in memory is looked for every RETRY s with one line a stay, then tried once it is in; a class look
 -- that walked ends the tries for the stay.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local hooks,hook_raises={},0

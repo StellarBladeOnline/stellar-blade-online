@@ -1,11 +1,11 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Online save's pick, the worker's state, free of Windows (online/saves/pick_worker.inc calls it,
 // tests/native/online/saves/pick_test.cpp checks it). Two wishes go to the game thread (online/saves/pick_game.inc):
 //
 // - pick: the detour on SB's newest-slot pick FUN_141cf3750, which answers slot 0 (StellarBladeOnln00.sav). Wanted from
-//   the shell's write ("held") or whenever the save name reads StellarBladeOnln, on the pinned build, until coop off.
+//   the shell's write ("held") or whenever the save name reads StellarBladeOnln, on the pinned build, until sbo off.
 //   Not released when a save loads: the title's slot list (client +0xa08, filled from the save files by
 //   FUN_141cd7310) is rebuilt only by StartClient FUN_141cc9b70, StartLobby FUN_141cca410, FUN_141cfe020 and step 0x10
 //   of the flow FUN_141ccd0d0, never by the load FUN_141cd8230. After the switch it still holds the Save or Coop
@@ -20,13 +20,13 @@
 #include <string>
 #include <vector>
 
-namespace coop::online_pick {
+namespace sbo::online_pick {
 
 // What the worker reads at each pass.
 struct Seen {
-  bool pinned = false, blocked = false; // The pinned build; coop off.
+  bool pinned = false, blocked = false; // The pinned build; sbo off.
   bool online = false;                  // The save name reads StellarBladeOnln (game/slot.h's Saves::online).
-  bool title = false, world = false;    // coop-state.txt's title and world.
+  bool title = false, world = false;    // sbo-state.txt's title and world.
   uint32_t answered = 0, redirected = 0; // The game thread's counts: the pick's answers, the title's loads sent to 0.
   bool refused = false;                  // The detour was not written: its bytes are not the pinned build's.
   std::string fault;                     // The game thread's fault line, or empty.
@@ -39,7 +39,7 @@ struct Wants {
 class Pick {
 public:
   // "saves online" after the switch (on) or "saves online off": the line for the log. why: saves_why() when the build
-  // is not pinned or coop is off.
+  // is not pinned or SBO is off (sbo off).
   std::string hold(bool on, const Seen &s, const std::string &why) {
     if (on && (!s.pinned || s.blocked))
       return "online pick refused: " + why;
@@ -74,7 +74,7 @@ public:
     }
     if (s.blocked && held_) {
       held_ = false;
-      lines.push_back("online pick released: coop off");
+      lines.push_back("online pick released: sbo off");
     }
     Wants w;
     w.pick = s.pinned && !s.blocked && (held_ || s.online);
@@ -109,4 +109,4 @@ inline bool guard(int32_t &mode, int32_t &slot, uint8_t &ng_plus) {
   return true;
 }
 
-} // namespace coop::online_pick
+} // namespace sbo::online_pick

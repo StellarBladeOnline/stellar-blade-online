@@ -1,11 +1,11 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- vehicles/bike/others.lua over a fake vehicles/bike/stand.lua and a fake EVE: other players' parked bikes as copies on
 -- our map, only once our EVE stood 2 s, one spawn a pass, moved in place, removed with their reason, never ours, none
 -- with bike=off or the mesh not ready, hidden in a cutscene, solid against our EVE once she is clear; their paths kept
--- for the next Lua load's sweep; coop off removes them all.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- for the next Lua load's sweep; sbo off removes them all.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 FName=function(t) return {type=function() return 'FName' end,ToString=function() return t end} end
@@ -91,10 +91,10 @@ assert(swept[1]=='/Game/Map.Map:PersistentLevel.Actor_7' and stored==nil)
 -- Each path of the tab-separated line, once a Lua load.
 stored='/Game/Map.Map:PersistentLevel.Actor_8\t/Game/Map.Map:PersistentLevel.Actor_9'; O2.restore(); assert(#swept==1)
 new().restore(); assert(swept[2]=='/Game/Map.Map:PersistentLevel.Actor_8' and swept[3]:find('Actor_9$') and stored==nil)
--- Another map takes the copy away; coop off removes what is left.
+-- Another map takes the copy away; sbo off removes what is left.
 st_load='ready'; clock=5; O.slow(); assert(#made==4 and #live()==1)
 bikes['2002']='park /game/other 0 0 0 0 0 0'; clock=5.25; O.slow()
 assert(made[4].removed and find('^bike of Kaanta: copy removed %(another map%)$'))
 bikes['2002']='park /game/map/map 0 0 0 0 0 0'; clock=5.5; O.slow(); assert(#live()==1)
-O.clear('coop off'); assert(#live()==0)
+O.clear('sbo off'); assert(#live()==0)
 print('others_test ok')

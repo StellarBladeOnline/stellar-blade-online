@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // SB's theater for Lua, free of Windows: whether SB's theater manager plays a theater and the FName of the sequence its
 // first listener's player holds, read the way SB's widgets (FUN_142554300) and its take start (FUN_1424d6530) read
 // them, through story/engine.h's offsets. A theater still loading its first take plays (quest_host_hold's rule;
@@ -14,7 +14,7 @@
 
 #include "game/story/engine.h"
 
-namespace coop::theater {
+namespace sbo::theater {
 constexpr uint64_t kPollMs = 100; // How often the game thread reads it.
 
 struct Now {
@@ -61,4 +61,4 @@ inline std::string field(const Now &n, const std::string &name) {
       c = '_';
   return "theater=" + s;
 }
-} // namespace coop::theater
+} // namespace sbo::theater

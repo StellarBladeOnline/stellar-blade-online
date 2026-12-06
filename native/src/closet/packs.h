@@ -1,8 +1,8 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The CNS packs for closet/packs.lua: glue/steam.cpp lists the files under SB/Content/Paks once at start and writes
-// this list to coop-cns-packs.txt, with a copy of each pack Lua cannot open by its path. No Windows types, so
+// this list to sbo-cns-packs.txt, with a copy of each pack Lua cannot open by its path. No Windows types, so
 // tests/native/closet/packs_test.cpp checks it on the build machine.
 #pragma once
 
@@ -14,7 +14,7 @@
 
 #include "link/pak_list.h"
 
-namespace coop::closet {
+namespace sbo::closet {
 
 // One file under Content/Paks as glue/steam.cpp lists it: its path from there, its size in bytes and its last write
 // time (a FILETIME as one number).
@@ -23,8 +23,8 @@ struct PackFile {
   uint64_t size = 0, time = 0;
 };
 
-// The name of the k-th pack copy (1, 2, ...), in the mod folder beside coop-cns-packs.txt.
-inline std::string copy_name(size_t k) { return "coop-cns-pack-" + std::to_string(k) + ".json"; }
+// The name of the k-th pack copy (1, 2, ...), in the mod folder beside sbo-cns-packs.txt.
+inline std::string copy_name(size_t k) { return "sbo-cns-pack-" + std::to_string(k) + ".json"; }
 
 // The list and the packs to copy: each one's path from Content/Paks, then its copy's name (copy_name).
 struct PackList {
@@ -63,4 +63,4 @@ inline PackList pack_list(std::vector<PackFile> files) {
   return out;
 }
 
-} // namespace coop::closet
+} // namespace sbo::closet

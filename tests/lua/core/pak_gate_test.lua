@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- core/pak_gate.lua over fake files (core/link.lua's files.read: at most limit bytes, nil when the file cannot be
 -- opened): the hall lobby pak zSBO_Lobby found in ~mods, else LogicMods, its .utoc naming each map's folder and .umap
 -- in its directory index, its .pak and .ucas beside it, each read bounded; its version from the .utoc's size and the
 -- .ucas's size as the .utoc's compression blocks give it. Refused: no game folder, no .utoc, a missing .pak or .ucas,
 -- a map missing from the index, a .utoc whose header does not read as one. The size reader itself (shared with
 -- world/maps/matrix13/level/travel.lua) is checked in world/maps/matrix13/level/travel_test.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local PakGate=require('core.pak_gate')
 local PAKS='C:\\G\\SB\\Content\\Paks'
 local MODS,LOGIC=PAKS..'\\~mods\\zSBO_Lobby.utoc',PAKS..'\\LogicMods\\zSBO_Lobby.utoc'
@@ -74,7 +74,7 @@ put(MODS,'-==--==--==--==-\0'..table.concat(ALL,'\0')..'\0')
 version,why=PakGate.find(PAKS,read,'zSBO_Lobby',UMAPS)
 assert(version==nil and why==MODS..' does not read as a .utoc header',why)
 -- SB/Content/Paks from the mod's folder, as world/maps/matrix13/level/travel_test.lua read it.
-assert(PakGate.paks_of('C:\\G\\SB\\Binaries\\Win64\\ue4ss\\Mods\\StellarCoop')=='C:\\G\\SB\\Content\\Paks')
-assert(PakGate.paks_of('D:/Steam/SB/Binaries/Win64/Mods/StellarCoop')=='D:/Steam/SB\\Content\\Paks')
-assert(PakGate.paks_of('mod/StellarCoop')==nil and PakGate.paks_of(nil)==nil)
+assert(PakGate.paks_of('C:\\G\\SB\\Binaries\\Win64\\ue4ss\\Mods\\StellarBladeOnline')=='C:\\G\\SB\\Content\\Paks')
+assert(PakGate.paks_of('D:/Steam/SB/Binaries/Win64/Mods/StellarBladeOnline')=='D:/Steam/SB\\Content\\Paks')
+assert(PakGate.paks_of('mod/StellarBladeOnline')==nil and PakGate.paks_of(nil)==nil)
 print('core/pak_gate_test: ok')

@@ -1,2 +1,7 @@
 # LF line ends in every checkout, Windows included: the tests compare file text with LF patterns.
 * text=auto eol=lf
+# The paks and archives under assets/ are kept in Git LFS (CONTRIBUTING.md, Git LFS). assets/manifest.json lists them.
+assets/**/*.pak filter=lfs diff=lfs merge=lfs -text
+assets/**/*.ucas filter=lfs diff=lfs merge=lfs -text
+assets/**/*.utoc filter=lfs diff=lfs merge=lfs -text
+assets/**/*.7z filter=lfs diff=lfs merge=lfs -text

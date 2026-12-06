@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Online flow's title stage (online/entry/title_stage.lua): SB's loading screen and SB's menu stage on the title
 // map, where SB never shows either. Facts read on Stellar Blade's Steam build 26123051.
 //
@@ -36,7 +36,7 @@
 #include <cstdint>
 #include <cstring>
 
-namespace coop::title {
+namespace sbo::title {
 
 // online.entry's copy of online/lobby/loading.h's auto list facts: the UI manager's global (never its getter
 // 0x1421343b0, which makes one when it is null), its auto list and count, kEntry bytes each with the FGuid at +0,
@@ -52,6 +52,20 @@ constexpr size_t kController = 0x298, kWidgets = 0x18, kWidgetCount = 0x20, kWid
 constexpr int kMaxWidgets = 256;
 constexpr size_t kTipCount = 0x740; // int32: SBLoadingScreenWidget's game tip count (tick 0x142531ec0).
 constexpr uint64_t kWeakGet = 0x142ba9510; // FWeakObjectPtr::Get(const FWeakObjectPtr *): the object or null.
+// The UI manager: the getter 0x1421343b0 allocates kUiManagerSize bytes and constructs it with 0x14c917ec0, which
+// writes kUiManagerVtable at +0 (its destructor 0x1424ee7f0 too). Only the getter and 0x142538190 write the global,
+// with the same lazy make; nothing clears it, so a set global is the live manager for the run.
+constexpr uint64_t kUiManagerVtable = 0x145d08480;
+constexpr size_t kUiManagerSize = 0x588;
+// The addresses read on the UI manager m, computed here with sbo::title's names. The glue includes them into a
+// namespace with names of its own: sbo::pose's kController (the photo pause's controller getter 0x142321ee0) stood in
+// for this kController there, so the widget count was read at m + 0x142321f00 and the first call faulted.
+constexpr uintptr_t auto_list_at(uintptr_t m) { return m + kAutoList; }
+constexpr uintptr_t auto_count_at(uintptr_t m) { return m + kAutoCount; }
+constexpr uintptr_t widgets_at(uintptr_t m) { return m + kController + kWidgets; }
+constexpr uintptr_t widget_count_at(uintptr_t m) { return m + kController + kWidgetCount; }
+static_assert(kAutoCount + sizeof(int32_t) <= kUiManagerSize, "the auto list count lies inside the UI manager");
+static_assert(kController + kWidgetCount + sizeof(int32_t) <= kUiManagerSize, "so does the widget count");
 
 // Stage facts (characters/stage.h has the same: its kTag, kState, kRemain, kHlod, kScan, kWorld).
 constexpr uint64_t kStudioTagName = 0x141fcfc70; // FUN_141fcfc70(FName *out): tuning UIStudioGameMenuTag's FName.
@@ -70,9 +84,9 @@ constexpr size_t kState = 0x40c, kRemain = 0x430;
 constexpr int32_t kIdle = 2, kEntered = 0, kLeaving = 1;
 constexpr uint64_t kTickMs = 100;
 
-// What the coop_title_* exports hand Lua, as the result count. on: done (shown, entered with the view switched);
+// What the sbo_title_* exports hand Lua, as the result count. on: done (shown, entered with the view switched);
 // entering: entered, the view switch not done; busy: the studio is not at state 2; missing: no studio (or no UI
-// manager); off: not the pinned build, coop off or after the fault; leaving: the exit was sent; wait: the view switch
+// manager); off: not the pinned build, sbo off or after the fault; leaving: the exit was sent; wait: the view switch
 // is not done, ask again; idle: nothing held.
 enum class Answer : uint8_t { on = 1, entering, busy, missing, off, leaving, wait, idle };
 
@@ -172,7 +186,7 @@ public:
     phase_ = Phase::entered;
     return Answer::entering;
   }
-  // Never refused while entered, after coop off too.
+  // Never refused while entered, after sbo off too.
   template <class G> Answer leave(G &g) {
     if (faulted_)
       return Answer::off;
@@ -197,7 +211,7 @@ public:
       return Answer::leaving;
     return s.remain > 0 ? Answer::entering : Answer::on;
   }
-  // coop_tick's pass while it holds the stage: the repair; after coop off the exit once kRemain is 0.
+  // sbo_tick's pass while it holds the stage: the repair; after sbo off the exit once kRemain is 0.
   template <class G> void tick(G &g, bool blocked) {
     if (phase_ == Phase::idle || faulted_)
       return;
@@ -241,4 +255,4 @@ private:
   uint32_t repairs_ = 0;
 };
 
-} // namespace coop::title
+} // namespace sbo::title

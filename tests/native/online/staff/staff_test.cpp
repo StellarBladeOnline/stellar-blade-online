@@ -1,16 +1,17 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// online/staff/staff.h against SBO-Server docs/api.md "Staff routes": the stf claim, each coop gm request with its
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// online/staff/staff.h against SBO-Server docs/api.md "Staff routes": the stf claim, each sbo gm request with its
 // path and body, every refusal before a request, every answer of the table as its word, one fresh sign-in after a 401,
-// a POST with no answer never sent again, one request at a time, the status line; G7's teleport (tp) and its answers.
+// a POST with no answer never sent again, one request at a time, the status line; G7's teleport (tp) and its answers;
+// a developer test word in Online (dev): its body, its form, the server's yes and every other answer.
 #include "online/staff/staff.h"
 
 #include <cassert>
 #include <cstdio>
 #include <string>
 
-using namespace coop::staff;
+using namespace sbo::staff;
 
 namespace {
 std::string b64(const std::string &in) {
@@ -146,6 +147,28 @@ int main() {
   assert(read(tp, 400, R"({"error":"bad_request"})").word == "bad_request" && read(tp, 0, "").word == "unknown" &&
          read(tp, 403, R"({"error":"not_staff"})").word == "not_staff" && read(tp, 429, "").word == "rate_limited");
 
+  // dev: the word with its arguments as one JSON string; only a 200 with ok true reads dev, with the word logged.
+  Call dev;
+  assert(build("dev realm probe on", slots, dev).empty() && dev.post && dev.path == "/v1/staff/dev" &&
+         dev.what == "dev" && dev.body == R"({"word":"realm probe on"})");
+  assert(build("dev fly", slots, c).empty() && c.body == R"({"word":"fly"})");
+  assert(build(R"(dev scene "x\y)", slots, c).empty() && c.body == R"({"word":"scene \"x\\y"})");
+  const std::string part(32, 'x');
+  assert(build("dev " + part + " " + part + " " + part + " " + std::string(29, 'y'), slots, c).empty());
+  const std::string too_long = "dev " + part + " " + part + " " + part + " " + std::string(30, 'y');
+  for (const std::string &bad : {std::string("dev"), std::string("dev "), std::string("dev fly  on"),
+                                 std::string("dev fly "), "dev " + std::string(33, 'x'),
+                                 std::string("dev a b c d e f g h i"), too_long, std::string("dev fly\ton")})
+    assert(build(bad, slots, c) == "usage");
+  r = read(dev, 200, R"({"ok":true,"word":"realm probe on"})");
+  assert(r.word == "dev" && r.message == "realm probe on");
+  assert(read(dev, 200, R"({"word":"fly"})").word == "unreachable" && read(dev, 200, "x").word == "unreachable");
+  r = read(dev, 403, R"({"error":"refused","message":"the moderator role has no dev power"})");
+  assert(r.word == "refused" && r.message == "the moderator role has no dev power");
+  assert(read(dev, 403, R"({"error":"not_staff"})").word == "not_staff" && read(dev, 0, "").word == "unknown" &&
+         read(dev, 400, R"({"error":"bad_request"})").word == "bad_request" &&
+         read(dev, 503, "").word == "unreachable");
+
   // The desk: not staff, one at a time, a 401 answered once by a fresh sign-in, the notes.
   Desk d;
   assert(d.status_line("") == "gm=- note=0:- msg=- busy=0");
@@ -168,12 +191,17 @@ int main() {
   assert(!d.answer(401, R"({"error":"fresh_token"})") && d.status_line("admin").find(":refused ") != std::string::npos);
   d.ask("kick 3 6162", "admin", slots), d.next();
   assert(!d.answer(0, "") && !d.due() && d.status_line("admin").find(":unknown ") != std::string::npos);
-  // coop gm keeps the role the server names; a failed sign-in ends a waiting request as unreachable.
+  // sbo gm keeps the role the server names; a failed sign-in ends a waiting request as unreachable.
   d.ask("me", "moderator", slots), d.next(), d.answer(200, R"({"role":"moderator","powers":[]})");
   assert(d.role_seen() == "moderator");
   d.ask("me", "moderator", slots);
   d.drop();
   assert(!d.due() && d.status_line("moderator").find(":unreachable ") != std::string::npos);
+  // A dev word without the stf claim is refused before a request; with it, the yes is a note with the word.
+  assert(d.ask("dev fly on", "", slots) == "gm refused: not staff" && !d.due());
+  assert(d.ask("dev fly on", "admin", slots) == "gm dev asked" && d.next().body == R"({"word":"fly on"})");
+  assert(!d.answer(200, R"({"ok":true,"word":"fly on"})") && d.status_line("admin").find(":dev msg=666c79206f6e ") !=
+                                                                 std::string::npos);
   d.refuse("not_staff");
   assert(d.status_line("").find(":not_staff ") != std::string::npos);
   return std::puts("staff_test ok") < 0;

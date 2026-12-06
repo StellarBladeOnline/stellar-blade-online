@@ -1,12 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The closet's colour layer (closet/colour.lua) over a fake dress and fake components and materials: a role for every
 -- slot of closet/slots.lua, the swatches, a role on and off with its R G B channels, dynamic instances only on the
 -- slots a set role reaches, the
 -- parameter names (Base Color Tint, EmissiveColor on a glow only), the palette applied again when dress.applied()
 -- changes and when it changes, Off giving the materials from before back, a slot that fails left alone, the palette
--- kept in its file and read back, off() clearing it; coop closet colour (closet/commands.lua).
+-- kept in its file and read back, off() clearing it; sbo closet colour (closet/commands.lua).
 local run = dofile('tests/lua/closet/run.lua')
 package.loaded.UEHelpers = {GetPlayer = function() return nil end} -- closet/dress.lua (commands.lua) needs it to load
 local Slots = require('closet.slots')
@@ -678,7 +678,7 @@ local tests = {
     refusals = function()
         local r = rig()
         local good, why = r.c.set('nope', 'gold')
-        eq(good, false) ok(why:find('Use: coop closet colour', 1, true), why)
+        eq(good, false) ok(why:find('Use: sbo closet colour', 1, true), why)
         good, why = r.c.set('primary', 'pink')
         eq(good, false) ok(why:find('pink', 1, true) and why:find('crimson', 1, true), why)
         eq(r.file, nil, 'nothing written')
@@ -688,7 +688,7 @@ local tests = {
         local r = rig()
         r.c.set('primary', 'crimson')
         r.c.tick()
-        r.c.stop() -- coop off: the dress gave her look back first.
+        r.c.stop() -- sbo off: the dress gave her look back first.
         r.body.mats[3] = r.top
         r.c.tick()
         eq(r.body.creates, 2, 'coloured again at the next tick')

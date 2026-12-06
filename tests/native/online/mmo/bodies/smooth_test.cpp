@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/bodies/smooth.h: a blend between two samples, 300 ms of velocity then a hold, a snap past 2 m from the
 // drawn root, a warp past 10 m between samples, the yaw's short arc, the draw delay capped at 250 ms; a far body's
 // speed from its two newest samples, as one of the simple tier's buckets.
@@ -10,7 +10,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-using namespace coop::mmo::bodies;
+using namespace sbo::mmo::bodies;
 
 namespace {
 Sample at(uint64_t us, int32_t x, uint16_t yaw = 0, int16_t vx = 0) {

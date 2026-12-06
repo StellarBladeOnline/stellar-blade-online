@@ -1,9 +1,9 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- Follow the host: SB's own fast travel to a camp, the game thread's call (game/travel.h) ----
 // kCampTravel, FUN_141cdfbd0(client, request): the fast travel SB's ReturnToCamp job, camp menu, quest warp node and
@@ -30,7 +30,7 @@ std::atomic<uint64_t> travel_fault_code{0}, travel_fault_rva{0}, travel_fault_ad
 std::mutex travel_m;
 uint32_t travel_asked = 0, travel_index = 0, travel_number = 0;
 bool travel_spot = false;
-coop::Spot travel_at{};
+sbo::Spot travel_at{};
 // The game thread's word back: the last ask it handled (number << 32 | spot << 24 | Why << 16 | other world << 8 |
 // return), the asks handled with the watch (count << 32 | State << 8 | Why: one word, so Lua never reads a new count
 // with the state before it), and the 24 bytes copied into +0x3c and +0x48 (read at the first camp call).
@@ -42,7 +42,7 @@ uint32_t travel_taken = 0, travel_handled = 0;
 uint64_t travel_next = 0;
 travel::Calls travel_calls;
 travel::Watch travel_watch;
-__declspec(noinline) travel::Why travel_body(bool spot, const coop::Spot &place, uint32_t index, uint32_t number,
+__declspec(noinline) travel::Why travel_body(bool spot, const sbo::Spot &place, uint32_t index, uint32_t number,
                                              uint64_t now, uint8_t &ret, uint8_t &other) {
   if (const travel::Why why = travel_calls.check(now); why != travel::Why::none)
     return why;
@@ -70,7 +70,7 @@ __declspec(noinline) travel::Why travel_body(bool spot, const coop::Spot &place,
     const auto find = reinterpret_cast<FindFsb>(base + (kFindFsb - game::kImageBase));
     r.player = travel::plausible(actors) && find(reinterpret_cast<void *>(actors), static_cast<int32_t>(guid));
   }
-  r.solo = coop::solo_zone(warp_zonetype);
+  r.solo = sbo::solo_zone(warp_zonetype);
   if (const travel::Why why = travel::refuse(r, spot); why != travel::Why::none)
     return why;
   if (spot) {
@@ -109,7 +109,7 @@ void travel_tick() {
   const uint64_t now = GetTickCount64();
   bool got = false, spot = false;
   uint32_t asked = 0, index = 0, number = 0;
-  coop::Spot place{};
+  sbo::Spot place{};
   if (travel_m.try_lock()) {
     got = travel_asked != travel_taken;
     asked = travel_asked, index = travel_index, number = travel_number, spot = travel_spot, place = travel_at;
@@ -147,4 +147,4 @@ void travel_tick() {
   travel_watched = uint64_t(travel_handled) << 32 | uint32_t(travel_watch.state) << 8 | uint32_t(travel_watch.why);
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

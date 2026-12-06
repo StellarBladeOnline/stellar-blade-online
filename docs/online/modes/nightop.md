@@ -3,11 +3,11 @@
 Night Operation is a multiplayer wave-survival mode that Shift Up prototyped and cut before Stellar Blade's release.
 Much of it is still in the game files. Stellar Blade Online has:
 
-- a run of its waves, `coop nightop`, which you play alone or with a linked partner at one of four levels;
+- a run of its waves, `sbo nightop`, which you play alone or with a linked partner at one of four levels;
 - a shop that sells seven items (three of them cut items) for the points runs earn, in the game's own shop screen with
   the cut Beta Seed as its currency;
 - Night Operation choices in Roxanne's dialogue in Xion;
-- five challenges on the same code, `coop challenge`: four solo fights and the Shooting Range, which the host can also
+- five challenges on the same code, `sbo challenge`: four solo fights and the Shooting Range, which the host can also
   run for both players.
 
 Two research previews test other parts of the cut mode; they are not playable modes.
@@ -49,36 +49,36 @@ parts exist:
 
 - The run, alone or for two linked players. Both games get the same waves. Both screens show one timer and one score.
   With shared enemies on, each wave monster has one HP bar and one death in both games
-  (see [The co-op run](#the-co-op-run)).
-- The cut mode's revive in a co-op run, with the experimental `revive` setting on: a dead EVE waits 30 s for her
+  (see [The coop run](#the-coop-run)).
+- The cut mode's revive in a coop run, with the experimental `revive` setting on: a dead EVE waits 30 s for her
   partner, who revives her with the interact key, or revives herself a few times a run (see
   [Down and revive](#down-and-revive)).
 - The reward shop, on the console, with two cut items the game never sold (see [The reward shop](nightop-shop.md)).
 - The recruiter, as a preview: he stands next to Roxanne in Xion's Scrap Market. His lines show in the game's language
   (see [His language](nightop-previews.md#his-language)).
-- Everything runs on a co-op save, a copy of your save, and never on your own saves.
+- Everything runs on a coop save, a copy of your save, and never on your own saves.
 
 These parts do not exist yet:
 
-- The recruiter's Join choice starting a Night Operation match. Today the host types `coop nightop start`. Join
+- The recruiter's Join choice starting a Night Operation match. Today the host types `sbo nightop start`. Join
   takes you to the [SBO lobby](../lobby.md), whose match lobbies have no Night Operation mode yet.
-- Runs for more than 2 players. A run holds 2 at most, though an online session holds up to 4 (see
-  [The co-op run](#the-co-op-run)).
+- Runs for more than 2 players. A run holds 2 at most, though a Coop session holds up to 4 (see
+  [The coop run](#the-coop-run)).
 - A boss wave.
 
 The Steam link connects the players of a session and shows each player the others' ghosts (see [players/playing-with-a-friend.md](../../players/playing-with-a-friend.md)). The previews
 test how the cut mode's parts behave.
 
-## The solo run (`coop nightop`)
+## The solo run (`sbo nightop`)
 
-`coop nightop start` sends five timed waves of the game's monsters at EVE where she stands, with an 8-minute timer and a
+`sbo nightop start` sends five timed waves of the game's monsters at EVE where she stands, with an 8-minute timer and a
 score. That is the normal level; three other levels change the number of monsters, the time limit and the shop points
-(see [Levels](#levels)). It runs on a co-op save. With no Steam session it is a solo run, described in this section;
-with a partner linked, see [The co-op run](#the-co-op-run). Each step is logged in `UE4SS.log` as `[StellarCoop][NR]`
+(see [Levels](#levels)). It runs on a coop save. With no Steam session it is a solo run, described in this section;
+with a partner linked, see [The coop run](#the-coop-run). Each step is logged in `UE4SS.log` as `[SBO][NR]`
 lines.
 
 A solo run was played once, on 2026-10-28, before the two fixes described in [The waves](#the-waves): the tracking of
-its monsters and the ground check of their spawn points. The fixed run has not been tested in game yet. The co-op
+its monsters and the ground check of their spawn points. The fixed run has not been tested in game yet. The coop
 run has not been tested at all. Check in game: each wave logs `wave 1 find +1 s: tracked 4/4` with every monster of the
 wave counted, each kill logs a `kill` line, no monster appears inside a wall or under the floor, and a success pays
 points. On open ground no spawn line should end with `(ground: unchecked: ...)`. If every run shows it, the navigation
@@ -92,45 +92,45 @@ Protocol, with its author's permission (see [Credits](../../../README.md#credits
 
 | Command | What it does |
 | --- | --- |
-| `coop nightop start` | Start a run where EVE stands, at the normal level |
-| `coop nightop start <level>` | The same at a level: `easy`, `normal`, `hard` or `nightmare` (see [Levels](#levels)). A test switch may follow it: `coop nightop start hard noaggro` |
-| `coop nightop start noaggro` | The same without sending the monsters at EVE (a test switch) |
-| `coop nightop start nomove` | The same without moving stuck or fallen monsters (a test switch) |
-| `coop nightop stop` | End the run that is on, Night Operation or a challenge, on any save. `coop off` ends it too |
-| `coop nightop revive` | In a co-op run with `revive=on`, while your EVE is down: revive her yourself, a few times a run (see [Down and revive](#down-and-revive)) |
-| `coop nightop` | The run's wave, run time, score and kills while a run is on, then the census: how many living characters stand within 40 m of EVE, and the wave monsters still in the world that show a wave key, each with its run number (8 at most are named). The game shows a monster's wave key only in a networked game, so this list is empty in practice |
-| `coop nightop shop` | Open the game's own shop screen with the items of the [reward shop](nightop-shop.md), your points shown as Beta Seeds (see [The shop screen](nightop-shop.md#the-shop-screen-coop-nightop-shop)) |
-| `coop nightop buy` | Your points and the seven items, in the console |
-| `coop nightop buy <n> [count]` | Buy 1 to 10 of item n with your points (see [Buying from the console](nightop-shop.md#buying-from-the-console-coop-nightop-buy)) |
+| `sbo nightop start` | Start a run where EVE stands, at the normal level |
+| `sbo nightop start <level>` | The same at a level: `easy`, `normal`, `hard` or `nightmare` (see [Levels](#levels)). A test switch may follow it: `sbo nightop start hard noaggro` |
+| `sbo nightop start noaggro` | The same without sending the monsters at EVE (a test switch) |
+| `sbo nightop start nomove` | The same without moving stuck or fallen monsters (a test switch) |
+| `sbo nightop stop` | End the run that is on, Night Operation or a challenge, on any save. `sbo off` ends it too |
+| `sbo nightop revive` | In a coop run with `revive=on`, while your EVE is down: revive her yourself, a few times a run (see [Down and revive](#down-and-revive)) |
+| `sbo nightop` | The run's wave, run time, score and kills while a run is on, then the census: how many living characters stand within 40 m of EVE, and the wave monsters still in the world that show a wave key, each with its run number (8 at most are named). The game shows a monster's wave key only in a networked game, so this list is empty in practice |
+| `sbo nightop shop` | Open the game's own shop screen with the items of the [reward shop](nightop-shop.md), your points shown as Beta Seeds (see [The shop screen](nightop-shop.md#the-shop-screen-sbo-nightop-shop)) |
+| `sbo nightop buy` | Your points and the seven items, in the console |
+| `sbo nightop buy <n> [count]` | Buy 1 to 10 of item n with your points (see [Buying from the console](nightop-shop.md#buying-from-the-console-sbo-nightop-buy)) |
 
 ### Before your first run
 
-1. Load a co-op save, as in step 1 of [Before you try a preview](nightop-previews.md#before-you-try-a-preview). For a solo run, leave any
-   Steam session (`coop leave`).
+1. Load a coop save, as in step 1 of [Before you try a preview](nightop-previews.md#before-you-try-a-preview). For a solo run, leave any
+   Steam session (`sbo leave`).
 2. Back up your saves and keep Steam Cloud off for Stellar Blade (steps 2 and 3 there). In the game's code read so
    far, a spawned character reaches a save through a record of its zone, which the game makes only from a spawn row
    marked for saving (`FUN_141d148b0` on build 26123051). A wave monster comes from a spawn call with no spawn row,
    so a save made while one lives should not keep it. That call's own code was not read to its end and no game has
    shown it yet, so keep the backup.
-3. If you used `coop no rule` in this game run, restart the game: a run does not start while the probe's rule is set.
+3. If you used `sbo no rule` in this game run, restart the game: a run does not start while the probe's rule is set.
 
-A run edits no game table, so you can quit from the menu afterwards as usual. The co-op save keeps the session's
-progress like any co-op save. Your own saves are not touched.
+A run edits no game table, so you can quit from the menu afterwards as usual. The coop save keeps the session's
+progress like any coop save. Your own saves are not touched.
 
 ### Starting a run
 
-Go to open ground outside Xion, with no enemy or other character within 40 m of EVE. Type `coop nightop start`.
-On a co-op save you can also pick the level from Roxanne in Xion: see
+Go to open ground outside Xion, with no enemy or other character within 40 m of EVE. Type `sbo nightop start`.
+On a coop save you can also pick the level from Roxanne in Xion: see
 [Night Operation at Roxanne's](nightop-shop.md#night-operation-at-roxannes).
 The answer is `OK: Night Operation starts in 5 s (run 0x2A)`, where `0x2A` is the run's number, or
 `OK: Night Operation (hard) starts in 5 s (run 0x2A)` at another level. The command refuses with one `STOP:` line and
 changes nothing when:
 
-- the save is not a co-op save;
+- the save is not a coop save;
 - the Steam link is not ready yet;
-- you are the guest in a session (`the host starts a co-op run`), or you host one with no partner linked;
+- you are the guest in a session (`the host starts a coop run`), or you host one with no partner linked;
 - a run is already on;
-- the `coop no` probe's rule is set in this game run;
+- the `sbo no` probe's rule is set in this game run;
 - EVE is not in the world;
 - EVE is in Xion, whose people and quests stay out of a fight;
 - a living character other than EVE stands within 40 m. The line gives the count and the nearest distance, for
@@ -189,7 +189,7 @@ spawn 0xD8510100 M_Antlion at 20226,-9627,3050 yaw 55 (ground: gate 4 blocked, n
 
 A move of less than 1 m adds nothing to the line. The gates are numbered in the order above: 1 and 2 ahead, 3 and 4
 behind. If the game's navigation calls are missing or fail, or EVE's start is not on the navmesh, the run places every
-monster as it did before the check. Its first spawn line then ends with `(ground: unchecked: <reason>)`. In a co-op
+monster as it did before the check. Its first spawn line then ends with `(ground: unchecked: <reason>)`. In a coop
 run each game checks the points against its own copy of the map. Both get the same points unless one side logs
 `unchecked` or its navmesh differs.
 
@@ -225,7 +225,7 @@ Once wave 2 is down, and again once wave 4 is down, the mod fires the game's ful
 
 ### Levels
 
-The word after `coop nightop start` sets how many monsters each wave holds, the time limit and the shop points a run
+The word after `sbo nightop start` sets how many monsters each wave holds, the time limit and the shop points a run
 earns. With no word the level is normal, the run described above.
 
 | Level | Monsters in waves 1 to 5 | In all | Time limit | Shop points |
@@ -243,15 +243,15 @@ request and stand at the same four points, the fifth to the eighth of a wave 2.5
 at EVE, moved back and scored like the others. The waves keep their run times, the 10 s after a clear, the heals and
 the cap of 8, so a nightmare wave starts only once every monster of the waves before it is down.
 
-A monster's HP and damage are the game's at every level: the mod has no way to change them in a solo game. In a co-op
+A monster's HP and damage are the game's at every level: the mod has no way to change them in a solo game. In a coop
 run with shared enemies on, the host's `enemy_hp_scale` and `enemy_balance_scale` apply at every level, as they do to
 any shared enemy (see [Shared waves](#shared-waves)).
 
 The card counts down the level's time limit. The card and the notices of a solo run or of the host do not name the
 level. The guest's card and her start notice do (see [Starting a run together](#starting-a-run-together)). The start
-answer, `coop nightop` (`run 0x2A level hard: wave, wave 2/5, ...`), the `start:` line in `UE4SS.log`
+answer, `sbo nightop` (`run 0x2A level hard: wave, wave 2/5, ...`), the `start:` line in `UE4SS.log`
 (`... map <map> level hard; census: ...`) and the `result:` line (`challenge=night_hard`) name it. Each level keeps its
-own best run (see [Best runs](challenges.md#best-runs-coop-recordstxt)).
+own best run (see [Best runs](challenges.md#best-runs-sbo-recordstxt)).
 
 ### Score and the end of a run
 
@@ -264,10 +264,10 @@ A run ends in one of four ways:
 - Success: every monster of the five waves is down, written off, missing or no longer tracked. The score gets 1 point
   for each whole second left.
 - Time up: run time reaches the level's time limit, 8:00 at the normal level.
-- Failed: EVE dies. The game's death screen and respawn run as usual. A co-op run gives a dead EVE 30 s to be revived
+- Failed: EVE dies. The game's death screen and respawn run as usual. A coop run gives a dead EVE 30 s to be revived
   first (see [Down and revive](#down-and-revive)).
-- Aborted: `coop nightop stop` or `coop off`; fast travel, a map change or a load; EVE more than 80 m from the start
-  point for 10 s; a save that is no longer a co-op save; a Steam session that starts during a solo run; or an error in
+- Aborted: `sbo nightop stop` or `sbo off`; fast travel, a map change or a load; EVE more than 80 m from the start
+  point for 10 s; a save that is no longer a coop save; a Steam session that starts during a solo run; or an error in
   the run, which `UE4SS.log` names.
 
 The log then has one line such as:
@@ -279,8 +279,8 @@ result: success waves=5/5 kills=20 score=731 time=5:28 find_ms=0.9/2.4 challenge
 `find_ms` is the mean and the longest time the mod took to list the game's characters, which it does once a second
 while monsters are tracked, and at each wave's start and finds. It asks the engine for the characters of one class
 (`GetAllActorsOfClass`); up to 0.6.0-beta.3 the run used `FindAllOf`, which walks every object (25 to 80 ms in game).
-A success that beats the best run kept in `coop-records.txt` is written there. `best=` gives the best after the run
-(see [Best runs](challenges.md#best-runs-coop-recordstxt)).
+A success that beats the best run kept in `sbo-records.txt` is written there. `best=` gives the best after the run
+(see [Best runs](challenges.md#best-runs-sbo-recordstxt)).
 
 Monsters still alive when a run ends, written-off ones after a success included, stay in the world as ordinary enemies.
 They no longer score. The mod has no safe way to remove them. Ctrl+R during a run ends it with no result. Its
@@ -302,11 +302,11 @@ reads `New personal best.` after a success that set one. The rows give the waves
 and the best run kept on this PC (`-` when none is). The card and the panel follow the game's language, or English with
 `ui_language=english` (see [players/interface.md](../../players/interface.md#settings-tab)).
 
-With `coop ui off`, the same facts come as notices: the start, each wave, each wave cleared, and the result.
+With `sbo ui off`, the same facts come as notices: the start, each wave, each wave cleared, and the result.
 
 ### What a run touches
 
-A run spawns its monsters with the same game request as the probe's `coop no actor`. Each monster carries a wave key
+A run spawns its monsters with the same game request as the probe's `sbo no actor`. Each monster carries a wave key
 from `0xD8000000` to `0xD8FFFFFF`, a range that none of the game's spawn rows uses. The heal is the only zone event a
 run fires. Before each spawn the run asks the game's navigation system (`NavigationSystemV1`) where the walkable ground
 is; those calls only read the navmesh. A run itself adds or edits no table row (the shop and Roxanne's choices do, see
@@ -318,30 +318,30 @@ Each kill most likely counts toward the game's general kill achievements, as any
 kills and the ones for kills with each kind of skill. A run can unlock one of them if your save is close to its count.
 Restoring a backup does not take an unlocked achievement back.
 
-## The co-op run
+## The coop run
 
 With a partner linked over the Steam link, the host starts the run for both players. Each game spawns the same waves
 at the same points around the host's start point. Both cards show one timer and one score. The host's level is
 the run's: the waves, the score for each kill, the heals and the time limit are those of a solo run at that level. A
-run has two players at most, each on a co-op save: in an online session of more than 2 players, the host cannot start
+run has two players at most, each on a coop save: in a Coop session of more than 2 players, the host cannot start
 one. A run under way when a third player gets in ends on both games with `Night Operation does not run in a session
 of more than 2 players.` ([More than 2 players](../../players/playing-with-a-friend.md#more-than-2-players)). The guest's game ends
 it as soon as the host's game names the third player, even before its own link with that player is made.
 
 ### Starting a run together
 
-Both players stand together on open ground outside Xion. The host types `coop nightop start`, with a level if he
-wants one (`coop nightop start hard`). His game makes the checks of [Starting a run](#starting-a-run) on his side and
+Both players stand together on open ground outside Xion. The host types `sbo nightop start`, with a level if he
+wants one (`sbo nightop start hard`). His game makes the checks of [Starting a run](#starting-a-run) on his side and
 answers `OK: Night Operation: waiting for <partner> to join (run 0x2A)`, or at another level
 `OK: Night Operation (hard): waiting for <partner> to join (run 0x2A)`. His card reads `WAITING FOR PARTNER`. On
-the guest's game the same command answers `STOP: the host starts a co-op run`.
+the guest's game the same command answers `STOP: the host starts a coop run`.
 
 The guest's game asks her nothing. It checks her side at once. The first check that fails gives the reason that the
 host gets as a notice, `<partner> cannot join the run: <reason>.`:
 
 | Check on the guest's game | Reason in the host's notice |
 | --- | --- |
-| A co-op save is loaded | `not on a co-op save` |
+| A coop save is loaded | `not on a coop save` |
 | No run of hers is on. Her game is not paused and shows none of its screens | `already in a run` |
 | Her EVE is in the world, on the host's map | `on another map` |
 | Her EVE stands within 50 m of the host's start point | `more than 50 m from you` |
@@ -358,7 +358,7 @@ When she answers that she is ready, both cards count down from `STARTS IN 5`. Th
 monster.
 
 His night line carries the level. Her game builds its waves from it. Her `join:` line in `UE4SS.log` names it
-(`join: run 0x2A seed 0x... at ... map <map> level hard; census: ...`). `coop nightop` on her side names it too while
+(`join: run 0x2A seed 0x... at ... map <map> level hard; census: ...`). `sbo nightop` on her side names it too while
 the run is on. Her notice and her card name it in her menu's language: the card's title reads
 `NIGHT OPERATION (Hard)`. The host's card keeps `NIGHT OPERATION`, since he picked the level.
 
@@ -378,8 +378,9 @@ the run is on. Her notice and her card name it in her menu's language: the card'
 
 ### Down and revive
 
-In a co-op run a death does not end the run at once while the experimental
-[play rule](../players/settings.md#play-rules) `revive` is on (on by default): the dead EVE is down.
+In a coop run a death does not end the run at once while the experimental
+[play rule](../../players/settings.md#play-rules) `revive` is on (Options > Session > Friend can revive me, or
+`revive=on` in `sbo-settings.txt`, the host's value for both games; on by default): the dead EVE is down.
 She lies where she fell with the game's death screen up. The run goes on for her partner. The cut mode put a
 downed player in a coma that its rule set up; the rule table ships empty and the run starts no rule, so the mod keeps
 the game's death screen and revives with the game's in-place respawn. With `revive=off`, a death ends the run as it
@@ -394,12 +395,12 @@ did before the revive.
   that the engine's input settings map to the game's interact action count. When they map none, F and the right
   trigger count. When the mod cannot read them, F and the right trigger count and the log says so once. Whether a key
   rebound in the game's options shows in those settings is not known yet: SB's code was only seen emptying them.
-- Once the hold is full, her game calls the game's in-place respawn on her EVE, the call that `coop revive test` makes
+- Once the hold is full, her game calls the game's in-place respawn on her EVE, the call that `sbo revive test` makes
   (see [players/playing-with-a-friend.md](../../players/playing-with-a-friend.md#revive-by-your-friend-experimental)). She gets up where she fell with full health and her
   recovery items refilled, as after a camp respawn. The zone does not reset. She reads `Revived by <partner>.`,
   her partner reads `You revived <name>.` and `<name> has joined the game.`
-- She can revive herself with `coop nightop revive`: 3 times a run at easy, 2 at normal, 1 at hard and none at
-  nightmare. The answer is `OK: revive asked: 1 self revives left in this run`. `coop nightop` adds
+- She can revive herself with `sbo nightop revive`: 3 times a run at easy, 2 at normal, 1 at hard and none at
+  nightmare. The answer is `OK: revive asked: 1 self revives left in this run`. `sbo nightop` adds
   `down 24 s, 1 self revives left` to the run's state while she is down. Nobody stands next to her body to show it
   lies on ground she can get up on, so her own revive needs the body within 2 m across and 1 m up or down of the last
   place where her EVE walked, or where her body now lies on a floor. A body that fell through the map, into a pit or
@@ -417,28 +418,28 @@ The run fails when:
 
 - the 30 s run out with no revive (a call already made gets 5 s more for its result), or she gets up with no revive
   asked or after a call that did not take, which is the death screen's own respawn at a camp. The lines are those of a
-  death in [How a co-op run ends](#how-a-co-op-run-ends);
+  death in [How a coop run ends](#how-a-coop-run-ends);
 - both EVEs are down at once for 6 s, with no revive call of the host's under way. The guest's line does not say
   when she has made a call. A call has 5 s to get her up, so the host's game waits that long and one second more
   for her line. Both screens then show the game's own `All players have died.`
 
-The down also needs each game's own life state, the `life=` line that `coop status` shows while a session holds.
+The down also needs each game's own life state, the `life=` line that `sbo status` shows while a session holds.
 Without it, a death ends the run as in a solo run. A revive call also needs `revive=on` at the time of the call, the
-death screen up, a life state of 3 to 5, no respawn or warp under way, a standalone game and no `coop no` probe rule.
+death screen up, a life state of 3 to 5, no respawn or warp under way, a standalone game and no `sbo no` probe rule.
 During a run the [friend's revive](../../players/playing-with-a-friend.md#revive-by-your-friend-experimental) (3 s next to the downed EVE with no
 key) and its notices stand aside, so a revive comes only from the run.
 
-`UE4SS.log` has `[StellarCoop][NR]` lines for each step: on the downed side `down (life 3): 30 s for a revive, 2 self
+`UE4SS.log` has `[SBO][NR]` lines for each step: on the downed side `down (life 3): 30 s for a revive, 2 self
 revives left`, `revive asked (friend) after 6.5 s down`, `revive not asked (self): <why>`, `up: revived (friend)` and,
 for a call that did not take, `revive (friend) did not take: not up 5 s after the call`;
 on the partner's side `Kaanta is down`, `revive of Kaanta stopped at 50 %`, `revive of Kaanta: held for 3 s` and
-`Kaanta is up again`. The call's own lines are `[StellarCoop][GR] revive: ...` and `revive result (...)`.
+`Kaanta is up again`. The call's own lines are `[SBO][GR] revive: ...` and `revive result (...)`.
 
 The game's achievement table has no row on a death, a respawn or a revival, so a revive counts toward no achievement
-and against none. Like the rest of the run, it happens only on a co-op save. None of this has been tried in game yet.
+and against none. Like the rest of the run, it happens only on a coop save. None of this has been tried in game yet.
 Neither has the in-place respawn itself.
 
-### How a co-op run ends
+### How a coop run ends
 
 The run ends on both screens, each with its result panel. The line under the heading says who ended the run:
 
@@ -449,12 +450,12 @@ The run ends on both screens, each with its result panel. The line under the hea
 | The host's EVE died and was not revived | `Your EVE died.` | `Your partner's EVE died.` |
 | The guest's EVE died and was not revived | `Your partner's EVE died.` | `Your EVE died.` |
 | Both EVEs down at once for 6 s | `All players have died.` | `All players have died.` |
-| On the host's side: `coop nightop stop`, a map change or a load, 80 m from the start point for 10 s, a save that is no longer a co-op save, or an error | His reason, as in the solo run | `Your partner left the run.` |
+| On the host's side: `sbo nightop stop`, a map change or a load, 80 m from the start point for 10 s, a save that is no longer a coop save, or an error | His reason, as in the solo run | `Your partner left the run.` |
 | The same on the guest's side | `Your partner left the run.` | Her reason, as in the solo run |
-| The session ended: `coop leave` (F8) or `coop off` on either side | `The link to your partner was lost.` | `The link to your partner was lost.` |
+| The session ended: `sbo leave` (F8) or `sbo off` on either side | `The link to your partner was lost.` | `The link to your partner was lost.` |
 | A third player got into the session | `Night Operation does not run in a session of more than 2 players.` | `Night Operation does not run in a session of more than 2 players.` |
 
-A player who types `coop off` ends their own run as a stop (`result: aborted (coop off)` in `UE4SS.log`); only the
+A player who types `sbo off` ends their own run as a stop (`result: aborted (sbo off)` in `UE4SS.log`); only the
 partner reads the lost line. A game's night line stops while that game does not tick, for example during a load. Once it
 has not reached the other game for 5 s, the other player's run ends with `The link to your partner was lost.` The player
 whose game stalled reads their own reason if their game found one first (`Ended by a map change or a load.` after a
@@ -476,9 +477,9 @@ the time runs out.
 With same place on (the default), a pair's two copies stand in the same place on both screens: one game runs the
 monster's AI and the other draws its copy (see [fight/enemies.md](../../fight/enemies.md#same-place-experimental)). The guest's game then
 leaves the push towards her EVE and the stuck moves of a monster to same place while all of these hold: her shared
-enemies run as the guest, same place draws at least one copy (`pilot=on piloted=1` or more in `coop status`), and the
+enemies run as the guest, same place draws at least one copy (`pilot=on piloted=1` or more in `sbo status`), and the
 host's night line lists that monster as found and not yet down, killed, written off or lost in his world. `UE4SS.log`
-says so once a monster, for example `[StellarCoop][NR] aggro 0xD82A0200: left to the pilot`. A monster that the host's
+says so once a monster, for example `[SBO][NR] aggro 0xD82A0200: left to the pilot`. A monster that the host's
 game never found keeps the solo run's rules in her world. Once the host's copy is done, her copy gets the stuck moves
 back. The pushes towards her EVE that were skipped are not made again.
 
@@ -502,10 +503,11 @@ permission (see [Credits](../../../README.md#credits) in the README). The adapte
 - telling a dying monster from one that can be executed;
 - watching for EVE's death screen, a map load, and EVE leaving the start point.
 
-`mod/StellarCoop/Scripts/online/modes/nightop/run.lua`, `online/modes/nightop/waves.lua` and `core/unreal.lua` mark each
-adapted function. The death screen lookup is `U.death_screen()` in `core/unreal.lua`, used by the solo run and by the
-revive in `online/group/group.lua`. Survival Protocol's own scripts are in `mod/StellarCoop/Scripts/online/modes/sp/legacy/`
-(see [Survival Protocol](sp.md#legacy-scripts-port-phase-1)). The Night Operation code uses none of them.
+`mod/StellarBladeOnline/Scripts/online/modes/nightop/run.lua`, `online/modes/nightop/waves.lua` and `core/unreal.lua`
+mark each adapted function. The death screen lookup is `U.death_screen()` in `core/unreal.lua`, used by the solo run and
+by the revive in `online/group/group.lua`. Survival Protocol's own scripts are in
+`mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/` (see [Survival Protocol](sp.md#legacy-scripts-port-phase-1)).
+The Night Operation code uses none of them.
 
 ## Sections that moved
 
@@ -514,22 +516,22 @@ Each section that left this page is listed under its old name, with its new plac
 | Section | Now in |
 | --- | --- |
 | The reward shop | [nightop-shop.md](nightop-shop.md) |
-| The shop screen (`coop nightop shop`) | [nightop-shop.md](nightop-shop.md#the-shop-screen-coop-nightop-shop) |
-| Buying from the console (`coop nightop buy`) | [nightop-shop.md](nightop-shop.md#buying-from-the-console-coop-nightop-buy) |
+| The shop screen (`sbo nightop shop`) | [nightop-shop.md](nightop-shop.md#the-shop-screen-sbo-nightop-shop) |
+| Buying from the console (`sbo nightop buy`) | [nightop-shop.md](nightop-shop.md#buying-from-the-console-sbo-nightop-buy) |
 | Night Operation at Roxanne's | [nightop-shop.md](nightop-shop.md#night-operation-at-roxannes) |
-| Challenges (`coop challenge`) | [challenges.md](challenges.md) |
+| Challenges (`sbo challenge`) | [challenges.md](challenges.md) |
 | The challenges | [challenges.md](challenges.md#the-challenges) |
 | Target Practice | [challenges.md](challenges.md#target-practice) |
 | Shooting Range | [challenges.md](challenges.md#shooting-range) |
 | The Shooting Range for two | [challenges.md](challenges.md#the-shooting-range-for-two) |
 | Score | [challenges.md](challenges.md#score) |
 | The card and the result panel | [challenges.md](challenges.md#the-card-and-the-result-panel) |
-| Best runs (`coop-records.txt`) | [challenges.md](challenges.md#best-runs-coop-recordstxt) |
+| Best runs (`sbo-records.txt`) | [challenges.md](challenges.md#best-runs-sbo-recordstxt) |
 | What a challenge touches | [challenges.md](challenges.md#what-a-challenge-touches) |
 | The two previews | [nightop-previews.md](nightop-previews.md) |
 | Before you try a preview | [nightop-previews.md](nightop-previews.md#before-you-try-a-preview) |
-| Preview 1: the probe (`coop no`) | [nightop-previews.md](nightop-previews.md#preview-1-the-probe-coop-no) |
-| Preview 2: the recruiter (`coop recruiter`) | [nightop-previews.md](nightop-previews.md#preview-2-the-recruiter-coop-recruiter) |
+| Preview 1: the probe (`sbo no`) | [nightop-previews.md](nightop-previews.md#preview-1-the-probe-sbo-no) |
+| Preview 2: the recruiter (`sbo recruiter`) | [nightop-previews.md](nightop-previews.md#preview-2-the-recruiter-sbo-recruiter) |
 | Where to stand | [nightop-previews.md](nightop-previews.md#where-to-stand) |
 | What it does, in order | [nightop-previews.md](nightop-previews.md#what-it-does-in-order) |
 | His language | [nightop-previews.md](nightop-previews.md#his-language) |

@@ -1,12 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/legacy/host.lua with the real legacy main.lua and fake UE4SS functions, in a temporary Mods folder:
 -- _G keeps its keys and UE4SS functions; SP's folder is RoguelikeMode; SP's files come from legacy/ and never from
 -- RoguelikeMode\Scripts; SP's timer runs from frame() and not while off; every callback handed to UE4SS through the
 -- env stops at off; mods.txt with RoguelikeMode : 1, enabled.txt or no RoguelikeMode folder loads nothing; spnet.lua
 -- is a stand-in that is never available, so SP's co-op runs on sbonet.lua with SBO installed.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local say=print
 local SEP=package.config:sub(1,1)
 local io_open,lua_loadfile=io.open,loadfile
@@ -21,7 +21,7 @@ local function write(path,text)
     f:close()
 end
 -- A Mods folder with mods.txt and RoguelikeMode\Scripts holding a decoy of each SP file that raises when it runs.
--- Gives StellarCoop's folder (o.folder) and SP's.
+-- Gives SBO's folder (o.folder) and SP's.
 local function mods(line,has_sp)
     local root=os.tmpname()
     os.remove(root)
@@ -35,7 +35,7 @@ local function mods(line,has_sp)
         mkdir(root)
     end
     write(root..SEP..'mods.txt','Keybinds : 1\n'..line..'\nBPModLoaderMod : 1\n')
-    return root..SEP..'StellarCoop',sp
+    return root..SEP..'StellarBladeOnline',sp
 end
 
 -- Every path io.open and loadfile are asked for.
@@ -183,16 +183,17 @@ for _,N in ipairs({env.dofile(sp..'\\Scripts\\spnet.lua'),env.require('spnet')})
     assert(#net.take()==0 and net.tick().loaded==false,'the stand-in net has a state')
     net.cmd('host public')
 end
-assert(env.rlCoop~=nil and env.rlCoopSbo==false,'SP\'s co-op not set up without SBO')
+assert(env.rlCoop~=nil and env.rlCoopSbo==false,'SP\'s coop not set up without SBO')
 assert(not from_sp_scripts(sp),'read from RoguelikeMode\\Scripts: '..tostring(from_sp_scripts(sp)))
 
--- g. With SBO installed (StellarCoop.dll and StellarCoop : 1), SP's co-op runs on sbonet.lua over SBO's link.
-local sbo_folder=mods('RoguelikeMode : 0\nStellarCoop : 1')
+-- g. With SBO installed (StellarBladeOnline.dll and StellarBladeOnline : 1), SP's co-op runs on sbonet.lua over SBO's
+-- link.
+local sbo_folder=mods('RoguelikeMode : 0\nStellarBladeOnline : 1')
 mkdir(sbo_folder)
-write(sbo_folder..SEP..'StellarCoop.dll','')
+write(sbo_folder..SEP..'StellarBladeOnline.dll','')
 local sbo_legacy=start(sbo_folder)
 assert(sbo_legacy.loaded==true,tostring(sbo_legacy.why))
-assert(sbo_legacy.env.rlCoopSbo==true and sbo_legacy.env.rlCoop~=nil,'SP\'s co-op is not on sbonet.lua with SBO')
+assert(sbo_legacy.env.rlCoopSbo==true and sbo_legacy.env.rlCoop~=nil,'SP\'s coop is not on sbonet.lua with SBO')
 
 -- h. On Windows os.rename(dir,dir) fails with code 13 while a file in SP's folder is open (SP's announcer helper
 -- plays its music from there across a Lua reload): the folder is there and SP loads.
@@ -208,7 +209,7 @@ assert(busy.loaded==true,'not loaded with a file open in SP\'s folder: '..tostri
 
 -- i. mods.txt saved with a UTF-8 BOM and RoguelikeMode : 1 on its first line: nothing loads.
 local bom_folder=mods('')
-write(bom_folder:gsub('StellarCoop$','mods.txt'),'\239\187\191RoguelikeMode : 1\r\nKeybinds : 1\r\n')
+write(bom_folder:gsub('StellarBladeOnline$','mods.txt'),'\239\187\191RoguelikeMode : 1\r\nKeybinds : 1\r\n')
 local bom,bom_said=start(bom_folder)
 assert(bom.loaded==false and #bom_said==1 and bom_said[1]:find('RoguelikeMode : 0',1,true),
     'loaded with a BOM before RoguelikeMode : 1: '..table.concat(bom_said,' | '))
@@ -240,7 +241,8 @@ assert(got==1,'a new object on the game thread reached SP '..got..' times')
 -- l. SP's zone events pass RL_ZONE.allowed before the one guarded call (matchmaking_scan_test): kind 2 on 88 of the
 -- effect rows SP's scripts name and the game's heal row, 13 on SP's refill and LP rows, 32 on an arena's finish row, 22
 -- on SP's 318 RL phase rows, 0 on SP's 150 split and Tachy spawn rows. Kind 0 or 22 on any other name (the arena
--- starter rows too), the matchmaking kinds and any other RL row never fire.
+-- starter rows too), the matchmaking kinds and any other RL row never fire. RL_AE_RavenPhase2 and RL_AE_ScarletPhase2
+-- stay refused: the game effect rows they attach could not be read.
 -- A refused row logs one line, once.
 local fired={}
 local lib={IsValid=function() return true end,GetAddress=function() return nil end,
@@ -266,7 +268,7 @@ for _,e in ipairs({{22,'RL_Phase_009'},{22,'RL_Phase_009'},{22,'RL_Phase_000'},{
     {0,nil},{0,'Xion_Boss_Mann_E_CharS_001'},{0,'NK_Boss_Scarlet_E_CharS_001'},{0,'RL_SPLIT_13_E_CharS_001'},
     {0,'RL_SPLIT_01_E_CharS_003'},{0,'RL7_SPLIT_01_E_CharS_001'},{0,'RL_TACHY_E_CharS_002'},{0,'RL_ZE_StartWaves'},
     {0,'RL_Phase_001'},{0,'Test_Dialogue_01_E_CharS_022'},{2,'RL_MX_P_001'},{2,'RL_MX_P_999'},
-    {2,'RL_AE_RavenPhase2'},{2,'RL_ZE_StartWaves'},{13,'RL_ItemA_LP_x'},{13,'RL_ItemA_Refill_013'},{2,'RL_ItemA_Refill_001'}}) do
+    {2,'RL_AE_RavenPhase2'},{2,'RL_AE_ScarletPhase2'},{2,'RL_ZE_StartWaves'},{13,'RL_ItemA_LP_x'},{13,'RL_ItemA_Refill_013'},{2,'RL_ItemA_Refill_001'}}) do
     assert(env.rlRunZoneEvent(e[1],e[2])==false,e[1]..' '..tostring(e[2])..' was not refused')
 end
 assert(#fired==#want,'fired: '..table.concat(fired,', '))

@@ -1,12 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- eve/ui/wheel.lua on a fake kit wheel: 8 pages of 5, 5, 4, 5, 6, 5, 3 and 6 slots holding coop emote's 39 ids once
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- eve/ui/wheel.lua on a fake kit wheel: 8 pages of 5, 5, 4, 5, 6, 5, 3 and 6 slots holding sbo emote's 39 ids once
 -- each; the game's word for a slot, a page and the centre where it has one, SBO's else (the Cut clips always); the
 -- two waves with their side; a refusal for a busy EVE and each of the kit's, in the player's words with English for
--- the line above EVE; a pick through coop emote's own path, its refusal on screen; the last page used comes back; the
+-- the line above EVE; a pick through sbo emote's own path, its refusal on screen; the last page used comes back; the
 -- guard is EVE's busy.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={GetPlayer=function() end}
 local Emote=require('eve.emote')
 local EW=require('eve.ui.wheel')
@@ -67,7 +67,7 @@ assert(spec.pages[1].title==T.fr.emote.cats.greetings and logs[#logs]=='wheel: o
 assert(spec.guard()==nil)
 busy='EVE is in combat'
 assert(spec.guard()=='EVE is in combat','The guard is EVE\'s busy')
--- Closed with a pick on page 6: coop emote's own path; the next open on that page.
+-- Closed with a pick on page 6: sbo emote's own path; the next open on that page.
 busy=nil
 opened.spec=nil
 spec.closed('release','shutter2',6)
@@ -98,7 +98,7 @@ boom.press('key',2)
 assert(opened.spec==nil and logs[#logs]=='wheel: not opened: EVE unreadable: no EVE object')
 -- The kit's refusals: its word.
 busy=nil
-local REFUSED={{'world','one of our screens holds the input'},{'native','no coop_stick'},{'off','the UI stopped'}}
+local REFUSED={{'world','one of our screens holds the input'},{'native','no sbo_stick'},{'off','the UI stopped'}}
 for _,r in ipairs(REFUSED) do
     refuse=r
     ew.press('key',2)

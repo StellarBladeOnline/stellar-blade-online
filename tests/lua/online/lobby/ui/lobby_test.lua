@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The lobby screens (online/lobby/ui/lobby.lua) over a fake kit and fake SB parts, every call on a part recorded: B's
 -- layout, rows, hints, labels and focus looks, its status and members box, the mouse over its rows; C's tabs, focus
 -- looks and the shapes it hands to act; the leave question; the countdown; the room overlay; parts made again after a
 -- root build; the parts check; the two log lines a refused call or a class left out writes. Over the whole test no part
 -- is ever focused, clicked through or sent a call outside L4 2's list, and every part but the popup is
 -- HitTestInvisible.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FText=function(s) return {text=s} end
 FName=function(s) return {name=s} end
 local clock=0

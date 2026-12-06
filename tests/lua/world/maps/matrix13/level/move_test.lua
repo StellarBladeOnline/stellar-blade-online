@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/maps/matrix13/level/move.lua with fake UE4SS objects: outside world 2800 nothing; in it, once a world, every
 -- ladder, ledge and rope of the MOVE list spawned by the deferred pair (BeginDeferredActorSpawnFromClass, then the
 -- ladder's Meshes, StartUnit and CollisionBottomZAdd, the ledge's mesh, the rope's drop and EnvActorName set before
@@ -17,7 +17,7 @@
 -- multi-piece stack back a piece short in game on 2026-10-30, reads 3,3 as 3 here too. A stack that reads back wrong is
 -- emptied and filled front to back (a fixed UE4SS's way); one that still reads wrong spawns nothing for that ladder,
 -- and says so.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local next_address=0x1000
