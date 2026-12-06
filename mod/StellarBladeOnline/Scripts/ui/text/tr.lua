@@ -521,6 +521,8 @@ return {
             bodies='%s · %d vücut',
             body='%s · %d vücut',
             no_base='Temel vücut yok',
+            -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
+            weapons_title='Silahlar',blood_edge='Blood Edge',
             tiles={title='Gardırop',presets="EVE'in tüm görünümünü kaydet ve yükle.",head="EVE'in yüzünü, gözlerini, piercinglerini ve aksesuarlarını her vücutta değiştir.",weapons='Silah özelleştirme sonraki bir sürümde gelecek.',mix='Farklı kıyafetlerin parçalarını bir arada giy. Betada.'},
             hints={tab='Bölge',sub='Kategori',colour='Renk ve seçenekler',colour_short='Özelleştir',camera='Kamera/Işık',pan='Taşı/Yükseklik',light='Işık',bright='Parlaklık',reset='Sıfırla',leave='Çık',sort='Sıralama: %s',
                 zoom='Yakınlaştır',rotate='Döndür',bright_hold='Tut + tetikler: Parlaklık',move='Işığı taşı',

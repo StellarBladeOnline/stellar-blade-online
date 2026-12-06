@@ -507,6 +507,8 @@ return {
             bodies='%s · %d kroppar',
             body='%s · %d kropp',
             no_base='Ingen baskropp',
+            -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
+            weapons_title='Vapen',blood_edge='Blood Edge',
             tiles={title='Garderob',presets='Spara och läs in hela EVEs utseende.',head='Byt EVEs ansikte, ögon, piercingar och accessoarer på vilken kropp som helst.',weapons='Anpassning av vapen kommer i en senare version.',mix='Bär enskilda plagg från olika outfits ihop. I beta.'},
             hints={tab='Område',sub='Kategori',colour='Färg och alternativ',colour_short='Anpassa',camera='Kamera/Ljus',pan='Panorera/Höjd',light='Ljus',bright='Ljusstyrka',reset='Återställ',leave='Lämna',sort='Sortering: %s',
                 zoom='Zoom',rotate='Rotera',bright_hold='Håll + avtryckare: Ljusstyrka',move='Flytta ljus',

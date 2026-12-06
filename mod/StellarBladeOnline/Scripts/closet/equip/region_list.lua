@@ -73,11 +73,11 @@ local RegionList={}
 -- A page's name from the closet's words w (ui/text's closet): 'Head · Face & Makeup', 'Torso · Clothing'. Base
 -- Body's sub is a body family: 'Base Body · Horsen'. No Mix and Match in front (task 9e: Schizo's screenshot of 5 Dec
 -- 2026 showed 'Mix and Match (Beta) · Base Body · Peak Form' running into SB's Equipped tag on the right); a name
--- past TITLE_CHARS characters is cut, '...' its last three.
+-- past TITLE_CHARS characters is cut, '...' its last three. The Weapons page's is closet.equip.weapons_title.
 -- shortcut: a character count, not the drawn width (a CJK character draws wider); measure SB's header at a game check.
 RegionList.TITLE_CHARS=30
 function RegionList.title(w,id,sub)
-    local t=sub and w.tabs[id]..' · '..(id=='base' and w.families[sub] or w.subs[sub] or sub) or w.tabs[id]
+    local t=id=='weapons' and w.equip and w.equip.weapons_title or sub and w.tabs[id]..' · '..(id=='base' and w.families[sub] or w.subs[sub] or sub) or w.tabs[id]
     if (utf8.len(t) or 0)<=RegionList.TITLE_CHARS then return t end
     return t:sub(1,utf8.offset(t,RegionList.TITLE_CHARS-2)-1)..'...'
 end

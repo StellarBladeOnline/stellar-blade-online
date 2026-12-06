@@ -520,6 +520,8 @@ return {
             bodies='%s · %d lichamen',
             body='%s · %d lichaam',
             no_base='Geen basislichaam',
+            -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
+            weapons_title='Wapens',blood_edge='Blood Edge',
             tiles={title='Garderobe',presets='Sla de hele look van EVE op en laad hem.',head='Wijzig het gezicht, de ogen, piercings en accessoires van EVE op elk lichaam.',weapons='Wapens aanpassen komt in een latere versie.',mix='Draag losse items van verschillende outfits samen. In bèta.'},
             hints={tab='Gebied',sub='Categorie',colour='Kleur en opties',colour_short='Aanpassen',camera='Camera/Belichting',pan='Schuif/Hoogte',light='Licht',bright='Helderheid',reset='Herstellen',leave='Verlaten',sort='Sorteren: %s',
                 zoom='Zoom',rotate='Draai',bright_hold='Vasthouden + trekkers: Helderheid',move='Licht verplaatsen',

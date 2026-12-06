@@ -631,6 +631,8 @@ return {
             body='%s · %d body',
             -- Base Body's first row: the base body off, the look worn on EVE's own body.
             no_base='No base body',
+            -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
+            weapons_title='Weapons',blood_edge='Blood Edge',
             -- Our four tiles (Presets, Head, Body, Weapons) on the Equipment grid in SB's detail panel (closet/equip/
             -- page.lua): the line under each tile (mix: the Body tile's, the Mix and Match page; weapons: the placeholder
             -- Weapons tile's, Schizo 5 Dec 2026); title a section title above them (closet/equip/buttons.lua), shown by

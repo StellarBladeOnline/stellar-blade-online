@@ -334,7 +334,7 @@ local function frame_icons()
     icons.pass()
 end
 -- Our Exterior buttons (closet/equip/buttons.lua) under SB's seven: Presets, Head and Body (Mix and Match) while
--- they have pieces, then Weapons (a placeholder), each with its glyph (closet/ui/icons/<id>.png; Weapons the weapon
+-- they have pieces, then Weapons (always), each with its glyph (closet/ui/icons/<id>.png; Weapons the weapon
 -- slot's weapon.png). The regions are read again only when the catalogue (Fits.use
 -- makes a new Fits.PACKS) or the count of shape rows changed, not each second (closet/ui/model.lua's tiles walk every fit).
 local Buttons=require('closet.equip.buttons')
@@ -882,6 +882,19 @@ local weapon=require('closet.weapon').new({
     end,
     log=log,words=all_words})
 equip.weapon=weapon -- The Equipment page's Weapons tile (closet/equip/page.lua's o.weapon).
+-- The studio EVE's sword (spec Goal 2): the studio actor's Mesh_Weapon (BP_Studio_GameMenu's SBSkeletalMeshComponent
+-- [V UE4SS_ObjectDump: BP_Studio_GameMenu_C:Mesh_Weapon]) under its own weapon, no store: the page hands it the
+-- player's pick and ticks it while it shows (closet/equip/page.lua's pace.wield).
+equip.studio_weapon=require('closet.weapon').new({
+    items=function() return M.closet_packs.catalogue() end,usable=Dress.usable,
+    pawn=function() return equip.studio.actor() end,
+    components=function(a)
+        local read,c=pcall(function() return require('core.unreal').valid(a.Mesh_Weapon) end)
+        return {read and c or nil}
+    end,
+    mesh_path=function(c) local m=require('core.unreal').valid(c.SkeletalMesh); return m and Dress.path_of(m) end,
+    valid=require('core.unreal').valid,store=function() return nil end,save=function() end,
+    log=function(m) log('studio '..m) end,words=all_words})
 local weapon_restored=false
 local dress_tick,dress_stop,dress_restore=M.closet.tick,M.closet.stop,M.closet.restore
 -- The paint layers' next pass after a held one ('options', then 'colour'), nil when none waits; its
@@ -1002,7 +1015,7 @@ equip=function(M,Ui)
     M.closet_equip=require('closet.equip.page').new({list=equip.list,salon=equip.salon,studio=equip.studio,
         model=equip.model,rows=equip.rows,closet=M.closet,presets=M.closet_presets,thumbs=M.closet_thumbs,
         buttons=equip.buttons,regions=equip.regions,region_list=equip.region_list,cam=cam,read_parts=equip.read_parts,
-        hints=equip.hints,weapon=equip.weapon,
+        hints=equip.hints,weapon=equip.weapon,studio_weapon=equip.studio_weapon,
         custom_rows=equip.custom_rows,sb_equip=equip.sb_equip,
         pause_top=function(on) if M.pause_top then return M.pause_top(on) end end,
         top_presses=function() if M.top_presses then return (M.top_presses()) end end,

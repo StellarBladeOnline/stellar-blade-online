@@ -514,6 +514,8 @@ return {
             bodies='%s · ciała: %d',
             body='%s · ciała: %d',
             no_base='Bez ciała bazowego',
+            -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
+            weapons_title='Bronie',blood_edge='Blood Edge',
             tiles={title='Garderoba',presets='Zapisz i wczytaj cały wygląd EVE.',head='Zmień twarz, oczy, piercing i akcesoria EVE na dowolnym ciele.',weapons='Dostosowywanie broni pojawi się w późniejszej wersji.',mix='Noś razem elementy z różnych strojów. W becie.'},
             hints={tab='Obszar',sub='Kategoria',colour='Kolor i opcje',colour_short='Dostosuj',camera='Kamera/Oświetlenie',pan='Ruch/Wysokość',light='Światło',bright='Jasność',reset='Reset',leave='Wyjście',sort='Sortuj: %s',
                 zoom='Zoom',rotate='Obrót',bright_hold='Przytrzymaj + spusty: Jasność',move='Przesuń światło',

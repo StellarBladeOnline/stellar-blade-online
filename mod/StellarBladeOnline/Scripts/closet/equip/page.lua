@@ -110,8 +110,8 @@
 --     the click may run after Slate moved the hover or the focus), or on the one the click focused (its focus changed
 --     since the last frame's read: by this click; or at a frame up to CLICK_FOCUS s after a click that found none,
 --     each such click logged with buttons.info()), or the one last hovered with the pointer not moved Cam.DRAG since
---     (Slate may drop a hover with no move), opens its region's page (Weapons, a placeholder: nothing, one log line;
---     Schizo 5 Dec 2026: weapon customization comes in a later version): the first entry of the stack
+--     (Slate may drop a hover with no move), opens its region's page (Weapons: Blood Edge and each CNS weapon variant,
+--     o.weapon's rows; docs/superpowers/specs/2026-12-06-weapons-tab-design.md): the first entry of the stack
 --     (SB's hint bar hidden, SB's grid drawn HitTestInvisible; SB's list frame shown with its ListView hidden),
 --     closet/equip/region_list.lua's ListView in SB's ListView's place (INTO) with page_model.region_rows, SB's
 --     header the page's name and its sort label blank (region_list TITLE). SB refills the list frame our page shows: its ListView
@@ -1485,12 +1485,13 @@ function EquipPage.new(o)
         shown_sig=nil
         self.hold(0)
     end
-    -- A region page with a sort (Schizo 1 Dec 2026): a built page of pieces, not Presets or Custom.
-    local function sortable(id) return id~=nil and id~='presets' and id~='custom' end
+    -- A region page with a sort (Schizo 1 Dec 2026): a built page of pieces, not Presets, Custom or Weapons.
+    local function sortable(id) return id~=nil and id~='presets' and id~='custom' and id~='weapons' end
     -- Its rows: page_model.region_rows with each piece's favourite (fav: presets.is_fav, the Nano Suit list's); in
     -- the Favorites sort ('fav') the favourite pieces only.
     local function region_rows(id,sort,sub)
         pace.rev=Fits.REV -- The catalogue's revision the rows were read on (the tick reads them again on a change).
+        if id=='weapons' then return pace.weapon_rows() end
         local rows=pm.region_rows(id,sub)
         if not sortable(id) then return rows end
         local out={}
@@ -1626,11 +1627,37 @@ function EquipPage.new(o)
     function pace.worn_at(rows)
         for _,r in ipairs(rows or EMPTY) do if r.worn then return r.id end end
     end
+    -- The Weapons page's rows (closet/weapon.lua's rows): Blood Edge (the weapon glyph), then each CNS weapon variant
+    -- (its pack picture, a display row's), the worn one marked. No fit: no studio outfit wear, no Colour & options.
+    function pace.weapon_rows()
+        local worn_id,out=o.weapon.worn(),{}
+        for i,r in ipairs(o.weapon.rows()) do
+            out[i]={id=r.id,text=r.text,icon=r.icon,display=r.icon and true or nil,glyph=not r.icon and 'weapon' or nil,
+                weapon=true,worn=r.id==worn_id or nil}
+        end
+        return out
+    end
+    -- Select on a Weapons row: o.weapon wears it (in play; the studio's in pace.wield), the list again on that row with
+    -- the worn mark moved. A refused pick (a mesh that fails usable) says why.
+    function pace.weapon_pick(row)
+        local good,why=o.weapon.pick(row.id)
+        if not good then log('equip: '..tostring(row.id)..' not worn: '..tostring(why)) end
+        local e=stack[#stack]
+        region.open(e.region,region_rows(e.region),menu(),sb_view(),row.id,nil)
+        return true
+    end
+    -- The studio EVE's sword (o.studio_weapon, its own closet/weapon.lua on the studio's Mesh_Weapon, no store) takes
+    -- the player's pick, handed once a change, and wears it each tick while the page shows.
+    function pace.wield()
+        local id=o.weapon.worn()
+        if id~=pace.wielded then pace.wielded=id; o.studio_weapon.pick(id) end
+        o.studio_weapon.tick()
+    end
     local function open_region(id,rows)
         if #stack>0 then return false end
-        -- The Weapons tile is a placeholder (Schizo 5 Dec 2026): weapon customization comes in a later version. Its
-        -- select opens nothing and is ours (true): SB's Confirm on our LookButton copy would open its Nano Suit list.
-        if id=='weapons' then log('equip: Weapons tile: weapon customization comes in a later version'); return true end
+        -- No weapon module: the Weapons tile's select opens nothing and is ours (true): SB's Confirm on our LookButton
+        -- copy would open its Nano Suit list.
+        if id=='weapons' and not o.weapon then log('equip: Weapons tile: no weapon module'); return true end
         -- The Body tile (mix) opens the Mix and Match page on its body list, Base Body (Schizo 6 Dec 2026, body first:
         -- every open; No base body is always listed, so it opens with no base body to mix too); the Head tile the Head
         -- page on its first category (Schizo 5 Dec 2026: head pieces fit any body, so Head is no Mix and Match region
@@ -1649,7 +1676,7 @@ function EquipPage.new(o)
         cam_said=nil -- The camera's refusal is logged again on this page.
         -- Our list stands in for SB's ListView (closet/equip/region_list.lua INTO, TITLE).
         rows=rows or region_rows(id,nil,sub)
-        local at=tile and pace.worn_at(rows) or nil
+        local at=(tile or id=='weapons') and pace.worn_at(rows) or nil
         if not region.open(id,rows,m,sb_view(m),at,region_label(e),sub,tile=='mix' or nil) then
             put_back(e)
             shown_sig=nil
@@ -2174,6 +2201,7 @@ function EquipPage.new(o)
         local row=at or region.selected()
         if not row or row.header then return true end
         pace.due=nil -- The last Select wins.
+        if row.weapon then return pace.weapon_pick(row) end
         if row.action=='shape' then return open(function() pm.open_shape() end) end
         if row.action=='save' then -- Save current look: saved, then its name page over the Presets list.
             local n,why=o.presets.save(nil)
@@ -3865,6 +3893,10 @@ function EquipPage.new(o)
             clicks_counted,clicks_read=false,false
         end
         if not up or pace.ok(EquipPage.WARM) then studio.tick() end
+        if up and o.weapon and o.studio_weapon then
+            local fine,err=pcall(pace.wield)
+            if not fine and not pace.wield_said then pace.wield_said=true; log('equip: studio weapon: '..tostring(err)) end
+        end
         lap('studio')
         if up then pace.n=pace.n+1 else pace.n=0 end
     end
@@ -3920,7 +3952,7 @@ function EquipPage.new(o)
         end
         local parts={{'hints',hints},{'camera',cam},{'region list',region},{'buttons',buttons},{'list',list},
             {'salon',salon},
-            {'studio',studio}}
+            {'studio weapon',o.studio_weapon or {stop=function() end}},{'studio',studio}} -- SB's sword back first.
         for _,p in ipairs(parts) do
             local ok,e=pcall(p[2].stop)
             if not ok then log('equip: '..p[1]..' stop: '..tostring(e)) end

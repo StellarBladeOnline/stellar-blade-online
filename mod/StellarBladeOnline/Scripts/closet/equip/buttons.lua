@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Stellar Closet inside SB's Equipment page: our Exterior buttons Presets (always), Head (while Head has pieces), Body
--- (Mix and Match, beta, while another region has pieces) and Weapons (always, a placeholder) under SB's Exterior
+-- (Mix and Match, beta, while another region has pieces) and Weapons (always: the Weapons page) under SB's Exterior
 -- section, in SB's style. Each tick on the live pause menu it adds
 -- a copy of SB's own WB_Equip_LookButton_C per id between SB's last Exterior row (Earring, Hair) and its Comrades title
 -- in WB_Equip_MainTab's VerticalBox_0: the Comrades title and rows are taken out and added again after ours
@@ -69,8 +69,8 @@ Buttons.FIRST=2 -- Steps of a spread build's first tick: the finds and our rows.
 Buttons.MIX='mix' -- The Body button (the Mix and Match page): shown while a region past Head has pieces.
 Buttons.HEAD='head' -- The Head button (the Head page): shown while Head has pieces.
 Buttons.PRESETS='presets' -- The Presets button: always shown, first (a fixed place under Earring).
--- The Weapons button: always shown, last. A placeholder (Schizo 5 Dec 2026: "Add a placeholder weapons icon just so we
--- can make sure everything looks right"): weapon customization comes in a later version, its select opens nothing.
+-- The Weapons button: always shown, last (Blood Edge is always listed). Its select opens the Weapons page: Blood Edge
+-- and each CNS weapon variant (closet/equip/page.lua over closet/weapon.lua).
 Buttons.WEAPONS='weapons'
 local WIDGETS='/Script/UMG.Default__WidgetBlueprintLibrary' -- Create(pc, class, pc) [R ui/kit/online_page.lua:462]
 local HBOX='/Script/UMG.HorizontalBox'
@@ -359,7 +359,7 @@ function Buttons.regions(model,slots,shape)
     return out
 end
 -- The ids with a button, two to a row: Presets first (always: the home of presets), then Head while it has pieces,
--- then Body (Mix and Match) while another region has pieces, then Weapons (always, a placeholder) (Schizo 5 Dec 2026:
+-- then Body (Mix and Match) while another region has pieces, then Weapons (always) (Schizo 5 Dec 2026:
 -- Presets, Head / Body, Weapons).
 function Buttons.shown(model,slots,shape)
     local out={Buttons.PRESETS}
