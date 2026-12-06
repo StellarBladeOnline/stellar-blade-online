@@ -498,6 +498,43 @@ local tests={
         eq(count(env.logs,'closet/compat/robe.closet.json: Format'),1,'its line names the closet folder: '
             ..table.concat(env.logs,' | '))
     end,
+    -- Game check 6 Dec 2026: commit 17f6c160a gave four Ayane pieces an OnlyOn in closet/compat, but the next session
+    -- took the pack from the index (its stamp unchanged), so the pieces came without it and listed on every base body.
+    -- A changed sidecar reads the pack again. The real compat sidecar and the pack's real id and path.
+    a_changed_compat_sidecar_reads_its_pack_again=function()
+        local COMPAT=DIR..'\\Scripts\\closet\\compat'
+        local NAME='InokentychCNS-EVE_Ninja_Gaiden_Ayane_Phantom_Butterfly-1801'
+        local P='~mods\\ABT-EVE - Ayane Phantom Butterfly CNS-2340-1-2-3-1763092819\\'..NAME..'.dekcns.json'
+        local ID='Inokentych_EVE_Ayane_Phantom_Butterfly'
+        local f=assert(io.open('mod/StellarBladeOnline/Scripts/closet/compat/'..NAME..'.closet.json','rb'))
+        local now=f:read('a') f:close()
+        local before=now:gsub('%s*"OnlyOn": %[%s*"'..ID..'"%s*%],','') -- The sidecar before 17f6c160a.
+        ok(before~=now,'the real sidecar carries OnlyOn')
+        local disk,copies={},{['Scripts\\closet\\compat\\'..NAME..'.closet.json']=before}
+        local function index()
+            return Index.new({file='I',version='v1',read=function(p) return disk[p] end,
+                write=function(p,t) disk[p]=t; return true end,log=function() end})
+        end
+        local files={[P]=pack(ID,'EVE - Ayane Phantom_Butterfly')}
+        local function size(path)
+            local text=path:sub(1,#DIR+1)==DIR..'\\' and copies[path:sub(#DIR+2)] or files[path:sub(#PAKS+2)]
+            return text and #text or nil
+        end
+        local function session()
+            return fake('15864 134065896302873437 '..P..'\n',files,copies,{index=index(),compat=COMPAT,size=size})
+                .loader.scan()[ID].Closet
+        end
+        local by={}
+        for _,piece in ipairs(session().Pieces) do by[piece.Name]=piece end
+        eq(by.Panties.OnlyOn,nil,'the old sidecar: no OnlyOn')
+        copies['Scripts\\closet\\compat\\'..NAME..'.closet.json']=now -- The release with 17f6c160a.
+        by={}
+        for _,piece in ipairs(session().Pieces) do by[piece.Name]=piece end
+        for _,name in ipairs({'Panties','Skirt','Belt and Ribbons','Knife Sheaths'}) do
+            same(by[name] and by[name].OnlyOn,{ID},name)
+        end
+        eq(by.Top.OnlyOn,nil,'Top fits any body')
+    end,
     sidecar_lines_are_said_once=function()
         local env=fake('1 1 '..A..'\n',{[A]=pack('a','A'),['~mods\\A\\a.closet.json']='{"Format":2}'})
         env.loader.scan()
