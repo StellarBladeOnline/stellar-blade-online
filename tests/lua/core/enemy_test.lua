@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- core/enemy.lua's parts that need no world (the cut enemies run their own copy, fight/bosses/enemy.lua): its 40
+-- core/enemy.lua's parts that need no world (the cut enemies run their own copy, fight/bosses/enemy.lua): its 45
 -- tables are link/protocol.h's kLionTables in order, a batch's line parses by its word only (from the start of its own
 -- line, each of its forms), the generated rows take their named form, the counts a batch's line gives once its rows are
 -- in, and an error's text loses its file and line.
@@ -19,7 +19,7 @@ do
         n=n+1
         assert(Enemy.TABLES[n]==t,'kLionTables order: '..t)
     end
-    assert(n==40 and #Enemy.TABLES==40)
+    assert(n==45 and #Enemy.TABLES==45)
     local words={}
     for w in assert(src:match('kRowWords%[kRowWordCount%] = {(.-)};')):gmatch('"(%a+)"') do words[#words+1]=w end
     assert(table.concat(words,' ')=='lion gardener tendril bolt mxiii shop signal mxspawn mxenv mxupper mxmiddle '

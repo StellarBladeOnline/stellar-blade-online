@@ -129,6 +129,7 @@ struct Game {
   std::vector<Put> puts;
   std::map<uint64_t, uint64_t> donors; // Donor row -> table index, for the copy's size.
   int constructs = 0, copies = 0;
+  bool constructed = false; // InitializeStruct ran on the block and no copy into it followed yet.
   uint64_t skill_override = 0; // A registry that gives another row for one skill ID.
   uint32_t skill_override_id = 0;
   std::set<std::string> no_name; // Texts the game makes no FName for.
@@ -139,6 +140,13 @@ struct Game {
       for (size_t i = 0; i < b.count; ++i) {
         const Row &r = b.rows[i];
         const size_t t = size_t(r.table);
+        if (!r.donor) // No template: the struct's own defaults.
+          continue;
+        bool earlier = false; // A template the batch itself adds before this row: never a shipped row.
+        for (size_t k = 0; k < i; ++k)
+          earlier = earlier || (b.rows[k].table == r.table && !std::strcmp(b.rows[k].name, r.donor));
+        if (earlier)
+          continue;
         const uint64_t key = name(r.donor);
         const TableInfo &info = table_info(r.table);
         if (rows.count({tables[t], key})) { // Already a donor of an earlier row: a shipped row still has its ID.
@@ -236,13 +244,15 @@ struct Game {
     assert(row == block);
     const uint32_t size = table_info(Table(table_of_struct(rs))).size;
     std::memset(mem.at(row, size), 0, size);
+    copied.assign(size, 0); // A row with no template keeps these defaults where no patch writes.
+    constructed = true;
     ++constructs;
   }
   void copy(uint64_t rs, uint64_t dest, uint64_t src) {
     const size_t t = table_of_struct(rs);
     const uint32_t size = table_info(Table(t)).size;
     if (dest != block) { // Back over a shipped row, once its copy into the block was patched.
-      assert(src == block && donors.count(dest) && donors[dest] == t && constructs == copies);
+      assert(src == block && donors.count(dest) && donors[dest] == t && !constructed);
       Put put;
       put.table = t, put.name = 0, put.row = dest;
       for (const auto &kv : rows)
@@ -254,7 +264,8 @@ struct Game {
       std::memcpy(mem.at(dest, size), mem.at(src, size), size);
       return;
     }
-    assert(donors.count(src) && donors[src] == t && constructs == copies + 1);
+    assert(donors.count(src) && donors[src] == t && constructed);
+    constructed = false;
     std::memcpy(mem.at(dest, size), mem.at(src, size), size);
     copied.assign(mem.at(src, size), mem.at(src, size) + size);
     ++copies;
@@ -262,6 +273,7 @@ struct Game {
   // SB's AddRow: our block copied into a row of its own, RowMap and (with an ID) the ID map filled.
   void add(uint64_t add_row, uint64_t table, uint64_t n, uint64_t row) {
     assert(add_row == rebased(kAddRow) && row == block);
+    constructed = false;
     size_t t = 0;
     while (tables[t] != table)
       ++t;
@@ -320,10 +332,12 @@ struct Game {
       return out;
     }
     for (int32_t k = 0; k < num; ++k) {
-      const size_t item = (data - block) + (kind == Kind::names ? 8 : 16) * size_t(k);
+      const size_t item = (data - block) + (kind == Kind::names ? 8 : kind == Kind::bytes ? 1 : 16) * size_t(k);
       if (k)
         out += "|";
-      if (kind == Kind::names) {
+      if (kind == Kind::bytes)
+        out += std::to_string(a.block[item]);
+      else if (kind == Kind::names) {
         uint64_t n;
         std::memcpy(&n, a.block.data() + item, 8);
         const uint32_t number = uint32_t(n >> 32);
@@ -527,8 +541,24 @@ int main() {
       assert(size_t(world[k].t) == 25 + k && !std::strcmp(info.name, world[k].name) && info.size == world[k].size &&
              info.id && !info.transient[0]);
     }
-    static_assert(kTableCount == 40, "25 tables, Matrix XIII's seven, Lily's two, the records' three, the hall "
-                                     "lobbies' two and gun mode's one");
+    static_assert(kTableCount == 45, "25 tables, Matrix XIII's seven, Lily's two, the records' three, the hall "
+                                     "lobbies' two, gun mode's one and Survival Protocol's five");
+    // Survival Protocol's five, last: each with its FStructParams' SizeOf in Ghidra on 26123051, an Id (UInt32) at
+    // +0x10 and no Transient property.
+    const struct {
+      Table t;
+      const char *name;
+      uint32_t size;
+    } sp[] = {{Table::boss, "BossChallengeTable", 0x100},
+              {Table::aeffect, "EventActorEffectTable", 0x50},
+              {Table::iaction, "EventItemActionTable", 0x48},
+              {Table::turntable, "TurntableSoundTable", 0x80},
+              {Table::phase, "ZonePhaseEventTable", 0xd8}};
+    for (size_t k = 0; k < 5; ++k) {
+      const TableInfo &info = table_info(sp[k].t);
+      assert(size_t(sp[k].t) == 40 + k && !std::strcmp(info.name, sp[k].name) && info.size == sp[k].size &&
+             info.id && !info.transient[0]);
+    }
     // Gun mode's one, last: RewardGroupTable, with an ID at +0x10 and no Transient field.
     assert(size_t(Table::reward) == 39 && !std::strcmp(table_info(Table::reward).name, "RewardGroupTable") &&
            table_info(Table::reward).size == 0x80 && table_info(Table::reward).id &&
@@ -1221,7 +1251,7 @@ int main() {
         else
           assert(g.list_field(add, x.at, x.kind) == x.text);
       }
-      const uint64_t donor = g.find(g.tables[size_t(r.table)], g.name(r.donor));
+      const uint64_t donor = r.donor ? g.find(g.tables[size_t(r.table)], g.name(r.donor)) : 0;
       if (shipped) {
         const Game::Put &p = g.puts[put++];
         assert(p.row == donor && !std::memcmp(g.mem.at(donor, info.size), p.block.data(), info.size));
@@ -1635,6 +1665,40 @@ int main() {
     const Answer b = hb.run(h, kBase, h.tables, h.block);
     assert(b.state == State::refused && b.why == Why::id && b.row == 1 && b.added == 1 && h.adds.size() == 1);
     assert(describe(kSboxion, b) == "sboxion rows refused Zone_SBO_Xion: ID 1000131 taken; 1/2 added");
+  }
+  {
+    // template_free_rows: a row with no template starts from InitializeStruct alone (no copy), its patches over the
+    // struct's defaults; a later row of the batch may take it as its template once AddRow put it in. A list of bytes
+    // (TEnumAsByte values) lands in the pool, one byte an item; a byte list item that is no number from 0 to 255
+    // refuses the row before AddRow.
+    static const Patch kPatches[] = {
+        {0x14, Kind::u8, 1, nullptr},           // PhaseEventType
+        {0x18, Kind::bytes, 0, "0|20|255"},     // ActiveEventType
+        {0x28, Kind::names, 0, "A_1|B"},        // ActiveEvent
+        {0xb0, Kind::name, 0, "Next_002"},      // NextPhaseEvent
+        {0x18, Kind::bytes, 0, "7"},            // ActiveEventType
+        {0xb8, Kind::f32, 3, nullptr},          // PhaseEventDelayTime
+        {0x18, Kind::bytes, 0, "3|256"},        // ActiveEventType: 256 is no byte
+    };
+    static const Row kRows[] = {{Table::phase, "T_Phase_001", nullptr, 900001, 0, 4},
+                                {Table::phase, "T_Phase_002", "T_Phase_001", 900002, 4, 2},
+                                {Table::phase, "T_Phase_003", "T_Phase_001", 900003, 6, 1}};
+    static const Batch kGood{"tphase", kRows, 2, kPatches}, kBad{"tphase", kRows, 3, kPatches};
+    Game g;
+    Builder b(kGood);
+    const Answer a = b.run(g, kBase, g.tables, g.block);
+    assert(a.state == State::rows && a.added == 2 && g.adds.size() == 2 && g.constructs == 2 && g.copies == 1);
+    verify(g, b, kGood, 0);
+    assert(g.list_field(g.adds[0], 0x18, Kind::bytes) == "0|20|255" &&
+           g.list_field(g.adds[1], 0x18, Kind::bytes) == "7" &&
+           g.list_field(g.adds[1], 0x28, Kind::names) == "A_1|B" && // Kept from the first row, its template.
+           g.name_text(Game::field<uint64_t>(g.adds[1], 0xb0)) == "Next_002" && g.adds[1].block[0x14] == 1);
+    for (size_t k = 0x1c; k < 0xd8; ++k) // The first row: the defaults where no patch wrote.
+      assert((k >= 0x18 && k < 0x38) || k == 0xb0 || (k > 0xb0 && k < 0xb8) || g.adds[0].block[k] == 0);
+    Game h;
+    Builder c(kBad);
+    const Answer d = c.run(h, kBase, h.tables, h.block);
+    assert(d.state == State::refused && d.why == Why::pool && d.row == 2 && d.added == 2 && h.adds.size() == 2);
   }
   {
     // teamshop_rows_build: the team shop's batch on its own Builder adds every row from its template with its patches

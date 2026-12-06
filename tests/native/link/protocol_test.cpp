@@ -1916,10 +1916,10 @@ int main() {
   // sbo lion's rows (batch 0), sbo gardener fight's (batch 1), sbo tendril fight's (batch 2), the Shock Bolt's
   // (batch 3), sbo mxiii's (batch 4), the Night Operation shop's (batch 5), Lily's signal's (batch 6), Matrix XIII's
   // mxspawn, mxenv, mxupper, mxmiddle, mxlower, mxnames, mxlily and mxrecords (batches 7 to 14) and the hall lobbies'
-  // halls (batch 15): one <Table>=0x<address> word for each table the batch writes, 1 to 40 of them, in any order, each
+  // halls (batch 15): one <Table>=0x<address> word for each table the batch writes, 1 to 45 of them, in any order, each
   // once (the others stay 0); the addresses in 1 to 16 hex digits of either case, plausible (user space, 8-aligned).
-  // The longest request Lua could write (all 40, %x, so 12 digits at most under plausible's bound) is 1287 bytes with
-  // its line end; the longest one parsed (16 digits each, 1447 bytes) fits the native part's read of its request file
+  // The longest request Lua could write (all 45, %x, so 12 digits at most under plausible's bound) is 1464 bytes with
+  // its line end; the longest one parsed (16 digits each, 1644 bytes) fits the native part's read of its request file
   // (kMaxRequestFile 2048, up from 1024 when the table list passed 27). Anything off is refused.
   const auto rows = [](const char *word, const std::vector<std::string> &words) {
     std::string text = std::string(word) + " rows";
@@ -1962,7 +1962,7 @@ int main() {
   Request mx = parse_request(mxiii(shuffled));
   assert(mx.command == Command::rows && mx.batch == 4 && mx.tables == li.tables);
   Request so = parse_request(shop(shuffled));
-  assert(so.command == Command::rows && so.batch == 5 && so.tables == li.tables && kLionTableCount == 40 &&
+  assert(so.command == Command::rows && so.batch == 5 && so.tables == li.tables && kLionTableCount == 45 &&
          li.tables[17] == 0x1f4a2b3c1100ull && li.tables[18] == 0x1f4a2b3c1200ull &&
          li.tables[19] == 0x1f4a2b3c1300ull && li.tables[24] == 0x1f4a2b3c1800ull &&
          li.tables[31] == 0x1f4a2b3c1f00ull);
@@ -2007,6 +2007,10 @@ int main() {
   assert(sx.command == Command::rows && sx.batch == 18 && sx.tables[37] != 0 && sx.tables[38] != 0 &&
          sx.tables[16] == 0 && !std::strcmp(kRowWords[18], "sboxion"));
   assert(!std::strcmp(kLionTables[37], "WorldTable") && !std::strcmp(kLionTables[38], "ZoneTable"));
+  // Survival Protocol's five tables (40 to 44), in rows/rows.h's Table order.
+  assert(!std::strcmp(kLionTables[40], "BossChallengeTable") && !std::strcmp(kLionTables[41], "EventActorEffectTable") &&
+         !std::strcmp(kLionTables[42], "EventItemActionTable") && !std::strcmp(kLionTables[43], "TurntableSoundTable") &&
+         !std::strcmp(kLionTables[44], "ZonePhaseEventTable"));
   assert(!std::strcmp(kLionTables[15], "ZoneCampTable") && !std::strcmp(kLionTables[16], "ZoneEnvSpawnTable") &&
          !std::strcmp(kLionTables[17], "ShopTable") && !std::strcmp(kLionTables[18], "ShopItemTable") &&
          !std::strcmp(kLionTables[19], "ZoneTriggerTable") && !std::strcmp(kLionTables[20], "QuestTable") &&
@@ -2020,14 +2024,14 @@ int main() {
   std::vector<std::string> tables_longest;
   for (size_t i = 0; i < kLionTableCount; ++i)
     tables_longest.push_back(std::string(kLionTables[i]) + "=0x7ffffffefff8");
-  assert(gardener(tables_longest).size() + 1 == 1287 &&
+  assert(gardener(tables_longest).size() + 1 == 1464 &&
          parse_request(gardener(tables_longest)).command == Command::rows);
   assert(parse_request(lion(tables_longest)).command == Command::rows);
   tables_longest[0] = "CharacterTable=0x00007ffffffefff8"; // Leading zeros Lua never writes: still parsed.
   assert(parse_request(lion(tables_longest)).command == Command::rows);
   for (std::string &w : tables_longest)
     w = w.substr(0, w.find('=')) + "=0x00007ffffffefff8";
-  assert(gardener(tables_longest).size() + 1 == 1447 && gardener(tables_longest).size() + 1 <= kMaxRequestFile &&
+  assert(gardener(tables_longest).size() + 1 == 1644 && gardener(tables_longest).size() + 1 <= kMaxRequestFile &&
          parse_request(gardener(tables_longest)).command == Command::rows);
   const auto with = [&words](size_t i, const std::string &w) {
     std::vector<std::string> v = words;
@@ -2046,8 +2050,8 @@ int main() {
          lone.tables[21] == 0);
   const Request short_one = parse_request(lion(one_short));
   assert(short_one.command == Command::rows && short_one.tables[31] == 0x1f4a2b3c1f00ull &&
-         short_one.tables[37] == 0x1f4a2b3c2500ull && short_one.tables[38] == 0x1f4a2b3c2600ull &&
-         short_one.tables[39] == 0);
+         short_one.tables[37] == 0x1f4a2b3c2500ull && short_one.tables[39] == 0x1f4a2b3c2700ull &&
+         short_one.tables[43] == 0x1f4a2b3c2b00ull && short_one.tables[44] == 0);
   std::vector<std::string> doubled = {words[3], words[7], words[3]};
   for (const std::string &bad :
        {lion(one_more), lion(with(1, words[0])), lion(doubled), signal({}) + " ",
