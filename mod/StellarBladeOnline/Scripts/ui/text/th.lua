@@ -133,8 +133,10 @@ return {
     ghost={failed='สร้างร่างจำลองไม่สำเร็จ 3 ครั้ง ดูสาเหตุใน UE4SS.log',away='%s อยู่ที่ %s ส่วนคุณอยู่ที่ %s',
         mods='%s ใช้ม็อดที่โหลดไม่ได้: %s ชุดบางส่วนจะดูต่างไป',
         aside='เกมแครชขณะใช้ไฟล์ม็อด %s จะไม่ใช้ไฟล์นี้จนกว่าจะสั่ง sbo cns reset'},
-    ue4ss={hook='HookBeginPlay ใน UE4SS-settings.ini เปิดอยู่ เกมอาจแครชเมื่อ EVE ปล่อยกล่อง ตั้งเป็น 0 ตาม UE4SS 1.3',
-        cache='bUseUObjectArrayCache ใน UE4SS-settings.ini เปิดอยู่ เกมอาจกระตุกหรือแครช ตั้งเป็น false ตาม UE4SS 1.3'},
+    ue4ss={hook='HookBeginPlay ใน UE4SS-settings.ini เปิดอยู่ เกมอาจแครชเมื่อ EVE ปล่อยกล่อง '
+            ..'ตั้งเป็น 0 ตาม SBO UE4SS 4.0',
+        cache='bUseUObjectArrayCache ใน UE4SS-settings.ini เปิดอยู่ เกมอาจกระตุกหรือแครช '
+            ..'ตั้งเป็น false ตาม SBO UE4SS 4.0'},
     weather={lock='สภาพอากาศและกลางวัน/กลางคืนยังคงเปิดอยู่ในเซสชัน Coop',
         toxic='พายุพิษ หลบเข้าใต้หลังคา',
         forecast='พยากรณ์อากาศ',

@@ -151,7 +151,7 @@ them (from the rows, not checked in game). These rows belong to zones that only 
   Antlions and a data drone in the game's spawn table). The second zone's waves and the fourth zone's chains come
   from the triggers above.
 - `sbo off` ends the wait for the rows. A travel the game already took goes on. At the title, the mod asks for the
-  rows again after `coop on`.
+  rows again after `sbo on`.
 
 ## The full map
 

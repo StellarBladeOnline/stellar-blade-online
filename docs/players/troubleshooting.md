@@ -498,8 +498,8 @@ after the rename, put the file back and post your `UE4SS.log`.
 Look in `UE4SS.log` for a `[SBO] UE4SS-settings.ini:` line. With `HookBeginPlay` on in
 `ue4ss/UE4SS-settings.ini`, the game can crash when EVE lets go of a movable crate; with `bUseUObjectArrayCache` on, it
 can stutter and crash at startup. Close the game, set `HookBeginPlay = 0` and `bUseUObjectArrayCache = false` (the
-Stellar Blade UE4SS 1.3 values), and start it again. The usual cause is another mod's `UE4SS-settings.ini` copied over
-the 1.3 one. See [INSTALL.md: Other mods](../../INSTALL.md#other-mods). `UE4SS-settings.ini not checked: <why>` means the
+values of SBO's UE4SS package), and start it again. The usual cause is another mod's `UE4SS-settings.ini` copied over
+SBO's. See [INSTALL.md: Other mods](../../INSTALL.md#other-mods). `UE4SS-settings.ini not checked: <why>` means the
 mod could not read the file, so check the two lines by hand.
 
 ### `<name>: error (logged once until the mod reloads; the other modules go on)`

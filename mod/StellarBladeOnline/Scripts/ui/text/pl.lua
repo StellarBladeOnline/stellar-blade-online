@@ -141,9 +141,9 @@ return {
         mods='%s nosi części z modów, których twoja gra nie może wczytać: %s. Widać je jako strój bazowy albo wcale.',
         aside='Ostatnio gra uległa awarii, gdy duch używał zasobu moda %s. Duch pomija go do sbo cns reset.'},
     ue4ss={hook='W UE4SS-settings.ini HookBeginPlay jest włączone: Stellar Blade może ulec awarii, gdy EVE puści '
-            ..'ruchomą skrzynię. Ustaw 0 (wartość z Stellar Blade UE4SS 1.3).',
+            ..'ruchomą skrzynię. Ustaw 0 (wartość z SBO UE4SS 4.0).',
         cache='W UE4SS-settings.ini bUseUObjectArrayCache jest włączone: może powodować przycięcia i awarie przy '
-            ..'starcie. Ustaw false (wartość z Stellar Blade UE4SS 1.3).'},
+            ..'starcie. Ustaw false (wartość z SBO UE4SS 4.0).'},
     weather={lock='Pogoda oraz dzień i noc pozostają włączone w sesji coop.',
         toxic='Toksyczna burza. Schowaj się pod dachem.',
         forecast='Prognoza pogody',

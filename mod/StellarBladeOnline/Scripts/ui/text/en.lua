@@ -151,9 +151,9 @@ return {
             ..'reset.'},
     -- UE4SS-settings.ini's notices (main.lua, core/ue4ss_settings.lua): HookBeginPlay or bUseUObjectArrayCache on.
     ue4ss={hook='In UE4SS-settings.ini, HookBeginPlay is on: Stellar Blade can crash when EVE lets go of a movable '
-            ..'crate. Set it to 0 (the Stellar Blade UE4SS 1.3 value).',
+            ..'crate. Set it to 0 (the SBO UE4SS 4.0 value).',
         cache='In UE4SS-settings.ini, bUseUObjectArrayCache is on: it can cause stutter and crashes at startup. Set it '
-            ..'to false (the Stellar Blade UE4SS 1.3 value).'},
+            ..'to false (the SBO UE4SS 4.0 value).'},
     -- The notice when a session starts with weather=off or daynight=off (world/weather/weather.lua): both stay on.
     -- toxic: the notice when a toxic storm starts where she is (world/weather/toxic/toxic.lua). forecast: the Online
     -- page's forecast section (world/weather/ui/forecast.lua): its header, the kinds and regions, a spell (kind, start,

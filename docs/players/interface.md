@@ -626,7 +626,7 @@ keeps working. Other scripts than the Latin one need the keyboard and the input 
   the game's memory, so it may hold lines of the session.
 - Key binds of other mods still run while you type.
 - The mod cannot tell when the game's console has the keyboard. During a session, the Enter that runs a console command
-  other than `coop ...` also opens the box a moment later. Press Esc to close it.
+  other than `sbo ...` also opens the box a moment later. Press Esc to close it.
 - If the on-screen UI stopped after an engine error (`UE4SS.log` says why), the box does not open
   (`The chat box is off (the UI stopped, see UE4SS.log).`), and your friend's lines show on the line above your EVE.
 

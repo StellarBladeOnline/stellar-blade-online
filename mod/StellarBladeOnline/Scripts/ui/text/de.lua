@@ -148,9 +148,9 @@ return {
         aside='Das Spiel ist zuletzt abgestürzt, während der Geist das Mod-Asset %s nutzte. Der Geist lässt es bis '
             ..'sbo cns reset weg.'},
     ue4ss={hook='In UE4SS-settings.ini ist HookBeginPlay an: Stellar Blade kann abstürzen, wenn EVE eine bewegliche '
-            ..'Kiste loslässt. Setz es auf 0 (der Wert von Stellar Blade UE4SS 1.3).',
+            ..'Kiste loslässt. Setz es auf 0 (der Wert von SBO UE4SS 4.0).',
         cache='In UE4SS-settings.ini ist bUseUObjectArrayCache an: Das kann Ruckler und Abstürze beim Start '
-            ..'verursachen. Setz es auf false (der Wert von Stellar Blade UE4SS 1.3).'},
+            ..'verursachen. Setz es auf false (der Wert von SBO UE4SS 4.0).'},
     weather={lock='Wetter und Tag/Nacht bleiben in einer Koop-Sitzung an.',
         toxic='Giftsturm. Geh unter ein Dach.',
         forecast='Wettervorhersage',

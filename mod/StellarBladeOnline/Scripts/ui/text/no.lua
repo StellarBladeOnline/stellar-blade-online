@@ -143,9 +143,9 @@ return {
         aside='Spillet krasjet sist mens spøkelset brukte mod-filen %s. Den holdes utenfor spøkelset til sbo cns '
             ..'reset.'},
     ue4ss={hook='I UE4SS-settings.ini er HookBeginPlay slått på: Stellar Blade kan krasje når EVE slipper en flyttbar '
-            ..'kasse. Sett den til 0 (verdien i Stellar Blade UE4SS 1.3).',
+            ..'kasse. Sett den til 0 (verdien i SBO UE4SS 4.0).',
         cache='I UE4SS-settings.ini er bUseUObjectArrayCache slått på: det kan gi hakking og krasj ved oppstart. Sett '
-            ..'den til false (verdien i Stellar Blade UE4SS 1.3).'},
+            ..'den til false (verdien i SBO UE4SS 4.0).'},
     weather={lock='Vær og dag/natt forblir på i en coop-økt.',
         toxic='Giftig storm. Søk ly under et tak.',
         forecast='Værmelding',

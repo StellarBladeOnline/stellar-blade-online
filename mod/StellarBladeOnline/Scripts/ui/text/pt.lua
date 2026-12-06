@@ -143,9 +143,9 @@ return {
         aside='Da última vez o jogo falhou enquanto o fantasma usava o recurso de mod %s. Fica fora do fantasma até '
             ..'sbo cns reset.'},
     ue4ss={hook='No UE4SS-settings.ini, HookBeginPlay está ativo: o Stellar Blade pode bloquear quando a EVE larga uma '
-            ..'caixa móvel. Define-o como 0 (o valor do Stellar Blade UE4SS 1.3).',
+            ..'caixa móvel. Define-o como 0 (o valor do SBO UE4SS 4.0).',
         cache='No UE4SS-settings.ini, bUseUObjectArrayCache está ativo: pode causar engasgos e bloqueios no arranque. '
-            ..'Define-o como false (o valor do Stellar Blade UE4SS 1.3).'},
+            ..'Define-o como false (o valor do SBO UE4SS 4.0).'},
     weather={lock='A meteorologia e o ciclo dia/noite ficam ativos numa sessão coop.',
         toxic='Tempestade tóxica. Abriga-te debaixo de um telhado.',
         forecast='Previsão do tempo',

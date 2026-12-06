@@ -1,12 +1,12 @@
 # SBO UE4SS
 
-Stellar Blade Online runs inside UE4SS. Today players install UE4SS themselves:
-[INSTALL.md](../../INSTALL.md#requirements) asks for the "Stellar Blade UE4SS 1.3" package from Nexus Mods (UE4SS v3.0.1
-Beta, git `08a0733`). SBO UE4SS is the package meant to replace it. It is the official UE4SS v4.0.0 release with SBO's
-build of `UE4SS.dll`, SBO's settings and the files of the player's Stellar Blade build. `python3 tools/install.py
---ue4ss` installs it. It stays an option until a game test confirms it. An install without `--ue4ss` writes no UE4SS
-file. [Building](building.md#ue4ss) gives the commands of `tools/ue4ss.py` and `tools/ue4ss_build.py` and what
-`install.py --ue4ss` backs up and removes.
+Stellar Blade Online runs inside UE4SS. Players install UE4SS themselves: [INSTALL.md](../../INSTALL.md#requirements)
+asks for SBO UE4SS, SBO's UE4SS 4.0 package on Nexus Mods (Stellar Blade mod 4200). It replaces the "Stellar Blade UE4SS
+1.3" package (UE4SS v3.0.1 Beta, git `08a0733`) that older versions asked for. It is the official UE4SS v4.0.0 release
+with SBO's build of `UE4SS.dll`, SBO's settings and the files of the player's Stellar Blade build. `python3
+tools/install.py --ue4ss` installs it from the repository. An install without `--ue4ss` writes no UE4SS file.
+[Building](building.md#ue4ss) gives the commands of `tools/ue4ss.py` and `tools/ue4ss_build.py` and what `install.py
+--ue4ss` backs up and removes.
 
 ## What the package holds
 
@@ -15,7 +15,7 @@ The paths are under the game's `SB/Binaries/Win64/`.
 | Path | Source | License |
 | --- | --- | --- |
 | `ue4ss/UE4SS.dll` | SBO's build of UE4SS v4.0.0 with one patch (see [UE4SS.dll](#ue4ssdll)). `tools/ue4ss.py` checks its SHA-256. The release's `UE4SS.dll` is not shipped | MIT, Copyright (c) 2022 Narknon. A modified build of UE4SS |
-| `dwmapi.dll`, `ue4ss/LICENSE`, `ue4ss/UE4SS_SDK_Backends/UE4SS.json`, `ue4ss/Mods/` | The UE4SS v4.0.0 release zip (https://github.com/UE4SS-RE/RE-UE4SS, tag `v4.0.0`, commit 30afe5ff, `UE4SS_v4.0.0.zip`). `tools/ue4ss.py` checks the zip's SHA-256. `Mods/mods.txt` loses the lines of the three mods left out. `install.py --ue4ss` writes it only where the player has none. The zip of `tools/ue4ss.py` leaves it out. Each mod the release's `mods.txt` turns on (BPML_GenericFunctions, BPModLoaderMod, ConsoleEnablerMod, Keybinds) gets an empty `enabled.txt`. ConsoleEnablerMod adds F10 and Tilde to the game's console keys: players type the `coop` commands in that console. The rest is unchanged | MIT, Copyright (c) 2022 Narknon |
+| `dwmapi.dll`, `ue4ss/LICENSE`, `ue4ss/UE4SS_SDK_Backends/UE4SS.json`, `ue4ss/Mods/` | The UE4SS v4.0.0 release zip (https://github.com/UE4SS-RE/RE-UE4SS, tag `v4.0.0`, commit 30afe5ff, `UE4SS_v4.0.0.zip`). `tools/ue4ss.py` checks the zip's SHA-256. `Mods/mods.txt` loses the lines of the three mods left out. `install.py --ue4ss` writes it only where the player has none. The zip of `tools/ue4ss.py` leaves it out. Each mod the release's `mods.txt` turns on (BPML_GenericFunctions, BPModLoaderMod, ConsoleEnablerMod, Keybinds) gets an empty `enabled.txt`. ConsoleEnablerMod adds F10 and Tilde to the game's console keys: players type the `sbo` commands in that console. The rest is unchanged | MIT, Copyright (c) 2022 Narknon |
 | `ue4ss/UE4SS-settings.ini` | The release's settings file with SBO's values, kept in this repository at `ue4ss/UE4SS-settings.ini`. Its header lists what changed | MIT. The lines that start with `; SBO:` are SBO's. The `[EngineVersionOverride]` 4.26 setting comes from Rev-OG-UwU's SB-UE4SS |
 | `ue4ss/UE4SS_Signatures/GNatives.lua`, `ue4ss/UE4SS_Signatures/GUObjectArray.lua`, `ue4ss/VTableLayout.ini` | The build's set. For build 26123051: Rev-OG-UwU's SB-UE4SS (https://github.com/Rev-OG-UwU/SB-UE4SS, commit a63c3f8e). The three files first appear in Chrisr0's RE-UE4SS (https://github.com/Chrisr0/RE-UE4SS, commit e6e59de9). Each file's header says what changed here | MIT, Copyright (c) 2022 Narknon |
 | `ue4ss/MemberVariableLayout.ini` | The build's set. SBO's own file: each value was read in Ghidra | SBO License |

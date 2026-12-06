@@ -143,9 +143,9 @@ return {
         aside='De game crashte de vorige keer terwijl de geest het mod-asset %s gebruikte. Het blijft weg tot sbo cns '
             ..'reset.'},
     ue4ss={hook='In UE4SS-settings.ini staat HookBeginPlay aan: Stellar Blade kan crashen als EVE een verplaatsbare '
-            ..'krat loslaat. Zet het op 0 (de waarde van Stellar Blade UE4SS 1.3).',
+            ..'krat loslaat. Zet het op 0 (de waarde van SBO UE4SS 4.0).',
         cache='In UE4SS-settings.ini staat bUseUObjectArrayCache aan: dat kan haperingen en crashes bij het starten '
-            ..'geven. Zet het op false (de waarde van Stellar Blade UE4SS 1.3).'},
+            ..'geven. Zet het op false (de waarde van SBO UE4SS 4.0).'},
     weather={lock='Weer en dag/nacht blijven aan in een coopsessie.',
         toxic='Giftige storm. Ga onder een dak staan.',
         forecast='Weerbericht',

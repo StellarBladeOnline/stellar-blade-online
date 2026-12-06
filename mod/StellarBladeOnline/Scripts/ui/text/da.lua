@@ -141,9 +141,9 @@ return {
         aside='Spillet gik ned sidst, mens spøgelset brugte mod-filen %s. Den holdes ude af spøgelset indtil sbo cns '
             ..'reset.'},
     ue4ss={hook='I UE4SS-settings.ini er HookBeginPlay slået til: Stellar Blade kan gå ned, når EVE slipper en flytbar '
-            ..'kasse. Sæt den til 0 (værdien i Stellar Blade UE4SS 1.3).',
+            ..'kasse. Sæt den til 0 (værdien i SBO UE4SS 4.0).',
         cache='I UE4SS-settings.ini er bUseUObjectArrayCache slået til: det kan give hak og nedbrud ved start. Sæt den '
-            ..'til false (værdien i Stellar Blade UE4SS 1.3).'},
+            ..'til false (værdien i SBO UE4SS 4.0).'},
     weather={lock='Vejr og dag/nat forbliver slået til i en coop-session.',
         toxic='Giftig storm. Søg ly under et tag.',
         forecast='Vejrudsigt',

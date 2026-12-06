@@ -50,7 +50,7 @@ key that hosts at once, set both `menu_key` and `host_key`.
 ## Console commands
 
 The console comes with ConsoleEnablerMod (see [INSTALL.md](../INSTALL.md#requirements)) and opens with F10 or `~`.
-Every command starts with `coop`. Each answer goes to `UE4SS.log` as a `[SBO] OK: ...` or
+Every command starts with `sbo`. Each answer goes to `UE4SS.log` as a `[SBO] OK: ...` or
 `[SBO] STOP: ...` line. An unknown command prints the usage line. In Online the words that change play, a
 setting or a rule are refused with a `STOP:` line.
 [Online locks the settings](players/settings.md#online-locks-the-settings) lists them.

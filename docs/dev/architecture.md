@@ -82,19 +82,19 @@ Both games run the same pipeline in both directions, so each player sees the oth
 | `main/boot.lua` | Loads the DLL and its entry points, starts the Steam link's Lua side, reads the settings, writes a new session token |
 | `main/base.lua` | What the runtime and the modules share: notices, words, `ask`, the coop save check, `riding()` and the plain values several files read (`chat_clock`, `at_title` and the rest) |
 | `main/loader.lua` | The module loader: each module's `wiring.lua` in list order, the stubs, the off line and its notice, the build steps, `view` and `get` (see [Modules and isolation](#modules-and-isolation)) |
-| `main/commands.lua` | `sbo ui` and `sbo off`, `sbo guide` and `sbo keys` from `ui/kit/commands.lua`, then `report` and `run`, which every `coop` word goes through |
+| `main/commands.lua` | `sbo ui` and `sbo off`, `sbo guide` and `sbo keys` from `ui/kit/commands.lua`, then `report` and `run`, which every `sbo` word goes through |
 | `main/ui.lua` | The UI kit, the guide and the menu (`ui/kit/menu.lua`), with each module's build steps between them in the kit's build order |
 | `main/input.lua` | The frame and pass timing line, the pad's events routed to the open screen, the pause menu's Online tab and its Online page (`ui/kit/online_page.lua`, built behind its own guard), the console command |
 | `main/frame.lua` | The frame loop: each module's frame work under `guarded()`, the UI's ticks and the pad's events |
 | `main/pass.lua` | The 250 ms loop, with the Steam link only: each module's pass work under `guarded()`, the link's notices and the off notices |
 | `main/keys.lua` | The key binds, with the Steam link only: the F-keys, Enter, the navigation keys, Esc and the mouse buttons (the navigation keys, Enter and Esc go to the Online page while it shows) |
 | `<module>/wiring.lua` | A module's manifest: the modules it reads later (`uses`), the `M` fields it sets (`exports`), its share of the startup (`new`) and its kit groups (`build`) |
-| `<module>/commands.lua` | A module's `coop` words: its `new` returns them and the loader adds them to `M.commands` |
-| `online/session/commands.lua` | The session's `coop` commands: `host` (the Create a session screen, or a host at once with a Who can join word), `invite`, `join` (a lobby id, a join code or a row of the session list), `list`, `leave`, `status`, `report`, `copy`, `mark`, `allow`, `deny`, `remove`, `mute`, `unmute`, `block`, `unblock` and `blocked` |
+| `<module>/commands.lua` | A module's `sbo` words: its `new` returns them and the loader adds them to `M.commands` |
+| `online/session/commands.lua` | The session's `sbo` commands: `host` (the Create a session screen, or a host at once with a Who can join word), `invite`, `join` (a lobby id, a join code or a row of the session list), `list`, `leave`, `status`, `report`, `copy`, `mark`, `allow`, `deny`, `remove`, `mute`, `unmute`, `block`, `unblock` and `blocked` |
 | `online/group/commands.lua` | `sbo revive test` and `sbo travel` |
 | `online/lobby/commands.lua` | `sbo match` and `sbo lobby`, with its own copy of `sbo join` for `sbo match join` |
 | `online/saves/commands.lua` | `sbo saves` and `sbo shortcut` |
-| `online/partner/commands.lua` | The ghost's `coop` commands: `puppet`, `basesuit`, `where`, `near`, `cns`, `look`, `loopback`, `record`, `replay` and `bench` ([Ghost bench](../online/partner-internals.md#ghost-bench)) |
+| `online/partner/commands.lua` | The ghost's `sbo` commands: `puppet`, `basesuit`, `where`, `near`, `cns`, `look`, `loopback`, `record`, `replay` and `bench` ([Ghost bench](../online/partner-internals.md#ghost-bench)) |
 | `online/photo/commands.lua` | `sbo freeze` |
 | `online/modes/nightop/commands.lua` | `sbo no`, `sbo nightop`, `sbo challenge` and `sbo recruiter`, with their coop save check |
 | `online/modes/race/commands.lua` | `sbo race`: the Doro look and probe, `sbo race match` ([Races in a match](../online/modes/race.md#races-in-a-match)) and the coop save check before `online/modes/race/run.lua`'s command |
@@ -133,7 +133,7 @@ Both games run the same pipeline in both directions, so each player sees the oth
 | `online/partner/hud.lua` | Your friend's card, marker and off-screen arrow |
 | `ui/kit/hud_parts.lua` | The maths that places your friend's marker and arrow, the distance, whether she is on your map and her gauges, with no engine call; the partner HUD, the kit, the race's HUD and the fight's notices read it |
 | `online/session/booth.lua` | The camp phone booths near EVE, for the coop line |
-| `ui/kit/menu.lua` | The SBO menu: draws its pages, takes its keys, runs its rows as `coop` commands, writes and applies settings |
+| `ui/kit/menu.lua` | The SBO menu: draws its pages, takes its keys, runs its rows as `sbo` commands, writes and applies settings |
 | `ui/kit/model.lua` | The menu's rows and settings, with no engine call |
 | `online/lobby/ui/lobby_model.lua` | The SBO lobby menu's rows, status and members by lobby state, and its settings screen's rows, with no engine call |
 | `online/lobby/ui/lobby.lua` | The SBO lobby menu and its settings screen drawn with Stellar Blade's own widget parts, the Leave question, the countdown and the waiting room's line |

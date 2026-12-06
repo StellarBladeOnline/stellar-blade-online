@@ -1,22 +1,23 @@
 # Installing Stellar Blade Online
 
-Stellar Blade Online is an experimental online mod for Stellar Blade on PC. Up to 4 players play together in an online
-session linked through Steam. A test lobby runs matches of up to 8 players. Its folder, its DLL and its zip keep its
-first name, StellarCoop. It runs inside UE4SS. These steps cover Windows and Linux with Proton; a Windows PC and a
-Linux PC have played together. The rest of the documentation is in
-[docs/](https://github.com/StellarBladeOnline/stellar-blade-online/tree/main/docs) in the repository.
+Stellar Blade Online (SBO) is an experimental online mod for Stellar Blade on PC. In Coop, up to 4 players play the
+story together in a session linked through Steam, on coop saves. A test lobby runs matches of up to 8 players. Online,
+the MMO behind the title menu's Online entry, is in development. SBO runs inside UE4SS. Its first name was StellarCoop:
+if your Mods folder still has a `StellarCoop` folder, see "From the StellarCoop folder" under "Update". These steps
+cover Windows and Linux with Proton; a Windows PC and a Linux PC have played together. The rest of the documentation is
+in [docs/](https://github.com/StellarBladeOnline/stellar-blade-online/tree/main/docs) in the repository.
 
 **Close the game before you copy, change or delete any mod file.**
 
 ## Requirements
 
 - Stellar Blade on Steam, game build 26123051. `sbo status` reports the build as `build=...` in `UE4SS.log`.
-- UE4SS, as packaged in "Stellar Blade UE4SS 1.3" (UE4SS v3.0.1 Beta, git `08a0733`). The first lines of
-  `UE4SS.log` show the version, for example `UE4SS - v3.0.1 Beta #0 - Git SHA #08a0733`.
-- Optional: ConsoleEnablerMod, which comes with that UE4SS package, for the `coop` console commands. The keys (see
-  "Keys and settings") work without it. It needs the line `ConsoleEnablerMod : 1` in `Mods/mods.txt`. SBO's own UE4SS
-  package (`--ue4ss` under "Install") includes ConsoleEnablerMod and starts it. In game, `F10` or `~` (tilde) opens
-  the console.
+- UE4SS 4.0, as packaged in SBO's UE4SS 4.0 package on Nexus Mods ([Stellar Blade mod
+  4200](https://www.nexusmods.com/stellarblade/mods/4200)): the official UE4SS v4.0.0 release with SBO's build of
+  `UE4SS.dll`, SBO's settings and the files of game build 26123051. [docs/dev/ue4ss.md](docs/dev/ue4ss.md) lists what it
+  holds. The first lines of `UE4SS.log` show the UE4SS version.
+- Optional: ConsoleEnablerMod, for the `sbo` console commands. The keys (see "Keys and settings") work without it.
+  SBO's UE4SS package includes ConsoleEnablerMod and starts it. In game, `F10` or `~` (tilde) opens the console.
 
 ## Find the folders
 
@@ -51,7 +52,7 @@ On Linux, you can build and install the mod from the Stellar Blade Online reposi
 `python3 tools/install.py`. Add `--game <Stellar Blade folder>` if the game is not in the script's default folder
 (`--help` shows it). The script first backs up the files it replaces into `~/SBO-install-backups`.
 
-`python3 tools/install.py --ue4ss` also installs SBO's own UE4SS package in place of the 1.3 package: the official UE4SS
+`python3 tools/install.py --ue4ss` also installs SBO's UE4SS package, built from the repository: the official UE4SS
 v4.0.0 with SBO's build of `UE4SS.dll`, Stellar Blade Online's settings and the files of your game build. Build that DLL
 first with `python3 tools/ue4ss_build.py` (see [docs/dev/building.md](docs/dev/building.md#ue4ssdll)). A build with that
 tool does not pass the check yet: its bytes differ from the pinned build
@@ -93,7 +94,7 @@ In a match lobby, the host's game refuses a player on another protocol, and Sear
 another version.
 
 1. Close the game.
-2. From the old `Mods/StellarBladeOnline` folder, copy out what you want to keep: `sbo-settings.txt` if you changed a
+2. From the `Mods/StellarBladeOnline` folder, copy out what you want to keep: `sbo-settings.txt` if you changed a
    setting, by hand or in the menu's Options, `sbo-guide.txt` (without it the guide opens again), `sbo-records.txt`
    for your best challenge runs, every `sbo-night-*.txt` (your Night Operation shop points, which no save holds), every
    `sbo-gift-*.txt` (your `sbo gift` mailbox: gifts that wait for you, gifts you sent that wait for an answer and
@@ -101,7 +102,7 @@ another version.
    `sbo-tracks.txt` (the names of your tracks that a match lobby may offer), every `sbo-bike-<steamid>-*.txt` (where
    your parked bike stands for each save), `sbo-blocked.txt` (your block list) and any log you still want to send.
    The zip has no `sbo-settings.txt`; when the file is missing, the mod writes the defaults again.
-3. Delete the old `StellarCoop` folder, so that no file of the old version remains.
+3. Delete the `Mods/StellarBladeOnline` folder, so that no file of the old version remains.
 4. Install the new zip with install steps 2 to 4, and put the `sbo-*.txt` files from step 2 back into the new folder.
    A file from version 0.2 says `shared_enemies=off`: shared enemies stay off until you turn them on in
    Options > Combat. In a file written by 0.5.0-beta.1 to 0.10.0, the settings that it says are off by default (the
@@ -112,11 +113,29 @@ another version.
    [docs/players/settings.md](docs/players/settings.md#sbo-settingstxt)).
 5. Do install step 5, with your status key if you changed it.
 
+### From the StellarCoop folder
+
+Versions before the rename install into `Mods/StellarCoop`, with `StellarCoop.dll` and `coop-*.txt` files. The two
+folders must never load together. At its first start the new version copies your files from `Mods/StellarCoop` into
+its own folder under their new names (`coop-settings.txt` becomes `sbo-settings.txt`, and so on), so keep the old folder
+for that one start:
+
+1. Close the game.
+2. Delete `Mods/StellarCoop/enabled.txt`. If `Mods/mods.txt` has a `StellarCoop` line, remove it.
+3. Install the new zip with install steps 2 to 4.
+4. Start the game once. Your settings, block list, records, closet, bike places and the other files
+   of the old folder are now in `Mods/StellarBladeOnline`. The old files stay where they were.
+5. Close the game and delete the `Mods/StellarCoop` folder.
+
+While `Mods/StellarCoop/enabled.txt` exists, `UE4SS.log` has a line that starts with `[SBO] STOP:` and names the old
+folder. `python3 tools/install.py` does these steps itself: it copies the old folder's files, backs the folder up into
+`~/SBO-install-backups`, removes it and renames its `mods.txt` line.
+
 ## Other mods
 
-UE4SS reads its settings from `ue4ss/UE4SS-settings.ini`. The file in the Stellar Blade UE4SS 1.3 package has
+UE4SS reads its settings from `ue4ss/UE4SS-settings.ini`. The file in SBO's UE4SS package has
 `HookBeginPlay = 0` and `bUseUObjectArrayCache = false`. The Custom Nanosuit System (CNS) mod comes with its own
-`UE4SS-settings.ini`. Do not copy it over the 1.3 file. With `HookBeginPlay = 1`, the game can crash when EVE lets go
+`UE4SS-settings.ini`. Do not copy it over SBO's file. With `HookBeginPlay = 1`, the game can crash when EVE lets go
 of a movable crate, and `bUseUObjectArrayCache = true` can cause stutter and crashes at startup. If you already copied
 it, close the game and set those two lines back to `HookBeginPlay = 0` and `bUseUObjectArrayCache = false`.
 
@@ -223,11 +242,11 @@ or Ctrl+R) and builds the ghost again; `sbo-settings.txt` does not change. `sbo 
 
 ## Turn the mod off or on
 
-- Off: close the game and delete `Mods/StellarBladeOnline/enabled.txt`. If `Mods/mods.txt` has a `StellarCoop` line, set
-  it to `StellarBladeOnline : 0` too. SBO's paks in `SB/Content/Paks/~mods` stay installed, so the game still loads
-  them. To remove them too, see "Uninstall" below.
+- Off: close the game and delete `Mods/StellarBladeOnline/enabled.txt`. If `Mods/mods.txt` has a `StellarBladeOnline`
+  line, set it to `StellarBladeOnline : 0` too. SBO's paks in `SB/Content/Paks/~mods` stay installed, so the game still
+  loads them. To remove them too, see "Uninstall" below.
 - On again: close the game and create an empty file named `enabled.txt` in `Mods/StellarBladeOnline/`. If you changed
-  the `StellarCoop` line in `mods.txt`, set it back to `StellarBladeOnline : 1`.
+  the `StellarBladeOnline` line in `mods.txt`, set it back to `StellarBladeOnline : 1`.
 - Uninstall: see "Uninstall" below.
 
 ## Saves and Steam Cloud
@@ -369,10 +388,10 @@ game closed, and named on one line of `StellarCoopSlot.txt` (UTF-8) in the same 
 `SHA256SUMS.txt` lists the SHA-256 sum of every other file in the folder, including `INSTALL.md`, `LICENSE`, `NOTICE`,
 `EXCLUDED-PARTIES.md` and `CHANGELOG.md`.
 
-- Linux: in the `StellarCoop` folder, run `sha256sum -c SHA256SUMS.txt`. Every file must pass (`OK`, or the same word in
-  your language). A mismatch ends with a warning.
-- Windows: in PowerShell, in the `StellarCoop` folder, run `Get-FileHash <file> -Algorithm SHA256` for each file, for
-  example `Get-FileHash StellarBladeOnline.dll -Algorithm SHA256`. The hash must match that file's line of
+- Linux: in the `StellarBladeOnline` folder, run `sha256sum -c SHA256SUMS.txt`. Every file must pass (`OK`, or the same
+  word in your language). A mismatch ends with a warning.
+- Windows: in PowerShell, in the `StellarBladeOnline` folder, run `Get-FileHash <file> -Algorithm SHA256` for each file,
+  for example `Get-FileHash StellarBladeOnline.dll -Algorithm SHA256`. The hash must match that file's line of
   `SHA256SUMS.txt` (upper or lower case does not matter). Check at least `StellarBladeOnline.dll` and `CHANGELOG.md`.
 
 The build is reproducible: `python3 tools/install.py --zip` on a commit, with clang-cl 23.1.3, xwin's Windows SDK
@@ -391,19 +410,19 @@ Security, Protection history. Without the DLL the Steam link does not start, and
 Close the game first.
 
 - Installed from the zip (Windows or Linux): delete the `Mods/StellarBladeOnline` folder. It holds the logs,
-  `sbo-settings.txt`, `sbo-guide.txt`, `sbo-records.txt`, the Night Operation shop points (`sbo-night-*.txt`), the
-  `sbo gift` mailbox (`sbo-gift-*.txt`), the Doro race tracks (`sbo-track-*.txt` and `sbo-tracks.txt`), the
-  places of your parked bike (`sbo-bike-<steamid>-*.txt`) and the block list (`sbo-blocked.txt`), so first copy out
-  what you want to keep. If you added a `StellarCoop` line to `Mods/mods.txt`, remove that line. Then delete SBO's
-  paks from `SB/Content/Paks/~mods`: the `.pak`, `.ucas` and `.utoc` files of `zSBO_Characters_P`, `zSBO_Xion`,
-  `zSBO_Lobby`, `zSBO_BikeKit_P` and `zNGMSpike_P`. Also delete the `SBORealm` folder there, which holds the three `zSBO_Realm_P`
+  `sbo-settings.txt`, `sbo-guide.txt`, `sbo-records.txt`, the Night Operation shop points (`sbo-night-*.txt`), the `sbo
+  gift` mailbox (`sbo-gift-*.txt`), the Doro race tracks (`sbo-track-*.txt` and `sbo-tracks.txt`), the places of your
+  parked bike (`sbo-bike-<steamid>-*.txt`) and the block list (`sbo-blocked.txt`), so first copy out what you want to
+  keep. If you added a `StellarBladeOnline` line to `Mods/mods.txt`, remove that line. Then delete SBO's paks from
+  `SB/Content/Paks/~mods`: the `.pak`, `.ucas` and `.utoc` files of `zSBO_Characters_P`, `zSBO_Xion`, `zSBO_Lobby`,
+  `zSBO_BikeKit_P` and `zNGMSpike_P`. Also delete the `SBORealm` folder there, which holds the three `zSBO_Realm_P`
   files.
 - Installed with `tools/install.py` (Linux), from the Stellar Blade Online repository:
   `python3 tools/install.py --uninstall` (add `--dry-run` first to see what it would do, and
   `--game <Stellar Blade folder>` if the game is not in the script's default folder). It backs up the whole folder into
   `~/SBO-install-backups`, then removes it. It backs up and removes SBO's paks listed above the same way. It
   removes only a folder it installed (one with `install-manifest.txt`); delete a folder copied from the zip by hand,
-  as above. It never edits `mods.txt`. It reports a line there that still names StellarCoop, for you to remove.
+  as above. It never edits `mods.txt`. It reports a line there that still names StellarBladeOnline, for you to remove.
 
 Your saves stay, and so do the coop copies, `StellarCoopSaves.txt`, the shared quests' records
 (`StellarCoopQuests0N.txt`), a shortcut save's mark (`StellarCoopShortcut04.txt`), the backups in `SBOBackups`

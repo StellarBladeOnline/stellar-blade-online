@@ -144,9 +144,9 @@ return {
         aside="L'ultima volta il gioco è andato in crash mentre il fantasma usava l'asset della mod %s. Resta escluso "
             .."fino a sbo cns reset."},
     ue4ss={hook='In UE4SS-settings.ini, HookBeginPlay è attivo: Stellar Blade può andare in crash quando EVE lascia '
-            ..'una cassa mobile. Impostalo su 0 (il valore di Stellar Blade UE4SS 1.3).',
+            ..'una cassa mobile. Impostalo su 0 (il valore di SBO UE4SS 4.0).',
         cache="In UE4SS-settings.ini, bUseUObjectArrayCache è attivo: può causare scatti e crash all'avvio. Impostalo "
-            .."su false (il valore di Stellar Blade UE4SS 1.3)."},
+            .."su false (il valore di SBO UE4SS 4.0)."},
     weather={lock='Meteo e ciclo giorno/notte restano attivi in una sessione coop.',
         toxic='Tempesta tossica. Mettiti al riparo sotto un tetto.',
         forecast='Previsioni meteo',

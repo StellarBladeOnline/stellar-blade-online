@@ -133,10 +133,10 @@ return {
     ghost={failed='ゴーストの生成に3回失敗しました。理由はUE4SS.logにあります。',away='%sは%sにいます（自分は%s）。',
         mods='%sの衣装に、読み込めないMODのパーツがあります：%s。基本スーツで表示するか、省きます。',
         aside='前回、ゴーストがMODアセット%sを使用中にゲームがクラッシュしました。sbo cns resetまでゴーストから外します。'},
-    ue4ss={hook='UE4SS-settings.iniのHookBeginPlayがオンです。EVEが動かせる箱を放すとクラッシュすることがあります。0にしてください（Stellar Blade UE4SS '
-            ..'1.3の値）。',
-        cache='UE4SS-settings.iniのbUseUObjectArrayCacheがオンです。カクつきや起動時のクラッシュの原因になります。falseにしてください（Stellar Blade UE4SS '
-            ..'1.3の値）。'},
+    ue4ss={hook='UE4SS-settings.iniのHookBeginPlayがオンです。EVEが動かせる箱を放すとクラッシュすることがあります。0にしてください（SBO UE4SS '
+            ..'4.0の値）。',
+        cache='UE4SS-settings.iniのbUseUObjectArrayCacheがオンです。カクつきや起動時のクラッシュの原因になります。falseにしてください（SBO UE4SS '
+            ..'4.0の値）。'},
     weather={lock='協力プレイセッション中は天候と昼夜がオンのままです。',
         toxic='有毒な嵐です。屋根の下に入ってください。',
         forecast='天気予報',

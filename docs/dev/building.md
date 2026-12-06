@@ -194,7 +194,7 @@ folder. The package holds:
 - the release's `dwmapi.dll` and `ue4ss/` folder, without its `UE4SS.dll`, without its settings file and without the
   three example mods that change the game (CheatManagerEnablerMod, ConsoleCommandsMod and SplitScreenMod). Their
   lines leave `Mods/mods.txt` too. The release's ConsoleEnablerMod stays: it adds F10 and Tilde to the game's console
-  keys, where players type the `coop` commands;
+  keys, where players type the `sbo` commands;
 - `ue4ss/UE4SS-settings.ini` from this repository;
 - the files of `ue4ss/builds/<TimeDateStamp>-<SizeOfImage>/` for the executable's PE header, without the set's
   `README.md`;

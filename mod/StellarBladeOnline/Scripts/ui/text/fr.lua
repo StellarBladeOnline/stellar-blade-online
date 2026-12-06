@@ -144,9 +144,9 @@ return {
         aside="Le jeu a planté la dernière fois pendant que le fantôme utilisait l'asset de mod %s. Il reste retiré du "
             .."fantôme jusqu'à sbo cns reset."},
     ue4ss={hook='Dans UE4SS-settings.ini, HookBeginPlay est activé : Stellar Blade peut planter quand EVE lâche une '
-            ..'caisse mobile. Réglez-le sur 0 (valeur de Stellar Blade UE4SS 1.3).',
+            ..'caisse mobile. Réglez-le sur 0 (valeur de SBO UE4SS 4.0).',
         cache='Dans UE4SS-settings.ini, bUseUObjectArrayCache est activé : saccades et plantages possibles au '
-            ..'démarrage. Réglez-le sur false (valeur de Stellar Blade UE4SS 1.3).'},
+            ..'démarrage. Réglez-le sur false (valeur de SBO UE4SS 4.0).'},
     weather={lock='La météo et le cycle jour/nuit restent actifs en session coop.',
         toxic='Tempête toxique. Mettez-vous à l\'abri sous un toit.',
         forecast='Prévisions météo',

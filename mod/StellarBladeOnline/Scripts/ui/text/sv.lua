@@ -139,9 +139,9 @@ return {
         aside='Spelet kraschade senast medan spöket använde mod-filen %s. Den hålls borta från spöket tills sbo cns '
             ..'reset.'},
     ue4ss={hook='I UE4SS-settings.ini är HookBeginPlay på: Stellar Blade kan krascha när EVE släpper en flyttbar låda. '
-            ..'Sätt den till 0 (värdet i Stellar Blade UE4SS 1.3).',
+            ..'Sätt den till 0 (värdet i SBO UE4SS 4.0).',
         cache='I UE4SS-settings.ini är bUseUObjectArrayCache på: det kan ge hack och krascher vid start. Sätt den till '
-            ..'false (värdet i Stellar Blade UE4SS 1.3).'},
+            ..'false (värdet i SBO UE4SS 4.0).'},
     weather={lock='Väder och dag/natt förblir på i en coop-session.',
         toxic='Giftig storm. Ta skydd under ett tak.',
         forecast='Väderprognos',

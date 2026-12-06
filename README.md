@@ -27,7 +27,7 @@ The mod was called StellarCoop until October 2026. Its folder is now `Mods/Stell
 
 ## Install
 
-1. Install UE4SS for Stellar Blade ("Stellar Blade UE4SS 1.3").
+1. Install UE4SS 4.0: SBO's UE4SS 4.0 package on [Nexus Mods](https://www.nexusmods.com/stellarblade/mods/4200).
 2. Download `StellarBladeOnline-<version>.zip` from the
    [Releases](https://github.com/StellarBladeOnline/stellar-blade-online/releases) page and unzip it into the game folder. The
    zip holds `SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/`, so the mod lands in the Mods folder.
@@ -160,10 +160,10 @@ features; Matrix XIII and Lily's signal have their own pages.
 | Requirement | Details |
 | --- | --- |
 | Game | Stellar Blade on Steam (PC), game build 26123051. [INSTALL.md: Update](INSTALL.md#update) says how to stop Steam from updating the game in the background. |
-| UE4SS | v3.0.1 Beta, as packaged in "Stellar Blade UE4SS 1.3". |
+| UE4SS | UE4SS 4.0, as packaged in SBO's UE4SS 4.0 package on [Nexus Mods](https://www.nexusmods.com/stellarblade/mods/4200) (Stellar Blade mod 4200). |
 | System | Windows, or Linux with Proton (Steam Deck included). |
-| Console | Optional: ConsoleEnablerMod (in that UE4SS package) for the `coop` console commands. The keys work without it. |
-| Playing together | The same game build and the same link protocol: 35 in this version, which does not link with 0.12.1 (protocol 29) or older versions. |
+| Console | Optional: ConsoleEnablerMod (in that UE4SS package) for the `sbo` console commands. The keys work without it. |
+| Playing together | The same game build and the same link protocol: 36 in this version, which does not link with 0.12.1 (protocol 29) or older versions. |
 
 ## Documentation
 
@@ -172,7 +172,7 @@ features; Matrix XIII and Lily's signal have their own pages.
 | [Install](INSTALL.md) | Install, update and uninstall on Windows, Linux and Steam Deck |
 | [Playing with a friend](docs/players/playing-with-a-friend.md) | Hosting, joining, join codes and the coop saves |
 | [SBO lobby and matches](docs/online/lobby.md) | The recruiter's Join, the lobby menu, match lobbies of up to 8 players, the hall lobbies, the PvP test |
-| [Keys and commands](docs/usage.md) | Every key and `coop` console command, and the F6 and `sbo status` lines |
+| [Keys and commands](docs/usage.md) | Every key and `sbo` console command, and the F6 and `sbo status` lines |
 | [Features and test status](docs/features.md) | What the features do and when each was tested |
 | [Troubleshooting](docs/players/troubleshooting.md) | Common problems and which logs to send |
 | [Building](docs/dev/building.md) | Building from source: the toolchain, `tools/install.py` and releases |

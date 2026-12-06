@@ -59,7 +59,7 @@ The table assumes a walkable map with one arrival point, reached by URL warp as 
 | 6 | The persistent level, the container written with retoc, its checks | No |
 | 7 | `data/<map>.json` and its generator, which writes `<map>_rows.h` and the Lua rows | No |
 | 8 | The world row and the zone row, with free IDs and names | No |
-| 9 | The module: title batch, read-back, pak gate, travel, its `coop` command, tests | No |
+| 9 | The module: title batch, read-back, pak gate, travel, its `sbo` command, tests | No |
 | 10 | Names on screen, as `native/src/game/camp_text.h` adds Matrix XIII's | No; it edits the shared `game/` folder |
 | 11 | The install: `tools/install.py --pak` copies the hall lobby pak only | No; it edits a shared tool |
 | 12 | One game test: arrival, floor, zone entry, save, leave | The game, not the editor |

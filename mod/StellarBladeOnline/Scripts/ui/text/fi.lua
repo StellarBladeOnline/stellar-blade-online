@@ -142,9 +142,9 @@ return {
         aside='Peli kaatui viimeksi, kun haamu käytti modin tiedostoa %s. Se jää pois haamusta, kunnes annat komennon '
             ..'sbo cns reset.'},
     ue4ss={hook='UE4SS-settings.ini: HookBeginPlay on päällä. Stellar Blade voi kaatua, kun EVE päästää irti '
-            ..'siirrettävästä laatikosta. Aseta arvoksi 0 (Stellar Blade UE4SS 1.3:n arvo).',
+            ..'siirrettävästä laatikosta. Aseta arvoksi 0 (SBO UE4SS 4.0:n arvo).',
         cache='UE4SS-settings.ini: bUseUObjectArrayCache on päällä. Se voi aiheuttaa nykimistä ja kaatumisia '
-            ..'käynnistyksessä. Aseta arvoksi false (Stellar Blade UE4SS 1.3:n arvo).'},
+            ..'käynnistyksessä. Aseta arvoksi false (SBO UE4SS 4.0:n arvo).'},
     weather={lock='Sää ja vuorokausirytmi pysyvät päällä coop-istunnossa.',
         toxic='Myrkkymyrsky. Mene katon alle.',
         forecast='Sääennuste',

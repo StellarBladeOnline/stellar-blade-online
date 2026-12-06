@@ -143,9 +143,9 @@ return {
         aside='Oyun geçen sefer hayalet %s mod dosyasını kullanırken çöktü. sbo cns reset yapılana kadar hayalette '
             ..'kullanılmaz.'},
     ue4ss={hook='UE4SS-settings.ini içinde HookBeginPlay açık: EVE hareketli bir sandığı bıraktığında Stellar Blade '
-            ..'çökebilir. 0 yapın (Stellar Blade UE4SS 1.3 değeri).',
+            ..'çökebilir. 0 yapın (SBO UE4SS 4.0 değeri).',
         cache='UE4SS-settings.ini içinde bUseUObjectArrayCache açık: takılmalara ve açılışta çökmelere yol açabilir. '
-            ..'false yapın (Stellar Blade UE4SS 1.3 değeri).'},
+            ..'false yapın (SBO UE4SS 4.0 değeri).'},
     weather={lock='Coop oturumunda hava durumu ve gündüz/gece açık kalır.',
         toxic='Zehirli fırtına. Bir çatının altına geç.',
         forecast='Hava tahmini',

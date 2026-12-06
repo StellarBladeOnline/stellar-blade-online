@@ -130,10 +130,10 @@ return {
     ghost={failed='고스트 생성에 3번 실패했습니다. 이유는 UE4SS.log에 있습니다.',away='%s 위치: %s, 내 위치: %s.',
         mods='%s 의상에 불러올 수 없는 모드 부품이 있습니다: %s. 기본 슈트로 보이거나 빠집니다.',
         aside='지난번에 고스트가 모드 에셋 %s을(를) 사용하는 중 게임이 충돌했습니다. sbo cns reset 전까지 고스트에서 뺍니다.'},
-    ue4ss={hook='UE4SS-settings.ini의 HookBeginPlay가 켜져 있습니다. EVE가 움직이는 상자를 놓으면 게임이 튕길 수 있습니다. 0으로 바꾸세요(Stellar Blade '
-            ..'UE4SS 1.3 값).',
-        cache='UE4SS-settings.ini의 bUseUObjectArrayCache가 켜져 있습니다. 끊김이나 시작 시 튕김이 생길 수 있습니다. false로 바꾸세요(Stellar Blade '
-            ..'UE4SS 1.3 값).'},
+    ue4ss={hook='UE4SS-settings.ini의 HookBeginPlay가 켜져 있습니다. EVE가 움직이는 상자를 놓으면 게임이 튕길 수 있습니다. 0으로 바꾸세요(SBO '
+            ..'UE4SS 4.0 값).',
+        cache='UE4SS-settings.ini의 bUseUObjectArrayCache가 켜져 있습니다. 끊김이나 시작 시 튕김이 생길 수 있습니다. false로 바꾸세요(SBO '
+            ..'UE4SS 4.0 값).'},
     weather={lock='코옵 세션에서는 날씨와 낮/밤이 켜진 상태로 유지됩니다.',
         toxic='독성 폭풍입니다. 지붕 아래로 피하세요.',
         forecast='일기 예보',
