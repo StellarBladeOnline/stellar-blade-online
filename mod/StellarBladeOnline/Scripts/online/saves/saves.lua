@@ -19,7 +19,8 @@
 -- kit's input; main.lua's binds hand it up, down, select, back and a left click, and an XInput pad's D-pad, left stick,
 -- A and B through the native part), a shade over the whole screen takes the mouse so no click reaches the title menu
 -- under it, and the game's input comes back 150 ms after it closes. While the game uses the coop copies (saves=coop),
--- a COOP SAVES badge shows at the top right of the title screen, whatever auto_coop_save says. On another game build
+-- a COOP SAVES badge shows at the top right of the title screen, whatever auto_coop_save says, except in Online
+-- (main/base.lua's M.online(): the title's Online flow open runs on the Online save). On another game build
 -- (a game update) the coop saves are off: with ask or always, a notice says so once a Lua load at the title. A
 -- friend's invite accepted at the title waits for a save (the link's held invite): the question's first line says so,
 -- and once a visit it asks again when such an invite comes after an answer without coop. With a manual coop slot
@@ -48,7 +49,8 @@ end
 -- o: {kit=ui.kit.kit's, link=, settings= (main.lua's, changed in place: auto_coop_save, ui_language),
 -- theme=ui.THEME, say=function(text,en) (a notice, en: the same in English), log=function(line),
 -- exists=function(path) and env=function(name) (io.open's and os.getenv's unless said: the tests' fakes),
--- wait=function() -> true while the question waits (the guide's waiting), or nil}.
+-- wait=function() -> true while the question waits (the guide's waiting), or nil, online=function() -> true in
+-- Online (no badge then), or nil}.
 function Saves.new(o)
     local kit,link,settings,log=o.kit,o.link,o.settings,o.log
     local has,env=o.exists or exists,o.env or os.getenv
@@ -199,7 +201,7 @@ function Saves.new(o)
         if open and invited then reasked=true end -- Its line drawn in the open question: seen, no second ask.
         -- The badge: shown or hidden on change; its word set at each slow (the kit sets it on change only, and a root
         -- built again shows it).
-        local badge=(title and not world and info.saves=='coop')==true
+        local badge=(title and not world and info.saves=='coop' and not (o.online and o.online()))==true
         if badge~=badged then
             badged=badge
             kit.show('badge',badge)
