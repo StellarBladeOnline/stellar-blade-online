@@ -1629,6 +1629,11 @@ return run('page', {
         end
         Fits.PACKS = {h1 = body('Horsen nude', {Body = 'horsen', Primary = true, Pack = 'Horsen'}),
             h0 = body('Ayane', {Body = 'horsen', Pack = 'Ayane'}), m = body('Muse', {Body = 'muse', Pack = 'Muse'})}
+        -- (A part of another outfit for each: Schizo 6 Dec 2026, a body with nothing to mix is not listed.)
+        for fam, id in pairs({horsen = 'ht', muse = 'mt'}) do
+            Fits.PACKS[id] = suit(fam .. ' top')
+            Fits.PACKS[id].Body, Fits.PACKS[id].Role, Fits.PACKS[id].Pieces = fam, 'parts', {{Slot = 'Chest', Name = 'Top'}}
+        end
         for k, v in pairs(packs) do Fits.PACKS[k] = v end
         local good, why = pcall(function()
             local p, s, _, _, _, _, R = on_button({}, 'mix')
@@ -1671,7 +1676,12 @@ return run('page', {
             return f
         end
         Fits.PACKS = {h1 = body('Horsen nude', 'Horsen'), h0 = body('Ayane', 'Ayane'),
-            gl = (function() local f = suit('GL'); f.Pieces = {{Slot = 'Gloves', Name = 'GL'}}; return f end)()}
+            gl = (function() local f = suit('GL'); f.Pieces = {{Slot = 'Gloves', Name = 'GL'}}; return f end)(),
+            -- (A part of another outfit for both: Schizo 6 Dec 2026, a body with nothing to mix is not listed.)
+            hg = (function()
+                local f = suit('HG'); f.Body, f.Role, f.Pieces = 'horsen', 'parts', {{Slot = 'Gloves', Name = 'HG'}}
+                return f
+            end)()}
         for k, v in pairs(packs) do Fits.PACKS[k] = v end
         local good, why = pcall(function()
             local p, s, _, _, _, _, R = on_button({}, 'mix')
@@ -1710,7 +1720,13 @@ return run('page', {
             f.Body, f.Role, f.Skin, f.Pack = fam, 'body', {[0] = {'TorsoUpper'}}, name
             return f
         end
-        Fits.PACKS = {r = body('Ripped', 'ripped'), m = body('Muse', 'muse')}
+        -- (A part of another outfit for each: Schizo 6 Dec 2026, a body with nothing to mix is not listed.)
+        local function top(fam)
+            local f = suit(fam .. ' top')
+            f.Body, f.Role, f.Pieces = fam, 'parts', {{Slot = 'Chest', Name = 'Top'}}
+            return f
+        end
+        Fits.PACKS = {r = body('Ripped', 'ripped'), m = body('Muse', 'muse'), rt = top('ripped'), mt = top('muse')}
         for k, v in pairs(packs) do Fits.PACKS[k] = v end
         local good, why = pcall(function()
             local p, s, _, _, _, _, R = on_button({}, 'mix')

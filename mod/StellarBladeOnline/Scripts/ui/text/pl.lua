@@ -507,9 +507,12 @@ return {
             save_look='Zapisz obecny wygląd',save_look_line='Zapisuje cały wygląd EVE jako nowy zestaw.',
             load='Wczytaj',overwrite='Nadpisz obecnym wyglądem',
             overwrite_ask='Nadpisać %s obecnym wyglądem?',missing='Brakujące elementy',load_failed='Ten zestaw nie został wczytany. Przyczyna jest w UE4SS.log.',
-            -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
             parts='%s · części: %d',
             part='%s · części: %d',
+            -- A Base Body family row: the bodies it lists (plural, singular).
+            bodies='%s · ciała: %d',
+            body='%s · ciała: %d',
             no_base='Bez ciała bazowego',
             tiles={title='Garderoba',presets='Zapisz i wczytaj cały wygląd EVE.',head='Zmień twarz, oczy, piercing i akcesoria EVE na dowolnym ciele.',weapons='Dostosowywanie broni pojawi się w późniejszej wersji.',mix='Noś razem elementy z różnych strojów. W becie.'},
             hints={tab='Obszar',sub='Kategoria',colour='Kolor i opcje',colour_short='Dostosuj',camera='Kamera/Oświetlenie',pan='Ruch/Wysokość',light='Światło',bright='Jasność',reset='Reset',leave='Wyjście',sort='Sortuj: %s',

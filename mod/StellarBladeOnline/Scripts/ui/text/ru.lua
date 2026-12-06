@@ -506,9 +506,12 @@ return {
             save_look='Сохранить текущий образ',save_look_line='Сохраняет весь образ EVE как новый пресет.',
             load='Загрузить',overwrite='Заменить текущим образом',
             overwrite_ask='Заменить %s текущим образом?',missing='Недостающие части',load_failed='Этот пресет не загружен. Причина указана в UE4SS.log.',
-            -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
             parts='%s · деталей: %d',
             part='%s · деталей: %d',
+            -- A Base Body family row: the bodies it lists (plural, singular).
+            bodies='%s · тел: %d',
+            body='%s · тел: %d',
             no_base='Без базового тела',
             tiles={title='Гардероб',presets='Сохраняйте и загружайте весь облик EVE.',head='Меняйте лицо, глаза, пирсинг и аксессуары EVE на любом теле.',weapons='Настройка оружия появится в одной из следующих версий.',mix='Носите отдельные вещи из разных костюмов вместе. В бете.'},
             hints={tab='Область',sub='Категория',colour='Цвет и параметры',colour_short='Настроить',camera='Камера/Освещение',pan='Сдвиг/Высота',light='Свет',bright='Яркость',reset='Сброс',leave='Выход',sort='Сортировка: %s',

@@ -396,12 +396,14 @@ function Dress.plan(choices,fits,mode,toggles,character)
                 else
                     local piece=pinned and Fits.piece_in(fit,slot) or not pinned and fits.piece(choice.fit,slot)
                     if not piece then return nil,choice.fit..' has no '..slot end
-                    local on=not (piece.OnlyOn and base_id)
-                    for _,id in ipairs(on and {} or piece.OnlyOn) do on=on or id==base_id end
+                    -- Schizo 6 Dec 2026: only parts that fit, lists and wear alike. With no base body an OnlyOn
+                    -- piece is not listed (closet/ui/model.lua's tiles), so it is not worn either.
+                    local on=next(piece.OnlyOn or {})==nil -- An empty OnlyOn: no limit, as the lists read it.
+                    for _,id in ipairs(piece.OnlyOn or {}) do on=on or id==base_id end
                     if on then pieces[#pieces+1]=piece
                     else
                         only_out[#only_out+1]={fit=choice.fit,why=('%s needs body %s (base body %s)'):format(slot,
-                            table.concat(piece.OnlyOn,' or '),base_id)}
+                            table.concat(piece.OnlyOn,' or '),base_id or 'none')}
                     end
                 end
             end

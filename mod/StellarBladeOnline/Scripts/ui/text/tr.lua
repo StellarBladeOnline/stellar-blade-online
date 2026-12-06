@@ -514,9 +514,12 @@ return {
             save_look='Mevcut görünümü kaydet',save_look_line="EVE'nin tüm görünümünü yeni bir ön ayar olarak kaydeder.",
             load='Yükle',overwrite='Mevcut görünümle değiştir',
             overwrite_ask='%s mevcut görünümle değiştirilsin mi?',missing='Eksik parçalar',load_failed='Bu ön ayar yüklenmedi. Nedeni UE4SS.log dosyasında.',
-            -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
             parts='%s · %d parça',
             part='%s · %d parça',
+            -- A Base Body family row: the bodies it lists (plural, singular).
+            bodies='%s · %d vücut',
+            body='%s · %d vücut',
             no_base='Temel vücut yok',
             tiles={title='Gardırop',presets="EVE'in tüm görünümünü kaydet ve yükle.",head="EVE'in yüzünü, gözlerini, piercinglerini ve aksesuarlarını her vücutta değiştir.",weapons='Silah özelleştirme sonraki bir sürümde gelecek.',mix='Farklı kıyafetlerin parçalarını bir arada giy. Betada.'},
             hints={tab='Bölge',sub='Kategori',colour='Renk ve seçenekler',colour_short='Özelleştir',camera='Kamera/Işık',pan='Taşı/Yükseklik',light='Işık',bright='Parlaklık',reset='Sıfırla',leave='Çık',sort='Sıralama: %s',

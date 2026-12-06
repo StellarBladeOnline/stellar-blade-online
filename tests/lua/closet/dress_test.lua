@@ -985,6 +985,20 @@ local tests = {
         Fits.use(nil)
         ok(good, why)
     end,
+    -- Schizo 6 Dec 2026: only parts that fit, lists and wear alike. With no base body (EVE's own) an OnlyOn piece
+    -- is not listed (closet/ui/model.lua), so it is not worn either: left out with its reason.
+    an_only_on_piece_needs_a_base_body = function()
+        local Fits = require('closet.fits')
+        Fits.use({Pack = sidecar_item('Pack', {Role = 'parts', Pieces = {
+            {Slot = 'Gloves', Name = 'Gloves', Materials = {37}, OnlyOn = {'Body1'}}}})})
+        local good, why = pcall(function()
+            local plan = assert(require('closet.dress').plan({{fit = 'Pack', slots = {'Gloves'}}}))
+            eq(#plan.added, 0, 'the gloves left out') eq(plan.unmatched[1].fit, 'Pack')
+            ok(plan.unmatched[1].why:find('needs body Body1', 1, true), plan.unmatched[1].why)
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
     -- Ruling 22: a sidecar whose Expect names other material slots than the loaded mesh's (the author updated the
     -- pack) is dropped with one line: its outfit is worn whole, as with no sidecar.
     a_sidecar_made_for_another_mesh_is_dropped = function()

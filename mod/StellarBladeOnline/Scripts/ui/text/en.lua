@@ -623,9 +623,12 @@ return {
             save_look='Save current look',save_look_line="Saves EVE's whole look as a new preset.",
             load='Load',overwrite='Overwrite with current look',
             overwrite_ask='Overwrite %s with the current look?',missing='Missing pieces',load_failed='This preset did not load. UE4SS.log says why.',
-            -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
             parts='%s · %d parts',
             part='%s · %d part',
+            -- A Base Body family row: the bodies it lists (plural, singular).
+            bodies='%s · %d bodies',
+            body='%s · %d body',
             -- Base Body's first row: the base body off, the look worn on EVE's own body.
             no_base='No base body',
             -- Our four tiles (Presets, Head, Body, Weapons) on the Equipment grid in SB's detail panel (closet/equip/

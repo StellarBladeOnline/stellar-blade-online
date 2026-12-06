@@ -521,9 +521,12 @@ return {
             save_look='Enregistrer le look actuel',save_look_line="Enregistre tout le look d'EVE comme nouveau préréglage.",
             load='Charger',overwrite='Remplacer par le look actuel',
             overwrite_ask='Remplacer %s par le look actuel ?',missing='Pièces manquantes',load_failed="Ce préréglage n'a pas été chargé. UE4SS.log indique pourquoi.",
-            -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
             parts='%s · %d pièces',
             part='%s · %d pièce',
+            -- A Base Body family row: the bodies it lists (plural, singular).
+            bodies='%s · %d corps',
+            body='%s · %d corps',
             no_base='Aucun corps de base',
             tiles={title='Garde-robe',presets="Enregistre et charge toute l'apparence d'EVE.",head="Change le visage, les yeux, les piercings et les accessoires d'EVE sur n'importe quel corps.",weapons='La personnalisation des armes arrivera dans une version ultérieure.',mix='Porte ensemble des pièces de tenues différentes. En bêta.'},
             hints={tab='Zone',sub='Catégorie',colour='Couleur et options',colour_short='Personnaliser',camera='Caméra/Éclairage',pan='Bouger/Hauteur',light='Lumière',bright='Luminosité',reset='Réinitialiser',leave='Quitter',sort='Tri : %s',

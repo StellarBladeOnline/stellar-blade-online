@@ -448,9 +448,12 @@ return {
             save_look='現在のルックを保存',save_look_line='EVEのルック全体を新しいプリセットとして保存します。',
             load='読み込む',overwrite='現在のルックで上書き',
             overwrite_ask='%sを現在のルックで上書きしますか？',missing='足りないパーツ',load_failed='このプリセットは読み込めませんでした。理由は UE4SS.log にあります。',
-            -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
             parts='%s · パーツ %d',
             part='%s · パーツ %d',
+            -- A Base Body family row: the bodies it lists (plural, singular).
+            bodies='%s · ボディ %d',
+            body='%s · ボディ %d',
             no_base='基本ボディなし',
             tiles={title='ワードローブ',presets='EVEの見た目全体を保存・読み込みします。',head='どのボディでもEVEの顔、目、ピアス、アクセサリーを変更します。',weapons='武器のカスタマイズは今後のバージョンで追加されます。',mix='別々の衣装のパーツを組み合わせます。ベータ版です。'},
             hints={tab='部位',sub='カテゴリー',colour='カラーとオプション',colour_short='カスタマイズ',camera='カメラ/ライティング',pan='移動/高さ',light='ライト',bright='明るさ',reset='リセット',leave='終了',sort='並び替え: %s',

@@ -521,9 +521,12 @@ return {
             save_look='Salva il look attuale',save_look_line="Salva l'intero look di EVE come nuovo preset.",
             load='Carica',overwrite='Sovrascrivi con il look attuale',
             overwrite_ask='Sovrascrivere %s con il look attuale?',missing='Pezzi mancanti',load_failed='Questo preset non è stato caricato. UE4SS.log spiega perché.',
-            -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
             parts='%s · %d pezzi',
             part='%s · %d pezzo',
+            -- A Base Body family row: the bodies it lists (plural, singular).
+            bodies='%s · %d corpi',
+            body='%s · %d corpo',
             no_base='Nessun corpo base',
             tiles={title='Guardaroba',presets="Salva e carica l'intero aspetto di EVE.",head='Cambia viso, occhi, piercing e accessori di EVE su qualsiasi corpo.',weapons='La personalizzazione delle armi arriverà in una versione successiva.',mix='Combina pezzi di outfit diversi. In beta.'},
             hints={tab='Zona',sub='Categoria',colour='Colore e opzioni',colour_short='Personalizza',camera='Telecamera/Illuminazione',pan='Sposta/Altezza',light='Luce',bright='Luminosità',reset='Ripristina',leave='Esci',sort='Ordine: %s',
