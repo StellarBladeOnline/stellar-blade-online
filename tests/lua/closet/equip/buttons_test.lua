@@ -30,7 +30,11 @@ local function make(p, ids, title)
     local spy = {logs = {}}
     local b = Buttons.new({master = function() return p.master end, shown = function() return ids end,
         glyph = function(id) spy.glyph = id; return "Texture2D'/T/glyph'" end, controller = function() return PC end,
-        log = function(m) spy.logs[#spy.logs + 1] = m end, title = title})
+        log = function(m)
+            -- The column's padding line (a game check of the spacing) is kept apart from the logs tests assert.
+            if m:find('^equip buttons: the column') then spy.column = (spy.column or 0) + 1; spy.column_line = m
+            else spy.logs[#spy.logs + 1] = m end
+        end, title = title})
     return b, spy
 end
 
@@ -1161,6 +1165,22 @@ return run('buttons', {
         F.BUTTON_CLASS.make = made
         Buttons.shapes = {}
         if not good then error(why, 0) end
+    end,
+    -- Schizo 6 Dec 2026 (game check): our first row drew about 39 px below SB's Exterior rows. Our rows go straight
+    -- after LookButton3's row, above anything else SB keeps before Comrades; the column is logged once.
+    rows_go_straight_under_sb_exterior_rows = function()
+        F.reset()
+        local p = F.page({})
+        local vb = p.main.VerticalBox_0
+        local gap = F.panel('Spacer_0')
+        table.insert(vb.children, 4, gap); gap.parent = vb
+        local b, spy = make(p, {'head', 'body'})
+        b.tick() b.tick()
+        same(names(vb), {'HB_Look_Title', 'HorizontalBox_3', 'HorizontalBox_4', 'HorizontalBox', 'Spacer_0',
+            'HB_Patrner_Title', 'HorizontalBox_6', 'HorizontalBox_7'}, 'our row under LookButton3 row, above the gap')
+        eq(spy.column, 1, 'the column logged once')
+        ok(spy.column_line:find('Spacer_0', 1, true), spy.column_line)
+        b.stop()
     end,
     no_master_reads_nothing = function()
         F.reset()
