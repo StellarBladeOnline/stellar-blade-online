@@ -1429,7 +1429,7 @@ local tests = {
             t.type, t.IsValid = function() return 'UObject' end, function() return true end
             return t
         end
-        local edge = obj({path = require('closet.weapon').BLOOD_EDGE})
+        local edge = obj({path = require('closet.weapon').BLOOD_EDGE, Skeleton = obj({})})
         local sets = {}
         local sword = obj({SkeletalMesh = edge})
         sword.SetSkeletalMesh = function(self, m) sets[#sets + 1] = m.path; self.SkeletalMesh = obj(m) end
@@ -1467,16 +1467,26 @@ local tests = {
             M.closet.restore()
             eq(loads, 1, 'the kept line read once a Lua load')
             M.closet.tick()
-            same(sets, {'/Game/B.B'}, 'the kept pick worn in the pass')
+            same(sets, {}, 'the catalogue not read: nothing worn yet')
+            eq(lines['sbo-closet-weapon.txt'], 'weapon X 2', 'nor the line cleared')
+            given.step_done = true -- The packs' read ends.
+            for _ = 1, 3 do M.closet.tick() end
+            same(sets, {'/Game/B.B'}, 'the kept pick worn once the catalogue is read')
             M.closet.tick()
             eq(#sets, 1, 'worn once')
             sword.SkeletalMesh = edge -- SB put Blood Edge back (an equip change).
             M.closet.tick()
             same(sets, {'/Game/B.B', '/Game/B.B'}, 'worn again at the next pass')
+            M.closet.stop() -- sbo off: SB's own sword back, the line kept.
+            ok(sword.SkeletalMesh == edge, "SB's own mesh object back at sbo off")
+            eq(lines['sbo-closet-weapon.txt'], 'weapon X 2', 'the line kept at sbo off')
+            sword.SkeletalMesh = obj({path = '/Game/B.B'}) -- sbo on: ours again for the picks below.
+            sets = {}
             eq(scans, 1, 'her pawn kept by its address: the sword is not looked for again')
             eq(page.weapon.worn(), 'weapon:X:2', 'the page gets the weapon')
             ok(page.weapon.pick('weapon:X:1'))
             same(writes, {'sbo-closet-weapon.txt=weapon X 1'}, 'a pick is kept in its own store')
+            same(sets, {'/Game/A.A'}, 'and worn')
             ok(page.weapon.pick('weapon:stock'))
             eq(lines['sbo-closet-weapon.txt'], nil, 'Blood Edge: no line')
             same(logged, {}, 'no part raised')

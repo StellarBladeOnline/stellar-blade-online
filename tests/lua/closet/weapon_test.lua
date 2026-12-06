@@ -29,7 +29,7 @@ local CATALOGUE = {
 
 local function rig(opts)
     opts = opts or {}
-    local r = {log = {}, saved = {}, line = opts.line, bad = opts.bad or {}, loads = {}}
+    local r = {log = {}, saved = {}, line = opts.line, bad = opts.bad or {}, loads = {}, now = 0, scans = 0, reads = 0}
     r.sword = component(BLOOD)
     r.comps = {component('/Game/Other.Other'), r.sword}
     r.catalogue = opts.catalogue or CATALOGUE
@@ -44,10 +44,11 @@ local function rig(opts)
             return mesh(path)
         end,
         pawn = function() return r.pawn end,
-        components = function() return r.comps end,
+        components = function() r.scans = r.scans + 1; return r.comps end,
         mesh_path = function(c) return c.SkeletalMesh and c.SkeletalMesh.path end,
         valid = function(x) return x ~= nil and x.alive ~= false end,
-        store = function() return r.line end,
+        store = function() r.reads = r.reads + 1; return r.line end,
+        ready = opts.ready, clock = function() return r.now end,
         save = function(line) r.saved[#r.saved + 1] = line or 'nil'; r.line = line end,
         log = function(m) r.log[#r.log + 1] = m end,
         words = function() return {closet = {equip = {blood_edge = 'Blood Edge'}}} end,
@@ -189,6 +190,7 @@ local tests = {
         r.w.tick(); r.w.tick()
         eq(#r.log, 1, 'one line')
         r.comps = {r.sword}
+        r.now = r.now + 1 -- A missed sword is looked for again a second later.
         r.w.tick()
         eq(r.sword.SkeletalMesh.path, AXE, 'worn once it shows')
     end,
@@ -265,6 +267,74 @@ local tests = {
         local done = r.w.pick('weapon:nope:1')
         eq(done, false)
         same(r.saved, {}, 'nothing saved')
+    end,
+    -- Review of 7328b86d (a full component scan each pass while no sword is found): with no pick and nothing of ours
+    -- on there is no look at all; a miss is looked for again a second later, or at once on a new pawn.
+    no_pick_never_looks_for_the_sword = function()
+        local r = rig()
+        r.comps = {component('/Game/OtherMod/Katana.Katana')}
+        r.w.tick(); r.w.tick(); r.w.tick()
+        eq(r.scans, 0, 'no scan') same(r.log, {}, 'no line')
+    end,
+    a_missing_sword_is_looked_for_once_a_second = function()
+        local r = rig()
+        r.comps = {component('/Game/Other.Other')}
+        r.w.pick('weapon:axe:1')
+        r.w.tick(); r.w.tick(); r.w.tick()
+        eq(r.scans, 1, 'one scan in the second')
+        r.now = r.now + 1
+        r.w.tick()
+        eq(r.scans, 2, 'again a second later')
+        r.pawn = {}
+        r.w.tick()
+        eq(r.scans, 3, 'at once on a new pawn')
+    end,
+    components_not_readable_yet_say_nothing = function()
+        local r = rig()
+        r.comps = nil
+        r.w.pick('weapon:axe:1')
+        r.now = r.now + 1
+        r.w.tick()
+        same(r.log, {}, 'no "no sword" line')
+    end,
+    -- Review of 7328b86d (the store read from disk each frame while the restore waited): the line is read once; a
+    -- catalogue not read keeps it, a read one without its pack is Blood Edge with one line.
+    the_kept_line_is_read_once_while_the_catalogue_is_unread = function()
+        local read = false
+        local r = rig({line = 'weapon spear 2', catalogue = {}, ready = function() return read end})
+        r.w.restore()
+        for _ = 1, 5 do r.w.tick() end
+        eq(r.reads, 1, 'one read') same(r.saved, {}, 'kept while unread') same(r.log, {}, 'no line')
+        read = true -- The read ended with no pack.
+        r.w.tick(); r.w.tick()
+        eq(r.reads, 1, 'still one read') same(r.saved, {'nil'}, 'gone: the line cleared')
+        eq(#r.log, 1, 'one line') eq(r.w.worn(), 'weapon:stock')
+    end,
+    blood_edge_picked_before_the_catalogue_is_read_wins = function()
+        local r = rig({line = 'weapon spear 2', catalogue = {}})
+        r.w.restore()
+        r.w.pick('weapon:stock')
+        r.catalogue = CATALOGUE
+        r.w.tick()
+        eq(r.w.worn(), 'weapon:stock', 'the kept line not settled over the pick')
+    end,
+    -- Review of 7328b86d: sbo off gives SB's own sword back; the line stays, so sbo on wears the pick again.
+    stop_gives_the_sword_back_and_keeps_the_line = function()
+        local r = rig()
+        local own = r.sword.SkeletalMesh
+        r.w.pick('weapon:spear:1')
+        eq(r.sword.SkeletalMesh.path, SPEAR_CL)
+        ok(r.w.stop())
+        ok(r.sword.SkeletalMesh == own, "SB's own mesh object back")
+        same(r.saved, {'weapon spear 1'}, 'the line kept')
+        eq(r.w.worn(), 'weapon:spear:1', 'the pick kept')
+        r.w.tick() -- sbo on.
+        eq(r.sword.SkeletalMesh.path, SPEAR_CL, 'worn again')
+    end,
+    stop_with_nothing_of_ours_on_touches_nothing = function()
+        local r = rig()
+        ok(r.w.stop())
+        same(r.sword.sets, {}, 'untouched') eq(r.scans, 0, 'no scan')
     end,
 }
 run('closet/weapon', tests)

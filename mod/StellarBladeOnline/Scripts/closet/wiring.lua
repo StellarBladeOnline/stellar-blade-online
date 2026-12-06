@@ -855,6 +855,8 @@ local function read_pawn()
 end
 local weapon=require('closet.weapon').new({
     items=function() return M.closet_packs.catalogue() end,usable=Dress.usable,
+    -- The catalogue read: a boot read with no pack list (boot_why) is not, so the kept line waits for the read again.
+    ready=function() return (ready or packs_ready) and not boot_why end,
     pawn=function()
         local read,p=pcall(read_pawn)
         p=read and p or nil
@@ -866,7 +868,7 @@ local weapon=require('closet.weapon').new({
         if not U.valid(skinned) then
             local read,pc=pcall(U.controller)
             skinned=read and pc and stock_find('/Script/Engine.SkeletalMeshComponent',pc) or nil
-            if not skinned then return list end
+            if not skinned then return nil end -- Not readable yet: no 'no sword' line.
         end
         U.each(pawn:K2_GetComponentsByClass(skinned),function(_,c) list[#list+1]=c end)
         return list
@@ -949,6 +951,7 @@ M.closet.stop=function()
     M.guarded('closet shape',shape.stop)
     M.guarded('closet probe',probe.stop)
     M.guarded('closet thumbs',thumbs.stop)
+    M.guarded('closet weapon',weapon.stop) -- SB's own sword back; the pick's line kept.
     M.guarded('closet equip',M.closet_equip.stop) -- Each of list, salon and studio under a guard of its own.
 end
 return require('closet.commands').new({dress=M.closet,fits=require('closet.fits'),probe=probe,thumbs=thumbs,
