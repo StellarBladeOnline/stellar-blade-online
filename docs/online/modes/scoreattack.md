@@ -46,7 +46,7 @@ does not offer draws as Random. A room that offers none ends the round at once (
 
 ## A round
 
-At the countdown's 0 every game closes the lobby menu. The log reads `[StellarCoop] round start: score attack`. The
+At the countdown's 0 every game closes the lobby menu. The log reads `[SBO] round start: score attack`. The
 host's game fixes the challenge and sends it to every player. Then each game:
 
 1. stands EVE up if she sits on a hall seat through F5. A player that Stellar Blade's own chair seats (its Rest
@@ -195,7 +195,7 @@ host's challenge), `play` or `ranked`. Once the round is over it is why the roun
 
 ## Log lines
 
-`UE4SS.log` gets `[StellarCoop][SA]` lines:
+`UE4SS.log` gets `[SBO][SA]` lines:
 
 | Line | When |
 | --- | --- |

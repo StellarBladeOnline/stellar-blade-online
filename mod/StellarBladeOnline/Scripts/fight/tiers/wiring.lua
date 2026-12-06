@@ -12,7 +12,7 @@ uses={'online.modes.sp','online.modes.race'},
 exports={'tiers','tiers_page'},
 new=function(M)
 local print=M.print
-local log=function(m) print('[StellarCoop][WT] '..tostring(m)..'\n') end
+local log=function(m) print('[SBO][WT] '..tostring(m)..'\n') end
 -- online.modes.sp's view, read at each call: its stub while that module is off answers nothing (not installed).
 local world=require('main.loader').view(M,'sp_world')
 local U=require('core.unreal')

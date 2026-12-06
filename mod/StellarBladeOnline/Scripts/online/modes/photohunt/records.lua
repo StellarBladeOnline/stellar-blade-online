@@ -26,7 +26,7 @@ end
 -- The records file's text with the best of world set, or nil and why. A new or empty file starts with the line the
 -- challenges start it with.
 function Rec.write(text,world,points,s)
-    if not text or text=='' then text='# StellarCoop: your best challenge runs on this PC (score and seconds).\n' end
+    if not text or text=='' then text='# SBO: your best challenge runs on this PC (score and seconds).\n' end
     return F.set(text,key(world),string.format('%d %d',points,s))
 end
 return Rec

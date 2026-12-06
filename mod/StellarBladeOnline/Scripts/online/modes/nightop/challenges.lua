@@ -75,7 +75,7 @@ end
 -- The records file's text with id's best set, or nil and why. A new or empty file starts with a line saying what it is.
 -- Score and seconds are cut to whole numbers, so a run's float time is stored the way C.best reads it back.
 function C.write(text,id,score,s)
-    if not text or text=='' then text='# StellarCoop: your best challenge runs on this PC (score and seconds).\n' end
+    if not text or text=='' then text='# SBO: your best challenge runs on this PC (score and seconds).\n' end
     return F.set(text,'best_'..id,string.format('%d %d',math.floor(score),math.floor(s)))
 end
 return C

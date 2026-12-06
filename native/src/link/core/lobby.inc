@@ -342,9 +342,9 @@ private:
       const char *tag = api_.lobby_data(mm_, lobby, kLobbyKey);
       std::string theirs = clean(tag ? tag : "", 32);
       if (theirs.empty()) { // Another game's lobby, or one a code typo led to.
-        event("lobby " + id + " is not a StellarCoop game (no " + kLobbyKey + " tag)");
-        notice("Could not join: that is not a StellarCoop game.");
-        return leave("not a StellarCoop lobby");
+        event("lobby " + id + " is not an SBO game (no " + kLobbyKey + " tag)");
+        notice("Could not join: that is not an SBO game.");
+        return leave("not an SBO lobby");
       }
       if (theirs != tag_) {
         event("lobby " + std::to_string(lobby) + " runs " + describe_tag(theirs) + ", this game runs " +

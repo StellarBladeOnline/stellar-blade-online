@@ -21,13 +21,13 @@ assert(kit_opts.scale==100 and kit_opts.sounds==true and kit_opts.store=='store 
 assert(menu_view and #menu_view.rows==11 and menu_place.fixed,'The SBO menu\'s body is added before the first slow')
 quarter(); assert(kit_calls[#kit_calls]=='slow false','No world: the HUD hidden')
 in_world=true; quarter(); assert(kit_calls[#kit_calls]=='slow true')
-key('F5'); assert(last()=='[StellarCoop] STOP: the SBO menu opens in the game world only\n','Its root not up yet')
+key('F5'); assert(last()=='[SBO] STOP: the SBO menu opens in the game world only\n','Its root not up yet')
 kit_ready,kit_paused=true,true
 key('F5')
-assert(last()=='[StellarCoop] STOP: the SBO menu does not open while the game is paused or shows a menu\n',last())
+assert(last()=='[SBO] STOP: the SBO menu does not open while the game is paused or shows a menu\n',last())
 assert(fed()=='The SBO menu does not open while the game is paused or shows a menu.',chat_calls[#chat_calls])
 kit_language='fr-FR'; key('F5'); kit_language=nil
-assert(last()=='[StellarCoop] STOP: the SBO menu does not open while the game is paused or shows a menu\n'
+assert(last()=='[SBO] STOP: the SBO menu does not open while the game is paused or shows a menu\n'
     and fed()=="Le menu SBO ne s'ouvre pas quand le jeu est en pause ou affiche un menu.",chat_calls[#chat_calls])
 kit_paused=false
 assert(lv.o.blocked()==false)
@@ -124,7 +124,7 @@ in_world,photo_mode,kit_off,kit_paused=true,false,false,false; quarter()
 key('F5'); assert(focus()=='Leave the session')
 kit_off=true
 key('F5'); key('F5')
-local MENU_OFF='[StellarCoop] STOP: the SBO menu is off (the UI stopped, see the log): use the sbo commands\n'
+local MENU_OFF='[SBO] STOP: the SBO menu is off (the UI stopped, see the log): use the sbo commands\n'
 assert(last()==MENU_OFF)
 -- In a French game the refusal goes on the line above EVE in French: the kit off keeps the language it last read.
 kit_off,kit_language=false,'fr-FR'; key('F5'); key('F5')
@@ -155,7 +155,7 @@ do
     package.loaded.UEHelpers.GetPlayer=function() return eve end
     fight=true
     key('F5')
-    assert(not kit_shown.sbo_menu and last()=='[StellarCoop] STOP: the SBO menu does not open in combat\n',last())
+    assert(not kit_shown.sbo_menu and last()=='[SBO] STOP: the SBO menu does not open in combat\n',last())
     fight=false
     clock=clock+1
     key('F5'); assert(kit_shown.sbo_menu,'No fight: it opens')
@@ -477,7 +477,7 @@ sbo('off')
 assert(kit_calls[#kit_calls]=='stop nil')
 n=#kit_calls
 key('DOWN_ARROW'); key('F7','SHIFT')
-assert(#kit_calls==n and last()=='[StellarCoop] STOP: sbo off is active until the game restarts\n',
+assert(#kit_calls==n and last()=='[SBO] STOP: sbo off is active until the game restarts\n',
     'Nothing after sbo off')
 -- The migration on the user's own file (Shift+F5, F6 and F8 because another mod binds F5, F6 and F8): Shift+F5 opens
 -- the menu, nothing hosts by itself; a file that sets both keys keeps host_key hosting at once.
@@ -534,33 +534,33 @@ settings_text='menu_key=F11\nstatus_key=F5\nhost_key=F2\n'
 load_main(true)
 in_world,kit_ready=true,true; quarter()
 sbo('keys','reset','menu')
-assert(last()=="[StellarCoop] STOP: menu_key stays F11: its default is status_key's key now; change status_key first, "
+assert(last()=="[SBO] STOP: menu_key stays F11: its default is status_key's key now; change status_key first, "
     ..'or type sbo keys reset all\n',last())
-sbo('keys','reset','status'); assert(last()=='[StellarCoop] OK: status_key=F6\n',last())
-sbo('keys','reset','MENU_KEY'); assert(last()=='[StellarCoop] OK: menu_key=F5\n',last())
+sbo('keys','reset','status'); assert(last()=='[SBO] OK: status_key=F6\n',last())
+sbo('keys','reset','MENU_KEY'); assert(last()=='[SBO] OK: menu_key=F5\n',last())
 sbo('keys','reset','host')
-assert(last()=='[StellarCoop] OK: host_key=none\n' and settings_text=='menu_key=F5\nstatus_key=F6\nhost_key=none\n')
-sbo('keys','reset','closet'); assert(last()=='[StellarCoop] OK: closet_key=F1\n',last())
+assert(last()=='[SBO] OK: host_key=none\n' and settings_text=='menu_key=F5\nstatus_key=F6\nhost_key=none\n')
+sbo('keys','reset','closet'); assert(last()=='[SBO] OK: closet_key=F1\n',last())
 clock=clock+1
 key('F5'); assert(kit_said('show sbo_menu true') and logged('key F5: menu'),'The menu key\'s default, at once')
 key('ESCAPE')
 settings_text='menu_key=F11\nrace_key=F2\n'
-local ALL='[StellarCoop] OK: menu_key=F5 host_key=none status_key=F6 leave_key=F8 follow_key=F7 race_key=F9 '
+local ALL='[SBO] OK: menu_key=F5 host_key=none status_key=F6 leave_key=F8 follow_key=F7 race_key=F9 '
     ..'bike_key=F3 emote_key=F2 closet_key=F1: every key at its default\n'
 sbo('keys','reset'); assert(last()==ALL,last())
 settings_text='race_key=F2\n'
 sbo('keys','reset','all'); assert(last()==ALL and settings_text:find('race_key=F9\n',1,true))
 for _,typed in ipairs({{'keys'},{'keys','set'},{'keys','reset','chat'},{'keys','reset','all','now'}}) do
     sbo(table.unpack(typed))
-    assert(last()=='[StellarCoop] STOP: Use: sbo keys reset [menu|closet|host|status|leave|follow|race|bike|emote|all]'
+    assert(last()=='[SBO] STOP: Use: sbo keys reset [menu|closet|host|status|leave|follow|race|bike|emote|all]'
         ..' (closet: the function wheel key, menu: the SBO menu\'s Online tab key)\n',last())
 end
 settings_text=nil
-sbo('keys','reset'); assert(last()=='[StellarCoop] STOP: sbo-settings.txt cannot be read\n',last())
+sbo('keys','reset'); assert(last()=='[SBO] STOP: sbo-settings.txt cannot be read\n',last())
 settings_text=''
 load_main(false)
 sbo('keys','reset')
-assert(last()=='[StellarCoop] STOP: sbo keys needs the co-op UI, which needs the Steam link\n',last())
+assert(last()=='[SBO] STOP: sbo keys needs the co-op UI, which needs the Steam link\n',last())
 settings_text,in_world,kit_ready='',false,false
 
 -- The co-op line (online/session/booth.lua, ui/kit/hub_online.lua and ui/text.lua for real on the fake kit;

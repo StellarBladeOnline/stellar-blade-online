@@ -152,7 +152,7 @@ tournament the host left, cancelled or never ranked writes nothing. Neither does
 
 The file is written as the challenges write it: through `sbo-records.txt.tmp`, then a rename, with every other line
 kept. A file that does not exist yet starts with the challenges' comment line. `UE4SS.log` gets
-`[StellarCoop][FT] new best of <minutes> minutes: <points> points, <n> fish`. The file stays on your PC.
+`[SBO][FT] new best of <minutes> minutes: <points> points, <n> fish`. The file stays on your PC.
 
 ## Settings and commands
 
@@ -177,7 +177,7 @@ own online session ended, or a guest left hers or her rejoin gave up), `norank` 
 
 ## Log lines
 
-`UE4SS.log` gets `[StellarCoop][FT]` lines:
+`UE4SS.log` gets `[SBO][FT]` lines:
 
 | Line | When |
 | --- | --- |

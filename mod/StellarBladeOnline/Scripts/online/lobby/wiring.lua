@@ -26,7 +26,7 @@ if M.link then
         local her=U.valid(require('UEHelpers').GetPlayer())
         return her and her:IsA(U.find('/Script/SB.SBCharacter')) and her or nil
     end
-    local function sbo_log(m) print('[StellarCoop][SB] '..tostring(m)..'\n') end
+    local function sbo_log(m) print('[SBO][SB] '..tostring(m)..'\n') end
     -- The hold at each lobby arrival (online/lobby/arrival.lua): SB's black (LoadingScreenFadeAuto, tag 5 Load, its
     -- fades 0.5 s each) from the new world's controller until the lobby is ready, the kit veiled under it, then SB's
     -- own end of it through the native part (loading lift). The controller is the one ClientRestart's hook sees
@@ -153,7 +153,7 @@ if M.link then
             stale=false
             if not (was_held or arrival.held()) then
                 local ok,why=M.link.request('loading lift')
-                print('[StellarCoop][SB] arrival: loading lift '..(ok and 'asked' or 'not asked: '..tostring(why))
+                print('[SBO][SB] arrival: loading lift '..(ok and 'asked' or 'not asked: '..tostring(why))
                     ..' at the first lobby pass of this Lua load\n')
             end
         end

@@ -16,13 +16,13 @@ Round.new=function(opts) o=opts; return new(opts) end -- The round main.lua's lo
 load_main(true)
 assert(o and o.clock==os.time and o.link==fake_link,'Built on the link')
 o.log('hello')
-assert(printed[#printed]=='[StellarCoop][FT] hello\n',printed[#printed])
+assert(printed[#printed]=='[SBO][FT] hello\n',printed[#printed])
 local P='mod/StellarBladeOnline\\sbo-records.txt'
 -- No file: a first best, written through sbo-records.txt.tmp with the challenges' header line.
 assert(o.record(10,138,1)==true and nr.read==P and nr.wrote[1]==P..'.tmp' and disk.files[P..'.tmp']==nil)
-assert(disk.files[P]=='# StellarCoop: your best challenge runs on this PC (score and seconds).\nbest_fish_10=138 1\n',
+assert(disk.files[P]=='# SBO: your best challenge runs on this PC (score and seconds).\nbest_fish_10=138 1\n',
     disk.files[P])
-assert(printed[#printed]=='[StellarCoop][FT] new best of 10 minutes: 138 points, 1 fish\n')
+assert(printed[#printed]=='[SBO][FT] new best of 10 minutes: 138 points, 1 fish\n')
 -- Fewer points, or the same points in more fish: no record. More points, or the same in fewer fish: a record. Another
 -- length is another key. The other lines stay.
 disk.files[P]='best_match_targets=1250 37\nbest_fish_10=138 2\n'
@@ -35,13 +35,13 @@ assert(disk.files[P]=='best_match_targets=1250 37\nbest_fish_10=138 1\nbest_fish
 local was=disk.files[P]
 disk.fail[P..'.tmp']='write'
 assert(not o.record(10,500,1) and disk.files[P]==was)
-assert(printed[#printed]=='[StellarCoop][FT] record not written: '..P..'.tmp\n',printed[#printed])
+assert(printed[#printed]=='[SBO][FT] record not written: '..P..'.tmp\n',printed[#printed])
 disk.fail[P..'.tmp']='rename'
 local files=package.loaded['core.link'].files
 local remove=files.remove
 files.remove=function() return nil,'in use',13 end
 assert(not o.record(10,500,1) and disk.files[P]==was)
-assert(printed[#printed]=='[StellarCoop][FT] record not written: '..P..'\n',printed[#printed])
+assert(printed[#printed]=='[SBO][FT] record not written: '..P..'\n',printed[#printed])
 files.remove=remove
 -- The rename refused once the old file went: written in place.
 assert(o.record(10,500,1)==true and disk.files[P]:find('\nbest_fish_10=500 1\n',1,true))

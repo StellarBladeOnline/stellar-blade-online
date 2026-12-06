@@ -14,7 +14,7 @@ uses={},
 exports={'fishing','fishing_board'},
 new=function(M)
 if M.link then
-    local log=function(m) M.print('[StellarCoop][FT] '..tostring(m)..'\n') end
+    local log=function(m) M.print('[SBO][FT] '..tostring(m)..'\n') end
     local Rec=require('online.modes.fishing.records')
     local Game=require('online.modes.fishing.game')
     local game,board

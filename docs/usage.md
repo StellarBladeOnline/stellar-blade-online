@@ -50,8 +50,8 @@ key that hosts at once, set both `menu_key` and `host_key`.
 ## Console commands
 
 The console comes with ConsoleEnablerMod (see [INSTALL.md](../INSTALL.md#requirements)) and opens with F10 or `~`.
-Every command starts with `coop`. Each answer goes to `UE4SS.log` as a `[StellarCoop] OK: ...` or
-`[StellarCoop] STOP: ...` line. An unknown command prints the usage line. In Online the words that change play, a
+Every command starts with `coop`. Each answer goes to `UE4SS.log` as a `[SBO] OK: ...` or
+`[SBO] STOP: ...` line. An unknown command prints the usage line. In Online the words that change play, a
 setting or a rule are refused with a `STOP:` line.
 [Online locks the settings](players/settings.md#online-locks-the-settings) lists them.
 
@@ -177,8 +177,8 @@ setting or a rule are refused with a `STOP:` line.
 | `sbo saves probe` | Log what the mod reads of the save file name and the plan of the next copy pass; writes nothing |
 | `sbo saves convert` / `sbo saves coop` | At the title: make the [co-op copies](players/playing-with-a-friend.md#co-op-saves); `coop` then switches the game to them |
 | `sbo saves main` | At the title: switch back to your own saves, while no co-op save has been loaded since the game started |
-| `sbo saves refresh <0-4>` | At the title, while the game uses your own saves: replace that slot's co-op copy, even one played in co-op, with a new copy of your save. Type it twice within 10 s; the old copy goes to `StellarCoopBackups` first |
-| `sbo saves export <0-4> <0-4>` | At the title, while the game uses your own saves or the co-op copies: write that co-op copy over that save of yours, to play it without the mod (untested in game). Type it twice within 10 s; your save goes to `StellarCoopBackups` first, and a co-op copy that holds the mod's items, stands in Matrix XIII or is a shortcut save is refused ([players/saves.md](players/saves.md#co-op-saves)) |
+| `sbo saves refresh <0-4>` | At the title, while the game uses your own saves: replace that slot's co-op copy, even one played in co-op, with a new copy of your save. Type it twice within 10 s; the old copy goes to `SBOBackups` first |
+| `sbo saves export <0-4> <0-4>` | At the title, while the game uses your own saves or the co-op copies: write that co-op copy over that save of yours, to play it without the mod (untested in game). Type it twice within 10 s; your save goes to `SBOBackups` first, and a co-op copy that holds the mod's items, stands in Matrix XIII or is a shortcut save is refused ([players/saves.md](players/saves.md#co-op-saves)) |
 | `sbo saves online <map> <1-4>` / `sbo saves online off` | A test of the Online save for the team (untested in game): at the title, with `shortcut_load=on`, write a sample as `sbo-online.txt`, build `StellarBladeOnln00.sav` from that shortcut save with it, switch the game to the Online save and hold the game's newest-save pick on it until the game restarts. Type it twice within 10 s. Leaving the Online save needs a game restart. `off` drops a write not done yet ([players/saves.md](players/saves.md#online-save)) |
 | `sbo off` | Stop everything until the game restarts |
 
@@ -270,9 +270,9 @@ Type it before each step of a test you play together, so that the steps line up 
   `sbo status` and `sbo report`, so type only what you would put in a bug report. A mark with no text ends at its
   number (`mark 3`, `mark=3 ours`).
 - With `sbo mark boss start` as your third mark, your `sbo-link.log` gets `mark 3: boss start` and your `UE4SS.log`
-  gets `[StellarCoop] OK: asked the native part: mark boss start`, then `[StellarCoop] link: mark=3 ours: boss start`.
+  gets `[SBO] OK: asked the native part: mark boss start`, then `[SBO] link: mark=3 ours: boss start`.
   Once you are linked, your friend's `sbo-link.log` gets `mark 3 from <your Steam name>: boss start`, and their
-  `UE4SS.log` gets `[StellarCoop] link: mark=3 from <your Steam name>: boss start`.
+  `UE4SS.log` gets `[SBO] link: mark=3 from <your Steam name>: boss start`.
 - The `mark=` line of `sbo status` keeps the last mark, yours or your friend's, until the game exits. `UE4SS.log`
   copies that line when it changes, so two marks less than a quarter of a second apart can show there as one line.
   `sbo-link.log` has every mark.
@@ -327,7 +327,7 @@ the ghost off it answers `turn the ghost on first: sbo puppet`. How it works is 
 - The console passes six words after `sbo bench`. A seventh word is dropped without a refusal:
   `sbo bench ghosts 16 mid ring 40 nocloth add` loses `add` and replaces the set.
 - From the next second on, `UE4SS.log` gets one line a second, on one line:
-  `[StellarCoop] Bench: 16 ghosts (16 mid at 40 m), 16 of 16 taken, 16 drawn, 9 rendered; frame mean 16.7 ms, worst
+  `[SBO] Bench: 16 ghosts (16 mid at 40 m), 16 of 16 taken, 16 drawn, 9 rendered; frame mean 16.7 ms, worst
   24.1 ms (60 frames); native tick mean 0.41 ms, max 1.20 ms; Lua ghosts 0.250 ms a frame; 480 written, 0 refused`.
   Every 10 s it ends with `; working set <MB> MB, private <MB> MB`. Each field is explained in
   [The line a second](online/partner-internals.md#the-line-a-second).
@@ -585,7 +585,7 @@ line the mod writes to its logs. `sbo-status.txt` in the mod folder holds the sa
 
 Each changed status line, except the per-peer ones, the `fight=` line, the `mate=`, `vit=` and `life=` lines, the
 `night=` line (Night Operation's run logs each one as an `[NR]` line), the `story=` line and the `sky=` line, also goes
-to `UE4SS.log` as `[StellarCoop] link: ...`.
+to `UE4SS.log` as `[SBO] link: ...`.
 Each load logs the save slot as `link: slot=...`.
 
 ## Sections that moved

@@ -85,7 +85,7 @@ a text, as `sbo-settings.txt` wrote it before. It asks once the sign-in holds (t
 every 600 s. A failed call is tried again 60 s later. It asks only while the Online flow is closed, no load runs and the
 title does not show, so its call never meets one of the flow's. The last good answer stays until the mod reloads, never
 in a file. The module exports it as `entry_rules`; `main/rules.lua` applies it in Online only. In solo and Coop the
-play rules come from `sbo-settings.txt`. Its lines in `UE4SS.log` start with `[StellarCoop][EN] entry: rules:`.
+play rules come from `sbo-settings.txt`. Its lines in `UE4SS.log` start with `[SBO][EN] entry: rules:`.
 
 ## The newest save in SBO Xion
 
@@ -101,7 +101,7 @@ read failed. Once a stay in SBO Xion the module copies that line to the log.
 
 ## Log lines
 
-Every line is in `UE4SS.log` under `[StellarCoop][EN]` and starts with `entry:`. The native part logs each server call
+Every line is in `UE4SS.log` under `[SBO][EN]` and starts with `entry:`. The native part logs each server call
 in `sbo-link.log` as `entry api <n>: <verb> <path>: http <status>`, never its body.
 
 | Line | When |

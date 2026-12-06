@@ -25,7 +25,7 @@ The three commands take the same words, described below with `sbo leviathan`, an
 `show` of another one removes the first, and its answer starts with
 `Leviathan removed: one cut model is shown at a time.` (or the name of the other model). They never spawn
 an enemy or a character. What they show is a plain actor with one mesh and collision off, like the Doros of a race, so
-nothing of it can fight, die or reach a save. Their lines go to `UE4SS.log` as `[StellarCoop][LV]`.
+nothing of it can fight, die or reach a save. Their lines go to `UE4SS.log` as `[SBO][LV]`.
 
 - `sbo leviathan` or `sbo leviathan list` only reads. It logs one line for each mesh, skeleton, animation, blend
   space and Blueprint class it looks for: `missing`, or the object's class, with the skeleton of a mesh or an
@@ -165,7 +165,7 @@ tables in memory and spawns it as an enemy to fight. The same batch starts with 
 does. The cut [Shock Bolt](../online/modes/nightop-shop.md#cut-ammo-shock-bolt) ammo's 4 rows are a batch of their own that only the shop asks for: a
 Shock Bolt buy, and `sbo nightop shop` (or Roxanne's supplies choice) before it opens the shop screen. Every row of
 the Lion's is written for it: its stats, its skills, the timing of its hits and the moves that follow its own
-animations. It is a test command, left out of the usage line. Its lines go to `UE4SS.log` as `[StellarCoop][LI]`; the
+animations. It is a test command, left out of the usage line. Its lines go to `UE4SS.log` as `[SBO][LI]`; the
 native part's go to `sbo-link.log` as `lion rows ...`.
 
 - `sbo lion` spawns a Lion 10 m in front of EVE and 1 m up, facing her. The first time in a game run it asks the native
@@ -285,7 +285,7 @@ and detection rows and a whole skill kit, but no CharacterTable row and no behav
 `sbo gardener fight` adds the 13 rows it lacks to the game's tables in memory, as a batch of their own next to the
 [Lion's](#cut-boss-coop-lion), and spawns it as an enemy to fight. Each row is a copy of a shipped one with a few
 fields changed. It is a test command, left out of the usage line, and it has not been tried in game yet. Its lines go
-to `UE4SS.log` as `[StellarCoop][GD]`; the native part's go to `sbo-link.log` as `gardener rows ...`.
+to `UE4SS.log` as `[SBO][GD]`; the native part's go to `sbo-link.log` as `gardener rows ...`.
 
 - `sbo gardener fight` spawns the Gardener (row `M_Gardener`, 50010) 25 m in front of EVE and 7.5 m above her feet,
   facing her. The first time in a game run it asks the native part to add the rows and waits for the answer, 30 s at
@@ -358,7 +358,7 @@ row and no skill presentation (Show) for any of them. `sbo tendril fight` adds t
 tables in memory, as a batch of their own next to the [Lion's](#cut-boss-coop-lion) and the
 [Gardener's](#cut-enemy-coop-gardener-fight), builds the 12 Shows its attacks and its death play, also in memory, and
 spawns it as an enemy to fight. It is a test command, left out of the usage line, and it has not run in game yet. Its
-lines go to `UE4SS.log` as `[StellarCoop][TD]`; the native part's go to `sbo-link.log` as `tendril rows ...`.
+lines go to `UE4SS.log` as `[SBO][TD]`; the native part's go to `sbo-link.log` as `tendril rows ...`.
 
 - `sbo tendril fight` spawns the Tendril (row `M_TendrilC`, 50060) 8 m in front of EVE, facing her. The first time in a
   game run it asks the native part to add the rows and waits for the answer, 30 s at most. Each time it reads the 107

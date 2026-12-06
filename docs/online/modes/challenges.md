@@ -6,7 +6,7 @@ previews](nightop-previews.md).
 A challenge is a short fight picked from a fixed list. Three of them send waves of the game's monsters at EVE, as the
 solo run does. Target Practice stands the game's target dummies in front of her. The Shooting Range stands them all
 around her. Each run ends on the result panel with the time, the score and the best run kept on this PC. The challenges
-run on the solo run's code on a co-op save and log `[StellarCoop][NR]` lines. Four of them need no Steam session; the
+run on the solo run's code on a co-op save and log `[SBO][NR]` lines. Four of them need no Steam session; the
 Shooting Range also runs for two linked players (see [The Shooting Range for two](#the-shooting-range-for-two)). They
 give no shop points. They have not been tested in game yet. In the SBO lobby, [score attack](scoreattack.md) plays the
 same five for 2 to 8 players at once, each in her own game.
@@ -145,7 +145,7 @@ While a Shooting Range run is on, and during its 10 s result, its score also sho
 cut test's own score widget, which held a placeholder Korean score. It is one line of pink text near the top left
 corner, in the card's words (`SCORE 120`), drawn at half its size. It hides while the game is paused, after the
 result, with `sbo ui off` and at `sbo off`. When the widget cannot be made, `UE4SS.log` has one
-`[StellarCoop][NR] board: off until the mod reloads (...)` line and the card shows the score alone.
+`[SBO][NR] board: off until the mod reloads (...)` line and the card shows the score alone.
 
 ## The Shooting Range for two
 

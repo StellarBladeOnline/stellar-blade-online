@@ -10,7 +10,7 @@ return {
 uses={},
 exports={'gun','gunrounds','gunshot','gunmode_wheel'},
 new=function(M)
-local function log(m) M.print('[StellarCoop][GM] '..tostring(m)..'\n') end
+local function log(m) M.print('[SBO][GM] '..tostring(m)..'\n') end
 -- No round store: the magazines are 6b095696's free ones (fight/gunmode/ammo.lua). fight/gunmode/nikke.lua and
 -- rows.lua (SB's Bullet_Nikke as the rifle's rounds) are not started: main.lua's gunrounds stays nil.
 M.gunrounds=nil

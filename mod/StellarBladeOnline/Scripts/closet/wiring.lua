@@ -37,7 +37,7 @@ new=function(M)
 require('closet.native')(M)
 local print=M.print
 -- Every [CL] line, through main.lua's masking print.
-local function log(m) print('[StellarCoop][CL] '..tostring(m)..'\n') end
+local function log(m) print('[SBO][CL] '..tostring(m)..'\n') end
 stopped=false -- Each Lua load's new: a Closet row again.
 -- closet/dress.lua's module lines (its resolve's) through main.lua's masking print, as every [CL] line.
 require('closet.dress').log=log

@@ -58,7 +58,7 @@ if M.link then
     -- so the camera stays over our own EVE. Its tick runs first in fight_notices, after sbo off too, so the view
     -- comes back on our EVE.
     M.spectate=require('fight.enemies.spectate').new({link=M.link,settings=M.settings,
-        log=function(m) print('[StellarCoop][SP] '..tostring(m)..'\n') end,tell=M.tell,name=M.her_name,
+        log=function(m) print('[SBO][SP] '..tostring(m)..'\n') end,tell=M.tell,name=M.her_name,
         puppet=require('main.loader').view(M,'puppet'),ghost=function(k) return M.ghost_of(k) end,
         actors=require('core.actors'),player=require('core.player'),unreal=require('core.unreal')})
     -- The shared enemies' notices, from the fight= line (an unread status changes nothing), in the menu's language

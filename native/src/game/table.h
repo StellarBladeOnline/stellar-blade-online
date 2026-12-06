@@ -150,7 +150,7 @@ struct Display {
 // kTableAgainMaxMs: 5, 10, 20, 40, 60, 60 s. A changed table (sent at once on its own path) brings the next resend
 // kTableAgainMs after it. A pose of hers after kPoseGapMs without one brings it within kTableAgainMs, never later than
 // planned: such a gap comes with every way her side loses our table (a broken session, which stops her poses too;
-// her loopback or replay, which removed it and sent us nothing meanwhile; her rejoin), whatever StellarCoop version
+// her loopback or replay, which removed it and sent us nothing meanwhile; her rejoin), whatever SBO version
 // she runs, and at most one a second. Worker thread.
 constexpr uint64_t kTableAgainMs = 5000, kTableAgainMaxMs = 60000, kPoseGapMs = 1000;
 class TableResend {

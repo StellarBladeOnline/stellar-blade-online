@@ -108,13 +108,13 @@ exports={'characters','character_creator','character_look','character_block','ch
     'character_title'},
 new=function(M)
 if M.link then
-    M.characters=require('characters.wear').new({log=function(m) M.print('[StellarCoop][CH] '..tostring(m)..'\n') end,
+    M.characters=require('characters.wear').new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
         store=M.link.store('sbo-character.txt'),status=function() return M.link.status() end,
         closet_worn=function() return M.closet.worn() end,wear_worn=function() return M.wear.worn() end})
 end
 -- sbo character stage: a row on SB's menu stage (characters/stage.lua). Its post-hook on the stage's
 -- NotifyBP_SetupTarget is registered the first time the stage is found and stays while the module is off.
-local stage=Stage.new({log=function(m) M.print('[StellarCoop][CH] '..tostring(m)..'\n') end,
+local stage=Stage.new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
     hook=function(path,cb)
         RegisterHook(path,function(ctx)
             if M.off_modules['characters'] then return end
@@ -153,16 +153,16 @@ if M.characters then
     function M.characters.stop()
         if M.character_creator then
             local ok,e=pcall(M.character_creator.stop)
-            if not ok then M.print('[StellarCoop][CH] creator stop: '..tostring(e)..'\n') end
+            if not ok then M.print('[SBO][CH] creator stop: '..tostring(e)..'\n') end
         end
         local ok,e=pcall(stage.close)
-        if not ok then M.print('[StellarCoop][CH] stage stop: '..tostring(e)..'\n') end
+        if not ok then M.print('[SBO][CH] stage stop: '..tostring(e)..'\n') end
         stop()
     end
 end
 local commands=require('characters.commands').new({wear=M.characters,stage=stage,
     creator=function() return M.character_creator end})
-local aside=M.link and require('characters.aside').new({log=function(m) M.print('[StellarCoop][CH] '..tostring(m)..'\n') end,
+local aside=M.link and require('characters.aside').new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
     store=M.link.store('sbo-character-closet.txt'),closet=function() return M.closet end})
 local front=require('characters.front').new({commands=commands,wear=M.characters,aside=aside,
     tell=function(key,arg) M.tell(function(w) return string.format(w.characters[key],arg) end) end})
@@ -178,7 +178,7 @@ if M.link and M.characters then
         known=function(id) return id=='eve' or Roster.get(id)~=nil end,
         off=function() if M.characters.worn() then return front.character('off') end end,
         waits=function(why) if notice(why)=='no_stage' then tell(M,'no_stage') end end,
-        log=function(m) M.print('[StellarCoop][CH] '..tostring(m)..'\n') end})
+        log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end})
 end
 -- The title's Online flow hands over the character of the slot she plays (online.entry, after its select): the
 -- arrival's take. nil without the Steam link.
@@ -191,7 +191,7 @@ build={
 -- The creator's model and screen (main/ui.lua's step creator: the kit exists by then), with the Steam link only.
 creator=function(M,Ui)
     local stage,front=made.stage,made.front
-    local log=function(m) M.print('[StellarCoop][CH] '..tostring(m)..'\n') end
+    local log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end
     local store=M.link.store('sbo-creator.txt')
     local Creator=require('characters.ui.creator')
     local title=nil -- The title's open(o) while it is asked.

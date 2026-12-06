@@ -12,7 +12,7 @@ uses={'online.modes.sp','online.group'},
 exports={'raid','raid_page','raid_kiosk'},
 new=function(M)
 local print=M.print
-local log=function(m) print('[StellarCoop][RAID] '..tostring(m)..'\n') end
+local log=function(m) print('[SBO][RAID] '..tostring(m)..'\n') end
 local sp=require('main.loader').view(M,'sp_raid')
 local me=require('core.where').me
 -- This save's SteamID and co-op index from the status text, as online.modes.sp reads them; nil off a co-op save.

@@ -17,7 +17,7 @@ local function ask(text) return M.link.request(text) end
 local function engine() return ('\n'..(M.link.status() or '')):match('\nengine=([^\r\n]*)') or '' end
 -- The Doro look and probe (online/modes/race/doro.lua), logging [DR] lines. sbo-look.txt lets the next Lua load
 -- show EVE's parts again; her tick option is the native part's (race tick).
-M.doro=require('online.modes.race.doro').new({log=function(m) print('[StellarCoop][DR] '..tostring(m)..'\n') end,
+M.doro=require('online.modes.race.doro').new({log=function(m) print('[SBO][DR] '..tostring(m)..'\n') end,
     store=M.link and M.link.store('sbo-look.txt'),ask=M.link and ask,
     retick=M.link and function() return tonumber(engine():match(' race_retick=(%d+)')) end})
 -- Whether EVE rides the bike (main/base.lua's riding, read at each call): the races' drive and the race refuse

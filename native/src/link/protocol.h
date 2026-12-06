@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// What two StellarCoop players send each other, and what Lua asks the native part. Plain text, so a log shows it as
+// What two SBO players send each other, and what Lua asks the native part. Plain text, so a log shows it as
 // it is. No Windows or Steam types here: tests/native/link/protocol_test.cpp checks this file on the build machine.
 //
 // The handshake reads the same in every protocol version, so a mismatch is always answered, never silently dropped:

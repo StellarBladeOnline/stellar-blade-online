@@ -225,7 +225,7 @@ loads it waits for the new world. A fault in the game calls turns the stage off 
 stage is entered, a notice asks the player to open and close the game menu: SB's own leave then gives the game view
 back. At the first tick of a new Lua load, a stage still entered from the old load is left.
 
-Log lines in `UE4SS.log` start with `[StellarCoop][CH]`:
+Log lines in `UE4SS.log` start with `[SBO][CH]`:
 
 - `creator: Online arrival (<entry>)`, with the entry `session`, `lobby`, `realm`, `named` or `signin`
 - `creator: waits: <reason>`, once for each new reason

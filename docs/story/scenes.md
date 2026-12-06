@@ -8,7 +8,7 @@ menus and the mailbox are in [cutmenus/menus.md](../cutmenus/menus.md).
 
 The game's files hold scenes that no cutscene trigger plays. `sbo scene` plays two of them through the game's own
 cutscene player, its theater. The camera follows the scene's cameras while your input and the HUD are locked, and other
-characters are hidden. It has not been tried in game yet. Its lines go to `UE4SS.log` as `[StellarCoop][SC]`.
+characters are hidden. It has not been tried in game yet. Its lines go to `UE4SS.log` as `[SBO][SC]`.
 
 | Name | Scene | Where it plays |
 | --- | --- | --- |
@@ -76,7 +76,7 @@ The game's files hold the subtitles of scenes that were cut before they were voi
 plays. `sbo lines <name>` shows one of these scenes in the chat's feed, line by line, at the times its level sequences
 give, with the speaker's name before each line. In `enya` the voice takes play, with the subtitles the game has for
 them. Nothing else plays: no camera, no character, and no sound in the other scenes. It runs on any save and writes
-nothing. It has not been tried in game yet. Its lines go to `UE4SS.log` as `[StellarCoop][LN]`.
+nothing. It has not been tried in game yet. Its lines go to `UE4SS.log` as `[SBO][LN]`.
 
 | Name | Scene | Lines | Length |
 | --- | --- | --- | --- |

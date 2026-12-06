@@ -122,7 +122,7 @@ the seven above. A parse of the 15 results (EVAS, CRC, header and every property
 The write is a co-op saves pass (`Switch::plant`), refused unless the game uses the co-op copies (`saves=coop`), the
 title is shown with no save loaded and no load asked (client `+0x86c` is 0), the Steam account is known and no other
 pass runs. The game thread reads the file through the file manager as the list does and keeps its bytes; the worker
-cleans them; the pass backs up the current `StellarBladeCoop04.sav` into a new folder of `StellarCoopBackups` (the
+cleans them; the pass backs up the current `StellarBladeCoop04.sav` into a new folder of `SBOBackups` (the
 whole backup of a first conversion when there is no manifest), writes the mark `StellarCoopShortcut04.txt`, then the
 cleaned save beside the copy as `.coop-tmp`, renames it over the copy and reads it back. The manifest then has no line
 for slot 4, so later passes count it as played and keep it. `saves export` refuses slot 4 while the mark is there,

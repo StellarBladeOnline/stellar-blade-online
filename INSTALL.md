@@ -40,8 +40,8 @@ Linux PC have played together. The rest of the documentation is in
    co-op saves (see "Co-op saves" below). Choose Decide later until you have backed up your saves (see "Saves and
    Steam Cloud"). Load a save and press `F6`.
    `Co-op: not in a session.` appears at the top left of the screen (or above EVE, in the first seconds after a load).
-   `UE4SS.log` gets the same text in a line that contains `[StellarCoop] OK:`.
-   If no line appears, close the game and look in `UE4SS.log` for lines with `[StellarCoop]`. `Native part not loaded`
+   `UE4SS.log` gets the same text in a line that contains `[SBO] OK:`.
+   If no line appears, close the game and look in `UE4SS.log` for lines with `[SBO]`. `Native part not loaded`
    means that `StellarBladeOnline.dll` is missing or quarantined (see "Windows Defender and SmartScreen"). The keys do
    not work without it.
 
@@ -121,7 +121,7 @@ of a movable crate, and `bUseUObjectArrayCache = true` can cause stutter and cra
 it, close the game and set those two lines back to `HookBeginPlay = 0` and `bUseUObjectArrayCache = false`.
 
 When the game starts, the mod reads these two lines. If one of them is on, or missing (UE4SS then uses its default,
-which is on), the mod writes a `[StellarCoop] UE4SS-settings.ini:` line to `UE4SS.log` and shows a notice. It never
+which is on), the mod writes a `[SBO] UE4SS-settings.ini:` line to `UE4SS.log` and shows a notice. It never
 changes the file.
 
 If the game no longer starts at all after a Stellar Blade update, see
@@ -212,7 +212,7 @@ as `sbo-settings.old.txt`. To change a setting by hand, close the game, edit the
   listed in [docs/players/settings.md](docs/players/settings.md#sbo-settingstxt).
 
 If the mod rejects a value, that setting keeps its default, and `UE4SS.log` gives the reason in a line that starts with
-`[StellarCoop] settings:`. The `[StellarCoop] keys:` line lists the keys in use, and the `[StellarCoop] look:` line
+`[SBO] settings:`. The `[SBO] keys:` line lists the keys in use, and the `[SBO] look:` line
 what the ghost shows. Delete the file to get the defaults back.
 
 The three looks have not been tried in game yet. Back up your saves before you play with one on (see "Saves and Steam
@@ -277,7 +277,7 @@ use the game's input, it reads XInput controllers only; a DualSense then needs S
 
 - Convert and play co-op (Play co-op once copies exist): the mod copies your saves, then switches the game to the
   copies. Before the first copies, it backs up every `StellarBlade*.sav` of your account into
-  `%LOCALAPPDATA%\SB\Saved\StellarCoopBackups\<UTC time>\`. Then use Load Game (see below).
+  `%LOCALAPPDATA%\SB\Saved\SBOBackups\<UTC time>\`. Then use Load Game (see below).
 - Play solo normally, or Decide later: the game uses your own saves. The question comes back the next time the title
   screen shows, or once more on the same title screen if you then accept a friend's invite.
 - Don't ask again: sets `auto_coop_save=always` in `sbo-settings.txt`, then plays co-op. From then on the mod switches
@@ -301,13 +301,13 @@ More about the copies:
 - A copy you have not played in co-op follows your own save: the next conversion copies your save again if it changed.
   A copy you played in co-op is never replaced by itself. To start it over from your own save, type
   `sbo saves refresh N` twice at the title (N is the slot, 0 to 4) while the game uses your own saves (with
-  `always`, type `sbo saves main` first); the old copy goes to `StellarCoopBackups` first.
+  `always`, type `sbo saves main` first); the old copy goes to `SBOBackups` first.
 - While the game uses the copies, `CO-OP SAVES` shows at the top right of the title screen, and the question does
   not show.
 - Steam Cloud syncs the copies like your own saves, so they take up to the same space again.
 - To keep a co-op character without the mod, type `sbo saves export N M` twice within 10 s at the title (N is the
   co-op slot, M the slot of yours it goes to, both 0 to 4). The mod backs up `StellarBladeSave0M.sav` into
-  `StellarCoopBackups`, then writes `StellarBladeCoop0N.sav` over it, unchanged. It refuses a co-op save that still
+  `SBOBackups`, then writes `StellarBladeCoop0N.sav` over it, unchanged. It refuses a co-op save that still
   holds the mod's items (Burst Stimpack, Beta Stimpack, Shock Bolt, Beta Seed), has Shock Bolts as the selected ammo,
   or names the cut Matrix XIII area as its map, its camp, its last full camp or its last simple camp, and
   `sbo-link.log` says what to use up, sell or switch, or to rest at a full camp (one with a phone booth) outside the
@@ -406,7 +406,7 @@ Close the game first.
   as above. It never edits `mods.txt`. It reports a line there that still names StellarCoop, for you to remove.
 
 Your saves stay, and so do the co-op copies, `StellarCoopSaves.txt`, the shared quests' records
-(`StellarCoopQuests0N.txt`), a shortcut save's mark (`StellarCoopShortcut04.txt`), the backups in `StellarCoopBackups`
+(`StellarCoopQuests0N.txt`), a shortcut save's mark (`StellarCoopShortcut04.txt`), the backups in `SBOBackups`
 and `StellarCoopSlot.txt`. The game ignores them without the mod. To keep a co-op character, see "Co-op saves" above.
 
 ## Which logs to send

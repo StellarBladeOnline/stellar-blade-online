@@ -46,7 +46,7 @@ def build(tag, zip_path):
     if subprocess.run(['git', 'rev-parse', '--verify', '--quiet', f'refs/tags/{tag}'], cwd=ROOT,
                       capture_output=True).returncode:
         sys.exit(f'No tag {tag} in this clone: git fetch --tags first')
-    with tempfile.TemporaryDirectory(prefix='stellarcoop-release-') as tmp:
+    with tempfile.TemporaryDirectory(prefix='sbo-release-') as tmp:
         tree = Path(tmp) / 'tree'
         run('git', 'worktree', 'add', '--detach', tree, tag)
         try:
@@ -97,7 +97,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     tag = args.tag
     if not re.fullmatch(r'v\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?', tag): parser.error(f'{tag} is not a release tag')
-    name = f'StellarCoop-{tag}.zip'
+    name = f'StellarBladeOnline-{tag}.zip'
     zip_path = args.zip or ROOT / 'build' / name
     if zip_path.name != name: parser.error(f'--zip must be named {name}')
     steps = [s for s in STEPS if s in (args.only or STEPS) and not (args.zip and s == 'build')]

@@ -18,7 +18,7 @@ Loader.run=function(state,list) M=state; return run(state,list) end
 load_main(true)
 quarter() -- link_mode='none': no session yet, so the ghost waits.
 local function errors(name,message) -- How many error lines name has for message, each with its stack traceback.
-    local n,start=0,'[StellarCoop] '..name..': error (logged once until the mod reloads; the other modules go on): '
+    local n,start=0,'[SBO] '..name..': error (logged once until the mod reloads; the other modules go on): '
         ..message..'\nstack traceback:\n'
     for _,line in ipairs(printed) do if line:find(start,1,true)==1 then n=n+1 end end
     return n

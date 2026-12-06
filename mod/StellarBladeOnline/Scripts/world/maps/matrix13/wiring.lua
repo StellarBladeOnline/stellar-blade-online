@@ -18,7 +18,7 @@ local print,log=M.print,M.log
 -- sbo lion's and sbo gardener fight's instances, read at each call); sbo mxiii boss is their key-0 fallback, and
 -- sbo mxiii warp <n|name> puts EVE on one of the old warp switches' arrival points (a test fallback).
 M.mxiii=require('world.maps.matrix13.level.travel').new({
-    log=function(m) print('[StellarCoop][MX] '..tostring(m)..'\n') end,
+    log=function(m) print('[SBO][MX] '..tostring(m)..'\n') end,
     ask=function(line) return M.ask(line)() end,status=function() return M.link and M.link.status() end,
     travel=require('main.loader').get(M,'online.group','travel'),paks=require('core.pak_gate').paks_of(M.folder),
     read=require('core.link').files.read,lion=require('main.loader').get(M,'fight.bosses','lion'),
@@ -30,7 +30,7 @@ M.mxiii=require('world.maps.matrix13.level.travel').new({
 -- Ticked in the 250 ms loop of main/pass.lua (with the Steam link only), after sbo off too: sbo off puts her list
 -- back. Its rows also go in at the title on the co-op save files, with the test pak only (lily.title). Its talks
 -- (world/maps/matrix13/quest/subtitles.lua) play through sbo scene's rows, ticked each frame.
-local function lily_log(m) print('[StellarCoop][LY] '..tostring(m)..'\n') end
+local function lily_log(m) print('[SBO][LY] '..tostring(m)..'\n') end
 -- While story.scenes is off, talk refuses (not ours): the talks then show in the kit's lines.
 M.talks=require('world.maps.matrix13.quest.subtitles').new({log=lily_log,scene=setmetatable({talk=function(...)
     if M.off_modules['story.scenes'] then return false,'sbo scene is off until the mod reloads',false end

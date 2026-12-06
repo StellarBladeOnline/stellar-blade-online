@@ -10,11 +10,11 @@ settings_text,status_text,in_world,at_title='',plain,true,false
 load_main(true)
 assert(st.o and st.o.folder=='mod/StellarBladeOnline',tostring(st.o and st.o.folder))
 st.o.log('candidate x')
-assert(last()=='[StellarCoop][ST] candidate x\n',last())
+assert(last()=='[SBO][ST] candidate x\n',last())
 sbo('story')
-assert(#st.cmds==1 and st.cmds[1][1]==nil and last()=='[StellarCoop] OK: st nil\n',last())
+assert(#st.cmds==1 and st.cmds[1][1]==nil and last()=='[SBO] OK: st nil\n',last())
 sbo('story','find','x')
-assert(st.cmds[2][1]=='find' and st.cmds[2][2]=='x' and last()=='[StellarCoop] OK: st find\n')
+assert(st.cmds[2][1]=='find' and st.cmds[2][2]=='x' and last()=='[SBO] OK: st find\n')
 -- The poll, each 250 ms: in a world, then at the title and while loading.
 local lines=#printed
 quarter()
@@ -41,5 +41,5 @@ local polls=#st.polls
 quarter(); quarter()
 assert(#st.polls==polls,'No poll after sbo off')
 sbo('story')
-assert(#st.cmds==2 and last()=='[StellarCoop] STOP: sbo off is active until the game restarts\n',last())
+assert(#st.cmds==2 and last()=='[SBO] STOP: sbo off is active until the game restarts\n',last())
 io.stdout:write('main story_test ok\n')

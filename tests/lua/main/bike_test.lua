@@ -20,7 +20,7 @@ package.loaded['eve.flight']={new=function(o)
     f.active=function() return fly_on end
     return f
 end}
-local USE='[StellarCoop] STOP: Use: sbo bike [status | tune [<name> <value>]]\n'
+local USE='[SBO] STOP: Use: sbo bike [status | tune [<name> <value>]]\n'
 settings_text,status_text,in_world='',plain,true
 package.loaded['core.worlds']={Xion='/game/art/bg/worldmap/level_p/e04'}
 -- The paid fetch: what vehicles/bike/fetch.lua's new got (fe.o); the follow answers camp_near with its arguments.
@@ -64,7 +64,7 @@ fake_link.bike=nil
 -- pause rules; the camp from the follow's camp_near.
 assert(o.fetch.name=='fetch' and fe.o.name==gf.o.name and fe.o.paused==gf.o.paused and fe.o.status()==status_text)
 assert(fe.o.ask('items 1 BetaCrystal 77 0') and asked[#asked]=='items 1 BetaCrystal 77 0')
-fe.o.log('x'); assert(last()=='[StellarCoop][BK] x\n',last())
+fe.o.log('x'); assert(last()=='[SBO][BK] x\n',last())
 assert(o.camp('Xion',10)=='Xion 10')
 -- Other players' parked bikes: the members' bike lines, names and our SteamID from the link, our EVE, the native
 -- status, the settings, sbo-bike-copies.txt for the next Lua load's sweep.
@@ -78,7 +78,7 @@ saves_info.steamid='1'; assert(b.me()=='1'); saves_info.steamid=nil
 package.loaded.UEHelpers.GetPlayer=function() return nil end
 assert(b.eve()==nil,'No player: no EVE')
 package.loaded.UEHelpers.GetPlayer=nil
-b.log('x'); assert(last()=='[StellarCoop][BK] x\n',last())
+b.log('x'); assert(last()=='[SBO][BK] x\n',last())
 -- Its native asks and status, the game's checks.
 assert(o.ask('bike load x') and asked[#asked]=='bike load x' and o.status()==status_text)
 assert(o.paused()==false and o.photo()=='0' and o.frozen()==false and o.life()==nil and o.armed()==false)
@@ -120,9 +120,9 @@ bk.pose_source=nil
 status_text=COOP
 local n_asked,n_glide=#asked,#gl.cmds
 sbo('fly','on')
-assert(#asked==n_asked and last()=='[StellarCoop] STOP: EVE rides the bike: sbo bike gets her off first\n',last())
+assert(#asked==n_asked and last()=='[SBO] STOP: EVE rides the bike: sbo bike gets her off first\n',last())
 sbo('glide','on')
-assert(#gl.cmds==n_glide and last()=='[StellarCoop] STOP: EVE rides the bike: sbo bike gets her off first\n',last())
+assert(#gl.cmds==n_glide and last()=='[SBO] STOP: EVE rides the bike: sbo bike gets her off first\n',last())
 sbo('fly','off'); sbo('glide','off')
 assert(asked[#asked]=='fly off' and #gl.cmds==n_glide+1 and gl.cmds[#gl.cmds][1]=='off')
 sbo('slowmo','on')
@@ -133,11 +133,11 @@ bk.riding=false
 
 -- sbo bike: on or off, status, tune with no words or a name and a value; anything else is its usage line.
 sbo('bike')
-assert(bk.toggles[1]=='sbo bike' and last()=='[StellarCoop] OK: On the bike: sbo bike gets her off.\n',last())
+assert(bk.toggles[1]=='sbo bike' and last()=='[SBO] OK: On the bike: sbo bike gets her off.\n',last())
 sbo('bike','status')
-assert(last()=='[StellarCoop] OK: bike: preload ready\n',last())
+assert(last()=='[SBO] OK: bike: preload ready\n',last())
 sbo('bike','tune')
-assert(#bk.tunes==1 and bk.tunes[1][1]==nil and last()=='[StellarCoop] OK: bk tune nil\n',last())
+assert(#bk.tunes==1 and bk.tunes[1][1]==nil and last()=='[SBO] OK: bk tune nil\n',last())
 sbo('bike','tune','top','3000')
 assert(bk.tunes[2][1]=='top' and bk.tunes[2][2]=='3000',last())
 for _,bad in ipairs({{'tune','top'},{'tune','top','1','2'},{'status','x'},{'on'},{'off'}}) do
@@ -152,10 +152,10 @@ assert(bk.toggles[#bk.toggles]=='bike_key' and logged('key F3: bike'),table.conc
 local n=#said
 bk.answer={false,'EVE is swimming'}
 key('F3')
-assert(last()=='[StellarCoop] STOP: EVE is swimming\n' and said[#said]=='EVE is swimming' and #said==n+1,last())
+assert(last()=='[SBO] STOP: EVE is swimming\n' and said[#said]=='EVE is swimming' and #said==n+1,last())
 bk.answer,bk.raise=nil,'boom'
 key('F3')
-assert(last()=='[StellarCoop] STOP: boom\n' and said[#said]=='boom','An error: refused, said')
+assert(last()=='[SBO] STOP: boom\n' and said[#said]=='boom','An error: refused, said')
 bk.raise=nil
 
 -- The first tick restores; each frame its steer runs before the native tick; every 250 ms its slow. An end of the ride
@@ -165,7 +165,7 @@ loops[1].f()
 assert(bk.restores==1 and bk.steers==1 and bo.restores==1)
 bk.says={false,'Off the bike: EVE is swimming'}
 loops[1].f()
-assert(last()=='[StellarCoop] STOP: Off the bike: EVE is swimming\n' and said[#said]=='Off the bike: EVE is swimming')
+assert(last()=='[SBO] STOP: Off the bike: EVE is swimming\n' and said[#said]=='Off the bike: EVE is swimming')
 bk.says=nil
 quarter()
 assert(bk.slows==1 and bo.slows==1)
@@ -235,7 +235,7 @@ assert(bk.stops[#bk.stops]=='sbo off' and bk.left=='sbo off' and ra.stops==stops
 assert(bo.cleared=='sbo off',tostring(bo.cleared))
 n=#bk.toggles
 key('F3')
-assert(#bk.toggles==n and last()=='[StellarCoop] STOP: sbo off is active until the game restarts\n',last())
+assert(#bk.toggles==n and last()=='[SBO] STOP: sbo off is active until the game restarts\n',last())
 
 -- bike=off and another key in the file: the load line says so.
 settings_text='bike=off\nbike_key=Shift+F2\n'

@@ -25,7 +25,7 @@ function Keep.reset()
     o,order,asked,held,missing,told,dirty,state,stall,last=nil,{},{},{},{},{},false,'wait',0,-1
 end
 Keep.reset()
-local function log(line) if o then o.log(line) else print('[StellarCoop] '..line..'\n') end end
+local function log(line) if o then o.log(line) else print('[SBO] '..line..'\n') end end
 -- An object path the native part takes: <dir>/<name>.<name>, or the class <dir>/<name>.<name>_C, under one of
 -- Keep.ROOTS, of letters, digits, '_', '/' and '.' (game/keep.h's path_ok).
 function Keep.path_ok(p)

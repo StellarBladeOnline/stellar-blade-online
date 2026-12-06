@@ -9,7 +9,7 @@ exports={'nightop','night','seeds','recruiter','roxanne','guard_text','nightop_s
 new=function(M)
 local print,log=M.print,M.log
 -- Its one entry, commands.no, runs only on a co-op save (sbo_slot).
-M.nightop=require('online.modes.nightop.probe').new(function(m) print('[StellarCoop][NO] '..tostring(m)..'\n') end,
+M.nightop=require('online.modes.nightop.probe').new(function(m) print('[SBO][NO] '..tostring(m)..'\n') end,
     function(line) return M.ask(line)() end,function() return M.link and M.link.status() end)
 -- Night Operation's run: commands.nightop starts it on a co-op save only; stop and sbo off end it anywhere. It
 -- ticks every 250 ms and logs [NR] lines; the game's pause is read even with the UI kit off. Its card and result panel
@@ -21,7 +21,7 @@ M.nightop=require('online.modes.nightop.probe').new(function(m) print('[StellarC
 -- was, one that fails after leaves the new text in sbo-records.txt.tmp. In a co-op run, a downed player's revive
 -- (with her revive setting on) goes through the friend's revive (group), and the partner's ghost feet come from the
 -- puppet.
-M.night=require('online.modes.nightop.run').new({log=function(m) print('[StellarCoop][NR] '..tostring(m)..'\n') end,
+M.night=require('online.modes.nightop.run').new({log=function(m) print('[SBO][NR] '..tostring(m)..'\n') end,
     status=function() return M.link and M.link.status() end,
     paused=function() return M.kit~=nil and M.kit.paused(true) end,settings=M.settings,
     tell=M.tell,send=function(line) if M.link then return M.link.night(line) end end,
@@ -57,7 +57,7 @@ M.seeds=M.night.seeds()
 -- on gets no swap (his Join then does what the game's does). The native part counts each Join on the sbo line
 -- (online/lobby/sbo.lua turns it into an entry, or a notice of what is missing).
 local Recruiter=require('online.modes.nightop.recruiter')
-M.recruiter=Recruiter.new(function(m) print('[StellarCoop][RC] '..tostring(m)..'\n') end,function()
+M.recruiter=Recruiter.new(function(m) print('[SBO][RC] '..tostring(m)..'\n') end,function()
     if M.link and M.settings and M.settings.sbo_lobby then
         M.link.request('sbo arm '..Recruiter.index_of(Recruiter.find_name(Recruiter.JOIN))..' 0')
     end
@@ -67,7 +67,7 @@ end)
 -- Ticked in the 250 ms loop of main/pass.lua (with the Steam link only), after sbo off too: sbo off puts her two
 -- choices back.
 M.roxanne=require('online.modes.nightop.roxanne').new({
-    log=function(m) print('[StellarCoop][NR] '..tostring(m)..'\n') end,
+    log=function(m) print('[SBO][NR] '..tostring(m)..'\n') end,
     status=function() return M.link and M.link.status() end,ask=function(line) return M.ask(line)() end,
     paused=function() return M.kit~=nil and M.kit.paused(true) end,title=function() return M.at_title end,tell=M.tell,
     start=function(level) return M.commands.nightop('start',level) end,
@@ -76,7 +76,7 @@ M.roxanne=require('online.modes.nightop.roxanne').new({
 -- the 250 ms loop of main/pass.lua (with the Steam link only) until sbo off, after which the native part puts his
 -- Korean back.
 M.guard_text=require('online.modes.nightop.guard_text').new({
-    log=function(m) print('[StellarCoop][RC] '..tostring(m)..'\n') end,
+    log=function(m) print('[SBO][RC] '..tostring(m)..'\n') end,
     status=function() return M.link and M.link.status() end,ask=function(line) return M.ask(line)() end})
 local cmds=require('online.modes.nightop.commands').new({sbo_slot=M.sbo_slot,nightop=M.nightop,night=M.night,
     race={armed=function() return M.race.armed() end},recruiter=M.recruiter,roxanne=M.roxanne})

@@ -122,18 +122,18 @@ end
 assert(sb.on_loads==1,'sbo on at load')
 -- The words: enter, leave, status, hop and back reach the module; anything else is the usage line, and sbo's own
 -- usage line leaves sbo lobby out.
-sbo('lobby','enter'); assert(sb.calls[#sb.calls]=='enter' and last()=='[StellarCoop] OK: sb enter\n',last())
+sbo('lobby','enter'); assert(sb.calls[#sb.calls]=='enter' and last()=='[SBO] OK: sb enter\n',last())
 sbo('lobby','leave'); sbo('lobby','status'); sbo('lobby','hop'); sbo('lobby','back')
 sbo('lobby','view'); sbo('lobby','view','set'); sbo('lobby','seq','Xion_10_E_Seq_011')
 assert(table.concat(sb.calls,',')=='enter,leave,status,hop,back,view,view set,seq Xion_10_E_Seq_011',
     table.concat(sb.calls,','))
 sbo('lobby','parts')
-assert(lb.calls[#lb.calls]=='parts' and last()=='[StellarCoop] OK: lobby parts: 6 of 6 made (the log has each)\n',
+assert(lb.calls[#lb.calls]=='parts' and last()=='[SBO] OK: lobby parts: 6 of 6 made (the log has each)\n',
     last())
 for _,words in ipairs({{'lobby'},{'lobby','fly'},{'lobby','enter','x'},{'lobby','hop','x'},{'lobby','tick'},{'lobby','view','x'},
         {'lobby','view','set','x'},{'lobby','seq'},{'lobby','seq','a','b'},{'lobby','parts','x'}}) do
     sbo(table.unpack(words))
-    assert(#sb.calls==8 and last()=='[StellarCoop] STOP: '..USE..'\n',last())
+    assert(#sb.calls==8 and last()=='[SBO] STOP: '..USE..'\n',last())
 end
 assert(not USAGE:find('| lobby',1,true),'sbo lobby stays out of the usage line')
 -- The 250 ms loop ticks it; the title's put-back runs once each time the title shows.
@@ -177,7 +177,7 @@ load_main(true)
 assert(sb.on_loads==0 and sb.o.settings.sbo_lobby==false)
 for _,word in ipairs({'enter','leave','status','hop','x'}) do
     sbo('lobby',word)
-    assert(#sb.calls==0 and last()=='[StellarCoop] STOP: '..OFF..'\n',last())
+    assert(#sb.calls==0 and last()=='[SBO] STOP: '..OFF..'\n',last())
 end
 at_title=true
 quarter()
@@ -222,7 +222,7 @@ assert(table.concat(lb.calls,',')=='open menu' and lb.screen=='menu' and sb.to_m
 assert(hud()=='hud hide off',hud())
 local refused=0
 for _,line in ipairs(printed) do
-    if line=='[StellarCoop] hud: hud hide on not asked: cannot write sbo-request.txt.tmp\n' then refused=refused+1 end
+    if line=='[SBO] hud: hud hide on not asked: cannot write sbo-request.txt.tmp\n' then refused=refused+1 end
 end
 assert(refused==1,'Logged once: '..refused)
 hud_refuse=nil
@@ -278,12 +278,12 @@ sb.seat=SEAT
 quarter()
 assert(kit_shown.line_hint and kit_views.line_hint.text.s=='F5  '..T.en.sit,kit_views.line_hint.text.s)
 key('F5')
-assert(sb.sat==SEAT and lb.screen==nil and sb.to_menus==to_menus and last()=='[StellarCoop] OK: sb sit\n',last())
+assert(sb.sat==SEAT and lb.screen==nil and sb.to_menus==to_menus and last()=='[SBO] OK: sb sit\n',last())
 sb.sitting,sb.seat=SEAT,nil
 quarter()
 assert(kit_shown.line_hint and kit_views.line_hint.text.s=='F5  '..T.en.stand,kit_views.line_hint.text.s)
 key('F5')
-assert(sb.stands==1 and lb.screen==nil and last()=='[StellarCoop] OK: sb stand\n',last())
+assert(sb.stands==1 and lb.screen==nil and last()=='[SBO] OK: sb stand\n',last())
 pad(7)
 assert(sb.stands==2 and lb.screen==nil,'View held 1 s: likewise')
 sb.sitting,sb.seat,sb.sat=nil,SEAT,nil
@@ -496,7 +496,7 @@ sb.unready={}
 quarter()
 assert(table.concat(asked,',')=='loading lift' and kit_said('veil false') and lb.screen=='menu' and sb.to_menus==2,
     table.concat(asked,','))
-assert(table.concat(printed,'|'):find('[StellarCoop][SB] arrival: lifted after 1.0 s (ready)\n',1,true),
+assert(table.concat(printed,'|'):find('[SBO][SB] arrival: lifted after 1.0 s (ready)\n',1,true),
     table.concat(printed,'|'))
 assert(hud()=='hud hide on','Kept on through the lift: '..hud())
 -- A Lua load under an earlier load's hold: its first pass in the lobby world asks the lift, once; none before it
@@ -509,7 +509,7 @@ sb.here=true
 quarter(); quarter()
 assert(table.concat(asked,',')=='loading lift',table.concat(asked,','))
 assert(table.concat(printed,'|'):find(
-    '[StellarCoop][SB] arrival: loading lift asked at the first lobby pass of this Lua load\n',1,true),
+    '[SBO][SB] arrival: loading lift asked at the first lobby pass of this Lua load\n',1,true),
     table.concat(printed,'|'))
 -- The new controller and the record's arrival in the same first lobby pass of a Lua load (a long game-thread block
 -- from ClientRestart to the arrival): the black this pass puts up is this load's own, so one fade and no lift.
@@ -533,5 +533,5 @@ assert(table.concat(printed,'|'):find('arrival: no hold at the lobby arrivals: C
 load_main(false)
 assert(sb.o==nil)
 sbo('lobby','status')
-assert(last()=='[StellarCoop] STOP: the Steam link needs the native part\n',last())
+assert(last()=='[SBO] STOP: the Steam link needs the native part\n',last())
 io.stdout:write('main_sbo_test ok\n') -- The fixture's print keeps lines for last().

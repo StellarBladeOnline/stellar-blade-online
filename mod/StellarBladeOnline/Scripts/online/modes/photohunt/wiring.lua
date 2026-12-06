@@ -15,7 +15,7 @@ exports={'photohunt','photohunt_board'},
 new=function(M)
 local game,board
 if M.link then
-    local log=function(m) M.print('[StellarCoop][PH] '..tostring(m)..'\n') end
+    local log=function(m) M.print('[SBO][PH] '..tostring(m)..'\n') end
     local Rec=require('online.modes.photohunt.records')
     local Game=require('online.modes.photohunt.game')
     M.photohunt=require('online.modes.photohunt.round').new({link=M.link,clock=os.time,log=log,

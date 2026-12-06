@@ -126,7 +126,7 @@ feature or drops the input.
 - On the Lua side, a module that fails to load is off alone until the mod reloads ([Modules and
   isolation](architecture.md#modules-and-isolation)). `main/frame.lua` and `main/pass.lua` call each module's work in
   the two loops (every frame and every 250 ms) through an `xpcall` guard. An error that escapes one, for example
-  `fight/bosses/lion.lua`'s tick, is logged with the module's name, the message and its stack traceback: `[StellarCoop]
+  `fight/bosses/lion.lua`'s tick, is logged with the module's name, the message and its stack traceback: `[SBO]
   lion: error (logged once until the mod reloads; the other modules go on): <message>`, then `stack traceback:` and its
   lines. The traceback gives the script and the line, which the message alone lacks for most of the mod's errors (raised
   with `error(why,0)`) and for UE4SS's own. Each guarded call logs its first error once a Lua load. Several calls share
@@ -183,7 +183,7 @@ feature or drops the input.
   - One name check guards every write but the export's (below): only the copies, their temporary files,
     `StellarCoopSaves.txt`, the shared quests' records `StellarCoopQuests00.txt` to `04.txt`, the shortcut saves' marks
     `StellarCoopShortcut00.txt` to `04.txt`, the SBO session records `StellarCoopSBO00.bin` to `04.bin` and the backup in
-    `StellarCoopBackups` pass it. The backup is taken before any copy whenever `StellarCoopSaves.txt` does not exist
+    `SBOBackups` pass it. The backup is taken before any copy whenever `StellarCoopSaves.txt` does not exist
     yet, and a refresh backs up the copy it replaces first.
   - A `saves export N M` request is the one write to your own saves, behind a check of its own that passes only
     `StellarBladeSave00.sav` to `04.sav` and their `.coop-tmp` files. It refuses a co-op copy with a shortcut save's
@@ -203,7 +203,7 @@ feature or drops the input.
     every 250 ms; an entry that moves or changes stops it for the run.
   - With `sbo_lobby=on`, the game thread reads the game's `Backup\StellarBladeCoop0N_Old.sav` once the game's save
     queue falls to 0 after a write to that co-op save, in the same call, so no save of the game's is under way. The
-    worker writes it into `StellarCoopBackups\autosave\StellarBladeCoop0N\` through a `.coop-tmp` file and reads it
+    worker writes it into `SBOBackups\autosave\StellarBladeCoop0N\` through a `.coop-tmp` file and reads it
     back; only then does it remove the oldest copies there past the 10 newest, by a name check that passes only those
     copies' names, and never the two copies an open SBO session's record names
     ([players/saves.md](../players/saves.md#copies-before-each-save)).

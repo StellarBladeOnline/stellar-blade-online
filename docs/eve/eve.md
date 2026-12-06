@@ -19,7 +19,7 @@ animation (3.25 s, nine steps) and takes the two moves.
 of the 237: the skill `P_Eve_Tachy_Skill_ChainSpin1_1`, its nine steps and an effect), then asks the game to apply that
 effect on EVE. The effect starts the skill only while she is in Tachy Mode; outside it, nothing happens. It is a test
 command, left out of the usage line, and runs only on a [co-op save](../players/playing-with-a-friend.md#co-op-saves). Its lines go to `UE4SS.log` as
-`[StellarCoop][CS]`.
+`[SBO][CS]`.
 
 - The steps are copies of ChainStab's, the first of EVE's four Tachy skills, with the Tachy NPC's timing and moves. Its
   four hits strike through the same weapon and arm collision as ChainStab, within 10 m of her, each for a quarter of
@@ -51,7 +51,7 @@ running normally after it.
 The game's files hold two hairs and four suits that no item gives. `sbo wear` puts them on your EVE by setting the
 meshes of her own hair and body components. It changes what is drawn and nothing else: your equipment, inventory, saves
 and quests are never read or written, so the game's menus still show what you equipped and the next save keeps it. It
-runs on any save and has not been tried in game yet. Its lines go to `UE4SS.log` as `[StellarCoop][WR]`.
+runs on any save and has not been tried in game yet. Its lines go to `UE4SS.log` as `[SBO][WR]`.
 
 | Name | Part | Mesh | What it is |
 | --- | --- | --- | --- |
@@ -113,7 +113,7 @@ tried in game yet.
 - Moving, a jump, a dodge or an attack ends it with a 0.25 s blend. So do `sbo emote off`, `sbo off`, a map change,
   photo mode and the game ending the clip itself. A Lua reload (Ctrl+R) stops a clip the earlier load left playing.
 - The [emote wheel](../players/interface.md#emote-wheel) plays the same clips: hold F2 (or D-pad Left on a controller),
-  point and release. It runs `sbo emote <name>` and logs `[StellarCoop][EM] wheel:` lines (`eve/ui/wheel.lua`).
+  point and release. It runs `sbo emote <name>` and logs `[SBO][EM] wheel:` lines (`eve/ui/wheel.lua`).
 
 The first six categories are those of the game's cut Social Action menu, whose own gestures never shipped. Their 31
 poses come from photo mode. Each one is a still of 0.2 s at most, played in a loop, so EVE takes the pose and keeps it
@@ -134,14 +134,14 @@ game build or after a fault in that call, the clip goes in as an animation monta
 nothing: her blueprint has no montage slot in the game files read for this version. A linked friend sees what your EVE
 shows, through the pose stream the ghost already copies.
 
-Its lines go to `UE4SS.log` with the `[StellarCoop][EM]` tag. With the native part:
+Its lines go to `UE4SS.log` with the `[SBO][EM]` tag. With the native part:
 `emote clap: Clap asked of the native part (anim 482913, loop)` when one starts (`once` for the eight clips above),
 `emote clap: Clap plays (anim 482913)` once the game took it, and `emote clap ended (movement input) after 4.2 s` when
 it ends. Instead of `movement input` the end line can say `in the air`, `a skill runs`, `the clip ended`,
 `her animation blueprint showed nothing`, `the game refused it: <why>`, `no answer from the native part` (none in
 5 s), `the native clips stopped` (a fault), `her EVE changed` (a map change), `another emote`, `sbo emote off`,
 `sbo off` or `error`. When the clip did not show, a line also goes on screen and to the log as
-`[StellarCoop] STOP: ...`: `sbo emote: EVE did not show Clap`, `sbo emote: the game refused Clap (<why>)` or
+`[SBO] STOP: ...`: `sbo emote: EVE did not show Clap`, `sbo emote: the game refused Clap (<why>)` or
 `sbo emote stopped: <why>`.
 
 The native part's lines go to `sbo-link.log`: `anim 482913 asked: <path> in a loop` (or `once`), then
@@ -165,7 +165,7 @@ Without the native part the start line is
 `the montage no longer plays` replaces `the clip ended`. `emote clap: no montage made for Clap` means the game refused
 the montage. After a Lua reload, `emote restore: an earlier load's montage stopped` says the earlier montage was
 stopped, and `emote restore failed: <why>` says it could not be. In both cases, after `error` comes
-`sbo emote stopped: <why>`, repeated as `[StellarCoop] STOP: sbo emote stopped: <why>`, and a stop that fails adds
+`sbo emote stopped: <why>`, repeated as `[SBO] STOP: sbo emote stopped: <why>`, and a stop that fails adds
 `: not stopped (<why>)` to the end line.
 
 ## Debug flight and slow motion: `sbo fly` and `sbo slowmo`
@@ -254,7 +254,7 @@ in game yet. `sbo glide on` is refused while EVE rides the [bike](../vehicles/bi
 As with the flight, a glide can carry EVE to places the game expects her to reach another way, and the next save keeps
 where she is. That is why it runs on co-op saves only.
 
-Its lines go to `UE4SS.log` with the `[StellarCoop][GL]` tag: `glide on EVE (velocity Z -120 cm/s)` when a glide
+Its lines go to `UE4SS.log` with the `[SBO][GL]` tag: `glide on EVE (velocity Z -120 cm/s)` when a glide
 starts and `glide ended (landed) after 2.4 s` when it ends, with `Jump released` or `flight or rising` instead of
 `landed` when that is what ended it.
 

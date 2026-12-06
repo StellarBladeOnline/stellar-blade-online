@@ -10,7 +10,7 @@ run time. SB's files, levels and save stay as SB ships them. SB's own Great Dese
 
 The module `world.xionlift` is a test tool. It needs the Steam link, a
 [co-op save](../players/playing-with-a-friend.md#co-op-saves) and the zSBO_Xion test pak that SBO Xion needs. Its
-lines go to `UE4SS.log` as `[StellarCoop][LF]`.
+lines go to `UE4SS.log` as `[SBO][LF]`.
 
 ## Commands
 

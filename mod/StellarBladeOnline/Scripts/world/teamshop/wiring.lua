@@ -11,7 +11,7 @@ local print=M.print
 -- rows and opens the screen): its rows asked at the title on the co-op save files (main/pass.lua: teamshop.title),
 -- their read-back and the open's answer at each pass (teamshop.tick), SB's shop screen on its row for sbo teamshop.
 M.teamshop=M.link and require('world.teamshop.shop').new({
-    log=function(m) print('[StellarCoop][TS] '..tostring(m)..'\n') end,
+    log=function(m) print('[SBO][TS] '..tostring(m)..'\n') end,
     status=function() return M.link.status() end,ask=function(line) return M.ask(line)() end,paused=M.logic_paused})
 return require('world.teamshop.commands').new({shop=M.teamshop})
 end,

@@ -32,12 +32,12 @@ uses={'online.modes.nightop','online.lobby','world.raids'},
 exports={'sp','sp_page','sp_spots','sp_world','sp_raid','sp_party','sp_frame','sp_menu','sp_wheel'},
 new=function(M)
 local print=M.print
-local log=function(m) print('[StellarCoop][SP] '..tostring(m)..'\n') end
+local log=function(m) print('[SBO][SP] '..tostring(m)..'\n') end
 -- The SBO lobby (online.lobby's sbo export): its active() is true while the session record is not closed. nil while
 -- that module is off or has no Steam link: no record then.
 local lobby=require('main.loader').get(M,'online.lobby','sbo')
 local sp_folder=M.folder and M.folder..'\\..\\RoguelikeMode'
--- SP's game tables pak in SB\Content\Paks\~mods, five folders up from StellarCoop's: the run's tables().
+-- SP's game tables pak in SB\Content\Paks\~mods, five folders up from SBO's: the run's tables().
 local tables_at=M.folder and M.folder..'\\..\\..\\..\\..\\..\\Content\\Paks\\~mods\\RoguelikeMode_P.'
 local run -- Made after the economy, which asks it whether a trip is on.
 local economy=require('online.modes.sp.economy.economy').new({

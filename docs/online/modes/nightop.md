@@ -74,7 +74,7 @@ test how the cut mode's parts behave.
 `sbo nightop start` sends five timed waves of the game's monsters at EVE where she stands, with an 8-minute timer and a
 score. That is the normal level; three other levels change the number of monsters, the time limit and the shop points
 (see [Levels](#levels)). It runs on a co-op save. With no Steam session it is a solo run, described in this section;
-with a partner linked, see [The co-op run](#the-co-op-run). Each step is logged in `UE4SS.log` as `[StellarCoop][NR]`
+with a partner linked, see [The co-op run](#the-co-op-run). Each step is logged in `UE4SS.log` as `[SBO][NR]`
 lines.
 
 A solo run was played once, on 2026-10-28, before the two fixes described in [The waves](#the-waves): the tracking of
@@ -429,11 +429,11 @@ death screen up, a life state of 3 to 5, no respawn or warp under way, a standal
 During a run the [friend's revive](../../players/playing-with-a-friend.md#revive-by-your-friend-experimental) (3 s next to the downed EVE with no
 key) and its notices stand aside, so a revive comes only from the run.
 
-`UE4SS.log` has `[StellarCoop][NR]` lines for each step: on the downed side `down (life 3): 30 s for a revive, 2 self
+`UE4SS.log` has `[SBO][NR]` lines for each step: on the downed side `down (life 3): 30 s for a revive, 2 self
 revives left`, `revive asked (friend) after 6.5 s down`, `revive not asked (self): <why>`, `up: revived (friend)` and,
 for a call that did not take, `revive (friend) did not take: not up 5 s after the call`;
 on the partner's side `Kaanta is down`, `revive of Kaanta stopped at 50 %`, `revive of Kaanta: held for 3 s` and
-`Kaanta is up again`. The call's own lines are `[StellarCoop][GR] revive: ...` and `revive result (...)`.
+`Kaanta is up again`. The call's own lines are `[SBO][GR] revive: ...` and `revive result (...)`.
 
 The game's achievement table has no row on a death, a respawn or a revival, so a revive counts toward no achievement
 and against none. Like the rest of the run, it happens only on a co-op save. None of this has been tried in game yet.
@@ -479,7 +479,7 @@ monster's AI and the other draws its copy (see [fight/enemies.md](../../fight/en
 leaves the push towards her EVE and the stuck moves of a monster to same place while all of these hold: her shared
 enemies run as the guest, same place draws at least one copy (`pilot=on piloted=1` or more in `sbo status`), and the
 host's night line lists that monster as found and not yet down, killed, written off or lost in his world. `UE4SS.log`
-says so once a monster, for example `[StellarCoop][NR] aggro 0xD82A0200: left to the pilot`. A monster that the host's
+says so once a monster, for example `[SBO][NR] aggro 0xD82A0200: left to the pilot`. A monster that the host's
 game never found keeps the solo run's rules in her world. Once the host's copy is done, her copy gets the stuck moves
 back. The pushes towards her EVE that were skipped are not made again.
 

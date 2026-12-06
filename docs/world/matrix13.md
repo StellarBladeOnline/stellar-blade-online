@@ -6,7 +6,7 @@ first zone a camp; `sbo mxiii 30` goes to a second camp, in the third zone. It n
 keeps it in assets/sbo through Git LFS (`tools/install.py --assets` installs it). The release zip leaves it out: a map at the path the game's world table names, built from shipped Matrix 11 levels. Without that
 pak the command refuses and changes nothing. It is a test command, left out of the usage line, and runs only alone (not
 in a session) on a [co-op save](../players/playing-with-a-friend.md#co-op-saves). Its lines go to `UE4SS.log` as
-`[StellarCoop][MX]`, the travel's as `[StellarCoop][TR]`.
+`[SBO][MX]`, the travel's as `[SBO][TR]`.
 
 [Lily's signal](lily-signal.md) leads into the same area through two quests of the mod's own. The rows and the camp
 travel behind the command are described in [world/matrix13-internals.md](matrix13-internals.md).
@@ -186,38 +186,38 @@ can no longer be exported to your own saves ([players/saves.md](../players/saves
 
 | Line | What it answers |
 | --- | --- |
-| `[StellarCoop][MX] title: the co-op save files and test pak v<n>: the rows asked before any save loads (try <k> of 4)` | At the title, the rows asked of the native part |
-| `[StellarCoop][MX] title: test pak v<n> has no MXIII_Camps_A.umap: the rows go in, but the two zone 10 camps will have no kit, and sbo mxiii refuses this pak` | At the title with a pak before v5, once per start of the mod's scripts: the rows still go in, for a co-op save that names them |
-| `[StellarCoop][MX] title: the rows are in, before any save loads` | They went in at the title and read back as written |
-| `[StellarCoop][MX] title: the rows are in, after the title closed: a save may have loaded before them` | They went in and read back, but a save was loading by then; if the travel then gets `SB refused`, see step 4 of [Using `sbo mxiii`](#using-coop-mxiii) |
-| `[StellarCoop][MX] title: <why> (asked again in 10 s if the title still shows)` or `... (no more tries this visit of the title: sbo mxiii adds them)` | The native part kept its gate shut, gave no answer yet, or a table was not loaded |
-| `[StellarCoop][MX] title: the rows are in already (mxiii=rows ...)` | The rows were in before, from the title or a `sbo mxiii` earlier in the game run |
-| `[StellarCoop][MX] checks: solo on a co-op save, the native travel idle, <path> holds WorldMap_DLC_01/Level_P/MXIII_P.umap beside its .pak and .ucas; test pak v1 (...)` to `...; test pak v5 (...)` | The checks passed, the test pak holds the map, and which build it is, with where EVE arrives; before v5 the next line refuses it |
-| `[StellarCoop][MX] refused: test pak v4 has no MXIII_Camps_A.umap` (or v1 to v3) | `sbo mxiii` or `sbo mxiii 30` with a pak before v5: nothing was asked |
-| `[StellarCoop][MX] refused: no test pak: no <path> or <path>` | No test pak in either folder: nothing was asked |
-| `[StellarCoop][MX] refused: no test pak: <path> does not hold <name>` or `no <path> beside <path>` | The `.utoc` names the map under another folder or not at all, or its `.pak` or `.ucas` is missing: nothing was asked |
-| `[StellarCoop][MX] refused: <why>` | A condition of the travel failed (a session, another save, a travel under way or under 10 s ago, the native travel stopped by a fault): nothing was asked |
+| `[SBO][MX] title: the co-op save files and test pak v<n>: the rows asked before any save loads (try <k> of 4)` | At the title, the rows asked of the native part |
+| `[SBO][MX] title: test pak v<n> has no MXIII_Camps_A.umap: the rows go in, but the two zone 10 camps will have no kit, and sbo mxiii refuses this pak` | At the title with a pak before v5, once per start of the mod's scripts: the rows still go in, for a co-op save that names them |
+| `[SBO][MX] title: the rows are in, before any save loads` | They went in at the title and read back as written |
+| `[SBO][MX] title: the rows are in, after the title closed: a save may have loaded before them` | They went in and read back, but a save was loading by then; if the travel then gets `SB refused`, see step 4 of [Using `sbo mxiii`](#using-coop-mxiii) |
+| `[SBO][MX] title: <why> (asked again in 10 s if the title still shows)` or `... (no more tries this visit of the title: sbo mxiii adds them)` | The native part kept its gate shut, gave no answer yet, or a table was not loaded |
+| `[SBO][MX] title: the rows are in already (mxiii=rows ...)` | The rows were in before, from the title or a `sbo mxiii` earlier in the game run |
+| `[SBO][MX] checks: solo on a co-op save, the native travel idle, <path> holds WorldMap_DLC_01/Level_P/MXIII_P.umap beside its .pak and .ucas; test pak v1 (...)` to `...; test pak v5 (...)` | The checks passed, the test pak holds the map, and which build it is, with where EVE arrives; before v5 the next line refuses it |
+| `[SBO][MX] refused: test pak v4 has no MXIII_Camps_A.umap` (or v1 to v3) | `sbo mxiii` or `sbo mxiii 30` with a pak before v5: nothing was asked |
+| `[SBO][MX] refused: no test pak: no <path> or <path>` | No test pak in either folder: nothing was asked |
+| `[SBO][MX] refused: no test pak: <path> does not hold <name>` or `no <path> beside <path>` | The `.utoc` names the map under another folder or not at all, or its `.pak` or `.ucas` is missing: nothing was asked |
+| `[SBO][MX] refused: <why>` | A condition of the travel failed (a session, another save, a travel under way or under 10 s ago, the native travel stopped by a fault): nothing was asked |
 | `mxiii rows: 75/75 in, 39 added through SB's AddRow 0x1441815b0 and 36 shipped rows patched in place, 0 refused` (`sbo-link.log`) | The native part added the camp rows and changed the shipped kit and trigger rows |
 | `mxiii rows refused <row>: <why>; <n>/75 added` (`sbo-link.log`) | A row the native part would not add or change, and why: no travel |
-| `[StellarCoop][MX] rows read back through FindRow: 75/75 authored rows, <n> fields as written (<k> differ from the template row)` | Every field the native part wrote reads as written |
+| `[SBO][MX] rows read back through FindRow: 75/75 authored rows, <n> fields as written (<k> differ from the template row)` | Every field the native part wrote reads as written |
 | `mxspawn rows: 51/51 in, ...`, `mxenv rows: 172/172 in, ...`, `mxupper rows: 168/168 in, ...`, `mxmiddle rows: 106/106 in, ...`, `mxlower rows: 105/105 in, ...`, `mxrecords rows: 100/100 in, ...` (`sbo-link.log`) | The full map's other batches went in at the title, after the camp rows (`mxrecords`: the 25 records, optional) |
 | `mxnames rows: 11/11 in, ...` (`sbo-link.log`) | The camps' names went in, last of all and only after `camptext=ready` |
 | `mxlily rows: 6/6 in, 0 added through SB's AddRow 0x1441815b0 and 6 shipped rows patched in place, 0 refused` (`sbo-link.log`) | Lily's menu conditions were patched for this game run. `sbo mxiii` does not wait for this batch; if it is refused or missing she has no menu in the area and travel still works |
-| `[StellarCoop][MX] refused: mxspawn rows not in` (or `mxenv`, `mxupper`, `mxmiddle`, `mxlower`, `lion`, `gardener`) | `sbo mxiii` found a batch that did not go in at the title (a save loaded before the chain ended, or the tries ran out): nothing was asked; return to the title with the co-op save files, wait until `sbo-link.log` shows all seven batches in, then run it again |
+| `[SBO][MX] refused: mxspawn rows not in` (or `mxenv`, `mxupper`, `mxmiddle`, `mxlower`, `lion`, `gardener`) | `sbo mxiii` found a batch that did not go in at the title (a save loaded before the chain ended, or the tries ran out): nothing was asked; return to the title with the co-op save files, wait until `sbo-link.log` shows all seven batches in, then run it again |
 | `camptext=wait` that never turns `ready`, or `camptext=fault` (`sbo-status.txt`) | Matrix XIII's camps keep their donors' names and travel still works: `sbo mxiii` does not wait for the `mxnames` batch. On a fault `sbo-link.log` has a `camp names off` line, and the names stay off until the game restarts |
-| `[StellarCoop][MX] mxspawn title: ...`, `mxenv title: ...`, `mxupper title: ...`, `mxmiddle title: ...`, `mxlower title: ...`, `lion title: ...`, `gardener title: ...`, `mxlily title: ...`, `mxnames title: ...` | Each of those batches at the title, with the same words as the camp rows' lines |
-| `[StellarCoop][MX] [MXMOVE] ladder: <n>/41 spawned, <n> deferred spawn; <k> stacks filled again front to back` (then `ledge: <n>/5 ...` and `rope: <n>/2 ...`) | In the area, the ladders, ledges and ropes the mod spawned, by class, and how (`SpawnActor, construction script run again` when the deferred spawn failed). `filled again front to back` counts the ladders whose `Meshes` stack read back wrong after the first fill and right after the second |
-| `[StellarCoop][MX] [MXMOVE] ladder <key> at <x> <y> <z> yaw <d> height <h> stack <pieces> built <h> (<role>), deferred spawn`, or `<kind> <key> not spawned: <why>` | A line of its own comes only for an entry that did not spawn, for one that ends in `SpawnActor, construction script not run`, or for a ladder whose `built` (the `TotalHeight` its construction script came to) is not its `height`. When `built` is larger, the ladder stands `built - height` cm too high. `stack` is the ladder's `Meshes` as the actor holds them before it finishes spawning (for example `3,3`); a `0` there, or `?`, means the stack did not go in and the ladder is short |
-| `[StellarCoop][MX] [MXMOVE] spread over <n> ticks in <s> s, the longest <ms> ms, lookups <ms> ms in all` | The spawns ran over that many frames, one or more a frame; the slowest of those frames spent that many ms spawning. `lookups` is the part of all the spawns that went into finding their classes and the ledge mesh. `[MXBREAK]` has the same line for the boxes |
-| `[StellarCoop][MX] [MXMOVE] <n>/48 ladders, ledges and ropes spawned in world 2800` | All of them, once a world |
-| `[StellarCoop][MX] [MXMOVE] spread stopped after <k>/48 entries (<why>): <n> spawned` | The spread ended before its last entry, and the class lines for those spawns never come. `<why>` is `world 2800 left`, `new world` (another world address) or `first spawn gone` (the first actor it spawned is no longer valid, as after a reload at the same address). The list starts over in the next world 2800. `[MXBREAK]` has the same line for the boxes, with `loaded again` for a reload seen through the world's real time, and `<n> proxies hidden` at the end |
-| `[StellarCoop][MX] warp <n> <point> (<mover>)` | `sbo mxiii warp` alone: one line per point |
-| `[StellarCoop][MX] warp <n> <point> (<mover>) to <x> <y> <z> yaw <d>` | `sbo mxiii warp <n\|name>` moved EVE there (`: the game refused the teleport` when it did not) |
-| `[StellarCoop][MX] [MXBOSS] Lion DLC02_40_E_CharS_051 found near its point: <what was done>` (or the Gardener) | The game spawned the boss from its row and the mod fixed it |
-| `[StellarCoop][MX] [MXBOSS] no Lion body within 30 m of DLC02_40_E_CharS_051 after 20 s: sbo mxiii boss spawns one (key 0, no saved death)` | No body at the arena: type `sbo mxiii boss` there for the fallback fight |
-| `[StellarCoop][MX] travel to DLC02_00_Camp_00 asked: ...` (or `DLC02_10_Camp_01`, `DLC02_30_Camp_01`) | The camp travel went to the native part |
-| `[StellarCoop][TR] travel accepted: DLC02_00_Camp_00` (or `DLC02_10_Camp_01`, `DLC02_30_Camp_01`) | The game took the travel: the fade and the load follow |
-| `[StellarCoop][TR] travel: SB refused DLC02_00_Camp_00` (or `DLC02_10_Camp_01`, `DLC02_30_Camp_01`) | The game did not find the camp (see step 4 of [Using `sbo mxiii`](#using-coop-mxiii)) |
+| `[SBO][MX] mxspawn title: ...`, `mxenv title: ...`, `mxupper title: ...`, `mxmiddle title: ...`, `mxlower title: ...`, `lion title: ...`, `gardener title: ...`, `mxlily title: ...`, `mxnames title: ...` | Each of those batches at the title, with the same words as the camp rows' lines |
+| `[SBO][MX] [MXMOVE] ladder: <n>/41 spawned, <n> deferred spawn; <k> stacks filled again front to back` (then `ledge: <n>/5 ...` and `rope: <n>/2 ...`) | In the area, the ladders, ledges and ropes the mod spawned, by class, and how (`SpawnActor, construction script run again` when the deferred spawn failed). `filled again front to back` counts the ladders whose `Meshes` stack read back wrong after the first fill and right after the second |
+| `[SBO][MX] [MXMOVE] ladder <key> at <x> <y> <z> yaw <d> height <h> stack <pieces> built <h> (<role>), deferred spawn`, or `<kind> <key> not spawned: <why>` | A line of its own comes only for an entry that did not spawn, for one that ends in `SpawnActor, construction script not run`, or for a ladder whose `built` (the `TotalHeight` its construction script came to) is not its `height`. When `built` is larger, the ladder stands `built - height` cm too high. `stack` is the ladder's `Meshes` as the actor holds them before it finishes spawning (for example `3,3`); a `0` there, or `?`, means the stack did not go in and the ladder is short |
+| `[SBO][MX] [MXMOVE] spread over <n> ticks in <s> s, the longest <ms> ms, lookups <ms> ms in all` | The spawns ran over that many frames, one or more a frame; the slowest of those frames spent that many ms spawning. `lookups` is the part of all the spawns that went into finding their classes and the ledge mesh. `[MXBREAK]` has the same line for the boxes |
+| `[SBO][MX] [MXMOVE] <n>/48 ladders, ledges and ropes spawned in world 2800` | All of them, once a world |
+| `[SBO][MX] [MXMOVE] spread stopped after <k>/48 entries (<why>): <n> spawned` | The spread ended before its last entry, and the class lines for those spawns never come. `<why>` is `world 2800 left`, `new world` (another world address) or `first spawn gone` (the first actor it spawned is no longer valid, as after a reload at the same address). The list starts over in the next world 2800. `[MXBREAK]` has the same line for the boxes, with `loaded again` for a reload seen through the world's real time, and `<n> proxies hidden` at the end |
+| `[SBO][MX] warp <n> <point> (<mover>)` | `sbo mxiii warp` alone: one line per point |
+| `[SBO][MX] warp <n> <point> (<mover>) to <x> <y> <z> yaw <d>` | `sbo mxiii warp <n\|name>` moved EVE there (`: the game refused the teleport` when it did not) |
+| `[SBO][MX] [MXBOSS] Lion DLC02_40_E_CharS_051 found near its point: <what was done>` (or the Gardener) | The game spawned the boss from its row and the mod fixed it |
+| `[SBO][MX] [MXBOSS] no Lion body within 30 m of DLC02_40_E_CharS_051 after 20 s: sbo mxiii boss spawns one (key 0, no saved death)` | No body at the arena: type `sbo mxiii boss` there for the fallback fight |
+| `[SBO][MX] travel to DLC02_00_Camp_00 asked: ...` (or `DLC02_10_Camp_01`, `DLC02_30_Camp_01`) | The camp travel went to the native part |
+| `[SBO][TR] travel accepted: DLC02_00_Camp_00` (or `DLC02_10_Camp_01`, `DLC02_30_Camp_01`) | The game took the travel: the fade and the load follow |
+| `[SBO][TR] travel: SB refused DLC02_00_Camp_00` (or `DLC02_10_Camp_01`, `DLC02_30_Camp_01`) | The game did not find the camp (see step 4 of [Using `sbo mxiii`](#using-coop-mxiii)) |
 
 ## What to check in game
 
@@ -231,7 +231,7 @@ world after the title. The travel to `DLC02_00_Camp_00`, the Tetrapod camp besid
 The checks below are for the v5 pak. Start the game with it installed and the co-op saves on, then check:
 
 1. At the title, before you load a save: `UE4SS.log` shows
-   `[StellarCoop][MX] title: the rows are in, before any save loads` and `sbo-link.log` shows `mxiii rows: 75/75 in`.
+   `[SBO][MX] title: the rows are in, before any save loads` and `sbo-link.log` shows `mxiii rows: 75/75 in`.
    If it shows `mxiii rows refused -: net mode 4` or `no logic or net-mode global`, note which, then load and use
    `sbo mxiii` as before.
 2. With the rows in at the title, the first `sbo mxiii` travels at once.

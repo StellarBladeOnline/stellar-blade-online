@@ -20,7 +20,7 @@ local Loader=require('main.loader')
 local sbo=Loader.view(M,'sbo')
 local night=Loader.get(M,'online.modes.nightop','night')
 if M.link then
-    local log=function(m) M.print('[StellarCoop][SA] '..tostring(m)..'\n') end
+    local log=function(m) M.print('[SBO][SA] '..tostring(m)..'\n') end
     local game,board
     local run=require('online.modes.scoreattack.run').new({log=log,status=function() return M.link.status() end,
         paused=function() return M.kit~=nil and M.kit.paused(true) end,life=function() return M.link.life() end,

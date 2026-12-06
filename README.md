@@ -13,7 +13,7 @@ Stellar Blade Online (SBO) is a UE4SS mod made of Lua scripts and a native DLL. 
   SBO ID and up to 3 characters, each with its own Online save. The server decides every rule. The server is in the
   private repository StellarBladeOnline/SBO-Server and runs on its owner's PC only for now.
 
-The mod was called StellarCoop until October 2026. Its folder, its DLL, its `[StellarCoop]` log tags and its release
+The mod was called StellarCoop until October 2026. Its folder, its DLL, its `[SBO]` log tags and its release
 zip keep that name until the next rename. Its console commands still start with `coop`.
 
 [![License: SBO License 1.0](https://img.shields.io/badge/License-SBO%20License%201.0-blue.svg)](LICENSE)

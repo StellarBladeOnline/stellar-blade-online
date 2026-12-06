@@ -20,7 +20,7 @@ sbo('match','search'); sbo('match','fly'); sbo('mute','x')
 assert(#asked==n and last():find('Use: sbo mute <SteamID>',1,true))
 -- UE4SS.log masks SteamIDs and join codes (core/mask.lua); the 4 digits it shows after *** name the one player in the
 -- lobby whose SteamID ends in them, for sbo mute, unmute, allow, deny and remove.
-sbo('mute','76561198000000001'); assert(last()=='[StellarCoop] OK: asked the native part: mute ***0001\n',last())
+sbo('mute','76561198000000001'); assert(last()=='[SBO] OK: asked the native part: mute ***0001\n',last())
 sbo('join','ccs-cbmh'); assert(not table.concat(printed,'|'):find('CCS-CBMH',1,true),'no whole code in the log')
 local members=fake_link.members
 fake_link.members=function() return {{id='76561198000000001'},{id='76561198000000002'},{id='76561198000010002'}} end
@@ -42,9 +42,9 @@ sbo('unblock','x'); sbo('block','all'); assert(#asked==n and last():find('Use: s
 sbo('blocked'); assert(last():find('STOP: no Steam link status yet',1,true),last())
 local before=status_text
 status_text='mod=v proto=3 steam=ready\nme=Me\nblocked=2\nlink=none lobby=0\n'
-sbo('blocked'); assert(last()=='[StellarCoop] OK: 2 players are on your block list\n',last())
+sbo('blocked'); assert(last()=='[SBO] OK: 2 players are on your block list\n',last())
 status_text='mod=v proto=3 steam=ready\nme=Me\nblocked=1\nlink=none lobby=0\n'
-sbo('blocked'); assert(last()=='[StellarCoop] OK: 1 player is on your block list\n',last())
+sbo('blocked'); assert(last()=='[SBO] OK: 1 player is on your block list\n',last())
 -- unblock takes the 4 digits the logs show for a player blocked in this game run (the status's block= lines).
 status_text='mod=v proto=3 steam=ready\nme=Me\nblocked=3\nblock=76561198000000002 Kaanta\n'
     ..'block=76561198000010007 A\nblock=76561198000000007 B\nlink=none lobby=0\n'

@@ -111,7 +111,7 @@ local function case(name,how)
     end
     if M.commands.status then -- It reads the ghost's part late.
         step('sbo status',function() sbo('status') end)
-        assert(printed[#printed]:find('[StellarCoop] OK: ',1,true)==1,at..': sbo status: '..printed[#printed])
+        assert(printed[#printed]:find('[SBO] OK: ',1,true)==1,at..': sbo status: '..printed[#printed])
     end
     local binds_now={}
     for i,b in ipairs(binds) do binds_now[i]=b end
@@ -132,7 +132,7 @@ local function case(name,how)
         assert(not line:find('error (logged once',1,true),at..': '..line)
         assert(not line:find('%] OK: nil\n') and not line:find('%] STOP: nil\n'),at..': '..line)
         if line:find(': off until the mod reloads: ',1,true) then
-            assert(name and line:find('[StellarCoop] '..name..': off until the mod reloads: ',1,true),at..': '..line)
+            assert(name and line:find('[SBO] '..name..': off until the mod reloads: ',1,true),at..': '..line)
             assert(printed[i+1] and printed[i+1]:find('stack traceback:',1,true),at..': no traceback after '..line)
         end
     end

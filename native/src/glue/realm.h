@@ -52,7 +52,7 @@ namespace realm_detail {
 inline void work(RealmJob &job) {
   using coop::auth::kEndpoint;
   const uint64_t end_ms = GetTickCount64() + coop::auth::kJobMs;
-  HINTERNET session = WinHttpOpen(L"StellarCoop/" SBO_VERSION,
+  HINTERNET session = WinHttpOpen(L"SBO/" SBO_VERSION,
                                   kEndpoint.system_proxy ? WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY
                                                          : WINHTTP_ACCESS_TYPE_NO_PROXY,
                                   WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);

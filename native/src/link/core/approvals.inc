@@ -80,7 +80,7 @@ private:
   }
 
   // The host's no (deny, remove, or no answer in time): a reject with why, which every protocol reads and on which a
-  // StellarCoop game leaves, then she is out for the rest of this lobby (after a remove, the block list keeps her out
+  // SBO game leaves, then she is out for the rest of this lobby (after a remove, the block list keeps her out
   // of the later ones). Her session stays open, so the reject still goes out (CloseSessionWithUser drops unsent
   // reliable data). An empty text shows no notice.
   // ponytail: Steam has no kick, so a game that ignores the reject keeps its place in the lobby (rejects every 10 s,

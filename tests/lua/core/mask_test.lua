@@ -17,7 +17,7 @@ local cases={
     ['76561198012345678\\StellarBladeSave00.sav _76561198012345678_']='***5678\\StellarBladeSave00.sav _***5678_',
     ['round=1 start ffa map 5 76561198000000001,76561198000000002']='round=1 start ffa map 5 ***0001,***0002',
     ['76561193665298432 81064793292668927 112589990684262399']='***8432 ***8927 ***2399',
-    ['[StellarCoop] link: pending=76561198000000009 Kaanta\n']='[StellarCoop] link: pending=***0009 Kaanta\n',
+    ['[SBO] link: pending=76561198000000009 Kaanta\n']='[SBO] link: pending=***0009 Kaanta\n',
 }
 for line,want in pairs(cases) do
     assert(mask(line)==want,mask(line))

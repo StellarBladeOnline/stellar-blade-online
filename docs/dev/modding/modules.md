@@ -115,7 +115,7 @@ new=function(M)
 local print=M.print
 -- The example (world/example/example.lua), logging [EX] lines.
 M.example=require('world.example.example').new({
-    log=function(m) print('[StellarCoop][EX] '..tostring(m)..'\n') end})
+    log=function(m) print('[SBO][EX] '..tostring(m)..'\n') end})
 return require('world.example.commands').new({example=M.example})
 end,
 }

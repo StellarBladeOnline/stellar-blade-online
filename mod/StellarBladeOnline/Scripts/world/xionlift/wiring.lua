@@ -14,7 +14,7 @@ new=function(M)
 local print=M.print
 if M.link then require('core.keep').want(require('world.xionlift.data').KEEP) end
 M.lift=M.link and require('world.xionlift.lift').new({
-    log=function(m) print('[StellarCoop][LF] '..tostring(m)..'\n') end,
+    log=function(m) print('[SBO][LF] '..tostring(m)..'\n') end,
     status=function() return M.link.status() or '' end,me=require('core.where').me,slot=M.sbo_slot,
     mode=function() return M.link.mode() end,photo=function() return M.photo_state() end,
     busy=function() return M.riding() and 'EVE is on the bike' or nil end,

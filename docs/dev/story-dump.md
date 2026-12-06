@@ -25,8 +25,8 @@ The tools run on the build machine with Python 3 and are not in the release zip.
 
 Any other word, or a second one, gets the usage line and writes nothing. The command works on any save, with or
 without the Steam link, and is refused after `sbo off` like every other command. It runs on the game thread, so the
-game waits until the file is written. Its result is a `[StellarCoop] OK:` or `STOP:` line in `UE4SS.log`, and its
-progress goes to `[StellarCoop][ST]` lines: which enum objects were found, each candidate object and its zone count,
+game waits until the file is written. Its result is a `[SBO] OK:` or `STOP:` line in `UE4SS.log`, and its
+progress goes to `[SBO][ST]` lines: which enum objects were found, each candidate object and its zone count,
 the line count after each part, and at the end the total, the time taken and the file's path.
 
 ### The request file `sbo-story.txt`

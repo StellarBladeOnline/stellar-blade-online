@@ -267,7 +267,7 @@ end
 -- The pause menu's Online tab (ui/kit/pause_tab.lua), made after pad_event: it enters the Online page. Logging [PT]
 -- lines. Its button, its page and its entry run on the game thread; RB comes as pad_event's pause_tab, a click through
 -- main/keys.lua's LEFT_MOUSE_BUTTON bind, the page's keys through main/keys.lua's binds and pad_event.
-local function pt_log(m) print('[StellarCoop][PT] '..tostring(m)..'\n') end
+local function pt_log(m) print('[SBO][PT] '..tostring(m)..'\n') end
 -- The Online page (ui/kit/online_page.lua), made behind its own guard: a page that does not load or build is off until
 -- the mod reloads, with one line. The Online tab then opens the co-op menu as before; the kit, the co-op menu and the
 -- keys go on. Its words are the co-op menu's. Its ctx (the fields online_model.lua reads) is read at each call: the

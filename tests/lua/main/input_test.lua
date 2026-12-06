@@ -360,12 +360,12 @@ loops[1].f(); clock=clock+30; li.cost=0.02; loops[1].f(); li.cost=nil
 kit_slow_cost=0.0625; quarter(); kit_slow_cost=nil
 assert(not logged('Lua frame time'),'Not before a minute')
 clock=start+60; loops[1].f()
-assert(last()=='[StellarCoop] Lua frame time, last 60 s: ghost 0.000 ms, doro 0.000 ms, race 0.000 ms, UI 0.000 ms a '
+assert(last()=='[SBO] Lua frame time, last 60 s: ghost 0.000 ms, doro 0.000 ms, race 0.000 ms, UI 0.000 ms a '
     ..'frame (3 frames); longest frame 20.0 ms (1 over 16 ms, 0 over 50 ms): mxiii 0.0 ms, lion 20.0 ms, scene 0.0 ms; '
     ..'longest 250 ms pass 62.5 ms (1 over 16 ms, 1 over 50 ms): booth 0.0 ms, kit.slow 62.5 ms; slowest calls: kit '
     ..'62.5 ms, lion 20.0 ms\n',last()) -- The guarded calls of 16 ms or more, by their names: what a slow pass spent.
 clock=start+120; loops[1].f()
-assert(last()=='[StellarCoop] Lua frame time, last 60 s: ghost 0.000 ms, doro 0.000 ms, race 0.000 ms, UI 0.000 ms a '
+assert(last()=='[SBO] Lua frame time, last 60 s: ghost 0.000 ms, doro 0.000 ms, race 0.000 ms, UI 0.000 ms a '
     ..'frame (1 frames); longest frame 0.0 ms (0 over 16 ms, 0 over 50 ms): mxiii 0.0 ms, lion 0.0 ms, scene 0.0 ms; '
     ..'longest 250 ms pass 0.0 ms (0 over 16 ms, 0 over 50 ms): booth 0.0 ms, kit.slow 0.0 ms\n',last())
 start=clock
@@ -379,28 +379,28 @@ assert(not table.concat(printed,'|',lines+1):find('Lua frame time',1,true),'Not 
 -- again.
 lines=#printed
 clock=clock+60; loops[1].f() -- A minute after the lines above: this one starts a minute of its own.
-assert(printed[lines+1]=='[StellarCoop] gap 60000 ms before this frame; no pass in it\n',printed[lines+1])
+assert(printed[lines+1]=='[SBO] gap 60000 ms before this frame; no pass in it\n',printed[lines+1])
 clock=clock+0.1; loops[1].f()
 assert(not last():find('gap',1,true),'100 ms is no gap')
 kit_slow_cost=0.125; quarter(); kit_slow_cost=nil
 loops[1].f()
-assert(last()=='[StellarCoop] gap 375 ms before this frame; 250 ms pass in it: 125 ms (kit.slow 125, booth 0)\n',last())
+assert(last()=='[SBO] gap 375 ms before this frame; 250 ms pass in it: 125 ms (kit.slow 125, booth 0)\n',last())
 clock=clock+0.25; loops[1].f()
-assert(last()=='[StellarCoop] gap 250 ms before this frame; no pass in it\n',last())
+assert(last()=='[SBO] gap 250 ms before this frame; no pass in it\n',last())
 quarter(); loops[1].f(); clock=clock+0.5; loops[1].f()
-assert(last()=='[StellarCoop] gap 500 ms before this frame; no pass in it\n',last())
+assert(last()=='[SBO] gap 500 ms before this frame; no pass in it\n',last())
 lines=#printed
 for _=1,200 do clock=clock+0.2; loops[1].f() end -- 40 s of a load at 5 frames a second.
 local gaps={}
 for i=lines+1,#printed do if printed[i]:find('gap',1,true) then gaps[#gaps+1]=printed[i] end end
-assert(#gaps==196 and gaps[196]=='[StellarCoop] gap lines: 200 this minute, no more until it ends\n',#gaps..' '..
+assert(#gaps==196 and gaps[196]=='[SBO] gap lines: 200 this minute, no more until it ends\n',#gaps..' '..
     tostring(gaps[196]))
 lines=#printed
 clock=clock+60; loops[1].f()
-assert(printed[lines+1]=='[StellarCoop] gap 60000 ms before this frame; no pass in it\n',printed[lines+1])
+assert(printed[lines+1]=='[SBO] gap 60000 ms before this frame; no pass in it\n',printed[lines+1])
 key('F5'); assert(kit_shown.sbo_menu and kit_input)
 sbo('ui','reset')
-assert(not kit_shown.sbo_menu and kit_calls[#kit_calls]=='reset nil' and last()=='[StellarCoop] OK: co-op UI reset: menu '
+assert(not kit_shown.sbo_menu and kit_calls[#kit_calls]=='reset nil' and last()=='[SBO] OK: co-op UI reset: menu '
     ..'and chat closed, the game has its input back\n',last())
 key('F5'); assert(kit_shown.sbo_menu)
 sbo('ui','off')
@@ -416,7 +416,7 @@ in_world=false
 ;(function()
     local function pad(...) for _,e in ipairs({...}) do pd.q[#pd.q+1]=e end; loops[1].f() end
     local function frame() loops[1].f() end
-    local function em_logged(text) return table.concat(printed,'|'):find('[StellarCoop][EM] '..text..'\n',1,true)~=nil end
+    local function em_logged(text) return table.concat(printed,'|'):find('[SBO][EM] '..text..'\n',1,true)~=nil end
     settings_text,status_text,link_mode,in_world,photo_mode='',plain,'none',true,false
     load_main(true)
     kit_ready=true; quarter()
@@ -501,7 +501,7 @@ in_world=false
     package.loaded['ui.kit.wheel']=real
     assert(loaded,'The load goes on without the wheel: '..tostring(why))
     kit_ready=true; quarter()
-    assert(table.concat(printed,'|'):find('[StellarCoop] wheel: off until the mod reloads: ',1,true)
+    assert(table.concat(printed,'|'):find('[SBO] wheel: off until the mod reloads: ',1,true)
         and table.concat(printed,'|'):find('no wheel today',1,true) and logged('Loaded version v9-test. '..USAGE))
     key('F2')
     assert(not kit_shown.wheel and em_logged('wheel: not opened: the wheel did not build')
@@ -512,7 +512,7 @@ in_world=false
     kit_ready=true; quarter()
     sbo('off')
     key('F2')
-    assert(last()=='[StellarCoop] STOP: '..'sbo off is active until the game restarts\n' and not kit_shown.wheel)
+    assert(last()=='[SBO] STOP: '..'sbo off is active until the game restarts\n' and not kit_shown.wheel)
 end)()
 
 -- The pause menu's Online page: while it shows (ui/kit/pause_tab.lua's page_shown), the pad's words, the navigation
@@ -629,7 +629,7 @@ end)()
     load_main(true)
     package.loaded['ui.kit.online_page']=real
     package.loaded['ui.kit.hub_online']=real_hub
-    assert(table.concat(printed,'|'):find('[StellarCoop][PT] online page: off until the mod reloads: ',1,true)
+    assert(table.concat(printed,'|'):find('[SBO][PT] online page: off until the mod reloads: ',1,true)
         and table.concat(printed,'|'):find('no page today',1,true) and pt.o.page==nil and pt.o.enter)
     kit_ready=true; quarter()
     key('F5'); assert(kit_shown.sbo_menu,'The co-op menu opens without the page')
@@ -704,7 +704,7 @@ end)()
     pt.o.away(function() ran=ran+1 end)
     assert(ran==1 and #asked==n,'The function runs')
     pt.o.away(function() error('no stage') end)
-    local line=table.concat(printed,'|'):match('%[StellarCoop%]%[PT%] online page: a block row failed after the close: '
+    local line=table.concat(printed,'|'):match('%[SBO%]%[PT%] online page: a block row failed after the close: '
         ..'[^|]*')
     assert(line and line:find('no stage',1,true),table.concat(printed,'|'))
     in_world,kit_ready=false,false
@@ -1078,7 +1078,7 @@ end)()
     -- sbo off (the frame then takes no pad event: pad_event called as a late frame would).
     M.off=true
     M.pad_event('chat')
-    assert(#opened==5 and last()=='[StellarCoop] STOP: '..M.OFF..'\n','sbo off: '..tostring(last()))
+    assert(#opened==5 and last()=='[SBO] STOP: '..M.OFF..'\n','sbo off: '..tostring(last()))
     M.off=false
     M.box.open_pad,M.say=real.open_pad,real.say
 end)()

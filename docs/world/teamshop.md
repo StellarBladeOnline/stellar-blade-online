@@ -3,7 +3,7 @@
 The team shop sells outfits made by SBO team members for gold, in Stellar Blade's own shop screen. Type
 `sbo teamshop` in the console on a [co-op save](../players/saves.md#co-op-saves). The screen is the one the vending
 machines open. It lists the team's items with their prices in gold. Its lines go to `UE4SS.log` as
-`[StellarCoop][TS]`. It has not been tested in game yet.
+`[SBO][TS]`. It has not been tested in game yet.
 
 The shop sells one item for now: the Gothic Rose suit (`SBOTeam_GothicRose`, the game's cut `BS_1000` outfit), for
 5000 gold. It shows in the screen's All tab. Whether the game also lists it under Look was not checked.

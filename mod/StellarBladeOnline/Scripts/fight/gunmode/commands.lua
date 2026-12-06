@@ -10,7 +10,7 @@ function Commands.new(gun)
     local self={}
     function self.gun(sub,extra)
         local g=gun()
-        if not g then return false,'gun mode did not start: see [StellarCoop][GM] in UE4SS.log' end
+        if not g then return false,'gun mode did not start: see [SBO][GM] in UE4SS.log' end
         if sub==nil then
             local ok,e=pcall(g.toggle_now)
             if not ok then return false,'gun mode: '..tostring(e) end

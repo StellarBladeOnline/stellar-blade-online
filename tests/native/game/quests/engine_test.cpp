@@ -1743,7 +1743,7 @@ void workers() {
   for (int n = 0; n < 4; ++n)
     rec->pass(now), now += 250;
   assert(rec->io.recording_saves == 2 && rec->io.recording.find(q("q 1 1 41 1 - - - .")) != std::string::npos);
-  assert(rec->io.recording.rfind("# StellarCoop shared quests recording", 0) == 0 && rec->io.sent.empty());
+  assert(rec->io.recording.rfind("# SBO shared quests recording", 0) == 0 && rec->io.sent.empty());
   play->io.recording = rec->io.recording, play->io.has_recording = true;
   assert(play->w.ask(parse_request("quests replay"), play->io) == "quests replay: runs once a co-op save is loaded");
   play->pc.zone("Zone_WLA_30");

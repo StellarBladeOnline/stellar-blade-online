@@ -341,57 +341,57 @@ Rules:
 
 - `F10` is refused because it opens the console (as does `~`). Function keys do not depend on the keyboard layout.
 - Names and values ignore case, a UTF-8 BOM (Notepad) is accepted, and lines starting with `#` are comments.
-- A refused value keeps its default, and `UE4SS.log` gives the reason in a `[StellarCoop] settings:` line. An unknown
+- A refused value keeps its default, and `UE4SS.log` gives the reason in a `[SBO] settings:` line. An unknown
   setting is ignored with a note.
 - If two actions share one key, all the keys go back to their defaults: `F5` for the menu, `none` to host, `F6`, `F7`,
   `F8`, `F9`, `F3`, `F4`, `F2` and `F1`.
 - A file written before `follow_key` existed that already holds `F7` for another action keeps it there: `follow_key`
   then reads `none`, with no log line.
 - A file with no `race_key` line (one written before Doro races) whose other keys already use `F9`: `race_key` reads
-  `none`, and `UE4SS.log` says so, for example `[StellarCoop] settings: F9 is leave_key: race_key has no key`.
+  `none`, and `UE4SS.log` says so, for example `[SBO] settings: F9 is leave_key: race_key has no key`.
   `sbo race cp` still sets checkpoints.
 - A file with no `bike_key` line (one written before the bike) whose other keys already use `F3`: `bike_key` reads
-  `none` the same way, for example `[StellarCoop] settings: F3 is status_key: bike_key has no key`. `sbo bike` still
+  `none` the same way, for example `[SBO] settings: F3 is status_key: bike_key has no key`. `sbo bike` still
   works.
 - A file with no `gun_key` line whose other keys already use `F4`: `gun_key` reads `none` the same way, for example
-  `[StellarCoop] settings: F4 is leave_key: gun_key has no key`. `sbo gun` and a tap of D-pad Right still work.
+  `[SBO] settings: F4 is leave_key: gun_key has no key`. `sbo gun` and a tap of D-pad Right still work.
 - A file with no `emote_key` line whose other keys already use `F2`: `emote_key` reads `none` the same way, for
-  example `[StellarCoop] settings: F2 is status_key: emote_key has no key`. `sbo emote` and D-pad Left held still
+  example `[SBO] settings: F2 is status_key: emote_key has no key`. `sbo emote` and D-pad Left held still
   play the emotes.
 - A file with no `closet_key` line whose other keys already use `F1`: `closet_key` reads `none` the same way, for
-  example `[StellarCoop] settings: F1 is status_key: closet_key has no key`. `sbo closet menu` still opens the
+  example `[SBO] settings: F1 is status_key: closet_key has no key`. `sbo closet menu` still opens the
   pause menu's Equipment page.
 - A file with no `menu_key` line (one written before the menu existed): the menu takes `host_key`'s key, and
   `host_key` counts as `none`. The first `menu_key` that the menu writes into such a file also writes `host_key=none`.
 - A file from a version that sent at most 30 poses a second and still says `send_rate=20`, the old default, reads
   60. The mod writes `send_rate=60` and the new comment into it once, keeps the file as it was as
-  `sbo-settings.old.txt`, and logs a `[StellarCoop] settings:` line. Any other rate stays.
+  `sbo-settings.old.txt`, and logs a `[SBO] settings:` line. Any other rate stays.
 - A file whose same spawns comment says the setting stays off until it has been tested in game was written by a
   development build before 0.4.0-beta.1, with `same_place`, `same_spawns` and `bosses` off. The mod sets each of the
   three that says `off` to `on` and writes the new comment once, keeps the file as it was as `sbo-settings.old.txt`,
-  and logs a `[StellarCoop] settings:` line. An `off` set after that stays.
+  and logs a `[SBO] settings:` line. An `off` set after that stays.
 - A file written by 0.4.0-beta.1 (its `kill_credit` comment still names `all`) gets `kill_credit=together` in place of
   `all` and the new comment once, keeps the file as it was as `sbo-settings.old.txt`, and logs a
-  `[StellarCoop] settings:` line. `kill_credit=fought` stays. A hand-written `kill_credit=all` is refused and reads
+  `[SBO] settings:` line. `kill_credit=fought` stays. A hand-written `kill_credit=all` is refused and reads
   `together`.
 - A file written by 0.5.0-beta.1 to 0.10.0 has comments that say `spawn_filter`, `shared_quests`, `revive`, `collide`
   and, from 0.7.0-beta.1, `shortcut_load` are off (a PvP test build adds `pvp_spike`). The mod sets each of them that
   says `off` to `on` and writes the new comment once. `photo_name_tag` and `status_overlay` go with the `shared_quests`
   comment, which the same versions wrote: `on` and `compact`. The old ghost comment, which said `dyes` and `effects`
   are off unless set, is replaced too. The mod keeps the file as it was as `sbo-settings.old.txt` and logs a
-  `[StellarCoop] settings:` line. An `off` set after that stays.
+  `[SBO] settings:` line. An `off` set after that stays.
 - A file written by 0.11.0 has a ghost comment that does not name `drone`, `sounds` and `faces`. The mod writes the new
-  comment once, keeps the file as it was as `sbo-settings.old.txt` and logs `[StellarCoop] settings: the comments in
+  comment once, keeps the file as it was as `sbo-settings.old.txt` and logs `[SBO] settings: the comments in
   sbo-settings.txt now read as this version writes them; no setting changed`.
 - A file written by a build that took the play rules out of it (they came from the SBO server alone then) holds a
   note that starts `# Play rules: shared enemies and their bosses` in place of their lines. The mod writes the rule
   lines and their comments back once at their defaults, where the note was. Your other lines stay as they are. A
   rule line you wrote there by hand keeps its value. The mod keeps the file as it was as `sbo-settings.old.txt` and
-  logs `[StellarCoop] settings: the play rules are set in sbo-settings.txt again for solo and Coop: shared_enemies,
+  logs `[SBO] settings: the play rules are set in sbo-settings.txt again for solo and Coop: shared_enemies,
   fight_chars, ... at their defaults, written back`.
-- The `[StellarCoop] keys:` line gives the keys in use, the name tag and the send rate, for example
+- The `[SBO] keys:` line gives the keys in use, the name tag and the send rate, for example
   `keys: menu=F5 host=none status=F6 leave=F8 race=F9, name tag on, 60 poses a second`. Another line says when a mod
-  loaded earlier binds the same key; both actions then run. The `[StellarCoop] photo sync:` line gives the photo
+  loaded earlier binds the same key; both actions then run. The `[SBO] photo sync:` line gives the photo
   settings in use.
 
 ## Play rules
@@ -405,7 +405,7 @@ The play rules are the settings that change play for every player: `shared_enemi
 - Coop, the two-player session on the co-op save: the host's values count for both games. While a player is linked
   the host's game sends its values every 5 seconds and at each change. His guest plays with them. A rules line from
   any other player is refused. `UE4SS.log` says so once for each player, for example
-  `[StellarCoop] rules: a line from 7656... refused: only the host of the online session sends the rules`. Out of the
+  `[SBO] rules: a line from 7656... refused: only the host of the online session sends the rules`. Out of the
   session the guest plays with her own lines again.
 - Online, the MMO entered from the title's Online entry on the Online save: the SBO server decides. The mod asks it
   `GET /v1/rules` once the SBO sign-in holds, then every 10 minutes, and keeps the last answer until the mod reloads.
@@ -417,8 +417,8 @@ so enemies deal the game's own damage. Enemy scaling by the player count runs in
 (`scaling_sp=on`, `scaling_online=off`).
 
 Each change of the source logs one line with every value, for example
-`[StellarCoop] rules: Online: the SBO server, version 3: shared_enemies=on;fight_chars=auto;...` or
-`[StellarCoop] rules: sbo-settings.txt (solo and Coop): shared_enemies=on;...`.
+`[SBO] rules: Online: the SBO server, version 3: shared_enemies=on;fight_chars=auto;...` or
+`[SBO] rules: sbo-settings.txt (solo and Coop): shared_enemies=on;...`.
 
 ### Online locks the settings
 
@@ -428,9 +428,9 @@ name is in use (until the game restarts), while the title's Online flow is open 
 - The SBO menu shows no Settings tab and no Help tab. The pause menu's Online page shows the session's rows (host,
   find, join, invite, chat, leave), its players and the SBO blocks (your character, your SBO name). The Create a
   session screen shows Start and Back only. The SBO lobby's settings screen keeps its mute rows and Report.
-- A change of a setting from any screen is refused. `UE4SS.log` says `[StellarCoop] menu: <setting>=<value>
+- A change of a setting from any screen is refused. `UE4SS.log` says `[SBO] menu: <setting>=<value>
   refused: no setting changes in Online`.
-- These console words are refused with a `[StellarCoop] STOP: coop ... is refused in Online` line: `sbo keys`,
+- These console words are refused with a `[SBO] STOP: coop ... is refused in Online` line: `sbo keys`,
   `sbo look <name> <on|off>`, `sbo freeze`, `sbo fight` (all but `status`), `sbo spectate`, `sbo quests`,
   `sbo world`, `sbo scenes` and `sbo daynight` (all but `status`), `sbo weather` (all but `status` and
   `forecast`), `sbo bike tune`, `sbo scaling` and `sbo tiers` (all but `status`), `sbo sp players`, `sbo nightop

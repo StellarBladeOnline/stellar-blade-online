@@ -871,7 +871,7 @@ local tests = {
     the_dress_module_lines_go_through_the_masking_print = function()
         local _, _, _, given = wire({})
         given.dress_mod.log('dress: /Game/X.X is not in this game')
-        eq(given.printed and given.printed[#given.printed], '[StellarCoop][CL] dress: /Game/X.X is not in this game\n')
+        eq(given.printed and given.printed[#given.printed], '[SBO][CL] dress: /Game/X.X is not in this game\n')
     end,
     -- P5 Make preview: a made icon (o.made) is read again from its framed file, goes on its salon tile with its
     -- texture and on SB's list rows in place (a refill moved the selection to SB's first row), with its texture
@@ -1006,7 +1006,7 @@ local tests = {
             M.kit.paused = function() return true end
             eq(given.list.master(), nil, 'the list needs the pause menu')
             eq(given.salon.find(), 'grid', 'the salon walks') eq(given.finds, 1)
-            ok(contains(given.printed, "[StellarCoop][CL] salon: the grid shows with no pause menu\n"))
+            ok(contains(given.printed, "[SBO][CL] salon: the grid shows with no pause menu\n"))
             given.printed = {}
             now = now + 1
             eq(given.salon.find(), 'grid') same(given.printed, {}, 'once')
@@ -1015,7 +1015,7 @@ local tests = {
             eq(given.salon.find(), nil)
             now = now + 1
             eq(given.salon.find(), nil)
-            same(given.printed, {'[StellarCoop][CL] salon: no grid\n'}, 'a reason once while it stays')
+            same(given.printed, {'[SBO][CL] salon: no grid\n'}, 'a reason once while it stays')
             M.pause_tab = nil
             now = now + 1
             eq(given.salon.find(), nil, 'no pause tab: still a walk, still no grid')
@@ -1038,7 +1038,7 @@ local tests = {
             arm(M)
             given.printed = {}
             walk(false) walk(false)
-            same(given.printed, {'[StellarCoop][CL] salon: no walk while the game is not paused\n'})
+            same(given.printed, {'[SBO][CL] salon: no walk while the game is not paused\n'})
             arm(M)
             given.printed, given.find_why = {}, 'no grid'
             walk(true) walk(true)
@@ -1046,7 +1046,7 @@ local tests = {
             eq(walk(true), 'grid')
             given.find_why = 'no grid'
             walk(true)
-            same(given.printed, {'[StellarCoop][CL] salon: no grid\n', '[StellarCoop][CL] salon: no grid\n'},
+            same(given.printed, {'[SBO][CL] salon: no grid\n', '[SBO][CL] salon: no grid\n'},
                 'again after a shown grid')
         end)
         os.clock = clock
@@ -1069,7 +1069,7 @@ local tests = {
             eq(given.salon.find(), nil, 'a world shop: no walk') eq(given.finds, nil)
             now = now + 1
             eq(given.salon.find(), nil)
-            same(given.printed, {'[StellarCoop][CL] salon: no walk: the game was not paused on the Equipment page '
+            same(given.printed, {'[SBO][CL] salon: no walk: the game was not paused on the Equipment page '
                 .. 'since\n'}, 'one line')
             arm(M)
             M.pause_tab = {master = function() return nil end}

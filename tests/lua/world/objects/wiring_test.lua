@@ -7,7 +7,7 @@
 dofile('tests/lua/main/fixture.lua')
 in_world=true
 local Q=fake_link
-local USE='[StellarCoop] STOP: Use: sbo world on | off | status\n'
+local USE='[SBO] STOP: Use: sbo world on | off | status\n'
 settings_text,status_text='shared_world=off\nshared_enemies=off\n',COOP
 load_main(true)
 assert(logged('shared world: off (experimental)'),table.concat(printed,'|'))
@@ -19,17 +19,17 @@ for _,bad in ipairs({{},{'start'},{'ON'},{'on','x'},{'off','now'},{'status','1'}
 end
 -- on and off go to the native part whatever shared_world says (until the mod reloads); the loop does not undo them.
 sbo('world','on')
-assert(asked[1]=='world on' and last()=='[StellarCoop] OK: asked the native part: world on\n',last())
+assert(asked[1]=='world on' and last()=='[SBO] OK: asked the native part: world on\n',last())
 sbo('world','off')
-assert(asked[2]=='world off' and last()=='[StellarCoop] OK: asked the native part: world off\n',last())
+assert(asked[2]=='world off' and last()=='[SBO] OK: asked the native part: world off\n',last())
 loops[2].f(); assert(#asked==2,'The loop leaves them alone')
 -- status asks the native part, whose answer follows in the log, and answers with the world= line.
 Q.Q.world='world=waiting why=partner sent=0 skipped=0'
 sbo('world','status')
-assert(asked[3]=='world status' and last()=='[StellarCoop] OK: world=waiting why=partner sent=0 skipped=0\n',last())
+assert(asked[3]=='world status' and last()=='[SBO] OK: world=waiting why=partner sent=0 skipped=0\n',last())
 Q.Q.world=nil
 sbo('world','status')
-assert(last()=='[StellarCoop] OK: no shared world status yet\n',last())
+assert(last()=='[SBO] OK: no shared world status yet\n',last())
 -- shared_world=on asks on once a load as soon as the native part judged the slot (coop, main, or none at the title),
 -- not before; sbo world off before then cancels it.
 settings_text,status_text='shared_world=on\nshared_enemies=off\n',plain

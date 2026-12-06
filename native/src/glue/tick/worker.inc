@@ -1302,7 +1302,7 @@ std::string ask_nightop(bool rule, uint64_t now_ms) {
     nightop_on = true;
     nightop_next = now_ms + nightop::kSampleMs;
     char head[160];
-    std::snprintf(head, sizeof head, "nightop probe, StellarCoop %s, base 0x%llx; t = seconds since this line",
+    std::snprintf(head, sizeof head, "nightop probe, SBO %s, base 0x%llx; t = seconds since this line",
                   token(SBO_VERSION).c_str(), static_cast<unsigned long long>(base));
     append_probe(head);
     for (const std::string &line : poller.step(s, now_ms))

@@ -642,9 +642,9 @@ spectate status` answers with the native part's state (`spectate=<on|off|faulted
 death screen's press filter and what the camera does. `sbo spectate test` runs alone, on a co-op save, at the death
 screen, with `sbo loopback 0 0 0` running so that your life state is read: the native part keeps the death screen
 hidden for up to 14 s while a camera looks down on your EVE, then the mod asks the in-place respawn. 12 s after the
-command, `UE4SS.log` says `[StellarCoop][SP] spectate test: hud <before> -> <after>, life <n>, camera <ours|pawn|other>,
+command, `UE4SS.log` says `[SBO][SP] spectate test: hud <before> -> <after>, life <n>, camera <ours|pawn|other>,
 respawn <asked|refused: <why>>`. Back up your saves first: the respawn refills your recovery items in that save. The
-`[StellarCoop][SP]` lines of `UE4SS.log` and the `spectate` lines of `sbo-link.log` say each step.
+`[SBO][SP]` lines of `UE4SS.log` and the `spectate` lines of `sbo-link.log` say each step.
 
 ### Solo tests
 

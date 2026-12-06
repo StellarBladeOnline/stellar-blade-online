@@ -39,7 +39,7 @@ TAIL = 0.25                                 # seconds of the loop kept at the in
 GAME = r'C:\Program Files (x86)\Steam\steamapps\common\StellarBlade'
 UE = r'C:\Program Files\Epic Games\UE_4.26\Engine\Binaries\Win64\UE4Editor-Cmd.exe'
 HERE = os.path.dirname(os.path.abspath(__file__))
-LUA = os.path.join(HERE, '..', '..', '..', 'mod', 'StellarCoop', 'Scripts', 'online', 'modes', 'sp', 'audio')
+LUA = os.path.join(HERE, '..', '..', '..', 'mod', 'StellarBladeOnline', 'Scripts', 'online', 'modes', 'sp', 'audio')
 
 def run(cmd, **kw):
     r = subprocess.run(cmd, capture_output=True, text=True, **kw)

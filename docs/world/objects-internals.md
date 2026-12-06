@@ -393,7 +393,7 @@ after a fault.
 | `unsent` | our lines dropped unsent: past 1,024 waiting for the link, or at a new partner |
 | `elsewhere` | hook calls on a thread other than the game thread |
 
-The line changes with its counters. Each change goes to `UE4SS.log` as a `[StellarCoop] link:` line.
+The line changes with its counters. Each change goes to `UE4SS.log` as a `[SBO] link:` line.
 
 ## Lua side
 

@@ -16,7 +16,7 @@
 //   why <a word, only for a record closed early>
 //
 // pre, session, since and why are left out while empty. Each write first backs the sidecar there is up into
-// %LOCALAPPDATA%\SB\Saved\StellarCoopBackups\sidecar\StellarCoopSBO0N\<UTC>.bin (all kept: a few hundred bytes each),
+// %LOCALAPPDATA%\SB\Saved\SBOBackups\sidecar\StellarCoopSBO0N\<UTC>.bin (all kept: a few hundred bytes each),
 // then puts the new text through game/twins.h's name check and reads it back. No Windows types: the file functions
 // (Fs) are game/twins.h's stat, read, write, rename and remove, plus sidecar_backup(slot, name, bytes)
 // (glue/steam.cpp's WinFs; a fake in tests/native/game/sbo_record_test.cpp).

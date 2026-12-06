@@ -189,7 +189,7 @@ or never ranked writes nothing. Neither does one you were not ranked in or score
 
 The file is written as the challenges write it: through `sbo-records.txt.tmp`, then a rename, with every other line
 kept. A file that does not exist yet starts with the challenges' comment line. `UE4SS.log` gets
-`[StellarCoop][PH] new best in <world>: <points> points, last at <seconds> s`. The file stays on your PC.
+`[SBO][PH] new best in <world>: <points> points, last at <seconds> s`. The file stays on your PC.
 
 ## Settings and commands
 
@@ -221,7 +221,7 @@ could not be read.
 `sbo photohunt try` runs on any save and with any `photohunt` setting, with nobody else in the session. It is refused
 while a round's photo checks run. A round's start ends it. Its answer is
 `OK: photohunt: MemoryOfXion Cat1 Cat2 checked at each selfie photo for 5 minutes`. Each photo then logs
-`[StellarCoop][PH] try: shot <n>: MemoryOfXion=3 Cat1=0 Cat2=0`, with SB's answer for each row (see
+`[SBO][PH] try: shot <n>: MemoryOfXion=3 Cat1=0 Cat2=0`, with SB's answer for each row (see
 [Photos and points](#photos-and-points)). Its refusals:
 
 | Answer | When |
@@ -234,7 +234,7 @@ while a round's photo checks run. A round's start ends it. Its answer is
 
 ## Log lines
 
-`UE4SS.log` gets `[StellarCoop][PH]` lines:
+`UE4SS.log` gets `[SBO][PH]` lines:
 
 | Line | When |
 | --- | --- |

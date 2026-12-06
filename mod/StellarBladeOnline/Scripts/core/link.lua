@@ -52,7 +52,7 @@ local Link={}
 -- time (write_settings) and once for the old default send rate (Link.migrate_rate), never shipped (an update would
 -- replace it). F-key codes do not depend on the keyboard layout, and Stellar Blade binds none of them.
 Link.DEFAULT=[[
-# StellarCoop settings, read when the mod loads (game start, or Ctrl+R). The SBO menu (its Online tab opens on menu_key)
+# SBO settings, read when the mod loads (game start, or Ctrl+R). The SBO menu (its Online tab opens on menu_key)
 # changes them too, one line at a time, and keeps the file as it was as sbo-settings.old.txt. Delete this file to get
 # the defaults back. The play rules (shared enemies, bosses, enemy scaling, kill credit, revive and the PvP test) count
 # in solo and Coop. In Online the SBO server decides them. The menus show no setting there.

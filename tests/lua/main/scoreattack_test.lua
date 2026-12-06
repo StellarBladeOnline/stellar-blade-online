@@ -39,7 +39,7 @@ waiting={{from='1001',text='go 5 targets'}}
 loops[2].f()
 assert(takes==2)
 local function sat_out(why)
-    for _,l in ipairs(printed) do if l=='[StellarCoop][SA] sit out: '..why..'\n' then return true end end
+    for _,l in ipairs(printed) do if l=='[SBO][SA] sit out: '..why..'\n' then return true end end
 end
 assert(sat_out('EVE is not in the lobby room'),'The go line reached the game side')
 assert(round.status()=='pick random; round 1 (targets): play',round.status())

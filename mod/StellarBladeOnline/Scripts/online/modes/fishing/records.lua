@@ -24,7 +24,7 @@ end
 -- The records file's text with the best of minutes set, or nil and why. A new or empty file starts with the line the
 -- challenges start it with.
 function Rec.write(text,minutes,points,catches)
-    if not text or text=='' then text='# StellarCoop: your best challenge runs on this PC (score and seconds).\n' end
+    if not text or text=='' then text='# SBO: your best challenge runs on this PC (score and seconds).\n' end
     return F.set(text,'best_fish_'..minutes,string.format('%d %d',points,catches))
 end
 return Rec

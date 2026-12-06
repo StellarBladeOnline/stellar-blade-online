@@ -65,4 +65,4 @@ lua5.4 tests/lua/vehicles/bike/paint_test.lua
 
 It prints `paint_test ok` when the table passes `Paint.check`. It also counts the table's entries (1 today), so change
 that count in the same commit. In game, a table that fails the check paints nothing. `UE4SS.log` then holds one line,
-`[StellarCoop][BK] bike paint table refused: <reason>`.
+`[SBO][BK] bike paint table refused: <reason>`.

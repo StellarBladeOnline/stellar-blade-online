@@ -25,7 +25,7 @@ M.scaling=Scaling.new({
     ask=function(line) return M.ask(line)() end,
     off=function() return M.off end,
     status=function() return M.link and M.link.status() end,
-    log=function(m) print('[StellarCoop][SCALE] '..tostring(m)..'\n') end,
+    log=function(m) print('[SBO][SCALE] '..tostring(m)..'\n') end,
     -- The host's four settings and n to the guest on mode word scale.
     mode=function() return M.link and M.link.mode() end,
     send=function(text) return M.link~=nil and M.link.mode_line(Scaling.WORD,text)==true end,

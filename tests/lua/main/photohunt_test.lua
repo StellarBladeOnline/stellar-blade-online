@@ -15,15 +15,15 @@ Board.new=function(opts) b=opts; return board_new(opts) end -- The screens main.
 load_main(true)
 assert(o and o.clock==os.time and o.link==fake_link,'Built on the link')
 o.log('hello')
-assert(printed[#printed]=='[StellarCoop][PH] hello\n',printed[#printed])
+assert(printed[#printed]=='[SBO][PH] hello\n',printed[#printed])
 sbo('photohunt')
 assert(printed[#printed]:find('photohunt: no photo hunt yet',1,true),printed[#printed])
 local P='mod/StellarBladeOnline\\sbo-records.txt'
 -- No file: a first best, written through sbo-records.txt.tmp with the challenges' header line.
 assert(o.record('Xion',2,140)==true and nr.read==P and nr.wrote[1]==P..'.tmp' and disk.files[P..'.tmp']==nil)
-assert(disk.files[P]=='# StellarCoop: your best challenge runs on this PC (score and seconds).\nbest_photohunt_xion=2 140\n',
+assert(disk.files[P]=='# SBO: your best challenge runs on this PC (score and seconds).\nbest_photohunt_xion=2 140\n',
     disk.files[P])
-assert(printed[#printed]=='[StellarCoop][PH] new best in Xion: 2 points, last at 140 s\n',printed[#printed])
+assert(printed[#printed]=='[SBO][PH] new best in Xion: 2 points, last at 140 s\n',printed[#printed])
 -- Fewer points, or the same points in more seconds: no record. More points, or the same in fewer seconds: a record.
 -- Another world is another key. The other lines stay.
 disk.files[P]='best_fish_10=138 1\nbest_photohunt_xion=2 140\n'
@@ -36,13 +36,13 @@ assert(disk.files[P]=='best_fish_10=138 1\nbest_photohunt_xion=2 139\nbest_photo
 local was=disk.files[P]
 disk.fail[P..'.tmp']='write'
 assert(not o.record('Xion',3,100) and disk.files[P]==was)
-assert(printed[#printed]=='[StellarCoop][PH] record not written: '..P..'.tmp\n',printed[#printed])
+assert(printed[#printed]=='[SBO][PH] record not written: '..P..'.tmp\n',printed[#printed])
 disk.fail[P..'.tmp']='rename'
 local files=package.loaded['core.link'].files
 local remove=files.remove
 files.remove=function() return nil,'in use',13 end
 assert(not o.record('Xion',3,100) and disk.files[P]==was)
-assert(printed[#printed]=='[StellarCoop][PH] record not written: '..P..'\n',printed[#printed])
+assert(printed[#printed]=='[SBO][PH] record not written: '..P..'\n',printed[#printed])
 files.remove=remove
 -- The rename refused once the old file went: written in place.
 assert(o.record('Xion',3,100)==true and disk.files[P]:find('\nbest_photohunt_xion=3 100\n',1,true))

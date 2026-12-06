@@ -61,7 +61,7 @@ local function load(settings)
     ra.o.round_tick() -- The first pass: no round yet (a round met here is one from before a Lua reload).
 end
 local function dr(text)
-    for _,l in ipairs(printed) do if l=='[StellarCoop][DR] '..text..'\n' then return true end end
+    for _,l in ipairs(printed) do if l=='[SBO][DR] '..text..'\n' then return true end end
 end
 local function told(text) for _,t in ipairs(said_en) do if t==text then return true end end end
 local function pass() ra.o.round_tick() end -- The race's 250 ms pass, its first call (run.lua's slow).
@@ -138,7 +138,7 @@ sb.target,bt.me=HALL,{at={X=0,Y=0,Z=0},map=HALL_MAP}
 local loop='SBR 1\nmap '..HALL_MAP..'\nlaps 1\ngrid 0 0 0 0\ncp 1600 0 0 400\ncp 1600 1600 0 400\n'
 link_files['sbo-track-loop.txt']=loop
 ra.o.saved('loop')
-assert(link_files['sbo-tracks.txt']=='# StellarCoop: your tracks a match lobby may offer, one name a line.\nloop\n')
+assert(link_files['sbo-tracks.txt']=='# SBO: your tracks a match lobby may offer, one name a line.\nloop\n')
 sbo('race','match','pick','gone')
 assert(link_files['sbo-tracks.txt']:find('\nloop\ngone\n$'),link_files['sbo-tracks.txt'])
 sbo('race','match','pick','random')

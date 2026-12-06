@@ -58,7 +58,7 @@ The command is on by default (`shortcut_load=on`) and has not been tried in game
    each file holds. The first time, the console only says what the command will do. Type the same command again
    within 10 s to go ahead.
 4. The native part reads that file from the game's paks, cleans it, copies your co-op slot 5 (`StellarBladeCoop04.sav`)
-   into a new folder of `StellarCoopBackups`, then writes the cleaned save in its place. `sbo-link.log` shows each step
+   into a new folder of `SBOBackups`, then writes the cleaned save in its place. `sbo-link.log` shows each step
    and ends with `shortcut save ready in co-op slot 5: choose Load Game at the title, then that slot`.
 5. Choose Load Game, then the fifth slot.
 
@@ -71,7 +71,7 @@ What else to know:
   played the shortcut save, restart the game, answer Decide later in the question at the title (with
   `auto_coop_save=always`, set it to `ask` first), then type `sbo saves refresh 4` twice within 10 s. It needs your
   own `StellarBladeSave04.sav`. Without one it refuses, and the copy that was replaced is only in
-  `StellarCoopBackups`.
+  `SBOBackups`.
 - Before it writes the save, the native part writes `StellarCoopShortcut04.txt` beside it. `sbo saves export 4 M`
   refuses the shortcut save, played or not, while that file is there, and only `sbo saves refresh 4` (or any copy of
   your own save into that slot) removes it. Without that file, the export still refuses a shortcut save you have not
@@ -103,7 +103,7 @@ neither has been tried in game yet.
 its own can end. `sbo devmenu` or `sbo devmenu list` lists them,
 and `sbo devmenu <row>` runs one, on a [co-op save](../players/playing-with-a-friend.md#co-op-saves) only. The mod reads each effect's ID from the
 game's EffectTable by name and asks the game to apply it on EVE, through the same request as
-[`sbo chainspin`](../eve/eve.md#cut-tachy-skill-coop-chainspin). Its lines go to `UE4SS.log` as `[StellarCoop][DM]`, one per
+[`sbo chainspin`](../eve/eve.md#cut-tachy-skill-coop-chainspin). Its lines go to `UE4SS.log` as `[SBO][DM]`, one per
 effect: `devmenu attack30: SBApplyEffectMe Test_ShieldDamageUpMe30 (9000178) on EVE (guid 228)`.
 
 | Row | What it does |
@@ -269,7 +269,7 @@ These cases can still lose or double a gift:
   so the gift goes, and the remove then takes only what is left.
 
 The mailbox is a file per Steam ID and co-op slot in the mod folder, `sbo-gift-<steamid>-<index>.txt`, like the shop's
-points: restoring a save backup does not change it. Its lines go to `UE4SS.log` with the `[StellarCoop][GF]` tag:
+points: restoring a save backup does not change it. Its lines go to `UE4SS.log` with the `[SBO][GF]` tag:
 `remove asked: PulseGrenade x2 of 5 (guid 228)`, `sent <id>: PulseGrenade x2 to <SteamID> (had 5)`,
 `gift <id> kept by Kaanta: PulseGrenade x2`, `gift <id> comes back: your friend left`,
 `took <id>: HP_Potion x3 from <SteamID> (guid 228)`.

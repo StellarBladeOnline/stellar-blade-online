@@ -6,9 +6,9 @@ Stellar Blade Online is an experimental beta, played in only a few sessions betw
 
 ## Where to look
 
-- `ue4ss/UE4SS.log` (in `SB/Binaries/Win64/`): every line from the mod starts with `[StellarCoop]`. Answers to
-  commands and keys read `[StellarCoop] OK: ...` or `[StellarCoop] STOP: ...`; status changes read
-  `[StellarCoop] link: ...`.
+- `ue4ss/UE4SS.log` (in `SB/Binaries/Win64/`): every line from the mod starts with `[SBO]`. Answers to
+  commands and keys read `[SBO] OK: ...` or `[SBO] STOP: ...`; status changes read
+  `[SBO] link: ...`.
 - `Mods/StellarBladeOnline/sbo-link.log`: the native part's numbered events, in UTC. The previous run's log is
   `sbo-link.old.log`.
 - `sbo status` (console) or F6: the current state. See [usage.md](../usage.md#status-lines).
@@ -19,9 +19,9 @@ Stellar Blade Online is an experimental beta, played in only a few sessions betw
 
 ## Install and the Steam link
 
-### F6 does nothing, or no `[StellarCoop]` line at all
+### F6 does nothing, or no `[SBO]` line at all
 
-- No `[StellarCoop]` line in `UE4SS.log`: UE4SS did not start the mod. Check that the folder is
+- No `[SBO]` line in `UE4SS.log`: UE4SS did not start the mod. Check that the folder is
   `Mods/StellarBladeOnline/Scripts/main.lua`, with `enabled.txt` and `StellarBladeOnline.dll` next to `Scripts/`
   (Windows "Extract All" may add one folder level). See [INSTALL.md](../../INSTALL.md#install).
 - `Native part not loaded`: `StellarBladeOnline.dll` is missing or was quarantined. The keys and the Steam link need it.
@@ -229,13 +229,13 @@ again. If EVE or the drone stays hidden:
   shown again, tick option <t> asked back.`, with `and the drone` after `parts` when it hid the drone. If it answers
   `The Doro look is off already.`, go on to Ctrl+R.
 - Press Ctrl+R. The next Lua load reads `sbo-look.txt`, which the look keeps while it is on, and shows EVE and the
-  drone again at its first tick: `UE4SS.log` says `[StellarCoop][DR] look restored <n> parts from sbo-look.txt`, with
+  drone again at its first tick: `UE4SS.log` says `[SBO][DR] look restored <n> parts from sbo-look.txt`, with
   `and the drone` after `parts` when it showed the drone. This covers a look stopped by a Lua error, and an off that
   failed (`Doro look off (...): ...; <error>` in the log keeps the file for this).
 - Restart the game if neither works. The look's changes are in memory only, and no save holds them.
 
 A Doro left standing alone where a race was (at a checkpoint or the start line) goes at the next Lua load too:
-`[StellarCoop][DR] race: <n> display Doros an earlier Lua load left destroyed`.
+`[SBO][DR] race: <n> display Doros an earlier Lua load left destroyed`.
 
 While your look is on, your friend sees your ghost with no body unless their game takes part in the race (see
 [online/modes/race-internals.md](../online/modes/race-internals.md#the-doro-look)).
@@ -256,7 +256,7 @@ a new Lua load put them back. If she keeps sliding or does not move with the sti
 
 ### I sit out every Doro race round of a match
 
-The notice and the `[StellarCoop][DR] sit out: <why>` line in `UE4SS.log` say why (see
+The notice and the `[SBO][DR] sit out: <why>` line in `UE4SS.log` say why (see
 [A round](../online/modes/race.md#a-round)):
 
 - `the track runs outside the room <key>`: the track does not fit this room's fence. Only a track recorded inside the
@@ -287,7 +287,7 @@ lost her link is left out too.
 
 ### I sit out every round
 
-The notice and the `[StellarCoop][SA] sit out: <why>` line in `UE4SS.log` say why (see
+The notice and the `[SBO][SA] sit out: <why>` line in `UE4SS.log` say why (see
 [A round](../online/modes/scoreattack.md#a-round)). After `Your game could not start the challenge`, the line gives the
 run's own reason:
 
@@ -324,7 +324,7 @@ within 10 s of the death. When it does not, `UE4SS.log` has `respawn waits: <rea
 
 ### A catch does not count
 
-Your `UE4SS.log` has `[StellarCoop][FT] catch: <ID> <points>` for each catch your game counted and sent. With no such
+Your `UE4SS.log` has `[SBO][FT] catch: <ID> <points>` for each catch your game counted and sent. With no such
 line for a catch:
 
 - it came during the countdown, or after your game's last read of the book, a second or so after your end;
@@ -358,7 +358,7 @@ after your end with no ranking line, for example after a Lua reload on the host'
 ### A photo does not count
 
 Take the photo in selfie mode, with the Camera. SB's free photo mode (Esc, Photo Mode) checks nothing. Your
-`UE4SS.log` has `[StellarCoop][PH] claim: <k> <row>` for each target your game claimed. With no such line:
+`UE4SS.log` has `[SBO][PH] claim: <k> <row>` for each target your game claimed. With no such line:
 
 - the notice after your selfie mode closed says why: `was in your photo: get closer, centre it and face it.` means SB
   saw the target outside the centre box or not faced. No notice means SB answered 0 for each drawn target in every
@@ -426,7 +426,7 @@ off; notices then show on the line above EVE. `sbo ui off` turns the UI off the 
 
 ### The co-op menu or the chat box closed by itself
 
-- `[StellarCoop] focus watchdog: <who> lost the focus for 1 s: co-op UI closed, the game has its input back` in
+- `[SBO] focus watchdog: <who> lost the focus for 1 s: co-op UI closed, the game has its input back` in
   `UE4SS.log`: something took the keyboard focus from the mod's UI for 1 s (one of the game's screens, another mod, a
   window switch), so the mod closed it as `sbo ui reset` does and gave the game its keys back. Who is `menu`, `chat`,
   `code`, `ask` (the host's question, answered with Deny) or `saves` (the co-op saves' question, closed as Decide later;
@@ -470,7 +470,7 @@ while the on-screen UI is up.
 
 ### Photo mode still freezes everything with Scenery live
 
-- `UE4SS.log` has `[StellarCoop] photo pause: off until the mod reloads: <why>`: the game refused the console variable
+- `UE4SS.log` has `[SBO] photo pause: off until the mod reloads: <why>`: the game refused the console variable
   `SB.PhotoMode.PauseMethod` (`reads 0 after the set` on another game build), and photo mode keeps the game's full
   pause until the mod reloads.
 - The change applies from the next photo mode: leave photo mode and press P again.
@@ -495,7 +495,7 @@ after the rename, put the file back and post your `UE4SS.log`.
 
 ### The game crashes when EVE lets go of a crate
 
-Look in `UE4SS.log` for a `[StellarCoop] UE4SS-settings.ini:` line. With `HookBeginPlay` on in
+Look in `UE4SS.log` for a `[SBO] UE4SS-settings.ini:` line. With `HookBeginPlay` on in
 `ue4ss/UE4SS-settings.ini`, the game can crash when EVE lets go of a movable crate; with `bUseUObjectArrayCache` on, it
 can stutter and crash at startup. Close the game, set `HookBeginPlay = 0` and `bUseUObjectArrayCache = false` (the
 Stellar Blade UE4SS 1.3 values), and start it again. The usual cause is another mod's `UE4SS-settings.ini` copied over
@@ -553,8 +553,8 @@ reason:
   Stellar Blade Online update for the new game version.
 - `steam=waiting`: Steam is not ready yet, and the mod needs your Steam ID to find your save folder.
 - `convert=busy ...`: a copy pass runs. The question waits for its end.
-- `UE4SS.log` has `[StellarCoop] co-op saves: the question cannot show (the co-op UI is off)`: the on-screen UI
-  stopped (see the `[StellarCoop][UI]` lines). `auto_coop_save=always` still switches to the copies.
+- `UE4SS.log` has `[SBO] co-op saves: the question cannot show (the co-op UI is off)`: the on-screen UI
+  stopped (see the `[SBO][UI]` lines). `auto_coop_save=always` still switches to the copies.
 
 ### `Co-op saves off for this load: <why>`
 
@@ -565,7 +565,7 @@ The copies were not switched on, and the game uses your own saves. The reason co
 - `slot N's save ...` or `slot N's copy ...`: that save could not be copied (it fails the game's own check, it changed
   while it was read, or the disk is full). The other copies are made, but the switch needs a copy of every save.
 - `the backup folder could not be made` or `the backup of <file> could not be written`: the disk is full, or
-  `%LOCALAPPDATA%\SB\Saved\StellarCoopBackups` cannot be written.
+  `%LOCALAPPDATA%\SB\Saved\SBOBackups` cannot be written.
 
 ### CNS outfits stay locked on the co-op saves
 
@@ -595,7 +595,7 @@ co-op menu. The `fight=` line of `sbo status` says what is missing (see
 [fight/enemies.md: Shared enemies](../fight/enemies.md#shared-enemies-experimental)):
 
 - `fight=off` with no `why=`: the [play rules](settings.md#play-rules) in effect say `shared_enemies=off`. The last
-  `[StellarCoop] rules:` line of `UE4SS.log` gives them and says where they come from. A `sbo-settings.txt` from
+  `[SBO] rules:` line of `UE4SS.log` gives them and says where they come from. A `sbo-settings.txt` from
   version 0.2 says `shared_enemies=off`.
 - `fight=waiting mode=on ... why=not on a co-op save`: you play your own save. Quit to the title screen and choose
   Convert and play co-op (Play co-op once you have co-op copies), then load the same slot number.
@@ -743,7 +743,7 @@ come from her game. Look in the guest's `sbo-link.log` first:
   line shows the last owner and its try.
 - A boss stays with the host whoever hits it: look for `fight boss pilot off`. The guest's game refused to take a boss
   once, so every boss stays with the host until the game restarts.
-- A downed player does not watch the fight: the `[StellarCoop][SP]` lines of her `UE4SS.log` and the `spectate` lines
+- A downed player does not watch the fight: the `[SBO][SP]` lines of her `UE4SS.log` and the `spectate` lines
   of her `sbo-link.log` say why. `spectate filter refused: ...` means another mod holds the death screen's press slot:
   spectate then runs without its filter, so the death screen's buttons are not held back while she watches.
   `spectate off: <reason>, the death screen back` names why it stopped: `nobody`, `ended`, `link`, `off` or `revive`
@@ -789,7 +789,7 @@ StellarBladeOnline.dll+0x... reading 0x...; sbo travel probe and sbo mxiii leave
 restarts`. Restart the game; if the line comes back, send `sbo-link.log` (see [Which logs to send](#which-logs-to-send)).
 
 Following the host is for the guest, on a co-op save, with `follow_host` not `off`. Each refusal writes a
-`[StellarCoop][TR] travel refused: <why>` line in `UE4SS.log`, and the native part's refusals are also in
+`[SBO][TR] travel refused: <why>` line in `UE4SS.log`, and the native part's refusals are also in
 `sbo-link.log` as `travel refused <camp>: <why>`.
 
 - `You cannot travel now. Try again in a moment.`: something of the moment held it back: your EVE down, a respawn or
@@ -819,7 +819,7 @@ Following the host is for the guest, on a co-op save, with `follow_host` not `of
 - After a camp travel to the host's map you stay at the camp: `travel: no second hop: <why>` means a guard held for
   30 s after the arrival. Press F7 again.
 
-The way back after a death (`<name> is alive. Press F7 to go back to them.`) writes `[StellarCoop][GR] return: ...`
+The way back after a death (`<name> is alive. Press F7 to go back to them.`) writes `[SBO][GR] return: ...`
 lines. No notice shows with `follow_key=none` or `follow_host=off` (`return: no notice (follow_key=none)`), with
 `revive=off`, during a boss fight, in a solo area on either side, with your friend down or on another map, or within
 10 s of the last respawn the mod asked for. `return refused: <why>` names the guard that stopped the respawn call.
@@ -830,7 +830,7 @@ area, the respawn did not take, or you went down again before the warp.
 
 The revive is experimental and on by default. The `revive` [play rule](settings.md#play-rules) decides: in Coop the
 host's value counts for both games. Your friend's `<name> is down` notice shows whatever it says. The downed player's
-`UE4SS.log` has a `[StellarCoop][GR] revive waits: <why>` line each time the reason changes:
+`UE4SS.log` has a `[SBO][GR] revive waits: <why>` line each time the reason changes:
 
 - `revive=off`: in solo or as the host, turn on Options > Session > Friend can revive me before the fight. In Online
   only the SBO server's rules turn it on.
@@ -848,7 +848,7 @@ stays up over a living EVE, the mod hides it.
 
 During a co-op Night Operation run the run's own revive applies instead (see
 [Down and revive](../online/modes/nightop.md#down-and-revive)). It needs the downed player's `revive=on` too, but none of the
-friend's distance, the shared fight or the boss rule above. Its `[StellarCoop][NR]` lines say what happened:
+friend's distance, the shared fight or the boss rule above. Its `[SBO][NR]` lines say what happened:
 
 - No `down (life 3): ...` line after a death, and the run failed at once: the dead player's `revive` setting is off,
   or the game's own life state was not read (`sbo status` shows no `life=` line). The down needs both.
@@ -970,7 +970,7 @@ rate and the session quality at that moment. The cap goes up one step after 10 s
 grows to 80 s. A cap that stays at 20 points at the connection itself: compare the send rate and quality in the
 `<name>, last 60 s:` line on both PCs.
 
-`UE4SS.log` gets one more line each minute while the on-screen UI is up: `[StellarCoop] Lua frame time, last 60 s:
+`UE4SS.log` gets one more line each minute while the on-screen UI is up: `[SBO] Lua frame time, last 60 s:
 ghost <x> ms, doro <d> ms, race <r> ms, UI <y> ms a frame (<n> frames); longest frame <f> ms (<a> over 16 ms, <b> over
 50 ms): mxiii <m> ms, lion <l> ms, scene <s> ms; longest 250 ms pass <p> ms (<c> over 16 ms, <e> over 50 ms): booth
 <o> ms, kit.slow <k> ms`. Its first part is the mean game-thread cost per frame of placing the ghost, of the Doro look,
@@ -987,7 +987,7 @@ The time is when the gap ended, in UTC, and `that tick took` is the mod's per-fr
 Under Proton the last field says how much `vkd3d-proton.cache.write`, next to `SB-Win64-Shipping.exe`, grew since the
 previous gap line. vkd3d-proton adds the GPU pipelines it builds to that file, so growth next to a gap hints at a
 pipeline built on first use. On Windows the file does not exist and the field is left out. `UE4SS.log` gets the Lua
-side of the same gap: `[StellarCoop] gap 312 ms before this frame; 250 ms pass in it: 88 ms (kit.slow 36, booth 0)`,
+side of the same gap: `[SBO] gap 312 ms before this frame; 250 ms pass in it: 88 ms (kit.slow 36, booth 0)`,
 or `no pass in it` when the mod's 250 ms pass did not run in the gap. Both logs keep at most 200 gap lines a minute and
 then write `gap lines: 200 ...` once, because every frame of a long load is a gap; the `native tick` line still counts
 them all.

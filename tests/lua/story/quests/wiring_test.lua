@@ -9,7 +9,7 @@ in_world=true -- In a world, as the settings tests left it when all of this was 
 -- sbo quests (the shared quests, experimental). Strict arguments: anything else is its usage line and asks nothing.
 do
 local Q=fake_link
-local USE='[StellarCoop] STOP: Use: sbo quests on | off | status | probe | record | replay | force <quest number>\n'
+local USE='[SBO] STOP: Use: sbo quests on | off | status | probe | record | replay | force <quest number>\n'
 settings_text,status_text='shared_quests=off\nshared_enemies=off\n',COOP
 load_main(true)
 assert(logged('shared quests: off (experimental)'),table.concat(printed,'|'))
@@ -21,16 +21,16 @@ for _,bad in ipairs({{},{'start'},{'ON'},{'on','x'},{'off','now'},{'status','1'}
 end
 -- shared_quests=off: on refuses; probe, record and replay run on a co-op save; off and status on any.
 sbo('quests','on')
-assert(last()=='[StellarCoop] STOP: shared quests are off in sbo-settings.txt (shared_quests=off)\n' and #asked==0)
+assert(last()=='[SBO] STOP: shared quests are off in sbo-settings.txt (shared_quests=off)\n' and #asked==0)
 for _,sub in ipairs({'probe','record','replay','off'}) do
     sbo('quests',sub)
-    assert(asked[#asked]=='quests '..sub and last()=='[StellarCoop] OK: asked the native part: quests '..sub..'\n',
+    assert(asked[#asked]=='quests '..sub and last()=='[SBO] OK: asked the native part: quests '..sub..'\n',
         last())
 end
 -- status asks the native part, whose whole answer follows in the log, and answers with the quests= line.
 Q.Q.line='quests=on mode=probe role=probe'
 sbo('quests','status')
-assert(asked[#asked]=='quests status' and last()=='[StellarCoop] OK: quests=on mode=probe role=probe (the whole '
+assert(asked[#asked]=='quests status' and last()=='[SBO] OK: quests=on mode=probe role=probe (the whole '
     ..'status follows in this log as quests_status lines)\n',last())
 Q.Q.line=nil
 sbo('quests','status')
@@ -40,13 +40,13 @@ status_text=with_slot('slot=main index=0 marker=4\n')
 local before=#asked
 for _,sub in ipairs({'probe','record','replay'}) do
     sbo('quests',sub)
-    assert(#asked==before and last()=='[StellarCoop] STOP: sbo quests runs only on a co-op save (INSTALL.md: Co-op '
+    assert(#asked==before and last()=='[SBO] STOP: sbo quests runs only on a co-op save (INSTALL.md: Co-op '
         ..'saves); now slot=main index=0 marker=4\n',last())
 end
 sbo('quests','off'); assert(asked[#asked]=='quests off')
 -- force <number>: asked of the native part only when typed twice for the same quest within 10 s; the first says what
 -- it does, its trophies included. On any save: the native part refuses it off the guest's side.
-local FORCE='[StellarCoop] STOP: sbo quests force 54 makes the step that quest 54 holds for your own kill, or for a '
+local FORCE='[SBO] STOP: sbo quests force 54 makes the step that quest 54 holds for your own kill, or for a '
     .."place the host's game could not read, where you stand now; the game may then unlock that quest's trophies: "
     ..'type it again within 10 s to go on\n'
 before=#asked
@@ -56,7 +56,7 @@ sbo('quests','force','54'); assert(#asked==before and last()==FORCE,'Over 10 s: 
 sbo('quests','force','55'); assert(#asked==before,'Another quest: asked again')
 clock=clock+5
 sbo('quests','force','55')
-assert(asked[#asked]=='quests force 55' and last()=='[StellarCoop] OK: asked the native part: quests force 55\n')
+assert(asked[#asked]=='quests force 55' and last()=='[SBO] OK: asked the native part: quests force 55\n')
 sbo('quests','force','55'); assert(#asked==before+1,'Each force asks again')
 -- quest_deny goes with on, probe and record, never with replay; shared_quests=on asks on once a load as soon as the
 -- native part judged the slot (coop, main, or none at the title), not before; sbo quests off before then cancels it.

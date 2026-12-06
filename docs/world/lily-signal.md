@@ -151,20 +151,20 @@ plays. The lines about Oblivion show only when Quest_Sub_030 is complete.
 
 Each scene plays once for a co-op slot. The played scenes are in `sbo-mxiii-talks-<slot>.txt` beside `sbo-settings.txt`,
 not in the save: loading an older save does not bring them back, and starting "On Time" again clears the file. Each
-scene logs one `[StellarCoop][LY] zone talk` line. A scene left half played when EVE leaves the world plays again from its
+scene logs one `[SBO][LY] zone talk` line. A scene left half played when EVE leaves the world plays again from its
 start.
 
 Mila has a body once she speaks. From scene 4E she sits in the shelf 1 recess, and from scene 4N on the drive room floor.
 It is the game's model of Kara, Kaya's sister (`CH_NPC_Kara`), in the sitting pose shipped for that skeleton, as a plain
-actor with no collision, no AI and no save data. If the model or the pose cannot be had, a `[StellarCoop][LY] STOP: Mila
+actor with no collision, no AI and no save data. If the model or the pose cannot be had, a `[SBO][LY] STOP: Mila
 has no body` line says so and she stays a voice.
 
 ## Trying it
 
 1. With the game closed, copy the co-op save file you test on somewhere safe, and put the zMXIII_P test pak in place.
 2. Start the game. At the title, with the game on the co-op saves, the mod adds the quests' rows before any save
-   loads. `UE4SS.log` shows `[StellarCoop][LY] title: the co-op save files and test pak v<N>: the rows asked before any
-   save loads`, then `[StellarCoop][LY] title: the rows are in, before any save loads`.
+   loads. `UE4SS.log` shows `[SBO][LY] title: the co-op save files and test pak v<N>: the rows asked before any
+   save loads`, then `[SBO][LY] title: the rows are in, before any save loads`.
 3. Load a co-op save in Phase 5, past "Talk to Lily to decide on the next destination" and before the bike signal, that
    does not hold "On Time" yet.
 4. Wait about 5 s with no menu open. The prologue's new-quest notice shows, and the tracker points at Lily.
@@ -202,7 +202,7 @@ table not loaded, a refusal at each of its 4 tries, or a save loaded before the 
 `a save may have loaded before them`). The check is this line, before you load the save:
 
 ```
-[StellarCoop][LY] title: the rows are in, before any save loads
+[SBO][LY] title: the rows are in, before any save loads
 ```
 
 A manual co-op slot (`StellarCoopSlot.txt`) never gets the title batch: its file is one of your own saves, so the
@@ -227,32 +227,32 @@ back.
 
 ## Lines
 
-`UE4SS.log` has `[StellarCoop][LY]` lines for each step (and `[StellarCoop][SC]` lines for the theater), for example:
+`UE4SS.log` has `[SBO][LY]` lines for each step (and `[SBO][SC]` lines for the theater), for example:
 
 ```
-[StellarCoop][LY] rows read back through FindRow: 25/25 authored rows, 57 fields as written (20 differ from the template row)
-[StellarCoop][LY] title: the rows are in, before any save loads
-[StellarCoop][LY] text: game language fr-FR -> fr; both quests' titles and descriptions, 7 group lines, 5 task lines and her choice's label written and read back
-[StellarCoop][LY] signal watch: asked the native part: signal watch
-[StellarCoop][LY] Phase 5 at M04 with neither quest held, 5 s with no screen: signal prologue asked: asked the native part: signal prologue
-[StellarCoop][LY] signal prologue: done: signalquest=none ... pro=held prostate=1 progroup=0 protask=1 epic11=3 epic11state=1 asks=1 want=prologue why=none
-[StellarCoop][LY] her choice is offered: lily on
-[StellarCoop][LY] the other signal picked: the prologue talk, then the quest and the travel, after her goodbye (in 5 s if none shows)
-[StellarCoop][LY] talk prologue: Subtitle_POD_1stMeetAdam_01, 17 lines in 21 windows, fr; holds on; colours seen: Seq_Actor_Lily
-[StellarCoop][LY] talk prologue: waits up to 20 s for a cutscene of the game to end (Subtitle_NPC_Start_WLBXionP5_8DF9E0F244F00B5FB379A5938C796E0C)
-[StellarCoop][LY] talk prologue: the cutscene ended after 2.5 s: the theater in 0.5 s
-[StellarCoop][SC] take: Subtitle_NPC_Quinn_Common_Condition1 take 1 Subtitle_NPC_Quinn_Common_Condition1 -> Subtitle_POD_1stMeetAdam_01; read back
-[StellarCoop][LY] rewritten 1/21
-[StellarCoop][LY] rewritten 2/21
-[StellarCoop][LY] hold 2 +1.59 s
-[StellarCoop][LY] talk prologue: the last line's window is over: the Stop row: Lily's talk: stop asked; ...
-[StellarCoop][LY] talk prologue: theater (17 windows rewritten)
-[StellarCoop][LY] talk prologue ended (theater): signal talked asked
-[StellarCoop][LY] the prologue is complete: signalquest=none ... pro=held prostate=3 ...
-[StellarCoop][LY] signal acquire asked (signalquest=none ...); the travel follows once the quest is held
-[StellarCoop][LY] the quest is held: signalquest=held state=1 group=0 task=1 ...
-[StellarCoop][LY] travel: sbo mxiii: the rows are in and the travel to DLC02_00_Camp_00 is asked ([TR] lines follow); way out: sbo mxiii leave
-[StellarCoop][LY] in Matrix XIII with On Time held: the arrival talk, once this Lua load
+[SBO][LY] rows read back through FindRow: 25/25 authored rows, 57 fields as written (20 differ from the template row)
+[SBO][LY] title: the rows are in, before any save loads
+[SBO][LY] text: game language fr-FR -> fr; both quests' titles and descriptions, 7 group lines, 5 task lines and her choice's label written and read back
+[SBO][LY] signal watch: asked the native part: signal watch
+[SBO][LY] Phase 5 at M04 with neither quest held, 5 s with no screen: signal prologue asked: asked the native part: signal prologue
+[SBO][LY] signal prologue: done: signalquest=none ... pro=held prostate=1 progroup=0 protask=1 epic11=3 epic11state=1 asks=1 want=prologue why=none
+[SBO][LY] her choice is offered: lily on
+[SBO][LY] the other signal picked: the prologue talk, then the quest and the travel, after her goodbye (in 5 s if none shows)
+[SBO][LY] talk prologue: Subtitle_POD_1stMeetAdam_01, 17 lines in 21 windows, fr; holds on; colours seen: Seq_Actor_Lily
+[SBO][LY] talk prologue: waits up to 20 s for a cutscene of the game to end (Subtitle_NPC_Start_WLBXionP5_8DF9E0F244F00B5FB379A5938C796E0C)
+[SBO][LY] talk prologue: the cutscene ended after 2.5 s: the theater in 0.5 s
+[SBO][SC] take: Subtitle_NPC_Quinn_Common_Condition1 take 1 Subtitle_NPC_Quinn_Common_Condition1 -> Subtitle_POD_1stMeetAdam_01; read back
+[SBO][LY] rewritten 1/21
+[SBO][LY] rewritten 2/21
+[SBO][LY] hold 2 +1.59 s
+[SBO][LY] talk prologue: the last line's window is over: the Stop row: Lily's talk: stop asked; ...
+[SBO][LY] talk prologue: theater (17 windows rewritten)
+[SBO][LY] talk prologue ended (theater): signal talked asked
+[SBO][LY] the prologue is complete: signalquest=none ... pro=held prostate=3 ...
+[SBO][LY] signal acquire asked (signalquest=none ...); the travel follows once the quest is held
+[SBO][LY] the quest is held: signalquest=held state=1 group=0 task=1 ...
+[SBO][LY] travel: sbo mxiii: the rows are in and the travel to DLC02_00_Camp_00 is asked ([TR] lines follow); way out: sbo mxiii leave
+[SBO][LY] in Matrix XIII with On Time held: the arrival talk, once this Lua load
 ```
 
 `her choice stays off: <why>` says which condition failed, once each time it changes. A step that fails logs a `STOP:`

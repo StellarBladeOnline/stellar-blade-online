@@ -2953,7 +2953,7 @@ int main() {
   }
 
   // Joining with a code, one Link: a malformed one never calls Steam and says so; a code with no game behind it, a full
-  // game, a lobby that is not StellarCoop's and one of another version are each refused with their own notice.
+  // game, a lobby that is not SBO's and one of another version are each refused with their own notice.
   reset();
   {
     World w;
@@ -2981,9 +2981,9 @@ int main() {
     w.tick("join CCS-CBMH");
     finish_all();
     w.tick();
-    assert(saw("lobby 109775241346428561 is not a StellarCoop game (no stellarcoop tag)") && w.link.lobby() == 0);
-    assert(saw("left lobby 109775241346428561: not a StellarCoop lobby") && F.sent.empty() &&
-           noticed(w.status(), "Could not join: that is not a StellarCoop game."));
+    assert(saw("lobby 109775241346428561 is not an SBO game (no stellarcoop tag)") && w.link.lobby() == 0);
+    assert(saw("left lobby 109775241346428561: not an SBO lobby") && F.sent.empty() &&
+           noticed(w.status(), "Could not join: that is not an SBO game."));
     F.data[kCodeLobby][kLobbyKey] = "7:24463856";
     w.tick("join CCS-CBMH");
     finish_all();

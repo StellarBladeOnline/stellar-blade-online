@@ -35,7 +35,7 @@ STOP: sbo recruiter runs only on a co-op save (INSTALL.md: Co-op saves); now slo
 ## Preview 1: the probe (`sbo no`)
 
 The probe checks, on your own PC, whether the cut mode's parts still respond. You run it by hand, one command at a
-time. Each step is logged in `UE4SS.log` as `[StellarCoop][NO]` lines.
+time. Each step is logged in `UE4SS.log` as `[SBO][NO]` lines.
 
 The probe fires only the zone events and the one monster listed below (no achievement, no drop). It kills nothing and
 calls no save, inventory, equip or quest function. No console argument reaches a game call.
@@ -65,7 +65,7 @@ If you ran the probe, send `nightop-probe.txt` with the other logs (see
 ## Preview 2: the recruiter (`sbo recruiter`)
 
 `sbo recruiter` brings back the cut recruiter: a Xion guard (the `N_XionGuardA` model) with the recruiter's dialogue,
-so you can talk to him. Each step is logged in `UE4SS.log` as `[StellarCoop][RC]` lines.
+so you can talk to him. Each step is logged in `UE4SS.log` as `[SBO][RC]` lines.
 
 ### Where to stand
 
@@ -106,14 +106,14 @@ After a language change in the options, it sends the new language's lines. The e
 part writes the texts itself. Once they are written, the log says:
 
 ```
-[StellarCoop][RC] text: the native part wrote his 12 texts in fr: TEXT=yes
+[SBO][RC] text: the native part wrote his 12 texts in fr: TEXT=yes
 ```
 
 If the native part faults while it writes them, it stops writing them until the game restarts. His texts stay as
 they are:
 
 ```
-[StellarCoop][RC] STOP: text: the native part stopped at a fault (<where>): his texts stay as they are until the game restarts: TEXT=no
+[SBO][RC] STOP: text: the native part stopped at a fault (<where>): his texts stay as they are until the game restarts: TEXT=no
 ```
 
 `sbo off` puts his Korean lines back.

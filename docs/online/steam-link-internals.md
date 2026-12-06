@@ -600,7 +600,7 @@ down and her down word above 0 have held together for 6 s with no call of his un
 of hers, which has 5 s to get her up.
 
 Each game writes its line when it changes and at least once a second, never twice in one Lua tick, and logs each line
-out and in as `[StellarCoop][NR] night out: ...` and `night in: ...`.
+out and in as `[SBO][NR] night out: ...` and `night in: ...`.
 
 The native part checks only the bytes: 3 to 300 of `0-9`, `a-z`, `/`, `_`, `:` and `-` with single spaces between
 words, the first word `h` from the lobby owner and `g` from the guest. It sends an `h` line only while it owns the

@@ -117,7 +117,7 @@ private:
   // so a member's first message always finds its peer. On the host, a new member who is not her Steam friend (nor let
   // in before in this lobby) waits for her answer with no hello, refused at kApprovalMs; a member refused in this
   // lobby is never a peer again and gets a reject each time she comes in, and every 10 s while she stays (a
-  // StellarCoop game leaves on the first). A member on the host's block list is refused that way before any question
+  // SBO game leaves on the first). A member on the host's block list is refused that way before any question
   // or hello. The host's questions come one at a time, in the order the joiners came (ask_next()). In a co-op lobby,
   // the host leaving ends the session for every guest (D1: the leader is always the host), even though Steam hands the
   // lobby to one of them. Any other loss of her lobby may be ours (a network cut): the guest leaves and tries to get

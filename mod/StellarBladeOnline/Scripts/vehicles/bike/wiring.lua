@@ -30,7 +30,7 @@ local STATICS='/Script/Engine.Default__GameplayStatics'
 local function audio(w,vol,pitch,auto)
     return U.valid(U.find(STATICS):SpawnSound2D(eve(),w,vol,pitch,0,nil,false,auto))
 end
-local sound=Sound.new({log=function(m) print('[StellarCoop][BK] '..tostring(m)..'\n') end,asset=kept,
+local sound=Sound.new({log=function(m) print('[SBO][BK] '..tostring(m)..'\n') end,asset=kept,
     loop=function(w) return audio(w,0.01,1,false) end,
     shot=function(w,vol,pitch) audio(w,vol,pitch,true) end,
     set=function(c,vol,pitch)
@@ -54,19 +54,19 @@ local sound=Sound.new({log=function(m) print('[StellarCoop][BK] '..tostring(m)..
 -- At an activated Xion camp (camp: the follow's camp_near) its paid fetch spends betacrystal through
 -- vehicles/bike/fetch.lua (fetch, with the Steam link only), as sbo gift spends items: the same FName and pause rules.
 -- Its lines name the money with SB's word (game_text).
-M.bike=Ride.new({sound=sound,clip=kept,log=function(m) print('[StellarCoop][BK] '..tostring(m)..'\n') end,
+M.bike=Ride.new({sound=sound,clip=kept,log=function(m) print('[SBO][BK] '..tostring(m)..'\n') end,
     ask=function(line) return M.ask(line)() end,status=function() return M.link and M.link.status() end,
     words=M.words,tell=M.tell,game_text=M.game_words,worlds=require('core.worlds'),
     file=M.link and {read=M.link.read_file,write=M.link.write_file},
     lobby=function() return M.sbo~=nil and M.sbo.active() end,
     store=M.link and M.link.store('sbo-bike.txt'),stand_store=M.link and M.link.store('sbo-bike-stand.txt'),
-    drive=require('vehicles.bike.drive').new({log=function(m) print('[StellarCoop][DR] '..tostring(m)..'\n') end,
+    drive=require('vehicles.bike.drive').new({log=function(m) print('[SBO][DR] '..tostring(m)..'\n') end,
         store=M.link and M.link.store('sbo-drive.txt'),settings=M.settings}),
     drove=function() return M.drive.active() end,
     send=M.link and function(p) return M.link.bike(p) end,
     camp=M.link and function(world,m) return M.travel and M.travel.camp_near(world,m) end,
     fetch=M.link and require('vehicles.bike.fetch').new({
-        log=function(m) print('[StellarCoop][BK] '..tostring(m)..'\n') end,
+        log=function(m) print('[SBO][BK] '..tostring(m)..'\n') end,
         ask=function(line) return M.ask(line)() end,status=function() return M.link.status() end,name=M.fname,
         paused=M.logic_paused}),
     settings=M.settings,
@@ -90,7 +90,7 @@ M.bike=Ride.new({sound=sound,clip=kept,log=function(m) print('[StellarCoop][BK] 
 -- member's bike (bikes, members for names, our SteamID left out) on the map our EVE stands on, as the bike's preload
 -- and setting allow (status, settings); sbo-bike-copies.txt lets the next Lua load sweep them.
 M.others=M.link and require('vehicles.bike.others').new({
-    log=function(m) print('[StellarCoop][BK] '..tostring(m)..'\n') end,
+    log=function(m) print('[SBO][BK] '..tostring(m)..'\n') end,
     bikes=function() return M.link.bikes() end,members=M.link.members,
     me=function() return (M.link.saves() or {}).steamid end,
     eve=function() return U.her(U.valid(require('UEHelpers').GetPlayer())) end,status=M.link.status,settings=M.settings,

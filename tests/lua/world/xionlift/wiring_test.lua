@@ -29,7 +29,7 @@ assert(kit_shown.line_hint and kit_views.line_hint.text.s=='F5  '..T.en.lift_ope
     tostring(kit_views.line_hint and kit_views.line_hint.text.s))
 key('F5')
 assert(lift.presses==1 and not kit_shown.sbo_menu
-    and last()=='[StellarCoop] OK: sbo lift: the ride down to SBO Xion starts\n',
+    and last()=='[SBO] OK: sbo lift: the ride down to SBO Xion starts\n',
     last())
 pd.q[#pd.q+1]=7 -- View held 1 s.
 loops[1].f()

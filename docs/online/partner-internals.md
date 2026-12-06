@@ -681,7 +681,7 @@ written <w> refused <r> table <generation> <count> [memory <working set MB> <pri
 Lua reads the file at each 250 ms pass and logs one line for each new window (one line in the log, wrapped here):
 
 ```
-[StellarCoop] Bench: 16 ghosts (16 full at 5 m nocloth noshadow), 16 of 16 taken, 16 drawn, 11 rendered; frame mean
+[SBO] Bench: 16 ghosts (16 full at 5 m nocloth noshadow), 16 of 16 taken, 16 drawn, 11 rendered; frame mean
 16.7 ms, worst 24.1 ms (60 frames); native tick mean 0.41 ms, max 1.20 ms; Lua ghosts 0.250 ms a frame; 960 written, 0
 refused; working set 9876 MB, private 10234 MB
 ```

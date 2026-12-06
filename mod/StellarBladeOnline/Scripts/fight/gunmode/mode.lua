@@ -5,7 +5,7 @@
 -- D-pad Right brings the rifle out or puts it away. Out, EVE runs and jumps as Luke's stance has her (fight/gunmode/
 -- stance.lua: her own animation, the rifle at her chest). Holding RMB / LT is firing mode: the camera comes in over her
 -- right shoulder, she turns to the camera and brings the rifle up with its laser sight on. LMB / RT fires full
--- auto at the point under the screen centre. Letting go goes back to Luke's movement. Logged as [StellarCoop][GM].
+-- auto at the point under the screen centre. Letting go goes back to Luke's movement. Logged as [SBO][GM].
 -- How: each shot is the NIKKE shot skill, started by a zone event through SB's own rows (fight/gunmode/data.lua), its
 -- bullet sent to the crosshair's point (fight/gunmode/aim.lua). While the rifle is out the sword's attacks and the drone's
 -- aim on the fire and zoom keys are masked in memory (lifted while the game is paused, where SB's key options can save

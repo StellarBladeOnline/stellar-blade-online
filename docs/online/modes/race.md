@@ -22,7 +22,7 @@ How the mod draws the Doros and drives EVE is in [online/modes/race-internals.md
    which needs the last checkpoint within 30 m of the start line. `sbo race cancel` drops the recording and writes
    nothing.
 
-The log line `[StellarCoop][DR] track <name> saved: <n> checkpoints, <laps> laps, path <m> m in <s> s` gives the
+The log line `[SBO][DR] track <name> saved: <n> checkpoints, <laps> laps, path <m> m in <s> s` gives the
 distance you ran and how long it took. `sbo race save` also adds the name to `sbo-tracks.txt`, the list of your
 tracks that a match lobby may offer (see [Tracks a room offers](#tracks-a-room-offers)). Recording works on any save. A
 checkpoint on another map than the start line's is refused. F9 does nothing while no track is being recorded. The
@@ -104,10 +104,10 @@ Test and tuning commands, left out of the usage line:
   (tenths a second: how fast a slide fades), `turn_slow` and `turn_fast` (degrees a second, standing and at top speed)
   and `drift_angle` (degrees). Each value is a whole number, kept within its range.
 
-During a drive, `UE4SS.log` has a line every 10 s, `[StellarCoop][DR] drive v=<cm/s> vz=<cm/s> asked=<cm/s>
+During a drive, `UE4SS.log` has a line every 10 s, `[SBO][DR] drive v=<cm/s> vz=<cm/s> asked=<cm/s>
 yaw=<degrees> heading=<degrees> air=0|1 root=0|1 drift=0|1 stumble=0|1`, and a line for each drift key pressed or
 released, each wall hit and each crest. `asked` is the speed the car gave the last frame, `yaw` EVE's facing as read
-one frame after the car turned her. `[StellarCoop][DR] drive hold applied` comes once the native part holds the four
+one frame after the car turned her. `[SBO][DR] drive hold applied` comes once the native part holds the four
 values. `drive hold not applied: her movement brakes, no impulse goes` comes when it stops holding them (a cutscene,
 photo mode).
 
@@ -159,7 +159,7 @@ Two flags can show under `RESULTS` for your own run. Neither changes the ranking
   The flag does not show while the race drives EVE.
 - `paused`: the game was paused, or showed one of its own screens, for 2 s or more.
 
-Each PC logs one line per race that reaches its results there: `[StellarCoop][DR] result id=<id> track=<name> ms=<ms>
+Each PC logs one line per race that reaches its results there: `[SBO][DR] result id=<id> track=<name> ms=<ms>
 clock=<s> time=<s> flags=<n> rank=<place>`. `ms` is your time in milliseconds, `clock` and `time` measure the race with
 two different clocks (for a bug report), `flags` adds 1 for a fast run and 2 for paused, and `rank` is your place. `ms`
 and `rank` read `-` after a DNF. `track` reads `-` on the guest's PC.
@@ -188,7 +188,7 @@ load. If EVE or the drone stays hidden, see
 
 Each Doro keeps its animations loaded while it stands. The first Doro of a race loads them all at once, so it can take
 a moment to appear. None loads during the race. While the look is on, `UE4SS.log` has a line once a minute,
-`[StellarCoop][DR] look hid=<n> tick=<t>->0 rehid=<n>/min retick=<n>/min reload=<n>/min reload_ms=<ms>`. `reload`
+`[SBO][DR] look hid=<n> tick=<t>->0 rehid=<n>/min retick=<n>/min reload=<n>/min reload_ms=<ms>`. `reload`
 counts the Doro animations loaded again since the look's Doro appeared. `reload_ms` is the total time they took. In
 0.5.0-beta.1 these loads froze the Doro for a moment when EVE sprinted. It should read 0.
 
@@ -201,7 +201,7 @@ Two test commands are left out of the usage line. Both need a co-op save, except
 - `sbo race look on` turns on the look on your EVE and the Doro on your friend's ghost, with no race.
   `sbo race look off` turns both off, on any save.
 - `sbo race probe doro` shows a Doro 3 m in front of EVE that plays each of its animations in turn, for about 45 s,
-  with a `[StellarCoop][DR]` line in `UE4SS.log` for each step.
+  with a `[SBO][DR]` line in `UE4SS.log` for each step.
 
 ## Limits
 
@@ -270,7 +270,7 @@ the track to the others.
 
 ### A round
 
-At the countdown's 0 every game closes the lobby menu. The log reads `[StellarCoop] round start: Doro race`. The
+At the countdown's 0 every game closes the lobby menu. The log reads `[SBO] round start: Doro race`. The
 host's game fixes the track and sends it to every player, one line each 250 ms. Each game, once it has the whole
 track:
 
@@ -296,7 +296,7 @@ At GO, a racer more than 3 m from her slot whom Stellar Blade's own chair seats 
 `Get up from your seat to race in the next round.` Her game sends a DNF `quit` for her, since the host already counts
 her as ready, then closes her race.
 
-A player who cannot race sits out the round. She gets one notice and one `[StellarCoop][DR] sit out: <why>` line in
+A player who cannot race sits out the round. She gets one notice and one `[SBO][DR] sit out: <why>` line in
 her log. Her game sends nothing:
 
 | Notice | When |
@@ -369,7 +369,7 @@ the challenges' bests. `<sum>` is the track's sum, a number made of all its numb
 hosts never share a line. Your game writes it at your own finish when it beats the stored time, through a
 `sbo-records.txt.tmp` and a rename, as the challenges do (see
 [Best runs](challenges.md#best-runs-coop-recordstxt)). The host's ranking does not change it. Races in an online
-session keep no best time. The log says `[StellarCoop][DR] best on <name>: <ms> ms (was <ms or none>)`.
+session keep no best time. The log says `[SBO][DR] best on <name>: <ms> ms (was <ms or none>)`.
 
 ### Settings and commands
 
@@ -390,7 +390,7 @@ Once the round is over it is why the round ended: `host` (the host's `sbo match 
 
 ### Log lines
 
-`UE4SS.log` gets `[StellarCoop][DR]` lines:
+`UE4SS.log` gets `[SBO][DR]` lines:
 
 | Line | When |
 | --- | --- |

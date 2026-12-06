@@ -190,9 +190,9 @@ when the game pauses or shows the mouse cursor for one of its own screens, when 
 lobby (after an invite you accepted, for example). `sbo ui reset` and the [focus watchdog](#focus-watchdog) close it too.
 
 If one of the game's widgets cannot be made, the screen draws the same rows, headers and hints with the menu's own
-parts. `UE4SS.log` then says `[StellarCoop][UI] create: part <class>: <why>; left out until the mod reloads` once. It
-also says `[StellarCoop][UI] create: open`, `create: start <word>` and `create: closed`. Each change logs
-`[StellarCoop] menu: <setting>=<value> saved in sbo-settings.txt`. Start then logs `[StellarCoop] OK: asked the
+parts. `UE4SS.log` then says `[SBO][UI] create: part <class>: <why>; left out until the mod reloads` once. It
+also says `[SBO][UI] create: open`, `create: start <word>` and `create: closed`. Each change logs
+`[SBO] menu: <setting>=<value> saved in sbo-settings.txt`. Start then logs `[SBO] OK: asked the
 native part: host <word> <players>`, with `ask` before the players under `friends_ask=on`. The Create a session screen
 has not been tested in game yet.
 
@@ -246,9 +246,9 @@ and the [focus watchdog](#focus-watchdog) close it too. Its words follow the men
 maps' short names, with no camp.
 
 If one of the game's widgets cannot be made, the screen draws the same rows, headers and hints with the menu's own
-parts. `UE4SS.log` then says `[StellarCoop][UI] sessions: part <class>: <why>; left out until the mod reloads` once.
-It also says `[StellarCoop][UI] sessions: open public` (or `friends`), `sessions: ask to join lobby <id>` and
-`sessions: closed`. Each search shows as `[StellarCoop] OK: asked the native part: list public`. The console's
+parts. `UE4SS.log` then says `[SBO][UI] sessions: part <class>: <why>; left out until the mod reloads` once.
+It also says `[SBO][UI] sessions: open public` (or `friends`), `sessions: ask to join lobby <id>` and
+`sessions: closed`. Each search shows as `[SBO] OK: asked the native part: list public`. The console's
 `sbo list` and `sbo join <row>` read the same list ([Keys and commands](../usage.md)). The Sessions screen has not been
 tested in game yet.
 
@@ -292,8 +292,8 @@ paused or the chat box is open.
 
 If the game's popup cannot be made, a panel of the mod in the middle of the screen shows the same words with Accept
 and Deny rows (one Close row on the joiner's wait). `UE4SS.log` then says
-`[StellarCoop][UI] join: part WB_Common_Popup_C: <why>; left out until the mod reloads` once. A call the popup refuses
-is logged once as `[StellarCoop][UI] join: popup <what> refused: <why>`. The join popups have not been tested in game
+`[SBO][UI] join: part WB_Common_Popup_C: <why>; left out until the mod reloads` once. A call the popup refuses
+is logged once as `[SBO][UI] join: popup <what> refused: <why>`. The join popups have not been tested in game
 yet.
 
 ### Controller
@@ -347,10 +347,10 @@ Controller) to use one in the menu then. On XInput, `sbo-link.log` says at start
 it sees: `pad: XInput pads connected: 0` (the slots, 0 to 3), `pad: no XInput pad`, or
 `pad: no XInput in System32: the controller works only through Slate's handler`. At sbo off the mod gives the game's
 input back and reads XInput: `pad: Slate's handler given back (sbo off); XInput instead`. The `engine=` line of
-`sbo-status.txt` says which one it reads, `pad=slate` or `pad=xinput`. `UE4SS.log` says `[StellarCoop] pad: menu` each
-time a View hold reaches an open screen of the mod; `[StellarCoop] pad: function wheel` each time a D-pad Right hold asks for the function wheel;
-`[StellarCoop] pad: chat` each time LB and D-pad Left ask for the chat box, or `pad: chat ignored: <why>`;
-`[StellarCoop] pad: wheel` each time a D-pad Left hold asks for the [emote wheel](#emote-wheel), or
+`sbo-status.txt` says which one it reads, `pad=slate` or `pad=xinput`. `UE4SS.log` says `[SBO] pad: menu` each
+time a View hold reaches an open screen of the mod; `[SBO] pad: function wheel` each time a D-pad Right hold asks for the function wheel;
+`[SBO] pad: chat` each time LB and D-pad Left ask for the chat box, or `pad: chat ignored: <why>`;
+`[SBO] pad: wheel` each time a D-pad Left hold asks for the [emote wheel](#emote-wheel), or
 `pad: wheel ignored: <why>`. With an older `StellarBladeOnline.dll` it says
 `Native pad unavailable (no controller in the co-op menu): <why>` once. The keyboard works as before.
 
@@ -467,7 +467,7 @@ back), the mod does what `sbo ui reset` does: the menu, the screens and the boxe
 answered with Deny, a joiner's wait popup hides, the co-op saves' question closes as Decide later and the mouse cursor
 goes. The game gets its keys back at once. One difference: if you already chose co-op and the copies are being made,
 that choice stays. The result shows as a notice when the copy ends. Nothing else shows on screen.
-`UE4SS.log` says `[StellarCoop] focus watchdog: <who> lost the focus for 1 s: co-op UI closed, the game has its input
+`UE4SS.log` says `[SBO] focus watchdog: <who> lost the focus for 1 s: co-op UI closed, the game has its input
 back`, where who is `menu`, `sessions` (the Sessions screen), `create` (the Create a session screen), `chat`, `code`,
 `ask` (a join popup) or `saves`.
 The line before it, `focus watchdog: focus on <widgets>; game paused or its cursor shown: <true or false>; <time since
@@ -509,7 +509,7 @@ wheel is open. A tap of D-pad Left (let go before 0.3 s) stays the game's.
   played when one of these starts while it is open, when the game's window loses the focus, in photo mode and at
   `sbo off`.
 - The game gets its input back 0.15 s after the wheel closes, so the key that closed it never reaches the game.
-- `UE4SS.log` says `[StellarCoop][EM] wheel: open on Greeting (F2)`, then `wheel: emote cutie (release)` or
+- `UE4SS.log` says `[SBO][EM] wheel: open on Greeting (F2)`, then `wheel: emote cutie (release)` or
   `wheel: closed (<why>)`, or `wheel: not opened: <why>`.
 - It needs the `StellarBladeOnline.dll` of this version. With an older one, `UE4SS.log` says
   `Native emote wheel reads unavailable (no emote wheel): <why>` once and the wheel does not open.
@@ -713,7 +713,7 @@ why and the guide shows without it.
 The key hints under the rows (Move, Select, Close) are the game's own hint widget, as in the SBO menu: the icons of
 the device you used last, on a keyboard the keys of the game's own key map. If that widget cannot be made, the guide
 shows its own key images and `UE4SS.log` says
-`[StellarCoop] guide: part WB_Common_IndicatorBtnDefault_C: <why>; left out until the mod reloads` once.
+`[SBO] guide: part WB_Common_IndicatorBtnDefault_C: <why>; left out until the mod reloads` once.
 
 ## Pause menu
 
@@ -1103,7 +1103,7 @@ tabs. Screens already open keep their tabs until they close. These lines tell yo
 ## Notices
 
 Each session event shows in the feed at the top left of the screen, in grey with the time, for 8 s (see
-[Session chat](#session-chat)). `UE4SS.log` gets each one once as `[StellarCoop] link: notice=<n> <text>`. On the
+[Session chat](#session-chat)). `UE4SS.log` gets each one once as `[SBO] link: notice=<n> <text>`. On the
 title screen they show in the feed too, once the on-screen UI has loaded.
 
 While the on-screen UI is not up (in the first seconds after a load or a map change, during your own photo mode, or

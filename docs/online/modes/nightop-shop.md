@@ -101,15 +101,15 @@ Beta Seeds are in the inventory from step 3 until they leave after the close. A 
 included, holds them. So does a save made after a removal that failed: the log then says that the next
 `sbo nightop shop` takes them. That screen sets the count back to the wallet. A game restarted from such a save
 loads Beta Seeds before the shop's rows are in. How the game loads an item it has no row for is not known (as for
-the cut items above), so keep a backup of the co-op save. Each step logs a `[StellarCoop][NR]` line in `UE4SS.log`:
+the cut items above), so keep a backup of the co-op save. Each step logs a `[SBO][NR]` line in `UE4SS.log`:
 
 ```
-[StellarCoop][NR] shop: 41 points; its rows asked
-[StellarCoop][NR] shop: rows in (Shock Bolt in)
-[StellarCoop][NR] shop: wallet 41, the bucket held 0 Beta Seeds: +41
-[StellarCoop][NR] shop: SB's shop screen open with 41 Beta Seeds, the Shock Bolt sold
-[StellarCoop][NR] shop: 26 Beta Seeds, wallet written
-[StellarCoop][NR] shop: closed: 26 Beta Seeds back in the wallet; 26 Beta Seeds left the inventory
+[SBO][NR] shop: 41 points; its rows asked
+[SBO][NR] shop: rows in (Shock Bolt in)
+[SBO][NR] shop: wallet 41, the bucket held 0 Beta Seeds: +41
+[SBO][NR] shop: SB's shop screen open with 41 Beta Seeds, the Shock Bolt sold
+[SBO][NR] shop: 26 Beta Seeds, wallet written
+[SBO][NR] shop: closed: 26 Beta Seeds back in the wallet; 26 Beta Seeds left the inventory
 ```
 
 The command answers at once with
@@ -241,16 +241,16 @@ supplies pick. Nothing is saved. A game restart undoes it too.
 Talking to her still runs her own graph, so her first meeting and her side quest start as without the mod. No quest,
 item, achievement or save call is added.
 
-`UE4SS.log` has `[StellarCoop][NR]` lines for each step, for example:
+`UE4SS.log` has `[SBO][NR]` lines for each step, for example:
 
 ```
-[StellarCoop][NR] roxanne text: game language fr-FR -> fr; the 4 rows get its labels
-[StellarCoop][NR] roxanne: 4 rows read back as ours; asked the native part: roxanne on
-[StellarCoop][NR] roxanne: hard booked: it starts once EVE is out of Xion with no one within 40 m
-[StellarCoop][NR] roxanne: the booked hard run waits: census: 1 living within 40 m (nearest 23.4 m); 0 wave bodies: go where no one is within 40 m
-[StellarCoop][NR] roxanne: the booked hard run: Night Operation (hard) starts in 5 s (run 0x2A)
-[StellarCoop][NR] roxanne off (sbo off): asked the native part: roxanne off; the 4 rows go back once her list reads off
-[StellarCoop][NR] roxanne: her two choices back, the 4 rows shipped
+[SBO][NR] roxanne text: game language fr-FR -> fr; the 4 rows get its labels
+[SBO][NR] roxanne: 4 rows read back as ours; asked the native part: roxanne on
+[SBO][NR] roxanne: hard booked: it starts once EVE is out of Xion with no one within 40 m
+[SBO][NR] roxanne: the booked hard run waits: census: 1 living within 40 m (nearest 23.4 m); 0 wave bodies: go where no one is within 40 m
+[SBO][NR] roxanne: the booked hard run: Night Operation (hard) starts in 5 s (run 0x2A)
+[SBO][NR] roxanne off (sbo off): asked the native part: roxanne off; the 4 rows go back once her list reads off
+[SBO][NR] roxanne: her two choices back, the 4 rows shipped
 ```
 
 A step that fails logs a `STOP: roxanne` line and leaves her two choices as the game ships them until the next Lua load
@@ -303,13 +303,13 @@ once they are in), and a `shock=` line for the two lists: `shock=off` before, th
 the slot manager's entries; `slots=-` when the slot manager did not exist yet), or
 `shock=refused why=<word> at=<where>`, with nothing written unless `why=alloc` (see the table below).
 
-The log lines, in `UE4SS.log` (the shop's `[StellarCoop][NR]` lines) unless marked:
+The log lines, in `UE4SS.log` (the shop's `[SBO][NR]` lines) unless marked:
 
 | Line | What it answers |
 | --- | --- |
 | `bolt rows: 4/4 added through SB's AddRow 0x1441815b0, 0 refused` (`sbo-link.log`) | The native part added the 4 rows |
 | `bolt rows by SB's lookups: CharacterTable - 0/0, SkillTable 1003401 1/1, stance - 0/0` (`sbo-link.log`) | The game's own lookup by ID finds the Shock Bolt's skill |
-| `[StellarCoop][LI] bolt rows read back through FindRow: 4/4 authored rows, 87 fields as written (22 differ from the template row)` | Every field the native part wrote reads as written |
+| `[SBO][LI] bolt rows read back through FindRow: 4/4 authored rows, 87 fields as written (22 differ from the template row)` | Every field the native part wrote reads as written |
 | `bolt rows refused <row>: <why>; <n>/4 added` (`sbo-link.log`) | A row the native part would not add, and why. The buy stops with no points taken. The Lion's rows are not touched |
 | `shock bolt in: 4 fire commands added (P_Eve_Gun 24 commands, P_Eve_GunBlockSword 24), BulletItemSlotArray grown, 6 entries, the slot manager's list grown, 6 entries` (`sbo-link.log`) | Both stances and both ammo lists grew |
 | `shock bolt refused at <where>: <why>; nothing written` (`sbo-link.log`) | A check failed before any write: a stance row missing or with another ID, a list out of range, or an ammo list that is not the five the game ships |

@@ -567,7 +567,7 @@ int main() {
   const fs::path root = tmpl;
   HostFs f;
   f.dir = root / "SaveGames" / "76561198000000000";
-  f.backups = root / "StellarCoopBackups";
+  f.backups = root / "SBOBackups";
   fs::create_directories(f.dir);
   spill(f.dir / "StellarBladeSave00.sav", save("zero"));
   spill(f.dir / "StellarBladeSave02.sav", save("two"));
@@ -706,7 +706,7 @@ int main() {
   // A backup that cannot be made stops the first conversion before any copy, and the next one backs up again.
   HostFs g;
   g.dir = root / "SaveGames" / "76561198000000001";
-  g.backups = root / "StellarCoopBackups2";
+  g.backups = root / "SBOBackups2";
   fs::create_directories(g.dir);
   spill(g.dir / "StellarBladeSave01.sav", save("one"));
   g.fail_backup = true;
@@ -746,7 +746,7 @@ int main() {
   // A first conversion stopped after its backup and one copy: that copy has its line, and the backup is not made again.
   HostFs h;
   h.dir = root / "SaveGames" / "76561198000000003";
-  h.backups = root / "StellarCoopBackups4";
+  h.backups = root / "SBOBackups4";
   fs::create_directories(h.dir);
   spill(h.dir / "StellarBladeSave00.sav", save("zero"));
   spill(h.dir / "StellarBladeSave01.sav", save("one"));
@@ -765,7 +765,7 @@ int main() {
   // says the backup was made, so the next pass copies without a second backup.
   HostFs b;
   b.dir = root / "SaveGames" / "76561198000000006";
-  b.backups = root / "StellarCoopBackups6";
+  b.backups = root / "SBOBackups6";
   fs::create_directories(b.dir);
   spill(b.dir / "StellarBladeSave00.sav", save("zero"));
   spill(b.dir / "StellarBladeSave03.sav", save("three"));
@@ -782,7 +782,7 @@ int main() {
   // and nothing written, not even the manifest, so the backup still comes first once there are saves.
   HostFs empty;
   empty.dir = root / "SaveGames" / "76561198000000002";
-  empty.backups = root / "StellarCoopBackups3";
+  empty.backups = root / "SBOBackups3";
   fs::create_directories(empty.dir);
   spill(empty.dir / "StellarBladeSetting.sav", "settings");
   Convert e;
@@ -798,7 +798,7 @@ int main() {
   // so a record can never land on a save. A conversion never copies, backs up or removes a record.
   HostFs q;
   q.dir = root / "SaveGames" / "76561198000000003";
-  q.backups = root / "StellarCoopBackups4";
+  q.backups = root / "SBOBackups4";
   fs::create_directories(q.dir);
   spill(q.dir / "StellarBladeSave02.sav", save("two"));
   assert(put(q, quests_name(2), "h 1 54 1 1 - - - .\n") && slurp(q.dir / quests_name(2)) == "h 1 54 1 1 - - - .\n");
@@ -945,7 +945,7 @@ int main() {
   // A pass that stops at its start (no save of the player's) leaves no switch pending: saves main has none to cancel.
   HostFs bare;
   bare.dir = root / "SaveGames" / "76561198000000004";
-  bare.backups = root / "StellarCoopBackups5";
+  bare.backups = root / "SBOBackups5";
   fs::create_directories(bare.dir);
   Switch sw3;
   Game game3;
@@ -967,7 +967,7 @@ int main() {
   // coop is refused while a refresh runs: that pass leaves the other slots' copies as they are.
   HostFs r;
   r.dir = root / "SaveGames" / "76561198000000005";
-  r.backups = root / "StellarCoopBackups7";
+  r.backups = root / "SBOBackups7";
   fs::create_directories(r.dir);
   for (int n : {0, 1})
     spill(r.dir / main_name(n), save("own " + std::to_string(n)));
@@ -1042,7 +1042,7 @@ int main() {
   // stay as they are. saves coop and every other one-slot pass are refused until its end.
   HostFs x;
   x.dir = root / "SaveGames" / "76561198000000007";
-  x.backups = root / "StellarCoopBackups8";
+  x.backups = root / "SBOBackups8";
   fs::create_directories(x.dir);
   for (int n : {0, 1})
     spill(x.dir / main_name(n), save("own " + std::to_string(n)));
@@ -1226,7 +1226,7 @@ int main() {
   {
     HostFs p;
     p.dir = root / "SaveGames" / "76561198000000008";
-    p.backups = root / "StellarCoopBackups9";
+    p.backups = root / "SBOBackups9";
     fs::create_directories(p.dir);
     for (int n : {0, 4})
       spill(p.dir / main_name(n), save("own " + std::to_string(n)));

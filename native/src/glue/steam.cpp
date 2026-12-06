@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// StellarCoop's native part, loaded by its Lua script (package.loadlib). It links two players over Steam, through the
+// SBO's native part, loaded by its Lua script (package.loadlib). It links two players over Steam, through the
 // Steamworks API the game loaded and started (never its own SteamAPI_Init); the logic lives in link/core.h, this file
 // is the Windows side: Steam's callbacks, the worker thread, files and fault containment.
 // Lua asks through sbo-request.txt; this part answers in sbo-status.txt, appends numbered UTC events to
@@ -300,7 +300,8 @@ std::string exe_stamp() {
 // Run id, versions, exe, the save folder (for backups) and DLLs from other mods that can change test results.
 std::vector<std::string> header_lines;
 std::wstring saves_dir;   // %LOCALAPPDATA%\SB\Saved\SaveGames, or empty.
-std::wstring backups_dir; // %LOCALAPPDATA%\SB\Saved\StellarCoopBackups (outside the synced folder), or empty.
+std::wstring backups_dir; // %LOCALAPPDATA%\SB\Saved\SBOBackups (outside the synced folder), or empty.
+std::wstring old_backups_dir; // Its name before the rename to SBO, StellarCoopBackups: still read, never written.
 void write_header() {
   LARGE_INTEGER counter;
   QueryPerformanceCounter(&counter);
@@ -310,7 +311,8 @@ void write_header() {
   DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", local, MAX_PATH);
   if (n && n < MAX_PATH) {
     saves_dir = std::wstring(local, n) + L"\\SB\\Saved\\SaveGames";
-    backups_dir = std::wstring(local, n) + L"\\SB\\Saved\\StellarCoopBackups";
+    backups_dir = std::wstring(local, n) + L"\\SB\\Saved\\SBOBackups";
+    old_backups_dir = std::wstring(local, n) + L"\\SB\\Saved\\StellarCoopBackups";
   }
   std::string saves = saves_dir.empty() ? "unknown" : utf8(saves_dir);
   header_lines = {
@@ -479,11 +481,12 @@ void watch_saves(uint64_t now_ms, uint64_t steam_id) {
 // The co-op saves' file functions (game/twins.h): names in this account's save folder, and in a new folder of the
 // backups' folder. Reads share everything, so the game's own writes are never blocked; writes are flushed before
 // their rename. The SBO lobby's (glue/tick.h's SboFs) add each co-op slot's rotation folder,
-// StellarCoopBackups\autosave\StellarBladeCoop0N\, and its sidecar backups' folder,
-// StellarCoopBackups\sidecar\StellarCoopSBO0N\, each made when first used.
+// SBOBackups\autosave\StellarBladeCoop0N\, and its sidecar backups' folder,
+// SBOBackups\sidecar\StellarCoopSBO0N\, each made when first used.
 class WinFs final : public coop::pose::SboFs {
 public:
-  WinFs(const std::wstring &dir, const std::wstring &backups) : dir_(dir + L"\\"), backups_(backups) {}
+  WinFs(const std::wstring &dir, const std::wstring &backups, const std::wstring &old_backups)
+      : dir_(dir + L"\\"), backups_(backups), old_backups_(old_backups) {}
   coop::twins::Stat stat(const std::string &name) override {
     WIN32_FILE_ATTRIBUTE_DATA a;
     if (!GetFileAttributesExW((dir_ + wide(name)).c_str(), GetFileExInfoStandard, &a) ||
@@ -507,9 +510,18 @@ public:
     const std::wstring dir = rotation_dir(slot);
     return !dir.empty() && coop::rotation::rotation_name(name) && store(dir + wide(name), bytes);
   }
+  // A copy not in SBOBackups is read from the folder's old name, where an SBO before the rename kept it.
   bool rotation_read(int slot, const std::string &name, std::string &out, size_t max) override {
+    if (!coop::rotation::rotation_name(name))
+      return false;
     const std::wstring dir = rotation_dir(slot);
-    return !dir.empty() && coop::rotation::rotation_name(name) && read_at(dir + wide(name), out, max);
+    if (!dir.empty() && read_at(dir + wide(name), out, max))
+      return true;
+    if (old_backups_.empty() || slot < 0 || slot >= coop::twins::kSlots)
+      return false;
+    const std::string twin = coop::twins::twin_name(slot);
+    return read_at(old_backups_ + L"\\autosave\\" + wide(twin.substr(0, twin.rfind('.'))) + L"\\" + wide(name), out,
+                   max);
   }
   std::vector<std::string> rotation_list(int slot) override {
     const std::wstring dir = rotation_dir(slot);
@@ -533,7 +545,7 @@ public:
     }
     return false;
   }
-  // StellarCoopBackups\<UTC time>[-n]\, new; its path, or empty.
+  // SBOBackups\<UTC time>[-n]\, new; its path, or empty.
   std::string backup_dir() {
     current_.clear();
     if (backups_.empty())
@@ -584,7 +596,7 @@ private:
     FindClose(h);
     return names;
   }
-  // StellarCoopBackups\<kind>\<name without its extension>\ for co-op slot slot, made when missing; empty when the
+  // SBOBackups\<kind>\<name without its extension>\ for co-op slot slot, made when missing; empty when the
   // backups' folder is unknown or there is no such slot.
   std::wstring slot_dir(const wchar_t *kind, const std::string &name, int slot) {
     if (backups_.empty() || slot < 0 || slot >= coop::twins::kSlots)
@@ -635,7 +647,7 @@ private:
     CloseHandle(f);
     return ok;
   }
-  std::wstring dir_, backups_, current_;
+  std::wstring dir_, backups_, old_backups_, current_;
 };
 
 coop::Api api;
@@ -781,7 +793,7 @@ std::string status_text() {
 }
 
 void write_report() {
-  std::string text = "StellarCoop report, written " + utc_stamp() + "\r\n";
+  std::string text = "SBO report, written " + utc_stamp() + "\r\n";
   for (auto &line : header_lines)
     text += line + "\r\n";
   text += "\r\nstatus:\r\n";
@@ -1133,7 +1145,8 @@ bool step() {
       link->blocks(text, !there || (!file.nFileSizeHigh && file.nFileSizeLow == text.size()));
     }
     if (loaded && !account && !saves_dir.empty() && link->me()) { // The game's save folder for this account.
-      account = std::make_unique<WinFs>(saves_dir + L"\\" + std::to_wstring(link->me()), backups_dir);
+      account = std::make_unique<WinFs>(saves_dir + L"\\" + std::to_wstring(link->me()), backups_dir,
+                                        old_backups_dir);
       coop::pose::sbo_files(account.get());
     }
     std::string request = take_text(folder + L"sbo-request.txt", DWORD(coop::kMaxRequestFile));

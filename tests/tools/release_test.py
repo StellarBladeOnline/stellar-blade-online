@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
 import release  # noqa: E402
 
 TAG = 'v0.8.0'
-ZIP = f'StellarCoop-{TAG}.zip'
+ZIP = f'StellarBladeOnline-{TAG}.zip'
 DATA = b'PK built zip, 25 bytes...'
 
 
@@ -118,7 +118,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not built.exists()
 
     # 5. An install.py that writes another zip name (git describe is not the tag) is refused, and nothing is copied.
-    commands = fake(built='StellarCoop-v0.8.0-1-gabc1234.zip')
+    commands = fake(built='StellarBladeOnline-v0.8.0-1-gabc1234.zip')
     code, out = run(release.main, [TAG])
     assert code == f'install.py wrote no build/{ZIP}: git describe is not {TAG}', code
     assert commands.kinds()[-1] == 'git worktree remove' and not built.exists()

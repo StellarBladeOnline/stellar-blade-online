@@ -26,7 +26,7 @@ side and 100 cm up or down, the press moves her onto its seat and she rides off 
 to move her, she gets on where she stands and the bike comes to her. Each time she comes within reach,
 `F3: get on the bike` shows once, with your `bike_key` (nothing with `bike_key=none`).
 
-A mount is refused, with the reason on screen and in `UE4SS.log` (`[StellarCoop][BK] bike refused: <reason>`), when:
+A mount is refused, with the reason on screen and in `UE4SS.log` (`[SBO][BK] bike refused: <reason>`), when:
 
 - there is no EVE in the world, or a load or warp is under way;
 - the game is paused or shows one of its screens, photo or selfie mode is open, or your friend's photo mode holds your
@@ -239,7 +239,7 @@ bike rows. `bike_pose` (`rig` or `hold`, `rig` by default) is the Riding pose (t
 pose](#riding-pose)). Bike off takes EVE off the bike, removes the bike from her, takes her parked bike out of every
 world (its place is kept), hides the other players' parked bikes on your screen and frees the loaded files. On loads
 them again and puts her parked bike back. A `sbo-settings.txt` written before the bike, whose own keys already use F3,
-gets no bike key. `UE4SS.log` then says `[StellarCoop] settings: F3 is <setting>: bike_key has no key`.
+gets no bike key. `UE4SS.log` then says `[SBO] settings: F3 is <setting>: bike_key has no key`.
 
 ## Your friend and match lobbies
 

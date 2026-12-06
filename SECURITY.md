@@ -8,7 +8,7 @@ maintainers can read the report. Do not open a public issue or post it on Discor
 
 Please include:
 
-- the mod version (the `[StellarCoop] Loaded version` line in `UE4SS.log`);
+- the mod version (the `[SBO] Loaded version` line in `UE4SS.log`);
 - the steps that show the problem;
 - the part of `UE4SS.log` or `sbo-link.log` around it;
 - what an attacker could do with it.

@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- StellarCoop, Stellar Blade Online: the file UE4SS runs. docs/usage.md lists the keys and the sbo console commands.
+-- SBO, Stellar Blade Online: the file UE4SS runs. docs/usage.md lists the keys and the sbo console commands.
 -- main/ holds the runtime every module plugs into: boot, base, the module loader, sbo ui and sbo off, the UI kit,
 -- input, the two loops and the key binds. Each module's <module>/wiring.lua holds its part of the startup: what it
 -- builds, what it reads later of other modules and the fields of M it sets.
@@ -9,7 +9,7 @@
 -- post that log in public. sbo-status.txt keeps them whole.
 local mask=require('core.mask')
 local print=function(text) _G.print(mask(text)) end
-local function log(message) print('[StellarCoop] '..tostring(message)..'\n') end
+local function log(message) print('[SBO] '..tostring(message)..'\n') end
 local has_version,VERSION=pcall(require,'version') -- Written by tools/install.py; absent in the source tree.
 if not has_version or type(VERSION)~='string' then VERSION='dev' end
 -- The native part starts its own worker when Windows loads it; '*' only links the DLL and calls nothing. It pins

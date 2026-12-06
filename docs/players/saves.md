@@ -18,7 +18,7 @@ The step-by-step procedures for players are in [INSTALL.md](../../INSTALL.md#sav
   send `saves coop` (see [Co-op saves](#co-op-saves)); `sbo saves convert` and `sbo saves coop` send them by hand. It
   also writes `StellarCoopSaves.txt`, which records each copy's size and write time, and, whenever that file does not
   exist yet, a backup of every `StellarBlade*.sav` of the account in
-  `%LOCALAPPDATA%\SB\Saved\StellarCoopBackups\<UTC time>\`, before the first copy. On a `saves export` request it
+  `%LOCALAPPDATA%\SB\Saved\SBOBackups\<UTC time>\`, before the first copy. On a `saves export` request it
   reads a co-op copy and writes it over the save you named, after a backup of that save in the same folder. The rules
   are in [dev/safety.md](../dev/safety.md#safety-design).
 - With the experimental shared quests on (the default), the native part also writes `StellarCoopQuests00.txt` to
@@ -97,7 +97,7 @@ Keep Steam Cloud off during Night Operation runs, challenges and previews and wh
 
 Steam Cloud syncs the co-op copies (`StellarBladeCoop0N.sav`), but not `StellarCoopSaves.txt`, the shared quests'
 records `StellarCoopQuests0N.txt`, a shortcut save's mark `StellarCoopShortcut04.txt`, the SBO session records
-`StellarCoopSBO0N.bin`, the backups in `StellarCoopBackups` or the `.coop-tmp` files. On another PC every
+`StellarCoopSBO0N.bin`, the backups in `SBOBackups` or the `.coop-tmp` files. On another PC every
 copy then counts as played in co-op, so the mod never replaces one there. Steam Cloud also syncs a manual co-op slot's
 `.sav` copy but not `StellarCoopSlot.txt`: on another PC that copy counts as an ordinary save, and the previews,
 Night Operation's run and the challenges refuse to run there.
@@ -154,7 +154,7 @@ To start a co-op character over from your own save, use `sbo saves refresh N` (N
 the game uses your own saves. The first time, it only says what it replaces; typed again within 10 s, it asks the
 native part. That pass:
 
-- copies the copy it replaces, `StellarBladeCoop0N.sav`, into a new folder of `StellarCoopBackups` and reads it back
+- copies the copy it replaces, `StellarBladeCoop0N.sav`, into a new folder of `SBOBackups` and reads it back
   (with no `StellarCoopSaves.txt`, the backup of every `StellarBlade*.sav` comes first instead);
 - then replaces it with a checked copy of `StellarBladeSave0N.sav`, as any copy, and writes its line in
   `StellarCoopSaves.txt`;
@@ -168,14 +168,14 @@ ended, `sbo saves coop` runs its own pass over every slot first.
 
 `sbo shortcut load` ([cutmenus/menus.md](../cutmenus/menus.md#loading-one-coop-shortcut-load), with `shortcut_load=on`, the default) writes a
 cleaned developer save as `StellarBladeCoop04.sav` through the same kind of pass, while the game uses the copies: the
-old copy goes to a new folder of `StellarCoopBackups` first, and the new one gets no line in `StellarCoopSaves.txt`, so
+old copy goes to a new folder of `SBOBackups` first, and the new one gets no line in `StellarCoopSaves.txt`, so
 later passes keep it as played. Before the save, it writes `StellarCoopShortcut04.txt` beside it, a mark that names
 the file it came from (`shortcut F02 1`). `sbo saves export` refuses co-op slot 4 while that mark is there, played
 or not (below). `sbo saves refresh 4` replaces the shortcut save with a copy of your own save again, at the title
 while the game uses your own saves, and removes the mark once that copy is written; so does a pass that finds slot 4
 without a copy and copies your save there. After a load of the shortcut save that means a restart first, since `sbo
 saves main` is refused once a co-op save has been loaded. With no `StellarBladeSave04.sav` the refresh refuses, and
-the old copy is only in `StellarCoopBackups`. A shortcut load that fails before its rename leaves slot 4 as it was,
+the old copy is only in `SBOBackups`. A shortcut load that fails before its rename leaves slot 4 as it was,
 and removes a mark it wrote there.
 
 To go on with a co-op character alone, without the mod, use `sbo saves export N M` at the title: N is the co-op
@@ -214,7 +214,7 @@ copies, and switches neither. As with a refresh, the first time it only says wha
   refusal says so;
 - refuses it, before it writes anything, when the save names one of the Matrix XIII records (`Ach_Album_Unlock_MX13_...`
   or `Records_MX13_...`): nothing takes a record out of a save;
-- copies `StellarBladeSave0M.sav`, when there is one, into a new folder of `StellarCoopBackups` and reads it back;
+- copies `StellarBladeSave0M.sav`, when there is one, into a new folder of `SBOBackups` and reads it back;
 - reads the co-op copy again, refuses it if it changed since the check, scans those bytes again as above, refuses to
   go on if `StellarBladeSave0M.sav` changed since its backup (or appeared, when there was none), writes the copy's
   bytes unchanged as `StellarBladeSave0M.sav.coop-tmp`, renames that over `StellarBladeSave0M.sav` and reads it back;
@@ -250,13 +250,13 @@ takes a save that came from one of those in these cases, so do not export it:
 - a New Game+ started from the shortcut save into another co-op slot (the game asks which slot to overwrite, see
   [Recovery](#recovery)), which has no mark;
 - slot 4 on another PC, through Steam Cloud, which does not sync the mark;
-- the shortcut save put back by hand from `StellarCoopBackups`, where `sbo saves refresh 4` backed it up, or the mark
+- the shortcut save put back by hand from `SBOBackups`, where `sbo saves refresh 4` backed it up, or the mark
   deleted by hand.
 
 The mod runs one pass at a time. A refresh, an export or a shortcut load asked while another pass runs is refused, and
 `sbo-link.log` says `a conversion is under way`.
 
-To check, `sbo status` (or the `[StellarCoop] link: slot=...` line in `UE4SS.log`) shows the slot line:
+To check, `sbo status` (or the `[SBO] link: slot=...` line in `UE4SS.log`) shows the slot line:
 
 | Line | Meaning |
 | --- | --- |
@@ -274,7 +274,7 @@ With `sbo_lobby=on` in `sbo-settings.txt`, Lua sends `sbo on` at each load, and 
 native part keeps a copy of a co-op save each time the game writes it. Once the game's save queue is empty again
 after a write to `StellarBladeCoop0N.sav`, the mod reads the game's own copy of the version before that write,
 `Backup\StellarBladeCoop0N_Old.sav` in the save folder, checks it as the game does (header and CRC-32), writes it as
-`<UTC time>.sav` into `%LOCALAPPDATA%\SB\Saved\StellarCoopBackups\autosave\StellarBladeCoop0N\` and reads it back.
+`<UTC time>.sav` into `%LOCALAPPDATA%\SB\Saved\SBOBackups\autosave\StellarBladeCoop0N\` and reads it back.
 Only then does it remove the oldest copies in that folder, so that the 10 newest stay. A copy is the size of the save,
 about 23 MB for the largest co-op save today, so a slot's folder holds up to about 230 MB.
 
@@ -283,7 +283,7 @@ folder: `<UTC time>-pre.sav` and `<UTC time>-session.sav`, the save before and a
 session. While the record says the session is open, those two are never removed, even when they are older than the
 10 newest. A failed copy removes nothing, a record that cannot be read stops the removal, and a file whose name is not
 one of these three forms is never touched. Every rewrite of the record first copies the old one into
-`StellarCoopBackups\sidecar\StellarCoopSBO0N\<UTC time>.bin`; those are all kept. Before the mod puts the session
+`SBOBackups\sidecar\StellarCoopSBO0N\<UTC time>.bin`; those are all kept. Before the mod puts the session
 copy back over `StellarBladeCoop0N.sav`, it writes the file it replaces into the same folder as
 `<UTC time>-replaced.sav` and reads it back. If that fails, nothing is put back. The mod never removes a
 `-replaced.sav` file: it can hold play made after the session (for example after `sbo off` in the lobby and a reload

@@ -40,7 +40,7 @@ assert(text==file..'best_photohunt_wastelandb=1 77\r\n','Added with the file\'s 
 assert(text:find('\nbest_match_targets=1590 31\nbest_fish_10=1250 37\nbest_swarm=314 46\n',1,true),'The other bests stay')
 for _,empty in pairs({[1]=false,[2]=''}) do
     text=assert(Rec.write(empty or nil,'Xion',1,6))
-    assert(text=='# StellarCoop: your best challenge runs on this PC (score and seconds).\nbest_photohunt_xion=1 6\n',
+    assert(text=='# SBO: your best challenge runs on this PC (score and seconds).\nbest_photohunt_xion=1 6\n',
         text)
 end
 assert(Rec.write('# kept\n','Xion',1,2)=='# kept\nbest_photohunt_xion=1 2\n','A file with lines gets no second comment')

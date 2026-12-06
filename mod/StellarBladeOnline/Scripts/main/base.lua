@@ -114,7 +114,7 @@ function M.online()
     if M.entry_flow and M.entry_flow.is_open()==true then return true end
     return M.realm~=nil and (M.realm.state() or {}).joined==true
 end
-function M.ui_log(m) print('[StellarCoop][UI] '..tostring(m)..'\n') end -- The UI kit's lines.
+function M.ui_log(m) print('[SBO][UI] '..tostring(m)..'\n') end -- The UI kit's lines.
 -- The bike (vehicles/bike/ride.lua), built by vehicles/bike/wiring.lua: sbo emote, the race, the races' driving, the
 -- hall seats and the Doro look read whether EVE rides through riding().
 function M.riding() return M.bike~=nil and M.bike.riding() end

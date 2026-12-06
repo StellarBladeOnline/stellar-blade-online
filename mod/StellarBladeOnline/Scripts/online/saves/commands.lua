@@ -41,7 +41,7 @@ function Save.new(o)
             if not confirmed('saves refresh '..extra) then
                 return false,'sbo saves refresh '..extra..' replaces the co-op copy StellarBladeCoop0'..extra..'.sav, '
                     ..'played in co-op or not, with a new copy of your save StellarBladeSave0'..extra..'.sav (the old '
-                    ..'copy goes to StellarCoopBackups first): type it again within 10 s to go on'
+                    ..'copy goes to SBOBackups first): type it again within 10 s to go on'
             end
             return ask('saves refresh '..extra)()
         end
@@ -49,7 +49,7 @@ function Save.new(o)
             if not confirmed('saves export '..extra..' '..more) then
                 return false,'sbo saves export '..extra..' '..more..' writes your co-op save StellarBladeCoop0'..extra
                     ..'.sav over your own save StellarBladeSave0'..more..'.sav (your save there, if any, goes to '
-                    ..'StellarCoopBackups first), to play on without the mod; it is refused while that co-op save '
+                    ..'SBOBackups first), to play on without the mod; it is refused while that co-op save '
                     ..'holds the mod\'s items or stands in Matrix XIII, and for a developer save sbo shortcut load '
                     ..'wrote: type it again within 10 s to go on'
             end

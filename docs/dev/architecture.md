@@ -388,7 +388,7 @@ A `require` of its `wiring.lua`, its `new` or one of its build steps that raises
 mod reloads:
 
 - its exports go back to the stub and its words leave `M.commands`;
-- `UE4SS.log` gets `[StellarCoop] <module>: off until the mod reloads: <error>`, then the error's traceback;
+- `UE4SS.log` gets `[SBO] <module>: off until the mod reloads: <error>`, then the error's traceback;
 - with the Steam link, the 250 ms loop says one notice in the menu's language once the UI is ready or a world is
   loaded: `T.<culture>.module_off` with the module's name from `T.<culture>.modules`, in English
   `The bike is off until the mod reloads: it failed to load. UE4SS.log says why.`;

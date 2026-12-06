@@ -20,7 +20,7 @@
 // (its mark, or developer()), replaces the player's StellarBladeSave0M.sav after a backup of that save; the bytes are
 // never changed, the manifest is left as it is.
 // Whenever there is no manifest (the first conversion, or one removed since), every StellarBlade*.sav of the account is
-// copied into a new folder of %LOCALAPPDATA%\SB\Saved\StellarCoopBackups, outside the synced folder, and read back,
+// copied into a new folder of %LOCALAPPDATA%\SB\Saved\SBOBackups, outside the synced folder, and read back,
 // before any copy is written; the manifest is written as soon as that backup is whole, so a pass stopped after it
 // never backs up again. A folder with no save of the player's gets no pass at all, so nothing is written there.
 //
@@ -479,7 +479,7 @@ inline bool parse(const std::string &text, Lines &out) {
   return true;
 }
 inline std::string format(const Lines &lines) {
-  std::string text = "# StellarCoop co-op saves: slot, co-op copy size and write time, source size and write time.\n"
+  std::string text = "# SBO co-op saves: slot, co-op copy size and write time, source size and write time.\n"
                      "# A co-op copy that no longer matches its line was played in co-op: the mod never replaces it by "
                      "itself.\n";
   for (int n = 0; n < kSlots; ++n)

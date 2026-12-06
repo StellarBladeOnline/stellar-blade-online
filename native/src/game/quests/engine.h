@@ -1349,7 +1349,7 @@ private:
     if (mode == Mode::replay)
       s.replay = replay_;
     if (mode == Mode::record)
-      recording_ = "# StellarCoop shared quests recording: <ms> <line>, the host's lines\n", recorded_ = 0,
+      recording_ = "# SBO shared quests recording: <ms> <line>, the host's lines\n", recorded_ = 0,
       recording_dirty_ = true, full_said_ = false;
     e_.on(std::move(s));
     started_ = true, asked_ = ask_, mode_ = mode, partner_ = partner, engine_ = "off";

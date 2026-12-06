@@ -1269,7 +1269,7 @@ inline std::string record_text(const Record &r, unsigned slot) {
            : a->partner != b->partner ? a->partner < b->partner
                                       : a->e.id < b->e.id;
   });
-  std::string out = "# StellarCoop shared quests for co-op slot " + std::to_string(slot) +
+  std::string out = "# SBO shared quests for co-op slot " + std::to_string(slot) +
                     ". h = shared steps this player made as host, g = steps taken as guest.\n"
                     "# role, partner SteamID, quest ID, sequence, state, acquire mark, finished groups, active-group "
                     "tasks, completion mark.\n";

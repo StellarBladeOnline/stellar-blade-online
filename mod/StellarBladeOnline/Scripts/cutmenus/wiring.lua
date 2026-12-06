@@ -8,14 +8,14 @@ exports={'devmenu','mailbox','devmenu_page'},
 new=function(M)
 local print,log=M.print,M.log
 -- sbo devmenu (cutmenus/devmenu.lua), logging [DM] lines: the developer menu's working rows, through the same call.
-M.devmenu=require('cutmenus.devmenu').new({log=function(m) print('[StellarCoop][DM] '..tostring(m)..'\n') end,
+M.devmenu=require('cutmenus.devmenu').new({log=function(m) print('[SBO][DM] '..tostring(m)..'\n') end,
     status=function() return M.link and M.link.status() end,store=M.link and M.link.store('sbo-devmenu.txt')})
 -- sbo gift (cutmenus/mailbox.lua), logging [GF] lines: SB's cut mailbox as a co-op gift box, with the Steam link
 -- only. Its tick runs in the 250 ms loop of main/pass.lua, her gift lines come through inbox(), and sbo gift runs on a
 -- co-op save only (cutmenus/commands.lua). Its notices come in the menu's words (tell, ui/text.lua's gift table). Its
 -- FName and pause rules are the bike's paid fetch's (main/base.lua's fname and logic_paused).
 M.mailbox=M.link and require('cutmenus.mailbox').new({
-    log=function(m) print('[StellarCoop][GF] '..tostring(m)..'\n') end,
+    log=function(m) print('[SBO][GF] '..tostring(m)..'\n') end,
     tell=M.tell,status=function() return M.link.status() end,
     request=function(line) return M.link.request(line) end,read=function(name) return M.link.read_file(name) end,
     write=function(name,text) return M.link.write_file(name,text) end,friend=function() return M.link.friend() end,

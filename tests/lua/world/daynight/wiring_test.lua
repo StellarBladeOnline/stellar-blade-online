@@ -5,7 +5,7 @@
 -- tests the module): what it is built with (the native asks and status, the setting, SB's state it reads, the plugin's
 -- path, the star material from the keep), its 250 ms pass with sbo off, sbo daynight and its words.
 dofile('tests/lua/main/fixture.lua')
-local USE='[StellarCoop] STOP: Use: sbo daynight [on | off | status | hour <h>]\n'
+local USE='[SBO] STOP: Use: sbo daynight [on | off | status | hour <h>]\n'
 settings_text,status_text,in_world='',plain,true
 load_main(true)
 local o=dn.o
@@ -48,10 +48,10 @@ end
 -- Each 250 ms pass, with sbo off as it stands.
 quarter(); assert(dn.slows[#dn.slows]==false)
 -- sbo daynight: alone or status, on, off, hour <h>; anything else is its usage line.
-sbo('daynight'); assert(last()=='[StellarCoop] OK: daynight: test\n',last())
-sbo('daynight','status'); assert(last()=='[StellarCoop] OK: daynight: test\n',last())
+sbo('daynight'); assert(last()=='[SBO] OK: daynight: test\n',last())
+sbo('daynight','status'); assert(last()=='[SBO] OK: daynight: test\n',last())
 sbo('daynight','hour','13.5')
-assert(dn.words[1][1]=='hour' and dn.words[1][2]=='13.5' and last()=='[StellarCoop] OK: dn hour\n')
+assert(dn.words[1][1]=='hour' and dn.words[1][2]=='13.5' and last()=='[SBO] OK: dn hour\n')
 sbo('daynight','off'); sbo('daynight','on')
 assert(dn.words[2][1]=='off' and dn.words[3][1]=='on' and #dn.words==3)
 for _,bad in ipairs({{'hour'},{'on','x'},{'status','x'},{'sometimes'},{'hour','3','x'}}) do

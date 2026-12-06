@@ -135,7 +135,7 @@ counts from the next mount. `core/link.lua` refuses any other word with its usua
 still reaches the ride, it rides the rig and logs `bike_pose=<word> is neither rig nor hold: the rig` once. The co-op
 menu shows the setting under Options, Controls, after the bike's key: Riding pose (test), with Hidden copy (`rig`) and
 On EVE (`hold`). `sbo bike status` names the way of the ride: `riding for <n> s (rig)`. The ride's log lines quoted
-in this section are in `UE4SS.log` after `[StellarCoop][BK] `. The native part's (`anim: ...`, `bike ride clip ...
+in this section are in `UE4SS.log` after `[SBO][BK] `. The native part's (`anim: ...`, `bike ride clip ...
 before ride play <n>`) are in `sbo-link.log`.
 
 ### The slot 0 bug

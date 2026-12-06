@@ -2462,7 +2462,7 @@ state 3). Back up the save first: the respawn refills your recovery items in it.
 1. Let EVE die, wait for the death screen, then type `sbo spectate test`. The answer is `spectate test asked: its line
    follows in this log in 12 s`.
 2. The death screen hides from the next frame and a camera looks down on your EVE from 4 m up.
-3. 10 s later the mod asks the game's in-place respawn. 2 s after that `UE4SS.log` says `[StellarCoop][SP] spectate
+3. 10 s later the mod asks the game's in-place respawn. 2 s after that `UE4SS.log` says `[SBO][SP] spectate
    test: hud <before> -> <after>, life <n>, camera <ours|pawn|other>, respawn <asked|refused: <why>>`. Expected: `hud
    2 -> 0` (or `1 -> 0`), `life 1`, `camera ours`, `respawn asked`, with EVE up where she fell.
 4. `sbo-link.log` has `spectate filter on: 0x145c34250 swapped ...` once a run. `sbo spectate status` afterwards
@@ -2477,7 +2477,7 @@ One PC, a co-op save, in an open area with no enemy near. Read `UE4SS.log` after
 run yet.
 
 1. Hold F2: the wheel shows at the screen's centre. Move the mouse: the camera stays still and the slot under the
-   pointer lights. Release F2: EVE plays it. `UE4SS.log` has `[StellarCoop][EM] wheel: open on Greeting (F2)` and
+   pointer lights. Release F2: EVE plays it. `UE4SS.log` has `[SBO][EM] wheel: open on Greeting (F2)` and
    `wheel: emote <name> (release)`.
 2. Q and E change the page, a right click goes to the next one, Esc cancels, a left click plays. Tap F2: nothing
    plays.

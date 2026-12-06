@@ -16,7 +16,7 @@ local scenes_auto=M.settings~=nil
 local scenes_wanted=M.settings~=nil and M.settings.shared_story
 -- sbo story (story/together/snapshot.lua), logging [ST] lines: the live save object's story lines; its request file is
 -- polled in the 250 ms loop of main/pass.lua, with the Steam link only.
-M.story=require('story.together.snapshot').new({log=function(m) print('[StellarCoop][ST] '..tostring(m)..'\n') end,
+M.story=require('story.together.snapshot').new({log=function(m) print('[SBO][ST] '..tostring(m)..'\n') end,
     folder=M.folder})
 if M.link then
     -- Story together's notices, the same way from the story= line.

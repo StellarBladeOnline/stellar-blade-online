@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The SBO lobby's per-save copies (design-lobby 3.4, decision 9), the parts free of Windows: the names in each co-op
-// slot's rotation folder, %LOCALAPPDATA%\SB\Saved\StellarCoopBackups\autosave\StellarBladeCoop0N\ (glue/steam.cpp's
+// slot's rotation folder, %LOCALAPPDATA%\SB\Saved\SBOBackups\autosave\StellarBladeCoop0N\ (glue/steam.cpp's
 // WinFs makes it), the drop that keeps the 10 newest, and when SB has just rewritten a co-op save.
 //
 // SB queues each save in its save manager (count at +0x50); its tick (0x1421dc550) pops entry 0 once the write is

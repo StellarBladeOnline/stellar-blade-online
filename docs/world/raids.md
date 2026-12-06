@@ -4,7 +4,7 @@ Raid bosses are Survival Protocol's (SP's) raid lines, fought for Beta Seeds. Th
 separate mod: the bosses' names and stats come from its `sbo-catalogue.txt` at run time. Without SP's raid lines the
 page has no row, the kiosk shows no hint and the flow writes nothing.
 
-Its lines go to `UE4SS.log` as `[StellarCoop][RAID]`. It has not been tested in game.
+Its lines go to `UE4SS.log` as `[SBO][RAID]`. It has not been tested in game.
 
 ## A raid
 

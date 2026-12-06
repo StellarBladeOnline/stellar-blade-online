@@ -37,7 +37,7 @@ assert(text==file..'best_fish_30=1600 30\r\n','Added with the file\'s line end (
 assert(text:find('\nbest_match_targets=1590 31\nbest_swarm=314 46\n',1,true),'The other bests stay')
 for _,empty in pairs({[1]=false,[2]=''}) do
     text=assert(Rec.write(empty or nil,10,314,6))
-    assert(text=='# StellarCoop: your best challenge runs on this PC (score and seconds).\nbest_fish_10=314 6\n',text)
+    assert(text=='# SBO: your best challenge runs on this PC (score and seconds).\nbest_fish_10=314 6\n',text)
 end
 assert(Rec.write('# kept\n',10,1,2)=='# kept\nbest_fish_10=1 2\n','A file with lines gets no second comment')
 

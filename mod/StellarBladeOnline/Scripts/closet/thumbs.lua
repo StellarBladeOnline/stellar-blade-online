@@ -409,7 +409,7 @@ local function kept(lib, world)
             or error('no root-set holder for the render target',0)
         holder:SetBrushResourceObject(rt)
         frame.rt=rt
-        print('[StellarCoop][CL] closet thumbs: the square target made on the game instance, held by a root-set '
+        print('[SBO][CL] closet thumbs: the square target made on the game instance, held by a root-set '
             ..'image (crash)\n')
     end
     -- ClearRenderTarget2D(WorldContextObject, TextureRenderTarget, ClearColor) [V Ghidra, build 26123051:
@@ -435,7 +435,7 @@ local function square(lib, world, tex, crop)
     local canvas=first_canvas(r1,out_canvas,r2,r3)
     if not frame.told then
         frame.told=true
-        print('[StellarCoop][CL] closet thumbs: begin draw gave '..shape(r1)..', canvas '..shape(out_canvas)
+        print('[SBO][CL] closet thumbs: begin draw gave '..shape(r1)..', canvas '..shape(out_canvas)
             ..', context '..shape(ctx)..'\n')
     end
     local drew,err=pcall(function()
@@ -474,17 +474,17 @@ function Thumbs.frame_warm(world)
     end)
     if not ran then
         frame.off=tostring(why)
-        print('[StellarCoop][CL] closet thumbs: canvas warm-up failed: '..frame.off..' (framing off for this Lua load)\n')
+        print('[SBO][CL] closet thumbs: canvas warm-up failed: '..frame.off..' (framing off for this Lua load)\n')
         return nil,why
     end
-    print(('[StellarCoop][CL] closet thumbs: canvas warm-up: the world\'s first begin draw took %.0f ms, in the '
+    print(('[SBO][CL] closet thumbs: canvas warm-up: the world\'s first begin draw took %.0f ms, in the '
         ..'first ticks after a load\n'):format((Thumbs.clock()-t0)*1000))
     return true
 end
 -- A frame that raised: framing off for this Lua load, one line.
 local function frame_failed(why)
     frame.off=tostring(why)
-    print('[StellarCoop][CL] closet thumbs: frame failed: '..frame.off..' (framing off for this Lua load, '
+    print('[SBO][CL] closet thumbs: frame failed: '..frame.off..' (framing off for this Lua load, '
         ..frame.n..' framed before)\n')
     return nil,why
 end
@@ -529,7 +529,7 @@ function Thumbs.frame_export(dest_dir, dest_name)
         if not frame.alpha_told then
             frame.alpha_told=true
             local ok,c=pcall(function() return lib:ReadRenderTargetPixel(world,rt,Thumbs.SIZE//2,Thumbs.SIZE//2) end)
-            print('[StellarCoop][CL] closet thumbs: centre pixel of '..dest_name..' '..(ok and type(c)=='table'
+            print('[SBO][CL] closet thumbs: centre pixel of '..dest_name..' '..(ok and type(c)=='table'
                 and ('R %s G %s B %s A %s'):format(tostring(c.R),tostring(c.G),tostring(c.B),tostring(c.A))
                 or 'not read: '..tostring(c))..'\n')
         end
@@ -544,11 +544,11 @@ function Thumbs.frame_export(dest_dir, dest_name)
     frame.n=frame.n+1
     if frame.n==1 then
         -- The first frame of a Lua load pays the engine's warm-up: said with its parts, framing stays on.
-        print(('[StellarCoop][CL] closet thumbs: %s took %.0f ms (%s): first frame of this Lua load (warm-up)\n'):format(
+        print(('[SBO][CL] closet thumbs: %s took %.0f ms (%s): first frame of this Lua load (warm-up)\n'):format(
             dest_name,took*1000,parts))
     elseif took>Thumbs.SLOW then
         frame.off='a frame took '..('%.0f'):format(took*1000)..' ms'
-        print(('[StellarCoop][CL] closet thumbs: %s took %.0f ms (%s): framing off for this Lua load\n'):format(
+        print(('[SBO][CL] closet thumbs: %s took %.0f ms (%s): framing off for this Lua load\n'):format(
             dest_name,took*1000,parts))
     end
     return file,nil,took,parts,export
@@ -615,7 +615,7 @@ function Thumbs.ensure_framed(root, id, source, world, stage)
             tex = ok and held or nil
             if not tex then
                 st.tex, st.n = nil, 0
-                print('[StellarCoop][CL] closet thumbs: ' .. id .. ' image ' .. path .. ' went between two calls: '
+                print('[SBO][CL] closet thumbs: ' .. id .. ' image ' .. path .. ' went between two calls: '
                     .. 'looked up again\n')
             end
         end

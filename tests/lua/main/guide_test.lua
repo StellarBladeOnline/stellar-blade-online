@@ -58,7 +58,7 @@ load_main(true)
 kit_ready=true; quarter(); assert(not kit_shown.guide and kit_shown.saves,'sbo-guide.txt there: the question at once')
 sbo('guide')
 assert(not kit_shown.guide and kit_holder=='saves' and last()==
-    '[StellarCoop] STOP: the guide does not open while another co-op panel is open\n','Not over the question')
+    '[SBO] STOP: the guide does not open while another co-op panel is open\n','Not over the question')
 sbo('ui','reset')
 
 -- The pad at the title: down and up move, A runs the row (from 1 s), B closes, View held does nothing; the mouse:
@@ -107,22 +107,22 @@ assert(kit_shown.ask and kit_holder=='ask' and not kit_shown.guide
     and logged("guide: closed on page 1 (the host's question)"))
 sbo('ui','reset'); link_mode,link_pending='none',nil
 quarter()
-sbo('guide'); assert(kit_shown.guide and page()=='Page 1 of 9' and last()=='[StellarCoop] OK: guide open\n')
-sbo('guide'); assert(last()=='[StellarCoop] OK: the guide is open\n')
+sbo('guide'); assert(kit_shown.guide and page()=='Page 1 of 9' and last()=='[SBO] OK: guide open\n')
+sbo('guide'); assert(last()=='[SBO] OK: the guide is open\n')
 sbo('ui','reset'); assert(not kit_shown.guide and logged('guide: closed on page 1 (sbo ui reset)'))
 key('F5'); tab('Online'); to('Join with a code'); key('RETURN') -- It opens on its last tab: Help.
 sbo('guide'); assert(kit_shown.code and not kit_shown.guide and kit_holder=='code','Nor over the code box')
 sbo('ui','reset')
-sbo('guide','x'); assert(last()=='[StellarCoop] STOP: Use: sbo guide\n')
+sbo('guide','x'); assert(last()=='[SBO] STOP: Use: sbo guide\n')
 kit_paused=true
-sbo('guide'); assert(last()=='[StellarCoop] STOP: the guide does not open while the game is paused or shows a menu\n')
+sbo('guide'); assert(last()=='[SBO] STOP: the guide does not open while the game is paused or shows a menu\n')
 kit_paused=false
 sbo('guide'); assert(kit_shown.guide)
 sbo('off'); assert(kit_said('stop nil'),'sbo off: the kit stops, the game has its input back')
 key('RIGHT_ARROW'); assert(page()=='Page 1 of 9','Stopped: its keys do nothing')
-sbo('guide'); assert(last()=='[StellarCoop] STOP: sbo off is active until the game restarts\n')
+sbo('guide'); assert(last()=='[SBO] STOP: sbo off is active until the game restarts\n')
 -- Without the Steam link there is no UI: sbo guide says so.
 load_main(false)
-sbo('guide'); assert(last()=='[StellarCoop] STOP: the guide needs the co-op UI, which needs the Steam link\n')
+sbo('guide'); assert(last()=='[SBO] STOP: the guide needs the co-op UI, which needs the Steam link\n')
 in_world,kit_ready=false,false
 io.stdout:write('guide_test ok\n')

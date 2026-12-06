@@ -1,4 +1,4 @@
-# StellarCoop settings, read when the mod loads (game start, or Ctrl+R). The SBO menu (its Online tab opens on menu_key)
+# SBO settings, read when the mod loads (game start, or Ctrl+R). The SBO menu (its Online tab opens on menu_key)
 # changes them too, one line at a time, and keeps the file as it was as sbo-settings.old.txt. Delete this file to get
 # the defaults back.
 # Keys: F1 to F12 except F10, optionally with Shift+, Ctrl+ or Alt+ in front (for example Shift+F7). menu_key opens the

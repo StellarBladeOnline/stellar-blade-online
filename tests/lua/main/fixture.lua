@@ -62,7 +62,7 @@ end
 -- The last rules line main/rules.lua logged holds each name=value pair given.
 function ruled(...)
     local line
-    for _,l in ipairs(printed) do line=l:match('^%[StellarCoop%] rules: [^:]*: (.*)\n$') or line end
+    for _,l in ipairs(printed) do line=l:match('^%[SBO%] rules: [^:]*: (.*)\n$') or line end
     if not line then return false end
     line=';'..line..';'
     for _,pair in ipairs({...}) do
@@ -1434,14 +1434,14 @@ function load_main(with_native,no_folder,source)
 end
 function last() return printed[#printed] end
 function sbo(...) assert(handler(nil,{...})==true); flush() end
-function logged(text) return table.concat(printed,'|'):find('[StellarCoop] '..text..'\n',1,true)~=nil end
+function logged(text) return table.concat(printed,'|'):find('[SBO] '..text..'\n',1,true)~=nil end
 
 -- Shared by the test files: the status text with no slot line (plain), with one (with_slot) and on a co-op save (COOP);
 -- the refusals off a co-op save; the notices said over some 250 ms passes; the co-op menu's keys and rows.
 plain=status_text
 function with_slot(line) return 'mod=v proto=3 steam=ready\nlink=none lobby=0\nengine=on\n'..line..'last=#1 ready\n' end
-STOP='[StellarCoop] STOP: sbo no runs only on a co-op save (INSTALL.md: Co-op saves); now '
-RC_STOP='[StellarCoop] STOP: sbo recruiter runs only on a co-op save (INSTALL.md: Co-op saves); now '
+STOP='[SBO] STOP: sbo no runs only on a co-op save (INSTALL.md: Co-op saves); now '
+RC_STOP='[SBO] STOP: sbo recruiter runs only on a co-op save (INSTALL.md: Co-op saves); now '
 COOP=with_slot('slot=coop index=4 marker=4\n')
 function fight_notices_since(n)
     local out={}

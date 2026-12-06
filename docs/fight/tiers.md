@@ -5,7 +5,7 @@ Seeds. The module is `fight.tiers`. SP is a separate mod: SBO reads its `sbo-cat
 SP file. Without SP's SBO mode the module opens no file of its own, shows no row and sends the native part
 `tiers off` only.
 
-Its lines go to `UE4SS.log` as `[StellarCoop][WT]`. It has not been tested in game. The native job that raises the
+Its lines go to `UE4SS.log` as `[SBO][WT]`. It has not been tested in game. The native job that raises the
 enemies and watches their deaths is `native/src/fight/tiers/tiers_game.inc`. It runs on SB's logic thread as the
 shared enemies' job does, behind its own latch: the first fault ends world tiers until the game restarts. Its rules
 are in `native/src/fight/tiers/tiers.h`, which makes no game call.

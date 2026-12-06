@@ -20,10 +20,10 @@ Loader.run=function(state,list)
 end
 in_world=true -- In a world, as the settings tests left it when all of this was one file.
 -- sbo fight (Phase 11, experimental). Strict arguments: anything else is the fight's usage line and asks nothing.
-local FIGHT_USE='[StellarCoop] STOP: Use: sbo fight on | off | status | probe | test hp|sh|st <change> | test kill | '
+local FIGHT_USE='[SBO] STOP: Use: sbo fight on | off | status | probe | test hp|sh|st <change> | test kill | '
     ..'record | replay | pilot status|probe|on|off | pilot test freeze|cmc|drive|replay|target|exec | '
     ..'pilot test bstart|phase|finish|summon | spawn probe\n'
-local FIGHT_STOP='[StellarCoop] STOP: sbo fight runs only on a co-op save (INSTALL.md: Co-op saves); now '
+local FIGHT_STOP='[SBO] STOP: sbo fight runs only on a co-op save (INSTALL.md: Co-op saves); now '
 settings_text='shared_enemies=off\n'
 load_main(true)
 status_text=COOP
@@ -41,11 +41,11 @@ end
 -- scaling (1.35 and 1.15 by default) in whole percents. A test's change goes as a plain whole number; a test never
 -- carries fight_chars.
 sbo('fight','on')
-assert(last()=='[StellarCoop] STOP: shared enemies are off in sbo-settings.txt (shared_enemies=off)\n' and #asked==0)
+assert(last()=='[SBO] STOP: shared enemies are off in sbo-settings.txt (shared_enemies=off)\n' and #asked==0)
 for _,mode in ipairs({'probe','record','replay'}) do
     sbo('fight',mode)
     local line='fight '..mode..(mode=='record' and ' scale 135 115' or '')
-    assert(asked[#asked]==line and last()=='[StellarCoop] OK: asked the native part: '..line..'\n',last())
+    assert(asked[#asked]==line and last()=='[SBO] OK: asked the native part: '..line..'\n',last())
 end
 for _,case in ipairs({{{'hp','-10'},'fight test hp -10'},{{'hp','+5'},'fight test hp 5'},
         {{'sh','-1'},'fight test sh -1'},{{'st','10000000'},'fight test st 10000000'},
@@ -56,9 +56,9 @@ end
 local before_status=#asked
 fight_text='fight=on mode=probe actors=12 eve=1 turn=40 turns_per_s=60 writes=armed sim_us=8/30 threads=1/1/2'
 sbo('fight','status')
-assert(asked[#asked]=='fight status' and last()=='[StellarCoop] OK: '..fight_text..'\n',last())
+assert(asked[#asked]=='fight status' and last()=='[SBO] OK: '..fight_text..'\n',last())
 fight_text=nil
-sbo('fight','status'); assert(last()=='[StellarCoop] OK: no shared fight status yet\n' and #asked==before_status+2)
+sbo('fight','status'); assert(last()=='[SBO] OK: no shared fight status yet\n' and #asked==before_status+2)
 -- Off the co-op slot the solo tools say the slot line and ask nothing (D2, N9); off and status run.
 for _,case in ipairs({{with_slot('slot=main index=0 marker=4\n'),'slot=main index=0 marker=4'},
         {with_slot('slot=none index=4 marker=4\n'),'slot=none index=4 marker=4'},
@@ -71,7 +71,7 @@ for _,case in ipairs({{with_slot('slot=main index=0 marker=4\n'),'slot=main inde
         sbo('fight',table.unpack(args)); assert(last()==FIGHT_STOP..case[2]..'\n' and #asked==before,last())
     end
     sbo('fight','off')
-    assert(asked[#asked]=='fight off' and last()=='[StellarCoop] OK: asked the native part: fight off\n',last())
+    assert(asked[#asked]=='fight off' and last()=='[SBO] OK: asked the native part: fight off\n',last())
     sbo('fight','status'); assert(asked[#asked]=='fight status')
 end
 status_text=with_slot('slot=coop index=2 marker=none saves=coop\n')
@@ -97,19 +97,19 @@ for _,case in ipairs({{{'probe'},'fight pilot probe'},{{'off'},'fight pilot off'
         {{'test','bstart'},'fight pilot test bstart'},{{'test','phase'},'fight pilot test phase'},
         {{'test','finish'},'fight pilot test finish'},{{'test','summon'},'fight pilot test summon'}}) do
     sbo('fight','pilot',table.unpack(case[1]))
-    assert(asked[#asked]==case[2] and last()=='[StellarCoop] OK: asked the native part: '..case[2]..'\n',last())
+    assert(asked[#asked]==case[2] and last()=='[SBO] OK: asked the native part: '..case[2]..'\n',last())
 end
 local before_pilot=#asked
 sbo('fight','pilot','on')
-assert(#asked==before_pilot and last()=='[StellarCoop] STOP: same place is off in sbo-settings.txt (same_place=off)\n',
+assert(#asked==before_pilot and last()=='[SBO] STOP: same place is off in sbo-settings.txt (same_place=off)\n',
     last())
 pilot_text='pilot=on piloted=3 owned=1 drawn=2 probe=on'
 sbo('fight','pilot','status')
 assert(asked[#asked]=='fight pilot status'
-    and last()=='[StellarCoop] OK: pilot=on piloted=3 owned=1 drawn=2 probe=on\n',last())
+    and last()=='[SBO] OK: pilot=on piloted=3 owned=1 drawn=2 probe=on\n',last())
 pilot_text=nil
 sbo('fight','pilot','status')
-assert(asked[#asked]=='fight pilot status' and last()=='[StellarCoop] OK: no same-place status yet\n',last())
+assert(asked[#asked]=='fight pilot status' and last()=='[SBO] OK: no same-place status yet\n',last())
 -- sbo fight spawn probe (same spawns, stage 4): the probe with "spawns", on a co-op save only, as the probe; anything
 -- else is the usage line. Its status is the fight= line's spawns= (sbo fight status).
 for _,bad in ipairs({{'spawn'},{'spawn','status'},{'spawn','Probe'},{'spawn','probe','x'},{'spawns','probe'},
@@ -125,7 +125,7 @@ do
 end
 status_text=with_slot('slot=coop index=2 marker=none saves=coop\n')
 sbo('fight','spawn','probe')
-assert(asked[#asked]=='fight probe spawns' and last()=='[StellarCoop] OK: asked the native part: fight probe spawns\n',
+assert(asked[#asked]=='fight probe spawns' and last()=='[SBO] OK: asked the native part: fight probe spawns\n',
     last())
 -- shared_enemies=on with fight_chars: every mode but test carries them. sbo fight on runs on any save: the native
 -- part waits for a co-op save, and says what it waits for. It starts by itself once a load, as soon as the native part
@@ -517,7 +517,7 @@ mods_tick(nil,nil)
 -- Our CNS packs (link.cns(), in words): in the log once a Lua load, and in sbo status before the ghost's part.
 cns_v='CNS detected (9 packs, 242 outfits)'
 loops[2].f(); loops[2].f()
-local _,cns_logs=table.concat(printed,'|'):gsub('%[StellarCoop%] CNS detected %(9 packs, 242 outfits%)\n','')
+local _,cns_logs=table.concat(printed,'|'):gsub('%[SBO%] CNS detected %(9 packs, 242 outfits%)\n','')
 assert(cns_logs==1,cns_logs)
 sbo('status'); assert(last():find(' | CNS detected (9 packs, 242 outfits) | ghost=',1,true),last())
 cns_v=nil
@@ -526,7 +526,7 @@ sbo('status'); assert(not last():find('CNS',1,true),last())
 assert(state_names[#state_names]==true)
 -- sbo pvp (the PvP test, a test tool): strict words; on needs pvp_spike=on and shared_enemies=off, off and status
 -- check nothing; pvp_spike=off at a reload ends a PvP test an earlier load asked, waiting or running.
-local PVP_USE='[StellarCoop] STOP: Use: sbo pvp on | off | status\n'
+local PVP_USE='[SBO] STOP: Use: sbo pvp on | off | status\n'
 settings_text='shared_enemies=off\n'
 status_text=COOP -- No fight= line: the reload kill switches above ask nothing.
 load_main(true)
@@ -534,29 +534,29 @@ for _,bad in ipairs({{},{'start'},{'ON'},{'on','x'},{'off','x'},{'status','x'}})
     sbo('pvp',table.unpack(bad)); assert(last()==PVP_USE and #asked==0,table.concat(bad,' ')..': '..last())
 end
 sbo('pvp','on')
-assert(last()=='[StellarCoop] STOP: the PvP test is off in sbo-settings.txt (pvp_spike=off)\n' and #asked==0)
+assert(last()=='[SBO] STOP: the PvP test is off in sbo-settings.txt (pvp_spike=off)\n' and #asked==0)
 settings_text='pvp_spike=on\n' -- shared_enemies=on by default.
 load_main(true)
 sbo('pvp','on')
-assert(last()=='[StellarCoop] STOP: the PvP test needs shared_enemies=off in sbo-settings.txt: both use the same '
+assert(last()=='[SBO] STOP: the PvP test needs shared_enemies=off in sbo-settings.txt: both use the same '
     ..'fight job\n' and asked[#asked]~='fight pvp',last())
 settings_text='pvp_spike=on\nshared_enemies=off\n'
 load_main(true)
 sbo('pvp','on')
-assert(asked[#asked]=='fight pvp' and last()=='[StellarCoop] OK: asked the native part: fight pvp\n',last())
+assert(asked[#asked]=='fight pvp' and last()=='[SBO] OK: asked the native part: fight pvp\n',last())
 -- With 2 members past the handshake (3 players): refused, nothing asked.
 local members_of,n_asked=fake_link.members,#asked
 fake_link.members=function() return {{id='3',slot=1,linked=true,lost=false,muted=false,rtt=30,name='Lucas'}} end
 sbo('pvp','on')
-assert(last()=='[StellarCoop] STOP: the PvP test is for 2 players at most; this session has 3\n' and #asked==n_asked,
+assert(last()=='[SBO] STOP: the PvP test is for 2 players at most; this session has 3\n' and #asked==n_asked,
     last())
 fake_link.members=members_of
 sbo('pvp','off'); assert(asked[#asked]=='fight pvp off',asked[#asked])
 fight_text='fight=on mode=pvp proxy=50000 sent=3 unnamed=0 lines=2 applied=2 capped=0 refused=0 game_refused=0 '
     ..'floor=on sim_us=8/30 threads=1/1/2'
-sbo('pvp','status'); assert(asked[#asked]=='fight status' and last()=='[StellarCoop] OK: '..fight_text..'\n',last())
+sbo('pvp','status'); assert(asked[#asked]=='fight status' and last()=='[SBO] OK: '..fight_text..'\n',last())
 fight_text=nil
-sbo('pvp','status'); assert(last()=='[StellarCoop] OK: no PvP status yet\n',last())
+sbo('pvp','status'); assert(last()=='[SBO] OK: no PvP status yet\n',last())
 settings_text='shared_enemies=off\n'
 for _,case in ipairs({{with_slot('fight=on mode=pvp proxy=0 sent=0 unnamed=0 lines=0 applied=0 capped=0 refused=0 '
         ..'game_refused=0 floor=off sim_us=0/0 threads=0/0/0\n'),true},
@@ -612,7 +612,7 @@ key('ESCAPE'); key('ESCAPE')
 in_world,kit_ready=true,false
 -- sbo spectate: strict arguments; on and off ask the native part; status asks it and answers with the Lua side's
 -- line; test runs on a co-op save only.
-local SPECTATE_USE='[StellarCoop] STOP: Use: sbo spectate on | off | status | test\n'
+local SPECTATE_USE='[SBO] STOP: Use: sbo spectate on | off | status | test\n'
 settings_text,status_text='shared_enemies=off\n',plain
 load_main(true)
 for _,bad in ipairs({{},{'start'},{'ON'},{'on','x'},{'test','1'},{'status','x'}}) do
@@ -620,14 +620,14 @@ for _,bad in ipairs({{},{'start'},{'ON'},{'on','x'},{'test','1'},{'status','x'}}
     assert(last()==SPECTATE_USE and #asked==0,table.concat(bad,' ')..': '..last())
 end
 sbo('spectate','off')
-assert(asked[1]=='spectate off' and last()=='[StellarCoop] OK: asked the native part: spectate off\n',last())
+assert(asked[1]=='spectate off' and last()=='[SBO] OK: asked the native part: spectate off\n',last())
 sbo('spectate','status')
-assert(asked[2]=='spectate status' and last()=='[StellarCoop] OK: spectate: native on\n',last())
+assert(asked[2]=='spectate status' and last()=='[SBO] OK: spectate: native on\n',last())
 sbo('spectate','test')
-assert(last()=='[StellarCoop] STOP: sbo spectate test runs only on a co-op save (INSTALL.md: Co-op saves); now '
+assert(last()=='[SBO] STOP: sbo spectate test runs only on a co-op save (INSTALL.md: Co-op saves); now '
     ..'no slot status\n' and #asked==2,last())
 status_text=COOP
-sbo('spectate','test'); assert(last()=='[StellarCoop] OK: spectate test asked\n',last())
+sbo('spectate','test'); assert(last()=='[SBO] OK: spectate test asked\n',last())
 -- The tick runs in fight's 250 ms work with the loop's clock, after sbo off too (the view back on EVE).
 local ticks=#sp.ticks
 quarter(); assert(#sp.ticks==ticks+1 and sp.ticks[#sp.ticks]>0)

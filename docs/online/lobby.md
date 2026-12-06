@@ -157,7 +157,7 @@ of that round.
 Leave in the menu, or `sbo lobby leave`, asks first. It then leaves the match lobby and reloads the co-op save that the
 game wrote at Join, so EVE is back where you talked to the recruiter. If the game saved again while you were in the
 lobby, the mod puts the save from Join back first, and keeps the file it replaces as `<UTC time>-replaced.sav` in
-`StellarCoopBackups\autosave\StellarBladeCoop0N\` (see [Copies before each save](../players/saves.md#copies-before-each-save)).
+`SBOBackups\autosave\StellarBladeCoop0N\` (see [Copies before each save](../players/saves.md#copies-before-each-save)).
 
 If the return fails, the notice reads `Could not go back to Xion. Quit to the title: the co-op save is restored there.`
 At the title the mod checks the co-op save and puts the save from Join back if the game wrote over it.

@@ -378,7 +378,7 @@ function Mm.better(old,ms) return old==nil or ms<old end
 -- The records file's text with the best on the track of sum set, or nil and why. A new or empty file starts with a line
 -- saying what it is.
 function Mm.write(text,sum,ms,name)
-    if not text or text=='' then text='# StellarCoop: your best runs on this PC.\n' end
+    if not text or text=='' then text='# SBO: your best runs on this PC.\n' end
     return F.set(text,'best_race_'..sum,string.format('%d %s',math.floor(ms),name))
 end
 
@@ -395,7 +395,7 @@ function Mm.index(text)
 end
 -- The index file's text for names, the newest Mm.INDEX of them.
 function Mm.index_text(names)
-    local out={'# StellarCoop: your tracks a match lobby may offer, one name a line.'}
+    local out={'# SBO: your tracks a match lobby may offer, one name a line.'}
     for i=math.max(1,#names-Mm.INDEX+1),#names do out[#out+1]=names[i] end
     return table.concat(out,'\n')..'\n'
 end

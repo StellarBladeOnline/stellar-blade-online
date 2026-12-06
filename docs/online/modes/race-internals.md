@@ -69,9 +69,9 @@ features that write to the player actor. Two things change on her. The look also
   it runs at look on and once more each time the drone the look holds goes, and never on a timer. If it finds none, it
   does not look again until the next look on. Once a second the look checks the held drone's mesh and hides it if the
   game showed it. A mesh the game hid is left alone until the game shows it. The log says
-  `[StellarCoop][DR] look drone hid <name> at <m> m` when it hides the drone the first time,
-  `[StellarCoop][DR] look drone <name> at <m> m hidden by the game: hidden when it shows` when the game had hidden it,
-  or `[StellarCoop][DR] look drone none within 30 m (<n> in the world)`.
+  `[SBO][DR] look drone hid <name> at <m> m` when it hides the drone the first time,
+  `[SBO][DR] look drone <name> at <m> m hidden by the game: hidden when it shows` when the game had hidden it,
+  or `[SBO][DR] look drone none within 30 m (<n> in the world)`.
 
 Before it changes anything, the look writes `sbo-look.txt`: EVE's object path, a dash where older versions wrote the
 old tick option, its Doro's path and the names of the parts it hides. Before it hides the drone's mesh the first time,
@@ -79,10 +79,10 @@ it writes the file again with the drone's object path added at the end. Every 25
 the same map (otherwise it turns off) and hides again any listed part the game showed. The native part sets the tick
 option back to 0 whenever SB's significance manager wrote it back. It counts each re-set. Once a second the look hides
 the drone again if the game showed it. The log names each flag change the game made
-(`[StellarCoop][DR] flag <part> visible=<0|1> hidden=<0|1>`) and gives the counts once a minute:
+(`[SBO][DR] flag <part> visible=<0|1> hidden=<0|1>`) and gives the counts once a minute:
 
 ```
-[StellarCoop][DR] look hid=<n> tick=<t>->0 rehid=<n>/min retick=<n>/min reload=<n>/min reload_ms=<ms>
+[SBO][DR] look hid=<n> tick=<t>->0 rehid=<n>/min retick=<n>/min reload=<n>/min reload_ms=<ms>
 ```
 
 `rehid` counts the parts and the drone hidden again, `retick` the tick option set back (the native part's count, the
@@ -100,7 +100,7 @@ at its first game-thread tick: it destroys the Doro named there if that actor st
 `bHiddenInGame` on the listed parts that still have it, clears `bHiddenInGame` on the main mesh of the drone named there
 if the object at that path is still an SB character and its mesh still has it, and deletes the file. It writes no tick
 option: the native part put it back at that Lua load. A file of an older version with a number in that field writes
-nothing either. The log says `[StellarCoop][DR] look restored <n> parts from sbo-look.txt`, with `and the drone` after
+nothing either. The log says `[SBO][DR] look restored <n> parts from sbo-look.txt`, with `and the drone` after
 `parts` when it showed the drone.
 
 The capture is unchanged. It counts a part with `bHiddenInGame` as hidden. While the look is on, your friend's game
@@ -234,7 +234,7 @@ fails a check is dropped and counted. A track whose `drive` line does not follow
 In `sbo loopback` with no friend linked, the host's lines come back as the friend's. A second, guest instance of the
 race model answers them, run on the loopback ghost's feet. Its lines go straight to the host's.
 
-Each PC logs a `[StellarCoop][DR] result` line per race that reaches its results there, with the race's length by
+Each PC logs a `[SBO][DR] result` line per race that reaches its results there, with the race's length by
 `os.clock` and by `os.time`. The race clock is `os.clock`. The two values show whether it counts wall time on that
 PC.
 

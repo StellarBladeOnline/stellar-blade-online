@@ -23,7 +23,7 @@ return {
 uses={'characters','online.mmo','world.maps.sboxion'},
 exports={'entry','entry_flow','entry_title','entry_rules'},
 new=function(M)
-local log=function(m) M.print('[StellarCoop][EN] '..tostring(m)..'\n') end
+local log=function(m) M.print('[SBO][EN] '..tostring(m)..'\n') end
 M.entry=M.link and require('online.entry.entry').new({log=log,engine=require('online.entry.engine'),
     hook=function(path,cb)
         RegisterHook(path,function(...)
@@ -62,7 +62,7 @@ end,
 build={
 flow=function(M,Ui)
     if not M.link then return end
-    local log=function(m) M.print('[StellarCoop][EN] '..tostring(m)..'\n') end
+    local log=function(m) M.print('[SBO][EN] '..tostring(m)..'\n') end
     local link=M.link
     local function line(word)
         local l=('\n'..(link.status() or '')):match('\n'..word..'=([^\r\n]*)')

@@ -7,7 +7,7 @@
 dofile('tests/lua/main/fixture.lua')
 in_world=true
 local Q=fake_link
-local USE='[StellarCoop] STOP: Use: sbo scenes on | off | status\n'
+local USE='[SBO] STOP: Use: sbo scenes on | off | status\n'
 -- The native part starts with it on: shared_story=off asks sbo scenes off once a load, as soon as the native part
 -- judged the slot.
 settings_text,status_text='shared_story=off\nshared_enemies=off\n',COOP
@@ -24,17 +24,17 @@ assert(#asked==1 and asked[1]=='scenes off' and logged('OK: shared_story=off: as
 loops[2].f(); assert(#asked==1,'Once a load')
 -- on and off go to the native part whatever shared_story says (until the mod reloads); the loop does not undo them.
 sbo('scenes','on')
-assert(asked[2]=='scenes on' and last()=='[StellarCoop] OK: asked the native part: scenes on\n',last())
+assert(asked[2]=='scenes on' and last()=='[SBO] OK: asked the native part: scenes on\n',last())
 sbo('scenes','off')
-assert(asked[3]=='scenes off' and last()=='[StellarCoop] OK: asked the native part: scenes off\n',last())
+assert(asked[3]=='scenes off' and last()=='[SBO] OK: asked the native part: scenes off\n',last())
 loops[2].f(); assert(#asked==3,'The loop leaves them alone')
 -- status asks the native part (whose answer follows in the log) and answers with the story= line.
 Q.Q.story='story=waiting why=partner scene=none sent=0'
 sbo('scenes','status')
-assert(asked[4]=='scenes status' and last()=='[StellarCoop] OK: story=waiting why=partner scene=none sent=0\n',last())
+assert(asked[4]=='scenes status' and last()=='[SBO] OK: story=waiting why=partner scene=none sent=0\n',last())
 Q.Q.story=nil
 sbo('scenes','status')
-assert(last()=='[StellarCoop] OK: no story together status yet\n',last())
+assert(last()=='[SBO] OK: no story together status yet\n',last())
 -- The load's ask waits for the judged slot (coop, main, or none at the title); sbo scenes on before then cancels it.
 settings_text,status_text='shared_story=off\nshared_enemies=off\n',plain
 load_main(true)
