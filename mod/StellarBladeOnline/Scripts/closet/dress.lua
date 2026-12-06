@@ -224,6 +224,7 @@ end
 -- answers not HiddenMaterials[MaterialID], with no LODMaterialMap remap. So (i,0) is slot i at LOD 0, as written.
 -- closet/thumbs.lua's capture rig loads its meshes and shows its sections the same way.
 Dress.usable,Dress.show_only,Dress.resolve=usable,show_only,resolve -- resolve: closet/head/wear.lua's too.
+Dress.path_of=path_of -- closet/wiring.lua's weapon reads the sword's mesh path the same way.
 local function shown_again(c,count,show)
     local out={}
     for i=0,count-1 do
