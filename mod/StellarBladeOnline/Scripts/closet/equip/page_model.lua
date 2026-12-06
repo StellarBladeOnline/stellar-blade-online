@@ -34,8 +34,9 @@
 --   Shape row {id='shape', action='shape'} while shape.rows() is not empty or the base body has controls: the
 --   mouse's way to the Shape page (the HINT pick is no, as the Colour and options row).
 --   Base Body's BaseBody slot lists one row per body family in place of a tile per base body (Schizo 5 Dec 2026):
---   {id='family:<family>', text='<Family> · N parts' (closet.equip.parts), family, bodies=its base body count,
---   slot='BaseBody', fit=its Primary base body, else its first by pack}, most parts first.
+--   {id='family:<family>', text='<Family> · N bodies' (closet.equip.bodies), n and bodies=its base bodies listed,
+--   family, slot='BaseBody', fit=its Primary base body, else its first by pack}, most bodies first. A base body with
+--   no part of another outfit over it (nothing to mix, Schizo 6 Dec 2026) is not listed, nor a family with none left.
 -- region_rows('base', family): that family's base bodies {id='BaseBody:<fit>', text='<Outfit> · N parts'}.
 -- region_rows(id, sub): the same, only the rows of subcategory sub (a piece's own Sub, else its slot's Slots.sub;
 --   a None row its slot's). Body's skin lists the skin slots' tiles then a Skin row {id='skin', action='shape'} while the base body has skin controls
@@ -451,6 +452,8 @@ function PageModel.new(o)
     -- The parts listed over base body fit base (every slot of the Body page's regions but BaseBody and the head's):
     -- those it can wear, the pieces its lists show (Schizo 5 Dec 2026: body-only lists; a family's piece only on another
     -- of its base bodies counted once, when the lists still showed it as a Needs body row).
+    -- others: the outfits but base itself with a part listed over it (Schizo 6 Dec 2026: a body with none has
+    -- nothing to mix).
     -- Measured nowhere yet: a count reads every slot's tiles, so each is kept until the catalogue changes (Fits.PACKS,
     -- Fits.REV).
     local counted = {}
@@ -458,27 +461,32 @@ function PageModel.new(o)
         if counted.packs ~= Fits.PACKS or counted.rev ~= Fits.REV or counted.hand ~= Fits.BY_ID then
             counted = {packs = Fits.PACKS, rev = Fits.REV, hand = Fits.BY_ID}
         end
-        if counted[base] then return counted[base] end
-        local n, look = 0, {{fit = base, slots = {'BaseBody'}}}
+        if counted[base] then return table.unpack(counted[base]) end
+        local n, others, seen, look = 0, 0, {}, {{fit = base, slots = {'BaseBody'}}}
         for _, m in ipairs(Slots.MENUS) do
             for _, slot in ipairs(m.id ~= 'head' and Buttons.slots(m.id, Slots) or {}) do
                 for _, tile in ipairs(slot ~= 'BaseBody' and o.model.tiles(slot, look) or {}) do
-                    if not tile.none and not tile.unavailable then n = n + 1 end
+                    if not tile.none and not tile.unavailable then
+                        n = n + 1
+                        if tile.fit ~= base and not seen[tile.fit] then seen[tile.fit] = true; others = others + 1 end
+                    end
                 end
             end
         end
-        counted[base] = n
-        return n
+        counted[base] = {n, others}
+        return n, others
     end
-    -- Base Body's rows for its BaseBody slot (Schizo 5 Dec 2026: one row per family, sorted by parts): with no family
-    -- one row per body family with a base body, '<Family> · N parts', most parts first (then by name), wearing the
-    -- family's Primary base body (else its first by pack, then id); with family that family's base bodies by pack,
-    -- each '<Outfit> · N parts' over it. on: the worn base body.
+    -- Base Body's rows for its BaseBody slot (Schizo 5 Dec 2026: one row per family): with no family one row per body
+    -- family with a base body, '<Family> · N bodies', most bodies first (then by name), wearing the family's Primary
+    -- base body (else its first by pack, then id); with family that family's base bodies by pack, each
+    -- '<Outfit> · N parts' over it. on: the worn base body.
+    -- Schizo 6 Dec 2026: nothing to mix. A base body with no part of another outfit over it is not listed (the worn
+    -- one neither), nor a family with none left; N bodies counts the bodies listed.
     local function base_rows(t, worn, family, on, name)
         local bodies, by = {}, {}
         for _, tile in ipairs(o.model.tiles('BaseBody', worn)) do
             local f = not tile.none and Fits.get(tile.fit)
-            if f then
+            if f and select(2, parts(tile.fit)) > 0 then
                 local fam = f.Body or 'eve'
                 if not by[fam] then by[fam] = {}; bodies[#bodies + 1] = fam end
                 table.insert(by[fam], tile)
@@ -514,11 +522,13 @@ function PageModel.new(o)
             -- A family with no name of ours: its main base body's outfit name, not the sidecar's Body id
             -- (game check of b4548f6d6: Haley_Bunny, HarrisOffshore).
             -- Review of b4548f6d6: the worn family's row is the base body worn (its hover and Select keep her body),
-            -- the others their main one.
-            local wear = worn_family == fam and on or main.fit
-            -- Its count is the parts of the base body it wears: what her lists show after its Select.
-            local text, n = count(nil, t.closet.families[fam] or main.outfit or fam, wear)
-            out[#out + 1] = {id = 'family:' .. fam, text = text, n = n, family = fam, bodies = #by[fam],
+            -- the others their main one. Schizo 6 Dec 2026: the worn one only while listed.
+            local wear = main.fit
+            for _, tile in ipairs(by[fam]) do if worn_family == fam and tile.fit == on then wear = on end end
+            local n = #by[fam]
+            local text = (n == 1 and t.closet.equip.body or t.closet.equip.bodies):format(
+                t.closet.families[fam] or main.outfit or fam, n)
+            out[#out + 1] = {id = 'family:' .. fam, text = text, n = n, family = fam, bodies = n,
                 icon = (Fits.get(main.fit) or {}).Image, slot = 'BaseBody', fit = wear,
                 worn = worn_family == fam or nil, line = line(main)}
         end

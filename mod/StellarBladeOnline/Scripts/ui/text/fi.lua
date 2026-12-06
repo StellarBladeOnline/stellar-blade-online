@@ -516,9 +516,12 @@ return {
             save_look='Tallenna nykyinen ulkoasu',save_look_line='Tallentaa EVEn koko ulkoasun uudeksi esiasetukseksi.',
             load='Lataa',overwrite='Korvaa nykyisellä ulkoasulla',
             overwrite_ask='Korvataanko %s nykyisellä ulkoasulla?',missing='Puuttuvia osia',load_failed='Tätä esiasetusta ei ladattu. UE4SS.log kertoo syyn.',
-            -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
             parts='%s · %d osaa',
             part='%s · %d osa',
+            -- A Base Body family row: the bodies it lists (plural, singular).
+            bodies='%s · %d vartaloa',
+            body='%s · %d vartalo',
             no_base='Ei perusvartaloa',
             tiles={title='Vaatekaappi',presets='Tallenna ja lataa EVEn koko ulkoasu.',head='Vaihda EVEn kasvot, silmät, lävistykset ja asusteet millä tahansa vartalolla.',weapons='Aseiden muokkaus tulee myöhemmässä versiossa.',mix='Yhdistä osia eri asuista. Betassa.'},
             hints={tab='Alue',sub='Luokka',colour='Väri ja asetukset',colour_short='Mukauta',camera='Kamera/Valaistus',pan='Siirto/Korkeus',light='Valo',bright='Kirkkaus',reset='Nollaa',leave='Poistu',sort='Järjestys: %s',

@@ -473,9 +473,12 @@ return {
             save_look='บันทึกลุคปัจจุบัน',save_look_line='บันทึกลุคทั้งหมดของ EVE เป็นพรีเซ็ตใหม่',
             load='โหลด',overwrite='เขียนทับด้วยลุคปัจจุบัน',
             overwrite_ask='เขียนทับ %s ด้วยลุคปัจจุบันหรือไม่',missing='ชิ้นส่วนที่ขาดหาย',load_failed='โหลดพรีเซ็ตนี้ไม่ได้ ดูสาเหตุได้ใน UE4SS.log',
-            -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
             parts='%s · %d ชิ้น',
             part='%s · %d ชิ้น',
+            -- A Base Body family row: the bodies it lists (plural, singular).
+            bodies='%s · %d ร่างกาย',
+            body='%s · %d ร่างกาย',
             no_base='ไม่มีร่างกายพื้นฐาน',
             tiles={title='ตู้เสื้อผ้า',presets='บันทึกและโหลดลุคทั้งหมดของ EVE',head='เปลี่ยนใบหน้า ดวงตา ห่วงเจาะ และเครื่องประดับของ EVE บนร่างกายใดก็ได้',weapons='การปรับแต่งอาวุธจะมาในเวอร์ชันถัดไป',mix='สวมชิ้นส่วนจากชุดต่างๆ ร่วมกัน อยู่ในเบต้า'},
             hints={tab='ส่วน',sub='หมวดหมู่',colour='สีและตัวเลือก',colour_short='ปรับแต่ง',camera='กล้อง/แสง',pan='เลื่อน/ความสูง',light='แสง',bright='ความสว่าง',reset='รีเซ็ต',leave='ออก',sort='เรียง: %s',

@@ -513,9 +513,12 @@ return {
             save_look='Huidige look opslaan',save_look_line='Slaat de hele look van EVE op als nieuwe voorinstelling.',
             load='Laden',overwrite='Overschrijven met huidige look',
             overwrite_ask='%s overschrijven met de huidige look?',missing='Ontbrekende delen',load_failed='Deze voorinstelling is niet geladen. UE4SS.log zegt waarom.',
-            -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
             parts='%s · %d onderdelen',
             part='%s · %d onderdeel',
+            -- A Base Body family row: the bodies it lists (plural, singular).
+            bodies='%s · %d lichamen',
+            body='%s · %d lichaam',
             no_base='Geen basislichaam',
             tiles={title='Garderobe',presets='Sla de hele look van EVE op en laad hem.',head='Wijzig het gezicht, de ogen, piercings en accessoires van EVE op elk lichaam.',weapons='Wapens aanpassen komt in een latere versie.',mix='Draag losse items van verschillende outfits samen. In bèta.'},
             hints={tab='Gebied',sub='Categorie',colour='Kleur en opties',colour_short='Aanpassen',camera='Camera/Belichting',pan='Schuif/Hoogte',light='Licht',bright='Helderheid',reset='Herstellen',leave='Verlaten',sort='Sorteren: %s',

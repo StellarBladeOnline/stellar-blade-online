@@ -413,9 +413,12 @@ return {
             save_look='保存当前造型',save_look_line='将EVE的整套造型保存为新预设。',
             load='载入',overwrite='用当前造型覆盖',
             overwrite_ask='用当前造型覆盖 %s？',missing='缺少部件',load_failed='此预设未能加载。原因见 UE4SS.log。',
-            -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
             parts='%s · %d 个部件',
             part='%s · %d 个部件',
+            -- A Base Body family row: the bodies it lists (plural, singular).
+            bodies='%s · %d 个身体',
+            body='%s · %d 个身体',
             no_base='无基础身体',
             tiles={title='衣橱',presets='保存并读取 EVE 的完整造型。',head='在任何身体上更换 EVE 的脸部、眼睛、穿孔和配饰。',weapons='武器自定义将在后续版本中推出。',mix='把不同服装的单件搭配在一起。测试版。'},
             hints={tab='部位',sub='类别',colour='颜色和选项',colour_short='自定义',camera='相机/灯光',pan='平移/高度',light='灯光',bright='亮度',reset='重置',leave='退出',sort='排序：%s',

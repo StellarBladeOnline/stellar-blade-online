@@ -500,9 +500,12 @@ return {
             save_look='Spara nuvarande look',save_look_line='Sparar hela EVEs look som en ny förinställning.',
             load='Läs in',overwrite='Skriv över med nuvarande look',
             overwrite_ask='Skriva över %s med nuvarande look?',missing='Saknade delar',load_failed='Den här förinställningen lästes inte in. UE4SS.log säger varför.',
-            -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
             parts='%s · %d delar',
             part='%s · %d del',
+            -- A Base Body family row: the bodies it lists (plural, singular).
+            bodies='%s · %d kroppar',
+            body='%s · %d kropp',
             no_base='Ingen baskropp',
             tiles={title='Garderob',presets='Spara och läs in hela EVEs utseende.',head='Byt EVEs ansikte, ögon, piercingar och accessoarer på vilken kropp som helst.',weapons='Anpassning av vapen kommer i en senare version.',mix='Bär enskilda plagg från olika outfits ihop. I beta.'},
             hints={tab='Område',sub='Kategori',colour='Färg och alternativ',colour_short='Anpassa',camera='Kamera/Ljus',pan='Panorera/Höjd',light='Ljus',bright='Ljusstyrka',reset='Återställ',leave='Lämna',sort='Sortering: %s',

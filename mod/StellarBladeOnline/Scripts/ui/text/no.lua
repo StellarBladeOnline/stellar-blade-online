@@ -504,9 +504,12 @@ return {
             save_look='Lagre nåværende look',save_look_line='Lagrer hele looken til EVE som en ny forhåndsinnstilling.',
             load='Last inn',overwrite='Overskriv med nåværende look',
             overwrite_ask='Overskrive %s med nåværende look?',missing='Manglende deler',load_failed='Denne forhåndsinnstillingen ble ikke lastet. UE4SS.log sier hvorfor.',
-            -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
             parts='%s · %d deler',
             part='%s · %d del',
+            -- A Base Body family row: the bodies it lists (plural, singular).
+            bodies='%s · %d kropper',
+            body='%s · %d kropp',
             no_base='Ingen basekropp',
             tiles={title='Garderobe',presets='Lagre og last inn hele utseendet til EVE.',head='Endre ansiktet, øynene, piercingene og tilbehøret til EVE på hvilken som helst kropp.',weapons='Tilpasning av våpen kommer i en senere versjon.',mix='Bruk enkeltdeler fra ulike antrekk sammen. I beta.'},
             hints={tab='Område',sub='Kategori',colour='Farge og valg',colour_short='Tilpass',camera='Kamera/Lys',pan='Panorer/Høyde',light='Lys',bright='Lysstyrke',reset='Tilbakestill',leave='Avslutt',sort='Sortering: %s',

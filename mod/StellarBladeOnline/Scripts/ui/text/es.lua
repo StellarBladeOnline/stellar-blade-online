@@ -518,9 +518,12 @@ return {
             save_look='Guardar look actual',save_look_line='Guarda todo el look de EVE como un nuevo preajuste.',
             load='Cargar',overwrite='Sobrescribir con el look actual',
             overwrite_ask='¿Sobrescribir %s con el look actual?',missing='Faltan piezas',load_failed='Este preajuste no se ha cargado. UE4SS.log indica por qué.',
-            -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
             parts='%s · %d piezas',
             part='%s · %d pieza',
+            -- A Base Body family row: the bodies it lists (plural, singular).
+            bodies='%s · %d cuerpos',
+            body='%s · %d cuerpo',
             no_base='Sin cuerpo base',
             tiles={title='Armario',presets='Guarda y carga el aspecto completo de EVE.',head='Cambia la cara, los ojos, los piercings y los accesorios de EVE en cualquier cuerpo.',weapons='La personalización de armas llegará en una versión posterior.',mix='Combina piezas sueltas de distintos conjuntos. En beta.'},
             hints={tab='Zona',sub='Categoría',colour='Color y opciones',colour_short='Personalizar',camera='Cámara/Iluminación',pan='Mover/Altura',light='Luz',bright='Brillo',reset='Restablecer',leave='Salir',sort='Orden: %s',
