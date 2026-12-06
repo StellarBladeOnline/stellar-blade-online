@@ -1399,6 +1399,25 @@ return run('page', {
             eq(count(s.logs, 'equip: Mix and Match on body / shape'), 2, 'each step logged')
         end)
     end,
+    -- Game check of 6 Dec 2026: the Head tile looked selected on Mix and Match. Our tiles' hover and focus are logged
+    -- once a Lua load on a page open and once on a region switch.
+    mix_page_logs_our_tiles_once_a_load = function()
+        with_more(function()
+            local p, s, _, _, _, B, R = on_button({}, 'mix')
+            B.info = function() return 'mix copy 1/0, button 0' end
+            local line = 'equip: our tiles on Mix and Match: mix copy 1/0, button 0'
+            p.pad('select') pick(p, R)
+            p.pad('sub_right') p.pad('sub_right')
+            p.forget() B.focus_id = 'mix'; p.tick()
+            p.pad('select') pick(p, R) p.pad('sub_right')
+            eq(count(s.logs, line), 2, 'one line a page open, one a region switch, over two opens and four switches')
+            local at = {}
+            for i, l in ipairs(s.logs) do if l == line then at[#at + 1] = i end end
+            local first_switch
+            for i, l in ipairs(s.logs) do if l:find('equip: Mix and Match on', 1, true) then first_switch = i break end end
+            ok(at[1] < first_switch and at[2] > first_switch, 'the open line before the first switch, the switch line after it')
+        end)
+    end,
     -- D-pad Left and Right (sbo_held 1 and 3, a press edge in the tick; the Left and Right arrows on keys) step the
     -- subcategory of the region and wrap. The triggers zoom nothing on the page (the camera turns only).
     dpad_steps_the_category = function() with_more(function()
