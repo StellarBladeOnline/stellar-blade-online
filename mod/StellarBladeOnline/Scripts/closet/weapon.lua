@@ -21,7 +21,8 @@ Weapon.STOCK='weapon:stock'
 function Weapon.new(o)
     local self={}
     local pick -- {fit=, v=}, or nil for Blood Edge.
-    local sword -- The sword component, kept while valid.
+    local sword,sword_pawn -- The sword component, kept while valid and on the pawn it was found on.
+    local pending -- restore() came before the catalogue's first read: tick retries it.
     local original -- SB's own Blood Edge mesh object, read off the sword before our first swap.
     local ours -- The path we last put on.
     local said={} -- Log lines said once (a failed path, no sword).
@@ -61,19 +62,21 @@ function Weapon.new(o)
 
     function self.worn() return pick and ('weapon:%s:%d'):format(pick.fit,pick.v) or Weapon.STOCK end
 
-    -- The sword component: the kept one while valid, else the pawn's component wearing Blood Edge, our last mesh or
-    -- the pick's (a Lua reload with it still on). Blood Edge's mesh object is kept the first time it is seen.
+    -- The sword component: the kept one while valid and on the same pawn (after a world load the old one lingers
+    -- until GC), else the pawn's component wearing Blood Edge, our last mesh or the pick's (a Lua reload with it
+    -- still on: that mesh is ours). Blood Edge's mesh object is kept the first time it is seen.
     local function find()
-        if sword and not o.valid(sword) then sword=nil end
-        if sword then return sword end
         local pawn=o.pawn()
         if not pawn then return nil end
+        if sword and not (o.valid(sword) and sword_pawn==pawn) then sword=nil end
+        if sword then return sword end
         local want=wanted()
         for _,c in ipairs(o.components(pawn) or {}) do
             local path=o.valid(c) and o.mesh_path(c)
             if path and (path==Weapon.BLOOD_EDGE or path==ours or path==want) then
                 if path==Weapon.BLOOD_EDGE and not original then original=c.SkeletalMesh end
-                sword=c
+                if path~=Weapon.BLOOD_EDGE and path==want then ours=path end
+                sword,sword_pawn=c,pawn
                 said.none=nil -- A later world with no sword says it again.
                 return c
             end
@@ -88,7 +91,8 @@ function Weapon.new(o)
         if not c then return true end -- Kept for when the sword shows.
         local path=wanted()
         if not path then
-            if o.mesh_path(c)==Weapon.BLOOD_EDGE then return true end
+            -- Nothing of ours on: the sword is SB's or another writer's (another weapon mod), left alone.
+            if not ours then return true end
             local m=original
             -- A mesh object SB dropped after our swap may be gone: then Blood Edge by its path.
             local read,skeleton=pcall(function() return m and o.valid(m) and o.valid(m.Skeleton) end)
@@ -124,12 +128,19 @@ function Weapon.new(o)
         return apply()
     end
 
-    function self.tick() apply() end
+    function self.tick()
+        if pending then self.restore() end
+        apply()
+    end
 
-    -- At load: the kept pick, or Blood Edge with one line (and the line cleared) when its pack is gone.
+    -- At load: the kept pick, or Blood Edge with one line (and the line cleared) when its pack is gone. An empty
+    -- catalogue is not read yet (closet/packs.lua: {} until its first read ends, over several frames): the line is
+    -- kept and tick tries again.
     function self.restore()
+        pending=false
         local line=o.store()
         if not line then return end
+        if next(o.items())==nil then pending=true; return end
         local fit,v=line:match('^weapon (.+) (%d+)$')
         v=tonumber(v)
         if fit and variant(fit,v) then pick={fit=fit,v=v}; return end
