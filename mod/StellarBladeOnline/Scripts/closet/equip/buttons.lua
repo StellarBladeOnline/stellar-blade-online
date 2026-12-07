@@ -47,10 +47,14 @@
 -- o: {master=fn -> the pause menu|nil, shown=fn -> ids ('presets', 'head', 'mix', 'weapons'), glyph=fn(id) -> IconAssetPath (closet/equip/icons.lua's
 --     path), controller=fn -> the player controller (default: core/unreal.lua's, else FindFirstOf('PlayerController'),
 --     else the pause menu's GetOwningPlayer), clock=fn (default os.clock), log, title=fn -> our section title's text
---     (ui/text's closet.equip.tiles.title; nil: no title)}
+--     (ui/text's closet.equip.tiles.title; nil: no title), grid=fn -> {{id, empty}, ...}|nil (closet/equip/page_model.lua's
+--     grid() while the page shows the Mix and Match grid: those ids in place of shown's)}
 -- Buttons.new(o) -> {tick(), focused() -> region|nil, focus_seen(prev) -> region|nil, hovered() -> region|nil, under(x, y) -> region|nil, line,
 --     sb_hovered() -> bool, sb_tile(hover) -> SB's tile name|nil, info() -> string,
---     focus(region), forget(), stop()}
+--     focus(region), forget(), stop(), grid_on() -> bool, title(text)}
+-- Grid mode (Schizo 7 Dec 2026, region grid): Buttons.GRID_PER tiles to a row under our title copy, SB's own children of
+-- VerticalBox_0 Hidden (their space kept, so our rows draw where they do today) and given back by remove_all, no move
+-- into SB's tiles, an empty region's tile at Buttons.DIM opacity (still focused, hovered and clicked: the page refuses it).
 local U=require('core.unreal')
 local Widget=require('closet.equip.widget')
 local Rows=require('closet.equip.rows')
@@ -95,6 +99,9 @@ local WANT={VerticalBox_0=true,[TITLE]=true}
 for _,name in ipairs(LOOK) do WANT[name]=true end
 local COLLECTED=' collected' -- The key in found once the walk ran (no widget name starts with a space).
 local PER_ROW=2 -- Buttons in one of SB's Exterior rows (measured in game: HorizontalBox_3, HorizontalBox_4).
+Buttons.GRID_PER=4 -- Region tiles to a row in grid mode (seven regions: rows of four and three).
+Buttons.DIM=0.4 -- An empty region's tile opacity.
+local HIDDEN=2 -- ESlateVisibility::Hidden: SB's rows out of sight with their space kept.
 -- Our tiles' cells on screen in the kit pointer's units (GetMousePositionOnViewport, the units of EquipPage.AT), for a
 -- click hit test with no geometry read (P11: GetCachedGeometry reads 0 while paused). x, y: the top left of our first
 -- row's first cell; w: one row's width (SB's two cells of 148, [P4 log mouse]: SB's tiles at x 166, 314 and y 1170,
@@ -419,6 +426,9 @@ function Buttons.new(o)
     -- under the mouse at the last hover read (focus_seen, focused, sb_tile). A new menu and stop() drop both.
     local sbf,sb_hov=nil,nil
     local per_row=PER_ROW -- Our tiles to a row at the last build.
+    local gridded=false -- Our tiles are the region grid's (built or building).
+    local hid={} -- {w, full, vis}: SB's children of VerticalBox_0 the grid hid, with their visibility before.
+    local title_w,title_text=nil,nil -- Our title copy {w, full} and the text the page last gave it.
     local icon=false -- The icon Image's name read from SB's buttons (false: not read in this menu yet, nil: none).
     local sb_rules={} -- {w, full, dir, rule (nil: not read)} by full name and direction: SB's rules before ours.
     local told={}
@@ -518,7 +528,22 @@ function Buttons.new(o)
     local function remove_all()
         for _,k in ipairs(kept) do if live(k) then k.w:RemoveFromParent() end end
         for _,r in ipairs(rows) do if live(r) then r.w:RemoveFromParent() end end
-        kept,rows={},{}
+        for _,h in ipairs(hid) do if live(h) then pcall(function() h.w:SetVisibility(h.vis) end) end end
+        kept,rows,hid,title_w,gridded={},{},{},nil,false
+    end
+    -- Grid mode: SB's own children of vb Hidden, each kept with its visibility for remove_all.
+    local function hide_sb(vb)
+        local ours={}
+        for _,r in ipairs(rows) do ours[r.full]=true end
+        for i=0,(tonumber(vb:GetChildrenCount()) or 0)-1 do
+            local c=U.valid(vb:GetChildAt(i))
+            local name=c and full(c)
+            if name and not ours[name] then
+                local ok,vis=pcall(function() return c:GetVisibility() end)
+                hid[#hid+1]={w=c,full=name,vis=ok and vis or 0}
+                pcall(function() c:SetVisibility(HIDDEN) end)
+            end
+        end
     end
     -- Measured in game (SB's Comrades tiles showed dim slot icons): the textures of the Images of SB's tiles in the
     -- rows add_rows takes out and puts back, read before it ({img, tile, name, tex, was}); kept_images puts a changed
@@ -554,7 +579,7 @@ function Buttons.new(o)
     -- before the Comrades title, or after SB's rows); their boxes in order, and tile_images of the rows taken out.
     -- Schizo 6 Dec 2026 (game check): our first row drew about 39 px lower than SB's row pitch, the rows put before the
     -- Comrades title: what sits between SB's last Exterior row and that title stays below ours.
-    local function add_rows(main,vb,lb3,n,per)
+    local function add_rows(main,vb,lb3,n,per,grid)
         local tail,snap={},{}
         local title=find_kept(vb,TITLE)
         local at=title and tonumber(vb:GetChildIndex(title)) or -1
@@ -580,13 +605,15 @@ function Buttons.new(o)
             for _,t in ipairs(tail) do vb:RemoveChild(t.w) end
         else once("equip buttons: no "..TITLE..": our rows after SB's") end
         -- Our section title above our rows: a copy of SB's Comrades title with o.title's text.
-        local text=title and o.title and o.title()
+        -- Grid mode always has one: the page names the focused region on it (self.title).
+        local text=title and (grid and (title_text or '') or o.title and o.title())
         if text then
             local t=copy_widget(title,U.valid(main.WidgetTree) or main)
             if t then
                 put_slot(vb:AddChild(t),slot_of(title))
                 if set_texts(t,text)==0 then once('equip buttons: no TextBlock in our copy of '..TITLE) end
                 rows[#rows+1]={w=t,full=full(t)}
+                title_w=rows[#rows]
             else once('equip buttons: no copy of '..TITLE..' made: no title') end
         end
         local ref=slot_of(U.valid(lb3:GetParent()))
@@ -806,11 +833,12 @@ function Buttons.new(o)
             return
         end
         b.bslot=slot_of(b.lb3)
-        b.per=PER_ROW
+        b.per=b.grid and Buttons.GRID_PER or PER_ROW
         per_row=b.per
     end
     local function our_rows(b)
-        b.boxes,b.snap=add_rows(b.main,b.vb,b.lb3,#b.ids,b.per)
+        b.boxes,b.snap=add_rows(b.main,b.vb,b.lb3,#b.ids,b.per,b.grid)
+        if b.grid then hide_sb(b.vb) end
         b.back={}
         kept_images(b.snap,b.back)
     end
@@ -846,7 +874,9 @@ function Buttons.new(o)
         b.made=nil
         if btn then
             glyph(btn,b.path,b.tex,b.name or nil)
-            kept[#kept+1]={id=b.ids[t],w=btn,full=full(btn),inner=inner_buttons(btn)}
+            local empty=b.grid and b.grid[t].empty or nil
+            if empty then pcall(function() btn:SetRenderOpacity(Buttons.DIM) end) end
+            kept[#kept+1]={id=b.ids[t],w=btn,full=full(btn),inner=inner_buttons(btn),empty=empty}
         end
         b.path,b.tex=nil,nil
     end
@@ -866,6 +896,12 @@ function Buttons.new(o)
         for i=1,#b.links do add(b,comrades_move,'Comrades move %d',i) end
     end
     local function around_step(b)
+        -- Grid mode: no SB tile around ours (Buttons.links with none), no Comrades moves (SB's rows are hidden).
+        if b.grid then
+            b.rows,b.said={top=EMPTY,low=EMPTY},{}
+            for j=1,#b.ids do add(b,ours_step,'our moves %d',j) end
+            return
+        end
         b.rows,b.said=around(b.vb,b.lb3),{}
         for c=1,#b.rows.top do add(b,above,"SB's moves above %d",c) end
         for c=1,#b.rows.low do add(b,below,"SB's moves below %d",c) end
@@ -940,13 +976,19 @@ function Buttons.new(o)
             m_tab.at=nil
         end
         for _,r in ipairs(rows) do if not live(r) then rows,kept,build,cause={},{},nil,'our rows gone'; break end end
+        local grid=o.grid and o.grid()
         local ids=o.shown() or EMPTY
-        if build and same_ids(build.ids,ids) then
+        if grid then
+            ids={}
+            for i,g in ipairs(grid) do ids[i]=g.id end
+        end
+        if build and same_ids(build.ids,ids) and (build.grid~=nil)==(grid~=nil) then
+            build.grid=grid
             repeat step() until not build or Buttons.SPREAD
             return
         end
         build=nil
-        local same=#ids==#kept
+        local same=#ids==#kept and gridded==(grid~=nil)
         for i,id in ipairs(ids) do same=same and kept[i].id==id and live(kept[i]) end
         local main=m_tab.at~=nil and m_tab.at==at and now<m_tab.t+Buttons.NAMED and U.valid(m_tab.w) or nil
         if not main then
@@ -954,6 +996,14 @@ function Buttons.new(o)
             m_tab.at,m_tab.w,m_tab.t=at,main,now
         end
         if same then
+            -- A region that became empty or not (another base body worn): its tile's opacity, no build.
+            for i,g in ipairs(grid or EMPTY) do
+                local k=kept[i]
+                if (g.empty or nil)~=k.empty then
+                    k.empty=g.empty or nil
+                    pcall(function() k.w:SetRenderOpacity(k.empty and Buttons.DIM or 1) end)
+                end
+            end
             if clock()>=unlock_at then
                 if not still then unlock_look(main)
                 elseif not told.still then
@@ -967,14 +1017,16 @@ function Buttons.new(o)
                 local ok,c=pcall(children_count,vb)
                 n=ok and c or nil
             end
-            if vb and n~=nav_n then comrades_nav(vb) end
+            if vb and n~=nav_n and not gridded then comrades_nav(vb) end
             return
         end
         found,nav_n={},nil -- A build: SB's tiles found again.
         remove_all()
         if #ids==0 then unlock_look(main); give_back() end -- No tile of ours: SB's tiles move as before.
         if #ids==0 or clock()<miss_at then return end
-        build={ids=ids,step=0,main=main,cause=cause,walks=Buttons.walks}
+        if grid then give_back() end -- SB's hidden tiles keep no rule into our freed tiles.
+        gridded=grid~=nil
+        build={ids=ids,step=0,main=main,cause=cause,walks=Buttons.walks,grid=grid}
         cause='other regions'
         plan(build)
         -- Measured in game (the Comrades tiles showed SB's dim slot icons once add_rows ran frames after the page's
@@ -1163,7 +1215,7 @@ function Buttons.new(o)
                     how=' by layout (no rect: '..tostring(x1)..')'
                     if not vw then vw,vh=view(pc) end
                     local i,A=n-1,Buttons.AT
-                    local c=A.w*vh/per_row
+                    local c=A.w*vh/PER_ROW -- One tile's pitch: A.w is SB's row of PER_ROW tiles, ours keep that size.
                     x1,y1=A.x*vw+(i%per_row)*c,A.y*vh+math.floor(i/per_row)*c
                     x2,y2=x1+c,y1+c
                 end
@@ -1178,6 +1230,7 @@ function Buttons.new(o)
     -- S5: whether a widget of SB's grid (VerticalBox_0's rows that are not ours, their tiles and the tiles' trees) reads
     -- the mouse's hover: a click there is SB's (closet/equip/page.lua holds SB only on a click that reads none).
     function self.sb_hovered()
+        if gridded then return false end -- SB's rows are hidden: a click there is no one's.
         local m=menu and U.valid(menu)
         local vb=m and find(child(child(m,'WB_Equip_Set'),'WB_Equip_MainTab'),'VerticalBox_0')
         if not vb then return false end
@@ -1239,12 +1292,19 @@ function Buttons.new(o)
     -- A tab change or the menu closing: nothing dropped (SB keeps WB_Equip_MainTab across tabs). The next tick reads
     -- the rows and buttons again (U.valid, full name, same master) before any use.
     function self.forget() end
+    function self.grid_on() return gridded end
+    -- The title copy's text in grid mode (kept for a copy made later in the build); set only when it changed.
+    function self.title(text)
+        if text==title_text and title_w then return end
+        title_text=text
+        if live(title_w) then set_texts(title_w.w,text) end
+    end
     -- sbo off: our buttons and their rows out of SB's grid while they live (SB's Comrades rows stay after its
     -- Exterior rows), then forget.
     function self.stop()
         give_back()
         remove_all()
-        mname,rows,kept,menu,icon,build=nil,{},{},nil,false,nil
+        mname,rows,kept,menu,icon,build,title_text=nil,{},{},nil,false,nil,nil
         sbf,sb_hov=nil,nil
     end
     return self

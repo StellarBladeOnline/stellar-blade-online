@@ -353,7 +353,12 @@ local buttons=Buttons.new({log=log,master=menu_up,
     glyph=function(id) return icons.glyph(id==Buttons.WEAPONS and 'weapon' or id) end,
     -- No Wardrobe title (Schizo 5 Dec 2026 12:15): with three tiles its row pushed SB's Comrades rows off screen. Nor
     -- over the four tiles Presets, Head / Body, Weapons (Schizo 5 Dec 2026).
-    pass=function() return in_pass and pass_n or nil end,shown=function() shown_read(); return shown_ids end})
+    pass=function() return in_pass and pass_n or nil end,shown=function() shown_read(); return shown_ids end,
+    -- The Mix and Match grid's regions while the page shows it (equip.page_model: set by the step equip below).
+    grid=function()
+        local on=M.closet_equip.showing_grid -- nil on a page without the grid.
+        if on and on()==true and equip.page_model then return equip.page_model.grid() end
+    end})
 -- A region's page (closet/equip/region_list.lua): our instance of SB's live list class with copies of SB's row (the
 -- class kept by the list, else the class of a row SB's list still holds on the grid), the icons of icons.lua. In SB's
 -- list frame its header reads the page's name (ui/text's closet.tabs).
@@ -1030,6 +1035,7 @@ equip=function(M,Ui)
         tell=function(key) -- 'closet.reset_done': that text of each language.
             if M.tell then M.tell(function(t) for k in key:gmatch('[^.]+') do t=t[k] end return t end) end
         end})
+    equip.page_model=pm -- Read by the buttons' grid callback.
     M.closet_equip=require('closet.equip.page').new({list=equip.list,salon=equip.salon,studio=equip.studio,
         model=equip.model,rows=equip.rows,closet=M.closet,presets=M.closet_presets,thumbs=M.closet_thumbs,
         buttons=equip.buttons,regions=equip.regions,region_list=equip.region_list,cam=cam,read_parts=equip.read_parts,

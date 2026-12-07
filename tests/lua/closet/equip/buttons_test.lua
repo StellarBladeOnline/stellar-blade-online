@@ -26,9 +26,9 @@ local function names(vb) local out = {} for i, c in ipairs(vb.children) do out[i
 -- Wrappers of ours would be made from these classes: none must be (the arrows and the hover lost them in game).
 F.paths['/Script/UMG.SizeBox'] = F.class('SizeBox')
 F.paths['/Script/UMG.ScaleBox'] = F.class('ScaleBox')
-local function make(p, ids, title)
+local function make(p, ids, title, grid)
     local spy = {logs = {}}
-    local b = Buttons.new({master = function() return p.master end, shown = function() return ids end,
+    local b = Buttons.new({master = function() return p.master end, shown = function() return ids end, grid = grid,
         glyph = function(id) spy.glyph = id; return "Texture2D'/T/glyph'" end, controller = function() return PC end,
         log = function(m)
             -- The column's padding line (a game check of the spacing) is kept apart from the logs tests assert.
@@ -36,6 +36,21 @@ local function make(p, ids, title)
             else spy.logs[#spy.logs + 1] = m end
         end, title = title})
     return b, spy
+end
+-- The Mix and Match grid (pm.grid()): seven regions, empty ones by id. SB's Comrades title gets a class and a text,
+-- so our title copy is made.
+local GRID = {'base', 'torso', 'hips', 'intimate', 'arms', 'legs', 'body'}
+local function grid_of(empty)
+    local out = {}
+    for i, id in ipairs(GRID) do out[i] = {id = id, empty = empty and empty[id] or false} end
+    return out
+end
+local function titled(p)
+    local text = F.text('Text_Title', 'Comrades')
+    text.GetClass = function() return F.obj('TextBlock', {make = function() return F.text('Text_Copy', '') end}) end
+    p.comrades.GetClass = function() return F.class('HB_TitleCopy') end
+    p.comrades.children = {text}
+    text.parent = p.comrades
 end
 
 return run('buttons', {
@@ -1195,6 +1210,115 @@ return run('buttons', {
             'HB_Patrner_Title', 'HorizontalBox_6', 'HorizontalBox_7'}, 'our row under LookButton3 row, above the gap')
         eq(spy.column, 1, 'the column logged once')
         ok(spy.column_line:find('Spacer_0', 1, true), spy.column_line)
+        b.stop()
+    end,
+    -- Region grid (Schizo 7 Dec 2026): o.grid's seven regions four to a row in place of SB's Exterior tiles, under
+    -- our title copy, which the page names.
+    grid_builds_seven_tiles_four_per_row = function()
+        F.reset()
+        local p = F.page({})
+        titled(p)
+        local g = grid_of()
+        local b = make(p, {'presets', 'mix'}, nil, function() return g end)
+        b.tick()
+        local vb = p.main.VerticalBox_0
+        same(names(vb), {'HB_Look_Title', 'HorizontalBox_3', 'HorizontalBox_4', 'HB_TitleCopy', 'HorizontalBox',
+            'HorizontalBox', 'HB_Patrner_Title', 'HorizontalBox_6', 'HorizontalBox_7'}, 'a title and two rows of ours')
+        eq(#vb.children[5].children, 4) eq(#vb.children[6].children, 3)
+        local ids = {}
+        for id in b.info():gmatch('(%w+) copy') do ids[#ids + 1] = id end
+        same(ids, GRID, 'the seven ids in order')
+        eq(b.grid_on(), true)
+        b.title('Torso')
+        eq(vb.children[4].children[1].t, 'Torso', 'the title copy names the region')
+        g = nil
+        b.tick()
+        eq(b.grid_on(), false, 'no grid: our tiles again')
+        same(names(vb), {'HB_Look_Title', 'HorizontalBox_3', 'HorizontalBox_4', 'HorizontalBox', 'HB_Patrner_Title',
+            'HorizontalBox_6', 'HorizontalBox_7'}, 'one row of ours, no title')
+        b.stop()
+    end,
+    grid_hides_sb_rows_and_gives_them_back = function()
+        F.reset()
+        local p = F.page({})
+        titled(p)
+        p.sb_rows[6].vis = 4 -- SelfHitTestInvisible: given back as it was.
+        local g = grid_of()
+        local b = make(p, {'presets', 'mix'}, nil, function() return g end)
+        b.tick()
+        for _, r in ipairs(p.sb_rows) do eq(r.vis, 2, r:GetFName() .. ' hidden') end
+        local vb = p.main.VerticalBox_0
+        eq(vb.children[4].vis, 0, 'our title shows') eq(vb.children[5].vis, 0, 'our row shows')
+        g = nil
+        b.tick()
+        for i, r in ipairs(p.sb_rows) do eq(r.vis, i == 6 and 4 or 0, r:GetFName() .. ' back') end
+        g = grid_of()
+        b.tick()
+        eq(p.sb_rows[2].vis, 2, 'hidden again')
+        b.stop()
+        for i, r in ipairs(p.sb_rows) do eq(r.vis, i == 6 and 4 or 0, r:GetFName() .. ' back at stop') end
+    end,
+    grid_links_stay_inside_the_grid = function()
+        F.reset()
+        local p = F.page({})
+        titled(p)
+        local before = #F.made
+        local b = make(p, {'presets', 'mix'}, nil, function() return grid_of() end)
+        b.tick()
+        local tiles, ours = {}, {}
+        for i = before + 1, #F.made do
+            local w = F.made[i]
+            tiles[#tiles + 1] = w
+            ours[w], ours[w.btn] = true, true
+        end
+        eq(#tiles, 7)
+        local n = 0
+        for _, w in ipairs(tiles) do
+            for _, h in ipairs({w, w.btn}) do
+                for _, to in pairs(h.nav) do ok(ours[to], 'a move into our tiles'); n = n + 1 end
+            end
+        end
+        ok(n > 0, 'moves set')
+        eq(tiles[1].nav[Buttons.DIR.Down], tiles[5].btn, 'Down a row of four')
+        eq(tiles[4].nav[Buttons.DIR.Down], tiles[7].btn, 'clamped on the short row')
+        eq(tiles[1].nav[Buttons.DIR.Up], nil, 'no Up into SB rows')
+        for i, s in ipairs(p.buttons) do eq(next(s.nav), nil, 'no rule on SB tile ' .. i) end
+        b.stop()
+    end,
+    grid_greys_empty_tiles = function()
+        F.reset()
+        local p = F.page({})
+        titled(p)
+        local g = grid_of({hips = true})
+        local b = make(p, {'presets', 'mix'}, nil, function() return g end)
+        local before = #F.made
+        b.tick()
+        local function opacity()
+            local out = {}
+            for _, c in ipairs(F.calls) do if c:find('^SetRenderOpacity') then out[#out + 1] = c end end
+            return out
+        end
+        same(opacity(), {'SetRenderOpacity WB_Equip_LookButton_C 0.4'})
+        eq(F.made[before + 3].opacity, 0.4, 'hips greyed')
+        F.reset()
+        g = grid_of({torso = true})
+        b.tick()
+        eq(F.count('Create'), 0, 'same ids: no build')
+        eq(F.made[before + 2].opacity, 0.4, 'torso greyed') eq(F.made[before + 3].opacity, 1, 'hips back')
+        b.stop()
+    end,
+    grid_under_finds_tiles_by_four_per_row = function()
+        F.reset()
+        local p = F.page({})
+        titled(p)
+        local b = make(p, {'presets', 'mix'}, nil, function() return grid_of() end)
+        b.tick()
+        local V = Buttons.VIEW
+        local A = {x = Buttons.AT.x * V.w, y = Buttons.AT.y * V.h, w = Buttons.AT.w * V.h}
+        local c = A.w / 2 -- SB's tile pitch: four to a row keep SB's size.
+        eq((b.under(A.x + c * 1.5, A.y + c * 1.5)), 'legs', 'tile 6')
+        eq((b.under(A.x + c * 3.5, A.y + c / 2)), 'intimate', 'tile 4')
+        eq((b.under(A.x + c * 3.5, A.y + c * 1.5)), nil, 'no eighth tile')
         b.stop()
     end,
     no_master_reads_nothing = function()
