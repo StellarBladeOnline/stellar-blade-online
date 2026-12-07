@@ -12,7 +12,9 @@
 -- asset. A failing call in put gives EVE's look back. stop (sbo off) is off under a guard. An id in the file is put on
 -- again at the first tick in the world, with the file's kept look when the body still shows the character (a Lua
 -- reload). A row with resize=true puts the real size on before anything changes and takes it off at off, stop and a row
--- without resize in its place. A put refused at the save leaves the size as it was. Then the wiring.
+-- without resize in its place. A put refused at the save leaves the size as it was. EVE's hairpin ACC_HairPin, found by
+-- its component name, is hidden under every row, hidden again by the tick when the game shows it, kept in the file's
+-- field 15 and given back as it was (shown for a file written before that field). Then the wiring.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={GetPlayer=function() return nil end}
 local Roster=require('characters.roster')
@@ -26,6 +28,7 @@ local SUIT='/Game/Art/Character/PC/CH_P_EVE_03/CH_P_EVE_03_Body.CH_P_EVE_03_Body
 -- A real EVE body PhysicsAsset path, used as a made-up override EVE has before the character goes on.
 local OWN_PHYSICS='/Game/Art/Character/PC/CH_P_EVE_01/CH_P_EVE_01_Body_Physics_ETC.CH_P_EVE_01_Body_Physics_ETC'
 local HAIRS={'SBHair','SBPonytail','SBPonytailShort'}
+local SKINNED='/Script/Engine.SkeletalMeshComponent'
 local MID_CLASS={} -- The fake /Script/Engine.MaterialInstanceDynamic class.
 
 local function obj(path)
@@ -40,8 +43,9 @@ local addresses=0
 local function component(name)
     local c=obj('/Game/Maps/World.World:PersistentLevel.EVE.'..name)
     addresses=addresses+1
-    c.addr,c.sets,c.bHiddenInGame=addresses,0,false
+    c.addr,c.sets,c.bHiddenInGame,c.name=addresses,0,false,name
     function c:GetAddress() return self.addr end
+    function c:GetFName() return self.name end
     function c:SetSkeletalMesh(m,reset) assert(reset==true); self.SkeletalMesh=m; self.sets=self.sets+1 end
     function c:SetPhysicsAsset(p,reinit) assert(reinit==true); self.PhysicsAssetOverride=p end
     function c:SetHiddenInGame(h,children) assert(children==false); self.bHiddenInGame=h end
@@ -85,6 +89,17 @@ local function world()
         eve.is_eve=true
         eve.Mesh,eve.Mesh_Face=component('CharacterMesh0'),component('Mesh_Face')
         for _,n in ipairs(HAIRS) do eve[n]=component(n) end
+        -- ACC_HairPin is no property here: wear.lua finds it among her skeletal mesh components by its name.
+        eve.pin=component('ACC_HairPin')
+        eve.addr=1000+addresses -- Each EVE her own address, as in game.
+        function eve:GetAddress() return self.addr end
+        function eve:K2_GetComponentsByClass(class)
+            assert(class==w.memory[SKINNED],'her skeletal mesh components')
+            local list={self.Mesh,self.Mesh_Face}
+            for _,n in ipairs(HAIRS) do list[#list+1]=self[n] end
+            if self.pin then list[#list+1]=self.pin end
+            return list
+        end
         eve.Mesh.SkeletalMesh,eve.Mesh_Face.SkeletalMesh=w.assets[OWN],w.assets[FACE]
         eve.SBPonytailShort.bHiddenInGame=short_hidden~=false -- EVE wears the long ponytail: the short one is hidden.
         w.eve=eve
@@ -93,7 +108,7 @@ local function world()
     w.eve_new()
     package.loaded.UEHelpers={GetPlayer=function() return w.eve end}
     -- Only what is loaded is in memory: LoadAsset brings a path in, as the pak is installed or not.
-    w.memory={}
+    w.memory={[SKINNED]=obj(SKINNED)} -- An engine class: always in memory.
     StaticFindObject=function(path) return w.memory[path] end
     w.loads=0
     -- A Blueprint's package loaded brings its generated class (<path>_C) in too.
@@ -129,6 +144,7 @@ local function own_look(w,eve,short_hidden)
     assert(path(eve.Mesh)==OWN and path(eve.Mesh_Face)==FACE,'EVE wears her own body and face')
     assert(eve.SBHair.bHiddenInGame==false and eve.SBPonytail.bHiddenInGame==false,'Her hair shows')
     assert(eve.SBPonytailShort.bHiddenInGame==(short_hidden~=false),'The short ponytail as it was')
+    assert(eve.pin==nil or eve.pin.bHiddenInGame==false,'Her hairpin shows')
 end
 local function wears(w,row,eve)
     eve=eve or w.eve
@@ -136,6 +152,7 @@ local function wears(w,row,eve)
     for _,n in ipairs(HAIRS) do
         assert(eve[n].bHiddenInGame==(n~='SBHair' or not row.hair),n..(row.hair and n=='SBHair' and ' shown' or ' hidden'))
     end
+    assert(eve.pin==nil or eve.pin.bHiddenInGame==true,"EVE's hairpin hidden under "..row.id)
 end
 local function tick(w,s) w.now=w.now+(s or 0.25); w.c.tick() end
 
@@ -147,7 +164,7 @@ wears(w,TACHY)
 assert(w.eve.Mesh.PhysicsAssetOverride==nil,'Tachy has no physics asset of her own: none set')
 -- Fields 7 to 11 (SBHair) empty for a row without hair, field 12 (material overrides) empty for none, field 13 empty
 -- while Mesh_Face shows, field 14 (SBHair's material overrides) empty for a row without hair.
-assert(w.file=='tachy\t'..OWN..'\t'..FACE..'\t\t001\t'..('\t'):rep(8),tostring(w.file))
+assert(w.file=='tachy\t'..OWN..'\t'..FACE..'\t\t001\t'..('\t'):rep(9),tostring(w.file))
 assert(w.c.worn()=='tachy')
 ok,line=w.c.status()
 assert(ok and line=='sbo character: tachy, worn',line)
@@ -175,7 +192,7 @@ ok,line=w.c.put('tachy')
 assert(ok,line)
 wears(w,TACHY)
 assert(w.eve.Mesh.PhysicsAssetOverride==w.assets[OWN_PHYSICS],"EVE's physics asset back under Tachy")
-assert(w.file=='tachy\t'..OWN..'\t'..FACE..'\t'..OWN_PHYSICS..'\t101\t'..('\t'):rep(8),tostring(w.file))
+assert(w.file=='tachy\t'..OWN..'\t'..FACE..'\t'..OWN_PHYSICS..'\t101\t'..('\t'):rep(9),tostring(w.file))
 w.c.off()
 assert(path(w.eve.Mesh)==OWN and path(w.eve.Mesh_Face)==FACE and w.eve.SBHair.bHiddenInGame==true
     and w.eve.SBPonytail.bHiddenInGame==false and w.eve.SBPonytailShort.bHiddenInGame==true,'Exactly as kept')
@@ -599,7 +616,7 @@ ok,line=w.c.put('kaya')
 assert(ok,line)
 assert(kaya_hair(w),'Kaya wears her hair on SBHair')
 local tail='\t001\t\t'..OWN_HAIR..'\t'..OWN_HAIR_ANIM..'\t'..OWN_HAIR_PHYSICS..'\t90,180,90\t0,-6,0\t\t\t0~'
-    ..OWN_HAIR_MAT..'~v:Tint:0.3,0.2,0.1,1'
+    ..OWN_HAIR_MAT..'~v:Tint:0.3,0.2,0.1,1\t' -- Field 15 empty: her hairpin showed.
 assert(w.file:sub(-#tail)==tail,'The file keeps EVE\'s hair: '..tostring(w.file))
 w.c.off()
 own_look(w)
@@ -987,12 +1004,72 @@ assert(w.eve.Mesh_Face.bHiddenInGame==false and w.file==nil)
 w=hazel_world()
 w.eve.Mesh_Face.bHiddenInGame=true
 w.c.put('hazel')
-assert(w.file:sub(-3)=='\t1\t','The file keeps the hidden Mesh_Face: '..tostring(w.file))
+assert(w.file:sub(-4)=='\t1\t\t','The file keeps the hidden Mesh_Face (field 13): '..tostring(w.file))
 w.c.put('tachy')
 assert(w.eve.Mesh_Face.bHiddenInGame==true,'Tachy keeps a Mesh_Face EVE had hidden')
 w.c=w.new()
 ok,line=w.c.off()
 assert(ok and w.eve.Mesh_Face.bHiddenInGame==true and path(w.eve.Mesh_Face)==FACE,line)
+-- EVE's hairpin (ACC_HairPin, seen in game on 2026-12-07 on Lily in SBO Xion): hidden under a row, shown again by off.
+w=world()
+ok,line=w.c.put('raven')
+assert(ok,line)
+assert(w.eve.pin.bHiddenInGame==true,'Raven wears no hairpin of EVE')
+assert(w.file:sub(-1)=='\t','Field 15 empty: the hairpin showed before')
+w.c.off()
+assert(w.eve.pin.bHiddenInGame==false,'Her hairpin back')
+-- Other code clears bHiddenInGame while she is on (the game's own show writes bVisible only): the tick hides it again,
+-- no re-put.
+w=world()
+w.c.put('tachy')
+w.eve.pin.bHiddenInGame=false
+tick(w)
+assert(w.eve.pin.bHiddenInGame==true and w.eve.Mesh.sets==1,'Hidden again by the tick, the body untouched')
+-- Hidden before (a suit the game hides it with): kept hidden, field 15 says so, off after a Lua reload keeps it hidden.
+w=world()
+w.eve.pin.bHiddenInGame=true
+w.c.put('tachy')
+assert(w.file:sub(-2)=='\t1','Field 15: the hairpin was hidden: '..tostring(w.file))
+w.c=w.new()
+tick(w)
+w.c.off()
+assert(w.eve.pin.bHiddenInGame==true,'Hidden as it was, through the file')
+-- A file written before field 15: the hairpin back shown.
+w=world()
+w.c.put('tachy')
+w.file=w.file:sub(1,-2) -- Field 15 gone.
+w.c=w.new()
+tick(w)
+w.c.off()
+assert(w.eve.pin.bHiddenInGame==false,'An older file: the hairpin shows')
+-- The find walks her components once an EVE; a new EVE is walked again.
+w=world()
+local walks,walk=0,w.eve.K2_GetComponentsByClass
+w.eve.K2_GetComponentsByClass=function(...) walks=walks+1; return walk(...) end
+w.c.put('tachy')
+tick(w)
+tick(w)
+assert(walks==1,'One walk for this EVE: '..walks)
+-- An EVE without the component: the row goes on, nothing about a hairpin fails, the miss logged once for that EVE.
+w=world()
+w.eve.pin=nil
+ok,line=w.c.put('tachy')
+assert(ok,line)
+tick(w)
+w.c.off()
+own_look(w)
+assert(count(w,"no ACC_HairPin among EVE's own components")==1,'The miss logged once')
+-- A walk that fails is tried again at the next call: the pin found once the walk works.
+w=world()
+local fail=true
+local real=w.eve.K2_GetComponentsByClass
+w.eve.K2_GetComponentsByClass=function(...) if fail then error('walk') end return real(...) end
+w.c.put('tachy')
+assert(w.eve.pin.bHiddenInGame==false,'No pin read while the walk fails')
+fail=false
+tick(w)
+assert(w.eve.pin.bHiddenInGame==true,'Found and hidden once the walk works')
+
 -- mats_text and mats_of: one asset and one dynamic instance back as they were.
 local Wear=w.Wear
 local mats={{slot=2,path='/Game/A/MI_X.MI_X'},{slot=0,dyn={parent='/Game/A/MI_P.MI_P',scalars={{'Rough',0.25}},
