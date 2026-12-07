@@ -261,7 +261,12 @@ M.sp.tick=function()
 end
 -- SP's own scripts, after the clerk: their hooks and timers stop at sbo off or with this module off.
 legacy=require('online.modes.sp.legacy.host').start({folder=M.folder,log=log,words=M.words,
-    off=function() return M.off==true or M.off_modules['online.modes.sp']~=nil end})
+    off=function() return M.off==true or M.off_modules['online.modes.sp']~=nil end,
+    -- The run sbo sp start asked has arrived: the native part's sprun line says arrived=1 (SB's warp ended).
+    arrived=function()
+        local s=require('core.enemy').parse(M.link and M.link.status(),'sprun')
+        return s~=nil and s.arrived=='1'
+    end})
 -- SP's menu each frame (not after sbo off: M.sp.tick stops it then); the page's open once the SBO menu gave the input
 -- back.
 local function menu_tick()

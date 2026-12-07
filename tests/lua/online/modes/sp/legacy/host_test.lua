@@ -4,7 +4,8 @@
 -- online/modes/sp/legacy/host.lua with the real legacy main.lua and fake UE4SS functions, in a temporary Mods folder:
 -- _G keeps its keys and UE4SS functions; SP's folder is RoguelikeMode; SP's files come from legacy/ and never from
 -- RoguelikeMode\Scripts; SP's timer runs from frame() and not while off; every callback handed to UE4SS through the
--- env stops at off; mods.txt with RoguelikeMode : 1, enabled.txt or no RoguelikeMode folder loads nothing; spnet.lua
+-- env stops at off; SP's NotifyOnNewObject watches never reach UE4SS and are polled from frame() on the game thread
+-- while SP's run is on; mods.txt with RoguelikeMode : 1, enabled.txt or no RoguelikeMode folder loads nothing; spnet.lua
 -- is a stand-in that is never available, so SP's co-op runs on sbonet.lua with SBO installed.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local say=print
@@ -70,9 +71,11 @@ math.randomseed=function() reseeded=reseeded+1 end
 
 local Host=require('online.modes.sp.legacy.host')
 local off=false
-local function start(folder)
+local function start(folder,extra)
     local logs={}
-    local legacy=Host.start({folder=folder,off=function() return off end,log=function(m) logs[#logs+1]=m end})
+    local o={folder=folder,off=function() return off end,log=function(m) logs[#logs+1]=m end}
+    for k,v in pairs(extra or {}) do o[k]=v end
+    local legacy=Host.start(o)
     return legacy,logs
 end
 local function from_sp_scripts(sp)
@@ -108,6 +111,7 @@ assert(not from_sp_scripts(sp),'read from RoguelikeMode\\Scripts: '..tostring(fr
 for _,line in ipairs(printed) do assert(not line:find('read from RoguelikeMode',1,true),line) end
 assert(reseeded==0,'SP reseeded SBO\'s random numbers')
 assert(#raw==0,'SP handed '..#raw..' callbacks to UE4SS\'s own timers')
+assert(#news==0,'SP handed '..#news..' new-object callbacks to UE4SS')
 assert(#logs==1 and logs[1]:find('loaded',1,true),table.concat(logs,' | '))
 
 -- c. A timer SP queues runs at the next frame(), not while off.
@@ -135,8 +139,6 @@ local reached={}
 local function spy(name) return function() reached[name]=(reached[name] or 0)+1 end end
 local first=#hooks+1
 env.RegisterHook('/Script/Engine.Actor:Test',spy('pre'),spy('post'))
-local new=#news+1
-env.NotifyOnNewObject('/Script/Engine.Actor',spy('new'))
 local bind=#binds+1
 env.RegisterKeyBind(Key.F12,spy('key'))
 env.RegisterKeyBind(Key.F11,{ModifierKey.CONTROL},spy('key with modifiers'))
@@ -146,7 +148,6 @@ env.RegisterLoadMapPostHook(spy('map post'))
 local function fire()
     hooks[first][2]()
     hooks[first][3]()
-    news[new][2]({})
     binds[bind][2]()
     binds[bind+1][2]()
     maps[map]()
@@ -157,7 +158,7 @@ fire()
 assert(next(reached)==nil,'reached while off: '..tostring(next(reached)))
 off=false
 fire()
-for _,name in ipairs({'pre','post','new','key','key with modifiers','map pre','map post'}) do
+for _,name in ipairs({'pre','post','key','key with modifiers','map pre','map post'}) do
     assert(reached[name]==1,name..' reached '..tostring(reached[name])..' times once on')
 end
 
@@ -222,21 +223,81 @@ legacy.frame()
 legacy.frame()
 assert(table.concat(order,' ')=='a b b','loops ran as '..table.concat(order,' '))
 
--- k. SP's UE4SS 1.3 thread gate stays as UE4SS gives it: on "Stellar Blade UE4SS 1.3" a new object made off the game
--- thread does not reach SP, as with SP alone. SBO UE4SS v4 queues such constructions and runs them later on the game
--- thread, where IsInGameThread says true: they reach SP.
-local game_thread=false
-IsInGameThread=function() return game_thread end
-local alone=start((mods('RoguelikeMode : 0')))
-assert(alone.loaded==true,tostring(alone.why))
-local got=0
-alone.env.NotifyOnNewObject('/Script/Engine.Actor',function() got=got+1 end)
-news[#news][2]({})
-assert(got==0,'an off-thread new object reached SP on UE4SS 1.3')
-game_thread=true
-news[#news][2]({})
-IsInGameThread=nil
-assert(got==1,'a new object on the game thread reached SP '..got..' times')
+-- k. SP's new-object watches inside SBO: nothing goes to UE4SS (its callbacks ran on the loader thread in SBO's Lua
+-- state); frame() lists each polled class's actors while SP's run is on and hands SP each one it has not seen. A class
+-- that is not polled is refused with a line. The first list of a run with no map load since the run was off only sets
+-- the seen list; after a map load every actor is new. A callback's error is logged and the others still run.
+local lists,listed={},{}
+local function actor(n) return {GetAddress=function() return n end,n=n} end
+local function seq(n)
+    return {SequencePlayer={IsValid=function() return true end,GetAddress=function() return n end,n=n}}
+end
+local polled,poll_logs=start((mods('RoguelikeMode : 0')),{actors=function(class,name)
+    listed[#listed+1]=name
+    return lists[class]
+end})
+assert(polled.loaded==true,tostring(polled.why))
+local pe=polled.env
+local news_before=#news
+local got={}
+local function watch(class,tag)
+    pe.NotifyOnNewObject(class,function(obj)
+        got[#got+1]=tag..obj.n
+        if obj.n==99 then error('boom') end
+    end)
+end
+-- SP's own three watches (main.lua's) stay in the list; these are the test's own, on the same classes. SP's callbacks
+-- return at once here: its run is over (rlRunOver).
+watch('/Script/SB.SBCharacter','c')
+watch('/Script/MovieScene.MovieSceneSequencePlayer','s')
+pe.NotifyOnNewObject('/Script/Engine.Actor',function() got[#got+1]='actor' end)
+assert(#news==news_before,'a watch went to UE4SS')
+local refused=0
+for _,l in ipairs(poll_logs) do if l:find('/Script/Engine.Actor is not kept',1,true) then refused=refused+1 end end
+assert(refused==1,'the unpolled class was not refused once: '..table.concat(poll_logs,' | '))
+pe.rlRunOver=true
+lists['/Script/SB.SBCharacter']={actor(1),actor(2)}
+lists['/Script/LevelSequence.LevelSequenceActor']={seq(10)}
+pe.rlLoadCount,pe.rlRunActive=5,false
+polled.frame()
+assert(#listed==0,'listed while the run is off')
+pe.rlRunActive=true -- On with no map load: what is there only sets the seen list.
+polled.frame()
+assert(#got==0,'actors already there reached SP: '..table.concat(got,' '))
+lists['/Script/SB.SBCharacter']={actor(1),actor(2),actor(3)}
+polled.frame()
+assert(table.concat(got,' ')=='c3','a new actor reached SP as '..table.concat(got,' '))
+polled.frame()
+assert(#got==1,'the same actor reached SP twice')
+pe.rlLoadCount=6 -- A map load: every actor is new.
+lists['/Script/SB.SBCharacter']={actor(1),actor(99),actor(4)}
+lists['/Script/LevelSequence.LevelSequenceActor']={seq(11),{SequencePlayer=nil}}
+polled.frame()
+assert(table.concat(got,' ')=='c3 c1 c99 c4 s11','after a map load: '..table.concat(got,' '))
+local errs=0
+for _,l in ipairs(poll_logs) do
+    if l:find("SP's new SBCharacter callback",1,true) and l:find('boom',1,true) then errs=errs+1 end
+end
+assert(errs==1,'a callback error was not logged once: '..table.concat(poll_logs,' | '))
+-- Off, then on after a map load: the run map's actors were all built while the run was on.
+pe.rlRunActive=false
+polled.frame()
+pe.rlLoadCount,pe.rlRunActive=7,true
+got={}
+lists['/Script/SB.SBCharacter']={actor(5)}
+lists['/Script/LevelSequence.LevelSequenceActor']={}
+polled.frame()
+assert(table.concat(got,' ')=='c5','the run map\'s actors: '..table.concat(got,' '))
+-- sbo off: nothing listed.
+local n_listed=#listed
+off=true
+polled.frame()
+off=false
+assert(#listed==n_listed,'listed while off')
+-- The arrival SBO reads for SP's load-in.
+local arrived=function() return true end
+local with_arrival=start((mods('RoguelikeMode : 0')),{arrived=arrived})
+assert(with_arrival.env.RL_SBO_ARRIVED==arrived,'RL_SBO_ARRIVED is not o.arrived')
 
 -- l. SP's zone events pass RL_ZONE.allowed before the one guarded call (matchmaking_scan_test): kind 2 on 88 of the
 -- effect rows SP's scripts name and the game's heal row, 13 on SP's refill and LP rows, 32 on an arena's finish row, 22

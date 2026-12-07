@@ -21,6 +21,43 @@ local SPNET={new=function()
         tick=function() return {loaded=false} end,take=function() return {} end,cmd=function() end}
 end}
 
+-- SP's NotifyOnNewObject classes. Inside SBO none is handed to UE4SS. UE4SS calls such a callback on the thread that
+-- builds the object, FAsyncLoadingThread included. SP's Lua then ran in SBO's Lua state while the game thread ran SBO's
+-- (3 crashes in UE4SS on 2026-12-06 with RoguelikeMode : 0, two with the loader thread inside UE4SS's Lua). Instead,
+-- frame() lists each class's actors on the game thread while SP's run is on. It hands SP each one it has not seen.
+-- class: the actor class listed (subclasses included), name: its short name, field: the property of that actor that is
+-- the object SP asked for (a LevelSequenceActor's SequencePlayer, a LevelSequencePlayer).
+Host.POLLED={
+    ['/Script/SB.SBCharacter']={class='/Script/SB.SBCharacter',name='SBCharacter'},
+    ['/Script/AIModule.AIController']={class='/Script/AIModule.AIController',name='AIController'},
+    ['/Script/MovieScene.MovieSceneSequencePlayer']={class='/Script/LevelSequence.LevelSequenceActor',
+        name='LevelSequenceActor',field='SequencePlayer'},
+}
+-- A poll of one class that takes longer than this (ms) is logged once a map load.
+local SLOW_MS=4
+
+-- The actors of class path (short name) in the player's world, through core/unreal.lua's class hash; nil while there is
+-- no player.
+local function actors(path,name)
+    local U=require('core.unreal')
+    local ctx=U.valid(require('UEHelpers').GetPlayer())
+    if not ctx then return nil end
+    return (U.actors_of(U.find(path),name,ctx))
+end
+-- An object's address (a plain table in tests: the table itself).
+local function key_of(obj)
+    local ok,a=pcall(function() return obj:GetAddress() end)
+    return ok and a or obj
+end
+-- The object at field of actor while valid, else nil.
+local function field_of(actor,field)
+    local ok,obj=pcall(function()
+        local v=actor[field]
+        return v~=nil and v:IsValid() and v or nil
+    end)
+    return ok and obj or nil
+end
+
 local function read(path)
     local f=path and io.open(path,'rb')
     if not f then return nil end
@@ -29,8 +66,9 @@ local function read(path)
     return text
 end
 
--- o: folder (M.folder, Mods\StellarBladeOnline), off() true while SP must pause, log(line), words() (main/base.lua's).
--- Gives {frame, loaded, why, env}.
+-- o: folder (M.folder, Mods\StellarBladeOnline), off() true while SP must pause, log(line), words() (main/base.lua's),
+-- arrived() true once the run sbo sp start asked has arrived (SB's warp ended), actors(class, name) a class's actors
+-- (tests; core/unreal.lua's class hash when nil). Gives {frame, loaded, why, env}.
 function Host.start(o)
     local legacy={frame=function() end,loaded=false}
     local function stop(why)
@@ -67,6 +105,8 @@ function Host.start(o)
     -- Inside SBO: the title menu's ShortCut slot is online/entry's, whatever SP's own SBO check reads (main.lua's
     -- rlSlotIsSbo).
     env.RL_IN_SBO=true
+    -- SP's arena load-in holds Eve on the arena floor until a run SBO started has arrived (main.lua's rlArenaLoadIn).
+    env.RL_SBO_ARRIVED=o.arrived
     -- SP's load calls math.randomseed(os.time()): that would reseed the generator every module shares. Lua 5.4 seeds it
     -- at random when it starts, so SP's numbers stay random.
     env.math=setmetatable({randomseed=function() end},{__index=math})
@@ -89,9 +129,19 @@ function Host.start(o)
     end},{__index=io})
     -- SP's UE4SS registrations, each callback behind the guard (only those this UE4SS has: SP checks their type).
     local function last(f,cb,...) return f(guard(cb),...) end
+    -- SP's new-object watches (Host.POLLED), polled by frame(): {spec, cb, seen = {key = true} or nil, load}.
+    local watched={}
     local wrap={
         RegisterHook=function(f,path,pre,post,...) return f(path,guard(pre),guard(post),...) end,
-        NotifyOnNewObject=function(f,class,cb,...) return f(class,guard(cb),...) end,
+        NotifyOnNewObject=function(_,class,cb)
+            local spec=Host.POLLED[class]
+            if not spec then
+                o.log('legacy: SP\'s NotifyOnNewObject '..tostring(class)..' is not kept: only '
+                    ..'SBCharacter, AIController and MovieSceneSequencePlayer are polled inside SBO')
+                return
+            end
+            watched[#watched+1]={spec=spec,cb=guard(cb)}
+        end,
         RegisterKeyBind=function(f,key,a,b,...)
             if b~=nil then return f(key,a,guard(b),...) end
             return f(key,guard(a),...)
@@ -136,8 +186,54 @@ function Host.start(o)
         return assert(loadfile(path,'t',env))()
     end
     legacy.env=env
+    -- SP's new-object watches, on the game thread. While SP's run is off nothing is listed (SP's callbacks return at once
+    -- then). The first list of a run: when a map load came since the run was off (SP turns the run on in its LoadMap
+    -- pre-hook, so the run map's actors were all built while it was on, as UE4SS would have called them), every actor
+    -- is new; else what is there was built before and only sets the seen list. After that, an actor is new when it was
+    -- not in the last list or when a map load came since (SP's rlLoadCount). A callback's error is logged, the rest go on.
+    local idle_load -- SP's rlLoadCount at the last frame its run was off.
+    local slow_said -- The map load whose slow poll was logged.
+    local actors_of=o.actors or actors
+    local function poll()
+        local load=env.rlLoadCount
+        if env.rlRunActive~=true then
+            idle_load=load
+            for _,w in ipairs(watched) do w.seen=nil end
+            return
+        end
+        for _,w in ipairs(watched) do
+            local t0=os.clock()
+            local ok,list=pcall(actors_of,w.spec.class,w.spec.name)
+            if not ok then
+                if slow_said~=load then slow_said=load o.log('legacy: '..w.spec.name..' unlisted: '..tostring(list)) end
+            elseif list then
+                local all=w.seen==nil and load~=idle_load or w.seen~=nil and w.load~=load
+                local quiet=w.seen==nil and not all
+                local now={}
+                for _,a in ipairs(list) do
+                    local obj=a
+                    if w.spec.field then obj=field_of(a,w.spec.field) end
+                    if obj~=nil then
+                        local k=key_of(obj)
+                        now[k]=true
+                        if not quiet and (all or not w.seen[k]) then
+                            local fine,e=pcall(w.cb,obj)
+                            if not fine then o.log('legacy: SP\'s new '..w.spec.name..' callback: '..tostring(e)) end
+                        end
+                    end
+                end
+                w.seen,w.load=now,load
+            end
+            local ms=(os.clock()-t0)*1000
+            if ms>SLOW_MS and slow_said~=load then
+                slow_said=load
+                o.log(string.format('legacy: %s poll took %.1f ms (%d listed)',w.spec.name,ms,list and #list or 0))
+            end
+        end
+    end
     legacy.frame=function()
         if off() then return end
+        poll()
         -- In the order they were added, as in UE4SS. A loop added during the pass first runs at the next frame().
         local stop={}
         for i=1,#loops do
