@@ -9,9 +9,9 @@ An install also moves an SBO older than the rename (Mods/StellarCoop) out of the
 into Mods/StellarBladeOnline where missing, then the folder is backed up and removed and its mods.txt line renamed.
 --zip writes a release zip that the same commit always gives byte for byte, with a CHANGELOG.md from the commits made
 after the last GPL-3.0 commit. The zip also carries SBO's paks of assets/sbo at the game's own paths. The paks under
-assets/ are in Git LFS and listed in assets/manifest.json. Each one is checked against its sha256 there. A Git LFS
-pointer in place of a pak stops it. --assets copies the paks of assets/ (SBO's and Survival Protocol's) into the
-game folder; --uninstall backs up and removes SBO's ones, never SP's. --pak copies the hall lobby pak of a local
+assets/ are in Git LFS and listed in assets/manifest.json, with SP's menu icons and backgrounds. Each one is checked
+against its sha256 there. A Git LFS pointer in place of a file stops it. --assets copies the files of assets/ (SBO's
+and Survival Protocol's) into the game folder; --uninstall backs up and removes SBO's ones, never SP's. --pak copies the hall lobby pak of a local
 folder into SB/Content/Paks/~mods; --uninstall backs up and removes its three files there. Other mods' files in
 ~mods stay. --realm-pak copies the realm bodies' pak zSBO_Realm_P of a local folder (tools/realm/) into ~mods/SBORealm
 the same way; --uninstall removes it too. Both are for tries on this PC: they run after --assets, so their files win.
@@ -583,7 +583,7 @@ def main(argv=None):
                       help=f'After the install, also copy {", ".join(PAK)} from DIR into SB/Content/Paks/~mods, '
                            'backing up the ones they replace')
     parser.add_argument('--assets', action='store_true',
-                        help="After the install, also copy the paks of assets/ (SBO's and Survival Protocol's, "
+                        help="After the install, also copy the paks of assets/ (SBO's and Survival Protocol's, with SP's menu icons and backgrounds, "
                              'pulled from Git LFS) into the game folder, each checked against assets/manifest.json. '
                              "The files they replace are backed up. SP's RoguelikeMode_P is not among them. Not with "
                              '--zip or --uninstall')

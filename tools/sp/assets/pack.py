@@ -4,15 +4,15 @@
 """pack.py - writes one archive with the Survival Protocol assets that SBO's online/modes/sp reads from the game
 folder: the audio pak (tools/sp/audio/build.py), SP's music, outfit and condition paks, the menu icons and
 backgrounds in ue4ss/Mods/StellarBladeOnline/SurvivalProtocol, SP's one folder inside SBO's. The archive is attached to
-each release (and Nexus) beside the mod's zip. tools/install.py --sp-assets installs it. The audio, music and outfit
-paks are also in assets/sp through Git LFS. The archive serves players and people without Git LFS. The source is a
+each release (and Nexus) beside the mod's zip. tools/install.py --sp-assets installs it. Every file of the archive but
+the stamp sbo-assets.lua is also in assets/sp through Git LFS. The archive serves players and people without Git LFS. The source is a
 local folder with the game's own paths (SB/...), such as an assets folder or a game folder (assets/sp/README.md). The
 source's icons and backgrounds may sit in SP's old folder Mods/RoguelikeMode or in Mods/StellarBladeOnline/
 SurvivalProtocol. The archive always puts them under the second.
 
   python3 -I tools/sp/assets/pack.py --version <text> --source <folder> [--out <file>] [--sevenzip <7z>]
 
---source has no default: the folder lives outside the repository, where each maintainer keeps it. The default archive is
+--source has no default. assets/sp, pulled through Git LFS, is one such folder. The default archive is
 build/SBO-SP-Assets-<version>.7z. SP's game tables pak RoguelikeMode_P stays out (PENDING): its 14 full SB tables never
 ship. SBO adds SP's rows at run time. Runs and raids still need SP's condition pak zSBO_SPConditions_P
 (tools/sp/conditions/build.py): the archive holds it in ~mods/SurvivalProtocolConditions. tools/install.py --sp-pak
@@ -177,7 +177,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--version', required=True, help='the assets version written into sbo-assets.lua')
     parser.add_argument('--source', type=Path, required=True,
-                        help='a folder with the game\'s paths (SB/...) outside the repository: assets or a game folder')
+                        help='a folder with the game\'s paths (SB/...): assets/sp, another assets folder or a game folder')
     parser.add_argument('--out', type=Path, help='the archive to write (default: build/SBO-SP-Assets-<version>.7z)')
     parser.add_argument('--sevenzip', type=Path, default=SEVENZIP, help='7-Zip (default: %(default)s)')
     args = parser.parse_args(argv)
