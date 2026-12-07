@@ -116,7 +116,7 @@ struct TitleGame {
   }
 };
 enum class TitleOp : uint8_t { quiet, lift, enter, leave, state, memory, fade, tick };
-// The camera manager's fades and the world settings' env state read into one line for the worker: on; missing without a controller or camera manager;
+// The camera manager's fades read into one line for the worker: on; missing without a controller or camera manager;
 // busy while the worker copies the last line (this read is dropped, never waited for).
 sbo::title::Answer title_fade_run() {
   using sbo::title::Answer;
@@ -128,10 +128,6 @@ sbo::title::Answer title_fade_run() {
   const uintptr_t list = at<uintptr_t>(pcm + sbo::title::kFades);
   const uint8_t *entries = game::plausible(list) ? reinterpret_cast<const uint8_t *>(list) : nullptr;
   std::string line = sbo::title::fade_line(reinterpret_cast<const uint8_t *>(pcm), entries, n);
-  const uintptr_t world = TitleGame{}.world();
-  const uintptr_t level = game::plausible(world) ? at<uintptr_t>(world + sbo::title::kLevel) : 0;
-  const uintptr_t ws = game::plausible(level) ? at<uintptr_t>(level + sbo::title::kSettings) : 0;
-  line += sbo::title::env_line(game::plausible(ws) ? reinterpret_cast<const uint8_t *>(ws) : nullptr);
   if (!title_fade_m.try_lock())
     return Answer::busy;
   title_fade_text.swap(line);
