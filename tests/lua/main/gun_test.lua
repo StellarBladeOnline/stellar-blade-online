@@ -17,10 +17,8 @@ assert(gm.hud==nil,'no hud build step')
 assert(gm.o.words().gun.reload=='RELOADING','gun mode gets the menu words')
 gm.o.notice()
 assert(said_en[#said_en]=='Gun mode: rebuilding',tostring(said_en[#said_en]))
--- A new controller reaches gun mode through wiring.lua's hook.
-local pc={}
-news['/Script/SB.SBPlayerController'](pc)
-assert(gm.controllers[#gm.controllers]==pc,'the hook passes the controller on')
+-- No new-object hook for the controller: gun mode's own tick notices a new one on the game thread (PR 41).
+assert(news['/Script/SB.SBPlayerController']==nil,'no NotifyOnNewObject for the controller')
 -- No unknown-setting line for gun mode's test lines: gun mode reads them itself.
 settings_text='gun_trace=on\ngun_zoom=toggle\ngun_g1_tag=v4n\ngun_airtrace=off\n'
 load_main(true)
