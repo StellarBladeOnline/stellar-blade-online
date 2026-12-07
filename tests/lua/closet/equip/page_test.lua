@@ -1863,6 +1863,16 @@ return run('page', {
         same(sent, {'InvenOpen', 'DimOff', 'DimOn', 'InvenClose'}, 'one close with the grid')
         eq(s.W.detail.vis, shown, 'the panel back')
     end,
+    -- Game check of 2fb4381b6: a Base Body row's preview stayed on the grid after back. Back to the grid shows the
+    -- worn look again.
+    back_to_the_grid_shows_the_worn_look = function()
+        local p, s, _, _, ST = on_button({FullOutfit = 'x'}, 'mix')
+        all_fit(s)
+        p.pad('select') grid_to(p, s, 'torso')
+        ST.shown = {{fit = 'preview'}}
+        p.pad('back') eq(p.showing_grid(), true)
+        eq(ST.shown[1].fit, 'x', 'the worn look back on the grid')
+    end,
     -- A page with no weapon module (o.weapon) opens nothing on the Weapons tile: its select is still ours, so SB's
     -- Confirm does not open its Nano Suit list on our copy; one log line.
     the_weapons_tile_with_no_weapon_module_opens_nothing = function()
@@ -6229,11 +6239,19 @@ return run('page', {
         same(s.tells, {}, 'no notice')
         -- A region page: the camera line too (Schizo 1 Dec 2026: its bottom bar was empty).
         L.kind = nil; s.W.inven.vis = 1; p.tick()
+        -- Two categories: one alone shows no Category hint (game check of 2fb4381b6).
+        s.pm.subs = function(id) return id == 'head' and {'face', 'accessories'} or {} end
         B.focus_id = 'head'; p.tick(); p.pad('select'); p.tick()
         same(shows[#shows], {{h.camera, 'None', key = 'C', id = 'camera'},
             {h.sort:format(T.en.closet.equip.sorts.sb), 'UI_FaceButton_Top', id = 'region_sort'},
             {h.sub, 'None', key = 'Left', key2 = 'Right', id = 'sub'}},
             'the camera hint, the sort and the Head page category on a region page')
+        p.pad('back'); p.tick()
+        s.pm.subs = function(id) return id == 'head' and {'face'} or {} end
+        B.focus_id = 'head'; p.tick(); p.pad('select'); p.tick()
+        same(shows[#shows], {{h.camera, 'None', key = 'C', id = 'camera'},
+            {h.sort:format(T.en.closet.equip.sorts.sb), 'UI_FaceButton_Top', id = 'region_sort'}},
+            'one category: no Category hint')
     end,
     -- In the Hair Salon, Colour & options is F (keyboard) and Y (pad, UI_FaceButton_Top / refresh): Right and the
     -- D-pad move the hairstyle grid. A right click on our tile and a click on the hint still open the options page.

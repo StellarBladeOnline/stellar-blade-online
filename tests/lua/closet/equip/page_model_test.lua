@@ -586,6 +586,7 @@ return run('page_model', {
         local rows = pm.region_rows('head', 'eyes')
         local eyes = T.en.closet.slots.Eyes
         eq(row_of(rows, 'Eyes:SB.Eyes_Own').line, eyes .. ': ' .. T.en.closet.equip.sorts.stock)
+        eq(row_of(rows, 'Eyes:SB.Eyes_Own').text, "EVE's eyes", "game check of 2fb4381b6: not 'Eyes_Own'")
         eq(row_of(rows, 'Eyes:blank').line, eyes .. ': ' .. T.en.closet.tabs.head)
         eq(row_of(rows, 'Eyes:Eyes1').line, eyes .. ': Pk', 'a pack piece: its pack')
         Fits.BY_ID, Fits.PACKS = by_id, packs

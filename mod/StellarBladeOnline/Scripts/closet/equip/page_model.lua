@@ -590,6 +590,9 @@ function PageModel.new(o)
                         -- left the list. A Mix and Match piece's row names its outfit after it (unless its name
                         -- already does); the Head page's rows keep their own names (a head pack is mostly one piece).
                         local text = tile.name or tile.outfit or tile.fit
+                        -- Game check of 2fb4381b6: EVE's own eyes (closet/head/stock.lua's EYES_ID, no SB name) read
+                        -- 'Eyes_Own'.
+                        if tile.fit == 'SB.Eyes_Own' then text = t.closet.equip.own_eyes or text end
                         if id ~= 'head' and tile.outfit and tile.outfit ~= text and not text:find(tile.outfit, 1, true) then
                             text = text .. ' · ' .. tile.outfit
                         end

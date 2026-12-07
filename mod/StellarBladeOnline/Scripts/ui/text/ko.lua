@@ -451,6 +451,8 @@ return {
             -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
             -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
             -- (plural, one) and the grid's title.
+            -- EVE's own eyes' row on the Head page (no name of SB's).
+            own_eyes="EVE의 눈",
             body_tag='%s · %s 몸',nothing_fits='이 몸에 맞는 것이 없습니다',nothing_fits_on='%s: %s',
             hidden='파츠 %d개 숨김',
             hidden_one='파츠 1개 숨김',grid_title='Mix and Match',

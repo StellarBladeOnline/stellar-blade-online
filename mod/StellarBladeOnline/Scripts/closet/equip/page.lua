@@ -1706,6 +1706,8 @@ function EquipPage.new(o)
         -- view. SB's list frame stays drawn open (e.frame) until the page closes (put_back); the grid Hides it.
         e.region,e.subs,e.sub,e.rows,e.parts_hidden,e.remounts,e.reframes,e.grid=nil,nil,nil,nil,nil,nil,nil,true
         pace.grid_show(e,true)
+        -- Game check of 2fb4381b6: a row's preview (Tifa's body) stayed on the grid until it closed: her worn look back.
+        show(worn())
         if cam.frame then cam.frame('base') end
         pace.grid_focus(e,e.at)
         return true
@@ -3565,8 +3567,13 @@ function EquipPage.new(o)
                     pace.top_said=true
                     log('equip: a region page reads the pointer for the camera at a left press or a wheel notch only')
                 end
-                -- A wheel notch the camera read is input (it scrolls a list under a still pointer).
-                if cam.wheel and (cam.wheel() or 0)~=0 then sense.at=t end
+                -- A wheel notch the camera read is input (it scrolls a list under a still pointer). Over our region
+                -- list it moves the list (region.wheel): our ListView takes no wheel of its own.
+                local notches=cam.wheel and cam.wheel() or 0
+                if notches~=0 then
+                    sense.at=t
+                    if view and not cam_on and region.wheel and not off_list() then region.wheel(notches) end
+                end
                 cam_at=t
                 sync(true) -- L3 toggles the mode in cam.tick.
             else
@@ -3773,7 +3780,8 @@ function EquipPage.new(o)
             -- Schizo's screenshot of 5 Dec 2026 showed a word hint's blank white circle where SB's own hints draw
             -- boxed letters.
             local me=not cam_on and pace.mix_view()
-            if me and #me.subs>0 then
+            -- Game check of 2fb4381b6: Skin & Shape with Shape empty showed the hint over its one tab.
+            if me and #me.subs>1 then
                 local h=((((o.words and o.words() or {}).closet or {}).equip) or {}).hints
                 if h and h.sub then
                     line=line or {}

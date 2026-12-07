@@ -1771,6 +1771,19 @@ do
         assert(row2.default==50,'A press off a slider drags nothing')
         mouse=nil
     end
+    -- Game check of 2fb4381b6: the click on the last row in view scrolled the list, and the drag took the row then under
+    -- the pointer. The drag of a click's press keeps the row the click pressed.
+    local function a_drag_keeps_the_clicked_row()
+        local p,row,_,from,y=sliders()
+        mouse={from+at_value_w()*0.5,y}
+        p.click(1)
+        mouse={from+at_value_w()*0.2,-500} -- Another row (none here) under the pointer once the list scrolled.
+        p.drag(true,1.1)
+        p.drag(true,1.2)
+        assert(row.default==20,'The clicked row dragged to 20: '..tostring(row.default))
+        p.drag(false,1.3)
+        mouse=nil
+    end
     local function a_held_direction_repeats()
         local p,row,moves=sliders()
         p.hold('right',0) -- Held when the page showed: waits for a release.
@@ -1790,6 +1803,7 @@ do
     held_repeats_speed_up()
     a_click_on_a_slider_sets_its_place()
     a_drag_moves_the_slider()
+    a_drag_keeps_the_clicked_row()
     a_held_direction_repeats()
 end
 -- Game check of 9143fd6f6: the closet's Shape page of a body with nothing to shape had no row; keeping the cursor
