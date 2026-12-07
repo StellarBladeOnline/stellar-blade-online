@@ -510,6 +510,23 @@ return run('page_model', {
         eq(body[#body].id, 'shape') eq(body[#body].action, 'shape')
         Fits.BY_ID, Fits.PACKS = {}, nil
     end,
+    -- Game check of 3e0f0c0e4: EVE's own eyes (a stock fit, no pack) read 'Eyes: ' in the detail panel. A stock
+    -- piece's line names Stock; an empty pack name never shows.
+    a_row_line_never_ends_blank = function()
+        local by_id, packs = Fits.BY_ID, Fits.PACKS
+        local pm = region_make()
+        Fits.PACKS['SB.Eyes_Own'] = {Outfit = 'Eyes_Own', Pack = '', Origin = 'original', Slot = 'Eyes', Mesh = '',
+            Whole = true, Pieces = {{Slot = 'Eyes', Name = 'Eyes_Own'}}}
+        Fits.PACKS.blank = {Outfit = 'Lenses', Pack = '', Origin = 'custom', Slot = 'Eyes', Mesh = '/Game/E.E',
+            Whole = true, Pieces = {{Slot = 'Eyes', Name = 'Lenses'}}}
+        Fits.REV = Fits.REV + 1
+        local rows = pm.region_rows('head', 'eyes')
+        local eyes = T.en.closet.slots.Eyes
+        eq(row_of(rows, 'Eyes:SB.Eyes_Own').line, eyes .. ': ' .. T.en.closet.equip.sorts.stock)
+        eq(row_of(rows, 'Eyes:blank').line, eyes .. ': ' .. T.en.closet.tabs.head)
+        eq(row_of(rows, 'Eyes:Eyes1').line, eyes .. ': Pk', 'a pack piece: its pack')
+        Fits.BY_ID, Fits.PACKS = by_id, packs
+    end,
     no_region_has_hair = function()
         local pm = region_make()
         for _, m in ipairs(Slots.MENUS) do
