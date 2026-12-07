@@ -556,7 +556,7 @@ function Flow.new(o)
             end
         end
     end
-    -- sbo off: nothing more. On the Online map EVE is shown, still held, and the stage left: she stays there.
+    -- sbo off: nothing more. On the Online map EVE is shown with her movement still off. The stage is left. She stays.
     function self.stop()
         local here=on_map()
         self.shut()
