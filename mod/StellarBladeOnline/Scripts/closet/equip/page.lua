@@ -1744,6 +1744,16 @@ function EquipPage.new(o)
             pace.grid_show(e,true)
             why('grid reshow',"SB's list frame showed over the Mix and Match grid: hidden again")
         end
+        -- Game check of 045fdbf70: SB showed its detail panel again as focus landed on the grid's first open by a click.
+        for _,h in ipairs(e.hid or EMPTY) do
+            if h.detail and U.valid(h.w) then
+                local ok,v=pcall(h.w.GetVisibility,h.w)
+                if ok and v~=HIDDEN then
+                    pcall(h.w.SetVisibility,h.w,HIDDEN)
+                    why('grid detail',"SB's detail panel showed over the Mix and Match grid: hidden again")
+                end
+            end
+        end
         pace.grid_title(buttons.focused and buttons.focused() or buttons.hovered and buttons.hovered() or nil)
     end
     -- The Body tile: the grid, on Base Body with no base body worn, else on Torso.

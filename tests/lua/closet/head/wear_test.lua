@@ -1654,6 +1654,22 @@ local tests = {
         for _, l in ipairs(w.logs) do if l:find('not worn: SB.Eyes_Own', 1, true) then count = count + 1 end end
         eq(count, 1, 'said once: ' .. table.concat(w.logs, ' / '))
     end,
+    -- Game check of 045fdbf70 (7 Dec 2026): 'head: Mesh_Face SB.Eyes_Own' about 95 times a second. The eyes part
+    -- calls nothing, so a face mesh SB set under it never held the part's mesh: each wear of the same list put it on again.
+    the_eyes_part_follows_a_face_sb_sets = function()
+        local w = world()
+        local list = {{fit = 'SB.Eyes_Own', slot = 'Eyes'}}
+        ok(w.wear(list))
+        w.eve.face.SkeletalMesh = fit_face
+        for _ = 1, 4 do ok(w.wear(list)) end
+        local n = 0
+        for _, l in ipairs(w.logs) do if l:find('head: Mesh_Face SB.Eyes_Own', 1, true) then n = n + 1 end end
+        ok(n <= 1, 'put on again at most once: ' .. table.concat(w.logs, ' / '))
+        eq(w.eve.face.SkeletalMesh, fit_face, "SB's face left")
+        w.eve.face.SkeletalMesh = jali
+        for _ = 1, 3 do ok(w.wear(list)) end
+        same(w.head.worn(), {['SB.Eyes_Own'] = 'Eyes'}, 'her own face again: the eyes worn')
+    end,
     -- Measured in game ('plan 7.0' in the restore's head frame, the hair's parts read in it): prepare reads
     -- the parts of a list's hair (read_parts) for a wear at a later frame; no other slot is read, nothing is worn.
     prepare_reads_the_hairs_parts = function()

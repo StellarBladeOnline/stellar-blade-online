@@ -448,6 +448,11 @@ function Head.new(o)
                     log("head: SB's own look of a component the closet does not wear is read again before each wear")
                 end
                 p.c,p.c_path,p.own=c,path_of(c),read(c,n)
+            elseif p.worn and p.worn.colour_only and not (keep and keep[n])
+                and (path_of(c)~=p.c_path or mesh_of(c)~=p.worn.mesh) then
+                -- Game check of 045fdbf70 (7 Dec 2026): the eyes part calls nothing, so a face SB set under it never
+                -- held its mesh and each wear put it on again (about 95 a second). It is SB's face: read again.
+                p.c,p.c_path,p.own,p.worn=c,path_of(c),read(c,n),nil
             end
         end
         -- SB's face kept from the first read that has one (no closet face on it then), for a Face: None.

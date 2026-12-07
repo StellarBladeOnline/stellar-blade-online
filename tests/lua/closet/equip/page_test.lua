@@ -1863,6 +1863,17 @@ return run('page', {
         same(sent, {'InvenOpen', 'DimOff', 'DimOn', 'InvenClose'}, 'one close with the grid')
         eq(s.W.detail.vis, shown, 'the panel back')
     end,
+    -- Game check of 045fdbf70: the grid's first open by a click showed SB's Exospine detail panel again (SB shows it
+    -- when focus lands). The grid's tick hides it again.
+    sbs_detail_shown_on_the_grid_is_hidden_again = function()
+        local p, s = on_button({}, 'mix')
+        all_fit(s)
+        local shown = s.W.detail.vis
+        p.pad('select') eq(s.W.detail.vis, 2, 'Hidden on the grid')
+        s.W.detail.vis = shown
+        s.now = s.now + 1; p.tick()
+        eq(s.W.detail.vis, 2, 'hidden again by the tick')
+    end,
     -- Game check of 2fb4381b6: a Base Body row's preview stayed on the grid after back. Back to the grid shows the
     -- worn look again.
     back_to_the_grid_shows_the_worn_look = function()
