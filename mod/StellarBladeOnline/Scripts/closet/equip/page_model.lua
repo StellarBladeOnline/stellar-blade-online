@@ -66,6 +66,13 @@ local Buttons = require('closet.equip.buttons')
 local PageModel = {PLACES = 12, CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 -'}
 
 local function byte(x) return math.floor(x * 255 + 0.5) end
+-- The first of the words that says something (a string not empty): a row's line names its outfit, else its pack.
+local function said(...)
+    for i = 1, select('#', ...) do
+        local v = select(i, ...)
+        if type(v) == 'string' and v ~= '' then return v end
+    end
+end
 local function digits(step) return math.min(3, #((('%g'):format(step or 1)):match('%.(%d+)$') or '')) end
 
 function PageModel.new(o)
@@ -505,7 +512,7 @@ function PageModel.new(o)
         end
         -- The outfit's name (Peak Form, not its folder FitBase).
         local function line(tile)
-            return t.closet.options.named:format(name, tile.outfit or tile.pack or t.closet.tabs.base)
+            return t.closet.options.named:format(name, said(tile.outfit, tile.pack, t.closet.tabs.base))
         end
         for _, list in pairs(by) do
             table.sort(list, function(a, b)
@@ -604,9 +611,10 @@ function PageModel.new(o)
                             icon = (Fits.get(tile.fit) or {}).Image, slot = tile.slot, fit = tile.fit,
                             worn = mine or nil,
                             -- The outfit's name (Battle Queen, not its folder StageFighter), its pack's when the
-                            -- outfit is the piece itself (a head pack).
-                            line = t.closet.options.named:format(name, tile.outfit ~= tile.name and tile.outfit
-                                or tile.pack or region),
+                            -- outfit is the piece itself (a head pack). Game check of 3e0f0c0e4: EVE's own eyes
+                            -- (no pack) read 'Eyes: ', blank; a stock piece reads Stock.
+                            line = t.closet.options.named:format(name, said(tile.outfit ~= tile.name and tile.outfit
+                                or nil, tile.pack, tile.display and t.closet.equip.sorts.stock, region)),
                             outfit = tile.outfit or tile.pack}
                     end
                 end
