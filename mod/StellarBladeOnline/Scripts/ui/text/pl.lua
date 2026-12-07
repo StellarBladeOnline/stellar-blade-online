@@ -507,9 +507,6 @@ return {
             save_look='Zapisz obecny wygląd',save_look_line='Zapisuje cały wygląd EVE jako nowy zestaw.',
             load='Wczytaj',overwrite='Nadpisz obecnym wyglądem',
             overwrite_ask='Nadpisać %s obecnym wyglądem?',missing='Brakujące elementy',load_failed='Ten zestaw nie został wczytany. Przyczyna jest w UE4SS.log.',
-            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
-            parts='%s · części: %d',
-            part='%s · części: %d',
             -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
             -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
             -- (plural, one) and the grid's title.

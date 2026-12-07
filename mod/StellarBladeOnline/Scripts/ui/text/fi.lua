@@ -516,9 +516,6 @@ return {
             save_look='Tallenna nykyinen ulkoasu',save_look_line='Tallentaa EVEn koko ulkoasun uudeksi esiasetukseksi.',
             load='Lataa',overwrite='Korvaa nykyisellä ulkoasulla',
             overwrite_ask='Korvataanko %s nykyisellä ulkoasulla?',missing='Puuttuvia osia',load_failed='Tätä esiasetusta ei ladattu. UE4SS.log kertoo syyn.',
-            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
-            parts='%s · %d osaa',
-            part='%s · %d osa',
             -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
             -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
             -- (plural, one) and the grid's title.
