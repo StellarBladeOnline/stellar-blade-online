@@ -113,7 +113,7 @@ Operation and cut-content features. Matrix XIII and Lily's signal keep their tes
     </td>
     <td valign="top">
       <b>Coop saves</b><br>
-      <code>StellarBladeCoop00.sav</code> to <code>04.sav</code> are copies of your own saves that the mod makes on the title screen. The shared features and Night Operation run on them only. Nothing goes back to your own saves unless you export it.<br>
+      <code>StellarBladeCoop00.sav</code> to <code>04.sav</code> are copies of your own saves that the mod makes on the title screen. The shared features, Night Operation and the challenges run on them only. Nothing goes back to your own saves unless you export it.<br>
       <sub><a href="docs/players/playing-with-a-friend.md#coop-saves">Coop saves</a></sub>
     </td>
   </tr>
@@ -125,19 +125,19 @@ Operation and cut-content features. Matrix XIII and Lily's signal keep their tes
     </td>
     <td valign="top">
       <b>Shared enemies</b> <sub>experimental</sub><br>
-      Each common enemy has one HP bar and one death in both games. Same place, same spawns and shared bosses build on them.<br>
+      Each common enemy has one HP bar and one death in both games, while both players play a coop save. Same place, same spawns and shared bosses build on them. The host's settings apply to both games.<br>
       <sub><a href="docs/fight/enemies.md">Shared enemies</a></sub>
     </td>
   </tr>
   <tr>
     <td valign="top">
       <b>Shared world</b> <sub>experimental, not tested in game yet</sub><br>
-      A door, lever, switch, crane, lift or shortcut that one player works changes in the other's game too. Loot stays each player's own.<br>
+      A door, lever, switch, crane, lift or shortcut that one player works changes in the other's game too, while both play a coop save. Loot stays each player's own.<br>
       <sub><a href="docs/world/objects.md">Shared world</a></sub>
     </td>
     <td valign="top">
       <b>Story together</b> <sub>experimental, not tested in game yet</sub><br>
-      The host's story scenes play in the guest's game too, with his choices, QTE results and skips.<br>
+      The host's story scenes play in the guest's game too, with his choices, QTE results and skips, while both play a coop save.<br>
       <sub><a href="docs/story/together.md">Story together</a></sub>
     </td>
   </tr>
@@ -185,7 +185,7 @@ Operation and cut-content features. Matrix XIII and Lily's signal keep their tes
   <tr>
     <td valign="top">
       <b>Photo hunt</b> <sub>not tested in game yet</sub><br>
-      In a Coop session on Xion, the Wasteland or the Great Desert, the host types <code>sbo photohunt start</code>. The host's game draws three photo targets from Stellar Blade's photo challenges. The first valid photo of a target that reaches the host takes its point.<br>
+      In a Coop session on Xion, the Wasteland or the Great Desert, the host types <code>sbo photohunt start</code>. The host's game draws three photo targets of its map from Stellar Blade's photo challenges. The first valid photo of a target that reaches the host takes its point.<br>
       <sub><a href="docs/online/modes/photohunt.md">Photo hunt</a></sub>
     </td>
     <td valign="top">
@@ -219,7 +219,7 @@ Operation and cut-content features. Matrix XIII and Lily's signal keep their tes
     </td>
     <td valign="top">
       <b>The Stellar Closet</b><br>
-      The game's Equipment page lets EVE wear pieces of different outfits together, slot by slot. It opens from the pause menu or <code>sbo closet menu</code>.<br>
+      The game's Equipment page lets EVE wear pieces of different outfits together, slot by slot. It opens from the pause menu, the Closet row of the SBO menu's Online tab or <code>sbo closet menu</code>. Its page records one check in game, on 2026-11-27.<br>
       <sub><a href="docs/closet/closet.md">Stellar Closet</a></sub>
     </td>
   </tr>
@@ -243,7 +243,7 @@ Operation and cut-content features. Matrix XIII and Lily's signal keep their tes
   <tr>
     <td width="50%" valign="top">
       <b>Day and night</b><br>
-      On the maps that can show it, the sun moves across the sky by one clock that every SBO player shares through UTC. One real hour is one game day. In solo, <code>daynight=off</code> gives each map Stellar Blade's own fixed light.<br>
+      On the maps that can show it, the sun moves across the sky by one clock that every SBO player shares through UTC. One real hour is one game day. In solo, <code>daynight=off</code> gives each map Stellar Blade's own fixed light. The cycle ran in game on 2026-11-18.<br>
       <sub><a href="docs/world/daynight-internals.md">Day and night</a></sub>
     </td>
     <td width="50%" valign="top">
@@ -259,7 +259,7 @@ Operation and cut-content features. Matrix XIII and Lily's signal keep their tes
       <sub><a href="docs/world/lily-signal.md">Lily's signal</a></sub>
     </td>
     <td valign="top">
-      <b>The Xion lift</b> <sub>experimental test tool</sub><br>
+      <b>The Xion lift</b> <sub>experimental test tool, not tested in game yet</sub><br>
       <code>sbo lift place</code> sets each end of a lift between Stellar Blade's Xion and SBO Xion where EVE stands, with Stellar Blade's own lift cabin. It needs a coop save and the <code>zSBO_Xion</code> test pak.<br>
       <sub><a href="docs/world/xionlift.md">Xion lift</a></sub>
     </td>
