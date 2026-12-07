@@ -34,9 +34,7 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <cstdio>
 #include <cstring>
-#include <string>
 
 namespace sbo::title {
 
@@ -85,74 +83,6 @@ constexpr uint64_t kWorld = 0x146ffef08;
 constexpr size_t kState = 0x40c, kRemain = 0x430;
 constexpr int32_t kIdle = 2, kEntered = 0, kLeaving = 1;
 constexpr uint64_t kTickMs = 100;
-
-// The camera fades, read for the probe of the creator's black on the title (sbo_title_fade). The studio enter
-// 0x1424bae50 takes the controller from kPlayer and its APlayerCameraManager at +kCamera, then pushes SB's 1 s fade
-// from black (StartCameraFadePriority 0x152c427b0, exec 0x1448d0f40). The camera update 0x144470c50 runs the
-// engine's own fade while kFadeFlags has kFadeOn: FadeAmount (+kFadeAmount) goes from FadeAlpha.X to .Y (+kFadeAlpha,
-// +4) over FadeTime (+kFadeTime), FadeTimeRemaining at +kFadeLeft; kFadeHold keeps it at the end, kFadeAuto animates
-// it. SB's fades by priority are kFadeEntry-byte FCameraFadeEntry elements at +kFades (count +kFadeCount): the amount
-// at +kEntryAmount, from and to at +kEntryFrom and +kEntryTo, the delay at +kEntryDelay, the time left at
-// +kEntryLeft, flags at +kEntryFlags (bit 0 hold, bit 1 auto). The update removes an entry with no hold once its time
-// left is 0.
-constexpr uint64_t kPlayer = 0x142321dc0; // FUN_142321dc0(): the local SBPlayerController, or null.
-constexpr size_t kCamera = 0x360;         // APlayerController::PlayerCameraManager.
-constexpr size_t kFadeFlags = 0x2a88, kFadeAmount = 0x304, kFadeAlpha = 0x29c0, kFadeTime = 0x29c8, kFadeLeft = 0x29cc;
-constexpr uint32_t kFadeOn = 0x4, kFadeHold = 0x800, kFadeAuto = 0x1000;
-constexpr size_t kFades = 0x2ab0, kFadeCount = 0x2ab8, kFadeEntry = 0x40;
-constexpr size_t kEntryAmount = 0x24, kEntryFrom = 0x28, kEntryTo = 0x2c, kEntryDelay = 0x34, kEntryLeft = 0x38,
-                 kEntryFlags = 0x3c;
-constexpr int kMaxFades = 16, kFadesSaid = 4;
-
-template <class T> T read_at(const uint8_t *p, size_t off) {
-  T v;
-  std::memcpy(&v, p + off, sizeof v);
-  return v;
-}
-// The fade line of the camera manager at pcm and its n fade entries at list (null when the list does not read).
-inline std::string fade_line(const uint8_t *pcm, const uint8_t *list, int32_t n) {
-  char b[384]; // Each piece cut at its size: a garbage float prints long.
-  const uint32_t flags = read_at<uint32_t>(pcm, kFadeFlags);
-  std::snprintf(b, sizeof b, "engine fade %s%s%s amount %.2f from %.2f to %.2f time %.2f left %.2f; ",
-                flags & kFadeOn ? "on" : "off", flags & kFadeHold ? " hold" : "", flags & kFadeAuto ? " auto" : "",
-                read_at<float>(pcm, kFadeAmount), read_at<float>(pcm, kFadeAlpha), read_at<float>(pcm, kFadeAlpha + 4),
-                read_at<float>(pcm, kFadeTime), read_at<float>(pcm, kFadeLeft));
-  std::string out = b;
-  if (n < 0 || n > kMaxFades || (n > 0 && !list)) {
-    std::snprintf(b, sizeof b, "SB fades not read (count %d)", int(n));
-    return out + b;
-  }
-  std::snprintf(b, sizeof b, "SB fades %d", int(n));
-  out += b;
-  for (int i = 0; i < n && i < kFadesSaid; ++i) {
-    const uint8_t *e = list + size_t(i) * kFadeEntry;
-    const uint32_t f = read_at<uint32_t>(e, kEntryFlags);
-    std::snprintf(b, sizeof b, "%s amount %.2f from %.2f to %.2f delay %.2f left %.2f%s%s", i ? "," : ":",
-                  read_at<float>(e, kEntryAmount), read_at<float>(e, kEntryFrom), read_at<float>(e, kEntryTo),
-                  read_at<float>(e, kEntryDelay), read_at<float>(e, kEntryLeft), f & 1 ? " hold" : "",
-                  f & 2 ? " auto" : "");
-    out += b;
-  }
-  return out;
-}
-
-// The world settings' env state, read with the fade line for the probe of the creator's black (2026-12-07). The
-// world's WorldSettings is *(*(World+kLevel)+kSettings) (GetWorldSettings 0x14469c820). SB's forced env setting:
-// the flag at +kEnvForced and the setting at +kEnvSetting (ApplySBEnvSettingDataToScene's exec 0x142660980 writes
-// them, the blend 0x1446b00a0 takes them at weight 1). The env volumes: TArray at +0x2e0, count +kEnvVolumes (the
-// blend walks it). The env active flag +kEnvActive: the per-view add 0x1446a36c0 writes the blend's answer there.
-constexpr size_t kLevel = 0x30, kSettings = 0x268, kEnvVolumes = 0x2e8, kEnvForced = 0x2f0, kEnvSetting = 0x2f8,
-                 kEnvActive = 0x1420;
-// The env line of the WorldSettings at ws (null: none).
-inline std::string env_line(const uint8_t *ws) {
-  if (!ws)
-    return "; env: no world settings";
-  char b[128];
-  std::snprintf(b, sizeof b, "; env: forced %u, setting %s, volumes %d, active %u", unsigned(ws[kEnvForced]),
-                read_at<uint64_t>(ws, kEnvSetting) ? "set" : "none", int(read_at<int32_t>(ws, kEnvVolumes)),
-                unsigned(ws[kEnvActive]));
-  return b;
-}
 
 // What the sbo_title_* exports hand Lua, as the result count. on: done (shown, entered with the view switched);
 // entering: entered, the view switch not done; busy: the studio is not at state 2; missing: no studio (or no UI

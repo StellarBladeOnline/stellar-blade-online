@@ -861,12 +861,6 @@ extern "C" __declspec(dllexport) int sbo_title_memory(void *) noexcept {
   using namespace sbo::pose;
   return int(game_pinned ? title_call(TitleOp::memory) : sbo::title::Answer::off);
 }
-// sbo_title_fade: the camera manager's fades read now, said by the worker (the creator's probe on the title); on,
-// missing, busy, or off.
-extern "C" __declspec(dllexport) int sbo_title_fade(void *) noexcept {
-  using namespace sbo::pose;
-  return int(game_pinned ? title_call(TitleOp::fade) : sbo::title::Answer::off);
-}
 
 // Called by Lua once per frame (package.loadlib(dll, "sbo_tick")), in lua_CFunction's shape: the Lua state is
 // ignored and nothing is returned to Lua. Never throws, never waits.

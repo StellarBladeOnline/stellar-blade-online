@@ -153,7 +153,6 @@
     "0x1422aa2a0": {"kind": "function", "ghidra": "FUN_1422aa2a0", "name": "kLeave", "pattern": "40 53 48 83 ec 20 48 8b 59 58 48 85 db 74 ?? 48 8b cb e8 ?? ?? ?? ?? 48 85 c0 74 ?? 48 8b c8 e8 ?? ?? ?? ?? 48 8b 4b 30 48 85 c9 74 ?? f3 0f 10 0d ?? ?? ?? ??", "mask": "xxxxxxxxxxxxxx?xxxx????xxxx?xxxx????xxxxxxxx?xxxx????"},
     "0x1422b07b0": {"kind": "function", "ghidra": "FUN_1422b07b0", "name": "kPauseTag", "pattern": "40 56 57 41 54 41 57 48 83 ec 48 45 0f b6 f8", "mask": "xxxxxxxxxxxxxxx"},
     "0x14231d150": {"kind": "function", "ghidra": "FUN_14231d150", "name": "kScanWorld", "pattern": "e8 ?? ?? ?? ?? 4c 8b 74 24 20 85 c0", "mask": "x????xxxxxxx", "ref": {"from": "0x1425cea93", "disp": 1, "end": 5, "add": 0}},
-    "0x142321dc0": {"kind": "function", "ghidra": "FUN_142321dc0: the local SBPlayerController, or null", "name": "kPlayer", "pattern": "e8 ?? ?? ?? ?? 48 8b 47 30 33 db", "mask": "x????xxxxxx", "ref": {"from": "0x1421fde1d", "disp": 1, "end": 5, "add": 0}},
     "0x142321ee0": {"kind": "function", "ghidra": "FUN_142321ee0", "name": "kController", "pattern": "48 83 ec 28 48 8b 15 ?? ?? ?? ?? 48 85 d2 74 ?? 48 89 5c 24 20", "mask": "xxxxxxx????xxxx?xxxxx"},
     "0x142324c40": {"kind": "function", "ghidra": "FUN_142324c40", "name": "kKeyDown", "pattern": "48 89 5c 24 08 57 48 83 ec 40 48 8b d9 e8 ?? ?? ?? ?? 48 85 c0", "mask": "xxxxxxxxxxxxxx????xxx"},
     "0x142325290": {"kind": "function", "ghidra": "FUN_142325290", "name": "kCascadeAt", "pattern": "48 89 74 24 10 57 48 83 ec 70 49 8b f9", "mask": "xxxxxxxxxxxxx"},
