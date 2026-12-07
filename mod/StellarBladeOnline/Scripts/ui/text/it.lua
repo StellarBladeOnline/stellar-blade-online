@@ -612,7 +612,7 @@ return {
         deletion_about='Dopo questa data, %s e tutto ciò che questo personaggio possiede online vengono cancellati '
             ..'per sempre.',
         del_key='Canc',
-        creator_wait='L\'editor del personaggio si sta ancora caricando. Si apre da solo appena è pronto.',
+        no_map='In questa installazione di SBO manca la mappa Online. Reinstalla SBO con le sue risorse.',
         creator_off='L\'editor del personaggio non può aprirsi. UE4SS.log dice perché.',
         online='Online',later='La modalità online arriverà in una prossima versione di SBO.',
         connecting='Connessione a SBO...',down='Il server di SBO non risponde. Il gioco in solitario resta aperto.',
