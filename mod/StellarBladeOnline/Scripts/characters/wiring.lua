@@ -3,8 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The characters' wiring (characters/): sbo character, which hands its words to M.characters, the wear of a
 -- characters/roster.lua row on EVE (characters/wear.lua), logging [CH] lines. It is built with the Steam link only:
--- its choice lives in sbo-character.txt and it reads the status line's theater= field. main/pass.lua runs its tick;
--- sbo off stops it. It reads the closet's worn() and sbo wear's worn() (module eve) at each call: while either is on,
+-- its choice lives in sbo-character.txt and it reads the status line's theater= field. main/pass.lua runs its tick,
+-- main/frame.lua its frame (character_frame: EVE's sword in her hair); sbo off stops it. It reads the closet's worn() and sbo wear's worn() (module eve) at each call: while either is on,
 -- the wear puts no character on. sbo character goes through characters/front.lua: a notice on screen for each
 -- answer (ui/text's characters words), and a Stellar Closet look set aside first through the closet's exports
 -- (choices, off, wear; characters/aside.lua, kept in sbo-character-closet.txt) and worn again at sbo character off.
@@ -109,12 +109,14 @@ end
 return {
 uses={'closet','eve','fight.gunmode','online.modes.race','online.mmo','online.lobby'},
 exports={'characters','character_creator','character_look','character_block','character_roster','character_take',
-    'character_title'},
+    'character_title','character_frame'},
 new=function(M)
 if M.link then
     M.characters=require('characters.wear').new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
         store=M.link.store('sbo-character.txt'),status=function() return M.link.status() end,
         closet_worn=function() return M.closet.worn() end,wear_worn=function() return M.wear.worn() end})
+    -- main/frame.lua's each frame: EVE's sword hidden in her hair under a row (characters/wear.lua's frame).
+    M.character_frame=M.characters.frame
 end
 -- sbo character stage: a row on SB's menu stage (characters/stage.lua). Its post-hook on the stage's
 -- NotifyBP_SetupTarget is registered the first time the stage is found and stays while the module is off.

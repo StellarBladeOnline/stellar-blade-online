@@ -10,8 +10,9 @@
 -- shown. Her body's AnimBP stays, so she keeps EVE's moves. Mesh_Face, SBHair, SBPonytail and SBPonytailShort are
 -- object properties of CH_P_EVE_01_Blueprint_C (its pak data, build 26123051). EVE's hairpin ACC_HairPin (the black
 -- band and the sword clip on her ponytail) is EVE's own: every row hides it in game (seen in game on 2026-12-07: Lily
--- wore it in SBO Xion). The game shows and hides it through bVisible only, which our hide outlasts. Display only:
--- nothing of the game's state is written.
+-- wore it in SBO Xion). The game shows and hides it through bVisible only, which our hide outlasts. EVE's sword folds
+-- into her hair as a hairpin while sheathed: under a row frame() hides it there each frame and shows it again once
+-- drawn (Wear.SWORD). Display only: nothing of the game's state is written.
 -- Before the first change, EVE's look (body and face paths, the body's physics asset override, its material
 -- overrides, the hidden state of each hair component, of Mesh_Face and of ACC_HairPin, SBHair's mesh, AnimBP class,
 -- physics asset override, RelativeRotation, RelativeLocation and material overrides) is kept with the id in
@@ -73,6 +74,12 @@ local function pin_of(eve,log)
     end
     return found
 end
+-- EVE's sword (Blood Edge, CH_W_Sword_01 with its AnimBP on an SBSkeletalMeshComponent the game names at run time):
+-- one component the game attaches to her body at SC_SwordingPoint while sheathed, folded as a hairpin in her hair, and
+-- at weapon while drawn (sbo closet probe 8 in game on 2026-12-07, twice in each state). It is found among her body's
+-- skeletal mesh children by those sockets, so another sword skin is found too. A find that finds none is tried again
+-- after SWORD.retry seconds.
+Wear.SWORD={sheathed='SC_SwordingPoint',drawn='weapon',retry=2}
 -- An asset by its game path: in memory, else LoadAsset (the cooked registry), else the asset registry helpers'
 -- GetAsset (an asset of SBO's own pak zSBO_Characters_P, which the cooked registry does not list: LoadAsset alone
 -- refused SBO_Kaya_Body in game on 2026-12-03). Copy of closet/dress.lua's resolve. nil when '' or not on this PC.
@@ -101,15 +108,15 @@ local function class_of(path)
     load(path:sub(1,-3))
     return valid(StaticFindObject(path)) or load(path)
 end
--- EVE's components ({body=, face=, hairs={<name>=<component>}, pin=<ACC_HairPin or nil>}), or nil with no EVE in the
--- world.
+-- EVE and her components ({eve=, body=, face=, hairs={<name>=<component>}, pin=<ACC_HairPin or nil>}), or nil with no
+-- EVE in the world.
 local function parts(log)
     local eve=U.her(valid(UE.GetPlayer()))
     local body,face=eve and valid(eve.Mesh),eve and valid(eve.Mesh_Face)
     if not (body and face) then return nil end
     local hairs={}
     for _,n in ipairs(Wear.HAIRS) do hairs[n]=valid(eve[n]) end
-    return {body=body,face=face,hairs=hairs,pin=pin_of(eve,log)}
+    return {eve=eve,body=body,face=face,hairs=hairs,pin=pin_of(eve,log)}
 end
 -- EVE's look on p: {body=, face=, physics=<path or ''>, hidden={<hair name>=bool}, hair=<read_hair of SBHair>}.
 -- The body's material overrides as the game set them for EVE's suit: some suits (the TypeB variants) are overrides on
@@ -343,6 +350,40 @@ function Wear.new(o)
     local fights,stopped,restored={},false,false
     local seen,seen_at,grace=nil,0,0 -- The body path a new EVE shows, since when; the end of the grace after a re-put.
     local mixed=false -- sbo character <name> mix: EVE's suit overrides stay on the character's body.
+    -- EVE's sword: {eve=<EVE's address>, c=<the component or false>, path=, at=<clock of a find with none>}, and
+    -- whether frame() hid it.
+    local sword,sword_hid={},false
+    local function sword_show()
+        if sword_hid and valid(sword.c) then sword.c:SetHiddenInGame(false,false) end
+        sword_hid=false
+    end
+    -- The sword on p: the kept one for this EVE while its path holds, else one walk of her skeletal mesh components.
+    local function sword_find(p)
+        local addr=U.address(p.eve)
+        if sword.eve==addr then
+            if sword.c and valid(sword.c) and path_of(sword.c)==sword.path then return end
+            if sword.c==false and clock()-sword.at<Wear.SWORD.retry then return end
+        end
+        local found
+        local body=U.address(p.body)
+        local ok=pcall(function()
+            each(p.eve:K2_GetComponentsByClass(U.find(SKINNED)),function(_,c)
+                c=not found and valid(c)
+                if not c then return end
+                local socket=text(c:GetAttachSocketName())
+                local parent=valid(c:GetAttachParent())
+                local at_sword=socket==Wear.SWORD.sheathed or socket==Wear.SWORD.drawn
+                if at_sword and parent and U.address(parent)==body then found=c end
+            end)
+        end)
+        if not ok then return end
+        -- Another EVE's sword, or none: nothing of ours is on it.
+        if sword.eve~=addr or sword.c~=found then sword_hid=false end
+        sword={eve=addr,c=found or false,path=found and path_of(found) or nil,at=clock()}
+        if not found then
+            log('no sword at '..Wear.SWORD.sheathed..' or '..Wear.SWORD.drawn..' on EVE: it stays as the game shows it')
+        end
+    end
     local function line(id,k)
         local bits={}
         for i,n in ipairs(Wear.HAIRS) do bits[i]=k.hidden[n] and '1' or '0' end
@@ -498,6 +539,7 @@ function Wear.new(o)
         local ok,why=wear(p,row)
         if not ok then mixed=was_mixed; log('put '..id..' refused: '..why); return false,why end
         stopped,fights=false,{}
+        sword_find(p)
         for _,rec in ipairs(kept.mats or {}) do
             log(string.format('%s: suit material slot %d: %s',id,rec.slot,said(rec)))
         end
@@ -509,6 +551,7 @@ function Wear.new(o)
     -- EVE's kept look back when her body still shows the character; the file goes once it is.
     function self.off()
         restore()
+        pcall(sword_show) -- Before anything else: sbo off stops frame() too.
         if not choice then return true,'No character is worn.' end
         local row=Roster.get(choice)
         local p=parts(log)
@@ -545,6 +588,7 @@ function Wear.new(o)
             if body==row.body then
                 -- The game's own show writes bVisible only. Other code that clears bHiddenInGame: hidden again.
                 if p.pin and p.pin.bHiddenInGame~=true then p.pin:SetHiddenInGame(true,false) end
+                sword_find(p)
                 return
             end
             at=nil
@@ -598,6 +642,7 @@ function Wear.new(o)
             return
         end
         local ok,e=wear(p,row)
+        if ok then sword_find(p) end
         if ok and (why=='a new EVE' or why=='sbo-character.txt') then grace=clock()+Wear.GRACE end
         if ok then log(choice..' on again ('..why..')')
         elseif choice then aside,at='outside',nil; log(choice..' not on again ('..why..'): '..tostring(e)) end
@@ -665,6 +710,23 @@ function Wear.new(o)
         return true,'sbo character: '..line
     end
     -- The id worn on EVE now, or nil.
+    -- Each frame (main/frame.lua): under a row on EVE, her sword hidden while it is at SC_SwordingPoint, shown again
+    -- the frame it is anywhere else (drawn); shown as soon as no row is on her (off, a cutscene, a body the game put
+    -- on). A sword the game hid itself is left alone. One socket read a frame while a row is on, none otherwise.
+    function self.frame()
+        if not (choice and at and not stopped) then return sword_show() end
+        local c=sword.c and valid(sword.c)
+        if not c then sword_hid=false; return end
+        local sheathed=text(c:GetAttachSocketName())==Wear.SWORD.sheathed
+        if sheathed and not sword_hid then
+            if c.bHiddenInGame==true then return end
+            c:SetHiddenInGame(true,false)
+            sword_hid=true
+        elseif not sheathed and sword_hid then
+            c:SetHiddenInGame(false,false)
+            sword_hid=false
+        end
+    end
     function self.worn() return at and choice or nil end
     return self
 end
