@@ -127,6 +127,8 @@ LoopInGameThreadWithDelay(1,function()
     ok,message=M.guarded('gun',M.gun.tick)
     if message then M.report(ok,message) end
     if M.realm_frame then M.guarded('realm',M.realm_frame) end -- The realm bodies' name tags turned to her camera.
+    -- EVE's sword hidden in her hair under a sbo character row, shown the frame it is drawn (characters/wear.lua).
+    if M.character_frame then M.guarded('characters',M.character_frame) end
     -- Survival Protocol's own scripts (online/modes/sp/legacy/): their timer queue, which does nothing while paused.
     if M.sp_frame then M.guarded('sp legacy',M.sp_frame) end
     local raced=os.clock()
