@@ -51,7 +51,7 @@
 --     grid() while the page shows the Mix and Match grid: those ids in place of shown's)}
 -- Buttons.new(o) -> {tick(), focused() -> region|nil, focus_seen(prev) -> region|nil, hovered() -> region|nil, under(x, y) -> region|nil, line,
 --     sb_hovered() -> bool, sb_tile(hover) -> SB's tile name|nil, info() -> string,
---     focus(region), forget(), stop(), grid_on() -> bool, title(text)}
+--     focus(region), forget(), stop(), grid_on() -> bool, built() -> bool, title(text)}
 -- Grid mode (Schizo 7 Dec 2026, region grid): Buttons.GRID_PER tiles to a row under our title copy, SB's own children of
 -- VerticalBox_0 Hidden (their space kept, so our rows draw where they do today) and given back by remove_all, no move
 -- into SB's tiles, an empty region's tile at Buttons.DIM opacity (still focused, hovered and clicked: the page refuses it).
@@ -1300,6 +1300,8 @@ function Buttons.new(o)
     -- the rows and buttons again (U.valid, full name, same master) before any use.
     function self.forget() end
     function self.grid_on() return gridded end
+    -- Our Exterior tiles stand (some kept, not the grid's): the page's focus back from the grid lands on one.
+    function self.built() return #kept>0 and not gridded end
     -- The title copy's text in grid mode (kept for a copy made later in the build); set only when it changed.
     function self.title(text)
         if text==title_text and title_w then return end

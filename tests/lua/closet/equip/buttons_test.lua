@@ -1238,6 +1238,22 @@ return run('buttons', {
             'HorizontalBox_6', 'HorizontalBox_7'}, 'one row of ours, no title')
         b.stop()
     end,
+    -- Review of the region grid: built() answers only while our Exterior tiles stand (the page focuses the Body
+    -- tile back from the grid then): not before a build, not in grid mode, not with no ids.
+    built_answers_only_for_standing_exterior_tiles = function()
+        F.reset()
+        local p = F.page({})
+        titled(p)
+        local g, ids = grid_of(), {'presets', 'mix'}
+        local b = make(p, ids, nil, function() return g end)
+        eq(b.built(), false, 'no build yet')
+        b.tick() eq(b.built(), false, 'grid tiles')
+        g = nil
+        b.tick() eq(b.built(), true, 'our Exterior tiles')
+        for i = #ids, 1, -1 do ids[i] = nil end
+        b.tick() eq(b.built(), false, 'no ids: no tiles')
+        b.stop()
+    end,
     grid_hides_sb_rows_and_gives_them_back = function()
         F.reset()
         local p = F.page({})
