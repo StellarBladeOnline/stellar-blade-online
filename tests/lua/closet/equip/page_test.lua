@@ -1463,6 +1463,7 @@ return run('page', {
             c.on = true; s.held = 0; p.tick()
             B.focus_id = 'torso'
             eq(p.pad('select'), true) eq(p.pad('up'), true) eq(p.key('select'), true)
+            B.hover_id = 'torso'; eq(p.click('left'), true); B.hover_id = nil
             same(R.opens, {}, 'nothing opened') eq(p.showing_grid(), true)
             c.on = false; s.held = 0; p.tick()
             p.pad('select') eq(R.opens[#R.opens], 'torso', 'out of the camera mode: Select opens')
