@@ -9,25 +9,16 @@ namespace sbo::pose {
 
 namespace {
 bool title_fault_logged = false;
-uint32_t title_repairs_said = 0, title_memory_said = 0, title_fade_said = 0;
+uint32_t title_repairs_said = 0, title_memory_said = 0;
 } // namespace
 
-// Every pass: a line for each memory read Lua asked (sbo_title_memory), each fade read (sbo_title_fade) and each repair
-// after a map change. The fault is said once.
+// Every pass: a line for each memory read Lua asked (sbo_title_memory) and each repair after a map change. The fault
+// is said once.
 void title_pass() {
   if (const uint32_t n = title_memory_seq; n != title_memory_said) {
     title_memory_said = n;
     say("title stage: memory read " + std::to_string(n) + ": working set " + std::to_string(title_memory_ws.load()) +
         " MB, private " + std::to_string(title_memory_private.load()) + " MB");
-  }
-  if (const uint32_t n = title_fade_seq; n != title_fade_said) {
-    title_fade_said = n;
-    std::string line;
-    {
-      std::lock_guard<std::mutex> hold(title_fade_m);
-      line = title_fade_text;
-    }
-    say("title stage: fade read " + std::to_string(n) + ": " + line);
   }
   if (const uint32_t n = title_repairs; n != title_repairs_said) {
     title_repairs_said = n;

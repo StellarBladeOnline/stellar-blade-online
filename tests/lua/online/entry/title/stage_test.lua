@@ -7,9 +7,7 @@
 -- creator refused before the load and off the title, then opened on a spawned stage with its volume and the title's
 -- widgets collapsed, its native asks routed to sbo_title_studio_*; the stage removed once the native part answers idle
 -- after the creator closed, or when the title is left, or at sbo off (kept while the native part still holds it); the
--- release handed back each time; the title menu collapsed and given back;
--- while the creator is open the title widgets SB shows again collapsed again (said once a class) and given back at the
--- close, one set of probe lines PROBE s after the open (a probe that does not read says why).
+-- release handed back each time; the title menu collapsed and given back.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Title=require('online.entry.title.stage')
 
@@ -29,15 +27,6 @@ local function world()
             rec(('env %s %.1f %.1f %d %d'):format(env.path:match('[^/.]+$'),at.Z,scale,priority,radius))
             return 'volume','V'
         end,
-        hold_lobby=function(kept)
-            rec('hold lobby')
-            local again=w.again or {}
-            for _,class in ipairs(again) do kept[#kept+1]=class end
-            return again
-        end,
-        probe_widgets=function() return 'W' end,probe_view=function() return 'V' end,
-        probe_world=function() error('no player controller') end,probe_studio=function(a) return 'S '..a end,
-        probe_light=function() return 'L' end,
         destroy=function(_,full) rec('destroy '..full) end}
     w.creator={
         open=function(o)
@@ -254,82 +243,4 @@ assert(n.title.loading.show('a') and n.title.loading.show('b'))
 local count=0
 for _,l in ipairs(n.log) do if l:find('has no sbo_title_loading_quiet',1,true) then count=count+1 end end
 assert(count==1,count)
-
--- The creator open: the widgets hidden said; SB's re-shown widgets collapsed again each KEEP s, said once a class,
--- given back with the rest at the close; one set of probes PROBE s after the open.
-local h=world()
-h.loaded[Title.STUDIO],h.loaded[Title.ENV]=true,true
-h.title.stage.load()
-assert(h.title.stage.open_creator(1,true,function() end))
-assert(said(h,'title: title widgets hidden: 1 (nil nil)'),h.log[#h.log])
-h.calls,h.native_calls={},{}
-h.title.tick()
-assert(#h.calls==0 and #h.native_calls==0,'Nothing before KEEP s')
-h.again={'WB_Lobby_Background_C'}
-h.t=Title.KEEP
-h.title.tick()
-h.t=2*Title.KEEP
-h.title.tick()
-assert(joined(h.calls)=='hold lobby, hold lobby',joined(h.calls))
-local count=0
-for _,l in ipairs(h.log) do
-    if l=='title: SB showed WB_Lobby_Background_C again: collapsed again' then count=count+1 end
-end
-assert(count==1,'Said once a class: '..count)
-assert(#h.native_calls==0,'No probe before PROBE s')
-h.t=Title.PROBE
-h.title.tick()
-assert(said(h,'title: probe widgets: W') and said(h,'title: probe view: V') and said(h,'title: probe stage: S studio'))
-assert(said(h,'title: probe world: not read: '))
-assert(said(h,'title: probe light: L'),'SB\'s lighting collection read with the probes')
-assert(said(h,'title: probe fade: read in the next "title stage: fade read"'))
-assert(joined(h.native_calls)=='fade',joined(h.native_calls))
-h.t,h.native_calls=Title.PROBE+10,{}
-h.title.tick()
-assert(not joined(h.native_calls):find('fade',1,true),'Probed once an open')
--- The close: the kept list (with the widget SB showed again) given back; no hold once the creator closed.
-h.shown=nil
-h.game.show_lobby=function(k) h.shown=k end
-h.answer.studio_state=8
-h.calls={}
-assert(h.title.stage.close())
-h.title.tick()
-assert(h.shown and h.shown[#h.shown]=='WB_Lobby_Background_C','Given back at the close')
-assert(not joined(h.calls):find('hold',1,true),joined(h.calls))
-assert(said(h,'title: probe step 1 (none): nothing changed'),'The first open changes nothing')
-
--- One probe step a creator open, in Title.STEPS's order; each undone at the close.
-h.game.view=function() return 'cam',{X=-304,Y=18,Z=541} end
-h.game.place=function(a,at) h.calls[#h.calls+1]=('place %s %.0f %.0f %.0f'):format(a,at.X,at.Y,at.Z) end
-h.game.hide_meshes=function(a) h.calls[#h.calls+1]='hide meshes '..a; return {'m1','m2'} end
-h.game.unhide=function(hid) h.calls[#h.calls+1]='unhide '..#hid end
-h.game.exposure=function(on,bias) h.calls[#h.calls+1]='exposure '..tostring(on)..' '..bias; return 'read back' end
-h.game.lamp=function(at,i,r) h.calls[#h.calls+1]=('lamp %.0f %d %d'):format(at.X,i,r); return 'lamp','L' end
-h.game.apply_env=function(env) h.calls[#h.calls+1]='apply '..env.path:match('[^/.]+$') end
-h.game.unapply_env=function() h.calls[#h.calls+1]='unapply' end
-local function cycle(n,want_step,want_undo)
-    h.answer.studio_state=nil
-    h.t=100*n
-    assert(h.title.stage.open_creator(1,false,function() end),'open '..n)
-    h.calls={}
-    h.t=100*n+Title.PROBE
-    h.title.tick()
-    local name=Title.STEPS[(n-1)%#Title.STEPS+1]
-    local line
-    for _,l in ipairs(h.log) do if l:find('title: probe step '..n..' ('..name..')',1,true) then line=l end end
-    assert(line,'step '..n..' said')
-    assert(joined(h.calls):find(want_step,1,true),n..': '..joined(h.calls))
-    h.calls={}
-    h.answer.studio_state=8
-    assert(h.title.stage.close())
-    h.title.tick()
-    assert(joined(h.calls):find(want_undo,1,true),n..' undo: '..joined(h.calls))
-    return line
-end
-assert(cycle(2,'place cam -1104 18 741','place cam -304 18 541'):find('to -1104 18 741',1,true))
-assert(cycle(3,'hide meshes studio','unhide 2'):find('2 meshes hidden',1,true))
-assert(cycle(4,'exposure true 3','exposure false 0'):find('read back',1,true))
-assert(cycle(5,'lamp -4 50000 3000','destroy L'))
-assert(cycle(6,'apply UIStudio_NEW_ENV','unapply'))
-assert(cycle(7,'','')=='title: probe step 7 (none): nothing changed','The cycle starts over')
 print('online_entry_title_stage_test ok')
