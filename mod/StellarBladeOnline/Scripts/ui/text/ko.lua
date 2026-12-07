@@ -524,7 +524,7 @@ return {
         restore_by='%s 전까지 복구',level_row='레벨',play_row='플레이 시간',place_row='마지막 장소',login_row='마지막 접속',
         play_about='플레이하면 이 캐릭터를 불러와 마지막 장소로 이동합니다.',deleted_row='삭제일',until_row='복구 기한',deletion='삭제',
         deletion_about='이 날짜가 지나면 %s와 이 캐릭터가 온라인에서 가진 모든 것이 영구히 지워집니다.',del_key='Del',
-        creator_wait='캐릭터 생성기를 아직 불러오는 중입니다. 준비되면 저절로 열립니다.',creator_off='캐릭터 생성기를 열 수 없습니다. 이유는 UE4SS.log에 있습니다.',
+        no_map='이 SBO 설치에 Online 맵이 없습니다. SBO를 에셋과 함께 다시 설치하세요.',creator_off='캐릭터 생성기를 열 수 없습니다. 이유는 UE4SS.log에 있습니다.',
         online='온라인',later='온라인은 이후 SBO 버전에서 열립니다.',
         connecting='SBO에 연결하는 중...',down='SBO 서버가 응답하지 않습니다. 솔로 플레이는 계속할 수 있습니다.',
         world_closed='온라인 월드가 지금은 닫혀 있습니다. 1분 뒤에 다시 시도하세요.',banned='SBO가 이 계정을 차단했습니다: %s',

@@ -102,6 +102,10 @@ std::string saves_switch(bool coop);
 // own saves or the coop copies (game/slot.h's Names::swap_online, the same compare-and-swap). Empty once switched,
 // else why not. On the pinned build, before sbo off only; the caller checks the title first.
 std::string saves_online();
+// Worker thread, the same part: the save name back from StellarBladeOnln to the player's own (coop false) or the coop
+// copies (coop true). Empty once switched, else why not. On the pinned build, after sbo off too; the caller checks the
+// title first.
+std::string saves_back(bool coop);
 // Worker thread: holds SB's newest-slot pick on the Online save (online/saves/pick_game.inc's detour) from now on, or
 // releases it unless the save name reads StellarBladeOnln. Returns the line for the log.
 std::string online_pick(bool on);
@@ -279,6 +283,14 @@ std::string ask_teamshop();
 // thread's next frame. Refused off the pinned build, after sbo off and after its latch's fault. Returns the line for
 // the log; sboxion_pass logs the game thread's answer.
 std::string ask_sboxion(const sbo::Request &request);
+// Worker thread, the Online save (online/saves/play.h): SB's in-game reload of StellarBladeOnln00.sav, only from the
+// asked zone (the Online map's), at the game thread's next frame. Refused off the pinned build, after sbo off and after
+// its latch's fault. Returns the line for the log; online_play_pass logs the game thread's answer.
+std::string ask_online_play(uint64_t zone);
+// Worker thread, the same part: SB's return to the title from the asked zone (the Online map's), refused like the reload.
+std::string ask_online_back(uint64_t zone);
+// Worker thread, the same part: the title's slot list read again (SB's 0x141cd7310) at the title, after sbo off too.
+std::string ask_online_list();
 // Worker thread, SP's run (online/modes/sp/run.h): Lua's sprun list, sprun start <tier> <stage word> (SB's save, then
 // SB's stage entry) or sprun back (SB's reload of the coop slot), at the game thread's next frame. Refused off the
 // pinned build, after sbo off and after its latch's fault. Returns the line for the log; sprun_pass logs the game
@@ -404,6 +416,7 @@ void teamshop_pass();
 // Every pass: logs each answer of SBO Xion's warp and way out (world/maps/sboxion/sboxion.h's describe) and its fault
 // once.
 void sboxion_pass();
+void online_play_pass();
 // Every pass: logs each answer of SP's run (online/modes/sp/run.h's describe), the stage list and its fault once.
 void sprun_pass();
 // Every pass: logs world tiers' fault once (fight/tiers/tiers_worker.inc).
@@ -456,8 +469,7 @@ void sky_pass();
 // SB's menu stage (characters/stage_game.inc), worker thread. Every pass: a line for each repair after a map change.
 // Its fault is said once.
 void stage_pass();
-// The Online flow's title stage (online/entry/title_game.inc), worker thread. Every pass: a line for each memory read
-// Lua asked and each repair after a map change. Its fault is said once.
+// The Online flow's loading screen (online/entry/title_game.inc), worker thread. Every pass: its fault, said once.
 void title_pass();
 // The keep (glue/tick/keep_game.inc, game/keep.h), worker thread. sbo-keep.txt's lines (core/keep.lua writes the whole
 // list each time it grows) into the keep's list; the game thread asks SB for the new ones at its next look. Returns a

@@ -384,6 +384,7 @@
 #include "fight/gunmode/nikke_rows.h"
 #include "world/maps/sboxion/sboxion_rows.h"
 #include "online/modes/sp/sp_rows.h"
+#include "online/entry/map/map_rows.h"
 #include "rows/shock.h"
 #include "online/modes/nightop/guard_text.h"
 #include "online/modes/nightop/probe.h"
@@ -391,6 +392,7 @@
 #include "online/modes/nightop/shop_ui.h"
 #include "world/teamshop/shop_ui.h"
 #include "world/maps/sboxion/sboxion.h"
+#include "online/saves/play.h"
 #include "online/modes/sp/run.h"
 #include "online/modes/sp/text.h"
 #include "fight/tiers/beat.h"
@@ -499,6 +501,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 // After fight_game_shared.inc, pilot_game_shared.inc and theater_game.inc: its game_function, FindFsb and the
 // theater's last read.
 #include "world/maps/sboxion/warp_game.inc"
+#include "online/saves/play_game.inc" // Likewise.
 #include "online/modes/sp/run_game.inc" // Likewise. Also after anim_game_shared.inc: its FStringArg.
 // After camp_text_game_shared.inc, freeze_game_shared.inc and rows_game.inc: their calls, MakeName and sp1_job.
 #include "online/modes/sp/text_game.inc"
@@ -531,6 +534,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "online/modes/nightop/nightop_worker.inc"
 #include "world/teamshop/teamshop_worker.inc"
 #include "world/maps/sboxion/warp_worker.inc" // After saves_worker_shared.inc: its saves_now.
+#include "online/saves/play_worker.inc"      // Likewise. Also after fight_worker_shared.inc: its fault_where.
 #include "online/modes/sp/run_worker.inc"      // Likewise.
 #include "fight/tiers/tiers_worker.inc"         // After fight_worker_shared.inc: its fault_where.
 #include "fight/scaling/scaling_worker.inc"     // Likewise.
@@ -824,10 +828,10 @@ extern "C" __declspec(dllexport) int sbo_stage_dress(void *) noexcept {
   return int(game_pinned ? stage_call(StageOp::dress) : sbo::stage::Answer::off);
 }
 
-// The Online flow's title stage (online/entry/title.h), each called by Lua on the game thread
-// (package.loadlib(dll, "sbo_title_studio_enter") and so on) in lua_CFunction's shape, the Lua state ignored. Lua
+// The Online flow's loading screen (online/entry/title.h), each called by Lua on the game thread
+// (package.loadlib(dll, "sbo_title_loading_quiet") and so on) in lua_CFunction's shape, the Lua state ignored. Lua
 // passes 8 arguments and gets back online/entry/title.h's Answer as the result count. Off on another build and after
-// the title stage's fault. Never throw, never wait.
+// the loading part's fault. Never throw, never wait.
 // sbo_title_loading_quiet: the game tips of each tag-Load black's widget stopped; on, missing, or off (also after
 // sbo off).
 extern "C" __declspec(dllexport) int sbo_title_loading_quiet(void *) noexcept {
@@ -840,28 +844,6 @@ extern "C" __declspec(dllexport) int sbo_title_loading_lift(void *) noexcept {
   using namespace sbo::pose;
   return int(game_pinned ? title_call(TitleOp::lift) : sbo::title::Answer::off);
 }
-// sbo_title_studio_enter: the studio's own enter at state 2; on, entering, busy, missing, or off (also after sbo
-// off).
-extern "C" __declspec(dllexport) int sbo_title_studio_enter(void *) noexcept {
-  using namespace sbo::pose;
-  return int(game_pinned ? title_call(TitleOp::enter) : sbo::title::Answer::off);
-}
-// sbo_title_studio_leave: the studio's own exit once the view switch is done; leaving, wait, idle, or off.
-extern "C" __declspec(dllexport) int sbo_title_studio_leave(void *) noexcept {
-  using namespace sbo::pose;
-  return int(game_pinned ? title_call(TitleOp::leave) : sbo::title::Answer::off);
-}
-// sbo_title_studio_state: idle, entering, on, leaving, missing, or off.
-extern "C" __declspec(dllexport) int sbo_title_studio_state(void *) noexcept {
-  using namespace sbo::pose;
-  return int(game_pinned ? title_call(TitleOp::state) : sbo::title::Answer::off);
-}
-// sbo_title_memory: the process's working set and private bytes read now, said by the worker; on, or off.
-extern "C" __declspec(dllexport) int sbo_title_memory(void *) noexcept {
-  using namespace sbo::pose;
-  return int(game_pinned ? title_call(TitleOp::memory) : sbo::title::Answer::off);
-}
-
 // Called by Lua once per frame (package.loadlib(dll, "sbo_tick")), in lua_CFunction's shape: the Lua state is
 // ignored and nothing is returned to Lua. Never throws, never waits.
 extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
@@ -936,10 +918,6 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // sbo off only while it holds it, to send SB's leave once the view switch is done.
   if (game_pinned && !stage_faulted && (!blocked || stage_holding()))
     stage_tick();
-  // The Online flow's title stage, its own latch: a pass each 100 ms while it is entered (the repair after a map
-  // change); after sbo off only while it is entered, to send the studio's exit once the view switch is done.
-  if (game_pinned && !title_faulted && (!blocked || title_holding()))
-    title_tick();
   // Enemies we run out of a shown ghost, their own latch: a pass each frame while collide is on, none after sbo off or
   // their first fault.
   if (game_pinned && !push_faulted && !blocked)
@@ -1046,6 +1024,10 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // none after sbo off or its first fault.
   if (game_pinned && !sboxion_faulted && !blocked)
     sboxion_tick();
+  // The Online save's reload from the Online map, its own latch: a request taken each frame, its guards and SB's call in
+  // that frame; after sbo off only a request not taken yet (the title's slot list); none after its first fault.
+  if (game_pinned && !oplay_faulted && (!blocked || oplay_waiting()))
+    oplay_tick();
   // SP's run (save, SB's stage entry, the way back), its own latch: a request taken each frame, then its status reads
   // and the watch of the trip; none after sbo off or its first fault.
   if (game_pinned && !sprun_faulted && !blocked)

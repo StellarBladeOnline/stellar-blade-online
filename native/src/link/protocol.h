@@ -1100,7 +1100,11 @@ inline std::string masked(std::string_view text) {
 // (that coop slot's copy written over that save of the player's, the save backed up first); for the Online save
 // (online/saves/shell.h) "saves online <map> <1-4>" (that shortcut save as the template, sbo-online.txt written into
 // it as StellarBladeOnln00.sav, the save name switched to Onln and SB's newest-slot pick held on it while the name reads
-// Onln) and "saves online off" (a write not done yet dropped, the pick released unless the name reads Onln); for the
+// Onln), "saves online play <zone FName index>" (on the Online map: sbo-online.txt written into the template kept from
+// that read, then SB's reload of the shell, only while the client stands in that zone: online/saves/play.h), "saves
+// online back <zone FName index>" (on the Online map: SB's return to the title, only from that zone; the name goes
+// back at the title: online/saves/request.h) and "saves online off" (a write not done yet dropped, the pick released
+// unless the name reads Onln); for the
 // shared quests
 // (game/quests/engine.h's Worker) "quests on|probe|record [deny <list>]" (deny: quest_deny's aliases or IDs, separated
 // by spaces or commas, at most kMaxDeny bytes), "quests off|status|replay" and "quests force <quest ID>"; for the
@@ -1139,9 +1143,9 @@ inline std::string masked(std::string_view text) {
 // lobbies (online/lobby/halls_rows.lua) "halls rows ..." and for the team shop (world/teamshop/shop.lua) "teamshop rows
 // ..." and for gun mode's rounds (fight/gunmode/nikke.lua) "nikke rows ..." and for SBO Xion
 // (world/maps/sboxion/sboxion.lua) "sboxion rows ..." and for Survival Protocol (online/modes/sp/rows/rows.lua) "sp1
-// rows ..." to "sp7 rows ..." (that batch of
+// rows ..." to "sp7 rows ..." and for the Online map (online/entry/map/map.lua) "onlinemap rows ..." (that batch of
 // online/lobby/halls_rows.h, world/teamshop/teamshop_rows.h, fight/gunmode/nikke_rows.h or
-// world/maps/sboxion/sboxion_rows.h or online/modes/sp/sp_rows.h for SB's AddRow,
+// world/maps/sboxion/sboxion_rows.h or online/modes/sp/sp_rows.h or online/entry/map/map_rows.h for SB's AddRow,
 // rows/rows_game.inc: one word for each table the batch writes, 1 to 45 of the kLionTables, in any order, each once,
 // its address in 1 to 16 hex digits and plausible; a table left out stays 0, and a batch that writes it refuses it as
 // no UDataTable; Request::batch says which). Lua finds the tables by their fixed paths, so no console argument reaches
@@ -1209,13 +1213,14 @@ constexpr const char *kShortcutMaps[4] = {"B07", "F02", "G03", "Matrix_XI"};
 // The words of the rows requests, one a batch of a module's row header (rows/rows.h names each one's: kLion, kGardener,
 // kTendril, kBolt, kMxiii, kShop, kSignal, kMxspawn, kMxenv, kMxupper, kMxmiddle, kMxlower, kMxnames, kMxlily,
 // kMxrecords, kHalls, kTeamshop, kNikke, kSboxion, then Survival Protocol's kSp1 to kSp7 of
-// online/modes/sp/sp_rows.h), in Request::batch's order.
-constexpr size_t kRowWordCount = 26;
+// online/modes/sp/sp_rows.h, then the Online map's kOnlinemap of online/entry/map/map_rows.h), in Request::batch's
+// order.
+constexpr size_t kRowWordCount = 27;
 constexpr const char *kRowWords[kRowWordCount] = {"lion",   "gardener", "tendril", "bolt",    "mxiii",    "shop",
                                                   "signal", "mxspawn",  "mxenv",   "mxupper", "mxmiddle", "mxlower",
                                                   "mxnames", "mxlily", "mxrecords", "halls", "teamshop",
                                                   "nikke",  "sboxion", "sp1", "sp2", "sp3", "sp4", "sp5",
-                                                  "sp6",    "sp7"};
+                                                  "sp6",    "sp7", "onlinemap"};
 // The tables the rows of every batch go into (rows/rows.h's Table, in this order), as their assets are named.
 constexpr size_t kLionTableCount = 45;
 constexpr const char *kLionTables[kLionTableCount] = {
@@ -1254,7 +1259,7 @@ enum class PilotAsk : uint8_t { probe, on, off, status, test, target, exec, bsta
 // out of the game's manager too; its root, speed and Velocity driven from the stream too; the owner's Shows replayed
 // too (all of it, the default).
 enum class PilotTest : uint8_t { freeze, cmc, drive, replay };
-enum class SavesAsk { none, probe, convert, coop, main, refresh, export_, online, online_off };
+enum class SavesAsk { none, probe, convert, coop, main, refresh, export_, online, online_off, online_play, online_back };
 enum class Quests { none, on, off, status, probe, record, replay, force };
 enum class WorldAsk : uint8_t { on, off, status };
 enum class BikeAsk : uint8_t { load, free, gate_on, gate_off };
@@ -1731,6 +1736,11 @@ inline Request parse_request(std::string text) {
     r.off = text.size() > 6;
   } else if (text == "saves online off") {
     r.command = Command::saves, r.saves = SavesAsk::online_off;
+  } else if (uint64_t index = 0; split(text, f, 4, nullptr) && f[0] == "saves" && f[1] == "online" &&
+                                 (f[2] == "play" || f[2] == "back") && number(f[3], index) && index &&
+                                 index <= UINT32_MAX) {
+    r.command = Command::saves, r.saves = f[2] == "play" ? SavesAsk::online_play : SavesAsk::online_back;
+    r.index = static_cast<uint32_t>(index);
   } else if (split(text, f, 4, nullptr) && f[0] == "saves" && f[1] == "online") {
     const auto map = std::find(std::begin(kShortcutMaps), std::end(kShortcutMaps), std::string_view(f[2]));
     if (map != std::end(kShortcutMaps) && f[3].size() == 1 && f[3][0] >= '1' && f[3][0] <= '4') {

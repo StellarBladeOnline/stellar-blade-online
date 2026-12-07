@@ -22,18 +22,21 @@
 -- characters/arrival.lua opens the creator at the first Online arrival with no character stored, fills or follows the
 -- server's row, all from the tick. M.character_take(id) gives it the character of the slot played on the title. M.character_look() is the worn row's look (0 for EVE): the tick gives it to the
 -- realm (online.mmo's realm.look) at its first tick, then at each change.
--- M.character_title opens the same creator screen on the title (online.entry's title stage, the Online flow's empty
--- slot): a second model in title mode (characters/ui/creator.lua's o.title) behind the one screen, the stage handed
--- to the flow's ask (characters/stage.lua's title). Its open(o) takes o.slot, o.first_time, o.ask(which) (the flow's
--- title stage: enter, leave, state), o.done(result or nil) and optional o.name_state() and o.name_check(text) for
--- the SBO ID (M.realm's when left out). Its close() closes it with nothing saved, release() gives the stage back to
--- the DLL's own once the flow saw it left, is_open() tells.
+-- M.character_title opens the same creator screen for the Online flow's empty slot on the Online map (online.entry's
+-- flow, which owns SB's menu stage there): a second model in title mode (characters/ui/creator.lua's o.title) behind
+-- the one screen, on the DLL's own stage. Its open(o) takes o.slot, o.first_time, o.where() (ok, why: its guard; the
+-- title alone without it), o.keep (a close leaves the stage entered for the flow's list), o.done(result or nil) and
+-- optional o.name_state() and o.name_check(text) for the SBO ID (M.realm's when left out). Its close() closes it with
+-- nothing saved, is_open() tells. A title model left active gives way to the in-game one at the next open. enter(),
+-- leave() and state() are the DLL's own stage calls (characters/stage.lua's enter, close and state: SB's HUD hidden,
+-- the stage EVE dressed). hold(f): while f() is true no in-game creator opens and the arrival wears nothing (one guard
+-- of the in-game model, which the arrival's checks read too), so the flow alone owns the stage on its map.
 -- A refused open says one of ui/text's characters.creator notices (notice): no_stage when the map has no menu stage,
 -- busy when the stage is taken, later for every other reason. The arrival says only no_stage. The English reason
 -- stays in the log.
 local Roster=require('characters.roster')
 local Stage=require('characters.stage')
-local made={} -- new's stage and front, for the build step.
+local made={} -- new's stage and front, for the build step; held: character_title.hold's f.
 local NEAR=3000 -- cm: an engaged enemy that near is a fight (the old closet menu's Menu.NEAR).
 -- characters' copy of closet/wiring.lua's busy_of.
 -- SBO's own state that holds EVE's body or her rig, read at each call: its key, then the console's words. An off
@@ -66,6 +69,7 @@ local function guards(M)
         return ok and e or nil
     end
     return {
+        function() return not (made.held and made.held()),'the Online flow holds the menu stage' end,
         function() return M.hud_shown==true,'the character creator opens in the game world only' end,
         function() return eve()~=nil,'EVE is not in the world yet' end,
         function()
@@ -196,13 +200,18 @@ creator=function(M,Ui)
     local Creator=require('characters.ui.creator')
     local title=nil -- The title's open(o) while it is asked.
     local function realm(k) return function(...) return M.realm[k](...) end end
+    local opening=false -- M.character_title.open runs: the proxy opens the title model.
     local tmodel=Creator.new({title=true,
-        guards={function() return M.at_title==true,'the title was left' end},
+        guards={function()
+            if title and title.where then return title.where() end
+            return M.at_title==true,'the title was left'
+        end},
         signed=function() return true end,
         name_state=function() return (title and title.name_state or realm('name_state'))() end,
         name_check=function(text) return (title and title.name_check or realm('name_check'))(text) end,
         known=function(id) return id=='eve' or Roster.get(id)~=nil end,
-        show=stage.show,restore=stage.off,leave=stage.leave,
+        show=stage.show,restore=stage.off,
+        leave=function() if not (title and title.keep) then return stage.leave() end end,
         done=function(result)
             local t=title
             if t and t.done then t.done(result) end
@@ -221,8 +230,10 @@ creator=function(M,Ui)
         show=stage.show,restore=stage.off,leave=stage.leave})
     -- The screen's model: the in-game one, or the title's while the title opened it.
     local active=model
+    -- A title model left active by a closed creator gives way to the in-game one at the next open.
     local proxy=setmetatable({open=function(tab,at)
-        if active==tmodel then return tmodel.open(1,'eve',title.slot,title.first_time==true) end
+        if active==tmodel and opening then return tmodel.open(1,'eve',title.slot,title.first_time==true) end
+        if active==tmodel then title,active=nil,model end
         return model.open(tab,at)
     end},{__index=function(_,k) return active[k] end})
     M.character_creator=require('characters.ui.creator_view').new({kit=M.kit,model=proxy,words=M.words,log=log,
@@ -235,23 +246,19 @@ creator=function(M,Ui)
     M.character_title={
         open=function(o)
             if view.is_open() then return false,'the character creator is open' end
-            if not stage.title(o.ask) then return false,'the menu stage is still leaving' end
-            title,active=o,tmodel
-            local ok,why=view.open(1)
-            if not ok then
-                title,active=nil,model
-                stage.title(nil)
-            end
+            title,active,opening=o,tmodel,true
+            local ran,ok,why=pcall(view.open,1)
+            opening=false
+            if not ran then ok,why=false,tostring(ok) end
+            if not ok then title,active=nil,model end
             return ok,why
         end,
         close=function() if active==tmodel and view.is_open() then view.close() end end,
-        release=function()
-            if active==tmodel and view.is_open() then return false end
-            title,active=nil,model
-            stage.title(nil)
-            return true
-        end,
-        is_open=function() return active==tmodel and view.is_open() end}
+        is_open=function() return active==tmodel and view.is_open() end,
+        enter=function() return stage.enter() end,
+        leave=function() return stage.close() end,
+        state=function() return stage.state() end,
+        hold=function(f) made.held=f end}
     -- The Online page's Characters block (main/input.lua lists it): the stored pick's name, EVE when none is stored.
     -- Its press answers a function that ui/kit/online_page.lua runs once SB's menu closed: the creator on its
     -- Character tab. A refused open says its notice on screen.
