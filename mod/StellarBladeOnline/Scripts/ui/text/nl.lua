@@ -519,14 +519,14 @@ return {
             -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
             -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
             -- (plural, one) and the grid's title.
-            body_tag='%s · %s-lichaam',nothing_fits='Niets past bij dit lichaam',
+            body_tag='%s · %s-lichaam',nothing_fits='Niets past bij dit lichaam',nothing_fits_on='%s: %s',
             hidden='%d onderdelen verborgen: ze passen niet bij dit lichaam',
             hidden_one='1 onderdeel verborgen: het past niet bij dit lichaam',grid_title='Mix and Match',
             no_base='Geen basislichaam',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='Wapens',blood_edge='Blood Edge',
             tiles={title='Garderobe',presets='Sla de hele look van EVE op en laad hem.',head='Wijzig het gezicht, de ogen, piercings en accessoires van EVE op elk lichaam.',weapons='Kies het zwaard van EVE: Blood Edge of een geïnstalleerde wapenmod.',mix='Draag losse items van verschillende outfits samen. In bèta.'},
-            hints={tab='Gebied',sub='Categorie',colour='Kleur en opties',colour_short='Aanpassen',camera='Camera/Belichting',pan='Schuif/Hoogte',light='Licht',bright='Helderheid',reset='Herstellen',leave='Verlaten',sort='Sorteren: %s',
+            hints={sub='Categorie',colour='Kleur en opties',colour_short='Aanpassen',camera='Camera/Belichting',pan='Schuif/Hoogte',light='Licht',bright='Helderheid',reset='Herstellen',leave='Verlaten',sort='Sorteren: %s',
                 zoom='Zoom',rotate='Draai',bright_hold='Vasthouden + trekkers: Helderheid',move='Licht verplaatsen',
                 save_preset='Voorkeuze opslaan',preset_saved='%s opgeslagen',
                 fav='Favoriet',preview='Voorbeeld maken',snap='Foto maken',cancel='Annuleren',select='Selecteren',back='Terug',

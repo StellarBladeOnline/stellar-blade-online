@@ -527,14 +527,14 @@ return {
             -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
             -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
             -- (plural, one) and the grid's title.
-            body_tag='%s · corps %s',nothing_fits='Rien ne va sur ce corps',
+            body_tag='%s · corps %s',nothing_fits='Rien ne va sur ce corps',nothing_fits_on='%s : %s',
             hidden='%d pièces masquées : elles ne vont pas sur ce corps',
             hidden_one='1 pièce masquée : elle ne va pas sur ce corps',grid_title='Mix and Match',
             no_base='Aucun corps de base',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='Armes',blood_edge='Blood Edge',
             tiles={title='Garde-robe',presets="Enregistre et charge toute l'apparence d'EVE.",head="Change le visage, les yeux, les piercings et les accessoires d'EVE sur n'importe quel corps.",weapons="Choisis l'épée d'EVE : Blood Edge ou un mod d'arme installé.",mix='Porte ensemble des pièces de tenues différentes. En bêta.'},
-            hints={tab='Zone',sub='Catégorie',colour='Couleur et options',colour_short='Personnaliser',camera='Caméra/Éclairage',pan='Bouger/Hauteur',light='Lumière',bright='Luminosité',reset='Réinitialiser',leave='Quitter',sort='Tri : %s',
+            hints={sub='Catégorie',colour='Couleur et options',colour_short='Personnaliser',camera='Caméra/Éclairage',pan='Bouger/Hauteur',light='Lumière',bright='Luminosité',reset='Réinitialiser',leave='Quitter',sort='Tri : %s',
                 zoom='Zoom',rotate='Pivoter',bright_hold='Maintenir + gâchettes : Luminosité',move='Déplacer la lumière',
                 save_preset='Enregistrer un préréglage',preset_saved='%s enregistré',
                 fav='Favori',preview='Créer un aperçu',snap='Prendre la photo',cancel='Annuler',select='Sélectionner',back='Retour',

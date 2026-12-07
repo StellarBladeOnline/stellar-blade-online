@@ -506,14 +506,14 @@ return {
             -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
             -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
             -- (plural, one) and the grid's title.
-            body_tag='%s · %s-kropp',nothing_fits='Inget passar den här kroppen',
+            body_tag='%s · %s-kropp',nothing_fits='Inget passar den här kroppen',nothing_fits_on='%s: %s',
             hidden='%d delar dolda: de passar inte den här kroppen',
             hidden_one='1 del dold: den passar inte den här kroppen',grid_title='Mix and Match',
             no_base='Ingen baskropp',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='Vapen',blood_edge='Blood Edge',
             tiles={title='Garderob',presets='Spara och läs in hela EVEs utseende.',head='Byt EVEs ansikte, ögon, piercingar och accessoarer på vilken kropp som helst.',weapons='Välj EVEs svärd: Blood Edge eller en installerad vapenmod.',mix='Bär enskilda plagg från olika outfits ihop. I beta.'},
-            hints={tab='Område',sub='Kategori',colour='Färg och alternativ',colour_short='Anpassa',camera='Kamera/Ljus',pan='Panorera/Höjd',light='Ljus',bright='Ljusstyrka',reset='Återställ',leave='Lämna',sort='Sortering: %s',
+            hints={sub='Kategori',colour='Färg och alternativ',colour_short='Anpassa',camera='Kamera/Ljus',pan='Panorera/Höjd',light='Ljus',bright='Ljusstyrka',reset='Återställ',leave='Lämna',sort='Sortering: %s',
                 zoom='Zoom',rotate='Rotera',bright_hold='Håll + avtryckare: Ljusstyrka',move='Flytta ljus',
                 save_preset='Spara förval',preset_saved='%s sparat',
                 fav='Favorit',preview='Skapa förhandsvisning',snap='Ta bild',cancel='Avbryt',select='Välj',back='Tillbaka',

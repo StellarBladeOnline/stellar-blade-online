@@ -443,6 +443,26 @@ local tests = {
         Fits.use(nil)
         ok(good, why)
     end,
+    -- The region grid's any-fit (Schizo 7 Dec 2026): sub keeps only that subcategory's pieces, a piece's own Sub
+    -- when it is in the set subs, else its slot's (Slots.sub).
+    any_filters_by_sub = function()
+        Fits.use({
+            pf = sidecar_item('pf', {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Pieces = {
+                {Slot = 'NippleL', Key = 'hoops', Name = 'Hoops', Materials = {18}}}}),
+            bq = sidecar_item('bq', {Body = 'peakform', Role = 'parts', Pieces = {
+                {Slot = 'Chest', Name = 'Top', Materials = {37}, Sub = 'swim'}}})})
+        local good, why = pcall(function()
+            local m, look = new(), {{fit = 'pf', slots = {'BaseBody'}}}
+            eq(m.any({'Chest', 'Cape', 'NippleL'}, look), true, 'no sub: any piece')
+            eq(m.any({'Chest', 'Cape'}, look, 'piercings'), false, 'no piercing in Chest or Cape')
+            eq(m.any({'Chest', 'NippleL'}, look, 'piercings'), true, "the body's own hoops")
+            eq(m.any({'Chest'}, look, 'clothing'), true, "Sub not in subs: the slot's clothing")
+            eq(m.any({'Chest'}, look, 'clothing', {swim = true}), false, 'its own Sub set: not clothing')
+            eq(m.any({'Chest'}, look, 'swim', {swim = true}), true, 'its own Sub')
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
     -- The tiles are kept until the catalogue changes: a fit changed in place (a variant pick) counts in Fits.REV.
     tiles_follow_a_change_counted_by_rev = function()
         with_peakform(function()

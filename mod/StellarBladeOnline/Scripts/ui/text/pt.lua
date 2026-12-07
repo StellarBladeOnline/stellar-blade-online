@@ -522,14 +522,14 @@ return {
             -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
             -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
             -- (plural, one) and the grid's title.
-            body_tag='%s · corpo %s',nothing_fits='Nada serve neste corpo',
+            body_tag='%s · corpo %s',nothing_fits='Nada serve neste corpo',nothing_fits_on='%s: %s',
             hidden='%d peças ocultas: não servem neste corpo',
             hidden_one='1 peça oculta: não serve neste corpo',grid_title='Mix and Match',
             no_base='Sem corpo base',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='Armas',blood_edge='Blood Edge',
             tiles={title='Guarda-roupa',presets='Guarda e carrega o visual completo de EVE.',head='Muda o rosto, os olhos, os piercings e os acessórios de EVE em qualquer corpo.',weapons='Escolhe a espada de EVE: Blood Edge ou um mod de arma instalado.',mix='Combina peças soltas de roupas diferentes. Em beta.'},
-            hints={tab='Região',sub='Categoria',colour='Cor e opções',colour_short='Personalizar',camera='Câmara/Iluminação',pan='Mover/Altura',light='Luz',bright='Brilho',reset='Repor',leave='Sair',sort='Ordem: %s',
+            hints={sub='Categoria',colour='Cor e opções',colour_short='Personalizar',camera='Câmara/Iluminação',pan='Mover/Altura',light='Luz',bright='Brilho',reset='Repor',leave='Sair',sort='Ordem: %s',
                 zoom='Zoom',rotate='Rodar',bright_hold='Manter + gatilhos: Brilho',move='Mover luz',
                 save_preset='Guardar predefinição',preset_saved='%s guardada',
                 fav='Favorito',preview='Criar pré-visualização',snap='Tirar fotografia',cancel='Cancelar',select='Selecionar',back='Voltar',

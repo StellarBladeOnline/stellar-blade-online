@@ -1422,11 +1422,50 @@ return run('page', {
             eq(hips.empty, true, 'nothing on hips')
             B.focus_id = 'hips'; eq(p.pad('select'), true)
             same(R.opens, {}) eq(p.showing_grid(), true)
-            ok(B.titled:find(T.en.closet.equip.nothing_fits, 1, true), 'the title says why: ' .. tostring(B.titled))
+            local E = T.en.closet.equip
+            eq(B.titled, E.nothing_fits_on:format(T.en.closet.tabs.hips, E.nothing_fits), 'the title says why')
             s.now = s.now + 1
             B.focus_id, B.hover_id = nil, 'hips'; eq(p.click('left'), true)
             same(R.opens, {}, 'a click opens nothing') eq(p.showing_grid(), true)
             B.hover_id = 'torso'; eq(p.click('left'), true) eq(R.opens[#R.opens], 'torso', 'a click on a filled tile')
+        end)
+    end,
+    -- Review of the region grid: with a base body worn the grid opens on Torso.
+    the_grid_opens_on_torso_with_a_base_body = function()
+        with_more(function()
+            local p, _, _, _, _, B = on_button({BaseBody = 'sk'}, 'mix')
+            p.pad('select')
+            eq(p.showing_grid(), true) eq(B.focuses[#B.focuses], 'torso', 'a base body worn: Torso focused')
+        end)
+    end,
+    -- Review of the region grid: the title copy is set again only when the tile or its empty state changes.
+    the_grid_title_is_set_on_a_change_only = function()
+        with_more(function()
+            local p, s, _, _, _, B = on_button({}, 'mix')
+            local n, title = 0, B.title
+            B.title = function(t) n = n + 1; title(t) end
+            p.pad('select')
+            B.focus_id = 'torso'; s.now = s.now + 1; p.tick()
+            local once = n
+            s.now = s.now + 1; p.tick() s.now = s.now + 1; p.tick()
+            eq(n, once, 'the same tile: not set again')
+            B.focus_id = 'arms'; s.now = s.now + 1; p.tick()
+            eq(n, once + 1, 'another tile') eq(B.titled, T.en.closet.tabs.arms)
+        end)
+    end,
+    -- Review of the region grid: in the camera mode the camera owns the input: Select and the moves open nothing.
+    camera_mode_on_the_grid_opens_nothing = function()
+        with_more(function()
+            local c = fake_cam()
+            local p, s, _, _, _, B, R = on_button({}, 'mix', {cam = c})
+            all_fit(s)
+            p.pad('select')
+            c.on = true; s.held = 0; p.tick()
+            B.focus_id = 'torso'
+            eq(p.pad('select'), true) eq(p.pad('up'), true) eq(p.key('select'), true)
+            same(R.opens, {}, 'nothing opened') eq(p.showing_grid(), true)
+            c.on = false; s.held = 0; p.tick()
+            p.pad('select') eq(R.opens[#R.opens], 'torso', 'out of the camera mode: Select opens')
         end)
     end,
     -- Schizo 7 Dec 2026 (region grid): LT and RT (Z), C and the old Region hint step no region; C is the camera's.

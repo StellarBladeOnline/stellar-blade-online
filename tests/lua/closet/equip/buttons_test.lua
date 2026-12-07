@@ -1324,6 +1324,21 @@ return run('buttons', {
         eq((b.under(A.x + c / 2, A.y - 2)), nil, 'the title row')
         b.stop()
     end,
+    -- Review of 0e8bbb9da: the rows sit lower only under a title copy that was made; with none (no Comrades title
+    -- to copy) the grid's first row is at SB's own place.
+    grid_under_without_a_title_copy = function()
+        F.reset()
+        local p = F.page({})
+        p.comrades.GetClass = function() return nil end -- No copy made.
+        local b, spy = make(p, {'presets', 'mix'}, nil, function() return grid_of() end)
+        b.tick()
+        ok(table.concat(spy.logs, ' '):find('no title', 1, true), 'no title copy')
+        local V = Buttons.VIEW
+        local A = {x = Buttons.AT.x * V.w, y = Buttons.AT.y * V.h, w = Buttons.AT.w * V.h}
+        local c = A.w / 2
+        eq((b.under(A.x + c / 2, A.y + c * 0.1)), 'base', 'tile 1 at the top, no title row above it')
+        b.stop()
+    end,
     no_master_reads_nothing = function()
         F.reset()
         local b = Buttons.new({master = function() return nil end, shown = function() error('read') end})

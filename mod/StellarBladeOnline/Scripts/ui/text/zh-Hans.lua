@@ -419,14 +419,14 @@ return {
             -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
             -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
             -- (plural, one) and the grid's title.
-            body_tag='%s · %s 身体',nothing_fits='没有适合此身体的部件',
+            body_tag='%s · %s 身体',nothing_fits='没有适合此身体的部件',nothing_fits_on='%s：%s',
             hidden='已隐藏 %d 个部件：不适合此身体',
             hidden_one='已隐藏 1 个部件：不适合此身体',grid_title='Mix and Match',
             no_base='无基础身体',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='武器',blood_edge='Blood Edge',
             tiles={title='衣橱',presets='保存并读取 EVE 的完整造型。',head='在任何身体上更换 EVE 的脸部、眼睛、穿孔和配饰。',weapons='选择 EVE 的剑：Blood Edge 或已安装的武器模组。',mix='把不同服装的单件搭配在一起。测试版。'},
-            hints={tab='部位',sub='类别',colour='颜色和选项',colour_short='自定义',camera='相机/灯光',pan='平移/高度',light='灯光',bright='亮度',reset='重置',leave='退出',sort='排序：%s',
+            hints={sub='类别',colour='颜色和选项',colour_short='自定义',camera='相机/灯光',pan='平移/高度',light='灯光',bright='亮度',reset='重置',leave='退出',sort='排序：%s',
                 zoom='缩放',rotate='旋转',bright_hold='按住＋扳机键：亮度',move='移动灯光',
                 save_preset='保存预设',preset_saved='已保存%s',
                 fav='收藏',preview='制作预览',snap='拍摄',cancel='取消',select='选择',back='返回',

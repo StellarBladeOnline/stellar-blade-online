@@ -1223,7 +1223,7 @@ function Buttons.new(o)
                     if not vw then vw,vh=view(pc) end
                     local i,A=n-1,Buttons.AT
                     local c=A.w*vh/PER_ROW -- One tile's pitch: A.w is SB's row of PER_ROW tiles, ours keep that size.
-                    x1,y1=A.x*vw+(i%per_row)*c,A.y*vh+(gridded and Buttons.TITLE_H*vh or 0)+math.floor(i/per_row)*c
+                    x1,y1=A.x*vw+(i%per_row)*c,A.y*vh+(title_w~=nil and Buttons.TITLE_H*vh or 0)+math.floor(i/per_row)*c
                     x2,y2=x1+c,y1+c
                 end
                 local inside=x>=x1 and x<x2 and y>=y1 and y<y2

@@ -269,6 +269,10 @@ return run('page_model', {
             eq(row_of(rows, 'BaseBody:h0').other, nil) eq(row_of(rows, 'BaseBody:h0').worn, true)
             eq(row_of(rows, 'BaseBody:e1').text, T.en.closet.equip.body_tag:format('Zed body', 'EVE'))
             eq(row_of(rows, 'none:BaseBody').worn, nil)
+            -- Schizo 5 Dec 2026: a list shows only the pieces for her body (no base body: EVE's own). The Horsen heels
+            -- and Ayane's skirt are not listed, so Legs is gone; Head is the Head tile's page.
+            worn = {{fit = 'top'}}
+            same(pm.regions(), {'base', 'torso'}, 'no Legs: its heels are for Horsen')
         end)
         Fits.BY_ID, Fits.PACKS = by_id, packs
         ok(good, why)
@@ -432,6 +436,22 @@ return run('page_model', {
         eq(pm.hidden(), 3)
         plan = {}
         eq(pm.hidden(), 0, 'nothing left off')
+        -- A choice of another body with no slots listed (a whole outfit) is one piece.
+        local choices = {{fit = 'w'}}
+        pm = PageModel.new({model = {}, words = function() return T.en end, presets = {list = function() return {} end},
+            dress = {choices = function() return choices end,
+                plan = function() return {unmatched = {{fit = 'w', why = 'needs body horsen (base body eve)'}}} end}})
+        eq(pm.hidden(), 1, 'slotless: one')
+    end,
+    -- Review of the region grid: the page reads pm.grid() every tick; with nothing changed it is the same table (no
+    -- allocation), another base body a new one.
+    grid_is_the_same_table_while_nothing_changes = function()
+        with_parts(function(pm, worn)
+            local first = pm.grid()
+            ok(rawequal(pm.grid(), first), 'no change: the same table')
+            worn[1] = {fit = 'top', slots = {'Chest'}}
+            ok(not rawequal(pm.grid(), first), 'another base body: a new list')
+        end)
     end,
     -- Review of b4548f6d6: after a body family switch an old family's piece stays in the choices, off her. Its row is
     -- not listed (Schizo 5 Dec 2026: only pieces for her body); the slot's None is marked worn.

@@ -619,10 +619,11 @@ return run('hints', {
         local T = require('ui.text.ru').closet.equip
         local h = T.hints
         local width = function(x) return Hints.width(x, x.key ~= nil) end
-        local region = {h.tab, 'None', key = 'Z', key2 = 'C', id = 'tab'}
+        local tab = 'Область' -- ru's old Region hint word: a long one.
+        local region = {tab, 'None', key = 'Z', key2 = 'C', id = 'tab'}
         local category = {h.sub, 'None', key = 'Left', key2 = 'Right', id = 'sub'}
-        eq(Hints.width(region, true), Hints.PAD + 2 * Hints.GLYPH + utf8.len(h.tab) * Hints.COLUMN, 'two key icons wide')
-        eq(Hints.width(region, false), Hints.PAD + utf8.len('Z C  ' .. h.tab) * Hints.COLUMN, 'both keys as text')
+        eq(Hints.width(region, true), Hints.PAD + 2 * Hints.GLYPH + utf8.len(tab) * Hints.COLUMN, 'two key icons wide')
+        eq(Hints.width(region, false), Hints.PAD + utf8.len('Z C  ' .. tab) * Hints.COLUMN, 'both keys as text')
         local line = {{h.sort:format(T.sorts.custom), 'None'}, region, category, {h.camera, 'None', key = 'C'},
             {h.colour, 'None', key = 'Right', short = h.colour_short}, {h.fav, 'None', key = 'G'},
             {h.preview, 'None', key = 'P'}}

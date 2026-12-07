@@ -454,14 +454,14 @@ return {
             -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
             -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
             -- (plural, one) and the grid's title.
-            body_tag='%s · %s 몸',nothing_fits='이 몸에 맞는 것이 없습니다',
+            body_tag='%s · %s 몸',nothing_fits='이 몸에 맞는 것이 없습니다',nothing_fits_on='%s: %s',
             hidden='파츠 %d개 숨김: 이 몸에 맞지 않습니다',
             hidden_one='파츠 1개 숨김: 이 몸에 맞지 않습니다',grid_title='Mix and Match',
             no_base='기본 몸 없음',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='무기',blood_edge='Blood Edge',
             tiles={title='옷장',presets='EVE의 전체 외형을 저장하고 불러옵니다.',head='어떤 몸에서도 EVE의 얼굴, 눈, 피어싱, 액세서리를 바꿉니다.',weapons='EVE의 검을 고릅니다: Blood Edge 또는 설치된 무기 모드.',mix='다른 의상의 파츠를 함께 입습니다. 베타입니다.'},
-            hints={tab='부위',sub='카테고리',colour='색상 및 옵션',colour_short='사용자 지정',camera='카메라/조명',pan='이동/높이',light='조명',bright='밝기',reset='초기화',leave='나가기',sort='정렬: %s',
+            hints={sub='카테고리',colour='색상 및 옵션',colour_short='사용자 지정',camera='카메라/조명',pan='이동/높이',light='조명',bright='밝기',reset='초기화',leave='나가기',sort='정렬: %s',
                 zoom='줌',rotate='회전',bright_hold='누른 채 트리거: 밝기',move='조명 이동',
                 save_preset='프리셋 저장',preset_saved='%s 저장됨',
                 fav='즐겨찾기',preview='미리보기 만들기',snap='촬영',cancel='취소',select='선택',back='뒤로',

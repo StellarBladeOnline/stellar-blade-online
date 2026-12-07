@@ -522,14 +522,14 @@ return {
             -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
             -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
             -- (plural, one) and the grid's title.
-            body_tag='%s · %s-vartalo',nothing_fits='Mikään ei sovi tälle vartalolle',
+            body_tag='%s · %s-vartalo',nothing_fits='Mikään ei sovi tälle vartalolle',nothing_fits_on='%s: %s',
             hidden='%d osaa piilotettu: ne eivät sovi tälle vartalolle',
             hidden_one='1 osa piilotettu: se ei sovi tälle vartalolle',grid_title='Mix and Match',
             no_base='Ei perusvartaloa',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='Aseet',blood_edge='Blood Edge',
             tiles={title='Vaatekaappi',presets='Tallenna ja lataa EVEn koko ulkoasu.',head='Vaihda EVEn kasvot, silmät, lävistykset ja asusteet millä tahansa vartalolla.',weapons='Valitse EVEn miekka: Blood Edge tai asennettu asemodi.',mix='Yhdistä osia eri asuista. Betassa.'},
-            hints={tab='Alue',sub='Luokka',colour='Väri ja asetukset',colour_short='Mukauta',camera='Kamera/Valaistus',pan='Siirto/Korkeus',light='Valo',bright='Kirkkaus',reset='Nollaa',leave='Poistu',sort='Järjestys: %s',
+            hints={sub='Luokka',colour='Väri ja asetukset',colour_short='Mukauta',camera='Kamera/Valaistus',pan='Siirto/Korkeus',light='Valo',bright='Kirkkaus',reset='Nollaa',leave='Poistu',sort='Järjestys: %s',
                 zoom='Zoomaus',rotate='Kierto',bright_hold='Pidä + liipaisimet: Kirkkaus',move='Siirrä valoa',
                 save_preset='Tallenna esiasetus',preset_saved='%s tallennettu',
                 fav='Suosikki',preview='Tee esikatselu',snap='Ota kuva',cancel='Peruuta',select='Valitse',back='Takaisin',
