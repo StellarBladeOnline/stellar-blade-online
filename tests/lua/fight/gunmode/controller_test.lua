@@ -1,0 +1,69 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- Gun mode notices a new controller on the game thread, over a fake UE4SS (fake.lua with its wrappers): neither its
+-- wiring nor its start registers a NotifyOnNewObject (its callback runs Lua on the thread that builds the object). The
+-- tick resets gun mode once for a controller at a new address. The first controller and the same one again do not
+-- reset it. A lost controller is looked for once a second at most.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
+local Fake=dofile('tests/lua/fight/gunmode/fake.lua')
+-- The laser sight needs Niagara's objects, which the fake lacks: here a laser that draws nothing.
+package.loaded['fight.gunmode.laser']=function() return function() end,function() end end
+local clock=100
+os.clock=function() return clock end
+local function frames(gun,n) for _=1,n do clock=clock+1/60; gun.tick() end end
+
+local w=Fake.new(); w.install()
+local _,restore=Fake.ue4ss()
+local finds=0
+local ffo=FindFirstOf
+FindFirstOf=function(c) finds=finds+1; return ffo(c) end
+local notified=0
+NotifyOnNewObject=function() notified=notified+1 end
+RegisterHook=function() end
+
+-- 1. The wiring builds and starts gun mode with no NotifyOnNewObject.
+local M={off_modules={},print=function() end,tell=function() end,run=function() end}
+require('fight.gunmode.wiring').new(M)
+local gun=M.gun
+assert(notified==0,'no NotifyOnNewObject: '..notified)
+
+local resets=0
+local reset=gun.new_controller
+gun.new_controller=function(pc) resets=resets+1; return reset(pc) end
+-- A controller built in a map load: at another address than the last one.
+local down,fov=w.pc.IsInputKeyDown,w.pc.FOV
+local function new_pc()
+    local pc={full='SBPlayerController Test.PC_'..clock,Pawn=w.pawn,IsInputKeyDown=down,FOV=fov}
+    pc.IsValid=function(o) return not o.dead end
+    pc.GetAddress=function(o) return o end
+    pc.GetFullName=function(o) return o.full end
+    return pc
+end
+
+-- 2. The first controller found is no new one: gun mode had none before it.
+frames(gun,120)
+assert(resets==0,'the first controller resets nothing: '..resets)
+
+-- 3. A controller at a new address resets gun mode once. The same controller does not again.
+w.pc.dead=true; w.pc=new_pc()
+frames(gun,1)
+assert(resets==1,'a new controller resets gun mode: '..resets)
+assert(gun.state.give_back==true or gun.state.pause>clock,'its reset ran')
+frames(gun,600)
+assert(resets==1,'the same controller resets nothing: '..resets)
+
+-- 4. A lost controller is looked for once a second at most. The next one resets gun mode again.
+w.pc.dead=true; w.pc=nil
+finds=0
+frames(gun,180)
+assert(finds<=4,'FindFirstOf once a second at most: '..finds)
+assert(resets==1,'no controller resets nothing: '..resets)
+w.pc=new_pc()
+frames(gun,61)
+assert(resets==2,'the next controller resets gun mode again: '..resets)
+frames(gun,300)
+assert(resets==2,'once for it: '..resets)
+
+restore()
+print('gunmode controller: ok')
