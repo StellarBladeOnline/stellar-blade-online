@@ -1354,8 +1354,8 @@ function EquipPage.new(o)
     -- keep: a page opens over the tile (SB's texts back, our layout kept for its rows).
     local function tile_panel(id,keep)
         local t=o.words and o.words() or {}
-        -- The Body tile is the Mix and Match page's (id mix).
-        local title=id and t.closet and t.closet.tabs and t.closet.tabs[id=='mix' and 'body' or id]
+        -- The Body tile is the Mix and Match page's (id mix), named tile_body: tabs.body is the Skin & Shape region's.
+        local title=id and t.closet and t.closet.tabs and t.closet.tabs[id=='mix' and 'tile_body' or id]
         local sbt=not title and id and SbTile.text(id,worn(),studio.comrade_worn,model,t.closet and t.closet.equip)
         if sbt then
             local m=menu()

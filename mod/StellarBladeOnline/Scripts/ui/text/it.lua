@@ -536,7 +536,7 @@ return {
                 save_preset='Salva preset',preset_saved='%s salvato',
                 fav='Preferito',preview='Crea anteprima',snap='Scatta foto',cancel='Annulla',select='Seleziona',back='Indietro',
                 letter='Cambia lettera',value='Cambia valore',apply='Applica'}},
-        tabs={presets='Preset',head='Testa',weapons='Armi',base='Corpo base',torso='Busto',arms='Braccia',hips='Fianchi',intimate='Intimo',legs='Gambe',body='Corpo',mix='Mix and Match (Beta)'},
+        tabs={presets='Preset',head='Testa',weapons='Armi',base='Corpo base',torso='Busto',arms='Braccia',hips='Fianchi',intimate='Intimo',legs='Gambe',body='Pelle e forma',tile_body='Corpo',mix='Mix and Match (Beta)'},
         slots={Face='Viso',Hair='Capelli',Ponytail='Coda di cavallo',Ears='Orecchie',Eyes='Occhi',Makeup='Trucco',
             FaceTattoo='Tatuaggio al viso',HairAccessory='Accessorio per capelli',Headwear='Copricapo',
             Mask='Maschera',Glasses='Occhiali',EarringL='Orecchino S',EarringR='Orecchino D',

@@ -532,7 +532,7 @@ return {
                 save_preset='Salvar predefinição',preset_saved='%s salva',
                 fav='Favorito',preview='Criar prévia',snap='Tirar foto',cancel='Cancelar',select='Selecionar',back='Voltar',
                 letter='Mudar letra',value='Mudar valor',apply='Aplicar'}},
-        tabs={presets='Predefinições',head='Cabeça',weapons='Armas',base='Corpo base',torso='Tronco',arms='Braços',hips='Quadris',intimate='Íntimo',legs='Pernas',body='Corpo',mix='Mix and Match (Beta)'},
+        tabs={presets='Predefinições',head='Cabeça',weapons='Armas',base='Corpo base',torso='Tronco',arms='Braços',hips='Quadris',intimate='Íntimo',legs='Pernas',body='Pele e forma',tile_body='Corpo',mix='Mix and Match (Beta)'},
         slots={Face='Rosto',Hair='Cabelo',Ponytail='Rabo de cavalo',Ears='Orelhas',Eyes='Olhos',Makeup='Maquiagem',
             FaceTattoo='Tatuagem no rosto',HairAccessory='Acessório de cabelo',Headwear='Chapéu',Mask='Máscara',
             Glasses='Óculos',EarringL='Brinco E',EarringR='Brinco D',BrowPiercing='Piercing na sobrancelha',

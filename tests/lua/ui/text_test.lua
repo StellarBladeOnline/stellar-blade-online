@@ -629,7 +629,7 @@ assert(#slot_ids==77 and #menu_ids==8 and #sub_ids==10 and #Slots.REGIONS==10,'c
 keys_are('T.en.closet.slots.',T.en.closet.slots,slot_ids)
 -- The tabs also name the Presets, Mix and Match and Weapons tiles, which are no Slots.MENUS id; the subs name the
 -- subcategories.
-keys_are('T.en.closet.tabs.',T.en.closet.tabs,{'presets','mix','weapons',table.unpack(menu_ids)})
+keys_are('T.en.closet.tabs.',T.en.closet.tabs,{'presets','mix','tile_body','weapons',table.unpack(menu_ids)})
 keys_are('T.en.closet.subs.',T.en.closet.subs,sub_ids)
 -- The Global colours rows (closet/colour.lua): a name for each role, a name for Off and each swatch.
 local Colour=require('closet.colour')

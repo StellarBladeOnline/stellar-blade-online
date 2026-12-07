@@ -463,7 +463,7 @@ return {
                 save_preset='プリセットを保存',preset_saved='%sを保存しました',
                 fav='お気に入り',preview='プレビュー作成',snap='撮影',cancel='キャンセル',select='決定',back='戻る',
                 letter='文字を変更',value='値を変更',apply='適用'}},
-        tabs={presets='プリセット',head='頭',weapons='武器',base='基本ボディ',torso='胴',arms='腕',hips='腰',intimate='秘部',legs='脚',body='体',mix='Mix and Match（ベータ）'},
+        tabs={presets='プリセット',head='頭',weapons='武器',base='基本ボディ',torso='胴',arms='腕',hips='腰',intimate='秘部',legs='脚',body='肌・体型',tile_body='体',mix='Mix and Match（ベータ）'},
         slots={Face='顔',Hair='髪',Ponytail='ポニーテール',Ears='耳',Eyes='目',Makeup='メイク',
             FaceTattoo='顔のタトゥー',HairAccessory='髪飾り',Headwear='帽子',Mask='マスク',Glasses='メガネ',
             EarringL='イヤリング左',EarringR='イヤリング右',BrowPiercing='眉ピアス',NosePiercing='鼻ピアス',

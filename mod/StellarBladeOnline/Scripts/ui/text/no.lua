@@ -519,7 +519,7 @@ return {
                 save_preset='Lagre forhåndsvalg',preset_saved='%s lagret',
                 fav='Favoritt',preview='Lag forhåndsvisning',snap='Ta bilde',cancel='Avbryt',select='Velg',back='Tilbake',
                 letter='Endre bokstav',value='Endre verdi',apply='Bruk'}},
-        tabs={presets='Forhåndsvalg',head='Hode',weapons='Våpen',base='Basekropp',torso='Overkropp',arms='Armer',hips='Hofter',intimate='Intimt',legs='Bein',body='Kropp',mix='Mix and Match (Beta)'},
+        tabs={presets='Forhåndsvalg',head='Hode',weapons='Våpen',base='Basekropp',torso='Overkropp',arms='Armer',hips='Hofter',intimate='Intimt',legs='Bein',body='Hud og form',tile_body='Kropp',mix='Mix and Match (Beta)'},
         slots={Face='Ansikt',Hair='Hår',Ponytail='Hestehale',Ears='Ører',Eyes='Øyne',Makeup='Sminke',
             FaceTattoo='Ansiktstatovering',HairAccessory='Hårpynt',Headwear='Hodeplagg',Mask='Maske',
             Glasses='Briller',EarringL='Ørering V',EarringR='Ørering H',BrowPiercing='Øyenbrynspiercing',

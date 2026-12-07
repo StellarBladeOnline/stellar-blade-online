@@ -544,7 +544,7 @@ return {
                 save_preset='Vorlage speichern',preset_saved='%s gespeichert',
                 fav='Favorit',preview='Vorschau erstellen',snap='Bild aufnehmen',cancel='Abbrechen',select='Auswählen',back='Zurück',
                 letter='Buchstabe ändern',value='Wert ändern',apply='Anwenden'}},
-        tabs={presets='Vorlagen',head='Kopf',weapons='Waffen',base='Basiskörper',torso='Torso',arms='Arme',hips='Hüfte',intimate='Intim',legs='Beine',body='Körper',mix='Mix and Match (Beta)'},
+        tabs={presets='Vorlagen',head='Kopf',weapons='Waffen',base='Basiskörper',torso='Torso',arms='Arme',hips='Hüfte',intimate='Intim',legs='Beine',body='Haut & Form',tile_body='Körper',mix='Mix and Match (Beta)'},
         slots={Face='Gesicht',Hair='Haare',Ponytail='Pferdeschwanz',Ears='Ohren',Eyes='Augen',Makeup='Make-up',
             FaceTattoo='Gesichtstattoo',HairAccessory='Haarschmuck',Headwear='Kopfbedeckung',Mask='Maske',
             Glasses='Brille',EarringL='Ohrring L',EarringR='Ohrring R',BrowPiercing='Augenbrauenpiercing',

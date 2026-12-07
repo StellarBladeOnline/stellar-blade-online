@@ -522,7 +522,7 @@ return {
                 save_preset='Zapisz preset',preset_saved='Zapisano: %s',
                 fav='Ulubione',preview='Utwórz podgląd',snap='Zrób zdjęcie',cancel='Anuluj',select='Wybierz',back='Wstecz',
                 letter='Zmień literę',value='Zmień wartość',apply='Zastosuj'}},
-        tabs={presets='Presety',head='Głowa',weapons='Bronie',base='Ciało bazowe',torso='Tułów',arms='Ręce',hips='Biodra',intimate='Intymne',legs='Nogi',body='Ciało',mix='Mix and Match (Beta)'},
+        tabs={presets='Presety',head='Głowa',weapons='Bronie',base='Ciało bazowe',torso='Tułów',arms='Ręce',hips='Biodra',intimate='Intymne',legs='Nogi',body='Skóra i kształt',tile_body='Ciało',mix='Mix and Match (Beta)'},
         slots={Face='Twarz',Hair='Włosy',Ponytail='Kucyk',Ears='Uszy',Eyes='Oczy',Makeup='Makijaż',
             FaceTattoo='Tatuaż na twarzy',HairAccessory='Ozdoba włosów',Headwear='Nakrycie głowy',Mask='Maska',
             Glasses='Okulary',EarringL='Kolczyk L',EarringR='Kolczyk P',BrowPiercing='Piercing brwi',

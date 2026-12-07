@@ -655,7 +655,7 @@ return {
                 save_preset='Save preset',preset_saved='%s saved',
                 fav='Favorite',preview='Make preview',snap='Take picture',cancel='Cancel',select='Select',back='Back',
                 letter='Change letter',value='Change value',apply='Apply'}},
-        tabs={presets='Presets',head='Head',weapons='Weapons',base='Base Body',torso='Torso',arms='Arms',hips='Hips',intimate='Intimate',legs='Legs',body='Body',mix='Mix and Match (Beta)'},
+        tabs={presets='Presets',head='Head',weapons='Weapons',base='Base Body',torso='Torso',arms='Arms',hips='Hips',intimate='Intimate',legs='Legs',body='Skin & Shape',tile_body='Body',mix='Mix and Match (Beta)'},
         slots={Face='Face',Hair='Hair',Ponytail='Ponytail',Ears='Ears',Eyes='Eyes',Makeup='Makeup',
             FaceTattoo='Face tattoo',HairAccessory='Hair accessory',Headwear='Headwear',Mask='Mask',Glasses='Glasses',
             EarringL='Earring L',EarringR='Earring R',BrowPiercing='Eyebrow piercing',NosePiercing='Nose piercing',

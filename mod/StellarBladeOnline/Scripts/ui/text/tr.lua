@@ -529,7 +529,7 @@ return {
                 save_preset='Hazır ayarı kaydet',preset_saved='%s kaydedildi',
                 fav='Favori',preview='Önizleme oluştur',snap='Fotoğraf çek',cancel='İptal',select='Seç',back='Geri',
                 letter='Harfi değiştir',value='Değeri değiştir',apply='Uygula'}},
-        tabs={presets='Hazır ayarlar',head='Baş',weapons='Silahlar',base='Temel vücut',torso='Gövde',arms='Kollar',hips='Kalça',intimate='Mahrem',legs='Bacaklar',body='Vücut',mix='Mix and Match (Beta)'},
+        tabs={presets='Hazır ayarlar',head='Baş',weapons='Silahlar',base='Temel vücut',torso='Gövde',arms='Kollar',hips='Kalça',intimate='Mahrem',legs='Bacaklar',body='Cilt ve biçim',tile_body='Vücut',mix='Mix and Match (Beta)'},
         slots={Face='Yüz',Hair='Saç',Ponytail='At kuyruğu',Ears='Kulaklar',Eyes='Gözler',Makeup='Makyaj',
             FaceTattoo='Yüz dövmesi',HairAccessory='Saç aksesuarı',Headwear='Başlık',Mask='Maske',Glasses='Gözlük',
             EarringL='Küpe Sol',EarringR='Küpe Sağ',BrowPiercing='Kaş piercingi',NosePiercing='Burun piercingi',
