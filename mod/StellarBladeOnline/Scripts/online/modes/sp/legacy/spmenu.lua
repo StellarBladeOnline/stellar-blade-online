@@ -6,6 +6,7 @@
 -- FRAHV_1_Font, as the announcer's headlines), M.syncOutfits (it writes each version as OutfitDatas, mesh + materials from
 -- online/modes/sp/outfits/variants.lua, for the rebuilt SurvivalProtocolOutfits_P that keeps one mesh per group of versions)
 -- and ownTier with M.load's M.SHOP_ONLY (SBO port): with SBO installed an outfit version is owned only when bought.
+-- M.outfitDir also finds the game folder from SP's folder Mods\StellarBladeOnline\SurvivalProtocol (SBO port).
 -- Version history: see Survival Protocol's repository at sp-port-base (2e9967b).
 -- The menu is built in stages over several frames. Switch back to a one-frame build: no_staged_menu.txt in the
 -- RoguelikeMode folder (M.STAGED = false).
@@ -1712,6 +1713,7 @@ function M.outfitDir()
     -- (v41) newer UE4SS (Nexus 2952) reports the script path with forward slashes: match either separator.
     -- (SBO) The folder keeps DIR's own separator, so the Linux tests write inside their temporary folder.
     local root = DIR:match("^(.-)[\\/]Binaries[\\/]Win64[\\/]ue4ss[\\/]Mods[\\/]RoguelikeMode$")
+        or DIR:match("^(.-)[\\/]Binaries[\\/]Win64[\\/]ue4ss[\\/]Mods[\\/]StellarBladeOnline[\\/]SurvivalProtocol$")
     if not root then return nil end
     local s = DIR:find("\\", 1, true) and "\\" or "/"
     return root .. s .. table.concat({ "Content", "Paks", "~mods", "SurvivalProtocolOutfits" }, s)
