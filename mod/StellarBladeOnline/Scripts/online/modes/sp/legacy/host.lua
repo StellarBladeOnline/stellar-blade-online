@@ -3,11 +3,12 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Survival Protocol's own scripts (the copies in this folder) inside SBO's Lua state, in a private environment: SP's
 -- globals, its replacements of the UE4SS functions, its timer queue and its print stay in that env, so _G and every
--- other module see no change. Each copy is loaded as Mods\RoguelikeMode\Scripts\<file>.lua by its chunk name, so SP's
--- own path code finds Mods\RoguelikeMode, where its state files and media stay. No file is read from that Scripts
--- folder. Every callback SP hands to UE4SS returns at once while off() (sbo off or the module off). frame() runs SP's
--- loop (its timer queue) only while on. An installed SP that UE4SS also runs, or no RoguelikeMode folder, loads
--- nothing.
+-- other module see no change. Each copy is loaded as Mods\StellarBladeOnline\SurvivalProtocol\Scripts\<file>.lua by
+-- its chunk name, so SP's own path code finds SP's folder Mods\StellarBladeOnline\SurvivalProtocol, where its state
+-- files and media stay. That folder is made when it is missing. No file is read from its Scripts folder. Before SP
+-- loads, the player's files of an old Mods\RoguelikeMode are copied in once (Host.carry). Every callback SP hands to
+-- UE4SS returns at once while off() (sbo off or the module off). frame() runs SP's loop (its timer queue) only while
+-- on. An installed SP that UE4SS also runs loads nothing.
 local Host={}
 -- SP's test switch files (lower case), never opened by SP inside SBO.
 Host.REFUSED={['open_tiers.txt']=true,['debugflags.txt']=true,['benchflags.txt']=true,['beta.txt']=true}
@@ -106,6 +107,53 @@ local function read(path)
     return text
 end
 
+-- The player's files that SP keeps in its folder, copied once from the old Mods\RoguelikeMode. Its test, crumb and
+-- exchange files, its reset_progress_013.txt and its media folders are never copied.
+Host.CARRY={'progress.txt','sp_state.lua','sp_state.bak','audio_settings.txt','tachy.txt','font.txt','menu_motion.txt',
+    'mods_midleft.txt','no_staged_menu.txt','outfits_all.txt','progress_before_013.txt','sp_state_before_013.lua',
+    'sp_state_before_013.bak'}
+-- In SP's folder: the names already settled, one a line. A name in it is never copied again, so a file the player
+-- deleted stays deleted.
+Host.CARRIED='sbo-carried.txt'
+-- Copies each file of Host.CARRY from folder from to folder to (separator sep) that is not in to's record. A file is
+-- copied only where to has none: through <name>.tmp, its size checked, then renamed. A name is recorded once it was
+-- copied or to already had it. The files in from are only read. Gives the number copied and the number that failed.
+function Host.carry(from,to,sep)
+    local record=to..sep..Host.CARRIED
+    local done={}
+    for name in (read(record) or ''):gmatch('[^\r\n]+') do done[name]=true end
+    local copied,failed,settled=0,0,{}
+    for _,name in ipairs(Host.CARRY) do
+        local text=not done[name] and read(from..sep..name)
+        if text then
+            local target=to..sep..name
+            if read(target) then
+                settled[#settled+1]=name
+            else
+                local tmp=target..'.tmp'
+                local f=io.open(tmp,'wb')
+                local wrote=f and f:write(text)~=nil
+                if f then f:close() end
+                if wrote and #(read(tmp) or '')==#text and os.rename(tmp,target) then
+                    copied=copied+1
+                    settled[#settled+1]=name
+                else
+                    failed=failed+1
+                    os.remove(tmp)
+                end
+            end
+        end
+    end
+    if #settled>0 then
+        local f=io.open(record,'ab')
+        if f then
+            f:write(table.concat(settled,'\n')..'\n')
+            f:close()
+        end
+    end
+    return copied,failed
+end
+
 -- o: folder (M.folder, Mods\StellarBladeOnline), off() true while SP must pause, log(line), words() (main/base.lua's),
 -- arrived() true once the run sbo sp start asked has arrived (SB's warp ended), actors(class, name) a class's actors
 -- (tests; core/unreal.lua's class hash when nil), controller() the player controller (tests; UEHelpers' when nil).
@@ -119,17 +167,29 @@ function Host.start(o)
     end
     local mods,sep=tostring(o.folder):match('^(.*)([/\\])[^/\\]+$')
     if not mods then return stop('the mod folder is unknown') end
-    local dir=mods..sep..'RoguelikeMode'
-    -- Code 13 (Windows, a file in the folder open, as SP's announcer helper keeps its music) means the folder is there.
-    local there,_,code=os.rename(dir,dir)
-    if not there and code~=13 then return stop(dir..' is missing: SP keeps its state files and media there') end
-    local on=read(dir..sep..'enabled.txt')~=nil
+    -- The installed SP's folder: read only for the refusal below and for Host.carry.
+    local old=mods..sep..'RoguelikeMode'
+    local on=read(old..sep..'enabled.txt')~=nil
     for line in (read(mods..sep..'mods.txt') or ''):gsub('^\239\187\191',''):gmatch('[^\n]+') do -- A UTF-8 BOM skipped.
         on=on or line:match('^%s*RoguelikeMode%s*:%s*1%s*$')~=nil
     end
     if on then
         return stop('the installed Survival Protocol is on: set RoguelikeMode : 0 in Mods'..sep..'mods.txt and remove '
-            ..dir..sep..'enabled.txt if it is there')
+            ..old..sep..'enabled.txt if it is there')
+    end
+    local dir=o.folder..sep..'SurvivalProtocol'
+    -- Code 13 (Windows, a file in the folder open, as SP's announcer helper keeps its music) means the folder is there.
+    local function there()
+        local ok,_,code=os.rename(dir,dir)
+        return ok or code==13
+    end
+    -- At Lua load, as closet/thumbs.lua makes its folder: one cmd.exe on Windows.
+    if not there() then os.execute(sep=='\\' and ('mkdir "'..dir..'" 2>nul') or ("mkdir -p '"..dir.."'")) end
+    if not there() then return stop(dir..' is missing and could not be made: SP keeps its state files there') end
+    local copied,failed=Host.carry(old,dir,sep)
+    if copied+failed>0 then
+        o.log('legacy: '..copied..' of the player\'s files carried from '..old..' to '..dir
+            ..(failed>0 and (', '..failed..' failed') or ''))
     end
     local off=o.off
     local function guard(f)

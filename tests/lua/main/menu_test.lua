@@ -967,7 +967,7 @@ end)()
     local Loader=require('main.loader')
     local run,M=Loader.run,nil
     Loader.run=function(state,list) M=state; return run(state,list) end
-    local CATALOGUE='mod/StellarBladeOnline\\..\\RoguelikeMode\\sbo-catalogue.txt'
+    local CATALOGUE='mod/StellarBladeOnline\\SurvivalProtocol\\sbo-catalogue.txt'
     settings_text,status_text,link_mode,in_world='',plain,'none',true
     load_main(true)
     Loader.run=run
@@ -1028,7 +1028,7 @@ end)()
         return false
     end
     local function frames() for _=1,3 do clock=clock+0.1; loops[1].f() end end -- The input back after a close.
-    local CATALOGUE='mod/StellarBladeOnline\\..\\RoguelikeMode\\sbo-catalogue.txt'
+    local CATALOGUE='mod/StellarBladeOnline\\SurvivalProtocol\\sbo-catalogue.txt'
     local MAP='/game/sbo_world/xion_p'
     disk.files[CATALOGUE]='version=1\nsbo=1\ntier=1|1|Stage_a|One\ntier=2|0|Stage_b|Two\n'
         ..'item=a_one|1|colour|0|-|Red\n'

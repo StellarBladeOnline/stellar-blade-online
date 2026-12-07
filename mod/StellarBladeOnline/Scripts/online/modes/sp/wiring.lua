@@ -26,7 +26,8 @@
 -- SP's rows (rows/rows.lua): the native part's batches sp1 to sp7, asked at the title on the coop save files while SP is
 -- installed, from the relay's tick below (also before any save loads), never after sbo off.
 -- SP's own scripts (legacy/, loaded by legacy/host.lua in an env of their own) with SP's state and media in
--- Mods\RoguelikeMode: the frame export (sp_frame) runs their timer queue from main/frame.lua, then SP's menu's tick.
+-- Mods\StellarBladeOnline\SurvivalProtocol (the player's files of an old Mods\RoguelikeMode copied in once): the frame
+-- export (sp_frame) runs their timer queue from main/frame.lua, then SP's menu's tick.
 -- Their hooks, keys and timers pause at sbo off and while this module is off. Nothing loads while UE4SS also runs the
 -- installed SP.
 return {
@@ -38,7 +39,7 @@ local log=function(m) print('[SBO][SP] '..tostring(m)..'\n') end
 -- The SBO lobby (online.lobby's sbo export): its active() is true while the session record is not closed. nil while
 -- that module is off or has no Steam link: no record then.
 local lobby=require('main.loader').get(M,'online.lobby','sbo')
-local sp_folder=M.folder and M.folder..'\\..\\RoguelikeMode'
+local sp_folder=M.folder and M.folder..'\\SurvivalProtocol'
 -- SP's condition pak (its 39 condition assets, under the name RoguelikeMode_P) in SB\Content\Paks\~mods, five folders up
 -- from SBO's: the run's tables().
 local pak_at=M.folder and M.folder..'\\..\\..\\..\\..\\..\\Content\\Paks\\~mods\\RoguelikeMode_P.'

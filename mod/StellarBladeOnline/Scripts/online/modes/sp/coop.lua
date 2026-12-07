@@ -3,10 +3,10 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Survival Protocol's online-session relay (online/modes/sp/). SP's own lines are SP's: they go through as they are,
 -- never read here.
--- Out: SP writes sbo-link-out.txt in its folder (Mods\RoguelikeMode\), lines <seq>|<line>, the newest 64. Each line
--- with a seq above the last one taken goes on the Link mode line with word sp, 2 a pass at most. The first read of a
--- Lua load takes none: they are from before it (SP sends its newest line again every 2 s). A line that comes while no
--- one is linked is not sent.
+-- Out: SP writes sbo-link-out.txt in its folder (Mods\StellarBladeOnline\SurvivalProtocol\), lines <seq>|<line>, the
+-- newest 64. Each line with a seq above the last one taken goes on the Link mode line with word sp, 2 a pass at most.
+-- The first read of a Lua load takes none: they are from before it (SP sends its newest line again every 2 s). A line
+-- that comes while no one is linked is not sent.
 -- In: the members' sp lines and the link state go to sbo-sp-link-in.txt in Mods\StellarBladeOnline\: first
 -- link=<up|down> role=<host|guest|none> n=<players>[ rev=<k>][ fail=alldown] (rev: online.group's revives of us in
 -- this run, none while 0; fail: online.group's all_down() on the host), then
