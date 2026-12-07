@@ -129,6 +129,8 @@ local stage=Stage.new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') 
         end)
     end,
     stuck=function() tell(M,'stuck') end,
+    -- SB's own Esc menu shows the row worn on the pawn (characters/stage.lua's follow), with the Steam link only.
+    worn=M.characters and function() return M.characters.worn() end or nil,
     native=M.link and M.folder
         and function(name) return package.loadlib(M.folder..'\\StellarBladeOnline.dll',name) end})
 -- The characters one may play as, EVE first, each {id=, name=} (characters/roster.lua's ids and names): the title's
