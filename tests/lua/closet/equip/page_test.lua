@@ -1917,6 +1917,7 @@ return run('page', {
             R.sel = {id = 'BaseBody:sk', slot = 'BaseBody', fit = 'sk'}
             s.now = s.now + 1; p.tick()
             eq(has_hint(s, 'shape'), false, how .. ': no Shape hint')
+            eq(has_hint(s, 'colour'), false, how .. ': no Colour & options hint either')
             if how == 'x' then p.key('colour')
             elseif how == 'dpad' then s.held = 3; p.tick()
             else eq(p.key('right'), true) end
