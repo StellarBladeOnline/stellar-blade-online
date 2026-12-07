@@ -24,7 +24,7 @@ do
     local words={}
     for w in assert(src:match('kRowWords%[kRowWordCount%] = {(.-)};')):gmatch('"(%w+)"') do words[#words+1]=w end
     assert(table.concat(words,' ')=='lion gardener tendril bolt mxiii shop signal mxspawn mxenv mxupper mxmiddle '
-        ..'mxlower mxnames mxlily mxrecords halls teamshop nikke sboxion sp1 sp2 sp3 sp4 sp5 sp6 sp7',
+        ..'mxlower mxnames mxlily mxrecords halls teamshop nikke sboxion sp1 sp2 sp3 sp4 sp5 sp6 sp7 onlinemap',
         'The words, the batches\' order')
 end
 
