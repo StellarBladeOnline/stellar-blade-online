@@ -36,14 +36,6 @@ Title.WAIT=60 -- s after which a load not in is said once.
 Title.UUID=0x5B0717 -- The latent action's UUID for LoadAsset.
 Title.KEEP=0.5 -- s between two looks for a title widget SB showed again.
 Title.PROBE=2 -- s after the open: past the studio's own 1 s fade from black.
--- One probe step a creator open, in this order, then again from the first (the creator's black on the title,
--- 2026-12-07): the open's number and its step in the log, the step undone at the close. back: the camera pulled
--- BACK cm behind and UP cm above its place; meshes: the stage's shown static meshes hidden; exposure: the camera's
--- exposure held at 1 with a bias of BIAS; lamp: a movable point light of our own LAMP cm in front of the camera;
--- env: SB's forced light setting (UIStudio_NEW_ENV) on the scene.
-Title.STEPS={'none','back','meshes','exposure','lamp','env'}
-Title.BACK,Title.UP,Title.BIAS,Title.LAMP=800,200,3,300
-Title.LAMP_INTENSITY,Title.LAMP_RADIUS=50000,3000
 Title.ANSWERS={'on','entering','busy','missing','off','leaving','wait','idle'} -- native/src/online/entry/title.h.
 -- The two lines in TextBlock_Tip's rich text: line2 in Default_TextStyleSet's Test_Gray row.
 function Title.text(line1,line2)
@@ -132,39 +124,6 @@ function Title.new(o)
     -- The stage on the title: its actors, the widgets kept collapsed, the creator's open.
     local studio,env,lobby,opened,leaving=nil,nil,nil,false,false
     local opened_at,kept_at,probed,held=0,0,false,{} -- The open's clock, the last look, its probes, the classes said.
-    local opens,undo=0,nil -- The creator opens this Lua load; the running step's undo.
-    -- The step of this open, after the probes; its undo kept for the close.
-    local function step()
-        local name=Title.STEPS[(opens-1)%#Title.STEPS+1]
-        local ok,said=pcall(function()
-            if name=='back' then
-                local v,at=G.view()
-                G.place(v,{X=at.X-Title.BACK,Y=at.Y,Z=at.Z+Title.UP})
-                undo=function() G.place(v,at) end
-                return ('camera moved from %.0f %.0f %.0f to %.0f %.0f %.0f'):format(at.X,at.Y,at.Z,at.X-Title.BACK,at.Y,
-                    at.Z+Title.UP)
-            elseif name=='meshes' then
-                local hid=G.hide_meshes(studio.a)
-                undo=function() G.unhide(hid) end
-                return #hid..' meshes hidden'
-            elseif name=='exposure' then
-                local line=G.exposure(true,Title.BIAS)
-                undo=function() G.exposure(false,0) end
-                return 'camera exposure held: '..line
-            elseif name=='lamp' then
-                local _,at=G.view()
-                local a,full=G.lamp({X=at.X+Title.LAMP,Y=at.Y,Z=at.Z},Title.LAMP_INTENSITY,Title.LAMP_RADIUS)
-                undo=function() G.destroy(a,full) end
-                return ('own point light at %.0f %.0f %.0f'):format(at.X+Title.LAMP,at.Y,at.Z)
-            elseif name=='env' then
-                G.apply_env(G.loaded(Title.ENV))
-                undo=function() G.unapply_env() end
-                return 'SB light setting applied'
-            end
-            return 'nothing changed'
-        end)
-        log(('title: probe step %d (%s): %s'):format(opens,name,ok and said or 'failed: '..tostring(said)))
-    end
     local function probe()
         probed=true
         for _,p in ipairs({{'widgets',G.probe_widgets},{'view',G.probe_view},{'world',G.probe_world},
@@ -174,7 +133,6 @@ function Title.new(o)
         end
         local a,why=ask('fade')
         log('title: probe fade: '..(a=='on' and 'read in the next "title stage: fade read" line' or tostring(a or why)))
-        step()
     end
     local function keep()
         kept_at=clock()
@@ -190,11 +148,6 @@ function Title.new(o)
         end
     end
     local function drop(why)
-        if undo then
-            local ok,err=pcall(undo)
-            undo=nil
-            log('title: probe step undone'..(ok and '' or ': '..tostring(err)))
-        end
         if studio then pcall(G.destroy,studio.a,studio.full) end
         if env then pcall(G.destroy,env.a,env.full) end
         if lobby then pcall(G.show_lobby,lobby) end
@@ -232,7 +185,6 @@ function Title.new(o)
             log('title: title widgets hidden: '..list)
         end
         opened_at,kept_at,probed,held=clock(),clock(),false,{}
-        opens=opens+1
         local opened_ok,line=c.open({slot=slot,first_time=first_time,
             ask=function(which) return ask('studio_'..which) end,
             done=function(result)
