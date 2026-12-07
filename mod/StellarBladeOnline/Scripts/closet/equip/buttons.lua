@@ -115,13 +115,18 @@ local HIDDEN=2 -- ESlateVisibility::Hidden: SB's rows out of sight with their sp
 -- base of the numbers and the size taken when the viewport reads nothing.
 -- shortcut: y and w follow the height as UMG's DPI scale does; check a 21:9 screen at its first game check.
 Buttons.VIEW={w=3881,h=2160}
--- No +60 for a section title: wiring passes no title (three tiles and a title row pushed the Comrades rows off;
--- Schizo 5 Dec 2026: no Wardrobe title over the four tiles either).
+-- No +60 for a section title outside grid mode: wiring passes no title (three tiles and a title row pushed the Comrades
+-- rows off; Schizo 5 Dec 2026: no Wardrobe title over the four tiles either). Grid mode adds our title copy above
+-- the rows: Buttons.TITLE_H.
 -- Game check of b62dfc6af (7 Dec 2026, the four tiles, viewport not read): the old cells (92, 1455, 148 square) put
 -- Presets over the top half of Mix and Match (a click at 167,1593 opened Presets). Measured on a 3840x2160
 -- screenshot: Presets drawn 107,1397 to 229,1517, a pitch of 141 across and down. Each cell is its tile with half
 -- the gap between tiles around it.
 Buttons.AT={x=98/3881,y=1388/2160,w=282/2160}
+-- Grid mode: our title copy's row above the grid's rows, a fraction of the height (the old +60 at 2160).
+-- shortcut: seeded from the old +60, not measured on the grid; tune it at the grid's game check from the 'grid
+-- click by place' line.
+Buttons.TITLE_H=60/2160
 -- EHorizontalAlignment::HAlign_Left [V Ghidra 26123051: enumerator table 0x145fe1450: HAlign_Fill (name 0x145fd8bf8)
 -- 0, HAlign_Left (name 0x145fd8be8) 1]. Our rows sit left in the column as SB's rows do: a row of two small tiles
 -- drew centred (game check of b2183eca).
@@ -531,7 +536,8 @@ function Buttons.new(o)
         for _,h in ipairs(hid) do if live(h) then pcall(function() h.w:SetVisibility(h.vis) end) end end
         kept,rows,hid,title_w,gridded={},{},{},nil,false
     end
-    -- Grid mode: SB's own children of vb Hidden, each kept with its visibility for remove_all.
+    -- Grid mode: SB's own children of vb Hidden, each kept with its visibility for remove_all. A hidden SB tile
+    -- that held the focus can leave Slate with none (dead input): the page focuses a grid tile right after grid_on.
     local function hide_sb(vb)
         local ours={}
         for _,r in ipairs(rows) do ours[r.full]=true end
@@ -970,6 +976,7 @@ function Buttons.new(o)
         at=got and at or nil
         if not (at~=nil and at==m_named.at and now<m_named.t+Buttons.NAMED) then m_named.at,m_named.full,m_named.t=at,full(m),now end
         if m_named.full~=mname then
+            -- hid, gridded and title_w stay: remove_all skips their dead widgets and resets them at the next build.
             mname,rows,kept,icon,sb_rules,found,nav_n,build=m_named.full,{},{},false,{},{},nil,nil
             cause='a new pause menu'
             sbf,sb_hov=nil,nil
@@ -1216,7 +1223,7 @@ function Buttons.new(o)
                     if not vw then vw,vh=view(pc) end
                     local i,A=n-1,Buttons.AT
                     local c=A.w*vh/PER_ROW -- One tile's pitch: A.w is SB's row of PER_ROW tiles, ours keep that size.
-                    x1,y1=A.x*vw+(i%per_row)*c,A.y*vh+math.floor(i/per_row)*c
+                    x1,y1=A.x*vw+(i%per_row)*c,A.y*vh+(gridded and Buttons.TITLE_H*vh or 0)+math.floor(i/per_row)*c
                     x2,y2=x1+c,y1+c
                 end
                 local inside=x>=x1 and x<x2 and y>=y1 and y<y2

@@ -1314,11 +1314,14 @@ return run('buttons', {
         local b = make(p, {'presets', 'mix'}, nil, function() return grid_of() end)
         b.tick()
         local V = Buttons.VIEW
-        local A = {x = Buttons.AT.x * V.w, y = Buttons.AT.y * V.h, w = Buttons.AT.w * V.h}
+        -- The grid's rows sit under our title copy: Buttons.TITLE_H of the height lower.
+        local A = {x = Buttons.AT.x * V.w, y = Buttons.AT.y * V.h + Buttons.TITLE_H * V.h, w = Buttons.AT.w * V.h}
         local c = A.w / 2 -- SB's tile pitch: four to a row keep SB's size.
         eq((b.under(A.x + c * 1.5, A.y + c * 1.5)), 'legs', 'tile 6')
         eq((b.under(A.x + c * 3.5, A.y + c / 2)), 'intimate', 'tile 4')
+        eq((b.under(A.x + c * 3.5, A.y + c * 0.95)), 'intimate', 'tile 4 low')
         eq((b.under(A.x + c * 3.5, A.y + c * 1.5)), nil, 'no eighth tile')
+        eq((b.under(A.x + c / 2, A.y - 2)), nil, 'the title row')
         b.stop()
     end,
     no_master_reads_nothing = function()
