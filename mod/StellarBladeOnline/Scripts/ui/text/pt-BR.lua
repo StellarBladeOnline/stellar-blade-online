@@ -607,7 +607,7 @@ return {
         until_row='Restaurável até',deletion='Exclusão',
         deletion_about='Depois desta data, %s e tudo o que este personagem tem online são apagados de vez.',
         del_key='Del',
-        creator_wait='O criador de personagem ainda está carregando. Ele abre sozinho quando estiver pronto.',
+        no_map='O mapa Online não está nesta instalação do SBO. Instale o SBO de novo com os recursos dele.',
         creator_off='O criador de personagem não pode abrir. O UE4SS.log diz por quê.',
         online='Online',later='O modo online chega em uma próxima versão do SBO.',
         connecting='Conectando ao SBO...',down='O servidor do SBO não responde. O jogo solo continua aberto.',

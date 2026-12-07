@@ -618,7 +618,7 @@ return {
         until_row='Wiederherstellbar bis',deletion='Löschung',
         deletion_about='Nach diesem Datum werden %s und alles, was dieser Charakter online besitzt, endgültig '
             ..'gelöscht.',
-        del_key='Entf',creator_wait='Der Charaktereditor lädt noch. Er öffnet sich von selbst, sobald er bereit ist.',
+        del_key='Entf',no_map='Die Online-Karte fehlt in dieser SBO-Installation. Installiere SBO erneut mit seinen Assets.',
         creator_off='Der Charaktereditor kann sich nicht öffnen. UE4SS.log sagt warum.',
         online='Online',later='Online kommt in einer späteren Version von SBO.',
         connecting='Verbindung mit SBO...',down='Der SBO-Server antwortet nicht. Das Solospiel bleibt offen.',

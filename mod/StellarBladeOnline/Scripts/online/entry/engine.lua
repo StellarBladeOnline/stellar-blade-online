@@ -75,6 +75,18 @@ function E.zone_index(alias)
     if not index or index==0 or U.text(n):lower()~=alias:lower() then return nil end
     return index
 end
+-- EVE (the pawn) on the Online map: hidden and held still (on), or shown and free. Engine calls only:
+-- AActor::SetActorHiddenInGame, then the pawn's CharacterMovement's DisableMovement (MOVE_None: no gravity, no input)
+-- or SetMovementMode(MOVE_Walking, 0) (EMovementMode 1). true, or false and why.
+function E.pawn(on)
+    local pawn=U.valid(UE.GetPlayer())
+    if not pawn then return false,'no EVE in the world' end
+    pawn:SetActorHiddenInGame(on)
+    local move=U.valid(pawn.CharacterMovement)
+    if not move then return false,'EVE has no CharacterMovement' end
+    if on then move:DisableMovement() else move:SetMovementMode(1,0) end
+    return true
+end
 function E.object(ctx) return U.valid(ctx) end
 function E.button(set) return U.valid(set.WB_Lobby_Menu_Btn_ShortCut) end
 function E.name(w) return U.text(U.valid(w):GetFName()) end

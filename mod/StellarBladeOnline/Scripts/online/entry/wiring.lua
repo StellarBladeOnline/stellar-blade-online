@@ -13,15 +13,15 @@
 -- opens it; M.entry's tick ticks it; main/base.lua lists it among the open screens (keys, pad, clicks, sbo ui reset).
 -- The same step asks the SBO server's play rules through the flow's API client (online/entry/rules.lua, ticked with
 -- the flow): entry_rules() gives the last answer ({values=, version=}) or nil, for main/rules.lua.
--- Its late reads, each at call time: the title stage (M.entry_title: SB's loading screen, the creator on the title),
--- the characters' roster (M.character_roster, the characters' names on the list; EVE alone while the characters
--- module is off), the characters' take (M.character_take: the played slot's
+-- Its late reads, each at call time: the title stage (M.entry_title: SB's loading screen), the characters' creator and
+-- menu stage on the Online map (M.character_title), the characters' roster (M.character_roster, the characters' names
+-- on the list; EVE alone while the characters module is off), the characters' take (M.character_take: the played
+-- slot's
 -- character, worn after the load), online.mmo's realm (realm on) and SBO
 -- Xion's enter (world.maps.sboxion). An off module's stub answers nothing: the step logs that it was not done.
 -- M.entry_title is the title stage (online/entry/title/stage.lua over online/entry/title/engine.lua and the native
--- part's sbo_title_* exports), with the Steam link only: SB's loading screen with our lines, the stage package's
--- async load and the character creator on SB's menu stage on the title, through the characters module's
--- character_title (read at call time). M.entry's tick ticks it; its stop stops it.
+-- part's sbo_title_* exports), with the Steam link only: SB's loading screen with our lines. M.entry's tick ticks it;
+-- its stop stops it.
 return {
 uses={'characters','closet','online.mmo','world.maps.sboxion'},
 exports={'entry','entry_flow','entry_title','entry_rules'},
@@ -87,6 +87,12 @@ flow=function(M,Ui)
         ban=function() return (line('auth') or ''):match('^banned %d+ %d+ %d+ (.+)$') end,
         write=link.write_file,request=link.request,
         stage=function() return M.entry_title end,words=function() return M.words().entry end,
+        creator=function() return M.character_title end,
+        pawn=function(on)
+            local ok,done,why=pcall(require('online.entry.engine').pawn,on)
+            if not ok then return false,tostring(done) end
+            return done,why
+        end,
         wear=function(id) return M.character_take(id) end,
         saves=function() return (link.saves() or {}).saves end,
         continue=function()
@@ -119,7 +125,7 @@ flow=function(M,Ui)
             return ok==true,why
         end})
     M.entry_flow=require('online.entry.ui.screen').new({kit=M.kit,flow=flow,theme=Ui.THEME,words=M.words,
-        roster=roster,log=log,menu=function(hide) if M.entry_title then M.entry_title.menu(hide) end end})
+        roster=roster,log=log,title=function() return M.at_title==true end})
     local rules=require('online.entry.rules').new({api=api,signin=signin,clock=os.clock,log=log,
         idle=function() return not flow.is_open() and not flow.loading() and M.at_title~=true end})
     local tick=M.entry_flow.tick

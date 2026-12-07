@@ -5,7 +5,8 @@
 -- before the live menu in the object array; only the live one (its full name holds the GameEngine outer) is kept. No
 -- live menu gives nil; invalid objects and an empty walk give nil. E.continue: NotifyBlueprint('OnActionContinue') on
 -- the live WB_Lobby_C only; none live is refused with why. E.zone_index: the index of a name the game has, nil for one
--- it has not made, found and never added.
+-- it has not made, found and never added. E.pawn: EVE hidden and her movement off, then shown and walking; no EVE or
+-- no CharacterMovement is refused with why.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={GetPlayer=function() return nil end}
 local function widget(full,valid)
@@ -60,4 +61,19 @@ end
 assert(E.zone_index('Zone_SBO_Online')==4321)
 made.Zone_SBO_Online=nil
 assert(E.zone_index('Zone_SBO_Online')==nil,'a name not made yet has no index')
+-- pawn: EVE hidden and held (DisableMovement), then shown and walking (MOVE_Walking 1).
+local did={}
+local move={type=function() return 'UObject' end,IsValid=function() return true end,
+    DisableMovement=function() did[#did+1]='none' end,
+    SetMovementMode=function(_,m,c) did[#did+1]='mode '..m..' '..c end}
+local eve={type=function() return 'UObject' end,IsValid=function() return true end,CharacterMovement=move,
+    SetActorHiddenInGame=function(_,on) did[#did+1]='hidden '..tostring(on) end}
+local ok2,why2=E.pawn(true)
+assert(ok2==false and why2=='no EVE in the world' and #did==0)
+package.loaded.UEHelpers.GetPlayer=function() return eve end
+assert(E.pawn(true)==true and E.pawn(false)==true)
+assert(table.concat(did,',')=='hidden true,none,hidden false,mode 1 0',table.concat(did,','))
+eve.CharacterMovement=nil
+ok2,why2=E.pawn(true)
+assert(ok2==false and why2=='EVE has no CharacterMovement')
 print('engine_test ok')
