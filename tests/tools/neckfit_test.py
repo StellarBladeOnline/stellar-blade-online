@@ -6,7 +6,7 @@
 a body tube of radius 4.88 cm. A target tube sits on the body's ring. The face's neck bone is 0.06 cm off the body's,
 as Scarlet's is, so the face lands 0.06 cm lower than its bind. After the refit the face ring lands on the body ring
 (gap under 0.01 cm both ways), no vertex past the band moves, the band fades out and a vertex in the band moves less
-than the ring.
+than the ring. render_source pairs each glb vertex with the render vertex at its spot and UV0.
 Run: python3 -I tests/tools/neckfit_test.py"""
 import importlib.util
 import sys
@@ -53,4 +53,10 @@ band_move = np.linalg.norm(new[moved & ~onring] - face['P'][moved & ~onring], ax
 assert band_move.max() < ring_move, (band_move.max(), ring_move)
 # without the landing the ring would sit 0.06 cm off: the bind of a ring vertex is the target taken back through it
 assert abs(new[onring][:, 2].mean() - 150.06) < 1e-6, new[onring][:, 2].mean()
+# render_source: each glb vertex finds the render vertex at its spot with its UV0, then the nearest normal
+R = dict(P=np.array([[0, 0, 0], [0, 0, 0], [1, 0, 0]], float), UV=np.array([[0.5, 0.5], [0.1, 0.1], [0.1, 0.1]]),
+         N=np.array([[0, 0, 1], [0, 0, 1], [0, 0, 1]], float))
+src = nf.render_source(np.array([[0, 0, 0], [0, 0, 0], [1, 0, 0.5]], float), np.array([[0.1, 0.1], [0.5, 0.5], [0.1, 0.1]]),
+                       np.array([[0, 0, 1]] * 3, float), R)
+assert list(src) == [1, 0, -1], src
 print('neckfit_test ok')
