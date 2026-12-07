@@ -7,7 +7,8 @@
 // not on Onln, with no template read this game run, without sbo-online.txt or with a refused file; else the file
 // written into the kept template, put, then the reload asked for the zone, in that order. "saves online back": on Onln
 // only. The title pass: the name back to the one before the switch, the pick released and the slot list asked, once a
-// title visit, never while a connect runs (from the switch until the title is left or "saves online off").
+// title visit, never while a connect runs (from the switch until a save is loaded or "saves online off"): Continue
+// chosen and the title seen again with load mode 0 (SB's fade, a slot popup) keeps the connect.
 #include "online/saves/request.h"
 
 #include <cassert>
@@ -54,7 +55,7 @@ std::string template_save() {
 struct G {
   std::vector<std::string> titles; // not_title()'s answers in turn, then "".
   std::string file = "sbo-online 1\nitem BetaCrystal 7\nend\n", put_why, swap_why;
-  bool has_account = true, is_busy = false, exists = true;
+  bool has_account = true, is_busy = false, exists = true, in_world = false;
   sbo::slot::Saves name = sbo::slot::Saves::main;
   std::vector<std::string> calls; // In order: read, ask_load, put, swap, hold on|off.
   std::string not_title() {
@@ -64,6 +65,7 @@ struct G {
     titles.erase(titles.begin());
     return why;
   }
+  bool world() { return in_world; }
   bool account() { return has_account; }
   sbo::slot::Saves saves() { return name; }
   bool busy() { return is_busy; }
@@ -242,9 +244,12 @@ int main() {
   t.calls.clear();
   assert(c.pass(t).empty() && c.pass(t).empty() && t.calls.empty()); // Before Continue: the connect runs.
   t.titles = {"Continue or Load Game was chosen at the title (load mode 2)"};
-  assert(c.pass(t).empty()); // Continue went: the connect is done.
+  assert(c.pass(t).empty()); // Continue chosen: the connect still runs.
+  assert(c.pass(t).empty() && t.calls.empty()); // The title with load mode 0 before the level change: no swap_back.
   t.titles = {"a save is loaded: quit to the title first"};
-  assert(c.pass(t).empty() && t.calls.empty()); // On the Online map.
+  t.in_world = true;
+  assert(c.pass(t).empty() && t.calls.empty()); // On the Online map: the connect is done.
+  t.in_world = false;
   // Back at the title: the name back to coop, the pick released, the list asked, in that order, once.
   lines = c.pass(t);
   assert(lines.size() == 3 && lines[0].find("reads StellarBladeCoop again") != std::string::npos &&

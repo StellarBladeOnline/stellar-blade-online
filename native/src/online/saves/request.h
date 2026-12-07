@@ -13,15 +13,19 @@
 // pass(), each worker pass: at the title (not_title() empty) with the name on Onln, no shell write wanted and no
 // connect under way, the name goes back to the one it held before the switch, the pick is released and SB's slot list
 // is read again (play.h's list). That covers Back, SB's Quit to Title, sbo off on the map and a flow that stopped.
-// A connect is under way from the switch until the title is left (not_title() not empty: Continue chosen or a save
-// loaded) or "saves online off". Until the title shows, every SB save request goes to the Online shell, never to her
-// own files. Once a title visit: a refused try is said once and asked again at the next visit.
+// A connect is under way from the switch until a save is loaded (world()) or "saves online off". Continue chosen is not
+// enough: SB's fade or a slot popup can show the title with load mode 0 before the level change. A name put back then
+// would make SB load her own file (SB's load 0x141cd8230 takes the file name from 0x141cf9520: the current
+// GameSaveFileName, else StellarBladeSave, then the slot as %02d). The flow's stop_trip sends "saves online off" when
+// SB refuses Continue. Until the title shows, every SB save request goes to the Online shell, never to her own files.
+// Once a title visit: a refused try is said once and asked again at the next visit.
 //
-// G is the worker's view: not_title() (game/slot.h's not_title() on the worker's reads), account() (the Steam account
-// is known), saves() (the save name), busy() (a coop saves pass under way), read(text) (sbo-online.txt, false when
-// missing), ask_load(file) (the shortcut load's ask line), put(shell) (shell.h's put on the account's folder),
-// swap() (the switch to Onln: empty or why not), hold(on) (the pick's line), reload(zone) and leave(zone) (play.h's
-// asks: their lines), swap_back(coop) (the name back: empty or why not) and list() (play.h's list ask: its line).
+// G is the worker's view: not_title() (game/slot.h's not_title() on the worker's reads), world() (a save is loaded:
+// Lua's world=1), account() (the Steam account is known), saves() (the save name), busy() (a coop saves pass under
+// way), read(text) (sbo-online.txt, false when missing), ask_load(file) (the shortcut load's ask line), put(shell)
+// (shell.h's put on the account's folder), swap() (the switch to Onln: empty or why not), hold(on) (the pick's line),
+// reload(zone) and leave(zone) (play.h's asks: their lines), swap_back(coop) (the name back: empty or why not) and
+// list() (play.h's list ask: its line).
 #pragma once
 
 #include <string>
@@ -106,8 +110,8 @@ public:
   // Each worker pass (see the top): its lines, none most passes.
   template <class G> std::vector<std::string> pass(G &g) {
     if (g.saves() != slot::Saves::online || !g.not_title().empty()) {
-      if (g.saves() == slot::Saves::online)
-        connecting_ = false; // Off the title: the connect's Continue went (or a save is loaded).
+      if (g.saves() == slot::Saves::online && g.world())
+        connecting_ = false; // A save is loaded: the connect is done.
       tried_ = false;
       return {};
     }
