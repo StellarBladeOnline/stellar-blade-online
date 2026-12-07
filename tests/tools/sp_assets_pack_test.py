@@ -24,7 +24,8 @@ LOOSE = [ICONS + n for n in ('sp_icon_1_green.png', 'reward_mystery.png', 'rewar
                              'reward_outfit_omega_sil.png', 'reward_outfit_sig.png', 'reward_outfit_sig_sil.png',
                              'reward_outfit_sig_omega.png', 'reward_outfit_sig_omega_sil.png', 'reward_jukebox.png',
                              'reward_jukebox_sil.png', 'reward_music.png', 'reward_music_sil.png',
-                             'track_d1_a.png', 'track_d1_a_sil.png', 'mod_fast.png', 'hzb_fog.png', 'hazard_banner.png')]
+                             'track_d1_a.png', 'track_d1_a_sil.png', 'mod_fast.png', 'hzb_fog.png', 'hazard_banner.png',
+                             'menu_shade_bottom.png')]
 LOOSE += [SP + 'Backgrounds/d1/sp_menu_d1_1280x720.png']
 FILES = sorted([p + ext for p in PAKS for ext in pack.PAK] + LOOSE)
 # Files next to the assets that the archive leaves out: the player's outfit list, SP's switches, other mods' paks,

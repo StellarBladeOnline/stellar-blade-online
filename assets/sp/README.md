@@ -7,7 +7,7 @@ the mod's zip, `SBO-SP-Assets-<version>.7z`, on GitHub and on Nexus Mods. Its `S
 unpacked into the Stellar Blade folder, every file lands where SBO reads it.
 
 - Game: Stellar Blade on Steam, build 26123051, version 1.5.0, with SBO installed.
-- 174 files: 173 assets and the stamp `sbo-assets.lua`, which names the assets version and each asset's size and
+- 175 files: 174 assets and the stamp `sbo-assets.lua`, which names the assets version and each asset's size and
   sha256.
 - `SBO-SP-Assets-<version>.7z.sha256` holds the archive's own sha256.
 - `tools/sp/assets/pack.py` writes the archive. `tools/install.py --sp-assets` installs it (see
@@ -25,7 +25,7 @@ All paths are under the Stellar Blade folder.
 | `SB\Content\Paks\~mods\SurvivalProtocolAudio\zSBO_SPAudio_P.*` | Voice, effects and run music |
 | `SB\Content\Paks\~mods\SurvivalProtocolMusic\SurvivalProtocolMusic_P.*` | The camp jukebox's full tracks |
 | `SB\Content\Paks\~mods\SurvivalProtocolOutfits\SurvivalProtocolOutfits_P.*` | SP's reward outfits, every version |
-| `SB\Binaries\Win64\ue4ss\Mods\StellarBladeOnline\SurvivalProtocol\Icons\*.png` | 158 menu icons |
+| `SB\Binaries\Win64\ue4ss\Mods\StellarBladeOnline\SurvivalProtocol\Icons\*.png` | 159 menu icons |
 | `SB\Binaries\Win64\ue4ss\Mods\StellarBladeOnline\SurvivalProtocol\Backgrounds\<tier>\*.png` | 6 menu backgrounds |
 | `SB\Binaries\Win64\ue4ss\Mods\StellarBladeOnline\SurvivalProtocol\sbo-assets.lua` | Version, size and sha256 of every file above |
 
@@ -118,7 +118,7 @@ function Test-SpAssets($root) {
     }
     "$n files checked, $bad bad"
 }
-Test-SpAssets $S                                                    # must print: 173 files checked, 0 bad
+Test-SpAssets $S                                                    # must print: 174 files checked, 0 bad
 ```
 
 If a file is BAD or MISSING here, the unpack failed. Delete `$S` and run step 2 again.
@@ -127,7 +127,7 @@ If a file is BAD or MISSING here, the unpack failed. Delete `$S` and run step 2 
 
 ```powershell
 $list = Get-ChildItem -LiteralPath "$S\SB" -Recurse -File | ForEach-Object { $_.FullName.Substring($S.Length + 1) }
-$list.Count                                                         # must print 174
+$list.Count                                                         # must print 175
 foreach ($rel in $list) {
     $src = Join-Path $G $rel
     if (Test-Path -LiteralPath $src) {
@@ -174,7 +174,7 @@ Copy-Item -LiteralPath "$S\SB" -Destination $G -Recurse -Force
 ### 8. Check every installed file
 
 ```powershell
-Test-SpAssets $G                                                    # must print: 173 files checked, 0 bad
+Test-SpAssets $G                                                    # must print: 174 files checked, 0 bad
 ```
 
 ### 9. Report
