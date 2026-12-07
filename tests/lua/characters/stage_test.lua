@@ -221,9 +221,10 @@ for _,id in ipairs(Roster.list) do
         assert(s.Mesh_Frindge.bHiddenInGame==(row.hide_hair==true),id..' fringe hidden under hide_hair')
     end
     assert(path(s.Mesh_Ponytail)==EVE_TAIL and s.Mesh_Ponytail.bHiddenInGame==(row.hide_hair==true),id..' ponytail')
-    for _,n in ipairs({'Mesh_Acc1','Mesh_Acc2','Mesh_Weapon'}) do
+    for _,n in ipairs({'Mesh_Acc1','Mesh_Acc2'}) do
         assert(not touched(w,n),id..': '..n..' untouched')
     end
+    assert(path(s.Mesh_Weapon)==SWORD and s.Mesh_Weapon.bHiddenInGame==true,id..": EVE's sword hairpin hidden")
     assert(#w.hooks==1 and w.hooks[1]==w.Stage.HOOK,id..': the hook once')
     ok,line=w.st.off()
     assert(ok and line=='EVE is on the menu stage.',line)
