@@ -23,8 +23,9 @@
 --    typed again. Back closes the flow. On the Online map every close (Back, Esc, sbo ui reset) asks "saves online back
 --    <Zone_SBO_Online's FName index>": SB's own return to the title. The native part gives the save name back and
 --    releases the pick once the title shows (online/saves/request.h). Not at the title in TITLE_BACK passes: EVE
---    freed and the stage left on the map (SB's game menu has Quit to Title). sbo off on the map: EVE freed and the
---    stage left, she stays on the map.
+--    shown and the stage left on the map (SB's game menu has Quit to Title). sbo off on the map: EVE shown and the
+--    stage left, she stays on the map. On the map EVE stays held still (MOVE_None) when shown: it has no collision.
+--    While the flow holds her there, a movement mode SB sets again is undone on the next pass.
 -- 3. Create: the characters module's creator on the map's stage (o.creator()'s open, kept entered at its close). Its
 --    tab asks the account ID the first time (no account ID yet) and the character's name. Its result: PUT
 --    /v1/me/account the first time, POST /v1/me/characters, then Play on that slot. Closed with nothing: the list.
@@ -64,7 +65,8 @@ local function text_of(v) return type(v)=='string' and v or nil end
 -- why, world() -> a save is loaded, map() -> EVE's map or nil, xion (the SBO Xion map path), enter_xion() -> ok, why,
 -- realm_on() -> ok, why, zone_index(alias) -> an FName's index or nil, title() -> the title screen shows, stage() ->
 -- the title stage (M.entry_title: its loading) or nil, creator() -> characters' character_title (open, close, enter,
--- leave, state, hold) or nil, pawn(on) -> ok, why (EVE hidden and held still, or shown and free),
+-- leave, state, hold) or nil, pawn(on, here) -> ok, why (EVE hidden and held still, or shown: free only off the Online
+-- map, here false), moving() -> EVE's movement mode is not MOVE_None,
 -- words() -> ui/text's entry words, now() -> Unix s (os.time by default), studio() -> the Online map
 -- (online/entry/map/map.lua's gate, rows, tick and stop) or nil.
 function Flow.new(o)
@@ -86,11 +88,15 @@ function Flow.new(o)
     local function stage() return o.stage and o.stage() or nil end
     local function chars() return o.creator and o.creator() or nil end
     local function on_map() return o.map()==Map.MAP end
-    -- EVE (the pawn) held (true) or freed. When freed the map's stage is left too. Logged.
+    -- EVE (the pawn) held (true) or shown. On the Online map she stays held still when shown: the map has no
+    -- collision. When shown the map's stage is left too. Logged.
+    local held=false
     local function pawn(on)
         local ok,why=true,nil
-        if o.pawn then ok,why=o.pawn(on) end
-        log('entry: flow: EVE '..(on and 'hidden and held still' or 'shown and free')
+        local here=on_map()
+        held=on
+        if o.pawn then ok,why=o.pawn(on,here) end
+        log('entry: flow: EVE '..(on and 'hidden and held still' or here and 'shown, held still' or 'shown and free')
             ..(ok and '' or ' not done: '..tostring(why)))
         local c=not on and chars()
         if c then c.leave() end
@@ -486,9 +492,14 @@ function Flow.new(o)
             end
         end
     end
-    -- Each 250 ms: the call's answer, then the load's steps.
+    -- Each 250 ms: the call's answer, the hold again when SB set EVE's movement since (on the Online map before Play
+    -- or Back), then the load's steps.
     function self.tick()
         api.tick()
+        if held and not load and o.moving and on_map() and o.moving() then
+            log('entry: flow: EVE moves on the Online map: held again')
+            pawn(true)
+        end
         if trip then
             local m=trip.step=='rows' and o.studio and o.studio()
             if m then m.tick() else trip_tick() end
@@ -501,7 +512,7 @@ function Flow.new(o)
                 load=nil
             elseif load.passes>=Flow.TITLE_BACK then
                 log('entry: flow: SB did not return to the title in '..(Flow.TITLE_BACK//4)
-                    ..' s (sbo-link.log says why): EVE is free on the map, SB\'s game menu has Quit to Title')
+                    ..' s (sbo-link.log says why): EVE is shown on the map, SB\'s game menu has Quit to Title')
                 load=nil
                 if on_map() then pawn(false) end
             end
@@ -545,7 +556,7 @@ function Flow.new(o)
             end
         end
     end
-    -- sbo off: nothing more. On the Online map EVE is freed and the stage left: she stays there.
+    -- sbo off: nothing more. On the Online map EVE is shown, still held, and the stage left: she stays there.
     function self.stop()
         local here=on_map()
         self.shut()

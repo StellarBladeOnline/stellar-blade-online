@@ -75,17 +75,27 @@ function E.zone_index(alias)
     if not index or index==0 or U.text(n):lower()~=alias:lower() then return nil end
     return index
 end
--- EVE (the pawn) on the Online map: hidden and held still (on), or shown and free. Engine calls only:
--- AActor::SetActorHiddenInGame, then the pawn's CharacterMovement's DisableMovement (MOVE_None: no gravity, no input)
--- or SetMovementMode(MOVE_Walking, 0) (EMovementMode 1). true, or false and why.
-function E.pawn(on)
+-- EVE (the pawn): hidden and held still (on), or shown (off). Engine calls only: AActor::SetActorHiddenInGame, then the
+-- pawn's CharacterMovement's DisableMovement (MOVE_None: no gravity, no input). Shown on the Online map (here) she keeps
+-- MOVE_None: the map has no collision, so walking there drops her to KillZ. A map change replaces the pawn. Shown
+-- elsewhere she gets SetMovementMode(MOVE_Walking, 0) (EMovementMode 1). true, or false and why.
+function E.pawn(on,here)
     local pawn=U.valid(UE.GetPlayer())
     if not pawn then return false,'no EVE in the world' end
     pawn:SetActorHiddenInGame(on)
     local move=U.valid(pawn.CharacterMovement)
     if not move then return false,'EVE has no CharacterMovement' end
-    if on then move:DisableMovement() else move:SetMovementMode(1,0) end
+    if on then move:DisableMovement() elseif not here then move:SetMovementMode(1,0) end
     return true
+end
+-- Whether EVE's CharacterMovement has a movement mode other than MOVE_None (0), or nil when there is no EVE or no
+-- CharacterMovement. MovementMode is UCharacterMovementComponent's byte property (Ghidra 26123051: its name
+-- 0x145e7a140, read by name through UE4SS).
+function E.moving()
+    local pawn=U.valid(UE.GetPlayer())
+    local move=pawn and U.valid(pawn.CharacterMovement)
+    if not move then return nil end
+    return move.MovementMode~=0
 end
 function E.object(ctx) return U.valid(ctx) end
 function E.button(set) return U.valid(set.WB_Lobby_Menu_Btn_ShortCut) end

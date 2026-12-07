@@ -80,7 +80,8 @@ local f=Flow.new({now=function() return env.now end,api=api,log=function(l) logs
     xion='/game/sbo_world/xion_p',stage=function() return stage end,words=function() return T.en.entry end,
     enter_xion=function() env.xion=env.xion+1; return true,'sbo xion: asked' end,
     realm_on=function() env.realm=env.realm+1; return true end,studio=function() return studio end,
-    creator=function() return chars end,pawn=function(on) ev[#ev+1]='pawn '..tostring(on); return true end})
+    creator=function() return chars end,moving=function() return env.moving end,
+    pawn=function(on,here) ev[#ev+1]='pawn '..tostring(on)..(here and ' here' or ''); return true end})
 local function has(p) for _,l in ipairs(logs) do if l:find(p,1,true) then return true end end return false end
 local function kind() return f.view().kind end
 local function note() return f.view().note and f.view().note[1] end
@@ -159,7 +160,7 @@ chars.word='entering'
 ev={}
 f.tick()
 -- On the map: EVE held, the stage held for the flow and entered; the black stays until the stage answers on.
-assert(table.concat(ev,',')=='pawn true,stage enter' and kind()=='wait' and env.black and f.loading(),table.concat(ev,','))
+assert(table.concat(ev,',')=='pawn true here,stage enter' and kind()=='wait' and env.black and f.loading(),table.concat(ev,','))
 assert(chars.held and chars.held()==true and has('EVE stands on the Online map: its menu stage entered'))
 f.nav('back'); f.nav('select')
 assert(kind()=='wait' and f.loading(),'No key while the stage enters')
@@ -498,20 +499,44 @@ ev={}
 for _=1,Flow.TITLE_BACK-1 do f.tick() end
 assert(f.loading() and #ev==0)
 f.tick()
-assert(not f.loading() and table.concat(ev,',')=='pawn false,stage leave' and has('SB did not return to the title'))
+assert(not f.loading() and table.concat(ev,',')=='pawn false here,stage leave' and has('SB did not return to the title'))
 -- No way back (the word refused): EVE freed at once.
 to_map()
 f.tick()
 env.refuse='saves online back'
 ev={}
 f.nav('back')
-assert(not f.loading() and table.concat(ev,',')=='pawn false,stage leave' and has('no way back to the title: no link'))
+assert(not f.loading() and table.concat(ev,',')=='pawn false here,stage leave' and has('no way back to the title: no link'))
 env.refuse=nil
--- sbo off on the list on the map: EVE freed, the stage left, nothing asked.
+-- SB sets EVE's movement again on the map while the list shows: held again on the next pass, once.
+to_map()
+f.tick()
+ev={}
+env.moving=true
+f.tick()
+assert(table.concat(ev,',')=='pawn true here' and has('EVE moves on the Online map: held again'))
+env.moving=false
+f.tick()
+assert(table.concat(ev,',')=='pawn true here')
+-- After Back no hold: SB's return to the title runs.
+env.moving=true
+f.nav('back')
+ev={}
+f.tick()
+assert(#ev==0 and f.loading())
+env.moving=false
+env.title,env.world,env.map=true,false,nil
+f.tick()
+-- sbo off on the list on the map: EVE shown, never asked to walk (the map has no collision), the stage left, nothing
+-- asked. No hold after it.
 to_map()
 f.tick()
 n=#asked
 ev={}
 f.stop()
-assert(#asked==n and not f.is_open() and table.concat(ev,',')=='pawn false,stage leave')
+assert(#asked==n and not f.is_open() and table.concat(ev,',')=='pawn false here,stage leave')
+env.moving=true
+f.tick()
+assert(table.concat(ev,',')=='pawn false here,stage leave')
+env.moving=false
 print('online.entry flow_test ok')
