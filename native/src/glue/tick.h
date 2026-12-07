@@ -279,6 +279,10 @@ std::string ask_teamshop();
 // thread's next frame. Refused off the pinned build, after sbo off and after its latch's fault. Returns the line for
 // the log; sboxion_pass logs the game thread's answer.
 std::string ask_sboxion(const sbo::Request &request);
+// Worker thread, the Online save (online/saves/play.h): SB's in-game reload of StellarBladeOnln00.sav, only from the
+// asked zone (the Online map's), at the game thread's next frame. Refused off the pinned build, after sbo off and after
+// its latch's fault. Returns the line for the log; online_play_pass logs the game thread's answer.
+std::string ask_online_play(uint64_t zone);
 // Worker thread, SP's run (online/modes/sp/run.h): Lua's sprun list, sprun start <tier> <stage word> (SB's save, then
 // SB's stage entry) or sprun back (SB's reload of the coop slot), at the game thread's next frame. Refused off the
 // pinned build, after sbo off and after its latch's fault. Returns the line for the log; sprun_pass logs the game
@@ -404,6 +408,7 @@ void teamshop_pass();
 // Every pass: logs each answer of SBO Xion's warp and way out (world/maps/sboxion/sboxion.h's describe) and its fault
 // once.
 void sboxion_pass();
+void online_play_pass();
 // Every pass: logs each answer of SP's run (online/modes/sp/run.h's describe), the stage list and its fault once.
 void sprun_pass();
 // Every pass: logs world tiers' fault once (fight/tiers/tiers_worker.inc).

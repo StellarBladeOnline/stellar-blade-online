@@ -62,15 +62,15 @@ flow closes.
    `sbo-online.txt` from it (`online/entry/shell.lua`, in the format of `native/src/online/saves/shell.h`). The arrival
    camp is the server's `camp` when its map and alias pass `shell.h`'s name rule and the mod knows that camp's spot (the
    server keeps none). Else it is camp `Xion_10_EnvS_060` of `E04`. The log line says which and why. It asks
-   `saves online B07 1` (online.saves: the shell built from that shortcut save, the save name switched to `Onln`,
-   Continue's pick held on the shell). Once the slot line says `saves=online` it calls SB's own Continue on the title
-   widget (`NotifyBlueprint("OnActionContinue")`, as the Continue button does). After the load it asks SBO Xion's enter
-   warp (`sbo xion city`), then `realm on` once EVE stands in SBO Xion.
+   `saves online play <Zone_SBO_Online's FName index>` (online.saves, `native/src/online/saves/play.h`): the file
+   written into the template kept from the connect's read over `StellarBladeOnln00.sav`, then SB's in-game reload
+   `0x141cf2610` of that file, only while the client stands in `Zone_SBO_Online`. The flow's screen closes. SB loads
+   the shell in its own Xion. Once EVE stands there the flow asks SBO Xion's enter warp (`sbo xion city`), then
+   `realm on` once EVE stands in SBO Xion. SB's loading screen with "Loading SBO Xion..." stays up through both loads.
 
-Back before Continue calls the load off and asks `saves online off`. So does a load that stops: no `saves=online`
-in 30 s, or the title still shown 60 s after Continue (SB refused it). The title then shows the failed message with
-Try again. A save name already switched to `Onln` stays so
-until the game restarts.
+A reload SB never starts in 60 s (its guard refused it: sbo-link.log has the `online play` line), a missing
+`Zone_SBO_Online` name or a refused word shows the failed message on the map with Try again. The save name stays on
+`Onln` until the game restarts.
 
 ### Server calls
 
@@ -130,7 +130,7 @@ in `sbo-link.log` as `entry api <n>: <verb> <path>: http <status>`, never its bo
 | `entry: flow: open`, `entry: flow: closed` | The flow opens or closes |
 | `entry: flow: screen <screen> [(<message>)] [note <note>]` | Each screen the flow shows |
 | `entry: flow: call <n>: <verb> <path>`, `entry: flow: answer <n>: http <status>` | Each server call and its answer |
-| `entry: flow: play slot <n> (<model>)` and the load's steps | Play: the select, `sbo-online.txt`, `saves online`, Continue, the warp, `realm on` |
+| `entry: flow: play slot <n> (<model>)` and the load's steps | Play: the select, `sbo-online.txt`, `saves online play`, the reload, the warp, `realm on` |
 | `entry: flow: load stopped: <why>` | A load step failed: the title shows the message |
 | `entry: flow: the Online map pak ...`, `onlinemap rows: ...`, `entry: flow: EVE stands on the Online map: the list shows` | The load to the Online map after the connect |
 | `entry: flow: the load to the Online map stopped: <why>` | That load failed: the message shows |

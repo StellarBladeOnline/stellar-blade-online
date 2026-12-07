@@ -5,12 +5,15 @@
 // tests/native/online/saves/request_test.cpp checks it): "saves online <map> <n>" checks the title and reads
 // sbo-online.txt, then asks the game thread for that shortcut save; when the template comes back the server's data is
 // written into it (shell.h), put through the shell's whitelist, the save name switched to Onln and the pick held
-// (pick.h). "saves online off" drops a write not done yet and asks the pick's release.
+// (pick.h). "saves online off" drops a write not done yet and asks the pick's release. The template that came back is
+// kept for the game run: "saves online play <zone>" (on the Online map, the save name already on Onln) reads
+// sbo-online.txt again, writes it into the kept template over the shell and asks the game thread for SB's reload of it,
+// only while the client stands in that zone (play.h). No second shortcut load runs in game.
 //
 // G is the worker's view: not_title() (game/slot.h's not_title() on the worker's reads), account() (the Steam account
 // is known), saves() (the save name), busy() (a coop saves pass under way), read(text) (sbo-online.txt, false when
 // missing), ask_load(file) (the shortcut load's ask line), put(shell) (shell.h's put on the account's folder),
-// swap() (the switch to Onln: empty or why not) and hold(on) (the pick's line).
+// swap() (the switch to Onln: empty or why not), hold(on) (the pick's line) and reload(zone) (play.h's ask: its line).
 #pragma once
 
 #include <string>
@@ -54,6 +57,8 @@ public:
   // The template's read came back (save empty: it failed): the shell written, the name switched, the pick held.
   template <class G> std::vector<std::string> written(G &g, const std::string &save) {
     wanted_ = false;
+    if (!save.empty())
+      template_ = save;
     Done done;
     std::string shell;
     std::string why = save.empty() ? std::string("the template could not be read") : write(save, data_, shell, done);
@@ -79,9 +84,42 @@ public:
     return lines;
   }
 
+  // "saves online play <zone>": the chosen character's shell written over StellarBladeOnln00.sav from the kept
+  // template, then SB's reload asked. Its lines for the log.
+  template <class G> std::vector<std::string> play(G &g, uint64_t zone) {
+    std::string why;
+    if (g.saves() != slot::Saves::online)
+      why = std::string("the save name reads ") + slot::saves_name(g.saves());
+    if (why.empty() && template_.empty())
+      why = "no template was read this game run (the connect's saves online reads it)";
+    if (why.empty() && wanted_)
+      why = "a shell is being written";
+    if (why.empty() && !g.account())
+      why = "the Steam account is not known yet";
+    if (why.empty() && g.busy())
+      why = "a coop saves pass is under way";
+    std::string text;
+    if (why.empty() && !g.read(text))
+      why = std::string(kInput) + " is missing";
+    Data data;
+    if (why.empty())
+      if (const std::string bad = parse(text, data); !bad.empty())
+        why = std::string(kInput) + ": " + bad;
+    Done done;
+    std::string shell;
+    if (why.empty())
+      why = write(template_, data, shell, done);
+    if (why.empty())
+      why = g.put(shell);
+    if (!why.empty())
+      return {"online play refused: " + why};
+    return {written_line(done, data, shell.size()), g.reload(zone)};
+  }
+
 private:
   bool wanted_ = false;
   Data data_;
+  std::string template_; // The last template read back this game run, cleaned (game/shortcut_load.h).
 };
 
 } // namespace sbo::online_shell
