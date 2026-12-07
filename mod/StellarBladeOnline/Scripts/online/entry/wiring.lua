@@ -87,10 +87,14 @@ flow=function(M,Ui)
         write=link.write_file,request=link.request,
         stage=function() return M.entry_title end,words=function() return M.words().entry end,
         creator=function() return M.character_title end,
-        pawn=function(on)
-            local ok,done,why=pcall(require('online.entry.engine').pawn,on)
+        pawn=function(on,here)
+            local ok,done,why=pcall(require('online.entry.engine').pawn,on,here)
             if not ok then return false,tostring(done) end
             return done,why
+        end,
+        moving=function()
+            local ok,moving=pcall(require('online.entry.engine').moving)
+            return ok and moving==true
         end,
         wear=function(id) return M.character_take(id) end,
         saves=function() return (link.saves() or {}).saves end,

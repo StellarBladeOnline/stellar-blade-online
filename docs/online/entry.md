@@ -81,8 +81,10 @@ A reload SB never starts in 60 s (its guard refused it: sbo-link.log has the `on
 
 On the map Back, Esc and `sbo ui reset` ask `saves online back <Zone_SBO_Online's FName index>`: SB's own return to the
 title `0x141cda420` (online.saves, `native/src/online/saves/play.h`), under SB's black. If the title does not show in
-60 s, EVE is shown and free on the map and the stage is left; SB's game menu has Quit to Title. `sbo off` on the map
-does the same at once and asks nothing.
+60 s, EVE is shown on the map and the stage is left; SB's game menu has Quit to Title. `sbo off` on the map does the
+same at once and asks nothing. EVE keeps her movement off there: the map has no collision, so walking would drop her.
+While the flow holds her on the map, a movement mode SB sets again (`CharacterMovement.MovementMode` not 0) is undone
+on the next 250 ms pass.
 
 The save name goes back once the title shows, never before: until then every SB save request goes to the Online
 shell. At each title pass with the name on `Onln`, no shell write and no connect under way, the native part writes the
