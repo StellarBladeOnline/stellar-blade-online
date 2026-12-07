@@ -402,6 +402,58 @@ local tests = {
         Fits.use(nil)
         ok(good, why)
     end,
+    -- Game check of c62583f72 (1041 packs, the Mix and Match page froze 91 s): count gives what counting the tiles of
+    -- the slots gives, for each look (Role bodies with and without Hide, OnlyOn, two families, no base body).
+    count_agrees_with_the_tiles = function()
+        local items = {
+            pf = sidecar_item('pf', {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Pieces = {
+                {Slot = 'NippleL', Key = 'hoops', Name = 'Hoops', Materials = {18}}}}),
+            suit = sidecar_item('suit', {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Pieces = {
+                {Slot = 'NippleL', Key = 'hoops', Name = 'Hoops', Materials = {21}}}}),
+            bq = sidecar_item('bq', {Body = 'peakform', Role = 'parts', Pieces = {
+                {Slot = 'Chest', Name = 'Top', Materials = {37}, OnlyOn = {'pf'}},
+                {Slot = 'Cape', Name = 'Cape', Materials = {9}}}}),
+            hb = sidecar_item('hb', {Body = 'horsen', Role = 'body', Skin = PF_SKIN}),
+            ayane = sidecar_item('ayane', {Body = 'horsen', Role = 'body', Skin = {[43] = {'TorsoUpper'}}, Hide = {43},
+                Pieces = {{Slot = 'Chest', Name = 'Top', Materials = {3}}, {Slot = 'Cape', Name = 'Skirt',
+                    Materials = {4}, OnlyOn = {'ayane'}}}})}
+        Fits.use(items)
+        local good, why = pcall(function()
+            local m = new()
+            local slots = {}
+            for _, s in ipairs(Slots.LIST) do if s[1] ~= 'BaseBody' then slots[#slots + 1] = s[1] end end
+            for _, look in ipairs({{}, {{fit = 'pf', slots = {'BaseBody'}}}, {{fit = 'suit', slots = {'BaseBody'}}},
+                    {{fit = 'hb', slots = {'BaseBody'}}}, {{fit = 'ayane', slots = {'BaseBody'}}}, {{fit = 'bq'}}}) do
+                local n, others, seen, base = 0, 0, {}, Fits.base_body(look)
+                for _, slot in ipairs(slots) do
+                    for _, t in ipairs(m.tiles(slot, look)) do
+                        if not t.none and not t.unavailable then
+                            n = n + 1
+                            if t.fit ~= base and not seen[t.fit] then seen[t.fit] = true; others = others + 1 end
+                        end
+                    end
+                end
+                local cn, co = m.count(slots, look)
+                local name = look[1] and look[1].fit or 'no look'
+                eq(cn, n, name .. ': tiles') eq(co, others, name .. ': other outfits')
+            end
+            local _, over_hb = m.count(slots, {{fit = 'hb', slots = {'BaseBody'}}})
+            eq(over_hb, 1, "Horsen nude: Ayane's top (her skirt is hers alone)")
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
+    -- The tiles are kept until the catalogue changes: a fit changed in place (a variant pick) counts in Fits.REV.
+    tiles_follow_a_change_counted_by_rev = function()
+        with_peakform(function()
+            local m = new()
+            same(fits_of(m.tiles('Chest')), {'none', CH27 .. ' Chest', CH46 .. ' Chest', 'bq Chest'})
+            Fits.PACKS.top = Fits.pack(sidecar_item('top', {Role = 'parts',
+                Pieces = {{Slot = 'Chest', Name = 'Tee', Materials = {1}}}}), 1)
+            Fits.REV = Fits.REV + 1
+            same(fits_of(m.tiles('Chest')), {'none', CH27 .. ' Chest', CH46 .. ' Chest', 'bq Chest', 'top Chest'})
+        end)
+    end,
     -- Ruling 18: Ayane is a Role body (it can be the base body) whose pieces are also parts over Horsen. A Role body
     -- with Hide (its own skin, hidden when worn as parts) lists its pieces over another base body of its family; one
     -- without (Peak Form: its pieces are sections of its body) only as the base body (Ruling 7).

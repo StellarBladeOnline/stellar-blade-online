@@ -174,6 +174,7 @@ return run('buttons', {
         Fits.PACKS['SB.eyes'] = fit('Eyes', 'Eyes', 'original')
         Fits.BY_ID.top = {Outfit = 'Top', Pack = 'p', Origin = 'custom', Slot = 'FullOutfit', Mesh = '/Game/T.T',
             Pieces = {{Slot = 'Chest', Name = 'Top'}}} -- A hand fit with a piece map: its pieces have slots.
+        Fits.REV = Fits.REV + 1 -- Changed in place (closet/fits.lua's Fits.REV): the model's tiles are kept until then.
         same(Buttons.regions(model(), Slots, shape), {'head', 'torso', 'body'}, 'a Torso piece adds torso')
         same(Buttons.regions(model(), Slots, none), {'head', 'torso'}, 'no shape row')
         Fits.BY_ID, Fits.PACKS = {}, {}
