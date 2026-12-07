@@ -2724,6 +2724,21 @@ return run('page', {
         p.tick()
         eq(#s.wears, 1, 'once')
     end,
+    -- Schizo 7 Dec 2026: a suit picked on the Nano Suit list takes every Mix and Match piece off; the head's stay.
+    sb_suit_equip_takes_the_mix_and_match_pieces_off = function()
+        local p, s, L = make({})
+        s.worn = {{fit = 'k', slots = {'BaseBody'}}, {fit = 'x', slots = {'TattooChest'}}, {fit = 'y', slots = {'Toenails'}},
+            {fit = 'h'}, {fit = 'e'}}
+        L.alias = 'BS_01'; p.tick()
+        L.alias = 'BS_Raven'; p.tick()
+        eq(#s.wears, 1) same(map(s.wears[1]), {Hair = 'h', EarringL = 'e'})
+        -- Nothing but body pieces worn: the closet look comes off.
+        local q, t, M = make({})
+        t.worn = {{fit = 'k', slots = {'BaseBody'}}, {fit = 'x', slots = {'TattooChest'}}}
+        M.alias = 'BS_01'; q.tick()
+        M.alias = 'BS_Raven'; q.tick()
+        eq(#t.wears, 0) eq(t.offs, 1)
+    end,
     an_sb_equip_after_a_gap_drops_the_suit = function()
         local p, s, L = make({FullOutfit = 'x', Hair = 'h'})
         L.alias = 'BS_01'; p.tick()
