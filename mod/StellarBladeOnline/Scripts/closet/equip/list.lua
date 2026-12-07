@@ -153,6 +153,8 @@ local child=Widget.child -- A named widget: the BP variable.
 local function ours(it) return tonumber(it.DataIndex)==List.MARK end
 local function item_of(lib,e) return U.valid(lib:GetListItemObject(e)) end
 local function icon_of(x) return U.text(x.IconAssetPath) end
+-- The whole rows SB's lists show (closet/equip/region_list.lua's RegionList.ROWS.full, the same frame).
+List.FULL=8
 List.LIT_FOR=1 -- S after a change of the selection in which our picture is made white again at each read.
 -- The list's items in order, as a Lua list.
 local function items_of(lv)
@@ -1482,7 +1484,11 @@ function List.new(o)
         aimed=true
         lv:BP_SetSelectedItem(mine)
         hv,sl={},{}
-        pcall(function() lv:BP_ScrollItemIntoView(mine) end)
+        -- Game check of d2520ba1c: ScrollItemIntoView left Lily's worn row (the 9th) half under the list's bottom edge.
+        -- The scroll offset counts rows (closet/equip/region_list.lua follow): the row on the last whole one.
+        local at=tonumber(lv:GetIndexForItem(mine))
+        if at and at>=0 then pcall(function() lv:SetScrollOffset(math.max(0,at-List.FULL+1)) end)
+        else pcall(function() lv:BP_ScrollItemIntoView(mine) end) end
         log(('equip: %s list opens on the worn %s row%s'):format(tostring(kind),fit,
             gone and (", SB's "..gone..' badge off') or ''))
         return took
