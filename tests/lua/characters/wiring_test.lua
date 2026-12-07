@@ -193,6 +193,46 @@ assert(T.release())
 order={}
 ok,line=C.open(2)
 assert(ok and table.concat(order,','):find('enter'),'In game: sbo_stage_enter again: '..table.concat(order,','))
+-- The Online map (online.entry's flow owns SB's menu stage there): enter, state and leave are the DLL's own stage calls;
+-- open with o.where in place of the title guard, the stage through the DLL; o.keep: a close leaves the stage entered.
+C.close()
+answer.leave=6
+M.characters.tick()
+order={}
+assert(T.enter()==true and table.concat(order,',')=='enter',table.concat(order,','))
+answer.state=1
+assert(T.state()=='on')
+local where_ok=false
+local function mopen()
+    M.at_title=false
+    return T.open({slot=1,first_time=false,keep=true,done=function(r) got=r or false end,
+        where=function() return where_ok,'not on the Online map' end})
+end
+ok,line=mopen()
+assert(not ok and line=='not on the Online map' and not T.is_open(),tostring(line))
+where_ok=true
+order,asked={},{}
+ok,line=mopen()
+assert(ok and T.is_open() and #asked==0 and table.concat(order,','):find('enter'),table.concat(order,','))
+order={}
+T.close()
+assert(got==false and not T.is_open() and not table.concat(order,','):find('leave'),'keep: no leave: '..table.concat(order,','))
+order={}
+T.leave()
+assert(table.concat(order,','):find('leave'),'The flow leaves the stage itself: '..table.concat(order,','))
+-- The next in-game open takes the in-game model again (no release call on the map).
+ok,line=C.open(2)
+assert(ok and not T.is_open() and C.is_open(),tostring(line))
+C.close()
+M.characters.tick()
+-- hold: while its f answers true no in-game creator opens (the arrival's checks read the same guard).
+local holding=true
+T.hold(function() return holding end)
+refused('the Online flow holds the menu stage')
+holding=false
+answer.state=8
+ok,line=C.open(2)
+assert(ok,tostring(line))
 M.character_creator={tick=function() order[#order+1]='creator tick' end,
     stop=function() order[#order+1]='creator stop' end}
 order={}

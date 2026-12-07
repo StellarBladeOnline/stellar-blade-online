@@ -497,6 +497,8 @@ function Stage.new(o)
         return true
     end
     function self.titled() return titled~=nil end
+    -- The DLL's state word (Stage.ANSWERS), or nil and why: the Online map's flow waits for on before its list.
+    function self.state() return ask('state') end
     -- The characters tick (characters/wiring.lua wraps wear's).
     function self.tick()
         if not ticked then
