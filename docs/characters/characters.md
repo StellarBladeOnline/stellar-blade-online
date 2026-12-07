@@ -61,9 +61,7 @@ the character back. A row that keeps the character's own size changes how EVE's 
 worn.
 
 SB's Esc menu shows the worn character on its stage too. Each time SB dresses the stage EVE (the menu opens, a piece
-of equipment changes), the worn character goes on her. EVE comes back on the stage once no character is worn. A suit
-previewed in the Equipment list shows on EVE herself, as equipping it gives: the game then sets the character aside.
-The character comes back on the stage with the suit EVE wears. Under
+of equipment changes), the worn character goes on her. EVE comes back on the stage once no character is worn. Under
 a character, EVE's hairpin band and her sword folded in her hair are hidden. The sword shows again in her hand.
 
 ## The character creator
