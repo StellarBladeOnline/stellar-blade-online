@@ -219,7 +219,7 @@ return run('page_model', {
     end,
     -- Schizo 7 Dec 2026 (region grid): Base Body is one flat list, No base body first, then the bodies on the worn
     -- body's skeleton (eve with none), then the other skeletons' by their name, each group by name. A body of another
-    -- skeleton is tagged with its skeleton's name (closet.equip.body_tag); one of hers keeps its parts count. No
+    -- skeleton is tagged with its skeleton's name (closet.equip.body_tag); one of hers is its name alone (no parts count). No
     -- family rows. A body with nothing of another outfit to mix is not listed (Schizo 6 Dec 2026).
     base_body_is_one_flat_list_worn_skeleton_first = function()
         local by_id, packs = Fits.BY_ID, Fits.PACKS
@@ -257,7 +257,7 @@ return run('page_model', {
             eq(rows[1].text, T.en.closet.equip.no_base) eq(rows[1].slot, 'BaseBody') eq(rows[1].worn, nil)
             local e1, h0, pf = row_of(rows, 'BaseBody:e1'), row_of(rows, 'BaseBody:h0'), row_of(rows, 'BaseBody:pf')
             eq(e1.other, nil) eq(e1.worn, true) eq(e1.family, 'eve') eq(e1.slot, 'BaseBody') eq(e1.fit, 'e1')
-            eq(e1.text, T.en.closet.equip.part:format('Zed body', 1), 'hers: its parts count')
+            eq(e1.text, 'Zed body', 'hers: its name alone, no parts count')
             eq(h0.other, true) eq(h0.family, 'horsen') eq(h0.worn, nil)
             eq(h0.text, T.en.closet.equip.body_tag:format('Ayane', 'Horsen'))
             eq(pf.text, T.en.closet.equip.body_tag:format('Peak Form', 'Peak Form')) eq(pf.icon, '/Game/I/Peak Form')

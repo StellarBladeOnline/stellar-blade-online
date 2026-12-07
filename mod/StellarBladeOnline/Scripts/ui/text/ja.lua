@@ -448,9 +448,6 @@ return {
             save_look='現在のルックを保存',save_look_line='EVEのルック全体を新しいプリセットとして保存します。',
             load='読み込む',overwrite='現在のルックで上書き',
             overwrite_ask='%sを現在のルックで上書きしますか？',missing='足りないパーツ',load_failed='このプリセットは読み込めませんでした。理由は UE4SS.log にあります。',
-            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
-            parts='%s · パーツ %d',
-            part='%s · パーツ %d',
             -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
             -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
             -- (plural, one) and the grid's title.

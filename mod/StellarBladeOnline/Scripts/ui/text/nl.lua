@@ -513,9 +513,6 @@ return {
             save_look='Huidige look opslaan',save_look_line='Slaat de hele look van EVE op als nieuwe voorinstelling.',
             load='Laden',overwrite='Overschrijven met huidige look',
             overwrite_ask='%s overschrijven met de huidige look?',missing='Ontbrekende delen',load_failed='Deze voorinstelling is niet geladen. UE4SS.log zegt waarom.',
-            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
-            parts='%s · %d onderdelen',
-            part='%s · %d onderdeel',
             -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
             -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
             -- (plural, one) and the grid's title.

@@ -531,9 +531,8 @@ function PageModel.new(o)
         local out = {}
         for _, fam in ipairs(skeletons) do
             for _, tile in ipairs(by[fam]) do
-                local n = parts(tile.fit)
-                local text = fam ~= mine and t.closet.equip.body_tag:format(key(tile), named[fam])
-                    or (n == 1 and t.closet.equip.part or t.closet.equip.parts):format(key(tile), n)
+                -- Schizo 7 Dec 2026: no parts count (every body on her skeleton read the same '3100 parts').
+                local text = fam ~= mine and t.closet.equip.body_tag:format(key(tile), named[fam]) or key(tile)
                 -- The outfit's name (Peak Form, not its folder FitBase).
                 out[#out + 1] = {id = 'BaseBody:' .. tile.fit, text = text, icon = (Fits.get(tile.fit) or {}).Image,
                     slot = 'BaseBody', fit = tile.fit, worn = on == tile.fit or nil, family = fam,
