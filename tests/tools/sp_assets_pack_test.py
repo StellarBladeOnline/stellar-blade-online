@@ -15,7 +15,8 @@ import pack  # noqa: E402
 
 PAKS = ['SB/Content/Paks/~mods/SurvivalProtocolAudio/zSBO_SPAudio_P',
         'SB/Content/Paks/~mods/SurvivalProtocolMusic/SurvivalProtocolMusic_P',
-        'SB/Content/Paks/~mods/SurvivalProtocolOutfits/SurvivalProtocolOutfits_P']
+        'SB/Content/Paks/~mods/SurvivalProtocolOutfits/SurvivalProtocolOutfits_P',
+        'SB/Content/Paks/~mods/SurvivalProtocolConditions/zSBO_SPConditions_P']  # SP's condition pak ships too
 SP = 'SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/'  # The media's path in the archive.
 OLD = 'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/'  # SP's own folder: a source may still hold the media there.
 ICONS = SP + 'Icons/'

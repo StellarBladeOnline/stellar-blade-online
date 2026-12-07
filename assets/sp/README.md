@@ -1,13 +1,13 @@
 # Survival Protocol assets
 
-`online/modes/sp` reads Survival Protocol (SP) assets from the game folder: three paks, the menu icons and the
-menu backgrounds. The three paks are in this repository under `assets/sp/SB/` through Git LFS (`tools/install.py
---assets` installs them). The icons and backgrounds are not. Each release carries all of them in one archive beside
-the mod's zip, `SBO-SP-Assets-<version>.7z`, on GitHub and on Nexus Mods. Its `SB/` folder has the game's own paths:
-unpacked into the Stellar Blade folder, every file lands where SBO reads it.
+`online/modes/sp` reads Survival Protocol (SP) assets from the game folder: four paks, the menu icons and the
+menu backgrounds. The audio, music and outfit paks are in this repository under `assets/sp/SB/` through Git LFS
+(`tools/install.py --assets` installs them). The condition pak, the icons and the backgrounds are not. Each release
+carries all of them in one archive beside the mod's zip, `SBO-SP-Assets-<version>.7z`, on GitHub and on Nexus Mods.
+Its `SB/` folder has the game's own paths: unpacked into the Stellar Blade folder, every file lands where SBO reads it.
 
 - Game: Stellar Blade on Steam, build 26123051, version 1.5.0, with SBO installed.
-- 175 files: 174 assets and the stamp `sbo-assets.lua`, which names the assets version and each asset's size and
+- 178 files: 177 assets and the stamp `sbo-assets.lua`, which names the assets version and each asset's size and
   sha256.
 - `SBO-SP-Assets-<version>.7z.sha256` holds the archive's own sha256.
 - `tools/sp/assets/pack.py` writes the archive. `tools/install.py --sp-assets` installs it (see
@@ -25,6 +25,7 @@ All paths are under the Stellar Blade folder.
 | `SB\Content\Paks\~mods\SurvivalProtocolAudio\zSBO_SPAudio_P.*` | Voice, effects and run music |
 | `SB\Content\Paks\~mods\SurvivalProtocolMusic\SurvivalProtocolMusic_P.*` | The camp jukebox's full tracks |
 | `SB\Content\Paks\~mods\SurvivalProtocolOutfits\SurvivalProtocolOutfits_P.*` | SP's reward outfits, every version |
+| `SB\Content\Paks\~mods\SurvivalProtocolConditions\zSBO_SPConditions_P.*` | SP's 39 condition assets |
 | `SB\Binaries\Win64\ue4ss\Mods\StellarBladeOnline\SurvivalProtocol\Icons\*.png` | 159 menu icons |
 | `SB\Binaries\Win64\ue4ss\Mods\StellarBladeOnline\SurvivalProtocol\Backgrounds\<tier>\*.png` | 6 menu backgrounds |
 | `SB\Binaries\Win64\ue4ss\Mods\StellarBladeOnline\SurvivalProtocol\sbo-assets.lua` | Version, size and sha256 of every file above |
@@ -42,9 +43,10 @@ strings. It is made of 14 full SB tables, which must not ship as they are. SBO a
 - The archive leaves it out. `tools/install.py --sp-assets` leaves it out too and says so. With `--sp-tables` it copies
   the pak from a local assets folder that holds it, for tests on this PC.
 - Runs and raids still need SP's condition pak `zSBO_SPConditions_P`. It holds only the 39 condition assets, no
-  table. `tools/install.py --sp-pak <folder>` installs it into `~mods\SurvivalProtocolConditions`. Without it every
-  Survival Protocol run and raid refuses to start. The refusal names the missing files and goes to `UE4SS.log` (see
-  [Survival Protocol](../../docs/online/modes/sp.md#sps-rows-and-its-condition-pak)).
+  table. The archive holds it. `tools/install.py --sp-pak <folder>` installs it alone into
+  `~mods\SurvivalProtocolConditions`. Without it every Survival Protocol run and raid refuses to start. The refusal
+  names the missing files and goes to `UE4SS.log`
+  (see [Survival Protocol](../../docs/online/modes/sp.md#sps-rows-and-its-condition-pak)).
 - A `RoguelikeMode_P` already in the game folder (from SP's own install) stays where it is. These steps never replace
   or remove it. With its 14 full tables it stops every run and raid: the refusal says to set it aside.
 
@@ -118,7 +120,7 @@ function Test-SpAssets($root) {
     }
     "$n files checked, $bad bad"
 }
-Test-SpAssets $S                                                    # must print: 174 files checked, 0 bad
+Test-SpAssets $S                                                    # must print: 177 files checked, 0 bad
 ```
 
 If a file is BAD or MISSING here, the unpack failed. Delete `$S` and run step 2 again.
@@ -127,7 +129,7 @@ If a file is BAD or MISSING here, the unpack failed. Delete `$S` and run step 2 
 
 ```powershell
 $list = Get-ChildItem -LiteralPath "$S\SB" -Recurse -File | ForEach-Object { $_.FullName.Substring($S.Length + 1) }
-$list.Count                                                         # must print 175
+$list.Count                                                         # must print 178
 foreach ($rel in $list) {
     $src = Join-Path $G $rel
     if (Test-Path -LiteralPath $src) {
@@ -149,7 +151,8 @@ $known = $list | ForEach-Object { $_.ToLower() }
 @(
     @('SB\Content\Paks\~mods\SurvivalProtocolAudio', '*'),
     @('SB\Content\Paks\~mods\SurvivalProtocolMusic', '*'),
-    @('SB\Content\Paks\~mods\SurvivalProtocolOutfits', '*')
+    @('SB\Content\Paks\~mods\SurvivalProtocolOutfits', '*'),
+    @('SB\Content\Paks\~mods\SurvivalProtocolConditions', '*')
 ) | ForEach-Object {
     $dir = Join-Path $G $_[0]
     if (Test-Path -LiteralPath $dir) {
@@ -161,7 +164,7 @@ $known = $list | ForEach-Object { $_.ToLower() }
 }
 ```
 
-The scan covers the three SP pak folders. A pak there that is not in the archive (for example an older outfit pak
+The scan covers the four SP pak folders. A pak there that is not in the archive (for example an older outfit pak
 under another name) loads next to the new one. List what this prints to the player. Delete nothing without the
 player's yes.
 
@@ -174,7 +177,7 @@ Copy-Item -LiteralPath "$S\SB" -Destination $G -Recurse -Force
 ### 8. Check every installed file
 
 ```powershell
-Test-SpAssets $G                                                    # must print: 174 files checked, 0 bad
+Test-SpAssets $G                                                    # must print: 177 files checked, 0 bad
 ```
 
 ### 9. Report
