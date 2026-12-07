@@ -206,7 +206,7 @@ The pick reaches other players in two ways:
 | `mod/StellarBladeOnline/Scripts/characters/ui/creator.lua` | The creator's model: entries, tabs, counts, Select and Back, the guards' run |
 | `mod/StellarBladeOnline/Scripts/characters/ui/creator_view.lua` | The creator's screen in the kit |
 | `mod/StellarBladeOnline/Scripts/characters/arrival.lua` | The first Online arrival and the server's stored character |
-| `mod/StellarBladeOnline/Scripts/characters/wiring.lua` | The guards, the exports `character_creator`, `character_look`, `character_block`, `character_roster` (EVE and the roster's ids and names, for the title's Online flow) and `character_take` (the character of the slot played from the title, worn after the load), the tick and stop |
+| `mod/StellarBladeOnline/Scripts/characters/wiring.lua` | The guards, the exports `character_creator`, `character_look`, `character_block`, `character_roster` (EVE and the roster's ids and names, for the title's Online flow) `character_take` (the character of the slot played from the title, worn after the load), `character_title` (the title's Online flow's stage calls) and `character_frame` (EVE's sword hidden in her hair under a row, run by main/frame.lua each frame), the tick and stop |
 | `native/src/characters/stage.h` | The stage's enter and leave as a state machine, tested on the host |
 | `native/src/characters/stage_game.inc` | The game calls behind the stage's fault guard |
 | `native/src/characters/stage_worker.inc` | The stage's log lines |
