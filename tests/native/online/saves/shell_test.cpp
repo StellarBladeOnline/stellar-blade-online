@@ -320,6 +320,20 @@ int main() {
   // Everything else kept: the drone's entry, the other string, the level.
   assert(save.find(fs("Turtable_Music_9")) != std::string::npos && save.find(fs("Drone")) != std::string::npos);
 
+  // The snapshot's two tags dropped: with bEnableSnapShot 1 SB's load would take SnapShotZoneAlias as the zone, not
+  // the camp's env row. Everything else as written from the template without them.
+  {
+    const std::string bare = save; // The sample written from the plain template, above.
+    std::string b = tmpl.substr(8, tmpl.size() - 12);
+    const std::string level = int_prop("Level", 7);
+    const size_t at = b.find(level);
+    assert(at != std::string::npos);
+    b.insert(at, bool_prop("bEnableSnapShot", true) + name_prop("SnapShotZoneAlias", "Zone_Xion_10"));
+    const std::string snap = sc::wrap(b);
+    std::string out;
+    assert(sh::write(snap, d, out, done).empty() && out == bare);
+    assert(out.find(fs("bEnableSnapShot")) == std::string::npos && out.find(fs("Zone_Xion_10")) == std::string::npos);
+  }
   // An empty server state: the template as it is, byte for byte.
   assert(sh::parse("sbo-online 1\nend\n", d).empty());
   assert(sh::write(tmpl, d, save, done).empty() && save == tmpl && done.items == 3 && done.equips == 2);

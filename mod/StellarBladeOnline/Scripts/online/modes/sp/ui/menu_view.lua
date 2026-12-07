@@ -16,8 +16,9 @@
 -- are held for two tiers at most: the focused one and the one before; another tier's are dropped from icons. On a tier
 -- change the far and mid layers hide until their new textures are in, so two tiers' layers never mix. A draw over
 -- SLOW s is logged once.
--- o: kit (ui/kit/kit.lua's), log(line), sp_folder (Mods\RoguelikeMode), icons (ui/icons.lua's; made when nil),
--- clock (os.clock when nil). View.new(o) -> {draw(s), hovered(), drop(), frame(now)} (ui/menu.lua's header).
+-- o: kit (ui/kit/kit.lua's), log(line), sp_folder (Mods\StellarBladeOnline\SurvivalProtocol), icons (ui/icons.lua's;
+-- made when nil), clock (os.clock when nil). View.new(o) -> {draw(s), hovered(), drop(), frame(now)} (ui/menu.lua's
+-- header).
 local Parts=require('ui.kit.parts')
 local Rows=require('ui.kit.rows')
 local Page=require('ui.kit.online_page')

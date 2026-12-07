@@ -1,11 +1,9 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// The Online flow's title stage (online/entry/title.h) on the build machine: the tag-Load blacks of a fake auto list
+// The Online flow's loading screen (online/entry/title.h) on the build machine: the tag-Load blacks of a fake auto list
 // (their FGuids, their lift), a widget found by FGuid among the loading controller's elements, the kept tip counts;
-// the title studio entered only at state 2, its exit only once the view switch is done, the finalizer seen, a map
-// change repaired once (never while the map loads), sbo off, the fault latch; the UI manager read at title.h's offsets
-// inside its 0x588 bytes, never at a name of the glue's namespace.
+// the UI manager read at title.h's offsets inside its 0x588 bytes, never at a name of the glue's namespace.
 #include "online/entry/title.h"
 
 #include <cassert>
@@ -62,90 +60,6 @@ void test_widgets() {
   assert(q.n == 0 && q.find(a) == -1);
 }
 
-// SB's side: the world and the studio's fields, what enter and exit do to them.
-struct Fake {
-  uintptr_t world_value = 0x1000;
-  Studio studio{true, kIdle, 0};
-  int enters = 0, exits = 0, hlods = 0, scans = 0;
-  uintptr_t world() { return world_value; }
-  Studio look() { return studio; }
-  void enter() {
-    ++enters;
-    assert(studio.state == kIdle);
-    studio.state = kEntered, studio.remain = 2;
-  }
-  void exit() {
-    ++exits;
-    assert(studio.state == kEntered && studio.remain == 0);
-    studio.state = kLeaving;
-  }
-  void hlod() { ++hlods; }
-  void scan() { ++scans; }
-};
-
-void test_stage() {
-  Fake f;
-  Stage s;
-  assert(s.state(f) == Answer::idle && s.leave(f) == Answer::idle);
-  f.studio.found = false;
-  assert(s.enter(f, false) == Answer::missing && f.enters == 0);
-  f.studio = {true, kLeaving, 0};
-  assert(s.enter(f, false) == Answer::busy && f.enters == 0);
-  f.studio = {true, kIdle, 0};
-  assert(s.enter(f, true) == Answer::off && f.enters == 0); // Coop off.
-  assert(s.enter(f, false) == Answer::entering && f.enters == 1 && s.holding());
-  assert(s.enter(f, false) == Answer::entering && f.enters == 1); // Never twice.
-  assert(s.state(f) == Answer::entering);
-  assert(s.leave(f) == Answer::wait && f.exits == 0); // The view switch is not done.
-  f.studio.remain = 0;
-  assert(s.state(f) == Answer::on && s.enter(f, false) == Answer::on);
-  assert(s.leave(f) == Answer::leaving && f.exits == 1);
-  assert(s.leave(f) == Answer::leaving && f.exits == 1);
-  assert(s.enter(f, false) == Answer::busy);
-  f.studio.state = kIdle; // The finalizer ran.
-  assert(s.state(f) == Answer::idle && !s.holding());
-  assert(f.hlods == 0 && f.scans == 0 && s.repairs() == 0);
-}
-
-void test_map_change() {
-  Fake f;
-  Stage s;
-  assert(s.enter(f, false) == Answer::entering);
-  f.world_value = 0; // The map loads: nothing yet.
-  f.studio.found = false;
-  assert(s.state(f) == Answer::leaving && f.hlods == 0 && s.holding());
-  assert(s.leave(f) == Answer::wait && f.exits == 0);
-  f.world_value = 0x2000; // The new map, no studio in it.
-  s.tick(f, false);
-  assert(f.hlods == 1 && f.scans == 1 && s.repairs() == 1 && !s.holding());
-  s.tick(f, false);
-  assert(f.hlods == 1 && s.state(f) == Answer::missing);
-  // Same world, the studio at state 2 while entered (it went and came back): a repair too.
-  Fake g;
-  Stage t;
-  assert(t.enter(g, false) == Answer::entering);
-  g.studio = {true, kIdle, 0};
-  assert(t.state(g) == Answer::idle && g.hlods == 1 && t.repairs() == 1);
-}
-
-void test_sbo_off_and_fault() {
-  Fake f;
-  Stage s;
-  assert(s.enter(f, false) == Answer::entering);
-  s.tick(f, true); // Coop off while the view switch runs: waits.
-  assert(f.exits == 0);
-  f.studio.remain = 0;
-  s.tick(f, true);
-  assert(f.exits == 1);
-  Fake g;
-  Stage t;
-  assert(t.enter(g, false) == Answer::entering);
-  t.fault();
-  assert(t.enter(g, false) == Answer::off && t.leave(g) == Answer::off && t.state(g) == Answer::off);
-  assert(!t.holding());
-  t.tick(g, false);
-  assert(g.exits == 0 && g.hlods == 0);
-}
 } // namespace
 
 // The glue's namespace has a kController of its own (the photo pause's controller getter): the UI manager's reads
@@ -166,9 +80,6 @@ void test_manager_reads() {
 int main() {
   test_blacks();
   test_widgets();
-  test_stage();
-  test_map_change();
-  test_sbo_off_and_fault();
   sbo::pose_like::test_manager_reads();
   std::puts("title_test: ok");
   return 0;

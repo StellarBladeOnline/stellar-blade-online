@@ -742,9 +742,11 @@ struct GameView {
 // online_request's view (online/saves/request.h).
 struct OnlineView {
   GameView game;
+  // Read after sbo off too, as C1's title check: the name goes back at the title after sbo off as well.
   std::string not_title() {
-    return sbo::slot::not_title(game.world(), game.title(), game.load_mode(), game.reloading());
+    return sbo::slot::not_title(game.world(), game.title(), sbo::pose::load_mode(true), sbo::pose::reloading(true));
   }
+  bool world() { return game.world(); }
   bool account() { return ::account != nullptr; }
   sbo::slot::Saves saves() { return saves_state; }
   bool busy() { return coop_saves.status().rfind("convert=busy", 0) == 0; } // twins.h's Convert::status.
@@ -757,6 +759,14 @@ struct OnlineView {
   std::string put(const std::string &shell) { return sbo::online_shell::put(*::account, shell); }
   std::string swap() { return game.swap_online(); }
   std::string hold(bool on) { return sbo::pose::online_pick(on); }
+  std::string reload(uint64_t zone) { return sbo::pose::ask_online_play(zone); }
+  std::string leave(uint64_t zone) { return sbo::pose::ask_online_back(zone); }
+  std::string swap_back(bool coop) {
+    std::string why = sbo::pose::saves_back(coop);
+    saves_state = sbo::pose::saves(); // The status shows the switch at once (after sbo off: the name saves_back read).
+    return why;
+  }
+  std::string list() { return sbo::pose::ask_online_list(); }
 };
 
 // sbo-shared-assets.txt (link/pak_list.h's shared_assets): rewritten when her containers of our version change, its
@@ -1381,6 +1391,13 @@ bool step() {
       } else if (ask.saves == sbo::SavesAsk::online) { // At the title, from the player's saves or the coop copies.
         OnlineView view;
         event(online_request.ask(view, ask.slot));
+      } else if (ask.saves == sbo::SavesAsk::online_play) { // On the Online map: the character's shell, then the reload.
+        OnlineView view;
+        for (const std::string &line : online_request.play(view, ask.index))
+          event(line);
+      } else if (ask.saves == sbo::SavesAsk::online_back) { // On the Online map: SB's return to the title.
+        OnlineView view;
+        event(online_request.back(view, ask.index));
       } else {
         GameView game;
         event(coop_saves.ask(ask.saves, account.get(), game, ask.slot, ask.target));
@@ -1418,6 +1435,9 @@ bool step() {
       sbo_title_held = sbo::pose::sbo_title_pass(
           sbo::slot::not_title(game.world(), game.title(), sbo::pose::load_mode(true), sbo::pose::reloading(true))
               .empty());
+      OnlineView online; // The Online save's name back at the title (online/saves/request.h's pass), after sbo off too.
+      for (const std::string &line : online_request.pass(online))
+        event(line);
     }
     if (!sbo_title_held) { // A conversion's next job, at most one a pass, then the switch asked at its end.
       GameView game;
@@ -1573,6 +1593,7 @@ bool step() {
     sbo::pose::hud_pass();
     sbo::pose::teamshop_pass();
     sbo::pose::sboxion_pass();
+    sbo::pose::online_play_pass();
     sbo::pose::sprun_pass();
     sbo::pose::tiers_pass();
     sbo::pose::scaling_pass();

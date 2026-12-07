@@ -6,6 +6,8 @@
 -- FRAHV_1_Font, as the announcer's headlines), M.syncOutfits (it writes each version as OutfitDatas, mesh + materials from
 -- online/modes/sp/outfits/variants.lua, for the rebuilt SurvivalProtocolOutfits_P that keeps one mesh per group of versions)
 -- and ownTier with M.load's M.SHOP_ONLY (SBO port): with SBO installed an outfit version is owned only when bought.
+-- M.outfitDir also finds the game folder from SP's folder Mods\StellarBladeOnline\SurvivalProtocol (SBO port).
+-- M.loading shows the tier's flattened background (M.flatBgFile) when its layers are missing (SBO port).
 -- Version history: see Survival Protocol's repository at sp-port-base (2e9967b).
 -- The menu is built in stages over several frames. Switch back to a one-frame build: no_staged_menu.txt in the
 -- RoguelikeMode folder (M.STAGED = false).
@@ -578,6 +580,8 @@ function M.arenaTag(code)
 end
 local bgTex, bgAge, bgQueue = {}, {}, {}
 local function bgFile(t, i) return string.format("%s\\Backgrounds\\%s\\sp_bg_%s_%s_2048x1152_%s.png", DIR, t, t, M.BG_LAYERS[i][1], M.BG_VER) end
+-- (SBO port) The one flattened background per tier that SBO's SP assets ship (ui/menu_view.lua's menu_bg_file).
+function M.flatBgFile(t) return string.format("%s\\Backgrounds\\%s\\sp_menu_%s_1280x720.png", DIR, t, t) end
 local function bgMotion()
     if M.bgMotionOn ~= nil then return M.bgMotionOn end
     M.bgMotionOn = true
@@ -1639,6 +1643,7 @@ function M.loading(on, info)
         local tier = M.BG_TIERS[info and info.d or 1] or "d1"
         local krl = StaticFindObject("/Script/Engine.Default__KismetRenderingLibrary")
         local t0 = os.clock()
+        local shown = 0
         for i = 1, 3 do
             local tx = try(function() return krl:ImportFileAsTexture2D(w, bgFile(tier, i)) end)
             if tx and valid(tx) then
@@ -1646,6 +1651,19 @@ function M.loading(on, info)
                 place(canvas:AddChildToCanvas(im), -38, -22, 1997, 1124)
                 safe("loading bg", function() im:SetBrushFromTexture(tx, false) end)
                 setImg(im, { 0.62, 0.62, 0.66 }, 1.0)      -- (v48) brighter: it looked like a plain black screen
+                shown = shown + 1
+            end
+        end
+        -- (SBO port) SBO's SP assets ship one flattened background per tier, not the layers: show it instead.
+        if shown == 0 then
+            local tx = try(function() return krl:ImportFileAsTexture2D(w, M.flatBgFile(tier)) end)
+            if tx and valid(tx) then
+                local im = StaticConstructObject(cls("/Script/UMG.Image"), tree, FName("SP_LdBgFlat"))
+                place(canvas:AddChildToCanvas(im), -38, -22, 1997, 1124)
+                safe("loading bg", function() im:SetBrushFromTexture(tx, false) end)
+                setImg(im, { 0.62, 0.62, 0.66 }, 1.0)
+            else
+                log("loading: no background for " .. tier)
             end
         end
         local shade = fill(tree, canvas, "SP_LdShade")
@@ -1712,6 +1730,7 @@ function M.outfitDir()
     -- (v41) newer UE4SS (Nexus 2952) reports the script path with forward slashes: match either separator.
     -- (SBO) The folder keeps DIR's own separator, so the Linux tests write inside their temporary folder.
     local root = DIR:match("^(.-)[\\/]Binaries[\\/]Win64[\\/]ue4ss[\\/]Mods[\\/]RoguelikeMode$")
+        or DIR:match("^(.-)[\\/]Binaries[\\/]Win64[\\/]ue4ss[\\/]Mods[\\/]StellarBladeOnline[\\/]SurvivalProtocol$")
     if not root then return nil end
     local s = DIR:find("\\", 1, true) and "\\" or "/"
     return root .. s .. table.concat({ "Content", "Paks", "~mods", "SurvivalProtocolOutfits" }, s)

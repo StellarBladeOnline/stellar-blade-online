@@ -24,14 +24,32 @@ whether the controller is an `SBPlayerController`.
 
 ## The Online flow
 
-The flow opens over the title menu, on SBO's kit (`online/entry/flow.lua` holds the logic, `online/entry/ui/screen.lua`
-draws it). Up and down move, left and right change the character, Enter, Space or A picks, Esc or B goes back, a left
+The flow opens on the title, on SBO's kit (`online/entry/flow.lua` holds the logic, `online/entry/ui/screen.lua` draws
+it). Its list and its creator show on the Online map over SB's lit menu stage. A message on the title shows over a dark
+shade; on the map nothing dims the stage. Up and down move, left and right change the character, Enter, Space or A picks, Esc or B goes back, a left
 click picks a row or a slot. While the cursor is on the text box it takes the keys. The game's input comes back once the
 flow closes.
 
 1. Connect. The flow asks `GET /v1/me/account`. The native part signs in first when no sign-in holds. A build without
    the sign-in, a server that does not answer, a closed world (`503 world_unreachable`), a ban, a refused mod version
    or a server error each show a message with Try again and Back. Solo play stays open.
+   With the slots read, the flow loads the Online map in one level load (`online/entry/map/`):
+   - the `zSBO_Online` pak must be in `~mods` or `LogicMods` (`core/pak_gate.lua`);
+   - the native part adds the `onlinemap` rows (`native/src/online/entry/map/map_rows.h`): the world row
+     `SBO_Online` (UMapPath `/Game/SBO_Online/Online_Studio.Online_Studio`), the type-5 zone row `Zone_SBO_Online`
+     and the env row `SBO_Online_Arrival` whose ZoneList is that zone. Lua reads them back;
+   - `sbo-online.txt` gets no character data, only the map's arrival: camp `SBO_Online_Arrival` and the spot of the
+     pak's spawn point `SBO_OnlineStudio`. SB's load takes the camp's ZoneList as the zone, so it opens the map;
+   - `saves online B07 1`, then SB's Continue once the slot line says `saves=online`.
+   SB's loading screen with the connect lines stays up until EVE stands on `/game/sbo_online/online_studio`. There
+   EVE (the pawn) is hidden and her movement is off (`SetActorHiddenInGame`, `DisableMovement`), so she never falls
+   or shows. The characters module enters SB's menu stage the way SB's game menu does (`character_title.enter`: the
+   map's `BP_Studio_GameMenu`, found by its StudioTag, SB's HUD hidden, the stage EVE dressed) and holds it for the
+   flow: no in-game creator opens and no character is worn on that map. The black lifts and the slots show once the
+   stage answers on (20 s at most, else the failed message). Back does nothing once Continue is sent. Try again on the
+   map reads the slots again with no load. A missing pak shows a message that says so. Refused rows, no
+   `saves=online` in 30 s, the title still shown 60 s after Continue or a load that ends on another map shows the
+   failed message and asks `saves online off`.
 2. Account ID. With no ID yet, one text box asks for it. The screen says that the ID is permanent. `PUT
    /v1/me/account` stores it; a taken or refused ID is said under the box. A name sanction (`403 name_sanction`) is a
    message with Try again and Back: only staff lift it.
@@ -50,15 +68,32 @@ flow closes.
    `sbo-online.txt` from it (`online/entry/shell.lua`, in the format of `native/src/online/saves/shell.h`). The arrival
    camp is the server's `camp` when its map and alias pass `shell.h`'s name rule and the mod knows that camp's spot (the
    server keeps none). Else it is camp `Xion_10_EnvS_060` of `E04`. The log line says which and why. It asks
-   `saves online B07 1` (online.saves: the shell built from that shortcut save, the save name switched to `Onln`,
-   Continue's pick held on the shell). Once the slot line says `saves=online` it calls SB's own Continue on the title
-   widget (`NotifyBlueprint("OnActionContinue")`, as the Continue button does). After the load it asks SBO Xion's enter
-   warp (`sbo xion city`), then `realm on` once EVE stands in SBO Xion.
+   `saves online play <Zone_SBO_Online's FName index>` (online.saves, `native/src/online/saves/play.h`): the file
+   written into the template kept from the connect's read over `StellarBladeOnln00.sav`, then SB's in-game reload
+   `0x141cf2610` of that file, only while the client stands in `Zone_SBO_Online`. The flow's screen closes. SB loads
+   the shell in its own Xion. Once EVE stands there the flow asks SBO Xion's enter warp (`sbo xion city`), then
+   `realm on` once EVE stands in SBO Xion. SB's loading screen with "Loading SBO Xion..." stays up through both loads.
 
-Back before Continue calls the load off and asks `saves online off`. So does a load that stops: no `saves=online`
-in 30 s, or the title still shown 60 s after Continue (SB refused it). The title then shows the failed message with
-Try again. A save name already switched to `Onln` stays so
-until the game restarts.
+A reload SB never starts in 60 s (its guard refused it: sbo-link.log has the `online play` line), a missing
+`Zone_SBO_Online` name or a refused word shows the failed message on the map with Try again.
+
+### Back to the title
+
+On the map Back, Esc and `sbo ui reset` ask `saves online back <Zone_SBO_Online's FName index>`: SB's own return to the
+title `0x141cda420` (online.saves, `native/src/online/saves/play.h`), under SB's black. If the title does not show in
+60 s, EVE is shown on the map and the stage is left; SB's game menu has Quit to Title. `sbo off` on the map does the
+same at once and asks nothing. EVE keeps her movement off there: the map has no collision, so walking would drop her.
+While the flow holds her on the map, a movement mode SB sets again (`CharacterMovement.MovementMode` not 0) is undone
+on the next 250 ms pass.
+
+The save name goes back once the title shows, never before: until then every SB save request goes to the Online
+shell. At each title pass with the name on `Onln`, no shell write and no connect under way, the native part writes the
+name it held before the switch (`StellarBladeSave` or `StellarBladeCoop`), releases the pick and reads SB's slot list
+again (`0x141cd7310`, under StartLobby's own condition), so Continue and Load Game see her own saves. That covers
+Back, SB's Quit to Title, `sbo off` on the map and a flow that stopped. The log line starts with `online home:`.
+A connect runs from the switch to `Onln` until a save is loaded or `saves online off`. The title seen again after
+Continue with load mode 0 (SB's fade, a slot popup) keeps the name on `Onln`: SB's load `0x141cd8230` takes the file
+name from the current save name (`0x141cf9520`), so a name put back there would load her own file.
 
 ### Server calls
 
@@ -118,8 +153,10 @@ in `sbo-link.log` as `entry api <n>: <verb> <path>: http <status>`, never its bo
 | `entry: flow: open`, `entry: flow: closed` | The flow opens or closes |
 | `entry: flow: screen <screen> [(<message>)] [note <note>]` | Each screen the flow shows |
 | `entry: flow: call <n>: <verb> <path>`, `entry: flow: answer <n>: http <status>` | Each server call and its answer |
-| `entry: flow: play slot <n> (<model>)` and the load's steps | Play: the select, `sbo-online.txt`, `saves online`, Continue, the warp, `realm on` |
+| `entry: flow: play slot <n> (<model>)` and the load's steps | Play: the select, `sbo-online.txt`, `saves online play`, the reload, the warp, `realm on` |
 | `entry: flow: load stopped: <why>` | A load step failed: the title shows the message |
+| `entry: flow: the Online map pak ...`, `onlinemap rows: ...`, `entry: flow: EVE stands on the Online map: the list shows` | The load to the Online map after the connect |
+| `entry: flow: the load to the Online map stopped: <why>` | That load failed: the message shows |
 | `entry: title visit <n> left: ...` | The counts of the visit |
 | `entry: SBO Xion: newestsave=...` | Once a stay in SBO Xion |
 

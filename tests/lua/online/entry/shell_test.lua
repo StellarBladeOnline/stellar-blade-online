@@ -55,4 +55,9 @@ text,skipped=Shell.text(many)
 local n=0
 for _ in text:gmatch('\nitem ') do n=n+1 end
 assert(n==4096 and skipped==5 and text:find('\nitem BetaCrystal 999999999\n',1,true))
+-- The connect's shell: no state, the Online map's arrival as the place, nothing else.
+local Map=require('online.entry.map.data')
+local bare,none,said=Shell.text(nil,Map.SHELL)
+assert(bare=='sbo-online 1\n# GET /v1/me/online version ?\nmap Online_Studio\ncamp SBO_Online_Arrival\n'
+    ..'at 58200.15 -13961.312 42.7 0\nend\n' and none==0 and said=='the place asked',bare)
 print('online.entry shell_test ok')

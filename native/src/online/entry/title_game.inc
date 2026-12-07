@@ -2,79 +2,18 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// The Online flow's title stage (online/entry/title.h): the game calls of sbo_title_loading_quiet,
-// sbo_title_loading_lift, sbo_title_studio_enter, sbo_title_studio_leave, sbo_title_studio_state, sbo_title_memory
-// and sbo_tick's title pass, on the game thread, behind the title's own fault latch.
+// The Online flow's loading screen (online/entry/title.h): the game calls of sbo_title_loading_quiet and
+// sbo_title_loading_lift, on the game thread, behind the title's own fault latch.
 
 namespace sbo::pose {
 namespace {
-using TitleTag = uint64_t *(*)(uint64_t *out); // title::kStudioTagName, FUN_141fcfc70.
-using TitleScanWorld = int32_t (*)(uintptr_t world, void *array); // title::kScanWorld, FUN_14231d150.
-using TitleFree = void (*)(void *);                              // title::kFree, FMemory::Free.
-using TitleStudioCall = void (*)(uintptr_t studio);              // title::kEnter, title::kExit.
-using TitleHlod = void (*)(uint8_t value, int32_t priority);     // title::kHlod.
-using TitleScan = void (*)(uintptr_t object, int32_t mode, bool on, bool flag, float time); // title::kScan.
-using TitleRegistry = uintptr_t (*)();                           // title::kRegistry.
-using TitleWeakGet = uintptr_t (*)(const void *weak);            // title::kWeakGet.
-sbo::title::Stage title_stage; // The game thread's only.
-sbo::title::Quiet title_quiet; // Likewise.
+using TitleWeakGet = uintptr_t (*)(const void *weak); // title::kWeakGet.
+sbo::title::Quiet title_quiet; // The game thread's only.
 std::atomic<bool> title_faulted{false};
-std::atomic<uint32_t> title_repairs{0};
 std::atomic<uint64_t> title_fault_code{0}, title_fault_address{0}, title_fault_rva{0};
-// sbo_title_memory's last read for the worker's line: its number (0: none yet), working set and private bytes in MB.
-std::atomic<uint32_t> title_memory_seq{0}, title_memory_ws{0}, title_memory_private{0};
-uint64_t title_next_ms = 0;
-struct TitleArray {
-  uintptr_t *data = nullptr;
-  int32_t num = 0, max = 0;
-};
+// Every title fact is named with sbo::title:: here: under a using-directive, sbo::pose's own names stand in for
+// title's (its kController did, see title.h's widget_count_at).
 struct TitleGame {
-  uintptr_t world() { return at<uintptr_t>(base + (sbo::title::kWorld - game::kImageBase)); }
-  // The studio of the tag in the world, through SB's own scan, the array freed as the registry's scan frees it.
-  // Every title fact is named with sbo::title:: here: under a using-directive, sbo::pose's own names stand in for
-  // title's (its kController did, see title.h's widget_count_at).
-  uintptr_t studio() {
-    const uintptr_t w = world();
-    if (!game::plausible(w))
-      return 0;
-    uint64_t tag = 0;
-    game_function<TitleTag>(sbo::title::kStudioTagName)(&tag);
-    if (!tag)
-      return 0;
-    TitleArray list;
-    game_function<TitleScanWorld>(sbo::title::kScanWorld)(w, &list);
-    uintptr_t found = 0;
-    for (int32_t i = 0; i < list.num && !found; ++i)
-      if (game::plausible(list.data[i]) && at<uint64_t>(list.data[i] + sbo::title::kStudioTag) == tag)
-        found = list.data[i];
-    if (list.data)
-      game_function<TitleFree>(sbo::title::kFree)(list.data);
-    return found;
-  }
-  sbo::title::Studio look() {
-    const uintptr_t s = studio();
-    if (!s)
-      return {};
-    return {true, at<int32_t>(s + sbo::title::kState), at<int32_t>(s + sbo::title::kRemain)};
-  }
-  void enter() {
-    if (const uintptr_t s = studio())
-      game_function<TitleStudioCall>(sbo::title::kEnter)(s);
-  }
-  void exit() {
-    if (const uintptr_t s = studio())
-      game_function<TitleStudioCall>(sbo::title::kExit)(s);
-  }
-  void hlod() { game_function<TitleHlod>(sbo::title::kHlod)(1, 0); }
-  // The finalizer's count-out (characters/stage_game.inc's scan): the registry owner and its object, each skipped
-  // when null as SB does.
-  void scan() {
-    const uintptr_t one = game_function<TitleRegistry>(sbo::title::kRegistry)();
-    const uintptr_t owner = game::plausible(one) ? at<uintptr_t>(one + sbo::title::kOwner) : 0;
-    const uintptr_t object = game::plausible(owner) ? at<uintptr_t>(owner + sbo::title::kScanOwner) : 0;
-    if (game::plausible(object))
-      game_function<TitleScan>(sbo::title::kScan)(object, sbo::title::kScanMode, false, false, 0.0f);
-  }
   // The UI manager from its global, or 0 when the global is not set or its object is not the UI manager (its vtable).
   uintptr_t ui() {
     const uintptr_t m = at<uintptr_t>(base + (sbo::title::kUiManager - game::kImageBase));
@@ -110,7 +49,7 @@ struct TitleGame {
     return sbo::title::loads(reinterpret_cast<const uint8_t *>(list), n, out, max);
   }
 };
-enum class TitleOp : uint8_t { quiet, lift, enter, leave, state, memory, tick };
+enum class TitleOp : uint8_t { quiet, lift };
 // Each black's widget with game tips: its count kept, then 0 (TextBlock_Tip keeps Lua's line). on when one widget or
 // more is quiet, missing when none is.
 sbo::title::Answer title_quiet_run(TitleGame &g) {
@@ -154,26 +93,7 @@ sbo::title::Answer title_lift_run(TitleGame &g) {
 // Out of line: the guard's __try catches a fault only in a function it calls.
 __declspec(noinline) sbo::title::Answer title_run(TitleOp op) {
   TitleGame g;
-  sbo::title::Answer answer = sbo::title::Answer::idle;
-  switch (op) {
-  case TitleOp::quiet: answer = title_quiet_run(g); break;
-  case TitleOp::lift: answer = title_lift_run(g); break;
-  case TitleOp::enter: answer = title_stage.enter(g, blocked); break;
-  case TitleOp::leave: answer = title_stage.leave(g); break;
-  case TitleOp::state: answer = title_stage.state(g); break;
-  case TitleOp::tick: title_stage.tick(g, blocked); break;
-  case TitleOp::memory: {
-    PROCESS_MEMORY_COUNTERS_EX use{};
-    if (K32GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS *>(&use), sizeof use)) {
-      title_memory_ws = uint32_t(use.WorkingSetSize >> 20), title_memory_private = uint32_t(use.PrivateUsage >> 20);
-      ++title_memory_seq;
-      answer = sbo::title::Answer::on;
-    }
-    break;
-  }
-  }
-  title_repairs = title_stage.repairs();
-  return answer;
+  return op == TitleOp::quiet ? title_quiet_run(g) : title_lift_run(g);
 }
 // Each call under the title's latch: the first fault turns it off for the run.
 sbo::title::Answer title_call(TitleOp op) {
@@ -185,21 +105,7 @@ sbo::title::Answer title_call(TitleOp op) {
   } __except (fault_filter(GetExceptionInformation(), title_fault_code, title_fault_rva, title_fault_address)) {
     title_faulted = true;
   }
-  if (title_faulted)
-    title_stage.fault();
   return title_faulted ? sbo::title::Answer::off : answer;
-}
-bool title_holding() { return title_stage.holding(); }
-// sbo_tick's pass, each kTickMs while the title stage is entered: the repair after a map change; after sbo off the
-// exit once the view switch is done.
-void title_tick() {
-  if (!title_stage.holding())
-    return;
-  const uint64_t now = GetTickCount64();
-  if (now < title_next_ms)
-    return;
-  title_next_ms = now + sbo::title::kTickMs;
-  title_call(TitleOp::tick);
 }
 } // namespace
 } // namespace sbo::pose

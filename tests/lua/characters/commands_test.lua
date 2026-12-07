@@ -115,7 +115,7 @@ assert(not Roster.get('tachy').resize and not Roster.get('raven').resize,'Tachy 
 local scarlet=Roster.get('scarlet')
 assert(scarlet.name=='Scarlet' and scarlet.resize==false and scarlet.hide_hair==true and scarlet.physics==nil
     and scarlet.body=='/Game/DLC_2/Art/Character/PC/CH_P_EVE_Nikke_01/CH_P_EVE_Nikke_01.CH_P_EVE_Nikke_01'
-    and scarlet.face=='/Game/DLC_2/Art/Character/Monster/CH_M_NA_961/CH_M_NA_961_Facial.CH_M_NA_961_Facial','Scarlet row')
+    and scarlet.face=='/Game/Art/Character/SBO/Scarlet/SBO_Scarlet_Face.SBO_Scarlet_Face','Scarlet row')
 assert(#scarlet.materials==1 and scarlet.materials[1].slot==1 and scarlet.materials[1].path==
     '/Game/DLC_2/Art/Character/Monster/CH_M_NA_961/Materials/MI_CH_M_NA_961_Skin.MI_CH_M_NA_961_Skin','Scarlet skin')
 assert(scarlet.hair.mesh=='/Game/DLC_2/Art/Character/PC/00_HR/EVE_HR_Nikke_01/EVE_HR_Nikke_01.EVE_HR_Nikke_01'

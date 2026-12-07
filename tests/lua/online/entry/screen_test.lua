@@ -6,9 +6,9 @@
 -- slots", the slots: name and level, character and play time; Empty slot; a deleted one in grey with its restore
 -- date; the focused one with its bar), the pane's rows for a filled and a deleted slot with its head and text moved
 -- under them, the key hints by slot; the delete screen's text box (typing()); a click on a slot picks it; the menu's
--- input taken, released while the creator is open, given back BACK s after the close; the title menu collapsed while
--- the list shows, given back under SB's loading screen, while the creator is open and at sbo off; the message
--- screen; in every language the slot lines and the pane's rows within their columns.
+-- input taken, released while the creator is open, given back BACK s after the close; the shade and the top bar only
+-- at the title (a message there), never over the Online map's stage; the message screen; in every language the slot
+-- lines and the pane's rows within their columns.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Screen=require('online.entry.ui.screen')
 local Flow=require('online.entry.flow')
@@ -54,8 +54,9 @@ function kit.add(name,place,build)
     end
     built[name]={place=place,view=build(b)}
 end
-local ready=true
+local ready,whole=true,false
 function kit.ready() return ready end
+function kit.whole() return ready and whole end
 function kit.view(name) return ready and built[name] and built[name].view or nil end
 local shown={}
 function kit.show(name,on) shown[name]=on end
@@ -77,30 +78,35 @@ local function answer(status,v) local d=pending; pending=nil; d(status,v) end
 local ROSTER={{id='eve',name='EVE'},{id='raven',name='Raven'},{id='lily',name='Lily'}}
 local lang=T.fr
 local black,creator_done=false,nil
-local stage={loading={show=function() black=true; return true end,hide=function() black=false; return true end},
-    stage={load=function() return true,'ready' end,ready=function() return true end,close=function() end,
-        open_creator=function(_,_,done) creator_done=done; return true end}}
+local stage={loading={show=function() black=true; return true end,hide=function() black=false; return true end}}
+local chars={open=function(o) creator_done=o.done; return true end,close=function() end}
+-- EVE on the Online map: the connect's list shows with no load.
 local flow=Flow.new({api=api,log=function() end,signin=function() return true end,ban=function() end,
     write=function() return true end,request=function() return true end,
     saves=function() end,continue=function() return true end,world=function() return false end,
-    title=function() return true end,map=function() end,xion='x',enter_xion=function() end,realm_on=function() end,
-    stage=function() return stage end,words=function() return lang.entry end,
+    title=function() return true end,map=function() return '/game/sbo_online/online_studio' end,xion='x',enter_xion=function() end,realm_on=function() end,
+    stage=function() return stage end,words=function() return lang.entry end,creator=function() return chars end,
+    zone_index=function() return 7 end,
     now=function() return 1796515200 end}) -- 2026-12-06T00:00:00Z: slot 2 below is deleted, its purge_at not reached.
 local now=0
 local THEME={white='white',grey='grey',text='text',warn='warn',dim='dim'}
-local menu={}
+local at_title=false -- The list on the Online map.
+local logs={}
 local s=Screen.new({kit=kit,flow=flow,theme=THEME,words=function() return lang end,
-    roster=function() return ROSTER end,log=function() end,clock=function() return now end,
-    menu=function(hide) menu[#menu+1]=tostring(hide) end})
-assert(built.entry and built.entry_note and built.entry_text and built.entry.place.hit
-    and not built.entry_note.place.hit)
+    roster=function() return ROSTER end,log=function(l) logs[#logs+1]=l end,clock=function() return now end,
+    title=function() return at_title end})
+assert(built.entry and built.entry_note and built.entry_text and built.entry_shade and built.entry.place.hit
+    and built.entry_shade.place.hit and not built.entry_note.place.hit)
 local v,nv,fv=built.entry.view,built.entry_note.view,built.entry_text.view
 local w=lang.entry
 
--- Open: SB's loading screen is up, nothing of ours over it; the menu's input is ours.
+-- Open: SB's loading screen is up, nothing of ours over it. The kit's root still in its partial look (a fresh title):
+-- the input not taken yet, the wait said once. The whole look in: the menu's input is ours.
 assert(s.open() and s.is_open() and black and not shown.entry and not shown.entry_note and not shown.entry_text)
-assert(calls[#calls]=='input true entry')
--- The list: the loading screen gone, the list shown in French.
+s.tick()
+assert(#calls==0,'No input while the UI look warms: '..table.concat(calls,','))
+assert(table.concat(logs,',')=='entry: screen waits for the UI look',table.concat(logs,','))
+-- The list read while the look still warms: the keys do not drive a list the player cannot see.
 answer(200,{account_id='MotherSphere'})
 answer(200,{slots={
     {slot=1,character={id='c1',name='Lin',model='lily',level=12,xp=0,play_seconds=52320,
@@ -110,8 +116,16 @@ answer(200,{slots={
         last_login=Json.null,deleted_at='2026-12-05T10:00:00Z',purge_at='2026-12-12T10:00:00Z'}},
     {slot=3,character=Json.null}}})
 s.tick()
+local cursor,kind=flow.view().cursor,flow.view().kind
+s.nav('down'); s.nav('select'); s.nav('delete')
+assert(flow.view().cursor==cursor and flow.view().kind==kind and #calls==0,
+    'Keys ignored before the look is whole: '..table.concat(calls,','))
+whole=true
+s.tick()
+assert(calls[#calls]=='input true entry')
+-- The list: the loading screen gone, the list shown in French.
 assert(not black and shown.entry and shown.entry_note and not shown.entry_text and not s.typing())
-assert(table.concat(menu,',')=='true','The title menu collapsed once the list shows: '..table.concat(menu,','))
+assert(not shown.entry_shade,'No shade over the stage')
 assert(v.tab.s=='Personnages' and v.q.s=='Q' and v.e.s=='E' and v.head.s=='Personnages')
 assert(v.who.s=='ID SBO : MotherSphere \u{B7} 3 emplacements',v.who.s)
 local one,two,three=v.slots[1],v.slots[2],v.slots[3]
@@ -141,27 +155,22 @@ assert(v.title.s=='Emplacement vide' and v.rows[1][1].s=='' and nv.text.s==w.cre
 -- Enter on it opens the creator: nothing of ours shows, the creator takes the input; its close gives it back.
 s.nav('select')
 assert(flow.view().kind=='creator' and not shown.entry and not shown.entry_note)
-assert(table.concat(menu,',')=='true,false',table.concat(menu,','))
 kit.input(true,'character_creator') -- The creator holds it now.
 creator_done(nil)
 s.tick()
 assert(shown.entry and calls[#calls]=='input true entry',calls[#calls])
-assert(table.concat(menu,',')=='true,false,true',table.concat(menu,','))
 -- A click on slot 1: Play (the loading screen up, nothing of ours over it).
 one.zone.hover=true
 s.nav('click')
 one.zone.hover=false
 assert(black and not shown.entry and flow.view().kind=='wait')
-assert(table.concat(menu,',')=='true,false,true,false','Given back under the loading screen')
+s.tick() -- Play's load under the black on the map: the input goes back to the game at once.
+assert(not inputting and calls[#calls]=='input false entry',calls[#calls])
 s.nav('back')
 assert(not s.is_open() and not black and calls[#calls]=='sound close')
-assert(#menu==4,'Nothing more at the close: already given back')
-now=Screen.BACK/2
-s.tick()
-assert(inputting)
 now=Screen.BACK
 s.tick()
-assert(not inputting and calls[#calls]=='input false entry')
+assert(not inputting and calls[#calls]=='sound close','Nothing left to give back')
 
 -- Delete on slot 1: the text box in the pane has the keys; a wrong name says so under it.
 assert(s.open()); answer(200,{account_id='MotherSphere'})
@@ -170,26 +179,22 @@ s.tick()
 s.nav('delete')
 assert(shown.entry_text and s.typing() and calls[#calls]=='input true entry_text' and fv.field.h=='Lin')
 assert(v.title.s=='Supprimer Lin' and nv.text.s==w.delete_about:format('Lin') and v.enter2[1].s=='Supprimer')
-assert(menu[#menu]=='true','Collapsed on the delete screen')
 field_text='Lim'
 s.nav('select')
 assert(fv.note.s==w.name_differs and v.note.s=='')
 s.nav('back')
 assert(not shown.entry_text and not s.typing() and calls[#calls]=='input true entry')
 s.nav('back')
--- The server down: the message on the title, Try again.
+s.tick() -- Back on the Online map: SB's return to the title, seen at the title.
+-- The server down: the message on the title over the shade, Try again; the close takes the shade away.
+at_title=true
 assert(s.open()); answer(0,nil)
 s.tick()
 assert(shown.entry and v.title.s=='En ligne' and nv.text.s==w.down and v.who.s=='' and v.slots[1].name.s==''
     and v.enter2[1].s=='Réessayer' and not nv.mark.on)
-assert(menu[#menu]=='true','Collapsed on the message screen')
+assert(shown.entry_shade,'The shade over the title')
 s.nav('back')
--- sbo off on the list: the title menu given back.
-assert(s.open()); answer(200,{account_id='MotherSphere'}); answer(200,{slots={}})
-s.tick()
-assert(menu[#menu]=='true')
-s.stop()
-assert(menu[#menu]=='false','Given back at sbo off')
+assert(not shown.entry_shade and not shown.entry)
 
 -- Every language: the slot lines and the pane's rows within their columns (1120 and 1000 units: 30 and 26 columns of
 -- the item and body styles), the notes within three lines of 60 columns.
@@ -202,11 +207,34 @@ for name,t in pairs(T) do
         for _,k in ipairs({'level_row','play_row','place_row','login_row','deleted_row','until_row','character'}) do
             assert(Chat.columns(e[k])<=24,name..' '..k)
         end
-        for _,k in ipairs({'play_about','create_about','creator_wait','creator_off','purging','slot_taken',
+        for _,k in ipairs({'play_about','create_about','no_map','creator_off','purging','slot_taken',
                 'purged','id_taken','id_bad','bad_name','bad_model','name_differs','name_sanction','down','failed'}) do
             assert(#Chat.wrap(e[k],60)<=4,name..' '..k)
         end
         assert(#Chat.wrap(e.deletion_about:format(string.rep('W',48)),60)<=4,name..' deletion_about')
     end
+end
+-- A map load under SB's black after the title: the input goes back to the game; the list on the map takes it anew.
+do
+    local view={black=false,kind='wait',listed=false}
+    local fake={is_open=function() return true end,view=function() return view end,tick=function() end,
+        close=function() end,stop=function() end}
+    at_title=true
+    local m=Screen.new({kit=kit,flow=fake,theme=THEME,words=function() return lang end,roster=function() return ROSTER end,
+        log=function() end,clock=function() return now end,title=function() return at_title end})
+    calls,inputting,holder={},false,nil
+    local function took(word) for i=#calls,1,-1 do if calls[i]:find('^input ') then return calls[i]==word end end end
+    m.tick()
+    assert(took('input true entry'),table.concat(calls,','))
+    view.black,at_title=true,false
+    m.tick()
+    assert(took('input false entry'),'Given back for the map load: '..table.concat(calls,','))
+    view.black=false
+    m.tick()
+    assert(took('input true entry'),'Taken anew on the map: '..table.concat(calls,','))
+    local n=#calls
+    view.black,at_title=true,true
+    m.tick()
+    for i=n+1,#calls do assert(not calls[i]:find('^input '),'Kept under the black on the title: '..calls[i]) end
 end
 print('online.entry screen_test ok')

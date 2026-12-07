@@ -492,7 +492,7 @@ return {
         connect_sub='正在读取你的角色',who='SBO ID：%s · %d 个栏位',level_short='等级 %d',create_sub='创建角色',deleted_tag='已删除',
         restore_by='请在 %s 前恢复',level_row='等级',play_row='游戏时间',place_row='最后地点',login_row='最后登录',
         play_about='开始游戏会载入此角色并带你到它的最后地点。',deleted_row='删除于',until_row='可恢复至',deletion='删除',
-        deletion_about='此日期之后，%s 以及此角色在线上拥有的一切都将被永久清除。',del_key='Del',creator_wait='角色创建器仍在载入。准备好后会自动打开。',
+        deletion_about='此日期之后，%s 以及此角色在线上拥有的一切都将被永久清除。',del_key='Del',no_map='此 SBO 安装中缺少 Online 地图。请连同资源重新安装 SBO。',
         creator_off='角色创建器无法打开。原因见 UE4SS.log。',
         online='在线',later='在线模式将在 SBO 的后续版本中开放。',
         connecting='正在连接 SBO...',down='SBO 服务器没有响应。单人游戏仍可进行。',world_closed='在线世界暂时关闭。请一分钟后再试。',banned='SBO 已封禁此账号：%s',

@@ -83,7 +83,8 @@ local W=require('characters.wiring')
 assert(table.concat(W.uses,',')=='closet,eve,fight.gunmode,online.modes.race,online.mmo,online.lobby',
     table.concat(W.uses,','))
 assert(table.concat(W.exports,',')
-    =='characters,character_creator,character_look,character_block,character_roster,character_take,character_title',
+    =='characters,character_creator,character_look,character_block,character_roster,character_take,character_title,'
+    ..'character_frame',
     table.concat(W.exports,','))
 -- character_take: the title's Online flow hands over the slot's character to the arrival (characters/arrival.lua's
 -- take): a roster id or eve is taken, any other id refused.
@@ -160,39 +161,51 @@ holder='menu'; refused('another panel of ours has the game\'s input'); holder=ni
 local ok,line=C.open(2)
 assert(ok and C.is_open() and holder=='character_creator',tostring(line))
 M.off_modules['online.lobby']=nil; held=false
--- The title's creator (online.entry's title stage): refused while the in-game one is open or off the title; open, its
--- stage enter goes to the flow's ask, never to the DLL's stage; its close hands nil to done; release gives the stage
--- back to the DLL's: the in-game creator enters through sbo_stage_enter again.
+-- The Online flow's creator: refused while the in-game one is open.
 local T=M.character_title
-local asked,got={},'none'
-local function topen(at_title)
-    M.at_title=at_title
-    return T.open({slot=2,first_time=true,done=function(r) got=r or false end,
-        ask=function(which) asked[#asked+1]=which; return which=='enter' and 'entering' or which=='leave' and 'leaving'
-            or 'idle' end})
-end
-ok,line=topen(true)
+local got='none'
+ok,line=T.open({slot=2,first_time=true,keep=true,done=function(r) got=r or false end,where=function() return true end})
 assert(not ok and line=='the character creator is open',tostring(line))
-C.close() -- Its leave answered wait: the title waits until the DLL's leave is through.
-ok,line=topen(true)
-assert(not ok and line=='the menu stage is still leaving' and #asked==0,tostring(line))
+-- The Online map (online.entry's flow owns SB's menu stage there): enter, state and leave are the DLL's own stage calls;
+-- open with o.where as its guard, the stage through the DLL; o.keep: a close leaves the stage entered.
+C.close()
 answer.leave=6
 M.characters.tick()
-ok,line=topen(false)
-assert(not ok and line=='the title was left' and not T.is_open() and #asked==0,tostring(line))
 order={}
-ok,line=topen(true)
-assert(ok and T.is_open() and C.is_open(),tostring(line))
-assert(table.concat(asked,',')=='enter','The title stage entered through the flow: '..table.concat(asked,','))
-assert(not table.concat(order,','):find('enter'),'No DLL stage enter: '..table.concat(order,','))
-assert(not T.release(),'Not released while open')
+assert(T.enter()==true and table.concat(order,',')=='enter',table.concat(order,','))
+answer.state=1
+assert(T.state()=='on')
+local where_ok=false
+local function mopen()
+    M.at_title=false
+    return T.open({slot=1,first_time=false,keep=true,done=function(r) got=r or false end,
+        where=function() return where_ok,'not on the Online map' end})
+end
+ok,line=mopen()
+assert(not ok and line=='not on the Online map' and not T.is_open(),tostring(line))
+where_ok=true
+order={}
+ok,line=mopen()
+assert(ok and T.is_open() and table.concat(order,','):find('enter'),table.concat(order,','))
+order={}
 T.close()
-assert(got==false and not T.is_open() and not C.is_open())
-assert(asked[#asked]=='leave','The close leaves through the flow')
-assert(T.release())
+assert(got==false and not T.is_open() and not table.concat(order,','):find('leave'),'keep: no leave: '..table.concat(order,','))
 order={}
+T.leave()
+assert(table.concat(order,','):find('leave'),'The flow leaves the stage itself: '..table.concat(order,','))
+-- The next in-game open takes the in-game model again (no release call on the map).
 ok,line=C.open(2)
-assert(ok and table.concat(order,','):find('enter'),'In game: sbo_stage_enter again: '..table.concat(order,','))
+assert(ok and not T.is_open() and C.is_open(),tostring(line))
+C.close()
+M.characters.tick()
+-- hold: while its f answers true no in-game creator opens (the arrival's checks read the same guard).
+local holding=true
+T.hold(function() return holding end)
+refused('the Online flow holds the menu stage')
+holding=false
+answer.state=8
+ok,line=C.open(2)
+assert(ok,tostring(line))
 M.character_creator={tick=function() order[#order+1]='creator tick' end,
     stop=function() order[#order+1]='creator stop' end}
 order={}
@@ -215,6 +228,8 @@ assert(table.concat(order,',')=='creator stop,restore,leave,wear stop',table.con
 -- none while online.mmo is off.
 answer.state=8
 M=wired()
+-- character_frame: wear's frame (EVE's sword in her hair), run by main/frame.lua each frame.
+assert(type(M.character_frame)=='function' and M.character_frame==M.characters.frame,'character_frame is wear.frame')
 M.link.status=function() return '' end
 local worn,looks,ask_ok=nil,{},true
 M.characters.worn=function() return worn end

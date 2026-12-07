@@ -42,6 +42,9 @@
 // SBO Xion's batch (world/maps/sboxion/sboxion_rows.h, written by hand, patches of its own): one WorldTable row, then
 // one ZoneTable row naming it, type 5, with IDs no hall row holds; a whole run; a taken zone ID stops it after the
 // world row.
+// The Online map's batch (online/entry/map/map_rows.h, written by hand): one WorldTable row, one ZoneTable row naming
+// it, then the ZoneEnvSpawnTable arrival row whose ZoneList names the zone; a whole run; a taken env ID stops it after
+// the zone row.
 #include "rows/rows.h"
 #include "fight/bosses/lion_rows.h"
 #include "eve/bolt_rows.h"
@@ -53,6 +56,7 @@
 #include "fight/gunmode/nikke_rows.h"
 #include "world/maps/sboxion/sboxion_rows.h"
 #include "online/modes/sp/sp_rows.h"
+#include "online/entry/map/map_rows.h"
 
 #include <algorithm>
 #include <cassert>
@@ -199,6 +203,7 @@ struct Game {
     donor_rows(kSboxion);
     for (const Batch *b : kSpBatches)
       donor_rows(*b);
+    donor_rows(kOnlinemap);
   }
   uint64_t vtable_at = 0;
 
@@ -1668,6 +1673,41 @@ int main() {
     const Answer b = hb.run(h, kBase, h.tables, h.block);
     assert(b.state == State::refused && b.why == Why::id && b.row == 1 && b.added == 1 && h.adds.size() == 1);
     assert(describe(kSboxion, b) == "sboxion rows refused Zone_SBO_Xion: ID 1000131 taken; 1/2 added");
+  }
+  {
+    // onlinemap_rows_build: the Online map's batch (online/entry/map/map_rows.h) on its own Builder adds its world row,
+    // its zone row naming it (type 5, the pak's spawn point) and its arrival env row whose ZoneList is that zone, so a
+    // load whose camp names the env row opens the world row's level. No ID is one a hall or SBO Xion holds.
+    Game g;
+    Builder ob(kOnlinemap);
+    const Answer a = ob.run(g, kBase, g.tables, g.block);
+    assert(a.state == State::rows && a.why == Why::none && a.added == kOnlinemapRows && kOnlinemapRows == 3 &&
+           g.adds.size() == 3 && g.puts.empty());
+    verify(g, ob, kOnlinemap, 0);
+    const Game::Add &world = g.adds[0], &zone = g.adds[1], &arrival = g.adds[2];
+    assert(world.table == size_t(Table::world) && zone.table == size_t(Table::zone) && arrival.table == size_t(Table::env));
+    assert(g.string_field(world, 0x18) == "/Game/SBO_Online/Online_Studio.Online_Studio" &&
+           Game::field<uint64_t>(zone, 0x14) == world.name && zone.block[0x25] == 5 &&
+           g.string_field(zone, 0x30) == "SBO_OnlineStudio");
+    assert(g.list_field(arrival, 0x20, Kind::names) == g.name_text(zone.name) &&
+           Game::field<uint64_t>(arrival, 0x30) == arrival.name && arrival.block[0x6c] == 0);
+    assert(g.id_name(g.tables[size_t(Table::world)], 7132) == g.name("SBO_Online") &&
+           g.id_name(g.tables[size_t(Table::zone)], 1000132) == g.name("Zone_SBO_Online") &&
+           g.id_name(g.tables[size_t(Table::env)], 4000000001u) == g.name("SBO_Online_Arrival"));
+    for (size_t i = 0; i < kHallsRows; ++i)
+      assert(kHallsRecipe[i].id != 7132 && kHallsRecipe[i].id != 1000132 && kHallsRecipe[i].id != 4000000001u);
+    for (size_t i = 0; i < kSboxionRows; ++i)
+      assert(kSboxionRecipe[i].id != 7132 && kSboxionRecipe[i].id != 1000132);
+    assert(describe(kOnlinemap, a) == "onlinemap rows: 3/3 added through SB's AddRow 0x1441815b0, 0 refused");
+    assert(ob.run(g, kBase, g.tables, g.block).added == kOnlinemapRows && g.adds.size() == 3);
+    // onlinemap_refuses_taken_id: an env ID a later SB update takes stops the batch at the arrival row, the world and
+    // zone rows in.
+    Game h;
+    h.ids[{h.tables[size_t(Table::env)], 4000000001u}] = h.name("Other");
+    Builder hb(kOnlinemap);
+    const Answer b = hb.run(h, kBase, h.tables, h.block);
+    assert(b.state == State::refused && b.why == Why::id && b.row == 2 && b.added == 2 && h.adds.size() == 2);
+    assert(describe(kOnlinemap, b) == "onlinemap rows refused SBO_Online_Arrival: ID 4000000001 taken; 2/3 added");
   }
   {
     // template_free_rows: a row with no template starts from InitializeStruct alone (no copy), its patches over the

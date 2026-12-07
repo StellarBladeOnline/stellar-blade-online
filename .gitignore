@@ -4,3 +4,5 @@ __pycache__/
 mod/StellarBladeOnline/closet-thumbs/
 # The closet index (closet/cache/index.lua): packs parsed on the player's PC.
 mod/StellarBladeOnline/closet-index.txt
+# SP's folder (online/modes/sp): the player's state files, made in game and by the Lua tests, never committed.
+mod/StellarBladeOnline/SurvivalProtocol/

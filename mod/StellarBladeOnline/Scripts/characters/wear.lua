@@ -8,13 +8,16 @@
 -- components SBHair, SBPonytail and SBPonytailShort are hidden in game under hide_hair. A row with hair wears it on
 -- SBHair (mesh, AnimBP class, physics asset, RelativeRotation, RelativeLocation) without SBHair's material overrides,
 -- shown. Her body's AnimBP stays, so she keeps EVE's moves. Mesh_Face, SBHair, SBPonytail and SBPonytailShort are
--- object properties of CH_P_EVE_01_Blueprint_C (its pak data, build 26123051). Display only: nothing of the game's
--- state is written.
+-- object properties of CH_P_EVE_01_Blueprint_C (its pak data, build 26123051). EVE's hairpin ACC_HairPin (the black
+-- band and the sword clip on her ponytail) is EVE's own: every row hides it in game (seen in game on 2026-12-07: Lily
+-- wore it in SBO Xion). The game shows and hides it through bVisible only, which our hide outlasts. EVE's sword folds
+-- into her hair as a hairpin while sheathed: under a row frame() hides it there each frame and shows it again once
+-- drawn (Wear.SWORD). Display only: nothing of the game's state is written.
 -- Before the first change, EVE's look (body and face paths, the body's physics asset override, its material
--- overrides, the hidden state of each hair component and of Mesh_Face, SBHair's mesh, AnimBP class, physics asset override,
--- RelativeRotation, RelativeLocation and material overrides) is kept with the id in sbo-character.txt (link.store),
--- so sbo character off, sbo off and a Lua reload give it back. The file's id goes on again at the first tick with EVE
--- in the world.
+-- overrides, the hidden state of each hair component, of Mesh_Face and of ACC_HairPin, SBHair's mesh, AnimBP class,
+-- physics asset override, RelativeRotation, RelativeLocation and material overrides) is kept with the id in
+-- sbo-character.txt (link.store), so sbo character off, sbo off and a Lua reload give it back. The file's id goes on
+-- again at the first tick with EVE in the world.
 -- The tick (250 ms, main/pass.lua):
 -- a new EVE (a map load, a respawn) gets the character again. A cutscene (the status line's theater= field other than
 -- none or fault) gives EVE's look back; the character returns after it. A body the game puts on sends her aside, logged
@@ -41,6 +44,45 @@ Wear.SETTLE,Wear.GRACE=3,8
 local function path_of(o) return text(o:GetFullName()):match('^%S+ (.+)$') end
 local function name_of(path) return tostring(path):match('[^.]+$') end
 local function mesh_path(c) local m=valid(c.SkeletalMesh); return m and path_of(m) or nil end
+-- EVE's hairpin component, found by its name among EVE's own skeletal mesh components. Copy of closet/pin.lua's
+-- Pin.NAME and Pin.find. The game finds it by the same FName (FUN_14203bca0, a SkeletalMeshComponent walk that also
+-- takes child actors' components) and shows or hides it with bHidePonyTail through SetVisibility (0x14410dfb0, called
+-- at 0x14203bd5e), which writes bVisible only. IsVisible (0x14410df80) is false while bHiddenInGame is set, whatever
+-- bVisible says, so SetHiddenInGame(true) outlasts the game's show (read 2026-12-07, build 26123051). The find walks
+-- EVE's components once an EVE: later calls take the kept one, checked by its path. A walk that fails is tried again
+-- at the next call. A walk that finds none is logged once for that EVE.
+Wear.PIN='ACC_HairPin'
+local SKINNED='/Script/Engine.SkeletalMeshComponent'
+local pin_kept -- {eve=<EVE's address>, c=<the component or false>, path=<its path>}: the last walk that ran.
+local function pin_of(eve,log)
+    local addr=U.address(eve)
+    if pin_kept and pin_kept.eve==addr then
+        if pin_kept.c==false then return nil end
+        if valid(pin_kept.c) and path_of(pin_kept.c)==pin_kept.path then return pin_kept.c end
+    end
+    local found
+    local ok=pcall(function()
+        each(eve:K2_GetComponentsByClass(U.find(SKINNED)),function(_,c)
+            c=not found and valid(c)
+            if c and text(c:GetFName())==Wear.PIN then found=c end
+        end)
+    end)
+    if not ok then return nil end
+    pin_kept={eve=addr,c=found or false,path=found and path_of(found) or nil}
+    if not found and log then
+        log('no '..Wear.PIN..' among EVE\'s own components: her hairpin stays as the game shows it')
+    end
+    return found
+end
+-- EVE's sword (Blood Edge, CH_W_Sword_01 with its AnimBP on an SBSkeletalMeshComponent the game names at run time):
+-- one component the game attaches to her body at weapon while drawn and at SC_SwordingPoint while sheathed (folded as
+-- a hairpin in her hair). Measured in game with sbo closet probe 8 on 2026-12-07, twice in each state. Both names are
+-- pak data (Show assets), not in the exe. It is found among her body's skeletal mesh children by those sockets
+-- (SC_SwordingPoint first), so another sword skin is found too. A find that finds none is tried again after
+-- SWORD.retry seconds. tick is EVisibilityBasedAnimTickOption: AlwaysTickPose 1, OnlyTickPoseWhenRendered 3 (enum table
+-- 0x14665ff00). The game gives every mesh slot 3 (ASBCharacter::InitActor FUN_142121f40 -> FUN_142044340(this,3,1)),
+-- so a hidden sword would stop its pose, its montages and their notifies: the fold or unfold would freeze.
+Wear.SWORD={sheathed='SC_SwordingPoint',drawn='weapon',retry=2,always=1,game=3}
 -- An asset by its game path: in memory, else LoadAsset (the cooked registry), else the asset registry helpers'
 -- GetAsset (an asset of SBO's own pak zSBO_Characters_P, which the cooked registry does not list: LoadAsset alone
 -- refused SBO_Kaya_Body in game on 2026-12-03). Copy of closet/dress.lua's resolve. nil when '' or not on this PC.
@@ -69,14 +111,15 @@ local function class_of(path)
     load(path:sub(1,-3))
     return valid(StaticFindObject(path)) or load(path)
 end
--- EVE's components ({body=, face=, hairs={<name>=<component>}}), or nil with no EVE in the world.
-local function parts()
+-- EVE and her components ({eve=, body=, face=, hairs={<name>=<component>}, pin=<ACC_HairPin or nil>}), or nil with no
+-- EVE in the world.
+local function parts(log)
     local eve=U.her(valid(UE.GetPlayer()))
     local body,face=eve and valid(eve.Mesh),eve and valid(eve.Mesh_Face)
     if not (body and face) then return nil end
     local hairs={}
     for _,n in ipairs(Wear.HAIRS) do hairs[n]=valid(eve[n]) end
-    return {body=body,face=face,hairs=hairs}
+    return {eve=eve,body=body,face=face,hairs=hairs,pin=pin_of(eve,log)}
 end
 -- EVE's look on p: {body=, face=, physics=<path or ''>, hidden={<hair name>=bool}, hair=<read_hair of SBHair>}.
 -- The body's material overrides as the game set them for EVE's suit: some suits (the TypeB variants) are overrides on
@@ -212,6 +255,7 @@ local function read(p)
         mats=snapshot(p.body),face_hidden=p.face.bHiddenInGame==true}
     for n,c in pairs(p.hairs) do k.hidden[n]=c.bHiddenInGame==true end
     if p.hairs[HAIR] then k.hair=read_hair(p.hairs[HAIR]) end
+    k.pin_hidden=p.pin~=nil and p.pin.bHiddenInGame==true
     return k
 end
 -- The kept look on p; with_body false leaves the body the game put on with the physics asset it set for it
@@ -233,6 +277,7 @@ local function give_back(p,k,with_body)
     p.face:SetHiddenInGame(k.face_hidden==true,false)
     hair_back(p.hairs[HAIR],k.hair)
     for n,c in pairs(p.hairs) do c:SetHiddenInGame(k.hidden[n]==true,false) end
+    if p.pin then p.pin:SetHiddenInGame(k.pin_hidden==true,false) end
 end
 
 -- The kept overrides as one field: records joined by '|'. An asset is <slot>=<path>. A dynamic instance is
@@ -290,7 +335,8 @@ end
 -- component in Wear.HAIRS order (1: hidden), 'mix' or '', then SBHair's kept mesh, AnimBP class, physics asset,
 -- rotation (Pitch,Yaw,Roll) and location (X,Y,Z), all '' for a row without hair, then the body's kept material
 -- overrides (mats_text), then 1 when Mesh_Face was hidden, then SBHair's kept material overrides (mats_text, '' for a
--- row without hair), tab-separated.
+-- row without hair), then 1 when ACC_HairPin was hidden, tab-separated. A file without the last field (written before
+-- it) gives the hairpin back shown.
 function Wear.new(o)
     local log=o.log
     local store=o.store or {save=function() return true end,load=function() end,clear=function() end}
@@ -307,6 +353,65 @@ function Wear.new(o)
     local fights,stopped,restored={},false,false
     local seen,seen_at,grace=nil,0,0 -- The body path a new EVE shows, since when; the end of the grace after a re-put.
     local mixed=false -- sbo character <name> mix: EVE's suit overrides stay on the character's body.
+    -- EVE's sword: {eve=<EVE's address>, c=<the component or false>, path=, at=<clock of the find>}. sword_hid:
+    -- frame() hid it. tick_was: its anim tick option before frame() set AlwaysTickPose. sword_seen: a find ran in this
+    -- Lua load.
+    local sword,sword_hid,tick_was,sword_seen={},false,nil,false
+    -- The sword shown again with the game's anim tick option, unless the game wrote another one since.
+    local function sword_show()
+        local c=sword_hid and valid(sword.c)
+        if c then
+            c:SetHiddenInGame(false,false)
+            if tick_was~=nil and c.VisibilityBasedAnimTickOption==Wear.SWORD.always then
+                c.VisibilityBasedAnimTickOption=tick_was
+            end
+        end
+        sword_hid,tick_was=false,nil
+    end
+    -- While hidden by us the sword keeps its pose ticking (Wear.SWORD's tick), also after the game wrote its own
+    -- option.
+    local function keep_ticking(c)
+        local now=c.VisibilityBasedAnimTickOption
+        if now~=Wear.SWORD.always then tick_was=now; c.VisibilityBasedAnimTickOption=Wear.SWORD.always end
+    end
+    -- The sword on p: the kept one for this EVE while its path holds, else one walk of her skeletal mesh components. A
+    -- walk that raises is tried again at the next call. A miss is logged once for each EVE.
+    local function sword_find(p)
+        local addr=U.address(p.eve)
+        if sword.eve==addr then
+            if sword.c and valid(sword.c) and path_of(sword.c)==sword.path then return end
+            if sword.c==false and clock()-sword.at<Wear.SWORD.retry then return end
+        end
+        local sheathed,drawn
+        local body=U.address(p.body)
+        local ok=pcall(function()
+            each(p.eve:K2_GetComponentsByClass(U.find(SKINNED)),function(_,c)
+                c=not sheathed and valid(c)
+                if not c then return end
+                local parent=valid(c:GetAttachParent())
+                if not (parent and U.address(parent)==body) then return end
+                local socket=text(c:GetAttachSocketName())
+                if socket==Wear.SWORD.sheathed then sheathed=c
+                elseif socket==Wear.SWORD.drawn and not drawn then drawn=c end
+            end)
+        end)
+        if not ok then return end
+        local found=sheathed or drawn
+        if not sword_seen then
+            -- The first find of a Lua load under a row: a sword already hidden is the earlier load's hide (the game's
+            -- own weapon hide, WeaponForceHide 0x1426852e0, writes bVisible only), with the game's tick option to give
+            -- back.
+            sword_seen=true
+            sword_hid=found~=nil and found.bHiddenInGame==true
+            tick_was=sword_hid and found.VisibilityBasedAnimTickOption==Wear.SWORD.always and Wear.SWORD.game or nil
+        elseif sword.eve~=addr or sword.c~=found then
+            sword_hid,tick_was=false,nil -- Another EVE's sword, or none: nothing of ours is on it.
+        end
+        if not found and sword.eve~=addr then
+            log('no sword at '..Wear.SWORD.sheathed..' or '..Wear.SWORD.drawn..' on EVE: it stays as the game shows it')
+        end
+        sword={eve=addr,c=found or false,path=found and path_of(found) or nil,at=clock()}
+    end
     local function line(id,k)
         local bits={}
         for i,n in ipairs(Wear.HAIRS) do bits[i]=k.hidden[n] and '1' or '0' end
@@ -321,6 +426,7 @@ function Wear.new(o)
         f[12]=Wear.mats_text(k.mats)
         f[13]=k.face_hidden and '1' or ''
         f[14]=h and Wear.mats_text(h.mats) or ''
+        f[15]=k.pin_hidden and '1' or ''
         return table.concat(f,'\t')
     end
     -- The file's id and kept look, once a Lua load.
@@ -338,7 +444,7 @@ function Wear.new(o)
         choice,kept=f[1],{body=f[2],face=f[3],physics=f[4] or '',hidden={}}
         for i,n in ipairs(Wear.HAIRS) do kept.hidden[n]=(f[5] or ''):sub(i,i)=='1' end
         mixed=f[6]=='mix'
-        kept.mixed,kept.mats,kept.face_hidden=mixed,Wear.mats_of(f[12]),f[13]=='1'
+        kept.mixed,kept.mats,kept.face_hidden,kept.pin_hidden=mixed,Wear.mats_of(f[12]),f[13]=='1',f[15]=='1'
         if (f[7] or '')~='' then
             local pitch,yaw,roll=(f[10] or ''):match('^([^,]+),([^,]+),([^,]+)$')
             local x,y,z=(f[11] or ''):match('^([^,]+),([^,]+),([^,]+)$')
@@ -430,6 +536,7 @@ function Wear.new(o)
                 if n==HAIR and row.hair then hide=false end
                 c:SetHiddenInGame(hide,false)
             end
+            if p.pin then p.pin:SetHiddenInGame(true,false) end -- EVE's own hairpin: no row wears it.
         end)
         if not ok then
             local back,missed=pcall(give_back,p,k)
@@ -453,13 +560,14 @@ function Wear.new(o)
         end
         if wear_worn() then return false,"a sbo wear suit is on: sbo wear off suit gives the game's back first" end
         if theater() then return false,'a cutscene plays: sbo character works again after it' end
-        local p=parts()
+        local p=parts(log)
         if not p then return false,'no EVE in the world' end
         local was_mixed=mixed
         mixed=mix==true
         local ok,why=wear(p,row)
         if not ok then mixed=was_mixed; log('put '..id..' refused: '..why); return false,why end
         stopped,fights=false,{}
+        sword_find(p)
         for _,rec in ipairs(kept.mats or {}) do
             log(string.format('%s: suit material slot %d: %s',id,rec.slot,said(rec)))
         end
@@ -470,10 +578,11 @@ function Wear.new(o)
     end
     -- EVE's kept look back when her body still shows the character; the file goes once it is.
     function self.off()
+        pcall(sword_show) -- Before anything else: sbo off stops frame() too.
         restore()
         if not choice then return true,'No character is worn.' end
         local row=Roster.get(choice)
-        local p=parts()
+        local p=parts(log)
         local said,ok,why='nothing to give back',true,nil
         if p and kept and mesh_path(p.body)==row.body then
             ok,why=pcall(give_back,p,kept)
@@ -490,7 +599,7 @@ function Wear.new(o)
     function self.tick()
         restore()
         if not choice or stopped then return end
-        local p=parts()
+        local p=parts(log)
         if not p then return end -- A load or the title: she waits for EVE.
         local row=Roster.get(choice)
         local addr,body=U.address(p.body),mesh_path(p.body)
@@ -504,7 +613,12 @@ function Wear.new(o)
         end
         local why
         if at==addr then
-            if body==row.body then return end
+            if body==row.body then
+                -- The game's own show writes bVisible only. Other code that clears bHiddenInGame: hidden again.
+                if p.pin and p.pin.bHiddenInGame~=true then p.pin:SetHiddenInGame(true,false) end
+                sword_find(p)
+                return
+            end
             at=nil
             give_back(p,kept,false) -- The game put a body on: hers stays.
             if body~=kept.body and clock()<grace then
@@ -556,6 +670,7 @@ function Wear.new(o)
             return
         end
         local ok,e=wear(p,row)
+        if ok then sword_find(p) end
         if ok and (why=='a new EVE' or why=='sbo-character.txt') then grace=clock()+Wear.GRACE end
         if ok then log(choice..' on again ('..why..')')
         elseif choice then aside,at='outside',nil; log(choice..' not on again ('..why..'): '..tostring(e)) end
@@ -582,7 +697,7 @@ function Wear.new(o)
     -- AnimScriptInstance (reflected properties of USkeletalMeshComponent, UE 4.26 SkeletalMeshComponent.h): 'none'
     -- for no instance, '?' when the read fails.
     function self.probe()
-        local p=parts()
+        local p=parts(log)
         if not p then return false,'no EVE in the world' end
         local mesh=valid(p.body.SkeletalMesh)
         local sk=mesh and valid(mesh.Skeleton)
@@ -621,6 +736,27 @@ function Wear.new(o)
             class_name(p.hairs[HAIR] and p.hairs[HAIR].AnimScriptInstance))
         log(line)
         return true,'sbo character: '..line
+    end
+    -- Each frame (main/frame.lua): under a row on EVE, her sword hidden while it is at SC_SwordingPoint, with its pose
+    -- ticking, hidden again each frame there (the game's spawn reset FUN_141c20580 clears bHiddenInGame on its slot).
+    -- It is shown the frame it is anywhere else (drawn). It is shown as soon as no row is on her (off, a cutscene, a
+    -- body the game put on). A sword the game hid itself before ours is left alone. Photo mode's pose (FUN_1420f5920)
+    -- saves and restores bHiddenInGame while she is in battle: a draw during it can leave the game's restored hide on
+    -- the drawn sword. While a row is on: three reads a frame, a write only at a change. None while no row is on.
+    function self.frame()
+        if not at then return sword_show() end
+        local c=sword.c and valid(sword.c)
+        if not c then sword_hid,tick_was=false,nil; return end
+        if text(c:GetAttachSocketName())==Wear.SWORD.sheathed then
+            if not sword_hid then
+                if c.bHiddenInGame==true then return end
+                sword_hid=true
+            end
+            if c.bHiddenInGame~=true then c:SetHiddenInGame(true,false) end
+            keep_ticking(c)
+        elseif sword_hid then
+            sword_show()
+        end
     end
     -- The id worn on EVE now, or nil.
     function self.worn() return at and choice or nil end

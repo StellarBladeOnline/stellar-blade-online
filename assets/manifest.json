@@ -65,14 +65,14 @@
     "version": "2026.12.05"
   },
   "sbo/SB/Content/Paks/~mods/zSBO_Characters_P.ucas": {
-    "sha256": "58be1daf9bb2951ed8f38a990eb28752ca102c173e919a041e52b543f91ea93a",
-    "size": 272456196,
-    "version": "2026.12.05"
+    "sha256": "9b80b0f4d66ebf8da25149c2a1ed1715e76ff8b9bf43afc6504aeb7386e04e74",
+    "size": 287725918,
+    "version": "2026.12.07"
   },
   "sbo/SB/Content/Paks/~mods/zSBO_Characters_P.utoc": {
-    "sha256": "5f65986917583c3b655e2903af05f86380928215060140e9e4007b649aea39cb",
-    "size": 54257,
-    "version": "2026.12.05"
+    "sha256": "f273f9b1c31488a269db7da23c228c1c611a02c16a2adc11688efeffa6caa340",
+    "size": 57176,
+    "version": "2026.12.07"
   },
   "sbo/SB/Content/Paks/~mods/zSBO_Lobby.pak": {
     "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
@@ -104,49 +104,889 @@
     "size": 4585,
     "version": "2026.12.04"
   },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Backgrounds/d1/sp_menu_d1_1280x720.png": {
+    "sha256": "0d6b9cf2c8deedf92d332da3275353caf85d49e839695fb7f21431a5e940b7e7",
+    "size": 1093090,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Backgrounds/d2/sp_menu_d2_1280x720.png": {
+    "sha256": "6d4d2bc0d951687266351b5139a3590b3d075cfe5172123ec2fc336e99c54dca",
+    "size": 1127851,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Backgrounds/d3/sp_menu_d3_1280x720.png": {
+    "sha256": "e2c6488db0da138f5dcf865b067e05d7a2840c98f9604561b0b5097e1451a519",
+    "size": 1072364,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Backgrounds/d4/sp_menu_d4_1280x720.png": {
+    "sha256": "23107ecd261948f4d0f011c5ff59e236078d246128ece30a3b3cddab32e2492b",
+    "size": 1233238,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Backgrounds/d5/sp_menu_d5_1280x720.png": {
+    "sha256": "c254af0d5fd5e2878a66422a53615ee6dc441325af97b48910e1f08bd46fdcec",
+    "size": 1263400,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Backgrounds/omega/sp_menu_omega_1280x720.png": {
+    "sha256": "334184506878992ef95fa81d3599fa05d7836f4a15183fe64c915f61d15d327a",
+    "size": 934411,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hazard_banner.png": {
+    "sha256": "bdb31b709f0d580fa7c65ff17ad046a3a3b78004d3022a15afe8ac6485278183",
+    "size": 17101,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hazard_bullettime_edge.png": {
+    "sha256": "449fdf1a074618e568ba540a292865395b307a8f3c5ecb66e772cd4d8e6962f6",
+    "size": 711464,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hazard_dark.png": {
+    "sha256": "a43190f827a68f32368adfaf167fcc27789aa5385584e7e6ef47c1a5ae8988c8",
+    "size": 19347,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hazard_flash.png": {
+    "sha256": "006c7d6c7f3b6a9853f39e0b13936f27e0547b9501553ce2d6a54677812ecfce",
+    "size": 159,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hazard_fog.png": {
+    "sha256": "10675abf53dc288d8e18a29150e499bd2f5d066c6167ef1538d8de85e3cc5094",
+    "size": 306120,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hazard_rad.png": {
+    "sha256": "0c3e59c663c46388063710cb3b9f788af045f2dc988279327e5879adc4feb3ac",
+    "size": 112803,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hazard_red.png": {
+    "sha256": "28162dd98bd303fcefdfa5b98d143931966c49887ea9a91e24a9b98d482f21fa",
+    "size": 115293,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hazard_static1.png": {
+    "sha256": "708591421cfcde5b666f6aa52eb2938ed128bb31fc665362f1970a614da58c7b",
+    "size": 460649,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hazard_static2.png": {
+    "sha256": "e605b78c4357acb6a4bc3a9f6c5c0fb389c8fd135131d6baeb8372e8d6f12f8e",
+    "size": 454881,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hazard_static3.png": {
+    "sha256": "e09339b1a6e67ddb6dcbcab2083fac898398b8fc694c622ecb309ff8493897f9",
+    "size": 460738,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_bullet_time.png": {
+    "sha256": "853e06d93c3d6dcc18113d4f0b35a4438511e1121540965644a81c495d0597f8",
+    "size": 137288,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_burning_floor.png": {
+    "sha256": "9bfe45506800eb12d5914eb0748dacf221fefd03a442ce29f5e698e6d65708df",
+    "size": 167081,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_combat_stims.png": {
+    "sha256": "cc6453380208cd80c86ecac20384637f11f939da40afddaac7f481381b7dd923",
+    "size": 113849,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_desperation.png": {
+    "sha256": "d6f1703f2fd77ee5b7df53eea173b81967e26b10878ba0fda069ae81d913165b",
+    "size": 60585,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_earthquake.png": {
+    "sha256": "3a74011e485c9ecbe41b425e3201ef9a8f22e38dc144c5db3bef9680964afeb2",
+    "size": 177701,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_elite_escort.png": {
+    "sha256": "3625cc631f6768b5716cec3b727b3a5a9a2d2e08ff8d9797643f0ed3b0536376",
+    "size": 76261,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_emp_pulse.png": {
+    "sha256": "865656d499cd015164ae5a1151faded7f62049d5cfe55ae0d9d803e3c5a3eae1",
+    "size": 147187,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_fog_bank.png": {
+    "sha256": "f4d505e5f79ee583e0dc7e62f8e128bfd7405b35ad1b903a3f0144aa19b340e9",
+    "size": 150857,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_frenzy.png": {
+    "sha256": "18d85d1f53e82acb2da63e08f5c795d2a2887a221c134fd02f0393676a5dea08",
+    "size": 114677,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_giants.png": {
+    "sha256": "b911674faf828558043af6f09d6d9e6c0c856580911ea72f2c0c35422bf9f09b",
+    "size": 55977,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_heavy_gravity.png": {
+    "sha256": "a0d0b17b48e1dd09508e929021a46828e5d655104a7e393f696eda336c72afb2",
+    "size": 146370,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_ion_storm.png": {
+    "sha256": "4d473af44a145a6ba6fb5cf0514ace376fb8fa23163777227590ffe78a79154f",
+    "size": 160348,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_lights_out.png": {
+    "sha256": "778cf6e024e75277d6a71edbb09739f2705111bb0c4696f030d85e8d9c2976b9",
+    "size": 50358,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_low_gravity.png": {
+    "sha256": "68f2cf63bf0c181d5de7d2350d825304c33a34b5d5334f37e3dfe228d9672816",
+    "size": 155067,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_orbital_strike.png": {
+    "sha256": "eab2f842c008cc7e87c2fc5036a20c4b7481b3fec890a28ebde47c0a6a9654ce",
+    "size": 89646,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_powder_kegs.png": {
+    "sha256": "743494a9f04d472c78850ad58a1220e87aa6ff31113c1be07c5cdc73a39f96cf",
+    "size": 124582,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_radiation.png": {
+    "sha256": "e8779b2bf155594c3d542bcff714dff713f89e2c41a278a1a77e33ecf450a032",
+    "size": 147592,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_ring_of_fire.png": {
+    "sha256": "24a1807fb754a1ebeb1e1b0c3318205fb2452aed3d5f4cb8b3ec4de8c77c7852",
+    "size": 158591,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_second_wind.png": {
+    "sha256": "b8162d2322315485815e7a54c1fa0dd569d89cab2cfea43fefe495d32a6354b3",
+    "size": 142676,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_sensor_jam.png": {
+    "sha256": "74fc79327f4032f8cf39ab9b86270589b245209e24c5512cb7f6032f1c4423b3",
+    "size": 391869,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_stasis_field.png": {
+    "sha256": "57ba38c81478fb93524e9e5102a443f576a55d33cebd2430929bbdc64f7ee229",
+    "size": 229066,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_time_bomb.png": {
+    "sha256": "b6e306836c1dfce81a81e00ba592c90c701cfd0e2ca7952bae129d01bef9d166",
+    "size": 103078,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_time_warp.png": {
+    "sha256": "9c99d325fe6f56ae8a2c68220c9decda309548ac584f5506e8992fa711a894b2",
+    "size": 119877,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_tiny_terrors.png": {
+    "sha256": "f8c88f27af0a92d661a4ba1d68c84f8a38c565acfb0f7c37813afb49e28ccd23",
+    "size": 66886,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/hzb_volatile_foes.png": {
+    "sha256": "d9cfccc93de1f46527192fcdd6c103508fc10d67797db36f22b9f205567fa391",
+    "size": 139526,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/menu_shade_bottom.png": {
+    "sha256": "65f55627de5b4fd5e1d8662ffa638192cc03bc70035cbcffff240d8fc76a6560",
+    "size": 150,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_adamant.png": {
+    "sha256": "209fb02bfd430488fc13c5e999a70fe484f8af5145a006dab5bb5308ee8e8cb9",
+    "size": 13894,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_adrenaline.png": {
+    "sha256": "0fd393e78b5e04e314898015d354345f632bd1c317d2d1ea4f8d15898ed13bbd",
+    "size": 15747,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_all_in.png": {
+    "sha256": "b7c1d23ad1ebc1c46bdf7699ed847babdb1f0809a683e86695d0f2790f6b92e0",
+    "size": 14656,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_ambush.png": {
+    "sha256": "0abb55dc2cf9ecbfc935d079c71327e3cab48a99031dd63d9a2b101dffb76cdd",
+    "size": 11675,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_armor_piercer.png": {
+    "sha256": "68f9d535f9ff4e1900b30773d9f3eaf69477f56a1e6e9d5475402a37673f7c4a",
+    "size": 13928,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_ascetic.png": {
+    "sha256": "59f54cfb6bfc3a124d5dea2682cde98747f86436469c6ffc59be2ec552e64e07",
+    "size": 15189,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_berserker.png": {
+    "sha256": "b479760802923a2437ce1925105b33419c0f1c194566aba56195760d50228f17",
+    "size": 12393,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_beta_overflow.png": {
+    "sha256": "d2e0914c0397ec8d5df9a2cd1c795fc12712109e79960d487f9dbf14999ab7c8",
+    "size": 15211,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_blood_moon.png": {
+    "sha256": "bda72a88df4a8abc98aa2a216166edecc2dcc9ab3d835c7c36cb561488d06d07",
+    "size": 15668,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_blood_price.png": {
+    "sha256": "e8fd9eed635ba0a2498f153fc5602cfe733e97793bfaab34891c91d3a5fedaad",
+    "size": 12049,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_bounty_hunter.png": {
+    "sha256": "4d0aab7aec78c8a8861daebdd392c7b943ec15ff7d45f0833d7bbdd9aa8cd133",
+    "size": 14287,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_brittle_foes.png": {
+    "sha256": "a87e7627e2294d8f0ee8d408afed9b3417f2eeee8c668966b1ff47179c8121d1",
+    "size": 17641,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_bullet_hell.png": {
+    "sha256": "02b5e40d217780e885c868bb2d54caa6813d27ee8ab55766ab94fd05addfd195",
+    "size": 14543,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_bulletproof.png": {
+    "sha256": "8a2f82fc48792c68d6d5dbd7a7f9959adee8299a6b876e49e17209b55776d421",
+    "size": 14106,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_burst_junkie.png": {
+    "sha256": "eb479b33dbc05316a094796a60e150c638396de56c9dfa5d17f526903d1add5a",
+    "size": 17491,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_burst_storm.png": {
+    "sha256": "536f953730e9b59a0aae516c45d574bab60df22bdf2cf466fc0864f6688178ea",
+    "size": 13754,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_charge_breaker.png": {
+    "sha256": "94b9377d09216389f3ace95f410fb1096eb20742c6f03277414b0b80903ffcf9",
+    "size": 13922,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_cold_blood.png": {
+    "sha256": "1d6903c74be4caf38bc6c1386c1b77b1687828b0145151c4edbb7a476b18fd7d",
+    "size": 14084,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_combo_artist.png": {
+    "sha256": "9c3895245d91015ffc1bf6abe5be0cd3d591f9df66604da1e0cb5df43f2a55f7",
+    "size": 15812,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_daredevil.png": {
+    "sha256": "1318273e0faeb0d02fe40c5e1aadcd1fbffb43d60b75e28455dc4c2392c2d722",
+    "size": 15994,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_earthbound.png": {
+    "sha256": "3a0735b49d94e807452c2c0f0dabc99e017e05983271226f46f7c4e284ddea6b",
+    "size": 13009,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_executioner.png": {
+    "sha256": "4e7f700a3d7f5ae46feadba526a6c3a2fac81dcc3d08d97a8e547e9077eec434",
+    "size": 15295,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_exposed_foes.png": {
+    "sha256": "5919d092bb74a67c9725f04e9069697b97ac21613079e5364f832864bcdfe0c4",
+    "size": 16848,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_featherweight.png": {
+    "sha256": "b489ce43a89021aa0830648f0ff660fcdd273de2638f76edf1d62556f1b94de7",
+    "size": 14085,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_fortress.png": {
+    "sha256": "f71c20d88fdb0b350beafcfbeddba34a8933811a31a1908564f83fe3ccd0f543",
+    "size": 14775,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_fragile_foes.png": {
+    "sha256": "5919d092bb74a67c9725f04e9069697b97ac21613079e5364f832864bcdfe0c4",
+    "size": 16848,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_giant_slayer.png": {
+    "sha256": "7573ff50453420c31c3bb5f3896f661f0eee243002ff55304b7ba77532242c95",
+    "size": 12228,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_glass_cannon.png": {
+    "sha256": "6f2958f8a043cf17b9647bc7282127872a434cc7fd26a8730cae0b1de165fdb0",
+    "size": 14397,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_grounded_fury.png": {
+    "sha256": "f5bb18da8418dff00e637e3ef6bbcc18e0e8b819056025bb58a8447fa905da68",
+    "size": 15071,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_gunslinger.png": {
+    "sha256": "55f2f1e438e1768f23c42703e881a090abe32f8c01fd21172d58b91203a8adb5",
+    "size": 13902,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_heavy_hitter.png": {
+    "sha256": "3a0735b49d94e807452c2c0f0dabc99e017e05983271226f46f7c4e284ddea6b",
+    "size": 13009,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_hyperdrive.png": {
+    "sha256": "e2ada6ecf50da9d628b2007d0b39e2e452047b112d6569ec5852c72f73937577",
+    "size": 14405,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_iron_foes.png": {
+    "sha256": "68843650d521f3ca5073f6ec76032ac5fa8655d8207f022679609392371a43bf",
+    "size": 12566,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_iron_will.png": {
+    "sha256": "209fb02bfd430488fc13c5e999a70fe484f8af5145a006dab5bb5308ee8e8cb9",
+    "size": 13894,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_juggernaut_plating.png": {
+    "sha256": "8a2f82fc48792c68d6d5dbd7a7f9959adee8299a6b876e49e17209b55776d421",
+    "size": 14106,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_last_stand.png": {
+    "sha256": "56852823761517f438a6411ef19286cfb1e255b65368ecda4889a339828a1363",
+    "size": 15966,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_lucky_seven.png": {
+    "sha256": "e8c96cf4a9a6df7d96fe44a4557b4d716d7770e5959e1ed8389e502bcbd9e029",
+    "size": 14754,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_medic.png": {
+    "sha256": "dbe43cfe2a28432ecef5d940e8da9a8d97a3d023ed6db72968ac89d997543ae4",
+    "size": 13673,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_monk.png": {
+    "sha256": "b64e70ae9243c045e62b94e3011e2a6903cb242acf425ec4b4cff3bce0ebffbd",
+    "size": 15669,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_moon_walker.png": {
+    "sha256": "d0a77a1d9a9f7792a1a329cf94bdbf3bdabc1156f3204a6a6dfdb6cd5fa84e17",
+    "size": 14317,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_overcharge.png": {
+    "sha256": "009086bf192c67c0ab402bc93e2b4c7245ef1e2d2e1f12f8385c434550b77438",
+    "size": 16492,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_overclock.png": {
+    "sha256": "189f97abbd7315d922b6f53581689867dc8247eefd3e79cd5f116d8b5b2fcc96",
+    "size": 15819,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_pacifist_s_curse.png": {
+    "sha256": "514e8d27223b910053aaa5d1a57c7b244ceb3c643886136e1c53a6942f50e931",
+    "size": 15354,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_perfect_rhythm.png": {
+    "sha256": "496fb7cbf2bd05edcd648e7131f1b489b38b984f704becfca1fc3952c781af8d",
+    "size": 18138,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_pristine.png": {
+    "sha256": "3737ac78b6d6936fedc69fe57e5c787aba19ca7dea33fc00e9c845ad43a562a7",
+    "size": 14410,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_quickdraw.png": {
+    "sha256": "d08485ba66ecdc75c1645c0f94bc19a137d5574011a3c7060fc638bbeb88c5be",
+    "size": 16840,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_reckless.png": {
+    "sha256": "15e0d4df474bba310664f19814c8393500136f97ed0a700496850915942aa862",
+    "size": 15619,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_scavenger.png": {
+    "sha256": "d71ad79bc6b6f77f4dc6eef48268cd0b721259a96996bd977a1ce843ef5d69ea",
+    "size": 13526,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_second_wind.png": {
+    "sha256": "f95e689969f4aae427415696e2d32f33e83d5f55d6024db92c0c4cad8581daac",
+    "size": 13056,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_sharpshooter.png": {
+    "sha256": "d7060c77c9a3cbb81eac37b897fc829734e473c5b669b1e00e901c0c35fc229a",
+    "size": 17446,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_shield_battery.png": {
+    "sha256": "72f17d995c4aa2166adf324b337d579fc83e45e6677fb884e44deba56aaf483c",
+    "size": 12593,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_shield_breaker.png": {
+    "sha256": "615e055bcdec8ed25937b41f0e232e2caf04abdb65429ed9023208fbfd34ee45",
+    "size": 12683,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_sprinter.png": {
+    "sha256": "d08485ba66ecdc75c1645c0f94bc19a137d5574011a3c7060fc638bbeb88c5be",
+    "size": 16840,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_steady_hands.png": {
+    "sha256": "d7060c77c9a3cbb81eac37b897fc829734e473c5b669b1e00e901c0c35fc229a",
+    "size": 17446,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_stone_wall.png": {
+    "sha256": "f71c20d88fdb0b350beafcfbeddba34a8933811a31a1908564f83fe3ccd0f543",
+    "size": 14775,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_swift_guard.png": {
+    "sha256": "3d5e79a1690d43cac1c90fac0d6f5a0f5246333a7135b120b961b3f5393b55a5",
+    "size": 14295,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_tachy_overflow.png": {
+    "sha256": "15919371e83116d1c409b452869ddd6b97a2e5f34857b82f17129306b2057d41",
+    "size": 14972,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_tachy_unbound.png": {
+    "sha256": "e208503e4712ed2aaad33fbbb4fe7fd006aa7328eea20237c9381683364ac2f3",
+    "size": 14924,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_tank_mode.png": {
+    "sha256": "8a2f82fc48792c68d6d5dbd7a7f9959adee8299a6b876e49e17209b55776d421",
+    "size": 14106,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_thick_skin.png": {
+    "sha256": "8a2f82fc48792c68d6d5dbd7a7f9959adee8299a6b876e49e17209b55776d421",
+    "size": 14106,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_time_dilation.png": {
+    "sha256": "ef41f7b20cfd2c9c6438d63f7947f66c3467a6cf7ba4b100a4e14276bb4b31b3",
+    "size": 14620,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_titan_hunt.png": {
+    "sha256": "afec128bb6934712c627c95387fb57835160409e88ec67954aa8c933a1a1a9af",
+    "size": 15502,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_trigger_happy.png": {
+    "sha256": "68f9d535f9ff4e1900b30773d9f3eaf69477f56a1e6e9d5475402a37673f7c4a",
+    "size": 13928,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/mod_tunnel_vision.png": {
+    "sha256": "6039e842296651da144d5aeaf0d712071cc471f2e8eb327734cca3a1f60d7c59",
+    "size": 16377,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/reward_jukebox.png": {
+    "sha256": "3a48dfc8316f0e1f207f015adf54618b63ab8fdb8cd6b53aa91c5e846ed35332",
+    "size": 33639,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/reward_jukebox_sil.png": {
+    "sha256": "08071a85237e44c5b8715676aaf7dec59b7617cd08633139f2f3cd42991e98a1",
+    "size": 21905,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/reward_music.png": {
+    "sha256": "01086c0596672066523bc61b62943863a62f2fd72516f2700c8c991c84d7eb5a",
+    "size": 44795,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/reward_music_sil.png": {
+    "sha256": "179b3671cec1dbfe86bf91af5d3237b679c999709048f7cd32f82da0b83d5d5e",
+    "size": 10912,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/reward_mystery.png": {
+    "sha256": "d7319466054f9c60a807276c886d584ae8494262a8d5e93f305ad387ec175711",
+    "size": 45236,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/reward_mystery_sil.png": {
+    "sha256": "7cd2f626dabb0aa4dce2ea37a418a881dad3b5b56750ec8f83fea4f688361881",
+    "size": 9560,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/reward_outfit.png": {
+    "sha256": "c6ef46f64cf82e8c0fa3dedfcd6349f5bef83d2995835bbdeb98461584c0b579",
+    "size": 42034,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/reward_outfit_omega.png": {
+    "sha256": "789dcb324a31c63792c6a24e5a466feb43579ada013732deff58f010f593feb4",
+    "size": 41798,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/reward_outfit_omega_sil.png": {
+    "sha256": "f1d2e1087524bef2a5e31d38eb3a0af204d32f879951ee12891d6c634c4eec43",
+    "size": 26700,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/reward_outfit_sig.png": {
+    "sha256": "7c8dbb5277ef9ee84f630e7b82c33d8be5f1cdc0f5a136e784c7563687d0fcde",
+    "size": 41744,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/reward_outfit_sig_omega.png": {
+    "sha256": "d76894425e153acd6f36821f36f98b3696f4f68a17322574b2b3cf847234f6d9",
+    "size": 41412,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/reward_outfit_sig_omega_sil.png": {
+    "sha256": "b47465991e41f94309945a21684ee6884cb218b19d28c10f7121d620ab781103",
+    "size": 26748,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/reward_outfit_sig_sil.png": {
+    "sha256": "34daafdff9fbbaba614e043163368013480e6eecfcb9487f08b15058200c05d2",
+    "size": 26800,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/reward_outfit_sil.png": {
+    "sha256": "2145427466d735cf2b5f7f129a2e0637ba558119795a0495d1151610ca741279",
+    "size": 10222,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/sp_icon_1_green.png": {
+    "sha256": "b438c7b062e0c17398cf3ed1755f6f0c8abb471d9dfbbcd8bcafae964160c741",
+    "size": 36869,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/sp_icon_2_blue.png": {
+    "sha256": "339edf0e360dd1bbb1ba2726c05519f32b9f014f8ef6d6b756964afa49d4104d",
+    "size": 39415,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/sp_icon_3_red.png": {
+    "sha256": "f84d1b60d655adb2772f610a0cadf4abc2f39a3ed49a1f616a5a800b3eaf5fb7",
+    "size": 36112,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/sp_icon_4_purple.png": {
+    "sha256": "2255ecf57a06c0cf36f730c0b958aa38b649d4749a9ae5accfa45188549be521",
+    "size": 42508,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/sp_icon_5_gold.png": {
+    "sha256": "2aa071abc34728147ab1f91f3ced8c34d48e82d02fabbd1fd9845a395a3af36a",
+    "size": 43581,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_d1_a.png": {
+    "sha256": "b95017c9487b1b47dd506e4b1797e0d0139f4e3be9797c779e2664d51c35e4f4",
+    "size": 47456,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_d1_a_sil.png": {
+    "sha256": "8bf9f091098df59ee9a30d8127b4edb785ab39c924e5ff46a906c62b655a0287",
+    "size": 12766,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_d1_b.png": {
+    "sha256": "c1a7d5d11cf37c6dc98be87f5a452545b9460c13338c2c0462e3c2b1549ada31",
+    "size": 39722,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_d1_b_sil.png": {
+    "sha256": "3d3629d46c8ca78b072296d94781d19496fe78f70d7777a5c13e18a01afca5ec",
+    "size": 10254,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_d2_a.png": {
+    "sha256": "4b69ca05d738c7b296845cfa0eb2b8af7e5629059333cbcf343b7000749e8954",
+    "size": 74447,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_d2_a_sil.png": {
+    "sha256": "58ce8b29308b9d7af139b721f45c1595a1387892e204e105881dcd162252eb87",
+    "size": 24768,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_d2_b.png": {
+    "sha256": "d3013643a3d71bec5fc037c6839abe937656a3735865a555100e0ffd1aafe3d0",
+    "size": 67627,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_d2_b_sil.png": {
+    "sha256": "ca1fbd22dd9d370606abc4b0bd217e5890f7b774035cdc22b15af6ae4439b52c",
+    "size": 18799,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_d3_a.png": {
+    "sha256": "5846c160ee376b9b8c08612ecbb78906919de923f2a08191247d665c20cbb68e",
+    "size": 52418,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_d3_a_sil.png": {
+    "sha256": "d8b18c99d5ae08d46f55eb51d9081eaa50530948f3e688cdea62410e9fdf9233",
+    "size": 12444,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_d3_b.png": {
+    "sha256": "3540cd2fac26a021e923756f228b2c1b226799dea647083b7347e60c0a1fa5f4",
+    "size": 52566,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_d3_b_sil.png": {
+    "sha256": "a7feecb02c34c2e409c9a2f8cd1df50d7e98a763b8f9dd6431d83e068287b442",
+    "size": 13843,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_d4_a.png": {
+    "sha256": "0e7e72f9a6b8f4c7217d25f86d80eea1f7178d43db1efea504f4c2b30a3f46fa",
+    "size": 78155,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_d4_a_sil.png": {
+    "sha256": "04499e5862f8283f22b188cd679addb46d19495f6bbc0d7ad00570d35e2769cd",
+    "size": 18577,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_d4_b.png": {
+    "sha256": "babeecb84a63de2370699915e8bf6489fe68682e906ac1a1af638d032540464f",
+    "size": 49453,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_d4_b_sil.png": {
+    "sha256": "419e51aa7ff80ae65d15732237e4b521fee9e752beb8856a94678a1e53aa9a4a",
+    "size": 12703,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_d5_a.png": {
+    "sha256": "493bf8bf943f4b9a57cdb783cb579d305fa1c64556e708434072150f2597ffb3",
+    "size": 61475,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_d5_a_sil.png": {
+    "sha256": "90244134d4515e1b8f91d23e138d3f638c56ad2da7192888ec89b869bfa683d7",
+    "size": 15113,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_d5_b.png": {
+    "sha256": "50774aa44efdbf73ec2aa1b13679be4f5b83a1dda2989aba9c5b458522f71684",
+    "size": 77025,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_d5_b_sil.png": {
+    "sha256": "c665b6b6b1e52bd50f0bf6260612c0c341cb165043af7e7e228ea4e36eeda50b",
+    "size": 25051,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_d5_c.png": {
+    "sha256": "ab1b1c36da0e3b6ca9d00c268ca71aced3240392cd87d475763667a1f3303f7f",
+    "size": 51597,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_d5_c_sil.png": {
+    "sha256": "fd2911e1cd586740d93b1279974f58425aa5dd494883fe78839d41c09c390320",
+    "size": 10804,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_fail_a.png": {
+    "sha256": "9c947f6f3001d3afb054a380cdff03b72b6943a25eae922dde6cedc6e0b200ca",
+    "size": 43277,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_fail_a_sil.png": {
+    "sha256": "7bca1982ca1d96c1f2e1d9bdce9817091c00ebc5588808f04081d20f3ab383fd",
+    "size": 13379,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_fail_b.png": {
+    "sha256": "99628b753ad5e3750883986c08ccf51d5266189740ad50c939058000a0b565d4",
+    "size": 33292,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_fail_b_sil.png": {
+    "sha256": "2683bba822a5ef3d9c9606940fb5a64357f05e2671f3a8db663c473e9e44edaf",
+    "size": 9569,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_final_a.png": {
+    "sha256": "5d1c68f001f96df00588bbaa60388ed3ab8f2431a2f2aaace626192462ebc5c9",
+    "size": 52392,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_final_a_sil.png": {
+    "sha256": "3535eee2a6feda6ba35b8f4017235cf0560b78656bbb130e098b1105225033e5",
+    "size": 13908,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_final_b.png": {
+    "sha256": "a1105f20200d61bb0bfb9a9cfa80a36e4a684b7417c39dfc1fdfd9720b16c546",
+    "size": 52894,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_final_b_sil.png": {
+    "sha256": "bdd32237a802962f4585a15076ba63687582eea41b77fe85a755eebb6b0b4644",
+    "size": 12756,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_omega_a.png": {
+    "sha256": "0c04a6222615c86c1bc96f3ff4ddb8944cf20d9b88672b01caca6cdbc5e9c154",
+    "size": 54337,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_omega_a_sil.png": {
+    "sha256": "2517663b623a92baa6524b1ee0343ea9c3ad6ff4e3e3433432d186e67b4e37c3",
+    "size": 11032,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_sub_a.png": {
+    "sha256": "412e323c214b621c255cb7dedb7edfe2724f578dff2cad451229bf8dd06b87a6",
+    "size": 65922,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_sub_a_sil.png": {
+    "sha256": "505b8ebf569779a57d0f33e78a7b4715afa456018d4bf049217348754bc87550",
+    "size": 20145,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_sub_b.png": {
+    "sha256": "a71bd3a323ec608064198c966b0879639211a15a11ef291db6ee6ea96f3e115d",
+    "size": 66914,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_sub_b_sil.png": {
+    "sha256": "6def780c0bbbcb193bb23eec27f195c8a1a168aebdcdb46ac8008de7dc58f7ad",
+    "size": 18115,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_win_a.png": {
+    "sha256": "798f5675bfbd9fc3a86861246315813e4dd45ce612982a6c1fea6c25decdb388",
+    "size": 57879,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_win_a_sil.png": {
+    "sha256": "97fd2722cb796f48c05bb462b5cb89e5810dcd876a432302cf52596932747675",
+    "size": 13122,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_win_b.png": {
+    "sha256": "79924f2a77708fd6ad03094093dcecb4b5b8a0bc90530b14d4f720d4c749092c",
+    "size": 50471,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/Icons/track_win_b_sil.png": {
+    "sha256": "d39c6b01f3320a8f9b17f2e6ad0673c1982afa31c5dc8324bc237835484158ed",
+    "size": 11130,
+    "version": "2026.12.07.1"
+  },
   "sp/SB/Content/Paks/~mods/SurvivalProtocolAudio/zSBO_SPAudio_P.pak": {
     "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
     "size": 347,
-    "version": "2026.12.05.3"
+    "version": "2026.12.07.1"
   },
   "sp/SB/Content/Paks/~mods/SurvivalProtocolAudio/zSBO_SPAudio_P.ucas": {
     "sha256": "388027718ff5163efbb03439696a502a6de84a0e169f3e2d58f1f04dc45c7656",
     "size": 35804121,
-    "version": "2026.12.05.3"
+    "version": "2026.12.07.1"
   },
   "sp/SB/Content/Paks/~mods/SurvivalProtocolAudio/zSBO_SPAudio_P.utoc": {
     "sha256": "524e8459107cf50c12a2ddc414d6e469c4490ce281e20079a4b17c27a42a8e53",
     "size": 24009,
-    "version": "2026.12.05.3"
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Content/Paks/~mods/SurvivalProtocolConditions/zSBO_SPConditions_P.pak": {
+    "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
+    "size": 347,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Content/Paks/~mods/SurvivalProtocolConditions/zSBO_SPConditions_P.ucas": {
+    "sha256": "7f4299628b31f7283afb98b6d9f1c59476c0da1b2d05bc1f55cc39bafa018323",
+    "size": 253514,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Content/Paks/~mods/SurvivalProtocolConditions/zSBO_SPConditions_P.utoc": {
+    "sha256": "4183f4f629013c81f4c2c633c4f8edc1b5a22229ac95860ee1001ca4cd64fd4b",
+    "size": 4395,
+    "version": "2026.12.07.1"
   },
   "sp/SB/Content/Paks/~mods/SurvivalProtocolMusic/SurvivalProtocolMusic_P.pak": {
     "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
     "size": 347,
-    "version": "2026.12.05.3"
+    "version": "2026.12.07.1"
   },
   "sp/SB/Content/Paks/~mods/SurvivalProtocolMusic/SurvivalProtocolMusic_P.ucas": {
     "sha256": "ca82305eeca9e379fc531cc2f7f8edcae823c66c3a83b5a3ac3887d9d3c15ece",
     "size": 49010704,
-    "version": "2026.12.05.3"
+    "version": "2026.12.07.1"
   },
   "sp/SB/Content/Paks/~mods/SurvivalProtocolMusic/SurvivalProtocolMusic_P.utoc": {
     "sha256": "b33520007c1156f73d4bcac473a27e4abdbbdb04305b31d91b66ad1fbc3e7f1d",
     "size": 5324,
-    "version": "2026.12.05.3"
+    "version": "2026.12.07.1"
   },
   "sp/SB/Content/Paks/~mods/SurvivalProtocolOutfits/SurvivalProtocolOutfits_P.pak": {
     "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
     "size": 347,
-    "version": "2026.12.05.3"
+    "version": "2026.12.07.1"
   },
   "sp/SB/Content/Paks/~mods/SurvivalProtocolOutfits/SurvivalProtocolOutfits_P.ucas": {
     "sha256": "966bbddc71802633338b7802066ae52ea1514ed8c02c0c36ecfbd3e6cb7d1ab5",
     "size": 87788912,
-    "version": "2026.12.05.3"
+    "version": "2026.12.07.1"
   },
   "sp/SB/Content/Paks/~mods/SurvivalProtocolOutfits/SurvivalProtocolOutfits_P.utoc": {
     "sha256": "9d25548d91cff7ffdb5013f08ca6444d5a127adcd61166c10e5188a551c39d18",
     "size": 95287,
-    "version": "2026.12.05.3"
+    "version": "2026.12.07.1"
   }
 }
