@@ -5,7 +5,8 @@
 // (their FGuids, their lift), a widget found by FGuid among the loading controller's elements, the kept tip counts;
 // the title studio entered only at state 2, its exit only once the view switch is done, the finalizer seen, a map
 // change repaired once (never while the map loads), sbo off, the fault latch; the UI manager read at title.h's offsets
-// inside its 0x588 bytes, never at a name of the glue's namespace; the camera fade line of the creator's probe.
+// inside its 0x588 bytes, never at a name of the glue's namespace; the camera fade line and the world settings' env
+// line of the creator's probe.
 #include "online/entry/title.h"
 
 #include <cassert>
@@ -188,6 +189,21 @@ void test_fade_line() {
   static_assert(kFadeFlags == 0x2a88 && kFadeAmount == 0x304 && kFadeAlpha == 0x29c0 && kFadeLeft == 0x29cc);
 }
 
+void test_env_line() {
+  std::vector<uint8_t> ws(kEnvActive + 8, 0);
+  assert(env_line(ws.data()) == "; env: forced 0, setting none, volumes 0, active 0");
+  ws[kEnvForced] = 1, ws[kEnvActive] = 1;
+  const uint64_t setting = 0x1000;
+  const int32_t volumes = 3;
+  std::memcpy(ws.data() + kEnvSetting, &setting, sizeof setting);
+  std::memcpy(ws.data() + kEnvVolumes, &volumes, sizeof volumes);
+  assert(env_line(ws.data()) == "; env: forced 1, setting set, volumes 3, active 1");
+  assert(env_line(nullptr) == "; env: no world settings");
+  // The offsets read on build 26123051 (0x14469c820, 0x142660980, 0x1446b00a0, 0x1446a36c0).
+  static_assert(kLevel == 0x30 && kSettings == 0x268 && kEnvVolumes == 0x2e8 && kEnvForced == 0x2f0);
+  static_assert(kEnvSetting == 0x2f8 && kEnvActive == 0x1420);
+}
+
 int main() {
   test_blacks();
   test_widgets();
@@ -195,6 +211,7 @@ int main() {
   test_map_change();
   test_sbo_off_and_fault();
   test_fade_line();
+  test_env_line();
   sbo::pose_like::test_manager_reads();
   std::puts("title_test: ok");
   return 0;

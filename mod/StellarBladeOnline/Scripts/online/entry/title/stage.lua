@@ -22,7 +22,8 @@
 -- While the creator is open, each KEEP s, the title's widgets SB shows again are collapsed again (said once per class
 -- and open): WB_Lobby_Background_C is a full-screen black (Border_Background, 000000). PROBE s after the open, one set
 -- of probe lines names what the player sees (the creator's black on the title, 2026-12-06): the widgets in the
--- viewport, the view, the world, the stage's lights and the camera fades (sbo_title_fade, in the worker's next line).
+-- viewport, the view, the world, the stage's lights, SB's global lighting collection, then the camera fades and the
+-- world settings' env state (sbo_title_fade, in the worker's next line).
 local Title={}
 Title.STUDIO='/Game/GameDesign/Level/Studio/BP_Studio_GameMenu.BP_Studio_GameMenu_C'
 Title.ENV='/Game/Art/BG/Common/LightingPreset/UIStudio_NEW_ENV.UIStudio_NEW_ENV'
@@ -168,7 +169,7 @@ function Title.new(o)
     local function probe()
         probed=true
         for _,p in ipairs({{'widgets',G.probe_widgets},{'view',G.probe_view},{'world',G.probe_world},
-            {'stage',function() return G.probe_studio(studio.a) end}}) do
+            {'stage',function() return G.probe_studio(studio.a) end},{'light',G.probe_light}}) do
             local ok,line=pcall(p[2])
             log('title: probe '..p[1]..': '..(ok and line or 'not read: '..tostring(line)))
         end

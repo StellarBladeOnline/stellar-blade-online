@@ -136,6 +136,24 @@ inline std::string fade_line(const uint8_t *pcm, const uint8_t *list, int32_t n)
   return out;
 }
 
+// The world settings' env state, read with the fade line for the probe of the creator's black (2026-12-07). The
+// world's WorldSettings is *(*(World+kLevel)+kSettings) (GetWorldSettings 0x14469c820). SB's forced env setting:
+// the flag at +kEnvForced and the setting at +kEnvSetting (ApplySBEnvSettingDataToScene's exec 0x142660980 writes
+// them, the blend 0x1446b00a0 takes them at weight 1). The env volumes: TArray at +0x2e0, count +kEnvVolumes (the
+// blend walks it). The env active flag +kEnvActive: the per-view add 0x1446a36c0 writes the blend's answer there.
+constexpr size_t kLevel = 0x30, kSettings = 0x268, kEnvVolumes = 0x2e8, kEnvForced = 0x2f0, kEnvSetting = 0x2f8,
+                 kEnvActive = 0x1420;
+// The env line of the WorldSettings at ws (null: none).
+inline std::string env_line(const uint8_t *ws) {
+  if (!ws)
+    return "; env: no world settings";
+  char b[128];
+  std::snprintf(b, sizeof b, "; env: forced %u, setting %s, volumes %d, active %u", unsigned(ws[kEnvForced]),
+                read_at<uint64_t>(ws, kEnvSetting) ? "set" : "none", int(read_at<int32_t>(ws, kEnvVolumes)),
+                unsigned(ws[kEnvActive]));
+  return b;
+}
+
 // What the sbo_title_* exports hand Lua, as the result count. on: done (shown, entered with the view switched);
 // entering: entered, the view switch not done; busy: the studio is not at state 2; missing: no studio (or no UI
 // manager); off: not the pinned build, sbo off or after the fault; leaving: the exit was sent; wait: the view switch
