@@ -828,10 +828,10 @@ extern "C" __declspec(dllexport) int sbo_stage_dress(void *) noexcept {
   return int(game_pinned ? stage_call(StageOp::dress) : sbo::stage::Answer::off);
 }
 
-// The Online flow's title stage (online/entry/title.h), each called by Lua on the game thread
-// (package.loadlib(dll, "sbo_title_studio_enter") and so on) in lua_CFunction's shape, the Lua state ignored. Lua
+// The Online flow's loading screen (online/entry/title.h), each called by Lua on the game thread
+// (package.loadlib(dll, "sbo_title_loading_quiet") and so on) in lua_CFunction's shape, the Lua state ignored. Lua
 // passes 8 arguments and gets back online/entry/title.h's Answer as the result count. Off on another build and after
-// the title stage's fault. Never throw, never wait.
+// the loading part's fault. Never throw, never wait.
 // sbo_title_loading_quiet: the game tips of each tag-Load black's widget stopped; on, missing, or off (also after
 // sbo off).
 extern "C" __declspec(dllexport) int sbo_title_loading_quiet(void *) noexcept {
@@ -844,28 +844,6 @@ extern "C" __declspec(dllexport) int sbo_title_loading_lift(void *) noexcept {
   using namespace sbo::pose;
   return int(game_pinned ? title_call(TitleOp::lift) : sbo::title::Answer::off);
 }
-// sbo_title_studio_enter: the studio's own enter at state 2; on, entering, busy, missing, or off (also after sbo
-// off).
-extern "C" __declspec(dllexport) int sbo_title_studio_enter(void *) noexcept {
-  using namespace sbo::pose;
-  return int(game_pinned ? title_call(TitleOp::enter) : sbo::title::Answer::off);
-}
-// sbo_title_studio_leave: the studio's own exit once the view switch is done; leaving, wait, idle, or off.
-extern "C" __declspec(dllexport) int sbo_title_studio_leave(void *) noexcept {
-  using namespace sbo::pose;
-  return int(game_pinned ? title_call(TitleOp::leave) : sbo::title::Answer::off);
-}
-// sbo_title_studio_state: idle, entering, on, leaving, missing, or off.
-extern "C" __declspec(dllexport) int sbo_title_studio_state(void *) noexcept {
-  using namespace sbo::pose;
-  return int(game_pinned ? title_call(TitleOp::state) : sbo::title::Answer::off);
-}
-// sbo_title_memory: the process's working set and private bytes read now, said by the worker; on, or off.
-extern "C" __declspec(dllexport) int sbo_title_memory(void *) noexcept {
-  using namespace sbo::pose;
-  return int(game_pinned ? title_call(TitleOp::memory) : sbo::title::Answer::off);
-}
-
 // Called by Lua once per frame (package.loadlib(dll, "sbo_tick")), in lua_CFunction's shape: the Lua state is
 // ignored and nothing is returned to Lua. Never throws, never waits.
 extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
@@ -940,10 +918,6 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // sbo off only while it holds it, to send SB's leave once the view switch is done.
   if (game_pinned && !stage_faulted && (!blocked || stage_holding()))
     stage_tick();
-  // The Online flow's title stage, its own latch: a pass each 100 ms while it is entered (the repair after a map
-  // change); after sbo off only while it is entered, to send the studio's exit once the view switch is done.
-  if (game_pinned && !title_faulted && (!blocked || title_holding()))
-    title_tick();
   // Enemies we run out of a shown ghost, their own latch: a pass each frame while collide is on, none after sbo off or
   // their first fault.
   if (game_pinned && !push_faulted && !blocked)

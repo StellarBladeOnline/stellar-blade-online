@@ -469,8 +469,7 @@ void sky_pass();
 // SB's menu stage (characters/stage_game.inc), worker thread. Every pass: a line for each repair after a map change.
 // Its fault is said once.
 void stage_pass();
-// The Online flow's title stage (online/entry/title_game.inc), worker thread. Every pass: a line for each memory read
-// Lua asked and each repair after a map change. Its fault is said once.
+// The Online flow's loading screen (online/entry/title_game.inc), worker thread. Every pass: its fault, said once.
 void title_pass();
 // The keep (glue/tick/keep_game.inc, game/keep.h), worker thread. sbo-keep.txt's lines (core/keep.lua writes the whole
 // list each time it grows) into the keep's list; the game thread asks SB for the new ones at its next look. Returns a

@@ -8,7 +8,7 @@
 -- arrows under the figure with n / N, Lily's outfit row with k / 7, the right pane read from the roster row, the
 -- Identity tab's answer line, the "Keep this choice?" question and the key hints. Kit group NAME holds the Identity
 -- tab's text box alone, so it shows on that tab only.
--- On the title (the model's state has field: the Online flow's creator on the title stage) the Identity tab holds two
+-- In title mode (the model's state has field: the Online flow's creator on the Online map) the Identity tab holds two
 -- text boxes in the layout of the approved title mock instead: kit group TITLE_ID (the SBO ID, the first time only,
 -- its label and the line that it is permanent or the check's answer) over kit group TITLE_NAME (the character's
 -- name, its label and its note; moved up in place of the ID when the ID is chosen already). Each box is framed in

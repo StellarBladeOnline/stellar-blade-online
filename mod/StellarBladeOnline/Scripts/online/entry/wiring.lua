@@ -47,8 +47,7 @@ M.entry=M.link and require('online.entry.entry').new({log=log,engine=require('on
     busy=function() return type(M.entry_flow)=='table' and M.entry_flow.is_open()==true end,
     clicks=function() return M.left_clicks and M.left_clicks() end})
 M.entry_title=M.link and require('online.entry.title.stage').new({game=require('online.entry.title.engine'),
-    log=log,title=function() return M.at_title==true end,creator=function() return M.character_title end,
-    native=M.folder and function(name) return package.loadlib(M.folder..'\\StellarBladeOnline.dll',name) end})
+    log=log,native=M.folder and function(name) return package.loadlib(M.folder..'\\StellarBladeOnline.dll',name) end})
 if M.entry then
     local tick,stop=M.entry.tick,M.entry.stop
     function M.entry.tick()
