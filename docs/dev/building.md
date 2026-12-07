@@ -155,8 +155,12 @@ python3 -I tools/sp/conditions/build.py --source <RoguelikeMode_P.utoc> --global
 - `--out` defaults to `build/sp-conditions`, `--work` to `build/sp-conditions-work`. Both are git-ignored.
 
 It refuses a source without one of the 39 assets. It checks retoc's listing of the new container, runs `retoc verify`
-and reads the container back byte for byte. It prints each file's size and sha256. These must match `SP_PAK_SHA256`
-in `tools/install.py`, or `--sp-pak` refuses the files. Then:
+and reads the container back byte for byte. It prints each file's size and sha256.
+
+retoc writes the chunks in another order on each run. A rebuild therefore gives other `.ucas` and `.utoc` bytes with
+the same 39 assets. `SP_PAK_SHA256` in `tools/install.py` pins the one build that passed the game test of 2026-12-06
+(made with build 26123051's own `global.utoc`, sha256 `cd59d813...`). `--sp-pak` refuses any other bytes. A new build
+needs its own game test and new pins. Then:
 
 ```
 python3 tools/install.py --sp-pak build/sp-conditions [--dry-run]

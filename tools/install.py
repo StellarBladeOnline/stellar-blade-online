@@ -74,8 +74,9 @@ SP_TABLES = 'SB/Content/Paks/~mods/RoguelikeMode_P.'
 SP_UNPACKED = ROOT / 'build/sp-assets'  # Where --sp-assets unpacks an archive: on disk, never in /tmp.
 # SP's condition pak: the 39 condition assets of /Game/Art/Show/Condition/ that SP's effect rows load, in the folder
 # and under the name SP's checks look for (online/modes/sp/wiring.lua). --sp-pak copies it into ~mods/SP_PAK_DIR from
-# a folder outside git, only these bytes: tools/sp/conditions/build.py's pak from SP v0.1.8's assets, not tested in
-# game yet, so not in assets/ or Git LFS.
+# a folder outside git, only these bytes: tools/sp/conditions/build.py's pak from SP v0.1.8's assets that passed the
+# game test of 2026-12-06. A rebuild gives other bytes (retoc orders the chunks differently). Not in assets/ or Git LFS
+# until MotherSphere's OK.
 SP_PAK = ('zSBO_SPConditions_P.pak', 'zSBO_SPConditions_P.ucas', 'zSBO_SPConditions_P.utoc')
 SP_PAK_DIR = 'SurvivalProtocolConditions'
 SP_PAK_SHA256 = {'zSBO_SPConditions_P.pak': '75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd',
