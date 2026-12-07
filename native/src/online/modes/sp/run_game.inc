@@ -153,8 +153,9 @@ using SprunStageAdd = uint8_t *(*)(void *map, const uint64_t *key);
 using SprunStageFile = void (*)(void *value, const uint64_t *row);
 // SP's stage word (sprun::sp_stage) added to the stage map when the map has no key of it (run.h's kStageAdd). Its
 // FName is made with FNAME_Add: SP's rows made it at the title. Returns whether a stage was added.
-// shortcut: the add trusts that BossChallengeTable holds the row (SP's sp1 batch, which Lua asks before any start);
-// a missing row would leave a stage with no row name. Check the row first if a start can ever come before sp1.
+// A stage already in the map gets its row filed again: 0x141aba340 files nothing when the row is not in
+// BossChallengeTable yet (a start before SP's sp1 batch landed) and returns at once when the row is already filed, so
+// a stage left with no row name gets it at the next start. The writes into SB's map run under sprun_writing.
 bool sprun_add_stage(uintptr_t client, const char *word) {
   if (!sprun::sp_stage(word))
     return false;
@@ -168,15 +169,21 @@ bool sprun_add_stage(uintptr_t client, const char *word) {
   if (!name)
     return false;
   void *const map = reinterpret_cast<void *>(client + sprun::kStageMap);
-  const uint8_t *found = game_function<SprunStageFind>(sprun::kStageFind)(map, &name);
-  if (reinterpret_cast<uintptr_t>(found) != base + (sprun::kStageAbsent - game::kImageBase))
+  uint8_t *const found = game_function<SprunStageFind>(sprun::kStageFind)(map, &name);
+  if (reinterpret_cast<uintptr_t>(found) != base + (sprun::kStageAbsent - game::kImageBase)) {
+    sprun_writing = true;
+    game_function<SprunStageFile>(sprun::kStageFile)(found, &name);
+    sprun_writing = false;
     return false;
+  }
+  sprun_writing = true;
   uint8_t *const value = game_function<SprunStageAdd>(sprun::kStageAdd)(map, &name);
-  if (!value)
-    return false;
-  std::memcpy(value + sprun::kValueKey, &name, sizeof name);
-  game_function<SprunStageFile>(sprun::kStageFile)(value, &name);
-  return true;
+  if (value) {
+    std::memcpy(value + sprun::kValueKey, &name, sizeof name);
+    game_function<SprunStageFile>(sprun::kStageFile)(value, &name);
+  }
+  sprun_writing = false;
+  return value != nullptr;
 }
 // The stage map's usable stage whose key text is word, read now. SP's stage is added first when the map has none.
 bool sprun_key(uintptr_t client, const char *word, uint64_t &key) {
