@@ -10,8 +10,9 @@ in `legacy/` hold them.
 
 ## Without Survival Protocol
 
-SBO shows SP's parts only while SP's SBO mode is installed: SP's `Mods\RoguelikeMode\sbo-catalogue.txt` exists and
-holds an `sbo=` line of 1 or more (`economy.installed()`). Otherwise:
+SBO shows SP's parts only while SP's SBO mode is installed: SP's
+`Mods\StellarBladeOnline\SurvivalProtocol\sbo-catalogue.txt` exists and holds an `sbo=` line of 1 or more
+(`economy.installed()`). Otherwise:
 
 - The SBO menu shows no Modes tab, no Survival Protocol row and no SP page. The menu reads as it did before SP was
   added.
@@ -107,7 +108,8 @@ LB and RB on a pad, E and Q on a keyboard, or a mouse click on a tab, change the
 list into the rows. Left and Back go back to the list. Back on the list closes. The mouse picks a tab, list item or row once it moves onto it.
 Every action works by pad and by keyboard and mouse.
 
-Its art is Survival Protocol's own, read from `Mods\RoguelikeMode`: the focused tier's three background layers
+Its art is Survival Protocol's own, read from `Mods\StellarBladeOnline\SurvivalProtocol` (SBO's SP asset archive puts
+it there, see [assets/sp](../../../assets/sp/README.md)): the focused tier's three background layers
 `Backgrounds\<d1..d5|omega>\sp_bg_<tier>_<L0_sky|L1_far|L2_mid>_2048x1152_v02.png`, dimmed under Stellar Blade's
 menu shades. The detail pane's icons come from `Icons\` (`sp_icon_<n>_<colour>.png` for a tier, `reward_*.png` and
 `track_<role>.png` for rewards and tracks, their `_sil.png` silhouette when not owned). One PNG is imported per frame
@@ -291,9 +293,9 @@ menu's Host a session or `sbo sp host`). A match lobby does not carry SP's lines
 
 The relay's files:
 
-- SP writes `sbo-link-out.txt` in `Mods\RoguelikeMode\`: lines `<seq>|<line>`, the newest 64. SBO sends each line
-  with a seq above the last one taken on the mode line with word `sp`, 2 a pass at most. Lines from before the Lua
-  load, or that come while no one is linked, are not sent. The file is not read while no one is linked.
+- SP writes `sbo-link-out.txt` in `Mods\StellarBladeOnline\SurvivalProtocol\`: lines `<seq>|<line>`, the newest 64. SBO
+  sends each line with a seq above the last one taken on the mode line with word `sp`, 2 a pass at most. Lines from
+  before the Lua load, or that come while no one is linked, are not sent. The file is not read while no one is linked.
 - SBO writes `sbo-sp-link-in.txt` in `Mods\StellarBladeOnline\`: first
   `link=<up|down> role=<host|guest|none> n=<players>` with ` rev=<k>` (online.group's revives of us in this run, none
   while 0) and ` fail=alldown` when they apply, then `<seq>|<line>` for each `sp` line heard, the newest 64. The seq
@@ -407,10 +409,10 @@ The run (`run/run.lua`) calls it right before `sprun start`, never before a relo
 | `sbo-sp-bought-<steamid>.txt` | `Mods\StellarBladeOnline` | SBO | The reward ids bought, one a line, for every save |
 | `sbo-sp-request.txt` | `Mods\StellarBladeOnline` | SBO | The run request: run id, SteamID, slot, tier, role, then kind=raid for a raid and party=<run id> for a guest (the host's run id, kept over a Lua reload). Removed after the run |
 | `sbo-sp-player.txt` | `Mods\StellarBladeOnline` | SBO | This player's SteamID: its digits only, no line end |
-| `sbo-result.txt` | `Mods\RoguelikeMode` | SP | The last run's result. A request SP refused gives `ended=quit` and `why=<word>` |
-| `sbo-catalogue.txt` | `Mods\RoguelikeMode` | SP | The rewards, the cleared count of each tier, `sbo=<n>` (SP's SBO mode) and one line a tier: `tier=<1-6>\|<open 0/1>\|<stage word>\|<name>` |
-| `sbo-link-out.txt` | `Mods\RoguelikeMode` | SP | SP's online-session lines for the partner |
-| `sbo-wave.txt` | `Mods\RoguelikeMode` | SP | The run's wave, its start seq and state |
+| `sbo-result.txt` | `Mods\StellarBladeOnline\SurvivalProtocol` | SP | The last run's result. A request SP refused gives `ended=quit` and `why=<word>` |
+| `sbo-catalogue.txt` | `Mods\StellarBladeOnline\SurvivalProtocol` | SP | The rewards, the cleared count of each tier, `sbo=<n>` (SP's SBO mode) and one line a tier: `tier=<1-6>\|<open 0/1>\|<stage word>\|<name>` |
+| `sbo-link-out.txt` | `Mods\StellarBladeOnline\SurvivalProtocol` | SP | SP's online-session lines for the partner |
+| `sbo-wave.txt` | `Mods\StellarBladeOnline\SurvivalProtocol` | SP | The run's wave, its start seq and state |
 | `sbo-sp-link-in.txt` | `Mods\StellarBladeOnline` | SBO | The link state, the player count and the partner's SP lines |
 
 SBO writes its files through a `.tmp` file and a rename.
@@ -461,14 +463,27 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
 - `legacy/host.lua` loads them when the module starts, in an environment of their own. SP's globals, its
   replacements of `RegisterHook`, `ExecuteWithDelay`, `print` and the other UE4SS functions and its timer queue stay
   there. `_G` and the other modules see no change.
-- Each copy is loaded under the name `Mods\RoguelikeMode\Scripts\<file>.lua`. SP's own path code then finds
-  `Mods\RoguelikeMode`: SP's state files and media stay there in this phase. No file is read from
-  `Mods\RoguelikeMode\Scripts`.
-- The installed SP must be off: `RoguelikeMode : 0` in UE4SS's `Mods\mods.txt` and no `Mods\RoguelikeMode\enabled.txt`.
-  With it on, or without a `Mods\RoguelikeMode` folder, nothing loads and `UE4SS.log` gets one line that says why.
+- Each copy is loaded under the name `Mods\StellarBladeOnline\SurvivalProtocol\Scripts\<file>.lua`. SP's own path
+  code then finds SP's folder `Mods\StellarBladeOnline\SurvivalProtocol`: SP's state files, its exchange files with
+  SBO and its media are there. `legacy/host.lua` makes the folder when it is missing. No file is read from a `Scripts`
+  folder of SP.
+- The old folder `Mods\RoguelikeMode` of SP's own install is never needed. When it exists, SBO reads it only for the
+  check below and for the carry-over. The installed SP must be off: `RoguelikeMode : 0` in UE4SS's `Mods\mods.txt`
+  and no `Mods\RoguelikeMode\enabled.txt`. With it on, nothing loads and `UE4SS.log` gets one line that says why.
+- Before SP loads, `Host.carry` copies the player's files from `Mods\RoguelikeMode` into SP's folder once:
+  `progress.txt`, `sp_state.lua`, `sp_state.bak`, `audio_settings.txt`, `tachy.txt`, `font.txt`, `menu_motion.txt`,
+  `mods_midleft.txt`, `no_staged_menu.txt`, `outfits_all.txt`, `progress_before_013.txt`, `sp_state_before_013.lua`
+  and `sp_state_before_013.bak`. A file is copied only where SP's folder has none. Each copy goes through
+  `<name>.tmp`, its size is checked, then it is renamed. The old folder's files are never changed or removed.
+  `sbo-carried.txt` in SP's folder lists each name settled, one a line. A name in it is never copied again, so a file
+  the player deletes stays deleted. `UE4SS.log` gets one line with the count of files carried. SP's test, crumb and
+  exchange files, `reset_progress_013.txt` and the folders `Scripts`, `Announcer`, `Music`, `Icons` and `Backgrounds`
+  are never copied. The menu's icons and backgrounds come from SBO's SP asset archive only.
+- `tools/install.py --uninstall` keeps `Mods\StellarBladeOnline\SurvivalProtocol`, the player's SP progress, and
+  says so.
 - SP's timers run from `main/frame.lua` through the `sp_frame` export, once a frame.
 - `sbo off`, or this module off in SBO's settings, pauses SP: its hooks, keys, map hooks and timers return at once.
-- SP's test switch files in `Mods\RoguelikeMode` are not read inside SBO: `open_tiers.txt` (tiers and rewards open
+- SP's test switch files in SP's folder are not read inside SBO: `open_tiers.txt` (tiers and rewards open
   without clears), `debugflags.txt` and `benchflags.txt` (aggro, gates and safety off, among others) and `beta.txt`.
   They change play and a player edits them. The SBO server decides the play rules. `UE4SS.log` gets one line for each
   such file found.
@@ -564,3 +579,13 @@ nothing without SP, `spclerk off` on leaving, the despawn on `sbo off` and `sbo 
 array, an entry the game rebuilt and the refusals.
 `tests/lua/main/menu_test.lua` checks the Modes tab, the page and the spots with the real `main.lua`, with SP and
 without it.
+`tests/lua/online/modes/sp/legacy/host_test.lua` checks the load of SP's scripts with the real legacy `main.lua` in a
+temporary Mods folder: SP's folder `StellarBladeOnline\SurvivalProtocol`, made when missing, the refusal while the
+installed SP is on and the test switch files. It checks the carry-over too: the listed files copied as they are with
+no `.tmp` left, the player's own file in SP's folder kept, `reset_progress_013.txt`, crumbs, exchange files and
+`Icons` never copied, the old folder only read, a deleted file never copied back, no old folder and the one log line
+before the load.
+`tests/lua/online/modes/sp/legacy/loadin_test.lua` checks SP's arena load-in in a run SBO started: Eve held on the
+arena's start spot until SB's warp ended.
+`tests/lua/online/modes/sp/legacy/sbo_test.lua` checks that `legacy/sbo.lua` finds SBO's folder from SP's folder in
+both layouts: `Mods\RoguelikeMode` beside `Mods\StellarBladeOnline` and `Mods\StellarBladeOnline\SurvivalProtocol`.
