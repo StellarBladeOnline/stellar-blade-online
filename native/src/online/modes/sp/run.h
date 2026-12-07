@@ -11,10 +11,14 @@
 // SB's save queue at 0 before the call and 1 after it, then each frame until the queue reads 0 again (30 s at most)
 // with the time of SB's last save moved. Then, in one frame, the guards again, the stage whose key text is the asked
 // stage word (Lua reads that word from SP's own files) and SB's Boss Challenge entry 0x141ce4150 (client, &key,
-// &preset 0, D). The entry looks the key up in the stage map at client +0x3628 (0x141ab1f00), queues SB's URL warp
-// into the stage's zone and sets the run byte +0x3688 (0x141ce4298). Preset 0 rebuilds the arena loadout from the
-// newest slot of the title's slot list (0x141cf3750, read by the entry right after the warp), so the guard needs that
-// slot to be the entered one (+0x54).
+// &preset 1, D). The entry looks the key up in the stage map at client +0x3628 (0x141ab1f00), queues SB's URL warp
+// into the stage's zone and sets the run byte +0x3688 (0x141ce4298). Preset 1 is Maximum, the preset SP's own start
+// confirmed on the Boss Challenge screen. Preset 0 (LastSaveSlot) made the entry compare the arena loadout with the
+// newest save's and set client +0x3eb0 (0x141ce43ab). The entry sets +0x3eb1 for every preset (0x141ce44b3). Either
+// one makes the arrival in the stage's zone show SB's notice "Renew equipment and/or appearance" (0x141cde4f7,
+// 0x141cde500 in 0x141cddfe0). SP's runs never showed it: the start clears both in the entry's frame. The entry
+// reads the newest slot of the title's slot list (0x141cf3750, 0x141ce42e3) for every preset, so the guard needs
+// that slot to be the entered one (+0x54).
 //
 // The way back is SB's in-game reload 0x141cf2610 (client, 0, 0, D, 0, 1) of the entered slot. Argument 6 at 1 sets
 // the countdown +0x2fa4 to 0 (0x141cf2884), so the leave starts at the next client tick even while a result screen
@@ -78,6 +82,13 @@ constexpr size_t kPhotoPause = 0x41; // u8 of the photo manager (fight::kPhotoMo
 // ---- Client fields (client = u64 [0x1470373f8]) ----
 constexpr uint64_t kStageMap = 0x3628; // TMap stage key -> stage value (0x141ab1f00 finds a key in it).
 constexpr uint64_t kStep = 0x3696;     // u8 step and u8 +0x3697 next to it, written as one word by the exits.
+// u8 ESBBossChallengePresetType (enum 0x145e31640: LastSaveSlot 0, Maximum 1) the entry stores at +0x3695
+// (0x141ce42bf). SP's start confirmed "EVE Preset - Maximum" (legacy/main.lua's rlAutoStart).
+constexpr uint8_t kPresetMaximum = 1;
+// u8 flags of the client's Boss Challenge loadout block (+0x3b98, 0x141ce4384): the equipment changed (+0x318,
+// 0x141ce43ab) and the appearance changed (+0x319, 0x141ce44b3). 0x141cddfe0 shows the renew notice while one is set.
+constexpr uint64_t kRenewEquipment = 0x3eb0;
+constexpr uint64_t kRenewAppearance = 0x3eb1;
 constexpr uint64_t kCount = 0xa4;      // int32: the entry's copy of the save's count above 0; the exit zeroes it.
 constexpr uint64_t kRetry = 0x36f0;    // u8: StartLobby re-enters a run while this and +0x3688 are 1 (0x141cca6dd).
 constexpr uint64_t kNgCopy = 0x3b90;   // int32: the entry's copy of the newest save's count; the exits zero it.
