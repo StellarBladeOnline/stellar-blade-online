@@ -17,7 +17,7 @@
   <a href="#requirements"><img src="https://img.shields.io/badge/platforms-windows%20%7C%20linux%20%28proton%29-555" alt="Platforms: Windows, Linux with Proton"></a>
 </p>
 
-<img align="right" width="180" src="mod/StellarBladeOnline/Assets/MotherSphere.png" alt="Mother Sphere, illustration by timediffer24">
+<img align="left" width="180" hspace="20" src="mod/StellarBladeOnline/Assets/MotherSphere.png" alt="Mother Sphere, illustration by timediffer24">
 
 **Online play for Stellar Blade on PC over Steam: Coop sessions of 2 to 4 players, with a test lobby for matches of
 up to 8 players.**
@@ -29,7 +29,7 @@ The mod was called StellarCoop until October 2026. Its folder is now `Mods/Stell
 `StellarBladeOnline.dll` and its console commands start with `sbo`. The coop saves keep their file names
 (`StellarBladeCoop00.sav` to `04.sav`).
 
-<br clear="right">
+<br clear="left">
 
 <a name="modes"></a>
 <h2><img src="docs/images/readme/h-modes.png" width="100%" alt="Modes"></h2>
