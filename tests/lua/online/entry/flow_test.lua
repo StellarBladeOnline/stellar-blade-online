@@ -393,6 +393,19 @@ env.map=Map.MAP
 local asks=studio.asks
 assert(f.open()); answer(200,{account_id='Lyra3'}); answer(200,SLOTS)
 assert(kind()=='slots' and studio.asks==asks and not f.loading())
+-- The stage shows the slot under the cursor: its character, EVE for a deleted or empty slot; once per change.
+local worn={}
+chars.dress=function(id) worn[#worn+1]=id; return true end
+f.tick(); f.tick()
+assert(table.concat(worn,',')=='raven','Slot 1 dressed once: '..table.concat(worn,','))
+f.nav('down'); f.tick()
+f.nav('down'); f.tick()
+assert(table.concat(worn,',')=='raven,eve','Deleted and empty slots show EVE: '..table.concat(worn,','))
+f.nav('down'); f.tick()
+assert(table.concat(worn,',')=='raven,eve,raven',table.concat(worn,','))
+chars.word='entering'; f.nav('down'); f.tick(); chars.word='on'
+assert(#worn==3,'Nothing dressed before the stage answers on')
+chars.dress=nil
 closed()
 -- From the title: the list read, then the load. A missing pak: the message, nothing asked of the native part.
 local function title_state() env.saves,env.world,env.title,env.map='main',false,true,nil end
