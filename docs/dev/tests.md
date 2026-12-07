@@ -58,7 +58,8 @@ The Lua tests (`vehicles/bike/`: `commands`, `drive`, `drive_model`, `fetch`, `m
 `online/modes/photohunt/`: `board`, `game`, `model`, `off`, `photohunt`, `records`, `round`, `targets`;
 `online/entry/`: `entry`, `off`, `rules`;
 `online/modes/sp/`: `coop`, `off`, `sp`; `online/modes/sp/economy/`: `contract`, `economy`, `ledger`, `rules`, `shop`;
-`online/modes/sp/legacy/`: `floor_log`, `fonts`, `host`, `spmenu_outfits`, `spmenu_shop`, `title`, `words`;
+`online/modes/sp/legacy/`: `floor_log`, `fonts`, `host`, `loadin`, `sbo`, `spmenu_outfits`, `spmenu_shop`, `title`,
+`words`;
 `online/saves/`: `off`, `saves`; `online/session/`: `booth`, `chat`, `commands`, `join`, `off`,
 `wiring_cycle`, `wiring_dlc`; `online/session/chat/`: `keys`, `quick`; `online/session/ui/`: `create`, `create_model`, `sessions`, `sessions_model`;
 `world/daynight/`: `daynight`, `off`, `rule`, `wiring`; `world/weather/`: `aurora`, `clouds`, `commands`,
@@ -2225,7 +2226,10 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   bytes, its dry run, the old pak backed up, refused with `--zip`, `--uninstall` or `--sp-tables`), the dry run, the
   backup of a replaced file, a
   file with the same bytes left alone, the player's outfit list kept, `--zip` and `--uninstall` refused with it and
-  the assets kept by `--uninstall`. Where 7-Zip is installed, an archive unpacked into `build/sp-assets` (an earlier
+  the assets kept by `--uninstall`. The media and the stamp go to `Mods/StellarBladeOnline/SurvivalProtocol`, never to
+  `Mods/RoguelikeMode`. `--uninstall` keeps that folder (the player's SP progress) and says so. An install never
+  removes a file under it. The package leaves out the files a Lua test run writes there. Where 7-Zip is installed, an
+  archive unpacked into `build/sp-assets` (an earlier
   unpack removed first, a damaged archive refused). Its `--ue4ss` part: SBO's UE4SS package over a 1.3 install (the backup, the
   signature scripts the package lacks and `Changelog.md` removed, the player's ConsoleEnablerMod replaced after its
   backup, the player's `mods.txt` and other mods kept), into

@@ -180,8 +180,8 @@ Test-SpAssets $G                                                    # must print
 ### 9. Report
 
 Tell the player the assets version (the first line of `sbo-assets.lua`), the backup folder, the stale files from
-step 6 if any and the result of step 8. Say that Survival Protocol runs and raids do not start without
-`RoguelikeMode_P` (see above). The assets load at the next start of Stellar Blade.
+step 6 if any and the result of step 8. Say that Survival Protocol runs and raids do not start without SP's condition
+pak `RoguelikeMode_P` (see above). The assets load at the next start of Stellar Blade.
 
 ## Undo
 
