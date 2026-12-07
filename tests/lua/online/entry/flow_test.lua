@@ -316,6 +316,11 @@ f.tick()
 assert(env.xion==1 and env.realm==0 and env.black)
 f.tick()
 assert(env.xion==1 and env.realm==0 and env.black)
+-- SB refused the first warp (not in game yet): asked again each XION_RETRY passes, XION_TRIES warps at most.
+for _=2,Flow.XION_RETRY do f.tick() end
+assert(env.xion==2 and has('SBO Xion warp again (2 of '..Flow.XION_TRIES..')'),env.xion)
+for _=1,Flow.XION_RETRY*(Flow.XION_TRIES+2) do if env.xion<Flow.XION_TRIES+1 then f.tick() end end
+assert(env.xion==Flow.XION_TRIES,'At most XION_TRIES warps: '..env.xion)
 env.map='/game/sbo_world/xion_p'
 f.tick()
 assert(env.realm==1 and not f.loading() and not env.black and has('in SBO Xion as raven: the loading screen goes'))
