@@ -38,6 +38,7 @@ local function new_pc()
     pc.IsValid=function(o) return not o.dead end
     pc.GetAddress=function(o) return o end
     pc.GetFullName=function(o) return o.full end
+    pc.GetFName=function(o) return {ToString=function() return o.full end} end
     return pc
 end
 
@@ -64,6 +65,14 @@ frames(gun,61)
 assert(resets==2,'the next controller resets gun mode again: '..resets)
 frames(gun,300)
 assert(resets==2,'once for it: '..resets)
+
+-- 5. A new controller built at the old one's freed address while no tick ran (a map load): the cached one stays valid
+-- with a new name. Its name is read again once a second, so gun mode resets once.
+w.pc.full='SBPlayerController Test.PC_reused'
+frames(gun,61)
+assert(resets==3,'a controller at the old address resets gun mode: '..resets)
+frames(gun,300)
+assert(resets==3,'once for it: '..resets)
 
 restore()
 print('gunmode controller: ok')

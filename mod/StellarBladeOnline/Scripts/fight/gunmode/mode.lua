@@ -197,20 +197,35 @@ function GunMode.new(env)
         assets[path]=nil; asset_missed[path]=os.clock()+5.0
     end
     -- The controller: FindFirstOf walks the whole object array, so once a second at most while there is none
-    -- (468f7ab6). One found at another address than the last one found is a new controller: pc_new, which the tick
-    -- hands to new_controller. The first one found is not: gun mode has nothing of an earlier one to reset.
-    local cached,pc_wait,pc_addr,pc_new
+    -- (468f7ab6). One found with another address and name than the last one found is a new controller: pc_new, which
+    -- the tick hands to new_controller. The first one found is not: gun mode has nothing of an earlier one to reset. A
+    -- new controller can be built at the freed address of the old one while no tick runs (a map load). The cached one
+    -- then stays valid. So its name is read again once a second: UE numbers each new object's name.
+    local cached,pc_wait,pc_addr,pc_new,pc_check
+    local function pc_key(pc)
+        local a=g.try(function() return pc:GetAddress() end)
+        if a==nil then return nil end
+        local n=g.try(function() return pc:GetFName():ToString() end)
+        return tostring(a)..' '..tostring(n)
+    end
+    local function pc_seen(pc)
+        pc_check=os.clock()+1.0
+        local k=pc_key(pc)
+        if k and pc_addr and k~=pc_addr then pc_new=pc end
+        pc_addr=k or pc_addr
+    end
     local cdos={}
     -- a class default object ('/Script/...Default__X') found once: they live as long as the game
     function g.cdo(path) local o=cdos[path]; if not o then o=StaticFindObject(path); cdos[path]=o end; return o end
     function g.pc()
-        if g.valid(cached) then return cached end
+        if g.valid(cached) then
+            if (pc_check or -1)<=os.clock() then pc_seen(cached) end
+            return cached
+        end
         if (pc_wait or -1)>os.clock() then return nil end
         local pc=FindFirstOf('SBPlayerController')
         if g.valid(pc) then
-            local a=g.try(function() return pc:GetAddress() end)
-            if a and pc_addr and a~=pc_addr then pc_new=pc end
-            pc_addr=a or pc_addr
+            pc_seen(pc)
             cached=pc; return pc
         end
         pc_wait=os.clock()+1.0
