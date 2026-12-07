@@ -523,8 +523,8 @@ return {
             -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
             -- (plural, one) and the grid's title.
             body_tag='%s · %s-vartalo',nothing_fits='Mikään ei sovi tälle vartalolle',nothing_fits_on='%s: %s',
-            hidden='%d osaa piilotettu: ne eivät sovi tälle vartalolle',
-            hidden_one='1 osa piilotettu: se ei sovi tälle vartalolle',grid_title='Mix and Match',
+            hidden='%d osaa piilotettu',
+            hidden_one='1 osa piilotettu',grid_title='Mix and Match',
             no_base='Ei perusvartaloa',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='Aseet',blood_edge='Blood Edge',

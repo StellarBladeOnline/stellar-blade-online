@@ -507,8 +507,8 @@ return {
             -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
             -- (plural, one) and the grid's title.
             body_tag='%s · %s-kropp',nothing_fits='Inget passar den här kroppen',nothing_fits_on='%s: %s',
-            hidden='%d delar dolda: de passar inte den här kroppen',
-            hidden_one='1 del dold: den passar inte den här kroppen',grid_title='Mix and Match',
+            hidden='%d delar dolda',
+            hidden_one='1 del dold',grid_title='Mix and Match',
             no_base='Ingen baskropp',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='Vapen',blood_edge='Blood Edge',

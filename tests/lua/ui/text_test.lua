@@ -525,6 +525,10 @@ for name in pairs(CULTURES) do
         fits(name..'.closet.equip.sorts.'..k,text,LABEL)
         assert(Chat.clean(text)==text,name..'.closet.equip.sorts.'..k..': not clean chat text')
     end
+    -- The hidden parts line (closet/equip/page.lua) shows in SB's sort label: the count alone, within a label.
+    assert(select(2,eq.hidden:gsub('%%d',''))==1,name..'.closet.equip.hidden: one %d')
+    fits(name..'.closet.equip.hidden',eq.hidden:format(99),LABEL)
+    fits(name..'.closet.equip.hidden_one',eq.hidden_one,LABEL)
     -- The closet's pages (closet/equip/page_model.lua): each row's label within a row's title column, a clean chat line
     -- each; the three Yes/No questions (header rows) clean chat lines, the preset's name a 12-place one.
     for _,k in ipairs({'global','wear','rename','delete','name','save','yes','no'}) do
