@@ -40,9 +40,14 @@ local log=function(m) print('[SBO][SP] '..tostring(m)..'\n') end
 -- that module is off or has no Steam link: no record then.
 local lobby=require('main.loader').get(M,'online.lobby','sbo')
 local sp_folder=M.folder and M.folder..'\\SurvivalProtocol'
--- SP's condition pak (its 39 condition assets, under the name RoguelikeMode_P) in SB\Content\Paks\~mods, five folders up
--- from SBO's: the run's tables().
-local pak_at=M.folder and M.folder..'\\..\\..\\..\\..\\..\\Content\\Paks\\~mods\\RoguelikeMode_P.'
+-- SB\Content\Paks\~mods, five folders up from SBO's. SP's condition pak (its 39 condition assets) is
+-- SurvivalProtocolConditions\zSBO_SPConditions_P there: the run's tables().
+local mods_at=M.folder and M.folder..'\\..\\..\\..\\..\\..\\Content\\Paks\\~mods\\'
+local pak_at=mods_at and mods_at..'SurvivalProtocolConditions\\zSBO_SPConditions_P.'
+-- SP's own RoguelikeMode_P with its 14 full tables: its ucas is several MB. Its rows would be refused as duplicates of
+-- SBO's. The condition-only one SBO once installed under that name is 253514 bytes and harmless.
+local OLD_PAK_BYTES=1024*1024
+local OLD_PAK="SP's old tables pak RoguelikeMode_P is in ~mods: set it aside (SBO adds SP's rows itself)"
 local run -- Made after the economy, which asks it whether a trip is on.
 local economy=require('online.modes.sp.economy.economy').new({
     status=function() return M.link and M.link.status() end,
@@ -75,14 +80,21 @@ run=require('online.modes.sp.run.run').new({
     slot=M.sbo_slot,
     mode=function() return M.link and M.link.mode() end,
     off=function() return M.off end,
-    -- What SP's data lacks: its rows batches not all in (the first line that is not), the condition pak's files.
+    -- What SP's data lacks: its rows batches not all in (the first line that is not), the condition pak's files. Also
+    -- SP's old full tables pak in ~mods, which the player must set aside.
     tables=function()
         local gone={}
         local fine,why=rows.ready()
-        if not fine then gone[#gone+1]='the rows ('..why..')' end
+        if not fine then gone[#gone+1]='the rows ('..why..') missing' end
         for _,ext in ipairs({'pak','ucas','utoc'}) do
             local f=pak_at and io.open(pak_at..ext,'rb')
-            if f then f:close() else gone[#gone+1]='RoguelikeMode_P.'..ext end
+            if f then f:close() else gone[#gone+1]='zSBO_SPConditions_P.'..ext..' missing' end
+        end
+        local old=mods_at and io.open(mods_at..'RoguelikeMode_P.ucas','rb')
+        if old then
+            local size=old:seek('end')
+            old:close()
+            if size and size>OLD_PAK_BYTES then gone[#gone+1]=OLD_PAK end
         end
         if #gone>0 then return gone end
     end,

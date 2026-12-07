@@ -106,8 +106,8 @@ for _,bad in ipairs({0,7,1.5,'x'}) do refused('whole number from 1 to 6',bad) en
 refused('whole number from 1 to 6',nil)
 f.off=true refused('SBO is off',1) f.off=false
 -- SP's data not ready (its rows not all in, its condition pak's files missing): the start names what is missing.
-f.notables={'the rows (sp3=off)','RoguelikeMode_P.utoc'}
-refused('data is not ready (the rows (sp3=off), RoguelikeMode_P.utoc missing)',1)
+f.notables={'the rows (sp3=off) missing','zSBO_SPConditions_P.utoc missing'}
+refused('data is not ready (the rows (sp3=off) missing, zSBO_SPConditions_P.utoc missing)',1)
 refused('no run or raid starts without both',1,nil,'raid')
 assert(f.logs[#f.logs]:find('data is not ready',1,true),'the refusal is logged')
 f.notables=nil
