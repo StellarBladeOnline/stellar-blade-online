@@ -455,8 +455,8 @@ return {
             -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
             -- (plural, one) and the grid's title.
             body_tag='%s · %sボディ',nothing_fits='このボディに合うものはありません',nothing_fits_on='%s：%s',
-            hidden='%d個のパーツを非表示：このボディに合いません',
-            hidden_one='1個のパーツを非表示：このボディに合いません',grid_title='Mix and Match',
+            hidden='%d個のパーツを非表示',
+            hidden_one='1個のパーツを非表示',grid_title='Mix and Match',
             no_base='基本ボディなし',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='武器',blood_edge='Blood Edge',

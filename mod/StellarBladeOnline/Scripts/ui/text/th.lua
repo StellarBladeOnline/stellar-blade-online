@@ -480,8 +480,8 @@ return {
             -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
             -- (plural, one) and the grid's title.
             body_tag='%s · ร่างกาย %s',nothing_fits='ไม่มีอะไรเข้ากับร่างกายนี้',nothing_fits_on='%s: %s',
-            hidden='ซ่อน %d ชิ้น: ไม่เข้ากับร่างกายนี้',
-            hidden_one='ซ่อน 1 ชิ้น: ไม่เข้ากับร่างกายนี้',grid_title='Mix and Match',
+            hidden='ซ่อน %d ชิ้น',
+            hidden_one='ซ่อน 1 ชิ้น',grid_title='Mix and Match',
             no_base='ไม่มีร่างกายพื้นฐาน',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='อาวุธ',blood_edge='Blood Edge',

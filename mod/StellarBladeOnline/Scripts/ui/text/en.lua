@@ -630,8 +630,8 @@ return {
             -- name, then the skeleton's), a greyed region's line (nothing_fits_on: after its name), the line after a
             -- body that leaves worn parts off (plural, one) and the grid's title.
             body_tag='%s · %s body',nothing_fits='Nothing fits this body',nothing_fits_on='%s: %s',
-            hidden="%d parts hidden: they don't fit this body",
-            hidden_one="1 part hidden: it doesn't fit this body",grid_title='Mix and Match',
+            hidden='%d parts hidden',
+            hidden_one='1 part hidden',grid_title='Mix and Match',
             -- Base Body's first row: the base body off, the look worn on EVE's own body.
             no_base='No base body',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
