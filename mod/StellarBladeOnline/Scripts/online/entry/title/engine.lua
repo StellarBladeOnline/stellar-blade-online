@@ -20,6 +20,10 @@
 --   GetCameraRotation and GetFOVAngle, GameplayStatics IsGamePaused, GetGlobalTimeDilation and GetTimeSeconds, AActor
 --   K2_GetComponentsByClass (the exe has no GetComponentsByClass): names read in the exe's strings. The engine fade
 --   fields (FadeAmount and the rest) are no UPROPERTY in this build: sbo_title_fade reads them natively.
+-- - The light probe (2026-12-07): KismetMaterialParameterCollectionLibrary GetScalarParameterValue and
+--   GetVectorParameterValue (exe strings) on /Game/Art/FX/MPC/GlobalMaterialParameterCollection, SB's only lighting
+--   collection, written each frame by 0x1423404a0. Its parameter names are read in the pak's ScalarParameters and
+--   VectorParameters.
 local U=require('core.unreal')
 local E={}
 E.LIBRARY='/Script/SB.Default__SBBlueprintLibrary'
@@ -33,6 +37,10 @@ E.CAMERA='/Script/Engine.CameraComponent'
 E.MESH='/Script/Engine.StaticMeshComponent'
 E.LIGHT='/Script/Engine.LightComponent'
 E.POINT='/Script/Engine.PointLight'
+E.MPC_LIBRARY='/Script/Engine.Default__KismetMaterialParameterCollectionLibrary'
+E.MPC='/Game/Art/FX/MPC/GlobalMaterialParameterCollection.GlobalMaterialParameterCollection'
+E.MPC_SCALARS={'MainLightIntensity','SkyLightIntensity','ExposureCompensation','EV100','BloomIntensity'}
+E.MPC_VECTORS={'SkyLightColor','MainLightColor'}
 local COLLAPSED=1 -- ESlateVisibility.
 local function live(w) return w and U.text(w:GetFullName()):find('GameEngine',1,true)~=nil end
 -- SB's black: hold s, fade in over fade s, out over fade s, tag 5 (Load). true when SB made it, false when it made none
@@ -187,6 +195,21 @@ function E.probe_world()
     return ('world %s, settings %s, viewport draws %s, rendering %s, paused %s, dilation %.2f, time %.2f s'):format(
         U.text(world:GetFullName()),settings,drawn,s:GetEnableWorldRendering(pc) and 'on' or 'off',
         tostring(s:IsGamePaused(pc)),s:GetGlobalTimeDilation(pc),s:GetTimeSeconds(pc))
+end
+-- SB's global lighting collection as the frame sees it: its scalars, then its colours (R G B).
+function E.probe_light()
+    local pc=assert(U.controller(),'no player controller')
+    local mpc=assert(U.valid(U.find(E.MPC)),'GlobalMaterialParameterCollection not in memory')
+    local k=U.find(E.MPC_LIBRARY)
+    local out={}
+    for _,n in ipairs(E.MPC_SCALARS) do
+        out[#out+1]=('%s %.3f'):format(n,k:GetScalarParameterValue(pc,mpc,FName(n)))
+    end
+    for _,n in ipairs(E.MPC_VECTORS) do
+        local c=U.value_of(k:GetVectorParameterValue(pc,mpc,FName(n)))
+        out[#out+1]=('%s %.3f %.3f %.3f'):format(n,c.R,c.G,c.B)
+    end
+    return table.concat(out,', ')
 end
 local MOBILITY={[0]='static','stationary','movable'}
 -- The stage actor a: where it is, hidden or not, its static meshes shown, then each light with its mobility,
