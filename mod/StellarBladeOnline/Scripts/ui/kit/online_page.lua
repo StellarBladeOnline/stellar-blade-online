@@ -189,6 +189,7 @@ end
 -- Keeps the cursor's line in view with one line around it (a header above the first row shows), the window filled down
 -- to the category's last line.
 local function scroll(cur,list)
+    if not cur.row then cur.top=0; return end -- A category with no row (the closet's Shape page of a bare body).
     local function last(top) return top+#Page.place(list,top,cur.at) end
     local top=cur.top
     while top>0 and last(top-1)>=#list do top=top-1 end
@@ -213,6 +214,10 @@ function Page.move(cur,cats,word)
         return nil
     end
     if not list[cur.row] or list[cur.row].head then cur.row=first(list) end -- The rows changed meanwhile.
+    if not cur.row then -- No row to walk.
+        if word=='back' then cur.list=true end
+        return nil
+    end
     if word=='up' or word=='down' then
         repeat cur.row=(cur.row-1+(word=='up' and -1 or 1))%#list+1 until not list[cur.row].head
         scroll(cur,list)

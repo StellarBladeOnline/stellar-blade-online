@@ -1792,4 +1792,18 @@ do
     a_drag_moves_the_slider()
     a_held_direction_repeats()
 end
+-- Game check of 9143fd6f6: the closet's Shape page of a body with nothing to shape had no row; keeping the cursor
+-- compared its nil row ('attempt to compare nil with number') and the closet's pages turned off.
+do
+    local at={rows={x=100,y=300,w=1640,h=130,head=100,band=40,bottom=1900,shift=60}}
+    local cats=Page.flat({{id='shape',label='Shape',sections={{id='shape',label='Shape',rows={}}}}},T.en)
+    local cur=Page.cursor(); cur.at,cur.list=at,false
+    Page.keep(cur,cats,'flat',nil)
+    assert(cur.row==nil and cur.top==0,'No row: none kept')
+    assert(Page.move(cur,cats,'down')==nil and cur.row==nil,'Down walks nothing')
+    assert(Page.wheel(cur,cats,-1)==false,'The wheel walks nothing')
+    local s=Page.specs(cats,cur,T.en,T.en,{},at)
+    assert(s.rows[1]==false,'Nothing drawn')
+    Page.move(cur,cats,'back') assert(cur.list==true,'Back still leaves the rows')
+end
 print('online_page_test ok')

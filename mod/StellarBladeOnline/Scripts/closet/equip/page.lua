@@ -2393,7 +2393,8 @@ function EquipPage.new(o)
     -- hint open the Shape page (the base body's Skin and Shape; a Body pack piece's open its Colour & options).
     local function on_shape(seen)
         local r=region_view() and on_region()
-        return r=='base' or r=='body' and not region_options((seen and region.seen or region.selected)())
+        return (r=='base' or r=='body' and not region_options((seen and region.seen or region.selected)()))
+            and pm.can_shape()
     end
     -- The hair under the salon's cursor with a Colour and options page (Schizo 1 Dec 2026: parts on every hair): our
     -- tile's row (a pack or a stock hair), or SB's own tile as its stock hair fit by its ItemAlias ('SB.<alias>', else
@@ -2732,6 +2733,7 @@ function EquipPage.new(o)
     -- Colour & options.
     function pace.mix_colour()
         if on_shape() then return open(function() pm.open_shape() end) end
+        if region_view() and on_region()=='base' then return true end -- A base body with nothing to shape: no page.
         return colour()
     end
     -- A word on a region page: back closes it, select wears; Body's Colour key (the Right arrow; the pad's D-pad Right

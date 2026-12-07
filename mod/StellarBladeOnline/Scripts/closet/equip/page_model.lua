@@ -449,6 +449,13 @@ function PageModel.new(o)
         end
         return skin, shape
     end
+    -- Whether the Shape page has a row: closet/shape.lua's sliders or the base body's controls. Game check of
+    -- 9143fd6f6: the Right arrow on a base body with neither opened an empty page, which turned the closet off.
+    function self.can_shape()
+        if o.shape and #(o.shape.rows() or {}) > 0 then return true end
+        local body = base_body()
+        return body ~= nil and #o.model.options(body, nil, nil, {'BaseBody'}) > 0
+    end
     -- The parts listed over base body fit base (every slot of the Body page's regions but BaseBody and the head's):
     -- those it can wear, the pieces its lists show (Schizo 5 Dec 2026: body-only lists; a family's piece only on another
     -- of its base bodies counted once, when the lists still showed it as a Needs body row).
