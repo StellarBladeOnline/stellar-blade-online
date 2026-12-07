@@ -388,6 +388,27 @@ def build():
     top = max((ob.matrix_world @ v.co).z for v in me.vertices); head = arm.data.bones['Bip001-Head'].head_local.z
     log(f'top {top:.2f} cm, Bip001-Head {head:.2f} cm after the x100')
     if not (50 < top < 300 and 50 < head < 300): FAIL.append(f'wrong scale after x100 (top {top}, head {head})')
+    # Tangents: sbfbx_5 computes them for each UV layer in turn, then reads the last one for every tangent layer
+    # (export_fbx_bin.py 1336-1356). SB faces keep data in UV1-3 that is constant over areas, so that last layer gives
+    # noise: Unreal then splits vertices by tangent and the split copies lose their morph deltas (measured on this
+    # face: tangents 75 degrees off the game's at the median, 1771 vertices off by up to 2.1 cm in a morph). Each
+    # corner gets the game's tangent of its vertex instead (glb TANGENT), made square to the corner normal.
+    lv = np.zeros(len(me.loops), int); me.loops.foreach_get('vertex_index', lv)
+    cn = np.zeros(len(me.loops) * 3); me.corner_normals.foreach_get('vector', cn); cn = cn.reshape(-1, 3)
+    tg = raw(face['g'], 'TANGENT').astype(float); tw = np.where(tg[:, 3] < 0, -1.0, 1.0)
+    tl = np.stack([tg[:, 0], -tg[:, 2], tg[:, 1]], 1)[lv]   # glb -> Blender axes
+    tl -= cn * (cn * tl).sum(1, keepdims=True); tl /= np.maximum(np.linalg.norm(tl, axis=1, keepdims=True), 1e-12)
+    bl_ = tw[lv, None] * np.cross(cn, tl)
+    swap = {b'Tangents': tl.ravel(), b'Binormals': bl_.ravel()}
+    plain = export_fbx_bin.elem_data_single_float64_array
+    used = collections.Counter()
+    def tangent_layers(elem, name, value):
+        if name in swap:
+            v = np.asarray(value)
+            if v.size != swap[name].size: FAIL.append(f'{name} layer of {v.size} values, {swap[name].size} expected')
+            else: value = swap[name].astype(v.dtype).reshape(v.shape); used[name] += 1
+        return plain(elem, name, value)
+    export_fbx_bin.elem_data_single_float64_array = tangent_layers
     path = os.path.join(OUT, SPEC['asset'] + '.fbx')
     export_fbx_bin.save(Op(), Ctx([arm, ob]), filepath=path, use_selection=True, global_matrix=axis_conversion(to_forward='-Z', to_up='Y').to_4x4(),
         apply_unit_scale=True, global_scale=1.0, apply_scale_options='FBX_SCALE_NONE', axis_up='Y', axis_forward='-Z',
@@ -396,7 +417,9 @@ def build():
         embed_textures=False, bake_anim=False, mesh_smooth_type='FACE', use_tspace=True, use_custom_props=False,
         colors_type='LINEAR', prioritize_active_color=False,
         stellar_blade_fix=True, stellar_blade_skeleton='EVE', stellar_blade_show_log=False)
-    log('fbx', path, os.path.getsize(path))
+    export_fbx_bin.elem_data_single_float64_array = plain
+    if used[b'Tangents'] != SPEC['uv_sets'] or used[b'Binormals'] != SPEC['uv_sets']: FAIL.append(f'tangent layers written: {dict(used)}')
+    log('fbx', path, os.path.getsize(path), 'with the game tangents of', len(np.unique(lv)), 'vertices')
     bones = [{'name': n, 'parent': loc[n][0], 't': [float(x) for x in loc[n][1][0]], 'q': [float(x) for x in loc[n][1][1]],
               's': [float(x) for x in loc[n][1][2]], 'source': 'face', 'rule': 'face ref pose', 'world': [float(x) for x in W[n][:3, 3]],
               'kaya': None, 'kaya_len': None} for n in order]
