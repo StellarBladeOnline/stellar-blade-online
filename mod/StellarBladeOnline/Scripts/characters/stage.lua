@@ -455,10 +455,14 @@ function Stage.new(o)
         end
     end
     -- SB's own menu (our entry off): the row worn on the pawn on the stage EVE, or EVE's own look when none is worn.
-    local function follow()
+    -- studio: the stage SB rebuilt. A row shown on another stage (the last map's) counts as none on this one (seen in
+    -- game on 2026-12-07: Lily shown on the Online map's stage, EVE on SBO Xion's).
+    local function follow(studio)
         if entered or not o.worn then return end
         local want=o.worn()
-        if want==shown then return end
+        local s=valid(studio)
+        local here=s and U.address(s)
+        if want==shown and (here==nil or here==at) then return end
         local ok,line
         if want then ok,line=self.show(want) else ok,line=self.off() end
         if not ok then log('stage: the worn character not followed: '..tostring(line)) end
@@ -466,7 +470,7 @@ function Stage.new(o)
     -- The rebuild hook's body: the row shown goes on again, then SB's own menu follows the worn row.
     function self.rebuilt(studio)
         shown_again(studio)
-        follow()
+        follow(studio)
     end
     -- sbo character stage on: SB's menu stage entered from the DLL. A new entry plays the menu show from its start.
     function self.enter()
