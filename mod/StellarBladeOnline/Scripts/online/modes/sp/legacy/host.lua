@@ -33,6 +33,40 @@ Host.POLLED={
     ['/Script/MovieScene.MovieSceneSequencePlayer']={class='/Script/LevelSequence.LevelSequenceActor',
         name='LevelSequenceActor',field='SequencePlayer'},
 }
+-- SP's key binds. Inside SBO none is handed to UE4SS: UE4SS 3.x calls a key bind's callback on its own thread, so Lua
+-- ran there in SBO's state while the game thread ran SBO's (two threads in one Lua state crashed UE4SS, 11-17; SP binds
+-- W, A, S and D, which fire on every step). frame() reads each bound key with the player controller's IsInputKeyDown on
+-- the game thread, as SBO's own modules do. It calls SP's callback once at the press. UE4SS's names of the keys SP
+-- binds (Key) that differ from Unreal's. Letters and F1 to F24 are the same in both.
+Host.KEY_NAMES={SPACE='SpaceBar',RETURN='Enter',ESCAPE='Escape',BACKSPACE='BackSpace',TAB='Tab',UP_ARROW='Up',
+    DOWN_ARROW='Down',LEFT_ARROW='Left',RIGHT_ARROW='Right',ZERO='Zero',ONE='One',TWO='Two',THREE='Three',FOUR='Four',
+    FIVE='Five',SIX='Six',SEVEN='Seven',EIGHT='Eight',NINE='Nine',NUM_ZERO='NumPadZero',NUM_ONE='NumPadOne',
+    NUM_TWO='NumPadTwo',NUM_THREE='NumPadThree',NUM_FOUR='NumPadFour',NUM_FIVE='NumPadFive',NUM_SIX='NumPadSix',
+    NUM_SEVEN='NumPadSeven',NUM_EIGHT='NumPadEight',NUM_NINE='NumPadNine'}
+-- UE4SS's modifier names (ModifierKey) and the Unreal keys of each. A bind fires only with its own modifiers held.
+Host.MODIFIERS={CONTROL={'LeftControl','RightControl'},SHIFT={'LeftShift','RightShift'},ALT={'LeftAlt','RightAlt'}}
+-- The Unreal name of a UE4SS key (a name, or a value of the Key table); nil when it has none.
+local function named(name)
+    if type(name)~='string' then return nil end
+    if Host.KEY_NAMES[name] then return Host.KEY_NAMES[name] end
+    if name:match('^%u$') or name:match('^F%d%d?$') then return name end
+    return nil
+end
+local function unreal_key(key)
+    if type(key)=='string' then return named(key) end
+    -- A value can have two names in Key: the first with an Unreal name wins.
+    for k,v in pairs(type(Key)=='table' and Key or {}) do
+        if v==key and named(k) then return named(k) end
+    end
+    return nil
+end
+-- The UE4SS name of a modifier (a name, or a value of the ModifierKey table).
+local function modifier_name(m)
+    if type(m)=='string' then return Host.MODIFIERS[m] and m or nil end
+    for k,v in pairs(type(ModifierKey)=='table' and ModifierKey or {}) do if v==m then return k end end
+    return nil
+end
+
 -- A poll of one class that takes longer than this (ms) is logged once a map load.
 local SLOW_MS=4
 -- core/unreal.lua lists by a walk of every object (25 to 80 ms) until its class hash is proven. A class listed by a walk
@@ -74,7 +108,8 @@ end
 
 -- o: folder (M.folder, Mods\StellarBladeOnline), off() true while SP must pause, log(line), words() (main/base.lua's),
 -- arrived() true once the run sbo sp start asked has arrived (SB's warp ended), actors(class, name) a class's actors
--- (tests; core/unreal.lua's class hash when nil). Gives {frame, loaded, why, env}.
+-- (tests; core/unreal.lua's class hash when nil), controller() the player controller (tests; UEHelpers' when nil).
+-- Gives {frame, loaded, why, env}.
 function Host.start(o)
     local legacy={frame=function() end,loaded=false}
     local function stop(why)
@@ -137,6 +172,8 @@ function Host.start(o)
     local function last(f,cb,...) return f(guard(cb),...) end
     -- SP's new-object watches (Host.POLLED), polled by frame(): {spec, cb, seen = {key = true} or nil, load}.
     local watched={}
+    -- SP's key binds, read by frame(): {name, want = {modifier = true}, cb, down}.
+    local bound={}
     local wrap={
         RegisterHook=function(f,path,pre,post,...) return f(path,guard(pre),guard(post),...) end,
         NotifyOnNewObject=function(_,class,cb)
@@ -148,9 +185,20 @@ function Host.start(o)
             end
             watched[#watched+1]={spec=spec,cb=guard(cb)}
         end,
-        RegisterKeyBind=function(f,key,a,b,...)
-            if b~=nil then return f(key,a,guard(b),...) end
-            return f(key,guard(a),...)
+        RegisterKeyBind=function(_,key,a,b)
+            local cb,mods=a,{}
+            if b~=nil then
+                cb=b
+                for _,m in ipairs(type(a)=='table' and a or {}) do mods[#mods+1]=modifier_name(m) end
+            end
+            local name=unreal_key(key)
+            if not name or #mods~=(b~=nil and type(a)=='table' and #a or 0) then
+                o.log("legacy: SP's key bind "..tostring(key)..' is not kept: its key or modifier has no Unreal name')
+                return
+            end
+            local want={}
+            for _,m in ipairs(mods) do want[m]=true end
+            bound[#bound+1]={name=name,want=want,cb=guard(cb)}
         end,
         RegisterLoadMapPreHook=last,
         RegisterLoadMapPostHook=last,
@@ -241,8 +289,43 @@ function Host.start(o)
             end
         end
     end
+    -- SP's key binds on the game thread: a bind fires when its key goes down with exactly its modifiers held.
+    local controller=o.controller or function() return require('UEHelpers').GetPlayerController() end
+    local fkeys={}
+    local function keys()
+        if #bound==0 then return end
+        local ok,pc=pcall(controller)
+        local valid=ok and pc~=nil and select(2,pcall(function() return pc:IsValid() end))==true
+        if not valid then
+            for _,b in ipairs(bound) do b.down=nil end
+            return
+        end
+        local held={}
+        local function down(name)
+            if held[name]==nil then
+                fkeys[name]=fkeys[name] or {KeyName=FName(name)}
+                local fine,d=pcall(function() return pc:IsInputKeyDown(fkeys[name]) end)
+                held[name]=fine and d==true
+            end
+            return held[name]
+        end
+        for _,b in ipairs(bound) do
+            local now=down(b.name)
+            if now then
+                for m,names in pairs(Host.MODIFIERS) do
+                    if (down(names[1]) or down(names[2]))~=(b.want[m]==true) then now=false break end
+                end
+            end
+            if now and not b.down then
+                local fine,e=pcall(b.cb)
+                if not fine then o.log("legacy: SP's key "..b.name..' callback: '..tostring(e)) end
+            end
+            b.down=now
+        end
+    end
     legacy.frame=function()
         if off() then return end
+        keys()
         poll()
         -- In the order they were added, as in UE4SS. A loop added during the pass first runs at the next frame().
         local stop={}
