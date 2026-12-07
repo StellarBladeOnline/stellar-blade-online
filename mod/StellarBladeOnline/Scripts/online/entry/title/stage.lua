@@ -19,10 +19,6 @@
 -- Leaving the title drops it all: the actors went with the map.
 -- menu(hide): the title menu's widgets (online/entry/title/engine.lua's hide_menu) collapsed while the flow's list
 -- shows, given back when it goes and at sbo off.
--- While the creator is open, each KEEP s, the title's widgets SB shows again are collapsed again (said once per class
--- and open): WB_Lobby_Background_C is a full-screen black (Border_Background, 000000). PROBE s after the open, one set
--- of probe lines names what the player sees (the creator's black on the title, 2026-12-06): the widgets in the
--- viewport, the view, the world, the stage's lights and the camera fades (sbo_title_fade, in the worker's next line).
 local Title={}
 Title.STUDIO='/Game/GameDesign/Level/Studio/BP_Studio_GameMenu.BP_Studio_GameMenu_C'
 Title.ENV='/Game/Art/BG/Common/LightingPreset/UIStudio_NEW_ENV.UIStudio_NEW_ENV'
@@ -34,8 +30,6 @@ Title.HOLD=120 -- s SB keeps the black at most: SB ends it by itself if nothing 
 Title.FADE=0.5 -- online.entry's copy of online/lobby/arrival.lua's Arrival.FADE, SB's own black fade length.
 Title.WAIT=60 -- s after which a load not in is said once.
 Title.UUID=0x5B0717 -- The latent action's UUID for LoadAsset.
-Title.KEEP=0.5 -- s between two looks for a title widget SB showed again.
-Title.PROBE=2 -- s after the open: past the studio's own 1 s fade from black.
 Title.ANSWERS={'on','entering','busy','missing','off','leaving','wait','idle'} -- native/src/online/entry/title.h.
 -- The two lines in TextBlock_Tip's rich text: line2 in Default_TextStyleSet's Test_Gray row.
 function Title.text(line1,line2)
@@ -123,30 +117,6 @@ function Title.new(o)
     end
     -- The stage on the title: its actors, the widgets kept collapsed, the creator's open.
     local studio,env,lobby,opened,leaving=nil,nil,nil,false,false
-    local opened_at,kept_at,probed,held=0,0,false,{} -- The open's clock, the last look, its probes, the classes said.
-    local function probe()
-        probed=true
-        for _,p in ipairs({{'widgets',G.probe_widgets},{'view',G.probe_view},{'world',G.probe_world},
-            {'stage',function() return G.probe_studio(studio.a) end}}) do
-            local ok,line=pcall(p[2])
-            log('title: probe '..p[1]..': '..(ok and line or 'not read: '..tostring(line)))
-        end
-        local a,why=ask('fade')
-        log('title: probe fade: '..(a=='on' and 'read in the next "title stage: fade read" line' or tostring(a or why)))
-    end
-    local function keep()
-        kept_at=clock()
-        local ok,again=pcall(G.hold_lobby,lobby)
-        if not ok then
-            if not held.failed then log('title: title widgets not held: '..tostring(again)) end
-            held.failed=true
-            return
-        end
-        for _,class in ipairs(again) do
-            if not held[class] then log('title: SB showed '..class..' again: collapsed again') end
-            held[class]=true
-        end
-    end
     local function drop(why)
         if studio then pcall(G.destroy,studio.a,studio.full) end
         if env then pcall(G.destroy,env.a,env.full) end
@@ -179,12 +149,7 @@ function Title.new(o)
         if not lobby then
             local hid,kept=pcall(G.hide_lobby)
             lobby=hid and kept or {}
-            local names={}
-            for _,k in ipairs(lobby) do names[#names+1]=tostring(k.full):match('^%S+')..' '..tostring(k.vis) end
-            local list=hid and #lobby..' ('..table.concat(names,', ')..')' or tostring(kept)
-            log('title: title widgets hidden: '..list)
         end
-        opened_at,kept_at,probed,held=clock(),clock(),false,{}
         local opened_ok,line=c.open({slot=slot,first_time=first_time,
             ask=function(which) return ask('studio_'..which) end,
             done=function(result)
@@ -243,8 +208,6 @@ function Title.new(o)
             drop('the title was left')
             return
         end
-        if opened and lobby and clock()-kept_at>=Title.KEEP then keep() end
-        if opened and studio and not probed and clock()-opened_at>=Title.PROBE then probe() end
         if leaving then
             local a=ask('studio_state')
             if a=='idle' or a=='missing' or a=='off' or a==nil then drop('creator left') end

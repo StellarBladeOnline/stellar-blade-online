@@ -16,10 +16,6 @@
 --   (AbyssLab_P: the volume at the studio root + (-2.6, -4.4, 245.1), scale 15.7, Priority 1000, VolumeRadius 5000).
 -- - SB's async load: UKismetSystemLibrary::LoadAsset (exec 0x14482ba40) makes a latent action whose constructor
 --   0x1442bfcb0 calls RequestAsyncLoad 0x1445c5440 ("RequestAsyncLoad SingleDelegate"): the load starts in the call.
--- - The probes of the creator's black (2026-12-06): UserWidget IsInViewport, APlayerCameraManager GetCameraLocation,
---   GetCameraRotation and GetFOVAngle, GameplayStatics IsGamePaused, GetGlobalTimeDilation and GetTimeSeconds, AActor
---   K2_GetComponentsByClass (the exe has no GetComponentsByClass): names read in the exe's strings. The engine fade
---   fields (FadeAmount and the rest) are no UPROPERTY in this build: sbo_title_fade reads them natively.
 local U=require('core.unreal')
 local E={}
 E.LIBRARY='/Script/SB.Default__SBBlueprintLibrary'
@@ -81,22 +77,6 @@ function E.hide_menu()
     end)
     return kept
 end
--- The title's live widgets SB shows again while the creator is open collapsed again; a new one joins kept (its own
--- visibility kept). The classes collapsed again.
-function E.hold_lobby(kept)
-    local again={}
-    for _,class in ipairs(E.LOBBY) do
-        U.each(FindAllOf(class) or {},function(_,w)
-            w=U.valid(w)
-            if not live(w) or U.value_of(w:GetVisibility())==COLLAPSED then return end
-            local full,known=U.text(w:GetFullName()),false
-            for _,k in ipairs(kept) do known=known or k.full==full end
-            if known then w:SetVisibility(COLLAPSED) else collapse(w,kept) end
-            again[#again+1]=class
-        end)
-    end
-    return again
-end
 function E.show_lobby(kept)
     for _,k in ipairs(kept or {}) do
         local w=U.valid(k.w)
@@ -138,72 +118,5 @@ end
 function E.destroy(a,full)
     a=U.valid(a)
     if a and U.text(a:GetFullName())==full then a:K2_DestroyActor() end
-end
--- The probes of the creator's black on the title (online/entry/title/stage.lua logs them). Each gives one line and
--- raises when UE4SS cannot read it. GetFullName gives the class name first.
-local function short(o) return U.text(o:GetFullName()):match('^%S+') end
--- Every live UserWidget in the viewport: its class, ESlateVisibility and IsVisible. Its z-order is no UPROPERTY.
-function E.probe_widgets()
-    local out={}
-    U.each(FindAllOf('UserWidget') or {},function(_,w)
-        w=U.valid(w)
-        if not (live(w) and w:IsInViewport()) then return end
-        local vis=tostring(U.value_of(w:GetVisibility()))
-        out[#out+1]=('%s %s %s'):format(short(w),vis,w:IsVisible() and 'shown' or 'hidden')
-    end)
-    return #out..' widgets in the viewport: '..table.concat(out,', ')
-end
--- The view target and where the camera manager puts the camera (APlayerCameraManager UFunctions GetCameraLocation,
--- GetCameraRotation, GetFOVAngle).
-function E.probe_view()
-    local pc=assert(U.controller(),'no player controller')
-    local view=U.valid(pc:GetViewTarget())
-    local m=assert(U.valid(pc.PlayerCameraManager),'no camera manager')
-    local at,r=U.value_of(m:GetCameraLocation()),U.value_of(m:GetCameraRotation())
-    return ('view target %s, camera at %.0f %.0f %.0f, pitch %.1f, yaw %.1f, FOV %.1f'):format(
-        view and U.text(view:GetFullName()) or 'none',at.X,at.Y,at.Z,r.Pitch,r.Yaw,m:GetFOVAngle())
-end
--- The controller's world, its WorldSettings' class, the world the game viewport draws, the world rendering, the pause,
--- the time dilation and the world time.
-function E.probe_world()
-    local pc=assert(U.controller(),'no player controller')
-    local world=assert(U.valid(pc:GetWorld()),'no world')
-    local here,settings,drawn=U.address(world),'none','none'
-    U.each(FindAllOf('WorldSettings') or {},function(_,a)
-        a=U.valid(a)
-        if a and U.address(a:GetWorld())==here then settings=short(a) end
-    end)
-    U.each(FindAllOf('GameViewportClient') or {},function(_,v)
-        v=U.valid(v)
-        local w=v and U.valid(v.World)
-        if w then drawn=U.address(w)==here and 'this world' or U.text(w:GetFullName()) end
-    end)
-    local s=U.find(E.STATICS)
-    return ('world %s, settings %s, viewport draws %s, rendering %s, paused %s, dilation %.2f, time %.2f s'):format(
-        U.text(world:GetFullName()),settings,drawn,s:GetEnableWorldRendering(pc) and 'on' or 'off',
-        tostring(s:IsGamePaused(pc)),s:GetGlobalTimeDilation(pc),s:GetTimeSeconds(pc))
-end
-local MOBILITY={[0]='static','stationary','movable'}
--- The stage actor a: where it is, hidden or not, its static meshes shown, then each light with its mobility,
--- visibility and intensity.
-function E.probe_studio(a)
-    a=assert(U.valid(a),'no stage actor')
-    local lights,shown,meshes={},0,0
-    U.each(a:K2_GetComponentsByClass(U.find('/Script/Engine.LightComponent')),function(_,c)
-        c=U.valid(c)
-        if not c then return end
-        local m=U.value_of(c.Mobility)
-        lights[#lights+1]=('%s %s %s %.0f'):format(U.text(c:GetFName()),MOBILITY[m] or tostring(m),
-            c:IsVisible() and 'shown' or 'hidden',c.Intensity)
-    end)
-    U.each(a:K2_GetComponentsByClass(U.find('/Script/Engine.StaticMeshComponent')),function(_,c)
-        c=U.valid(c)
-        if not c then return end
-        meshes=meshes+1
-        if c:IsVisible() then shown=shown+1 end
-    end)
-    local at=U.value_of(a:K2_GetActorLocation())
-    return ('stage at %.0f %.0f %.0f, hidden %s, %d of %d meshes shown, %d lights: %s'):format(at.X,at.Y,at.Z,
-        tostring(a.bHidden),shown,meshes,#lights,table.concat(lights,', '))
 end
 return E
