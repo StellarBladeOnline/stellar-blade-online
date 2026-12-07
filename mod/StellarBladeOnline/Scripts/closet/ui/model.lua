@@ -17,12 +17,22 @@ Model.SECTION_WORDS = {{'skin', 'BaseBody'}, {'body', 'BaseBody'}, {'hair', 'Hai
 
 -- custom: Custom fits only (the region tabs and the Body tab: Original suits are worn whole only, from Full outfit).
 -- Every suit: the hand fits and the pack suits (a sidecar gives a pack suit its pieces).
+-- Kept until the catalogue changes (fits.PACKS, fits.REV, fits.BY_ID, as closet/fits.lua's Fits.REV says): the Mix and
+-- Match page's body list reads every body slot's tiles over each base body, and with 1041 packs sorting them again at
+-- each call froze the game for 91 s (game check of c62583f72, 7 Dec 2026). Callers never change the list.
+local sorted = {}
 local function sorted_fits(fits, custom)
+    if sorted.packs ~= fits.PACKS or sorted.rev ~= fits.REV or sorted.by_id ~= fits.BY_ID then
+        sorted = {packs = fits.PACKS, rev = fits.REV, by_id = fits.BY_ID}
+    end
+    local key = custom and 'custom' or 'all'
+    if sorted[key] then return sorted[key] end
     local ids = {}
     for id in pairs(fits.all()) do
         if not custom or fits.origin(id) == 'custom' then ids[#ids + 1] = id end
     end
     table.sort(ids)
+    sorted[key] = ids
     return ids
 end
 
@@ -59,6 +69,50 @@ function Model.new(o)
 
 
     local function is_head(slot) return Slots.group(slot) == 'head' end
+
+    -- The suits' pieces in a slot (not BaseBody) that m.tiles lists, in sorted_fits order, kept until the catalogue
+    -- changes (as sorted_fits): each {id, fit = its pinned variant (Ruling 17), piece, own}. A Role body's pieces
+    -- (one with no Hide: Ayane's are parts over another base body) are own with a Role body as the base body
+    -- (role_base): listed only when that fit is the base body; with none, the first by fit of each word is listed
+    -- (Ruling 7). by[family] = those of the fits of that body family, in the same order (m.count reads one family).
+    local cands = {}
+    local function candidates(slot, role_base)
+        if cands.packs ~= Fits.PACKS or cands.rev ~= Fits.REV or cands.by_id ~= Fits.BY_ID then
+            cands = {packs = Fits.PACKS, rev = Fits.REV, by_id = Fits.BY_ID}
+        end
+        local key = slot .. (role_base and '+' or '-')
+        if cands[key] then return cands[key] end
+        local list, by, seen = {}, {}, {}
+        for _, id in ipairs(sorted_fits(Fits, true)) do
+            local fit = Fits.pinned(id)
+            local other = fit.Role == 'body' and #(fit.Hide or {}) == 0
+            local need = fit.Body or 'eve'
+            for _, piece in ipairs(fit.Pieces or {}) do
+                local word = Fits.word_of(piece)
+                if piece.Slot == slot and not (other and not role_base and seen[word]) then
+                    local e = {id = id, fit = fit, piece = piece, own = other and role_base or nil}
+                    list[#list + 1] = e
+                    by[need] = by[need] or {}
+                    table.insert(by[need], e)
+                    if other and not role_base then seen[word] = true end
+                end
+            end
+        end
+        cands[key] = {list = list, by = by}
+        return cands[key]
+    end
+
+    -- Why a body slot's piece (a candidates entry) does not fit the look's family and base body: nil when it fits,
+    -- else the family it needs, or for a piece whose OnlyOn does not list the base body the Outfit of the first base
+    -- body it lists (Ruling 18).
+    local function need_of(e, family, base)
+        local need = e.fit.Body or 'eve'
+        if need ~= family then return need end
+        local only = e.piece.OnlyOn
+        if not only or #only == 0 then return nil end
+        for _, on in ipairs(only) do if on == base then return nil end end
+        return (Fits.get(only[1]) or {}).Outfit or only[1]
+    end
 
     function m.rows(tab)
         local out = {}
@@ -320,34 +374,47 @@ function Model.new(o)
         end
         local family = choices and Fits.family(choices)
         local base = choices and Fits.base_body(choices)
-        local role_base = base ~= nil and (Fits.get(base) or {}).Role == 'body'
-        local seen = {} -- The words of Role body pieces listed with no Role body as the base body.
-        for _, id in ipairs(sorted_fits(Fits, true)) do
-            local fit = Fits.pinned(id) -- Its pieces as worn as parts: the pinned variant's (Ruling 17).
-            local pieces = {}
-            if slot == 'BaseBody' then pieces[1] = m.piece(id, slot)
-            else
-                -- A Role body with Hide (Ayane: its skin hidden when worn as parts) is parts over another base body.
-                local other = fit.Role == 'body' and id ~= base and #(fit.Hide or {}) == 0
-                for _, piece in ipairs(fit.Pieces or {}) do
-                    local word = Fits.word_of(piece)
-                    if piece.Slot == slot and not (other and (role_base or seen[word])) then
-                        pieces[#pieces + 1] = piece
-                        if other then seen[word] = true end
-                    end
-                end
+        if slot == 'BaseBody' then
+            for _, id in ipairs(sorted_fits(Fits, true)) do
+                local piece = m.piece(id, slot)
+                if piece then out[#out + 1] = piece_tile(id, Fits.pinned(id), piece) end
             end
-            local need = fit.Body or 'eve'
-            for _, piece in ipairs(pieces) do
-                -- A head slot's piece fits any base body (the Head page, Schizo 5 Dec 2026).
-                local body = family and slot ~= 'BaseBody' and not is_head(slot)
-                local only = body and piece.OnlyOn and #piece.OnlyOn > 0
-                for _, on in ipairs(only and piece.OnlyOn or {}) do only = only and on ~= base end
-                out[#out + 1] = piece_tile(id, fit, piece, body and need ~= family and need
-                    or only and ((Fits.get(piece.OnlyOn[1]) or {}).Outfit or piece.OnlyOn[1]) or nil)
+            return out
+        end
+        local role_base = base ~= nil and (Fits.get(base) or {}).Role == 'body'
+        -- A head slot's piece fits any base body (the Head page, Schizo 5 Dec 2026).
+        local body = family and not is_head(slot)
+        for _, e in ipairs(candidates(slot, role_base).list) do
+            if not e.own or e.id == base then
+                out[#out + 1] = piece_tile(e.id, e.fit, e.piece, body and need_of(e, family, base) or nil)
             end
         end
         return out
+    end
+
+    -- How many tiles of slots choices can wear, as m.tiles lists them (neither None nor unavailable), and of how many
+    -- fits other than its base body. A body slot reads only the pieces of the base body's family: the Mix and Match
+    -- page counts this for every base body.
+    function m.count(slots, choices)
+        local family, base = Fits.family(choices), Fits.base_body(choices)
+        local role_base = base ~= nil and (Fits.get(base) or {}).Role == 'body'
+        local n, others, seen = 0, 0, {}
+        local function add(id)
+            n = n + 1
+            if id ~= base and not seen[id] then seen[id] = true; others = others + 1 end
+        end
+        for _, slot in ipairs(slots) do
+            if slot == 'BaseBody' or is_head(slot) then
+                for _, tile in ipairs(m.tiles(slot, choices)) do
+                    if not tile.none and not tile.unavailable then add(tile.fit) end
+                end
+            else
+                for _, e in ipairs(candidates(slot, role_base).by[family] or {}) do
+                    if (not e.own or e.id == base) and not need_of(e, family, base) then add(e.id) end
+                end
+            end
+        end
+        return n, others
     end
 
     -- The fit that wears slot in choices and its word there (Slot or Slot.Key), or nil.

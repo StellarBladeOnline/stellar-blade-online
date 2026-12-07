@@ -462,17 +462,16 @@ function PageModel.new(o)
             counted = {packs = Fits.PACKS, rev = Fits.REV, hand = Fits.BY_ID}
         end
         if counted[base] then return table.unpack(counted[base]) end
-        local n, others, seen, look = 0, 0, {}, {{fit = base, slots = {'BaseBody'}}}
-        for _, m in ipairs(Slots.MENUS) do
-            for _, slot in ipairs(m.id ~= 'head' and Buttons.slots(m.id, Slots) or {}) do
-                for _, tile in ipairs(slot ~= 'BaseBody' and o.model.tiles(slot, look) or {}) do
-                    if not tile.none and not tile.unavailable then
-                        n = n + 1
-                        if tile.fit ~= base and not seen[tile.fit] then seen[tile.fit] = true; others = others + 1 end
-                    end
+        if not counted.slots then
+            counted.slots = {}
+            for _, m in ipairs(Slots.MENUS) do
+                for _, slot in ipairs(m.id ~= 'head' and Buttons.slots(m.id, Slots) or {}) do
+                    if slot ~= 'BaseBody' then counted.slots[#counted.slots + 1] = slot end
                 end
             end
         end
+        -- Game check of c62583f72 (1041 packs): reading each slot's tiles over every base body froze the game 91 s.
+        local n, others = o.model.count(counted.slots, {{fit = base, slots = {'BaseBody'}}})
         counted[base] = {n, others}
         return n, others
     end

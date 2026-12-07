@@ -459,9 +459,11 @@ return run('page_model', {
                     {Slot = 'Shoes', Name = 'Boots'}}}
             Fits.PACKS.ss = {Outfit = 'Peak Suit', Pack = 'Pk', Origin = 'custom', Slot = 'FullOutfit', Mesh = '/Game/S',
                 Whole = true, Body = 'peakform', Role = 'parts', Pieces = {{Slot = 'SkinSuit', Name = 'Peak suit'}}}
+            Fits.REV = Fits.REV + 1 -- Changed in place (closet/fits.lua's Fits.REV): the model's tiles are kept until then.
             ok(row_of(pm.region_rows('body', 'skin'), 'SkinSuit:ss'), 'a Peak Form skin suit: listed under Body > Skin')
             eq(row_of(pm.region_rows('base'), 'SkinSuit:ss'), nil, 'and not under Base Body')
             Fits.PACKS.ss = nil -- (its None row would stay: the check below is of a body with no skin suit)
+            Fits.REV = Fits.REV + 1
             local rows = pm.region_rows('torso')
             ok(row_of(rows, 'Chest:bq') and row_of(rows, 'Cape.cloth:bq'), "Peak Form's pieces")
             eq(row_of(rows, 'Chest:top'), nil, "EVE's Top: not listed") eq(row_of(rows, 'Chest:aaa'), nil, 'nor AAA')
