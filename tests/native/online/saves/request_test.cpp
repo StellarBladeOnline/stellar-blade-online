@@ -5,7 +5,9 @@
 // asked, then the shell written, put, the name switched and the pick held in that order; a refusal at each later step
 // stops the ones after it; "saves online off" drops a write not done yet. "saves online play": refused with the name
 // not on Onln, with no template read this game run, without sbo-online.txt or with a refused file; else the file
-// written into the kept template, put, then the reload asked for the zone, in that order.
+// written into the kept template, put, then the reload asked for the zone, in that order. "saves online back": on Onln
+// only. The title pass: the name back to the one before the switch, the pick released and the slot list asked, once a
+// title visit, never while a connect runs (from the switch until the title is left or "saves online off").
 #include "online/saves/request.h"
 
 #include <cassert>
@@ -93,6 +95,21 @@ struct G {
     calls.push_back("reload " + std::to_string(zone));
     return "online play: SB's reload asked";
   }
+  std::string leave(uint64_t zone) {
+    calls.push_back("leave " + std::to_string(zone));
+    return "online back: SB's return asked";
+  }
+  std::string back_why;
+  std::string swap_back(bool coop) {
+    calls.push_back(coop ? "back coop" : "back main");
+    if (back_why.empty())
+      name = coop ? sbo::slot::Saves::coop : sbo::slot::Saves::main;
+    return back_why;
+  }
+  std::string list() {
+    calls.push_back("list");
+    return "online home: slot list asked";
+  }
 };
 } // namespace
 
@@ -138,7 +155,7 @@ int main() {
     for (const std::string &l : lines)
       std::fprintf(stderr, "%s\n", l.c_str());
   assert(lines.size() == 3 && lines[0].rfind("online shell written: 1 items", 0) == 0);
-  assert(lines[1].find("leaving Online needs a game restart") != std::string::npos && lines[2] == "online pick held");
+  assert(lines[1].find("goes back to main at the title") != std::string::npos && lines[2] == "online pick held");
   assert((g.calls == std::vector<std::string>{"read", "ask_load 1", "put", "swap", "hold on"}) && !r.wanted());
 
   // A refusal at each later step stops the ones after it.
@@ -205,6 +222,53 @@ int main() {
   g = G();
   off.ask(g, 3);
   assert(off.wanted() && off.off(g) == "online pick released" && !off.wanted());
+
+  // "saves online back": on Onln only, then the game thread's return.
+  g = G();
+  assert(r.back(g, 77).find("refused: the save name reads main") != std::string::npos && g.calls.empty());
+  g.name = sbo::slot::Saves::online;
+  assert(r.back(g, 77) == "online back: SB's return asked" && (g.calls == std::vector<std::string>{"leave 77"}));
+
+  // The title pass. A connect from the coop copies: nothing while it runs at the title.
+  sh::Request c;
+  G t;
+  t.name = sbo::slot::Saves::coop;
+  c.ask(t, 1);
+  t.calls.clear();
+  t.swap_why.clear();
+  const std::vector<std::string> sw = c.written(t, template_save());
+  assert(sw.size() == 3 && sw[1].find("goes back to coop") != std::string::npos);
+  t.name = sbo::slot::Saves::online; // The fake's swap does not move the name.
+  t.calls.clear();
+  assert(c.pass(t).empty() && c.pass(t).empty() && t.calls.empty()); // Before Continue: the connect runs.
+  t.titles = {"Continue or Load Game was chosen at the title (load mode 2)"};
+  assert(c.pass(t).empty()); // Continue went: the connect is done.
+  t.titles = {"a save is loaded: quit to the title first"};
+  assert(c.pass(t).empty() && t.calls.empty()); // On the Online map.
+  // Back at the title: the name back to coop, the pick released, the list asked, in that order, once.
+  lines = c.pass(t);
+  assert(lines.size() == 3 && lines[0].find("reads StellarBladeCoop again") != std::string::npos &&
+         lines[1] == "online pick released" && lines[2] == "online home: slot list asked");
+  assert((t.calls == std::vector<std::string>{"back coop", "hold off", "list"}) && t.name == sbo::slot::Saves::coop);
+  assert(c.pass(t).empty()); // The name reads coop: nothing more.
+  // A refused swap is said once a title visit.
+  sh::Request d;
+  G u;
+  d.ask(u, 1);
+  d.written(u, template_save());
+  u.name = sbo::slot::Saves::online;
+  u.back_why = "the save name could not be written";
+  assert(d.pass(u).empty()); // The connect runs.
+  assert(d.off(u) == "online pick released"); // The flow stopped before Continue: the connect is off.
+  u.calls.clear();
+  lines = d.pass(u);
+  assert(lines.size() == 1 && lines[0].find("refused: the save name stays StellarBladeOnln") != std::string::npos);
+  assert(d.pass(u).empty() && (u.calls == std::vector<std::string>{"back main"}));
+  u.titles = {"the title screen is not shown"};
+  assert(d.pass(u).empty());
+  u.back_why.clear();
+  lines = d.pass(u); // The next title visit tries again.
+  assert(lines.size() == 3 && lines[0].find("reads StellarBladeSave again") != std::string::npos);
   std::printf("request_test ok\n");
   return 0;
 }

@@ -8,12 +8,20 @@
 // (pick.h). "saves online off" drops a write not done yet and asks the pick's release. The template that came back is
 // kept for the game run: "saves online play <zone>" (on the Online map, the save name already on Onln) reads
 // sbo-online.txt again, writes it into the kept template over the shell and asks the game thread for SB's reload of it,
-// only while the client stands in that zone (play.h). No second shortcut load runs in game.
+// only while the client stands in that zone (play.h). No second shortcut load runs in game. "saves online back <zone>"
+// (Back on the Online map's list) asks the game thread for SB's return to the title, under the same zone guard.
+// pass(), each worker pass: at the title (not_title() empty) with the name on Onln, no shell write wanted and no
+// connect under way, the name goes back to the one it held before the switch, the pick is released and SB's slot list
+// is read again (play.h's list). That covers Back, SB's Quit to Title, sbo off on the map and a flow that stopped.
+// A connect is under way from the switch until the title is left (not_title() not empty: Continue chosen or a save
+// loaded) or "saves online off". Until the title shows, every SB save request goes to the Online shell, never to her
+// own files. Once a title visit: a refused try is said once and asked again at the next visit.
 //
 // G is the worker's view: not_title() (game/slot.h's not_title() on the worker's reads), account() (the Steam account
 // is known), saves() (the save name), busy() (a coop saves pass under way), read(text) (sbo-online.txt, false when
 // missing), ask_load(file) (the shortcut load's ask line), put(shell) (shell.h's put on the account's folder),
-// swap() (the switch to Onln: empty or why not), hold(on) (the pick's line) and reload(zone) (play.h's ask: its line).
+// swap() (the switch to Onln: empty or why not), hold(on) (the pick's line), reload(zone) and leave(zone) (play.h's
+// asks: their lines), swap_back(coop) (the name back: empty or why not) and list() (play.h's list ask: its line).
 #pragma once
 
 #include <string>
@@ -48,8 +56,9 @@ public:
     wanted_ = asked.rfind("shortcut load asked", 0) == 0;
     return "online shell: " + std::to_string(data_.items.size()) + " items read from " + kInput + "; " + asked;
   }
+  // "saves online off": a write not done yet dropped, the connect called off (pass() then puts the name back).
   template <class G> std::string off(G &g) {
-    wanted_ = false;
+    wanted_ = connecting_ = false;
     return g.hold(false);
   }
   // Whether the next shortcut load that comes back is the shell's template.
@@ -73,15 +82,44 @@ public:
     std::vector<std::string> lines;
     if (why.empty())
       lines.push_back(written_line(done, data_, shell.size()));
+    const slot::Saves from = g.saves();
     if (why.empty())
       why = g.swap();
     if (!why.empty()) {
       lines.push_back("online shell refused: " + why);
       return lines;
     }
-    lines.push_back("online shell: the save name reads StellarBladeOnln; leaving Online needs a game restart");
+    from_ = from, connecting_ = true, tried_ = false;
+    lines.push_back(std::string("online shell: the save name reads StellarBladeOnln; it goes back to ") +
+                    slot::saves_name(from_) + " at the title once the Online flow ends");
     lines.push_back(g.hold(true));
     return lines;
+  }
+
+  // "saves online back <zone>": SB's return to the title from the Online map. Its line.
+  template <class G> std::string back(G &g, uint64_t zone) {
+    if (g.saves() != slot::Saves::online)
+      return std::string("online back refused: the save name reads ") + slot::saves_name(g.saves());
+    return g.leave(zone);
+  }
+
+  // Each worker pass (see the top): its lines, none most passes.
+  template <class G> std::vector<std::string> pass(G &g) {
+    if (g.saves() != slot::Saves::online || !g.not_title().empty()) {
+      if (g.saves() == slot::Saves::online)
+        connecting_ = false; // Off the title: the connect's Continue went (or a save is loaded).
+      tried_ = false;
+      return {};
+    }
+    if (connecting_ || wanted_ || tried_)
+      return {};
+    tried_ = true;
+    const bool coop = from_ == slot::Saves::coop;
+    if (const std::string why = g.swap_back(coop); !why.empty())
+      return {"online home refused: the save name stays StellarBladeOnln: " + why};
+    return {std::string("online home: at the title with no Online flow: the save name reads ") +
+                (coop ? "StellarBladeCoop" : "StellarBladeSave") + " again",
+            g.hold(false), g.list()};
   }
 
   // "saves online play <zone>": the chosen character's shell written over StellarBladeOnln00.sav from the kept
@@ -118,6 +156,8 @@ public:
 
 private:
   bool wanted_ = false;
+  bool connecting_ = false, tried_ = false; // See the top.
+  slot::Saves from_ = slot::Saves::main;    // The name before the switch: main or coop.
   Data data_;
   std::string template_; // The last template read back this game run, cleaned (game/shortcut_load.h).
 };

@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// The Online save's reload from the Online map, the worker's side (online/saves/play.h): the request handed to the
-// game thread and the log line of its answer.
+// The Online save's reload from the Online map, SB's return to the title from it and the title's slot list read
+// again, the worker's side (online/saves/play.h): the request handed to the game thread and the log line of its
+// answer.
 
 namespace sbo::pose {
 
@@ -16,14 +17,19 @@ bool oplay_fault_logged = false;
 // The reload's half of "saves online play <zone FName index>" (online/saves/request.h asks it once the shell is
 // written), for the game thread's next frame. A request it has not taken yet is replaced. Refused off the pinned
 // build, after sbo off and after the latch's fault: the answer then reads off, build or fault with no call made.
-std::string ask_online_play(uint64_t zone) {
+namespace {
+// One request handed to the game thread. A request it has not taken yet is replaced. Refused off the pinned build and
+// after the latch's fault, after sbo off too unless after_off: the answer then reads off, build or fault with no
+// call made.
+std::string ask_online(online_play::Op op, uint64_t zone, bool after_off) {
   online_play::Ask ask;
   ask.asks = ++oplay_count;
+  ask.op = op;
   ask.zone = zone; // Number 0: Zone_SBO_Online ends in no _<digits>.
-  if (!game_pinned || oplay_faulted || blocked) {
+  if (!game_pinned || oplay_faulted || (blocked && !after_off)) {
     online_play::Answer a;
-    a.asks = ask.asks;
-    a.why = blocked ? online_play::Why::off : oplay_faulted ? online_play::Why::fault : online_play::Why::build;
+    a.asks = ask.asks, a.op = op;
+    a.why = oplay_faulted ? online_play::Why::fault : !game_pinned ? online_play::Why::build : online_play::Why::off;
     oplay_done = online_play::pack(a);
     oplay_logged = a.asks;
     return online_play::describe(a);
@@ -33,8 +39,21 @@ std::string ask_online_play(uint64_t zone) {
     std::lock_guard<std::mutex> lock(oplay_m);
     oplay_ask = ask;
   }
-  return "online play: SB's reload asked at the game thread's next frame";
+  oplay_asked = ask.asks;
+  return "online " + std::string(op == online_play::Op::reload ? "play: SB's reload"
+                                 : op == online_play::Op::title ? "back: SB's return to the title"
+                                                                : "home: SB's read of the slot list") +
+         " asked at the game thread's next frame";
 }
+} // namespace
+
+// The reload's half of "saves online play <zone FName index>" (online/saves/request.h asks it once the shell is
+// written), for the game thread's next frame.
+std::string ask_online_play(uint64_t zone) { return ask_online(online_play::Op::reload, zone, false); }
+// "saves online back <zone FName index>": SB's return to the title from the Online map.
+std::string ask_online_back(uint64_t zone) { return ask_online(online_play::Op::title, zone, false); }
+// The title's slot list read again once the save name is back (request.h's pass), after sbo off too.
+std::string ask_online_list() { return ask_online(online_play::Op::list, 0, true); }
 
 // Each worker pass: one line for each answer of the game thread. The fault is said once.
 void online_play_pass() {
