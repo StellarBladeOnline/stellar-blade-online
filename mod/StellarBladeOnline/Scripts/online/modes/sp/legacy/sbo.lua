@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- Survival Protocol's sbo.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header and its comments (their version history, AI tool names and chat quotes removed).
+-- Survival Protocol's sbo.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header, its comments (their version history, AI tool names and chat quotes removed) and the edit marked (SBO port): sbo_dir also finds SBO's folder from SP's folder StellarBladeOnline\SurvivalProtocol inside it.
 -- Version history: see Survival Protocol's repository at sp-port-base (2e9967b).
 -- SP's link to Stellar Blade Online's files. SP writes in its own folder
 -- (Mods\RoguelikeMode\) and reads in SBO's sibling folder (Mods\StellarBladeOnline\). All file access goes through the
@@ -21,9 +21,13 @@ local function read(path) return env.io.read(path) end
 
 -- (lua486) SP's folder with its last part RoguelikeMode replaced by StellarBladeOnline; nil when it does not end that
 -- way
+-- (SBO port) SP's folder StellarBladeOnline\SurvivalProtocol inside SBO's folder gives that StellarBladeOnline folder
 function M.sbo_dir()
     if not env.dir then return nil end
-    local head = trim(env.dir):match("^(.*[/" .. BS .. "])RoguelikeMode$")
+    local d = trim(env.dir)
+    local inside = d:match("^(.*[/" .. BS .. "]StellarBladeOnline)[/" .. BS .. "]SurvivalProtocol$")
+    if inside then return inside end
+    local head = d:match("^(.*[/" .. BS .. "])RoguelikeMode$")
     return head and head .. "StellarBladeOnline"
 end
 

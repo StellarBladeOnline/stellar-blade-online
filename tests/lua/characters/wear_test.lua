@@ -12,7 +12,11 @@
 -- asset. A failing call in put gives EVE's look back. stop (sbo off) is off under a guard. An id in the file is put on
 -- again at the first tick in the world, with the file's kept look when the body still shows the character (a Lua
 -- reload). A row with resize=true puts the real size on before anything changes and takes it off at off, stop and a row
--- without resize in its place. A put refused at the save leaves the size as it was. Then the wiring.
+-- without resize in its place. A put refused at the save leaves the size as it was. EVE's hairpin ACC_HairPin, found by
+-- its component name, is hidden under every row, hidden again by the tick when the game shows it, kept in the file's
+-- field 15 and given back as it was (shown for a file written before that field). EVE's sword, found by its sockets,
+-- is hidden by frame() while sheathed at SC_SwordingPoint under a row and shown the frame it is drawn, at off and while
+-- the row is aside. Then the wiring.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={GetPlayer=function() return nil end}
 local Roster=require('characters.roster')
@@ -26,6 +30,8 @@ local SUIT='/Game/Art/Character/PC/CH_P_EVE_03/CH_P_EVE_03_Body.CH_P_EVE_03_Body
 -- A real EVE body PhysicsAsset path, used as a made-up override EVE has before the character goes on.
 local OWN_PHYSICS='/Game/Art/Character/PC/CH_P_EVE_01/CH_P_EVE_01_Body_Physics_ETC.CH_P_EVE_01_Body_Physics_ETC'
 local HAIRS={'SBHair','SBPonytail','SBPonytailShort'}
+local SKINNED='/Script/Engine.SkeletalMeshComponent'
+local SWORD_SHEATHED,SWORD_DRAWN='SC_SwordingPoint','weapon'
 local MID_CLASS={} -- The fake /Script/Engine.MaterialInstanceDynamic class.
 
 local function obj(path)
@@ -40,8 +46,11 @@ local addresses=0
 local function component(name)
     local c=obj('/Game/Maps/World.World:PersistentLevel.EVE.'..name)
     addresses=addresses+1
-    c.addr,c.sets,c.bHiddenInGame=addresses,0,false
+    c.addr,c.sets,c.bHiddenInGame,c.name=addresses,0,false,name
     function c:GetAddress() return self.addr end
+    function c:GetFName() return self.name end
+    function c:GetAttachSocketName() return self.socket or 'None' end
+    function c:GetAttachParent() return self.parent end
     function c:SetSkeletalMesh(m,reset) assert(reset==true); self.SkeletalMesh=m; self.sets=self.sets+1 end
     function c:SetPhysicsAsset(p,reinit) assert(reinit==true); self.PhysicsAssetOverride=p end
     function c:SetHiddenInGame(h,children) assert(children==false); self.bHiddenInGame=h end
@@ -85,6 +94,22 @@ local function world()
         eve.is_eve=true
         eve.Mesh,eve.Mesh_Face=component('CharacterMesh0'),component('Mesh_Face')
         for _,n in ipairs(HAIRS) do eve[n]=component(n) end
+        -- ACC_HairPin is no property here: wear.lua finds it among her skeletal mesh components by its name.
+        eve.pin=component('ACC_HairPin')
+        -- Her sword: a run-time name, at SC_SwordingPoint on her body while sheathed (probe 8 in game, 2026-12-07).
+        eve.sword=component('SBSkeletalMeshComponent_2147458591')
+        eve.sword.socket=SWORD_SHEATHED
+        eve.sword.VisibilityBasedAnimTickOption=3 -- OnlyTickPoseWhenRendered, the game's for every mesh slot.
+        eve.addr=1000+addresses -- Each EVE her own address, as in game.
+        function eve:GetAddress() return self.addr end
+        function eve:K2_GetComponentsByClass(class)
+            assert(class==w.memory[SKINNED],'her skeletal mesh components')
+            local list={self.Mesh,self.Mesh_Face}
+            for _,n in ipairs(HAIRS) do list[#list+1]=self[n] end
+            if self.pin then list[#list+1]=self.pin end
+            if self.sword then self.sword.parent=self.Mesh; list[#list+1]=self.sword end
+            return list
+        end
         eve.Mesh.SkeletalMesh,eve.Mesh_Face.SkeletalMesh=w.assets[OWN],w.assets[FACE]
         eve.SBPonytailShort.bHiddenInGame=short_hidden~=false -- EVE wears the long ponytail: the short one is hidden.
         w.eve=eve
@@ -93,7 +118,7 @@ local function world()
     w.eve_new()
     package.loaded.UEHelpers={GetPlayer=function() return w.eve end}
     -- Only what is loaded is in memory: LoadAsset brings a path in, as the pak is installed or not.
-    w.memory={}
+    w.memory={[SKINNED]=obj(SKINNED)} -- An engine class: always in memory.
     StaticFindObject=function(path) return w.memory[path] end
     w.loads=0
     -- A Blueprint's package loaded brings its generated class (<path>_C) in too.
@@ -129,6 +154,7 @@ local function own_look(w,eve,short_hidden)
     assert(path(eve.Mesh)==OWN and path(eve.Mesh_Face)==FACE,'EVE wears her own body and face')
     assert(eve.SBHair.bHiddenInGame==false and eve.SBPonytail.bHiddenInGame==false,'Her hair shows')
     assert(eve.SBPonytailShort.bHiddenInGame==(short_hidden~=false),'The short ponytail as it was')
+    assert(eve.pin==nil or eve.pin.bHiddenInGame==false,'Her hairpin shows')
 end
 local function wears(w,row,eve)
     eve=eve or w.eve
@@ -136,6 +162,7 @@ local function wears(w,row,eve)
     for _,n in ipairs(HAIRS) do
         assert(eve[n].bHiddenInGame==(n~='SBHair' or not row.hair),n..(row.hair and n=='SBHair' and ' shown' or ' hidden'))
     end
+    assert(eve.pin==nil or eve.pin.bHiddenInGame==true,"EVE's hairpin hidden under "..row.id)
 end
 local function tick(w,s) w.now=w.now+(s or 0.25); w.c.tick() end
 
@@ -147,7 +174,7 @@ wears(w,TACHY)
 assert(w.eve.Mesh.PhysicsAssetOverride==nil,'Tachy has no physics asset of her own: none set')
 -- Fields 7 to 11 (SBHair) empty for a row without hair, field 12 (material overrides) empty for none, field 13 empty
 -- while Mesh_Face shows, field 14 (SBHair's material overrides) empty for a row without hair.
-assert(w.file=='tachy\t'..OWN..'\t'..FACE..'\t\t001\t'..('\t'):rep(8),tostring(w.file))
+assert(w.file=='tachy\t'..OWN..'\t'..FACE..'\t\t001\t'..('\t'):rep(9),tostring(w.file))
 assert(w.c.worn()=='tachy')
 ok,line=w.c.status()
 assert(ok and line=='sbo character: tachy, worn',line)
@@ -175,7 +202,7 @@ ok,line=w.c.put('tachy')
 assert(ok,line)
 wears(w,TACHY)
 assert(w.eve.Mesh.PhysicsAssetOverride==w.assets[OWN_PHYSICS],"EVE's physics asset back under Tachy")
-assert(w.file=='tachy\t'..OWN..'\t'..FACE..'\t'..OWN_PHYSICS..'\t101\t'..('\t'):rep(8),tostring(w.file))
+assert(w.file=='tachy\t'..OWN..'\t'..FACE..'\t'..OWN_PHYSICS..'\t101\t'..('\t'):rep(9),tostring(w.file))
 w.c.off()
 assert(path(w.eve.Mesh)==OWN and path(w.eve.Mesh_Face)==FACE and w.eve.SBHair.bHiddenInGame==true
     and w.eve.SBPonytail.bHiddenInGame==false and w.eve.SBPonytailShort.bHiddenInGame==true,'Exactly as kept')
@@ -599,7 +626,7 @@ ok,line=w.c.put('kaya')
 assert(ok,line)
 assert(kaya_hair(w),'Kaya wears her hair on SBHair')
 local tail='\t001\t\t'..OWN_HAIR..'\t'..OWN_HAIR_ANIM..'\t'..OWN_HAIR_PHYSICS..'\t90,180,90\t0,-6,0\t\t\t0~'
-    ..OWN_HAIR_MAT..'~v:Tint:0.3,0.2,0.1,1'
+    ..OWN_HAIR_MAT..'~v:Tint:0.3,0.2,0.1,1\t' -- Field 15 empty: her hairpin showed.
 assert(w.file:sub(-#tail)==tail,'The file keeps EVE\'s hair: '..tostring(w.file))
 w.c.off()
 own_look(w)
@@ -987,12 +1014,202 @@ assert(w.eve.Mesh_Face.bHiddenInGame==false and w.file==nil)
 w=hazel_world()
 w.eve.Mesh_Face.bHiddenInGame=true
 w.c.put('hazel')
-assert(w.file:sub(-3)=='\t1\t','The file keeps the hidden Mesh_Face: '..tostring(w.file))
+assert(w.file:sub(-4)=='\t1\t\t','The file keeps the hidden Mesh_Face (field 13): '..tostring(w.file))
 w.c.put('tachy')
 assert(w.eve.Mesh_Face.bHiddenInGame==true,'Tachy keeps a Mesh_Face EVE had hidden')
 w.c=w.new()
 ok,line=w.c.off()
 assert(ok and w.eve.Mesh_Face.bHiddenInGame==true and path(w.eve.Mesh_Face)==FACE,line)
+-- EVE's hairpin (ACC_HairPin, seen in game on 2026-12-07 on Lily in SBO Xion): hidden under a row, shown again by off.
+w=world()
+ok,line=w.c.put('raven')
+assert(ok,line)
+assert(w.eve.pin.bHiddenInGame==true,'Raven wears no hairpin of EVE')
+assert(w.file:sub(-1)=='\t','Field 15 empty: the hairpin showed before')
+w.c.off()
+assert(w.eve.pin.bHiddenInGame==false,'Her hairpin back')
+-- Other code clears bHiddenInGame while she is on (the game's own show writes bVisible only): the tick hides it again,
+-- no re-put.
+w=world()
+w.c.put('tachy')
+w.eve.pin.bHiddenInGame=false
+tick(w)
+assert(w.eve.pin.bHiddenInGame==true and w.eve.Mesh.sets==1,'Hidden again by the tick, the body untouched')
+-- Hidden before (a suit the game hides it with): kept hidden, field 15 says so, off after a Lua reload keeps it hidden.
+w=world()
+w.eve.pin.bHiddenInGame=true
+w.c.put('tachy')
+assert(w.file:sub(-2)=='\t1','Field 15: the hairpin was hidden: '..tostring(w.file))
+w.c=w.new()
+tick(w)
+w.c.off()
+assert(w.eve.pin.bHiddenInGame==true,'Hidden as it was, through the file')
+-- A file written before field 15: the hairpin back shown.
+w=world()
+w.c.put('tachy')
+w.file=w.file:sub(1,-2) -- Field 15 gone.
+w.c=w.new()
+tick(w)
+w.c.off()
+assert(w.eve.pin.bHiddenInGame==false,'An older file: the hairpin shows')
+-- The find walks her components once an EVE; a new EVE is walked again.
+w=world()
+local walks,walk=0,w.eve.K2_GetComponentsByClass
+w.eve.K2_GetComponentsByClass=function(...) walks=walks+1; return walk(...) end
+w.c.put('tachy')
+tick(w)
+tick(w)
+assert(walks==2,'One walk for this EVE for the hairpin, one for the sword: '..walks)
+-- An EVE without the component: the row goes on, nothing about a hairpin fails, the miss logged once for that EVE.
+w=world()
+w.eve.pin=nil
+ok,line=w.c.put('tachy')
+assert(ok,line)
+tick(w)
+w.c.off()
+own_look(w)
+assert(count(w,"no ACC_HairPin among EVE's own components")==1,'The miss logged once')
+-- A walk that fails is tried again at the next call: the pin found once the walk works.
+w=world()
+local fail=true
+local real=w.eve.K2_GetComponentsByClass
+w.eve.K2_GetComponentsByClass=function(...) if fail then error('walk') end return real(...) end
+w.c.put('tachy')
+assert(w.eve.pin.bHiddenInGame==false,'No pin read while the walk fails')
+fail=false
+tick(w)
+assert(w.eve.pin.bHiddenInGame==true,'Found and hidden once the walk works')
+
+-- EVE's sword: hidden by frame() while sheathed at SC_SwordingPoint under a row, shown the frame it is drawn.
+w=world()
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==false,'No row: her sword as the game shows it')
+w.c.put('raven')
+assert(w.eve.sword.bHiddenInGame==false,'The put alone hides nothing: frame() does')
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==true,'Sheathed in her hair: hidden')
+w.eve.sword.socket=SWORD_DRAWN
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==false,'Drawn: shown the same frame')
+w.eve.sword.socket=SWORD_SHEATHED
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==true,'Back in her hair: hidden again')
+-- A cutscene sends the row aside: the sword shown at the next frame.
+w.status='theater=SBTheater'
+tick(w)
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==false,'A cutscene: her sword shown')
+w.status='theater=none'
+tick(w)
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==true,'The row back after it: hidden again')
+-- off (and sbo off through stop) shows it at once, with no frame.
+w.c.off()
+assert(w.eve.sword.bHiddenInGame==false,'off: her sword shown')
+-- A sword the game hid itself: left alone, never shown by us.
+w=world()
+w.c.put('tachy')
+w.eve.sword.bHiddenInGame=true
+w.c.frame()
+w.eve.sword.socket=SWORD_DRAWN
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==true,'Hidden by the game: left as it is')
+-- No sword at either socket: nothing fails, the miss logged once, a walk at most every SWORD.retry s.
+w=world()
+w.eve.sword.socket='None'
+local sword_walks,sword_walk=0,w.eve.K2_GetComponentsByClass
+w.eve.K2_GetComponentsByClass=function(...) sword_walks=sword_walks+1; return sword_walk(...) end
+w.c.put('tachy')
+tick(w)
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==false and count(w,'no sword at SC_SwordingPoint or weapon')==1)
+local before=sword_walks
+tick(w,1)
+assert(sword_walks==before,'No walk again within SWORD.retry s')
+tick(w,2)
+tick(w,2)
+assert(count(w,'no sword at SC_SwordingPoint or weapon')==1,'The miss logged once for this EVE, not at each retry')
+w.eve.sword.socket=SWORD_SHEATHED
+tick(w,2)
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==true,'Found after SWORD.retry s, then hidden')
+
+-- The pose keeps ticking while we hide it (OnlyTickPoseWhenRendered would freeze the fold): AlwaysTickPose, then the
+-- game's 3 back when shown. A 3 the game writes while hidden is overridden again, the game's value kept for the show.
+w=world()
+w.c.put('raven')
+w.c.frame()
+assert(w.eve.sword.VisibilityBasedAnimTickOption==1,'AlwaysTickPose while hidden')
+w.eve.sword.VisibilityBasedAnimTickOption=3
+w.c.frame()
+assert(w.eve.sword.VisibilityBasedAnimTickOption==1,'Again after the game wrote its own')
+w.eve.sword.socket=SWORD_DRAWN
+w.c.frame()
+assert(w.eve.sword.VisibilityBasedAnimTickOption==3 and w.eve.sword.bHiddenInGame==false,"The game's option back")
+-- The game's spawn reset clears bHiddenInGame while it stays in her hair: hidden again at the next frame.
+w.eve.sword.socket=SWORD_SHEATHED
+w.c.frame()
+w.eve.sword.bHiddenInGame=false
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==true,'Hidden again after the game showed it in her hair')
+-- A Lua reload with the sword hidden: the new load takes the hide as its own, shows it once drawn with the game's 3.
+w.c=w.new()
+tick(w)
+w.eve.sword.socket=SWORD_DRAWN
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==false and w.eve.sword.VisibilityBasedAnimTickOption==3,'Shown after a Lua reload')
+w.eve.sword.socket=SWORD_SHEATHED
+w.c.frame()
+w.c=w.new()
+tick(w)
+w.c.off()
+assert(w.eve.sword.bHiddenInGame==false,'off after a Lua reload shows it')
+-- A respawn: the new EVE's sword is hidden in her hair.
+w=world()
+w.c.put('raven')
+w.c.frame()
+w.eve_new()
+tick(w)
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==true,"The new EVE's sword hidden")
+-- Drawn at the put: found at weapon, shown, then hidden once sheathed.
+w=world()
+w.eve.sword.socket=SWORD_DRAWN
+w.c.put('raven')
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==false,'Drawn at the put: shown')
+w.eve.sword.socket=SWORD_SHEATHED
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==true,'Then hidden in her hair')
+-- A component at SC_SwordingPoint on another parent than her body is not her sword.
+w=world()
+local walk_parent=w.eve.K2_GetComponentsByClass
+w.eve.K2_GetComponentsByClass=function(self,cls)
+    local list=walk_parent(self,cls)
+    self.sword.parent=self.Mesh_Face -- The fixture hangs it on her body: this one hangs on her face.
+    return list
+end
+w.c.put('raven')
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==false and count(w,'no sword at')==1,'A component on another parent is not taken')
+-- A walk that raises: no miss line, tried again at the next tick.
+w=world()
+local raise=true
+local walk2=w.eve.K2_GetComponentsByClass
+w.eve.K2_GetComponentsByClass=function(...) if raise then error('walk') end return walk2(...) end
+w.c.put('raven')
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==false and count(w,'no sword at')==0,'A raising walk: nothing, no miss line')
+raise=false
+tick(w)
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==true,'Tried again at the next tick')
+-- After off a hide the game sets itself stays.
+w.c.off()
+w.eve.sword.bHiddenInGame=true
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==true,"No row: the game's own hide left as it is")
+
 -- mats_text and mats_of: one asset and one dynamic instance back as they were.
 local Wear=w.Wear
 local mats={{slot=2,path='/Game/A/MI_X.MI_X'},{slot=0,dyn={parent='/Game/A/MI_P.MI_P',scalars={{'Rough',0.25}},

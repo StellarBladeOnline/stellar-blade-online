@@ -58,7 +58,8 @@ The Lua tests (`vehicles/bike/`: `commands`, `drive`, `drive_model`, `fetch`, `m
 `online/modes/photohunt/`: `board`, `game`, `model`, `off`, `photohunt`, `records`, `round`, `targets`;
 `online/entry/`: `entry`, `off`, `rules`;
 `online/modes/sp/`: `coop`, `off`, `sp`; `online/modes/sp/economy/`: `contract`, `economy`, `ledger`, `rules`, `shop`;
-`online/modes/sp/legacy/`: `floor_log`, `fonts`, `host`, `spmenu_outfits`, `spmenu_shop`, `title`, `words`;
+`online/modes/sp/legacy/`: `floor_log`, `fonts`, `host`, `loadin`, `sbo`, `spmenu_outfits`, `spmenu_shop`, `title`,
+`words`;
 `online/saves/`: `off`, `saves`; `online/session/`: `booth`, `chat`, `commands`, `join`, `off`,
 `wiring_cycle`, `wiring_dlc`; `online/session/chat/`: `keys`, `quick`; `online/session/ui/`: `create`, `create_model`, `sessions`, `sessions_model`;
 `world/daynight/`: `daynight`, `off`, `rule`, `wiring`; `world/weather/`: `aurora`, `clouds`, `commands`,
@@ -2221,11 +2222,16 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   holds paks at their game paths such as `SB/Content/Paks/~mods/SBORealm/` with the mod's entries unchanged.
   `--uninstall` backs up and removes the realm set too. Its `--sp-assets` part: the SP assets of a folder checked
   against the stamp `sbo-assets.lua` (a file it does not list, a listed file missing or one that differs refused),
-  `RoguelikeMode_P` left out with its log line unless `--sp-tables`, `--sp-pak`'s condition pak (only the pinned
-  bytes, its dry run, the old pak backed up, refused with `--zip`, `--uninstall` or `--sp-tables`), the dry run, the
+  `RoguelikeMode_P` left out with its log line unless `--sp-tables`, `--sp-pak`'s condition pak in `~mods/SurvivalProtocolConditions`
+  (only the pinned bytes, its dry run, the replaced files backed up, an older condition-only `RoguelikeMode_P` with
+  the old pinned bytes backed up and removed, any other `RoguelikeMode_P` kept and reported, refused with `--zip`,
+  `--uninstall` or `--sp-tables`), the dry run, the
   backup of a replaced file, a
   file with the same bytes left alone, the player's outfit list kept, `--zip` and `--uninstall` refused with it and
-  the assets kept by `--uninstall`. Where 7-Zip is installed, an archive unpacked into `build/sp-assets` (an earlier
+  the assets kept by `--uninstall`. The media and the stamp go to `Mods/StellarBladeOnline/SurvivalProtocol`, never to
+  `Mods/RoguelikeMode`. `--uninstall` keeps that folder (the player's SP progress) and says so. An install never
+  removes a file under it. The package leaves out the files a Lua test run writes there. Where 7-Zip is installed, an
+  archive unpacked into `build/sp-assets` (an earlier
   unpack removed first, a damaged archive refused). Its `--ue4ss` part: SBO's UE4SS package over a 1.3 install (the backup, the
   signature scripts the package lacks and `Changelog.md` removed, the player's ConsoleEnablerMod replaced after its
   backup, the player's `mods.txt` and other mods kept), into
@@ -2279,6 +2285,11 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   made-up rows: values turned into patches (float32, enum names and UAssetGUI's raw byte form, byte lists, vectors),
   refusals, the dead rows left out, the four renumbered IDs, templates, batches, the pool count and C++ escaping.
   After a new diff from SP, run `python3 -I tools/sp/rows/gen.py <rows_raw>` and commit the two files it writes;
+- `sp_conditions_build_test.py`: `tools/sp/conditions/build.py`, which builds SP's condition pak
+  `zSBO_SPConditions_P`, with a fake retoc. `sp_rows.h` names 39 condition assets: a list with one more or one less is
+  refused. The build passes with the 39 assets. It stops when the source lacks one, when the listing shows another path
+  and when the new container gives back other bytes than the stage. No personal path is in the tool. Nothing runs the
+  real retoc;
 - `sbo_lobby_rows_test.py`: `tools/sbo_lobby_rows.py`'s two outputs, `online/lobby/sbo_maps.lua` and
   `online/lobby/halls_rows.h`, match `data/sbo-lobby.json`, the module loads in Lua, the halls batch holds one seat row
   per kept seat but the camp ones (unique names that never end in `_<digits>`, unique IDs above build 26123051's

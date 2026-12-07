@@ -7,7 +7,7 @@
 -- AnimBP stays: SB's shows play through it. Mesh_Face_Jali gets the row's face or EVE's, hidden under hide_face.
 -- Mesh_Frindge (the slot of the pawn's SBHair) wears the row's hair (mesh, AnimBP class, physics asset, relative
 -- rotation and location), shown. A row without hair leaves EVE's fringe, hidden under hide_hair, as Mesh_Ponytail.
--- Mesh_Acc1, Mesh_Acc2 and Mesh_Weapon stay as SB set them, as wear.lua leaves EVE's accessories and sword alone.
+-- Mesh_Acc1 and Mesh_Acc2 stay as SB set them, as wear.lua leaves EVE's accessories alone. Mesh_Weapon is hidden.
 -- Hiding uses SetHiddenInGame, which SB's shows (SetVisibility on the EVE tag) do not undo.
 -- Each show, entry and show start makes the shown row's bodies below the head kinematic (Stage.HEAD); off resets them.
 -- Before the first row each component's mesh, AnimBP class, physics asset, materials, rotation, location and hidden
@@ -32,9 +32,19 @@
 -- finds it again by name (StaticFindObject, a hash find while it is in memory) and uses it only at that address. A
 -- name that misses walks the objects (FindAllOf) for the stage in the player's world. Two there refuse: the DLL enters
 -- the one SB's tag finds, which Lua cannot tell apart.
--- On the title (the Online flow's creator on the stage the flow spawned there) title(ask) hands the entry, the leave
--- and the state to ask(which), the flow's own native part (online.entry's title stage). It asks no dressing there:
--- the title has no player EVE. title(nil) ends it. Nothing else changes, in game or on the title.
+-- state() gives the DLL's state word: the Online map's flow (online.entry) waits for on before its list.
+-- SB's own Esc menu (our entry off): o.worn names the row worn on the pawn (characters/wear.lua's worn). At each
+-- rebuild SB makes of the stage EVE (its menu open, an equipment change) that row goes on her, or EVE's own look comes
+-- back when none is worn (seen in game on 2026-12-07: the Equipment page showed EVE under Lily). The rebuild hook is
+-- registered as soon as the keep holds the studio's class (core/keep.lua), so SB's first menu open is caught too. Our
+-- entry (the Online flow, the creator) picks its own row: the worn one is not followed while it is on.
+-- SB's Equipment list dresses MeshBody again at each cursor move without that rebuild (closet/equip/studio.lua's probe
+-- of 2026-11-29). The tick reads MeshBody's mesh while the worn row shows. A body that is neither the row's nor the
+-- one SB dressed the stage EVE with (her worn suit as the stage wears it, kept before the row went on) is a preview: it
+-- is shown on EVE whole (her face and hair back), as equipping it gives (the game then sets the row aside). That kept
+-- body on MeshBody again (SB's re-dress, the end of a preview) puts the row back on. The pawn's suit mesh is not the
+-- stage's: seen in game on 2026-12-07, the row did not come back when compared with it. One mesh read a tick while a
+-- row is worn.
 local U=require('core.unreal')
 local Roster=require('characters.roster')
 local Wear=require('characters.wear')
@@ -47,10 +57,13 @@ Stage.CLASS='BP_Studio_GameMenu_C'
 -- FUN_141cab890 fires it on the studio its tag finds: the FName at 0x146f7e050 (read at 0x141cac3e9; FUN_1408ff0e0
 -- makes it from "NotifyBP_SetupTarget"), then ProcessEvent (vtable +0x218, call at 0x141cac40b). Build 26123051.
 Stage.HOOK='/Game/GameDesign/Level/Studio/BP_Studio_GameMenu.BP_Studio_GameMenu_C:NotifyBP_SetupTarget'
+Stage.STUDIO=Stage.HOOK:match('^[^:]+') -- The studio's class, which the keep holds for the hook.
 -- The stage EVE's components by property. MeshBody is SBStudioActor's (descriptor 0x145f00458: object property at
 -- +0x358, build 26123051) and holds Mesh_Body; the other three are the Blueprint's (BP_Studio_GameMenu pak data).
-local ORDER={'body','face','fringe','ponytail'}
-Stage.PARTS={body='MeshBody',face='Mesh_Face_Jali',fringe='Mesh_Frindge',ponytail='Mesh_Ponytail'}
+-- Mesh_Weapon holds EVE's sword CH_W_Sword_01 in its hairpin form (BP_Studio_GameMenu pak data): it is EVE's own, so a
+-- row hides it and EVE's entry gives it back (2026-12-07: it showed in Lily's hair).
+local ORDER={'body','face','fringe','ponytail','weapon'}
+Stage.PARTS={body='MeshBody',face='Mesh_Face_Jali',fringe='Mesh_Frindge',ponytail='Mesh_Ponytail',weapon='Mesh_Weapon'}
 -- The calls, each a UFunction of build 26123051 (name, exec thunk, the vtable slot it calls):
 -- SetSkeletalMesh (pair 0x14665f1e0, thunk 0x14492a420, +0x910), SetAnimClass (pair 0x146659ae0, thunk 0x144920a70,
 -- +0xa08), SetPhysicsAsset (pair 0x14665f1a0, thunk 0x14492aea0, +0x908). SetAnimClass(nil) clears the class,
@@ -133,6 +146,7 @@ local function target(row,s)
             or {mesh=f.mesh,anim=f.anim,physics=f.physics,rotation=f.rotation,location=f.location,
                 hidden=row.hide_hair==true or f.hidden},
         ponytail={hidden=row.hide_hair==true or s.ponytail.hidden},
+        weapon={hidden=true},
     }
 end
 -- The first path of t that is not on this PC, or nil.
@@ -171,10 +185,14 @@ Stage.HOLD=2
 -- loads a DLL export (package.loadlib's answers; nil without the native part).
 function Stage.new(o)
     local log=o.log
+    local keep=o.keep or require('core.keep')
+    if o.worn then keep.want({Stage.STUDIO}) end
     local self={}
     local at -- The address of the stage the kept values belong to.
     local kept,put,shown -- EVE's values before the first row, the values the last swap left, the id shown.
-    local hooked,tried=false,nil
+    local hooked,tried,class_tried=false,nil,false
+    -- A preview gave EVE back while the row is worn: {at=<the stage's address>, body=<the body SB dressed her with>}.
+    local previewed
     -- The stage pose works on (its address), Menu_Start played on it, Menu_Loop played or seen on it, PlayShow refused.
     local posed,started,looped,refused
     local last,last_at -- The full name (class left out) and address of the stage the last walk found.
@@ -280,13 +298,8 @@ function Stage.new(o)
     end
     local exports,said={},{}
     local entered,retry,ticked=false,false,false -- Our entry is on, a leave waits, the first tick ran.
-    local titled=nil -- On the title: the flow's ask(which).
     -- The DLL's answer word, or nil and why. A missing export is logged once.
     local function ask(which)
-        if titled then
-            if which=='dress' then return nil,'no dressing on the title' end
-            return titled(which)
-        end
         local name='sbo_stage_'..which
         if exports[name]==nil then
             local f,why
@@ -327,7 +340,7 @@ function Stage.new(o)
     function self.show(id)
         if id=='eve' then
             local ok,line=self.off()
-            if ok and entered and not titled then
+            if ok and entered then
                 local a,why=ask('dress')
                 if a~='on' and a~='entering' then log('stage eve: not dressed again: '..tostring(a or why)) end
             end
@@ -429,7 +442,7 @@ function Stage.new(o)
     -- NotifyBP_SetupTarget's post-hook: SB has just rebuilt the stage EVE. A field that no longer holds what the swap
     -- put is SB's new value: it is kept in place of the old one, so a later off writes the rebuilt look back.
     -- studio: the hook's context (the stage SB rebuilt).
-    function self.rebuilt(studio)
+    local function shown_again(studio)
         if not shown then return end
         local s=valid(studio)
         local p=s and U.address(s)==at and parts(s)
@@ -448,6 +461,54 @@ function Stage.new(o)
         else
             forget()
             log('stage: '..id..' not shown again after SB rebuilt the stage: '..why)
+        end
+    end
+    -- SB's own menu (our entry off): the row worn on the pawn on the stage EVE, or EVE's own look when none is worn.
+    -- studio: the stage SB rebuilt. A row shown on another stage (the last map's) counts as none on this one (seen in
+    -- game on 2026-12-07: Lily shown on the Online map's stage, EVE on SBO Xion's).
+    local function follow(studio)
+        if entered or not o.worn then return end
+        local want=o.worn()
+        local s=valid(studio)
+        local here=s and U.address(s)
+        if want==shown and (here==nil or here==at) then return end
+        local ok,line
+        if want then ok,line=self.show(want) else ok,line=self.off() end
+        if not ok then log('stage: the worn character not followed: '..tostring(line)) end
+    end
+    -- The rebuild hook's body: the row shown goes on again, then SB's own menu follows the worn row.
+    function self.rebuilt(studio)
+        previewed=nil
+        shown_again(studio)
+        follow(studio)
+    end
+    -- SB's own menu: a suit previewed on the stage EVE shows her whole; her worn suit back brings the row back.
+    local function preview()
+        local want=o.worn()
+        if not want then previewed=nil; return end
+        local s=again()
+        if not s then return end
+        local body=valid(s.MeshBody)
+        local m=body and valid(body.SkeletalMesh)
+        local now=m and text(m:GetFullName()):match('^%S+ (.+)$')
+        if not now then return end
+        if shown==want and U.address(s)==at then
+            if now==Roster.get(want).body then return end
+            local own=kept and kept.body and kept.body.mesh
+            if now==own then -- SB dressed her suit again over the row: the row again.
+                local ok,line=self.show(want)
+                if not ok then log('stage: '..want..' not shown again over her suit: '..tostring(line)) end
+                return
+            end
+            local ok,line=self.off()
+            if ok then
+                previewed={at=U.address(s),body=own}
+                log('stage: '..name_of(now)..' previewed: EVE whole on the stage')
+            else log('stage: the preview kept '..want..': '..tostring(line)) end
+        elseif previewed and previewed.at==U.address(s) and not shown and now==previewed.body then
+            previewed=nil
+            local ok,line=self.show(want)
+            if not ok then log('stage: '..want..' not back after the preview: '..tostring(line)) end
         end
     end
     -- sbo character stage on: SB's menu stage entered from the DLL. A new entry plays the menu show from its start.
@@ -489,16 +550,19 @@ function Stage.new(o)
         if not ok then return false,line end
         return left,left and line..' '..why or why
     end
-    -- The title's ask (online.entry's title stage: enter, leave, state), or nil back to the DLL's own stage. Refused
-    -- (false) while the DLL's own stage is entered or its leave waits: that leave stays the DLL's.
-    function self.title(f)
-        if f and not titled and (entered or retry) then return false end
-        titled=f
-        return true
-    end
-    function self.titled() return titled~=nil end
+    -- The DLL's state word (Stage.ANSWERS), or nil and why.
+    function self.state() return ask('state') end
     -- The characters tick (characters/wiring.lua wraps wear's).
     function self.tick()
+        -- The rebuild hook from the studio's class, once the keep holds it: SB's first menu open finds it registered.
+        if not hooked and not class_tried and o.worn and keep.serves(Stage.STUDIO) then
+            class_tried=true
+            local ok,e=pcall(o.hook,Stage.HOOK,self.rebuilt)
+            hooked=ok
+            log(ok and 'stage: rebuild hook on (the keep holds the studio)'
+                or 'stage: no rebuild hook yet: '..tostring(e))
+        end
+        if not entered and o.worn then preview() end
         if not ticked then
             ticked=true
             local a=ask('state')

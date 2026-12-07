@@ -600,7 +600,7 @@ return {
         play_about='Spela laddar den här karaktären och tar dig till dess senaste plats.',deleted_row='Raderad den',
         until_row='Kan återställas till',deletion='Radering',
         deletion_about='Efter det här datumet raderas %s och allt karaktären äger online för gott.',del_key='Del',
-        creator_wait='Karaktärsskaparen laddas fortfarande. Den öppnas av sig själv när den är klar.',
+        no_map='Online-kartan saknas i den här SBO-installationen. Installera SBO igen med dess filer.',
         creator_off='Karaktärsskaparen kan inte öppnas. UE4SS.log säger varför.',
         online='Online',later='Online öppnar i en senare version av SBO.',
         connecting='Ansluter till SBO...',down='SBO-servern svarar inte. Solospel är fortfarande öppet.',

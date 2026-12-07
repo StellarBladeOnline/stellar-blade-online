@@ -609,7 +609,7 @@ return {
         play_about='Graj wczytuje tę postać i zabiera cię do jej ostatniego miejsca.',deleted_row='Usunięta dnia',
         until_row='Do przywrócenia do',deletion='Usunięcie',
         deletion_about='Po tej dacie %s i wszystko, co ta postać ma online, zostaje usunięte na zawsze.',del_key='Del',
-        creator_wait='Kreator postaci wciąż się wczytuje. Otworzy się sam, gdy będzie gotowy.',
+        no_map='W tej instalacji SBO brakuje mapy Online. Zainstaluj SBO ponownie razem z jego plikami.',
         creator_off='Kreator postaci nie może się otworzyć. UE4SS.log mówi dlaczego.',
         online='Online',later='Tryb online pojawi się w kolejnej wersji SBO.',
         connecting='Łączenie z SBO...',down='Serwer SBO nie odpowiada. Gra solo jest nadal dostępna.',

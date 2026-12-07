@@ -1,15 +1,8 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// The Online flow's title stage (online/entry/title_stage.lua): SB's loading screen and SB's menu stage on the title
-// map, where SB never shows either. Facts read on Stellar Blade's Steam build 26123051.
-//
-// The title map /Game/Lobby/Lobby runs SBLobbyGameMode (WorldSettings.DefaultGameMode). Its constructor 0x14e4aafe0
-// runs SB's game mode base 0x142201af0, which sets PlayerControllerClass (+0x2e8) to SBNetworkPlayerController
-// (0x1422014e0, its super SBPlayerController 0x14276fe90), then clears HUDClass (+0x2f8) and DefaultPawnClass (+0x300).
-// So the title has an ASBPlayerController and no pawn. The studio's view switch takes the local controller through
-// 0x142321dc0, which answers it once GEngine (0x1470e7eb8) and the world (0x146ffef08) are set and it is an
-// SBPlayerController: the stage's own view switch runs on the title.
+// The Online flow's loading screen (online/entry/title/stage.lua): SB's loading screen with our lines on the title and
+// across the loads to the Online map and to SBO Xion. Facts read on Stellar Blade's Steam build 26123051.
 //
 // Loading screen. Lua puts it up with USBBlueprintLibrary::LoadingScreenFadeAuto (exec 0x1426641e0), as the SBO lobby
 // arrival does (online/lobby/arrival.lua): a WB_Loading_Basic made by SB's loading controller (UI manager +0x298),
@@ -18,15 +11,6 @@
 // game tip from its list (+0x738, count +0x740) on TextBlock_Tip (+0x6a8) every LoadingScreenGameTipChangeTime s while
 // the count is not 0: quiet() sets the count of the widget of each tag-kLoad entry to 0 and keeps it, so the line Lua
 // writes stays; lift() writes the kept count back first.
-//
-// Stage. SB's enter wrapper 0x1422aa200 and leave wrapper 0x1422aa2a0 find the studio through the registry owner
-// (singleton 0x141a98bc0, +0x58), which the title may not have. The title stage calls the studio's own enter
-// 0x1424bae50 (only at state 2) and exit 0x1424bbb70 (only at state 0) on the studio that SB's own world scan
-// 0x14231d150 (every SBStudioActor of the world, 0x141ff51b0) finds with the tag UIStudioGameMenuTag (0x141fcfc70)
-// in its StudioTag (FName, +0x3b0), as the registry's scan 0x1425cea60 does. The exit puts up SB's loading screen with
-// tag StudioActor; the finalizer 0x1424c6880 ends it at the studio's next Tick. A map change while entered: the studio
-// goes with its level, its EndPlay sets SB.HLOD back; the repair counts the scan effect mode 2 out as the finalizer
-// does (characters/stage.h). No HUD key: the title has no HUD.
 //
 // This part has no Windows call: online/entry/title_game.inc makes the game calls on the game thread;
 // tests/native/online/entry/title_test.cpp checks it.
@@ -67,27 +51,9 @@ constexpr uintptr_t widget_count_at(uintptr_t m) { return m + kController + kWid
 static_assert(kAutoCount + sizeof(int32_t) <= kUiManagerSize, "the auto list count lies inside the UI manager");
 static_assert(kController + kWidgetCount + sizeof(int32_t) <= kUiManagerSize, "so does the widget count");
 
-// Stage facts (characters/stage.h has the same: its kTag, kState, kRemain, kHlod, kScan, kWorld).
-constexpr uint64_t kStudioTagName = 0x141fcfc70; // FUN_141fcfc70(FName *out): tuning UIStudioGameMenuTag's FName.
-constexpr uint64_t kScanWorld = 0x14231d150; // FUN_14231d150(UWorld *, TArray<AActor *> *): SBStudioActors, count.
-constexpr uint64_t kFree = 0x1426207f0;   // FMemory::Free: the scan's array, as 0x1425cea60 frees it.
-constexpr size_t kStudioTag = 0x3b0;      // FName StudioTag on SBStudioActor.
-constexpr uint64_t kEnter = 0x1424bae50;  // The studio's enter (state 2 to 0).
-constexpr uint64_t kExit = 0x1424bbb70;   // The studio's exit (state 0 to 1).
-constexpr uint64_t kHlod = 0x142330020;   // Jumps to FUN_14c72f430(uint8 value, int32 priority): cvar SB.HLOD.
-constexpr uint64_t kScan = 0x1425b4a40;   // SwitchScanEffect(object, int32 mode, bool on, bool flag, float time).
-constexpr uint64_t kRegistry = 0x141a98bc0; // The studio registry singleton; its owner at +0x58, scan object +0x30.
-constexpr size_t kOwner = 0x58, kScanOwner = 0x30;
-constexpr int32_t kScanMode = 2;
-constexpr uint64_t kWorld = 0x146ffef08;
-constexpr size_t kState = 0x40c, kRemain = 0x430;
-constexpr int32_t kIdle = 2, kEntered = 0, kLeaving = 1;
-constexpr uint64_t kTickMs = 100;
-
-// What the sbo_title_* exports hand Lua, as the result count. on: done (shown, entered with the view switched);
-// entering: entered, the view switch not done; busy: the studio is not at state 2; missing: no studio (or no UI
-// manager); off: not the pinned build, sbo off or after the fault; leaving: the exit was sent; wait: the view switch
-// is not done, ask again; idle: nothing held.
+// What the sbo_title_loading_* exports hand Lua, as the result count (all eight words stay, so the counts
+// Lua reads do not move). on: done; missing: no loading widget (or no UI manager); off: not the pinned build,
+// sbo off or after the fault; idle: nothing to lift.
 enum class Answer : uint8_t { on = 1, entering, busy, missing, off, leaving, wait, idle };
 
 struct Guid {
@@ -157,102 +123,6 @@ struct Quiet {
     return true;
   }
   void clear() { n = 0; }
-};
-
-// One lookup of the studio, never kept across calls.
-struct Studio {
-  bool found = false;
-  int32_t state = kIdle, remain = 0;
-};
-
-// The title stage, on the game thread only. G: world() reads kWorld, look() finds the studio, enter() and exit() call
-// the studio's own, hlod() calls kHlod(1, 0), scan() counts mode 2 out as the finalizer does.
-class Stage {
-public:
-  template <class G> Answer enter(G &g, bool blocked) {
-    if (blocked || faulted_)
-      return Answer::off;
-    const Studio s = check(g);
-    if (phase_ == Phase::entered)
-      return s.remain > 0 ? Answer::entering : Answer::on;
-    if (phase_ == Phase::leaving)
-      return Answer::busy;
-    if (!s.found)
-      return Answer::missing;
-    if (s.state != kIdle)
-      return Answer::busy;
-    world_ = g.world();
-    g.enter();
-    phase_ = Phase::entered;
-    return Answer::entering;
-  }
-  // Never refused while entered, after sbo off too.
-  template <class G> Answer leave(G &g) {
-    if (faulted_)
-      return Answer::off;
-    const Studio s = check(g);
-    if (phase_ == Phase::idle)
-      return Answer::idle;
-    if (phase_ == Phase::leaving)
-      return Answer::leaving;
-    if (waiting_ || s.remain > 0)
-      return Answer::wait;
-    g.exit();
-    phase_ = Phase::leaving;
-    return Answer::leaving;
-  }
-  template <class G> Answer state(G &g) {
-    if (faulted_)
-      return Answer::off;
-    const Studio s = check(g);
-    if (phase_ == Phase::idle)
-      return s.found ? Answer::idle : Answer::missing;
-    if (phase_ == Phase::leaving || waiting_)
-      return Answer::leaving;
-    return s.remain > 0 ? Answer::entering : Answer::on;
-  }
-  // sbo_tick's pass while it holds the stage: the repair; after sbo off the exit once kRemain is 0.
-  template <class G> void tick(G &g, bool blocked) {
-    if (phase_ == Phase::idle || faulted_)
-      return;
-    if (blocked)
-      leave(g);
-    else
-      check(g);
-  }
-  void fault() { faulted_ = true; }
-  bool holding() const { return phase_ != Phase::idle && !faulted_; }
-  uint32_t repairs() const { return repairs_; }
-
-private:
-  enum class Phase : uint8_t { idle, entered, leaving };
-  template <class G> Studio check(G &g) {
-    const Studio s = g.look();
-    waiting_ = false;
-    if (phase_ == Phase::idle)
-      return s;
-    const uintptr_t world = g.world();
-    if (world == 0) {
-      waiting_ = true; // The map loads: the repair waits for the new world.
-      return s;
-    }
-    const bool moved = world != world_ || !s.found || (phase_ == Phase::entered && s.state == kIdle);
-    if (moved) {
-      g.hlod();
-      g.scan();
-      phase_ = Phase::idle;
-      ++repairs_;
-    } else if (phase_ == Phase::entered && s.state == kLeaving) {
-      phase_ = Phase::leaving; // SB's own exit ran on the stage.
-    } else if (phase_ == Phase::leaving && s.state != kLeaving) {
-      phase_ = Phase::idle; // The finalizer ran.
-    }
-    return s;
-  }
-  Phase phase_ = Phase::idle;
-  uintptr_t world_ = 0;
-  bool waiting_ = false, faulted_ = false;
-  uint32_t repairs_ = 0;
 };
 
 } // namespace sbo::title

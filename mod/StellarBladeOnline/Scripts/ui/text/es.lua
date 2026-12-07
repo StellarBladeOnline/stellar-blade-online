@@ -622,7 +622,7 @@ return {
         play_about='Jugar carga este personaje y te lleva a su último lugar.',deleted_row='Borrado el',
         until_row='Restaurable hasta',deletion='Borrado',
         deletion_about='Después de esta fecha, %s y todo lo que este personaje tiene en línea se borran para siempre.',
-        del_key='Supr',creator_wait='El creador de personajes aún se está cargando. Se abre solo cuando está listo.',
+        del_key='Supr',no_map='Falta el mapa Online en esta instalación de SBO. Vuelve a instalar SBO con sus recursos.',
         creator_off='El creador de personajes no puede abrirse. UE4SS.log dice por qué.',
         online='En línea',later='El modo en línea llegará en una versión futura de SBO.',
         connecting='Conectando con SBO...',

@@ -605,7 +605,7 @@ return {
         play_about='Spill laster denne figuren og tar deg til det siste stedet dens.',deleted_row='Slettet',
         until_row='Kan gjenopprettes til',deletion='Sletting',
         deletion_about='Etter denne datoen slettes %s og alt figuren eier på nett for godt.',del_key='Del',
-        creator_wait='Figurskaperen lastes fortsatt. Den åpner seg selv når den er klar.',
+        no_map='Online-kartet mangler i denne SBO-installasjonen. Installer SBO på nytt med filene.',
         creator_off='Figurskaperen kan ikke åpne. UE4SS.log sier hvorfor.',
         online='Online',later='Online åpner i en senere versjon av SBO.',
         connecting='Kobler til SBO...',down='SBO-serveren svarer ikke. Solospill er fortsatt åpent.',

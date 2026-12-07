@@ -382,7 +382,8 @@ with tempfile.TemporaryDirectory() as tmp:
                               'world/raids/ui/page',
                               'fight/scaling/commands', 'fight/scaling/scaling',
                               'online/entry/api', 'online/entry/commands', 'online/entry/engine', 'online/entry/entry',
-                              'online/entry/flow', 'online/entry/json', 'online/entry/place', 'online/entry/rules',
+                              'online/entry/flow', 'online/entry/json', 'online/entry/map/data',
+                              'online/entry/map/map', 'online/entry/place', 'online/entry/rules',
                               'online/entry/shell',
                               'online/entry/title/engine', 'online/entry/title/stage', 'online/entry/ui/screen',
                               *(f'{module}/wiring' for module in ('online/partner', 'online/modes/nightop',
@@ -406,7 +407,9 @@ with tempfile.TemporaryDirectory() as tmp:
                 if any(fnmatch(Path(rel).name, bad) for bad in ('sbo-*', '*.sav', 'steam_api*', '*.pak', '*.uasset'))]
     # closet/thumbs.lua's pictures of creators' outfits, in a checkout that a game's mod folder links to, never ship.
     repo = tmp / 'thumbs-checkout'
-    for rel in ('mod/StellarBladeOnline/Scripts/main.lua', 'mod/StellarBladeOnline/closet-thumbs/fit/full.png'):
+    # Nor do the SP files a Lua test run leaves in the checkout's SurvivalProtocol folder.
+    for rel in ('mod/StellarBladeOnline/Scripts/main.lua', 'mod/StellarBladeOnline/closet-thumbs/fit/full.png',
+                'mod/StellarBladeOnline/SurvivalProtocol/crumbs.txt'):
         (repo / rel).parent.mkdir(parents=True, exist_ok=True)
         (repo / rel).write_bytes(b'x')
     saved, install.ROOT = install.ROOT, repo
@@ -623,9 +626,13 @@ with tempfile.TemporaryDirectory() as tmp:
     # each checked against the stamp sbo-assets.lua. RoguelikeMode_P stays out with a log line unless --sp-tables.
     # A file the stamp does not list, a listed file missing or one that differs stops it before the tests. A file
     # already there with the same bytes is left alone; the ones replaced are backed up. --uninstall leaves them.
+    # SP's media and the stamp sit in SP's folder inside SBO's, never in SP's own Mods/RoguelikeMode.
+    SP = 'SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/'
+    ICON = SP + 'Icons/sp_icon_1.png'
+    assert install.SP_STAMP == SP + 'sbo-assets.lua'
     tables = {f'{install.SP_TABLES}{ext}': f'tables {ext}'.encode() for ext in ('pak', 'ucas', 'utoc')}
     assets = {'SB/Content/Paks/~mods/SurvivalProtocolAudio/zSBO_SPAudio_P.pak': b'audio',
-              'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/Icons/sp_icon_1.png': b'icon', **tables}
+              ICON: b'icon', **tables}
 
     def stamped(root, files):
         put(root, files)
@@ -663,7 +670,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert main2('--sp-assets', str(spsrc), '--uninstall')[0] == 2
     assert main2('--sp-tables')[0] == 2
     old_save = game2 / 'SB/Content/Paks/~mods/SurvivalProtocolOutfits/survival_protocol_outfits.dekcns.json'
-    put(game2, {'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/Icons/sp_icon_1.png': b'old icon',
+    put(game2, {ICON: b'old icon',
                 old_save.relative_to(game2).as_posix(): b'player'})
     saved = install.subprocess, install.sanitizers, install.version, install.package
     try:
@@ -674,13 +681,13 @@ with tempfile.TemporaryDirectory() as tmp:
         assert code is None and out.startswith(install.SP_LEFT_OUT + '\n') and out.endswith(
             f'Dry run: would back up 1 SP asset files first\nDry run: would install 3 SP asset files into {game2} '
             '(0 already there)\n'), out
-        assert (game2 / 'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/Icons/sp_icon_1.png').read_bytes() == b'old icon'
+        assert (game2 / ICON).read_bytes() == b'old icon'
         old = set(backups())
         code, out = main2('--sp-assets', str(spsrc))
         assert code is None and out.endswith(f'Installed 3 SP asset files into {game2} (0 already there)\n'), out
         new = sorted(set(backups()) - old)
         assert [files_of(b / 'SP') for b in new] == [
-            {'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/Icons/sp_icon_1.png': b'old icon'}]
+            {ICON: b'old icon'}]
         for rel, data in {**no_tables, install.SP_STAMP: stamp}.items(): assert (game2 / rel).read_bytes() == data, rel
         assert not [rel for rel in tables if (game2 / rel).exists()], 'RoguelikeMode_P only with --sp-tables'
         assert old_save.read_bytes() == b'player', "the player's outfit list stays"
@@ -691,17 +698,44 @@ with tempfile.TemporaryDirectory() as tmp:
         assert not [b for b in set(backups()) - old if (b / 'SP').exists()], 'no SP file replaced: no SP backup'
         for rel, data in tables.items(): assert (game2 / rel).read_bytes() == data, rel
     finally: install.subprocess, install.sanitizers, install.version, install.package = saved
+    # --uninstall keeps SP's folder (the player's progress and SP's media) and says so. The rest of SBO's folder goes.
+    put(game2, {SP + 'progress.txt': b'tier=3\n'})
+    sp_dir = game2 / SP
+    before = files_of(sp_dir)
+    code, out = main2('--uninstall', '--dry-run')
+    assert code is None and f'Dry run: would keep {sp_dir}\n' in out and files_of(sp_dir) == before, out
+    assert (target2 / install.MANIFEST).is_file()
+    old = set(backups())
     code, out = main2('--uninstall')
-    assert code is None and (game2 / install.SP_STAMP).is_file(), '--uninstall leaves the SP assets'
+    kept = (f"Removed everything in {target2} except SurvivalProtocol\n"
+            f"Kept {sp_dir}: Survival Protocol's progress, icons and backgrounds\n")
+    assert code is None and kept in out, out
+    assert (game2 / install.SP_STAMP).is_file(), '--uninstall leaves the SP assets'
+    assert files_of(sp_dir) == before and [p.name for p in target2.iterdir()] == ['SurvivalProtocol']
+    new, = set(backups()) - old
+    assert files_of(new / 'StellarBladeOnline') and not (new / 'StellarBladeOnline/SurvivalProtocol').exists()
+    # An install never removes a file under SP's folder, even one an older manifest listed.
+    (target2 / install.MANIFEST).write_text('SurvivalProtocol/progress.txt\nold.lua\n', encoding='utf-8')
+    (target2 / 'old.lua').write_bytes(b'old')
+    assert list(install.stale(target2, {})) == [target2 / 'old.lua']
+    for path in (target2 / install.MANIFEST, target2 / 'old.lua'): path.unlink()
 
-    # 19e. --sp-pak: SP's condition pak (its 39 condition assets, named RoguelikeMode_P) from a folder outside git into
-    # ~mods, only with the bytes SP_PAK_SHA256 pins; a missing file or other bytes stop it before the tests. Never with
-    # --zip, --uninstall or --sp-tables (the old 14-table pak of the same name). The pak it replaces is backed up.
+    # 19e. --sp-pak: SP's condition pak zSBO_SPConditions_P (its 39 condition assets) from a folder outside git into
+    # ~mods/SurvivalProtocolConditions, only with the bytes SP_PAK_SHA256 pins; a missing file or other bytes stop it
+    # before the tests. Never with --zip, --uninstall or --sp-tables. The pak it replaces is backed up. The
+    # condition-only RoguelikeMode_P an older --sp-pak installed (all three files with SP_OLD_PAK_SHA256's bytes) is
+    # backed up and removed. Any other RoguelikeMode_P (19c's 14-table one, or the stub .pak alone) stays, reported.
     cond = {name: f'condition {name}'.encode() for name in install.SP_PAK}
+    old_cond = {name: f'old condition {name}'.encode() for name in install.SP_OLD_PAK_SHA256}
     cond_src = tmp / 'sp-pak'
+    cond_dir = lobby2 / install.SP_PAK_DIR
+    assert install.SP_PAK_DIR == 'SurvivalProtocolConditions'
     put(cond_src, cond)
-    pinned = install.SP_PAK_SHA256
+    pinned, old_pinned = install.SP_PAK_SHA256, install.SP_OLD_PAK_SHA256
     install.SP_PAK_SHA256 = {name: hashlib.sha256(data).hexdigest() for name, data in cond.items()}
+    install.SP_OLD_PAK_SHA256 = {name: hashlib.sha256(data).hexdigest() for name, data in old_cond.items()}
+    kept = install.SP_OLD_KEPT.format(lobby2) + '\n'
+    assert kept.startswith("SP's old tables pak RoguelikeMode_P is in ~mods: set it aside"), kept
     saved = install.subprocess, install.sanitizers, install.version, install.package
     try:
         install.subprocess = types.SimpleNamespace(run=tests_ran)
@@ -709,27 +743,49 @@ with tempfile.TemporaryDirectory() as tmp:
         assert main2('--sp-pak', str(cond_src), '--uninstall')[0] == 2
         assert main2('--sp-pak', str(cond_src), '--sp-assets', str(spsrc), '--sp-tables')[0] == 2
         assert main2('--sp-pak', str(tmp / 'empty')) == (f'No {", ".join(install.SP_PAK)} in {tmp / "empty"}', '')
-        (cond_src / 'RoguelikeMode_P.ucas').write_bytes(b'14 full tables')
-        assert main2('--sp-pak', str(cond_src)) == (f'{cond_src / "RoguelikeMode_P.ucas"} is not the SP condition pak '
-                                                    'this SBO knows (its sha256 differs from SP_PAK_SHA256)', '')
+        (cond_src / 'zSBO_SPConditions_P.ucas').write_bytes(b'14 full tables')
+        assert main2('--sp-pak', str(cond_src)) == (f'{cond_src / "zSBO_SPConditions_P.ucas"} is not the SP condition '
+                                                    'pak this SBO knows (its sha256 differs from SP_PAK_SHA256)', '')
         put(cond_src, cond)
         install.subprocess = types.SimpleNamespace(run=lambda *args, **kwargs: None, DEVNULL=None)
         install.sanitizers, install.version = (lambda: []), (lambda: 'v')
         install.package = lambda ver, dll, local: {'enabled.txt': b''}
-        before = {name: (lobby2 / name).read_bytes() for name in install.SP_PAK}  # 19c's old 14-table pak.
+        olds = list(install.SP_OLD_PAK_SHA256)
+        tables_before = {name: (lobby2 / name).read_bytes() for name in olds}  # 19c's old 14-table pak.
         code, out = main2('--sp-pak', str(cond_src), '--dry-run')
-        assert code is None and out.endswith(f'Dry run: would back up 3 pak files first\n'
-                                             f'Dry run: would install 3 pak files into {lobby2}\n'), out
-        assert {name: (lobby2 / name).read_bytes() for name in install.SP_PAK} == before
+        assert code is None and out.endswith(f'Dry run: would install 3 pak files into {cond_dir}\n' + kept), out
+        assert not cond_dir.exists()
         old = set(backups())
         code, out = main2('--sp-pak', str(cond_src))
-        assert code is None and out.endswith(f'Installed 3 pak files into {lobby2}\n'), out
-        assert {name: (lobby2 / name).read_bytes() for name in install.SP_PAK} == cond
-        assert any(files_of(b / 'Paks') == before for b in set(backups()) - old), 'the old pak is backed up'
+        assert code is None and out.endswith(f'Installed 3 pak files into {cond_dir}\n' + kept), out
+        assert files_of(cond_dir) == cond and set(backups()) == old, 'nothing replaced: no backup'
+        assert {name: (lobby2 / name).read_bytes() for name in olds} == tables_before, "SP's tables pak stays"
+        # The stub .pak alone with the old pin's bytes is not SBO's condition pak: it stays too.
+        for name in olds[1:]: (lobby2 / name).unlink()
+        put(lobby2, {olds[0]: old_cond[olds[0]]})
+        code, out = main2('--sp-pak', str(cond_src))
+        assert code is None and out.endswith(kept) and (lobby2 / olds[0]).read_bytes() == old_cond[olds[0]], out
+        # An older --sp-pak's condition-only RoguelikeMode_P: backed up and removed. The new pak's copy is backed up.
+        put(lobby2, old_cond)
+        code, out = main2('--sp-pak', str(cond_src), '--dry-run')
+        assert code is None and out.endswith(f'Dry run: would back up 3 pak files first\n'
+                                             f'Dry run: would install 3 pak files into {cond_dir}\n'
+                                             f'Dry run: would back up 3 pak files into {install.BACKUPS} and remove '
+                                             f'them from {lobby2}\n'), out
+        assert {name: (lobby2 / name).read_bytes() for name in olds} == old_cond
+        old = set(backups())
+        code, out = main2('--sp-pak', str(cond_src))
+        assert code is None and out.endswith(''.join(f'Removed {lobby2 / name}\n' for name in olds)), out
+        assert not [name for name in olds if (lobby2 / name).exists()] and files_of(cond_dir) == cond
+        assert any(files_of(b / 'Paks') == old_cond for b in set(backups()) - old), 'the old pak is backed up'
+        assert any(files_of(b / 'Paks') == cond for b in set(backups()) - old), 'the replaced new pak is backed up'
+        put(lobby2, tables_before)  # 19c's state again for the parts after this one.
     finally:
         install.subprocess, install.sanitizers, install.version, install.package = saved
-        install.SP_PAK_SHA256 = pinned
+        install.SP_PAK_SHA256, install.SP_OLD_PAK_SHA256 = pinned, old_pinned
     assert set(pinned) == set(install.SP_PAK) and all(len(h) == 64 for h in pinned.values())
+    assert set(old_pinned) == {f'RoguelikeMode_P.{ext}' for ext in ('pak', 'ucas', 'utoc')}
+    assert all(len(h) == 64 for h in old_pinned.values())
 
     # 19d. sp_source unpacks pack.py's archive into build/sp-assets (a real 7-Zip, where one is installed).
     if not shutil.which(install.SEVENZIP):

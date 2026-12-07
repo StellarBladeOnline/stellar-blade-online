@@ -921,6 +921,16 @@ int main() {
   assert(parse_request("saves online Matrix_XI 4\r\n").command == Command::saves &&
          parse_request("saves online Matrix_XI 4").slot == 15 && parse_request("saves online F02 2").slot == 5);
   assert(parse_request("saves online off").saves == SavesAsk::online_off);
+  // saves online play: the Online map zone's FName index, 1 to 2^32-1.
+  assert(parse_request("saves online play 77").saves == SavesAsk::online_play &&
+         parse_request("saves online play 77").index == 77 && parse_request("saves online play 77").command == Command::saves);
+  // saves online back: the same index, SB's return to the title.
+  assert(parse_request("saves online back 77").saves == SavesAsk::online_back &&
+         parse_request("saves online back 77").index == 77);
+  for (const char *bad : {"saves online play", "saves online play 0", "saves online play 4294967296",
+                          "saves online play x", "saves online play 7 8", "saves online back", "saves online back 0",
+                          "saves online home 7"})
+    assert(parse_request(bad).command == Command::none);
   for (const char *bad : {"saves online", "saves online B07", "saves online B07 5", "saves online E04 1",
                           "saves online B07 1 2", "saves online of"})
     assert(parse_request(bad).command == Command::none && parse_request(bad).saves == SavesAsk::none);
@@ -1980,7 +1990,7 @@ int main() {
   assert(mi.command == Command::rows && mi.batch == 10 && mi.tables == li.tables);
   const Request lo = parse_request(mxlower({words[31], words[28], words[27], words[25], words[16]}));
   assert(lo.command == Command::rows && lo.batch == 11 && lo.tables[31] == 0x1f4a2b3c1f00ull &&
-         lo.tables[16] == 0x1f4a2b3c1000ull && lo.tables[0] == 0 && kRowWordCount == 26);
+         lo.tables[16] == 0x1f4a2b3c1000ull && lo.tables[0] == 0 && kRowWordCount == 27);
   const Request na = parse_request(rows("mxnames", {words[15]}));
   assert(na.command == Command::rows && na.batch == 12 && na.tables[15] != 0 && na.tables[16] == 0);
   const Request ly = parse_request(rows("mxlily", {words[32], words[33]}));
@@ -1996,7 +2006,7 @@ int main() {
   // The team shop's batch (16) names its three tables only: ItemTable, ShopTable and ShopItemTable.
   const Request ts = parse_request(rows("teamshop", {words[12], words[17], words[18]}));
   assert(ts.command == Command::rows && ts.batch == 16 && ts.tables[12] != 0 && ts.tables[17] != 0 &&
-         ts.tables[18] != 0 && ts.tables[16] == 0 && kRowWordCount == 26 && !std::strcmp(kRowWords[16], "teamshop"));
+         ts.tables[18] != 0 && ts.tables[16] == 0 && kRowWordCount == 27 && !std::strcmp(kRowWords[16], "teamshop"));
   // Gun mode's rounds batch (17) names its three tables only: ShopTable, ShopItemTable and RewardGroupTable (39).
   const Request nk = parse_request(rows("nikke", {words[17], words[18], words[39]}));
   assert(nk.command == Command::rows && nk.batch == 17 && nk.tables[17] != 0 && nk.tables[18] != 0 &&
@@ -2014,6 +2024,10 @@ int main() {
   const Request s7 = parse_request(rows("sp7", {words[44], words[0]}));
   assert(s7.command == Command::rows && s7.batch == 25 && s7.tables[44] == 0x1f4a2b3c2c00ull &&
          s7.tables[0] == 0x1f4a2b3c0000ull && !std::strcmp(kRowWords[25], "sp7"));
+  // The Online map's batch (26) names its three tables only: ZoneEnvSpawnTable, WorldTable and ZoneTable.
+  const Request om = parse_request(rows("onlinemap", {words[16], words[37], words[38]}));
+  assert(om.command == Command::rows && om.batch == 26 && om.tables[16] != 0 && om.tables[37] != 0 &&
+         om.tables[38] != 0 && om.tables[15] == 0 && !std::strcmp(kRowWords[26], "onlinemap"));
   assert(parse_request(rows("sp8", {words[0]})).command == Command::none &&
          parse_request(rows("sp", {words[0]})).command == Command::none);
   // Survival Protocol's five tables (40 to 44), in rows/rows.h's Table order.

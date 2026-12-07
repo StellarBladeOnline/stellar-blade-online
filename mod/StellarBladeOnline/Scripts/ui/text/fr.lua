@@ -626,7 +626,7 @@ return {
         until_row='Restaurable jusqu\'au',deletion='Suppression',
         deletion_about='Après cette date, %s et tout ce qu\'elle possède en ligne sont effacés pour de bon.',
         del_key='Suppr',
-        creator_wait='Le créateur de personnage se charge encore. Il s\'ouvre tout seul dès qu\'il est prêt.',
+        no_map='La carte Online manque dans cette installation de SBO. Réinstallez SBO avec ses ressources.',
         creator_off='Le créateur de personnage ne peut pas s\'ouvrir. UE4SS.log dit pourquoi.',
         online='En ligne',later='Le mode en ligne arrive dans une prochaine version de SBO.',
         connecting='Connexion au serveur SBO...',down='Le serveur SBO ne répond pas. Le jeu en solo reste ouvert.',

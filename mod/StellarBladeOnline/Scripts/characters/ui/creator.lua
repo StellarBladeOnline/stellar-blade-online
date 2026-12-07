@@ -17,8 +17,9 @@
 -- The guards are functions (o.guards, each answering ok, why): the open refuses on the first that fails, a tick
 -- closes on it. The model holds no stage code: o.show, o.restore and o.leave are the wiring's. An open whose o.show
 -- raises gives the stage EVE back and stays closed.
--- On the title (o.title true: the Online flow's empty slot, on the title stage) Identity holds two fields: the SBO ID,
--- the first time only (open's first_time), checked as above, then the character's name, free, 1 to NAME_BYTES bytes.
+-- In title mode (o.title true: the Online flow's empty slot, on the Online map's stage) Identity holds two fields:
+-- the SBO ID, the first time only (open's first_time), checked as above, then the character's name, free, 1 to
+-- NAME_BYTES bytes.
 -- Up and down move between them, Valider on the ID checks it and moves to the name once it is free, Valider on the
 -- name moves on to Character. Confirm writes no file and makes no server call: it closes and hands o.done the
 -- result {slot, id, name, sbo_id} (sbo_id the checked ID the first time, else nil); the Online flow creates the

@@ -614,7 +614,7 @@ return {
         play_about='Spelen laadt dit personage en brengt je naar de laatste plek ervan.',deleted_row='Verwijderd op',
         until_row='Herstelbaar tot',deletion='Verwijdering',
         deletion_about='Na deze datum worden %s en alles wat dit personage online bezit voorgoed gewist.',del_key='Del',
-        creator_wait='De personage-editor laadt nog. Hij opent vanzelf zodra hij klaar is.',
+        no_map='De Online-kaart ontbreekt in deze SBO-installatie. Installeer SBO opnieuw met zijn assets.',
         creator_off='De personage-editor kan niet openen. UE4SS.log zegt waarom.',
         online='Online',later='Online komt in een latere versie van SBO.',
         connecting='Verbinden met SBO...',down='De SBO-server antwoordt niet. Solo spelen blijft open.',

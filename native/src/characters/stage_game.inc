@@ -120,8 +120,9 @@ sbo::stage::Answer stage_call(StageOp op) {
   return sbo::stage::Answer::off;
 }
 bool stage_holding() { return stage_machine.holding(); }
-// sbo_tick's pass, each kTickMs while the DLL holds the stage: the repair after a map change. After sbo off it also
-// sends the leave once the view switch is done.
+// sbo_tick's pass, each kTickMs while the DLL holds the stage: the repair after a map change. While entered it also
+// asks the HUD hide again (a new HUD widget starts without our key). After sbo off it also sends the leave once the
+// view switch is done.
 void stage_tick() {
   if (!stage_machine.holding())
     return;

@@ -30,7 +30,7 @@
 // the six gears). write() edits its GVAS body and wraps it as the game's writer does (shortcut::wrap: EVAS, 1, three
 // zero bytes, the body, CRC-32 0x1428e15e0's zlib CRC). A new inventory entry is a copy of the template's first entry
 // with its ItemInstance's ItemAlias, ItemCount, ItemChargeCount, SavedGuid and PocketGuid replaced (new GUIDs made
-// from the alias).
+// from the alias). A top-level bEnableSnapShot or SnapShotZoneAlias is dropped, so the camp picks the zone of the load.
 // shortcut: one instance per item with ItemCount = count; gear held twice becomes one instance of count 2. Upgrade when
 // the server keeps instances.
 //
@@ -619,10 +619,15 @@ inline std::string write(const std::string &tmpl, const Data &given, std::string
   }
   done.place = d.at || !d.map.empty() || !d.camp.empty();
 
-  // 6. The body again, the three maps replaced, then the game's wrap and the cleaned-save check.
+  // 6. The body again, the three maps replaced, the snapshot's two tags dropped, then the game's wrap and the
+  // cleaned-save check. The load 0x141cd8230 takes the zone from the camp's env row (PlayerActor's CampEnvSpawnAlias,
+  // parsed to client +0xcc) unless the loaded save's bEnableSnapShot (USBSaveGame +0x8c, SetBitFunc 0x142676c10) is 1:
+  // then SnapShotZoneAlias (+0x90) wins (0x141cd8639). The class constructor 0x14263c350 sets both to 0, so with the
+  // tags gone the camp alone names the zone.
   std::string gvas = b.substr(0, parts.first);
   for (const Tag &t : parts.tags)
-    gvas += &t == strings ? shortcut::retag(b, t, strings_value)
+    gvas += t.name == "bEnableSnapShot" || t.name == "SnapShotZoneAlias" ? std::string()
+            : &t == strings ? shortcut::retag(b, t, strings_value)
             : &t == actors ? shortcut::retag(b, t, actor_value)
             : &t == items  ? shortcut::retag(b, t, item_value)
                            : b.substr(t.start, t.end - t.start);

@@ -55,9 +55,11 @@ constexpr uint64_t kWorld = 0x146ffef08;    // DAT_146ffef08: the world, written
 // from the player's equipment (filter 0: every slot). SB's menu open passes (tag, 0, 0, 0).
 constexpr uint64_t kDress = 0x141cab890;
 // characters' copy of online/lobby/hud_game.inc's kHudVisible: FUN_141fca0f0(const FName *key, bool visible), SB's
-// keyed HUD request. Its handler (0x141e76370) puts the key in or out of the set at HUD widget +0x238 through
-// FUN_14ca33340, whose listener runs only when the set turns empty or non-empty: a key that is not in the set changes
-// nothing, our key never shows the HUD while one of SB's own hides it.
+// keyed HUD request. Each call allocates its event (FUN_141fefad0) and frees it after the dispatch (FUN_141fc9e10).
+// Each HUD class's handler puts the key in or out of its own set through FUN_14ca33340: 0x141e76370 at +0x238, the
+// main gameplay HUD's 0x141e35aa0 at +0x460. The listener runs only when a set turns empty or non-empty: a key that is
+// not in the set changes nothing, a key already in it changes nothing, our key never shows the HUD while one of SB's
+// own hides it. A new HUD's set starts empty (its constructors clear it; read 2026-12-07).
 constexpr uint64_t kHud = 0x141fca0f0;
 constexpr size_t kState = 0x40c;            // int32 on the studio: 2 idle, 0 entered, 1 leaving.
 constexpr size_t kRemain = 0x430;           // int32 RemainSetViewTargetCount: 2 at enter, the view switches at 0.
@@ -135,13 +137,19 @@ public:
     return s.remain > 0 ? Answer::entering : Answer::on;
   }
   // sbo_tick's pass while the DLL holds the stage: the repair. After sbo off it also sends the leave once kRemain is 0.
+  // While entered (no repair waiting, our key not taken out yet) it asks the HUD hide again. SB builds a new HUD
+  // widget after a map load. A new widget's set starts without our key (seen in game on 2026-12-07: a HUD constructed
+  // 350 ms after the enter on the Online map showed over the stage). A key already in the set changes nothing.
   template <class G> void tick(G &g, bool blocked) {
     if (phase_ == Phase::idle || faulted_)
       return;
-    if (blocked)
+    if (blocked) {
       leave(g);
-    else
-      check(g);
+      return;
+    }
+    check(g);
+    if (phase_ == Phase::entered && hidden_ && !foreign_)
+      g.hud(true);
   }
   // The fault latch (stage_game.inc's guard): no game call for the rest of the run, every answer off.
   void fault() { faulted_ = true; }

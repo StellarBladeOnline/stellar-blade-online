@@ -294,6 +294,10 @@ fake_capture={tick=function(on) captured[#captured+1]=on; return true,'Capture 7
     yaw_delta=function() return 0 end,leave_out=function(f) capture_leave_out=f end,
     pose_source=function(f) capture_pose_source=f end}
 capture_look=nil
+-- SP's own scripts (online/modes/sp/legacy/host.lua) stay unloaded in these whole-mod tests, as before SP's folder
+-- moved into SBO's (PR 41): loaded, they would make SurvivalProtocol in the checkout, write SP's crumbs files there and
+-- run SP's title wait. tests/lua/online/modes/sp/legacy holds their own tests.
+package.loaded['online.modes.sp.legacy.host']={start=function() return {frame=function() end,loaded=false,why='tests'} end}
 package.loaded['online.partner.capture']={new=function(publish,looks)
     assert(publish==(native_ok and fake_link.components or nil),'The capture publishes through the link, if any')
     capture_look=looks

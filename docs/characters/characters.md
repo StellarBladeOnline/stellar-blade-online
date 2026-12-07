@@ -60,6 +60,12 @@ sets the character aside until the next `sbo character <id>`. EVE's own body bac
 the character back. A row that keeps the character's own size changes how EVE's clips scale her bones while it is
 worn.
 
+SB's Esc menu shows the worn character on its stage too. Each time SB dresses the stage EVE (the menu opens, a piece
+of equipment changes), the worn character goes on her. EVE comes back on the stage once no character is worn. A suit
+previewed in the Equipment list shows on EVE herself, as equipping it gives: the game then sets the character aside.
+The character comes back on the stage with the suit EVE wears. Under
+a character, EVE's hairpin band and her sword folded in her hair are hidden. The sword shows again in her hand.
+
 ## The character creator
 
 The creator is one screen in SB's menu style with three tabs: Identity, Character and Confirm. It draws over SB's own
@@ -206,7 +212,7 @@ The pick reaches other players in two ways:
 | `mod/StellarBladeOnline/Scripts/characters/ui/creator.lua` | The creator's model: entries, tabs, counts, Select and Back, the guards' run |
 | `mod/StellarBladeOnline/Scripts/characters/ui/creator_view.lua` | The creator's screen in the kit |
 | `mod/StellarBladeOnline/Scripts/characters/arrival.lua` | The first Online arrival and the server's stored character |
-| `mod/StellarBladeOnline/Scripts/characters/wiring.lua` | The guards, the exports `character_creator`, `character_look`, `character_block`, `character_roster` (EVE and the roster's ids and names, for the title's Online flow) and `character_take` (the character of the slot played from the title, worn after the load), the tick and stop |
+| `mod/StellarBladeOnline/Scripts/characters/wiring.lua` | The guards, the exports `character_creator`, `character_look`, `character_block`, `character_roster` (EVE and the roster's ids and names, for the title's Online flow) `character_take` (the character of the slot played from the title, worn after the load), `character_title` (the title's Online flow's stage calls) and `character_frame` (EVE's sword hidden in her hair under a row, run by main/frame.lua each frame), the tick and stop |
 | `native/src/characters/stage.h` | The stage's enter and leave as a state machine, tested on the host |
 | `native/src/characters/stage_game.inc` | The game calls behind the stage's fault guard |
 | `native/src/characters/stage_worker.inc` | The stage's log lines |

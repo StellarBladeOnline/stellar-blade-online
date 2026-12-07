@@ -749,7 +749,7 @@ return {
         play_about='Play loads this character and takes you to its last place.',deleted_row='Deleted on',
         until_row='Restorable until',deletion='Deletion',
         deletion_about='After this date, %s and everything this character owns online are erased for good.',
-        del_key='Del',creator_wait='The character creator is still loading. It opens by itself once it is in.',
+        del_key='Del',no_map='The Online map is missing from this SBO install. Install SBO again with its assets.',
         creator_off='The character creator cannot open. UE4SS.log says why.',
         online='Online',later='Online opens in a later build of SBO.',
         connecting='Connecting to the SBO server...',down='The SBO server does not answer. Solo play is open.',

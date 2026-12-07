@@ -2,10 +2,13 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/legacy/host.lua with the real legacy main.lua and fake UE4SS functions, in a temporary Mods folder:
--- _G keeps its keys and UE4SS functions; SP's folder is RoguelikeMode; SP's files come from legacy/ and never from
--- RoguelikeMode\Scripts; SP's timer runs from frame() and not while off; every callback handed to UE4SS through the
--- env stops at off; mods.txt with RoguelikeMode : 1, enabled.txt or no RoguelikeMode folder loads nothing; spnet.lua
--- is a stand-in that is never available, so SP's co-op runs on sbonet.lua with SBO installed.
+-- _G keeps its keys and UE4SS functions; SP's folder is StellarBladeOnline\SurvivalProtocol, made when missing; SP's
+-- files come from legacy/ and never from a Scripts folder of SP; SP's timer runs from frame() and not while off; every
+-- callback handed to UE4SS through the env stops at off; SP's NotifyOnNewObject watches never reach UE4SS and are
+-- polled from frame() on the game thread while SP's run is on; mods.txt with RoguelikeMode : 1 or enabled.txt in
+-- RoguelikeMode loads nothing; spnet.lua is a stand-in that is never available, so SP's co-op runs on sbonet.lua with
+-- SBO installed. main.lua finds UE4SS.log from Mods\RoguelikeMode and from Mods\StellarBladeOnline\SurvivalProtocol.
+-- The player's files of the old Mods\RoguelikeMode are copied in once before SP loads (Host.carry).
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local say=print
 local SEP=package.config:sub(1,1)
@@ -20,22 +23,22 @@ local function write(path,text)
     f:write(text)
     f:close()
 end
--- A Mods folder with mods.txt and RoguelikeMode\Scripts holding a decoy of each SP file that raises when it runs.
--- Gives SBO's folder (o.folder) and SP's.
+-- A Mods folder with mods.txt, the installed SP's old folder RoguelikeMode and SP's folder
+-- StellarBladeOnline\SurvivalProtocol (not made when has_sp is false). The Scripts folder of each holds a decoy of each
+-- SP file that raises when it runs. Gives SBO's folder (o.folder), SP's and the old one.
 local function mods(line,has_sp)
     local root=os.tmpname()
     os.remove(root)
-    local sp=root..SEP..'RoguelikeMode'
-    if has_sp~=false then
-        mkdir(sp..SEP..'Scripts')
+    local old=root..SEP..'RoguelikeMode'
+    local sp=root..SEP..'StellarBladeOnline'..SEP..'SurvivalProtocol'
+    for _,at in ipairs(has_sp~=false and {old,sp} or {old}) do
+        mkdir(at..SEP..'Scripts')
         for _,name in ipairs(NAMES) do
-            write(sp..SEP..'Scripts'..SEP..name..'.lua',"error('read from RoguelikeMode\\\\Scripts')")
+            write(at..SEP..'Scripts'..SEP..name..'.lua',"error('read from SP\\\\Scripts')")
         end
-    else
-        mkdir(root)
     end
     write(root..SEP..'mods.txt','Keybinds : 1\n'..line..'\nBPModLoaderMod : 1\n')
-    return root..SEP..'StellarBladeOnline',sp
+    return root..SEP..'StellarBladeOnline',sp,old
 end
 
 -- Every path io.open and loadfile are asked for.
@@ -70,14 +73,23 @@ math.randomseed=function() reseeded=reseeded+1 end
 
 local Host=require('online.modes.sp.legacy.host')
 local off=false
-local function start(folder)
+-- The player controller: IsInputKeyDown reads pressed (Unreal key names).
+local pressed={}
+local test_pc={IsValid=function() return true end,IsInputKeyDown=function(_,k) return pressed[k.KeyName]==true end}
+local function start(folder,extra)
     local logs={}
-    local legacy=Host.start({folder=folder,off=function() return off end,log=function(m) logs[#logs+1]=m end})
+    local o={folder=folder,off=function() return off end,log=function(m) logs[#logs+1]=m end,
+        controller=function() return test_pc end}
+    for k,v in pairs(extra or {}) do o[k]=v end
+    local legacy=Host.start(o)
     return legacy,logs
 end
-local function from_sp_scripts(sp)
-    for _,p in ipairs(opened) do
-        if p:sub(1,#sp+8)==sp..'\\Scripts' or p:sub(1,#sp+8)==sp..'/Scripts' then return p end
+-- The first path opened in the Scripts folder of one of the folders given; nil when none was.
+local function from_sp_scripts(...)
+    for _,sp in ipairs({...}) do
+        for _,p in ipairs(opened) do
+            if p:sub(1,#sp+8)==sp..'\\Scripts' or p:sub(1,#sp+8)==sp..'/Scripts' then return p end
+        end
     end
     return nil
 end
@@ -85,7 +97,7 @@ end
 -- a. _G as before: the same keys, the same UE4SS functions.
 local before={}
 for k,v in pairs(_G) do before[k]=v end
-local folder,sp=mods('RoguelikeMode : 0')
+local folder,sp,old_sp=mods('RoguelikeMode : 0')
 local legacy,logs=start(folder)
 for k,v in pairs(_G) do assert(before[k]==v,'_G.'..tostring(k)..' is new or changed') end
 for k in pairs(before) do assert(rawget(_G,k)~=nil,'_G.'..tostring(k)..' is gone') end
@@ -95,7 +107,8 @@ for _,name in ipairs({'RegisterHook','NotifyOnNewObject','RegisterKeyBind','Exec
     assert(rawget(legacy.env,name)~=nil and legacy.env[name]~=_G[name],name..' not SP\'s own in its env')
 end
 
--- b. The whole legacy main.lua ran; SP's folder is RoguelikeMode; its siblings came from legacy/.
+-- b. The whole legacy main.lua ran; SP's folder is StellarBladeOnline\SurvivalProtocol; its siblings came from legacy/.
+-- The old folder holds none of the player's files: no carry line.
 assert(legacy.loaded==true and legacy.why==nil,tostring(legacy.why))
 local env=legacy.env
 assert(env.RL_MOD_DIR==sp,'RL_MOD_DIR '..tostring(env.RL_MOD_DIR)..' is not '..sp)
@@ -104,10 +117,12 @@ assert(env.rlBossHpHoldTick~=nil,'main.lua stopped before its end')
 assert(type(env.RL_SBO)=='table' and type(env.RL_AUDIO)=='table','sbo.lua or spaudio.lua not loaded')
 assert(type(env.modIcon)=='function','announcer.lua not loaded in the env')
 assert(env.RL_TIMER_MODE:find('every frame',1,true),env.RL_TIMER_MODE)
-assert(not from_sp_scripts(sp),'read from RoguelikeMode\\Scripts: '..tostring(from_sp_scripts(sp)))
-for _,line in ipairs(printed) do assert(not line:find('read from RoguelikeMode',1,true),line) end
+assert(not from_sp_scripts(sp,old_sp),'read from a Scripts folder of SP: '..tostring(from_sp_scripts(sp,old_sp)))
+for _,line in ipairs(printed) do assert(not line:find('read from SP',1,true),line) end
 assert(reseeded==0,'SP reseeded SBO\'s random numbers')
 assert(#raw==0,'SP handed '..#raw..' callbacks to UE4SS\'s own timers')
+assert(#news==0,'SP handed '..#news..' new-object callbacks to UE4SS')
+assert(#binds==0,'SP handed '..#binds..' key binds to UE4SS')
 assert(#logs==1 and logs[1]:find('loaded',1,true),table.concat(logs,' | '))
 
 -- c. A timer SP queues runs at the next frame(), not while off.
@@ -135,9 +150,6 @@ local reached={}
 local function spy(name) return function() reached[name]=(reached[name] or 0)+1 end end
 local first=#hooks+1
 env.RegisterHook('/Script/Engine.Actor:Test',spy('pre'),spy('post'))
-local new=#news+1
-env.NotifyOnNewObject('/Script/Engine.Actor',spy('new'))
-local bind=#binds+1
 env.RegisterKeyBind(Key.F12,spy('key'))
 env.RegisterKeyBind(Key.F11,{ModifierKey.CONTROL},spy('key with modifiers'))
 local map=#maps+1
@@ -146,9 +158,11 @@ env.RegisterLoadMapPostHook(spy('map post'))
 local function fire()
     hooks[first][2]()
     hooks[first][3]()
-    news[new][2]({})
-    binds[bind][2]()
-    binds[bind+1][2]()
+    pressed={F12=true}
+    legacy.frame()
+    pressed={LeftControl=true,F11=true}
+    legacy.frame()
+    pressed={}
     maps[map]()
     maps[map+1]()
     legacy.frame()
@@ -157,15 +171,45 @@ fire()
 assert(next(reached)==nil,'reached while off: '..tostring(next(reached)))
 off=false
 fire()
-for _,name in ipairs({'pre','post','new','key','key with modifiers','map pre','map post'}) do
+for _,name in ipairs({'pre','post','key','key with modifiers','map pre','map post'}) do
     assert(reached[name]==1,name..' reached '..tostring(reached[name])..' times once on')
 end
 
--- e. The installed SP on, or no SP folder: nothing loads, one line, frame() does nothing.
+-- d2. SP's key binds are read on the game thread (frame()): once at the press, held or not; only with exactly the
+-- bind's modifiers; none without a controller; a key with no Unreal name is refused with a line.
+local kp,kp_logs=start((mods('RoguelikeMode : 0')))
+local hits={}
+kp.env.RegisterKeyBind(Key.SPACE,function() hits[#hits+1]='space' end)
+kp.env.RegisterKeyBind(Key.K,{ModifierKey.CONTROL},function() hits[#hits+1]='ctrl k' end)
+kp.env.RegisterKeyBind(Key.NUM_LOCK,function() hits[#hits+1]='num lock' end)
+local function frames(keys,n) pressed=keys for _=1,n do kp.frame() end end
+frames({SpaceBar=true},3)
+frames({},1)
+frames({SpaceBar=true},1)
+frames({SpaceBar=true,LeftShift=true},1)
+frames({K=true},2)
+frames({K=true,RightControl=true},2)
+frames({K=true,RightControl=true,LeftAlt=true},1)
+frames({},1)
+assert(table.concat(hits,' ')=='space space ctrl k','key binds fired as '..table.concat(hits,' '))
+local refused=0
+for _,l in ipairs(kp_logs) do if l:find('key bind NUM_LOCK is not kept',1,true) then refused=refused+1 end end
+assert(refused==1,'NUM_LOCK was not refused once: '..table.concat(kp_logs,' | '))
+local pc_was=test_pc
+test_pc=nil
+hits={}
+frames({SpaceBar=true},2)
+test_pc=pc_was
+assert(#hits==0,'a key fired with no controller')
+assert(#binds==0,'a key bind went to UE4SS')
+pressed={}
+
+-- e. The installed SP on (RoguelikeMode : 1 in mods.txt or enabled.txt in RoguelikeMode): nothing loads, one line,
+-- frame() does nothing.
 for _,case in ipairs({{'RoguelikeMode : 1','RoguelikeMode : 0'},{'RoguelikeMode:1','RoguelikeMode : 0'},
-    {'RoguelikeMode : 0','RoguelikeMode : 0',true},{'RoguelikeMode : 0','RoguelikeMode',nil,false}}) do
-    local f,s=mods(case[1],case[4])
-    if case[3] then write(s..SEP..'enabled.txt','') end
+    {'RoguelikeMode : 0','RoguelikeMode : 0',true}}) do
+    local f,_,o=mods(case[1])
+    if case[3] then write(o..SEP..'enabled.txt','') end
     local counts={#hooks,#news,#binds,#maps}
     local l,said=start(f)
     assert(l.loaded==false and l.why,'loaded with '..case[1])
@@ -174,9 +218,18 @@ for _,case in ipairs({{'RoguelikeMode : 1','RoguelikeMode : 0'},{'RoguelikeMode:
     assert(#hooks==counts[1] and #news==counts[2] and #binds==counts[3] and #maps==counts[4],
         'registered with '..case[1])
 end
+-- No SP folder: it is made and SP loads from it.
+local made_folder,made_sp=mods('RoguelikeMode : 0',false)
+assert(not os.rename(made_sp,made_sp),'SP\'s folder is there')
+local made=start(made_folder)
+assert(made.loaded==true,'not loaded without SP\'s folder: '..tostring(made.why))
+-- Code 13: SP keeps a file in its folder open.
+local there,_,code=os.rename(made_sp,made_sp)
+assert(there or code==13,made_sp..' not made')
+assert(made.env.RL_MOD_DIR==made_sp,'RL_MOD_DIR '..tostring(made.env.RL_MOD_DIR)..' is not '..made_sp)
 
 -- f. spnet.lua is not shipped: SP's dofile and require of it give a stand-in whose net is never available, so
--- coopmenu.lua goes on and sets SP's co-op up; nothing came from RoguelikeMode\Scripts.
+-- coopmenu.lua goes on and sets SP's co-op up; nothing came from a Scripts folder of SP.
 for _,N in ipairs({env.dofile(sp..'\\Scripts\\spnet.lua'),env.require('spnet')}) do
     local net=N.new({dir=sp,log=function() end})
     assert(net.available()==false and tostring(net.why):find('spnet.lua is not shipped in SBO',1,true),tostring(net.why))
@@ -184,28 +237,46 @@ for _,N in ipairs({env.dofile(sp..'\\Scripts\\spnet.lua'),env.require('spnet')})
     net.cmd('host public')
 end
 assert(env.rlCoop~=nil and env.rlCoopSbo==false,'SP\'s coop not set up without SBO')
-assert(not from_sp_scripts(sp),'read from RoguelikeMode\\Scripts: '..tostring(from_sp_scripts(sp)))
+assert(not from_sp_scripts(sp,old_sp),'read from a Scripts folder of SP: '..tostring(from_sp_scripts(sp,old_sp)))
 
 -- g. With SBO installed (StellarBladeOnline.dll and StellarBladeOnline : 1), SP's co-op runs on sbonet.lua over SBO's
 -- link.
 local sbo_folder=mods('RoguelikeMode : 0\nStellarBladeOnline : 1')
-mkdir(sbo_folder)
 write(sbo_folder..SEP..'StellarBladeOnline.dll','')
 local sbo_legacy=start(sbo_folder)
 assert(sbo_legacy.loaded==true,tostring(sbo_legacy.why))
 assert(sbo_legacy.env.rlCoopSbo==true and sbo_legacy.env.rlCoop~=nil,'SP\'s coop is not on sbonet.lua with SBO')
 
 -- h. On Windows os.rename(dir,dir) fails with code 13 while a file in SP's folder is open (SP's announcer helper
--- plays its music from there across a Lua reload): the folder is there and SP loads.
+-- plays its music from there across a Lua reload): the folder is there, it is not made again and SP loads.
 local busy_folder,busy_sp=mods('RoguelikeMode : 0')
-local rename=os.rename
+local rename,execute=os.rename,os.execute
+local made_again=0
 os.rename=function(a,b)
     if a==busy_sp then return nil,busy_sp..': Permission denied',13 end
     return rename(a,b)
 end
+os.execute=function(...) made_again=made_again+1 return execute(...) end
 local busy=start(busy_folder)
-os.rename=rename
+os.rename,os.execute=rename,execute
 assert(busy.loaded==true,'not loaded with a file open in SP\'s folder: '..tostring(busy.why))
+assert(made_again==0,'SP\'s folder made again while a file in it is open')
+
+-- h2. The platform picks the mkdir command, not the separator of the script path: a newer UE4SS gives that path with
+-- '/' on Windows too. cmd.exe gets the folder with '\' in double quotes. Nothing is made here (os.execute stubbed).
+local config=package.config
+local commands={}
+os.rename=function() return nil,'missing',2 end
+os.execute=function(c) commands[#commands+1]=c end
+for _,platform in ipairs({'\\\n;\n?\n!\n-\n','/\n;\n?\n!\n-\n'}) do
+    package.config=platform
+    local made=start('C:/Games/Mods/StellarBladeOnline')
+    assert(made.loaded==false and made.why:find('could not be made',1,true),tostring(made.why))
+end
+package.config,os.rename,os.execute=config,rename,execute
+assert(#commands==2 and commands[1]=='mkdir "C:\\Games\\Mods\\StellarBladeOnline\\SurvivalProtocol" 2>nul'
+    and commands[2]=="mkdir -p 'C:/Games/Mods/StellarBladeOnline/SurvivalProtocol'",
+    'mkdir commands: '..table.concat(commands,' | '))
 
 -- i. mods.txt saved with a UTF-8 BOM and RoguelikeMode : 1 on its first line: nothing loads.
 local bom_folder=mods('')
@@ -222,21 +293,116 @@ legacy.frame()
 legacy.frame()
 assert(table.concat(order,' ')=='a b b','loops ran as '..table.concat(order,' '))
 
--- k. SP's UE4SS 1.3 thread gate stays as UE4SS gives it: on "Stellar Blade UE4SS 1.3" a new object made off the game
--- thread does not reach SP, as with SP alone. SBO UE4SS v4 queues such constructions and runs them later on the game
--- thread, where IsInGameThread says true: they reach SP.
-local game_thread=false
-IsInGameThread=function() return game_thread end
-local alone=start((mods('RoguelikeMode : 0')))
-assert(alone.loaded==true,tostring(alone.why))
-local got=0
-alone.env.NotifyOnNewObject('/Script/Engine.Actor',function() got=got+1 end)
-news[#news][2]({})
-assert(got==0,'an off-thread new object reached SP on UE4SS 1.3')
-game_thread=true
-news[#news][2]({})
-IsInGameThread=nil
-assert(got==1,'a new object on the game thread reached SP '..got..' times')
+-- k. SP's new-object watches inside SBO: nothing goes to UE4SS (its callbacks ran on the loader thread in SBO's Lua
+-- state); frame() lists each polled class's actors while SP's run is on and hands SP each one it has not seen. A class
+-- that is not polled is refused with a line. The first list of a run with no map load since the run was off only sets
+-- the seen list; after a map load every actor is new. A callback's error is logged and the others still run.
+local lists,listed={},{}
+local function actor(n) return {GetAddress=function() return n end,n=n} end
+local function seq(n)
+    return {SequencePlayer={IsValid=function() return true end,GetAddress=function() return n end,n=n}}
+end
+local polled,poll_logs=start((mods('RoguelikeMode : 0')),{actors=function(class,name)
+    listed[#listed+1]=name
+    return lists[class]
+end})
+assert(polled.loaded==true,tostring(polled.why))
+local pe=polled.env
+local news_before=#news
+local got={}
+local function watch(class,tag)
+    pe.NotifyOnNewObject(class,function(obj)
+        got[#got+1]=tag..obj.n
+        if obj.n==99 then error('boom') end
+    end)
+end
+-- SP's own three watches (main.lua's) stay in the list; these are the test's own, on the same classes. SP's callbacks
+-- return at once here: its run is over (rlRunOver).
+watch('/Script/SB.SBCharacter','c')
+watch('/Script/MovieScene.MovieSceneSequencePlayer','s')
+pe.NotifyOnNewObject('/Script/Engine.Actor',function() got[#got+1]='actor' end)
+assert(#news==news_before,'a watch went to UE4SS')
+local refused=0
+for _,l in ipairs(poll_logs) do if l:find('/Script/Engine.Actor is not kept',1,true) then refused=refused+1 end end
+assert(refused==1,'the unpolled class was not refused once: '..table.concat(poll_logs,' | '))
+pe.rlRunOver=true
+lists['/Script/SB.SBCharacter']={actor(1),actor(2)}
+lists['/Script/LevelSequence.LevelSequenceActor']={seq(10)}
+pe.rlLoadCount,pe.rlRunActive=5,false
+polled.frame()
+assert(#listed==0,'listed while the run is off')
+pe.rlRunActive=true -- On with no map load: what is there only sets the seen list.
+polled.frame()
+assert(#got==0,'actors already there reached SP: '..table.concat(got,' '))
+lists['/Script/SB.SBCharacter']={actor(1),actor(2),actor(3)}
+polled.frame()
+assert(table.concat(got,' ')=='c3','a new actor reached SP as '..table.concat(got,' '))
+polled.frame()
+assert(#got==1,'the same actor reached SP twice')
+pe.rlLoadCount=6 -- A map load: every actor is new.
+lists['/Script/SB.SBCharacter']={actor(1),actor(99),actor(4)}
+lists['/Script/LevelSequence.LevelSequenceActor']={seq(11),{SequencePlayer=nil}}
+polled.frame()
+assert(table.concat(got,' ')=='c3 c1 c99 c4 s11','after a map load: '..table.concat(got,' '))
+local errs=0
+for _,l in ipairs(poll_logs) do
+    if l:find("SP's new SBCharacter callback",1,true) and l:find('boom',1,true) then errs=errs+1 end
+end
+assert(errs==1,'a callback error was not logged once: '..table.concat(poll_logs,' | '))
+-- Off, then on after a map load: the run map's actors were all built while the run was on.
+pe.rlRunActive=false
+polled.frame()
+pe.rlLoadCount,pe.rlRunActive=7,true
+got={}
+lists['/Script/SB.SBCharacter']={actor(5)}
+lists['/Script/LevelSequence.LevelSequenceActor']={}
+polled.frame()
+assert(table.concat(got,' ')=='c5','the run map\'s actors: '..table.concat(got,' '))
+-- sbo off: nothing listed.
+local n_listed=#listed
+off=true
+polled.frame()
+off=false
+assert(#listed==n_listed,'listed while off')
+-- A new actor at the address of one destroyed since the last poll: its name differs, so it is new.
+local function named(n,name)
+    return {GetAddress=function() return n end,GetFName=function() return {ToString=function() return name end} end,n=n}
+end
+got={}
+lists['/Script/SB.SBCharacter']={named(20,'BP_Enemy_C_1')}
+polled.frame()
+lists['/Script/SB.SBCharacter']={named(20,'BP_Enemy_C_2')}
+polled.frame()
+polled.frame()
+assert(table.concat(got,' ')=='c20 c20','an address used again was not new once: '..table.concat(got,' '))
+-- A class core/unreal.lua listed by a walk (its class hash not proven) is listed again only after Host.WALK_S seconds of
+-- os.clock, or at once after a map load.
+local t,walks=100,0
+local real_clock=os.clock
+os.clock=function() return t end
+local walked=start((mods('RoguelikeMode : 0')),{actors=function(class,name)
+    if name=='SBCharacter' then walks=walks+1 end
+    return {},'walk'
+end})
+local we=walked.env
+we.rlRunOver=true
+we.rlLoadCount,we.rlRunActive=1,true
+walked.frame()
+walked.frame()
+t=t+Host.WALK_S/2
+walked.frame()
+assert(walks==1,'a walk ran '..walks..' times in less than Host.WALK_S')
+t=t+Host.WALK_S
+walked.frame()
+assert(walks==2,'no walk after Host.WALK_S: '..walks)
+we.rlLoadCount=2
+walked.frame()
+assert(walks==3,'no walk at once after a map load: '..walks)
+os.clock=real_clock
+-- The arrival SBO reads for SP's load-in.
+local arrived=function() return true end
+local with_arrival=start((mods('RoguelikeMode : 0')),{arrived=arrived})
+assert(with_arrival.env.RL_SBO_ARRIVED==arrived,'RL_SBO_ARRIVED is not o.arrived')
 
 -- l. SP's zone events pass RL_ZONE.allowed before the one guarded call (matchmaking_scan_test): kind 2 on 88 of the
 -- effect rows SP's scripts name and the game's heal row, 13 on SP's refill and LP rows, 32 on an arena's finish row, 22
@@ -310,6 +476,84 @@ for _,name in ipairs({'debugflags.txt','benchflags.txt','open_tiers.txt','beta.t
     for _,l in ipairs(flag_logs) do if l=='legacy: '..name..' is not read inside SBO' then n=n+1 end end
     assert(n==1,name..' logged '..n..' times: '..table.concat(flag_logs,' | '))
 end
+
+-- UE4SS's folder (its UE4SS.log) found from main.lua's chunk name in SP's folder Mods\StellarBladeOnline\
+-- SurvivalProtocol, as from Mods\RoguelikeMode. main.lua joins with a backslash: on Linux the log's name holds one.
+local log_legacy=start((mods('RoguelikeMode : 0')))
+assert(log_legacy.loaded==true,tostring(log_legacy.why))
+local ue4ss=os.tmpname()
+os.remove(ue4ss)
+mkdir(ue4ss)
+write(ue4ss..'\\UE4SS.log','[UE4SS] Git SHA #9a61a393\n')
+local main_file=assert(io_open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
+local main_text=main_file:read('a')
+main_file:close()
+for _,at in ipairs({'\\Mods\\RoguelikeMode','\\Mods\\StellarBladeOnline\\SurvivalProtocol'}) do
+    local le=log_legacy.env
+    le.RL_SHA_EARLY,le.RL_UE4SS_SHA=nil,nil
+    assert(load(main_text,'@'..ue4ss..at..'\\Scripts\\main.lua','t',le))()
+    assert(le.RL_SHA_EARLY=='9a61a393' and le.RL_UE4SS_SHA=='9a61a393',
+        'UE4SS.log not found from '..at..': '..tostring(le.RL_SHA_EARLY)..' '..tostring(le.RL_UE4SS_SHA))
+end
+os.remove(ue4ss..'\\UE4SS.log')
+os.execute((SEP=='\\' and 'rmdir /s /q "%s"' or "rm -rf '%s'"):format(ue4ss))
+
+-- n. The player's files of the old Mods\RoguelikeMode are copied into SP's folder once, before SP loads.
+local function bytes(path)
+    local f=io_open(path,'rb')
+    if not f then return nil end
+    local text=f:read('a')
+    f:close()
+    return text
+end
+local _,carry_sp,carry_old=mods('RoguelikeMode : 0',false)
+local OLD={['progress.txt']='tier=3\r\nwins=2\0\255\n',['sp_state.lua']='return {wave=4}\n',
+    ['sp_state_before_013.bak']='old state\n',['audio_settings.txt']='music=10\n',
+    -- Never copied: the 0.1.3 reset switch, crumbs, an exchange file, the media folders.
+    ['reset_progress_013.txt']='',['crumbs.txt']='a crumb\n',['sbo-result.txt']='seq=1\n'}
+for name,text in pairs(OLD) do write(carry_old..SEP..name,text) end
+mkdir(carry_old..SEP..'Icons')
+write(carry_old..SEP..'Icons'..SEP..'sp_icon.png','png')
+-- The player's own file already in SP's folder stays as it is.
+mkdir(carry_sp)
+write(carry_sp..SEP..'audio_settings.txt','music=3\n')
+local n_copied,n_failed=Host.carry(carry_old,carry_sp,SEP)
+assert(n_copied==3 and n_failed==0,'carried '..n_copied..', failed '..n_failed)
+for _,name in ipairs({'progress.txt','sp_state.lua','sp_state_before_013.bak'}) do
+    assert(bytes(carry_sp..SEP..name)==OLD[name],name..' not carried as it is')
+    assert(bytes(carry_sp..SEP..name..'.tmp')==nil,name..'.tmp left behind')
+end
+assert(bytes(carry_sp..SEP..'audio_settings.txt')=='music=3\n','the player\'s audio_settings.txt overwritten')
+for _,name in ipairs({'reset_progress_013.txt','crumbs.txt','sbo-result.txt'}) do
+    assert(bytes(carry_sp..SEP..name)==nil,name..' carried')
+end
+assert(bytes(carry_sp..SEP..'Icons'..SEP..'sp_icon.png')==nil,'the Icons folder carried')
+-- The old folder is only read.
+for name,text in pairs(OLD) do assert(bytes(carry_old..SEP..name)==text,name..' changed in the old folder') end
+assert(bytes(carry_old..SEP..'Icons'..SEP..'sp_icon.png')=='png','the old Icons folder changed')
+assert(bytes(carry_old..SEP..Host.CARRIED)==nil,'the record written in the old folder')
+-- A file the player deleted after the carry is never copied back; nothing else is copied either.
+os.remove(carry_sp..SEP..'progress.txt')
+n_copied,n_failed=Host.carry(carry_old,carry_sp,SEP)
+assert(n_copied==0 and n_failed==0,'carried again: '..n_copied..', failed '..n_failed)
+assert(bytes(carry_sp..SEP..'progress.txt')==nil,'progress.txt copied back after the player deleted it')
+-- No old folder: nothing is copied or written.
+local _,lone_sp,lone_old=mods('RoguelikeMode : 0',false)
+os.execute((SEP=='\\' and 'rmdir /s /q "%s"' or "rm -rf '%s'"):format(lone_old))
+mkdir(lone_sp)
+n_copied,n_failed=Host.carry(lone_old,lone_sp,SEP)
+assert(n_copied==0 and n_failed==0 and bytes(lone_sp..SEP..Host.CARRIED)==nil,'a carry without the old folder')
+-- Host.start carries before SP's scripts load and logs it once.
+local start_folder,start_sp,start_old=mods('RoguelikeMode : 0',false)
+write(start_old..SEP..'tachy.txt','1\n')
+local carried,carry_logs=start(start_folder)
+assert(carried.loaded==true,tostring(carried.why))
+assert(#carry_logs==2 and carry_logs[1]==('legacy: 1 of the player\'s files carried from '..start_old..' to '..start_sp)
+    and carry_logs[2]:find('loaded',1,true),
+    'the carry is not logged once before the load: '..table.concat(carry_logs,' | '))
+assert(bytes(start_sp..SEP..'tachy.txt')=='1\n','tachy.txt not carried at the start')
+local again,again_logs=start(start_folder)
+assert(again.loaded==true and #again_logs==1,'carried at the second start: '..table.concat(again_logs,' | '))
 
 io.open,loadfile,math.randomseed=io_open,lua_loadfile,randomseed
 say('online.modes.sp.legacy.host_test ok')
