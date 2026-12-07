@@ -635,7 +635,7 @@ function Ui.kit(opts)
     -- warm once; while veiled or while the keep serves each asset, again until VEIL_BUDGET is spent: true when one
     -- lookup ran, or while the keep has not settled (no lookup: the partial root waits for it). On a fresh title the
     -- keep serves the whole look a few seconds after boot: it is in at the next tick, before a screen takes the input
-    -- (one asset a tick took about 14 s, 2026-12-07, and the partial root was never built again).
+    -- (2026-12-07: one asset a tick took about 14 s. The partial root was never built again).
     local function warming(look)
         if not Keep.ready() then return true end
         local started,any=os.clock(),false
