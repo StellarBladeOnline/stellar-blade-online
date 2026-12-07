@@ -16,19 +16,21 @@ import pack  # noqa: E402
 PAKS = ['SB/Content/Paks/~mods/SurvivalProtocolAudio/zSBO_SPAudio_P',
         'SB/Content/Paks/~mods/SurvivalProtocolMusic/SurvivalProtocolMusic_P',
         'SB/Content/Paks/~mods/SurvivalProtocolOutfits/SurvivalProtocolOutfits_P']
-ICONS = 'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/Icons/'
+SP = 'SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/'  # The media's path in the archive.
+OLD = 'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/'  # SP's own folder: a source may still hold the media there.
+ICONS = SP + 'Icons/'
 LOOSE = [ICONS + n for n in ('sp_icon_1_green.png', 'reward_mystery.png', 'reward_mystery_sil.png',
                              'reward_outfit.png', 'reward_outfit_sil.png', 'reward_outfit_omega.png',
                              'reward_outfit_omega_sil.png', 'reward_outfit_sig.png', 'reward_outfit_sig_sil.png',
                              'reward_outfit_sig_omega.png', 'reward_outfit_sig_omega_sil.png', 'reward_jukebox.png',
                              'reward_jukebox_sil.png', 'reward_music.png', 'reward_music_sil.png',
                              'track_d1_a.png', 'track_d1_a_sil.png', 'mod_fast.png', 'hzb_fog.png', 'hazard_banner.png')]
-LOOSE += ['SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/Backgrounds/d1/sp_menu_d1_1280x720.png']
+LOOSE += [SP + 'Backgrounds/d1/sp_menu_d1_1280x720.png']
 FILES = sorted([p + ext for p in PAKS for ext in pack.PAK] + LOOSE)
 # Files next to the assets that the archive leaves out: the player's outfit list, SP's switches, other mods' paks,
 # SP's scripts, state and old helper.
 OTHER = ['SB/Content/Paks/~mods/SurvivalProtocolOutfits/survival_protocol_outfits.dekcns.json',  # player state
-         # SP's game tables: pending their rework into runtime rows, never packed.
+         # SP's game tables: SBO adds SP's rows at run time, never packed.
          *(pack.PENDING + ext for ext in pack.PAK),
          'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/enabled.txt', 'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/beta.txt',
          'SB/Content/Paks/~mods/zSBO_Lobby.pak', 'SB/Content/Paks/~mods/FitBase/FitBase_P.ucas',
@@ -41,7 +43,12 @@ OTHER = ['SB/Content/Paks/~mods/SurvivalProtocolOutfits/survival_protocol_outfit
          ICONS + 'menu_band.png', ICONS + 'reward_video.png', ICONS + 'reward_video_sil.png',
          ICONS + 'reward_video2.png', ICONS + 'reward_outfit_acc.png', ICONS + 'reward_outfit_acc_sil.png',
          ICONS + 'hz_fog.png', ICONS + 'notes.txt',
-         'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/Backgrounds/d1/sp_bg_d1_L0_sky_2048x1152_v02.png']
+         SP + 'Backgrounds/d1/sp_bg_d1_L0_sky_2048x1152_v02.png']
+
+
+def old(rel):
+    """rel in SP's own folder, where an older source holds the media."""
+    return OLD + rel[len(SP):] if rel.startswith(SP) else rel
 
 
 def game_folder(root, files=FILES + OTHER):
@@ -95,7 +102,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # --source has no default; a missing source folder stops it with its path before any work.
     assert not hasattr(pack, 'SOURCE')
     for argv, want in ((['--version', 'x'], 2),
-                       (['--version', 'x', '--source', f'{tmp}/none'], f'Missing source folder: {tmp}/none')):
+                       (['--version', 'x', '--source', f'{tmp}/none'], f'Missing source folder: {Path(tmp, "none")}')):
         try:
             pack.main(argv)
         except SystemExit as e:
@@ -106,11 +113,12 @@ with tempfile.TemporaryDirectory() as tmp:
     # A full run: two adds (the files from the game folder, then the stamp), a test, a list check, the .sha256.
     fake, out = Fake7z(), Path(tmp) / 'out' / 'SBO-SP-Assets.7z'
     out.parent.mkdir()
-    files, digest = pack.pack(game, out, '2026.12.05', 'C:/7z.exe', fake)
+    files, digest = pack.pack(game, out, '2026.12.07.1', 'C:/7z.exe', fake)
     assert files == FILES
     (add1, cwd1), (add2, cwd2), (test, _), (lst, _) = fake.calls
     assert add1[:2] == ['C:/7z.exe', 'a'] and add1[-1].startswith('@') and Path(cwd1) == game
-    assert add2[-1] == pack.STAMP and Path(cwd2) != game, 'the stamp is never written in the game folder'
+    assert add2[-1].startswith('@') and Path(cwd2) != game, 'the stamp is never written in the game folder'
+    assert fake.archives[str(out.resolve())] == set(FILES + [pack.STAMP])
     for switch in ('-t7z', '-mx=9', '-m0=LZMA2:d=256m:fb=273', '-mmt=1', '-ms=on', '-mtm=off', '-mtc=off', '-mta=off'):
         assert switch in add1 and switch in add2, switch
     assert not [c for c in add1 + add2 if c.startswith('-spf')], 'paths stay relative to the game folder'
@@ -121,8 +129,11 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # The stamp: a .lua (Vortex's UE4SS Combo installer needs one) with the version and each file's size and sha256.
     assert pack.STAMP.endswith('.lua') and pack.STAMP.startswith('SB/')
-    assert "version = '2026.12.05'" in fake.stamp
+    assert pack.STAMP == SP + 'sbo-assets.lua'
+    assert "version = '2026.12.07.1'" in fake.stamp
     assert 'RoguelikeMode_P is not in this archive' in fake.stamp and 'RoguelikeMode_P.' not in fake.stamp
+    assert "SBO adds SP's rows at run time" in fake.stamp and 'wait' not in fake.stamp
+    assert "still need SP's condition pak RoguelikeMode_P" in fake.stamp
     for rel in FILES:
         data = (game / rel).read_bytes()
         assert f"[{rel!r}] = {{size = {len(data)}, sha256 = {hashlib.sha256(data).hexdigest()!r}}}," in fake.stamp, rel
@@ -130,7 +141,21 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # A second run over an archive that exists starts over: the same calls, the same archive.
     again = Fake7z()
-    assert pack.pack(game, out, '2026.12.05', 'C:/7z.exe', again)[1] == digest
+    assert pack.pack(game, out, '2026.12.07.1', 'C:/7z.exe', again)[1] == digest
+
+    # A source with the media in SP's own folder (Mods/RoguelikeMode): the archive still puts them under SP's folder in
+    # SBO's, read from the old files. SP's folder in SBO's without Icons (the player's progress only) is not a source.
+    g0 = game_folder(Path(tmp) / 'g0', [old(f) for f in FILES + OTHER] + [SP + 'progress.txt'])
+    assert pack.collect(g0) == FILES and pack.source(g0, LOOSE[0]) == g0 / old(LOOSE[0])
+    fake0, out0 = Fake7z(), Path(tmp) / 'out' / 'old.7z'
+    assert pack.pack(g0, out0, 'v', 'C:/7z.exe', fake0)[0] == FILES
+    assert fake0.archives[str(out0.resolve())] == set(FILES + [pack.STAMP])
+    assert not [f for f in fake0.archives[str(out0.resolve())] if f.startswith(OLD)]
+    data = (g0 / old(LOOSE[0])).read_bytes()
+    assert f"[{LOOSE[0]!r}] = {{size = {len(data)}, sha256 = {hashlib.sha256(data).hexdigest()!r}}}," in fake0.stamp
+    # Both folders hold the media: the new one wins.
+    gb = game_folder(Path(tmp) / 'gb', FILES + [old(f) for f in LOOSE])
+    assert pack.source(gb, LOOSE[0]) == gb / LOOSE[0]
 
     # An archive that misses a file is refused.
     refuses(lambda: pack.pack(game, out, 'v', 'C:/7z.exe', Fake7z(drop=LOOSE[1])), 'does not list the expected files')
@@ -141,7 +166,7 @@ with tempfile.TemporaryDirectory() as tmp:
     g3 = game_folder(Path(tmp) / 'g3', [f for f in FILES if '/Backgrounds/' not in f])
     refuses(lambda: pack.collect(g3), 'Missing folder')
     g4 = game_folder(Path(tmp) / 'g4', [f for f in FILES if '/Backgrounds/' not in f] +
-                     ['SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/Backgrounds/d1/sp_bg_d1_L0_sky_2048x1152_v02.png'])
+                     [SP + 'Backgrounds/d1/sp_bg_d1_L0_sky_2048x1152_v02.png'])
     refuses(lambda: pack.collect(g4), 'No file matches */sp_menu_*_1280x720.png')
     g5 = game_folder(Path(tmp) / 'g5', [f for f in FILES if 'hzb_' not in f])
     refuses(lambda: pack.collect(g5), 'No file matches hzb_*.png')

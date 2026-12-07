@@ -123,8 +123,9 @@ Every file under `SB/` must be listed in the stamp `sbo-assets.lua` with its siz
 be there. It prints one line that `RoguelikeMode_P` is left out, unless `--sp-tables` is given. After the mod
 install it copies each file whose sha256 differs from the game folder's copy, backs up the files it replaces into
 `~/SBO-install-backups/<UTC time>/SP` and checks each copy's sha256. A player's
-`survival_protocol_outfits.dekcns.json` is never in the source, so it stays. `--uninstall` leaves the SP assets: they
-share their paths with SP's own install.
+`survival_protocol_outfits.dekcns.json` is never in the source, so it stays. The icons, the backgrounds and the stamp
+go to `Mods/StellarBladeOnline/SurvivalProtocol`, SP's folder beside its progress. `--uninstall` leaves the SP assets.
+It keeps that folder and says so. The paks share their paths with SP's own install.
 
 The release zip from `--zip` holds the mod folder with `INSTALL.md`, `LICENSE`, `NOTICE`, `EXCLUDED-PARTIES.md`, a
 `CHANGELOG.md` and a `SHA256SUMS.txt` over every other file. It never holds `sbo-settings.txt`, and it leaves out
