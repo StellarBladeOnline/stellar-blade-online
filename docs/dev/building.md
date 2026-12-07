@@ -101,8 +101,9 @@ still a Git LFS pointer (a clone without `git lfs pull`) stops it with `run git 
 replaces are backed up into `~/SBO-install-backups/<UTC time>/Paks`. `--zip` puts the `assets/sbo` set into the
 zip at the same paths (`SHA256SUMS.txt` lists the mod folder's files only). The SP paks reach players through the SP
 assets archive, which also holds the menu icons and backgrounds. SP's `RoguelikeMode_P` is not in `assets/`: SBO adds SP's rows
-at run time. SP's condition pak `zSBO_SPConditions_P` waits for a game test before it goes into `assets/`. The SP
-assets archive holds it. `--sp-pak` copies it alone from a local folder.
+at run time. SP's condition pak `zSBO_SPConditions_P` is not in git yet: it goes into `assets/` only after a game test
+passed and MotherSphere said yes. The SP assets archive holds it. `--sp-pak` copies it alone from a local folder (see
+[SP's condition pak](#sps-condition-pak)).
 
 ### Survival Protocol assets
 
@@ -135,6 +136,35 @@ The release zip from `--zip` holds the mod folder with `INSTALL.md`, `LICENSE`, 
 GPL-3.0-or-later; the repository's own `CHANGELOG.md` is the one Release Please writes (see [Releases](#releases)).
 Commit subjects follow Conventional Commits. The zip's changelog lists the `feat` and `fix` subjects only, newest first,
 with their scope; a `!` marks a breaking change.
+
+### SP's condition pak
+
+SP's effect rows load 39 condition assets (`SP_MobAlive`, `SP_Phase_c02` and the like). SBO's own pak
+`zSBO_SPConditions_P` holds them, no table. `tools/sp/conditions/build.py` builds it with
+[retoc](https://github.com/trumank/retoc):
+
+```
+python3 -I tools/sp/conditions/build.py --source <RoguelikeMode_P.utoc> --global <global.utoc>
+    [--retoc <retoc.exe>] [--out <folder>] [--work <folder>]
+```
+
+- `--source` is SP v0.1.8's `RoguelikeMode_P.utoc`, the condition-only one or SP's full one. Only the 39 assets
+  `native/src/online/modes/sp/sp_rows.h` names are taken out of it.
+- `--global` is a copy of the game's `global.utoc` with its `.ucas` beside it. It reads no path of the game folder.
+- `--retoc` defaults to `retoc` on the PATH. retoc runs from its own folder, where it finds the game's Oodle.
+- `--out` defaults to `build/sp-conditions`, `--work` to `build/sp-conditions-work`. Both are git-ignored.
+
+It refuses a source without one of the 39 assets. It checks retoc's listing of the new container, runs `retoc verify`
+and reads the container back byte for byte. It prints each file's size and sha256. These must match `SP_PAK_SHA256`
+in `tools/install.py`, or `--sp-pak` refuses the files. Then:
+
+```
+python3 tools/install.py --sp-pak build/sp-conditions [--dry-run]
+```
+
+copies the three files into `<game>/SB/Content/Paks/~mods/SurvivalProtocolConditions` (see `--sp-pak` above). The pak
+is not in git yet. It goes under `assets/sp/` with its line in `assets/manifest.json` only after a game test passed
+and MotherSphere said yes.
 
 ### Local sign-in test build
 

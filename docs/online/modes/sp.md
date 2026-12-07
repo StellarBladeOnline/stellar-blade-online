@@ -52,15 +52,17 @@ again. Each pass that wrote says `sptext <table>: <n> of SP's 20 keys added (pas
 keys SP's old table changed keep the game's text.
 
 SP's condition pak `zSBO_SPConditions_P` holds only the 39 condition assets SP's effect rows load (`SP_MobAlive`,
-`SP_Phase_c02` and the like), no table. `tools/sp/conditions/build.py` builds it into `build/sp-conditions`. It is not
-in `assets/` until a game test passed: `tools/install.py --sp-pak <folder>` copies it into
+`SP_Phase_c02` and the like), no table. `tools/sp/conditions/build.py` takes them out of SP v0.1.8's pak and builds it
+into `build/sp-conditions`. It is not in git yet: it goes into `assets/` only after a game test passed and MotherSphere
+said yes. Until then the SP assets archive carries it. `tools/install.py --sp-pak <folder>` copies it into
 `SB\Content\Paks\~mods\SurvivalProtocolConditions`, each file checked against the sha256 the installer pins. The same
 step backs up and removes the condition-only `RoguelikeMode_P` an older `--sp-pak` put in `~mods`. Any other
 `RoguelikeMode_P` stays: the installer says to set it aside.
 
 Every start refuses before anything is asked or written while a batch is not in or the pak's `.pak`, `.ucas` or
 `.utoc` is missing: `sbo sp start`, the page, the cabinet and the raids. It also refuses while SP's own tables pak
-`RoguelikeMode_P` is in `~mods` (its `.ucas` over 1 MB): SBO never moves or deletes it. The refusal names what is
+`RoguelikeMode_P` is in `~mods` (its `.ucas` over 1 MB): its 14 full tables already hold SP's rows, which SBO refuses
+to add twice. SBO never moves or deletes it. The player sets it aside. The refusal names what is
 missing or what to set aside and goes to `UE4SS.log`. A save loaded before the batches went in needs a visit of the title first. None of this has run in
 game yet.
 
@@ -564,7 +566,7 @@ file.
 `tests/lua/online/modes/sp/coop_test.lua` checks the relay on a fake link and in-memory files: the seq rules, the
 lines not sent, the per-pass cap, the `link=` line, the host's `spstart` and the guest's start.
 `tests/lua/online/modes/sp/run/run_test.lua` checks the run: each refusal with no file written (a missing
-`RoguelikeMode_P` among them), the way out of SBO
+`zSBO_SPConditions_P` file among them), the way out of SBO
 Xion, the order of the request and `sprun start`, the result and the way back, the request's removal and a Lua
 reload mid-run. It also checks the hold after a won run: the confirm, the 30 s timeout and the trip's ends during it.
 `tests/lua/online/modes/sp/ui/page_test.lua` checks the page's rows and selects.

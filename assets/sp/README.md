@@ -38,17 +38,25 @@ unlocked outfits. Never delete or overwrite an existing one: it is the player's 
 ## RoguelikeMode_P is not in the archive
 
 SP's old game tables pak `SB\Content\Paks\~mods\RoguelikeMode_P.pak/.ucas/.utoc` holds the arena waves, items and
-strings. It is made of 14 full SB tables, which must not ship as they are. SBO adds SP's rows at run time instead.
+strings. It is made of 14 full SB tables, which must not ship as they are. SBO adds SP's rows at run time instead
+(`native/src/online/modes/sp/sp_rows.h`).
 
 - The archive leaves it out. `tools/install.py --sp-assets` leaves it out too and says so. With `--sp-tables` it copies
-  the pak from a local assets folder that holds it, for tests on this PC.
-- Runs and raids still need SP's condition pak `zSBO_SPConditions_P`. It holds only the 39 condition assets, no
-  table. The archive holds it. `tools/install.py --sp-pak <folder>` installs it alone into
+  the pak from a local assets folder that holds it, for tests on this PC. Runs and raids then refuse to start.
+- Runs and raids still need SP's 39 condition assets (`SP_MobAlive`, `SP_Phase_c02` and the like). They are now in
+  SBO's own condition pak `zSBO_SPConditions_P`, no table. `tools/sp/conditions/build.py` builds it into
+  `build/sp-conditions` from SP v0.1.8's pak. `tools/install.py --sp-pak <folder>` installs it alone into
   `~mods\SurvivalProtocolConditions`. Without it every Survival Protocol run and raid refuses to start. The refusal
   names the missing files and goes to `UE4SS.log`
   (see [Survival Protocol](../../docs/online/modes/sp.md#sps-rows-and-its-condition-pak)).
-- A `RoguelikeMode_P` already in the game folder (from SP's own install) stays where it is. These steps never replace
-  or remove it. With its 14 full tables it stops every run and raid: the refusal says to set it aside.
+- The condition pak is not in git yet. It goes under `assets/sp/` with its line in `assets/manifest.json` only after a
+  game test passed and MotherSphere said yes. Until then the SP assets archive and `--sp-pak` carry it.
+- An older `--sp-pak` installed a condition-only `RoguelikeMode_P` (its `.ucas` 253,514 bytes). `--sp-pak` backs it up
+  and removes it when it installs `zSBO_SPConditions_P`. It does so only when all three files have the bytes it pins.
+- SP's own full `RoguelikeMode_P` (from SP's install, its `.ucas` several MB) stays where it is. SBO never moves or
+  deletes it. The player sets it aside, for example in a folder outside `~mods`. Its 14 full tables already hold SP's
+  rows. SBO refuses rows a table already holds. While it is in `~mods` every run and raid refuses to start
+  with `SP's old tables pak RoguelikeMode_P is in ~mods: set it aside`. `tools/install.py` prints the same advice.
 
 ## With the repository
 

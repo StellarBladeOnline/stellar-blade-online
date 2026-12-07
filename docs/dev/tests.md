@@ -2285,6 +2285,11 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   made-up rows: values turned into patches (float32, enum names and UAssetGUI's raw byte form, byte lists, vectors),
   refusals, the dead rows left out, the four renumbered IDs, templates, batches, the pool count and C++ escaping.
   After a new diff from SP, run `python3 -I tools/sp/rows/gen.py <rows_raw>` and commit the two files it writes;
+- `sp_conditions_build_test.py`: `tools/sp/conditions/build.py`, which builds SP's condition pak
+  `zSBO_SPConditions_P`, with a fake retoc. `sp_rows.h` names 39 condition assets: a list with one more or one less is
+  refused. The build passes with the 39 assets. It stops when the source lacks one, when the listing shows another path
+  and when the new container gives back other bytes than the stage. No personal path is in the tool. Nothing runs the
+  real retoc;
 - `sbo_lobby_rows_test.py`: `tools/sbo_lobby_rows.py`'s two outputs, `online/lobby/sbo_maps.lua` and
   `online/lobby/halls_rows.h`, match `data/sbo-lobby.json`, the module loads in Lua, the halls batch holds one seat row
   per kept seat but the camp ones (unique names that never end in `_<digits>`, unique IDs above build 26123051's
