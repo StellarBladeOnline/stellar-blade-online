@@ -829,6 +829,31 @@ function RegionList.new(o)
         end
         return false
     end
+    -- Game check of 2fb4381b6: the wheel over our list scrolled nothing (our ListView is HitTestInvisible: the wheel
+    -- never reaches it). n wheel notches (up positive, as the camera's) move the selection n rows up, past headers, the
+    -- preview, detail panel and bar following it as a click's pick. true when the selection moved.
+    function self.wheel(n)
+        local lv=cur and n and n~=0 and list_live()
+        if not lv then return false end
+        local it=U.valid(lv:BP_GetSelectedItem())
+        local i=it and tonumber(lv:GetIndexForItem(it)) or -1
+        local step=n>0 and -1 or 1
+        local j,left=i+1,math.abs(n)
+        local to=nil
+        while left>0 do
+            j=j+step
+            local k=cur.kept[j]
+            if not k then break end
+            if not k.row.header then to=k; left=left-1 end
+        end
+        local x=to and row_of(to)
+        if not x then return false end
+        lv:BP_SetSelectedItem(x)
+        pcall(function() lv:BP_ScrollItemIntoView(x) end)
+        cur.hold,cur.seen_ok=0,false
+        once('region list: the wheel over our list moves its selection a row a notch')
+        return true
+    end
     -- Measured in game (the page's hint line read the list 2 to 4 times a frame, f_line 12.2 KB a pass): the row
     -- selected() answered last since the last tick (each tick reads it again), else a read now.
     function self.seen()

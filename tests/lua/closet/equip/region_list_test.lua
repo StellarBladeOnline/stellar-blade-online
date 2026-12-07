@@ -558,6 +558,26 @@ return run('region_list', {
         r.close()
         eq(r.pick(row), false, 'no page: nothing')
     end,
+    -- Game check of 2fb4381b6: the wheel over our list scrolled nothing. A notch moves the selection a row (up
+    -- positive), past a header, stopping at the ends.
+    the_wheel_moves_the_selection = function()
+        F.reset()
+        local p = F.page({})
+        local r = make(p)
+        local rows = {{id = 'h', text = 'Head', header = true}}
+        for i = 0, 5 do rows[#rows + 1] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
+        table.insert(rows, 4, {id = 'h2', text = 'Mid', header = true})
+        r.open('custom', rows, nil, p.lv, 'custom:0')
+        local lv = p.overlay.children[2]
+        eq(r.selected().id, 'custom:0')
+        eq(r.wheel(-2), true) eq(lv.sel, lv.items[5], 'two down, past the header') eq(r.seen().id, 'custom:2')
+        eq(r.wheel(1), true) eq(r.seen().id, 'custom:1', 'one up, past the header')
+        eq(r.wheel(9), true) eq(r.seen().id, 'custom:0', 'the top row')
+        eq(r.wheel(1), false, 'nothing above') eq(r.wheel(0), false)
+        eq(r.wheel(-99), true) eq(r.seen().id, 'custom:5', 'the last row')
+        r.close()
+        eq(r.wheel(-1), false, 'no page: nothing')
+    end,
     mark_sets_equiped_on_the_slot_rows = function()
         F.reset()
         local p = F.page({})
