@@ -83,7 +83,8 @@ local W=require('characters.wiring')
 assert(table.concat(W.uses,',')=='closet,eve,fight.gunmode,online.modes.race,online.mmo,online.lobby',
     table.concat(W.uses,','))
 assert(table.concat(W.exports,',')
-    =='characters,character_creator,character_look,character_block,character_roster,character_take,character_title',
+    =='characters,character_creator,character_look,character_block,character_roster,character_take,character_title,'
+    ..'character_frame',
     table.concat(W.exports,','))
 -- character_take: the title's Online flow hands over the slot's character to the arrival (characters/arrival.lua's
 -- take): a roster id or eve is taken, any other id refused.
@@ -227,6 +228,8 @@ assert(table.concat(order,',')=='creator stop,restore,leave,wear stop',table.con
 -- none while online.mmo is off.
 answer.state=8
 M=wired()
+-- character_frame: wear's frame (EVE's sword in her hair), run by main/frame.lua each frame.
+assert(type(M.character_frame)=='function' and M.character_frame==M.characters.frame,'character_frame is wear.frame')
 M.link.status=function() return '' end
 local worn,looks,ask_ok=nil,{},true
 M.characters.worn=function() return worn end
