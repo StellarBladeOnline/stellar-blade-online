@@ -735,5 +735,68 @@ w=world()
 d=dll(w)
 d.answer.state=1
 assert(w.st.state()=='on' and d.calls[#d.calls]=='state')
+
+-- SB's own Esc menu follows the row worn on the pawn (seen in game on 2026-12-07: EVE showed under Lily). The keep is
+-- asked for the studio's class; the tick registers the rebuild hook once the keep holds it; each rebuild then puts the
+-- worn row on, or EVE back when none is worn; our entry's row is left alone.
+local FT,FK=require('characters.roster').get('tachy'),require('characters.roster').get('kaya')
+local function follower(w)
+    w.worn,w.serves,w.wanted=nil,false,{}
+    w.hooks={}
+    return w.Stage.new({log=function(m) w.log[#w.log+1]=m end,hook=function(path,cb)
+        w.hooks[#w.hooks+1]=path
+        if w.hook_fails then error(w.hook_fails,0) end
+        w.cb=cb
+    end,native=function(name) if w.native then return w.native(name) end return nil,'no dll' end,
+    worn=function() return w.worn end,
+    keep={want=function(list) for _,x in ipairs(list) do w.wanted[#w.wanted+1]=x end end,
+        serves=function(x) return w.serves and x==w.Stage.STUDIO end}})
+end
+w=world()
+local f=follower(w)
+assert(w.Stage.STUDIO=='/Game/GameDesign/Level/Studio/BP_Studio_GameMenu.BP_Studio_GameMenu_C',w.Stage.STUDIO)
+assert(#w.wanted==1 and w.wanted[1]==w.Stage.STUDIO,'The keep is asked for the studio class')
+f.tick()
+assert(#w.hooks==0,'No hook before the keep holds the class')
+w.serves=true
+f.tick()
+f.tick()
+assert(#w.hooks==1 and w.hooks[1]==w.Stage.HOOK,'The hook registered once the keep holds the class, once')
+w.worn='tachy'
+w.cb(w.studio)
+s=shows(w.studio)
+assert(path(s.MeshBody)==FT.body,'SB rebuilt the stage: the worn row goes on')
+w.cb(w.studio)
+assert(path(s.MeshBody)==FT.body,'The next rebuild keeps it')
+w.worn=nil -- sbo character off, or the row aside for a body the game put on.
+w.cb(w.studio)
+assert(path(s.MeshBody)~=FT.body,'No row worn: EVE back at the next rebuild')
+-- Our entry (the Online flow, the creator) is on: its row stays, the worn one is not followed.
+w=world()
+f=follower(w)
+local dd=dll(w)
+dd.answer.enter=1
+assert(f.enter())
+assert(f.show('kaya'))
+w.worn='tachy'
+assert(#w.hooks==1,'The show registered the hook')
+w.cb(w.studio)
+s=shows(w.studio)
+assert(path(s.MeshBody)==FK.body,"Our entry's row stays over the worn one")
+-- A class hook that fails is tried once a Lua load, logged once; a show later tries it on the stage it finds.
+w=world()
+f=follower(w)
+w.serves,w.hook_fails=true,'no function yet'
+f.tick()
+f.tick()
+assert(#w.hooks==1,'One try from the class: '..#w.hooks)
+local said=0
+for _,l in ipairs(w.log) do if l=='stage: no rebuild hook yet: no function yet' then said=said+1 end end
+assert(said==1,'Logged once')
+-- No worn option (no Steam link): the keep is not asked, no hook from the tick.
+w=world()
+assert(#w.hooks==0)
+w.st.tick()
+assert(#w.hooks==0,'No worn option: no class hook')
 Skel.BONES=bones_table
 print('characters_stage_test ok')

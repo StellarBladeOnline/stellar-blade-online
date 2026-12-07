@@ -60,6 +60,10 @@ sets the character aside until the next `sbo character <id>`. EVE's own body bac
 the character back. A row that keeps the character's own size changes how EVE's clips scale her bones while it is
 worn.
 
+SB's Esc menu shows the worn character on its stage too. Each time SB dresses the stage EVE (the menu opens, a piece
+of equipment changes), the worn character goes on her. EVE comes back on the stage once no character is worn. Under
+a character, EVE's hairpin band and her sword folded in her hair are hidden. The sword shows again in her hand.
+
 ## The character creator
 
 The creator is one screen in SB's menu style with three tabs: Identity, Character and Confirm. It draws over SB's own
