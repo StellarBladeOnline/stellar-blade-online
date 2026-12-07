@@ -6,7 +6,8 @@
 # face changes: bones and ref pose, weights, UVs, vertex colours, material slots and morph targets stay the game's.
 #
 #   blender -b --factory-startup --python-exit-code 1 -P neckfit.py -- --face <face glb> --target <target face glb>
-#     --body <body glb> --map <bonemaps/<id>_face.json> --sbfbx <folder holding io_scene_fbx of sbfbx_5> --out <folder>
+#     --body <body glb> --map <bonemaps/<id>_face.json> --sbav <face .sbav> --sbfbx <folder holding io_scene_fbx of sbfbx_5>
+#     --out <folder>
 #   python3 -I neckfit.py --check --face <face glb> --body <body glb> [--target <target face glb>] [--orig <face glb>]
 #     [--band <cm>]
 #
@@ -20,6 +21,8 @@
 # the map's band_cm of the face ring (distance to the ring's polyline, as it lands) move by the ring move at their angle
 # (linear between ring vertices) times 1 - smoothstep(distance / band_cm). No other vertex moves. Each moved vertex
 # moves its shape keys by the same amount, so the morph deltas stay. Custom normals in the band turn with the surface.
+# Before that, the shape keys take their deltas from the game mesh's render data (--sbav, eve-extract's avatar file):
+# the glb drops the delta of all but one of the vertices at one spot.
 # The check mode prints the gap from each face ring vertex to the body's neck opening (the body's open boundary loop
 # nearest to the face ring) and from each opening vertex to the face ring, both as they land. With --orig it also
 # prints the largest move of a vertex outside the band against that face (nearest vertex: Unreal reorders them).
@@ -238,6 +241,42 @@ def plan(log):
     return face, new, moved, fails
 
 # ---- build (Blender 5.x) ----
+def render_source(P, uv, N, R):
+    """For each glb vertex (P UE cm, uv UV0, N normal in UE axes), the render vertex of R (verify.read_sbav) at its spot
+    (0.001 cm) with its UV0 (1e-4), then the nearest normal; -1 where none is."""
+    src = np.full(len(P), -1)
+    for s0 in range(0, len(P), 512):
+        d = np.sqrt(((P[s0:s0 + 512, None] - R['P'][None]) ** 2).sum(-1))
+        ok = (d < 0.001) & (np.abs(uv[s0:s0 + 512, None] - R['UV'][None]).max(-1) < 1e-4)
+        cost = np.where(ok, np.abs(N[s0:s0 + 512, None] - R['N'][None]).max(-1), np.inf)
+        j = cost.argmin(1); src[s0:s0 + 512] = np.where(np.isfinite(cost[np.arange(len(j)), j]), j, -1)
+    return src
+def game_deltas(me, face, log, FAIL):
+    """eve-extract's glb keeps the morph delta of vertices at one spot on one of them and gives the others none (on
+    CH_M_NA_961_Facial 640 vertices are off by up to 2.46 cm against SB's render data). Each shape key takes its deltas
+    from the game mesh's render data instead: --sbav, eve-extract's avatar file of the same mesh."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('sbo_verify', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'verify.py'))
+    V = importlib.util.module_from_spec(spec); spec.loader.exec_module(V)
+    R = V.read_sbav(arg('--sbav')); g = face['g']
+    src = render_source(face['P'], raw(g, 'TEXCOORD_0').astype(float), raw(g, 'NORMAL').astype(float)[:, [0, 2, 1]], R)
+    if (src < 0).any(): FAIL.append(f'{int((src < 0).sum())} glb vertices have no render vertex in --sbav'); return
+    C3 = np.diag([1.0, -1.0, 1.0]); kb = me.shape_keys.key_blocks; nv = len(src)
+    b0 = np.zeros(nv * 3); kb[0].data.foreach_get('co', b0); b0 = b0.reshape(-1, 3)
+    _, inv, cnt = np.unique(raw(g, 'POSITION'), axis=0, return_inverse=True, return_counts=True)
+    lone = cnt[inv.ravel()] == 1                                   # the glb's deltas are sound where no other vertex shares the spot
+    kept, changed = 0.0, 0
+    for k in kb[1:]:
+        if k.name not in R['D']: FAIL.append(f'morph {k.name} is not in --sbav'); continue
+        kc = np.zeros(nv * 3); k.data.foreach_get('co', kc); D = kc.reshape(-1, 3) - b0
+        Dn = R['D'][k.name][src] @ C3 / 100.0                     # UE cm -> Blender m
+        has = lone & (np.abs(D).max(1) > 0)
+        if has.any(): kept = max(kept, float(np.abs(D[has] - Dn[has]).max()) * 100)
+        changed += int((np.abs(D - Dn).max(1) * 100 > 1e-4).sum()); k.data.foreach_set('co', (b0 + Dn).ravel())
+    log(f'morph deltas from the render data: {changed} vertex deltas changed; on the vertices alone at their spot the glb\'s '
+        f'deltas differ from them by at most {kept:.5f} cm')
+    if kept > 1e-3: FAIL.append(f'the glb deltas of lone vertices differ from the render data by {kept} cm')
+
 def build():
     from mathutils import Matrix, Vector
     import importlib.util
@@ -266,6 +305,7 @@ def build():
     if nv != len(NEW): sys.exit(f'glb has {len(NEW)} vertices, Blender {nv}')
     # positions: the glb bytes (Blender's importer bakes scaled joints into vertices), then the refit; shape keys move alike
     co = np.zeros(nv * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+    if me.shape_keys: game_deltas(me, face, log, FAIL)
     d = bl(NEW) - co
     cn0 = None
     if me.has_custom_normals:
