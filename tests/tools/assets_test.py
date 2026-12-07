@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import install  # noqa: E402
 
 install.running_game = lambda: False  # The real check would fail this test while Stellar Blade runs.
-KINDS = ('.pak', '.ucas', '.utoc', '.7z')
+KINDS = ('.pak', '.ucas', '.utoc', '.7z', '.png')  # .png: SP's menu icons and backgrounds
 
 
 def run(fn, *args):
@@ -41,7 +41,7 @@ def pointer(data):
             f'size {len(data)}\n').encode()
 
 
-# 1. The repository: assets/manifest.json lists every pak under assets/ and nothing else. Each file matches its line:
+# 1. The repository: assets/manifest.json lists every pak and SP picture under assets/ and nothing else. Each file matches its line:
 # a pulled pak by its bytes, a pointer (a clone without Git LFS) by the oid and size it names. Every listed path is
 # under assets/sbo/SB/ or assets/sp/SB/, has a version and goes through Git LFS. RoguelikeMode_P is never listed.
 manifest = json.loads(install.ASSETS_MANIFEST.read_text(encoding='utf-8'))
@@ -63,6 +63,10 @@ if attrs.returncode:
 else:
     assert attrs.stdout.count(': filter: lfs\n') == len(manifest), attrs.stdout
 assert install.asset_names('sbo') and install.asset_names('sp')
+# assets/sp holds every file of the SP assets archive (tools/sp/assets/pack.py): its paks, icons and backgrounds.
+sys.path.insert(0, str(ROOT / 'tools' / 'sp' / 'assets'))
+import pack  # noqa: E402
+assert pack.collect(install.ASSETS / 'sp') == sorted(install.asset_names('sp')), 'assets/sp differs from pack.py'
 # Matrix XIII's test area pak is kept in assets/sbo, never in the release zip.
 assert any(Path(rel).name.startswith('zMXIII_P.') for rel in install.asset_names('sbo'))
 assert not any(Path(rel).name.startswith('zMXIII_P.') for rel in install.zip_assets())

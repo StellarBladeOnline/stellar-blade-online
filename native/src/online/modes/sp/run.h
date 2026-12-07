@@ -11,10 +11,14 @@
 // SB's save queue at 0 before the call and 1 after it, then each frame until the queue reads 0 again (30 s at most)
 // with the time of SB's last save moved. Then, in one frame, the guards again, the stage whose key text is the asked
 // stage word (Lua reads that word from SP's own files) and SB's Boss Challenge entry 0x141ce4150 (client, &key,
-// &preset 0, D). The entry looks the key up in the stage map at client +0x3628 (0x141ab1f00), queues SB's URL warp
-// into the stage's zone and sets the run byte +0x3688 (0x141ce4298). Preset 0 rebuilds the arena loadout from the
-// newest slot of the title's slot list (0x141cf3750, read by the entry right after the warp), so the guard needs that
-// slot to be the entered one (+0x54).
+// &preset 1, D). The entry looks the key up in the stage map at client +0x3628 (0x141ab1f00), queues SB's URL warp
+// into the stage's zone and sets the run byte +0x3688 (0x141ce4298). Preset 1 is Maximum, the preset SP's own start
+// confirmed on the Boss Challenge screen. Preset 0 (LastSaveSlot) made the entry compare the arena loadout with the
+// newest save's and set client +0x3eb0 (0x141ce43ab). The entry sets +0x3eb1 for every preset (0x141ce44b3). Either
+// one makes the arrival in the stage's zone show SB's notice "Renew equipment and/or appearance" (0x141cde4f7,
+// 0x141cde500 in 0x141cddfe0). SP's runs never showed it: the start clears both in the entry's frame. The entry
+// reads the newest slot of the title's slot list (0x141cf3750, 0x141ce42e3) for every preset, so the guard needs
+// that slot to be the entered one (+0x54).
 //
 // The way back is SB's in-game reload 0x141cf2610 (client, 0, 0, D, 0, 1) of the entered slot. Argument 6 at 1 sets
 // the countdown +0x2fa4 to 0 (0x141cf2884), so the leave starts at the next client tick even while a result screen
@@ -78,6 +82,13 @@ constexpr size_t kPhotoPause = 0x41; // u8 of the photo manager (fight::kPhotoMo
 // ---- Client fields (client = u64 [0x1470373f8]) ----
 constexpr uint64_t kStageMap = 0x3628; // TMap stage key -> stage value (0x141ab1f00 finds a key in it).
 constexpr uint64_t kStep = 0x3696;     // u8 step and u8 +0x3697 next to it, written as one word by the exits.
+// u8 ESBBossChallengePresetType (enum 0x145e31640: LastSaveSlot 0, Maximum 1) the entry stores at +0x3695
+// (0x141ce42bf). SP's start confirmed "EVE Preset - Maximum" (legacy/main.lua's rlAutoStart).
+constexpr uint8_t kPresetMaximum = 1;
+// u8 flags of the client's Boss Challenge loadout block (+0x3b98, 0x141ce4384): the equipment changed (+0x318,
+// 0x141ce43ab) and the appearance changed (+0x319, 0x141ce44b3). 0x141cddfe0 shows the renew notice while one is set.
+constexpr uint64_t kRenewEquipment = 0x3eb0;
+constexpr uint64_t kRenewAppearance = 0x3eb1;
 constexpr uint64_t kCount = 0xa4;      // int32: the entry's copy of the save's count above 0; the exit zeroes it.
 constexpr uint64_t kRetry = 0x36f0;    // u8: StartLobby re-enters a run while this and +0x3688 are 1 (0x141cca6dd).
 constexpr uint64_t kNgCopy = 0x3b90;   // int32: the entry's copy of the newest save's count; the exits zero it.
@@ -99,6 +110,21 @@ constexpr uint64_t kResultsVtable = 0x145c1fc98; // Result screen controller (sl
 constexpr size_t kDeathState = 0xb0;   // u8: 1 dead animation, 2 prompts, 3 respawn asked, 9 Exit asked (0x141e46b70).
 constexpr size_t kResultsState = 0xb4; // int32: 1 and 6 count down to 2, 3 Retry, 4 Exit, 5 closing (0x141d60810).
 constexpr int32_t kDeathPrompt = 2;
+// ---- SP's stages. SB fills the stage map once, in the client's init 0x141cc8850 (its call 0x141cc91c5 to the
+// rebuild 0x141ab3b40), from the rows BossChallengeTable (table id 0x88) holds then. No other code adds a key. SBO adds
+// SP's rows at the title, after that init, so the map has no SP stage. A start adds the asked one with the rebuild's
+// own steps for a new StageGroup: the add 0x141ae5d10 (called at 0x141ab3e06), the key's copy at value +0 (0x141ab4030
+// at 0x141ab3e36 copies it from its local) and the row name filed by 0x141aba340 (called at 0x141ab3fc6) ----
+// (map, const FName *key) -> the key's value (element +8), or kStageAbsent for a key not in the map.
+constexpr uint64_t kStageFind = 0x141ab1f00;
+constexpr uint64_t kStageAbsent = 0x147037498; // The find's static empty value (0x141ab1f00's last return).
+// (map, const FName *key) -> the new element's value (element +8), zeroed, its key at element +0. An element of the
+// same key is replaced (0x141aeacc0 frees its arrays), so the find comes first.
+constexpr uint64_t kStageAdd = 0x141ae5d10;
+// (value, const FName *row): files the row name in the value's list (+0x10 data, +0x18 count) by the rows'
+// StagePriority (+0x1c), once. Nothing when the table manager's lookup 0x141ae38d0 finds no such row.
+constexpr uint64_t kStageFile = 0x141aba340;
+constexpr size_t kValueKey = 0x00; // FName: the value's copy of its key.
 constexpr int32_t kMaxScreens = 256; // A longer screen list is not SB's.
 // ---- The stage map, as 0x141ab1f00 finds and 0x141ae0bf0 empties it: element data +0, element count +8, inline
 // allocation bits +0x10, heap bits +0x20 (used when not 0), bit count +0x28; each element 0x48 bytes: key FName +0
@@ -330,6 +356,11 @@ inline bool is_none(uint64_t name, uint32_t none_index) { return uint32_t(name) 
 // A stage is usable when its value names a row alias or holds rows (0x141aba250 takes the alias, else the first row).
 inline bool usable(uint64_t alias, int32_t rows, uint32_t none_index) {
   return !is_none(alias, none_index) || rows > 0;
+}
+// SP's stage words, the only ones a start adds to the stage map: BC_RL_D1 to BC_RL_D6, SP's BossChallengeTable rows
+// (online/modes/sp/sp_rows.h), each the StageGroup of its own row, so the key and its row name are the same FName.
+inline bool sp_stage(std::string_view word) {
+  return word.size() == 8 && word.substr(0, 7) == "BC_RL_D" && word[7] >= '1' && word[7] <= '6';
 }
 
 // One set element of the stage map: its key and whether it is usable.

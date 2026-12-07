@@ -25,8 +25,48 @@ local id,why=r.arena(9)
 assert(id==nil and why=='the tier is a whole number from 1 to 6',tostring(why))
 -- wiring_sp_data_check: a run waits for SP's rows batches (no sp1 line here) and its condition pak's three files.
 id,why=r.arena(1)
-assert(id==nil and why:find('data is not ready (the rows (no sp1 line), RoguelikeMode_P.pak, RoguelikeMode_P.ucas, '
-    ..'RoguelikeMode_P.utoc missing)',1,true),tostring(why))
+local PAKS='zSBO_SPConditions_P.pak missing, zSBO_SPConditions_P.ucas missing, zSBO_SPConditions_P.utoc missing'
+assert(id==nil and why:find('data is not ready (the rows (no sp1 line) missing, '..PAKS..')',1,true),tostring(why))
+-- wiring_sp_pak_files: the condition pak is ~mods\SurvivalProtocolConditions\zSBO_SPConditions_P.*. SP's own
+-- RoguelikeMode_P.ucas in ~mods over 1 MB (its 14 full tables) is a reason to refuse. The condition-only one is not.
+local real_open=io.open
+local function with_files(files)
+    io.open=function(path,mode)
+        for tail,size in pairs(files) do
+            if path:sub(-#tail)==tail and path:find('\\Content\\Paks\\~mods\\',1,true) then
+                return {close=function() end,seek=function() return size end}
+            end
+        end
+        return real_open(path,mode)
+    end
+    local fine,id,said=pcall(r.arena,1)
+    io.open=real_open
+    assert(fine,id)
+    return said,id
+end
+local NEW={['~mods\\SurvivalProtocolConditions\\zSBO_SPConditions_P.pak']=10,
+    ['~mods\\SurvivalProtocolConditions\\zSBO_SPConditions_P.ucas']=253514,
+    ['~mods\\SurvivalProtocolConditions\\zSBO_SPConditions_P.utoc']=10}
+local SET_ASIDE="SP's old tables pak RoguelikeMode_P is in ~mods: set it aside (SBO adds SP's rows itself)"
+why=with_files(NEW) -- New pak present: only the rows (none in this fixture) are named.
+assert(why:find('data is not ready (the rows (no sp1 line) missing)',1,true),tostring(why))
+why=with_files({['~mods\\RoguelikeMode_P.ucas']=253514}) -- Condition-only old pak alone: harmless.
+assert(why:find(PAKS..')',1,true) and not why:find('set it aside',1,true),tostring(why))
+local big={['~mods\\RoguelikeMode_P.ucas']=6*1024*1024}
+for k,v in pairs(NEW) do big[k]=v end
+why=with_files(big) -- SP's full tables pak: the set-aside reason.
+assert(why:find('data is not ready (the rows (no sp1 line) missing, '..SET_ASIDE..')',1,true),tostring(why))
+assert(io.open==real_open)
+-- wiring_sp_data_ready: every rows batch in and the new pak present: the data check passes (tables() is nil).
+local status_was=status_text
+local lines={}
+for _,b in ipairs(require('online.modes.sp.rows.rows').LIST) do
+    lines[#lines+1]=b.word..'=rows added='..#b.rows..'/'..#b.rows..'\n'
+end
+status_text=status_was..table.concat(lines)
+local said_ready=with_files(NEW)
+assert(not tostring(said_ready):find('data is not ready',1,true),tostring(said_ready))
+status_text=status_was
 -- wiring_exports_sp_party
 local p=M.sp_party
 assert(p~=Loader.STUB,'sp_party is the stub: online.modes.sp is off')
