@@ -1718,6 +1718,7 @@ function EquipPage.new(o)
     function pace.grid_click(button,x,y)
         if button=='right' then return back() end
         if button~='left' then return false end
+        if cam_on then return true end -- As grid_word: the camera mode's click opens no tile.
         local id,line=nil,nil
         if x and y and buttons.under then id,line=buttons.under(x,y) end
         if line then log('equip: grid click by place: '..tostring(line))
