@@ -71,6 +71,7 @@ MEDIA_FILES = (
         'track_*.png',                  # each track and its _sil (menu_view.lua art_file)
         'mod_*.png',                    # the run's modifier icons (legacy/announcer.lua)
         'hzb_*.png', 'hazard_*.png',    # hazard plates, banner and screen overlays (legacy/hazards.lua)
+        'menu_shade_bottom.png',        # the arena loading screen's shade (legacy/spmenu.lua M.loading)
     )),
     (f'{MEDIA}/Backgrounds', ('*/sp_menu_*_1280x720.png',)),  # one background per tier (menu_view.lua menu_bg_file)
 )
