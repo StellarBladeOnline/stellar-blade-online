@@ -116,8 +116,9 @@ struct TitleGame {
   }
 };
 enum class TitleOp : uint8_t { quiet, lift, enter, leave, state, memory, fade, tick };
-// The camera manager's fades and the world settings' env state read into one line for the worker: on; missing without a controller or camera manager;
-// busy while the worker copies the last line (this read is dropped, never waited for).
+// The camera manager's fades and the world settings' env state read into one line for the worker: on; missing
+// without a controller or camera manager; busy while the worker copies the last line (this read is dropped, never
+// waited for).
 sbo::title::Answer title_fade_run() {
   using sbo::title::Answer;
   const uintptr_t pc = game_function<TitlePlayer>(sbo::title::kPlayer)();
