@@ -796,6 +796,9 @@ function EquipPage.new(o)
             if inven then e.hid[#e.hid+1]={w=inven,full=full(inven),vis=inven:GetVisibility(),inven=true} end
             local tab=U.valid(set.WB_Equip_MainTab)
             if tab then e.hid[#e.hid+1]={w=tab,full=full(tab),vis=tab:GetVisibility(),tab=true} end
+            -- Game check of 5893766e1: SB's detail panel kept its focused slot's texts (Exospine) over the grid.
+            local det=e.grid and U.valid(set.WB_DetailSelect)
+            if det then e.hid[#e.hid+1]={w=det,full=full(det),vis=det:GetVisibility(),detail=true} end
             pace.grid_show(e,e.grid)
         else
             for _,name in ipairs({'WB_Equip_Inven','WB_Equip_MainTab'}) do
@@ -812,10 +815,11 @@ function EquipPage.new(o)
     -- as SB had it (our region tiles live there); on a region list the frame shown and the tab HitTestInvisible.
     function pace.grid_show(e,grid)
         for _,h in ipairs(e.hid or EMPTY) do
-            if h.inven or h.tab then
+            if h.inven or h.tab or h.detail then
                 pcall(function()
                     if not (U.valid(h.w) and full(h.w)==h.full) then return end
                     if h.inven then h.w:SetVisibility(grid and HIDDEN or SHOWN)
+                    elseif h.detail then h.w:SetVisibility(grid and HIDDEN or h.vis)
                     else h.w:SetVisibility(grid and h.vis or DRAWN) end
                 end)
             end
@@ -1698,7 +1702,8 @@ function EquipPage.new(o)
     -- Back from a region list: the grid again, the focus on that region's tile, her whole body framed.
     function pace.grid_back(e)
         region.close()
-        if e.frame then e.frame=nil; pcall(sb_frame,false,e.region) end
+        -- Game check of 5893766e1: SB's InvenClose here swung the camera to its slot close-up (Exospine) over our top
+        -- view. SB's list frame stays drawn open (e.frame) until the page closes (put_back); the grid Hides it.
         e.region,e.subs,e.sub,e.rows,e.parts_hidden,e.remounts,e.reframes,e.grid=nil,nil,nil,nil,nil,nil,nil,true
         pace.grid_show(e,true)
         if cam.frame then cam.frame('base') end
