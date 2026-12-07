@@ -148,12 +148,54 @@ void sprun_read_snap(uintptr_t client) {
     sprun_view_m.unlock();
   }
 }
-// The stage map's usable stage whose key text is word, read now.
+using SprunStageFind = uint8_t *(*)(void *map, const uint64_t *key);
+using SprunStageAdd = uint8_t *(*)(void *map, const uint64_t *key);
+using SprunStageFile = void (*)(void *value, const uint64_t *row);
+// SP's stage word (sprun::sp_stage) added to the stage map when the map has no key of it (run.h's kStageAdd). Its
+// FName is made with FNAME_Add: SP's rows made it at the title. Returns whether a stage was added.
+// A stage already in the map gets its row filed again: 0x141aba340 files nothing when the row is not in
+// BossChallengeTable yet (a start before SP's sp1 batch landed) and returns at once when the row is already filed, so
+// a stage left with no row name gets it at the next start. The writes into SB's map run under sprun_writing.
+bool sprun_add_stage(uintptr_t client, const char *word) {
+  if (!sprun::sp_stage(word))
+    return false;
+  wchar_t wide[16] = {};
+  const size_t len = std::strlen(word);
+  for (size_t k = 0; k < len; ++k)
+    wide[k] = wchar_t(uint8_t(word[k]));
+  const NameView view{wide, uint32_t(len), false};
+  uint64_t name = 0;
+  game_function<MakeName>(kMakeName)(&name, &view, 1, 0); // 1: FNAME_Add. No trailing "_<digits>": number 0.
+  if (!name)
+    return false;
+  void *const map = reinterpret_cast<void *>(client + sprun::kStageMap);
+  uint8_t *const found = game_function<SprunStageFind>(sprun::kStageFind)(map, &name);
+  if (reinterpret_cast<uintptr_t>(found) != base + (sprun::kStageAbsent - game::kImageBase)) {
+    sprun_writing = true;
+    game_function<SprunStageFile>(sprun::kStageFile)(found, &name);
+    sprun_writing = false;
+    return false;
+  }
+  sprun_writing = true;
+  uint8_t *const value = game_function<SprunStageAdd>(sprun::kStageAdd)(map, &name);
+  if (value) {
+    std::memcpy(value + sprun::kValueKey, &name, sizeof name);
+    game_function<SprunStageFile>(sprun::kStageFile)(value, &name);
+  }
+  sprun_writing = false;
+  return value != nullptr;
+}
+// The stage map's usable stage whose key text is word, read now. SP's stage is added first when the map has none.
 bool sprun_key(uintptr_t client, const char *word, uint64_t &key) {
   sprun::Stage found[sprun::kMaxStages];
   uint32_t seen = 0;
-  const size_t n =
-      sprun::walk_map(sprun_read, client + sprun::kStageMap, sprun_none_index(), found, sprun::kMaxStages, seen);
+  const uint64_t map = client + sprun::kStageMap;
+  size_t n = sprun::walk_map(sprun_read, map, sprun_none_index(), found, sprun::kMaxStages, seen);
+  if (sprun::pick(found, n, word, sprun_text, key))
+    return true;
+  if (!sprun_add_stage(client, word))
+    return false;
+  n = sprun::walk_map(sprun_read, map, sprun_none_index(), found, sprun::kMaxStages, seen);
   return sprun::pick(found, n, word, sprun_text, key);
 }
 // sbo sp list (sprun list): the stage map's key texts for the log.
@@ -204,9 +246,9 @@ __declspec(noinline) sprun::Why sprun_save() {
 }
 // Each frame while the save is written (a partial copy of the lobby's E5): nothing until the queue reads 0 again or
 // 30 s passed. Then the time of SB's last save must have moved. The guards and the key must hold again in this frame.
-// Then SB's entry runs with preset 0 and D. done: the start's answer is ready in why. shortcut: the lobby's E5 also
-// reads the .sav back and compares it with the copy before the save. This copy checks the time alone (R5 3.2, G1 6).
-// A failed first save of a game run leaves the time moved (G1 3) and passes here. Copy the read-back when the trip
+// Then SB's entry runs with preset Maximum and D. done: the start's answer is ready in why. shortcut: the lobby's E5
+// also reads the .sav back and compares it with the copy before the save. This copy checks the time alone (R5 3.2, G1
+// 6). A failed first save of a game run leaves the time moved (G1 3) and passes here. Copy the read-back when the trip
 // gets a file reader of its own.
 __declspec(noinline) bool sprun_start(sprun::Why &why) {
   const uintptr_t manager = sprun_manager();
@@ -234,7 +276,7 @@ __declspec(noinline) bool sprun_start(sprun::Why &why) {
   // D: the story difficulty of the client's alias (+0x8c), read once before the entry, which stores it again.
   const uint8_t d =
       game_function<SprunDifficultyOf>(lobby::kDifficultyOf)(at<uint64_t>(client + lobby::kDifficultyAlias));
-  const uint8_t preset = 0; // LastSaveSlot: the arena loadout from the newest save, the slot the guard checked.
+  const uint8_t preset = sprun::kPresetMaximum; // As SP's own start (run.h).
   sprun_writing = true;
   const uint8_t al = game_function<SprunStart>(sprun::kStart)(reinterpret_cast<void *>(client), &key, &preset, d);
   sprun_writing = false;
@@ -242,6 +284,9 @@ __declspec(noinline) bool sprun_start(sprun::Why &why) {
   if (al == 1) {
     // Skip the first type-5 tick's diary and settings save (0x141cd5aca), as SBO Xion does after its warp.
     *reinterpret_cast<uint8_t *>(client + lobby::kSkipDiary) = 1;
+    // No "Renew equipment and/or appearance" notice at the arrival (run.h), as in SP's runs.
+    *reinterpret_cast<uint8_t *>(client + sprun::kRenewEquipment) = 0;
+    *reinterpret_cast<uint8_t *>(client + sprun::kRenewAppearance) = 0;
     sprun_trip = sprun::Trip::started;
     sprun_saw_travel = false;
     sprun_slot_at_start = r.slot;

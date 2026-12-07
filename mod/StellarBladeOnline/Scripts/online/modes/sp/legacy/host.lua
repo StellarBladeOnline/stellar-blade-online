@@ -3,11 +3,12 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Survival Protocol's own scripts (the copies in this folder) inside SBO's Lua state, in a private environment: SP's
 -- globals, its replacements of the UE4SS functions, its timer queue and its print stay in that env, so _G and every
--- other module see no change. Each copy is loaded as Mods\RoguelikeMode\Scripts\<file>.lua by its chunk name, so SP's
--- own path code finds Mods\RoguelikeMode, where its state files and media stay. No file is read from that Scripts
--- folder. Every callback SP hands to UE4SS returns at once while off() (sbo off or the module off). frame() runs SP's
--- loop (its timer queue) only while on. An installed SP that UE4SS also runs, or no RoguelikeMode folder, loads
--- nothing.
+-- other module see no change. Each copy is loaded as Mods\StellarBladeOnline\SurvivalProtocol\Scripts\<file>.lua by
+-- its chunk name, so SP's own path code finds SP's folder Mods\StellarBladeOnline\SurvivalProtocol, where its state
+-- files and media stay. That folder is made when it is missing. No file is read from its Scripts folder. Before SP
+-- loads, the player's files of an old Mods\RoguelikeMode are copied in once (Host.carry). Every callback SP hands to
+-- UE4SS returns at once while off() (sbo off or the module off). frame() runs SP's loop (its timer queue) only while
+-- on. An installed SP that UE4SS also runs loads nothing.
 local Host={}
 -- SP's test switch files (lower case), never opened by SP inside SBO.
 Host.REFUSED={['open_tiers.txt']=true,['debugflags.txt']=true,['benchflags.txt']=true,['beta.txt']=true}
@@ -21,6 +22,83 @@ local SPNET={new=function()
         tick=function() return {loaded=false} end,take=function() return {} end,cmd=function() end}
 end}
 
+-- SP's NotifyOnNewObject classes. Inside SBO none is handed to UE4SS. UE4SS calls such a callback on the thread that
+-- builds the object, FAsyncLoadingThread included. SP's Lua then ran in SBO's Lua state while the game thread ran SBO's
+-- (3 crashes in UE4SS on 2026-12-06 with RoguelikeMode : 0, two with the loader thread inside UE4SS's Lua). Instead,
+-- frame() lists each class's actors on the game thread while SP's run is on. It hands SP each one it has not seen.
+-- class: the actor class listed (subclasses included), name: its short name, field: the property of that actor that is
+-- the object SP asked for (a LevelSequenceActor's SequencePlayer, a LevelSequencePlayer).
+Host.POLLED={
+    ['/Script/SB.SBCharacter']={class='/Script/SB.SBCharacter',name='SBCharacter'},
+    ['/Script/AIModule.AIController']={class='/Script/AIModule.AIController',name='AIController'},
+    ['/Script/MovieScene.MovieSceneSequencePlayer']={class='/Script/LevelSequence.LevelSequenceActor',
+        name='LevelSequenceActor',field='SequencePlayer'},
+}
+-- SP's key binds. Inside SBO none is handed to UE4SS: UE4SS 3.x calls a key bind's callback on its own thread, so Lua
+-- ran there in SBO's state while the game thread ran SBO's (two threads in one Lua state crashed UE4SS, 11-17; SP binds
+-- W, A, S and D, which fire on every step). frame() reads each bound key with the player controller's IsInputKeyDown on
+-- the game thread, as SBO's own modules do. It calls SP's callback once at the press. UE4SS's names of the keys SP
+-- binds (Key) that differ from Unreal's. Letters and F1 to F24 are the same in both.
+Host.KEY_NAMES={SPACE='SpaceBar',RETURN='Enter',ESCAPE='Escape',BACKSPACE='BackSpace',TAB='Tab',UP_ARROW='Up',
+    DOWN_ARROW='Down',LEFT_ARROW='Left',RIGHT_ARROW='Right',ZERO='Zero',ONE='One',TWO='Two',THREE='Three',FOUR='Four',
+    FIVE='Five',SIX='Six',SEVEN='Seven',EIGHT='Eight',NINE='Nine',NUM_ZERO='NumPadZero',NUM_ONE='NumPadOne',
+    NUM_TWO='NumPadTwo',NUM_THREE='NumPadThree',NUM_FOUR='NumPadFour',NUM_FIVE='NumPadFive',NUM_SIX='NumPadSix',
+    NUM_SEVEN='NumPadSeven',NUM_EIGHT='NumPadEight',NUM_NINE='NumPadNine'}
+-- UE4SS's modifier names (ModifierKey) and the Unreal keys of each. A bind fires only with its own modifiers held.
+Host.MODIFIERS={CONTROL={'LeftControl','RightControl'},SHIFT={'LeftShift','RightShift'},ALT={'LeftAlt','RightAlt'}}
+-- The Unreal name of a UE4SS key (a name, or a value of the Key table); nil when it has none.
+local function named(name)
+    if type(name)~='string' then return nil end
+    if Host.KEY_NAMES[name] then return Host.KEY_NAMES[name] end
+    if name:match('^%u$') or name:match('^F%d%d?$') then return name end
+    return nil
+end
+local function unreal_key(key)
+    if type(key)=='string' then return named(key) end
+    -- A value can have two names in Key: the first with an Unreal name wins.
+    for k,v in pairs(type(Key)=='table' and Key or {}) do
+        if v==key and named(k) then return named(k) end
+    end
+    return nil
+end
+-- The UE4SS name of a modifier (a name, or a value of the ModifierKey table).
+local function modifier_name(m)
+    if type(m)=='string' then return Host.MODIFIERS[m] and m or nil end
+    for k,v in pairs(type(ModifierKey)=='table' and ModifierKey or {}) do if v==m then return k end end
+    return nil
+end
+
+-- A poll of one class that takes longer than this (ms) is logged once a map load.
+local SLOW_MS=4
+-- core/unreal.lua lists by a walk of every object (25 to 80 ms) until its class hash is proven. A class listed by a walk
+-- is listed again only after this many seconds.
+Host.WALK_S=1
+
+-- The actors of class path (short name) in the player's world and the route core/unreal.lua took ('class hash' or
+-- 'walk'); nil while there is no player.
+local function actors(path,name)
+    local U=require('core.unreal')
+    local ctx=U.valid(require('UEHelpers').GetPlayer())
+    if not ctx then return nil end
+    return U.actors_of(U.find(path),name,ctx)
+end
+-- An object's address and name. A new object can get the address of one destroyed since the last poll. Its name differs
+-- (UE numbers each new name). A plain table in tests without GetAddress is its own key.
+local function key_of(obj)
+    local ok,a=pcall(function() return obj:GetAddress() end)
+    if not ok then return obj end
+    local named,n=pcall(function() return obj:GetFName():ToString() end)
+    return named and (tostring(a)..' '..tostring(n)) or a
+end
+-- The object at field of actor while valid, else nil.
+local function field_of(actor,field)
+    local ok,obj=pcall(function()
+        local v=actor[field]
+        return v~=nil and v:IsValid() and v or nil
+    end)
+    return ok and obj or nil
+end
+
 local function read(path)
     local f=path and io.open(path,'rb')
     if not f then return nil end
@@ -29,7 +107,56 @@ local function read(path)
     return text
 end
 
--- o: folder (M.folder, Mods\StellarBladeOnline), off() true while SP must pause, log(line), words() (main/base.lua's).
+-- The player's files that SP keeps in its folder, copied once from the old Mods\RoguelikeMode. Its test, crumb and
+-- exchange files, its reset_progress_013.txt and its media folders are never copied.
+Host.CARRY={'progress.txt','sp_state.lua','sp_state.bak','audio_settings.txt','tachy.txt','font.txt','menu_motion.txt',
+    'mods_midleft.txt','no_staged_menu.txt','outfits_all.txt','progress_before_013.txt','sp_state_before_013.lua',
+    'sp_state_before_013.bak'}
+-- In SP's folder: the names already settled, one a line. A name in it is never copied again, so a file the player
+-- deleted stays deleted.
+Host.CARRIED='sbo-carried.txt'
+-- Copies each file of Host.CARRY from folder from to folder to (separator sep) that is not in to's record. A file is
+-- copied only where to has none: through <name>.tmp, its size checked, then renamed. A name is recorded once it was
+-- copied or to already had it. The files in from are only read. Gives the number copied and the number that failed.
+function Host.carry(from,to,sep)
+    local record=to..sep..Host.CARRIED
+    local done={}
+    for name in (read(record) or ''):gmatch('[^\r\n]+') do done[name]=true end
+    local copied,failed,settled=0,0,{}
+    for _,name in ipairs(Host.CARRY) do
+        local text=not done[name] and read(from..sep..name)
+        if text then
+            local target=to..sep..name
+            if read(target) then
+                settled[#settled+1]=name
+            else
+                local tmp=target..'.tmp'
+                local f=io.open(tmp,'wb')
+                local wrote=f and f:write(text)~=nil
+                if f then f:close() end
+                if wrote and #(read(tmp) or '')==#text and os.rename(tmp,target) then
+                    copied=copied+1
+                    settled[#settled+1]=name
+                else
+                    failed=failed+1
+                    os.remove(tmp)
+                end
+            end
+        end
+    end
+    if #settled>0 then
+        local f=io.open(record,'ab')
+        if f then
+            f:write(table.concat(settled,'\n')..'\n')
+            f:close()
+        end
+    end
+    return copied,failed
+end
+
+-- o: folder (M.folder, Mods\StellarBladeOnline), off() true while SP must pause, log(line), words() (main/base.lua's),
+-- arrived() true once the run sbo sp start asked has arrived (SB's warp ended), actors(class, name) a class's actors
+-- (tests; core/unreal.lua's class hash when nil), controller() the player controller (tests; UEHelpers' when nil).
 -- Gives {frame, loaded, why, env}.
 function Host.start(o)
     local legacy={frame=function() end,loaded=false}
@@ -40,17 +167,33 @@ function Host.start(o)
     end
     local mods,sep=tostring(o.folder):match('^(.*)([/\\])[^/\\]+$')
     if not mods then return stop('the mod folder is unknown') end
-    local dir=mods..sep..'RoguelikeMode'
-    -- Code 13 (Windows, a file in the folder open, as SP's announcer helper keeps its music) means the folder is there.
-    local there,_,code=os.rename(dir,dir)
-    if not there and code~=13 then return stop(dir..' is missing: SP keeps its state files and media there') end
-    local on=read(dir..sep..'enabled.txt')~=nil
+    -- The installed SP's folder: read only for the refusal below and for Host.carry.
+    local old=mods..sep..'RoguelikeMode'
+    local on=read(old..sep..'enabled.txt')~=nil
     for line in (read(mods..sep..'mods.txt') or ''):gsub('^\239\187\191',''):gmatch('[^\n]+') do -- A UTF-8 BOM skipped.
         on=on or line:match('^%s*RoguelikeMode%s*:%s*1%s*$')~=nil
     end
     if on then
         return stop('the installed Survival Protocol is on: set RoguelikeMode : 0 in Mods'..sep..'mods.txt and remove '
-            ..dir..sep..'enabled.txt if it is there')
+            ..old..sep..'enabled.txt if it is there')
+    end
+    local dir=o.folder..sep..'SurvivalProtocol'
+    -- Code 13 (Windows, a file in the folder open, as SP's announcer helper keeps its music) means the folder is there.
+    local function there()
+        local ok,_,code=os.rename(dir,dir)
+        return ok or code==13
+    end
+    -- At Lua load, as closet/thumbs.lua makes its folder: one cmd.exe on Windows. The platform picks the command, not
+    -- sep: a newer UE4SS gives the script path with '/' on Windows too.
+    if not there() then
+        os.execute(package.config:sub(1,1)=='\\' and ('mkdir "'..dir:gsub('/','\\')..'" 2>nul')
+            or ("mkdir -p '"..dir.."'"))
+    end
+    if not there() then return stop(dir..' is missing and could not be made: SP keeps its state files there') end
+    local copied,failed=Host.carry(old,dir,sep)
+    if copied+failed>0 then
+        o.log('legacy: '..copied..' of the player\'s files carried from '..old..' to '..dir
+            ..(failed>0 and (', '..failed..' failed') or ''))
     end
     local off=o.off
     local function guard(f)
@@ -67,6 +210,8 @@ function Host.start(o)
     -- Inside SBO: the title menu's ShortCut slot is online/entry's, whatever SP's own SBO check reads (main.lua's
     -- rlSlotIsSbo).
     env.RL_IN_SBO=true
+    -- SP's arena load-in holds Eve on the arena floor until a run SBO started has arrived (main.lua's rlArenaLoadIn).
+    env.RL_SBO_ARRIVED=o.arrived
     -- SP's load calls math.randomseed(os.time()): that would reseed the generator every module shares. Lua 5.4 seeds it
     -- at random when it starts, so SP's numbers stay random.
     env.math=setmetatable({randomseed=function() end},{__index=math})
@@ -89,12 +234,35 @@ function Host.start(o)
     end},{__index=io})
     -- SP's UE4SS registrations, each callback behind the guard (only those this UE4SS has: SP checks their type).
     local function last(f,cb,...) return f(guard(cb),...) end
+    -- SP's new-object watches (Host.POLLED), polled by frame(): {spec, cb, seen = {key = true} or nil, load}.
+    local watched={}
+    -- SP's key binds, read by frame(): {name, want = {modifier = true}, cb, down}.
+    local bound={}
     local wrap={
         RegisterHook=function(f,path,pre,post,...) return f(path,guard(pre),guard(post),...) end,
-        NotifyOnNewObject=function(f,class,cb,...) return f(class,guard(cb),...) end,
-        RegisterKeyBind=function(f,key,a,b,...)
-            if b~=nil then return f(key,a,guard(b),...) end
-            return f(key,guard(a),...)
+        NotifyOnNewObject=function(_,class,cb)
+            local spec=Host.POLLED[class]
+            if not spec then
+                o.log('legacy: SP\'s NotifyOnNewObject '..tostring(class)..' is not kept: only '
+                    ..'SBCharacter, AIController and MovieSceneSequencePlayer are polled inside SBO')
+                return
+            end
+            watched[#watched+1]={spec=spec,cb=guard(cb)}
+        end,
+        RegisterKeyBind=function(_,key,a,b)
+            local cb,mods=a,{}
+            if b~=nil then
+                cb=b
+                for _,m in ipairs(type(a)=='table' and a or {}) do mods[#mods+1]=modifier_name(m) end
+            end
+            local name=unreal_key(key)
+            if not name or #mods~=(b~=nil and type(a)=='table' and #a or 0) then
+                o.log("legacy: SP's key bind "..tostring(key)..' is not kept: its key or modifier has no Unreal name')
+                return
+            end
+            local want={}
+            for _,m in ipairs(mods) do want[m]=true end
+            bound[#bound+1]={name=name,want=want,cb=guard(cb)}
         end,
         RegisterLoadMapPreHook=last,
         RegisterLoadMapPostHook=last,
@@ -136,8 +304,93 @@ function Host.start(o)
         return assert(loadfile(path,'t',env))()
     end
     legacy.env=env
+    -- SP's new-object watches, on the game thread. While SP's run is off nothing is listed (SP's callbacks return at once
+    -- then). The first list of a run: when a map load came since the run was off (SP turns the run on in its LoadMap
+    -- pre-hook, so the run map's actors were all built while it was on, as UE4SS would have called them), every actor
+    -- is new; else what is there was built before and only sets the seen list. After that, an actor is new when it was
+    -- not in the last list or when a map load came since (SP's rlLoadCount). A callback's error is logged, the rest go on.
+    local idle_load -- SP's rlLoadCount at the last frame its run was off.
+    local slow_said -- The map load whose slow poll was logged.
+    local actors_of=o.actors or actors
+    local function poll()
+        local load=env.rlLoadCount
+        if env.rlRunActive~=true then
+            idle_load=load
+            for _,w in ipairs(watched) do w.seen,w.walk_at=nil,nil end
+            return
+        end
+        for _,w in ipairs(watched) do
+            if not (w.walk_at and os.clock()<w.walk_at+Host.WALK_S and w.load==load) then
+                local t0=os.clock()
+                local ok,list,route=pcall(actors_of,w.spec.class,w.spec.name)
+                w.walk_at=ok and route=='walk' and t0 or nil
+                if not ok then
+                    if slow_said~=load then slow_said=load o.log('legacy: '..w.spec.name..' unlisted: '..tostring(list)) end
+                elseif list then
+                    local all=w.seen==nil and load~=idle_load or w.seen~=nil and w.load~=load
+                    local quiet=w.seen==nil and not all
+                    local now={}
+                    for _,a in ipairs(list) do
+                        local obj=a
+                        if w.spec.field then obj=field_of(a,w.spec.field) end
+                        if obj~=nil then
+                            local k=key_of(obj)
+                            now[k]=true
+                            if not quiet and (all or not w.seen[k]) then
+                                local fine,e=pcall(w.cb,obj)
+                                if not fine then o.log('legacy: SP\'s new '..w.spec.name..' callback: '..tostring(e)) end
+                            end
+                        end
+                    end
+                    w.seen,w.load=now,load
+                end
+                local ms=(os.clock()-t0)*1000
+                if ms>SLOW_MS and slow_said~=load then
+                    slow_said=load
+                    o.log(string.format('legacy: %s poll took %.1f ms (%d listed%s)',w.spec.name,ms,list and #list or 0,
+                        w.walk_at and ', by a walk, again in '..Host.WALK_S..' s' or ''))
+                end
+            end
+        end
+    end
+    -- SP's key binds on the game thread: a bind fires when its key goes down with exactly its modifiers held.
+    local controller=o.controller or function() return require('UEHelpers').GetPlayerController() end
+    local fkeys={}
+    local function keys()
+        if #bound==0 then return end
+        local ok,pc=pcall(controller)
+        local valid=ok and pc~=nil and select(2,pcall(function() return pc:IsValid() end))==true
+        if not valid then
+            for _,b in ipairs(bound) do b.down=nil end
+            return
+        end
+        local held={}
+        local function down(name)
+            if held[name]==nil then
+                fkeys[name]=fkeys[name] or {KeyName=FName(name)}
+                local fine,d=pcall(function() return pc:IsInputKeyDown(fkeys[name]) end)
+                held[name]=fine and d==true
+            end
+            return held[name]
+        end
+        for _,b in ipairs(bound) do
+            local now=down(b.name)
+            if now then
+                for m,names in pairs(Host.MODIFIERS) do
+                    if (down(names[1]) or down(names[2]))~=(b.want[m]==true) then now=false break end
+                end
+            end
+            if now and not b.down then
+                local fine,e=pcall(b.cb)
+                if not fine then o.log("legacy: SP's key "..b.name..' callback: '..tostring(e)) end
+            end
+            b.down=now
+        end
+    end
     legacy.frame=function()
         if off() then return end
+        keys()
+        poll()
         -- In the order they were added, as in UE4SS. A loop added during the pass first runs at the next frame().
         local stop={}
         for i=1,#loops do
