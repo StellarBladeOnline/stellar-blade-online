@@ -54,8 +54,9 @@ function kit.add(name,place,build)
     end
     built[name]={place=place,view=build(b)}
 end
-local ready=true
+local ready,whole=true,false
 function kit.ready() return ready end
+function kit.whole() return ready and whole end
 function kit.view(name) return ready and built[name] and built[name].view or nil end
 local shown={}
 function kit.show(name,on) shown[name]=on end
@@ -89,16 +90,23 @@ local flow=Flow.new({api=api,log=function() end,signin=function() return true en
 local now=0
 local THEME={white='white',grey='grey',text='text',warn='warn',dim='dim'}
 local menu={}
+local logs={}
 local s=Screen.new({kit=kit,flow=flow,theme=THEME,words=function() return lang end,
-    roster=function() return ROSTER end,log=function() end,clock=function() return now end,
+    roster=function() return ROSTER end,log=function(l) logs[#logs+1]=l end,clock=function() return now end,
     menu=function(hide) menu[#menu+1]=tostring(hide) end})
 assert(built.entry and built.entry_note and built.entry_text and built.entry.place.hit
     and not built.entry_note.place.hit)
 local v,nv,fv=built.entry.view,built.entry_note.view,built.entry_text.view
 local w=lang.entry
 
--- Open: SB's loading screen is up, nothing of ours over it; the menu's input is ours.
+-- Open: SB's loading screen is up, nothing of ours over it. The kit's root still in its partial look (a fresh title):
+-- the input not taken yet, the wait said once. The whole look in: the menu's input is ours.
 assert(s.open() and s.is_open() and black and not shown.entry and not shown.entry_note and not shown.entry_text)
+s.tick()
+assert(#calls==0,'No input while the UI look warms: '..table.concat(calls,','))
+assert(table.concat(logs,',')=='entry: screen waits for the UI look',table.concat(logs,','))
+whole=true
+s.tick()
 assert(calls[#calls]=='input true entry')
 -- The list: the loading screen gone, the list shown in French.
 answer(200,{account_id='MotherSphere'})

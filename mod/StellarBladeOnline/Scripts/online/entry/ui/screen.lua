@@ -194,9 +194,16 @@ function Screen.new(o)
         elseif c.deleted_at then hints(v,w.restore,nil,w.back)
         else hints(v,w.play,w.del_key..'  '..w.delete,w.back) end
     end
+    local waited=false -- The wait for the UI look said, once a Lua load.
     local function sync()
         local open=flow.is_open()
-        if open and kit.ready() then
+        -- Up with its whole look only (online/saves/saves.lua waits the same): a partial root, in the default font and
+        -- with no key icons, is never built again while a screen holds the input (fresh title, 2026-12-07).
+        if open and not kit.whole() and kit.ready() and not waited then
+            waited=true
+            o.log('entry: screen waits for the UI look')
+        end
+        if open and kit.whole() then
             local f=flow.view()
             -- Nothing over SB's black nor over the creator; a call's wait keeps the list once it was read.
             local list=not f.black and f.kind~='creator' and (f.kind~='wait' or f.listed)
