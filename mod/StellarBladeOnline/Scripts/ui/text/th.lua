@@ -476,9 +476,12 @@ return {
             -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
             parts='%s · %d ชิ้น',
             part='%s · %d ชิ้น',
-            -- A Base Body family row: the bodies it lists (plural, singular).
-            bodies='%s · %d ร่างกาย',
-            body='%s · %d ร่างกาย',
+            -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
+            -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
+            -- (plural, one) and the grid's title.
+            body_tag='%s · ร่างกาย %s',nothing_fits='ไม่มีอะไรเข้ากับร่างกายนี้',
+            hidden='ซ่อน %d ชิ้น: ไม่เข้ากับร่างกายนี้',
+            hidden_one='ซ่อน 1 ชิ้น: ไม่เข้ากับร่างกายนี้',grid_title='Mix and Match',
             no_base='ไม่มีร่างกายพื้นฐาน',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='อาวุธ',blood_edge='Blood Edge',

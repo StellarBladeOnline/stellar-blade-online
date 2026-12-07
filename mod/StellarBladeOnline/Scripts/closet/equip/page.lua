@@ -1551,11 +1551,11 @@ function EquipPage.new(o)
                 region_label(top),nil,top.tile=='mix' or nil)
             return true
         end
-        -- Schizo 6 Dec 2026 (body first): back from a part region is the body list, on the worn family's row (No base
-        -- body with none worn; the list's worn or first row when that family is not listed: nothing to mix).
+        -- Schizo 6 Dec 2026 (body first): back from a part region is the body list, on the worn body's row (No base
+        -- body with none worn; the list's worn or first row when that body is not listed: nothing to mix).
         if top and top.tile=='mix' and top.region~='base' then
             local on=model.worn(worn(),'BaseBody')
-            pace.mix_to(top,'base',on and 'family:'..((Fits.get(on) or {}).Body or 'eve') or 'none:BaseBody')
+            pace.mix_to(top,'base',on and 'BaseBody:'..on or 'none:BaseBody')
             return true
         end
         local e=table.remove(stack)

@@ -517,9 +517,12 @@ return {
             -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
             parts='%s · %d parça',
             part='%s · %d parça',
-            -- A Base Body family row: the bodies it lists (plural, singular).
-            bodies='%s · %d vücut',
-            body='%s · %d vücut',
+            -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
+            -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
+            -- (plural, one) and the grid's title.
+            body_tag='%s · %s vücudu',nothing_fits='Bu vücuda uyan bir şey yok',
+            hidden='%d parça gizlendi: bu vücuda uymuyor',
+            hidden_one='1 parça gizlendi: bu vücuda uymuyor',grid_title='Mix and Match',
             no_base='Temel vücut yok',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='Silahlar',blood_edge='Blood Edge',
