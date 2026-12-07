@@ -86,11 +86,12 @@ function Flow.new(o)
     local function stage() return o.stage and o.stage() or nil end
     local function chars() return o.creator and o.creator() or nil end
     local function on_map() return o.map()==Map.MAP end
-    -- EVE (the pawn) held (true) or freed, and the map's stage left when freed. Logged.
+    -- EVE (the pawn) held (true) or freed. When freed the map's stage is left too. Logged.
     local function pawn(on)
         local ok,why=true,nil
         if o.pawn then ok,why=o.pawn(on) end
-        log('entry: flow: EVE '..(on and 'hidden and held still' or 'shown and free')..(ok and '' or ' not done: '..tostring(why)))
+        log('entry: flow: EVE '..(on and 'hidden and held still' or 'shown and free')
+            ..(ok and '' or ' not done: '..tostring(why)))
         local c=not on and chars()
         if c then c.leave() end
     end

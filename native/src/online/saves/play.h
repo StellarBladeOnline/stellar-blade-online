@@ -22,7 +22,7 @@
 // (DL 1, XMM2 from 0x146750838). That caller first runs 0x141cf4080 with its popup's byte, a UI flag the call makes no
 // use of: not copied. 0x141cda420 clears the pending load (+0x868 = -1, +0x86c = 0), unloads the zone (0x141cdb310),
 // sets the target game step 3 and fades out. StartLobby 0x141cca410 then rebuilds the title's slot list
-// 0x141cd7310 (client) only when +0x5640 is 0, and sets the flow +0xa00 to 1. The list it builds names the files of
+// 0x141cd7310 (client) only when +0x5640 is 0. It sets the flow +0xa00 to 1. The list it builds names the files of
 // the save name read then: StellarBladeOnln. Once the name is back (online/saves/request.h's pass), the "list" ask
 // calls 0x141cd7310 (client) again at the title, under StartLobby's own condition, so Continue and Load Game see her
 // own saves. 0x141cd7310 empties the list (+0xa08) and reads each save file again. Read in Ghidra on build 26123051.
@@ -42,8 +42,8 @@ namespace sbo::online_play {
 // flow, phase: not in game, not playing. warp: a warp is written (+0xa20). reload: SB's reload runs (+0x2f9c). zone:
 // the client is in another zone than the asked one. source: the reload would take another source than the slot's
 // file (+0x3fc8 or +0x2f9f set). game: SB's call returned 0.
-// title: the flow is not the title's (+0xa00 not 1). load: a load is asked at the title (+0x86c). kept: SB kept its list
-// at StartLobby (+0x5640 not 0), so it holds no Onln files.
+// title: the flow is not the title's (+0xa00 not 1). load: a load is asked at the title (+0x86c). kept: SB kept its
+// list at StartLobby (+0x5640 not 0), so it holds no Onln files.
 enum class Why : uint8_t {
   none, off, build, fault, client, online, slot, flow, phase, warp, reload, zone, source, game, title, load, kept
 };
@@ -93,7 +93,8 @@ inline Why guard(const Reads &r, uint64_t asked) {
     return Why::source;
   return Why::none;
 }
-// The list's guard: at the title (flow 1), no load asked there, no reload under way, and a list SB read at StartLobby.
+// The list's guard: at the title (flow 1), with no load asked there, no reload under way and a list SB read at
+// StartLobby.
 inline Why list_guard(const Reads &r) {
   if (!r.ready)
     return Why::client;
