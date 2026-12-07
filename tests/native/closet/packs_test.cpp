@@ -44,6 +44,7 @@ int main() {
     packs.push_back({"~mods/" + std::to_string(1000 + k) + ".dekcns.json", k, k});
   const std::string listed = pack_list(packs).text;
   assert(std::count(listed.begin(), listed.end(), '\n') == long(kMaxCnsPacks));
-  assert(listed.rfind("0 0 ~mods/1000.dekcns.json\n", 0) == 0 && listed.find("1256.dekcns") == std::string::npos);
+  assert(listed.rfind("0 0 ~mods/1000.dekcns.json\n", 0) == 0 && 
+         listed.find(std::to_string(1000 + kMaxCnsPacks) + ".dekcns") == std::string::npos);
   std::printf("packs_test: ok\n");
 }

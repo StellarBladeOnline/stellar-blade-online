@@ -39,7 +39,8 @@ struct PackList {
 // from 1 in list order. glue/steam.cpp writes the pack's bytes there. A path with a byte below 0x20 (a tab, a line end)
 // is left out: no line can carry it.
 // shortcut: the cap takes the first by sorted path while log_paks() reads the first in listing order, so past
-// kMaxCnsPacks packs the two sets can differ; sort the listing first if anyone installs that many.
+// kMaxCnsPacks packs (4096; an install of 1051 was seen) the two sets can differ; sort the listing first if anyone
+// installs that many.
 inline PackList pack_list(std::vector<PackFile> files) {
   files.erase(std::remove_if(files.begin(), files.end(),
                              [](const PackFile &f) {
