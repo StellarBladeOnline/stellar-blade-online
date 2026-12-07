@@ -1,0 +1,22 @@
+{
+  "about": "Scarlet's own face CH_M_NA_961_Facial (DLC_2, on CH_P_EVE_01_Skeleton) refit by neckfit.py for the body CH_P_EVE_Nikke_01. Only its neck ring moves, onto the ring of CH_P_EVE_Face_Jali3 (the face that body was made for), with a band above it. Slots: the game face's SkeletalMaterials in order.",
+  "character": "scarlet",
+  "dest": "/Game/Art/Character/SBO/Scarlet",
+  "face": {
+    "asset": "SBO_Scarlet_Face",
+    "uv_sets": 4,
+    "slots": [
+      ["MTL_Hongryeon_Head", "/Game/DLC_2/Art/Character/Monster/CH_M_NA_961/Materials/MI_CH_M_NA_961_Head"],
+      ["MTL_Hongryeon_Eyebrow", "/Game/DLC_2/Art/Character/Monster/CH_M_NA_961/Materials/MI_CH_M_NA_961_Eyebrow"],
+      ["MTL_Hongryeon_Eyes", "/Game/DLC_2/Art/Character/Monster/CH_M_NA_961/Materials/MI_CH_M_NA_961_Eyes"],
+      ["MTL_Hongryeon_Lens", "/Game/DLC_2/Art/Character/Monster/CH_M_NA_961/Materials/MI_CH_M_NA_961_Lens"],
+      ["MTL_Hongryeon_Eyslashes", "/Game/DLC_2/Art/Character/Monster/CH_M_NA_961/Materials/MI_CH_M_NA_961_Eyelashes"],
+      ["MTL_Hongryeon_Tearline", "/Game/DLC_2/Art/Character/Monster/CH_M_NA_961/Materials/MI_CH_M_NA_961_Tearline"],
+      ["MTL_Hongryeon_Eyeshadow", "/Game/DLC_2/Art/Character/Monster/CH_M_NA_961/Materials/MI_CH_M_NA_961_Eyeshadow"],
+      ["MTL_Hongryeon_Eyeshadow2", "/Game/DLC_2/Art/Character/Monster/CH_M_NA_961/Materials/MI_CH_M_NA_961_EyeBlend"],
+      ["MTL_Hongryeon_Noseshadow", "/Game/DLC_2/Art/Character/Monster/CH_M_NA_961/Materials/MI_CH_M_NA_961_NoseShadow"],
+      ["MTL_Hongryeon_Teeth", "/Game/DLC_2/Art/Character/Monster/CH_M_NA_961/Materials/MI_CH_M_NA_961_Teeth"]
+    ]
+  },
+  "neck_refit": {"band_cm": 2.0}
+}

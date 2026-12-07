@@ -76,8 +76,10 @@ local ROWS={
         -- SB's own EVE version of Scarlet's body (DLC_2, slots Hongryeon_01, Basebody, Hongryeon_03), on EVE's skeleton
         -- CH_P_EVE_01_Skeleton. Its post-process AnimBP CH_P_EVE_Nikke_01_AnimBP moves her skirts, tail and ribbons.
         body='/Game/DLC_2/Art/Character/PC/CH_P_EVE_Nikke_01/CH_P_EVE_Nikke_01.CH_P_EVE_Nikke_01',
-        -- Scarlet's own face (her monster folder CH_M_NA_961), on EVE's skeleton, JALI morphs.
-        face='/Game/DLC_2/Art/Character/Monster/CH_M_NA_961/CH_M_NA_961_Facial.CH_M_NA_961_Facial',
+        -- Scarlet's own face CH_M_NA_961_Facial (her monster folder, on EVE's skeleton, JALI morphs) with its neck
+        -- ring moved onto this body's neck opening by tools/characters/neckfit.py (bonemaps/scarlet_face.json): the
+        -- game face left a slit of 0.16 to 0.33 cm there. Her look, bones, weights and morphs are the game's.
+        face='/Game/Art/Character/SBO/Scarlet/SBO_Scarlet_Face.SBO_Scarlet_Face',
         materials={
             -- Slot 1 (Basebody) wears EVE's skin MI_CH_P_EVE_BB_V03_TypeA on this body. Scarlet's own body
             -- CH_M_NA_961 wears this skin in its slot 1.
