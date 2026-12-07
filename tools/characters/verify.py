@@ -14,11 +14,11 @@
 # the manifest (rotation, mirror, breast bones, character positions; for a rest=eve build, each bone placed by her
 # length or the length the map's 'lengths' block sets: that length, along the game skeleton's ref translation; each
 # bone of the manifest's 'lengths' at its set length), the local transform of each bone the manifest
-# took from the skeleton against the game's skeleton, morph names, each vertex's morph deltas against its own source
-# vertex (twins on a seam told apart by material, UVs, normal and tangent), material slots, vertex, triangle and colour
-# data, the container's package list (every path under SBO's folder, the pak holds every SBO character), package flags and
-# imports. A part with its own skeleton and bones (the hair) is
-# checked against those.
+# took from the skeleton against the game's skeleton, morph names, each render vertex's morph deltas against the game
+# mesh's render vertex it comes from (eve-extract's avatar mode, which keeps vertices at one spot apart), material
+# slots, vertex, triangle and colour data, the container's package list (every path under SBO's folder, the pak holds
+# every SBO character), package flags and imports. A part with its own skeleton and bones (the hair) is checked against
+# those.
 # Exit 1 on any failure.
 import os, sys, json, struct, subprocess, tempfile, re, collections
 import numpy as np
@@ -40,61 +40,51 @@ def raw(g, attr):
         out.append(np.ndarray((a['count'], comps), dt, b, base + bv.get('byteOffset', 0) + a.get('byteOffset', 0),
                               (bv.get('byteStride') or comps * dt.itemsize, dt.itemsize)))
     return np.concatenate(out)
-def accessor(g, i):
-    """an accessor as float rows, sparse values applied (morph targets are sparse)"""
-    j, b, base = g; a = j['accessors'][i]; comps = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]
-    def view(bvi, off, count, c, ct):
-        bv = j['bufferViews'][bvi]; dt = np.dtype({5126: '<f4', 5121: 'u1', 5123: '<u2', 5125: '<u4'}[ct])
-        return np.ndarray((count, c), dt, b, base + bv.get('byteOffset', 0) + off, (bv.get('byteStride') or c * dt.itemsize, dt.itemsize))
-    out = view(a['bufferView'], a.get('byteOffset', 0), a['count'], comps, a['componentType']).astype(float) if 'bufferView' in a \
-        else np.zeros((a['count'], comps))
-    sp = a.get('sparse')
-    if sp:
-        ix = view(sp['indices']['bufferView'], sp['indices'].get('byteOffset', 0), sp['count'], 1, sp['indices']['componentType']).ravel()
-        out[ix.astype(int)] = view(sp['values']['bufferView'], sp['values'].get('byteOffset', 0), sp['count'], comps, a['componentType'])
-    return out
-def morph_deltas(g):
-    """{target name: deltas of every vertex, glb metres}"""
-    j = g[0]; m = j['meshes'][0]; names = m.get('extras', {}).get('targetNames') or []
-    return {n: np.concatenate([accessor(g, p['targets'][k]['POSITION']) for p in m['primitives']]) for k, n in enumerate(names)}
-def vertex_materials(g):
-    j = g[0]
-    return np.concatenate([np.full(j['accessors'][p['attributes']['POSITION']]['count'],
-                                   j['materials'][p['material']].get('name', '') if 'material' in p else '') for p in j['meshes'][0]['primitives']])
-def morph_twins(sg, g, sp, rot=None):
-    """Each re-extracted vertex against the source vertex it was built from, by its spot (sp: the source positions in this
-    mesh's space, glb metres), material, UV0 to UV3, then the nearest normal and tangent. Coincident vertices of a
-    seam carry different deltas in SB's faces; a check by position alone takes the best of them and misses a swap.
-    Returns (largest delta difference in cm, (target, vertex)), the vertices off by more than 0.01 cm, the vertices whose
-    twins share all of these and differ in delta (the best one counts), and the vertices with no source vertex left."""
-    S, D = morph_deltas(sg), morph_deltas(g)
-    names = [n for n in D if n in S]
+def read_sbav(path):
+    """eve-extract's avatar file (SBAVMESH v2): LOD0 render vertices as the game draws them (UE cm), the slot of each
+    vertex's triangles and each morph's deltas by render vertex. Unlike the glb export it keeps every vertex at one
+    spot apart, each with its own delta."""
+    b = open(path, 'rb').read(); at = [8]
+    def u32():
+        at[0] += 4; return struct.unpack_from('<I', b, at[0] - 4)[0]
+    def name():
+        n = struct.unpack_from('<H', b, at[0])[0]; at[0] += 2 + n; return b[at[0] - n:at[0]].decode()
+    if b[:8] != b'SBAVMESH' or u32() != 2: raise ValueError('not SBAVMESH v2: ' + path)
+    for _ in range(u32()): name(); at[0] += 4 + 40                   # bone: parent, rotation, translation, scale
+    nv = u32(); V = np.frombuffer(b, np.dtype([('p', '<f4', 3), ('n', '<f4', 3), ('uv', '<f4', 2), ('bi', '<u2', 4), ('bw', '<f4', 4)]), nv, at[0])
+    at[0] += V.nbytes; ni = u32(); I = np.frombuffer(b, '<u4', ni, at[0]); at[0] += 4 * ni
+    slot = np.full(nv, '', object)
+    for _ in range(u32()):
+        nm = name(); first, faces = u32(), u32(); slot[I[first:first + 3 * faces]] = nm
+    D = {}
+    for _ in range(u32()):
+        nm = name(); n = u32(); r = np.frombuffer(b, np.dtype([('i', '<u4'), ('d', '<f4', 3), ('nd', '<f4', 3)]), n, at[0]); at[0] += r.nbytes
+        D[nm] = np.zeros((nv, 3)); D[nm][r['i']] = r['d']
+    return dict(P=V['p'].astype(float), N=V['n'].astype(float), UV=V['uv'].astype(float), slot=slot, D=D)
+def morph_check(game, pak, spot):
+    """Each render vertex of the rebuilt mesh against the game mesh's render vertex it comes from: its spot (spot: where
+    each game vertex sits in the rebuilt mesh, UE cm), slot, UV0, then the nearest normal. Every morph delta must stay
+    within 0.01 cm. A check by position alone takes the best of the vertices at one spot and misses one without its
+    delta. Returns (largest difference in cm, (morph, vertex)), the vertices off by more than 0.01 cm, the vertices whose
+    game candidates tie and differ in delta (the best one counts) and the vertices with no game vertex."""
+    names = [n for n in pak['D'] if n in game['D']]
     if not names: return (0.0, None), 0, 0, 0
-    SD = np.stack([S[n] for n in names]); PD = np.stack([D[n] for n in names])   # (targets, vertices, 3)
-    if rot is not None: SD = (SD[..., [0, 2, 1]] @ rot.T)[..., [0, 2, 1]]           # glb -> UE, the source_to_mesh turn, back
-    P = raw(g, 'POSITION').astype(float)
-    sm, pm = vertex_materials(sg), vertex_materials(g)
-    use_mat = set(pm) <= set(sm)
-    uv = [k for k in range(4) if 'TEXCOORD_%d' % k in g[0]['meshes'][0]['primitives'][0]['attributes']
-          and 'TEXCOORD_%d' % k in sg[0]['meshes'][0]['primitives'][0]['attributes']]
-    SU = np.concatenate([raw(sg, 'TEXCOORD_%d' % k).astype(float) for k in uv], 1)
-    PU = np.concatenate([raw(g, 'TEXCOORD_%d' % k).astype(float) for k in uv], 1)
-    SN = np.concatenate([raw(sg, 'NORMAL'), raw(sg, 'TANGENT')[:, :3]], 1).astype(float)
-    PN = np.concatenate([raw(g, 'NORMAL'), raw(g, 'TANGENT')[:, :3]], 1).astype(float)
+    GD = np.stack([game['D'][n] for n in names]); PD = np.stack([pak['D'][n] for n in names])   # (morphs, vertices, 3)
+    use_slot = set(pak['slot']) <= set(game['slot'])
     worst, where, over, tied, lost = 0.0, None, 0, 0, 0
-    for s0 in range(0, len(P), 512):
-        near = np.sqrt(((P[s0:s0 + 512, None] - sp[None]) ** 2).sum(-1)) < 0.00005   # 0.005 cm
+    for s0 in range(0, len(pak['P']), 512):
+        near = np.sqrt(((pak['P'][s0:s0 + 512, None] - spot[None]) ** 2).sum(-1)) < 0.005
         for r in range(near.shape[0]):
             i = s0 + r; c = np.nonzero(near[r])[0]
-            if use_mat: c = c[sm[c] == pm[i]]
-            c = c[np.abs(SU[c] - PU[i]).max(1) < 1e-4]
+            if use_slot: c = c[game['slot'][c] == pak['slot'][i]]
+            c = c[np.abs(game['UV'][c] - pak['UV'][i]).max(1) < 1e-4]
             if not len(c): lost += 1; continue
-            score = np.abs(SN[c] - PN[i]).max(1); c = c[score <= score.min() + 0.05]
-            e = np.linalg.norm(SD[:, c] - PD[:, i:i + 1], axis=2).max(0) * 100   # cm, worst target of each candidate
-            if len(c) > 1 and np.linalg.norm(SD[:, c] - SD[:, c[:1]], axis=2).max() * 100 > 0.01: tied += 1
+            score = np.abs(game['N'][c] - pak['N'][i]).max(1); c = c[score <= score.min() + 0.05]
+            e = np.linalg.norm(GD[:, c] - PD[:, i:i + 1], axis=2).max(0)
+            if len(c) > 1 and np.linalg.norm(GD[:, c] - GD[:, c[:1]], axis=2).max() > 0.01: tied += 1
             k = int(e.argmin()); over += e[k] > 0.01
             if e[k] > worst:
-                worst = float(e[k]); where = (names[int(np.linalg.norm(SD[:, c[k]] - PD[:, i], axis=1).argmax())], i)
+                worst = float(e[k]); where = (names[int(np.linalg.norm(GD[:, c[k]] - PD[:, i], axis=1).argmax())], i)
     return (worst, where), over, tied, lost
 def qmat(x, y, z, w):
     return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
@@ -140,7 +130,9 @@ def main(a):
     assets = [man['dest'].replace('/Game/', 'SB/Content/', 1) + '/' + p['asset'] for p in man['parts'].values()]
     skels = sorted({p.get('skeleton', man['skeleton']) for p in man['parts'].values()})
     base = [arg('--eve-extract'), '--paks', view, '--usmap', arg('--usmap'), '--oodle', arg('--oodle'), '--out', check_dir]
-    for mode, more in (('json', [x.replace('/Game/', 'SB/Content/', 1) for x in skels]), ('export', [])):
+    # avatar: the render vertices and morph deltas of each rebuilt mesh with morphs and of its game source mesh
+    sources = [p['source'].split('/export/', 1)[1][:-4] for p in man['parts'].values() if p.get('shape_keys') and '/export/' in p['source']]
+    for mode, more in (('json', [x.replace('/Game/', 'SB/Content/', 1) for x in skels]), ('export', []), ('avatar', sources)):
         r = subprocess.run(base + [mode] + assets + more, capture_output=True, text=True)
         print(r.stdout.strip()[-2000:]); check(r.returncode == 0, f'eve-extract {mode} exit {r.returncode}')
 
@@ -258,12 +250,20 @@ def main(a):
             check(far < 0.01, f'{key} 8: every vertex sits on a source vertex, farthest {far:.5f} cm')
             check(miss_col == 0, f'{key} 8: every vertex keeps its source colour bytes (changed: {miss_col})')
             if part['shape_keys']:
-                rot = np.array(part['source_to_mesh'])[:3, :3] if 'source_to_mesh' in part else None
-                (worst, where), over, tied, lost = morph_twins(sg, g, sp, rot)
-                check(worst <= 0.01 and lost == 0, f'{key} 6: each vertex keeps the morph deltas of its own source vertex (matched on '
-                      f'spot, material, UV0-3, normal and tangent): {over} off by more than 0.01 cm, worst {worst:.4f} cm at {where}; '
-                      f'no source vertex for {lost}')
-                print(f'info {key} 6: {tied} vertices have source twins that differ only in morph deltas (the best twin counts)')
+                # the game mesh's render vertices, each placed where its glb vertex (same spot and UV0) went
+                gf, pf = (os.path.join(check_dir, 'avatar', n + '.sbav') for n in (os.path.basename(part['source'])[:-4], asset))
+                if not (os.path.exists(gf) and os.path.exists(pf)): check(False, f'{key} 6: avatar files missing ({gf}, {pf})'); continue
+                gs, ps = read_sbav(gf), read_sbav(pf)
+                gp, guv = raw(sg, 'POSITION').astype(float)[:, [0, 2, 1]] * 100, raw(sg, 'TEXCOORD_0').astype(float)
+                spot = np.full(gs['P'].shape, np.inf); ue = sp[:, [0, 2, 1]] * 100
+                for s0 in range(0, len(gs['P']), 512):
+                    d = np.sqrt(((gs['P'][s0:s0 + 512, None] - gp[None]) ** 2).sum(-1)) + 1e3 * (np.abs(gs['UV'][s0:s0 + 512, None] - guv[None]).max(-1) > 1e-4)
+                    j = d.argmin(1); ok = d[np.arange(len(j)), j] < 0.005; spot[s0:s0 + 512][ok] = ue[j[ok]]
+                (worst, where), over, tied, lost = morph_check(gs, ps, spot)
+                check(worst <= 0.01 and lost == 0, f'{key} 6: each render vertex keeps the morph deltas of the game\'s render vertex it comes '
+                      f'from (matched on spot, slot, UV0 and normal): {over} off by more than 0.01 cm, worst {worst:.4f} cm at {where}; '
+                      f'no game vertex for {lost}')
+                print(f'info {key} 6: {tied} vertices tie between game vertices that differ in morph deltas (the best one counts)')
 
     # 9 container listing, 10 flags, 11 imports
     r = subprocess.run([retoc, 'list', '--path', '--package', utoc], cwd=os.path.dirname(retoc), capture_output=True, text=True)
