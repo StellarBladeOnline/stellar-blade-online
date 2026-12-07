@@ -67,6 +67,14 @@ function E.continue()
     found:NotifyBlueprint('OnActionContinue')
     return true
 end
+-- online.entry's copy of world/maps/sboxion/engine.lua's zone_index: an FName's index, or nil when this game run has
+-- not made the name yet (a row name exists once its row is in). Play asks the native reload with Zone_SBO_Online's.
+function E.zone_index(alias)
+    local n=U.value_of(FName(alias,EFindName.FNAME_Find))
+    local index=n:GetComparisonIndex()
+    if not index or index==0 or U.text(n):lower()~=alias:lower() then return nil end
+    return index
+end
 function E.object(ctx) return U.valid(ctx) end
 function E.button(set) return U.valid(set.WB_Lobby_Menu_Btn_ShortCut) end
 function E.name(w) return U.text(U.valid(w):GetFName()) end

@@ -3,7 +3,9 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Online request's sequence (online/saves/request.h) on a fake worker view: the refusals of the ask, the template
 // asked, then the shell written, put, the name switched and the pick held in that order; a refusal at each later step
-// stops the ones after it; "saves online off" drops a write not done yet.
+// stops the ones after it; "saves online off" drops a write not done yet. "saves online play": refused with the name
+// not on Onln, with no template read this game run, without sbo-online.txt or with a refused file; else the file
+// written into the kept template, put, then the reload asked for the zone, in that order.
 #include "online/saves/request.h"
 
 #include <cassert>
@@ -72,9 +74,10 @@ struct G {
     calls.push_back("ask_load " + std::to_string(file));
     return "shortcut load asked: the game thread reads F02 1";
   }
-  std::string put(const std::string &shell) {
+  std::string put(const std::string &bytes) {
     calls.push_back("put");
-    assert(sbo::twins::game_save(shell));
+    assert(sbo::twins::game_save(bytes));
+    shell = bytes;
     return put_why;
   }
   std::string swap() {
@@ -84,6 +87,11 @@ struct G {
   std::string hold(bool on) {
     calls.push_back(on ? "hold on" : "hold off");
     return on ? "online pick held" : "online pick released";
+  }
+  std::string shell; // The last put.
+  std::string reload(uint64_t zone) {
+    calls.push_back("reload " + std::to_string(zone));
+    return "online play: SB's reload asked";
   }
 };
 } // namespace
@@ -153,6 +161,44 @@ int main() {
   g = G();
   g.swap_why = "the save name reads coop";
   stopped(g, template_save(), "refused: the save name reads coop", {"put", "swap"});
+
+  // "saves online play": on Onln only, with the template kept from the connect's read.
+  auto play_refused = [](sh::Request &q, G g, const char *words) {
+    const std::vector<std::string> out = q.play(g, 77);
+    assert(out.size() == 1 && out[0].rfind("online play refused: ", 0) == 0 && out[0].find(words) != std::string::npos);
+    for (const std::string &c : g.calls)
+      assert(c == "read" || c == "put"); // Never the reload.
+  };
+  {
+    sh::Request q;
+    G p;
+    p.name = sbo::slot::Saves::online;
+    play_refused(q, p, "no template was read this game run");
+  }
+  g = G();
+  g.name = sbo::slot::Saves::main;
+  play_refused(r, g, "save name reads main");
+  g = G();
+  g.name = sbo::slot::Saves::online;
+  g.exists = false;
+  play_refused(r, g, "sbo-online.txt is missing");
+  g.exists = true;
+  g.file = "sbo-online 1\nitem BetaCrystal 0\nend\n";
+  play_refused(r, g, "sbo-online.txt: ");
+  g = G();
+  g.name = sbo::slot::Saves::online;
+  g.file = "sbo-online 1\nmap E04\ncamp Xion_10_EnvS_060\nitem BetaCrystal 9\nend\n";
+  lines = r.play(g, 77);
+  assert(lines.size() == 2 && lines[0].rfind("online shell written: 1 items", 0) == 0 &&
+         lines[0].find("place E04 Xion_10_EnvS_060") != std::string::npos && lines[1] == "online play: SB's reload asked");
+  assert((g.calls == std::vector<std::string>{"read", "put", "reload 77"}));
+  // The file written into the kept template: its MapName is the file's.
+  assert(g.shell.find(fs("E04")) != std::string::npos && g.shell.find(fs("B07")) == std::string::npos);
+  // A put that fails asks no reload.
+  g = G();
+  g.name = sbo::slot::Saves::online;
+  g.put_why = "the shell could not be written";
+  play_refused(r, g, "the shell could not be written");
 
   // "saves online off": a write not done yet is dropped, the pick asked to release.
   sh::Request off;

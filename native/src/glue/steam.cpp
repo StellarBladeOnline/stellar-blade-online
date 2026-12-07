@@ -754,6 +754,7 @@ struct OnlineView {
   std::string put(const std::string &shell) { return sbo::online_shell::put(*::account, shell); }
   std::string swap() { return game.swap_online(); }
   std::string hold(bool on) { return sbo::pose::online_pick(on); }
+  std::string reload(uint64_t zone) { return sbo::pose::ask_online_play(zone); }
 };
 
 // sbo-shared-assets.txt (link/pak_list.h's shared_assets): rewritten when her containers of our version change, its
@@ -1378,6 +1379,10 @@ bool step() {
       } else if (ask.saves == sbo::SavesAsk::online) { // At the title, from the player's saves or the coop copies.
         OnlineView view;
         event(online_request.ask(view, ask.slot));
+      } else if (ask.saves == sbo::SavesAsk::online_play) { // On the Online map: the character's shell, then the reload.
+        OnlineView view;
+        for (const std::string &line : online_request.play(view, ask.index))
+          event(line);
       } else {
         GameView game;
         event(coop_saves.ask(ask.saves, account.get(), game, ask.slot, ask.target));
@@ -1570,6 +1575,7 @@ bool step() {
     sbo::pose::hud_pass();
     sbo::pose::teamshop_pass();
     sbo::pose::sboxion_pass();
+    sbo::pose::online_play_pass();
     sbo::pose::sprun_pass();
     sbo::pose::tiers_pass();
     sbo::pose::scaling_pass();

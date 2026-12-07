@@ -1,0 +1,73 @@
+// Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+// SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// Part of glue/tick.cpp, one translation unit with it (see there).
+
+namespace sbo::pose {
+namespace {
+// ---- The Online save's reload from the Online map (online/saves/play.h), the game thread's call ----
+// online.saves' copy of world/maps/sboxion/warp_game.inc's sboxion_leave: the worker hands over a request with its
+// number; the next frame takes it with try_lock only, makes the guard's reads and, when every guard passes, SB's reload
+// in that frame, out of line under this part's own latch. The first fault ends the requests for the run. After sbo off
+// the tick is not called. SB's functions as SB's code calls them: the difficulty of an alias 0x141cf41e0 (FName by
+// value, game/sbo.h's lobby::kDifficultyOf) and the in-game reload 0x141cf2610 (lobby::kReloadSave).
+using PlayDifficultyOf = uint8_t (*)(uint64_t alias);
+using PlayReload = uint8_t (*)(void *client, uint64_t, uint64_t, uint8_t difficulty, uint8_t, uint8_t);
+std::atomic<bool> oplay_faulted{false};
+std::atomic<uint64_t> oplay_fault_code{0}, oplay_fault_rva{0}, oplay_fault_address{0};
+std::mutex oplay_m;          // The worker's request.
+online_play::Ask oplay_ask;  // Under oplay_m.
+std::atomic<uint64_t> oplay_done{0}; // The answer to the last request handled (online_play::pack).
+uint32_t oplay_taken = 0;    // The game thread's: the last request taken.
+
+uintptr_t oplay_global(uint64_t where) { return at<uintptr_t>(base + (where - game::kImageBase)); }
+// The guard's reads and SB's reload, in this frame. Out of line, since clang-cl catches a fault only in a function the
+// __try calls. SB's functions are called only once the client, the world and the names are made: their getters
+// allocate while their global is null.
+__declspec(noinline) online_play::Why oplay_reload(const online_play::Ask &ask) {
+  const uintptr_t client = oplay_global(travel::kClientAt); // 0x1470373f8: the client, FUN_141a987d0's global.
+  online_play::Reads r;
+  r.online = ask.online;
+  r.ready = game::plausible(client) && game::plausible(oplay_global(travel::kWorldAt)) &&
+            game::plausible(oplay_global(slot::kNames));
+  if (r.ready) {
+    r.slot = at<int32_t>(client + slot::kEntered);       // +0x54: the slot the game entered.
+    r.flow = at<int32_t>(client + travel::kFlow);        // +0xa00: 2 in game.
+    r.phase = at<int32_t>(client + travel::kPhase);      // +0xb9c: SetEnterGameFlowState's, 0xe playing.
+    r.warp = at<uint8_t>(client + travel::kWarp);        // +0xa20: a warp is written.
+    r.reload = at<uint8_t>(client + slot::kReloading);   // +0x2f9c: SB's in-game reload under way.
+    r.source_a = at<uint8_t>(client + lobby::kNoReturnA); // +0x3fc8 and +0x2f9f: the reload's other sources.
+    r.source_b = at<uint8_t>(client + lobby::kNoReturnB);
+    r.zone = at<uint64_t>(client + lobby::kZone);        // +0x68: the current zone's FName.
+  }
+  const online_play::Why why = online_play::guard(r, ask.zone);
+  if (why != online_play::Why::none)
+    return why;
+  // Client +0x8c: the difficulty alias, so the reload changes no difficulty.
+  const uint8_t difficulty =
+      game_function<PlayDifficultyOf>(lobby::kDifficultyOf)(at<uint64_t>(client + lobby::kDifficultyAlias));
+  return game_function<PlayReload>(lobby::kReloadSave)(reinterpret_cast<void *>(client), 0, 0, difficulty, 0, 0)
+             ? online_play::Why::none
+             : online_play::Why::game;
+}
+// Each frame on the pinned build before sbo off until the latch: a request not taken yet runs once.
+void oplay_tick() {
+  online_play::Ask ask;
+  if (!oplay_m.try_lock())
+    return;
+  ask = oplay_ask;
+  oplay_m.unlock();
+  if (ask.asks == oplay_taken)
+    return;
+  oplay_taken = ask.asks;
+  online_play::Answer a;
+  a.asks = ask.asks, a.why = online_play::Why::fault; // What a fault leaves.
+  __try {
+    a.why = oplay_reload(ask);
+  } __except (fault_filter(GetExceptionInformation(), oplay_fault_code, oplay_fault_rva, oplay_fault_address)) {
+    oplay_faulted = true;
+  }
+  oplay_done = online_play::pack(a);
+}
+} // namespace
+} // namespace sbo::pose

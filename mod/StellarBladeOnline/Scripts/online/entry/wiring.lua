@@ -104,6 +104,10 @@ flow=function(M,Ui)
             return me and me.map
         end,
         xion=require('online.entry.entry').XION,
+        zone_index=function(alias)
+            local ok,index=pcall(require('online.entry.engine').zone_index,alias)
+            return ok and index or nil
+        end,
         enter_xion=function()
             local ok,why=M.sboxion.enter('city')
             if ok==nil and why==nil then return false,'SBO Xion is off' end

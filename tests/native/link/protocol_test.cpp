@@ -921,6 +921,12 @@ int main() {
   assert(parse_request("saves online Matrix_XI 4\r\n").command == Command::saves &&
          parse_request("saves online Matrix_XI 4").slot == 15 && parse_request("saves online F02 2").slot == 5);
   assert(parse_request("saves online off").saves == SavesAsk::online_off);
+  // saves online play: the Online map zone's FName index, 1 to 2^32-1.
+  assert(parse_request("saves online play 77").saves == SavesAsk::online_play &&
+         parse_request("saves online play 77").index == 77 && parse_request("saves online play 77").command == Command::saves);
+  for (const char *bad : {"saves online play", "saves online play 0", "saves online play 4294967296",
+                          "saves online play x", "saves online play 7 8"})
+    assert(parse_request(bad).command == Command::none);
   for (const char *bad : {"saves online", "saves online B07", "saves online B07 5", "saves online E04 1",
                           "saves online B07 1 2", "saves online of"})
     assert(parse_request(bad).command == Command::none && parse_request(bad).saves == SavesAsk::none);

@@ -1100,7 +1100,9 @@ inline std::string masked(std::string_view text) {
 // (that coop slot's copy written over that save of the player's, the save backed up first); for the Online save
 // (online/saves/shell.h) "saves online <map> <1-4>" (that shortcut save as the template, sbo-online.txt written into
 // it as StellarBladeOnln00.sav, the save name switched to Onln and SB's newest-slot pick held on it while the name reads
-// Onln) and "saves online off" (a write not done yet dropped, the pick released unless the name reads Onln); for the
+// Onln), "saves online play <zone FName index>" (on the Online map: sbo-online.txt written into the template kept from
+// that read, then SB's reload of the shell, only while the client stands in that zone: online/saves/play.h) and
+// "saves online off" (a write not done yet dropped, the pick released unless the name reads Onln); for the
 // shared quests
 // (game/quests/engine.h's Worker) "quests on|probe|record [deny <list>]" (deny: quest_deny's aliases or IDs, separated
 // by spaces or commas, at most kMaxDeny bytes), "quests off|status|replay" and "quests force <quest ID>"; for the
@@ -1255,7 +1257,7 @@ enum class PilotAsk : uint8_t { probe, on, off, status, test, target, exec, bsta
 // out of the game's manager too; its root, speed and Velocity driven from the stream too; the owner's Shows replayed
 // too (all of it, the default).
 enum class PilotTest : uint8_t { freeze, cmc, drive, replay };
-enum class SavesAsk { none, probe, convert, coop, main, refresh, export_, online, online_off };
+enum class SavesAsk { none, probe, convert, coop, main, refresh, export_, online, online_off, online_play };
 enum class Quests { none, on, off, status, probe, record, replay, force };
 enum class WorldAsk : uint8_t { on, off, status };
 enum class BikeAsk : uint8_t { load, free, gate_on, gate_off };
@@ -1732,6 +1734,9 @@ inline Request parse_request(std::string text) {
     r.off = text.size() > 6;
   } else if (text == "saves online off") {
     r.command = Command::saves, r.saves = SavesAsk::online_off;
+  } else if (uint64_t index = 0; split(text, f, 4, nullptr) && f[0] == "saves" && f[1] == "online" &&
+                                 f[2] == "play" && number(f[3], index) && index && index <= UINT32_MAX) {
+    r.command = Command::saves, r.saves = SavesAsk::online_play, r.index = static_cast<uint32_t>(index);
   } else if (split(text, f, 4, nullptr) && f[0] == "saves" && f[1] == "online") {
     const auto map = std::find(std::begin(kShortcutMaps), std::end(kShortcutMaps), std::string_view(f[2]));
     if (map != std::end(kShortcutMaps) && f[3].size() == 1 && f[3][0] >= '1' && f[3][0] <= '4') {

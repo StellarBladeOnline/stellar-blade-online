@@ -392,6 +392,7 @@
 #include "online/modes/nightop/shop_ui.h"
 #include "world/teamshop/shop_ui.h"
 #include "world/maps/sboxion/sboxion.h"
+#include "online/saves/play.h"
 #include "online/modes/sp/run.h"
 #include "online/modes/sp/text.h"
 #include "fight/tiers/beat.h"
@@ -500,6 +501,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 // After fight_game_shared.inc, pilot_game_shared.inc and theater_game.inc: its game_function, FindFsb and the
 // theater's last read.
 #include "world/maps/sboxion/warp_game.inc"
+#include "online/saves/play_game.inc" // Likewise.
 #include "online/modes/sp/run_game.inc" // Likewise. Also after anim_game_shared.inc: its FStringArg.
 // After camp_text_game_shared.inc, freeze_game_shared.inc and rows_game.inc: their calls, MakeName and sp1_job.
 #include "online/modes/sp/text_game.inc"
@@ -532,6 +534,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "online/modes/nightop/nightop_worker.inc"
 #include "world/teamshop/teamshop_worker.inc"
 #include "world/maps/sboxion/warp_worker.inc" // After saves_worker_shared.inc: its saves_now.
+#include "online/saves/play_worker.inc"      // Likewise. Also after fight_worker_shared.inc: its fault_where.
 #include "online/modes/sp/run_worker.inc"      // Likewise.
 #include "fight/tiers/tiers_worker.inc"         // After fight_worker_shared.inc: its fault_where.
 #include "fight/scaling/scaling_worker.inc"     // Likewise.
@@ -1047,6 +1050,10 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // none after sbo off or its first fault.
   if (game_pinned && !sboxion_faulted && !blocked)
     sboxion_tick();
+  // The Online save's reload from the Online map, its own latch: a request taken each frame, its guards and SB's call in
+  // that frame; none after sbo off or its first fault.
+  if (game_pinned && !oplay_faulted && !blocked)
+    oplay_tick();
   // SP's run (save, SB's stage entry, the way back), its own latch: a request taken each frame, then its status reads
   // and the watch of the trip; none after sbo off or its first fault.
   if (game_pinned && !sprun_faulted && !blocked)
