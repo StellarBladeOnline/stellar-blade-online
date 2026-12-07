@@ -197,7 +197,9 @@ end
 -- Our row's line in SB's detail description: its own, else its pack's name, else empty.
 function List.line(row)
     local f=row.fit and Fits.get(row.fit)
-    return row.line or (f and Fits.pack_line(f,row.fit)) or ''
+    local line=row.line or (f and Fits.pack_line(f,row.fit)) or ''
+    -- A line that repeats the title (a comrade outfit with no pack or author: its name) says nothing more.
+    return line~=row.text and line or ''
 end
 -- Our row's text and its pack's name in SB's detail panel d through detail (closet/equip/detail.lua); a panel SB hid
 -- is shown, its visibility handed to shown(vis) first. closet/equip/region_list.lua writes its rows the same way.

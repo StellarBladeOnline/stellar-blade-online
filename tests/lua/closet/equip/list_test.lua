@@ -36,6 +36,11 @@ local function ours(lv)
 end
 
 return run('list', {
+    -- A comrade outfit with no pack or author: its pack line is its name; the detail says it once (title only).
+    a_line_that_repeats_the_title_is_empty = function()
+        eq(List.line({text = 'Adam Coat', line = 'Adam Coat'}), '')
+        eq(List.line({text = 'Adam Coat', line = 'Pk / Me'}), 'Pk / Me', 'another line kept')
+    end,
     -- Measured in game (list 0.4 KB a pass idle on the top screen): the master's and SB's ListView's full names
     -- are checked at most once a second.
     full_names_are_checked_once_a_second = function()
