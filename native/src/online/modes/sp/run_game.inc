@@ -148,12 +148,47 @@ void sprun_read_snap(uintptr_t client) {
     sprun_view_m.unlock();
   }
 }
-// The stage map's usable stage whose key text is word, read now.
+using SprunStageFind = uint8_t *(*)(void *map, const uint64_t *key);
+using SprunStageAdd = uint8_t *(*)(void *map, const uint64_t *key);
+using SprunStageFile = void (*)(void *value, const uint64_t *row);
+// SP's stage word (sprun::sp_stage) added to the stage map when the map has no key of it (run.h's kStageAdd). Its
+// FName is made with FNAME_Add: SP's rows made it at the title. Returns whether a stage was added.
+// shortcut: the add trusts that BossChallengeTable holds the row (SP's sp1 batch, which Lua asks before any start);
+// a missing row would leave a stage with no row name. Check the row first if a start can ever come before sp1.
+bool sprun_add_stage(uintptr_t client, const char *word) {
+  if (!sprun::sp_stage(word))
+    return false;
+  wchar_t wide[16] = {};
+  const size_t len = std::strlen(word);
+  for (size_t k = 0; k < len; ++k)
+    wide[k] = wchar_t(uint8_t(word[k]));
+  const NameView view{wide, uint32_t(len), false};
+  uint64_t name = 0;
+  game_function<MakeName>(kMakeName)(&name, &view, 1, 0); // 1: FNAME_Add. No trailing "_<digits>": number 0.
+  if (!name)
+    return false;
+  void *const map = reinterpret_cast<void *>(client + sprun::kStageMap);
+  const uint8_t *found = game_function<SprunStageFind>(sprun::kStageFind)(map, &name);
+  if (reinterpret_cast<uintptr_t>(found) != base + (sprun::kStageAbsent - game::kImageBase))
+    return false;
+  uint8_t *const value = game_function<SprunStageAdd>(sprun::kStageAdd)(map, &name);
+  if (!value)
+    return false;
+  std::memcpy(value + sprun::kValueKey, &name, sizeof name);
+  game_function<SprunStageFile>(sprun::kStageFile)(value, &name);
+  return true;
+}
+// The stage map's usable stage whose key text is word, read now. SP's stage is added first when the map has none.
 bool sprun_key(uintptr_t client, const char *word, uint64_t &key) {
   sprun::Stage found[sprun::kMaxStages];
   uint32_t seen = 0;
-  const size_t n =
-      sprun::walk_map(sprun_read, client + sprun::kStageMap, sprun_none_index(), found, sprun::kMaxStages, seen);
+  const uint64_t map = client + sprun::kStageMap;
+  size_t n = sprun::walk_map(sprun_read, map, sprun_none_index(), found, sprun::kMaxStages, seen);
+  if (sprun::pick(found, n, word, sprun_text, key))
+    return true;
+  if (!sprun_add_stage(client, word))
+    return false;
+  n = sprun::walk_map(sprun_read, map, sprun_none_index(), found, sprun::kMaxStages, seen);
   return sprun::pick(found, n, word, sprun_text, key);
 }
 // sbo sp list (sprun list): the stage map's key texts for the log.

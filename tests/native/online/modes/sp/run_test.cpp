@@ -471,6 +471,12 @@ int main() {
   a.verb = Verb::list, a.why = Why::none;
   assert(describe(a, none, 27) == "sprun list: 27 stages");
   assert(list_line(3, "Stage_A", true) == "sprun list 3: Stage_A usable=1");
+
+  // SP's stage words, the only ones a start adds to the stage map.
+  for (const char *word : {"BC_RL_D1", "BC_RL_D6"})
+    assert(sp_stage(word));
+  for (const char *word : {"BC_RL_D0", "BC_RL_D7", "BC_RL_D", "BC_RL_D12", "bc_rl_d1", "BC_Xion_Boss_Mann", ""})
+    assert(!sp_stage(word));
   std::puts("sprun_test: ok");
   return 0;
 }
