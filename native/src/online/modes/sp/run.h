@@ -99,6 +99,21 @@ constexpr uint64_t kResultsVtable = 0x145c1fc98; // Result screen controller (sl
 constexpr size_t kDeathState = 0xb0;   // u8: 1 dead animation, 2 prompts, 3 respawn asked, 9 Exit asked (0x141e46b70).
 constexpr size_t kResultsState = 0xb4; // int32: 1 and 6 count down to 2, 3 Retry, 4 Exit, 5 closing (0x141d60810).
 constexpr int32_t kDeathPrompt = 2;
+// ---- SP's stages. SB fills the stage map once, in the client's init 0x141cc8850 (its call 0x141cc91c5 to the
+// rebuild 0x141ab3b40), from the rows BossChallengeTable (table id 0x88) holds then. No other code adds a key. SBO adds
+// SP's rows at the title, after that init, so the map has no SP stage. A start adds the asked one with the rebuild's
+// own steps for a new StageGroup: the add 0x141ae5d10 (called at 0x141ab3e06), the key's copy at value +0 (0x141ab4030
+// at 0x141ab3e36 copies it from its local) and the row name filed by 0x141aba340 (called at 0x141ab3fc6) ----
+// (map, const FName *key) -> the key's value (element +8), or kStageAbsent for a key not in the map.
+constexpr uint64_t kStageFind = 0x141ab1f00;
+constexpr uint64_t kStageAbsent = 0x147037498; // The find's static empty value (0x141ab1f00's last return).
+// (map, const FName *key) -> the new element's value (element +8), zeroed, its key at element +0. An element of the
+// same key is replaced (0x141aeacc0 frees its arrays), so the find comes first.
+constexpr uint64_t kStageAdd = 0x141ae5d10;
+// (value, const FName *row): files the row name in the value's list (+0x10 data, +0x18 count) by the rows'
+// StagePriority (+0x1c), once. Nothing when the table manager's lookup 0x141ae38d0 finds no such row.
+constexpr uint64_t kStageFile = 0x141aba340;
+constexpr size_t kValueKey = 0x00; // FName: the value's copy of its key.
 constexpr int32_t kMaxScreens = 256; // A longer screen list is not SB's.
 // ---- The stage map, as 0x141ab1f00 finds and 0x141ae0bf0 empties it: element data +0, element count +8, inline
 // allocation bits +0x10, heap bits +0x20 (used when not 0), bit count +0x28; each element 0x48 bytes: key FName +0
@@ -330,6 +345,11 @@ inline bool is_none(uint64_t name, uint32_t none_index) { return uint32_t(name) 
 // A stage is usable when its value names a row alias or holds rows (0x141aba250 takes the alias, else the first row).
 inline bool usable(uint64_t alias, int32_t rows, uint32_t none_index) {
   return !is_none(alias, none_index) || rows > 0;
+}
+// SP's stage words, the only ones a start adds to the stage map: BC_RL_D1 to BC_RL_D6, SP's BossChallengeTable rows
+// (online/modes/sp/sp_rows.h), each the StageGroup of its own row, so the key and its row name are the same FName.
+inline bool sp_stage(std::string_view word) {
+  return word.size() == 8 && word.substr(0, 7) == "BC_RL_D" && word[7] >= '1' && word[7] <= '6';
 }
 
 // One set element of the stage map: its key and whether it is usable.

@@ -38,6 +38,10 @@ items, conditions, turntable tracks and enemies. They also patch the 7 shipped b
 reaches stay out. `online/modes/sp/rows/rows.lua` asks the batches one after the other at the title on the coop save files while SP
 is installed, so the EventSpawn rows are in before `FSBGameWorld::Init` files them under their zones. Each batch reads
 `sp<n>=rows added=<n>/<n>` in `sbo-status.txt` once it is in.
+SB builds its Boss Challenge stage map (client `+0x3628`) once, at the client's init before the title, from the rows
+BossChallengeTable holds then. So the map has no SP stage. `sbo sp start` adds the asked one (`BC_RL_D1` to `BC_RL_D6`)
+when the map has no key of that name, with SB's own steps for a new stage (`online/modes/sp/run.h`). The other stages
+and their records stay as they are.
 SP's 40 text keys go in at run time too (`native/src/online/modes/sp/text.h`): 20 item names in `ItemStringTable` and
 20 turntable titles in `StringTable_UI`, the keys SP's item and turntable rows name. SB has no row add for a string
 table, so the game thread adds each key the way SB's `ImportStrings` adds one, under the table's two locks. It never
