@@ -71,9 +71,13 @@ math.randomseed=function() reseeded=reseeded+1 end
 
 local Host=require('online.modes.sp.legacy.host')
 local off=false
+-- The player controller: IsInputKeyDown reads pressed (Unreal key names).
+local pressed={}
+local test_pc={IsValid=function() return true end,IsInputKeyDown=function(_,k) return pressed[k.KeyName]==true end}
 local function start(folder,extra)
     local logs={}
-    local o={folder=folder,off=function() return off end,log=function(m) logs[#logs+1]=m end}
+    local o={folder=folder,off=function() return off end,log=function(m) logs[#logs+1]=m end,
+        controller=function() return test_pc end}
     for k,v in pairs(extra or {}) do o[k]=v end
     local legacy=Host.start(o)
     return legacy,logs
@@ -112,6 +116,7 @@ for _,line in ipairs(printed) do assert(not line:find('read from RoguelikeMode',
 assert(reseeded==0,'SP reseeded SBO\'s random numbers')
 assert(#raw==0,'SP handed '..#raw..' callbacks to UE4SS\'s own timers')
 assert(#news==0,'SP handed '..#news..' new-object callbacks to UE4SS')
+assert(#binds==0,'SP handed '..#binds..' key binds to UE4SS')
 assert(#logs==1 and logs[1]:find('loaded',1,true),table.concat(logs,' | '))
 
 -- c. A timer SP queues runs at the next frame(), not while off.
@@ -139,7 +144,6 @@ local reached={}
 local function spy(name) return function() reached[name]=(reached[name] or 0)+1 end end
 local first=#hooks+1
 env.RegisterHook('/Script/Engine.Actor:Test',spy('pre'),spy('post'))
-local bind=#binds+1
 env.RegisterKeyBind(Key.F12,spy('key'))
 env.RegisterKeyBind(Key.F11,{ModifierKey.CONTROL},spy('key with modifiers'))
 local map=#maps+1
@@ -148,8 +152,11 @@ env.RegisterLoadMapPostHook(spy('map post'))
 local function fire()
     hooks[first][2]()
     hooks[first][3]()
-    binds[bind][2]()
-    binds[bind+1][2]()
+    pressed={F12=true}
+    legacy.frame()
+    pressed={LeftControl=true,F11=true}
+    legacy.frame()
+    pressed={}
     maps[map]()
     maps[map+1]()
     legacy.frame()
@@ -161,6 +168,35 @@ fire()
 for _,name in ipairs({'pre','post','key','key with modifiers','map pre','map post'}) do
     assert(reached[name]==1,name..' reached '..tostring(reached[name])..' times once on')
 end
+
+-- d2. SP's key binds are read on the game thread (frame()): once at the press, held or not; only with exactly the
+-- bind's modifiers; none without a controller; a key with no Unreal name is refused with a line.
+local kp,kp_logs=start((mods('RoguelikeMode : 0')))
+local hits={}
+kp.env.RegisterKeyBind(Key.SPACE,function() hits[#hits+1]='space' end)
+kp.env.RegisterKeyBind(Key.K,{ModifierKey.CONTROL},function() hits[#hits+1]='ctrl k' end)
+kp.env.RegisterKeyBind(Key.NUM_LOCK,function() hits[#hits+1]='num lock' end)
+local function frames(keys,n) pressed=keys for _=1,n do kp.frame() end end
+frames({SpaceBar=true},3)
+frames({},1)
+frames({SpaceBar=true},1)
+frames({SpaceBar=true,LeftShift=true},1)
+frames({K=true},2)
+frames({K=true,RightControl=true},2)
+frames({K=true,RightControl=true,LeftAlt=true},1)
+frames({},1)
+assert(table.concat(hits,' ')=='space space ctrl k','key binds fired as '..table.concat(hits,' '))
+local refused=0
+for _,l in ipairs(kp_logs) do if l:find('key bind NUM_LOCK is not kept',1,true) then refused=refused+1 end end
+assert(refused==1,'NUM_LOCK was not refused once: '..table.concat(kp_logs,' | '))
+local pc_was=test_pc
+test_pc=nil
+hits={}
+frames({SpaceBar=true},2)
+test_pc=pc_was
+assert(#hits==0,'a key fired with no controller')
+assert(#binds==0,'a key bind went to UE4SS')
+pressed={}
 
 -- e. The installed SP on, or no SP folder: nothing loads, one line, frame() does nothing.
 for _,case in ipairs({{'RoguelikeMode : 1','RoguelikeMode : 0'},{'RoguelikeMode:1','RoguelikeMode : 0'},
