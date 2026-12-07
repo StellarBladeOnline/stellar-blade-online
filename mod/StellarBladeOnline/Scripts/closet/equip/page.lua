@@ -1515,8 +1515,9 @@ function EquipPage.new(o)
         return out
     end
     -- Its sort label in SB's sort label: Default or Favorites; nil on a page with no sort.
-    local function region_label(e)
-        if e.region=='base' and e.parts_hidden then return e.parts_hidden end -- The body pick's hidden parts line.
+    -- sorted: the sort's name only (the hint bar's Sort hint), never the hidden parts line.
+    local function region_label(e,sorted)
+        if not sorted and e.region=='base' and e.parts_hidden then return e.parts_hidden end -- The body pick's line.
         if not sortable(e.region) then return nil end
         local s=((((o.words and o.words() or {}).closet or {}).equip or {}).sorts) or {}
         return e.sort=='fav' and s.fav or s.sb
@@ -1564,7 +1565,8 @@ function EquipPage.new(o)
                 sort_off()
                 if got~='asked' then focus_sb(e) end
             elseif e.sb=='InvenOpen' then focus_sb(nil) -- SB opened its own list under it: that list keeps the keys.
-            elseif e.region or e.grid then -- The focus back on the button that opened it; the grid settles.
+            elseif e.grid then pace.close_due=e.tile -- Focused once our Exterior tiles stand again (pass).
+            elseif e.region then -- The focus back on the button that opened it; the grid settles.
                 local id=e.tile or e.region
                 buttons.focus(id)
                 pace.sense.settle={id=id,at=clock()}
@@ -1661,15 +1663,15 @@ function EquipPage.new(o)
         buttons.focus(id)
     end
     -- The grid's title copy: the focused region's name (with 'Nothing fits this body' on an empty one), else the
-    -- grid's own title. Read every tick: the text is made again only when the tile or its empty state changed
-    -- (pace.title_id, pace.title_empty; pace.titled false: made at the next call).
+    -- grid's own title. Read every tick: the text is made again only when the tile, its empty state or the language
+    -- changed (pace.title_id, pace.title_empty, pace.title_words; pace.titled false: made at the next call).
     function pace.grid_title(id)
         if not buttons.title then return end
         local empty=false
         for _,g in ipairs(id and pm.grid() or EMPTY) do if g.id==id then empty=g.empty end end
-        if pace.titled and pace.title_id==id and pace.title_empty==empty then return end
-        pace.titled,pace.title_id,pace.title_empty=true,id,empty
-        local t=o.words and o.words() or {}
+        local t=o.words and o.words() or EMPTY
+        if pace.titled and pace.title_id==id and pace.title_empty==empty and pace.title_words==t then return end
+        pace.titled,pace.title_id,pace.title_empty,pace.title_words=true,id,empty,t
         local closet=t.closet or {}
         local eq=closet.equip or {}
         local name=id and closet.tabs and closet.tabs[id]
@@ -1716,13 +1718,14 @@ function EquipPage.new(o)
     -- A click on the grid: a right click is back; a left click opens the tile drawn under the pointer (its place
     -- final: SB's hidden rows are no one's), else, with no place read, the hovered one.
     function pace.grid_click(button,x,y)
-        if button=='right' then return back() end
-        if button~='left' then return false end
-        if cam_on then return true end -- As grid_word: the camera mode's click opens no tile.
+        if button~='left' and button~='right' then return false end
+        if cam_on then return true end -- As grid_word: the camera mode's click opens no tile (a right drag: the light).
         local id,line=nil,nil
         if x and y and buttons.under then id,line=buttons.under(x,y) end
         if line then log('equip: grid click by place: '..tostring(line))
         else id=buttons.hovered and buttons.hovered() end
+        -- A right press off our tiles is the camera's turn over EVE (as off a region list); on them, or unread, back.
+        if button=='right' then return line and not id or back() end
         if id then return pace.grid_open(stack[1],id) end
         return true
     end
@@ -2738,7 +2741,7 @@ function EquipPage.new(o)
         -- The cursor's row kept across sorts: an empty Favorites list has none (game check of 8ed5d184: row 1).
         local row=region.selected()
         if row then e.sort_at=row.id end
-        e.sort=e.sort~='fav' and 'fav' or nil
+        e.sort,e.parts_hidden=e.sort~='fav' and 'fav' or nil,nil -- A sort step: its sort in the label.
         region.open(e.region,region_rows(e.region,e.sort,e.sub),menu(),sb_view(),e.sort_at,region_label(e),e.sub,
             e.tile=='mix' or nil)
         log('equip: '..e.region..' page sort '..(e.sort or 'default')..': cursor row '..tostring(row and row.id)..
@@ -3063,7 +3066,7 @@ function EquipPage.new(o)
     -- counted: the click came from left_clicks (the pass); the bind's left click on SB's grid is then left to it.
     function self.click(button,counted)
         if not up then return false end
-        pace.sense.at,pace.sense.settle=clock(),nil -- An input ends the grid's settle.
+        pace.sense.at,pace.sense.settle,pace.close_due=clock(),nil,nil -- An input ends the grid's settle.
         if button=='left' and not counted and #stack==0 and not framing and clicks_counted and clicks_read then
             return true
         end
@@ -3339,6 +3342,16 @@ function EquipPage.new(o)
             local fine,e=pcall(buttons.tick)
             if not fine and not said_buttons then said_buttons=true; log('equip: buttons: '..tostring(e)) end
             lap('buttons')
+        end
+        -- Review of the region grid: back from the grid focuses its tile once the grid's tiles are gone and the
+        -- Exterior's built (a focus before lands on no tile); a page, a click or the page down drop it.
+        if pace.close_due and (#stack>0 or not up or not (buttons.building and buttons.building()
+            or buttons.grid_on and buttons.grid_on())) then
+            if #stack==0 and up then
+                buttons.focus(pace.close_due)
+                pace.sense.settle={id=pace.close_due,at=clock()}
+            end
+            pace.close_due=nil
         end
         if up then
             -- SB's refill shows its list again: after its own sort over the Custom list (game check of 58cd56e5: SB's
@@ -3739,7 +3752,7 @@ function EquipPage.new(o)
                 local eq=((o.words and o.words() or {}).closet or {}).equip
                 if eq and eq.hints and eq.sorts then
                     line=line or {}
-                    table.insert(line,1,pace.hint('region_sort',pace.fmt('region_sort',eq.hints.sort,region_label(e) or ''),
+                    table.insert(line,1,pace.hint('region_sort',pace.fmt('region_sort',eq.hints.sort,region_label(e,true) or ''),
                         'UI_FaceButton_Top','region_sort'))
                     local row=region.seen()
                     if row and row.fit and row.slot then
@@ -3860,6 +3873,10 @@ function EquipPage.new(o)
                 if r==1 and r3==0 then if cam_on then cam.reset() else region_fav() end end
             elseif self.showing_grid() then -- The bind's clicks act there (pace.grid_click); D-pad and Square nothing.
                 if o.left_clicks then pace.front(o.left_clicks()) end
+                if cam_on then -- The camera mode's D-pad Right (light) and R3 (reset), as its hints show.
+                    if h==3 and dpad~=nil and dpad~=3 then cam.word('light_next') end
+                    if r==1 and r3==0 then cam.reset() end
+                end
                 clicks_counted=false
             elseif #stack>0 and not custom_only() then
                 -- shortcut: the ups of a frame walk before its downs, the order of both in one frame is not counted.
