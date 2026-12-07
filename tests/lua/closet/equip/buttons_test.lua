@@ -570,7 +570,7 @@ return run('buttons', {
             end})
         local id, line = b.under(130, 720)
         eq(id, 'head', 'inside with no hover')
-        eq(line, 'pointer 130,720; head 100,700 170,770 in; body 240,1455 388,1603 out by layout (no rect: empty '
+        eq(line, 'pointer 130,720; head 100,700 170,770 in; body 239,1388 380,1529 out by layout (no rect: empty '
             .. '(0,0 0,0)): head')
         id, line = b.under(180, 720)
         eq(id, nil, 'outside')
@@ -622,6 +622,20 @@ return run('buttons', {
         eq((b.under(A.x + c / 2, A.y + c * 1.5)), 'mix') eq((b.under(A.x + c * 1.5, A.y + c * 1.5)), 'weapons')
         eq((b.under(A.x + c / 2, A.y + c * 2.5)), nil, 'no third row')
     end,
+    -- Game check of b62dfc6af (7 Dec 2026, this PC, viewport not read): a click on the Mix and Match tile's upper part
+    -- (pointer 167,1593) opened Presets. The four tiles drawn: Presets 107,1397 to 229,1517, a pitch of 141; the
+    -- pointer points of each tile's centre and of that click.
+    under_finds_each_tile_at_the_game_checks_points = function()
+        F.reset()
+        local p = F.page({})
+        local b = make(p, {'presets', 'head', 'mix', 'weapons'})
+        b.tick()
+        eq((b.under(167, 1593)), 'mix', "the click that opened Presets: the Mix tile's upper part")
+        eq((b.under(158, 1614)), 'mix')
+        eq((b.under(168, 1457)), 'presets') eq((b.under(309, 1457)), 'head')
+        eq((b.under(168, 1598)), 'mix') eq((b.under(309, 1598)), 'weapons')
+        eq((b.under(168, 1520)), 'presets', "Presets' lower edge") eq((b.under(168, 1384)), nil, 'above our rows')
+    end,
     -- Another resolution or DPI: the layout cells are fractions of the viewport widget's local size, the pointer's
     -- units (GetViewportWidgetGeometry, then GetLocalSize). Today's numbers on this PC's viewport; half of them on a
     -- viewport of half its size. The size is said once while it stays.
@@ -637,12 +651,12 @@ return run('buttons', {
             GetLocalSize = function(_, g) if g.view then return size end return {X = 0, Y = 0} end,
             LocalToViewport = function(_, _, _, _, _, out) out.X, out.Y = 0, 0 end})
         local _, line = b.under(100, 1460)
-        ok(line:find('presets 92,1455 240,1603 in by layout', 1, true), line)
+        ok(line:find('presets 98,1388 239,1529 in by layout', 1, true), line)
         size = {X = 3881 / 2, Y = 1080}
         local id
         id, line = b.under(50, 730)
         eq(id, 'presets', 'half the viewport: half the cell')
-        ok(line:find('presets 46,728 120,802 in by layout', 1, true), line)
+        ok(line:find('presets 49,694 120,764 in by layout', 1, true), line)
         b.under(50, 730)
         local said = 0
         for _, l in ipairs(spy.logs) do if l:find('equip buttons: viewport ', 1, true) then said = said + 1 end end
