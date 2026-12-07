@@ -40,6 +40,21 @@ std::string saves_online() {
     return saves_why();
   return names.swap_online(base, rpm, guarded_cas);
 }
+// The name back from StellarBladeOnln to the player's own saves or the coop copies (online/saves/request.h's pass), the
+// same compare-and-swap and read-back. After sbo off too: a name left on Onln would send her title's Continue, Load
+// Game and New Game to the Online shell. Empty once the name reads the asked one; else why not.
+std::string saves_back(bool coop) {
+  if (!pinned)
+    return engine_reason;
+  const slot::Saves to = coop ? slot::Saves::coop : slot::Saves::main;
+  if (const slot::Saves now = names.update(slot::find(base, rpm)); now != slot::Saves::online)
+    return std::string("the save name reads ") + slot::saves_name(now);
+  if (!guarded_cas(names.tail(), slot::kOnln, coop ? slot::kCoop : slot::kSave))
+    return "the save name could not be written";
+  if (names.update(slot::find(base, rpm)) != to)
+    return "the save name was written but did not read back: restart the game before you play";
+  return {};
+}
 std::string saves_probe() {
   if (!pinned || blocked)
     return "saves probe: off: " + (blocked ? std::string("sbo off") : engine_reason);

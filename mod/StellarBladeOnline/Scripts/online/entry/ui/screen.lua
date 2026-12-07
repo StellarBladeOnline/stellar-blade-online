@@ -1,11 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The title's Online flow on the Uplink kit (ui/kit/kit.lua): online/entry/flow.lua's character list drawn over the
--- title in SB's menu look, as the character creator draws its tabs (characters/ui/creator_view.lua): the approved mock
--- (1920x1080 px) doubled to the kit's 3840x2160 units. The title's own picture plays on behind a dark shade; nothing
--- is boxed. Four kit groups:
--- - GROUP (takes the mouse): the shade, the dark top bar with the tab between Q and E and its white bar, the
+-- The Online flow on the Uplink kit (ui/kit/kit.lua): online/entry/flow.lua's character list drawn over SB's lit menu
+-- stage on the Online map in SB's menu look, as the character creator draws its tabs (characters/ui/creator_view.lua):
+-- the approved mock (1920x1080 px) doubled to the kit's 3840x2160 units, the centre left free for the stage EVE.
+-- Nothing is boxed. Five kit groups:
+-- - SHADE (takes the mouse), at the title only (o.title: a message there): the dark shade over the title's picture
+--   and the dark top bar. Over the stage they would darken it;
+-- - GROUP (takes the mouse): the tab between Q and E and its white bar, the
 --   "SBO ID: <id> · 3 slots" line, the ":: Characters" head, the three slots (name, level on the right in orange,
 --   then the character and the play time; an empty or deleted slot in grey; the focused one with a white bar on its
 --   left over a light tint), the right pane (the slot's name in orange and its rows, label left and value right),
@@ -13,12 +15,12 @@
 -- - NOTE: the pane's ":: " head and its text under the pane's rows, moved to follow them (kit.move);
 -- - FIELD: the delete screen's text box (the name typed again) in the pane, with its note.
 -- While SB's loading screen is up (the flow's black) and while the creator is open nothing shows: our root would draw
--- over SB's black. While the list shows the title menu is collapsed (o.menu): only the movie stays under the shade.
+-- over SB's black.
 -- Up and down move the cursor, Enter picks, Delete asks to delete, Esc goes back, a left click picks the slot under
 -- the mouse. On the delete screen the text box has the keys (typing()). The game's input comes back
 -- BACK s after the flow closes, at the next 250 ms pass.
 local Place=require('online.entry.place')
-local Screen={GROUP='entry',NOTE='entry_note',FIELD='entry_text',BACK=0.15}
+local Screen={GROUP='entry',SHADE='entry_shade',NOTE='entry_note',FIELD='entry_text',BACK=0.15}
 local FULL={x=0,y=0,w=3840,h=2160,hit=true,fixed=true}
 local SHADE={R=0,G=0,B=0,A=0.72} -- The mock's dim over the title picture.
 local BAR={R=0,G=0,B=0,A=0.35} -- The mock's top bar.
@@ -44,8 +46,8 @@ function Screen.pane(c,w,model_name,places)
 end
 
 -- o: kit, flow (online/entry/flow.lua), theme (the kit's THEME), words() -> the menu's language table, roster() ->
--- {{id=, name=}, ...}, log(line), clock() -> s (os.clock by default), menu(hide) (optional): the title menu collapsed
--- while the list shows (hide true) and given back (false).
+-- {{id=, name=}, ...}, log(line), clock() -> s (os.clock by default), title() -> the title shows (optional: the
+-- shade's group).
 function Screen.new(o)
     local kit,flow,theme=o.kit,o.flow,o.theme
     local clock=o.clock or os.clock
@@ -53,10 +55,13 @@ function Screen.new(o)
     local shown,back_at,holder=false,nil,nil
     local on={} -- The groups the last sync showed.
     local last_kind=nil
-    kit.add(Screen.GROUP,FULL,function(b)
+    kit.add(Screen.SHADE,FULL,function(b)
         b.shade(-1920,-1080,7680,4320,SHADE)
-        local v={slots={},rows={}}
         b.image(0,0,3840,208,nil,BAR)
+        return {}
+    end)
+    kit.add(Screen.GROUP,FULL,function(b)
+        local v={slots={},rows={}}
         v.q=b.text(TAB_X-TAB_DX,TAB_Y,'Q','item',theme.grey,{X=0.5,Y=0})
         v.tab=b.text(TAB_X,TAB_Y,'','item',theme.white,{X=0.5,Y=0})
         v.e=b.text(TAB_X+TAB_DX,TAB_Y,'E','item',theme.grey,{X=0.5,Y=0})
@@ -107,12 +112,6 @@ function Screen.new(o)
         if holder==who then return end
         holder=who
         kit.input(true,who)
-    end
-    local menu_hidden=false
-    local function menu(hide)
-        if menu_hidden==hide then return end
-        menu_hidden=hide
-        if o.menu then o.menu(hide) end
     end
     local function show_group(name,want)
         if on[name]==want then return end
@@ -211,7 +210,7 @@ function Screen.new(o)
                 shown=true
                 kit.sound('open')
             end
-            menu(list)
+            show_group(Screen.SHADE,list and o.title~=nil and o.title()==true)
             show_group(Screen.GROUP,list)
             show_group(Screen.NOTE,list)
             show_group(Screen.FIELD,list and f.kind=='delete')
@@ -221,8 +220,10 @@ function Screen.new(o)
             if list then draw(f) end
         elseif shown and not open then
             shown,last_kind=false,nil
-            menu(false)
-            for _,name in ipairs({Screen.GROUP,Screen.NOTE,Screen.FIELD}) do on[name]=nil; kit.show(name,false) end
+            for _,name in ipairs({Screen.SHADE,Screen.GROUP,Screen.NOTE,Screen.FIELD}) do
+                on[name]=nil
+                kit.show(name,false)
+            end
             kit.sound('close')
             back_at=clock()+Screen.BACK
         end
@@ -275,7 +276,6 @@ function Screen.new(o)
     end
     function self.stop()
         flow.stop()
-        menu(false)
         if holder then kit.input(false,holder) end
         holder=nil
     end

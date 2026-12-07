@@ -1,0 +1,81 @@
+// Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+// SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// The Online save's reload from the Online map (online/saves/play.h): one case for each guard in its order, the answer
+// word both ways and the log lines.
+#include "online/saves/play.h"
+
+#include <cassert>
+#include <cstdio>
+
+namespace op = sbo::online_play;
+
+int main() {
+  op::Reads r;
+  r.ready = true, r.online = true, r.slot = 0, r.flow = sbo::travel::kInGame, r.phase = sbo::travel::kPlaying;
+  r.zone = 0x1234;
+  assert(op::guard(r, 0x1234) == op::Why::none);
+  // Each guard, the ones before it passing.
+  const struct {
+    void (*set)(op::Reads &);
+    op::Why why;
+  } kCases[] = {
+      {[](op::Reads &x) { x.ready = false; }, op::Why::client},
+      {[](op::Reads &x) { x.zone = 0x99; }, op::Why::zone},
+      {[](op::Reads &x) { x.online = false; }, op::Why::online},
+      {[](op::Reads &x) { x.slot = -1; }, op::Why::slot},
+      {[](op::Reads &x) { x.slot = sbo::slot::kSlots; }, op::Why::slot},
+      {[](op::Reads &x) { x.flow = 1; }, op::Why::flow},
+      {[](op::Reads &x) { x.phase = 1; }, op::Why::phase},
+      {[](op::Reads &x) { x.warp = 1; }, op::Why::warp},
+      {[](op::Reads &x) { x.reload = 1; }, op::Why::reload},
+      {[](op::Reads &x) { x.source_a = 1; }, op::Why::source},
+      {[](op::Reads &x) { x.source_b = 1; }, op::Why::source},
+  };
+  for (const auto &c : kCases) {
+    op::Reads x = r;
+    c.set(x);
+    assert(op::guard(x, 0x1234) == c.why);
+  }
+  assert(op::guard(r, 0) == op::Why::zone); // No zone asked: never the client's None.
+  // The answer word, both ways.
+  op::Answer a;
+  a.asks = 7, a.why = op::Why::source;
+  const op::Answer b = op::unpack(op::pack(a));
+  assert(b.asks == 7 && b.why == op::Why::source);
+  assert(op::describe(b) == "online play: reload refused source");
+  a.why = op::Why::none;
+  assert(op::describe(a) == "online play: SB's reload of StellarBladeOnln00.sav started");
+  assert(std::string(op::why_word(op::Why::game)) == "game" && std::string(op::why_word(op::Why(200))) == "?");
+  assert(std::string(op::why_word(op::Why::kept)) == "kept");
+  // The list's guard: at the title only, with no load, no reload and a list SB read at StartLobby.
+  op::Reads t;
+  t.ready = true, t.flow = op::kTitleFlow;
+  assert(op::list_guard(t) == op::Why::none);
+  const struct {
+    void (*set)(op::Reads &);
+    op::Why why;
+  } kList[] = {
+      {[](op::Reads &x) { x.ready = false; }, op::Why::client},
+      {[](op::Reads &x) { x.flow = sbo::travel::kInGame; }, op::Why::title},
+      {[](op::Reads &x) { x.load = 2; }, op::Why::load},
+      {[](op::Reads &x) { x.reload = 1; }, op::Why::reload},
+      {[](op::Reads &x) { x.kept = 1; }, op::Why::kept},
+  };
+  for (const auto &c : kList) {
+    op::Reads x = t;
+    c.set(x);
+    assert(op::list_guard(x) == c.why);
+  }
+  // The op rides in the answer word and names its line.
+  a.asks = 9, a.op = op::Op::title, a.why = op::Why::zone;
+  const op::Answer back = op::unpack(op::pack(a));
+  assert(back.asks == 9 && back.op == op::Op::title && back.why == op::Why::zone);
+  assert(op::describe(back) == "online back: return refused zone");
+  a.op = op::Op::list, a.why = op::Why::none;
+  assert(op::describe(a).rfind("online home: SB read the title's slot list again", 0) == 0);
+  a.why = op::Why::kept;
+  assert(op::describe(a) == "online home: slot list not read again: kept");
+  std::printf("online_play_test ok\n");
+  return 0;
+}

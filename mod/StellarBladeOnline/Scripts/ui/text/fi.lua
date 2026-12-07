@@ -604,7 +604,7 @@ return {
         play_about='Pelaa lataa tämän hahmon ja vie sinut sen viimeisimpään paikkaan.',deleted_row='Poistettu',
         until_row='Palautettavissa asti',deletion='Poisto',
         deletion_about='Tämän päivän jälkeen %s ja kaikki hahmon verkossa omistama poistetaan lopullisesti.',
-        del_key='Del',creator_wait='Hahmoeditori latautuu vielä. Se aukeaa itsestään, kun se on valmis.',
+        del_key='Del',no_map='Online-kartta puuttuu tästä SBO-asennuksesta. Asenna SBO uudelleen tiedostoineen.',
         creator_off='Hahmoeditori ei voi aueta. UE4SS.log kertoo syyn.',
         online='Verkkopeli',later='Verkkopeli avautuu SBO:n myöhemmässä versiossa.',
         connecting='Yhdistetään SBO:hon...',down='SBO-palvelin ei vastaa. Yksinpeli on yhä auki.',

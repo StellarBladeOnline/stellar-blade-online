@@ -1,19 +1,27 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The title's Online flow (online/entry/flow.lua) over a fake server, a fake title stage and fake game calls: a build
--- without the sign-in; SB's loading screen at the accept with the stage package asked, lifted at a message (server
--- down, closed world, ban, then Try again) or once the list is read; no account ID: three empty slots, no list call;
--- the creator opened on an empty slot (waiting for the stage package, refused), its result: the account ID put the
+-- The Online flow (online/entry/flow.lua) over a fake server, a fake title stage, a fake characters module and fake
+-- game calls: a build without the sign-in; SB's loading screen at the accept, lifted at a message (server down, closed
+-- world, ban, then Try again) or once the list is read; no account ID: three empty slots, no list call; on the Online
+-- map EVE held, the stage held for the flow and entered, the list once the stage answers on (a stage that never does:
+-- the message); the creator opened on an empty slot of the map (kept, its where; refused), its result: the account ID put the
 -- first time (taken, then set), the character posted, then Play; delete (the name typed again) and restore (and a purged
--- one); Play's steps in order with its loading screen (select with no slot-1 character call, the Online state,
--- sbo-online.txt, saves online, Continue once saves=online, the loading screen lifted once the world shows, the warp,
--- realm on in SBO Xion); Back during the shell's write calls the load off; an answer that comes after a close is
--- dropped; sbo off lifts the loading screen.
+-- one); Play's steps from the Online map in order with its loading screen (select with no slot-1 character call, the
+-- Online state, sbo-online.txt, saves online play with Zone_SBO_Online's index, the screen closed, the reload seen as
+-- EVE on another map, the warp, realm on in SBO Xion, the loading screen up until then); no zone name, a refused word
+-- and a reload SB never starts each show the message; an answer that comes after a close is dropped; sbo off lifts
+-- the loading screen. The load to the Online map after the connect's list: the pak gate, the
+-- rows, the shell with the map's arrival and no character data, saves online, Continue once saves=online, the list once
+-- EVE stands on the map; Try again on the map reads the list only; a missing pak, refused rows, a shell not in time, a
+-- Continue SB refused and a load that ends on another map each show 'failed' and release the pick once asked; Back
+-- during the rows or the shell calls the load off; Back past Continue does nothing; a missing pak says no_map. Back on
+-- the map asks SB's return to the title (EVE freed if it never comes); sbo off on the map frees EVE, asks nothing.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Flow=require('online.entry.flow')
 local Shell=require('online.entry.shell')
 local Json=require('online.entry.json')
+local Map=require('online.entry.map.data')
 local T=require('ui.text')
 
 local calls,logs,asked,wrote,ev={},{},{},{},{}
@@ -27,34 +35,73 @@ function api.forget() end
 local function last() return calls[#calls] end
 local function answer(status,value) last().done(status,value) end
 local env={now=1796515200,wear_answer=true,signin=true,saves='main',world=false,title=true,map=nil,ban=nil,continued=0,
+    zone_id=4321,
     xion=0,realm=0,black=false,ready=false,open_ok=true,done=nil}
-local stage={loading={},stage={}}
+local stage={loading={}}
 function stage.loading.show(a,b) env.black=true; ev[#ev+1]='show '..a..' | '..b; return true end
 function stage.loading.hide() env.black=false; ev[#ev+1]='hide'; return true end
-function stage.stage.load() ev[#ev+1]='load'; return true,'loading' end
-function stage.stage.ready() return env.ready end
-function stage.stage.open_creator(slot,first,done)
-    ev[#ev+1]='creator '..slot..' '..tostring(first)
+-- The characters module's character_title: the creator and the map's menu stage.
+local chars={word='on',enter_ok=true}
+function chars.open(o)
+    ev[#ev+1]='creator '..o.slot..' '..tostring(o.first_time)
     if not env.open_ok then return false,'the characters module is off' end
-    env.done=done
+    assert(o.keep==true and type(o.where)=='function')
+    env.done,env.where=o.done,o.where
     return true
 end
-function stage.stage.close() ev[#ev+1]='close creator' end
+function chars.close() ev[#ev+1]='close creator' end
+function chars.enter() ev[#ev+1]='stage enter'; return chars.enter_ok,chars.enter_ok and nil or 'no menu stage' end
+function chars.state() return chars.word end
+function chars.leave() ev[#ev+1]='stage leave' end
+function chars.hold(fn) chars.held=fn end
+-- The Online map (online/entry/map/map.lua): its pak and its rows, answered at once unless held.
+local studio={pak='543_54241',rows_ok=true,hold=false,asks=0,stops=0}
+function studio.gate() return studio.pak,studio.pak==nil and 'no zSBO_Online' or nil end
+function studio.rows(done)
+    studio.asks=studio.asks+1
+    if studio.hold then studio.done=done else done(studio.rows_ok,studio.rows_ok and nil or 'ID 7132 taken') end
+    return true
+end
+function studio.tick() studio.ticks=(studio.ticks or 0)+1 end
+function studio.stop() studio.stops=studio.stops+1 end
 local f=Flow.new({now=function() return env.now end,api=api,log=function(l) logs[#logs+1]=l end,
     signin=function() return env.signin end,ban=function() return env.ban end,
     write=function(name,text) wrote[name]=text; return true end,
-    request=function(line) asked[#asked+1]=line; return true,'asked' end,
+    request=function(line)
+        if env.refuse and line:find(env.refuse,1,true) then return false,'no link' end
+        asked[#asked+1]=line
+        return true,'asked'
+    end,
+    zone_index=function(alias) env.zone=alias; return env.zone_id end,
     wear=function(id) env.worn=id; return env.wear_answer,'unknown' end,
     saves=function() return env.saves end,
     continue=function() env.continued=env.continued+1; return true end,
     world=function() return env.world end,title=function() return env.title end,map=function() return env.map end,
     xion='/game/sbo_world/xion_p',stage=function() return stage end,words=function() return T.en.entry end,
     enter_xion=function() env.xion=env.xion+1; return true,'sbo xion: asked' end,
-    realm_on=function() env.realm=env.realm+1; return true end})
+    realm_on=function() env.realm=env.realm+1; return true end,studio=function() return studio end,
+    creator=function() return chars end,moving=function() return env.moving end,
+    pawn=function(on,here) ev[#ev+1]='pawn '..tostring(on)..(here and ' here' or ''); return true end})
 local function has(p) for _,l in ipairs(logs) do if l:find(p,1,true) then return true end end return false end
 local function kind() return f.view().kind end
 local function note() return f.view().note and f.view().note[1] end
 local w=T.en.entry
+-- A close on the Online map: SB's return asked, then the title seen.
+local function closed()
+    f.close()
+    if f.loading() then
+        env.title=true
+        f.tick()
+        env.title=false
+    end
+end
+-- The load to the Online map once the list is read: saves=online, Continue, then EVE on the map.
+local function arrive()
+    env.saves='online'
+    f.tick()
+    env.world,env.title,env.map=true,false,Map.MAP
+    f.tick()
+end
 
 -- A build without the sign-in: the message, no call, no loading screen.
 env.signin=false
@@ -62,11 +109,11 @@ assert(f.open() and kind()=='message' and f.view().body[1]=='local_only' and #ca
 f.nav('back')
 assert(not f.is_open() and has('entry: flow: closed'))
 
--- The accept: SB's loading screen with our two lines and the stage package asked, then the account call.
+-- The accept: SB's loading screen with our two lines, then the account call.
 env.signin=nil -- Unread: the call is tried.
 assert(f.open() and kind()=='wait' and f.view().black)
-assert(ev[1]=='show '..w.connecting..' | '..w.connect_sub and ev[2]=='load',ev[1])
-assert(last().verb=='GET' and last().path=='/v1/me/account' and has('entry: flow: stage package: loading'))
+assert(ev[1]=='show '..w.connecting..' | '..w.connect_sub and #ev==1,ev[1])
+assert(last().verb=='GET' and last().path=='/v1/me/account')
 assert(not f.open(),'a second accept while open does nothing')
 -- The server down: the loading screen goes, the message shows; then a closed world, a ban, an error, an update.
 answer(0,nil)
@@ -91,23 +138,49 @@ assert(env.black)
 f.nav('back')
 assert(not f.is_open() and not env.black)
 
--- No account ID yet: three empty slots with no list call; the loading screen goes.
+-- No account ID yet: no list call; the load to the Online map: its rows, the shell with its arrival, saves online,
+-- Continue, then three empty slots on the map once EVE stands there; the loading screen goes then.
 local n=#calls
 assert(f.open()); answer(200,{account_id=Json.null,steam_id='7656'})
+assert(#calls==n+1 and kind()=='wait' and env.black and studio.asks==1 and f.loading())
+assert(wrote['sbo-online.txt']==Shell.text(nil,Map.SHELL) and asked[#asked]=='saves online B07 1')
+assert(wrote['sbo-online.txt']:find('\ncamp SBO_Online_Arrival\n',1,true) and not wrote['sbo-online.txt']:find('item'))
+assert(has('the Online map pak zSBO_Online 543_54241: its rows asked'))
+f.tick()
+assert(env.continued==0 and f.is_open(),'Continue waits for saves=online')
+env.saves='online'
+f.tick()
+assert(env.continued==1 and f.is_open() and kind()=='wait' and env.black and has('Continue asked for the Online map'))
+f.nav('back')
+assert(f.is_open() and f.loading(),'Back past Continue does nothing')
+f.tick()
+assert(kind()=='wait','the title still shows')
+env.world,env.title,env.map=true,false,Map.MAP
+chars.word='entering'
+ev={}
+f.tick()
+-- On the map: EVE held, the stage held for the flow and entered; the black stays until the stage answers on.
+assert(table.concat(ev,',')=='pawn true here,stage enter' and kind()=='wait' and env.black and f.loading(),table.concat(ev,','))
+assert(chars.held and chars.held()==true and has('EVE stands on the Online map: its menu stage entered'))
+f.nav('back'); f.nav('select')
+assert(kind()=='wait' and f.loading(),'No key while the stage enters')
+f.tick()
+assert(kind()=='wait' and env.black)
+chars.word='on'
+f.tick()
 assert(#calls==n+1 and kind()=='slots' and f.view().account==nil and next(f.view().slots)==nil and not env.black)
+assert(not f.loading() and has('the menu stage answers on: the list shows'))
 assert(has('account ID not chosen yet: the creator asks it') and f.view().cursor==1 and f.view().listed)
 -- Up and down walk the three slots round.
 f.nav('up'); assert(f.view().cursor==3); f.nav('down'); assert(f.view().cursor==1)
 -- Delete on an empty slot does nothing.
 f.nav('delete'); assert(kind()=='slots')
--- Enter on the empty slot before the stage package is in: the note, then the creator once it is in.
+-- Enter on the empty slot: the creator on the map's stage, kept entered at its close, only on the map.
 ev={}
 f.nav('select')
-assert(kind()=='slots' and note()=='creator_wait' and #ev==0 and has('slot 1: the creator waits for the stage package'))
-f.tick(); assert(#ev==0)
-env.ready=true
-f.tick()
 assert(ev[1]=='creator 1 true' and kind()=='creator','the first time: the ID asked')
+assert(env.where()==true)
+env.map=nil; assert(env.where()==false); env.map=Map.MAP
 -- Back from the creator: nothing (its own Retour); its close with nothing: the list again.
 f.nav('back'); assert(kind()=='creator')
 env.done(nil)
@@ -141,7 +214,7 @@ local NEW={slots={{slot=3,character={id='c3',name='Lin',model='tachy',level=1,xp
 answer(200,NEW)
 assert(kind()=='slots' and note()=='bad_name')
 -- Not the first time any more: the creator is asked with first false; created: the list, then Play on slot 3.
-f.close()
+closed()
 assert(f.open()); answer(200,{account_id='Lyra'})
 answer(200,{slots={}})
 f.nav('up') -- Slot 3.
@@ -154,7 +227,7 @@ assert(has('character created in slot 3 as tachy') and last().verb=='GET' and la
 answer(200,NEW)
 assert(kind()=='wait' and env.black and ev[#ev]=='show Loading SBO Xion... | Lin \u{B7} Level 1',ev[#ev])
 assert(last().verb=='POST' and last().path=='/v1/me/characters/c3/select' and has('play slot 3 (tachy)'))
-f.close()
+closed()
 assert(not env.black,'Back before the load lifts the loading screen')
 
 -- The slots: 1 filled, 2 deleted, 3 empty.
@@ -200,16 +273,17 @@ assert(has('slot 2 restored'))
 answer(200,SLOTS)
 -- Past purge_at, not purged yet: Enter does nothing (the server answers 410).
 env.now=1797120000 -- 2026-12-13T00:00:00Z, after the purge_at of slot 2.
-f.nav('back'); assert(f.open())
+closed(); assert(f.open())
 answer(200,{account_id='Lyra3'}); answer(200,SLOTS)
 assert(f.view().slots[2].purging and not f.view().slots[1].purging)
 f.nav('down'); n=#calls; f.nav('select')
 assert(kind()=='slots' and #calls==n and f.view().cursor==2)
 env.now=1796515200
 -- A click on a slot picks it: slot 1 plays.
-f.close(); assert(f.open()); answer(200,{account_id='Lyra3'}); answer(200,SLOTS)
+closed(); assert(f.open()); answer(200,{account_id='Lyra3'}); answer(200,SLOTS)
 
--- Play slot 1, step by step.
+-- Play slot 1, step by step, from the Online map.
+assert(env.map==Map.MAP and env.world and not env.title)
 ev={}
 f.nav('pick',nil,1)
 assert(kind()=='wait' and ev[1]=='show Loading SBO Xion... | Ana \u{B7} Level 3',ev[1])
@@ -219,30 +293,33 @@ assert(last().path=='/v1/me/online?character=c1')
 local STATE={version=3,character='raven',character_id='c1',betacrystal=1250,
     inventory={{item='Recovery_HP_Potion',count=4}},equipped={suit_0='Recovery_HP_Potion'}}
 answer(200,STATE)
-assert(wrote['sbo-online.txt']==Shell.text(STATE) and asked[#asked]=='saves online B07 1')
+-- The character's shell, then SB's reload of it asked with Zone_SBO_Online's FName index; the screen closes, the
+-- loading screen stays.
+assert(wrote['sbo-online.txt']==Shell.text(STATE) and asked[#asked]=='saves online play 4321' and env.zone==Map.ZONE)
+assert(not f.is_open() and f.loading() and env.black and env.continued==1)
 -- The slot's character goes to the characters module (the GET of the sign-in named the previous pick).
 assert(env.worn=='raven' and has("the slot's character raven handed to the characters module"))
 assert(has('written (0 entries left out); arrival at camp E04 Xion_10_EnvS_060 (the server names no camp)'))
--- Continue waits for saves=online; the loading screen stays across Continue.
+-- The reload: nothing while EVE stands on the Online map or no world shows; then the world settles, the warp once;
+-- the loading screen through both loads; realm on in SBO Xion.
 f.tick(); f.tick()
-assert(env.continued==0 and f.is_open())
-env.saves='online'
-f.tick()
-assert(env.continued==1 and not f.is_open() and f.loading() and env.black)
--- The load: nothing at the title or before the world settled; the loading screen goes once the world shows; the warp
--- once; realm on in SBO Xion.
-for _=1,Flow.SETTLE+2 do f.tick() end
 assert(env.xion==0 and env.black)
-env.world,env.title=true,false
+env.world,env.title,env.map=false,false,'/game/art/bg/worldmap/level_p/e04'
+f.tick()
+assert(env.xion==0 and not has('SB reloaded the Online save'))
+env.world=true
+f.tick()
+assert(has('SB reloaded the Online save: EVE stands on /game/art/bg/worldmap/level_p/e04'))
 for _=1,Flow.SETTLE-1 do f.tick() end
-assert(env.xion==0 and not env.black and has('the world shows: the loading screen goes'))
+assert(env.xion==0 and env.black)
 f.tick()
-assert(env.xion==1 and env.realm==0)
+assert(env.xion==1 and env.realm==0 and env.black)
 f.tick()
-assert(env.xion==1 and env.realm==0)
+assert(env.xion==1 and env.realm==0 and env.black)
 env.map='/game/sbo_world/xion_p'
 f.tick()
-assert(env.realm==1 and not f.loading() and has('in SBO Xion as raven; realm on: asked'))
+assert(env.realm==1 and not f.loading() and not env.black and has('in SBO Xion as raven: the loading screen goes'))
+env.map=Map.MAP -- The opens below list on the map.
 
 -- The characters module off (its stub answers nothing) or a refused id: said, the load goes on.
 env.wear_answer=nil
@@ -256,44 +333,37 @@ f.nav('select'); answer(200,{character_id='c1'}); answer(200,STATE)
 assert(has("the slot's character raven not handed: unknown") and f.loading())
 f.close(); f.stop()
 env.wear_answer=true
--- Back while the shell is written: the load called off, the pick released, the loading screen lifted.
-env.saves,env.world,env.title,env.map='main',false,true,nil
-assert(f.open())
-answer(200,{account_id='Lyra3'})
-answer(200,SLOTS)
-f.nav('select')
-answer(200,{character_id='c1'})
-answer(200,STATE)
-assert(asked[#asked]=='saves online B07 1' and f.loading() and env.black)
-f.nav('back')
-assert(not f.is_open() and not f.loading() and asked[#asked]=='saves online off' and not env.black)
+-- No Zone_SBO_Online name in this game: nothing asked, the message on the map, the loading screen lifted.
+env.zone_id=nil
+local n_asked=#asked
+assert(f.open()); answer(200,{account_id='Lyra3'}); answer(200,SLOTS)
+f.nav('select'); answer(200,{character_id='c1'}); answer(200,STATE)
+assert(#asked==n_asked and kind()=='message' and f.view().body[1]=='failed' and not f.loading() and not env.black)
+assert(has('Zone_SBO_Online is no name in this game'))
+env.zone_id=4321
+-- The native part refuses the word: the message.
+env.refuse='saves online play'
+f.nav('select'); answer(200,{account_id='Lyra3'}); answer(200,SLOTS)
+f.nav('select'); answer(200,{character_id='c1'}); answer(200,STATE)
+assert(kind()=='message' and not f.loading() and has('saves online play refused: no link'))
+env.refuse=nil
 -- An answer after a close is dropped.
+closed()
 assert(f.open())
 local pending=last()
-f.close()
+closed()
 pending.done(200,{account_id='Lyra3'})
 assert(not f.is_open() and last()==pending)
--- No shell in time: the message, the loading screen lifted.
+-- SB never starts the reload (its guard refused it): the message on the map after RELOAD_WAIT passes.
 assert(f.open())
 answer(200,{account_id='Lyra3'}); answer(200,SLOTS)
 f.nav('select')
 answer(200,{character_id='c1'}); answer(200,STATE)
-for _=1,Flow.SAVES_WAIT do f.tick() end
-assert(kind()=='message' and f.view().body[1]=='failed' and not f.loading() and env.continued==1 and not env.black)
-assert(asked[#asked]=='saves online off','the shell timeout releases the pick')
--- Continue asked but SB stays on the title: the load stops, the pick is released, the entry opens again.
-f.nav('select'); answer(200,{account_id='Lyra3'}); answer(200,SLOTS)
-f.nav('select')
-answer(200,{character_id='c1'}); answer(200,STATE)
-env.saves='online'
+for _=1,Flow.RELOAD_WAIT-1 do f.tick() end
+assert(f.loading() and env.black and not f.is_open())
 f.tick()
-assert(env.continued==2 and not f.is_open() and f.loading())
-env.saves='main'
-for _=1,Flow.TITLE_WAIT-1 do f.tick() end
-assert(f.loading() and not f.is_open() and asked[#asked]=='saves online B07 1' and env.black)
-f.tick()
-assert(not f.loading() and kind()=='message' and f.view().body[1]=='failed' and asked[#asked]=='saves online off')
-assert(has('the title still shows 60 s after Continue') and not env.black)
+assert(kind()=='message' and f.view().body[1]=='failed' and not f.loading() and not env.black)
+assert(has('EVE still stands on the Online map 60 s after the reload was asked'))
 -- A deleted character's select: back to the list.
 f.nav('select'); answer(200,{account_id='Lyra3'}); answer(200,SLOTS)
 f.nav('select')
@@ -304,7 +374,7 @@ answer(200,SLOTS)
 f.nav('down'); f.nav('down'); ev={}
 f.nav('select')
 assert(kind()=='creator' and ev[1]=='creator 3 false')
-f.close()
+closed()
 assert(ev[2]=='close creator' and not f.is_open())
 env.done({slot=3,id='eve',name='X'}) -- Late: dropped.
 assert(last().path=='/v1/me/characters' and last().verb=='GET')
@@ -312,4 +382,161 @@ assert(last().path=='/v1/me/characters' and last().verb=='GET')
 assert(f.open() and env.black)
 f.stop()
 assert(not f.is_open() and not env.black)
+
+-- The load to the Online map's ends. On the map Try again reads the list only, with no load.
+env.map=Map.MAP
+local asks=studio.asks
+assert(f.open()); answer(200,{account_id='Lyra3'}); answer(200,SLOTS)
+assert(kind()=='slots' and studio.asks==asks and not f.loading())
+closed()
+-- From the title: the list read, then the load. A missing pak: the message, nothing asked of the native part.
+local function title_state() env.saves,env.world,env.title,env.map='main',false,true,nil end
+local function to_list() assert(f.open()); answer(200,{account_id='Lyra3'}); answer(200,SLOTS) end
+title_state()
+studio.pak=nil
+n=#asked
+to_list()
+assert(kind()=='message' and f.view().body[1]=='no_map' and #asked==n and not env.black and not f.loading())
+assert(has('stopped: no Online map pak: no zSBO_Online'))
+studio.pak='543_54241'
+-- Refused rows: the message, no shell asked.
+studio.rows_ok=false
+f.nav('select'); answer(200,{account_id='Lyra3'}); answer(200,SLOTS)
+assert(kind()=='message' and #asked==n and has("the Online map's rows: ID 7132 taken"))
+studio.rows_ok=true
+-- Back during the rows: the ask ends, a late answer is dropped.
+f.close()
+studio.hold=true
+local stops=studio.stops
+to_list()
+assert(kind()=='wait' and f.loading())
+local ticks=studio.ticks or 0
+f.tick()
+assert(studio.ticks==ticks+1,'the rows ticked while they wait')
+f.nav('back')
+assert(not f.is_open() and not f.loading() and studio.stops==stops+1 and not env.black and has('during its rows'))
+studio.done(true)
+assert(#asked==n,'a late answer writes nothing')
+studio.hold=false
+-- Back during the shell: the pick released.
+to_list()
+assert(asked[#asked]=='saves online B07 1')
+f.nav('back')
+assert(not f.loading() and asked[#asked]=='saves online off' and not env.black)
+-- No shell in time: the message, the pick released.
+to_list()
+for _=1,Flow.SAVES_WAIT do f.tick() end
+assert(kind()=='message' and f.view().body[1]=='failed' and asked[#asked]=='saves online off' and not f.loading())
+-- Continue refused at once: the message, the pick released.
+local continue=env.continued
+env.saves='online'
+f.nav('select'); answer(200,{account_id='Lyra3'}); answer(200,SLOTS)
+f.close() -- Not past Continue yet: called off.
+assert(asked[#asked]=='saves online off' and not f.loading())
+-- Continue asked but SB stays on the title: the message after TITLE_WAIT passes.
+to_list()
+f.tick()
+assert(env.continued==continue+1 and f.loading())
+for _=1,Flow.TITLE_WAIT-1 do f.tick() end
+assert(f.loading() and env.black)
+f.tick()
+assert(kind()=='message' and asked[#asked]=='saves online off' and not f.loading() and not env.black)
+assert(has('the title still shows 60 s after Continue'))
+-- A load that ends on another map: the message after MAP_WAIT passes there.
+f.nav('select'); answer(200,{account_id='Lyra3'}); answer(200,SLOTS)
+f.tick()
+env.world,env.title,env.map=true,false,'/game/art/bg/worldmap/level_p/e04'
+for _=1,Flow.MAP_WAIT-1 do f.tick() end
+assert(f.loading())
+f.tick()
+assert(kind()=='message' and not f.loading() and has('EVE stands on /game/art/bg/worldmap/level_p/e04, not on the Online map'))
+f.close()
+
+-- The map's stage never answers on: the message on the map after STUDIO_WAIT passes, nothing released (the name goes
+-- back at the title). A refused entry: the message at once.
+local function to_map()
+    title_state()
+    to_list()
+    env.saves='online'
+    f.tick()
+    env.world,env.title,env.map=true,false,Map.MAP
+    f.tick()
+end
+chars.word='entering'
+n=#asked
+to_map()
+assert(f.loading() and kind()=='wait')
+for _=1,Flow.STUDIO_WAIT-1 do f.tick() end
+assert(f.loading() and env.black)
+f.tick()
+assert(kind()=='message' and f.view().body[1]=='failed' and not f.loading() and not env.black)
+assert(has('the menu stage answers entering 20 s after its entry') and asked[#asked]=='saves online B07 1')
+f.close() -- On the map: SB's return asked.
+f.stop()
+chars.enter_ok=false
+to_map()
+assert(kind()=='message' and has('the menu stage not entered: no menu stage'))
+chars.enter_ok,chars.word=true,'on'
+f.stop()
+-- Back on the list on the map: saves online back with Zone_SBO_Online's index, the screen closes, our black goes; the
+-- title seen ends the wait. EVE stays held: the map change replaces her.
+to_map()
+f.tick()
+assert(kind()=='slots')
+ev={}
+f.nav('back')
+assert(asked[#asked]=='saves online back 4321' and not f.is_open() and f.loading() and not env.black)
+assert(not table.concat(ev,','):find('pawn') and has('saves online back asked'))
+assert(not f.open(),'no open while SB returns')
+env.title,env.world,env.map=true,false,nil
+f.tick()
+assert(not f.loading() and has('back at the title'))
+-- SB never shows the title: EVE freed and the stage left on the map after TITLE_BACK passes.
+to_map()
+f.tick()
+f.nav('back')
+ev={}
+for _=1,Flow.TITLE_BACK-1 do f.tick() end
+assert(f.loading() and #ev==0)
+f.tick()
+assert(not f.loading() and table.concat(ev,',')=='pawn false here,stage leave' and has('SB did not return to the title'))
+-- No way back (the word refused): EVE freed at once.
+to_map()
+f.tick()
+env.refuse='saves online back'
+ev={}
+f.nav('back')
+assert(not f.loading() and table.concat(ev,',')=='pawn false here,stage leave' and has('no way back to the title: no link'))
+env.refuse=nil
+-- SB sets EVE's movement again on the map while the list shows: held again on the next pass, once.
+to_map()
+f.tick()
+ev={}
+env.moving=true
+f.tick()
+assert(table.concat(ev,',')=='pawn true here' and has('EVE moves on the Online map: held again'))
+env.moving=false
+f.tick()
+assert(table.concat(ev,',')=='pawn true here')
+-- After Back no hold: SB's return to the title runs.
+env.moving=true
+f.nav('back')
+ev={}
+f.tick()
+assert(#ev==0 and f.loading())
+env.moving=false
+env.title,env.world,env.map=true,false,nil
+f.tick()
+-- sbo off on the list on the map: EVE shown, never asked to walk (the map has no collision), the stage left, nothing
+-- asked. No hold after it.
+to_map()
+f.tick()
+n=#asked
+ev={}
+f.stop()
+assert(#asked==n and not f.is_open() and table.concat(ev,',')=='pawn false here,stage leave')
+env.moving=true
+f.tick()
+assert(table.concat(ev,',')=='pawn false here,stage leave')
+env.moving=false
 print('online.entry flow_test ok')

@@ -524,7 +524,7 @@ return {
         deleted_tag='削除済み',restore_by='%sまでに復元',level_row='レベル',play_row='プレイ時間',place_row='最後の場所',login_row='最終ログイン',
         play_about='プレイでこのキャラクターを読み込み、最後の場所へ移動します。',deleted_row='削除日',until_row='復元期限',deletion='削除',
         deletion_about='この日を過ぎると、%sとこのキャラクターがオンラインで持つすべてが完全に消去されます。',del_key='Del',
-        creator_wait='キャラクタークリエイターを読み込み中です。準備ができると自動で開きます。',creator_off='キャラクタークリエイターを開けません。理由はUE4SS.logにあります。',
+        no_map='このSBOのインストールにはOnlineマップがありません。SBOをアセットごと入れ直してください。',creator_off='キャラクタークリエイターを開けません。理由はUE4SS.logにあります。',
         online='オンライン',later='オンラインは今後のSBOのバージョンで開きます。',
         connecting='SBOに接続中...',down='SBOサーバーが応答しません。ソロプレイは引き続き遊べます。',
         world_closed='オンラインワールドは現在閉じています。1分後にもう一度お試しください。',banned='SBOはこのアカウントを停止しました：%s',

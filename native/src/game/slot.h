@@ -198,8 +198,8 @@ public:
     return {};
   }
   // The Online entry's switch (online/saves/): from the player's own saves or the coop copies to StellarBladeOnln,
-  // the same compare-and-swap and read-back. There is no switch back: the title caches its slot list, so leaving
-  // Online needs a game restart (her decision of 2026-12-05). Empty once the name reads Onln; else why not.
+  // the same compare-and-swap and read-back. The way back is online/saves/saves_worker.inc's saves_back, at the title,
+  // followed by SB's slot list read again (online/saves/play.h). Empty once the name reads Onln; else why not.
   template <class Read, class Cas> std::string swap_online(uint64_t base, Read &&read, Cas &&cas) {
     const Saves from = update(find(base, read));
     if (from != Saves::main && from != Saves::coop)

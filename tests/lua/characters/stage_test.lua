@@ -729,25 +729,10 @@ local refused=false
 local why="roxanne: real size not on: the body is not on EVE's skeleton"
 for _,l in ipairs(w.log) do refused=refused or l:find(why,1,true)~=nil end
 assert(refused,'The refusal is logged')
--- The title: title(ask) hands enter, leave and state to the flow's ask, never to the DLL's stage exports. No dressing
--- is asked there. title(nil) gives the DLL's own stage back, unchanged.
+-- state(): the DLL's state word.
 w=world()
 d=dll(w)
-local titled={}
-w.st.title(function(which) titled[#titled+1]=which; return which=='enter' and 'entering' or which=='leave' and 'leaving'
-    or 'idle' end)
-assert(w.st.titled())
-w.st.tick() -- The creator view's enter ticks the stage first.
-ok,line=w.st.enter()
-assert(ok and line=='The menu stage is on. sbo character stage off closes it.',line)
-assert(w.st.show('kaya') and w.st.show('eve'))
-ok=w.st.close()
-assert(ok and table.concat(titled,',')=='state,enter,leave',table.concat(titled,','))
-assert(#d.calls==0,'No DLL stage call on the title: '..table.concat(d.calls,','))
-w.st.title(nil)
-assert(not w.st.titled())
-d.answer.enter=1
-assert(w.st.enter() and d.calls[#d.calls]=='enter','In game: the DLL stage again')
-assert(w.st.title(function() return 'on' end)==false and not w.st.titled(),'Refused while the DLL stage is entered')
+d.answer.state=1
+assert(w.st.state()=='on' and d.calls[#d.calls]=='state')
 Skel.BONES=bones_table
 print('characters_stage_test ok')

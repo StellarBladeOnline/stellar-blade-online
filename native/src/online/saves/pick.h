@@ -44,7 +44,7 @@ public:
     if (on && (!s.pinned || s.blocked))
       return "online pick refused: " + why;
     if (!on && s.online)
-      return "online pick stays: the save name reads StellarBladeOnln until the game restarts";
+      return "online pick stays while the save name reads StellarBladeOnln: both go back at the title";
     held_ = on;
     return on ? "online pick held: SB's newest-slot pick answers StellarBladeOnln00.sav while the save name reads "
                 "StellarBladeOnln"

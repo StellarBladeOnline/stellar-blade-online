@@ -601,7 +601,7 @@ return {
         play_about='Oyna bu karakteri yükler ve seni son bulunduğu yere götürür.',deleted_row='Silinme tarihi',
         until_row='Geri yüklenebilir',deletion='Silme',
         deletion_about='Bu tarihten sonra %s ve bu karakterin çevrim içi sahip olduğu her şey kalıcı olarak silinir.',
-        del_key='Del',creator_wait='Karakter oluşturucu hâlâ yükleniyor. Hazır olunca kendiliğinden açılır.',
+        del_key='Del',no_map='Bu SBO kurulumunda Online haritası eksik. SBO\'yu dosyalarıyla birlikte yeniden kurun.',
         creator_off='Karakter oluşturucu açılamıyor. Nedeni UE4SS.log içinde.',
         online='Çevrim içi',later='Çevrim içi mod SBO\'nun sonraki bir sürümünde açılacak.',
         connecting='SBO\'ya bağlanılıyor...',down='SBO sunucusu yanıt vermiyor. Tek oyunculu oyun açık.',

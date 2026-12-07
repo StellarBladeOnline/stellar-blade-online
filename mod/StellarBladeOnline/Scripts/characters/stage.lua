@@ -32,9 +32,7 @@
 -- finds it again by name (StaticFindObject, a hash find while it is in memory) and uses it only at that address. A
 -- name that misses walks the objects (FindAllOf) for the stage in the player's world. Two there refuse: the DLL enters
 -- the one SB's tag finds, which Lua cannot tell apart.
--- On the title (the Online flow's creator on the stage the flow spawned there) title(ask) hands the entry, the leave
--- and the state to ask(which), the flow's own native part (online.entry's title stage). It asks no dressing there:
--- the title has no player EVE. title(nil) ends it. Nothing else changes, in game or on the title.
+-- state() gives the DLL's state word: the Online map's flow (online.entry) waits for on before its list.
 local U=require('core.unreal')
 local Roster=require('characters.roster')
 local Wear=require('characters.wear')
@@ -280,13 +278,8 @@ function Stage.new(o)
     end
     local exports,said={},{}
     local entered,retry,ticked=false,false,false -- Our entry is on, a leave waits, the first tick ran.
-    local titled=nil -- On the title: the flow's ask(which).
     -- The DLL's answer word, or nil and why. A missing export is logged once.
     local function ask(which)
-        if titled then
-            if which=='dress' then return nil,'no dressing on the title' end
-            return titled(which)
-        end
         local name='sbo_stage_'..which
         if exports[name]==nil then
             local f,why
@@ -327,7 +320,7 @@ function Stage.new(o)
     function self.show(id)
         if id=='eve' then
             local ok,line=self.off()
-            if ok and entered and not titled then
+            if ok and entered then
                 local a,why=ask('dress')
                 if a~='on' and a~='entering' then log('stage eve: not dressed again: '..tostring(a or why)) end
             end
@@ -489,14 +482,8 @@ function Stage.new(o)
         if not ok then return false,line end
         return left,left and line..' '..why or why
     end
-    -- The title's ask (online.entry's title stage: enter, leave, state), or nil back to the DLL's own stage. Refused
-    -- (false) while the DLL's own stage is entered or its leave waits: that leave stays the DLL's.
-    function self.title(f)
-        if f and not titled and (entered or retry) then return false end
-        titled=f
-        return true
-    end
-    function self.titled() return titled~=nil end
+    -- The DLL's state word (Stage.ANSWERS), or nil and why.
+    function self.state() return ask('state') end
     -- The characters tick (characters/wiring.lua wraps wear's).
     function self.tick()
         if not ticked then
