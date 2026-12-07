@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 # neckfit.py - moves the neck ring of a game face that is already on EVE's skeleton onto the neck opening of the body
-# it is worn on, and writes the refit face as an FBX plus manifest.json for unreal/import_cook.py. Nothing else of the
+# it is worn on. It writes the refit face as an FBX plus manifest.json for unreal/import_cook.py. Nothing else of the
 # face changes: bones and ref pose, weights, UVs, vertex colours, material slots and morph targets stay the game's.
 #
 #   blender -b --factory-startup --python-exit-code 1 -P neckfit.py -- --face <face glb> --target <target face glb>
@@ -14,15 +14,17 @@
 # ref of its bones (UpdateRefToLocalMatricesInner, SkeletalRender.cpp 203-270). The rings are measured where they land.
 # Face ring: the lowest open boundary loop of the face (vertices at one spot welded, 0.001 cm). Target ring: the same
 # loop of the target face, the face the body was made for (CH_P_EVE_Face_Jali3 for EVE's bodies). The ring plane is the
-# best fit plane of the target ring. Each face ring vertex goes to the point of the target ring at its angle around the
-# ring's centre in that plane. Its bind position is that point taken back through its own landing. Face vertices within
+# best fit plane of the target ring. When both rings have as many vertices, each face ring vertex goes to the target
+# vertex nearest in angle around the ring's centre in that plane, so the two polylines are one. Else it goes to the
+# point of the target ring at its own angle. Its bind position is that point taken back through its own landing. Face vertices within
 # the map's band_cm of the face ring (distance to the ring's polyline, as it lands) move by the ring move at their angle
 # (linear between ring vertices) times 1 - smoothstep(distance / band_cm). No other vertex moves. Each moved vertex
 # moves its shape keys by the same amount, so the morph deltas stay. Custom normals in the band turn with the surface.
 # The check mode prints the gap from each face ring vertex to the body's neck opening (the body's open boundary loop
 # nearest to the face ring) and from each opening vertex to the face ring, both as they land. With --orig it also
 # prints the largest move of a vertex outside the band against that face (nearest vertex: Unreal reorders them).
-# The build ends with that check and a self-check, and exits 1 when one fails: the gap must stay at 0.01 cm or less.
+# The FBX tangent layers carry the game face's tangents (README, Tangents in the FBX).
+# The build ends with that check and a self-check. It exits 1 when one fails: the gap must stay at 0.01 cm or less.
 import sys, os, json, struct, collections
 import numpy as np
 try:
@@ -95,7 +97,7 @@ def weld(P):
     """Welded vertex id per vertex: vertices at one spot (UV and normal splits) are one."""
     return np.unique(np.round(P, 3), axis=0, return_inverse=True)[1].ravel()
 def loops(P, T):
-    """Open boundary loops by welded position: list of arrays of welded ids in order, and the welded positions."""
+    """Open boundary loops by welded position: the list of arrays of welded ids in order plus the welded positions."""
     wid = weld(P); n = wid.max() + 1; Q = np.zeros((n, 3)); Q[wid] = P
     t = wid[T]; E = np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), 1)
     E = E[E[:, 0] != E[:, 1]]
@@ -158,7 +160,7 @@ def opening(body, near):
     return Q[min(lp, key=lambda l: np.linalg.norm(Q[l].mean(0) - near))]
 
 def gaps(face, P, body):
-    """Gaps (cm) between the face ring as it lands and the body's neck opening, both ways, and their frame."""
+    """Gaps (cm) between the face ring as it lands and the body's neck opening, both ways, with their frame."""
     L, _ = land(face['W'], body['W'], face['names'], face['w'], P)
     fl, wid, Q = lowest_loop(face, L); ring = Q[fl]; op = opening(body, ring.mean(0)); F = frame(op)
     return dict(face_to_body=seg_dist(ring, op), body_to_face=seg_dist(op, ring), ring=ring, opening=op, frame=F,

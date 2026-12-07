@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/characters/neckfit.py on made-up tubes: a face tube of radius 4.7 cm whose open bottom ring sits 0.1 cm above
-a body tube of radius 4.88 cm, and a target tube on the body's ring. The face's neck bone is 0.06 cm off the body's,
+a body tube of radius 4.88 cm. A target tube sits on the body's ring. The face's neck bone is 0.06 cm off the body's,
 as Scarlet's is, so the face lands 0.06 cm lower than its bind. After the refit the face ring lands on the body ring
 (gap under 0.01 cm both ways), no vertex past the band moves, the band fades out and a vertex in the band moves less
 than the ring.
