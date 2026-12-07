@@ -91,6 +91,9 @@ shell. At each title pass with the name on `Onln`, no shell write and no connect
 name it held before the switch (`StellarBladeSave` or `StellarBladeCoop`), releases the pick and reads SB's slot list
 again (`0x141cd7310`, under StartLobby's own condition), so Continue and Load Game see her own saves. That covers
 Back, SB's Quit to Title, `sbo off` on the map and a flow that stopped. The log line starts with `online home:`.
+A connect runs from the switch to `Onln` until a save is loaded or `saves online off`. The title seen again after
+Continue with load mode 0 (SB's fade, a slot popup) keeps the name on `Onln`: SB's load `0x141cd8230` takes the file
+name from the current save name (`0x141cf9520`), so a name put back there would load her own file.
 
 ### Server calls
 

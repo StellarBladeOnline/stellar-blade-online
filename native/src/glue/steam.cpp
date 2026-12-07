@@ -743,6 +743,7 @@ struct OnlineView {
   std::string not_title() {
     return sbo::slot::not_title(game.world(), game.title(), sbo::pose::load_mode(true), sbo::pose::reloading(true));
   }
+  bool world() { return game.world(); }
   bool account() { return ::account != nullptr; }
   sbo::slot::Saves saves() { return saves_state; }
   bool busy() { return coop_saves.status().rfind("convert=busy", 0) == 0; } // twins.h's Convert::status.
