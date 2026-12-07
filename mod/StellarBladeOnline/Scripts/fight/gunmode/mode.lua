@@ -12,9 +12,10 @@
 -- the mappings; put back when it goes away).
 -- Gun mode is a module of its own: it reads its own sbo-settings.txt lines and uses nothing of the rest of the mod;
 -- fight/gunmode/wiring.lua builds and starts it. All of it runs on the game thread, from main/frame.lua's
--- LoopInGameThreadWithDelay loop (every frame): no LoopAsync, ExecuteWithDelay or key bind, whose callbacks run Lua on
--- another thread (two threads in one Lua state crashed UE4SS, 11-17). Every step is wrapped, so an error in gun mode
--- never reaches the rest of the mod.
+-- LoopInGameThreadWithDelay loop (every frame): no LoopAsync, ExecuteWithDelay, key bind or NotifyOnNewObject, whose
+-- callbacks run Lua on another thread (two threads in one Lua state crashed UE4SS, 11-17). NotifyOnNewObject runs it
+-- on the thread that builds the object, the async loading thread included. Every step is wrapped, so an error in gun
+-- mode never reaches the rest of the mod.
 local Config=require('fight.gunmode.config')
 local Aim=require('fight.gunmode.aim')
 local Input=require('fight.gunmode.input')
@@ -196,8 +197,9 @@ function GunMode.new(env)
         assets[path]=nil; asset_missed[path]=os.clock()+5.0
     end
     -- The controller: FindFirstOf walks the whole object array, so once a second at most while there is none
-    -- (468f7ab6). A new one comes through new_controller at once.
-    local cached,pc_wait
+    -- (468f7ab6). One found at another address than the last one found is a new controller: pc_new, which the tick
+    -- hands to new_controller. The first one found is not: gun mode has nothing of an earlier one to reset.
+    local cached,pc_wait,pc_addr,pc_new
     local cdos={}
     -- a class default object ('/Script/...Default__X') found once: they live as long as the game
     function g.cdo(path) local o=cdos[path]; if not o then o=StaticFindObject(path); cdos[path]=o end; return o end
@@ -205,7 +207,12 @@ function GunMode.new(env)
         if g.valid(cached) then return cached end
         if (pc_wait or -1)>os.clock() then return nil end
         local pc=FindFirstOf('SBPlayerController')
-        if g.valid(pc) then cached=pc; return pc end
+        if g.valid(pc) then
+            local a=g.try(function() return pc:GetAddress() end)
+            if a and pc_addr and a~=pc_addr then pc_new=pc end
+            pc_addr=a or pc_addr
+            cached=pc; return pc
+        end
         pc_wait=os.clock()+1.0
     end
     function g.pawn()
@@ -1033,6 +1040,10 @@ function GunMode.new(env)
 
     local function tick()
         local now=os.clock()
+        -- A new controller (map load, death, camp warp) is noticed here, on the game thread: g.pc() looks for one only
+        -- after the cached one went invalid.
+        g.pc()
+        if pc_new then local pc=pc_new; pc_new=nil; self.new_controller(pc) end
         if now<s.pause then return end
         if s.give_back then s.give_back=false; pcall(data.put_back); aim.row=nil end
         if s.stop_stance then s.stop_stance=false; pcall(stance.stop) end
@@ -1628,9 +1639,9 @@ function GunMode.new(env)
     end
 
     -- A new controller (map load, death, camp warp): the rifle goes away and SB's rows go back. Nothing here touches
-    -- the pawn (only the input settings are put back): the controller is still being built (reading its pawn from
-    -- this callback crashed UE4SS). Her body asset's post-process and her mesh's turn are put back from the loop.
-    -- fight/gunmode/wiring.lua calls this from its NotifyOnNewObject.
+    -- the pawn (only the input settings are put back): the new controller may have none yet (reading its pawn from
+    -- a NotifyOnNewObject callback crashed UE4SS). Her body asset's post-process and her mesh's turn are put back
+    -- from the loop. The tick calls this on the game thread when g.pc() finds a controller at a new address.
     function self.new_controller(pc)
         if not set.on or s.dead then return end
         cached=pc
@@ -1705,8 +1716,8 @@ function GunMode.new(env)
         return s.hooked
     end
 
-    -- The start's log lines. Nothing at all with gun_mode=off. wiring.lua registers the new-controller reset and
-    -- main/frame.lua runs the loop.
+    -- The start's log lines. Nothing at all with gun_mode=off. main/frame.lua runs the loop, which notices a new
+    -- controller.
     function self.start()
         for _,why in ipairs(bad) do g.log('sbo-settings.txt: '..why) end
         if not set.on then g.log('off (gun_mode=off in sbo-settings.txt)'); return end
