@@ -104,7 +104,22 @@ function Flow.new(o)
         local c=not on and chars()
         if c then c.leave() end
     end
+    -- The character on the map's stage while the list shows: the slot under the cursor's (EVE for an empty or deleted
+    -- slot), set again only when it changes (2026-12-07: the stage showed EVE over a slot holding Lily).
+    local dressed=nil
+    local function dress()
+        if screen~='slots' or not on_map() then return end
+        local c=chars()
+        if not (c and c.dress) or c.state()~='on' then return end
+        local slot=slots[cursor]
+        local want=slot and not slot.deleted_at and slot.model~='' and slot.model or 'eve'
+        if want==dressed then return end
+        dressed=want
+        local ok,why=c.dress(want)
+        log('entry: flow: the stage shows '..want..(ok and '' or ': '..tostring(why)))
+    end
     local function show(kind,b,n)
+        if kind~='slots' then dressed=nil end -- The creator or a message dresses the stage its own way.
         screen,body,note=kind,b,n
         log('entry: flow: screen '..kind..(b and ' ('..b[1]..')' or '')..(n and ' note '..n[1] or ''))
     end
@@ -499,6 +514,7 @@ function Flow.new(o)
     -- or Back), then the load's steps.
     function self.tick()
         api.tick()
+        dress()
         if held and not load and o.moving and on_map() and o.moving() then
             log('entry: flow: EVE moves on the Online map: held again')
             pawn(true)

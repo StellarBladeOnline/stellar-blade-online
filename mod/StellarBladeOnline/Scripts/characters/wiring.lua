@@ -258,6 +258,8 @@ creator=function(M,Ui)
         enter=function() return stage.enter() end,
         leave=function() return stage.close() end,
         state=function() return stage.state() end,
+        -- The Online list's slot under the cursor on the stage: a roster id, or 'eve' for EVE's own look.
+        dress=function(id) return stage.show(id) end,
         hold=function(f) made.held=f end}
     -- The Online page's Characters block (main/input.lua lists it): the stored pick's name, EVE when none is stored.
     -- Its press answers a function that ui/kit/online_page.lua runs once SB's menu closed: the creator on its
