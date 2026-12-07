@@ -13,12 +13,12 @@
 // (0x141a9c8c0, ZoneTable) gives WorldAlias +0x14 to client +0x60 (0x141cd8b83). 0x141c9e440 compares that world
 // row's UMapPath +0x18 with the loaded map and starts the level change when they differ (0x141cd8c08). The save's
 // bEnableSnapShot (USBSaveGame +0x8c, its SetBitFunc 0x142676c10) would take SnapShotZoneAlias (+0x90) instead
-// (0x141cd8639); the class constructor 0x14263c350 clears both, and the shell's template B07 1 holds neither tag.
+// (0x141cd8639). The class constructor 0x14263c350 clears both. online/saves/shell.h drops the two tags from the shell.
 //
 // The world row SBO_Online is a copy of CombatTestMapMk2 (1003: only UMapPath and FileSuffix) with UMapPath naming the
 // pak's level. The zone row Zone_SBO_Online is a copy of Zone_NK_Boss_Scarlet (3191: type 5 BossChallenge,
 // StartPointAlias None, AdditiveDesignLevel empty) with WorldAlias naming the world row, ZoneType 5 written again as a
-// guard (SB queues no save in it, and the arrival keeps a type-5 zone with no zone volume in the level) and
+// guard (SB queues no save in it; the arrival keeps a type-5 zone with no zone volume in the level) and
 // StartPointAlias the pak's spawn point SBO_OnlineStudio. The env row SBO_Online_Arrival, the shell's camp, is a copy
 // of TrainTest_EnvS_104 (110032104: a plain marker with no EnvBPPath, no Interaction, no EnvAlias, InitStateTag None,
 // SaveType None) with ZoneList the zone row and EnvActorName its own name, as every shipped row has; SaveType None is

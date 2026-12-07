@@ -42,10 +42,12 @@ function Shell.place(state)
     return {map=c.map,camp=c.alias,at=at},'the server\'s camp'
 end
 
--- text, skipped (the entries left out), why (Shell.place's).
-function Shell.text(state)
+-- text, skipped (the entries left out), why (Shell.place's). at ({map=, camp=, at=}), when given, is the place
+-- instead: the Online map's arrival (online/entry/map/data.lua's SHELL) for the connect's shell, which has no state.
+function Shell.text(state,at)
     state=type(state)=='table' and state or {}
     local place,why=Shell.place(state)
+    if at then place,why=at,'the place asked' end
     local out={Shell.VERSION,'# GET /v1/me/online version '..tostring(whole(state.version) or '?'),
         'map '..place.map,'camp '..place.camp,'at '..place.at}
     local skipped,held,n=0,{},0

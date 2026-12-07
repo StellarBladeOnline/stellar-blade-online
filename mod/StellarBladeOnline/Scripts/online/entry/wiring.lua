@@ -8,7 +8,8 @@
 -- it each 250 ms while coop is on; main/commands.lua stops it at sbo off. Its hooks stay registered while the module is
 -- off: each callback returns at once then.
 -- Its build step flow (main/ui.lua) builds the Online flow (online/entry/flow.lua, its server calls through
--- online/entry/api.lua) and its screens on the kit (online/entry/ui/screen.lua) as M.entry_flow: the entry's accept
+-- online/entry/api.lua, the load to the Online map through online/entry/map/map.lua: the zSBO_Online pak gate and the
+-- onlinemap rows) and its screens on the kit (online/entry/ui/screen.lua) as M.entry_flow: the entry's accept
 -- opens it; M.entry's tick ticks it; main/base.lua lists it among the open screens (keys, pad, clicks, sbo ui reset).
 -- The same step asks the SBO server's play rules through the flow's API client (online/entry/rules.lua, ticked with
 -- the flow): entry_rules() gives the last answer ({values=, version=}) or nil, for main/rules.lua.
@@ -79,7 +80,10 @@ flow=function(M,Ui)
         local s=(line('realm') or ''):match(' signin=(%d)')
         if s then return s=='1' end
     end
-    local flow=require('online.entry.flow').new({log=log,api=api,signin=signin,
+    -- The Online map (online/entry/map/map.lua): its pak gate and its rows, asked by the flow after the connect.
+    local studio=require('online.entry.map.map').new({log=log,ask=link.request,status=link.status,
+        paks=require('core.pak_gate').paks_of(M.folder),read=require('core.link').files.read})
+    local flow=require('online.entry.flow').new({log=log,api=api,signin=signin,studio=function() return studio end,
         ban=function() return (line('auth') or ''):match('^banned %d+ %d+ %d+ (.+)$') end,
         write=link.write_file,request=link.request,
         stage=function() return M.entry_title end,words=function() return M.words().entry end,

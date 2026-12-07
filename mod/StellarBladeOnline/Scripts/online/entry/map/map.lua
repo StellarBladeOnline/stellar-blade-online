@@ -10,7 +10,7 @@
 --   ones, the coop ones or the Online shell), then read back by name, ID and patched fields. done(true) once they are
 --   in and read back, done(false, why) on a refusal. A shut gate (rows/rows.h's busy, net or unread: SP's or Matrix
 --   XIII's title batches may hold it) is asked again RETRY s later, TRIES asks at most. Rows in memory write nothing
---   to a save; they stay for the game run, and a later ask only reads them back.
+--   to a save. They stay for the game run. A later ask only reads them back.
 local Enemy=require('core.enemy')
 local PakGate=require('core.pak_gate')
 local D=require('online.entry.map.data')
