@@ -748,7 +748,7 @@ local function follower(w)
         if w.hook_fails then error(w.hook_fails,0) end
         w.cb=cb
     end,native=function(name) if w.native then return w.native(name) end return nil,'no dll' end,
-    worn=function() return w.worn end,suit=function() return w.suit end,
+    worn=function() return w.worn end,
     keep={want=function(list) for _,x in ipairs(list) do w.wanted[#w.wanted+1]=x end end,
         serves=function(x) return w.serves and x==w.Stage.STUDIO end}})
 end
@@ -785,13 +785,14 @@ w.cb(w.studio)
 s=shows(w.studio)
 assert(path(s.MeshBody)==FT.body,"The new map's stage shows the worn row")
 
--- SB's Equipment list previews a suit (it dresses MeshBody again with no rebuild): EVE whole on the stage. Her worn suit
--- back on MeshBody puts the row again; so does SB's re-dress of her suit over the row. One mesh read a tick.
+-- SB's Equipment list previews a suit (it dresses MeshBody again with no rebuild): EVE whole on the stage. The body SB
+-- dressed the stage with (EVE_BODY, kept before the row) back on MeshBody puts the row again; so does SB's re-dress of
+-- it over the row. One mesh read a tick.
 w=world()
 f=follower(w)
 w.serves=true
 f.tick()
-w.worn,w.suit='tachy',EVE_BODY
+w.worn='tachy'
 w.cb(w.studio)
 s=shows(w.studio)
 assert(path(s.MeshBody)==FT.body)
