@@ -5,7 +5,7 @@
 -- only on live loading widgets in the viewport; the title's live widgets collapsed and given back as they were, never
 -- on another object at a kept address; the title menu's widgets collapsed, the movie left; the loaded-through check;
 -- an actor destroyed only while it is the one made; the title's widgets SB shows again collapsed again (a new one
--- kept with its own visibility); the probe lines, SB's lighting collection among them.
+-- kept with its own visibility); the probe lines.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={GetPlayerController=function() return nil end}
 local function obj(full,more)
@@ -153,17 +153,6 @@ local steps_pc=obj('PC',{GetWorld=function() return here end,GetViewTarget=funct
 package.loaded.UEHelpers.GetPlayerController=function() return steps_pc end
 objects['/Script/Engine.PlayerController']=obj('Class /Script/Engine.PlayerController')
 assert(E.probe_world():find('rendering on, paused false, dilation 1.00, time 12.00 s',1,true),E.probe_world())
--- SB's lighting collection read through the engine library, the controller as world context.
-assert(not pcall(E.probe_light),'Without the collection in memory the probe says why')
-local mpc=obj('MaterialParameterCollection /Game/Art/FX/MPC/GlobalMaterialParameterCollection')
-objects[E.MPC]=mpc
-FName=function(s) return s end
-objects[E.MPC_LIBRARY]=obj('Default__KismetMaterialParameterCollectionLibrary',{
-    GetScalarParameterValue=function(_,ctx,c,n) assert(ctx==steps_pc and c==mpc); return n=='EV100' and 9.5 or 0 end,
-    GetVectorParameterValue=function(_,_,_,n) return {R=0.066,G=0.084,B=n=='SkyLightColor' and 0.115 or 0} end})
-assert(E.probe_light()=='MainLightIntensity 0.000, SkyLightIntensity 0.000, ExposureCompensation 0.000, '
-    ..'EV100 9.500, BloomIntensity 0.000, SkyLightColor 0.066 0.084 0.115, MainLightColor 0.066 0.084 0.000',
-    E.probe_light())
 local v,at=E.view()
 assert(v==view and at.X==-304 and at.Z==541)
 E.place(v,{X=-1104,Y=18,Z=741})

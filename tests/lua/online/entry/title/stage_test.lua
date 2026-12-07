@@ -37,7 +37,6 @@ local function world()
         end,
         probe_widgets=function() return 'W' end,probe_view=function() return 'V' end,
         probe_world=function() error('no player controller') end,probe_studio=function(a) return 'S '..a end,
-        probe_light=function() return 'L' end,
         destroy=function(_,full) rec('destroy '..full) end}
     w.creator={
         open=function(o)
@@ -281,7 +280,6 @@ h.t=Title.PROBE
 h.title.tick()
 assert(said(h,'title: probe widgets: W') and said(h,'title: probe view: V') and said(h,'title: probe stage: S studio'))
 assert(said(h,'title: probe world: not read: '))
-assert(said(h,'title: probe light: L'),'SB\'s lighting collection read with the probes')
 assert(said(h,'title: probe fade: read in the next "title stage: fade read"'))
 assert(joined(h.native_calls)=='fade',joined(h.native_calls))
 h.t,h.native_calls=Title.PROBE+10,{}
