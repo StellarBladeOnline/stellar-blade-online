@@ -1,35 +1,16 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The Online flow's title stage: SB's own loading screen with our two lines. SB's menu stage on the title map for the
--- character creator. online/entry/title/engine.lua makes the game calls; native/src/online/entry/title.h holds
--- the native part (sbo_title_*). Every log line starts with "title:" under the [EN] tag.
+-- The Online flow's title stage: SB's own loading screen with our two lines, across the connect and the loads to the
+-- Online map and to SBO Xion. online/entry/title/engine.lua makes the game calls; native/src/online/entry/title.h holds
+-- the native part (sbo_title_loading_*). Every log line starts with "title:" under the [EN] tag.
 -- loading.show(line1, line2): SB's black (LoadingScreenFadeAuto, tag Load, HOLD s at most, FADE s fades), its game tips
 -- stopped (sbo_title_loading_quiet), line1 over line2 on its TextBlock_Tip (line2 in SB's Test_Gray rich style). The
 -- lines go on again at each tick until a widget took them (SB makes the widget at its next UI tick).
 -- loading.hide(): the tips given back, SB's own end fade at its next tick (sbo_title_loading_lift).
--- stage.load(): SB's async load of the stage class and of its light setting (LoadAsset), once; its time and the
--- process memory before and after it in the log (sbo_title_memory). stage.ready(): both loaded through and still in
--- memory (asked again once freed).
--- stage.open_creator(slot, first_time, done): the stage spawned at AT with its light volume, the title's widgets
--- collapsed, then the characters module's creator (M.character_title) opened on it through the native title stage.
--- done(result or nil) gets the creator's result. The creator then leaves the stage. Once the native part answers idle
--- the stage and its volume go and the title's widgets come back (also after stage.close(); at sbo off once the native
--- part holds the stage no more).
--- Leaving the title drops it all: the actors went with the map.
--- menu(hide): the title menu's widgets (online/entry/title/engine.lua's hide_menu) collapsed while the flow's list
--- shows, given back when it goes and at sbo off.
 local Title={}
-Title.STUDIO='/Game/GameDesign/Level/Studio/BP_Studio_GameMenu.BP_Studio_GameMenu_C'
-Title.ENV='/Game/Art/BG/Common/LightingPreset/UIStudio_NEW_ENV.UIStudio_NEW_ENV'
-Title.AT={X=0,Y=0,Z=0} -- The title map /Game/Lobby/Lobby holds only a PlayerStart at the origin: nothing to hide.
--- AbyssLab_P's light volume beside its stage (its brush location less the studio root; scale, Priority, VolumeRadius).
-Title.ENV_AT={X=-2.6,Y=-4.4,Z=245.1}
-Title.ENV_SCALE,Title.ENV_PRIORITY,Title.ENV_RADIUS=15.7,1000,5000
 Title.HOLD=120 -- s SB keeps the black at most: SB ends it by itself if nothing lifts it.
 Title.FADE=0.5 -- online.entry's copy of online/lobby/arrival.lua's Arrival.FADE, SB's own black fade length.
-Title.WAIT=60 -- s after which a load not in is said once.
-Title.UUID=0x5B0717 -- The latent action's UUID for LoadAsset.
 Title.ANSWERS={'on','entering','busy','missing','off','leaving','wait','idle'} -- native/src/online/entry/title.h.
 -- The two lines in TextBlock_Tip's rich text: line2 in Default_TextStyleSet's Test_Gray row.
 function Title.text(line1,line2)
@@ -37,10 +18,10 @@ function Title.text(line1,line2)
     return line1..'\n<Test_Gray>'..line2..'</>'
 end
 -- o: game (online/entry/title/engine.lua), native(name) (package.loadlib's answers; nil without the native part),
--- creator() (M.character_title or nil), title() (the title shown), log(line), clock() (s).
+-- log(line).
 function Title.new(o)
-    local G,log,clock=o.game,o.log,o.clock or os.clock
-    local self={loading={},stage={}}
+    local G,log=o.game,o.log
+    local self={loading={}}
     local exports,said={},{}
     -- The native answer word, or nil and why. A missing export is logged once.
     local function ask(which)
@@ -80,159 +61,14 @@ function Title.new(o)
         log('title: loading screen lifted ('..tostring(a or why)..')')
         return a=='on' or a=='idle',why
     end
-    -- The package load: nil not asked, 'loading', 'ready'.
-    local load,load_at,late_said=nil,nil,false
-    local function memory(what)
-        local a=ask('memory')
-        log('title: '..what..(a=='on' and ' (memory read in the next "title stage: memory read" line)' or ''))
-    end
-    function self.stage.load()
-        if load then return true,load end
-        if G.loaded(Title.STUDIO) and G.loaded(Title.ENV) then
-            load='ready'
-            log('title: the stage package was already in memory')
-            return true,load
-        end
-        memory('stage package asked')
-        local ok,why=pcall(function()
-            G.load_async(Title.STUDIO,Title.UUID)
-            G.load_async(Title.ENV,Title.UUID+1)
-        end)
-        if not ok then
-            log('title: stage package not asked: '..tostring(why))
-            return false,tostring(why)
-        end
-        load,load_at,late_said='loading',clock(),false
-        return true,load
-    end
-    -- Read live: nothing holds the two objects once the load is done, so the collector may free them. Freed: asked
-    -- again.
-    function self.stage.ready()
-        if load~='ready' then return false end
-        if G.loaded(Title.STUDIO) and G.loaded(Title.ENV) then return true end
-        load=nil
-        log('title: the stage package was freed: asked again')
-        self.stage.load()
-        return false
-    end
-    -- The stage on the title: its actors, the widgets kept collapsed, the creator's open.
-    local studio,env,lobby,opened,leaving=nil,nil,nil,false,false
-    local function drop(why)
-        if studio then pcall(G.destroy,studio.a,studio.full) end
-        if env then pcall(G.destroy,env.a,env.full) end
-        if lobby then pcall(G.show_lobby,lobby) end
-        studio,env,lobby,opened,leaving=nil,nil,nil,false,false
-        local c=o.creator()
-        if c and c.release then pcall(c.release) end
-        log('title: stage removed ('..why..')')
-    end
-    local function spawn()
-        if studio then return end
-        local a,full=G.spawn(G.loaded(Title.STUDIO),Title.AT)
-        studio={a=a,full=full}
-        local at={X=Title.AT.X+Title.ENV_AT.X,Y=Title.AT.Y+Title.ENV_AT.Y,Z=Title.AT.Z+Title.ENV_AT.Z}
-        local ok,ea,efull=pcall(G.env,G.loaded(Title.ENV),at,Title.ENV_SCALE,Title.ENV_PRIORITY,Title.ENV_RADIUS)
-        if ok then env={a=ea,full=efull} else log('title: no light volume: '..tostring(ea)) end
-        memory('stage spawned')
-    end
-    function self.stage.open_creator(slot,first_time,done)
-        if not o.title() then return false,'the title is not shown' end
-        if not self.stage.ready() then return false,'the stage package is not loaded yet' end
-        if opened or leaving then return false,'the creator is open' end
-        local c=o.creator()
-        if not (c and c.open) then return false,'the characters module is off' end
-        local ok,why=pcall(spawn)
-        if not ok then
-            drop('spawn failed')
-            return false,'the stage could not be spawned: '..tostring(why)
-        end
-        if not lobby then
-            local hid,kept=pcall(G.hide_lobby)
-            lobby=hid and kept or {}
-        end
-        local opened_ok,line=c.open({slot=slot,first_time=first_time,
-            ask=function(which) return ask('studio_'..which) end,
-            done=function(result)
-                opened,leaving=false,true
-                log('title: creator closed ('..(result and 'created '..tostring(result.id) or 'nothing')..')')
-                if done then done(result) end
-            end})
-        if not opened_ok then
-            drop('creator refused')
-            return false,line or 'the characters module is off'
-        end
-        opened=true
-        log('title: creator open on slot '..tostring(slot)..(first_time and ' (first time)' or ''))
-        return true
-    end
-    function self.stage.close()
-        local c=o.creator()
-        if opened and c and c.close then c.close() end
-        if studio and not opened then leaving=true end
-        return true
-    end
-    -- The title menu collapsed while the flow's list shows (hide true) and given back (false). One line each.
-    local menu=nil
-    function self.menu(hide)
-        if hide and not menu and o.title() then
-            local ok,kept=pcall(G.hide_menu)
-            menu=ok and kept or {}
-            log('title: title menu hidden ('..(ok and #menu..' widgets' or tostring(kept))..')')
-        elseif not hide and menu then
-            pcall(G.show_lobby,menu)
-            menu=nil
-            log('title: title menu back')
-        end
-    end
     function self.tick()
-        if menu and not o.title() then menu=nil end -- The widgets went with the map.
-        if load=='loading' then
-            if G.loaded(Title.STUDIO) and G.loaded(Title.ENV) then
-                load='ready'
-                log(('title: stage package loaded in %.1f s'):format(clock()-load_at))
-                memory('stage package loaded')
-            elseif not late_said and clock()-load_at>Title.WAIT then
-                late_said=true
-                log(('title: stage package not in after %d s'):format(Title.WAIT))
-            end
-        end
         if text and shown then
             local set,n=pcall(G.tip,text)
             if set and n>0 then text=nil end
         end
-        if not (studio or lobby) then return end
-        if not o.title() then
-            local c=o.creator()
-            if opened and c and c.close then pcall(c.close) end
-            studio,env,lobby=nil,nil,nil -- The actors and widgets went with the map.
-            drop('the title was left')
-            return
-        end
-        if leaving then
-            local a=ask('studio_state')
-            if a=='idle' or a=='missing' or a=='off' or a==nil then drop('creator left') end
-        end
     end
-    -- sbo off: the creator closed, the black lifted, the title's widgets and menu given back. The stage goes at once
-    -- only when the native part holds it no more. Else it stays: sbo_tick's title pass sends SB's exit after sbo off.
-    -- SB's finalizer (0x1424c6880, at the studio's next Tick) then ends the exit's black, gives the view back and puts
-    -- the world flags back. A destroyed studio skips all of it. The tick after the next coop on (or the title left)
-    -- drops it; until then the title's movie covers it.
-    function self.stop()
-        local c=o.creator()
-        if opened and c and c.close then pcall(c.close) end
-        self.loading.hide()
-        self.menu(false)
-        if not (studio or lobby) then return end
-        local a=studio and ask('studio_state')
-        if studio and not (a=='idle' or a=='missing' or a=='off' or a==nil) then
-            if lobby then pcall(G.show_lobby,lobby) end
-            lobby,opened,leaving=nil,false,true
-            log('title: stage kept until SB\'s exit ran ('..a..')')
-            return
-        end
-        drop('sbo off')
-    end
+    -- sbo off: the black lifted.
+    function self.stop() self.loading.hide() end
     return self
 end
 return Title

@@ -22,17 +22,15 @@
 -- characters/arrival.lua opens the creator at the first Online arrival with no character stored, fills or follows the
 -- server's row, all from the tick. M.character_take(id) gives it the character of the slot played on the title. M.character_look() is the worn row's look (0 for EVE): the tick gives it to the
 -- realm (online.mmo's realm.look) at its first tick, then at each change.
--- M.character_title opens the same creator screen on the title (online.entry's title stage, the Online flow's empty
--- slot): a second model in title mode (characters/ui/creator.lua's o.title) behind the one screen, the stage handed
--- to the flow's ask (characters/stage.lua's title). Its open(o) takes o.slot, o.first_time, o.ask(which) (the flow's
--- title stage: enter, leave, state), o.done(result or nil) and optional o.name_state() and o.name_check(text) for
--- the SBO ID (M.realm's when left out). Its close() closes it with nothing saved, release() gives the stage back to
--- the DLL's own once the flow saw it left, is_open() tells. On the Online map (online.entry's flow, which owns SB's menu
--- stage there) open(o) also takes o.where() (ok, why: replaces the title guard) and o.keep (a close leaves the stage
--- entered for the flow's list). enter(), leave() and state() are the DLL's own stage calls (characters/stage.lua's
--- enter, close and state: SB's HUD hidden, the stage EVE dressed). hold(f): while f() is true no in-game creator
--- opens and the arrival wears nothing (one guard of the in-game model, which the arrival's checks read too), so the
--- flow alone owns the stage on its map.
+-- M.character_title opens the same creator screen for the Online flow's empty slot on the Online map (online.entry's
+-- flow, which owns SB's menu stage there): a second model in title mode (characters/ui/creator.lua's o.title) behind
+-- the one screen, on the DLL's own stage. Its open(o) takes o.slot, o.first_time, o.where() (ok, why: its guard; the
+-- title alone without it), o.keep (a close leaves the stage entered for the flow's list), o.done(result or nil) and
+-- optional o.name_state() and o.name_check(text) for the SBO ID (M.realm's when left out). Its close() closes it with
+-- nothing saved, is_open() tells. A title model left active gives way to the in-game one at the next open. enter(),
+-- leave() and state() are the DLL's own stage calls (characters/stage.lua's enter, close and state: SB's HUD hidden,
+-- the stage EVE dressed). hold(f): while f() is true no in-game creator opens and the arrival wears nothing (one guard
+-- of the in-game model, which the arrival's checks read too), so the flow alone owns the stage on its map.
 -- A refused open says one of ui/text's characters.creator notices (notice): no_stage when the map has no menu stage,
 -- busy when the stage is taken, later for every other reason. The arrival says only no_stage. The English reason
 -- stays in the log.
@@ -248,24 +246,14 @@ creator=function(M,Ui)
     M.character_title={
         open=function(o)
             if view.is_open() then return false,'the character creator is open' end
-            if not stage.title(o.ask) then return false,'the menu stage is still leaving' end
             title,active,opening=o,tmodel,true
             local ran,ok,why=pcall(view.open,1)
             opening=false
             if not ran then ok,why=false,tostring(ok) end
-            if not ok then
-                title,active=nil,model
-                stage.title(nil)
-            end
+            if not ok then title,active=nil,model end
             return ok,why
         end,
         close=function() if active==tmodel and view.is_open() then view.close() end end,
-        release=function()
-            if active==tmodel and view.is_open() then return false end
-            title,active=nil,model
-            stage.title(nil)
-            return true
-        end,
         is_open=function() return active==tmodel and view.is_open() end,
         enter=function() return stage.enter() end,
         leave=function() return stage.close() end,

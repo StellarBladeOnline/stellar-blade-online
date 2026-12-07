@@ -108,7 +108,7 @@ assert(f.open() and kind()=='message' and f.view().body[1]=='local_only' and #ca
 f.nav('back')
 assert(not f.is_open() and has('entry: flow: closed'))
 
--- The accept: SB's loading screen with our two lines and the stage package asked, then the account call.
+-- The accept: SB's loading screen with our two lines, then the account call.
 env.signin=nil -- Unread: the call is tried.
 assert(f.open() and kind()=='wait' and f.view().black)
 assert(ev[1]=='show '..w.connecting..' | '..w.connect_sub and #ev==1,ev[1])
