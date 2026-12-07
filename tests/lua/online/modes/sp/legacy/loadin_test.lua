@@ -18,11 +18,12 @@ local function write(path,text)
     f:write(text)
     f:close()
 end
--- A Mods folder with SP's folder and mods.txt with RoguelikeMode : 0; gives SBO's folder.
+-- A Mods folder with SP's folder StellarBladeOnline\SurvivalProtocol and mods.txt with RoguelikeMode : 0; gives SBO's
+-- folder.
 local function mods()
     local root=os.tmpname()
     os.remove(root)
-    mkdir(root..SEP..'RoguelikeMode'..SEP..'Scripts')
+    mkdir(root..SEP..'StellarBladeOnline'..SEP..'SurvivalProtocol'..SEP..'Scripts')
     write(root..SEP..'mods.txt','RoguelikeMode : 0\n')
     return root..SEP..'StellarBladeOnline'
 end

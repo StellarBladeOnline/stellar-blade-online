@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online.modes.sp's copy of closet/equip/icons.lua's PNG import (budget, root-set holder).
--- Survival Protocol menu's PNGs (SP's icons and tier backgrounds in Mods\RoguelikeMode): each file imported once into
+-- Survival Protocol menu's PNGs (SP's icons and tier backgrounds in SP's folder): each file imported once into
 -- a Texture2D with the engine's ImportFileAsTexture2D and kept in the brush of a root-set UImage, so the collector
 -- keeps it for the Lua load. drop(file) empties that holder's brush, so the collector may free the texture. The holder
 -- stays for the next import (the menu holds two tiers' backgrounds at most). A texture that reads invalid (its
