@@ -81,10 +81,11 @@ local black,creator_done=false,nil
 local stage={loading={show=function() black=true; return true end,hide=function() black=false; return true end},
     stage={load=function() return true,'ready' end,ready=function() return true end,close=function() end,
         open_creator=function(_,_,done) creator_done=done; return true end}}
+-- EVE on the Online map: the connect's list shows with no load.
 local flow=Flow.new({api=api,log=function() end,signin=function() return true end,ban=function() end,
     write=function() return true end,request=function() return true end,
     saves=function() end,continue=function() return true end,world=function() return false end,
-    title=function() return true end,map=function() end,xion='x',enter_xion=function() end,realm_on=function() end,
+    title=function() return true end,map=function() return '/game/sbo_online/online_studio' end,xion='x',enter_xion=function() end,realm_on=function() end,
     stage=function() return stage end,words=function() return lang.entry end,
     now=function() return 1796515200 end}) -- 2026-12-06T00:00:00Z: slot 2 below is deleted, its purge_at not reached.
 local now=0

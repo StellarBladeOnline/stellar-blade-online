@@ -32,6 +32,18 @@ flow closes.
 1. Connect. The flow asks `GET /v1/me/account`. The native part signs in first when no sign-in holds. A build without
    the sign-in, a server that does not answer, a closed world (`503 world_unreachable`), a ban, a refused mod version
    or a server error each show a message with Try again and Back. Solo play stays open.
+   With the slots read, the flow loads the Online map in one level load (`online/entry/map/`):
+   - the `zSBO_Online` pak must be in `~mods` or `LogicMods` (`core/pak_gate.lua`);
+   - the native part adds the `onlinemap` rows (`native/src/online/entry/map/map_rows.h`): the world row
+     `SBO_Online` (UMapPath `/Game/SBO_Online/Online_Studio.Online_Studio`), the type-5 zone row `Zone_SBO_Online`
+     and the env row `SBO_Online_Arrival` whose ZoneList is that zone. Lua reads them back;
+   - `sbo-online.txt` gets no character data, only the map's arrival: camp `SBO_Online_Arrival` and the spot of the
+     pak's spawn point `SBO_OnlineStudio`. SB's load takes the camp's ZoneList as the zone, so it opens the map;
+   - `saves online B07 1`, then SB's Continue once the slot line says `saves=online`.
+   SB's loading screen with the connect lines stays up until EVE stands on `/game/sbo_online/online_studio`. The slots
+   show there. Back does nothing once Continue is sent. Try again on the map reads the slots again with no load. A
+   missing pak, refused rows, no `saves=online` in 30 s, the title still shown 60 s after Continue or a load that ends
+   on another map shows the failed message and asks `saves online off`.
 2. Account ID. With no ID yet, one text box asks for it. The screen says that the ID is permanent. `PUT
    /v1/me/account` stores it; a taken or refused ID is said under the box. A name sanction (`403 name_sanction`) is a
    message with Try again and Back: only staff lift it.
@@ -120,6 +132,8 @@ in `sbo-link.log` as `entry api <n>: <verb> <path>: http <status>`, never its bo
 | `entry: flow: call <n>: <verb> <path>`, `entry: flow: answer <n>: http <status>` | Each server call and its answer |
 | `entry: flow: play slot <n> (<model>)` and the load's steps | Play: the select, `sbo-online.txt`, `saves online`, Continue, the warp, `realm on` |
 | `entry: flow: load stopped: <why>` | A load step failed: the title shows the message |
+| `entry: flow: the Online map pak ...`, `onlinemap rows: ...`, `entry: flow: EVE stands on the Online map: the list shows` | The load to the Online map after the connect |
+| `entry: flow: the load to the Online map stopped: <why>` | That load failed: the message shows |
 | `entry: title visit <n> left: ...` | The counts of the visit |
 | `entry: SBO Xion: newestsave=...` | Once a stay in SBO Xion |
 

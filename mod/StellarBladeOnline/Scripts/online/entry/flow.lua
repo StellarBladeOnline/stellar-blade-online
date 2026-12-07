@@ -8,6 +8,13 @@
 --    sign-in, GET /v1/me/account and GET /v1/me/characters (online/entry/api.lua). The loading screen goes once the
 --    list is read. A build without the SBO sign-in, a server that does not answer, a closed world, a ban or an error
 --    each show a message on the title with Try again and Back. Solo play stays open.
+--    With the list read, the load to the Online map (online/entry/map/, one level load): the zSBO_Online pak gate, the
+--    map's rows asked and read back, sbo-online.txt written with no character data and the map's arrival as the place
+--    (the env row SBO_Online_Arrival as the camp: SB's load takes its ZoneList[0], Zone_SBO_Online, as the zone),
+--    "saves online <TEMPLATE>" asked, then SB's Continue once the slot line says saves=online. SB's loading screen with
+--    our lines stays up through it. The list shows once EVE stands on the map. Try again on the map reads the list
+--    again with no load. A missing pak, refused rows, a shell not written in time or a Continue SB refused shows the
+--    message 'failed' (the log says why) and releases the pick.
 -- 2. The list: three slots. Enter plays a filled slot, restores a deleted one until its purge_at (past it, nothing:
 --    it is being deleted) and opens the character creator on an empty one. Delete on a filled slot asks for its name
 --    typed again. Back closes the flow.
@@ -26,6 +33,7 @@
 --    line.
 -- view() gives the screen to draw: its kind, the words' keys, the slots and the cursor.
 local Shell=require('online.entry.shell')
+local Map=require('online.entry.map.data')
 local Flow={}
 -- The template of the shell (a shortcut save: online/saves/shell.h). shortcut: one fixed template; take the one she
 -- picks for the Online world once she has picked it.
@@ -34,6 +42,8 @@ Flow.ONLINE_FILE='sbo-online.txt' -- online/saves/shell.h's kInput.
 -- 250 ms passes: the shell's write and switch at most; the world settled before the warp; the warp at most; the title
 -- still shown with no world after Continue (SB refused it: its slot popup, a fade held, the early map exit).
 Flow.SAVES_WAIT,Flow.SETTLE,Flow.XION_WAIT,Flow.TITLE_WAIT=120,8,240,240
+-- 250 ms passes after Continue for EVE to stand on the Online map once a world shows elsewhere.
+Flow.MAP_WAIT=240
 Flow.SLOTS=3
 local function text_of(v) return type(v)=='string' and v or nil end
 
@@ -42,7 +52,8 @@ local function text_of(v) return type(v)=='string' and v or nil end
 -- false and why, or nil (the characters module off), saves() -> the slot line's saves word or nil, continue() -> ok,
 -- why, world() -> a save is loaded, map() -> EVE's map or nil, xion (the SBO Xion map path), enter_xion() -> ok, why,
 -- realm_on() -> ok, why, title() -> the title screen shows, stage() -> the title stage (M.entry_title) or nil,
--- words() -> ui/text's entry words, now() -> Unix s (os.time by default).
+-- words() -> ui/text's entry words, now() -> Unix s (os.time by default), studio() -> the Online map
+-- (online/entry/map/map.lua's gate, rows, tick and stop) or nil.
 function Flow.new(o)
     local api,log,now=o.api,o.log,o.now or os.time
     local self={}
@@ -56,6 +67,7 @@ function Flow.new(o)
     local typed='' -- The field's text as the view last gave it.
     local black=false -- SB's loading screen is up with our lines.
     local waiting=nil -- An empty slot whose creator waits for the stage package.
+    local trip=nil -- The load to the Online map after the connect's list: {step='rows'|'shell'|'map', passes=, idle=}.
 
     local function words() return o.words() end
     local function stage() return o.stage and o.stage() or nil end
@@ -101,6 +113,7 @@ function Flow.new(o)
     local function load_slots(n,then_)
         if not account then -- No account ID: no character yet.
             slots,listed=({}),true
+            if then_ then return then_() end
             down()
             return show('slots',nil,n)
         end
@@ -126,6 +139,39 @@ function Flow.new(o)
             show('slots',nil,n)
         end)
     end
+    -- The load to the Online map (see the top), stopped with the message: the pick released once asked.
+    local function stop_trip(why)
+        log('entry: flow: the load to the Online map stopped: '..why)
+        if trip and trip.step~='rows' then
+            local _,off=o.request('saves online off')
+            log('entry: flow: saves online off: '..tostring(off))
+        end
+        local m=o.studio and o.studio()
+        if m and trip and trip.step=='rows' then m.stop() end
+        trip=nil
+        down()
+        show('message',{'failed'})
+    end
+    local function to_map()
+        local m=o.studio and o.studio()
+        if not m then return stop_trip('the Online map is off') end
+        local version,why=m.gate()
+        if not version then return stop_trip('no Online map pak: '..tostring(why)) end
+        log('entry: flow: the Online map pak '..Map.PAK..' '..version..': its rows asked')
+        trip={step='rows',passes=0,idle=0}
+        local g,t=gen,trip
+        m.rows(function(ok,rwhy)
+            if g~=gen or trip~=t then return end
+            if not ok then return stop_trip('the Online map\'s rows: '..tostring(rwhy)) end
+            local wrote,werr=o.write(Flow.ONLINE_FILE,(Shell.text(nil,Map.SHELL)))
+            if not wrote then return stop_trip(Flow.ONLINE_FILE..' not written: '..tostring(werr)) end
+            local asked,aerr=o.request('saves online '..Flow.TEMPLATE)
+            if not asked then return stop_trip('saves online refused: '..tostring(aerr)) end
+            log('entry: flow: '..Flow.ONLINE_FILE..' written with the Online map\'s arrival (camp '..Map.SHELL.camp
+                ..'); saves online '..Flow.TEMPLATE..' asked')
+            t.step,t.passes='shell',0
+        end)
+    end
     local function connect()
         if o.signin()==false then return show('message',{'local_only'}) end
         local w=words()
@@ -140,7 +186,13 @@ function Flow.new(o)
             if status~=200 or type(v)~='table' then return failed(status,v) end
             account=text_of(v.account_id)
             log('entry: flow: account ID '..(account and 'set' or 'not chosen yet: the creator asks it'))
-            load_slots()
+            load_slots(nil,function()
+                if o.map()==Map.MAP then -- Try again on the map: the list only.
+                    down()
+                    return show('slots')
+                end
+                to_map()
+            end)
         end)
     end
     local play
@@ -264,11 +316,11 @@ function Flow.new(o)
     end
 
     function self.is_open() return screen~='closed' end
-    function self.loading() return load~=nil end
+    function self.loading() return load~=nil or trip~=nil end
     -- Accept on the title's Online entry: the flow, unless it is open or a load runs.
     function self.open()
-        if screen~='closed' or load then
-            log('entry: flow: already '..(load and 'loading' or 'open'))
+        if screen~='closed' or load or trip then
+            log('entry: flow: already '..((load or trip) and 'loading' or 'open'))
             return false
         end
         log('entry: flow: open')
@@ -278,14 +330,26 @@ function Flow.new(o)
     end
     -- Closed by Back, Esc, sbo ui reset or the load's Continue. Before Continue a load is called off: the pick is
     -- released ("saves online off"); a save name already switched stays so until the game restarts. An open creator
-    -- closes with nothing saved. SB's loading screen stays only for a load past Continue.
+    -- closes with nothing saved. SB's loading screen stays only for a load past Continue. The load to the Online map
+    -- past Continue goes on: its arrival shows the list again.
     function self.close()
         if load and load.step=='shell' then
             load=nil
             local _,why=o.request('saves online off')
             log('entry: flow: load called off before Continue: '..tostring(why))
         end
-        if not load then down() end
+        if trip and trip.step~='map' then
+            if trip.step=='shell' then
+                local _,why=o.request('saves online off')
+                log('entry: flow: the load to the Online map called off before Continue: '..tostring(why))
+            else
+                local m=o.studio and o.studio()
+                if m then m.stop() end
+                log('entry: flow: the load to the Online map called off during its rows')
+            end
+            trip=nil
+        end
+        if not load and not trip then down() end
         if screen=='closed' then return end
         local st=screen=='creator' and stage()
         gen,waiting=gen+1,nil
@@ -304,6 +368,7 @@ function Flow.new(o)
     -- what: up, down, select, back, delete; pick (the slot n chosen by the mouse); text: the field's.
     function self.nav(what,text,n)
         if text then typed=text end
+        if trip and trip.step=='map' then return end -- SB loads the Online map: nothing to go back to.
         if what=='back' then
             if screen=='delete' then return show('slots') end
             if screen=='creator' then return end -- The creator has the keys: its own Retour.
@@ -338,10 +403,47 @@ function Flow.new(o)
         if c.deleted_at then return restore() end
         play()
     end
+    -- The load to the Online map's steps after its rows (see the top), each 250 ms.
+    local function trip_tick()
+        trip.passes=trip.passes+1
+        if trip.step=='shell' then
+            if o.saves()=='online' then
+                local ok,why=o.continue()
+                if not ok then return stop_trip('Continue: '..tostring(why)) end
+                log('entry: flow: the shell is in (saves=online); Continue asked for the Online map')
+                trip.step,trip.passes,trip.idle='map',0,0
+            elseif trip.passes>=Flow.SAVES_WAIT then
+                stop_trip('the save name did not switch to online in '..(Flow.SAVES_WAIT//4)..' s (sbo-link.log says why)')
+            end
+        elseif trip.step=='map' then
+            local title=o.title()
+            if title and o.world()~=true then
+                trip.idle=trip.idle+1
+                if trip.idle>=Flow.TITLE_WAIT then
+                    return stop_trip('the title still shows '..(Flow.TITLE_WAIT//4)..' s after Continue (SB refused it)')
+                end
+            else trip.idle=0 end
+            if o.world()~=true or title then trip.passes=0; return end
+            if o.map()==Map.MAP then
+                trip=nil
+                log('entry: flow: EVE stands on the Online map: the list shows')
+                down()
+                return show('slots')
+            end
+            if trip.passes>=Flow.MAP_WAIT then
+                stop_trip('EVE stands on '..tostring(o.map())..', not on the Online map, '..(Flow.MAP_WAIT//4)
+                    ..' s after the world showed')
+            end
+        end
+    end
     -- Each 250 ms: the call's answer, then the load's steps.
     function self.tick()
         api.tick()
         if waiting and screen=='slots' and stage() and stage().stage.ready() then creator(waiting) end
+        if trip then
+            local m=trip.step=='rows' and o.studio and o.studio()
+            if m then m.tick() else trip_tick() end
+        end
         if not load then return end
         load.passes=load.passes+1
         if load.step=='shell' then
@@ -386,7 +488,7 @@ function Flow.new(o)
     -- sbo off: nothing more.
     function self.stop()
         self.close()
-        load=nil
+        load,trip=nil,nil
         down()
     end
     return self
