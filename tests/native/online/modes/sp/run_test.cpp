@@ -157,6 +157,9 @@ Screens screens_of(const Memory &m) { return screens(m.reader(), kManager, kDeat
 int main() {
   // ---- sbo sp start's guards, in their order ----
   assert(start_guard(clear(), true) == Why::none);
+  // SP's start preset and the renew notice's flags (run.h): Maximum, never LastSaveSlot (0), which showed the notice.
+  static_assert(kPresetMaximum == 1);
+  static_assert(kRenewEquipment == 0x3eb0 && kRenewAppearance == 0x3eb1);
   Reads r = clear();
   r.ready = false;
   assert(start_guard(r, true) == Why::client);
@@ -168,7 +171,7 @@ int main() {
   assert(start_guard(r, true) == Why::slot);
   r = clear(), r.slot = r.newest = sbo::slot::kSlots;
   assert(start_guard(r, true) == Why::slot);
-  r = clear(), r.newest = 1; // Another slot is the title's newest: preset 0 would load its loadout.
+  r = clear(), r.newest = 1; // Another slot is the title's newest: the entry reads its count (run.h).
   assert(start_guard(r, true) == Why::newest);
   r = clear(), r.newest = -1; // An empty title list.
   assert(start_guard(r, true) == Why::newest);
@@ -471,6 +474,12 @@ int main() {
   a.verb = Verb::list, a.why = Why::none;
   assert(describe(a, none, 27) == "sprun list: 27 stages");
   assert(list_line(3, "Stage_A", true) == "sprun list 3: Stage_A usable=1");
+
+  // SP's stage words, the only ones a start adds to the stage map.
+  for (const char *word : {"BC_RL_D1", "BC_RL_D6"})
+    assert(sp_stage(word));
+  for (const char *word : {"BC_RL_D0", "BC_RL_D7", "BC_RL_D", "BC_RL_D12", "bc_rl_d1", "BC_Xion_Boss_Mann", ""})
+    assert(!sp_stage(word));
   std::puts("sprun_test: ok");
   return 0;
 }

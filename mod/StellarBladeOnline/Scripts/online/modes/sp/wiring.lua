@@ -26,7 +26,8 @@
 -- SP's rows (rows/rows.lua): the native part's batches sp1 to sp7, asked at the title on the coop save files while SP is
 -- installed, from the relay's tick below (also before any save loads), never after sbo off.
 -- SP's own scripts (legacy/, loaded by legacy/host.lua in an env of their own) with SP's state and media in
--- Mods\RoguelikeMode: the frame export (sp_frame) runs their timer queue from main/frame.lua, then SP's menu's tick.
+-- Mods\StellarBladeOnline\SurvivalProtocol (the player's files of an old Mods\RoguelikeMode copied in once): the frame
+-- export (sp_frame) runs their timer queue from main/frame.lua, then SP's menu's tick.
 -- Their hooks, keys and timers pause at sbo off and while this module is off. Nothing loads while UE4SS also runs the
 -- installed SP.
 return {
@@ -38,10 +39,15 @@ local log=function(m) print('[SBO][SP] '..tostring(m)..'\n') end
 -- The SBO lobby (online.lobby's sbo export): its active() is true while the session record is not closed. nil while
 -- that module is off or has no Steam link: no record then.
 local lobby=require('main.loader').get(M,'online.lobby','sbo')
-local sp_folder=M.folder and M.folder..'\\..\\RoguelikeMode'
--- SP's condition pak (its 39 condition assets, under the name RoguelikeMode_P) in SB\Content\Paks\~mods, five folders up
--- from SBO's: the run's tables().
-local pak_at=M.folder and M.folder..'\\..\\..\\..\\..\\..\\Content\\Paks\\~mods\\RoguelikeMode_P.'
+local sp_folder=M.folder and M.folder..'\\SurvivalProtocol'
+-- SB\Content\Paks\~mods, five folders up from SBO's. SP's condition pak (its 39 condition assets) is
+-- SurvivalProtocolConditions\zSBO_SPConditions_P there: the run's tables().
+local mods_at=M.folder and M.folder..'\\..\\..\\..\\..\\..\\Content\\Paks\\~mods\\'
+local pak_at=mods_at and mods_at..'SurvivalProtocolConditions\\zSBO_SPConditions_P.'
+-- SP's own RoguelikeMode_P with its 14 full tables: its ucas is several MB. Its rows would be refused as duplicates of
+-- SBO's. The condition-only one SBO once installed under that name is 253514 bytes and harmless.
+local OLD_PAK_BYTES=1024*1024
+local OLD_PAK="SP's old tables pak RoguelikeMode_P is in ~mods: set it aside (SBO adds SP's rows itself)"
 local run -- Made after the economy, which asks it whether a trip is on.
 local economy=require('online.modes.sp.economy.economy').new({
     status=function() return M.link and M.link.status() end,
@@ -74,14 +80,21 @@ run=require('online.modes.sp.run.run').new({
     slot=M.sbo_slot,
     mode=function() return M.link and M.link.mode() end,
     off=function() return M.off end,
-    -- What SP's data lacks: its rows batches not all in (the first line that is not), the condition pak's files.
+    -- What SP's data lacks: its rows batches not all in (the first line that is not), the condition pak's files. Also
+    -- SP's old full tables pak in ~mods, which the player must set aside.
     tables=function()
         local gone={}
         local fine,why=rows.ready()
-        if not fine then gone[#gone+1]='the rows ('..why..')' end
+        if not fine then gone[#gone+1]='the rows ('..why..') missing' end
         for _,ext in ipairs({'pak','ucas','utoc'}) do
             local f=pak_at and io.open(pak_at..ext,'rb')
-            if f then f:close() else gone[#gone+1]='RoguelikeMode_P.'..ext end
+            if f then f:close() else gone[#gone+1]='zSBO_SPConditions_P.'..ext..' missing' end
+        end
+        local old=mods_at and io.open(mods_at..'RoguelikeMode_P.ucas','rb')
+        if old then
+            local size=old:seek('end')
+            old:close()
+            if size and size>OLD_PAK_BYTES then gone[#gone+1]=OLD_PAK end
         end
         if #gone>0 then return gone end
     end,
@@ -261,7 +274,12 @@ M.sp.tick=function()
 end
 -- SP's own scripts, after the clerk: their hooks and timers stop at sbo off or with this module off.
 legacy=require('online.modes.sp.legacy.host').start({folder=M.folder,log=log,words=M.words,
-    off=function() return M.off==true or M.off_modules['online.modes.sp']~=nil end})
+    off=function() return M.off==true or M.off_modules['online.modes.sp']~=nil end,
+    -- The run sbo sp start asked has arrived: the native part's sprun line says arrived=1 (SB's warp ended).
+    arrived=function()
+        local s=require('core.enemy').parse(M.link and M.link.status(),'sprun')
+        return s~=nil and s.arrived=='1'
+    end})
 -- SP's menu each frame (not after sbo off: M.sp.tick stops it then); the page's open once the SBO menu gave the input
 -- back.
 local function menu_tick()

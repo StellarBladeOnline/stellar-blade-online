@@ -1,13 +1,13 @@
 # Survival Protocol assets
 
-`online/modes/sp` reads Survival Protocol (SP) assets from the game folder: three paks, the menu icons and the
-menu backgrounds. The three paks are in this repository under `assets/sp/SB/` through Git LFS (`tools/install.py
---assets` installs them). The icons and backgrounds are not. Each release carries all of them in one archive beside
-the mod's zip, `SBO-SP-Assets-<version>.7z`, on GitHub and on Nexus Mods. Its `SB/` folder has the game's own paths:
-unpacked into the Stellar Blade folder, every file lands where SBO reads it.
+`online/modes/sp` reads Survival Protocol (SP) assets from the game folder: four paks, the menu icons and the
+menu backgrounds. All of them are in this repository under `assets/sp/SB/` through Git LFS
+(`tools/install.py --assets` installs them). Each release also
+carries all of them in one archive beside the mod's zip, `SBO-SP-Assets-<version>.7z`, on GitHub and on Nexus Mods.
+Its `SB/` folder has the game's own paths: unpacked into the Stellar Blade folder, every file lands where SBO reads it.
 
 - Game: Stellar Blade on Steam, build 26123051, version 1.5.0, with SBO installed.
-- 174 files: 173 assets and the stamp `sbo-assets.lua`, which names the assets version and each asset's size and
+- 178 files: 177 assets and the stamp `sbo-assets.lua`, which names the assets version and each asset's size and
   sha256.
 - `SBO-SP-Assets-<version>.7z.sha256` holds the archive's own sha256.
 - `tools/sp/assets/pack.py` writes the archive. `tools/install.py --sp-assets` installs it (see
@@ -25,9 +25,10 @@ All paths are under the Stellar Blade folder.
 | `SB\Content\Paks\~mods\SurvivalProtocolAudio\zSBO_SPAudio_P.*` | Voice, effects and run music |
 | `SB\Content\Paks\~mods\SurvivalProtocolMusic\SurvivalProtocolMusic_P.*` | The camp jukebox's full tracks |
 | `SB\Content\Paks\~mods\SurvivalProtocolOutfits\SurvivalProtocolOutfits_P.*` | SP's reward outfits, every version |
-| `SB\Binaries\Win64\ue4ss\Mods\RoguelikeMode\Icons\*.png` | 158 menu icons |
-| `SB\Binaries\Win64\ue4ss\Mods\RoguelikeMode\Backgrounds\<tier>\*.png` | 6 menu backgrounds |
-| `SB\Binaries\Win64\ue4ss\Mods\RoguelikeMode\sbo-assets.lua` | Version, size and sha256 of every file above |
+| `SB\Content\Paks\~mods\SurvivalProtocolConditions\zSBO_SPConditions_P.*` | SP's 39 condition assets |
+| `SB\Binaries\Win64\ue4ss\Mods\StellarBladeOnline\SurvivalProtocol\Icons\*.png` | 159 menu icons |
+| `SB\Binaries\Win64\ue4ss\Mods\StellarBladeOnline\SurvivalProtocol\Backgrounds\<tier>\*.png` | 6 menu backgrounds |
+| `SB\Binaries\Win64\ue4ss\Mods\StellarBladeOnline\SurvivalProtocol\sbo-assets.lua` | Version, size and sha256 of every file above |
 
 The paks are IoStore containers compressed with Oodle, like the base game's own paks.
 
@@ -36,19 +37,26 @@ unlocked outfits. Never delete or overwrite an existing one: it is the player's 
 
 ## RoguelikeMode_P is not in the archive
 
-SP's game tables pak `SB\Content\Paks\~mods\RoguelikeMode_P.pak/.ucas/.utoc` holds the arena waves, items and strings.
-It is made of 14 full SB tables, which must not ship as they are. They wait for their rework into rows that SBO adds
-at run time.
-
-Until then:
+SP's old game tables pak `SB\Content\Paks\~mods\RoguelikeMode_P.pak/.ucas/.utoc` holds the arena waves, items and
+strings. It is made of 14 full SB tables, which must not ship as they are. SBO adds SP's rows at run time instead
+(`native/src/online/modes/sp/sp_rows.h`).
 
 - The archive leaves it out. `tools/install.py --sp-assets` leaves it out too and says so. With `--sp-tables` it copies
-  the pak from a local assets folder that holds it, for tests on this PC.
-- Without it, SP has no stage rows `BC_RL_D1` to `BC_RL_D6` and no wave rows. Every Survival Protocol run and raid
-  refuses to start. The refusal names the missing files and goes to `UE4SS.log` (see
-  [Survival Protocol](../../docs/online/modes/sp.md#without-roguelikemode_p)).
-- A `RoguelikeMode_P` already in the game folder (from SP's own install) stays where it is. These steps neither
-  replace nor report it.
+  the pak from a local assets folder that holds it, for tests on this PC. Runs and raids then refuse to start.
+- Runs and raids still need SP's 39 condition assets (`SP_MobAlive`, `SP_Phase_c02` and the like). They are now in
+  SBO's own condition pak `zSBO_SPConditions_P`, no table. `tools/sp/conditions/build.py` builds it into
+  `build/sp-conditions` from SP v0.1.8's pak. `tools/install.py --sp-pak <folder>` installs it alone into
+  `~mods\SurvivalProtocolConditions`. Without it every Survival Protocol run and raid refuses to start. The refusal
+  names the missing files and goes to `UE4SS.log`
+  (see [Survival Protocol](../../docs/online/modes/sp.md#sps-rows-and-its-condition-pak)).
+- The condition pak is in git under `assets/sp/` with its lines in `assets/manifest.json`: the build that passed the
+  game test of 2026-12-06, which MotherSphere approved. `--assets`, the SP assets archive and `--sp-pak` install it.
+- An older `--sp-pak` installed a condition-only `RoguelikeMode_P` (its `.ucas` 253,514 bytes). `--sp-pak` backs it up
+  and removes it when it installs `zSBO_SPConditions_P`. It does so only when all three files have the bytes it pins.
+- SP's own full `RoguelikeMode_P` (from SP's install, its `.ucas` several MB) stays where it is. SBO never moves or
+  deletes it. The player sets it aside, for example in a folder outside `~mods`. Its 14 full tables already hold SP's
+  rows. SBO refuses rows a table already holds. While it is in `~mods` every run and raid refuses to start
+  with `SP's old tables pak RoguelikeMode_P is in ~mods: set it aside`. `tools/install.py` prints the same advice.
 
 ## With the repository
 
@@ -59,7 +67,8 @@ python3 tools/install.py --sp-assets <archive or folder> [--sp-tables] [--dry-ru
 It installs the mod first, then the assets. Each file is checked against the stamp before the tests run. A file
 already in the game folder with the same sha256 stays as it is. The files it replaces are backed up into
 `~/SBO-install-backups/<UTC time>/SP`. An archive is unpacked into `build/sp-assets` first. `--uninstall`
-leaves the SP assets: they share their paths with SP's own install.
+leaves the SP assets. The paks share their paths with SP's own install. The icons, the backgrounds and the stamp are
+in `Mods\StellarBladeOnline\SurvivalProtocol` beside the player's SP progress: `--uninstall` keeps that folder.
 
 ## By hand (PowerShell)
 
@@ -103,7 +112,8 @@ If it prints a process, stop. Ask the player to close Stellar Blade. After the p
 
 ```powershell
 function Test-SpAssets($root) {
-    $stamp = Get-Content -LiteralPath "$root\SB\Binaries\Win64\ue4ss\Mods\RoguelikeMode\sbo-assets.lua"
+    $file = "$root\SB\Binaries\Win64\ue4ss\Mods\StellarBladeOnline\SurvivalProtocol\sbo-assets.lua"
+    $stamp = Get-Content -LiteralPath $file
     $n = 0; $bad = 0
     foreach ($line in $stamp) {
         if ($line -match "\['([^']+)'\] = \{size = (\d+), sha256 = '([0-9a-f]{64})'\}") {
@@ -118,7 +128,7 @@ function Test-SpAssets($root) {
     }
     "$n files checked, $bad bad"
 }
-Test-SpAssets $S                                                    # must print: 173 files checked, 0 bad
+Test-SpAssets $S                                                    # must print: 177 files checked, 0 bad
 ```
 
 If a file is BAD or MISSING here, the unpack failed. Delete `$S` and run step 2 again.
@@ -127,7 +137,7 @@ If a file is BAD or MISSING here, the unpack failed. Delete `$S` and run step 2 
 
 ```powershell
 $list = Get-ChildItem -LiteralPath "$S\SB" -Recurse -File | ForEach-Object { $_.FullName.Substring($S.Length + 1) }
-$list.Count                                                         # must print 174
+$list.Count                                                         # must print 178
 foreach ($rel in $list) {
     $src = Join-Path $G $rel
     if (Test-Path -LiteralPath $src) {
@@ -149,7 +159,8 @@ $known = $list | ForEach-Object { $_.ToLower() }
 @(
     @('SB\Content\Paks\~mods\SurvivalProtocolAudio', '*'),
     @('SB\Content\Paks\~mods\SurvivalProtocolMusic', '*'),
-    @('SB\Content\Paks\~mods\SurvivalProtocolOutfits', '*')
+    @('SB\Content\Paks\~mods\SurvivalProtocolOutfits', '*'),
+    @('SB\Content\Paks\~mods\SurvivalProtocolConditions', '*')
 ) | ForEach-Object {
     $dir = Join-Path $G $_[0]
     if (Test-Path -LiteralPath $dir) {
@@ -161,7 +172,7 @@ $known = $list | ForEach-Object { $_.ToLower() }
 }
 ```
 
-The scan covers the three SP pak folders. A pak there that is not in the archive (for example an older outfit pak
+The scan covers the four SP pak folders. A pak there that is not in the archive (for example an older outfit pak
 under another name) loads next to the new one. List what this prints to the player. Delete nothing without the
 player's yes.
 
@@ -174,14 +185,14 @@ Copy-Item -LiteralPath "$S\SB" -Destination $G -Recurse -Force
 ### 8. Check every installed file
 
 ```powershell
-Test-SpAssets $G                                                    # must print: 173 files checked, 0 bad
+Test-SpAssets $G                                                    # must print: 177 files checked, 0 bad
 ```
 
 ### 9. Report
 
 Tell the player the assets version (the first line of `sbo-assets.lua`), the backup folder, the stale files from
-step 6 if any and the result of step 8. Say that Survival Protocol runs and raids do not start without
-`RoguelikeMode_P` (see above). The assets load at the next start of Stellar Blade.
+step 6 if any and the result of step 8. Say that Survival Protocol runs and raids do not start without SP's condition
+pak `zSBO_SPConditions_P` (see above). The assets load at the next start of Stellar Blade.
 
 ## Undo
 
