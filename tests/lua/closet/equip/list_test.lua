@@ -2176,7 +2176,7 @@ return run('list', {
         eq(l.worn_alias(), 'BS_1', "SB's badge before the aim")
         eq(l.aim('b'), true, "SB's badge changed")
         eq(items[2].Equiped, false, "SB's badge off") eq(b.Equiped, true) eq(l.worn_alias(), nil)
-        eq(p.lv.sel, b, 'the list opens on our row') eq(p.lv.scrolled, b, 'scrolled into view')
+        eq(p.lv.sel, b, 'the list opens on our row') eq(p.lv.offset, 0, 'the 5th row: in view from the top')
         ok(F.count('RegenerateAllEntries') >= 1, 'drawn again')
         ok(table.concat(spy.logs, ' | '):find("lily list opens on the worn b row, SB's BS_1 badge off", 1, true),
             table.concat(spy.logs, ' | '))
@@ -2194,6 +2194,18 @@ return run('list', {
         p.lv.items, p.lv.sel = adam, nil
         eq(l.tick(), 'adam')
         eq(l.aim('b'), false, 'no SB badge on his list') eq(p.lv.sel, p.lv.items[5], 'his list opens on his worn row')
+    end,
+    -- Game check of d2520ba1c: Lily's worn row, the 9th, opened half under the list's bottom edge
+    -- (ScrollItemIntoView). The offset puts it on the last whole row.
+    a_worn_row_past_the_whole_rows_opens_on_the_last_whole_row = function()
+        F.reset()
+        local p = F.page({items = sb(8, 9), focused = 5})
+        local rows = {{id = 'custom:a', text = 'A', fit = 'a'}, {id = 'custom:b', text = 'B', fit = 'b', worn = true}}
+        local l = make(p, {rows = function() return rows end})
+        eq(l.tick(), 'lily')
+        local b = p.lv.items[10]
+        l.aim('b')
+        eq(p.lv.sel, b) eq(p.lv.offset, 9 - List.FULL + 1, 'its index 9 on the 8th whole row')
     end,
     -- Review of 8e457337 (perf): an idle aim (aimed, marked) reads no full name; a fit with no row reads none either.
     an_idle_aim_reads_no_full_name = function()
