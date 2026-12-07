@@ -314,6 +314,7 @@ function F.panel(name)
         return false
     end
     function w:IsHovered() return self.hover == true end
+    function w:SetRenderOpacity(v) call('SetRenderOpacity ' .. name .. ' ' .. v); self.opacity = v end
     function w:IsA(c) return c == F.IMAGE and name:find('^Image') ~= nil end
     return w
 end
