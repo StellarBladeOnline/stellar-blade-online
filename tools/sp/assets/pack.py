@@ -14,7 +14,7 @@ under the second.
 
 --source has no default: the folder lives outside the repository, where each maintainer keeps it. The default archive is
 build/SBO-SP-Assets-<version>.7z. SP's game tables pak RoguelikeMode_P stays out (PENDING): its 14 full SB tables never
-ship. SBO adds SP's rows at run time. Runs and raids still need SP's condition pak RoguelikeMode_P (tools/install.py
+ship. SBO adds SP's rows at run time. Runs and raids still need SP's condition pak zSBO_SPConditions_P (tools/install.py
 --sp-pak). The stamp says so.
 
 The archive holds the game's own paths (SB/...), like tools/install.py's release zip: unzipped into the game folder,
@@ -119,7 +119,7 @@ def stamp(game, files, version):
     """sbo-assets.lua: the version and each file's size and sha256."""
     lines = [f'-- Survival Protocol assets for Stellar Blade Online, version {version}. Written by tools/sp/assets/pack.py.',
              '-- RoguelikeMode_P is not in this archive: SBO adds SP\'s rows at run time.',
-             '-- Runs and raids still need SP\'s condition pak RoguelikeMode_P (SBO logs it at each start).',
+             '-- Runs and raids still need SP\'s condition pak zSBO_SPConditions_P (SBO logs it at each start).',
              f'return {{version = {version!r}, files = {{']
     for rel in files:
         path = source(game, rel)

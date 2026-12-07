@@ -134,7 +134,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert "version = '2026.12.07.1'" in fake.stamp
     assert 'RoguelikeMode_P is not in this archive' in fake.stamp and 'RoguelikeMode_P.' not in fake.stamp
     assert "SBO adds SP's rows at run time" in fake.stamp and 'wait' not in fake.stamp
-    assert "still need SP's condition pak RoguelikeMode_P" in fake.stamp
+    assert "still need SP's condition pak zSBO_SPConditions_P" in fake.stamp
     for rel in FILES:
         data = (game / rel).read_bytes()
         assert f"[{rel!r}] = {{size = {len(data)}, sha256 = {hashlib.sha256(data).hexdigest()!r}}}," in fake.stamp, rel

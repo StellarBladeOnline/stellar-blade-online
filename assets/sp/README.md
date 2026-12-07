@@ -41,12 +41,12 @@ strings. It is made of 14 full SB tables, which must not ship as they are. SBO a
 
 - The archive leaves it out. `tools/install.py --sp-assets` leaves it out too and says so. With `--sp-tables` it copies
   the pak from a local assets folder that holds it, for tests on this PC.
-- Runs and raids still need SP's condition pak. It keeps the name `RoguelikeMode_P` and holds only the 39 condition
-  assets, no table. `tools/install.py --sp-pak <folder>` installs it. Without it every Survival Protocol run and raid
-  refuses to start. The refusal names the missing files and goes to `UE4SS.log` (see
+- Runs and raids still need SP's condition pak `zSBO_SPConditions_P`. It holds only the 39 condition assets, no
+  table. `tools/install.py --sp-pak <folder>` installs it into `~mods\SurvivalProtocolConditions`. Without it every
+  Survival Protocol run and raid refuses to start. The refusal names the missing files and goes to `UE4SS.log` (see
   [Survival Protocol](../../docs/online/modes/sp.md#sps-rows-and-its-condition-pak)).
-- A `RoguelikeMode_P` already in the game folder (from SP's own install) stays where it is. These steps neither
-  replace nor report it.
+- A `RoguelikeMode_P` already in the game folder (from SP's own install) stays where it is. These steps never replace
+  or remove it. With its 14 full tables it stops every run and raid: the refusal says to set it aside.
 
 ## With the repository
 
@@ -181,7 +181,7 @@ Test-SpAssets $G                                                    # must print
 
 Tell the player the assets version (the first line of `sbo-assets.lua`), the backup folder, the stale files from
 step 6 if any and the result of step 8. Say that Survival Protocol runs and raids do not start without SP's condition
-pak `RoguelikeMode_P` (see above). The assets load at the next start of Stellar Blade.
+pak `zSBO_SPConditions_P` (see above). The assets load at the next start of Stellar Blade.
 
 ## Undo
 
