@@ -17,6 +17,8 @@ work folder you name.
 | `bonemaps/<id>.json` | One file per character: the family map it builds on (`base`, its bones and drop under the character's own), output asset names and folder, material slots in order, bones to drop, bones EVE lacks or that must follow another EVE bone and the EVE bone (or bones, with shares) that gets their weight, the slot that goes rigid on one bone, the slots, bones and zones the joint zones leave alone (`joints`), the weight smoothing, the neck seam band, the spring weight settings. A body with a skirt adds `chains`, `to_nearest_chain` and the body's `post_process_anim` (see below) |
 | `bonemaps/joint_zones.json` | The joint zones of `--joints eve`, for any character: each zone's joint, its end joints, its main bones, its sizes in cm, the EVE body its weights come from and its diffusion time; the slots of `CH_P_EVE_08` that count as skin and the EVE spring and Kawaii bones no weight may land on |
 | `bonemaps/<id>_hair.json` | The hair mesh: its asset name, the body slot it comes from, its material slot, the SB hair rig's skeleton, the socket and relative rotation the hair rows of `EquipmentTable` use on `SBHair` (all 14 `Hair_*_Part1` rows: `Bip001-Head`, position 0, rotation -90, 0, -90; no row wears `EVE_HR_Nier_03`), the rig's AnimBP class, the rig root for her head bone and one rig chain per hair chain of hers, or `weights_from` for a hair without strand bones |
+| `bonemaps/<id>_face.json` | A game face that is already on EVE's skeleton, refit by `neckfit.py`: its asset name, output folder, UV set count, material slots in the game face's order and the `neck_refit` band in cm. `scarlet_face.json` refits `CH_M_NA_961_Facial` for the body `CH_P_EVE_Nikke_01` |
+| `neckfit.py` | Blender 5.x, background. For a game face already on EVE's skeleton worn on a body it was not made for. Moves the face's lowest open ring onto the ring of the face the body was made for (`--target`), measured where the face lands when master-posed on the body. With the same vertex count on both rings each vertex goes to the target vertex nearest in angle, else to the target ring at its own angle. The vertices within the map's band above the ring follow with a smoothstep fade, their custom normals turned with the surface. Bones, ref pose, weights, UVs, colours, slots and morph deltas stay the game's. The FBX tangent layers carry the game face's tangents (see below). Writes the FBX, `face.bind.npy` and `manifest.json` for `import_cook.py`. Exits 1 when the gap stays over 0.01 cm or a vertex past the band moves. With plain Python, `--map` prints the plan without writing and `--check` measures a face glb (a re-extracted one too): the gap both ways and, with `--orig`, the largest move of a vertex past the band |
 | `unreal/import_cook.py` | Run with plain Python. Makes a content-only Unreal 4.26 project named `SB` when the folder has none, imports the FBX files on a stand-in of EVE's skeleton into the map's folder, then cooks that folder for `LinuxNoEditor` from an empty output folder. A part with `post_process_anim` gets a stand-in AnimBP at that game path, named as the mesh's `PostProcessAnimBlueprint`; the stand-in is never cooked. A cook whose log does not end in `Success - 0 error(s)` stops the run |
 | `unreal/refpatch.py` | Called by `import_cook.py` after the cook. Writes the manifest's local bone transforms into each cooked mesh's RefSkeleton. Unreal's import turns some spine and head bones by up to 1.6 degrees and drops the scale of 16 EVE helper bones |
 | `pack.py` | Packs the cooked `/Game/Art/Character/SBO/` folder into `zSBO_Characters_P` with retoc. Nothing outside that folder goes in. With `--install`, copies its three files into `SB/Content/Paks/~mods` (refused while the game runs) |
@@ -158,6 +160,11 @@ python3 -I tools/characters/verify.py --manifest <work>/build/kaya/manifest.json
   --eve-extract <eve-extract> --usmap <Mappings.usmap> --oodle <liboodle-data-shared.so> --retoc <retoc> \
   --cooked <work>/ue/SB/Saved/Cooked/LinuxNoEditor --pak-index <list of the game's pak files> --work <work>/verify
 python3 -I tools/characters/pack.py --install --out <work>/out
+blender -b --factory-startup --python-exit-code 1 -P tools/characters/neckfit.py -- --face CH_M_NA_961_Facial.glb \
+  --target CH_P_EVE_Face_Jali3.glb --body CH_P_EVE_Nikke_01.glb --map tools/characters/bonemaps/scarlet_face.json \
+  --sbfbx <folder that holds sbfbx_5/io_scene_fbx> --out <work>/build/scarlet
+python3 -I tools/characters/neckfit.py --check --face <re-extracted SBO_Scarlet_Face.glb> --body CH_P_EVE_Nikke_01.glb \
+  --orig CH_M_NA_961_Facial.glb --band 2
 python3 -I tools/characters/height.py --body SBO_Kaya_Body.glb --face SBO_Kaya_Face.glb
 python3 -I tools/characters/bonetree.py --skeleton CH_P_EVE_01_Skeleton.json --out mod/StellarBladeOnline/Scripts/core/eve_bones.lua
 ```
@@ -173,3 +180,13 @@ first FBX on it) and one empty material instance per material path of the map. I
 run, never cooks `/Game/Art/Character/PC`, `/Game/Art/Character/NPC` or a stand-in's folder, so the pak holds only the
 rebuilt meshes. They reference the game's own skeleton and
 materials by path. The cook is tagged (no `-unversioned`), as for the Matrix XIII cook.
+
+## Tangents in the FBX
+
+`sbfbx_5` computes tangents for each UV layer in turn and then writes the last layer's tangents into every tangent
+layer (`export_fbx_bin.py` 1336-1356). SB faces keep data in UV1 to UV3 that is constant over areas, so those
+tangents are noise. Measured on the cooked faces against the game's tangents: Kaya's face 94 degrees off at the
+median, Scarlet's 75 before `neckfit.py` wrote the game's own. On Scarlet's face Unreal also split vertices by them
+and the split copies lost their morph deltas (1771 vertices off by up to 2.1 cm). `neckfit.py` puts the game's
+tangent of each vertex in every tangent layer: 0.4 degrees at the median, every morph delta kept. `rebind.py` still
+writes the noisy tangents.
