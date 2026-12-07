@@ -5,7 +5,7 @@
 // (their FGuids, their lift), a widget found by FGuid among the loading controller's elements, the kept tip counts;
 // the title studio entered only at state 2, its exit only once the view switch is done, the finalizer seen, a map
 // change repaired once (never while the map loads), sbo off, the fault latch; the UI manager read at title.h's offsets
-// inside its 0x588 bytes, never at a name of the glue's namespace; the camera fade line of the creator's probe.
+// inside its 0x588 bytes, never at a name of the glue's namespace.
 #include "online/entry/title.h"
 
 #include <cassert>
@@ -163,38 +163,12 @@ void test_manager_reads() {
 }
 } // namespace sbo::pose_like
 
-void put(std::vector<uint8_t> &b, size_t off, float f) { std::memcpy(b.data() + off, &f, sizeof f); }
-
-void test_fade_line() {
-  std::vector<uint8_t> pcm(kFadeCount + 8, 0), list(2 * kFadeEntry, 0);
-  const uint32_t flags = kFadeOn | kFadeHold;
-  std::memcpy(pcm.data() + kFadeFlags, &flags, sizeof flags);
-  put(pcm, kFadeAmount, 1.0f), put(pcm, kFadeAlpha, 0.0f), put(pcm, kFadeAlpha + 4, 1.0f);
-  put(list, kEntryAmount, 1.0f), put(list, kEntryFrom, 1.0f), put(list, kEntryLeft, 0.5f);
-  const uint32_t hold = 3;
-  std::memcpy(list.data() + kEntryFlags, &hold, sizeof hold);
-  put(list, kFadeEntry + kEntryAmount, 0.25f);
-  const std::string line = fade_line(pcm.data(), list.data(), 2);
-  assert(line == "engine fade on hold amount 1.00 from 0.00 to 1.00 time 0.00 left 0.00; SB fades 2: amount 1.00 "
-                 "from 1.00 to 0.00 delay 0.00 left 0.50 hold auto, "
-                 "amount 0.25 from 0.00 to 0.00 delay 0.00 left 0.00");
-  assert(fade_line(pcm.data(), nullptr, 1).find("SB fades not read (count 1)") != std::string::npos);
-  assert(fade_line(pcm.data(), list.data(), kMaxFades + 1).find("not read") != std::string::npos);
-  assert(fade_line(pcm.data(), nullptr, 0).find("SB fades 0") != std::string::npos);
-  put(list, kEntryAmount, 3.0e38f); // A garbage float: cut, never past the buffer.
-  assert(fade_line(pcm.data(), list.data(), 1).size() < 400);
-  // The offsets read on build 26123051 (0x144470c50, 0x152c427b0).
-  static_assert(kCamera == 0x360 && kFades == 0x2ab0 && kFadeCount == 0x2ab8 && kFadeEntry == 0x40);
-  static_assert(kFadeFlags == 0x2a88 && kFadeAmount == 0x304 && kFadeAlpha == 0x29c0 && kFadeLeft == 0x29cc);
-}
-
 int main() {
   test_blacks();
   test_widgets();
   test_stage();
   test_map_change();
   test_sbo_off_and_fault();
-  test_fade_line();
   sbo::pose_like::test_manager_reads();
   std::puts("title_test: ok");
   return 0;

@@ -3,8 +3,8 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The Online flow's title stage (online/entry/title.h): the game calls of sbo_title_loading_quiet,
-// sbo_title_loading_lift, sbo_title_studio_enter, sbo_title_studio_leave, sbo_title_studio_state, sbo_title_memory,
-// sbo_title_fade and sbo_tick's title pass, on the game thread, behind the title's own fault latch.
+// sbo_title_loading_lift, sbo_title_studio_enter, sbo_title_studio_leave, sbo_title_studio_state, sbo_title_memory
+// and sbo_tick's title pass, on the game thread, behind the title's own fault latch.
 
 namespace sbo::pose {
 namespace {
@@ -16,7 +16,6 @@ using TitleHlod = void (*)(uint8_t value, int32_t priority);     // title::kHlod
 using TitleScan = void (*)(uintptr_t object, int32_t mode, bool on, bool flag, float time); // title::kScan.
 using TitleRegistry = uintptr_t (*)();                           // title::kRegistry.
 using TitleWeakGet = uintptr_t (*)(const void *weak);            // title::kWeakGet.
-using TitlePlayer = uintptr_t (*)();                             // title::kPlayer.
 sbo::title::Stage title_stage; // The game thread's only.
 sbo::title::Quiet title_quiet; // Likewise.
 std::atomic<bool> title_faulted{false};
@@ -24,10 +23,6 @@ std::atomic<uint32_t> title_repairs{0};
 std::atomic<uint64_t> title_fault_code{0}, title_fault_address{0}, title_fault_rva{0};
 // sbo_title_memory's last read for the worker's line: its number (0: none yet), working set and private bytes in MB.
 std::atomic<uint32_t> title_memory_seq{0}, title_memory_ws{0}, title_memory_private{0};
-// sbo_title_fade's last line for the worker: its number (0: none yet) and its text under title_fade_m.
-std::atomic<uint32_t> title_fade_seq{0};
-std::mutex title_fade_m;
-std::string title_fade_text;
 uint64_t title_next_ms = 0;
 struct TitleArray {
   uintptr_t *data = nullptr;
@@ -115,26 +110,7 @@ struct TitleGame {
     return sbo::title::loads(reinterpret_cast<const uint8_t *>(list), n, out, max);
   }
 };
-enum class TitleOp : uint8_t { quiet, lift, enter, leave, state, memory, fade, tick };
-// The camera manager's fades read into one line for the worker: on; missing without a controller or camera manager;
-// busy while the worker copies the last line (this read is dropped, never waited for).
-sbo::title::Answer title_fade_run() {
-  using sbo::title::Answer;
-  const uintptr_t pc = game_function<TitlePlayer>(sbo::title::kPlayer)();
-  const uintptr_t pcm = game::plausible(pc) ? at<uintptr_t>(pc + sbo::title::kCamera) : 0;
-  if (!game::plausible(pcm))
-    return Answer::missing;
-  const int32_t n = at<int32_t>(pcm + sbo::title::kFadeCount);
-  const uintptr_t list = at<uintptr_t>(pcm + sbo::title::kFades);
-  const uint8_t *entries = game::plausible(list) ? reinterpret_cast<const uint8_t *>(list) : nullptr;
-  std::string line = sbo::title::fade_line(reinterpret_cast<const uint8_t *>(pcm), entries, n);
-  if (!title_fade_m.try_lock())
-    return Answer::busy;
-  title_fade_text.swap(line);
-  title_fade_m.unlock();
-  ++title_fade_seq;
-  return Answer::on;
-}
+enum class TitleOp : uint8_t { quiet, lift, enter, leave, state, memory, tick };
 // Each black's widget with game tips: its count kept, then 0 (TextBlock_Tip keeps Lua's line). on when one widget or
 // more is quiet, missing when none is.
 sbo::title::Answer title_quiet_run(TitleGame &g) {
@@ -186,7 +162,6 @@ __declspec(noinline) sbo::title::Answer title_run(TitleOp op) {
   case TitleOp::leave: answer = title_stage.leave(g); break;
   case TitleOp::state: answer = title_stage.state(g); break;
   case TitleOp::tick: title_stage.tick(g, blocked); break;
-  case TitleOp::fade: answer = title_fade_run(); break;
   case TitleOp::memory: {
     PROCESS_MEMORY_COUNTERS_EX use{};
     if (K32GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS *>(&use), sizeof use)) {
