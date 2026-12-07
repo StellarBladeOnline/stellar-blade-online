@@ -671,7 +671,9 @@ function PageModel.new(o)
         if not c.grid[key] then
             local any = {}
             for _, m in ipairs(Slots.MENUS) do
+                -- A base body worn: No base body has a job, even with no body to mix (review of the region grid).
                 if m.id == 'base' then any.base = filled(self.region_rows('base'))
+                    or o.model.worn(worn, 'BaseBody') ~= nil
                 elseif m.id ~= 'head' then any[m.id] = o.model.any(Buttons.slots(m.id, Slots), worn) end
             end
             c.grid[key] = any

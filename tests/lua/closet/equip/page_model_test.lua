@@ -408,6 +408,17 @@ return run('page_model', {
             eq(by.body, true, 'no skin piece, no control, no shape row')
         end)
     end,
+    -- Review of the region grid: with no part to mix over any body, Base Body stays open while a base body is worn
+    -- (No base body takes it off); with none worn it is greyed.
+    grid_base_body_open_while_one_is_worn = function()
+        with_parts(function(pm, worn)
+            Fits.PACKS = {pf = Fits.PACKS.pf}
+            worn[2] = nil
+            eq(pm.grid()[1].empty, false, 'Peak Form worn: No base body has a job')
+            worn[1] = nil
+            eq(pm.grid()[1].empty, true, 'nothing worn: nothing on Base Body')
+        end)
+    end,
     -- The any-fit test is cached per worn base body: a second grid reads no tiles; another base body reads again.
     grid_any_fit_is_cached_per_body = function()
         with_parts(function(pm, worn, model)
