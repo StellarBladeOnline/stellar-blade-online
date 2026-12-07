@@ -5356,6 +5356,7 @@ function rlArenaLoadIn(lc)
     -- (lua288) set from the first load-in tick (0.25 s later), never inside ClientRestart itself (see the exit crash above)
     local t0, stableAt, tries, done = os.clock(), nil, 0, false
     local shielded = false
+    local saidHeld = false                                     -- (SBO port) the wait for SBO's arrival, logged once each way
     local function finish(why)
         if done then return end
         done = true; rlLoadInActive = false
@@ -5387,7 +5388,14 @@ function rlArenaLoadIn(lc)
         end
         ExecuteInGameThread(function() safe("arena load-in", function()
             if done or (rlLoadCount or 0) ~= lc then return end
-            if os.clock() - t0 > 24 then finish("timeout"); return end
+            -- (SBO port) a run SBO started arrives through SB's warp, which ends about 11.6 s after the map load and then
+            -- puts Eve on the stage's own spawn point (test 2026-12-06: placed at 8.6 s, warp end at 11.6 s, Eve back in
+            -- the corridor). Until host.lua's RL_SBO_ARRIVED says the warp ended, Eve is held on the spot and the load-in
+            -- does not end; the timeout is 45 s then.
+            local held = rlSboRun == true and type(RL_SBO_ARRIVED) == "function" and RL_SBO_ARRIVED() ~= true
+            if held and not saidHeld then saidHeld = true; log("ARENA LOAD-IN: waiting for SBO's arrival (SB's warp still busy)") end
+            if not held and saidHeld == true then saidHeld = "done"; log(string.format("ARENA LOAD-IN: SBO's arrival at %.1f s", os.clock() - t0)) end
+            if os.clock() - t0 > (rlSboRun == true and 45 or 24) then finish("timeout"); return end
             local p = getPawn()
             local l = p and try(function() return p:K2_GetActorLocation() end)
             if not l then ExecuteWithDelay(250, tick); return end
@@ -5400,9 +5408,9 @@ function rlArenaLoadIn(lc)
             end
             local dd = math.sqrt((l.X - S.X) ^ 2 + (l.Y - S.Y) ^ 2) / 100
             if dd < 2.5 then
-                stableAt = stableAt or os.clock()
+                stableAt = (not held) and (stableAt or os.clock()) or nil   -- (SBO port) the 2 s still count only after the arrival
                 -- (lua286) 2 s still (test 10-24 08:25: the game moved Eve again at 3.4 s and 7.0 s)
-                if os.clock() - t0 >= (RL_LOADIN_MIN_S or 6.0) and os.clock() - stableAt >= 2.0 then finish("Eve on the arena floor"); return end
+                if stableAt and os.clock() - t0 >= (RL_LOADIN_MIN_S or 6.0) and os.clock() - stableAt >= 2.0 then finish("Eve on the arena floor"); return end
             else
                 stableAt = nil; tries = tries + 1
                 if tries <= 40 then
