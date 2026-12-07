@@ -1724,6 +1724,19 @@ return run('page', {
         eq(R.rows[2].display, true, 'its picture as a display row draws it') eq(R.rows[2].glyph, nil)
         eq(R.rows[2].fit, nil, 'no outfit fit') eq(R.label, nil, 'no sort')
     end,
+    -- Game check of d28f0bd2b: a weapon pack whose OutfitImage is SB's Nano Suit icon or empty drew a suit or an empty
+    -- frame. It takes the weapon glyph, as Blood Edge.
+    a_weapon_with_sbs_suit_icon_or_none_takes_the_weapon_glyph = function()
+        local W = weapons({{id = 'weapon:a:1', text = 'A', icon = '/Game/Art/UI/Texture/Item/NanoSuit/NanoSuit_Icon_00'},
+            {id = 'weapon:b:1', text = 'B', icon = ''}, SPEAR})
+        local p, _, _, _, _, _, R = on_button({}, 'weapons', {weapon = W})
+        p.pad('select')
+        for i = 2, 3 do
+            eq(R.rows[i].glyph, 'weapon', R.rows[i].id) eq(R.rows[i].icon, nil, R.rows[i].id)
+            eq(R.rows[i].display, nil, R.rows[i].id)
+        end
+        eq(R.rows[4].icon, '/Game/Mods/Dia/T_Spear', "a pack's own picture stays")
+    end,
     -- Select (pad, key, click) on a weapon row wears it (weapon.pick) and marks it worn; no closet look worn.
     select_on_a_weapon_wears_it_and_marks_it_worn = function()
         local W = weapons({SPEAR})

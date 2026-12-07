@@ -1636,7 +1636,10 @@ function EquipPage.new(o)
         local worn_id,out=o.weapon.worn(),{}
         pace.weapon_items=o.weapon.items and o.weapon.items()
         for i,r in ipairs(o.weapon.rows()) do
-            out[i]={id=r.id,text=r.text,icon=r.icon,display=r.icon and true or nil,glyph=not r.icon and 'weapon' or nil,
+            -- Game check of d28f0bd2b: weapon packs name SB's Nano Suit icon (/Game/Art/UI/...) or '' as their
+            -- OutfitImage; their rows drew a suit or an empty frame. Those take the weapon glyph.
+            local icon=type(r.icon)=='string' and r.icon~='' and not r.icon:find('^/Game/Art/UI/') and r.icon or nil
+            out[i]={id=r.id,text=r.text,icon=icon,display=icon and true or nil,glyph=not icon and 'weapon' or nil,
                 weapon=true,worn=r.id==worn_id or nil}
         end
         return out
