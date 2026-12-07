@@ -40,11 +40,9 @@
 -- entry (the Online flow, the creator) picks its own row: the worn one is not followed while it is on.
 -- SB's Equipment list dresses MeshBody again at each cursor move without that rebuild (closet/equip/studio.lua's probe
 -- of 2026-11-29). The tick reads MeshBody's mesh while the worn row shows. A body that is neither the row's nor the
--- one SB dressed the stage EVE with (her worn suit as the stage wears it, kept before the row went on) is a preview: it
--- is shown on EVE whole (her face and hair back), as equipping it gives (the game then sets the row aside). That kept
--- body on MeshBody again (SB's re-dress, the end of a preview) puts the row back on. The pawn's suit mesh is not the
--- stage's: seen in game on 2026-12-07, the row did not come back when compared with it. One mesh read a tick while a
--- row is worn.
+-- suit EVE wears under it (o.suit) is a preview: it is shown on EVE whole (her face and hair back), as equipping it
+-- gives (the game then sets the row aside). Her worn suit on MeshBody (SB's re-dress, the end of a preview) puts the
+-- row back on. One mesh read a tick while a row is worn.
 local U=require('core.unreal')
 local Roster=require('characters.roster')
 local Wear=require('characters.wear')
@@ -191,8 +189,7 @@ function Stage.new(o)
     local at -- The address of the stage the kept values belong to.
     local kept,put,shown -- EVE's values before the first row, the values the last swap left, the id shown.
     local hooked,tried,class_tried=false,nil,false
-    -- A preview gave EVE back while the row is worn: {at=<the stage's address>, body=<the body SB dressed her with>}.
-    local previewed
+    local previewed -- The stage (its address) where a preview gave EVE back while the row is worn.
     -- The stage pose works on (its address), Menu_Start played on it, Menu_Loop played or seen on it, PlayShow refused.
     local posed,started,looped,refused
     local last,last_at -- The full name (class left out) and address of the stage the last walk found.
@@ -492,20 +489,18 @@ function Stage.new(o)
         local m=body and valid(body.SkeletalMesh)
         local now=m and text(m:GetFullName()):match('^%S+ (.+)$')
         if not now then return end
+        local suit=o.suit()
         if shown==want and U.address(s)==at then
             if now==Roster.get(want).body then return end
-            local own=kept and kept.body and kept.body.mesh
-            if now==own then -- SB dressed her suit again over the row: the row again.
+            if now==suit then -- SB dressed her worn suit again over the row: the row again.
                 local ok,line=self.show(want)
                 if not ok then log('stage: '..want..' not shown again over her suit: '..tostring(line)) end
                 return
             end
             local ok,line=self.off()
-            if ok then
-                previewed={at=U.address(s),body=own}
-                log('stage: '..name_of(now)..' previewed: EVE whole on the stage')
-            else log('stage: the preview kept '..want..': '..tostring(line)) end
-        elseif previewed and previewed.at==U.address(s) and not shown and now==previewed.body then
+            if ok then previewed=U.address(s); log('stage: '..name_of(now)..' previewed: EVE whole on the stage') end
+            if not ok then log('stage: the preview kept '..want..': '..tostring(line)) end
+        elseif previewed==U.address(s) and not shown and now==suit then
             previewed=nil
             local ok,line=self.show(want)
             if not ok then log('stage: '..want..' not back after the preview: '..tostring(line)) end
@@ -562,7 +557,7 @@ function Stage.new(o)
             log(ok and 'stage: rebuild hook on (the keep holds the studio)'
                 or 'stage: no rebuild hook yet: '..tostring(e))
         end
-        if not entered and o.worn then preview() end
+        if not entered and o.worn and o.suit then preview() end
         if not ticked then
             ticked=true
             local a=ask('state')

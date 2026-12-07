@@ -760,6 +760,8 @@ function Wear.new(o)
     end
     -- The id worn on EVE now, or nil.
     function self.worn() return at and choice or nil end
+    -- The suit EVE wears under the row (her kept body's path), or nil while no row is on her.
+    function self.suit() return at and kept and kept.body or nil end
     return self
 end
 return Wear
