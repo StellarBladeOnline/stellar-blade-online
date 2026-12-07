@@ -1844,6 +1844,25 @@ return run('page', {
         B.focus_id = 'mix'; p.tick()
         p.pad('select') eq(p.showing_grid(), true, 'again the grid')
     end,
+    -- Game check of 5893766e1: SB's detail panel kept its slot's texts (Exospine) over the grid, and SB's InvenClose at
+    -- each back from a region swung the camera to its slot close-up. The grid Hides the panel (a region list shows it
+    -- again); SB's list frame is drawn closed once, at the grid's own close.
+    the_grid_hides_sbs_detail_and_closes_sbs_list_frame_once = function()
+        local p, s = on_button({}, 'mix')
+        all_fit(s)
+        local sent = {}
+        s.W.set.EventNotification = function(_, n) sent[#sent + 1] = n end
+        s.W.inven.EventNotification = function(_, n) sent[#sent + 1] = n end
+        local shown = s.W.detail.vis
+        p.pad('select') eq(p.showing_grid(), true) eq(s.W.detail.vis, 2, 'Hidden on the grid')
+        grid_to(p, s, 'torso') eq(s.W.detail.vis, shown, 'shown on the region list')
+        p.pad('back') eq(p.showing_grid(), true) eq(s.W.detail.vis, 2, 'Hidden on the grid again')
+        same(sent, {'InvenOpen', 'DimOff'}, 'no close at back to the grid')
+        grid_to(p, s, 'legs') same(sent, {'InvenOpen', 'DimOff'}, 'no second open')
+        p.pad('back') p.pad('back') eq(p.showing(), false)
+        same(sent, {'InvenOpen', 'DimOff', 'DimOn', 'InvenClose'}, 'one close with the grid')
+        eq(s.W.detail.vis, shown, 'the panel back')
+    end,
     -- A page with no weapon module (o.weapon) opens nothing on the Weapons tile: its select is still ours, so SB's
     -- Confirm does not open its Nano Suit list on our copy; one log line.
     the_weapons_tile_with_no_weapon_module_opens_nothing = function()
