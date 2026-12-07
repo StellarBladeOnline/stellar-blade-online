@@ -8,9 +8,9 @@
 // HLOD setter once, then the finalizer's scan effect count-out, never while SB's own menu holds the new stage and
 // never while the map loads (kWorld 0); after the fault latch every answer is off. Enter hides SB's HUD with our key,
 // enters, then dresses the stage EVE the way SB's menu open does; the dress export calls it again only while entered;
-// the HUD comes back once on every way out (the leave asked, wait too; the repair; SB's own exit; sbo off), and after
-// the fault latch hiding() tells the glue to take our key out. While entered each pass asks the hide again (SB builds
-// a new HUD widget after a map load, its set without our key), never while the map loads or once the leave is asked.
+// the HUD comes back once on every way out (the leave asked, wait too; the repair; SB's own exit; sbo off). After the
+// fault latch hiding() tells the glue to take our key out. While entered each pass asks the hide again (SB builds a
+// new HUD widget after a map load, its set without our key), never while the map loads or once the leave is asked.
 #include "characters/stage.h"
 
 #include <cassert>
@@ -261,6 +261,18 @@ int main() {
     m.leave(g);
     m.tick(g, false);
     assert(g.hides == 3 && !g.hidden && g.shows == 1);
+  }
+  { // The leave asked before the view switch (still entered, our key out): no pass sends the key again, or the HUD
+    // would stay hidden after the stage closes.
+    Fake g;
+    Machine m;
+    m.enter(g, false);
+    assert(m.leave(g) == Answer::wait && !g.hidden && g.shows == 1);
+    m.tick(g, false);
+    assert(g.hides == 1 && !g.hidden);
+    g.tick(), g.tick();
+    m.tick(g, false);
+    assert(g.hides == 1 && !g.hidden);
   }
   { // Busy, missing and sbo off: no hide, no dress.
     Fake g;
