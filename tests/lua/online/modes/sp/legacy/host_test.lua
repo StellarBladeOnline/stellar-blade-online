@@ -294,6 +294,41 @@ off=true
 polled.frame()
 off=false
 assert(#listed==n_listed,'listed while off')
+-- A new actor at the address of one destroyed since the last poll: its name differs, so it is new.
+local function named(n,name)
+    return {GetAddress=function() return n end,GetFName=function() return {ToString=function() return name end} end,n=n}
+end
+got={}
+lists['/Script/SB.SBCharacter']={named(20,'BP_Enemy_C_1')}
+polled.frame()
+lists['/Script/SB.SBCharacter']={named(20,'BP_Enemy_C_2')}
+polled.frame()
+polled.frame()
+assert(table.concat(got,' ')=='c20 c20','an address used again was not new once: '..table.concat(got,' '))
+-- A class core/unreal.lua listed by a walk (its class hash not proven) is listed again only after Host.WALK_S seconds of
+-- os.clock, or at once after a map load.
+local t,walks=100,0
+local real_clock=os.clock
+os.clock=function() return t end
+local walked=start((mods('RoguelikeMode : 0')),{actors=function(class,name)
+    if name=='SBCharacter' then walks=walks+1 end
+    return {},'walk'
+end})
+local we=walked.env
+we.rlRunOver=true
+we.rlLoadCount,we.rlRunActive=1,true
+walked.frame()
+walked.frame()
+t=t+Host.WALK_S/2
+walked.frame()
+assert(walks==1,'a walk ran '..walks..' times in less than Host.WALK_S')
+t=t+Host.WALK_S
+walked.frame()
+assert(walks==2,'no walk after Host.WALK_S: '..walks)
+we.rlLoadCount=2
+walked.frame()
+assert(walks==3,'no walk at once after a map load: '..walks)
+os.clock=real_clock
 -- The arrival SBO reads for SP's load-in.
 local arrived=function() return true end
 local with_arrival=start((mods('RoguelikeMode : 0')),{arrived=arrived})

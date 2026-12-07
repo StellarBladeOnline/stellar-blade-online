@@ -35,19 +35,25 @@ Host.POLLED={
 }
 -- A poll of one class that takes longer than this (ms) is logged once a map load.
 local SLOW_MS=4
+-- core/unreal.lua lists by a walk of every object (25 to 80 ms) until its class hash is proven. A class listed by a walk
+-- is listed again only after this many seconds.
+Host.WALK_S=1
 
--- The actors of class path (short name) in the player's world, through core/unreal.lua's class hash; nil while there is
--- no player.
+-- The actors of class path (short name) in the player's world and the route core/unreal.lua took ('class hash' or
+-- 'walk'); nil while there is no player.
 local function actors(path,name)
     local U=require('core.unreal')
     local ctx=U.valid(require('UEHelpers').GetPlayer())
     if not ctx then return nil end
-    return (U.actors_of(U.find(path),name,ctx))
+    return U.actors_of(U.find(path),name,ctx)
 end
--- An object's address (a plain table in tests: the table itself).
+-- An object's address and name. A new object can get the address of one destroyed since the last poll. Its name differs
+-- (UE numbers each new name). A plain table in tests without GetAddress is its own key.
 local function key_of(obj)
     local ok,a=pcall(function() return obj:GetAddress() end)
-    return ok and a or obj
+    if not ok then return obj end
+    local named,n=pcall(function() return obj:GetFName():ToString() end)
+    return named and (tostring(a)..' '..tostring(n)) or a
 end
 -- The object at field of actor while valid, else nil.
 local function field_of(actor,field)
@@ -198,36 +204,40 @@ function Host.start(o)
         local load=env.rlLoadCount
         if env.rlRunActive~=true then
             idle_load=load
-            for _,w in ipairs(watched) do w.seen=nil end
+            for _,w in ipairs(watched) do w.seen,w.walk_at=nil,nil end
             return
         end
         for _,w in ipairs(watched) do
-            local t0=os.clock()
-            local ok,list=pcall(actors_of,w.spec.class,w.spec.name)
-            if not ok then
-                if slow_said~=load then slow_said=load o.log('legacy: '..w.spec.name..' unlisted: '..tostring(list)) end
-            elseif list then
-                local all=w.seen==nil and load~=idle_load or w.seen~=nil and w.load~=load
-                local quiet=w.seen==nil and not all
-                local now={}
-                for _,a in ipairs(list) do
-                    local obj=a
-                    if w.spec.field then obj=field_of(a,w.spec.field) end
-                    if obj~=nil then
-                        local k=key_of(obj)
-                        now[k]=true
-                        if not quiet and (all or not w.seen[k]) then
-                            local fine,e=pcall(w.cb,obj)
-                            if not fine then o.log('legacy: SP\'s new '..w.spec.name..' callback: '..tostring(e)) end
+            if not (w.walk_at and os.clock()<w.walk_at+Host.WALK_S and w.load==load) then
+                local t0=os.clock()
+                local ok,list,route=pcall(actors_of,w.spec.class,w.spec.name)
+                w.walk_at=ok and route=='walk' and t0 or nil
+                if not ok then
+                    if slow_said~=load then slow_said=load o.log('legacy: '..w.spec.name..' unlisted: '..tostring(list)) end
+                elseif list then
+                    local all=w.seen==nil and load~=idle_load or w.seen~=nil and w.load~=load
+                    local quiet=w.seen==nil and not all
+                    local now={}
+                    for _,a in ipairs(list) do
+                        local obj=a
+                        if w.spec.field then obj=field_of(a,w.spec.field) end
+                        if obj~=nil then
+                            local k=key_of(obj)
+                            now[k]=true
+                            if not quiet and (all or not w.seen[k]) then
+                                local fine,e=pcall(w.cb,obj)
+                                if not fine then o.log('legacy: SP\'s new '..w.spec.name..' callback: '..tostring(e)) end
+                            end
                         end
                     end
+                    w.seen,w.load=now,load
                 end
-                w.seen,w.load=now,load
-            end
-            local ms=(os.clock()-t0)*1000
-            if ms>SLOW_MS and slow_said~=load then
-                slow_said=load
-                o.log(string.format('legacy: %s poll took %.1f ms (%d listed)',w.spec.name,ms,list and #list or 0))
+                local ms=(os.clock()-t0)*1000
+                if ms>SLOW_MS and slow_said~=load then
+                    slow_said=load
+                    o.log(string.format('legacy: %s poll took %.1f ms (%d listed%s)',w.spec.name,ms,list and #list or 0,
+                        w.walk_at and ', by a walk, again in '..Host.WALK_S..' s' or ''))
+                end
             end
         end
     end
