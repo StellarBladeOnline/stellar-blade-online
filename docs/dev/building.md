@@ -101,12 +101,13 @@ still a Git LFS pointer (a clone without `git lfs pull`) stops it with `run git 
 replaces are backed up into `~/SBO-install-backups/<UTC time>/Paks`. `--zip` puts the `assets/sbo` set into the
 zip at the same paths (`SHA256SUMS.txt` lists the mod folder's files only). The SP paks reach players through the SP
 assets archive, which also holds the menu icons and backgrounds. SP's `RoguelikeMode_P` is not in `assets/`: SBO adds SP's rows
-at run time. SP's condition pak `zSBO_SPConditions_P` waits for a game test. `--sp-pak` copies it from a local folder.
+at run time. SP's condition pak `zSBO_SPConditions_P` waits for a game test before it goes into `assets/`. The SP
+assets archive holds it. `--sp-pak` copies it alone from a local folder.
 
 ### Survival Protocol assets
 
-The Survival Protocol assets (SP's audio, music and outfit paks, its menu icons and backgrounds) never go into git
-or into the release zip. `tools/sp/assets/pack.py` packs them from a local folder with the game's paths into
+The Survival Protocol assets (SP's audio, music, outfit and condition paks, its menu icons and backgrounds) never go
+into the release zip. `tools/sp/assets/pack.py` packs them from a local folder with the game's paths into
 `build/SBO-SP-Assets-<version>.7z` and its `.sha256`:
 
 ```

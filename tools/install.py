@@ -86,11 +86,12 @@ SP_PAK_SHA256 = {'zSBO_SPConditions_P.pak': '75e7144577253917f6da7312ef5e585b12f
 SP_OLD_PAK_SHA256 = {'RoguelikeMode_P.pak': '75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd',
                      'RoguelikeMode_P.ucas': 'de21c033dc303134de518de7dd21fb4e62c3d095d96f5c60ecc45f4db7e0b470',
                      'RoguelikeMode_P.utoc': '7cb5e00a4b227c0f2de9c26052babddeba1b1ffd43cf72a771721bb4f8768aa5'}
-SP_OLD_KEPT = ("RoguelikeMode_P in {}: not the condition pak an older --sp-pak installed, so it stays. If it is SP's "
-               "own tables pak, set it aside: SBO adds SP's rows itself and Survival Protocol runs refuse to start.")
+SP_OLD_KEPT = ("SP's old tables pak RoguelikeMode_P is in ~mods: set it aside ({}). SBO adds SP's rows itself. With "
+               "it in ~mods Survival Protocol runs and raids refuse to start. SBO never moves or deletes it.")
 SEVENZIP = shutil.which('7z') or shutil.which('7zz') or r'C:\Program Files\7-Zip\7z.exe'
 SP_LEFT_OUT = ("Left out SP's game tables pak RoguelikeMode_P: SBO adds SP's rows itself at the title. Survival "
-               "Protocol runs and raids need SP's condition pak in its place (--sp-pak).")
+               "Protocol runs and raids need SP's condition pak zSBO_SPConditions_P in its place. "
+               "tools/sp/assets/pack.py's archive holds it. --sp-pak installs it alone.")
 UE4SS_OLD = ('ue4ss/Changelog.md',)  # The 1.3 package's UE4SS 3.0.1 changelog: --ue4ss moves it into the backup.
 # How many tests run side by side: STELLAR_JOBS, else half the CPUs this process may use (a native test built with the
 # sanitizers takes a GB of RAM). STELLAR_JOBS=1 runs them one at a time, in the old order.

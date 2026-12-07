@@ -731,6 +731,7 @@ with tempfile.TemporaryDirectory() as tmp:
     install.SP_PAK_SHA256 = {name: hashlib.sha256(data).hexdigest() for name, data in cond.items()}
     install.SP_OLD_PAK_SHA256 = {name: hashlib.sha256(data).hexdigest() for name, data in old_cond.items()}
     kept = install.SP_OLD_KEPT.format(lobby2) + '\n'
+    assert kept.startswith("SP's old tables pak RoguelikeMode_P is in ~mods: set it aside"), kept
     saved = install.subprocess, install.sanitizers, install.version, install.package
     try:
         install.subprocess = types.SimpleNamespace(run=tests_ran)
