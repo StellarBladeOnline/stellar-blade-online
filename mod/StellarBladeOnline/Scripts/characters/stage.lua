@@ -38,11 +38,6 @@
 -- back when none is worn (seen in game on 2026-12-07: the Equipment page showed EVE under Lily). The rebuild hook is
 -- registered as soon as the keep holds the studio's class (core/keep.lua), so SB's first menu open is caught too. Our
 -- entry (the Online flow, the creator) picks its own row: the worn one is not followed while it is on.
--- SB's Equipment list dresses MeshBody again at each cursor move without that rebuild (closet/equip/studio.lua's probe
--- of 2026-11-29). The tick reads MeshBody's mesh while the worn row shows. A body that is neither the row's nor the
--- suit EVE wears under it (o.suit) is a preview: it is shown on EVE whole (her face and hair back), as equipping it
--- gives (the game then sets the row aside). Her worn suit on MeshBody (SB's re-dress, the end of a preview) puts the
--- row back on. One mesh read a tick while a row is worn.
 local U=require('core.unreal')
 local Roster=require('characters.roster')
 local Wear=require('characters.wear')
@@ -189,7 +184,6 @@ function Stage.new(o)
     local at -- The address of the stage the kept values belong to.
     local kept,put,shown -- EVE's values before the first row, the values the last swap left, the id shown.
     local hooked,tried,class_tried=false,nil,false
-    local previewed -- The stage (its address) where a preview gave EVE back while the row is worn.
     -- The stage pose works on (its address), Menu_Start played on it, Menu_Loop played or seen on it, PlayShow refused.
     local posed,started,looped,refused
     local last,last_at -- The full name (class left out) and address of the stage the last walk found.
@@ -475,36 +469,8 @@ function Stage.new(o)
     end
     -- The rebuild hook's body: the row shown goes on again, then SB's own menu follows the worn row.
     function self.rebuilt(studio)
-        previewed=nil
         shown_again(studio)
         follow(studio)
-    end
-    -- SB's own menu: a suit previewed on the stage EVE shows her whole; her worn suit back brings the row back.
-    local function preview()
-        local want=o.worn()
-        if not want then previewed=nil; return end
-        local s=again()
-        if not s then return end
-        local body=valid(s.MeshBody)
-        local m=body and valid(body.SkeletalMesh)
-        local now=m and text(m:GetFullName()):match('^%S+ (.+)$')
-        if not now then return end
-        local suit=o.suit()
-        if shown==want and U.address(s)==at then
-            if now==Roster.get(want).body then return end
-            if now==suit then -- SB dressed her worn suit again over the row: the row again.
-                local ok,line=self.show(want)
-                if not ok then log('stage: '..want..' not shown again over her suit: '..tostring(line)) end
-                return
-            end
-            local ok,line=self.off()
-            if ok then previewed=U.address(s); log('stage: '..name_of(now)..' previewed: EVE whole on the stage') end
-            if not ok then log('stage: the preview kept '..want..': '..tostring(line)) end
-        elseif previewed==U.address(s) and not shown and now==suit then
-            previewed=nil
-            local ok,line=self.show(want)
-            if not ok then log('stage: '..want..' not back after the preview: '..tostring(line)) end
-        end
     end
     -- sbo character stage on: SB's menu stage entered from the DLL. A new entry plays the menu show from its start.
     function self.enter()
@@ -557,7 +523,6 @@ function Stage.new(o)
             log(ok and 'stage: rebuild hook on (the keep holds the studio)'
                 or 'stage: no rebuild hook yet: '..tostring(e))
         end
-        if not entered and o.worn and o.suit then preview() end
         if not ticked then
             ticked=true
             local a=ask('state')
