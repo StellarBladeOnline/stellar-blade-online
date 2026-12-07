@@ -75,11 +75,14 @@ local function pin_of(eve,log)
     return found
 end
 -- EVE's sword (Blood Edge, CH_W_Sword_01 with its AnimBP on an SBSkeletalMeshComponent the game names at run time):
--- one component the game attaches to her body at SC_SwordingPoint while sheathed, folded as a hairpin in her hair, and
--- at weapon while drawn (sbo closet probe 8 in game on 2026-12-07, twice in each state). It is found among her body's
--- skeletal mesh children by those sockets, so another sword skin is found too. A find that finds none is tried again
--- after SWORD.retry seconds.
-Wear.SWORD={sheathed='SC_SwordingPoint',drawn='weapon',retry=2}
+-- one component the game attaches to her body at weapon while drawn and at SC_SwordingPoint while sheathed (folded as
+-- a hairpin in her hair). Measured in game with sbo closet probe 8 on 2026-12-07, twice in each state. Both names are
+-- pak data (Show assets), not in the exe. It is found among her body's skeletal mesh children by those sockets
+-- (SC_SwordingPoint first), so another sword skin is found too. A find that finds none is tried again after
+-- SWORD.retry seconds. tick is EVisibilityBasedAnimTickOption: AlwaysTickPose 1, OnlyTickPoseWhenRendered 3 (enum table
+-- 0x14665ff00). The game gives every mesh slot 3 (ASBCharacter::InitActor FUN_142121f40 -> FUN_142044340(this,3,1)),
+-- so a hidden sword would stop its pose, its montages and their notifies: the fold or unfold would freeze.
+Wear.SWORD={sheathed='SC_SwordingPoint',drawn='weapon',retry=2,always=1,game=3}
 -- An asset by its game path: in memory, else LoadAsset (the cooked registry), else the asset registry helpers'
 -- GetAsset (an asset of SBO's own pak zSBO_Characters_P, which the cooked registry does not list: LoadAsset alone
 -- refused SBO_Kaya_Body in game on 2026-12-03). Copy of closet/dress.lua's resolve. nil when '' or not on this PC.
@@ -350,39 +353,64 @@ function Wear.new(o)
     local fights,stopped,restored={},false,false
     local seen,seen_at,grace=nil,0,0 -- The body path a new EVE shows, since when; the end of the grace after a re-put.
     local mixed=false -- sbo character <name> mix: EVE's suit overrides stay on the character's body.
-    -- EVE's sword: {eve=<EVE's address>, c=<the component or false>, path=, at=<clock of a find with none>}, and
-    -- whether frame() hid it.
-    local sword,sword_hid={},false
+    -- EVE's sword: {eve=<EVE's address>, c=<the component or false>, path=, at=<clock of the find>}. sword_hid:
+    -- frame() hid it. tick_was: its anim tick option before frame() set AlwaysTickPose. sword_seen: a find ran in this
+    -- Lua load.
+    local sword,sword_hid,tick_was,sword_seen={},false,nil,false
+    -- The sword shown again with the game's anim tick option, unless the game wrote another one since.
     local function sword_show()
-        if sword_hid and valid(sword.c) then sword.c:SetHiddenInGame(false,false) end
-        sword_hid=false
+        local c=sword_hid and valid(sword.c)
+        if c then
+            c:SetHiddenInGame(false,false)
+            if tick_was~=nil and c.VisibilityBasedAnimTickOption==Wear.SWORD.always then
+                c.VisibilityBasedAnimTickOption=tick_was
+            end
+        end
+        sword_hid,tick_was=false,nil
     end
-    -- The sword on p: the kept one for this EVE while its path holds, else one walk of her skeletal mesh components.
+    -- While hidden by us the sword keeps its pose ticking (Wear.SWORD's tick), also after the game wrote its own
+    -- option.
+    local function keep_ticking(c)
+        local now=c.VisibilityBasedAnimTickOption
+        if now~=Wear.SWORD.always then tick_was=now; c.VisibilityBasedAnimTickOption=Wear.SWORD.always end
+    end
+    -- The sword on p: the kept one for this EVE while its path holds, else one walk of her skeletal mesh components. A
+    -- walk that raises is tried again at the next call. A miss is logged once for each EVE.
     local function sword_find(p)
         local addr=U.address(p.eve)
         if sword.eve==addr then
             if sword.c and valid(sword.c) and path_of(sword.c)==sword.path then return end
             if sword.c==false and clock()-sword.at<Wear.SWORD.retry then return end
         end
-        local found
+        local sheathed,drawn
         local body=U.address(p.body)
         local ok=pcall(function()
             each(p.eve:K2_GetComponentsByClass(U.find(SKINNED)),function(_,c)
-                c=not found and valid(c)
+                c=not sheathed and valid(c)
                 if not c then return end
-                local socket=text(c:GetAttachSocketName())
                 local parent=valid(c:GetAttachParent())
-                local at_sword=socket==Wear.SWORD.sheathed or socket==Wear.SWORD.drawn
-                if at_sword and parent and U.address(parent)==body then found=c end
+                if not (parent and U.address(parent)==body) then return end
+                local socket=text(c:GetAttachSocketName())
+                if socket==Wear.SWORD.sheathed then sheathed=c
+                elseif socket==Wear.SWORD.drawn and not drawn then drawn=c end
             end)
         end)
         if not ok then return end
-        -- Another EVE's sword, or none: nothing of ours is on it.
-        if sword.eve~=addr or sword.c~=found then sword_hid=false end
-        sword={eve=addr,c=found or false,path=found and path_of(found) or nil,at=clock()}
-        if not found then
+        local found=sheathed or drawn
+        if not sword_seen then
+            -- The first find of a Lua load under a row: a sword already hidden is the earlier load's hide (the game's
+            -- own weapon hide, WeaponForceHide 0x1426852e0, writes bVisible only), with the game's tick option to give
+            -- back.
+            sword_seen=true
+            sword_hid=found~=nil and found.bHiddenInGame==true
+            tick_was=sword_hid and found.VisibilityBasedAnimTickOption==Wear.SWORD.always and Wear.SWORD.game or nil
+        elseif sword.eve~=addr or sword.c~=found then
+            sword_hid,tick_was=false,nil -- Another EVE's sword, or none: nothing of ours is on it.
+        end
+        if not found and sword.eve~=addr then
             log('no sword at '..Wear.SWORD.sheathed..' or '..Wear.SWORD.drawn..' on EVE: it stays as the game shows it')
         end
+        sword={eve=addr,c=found or false,path=found and path_of(found) or nil,at=clock()}
     end
     local function line(id,k)
         local bits={}
@@ -550,8 +578,8 @@ function Wear.new(o)
     end
     -- EVE's kept look back when her body still shows the character; the file goes once it is.
     function self.off()
-        restore()
         pcall(sword_show) -- Before anything else: sbo off stops frame() too.
+        restore()
         if not choice then return true,'No character is worn.' end
         local row=Roster.get(choice)
         local p=parts(log)
@@ -709,24 +737,28 @@ function Wear.new(o)
         log(line)
         return true,'sbo character: '..line
     end
-    -- The id worn on EVE now, or nil.
-    -- Each frame (main/frame.lua): under a row on EVE, her sword hidden while it is at SC_SwordingPoint, shown again
-    -- the frame it is anywhere else (drawn); shown as soon as no row is on her (off, a cutscene, a body the game put
-    -- on). A sword the game hid itself is left alone. One socket read a frame while a row is on, none otherwise.
+    -- Each frame (main/frame.lua): under a row on EVE, her sword hidden while it is at SC_SwordingPoint, with its pose
+    -- ticking, hidden again each frame there (the game's spawn reset FUN_141c20580 clears bHiddenInGame on its slot).
+    -- It is shown the frame it is anywhere else (drawn). It is shown as soon as no row is on her (off, a cutscene, a
+    -- body the game put on). A sword the game hid itself before ours is left alone. Photo mode's pose (FUN_1420f5920)
+    -- saves and restores bHiddenInGame while she is in battle: a draw during it can leave the game's restored hide on
+    -- the drawn sword. While a row is on: three reads a frame, a write only at a change. None while no row is on.
     function self.frame()
-        if not (choice and at and not stopped) then return sword_show() end
+        if not at then return sword_show() end
         local c=sword.c and valid(sword.c)
-        if not c then sword_hid=false; return end
-        local sheathed=text(c:GetAttachSocketName())==Wear.SWORD.sheathed
-        if sheathed and not sword_hid then
-            if c.bHiddenInGame==true then return end
-            c:SetHiddenInGame(true,false)
-            sword_hid=true
-        elseif not sheathed and sword_hid then
-            c:SetHiddenInGame(false,false)
-            sword_hid=false
+        if not c then sword_hid,tick_was=false,nil; return end
+        if text(c:GetAttachSocketName())==Wear.SWORD.sheathed then
+            if not sword_hid then
+                if c.bHiddenInGame==true then return end
+                sword_hid=true
+            end
+            if c.bHiddenInGame~=true then c:SetHiddenInGame(true,false) end
+            keep_ticking(c)
+        elseif sword_hid then
+            sword_show()
         end
     end
+    -- The id worn on EVE now, or nil.
     function self.worn() return at and choice or nil end
     return self
 end
