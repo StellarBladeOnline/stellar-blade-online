@@ -1661,16 +1661,20 @@ function EquipPage.new(o)
         buttons.focus(id)
     end
     -- The grid's title copy: the focused region's name (with 'Nothing fits this body' on an empty one), else the
-    -- grid's own title.
+    -- grid's own title. Read every tick: the text is made again only when the tile or its empty state changed
+    -- (pace.title_id, pace.title_empty; pace.titled false: made at the next call).
     function pace.grid_title(id)
         if not buttons.title then return end
+        local empty=false
+        for _,g in ipairs(id and pm.grid() or EMPTY) do if g.id==id then empty=g.empty end end
+        if pace.titled and pace.title_id==id and pace.title_empty==empty then return end
+        pace.titled,pace.title_id,pace.title_empty=true,id,empty
         local t=o.words and o.words() or {}
-        local eq=t.closet and t.closet.equip or {}
-        local name=id and t.closet.tabs and t.closet.tabs[id]
+        local closet=t.closet or {}
+        local eq=closet.equip or {}
+        local name=id and closet.tabs and closet.tabs[id]
         local text=name or eq.grid_title
-        for _,g in ipairs(name and pm.grid() or EMPTY) do
-            if g.id==id and g.empty then text=('%s: %s'):format(name,eq.nothing_fits) end
-        end
+        if name and empty then text=(eq.nothing_fits_on or '%s: %s'):format(name,eq.nothing_fits) end
         buttons.title(text)
     end
     -- Select on the grid's tile id: its region's list in SB's list frame (drawn open as SB's list open does). An empty
@@ -1704,6 +1708,7 @@ function EquipPage.new(o)
     function pace.grid_word(word)
         if word=='back' then return back() end
         if word=='tab_left' or word=='tab_right' then return false end
+        if cam_on then return true end -- The camera mode owns the input: Select and the moves open nothing.
         local id=word=='select' and buttons.focused and buttons.focused()
         if id then return pace.grid_open(stack[1],id) end
         return true
@@ -1742,6 +1747,7 @@ function EquipPage.new(o)
         pace.tiles_log('tiles_open_said')
         if cam.frame then cam.frame('base') end
         pace.grid_focus(e,model.worn(worn(),'BaseBody') and 'torso' or 'base')
+        pace.titled=false
         pace.grid_title(nil)
         return true
     end

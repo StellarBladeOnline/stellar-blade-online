@@ -494,14 +494,14 @@ return {
             -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
             -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
             -- (plural, one) and the grid's title.
-            body_tag='%s · جسم %s',nothing_fits='لا شيء يناسب هذا الجسم',
+            body_tag='%s · جسم %s',nothing_fits='لا شيء يناسب هذا الجسم',nothing_fits_on='%s: %s',
             hidden='%d قطع مخفية: لا تناسب هذا الجسم',
             hidden_one='قطعة واحدة مخفية: لا تناسب هذا الجسم',grid_title='Mix and Match',
             no_base='بلا جسم أساسي',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='الأسلحة',blood_edge='Blood Edge',
             tiles={title='خزانة الملابس',presets='احفظ مظهر EVE الكامل وحمّله.',head='غيّر وجه EVE وعينيها وثقوبها وإكسسواراتها على أي جسم.',weapons='اختر سيف EVE: Blood Edge أو تعديل سلاح مثبّت.',mix='ارتدِ قطعًا منفردة من أزياء مختلفة معًا. في المرحلة التجريبية.'},
-            hints={tab='المنطقة',sub='الفئة',colour='اللون والخيارات',colour_short='تخصيص',camera='الكاميرا/الإضاءة',pan='تحريك/ارتفاع',light='الإضاءة',bright='السطوع',reset='إعادة الضبط',leave='خروج',sort='الفرز: %s',
+            hints={sub='الفئة',colour='اللون والخيارات',colour_short='تخصيص',camera='الكاميرا/الإضاءة',pan='تحريك/ارتفاع',light='الإضاءة',bright='السطوع',reset='إعادة الضبط',leave='خروج',sort='الفرز: %s',
                 zoom='تكبير',rotate='تدوير',bright_hold='اضغط مع الزنادين: السطوع',move='تحريك الإضاءة',
                 save_preset='حفظ إعداد مسبق',preset_saved='تم حفظ %s',
                 fav='مفضل',preview='إنشاء معاينة',snap='التقاط الصورة',cancel='إلغاء',select='اختيار',back='رجوع',

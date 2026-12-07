@@ -479,14 +479,14 @@ return {
             -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
             -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
             -- (plural, one) and the grid's title.
-            body_tag='%s · ร่างกาย %s',nothing_fits='ไม่มีอะไรเข้ากับร่างกายนี้',
+            body_tag='%s · ร่างกาย %s',nothing_fits='ไม่มีอะไรเข้ากับร่างกายนี้',nothing_fits_on='%s: %s',
             hidden='ซ่อน %d ชิ้น: ไม่เข้ากับร่างกายนี้',
             hidden_one='ซ่อน 1 ชิ้น: ไม่เข้ากับร่างกายนี้',grid_title='Mix and Match',
             no_base='ไม่มีร่างกายพื้นฐาน',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='อาวุธ',blood_edge='Blood Edge',
             tiles={title='ตู้เสื้อผ้า',presets='บันทึกและโหลดลุคทั้งหมดของ EVE',head='เปลี่ยนใบหน้า ดวงตา ห่วงเจาะ และเครื่องประดับของ EVE บนร่างกายใดก็ได้',weapons='เลือกดาบของ EVE: Blood Edge หรือม็อดอาวุธที่ติดตั้งไว้',mix='สวมชิ้นส่วนจากชุดต่างๆ ร่วมกัน อยู่ในเบต้า'},
-            hints={tab='ส่วน',sub='หมวดหมู่',colour='สีและตัวเลือก',colour_short='ปรับแต่ง',camera='กล้อง/แสง',pan='เลื่อน/ความสูง',light='แสง',bright='ความสว่าง',reset='รีเซ็ต',leave='ออก',sort='เรียง: %s',
+            hints={sub='หมวดหมู่',colour='สีและตัวเลือก',colour_short='ปรับแต่ง',camera='กล้อง/แสง',pan='เลื่อน/ความสูง',light='แสง',bright='ความสว่าง',reset='รีเซ็ต',leave='ออก',sort='เรียง: %s',
                 zoom='ซูม',rotate='หมุน',bright_hold='กดค้าง + ทริกเกอร์: ความสว่าง',move='ย้ายแสง',
                 save_preset='บันทึกพรีเซ็ต',preset_saved='บันทึก %s แล้ว',
                 fav='รายการโปรด',preview='สร้างภาพตัวอย่าง',snap='ถ่ายภาพ',cancel='ยกเลิก',select='เลือก',back='ย้อนกลับ',

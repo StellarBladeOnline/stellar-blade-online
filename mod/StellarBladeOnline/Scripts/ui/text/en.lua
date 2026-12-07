@@ -627,9 +627,9 @@ return {
             parts='%s · %d parts',
             part='%s · %d part',
             -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
-            -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
-            -- (plural, one) and the grid's title.
-            body_tag='%s · %s body',nothing_fits='Nothing fits this body',
+            -- name, then the skeleton's), a greyed region's line (nothing_fits_on: after its name), the line after a
+            -- body that leaves worn parts off (plural, one) and the grid's title.
+            body_tag='%s · %s body',nothing_fits='Nothing fits this body',nothing_fits_on='%s: %s',
             hidden="%d parts hidden: they don't fit this body",
             hidden_one="1 part hidden: it doesn't fit this body",grid_title='Mix and Match',
             -- Base Body's first row: the base body off, the look worn on EVE's own body.
@@ -653,7 +653,7 @@ return {
             -- preset's name). fav: a region piece's favourite mark (G, R3); preview: Make preview on a row of ours;
             -- snap and cancel: its framing mode's picture and way out. sorts.fav: a region page's Favorites sort.
             -- apply: the Colour & options page's Apply (Y, F): its piece worn with the options shown.
-            hints={tab='Region',sub='Category',colour='Colour & options',colour_short='Customize',camera='Camera/Lighting',pan='Pan/Height',light='Light',bright='Brightness',reset='Reset',leave='Leave',sort='Sort: %s',
+            hints={sub='Category',colour='Colour & options',colour_short='Customize',camera='Camera/Lighting',pan='Pan/Height',light='Light',bright='Brightness',reset='Reset',leave='Leave',sort='Sort: %s',
                 zoom='Zoom',rotate='Rotate',bright_hold='Hold + triggers: Brightness',move='Move light',
                 save_preset='Save preset',preset_saved='%s saved',
                 fav='Favorite',preview='Make preview',snap='Take picture',cancel='Cancel',select='Select',back='Back',

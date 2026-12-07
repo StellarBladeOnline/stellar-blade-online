@@ -676,13 +676,18 @@ function PageModel.new(o)
             end
             c.grid[key] = any
         end
+        -- Read every tick (page.lua's grid_tick, wiring's buttons): the same list while nothing it reads changed.
+        local shape = not c.grid[key].body and self.can_shape() or false
+        local last = c.grid_last
+        if last and last.key == key and last.shape == shape then return last.list end
         local out = {}
         for _, m in ipairs(Slots.MENUS) do
             if m.id ~= 'head' then
-                local has = c.grid[key][m.id] or m.id == 'body' and self.can_shape()
+                local has = c.grid[key][m.id] or m.id == 'body' and shape
                 out[#out + 1] = {id = m.id, empty = not has}
             end
         end
+        c.grid_last = {key = key, shape = shape, list = out}
         return out
     end
     -- How many worn pieces Dress.plan leaves off her: a choice of another body all its pieces (a whole outfit one),
