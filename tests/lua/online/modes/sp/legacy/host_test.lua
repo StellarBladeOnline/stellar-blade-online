@@ -262,6 +262,22 @@ os.rename,os.execute=rename,execute
 assert(busy.loaded==true,'not loaded with a file open in SP\'s folder: '..tostring(busy.why))
 assert(made_again==0,'SP\'s folder made again while a file in it is open')
 
+-- h2. The platform picks the mkdir command, not the separator of the script path: a newer UE4SS gives that path with
+-- '/' on Windows too. cmd.exe gets the folder with '\' in double quotes. Nothing is made here (os.execute stubbed).
+local config=package.config
+local commands={}
+os.rename=function() return nil,'missing',2 end
+os.execute=function(c) commands[#commands+1]=c end
+for _,platform in ipairs({'\\\n;\n?\n!\n-\n','/\n;\n?\n!\n-\n'}) do
+    package.config=platform
+    local made=start('C:/Games/Mods/StellarBladeOnline')
+    assert(made.loaded==false and made.why:find('could not be made',1,true),tostring(made.why))
+end
+package.config,os.rename,os.execute=config,rename,execute
+assert(#commands==2 and commands[1]=='mkdir "C:\\Games\\Mods\\StellarBladeOnline\\SurvivalProtocol" 2>nul'
+    and commands[2]=="mkdir -p 'C:/Games/Mods/StellarBladeOnline/SurvivalProtocol'",
+    'mkdir commands: '..table.concat(commands,' | '))
+
 -- i. mods.txt saved with a UTF-8 BOM and RoguelikeMode : 1 on its first line: nothing loads.
 local bom_folder=mods('')
 write(bom_folder:gsub('StellarBladeOnline$','mods.txt'),'\239\187\191RoguelikeMode : 1\r\nKeybinds : 1\r\n')
@@ -533,7 +549,8 @@ write(start_old..SEP..'tachy.txt','1\n')
 local carried,carry_logs=start(start_folder)
 assert(carried.loaded==true,tostring(carried.why))
 assert(#carry_logs==2 and carry_logs[1]==('legacy: 1 of the player\'s files carried from '..start_old..' to '..start_sp)
-    and carry_logs[2]:find('loaded',1,true),'the carry is not logged once before the load: '..table.concat(carry_logs,' | '))
+    and carry_logs[2]:find('loaded',1,true),
+    'the carry is not logged once before the load: '..table.concat(carry_logs,' | '))
 assert(bytes(start_sp..SEP..'tachy.txt')=='1\n','tachy.txt not carried at the start')
 local again,again_logs=start(start_folder)
 assert(again.loaded==true and #again_logs==1,'carried at the second start: '..table.concat(again_logs,' | '))
