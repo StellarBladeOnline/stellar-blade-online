@@ -1,8 +1,8 @@
 # Survival Protocol assets
 
 `online/modes/sp` reads Survival Protocol (SP) assets from the game folder: four paks, the menu icons and the
-menu backgrounds. The audio, music and outfit paks are in this repository under `assets/sp/SB/` through Git LFS
-(`tools/install.py --assets` installs them). The condition pak, the icons and the backgrounds are not. Each release
+menu backgrounds. The four paks are in this repository under `assets/sp/SB/` through Git LFS
+(`tools/install.py --assets` installs them). The icons and the backgrounds are not. Each release
 carries all of them in one archive beside the mod's zip, `SBO-SP-Assets-<version>.7z`, on GitHub and on Nexus Mods.
 Its `SB/` folder has the game's own paths: unpacked into the Stellar Blade folder, every file lands where SBO reads it.
 
@@ -49,8 +49,8 @@ strings. It is made of 14 full SB tables, which must not ship as they are. SBO a
   `~mods\SurvivalProtocolConditions`. Without it every Survival Protocol run and raid refuses to start. The refusal
   names the missing files and goes to `UE4SS.log`
   (see [Survival Protocol](../../docs/online/modes/sp.md#sps-rows-and-its-condition-pak)).
-- The condition pak is not in git yet. It goes under `assets/sp/` with its line in `assets/manifest.json` only after a
-  game test passed and MotherSphere said yes. Until then the SP assets archive and `--sp-pak` carry it.
+- The condition pak is in git under `assets/sp/` with its lines in `assets/manifest.json`: the build that passed the
+  game test of 2026-12-06, which MotherSphere approved. `--assets`, the SP assets archive and `--sp-pak` install it.
 - An older `--sp-pak` installed a condition-only `RoguelikeMode_P` (its `.ucas` 253,514 bytes). `--sp-pak` backs it up
   and removes it when it installs `zSBO_SPConditions_P`. It does so only when all three files have the bytes it pins.
 - SP's own full `RoguelikeMode_P` (from SP's install, its `.ucas` several MB) stays where it is. SBO never moves or

@@ -119,6 +119,21 @@
     "size": 24009,
     "version": "2026.12.07.1"
   },
+  "sp/SB/Content/Paks/~mods/SurvivalProtocolConditions/zSBO_SPConditions_P.pak": {
+    "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
+    "size": 347,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Content/Paks/~mods/SurvivalProtocolConditions/zSBO_SPConditions_P.ucas": {
+    "sha256": "7f4299628b31f7283afb98b6d9f1c59476c0da1b2d05bc1f55cc39bafa018323",
+    "size": 253514,
+    "version": "2026.12.07.1"
+  },
+  "sp/SB/Content/Paks/~mods/SurvivalProtocolConditions/zSBO_SPConditions_P.utoc": {
+    "sha256": "4183f4f629013c81f4c2c633c4f8edc1b5a22229ac95860ee1001ca4cd64fd4b",
+    "size": 4395,
+    "version": "2026.12.07.1"
+  },
   "sp/SB/Content/Paks/~mods/SurvivalProtocolMusic/SurvivalProtocolMusic_P.pak": {
     "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
     "size": 347,

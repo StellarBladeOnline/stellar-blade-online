@@ -53,8 +53,8 @@ keys SP's old table changed keep the game's text.
 
 SP's condition pak `zSBO_SPConditions_P` holds only the 39 condition assets SP's effect rows load (`SP_MobAlive`,
 `SP_Phase_c02` and the like), no table. `tools/sp/conditions/build.py` takes them out of SP v0.1.8's pak and builds it
-into `build/sp-conditions`. It is not in git yet: it goes into `assets/` only after a game test passed and MotherSphere
-said yes. Until then the SP assets archive carries it. `tools/install.py --sp-pak <folder>` copies it into
+into `build/sp-conditions`. The build that passed the game test of 2026-12-06 is in `assets/sp/`.
+`tools/install.py --assets` and the SP assets archive carry it. `tools/install.py --sp-pak <folder>` copies it into
 `SB\Content\Paks\~mods\SurvivalProtocolConditions`, each file checked against the sha256 the installer pins. The same
 step backs up and removes the condition-only `RoguelikeMode_P` an older `--sp-pak` put in `~mods`. Any other
 `RoguelikeMode_P` stays: the installer says to set it aside.
