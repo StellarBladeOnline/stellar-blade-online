@@ -198,6 +198,7 @@ local function make(w, real, opts)
     function B.focus(id) B.focuses[#B.focuses + 1] = id end
     function B.forget() B.forgets = B.forgets + 1 end
     function B.stop() B.stops = B.stops + 1 end
+    function B.title(t) B.titled = t end -- The grid's title copy (closet/equip/buttons.lua title).
     -- The region list: R.opens the regions opened, R.sel the row under its cursor.
     local R = {opens = {}, closes = 0, up = false, ticks = 0, stops = 0, forgets = 0}
     function R.open(id, rows, _, into, at, label, sub, mix)
@@ -401,7 +402,6 @@ local function make(w, real, opts)
         lap = opts and opts.lap,
         hints = ps_read(s, opts and opts.hints or {show = function(l) s.hint_line = l end, stop = NOOP,
             hovered = function() return s.hint_hover end}), pad_device = function() return s.pad_dev end,
-        azerty = function() return s.azerty end,
         -- The Earring list's custom rows: s.ear_ids (the CNS earrings installed), none by default.
         custom_rows = function(kind)
             if kind ~= 'earring' then return {row('custom:x'), row('custom:y')} end
@@ -448,7 +448,7 @@ local function make(w, real, opts)
             return n
         end,
         nav_drop = function() s.drops = (s.drops or 0) + 1; s.up, s.down, s.clicks = 0, 0, 0 end})
-    s.W, s.K, s.pm, s.R, s.L, s.S, s.D = W, K, pm, R, L, S, D
+    s.W, s.K, s.pm, s.R, s.L, s.S, s.D, s.B = W, K, pm, R, L, S, D, B
     return p, s, L, S, ST, B, R
 end
 -- The last sub-page opened: {'open_outfit', fit, look}, ...
@@ -524,13 +524,18 @@ local function with_more(f)
     Fits.PACKS = packs
     if not good then error(why, 0) end
 end
--- Body first (Schizo 6 Dec 2026): Select on the Mix and Match body list's row id (default No base body).
-local function pick(p, R, id)
-    for _, r in ipairs(R.rows) do if r.id == (id or 'none:BaseBody') then R.sel = r end end
-    p.pad('select')
+-- Region grid (Schizo 7 Dec 2026): Select on the Mix and Match grid's tile id (the grid showing).
+local function grid_to(p, s, id) s.B.focus_id = id; return p.pad('select') end
+-- Every grid region filled (page_model.grid), for checks on a region's list alone.
+local function all_fit(s)
+    s.pm.grid = function()
+        local out = {}
+        for i, id in ipairs({'base', 'torso', 'hips', 'intimate', 'arms', 'legs', 'body'}) do
+            out[i] = {id = id, empty = false}
+        end
+        return out
+    end
 end
--- The first part region (page_model.regions without Base Body).
-local function first_part(s) for _, r in ipairs(s.pm.regions()) do if r ~= 'base' then return r end end end
 -- f with base bodies of two families (horsen: h1 its Primary and h0; muse: m), a Chest top for each family (ht, mt)
 -- and gloves gl for any body.
 local function with_bodies(f)
@@ -1370,49 +1375,115 @@ return run('page', {
         p.tick()
         eq(s.W.inven.vis, 4) eq(p.pad('back'), true) eq(s.W.inven.vis, 1)
     end,
-    -- Schizo 6 Dec 2026 (body first): the Body tile (id mix) opens the Mix and Match page on its body list (Base
-    -- Body) at every open, a visit to a part region before or not; its title names Mix and Match (R.mix).
-    the_mix_tile_opens_on_the_body_list = function()
+    -- Schizo 7 Dec 2026 (region grid): the Body tile (id mix) opens the Mix and Match grid, no list: SB's list frame
+    -- hidden, our tiles the grid's (showing_grid, read by wiring's grid callback), the focus on Base Body with no
+    -- base body worn.
+    the_mix_tile_opens_the_grid = function()
         with_more(function()
             local p, s, _, _, _, B, R = on_button({}, 'mix')
+            eq(p.showing_grid(), false)
             eq(p.pad('select'), true)
-            same(R.opens, {'base'}) eq(R.sub, nil, 'a flat region') eq(R.mix, true, 'the title names Mix and Match')
-            same(ids_of(R.rows), ids_of(s.pm.region_rows('base')))
-            eq(s.W.inven.vis, 4)
-            pick(p, R) eq(R.opens[#R.opens], 'torso', 'No base body: on to the part regions')
-            p.forget() eq(R.up, false, 'the page dropped on Torso')
-            B.focus_id = 'mix'; p.tick()
-            p.pad('select') eq(R.opens[#R.opens], 'base', 'after a visit to Torso: the body list again')
-            eq(R.sub, nil)
+            same(R.opens, {}, 'no list') eq(p.showing_grid(), true) eq(p.showing(), true)
+            eq(s.W.inven.vis, HIDDEN, "SB's list frame hidden")
+            eq(#s.pm.grid(), 7) eq(held(s), 1)
+            eq(B.focuses[#B.focuses], 'base', 'no base body worn: Base Body focused')
+            eq(B.titled, T.en.closet.equip.grid_title, 'no tile focused: the grid title')
+            B.focus_id = 'torso'; s.now = s.now + 1; p.tick()
+            eq(B.titled, T.en.closet.tabs.torso, 'the focused region named')
+            s.W.inven.vis = 4; s.now = s.now + 1; p.tick() -- SB's refill showed its list frame.
+            eq(s.W.inven.vis, HIDDEN, 'hidden again')
+            eq(has_hint(s, 'select'), true, 'Select and Back hints') eq(has_hint(s, 'back'), true)
+            s.now = s.now + 1; s.hint_hover = 'back'; eq(p.click('left'), true); s.hint_hover = nil
+            eq(p.showing(), false, 'a click on Back closes the grid')
         end)
     end,
-    -- Schizo 6 Dec 2026 (body first): LT and RT (sub_left, sub_right; Z and C) step only the part regions
-    -- (page_model.regions without Base Body) and wrap; each opens on its first subcategory, a flat region on none. On
-    -- the body list they step nothing and no Region hint shows. LB and RB are SB's top tabs: the page answers false.
-    triggers_step_only_part_regions = function()
+    -- Select on a grid tile opens its region list; back is the grid again on that tile; back again closes the page.
+    grid_select_opens_the_region_and_back_returns = function()
         with_more(function()
-            local p, s, _, _, _, _, R = on_button({}, 'mix')
-            same(s.pm.regions(), {'base', 'torso', 'arms', 'body'})
+            local p, s, _, _, _, B, R = on_button({}, 'mix')
             p.pad('select')
-            local function at() return R.opens[#R.opens], R.sub end
-            same({at()}, {'base'})
+            B.focus_id = 'torso'; eq(p.pad('select'), true)
+            eq(R.opens[#R.opens], 'torso') eq(R.up, true) eq(p.showing_grid(), false) eq(s.W.inven.vis, 4)
+            eq(p.pad('back'), true)
+            eq(R.up, false) eq(p.showing_grid(), true) eq(B.focuses[#B.focuses], 'torso') eq(s.W.inven.vis, HIDDEN)
+            eq(p.pad('back'), true)
+            eq(p.showing(), false) eq(p.showing_grid(), false) eq(s.W.inven.vis, 1, "SB's visibility back")
+            eq(B.focuses[#B.focuses], 'mix', 'the Body tile focused again')
+        end)
+    end,
+    -- Review Focus 1 and 3: a region with nothing for her body stays greyed on the grid: Select, a click open
+    -- nothing and the title says so.
+    an_empty_region_does_not_open = function()
+        with_more(function()
+            local p, s, _, _, _, B, R = on_button({}, 'mix')
+            p.pad('select')
+            local hips
+            for _, g in ipairs(s.pm.grid()) do if g.id == 'hips' then hips = g end end
+            eq(hips.empty, true, 'nothing on hips')
+            B.focus_id = 'hips'; eq(p.pad('select'), true)
+            same(R.opens, {}) eq(p.showing_grid(), true)
+            ok(B.titled:find(T.en.closet.equip.nothing_fits, 1, true), 'the title says why: ' .. tostring(B.titled))
+            s.now = s.now + 1
+            B.focus_id, B.hover_id = nil, 'hips'; eq(p.click('left'), true)
+            same(R.opens, {}, 'a click opens nothing') eq(p.showing_grid(), true)
+            B.hover_id = 'torso'; eq(p.click('left'), true) eq(R.opens[#R.opens], 'torso', 'a click on a filled tile')
+        end)
+    end,
+    -- Schizo 7 Dec 2026 (region grid): LT and RT (Z), C and the old Region hint step no region; C is the camera's.
+    triggers_and_c_no_longer_step_regions = function()
+        with_more(function()
+            local c = fake_cam()
+            local p, s, _, _, _, B, R = on_button({}, 'mix', {cam = c})
+            p.pad('select')
+            B.focus_id = 'torso'; p.pad('select')
             local n = #R.opens
-            eq(p.pad('sub_right'), true) eq(p.pad('sub_left'), true) eq(p.key('sub_left'), true)
-            eq(p.key('cam_mode'), true)
-            eq(#R.opens, n, 'no step from the body list') same({at()}, {'base'})
-            s.now = s.now + 1; p.tick() eq(has_hint(s, 'tab'), false, 'no Region hint on the body list')
-            pick(p, R) same({at()}, {'torso', 'clothing'})
-            s.now = s.now + 1; p.tick() eq(has_hint(s, 'tab'), true, 'the Region hint on a part region')
-            same(ids_of(R.rows), ids_of(s.pm.region_rows('torso', 'clothing')), 'the sub filter')
-            eq(p.key('cam_mode'), true) same({at()}, {'arms'}) eq(R.sub, nil, 'C: a flat region')
-            p.pad('sub_right') same({at()}, {'body', 'shape'})
-            p.pad('sub_right') same({at()}, {'torso', 'clothing'}, 'wraps to the first part region, never Base Body')
-            p.key('sub_left') same({at()}, {'body', 'shape'}, 'Z: back to the last')
-            n = #R.opens
+            eq(p.pad('sub_left'), true) eq(p.pad('sub_right'), true) eq(p.key('sub_left'), true)
+            eq(#R.opens, n, 'no region step') eq(R.opens[n], 'torso')
+            p.key('cam_mode') eq(#R.opens, n, 'C: no region step') eq(c.toggles, 1, 'C: the camera mode')
+            p.key('cam_mode')
+            s.now = s.now + 1; p.tick() eq(has_hint(s, 'tab'), false, 'no Region hint')
+            s.hint_hover = 'tab'; p.click('left'); s.hint_hover = nil
+            eq(#R.opens, n, 'no Region hint click')
             eq(p.pad('tab_left'), false, "LB is SB's") eq(p.pad('tab_right'), false, "RB is SB's")
-            eq(#R.opens, n, 'LB and RB step nothing')
-            eq(p.showing(), true) eq(R.up, true)
-            eq(count(s.logs, 'equip: Mix and Match on body / shape'), 2, 'each step logged')
+        end)
+    end,
+    -- D-pad Right (and the Right arrow) steps the region's tabs on its list; on the grid it moves our tiles' focus
+    -- (UMG) and steps nothing; no Category hint on the grid.
+    dpad_steps_tabs_on_a_list_not_on_the_grid = function()
+        with_more(function()
+            local p, s, _, _, _, B, R = on_button({}, 'mix')
+            s.pm.subs = function(id) return id == 'torso' and {'clothing', 'piercings'} or {} end
+            p.pad('select')
+            s.held = 0; p.tick() s.held = 3; p.tick() s.held = 0; p.tick()
+            eq(p.key('right'), true)
+            same(R.opens, {}, 'the grid: nothing opened') eq(p.showing_grid(), true) eq(#s.opens, 0)
+            s.now = s.now + 1; p.tick() eq(has_hint(s, 'sub'), false, 'no Category hint on the grid')
+            B.focus_id = 'torso'; p.pad('select')
+            eq(R.sub, 'clothing')
+            s.held = 3; p.tick() s.held = 0; p.tick() eq(R.sub, 'piercings', 'D-pad Right: the next tab')
+            eq(p.key('right'), true) eq(R.sub, 'clothing', 'the Right arrow wraps')
+            s.now = s.now + 1; p.tick() eq(has_hint(s, 'sub'), true, 'the Category hint on the list')
+        end)
+    end,
+    -- Base Body: a body's Select wears it and stays on the list; a body that leaves worn parts off says how many in
+    -- the list's title area (region_label).
+    a_body_pick_stays_on_base_body_and_says_what_was_hidden = function()
+        with_bodies(function()
+            local p, s, _, _, _, B, R = on_button({}, 'mix')
+            p.pad('select')
+            B.focus_id = 'base'; p.pad('select') eq(R.opens[#R.opens], 'base')
+            local n = #R.opens
+            s.D.plan = function() return {unmatched = {{fit = 'mt', why = 'Chest needs body horsen'}}} end
+            for _, r in ipairs(R.rows) do if r.id == 'BaseBody:h1' then R.sel = r end end
+            p.pad('select')
+            eq(s.worn[#s.worn].fit, 'h1', 'worn') eq(R.opens[#R.opens], 'base', 'stays on Base Body')
+            ok(#R.opens > n, 'the list again') eq(R.label, T.en.closet.equip.hidden_one)
+            s.D.plan = function()
+                return {unmatched = {{fit = 'a', why = 'Chest needs body x'}, {fit = 'b', why = 'Gloves needs body x'}}}
+            end
+            p.pad('select') eq(R.label, T.en.closet.equip.hidden:format(2))
+            s.D.plan = nil
+            p.pad('select') ok(R.label ~= T.en.closet.equip.hidden:format(2), 'nothing hidden: no line')
         end)
     end,
     -- Game check of 6 Dec 2026: the Head tile looked selected on Mix and Match. Our tiles' hover and focus are logged
@@ -1422,11 +1493,11 @@ return run('page', {
             local p, s, _, _, _, B, R = on_button({}, 'mix')
             B.info = function() return 'mix copy 1/0, button 0' end
             local line = 'equip: our tiles on Mix and Match: mix copy 1/0, button 0'
-            p.pad('select') pick(p, R)
-            p.pad('sub_right') p.pad('sub_right')
+            p.pad('select') grid_to(p, s, 'torso')
+            p.pad('back') grid_to(p, s, 'arms')
             p.forget() B.focus_id = 'mix'; p.tick()
-            p.pad('select') pick(p, R) p.pad('sub_right')
-            eq(count(s.logs, line), 2, 'one line a page open, one a region switch, over two opens and four switches')
+            p.pad('select') grid_to(p, s, 'torso')
+            eq(count(s.logs, line), 2, 'one line a page open, one a region switch, over two opens and three switches')
             local at = {}
             for i, l in ipairs(s.logs) do if l == line then at[#at + 1] = i end end
             local first_switch
@@ -1445,9 +1516,9 @@ return run('page', {
             with_more(function()
                 local p, s, _, _, _, B, R = on_button({}, 'mix')
                 B.info = c[1]
-                eq(p.pad('select'), true) eq(R.opens[#R.opens], 'base', 'the page opened')
-                pick(p, R) eq(R.opens[#R.opens], 'torso')
-                p.pad('sub_right') eq(R.opens[#R.opens], 'arms', 'the switch ran')
+                eq(p.pad('select'), true) eq(p.showing_grid(), true, 'the page opened')
+                grid_to(p, s, 'torso') eq(R.opens[#R.opens], 'torso')
+                p.pad('back') grid_to(p, s, 'arms') eq(R.opens[#R.opens], 'arms', 'the switch ran')
                 local n = 0
                 for _, l in ipairs(s.logs) do
                     if l:find('equip: our tiles on Mix and Match: ' .. c[2], 1, true) then n = n + 1 end
@@ -1461,11 +1532,11 @@ return run('page', {
     dpad_steps_the_category = function() with_more(function()
         local c = fake_cam()
         local p, s, _, _, _, _, R = on_button({}, 'mix', {cam = c})
-        p.pad('select') pick(p, R)
+        p.pad('select') grid_to(p, s, 'torso')
         eq(R.opens[#R.opens], 'torso') eq(R.sub, 'clothing')
-        s.held = 0; p.tick() eq(c.view, 'turn', 'LT and RT step the region here: the camera turns only')
+        s.held = 0; p.tick() eq(c.view, 'turn', 'the camera turns only')
         s.pm.subs = function(id) return id == 'torso' and {'clothing', 'tattoos'} or {} end
-        p.pad('sub_left') p.pad('sub_right') -- The region again: its subs read again.
+        p.pad('back') grid_to(p, s, 'torso') -- The region again: its subs read again.
         s.held = 3; p.tick() eq(R.sub, 'tattoos') eq(R.opens[#R.opens], 'torso')
         same(ids_of(R.rows), ids_of(s.pm.region_rows('torso', 'tattoos')), 'the Tattoos rows')
         p.tick() eq(R.sub, 'tattoos', 'held: one step')
@@ -1476,8 +1547,8 @@ return run('page', {
         eq(p.key('right'), true) eq(R.sub, 'clothing', 'the Right arrow')
         eq(p.key('left'), true) eq(R.sub, 'tattoos', 'the Left arrow')
         eq(#s.opens, 0, 'no Colour page from the arrows')
-        -- Their hints (pad: L2 R2, D-pad Left Right; keys: Z C, the arrows), each a click to the next. On keys each
-        -- key is SB's key icon (key=), one a hint: Schizo's screenshot showed blank white circles for words.
+        -- Its hint (pad: D-pad Left Right; keys: the arrows), a click to the next. On keys each key is SB's key icon
+        -- (key=), one a hint: Schizo's screenshot showed blank white circles for words.
         local function hints(id)
             local out = {}
             for _, x in ipairs(s.hint_line or {}) do if x.id == id then out[#out + 1] = x end end
@@ -1485,7 +1556,7 @@ return run('page', {
         end
         local function hint(id) return hints(id)[1] end
         s.pad_dev = true; p.tick()
-        eq(#hints('tab'), 1) eq(hint('tab')[2], 'UI_LeftTrigger') eq(hint('tab')[3], 'UI_RightTrigger')
+        eq(#hints('tab'), 0, 'no Region hint')
         eq(#hints('sub'), 1) eq(hint('sub')[2], 'UI_DPad_Left') eq(hint('sub')[3], 'UI_DPad_Right')
         s.pad_dev = false; p.tick()
         -- Review of task 9b: both keys on one hint (key, key2), so a long line never splits the pair across rows.
@@ -1495,17 +1566,12 @@ return run('page', {
             eq(x[2], 'None', id)
             return tostring(x.key) .. ' ' .. tostring(x.key2) .. '=' .. x[1]
         end
-        eq(keyed('tab'), 'Z C=Region') eq(keyed('sub'), 'Left Right=Category')
-        -- Review of b4548f6d6: main/keys.lua binds W for Z on AZERTY; the hint names the bound key.
-        s.azerty = true; s.now = s.now + 1; p.tick() eq(keyed('tab'), 'W C=Region', 'AZERTY')
-        s.azerty = nil; s.now = s.now + 1; p.tick() eq(keyed('tab'), 'Z C=Region')
+        eq(keyed('sub'), 'Left Right=Category')
         local preload = {}
         for _, k in ipairs(require('closet.equip.hints').KEYS) do preload[k] = true end
         for _, k in ipairs({'Z', 'C', 'Left', 'Right'}) do ok(preload[k], k .. ' preloaded') end
         s.now = s.now + 1
         s.hint_hover = 'sub'; eq(p.click('left'), true) eq(R.sub, 'clothing', 'a click on the category hint')
-        s.now = s.now + 1
-        s.hint_hover = 'tab'; eq(p.click('left'), true) eq(R.opens[#R.opens], 'arms', 'a click on the region hint')
         s.hint_hover = nil
     end) end,
     -- In the camera mode (L3 or C) LT is the pan modifier and the D-pad steps the light: the region and the sub stay,
@@ -1513,7 +1579,7 @@ return run('page', {
     camera_mode_keeps_region_and_sub = function() with_more(function()
         local c = fake_cam()
         local p, s, _, _, _, _, R = on_button({}, 'mix', {cam = c})
-        p.pad('select') pick(p, R) p.pad('sub_left')
+        p.pad('select') grid_to(p, s, 'body')
         eq(R.opens[#R.opens], 'body') eq(R.sub, 'shape')
         c.on = true; s.held = 0; p.tick() -- L3: the camera mode.
         local function steps()
@@ -1527,27 +1593,27 @@ return run('page', {
         eq(R.opens[#R.opens], 'body') eq(R.sub, 'shape') eq(#R.opens, n, 'nothing opened again')
         eq(steps(), logged, 'no step logged')
     end) end,
-    -- A flat region (Arms): the D-pad and the arrows step nothing and open nothing; no Category hint. LT and RT still
-    -- step the region, and the camera turns only (no trigger zoom).
+    -- A flat region (Arms): the D-pad and the arrows step nothing and open nothing; no Category hint. The camera turns
+    -- only (no trigger zoom).
     a_region_without_subs_ignores_the_dpad = function()
         with_more(function()
             local c = fake_cam()
             local p, s, _, _, _, _, R = on_button({}, 'mix', {cam = c})
-            p.pad('select') pick(p, R) p.pad('sub_left') p.pad('sub_left')
+            p.pad('select') grid_to(p, s, 'arms')
             eq(R.opens[#R.opens], 'arms') eq(R.sub, nil)
             local n = #R.opens
             s.held = 0; p.tick() s.held = 3; p.tick() s.held = 0; p.tick()
             eq(p.key('right'), true) eq(p.key('left'), true)
             eq(#R.opens, n, 'nothing opened again') eq(R.sub, nil) eq(#s.opens, 0, 'no Colour page')
             eq(c.view, 'turn', 'no trigger zoom on a flat region either')
-            eq(has_hint(s, 'tab'), true, 'the region hint') eq(has_hint(s, 'sub'), false, 'no sub hint')
+            eq(has_hint(s, 'tab'), false, 'no region hint') eq(has_hint(s, 'sub'), false, 'no sub hint')
         end)
     end,
     -- Square (pad_bits 1, a press edge; X on keys) is Colour & options on the Mix and Match page, as its hint names.
     square_opens_colour_on_the_mix_page = function()
         with_more(function()
             local p, s, _, _, _, _, R = on_button({}, 'mix')
-            p.pad('select') pick(p, R)
+            p.pad('select') grid_to(p, s, 'torso')
             eq(R.opens[#R.opens], 'torso')
             R.sel = {id = 'Chest:c', slot = 'Chest', fit = 'c'}
             local function hint(id) for _, x in ipairs(s.hint_line or {}) do if x.id == id then return x end end end
@@ -1561,11 +1627,11 @@ return run('page', {
             eq(p.key('colour'), true) eq(opened(s)[1], 'open_outfit', 'X') eq(#s.opens, 2)
         end)
     end,
-    -- Back from a piece's Colour & options page: the same part region, sub and row again, not the body list.
+    -- Back from a piece's Colour & options page: the same part region, sub and row again, not the grid.
     back_from_colour_over_a_part_region_returns_to_it = function()
         with_more(function()
             local p, s, _, _, _, _, R = on_button({}, 'mix')
-            p.pad('select') pick(p, R)
+            p.pad('select') grid_to(p, s, 'torso')
             eq(R.opens[#R.opens], 'torso') eq(R.sub, 'clothing')
             R.sel = {id = 'Chest:c', slot = 'Chest', fit = 'c'}
             eq(p.key('colour'), true) eq(opened(s)[1], 'open_outfit') eq(R.up, false)
@@ -1574,47 +1640,19 @@ return run('page', {
             same(ids_of(R.rows), ids_of(s.pm.region_rows('torso', 'clothing')))
         end)
     end,
-    -- Schizo 6 Dec 2026 (body first): back from a part region is the body list on the worn body's row (No base
-    -- body with none); back from the body list closes the page, the focus on the Mix and Match tile.
-    back_from_a_region_goes_to_the_body_list = function()
-        with_bodies(function()
-            local p, s, _, _, _, B, R = on_button({}, 'mix')
-            p.pad('select') pick(p, R, 'BaseBody:m') eq(R.opens[#R.opens], 'torso')
-            eq(p.pad('back'), true) eq(R.up, true) eq(R.opens[#R.opens], 'base', 'the body list')
-            eq(R.sub, nil) eq(R.at, 'BaseBody:m', 'on the worn body')
-            same(ids_of(R.rows), ids_of(s.pm.region_rows('base')))
-            eq(p.pad('back'), true) eq(R.up, false, 'the page closed') same(B.focuses, {'mix'})
-            B.focus_id = 'mix'; p.tick()
-            p.pad('select') pick(p, R) eq(R.opens[#R.opens], 'arms', 'No base body: its part region')
-            p.key('back') eq(R.opens[#R.opens], 'base') eq(R.at, 'none:BaseBody', 'on No base body')
-        end)
-    end,
-    -- Schizo 6 Dec 2026 (body first): Select on a body row of one base body wears it and moves on to the first part
-    -- region, on its worn row; a body of another skeleton too (Schizo 7 Dec 2026: no family list); No base body too.
-    a_body_select_moves_to_the_first_part_region = function()
-        with_bodies(function()
-            local p, s, _, _, _, _, R = on_button({}, 'mix')
-            p.pad('select')
-            pick(p, R, 'BaseBody:m') eq(s.worn[#s.worn].fit, 'm')
-            eq(R.opens[#R.opens], 'torso', 'the first part region') eq(R.opens[#R.opens], first_part(s))
-            local worn_row = nil
-            for _, r in ipairs(R.rows) do if r.worn and not worn_row then worn_row = r.id end end
-            ok(worn_row ~= nil, 'a worn row') eq(R.at, worn_row, 'on the worn row')
-            p.pad('back')
-            pick(p, R, 'BaseBody:h0') eq(s.worn[#s.worn].fit, 'h0') eq(R.opens[#R.opens], 'torso', 'another skeleton: on')
-            p.pad('back')
-            pick(p, R) eq(R.opens[#R.opens], 'arms', 'No base body: on to its first part region')
-        end)
-    end,
     -- Review Focus 1: a refused wear (closet.wear false) stays on the body list; a wear that waits for its assets
-    -- (pace.cold) stays there until the waiting Select wears, then moves on.
+    -- (pace.cold) stays there until the waiting Select wears, and after it.
     a_refused_or_waiting_body_wear_stays_on_the_body_list = function()
         with_bodies(function()
             local p, s, _, _, ST, _, R = on_button({}, 'mix')
-            p.pad('select')
+            local function pick(id)
+                for _, r in ipairs(R.rows) do if r.id == id then R.sel = r end end
+                p.pad('select')
+            end
+            p.pad('select') grid_to(p, s, 'base')
             local wear = s.D.wear
             s.D.wear = function() return false, 'busy' end
-            pick(p, R, 'BaseBody:m') eq(R.opens[#R.opens], 'base', 'refused: the body list') eq(R.up, true)
+            pick('BaseBody:m') eq(R.opens[#R.opens], 'base', 'refused: the body list') eq(R.up, true)
             s.D.wear = wear
             EquipPage.TICK = 0.1
             local good, why = pcall(function()
@@ -1623,31 +1661,14 @@ return run('page', {
                 function ST.warmed(fit) return mem[fit] == true end
                 local wears = #s.wears
                 s.now = 1
-                pick(p, R, 'BaseBody:m') eq(#s.wears, wears, 'its assets not in: no wear yet')
+                pick('BaseBody:m') eq(#s.wears, wears, 'its assets not in: no wear yet')
                 eq(R.opens[#R.opens], 'base', 'waiting: the body list')
                 for i = 1, 6 do s.now = 1 + i / 100; p.tick() end
                 eq(#s.wears, wears + 1, 'worn at a later pass') eq(s.D.choices()[1].fit, 'm')
-                eq(R.opens[#R.opens], 'torso', 'then on to the part regions')
+                eq(R.opens[#R.opens], 'base', 'then still the body list') eq(R.up, true)
             end)
             EquipPage.TICK = 0
             if not good then error(why, 0) end
-        end)
-    end,
-    -- Review of task 2: the worn body not listed (nothing to mix): back from a part region opens the body list on a
-    -- listed row (the list's first), never on the missing row.
-    back_to_an_unlisted_worn_family_lands_on_a_listed_row = function()
-        with_bodies(function()
-            local p, s, _, _, _, _, R = on_button({}, 'mix')
-            p.pad('select') pick(p, R, 'BaseBody:m') eq(R.opens[#R.opens], 'torso')
-            local rows = s.pm.region_rows
-            s.pm.region_rows = function(id, sub)
-                local out = {}
-                for _, r in ipairs(rows(id, sub)) do if r.id ~= 'BaseBody:m' then out[#out + 1] = r end end
-                return out
-            end
-            p.pad('back') eq(R.opens[#R.opens], 'base') eq(R.up, true)
-            eq(R.at, nil, 'no missing row: the list opens on its first') eq(count(s.logs, 'equip: tick:'), 0)
-            s.pm.region_rows = rows
         end)
     end,
     -- Schizo 5 Dec 2026: head pieces fit any body, so the Head tile opens the Head page again, outside Mix and Match:
@@ -1672,28 +1693,26 @@ return run('page', {
         eq(p.pad('back'), true) eq(R.up, false) same(B.focuses, {'head'}, 'the focus back on the Head tile')
         same(c.frames, {true, false}, 'back takes the framing off')
     end,
-    -- Schizo 5 Dec 2026: the Body page (Mix and Match) opens on Base Body; its part regions step with LT and RT, each
-    -- framed (cam.frame(region)); back from a region frames the body list, back from it takes the framing off.
-    the_body_page_opens_on_base_body = function()
+    -- Schizo 7 Dec 2026 (region grid): the grid frames her whole body (cam.frame('base')), each region's list its
+    -- region (cam.frame(region)); back from a list frames the grid again, back from the grid takes the framing off.
+    the_body_page_frames_the_grid_and_each_region = function()
         local c = fake_cam()
         c.frames = {}
         function c.frame(on) c.frames[#c.frames + 1] = on end
         local p, s, _, _, _, B, R = on_button({}, 'mix', {cam = c})
-        s.pm.regions = function() return {'base', 'torso', 'legs'} end
+        all_fit(s)
         s.pm.subs = function(id) return id == 'torso' and {'clothing', 'piercings'} or {} end
-        p.pad('select') eq(R.opens[#R.opens], 'base', 'the first open: Base Body') same(c.frames, {'base'})
+        p.pad('select') eq(p.showing_grid(), true) same(c.frames, {'base'})
+        grid_to(p, s, 'torso') eq(R.opens[#R.opens], 'torso') eq(R.sub, 'clothing', 'its first category')
         eq(R.mix, true, 'the Body page')
-        pick(p, R) eq(R.opens[#R.opens], 'torso', 'a body picked: Torso') eq(R.sub, 'clothing', 'its first category')
         s.held = 0; p.tick() s.held = 3; p.tick() s.held = 0; p.tick() eq(R.sub, 'piercings', 'D-pad Right')
-        eq(has_hint(s, 'tab'), true, 'the Region hint')
-        p.pad('sub_left') eq(R.opens[#R.opens], 'legs', 'LT wraps to the last part region')
-        p.pad('sub_right') eq(R.opens[#R.opens], 'torso') eq(R.sub, 'clothing')
-        same(c.frames, {'base', 'torso', 'legs', 'torso'})
-        eq(p.pad('back'), true) eq(R.opens[#R.opens], 'base', 'back: the body list') eq(c.frames[#c.frames], 'base')
-        eq(p.pad('back'), true) eq(R.up, false) same(B.focuses, {'mix'}, 'the focus back on the Body tile')
+        p.pad('back') grid_to(p, s, 'legs') eq(R.opens[#R.opens], 'legs')
+        same(c.frames, {'base', 'torso', 'base', 'legs'})
+        eq(p.pad('back'), true) eq(p.showing_grid(), true) eq(c.frames[#c.frames], 'base')
+        eq(p.pad('back'), true) eq(p.showing(), false) eq(B.focuses[#B.focuses], 'mix', 'the Body tile focused')
         eq(c.frames[#c.frames], false, 'back takes the framing off')
         B.focus_id = 'mix'; p.tick()
-        p.pad('select') eq(R.opens[#R.opens], 'base', 'again on the body list')
+        p.pad('select') eq(p.showing_grid(), true, 'again the grid')
     end,
     -- A page with no weapon module (o.weapon) opens nothing on the Weapons tile: its select is still ours, so SB's
     -- Confirm does not open its Nano Suit list on our copy; one log line.
@@ -1838,24 +1857,11 @@ return run('page', {
         eq(sword.SkeletalMesh.path, BLOOD, 'Blood Edge back on the studio')
         eq(SW.worn(), 'weapon:stock')
     end,
-    -- Review of task 2 and Review Focus 2: no base body with anything to mix drops Base Body from page_model.regions;
-    -- the Body tile still opens the body list (No base body is always listed). With no part region a body's Select
-    -- wears it and stays on the body list, said in one log line.
-    with_no_part_region_a_body_pick_stays_on_the_body_list = function()
+    -- Review of b4548f6d6: under the Favorites sort a category step went on to empty lists. It goes to the next
+    -- category with a favourite; with none, the same one. Base Body with no favourite body: the Default sort.
+    favourites_steps_skip_empty_categories = function()
         local p, s, _, _, _, _, R = on_button({}, 'mix')
-        s.pm.regions = function() return {} end
-        eq(p.pad('select'), true) same(R.opens, {'base'}, 'the body list opens') eq(R.up, true)
-        eq(R.rows[1].id, 'none:BaseBody', 'No base body listed')
-        local offs = s.offs
-        pick(p, R) eq(s.offs, offs + 1, 'worn') same(R.opens, {'base'}, 'stays on the body list') eq(R.up, true)
-        eq(count(s.logs, 'equip: Mix and Match: no part region with pieces for this body'), 1, 'one log line')
-    end,
-    -- Review of b4548f6d6: under the Favorites sort a region step went on to empty lists. It goes to the next part
-    -- region and category with a favourite, never Base Body (Review Focus 4: its favourite body counts not); with
-    -- none, back to the Default sort. Back to the body list with no favourite body there: the Default sort.
-    favourites_steps_skip_base = function()
-        local p, s, _, _, _, _, R = on_button({}, 'mix')
-        s.pm.regions = function() return {'base', 'torso', 'legs', 'arms'} end
+        all_fit(s)
         s.pm.subs = function(id) return id == 'torso' and {'clothing', 'piercings'} or {} end
         local rows = s.pm.region_rows
         s.pm.region_rows = function(id, sub)
@@ -1870,14 +1876,14 @@ return run('page', {
             return out
         end
         s.favs.f, s.favs.g = true, true
-        p.pad('select') eq(R.opens[#R.opens], 'base')
-        pick(p, R) eq(R.opens[#R.opens], 'torso') eq(R.sub, 'clothing')
+        p.pad('select') grid_to(p, s, 'torso') eq(R.opens[#R.opens], 'torso') eq(R.sub, 'clothing')
         p.key('refresh') -- F: the Favorites sort.
-        p.pad('sub_right') eq(R.opens[#R.opens], 'torso', 'the next part region with a favourite, not Base Body')
-        eq(R.sub, 'piercings', 'on its category with one') eq(#R.rows, 1, 'the favourite alone')
-        p.pad('sub_right') eq(R.opens[#R.opens], 'torso', 'none elsewhere: the same one again')
+        p.key('right') eq(R.opens[#R.opens], 'torso')
+        eq(R.sub, 'piercings', 'on the category with one') eq(#R.rows, 1, 'the favourite alone')
+        p.key('right') eq(R.sub, 'piercings', 'none elsewhere: the same one again')
         s.favs.g = nil
-        p.pad('back') eq(R.opens[#R.opens], 'base') eq(#R.rows, 2, 'no favourite body: the Default sort')
+        p.pad('back') grid_to(p, s, 'base') eq(R.opens[#R.opens], 'base')
+        eq(#R.rows, 2, 'no favourite body: the Default sort')
         s.pm.region_rows = rows
     end,
     -- Review of task 9b: on Base Body a base body row opens the Shape page (the base body's Skin and Shape) by Square,
@@ -1887,7 +1893,8 @@ return run('page', {
         with_more(function()
             for _, how in ipairs({'square', 'x', 'dpad', 'key', 'hint'}) do
                 local p, s, _, _, _, _, R = on_button({}, 'mix')
-                p.pad('select') eq(R.opens[#R.opens], 'base', how)
+                all_fit(s)
+                p.pad('select') grid_to(p, s, 'base') eq(R.opens[#R.opens], 'base', how)
                 s.now = s.now + 1; p.tick() -- The page's first hints wait their frame.
                 R.sel = {id = 'BaseBody:sk', slot = 'BaseBody', fit = 'sk'} -- A base body (a base body) piece.
                 s.now = s.now + 1; p.tick()
@@ -1911,7 +1918,8 @@ return run('page', {
         for _, how in ipairs({'x', 'dpad', 'key'}) do
             local p, s, _, _, _, _, R = on_button({}, 'mix')
             s.shape_rows = {}
-            p.pad('select') eq(R.opens[#R.opens], 'base', how)
+            all_fit(s)
+            p.pad('select') grid_to(p, s, 'base') eq(R.opens[#R.opens], 'base', how)
             s.now = s.now + 1; p.tick()
             R.sel = {id = 'BaseBody:sk', slot = 'BaseBody', fit = 'sk'}
             s.now = s.now + 1; p.tick()
@@ -1924,7 +1932,7 @@ return run('page', {
         end
     end,
     -- Schizo 7 Dec 2026 (region grid): Base Body is one flat list, a row per base body. Its Select wears that body
-    -- and moves on to the part regions; back lists the bodies on the worn one, a second back closes the page.
+    -- and stays on the list, on that row; back is the grid, the next open of Base Body on the worn body.
     a_body_row_wears_its_body = function()
         local packs = Fits.PACKS
         local function body(name, closet)
@@ -1942,32 +1950,31 @@ return run('page', {
         end
         for k, v in pairs(packs) do Fits.PACKS[k] = v end
         local good, why = pcall(function()
-            local p, s, _, _, _, _, R = on_button({}, 'mix')
-            p.pad('select') eq(R.opens[#R.opens], 'base') eq(R.sub, nil)
+            local p, s, _, _, _, B, R = on_button({}, 'mix')
+            p.pad('select') grid_to(p, s, 'base') eq(R.opens[#R.opens], 'base') eq(R.sub, nil)
             local function row(id) for _, r in ipairs(R.rows) do if r.id == id then return r end end end
             ok(row('BaseBody:h0') and row('BaseBody:h1') and row('BaseBody:m'), 'every body listed')
             for _, r in ipairs(R.rows) do ok(not r.id:find('^family:'), 'no family row: ' .. r.id) end
             R.sel = row('BaseBody:h1')
             p.pad('select')
             eq(s.worn[#s.worn].fit, 'h1', 'the body worn') same(s.worn[#s.worn].slots, {'BaseBody'})
-            eq(R.opens[#R.opens], first_part(s), 'a base body picked: on to the part regions')
-            p.pad('back')
-            eq(R.up, true, 'back: the bodies again') eq(R.sub, nil) eq(R.at, 'BaseBody:h1', 'on its row')
+            eq(R.opens[#R.opens], 'base', 'a base body picked: the list stays') eq(R.at, 'BaseBody:h1', 'on its row')
             eq(row('BaseBody:h1').worn, true)
             R.sel = row('BaseBody:m')
-            p.pad('select') eq(s.worn[#s.worn].fit, 'm')
-            eq(R.opens[#R.opens], first_part(s), 'on to the part regions')
-            p.pad('back') eq(R.at, 'BaseBody:m') p.pad('back') eq(R.up, false, 'the page closed')
+            p.pad('select') eq(s.worn[#s.worn].fit, 'm') eq(R.opens[#R.opens], 'base') eq(R.at, 'BaseBody:m')
+            p.pad('back') eq(R.up, false) eq(p.showing_grid(), true, 'back: the grid')
+            p.pad('back') eq(p.showing(), false, 'the page closed')
             -- Game check of a8ce90d99: the page opened on No base body, whose hover took the worn body off the studio.
             -- It opens on the worn row.
-            p.pad('select') eq(R.up, true, 'the page again') eq(R.opens[#R.opens], 'base')
+            B.focus_id = 'mix'; p.tick()
+            p.pad('select') grid_to(p, s, 'base') eq(R.up, true, 'the page again') eq(R.opens[#R.opens], 'base')
             eq(R.at, 'BaseBody:m', 'the page opens on the body worn')
         end)
         Fits.PACKS = packs
         if not good then error(why, 0) end
     end,
-    -- Task 9e (Schizo's screenshot of 5 Dec 2026), body first (Schizo 6 Dec 2026): LT and RT step nothing from the
-    -- body list, no Region hint there; back (B, Escape, a right click) from the body list leaves the page.
+    -- Task 9e (Schizo's screenshot of 5 Dec 2026), region grid (Schizo 7 Dec 2026): LT and RT step nothing from the
+    -- body list, no Region hint there; back (B, Escape, a right click) from the body list is the grid.
     a_body_list_steps_no_region_and_goes_back = function()
         local packs = Fits.PACKS
         local function body(name, pack)
@@ -1987,23 +1994,22 @@ return run('page', {
             local p, s, _, _, _, _, R = on_button({}, 'mix')
             local function row(id) for _, r in ipairs(R.rows) do if r.id == id then return r end end end
             s.pad_dev = true
-            p.pad('select') eq(R.opens[#R.opens], 'base')
+            p.pad('select') grid_to(p, s, 'base') eq(R.opens[#R.opens], 'base')
             p.tick() eq(has_hint(s, 'tab'), false, 'no Region hint on the body list')
             local n = #R.opens
             eq(p.pad('sub_right'), true) eq(#R.opens, n, 'RT from the body list: nothing')
             eq(p.pad('sub_left'), true) eq(#R.opens, n, 'LT from the body list: nothing') eq(R.sub, nil)
             for _, how in ipairs({'pad', 'key', 'click'}) do
                 if how == 'pad' then p.pad('back') elseif how == 'key' then p.key('back') else p.click('right') end
-                eq(R.up, false, how .. ': the page closed')
-                p.pad('select') eq(R.opens[#R.opens], 'base', how .. ': the body list again')
+                eq(R.up, false, how .. ': the list closed') eq(p.showing_grid(), true, how .. ': the grid')
+                grid_to(p, s, 'base') eq(R.opens[#R.opens], 'base', how .. ': the body list again')
             end
             -- No base body (task 9e): the picked base body off, here the whole look (EVE's own).
             eq(row('none:BaseBody').text, T.en.closet.equip.no_base)
             local offs = s.offs
             R.sel = row('none:BaseBody') p.pad('select') eq(s.offs, offs + 1, 'the base body off')
-            eq(R.opens[#R.opens], 'arms', 'on to the part regions')
-            p.pad('back') eq(R.opens[#R.opens], 'base') eq(R.at, 'none:BaseBody')
-            p.pad('back') eq(R.up, false, 'back from the body list: the page closed')
+            eq(R.opens[#R.opens], 'base', 'the list stays') eq(R.at, 'none:BaseBody')
+            p.pad('back') p.pad('back') eq(p.showing(), false, 'back from the grid: the page closed')
         end)
         Fits.PACKS = packs
         if not good then error(why, 0) end
@@ -2029,7 +2035,7 @@ return run('page', {
         local good, why = pcall(function()
             local p, s, _, _, _, _, R = on_button({}, 'mix')
             local function row(id) for _, r in ipairs(R.rows) do if r.id == id then return r end end end
-            p.pad('select')
+            p.pad('select') grid_to(p, s, 'base')
             R.sel = row('BaseBody:r') ok(R.sel, 'the Ripped row')
             -- The guard's drop (Fits.drop: the fit made again with no sidecar, Fits.choose's REV step).
             Fits.PACKS.r = suit('Ripped') Fits.REV = Fits.REV + 1
@@ -5617,9 +5623,10 @@ return run('page', {
         with_more(function()
             local c = fake_cam()
             local p, s, _, _, _, _, R = on_button({}, 'mix', {cam = c})
-            p.pad('select') eq(R.opens[#R.opens], 'base')
+            all_fit(s)
+            p.pad('select') grid_to(p, s, 'base') eq(R.opens[#R.opens], 'base')
             R.sel = {id = 'BaseBody:sk', slot = 'BaseBody', fit = 'sk'}; s.now = s.now + 1; p.tick()
-            -- C is the region key here: the camera mode by its hint (or L3).
+            -- The camera mode by its hint (or L3, C).
             s.now = s.now + 1; s.hint_hover = 'camera'; p.click('left'); s.hint_hover = nil
             eq(c.on, true, 'the camera mode by its hint')
             eq(p.key('colour'), true) eq(opened(s), nil, 'no page in the camera mode') eq(c.on, true)
