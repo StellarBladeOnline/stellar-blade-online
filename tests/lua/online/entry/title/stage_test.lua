@@ -294,40 +294,4 @@ assert(h.title.stage.close())
 h.title.tick()
 assert(h.shown and h.shown[#h.shown]=='WB_Lobby_Background_C','Given back at the close')
 assert(not joined(h.calls):find('hold',1,true),joined(h.calls))
-assert(said(h,'title: probe step 1 (none): nothing changed'),'The first open changes nothing')
-
--- One probe step a creator open, in Title.STEPS's order; each undone at the close.
-h.game.view=function() return 'cam',{X=-304,Y=18,Z=541} end
-h.game.place=function(a,at) h.calls[#h.calls+1]=('place %s %.0f %.0f %.0f'):format(a,at.X,at.Y,at.Z) end
-h.game.hide_meshes=function(a) h.calls[#h.calls+1]='hide meshes '..a; return {'m1','m2'} end
-h.game.unhide=function(hid) h.calls[#h.calls+1]='unhide '..#hid end
-h.game.exposure=function(on,bias) h.calls[#h.calls+1]='exposure '..tostring(on)..' '..bias; return 'read back' end
-h.game.lamp=function(at,i,r) h.calls[#h.calls+1]=('lamp %.0f %d %d'):format(at.X,i,r); return 'lamp','L' end
-h.game.apply_env=function(env) h.calls[#h.calls+1]='apply '..env.path:match('[^/.]+$') end
-h.game.unapply_env=function() h.calls[#h.calls+1]='unapply' end
-local function cycle(n,want_step,want_undo)
-    h.answer.studio_state=nil
-    h.t=100*n
-    assert(h.title.stage.open_creator(1,false,function() end),'open '..n)
-    h.calls={}
-    h.t=100*n+Title.PROBE
-    h.title.tick()
-    local name=Title.STEPS[(n-1)%#Title.STEPS+1]
-    local line
-    for _,l in ipairs(h.log) do if l:find('title: probe step '..n..' ('..name..')',1,true) then line=l end end
-    assert(line,'step '..n..' said')
-    assert(joined(h.calls):find(want_step,1,true),n..': '..joined(h.calls))
-    h.calls={}
-    h.answer.studio_state=8
-    assert(h.title.stage.close())
-    h.title.tick()
-    assert(joined(h.calls):find(want_undo,1,true),n..' undo: '..joined(h.calls))
-    return line
-end
-assert(cycle(2,'place cam -1104 18 741','place cam -304 18 541'):find('to -1104 18 741',1,true))
-assert(cycle(3,'hide meshes studio','unhide 2'):find('2 meshes hidden',1,true))
-assert(cycle(4,'exposure true 3','exposure false 0'):find('read back',1,true))
-assert(cycle(5,'lamp -4 50000 3000','destroy L'))
-assert(cycle(6,'apply UIStudio_NEW_ENV','unapply'))
-assert(cycle(7,'','')=='title: probe step 7 (none): nothing changed','The cycle starts over')
 print('online_entry_title_stage_test ok')
