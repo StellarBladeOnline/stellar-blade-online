@@ -99,8 +99,8 @@ still a Git LFS pointer (a clone without `git lfs pull`) stops it with `run git 
 
 `--assets` copies both sets. A file already in the game folder with the same sha256 stays as it is. The files it
 replaces are backed up into `~/SBO-install-backups/<UTC time>/Paks`. `--zip` puts the `assets/sbo` set into the
-zip at the same paths (`SHA256SUMS.txt` lists the mod folder's files only). The SP paks reach players through the SP
-assets archive, which also holds the menu icons and backgrounds. SP's `RoguelikeMode_P` is not in `assets/`: SBO adds SP's rows
+zip at the same paths (`SHA256SUMS.txt` lists the mod folder's files only). `assets/sp` also holds SP's menu icons and
+backgrounds, so `--assets` installs every SP asset. Players get the same files from the SP assets archive. SP's `RoguelikeMode_P` is not in `assets/`: SBO adds SP's rows
 at run time. SP's condition pak `zSBO_SPConditions_P` is in `assets/sp` (the build that passed the game test of 2026-12-06).
 The SP assets archive holds it too. `--sp-pak` copies it alone from a local folder (see
 [SP's condition pak](#sps-condition-pak)).
@@ -115,7 +115,8 @@ into the release zip. `tools/sp/assets/pack.py` packs them from a local folder w
 python3 -I tools/sp/assets/pack.py --version <assets version> --source <folder> [--out <file>]
 ```
 
-`--source` is required: the folder stays outside the repository. A missing folder stops it with its path. The archive is
+`--source` is required. `assets/sp`, pulled through Git LFS, holds every file the archive needs. A missing folder stops
+it with its path. The archive is
 the same bytes for the same files. It leaves out SP's old game tables pak `RoguelikeMode_P`: SBO adds SP's rows at
 run time. [assets/sp/README.md](../../assets/sp/README.md) says what the archive holds and
 how a player installs it by hand.

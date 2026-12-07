@@ -484,7 +484,7 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   `sbo-carried.txt` in SP's folder lists each name settled, one a line. A name in it is never copied again, so a file
   the player deletes stays deleted. `UE4SS.log` gets one line with the count of files carried. SP's test, crumb and
   exchange files, `reset_progress_013.txt` and the folders `Scripts`, `Announcer`, `Music`, `Icons` and `Backgrounds`
-  are never copied. The menu's icons and backgrounds come from SBO's SP asset archive only.
+  are never copied. The menu's icons and backgrounds come from SBO's SP assets only (`assets/sp` or the SP assets archive).
 - `tools/install.py --uninstall` keeps `Mods\StellarBladeOnline\SurvivalProtocol`, the player's SP progress, and
   says so.
 - SP's timers run from `main/frame.lua` through the `sp_frame` export, once a frame.

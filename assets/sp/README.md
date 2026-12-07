@@ -1,8 +1,8 @@
 # Survival Protocol assets
 
 `online/modes/sp` reads Survival Protocol (SP) assets from the game folder: four paks, the menu icons and the
-menu backgrounds. The four paks are in this repository under `assets/sp/SB/` through Git LFS
-(`tools/install.py --assets` installs them). The icons and the backgrounds are not. Each release
+menu backgrounds. All of them are in this repository under `assets/sp/SB/` through Git LFS
+(`tools/install.py --assets` installs them). Each release also
 carries all of them in one archive beside the mod's zip, `SBO-SP-Assets-<version>.7z`, on GitHub and on Nexus Mods.
 Its `SB/` folder has the game's own paths: unpacked into the Stellar Blade folder, every file lands where SBO reads it.
 
