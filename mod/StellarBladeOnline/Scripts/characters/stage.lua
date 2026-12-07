@@ -7,7 +7,7 @@
 -- AnimBP stays: SB's shows play through it. Mesh_Face_Jali gets the row's face or EVE's, hidden under hide_face.
 -- Mesh_Frindge (the slot of the pawn's SBHair) wears the row's hair (mesh, AnimBP class, physics asset, relative
 -- rotation and location), shown. A row without hair leaves EVE's fringe, hidden under hide_hair, as Mesh_Ponytail.
--- Mesh_Acc1, Mesh_Acc2 and Mesh_Weapon stay as SB set them, as wear.lua leaves EVE's accessories and sword alone.
+-- Mesh_Acc1 and Mesh_Acc2 stay as SB set them, as wear.lua leaves EVE's accessories alone. Mesh_Weapon is hidden.
 -- Hiding uses SetHiddenInGame, which SB's shows (SetVisibility on the EVE tag) do not undo.
 -- Each show, entry and show start makes the shown row's bodies below the head kinematic (Stage.HEAD); off resets them.
 -- Before the first row each component's mesh, AnimBP class, physics asset, materials, rotation, location and hidden
@@ -47,8 +47,10 @@ Stage.CLASS='BP_Studio_GameMenu_C'
 Stage.HOOK='/Game/GameDesign/Level/Studio/BP_Studio_GameMenu.BP_Studio_GameMenu_C:NotifyBP_SetupTarget'
 -- The stage EVE's components by property. MeshBody is SBStudioActor's (descriptor 0x145f00458: object property at
 -- +0x358, build 26123051) and holds Mesh_Body; the other three are the Blueprint's (BP_Studio_GameMenu pak data).
-local ORDER={'body','face','fringe','ponytail'}
-Stage.PARTS={body='MeshBody',face='Mesh_Face_Jali',fringe='Mesh_Frindge',ponytail='Mesh_Ponytail'}
+-- Mesh_Weapon holds EVE's sword CH_W_Sword_01 in its hairpin form (BP_Studio_GameMenu pak data): it is EVE's own, so a
+-- row hides it and EVE's entry gives it back (2026-12-07: it showed in Lily's hair).
+local ORDER={'body','face','fringe','ponytail','weapon'}
+Stage.PARTS={body='MeshBody',face='Mesh_Face_Jali',fringe='Mesh_Frindge',ponytail='Mesh_Ponytail',weapon='Mesh_Weapon'}
 -- The calls, each a UFunction of build 26123051 (name, exec thunk, the vtable slot it calls):
 -- SetSkeletalMesh (pair 0x14665f1e0, thunk 0x14492a420, +0x910), SetAnimClass (pair 0x146659ae0, thunk 0x144920a70,
 -- +0xa08), SetPhysicsAsset (pair 0x14665f1a0, thunk 0x14492aea0, +0x908). SetAnimClass(nil) clears the class,
@@ -131,6 +133,7 @@ local function target(row,s)
             or {mesh=f.mesh,anim=f.anim,physics=f.physics,rotation=f.rotation,location=f.location,
                 hidden=row.hide_hair==true or f.hidden},
         ponytail={hidden=row.hide_hair==true or s.ponytail.hidden},
+        weapon={hidden=true},
     }
 end
 -- The first path of t that is not on this PC, or nil.
