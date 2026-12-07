@@ -157,6 +157,9 @@ Screens screens_of(const Memory &m) { return screens(m.reader(), kManager, kDeat
 int main() {
   // ---- sbo sp start's guards, in their order ----
   assert(start_guard(clear(), true) == Why::none);
+  // SP's start preset and the renew notice's flags (run.h): Maximum, never LastSaveSlot (0), which showed the notice.
+  static_assert(kPresetMaximum == 1);
+  static_assert(kRenewEquipment == 0x3eb0 && kRenewAppearance == 0x3eb1);
   Reads r = clear();
   r.ready = false;
   assert(start_guard(r, true) == Why::client);
@@ -168,7 +171,7 @@ int main() {
   assert(start_guard(r, true) == Why::slot);
   r = clear(), r.slot = r.newest = sbo::slot::kSlots;
   assert(start_guard(r, true) == Why::slot);
-  r = clear(), r.newest = 1; // Another slot is the title's newest: preset 0 would load its loadout.
+  r = clear(), r.newest = 1; // Another slot is the title's newest: the entry reads its count (run.h).
   assert(start_guard(r, true) == Why::newest);
   r = clear(), r.newest = -1; // An empty title list.
   assert(start_guard(r, true) == Why::newest);

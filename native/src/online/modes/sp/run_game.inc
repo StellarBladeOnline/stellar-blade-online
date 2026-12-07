@@ -239,9 +239,9 @@ __declspec(noinline) sprun::Why sprun_save() {
 }
 // Each frame while the save is written (a partial copy of the lobby's E5): nothing until the queue reads 0 again or
 // 30 s passed. Then the time of SB's last save must have moved. The guards and the key must hold again in this frame.
-// Then SB's entry runs with preset 0 and D. done: the start's answer is ready in why. shortcut: the lobby's E5 also
-// reads the .sav back and compares it with the copy before the save. This copy checks the time alone (R5 3.2, G1 6).
-// A failed first save of a game run leaves the time moved (G1 3) and passes here. Copy the read-back when the trip
+// Then SB's entry runs with preset Maximum and D. done: the start's answer is ready in why. shortcut: the lobby's E5
+// also reads the .sav back and compares it with the copy before the save. This copy checks the time alone (R5 3.2, G1
+// 6). A failed first save of a game run leaves the time moved (G1 3) and passes here. Copy the read-back when the trip
 // gets a file reader of its own.
 __declspec(noinline) bool sprun_start(sprun::Why &why) {
   const uintptr_t manager = sprun_manager();
@@ -269,7 +269,7 @@ __declspec(noinline) bool sprun_start(sprun::Why &why) {
   // D: the story difficulty of the client's alias (+0x8c), read once before the entry, which stores it again.
   const uint8_t d =
       game_function<SprunDifficultyOf>(lobby::kDifficultyOf)(at<uint64_t>(client + lobby::kDifficultyAlias));
-  const uint8_t preset = 0; // LastSaveSlot: the arena loadout from the newest save, the slot the guard checked.
+  const uint8_t preset = sprun::kPresetMaximum; // As SP's own start (run.h).
   sprun_writing = true;
   const uint8_t al = game_function<SprunStart>(sprun::kStart)(reinterpret_cast<void *>(client), &key, &preset, d);
   sprun_writing = false;
@@ -277,6 +277,9 @@ __declspec(noinline) bool sprun_start(sprun::Why &why) {
   if (al == 1) {
     // Skip the first type-5 tick's diary and settings save (0x141cd5aca), as SBO Xion does after its warp.
     *reinterpret_cast<uint8_t *>(client + lobby::kSkipDiary) = 1;
+    // No "Renew equipment and/or appearance" notice at the arrival (run.h), as in SP's runs.
+    *reinterpret_cast<uint8_t *>(client + sprun::kRenewEquipment) = 0;
+    *reinterpret_cast<uint8_t *>(client + sprun::kRenewAppearance) = 0;
     sprun_trip = sprun::Trip::started;
     sprun_saw_travel = false;
     sprun_slot_at_start = r.slot;
