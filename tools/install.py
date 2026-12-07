@@ -79,8 +79,8 @@ SP_UNPACKED = ROOT / 'build/sp-assets'  # Where --sp-assets unpacks an archive: 
 SP_PAK = ('zSBO_SPConditions_P.pak', 'zSBO_SPConditions_P.ucas', 'zSBO_SPConditions_P.utoc')
 SP_PAK_DIR = 'SurvivalProtocolConditions'
 SP_PAK_SHA256 = {'zSBO_SPConditions_P.pak': '75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd',
-                 'zSBO_SPConditions_P.ucas': '03f6986f75113a6413b1e7219724db2d33d488c347d1c2c3e779e2272a2f13ac',
-                 'zSBO_SPConditions_P.utoc': 'ba3f6eaae61a0718d6aac400e4f5e7186d98b74a0b0496c3f1b928067bb74b8f'}
+                 'zSBO_SPConditions_P.ucas': '7f4299628b31f7283afb98b6d9f1c59476c0da1b2d05bc1f55cc39bafa018323',
+                 'zSBO_SPConditions_P.utoc': '4183f4f629013c81f4c2c633c4f8edc1b5a22229ac95860ee1001ca4cd64fd4b'}
 # The condition-only RoguelikeMode_P an older --sp-pak put in ~mods. --sp-pak backs it up and removes it only when all
 # three files have these bytes: its 347-byte .pak alone is not SBO's (every such stub .pak hashes the same).
 SP_OLD_PAK_SHA256 = {'RoguelikeMode_P.pak': '75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd',
