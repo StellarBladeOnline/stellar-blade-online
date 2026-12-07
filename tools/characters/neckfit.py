@@ -235,183 +235,185 @@ def plan(log):
     log('moved vertices per glb material:', dict(collections.Counter(int(x) for x in slot_of[moved])))
     return face, new, moved, fails
 
-if bpy is None:
-    if '--check' in A: check_mode(); sys.exit(0)
-    if '--map' not in A: sys.exit('run under Blender to build, with --map to plan without writing, or with --check to measure')
-    sys.exit(1 if plan(print)[3] else 0)
-
 # ---- build (Blender 5.x) ----
-from mathutils import Matrix, Vector
-import importlib.util
-from bpy_extras.io_utils import axis_conversion
-OUT = arg('--out'); os.makedirs(OUT, exist_ok=True)
-LOG = open(os.path.join(OUT, 'neckfit.log'), 'w')
-def log(*a):
-    s = ' '.join(str(x) for x in a); print(s); LOG.write(s + '\n'); LOG.flush()
-MAP = json.load(open(arg('--map'))); SPEC = MAP['face']
-face, NEW, MOVED, FAIL = plan(log)
+def build():
+    from mathutils import Matrix, Vector
+    import importlib.util
+    from bpy_extras.io_utils import axis_conversion
+    OUT = arg('--out'); os.makedirs(OUT, exist_ok=True)
+    LOG = open(os.path.join(OUT, 'neckfit.log'), 'w')
+    def log(*a):
+        s = ' '.join(str(x) for x in a); print(s); LOG.write(s + '\n'); LOG.flush()
+    MAP = json.load(open(arg('--map'))); SPEC = MAP['face']
+    face, NEW, MOVED, FAIL = plan(log)
 
-C3 = np.diag([1.0, -1.0, 1.0])
-def bl(ue): return (ue @ C3 / 100.0)   # UE cm -> Blender m
-def bl_matrix(W):
-    R = C3 @ W[:3, :3] @ C3; R = R / np.linalg.norm(R, axis=0)
-    if np.linalg.det(R) < 0: R = -R
-    M = Matrix.Identity(4)
-    for r in range(3):
-        for c in range(3): M[r][c] = R[r, c]
-    M.translation = Vector(C3 @ W[:3, 3] / 100.0); return M
+    C3 = np.diag([1.0, -1.0, 1.0])
+    def bl(ue): return (ue @ C3 / 100.0)   # UE cm -> Blender m
+    def bl_matrix(W):
+        R = C3 @ W[:3, :3] @ C3; R = R / np.linalg.norm(R, axis=0)
+        if np.linalg.det(R) < 0: R = -R
+        M = Matrix.Identity(4)
+        for r in range(3):
+            for c in range(3): M[r][c] = R[r, c]
+        M.translation = Vector(C3 @ W[:3, 3] / 100.0); return M
 
-before_objs = set(bpy.data.objects)
-bpy.ops.import_scene.gltf(filepath=arg('--face'), bone_heuristic='TEMPERANCE', guess_original_bind_pose=False)
-new_objs = [o for o in bpy.data.objects if o not in before_objs]
-ob = [o for o in new_objs if o.type == 'MESH'][0]; me = ob.data; nv = len(me.vertices)
-if nv != len(NEW): sys.exit(f'glb has {len(NEW)} vertices, Blender {nv}')
-# positions: the glb bytes (Blender's importer bakes scaled joints into vertices), then the refit; shape keys move alike
-co = np.zeros(nv * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
-d = bl(NEW) - co
-cn0 = None
-if me.has_custom_normals:
-    cn0 = np.zeros(len(me.loops) * 3); me.corner_normals.foreach_get('vector', cn0); cn0 = cn0.reshape(-1, 3)
-me.vertices.foreach_set('co', bl(NEW).ravel())
-def key_deltas():
-    kb = me.shape_keys.key_blocks; b0 = np.zeros(nv * 3); kb[0].data.foreach_get('co', b0); out = []
-    for k in kb[1:]:
-        kc = np.zeros(nv * 3); k.data.foreach_get('co', kc); out.append((kc - b0).astype(np.float32))
-    return out
-deltas0 = key_deltas() if me.shape_keys else []
-if me.shape_keys:
-    for kb in me.shape_keys.key_blocks:
-        kc = np.zeros(nv * 3); kb.data.foreach_get('co', kc); kb.data.foreach_set('co', (kc.reshape(-1, 3) + d).ravel())
-me.update()
-if me.shape_keys:   # every morph keeps its delta from the basis (Blender stores keys as float32 positions)
-    dk = max(float(np.abs(a - b).max()) for a, b in zip(deltas0, key_deltas())) * 100.0
-    log(f'shape keys: {len(deltas0)}, largest delta change {dk:.6f} cm')
-    if dk > 1e-4: FAIL.append(f'a shape key delta changed by {dk} cm')
-    del deltas0
-# custom normals of the band and ring: turned by the turn of the surface normal there (area weighted, welded)
-def vnormals(P):
-    T = face['T']; fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); wid = weld(face['P'])
-    acc = np.zeros((wid.max() + 1, 3))
-    for k in range(3): np.add.at(acc, wid[T[:, k]], fn)
-    n = acc[wid]; return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
-if cn0 is not None:
-    n0, n1 = vnormals(face['P']), vnormals(NEW)
-    lv = np.zeros(len(me.loops), int); me.loops.foreach_get('vertex_index', lv)
-    cn1 = cn0.copy(); turned = 0
-    for li in np.nonzero(MOVED[lv])[0]:
-        a, b = n0[lv[li]] @ C3, n1[lv[li]] @ C3; v = np.cross(a, b); s = np.linalg.norm(v)
-        if s < 1e-9: continue
-        K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]) / s; t = np.arctan2(s, a @ b)
-        cn1[li] = (np.eye(3) + np.sin(t) * K + (1 - np.cos(t)) * K @ K) @ cn0[li]; turned += 1
-    me.normals_split_custom_set(cn1.tolist()); me.update()
-    cn2 = np.zeros(len(me.loops) * 3); me.corner_normals.foreach_get('vector', cn2); cn2 = cn2.reshape(-1, 3)
-    far = ~MOVED[lv]; e_out = float(np.abs(cn2[far] - cn0[far]).max()); e_in = float(np.abs(cn2 - cn1).max())
-    tilt = float(np.degrees(np.arccos(np.clip((n0[MOVED] * n1[MOVED]).sum(1), -1, 1))).max())
-    log(f'normals: {turned} band and ring corners turned (largest surface turn {tilt:.2f} degrees); error {e_in:.5f}, '
-        f'outside the band {e_out:.5f}')
-    if e_in > 1e-2 or e_out > 1e-2: FAIL.append('custom normals were not kept')
+    before_objs = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=arg('--face'), bone_heuristic='TEMPERANCE', guess_original_bind_pose=False)
+    new_objs = [o for o in bpy.data.objects if o not in before_objs]
+    ob = [o for o in new_objs if o.type == 'MESH'][0]; me = ob.data; nv = len(me.vertices)
+    if nv != len(NEW): sys.exit(f'glb has {len(NEW)} vertices, Blender {nv}')
+    # positions: the glb bytes (Blender's importer bakes scaled joints into vertices), then the refit; shape keys move alike
+    co = np.zeros(nv * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+    d = bl(NEW) - co
+    cn0 = None
+    if me.has_custom_normals:
+        cn0 = np.zeros(len(me.loops) * 3); me.corner_normals.foreach_get('vector', cn0); cn0 = cn0.reshape(-1, 3)
+    me.vertices.foreach_set('co', bl(NEW).ravel())
+    def key_deltas():
+        kb = me.shape_keys.key_blocks; b0 = np.zeros(nv * 3); kb[0].data.foreach_get('co', b0); out = []
+        for k in kb[1:]:
+            kc = np.zeros(nv * 3); k.data.foreach_get('co', kc); out.append((kc - b0).astype(np.float32))
+        return out
+    deltas0 = key_deltas() if me.shape_keys else []
+    if me.shape_keys:
+        for kb in me.shape_keys.key_blocks:
+            kc = np.zeros(nv * 3); kb.data.foreach_get('co', kc); kb.data.foreach_set('co', (kc.reshape(-1, 3) + d).ravel())
+    me.update()
+    if me.shape_keys:   # every morph keeps its delta from the basis (Blender stores keys as float32 positions)
+        dk = max(float(np.abs(a - b).max()) for a, b in zip(deltas0, key_deltas())) * 100.0
+        log(f'shape keys: {len(deltas0)}, largest delta change {dk:.6f} cm')
+        if dk > 1e-4: FAIL.append(f'a shape key delta changed by {dk} cm')
+        del deltas0
+    # custom normals of the band and ring: turned by the turn of the surface normal there (area weighted, welded)
+    def vnormals(P):
+        T = face['T']; fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); wid = weld(face['P'])
+        acc = np.zeros((wid.max() + 1, 3))
+        for k in range(3): np.add.at(acc, wid[T[:, k]], fn)
+        n = acc[wid]; return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    if cn0 is not None:
+        n0, n1 = vnormals(face['P']), vnormals(NEW)
+        lv = np.zeros(len(me.loops), int); me.loops.foreach_get('vertex_index', lv)
+        cn1 = cn0.copy(); turned = 0
+        for li in np.nonzero(MOVED[lv])[0]:
+            a, b = n0[lv[li]] @ C3, n1[lv[li]] @ C3; v = np.cross(a, b); s = np.linalg.norm(v)
+            if s < 1e-9: continue
+            K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]) / s; t = np.arctan2(s, a @ b)
+            cn1[li] = (np.eye(3) + np.sin(t) * K + (1 - np.cos(t)) * K @ K) @ cn0[li]; turned += 1
+        me.normals_split_custom_set(cn1.tolist()); me.update()
+        cn2 = np.zeros(len(me.loops) * 3); me.corner_normals.foreach_get('vector', cn2); cn2 = cn2.reshape(-1, 3)
+        far = ~MOVED[lv]; e_out = float(np.abs(cn2[far] - cn0[far]).max()); e_in = float(np.abs(cn2 - cn1).max())
+        tilt = float(np.degrees(np.arccos(np.clip((n0[MOVED] * n1[MOVED]).sum(1), -1, 1))).max())
+        log(f'normals: {turned} band and ring corners turned (largest surface turn {tilt:.2f} degrees); error {e_in:.5f}, '
+            f'outside the band {e_out:.5f}')
+        if e_in > 1e-2 or e_out > 1e-2: FAIL.append('custom normals were not kept')
 
-# armature: the face's own bones and ref pose
-loc, W = face['loc'], face['W']
-for o in new_objs:
-    if o.type == 'ARMATURE': bpy.data.objects.remove(o)
-for mo in list(ob.modifiers): ob.modifiers.remove(mo)
-arm = bpy.data.objects.new('Armature', bpy.data.armatures.new('Armature')); bpy.context.scene.collection.objects.link(arm)
-bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT'); eb = {}
-order = []
-def visit(n):
-    if n in eb: return
-    pn = loc[n][0]
-    if pn: visit(pn)
-    b = arm.data.edit_bones.new(n); b.length = 0.02
-    if pn: b.parent = eb[pn]
-    b.matrix = bl_matrix(W[n]); eb[n] = b; order.append(n)
-for n in loc: visit(n)
-bpy.ops.object.mode_set(mode='OBJECT')
-ob.parent = arm; ob.matrix_world = Matrix.Identity(4)
-mo = ob.modifiers.new('Armature', 'ARMATURE'); mo.object = arm
-ob.vertex_groups.clear(); vg = {n: ob.vertex_groups.new(name=n) for n in order}
-for v in range(nv):
-    for n, x in zip(face['names'][v], face['w'][v]):
-        if x > 0: vg[n].add([v], float(x), 'ADD')
-# vertex colours straight from the glb bytes: UE stores uint8(255 * value), so value = (byte + 0.5) / 255
-cols = raw(face['g'], 'COLOR_0').astype(float)
-for c in list(me.color_attributes): me.color_attributes.remove(c)
-me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', ((cols + 0.5) / 255.0).ravel())
-while len(me.uv_layers) > SPEC['uv_sets']: me.uv_layers.remove(me.uv_layers[-1])
-# material slots in the game's order, each glb material to the slot whose path ends in its name
-gm_names = [m.get('name', '') for m in face['g'][0]['materials']]
-want = [s for s, _ in SPEC['slots']]
-slot_of_glb = {}
-for k, nmat in enumerate(gm_names):
-    hit = [i for i, (_, p) in enumerate(SPEC['slots']) if p.rsplit('/', 1)[1] == nmat]
-    if len(hit) != 1: FAIL.append(f'glb material {nmat}: {len(hit)} slots of the map end in its name')
-    else: slot_of_glb[k] = hit[0]
-bl_to_slot = {}
-for i, m in enumerate(me.materials):
-    base = m.name.split('.')[0] if m else ''
-    if base in gm_names and gm_names.index(base) in slot_of_glb: bl_to_slot[i] = slot_of_glb[gm_names.index(base)]
-    else: FAIL.append(f'Blender material {m.name if m else None} has no slot')
-mi = np.zeros(len(me.polygons), int); me.polygons.foreach_get('material_index', mi)
-mi = np.array([bl_to_slot.get(i, 0) for i in mi]); me.polygons.foreach_set('material_index', mi)
-for m in list(me.materials):
-    if m: m.name = '_glb_' + m.name
-while len(me.materials) < len(want): me.materials.append(None)
-for i, s in enumerate(want): me.materials[i] = bpy.data.materials.get(s) or bpy.data.materials.new(s)
-ob.name = me.name = SPEC['asset']
+    # armature: the face's own bones and ref pose
+    loc, W = face['loc'], face['W']
+    for o in new_objs:
+        if o.type == 'ARMATURE': bpy.data.objects.remove(o)
+    for mo in list(ob.modifiers): ob.modifiers.remove(mo)
+    arm = bpy.data.objects.new('Armature', bpy.data.armatures.new('Armature')); bpy.context.scene.collection.objects.link(arm)
+    bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT'); eb = {}
+    order = []
+    def visit(n):
+        if n in eb: return
+        pn = loc[n][0]
+        if pn: visit(pn)
+        b = arm.data.edit_bones.new(n); b.length = 0.02
+        if pn: b.parent = eb[pn]
+        b.matrix = bl_matrix(W[n]); eb[n] = b; order.append(n)
+    for n in loc: visit(n)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    ob.parent = arm; ob.matrix_world = Matrix.Identity(4)
+    mo = ob.modifiers.new('Armature', 'ARMATURE'); mo.object = arm
+    ob.vertex_groups.clear(); vg = {n: ob.vertex_groups.new(name=n) for n in order}
+    for v in range(nv):
+        for n, x in zip(face['names'][v], face['w'][v]):
+            if x > 0: vg[n].add([v], float(x), 'ADD')
+    # vertex colours straight from the glb bytes: UE stores uint8(255 * value), so value = (byte + 0.5) / 255
+    cols = raw(face['g'], 'COLOR_0').astype(float)
+    for c in list(me.color_attributes): me.color_attributes.remove(c)
+    me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', ((cols + 0.5) / 255.0).ravel())
+    while len(me.uv_layers) > SPEC['uv_sets']: me.uv_layers.remove(me.uv_layers[-1])
+    # material slots in the game's order, each glb material to the slot whose path ends in its name
+    gm_names = [m.get('name', '') for m in face['g'][0]['materials']]
+    want = [s for s, _ in SPEC['slots']]
+    slot_of_glb = {}
+    for k, nmat in enumerate(gm_names):
+        hit = [i for i, (_, p) in enumerate(SPEC['slots']) if p.rsplit('/', 1)[1] == nmat]
+        if len(hit) != 1: FAIL.append(f'glb material {nmat}: {len(hit)} slots of the map end in its name')
+        else: slot_of_glb[k] = hit[0]
+    bl_to_slot = {}
+    for i, m in enumerate(me.materials):
+        base = m.name.split('.')[0] if m else ''
+        if base in gm_names and gm_names.index(base) in slot_of_glb: bl_to_slot[i] = slot_of_glb[gm_names.index(base)]
+        else: FAIL.append(f'Blender material {m.name if m else None} has no slot')
+    mi = np.zeros(len(me.polygons), int); me.polygons.foreach_get('material_index', mi)
+    mi = np.array([bl_to_slot.get(i, 0) for i in mi]); me.polygons.foreach_set('material_index', mi)
+    for m in list(me.materials):
+        if m: m.name = '_glb_' + m.name
+    while len(me.materials) < len(want): me.materials.append(None)
+    for i, s in enumerate(want): me.materials[i] = bpy.data.materials.get(s) or bpy.data.materials.new(s)
+    ob.name = me.name = SPEC['asset']
 
-# self-check
-for v in me.vertices:
-    s = sum(g.weight for g in v.groups)
-    if abs(s - 1) > 1e-4 or len(v.groups) > 8: FAIL.append(f'vertex {v.index} sum {s:.5f} with {len(v.groups)} influences'); break
-if [m.name for m in me.materials] != want: FAIL.append(f'material slots {[m.name for m in me.materials]}')
-if len(me.uv_layers) != SPEC['uv_sets']: FAIL.append(f'{len(me.uv_layers)} UV sets')
-keys = [k.name for k in me.shape_keys.key_blocks][1:] if me.shape_keys else []
-tn = face['g'][0]['meshes'][0].get('extras', {}).get('targetNames') or []
-ntg = len(face['g'][0]['meshes'][0]['primitives'][0].get('targets', []))
-if len(keys) != ntg or (tn and keys != tn): FAIL.append(f'{len(keys)} shape keys, glb has {ntg}')
-tri = collections.Counter(p.material_index for p in me.polygons)
-stats = {'verts': nv, 'tris': len(me.polygons), 'tris_per_slot': [tri.get(i, 0) for i in range(len(want))],
-         'colors_unique': int(len(np.unique(cols, axis=0))), 'shape_keys': keys}
+    # self-check
+    for v in me.vertices:
+        s = sum(g.weight for g in v.groups)
+        if abs(s - 1) > 1e-4 or len(v.groups) > 8: FAIL.append(f'vertex {v.index} sum {s:.5f} with {len(v.groups)} influences'); break
+    if [m.name for m in me.materials] != want: FAIL.append(f'material slots {[m.name for m in me.materials]}')
+    if len(me.uv_layers) != SPEC['uv_sets']: FAIL.append(f'{len(me.uv_layers)} UV sets')
+    keys = [k.name for k in me.shape_keys.key_blocks][1:] if me.shape_keys else []
+    tn = face['g'][0]['meshes'][0].get('extras', {}).get('targetNames') or []
+    ntg = len(face['g'][0]['meshes'][0]['primitives'][0].get('targets', []))
+    if len(keys) != ntg or (tn and keys != tn): FAIL.append(f'{len(keys)} shape keys, glb has {ntg}')
+    tri = collections.Counter(p.material_index for p in me.polygons)
+    stats = {'verts': nv, 'tris': len(me.polygons), 'tris_per_slot': [tri.get(i, 0) for i in range(len(want))],
+             'colors_unique': int(len(np.unique(cols, axis=0))), 'shape_keys': keys}
 
-# ---- FBX export (sbfbx_5, the settings rebind.py uses) ----
-sbd = os.path.join(arg('--sbfbx'), 'io_scene_fbx')
-spec = importlib.util.spec_from_file_location('sbfbx5', os.path.join(sbd, '__init__.py'), submodule_search_locations=[sbd])
-mod = importlib.util.module_from_spec(spec); sys.modules['sbfbx5'] = mod; spec.loader.exec_module(mod)
-from sbfbx5 import export_fbx_bin
-class Op:
-    def report(self, t, m): log('REPORT', t, m)
-class Ctx:
-    def __init__(self, sel): self.selected_objects = sel
-    def __getattr__(self, k): return getattr(bpy.context, k)
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'neckfit.blend'))
-bpy.context.scene.unit_settings.scale_length = 0.01
-arm.scale = (100, 100, 100); bpy.context.view_layer.update()
-with bpy.context.temp_override(selected_objects=[arm, ob], selected_editable_objects=[arm, ob], active_object=arm, object=arm):
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-top = max((ob.matrix_world @ v.co).z for v in me.vertices); head = arm.data.bones['Bip001-Head'].head_local.z
-log(f'top {top:.2f} cm, Bip001-Head {head:.2f} cm after the x100')
-if not (50 < top < 300 and 50 < head < 300): FAIL.append(f'wrong scale after x100 (top {top}, head {head})')
-path = os.path.join(OUT, SPEC['asset'] + '.fbx')
-export_fbx_bin.save(Op(), Ctx([arm, ob]), filepath=path, use_selection=True, global_matrix=axis_conversion(to_forward='-Z', to_up='Y').to_4x4(),
-    apply_unit_scale=True, global_scale=1.0, apply_scale_options='FBX_SCALE_NONE', axis_up='Y', axis_forward='-Z',
-    object_types={'ARMATURE', 'MESH'}, use_mesh_modifiers=False, add_leaf_bones=False, primary_bone_axis='Y',
-    secondary_bone_axis='X', use_armature_deform_only=False, armature_nodetype='NULL', path_mode='AUTO',
-    embed_textures=False, bake_anim=False, mesh_smooth_type='FACE', use_tspace=True, use_custom_props=False,
-    colors_type='LINEAR', prioritize_active_color=False,
-    stellar_blade_fix=True, stellar_blade_skeleton='EVE', stellar_blade_show_log=False)
-log('fbx', path, os.path.getsize(path))
-bones = [{'name': n, 'parent': loc[n][0], 't': [float(x) for x in loc[n][1][0]], 'q': [float(x) for x in loc[n][1][1]],
-          's': [float(x) for x in loc[n][1][2]], 'source': 'face', 'rule': 'face ref pose', 'world': [float(x) for x in W[n][:3, 3]],
-          'kaya': None, 'kaya_len': None} for n in order]
-bind = os.path.join(OUT, 'face.bind.npy'); np.save(bind, NEW)
-manifest = {'character': MAP['character'], 'dest': MAP['dest'], 'skeleton': '/Game/Art/Character/PC/CH_P_EVE_01/CH_P_EVE_01_Skeleton',
-            'rest': 'face', 'bones': bones,
-            'parts': {'face': dict(stats, asset=SPEC['asset'], fbx=path, slots=SPEC['slots'], uv_sets=SPEC['uv_sets'],
-                                   source=os.path.abspath(arg('--face')), bind_positions=bind)}}
-json.dump(manifest, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=1)
-log('stats', {k: v for k, v in stats.items() if k != 'shape_keys'}, 'shape keys', len(keys))
-if FAIL:
-    for f in FAIL[:40]: log('FAIL', f)
-    log('SELF-CHECK FAILED', len(FAIL)); LOG.close(); sys.exit(1)
-log('SELF-CHECK OK'); LOG.close()
+    # ---- FBX export (sbfbx_5, the settings rebind.py uses) ----
+    sbd = os.path.join(arg('--sbfbx'), 'io_scene_fbx')
+    spec = importlib.util.spec_from_file_location('sbfbx5', os.path.join(sbd, '__init__.py'), submodule_search_locations=[sbd])
+    mod = importlib.util.module_from_spec(spec); sys.modules['sbfbx5'] = mod; spec.loader.exec_module(mod)
+    from sbfbx5 import export_fbx_bin
+    class Op:
+        def report(self, t, m): log('REPORT', t, m)
+    class Ctx:
+        def __init__(self, sel): self.selected_objects = sel
+        def __getattr__(self, k): return getattr(bpy.context, k)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'neckfit.blend'))
+    bpy.context.scene.unit_settings.scale_length = 0.01
+    arm.scale = (100, 100, 100); bpy.context.view_layer.update()
+    with bpy.context.temp_override(selected_objects=[arm, ob], selected_editable_objects=[arm, ob], active_object=arm, object=arm):
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    top = max((ob.matrix_world @ v.co).z for v in me.vertices); head = arm.data.bones['Bip001-Head'].head_local.z
+    log(f'top {top:.2f} cm, Bip001-Head {head:.2f} cm after the x100')
+    if not (50 < top < 300 and 50 < head < 300): FAIL.append(f'wrong scale after x100 (top {top}, head {head})')
+    path = os.path.join(OUT, SPEC['asset'] + '.fbx')
+    export_fbx_bin.save(Op(), Ctx([arm, ob]), filepath=path, use_selection=True, global_matrix=axis_conversion(to_forward='-Z', to_up='Y').to_4x4(),
+        apply_unit_scale=True, global_scale=1.0, apply_scale_options='FBX_SCALE_NONE', axis_up='Y', axis_forward='-Z',
+        object_types={'ARMATURE', 'MESH'}, use_mesh_modifiers=False, add_leaf_bones=False, primary_bone_axis='Y',
+        secondary_bone_axis='X', use_armature_deform_only=False, armature_nodetype='NULL', path_mode='AUTO',
+        embed_textures=False, bake_anim=False, mesh_smooth_type='FACE', use_tspace=True, use_custom_props=False,
+        colors_type='LINEAR', prioritize_active_color=False,
+        stellar_blade_fix=True, stellar_blade_skeleton='EVE', stellar_blade_show_log=False)
+    log('fbx', path, os.path.getsize(path))
+    bones = [{'name': n, 'parent': loc[n][0], 't': [float(x) for x in loc[n][1][0]], 'q': [float(x) for x in loc[n][1][1]],
+              's': [float(x) for x in loc[n][1][2]], 'source': 'face', 'rule': 'face ref pose', 'world': [float(x) for x in W[n][:3, 3]],
+              'kaya': None, 'kaya_len': None} for n in order]
+    bind = os.path.join(OUT, 'face.bind.npy'); np.save(bind, NEW)
+    manifest = {'character': MAP['character'], 'dest': MAP['dest'], 'skeleton': '/Game/Art/Character/PC/CH_P_EVE_01/CH_P_EVE_01_Skeleton',
+                'rest': 'face', 'bones': bones,
+                'parts': {'face': dict(stats, asset=SPEC['asset'], fbx=path, slots=SPEC['slots'], uv_sets=SPEC['uv_sets'],
+                                       source=os.path.abspath(arg('--face')), bind_positions=bind)}}
+    json.dump(manifest, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=1)
+    log('stats', {k: v for k, v in stats.items() if k != 'shape_keys'}, 'shape keys', len(keys))
+    if FAIL:
+        for f in FAIL[:40]: log('FAIL', f)
+        log('SELF-CHECK FAILED', len(FAIL)); LOG.close(); sys.exit(1)
+    log('SELF-CHECK OK'); LOG.close()
+
+if __name__ == '__main__':
+    if bpy is not None: build()
+    elif '--check' in A: check_mode()
+    elif '--map' in A: sys.exit(1 if plan(print)[3] else 0)
+    else: sys.exit('run under Blender to build, with --map to plan without writing, or with --check to measure')
