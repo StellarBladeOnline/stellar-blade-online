@@ -20,7 +20,7 @@ into the game folder, each file checked against the stamp sbo-assets.lua. It lea
 RoguelikeMode_P unless --sp-tables is given: SBO now adds SP's rows itself at the title (online/modes/sp/sp_rows.h).
 --sp-pak copies SP's condition pak zSBO_SPConditions_P (its 39 condition assets only, no table) from a local folder
 (tools/sp/conditions/build.py's build/sp-conditions) into SB/Content/Paks/~mods/SurvivalProtocolConditions, each file
-checked against SP_PAK_SHA256: it stays out of git until a game test passed. It backs up and removes the condition-only
+checked against SP_PAK_SHA256. The same bytes are in assets/sp, so --assets installs them too. It backs up and removes the condition-only
 RoguelikeMode_P an older --sp-pak installed (SP_OLD_PAK_SHA256). It only reports any other RoguelikeMode_P in ~mods.
 --uninstall leaves the SP assets and that pak. The paks share their paths with Survival Protocol's own install. The
 icons, the backgrounds and the stamp are in Mods/StellarBladeOnline/SurvivalProtocol beside the player's progress.

@@ -101,8 +101,8 @@ still a Git LFS pointer (a clone without `git lfs pull`) stops it with `run git 
 replaces are backed up into `~/SBO-install-backups/<UTC time>/Paks`. `--zip` puts the `assets/sbo` set into the
 zip at the same paths (`SHA256SUMS.txt` lists the mod folder's files only). The SP paks reach players through the SP
 assets archive, which also holds the menu icons and backgrounds. SP's `RoguelikeMode_P` is not in `assets/`: SBO adds SP's rows
-at run time. SP's condition pak `zSBO_SPConditions_P` is not in git yet: it goes into `assets/` only after a game test
-passed and MotherSphere said yes. The SP assets archive holds it. `--sp-pak` copies it alone from a local folder (see
+at run time. SP's condition pak `zSBO_SPConditions_P` is in `assets/sp` (the build that passed the game test of 2026-12-06).
+The SP assets archive holds it too. `--sp-pak` copies it alone from a local folder (see
 [SP's condition pak](#sps-condition-pak)).
 
 ### Survival Protocol assets
@@ -166,9 +166,9 @@ needs its own game test and new pins. Then:
 python3 tools/install.py --sp-pak build/sp-conditions [--dry-run]
 ```
 
-copies the three files into `<game>/SB/Content/Paks/~mods/SurvivalProtocolConditions` (see `--sp-pak` above). The pak
-is not in git yet. It goes under `assets/sp/` with its line in `assets/manifest.json` only after a game test passed
-and MotherSphere said yes.
+copies the three files into `<game>/SB/Content/Paks/~mods/SurvivalProtocolConditions` (see `--sp-pak` above). The tested
+pak is in git under `assets/sp/` with its lines in `assets/manifest.json`. A new build replaces it only after its own
+game test and MotherSphere's yes.
 
 ### Local sign-in test build
 
