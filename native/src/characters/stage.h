@@ -135,13 +135,19 @@ public:
     return s.remain > 0 ? Answer::entering : Answer::on;
   }
   // sbo_tick's pass while the DLL holds the stage: the repair. After sbo off it also sends the leave once kRemain is 0.
+  // While entered (no repair waiting) it asks the HUD hide again: SB builds a new HUD widget after a map load, and a
+  // new widget's set starts without our key (seen in game on 2026-12-07: a HUD constructed 350 ms after the enter on
+  // the Online map showed over the stage). A key already in the set changes nothing.
   template <class G> void tick(G &g, bool blocked) {
     if (phase_ == Phase::idle || faulted_)
       return;
-    if (blocked)
+    if (blocked) {
       leave(g);
-    else
-      check(g);
+      return;
+    }
+    check(g);
+    if (phase_ == Phase::entered && hidden_ && !foreign_)
+      g.hud(true);
   }
   // The fault latch (stage_game.inc's guard): no game call for the rest of the run, every answer off.
   void fault() { faulted_ = true; }
