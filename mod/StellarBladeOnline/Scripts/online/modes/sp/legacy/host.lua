@@ -183,8 +183,12 @@ function Host.start(o)
         local ok,_,code=os.rename(dir,dir)
         return ok or code==13
     end
-    -- At Lua load, as closet/thumbs.lua makes its folder: one cmd.exe on Windows.
-    if not there() then os.execute(sep=='\\' and ('mkdir "'..dir..'" 2>nul') or ("mkdir -p '"..dir.."'")) end
+    -- At Lua load, as closet/thumbs.lua makes its folder: one cmd.exe on Windows. The platform picks the command, not
+    -- sep: a newer UE4SS gives the script path with '/' on Windows too.
+    if not there() then
+        os.execute(package.config:sub(1,1)=='\\' and ('mkdir "'..dir:gsub('/','\\')..'" 2>nul')
+            or ("mkdir -p '"..dir.."'"))
+    end
     if not there() then return stop(dir..' is missing and could not be made: SP keeps its state files there') end
     local copied,failed=Host.carry(old,dir,sep)
     if copied+failed>0 then
