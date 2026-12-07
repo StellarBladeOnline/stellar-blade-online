@@ -99,6 +99,7 @@ local function world()
         -- Her sword: a run-time name, at SC_SwordingPoint on her body while sheathed (probe 8 in game, 2026-12-07).
         eve.sword=component('SBSkeletalMeshComponent_2147458591')
         eve.sword.socket=SWORD_SHEATHED
+        eve.sword.VisibilityBasedAnimTickOption=3 -- OnlyTickPoseWhenRendered, the game's for every mesh slot.
         eve.addr=1000+addresses -- Each EVE her own address, as in game.
         function eve:GetAddress() return self.addr end
         function eve:K2_GetComponentsByClass(class)
@@ -1125,10 +1126,89 @@ assert(w.eve.sword.bHiddenInGame==false and count(w,'no sword at SC_SwordingPoin
 local before=sword_walks
 tick(w,1)
 assert(sword_walks==before,'No walk again within SWORD.retry s')
+tick(w,2)
+tick(w,2)
+assert(count(w,'no sword at SC_SwordingPoint or weapon')==1,'The miss logged once for this EVE, not at each retry')
 w.eve.sword.socket=SWORD_SHEATHED
 tick(w,2)
 w.c.frame()
 assert(w.eve.sword.bHiddenInGame==true,'Found after SWORD.retry s, then hidden')
+
+-- The pose keeps ticking while we hide it (OnlyTickPoseWhenRendered would freeze the fold): AlwaysTickPose, then the
+-- game's 3 back when shown. A 3 the game writes while hidden is overridden again, the game's value kept for the show.
+w=world()
+w.c.put('raven')
+w.c.frame()
+assert(w.eve.sword.VisibilityBasedAnimTickOption==1,'AlwaysTickPose while hidden')
+w.eve.sword.VisibilityBasedAnimTickOption=3
+w.c.frame()
+assert(w.eve.sword.VisibilityBasedAnimTickOption==1,'Again after the game wrote its own')
+w.eve.sword.socket=SWORD_DRAWN
+w.c.frame()
+assert(w.eve.sword.VisibilityBasedAnimTickOption==3 and w.eve.sword.bHiddenInGame==false,"The game's option back")
+-- The game's spawn reset clears bHiddenInGame while it stays in her hair: hidden again at the next frame.
+w.eve.sword.socket=SWORD_SHEATHED
+w.c.frame()
+w.eve.sword.bHiddenInGame=false
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==true,'Hidden again after the game showed it in her hair')
+-- A Lua reload with the sword hidden: the new load takes the hide as its own, shows it once drawn with the game's 3.
+w.c=w.new()
+tick(w)
+w.eve.sword.socket=SWORD_DRAWN
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==false and w.eve.sword.VisibilityBasedAnimTickOption==3,'Shown after a Lua reload')
+w.eve.sword.socket=SWORD_SHEATHED
+w.c.frame()
+w.c=w.new()
+tick(w)
+w.c.off()
+assert(w.eve.sword.bHiddenInGame==false,'off after a Lua reload shows it')
+-- A respawn: the new EVE's sword is hidden in her hair.
+w=world()
+w.c.put('raven')
+w.c.frame()
+w.eve_new()
+tick(w)
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==true,"The new EVE's sword hidden")
+-- Drawn at the put: found at weapon, shown, then hidden once sheathed.
+w=world()
+w.eve.sword.socket=SWORD_DRAWN
+w.c.put('raven')
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==false,'Drawn at the put: shown')
+w.eve.sword.socket=SWORD_SHEATHED
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==true,'Then hidden in her hair')
+-- A component at SC_SwordingPoint on another parent than her body is not her sword.
+w=world()
+local walk_parent=w.eve.K2_GetComponentsByClass
+w.eve.K2_GetComponentsByClass=function(self,cls)
+    local list=walk_parent(self,cls)
+    self.sword.parent=self.Mesh_Face -- The fixture hangs it on her body: this one hangs on her face.
+    return list
+end
+w.c.put('raven')
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==false and count(w,'no sword at')==1,'A component on another parent is not taken')
+-- A walk that raises: no miss line, tried again at the next tick.
+w=world()
+local raise=true
+local walk2=w.eve.K2_GetComponentsByClass
+w.eve.K2_GetComponentsByClass=function(...) if raise then error('walk') end return walk2(...) end
+w.c.put('raven')
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==false and count(w,'no sword at')==0,'A raising walk: nothing, no miss line')
+raise=false
+tick(w)
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==true,'Tried again at the next tick')
+-- After off a hide the game sets itself stays.
+w.c.off()
+w.eve.sword.bHiddenInGame=true
+w.c.frame()
+assert(w.eve.sword.bHiddenInGame==true,"No row: the game's own hide left as it is")
 
 -- mats_text and mats_of: one asset and one dynamic instance back as they were.
 local Wear=w.Wear

@@ -4,8 +4,9 @@
 -- The characters' wiring (characters/): sbo character, which hands its words to M.characters, the wear of a
 -- characters/roster.lua row on EVE (characters/wear.lua), logging [CH] lines. It is built with the Steam link only:
 -- its choice lives in sbo-character.txt and it reads the status line's theater= field. main/pass.lua runs its tick,
--- main/frame.lua its frame (character_frame: EVE's sword in her hair); sbo off stops it. It reads the closet's worn() and sbo wear's worn() (module eve) at each call: while either is on,
--- the wear puts no character on. sbo character goes through characters/front.lua: a notice on screen for each
+-- main/frame.lua its frame (character_frame: EVE's sword in her hair); sbo off stops it. It reads the closet's
+-- worn() and sbo wear's worn() (module eve) at each call: while either is on, the wear puts no character on. sbo
+-- character goes through characters/front.lua: a notice on screen for each
 -- answer (ui/text's characters words), and a Stellar Closet look set aside first through the closet's exports
 -- (choices, off, wear; characters/aside.lua, kept in sbo-character-closet.txt) and worn again at sbo character off.
 -- An off module's stub reads nil: it holds nothing. The stage's DLL calls (sbo character stage on|off) go through
