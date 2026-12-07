@@ -587,6 +587,38 @@ return run('page_model', {
         Fits.BY_ID, Fits.PACKS = by_id, packs
         ok(good, why)
     end,
+    -- Game check of 6b182313e: a base body whose options are its header and variant only (CNS_Apron_A) opened an
+    -- empty Shape page. can_shape answers only for a row the page draws; the Body region lists no Shape row then.
+    can_shape_counts_only_the_rows_the_shape_page_draws = function()
+        local by_id, packs = Fits.BY_ID, Fits.PACKS
+        Fits.BY_ID = {}
+        local bare = {Outfit = 'Apron', Pack = 'A', Origin = 'custom', Slot = 'FullOutfit', Mesh = '/Game/A',
+            Whole = true, Body = 'apron', Role = 'body', Pieces = {}, Variants = {{Name = 'One'}, {Name = 'Two'}},
+            Controls = {}}
+        Fits.PACKS = {bare = bare}
+        local good, why = pcall(function()
+            local morphs = {}
+            local options = {variant = function() return 1 end, get = function() return 0 end,
+                range = function() return 0, 1, 0.05 end, choice = function() return 'pack' end}
+            local model = Model.new({slots = Slots, fits = Fits, installed = function() return true end})
+            local pm = PageModel.new({model = model, options = options, words = function() return T.en end,
+                shape = {rows = function() return morphs end, get = function() return 0 end},
+                dress = {choices = function() return {{fit = 'bare', slots = {'BaseBody'}}} end,
+                    plan = function() return {body = {fit = 'bare'}} end},
+                studio = {show = function() return true end}, presets = {list = function() return {} end}})
+            ok(#model.options('bare', nil, nil, {'BaseBody'}) > 0, 'its options: a header and a variant')
+            eq(pm.can_shape(), false, 'nothing to shape')
+            eq(row_of(pm.region_rows('body'), 'shape'), nil, 'no Shape row')
+            morphs = {'Hips'}
+            eq(pm.can_shape(), true, 'a closet/shape.lua row')
+            morphs = {}
+            bare.Controls = {ScalarControls = {{DisplayName = 'Oil', ParamName = 'Oil', MaterialIndex = 0, Value = 0}}}
+            Fits.REV = Fits.REV + 1
+            eq(pm.can_shape(), true, 'a skin control')
+        end)
+        Fits.BY_ID, Fits.PACKS = by_id, packs
+        ok(good, why)
+    end,
     -- Hair parts: the Parts section reads 'Parts' (closet.options.parts), its rows toggle each part.
     a_hair_parts_section_is_named_parts = function()
         OPTIONS.hp = {{header = 'HP'}, {section = 'Parts', toggles = {1}},
