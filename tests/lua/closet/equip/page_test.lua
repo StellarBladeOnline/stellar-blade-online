@@ -1561,6 +1561,28 @@ return run('page', {
             s.now = s.now + 1; p.tick() eq(#B.focuses, m, 'once')
         end)
     end,
+    -- Review of the region grid: an Exterior rebuild that stops at its first step (or no ids) leaves no tile; the
+    -- Body tile is focused once it stands, not dropped at the failed build.
+    grid_close_waits_for_the_body_tile = function()
+        with_more(function()
+            local p, s, _, _, _, B = on_button({}, 'mix')
+            p.pad('select')
+            B.gridded, B.build, B.tiles = true, false, false
+            function B.grid_on() return B.gridded end
+            function B.building() return B.build end
+            function B.built() return B.tiles end
+            local n = #B.focuses
+            p.pad('back') eq(p.showing(), false)
+            B.gridded = false
+            s.now = s.now + EquipPage.SETTLE + 1; p.tick() eq(#B.focuses, n, 'the build failed: no tile yet')
+            s.now = s.now + 1; p.tick() eq(#B.focuses, n, 'still none')
+            B.tiles = true
+            s.now = s.now + 1; p.tick()
+            eq(B.focuses[#B.focuses], 'mix', 'built later: the Body tile focused')
+            local m = #B.focuses
+            s.now = s.now + 1; p.tick() eq(#B.focuses, m, 'once')
+        end)
+    end,
     -- Review of the region grid: a right press off our tiles is the camera's turn, in the camera mode nothing; on a
     -- tile it is back.
     grid_right_click_is_back_only_on_the_tiles = function()

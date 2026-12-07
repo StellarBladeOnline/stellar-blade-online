@@ -3344,9 +3344,10 @@ function EquipPage.new(o)
             lap('buttons')
         end
         -- Review of the region grid: back from the grid focuses its tile once the grid's tiles are gone and the
-        -- Exterior's built (a focus before lands on no tile); a page, a click or the page down drop it.
+        -- Exterior's built (a focus before lands on no tile; a build that stopped at its first step or no ids leave
+        -- none: it waits for built()); a page, a click or the page down drop it.
         if pace.close_due and (#stack>0 or not up or not (buttons.building and buttons.building()
-            or buttons.grid_on and buttons.grid_on())) then
+            or buttons.grid_on and buttons.grid_on()) and (not buttons.built or buttons.built())) then
             if #stack==0 and up then
                 buttons.focus(pace.close_due)
                 pace.sense.settle={id=pace.close_due,at=clock()}
