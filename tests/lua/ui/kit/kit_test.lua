@@ -1679,7 +1679,10 @@ do
     assert(count('find /Game/')==0 and count('load ')==0,'No warm-up lookup before the keep settles')
     for path,x in pairs(loadable) do registry[path]=x end -- The async loads brought them in.
     kf.settle()
-    up(k)
+    -- The partial root built while the keep settled: the served look is in at the next tick, the root whole at the one
+    -- after (one asset a tick took 56 ticks on a fresh title, 2026-12-07).
+    local ticks=up(k)
+    assert(ticks<=2,'The served look in at once: '..ticks..' ticks')
     for _=1,SOUNDS+2 do k.slow(true) end
     assert(count('load ')==0 and count('find /Game/')==0,'Every asset and the part class from the keep')
     Keep.reset()

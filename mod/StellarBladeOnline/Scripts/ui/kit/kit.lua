@@ -5,8 +5,9 @@
 -- views add (the menu, the feed, the card, the marker), each a canvas of its own, hidden (Collapsed) when unused, never
 -- removed. Hit tests pass through every group but one marked hit (the menu: its rows take the mouse). Each 250 ms
 -- (slow): the root an earlier Lua load left (Ctrl+R) is swept by its path; the classes and the game's fonts, textures
--- and sounds warm one lookup a tick (about 4 ms each; more while veiled; none until the keep settled), those assets
--- being the keep's (core/keep.lua), so a map change frees none of them; the root is built in one call once the
+-- and sounds warm one lookup a tick (about 4 ms each; more while veiled or while the keep serves them, up to
+-- VEIL_BUDGET; none until the keep settled), those assets being the keep's (core/keep.lua), so a map change frees
+-- none of them; the root is built in one call once the
 -- classes are in (in the default font and flat colour while an asset it uses still warms: the menu works from the
 -- start; each texture it wanted held by a collapsed image of it once warmed, so the engine's GC cannot free it first),
 -- built once again when those are in (not while the menu is open), checked to be still ours and in the viewport each
@@ -21,8 +22,8 @@ local Keep=require('core.keep')
 local valid,value_of=U.valid,U.value_of
 local Ui={}
 local Z=100 -- The root's viewport z.
--- s of warm-up lookups a 250 ms tick while veiled (veil): at least one, then more until this is spent. The 7 assets a
--- map change frees took up to 36 ms each to load again.
+-- s of warm-up lookups a 250 ms tick while veiled (veil) or while the keep serves them: at least one, then more until
+-- this is spent. The 7 assets a map change frees took up to 36 ms each to load again.
 Ui.VEIL_BUDGET=0.1
 local UMG={'UserWidget','WidgetTree','CanvasPanel','Border','TextBlock','Image','ProgressBar','EditableTextBox'}
 local GAME_FONT,ENGINE_FONT='/Game/Art/Font/Bold.Bold','/Engine/EngineFonts/Roboto.Roboto'
@@ -611,8 +612,8 @@ function Ui.kit(opts)
             log('warmed textures not held from now on: '..tostring(why))
         end
     end
-    -- One class or asset not tried yet looked up (look: all but the sounds and parts): true when one was. Then the
-    -- parts' (warm_part), one LoadAsset each.
+    -- One class or asset not tried yet looked up (look: all but the sounds and parts): true when one was, then true
+    -- when the keep served it (a find in memory, no load). Then the parts' (warm_part), one LoadAsset each.
     local function warm(look)
         if classes() then return true end
         for _,a in ipairs(Ui.ASSETS) do
@@ -620,7 +621,7 @@ function Ui.kit(opts)
                 local x=load(a[2]) or a.alt and load(a.alt)
                 cache[a[1]]=x and {o=x,full=U.text(x:GetFullName())} or false
                 if x then hold(a[1],x) end
-                return true
+                return true,Keep.serves(a[2])
             end
         end
         if look then return false end
@@ -631,14 +632,18 @@ function Ui.kit(opts)
         end
         return false
     end
-    -- warm once; while veiled, again until VEIL_BUDGET is spent: true when one lookup ran, or while the keep has not
-    -- settled (no lookup: the partial root waits for it).
+    -- warm once; while veiled or while the keep serves each asset, again until VEIL_BUDGET is spent: true when one
+    -- lookup ran, or while the keep has not settled (no lookup: the partial root waits for it). On a fresh title the
+    -- keep serves the whole look a few seconds after boot: it is in at the next tick, before a screen takes the input
+    -- (2026-12-07: one asset a tick took about 14 s. The partial root was never built again).
     local function warming(look)
         if not Keep.ready() then return true end
         local started,any=os.clock(),false
-        while warm(look) do
+        while true do
+            local ran,served=warm(look)
+            if not ran then break end
             any=true
-            if not veiled or os.clock()-started>=Ui.VEIL_BUDGET then break end
+            if not (veiled or served) or os.clock()-started>=Ui.VEIL_BUDGET then break end
         end
         return any
     end

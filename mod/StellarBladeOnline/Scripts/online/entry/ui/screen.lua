@@ -194,9 +194,16 @@ function Screen.new(o)
         elseif c.deleted_at then hints(v,w.restore,nil,w.back)
         else hints(v,w.play,w.del_key..'  '..w.delete,w.back) end
     end
+    local waited=false -- The wait for the UI look said, once a Lua load.
     local function sync()
         local open=flow.is_open()
-        if open and kit.ready() then
+        -- Up with its whole look only (online/saves/saves.lua waits the same): a partial root, in the default font and
+        -- with no key icons, is never built again while a screen holds the input (fresh title, 2026-12-07).
+        if open and not kit.whole() and kit.ready() and not waited then
+            waited=true
+            o.log('entry: screen waits for the UI look')
+        end
+        if open and kit.whole() then
             local f=flow.view()
             -- Nothing over SB's black nor over the creator; a call's wait keeps the list once it was read.
             local list=not f.black and f.kind~='creator' and (f.kind~='wait' or f.listed)
@@ -227,9 +234,10 @@ function Screen.new(o)
     function self.is_open() return flow.is_open() end
     function self.typing() return flow.is_open() and flow.view().field==true end
     function self.open() local ok=flow.open(); sync(); return ok end
-    -- A key or pad word: up, down, select, back, delete; or 'click' (the slot under the mouse).
+    -- A key or pad word: up, down, select, back, delete; or 'click' (the slot under the mouse). Until the screen shows
+    -- (the UI look still warming) only Back reaches the flow: the other keys would drive a list nobody sees.
     function self.nav(what)
-        if not flow.is_open() then return end
+        if not flow.is_open() or (not shown and what~='back') then return end
         if what=='click' then
             local v=kit.view(Screen.GROUP)
             local pick=nil
