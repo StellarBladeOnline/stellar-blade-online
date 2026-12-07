@@ -935,7 +935,7 @@ return run('page', {
         s.now = s.now + require('closet.equip.list').QUIET; p.tick()
         eq(W.title.t, 'Presets') eq(W.desc.t, T.en.closet.equip.tiles.presets) eq(skill.vis, HIDDEN, 'SB lines hidden')
         B.focus_id = 'mix'; p.tick()
-        eq(W.title.t, T.en.closet.tabs.body, 'the Body tile') eq(W.desc.t, T.en.closet.equip.tiles.mix)
+        eq(W.title.t, T.en.closet.tabs.tile_body, 'the Body tile') eq(W.title.t, 'Body') eq(W.desc.t, T.en.closet.equip.tiles.mix)
         B.focus_id = 'head'; p.tick()
         eq(W.title.t, T.en.closet.tabs.head, 'the Head tile') eq(W.desc.t, T.en.closet.equip.tiles.head)
         -- The Weapons tile's line describes its page (it opens Blood Edge and the installed weapon mods).

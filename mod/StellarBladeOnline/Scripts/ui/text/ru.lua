@@ -521,7 +521,7 @@ return {
                 save_preset='Сохранить пресет',preset_saved='Сохранено: %s',
                 fav='В избранное',preview='Создать превью',snap='Снимок',cancel='Отмена',select='Выбрать',back='Назад',
                 letter='Сменить букву',value='Изменить значение',apply='Применить'}},
-        tabs={presets='Пресеты',head='Голова',weapons='Оружие',base='Базовое тело',torso='Торс',arms='Руки',hips='Таз',intimate='Интимное',legs='Ноги',body='Тело',mix='Mix and Match (бета)'},
+        tabs={presets='Пресеты',head='Голова',weapons='Оружие',base='Базовое тело',torso='Торс',arms='Руки',hips='Таз',intimate='Интимное',legs='Ноги',body='Кожа и форма',tile_body='Тело',mix='Mix and Match (бета)'},
         slots={Face='Лицо',Hair='Волосы',Ponytail='Хвост',Ears='Уши',Eyes='Глаза',Makeup='Макияж',
             FaceTattoo='Тату на лице',HairAccessory='Украшение для волос',Headwear='Головной убор',Mask='Маска',
             Glasses='Очки',EarringL='Серьга Л',EarringR='Серьга П',BrowPiercing='Пирсинг брови',

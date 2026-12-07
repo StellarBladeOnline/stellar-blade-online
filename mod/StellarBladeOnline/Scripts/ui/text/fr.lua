@@ -536,7 +536,7 @@ return {
                 save_preset='Enregistrer un préréglage',preset_saved='%s enregistré',
                 fav='Favori',preview='Créer un aperçu',snap='Prendre la photo',cancel='Annuler',select='Sélectionner',back='Retour',
                 letter='Changer de lettre',value='Changer la valeur',apply='Appliquer'}},
-        tabs={presets='Préréglages',head='Tête',weapons='Armes',base='Corps de base',torso='Torse',arms='Bras',hips='Hanches',intimate='Intime',legs='Jambes',body='Corps',mix='Mix and Match (Bêta)'},
+        tabs={presets='Préréglages',head='Tête',weapons='Armes',base='Corps de base',torso='Torse',arms='Bras',hips='Hanches',intimate='Intime',legs='Jambes',body='Peau et forme',tile_body='Corps',mix='Mix and Match (Bêta)'},
         slots={Face='Visage',Hair='Cheveux',Ponytail='Queue de cheval',Ears='Oreilles',Eyes='Yeux',Makeup='Maquillage',
             FaceTattoo='Tatouage du visage',HairAccessory='Accessoire de cheveux',Headwear='Couvre-chef',Mask='Masque',
             Glasses='Lunettes',EarringL="Boucle d'oreille G",EarringR="Boucle d'oreille D",

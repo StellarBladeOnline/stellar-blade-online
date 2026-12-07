@@ -528,7 +528,7 @@ return {
                 save_preset='Voorkeuze opslaan',preset_saved='%s opgeslagen',
                 fav='Favoriet',preview='Voorbeeld maken',snap='Foto maken',cancel='Annuleren',select='Selecteren',back='Terug',
                 letter='Letter wijzigen',value='Waarde wijzigen',apply='Toepassen'}},
-        tabs={presets='Voorkeuzes',head='Hoofd',weapons='Wapens',base='Basislichaam',torso='Romp',arms='Armen',hips='Heupen',intimate='Intiem',legs='Benen',body='Lichaam',mix='Mix and Match (Beta)'},
+        tabs={presets='Voorkeuzes',head='Hoofd',weapons='Wapens',base='Basislichaam',torso='Romp',arms='Armen',hips='Heupen',intimate='Intiem',legs='Benen',body='Huid en vorm',tile_body='Lichaam',mix='Mix and Match (Beta)'},
         slots={Face='Gezicht',Hair='Haar',Ponytail='Paardenstaart',Ears='Oren',Eyes='Ogen',Makeup='Make-up',
             FaceTattoo='Gezichtstattoo',HairAccessory='Haaraccessoire',Headwear='Hoofddeksel',Mask='Masker',
             Glasses='Bril',EarringL='Oorbel L',EarringR='Oorbel R',BrowPiercing='Wenkbrauwpiercing',

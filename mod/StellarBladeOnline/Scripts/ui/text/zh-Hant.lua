@@ -427,7 +427,7 @@ return {
                 save_preset='儲存預設',preset_saved='已儲存%s',
                 fav='收藏',preview='製作預覽',snap='拍攝',cancel='取消',select='選擇',back='返回',
                 letter='更改字母',value='更改數值',apply='套用'}},
-        tabs={presets='預設',head='頭部',weapons='武器',base='基礎身體',torso='軀幹',arms='手臂',hips='臀部',intimate='私密',legs='腿部',body='身體',mix='Mix and Match（測試版）'},
+        tabs={presets='預設',head='頭部',weapons='武器',base='基礎身體',torso='軀幹',arms='手臂',hips='臀部',intimate='私密',legs='腿部',body='皮膚與體型',tile_body='身體',mix='Mix and Match（測試版）'},
         slots={Face='臉',Hair='頭髮',Ponytail='馬尾',Ears='耳朵',Eyes='眼睛',Makeup='妝容',FaceTattoo='臉部刺青',
             HairAccessory='髮飾',Headwear='頭飾',Mask='面罩',Glasses='眼鏡',EarringL='左耳環',EarringR='右耳環',
             BrowPiercing='眉環',NosePiercing='鼻環',SeptumPiercing='鼻中隔環',LipPiercing='唇環',TonguePiercing='舌環',

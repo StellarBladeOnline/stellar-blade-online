@@ -463,7 +463,7 @@ return {
                 save_preset='프리셋 저장',preset_saved='%s 저장됨',
                 fav='즐겨찾기',preview='미리보기 만들기',snap='촬영',cancel='취소',select='선택',back='뒤로',
                 letter='글자 변경',value='값 변경',apply='적용'}},
-        tabs={presets='프리셋',head='머리',weapons='무기',base='기본 몸',torso='몸통',arms='팔',hips='엉덩이',intimate='은밀한 곳',legs='다리',body='몸',mix='Mix and Match (베타)'},
+        tabs={presets='프리셋',head='머리',weapons='무기',base='기본 몸',torso='몸통',arms='팔',hips='엉덩이',intimate='은밀한 곳',legs='다리',body='피부와 체형',tile_body='몸',mix='Mix and Match (베타)'},
         slots={Face='얼굴',Hair='머리카락',Ponytail='포니테일',Ears='귀',Eyes='눈',Makeup='메이크업',
             FaceTattoo='얼굴 타투',HairAccessory='헤어 액세서리',Headwear='모자',Mask='마스크',Glasses='안경',
             EarringL='귀걸이 왼쪽',EarringR='귀걸이 오른쪽',BrowPiercing='눈썹 피어싱',NosePiercing='코 피어싱',

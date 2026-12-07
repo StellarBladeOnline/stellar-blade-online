@@ -488,7 +488,7 @@ return {
                 save_preset='บันทึกพรีเซ็ต',preset_saved='บันทึก %s แล้ว',
                 fav='รายการโปรด',preview='สร้างภาพตัวอย่าง',snap='ถ่ายภาพ',cancel='ยกเลิก',select='เลือก',back='ย้อนกลับ',
                 letter='เปลี่ยนตัวอักษร',value='เปลี่ยนค่า',apply='นำไปใช้'}},
-        tabs={presets='พรีเซ็ต',head='ศีรษะ',weapons='อาวุธ',base='ร่างกายพื้นฐาน',torso='ลำตัว',arms='แขน',hips='สะโพก',intimate='จุดซ่อนเร้น',legs='ขา',body='ร่างกาย',mix='Mix and Match (เบต้า)'},
+        tabs={presets='พรีเซ็ต',head='ศีรษะ',weapons='อาวุธ',base='ร่างกายพื้นฐาน',torso='ลำตัว',arms='แขน',hips='สะโพก',intimate='จุดซ่อนเร้น',legs='ขา',body='ผิวและรูปร่าง',tile_body='ร่างกาย',mix='Mix and Match (เบต้า)'},
         slots={Face='ใบหน้า',Hair='ผม',Ponytail='หางม้า',Ears='หู',Eyes='ดวงตา',Makeup='เมคอัพ',
             FaceTattoo='รอยสักบนใบหน้า',HairAccessory='เครื่องประดับผม',Headwear='หมวก',Mask='หน้ากาก',
             Glasses='แว่นตา',EarringL='ต่างหูซ้าย',EarringR='ต่างหูขวา',BrowPiercing='จิวคิ้ว',NosePiercing='จิวจมูก',

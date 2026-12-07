@@ -515,7 +515,7 @@ return {
                 save_preset='Spara förval',preset_saved='%s sparat',
                 fav='Favorit',preview='Skapa förhandsvisning',snap='Ta bild',cancel='Avbryt',select='Välj',back='Tillbaka',
                 letter='Byt bokstav',value='Byt värde',apply='Verkställ'}},
-        tabs={presets='Förval',head='Huvud',weapons='Vapen',base='Baskropp',torso='Bål',arms='Armar',hips='Höfter',intimate='Intimt',legs='Ben',body='Kropp',mix='Mix and Match (Beta)'},
+        tabs={presets='Förval',head='Huvud',weapons='Vapen',base='Baskropp',torso='Bål',arms='Armar',hips='Höfter',intimate='Intimt',legs='Ben',body='Hud och form',tile_body='Kropp',mix='Mix and Match (Beta)'},
         slots={Face='Ansikte',Hair='Hår',Ponytail='Hästsvans',Ears='Öron',Eyes='Ögon',Makeup='Smink',
             FaceTattoo='Ansiktstatuering',HairAccessory='Hårsmycke',Headwear='Huvudbonad',Mask='Mask',
             Glasses='Glasögon',EarringL='Örhänge V',EarringR='Örhänge H',BrowPiercing='Ögonbrynspiercing',

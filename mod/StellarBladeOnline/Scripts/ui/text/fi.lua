@@ -531,7 +531,7 @@ return {
                 save_preset='Tallenna esiasetus',preset_saved='%s tallennettu',
                 fav='Suosikki',preview='Tee esikatselu',snap='Ota kuva',cancel='Peruuta',select='Valitse',back='Takaisin',
                 letter='Vaihda kirjain',value='Vaihda arvo',apply='Käytä'}},
-        tabs={presets='Esiasetukset',head='Pää',weapons='Aseet',base='Perusvartalo',torso='Vartalo',arms='Kädet',hips='Lantio',intimate='Intiimi',legs='Jalat',body='Keho',mix='Mix and Match (Beta)'},
+        tabs={presets='Esiasetukset',head='Pää',weapons='Aseet',base='Perusvartalo',torso='Vartalo',arms='Kädet',hips='Lantio',intimate='Intiimi',legs='Jalat',body='Iho ja muoto',tile_body='Keho',mix='Mix and Match (Beta)'},
         slots={Face='Kasvot',Hair='Hiukset',Ponytail='Poninhäntä',Ears='Korvat',Eyes='Silmät',Makeup='Meikki',
             FaceTattoo='Kasvotatuointi',HairAccessory='Hiuskoru',Headwear='Päähine',Mask='Naamio',
             Glasses='Silmälasit',EarringL='Korvakoru V',EarringR='Korvakoru O',BrowPiercing='Kulmalävistys',

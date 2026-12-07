@@ -504,7 +504,7 @@ return {
                 fav='مفضل',preview='إنشاء معاينة',snap='التقاط الصورة',cancel='إلغاء',select='اختيار',back='رجوع',
                 letter='تغيير الحرف',value='تغيير القيمة',apply='تطبيق'}},
         tabs={presets='إعدادات مسبقة',head='الرأس',weapons='الأسلحة',base='الجسم الأساسي',torso='الجذع',arms='الذراعان',hips='الوركان',intimate='الحميمية',legs='الساقان',
-            body='الجسم',mix='Mix and Match (بيتا)'},
+            body='البشرة والشكل',tile_body='الجسم',mix='Mix and Match (بيتا)'},
         slots={Face='الوجه',Hair='الشعر',Ponytail='ذيل الحصان',Ears='الأذنان',Eyes='العينان',Makeup='المكياج',
             FaceTattoo='وشم الوجه',HairAccessory='إكسسوار الشعر',Headwear='غطاء الرأس',Mask='القناع',
             Glasses='النظارات',EarringL='القرط الأيسر',EarringR='القرط الأيمن',BrowPiercing='ثقب الحاجب',
