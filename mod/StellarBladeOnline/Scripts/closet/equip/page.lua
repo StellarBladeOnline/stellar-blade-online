@@ -2615,7 +2615,11 @@ function EquipPage.new(o)
     -- (colour() opens its page).
     local function can_colour(seen)
         if cam_on then return false end
-        if region_view() then return not on_shape(seen) and region_options((seen and region.seen or region.selected)()) end
+        if region_view() then
+            -- Game check of 63cbe48a6: Base Body with nothing to shape hinted Colour & options; its X opens no page.
+            if on_region()=='base' then return false end
+            return not on_shape(seen) and region_options((seen and region.seen or region.selected)())
+        end
         if custom_only() then return has_options((seen and region.seen or region.selected)()) end
         if #stack>0 or not cur then return false end
         if cur.target==salon then return salon_row()~=nil end
