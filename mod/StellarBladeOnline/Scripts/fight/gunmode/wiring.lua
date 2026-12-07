@@ -30,12 +30,8 @@ M.gun=require('fight.gunmode.mode').new({log=log,folder=M.folder,words=M.words,
     end})
 M.gun.start()
 M.gunshot=function() return M.gun.shots() end
--- A new controller (map load, death, camp warp) resets gun mode. The hook stays registered while the module is off.
-local hooked,why=pcall(NotifyOnNewObject,'/Script/SB.SBPlayerController',function(pc)
-    if M.off_modules['fight.gunmode'] then return end
-    M.gun.new_controller(pc)
-end)
-if not hooked then log('no reset on a new controller: the hook failed: '..tostring(why)) end
+-- A new controller (map load, death, camp warp) resets gun mode: its tick notices it on the game thread
+-- (fight/gunmode/mode.lua). No NotifyOnNewObject: its callback runs Lua on the thread that builds the object.
 -- The function wheel's entry (main/functions.lua gathers it): the tap's toggle, run as sbo gun.
 M.gunmode_wheel=require('fight.gunmode.ui.wheel').new({run=function(...) return M.run(...) end})
 return require('fight.gunmode.commands').new(function() return M.gun end)

@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- Survival Protocol's main.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header, its comments (their version history, AI tool names and chat quotes removed), the RL_ONELOOP line and the edits marked (SBO port): the UE4SS 3.x timer branch removed, zone events sent through RL_ZONE.allowed and one guarded zone_event, SP's comment that named the blueprint library's zone event function with a dot reworded, the wave floor's log skipped while nofloor is set, the title menu's ShortCut slot left to SBO.
+-- Survival Protocol's main.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header, its comments (their version history, AI tool names and chat quotes removed), the RL_ONELOOP line and the edits marked (SBO port): the UE4SS 3.x timer branch removed, zone events sent through RL_ZONE.allowed and one guarded zone_event, SP's comment that named the blueprint library's zone event function with a dot reworded, the wave floor's log skipped while nofloor is set, the title menu's ShortCut slot left to SBO, UE4SS's folder (UE4SS.log, MemberVariableLayout.ini) also found from SP's folder Mods\StellarBladeOnline\SurvivalProtocol.
 -- Version history: see Survival Protocol's repository at sp-port-base (2e9967b).
 --[[
   RoguelikeMode  -  v20.0 "wave manager" (+ menu recon for the title-menu entry)
@@ -66,6 +66,8 @@ RL_SHA_EARLY, RL_EGTD13 = nil, false
 pcall(function()
     local src = debug.getinfo(1, "S").source or ""
     local dir = src:match("^@(.*)[/\\]Mods[/\\][^/\\]+[/\\][Ss]cripts[/\\][^/\\]+$")
+        -- (SBO port) SP's folder inside SBO's folder
+        or src:match("^@(.*)[/\\]Mods[/\\]StellarBladeOnline[/\\]SurvivalProtocol[/\\][Ss]cripts[/\\][^/\\]+$")
     local f = dir and io.open(dir .. "\\UE4SS.log", "r")
     if f then RL_SHA_EARLY = (f:read(4000) or ""):match("Git SHA #(%x+)"); f:close() end
     local d = src:match("^@(.*)[/\\][Ss]cripts[/\\][^/\\]+$")
@@ -875,6 +877,8 @@ RL_UE4SS_BUILDS = {
 pcall(function()
     local src = try(function() return debug.getinfo(1, "S").source end) or ""
     local dir = src:match("^@(.*)[/\\]Mods[/\\][^/\\]+[/\\][Ss]cripts[/\\][^/\\]+$")
+        -- (SBO port) SP's folder inside SBO's folder
+        or src:match("^@(.*)[/\\]Mods[/\\]StellarBladeOnline[/\\]SurvivalProtocol[/\\][Ss]cripts[/\\][^/\\]+$")
     local f = dir and io.open(dir .. "\\UE4SS.log", "r")
     local head = f and (f:read(4000) or "") or ""; if f then f:close() end
     local sha = head:match("Git SHA #(%x+)")
@@ -5356,6 +5360,7 @@ function rlArenaLoadIn(lc)
     -- (lua288) set from the first load-in tick (0.25 s later), never inside ClientRestart itself (see the exit crash above)
     local t0, stableAt, tries, done = os.clock(), nil, 0, false
     local shielded = false
+    local saidHeld = false                                     -- (SBO port) the wait for SBO's arrival, logged once each way
     local function finish(why)
         if done then return end
         done = true; rlLoadInActive = false
@@ -5387,7 +5392,15 @@ function rlArenaLoadIn(lc)
         end
         ExecuteInGameThread(function() safe("arena load-in", function()
             if done or (rlLoadCount or 0) ~= lc then return end
-            if os.clock() - t0 > 24 then finish("timeout"); return end
+            -- (SBO port) a run SBO started arrives through SB's warp, which ends about 11.6 s after the map load and then
+            -- puts Eve on the stage's own spawn point (test 2026-12-06: placed at 8.6 s, warp end at 11.6 s, Eve back in
+            -- the corridor). Until host.lua's RL_SBO_ARRIVED says the warp ended, Eve is held on the spot and the load-in
+            -- does not end; the timeout is 45 s then.
+            local held = rlSboRun == true and type(RL_SBO_ARRIVED) == "function" and RL_SBO_ARRIVED() ~= true
+            if held and not saidHeld then saidHeld = true; log("ARENA LOAD-IN: waiting for SBO's arrival (SB's warp still busy)") end
+            if not held and saidHeld == true then saidHeld = "done"; log(string.format("ARENA LOAD-IN: SBO's arrival at %.1f s", os.clock() - t0)) end
+            if held then rlWave1HoldUntil = os.clock() + 30 end   -- (SBO port) wave 1 is not counted under the screen
+            if os.clock() - t0 > (rlSboRun == true and 45 or 24) then finish("timeout"); return end
             local p = getPawn()
             local l = p and try(function() return p:K2_GetActorLocation() end)
             if not l then ExecuteWithDelay(250, tick); return end
@@ -5400,11 +5413,11 @@ function rlArenaLoadIn(lc)
             end
             local dd = math.sqrt((l.X - S.X) ^ 2 + (l.Y - S.Y) ^ 2) / 100
             if dd < 2.5 then
-                stableAt = stableAt or os.clock()
+                stableAt = (not held) and (stableAt or os.clock()) or nil   -- (SBO port) the 2 s still count only after the arrival
                 -- (lua286) 2 s still (test 10-24 08:25: the game moved Eve again at 3.4 s and 7.0 s)
-                if os.clock() - t0 >= (RL_LOADIN_MIN_S or 6.0) and os.clock() - stableAt >= 2.0 then finish("Eve on the arena floor"); return end
+                if stableAt and os.clock() - t0 >= (RL_LOADIN_MIN_S or 6.0) and os.clock() - stableAt >= 2.0 then finish("Eve on the arena floor"); return end
             else
-                stableAt = nil; tries = tries + 1
+                stableAt = nil; if not held then tries = tries + 1 end   -- (SBO port) the warp's moves are not tries
                 if tries <= 40 then
                     pcall(function() p:K2_TeleportTo({ X = S.X, Y = S.Y, Z = S.Z }, { Pitch = 0.0, Yaw = S.yaw, Roll = 0.0 }) end)
                     local pc = rlGetPC(); if valid(pc) then pcall(function() pc:SetControlRotation({ Pitch = -8.0, Yaw = S.yaw, Roll = 0.0 }) end) end

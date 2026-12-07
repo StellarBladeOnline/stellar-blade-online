@@ -42,7 +42,7 @@ python3 tools/install.py --auth-local [--game <Stellar Blade folder>] [--dry-run
 | `--realm-pak <folder>` | Installs the mod, then copies the realm pak `zSBO_Realm_P.pak`, `.ucas` and `.utoc` (built by `tools/realm/realm_pak_build.py`) from the folder into `<game>/SB/Content/Paks/~mods/SBORealm`. A folder without one of the three files is refused before the tests. Not with `--zip` (the zip takes the realm pak of `assets/sbo`) or `--uninstall`. With `--dry-run` it changes nothing |
 | `--sp-assets <archive or folder>` | Installs the mod, then the Survival Protocol assets from the archive `tools/sp/assets/pack.py` writes or from a folder with the game's paths (see [Survival Protocol assets](#survival-protocol-assets)). Not with `--zip` or `--uninstall`. With `--dry-run` it changes nothing in the game folder |
 | `--sp-tables` | With `--sp-assets`, also copies SP's old game tables pak `RoguelikeMode_P` (14 full SB tables) from a folder that holds it. Left out by default: SBO adds SP's rows itself and refuses rows a table already holds |
-| `--sp-pak <folder>` | Installs the mod, then copies SP's condition pak (`RoguelikeMode_P.pak`, `.ucas` and `.utoc`: its 39 condition assets, no table) from the folder into `<game>/SB/Content/Paks/~mods`, backing up the files it replaces. Each file must have the sha256 `SP_PAK_SHA256` in `tools/install.py` pins. Not with `--zip`, `--uninstall` or `--sp-tables`. With `--dry-run` it changes nothing |
+| `--sp-pak <folder>` | Installs the mod, then copies SP's condition pak (`zSBO_SPConditions_P.pak`, `.ucas` and `.utoc`: its 39 condition assets, no table, built by `tools/sp/conditions/build.py` into `build/sp-conditions`) from the folder into `<game>/SB/Content/Paks/~mods/SurvivalProtocolConditions`, backing up the files it replaces. Each file must have the sha256 `SP_PAK_SHA256` in `tools/install.py` pins. It backs up and removes the condition-only `RoguelikeMode_P` an older `--sp-pak` put in `~mods` (all three files with the bytes of `SP_OLD_PAK_SHA256`). Any other `RoguelikeMode_P` there stays: it prints that SP's own tables pak must be set aside. Not with `--zip`, `--uninstall` or `--sp-tables`. With `--dry-run` it changes nothing |
 | `--auth-local` | Builds the owner's test DLL, whose SBO sign-in goes to `http://127.0.0.1:8787` (see [Local sign-in test build](#local-sign-in-test-build)). Not with `--zip` |
 | `--ue4ss` | Installs the mod, then SBO's UE4SS package for the game's build into `<game>/SB/Binaries/Win64` (see [UE4SS](#ue4ss)). Not with `--zip` or `--uninstall`. With `--dry-run` it changes nothing |
 
@@ -99,21 +99,24 @@ still a Git LFS pointer (a clone without `git lfs pull`) stops it with `run git 
 
 `--assets` copies both sets. A file already in the game folder with the same sha256 stays as it is. The files it
 replaces are backed up into `~/SBO-install-backups/<UTC time>/Paks`. `--zip` puts the `assets/sbo` set into the
-zip at the same paths (`SHA256SUMS.txt` lists the mod folder's files only). The SP paks reach players through the SP
-assets archive, which also holds the menu icons and backgrounds. SP's `RoguelikeMode_P` is not in `assets/`: SBO adds SP's rows
-at run time. The condition pak that keeps the name waits for a game test. `--sp-pak` copies it from a local folder.
+zip at the same paths (`SHA256SUMS.txt` lists the mod folder's files only). `assets/sp` also holds SP's menu icons and
+backgrounds, so `--assets` installs every SP asset. Players get the same files from the SP assets archive. SP's `RoguelikeMode_P` is not in `assets/`: SBO adds SP's rows
+at run time. SP's condition pak `zSBO_SPConditions_P` is in `assets/sp` (the build that passed the game test of 2026-12-06).
+The SP assets archive holds it too. `--sp-pak` copies it alone from a local folder (see
+[SP's condition pak](#sps-condition-pak)).
 
 ### Survival Protocol assets
 
-The Survival Protocol assets (SP's audio, music and outfit paks, its menu icons and backgrounds) never go into git
-or into the release zip. `tools/sp/assets/pack.py` packs them from a local folder with the game's paths into
+The Survival Protocol assets (SP's audio, music, outfit and condition paks, its menu icons and backgrounds) never go
+into the release zip. `tools/sp/assets/pack.py` packs them from a local folder with the game's paths into
 `build/SBO-SP-Assets-<version>.7z` and its `.sha256`:
 
 ```
 python3 -I tools/sp/assets/pack.py --version <assets version> --source <folder> [--out <file>]
 ```
 
-`--source` is required: the folder stays outside the repository. A missing folder stops it with its path. The archive is
+`--source` is required. `assets/sp`, pulled through Git LFS, holds every file the archive needs. A missing folder stops
+it with its path. The archive is
 the same bytes for the same files. It leaves out SP's old game tables pak `RoguelikeMode_P`: SBO adds SP's rows at
 run time. [assets/sp/README.md](../../assets/sp/README.md) says what the archive holds and
 how a player installs it by hand.
@@ -123,8 +126,9 @@ Every file under `SB/` must be listed in the stamp `sbo-assets.lua` with its siz
 be there. It prints one line that `RoguelikeMode_P` is left out, unless `--sp-tables` is given. After the mod
 install it copies each file whose sha256 differs from the game folder's copy, backs up the files it replaces into
 `~/SBO-install-backups/<UTC time>/SP` and checks each copy's sha256. A player's
-`survival_protocol_outfits.dekcns.json` is never in the source, so it stays. `--uninstall` leaves the SP assets: they
-share their paths with SP's own install.
+`survival_protocol_outfits.dekcns.json` is never in the source, so it stays. The icons, the backgrounds and the stamp
+go to `Mods/StellarBladeOnline/SurvivalProtocol`, SP's folder beside its progress. `--uninstall` leaves the SP assets.
+It keeps that folder and says so. The paks share their paths with SP's own install.
 
 The release zip from `--zip` holds the mod folder with `INSTALL.md`, `LICENSE`, `NOTICE`, `EXCLUDED-PARTIES.md`, a
 `CHANGELOG.md` and a `SHA256SUMS.txt` over every other file. It never holds `sbo-settings.txt`, and it leaves out
@@ -133,6 +137,39 @@ The release zip from `--zip` holds the mod folder with `INSTALL.md`, `LICENSE`, 
 GPL-3.0-or-later; the repository's own `CHANGELOG.md` is the one Release Please writes (see [Releases](#releases)).
 Commit subjects follow Conventional Commits. The zip's changelog lists the `feat` and `fix` subjects only, newest first,
 with their scope; a `!` marks a breaking change.
+
+### SP's condition pak
+
+SP's effect rows load 39 condition assets (`SP_MobAlive`, `SP_Phase_c02` and the like). SBO's own pak
+`zSBO_SPConditions_P` holds them, no table. `tools/sp/conditions/build.py` builds it with
+[retoc](https://github.com/trumank/retoc):
+
+```
+python3 -I tools/sp/conditions/build.py --source <RoguelikeMode_P.utoc> --global <global.utoc>
+    [--retoc <retoc.exe>] [--out <folder>] [--work <folder>]
+```
+
+- `--source` is SP v0.1.8's `RoguelikeMode_P.utoc`, the condition-only one or SP's full one. Only the 39 assets
+  `native/src/online/modes/sp/sp_rows.h` names are taken out of it.
+- `--global` is a copy of the game's `global.utoc` with its `.ucas` beside it. It reads no path of the game folder.
+- `--retoc` defaults to `retoc` on the PATH. retoc runs from its own folder, where it finds the game's Oodle.
+- `--out` defaults to `build/sp-conditions`, `--work` to `build/sp-conditions-work`. Both are git-ignored.
+
+It refuses a source without one of the 39 assets. It checks retoc's listing of the new container, runs `retoc verify`
+and reads the container back byte for byte. It prints each file's size and sha256.
+
+retoc writes the chunks in another order on each run. A rebuild therefore gives other `.ucas` and `.utoc` bytes with
+the same 39 assets. `SP_PAK_SHA256` in `tools/install.py` pins the one build that passed the game test of 2026-12-06
+(made with build 26123051's own `global.utoc`, sha256 `cd59d813...`). `--sp-pak` refuses any other bytes. A new build
+needs its own game test and new pins. Then:
+
+```
+python3 tools/install.py --sp-pak build/sp-conditions [--dry-run]
+```
+
+copies the three files into `<game>/SB/Content/Paks/~mods/SurvivalProtocolConditions` (see `--sp-pak` above). The tested
+pak is in git under `assets/sp/` with its lines in `assets/manifest.json`. A new build replaces it only after its own
+game test and MotherSphere's yes.
 
 ### Local sign-in test build
 

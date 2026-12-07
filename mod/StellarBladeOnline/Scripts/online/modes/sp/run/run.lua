@@ -28,10 +28,10 @@ local ROLE={solo='none',host='host',guest='guest'} -- The link mode each role ne
 local NO_LINE='sbo-status.txt has no sprun line: the native part is off, or older than sbo sp start'
 local BUSY='sbo sp start: a Survival Protocol run is under way: sbo sp back ends it'
 -- SP's data: its rows (the stage rows BC_RL_D1..6 and the wave rows a run starts from), which SBO adds at the title on
--- the coop save files (online/modes/sp/rows/rows.lua). Also its condition pak RoguelikeMode_P, the 39 condition assets
--- its effect rows load (tools/install.py --sp-pak).
-Run.NO_TABLES='sbo sp start: Survival Protocol\'s data is not ready (%s missing). Its rows go in at the title on the '
-    ..'coop save files, before a save loads. Its condition pak RoguelikeMode_P holds the 39 condition assets its '
+-- the coop save files (online/modes/sp/rows/rows.lua). Also its condition pak zSBO_SPConditions_P, the 39 condition
+-- assets its effect rows load (tools/install.py --sp-pak).
+Run.NO_TABLES='sbo sp start: Survival Protocol\'s data is not ready (%s). Its rows go in at the title on the '
+    ..'coop save files, before a save loads. Its condition pak zSBO_SPConditions_P holds the 39 condition assets its '
     ..'effects load: no run or raid starts without both'
 -- sprun back refusals that a later ask cannot change: the trip ends with them (run.h's Why words).
 local FINAL={left=true,nostart=true,notrun=true,stuck=true,off=true,fault=true,build=true,verb=true,slot=true}
@@ -44,7 +44,8 @@ end
 
 -- o: status() the native part's status text; ask(line) a request for it: true, or false and why; slot(command) true,
 -- or false and why off a coop save; mode() host, guest, none or nil (no Steam link yet); off() true after sbo off;
--- tables() nil, or what SP's data lacks (a list: its rows not all in, the condition pak's files missing);
+-- tables() nil, or what SP's data lacks (a list: its rows not all in, the condition pak's files missing, SP's
+-- old tables pak to set aside);
 -- me() EVE's {at, map} or nil (core/where.lua); economy (economy/economy.lua's); log(m); clock() in seconds.
 function Run.new(o)
     local self={}
