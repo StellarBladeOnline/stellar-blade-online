@@ -33,6 +33,11 @@
 -- name that misses walks the objects (FindAllOf) for the stage in the player's world. Two there refuse: the DLL enters
 -- the one SB's tag finds, which Lua cannot tell apart.
 -- state() gives the DLL's state word: the Online map's flow (online.entry) waits for on before its list.
+-- SB's own Esc menu (our entry off): o.worn names the row worn on the pawn (characters/wear.lua's worn). At each
+-- rebuild SB makes of the stage EVE (its menu open, an equipment change) that row goes on her, or EVE's own look comes
+-- back when none is worn (seen in game on 2026-12-07: the Equipment page showed EVE under Lily). The rebuild hook is
+-- registered as soon as the keep holds the studio's class (core/keep.lua), so SB's first menu open is caught too. Our
+-- entry (the Online flow, the creator) picks its own row: the worn one is not followed while it is on.
 local U=require('core.unreal')
 local Roster=require('characters.roster')
 local Wear=require('characters.wear')
@@ -45,6 +50,7 @@ Stage.CLASS='BP_Studio_GameMenu_C'
 -- FUN_141cab890 fires it on the studio its tag finds: the FName at 0x146f7e050 (read at 0x141cac3e9; FUN_1408ff0e0
 -- makes it from "NotifyBP_SetupTarget"), then ProcessEvent (vtable +0x218, call at 0x141cac40b). Build 26123051.
 Stage.HOOK='/Game/GameDesign/Level/Studio/BP_Studio_GameMenu.BP_Studio_GameMenu_C:NotifyBP_SetupTarget'
+Stage.STUDIO=Stage.HOOK:match('^[^:]+') -- The studio's class, which the keep holds for the hook.
 -- The stage EVE's components by property. MeshBody is SBStudioActor's (descriptor 0x145f00458: object property at
 -- +0x358, build 26123051) and holds Mesh_Body; the other three are the Blueprint's (BP_Studio_GameMenu pak data).
 -- Mesh_Weapon holds EVE's sword CH_W_Sword_01 in its hairpin form (BP_Studio_GameMenu pak data): it is EVE's own, so a
@@ -172,10 +178,12 @@ Stage.HOLD=2
 -- loads a DLL export (package.loadlib's answers; nil without the native part).
 function Stage.new(o)
     local log=o.log
+    local keep=o.keep or require('core.keep')
+    if o.worn then keep.want({Stage.STUDIO}) end
     local self={}
     local at -- The address of the stage the kept values belong to.
     local kept,put,shown -- EVE's values before the first row, the values the last swap left, the id shown.
-    local hooked,tried=false,nil
+    local hooked,tried,class_tried=false,nil,false
     -- The stage pose works on (its address), Menu_Start played on it, Menu_Loop played or seen on it, PlayShow refused.
     local posed,started,looped,refused
     local last,last_at -- The full name (class left out) and address of the stage the last walk found.
@@ -425,7 +433,7 @@ function Stage.new(o)
     -- NotifyBP_SetupTarget's post-hook: SB has just rebuilt the stage EVE. A field that no longer holds what the swap
     -- put is SB's new value: it is kept in place of the old one, so a later off writes the rebuilt look back.
     -- studio: the hook's context (the stage SB rebuilt).
-    function self.rebuilt(studio)
+    local function shown_again(studio)
         if not shown then return end
         local s=valid(studio)
         local p=s and U.address(s)==at and parts(s)
@@ -445,6 +453,20 @@ function Stage.new(o)
             forget()
             log('stage: '..id..' not shown again after SB rebuilt the stage: '..why)
         end
+    end
+    -- SB's own menu (our entry off): the row worn on the pawn on the stage EVE, or EVE's own look when none is worn.
+    local function follow()
+        if entered or not o.worn then return end
+        local want=o.worn()
+        if want==shown then return end
+        local ok,line
+        if want then ok,line=self.show(want) else ok,line=self.off() end
+        if not ok then log('stage: the worn character not followed: '..tostring(line)) end
+    end
+    -- The rebuild hook's body: the row shown goes on again, then SB's own menu follows the worn row.
+    function self.rebuilt(studio)
+        shown_again(studio)
+        follow()
     end
     -- sbo character stage on: SB's menu stage entered from the DLL. A new entry plays the menu show from its start.
     function self.enter()
@@ -489,6 +511,14 @@ function Stage.new(o)
     function self.state() return ask('state') end
     -- The characters tick (characters/wiring.lua wraps wear's).
     function self.tick()
+        -- The rebuild hook from the studio's class, once the keep holds it: SB's first menu open finds it registered.
+        if not hooked and not class_tried and o.worn and keep.serves(Stage.STUDIO) then
+            class_tried=true
+            local ok,e=pcall(o.hook,Stage.HOOK,self.rebuilt)
+            hooked=ok
+            log(ok and 'stage: rebuild hook on (the keep holds the studio)'
+                or 'stage: no rebuild hook yet: '..tostring(e))
+        end
         if not ticked then
             ticked=true
             local a=ask('state')
