@@ -51,13 +51,17 @@ title too. It stops at `sbo off`. A key already in the table keeps its text. A t
 again. Each pass that wrote says `sptext <table>: <n> of SP's 20 keys added (pass <p>)` in `UE4SS.log`. The 2 copyright
 keys SP's old table changed keep the game's text.
 
-A pak keeps the name `RoguelikeMode_P`: it holds only the 39 condition assets SP's effect rows load (`SP_MobAlive`,
-`SP_Phase_c02` and the like), no table. It is not in `assets/` until a game test passed: `tools/install.py --sp-pak
-<folder>` copies it into `SB\Content\Paks\~mods`, each file checked against the sha256 the installer pins.
+SP's condition pak `zSBO_SPConditions_P` holds only the 39 condition assets SP's effect rows load (`SP_MobAlive`,
+`SP_Phase_c02` and the like), no table. `tools/sp/conditions/build.py` builds it into `build/sp-conditions`. It is not
+in `assets/` until a game test passed: `tools/install.py --sp-pak <folder>` copies it into
+`SB\Content\Paks\~mods\SurvivalProtocolConditions`, each file checked against the sha256 the installer pins. The same
+step backs up and removes the condition-only `RoguelikeMode_P` an older `--sp-pak` put in `~mods`. Any other
+`RoguelikeMode_P` stays: the installer says to set it aside.
 
 Every start refuses before anything is asked or written while a batch is not in or the pak's `.pak`, `.ucas` or
-`.utoc` is missing: `sbo sp start`, the page, the cabinet and the raids. The refusal names what is missing and goes
-to `UE4SS.log`. A save loaded before the batches went in needs a visit of the title first. None of this has run in
+`.utoc` is missing: `sbo sp start`, the page, the cabinet and the raids. It also refuses while SP's own tables pak
+`RoguelikeMode_P` is in `~mods` (its `.ucas` over 1 MB): SBO never moves or deletes it. The refusal names what is
+missing or what to set aside and goes to `UE4SS.log`. A save loaded before the batches went in needs a visit of the title first. None of this has run in
 game yet.
 
 ## What players see

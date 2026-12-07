@@ -716,14 +716,21 @@ with tempfile.TemporaryDirectory() as tmp:
     assert list(install.stale(target2, {})) == [target2 / 'old.lua']
     for path in (target2 / install.MANIFEST, target2 / 'old.lua'): path.unlink()
 
-    # 19e. --sp-pak: SP's condition pak (its 39 condition assets, named RoguelikeMode_P) from a folder outside git into
-    # ~mods, only with the bytes SP_PAK_SHA256 pins; a missing file or other bytes stop it before the tests. Never with
-    # --zip, --uninstall or --sp-tables (the old 14-table pak of the same name). The pak it replaces is backed up.
+    # 19e. --sp-pak: SP's condition pak zSBO_SPConditions_P (its 39 condition assets) from a folder outside git into
+    # ~mods/SurvivalProtocolConditions, only with the bytes SP_PAK_SHA256 pins; a missing file or other bytes stop it
+    # before the tests. Never with --zip, --uninstall or --sp-tables. The pak it replaces is backed up. The
+    # condition-only RoguelikeMode_P an older --sp-pak installed (all three files with SP_OLD_PAK_SHA256's bytes) is
+    # backed up and removed. Any other RoguelikeMode_P (19c's 14-table one, or the stub .pak alone) stays, reported.
     cond = {name: f'condition {name}'.encode() for name in install.SP_PAK}
+    old_cond = {name: f'old condition {name}'.encode() for name in install.SP_OLD_PAK_SHA256}
     cond_src = tmp / 'sp-pak'
+    cond_dir = lobby2 / install.SP_PAK_DIR
+    assert install.SP_PAK_DIR == 'SurvivalProtocolConditions'
     put(cond_src, cond)
-    pinned = install.SP_PAK_SHA256
+    pinned, old_pinned = install.SP_PAK_SHA256, install.SP_OLD_PAK_SHA256
     install.SP_PAK_SHA256 = {name: hashlib.sha256(data).hexdigest() for name, data in cond.items()}
+    install.SP_OLD_PAK_SHA256 = {name: hashlib.sha256(data).hexdigest() for name, data in old_cond.items()}
+    kept = install.SP_OLD_KEPT.format(lobby2) + '\n'
     saved = install.subprocess, install.sanitizers, install.version, install.package
     try:
         install.subprocess = types.SimpleNamespace(run=tests_ran)
@@ -731,27 +738,49 @@ with tempfile.TemporaryDirectory() as tmp:
         assert main2('--sp-pak', str(cond_src), '--uninstall')[0] == 2
         assert main2('--sp-pak', str(cond_src), '--sp-assets', str(spsrc), '--sp-tables')[0] == 2
         assert main2('--sp-pak', str(tmp / 'empty')) == (f'No {", ".join(install.SP_PAK)} in {tmp / "empty"}', '')
-        (cond_src / 'RoguelikeMode_P.ucas').write_bytes(b'14 full tables')
-        assert main2('--sp-pak', str(cond_src)) == (f'{cond_src / "RoguelikeMode_P.ucas"} is not the SP condition pak '
-                                                    'this SBO knows (its sha256 differs from SP_PAK_SHA256)', '')
+        (cond_src / 'zSBO_SPConditions_P.ucas').write_bytes(b'14 full tables')
+        assert main2('--sp-pak', str(cond_src)) == (f'{cond_src / "zSBO_SPConditions_P.ucas"} is not the SP condition '
+                                                    'pak this SBO knows (its sha256 differs from SP_PAK_SHA256)', '')
         put(cond_src, cond)
         install.subprocess = types.SimpleNamespace(run=lambda *args, **kwargs: None, DEVNULL=None)
         install.sanitizers, install.version = (lambda: []), (lambda: 'v')
         install.package = lambda ver, dll, local: {'enabled.txt': b''}
-        before = {name: (lobby2 / name).read_bytes() for name in install.SP_PAK}  # 19c's old 14-table pak.
+        olds = list(install.SP_OLD_PAK_SHA256)
+        tables_before = {name: (lobby2 / name).read_bytes() for name in olds}  # 19c's old 14-table pak.
         code, out = main2('--sp-pak', str(cond_src), '--dry-run')
-        assert code is None and out.endswith(f'Dry run: would back up 3 pak files first\n'
-                                             f'Dry run: would install 3 pak files into {lobby2}\n'), out
-        assert {name: (lobby2 / name).read_bytes() for name in install.SP_PAK} == before
+        assert code is None and out.endswith(f'Dry run: would install 3 pak files into {cond_dir}\n' + kept), out
+        assert not cond_dir.exists()
         old = set(backups())
         code, out = main2('--sp-pak', str(cond_src))
-        assert code is None and out.endswith(f'Installed 3 pak files into {lobby2}\n'), out
-        assert {name: (lobby2 / name).read_bytes() for name in install.SP_PAK} == cond
-        assert any(files_of(b / 'Paks') == before for b in set(backups()) - old), 'the old pak is backed up'
+        assert code is None and out.endswith(f'Installed 3 pak files into {cond_dir}\n' + kept), out
+        assert files_of(cond_dir) == cond and set(backups()) == old, 'nothing replaced: no backup'
+        assert {name: (lobby2 / name).read_bytes() for name in olds} == tables_before, "SP's tables pak stays"
+        # The stub .pak alone with the old pin's bytes is not SBO's condition pak: it stays too.
+        for name in olds[1:]: (lobby2 / name).unlink()
+        put(lobby2, {olds[0]: old_cond[olds[0]]})
+        code, out = main2('--sp-pak', str(cond_src))
+        assert code is None and out.endswith(kept) and (lobby2 / olds[0]).read_bytes() == old_cond[olds[0]], out
+        # An older --sp-pak's condition-only RoguelikeMode_P: backed up and removed. The new pak's copy is backed up.
+        put(lobby2, old_cond)
+        code, out = main2('--sp-pak', str(cond_src), '--dry-run')
+        assert code is None and out.endswith(f'Dry run: would back up 3 pak files first\n'
+                                             f'Dry run: would install 3 pak files into {cond_dir}\n'
+                                             f'Dry run: would back up 3 pak files into {install.BACKUPS} and remove '
+                                             f'them from {lobby2}\n'), out
+        assert {name: (lobby2 / name).read_bytes() for name in olds} == old_cond
+        old = set(backups())
+        code, out = main2('--sp-pak', str(cond_src))
+        assert code is None and out.endswith(''.join(f'Removed {lobby2 / name}\n' for name in olds)), out
+        assert not [name for name in olds if (lobby2 / name).exists()] and files_of(cond_dir) == cond
+        assert any(files_of(b / 'Paks') == old_cond for b in set(backups()) - old), 'the old pak is backed up'
+        assert any(files_of(b / 'Paks') == cond for b in set(backups()) - old), 'the replaced new pak is backed up'
+        put(lobby2, tables_before)  # 19c's state again for the parts after this one.
     finally:
         install.subprocess, install.sanitizers, install.version, install.package = saved
-        install.SP_PAK_SHA256 = pinned
+        install.SP_PAK_SHA256, install.SP_OLD_PAK_SHA256 = pinned, old_pinned
     assert set(pinned) == set(install.SP_PAK) and all(len(h) == 64 for h in pinned.values())
+    assert set(old_pinned) == {f'RoguelikeMode_P.{ext}' for ext in ('pak', 'ucas', 'utoc')}
+    assert all(len(h) == 64 for h in old_pinned.values())
 
     # 19d. sp_source unpacks pack.py's archive into build/sp-assets (a real 7-Zip, where one is installed).
     if not shutil.which(install.SEVENZIP):

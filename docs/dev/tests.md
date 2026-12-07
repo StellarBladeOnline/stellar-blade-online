@@ -2222,8 +2222,10 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   holds paks at their game paths such as `SB/Content/Paks/~mods/SBORealm/` with the mod's entries unchanged.
   `--uninstall` backs up and removes the realm set too. Its `--sp-assets` part: the SP assets of a folder checked
   against the stamp `sbo-assets.lua` (a file it does not list, a listed file missing or one that differs refused),
-  `RoguelikeMode_P` left out with its log line unless `--sp-tables`, `--sp-pak`'s condition pak (only the pinned
-  bytes, its dry run, the old pak backed up, refused with `--zip`, `--uninstall` or `--sp-tables`), the dry run, the
+  `RoguelikeMode_P` left out with its log line unless `--sp-tables`, `--sp-pak`'s condition pak in `~mods/SurvivalProtocolConditions`
+  (only the pinned bytes, its dry run, the replaced files backed up, an older condition-only `RoguelikeMode_P` with
+  the old pinned bytes backed up and removed, any other `RoguelikeMode_P` kept and reported, refused with `--zip`,
+  `--uninstall` or `--sp-tables`), the dry run, the
   backup of a replaced file, a
   file with the same bytes left alone, the player's outfit list kept, `--zip` and `--uninstall` refused with it and
   the assets kept by `--uninstall`. The media and the stamp go to `Mods/StellarBladeOnline/SurvivalProtocol`, never to

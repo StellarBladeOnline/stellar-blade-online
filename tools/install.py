@@ -18,8 +18,10 @@ the same way; --uninstall removes it too. Both are for tries on this PC: they ru
 --sp-assets copies the Survival Protocol assets (tools/sp/assets/pack.py's archive, or a folder with the game's paths)
 into the game folder, each file checked against the stamp sbo-assets.lua. It leaves out SP's game tables pak
 RoguelikeMode_P unless --sp-tables is given: SBO now adds SP's rows itself at the title (online/modes/sp/sp_rows.h).
---sp-pak copies SP's condition pak (RoguelikeMode_P with its 39 condition assets only, no table) from a local folder
-into SB/Content/Paks/~mods, each file checked against SP_PAK_SHA256: it stays out of git until a game test passed.
+--sp-pak copies SP's condition pak zSBO_SPConditions_P (its 39 condition assets only, no table) from a local folder
+(tools/sp/conditions/build.py's build/sp-conditions) into SB/Content/Paks/~mods/SurvivalProtocolConditions, each file
+checked against SP_PAK_SHA256: it stays out of git until a game test passed. It backs up and removes the condition-only
+RoguelikeMode_P an older --sp-pak installed (SP_OLD_PAK_SHA256). It only reports any other RoguelikeMode_P in ~mods.
 --uninstall leaves the SP assets and that pak. The paks share their paths with Survival Protocol's own install. The
 icons, the backgrounds and the stamp are in Mods/StellarBladeOnline/SurvivalProtocol beside the player's progress.
 --ue4ss
@@ -70,13 +72,22 @@ SP_STAMP = f'SB/Binaries/Win64/ue4ss/Mods/{NAME}/{SP_FOLDER}/sbo-assets.lua'  # 
 # SP's old game tables pak: 14 full SB tables, replaced by SBO's rows batches sp1 to sp7. Copied only with --sp-tables.
 SP_TABLES = 'SB/Content/Paks/~mods/RoguelikeMode_P.'
 SP_UNPACKED = ROOT / 'build/sp-assets'  # Where --sp-assets unpacks an archive: on disk, never in /tmp.
-# SP's condition pak: the 39 condition assets of /Game/Art/Show/Condition/ that SP's effect rows load, under the name
-# SP's checks look for (online/modes/sp/wiring.lua). --sp-pak copies it into ~mods from a folder outside git, only
-# these bytes: the pak built from SP v0.1.8's assets, not tested in game yet, so not in assets/ or Git LFS.
-SP_PAK = ('RoguelikeMode_P.pak', 'RoguelikeMode_P.ucas', 'RoguelikeMode_P.utoc')
-SP_PAK_SHA256 = {'RoguelikeMode_P.pak': '75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd',
-                 'RoguelikeMode_P.ucas': 'de21c033dc303134de518de7dd21fb4e62c3d095d96f5c60ecc45f4db7e0b470',
-                 'RoguelikeMode_P.utoc': '7cb5e00a4b227c0f2de9c26052babddeba1b1ffd43cf72a771721bb4f8768aa5'}
+# SP's condition pak: the 39 condition assets of /Game/Art/Show/Condition/ that SP's effect rows load, in the folder
+# and under the name SP's checks look for (online/modes/sp/wiring.lua). --sp-pak copies it into ~mods/SP_PAK_DIR from
+# a folder outside git, only these bytes: tools/sp/conditions/build.py's pak from SP v0.1.8's assets, not tested in
+# game yet, so not in assets/ or Git LFS.
+SP_PAK = ('zSBO_SPConditions_P.pak', 'zSBO_SPConditions_P.ucas', 'zSBO_SPConditions_P.utoc')
+SP_PAK_DIR = 'SurvivalProtocolConditions'
+SP_PAK_SHA256 = {'zSBO_SPConditions_P.pak': '75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd',
+                 'zSBO_SPConditions_P.ucas': '03f6986f75113a6413b1e7219724db2d33d488c347d1c2c3e779e2272a2f13ac',
+                 'zSBO_SPConditions_P.utoc': 'ba3f6eaae61a0718d6aac400e4f5e7186d98b74a0b0496c3f1b928067bb74b8f'}
+# The condition-only RoguelikeMode_P an older --sp-pak put in ~mods. --sp-pak backs it up and removes it only when all
+# three files have these bytes: its 347-byte .pak alone is not SBO's (every such stub .pak hashes the same).
+SP_OLD_PAK_SHA256 = {'RoguelikeMode_P.pak': '75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd',
+                     'RoguelikeMode_P.ucas': 'de21c033dc303134de518de7dd21fb4e62c3d095d96f5c60ecc45f4db7e0b470',
+                     'RoguelikeMode_P.utoc': '7cb5e00a4b227c0f2de9c26052babddeba1b1ffd43cf72a771721bb4f8768aa5'}
+SP_OLD_KEPT = ("RoguelikeMode_P in {}: not the condition pak an older --sp-pak installed, so it stays. If it is SP's "
+               "own tables pak, set it aside: SBO adds SP's rows itself and Survival Protocol runs refuse to start.")
 SEVENZIP = shutil.which('7z') or shutil.which('7zz') or r'C:\Program Files\7-Zip\7z.exe'
 SP_LEFT_OUT = ("Left out SP's game tables pak RoguelikeMode_P: SBO adds SP's rows itself at the title. Survival "
                "Protocol runs and raids need SP's condition pak in its place (--sp-pak).")
@@ -367,6 +378,16 @@ def sp_pak_sources(folder):
     return sources
 
 
+def drop_old_sp_pak(paks, dry_run):
+    """Backs up and removes the condition-only RoguelikeMode_P of an older --sp-pak in paks (~mods), only when its three
+    files have the bytes of SP_OLD_PAK_SHA256. Any other RoguelikeMode_P stays: it is reported."""
+    found = [name for name in SP_OLD_PAK_SHA256 if (paks / name).is_file()]
+    if not found: return
+    if found == list(SP_OLD_PAK_SHA256) and all(sha256(paks / name) == pin for name, pin in SP_OLD_PAK_SHA256.items()):
+        return uninstall_pak(paks, dry_run, found)
+    print(SP_OLD_KEPT.format(paks))
+
+
 def install_pak(sources, paks, dry_run):
     """Backs up the pak files these sources replace in paks (~mods), then copies each one and checks that the copy
     hashes like its source."""
@@ -578,9 +599,10 @@ def main(argv=None):
                              "tables). Left out by default: SBO adds SP's rows itself. It refuses rows already there")
     parser.add_argument('--sp-pak', type=Path, metavar='DIR',
                         help=f'After the install, also copy SP\'s condition pak ({", ".join(SP_PAK)}: its 39 '
-                             'condition assets, no table) from DIR into SB/Content/Paks/~mods, each file checked '
-                             'against SP_PAK_SHA256, backing up the ones they replace. Not with --zip, --uninstall '
-                             'or --sp-tables')
+                             f'condition assets, no table) from DIR into SB/Content/Paks/~mods/{SP_PAK_DIR}, each '
+                             'file checked against SP_PAK_SHA256, backing up the ones they replace. It backs up and '
+                             'removes the condition-only RoguelikeMode_P an older --sp-pak installed. Not with --zip, '
+                             '--uninstall or --sp-tables')
     parser.add_argument('--auth-local', action='store_true',
                         help="The owner's test build: the DLL's SBO sign-in goes to http://127.0.0.1:8787, her own "
                              'sbo-api, never to the SBO server. Built in build/windows-auth-local. Never with --zip')
@@ -677,7 +699,9 @@ def main(argv=None):
     if args.pak: install_pak(sources, paks, args.dry_run)
     if args.realm_pak: install_pak(realm_sources, paks / REALM_DIR, args.dry_run)
     if args.sp_assets: install_sp(sp_folder, sp, args.game, args.dry_run)
-    if args.sp_pak: install_pak(sp_pak, paks, args.dry_run)  # After --sp-assets: the condition pak wins.
+    if args.sp_pak:  # After --sp-assets: the condition pak wins.
+        install_pak(sp_pak, paks / SP_PAK_DIR, args.dry_run)
+        drop_old_sp_pak(paks, args.dry_run)
 
 
 if __name__ == '__main__':

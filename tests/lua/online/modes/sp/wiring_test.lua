@@ -39,9 +39,10 @@ local function with_files(files)
         end
         return real_open(path,mode)
     end
-    local _,said=r.arena(1)
+    local fine,id,said=pcall(r.arena,1)
     io.open=real_open
-    return said
+    assert(fine,id)
+    return said,id
 end
 local NEW={['~mods\\SurvivalProtocolConditions\\zSBO_SPConditions_P.pak']=10,
     ['~mods\\SurvivalProtocolConditions\\zSBO_SPConditions_P.ucas']=253514,
@@ -56,6 +57,16 @@ for k,v in pairs(NEW) do big[k]=v end
 why=with_files(big) -- SP's full tables pak: the set-aside reason.
 assert(why:find('data is not ready (the rows (no sp1 line) missing, '..SET_ASIDE..')',1,true),tostring(why))
 assert(io.open==real_open)
+-- wiring_sp_data_ready: every rows batch in and the new pak present: the data check passes (tables() is nil).
+local status_was=status_text
+local lines={}
+for _,b in ipairs(require('online.modes.sp.rows.rows').LIST) do
+    lines[#lines+1]=b.word..'=rows added='..#b.rows..'/'..#b.rows..'\n'
+end
+status_text=status_was..table.concat(lines)
+local said_ready=with_files(NEW)
+assert(not tostring(said_ready):find('data is not ready',1,true),tostring(said_ready))
+status_text=status_was
 -- wiring_exports_sp_party
 local p=M.sp_party
 assert(p~=Loader.STUB,'sp_party is the stub: online.modes.sp is off')
