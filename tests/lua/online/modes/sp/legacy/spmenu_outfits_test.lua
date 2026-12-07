@@ -3,7 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/legacy/spmenu.lua's syncOutfits in a temporary game folder with outfits_all.txt: the DekCNS list
 -- names every version as OutfitDatas (one shared mesh per group of versions, the version's own materials) and has no
--- OutfitPaths, which would name meshes the rebuilt SurvivalProtocolOutfits_P no longer holds.
+-- OutfitPaths, which would name meshes the rebuilt SurvivalProtocolOutfits_P no longer holds. The outfit folder is
+-- found from Mods\RoguelikeMode and from Mods\StellarBladeOnline\SurvivalProtocol.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local SEP=package.config:sub(1,1)
 local V=require('online.modes.sp.outfits.variants')
@@ -28,6 +29,14 @@ local M=assert(loadfile('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/s
 M.init({dir=dir,log=function() end,try=pcall,valid=function(x) return x~=nil end,
     safe=function(fn,...) return pcall(fn,...) end})
 assert(M.outfitDir()==out,'the outfit folder is not inside the game folder')
+-- SP's folder inside SBO's (Mods\StellarBladeOnline\SurvivalProtocol) finds the same outfit folder.
+local env2=setmetatable({},{__index=_G})
+env2._G=env2
+env2.require=require
+local M2=assert(loadfile('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/spmenu.lua','t',env2))()
+M2.init({dir=path('Binaries','Win64','ue4ss','Mods','StellarBladeOnline','SurvivalProtocol'),log=function() end,
+    try=pcall,valid=function(x) return x~=nil end,safe=function(fn,...) return pcall(fn,...) end})
+assert(M2.outfitDir()==out,'no outfit folder from StellarBladeOnline\\SurvivalProtocol: '..tostring(M2.outfitDir()))
 M.syncOutfits()
 
 local h=assert(io.open(out..SEP..'survival_protocol_outfits.dekcns.json','r'))

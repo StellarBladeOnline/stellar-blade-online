@@ -6,7 +6,8 @@
 -- RoguelikeMode\Scripts; SP's timer runs from frame() and not while off; every callback handed to UE4SS through the
 -- env stops at off; SP's NotifyOnNewObject watches never reach UE4SS and are polled from frame() on the game thread
 -- while SP's run is on; mods.txt with RoguelikeMode : 1, enabled.txt or no RoguelikeMode folder loads nothing; spnet.lua
--- is a stand-in that is never available, so SP's co-op runs on sbonet.lua with SBO installed.
+-- is a stand-in that is never available, so SP's co-op runs on sbonet.lua with SBO installed. main.lua finds UE4SS.log
+-- from Mods\RoguelikeMode and from Mods\StellarBladeOnline\SurvivalProtocol.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local say=print
 local SEP=package.config:sub(1,1)
@@ -442,6 +443,27 @@ for _,name in ipairs({'debugflags.txt','benchflags.txt','open_tiers.txt','beta.t
     for _,l in ipairs(flag_logs) do if l=='legacy: '..name..' is not read inside SBO' then n=n+1 end end
     assert(n==1,name..' logged '..n..' times: '..table.concat(flag_logs,' | '))
 end
+
+-- UE4SS's folder (its UE4SS.log) found from main.lua's chunk name in SP's folder Mods\StellarBladeOnline\
+-- SurvivalProtocol, as from Mods\RoguelikeMode. main.lua joins with a backslash: on Linux the log's name holds one.
+local log_legacy=start((mods('RoguelikeMode : 0')))
+assert(log_legacy.loaded==true,tostring(log_legacy.why))
+local ue4ss=os.tmpname()
+os.remove(ue4ss)
+mkdir(ue4ss)
+write(ue4ss..'\\UE4SS.log','[UE4SS] Git SHA #9a61a393\n')
+local main_file=assert(io_open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
+local main_text=main_file:read('a')
+main_file:close()
+for _,at in ipairs({'\\Mods\\RoguelikeMode','\\Mods\\StellarBladeOnline\\SurvivalProtocol'}) do
+    local le=log_legacy.env
+    le.RL_SHA_EARLY,le.RL_UE4SS_SHA=nil,nil
+    assert(load(main_text,'@'..ue4ss..at..'\\Scripts\\main.lua','t',le))()
+    assert(le.RL_SHA_EARLY=='9a61a393' and le.RL_UE4SS_SHA=='9a61a393',
+        'UE4SS.log not found from '..at..': '..tostring(le.RL_SHA_EARLY)..' '..tostring(le.RL_UE4SS_SHA))
+end
+os.remove(ue4ss..'\\UE4SS.log')
+os.execute((SEP=='\\' and 'rmdir /s /q "%s"' or "rm -rf '%s'"):format(ue4ss))
 
 io.open,loadfile,math.randomseed=io_open,lua_loadfile,randomseed
 say('online.modes.sp.legacy.host_test ok')
