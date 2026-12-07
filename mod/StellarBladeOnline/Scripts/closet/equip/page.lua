@@ -192,6 +192,7 @@
 --     page's reads (one log line; 0 and the top hold off on every frame until a list read runs clean). The first
 --     tick sends 0, so a Lua reload leaves no hold.
 local Fits=require('closet.fits')
+local Slots=require('closet.slots')
 local List=require('closet.equip.list')
 local Detail=require('closet.equip.detail')
 local Layout=require('closet.equip.layout')
@@ -379,14 +380,16 @@ function EquipPage.new(o)
         local f=Fits.get(c.fit)
         return {f and f.Slot or 'FullOutfit'}
     end
-    -- choices without kind's slots, and whether one came off.
+    -- choices without kind's slots, and whether one came off. Schizo 7 Dec 2026: a suit (SB's or a pack's, on EVE's
+    -- Nano Suit list) takes every Mix and Match piece off too; the head's stay, as model.whole keeps them.
     local function without(choices,kind)
         local drop={}
         for _,s in ipairs(Rows.SLOTS[kind] or {}) do drop[s]=true end
+        local suit=kind=='suit'
         local out,hit={},false
         for _,c in ipairs(choices) do
             local t=false
-            for _,s in ipairs(slots(c)) do t=t or drop[s]==true end
+            for _,s in ipairs(slots(c)) do t=t or drop[s]==true or suit and Slots.group(s)~='head' end
             if t then hit=true else out[#out+1]=c end
         end
         return out,hit
