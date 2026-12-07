@@ -771,6 +771,19 @@ assert(path(s.MeshBody)==FT.body,'The next rebuild keeps it')
 w.worn=nil -- sbo character off, or the row aside for a body the game put on.
 w.cb(w.studio)
 assert(path(s.MeshBody)~=FT.body,'No row worn: EVE back at the next rebuild')
+-- A new map's stage (another address) while the last one showed the worn row: the row goes on the new stage too.
+w=world()
+f=follower(w)
+w.serves=true
+f.tick()
+w.worn='tachy'
+w.cb(w.studio)
+w.studio.alive=false -- The last map's stage went with its map.
+w.studio=w.make('/Game/Maps/B/B_P.B_P')
+w.studios={w.studio}
+w.cb(w.studio)
+s=shows(w.studio)
+assert(path(s.MeshBody)==FT.body,"The new map's stage shows the worn row")
 -- Our entry (the Online flow, the creator) is on: its row stays, the worn one is not followed.
 w=world()
 f=follower(w)
