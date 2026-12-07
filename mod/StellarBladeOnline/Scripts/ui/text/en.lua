@@ -626,9 +626,12 @@ return {
             -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
             parts='%s · %d parts',
             part='%s · %d part',
-            -- A Base Body family row: the bodies it lists (plural, singular).
-            bodies='%s · %d bodies',
-            body='%s · %d body',
+            -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
+            -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
+            -- (plural, one) and the grid's title.
+            body_tag='%s · %s body',nothing_fits='Nothing fits this body',
+            hidden="%d parts hidden: they don't fit this body",
+            hidden_one="1 part hidden: it doesn't fit this body",grid_title='Mix and Match',
             -- Base Body's first row: the base body off, the look worn on EVE's own body.
             no_base='No base body',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.

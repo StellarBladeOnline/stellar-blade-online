@@ -50,7 +50,7 @@ return run('region_list', {
         eq(RegionList.title(w, 'torso', 'clothing'), 'Torso · Clothing')
         eq(RegionList.title(w, 'arms'), 'Arms')
         eq(RegionList.title(w, 'head', 'face'), 'Head · Face & Makeup')
-        eq(RegionList.title(w, 'base', 'horsen'), 'Base Body · Horsen', "Base Body's family")
+        eq(RegionList.title(w, 'base'), 'Base Body', 'Schizo 7 Dec 2026: Base Body has no sub')
         eq(RegionList.title({tabs = {weapons = 'Tab'}, equip = {weapons_title = 'Page'}}, 'weapons'), 'Page',
             "the Weapons page: closet.equip.weapons_title")
         eq(RegionList.title(w, 'weapons'), w.equip.weapons_title)

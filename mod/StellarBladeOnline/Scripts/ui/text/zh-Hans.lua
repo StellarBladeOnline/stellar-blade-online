@@ -416,9 +416,12 @@ return {
             -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
             parts='%s · %d 个部件',
             part='%s · %d 个部件',
-            -- A Base Body family row: the bodies it lists (plural, singular).
-            bodies='%s · %d 个身体',
-            body='%s · %d 个身体',
+            -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
+            -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
+            -- (plural, one) and the grid's title.
+            body_tag='%s · %s 身体',nothing_fits='没有适合此身体的部件',
+            hidden='已隐藏 %d 个部件：不适合此身体',
+            hidden_one='已隐藏 1 个部件：不适合此身体',grid_title='Mix and Match',
             no_base='无基础身体',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='武器',blood_edge='Blood Edge',

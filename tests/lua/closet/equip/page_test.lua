@@ -1574,14 +1574,14 @@ return run('page', {
             same(ids_of(R.rows), ids_of(s.pm.region_rows('torso', 'clothing')))
         end)
     end,
-    -- Schizo 6 Dec 2026 (body first): back from a part region is the body list on the worn family's row (No base
+    -- Schizo 6 Dec 2026 (body first): back from a part region is the body list on the worn body's row (No base
     -- body with none); back from the body list closes the page, the focus on the Mix and Match tile.
     back_from_a_region_goes_to_the_body_list = function()
         with_bodies(function()
             local p, s, _, _, _, B, R = on_button({}, 'mix')
-            p.pad('select') pick(p, R, 'family:muse') eq(R.opens[#R.opens], 'torso')
+            p.pad('select') pick(p, R, 'BaseBody:m') eq(R.opens[#R.opens], 'torso')
             eq(p.pad('back'), true) eq(R.up, true) eq(R.opens[#R.opens], 'base', 'the body list')
-            eq(R.sub, nil) eq(R.at, 'family:muse', 'on the worn family')
+            eq(R.sub, nil) eq(R.at, 'BaseBody:m', 'on the worn body')
             same(ids_of(R.rows), ids_of(s.pm.region_rows('base')))
             eq(p.pad('back'), true) eq(R.up, false, 'the page closed') same(B.focuses, {'mix'})
             B.focus_id = 'mix'; p.tick()
@@ -1590,19 +1590,18 @@ return run('page', {
         end)
     end,
     -- Schizo 6 Dec 2026 (body first): Select on a body row of one base body wears it and moves on to the first part
-    -- region, on its worn row; a family of more bodies lists them first, a Select there moves on; No base body too.
+    -- region, on its worn row; a body of another skeleton too (Schizo 7 Dec 2026: no family list); No base body too.
     a_body_select_moves_to_the_first_part_region = function()
         with_bodies(function()
             local p, s, _, _, _, _, R = on_button({}, 'mix')
             p.pad('select')
-            pick(p, R, 'family:muse') eq(s.worn[#s.worn].fit, 'm')
+            pick(p, R, 'BaseBody:m') eq(s.worn[#s.worn].fit, 'm')
             eq(R.opens[#R.opens], 'torso', 'the first part region') eq(R.opens[#R.opens], first_part(s))
             local worn_row = nil
             for _, r in ipairs(R.rows) do if r.worn and not worn_row then worn_row = r.id end end
             ok(worn_row ~= nil, 'a worn row') eq(R.at, worn_row, 'on the worn row')
             p.pad('back')
-            pick(p, R, 'family:horsen') eq(R.opens[#R.opens], 'base', 'two bodies: the list first') eq(R.sub, 'horsen')
-            pick(p, R, 'BaseBody:h0') eq(s.worn[#s.worn].fit, 'h0') eq(R.opens[#R.opens], 'torso', 'then on')
+            pick(p, R, 'BaseBody:h0') eq(s.worn[#s.worn].fit, 'h0') eq(R.opens[#R.opens], 'torso', 'another skeleton: on')
             p.pad('back')
             pick(p, R) eq(R.opens[#R.opens], 'arms', 'No base body: on to its first part region')
         end)
@@ -1615,7 +1614,7 @@ return run('page', {
             p.pad('select')
             local wear = s.D.wear
             s.D.wear = function() return false, 'busy' end
-            pick(p, R, 'family:muse') eq(R.opens[#R.opens], 'base', 'refused: the body list') eq(R.up, true)
+            pick(p, R, 'BaseBody:m') eq(R.opens[#R.opens], 'base', 'refused: the body list') eq(R.up, true)
             s.D.wear = wear
             EquipPage.TICK = 0.1
             local good, why = pcall(function()
@@ -1624,7 +1623,7 @@ return run('page', {
                 function ST.warmed(fit) return mem[fit] == true end
                 local wears = #s.wears
                 s.now = 1
-                pick(p, R, 'family:muse') eq(#s.wears, wears, 'its assets not in: no wear yet')
+                pick(p, R, 'BaseBody:m') eq(#s.wears, wears, 'its assets not in: no wear yet')
                 eq(R.opens[#R.opens], 'base', 'waiting: the body list')
                 for i = 1, 6 do s.now = 1 + i / 100; p.tick() end
                 eq(#s.wears, wears + 1, 'worn at a later pass') eq(s.D.choices()[1].fit, 'm')
@@ -1634,16 +1633,16 @@ return run('page', {
             if not good then error(why, 0) end
         end)
     end,
-    -- Review of task 2: the worn body's whole family not listed (nothing to mix): back from a part region opens the
-    -- body list on a listed row (the list's first), never on the missing family row.
+    -- Review of task 2: the worn body not listed (nothing to mix): back from a part region opens the body list on a
+    -- listed row (the list's first), never on the missing row.
     back_to_an_unlisted_worn_family_lands_on_a_listed_row = function()
         with_bodies(function()
             local p, s, _, _, _, _, R = on_button({}, 'mix')
-            p.pad('select') pick(p, R, 'family:muse') eq(R.opens[#R.opens], 'torso')
+            p.pad('select') pick(p, R, 'BaseBody:m') eq(R.opens[#R.opens], 'torso')
             local rows = s.pm.region_rows
             s.pm.region_rows = function(id, sub)
                 local out = {}
-                for _, r in ipairs(rows(id, sub)) do if r.id ~= 'family:muse' then out[#out + 1] = r end end
+                for _, r in ipairs(rows(id, sub)) do if r.id ~= 'BaseBody:m' then out[#out + 1] = r end end
                 return out
             end
             p.pad('back') eq(R.opens[#R.opens], 'base') eq(R.up, true)
@@ -1924,10 +1923,9 @@ return run('page', {
             eq(#s.opens, 0, how .. ': no page') eq(R.up, true, how .. ': the list stays')
         end
     end,
-    -- Schizo 5 Dec 2026: a Base Body family row wears the family's Primary base body and lists the family's base
-    -- bodies (Base Body's sub, the family); back lists the families again on that row, a second back closes the page.
-    -- A family of one base body wears it and stays on the families.
-    a_family_row_wears_its_primary_and_lists_its_base_bodies = function()
+    -- Schizo 7 Dec 2026 (region grid): Base Body is one flat list, a row per base body. Its Select wears that body
+    -- and moves on to the part regions; back lists the bodies on the worn one, a second back closes the page.
+    a_body_row_wears_its_body = function()
         local packs = Fits.PACKS
         local function body(name, closet)
             local f = suit(name)
@@ -1947,38 +1945,30 @@ return run('page', {
             local p, s, _, _, _, _, R = on_button({}, 'mix')
             p.pad('select') eq(R.opens[#R.opens], 'base') eq(R.sub, nil)
             local function row(id) for _, r in ipairs(R.rows) do if r.id == id then return r end end end
-            R.sel = row('family:horsen')
-            ok(R.sel, 'the Horsen row')
+            ok(row('BaseBody:h0') and row('BaseBody:h1') and row('BaseBody:m'), 'every body listed')
+            for _, r in ipairs(R.rows) do ok(not r.id:find('^family:'), 'no family row: ' .. r.id) end
+            R.sel = row('BaseBody:h1')
             p.pad('select')
-            eq(s.worn[#s.worn].fit, 'h1', 'the Primary worn') same(s.worn[#s.worn].slots, {'BaseBody'})
-            eq(R.opens[#R.opens], 'base') eq(R.sub, 'horsen', "the family's base bodies")
-            ok(R.up and row('BaseBody:h0') and row('BaseBody:h1'), 'both listed')
-            eq(row('BaseBody:h1').worn, true, 'the worn body marked')
-            eq(R.at, 'BaseBody:h1', 'the list opens on the base body worn')
-            p.pad('back') eq(R.sub, nil, 'back: the families again') eq(R.at, 'family:horsen', 'on its row')
-            p.pad('select') eq(R.sub, 'horsen', 'the Select again: its base bodies')
-            R.sel = row('BaseBody:h0')
-            p.pad('select') eq(s.worn[#s.worn].fit, 'h0')
+            eq(s.worn[#s.worn].fit, 'h1', 'the body worn') same(s.worn[#s.worn].slots, {'BaseBody'})
             eq(R.opens[#R.opens], first_part(s), 'a base body picked: on to the part regions')
             p.pad('back')
-            eq(R.up, true, 'back: the families again') eq(R.sub, nil) eq(R.at, 'family:horsen', 'on its row')
-            eq(row('family:horsen').worn, true)
-            R.sel = row('family:muse')
+            eq(R.up, true, 'back: the bodies again') eq(R.sub, nil) eq(R.at, 'BaseBody:h1', 'on its row')
+            eq(row('BaseBody:h1').worn, true)
+            R.sel = row('BaseBody:m')
             p.pad('select') eq(s.worn[#s.worn].fit, 'm')
-            eq(R.opens[#R.opens], first_part(s), 'one base body: no list, on to the part regions')
-            p.pad('back') eq(R.at, 'family:muse') p.pad('back') eq(R.up, false, 'the page closed')
+            eq(R.opens[#R.opens], first_part(s), 'on to the part regions')
+            p.pad('back') eq(R.at, 'BaseBody:m') p.pad('back') eq(R.up, false, 'the page closed')
             -- Game check of a8ce90d99: the page opened on No base body, whose hover took the worn body off the studio.
             -- It opens on the worn row.
             p.pad('select') eq(R.up, true, 'the page again') eq(R.opens[#R.opens], 'base')
-            eq(R.at, 'family:muse', 'the page opens on the family worn')
+            eq(R.at, 'BaseBody:m', 'the page opens on the body worn')
         end)
         Fits.PACKS = packs
         if not good then error(why, 0) end
     end,
     -- Task 9e (Schizo's screenshot of 5 Dec 2026), body first (Schizo 6 Dec 2026): LT and RT step nothing from the
-    -- family rows nor from a family's base bodies, no Region hint on either; back (B, Escape, a right click) from a
-    -- family's list lists the families, back from the families leaves the page.
-    a_family_list_steps_the_region_and_goes_back = function()
+    -- body list, no Region hint there; back (B, Escape, a right click) from the body list leaves the page.
+    a_body_list_steps_no_region_and_goes_back = function()
         local packs = Fits.PACKS
         local function body(name, pack)
             local f = suit(name)
@@ -1996,20 +1986,16 @@ return run('page', {
         local good, why = pcall(function()
             local p, s, _, _, _, _, R = on_button({}, 'mix')
             local function row(id) for _, r in ipairs(R.rows) do if r.id == id then return r end end end
-            local function list() R.sel = row('family:horsen'); p.pad('select') eq(R.sub, 'horsen') end
             s.pad_dev = true
             p.pad('select') eq(R.opens[#R.opens], 'base')
-            p.tick() eq(has_hint(s, 'tab'), false, 'no Region hint on the family rows')
+            p.tick() eq(has_hint(s, 'tab'), false, 'no Region hint on the body list')
             local n = #R.opens
-            eq(p.pad('sub_right'), true) eq(#R.opens, n, 'RT from the family rows: nothing')
-            list()
-            p.tick() eq(has_hint(s, 'tab'), false, "no Region hint on a family's list") eq(held(s), 1)
-            n = #R.opens
-            eq(p.pad('sub_left'), true) eq(#R.opens, n, "LT from a family's list: nothing") eq(R.sub, 'horsen')
+            eq(p.pad('sub_right'), true) eq(#R.opens, n, 'RT from the body list: nothing')
+            eq(p.pad('sub_left'), true) eq(#R.opens, n, 'LT from the body list: nothing') eq(R.sub, nil)
             for _, how in ipairs({'pad', 'key', 'click'}) do
-                list()
                 if how == 'pad' then p.pad('back') elseif how == 'key' then p.key('back') else p.click('right') end
-                eq(R.up, true, how .. ': the families again') eq(R.sub, nil, how) eq(R.at, 'family:horsen', how)
+                eq(R.up, false, how .. ': the page closed')
+                p.pad('select') eq(R.opens[#R.opens], 'base', how .. ': the body list again')
             end
             -- No base body (task 9e): the picked base body off, here the whole look (EVE's own).
             eq(row('none:BaseBody').text, T.en.closet.equip.no_base)
@@ -2017,7 +2003,7 @@ return run('page', {
             R.sel = row('none:BaseBody') p.pad('select') eq(s.offs, offs + 1, 'the base body off')
             eq(R.opens[#R.opens], 'arms', 'on to the part regions')
             p.pad('back') eq(R.opens[#R.opens], 'base') eq(R.at, 'none:BaseBody')
-            p.pad('back') eq(R.up, false, 'back from the families: the page closed')
+            p.pad('back') eq(R.up, false, 'back from the body list: the page closed')
         end)
         Fits.PACKS = packs
         if not good then error(why, 0) end
@@ -2025,7 +2011,7 @@ return run('page', {
     -- Task 9e (UE4SS.log of 5 Dec 2026: 'ripped_shirt_cns_637 has no piece in BaseBody' each tick): a base body whose
     -- sidecar closet/dress.lua's guard dropped is no base body. The open list is made again without its row; the row
     -- under the cursor read before the drop shows the worn look, the tick runs on (SB's actions stay held).
-    a_dropped_base_body_leaves_the_family_rows = function()
+    a_dropped_base_body_leaves_the_body_list = function()
         local packs, rev = Fits.PACKS, Fits.REV
         local function body(name, fam)
             local f = suit(name)
@@ -2044,12 +2030,12 @@ return run('page', {
             local p, s, _, _, _, _, R = on_button({}, 'mix')
             local function row(id) for _, r in ipairs(R.rows) do if r.id == id then return r end end end
             p.pad('select')
-            R.sel = row('family:ripped') ok(R.sel, 'the Ripped row')
+            R.sel = row('BaseBody:r') ok(R.sel, 'the Ripped row')
             -- The guard's drop (Fits.drop: the fit made again with no sidecar, Fits.choose's REV step).
             Fits.PACKS.r = suit('Ripped') Fits.REV = Fits.REV + 1
             s.now = s.now + 1; p.tick() s.now = s.now + 1; p.tick()
             eq(count(s.logs, 'equip: tick:'), 0, 'no error') eq(held(s), 1, "SB's actions still held")
-            eq(row('family:ripped'), nil, 'its row gone') ok(row('family:muse'), 'the others kept')
+            eq(row('BaseBody:r'), nil, 'its row gone') ok(row('BaseBody:m'), 'the others kept')
         end)
         Fits.PACKS, Fits.REV = packs, rev
         if not good then error(why, 0) end

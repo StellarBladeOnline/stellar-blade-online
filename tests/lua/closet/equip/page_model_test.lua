@@ -150,7 +150,7 @@ local function with_parts(f)
     local pm = PageModel.new({model = model, words = function() return T.en end,
         dress = {choices = function() return worn end}, studio = {show = function() return true end},
         presets = {list = function() return {} end}})
-    local good, why = pcall(f, pm)
+    local good, why = pcall(f, pm, worn, model)
     Fits.BY_ID, Fits.PACKS = by_id, packs
     ok(good, why)
 end
@@ -186,7 +186,7 @@ return run('page_model', {
             same(ids_of(pm.region_rows('torso', 'piercings')), {},
                 'a sub with no piece: no row (game check of 6d682fc76: a None alone is not listed)')
             eq(#pm.region_rows('torso'), #clothing, 'no sub: the slots with a piece, as clothing')
-            ok(row_of(pm.region_rows('base'), 'family:peakform'), "the base body's family under Base Body")
+            ok(row_of(pm.region_rows('base'), 'BaseBody:pf'), 'the base body under Base Body')
             eq(row_of(pm.region_rows('base'), 'shape'), nil, 'the Shape row under Body only')
         end)
         local by_id, packs = Fits.BY_ID, Fits.PACKS
@@ -217,12 +217,11 @@ return run('page_model', {
         Fits.BY_ID, Fits.PACKS = by_id, packs
         ok(good, why)
     end,
-    -- Schizo 5 Dec 2026: Base Body lists one row per body family; a family with no base body is not listed. Its row
-    -- wears the family's Primary base body (else its first by pack). region_rows('base', family) lists the family's
-    -- base bodies, each '<Outfit> · N parts' (body-only lists hide a piece only on another of its bodies). The worn
-    -- base body is marked on both. Schizo 6 Dec 2026: a family row is '<Family> · N bodies' (the bodies listed, most
-    -- first); a body with nothing of another outfit to mix is not listed.
-    base_body_lists_one_row_per_family_by_parts = function()
+    -- Schizo 7 Dec 2026 (region grid): Base Body is one flat list, No base body first, then the bodies on the worn
+    -- body's skeleton (eve with none), then the other skeletons' by their name, each group by name. A body of another
+    -- skeleton is tagged with its skeleton's name (closet.equip.body_tag); one of hers keeps its parts count. No
+    -- family rows. A body with nothing of another outfit to mix is not listed (Schizo 6 Dec 2026).
+    base_body_is_one_flat_list_worn_skeleton_first = function()
         local by_id, packs = Fits.BY_ID, Fits.PACKS
         local function suit(name, pack, closet)
             local fit = {Outfit = name, Pack = pack, Origin = 'custom', Slot = 'FullOutfit', Mesh = '/Game/' .. name,
@@ -233,51 +232,43 @@ return run('page_model', {
         local SKIN = {[0] = {'TorsoUpper'}}
         Fits.BY_ID = {top = suit('Top', 'Pk', {Pieces = {{Slot = 'Chest', Name = 'Top'}}})}
         Fits.PACKS = {
+            e1 = suit('Zed body', 'Zp', {Role = 'body', Skin = SKIN, Pieces = {}}),
+            e2 = suit('Ann body', 'Ap', {Role = 'body', Skin = SKIN, Pieces = {}}),
             pf2 = suit('Skin Suit', 'FitBase', {Body = 'peakform', Role = 'body', Skin = SKIN, Pieces = {}}),
             pf = suit('Peak Form', 'FitBase', {Body = 'peakform', Role = 'body', Skin = SKIN, Pieces = {}}),
             bq = suit('Battle Queen', 'StageFighter', {Body = 'peakform', Role = 'parts', Pieces = {
-                {Slot = 'Chest', Name = 'BQ top'}, {Slot = 'Cape', Key = 'cloth', Name = 'Cape (cloth)'},
-                {Slot = 'Cape', Key = 'static', Name = 'Cape (static)'}, {Slot = 'Headwear', Name = 'Crown'}}}),
+                {Slot = 'Chest', Name = 'BQ top'}, {Slot = 'Cape', Key = 'cloth', Name = 'Cape (cloth)'}}}),
             h1 = suit('Horsen nude', 'Horsen', {Body = 'horsen', Role = 'body', Primary = true, Skin = SKIN,
                 Pieces = {{Slot = 'Shoes', Name = 'Heels'}}}),
             h0 = suit('Ayane', 'Ayane', {Body = 'horsen', Role = 'body', Skin = SKIN, Hide = {1},
                 Pieces = {{Slot = 'Cape', Name = 'Skirt', OnlyOn = {'h0'}}}}),
             hm = suit('Mitts', 'Mitts', {Body = 'horsen', Role = 'parts',
                 Pieces = {{Slot = 'Gloves', Name = 'Mitts', OnlyOn = {'h0'}}}})}
-        local worn = {{fit = 'h0', slots = {'BaseBody'}}}
+        local worn = {{fit = 'e1', slots = {'BaseBody'}}}
         local good, why = pcall(function()
             local model = Model.new({slots = Slots, fits = Fits, installed = function() return true end})
             local pm = PageModel.new({model = model, words = function() return T.en end,
                 dress = {choices = function() return worn end}, studio = {show = function() return true end},
                 presets = {list = function() return {} end}})
             local rows = pm.region_rows('base')
-            same(ids_of(rows), {'none:BaseBody', 'family:peakform', 'family:horsen'},
-                'most bodies first; eve has no base body; SkinSuit has nothing for Ayane (game check of 6d682fc76)')
-            -- Task 9e: its first row takes the base body off; marked while none is picked.
+            same(ids_of(rows), {'none:BaseBody', 'BaseBody:e2', 'BaseBody:e1', 'BaseBody:h0', 'BaseBody:pf',
+                'BaseBody:pf2'}, 'hers by name, then Horsen, then Peak Form; Horsen nude has nothing to mix')
+            for _, r in ipairs(rows) do ok(not r.id:find('^family:'), 'no family row: ' .. r.id) end
             eq(rows[1].text, T.en.closet.equip.no_base) eq(rows[1].slot, 'BaseBody') eq(rows[1].worn, nil)
-            local pf, h = row_of(rows, 'family:peakform'), row_of(rows, 'family:horsen')
-            eq(pf.text, T.en.closet.equip.bodies:format('Peak Form', 2), 'its family name, both bodies wear BQ')
-            eq(h.text, T.en.closet.equip.body:format('Horsen', 1), 'Horsen nude: nothing of another outfit fits on it')
-            -- Review of b4548f6d6: the worn family's row is the worn base body (its hover keeps her body).
-            eq(pf.fit, 'pf', 'no Primary: the first by pack') eq(h.fit, 'h0', 'its family worn: Ayane, the worn one')
-            eq(pf.slot, 'BaseBody') eq(h.family, 'horsen') eq(h.bodies, 1) eq(pf.icon, '/Game/I/Peak Form')
-            eq(h.worn, true, 'Ayane worn: its family') eq(pf.worn, nil)
-            local list = pm.region_rows('base', 'horsen')
-            same(ids_of(list), {'BaseBody:h0'}, "the family's base bodies with something to mix")
-            -- Review of 5 Dec 2026: Ayane worn, the row counts her lists (her skirt and the mitts; Horsen nude's heels
-            -- are hers alone).
-            eq(list[1].text, T.en.closet.equip.parts:format('Ayane', 2)) eq(list[1].worn, true)
-            eq(list[1].slot, 'BaseBody')
-            worn = {{fit = 'top'}}
-            eq(row_of(pm.region_rows('base'), 'family:horsen').worn, nil, 'no base body')
-            eq(row_of(pm.region_rows('base'), 'family:horsen').fit, 'h0', 'not worn: the Primary is not listed')
-            -- Review of 5 Dec 2026: Horsen nude's lists hide Ayane's skirt (and the mitts): its own heels alone.
-            same(ids_of(pm.region_rows('base', 'horsen')), {'BaseBody:h0'},
-                'the skirt only on Ayane is not counted on Horsen nude')
-            eq(row_of(pm.region_rows('base'), 'none:BaseBody').worn, true, 'No base body marked')
-            -- Schizo 5 Dec 2026: a list shows only the pieces for her body (no base body: EVE's own). The Horsen heels
-            -- and Ayane's skirt are not listed, so Legs is gone; Head is the Head tile's page.
-            same(pm.regions(), {'base', 'torso'}, 'no Legs: its heels are for Horsen')
+            local e1, h0, pf = row_of(rows, 'BaseBody:e1'), row_of(rows, 'BaseBody:h0'), row_of(rows, 'BaseBody:pf')
+            eq(e1.other, nil) eq(e1.worn, true) eq(e1.family, 'eve') eq(e1.slot, 'BaseBody') eq(e1.fit, 'e1')
+            eq(e1.text, T.en.closet.equip.part:format('Zed body', 1), 'hers: its parts count')
+            eq(h0.other, true) eq(h0.family, 'horsen') eq(h0.worn, nil)
+            eq(h0.text, T.en.closet.equip.body_tag:format('Ayane', 'Horsen'))
+            eq(pf.text, T.en.closet.equip.body_tag:format('Peak Form', 'Peak Form')) eq(pf.icon, '/Game/I/Peak Form')
+            eq(pf.line, T.en.closet.slots.BaseBody .. ': Peak Form')
+            worn = {{fit = 'h0', slots = {'BaseBody'}}}
+            rows = pm.region_rows('base')
+            same(ids_of(rows), {'none:BaseBody', 'BaseBody:h0', 'BaseBody:e2', 'BaseBody:e1', 'BaseBody:pf',
+                'BaseBody:pf2'}, 'Horsen worn: hers first, then EVE, then Peak Form')
+            eq(row_of(rows, 'BaseBody:h0').other, nil) eq(row_of(rows, 'BaseBody:h0').worn, true)
+            eq(row_of(rows, 'BaseBody:e1').text, T.en.closet.equip.body_tag:format('Zed body', 'EVE'))
+            eq(row_of(rows, 'none:BaseBody').worn, nil)
         end)
         Fits.BY_ID, Fits.PACKS = by_id, packs
         ok(good, why)
@@ -360,14 +351,14 @@ return run('page_model', {
                 Mesh = '/Game/HT', Whole = true, Body = 'Haley_Bunny', Role = 'parts',
                 Pieces = {{Slot = 'Chest', Name = 'Bunny top'}}}
             local rows = pm.region_rows('base')
-            local hb, pf = row_of(rows, 'family:Haley_Bunny'), row_of(rows, 'family:peakform')
-            ok(hb and hb.text:find('^Haley Bunny'), hb and hb.text)
+            local hb, pf = row_of(rows, 'BaseBody:hb'), row_of(rows, 'BaseBody:pf')
+            eq(hb and hb.text, T.en.closet.equip.body_tag:format('Haley Bunny', 'Haley Bunny'))
             eq(hb.line, T.en.closet.slots.BaseBody .. ': Haley Bunny')
             ok(pf.text:find('^' .. T.en.closet.families.peakform), 'a family of ours keeps its name: ' .. pf.text)
         end)
     end,
     -- Schizo 6 Dec 2026: nothing to mix. A base body is listed only when a part of another outfit (not itself) fits
-    -- on it; No base body always is; a family with no body left has no row. A family row counts its bodies listed.
+    -- on it; No base body always is.
     a_body_with_nothing_to_mix_is_not_listed = function()
         local by_id, packs = Fits.BY_ID, Fits.PACKS
         local function fit(name, closet)
@@ -389,17 +380,58 @@ return run('page_model', {
             local pm = PageModel.new({model = model, words = function() return T.en end,
                 dress = {choices = function() return worn end}, studio = {show = function() return true end},
                 presets = {list = function() return {} end}})
-            same(ids_of(pm.region_rows('base', 'fam')), {'BaseBody:B1'}, 'B2: only its own pieces fit on it')
-            same(ids_of(pm.region_rows('base')), {'none:BaseBody', 'family:fam'},
-                'No base body always; Lone: nothing to mix, no row')
-            -- family_row_counts_its_bodies: the bodies listed, not its base bodies.
-            local fam = row_of(pm.region_rows('base'), 'family:fam')
-            eq(fam.text, 'Fam · 1 body') eq(fam.n, 1) eq(fam.bodies, 1) eq(fam.fit, 'B1', 'it wears a body listed')
+            same(ids_of(pm.region_rows('base')), {'none:BaseBody', 'BaseBody:B1'},
+                'No base body always; B2: only its own pieces fit on it; Lone: nothing to mix')
+            eq(row_of(pm.region_rows('base'), 'BaseBody:B1').text, T.en.closet.equip.body_tag:format('Fam', 'Fam'),
+                'a skeleton with no name of ours: its first body by name')
             worn = {{fit = 'B2', slots = {'BaseBody'}}}
-            eq(row_of(pm.region_rows('base'), 'family:fam').fit, 'B1', 'B2 worn, not listed: the row wears B1')
+            same(ids_of(pm.region_rows('base')), {'none:BaseBody', 'BaseBody:B1'}, 'B2 worn: still not listed')
+            eq(row_of(pm.region_rows('base'), 'BaseBody:B1').worn, nil)
         end)
         Fits.BY_ID, Fits.PACKS = by_id, packs
         ok(good, why)
+    end,
+    -- The region grid (Schizo 7 Dec 2026): the seven regions in Slots.MENUS order, Head not one; a region with
+    -- nothing for her body is greyed (empty).
+    grid_lists_seven_regions_and_greys_empty_ones = function()
+        with_parts(function(pm)
+            local grid, by = pm.grid(), {}
+            local list = {}
+            for i, g in ipairs(grid) do list[i] = g.id; by[g.id] = g.empty end
+            same(list, {'base', 'torso', 'hips', 'intimate', 'arms', 'legs', 'body'})
+            eq(by.base, false, 'Peak Form has parts to mix') eq(by.torso, false, 'BQ top and capes')
+            eq(by.hips, true) eq(by.intimate, true) eq(by.arms, true) eq(by.legs, true)
+            eq(by.body, true, 'no skin piece, no control, no shape row')
+        end)
+    end,
+    -- The any-fit test is cached per worn base body: a second grid reads no tiles; another base body reads again.
+    grid_any_fit_is_cached_per_body = function()
+        with_parts(function(pm, worn, model)
+            local reads = 0
+            local tiles, any = model.tiles, model.any
+            model.tiles = function(...) reads = reads + 1; return tiles(...) end
+            model.any = function(...) reads = reads + 1; return any(...) end
+            pm.grid()
+            local first = reads
+            ok(first > 0, 'the first grid reads')
+            pm.grid()
+            eq(reads, first, 'same body: no new read')
+            worn[1] = {fit = 'top', slots = {'Chest'}}
+            local grid = pm.grid()
+            ok(reads > first, 'another body reads again')
+            eq(grid[2].empty, false, "EVE's top on torso")
+        end)
+    end,
+    -- The worn pieces Dress.plan leaves off: a choice of another body counts its pieces, any other refusal one.
+    hidden_counts_pieces_left_off_by_the_plan = function()
+        local plan = {unmatched = {{fit = 'a', why = 'needs body horsen (base body eve)'},
+            {fit = 'b', why = 'Chest needs body x (base body eve)'}}}
+        local pm = PageModel.new({model = {}, words = function() return T.en end, presets = {list = function() return {} end},
+            dress = {choices = function() return {{fit = 'a', slots = {'Chest', 'Gloves'}}, {fit = 'b', slots = {'Chest'}}} end,
+                plan = function() return plan end}})
+        eq(pm.hidden(), 3)
+        plan = {}
+        eq(pm.hidden(), 0, 'nothing left off')
     end,
     -- Review of b4548f6d6: after a body family switch an old family's piece stays in the choices, off her. Its row is
     -- not listed (Schizo 5 Dec 2026: only pieces for her body); the slot's None is marked worn.

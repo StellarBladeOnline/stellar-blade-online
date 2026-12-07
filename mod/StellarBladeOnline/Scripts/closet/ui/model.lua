@@ -416,6 +416,29 @@ function Model.new(o)
         end
         return n, others
     end
+    -- Whether slots have one tile choices can wear, as m.count counts them, stopping at the first (the Mix and Match
+    -- grid's greyed regions, no count). sub: only the pieces of that subcategory (a piece's own Sub when it is in the
+    -- set subs, else its slot's Slots.sub), as page_model's region rows.
+    function m.any(slots, choices, sub, subs)
+        local family, base = Fits.family(choices), Fits.base_body(choices)
+        local role_base = base ~= nil and (Fits.get(base) or {}).Role == 'body'
+        subs = subs or {}
+        local function in_sub(slot, own) return sub == nil or (subs[own] and own or Slots.sub(slot)) == sub end
+        for _, slot in ipairs(slots) do
+            if slot == 'BaseBody' or is_head(slot) then
+                for _, tile in ipairs(m.tiles(slot, choices)) do
+                    if not tile.none and not tile.unavailable and in_sub(slot, tile.sub) then return true end
+                end
+            else
+                for _, e in ipairs(candidates(slot, role_base).by[family] or {}) do
+                    if (not e.own or e.id == base) and not need_of(e, family, base) and in_sub(slot, e.piece.Sub) then
+                        return true
+                    end
+                end
+            end
+        end
+        return false
+    end
 
     -- The fit that wears slot in choices and its word there (Slot or Slot.Key), or nil.
     function m.worn(choices, slot)
