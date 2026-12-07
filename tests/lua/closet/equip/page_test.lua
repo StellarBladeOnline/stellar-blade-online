@@ -415,7 +415,8 @@ local function make(w, real, opts)
         list_close = function() s.list_closes = (s.list_closes or 0) + 1; return s.close_answer end,
         top_presses = function() local n = s.top_n or 0; s.top_n = 0; return n end,
         tell = function(f) s.tells[#s.tells + 1] = f(T.en) end,
-        master = function() if not s.no_menu then return master end end, words = function() return T.en end,
+        master = function() if not s.no_menu then return master end end,
+        words = function() return s.lang and T[s.lang] or T.en end, -- s.lang: another language.
         sound = function(n) s.sounds[#s.sounds + 1] = n end,
         made = function(fit) s.made = s.made or {}; s.made[#s.made + 1] = fit; return s.made_tex end,
         read_parts = function(fit) s.reads = s.reads or {}; s.reads[#s.reads + 1] = fit; return true end,
@@ -1408,7 +1409,8 @@ return run('page', {
             eq(R.up, false) eq(p.showing_grid(), true) eq(B.focuses[#B.focuses], 'torso') eq(s.W.inven.vis, HIDDEN)
             eq(p.pad('back'), true)
             eq(p.showing(), false) eq(p.showing_grid(), false) eq(s.W.inven.vis, 1, "SB's visibility back")
-            eq(B.focuses[#B.focuses], 'mix', 'the Body tile focused again')
+            s.now = s.now + 1; p.tick()
+            eq(B.focuses[#B.focuses], 'mix', 'the Body tile focused again (our tiles built)')
         end)
     end,
     -- Review Focus 1 and 3: a region with nothing for her body stays greyed on the grid: Select, a click open
@@ -1451,6 +1453,8 @@ return run('page', {
             eq(n, once, 'the same tile: not set again')
             B.focus_id = 'arms'; s.now = s.now + 1; p.tick()
             eq(n, once + 1, 'another tile') eq(B.titled, T.en.closet.tabs.arms)
+            s.lang = 'fr'; s.now = s.now + 1; p.tick()
+            eq(B.titled, T.fr.closet.tabs.arms, 'another language: set again')
         end)
     end,
     -- Review of the region grid: in the camera mode the camera owns the input: Select and the moves open nothing.
@@ -1522,8 +1526,71 @@ return run('page', {
                 return {unmatched = {{fit = 'a', why = 'Chest needs body x'}, {fit = 'b', why = 'Gloves needs body x'}}}
             end
             p.pad('select') eq(R.label, T.en.closet.equip.hidden:format(2))
+            -- Review of the region grid: the hint bar's Sort hint names the sort, not the hidden parts line; a sort
+            -- step shows its sort in the label.
+            s.now = s.now + 1; p.tick()
+            local h
+            for _, x in ipairs(s.hint_line or {}) do if x.id == 'region_sort' then h = x end end
+            eq(h[1], T.en.closet.equip.hints.sort:format(T.en.closet.equip.sorts.sb), 'the Sort hint: the sort')
+            p.key('refresh') eq(R.label, T.en.closet.equip.sorts.fav, 'the sort step: Favorites in the label')
+            p.key('refresh')
             s.D.plan = nil
             p.pad('select') ok(R.label ~= T.en.closet.equip.hidden:format(2), 'nothing hidden: no line')
+        end)
+    end,
+    -- Review of the region grid: back from the grid focuses the Body tile once our Exterior tiles stand again (the
+    -- grid's tiles are removed and the Exterior's built one a frame), even after an input ended the settle.
+    grid_close_focuses_the_body_tile_once_built = function()
+        with_more(function()
+            local p, s, _, _, _, B = on_button({}, 'mix')
+            p.pad('select')
+            B.gridded, B.build = true, false
+            function B.grid_on() return B.gridded end
+            function B.building() return B.build end
+            local n = #B.focuses
+            p.pad('back') eq(p.showing(), false)
+            eq(#B.focuses, n, 'no focus while the grid tiles stand')
+            p.pad('down')
+            s.now = s.now + 1; p.tick() eq(#B.focuses, n, 'still the grid tiles')
+            B.gridded, B.build = false, true
+            s.now = s.now + 1; p.tick() eq(#B.focuses, n, 'building')
+            B.build = false
+            s.now = s.now + EquipPage.SETTLE + 1; p.tick()
+            eq(B.focuses[#B.focuses], 'mix', 'built: the Body tile focused')
+            local m = #B.focuses
+            s.now = s.now + 1; p.tick() eq(#B.focuses, m, 'once')
+        end)
+    end,
+    -- Review of the region grid: a right press off our tiles is the camera's turn, in the camera mode nothing; on a
+    -- tile it is back.
+    grid_right_click_is_back_only_on_the_tiles = function()
+        with_more(function()
+            local c = fake_cam()
+            local p, s, _, _, _, B = on_button({}, 'mix', {cam = c})
+            p.pad('select')
+            s.mouse = {2400, 1000}
+            local tile = nil
+            function B.under(x, y) return tile, 'pointer ' .. x .. ',' .. y .. ': ' .. (tile or 'none') end
+            s.now = s.now + 1
+            eq(p.click('right'), true) eq(p.showing_grid(), true, 'off the tiles: the grid stays')
+            c.on = true; s.held = 0; p.tick()
+            tile = 'torso'; s.now = s.now + 1
+            eq(p.click('right'), true) eq(p.showing_grid(), true, 'camera mode: no back')
+            c.on = false; s.held = 0; p.tick()
+            s.now = s.now + 1
+            eq(p.click('right'), true) eq(p.showing(), false, 'on a tile: back')
+        end)
+    end,
+    -- Review of the region grid: the camera mode's D-pad Right (light) and R3 (reset) act on the grid as their hints say.
+    grid_camera_mode_dpad_right_and_r3 = function()
+        with_more(function()
+            local c = fake_cam()
+            local p, s = on_button({}, 'mix', {cam = c})
+            p.pad('select')
+            c.on = true; s.held = 0; s.bits = 0; p.tick()
+            s.held = 3; p.tick() same(c.words, {'light_next'}, 'D-pad Right: the next light')
+            s.held = 0; p.tick()
+            s.bits = 4; p.tick() eq(c.resets, 1, 'R3: the reset') eq(p.showing_grid(), true)
         end)
     end,
     -- Game check of 6 Dec 2026: the Head tile looked selected on Mix and Match. Our tiles' hover and focus are logged
@@ -1749,7 +1816,8 @@ return run('page', {
         p.pad('back') grid_to(p, s, 'legs') eq(R.opens[#R.opens], 'legs')
         same(c.frames, {'base', 'torso', 'base', 'legs'})
         eq(p.pad('back'), true) eq(p.showing_grid(), true) eq(c.frames[#c.frames], 'base')
-        eq(p.pad('back'), true) eq(p.showing(), false) eq(B.focuses[#B.focuses], 'mix', 'the Body tile focused')
+        eq(p.pad('back'), true) eq(p.showing(), false)
+        s.now = s.now + 1; p.tick() eq(B.focuses[#B.focuses], 'mix', 'the Body tile focused')
         eq(c.frames[#c.frames], false, 'back takes the framing off')
         B.focus_id = 'mix'; p.tick()
         p.pad('select') eq(p.showing_grid(), true, 'again the grid')
