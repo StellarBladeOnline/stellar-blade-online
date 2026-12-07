@@ -105,10 +105,7 @@ assert(s.open() and s.is_open() and black and not shown.entry and not shown.entr
 s.tick()
 assert(#calls==0,'No input while the UI look warms: '..table.concat(calls,','))
 assert(table.concat(logs,',')=='entry: screen waits for the UI look',table.concat(logs,','))
-whole=true
-s.tick()
-assert(calls[#calls]=='input true entry')
--- The list: the loading screen gone, the list shown in French.
+-- The list read while the look still warms: the keys do not drive a list the player cannot see.
 answer(200,{account_id='MotherSphere'})
 answer(200,{slots={
     {slot=1,character={id='c1',name='Lin',model='lily',level=12,xp=0,play_seconds=52320,
@@ -118,6 +115,14 @@ answer(200,{slots={
         last_login=Json.null,deleted_at='2026-12-05T10:00:00Z',purge_at='2026-12-12T10:00:00Z'}},
     {slot=3,character=Json.null}}})
 s.tick()
+local cursor,kind=flow.view().cursor,flow.view().kind
+s.nav('down'); s.nav('select'); s.nav('delete')
+assert(flow.view().cursor==cursor and flow.view().kind==kind and #calls==0,
+    'Keys ignored before the look is whole: '..table.concat(calls,','))
+whole=true
+s.tick()
+assert(calls[#calls]=='input true entry')
+-- The list: the loading screen gone, the list shown in French.
 assert(not black and shown.entry and shown.entry_note and not shown.entry_text and not s.typing())
 assert(table.concat(menu,',')=='true','The title menu collapsed once the list shows: '..table.concat(menu,','))
 assert(v.tab.s=='Personnages' and v.q.s=='Q' and v.e.s=='E' and v.head.s=='Personnages')

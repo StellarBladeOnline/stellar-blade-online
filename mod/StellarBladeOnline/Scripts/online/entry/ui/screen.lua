@@ -234,9 +234,10 @@ function Screen.new(o)
     function self.is_open() return flow.is_open() end
     function self.typing() return flow.is_open() and flow.view().field==true end
     function self.open() local ok=flow.open(); sync(); return ok end
-    -- A key or pad word: up, down, select, back, delete; or 'click' (the slot under the mouse).
+    -- A key or pad word: up, down, select, back, delete; or 'click' (the slot under the mouse). Until the screen shows
+    -- (the UI look still warming) only Back reaches the flow: the other keys would drive a list nobody sees.
     function self.nav(what)
-        if not flow.is_open() then return end
+        if not flow.is_open() or (not shown and what~='back') then return end
         if what=='click' then
             local v=kit.view(Screen.GROUP)
             local pick=nil
