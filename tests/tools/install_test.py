@@ -403,7 +403,9 @@ with tempfile.TemporaryDirectory() as tmp:
                 if any(fnmatch(Path(rel).name, bad) for bad in ('sbo-*', '*.sav', 'steam_api*', '*.pak', '*.uasset'))]
     # closet/thumbs.lua's pictures of creators' outfits, in a checkout that a game's mod folder links to, never ship.
     repo = tmp / 'thumbs-checkout'
-    for rel in ('mod/StellarBladeOnline/Scripts/main.lua', 'mod/StellarBladeOnline/closet-thumbs/fit/full.png'):
+    # Nor do the SP files a Lua test run leaves in the checkout's SurvivalProtocol folder.
+    for rel in ('mod/StellarBladeOnline/Scripts/main.lua', 'mod/StellarBladeOnline/closet-thumbs/fit/full.png',
+                'mod/StellarBladeOnline/SurvivalProtocol/crumbs.txt'):
         (repo / rel).parent.mkdir(parents=True, exist_ok=True)
         (repo / rel).write_bytes(b'x')
     saved, install.ROOT = install.ROOT, repo
@@ -620,9 +622,13 @@ with tempfile.TemporaryDirectory() as tmp:
     # each checked against the stamp sbo-assets.lua. RoguelikeMode_P stays out with a log line unless --sp-tables.
     # A file the stamp does not list, a listed file missing or one that differs stops it before the tests. A file
     # already there with the same bytes is left alone; the ones replaced are backed up. --uninstall leaves them.
+    # SP's media and the stamp sit in SP's folder inside SBO's, never in SP's own Mods/RoguelikeMode.
+    SP = 'SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/SurvivalProtocol/'
+    ICON = SP + 'Icons/sp_icon_1.png'
+    assert install.SP_STAMP == SP + 'sbo-assets.lua'
     tables = {f'{install.SP_TABLES}{ext}': f'tables {ext}'.encode() for ext in ('pak', 'ucas', 'utoc')}
     assets = {'SB/Content/Paks/~mods/SurvivalProtocolAudio/zSBO_SPAudio_P.pak': b'audio',
-              'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/Icons/sp_icon_1.png': b'icon', **tables}
+              ICON: b'icon', **tables}
 
     def stamped(root, files):
         put(root, files)
@@ -660,7 +666,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert main2('--sp-assets', str(spsrc), '--uninstall')[0] == 2
     assert main2('--sp-tables')[0] == 2
     old_save = game2 / 'SB/Content/Paks/~mods/SurvivalProtocolOutfits/survival_protocol_outfits.dekcns.json'
-    put(game2, {'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/Icons/sp_icon_1.png': b'old icon',
+    put(game2, {ICON: b'old icon',
                 old_save.relative_to(game2).as_posix(): b'player'})
     saved = install.subprocess, install.sanitizers, install.version, install.package
     try:
@@ -671,13 +677,13 @@ with tempfile.TemporaryDirectory() as tmp:
         assert code is None and out.startswith(install.SP_LEFT_OUT + '\n') and out.endswith(
             f'Dry run: would back up 1 SP asset files first\nDry run: would install 3 SP asset files into {game2} '
             '(0 already there)\n'), out
-        assert (game2 / 'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/Icons/sp_icon_1.png').read_bytes() == b'old icon'
+        assert (game2 / ICON).read_bytes() == b'old icon'
         old = set(backups())
         code, out = main2('--sp-assets', str(spsrc))
         assert code is None and out.endswith(f'Installed 3 SP asset files into {game2} (0 already there)\n'), out
         new = sorted(set(backups()) - old)
         assert [files_of(b / 'SP') for b in new] == [
-            {'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/Icons/sp_icon_1.png': b'old icon'}]
+            {ICON: b'old icon'}]
         for rel, data in {**no_tables, install.SP_STAMP: stamp}.items(): assert (game2 / rel).read_bytes() == data, rel
         assert not [rel for rel in tables if (game2 / rel).exists()], 'RoguelikeMode_P only with --sp-tables'
         assert old_save.read_bytes() == b'player', "the player's outfit list stays"
@@ -688,8 +694,27 @@ with tempfile.TemporaryDirectory() as tmp:
         assert not [b for b in set(backups()) - old if (b / 'SP').exists()], 'no SP file replaced: no SP backup'
         for rel, data in tables.items(): assert (game2 / rel).read_bytes() == data, rel
     finally: install.subprocess, install.sanitizers, install.version, install.package = saved
+    # --uninstall keeps SP's folder (the player's progress and SP's media) and says so. The rest of SBO's folder goes.
+    put(game2, {SP + 'progress.txt': b'tier=3\n'})
+    sp_dir = game2 / SP
+    before = files_of(sp_dir)
+    code, out = main2('--uninstall', '--dry-run')
+    assert code is None and f'Dry run: would keep {sp_dir}\n' in out and files_of(sp_dir) == before, out
+    assert (target2 / install.MANIFEST).is_file()
+    old = set(backups())
     code, out = main2('--uninstall')
-    assert code is None and (game2 / install.SP_STAMP).is_file(), '--uninstall leaves the SP assets'
+    kept = (f"Removed everything in {target2} except SurvivalProtocol\n"
+            f"Kept {sp_dir}: Survival Protocol's progress, icons and backgrounds\n")
+    assert code is None and kept in out, out
+    assert (game2 / install.SP_STAMP).is_file(), '--uninstall leaves the SP assets'
+    assert files_of(sp_dir) == before and [p.name for p in target2.iterdir()] == ['SurvivalProtocol']
+    new, = set(backups()) - old
+    assert files_of(new / 'StellarBladeOnline') and not (new / 'StellarBladeOnline/SurvivalProtocol').exists()
+    # An install never removes a file under SP's folder, even one an older manifest listed.
+    (target2 / install.MANIFEST).write_text('SurvivalProtocol/progress.txt\nold.lua\n', encoding='utf-8')
+    (target2 / 'old.lua').write_bytes(b'old')
+    assert list(install.stale(target2, {})) == [target2 / 'old.lua']
+    for path in (target2 / install.MANIFEST, target2 / 'old.lua'): path.unlink()
 
     # 19e. --sp-pak: SP's condition pak (its 39 condition assets, named RoguelikeMode_P) from a folder outside git into
     # ~mods, only with the bytes SP_PAK_SHA256 pins; a missing file or other bytes stop it before the tests. Never with

@@ -107,46 +107,46 @@
   "sp/SB/Content/Paks/~mods/SurvivalProtocolAudio/zSBO_SPAudio_P.pak": {
     "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
     "size": 347,
-    "version": "2026.12.05.3"
+    "version": "2026.12.07.1"
   },
   "sp/SB/Content/Paks/~mods/SurvivalProtocolAudio/zSBO_SPAudio_P.ucas": {
     "sha256": "388027718ff5163efbb03439696a502a6de84a0e169f3e2d58f1f04dc45c7656",
     "size": 35804121,
-    "version": "2026.12.05.3"
+    "version": "2026.12.07.1"
   },
   "sp/SB/Content/Paks/~mods/SurvivalProtocolAudio/zSBO_SPAudio_P.utoc": {
     "sha256": "524e8459107cf50c12a2ddc414d6e469c4490ce281e20079a4b17c27a42a8e53",
     "size": 24009,
-    "version": "2026.12.05.3"
+    "version": "2026.12.07.1"
   },
   "sp/SB/Content/Paks/~mods/SurvivalProtocolMusic/SurvivalProtocolMusic_P.pak": {
     "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
     "size": 347,
-    "version": "2026.12.05.3"
+    "version": "2026.12.07.1"
   },
   "sp/SB/Content/Paks/~mods/SurvivalProtocolMusic/SurvivalProtocolMusic_P.ucas": {
     "sha256": "ca82305eeca9e379fc531cc2f7f8edcae823c66c3a83b5a3ac3887d9d3c15ece",
     "size": 49010704,
-    "version": "2026.12.05.3"
+    "version": "2026.12.07.1"
   },
   "sp/SB/Content/Paks/~mods/SurvivalProtocolMusic/SurvivalProtocolMusic_P.utoc": {
     "sha256": "b33520007c1156f73d4bcac473a27e4abdbbdb04305b31d91b66ad1fbc3e7f1d",
     "size": 5324,
-    "version": "2026.12.05.3"
+    "version": "2026.12.07.1"
   },
   "sp/SB/Content/Paks/~mods/SurvivalProtocolOutfits/SurvivalProtocolOutfits_P.pak": {
     "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
     "size": 347,
-    "version": "2026.12.05.3"
+    "version": "2026.12.07.1"
   },
   "sp/SB/Content/Paks/~mods/SurvivalProtocolOutfits/SurvivalProtocolOutfits_P.ucas": {
     "sha256": "966bbddc71802633338b7802066ae52ea1514ed8c02c0c36ecfbd3e6cb7d1ab5",
     "size": 87788912,
-    "version": "2026.12.05.3"
+    "version": "2026.12.07.1"
   },
   "sp/SB/Content/Paks/~mods/SurvivalProtocolOutfits/SurvivalProtocolOutfits_P.utoc": {
     "sha256": "9d25548d91cff7ffdb5013f08ca6444d5a127adcd61166c10e5188a551c39d18",
     "size": 95287,
-    "version": "2026.12.05.3"
+    "version": "2026.12.07.1"
   }
 }

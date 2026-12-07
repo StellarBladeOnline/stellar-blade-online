@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """Checks and builds SBO, then copies it into Stellar Blade's UE4SS Mods folder (never while the game runs).
-What an install replaces or removes is backed up first; --uninstall backs up the whole folder, then removes it.
+What an install replaces or removes is backed up first; --uninstall backs up the whole folder, then removes it. Both
+leave the folder SurvivalProtocol in it alone: Survival Protocol's progress, icons and backgrounds.
 An install also moves an SBO older than the rename (Mods/StellarCoop) out of the way: its player files are copied
 into Mods/StellarBladeOnline where missing, then the folder is backed up and removed and its mods.txt line renamed.
 --zip writes a release zip that the same commit always gives byte for byte, with a CHANGELOG.md from the commits made
@@ -19,7 +20,8 @@ into the game folder, each file checked against the stamp sbo-assets.lua. It lea
 RoguelikeMode_P unless --sp-tables is given: SBO now adds SP's rows itself at the title (online/modes/sp/sp_rows.h).
 --sp-pak copies SP's condition pak (RoguelikeMode_P with its 39 condition assets only, no table) from a local folder
 into SB/Content/Paks/~mods, each file checked against SP_PAK_SHA256: it stays out of git until a game test passed.
---uninstall leaves the SP assets and that pak: they share their paths with Survival Protocol's own install.
+--uninstall leaves the SP assets and that pak. The paks share their paths with Survival Protocol's own install. The
+icons, the backgrounds and the stamp are in Mods/StellarBladeOnline/SurvivalProtocol beside the player's progress.
 --ue4ss
 also installs SBO's UE4SS package (tools/ue4ss.py) into SB/Binaries/Win64: the official UE4SS v4.0.0 with SBO's build
 of UE4SS.dll (tools/ue4ss_build.py), SBO's settings and the files of the game's build. A UE4SS.dll that is not the
@@ -63,7 +65,8 @@ ART = 'Assets/MotherSphere.png'  # timediffer24's art, not under the SBO License
 PAK = ('zSBO_Lobby.pak', 'zSBO_Lobby.ucas', 'zSBO_Lobby.utoc')  # The only files --pak and --uninstall touch in ~mods.
 REALM_PAK = ('zSBO_Realm_P.pak', 'zSBO_Realm_P.ucas', 'zSBO_Realm_P.utoc')  # --realm-pak's, in ~mods/REALM_DIR.
 REALM_DIR = 'SBORealm'
-SP_STAMP = 'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/sbo-assets.lua'  # tools/sp/assets/pack.py's list of the assets.
+SP_FOLDER = 'SurvivalProtocol'  # SP's folder in the mod folder: the player's progress and SP's media. Never removed.
+SP_STAMP = f'SB/Binaries/Win64/ue4ss/Mods/{NAME}/{SP_FOLDER}/sbo-assets.lua'  # tools/sp/assets/pack.py's asset list.
 # SP's old game tables pak: 14 full SB tables, replaced by SBO's rows batches sp1 to sp7. Copied only with --sp-tables.
 SP_TABLES = 'SB/Content/Paks/~mods/RoguelikeMode_P.'
 SP_UNPACKED = ROOT / 'build/sp-assets'  # Where --sp-assets unpacks an archive: on disk, never in /tmp.
@@ -182,12 +185,12 @@ def sanitizers():
 
 
 def package(ver, dll, local=False):
-    """Every file the mod folder gets, as {relative path: content}. Nothing under THUMBS. Without local (--auth-local),
-    the DLL of the local sign-in test build stops it: a CL, _CL_ or CXXFLAGS variable can define SBO_AUTH_LOCAL behind
-    the CMake option."""
+    """Every file the mod folder gets, as {relative path: content}. Nothing under THUMBS or SP_FOLDER (the test runs'
+    SP files). Without local (--auth-local), the DLL of the local sign-in test build stops it: a CL, _CL_ or CXXFLAGS
+    variable can define SBO_AUTH_LOCAL behind the CMake option."""
     mod = ROOT / 'mod/StellarBladeOnline'
     files = {p.relative_to(mod).as_posix(): p.read_bytes() for p in sorted(mod.rglob('*'))
-             if p.is_file() and p.relative_to(mod).parts[0] != THUMBS}
+             if p.is_file() and p.relative_to(mod).parts[0] not in (THUMBS, SP_FOLDER)}
     files['Scripts/version.lua'] = f"return '{ver}'\n".encode()
     files['StellarBladeOnline.dll'] = dll.read_bytes()
     if not local and any(mark in files['StellarBladeOnline.dll'] for mark in LOCAL_MARKS):
@@ -197,10 +200,12 @@ def package(ver, dll, local=False):
 
 
 def stale(target, files):
-    """Files of the previous install that this one no longer ships, plus known obsolete ones. Logs always stay."""
+    """Files of the previous install that this one no longer ships, plus known obsolete ones. Logs and SP_FOLDER
+    always stay."""
     manifest = target / MANIFEST
     old = set(manifest.read_text(encoding='utf-8').splitlines()) if manifest.is_file() else set()
     for rel in sorted((old | OBSOLETE) - set(files)):
+        if rel.split('/', 1)[0] == SP_FOLDER: continue
         path = target / rel
         if (path.is_file() and not any(fnmatch(path.name, keep) for keep in RUNTIME)
                 and path.resolve().is_relative_to(target.resolve())):
@@ -304,17 +309,32 @@ def move_old(target, dry_run):
 
 
 def uninstall(target, dry_run):
-    """Backs up the whole folder (logs and sbo-settings.txt included), then removes it. Saves, the slot marker and
-    mods.txt are never touched: only a mods.txt line naming the mod is reported."""
+    """Backs up the whole folder (logs and sbo-settings.txt included), then removes it. It keeps SP_FOLDER and says so:
+    Survival Protocol's progress, icons and backgrounds. Saves, the slot marker and mods.txt are never touched: only a
+    mods.txt line naming the mod is reported."""
     if not target.is_dir(): return print(f'Nothing to uninstall: no {NAME} folder at {target}')
     if target.is_symlink() or not (target / MANIFEST).is_file():  # A link may be a checkout: never rmtree it.
         sys.exit(f'{target} was not installed by this tool (no {MANIFEST}, or a link): left alone')
-    rels = sorted(p.relative_to(target).as_posix() for p in target.rglob('*') if p.is_file())
-    if dry_run: return print(f'Dry run: would back up {len(rels)} files into {BACKUPS} and remove {target}')
+    sp = target / SP_FOLDER
+    kept = f"Kept {sp}: Survival Protocol's progress, icons and backgrounds" if sp.exists() else None
+    rels = sorted(rel for rel in (p.relative_to(target).as_posix() for p in target.rglob('*') if p.is_file())
+                  if rel.split('/', 1)[0] != SP_FOLDER)
+    if dry_run:
+        print(f'Dry run: would back up {len(rels)} files into {BACKUPS} and remove {target}')
+        if kept: print(f'Dry run: would keep {sp}')
+        return
     if running_game(): sys.exit(CLOSE_GAME)
     backup(target, rels)
-    shutil.rmtree(target)
-    print(f'Removed {target}')
+    if kept:
+        for path in target.iterdir():
+            if path.name == SP_FOLDER: continue
+            if path.is_dir() and not path.is_symlink(): shutil.rmtree(path)
+            else: path.unlink()
+        print(f'Removed everything in {target} except {SP_FOLDER}')
+        print(kept)
+    else:
+        shutil.rmtree(target)
+        print(f'Removed {target}')
     listed = target.parent / 'mods.txt'
     if listed.is_file() and any(line.strip().startswith(NAME)
                                 for line in listed.read_text(encoding='utf-8-sig', errors='replace').splitlines()):
