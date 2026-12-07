@@ -164,14 +164,13 @@ one.zone.hover=true
 s.nav('click')
 one.zone.hover=false
 assert(black and not shown.entry and flow.view().kind=='wait')
+s.tick() -- Play's load under the black on the map: the input goes back to the game at once.
+assert(not inputting and calls[#calls]=='input false entry',calls[#calls])
 s.nav('back')
 assert(not s.is_open() and not black and calls[#calls]=='sound close')
-now=Screen.BACK/2
-s.tick()
-assert(inputting)
 now=Screen.BACK
 s.tick()
-assert(not inputting and calls[#calls]=='input false entry')
+assert(not inputting and calls[#calls]=='sound close','Nothing left to give back')
 
 -- Delete on slot 1: the text box in the pane has the keys; a wrong name says so under it.
 assert(s.open()); answer(200,{account_id='MotherSphere'})
@@ -214,5 +213,28 @@ for name,t in pairs(T) do
         end
         assert(#Chat.wrap(e.deletion_about:format(string.rep('W',48)),60)<=4,name..' deletion_about')
     end
+end
+-- A map load under SB's black after the title: the input goes back to the game; the list on the map takes it anew.
+do
+    local view={black=false,kind='wait',listed=false}
+    local fake={is_open=function() return true end,view=function() return view end,tick=function() end,
+        close=function() end,stop=function() end}
+    at_title=true
+    local m=Screen.new({kit=kit,flow=fake,theme=THEME,words=function() return lang end,roster=function() return ROSTER end,
+        log=function() end,clock=function() return now end,title=function() return at_title end})
+    calls,inputting,holder={},false,nil
+    local function took(word) for i=#calls,1,-1 do if calls[i]:find('^input ') then return calls[i]==word end end end
+    m.tick()
+    assert(took('input true entry'),table.concat(calls,','))
+    view.black,at_title=true,false
+    m.tick()
+    assert(took('input false entry'),'Given back for the map load: '..table.concat(calls,','))
+    view.black=false
+    m.tick()
+    assert(took('input true entry'),'Taken anew on the map: '..table.concat(calls,','))
+    local n=#calls
+    view.black,at_title=true,true
+    m.tick()
+    for i=n+1,#calls do assert(not calls[i]:find('^input '),'Kept under the black on the title: '..calls[i]) end
 end
 print('online.entry screen_test ok')

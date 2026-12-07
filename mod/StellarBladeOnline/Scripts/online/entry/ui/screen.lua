@@ -216,6 +216,14 @@ function Screen.new(o)
             show_group(Screen.FIELD,list and f.kind=='delete')
             back_at=nil
             if f.kind=='creator' then holder=nil -- The creator took the input with its own group.
+            elseif f.black and o.title and not o.title() then
+                -- A map load under SB's black: SB gives its viewport the focus there, and the focus watchdog (ui/kit)
+                -- closed the list 0.26 s after it showed on the Online map (2026-12-07). The input goes back to the
+                -- game. The list on the map takes it anew, so the watchdog counts from that take.
+                if holder then
+                    kit.input(false,holder)
+                    holder=nil
+                end
             else give(f.field and Screen.FIELD or Screen.GROUP) end
             if list then draw(f) end
         elseif shown and not open then
