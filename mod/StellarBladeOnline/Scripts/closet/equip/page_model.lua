@@ -440,21 +440,22 @@ function PageModel.new(o)
         end
         return out
     end
-    -- The base body's controls by kind: skin (colours, numbers, finishes) and shape (its ShapeKeys).
+    -- The base body's controls by kind: skin (colours, numbers, finishes) and shape (its ShapeKeys); any: a row the
+    -- Shape page draws of it (outfit's body rows: those, or a section's toggles).
     local function controls(body)
-        local skin, shape = false, false
+        local skin, shape, any = false, false, false
         for _, item in ipairs(body and o.model.options(body, nil, nil, {'BaseBody'}) or {}) do
             shape = shape or item.shape ~= nil
             skin = skin or item.colour ~= nil or item.channel ~= nil or item.finish ~= nil or item.number ~= nil
+            any = any or item.toggles ~= nil and #item.toggles > 0
         end
-        return skin, shape
+        return skin, shape, any or skin or shape
     end
     -- Whether the Shape page has a row: closet/shape.lua's sliders or the base body's controls. Game check of
     -- 9143fd6f6: the Right arrow on a base body with neither opened an empty page, which turned the closet off.
     function self.can_shape()
         if o.shape and #(o.shape.rows() or {}) > 0 then return true end
-        local body = base_body()
-        return body ~= nil and #o.model.options(body, nil, nil, {'BaseBody'}) > 0
+        return (select(3, controls(base_body())))
     end
     -- The parts listed over base body fit base (every slot of the Body page's regions but BaseBody and the head's):
     -- those it can wear, the pieces its lists show (Schizo 5 Dec 2026: body-only lists; a family's piece only on another
@@ -623,13 +624,13 @@ function PageModel.new(o)
         end
         if id ~= 'body' then return out end
         local body = base_body()
-        local skin, shape = controls(body)
+        local skin, shape, any = controls(body)
         local morphs = o.shape and #(o.shape.rows() or {}) > 0
         -- Skin: one row to the Shape page, which opens on its Skin category (Ruling 2).
         if sub == 'skin' and skin then
             out[#out + 1] = {id = 'skin', text = t.closet.subs.skin, action = 'shape', line = region}
         end
-        if sub == nil and (morphs or body and #o.model.options(body, nil, nil, {'BaseBody'}) > 0)
+        if sub == nil and (morphs or any)
             or sub == 'shape' and (morphs or shape) then
             out[#out + 1] = {id = 'shape', text = t.closet.options.shape, action = 'shape', line = region}
         end
