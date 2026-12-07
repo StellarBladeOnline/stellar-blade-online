@@ -748,7 +748,7 @@ local function follower(w)
         if w.hook_fails then error(w.hook_fails,0) end
         w.cb=cb
     end,native=function(name) if w.native then return w.native(name) end return nil,'no dll' end,
-    worn=function() return w.worn end,
+    worn=function() return w.worn end,suit=function() return w.suit end,
     keep={want=function(list) for _,x in ipairs(list) do w.wanted[#w.wanted+1]=x end end,
         serves=function(x) return w.serves and x==w.Stage.STUDIO end}})
 end
@@ -784,6 +784,38 @@ w.studios={w.studio}
 w.cb(w.studio)
 s=shows(w.studio)
 assert(path(s.MeshBody)==FT.body,"The new map's stage shows the worn row")
+
+-- SB's Equipment list previews a suit (it dresses MeshBody again with no rebuild): EVE whole on the stage. Her worn suit
+-- back on MeshBody puts the row again; so does SB's re-dress of her suit over the row. One mesh read a tick.
+w=world()
+f=follower(w)
+w.serves=true
+f.tick()
+w.worn,w.suit='tachy',EVE_BODY
+w.cb(w.studio)
+s=shows(w.studio)
+assert(path(s.MeshBody)==FT.body)
+f.tick()
+assert(path(s.MeshBody)==FT.body,'The row body: nothing changes')
+s.MeshBody.SkeletalMesh=LoadAsset(NEW_BODY) -- A preview.
+f.tick()
+assert(path(s.MeshBody)==NEW_BODY and path(s.Mesh_Face_Jali)==EVE_FACE,'A preview: EVE whole in it')
+local said=0
+for _,l in ipairs(w.log) do if l:find('previewed: EVE whole on the stage',1,true) then said=said+1 end end
+assert(said==1,'Said once')
+f.tick()
+assert(path(s.Mesh_Face_Jali)==EVE_FACE,'Still EVE while the preview shows')
+s.MeshBody.SkeletalMesh=LoadAsset(EVE_BODY) -- Her worn suit again.
+f.tick()
+assert(path(s.MeshBody)==FT.body,'Her suit back: the row again')
+s.MeshBody.SkeletalMesh=LoadAsset(EVE_BODY) -- SB re-dresses her suit over the row.
+f.tick()
+assert(path(s.MeshBody)==FT.body,'Her suit dressed over the row: the row again')
+-- No row worn: no read, nothing changes.
+w.worn=nil
+s.MeshBody.SkeletalMesh=LoadAsset(NEW_BODY)
+f.tick()
+assert(path(s.MeshBody)==NEW_BODY and path(s.Mesh_Face_Jali)==FT.face,'No row worn: the tick leaves the stage to the rebuild')
 -- Our entry (the Online flow, the creator) is on: its row stays, the worn one is not followed.
 w=world()
 f=follower(w)
