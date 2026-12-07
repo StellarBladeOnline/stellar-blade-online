@@ -298,7 +298,7 @@ local function make(w, real, opts)
         lily_colour = {off = NOOP, get = function() return false, {R = 0, G = 0, B = 0} end, turn = NOOP, step = NOOP},
         comrade_colours = {adam = {off = NOOP, get = function() return false, {R = 0, G = 0, B = 0} end, turn = NOOP,
             step = NOOP}},
-        shape = {off = NOOP, rows = function() return {'Breasts'} end, get = function() return 0 end,
+        shape = {off = NOOP, rows = function() return s.shape_rows or {'Breasts'} end, get = function() return 0 end,
             step = function() s.steps = (s.steps or 0) + 1; return true end},
         presets = P, thumbs = TH, dress = D, words = function() return T.en end, studio = ST,
         tell = function() end})
@@ -1892,6 +1892,23 @@ return run('page', {
                 ok(R.at ~= nil, how .. ': back on a row, not on row 1 by default')
             end
         end)
+    end,
+    -- Game check of 9143fd6f6: the Right arrow on a base body with nothing to shape (no closet/shape.lua slider, no
+    -- controls) opened an empty Shape page, and the online page turned off. No Shape hint, nothing opens.
+    nothing_to_shape_opens_no_shape_page = function()
+        for _, how in ipairs({'x', 'dpad', 'key'}) do
+            local p, s, _, _, _, _, R = on_button({}, 'mix')
+            s.shape_rows = {}
+            p.pad('select') eq(R.opens[#R.opens], 'base', how)
+            s.now = s.now + 1; p.tick()
+            R.sel = {id = 'BaseBody:sk', slot = 'BaseBody', fit = 'sk'}
+            s.now = s.now + 1; p.tick()
+            eq(has_hint(s, 'shape'), false, how .. ': no Shape hint')
+            if how == 'x' then p.key('colour')
+            elseif how == 'dpad' then s.held = 3; p.tick()
+            else eq(p.key('right'), true) end
+            eq(#s.opens, 0, how .. ': no page') eq(R.up, true, how .. ': the list stays')
+        end
     end,
     -- Schizo 5 Dec 2026: a Base Body family row wears the family's Primary base body and lists the family's base
     -- bodies (Base Body's sub, the family); back lists the families again on that row, a second back closes the page.
