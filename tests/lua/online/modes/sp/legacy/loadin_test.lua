@@ -117,5 +117,24 @@ assert(not said('ARENA LOAD-IN: timeout'),'timed out before 45 s')
 run(46,t0)
 assert(said('ARENA LOAD-IN: timeout'),'no timeout after 45 s')
 
+-- d. A hold longer than 30 s: wave 1 stays held (rlWave1HoldUntil) while the screen is up.
+arrived=false
+t0=start_loadin(true)
+run(40,t0)
+assert(env.rlWave1HoldUntil and env.rlWave1HoldUntil>now,'wave 1 can be counted under the loading screen at 40 s')
+
+-- e. SB's warp moves Eve off the spot on every frame for 15 s: those moves are not placement tries, so the load-in
+-- still ends on the spot after the arrival instead of giving up after 40 tries.
+arrived=false
+t0=start_loadin(true)
+while now<t0+15 do
+    now=now+0.05
+    eve.X,eve.Y=8200,0
+    legacy.frame()
+end
+run(22,t0,15.05)
+assert(not said('could not be placed'),'the warp\'s moves used up the placement tries: '..table.concat(lines,' | '))
+assert(said('ARENA LOAD-IN: Eve on the arena floor'),'the load-in did not end on the spot: '..table.concat(lines,' | '))
+
 os.clock=real_clock
 say('online.modes.sp.legacy.loadin_test ok')

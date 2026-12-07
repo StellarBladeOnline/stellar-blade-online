@@ -5395,6 +5395,7 @@ function rlArenaLoadIn(lc)
             local held = rlSboRun == true and type(RL_SBO_ARRIVED) == "function" and RL_SBO_ARRIVED() ~= true
             if held and not saidHeld then saidHeld = true; log("ARENA LOAD-IN: waiting for SBO's arrival (SB's warp still busy)") end
             if not held and saidHeld == true then saidHeld = "done"; log(string.format("ARENA LOAD-IN: SBO's arrival at %.1f s", os.clock() - t0)) end
+            if held then rlWave1HoldUntil = os.clock() + 30 end   -- (SBO port) wave 1 is not counted under the screen
             if os.clock() - t0 > (rlSboRun == true and 45 or 24) then finish("timeout"); return end
             local p = getPawn()
             local l = p and try(function() return p:K2_GetActorLocation() end)
@@ -5412,7 +5413,7 @@ function rlArenaLoadIn(lc)
                 -- (lua286) 2 s still (test 10-24 08:25: the game moved Eve again at 3.4 s and 7.0 s)
                 if stableAt and os.clock() - t0 >= (RL_LOADIN_MIN_S or 6.0) and os.clock() - stableAt >= 2.0 then finish("Eve on the arena floor"); return end
             else
-                stableAt = nil; tries = tries + 1
+                stableAt = nil; if not held then tries = tries + 1 end   -- (SBO port) the warp's moves are not tries
                 if tries <= 40 then
                     pcall(function() p:K2_TeleportTo({ X = S.X, Y = S.Y, Z = S.Z }, { Pitch = 0.0, Yaw = S.yaw, Roll = 0.0 }) end)
                     local pc = rlGetPC(); if valid(pc) then pcall(function() pc:SetControlRotation({ Pitch = -8.0, Yaw = S.yaw, Roll = 0.0 }) end) end
