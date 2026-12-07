@@ -19,7 +19,7 @@
 
 <img align="left" width="180" hspace="20" src="mod/StellarBladeOnline/Assets/MotherSphere.png" alt="Mother Sphere, illustration by timediffer24">
 
-**Online play for Stellar Blade on PC over Steam: Coop sessions of 2 to 4 players, with a test lobby for matches of
+**Multiplayer for Stellar Blade on PC over Steam: Coop sessions of 2 to 4 players, with a test lobby for matches of
 up to 8 players.**
 
 Stellar Blade Online (SBO) is a UE4SS mod made of Lua scripts and a native DLL. It has two ways to play together:
@@ -38,7 +38,7 @@ The mod was called StellarCoop until October 2026. Its folder is now `Mods/Stell
   <tr>
     <td width="50%" valign="top">
       <img src="docs/images/readme/mode-coop.jpg" width="100%" alt="Coop: play the story together"><br>
-      Players play the story together on a coop save. The link goes through the Steam client that the game
+      Two players play the story together on a coop save. The link goes through the Steam client that the game
       already runs. The host's game decides the rules.
     </td>
     <td width="50%" valign="top">
@@ -74,21 +74,21 @@ Close the game before you copy, change or delete any mod file. [INSTALL.md](INST
 
 Stellar Blade Online is an experimental beta.
 
-| | |
+| Item | State |
 | --- | --- |
 | Game build | This version runs on Stellar Blade's Steam build 26123051 only, which Steam installed on 2026-11-05. Versions up to 0.8.0 run on build 24463856 only, which Steam no longer serves. |
 | Other builds | `sbo status` shows `engine=off reason=build stamp ...` (or `reason=code bytes differ`). Your friend's EVE, the coop saves and every other feature that reads the game's memory stay off until a release supports the build. |
 | Game updates | Setting Steam's automatic updates to Wait until I launch the game stops background updates. Steam still installs a waiting update when the game starts ([INSTALL.md: Update](INSTALL.md#update)). |
 | Link protocol | 36. This version does not link with 0.12.1 or older: every player has to update. |
-| Two-PC tests | Two-PC coop was first played on 2026-10-17, between a Linux PC with Proton and a Windows PC. [Features and test status](docs/features.md#status) lists every later test and what has not been tested between two PCs yet. |
-| SBO lobby | It has run on one PC only. No match lobby has held two players in game yet. Leave and the return to Xion have not run in game. In the lobby EVE wears Stellar Blade's `Preset_Eve_Max` build until that return gives the coop save its own skills and equipment back ([SBO lobby: Leaving](docs/online/lobby.md#leaving)). |
+| Two-PC tests | Two-PC Coop was first played on 2026-10-17, between a Linux PC with Proton and a Windows PC. [Features and test status](docs/features.md#status) lists every later test and what has not been tested between two PCs yet. |
+| SBO lobby | It has run on one PC only. No match lobby has held two players in game yet. The Leave entry and the return to Xion have not run in game, nor has the restore at the title after a failed return. In the lobby EVE wears Stellar Blade's `Preset_Eve_Max` build. Only that return or the restore gives the coop save its own skills and equipment back ([SBO lobby: Leaving](docs/online/lobby.md#leaving)). |
 | Settings | Every on/off setting is on by default, the experimental ones included. Most of them have not been tested in game ([Settings](docs/players/settings.md#sbo-settingstxt)). |
 
 <a name="what-it-does"></a>
 <h2><img src="docs/images/readme/h-features.png" width="100%" alt="What it does"></h2>
 
-Each entry links to its page. [Features and test status](docs/features.md) gives the test status of the coop, Night
-Operation and cut-content features. Matrix XIII and Lily's signal have their own pages.
+Each entry links to its page. [Features and test status](docs/features.md) gives the test status of the Coop, Night
+Operation and cut-content features. Matrix XIII and Lily's signal keep their test status on their own pages.
 
 ### Play together
 
@@ -96,13 +96,13 @@ Operation and cut-content features. Matrix XIII and Lily's signal have their own
   <tr>
     <td width="50%" valign="top">
       <b>Coop sessions</b><br>
-      F5 opens the SBO menu. Host a session starts a Steam lobby for 2 to 4 players: public, friends only, by invitation or join code, or private. Find a session lists the Coop sessions you can join.<br>
+      F5 opens the SBO menu. Its Host a session row opens the Create a session screen: who can join, 2 to 4 players and the session rules. Start then hosts a Steam lobby: public, friends only, by Steam invite or join code, or private. Find a session lists the Coop sessions you can join.<br>
       <sub><a href="docs/players/playing-with-a-friend.md">Playing with a friend</a></sub>
     </td>
     <td width="50%" valign="top">
       <b>Your friend's EVE</b><br>
-      A display-only copy of your friend's EVE moves as she moves, wears her outfit and has your friend's Steam name above it. Items are not shared, except the consumables sent with <code>sbo gift</code>.<br>
-      <sub><a href="docs/online/partner.md">Ghost</a></sub>
+      Your friend's EVE shows in your game as a ghost: a display-only copy that moves as she moves, wears her outfit and has your friend's Steam name above it. Items are not shared, except the consumables sent with <code>sbo gift</code>.<br>
+      <sub><a href="docs/online/partner.md">Your friend's ghost</a></sub>
     </td>
   </tr>
   <tr>
@@ -153,7 +153,7 @@ Operation and cut-content features. Matrix XIII and Lily's signal have their own
       <sub><a href="docs/online/lobby.md">SBO lobby and matches</a></sub>
     </td>
     <td width="50%" valign="top">
-      <b>Score attack and PvP</b> <sub>untested in game</sub><br>
+      <b>Score attack and PvP</b> <sub>not tested in game yet</sub><br>
       In a score attack match every player plays the same challenge. The free-for-all is not built yet. <code>sbo pvp</code> tests PvP damage between two linked friends.<br>
       <sub><a href="docs/online/modes/scoreattack.md">Score attack</a></sub>
     </td>
@@ -166,7 +166,7 @@ Operation and cut-content features. Matrix XIII and Lily's signal have their own
     </td>
     <td valign="top">
       <b>Survival Protocol</b><br>
-      SchizoEffective's roguelike wave mode runs inside SBO in Stellar Blade's own menus. It has its own voice, music and outfits, world tiers and raid bosses.<br>
+      SchizoEffective's roguelike wave mode runs inside SBO in Stellar Blade's own menus. It has its own voice, music, outfits, world tiers and raid bosses. Its paks are in <code>assets/sp</code>.<br>
       <sub><a href="docs/online/modes/sp.md">Survival Protocol</a>, <a href="docs/fight/tiers.md">World tiers</a>, <a href="docs/world/raids.md">Raids</a></sub>
     </td>
   </tr>
@@ -178,19 +178,19 @@ Operation and cut-content features. Matrix XIII and Lily's signal have their own
     </td>
     <td valign="top">
       <b>Fishing tournament</b> <sub>not tested in game yet</sub><br>
-      In a Coop session the host types <code>sbo fish start</code>. Every player fishes with the game's own fishing. Each catch scores the Fishing Points SB pays for it.<br>
+      In a Coop session the host types <code>sbo fish start</code>. Every player fishes with the game's own fishing. Each catch scores the Fishing Points Stellar Blade pays for it.<br>
       <sub><a href="docs/online/modes/fishing.md">Fishing tournament</a></sub>
     </td>
   </tr>
   <tr>
     <td valign="top">
       <b>Photo hunt</b> <sub>not tested in game yet</sub><br>
-      In a Coop session the host types <code>sbo photohunt start</code>. The host's game draws three photo targets from SB's photo challenges. The first valid photo of a target takes its point.<br>
+      In a Coop session on Xion, the Wasteland or the Great Desert, the host types <code>sbo photohunt start</code>. The host's game draws three photo targets from Stellar Blade's photo challenges. The first valid photo of a target that reaches the host takes its point.<br>
       <sub><a href="docs/online/modes/photohunt.md">Photo hunt</a></sub>
     </td>
     <td valign="top">
       <b>Online entry</b> <sub>in development, local test server only</sub><br>
-      Sign-in, your SBO ID, three character slots and a character creator on the menu stage, then SBO Xion. In Online a player changes no setting.<br>
+      Sign-in, your SBO ID, 3 character slots and a character creator on the menu stage, then SBO Xion. In Online a player changes no setting.<br>
       <sub><a href="docs/online/entry.md">Online entry</a></sub>
     </td>
   </tr>
@@ -243,12 +243,12 @@ Operation and cut-content features. Matrix XIII and Lily's signal have their own
   <tr>
     <td width="50%" valign="top">
       <b>Day and night</b><br>
-      The sun moves by one clock that every SBO player shares through UTC. One real hour is one game day. <code>daynight=off</code> gives each map Stellar Blade's own fixed light.<br>
+      On the maps that can show it, the sun moves across the sky by one clock that every SBO player shares through UTC. One real hour is one game day. In solo, <code>daynight=off</code> gives each map Stellar Blade's own fixed light.<br>
       <sub><a href="docs/world/daynight-internals.md">Day and night</a></sub>
     </td>
     <td width="50%" valign="top">
       <b>Matrix XIII</b> <sub>experimental</sub><br>
-      <code>sbo mxiii</code> travels to a camp in Matrix XIII, an area cut before release. It needs the zMXIII_P test pak, which the release zip leaves out.<br>
+      <code>sbo mxiii</code> travels to a camp in Matrix XIII, an area cut before release. It needs the <code>zMXIII_P</code> test pak, which the release zip leaves out.<br>
       <sub><a href="docs/world/matrix13.md">Matrix XIII</a></sub>
     </td>
   </tr>
@@ -260,7 +260,7 @@ Operation and cut-content features. Matrix XIII and Lily's signal have their own
     </td>
     <td valign="top">
       <b>The Xion lift</b> <sub>experimental test tool</sub><br>
-      <code>sbo lift place</code> sets a lift between Stellar Blade's Xion and SBO Xion, with Stellar Blade's own lift cabin. It needs a coop save and the zSBO_Xion test pak.<br>
+      <code>sbo lift place</code> sets each end of a lift between Stellar Blade's Xion and SBO Xion where EVE stands, with Stellar Blade's own lift cabin. It needs a coop save and the <code>zSBO_Xion</code> test pak.<br>
       <sub><a href="docs/world/xionlift.md">Xion lift</a></sub>
     </td>
   </tr>
@@ -279,7 +279,7 @@ Operation and cut-content features. Matrix XIII and Lily's signal have their own
 | Requirement | Details |
 | --- | --- |
 | Game | Stellar Blade on Steam (PC), game build 26123051. [INSTALL.md: Update](INSTALL.md#update) says how to stop Steam from updating the game in the background. |
-| UE4SS | UE4SS 4.0, as packaged in SBO's UE4SS 4.0 package on [Nexus Mods](https://www.nexusmods.com/stellarblade/mods/4200) (Stellar Blade mod 4200). |
+| UE4SS | UE4SS 4.0 from SBO's package on [Nexus Mods](https://www.nexusmods.com/stellarblade/mods/4200) (Stellar Blade mod 4200). |
 | System | Windows, or Linux with Proton (Steam Deck included). |
 | Console | Optional: ConsoleEnablerMod (in that UE4SS package) for the `sbo` console commands. The keys work without it. |
 | Playing together | The same game build and the same link protocol: 36 in this version, which does not link with 0.12.1 (protocol 29) or older versions. |
