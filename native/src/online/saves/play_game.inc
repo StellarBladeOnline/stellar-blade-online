@@ -13,11 +13,14 @@ namespace {
 // value, game/sbo.h's lobby::kDifficultyOf) and the in-game reload 0x141cf2610 (lobby::kReloadSave).
 using PlayDifficultyOf = uint8_t (*)(uint64_t alias);
 using PlayReload = uint8_t (*)(void *client, uint64_t, uint64_t, uint8_t difficulty, uint8_t, uint8_t);
+using PlayReturn = uint64_t (*)(void *client, bool fade, float time); // online_play::kReturn, 0x141cda420.
+using PlaySlotList = void (*)(void *client);                         // online_play::kSlotList, 0x141cd7310.
 std::atomic<bool> oplay_faulted{false};
 std::atomic<uint64_t> oplay_fault_code{0}, oplay_fault_rva{0}, oplay_fault_address{0};
 std::mutex oplay_m;          // The worker's request.
 online_play::Ask oplay_ask;  // Under oplay_m.
 std::atomic<uint64_t> oplay_done{0}; // The answer to the last request handled (online_play::pack).
+std::atomic<uint32_t> oplay_asked{0}; // The last request's number: a list asked after sbo off still runs.
 uint32_t oplay_taken = 0;    // The game thread's: the last request taken.
 
 uintptr_t oplay_global(uint64_t where) { return at<uintptr_t>(base + (where - game::kImageBase)); }
@@ -40,9 +43,24 @@ __declspec(noinline) online_play::Why oplay_reload(const online_play::Ask &ask) 
     r.source_b = at<uint8_t>(client + lobby::kNoReturnB);
     r.zone = at<uint64_t>(client + lobby::kZone);        // +0x68: the current zone's FName.
   }
+  if (ask.op == online_play::Op::list) {
+    if (r.ready) {
+      r.load = at<int32_t>(client + online_play::kLoadMode);  // +0x86c: a load asked at the title.
+      r.kept = at<int32_t>(client + online_play::kListKept);  // +0x5640: StartLobby's condition.
+    }
+    const online_play::Why why = online_play::list_guard(r);
+    if (why != online_play::Why::none)
+      return why;
+    game_function<PlaySlotList>(online_play::kSlotList)(reinterpret_cast<void *>(client)); // 0x141cd7310.
+    return online_play::Why::none;
+  }
   const online_play::Why why = online_play::guard(r, ask.zone);
   if (why != online_play::Why::none)
     return why;
+  if (ask.op == online_play::Op::title) { // 0x141cda420 (client, 1, -1.0f), as the game menu's Quit to Title.
+    game_function<PlayReturn>(online_play::kReturn)(reinterpret_cast<void *>(client), true, online_play::kReturnTime);
+    return online_play::Why::none;
+  }
   // Client +0x8c: the difficulty alias, so the reload changes no difficulty.
   const uint8_t difficulty =
       game_function<PlayDifficultyOf>(lobby::kDifficultyOf)(at<uint64_t>(client + lobby::kDifficultyAlias));
@@ -50,7 +68,9 @@ __declspec(noinline) online_play::Why oplay_reload(const online_play::Ask &ask) 
              ? online_play::Why::none
              : online_play::Why::game;
 }
-// Each frame on the pinned build before sbo off until the latch: a request not taken yet runs once.
+// Each frame on the pinned build until the latch, before sbo off, after it only for a request not taken yet (the
+// worker hands over only the list after sbo off): a request not taken yet runs once.
+bool oplay_waiting() { return oplay_asked.load() != oplay_taken; }
 void oplay_tick() {
   online_play::Ask ask;
   if (!oplay_m.try_lock())
@@ -61,7 +81,7 @@ void oplay_tick() {
     return;
   oplay_taken = ask.asks;
   online_play::Answer a;
-  a.asks = ask.asks, a.why = online_play::Why::fault; // What a fault leaves.
+  a.asks = ask.asks, a.op = ask.op, a.why = online_play::Why::fault; // What a fault leaves.
   __try {
     a.why = oplay_reload(ask);
   } __except (fault_filter(GetExceptionInformation(), oplay_fault_code, oplay_fault_rva, oplay_fault_address)) {

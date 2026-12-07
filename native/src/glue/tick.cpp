@@ -1051,8 +1051,8 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   if (game_pinned && !sboxion_faulted && !blocked)
     sboxion_tick();
   // The Online save's reload from the Online map, its own latch: a request taken each frame, its guards and SB's call in
-  // that frame; none after sbo off or its first fault.
-  if (game_pinned && !oplay_faulted && !blocked)
+  // that frame; after sbo off only a request not taken yet (the title's slot list); none after its first fault.
+  if (game_pinned && !oplay_faulted && (!blocked || oplay_waiting()))
     oplay_tick();
   // SP's run (save, SB's stage entry, the way back), its own latch: a request taken each frame, then its status reads
   // and the watch of the trip; none after sbo off or its first fault.

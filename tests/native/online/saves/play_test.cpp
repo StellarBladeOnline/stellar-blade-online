@@ -47,6 +47,35 @@ int main() {
   a.why = op::Why::none;
   assert(op::describe(a) == "online play: SB's reload of StellarBladeOnln00.sav started");
   assert(std::string(op::why_word(op::Why::game)) == "game" && std::string(op::why_word(op::Why(200))) == "?");
+  assert(std::string(op::why_word(op::Why::kept)) == "kept");
+  // The list's guard: at the title only, with no load, no reload and a list SB read at StartLobby.
+  op::Reads t;
+  t.ready = true, t.flow = op::kTitleFlow;
+  assert(op::list_guard(t) == op::Why::none);
+  const struct {
+    void (*set)(op::Reads &);
+    op::Why why;
+  } kList[] = {
+      {[](op::Reads &x) { x.ready = false; }, op::Why::client},
+      {[](op::Reads &x) { x.flow = sbo::travel::kInGame; }, op::Why::title},
+      {[](op::Reads &x) { x.load = 2; }, op::Why::load},
+      {[](op::Reads &x) { x.reload = 1; }, op::Why::reload},
+      {[](op::Reads &x) { x.kept = 1; }, op::Why::kept},
+  };
+  for (const auto &c : kList) {
+    op::Reads x = t;
+    c.set(x);
+    assert(op::list_guard(x) == c.why);
+  }
+  // The op rides in the answer word and names its line.
+  a.asks = 9, a.op = op::Op::title, a.why = op::Why::zone;
+  const op::Answer back = op::unpack(op::pack(a));
+  assert(back.asks == 9 && back.op == op::Op::title && back.why == op::Why::zone);
+  assert(op::describe(back) == "online back: return refused zone");
+  a.op = op::Op::list, a.why = op::Why::none;
+  assert(op::describe(a).rfind("online home: SB read the title's slot list again", 0) == 0);
+  a.why = op::Why::kept;
+  assert(op::describe(a) == "online home: slot list not read again: kept");
   std::printf("online_play_test ok\n");
   return 0;
 }
