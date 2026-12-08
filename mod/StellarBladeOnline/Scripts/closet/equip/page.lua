@@ -223,6 +223,9 @@ EquipPage.HOVER_WEAR=0.12
 EquipPage.AT={rows={x=100,y=300,w=1640,h=130,head=100,band=40,bottom=1900,shift=60}}
 EquipPage.TOP_SETTLE=2.0 -- s after the top hold turns on in which its counted presses are dropped (game log 06:11: SB sends one more press 1.5 s after its sort step).
 EquipPage.CLICK_SAME=0.5 -- s after a left click counted on a page in which the bind's left click is dropped.
+-- s SB's list showed on the grid before a click for a click on our tile to open its page over it (Schizo 7 Dec 2026:
+-- "can't select any of our icons with the mouse while nanosuit is open"); a list that showed later was the click's.
+EquipPage.SB_BEFORE=0.25
 EquipPage.CLICK_FOCUS=0.5 -- s after a left click that found none of our buttons in which a focus it gives opens it.
 -- S after SB's window came to the front (left_clicks read again after a read not in front) in which a click on a
 -- row of ours acts on nothing: it is the click that brought the window to the front.
@@ -901,6 +904,8 @@ function EquipPage.new(o)
         end
         if opened then
             event(set,'InvenOpen','WB_Equip_Set'); event(inven,'DimOff','WB_Equip_Inven')
+            -- Our tile's opened frame, as SB draws its own (buttons.notify).
+            if buttons.notify then said[#said+1]='Select on our tile '..(buttons.notify(region,'Select') and 'sent' or 'none') end
         else
             event(inven,'DimOn','WB_Equip_Inven'); event(set,'InvenClose','WB_Equip_Set')
         end
@@ -1276,6 +1281,11 @@ function EquipPage.new(o)
     -- page. (game check of 30fbada4): the first Esc after such a click did nothing, the second left SB's list. The
     -- press focused our tile (UMG focuses a button on its press), so SB's list lost the keys' focus: it is given back,
     -- and once more at the next pass if our tile has the focus then. 'focused again' only when SetUserFocus ran.
+    -- Whether SB's list showed on the grid EquipPage.SB_BEFORE s before now: open before the click, not opened by it.
+    function pace.sb_before()
+        local since=pace.sense.sb_since
+        return since~=nil and clock()-since>=EquipPage.SB_BEFORE
+    end
     local function sb_took(on)
         local ok=focus_sb(nil)
         refocus=true
@@ -1650,10 +1660,19 @@ function EquipPage.new(o)
     end
     -- The studio EVE's sword (o.studio_weapon, its own closet/weapon.lua on the studio's Mesh_Weapon, no store) takes
     -- the player's pick, handed once a change, and wears it each tick while the page shows.
+    -- Schizo 7 Dec 2026 ("need to find a way to actually see a preview of Eve's weapon change"): on the Weapons page
+    -- the hovered row's weapon goes on her and her sword shows (SB's menu model hides it); off it, the pick and hidden.
     function pace.wield()
-        local id=o.weapon.worn()
+        local e=stack[#stack]
+        local on=e~=nil and e.region=='weapons'
+        local row=on and region.seen() -- The row the tick read (region pages keep no cur).
+        local id=row and row.weapon and row.id or o.weapon.worn()
         if id~=pace.wielded then pace.wielded=id; o.studio_weapon.pick(id) end
         o.studio_weapon.tick()
+        if o.studio_weapon.show and (on or pace.sword_shown) then
+            pace.sword_shown=on or nil
+            o.studio_weapon.show(on)
+        end
     end
     -- The Mix and Match grid (Schizo 7 Dec 2026, region grid): the Body tile's entry while no region list shows
     -- (wiring's buttons build page_model.grid's tiles while true).
@@ -1811,9 +1830,10 @@ function EquipPage.new(o)
         -- view never ran. Her whole body again after the open, on every path.
         -- Game check of c4964a5b: SB moved its camera after the top view was reached; it holds there (closet/equip/
         -- camera.lua's TOP_HOLD) and the probe names the mover. Another page releases the hold.
-        if id=='presets' and cam.top_view then
+        -- The Weapons page too: her sword shows on her whole body (pace.wield).
+        if (id=='presets' or id=='weapons') and cam.top_view then
             cam.top_view()
-            if cam.probe then pcall(cam.probe,'presets open') end
+            if cam.probe then pcall(cam.probe,id..' open') end
         elseif cam.top_view then cam.top_view(false) end
         return true
     end
@@ -3164,7 +3184,7 @@ function EquipPage.new(o)
         end
         if hovered then
             -- SB's own button took the click too and opened its list: no region page over it.
-            if sb_list_shown() then sb_took(''); return true end
+            if sb_list_shown() and not pace.sb_before() then sb_took(''); return true end
             return open_region(hovered)
         end
         if #stack==0 and button=='right' and salon.shown() then -- The mouse's Colour key on our hair tile.
@@ -3550,6 +3570,8 @@ function EquipPage.new(o)
                 listed.v,listed.depth,listed.top=sb_list_shown(),#stack,stack[#stack]
             end
             listed.on=true
+            -- Since when SB's list shows on the grid (pace.sb_before), from the frame's own read.
+            if #stack==0 and listed.v then sense.sb_since=sense.sb_since or t else sense.sb_since=nil end
             -- The camera's pad levels (kept for the pass, closet/reads.lua) read here: f_cam keeps the camera's own
             -- reads.
             if o.pad_levels and not cam_where() then o.pad_levels() end
@@ -3639,7 +3661,7 @@ function EquipPage.new(o)
                 -- Focused after a left click that found no button (Slate's focus came after the click's read).
                 if f and clicked and clock()-clicked<=EquipPage.CLICK_FOCUS then
                     clicked=nil
-                    if sb_list_shown() then sb_took('')
+                    if sb_list_shown() and not pace.sb_before() then sb_took('')
                     elseif sense.click_placed then
                         log('equip: '..f..' focused after a click whose place read none of ours: not opened')
                     else log('equip: '..f..' focused by the click a frame later: opened'); open_region(f) end
@@ -3675,7 +3697,7 @@ function EquipPage.new(o)
                     -- here, when one of ours shows the hover, not at every click.
                     if not (buttons.sb_hovered and buttons.sb_hovered()) then
                         clicked=nil
-                        if sb_list_shown() then sb_took(' on '..hov)
+                        if sb_list_shown() and not pace.sb_before() then sb_took(' on '..hov)
                         else log('equip: '..hov..' hovered after the click: opened'); open_region(hov) end
                     end
                 end

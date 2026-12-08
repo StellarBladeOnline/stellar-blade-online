@@ -1296,6 +1296,16 @@ function Buttons.new(o)
         local pc=controller()
         for _,k in ipairs(kept) do if k.id==id and live(k) and pc then k.w:SetUserFocus(pc) end end
     end
+    -- Schizo 7 Dec 2026 ("When our icons are selected they don't have the white frame"): SB's list open sends 'Select'
+    -- to the open slot's WB_Equip_LookButton [V Ghidra: FUN_141dd2e20, from FUN_141dc0110]. Our copies are the same
+    -- Blueprint, so they take the same event. true when a tile took it.
+    function self.notify(id,name)
+        local sent=false
+        for _,k in ipairs(kept) do
+            if k.id==id and live(k) then sent=pcall(function() k.w:EventNotification(name) end) or sent end
+        end
+        return sent
+    end
     -- A tab change or the menu closing: nothing dropped (SB keeps WB_Equip_MainTab across tabs). The next tick reads
     -- the rows and buttons again (U.valid, full name, same master) before any use.
     function self.forget() end

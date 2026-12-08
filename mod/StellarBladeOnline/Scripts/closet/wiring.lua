@@ -896,7 +896,7 @@ equip.weapon=weapon -- The Equipment page's Weapons tile (closet/equip/page.lua'
 local studio_told
 equip.studio_weapon=require('closet.weapon').new({
     items=function() return M.closet_packs.catalogue() end,usable=Dress.usable,
-    pawn=function() return equip.studio.actor() end,
+    pawn=function() return equip.studio.actor() end,any=true,
     components=function(a)
         local read,c=pcall(function() return require('core.unreal').valid(a.Mesh_Weapon) end)
         return {read and c or nil}
