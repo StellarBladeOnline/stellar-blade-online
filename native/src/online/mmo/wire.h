@@ -159,7 +159,7 @@ inline std::string profile_msg(uint32_t look, const Outfit &outfit, const std::s
 // travel (0x46, wire 5), inside a rel: a move of EVE the game declares before the relay sees it. what: 1 warp, 2
 // respawn, 3 load, 4 put, 5 sp (online/mmo/travel/declare.h); then has_target (0 or 1) and the target's x, y and z in
 // cm as i32, all 0 with no target. 14 bytes after the kind (C3). The relay's strict read refuses an axis beyond
-// +-kMaxTravelCm, and with it the whole datagram, so such a target goes out as no target.
+// +-kMaxTravelCm with the whole datagram: such a target goes out as no target.
 constexpr int32_t kMaxTravelCm = 1048576;
 inline std::string travel_msg(uint8_t what, bool has_target, int32_t x, int32_t y, int32_t z) {
   using wire_detail::put;

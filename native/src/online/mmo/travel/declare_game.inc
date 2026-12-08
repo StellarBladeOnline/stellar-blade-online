@@ -5,8 +5,8 @@
 // does not reach theirs.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // Her declared moves, the game thread's part (realm wire 5's travel, online/mmo/travel/declare.h): a detour on SB's
-// warp start that hands each accepted warp to the worker, and the respawn edge read each frame. glue/realm.h drains
-// the outbox into the session. It only records: a map change, a cutscene or photo mode needs nothing more.
+// warp start hands each accepted warp to the worker. The respawn edge is read each frame. glue/realm.h drains the
+// outbox into the session. It only records: a map change, a cutscene or photo mode needs nothing more.
 //
 // FUN_141cdfe70(client, record) (Ghidra, build 26123051, read twice: decompile, disassembly and bytes): SB's warp
 // start. It returns 1 in AL once it wrote the warp block at client +0xa20 (+0xa4c the place from record +0x54, +0xa74
@@ -21,7 +21,7 @@
 // takes a push from any thread (atomics only).
 //
 // The detour: the function's first 12 bytes, push rsi (40 56), push rdi (57), push r14 (41 56), sub rsp,0x30
-// (48 83 ec 30), mov rsi,rdx (48 8b f2), are whole instructions ending at 0x141cdfe7c, none RIP-relative, and nothing
+// (48 83 ec 30), mov rsi,rdx (48 8b f2), are whole instructions ending at 0x141cdfe7c, none RIP-relative. Nothing
 // jumps into 0x141cdfe71 to 0x141cdfe7b. They become "mov rax, imm64; jmp rax" to declare_detour. The trampoline runs
 // those 12 bytes, then "mov rax, imm64; jmp rax" back to 0x141cdfe7c (mov rdi,rcx): RAX is not read from there to the
 // call at 0x141cdfe7f, which sets it. The detour reads the record (declare.h's from_record) under the fault guard, calls
@@ -36,7 +36,7 @@
 // type there (FUN_14bb47d20, request +0x24). The death screen's requests (FUN_141f76f50, FUN_141f82be0) carry type 2
 // (OnlyResetZone) for our EVE. The process (FUN_141ca8270) builds the respawn command (FUN_14b9d5720, then
 // FUN_141b4d480: FSBActorRespawn, vtable 0x145c0c318, whose Simulate FUN_141b10b30 moves EVE to her camp) at its state
-// 0xd, after a 0.25 s step, and sets +0x1c4 back to 1 at its end (FUN_14bb4ae50 on world +0x1a0). The world's Init
+// 0xd, after a 0.25 s step. It sets +0x1c4 back to 1 at its end (FUN_14bb4ae50 on world +0x1a0). The world's Init
 // (FUN_141c98ef0) and Release (FUN_141ca9db0) write 1. So +0x1c4 reaches 2 before EVE moves, once per respawn.
 
 namespace sbo::pose {

@@ -311,8 +311,8 @@
 // character a call, for the closet's presets: a read of SB's own map, never a write.
 //
 // Her declared moves (realm wire 5, online/mmo/travel/declare_game.inc): while the realm is on, a detour on SB's warp
-// start puts each warp SB accepted in an outbox, and each frame a rise of the world's camp process type to 2 puts a
-// respawn there; the worker drains it into the realm session (glue/realm.h). The detour's bytes go back once the
+// start puts each warp SB accepted in an outbox. Each frame a rise of the world's camp process type to 2 puts a
+// respawn there. The worker drains it into the realm session (glue/realm.h). The detour's bytes go back once the
 // realm is off, at sbo off and after its fault.
 //
 // This file is one translation unit made of the parts in the module folders and glue/tick/, included below in this

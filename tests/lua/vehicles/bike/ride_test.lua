@@ -381,7 +381,7 @@ function fetch.step(t)
     fetch.result,fetch.running=nil,false
     return table.unpack(r)
 end
-local declared={} -- Each realm_travel call (online.mmo's export), and whether EVE was teleported already.
+local declared={} -- Each realm_travel call (online.mmo's export) with whether EVE was teleported already.
 local function new(extra)
     local opts={log=log,ask=ask,status=status,store=store,stand_store=stand_store,drive=drive,settings=settings,
         paused=function() return world.paused end,photo=function() return world.photo end,

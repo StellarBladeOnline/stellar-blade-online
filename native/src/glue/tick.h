@@ -534,8 +534,8 @@ std::string ask_guard(const sbo::Request &request);
 // refused notify slot once.
 // Her declared moves (online/mmo/travel/declare_game.inc, realm wire 5), worker thread: want (the realm on) lets the
 // game thread put its detour on SB's warp start and read the respawn edge, else it takes the detour out; returns the
-// declarations since the last call, oldest first, with dropped the ones the outbox lost, and line a refusal or a
-// fault once a run ("" for none).
+// declarations since the last call, oldest first. dropped: the ones the outbox lost. line: a refusal or a fault once
+// a run ("" for none).
 std::vector<sbo::mmo::travel::Declare> realm_travel_take(bool want, uint32_t &dropped, std::string &line);
 bool realm_latest(sbo::mmo::acts::LatestValue &out);
 std::string ask_realm_game(const sbo::Request &request);

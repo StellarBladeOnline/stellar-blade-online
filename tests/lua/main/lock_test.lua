@@ -63,8 +63,8 @@ handler(nil,{'fight','on'}); flush()
 assert(last():find('^%[SBO%] STOP: sbo fight on is refused in Online'),last())
 handler(nil,{'fly','on'}); flush()
 assert(last():find('^%[SBO%] STOP: sbo fly on is refused in Online'),last())
--- realm travel is refused from the console in Online (her declared moves are the mod's own, realm wire 5), and never
--- through the staff's dev path.
+-- realm travel is refused from the console in Online (her declared moves are the mod's own, realm wire 5). The staff's
+-- dev path never takes it.
 handler(nil,{'realm','travel','put','1','2','3'}); flush()
 assert(last():find('^%[SBO%] STOP: sbo realm travel put 1 2 3 is refused in Online'),last())
 assert(not Lock.dev('realm','travel','put','1','2','3'))
