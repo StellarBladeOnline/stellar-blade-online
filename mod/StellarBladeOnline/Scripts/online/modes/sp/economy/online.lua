@@ -188,7 +188,9 @@ function Online.new(o)
                         if state and seeds then state.seeds=seeds end
                         if paid>0 and seeds then o.tell(function(w) return w.spseeds.paid:format(paid,seeds) end) end
                         if state then state.at=nil end -- Unlocks: the state is read again.
-                    elseif status>=400 and status<500 and status~=429 and status~=401 then
+                    -- 409 away: she was not in the run's region when she posted; sent again once she is back.
+                    elseif status>=400 and status<500 and status~=429 and status~=401
+                        and not (status==409 and word(v)=='away') then
                         local list=out_read(id)
                         local mine=find(list,e.run)
                         if mine then mine.state='refused' out_write(id,list) end

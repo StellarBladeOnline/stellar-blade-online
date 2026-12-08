@@ -134,6 +134,21 @@ f.now=2+Online.POST f.e.tick()
 assert(f.calls[#f.calls].path=='/v1/me/sp/runs/sp-9/result')
 f.answer(404,{error='no_run'})
 assert(f.files[OUT]:find('^sp%-9 refused'),f.files[OUT])
+-- a 409 away (stage 2: she is not seated in the run's region when she posts) keeps the line pending; it goes again
+-- after POST s and is taken once she is back
+f=fake()
+f.e.tick() f.answer(200,STATE)
+f.files[R]=result({run='sp-8'})
+f.now=2 f.e.tick()
+f.answer(409,{error='away'})
+assert(f.files[OUT]:find('^sp%-8 pending'),f.files[OUT])
+n0=#f.calls
+f.now=4 f.e.tick()
+assert(#f.calls==n0,'an away result is not sent again before POST s')
+f.now=2+Online.POST f.e.tick()
+assert(f.calls[#f.calls].path=='/v1/me/sp/runs/sp-8/result')
+f.answer(200,{verdict='ok',paid=40,seeds=80})
+assert(f.files[OUT]:find('^sp%-8 done'),f.files[OUT])
 -- a Coop result (no sp- id) never reaches the outbox
 f.files[R]=result({run='7656-0-5-1'})
 f.now=100 f.e.tick()
