@@ -53,7 +53,8 @@ int main() {
   assert(build("warn 3 4.2 " + std::string(kWhy), slots, c).empty() &&
          c.body == R"({"action":"warn","target":"76561198100000003","rule":"4.2","why":"speed hake"})");
   // 1h: the one mute a junior moderator may give (SBO-Server's staff ranks of 2026-12-08).
-  assert(build("mute 3 1h 4 " + std::string(kWhy), slots, c).empty() && c.body.find(R"("duration":"1h")") != std::string::npos);
+  assert(build("mute 3 1h 4 " + std::string(kWhy), slots, c).empty() &&
+         c.body.find(R"("duration":"1h")") != std::string::npos);
   assert(build("mute 3 7d 4 " + std::string(kWhy), slots, c).empty() &&
          c.body == R"({"action":"mute","target":"76561198100000003","duration":"7d","rule":"4","why":"speed hake"})");
   assert(build("ban 3 permanent 1.2.3 " + std::string(kWhy), slots, c).empty() &&

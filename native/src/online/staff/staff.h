@@ -263,7 +263,8 @@ inline std::string build(std::string_view line, const std::function<uint64_t(int
       return "usage";
     body = "{\"action\":\"" + verb + "\",\"target\":\"" + id + "\",\"rule\":\"" + w[2] + "\"" + reason;
   } else if (verb == "mute" || verb == "ban") {
-    const bool ok = verb == "mute" ? one_of(w[2], {"1h", "24h", "7d"}) : one_of(w[2], {"24h", "3d", "7d", "30d", "permanent"});
+    const bool ok = verb == "mute" ? one_of(w[2], {"1h", "24h", "7d"})
+                                   : one_of(w[2], {"24h", "3d", "7d", "30d", "permanent"});
     if (!ok || !rule(w[3]))
       return "usage";
     body = "{\"action\":\"" + verb + "\",\"target\":\"" + id + "\",\"duration\":\"" + w[2] + "\",\"rule\":\"" + w[3] +
