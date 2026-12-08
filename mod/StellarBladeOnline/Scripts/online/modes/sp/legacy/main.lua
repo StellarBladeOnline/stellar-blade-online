@@ -2301,7 +2301,6 @@ function RL_ZONE.allowed(kind, name)
     return RL_ZONE.ROWS[kind] ~= nil and RL_ZONE.ROWS[kind][name] == true
 end
 local ZE_ATTACH_EFFECT = 2
-RL_POLL_FAST_S = 1.0
 local function runZoneEvent(zeType, alias)
     if rlQuitting then return false end
     if rlRaidLive() then   -- (lua491) a raid is the final boss alone: SP starts no wave phase and kills no starter enemy
@@ -2337,9 +2336,6 @@ local function runZoneEvent(zeType, alias)
     end
     local ok, err = pcall(zone_event, zeType, alias)
     if not ok then log("zone event " .. alias .. " failed: " .. tostring(err)) end
-    -- (sp-coop-fixes) a spawn row or a wave phase: host.lua lists new bodies and controllers every frame for RL_POLL_FAST_S,
-    -- so the spawn hide sees the bodies at once, not up to Host.POLL_S later
-    if ok and (zeType == 0 or zeType == 22) then rlPollFastUntil = os.clock() + RL_POLL_FAST_S end
     return ok
 end
 rlRunZoneEvent = runZoneEvent
@@ -3031,7 +3027,10 @@ function rlSplitPending(reserve)
 end
 function rlTierSplitChild(c)
     local a = c:GetAddress()
-    if TA.childSeen[a] and os.clock() - TA.childSeen[a] < 20 then return end
+    if TA.childSeen[a] and os.clock() - TA.childSeen[a] < 20 then
+        if rlHideHas(c) then rlHideReveal(c, "split child seen") end   -- (sp-coop-fixes) not placed: shown now, not after the 3 s timeout
+        return
+    end
     TA.childSeen[a] = os.clock()
     local job
     for _, j in ipairs(TA.pending) do if (j.place or j.need) > 0 and j.untilT > os.clock() then job = j; break end end
@@ -3045,7 +3044,11 @@ function rlTierSplitChild(c)
         rlHideHold(c, "split child")
         safe("split move", function() c:K2_TeleportTo(dest, { Pitch = 0.0, Yaw = 0.0, Roll = 0.0 }) end)
         local fx = false
-        if hz and hz.warpFx and not (RL_BENCH and RL_BENCH.noarrivalfx) then local okf, r = pcall(hz.warpFx, dest); fx = okf and r == true end
+        -- at most 3 shimmers a request (as before at the request); bench words noarrivalfx and nowarpfx turn them off
+        if hz and hz.warpFx and (job.fx or 0) < 3 and not (RL_BENCH and RL_BENCH.noarrivalfx) and not (RL_FLAGS and RL_FLAGS.nowarpfx) then
+            job.fx = (job.fx or 0) + 1
+            local okf, r = pcall(hz.warpFx, dest); fx = okf and r == true
+        end
         local due = rlHideSlot((fx and RL_WARP_REVEAL_MS or 60) / 1000)
         rlHidePlaced(c, due)
         local load = rlLoadCount
