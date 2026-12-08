@@ -624,7 +624,8 @@ paced.frame()
 assert(#per-b==first,'not every class listed at once when the run came on: '..(#per-b))
 Host.POLL_S,Host.IDLE_POLL_S=0,0
 -- k7. SP's AIController notice logs, for each new controller, the seconds since SP's last spawn ask (AICTRL), only
--- within RL_AICTRL_AGE_S of an ask and at most RL_AICTRL_MAX lines a Lua load. Its deferred part is kept out here.
+-- within RL_AICTRL_AGE_S of an ask, not during a map load or on a map loaded after the ask, and at most RL_AICTRL_MAX
+-- lines a Lua load. Its deferred part is kept out here.
 local ctrls={}
 local aic=start((mods('RoguelikeMode : 0')),{actors=function(class,name)
     if name=='AIController' then return ctrls,'class hash' end
@@ -643,7 +644,7 @@ end
 local a0=aictrl()
 aic.frame()
 t=3000
-ae.rlSpawnAskedAt=t-0.75
+ae.rlSpawnAskedAt,ae.rlSpawnAskedLoad=t-0.75,1
 ctrls[#ctrls+1]=actor(501)
 aic.frame()
 local a1,aline=aictrl()
@@ -652,6 +653,16 @@ ae.rlSpawnAskedAt=t-ae.RL_AICTRL_AGE_S-1
 ctrls[#ctrls+1]=actor(502)
 aic.frame()
 assert(aictrl()==a1,'a controller long after the ask was logged')
+ae.rlSpawnAskedAt=t-0.5
+ae.rlLoadInProgress=true
+ctrls[#ctrls+1]=actor(506)
+aic.frame()
+assert(aictrl()==a1,'a controller during a map load was logged')
+ae.rlLoadInProgress,ae.rlLoadCount=false,2
+ctrls[#ctrls+1]=actor(507)
+aic.frame()
+assert(aictrl()==a1,'a controller of a map loaded after the ask was logged')
+ae.rlSpawnAskedLoad=2
 ae.rlSpawnAskedAt=t
 for k=503,505 do ctrls[#ctrls+1]=actor(k) aic.frame() end
 local a2,aline2=aictrl()
