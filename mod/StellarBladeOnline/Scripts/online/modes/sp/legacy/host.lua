@@ -370,7 +370,8 @@ function Host.start(o)
             return
         end
         -- The GC mode is read once: in Lua 5.4 collectgarbage('incremental') gives the mode it replaced and changes no
-        -- parameter. A generational GC is set back at once, so the probe changes nothing.
+        -- parameter. A generational GC is set back at once. Entering generational mode runs one full collection, so
+        -- then the probe costs one full GC at run start, once a Lua load.
         if Host.gc_mode==nil then
             Host.gc_mode=tostring(collectgarbage('incremental'))
             if Host.gc_mode=='generational' then collectgarbage('generational') end

@@ -543,7 +543,8 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   4 KB is not named: such callbacks add up under `tm small` or `gt small`. A block in which the heap dropped (a GC step)
   adds 0.
 - When SP's run first comes on, the host logs `legacy: Lua GC mode <mode>` once a Lua load. A generational GC is set
-  back at once, so the read changes nothing.
+  back at once. Entering generational mode runs one full collection, so then the read costs one full GC at run start.
+  It changes no mode or parameter.
 - SP's `StaticFindObject` cache also keeps a path that was not found: it is looked up again after 5 s or after a map
   load. A real lookup over 10 ms logs `path lookup took ... ms` with its path.
 - `sbo off`, or this module off in SBO's settings, pauses SP: its hooks, keys, map hooks and timers return at once.
