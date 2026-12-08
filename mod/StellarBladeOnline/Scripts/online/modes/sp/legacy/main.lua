@@ -2874,13 +2874,27 @@ function rlZombieSwap(why)
     return ok
 end
 -- (lua375) WAVE FLOOR: tops a thin wave up with fresh enemies (same spawn path as the zombie swap), around the arena
--- (online) EXTRAS: n-1 extra enemies per normal wave of an online run of n players (none on waves 10 and 20)
-function rlExtraCount(w, n)
+-- (online) EXTRAS: each player past the first adds half the wave's size, rounded up (none on waves 10 and 20). size is
+-- the wave's counted enemies before extras. A 3-enemy wave: 5 with 2 players, 7 with 3, 9 with 4.
+function rlExtraCount(w, n, size)
     if w == 10 or w == 20 then return 0 end
-    return math.max(0, (n or 1) - 1)
+    return math.max(0, (n or 1) - 1) * math.ceil((size or 0) / 2)
 end
 -- (sp-coop-fixes) wave 1 is the arena's starter and RL_WAVE1_SIZE - 1 seeded adds
-RL_WAVE1_SIZE = 3
+RL_WAVE1_SIZE, RL_EXTRAS_WAIT_TRIES = 3, 10
+-- the size the extras are computed on: wave 1 is RL_WAVE1_SIZE in both games. Later waves: the host's own count; a linked
+-- guest takes the host's number for that wave from his line (partner.xw / xs), nil while it has not come. own: the guest
+-- waited RL_EXTRAS_WAIT_TRIES times, she uses her own count. rlWaveCarryN: wave 1's survivors that joined wave 2.
+function rlWaveSize(w, own)
+    if w == 1 then return RL_WAVE1_SIZE, "fixed" end
+    local c = rlCoop
+    if not own and c and c.role and c.role() == "guest" and c.linked and c.linked() then
+        local p = c.partner
+        if p and p.xw == w and p.xs then return p.xs, "host" end
+        return nil
+    end
+    return math.max(0, #(rlWaveBodies or {}) - (rlWaveCarryN or 0)), own and "own (no host size)" or "own"
+end
 -- (sp-coop-fixes) the starter's death starts the game's wave 2: wave 1's live bodies fight on in wave 2 (no carryover
 -- removal). Called at a wave's count, before the wave set is replaced.
 function rlWaveCarry(w)
@@ -2906,23 +2920,27 @@ function rlOnlinePlayers()
     return math.max(1, math.min(4, tonumber(n) or 1))
 end
 -- (online) the extras: once a wave, after the wave floor, same spawn path, seeded so both games place them alike. Wave 1
--- also gets its adds (RL_WAVE1_SIZE - 1) in the same seeded call, so the picks never repeat. Gives the bodies sent.
+-- also gets its adds (RL_WAVE1_SIZE - 1) in the same seeded call, so the picks never repeat. Gives the bodies sent, or nil
+-- while a linked guest waits for the host's size of wave w.
 rlExtraWave = -1
-function rlWaveExtras(w)
+function rlWaveExtras(w, own)
     -- a new run (new run id or, with no link and run 0, a new run map load) may extend the same wave again
     local key = string.format("%d:%d:%d", rlLoopStartGen or 0, (rlCoop and rlCoop.run) or 0, w)
     if rlExtraWave == key then return 0 end
+    local size, from = rlWaveSize(w, own)
+    if not size then return nil end
     local n = rlOnlinePlayers()
     -- sbo sp players <n>: SBO's head carries its fake count while no one is linked (a test aid; extras only, no down
     -- rule)
     if n == 1 and rlSboRun and rlCoop and rlCoop.status and not (rlCoop.linked and rlCoop.linked()) then n = math.max(1, math.min(4, tonumber(rlCoop.status.members) or 1)) end
     local adds = (w == 1) and (RL_WAVE1_SIZE - 1) or 0
-    local k = rlExtraCount(w, n)
-    if adds + k <= 0 then return 0 end
+    local k = rlExtraCount(w, n, size)
     rlExtraWave = key
+    if rlCoop and rlCoop.role and rlCoop.role() == "host" then rlCoop.xs = string.format("%d:%d", w, size) end   -- the guest's size
+    if adds + k <= 0 then return 0 end
     local sent = rlWaveTopUp(w, adds + k, true)
     if adds > 0 then log(string.format("WAVE 1 ADDS: %d of %d enemies added to the arena's starter", math.min(sent, adds), adds)) end
-    if k > 0 then log(string.format("WAVE EXTRAS wave %d: %d extra enemies for %d players", w, math.max(0, sent - adds), n)) end
+    if k > 0 then log(string.format("WAVE EXTRAS wave %d: %d extra enemies for %d players (wave size %d, %s)", w, math.max(0, sent - adds), n, size, from)) end
     return sent
 end
 function rlWaveTopUp(w, n, seeded)
@@ -4461,11 +4479,17 @@ local function handleBatch()
             end) end) end)
         end
         if wc < WAVES_TO_WIN and not rlJoinHeld() then   -- (online) extras for the other players, 0.5 s after the floor check; none while held
-            -- wave 1 (the starter alone, no sub-batches) gets its adds and extras at once
-            ExecuteWithDelay(wc == 1 and 100 or 3500, function() ExecuteInGameThread(function() safe("wave extras", function()
+            -- wave 1 (the starter alone, no sub-batches) gets its adds and extras at once. A linked guest waits up to
+            -- RL_EXTRAS_WAIT_TRIES x 0.5 s for the host's size of the wave.
+            local tries = 0
+            local function extras()
                 if wave ~= wc or not rlRunActive or rlRunOver then return end
-                rlWaveExtras(wc)
-            end) end) end)
+                tries = tries + 1
+                if rlWaveExtras(wc, tries > RL_EXTRAS_WAIT_TRIES) == nil then
+                    ExecuteWithDelay(500, function() ExecuteInGameThread(function() safe("wave extras", extras) end) end)
+                end
+            end
+            ExecuteWithDelay(wc == 1 and 100 or 3500, function() ExecuteInGameThread(function() safe("wave extras", extras) end) end)
         end
     end
     -- (lua272, overnight probe) one SPROBE line per counted wave: body registry, hidden / retired / adopted / carried,

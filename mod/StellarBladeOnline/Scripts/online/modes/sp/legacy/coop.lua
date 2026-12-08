@@ -4,7 +4,7 @@
 -- Survival Protocol's coop.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header and its comments (their version history, AI tool names and chat quotes removed).
 -- Version history: see Survival Protocol's repository at sp-port-base (2e9967b).
 --[[
-  Host line:  h sp <ver> <n> <state> <run> <diff> <omega> <boss1> <boss2> <wave> <mk> <mtype> <malias> <players>
+  Host line:  h sp <ver> <n> <state> <run> <diff> <omega> <boss1> <boss2> <wave> <mk> <mtype> <malias> <players> <xs>
   Guest line: g sp <ver> <n> <state> <run> <diff> <wave> <why>
     state (host)  idle | ask | arena | run | end | win   (v12: win = his run ended in a victory)
     state (guest) idle | menu | loading | arena | run | end | refuse
@@ -13,12 +13,13 @@
     diff   1-5, omega 0/1, bossN the boss pool key in lower case ('-' = not chosen yet)
     mk     how many wave / boss phase events the host started this run; mtype / malias the last one ('-' = none).
            Phase 2 (debugflag coopfollow): a guest in follower mode starts the same phase events and none of her own.
+    xs     (v19) <wave>:<size>, the wave size the host's extras were computed on ('-' = none yet); the guest uses it
     why    '-' or a refusal: ver | diff | busy | locked (the guest has not unlocked that difficulty)
 
   Everything game-facing is passed in (env), so tests can run it with plain Lua.
 ]]
 local C = {}
-C.VERSION = "018"   -- (v12: host state win) (v4: spnet transport; a v3 player can't link with us anyway)
+C.VERSION = "019"   -- (v19: xs, the host's wave size for the extras) (v12: host state win) (v4: spnet transport; a v3 player can't link with us anyway)
 C.TICK_MS = 250
 C.HEARTBEAT_S = 2.0
 C.STALE_S = 8.0
@@ -46,7 +47,7 @@ end
 function C.encodeHost(h)
     local line = table.concat({ "h", "sp", C.VERSION, tostring(h.n or 0), h.state or "idle", tostring(h.run or 0),
         tostring(h.diff or 0), h.omega and "1" or "0", C.tok(h.boss1), C.tok(h.boss2), tostring(h.wave or 0),
-        tostring(h.mk or 0), tostring(h.mtype or 0), C.tok(h.malias), tostring(math.max(1, math.min(4, h.players or 1))) }, " ")
+        tostring(h.mk or 0), tostring(h.mtype or 0), C.tok(h.malias), tostring(math.max(1, math.min(4, h.players or 1))), C.tok(h.xs) }, " ")
     return C.lineOk(line) and line or nil
 end
 function C.encodeGuest(g)
@@ -60,10 +61,15 @@ function C.decode(text)
     if f[2] ~= "sp" or (f[1] ~= "h" and f[1] ~= "g") then return nil end
     if f[3] ~= C.VERSION then return { bad = "ver", ver = f[3], role = f[1] } end
     if f[1] == "h" then
-        if #f ~= 15 or not HOST_STATES[f[5]] then return nil end
+        if #f ~= 16 or not HOST_STATES[f[5]] then return nil end
         local h = { role = "h", ver = f[3], n = int(f[4], 0, 1e9), state = f[5], run = int(f[6], 0, 255), diff = int(f[7], 0, 5),
             omega = f[8] == "1", boss1 = f[9] ~= "-" and f[9] or nil, boss2 = f[10] ~= "-" and f[10] or nil,
             wave = int(f[11], 0, 99), mk = int(f[12], 0, 1e6), mtype = int(f[13], 0, 255), malias = f[14] ~= "-" and f[14] or nil, players = int(f[15], 1, 4) }
+        if f[16] ~= "-" then
+            local xw, xs = f[16]:match("^(%d+):(%d+)$")
+            h.xw, h.xs = int(xw, 1, 99), int(xs, 0, 999)
+            if not (h.xw and h.xs) then return nil end
+        end
         if not (h.n and h.run and h.diff and h.wave and h.mk and h.mtype and h.players) then return nil end
         return h
     end
@@ -279,7 +285,7 @@ function C.step(self, env)
         local over = env.over and env.over()
         if inRun then
             if self.state == "idle" then
-                self.run = self.run % 255 + 1; self.state = "ask"; self.mk, self.mtype, self.malias = 0, 0, nil
+                self.run = self.run % 255 + 1; self.state = "ask"; self.mk, self.mtype, self.malias, self.xs = 0, 0, nil, nil
                 forget("r"); self.log(string.format("COOP host run %d: difficulty %s%s", self.run, tostring(env.runDiff and env.runDiff()), env.omega and env.omega() and " (Omega)" or ""))
             end
             if s.fail == "alldown" and not over and env.allDown then   -- (v8) SBO: every player is down
@@ -296,7 +302,7 @@ function C.step(self, env)
         if env.bossKeys then k1, k2 = env.bossKeys() end
         self.send(C.encodeHost({ n = self.n, state = self.state, run = self.state ~= "idle" and self.run or 0,
             diff = inRun and env.runDiff and env.runDiff() or 0, omega = inRun and env.omega and env.omega() or false,
-            boss1 = k1, boss2 = k2, wave = env.wave and env.wave() or 0, mk = self.mk, mtype = self.mtype, malias = self.malias, players = self.players() }))
+            boss1 = k1, boss2 = k2, wave = env.wave and env.wave() or 0, mk = self.mk, mtype = self.mtype, malias = self.malias, players = self.players(), xs = self.xs }))
         local mine = self.state ~= "idle" and ok and p.run == self.run and p or nil
         if mine and mine.state == "refuse" then say("r" .. self.run .. "refuse", "CO-OP", string.format("%s can't join this run (%s)", self.friend(), mine.why))
         elseif mine and (mine.state == "arena" or mine.state == "run") then say("r" .. self.run .. "ready", "PARTNER READY", self.friend() .. " is in the arena")

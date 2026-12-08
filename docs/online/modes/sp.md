@@ -559,6 +559,19 @@ The starter's death starts the game's wave 2 (its row's ZonePhaseEvent). SP cann
 that still live when wave 2 is counted join wave 2 and fight on (`WAVE 2: <n> live enemies of wave 1 fight on in it`).
 The carryover sweep leaves them alone.
 
+### Extra enemies in a coop run
+
+Each player past the first adds half the wave's size in enemies, rounded up (`rlExtraCount`). A 3-enemy wave has 5
+enemies with 2 players, 7 with 3 and 9 with 4. Waves 10 and 20 get none. The size is the wave's counted enemies before
+the extras. Wave 1 is always 3. SP sends the extras 3.5 s after a wave's count (wave 1 at once) through the split rows,
+seeded from the run id, so both games pick the same rows and places.
+
+Host and guest can count a different size for one wave (a late part of the wave, a re-used body). So the host's size
+counts for both. The host line (version 019) carries it as `<wave>:<size>` in its last field. A linked guest waits up to
+5 s for the host's size of her wave. Then she uses her own count. Wave 1's enemies that joined wave 2 are not part of
+wave 2's size. `sbo sp players <n>` still sets the player count while no one is linked. The log line reads
+`WAVE EXTRAS wave <w>: <k> extra enemies for <n> players (wave size <s>, <from>)`. `<from>` is `host`, `own`, `own (no host size)` or `fixed` (wave 1).
+
 `tests/lua/online/modes/sp/legacy/wave_size_test.lua` loads those functions from the source with fakes.
 
 ### Boss waves
