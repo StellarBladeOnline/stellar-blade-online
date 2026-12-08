@@ -71,13 +71,6 @@ game yet.
 | Command | What it does |
 | --- | --- |
 | `sbo sp` / `sbo sp status` | `sp: <mode>[ linked][ with <friend>], n=<players>[ (fake)], relay <n> out <m> in`: the link role, the partner, the player count and the SP lines relayed each way |
-| `sbo sp host` / `sbo sp host friends` | Host the normal Coop session, friends only. It sends `sbo host`'s line: `host friends <max_players>` |
-| `sbo sp host public` | Host the normal Coop session, public |
-| `sbo sp host invitation` | Host the normal Coop session, invitation only |
-| `sbo sp host closed` | Host the normal Coop session, closed |
-| `sbo sp join` | Join a friend's Coop session |
-| `sbo sp leave` | Leave the session |
-| `sbo sp invite` | Open Steam's invite dialog |
 | `sbo sp start <tier>` | Start a run of SP's tier 1 to 6 from the coop save. Alone with no session, or as the host of any Coop session that is not a match lobby |
 | `sbo sp players <1-4>` / `sbo sp players off` | Set a fake player count for tests, or clear it. It counts only while no one is linked: a linked pair is always 2. The status line shows `n=<n> (fake)` |
 | `sbo sp back` | Leave the run now: SB reloads the coop save |
@@ -85,9 +78,11 @@ game yet.
 | `sbo sp shop` | SP's rewards, one a line: number, name, tier, price, then `owned`, `not for sale`, `locked` or `needs …` |
 | `sbo sp buy <n>` / `sbo sp buy <id>` | Buy reward `n` of `sbo sp shop`, or the reward of that id, with Beta Seeds. The reply names the reward |
 | `sbo sp pay` | Pay the last run now instead of at the next 2 s check |
-| `sbo sp menu` / `sbo sp menu <tab>` | Open SP's menu on its last tab, or on `protocol`, `rewards`, `jukebox`, `online` or `settings`. A refusal gives the reason |
+| `sbo sp menu` / `sbo sp menu <tab>` | Open SP's menu on its last tab, or on `protocol`, `rewards`, `jukebox` or `settings`. A refusal gives the reason |
 
-`friends_ask=on` adds `ask` to a public host or an invitation host. `sbo host` does the same.
+SP has no host, join, invite or leave of its own. There is one session: the Coop session is SBO's own
+(`sbo host`, `sbo join`, `sbo invite`, `sbo leave` and SBO's menus). SP is a mode played inside it. `sbo sp host`,
+`sbo sp join`, `sbo sp leave` and `sbo sp invite` are refused with the usage line.
 
 ### SP's menu
 
@@ -107,7 +102,6 @@ or while another screen holds the input. The same reasons close it, as do a map 
 | PROTOCOL | SP's tiers | Start run (Leave the run while a run is on, Select twice within 3 s), the tier's best wave and clears, its owned colourways, accessories and tracks |
 | REWARDS | SP's tiers | The wallet, then the tier's rewards with Owned, Locked, Needs ..., Not for sale or the price. Select twice within 3 s buys |
 | JUKEBOX | none | Track (left and right step through SP's unlocked tracks), Play or Stop, Now playing. A close stops a track the menu started |
-| ONLINE | none | Status, then the page's online rows: host, join, invite, leave (twice) |
 | SETTINGS | none | Music volume and SP sounds: Quieter, Normal or Louder |
 
 LB and RB on a pad, E and Q on a keyboard, or a mouse click on a tab, change the tab. Up and down move. Right or Select goes from the left
@@ -136,7 +130,6 @@ shows as the note under the rows.
 | (none) | Open Survival Protocol: closes the SBO menu, then opens SP's menu on PROTOCOL |
 | Runs | Leave the run, while a run is on: a second Select within 3 s runs `sbo sp back`. Then one row per tier of SP's catalogue, its name and Open or Locked. Select on an open tier runs `sbo sp start <tier>`. A locked tier says to clear the one before it in SP |
 | Runs | Not available now, when the catalogue cannot be read or the save is not a coop save: Select shows why |
-| Online | With no session: Host a session and Join a friend. Host opens the normal Coop session with the Who can join and Players settings. As the host: Invite a friend (Steam) and Leave the session. As a guest: Leave the session. Leave needs a second Select within 3 s. No rows before the Steam link is up |
 | Beta Seeds: n | SP's rewards under a heading per tier, each with Owned, Not for sale, Locked, Needs another reward or its price. A refused buy answers at once. Otherwise the first Select asks and a second Select of the same row within 3 s buys |
 | Outfits show after a game restart | A note under the shop |
 
@@ -290,7 +283,8 @@ fault of the run part.
 ## Coop sessions
 
 A run is played in the normal SBO Coop session: any session we host that is not a match lobby (`sbo host`, the
-menu's Host a session or `sbo sp host`). A match lobby does not carry SP's lines: `sbo sp start` refuses there.
+menu's Host a session). SP opens no session of its own: it runs inside SBO's. A match lobby does not carry SP's lines:
+`sbo sp start` refuses there.
 
 - The host's `sbo sp start <tier>` (or the page) starts the host's run. Once SB's entry has started it, SBO sends
   `spstart <tier> <run id>` on the mode line.
@@ -543,10 +537,9 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   the spawn window and in the waves. It sees one up to `Host.IDLE_POLL_S` late outside both.
 - SP's key binds are read on the game thread with the player controller's `IsInputKeyDown`, at most once in
   `Host.KEY_S` (1/30 s). Each read is a UE4SS call that makes Lua garbage: SP's 51 keys read 30 times a second grew the
-  heap 13.5 MB in wave 1 of the run of 8 December 11:16. A pass reads only the keys of binds that can fire. `coopmenu.lua`
-  marks its keys with `RL_KEY_OUTSIDE_RUN`: they do nothing in a run, so they are not read while SP's run is on or
-  armed. Such a key counts as held then, so a key held from the run does not fire at its end. Control is read first: 11 of SP's keys are bound with Control only and are read only while it is held. A pass
-  reads 42 keys outside a run and 16 in a run. The controller is kept between passes while it is valid and no map load
+  heap 13.5 MB in wave 1 of the run of 8 December 11:16. A pass reads only the keys of binds that can fire.
+  `coopmenu.lua`'s keys are not kept at all (see below). Control is read first: 11 of SP's keys are bound with Control
+  only and are read only while it is held. The controller is kept between passes while it is valid and no map load
   came.
 - SP's PERF line counts the host's own work as `host keys` (SP's key binds read) and `host poll` (SP's new-object
   watches listed). A host frame of 100 ms or more logs `legacy: slow frame` with the time of the keys, the poll and
@@ -571,6 +564,9 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   such file found.
 - `spnet.lua` is not shipped. SP's `dofile` and `require` of it get a stand-in whose net is never available. With SBO
   installed SP's co-op then runs on `sbonet.lua`, whose files SBO's relay carries over the link.
+- SBO hosts, joins, invites and leaves. `coopmenu.lua`'s key binds (C, H, G, J, L) are not kept: `UE4SS.log` gets
+  one line `legacy: coopmenu.lua's key binds are not kept`. `spmenu.lua`'s `invitePopup` is replaced by a refusal, so
+  coopmenu closes its session popup at once (`popup not built`). Its co-op line bridge (`rlCoop`) stays for SP's run sync.
 - A raise while SP loads stops the load there. `UE4SS.log` gets one line with the message.
 - SP's zone events pass `RL_ZONE.allowed` (`tests/tools/matchmaking_scan_test.py` holds the Ghidra proof and the
   check of SP's installed pak): a fixed list of named rows. Kind 2 goes to 88 of the effect rows SP's scripts name and

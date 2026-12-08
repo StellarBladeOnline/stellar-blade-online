@@ -621,13 +621,7 @@ function M.init(L)
         rlCoopDevice = "kb"
         popSelect((P.first or 1) + i - 1)
     end
-    -- (sp-coop-fixes) RL_KEY_OUTSIDE_RUN: onKey and pick return at once in a run (inRun), so SBO's host.lua does not
-    -- read these keys while SP's run is on or armed (each read is a UE4SS call that makes garbage)
-    local function bind(k, fn) if Key[k] then
-        RL_KEY_OUTSIDE_RUN = true
-        RegisterKeyBind(Key[k], function() ExecuteInGameThread(function() safe("coop key " .. k, fn) end) end)
-        RL_KEY_OUTSIDE_RUN = nil
-    end end
+    local function bind(k, fn) if Key[k] then RegisterKeyBind(Key[k], function() ExecuteInGameThread(function() safe("coop key " .. k, fn) end) end) end end
     bind("C", function() onKey("hub") end)
     bind("H", function() onKey("host") end)
     bind("G", function() onKey("find") end)

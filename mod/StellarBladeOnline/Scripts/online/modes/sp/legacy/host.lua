@@ -72,6 +72,15 @@ local function modifier_name(m)
     for k,v in pairs(type(ModifierKey)=='table' and ModifierKey or {}) do if v==m then return k end end
     return nil
 end
+-- Whether SP's coopmenu.lua is on the call stack. Its key binds (C, H, G, J, L and the rest) open its session popup or
+-- ask for a host, join, invite or leave, which sbonet.lua drops inside SBO: SBO hosts and joins (sbo host, sbo join).
+local function from_coopmenu()
+    for level=2,math.huge do
+        local info=debug.getinfo(level,'S')
+        if not info then return false end
+        if info.source:match('[/\\]coopmenu%.lua$') then return true end
+    end
+end
 
 -- A poll of one class that takes longer than this (ms) is logged with its route and the time of the list and of SP's
 -- callbacks, at most once in SLOW_GAP_S seconds for each class.
@@ -306,9 +315,9 @@ function Host.start(o)
     local function last(f,cb,...) return f(guard(cb,true),...) end
     -- SP's new-object watches (Host.POLLED), polled by frame(): {spec, cb, seen = {key = true} or nil, load}.
     local watched={}
-    -- SP's key binds, read by frame(): {name, want = {modifier = true}, cb, down, outside_run}. outside_run: SP set
-    -- RL_KEY_OUTSIDE_RUN while it bound the key (coopmenu.lua's keys, which do nothing in a run).
+    -- SP's key binds, read by frame(): {name, want = {modifier = true}, cb, down}.
     local bound={}
+    local coop_keys_said=false
     local wrap={
         RegisterHook=function(f,path,pre,post,...) return f(path,guard(pre,true),guard(post,true),...) end,
         NotifyOnNewObject=function(_,class,cb)
@@ -321,6 +330,13 @@ function Host.start(o)
             watched[#watched+1]={spec=spec,cb=guard(cb)}
         end,
         RegisterKeyBind=function(_,key,a,b)
+            if from_coopmenu() then
+                if not coop_keys_said then
+                    coop_keys_said=true
+                    o.log("legacy: coopmenu.lua's key binds are not kept: SBO hosts and joins (sbo host, sbo join)")
+                end
+                return
+            end
             local cb,mods=a,{}
             if b~=nil then
                 cb=b
@@ -333,7 +349,7 @@ function Host.start(o)
             end
             local want={}
             for _,m in ipairs(mods) do want[m]=true end
-            bound[#bound+1]={name=name,want=want,cb=guard(cb),outside_run=rawget(env,'RL_KEY_OUTSIDE_RUN')==true}
+            bound[#bound+1]={name=name,want=want,cb=guard(cb)}
         end,
         RegisterLoadMapPreHook=last,
         RegisterLoadMapPostHook=last,
@@ -502,9 +518,8 @@ function Host.start(o)
     end
     -- SP's key binds on the game thread: a bind fires when its key goes down with exactly its modifiers held. Each
     -- IsInputKeyDown is a UE4SS call that makes garbage: the key reads grew the heap 13.5 MB in wave 1 of run1208m (36 s,
-    -- 51 keys 30 times a second, about 250 B a call). So a pass reads only the keys of binds that can fire. A bind
-    -- marked outside_run is not read while SP's run is on or armed (coopmenu.lua's inRun()). A bind whose wanted
-    -- modifiers differ from those held is not read where the modifier was read first (eager). A bind not read counts as
+    -- 51 keys 30 times a second, about 250 B a call). So a pass reads only the keys of binds that can fire. A bind whose
+    -- wanted modifiers differ from those held is not read where the modifier was read first (eager). A bind not read counts as
     -- up. The controller is kept between passes while it is valid and no map load (SP's rlLoadCount) came since.
     local controller=o.controller or function() return require('UEHelpers').GetPlayerController() end
     -- No table or closure is made per frame: the read state is kept in held (cleared each frame), mod_held and pc.
@@ -571,10 +586,7 @@ function Host.start(o)
             local names=Host.MODIFIERS[m]
             mod_held[m]=down(names[1]) or down(names[2])
         end
-        local in_run=env.rlRunActive==true or env.rlRunArmed==true
-        -- An outside_run bind skipped in a run counts as held: a key held from the run does not fire at its end (the
-        -- first pass after the run reads it). shortcut: a press that starts in that first pass is missed.
-        for _,b in ipairs(bound) do if in_run and b.outside_run then b.down=true else
+        for _,b in ipairs(bound) do
             local now=false
             if fits(b) then
                 now=down(b.name)
@@ -589,7 +601,7 @@ function Host.start(o)
                 if not fine then o.log("legacy: SP's key "..b.name..' callback: '..tostring(e)) end
             end
             b.down=now
-        end end
+        end
     end
     -- SP's PERF line (main.lua's rlLuaBy) gets the time of the key reads and the polls, which run outside SP's own blocks.
     -- Their heap growth in KB goes to main.lua's rlHeapBy. A drop (a GC step inside the block) counts as 0.
@@ -679,6 +691,10 @@ function Host.start(o)
     end
     -- A raise stops the load there: what SP registered before it stays, behind the guard, as with SP on its own.
     local ok,e=pcall(copy,'main')
+    -- coopmenu.lua's session popup (host, find games, invite, leave) is drawn by spmenu.lua's invitePopup. Refused
+    -- here, so coopmenu closes it at once ("popup not built"). Its co-op line bridge (rlCoop) stays for SP's run sync.
+    local spmenu=done.spmenu and done.spmenu[1]
+    if type(spmenu)=='table' then spmenu.invitePopup=function() return false end end
     if not ok then
         legacy.why=tostring(e)
         o.log('legacy: SP\'s main.lua stopped while it loaded: '..legacy.why)
