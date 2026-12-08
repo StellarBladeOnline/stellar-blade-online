@@ -1,0 +1,116 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- SP's pause shield (legacy main.lua's rlPauseWatch, rlPauseShieldOn/Off, loaded by online/modes/sp/legacy/host.lua):
+-- with a friend linked, the pause menu pauses only this game while the friend plays on, so Eve can't be hurt
+-- (bCanBeDamaged false) while it is open and for 2 s after it closes. Solo pauses write nothing. A boss entrance
+-- shield in the grace keeps her unhurtable until its own end. A run that ends in the pause menu puts damage back.
+-- Fake clock and fake UE4SS functions; SP's timer queue runs from the host's frame().
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
+local say=print
+local SEP=package.config:sub(1,1)
+
+local function mkdir(path)
+    os.execute(SEP=='\\' and ('mkdir "'..path..'"') or ("mkdir -p '"..path.."'"))
+end
+local function write(path,text)
+    local f=assert(io.open(path,'wb'))
+    f:write(text)
+    f:close()
+end
+local function mods()
+    local root=os.tmpname()
+    os.remove(root)
+    mkdir(root..SEP..'StellarBladeOnline'..SEP..'SurvivalProtocol'..SEP..'Scripts')
+    write(root..SEP..'mods.txt','RoguelikeMode : 0\n')
+    return root..SEP..'StellarBladeOnline'
+end
+
+local now=0
+local real_clock=os.clock
+os.clock=function() return now end
+
+-- Fake UE4SS: Eve is the controller's pawn. GameplayStatics answers the pause flag; writes counts every
+-- bCanBeDamaged write.
+local paused=false
+local writes=0
+local pawn=setmetatable({IsValid=function() return true end,
+    K2_GetActorLocation=function() return {X=0,Y=0,Z=0} end,GetFullName=function() return 'Eve' end},
+    {__newindex=function(t,k,v) if k=='bCanBeDamaged' then writes=writes+1 end rawset(t,k,v) end})
+pawn.bCanBeDamaged=true
+writes=0
+local pc={IsValid=function() return true end,Pawn=pawn,SetControlRotation=function() end}
+local GS={IsValid=function() return true end,IsGamePaused=function() return paused end}
+local lines={}
+RegisterHook=function() return 1,2 end
+NotifyOnNewObject=function() end
+RegisterKeyBind=function() end
+RegisterLoadMapPreHook=function() end
+RegisterLoadMapPostHook=function() end
+ExecuteWithDelay=function() end
+ExecuteInGameThread=function() end
+StaticFindObject=function(path) if path=='/Script/Engine.Default__GameplayStatics' then return GS end return nil end
+FindFirstOf=function(name) if name=='SBPlayerController' then return pc end return nil end
+FindAllOf=function() return nil end
+StaticConstructObject=function() return nil end
+LoadAsset=function() return nil end
+FName=function(s) return s end
+FText=function(s) return s end
+Key=setmetatable({},{__index=function(_,k) return k end})
+ModifierKey=setmetatable({},{__index=function(_,k) return k end})
+print=function(...) lines[#lines+1]=table.concat({...},' ') end
+
+local Host=require('online.modes.sp.legacy.host')
+local legacy=Host.start({folder=mods(),off=function() return false end,log=function() end,
+    arrived=function() return true end,actors=function() return nil end})
+assert(legacy.loaded==true,tostring(legacy.why))
+local env=legacy.env
+
+local linked=true
+env.rlCoop={linked=function() return linked end}
+local function run(s) local t=now+s; while now<t do now=now+0.05; legacy.frame() end end
+local function begin()
+    env.rlRunActive,env.rlRunOver=true,false
+    paused=false; pawn.bCanBeDamaged=true; writes=0
+    env.rlPauseWatch()
+    run(0.5)
+end
+
+-- a. Linked: off while the menu is open, still off 1.9 s after it closes, back on by 2.1 s (plus the 0.25 s poll).
+begin()
+paused=true; run(1)
+assert(pawn.bCanBeDamaged==false,'linked pause: Eve can still be hurt')
+paused=false; run(0.3)
+local closed=now
+run(1.6)
+assert(pawn.bCanBeDamaged==false,'linked pause: damage came back before the 2 s grace')
+run(0.6)
+assert(pawn.bCanBeDamaged==true,'linked pause: damage did not come back after the grace ('..(now-closed)..' s)')
+
+-- b. Solo: the pause writes nothing.
+linked=false
+begin()
+paused=true; run(1); paused=false; run(3)
+assert(writes==0,'solo pause wrote bCanBeDamaged '..writes..' times')
+linked=true
+
+-- c. A boss entrance shield in the grace keeps Eve unhurtable until its own end (6 s).
+begin()
+paused=true; run(1); paused=false; run(0.5)
+local name={ToString=function() return 'CH_M_NA_05_Blueprint_C' end}
+env.rlBossEntranceShield({IsValid=function() return true end,GetAddress=function() return 5 end,
+    GetClass=function() return {GetFName=function() return name end} end})
+run(3)
+assert(pawn.bCanBeDamaged==false,'the pause grace ended the boss entrance shield early')
+run(3.5)
+assert(pawn.bCanBeDamaged==true,'damage never came back after the boss entrance shield')
+
+-- d. The run ends while the menu is open: damage comes back.
+begin()
+paused=true; run(1)
+assert(pawn.bCanBeDamaged==false)
+env.rlRunActive=false; run(1)
+assert(pawn.bCanBeDamaged==true,'the run ended in the pause menu with Eve unhurtable')
+
+os.clock=real_clock
+say('online.modes.sp.legacy.pause_shield_test ok')

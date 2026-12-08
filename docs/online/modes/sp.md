@@ -315,6 +315,11 @@ The relay's files:
 Both files are rewritten whole through a `.tmp`, a remove and a rename. A reader takes the `.tmp` while the file is
 missing.
 
+The pause menu pauses only your own game. The friend plays on. While a friend is linked, SP makes EVE unhurtable as
+the pause menu opens (`PAUSE SHIELD` in `UE4SS.log`). Damage comes back 2 s after the menu closes, so an enemy frozen
+mid-swing does not land its hit. A boss entrance shield that starts in those 2 s keeps EVE unhurtable until its own
+end. A run that ends in the pause menu puts damage back at once. A solo pause changes nothing.
+
 Ghosts stay `online.partner`. Revive stays `online.group`. Shared enemies stay `fight.enemies`. SP's partner puppet
 stays off in SBO mode: the partner is not seen in the arena.
 
@@ -618,5 +623,7 @@ no `.tmp` left, the player's own file in SP's folder kept, `reset_progress_013.t
 before the load.
 `tests/lua/online/modes/sp/legacy/loadin_test.lua` checks SP's arena load-in in a run SBO started: Eve held on the
 arena's start spot until SB's warp ended.
+`tests/lua/online/modes/sp/legacy/pause_shield_test.lua` checks the pause shield: off with a friend linked, back 2 s
+after the menu closes, no write in a solo pause, a boss entrance shield in the grace and a run that ends in the menu.
 `tests/lua/online/modes/sp/legacy/sbo_test.lua` checks that `legacy/sbo.lua` finds SBO's folder from SP's folder in
 both layouts: `Mods\RoguelikeMode` beside `Mods\StellarBladeOnline` and `Mods\StellarBladeOnline\SurvivalProtocol`.
