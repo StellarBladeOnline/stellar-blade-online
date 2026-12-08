@@ -167,7 +167,11 @@ assert(kind()=='wait' and f.loading(),'No key while the stage enters')
 f.tick()
 assert(kind()=='wait' and env.black)
 chars.word='on'
+local under_black=nil -- The stage dressed while the black still hides it (2026-12-08: EVE showed 0.65 s first).
+chars.dress=function(id) under_black=env.black and id or false; return true end
 f.tick()
+chars.dress=nil
+assert(under_black=='eve','The stage dressed under the black, before the list shows: '..tostring(under_black))
 assert(#calls==n+1 and kind()=='slots' and f.view().account==nil and next(f.view().slots)==nil and not env.black)
 assert(not f.loading() and has('the menu stage answers on: the list shows'))
 assert(has('account ID not chosen yet: the creator asks it') and f.view().cursor==1 and f.view().listed)
