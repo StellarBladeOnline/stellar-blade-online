@@ -20,7 +20,8 @@
 //   end                                the last line: a file cut short is refused
 // Names are 1 to 64 characters of [A-Za-z0-9_]. A name or index given twice is refused. A section with no line keeps
 // the template's (a first connection with an empty server state gets the template as it is); a template equip, quick
-// or suit entry whose item is not in the new inventory is cleared. An item SB makes achievements from (one of
+// or suit entry whose item is not in the new inventory is cleared. Given equips with no suit (equip type 5) keep the
+// template's suit when its item is held, so EVE never stands in no suit. An item SB makes achievements from (one of
 // game/shortcut_load.h's six dropped gears) is skipped with the slots naming it, so the rest is still written. A
 // section whose every line is skipped stays the server's (empty), never the template's. shortcut: no line says "no
 // equips at all": an account that unequips everything keeps the template's equips; add an "equip none" word when the
@@ -64,6 +65,9 @@ constexpr char kInput[] = "sbo-online.txt"; // Beside sbo-request.txt.
 constexpr char kVersion[] = "sbo-online 1";
 constexpr size_t kMaxInput = 256 << 10, kMaxNames = 64, kMaxItems = 4096;
 constexpr int32_t kMaxCount = 999999999, kMaxType = 63, kMaxIndex = 15;
+// ESBEquipType_NanoSuit, the suit's equip type: the enum entry at 0x145e2cfc0 holds 5 and the name at 0x145e46358
+// (ESBEquipType's table at 0x145e2cf70, read in Ghidra on build 26123051).
+constexpr int32_t kSuitType = 5;
 constexpr float kMaxCoord = 1e7f;
 constexpr char kShell[] = "StellarBladeOnln00.sav", kTemp[] = ".coop-tmp";
 
@@ -418,6 +422,12 @@ inline std::string write(const std::string &tmpl, const Data &given, std::string
       else
         ++done.cleared;
     }
+  } else if (std::none_of(equips.begin(), equips.end(), [](const auto &e) { return e.first == kSuitType; })) {
+    // No empty outfit (her decision 1 of 2026-12-08): a server row with no suit keeps the template's suit when held.
+    // The suit only: a piece she took off is no row on the server, so a kept hair or accessory could never come off.
+    for (const auto &e : template_eq)
+      if (e.first == kSuitType && (!sent_items || held.count(lower(e.second))))
+        equips.push_back(e);
   }
   std::set<std::string> worn; // Lower case.
   for (const auto &e : equips)
