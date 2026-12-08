@@ -1973,8 +1973,9 @@ function rlAliveWaveBodies()
 end
 -- (sp-coop-fixes, match 12-07 19:06) the game set its pool flag bCharacterHiddenInGame (ASBCharacter +0x3040, SetBit
 -- 0x142692430) on wave 19's live CH_M_NA_46 while it still fought. rlHid read that as "gone", the boss watchdog saw an empty
--- arena and Abaddon came on top of it. The flag does not prove the body is hidden: FUN_142043c90 (visibility refresh) skips
--- it while +0x3042 (lock) is set. AActor::bHidden (+0x58 bit 0x20, SetBit 0x1446c01a0) is what the player sees.
+-- arena and Abaddon came on top of it. The flag does not prove the body is hidden: FUN_142043c90 (visibility refresh: it
+-- copies +0x3040 into AActor::bHidden) returns at once while +0x3042 (lock) != 0 AND +0x8e9 == 0, so the
+-- body keeps its old bHidden. AActor::bHidden (+0x58 bit 0x20, SetBit 0x1446c01a0) is what the player sees.
 -- So a body with the pool flag or SP's retired mark that is shown and inside the arena still counts.
 function rlShownInArena(c)
     if try(function() return c.bHidden end) ~= false then return false end   -- AActor::bHidden (+0x58 bit 0x20)
