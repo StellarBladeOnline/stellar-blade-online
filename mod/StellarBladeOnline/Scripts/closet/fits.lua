@@ -205,6 +205,36 @@ function Fits.mismatch(expect, names)
     return nil
 end
 
+-- Schizo 8 Dec 2026 (tools/skinsplit.py): a base body's skin slot split per region, so the parts worn over it hide
+-- the skin under them. The split mesh has the Expect's slots, then a copy of a skin slot a region, named
+-- <skin slot>_<Fits.SPLIT_AT + the region's place in Slots.REGIONS, from 0>. Gives skin with each split slot showing
+-- its region and the skin slot the rest, or nil when names are not expect's slots split so.
+Fits.SPLIT_AT = 9000
+function Fits.split(skin, expect, names)
+    local want = expect and expect.Materials
+    if not (want and skin) or #names <= #want or Fits.mismatch(expect, {table.unpack(names, 1, #want)}) then
+        return nil
+    end
+    local out, taken = {}, {}
+    for i = #want + 1, #names do
+        local base, n = names[i]:match('^(.+)_(%d+)$')
+        local region = n and Slots.REGIONS[tonumber(n) - Fits.SPLIT_AT + 1]
+        local from
+        for index in pairs(skin) do
+            if base and want[index + 1] and want[index + 1]:lower() == base:lower() then from = index end
+        end
+        if not (region and from) or taken[region] then return nil end
+        taken[region] = from
+        out[i - 1] = {region}
+    end
+    for index, regions in pairs(skin) do
+        local rest = {}
+        for _, r in ipairs(regions) do if taken[r] ~= index then rest[#rest + 1] = r end end
+        out[index] = rest
+    end
+    return out
+end
+
 -- Drop fit_id's sidecar for this Lua load (Ruling 22): its fit is made again as with none (worn whole only).
 function Fits.drop(fit_id)
     Fits.DROPPED[fit_id] = true

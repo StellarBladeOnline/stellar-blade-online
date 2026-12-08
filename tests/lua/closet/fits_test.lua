@@ -151,6 +151,19 @@ local tests = {
         eq(Fits.mismatch(nil, {'X'}), nil, 'no Expect')
         -- FNames compare without case: the game's slot name can differ in case from the dump (task 9e).
         eq(Fits.mismatch(one.Expect, {'skin', 'HEELS'}), nil, 'case is not a change')
+        -- Schizo 8 Dec 2026 (tools/skinsplit.py): a base body whose one skin slot was split per region has the Expect's
+        -- slots, then a copy of the skin slot a region, named <skin slot>_<9000 + the region's place in Slots.REGIONS>.
+        local all = {'HeadNeck', 'TorsoUpper', 'TorsoLower', 'Pelvis', 'ArmUpper', 'Forearm', 'Hand', 'Thigh', 'Calf', 'Foot'}
+        local skin = {[0] = all}
+        same(Fits.split(skin, one.Expect, {'Skin', 'Heels', 'Skin_9002', 'skin_9003'}),
+            {[0] = {'HeadNeck', 'TorsoUpper', 'ArmUpper', 'Forearm', 'Hand', 'Thigh', 'Calf', 'Foot'},
+                [2] = {'TorsoLower'}, [3] = {'Pelvis'}}, 'each split region its own slot, the rest on the skin slot')
+        eq(Fits.split(skin, one.Expect, {'Skin', 'Heels'}), nil, 'not split')
+        eq(Fits.split(skin, one.Expect, {'Skin', 'Boots', 'Skin_9002'}), nil, 'another mesh')
+        eq(Fits.split(skin, one.Expect, {'Skin', 'Heels', 'Bag'}), nil, 'a slot more that is no split')
+        eq(Fits.split(skin, one.Expect, {'Skin', 'Heels', 'Heels_9002'}), nil, 'a copy of a slot that is no skin')
+        eq(Fits.split(skin, one.Expect, {'Skin', 'Heels', 'Skin_9002', 'Skin_9002'}), nil, 'a region twice')
+        eq(Fits.split(skin, one.Expect, {'Skin', 'Heels', 'Skin_9010'}), nil, 'no such region')
         Fits.use({h = item('h', {Closet = closet})})
         local good, why = pcall(function()
             eq(Fits.get('h').Role, 'body')
