@@ -229,6 +229,10 @@ A Lua reload during a run takes it up again from the native part's status line.
 
 The outcome of a run goes to `UE4SS.log` as `[SBO][SP] run over: …`. No notice shows on screen.
 
+The run's modifiers (rolled on waves 5 and 15) show as compact chips in the right column under the enemy roster: an
+icon and the name on a dark plate. Their upside and downside show once, in the splash as the modifier is rolled. The
+chips stay clear of the partner card, the feed and chat, the hazard banner, the wave counter and EVE's HP.
+
 ### The win screen
 
 After a won run (`ended=clear`, or `ended=host` with `final=1` for a guest whose host won) SP's own menu opens by
@@ -625,5 +629,7 @@ before the load.
 arena's start spot until SB's warp ended.
 `tests/lua/online/modes/sp/legacy/pause_shield_test.lua` checks the pause shield: off with a friend linked, back 2 s
 after the menu closes, no write in a solo pause, a boss entrance shield in the grace and a run that ends in the menu.
+`tests/lua/online/modes/sp/legacy/mod_chips_test.lua` checks the modifier chips' boxes on a fake canvas against the
+partner card, the feed and chat, the hazard banner, the roster, the counter and EVE's HP. It also checks that they hide.
 `tests/lua/online/modes/sp/legacy/sbo_test.lua` checks that `legacy/sbo.lua` finds SBO's folder from SP's folder in
 both layouts: `Mods\RoguelikeMode` beside `Mods\StellarBladeOnline` and `Mods\StellarBladeOnline\SurvivalProtocol`.
