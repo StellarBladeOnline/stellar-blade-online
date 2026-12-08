@@ -500,7 +500,7 @@ inline const char *ended_word(const Screens &s) {
 }
 
 // A request as the worker hands it to the game thread: its number, its verb, whether the saves are the coop ones or the
-// Online save's, and for a start the tier (for the status line) and the stage word.
+// Online save's. A start also carries the tier (for the status line) and the stage word.
 struct Ask {
   uint32_t asks = 0;
   Verb verb = Verb::none;
