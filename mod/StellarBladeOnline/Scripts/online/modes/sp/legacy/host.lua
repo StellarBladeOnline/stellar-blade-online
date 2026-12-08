@@ -74,6 +74,13 @@ local SLOW_MS=16
 -- core/unreal.lua lists by a walk of every object (25 to 80 ms) until its class hash is proven. A class listed by a walk
 -- is listed again only after this many seconds.
 Host.WALK_S=1
+-- Each class is listed at most once in this many seconds, the classes spread over that time. A class is listed at once
+-- after a map load or when SP's run comes on. A list of about 100 actors is 100 new Lua objects: three classes listed
+-- each frame
+-- made 2 MB of garbage a second and 5.8 s of list time in wave 1 (07:02 run), the GC steps then held frames 25 to 117
+-- ms. shortcut: SP sees a new actor up to POLL_S later than UE4SS's NotifyOnNewObject would call it; lower POLL_S if a
+-- spawn shows the delay.
+Host.POLL_S=0.1
 -- A frame() over this many ms is logged with the time of each part and the Lua heap before and after it, at most once
 -- in SLOW_GAP_S seconds. The next frame() logs the heap again: a drop of tens of MB there shows a GC cycle.
 Host.SLOW_FRAME_MS=100
@@ -93,8 +100,8 @@ end
 -- read only for an address that is not in prev (the last list), else prev's name is kept: the poll read each actor's
 -- name every frame (about 200 actors, the main part of its 165 ms a second in run1208b). A destroyed actor leaves the
 -- list before its memory is used again, so a new one at its address is not in the last list and its name is read.
--- shortcut: an actor destroyed and a new one built at its address between two polls (one frame) is not seen as new;
--- read every name again if a log shows such a body missed.
+-- shortcut: an actor destroyed and a new one built at its address between two polls (up to Host.POLL_S) is not seen as
+-- new; read every name again if a log shows such a body missed.
 local function address(obj) return obj:GetAddress() end
 local function fname(obj) return obj:GetFName():ToString() end
 local function key_of(obj,prev)
@@ -338,12 +345,20 @@ function Host.start(o)
         local load=env.rlLoadCount
         if env.rlRunActive~=true then
             idle_load=load
-            for _,w in ipairs(watched) do w.seen,w.walk_at=nil,nil end
+            for _,w in ipairs(watched) do w.seen,w.walk_at,w.due=nil,nil,nil end
             return
         end
-        for _,w in ipairs(watched) do
-            if not (w.walk_at and os.clock()<w.walk_at+Host.WALK_S and w.load==load) then
+        local clock=os.clock()
+        for i,w in ipairs(watched) do
+            local fresh=w.seen==nil or w.load~=load
+            if fresh or not (w.walk_at and clock<w.walk_at+Host.WALK_S or w.due and clock<w.due) then
                 local t0=os.clock()
+                -- Each class keeps its own phase: after a long frame the classes stay spread, not all due at once.
+                if fresh or not w.due then
+                    w.due=t0+Host.POLL_S*i/#watched
+                else
+                    repeat w.due=w.due+Host.POLL_S until w.due>t0 or Host.POLL_S<=0
+                end
                 local ok,list,route=pcall(actors_of,w.spec.class,w.spec.name)
                 w.walk_at=ok and route=='walk' and t0 or nil
                 if not ok then
@@ -384,24 +399,33 @@ function Host.start(o)
     end
     -- SP's key binds on the game thread: a bind fires when its key goes down with exactly its modifiers held.
     local controller=o.controller or function() return require('UEHelpers').GetPlayerController() end
-    local fkeys={}
+    -- No table or closure is made per frame: the read state is kept in held (cleared each frame) and pc.
+    local fkeys,held,pc={},{},nil
+    local function is_valid(c) return c:IsValid() end
+    local function is_down(c,key) return c:IsInputKeyDown(key) end
+    local function down(name)
+        local h=held[name]
+        if h==nil then
+            local key=fkeys[name]
+            if not key then key={KeyName=FName(name)} fkeys[name]=key end
+            local fine,d=pcall(is_down,pc,key)
+            h=fine and d==true
+            held[name]=h
+        end
+        return h
+    end
     local function keys()
         if #bound==0 then return end
-        local ok,pc=pcall(controller)
-        local valid=ok and pc~=nil and select(2,pcall(function() return pc:IsValid() end))==true
-        if not valid then
+        local ok,c=pcall(controller)
+        local fine,v=false,false
+        if ok and c~=nil then fine,v=pcall(is_valid,c) end
+        if not (fine and v==true) then
+            pc=nil
             for _,b in ipairs(bound) do b.down=nil end
             return
         end
-        local held={}
-        local function down(name)
-            if held[name]==nil then
-                fkeys[name]=fkeys[name] or {KeyName=FName(name)}
-                local fine,d=pcall(function() return pc:IsInputKeyDown(fkeys[name]) end)
-                held[name]=fine and d==true
-            end
-            return held[name]
-        end
+        pc=c
+        for k in pairs(held) do held[k]=nil end
         for _,b in ipairs(bound) do
             local now=down(b.name)
             if now then

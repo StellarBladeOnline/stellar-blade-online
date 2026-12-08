@@ -72,6 +72,8 @@ local randomseed,reseeded=math.randomseed,0
 math.randomseed=function() reseeded=reseeded+1 end
 
 local Host=require('online.modes.sp.legacy.host')
+-- Each frame() lists every class here; the interval of Host.POLL_S has its own test (k3).
+Host.POLL_S=0
 local off=false
 -- The player controller: IsInputKeyDown reads pressed (Unreal key names).
 local pressed={}
@@ -463,6 +465,66 @@ assert(poll_lines()==n_slow,'a slow poll logged again within Host.SLOW_GAP_S')
 t=t+Host.SLOW_GAP_S+1
 slowpoll.frame()
 assert(poll_lines()>n_slow,'a slow poll not logged again after Host.SLOW_GAP_S')
+-- k3. Each class is listed at most once in Host.POLL_S seconds, the classes spread over that time: never all in one
+-- frame after the first. At once again after a map load and when SP's run comes on.
+Host.POLL_S=0.1
+local per={}
+local paced=start((mods('RoguelikeMode : 0')),{actors=function(class,name)
+    per[#per+1]=name
+    return {},'class hash'
+end})
+local pce=paced.env
+pce.rlRunOver=true
+pce.rlLoadCount,pce.rlRunActive=1,true
+t=1000
+paced.frame()
+local first=#per
+assert(first>=3,'the first frame of a run did not list every class: '..first)
+local function lists_in(frames,step)
+    local n0=#per
+    local most=0
+    for _=1,frames do
+        local before=#per
+        t=t+step
+        paced.frame()
+        if #per-before>most then most=#per-before end
+    end
+    return #per-n0,most
+end
+local n,most=lists_in(100,0.01) -- one second at 100 frames a second
+local classes=first
+assert(n<=classes*11 and n>=classes*9,'lists in 1 s at Host.POLL_S 0.1: '..n..' (classes '..classes..')')
+assert(most<classes,'a frame after the first listed '..most..' of '..classes..' classes')
+-- A long frame (a stall over Host.POLL_S) lists every class once; after it the classes are spread again.
+lists_in(1,0.15)
+n,most=lists_in(100,0.01)
+assert(n<=classes*11 and n>=classes*9,'lists in 1 s after a long frame: '..n)
+assert(most<classes,'after a long frame a frame listed '..most..' of '..classes..' classes')
+pce.rlLoadCount=2
+local b=#per
+t=t+0.001
+paced.frame()
+assert(#per-b==classes,'not every class listed at once after a map load: '..(#per-b))
+pce.rlRunActive=false
+paced.frame()
+pce.rlRunActive=true
+b=#per
+t=t+0.001
+paced.frame()
+assert(#per-b==classes,'not every class listed at once when the run came on: '..(#per-b))
+Host.POLL_S=0
+-- k4. The key read makes no table a frame once its keys were read once.
+local kpc={IsValid=function() return true end,IsInputKeyDown=function() return false end}
+local keyed=start((mods('RoguelikeMode : 0')),{controller=function() return kpc end,actors=function() return {} end})
+keyed.env.RegisterKeyBind(Key.F12,function() end)
+keyed.env.RegisterKeyBind(Key.F11,{ModifierKey.CONTROL},function() end)
+keyed.frame()
+collectgarbage('stop')
+local k0=collectgarbage('count')
+for _=1,200 do keyed.frame() end
+local grew=collectgarbage('count')-k0
+collectgarbage('restart')
+assert(grew<16,'200 frames of key reads made '..grew..' KB')
 os.clock=real_clock
 -- The arrival SBO reads for SP's load-in.
 local arrived=function() return true end
