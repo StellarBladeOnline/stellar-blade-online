@@ -1,8 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- online/modes/sp/legacy/announcer.lua's run modifiers (A.setMods): compact chips (a plate, an icon and the name) in
--- the right column under the enemy roster. They cover none of the partner card and its status strip
+-- online/modes/sp/legacy/announcer.lua's run modifiers (A.setMods): chips (a plate, an icon, the name and two short
+-- lines: the upside and the downside) in the right column under the enemy roster. Every modifier of
+-- online/modes/sp/legacy/generated.lua must fit its plate. They cover none of the partner card and its status strip
 -- (online/partner/hud.lua: x 96-840, y 8-316), the feed, chat and chat pad (online/session: x 96-1896, y 330-1400),
 -- the hazard banner (x 1536-2304, y 240-330), the roster (right edge, y 330-830) or EVE's HP (bottom-left). Layout
 -- units: the viewport is 3840x2160 slate units. Fake UMG objects record each slot's anchors, alignment, size and
@@ -77,7 +78,8 @@ local KEEP_CLEAR={
     {'wave counter',{1400,2000,2440,SH}},
 }
 for i=1,2 do
-    local parts={plate=widgets['RL_ModPlate'..i],icon=widgets['RL_ModIcon'..i],name=widgets['RL_ModName'..i]}
+    local parts={plate=widgets['RL_ModPlate'..i],icon=widgets['RL_ModIcon'..i],name=widgets['RL_ModName'..i],
+        up=widgets['RL_ModUp'..i],down=widgets['RL_ModDown'..i]}
     for what,w in pairs(parts) do
         assert(w,'chip '..i..' has no '..what)
         assert(w.shown==1,'chip '..i..': its '..what..' is not shown')
@@ -92,17 +94,38 @@ for i=1,2 do
             assert(b[1]>=p[1] and b[2]>=p[2] and b[3]<=p[3] and b[4]<=p[4],'chip '..i..': its '..what..' sticks out of its plate')
         end
     end
-    assert(rawget(widgets,'RL_ModUp'..i)==nil and widgets['RL_ModDown'..i]==nil,'chip '..i..' still has the up and down lines')
+    local n,u,d=box(parts.name),box(parts.up),box(parts.down)
+    assert(n[4]<=u[2] and u[4]<=d[2],'chip '..i..': its name, upside and downside lines overlap')
 end
 assert(widgets.RL_ModName1.text=='JUGGERNAUT PLATING','chip 1 shows '..tostring(widgets.RL_ModName1.text))
+assert(widgets.RL_ModUp1.text=='+ Eve deals 20% more damage','chip 1 upside: '..tostring(widgets.RL_ModUp1.text))
+assert(widgets.RL_ModDown2.text=='- Eve takes double damage','chip 2 downside: '..tostring(widgets.RL_ModDown2.text))
+
+-- Every modifier SP can roll fits its plate, in either chip.
+local G=assert(loadfile('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/generated.lua','t',{}))()
+assert(#G.MODS>0,'generated.lua has no modifiers')
+for _,d in ipairs(G.MODS) do
+    A.setMods({d,d})
+    for i=1,2 do
+        local p=box(widgets['RL_ModPlate'..i])
+        for _,k in ipairs({'RL_ModName','RL_ModUp','RL_ModDown'}) do
+            local b=box(widgets[k..i])
+            assert(b[1]>=p[1] and b[3]<=p[3],string.format('%s: its %s line (%.0f wide) sticks out of plate %d',
+                d.name,k,b[3]-b[1],i))
+        end
+    end
+end
 assert(not overlaps(box(widgets.RL_ModPlate1),box(widgets.RL_ModPlate2)),'the two chips overlap')
 
 -- Clearing hides every part of both chips. So does A.hide.
 A.setMods({})
 for i=1,2 do
-    for _,k in ipairs({'RL_ModPlate','RL_ModIcon','RL_ModName'}) do assert(widgets[k..i].shown==0,k..i..' still shown') end
+    for _,k in ipairs({'RL_ModPlate','RL_ModIcon','RL_ModName','RL_ModUp','RL_ModDown'}) do
+        assert(widgets[k..i].shown==0,k..i..' still shown')
+    end
 end
 A.setMods({{name='Glass Cannon',up='u',down='d'}})
 A.hide()
 assert(widgets.RL_ModPlate1.shown==0,'A.hide left the plate on screen')
+assert(widgets.RL_ModUp1.shown==0 and widgets.RL_ModDown1.shown==0,'A.hide left the upside or downside on screen')
 print('online.modes.sp.legacy.mod_chips_test ok')
