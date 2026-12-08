@@ -4,7 +4,9 @@
 -- SP's pause shield (legacy main.lua's rlPauseWatch, rlPauseShieldOn/Off, loaded by online/modes/sp/legacy/host.lua):
 -- with a friend linked, the pause menu pauses only this game while the friend plays on, so Eve can't be hurt
 -- (bCanBeDamaged false) while it is open and for 2 s after it closes. Solo pauses write nothing. A boss entrance
--- shield in the grace keeps her unhurtable until its own end. A run that ends in the pause menu puts damage back.
+-- shield in the grace keeps her unhurtable until its own end. Eve becomes hurtable only when no shield is on: a pause
+-- inside a boss entrance or load-in shield ends without voiding the other shield's end.
+-- A run that ends in the pause menu puts damage back.
 -- sbo off stops SP's timers: host.lua's halt() ends every shield on (pause, boss entrance), writes nothing with none on
 -- and a shield end still pending does nothing once SP runs again. With the module off, SP's next game-thread callback
 -- ends them.
@@ -141,6 +143,28 @@ legacy.halt('sbo off')
 assert(pawn.bCanBeDamaged==true,'sbo off left the boss entrance shield on')
 off=false; writes=0; run(8)
 assert(writes==0,'a shield end still pending wrote bCanBeDamaged after sbo on')
+env.rlRunActive=false; run(1)
+
+-- h. The pause menu inside a boss entrance shield: the pause shield's end leaves Eve unhurtable while the entrance
+-- shield is due, and the entrance shield keeps its own end.
+begin()
+env.rlBossEntranceShield({IsValid=function() return true end,GetAddress=function() return 7 end,
+    GetClass=function() return {GetFName=function() return name end} end})
+run(0.5)
+paused=true; run(1); paused=false; run(0.5)
+run(2.5)
+assert(pawn.bCanBeDamaged==false,'the pause shield end made Eve hurtable inside the boss entrance shield')
+run(2)
+assert(pawn.bCanBeDamaged==true,'the pause shield voided the boss entrance shield end')
+env.rlRunActive=false; run(1)
+
+-- i. The pause menu inside the arena load-in shield: Eve stays unhurtable until the load-in shield ends.
+begin()
+env.rlLoadInShield=true; pawn.bCanBeDamaged=false
+paused=true; run(1); paused=false; run(3)
+assert(pawn.bCanBeDamaged==false,'the pause shield end made Eve hurtable inside the load-in shield')
+env.rlLoadInShield=false
+assert(env.rlShieldEnd()==true and pawn.bCanBeDamaged==true,'the last shield to end puts damage back')
 env.rlRunActive=false; run(1)
 
 -- g. SP off (the module off: the loader stubs the relay tick, so no halt comes from it). A game-thread callback of SP

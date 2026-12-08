@@ -321,8 +321,10 @@ missing.
 
 The pause menu pauses only your own game. The friend plays on. While a friend is linked, SP makes EVE unhurtable as
 the pause menu opens (`PAUSE SHIELD` in `UE4SS.log`). Damage comes back 2 s after the menu closes, so an enemy frozen
-mid-swing does not land its hit. A boss entrance shield that starts in those 2 s keeps EVE unhurtable until its own
-end. A run that ends in the pause menu puts damage back at once. A solo pause changes nothing.
+mid-swing does not land its hit. Each shield (pause, boss entrance, arena load-in, phase test) keeps its own end.
+EVE becomes hurtable only when no shield is on (`rlShieldEnd`): the shield that ends last puts damage back. A pause
+inside a boss entrance shield or the load-in shield ends without making EVE hurtable while that shield is on. A run
+that ends in the pause menu puts damage back at once unless another shield is on. A solo pause changes nothing.
 
 `sbo off` stops SP's timers, so a shield would never reach its own end. SP's relay tick calls `legacy/host.lua`'s
 `halt()` while SBO is off. It ends every SP shield that is on (pause, boss entrance, arena load-in, phase test) and
@@ -685,6 +687,8 @@ before the load.
 arena's start spot until SB's warp ended.
 `tests/lua/online/modes/sp/legacy/pause_shield_test.lua` checks the pause shield: off with a friend linked, back 2 s
 after the menu closes, no write in a solo pause, a boss entrance shield in the grace and a run that ends in the menu.
+It checks a pause inside a boss entrance shield and inside the load-in shield: EVE stays unhurtable until that
+shield's own end.
 It also checks `halt()` at `sbo off` inside the pause grace and inside a boss entrance shield. It checks that a hook
 of SP that fires while the module is off ends the pause shield.
 `tests/lua/online/modes/sp/legacy/mod_chips_test.lua` checks the modifier chips' boxes on a fake canvas against the

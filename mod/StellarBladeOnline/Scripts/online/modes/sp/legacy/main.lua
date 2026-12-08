@@ -5557,9 +5557,9 @@ function rlArenaLoadIn(lc)
         -- again just after the damage shield comes off, for a landing that hurt late)
         safe("load-in heal", function() runZoneEvent(HEAL_EVENT[1], HEAL_EVENT[2]) end)
         ExecuteWithDelay(3800, function() ExecuteInGameThread(function()
+            if not rlLoadInShield then return end   -- rlShieldsOff ended it already
             rlLoadInShield = false
-            if rlPauseShield then return end   -- the pause shield puts damage back itself
-            pcall(function() local p1 = getPawn(); if valid(p1) then p1.bCanBeDamaged = true end end)
+            rlShieldEnd()
         end) end)
         ExecuteWithDelay(4300, function() ExecuteInGameThread(function()
             if (rlLoadCount or 0) == lc and rlRunActive and not rlRunOver then
@@ -12157,7 +12157,7 @@ RL_BP = { actor = nil, t0 = 0, last = 0, steps = 0, stuck = {}, done = {} }
 function rlBossPhaseTick(w)
     local b = rlBossActor
     if not (b and valid(b)) or rlIsDeadNow(b) or rlHid(b) == true then
-        if rlBPShield then rlBPShield = false; pcall(function() local p0 = getPawn(); if valid(p0) then p0.bCanBeDamaged = true end end) end   -- (lua434)
+        if rlBPShield then rlBPShield = false; rlShieldEnd() end   -- (lua434)
         return false
     end
     local ad = try(function() return b:GetAddress() end) or 0
@@ -12170,7 +12170,7 @@ function rlBossPhaseTick(w)
     local el = now - RL_BP.t0
     if el > 150 then
         RL_BP.stuck[ad] = true
-        if rlBPShield then rlBPShield = false; pcall(function() local p0 = getPawn(); if valid(p0) then p0.bCanBeDamaged = true end end) end   -- (lua434)
+        if rlBPShield then rlBPShield = false; rlShieldEnd() end   -- (lua434)
         log(string.format("BOSSPHASE STUCK w%d %s: still up %.0f s after %d pulses (%s) -> kill pulse takes over", w, className(b), el, RL_BP.steps, rlBodyState(b)))
         return false
     end
@@ -12288,29 +12288,33 @@ RL_ENTRANCE_SHIELD_S = 6
 function rlBossEntranceShield(b)
     local p = getPawn()
     if not valid(p) then return end
-    rlShieldGen = (rlShieldGen or 0) + 1
-    local g = rlShieldGen
-    if not rlGamePausedNow then rlPauseShield = false end   -- in the pause grace: this shield's end puts damage back
+    rlEntranceGen = (rlEntranceGen or 0) + 1
+    local g = rlEntranceGen
     rlEntranceShield = true
     pcall(function() p.bCanBeDamaged = false end)
     log(string.format("BOSS ENTRANCE SHIELD: Eve can't be hurt for %d s (%s)", RL_ENTRANCE_SHIELD_S, (className(b) or "?"):gsub("_Blueprint_C$", "")))
     ExecuteWithDelay(RL_ENTRANCE_SHIELD_S * 1000, function() ExecuteInGameThread(function()
-        if g ~= rlShieldGen then return end
+        if g ~= rlEntranceGen then return end   -- a newer entrance shield or rlShieldsOff owns its end
         rlEntranceShield = false
-        if rlBPShield then return end   -- (lua437) the phase test keeps Eve unhurtable
-        if rlPauseShield then return end   -- the pause shield puts damage back itself
-        pcall(function() local p1 = getPawn(); if valid(p1) then p1.bCanBeDamaged = true end end)
+        rlShieldEnd()
         log("BOSS ENTRANCE SHIELD: off")
     end) end)
 end
 -- PAUSE SHIELD (decision 2026-12-07): with a friend linked, the pause menu pauses only this game while the friend
 -- plays on. The player in the pause menu can't be hurt, as under the boss entrance shield (AActor.bCanBeDamaged,
 -- written by name). It stays on RL_PAUSE_GRACE_S after the menu closes: enemies frozen mid-swing don't land the hit.
--- It shares rlShieldGen with the entrance shield: whichever shield starts last puts damage back. Solo: no change.
+-- Each shield keeps its own end (its own generation: rlPauseGen, rlEntranceGen). Solo: no change.
 RL_PAUSE_GRACE_S = 2
+-- (sp-coop-fixes) one rule for every shield's end: Eve becomes hurtable only when no shield is on (pause, boss
+-- entrance, arena load-in, phase test). The shield that ends last puts damage back.
+function rlShieldEnd()
+    if rlPauseShield or rlEntranceShield or rlLoadInShield or rlBPShield then return false end
+    pcall(function() local p = getPawn(); if valid(p) then p.bCanBeDamaged = true end end)
+    return true
+end
 function rlPauseShieldOn()
     if not (rlCoop and rlCoop.linked and rlCoop.linked()) then return end
-    rlShieldGen = (rlShieldGen or 0) + 1
+    rlPauseGen = (rlPauseGen or 0) + 1
     rlPauseShield = true
     pcall(function() local p = getPawn(); if valid(p) then p.bCanBeDamaged = false end end)
     log("PAUSE SHIELD: Eve can't be hurt while the pause menu is open (linked)")
@@ -12318,16 +12322,15 @@ end
 function rlPauseShieldClear(why)
     if not rlPauseShield then return end
     rlPauseShield = false
-    if rlBPShield then return end   -- (lua437) the phase test keeps Eve unhurtable
-    pcall(function() local p = getPawn(); if valid(p) then p.bCanBeDamaged = true end end)
+    rlShieldEnd()
     log("PAUSE SHIELD: off (" .. tostring(why) .. ")")
 end
 function rlPauseShieldOff()
     if not rlPauseShield then return end
-    rlShieldGen = (rlShieldGen or 0) + 1
-    local g = rlShieldGen
+    rlPauseGen = (rlPauseGen or 0) + 1
+    local g = rlPauseGen
     ExecuteWithDelay(RL_PAUSE_GRACE_S * 1000, function() ExecuteInGameThread(function()
-        if g ~= rlShieldGen or rlGamePausedNow then return end   -- a newer shield or pause owns the flag now
+        if g ~= rlPauseGen or rlGamePausedNow then return end   -- a newer pause or rlShieldsOff owns its end
         rlPauseShieldClear(RL_PAUSE_GRACE_S .. " s after the pause menu closed")
     end) end)
 end
@@ -12341,7 +12344,7 @@ function rlShieldsOff(why)
     if rlEntranceShield then on[#on + 1] = "boss entrance" end
     if rlLoadInShield then on[#on + 1] = "load-in" end
     if rlBPShield then on[#on + 1] = "phase test" end
-    rlShieldGen = (rlShieldGen or 0) + 1   -- a pending shield end does nothing once SP runs again
+    rlPauseGen, rlEntranceGen = (rlPauseGen or 0) + 1, (rlEntranceGen or 0) + 1   -- a pending end does nothing once SP runs again
     rlPauseShield, rlEntranceShield, rlLoadInShield, rlBPShield = false, false, false, false
     pcall(function() local p = getPawn(); if valid(p) then p.bCanBeDamaged = true end end)
     log("SHIELDS OFF (" .. tostring(why) .. "): " .. table.concat(on, ", ") .. " shield ended, Eve can be hurt again")
