@@ -417,8 +417,8 @@ function Host.start(o)
     end
     -- A raise stops the load there: what SP registered before it stays, behind the guard, as with SP on its own.
     local ok,e=pcall(copy,'main')
-    -- coopmenu.lua's session popup (host, find games, invite, leave) is drawn by spmenu.lua's invitePopup. Refused here,
-    -- so coopmenu closes it at once ("popup not built"). Its co-op line bridge (rlCoop) stays for SP's run sync.
+    -- coopmenu.lua's session popup (host, find games, invite, leave) is drawn by spmenu.lua's invitePopup. Refused
+    -- here, so coopmenu closes it at once ("popup not built"). Its co-op line bridge (rlCoop) stays for SP's run sync.
     local spmenu=done.spmenu and done.spmenu[1]
     if type(spmenu)=='table' then spmenu.invitePopup=function() return false end end
     if not ok then

@@ -252,7 +252,9 @@ assert(sbo_legacy.env.rlCoopSbo==true and sbo_legacy.env.rlCoop~=nil,'SP\'s coop
 -- join, invite and leave. None of coopmenu's key binds is kept (one line says so): C on SP's menu opens no popup.
 -- spmenu.lua's popup drawer is SBO's refusal. SP's co-op line bridge (rlCoop) stays.
 local coop_said=0
-for _,l in ipairs(sbo_logs) do if l:find("coopmenu.lua's key binds are not kept",1,true) then coop_said=coop_said+1 end end
+for _,l in ipairs(sbo_logs) do
+    if l:find("coopmenu.lua's key binds are not kept",1,true) then coop_said=coop_said+1 end
+end
 assert(coop_said==1,'coopmenu.lua\'s key binds not refused once: '..table.concat(sbo_logs,' | '))
 local sp_menu=sbo_legacy.env.require('spmenu')
 sp_menu.visible=function() return true end
