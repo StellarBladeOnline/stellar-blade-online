@@ -84,12 +84,22 @@ inline bool parse_challenge(int status, std::string_view body, Challenge &out) {
   return true;
 }
 
-// A line of sbo-files.txt the Lua hash takes: Scripts/<...>.lua with '/' separators, no "..", backslash or colon.
+// A line of sbo-files.txt the Lua hash takes, by SBO-Server's rule: Scripts/<...>.lua with '/' separators, no empty,
+// "." or ".." part, no backslash, colon or NUL.
 inline bool lua_path(std::string_view rel) {
   const std::string_view head = "Scripts/", tail = ".lua";
-  return rel.size() > head.size() + tail.size() && rel.substr(0, head.size()) == head &&
-         rel.substr(rel.size() - tail.size()) == tail && rel.find("..") == std::string_view::npos &&
-         rel.find('\\') == std::string_view::npos && rel.find(':') == std::string_view::npos;
+  constexpr std::string_view kBad("\\:\0", 3); // A backslash, a colon, a NUL.
+  if (rel.size() <= head.size() + tail.size() || rel.substr(0, head.size()) != head ||
+      rel.substr(rel.size() - tail.size()) != tail || rel.find_first_of(kBad) != std::string_view::npos)
+    return false;
+  for (size_t at = 0; at <= rel.size();) {
+    const size_t end = std::min(rel.find('/', at), rel.size());
+    const std::string_view part = rel.substr(at, end - at);
+    if (part.empty() || part == "." || part == "..")
+      return false;
+    at = end + 1;
+  }
+  return true;
 }
 
 // Byte order, as the server sorts them: "Scripts/A/b.lua" before "Scripts/a/c.lua". Duplicates go.
@@ -164,13 +174,13 @@ inline std::string nonce_bytes(std::string_view hex) {
 }
 
 // The build name the sign-in reports: SBO_VERSION (git describe) when it is 1 to kMaxBuildName of 0-9 A-Z a-z . _ +
-// -, else "dev". The server finds its copy of that build by this name.
+// -, the first a letter or a digit (SBO-Server's rule), else "dev". The server finds its copy of that build by this
+// name.
 inline std::string build_name(std::string_view version) {
-  const bool ok = !version.empty() && version.size() <= kMaxBuildName &&
-                  std::all_of(version.begin(), version.end(), [](char c) {
-                    return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '.' ||
-                           c == '_' || c == '+' || c == '-';
-                  });
+  const auto alnum = [](char c) { return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'); };
+  const bool ok = !version.empty() && version.size() <= kMaxBuildName && alnum(version[0]) &&
+                  std::all_of(version.begin(), version.end(),
+                              [&](char c) { return alnum(c) || c == '.' || c == '_' || c == '+' || c == '-'; });
   return ok ? std::string(version) : std::string("dev");
 }
 

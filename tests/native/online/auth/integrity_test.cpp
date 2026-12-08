@@ -59,7 +59,8 @@ int main() {
   for (const std::string &nonce : {std::string(63, 'a'), std::string(65, 'a'), std::string(64, 'A'),
                                    std::string(63, 'a') + "g"})
     assert(!parse_challenge(200, challenge(range(pak), nonce), c));
-  assert(!parse_challenge(200, challenge(range(pak, "-1")), c) && !parse_challenge(200, challenge(range(pak, "1.5")), c));
+  assert(!parse_challenge(200, challenge(range(pak, "-1")), c));
+  assert(!parse_challenge(200, challenge(range(pak, "1.5")), c));
   assert(!parse_challenge(200, R"({"nonce":")" + kNonce + R"("})", c)); // no ranges
   // framing
   assert(file_head("Scripts/main.lua", 12) == std::string("Scripts/main.lua\0" "12\0", 20));
@@ -73,6 +74,10 @@ int main() {
   // lua_path and listed_lua: only Scripts/**.lua lines, CRLF taken, the rest left out
   assert(lua_path("Scripts/main.lua") && !lua_path("Scripts/x.png") && !lua_path("main.lua") &&
          !lua_path("Scripts/../x.lua") && !lua_path("Scripts\\x.lua") && !lua_path("Scripts/.lua"));
+  // SBO-Server's part rule: no empty, "." or ".." part, no colon or NUL; ".." inside a name is a name.
+  assert(!lua_path("Scripts//a.lua") && !lua_path("Scripts/./a.lua") && !lua_path("Scripts/a:b.lua") &&
+         !lua_path(std::string_view("Scripts/a\0.lua", 14)));
+  assert(lua_path("Scripts/a..b.lua") && lua_path("Scripts/A/b.lua"));
   assert((listed_lua("StellarBladeOnline.dll\r\nScripts/b.lua\r\nScripts/icon.png\nScripts/A.lua\n") ==
           std::vector<std::string>{"Scripts/A.lua", "Scripts/b.lua"}));
   // the streams over the fixture: a .lua file that sbo-files.txt does not name stays out of the lua stream
@@ -110,7 +115,8 @@ int main() {
              range_head("SB/Content/Paks/~mods/missing.pak", 0, 0));
   // build_name: git describe's text, else dev
   assert(build_name("v0.12.1-1549-gb7edb374-dirty") == "v0.12.1-1549-gb7edb374-dirty" && build_name("") == "dev" &&
-         build_name("a b") == "dev" && build_name(std::string(65, 'v')) == "dev");
+         build_name("a b") == "dev" && build_name(std::string(65, 'v')) == "dev" && build_name(".v1") == "dev" &&
+         build_name("-x") == "dev");
   // login_body: the gate's fields always, the check's when a challenge was taken (parsed back)
   Gate g{"0.12.1", 36, 26123051, "6ad8eff1", "15fa3000", "v0.12.1-1549-gb7edb374"};
   Hashes h{std::string(64, '1'), std::string(64, '2'), std::string(64, '3')};
