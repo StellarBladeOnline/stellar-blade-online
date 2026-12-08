@@ -572,9 +572,12 @@ counts for both. The host line (version 019) carries it as `<wave>:<size>` in it
 wave 2's size. `sbo sp players <n>` still sets the player count while no one is linked. The log line reads
 `WAVE EXTRAS wave <w>: <k> extra enemies for <n> players (wave size <s>, <from>)`. `<from>` is `host`, `own`, `own (no host size)` or `fixed` (wave 1).
 
-A wave with its extras holds at most 12 enemies (`RL_ARENA_MAX`). When the size plus the extras would pass 12, the
-extras are cut to 12 minus the size and SP logs `WAVE EXTRAS wave <w>: <k> extras capped to <m>`. The cut uses the shared
-size, so both games send the same number. Wave 1's enemies carried into wave 2 are not part of that sum.
+A wave with its extras holds at most 20 enemies (`RL_ARENA_MAX`). The cap is a performance safety net only. SP's
+largest roster wave has 7 enemies (tier 6) and the wave floor tops up to 4. With 4 players a 7-enemy wave gets 12
+extras, 19 in all. The cap cuts the extras rule only on a counted size of 9 or more (a late part of a wave, split
+children). When the size plus the extras would pass 20, the extras are cut to 20 minus the size and SP logs
+`WAVE EXTRAS wave <w>: <k> extras capped to <m>`. The cut uses the shared size, so both games send the same number.
+Wave 1's enemies carried into wave 2 are not part of that sum.
 
 `tests/lua/online/modes/sp/legacy/wave_size_test.lua` loads those functions from the source with fakes.
 

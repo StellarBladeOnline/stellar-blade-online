@@ -4,7 +4,7 @@
 -- online/modes/sp/legacy/main.lua and coop.lua: wave 1 and the co-op wave size. Match 12-07: the arena's starter waited
 -- unaware (InteractionState 1), rlRecountable read it as dead and wave 1 was never counted. Wave 1 is the starter and 2
 -- seeded adds. Each player past the first adds half the wave's size, rounded up, none on waves 10 and 20. A linked guest
--- uses the host's size (his line's xs). A wave with its extras holds at most RL_ARENA_MAX bodies.
+-- uses the host's size (his line's xs). A wave with its extras holds at most RL_ARENA_MAX (20) bodies, a safety net only.
 -- main.lua runs only in game, so this test loads the functions it needs from the source with fakes.
 local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
 local s=f:read('a')
@@ -88,14 +88,22 @@ assert(env.rlWaveExtras(3)==nil,'a size of another wave is not used')
 partner=nil; fresh()
 assert(env.rlWaveExtras(1)==4,'wave 1 needs no host size')
 
--- 4. the arena cap: size + extras never above 12, logged, the same number in both games (from the shared size)
+-- 4. the arena cap is a safety net: with 4 players the extras rule holds uncut for every wave size SP's data gives
+-- (rosters up to 7 enemies, tier 6; the wave floor up to 4) and up to 8. Size 9 and up is cut to RL_ARENA_MAX bodies.
+assert(env.RL_ARENA_MAX==20,'the cap is 20 bodies')
 role,linked,players='host',true,4
-env.rlWaveBodies={} for i=1,7 do env.rlWaveBodies[i]=body{} end
+for size=1,8 do
+    env.rlWaveBodies={} for i=1,size do env.rlWaveBodies[i]=body{} end
+    fresh(); logs={}
+    assert(env.rlWaveExtras(4)==3*math.ceil(size/2),'4 players, wave size '..size..': the extras rule holds uncut')
+    for _,l in ipairs(logs) do assert(not l:find('capped',1,true),'no cap on wave size '..size) end
+end
+env.rlWaveBodies={} for i=1,9 do env.rlWaveBodies[i]=body{} end
 fresh(); logs={}
-assert(env.rlWaveExtras(4)==5,'7 + 12 capped to 7 + 5')
-local capped=false for _,l in ipairs(logs) do if l=='WAVE EXTRAS wave 4: 12 extras capped to 5 (wave size 7, at most 12 bodies)' then capped=true end end
+assert(env.rlWaveExtras(4)==11,'9 + 15 capped to 9 + 11')
+local capped=false for _,l in ipairs(logs) do if l=='WAVE EXTRAS wave 4: 15 extras capped to 11 (wave size 9, at most 20 bodies)' then capped=true end end
 assert(capped,'the cap is logged')
-env.rlWaveBodies={} for i=1,12 do env.rlWaveBodies[i]=body{} end
+env.rlWaveBodies={} for i=1,20 do env.rlWaveBodies[i]=body{} end
 fresh()
 assert(env.rlWaveExtras(4)==0,'a full arena gets no extras')
 players=4; fresh()
