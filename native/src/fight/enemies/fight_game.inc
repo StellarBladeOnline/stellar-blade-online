@@ -37,6 +37,13 @@ using FindSkill = void *(*)(void *logic, int32_t guid);
 // The tables, an unused argument and the SkillTable ID: the row, or null. A map lookup with no allocation, the
 // EventSpawnTable getter's sibling (table index 0 in place of 0x13); the row's first-use call is left to SB.
 using SkillRow = void *(*)(void *tables, uint64_t unused, int32_t id);
+// FUN_142349d80: the UWorld's time-scale owner (UWorld +0x1c0, class-checked by FUN_14270e610), or null.
+constexpr uint64_t kTimeOwner = 0x142349d80;
+using TimeOwner = void *(*)(void *world);
+// FUN_142202ea0: SB's stop of its global slow motion (owner, keep_blend, GUID or null for any). With keep_blend 0 it
+// clears owner +0x47c and calls FUN_1423213e0(0, 1.0), as SB's skill end FUN_141c4f9d0 calls it with (owner, 1, 0).
+constexpr uint64_t kStopSlow = 0x142202ea0;
+using StopSlow = void (*)(void *owner, uint8_t keep_blend, const int32_t *guid);
 
 fight::Engine fight_engine; // Its ring of 8 jobs is never freed: SB's queue may hold one, and the DLL is pinned.
 fight::Mail fight_mail;
@@ -106,6 +113,10 @@ struct WinGame {
     game_function<SetBattleMode>(kSetBattleMode)(reinterpret_cast<void *>(fsb), on, 0, 0, !on, 1);
   }
   void push(fight::Job *job) { game_function<SendJob>(kSendJob)(nullptr, job, 0); }
+  uint64_t time_owner(uint64_t world) {
+    return reinterpret_cast<uintptr_t>(game_function<TimeOwner>(kTimeOwner)(reinterpret_cast<void *>(world)));
+  }
+  void stop_slow(uint64_t owner) { game_function<StopSlow>(kStopSlow)(reinterpret_cast<void *>(owner), 0, nullptr); }
   bool receive(fight::Message &m) { return fight_mail.receive(m); }
   void send(const fight::Message &m) { fight_mail.send(m); }
   void event(const fight::Event &e) { fight_mail.event(e); }

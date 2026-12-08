@@ -104,6 +104,26 @@ HP, Shield, balance and death stay with the host's game whoever owns the pair.
 
 The commands, the notices and the solo test are in [Shared enemies](enemies.md#same-place-experimental).
 
+## Slow motion off with a friend
+
+The game's perfect dodge, grabs and special attacks start its global slow motion through `FUN_142202ce0`, called by show
+keys (`FUN_14246a6d0`, string `ShowTimeScale`) and effect actions (`FUN_141c34760`). It runs on the time-scale owner
+that `FUN_142349d80(GWorld)` returns (UWorld `+0x1c0`, class-checked). It sets owner `+0x47c` to 1. The owner's tick
+`FUN_142202930` runs `FUN_142202f80`, which calls `FUN_1423213e0`. That writes `AWorldSettings::TimeDilation`
+(`+0x201c`) through WorldSettings vfunc `+0x6a0` and keeps the scale in `DAT_146d324a4`. It never writes FSBActor
+`+0x27c4`, the per-character scale `Engine::slow_motion` counts.
+
+`Engine::arm` runs `end_slow` each frame on the game thread, under `guarded_arm`'s SEH latch, after its off, latch,
+net-mode and pause returns and before the beat's return. With `no_slow` on (the worker sets it at each start for `on`
+and `pvp`, never for the solo tools) it reads GWorld (`DAT_146ffef08`). It returns when no world is loaded or the theater
+manager (`story::kManagerAt`) holds a current theater. Otherwise it asks `FUN_142349d80` for the owner. When owner
+`+0x47c` is set it calls `FUN_142202ea0(owner, 0, nullptr)`, the game's own stop: it clears `+0x47c` and calls
+`FUN_1423213e0(0, 1.0)`, which puts TimeDilation back to `DAT_146d324a0` (the developer scale `sbo slowmo` sets). The
+game's own menus stop it the same way when they open (`FUN_141d8fdd0`, `FUN_14263f1d0`, `FUN_141e234f0`). The stop is
+counted only when `+0x47c` reads 0 after the call: `FUN_142202ea0` does nothing when `FUN_143f6ef20` says 3.
+`tests/native/fight/enemies/engine_test.cpp` checks the stop, the solo case, no world, the theater, a refused stop, the
+pause, off and the latch.
+
 ## Enemies at the ghost
 
 SB keeps two overlapping characters apart in each one's own tick. `ASBCharacter::TickLocationFromOverlapCollision`

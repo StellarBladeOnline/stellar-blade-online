@@ -49,6 +49,11 @@
 //   uint64_t make(uint64_t logic, uint32_t chr, const float *at, const float *rot, uint32_t id, uint8_t index):
 //     FUN_141ad24d0(logic, chr, at, rot, 0, 0, id, index, 0, 0, 1, nullptr, 0, 0, 0), SB's NewActor as
 //     SpawnRequest::Execute calls it: the new logic actor, or 0 (a boss's summons on the guest's side too, stage 5);
+//   slow motion off with a friend, from arm on the game thread only:
+//   uint64_t time_owner(uint64_t world): FUN_142349d80(world), the UWorld's +0x1c0 when it is of the class
+//     FUN_14270e610 gives, else 0: the object that holds SB's global slow motion;
+//   void stop_slow(uint64_t owner): FUN_142202ea0(owner, 0, nullptr), SB's own stop: it clears owner +0x47c and calls
+//     FUN_1423213e0(0, 1.0), which puts AWorldSettings::TimeDilation back;
 //   the PvP test (design 13), from inside our job only:
 //   void relocate(uint64_t fsb, const float *at): the thunk 0x141a51f60 to FUN_14b949090(fsb, at, 0, 2), as
 //     FSBActorRespawn::Simulate moves an actor (0x141b1114c): FSB +0x4cc now, and the game thread's teleport queued;
@@ -66,6 +71,14 @@
 #include "game/types.h" // Job, Actor, Snapshot, PilotTable, Ring and the stage headers
 
 namespace sbo::fight {
+
+// SB's global slow motion (perfect dodge, grabs, special attacks): FUN_142202ce0 starts it on the time-scale owner,
+// called by show keys (FUN_14246a6d0, "ShowTimeScale") and effect actions (FUN_141c34760). The owner's tick
+// FUN_142202930 then runs FUN_142202f80, which calls FUN_1423213e0: that writes AWorldSettings::TimeDilation (+0x201c)
+// through WorldSettings vfunc +0x6a0. It slows the whole world, never FSBActor +0x27c4 (kTimeScale).
+// kGWorld: DAT_146ffef08, the UWorld FUN_1423213e0 and FUN_142202ce0 read (a copy of characters/stage.h's kWorld).
+// kSlowActive: owner +0x47c, a u8 set to 1 by FUN_142202ce0, back to 0 by FUN_142202ea0 or at the end in FUN_142202f80.
+constexpr uint64_t kGWorld = 0x146ffef08, kSlowActive = 0x47c;
 
 class Engine {
 public:
@@ -147,6 +160,11 @@ public:
   // PvP test (design 13) instead of the shared fight.
   void set(bool on, bool hosting, bool probing = false, bool pvp = false);
   bool pvp() const { return pvp_; } // Any thread: the last set() asked a PvP session (false once off).
+  // Any thread, before set(true): on for a session played with a friend (on, pvp). Then arm stops SB's global slow
+  // motion each frame it starts, outside a theater, so one player's perfect dodge never slows both games. Solo tools
+  // (probe, record, replay) keep it off: solo play keeps slow motion.
+  void no_slow(bool on) { no_slow_ = on; }
+  uint64_t slow_stopped() const { return slow_stopped_; } // Any thread: global slow motions stopped so far.
   void pvp_peer(uint64_t id) { pvp_peer_ = id; } // Any thread: the linked partner's SteamID, 0 for none.
   // Any thread: a test write for the probe's next turn (stat as Request::stat; change unused for a kill). One word for
   // both, so the turn that takes it never pairs one request's stat with another's change.
@@ -269,6 +287,9 @@ private:
 
   // SB holds a pause tag (kPauseAt); none before the singleton is made. Unreadable or implausible: latched, and true.
   template <class Game> bool paused(Game &g);
+  // The game thread, from arm: with no_slow on, SB's global slow motion stopped by SB's own call when it runs and no
+  // theater plays (story::kManagerAt's current theater, push_game.inc's rule). Nothing without a world or an owner.
+  template <class Game> void end_slow(Game &g);
 
   // Section 4.4's liveness test by direct reads, no SB call: a plausible pointer to a logic actor (its vtable) whose
   // GUID is guid (SB's lookup never compares it: a pooled actor may sit under an old key), alive (+0x491), with an
@@ -757,6 +778,8 @@ private:
   std::atomic<bool> same_place_{false}, pilot_off_{false}, pilot_stopped_{false}, aggro_host_{false}, exec_test_{false};
   std::atomic<bool> same_spawns_{false}, filter_{false};
   std::atomic<bool> pvp_{false};
+  std::atomic<bool> no_slow_{false};
+  std::atomic<uint64_t> slow_stopped_{0};
   std::atomic<uint64_t> pvp_peer_{0};
   std::atomic<uint8_t> extra_{0}; // enemy_extra.
   std::atomic<uint16_t> scale_hp_{kMinScale}, scale_balance_{kMinScale};
