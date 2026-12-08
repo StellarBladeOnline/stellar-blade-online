@@ -11,6 +11,7 @@
 -- on. An installed SP that UE4SS also runs loads nothing.
 local Host={}
 -- SP's test switch files (lower case), never opened by SP inside SBO.
+-- tintflags.txt is read: its tint* words change only this player's look of the tier colours (rlTintNew in main.lua).
 Host.REFUSED={['open_tiers.txt']=true,['debugflags.txt']=true,['benchflags.txt']=true,['beta.txt']=true}
 -- The copies SP's require and dofile reach by base name. spnet.lua is not one: SP's own online play needs its DLL.
 local FILES={announcer=true,coop=true,coopmenu=true,generated=true,hazards=true,main=true,sbo=true,sbonet=true,

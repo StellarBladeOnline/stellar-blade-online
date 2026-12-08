@@ -649,13 +649,16 @@ own materials back, so a recycled body comes back plain.
 - Any other class gets `EmissiveColor` on each slot whose glow is on: the tier colour times that glow's brightness,
   1.0 at most. `EmissivePower` is never written.
 - Each slot gets its own dynamic material instance. Its material and each value are saved before the first write.
+- The records go by body address. SP writes to a saved instance only while the body's mesh has the saved address and
+  the slot still holds that instance. A body at a reused address is left alone. A map change drops every record.
 - The first body of a class logs one `TINT MAT <class> [slot/slots] slot=<slot name> mat=<material> <param>=<r,g,b>`
   line per slot, with `coloured` or `left alone`. The slots left alone keep their own material for that class.
 
 The old tint wrote every slot: the body tint at the colour x 1.8, or the glow colour with `EmissivePower` 4. Players
 saw text-like marks on the skin. Test switches bring back one old write at a time. Put the words on the first line of
 `tintflags.txt` in SP's folder (`Mods\StellarBladeOnline\SurvivalProtocol`). SBO reads only the words that start
-with `tint` there. Outside SBO, SP's `debugflags.txt` takes them too. Each switch on logs `TINT switch <word> is on`.
+with `tint` there. Outside SBO, SP's `debugflags.txt` takes them too. The tint needs SBO's `core.unreal`. Outside SBO
+the log says `TINT off: core.unreal not loaded` and no enemy is coloured. Each switch on logs `TINT switch <word> is on`.
 
 | Switch | What it does |
 |---|---|
