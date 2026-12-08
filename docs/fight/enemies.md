@@ -135,17 +135,25 @@ wherever you stood, is gone (see [sbo-settings.txt](../players/settings.md#sbo-s
 ### Slow motion
 
 A perfect dodge, a grab or a special attack slows the whole game world down: enemies, your friend's ghost, physics and
-timers. With a friend linked, that would slow the game for both of you. So while any friend is linked, however many
-players and in every mode (Coop, Online, Survival Protocol, with the shared fight on or off), SBO stops the game's world
-slow motion in the frame after it starts, with the game's own stop call. Solo play keeps slow motion. A cutscene keeps
-its own speed: the stop waits while a theater plays. Nothing is stopped while the world is paused, after `sbo off` or
-once the shared fight stopped for the run after a fault.
+timers. While a shared fight session runs, the two games share their enemies, so that slowdown would reach the enemies
+on both screens. SBO then stops the game's world slow motion in the frame after it starts, with the game's own stop
+call. A session runs while shared enemies are on, a friend is linked and both of you play a coop save. That covers Coop
+and Survival Protocol with a friend. It also runs while you are on different maps, where no enemy is linked yet.
+
+With no session each game keeps its own slow motion: in solo play, in Online and in Coop with shared enemies off. A
+guest past the first in a Coop session of more than 2 players fights her own enemies, so she keeps it too. The probe,
+the recording, the replay and the PvP test keep it as well. It is kept while the session waits or pauses: photo mode, a
+paused world, a load or the friend gone. A cutscene keeps its own speed: the stop waits while a theater plays. Nothing
+is stopped after `sbo off` or once the shared fight stopped for the run, which `sbo-link.log` gives as
+`shared fight off: stopped for this run (<why>)`.
+
+The stop has its own fault guard. If one of the game's functions it calls faults, `sbo-link.log` says
+`slow-motion stop fault <code> in <where> reading <address>: the shared fight goes on; each game keeps its own slow motion until the game restarts`.
 
 The stats line in `sbo-fight.log` counts slow motion as
 `slow motion <n> times (<t> turns, lowest <p> %, <s> global ones stopped)`. The first three numbers count how often your
 EVE or an enemy of the shared fight began to run below normal speed on its own clock, the turns that lasted and the
-lowest speed in percent. `<s>` counts the world slow motions SBO stopped. With no shared fight session the stats line is
-quiet: `slow motion: <s> global ones stopped so far (a friend linked)` is written instead, at most once a minute.
+lowest speed in percent. `<s>` counts the world slow motions SBO stopped.
 
 Limits:
 
