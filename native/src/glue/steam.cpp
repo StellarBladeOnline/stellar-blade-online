@@ -1075,10 +1075,11 @@ void auth_pass(std::string &request, uint64_t now_ms) {
     // A new Lua load (Q10 a): the sign-in drops in every mode, the realm leaves and joins again once a new sign-in
     // holds, SBO's files are hashed again. The first load only hashes.
     if (const uint32_t loads = sbo::pose::lua_loads(); loads != lua_loads_seen) {
-      if (lua_loads_seen) {
+      if (lua_loads_seen) { // At game start the token a previous run left counts once: nothing is held then.
+        if (login.running() || !login.token().empty())
+          event("new Lua load: the SBO sign-in dropped");
         login.drop();
         realm_link.again(now_ms);
-        event("new Lua load: the SBO sign-in dropped");
       }
       lua_loads_seen = loads;
       prepare_hashes();
