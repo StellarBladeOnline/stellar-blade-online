@@ -2,7 +2,8 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The wiring of Survival Protocol (online/modes/sp/): the relay (coop.lua) of SP's lines on mode line word sp and of
--- SBO's start on word spstart.
+-- SBO's start on word spstart. SP is a mode played inside SBO's one Coop session: it hosts, joins, invites and leaves
+-- nothing of its own (sbo host, join, invite and leave do).
 -- Ghosts, revive and shared enemies stay in online.partner, online.group and fight.enemies.
 -- main/pass.lua ticks M.sp every 250 ms, also after sbo off (the relay then writes link=down once).
 -- The economy (economy/economy.lua) pays SP's runs in Beta Seeds and sells SP's rewards. The run (run/run.lua) ticks
@@ -125,7 +126,6 @@ M.sp=require('online.modes.sp.coop').new({
     sp_folder=sp_folder,
     run=run,
     off=function() return M.off end,
-    settings=M.settings,
     log=log,
     tell=M.tell, -- sbo sp start's pair-only refusal on screen.
     after=function() run.tick(); notice.tick() end,
@@ -157,8 +157,6 @@ local menu=require('online.modes.sp.ui.menu').new({
     list=economy.list,
     state=run.state,
     confirm=run.confirm, -- The win screen's confirm: the way back after a won run.
-    mode=function() return M.link and M.link.mode() end,
-    who=function() return M.settings and M.settings.who_can_join end,
     run=function(...) return M.run(...) end,
     legacy=function() return legacy and legacy.env end,
     world=function() return M.hud_shown==true end,
@@ -185,8 +183,6 @@ M.sp_page=require('online.modes.sp.ui.page').new({
     installed=economy.installed,
     list=economy.list,
     state=run.state,
-    mode=function() return M.link and M.link.mode() end,
-    who=function() return M.settings and M.settings.who_can_join end,
     run=function(...) return M.run(...) end,
     clock=os.clock,
 })
