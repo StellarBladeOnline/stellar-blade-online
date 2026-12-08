@@ -124,4 +124,17 @@ local after=0
 require('online.modes.sp.coop').new({link=link,log=function() end,clock=function() return 0 end,
     after=function() after=after+1 end}).tick()
 assert(after==1)
+-- sbo sp gc: keep, generational or incremental with pause and stepmul reach legacy.gc; other words are the usage line;
+-- no legacy.gc (SP's scripts not loaded) refuses.
+local gc_said={}
+local Gc=require('online.modes.sp.commands').new({gc=function(w,p,m) gc_said[#gc_said+1]={w,p,m} return w~='bad' end})
+assert(Gc.sp('gc','generational') and gc_said[1][1]=='generational' and gc_said[1][2]==nil)
+assert(Gc.sp('gc','incremental','120','200') and gc_said[2][2]==120 and gc_said[2][3]==200)
+assert(Gc.sp('gc','keep') and gc_said[3][1]=='keep')
+assert(not Gc.sp('gc','incremental','120'),'incremental without stepmul')
+assert(not Gc.sp('gc','generational','1'),'generational with a number')
+assert(not Gc.sp('gc','incremental','1','2','3'),'a word too many')
+assert(not Gc.sp('gc','bad'))
+assert(#gc_said==4)
+assert(not require('online.modes.sp.commands').new({}).sp('gc','keep'))
 print('sp_test ok')
