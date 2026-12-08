@@ -1342,6 +1342,7 @@ bool step() {
       if (const sbo::Request ask = sbo::parse_request(request); ask.sprun == 4) { // The party id: the link's own.
         if (link)
           link->set_party(ask.number);
+        sbo::pose::set_sp_party(static_cast<uint32_t>(ask.number)); // The shared fight's gate (glue/tick.h).
         event(ask.number ? "SP party: run " + std::to_string(ask.number) : std::string("SP party: off"));
       } else {
         event(sbo::pose::ask_sprun(ask));

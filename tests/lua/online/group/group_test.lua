@@ -1093,6 +1093,20 @@ for _,case in ipairs({{77,1},{78,0}}) do
     run(g,3.25)
     assert(#W.calls==case[2],case[1]..': '..table.concat(W.logs,'|'))
 end
+-- sp_run_member_revivable_online: on the Online save (slot=online, her decision F3) a member of our SP run revives us
+-- as on a coop save, the shared fight's line read or not. Another run's member does not.
+for _,case in ipairs({{77,1,GUEST..'1'},{77,1,nil},{78,0,GUEST..'1'}}) do
+    g=world(function(w)
+        sp_run(w)
+        w.slot='slot=online index=0 marker=? saves=online'
+        w.mode,w.host,w.members='host',{id='1',pair='2'},{CARA}
+        w.vits={['3']={life=1,hp=1600,max_hp=1600,zone=5,party=case[1]}}
+        w.ghosts={[1]={map='/game/e04',feet={X=1100,Y=2000,Z=300}}}
+        w.fight,w.zonetype=case[3],5
+    end)
+    run(g,3.25)
+    assert(#W.calls==case[2],case[1]..' '..tostring(case[3])..': '..table.concat(W.logs,'|'))
+end
 -- Her down notice in our SP run, with the bleed-out's seconds left; none for another run's member.
 for _,case in ipairs({{77,'Cara is down: 20 s left. Stand next to them for 3 s to revive them.'},{78,nil}}) do
     g=world(function(w)
