@@ -13,8 +13,9 @@ local Regions=require('core.regions')
 local w=T.en
 local function say(path) return Presence.say(path,w) end
 local function fake()
-    local f={mode='none',match=nil,host=nil,crowd=0,lobby='0',files={},writes=0,ok=true}
+    local f={mode='none',match=nil,host=nil,crowd=0,lobby='0',who='public',round=nil,files={},writes=0,ok=true}
     f.link={mode=function() return f.mode end,match=function() return f.match end,host=function() return f.host end,
+        who=function() return f.who end,round=function() return f.round end,
         crowd=function() return f.crowd end,lobby=function() return f.lobby end,
         read_file=function(n) return n=='sbo-session.txt' and '11-22\n' or nil end,
         write_file=function(n,text) f.writes=f.writes+1; f.files[n]=text; return f.ok,'cannot write '..n end}
@@ -40,18 +41,32 @@ s=Presence.state(f.o)
 assert(s.kind=='coop' and say(s.details)==w.presence.coop and say(s.state)==w.presence.hosting)
 assert(s.group=='109775241234567890' and s.size==2 and s.party==2 and s.party_max==4)
 -- Friends only: grouped too. Invitation and Private: no group, no party, "Private session".
-f.settings.who_can_join='friends'
+f.who='friends'
 assert(Presence.state(f.o).group=='109775241234567890')
 for _,who in ipairs({'invitation','closed'}) do
-    f.settings.who_can_join=who
+    f.who=who
     s=Presence.state(f.o)
     assert(s.group=='0' and s.size==0 and s.party_max==0 and say(s.state)==w.presence.private,who)
 end
-f.settings.who_can_join='public'
--- A guest: no group (her lobby's type is not known yet), Guest, the host's max.
-f.mode,f.host='guest',{id='1',max=3}
+-- The lobby's own type counts, not the setting: sbo host closed with who_can_join=public, or the setting changed while
+-- she hosts.
+f.who,f.settings.who_can_join='closed','public'
+assert(Presence.state(f.o).group=='0' and say(Presence.state(f.o).state)==w.presence.private)
+f.who,f.settings.who_can_join='public','closed'
+assert(Presence.state(f.o).group=='109775241234567890')
+-- An older DLL with no who=: no group, no private claim.
+f.who=nil
 s=Presence.state(f.o)
-assert(s.group=='0' and say(s.state)==w.presence.guest and s.party==2 and s.party_max==3)
+assert(s.group=='0' and say(s.state)==w.presence.hosting and s.party_max==4)
+f.who,f.settings.who_can_join='public','public'
+-- A guest: no group (her lobby's type is not known yet), Guest, the host's max; her own setting changes nothing.
+f.mode,f.host,f.who='guest',{id='1',max=3},nil
+for _,own in ipairs({'public','closed'}) do
+    f.settings.who_can_join=own
+    s=Presence.state(f.o)
+    assert(s.group=='0' and say(s.state)==w.presence.guest and s.party==2 and s.party_max==3,own)
+end
+f.who,f.settings.who_can_join='public','public'
 -- A Coop mode: its name, "Coop".
 f.mode,f.host,f.fish='host',{id='1'},{phase='play'}
 s=Presence.state(f.o)
@@ -62,18 +77,25 @@ assert(say(Presence.state(f.o).details)==w.presence.coop)
 f.fish,f.night=nil,true
 assert(say(Presence.state(f.o).details)==w.modules['online.modes.nightop'])
 f.night,f.sp=false,true
-assert(say(Presence.state(f.o).details)==w.modules['online.modes.sp'])
+s=Presence.state(f.o)
+assert(say(s.details)==w.modules['online.modes.sp'] and s.state==nil and s.party==2) -- No second line, the count stays.
 f.sp=false
 
 -- A match: its mode, in the lobby or in a match, (n of the limit), no Steam group.
 f.mode,f.host,f.match='host',nil,{state='open',mode='scoreattack',members=3,limit=8}
 s=Presence.state(f.o)
-assert(s.kind=='match scoreattack' and say(s.details)==w.lobby.mode.scoreattack
+assert(s.kind=='match scoreattack lobby' and say(s.details)==w.lobby.mode.scoreattack
     and say(s.state)==w.presence.lobby)
 assert(s.party==3 and s.party_max==8 and s.group=='0')
-f.match.state='playing'
-assert(say(Presence.state(f.o).state)==w.presence.match)
-f.match=nil
+f.match.state,f.round='playing',{n=3,kind='start'}
+s=Presence.state(f.o)
+assert(say(s.state)==w.presence.match and s.kind=='match scoreattack round 3')
+f.round={n=4,kind='start'}
+assert(Presence.state(f.o).kind=='match scoreattack round 4','The clock restarts at each round')
+f.match={state='searching',mode='race'}
+s=Presence.state(f.o)
+assert(s.kind=='match race searching' and say(s.details)==w.lobby.mode.race and s.state==nil and s.party_max==0)
+f.match,f.round=nil,nil
 
 -- Online: "Online" and the region, no party; a Coop group stays on Steam (D3).
 local map,region
@@ -86,6 +108,12 @@ assert(s.group=='109775241234567890' and s.party_max==0)
 f.realm.joined=false
 assert(Presence.state(f.o).kind=='coop')
 f.online,f.realm=false,nil
+
+-- A solo Survival Protocol run.
+f.mode,f.host,f.sp='none',nil,true
+s=Presence.state(f.o)
+assert(s.kind=='sp' and say(s.details)==w.modules['online.modes.sp'] and s.state==nil and s.party_max==0)
+f.sp,f.mode,f.host=false,'host',{id='1'}
 
 -- Settings off.
 f.settings.steam_presence,f.settings.discord_presence,f.settings.presence_join=false,'off',false
@@ -141,6 +169,9 @@ assert(reads==2)
 f.settings.ui_language='english'
 q.tick()
 assert(reads==3)
+f.now=f.now+60 -- SB's own language is read again once a minute.
+q.tick()
+assert(reads==4)
 
 -- No line break gets into a value.
 local broken=Presence.text({steam=true,discord=true,join=false,group='0',size=0,details='presence.solo',
@@ -152,6 +183,12 @@ local Cmd=require('online.presence.commands')
 local ok,line=Cmd.new({presence=p}).presence()
 assert(ok and line=='presence: Steam on, group shown (size 4), Join Game on (no follow token yet); Discord '
     ..w.presence.coop..' / '..w.presence.hosting..' (4 of 4)',line)
+local g=fake() -- Nothing on Steam: no group, no Join Game.
+g.settings.steam_presence,g.mode,g.host,g.crowd,g.lobby=false,'host',{id='1'},1,'5'
+local gp=Presence.new(g.o)
+gp.tick()
+ok,line=Cmd.new({presence=gp}).presence()
+assert(line:find('^presence: Steam off, group none, Join Game off; Discord '),line)
 ok,line=Cmd.new({}).presence('status')
 assert(ok and line=='presence: off (no Steam link)')
 ok,line=Cmd.new({presence=p}).presence('nope')

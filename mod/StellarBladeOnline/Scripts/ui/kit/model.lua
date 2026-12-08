@@ -28,6 +28,9 @@ local function none(c) return c.mode=='none' end
 -- The rows that need the game world: the SBO menu closes before it runs them (ui/kit/menu.lua's away). The pause
 -- menu's Online page keeps its own shorter list (ui/kit/online_page.lua's AWAY): it hosts and invites in place.
 M.AWAY={host=true,invite=true,find=true,join_code=true,chat=true,guide=true}
+-- The settings a player may still change in Online (the owner's decision of 2026-12-08): what her Steam and Discord
+-- friends see of her (online/presence/). The menu writes them there; the Online page shows their rows.
+M.ONLINE_OPEN={steam_presence=true,discord_presence=true,presence_join=true}
 M.MAIN={
     {head='session'},
     {id='host',show=none},

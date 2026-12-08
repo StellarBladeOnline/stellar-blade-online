@@ -2924,7 +2924,8 @@ int main() {
     w.tick();
     std::string s = w.status();
     assert(F.invites == 0 && saw("hosting lobby 109775241346428561, join code CCS-CBMH"));
-    assert(s.find("\nlink=host lobby=109775241346428561\ncode=CCS-CBMH refused=0\n") != std::string::npos);
+    assert(s.find("\nlink=host lobby=109775241346428561 who=invitation\ncode=CCS-CBMH refused=0\n") !=
+           std::string::npos);
     assert(noticed(s, "Hosting. Your join code is CCS-CBMH.") && F.data[kCodeLobby][kLobbyKey] == lobby_tag(kBuild));
     w.tick("copy");
     assert(w.link.take_copy() == "CCS-CBMH" && w.link.take_copy().empty());

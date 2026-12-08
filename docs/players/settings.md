@@ -344,9 +344,9 @@ presence_join=on
 | `fishing` | `on` or `off`: the [fishing tournament](../online/modes/fishing.md), a mode of Coop sessions. On, you fish in each tournament the host of your Coop session starts with `sbo fish start`. Off refuses your own start as the host. A guest with it off sits out each tournament, with a notice. Settings tab, Modes, Fishing tournament; read at each start | `on` |
 | `race_match` | `on` or `off`: [Doro races in matches](../online/modes/race.md#races-in-a-match) of the SBO lobby. On, you race each round of a race lobby you are in. Off locks the lobby menu's Doro race row. You then sit out its rounds, with a notice. Settings tab, Modes, Doro race; read at each round's start. Doro races in a Coop session do not read it | `on` |
 | `photohunt` | `on` or `off`: the [photo hunt](../online/modes/photohunt.md), a mode of Coop sessions. On, you photograph the targets of each photo hunt the host of your Coop session starts with `sbo photohunt start`. Off refuses your own start as the host. A guest with it off sits out each round, with a notice. Settings tab, Modes, Photo hunt; read at each start | `on` |
-| `steam_presence` | `on` or `off`: [presence](../online/presence.md) on Steam. On, your Steam friends see you grouped with the players of the Coop session you host, while it is Public or Friends only. Settings tab, Presence, Steam presence; it applies at once, in Online too | `on` |
-| `discord_presence` | `on` or `off`: [presence](../online/presence.md) on Discord: the mode you play, the player count and the time played, in your language, when Discord runs on this PC. Settings tab, Presence, Discord presence; it applies at once, in Online too | `on` |
-| `presence_join` | `on` or `off`: Join Game for your Steam friends while you play Online. Settings tab, Presence, Join from Steam (Online); it applies at once, in Online too | `on` |
+| `steam_presence` | `on` or `off`: [presence](../online/presence.md) on Steam. On, your Steam friends see you grouped with the players of the Coop session you host, while it is Public or Friends only. Settings tab, Session, Steam presence (in Online, the pause menu's Online page, Session); it applies at once | `on` |
+| `discord_presence` | `on` or `off`: [presence](../online/presence.md) on Discord: the mode you play, the player count and the time played, in your language, when Discord runs on this PC. Settings tab, Session, Discord presence (in Online, the pause menu's Online page, Session); it applies at once | `on` |
+| `presence_join` | `on` or `off`: Join Game for your Steam friends while you play Online. Settings tab, Session, Join from Steam (Online) (in Online, the pause menu's Online page, Session); it applies at once | `on` |
 
 Rules:
 
@@ -474,6 +474,7 @@ Everything the mod writes stays in `Mods/StellarBladeOnline/`, apart from the sa
 | --- | --- | --- |
 | `sbo-settings.txt` | Lua, once, then the SBO menu | Your settings (see above) |
 | `sbo-settings.old.txt` | Lua, at the menu's first change since the mod loaded | `sbo-settings.txt` as it was before that change |
+| `sbo-presence.txt` | Lua, every 250 ms when it changes, else every 5 s | What your Steam and Discord friends are shown now, for the native part ([Presence](../online/presence.md#how-it-works)) |
 | `sbo-guide.txt` | Lua, on the guide's Don't show again or a close on its last page | One line. While it exists, the [guide](interface.md#guide) does not open by itself |
 | `sbo-records.txt` | Lua, after a challenge or Night Operation success that beats the best kept or a Doro race finish in a match that beats your best time on its track | Your best runs, one `best_<name>=<score> <seconds>` line each (see [online/modes/challenges.md](../online/modes/challenges.md#best-runs-sbo-recordstxt)). Your best race times, one `best_race_<sum>=<ms> <track>` line each (see [Best times](../online/modes/race.md#best-times)). Written to `sbo-records.txt.tmp` first, then renamed |
 | `sbo-blocked.txt` | native, after `sbo remove`, `sbo block` or `sbo unblock` | Your [block list](playing-with-a-friend.md#block-list): two comment lines, then a salted hash of each blocked SteamID, one a line |

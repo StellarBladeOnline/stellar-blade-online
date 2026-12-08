@@ -7,11 +7,13 @@
 -- drops a state 15 s old). The native part turns it into Steam rich presence keys and a Discord activity.
 -- What shows (the owner's decisions of 2026-12-08, D3, D4, D9, D10):
 -- - Online (the realm joined): Discord "Online" and the region's name. Steam keeps a Coop group if there is one.
--- - A match lobby: Discord the mode's name, in the lobby or in a match, (n of the limit). No Steam group: only the
---   players who came together may be grouped (D4), which nothing records yet.
+-- - Matchmaking: Discord the mode's name; while searching nothing more, then in the lobby or in a match, (n of the
+--   limit), the clock restarting at each round. No Steam group: only the players who came together may be grouped
+--   (D4), which nothing records yet.
 -- - A Coop session: Discord "Coop" or the mode it runs (Night Operation, Fishing tournament, Photo hunt, Survival
---   Protocol), Hosting or Guest, (n of max). The host's Steam group while her session is Public or Friends only.
--- - Solo: Discord "Solo".
+--   Protocol), Hosting or Guest, (n of max). The host's Steam group while her lobby is Public or Friends only, as
+--   the link line's who= says. An Invitation or Private one: "Private session", no group, no count.
+-- - A solo Survival Protocol run: Discord "Survival Protocol". Else solo: Discord "Solo".
 -- Texts in the player's language (words().presence). No player name, no lobby id, no join code: the native part makes
 -- the group and the party id from the lobby id with a hash (keys.h).
 -- o: {link=M.link, settings=main.lua's (changed in place: switches are booleans), words=function() -> the text table
@@ -40,14 +42,16 @@ function Presence.state(o)
     local mode=link and link.mode()
     local match=link and link.match()
     local coop=link and (mode=='host' or mode=='guest') and link.host() or nil
-    -- Only the host knows her lobby's type: her who_can_join. A guest's own setting says nothing of the host's lobby.
-    local private=mode=='host' and (s.who_can_join=='invitation' or s.who_can_join=='closed')
+    -- The type our hosted Coop lobby was made with (the link line's who=), never the who_can_join setting: that one
+    -- counts at the next host. sbo host <word> also takes another word. nil as a guest or with an older DLL.
+    local who=mode=='host' and link.who and link.who() or nil
+    local private=who=='invitation' or who=='closed'
     if coop then
         local players=link.crowd()+1
         local max=math.tointeger(tonumber(coop.max or (mode=='host' and s.max_players) or '')) or players
         out.party,out.party_max=players,math.max(players,max)
         -- shortcut: a guest shows no Steam group, until the native link reports the lobby type to guests.
-        if mode=='host' and not private then out.group,out.size=link.lobby() or '0',players end
+        if who=='public' or who=='friends' then out.group,out.size=link.lobby() or '0',players end
         if private then out.party,out.party_max=0,0 end
     end
     local realm=o.realm and o.realm()
@@ -55,8 +59,12 @@ function Presence.state(o)
         out.kind,out.details,out.state='online','presence.online','place.'..tostring(realm.region)
         out.party,out.party_max=0,0
     elseif match then
-        out.kind,out.details='match '..tostring(match.mode),'mode.'..tostring(match.mode)
-        out.state=match.state=='playing' and 'presence.match' or 'presence.lobby'
+        -- The clock counts the search, the lobby, then each round from its start.
+        local round=match.state=='playing' and link.round and link.round()
+        out.kind='match '..tostring(match.mode)..' '..(match.state=='searching' and 'searching'
+            or match.state=='playing' and 'round '..tostring(round and round.n or '') or 'lobby')
+        out.details='mode.'..tostring(match.mode)
+        out.state=match.state=='playing' and 'presence.match' or match.state~='searching' and 'presence.lobby' or nil
         out.party,out.party_max=match.members or 0,match.limit or 0
     elseif coop then
         local round=function(f) local r=f and f(); return r and r.phase=='play' end
@@ -64,8 +72,12 @@ function Presence.state(o)
             or round(o.photohunt) and 'online.modes.photohunt' or o.sp() and 'online.modes.sp' or nil
         out.kind=sub and 'coop '..sub or 'coop'
         out.details=sub and 'module.'..sub or 'presence.coop'
-        out.state=private and 'presence.private' or sub and 'presence.coop'
-            or (mode=='host' and 'presence.hosting' or 'presence.guest')
+        if private then out.state='presence.private'
+        elseif sub=='online.modes.sp' then out.state=nil -- Survival Protocol: its name alone, as in a solo run.
+        elseif sub then out.state='presence.coop'
+        else out.state=mode=='host' and 'presence.hosting' or 'presence.guest' end
+    elseif o.sp() then -- A solo Survival Protocol run.
+        out.kind,out.details='sp','module.online.modes.sp'
     else
         out.kind,out.details='solo','presence.solo'
     end
@@ -97,12 +109,13 @@ end
 function Presence.new(o)
     local self={}
     local written,at,kind,since,session=nil,nil,nil,0,nil
-    -- The last tick's state and the key that decides a new text: the state's fields and the menu language setting.
+    -- The last tick's state and the key that decides a new text: the state's fields, the menu language setting and the
+    -- minute.
     local last,said,text
     local function key(t)
         return table.concat({t.kind,tostring(t.steam),tostring(t.discord),tostring(t.join),t.group,t.size,
             tostring(t.details),tostring(t.state),t.party,t.party_max,tostring(o.settings and o.settings.ui_language),
-            since},'|')
+            since,o.clock()//60},'|') -- The minute: SB's own language (ui_language=game) is read again once a minute.
     end
     function self.tick()
         local t=Presence.state(o)
@@ -130,7 +143,8 @@ function Presence.new(o)
         local discord=t.discord and (tostring(details or '')..(state and ' / '..state or '')
             ..(t.party_max>0 and string.format(' (%d of %d)',t.party,t.party_max) or '')) or 'off'
         return string.format('presence: Steam %s, group %s, Join Game %s; Discord %s',t.steam and 'on' or 'off',
-            t.group~='0' and 'shown (size '..t.size..')' or 'none',t.join and 'on (no follow token yet)' or 'off',
+            t.steam and t.group~='0' and 'shown (size '..t.size..')' or 'none',
+            t.steam and t.join and 'on (no follow token yet)' or 'off',
             discord)
     end
     return self

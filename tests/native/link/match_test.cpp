@@ -188,10 +188,10 @@ int main() {
     m[0].member_update(ChatUpdate{m[0].lobby(), kFriend, kFriend, 0x4});
     m[0].member_update(ChatUpdate{777, kFriend, kFriend, 0x2});
     assert(saw("P1: lobby update: P2 disconnected") && !saw("P1: lobby update: P2 left"));
-    // Our name on its own line after the first; a coop lobby's link= line names no owner.
+    // Our name on its own line after the first; a coop lobby's link= line names no owner, only its type (who=).
     assert(m[0].status(Counters{1, 2, 3, 4})
                .find(" cb333=1 cb505=2 cb506=3 cb1251=4\nme=Me\nblocked=0\nlink=host lobby=" +
-                     std::to_string(m[0].lobby()) + "\n") != std::string::npos);
+                     std::to_string(m[0].lobby()) + " who=friends\n") != std::string::npos);
     assert(m.status(1).find("\nme=Me\nblocked=0\nlink=guest lobby=" + std::to_string(m[0].lobby()) + "\n") !=
            std::string::npos);
     // The mute works in a coop lobby too.

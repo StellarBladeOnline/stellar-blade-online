@@ -77,15 +77,22 @@ got=ids(page.categories(hosting()))
 assert(got=='session players world combat modes controls display others photo saves help',got)
 assert(O.OPEN_MENU==nil,'No Open the SBO menu row')
 assert(ids(page.categories(hosting({mode='guest'})))==got,'A guest sees the same categories')
--- online_play_only: in Online only the session and its players, with no setting row (Who can join, Players, ...).
+-- online_play_only: in Online only the session and its players, with no setting row (Who can join, Players, ...)
+-- but the presence ones (the owner's decision of 2026-12-08: a player turns her presence off at any time).
 got=ids(page.categories(hosting({online=true})))
 assert(got=='session players',got)
+local presence={}
 for _,cat in ipairs(page.categories(hosting({online=true}))) do
     for _,sec in ipairs(cat.sections) do
         assert(sec.id~='hosting','No hosting section in Online')
-        for _,row in ipairs(sec.rows) do assert(not row.key,'A setting row in Online: '..tostring(row.key)) end
+        for _,row in ipairs(sec.rows) do
+            assert(not row.key or Model.ONLINE_OPEN[row.key],'A setting row in Online: '..tostring(row.key))
+            if row.key then presence[#presence+1]=sec.id..':'..row.key end
+        end
     end
 end
+assert(table.concat(presence,' ')=='presence:steam_presence presence:discord_presence presence:presence_join',
+    table.concat(presence,' '))
 assert(ids(page.categories(SOLO))=='session world combat modes controls display others photo saves help')
 
 -- Each category's sections and rows with every row shown.
@@ -108,12 +115,14 @@ local RULES={
         ..'|rules:aggro boss_finish kill_credit hit_reactions stagger_resist revive spectate)',
     'modes(modes:scoreattack fishing race_match photohunt)',
 }
-local want={'session(play:host find join_code|hosting:who_can_join friends_ask max_players|presence:steam_presence discord_presence presence_join)'}
+local want={'session(play:host find join_code|hosting:who_can_join friends_ask max_players'
+        ..'|presence:steam_presence discord_presence presence_join)'}
 for _,line in ipairs(RULES) do want[#want+1]=line end
 for _,line in ipairs(BOTH) do want[#want+1]=line end
 same(dump(page.categories(SOLO)),want,'solo')
 want={
-    'session(current:invite copy chat leave|hosting:who_can_join friends_ask max_players|presence:steam_presence discord_presence presence_join)',
+    'session(current:invite copy chat leave|hosting:who_can_join friends_ask max_players'
+        ..'|presence:steam_presence discord_presence presence_join)',
     'players(members:mute:7 mute:8 remove)',
 }
 for _,line in ipairs(RULES) do want[#want+1]=line end
@@ -171,16 +180,20 @@ assert(find(page.categories(hosting({stranger=NIL})),'players','members')=='mute
 
 -- Empty sections drop; a category with no section left drops too.
 assert(dump(page.categories(SOLO))[1]
-    =='session(play:host find join_code|hosting:who_can_join friends_ask max_players|presence:steam_presence discord_presence presence_join)',
+    =='session(play:host find join_code|hosting:who_can_join friends_ask max_players'
+        ..'|presence:steam_presence discord_presence presence_join)',
     'Solo with no chat box: no current section')
 assert(dump(page.categories({mode='none',chat=true,values=VALUES}))[1]
-    =='session(play:host find join_code|current:chat|hosting:who_can_join friends_ask max_players|presence:steam_presence discord_presence presence_join)',
+    =='session(play:host find join_code|current:chat|hosting:who_can_join friends_ask max_players'
+        ..'|presence:steam_presence discord_presence presence_join)',
     'The loopback or the SBO lobby chats with no session')
 assert(dump(page.categories({values=VALUES}))[1]
-    =='session(hosting:who_can_join friends_ask max_players|presence:steam_presence discord_presence presence_join)',
+    =='session(hosting:who_can_join friends_ask max_players'
+        ..'|presence:steam_presence discord_presence presence_join)',
     'Before Steam: no play section')
 assert(dump(page.categories({mode='guest',chat=true,values=VALUES,pages=PAGES}))[1]
-    =='session(current:chat leave|hosting:who_can_join friends_ask max_players|presence:steam_presence discord_presence presence_join)','A guest')
+    =='session(current:chat leave|hosting:who_can_join friends_ask max_players'
+        ..'|presence:steam_presence discord_presence presence_join)','A guest')
 local lone=page.categories({mode='guest',values=VALUES,pages=PAGES,members={}})
 assert(ids(lone)=='session world combat modes controls display others photo saves help',
     'No other player and no stranger: no players category')

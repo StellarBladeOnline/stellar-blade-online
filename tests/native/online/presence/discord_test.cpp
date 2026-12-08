@@ -51,6 +51,11 @@ int main() {
   assert(a.find("109775241234567890") == std::string::npos); // No lobby id in the party.
   assert(set_activity(42, a, 7) == "{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":42,\"activity\":" + a +
                                        "},\"nonce\":\"7\"}");
+  State guest = s; // A guest or a match: a player count with no group, so a party with no id.
+  guest.group = 0, guest.party = 5, guest.party_max = 8;
+  assert(activity(guest).find(",\"party\":{\"size\":[5,8]}}") != std::string::npos);
+  guest.party_max = 0; // A private session: no count.
+  assert(activity(guest).find("party") == std::string::npos);
   assert(set_activity(42, "", 8) == "{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":42},\"nonce\":\"8\"}");
 
   assert(ready(R"({"cmd":"DISPATCH","data":{"v":1,"user":{"id":"1","username":"x"}},"evt":"READY","nonce":null})"));
@@ -58,6 +63,11 @@ int main() {
   assert(answer_to(R"({"cmd":"SET_ACTIVITY","data":{},"evt":null,"nonce":"7"})", 7));
   assert(!answer_to(R"({"cmd":"SET_ACTIVITY","nonce":"8"})", 7) && !answer_to(R"({"cmd":"DISPATCH","nonce":"7"})", 7));
   assert(error(R"({"cmd":"SET_ACTIVITY","evt":"ERROR","nonce":"7"})"));
+  // A name a player chose never stands for the top-level member: "evt" as a username, a nested "cmd".
+  assert(ready(R"({"cmd":"DISPATCH","data":{"user":{"username":"evt","global_name":"cmd"}},"evt":"READY"})"));
+  assert(!ready(R"({"cmd":"DISPATCH","data":{"evt":"READY"},"evt":"ERROR"})"));
+  assert(!ready(R"({"cmd":"DISPATCH","data":{"user":{"username":"a\"evt\":\"READY"}}})"));
+  assert(!answer_to(R"({"cmd":"SET_ACTIVITY","data":{"nonce":"7"},"nonce":"8"})", 7));
 
   Pace p;
   assert(p.may_send(0));
