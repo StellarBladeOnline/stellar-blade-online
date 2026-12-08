@@ -27,7 +27,7 @@ local function busy_of(M)
     if M.wear.worn() then return 'wear',"a sbo wear suit is on: sbo wear off suit gives the game's back" end
 end
 return {
-uses={'eve','fight.gunmode','online.modes.race'},
+uses={'characters','eve','fight.gunmode','online.modes.race'},
 exports={'closet','closet_thumbs','closet_colour','closet_shape','closet_packs','closet_options',
     'closet_presets','closet_open','closet_equip',
     -- The closet's own DLL entry points (closet/native.lua).
@@ -178,7 +178,10 @@ local comrade_worlds={}
 local studio=Studio.new({pass=closet_pass,stores=comrade_stores,log=log,
     fits=require('closet.fits'),packs=function() M.closet_packs.once() end,toggles=options.toggles,options=options,
     colour=colour,colours=comrade_colours,shape=shape,parts=true,read_parts=read_parts,
-    sb_mesh=function(kind,mesh) local w=comrade_worlds[kind]; if w then w.learn(mesh) end end})
+    sb_mesh=function(kind,mesh) local w=comrade_worlds[kind]; if w then w.learn(mesh) end end,
+    -- characters' follower on SB's menu stage while a worn row shows there (its fit mode), else nil: an off
+    -- characters module's stub answers nil, so the closet dresses Mesh_Body as before.
+    stage_body=function(a) return M.character_stage_body(a) end})
 -- Lily, Adam and the Drone in the world (closet/comrade_world.lua): each one's closet choice and own palette on
 -- the world comrade's body, ticked after the world tint, stopped at sbo off. Never on EVE: the player is never a
 -- candidate. The comrades that search in one pass share one walk. Adam and the Drone keep the costumes learnt off the

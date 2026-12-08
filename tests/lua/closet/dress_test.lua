@@ -334,6 +334,45 @@ local tests = {
             eq(studio.MeshBody.SkeletalMesh.path, OWN, 'off gives the studio body its mesh back')
         end)
     end,
+    -- leave_others(eve) (the studio's dress under characters' fit mode): while it answers true, off gives the body its
+    -- own mesh back only while it still wears the look's mesh; a mesh another writer put on since stays, every section
+    -- of it shown. While it answers false (no row worn) or is not given, off gives her own back.
+    off_leaves_another_writers_mesh_with_leave_others = function()
+        with_packs(function(w)
+            for _, leave in ipairs({true, false, 'none'}) do
+                local studio = studio_of(w)
+                local asked
+                local d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, clock = function() return w.now end,
+                    her = function() return studio end, body = function(a) return a.MeshBody end, watch = false,
+                    packs = function() end,
+                    leave_others = leave ~= 'none' and function(a) asked = a; return leave end or nil})
+                local kept = leave == true
+                assert(d.wear({{fit = 'p.suit'}}))
+                studio.MeshBody:SetSkeletalMesh(w.assets[OM]) -- Another writer.
+                studio.MeshBody.hidden = {['0:1'] = true, ['1:1'] = true} -- A section the look hid on both LODs.
+                assert(d.off())
+                eq(studio.MeshBody.SkeletalMesh.path, kept and OM or OWN, 'leave_others=' .. tostring(leave))
+                eq(next(studio.MeshBody.hidden), nil, 'every section shown')
+                if leave ~= 'none' then eq(asked, studio, 'asked with the studio') end
+                assert(d.wear({{fit = 'p.suit'}}))
+                assert(d.off())
+                eq(studio.MeshBody.SkeletalMesh.path, kept and OM or OWN, 'still the look: its own back')
+            end
+        end)
+    end,
+    -- The same rule when a head-only look follows a body look.
+    a_head_only_look_leaves_another_writers_mesh_with_leave_others = function()
+        with_head(function(w, h)
+            local studio = studio_of(w)
+            local d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, clock = function() return w.now end,
+                her = function() return studio end, body = function(a) return a.MeshBody end, watch = false,
+                packs = function() end, head = h, leave_others = function() return true end})
+            assert(d.wear({{fit = 'p.suit'}}))
+            studio.MeshBody:SetSkeletalMesh(w.assets[OM]) -- Another writer.
+            assert(d.wear(HAIR_ONLY))
+            eq(studio.MeshBody.SkeletalMesh.path, OM, "another writer's mesh stays")
+        end)
+    end,
     -- Review of 3316d707: a wear over Dress.SLOW logs its phases in order; a fast one logs nothing.
     a_slow_wear_logs_its_phases = function()
         local w = world()

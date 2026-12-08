@@ -843,6 +843,9 @@ local tests = {
         eq(given.dress.world, given.worlds.lily.world, ": the dress's restore waits for a world too")
         given.studio.sb_mesh('adam', '/Game/A/Adam.Adam') given.studio.sb_mesh('eve', '/Game/E/E.E')
         eq(given.learnt, 'adam=/Game/A/Adam.Adam ', "the studio's costume reaches the world Adam only")
+        -- characters' follower on the menu stage (M.character_stage_body) is the studio's body while it answers.
+        M.character_stage_body = function(a) return a == 'studio' and 'follower' or nil end
+        eq(given.studio.stage_body('studio'), 'follower') eq(given.studio.stage_body('other'), nil)
         -- Each comrade (closet/equip/comrades.lua) has a palette of its own on the studio: never EVE's, never another's.
         local seen = {[given.world_tint.colour] = true}
         for _, k in ipairs({'lily', 'adam', 'drone'}) do
