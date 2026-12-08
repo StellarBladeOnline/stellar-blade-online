@@ -529,7 +529,7 @@ return {
             -- (plural, one) and the grid's title.
             -- EVE's own eyes' row on the Head page (no name of SB's).
             own_eyes="Yeux d'EVE",
-            body_tag='%s · corps %s',nothing_fits='Rien ne va sur ce corps',nothing_fits_on='%s : %s',
+            body_tag='%s · corps %s',nothing_fits='Rien ne va sur ce corps',nothing_fits_on='%s : %s',base_first='Choisis d\'abord un corps de base. Les autres parties s\'ouvrent une fois qu\'il est porté',
             hidden='%d pièces masquées',
             hidden_one='1 pièce masquée',grid_title='Mix and Match',
             no_base='Aucun corps de base',

@@ -456,7 +456,7 @@ return {
             -- (plural, one) and the grid's title.
             -- EVE's own eyes' row on the Head page (no name of SB's).
             own_eyes="EVE의 눈",
-            body_tag='%s · %s 몸',nothing_fits='이 몸에 맞는 것이 없습니다',nothing_fits_on='%s: %s',
+            body_tag='%s · %s 몸',nothing_fits='이 몸에 맞는 것이 없습니다',nothing_fits_on='%s: %s',base_first='먼저 기본 몸을 고르세요. 하나를 착용하면 다른 부위가 열립니다',
             hidden='파츠 %d개 숨김',
             hidden_one='파츠 1개 숨김',grid_title='Mix and Match',
             no_base='기본 몸 없음',

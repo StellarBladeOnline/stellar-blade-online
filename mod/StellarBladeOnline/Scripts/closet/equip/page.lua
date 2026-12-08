@@ -1688,18 +1688,23 @@ function EquipPage.new(o)
     -- The grid's title copy: the focused region's name (with 'Nothing fits this body' on an empty one), else the
     -- grid's own title. Read every tick: the text is made again only when the tile, its empty state or the language
     -- changed (pace.title_id, pace.title_empty, pace.title_words; pace.titled false: made at the next call).
+    -- Schizo 8 Dec 2026: with no base body worn the grid says to pick one first (the other tiles stay greyed until
+    -- then), on Base Body, an empty tile and no tile.
     function pace.grid_title(id)
         if not buttons.title then return end
         local empty=false
         for _,g in ipairs(id and pm.grid() or EMPTY) do if g.id==id then empty=g.empty end end
+        local first=not model.worn(worn(),'BaseBody') and (id==nil or id=='base' or empty)
         local t=o.words and o.words() or EMPTY
-        if pace.titled and pace.title_id==id and pace.title_empty==empty and pace.title_words==t then return end
-        pace.titled,pace.title_id,pace.title_empty,pace.title_words=true,id,empty,t
+        if pace.titled and pace.title_id==id and pace.title_empty==empty and pace.title_first==first
+            and pace.title_words==t then return end
+        pace.titled,pace.title_id,pace.title_empty,pace.title_first,pace.title_words=true,id,empty,first,t
         local closet=t.closet or {}
         local eq=closet.equip or {}
         local name=id and closet.tabs and closet.tabs[id]
         local text=name or eq.grid_title
-        if name and empty then text=(eq.nothing_fits_on or '%s: %s'):format(name,eq.nothing_fits) end
+        if first and eq.base_first then text=(eq.nothing_fits_on or '%s: %s'):format(text,eq.base_first)
+        elseif name and empty then text=(eq.nothing_fits_on or '%s: %s'):format(name,eq.nothing_fits) end
         buttons.title(text)
     end
     -- Select on the grid's tile id: its region's list in SB's list frame (drawn open as SB's list open does). An empty

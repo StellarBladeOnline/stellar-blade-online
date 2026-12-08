@@ -481,7 +481,7 @@ return {
             -- (plural, one) and the grid's title.
             -- EVE's own eyes' row on the Head page (no name of SB's).
             own_eyes="ดวงตาของ EVE",
-            body_tag='%s · ร่างกาย %s',nothing_fits='ไม่มีอะไรเข้ากับร่างกายนี้',nothing_fits_on='%s: %s',
+            body_tag='%s · ร่างกาย %s',nothing_fits='ไม่มีอะไรเข้ากับร่างกายนี้',nothing_fits_on='%s: %s',base_first='เลือกร่างฐานก่อน ส่วนอื่นจะเปิดเมื่อสวมร่างฐานแล้ว',
             hidden='ซ่อน %d ชิ้น',
             hidden_one='ซ่อน 1 ชิ้น',grid_title='Mix and Match',
             no_base='ไม่มีร่างกายพื้นฐาน',

@@ -524,7 +524,7 @@ return {
             -- (plural, one) and the grid's title.
             -- EVE's own eyes' row on the Head page (no name of SB's).
             own_eyes="EVEn silmät",
-            body_tag='%s · %s-vartalo',nothing_fits='Mikään ei sovi tälle vartalolle',nothing_fits_on='%s: %s',
+            body_tag='%s · %s-vartalo',nothing_fits='Mikään ei sovi tälle vartalolle',nothing_fits_on='%s: %s',base_first='Valitse ensin perusvartalo. Muut osat avautuvat, kun sellainen on päällä',
             hidden='%d osaa piilotettu',
             hidden_one='1 osa piilotettu',grid_title='Mix and Match',
             no_base='Ei perusvartaloa',
