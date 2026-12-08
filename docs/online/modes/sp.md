@@ -725,6 +725,7 @@ come 10 s after the start: every 8 s, at most 4 times. After the 4th try it pick
 - A wave body with the pool flag or SP's retired mark counts as alive while it is shown inside the arena.
 - After a re-pick the old boss's main class still counts as the boss. The boss that comes first is the boss. A second
   boss body of another class while the first one lives is moved out, hidden and loses its collision (`BOSS DOUBLE`).
+  It is taken out of its batch before the batch is counted. A double alone moves no wave counter and shows no splash.
   A second body of the same class (the Royal Guard Pair) and the escorts are left alone.
 - `EBEHAV` counts bodies the game pooled apart from bodies SP retired. `LIMBO DIAG exit` says which flag hid a body
   and adds `alive` and `hidden`.

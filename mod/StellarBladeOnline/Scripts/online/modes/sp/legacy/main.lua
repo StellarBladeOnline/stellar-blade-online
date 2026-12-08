@@ -2183,6 +2183,16 @@ function rlBossDouble(c, B)
         moved and "moved out" or "the move failed"))
     return true
 end
+-- (sp-coop-fixes) handleBatch takes a batch's second boss bodies out before it counts the batch: a double alone leaves
+-- an empty batch, so it moves no wave counter, shows no splash and joins no wave list. Gives the bodies that stay.
+function rlDropBossDoubles(fresh)
+    if not rlBoss then return fresh end
+    local keep = {}
+    for _, c in ipairs(fresh) do
+        if not (bossDef(c) == rlBoss.def and rlBossDouble(c, rlBoss.def)) then keep[#keep + 1] = c end
+    end
+    return keep
+end
 -- (sp-coop-fixes) a live body taken out of play as BOSS LEFT OVER does it: moved out, hidden, no collision and marked
 -- retired, so the wave counts and the arena check skip it. rlRetireBody refuses a live body during a run.
 -- Gives true when the move out worked. rlEnemyMoveBlocked lets both park tags move a boss body.
@@ -4794,6 +4804,7 @@ local function handleBatch()
     end
     -- (lua280 B1-c2) one line per batch in release: the constructed / re-used split is what the count rules below decide on
     if #fresh > 0 then log(string.format("BATCH at wave %d: %d constructed, %d counted new, %d re-used (%.1f s after the last count)", wave, #mobs, nNew, #fresh - nNew, os.clock() - (rlWaveCountedAt or rlLastWaveAt or os.clock()))) end
+    fresh = rlDropBossDoubles(fresh)                             -- (sp-coop-fixes, match 12-07) never two bosses at once
     if #fresh == 0 then return end
     -- (lua229, waves 18-20 "hairy" on Hard) which spawn rows does each late-run batch carry?
     -- (lua282, handoff §3.1: why does every Hard body report EventSpawnId 0? the rows DO carry ids) BATCHIDS from wave 1 and once
@@ -5054,10 +5065,7 @@ local function handleBatch()
             if not boss or (boss.bad and not bad) or ((not boss.bad == not bad) and prim and not boss.prim) then boss = { actor = c, def = B, bad = bad, prim = prim } end
         end
     end
-    -- (sp-coop-fixes, match 12-07) never two bosses at once: a second boss of another class while THE boss lives is taken out
-    local double = boss and rlBoss and rlBoss.def == boss.def and rlBossDouble(boss.actor, boss.def)
-    if double then
-    elseif boss then
+    if boss then
         startBossWatch(0)
         if wave ~= boss.def.wave and wave > 1 then
             log(string.format("wave count corrected %d -> %d (boss wave)", wave, boss.def.wave)); wave = boss.def.wave
