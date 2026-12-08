@@ -287,8 +287,9 @@ realm_bodies slots=<n> drawn=<n> full=<n> simple=<n> audible=<n> plays=<n> skipp
              rb_fx=<indexes>
 ```
 
-`realm_acts` shows while the probe runs. `realm_outfit` shows once her outfit was read. `realm_bodies` shows while a
-body is drawn or an asset is asked.
+`realm_acts` shows while the probe runs. `realm_outfit` shows once her outfit was read. Each `realm on` publishes it
+again with a new `gen` once two reads agree, also when the outfit did not change. `realm_bodies` shows while a body is
+drawn or an asset is asked.
 
 | Field | Counts |
 | --- | --- |
