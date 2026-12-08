@@ -161,9 +161,10 @@ public:
   void set(bool on, bool hosting, bool probing = false, bool pvp = false);
   bool pvp() const { return pvp_; } // Any thread: the last set() asked a PvP session (false once off).
   // Any thread, the worker at each start of a session: on for a session of the shared fight (sbo fight on), off for
-  // the other modes. While that session runs, slow() stops SB's global slow motion each frame it starts, outside a
-  // theater, so one player's perfect dodge never slows the enemies both games share. With no such session nothing is
-  // stopped: each game keeps its own slow motion.
+  // the other modes. While that session runs and at least one enemy is linked between the two games (the host's list
+  // once her side is on, the guest's pairs), slow() stops SB's global slow motion each frame it starts, outside a
+  // theater, so one player's perfect dodge never slows the enemies both games share. With no such session, or none
+  // linked (Coop on different maps, no enemy around), nothing is stopped: each game keeps its own slow motion.
   void no_slow(bool on) { no_slow_ = on; }
   // The game thread, right after arm, under its own guard (fight_game.inc's guarded_slow): end_slow once when this
   // frame's arm passed its latch, net-mode and pause returns. A fault in it never latches the shared fight.
@@ -291,8 +292,8 @@ private:
 
   // SB holds a pause tag (kPauseAt); none before the singleton is made. Unreadable or implausible: latched, and true.
   template <class Game> bool paused(Game &g);
-  // The game thread, from slow(): with no_slow on, SB's global slow motion stopped by SB's own call when it runs and
-  // no theater plays (story::kManagerAt's current theater, push_game.inc's rule). Nothing without a world or an owner.
+  // The game thread, from slow(): with no_slow on and an enemy linked at the last turn (shared_), SB's global slow
+  // motion stopped by SB's own call when it runs and no theater plays (story::kManagerAt's current theater, push_game.inc's rule). Nothing without a world or an owner.
   // Plain reads, never get(): an unreadable one is the slow-motion stop's fault, never the shared fight's latch.
   template <class Game> void end_slow(Game &g);
 
@@ -772,7 +773,8 @@ private:
   // FUN_141bfa740 reads them. 0 with no row; a read that fails counts 0 and never latches.
   template <class Game> int32_t cap_of(Game &g, uint64_t fsb, int32_t skill);
 
-  // The pair table to the game thread (none once off or latched), and what it says back, for the next turn.
+  // The pair table to the game thread (none once off or latched), and what it says back, for the next turn. Also
+  // shared_ for slow(): an enemy linked at this turn.
   template <class Game> void publish(Game &g, uint64_t now);
 
   uint64_t base_ = 0;
@@ -784,6 +786,8 @@ private:
   std::atomic<bool> same_spawns_{false}, filter_{false};
   std::atomic<bool> pvp_{false};
   std::atomic<bool> no_slow_{false};
+  // publish()'s, each turn: an enemy linked between the two games (Snapshot::hosted or paired); set() clears it.
+  std::atomic<bool> shared_{false};
   std::atomic<uint64_t> slow_stopped_{0};
   std::atomic<uint64_t> pvp_peer_{0};
   std::atomic<uint8_t> extra_{0}; // enemy_extra.
