@@ -3644,7 +3644,7 @@ end
 -- flag +0x3040 and other fields and overwrites SetActorHiddenInGame; it has 12 call sites. So rlHideTick hides each
 -- registered body again every frame until rlHideReveal. Safety: a body not placed TIMEOUT_S after it was registered (or
 -- after its reveal was due) is shown where it stands and logged. The wave-1 starter is held hidden while no wave is
--- counted (HOLD_S at most). The registry is emptied at a map load, a run reset, the run's end and sbo off.
+-- counted (HOLD_S at most), except for a guest held by a running Coop run (rlJoinHeld). The registry is emptied at a map load, a run reset, the run's end and sbo off.
 RL_HIDE = { reg = {}, n = 0, TIMEOUT_S = 3.0, HOLD_S = 120.0, STEP_S = 0.2, nextAt = 0, VIEW_COS = 0.57 }
 function rlHideApply(c, h) c:SetActorHiddenInGame(h) end
 function rlHideAddr(c) return c:GetAddress() end
@@ -3659,7 +3659,9 @@ function rlHideHold(c, why)
     if not (ok and a) then return false end
     local H = RL_HIDE
     if not H.reg[a] then
-        H.reg[a] = { c = c, t = os.clock(), why = why, hold = wave == 0 and not (rlRaidLive and rlRaidLive()) }
+        -- a guest who joined a running Coop run (rlJoinHeld) keeps wave 0 until the host's next wave: no starter hold
+        H.reg[a] = { c = c, t = os.clock(), why = why,
+            hold = wave == 0 and not (rlRaidLive and rlRaidLive()) and not (rlJoinHeld and rlJoinHeld()) }
         H.n = H.n + 1
     end
     pcall(rlHideApply, c, true)
