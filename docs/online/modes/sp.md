@@ -489,6 +489,9 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   such file found.
 - `spnet.lua` is not shipped. SP's `dofile` and `require` of it get a stand-in whose net is never available. With SBO
   installed SP's co-op then runs on `sbonet.lua`, whose files SBO's relay carries over the link.
+- SBO hosts, joins, invites and leaves. `coopmenu.lua`'s key binds (C, H, G, J, L) are not kept: `UE4SS.log` gets
+  one line `legacy: coopmenu.lua's key binds are not kept`. `spmenu.lua`'s `invitePopup` is replaced by a refusal, so
+  coopmenu closes its session popup at once (`popup not built`). Its co-op line bridge (`rlCoop`) stays for SP's run sync.
 - A raise while SP loads stops the load there. `UE4SS.log` gets one line with the message.
 - SP's zone events pass `RL_ZONE.allowed` (`tests/tools/matchmaking_scan_test.py` holds the Ghidra proof and the
   check of SP's installed pak): a fixed list of named rows. Kind 2 goes to 88 of the effect rows SP's scripts name and
