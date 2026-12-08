@@ -130,6 +130,27 @@ do
     real.rlHolderBound(holder,hst); now=env.RL_HOLD_PARK_S
     assert(real.rlHolderBound(holder,hst)==false and holder.at.X==0,'a boss body that holds the arena is moved out when parked')
     assert(logs[#logs]:find('moved out',1,true),'the holder move is logged')
+
+    -- a second boss body is taken out before its batch is counted: a double alone leaves an empty batch, so handleBatch
+    -- returns before the wave counter, the splash, the tentacle sweep and rlWaveBodies
+    assert(load(fn('rlDropBossDoubles'),'rlDropBossDoubles','t',real))()
+    real.rlBoss={def=B}
+    local double=teleportable{cls='CH_M_NA_05_Blueprint_C',bHidden=false}
+    local mob=teleportable{cls='CH_M_NA_10_C',bHidden=false}
+    local kept=real.rlDropBossDoubles({double})
+    assert(#kept==0 and real.rlRetired[double.addr],'a double alone leaves an empty batch')
+    kept=real.rlDropBossDoubles({mob,teleportable{cls='CH_M_NA_05_Blueprint_C',bHidden=false}})
+    assert(#kept==1 and kept[1]==mob,'the other bodies of the batch stay')
+    real.rlBoss=nil
+    local first=teleportable{cls='CH_M_NA_05_Blueprint_C',bHidden=false}
+    kept=real.rlDropBossDoubles({first})
+    assert(#kept==1 and not real.rlRetired[first.addr],'with no boss up a boss body is the boss')
+    local hbAt=assert(s:find('\nlocal function handleBatch()',1,true))
+    local hb=s:sub(hbAt+1,assert(s:find('\nend\n',hbAt+1,true)))
+    local drop=assert(hb:find('fresh = rlDropBossDoubles(fresh)',1,true),'handleBatch takes the doubles out')
+    assert(drop<assert(hb:find('if #fresh == 0 then return end',1,true)),'before the empty batch return')
+    assert(drop<assert(hb:find('wave = wave + 1',1,true)),'before the wave count')
+    assert(not hb:find('rlBossDouble(',1,true),'no second double check after the count')
     abaddon.dead=true
 end
 
@@ -194,5 +215,4 @@ local _,notes=s:gsub('still up %- defeat','')
 assert(notes==1,'the boss delayed notice has one format ('..notes..' found)')
 local _,calls=wd:gsub('delayed%(',''); assert(calls==2,'the holder and the wave bodies show the same notice')
 assert(fn('rlRepickBoss'):find('oldMatch',1,true),'rlRepickBoss keeps the old pick')
-assert(s:find('rlBossDouble(boss.actor, boss.def)',1,true),'the batch checks for a double boss')
 print('online/modes/sp/legacy/boss_arena_test ok')
