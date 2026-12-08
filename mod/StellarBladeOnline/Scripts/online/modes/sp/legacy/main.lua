@@ -2125,17 +2125,16 @@ function rlParkBody(c, tag)
     if a then rlRetired[a] = true end
 end
 -- (sp-coop-fixes) the bound on a boss wait behind a live arena holder (the boss watchdog and the re-pick): the boss never
--- comes next to a live enemy, so the wait must end. RL_HOLD_BRING_S after the hold began the holder is brought next to Eve
--- and pushed at her. RL_HOLD_PARK_S after it began a holder that does not fight is parked (rlParkBody). Fighting: in
--- battle and moved within RL_HOLD_STILL_S (rlStillFor). A holder that fights is never moved or parked. st keeps the
--- holder's address, the start of its hold and whether it was brought. Gives true while the holder still holds.
-RL_HOLD_BRING_S, RL_HOLD_PARK_S, RL_HOLD_STILL_S = 45, 90, 10
+-- comes next to a live enemy, so the wait must end. Fighting: IsBattle() is true. Standing still does not change that.
+-- A holder that fights is never moved or parked and its hold clock starts again. RL_HOLD_BRING_S after the hold began an
+-- out-of-battle holder is brought next to Eve and pushed at her. RL_HOLD_PARK_S after it began it is parked (rlParkBody).
+-- st keeps the holder's address, the start of its hold and whether it was brought. Gives true while the holder holds.
+RL_HOLD_BRING_S, RL_HOLD_PARK_S = 45, 90
 function rlHolderBound(h, st, B)
     local a = try(function() return h:GetAddress() end)
     if st.addr ~= a then st.addr, st.at, st.brought = a, os.clock(), false end
+    if try(function() return h:IsBattle() end) == true then st.at = os.clock(); return true end
     local held = os.clock() - st.at
-    local fights = try(function() return h:IsBattle() end) == true and rlStillFor(h) < RL_HOLD_STILL_S
-    if fights then return true end
     local name = B and B.name or "boss"
     if held >= RL_HOLD_PARK_S then
         log(string.format("BOSS HOLDER: %s held the arena %.0f s without fighting, no %s -> parked (hidden, no collision, moved out)",
@@ -2151,8 +2150,8 @@ function rlHolderBound(h, st, B)
         if e and l then
             local d = math.max(1, math.sqrt((l.X - e.X) ^ 2 + (l.Y - e.Y) ^ 2))
             local to = { X = e.X + (l.X - e.X) / d * 400, Y = e.Y + (l.Y - e.Y) / d * 400, Z = e.Z + 50 }
-            -- the holder is not fighting (checked above): its battle flag alone does not refuse the warp
-            st.brought = rlWarpToEve(h, to, math.deg(math.atan(e.Y - to.Y, e.X - to.X)), "verified inactive rescue") == true
+            -- a tag of its own: rlWarpToEve's battle refusal stays on (a body that went into battle since is not moved)
+            st.brought = rlWarpToEve(h, to, math.deg(math.atan(e.Y - to.Y, e.X - to.X)), "boss holder bring") == true
             if st.brought then
                 if rlAggro then pcall(rlAggro, h) end
                 log(string.format("BOSS HOLDER: %s held the arena %.0f s without fighting, no %s -> brought next to Eve",

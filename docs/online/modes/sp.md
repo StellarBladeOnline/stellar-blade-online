@@ -593,11 +593,13 @@ come 10 s after the start: every 8 s, at most 4 times. After the 4th try it pick
   bit 0x20). The game's pool flag `bCharacterHiddenInGame` (+0x3040) does not decide it: the game can set that flag
   on a body that still fights. The log line `BOSS WATCHDOG: ... stands in the arena - no retry while it lives` names
   the body with its `is`, `bat`, `hidden` and `pool flag` values. A re-pick that waits logs `BOSS RE-PICK: waiting`.
-- The wait has a bound (`rlHolderBound`). A holder fights while it is in battle and moved in the last 10 s
-  (`rlStillFor`). A holder that fights is never moved or parked. 45 s after its hold began, a holder that does not
-  fight is brought next to Eve and pushed at her (`BOSS HOLDER: ... brought next to Eve`). 90 s after its hold began,
-  a holder that still does not fight is parked: moved out, hidden, without collision and marked retired
-  (`BOSS HOLDER: ... parked`). The watchdog then goes on. Paused time does not count toward the hold.
+- The wait has a bound (`rlHolderBound`). A holder fights while it is in battle (`IsBattle()`). Standing still does
+  not change that. A holder in battle is never moved or parked. Its hold clock starts again while it is in battle.
+  45 s after its hold began, a holder out of battle is brought next to Eve and pushed at her
+  (`BOSS HOLDER: ... brought next to Eve`). The bring goes through `rlWarpToEve` with its own tag (`boss holder
+  bring`). So the battle refusal still holds. 90 s after its hold began, a holder still out of battle is parked: moved
+  out, hidden, without collision and marked retired (`BOSS HOLDER: ... parked`). The watchdog then goes on. Paused
+  time does not count toward the hold.
 - A wave body with the pool flag or SP's retired mark counts as alive while it is shown inside the arena.
 - After a re-pick the old boss's main class still counts as the boss. The boss that comes first is the boss. A second
   boss body of another class while the first one lives is moved out, hidden and loses its collision (`BOSS DOUBLE`).
@@ -606,7 +608,7 @@ come 10 s after the start: every 8 s, at most 4 times. After the 4th try it pick
   and adds `alive` and `hidden`.
 
 `tests/lua/online/modes/sp/legacy/boss_arena_test.lua` loads those functions from the source with fake bodies and a
-fake clock. It checks the bring at 45 s, the park at 90 s and a fighting holder left alone for 10 min.
+fake clock. It checks the bring at 45 s, the park at 90 s and a holder in battle left alone for 10 min, moving or still.
 
 ### The waiting notice
 
