@@ -237,4 +237,36 @@ do
     env.rlHideReveal(st,'gate')
     assert(henv.rlHid(st)==true,'a revealed body with the pool flag does not read as pooled')
 end
+-- The stall guard showed "1 ENEMY LEFT" on wave 1 with 3 enemies up (game test 12-08): its 2 adds were held by the spawn
+-- hide or not placed yet. A held body is alive for the stall guard. A revealed hidden body and a dead held body are not.
+do
+    local senv=setmetatable({},{__index=env})
+    senv.try=function(f) local ok,v=pcall(f) if ok then return v end end
+    senv.RL_MOB_LIFE={}
+    senv.registry,senv.bossBodies={}, {}
+    assert(load(fn('rlStallAlive'),'rlStallAlive','t',senv))()
+    assert(load(fn('rlStallBodies'),'rlStallBodies','t',senv))()
+    local starter=body{}
+    local add1,add2=body{bHidden=true},body{bHidden=true,bCharacterHiddenInGame=true}
+    env.rlHideHold(add1,'split child') env.rlHideHold(add2,'split child')
+    senv.rlWaveBodies={starter,add1,add2}
+    assert(#senv.rlStallBodies()==3,'the stall guard leaves out bodies the spawn hide holds')
+    env.rlHideReveal(add1,'gate') add1.bHidden=true
+    assert(senv.rlStallAlive(add1)==false,'a revealed body the game hides counts as alive')
+    senv.RL_MOB_LIFE[add2.addr]={dead=true}
+    assert(senv.rlStallAlive(add2)==false,'a dead held body counts as alive')
+    env.rlHideReveal(add2,'gate')
+    -- bodies asked for and not placed yet: a job with a body left to place before its deadline
+    assert(load(fn('rlSplitIncoming'),'rlSplitIncoming','t',senv))()
+    senv.TA={pending={{need=0,place=1,untilT=now+8}}}
+    assert(senv.rlSplitIncoming(now)==true,'a job whose need the batch reserve cleared is not incoming')
+    senv.TA.pending[1].place=0
+    assert(senv.rlSplitIncoming(now)==false,'a placed job is still incoming')
+    senv.TA.pending[1].place=1
+    assert(senv.rlSplitIncoming(now+9)==false,'a job past its deadline is still incoming')
+    -- the last-body clock waits for incoming bodies and for the wave's first RL_STRAG_SETTLE_S
+    assert(s:find('if #alive == 1 and not incoming and now - S.since >= RL_STRAG_SETTLE_S then',1,true),
+        'the last-body clock runs while bodies are on their way')
+    assert(s:find('if incoming then S.emptySince = nil return end',1,true),'the empty-arena clock runs while bodies are on their way')
+end
 print('spawn_hide_test ok')
