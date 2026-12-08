@@ -2178,19 +2178,22 @@ function rlBossDouble(c, B)
     local main = B.match and B.match[1] and n:find(B.match[1]) ~= nil
     for _, pat in ipairs(B.oldMatch or {}) do if n:find(pat) then main = true end end
     if not main then return false end
-    log(string.format("BOSS DOUBLE: %s came while %s still fights -> pooled (hidden, no collision, moved out)", n, className(b)))
-    rlParkBody(c, "boss double")
+    local moved = rlParkBody(c, "boss double")
+    log(string.format("BOSS DOUBLE: %s came while %s still fights -> pooled (hidden, no collision, %s)", n, className(b),
+        moved and "moved out" or "the move failed"))
     return true
 end
 -- (sp-coop-fixes) a live body taken out of play as BOSS LEFT OVER does it: moved out, hidden, no collision and marked
 -- retired, so the wave counts and the arena check skip it. rlRetireBody refuses a live body during a run.
+-- Gives true when the move out worked. rlEnemyMoveBlocked lets both park tags move a boss body.
 function rlParkBody(c, tag)
-    rlMoveActor(c, { X = 0, Y = 0, Z = 0 }, 0.0, tag)
+    local moved = rlMoveActor(c, { X = 0, Y = 0, Z = 0 }, 0.0, tag) == true
     pcall(function() c:SetActorHiddenInGame(true) end)
     pcall(function() c:SetActorEnableCollision(false) end)
     pcall(function() c.CapsuleComponent:SetCollisionEnabled(0) end)
     local a = try(function() return c:GetAddress() end)
     if a then rlRetired[a] = true end
+    return moved
 end
 -- (sp-coop-fixes) the bound on a boss wait behind a live arena holder (the boss watchdog and the re-pick): the boss never
 -- comes next to a live enemy, so the wait must end. Fighting: IsBattle() is true. Standing still does not change that.
@@ -2205,9 +2208,10 @@ function rlHolderBound(h, st, B)
     local held = os.clock() - st.at
     local name = B and B.name or "boss"
     if held >= RL_HOLD_PARK_S then
-        log(string.format("BOSS HOLDER: %s held the arena %.0f s without fighting, no %s -> parked (hidden, no collision, moved out)",
-            rlHolderNote(h), held, name))
-        rlParkBody(h, "boss holder")
+        local note = rlHolderNote(h)
+        local moved = rlParkBody(h, "boss holder")
+        log(string.format("BOSS HOLDER: %s held the arena %.0f s without fighting, no %s -> parked (hidden, no collision, %s)",
+            note, held, name, moved and "moved out" or "the move failed"))
         st.addr = nil
         return false
     end
@@ -12109,7 +12113,8 @@ end
 function rlEnemyMoveBlocked(c, tag)
     if not isEnemyClass(className(c) or "") then return false end
     if bossDef(c) and not AUTOTEST and tag ~= "mob size lift" and tag ~= "tier lift"
-       and tag ~= "boss phase return" and tag ~= "boss frozen" and tag ~= "boss hp hold" then return true end   -- (lua448) phase fixes may move a boss
+       and tag ~= "boss phase return" and tag ~= "boss frozen" and tag ~= "boss hp hold"
+       and tag ~= "boss double" and tag ~= "boss holder" then return true end   -- (lua448) phase fixes and rlParkBody may move a boss
     return rlIsDeadNow(c) or (not AUTOTEST and rlIsDowned(c))
 end
 function rlTachyRecoveryClock(fallback)
