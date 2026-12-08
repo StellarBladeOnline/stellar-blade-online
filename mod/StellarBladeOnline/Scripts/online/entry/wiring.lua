@@ -15,7 +15,8 @@
 -- the flow): entry_rules() gives the last answer ({values=, version=}) or nil, for main/rules.lua.
 -- The same step shares that API client as entry_api (online.modes.sp's Survival Protocol calls in Online): call(verb,
 -- path, body, done) and busy() as online/entry/api.lua's; ready() true once the sign-in holds and no flow call can come
--- (as the rules' idle: the flow closed, no load, the title not shown); character() the played character's id or nil.
+-- (as the rules' idle: the flow closed, no load, the title not shown); character() the played character's id or nil;
+-- null, the value a body gives for JSON null.
 -- The native part runs one call at a time: a second API client would not know of this one's call.
 -- Its late reads, each at call time: the title stage (M.entry_title: SB's loading screen), the characters' creator and
 -- menu stage on the Online map (M.character_title), the characters' roster (M.character_roster, the characters' names
@@ -142,7 +143,7 @@ flow=function(M,Ui)
     end
     M.entry_rules=rules.get
     M.entry_api={call=api.call,busy=api.busy,ready=function() return signin()==true and idle() end,
-        character=flow.played}
+        character=flow.played,null=require('online.entry.api').null}
 end,
 },
 }
