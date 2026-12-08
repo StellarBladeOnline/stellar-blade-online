@@ -6,7 +6,7 @@
 // newly started Adventure activity after it calls ClearRichPresence (SB-Win64-Shipping.exe build 26123051:
 // SystemFunc_SetPresence 1422a14c0, the engine's Steam presence setter 1415f2f40 calls ISteamFriends vtable +0x160
 // then +0x158). SBO never calls ClearRichPresence: it removes one of its keys by setting it to "". Writer sets only the
-// keys whose value changed, and all of them again once the read-back finds them gone.
+// keys whose value changed. Once the read-back finds them gone, it sets all of them again.
 // tests/native/online/presence/keys_test.cpp checks this file.
 #pragma once
 

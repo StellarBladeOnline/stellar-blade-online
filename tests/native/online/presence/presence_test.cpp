@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/presence/presence.h: sbo-presence.txt's head, its keys and their bounds, an unknown key skipped, a bad value
-// failing the whole file, and a state's freshness.
+// failing the whole file and a state's freshness.
 #include "online/presence/presence.h"
 
 #include <cassert>

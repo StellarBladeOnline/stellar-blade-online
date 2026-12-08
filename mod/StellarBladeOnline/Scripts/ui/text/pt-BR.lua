@@ -4,7 +4,7 @@
 -- T['pt-BR'] of ui/text.lua (see there).
 return {
     title='SBO',
-    head={closet='STELLAR CLOSET',tools='FERRAMENTAS DE TESTE',
+    head={presence='PRESENÇA',closet='STELLAR CLOSET',tools='FERRAMENTAS DE TESTE',
         modes='MODOS',
         session='SESSÃO',settings='CONFIGURAÇÕES',help='AJUDA',controls='TECLAS',photo='MODO DE FOTOGRAFIA',
         partner='PARCEIRO',ghost='FANTASMA',saves='JOGOS SALVOS',combat='COMBATE',display='TELA',chat='CHAT',
@@ -44,6 +44,8 @@ return {
         gun_mode='Modo fuzil',gun_key='Sacar ou guardar o fuzil',daynight='Dia e noite',weather='Clima',daynight_dark='Escuridão da noite',
         pause_tab='Aba Online no menu de pausa',
         hide_popups='Ocultar pop-ups online',
+        steam_presence='Presença no Steam',discord_presence='Presença no Discord',
+        presence_join='Entrar pelo Steam (Online)',
         spectate='Assistir a um amigo se eu cair',
         boss_finish='Golpe final nos chefes (anfitrião)',
         reset_keys='Redefinir todas as teclas'},
@@ -169,7 +171,7 @@ return {
         ['online.mmo']='Mundo compartilhado',['online.staff']='Ferramentas da equipe',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Níveis do mundo',['world.raids']='Chefes de raide',
         ['fight.scaling']='Escalonamento de inimigos',
-        ['online.entry']='Entrada online',['online.presence']='Presence'},
+        ['online.entry']='Entrada online',['online.presence']='Presença'},
     fight={on='Inimigos compartilhados ativados: %d inimigos vinculados.',
         one='Inimigos compartilhados ativados: 1 inimigo vinculado.',
         scale='PV dos inimigos %d %%, equilíbrio %d %% (configuração do anfitrião).',
@@ -459,13 +461,16 @@ return {
         go='Caça fotográfica: tire suas fotos. Faltam %d min.',end_notice='Caça fotográfica encerrada: %d pontos.',
         top='Caça fotográfica: %s.',entry='%d. %s %d',sep=', ',placed='Sua posição: %d de %d.'},
     -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
+    -- What Steam and Discord friends see (online/presence/presence.lua): Discord's two lines by mode.
+    presence={solo='Solo',coop='Coop',hosting='Anfitrião',guest='Convidado',private='Sessão privada',lobby='No lobby',
+        match='Em partida',online='Online'},
     pause_tab={tab='Online',stuck='O jogo continuou pausado, então o menu SBO não abriu.',
         shop_stuck='O jogo continuou pausado, então a loja não abriu.'},
     -- The pause menu's Online page (ui/kit/online_page.lua): the left list's categories and the section headers.
     online_page={cat={sbo='SBO',session='Sessão',players='Jogadores',world='Mundo em comum',combat='Combate',
         modes='Modos de jogo',controls='Teclas',display='Tela',others='Outros jogadores',photo='Modo foto',
         saves='Jogos salvos',help='Ajuda'},
-        sec={play='Jogar online',current='Esta sessão',hosting='Anfitrião',members='Membros',
+        sec={presence='Presença',play='Jogar online',current='Esta sessão',hosting='Anfitrião',members='Membros',
         sharing='O que é compartilhado',travel='Viagem',difficulty='Dificuldade',rules='Regras',modes='Modos',
         keyboard='Teclado e mouse',controller='Controle',features='Recursos',all='Todas as teclas',
         interface='Interface',names='Nomes',sky='Céu',look='Aparência',sound='Som',motion='Movimento',chat='Chat',

@@ -108,12 +108,12 @@ local RULES={
         ..'|rules:aggro boss_finish kill_credit hit_reactions stagger_resist revive spectate)',
     'modes(modes:scoreattack fishing race_match photohunt)',
 }
-local want={'session(play:host find join_code|hosting:who_can_join friends_ask max_players)'}
+local want={'session(play:host find join_code|hosting:who_can_join friends_ask max_players|presence:steam_presence discord_presence presence_join)'}
 for _,line in ipairs(RULES) do want[#want+1]=line end
 for _,line in ipairs(BOTH) do want[#want+1]=line end
 same(dump(page.categories(SOLO)),want,'solo')
 want={
-    'session(current:invite copy chat leave|hosting:who_can_join friends_ask max_players)',
+    'session(current:invite copy chat leave|hosting:who_can_join friends_ask max_players|presence:steam_presence discord_presence presence_join)',
     'players(members:mute:7 mute:8 remove)',
 }
 for _,line in ipairs(RULES) do want[#want+1]=line end
@@ -171,16 +171,16 @@ assert(find(page.categories(hosting({stranger=NIL})),'players','members')=='mute
 
 -- Empty sections drop; a category with no section left drops too.
 assert(dump(page.categories(SOLO))[1]
-    =='session(play:host find join_code|hosting:who_can_join friends_ask max_players)',
+    =='session(play:host find join_code|hosting:who_can_join friends_ask max_players|presence:steam_presence discord_presence presence_join)',
     'Solo with no chat box: no current section')
 assert(dump(page.categories({mode='none',chat=true,values=VALUES}))[1]
-    =='session(play:host find join_code|current:chat|hosting:who_can_join friends_ask max_players)',
+    =='session(play:host find join_code|current:chat|hosting:who_can_join friends_ask max_players|presence:steam_presence discord_presence presence_join)',
     'The loopback or the SBO lobby chats with no session')
 assert(dump(page.categories({values=VALUES}))[1]
-    =='session(hosting:who_can_join friends_ask max_players)',
+    =='session(hosting:who_can_join friends_ask max_players|presence:steam_presence discord_presence presence_join)',
     'Before Steam: no play section')
 assert(dump(page.categories({mode='guest',chat=true,values=VALUES,pages=PAGES}))[1]
-    =='session(current:chat leave|hosting:who_can_join friends_ask max_players)','A guest')
+    =='session(current:chat leave|hosting:who_can_join friends_ask max_players|presence:steam_presence discord_presence presence_join)','A guest')
 local lone=page.categories({mode='guest',values=VALUES,pages=PAGES,members={}})
 assert(ids(lone)=='session world combat modes controls display others photo saves help',
     'No other player and no stranger: no players category')

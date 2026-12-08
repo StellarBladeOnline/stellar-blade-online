@@ -4,7 +4,7 @@
 -- T.no of ui/text.lua (see there).
 return {
     title='SBO',
-    head={closet='STELLAR CLOSET',tools='TESTVERKTØY',
+    head={presence='TILSTEDEVÆRELSE',closet='STELLAR CLOSET',tools='TESTVERKTØY',
         modes='MODUSER',
         session='ØKT',settings='INNSTILLINGER',help='HJELP',controls='KONTROLLER',photo='FOTOMODUS',partner='PARTNER',
         ghost='SPØKELSE',saves='LAGRINGER',combat='KAMP',display='SKJERM',chat='CHAT',line='COOP-LINJE'},
@@ -43,6 +43,8 @@ return {
         gun_mode='Geværmodus',gun_key='Ta frem eller legg bort geværet',daynight='Dag og natt',weather='Vær',daynight_dark='Nattens mørke',
         pause_tab='Online-fane i pausemenyen',
         hide_popups='Skjul popup-vinduer på nett',
+        steam_presence='Steam-tilstedeværelse',discord_presence='Discord-tilstedeværelse',
+        presence_join='Bli med via Steam (Online)',
         spectate='Se på en venn når jeg faller',
         boss_finish='Nådestøt på boss (vertens)',
         reset_keys='Tilbakestill alle taster'},
@@ -168,7 +170,7 @@ return {
         ['online.auth']='SBO-innlogging',['online.mmo']='Delt verden',['online.staff']='Teamverktøy',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Verdensnivåer',['world.raids']='Raid-bosser',
         ['fight.scaling']='Fiendeskalering',
-        ['online.entry']='Online-inngang',['online.presence']='Presence'},
+        ['online.entry']='Online-inngang',['online.presence']='Tilstedeværelse'},
     fight={on='Delte fiender slått på: %d fiender koblet sammen.',one='Delte fiender slått på: 1 fiende koblet sammen.',
         scale='Fiende-HP %d %%, balanse %d %% (vertens innstilling).',
         off='Delte fiender slått av. sbo-link.log sier hvorfor.',
@@ -447,13 +449,16 @@ return {
         go='Fotojakt: ta bildene dine. %d min igjen.',end_notice='Fotojakten er over: %d poeng.',
         top='Fotojakt: %s.',entry='%d. %s %d',sep=', ',placed='Du ble nummer %d av %d.'},
     -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
+    -- What Steam and Discord friends see (online/presence/presence.lua): Discord's two lines by mode.
+    presence={solo='Solo',coop='Coop',hosting='Vert',guest='Gjest',private='Privat økt',lobby='I lobbyen',
+        match='I en kamp',online='Online'},
     pause_tab={tab='Online',stuck='Spillet ble stående på pause, så SBO-menyen åpnet seg ikke.',
         shop_stuck='Spillet ble stående på pause, så butikken åpnet seg ikke.'},
     -- The pause menu's Online page (ui/kit/online_page.lua): the left list's categories and the section headers.
     online_page={cat={sbo='SBO',session='Økt',players='Spillere',world='Delt verden',combat='Kamp',modes='Spillmoduser',
         controls='Kontroller',display='Skjerm',others='Andre spillere',photo='Fotomodus',saves='Lagringer',
         help='Hjelp'},
-        sec={play='Spill på nett',current='Denne økten',hosting='Vert',members='Medlemmer',
+        sec={presence='Tilstedeværelse',play='Spill på nett',current='Denne økten',hosting='Vert',members='Medlemmer',
         sharing='Hva som deles',travel='Reise',difficulty='Vanskelighetsgrad',rules='Regler',modes='Moduser',
         keyboard='Tastatur og mus',controller='Kontroller',features='Funksjoner',all='Alle taster',
         interface='Grensesnitt',names='Navn',sky='Himmel',look='Utseende',sound='Lyd',motion='Bevegelse',chat='Chat',

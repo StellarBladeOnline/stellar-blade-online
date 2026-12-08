@@ -383,7 +383,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/entry/map/map', 'online/entry/place', 'online/entry/rules',
                               'online/entry/shell',
                               'online/entry/title/engine', 'online/entry/title/stage', 'online/entry/ui/screen',
-                              'online/presence/commands',
+                              'online/presence/commands', 'online/presence/place', 'online/presence/presence',
                               *(f'{module}/wiring' for module in ('online/partner', 'online/modes/nightop',
                                                                   'fight/bosses', 'online/group',
                                                                    'online/modes/race', 'eve', 'story/scenes',

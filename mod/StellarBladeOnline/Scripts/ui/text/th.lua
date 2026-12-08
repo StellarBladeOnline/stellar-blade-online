@@ -4,7 +4,7 @@
 -- T.th of ui/text.lua (see there).
 return {
     title='SBO',
-    head={closet='STELLAR CLOSET',tools='เครื่องมือทดสอบ',
+    head={presence='สถานะ',closet='STELLAR CLOSET',tools='เครื่องมือทดสอบ',
         modes='โหมด',
         session='เซสชัน',settings='ตั้งค่า',help='ช่วยเหลือ',controls='การควบคุม',photo='โหมดถ่ายภาพ',partner='คู่หู',
         ghost='ร่างจำลอง',saves='เซฟ',combat='การต่อสู้',display='การแสดงผล',chat='แชท',line='สาย COOP'},
@@ -42,6 +42,7 @@ return {
         gun_mode='โหมดปืนไรเฟิล',gun_key='หยิบหรือเก็บปืนไรเฟิล',daynight='กลางวันและกลางคืน',weather='สภาพอากาศ',daynight_dark='ความมืดของกลางคืน',
         pause_tab='แท็บออนไลน์ในเมนูหยุดชั่วคราว',
         hide_popups='ซ่อนป๊อปอัปขณะออนไลน์',
+        steam_presence='สถานะบน Steam',discord_presence='สถานะบน Discord',presence_join='เข้าร่วมจาก Steam (Online)',
         spectate='ดูเพื่อนเมื่อฉันล้ม',
         boss_finish='ปิดฉากบอส (โฮสต์)',
         reset_keys='รีเซ็ตปุ่มทั้งหมด'},
@@ -159,7 +160,7 @@ return {
         ['online.auth']='ล็อกอิน SBO',['online.mmo']='โลกร่วม',['online.staff']='เครื่องมือทีมงาน',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='ระดับโลก',['world.raids']='บอสเรด',
         ['fight.scaling']='การเพิ่มพลังศัตรู',
-        ['online.entry']='ทางเข้าออนไลน์',['online.presence']='Presence'},
+        ['online.entry']='ทางเข้าออนไลน์',['online.presence']='สถานะ'},
     fight={on='ศัตรูร่วมเปิดแล้ว: เชื่อมศัตรู %d ตัว',one='ศัตรูร่วมเปิดแล้ว: เชื่อมศัตรู 1 ตัว',
         scale='HP ศัตรู %d%% บาลานซ์ %d%% (ค่าของโฮสต์)',
         off='ปิดศัตรูร่วมแล้ว ดูสาเหตุใน sbo-link.log',
@@ -418,12 +419,15 @@ return {
         go='ล่าภาพถ่าย: ถ่ายภาพได้เลย เหลือ %d นาที',end_notice='ล่าภาพถ่ายจบแล้ว: %d คะแนน',top='ล่าภาพถ่าย: %s',
         entry='%d. %s %d',sep=', ',placed='อันดับของคุณ: %d จาก %d'},
     -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
+    -- What Steam and Discord friends see (online/presence/presence.lua): Discord's two lines by mode.
+    presence={solo='เล่นคนเดียว',coop='Coop',hosting='โฮสต์',guest='ผู้เข้าร่วม',private='เซสชันส่วนตัว',
+        lobby='ในล็อบบี้',match='ในแมตช์',online='Online'},
     pause_tab={tab='ออนไลน์',stuck='เกมยังหยุดชั่วคราวอยู่ เมนู SBO จึงไม่เปิด',
         shop_stuck='เกมยังหยุดชั่วคราวอยู่ ร้านค้าจึงไม่เปิด'},
     -- The pause menu's Online page (ui/kit/online_page.lua): the left list's categories and the section headers.
     online_page={cat={sbo='SBO',session='เซสชัน',players='ผู้เล่น',world='โลกที่แชร์',combat='การต่อสู้',modes='โหมดเกม',
         controls='การควบคุม',display='การแสดงผล',others='ผู้เล่นอื่น',photo='โหมดถ่ายภาพ',saves='เซฟ',help='ช่วยเหลือ'},
-        sec={play='เล่นออนไลน์',current='เซสชันนี้',hosting='การโฮสต์',members='สมาชิก',
+        sec={presence='สถานะ',play='เล่นออนไลน์',current='เซสชันนี้',hosting='การโฮสต์',members='สมาชิก',
         sharing='สิ่งที่แชร์',travel='การเดินทาง',difficulty='ความยาก',rules='กฎ',modes='โหมด',
         keyboard='คีย์บอร์ดและเมาส์',controller='คอนโทรลเลอร์',features='ฟีเจอร์',all='ปุ่มทั้งหมด',
         interface='อินเทอร์เฟซ',names='ชื่อ',sky='ท้องฟ้า',look='รูปลักษณ์',sound='เสียง',motion='การเคลื่อนไหว',

@@ -139,7 +139,10 @@ M.OPTIONS={
     -- At once: world/daynight/daynight.lua sends it with each cycle ask. It never removes the night or the weather, so
     -- it counts in a Coop session too.
     range('daynight_dark',0,100,10,50),
-    {head='chat'},
+    -- At once: online/presence/presence.lua reads them every 250 ms. They also change in Online (ui/kit/menu.lua).
+    {head='presence'},
+    toggle('steam_presence','on'),toggle('discord_presence','on'),toggle('presence_join','on'),
+    {head='chat'}, -- Last: the mute rows follow it.
     toggle('chat','on'),
 }
 -- Every key setting a rebind is checked against: the page's, and host_key, off once the menu holds Host (D-UI2).

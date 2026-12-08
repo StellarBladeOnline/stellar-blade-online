@@ -38,7 +38,9 @@ M.CATEGORIES={
         section('play',main('host'),main('find'),main('join_code'),M.LOBBY),
         -- Chat shows with no session too: the loopback, the SBO lobby.
         section('current',main('invite'),main('copy'),main('chat'),main('leave')),
-        section('hosting',opt('who_can_join'),opt('friends_ask'),opt('max_players'))),
+        section('hosting',opt('who_can_join'),opt('friends_ask'),opt('max_players')),
+        -- What Steam and Discord friends see (online/presence/).
+        section('presence',opt('steam_presence'),opt('discord_presence'),opt('presence_join'))),
     -- No blocked section: no row blocks a player today. Players only in a Coop session: its rows are the
     -- session's players. Shared world, Combat and Game modes show in solo too, as the SBO menu's Options page shows
     -- them: a host sets her rules before she hosts.

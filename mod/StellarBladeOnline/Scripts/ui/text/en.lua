@@ -4,7 +4,7 @@
 -- T.en of ui/text.lua (see there).
 return {
     title='SBO',
-    head={closet='STELLAR CLOSET',tools='TEST TOOLS',
+    head={presence='PRESENCE',closet='STELLAR CLOSET',tools='TEST TOOLS',
         modes='MODES',
         session='SESSION',settings='SETTINGS',help='HELP',controls='CONTROLS',photo='PHOTO MODE',partner='PARTNER',
         ghost='GHOST',saves='SAVES',combat='COMBAT',display='DISPLAY',chat='CHAT',line='COOP LINE'},
@@ -42,6 +42,7 @@ return {
         gun_mode='Gun mode',gun_key='Bring out or put away the rifle',daynight='Day and night',weather='Weather',daynight_dark='Night darkness',
         pause_tab='Online tab in the pause menu',
         hide_popups='Hide popups online',
+        steam_presence='Steam presence',discord_presence='Discord presence',presence_join='Join from Steam (Online)',
         spectate='Watch a friend when I fall',
         boss_finish="Boss finisher (host's)",
         reset_keys='Reset all keys'},
@@ -560,12 +561,15 @@ return {
         go='Photo hunt: take your photos. %d min left.',end_notice='Photo hunt over: %d points.',
         top='Photo hunt: %s.',entry='%d. %s %d',sep=', ',placed='You placed %d of %d.'},
     -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
+    -- What Steam and Discord friends see (online/presence/presence.lua): Discord's two lines by mode.
+    presence={solo='Solo',coop='Coop',hosting='Hosting',guest='Guest',private='Private session',lobby='In the lobby',
+        match='In a match',online='Online'},
     pause_tab={tab='Online',stuck='The game stayed paused, so the SBO menu did not open.',
         shop_stuck='The game stayed paused, so the shop did not open.'},
     -- The pause menu's Online page (ui/kit/online_page.lua): the left list's categories and the section headers.
     online_page={cat={sbo='SBO',session='Session',players='Players',world='Shared world',combat='Combat',modes='Game modes',
         controls='Controls',display='Display',others='Other players',photo='Photo mode',saves='Saves',help='Help'},
-        sec={play='Play online',current='This session',hosting='Hosting',members='Members',
+        sec={presence='Presence',play='Play online',current='This session',hosting='Hosting',members='Members',
         sharing='What is shared',travel='Travel',difficulty='Difficulty',rules='Rules',modes='Modes',
         keyboard='Keyboard and mouse',controller='Controller',features='Features',all='All keys',interface='Interface',
         names='Names',sky='Sky',look='Look',sound='Sound',motion='Motion',chat='Chat',photo='Photo mode',saves='Saves',

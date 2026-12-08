@@ -4,7 +4,7 @@
 -- T.ru of ui/text.lua (see there).
 return {
     title='SBO',
-    head={closet='STELLAR CLOSET',tools='ТЕСТОВЫЕ ИНСТРУМЕНТЫ',
+    head={presence='СТАТУС',closet='STELLAR CLOSET',tools='ТЕСТОВЫЕ ИНСТРУМЕНТЫ',
         modes='РЕЖИМЫ',
         session='СЕССИЯ',settings='НАСТРОЙКИ',help='СПРАВКА',controls='УПРАВЛЕНИЕ',photo='ФОТОРЕЖИМ',
         partner='ПАРТНЕР',ghost='ПРИЗРАК',saves='СОХРАНЕНИЯ',combat='БОЙ',display='ЭКРАН',chat='ЧАТ',
@@ -44,6 +44,8 @@ return {
         gun_mode='Режим винтовки',gun_key='Достать или убрать винтовку',daynight='День и ночь',weather='Погода',daynight_dark='Темнота ночи',
         pause_tab='Вкладка «Онлайн» в меню паузы',
         hide_popups='Скрывать всплывающие окна онлайн',
+        steam_presence='Статус в Steam',discord_presence='Статус в Discord',
+        presence_join='Присоединение через Steam (Online)',
         spectate='Смотреть за другом после падения',
         boss_finish='Добивание босса (хост)',
         reset_keys='Сбросить все клавиши'},
@@ -168,7 +170,7 @@ return {
         ['online.staff']='Инструменты команды',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Уровни мира',['world.raids']='Рейдовые боссы',
         ['fight.scaling']='Усиление врагов',
-        ['online.entry']='Вход в онлайн',['online.presence']='Presence'},
+        ['online.entry']='Вход в онлайн',['online.presence']='Статус'},
     fight={on='Общие враги включены. Связано врагов: %d.',one='Общие враги включены. Связан 1 враг.',
         scale='ОЗ врагов %d%%, устойчивость %d%% (настройка хоста).',
         off='Общие враги выключены. Причина в sbo-link.log.',
@@ -449,13 +451,16 @@ return {
         go='Фотоохота: делайте снимки. Осталось %d мин.',end_notice='Фотоохота окончена, очки: %d.',
         top='Фотоохота: %s.',entry='%d. %s %d',sep=', ',placed='Ваше место: %d из %d.'},
     -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
+    -- What Steam and Discord friends see (online/presence/presence.lua): Discord's two lines by mode.
+    presence={solo='Соло',coop='Coop',hosting='Хост',guest='Гость',private='Закрытая сессия',lobby='В лобби',
+        match='В матче',online='Online'},
     pause_tab={tab='Онлайн',stuck='Игра осталась на паузе, поэтому меню SBO не открылось.',
         shop_stuck='Игра осталась на паузе, поэтому магазин не открылся.'},
     -- The pause menu's Online page (ui/kit/online_page.lua): the left list's categories and the section headers.
     online_page={cat={sbo='SBO',session='Сессия',players='Игроки',world='Общий мир',combat='Бой',modes='Режимы игры',
         controls='Управление',display='Экран',others='Другие игроки',photo='Фоторежим',saves='Сохранения',
         help='Справка'},
-        sec={play='Игра онлайн',current='Эта сессия',hosting='Хост',members='Участники',
+        sec={presence='Статус',play='Игра онлайн',current='Эта сессия',hosting='Хост',members='Участники',
         sharing='Что общее',travel='Перемещение',difficulty='Сложность',rules='Правила',modes='Режимы',
         keyboard='Клавиатура и мышь',controller='Контроллер',features='Функции',all='Все клавиши',interface='Интерфейс',
         names='Имена',sky='Небо',look='Внешний вид',sound='Звук',motion='Движение',chat='Чат',photo='Фоторежим',

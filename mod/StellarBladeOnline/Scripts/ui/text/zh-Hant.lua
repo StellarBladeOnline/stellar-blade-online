@@ -4,7 +4,7 @@
 -- T['zh-Hant'] of ui/text.lua (see there).
 return {
     title='SBO',
-    head={closet='STELLAR CLOSET',tools='測試工具',
+    head={presence='線上狀態',closet='STELLAR CLOSET',tools='測試工具',
         modes='模式',
         session='房間',settings='設定',help='說明',controls='按鍵',photo='相片模式',partner='隊友',ghost='幻影',
         saves='存檔',combat='戰鬥',display='顯示',chat='聊天',line='合作線路'},
@@ -38,6 +38,7 @@ return {
         gun_mode='步槍模式',gun_key='拿出或收起步槍',daynight='晝夜交替',weather='天氣',daynight_dark='夜晚暗度',
         pause_tab='暫停選單中的線上分頁',
         hide_popups='線上時隱藏彈出視窗',
+        steam_presence='Steam 狀態',discord_presence='Discord 狀態',presence_join='從 Steam 加入（Online）',
         spectate='倒地時觀戰隊友',
         boss_finish='頭目終結技（主機）',
         reset_keys='重設所有按鍵'},
@@ -148,7 +149,7 @@ return {
         ['online.staff']='工作人員工具',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='世界層級',['world.raids']='團隊首領',
         ['fight.scaling']='敵人強化',
-        ['online.entry']='線上入口',['online.presence']='Presence'},
+        ['online.entry']='線上入口',['online.presence']='線上狀態'},
     fight={on='共享敵人已開啟：已連結%d個敵人。',one='共享敵人已開啟：已連結1個敵人。',
         scale='敵人生命值%d%%，平衡%d%%（主機設定）。',
         off='共享敵人已關閉。原因請見sbo-link.log。',
@@ -365,12 +366,14 @@ return {
         go='拍照尋寶：開始拍照。剩餘%d分鐘。',end_notice='拍照尋寶結束：%d分。',top='拍照尋寶：%s。',
         entry='第%d名 %s %d分',sep='，',placed='你的名次：第%d名，共%d人。'},
     -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
+    -- What Steam and Discord friends see (online/presence/presence.lua): Discord's two lines by mode.
+    presence={solo='單人',coop='Coop',hosting='主持',guest='訪客',private='私人工作階段',lobby='大廳中',match='比賽中',online='Online'},
     pause_tab={tab='線上',stuck='遊戲仍處於暫停狀態，因此SBO選單沒有開啟。',
         shop_stuck='遊戲仍處於暫停狀態，因此商店沒有開啟。'},
     -- The pause menu's Online page (ui/kit/online_page.lua): the left list's categories and the section headers.
     online_page={cat={sbo='SBO',session='房間',players='玩家',world='共享世界',combat='戰鬥',modes='遊戲模式',controls='按鍵',display='顯示',
         others='其他玩家',photo='相片模式',saves='存檔',help='說明'},
-        sec={play='線上遊玩',current='目前房間',hosting='房主設定',members='成員',sharing='共享內容',travel='移動',
+        sec={presence='線上狀態',play='線上遊玩',current='目前房間',hosting='房主設定',members='成員',sharing='共享內容',travel='移動',
         difficulty='難度',rules='規則',modes='模式',keyboard='鍵盤和滑鼠',controller='控制器',features='功能',all='全部按鍵',interface='介面',
         names='名稱',sky='天空',look='外觀',sound='聲音',motion='動作',chat='聊天',photo='相片模式',saves='存檔',help='說明'}},
     -- The emote wheel (ui/kit/wheel.lua, eve/ui/wheel.lua): its hints, the centre's word while nothing is pointed at

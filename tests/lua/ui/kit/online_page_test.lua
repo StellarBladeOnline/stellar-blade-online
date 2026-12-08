@@ -106,7 +106,7 @@ for _,cats in ipairs({solo,hosting}) do
     assert(Page.move(cur,cats,'select')==nil and Page.move(cur,cats,'left')==nil and not cur.list,
         'Select on another row and left do nothing')
     Page.move(cur,cats,'up'); Page.move(cur,cats,'up')
-    assert(id_at(cats,cur)=='max_players','Up from the first row wraps to the last')
+    assert(id_at(cats,cur)=='presence_join','Up from the first row wraps to the last')
     Page.move(cur,cats,'back')
     assert(Page.move(cur,cats,'back')=='close' and cur.list,'Back in the list closes the pause menu')
 end
@@ -378,12 +378,12 @@ assert(page.build(m)==true and #root.props.children==1,'The same master: built o
 -- Show: SelfHitTestInvisible; solo's Session drawn from SB's six classes, each said once; the first item focused.
 page.show(true)
 assert(page.shown() and canvas.props.visibility==4,'Shown, hit tests to its children only')
-assert(made_n('tab')==10 and made_n('header')==2 and made_n('option')==3 and made_n('rolling')==2
+assert(made_n('tab')==10 and made_n('header')==3 and made_n('option')==3 and made_n('rolling')==3
     and made_n('slider')==1 and made_n('detail')==1,'Solo\'s Session: '..#made..' parts')
 for _,kind in ipairs(Page.KINDS) do
     assert(lines_with(Parts.CLASS[kind]:match('[^.]+$')..' built from SB\'s class')==1,kind)
 end
-assert(logged('online page: built in ') and logged(': 19 SB parts, 0 drawn by the kit'),table.concat(logs,'|'))
+assert(logged('online page: built in ') and logged(': 21 SB parts, 0 drawn by the kit'),table.concat(logs,'|'))
 -- Where the parts sit, as SB's Settings page puts its own: the list items from 200, 452 every 120; Session's lines from
 -- 736, 452, each header 100 high with a band of 100 above it but the first, each row 130; the pane at 2556, 452.
 local function placed(x)
@@ -398,7 +398,8 @@ do
             n=n+1
         elseif m.kind~='detail' then rows[#rows+1]=x..','..y end
     end
-    assert(n==10 and table.concat(rows,' ')=='736,452 736,552 736,682 736,812 736,1042 736,1142 736,1272 736,1402',
+    assert(n==10 and table.concat(rows,' ')=='736,452 736,552 736,682 736,812 736,1042 736,1142 736,1272 736,1402 '
+        ..'736,1632 736,1732',
         table.concat(rows,' '))
     local x,y=placed(first_made('detail'))
     assert(x==2556 and y==452,'The pane at '..x..', '..y)
@@ -1068,12 +1069,12 @@ assert(lines_with('WB_Setting_Rolling_Slot_C not built (')==1
     table.concat(logs,'|'))
 local texts={}
 for _,c in ipairs(constructed) do texts[c.umg]=(texts[c.umg] or 0)+1 end
-assert(texts.TextBlock==4 and texts.Border==4,'Two rows drawn: a label, a value, a back and a bar each')
+assert(texts.TextBlock==6 and texts.Border==6,'Three rows drawn: a label, a value, a back and a bar each')
 local public=false
 for _,child in ipairs(m4.props.WidgetTree.props.RootWidget.props.children[1].props.children) do
     if child.props.text=='Public' or child.props.text=='Who can join' then public=true end
 end
-assert(public and logged(': 17 SB parts, 2 drawn by the kit'),table.concat(logs,'|'))
+assert(public and logged(': 18 SB parts, 3 drawn by the kit'),table.concat(logs,'|'))
 page.nav('down')
 assert(page.shown() and not page.off(),'The kit\'s drawing moves with the cursor')
 
