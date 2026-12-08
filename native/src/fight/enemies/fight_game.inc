@@ -50,6 +50,9 @@ fight::Mail fight_mail;
 std::atomic<bool> fight_faulted{false};
 std::atomic<uint64_t> fight_fault_code{0}, fight_fault_rva{0}, fight_fault_address{0};
 std::atomic<uint64_t> fight_floors_left{0}; // What a fault left on enemies (floors, scaling, freezes), for the log.
+// The slow-motion stop's own latch (Engine::slow): its fault never stops the shared fight.
+std::atomic<bool> slow_faulted{false};
+std::atomic<uint64_t> slow_fault_code{0}, slow_fault_rva{0}, slow_fault_address{0};
 uint64_t sim_runs = 0, sim_us = 0, sim_max_us = 0; // The logic thread's.
 bool fight_ticked = false;                         // The game thread's: the fight was on at the last sbo_tick.
 
@@ -179,6 +182,21 @@ __declspec(noinline) void arm_body() {
   fight_engine.arm(g, clock_us() / 1000);
   fight_mail.armed(fight_engine.counts, GetCurrentThreadId());
 }
+__declspec(noinline) void slow_body() {
+  WinGame g;
+  fight_engine.slow(g);
+}
+// FUN_142349d80 and FUN_142202ea0 (Engine::end_slow) under their own latch: after a fault each game keeps its own slow
+// motion for the run. The shared fight goes on.
+void guarded_slow() {
+  __try {
+    slow_body();
+  } __except (fault_filter(GetExceptionInformation(), slow_fault_code, slow_fault_rva, slow_fault_address)) {
+    slow_faulted = true;
+  }
+}
+// arm under the shared fight's latch, then slow() under its own. A slow() fault never latches the shared fight. A
+// shared fight fault ends its session at the worker's next pass, which says so. The stop ends with it.
 void guarded_arm() {
   __try {
     arm_body();
@@ -186,6 +204,8 @@ void guarded_arm() {
     fight_faulted = true;
     fight_engine.latch("fault");
   }
+  if (!slow_faulted)
+    guarded_slow();
 }
 } // namespace
 } // namespace sbo::pose

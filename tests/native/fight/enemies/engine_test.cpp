@@ -895,6 +895,7 @@ std::string note_of(const Game &g, const std::string &what) {
 // it (simulate_body in glue/tick.cpp).
 void frame(Game &g, Engine &e, uint64_t now) {
   e.arm(g, now);
+  e.slow(g); // As fight_game.inc's guarded_arm calls it, under its own guard.
   if (g.mail)
     g.mail->exchange(e.snapshot());
   g.tick(e, now);
@@ -6858,9 +6859,12 @@ int main() {
     const uint64_t tags = g.mem.alloc(0x220);
     g.mem.put(rebased(sbo::game::kGlobalsBlock) + kPauseAt, tags);
     g.mem.put<int32_t>(tags + kTagsNum, 1);
-    assert(!e->arm(g, t += 16) && g.stops == 4);
+    assert(!e->arm(g, t += 16));
+    e->slow(g);
+    assert(g.stops == 4);
     g.mem.put<int32_t>(tags + kTagsFree, 1);
     e->arm(g, t += 16);
+    e->slow(g);
     assert(g.stops == 5 && e->slow_stopped() == 4);
     // No session (the shared fight off or paused), no_slow left on: kept.
     slow();
@@ -6868,12 +6872,45 @@ int main() {
     assert(!e->on());
     const uint64_t arms = e->counts.arms;
     e->arm(g, t += 16);
+    e->slow(g);
     assert(g.stops == 5 && e->slow_stopped() == 4 && e->counts.arms == arms);
     // Latched: no call.
     e->set(true, true);
     e->latch("fault");
     e->arm(g, t += 16);
+    e->slow(g);
     assert(g.stops == 5 && g.mem.get<uint8_t>(owner + kSlowActive));
+  }
+  // The stop is slow()'s, which the game thread runs right after arm under its own guard (fight_game.inc's
+  // guarded_slow). arm alone never calls SB's time-scale functions. slow() acts once after an arm that passed its
+  // gates. An owner it cannot read never latches the shared fight.
+  {
+    Game g;
+    auto e = engine(true, true);
+    const uint64_t world = g.mem.alloc(0x200), owner = g.mem.alloc(0x500);
+    g.mem.regions[rebased(kGWorld)].assign(8, 0);
+    g.mem.regions[rebased(sbo::story::kManagerAt)].assign(8, 0);
+    g.slow_world = world, g.slow_owner = owner;
+    g.mem.put(rebased(kGWorld), world);
+    g.mem.put<uint8_t>(owner + kSlowActive, 1);
+    e->no_slow(true);
+    uint64_t t = 0;
+    e->arm(g, t += 16);
+    assert(g.stops == 0 && e->counts.arms == 1);
+    e->slow(g);
+    assert(g.stops == 1 && e->slow_stopped() == 1);
+    g.mem.put<uint8_t>(owner + kSlowActive, 1);
+    e->slow(g);
+    assert(g.stops == 1); // Once per arm.
+    g.slow_owner = 0x7ff000000000; // Plausible, never mapped.
+    frame(g, *e, t += 16);
+    assert(!e->latched() && g.stops == 1);
+    // After the shared fight's latch, arm returns first: slow() calls nothing (the worker then ends the session and
+    // says why).
+    g.slow_owner = owner;
+    e->latch("fault");
+    frame(g, *e, t += 16);
+    assert(g.stops == 1 && g.mem.get<uint8_t>(owner + kSlowActive));
   }
   // The worker: no_slow follows a running session of the shared fight (sbo fight on) alone. A friend linked with no
   // session, or a probe, keeps slow motion; her link lost pauses the session, so it is kept then too.

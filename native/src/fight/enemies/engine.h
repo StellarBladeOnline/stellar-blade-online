@@ -49,7 +49,7 @@
 //   uint64_t make(uint64_t logic, uint32_t chr, const float *at, const float *rot, uint32_t id, uint8_t index):
 //     FUN_141ad24d0(logic, chr, at, rot, 0, 0, id, index, 0, 0, 1, nullptr, 0, 0, 0), SB's NewActor as
 //     SpawnRequest::Execute calls it: the new logic actor, or 0 (a boss's summons on the guest's side too, stage 5);
-//   slow motion off with a friend, from arm on the game thread only:
+//   SB's world slow motion stopped while the shared fight runs, from slow() on the game thread only:
 //   uint64_t time_owner(uint64_t world): FUN_142349d80(world), the UWorld's +0x1c0 when it is of the class
 //     FUN_14270e610 gives, else 0: the object that holds SB's global slow motion;
 //   void stop_slow(uint64_t owner): FUN_142202ea0(owner, 0, nullptr), SB's own stop: it clears owner +0x47c and calls
@@ -161,10 +161,13 @@ public:
   void set(bool on, bool hosting, bool probing = false, bool pvp = false);
   bool pvp() const { return pvp_; } // Any thread: the last set() asked a PvP session (false once off).
   // Any thread, the worker at each start of a session: on for a session of the shared fight (sbo fight on), off for
-  // the other modes. While that session runs, arm stops SB's global slow motion each frame it starts, outside a
+  // the other modes. While that session runs, slow() stops SB's global slow motion each frame it starts, outside a
   // theater, so one player's perfect dodge never slows the enemies both games share. With no such session nothing is
   // stopped: each game keeps its own slow motion.
   void no_slow(bool on) { no_slow_ = on; }
+  // The game thread, right after arm, under its own guard (fight_game.inc's guarded_slow): end_slow once when this
+  // frame's arm passed its latch, net-mode and pause returns. A fault in it never latches the shared fight.
+  template <class Game> void slow(Game &g);
   uint64_t slow_stopped() const { return slow_stopped_; } // Any thread: global slow motions stopped so far.
   void pvp_peer(uint64_t id) { pvp_peer_ = id; } // Any thread: the linked partner's SteamID, 0 for none.
   // Any thread: a test write for the probe's next turn (stat as Request::stat; change unused for a kill). One word for
@@ -288,8 +291,9 @@ private:
 
   // SB holds a pause tag (kPauseAt); none before the singleton is made. Unreadable or implausible: latched, and true.
   template <class Game> bool paused(Game &g);
-  // The game thread, from arm: with no_slow on, SB's global slow motion stopped by SB's own call when it runs and no
-  // theater plays (story::kManagerAt's current theater, push_game.inc's rule). Nothing without a world or an owner.
+  // The game thread, from slow(): with no_slow on, SB's global slow motion stopped by SB's own call when it runs and
+  // no theater plays (story::kManagerAt's current theater, push_game.inc's rule). Nothing without a world or an owner.
+  // Plain reads, never get(): an unreadable one is the slow-motion stop's fault, never the shared fight's latch.
   template <class Game> void end_slow(Game &g);
 
   // Section 4.4's liveness test by direct reads, no SB call: a plausible pointer to a logic actor (its vtable) whose
@@ -820,6 +824,7 @@ private:
   uint64_t fsbs_[kMaxSeen] = {}; // Each one's FSBActor, for this turn only.
   uint8_t marks_[kMaxSeen] = {};  // Each one's Actor::pilot.
   bool slow_ = false;            // The last turn ran in slow motion.
+  bool slow_due_ = false;        // The game thread's: this frame's arm passed its gates, for slow().
   Capture caps_[kMaxCaptures];
   size_t captures_ = 0, lifting_ = 0; // lifting_: captures dropped whose lift a fault cut short.
   // The host's copies given up this session (Io::unshare), the last kMaxPairs. ponytail: a ring; one pushed out may be

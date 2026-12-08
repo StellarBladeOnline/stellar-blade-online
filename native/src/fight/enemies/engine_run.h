@@ -69,7 +69,7 @@ template <class Game> bool Engine::arm(Game &g, uint64_t now_ms) {
     waiting_ = false;
     return false;
   }
-  end_slow(g); // Each frame, before the beat's early return: a slow motion stops in the frame after it starts.
+  slow_due_ = true; // Each frame, before the beat's return: slow() stops a slow motion in the frame after it starts.
   // Not while it beats (it ran or was armed within 500 ms), nor while the logic stands still (the turn has not moved
   // since the last tick): a menu or a load keeps our entry queued, and re-arming it every 500 ms would only pile up
   // entries.
@@ -110,6 +110,11 @@ template <class Game> bool Engine::arm(Game &g, uint64_t now_ms) {
   return true;
 }
 
+template <class Game> void Engine::slow(Game &g) {
+  if (std::exchange(slow_due_, false))
+    end_slow(g);
+}
+
 template <class Game> void Engine::end_slow(Game &g) {
   uint64_t world = 0, mgr = 0, theater = 0;
   if (!no_slow_ || !g.read(base_ + (kGWorld - kImageBase), &world, sizeof world) || !plausible(world))
@@ -120,11 +125,11 @@ template <class Game> void Engine::end_slow(Game &g) {
     return;
   const uint64_t owner = g.time_owner(world);
   uint8_t active = 0;
-  if (!owner || !plausible(owner) || !get(g, owner + kSlowActive, active) || !active)
+  if (!owner || !plausible(owner) || !g.read(owner + kSlowActive, &active, sizeof active) || !active)
     return;
   g.stop_slow(owner);
   // Counted only when it stopped: FUN_142202ea0 does nothing in the state where FUN_143f6ef20 says 3.
-  if (get(g, owner + kSlowActive, active) && !active)
+  if (g.read(owner + kSlowActive, &active, sizeof active) && !active)
     ++slow_stopped_;
 }
 
