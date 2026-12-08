@@ -255,8 +255,7 @@ rlLastPicked = rlLastPicked or 1
 -- (set provisionally in the LoadMap pre-hook when a run is armed, confirmed / cleared in ClientRestart, cleared on
 -- every map load and when the title sequence starts). While false the mod leaves the game alone (story play).
 rlRunActive = false
-local BASE_TINT, GLOW_COLOR, GLOW_PARAM, GLOW_POWER = "Base Color Tint", "EmissiveColor", "EmissivePower", 4.0
-local BASE_TINT_BOOST = 1.8     -- overdrive the body colour so the tier colour saturates
+local BASE_TINT = "Base Color Tint"     -- (SBO) the tint's other names and values are in RL_TINT (rlTintNew)
 local hasBaseTint = {   -- (lua254) known from the old material dumps (28 classes logged 10-19), the dump itself is now off
     CH_M_NA_03_BP_C = true, CH_M_NA_03_Var01_BP_C = true, CH_M_NA_03_Var02_BP_C = true, CH_M_NA_07_02_Blueprint_C = true,
     CH_M_NA_09_Blueprint_C = true, CH_M_NA_29_Blueprint_C = true, CH_M_NA_29_Var1_Blueprint_C = true, CH_M_NA_43_Blueprint_C = true }
@@ -873,6 +872,10 @@ do
     if f then local l = f:read("*l") or ""; f:close(); for w in l:gmatch("%a+") do RL_FLAGS[w:lower()] = true end end
     -- (lua391) removals off unless debugflags says 'removals'
     if not RL_FLAGS.removals then for _, k in ipairs({ "nofloor", "noswap", "nocarryover", "noleftover", "nozombie" }) do RL_FLAGS[k] = true end end
+    -- (SBO) the tint's test switches (rlTintNew) also come from tintflags.txt: SBO never reads debugflags.txt,
+    -- these change only the look. Only words that start with "tint" are taken.
+    local tf = dir and io.open(dir .. "\\tintflags.txt", "r")
+    if tf then local l = tf:read("*l") or ""; tf:close(); for w in l:gmatch("%a+") do w = w:lower(); if w:find("^tint") then RL_FLAGS[w] = true end end end
     if RL_FLAGS.lesscrumbs then rlCrumbAll = false end      -- (lua314) back to the run-only crumbs
     local t = {}; for k in pairs(RL_FLAGS) do t[#t + 1] = k end
     log("debug flags: " .. (#t > 0 and table.concat(t, " ") or "none"))
@@ -2677,6 +2680,188 @@ end
 -- tiers
 -------------------------------------------------------------------------------
 local dumpedClass, dumpedFuncs = {}, false
+-- (SBO) the tier colour on the material slots (rlTintNew), called by applyTier and resetLook below. It copies
+-- closet/colour.lua's dynamic instance code: CreateDynamicMaterialInstance with the slot's own material and
+-- FName('None'), each value read once before its first write, SetMaterial with the material from before.
+-- The tint used to write every material slot of the mesh: 'Base Color Tint' at the colour x 1.8 for the classes with a
+-- body tint, 'EmissiveColor' with 'EmissivePower' 4 for the others. Players saw text-like marks light up on the skin.
+-- Now the tint writes one parameter on the slots that carry it, with each channel at 1.0 at most:
+--   a class with a body tint (hasBaseTint above): 'Base Color Tint' on each slot whose value is not (0,0,0,1) (the
+--     answer for a parameter the material lacks), blended RL_TINT.MIX of the way from its value toward the colour;
+--   any other class: 'EmissiveColor' on each slot whose glow is on (not black), the colour times that glow's
+--     brightness (its largest channel, 1.0 at most). 'EmissivePower' is never written.
+-- Which slots carry the parameter is learnt on the first body of a class. One 'TINT MAT' line per slot then gives the
+-- slot index, its slot name, its material, the value read and whether it is coloured. The other slots of that class
+-- get their own material back at once and are never touched again.
+-- Each slot's material is saved before the first write. reset() writes the values from before back and puts each
+-- saved material back, so a pooled body comes back plain.
+-- Test switches (words in SP's tintflags.txt, or debugflags.txt outside SBO), each logged once:
+--   tintoff       no colour at all.
+--   tintold       the old writes on every slot (x 1.8 body tint, glow colour, glow power 4).
+--   tintnoboost   the old writes with 'Base Color Tint' at the colour (no x 1.8).
+--   tintnoglow    the old writes with no 'EmissivePower'.
+--   tintbaseonly  the old writes, 'Base Color Tint' only.
+--   tintglowonly  the old writes, 'EmissiveColor' (and 'EmissivePower' unless tintnoglow) only.
+-- The game's parts, read in Ghidra (SB-Win64-Shipping.exe, build 26123051) on 8 Dec 2026:
+--   UPrimitiveComponent.CreateDynamicMaterialInstance(ElementIndex, SourceMaterial, OptionalName): native entry
+--     0x14662ae80 (name 0x146527a58, exec 0x1448f4660): an instance already on the slot is given back, else a new one
+--     of the slot's material is made and set on the slot (closet/colour.lua's reading of body FUN_1440e9330).
+--   UPrimitiveComponent.GetMaterial(int32): native entry 0x14662af60 (exec 0x1448f4d90). GetNumMaterials: native entry
+--     0x14662af80 (name 0x146623138, exec 0x1448ee1a0). SetMaterial(int32, Material): native entry 0x14662b380 (exec
+--     0x1448f4c20).
+--   UMeshComponent.GetMaterialSlotNames() -> TArray<FName>: native entry 0x1465e6c90 (name 0x1465e21d0), exec
+--     0x1448894d0 (no argument, the array from virtual +0x8d0).
+--   UMeshComponent.SetScalarParameterValueOnMaterials / SetVectorParameterValueOnMaterials: native entries 0x1465e6cc0
+--     (name 0x1465e2200) and 0x1465e6cd0 (name 0x1465e2228): every slot becomes an instance, then the value
+--     (fight/tiers/paint.lua's reading).
+--   UMaterialInstanceDynamic.K2_GetVectorParameterValue(FName) -> FLinearColor: native entry 0x1465e0f80 (name
+--     0x1465dd478, exec 0x144883460): its own value, else its parent's, else (0,0,0,1).
+--   UMaterialInstanceDynamic.SetVectorParameterValue(FName, FLinearColor): native entry 0x1465e0ff0 (name 0x146578140,
+--     exec 0x144883770).
+-- The parameter names and the classes with a body tint are SP's, from the game's material data (hasBaseTint above).
+RL_TINT = {
+    MIX = 0.85,     -- share of the way from a slot's own body tint toward the tier colour
+    BASE = "Base Color Tint", GLOW = "EmissiveColor", POWER = "EmissivePower",
+    OLD_POWER = 4.0, OLD_BOOST = 1.8,
+    SWITCHES = { "tintoff", "tintold", "tintnoboost", "tintnoglow", "tintbaseonly", "tintglowonly" },
+}
+-- o: {U (core.unreal: valid, address, each, text), FName, log, flags() -> the switch table or nil, base_classes
+-- (class name -> true)}.
+function rlTintNew(o)
+    local Tint, U = RL_TINT, o.U
+    local self = {}
+    local records = {}  -- by actor address: {mesh, mesh_at, slots = {[index] = {original, mid, was = {name = value}}}}
+    local plans = {}    -- by class: {{index, param}} the slots coloured
+    local told = false
+    local function clamp(v) return math.max(0, math.min(1, v)) end
+    local function words(c) return string.format("%.2f,%.2f,%.2f", c.R or 0, c.G or 0, c.B or 0) end
+    local function flags()
+        local f = o.flags and o.flags() or {}
+        if not told then
+            told = true
+            for _, w in ipairs(Tint.SWITCHES) do if f[w] then o.log("TINT switch " .. w .. " is on") end end
+        end
+        return f
+    end
+    local function record(c)
+        local mesh = assert(U.valid(c.Mesh), "no mesh")
+        local a, meshAt = U.address(c), U.address(mesh)
+        local r = records[a]
+        -- another mesh (streaming made it again): its own materials are the ones to give back
+        if not r or r.mesh_at ~= meshAt then r = { mesh_at = meshAt, slots = {} }; records[a] = r end
+        r.mesh = mesh
+        return r
+    end
+    local function save(r, i)
+        local s = r.slots[i]
+        if s then return s end
+        local original = U.valid(r.mesh:GetMaterial(i))
+        if not original then return nil end
+        s = { original = original, was = {} }
+        r.slots[i] = s
+        return s
+    end
+    local function instance(r, i)
+        local s = save(r, i)
+        if s and not s.mid then s.mid = U.valid(r.mesh:CreateDynamicMaterialInstance(i, s.original, o.FName("None"))) end
+        return s and s.mid and s
+    end
+    local function read(s, name)
+        local v = s.was[name]
+        if v == nil then
+            local x = s.mid:K2_GetVectorParameterValue(o.FName(name))
+            v = { R = x.R, G = x.G, B = x.B, A = x.A }
+            s.was[name] = v
+        end
+        return v
+    end
+    local function value(param, was, col)
+        if param == Tint.BASE then
+            return { R = clamp(was.R + (col[1] - was.R) * Tint.MIX), G = clamp(was.G + (col[2] - was.G) * Tint.MIX),
+                B = clamp(was.B + (col[3] - was.B) * Tint.MIX), A = was.A }
+        end
+        local k = math.min(1, math.max(was.R, was.G, was.B))
+        return { R = clamp(col[1] * k), G = clamp(col[2] * k), B = clamp(col[3] * k), A = was.A }
+    end
+    local function carries(param, v)
+        if param == Tint.BASE then return not (v.R == 0 and v.G == 0 and v.B == 0 and v.A == 1) end
+        return math.max(v.R, v.G, v.B) > 0
+    end
+    -- the first body of a class: every slot read, one TINT MAT line each, the slots that do not carry the parameter
+    -- given their material back
+    local function learn(r, cls, param)
+        local names = {}
+        pcall(function() U.each(r.mesh:GetMaterialSlotNames(), function(i, n) names[i - 1] = U.text(n) end) end)
+        local plan = {}
+        local n = r.mesh:GetNumMaterials()
+        for i = 0, n - 1 do
+            local ok, line = pcall(function()
+                local s = instance(r, i)
+                if not s then return string.format("TINT MAT %s [%d/%d] slot=%s no material", cls, i, n, names[i] or "?") end
+                local v = read(s, param)
+                local on = carries(param, v)
+                if on then
+                    plan[#plan + 1] = { index = i, param = param }
+                else
+                    r.mesh:SetMaterial(i, s.original)
+                    r.slots[i] = nil
+                end
+                return string.format("TINT MAT %s [%d/%d] slot=%s mat=%s %s=%s %s", cls, i, n, names[i] or "?",
+                    tostring(U.text(s.original:GetFName())), param, words(v), on and "coloured" or "left alone")
+            end)
+            o.log(ok and line or string.format("TINT MAT %s [%d/%d] not read: %s", cls, i, n, tostring(line)))
+        end
+        plans[cls] = plan
+        return plan
+    end
+    local function old(r, cls, col, f)
+        for i = 0, r.mesh:GetNumMaterials() - 1 do save(r, i) end
+        local v = { X = col[1], Y = col[2], Z = col[3] }
+        local mesh = r.mesh
+        if o.base_classes[cls] then
+            if not f.tintglowonly then
+                local b = f.tintnoboost and 1 or Tint.OLD_BOOST
+                mesh:SetVectorParameterValueOnMaterials(o.FName(Tint.BASE), { X = v.X * b, Y = v.Y * b, Z = v.Z * b })
+            end
+            if not f.tintbaseonly then mesh:SetVectorParameterValueOnMaterials(o.FName(Tint.GLOW), v) end
+        elseif not f.tintbaseonly then
+            mesh:SetVectorParameterValueOnMaterials(o.FName(Tint.GLOW), v)
+            if not f.tintnoglow then mesh:SetScalarParameterValueOnMaterials(o.FName(Tint.POWER), Tint.OLD_POWER) end
+        end
+    end
+    -- c: the enemy; cls: its class name; col: {r, g, b} in 0..1. Raises on an engine error (the caller's safe logs it).
+    function self.apply(c, cls, col)
+        local f = flags()
+        if f.tintoff then return end
+        local r = record(c)
+        if f.tintold or f.tintnoboost or f.tintnoglow or f.tintbaseonly or f.tintglowonly then return old(r, cls, col, f) end
+        local param = o.base_classes[cls] and Tint.BASE or Tint.GLOW
+        local plan = plans[cls] or learn(r, cls, param)
+        for _, p in ipairs(plan) do
+            local s = instance(r, p.index)
+            if s then s.mid:SetVectorParameterValue(o.FName(p.param), value(p.param, read(s, p.param), col)) end
+        end
+    end
+    -- the values from before and each saved material back; the record forgotten
+    function self.reset(c)
+        local a = U.address(c)
+        local r = records[a]
+        if not r then return end
+        records[a] = nil
+        if not U.valid(r.mesh) then return end
+        for i, s in pairs(r.slots) do
+            if s.mid then for name, v in pairs(s.was) do pcall(function() s.mid:SetVectorParameterValue(o.FName(name), v) end) end end
+            pcall(function() r.mesh:SetMaterial(i, s.original) end)
+        end
+    end
+    return self
+end
+do
+    local okU, U = pcall(require, "core.unreal")
+    rlTint = okU and rlTintNew({ U = U, FName = FName, log = log, base_classes = hasBaseTint,
+        flags = function() return RL_FLAGS end }) or nil
+    if not okU then log("TINT off: core.unreal not loaded: " .. tostring(U)) end
+end
 
 local function dumpOnce(c)
     -- one-time diagnostics: material parameter names per enemy type, effect/buff functions on SBCharacter
@@ -2759,19 +2944,11 @@ local function applyTier(c, t, maxScale, maxSpeed)
         end)
     end
     safe("tier tint", function()
-        -- (lua256) no dynamic material is created by the script: SetVector/ScalarParameterValueOnMaterials makes the
-        -- engine turn each slot into a MID once per mesh and re-uses it on later calls (recycled bodies included)
+        -- (SBO) rlTintNew above: 'Base Color Tint' (or the glow colour) on the slots that carry it, channels at 1.0 at
+        -- most, no glow power; the old every-slot writes (x 1.8 body tint, glow power 4) lit text-like marks on the skin
         if not (c and c:IsValid()) then return end
         rlCrumb("tint " .. className(c))
-        local col = { X = T.color[1], Y = T.color[2], Z = T.color[3] }
-        if hasBaseTint[className(c)] then
-            local b = BASE_TINT_BOOST
-            c.Mesh:SetVectorParameterValueOnMaterials(FName(BASE_TINT), { X = col.X * b, Y = col.Y * b, Z = col.Z * b })
-            c.Mesh:SetVectorParameterValueOnMaterials(FName(GLOW_COLOR), col)       -- glow recoloured, brightness untouched
-        else
-            c.Mesh:SetVectorParameterValueOnMaterials(FName(GLOW_COLOR), col)       -- no body tint: colour the glow
-            c.Mesh:SetScalarParameterValueOnMaterials(FName(GLOW_PARAM), GLOW_POWER)
-        end
+        if rlTint then rlTint.apply(c, className(c), T.color) end
     end)
 end
 
@@ -2782,6 +2959,8 @@ local function resetLook(c)
     safe("reset speed", function() rlResetMobSpeed(c) end)
     rlCrumb("look reset size")
     safe("reset size", function() c:SetActorScale3D({ X = 1.0, Y = 1.0, Z = 1.0 }) end)
+    rlCrumb("look reset tint")
+    safe("reset tint", function() if rlTint then rlTint.reset(c) end end)   -- (SBO) a pooled body comes back plain
 end
 
 -- (v18.8) enemy roster: the first time a tier shows up in a run it is added to the top-right trait panel

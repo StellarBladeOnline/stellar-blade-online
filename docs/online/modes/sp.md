@@ -639,6 +639,35 @@ and shows it only once it stands at its gate or ring point, inside the arrival p
 
 `tests/lua/online/modes/sp/legacy/spawn_hide_test.lua` loads those functions from the source with fakes.
 
+### Tier colours
+
+`rlTintNew` in `legacy/main.lua` colours a tiered enemy. `applyTier` calls it. `resetLook` gives a pooled body its
+own materials back, so a recycled body comes back plain.
+
+- A class with a body tint (`hasBaseTint`, 8 classes) gets `Base Color Tint` on each slot that carries it. The value
+  moves 85% of the way from the slot's own tint toward the tier colour. Each channel stays at 1.0 or less.
+- Any other class gets `EmissiveColor` on each slot whose glow is on: the tier colour times that glow's brightness,
+  1.0 at most. `EmissivePower` is never written.
+- Each slot gets its own dynamic material instance. Its material and each value are saved before the first write.
+- The first body of a class logs one `TINT MAT <class> [slot/slots] slot=<slot name> mat=<material> <param>=<r,g,b>`
+  line per slot, with `coloured` or `left alone`. The slots left alone keep their own material for that class.
+
+The old tint wrote every slot: the body tint at the colour x 1.8, or the glow colour with `EmissivePower` 4. Players
+saw text-like marks on the skin. Test switches bring back one old write at a time. Put the words on the first line of
+`tintflags.txt` in SP's folder (`Mods\StellarBladeOnline\SurvivalProtocol`). SBO reads only the words that start
+with `tint` there. Outside SBO, SP's `debugflags.txt` takes them too. Each switch on logs `TINT switch <word> is on`.
+
+| Switch | What it does |
+|---|---|
+| `tintoff` | No colour. |
+| `tintold` | The old writes on every slot. |
+| `tintnoboost` | The old writes with `Base Color Tint` at the colour, no x 1.8. |
+| `tintnoglow` | The old writes with no `EmissivePower`. |
+| `tintbaseonly` | The old writes, `Base Color Tint` only. |
+| `tintglowonly` | The old writes, `EmissiveColor` only (with `EmissivePower` 4 unless `tintnoglow` is on too). |
+
+`tests/lua/online/modes/sp/legacy/tint_test.lua` loads `rlTintNew` from the source with fake meshes and materials.
+
 ### Boss waves
 
 SP starts each boss phase itself. Its boss watchdog in `legacy/main.lua` starts the phase again when the boss has not
@@ -745,3 +774,5 @@ of SP that fires while the module is off ends the pause shield.
 partner card, the feed and chat, the hazard banner, the roster, the counter and EVE's HP. It also checks that they hide.
 `tests/lua/online/modes/sp/legacy/sbo_test.lua` checks that `legacy/sbo.lua` finds SBO's folder from SP's folder in
 both layouts: `Mods\RoguelikeMode` beside `Mods\StellarBladeOnline` and `Mods\StellarBladeOnline\SurvivalProtocol`.
+`tests/lua/online/modes/sp/legacy/tint_test.lua` checks the tier colour: only the slots that carry the parameter,
+channels at 1.0 at most, no `EmissivePower`, the materials back at a reset and each test switch.
