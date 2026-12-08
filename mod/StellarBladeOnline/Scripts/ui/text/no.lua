@@ -785,7 +785,7 @@ return {
         head='Team',
         role='Rolle',
         admin='Admin',
-        moderator='Moderator',
+        moderator='Moderator',senior='Seniormoderator',junior='Juniormoderator',
         about='Rollen din i SBO-teamet. Skriv sbo gm i konsollen for teamkommandoene. Hver handling trenger en grunn og havner i moderasjonsloggen.',
         watch='Skjult observasjon',
         on='På',

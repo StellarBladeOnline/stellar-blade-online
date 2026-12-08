@@ -637,7 +637,7 @@ return {
         head='工作人員',
         role='角色',
         admin='管理員',
-        moderator='版主',
+        moderator='版主',senior='高級版主',junior='見習版主',
         about='你在SBO的工作人員角色。在主控台輸入sbo gm查看工作人員指令。每個操作都需要理由，並會記入管理日誌。',
         watch='隱身觀察',
         on='開',

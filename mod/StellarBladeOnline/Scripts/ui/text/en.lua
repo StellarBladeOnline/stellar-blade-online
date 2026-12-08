@@ -946,7 +946,7 @@ return {
         head='Staff',
         role='Role',
         admin='Admin',
-        moderator='Moderator',
+        moderator='Moderator',senior='Senior moderator',junior='Junior moderator',
         about='Your staff role on SBO. Type sbo gm in the console for the staff commands. Each action needs a reason and goes into the moderation log.',
         watch='Hidden watch',
         on='On',

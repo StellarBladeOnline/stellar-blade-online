@@ -809,7 +809,7 @@ return {
         head='Equipo',
         role='Rol',
         admin='Admin',
-        moderator='Moderador',
+        moderator='Moderador',senior='Moderador sénior',junior='Moderador júnior',
         about='Tu rol en el equipo de SBO. Escribe sbo gm en la consola para ver los comandos del equipo. Cada acción necesita un motivo y queda en el registro de moderación.',
         watch='Observación oculta',
         on='Sí',

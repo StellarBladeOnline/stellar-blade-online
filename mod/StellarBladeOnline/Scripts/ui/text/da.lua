@@ -783,7 +783,7 @@ return {
         head='Hold',
         role='Rolle',
         admin='Admin',
-        moderator='Moderator',
+        moderator='Moderator',senior='Seniormoderator',junior='Juniormoderator',
         about='Din rolle på SBO-holdet. Skriv sbo gm i konsollen for holdets kommandoer. Hver handling kræver en grund og kommer i moderationsloggen.',
         watch='Skjult observation',
         on='Til',

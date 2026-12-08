@@ -804,7 +804,7 @@ return {
         head='Equipa',
         role='Função',
         admin='Admin',
-        moderator='Moderador',
+        moderator='Moderador',senior='Moderador sénior',junior='Moderador júnior',
         about='A tua função na equipa do SBO. Escreve sbo gm na consola para os comandos da equipa. Cada ação precisa de um motivo e fica no registo de moderação.',
         watch='Observação oculta',
         on='Sim',

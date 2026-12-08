@@ -790,7 +790,7 @@ return {
         head='Zespół',
         role='Rola',
         admin='Admin',
-        moderator='Moderator',
+        moderator='Moderator',senior='Starszy moderator',junior='Młodszy moderator',
         about='Twoja rola w zespole SBO. Wpisz w konsoli sbo gm, aby zobaczyć polecenia zespołu. Każda akcja wymaga powodu i trafia do dziennika moderacji.',
         watch='Ukryta obserwacja',
         on='Wł.',

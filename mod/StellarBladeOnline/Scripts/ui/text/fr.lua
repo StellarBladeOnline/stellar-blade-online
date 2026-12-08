@@ -812,7 +812,7 @@ return {
         head='Équipe',
         role='Rôle',
         admin='Admin',
-        moderator='Modérateur',
+        moderator='Modérateur',senior='Modérateur principal',junior='Modérateur junior',
         about='Votre rôle dans l\'équipe SBO. Tapez sbo gm dans la console pour les commandes d\'équipe. Chaque action demande un motif et entre dans le journal de modération.',
         watch='Observation cachée',
         on='Oui',

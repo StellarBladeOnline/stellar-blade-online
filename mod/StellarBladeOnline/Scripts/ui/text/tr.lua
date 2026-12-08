@@ -793,7 +793,7 @@ return {
         head='Ekip',
         role='Rol',
         admin='Yönetici',
-        moderator='Moderatör',
+        moderator='Moderatör',senior='Kıdemli moderatör',junior='Yardımcı moderatör',
         about='SBO ekibindeki rolün. Ekip komutları için konsola sbo gm yaz. Her işlem bir gerekçe ister ve moderasyon kaydına girer.',
         watch='Gizli izleme',
         on='Açık',

@@ -804,7 +804,7 @@ return {
         head='Equipe',
         role='Função',
         admin='Admin',
-        moderator='Moderador',
+        moderator='Moderador',senior='Moderador sênior',junior='Moderador júnior',
         about='Sua função na equipe do SBO. Digite sbo gm no console para os comandos da equipe. Cada ação precisa de um motivo e entra no registro de moderação.',
         watch='Observação oculta',
         on='Sim',

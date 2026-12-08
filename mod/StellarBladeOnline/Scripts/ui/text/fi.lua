@@ -797,7 +797,7 @@ return {
         head='Ylläpito',
         role='Rooli',
         admin='Ylläpitäjä',
-        moderator='Valvoja',
+        moderator='Valvoja',senior='Päävalvoja',junior='Apuvalvoja',
         about='Roolisi SBO:n ylläpidossa. Kirjoita konsoliin sbo gm nähdäksesi ylläpidon komennot. Jokainen toimi tarvitsee syyn ja menee valvontalokiin.',
         watch='Piilotarkkailu',
         on='Päällä',

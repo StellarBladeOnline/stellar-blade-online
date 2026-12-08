@@ -694,7 +694,7 @@ return {
         head='스태프',
         role='역할',
         admin='관리자',
-        moderator='모더레이터',
+        moderator='모더레이터',senior='선임 모더레이터',junior='보조 모더레이터',
         about='SBO 스태프로서의 역할입니다. 스태프 명령은 콘솔에 sbo gm을 입력하세요. 모든 조치에는 사유가 필요하며 모더레이션 기록에 남습니다.',
         watch='숨은 관찰',
         on='켜짐',

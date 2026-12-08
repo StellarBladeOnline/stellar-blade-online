@@ -795,7 +795,7 @@ return {
         head='Team',
         role='Rol',
         admin='Admin',
-        moderator='Moderator',
+        moderator='Moderator',senior='Hoofdmoderator',junior='Juniormoderator',
         about='Je rol in het SBO-team. Typ sbo gm in de console voor de teamopdrachten. Elke actie vraagt een reden en komt in het moderatielogboek.',
         watch='Verborgen meekijken',
         on='Aan',

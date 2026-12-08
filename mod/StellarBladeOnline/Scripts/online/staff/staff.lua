@@ -22,7 +22,7 @@ local Staff={}
 Staff.CONFIRM=10
 Staff.TP_FRESH=15 -- s: a teleport answer older than this after its ask moves nothing (the target moved on).
 Staff.DEV_FRESH=30 -- s: a developer word's yes older than this after its ask runs nothing.
-Staff.USE='Use: sbo gm | gm who <slot> | gm kick <slot> <reason> | gm mute <slot> 24h|7d <rule> <reason> | '
+Staff.USE='Use: sbo gm | gm who <slot> | gm kick <slot> <reason> | gm mute <slot> 1h|24h|7d <rule> <reason> | '
     ..'gm ban <slot> 24h|3d|7d|30d|permanent <rule> <reason> | gm warn|note <slot> <rule> <reason> | '
     ..'gm unban <sanction id> <reason> | gm name reset <slot> <reason> | '
     ..'gm weather <region> <kind> <minutes> [peak] <reason> | gm weather end <id> <reason> | gm watch on|off | '

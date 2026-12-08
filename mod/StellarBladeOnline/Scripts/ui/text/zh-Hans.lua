@@ -638,7 +638,7 @@ return {
         head='工作人员',
         role='角色',
         admin='管理员',
-        moderator='版主',
+        moderator='版主',senior='高级版主',junior='见习版主',
         about='你在SBO的工作人员角色。在控制台输入sbo gm查看工作人员命令。每个操作都需要理由，并会记入管理日志。',
         watch='隐身观察',
         on='开',

@@ -810,7 +810,7 @@ return {
         head='Staff',
         role='Ruolo',
         admin='Admin',
-        moderator='Moderatore',
+        moderator='Moderatore',senior='Moderatore senior',junior='Moderatore junior',
         about='Il tuo ruolo nello staff di SBO. Scrivi sbo gm nella console per i comandi dello staff. Ogni azione richiede un motivo e finisce nel registro di moderazione.',
         watch='Osservazione nascosta',
         on='Sì',

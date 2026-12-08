@@ -1,6 +1,7 @@
 # Staff tools
 
-The SBO staff (admins and moderators) act on players of the shared world from the game. Every action goes through
+The SBO staff (admins, senior moderators, moderators and junior moderators) act on players of the shared world from
+the game. Every action goes through
 sbo-api's staff routes (SBO-Server `docs/api.md`, "Staff routes"). The server checks her staff row and her role at each
 request and writes each action into the moderation log with `"via":"game"`. In this build the tools run in the owner's
 local test build only (`tools/install.py --auth-local`), against her own `sbo-api` on 127.0.0.1:8787.
@@ -9,10 +10,22 @@ Cases, appeals, the export and the erasure of a player's data and the staff list
 
 ## Who sees the tools
 
-The API token of a staff member carries a `stf` claim, `admin` or `moderator`, when she plays on her own license. The
-claim shows the staff block and opens the `sbo gm` words. It grants nothing: the server reads her staff row again at
+The API token of a staff member carries a `stf` claim, `admin`, `senior`, `moderator` or `junior`, when she plays on
+her own license. The claim shows the staff block and opens the `sbo gm` words. It grants nothing: the server reads her staff row again at
 each request. Without the claim every `sbo gm` word but `sbo gm` itself answers "You are not staff on this account."
 with no request sent.
+
+## Ranks
+
+The server holds each role's powers (SBO-Server `api/src/staff.ts`, the owner's answer of 2026-12-08). The game sends
+every word to the server, which refuses a word the role does not hold.
+
+| Role | From the game |
+| --- | --- |
+| `admin` | every word, the weather and the developer test words included |
+| `senior` | profile, kick, warn, note, mute, ban of any length (permanent included), unban, name reset, teleport, watch |
+| `moderator` | profile, kick, warn, note, mute, name reset, teleport, watch; no ban and no unban |
+| `junior` | profile, kick, warn, note, mute of 1 hour at most, watch; no ban, unban, name reset or teleport |
 
 ## Commands
 
@@ -21,10 +34,10 @@ The slot is the roster slot of a player of her channel in the shared world. The 
 - `sbo gm`: her role, as the server reads it. It signs in first when the game never did.
 - `sbo gm who <slot>`: that player's SBO name and the sanctions in force. The server logs the look.
 - `sbo gm kick <slot> <reason>`: closes her shared world session (`bye kicked`).
-- `sbo gm mute <slot> 24h|7d <rule> <reason>`: drops her chat lines for that time.
-- `sbo gm ban <slot> 24h|3d|7d|30d|permanent <rule> <reason>`: a play ban. A moderator bans for 7 days at most.
+- `sbo gm mute <slot> 1h|24h|7d <rule> <reason>`: drops her chat lines for that time. A junior mutes for 1 hour.
+- `sbo gm ban <slot> 24h|3d|7d|30d|permanent <rule> <reason>`: a play ban, for an admin or a senior.
 - `sbo gm warn <slot> <rule> <reason>` and `sbo gm note <slot> <rule> <reason>`.
-- `sbo gm unban <sanction id> <reason>`: lifts a sanction.
+- `sbo gm unban <sanction id> <reason>`: lifts a sanction, for an admin or a senior.
 - `sbo gm name reset <slot> <reason>`: her SBO name goes. She shows as `EVE #` and the last 4 digits of her SteamID
   until she picks another.
 - `sbo gm weather <region> <kind> <minutes> [peak] <reason>` and `sbo gm weather end <id> <reason>`: admins only.
@@ -58,8 +71,8 @@ ticket and sends the same request once more.
 
 In Online the mod refuses its test words to every player (`main/lock.lua`'s `Lock.DEV`, listed in
 [Online locks the settings](../players/settings.md#online-locks-the-settings)). A staff member with the server's `dev`
-power can run them there. By default only an admin has it. The owner gives it to a moderator by making her an admin in
-the server's staff table: no new build is needed.
+power can run them there. Only an admin has it. The owner gives it to a staff member by making her an admin in the
+server's staff table: no new build is needed.
 
 With the `stf` claim, `main/commands.lua` hands a test word to this module (the `staff_dev` export) instead of refusing
 it. The native part posts `{"word":"<word with its arguments>"}` to sbo-api's `POST /v1/staff/dev`. The server writes
@@ -91,7 +104,7 @@ profile. Select on the role asks `sbo gm`. The page has no text box: actions wit
 The status lines:
 
 ```
-gm=<admin|moderator|-> note=<count>:<word> msg=<hex of the message or -> busy=<0|1>
+gm=<admin|senior|moderator|junior|-> note=<count>:<word> msg=<hex of the message or -> busy=<0|1>
 gmr=<slot>:<hex of her name>,...      (staff only)
 ```
 

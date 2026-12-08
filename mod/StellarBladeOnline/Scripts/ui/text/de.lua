@@ -814,7 +814,7 @@ return {
         head='Team',
         role='Rolle',
         admin='Admin',
-        moderator='Moderator',
+        moderator='Moderator',senior='Obermoderator',junior='Juniormoderator',
         about='Deine Teamrolle bei SBO. Gib sbo gm in der Konsole ein, um die Teambefehle zu sehen. Jede Aktion braucht einen Grund und landet im Moderationsprotokoll.',
         watch='Verdeckte Beobachtung',
         on='An',
