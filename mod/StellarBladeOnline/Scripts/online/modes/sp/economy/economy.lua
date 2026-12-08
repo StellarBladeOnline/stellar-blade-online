@@ -108,6 +108,9 @@ function Economy.new(o)
         end
         local r,why=Contract.result(text)
         if not r then return nil,'sbo-result.txt ignored: '..why,text end
+        -- An Online run (the SBO server's id sp-<n>, slot written 0) is the server's to pay: never this wallet's, never
+        -- a Coop run's block (economy/online.lua posts it).
+        if r.run:find('^sp%-') then return nil,'the last run was an Online run: the SBO server pays it' end
         if r.steamid~=id or r.slot~=tonumber(index) then return nil,'the last run was played on another save',nil,r end
         return r
     end
@@ -296,6 +299,8 @@ function Economy.new(o)
         cat={at=now,c=c,why=why}
         return c,why
     end
+    -- SP's sbo-catalogue.txt (economy/contract.lua's table), or nil and why: economy/online.lua's offers read it.
+    self.catalogue=catalogue
     -- SP's tiers ({tier, open, stage, name}, sorted by tier) from an SP with its SBO mode (sbo=1 or more), or nil and
     -- why.
     function self.tiers()

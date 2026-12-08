@@ -675,7 +675,11 @@ return {
         won_seeds='Opptjente Beta Seeds',won_back='Tilbake til Stellar Blade Online',won_go='Tilbake',
         won_new='Nytt i butikken: %s',won_timer='Tilbake til Stellar Blade Online om %d s'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SP-vert · åpen for å bli med (%d/%d)'},start={pair_only='Survival Protocol er foreløpig for 2 spillere'}},
+    sp={notice={open='SP-vert · åpen for å bli med (%d/%d)'},start={pair_only='Survival Protocol er foreløpig for 2 spillere'},online={refused='Survival Protocol: SBO-serveren avviste runden (%s).',
+        no_answer='Survival Protocol: SBO-serveren svarer ikke. Prøv igjen om litt.',
+        bought='Survival Protocol: %s kjøpt. %d Beta Seeds igjen.',
+        buy_refused='Survival Protocol: SBO-serveren avviste kjøpet (%s).',
+        home='Survival Protocol: EVE kom ikke tilbake til SBO Xion. Gå til tittelskjermen og velg Spill.'}},
     splegacy={tag='EVE  //  KAMPSIMULERING  //  %s',beta='%s  //  BETA',subtitle='20 bølger.   Ett liv.   Ingen nåde.',
         audio='LYD',saved='LAGRET AUTOMATISK',music_head='MUSIKK',music='Musikk',soon='KOMMER I EN SENERE OPPDATERING',
         collect_row='SAMLE ALLE ANDRE BELØNNINGER FOR Å LÅSE OPP  (%d / %d)',

@@ -675,7 +675,11 @@ return {
         won_seeds='Получено Beta Seeds',won_back='Вернуться в Stellar Blade Online',won_go='Вернуться',
         won_new='Новое в магазине: %s',won_timer='Возврат в Stellar Blade Online через %d с'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='Хост SP · открыто для входа (%d/%d)'},start={pair_only='Survival Protocol пока рассчитан на 2 игроков'}},
+    sp={notice={open='Хост SP · открыто для входа (%d/%d)'},start={pair_only='Survival Protocol пока рассчитан на 2 игроков'},online={refused='Survival Protocol: сервер SBO отклонил забег (%s).',
+        no_answer='Survival Protocol: сервер SBO не отвечает. Попробуйте ещё раз через минуту.',
+        bought='Survival Protocol: Куплено: %s. Осталось Beta Seeds: %d.',
+        buy_refused='Survival Protocol: сервер SBO отклонил покупку (%s).',
+        home='Survival Protocol: EVE не вернулась в SBO Xion. Выйдите на титульный экран и выберите «Играть».'}},
     splegacy={tag='EVE  //  БОЕВАЯ СИМУЛЯЦИЯ  //  %s',beta='%s  //  БЕТА',
         subtitle='20 волн.   Одна жизнь.   Никакой пощады.',audio='ЗВУК',saved='СОХРАНЯЕТСЯ АВТОМАТИЧЕСКИ',
         music_head='МУЗЫКА',music='Музыка',soon='В ОДНОМ ИЗ СЛЕДУЮЩИХ ОБНОВЛЕНИЙ',

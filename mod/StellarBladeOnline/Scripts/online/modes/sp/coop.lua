@@ -284,7 +284,8 @@ function C.new(o)
             return false,'Survival Protocol takes 2 players for now'
         end
         local role=mode=='host' and 'host' or 'solo'
-        local ok,why=o.run.start(tier,role)
+        -- The host's linked guest: Online's start route lists her SteamID for the join (run/run.lua uses it only there).
+        local ok,why=o.run.start(tier,role,nil,nil,role=='host' and guests()[1] or nil)
         if ok and role=='host' then pending=tier end
         return ok,why
     end

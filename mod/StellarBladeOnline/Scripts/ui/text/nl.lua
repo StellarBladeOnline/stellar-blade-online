@@ -684,7 +684,11 @@ return {
         won_seeds='Verdiende Beta Seeds',won_back='Terug naar Stellar Blade Online',won_go='Terug',
         won_new='Nieuw in de winkel: %s',won_timer='Terug naar Stellar Blade Online over %d s'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SP-host · open voor deelname (%d/%d)'},start={pair_only='Survival Protocol is voorlopig voor 2 spelers'}},
+    sp={notice={open='SP-host · open voor deelname (%d/%d)'},start={pair_only='Survival Protocol is voorlopig voor 2 spelers'},online={refused='Survival Protocol: de SBO-server weigerde de run (%s).',
+        no_answer='Survival Protocol: de SBO-server antwoordt niet. Probeer het zo opnieuw.',
+        bought='Survival Protocol: %s gekocht. Nog %d Beta Seeds.',
+        buy_refused='Survival Protocol: de SBO-server weigerde de aankoop (%s).',
+        home='Survival Protocol: EVE is niet terug in SBO Xion. Ga naar het titelscherm en kies Spelen.'}},
     splegacy={tag='EVE  //  GEVECHTSSIMULATIE  //  %s',beta='%s  //  BÈTA',
         subtitle='20 golven.   Eén leven.   Geen genade.',audio='AUDIO',saved='AUTOMATISCH OPGESLAGEN',
         music_head='MUZIEK',music='Muziek',soon='KOMT IN EEN LATERE UPDATE',

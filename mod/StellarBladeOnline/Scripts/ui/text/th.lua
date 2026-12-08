@@ -637,7 +637,11 @@ return {
         won_seeds='Beta Seeds ที่ได้รับ',won_back='กลับสู่ Stellar Blade Online',won_go='กลับ',
         won_new='ใหม่ในร้านค้า: %s',won_timer='กลับสู่ Stellar Blade Online ใน %d วิ'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='โฮสต์ SP · เปิดให้เข้าร่วม (%d/%d)'},start={pair_only='Survival Protocol รองรับผู้เล่น 2 คนในตอนนี้'}},
+    sp={notice={open='โฮสต์ SP · เปิดให้เข้าร่วม (%d/%d)'},start={pair_only='Survival Protocol รองรับผู้เล่น 2 คนในตอนนี้'},online={refused='Survival Protocol: เซิร์ฟเวอร์ SBO ปฏิเสธรอบนี้ (%s)',
+        no_answer='Survival Protocol: เซิร์ฟเวอร์ SBO ไม่ตอบกลับ ลองใหม่อีกครั้งในอีกสักครู่',
+        bought='Survival Protocol: ซื้อ %s แล้ว เหลือ Beta Seeds %d',
+        buy_refused='Survival Protocol: เซิร์ฟเวอร์ SBO ปฏิเสธการซื้อ (%s)',
+        home='Survival Protocol: EVE ไม่ได้กลับไปที่ SBO Xion ออกไปหน้าไตเติลแล้วเลือกเล่น'}},
     splegacy={tag='EVE  //  การจำลองการต่อสู้  //  %s',beta='%s  //  เบต้า',
         subtitle='20 ระลอก   ชีวิตเดียว   ไม่มีความปรานี',audio='เสียง',saved='บันทึกอัตโนมัติ',music_head='ดนตรี',
         music='ดนตรี',soon='มาในอัปเดตถัดไป',collect_row='สะสมรางวัลอื่นทั้งหมดเพื่อปลดล็อก  (%d / %d)',

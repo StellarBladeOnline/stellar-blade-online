@@ -687,7 +687,11 @@ return {
         won_seeds='Ansaitut Beta Seeds',won_back='Palaa Stellar Blade Onlineen',won_go='Palaa',
         won_new='Uutta kaupassa: %s',won_timer='Paluu Stellar Blade Onlineen %d s kuluttua'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SP-isäntä · avoin liittyville (%d/%d)'},start={pair_only='Survival Protocol on toistaiseksi 2 pelaajalle'}},
+    sp={notice={open='SP-isäntä · avoin liittyville (%d/%d)'},start={pair_only='Survival Protocol on toistaiseksi 2 pelaajalle'},online={refused='Survival Protocol: SBO-palvelin hylkäsi kierroksen (%s).',
+        no_answer='Survival Protocol: SBO-palvelin ei vastaa. Yritä hetken päästä uudelleen.',
+        bought='Survival Protocol: %s ostettu. Beta Seedsejä jäljellä %d.',
+        buy_refused='Survival Protocol: SBO-palvelin hylkäsi oston (%s).',
+        home='Survival Protocol: EVE ei palannut SBO Xioniin. Palaa aloitusruutuun ja valitse Pelaa.'}},
     splegacy={tag='EVE  //  TAISTELUSIMULAATIO  //  %s',beta='%s  //  BETA',
         subtitle='20 aaltoa.   Yksi elämä.   Ei armoa.',audio='ÄÄNI',saved='TALLENNETAAN AUTOMAATTISESTI',
         music_head='MUSIIKKI',music='Musiikki',soon='TULOSSA MYÖHEMMÄSSÄ PÄIVITYKSESSÄ',

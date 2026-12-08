@@ -770,4 +770,15 @@ assert(w.kind=='raid' and w.earned==0 and #w.new==0,'raid won')
 f.export=nil
 before=f.e.shelf()
 assert(type(before)=='table' and next(before)==nil,'shelf without a wallet')
+-- An Online run's result (the SBO server's run id sp-<n>, slot written 0) on coop save 0: the local economy neither
+-- pays it into that save's wallet nor holds the next Coop run for it (DESIGN 5.7; economy/online.lua posts it).
+f=fake()
+f.status='mod=x steamid=7656\nslot=coop index=0\n'
+f.files[R]=result({run='sp-12',slot='0'})
+f.e.tick()
+assert(f.wallet==50,'an Online run was paid into the local wallet: '..f.wallet)
+assert(f.files['F\\sbo-sp-ledger-7656-0.txt']==nil,'an Online run reached the local ledger')
+local fine,why=f.e.check(1,'solo')
+assert(fine==true,'an Online result held the next Coop run: '..tostring(why))
+assert(f.e.request(1,'solo'),'the next Coop request was refused')
 print('economy_test ok')

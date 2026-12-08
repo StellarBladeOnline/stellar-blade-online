@@ -654,7 +654,11 @@ return {
         won_seeds='Beta Seeds المكتسبة',won_back='العودة إلى Stellar Blade Online',won_go='عودة',
         won_new='جديد في المتجر: %s',won_timer='العودة إلى Stellar Blade Online خلال %d ث'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='مضيف SP · مفتوح للانضمام (%d/%d)'},start={pair_only='Survival Protocol يتسع للاعبَين اثنين حاليًا'}},
+    sp={notice={open='مضيف SP · مفتوح للانضمام (%d/%d)'},start={pair_only='Survival Protocol يتسع للاعبَين اثنين حاليًا'},online={refused='Survival Protocol: رفض خادم SBO الجولة (%s).',
+        no_answer='Survival Protocol: خادم SBO لا يستجيب. حاول مجددًا بعد قليل.',
+        bought='Survival Protocol: تم شراء %s. تبقّى %d من Beta Seeds.',
+        buy_refused='Survival Protocol: رفض خادم SBO عملية الشراء (%s).',
+        home='Survival Protocol: لم تعد EVE إلى SBO Xion. ارجع إلى شاشة العنوان واختر اللعب.'}},
     splegacy={tag='EVE  //  محاكاة قتالية  //  %s',beta='%s  //  تجريبي',subtitle='20 موجة.   حياة واحدة.   بلا رحمة.',
         audio='الصوت',saved='يُحفظ تلقائيًا',music_head='الموسيقى',music='الموسيقى',soon='في تحديث قادم',
         collect_row='اجمع كل المكافآت الأخرى لفتحه  (%d / %d)',beat_row='اهزم %s مرة واحدة لفتحه',

@@ -60,8 +60,8 @@ end
 local trip={phase='idle'}
 local starts={}
 local run={
-    start=function(tier,role,_,party)
-        starts[#starts+1]=tier..' '..role..(party and ' '..party or '')
+    start=function(tier,role,_,party,guest)
+        starts[#starts+1]=tier..' '..role..(party and ' '..party or '')..(guest and ' with '..guest or '')
         if role=='solo' and L._mode~='none' then return false,'solo only' end
         trip={phase='start',tier=tier,run='R'..tier}
         return true,'started'
@@ -207,7 +207,9 @@ L._mode,L._linked,L._members='host',true,{{id='11',linked=true}}
 R.tick()
 n=#starts
 ok,why=R.start(2)
-assert(ok and starts[#starts]=='2 host',why)
+-- The host's start names the linked guest's SteamID (Online's start route lists her for the join; run.lua leaves it
+-- out of a Coop run).
+assert(ok and starts[#starts]=='2 host with 11',tostring(starts[#starts]))
 trip.phase='run'
 R.tick()
 assert(L._sent[#L._sent]=='spstart 2 R2',L._sent[#L._sent])

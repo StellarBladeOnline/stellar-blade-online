@@ -684,7 +684,11 @@ return {
         won_seeds='Kazanılan Beta Seeds',won_back="Stellar Blade Online'a dön",won_go='Dön',
         won_new='Mağazada yeni: %s',won_timer="%d sn sonra Stellar Blade Online'a dönüş"},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SP sunucusu · katılıma açık (%d/%d)'},start={pair_only='Survival Protocol şimdilik 2 oyuncu içindir'}},
+    sp={notice={open='SP sunucusu · katılıma açık (%d/%d)'},start={pair_only='Survival Protocol şimdilik 2 oyuncu içindir'},online={refused='Survival Protocol: SBO sunucusu oyunu reddetti (%s).',
+        no_answer='Survival Protocol: SBO sunucusu yanıt vermiyor. Birazdan yeniden deneyin.',
+        bought='Survival Protocol: %s satın alındı. %d Beta Seeds kaldı.',
+        buy_refused='Survival Protocol: SBO sunucusu satın almayı reddetti (%s).',
+        home='Survival Protocol: EVE SBO Xion\'a dönemedi. Başlık ekranına dönüp Oyna\'yı seçin.'}},
     splegacy={tag='EVE  //  SAVAŞ SİMÜLASYONU  //  %s',beta='%s  //  BETA',
         subtitle='20 dalga.   Tek can.   Merhamet yok.',audio='SES',saved='OTOMATİK KAYDEDİLİR',music_head='MÜZİK',
         music='Müzik',soon='GELECEK BİR GÜNCELLEMEDE',collect_row='AÇMAK İÇİN DİĞER TÜM ÖDÜLLERİ TOPLA  (%d / %d)',

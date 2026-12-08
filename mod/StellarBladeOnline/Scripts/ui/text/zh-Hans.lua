@@ -544,7 +544,11 @@ return {
         won_title='协议完成',won_raid='已击败突袭首领',won_waves='存活波次',won_seeds='获得的Beta Seeds',
         won_back='返回Stellar Blade Online',won_go='返回',won_new='商店新品：%s',won_timer='%d秒后返回Stellar Blade Online'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SP 主机 · 可加入 (%d/%d)'},start={pair_only='Survival Protocol 目前仅支持 2 名玩家'}},
+    sp={notice={open='SP 主机 · 可加入 (%d/%d)'},start={pair_only='Survival Protocol 目前仅支持 2 名玩家'},online={refused='Survival Protocol: SBO 服务器拒绝了本局 (%s)。',
+        no_answer='Survival Protocol: SBO 服务器没有响应。请稍后再试。',
+        bought='Survival Protocol: 已购买%s。剩余 %d Beta Seeds。',
+        buy_refused='Survival Protocol: SBO 服务器拒绝了购买 (%s)。',
+        home='Survival Protocol: EVE 没有回到 SBO Xion。请返回标题画面并选择开始游戏。'}},
     splegacy={tag='EVE  //  战斗模拟  //  %s',beta='%s  //  测试版',subtitle='20波。   一条命。   毫不留情。',audio='音频',saved='自动保存',
         music_head='音乐',music='音乐',soon='将在后续更新中推出',collect_row='收集其他所有奖励即可解锁  (%d / %d)',beat_row='击败%s一次即可解锁',
         track_count='曲目  %d / %d',now='正在播放：   %s',stopped='-   （已停止）',menu_theme='%s   （菜单主题）',best='第%d波 / 20',

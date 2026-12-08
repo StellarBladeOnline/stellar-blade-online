@@ -669,7 +669,11 @@ return {
         won_seeds='Intjänade Beta Seeds',won_back='Tillbaka till Stellar Blade Online',won_go='Tillbaka',
         won_new='Nytt i butiken: %s',won_timer='Tillbaka till Stellar Blade Online om %d s'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SP-värd · öppen för att gå med (%d/%d)'},start={pair_only='Survival Protocol är för 2 spelare tills vidare'}},
+    sp={notice={open='SP-värd · öppen för att gå med (%d/%d)'},start={pair_only='Survival Protocol är för 2 spelare tills vidare'},online={refused='Survival Protocol: SBO-servern avvisade rundan (%s).',
+        no_answer='Survival Protocol: SBO-servern svarar inte. Försök igen om en stund.',
+        bought='Survival Protocol: %s köpt. %d Beta Seeds kvar.',
+        buy_refused='Survival Protocol: SBO-servern avvisade köpet (%s).',
+        home='Survival Protocol: EVE kom inte tillbaka till SBO Xion. Gå till titelskärmen och välj Spela.'}},
     splegacy={tag='EVE  //  STRIDSSIMULERING  //  %s',beta='%s  //  BETA',subtitle='20 vågor.   Ett liv.   Ingen nåd.',
         audio='LJUD',saved='SPARAS AUTOMATISKT',music_head='MUSIK',music='Musik',soon='KOMMER I EN SENARE UPPDATERING',
         collect_row='SAMLA ALLA ANDRA BELÖNINGAR FÖR ATT LÅSA UPP  (%d / %d)',

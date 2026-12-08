@@ -597,7 +597,11 @@ return {
         won_back='Stellar Blade Online으로 돌아가기',won_go='돌아가기',won_new='상점 신규: %s',
         won_timer='%d초 후 Stellar Blade Online으로 돌아갑니다'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SP 호스트 · 참가 가능 (%d/%d)'},start={pair_only='Survival Protocol은 현재 2인 전용입니다'}},
+    sp={notice={open='SP 호스트 · 참가 가능 (%d/%d)'},start={pair_only='Survival Protocol은 현재 2인 전용입니다'},online={refused='Survival Protocol: SBO 서버가 런을 거부했습니다 (%s).',
+        no_answer='Survival Protocol: SBO 서버가 응답하지 않습니다. 잠시 후 다시 시도하세요.',
+        bought='Survival Protocol: %s 구매 완료. 남은 Beta Seeds: %d.',
+        buy_refused='Survival Protocol: SBO 서버가 구매를 거부했습니다 (%s).',
+        home='Survival Protocol: EVE가 SBO Xion으로 돌아가지 못했습니다. 타이틀로 나가서 플레이를 선택하세요.'}},
     splegacy={tag='EVE  //  전투 시뮬레이션  //  %s',beta='%s  //  베타',subtitle='20 웨이브.   목숨은 하나.   자비는 없다.',audio='오디오',
         saved='자동 저장됨',music_head='음악',music='음악',soon='향후 업데이트 예정',collect_row='다른 보상을 모두 모으면 해금  (%d / %d)',
         beat_row='%s 을(를) 한 번 클리어하면 해금',track_count='트랙  %d / %d',now='재생 중:   %s',stopped='-   (정지됨)',

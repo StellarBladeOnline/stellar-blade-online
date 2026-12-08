@@ -595,7 +595,11 @@ return {
         won_back='Stellar Blade Onlineに戻る',won_go='戻る',won_new='ショップに新登場：%s',
         won_timer='%d秒後にStellar Blade Onlineに戻ります'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SPホスト · 参加受付中 (%d/%d)'},start={pair_only='Survival Protocolは現在2人プレイのみです'}},
+    sp={notice={open='SPホスト · 参加受付中 (%d/%d)'},start={pair_only='Survival Protocolは現在2人プレイのみです'},online={refused='Survival Protocol: SBOサーバーがランを拒否しました (%s)。',
+        no_answer='Survival Protocol: SBOサーバーが応答しません。しばらくしてからもう一度お試しください。',
+        bought='Survival Protocol: %sを購入しました。残りのBeta Seeds: %d。',
+        buy_refused='Survival Protocol: SBOサーバーが購入を拒否しました (%s)。',
+        home='Survival Protocol: EVEがSBO Xionに戻れませんでした。タイトルに戻ってプレイを選んでください。'}},
     splegacy={tag='EVE  //  戦闘シミュレーション  //  %s',beta='%s  //  ベータ',subtitle='20ウェーブ。   命はひとつ。   容赦なし。',audio='オーディオ',
         saved='自動で保存',music_head='ミュージック',music='ミュージック',soon='今後のアップデートで追加',collect_row='ほかの報酬をすべて集めると解放  (%d / %d)',
         beat_row='%sを1回クリアすると解放',track_count='楽曲  %d / %d',now='再生中:   %s',stopped='-   (停止中)',

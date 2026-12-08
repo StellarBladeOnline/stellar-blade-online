@@ -698,7 +698,11 @@ return {
         won_seeds='Beta Seeds gagnés',won_back='Retour à Stellar Blade Online',won_go='Retour',
         won_new='Nouveau dans la boutique : %s',won_timer='Retour à Stellar Blade Online dans %d s'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='Hôte SP · ouvert aux joueurs (%d/%d)'},start={pair_only='Survival Protocol se joue à 2 joueurs pour l’instant'}},
+    sp={notice={open='Hôte SP · ouvert aux joueurs (%d/%d)'},start={pair_only='Survival Protocol se joue à 2 joueurs pour l’instant'},online={refused='Survival Protocol: le serveur SBO a refusé la partie (%s).',
+        no_answer='Survival Protocol: le serveur SBO ne répond pas. Réessayez dans un instant.',
+        bought='Survival Protocol: %s acheté. Il reste %d Beta Seeds.',
+        buy_refused='Survival Protocol: le serveur SBO a refusé l’achat (%s).',
+        home='Survival Protocol: EVE n’est pas revenue à SBO Xion. Revenez au titre et choisissez Jouer.'}},
     splegacy={tag='EVE  //  SIMULATION DE COMBAT  //  %s',beta='%s  //  BÊTA',
         subtitle='20 vagues.   Une vie.   Aucune pitié.',audio='AUDIO',saved='ENREGISTRÉ AUTOMATIQUEMENT',
         music_head='MUSIQUE',music='Musique',soon='DANS UNE PROCHAINE MISE À JOUR',
