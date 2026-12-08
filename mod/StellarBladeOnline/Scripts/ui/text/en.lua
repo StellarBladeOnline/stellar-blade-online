@@ -897,8 +897,9 @@ return {
             ..'Invitation sessions still work.',
         host_bad="Could not join: that public session's host has no valid SBO sign-in.",
         player_refused='A player without a valid SBO sign-in was refused.',
-        integrity='SBO\'s files differ from version %s. Reinstall SBO to play Online. Solo and Coop stay open.',
-        update='SBO %s is out. Update SBO to play Online. Solo and Coop stay open.'},
+        integrity='SBO\'s files differ from version %s. Reinstall SBO to play Online. Friends only and Invitation '
+            ..'sessions still work.',
+        update='SBO %s is out. Update SBO to play Online. Friends only and Invitation sessions still work.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s; removed: the server's
     -- movement referee ended her session (realm wire 5's bye removed).

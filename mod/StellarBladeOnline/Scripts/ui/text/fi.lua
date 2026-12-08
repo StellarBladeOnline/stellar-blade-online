@@ -748,8 +748,9 @@ return {
             ..'Kutsu-istunnot toimivat yhä.',
         host_bad='Liittyminen ei onnistunut: sen julkisen istunnon isännällä ei ole voimassa olevaa SBO-kirjautumista.',
         player_refused='Pelaaja ilman voimassa olevaa SBO-kirjautumista hylättiin.',
-        integrity='SBO:n tiedostot poikkeavat versiosta %s. Asenna SBO uudelleen pelataksesi verkossa. Yksinpeli ja coop pysyvät auki.',
-        update='SBO %s on julkaistu. Päivitä SBO pelataksesi verkossa. Yksinpeli ja coop pysyvät auki.'},
+        integrity='SBO:n tiedostot poikkeavat versiosta %s. Asenna SBO uudelleen pelataksesi verkossa. Vain kaverit- '
+            ..'ja Kutsu-istunnot toimivat yhä.',
+        update='SBO %s on julkaistu. Päivitä SBO pelataksesi verkossa. Vain kaverit- ja Kutsu-istunnot toimivat yhä.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={

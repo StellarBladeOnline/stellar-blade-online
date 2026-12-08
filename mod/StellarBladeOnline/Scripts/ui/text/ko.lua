@@ -645,8 +645,8 @@ return {
         expired='SBO 로그인이 만료되었습니다: 서버가 응답할 때까지 공개 플레이를 할 수 없습니다. 친구만, 초대 세션은 계속 됩니다.',
         host_bad='참가할 수 없습니다: 그 공개 세션의 호스트에게 유효한 SBO 로그인이 없습니다.',
         player_refused='유효한 SBO 로그인이 없는 플레이어를 거부했습니다.',
-        integrity='SBO 파일이 버전 %s와 다릅니다. 온라인은 SBO를 재설치하세요. 솔로와 코옵은 열려 있습니다.',
-        update='SBO %s가 나왔습니다. 온라인은 SBO를 업데이트하세요. 솔로와 코옵은 열려 있습니다.'},
+        integrity='SBO 파일이 버전 %s와 다릅니다. 온라인은 SBO를 재설치하세요. 친구만, 초대 세션은 계속 됩니다.',
+        update='SBO %s가 나왔습니다. 온라인은 SBO를 업데이트하세요. 친구만, 초대 세션은 계속 됩니다.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={

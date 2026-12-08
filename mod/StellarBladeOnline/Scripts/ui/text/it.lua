@@ -761,8 +761,9 @@ return {
             ..'sessioni Solo amici e Invito funzionano ancora.',
         host_bad="Impossibile unirsi: l'host di quella sessione pubblica non ha un accesso a SBO valido.",
         player_refused='Un giocatore senza un accesso a SBO valido è stato rifiutato.',
-        integrity='I file di SBO differiscono dalla versione %s. Reinstalla SBO per giocare online. Il gioco da solo e il coop restano aperti.',
-        update='È uscito SBO %s. Aggiorna SBO per giocare online. Il gioco da solo e il coop restano aperti.'},
+        integrity='I file di SBO differiscono dalla versione %s. Reinstalla SBO per giocare online. Le sessioni Solo '
+            ..'amici e Invito funzionano ancora.',
+        update='È uscito SBO %s. Aggiorna SBO per giocare online. Le sessioni Solo amici e Invito funzionano ancora.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={

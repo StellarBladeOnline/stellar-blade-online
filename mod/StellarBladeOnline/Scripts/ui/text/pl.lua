@@ -741,8 +741,9 @@ return {
             ..'Tylko znajomi i Zaproszenie nadal działają.',
         host_bad='Nie można dołączyć: host tej sesji publicznej nie ma ważnego logowania do SBO.',
         player_refused='Odrzucono gracza bez ważnego logowania do SBO.',
-        integrity='Pliki SBO różnią się od wersji %s. Zainstaluj SBO ponownie, aby grać online. Gra solo i coop pozostają otwarte.',
-        update='Wyszło SBO %s. Zaktualizuj SBO, aby grać online. Gra solo i coop pozostają otwarte.'},
+        integrity='Pliki SBO różnią się od wersji %s. Zainstaluj SBO ponownie, aby grać online. Sesje Tylko znajomi i '
+            ..'Zaproszenie nadal działają.',
+        update='Wyszło SBO %s. Zaktualizuj SBO, aby grać online. Sesje Tylko znajomi i Zaproszenie nadal działają.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={
