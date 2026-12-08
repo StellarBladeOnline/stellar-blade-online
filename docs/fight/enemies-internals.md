@@ -124,8 +124,11 @@ areas included). With `no_slow` on it reads GWorld (`DAT_146ffef08`). It returns
 manager (`story::kManagerAt`) holds a current theater. Otherwise it asks `FUN_142349d80` for the owner. When owner
 `+0x47c` is set it calls `FUN_142202ea0(owner, 0, nullptr)`, the game's own stop: it clears `+0x47c` and calls
 `FUN_1423213e0(0, 1.0)`, which puts TimeDilation back to `DAT_146d324a0` (the developer scale `sbo slowmo` sets). The
-game's own menus stop it the same way when they open (`FUN_141d8fdd0`, `FUN_14263f1d0`, `FUN_141e234f0`). The stop is
-counted only when `+0x47c` reads 0 after the call: `FUN_142202ea0` does nothing when `FUN_143f6ef20` says 3.
+game's own screens only suspend it when they open: the game menu (`FUN_141d8fdd0`, UI id `GameMenu`), the NIKKE result
+screen (`FUN_14263f1d0`, UI id `NikkeResult`) and the hair salon (`FUN_141e234f0`). Each sets owner `+0x47d` and calls
+`FUN_1423213e0(0, 1.0)`. `+0x47c` stays set. The owner tick `FUN_142202930` runs the slow motion (`FUN_142202f80`) only
+while `+0x47c` is set and `+0x47d` is clear. The stop is counted only when `+0x47c` reads 0 after the call:
+`FUN_142202ea0` does nothing when `FUN_143f6ef20` says 3.
 `tests/native/fight/enemies/engine_test.cpp` checks the stop, the solo case, no world, the theater, a refused stop, the
 pause, off and the latch, the arm with no session, and the worker's pair and lobby rule.
 
