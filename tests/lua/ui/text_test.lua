@@ -704,7 +704,7 @@ for name in pairs(CULTURES) do
     end
     -- Survival Protocol's page (online/modes/sp/ui/page.lua): headings and row labels, values, notes.
     local sp=w.spmenu
-    for _,k in ipairs({'runs','online','shop','back','join','unavailable','seeds','tier','restart'}) do
+    for _,k in ipairs({'runs','shop','back','unavailable','seeds','tier','restart'}) do
         fits(name..'.spmenu.'..k,fill(sp[k]),LABEL)
     end
     for _,k in ipairs({'open','locked','price','owned','no_sale','needs'}) do fits(name..'.spmenu.'..k,fill(sp[k]),VALUE) end
@@ -713,7 +713,12 @@ for name in pairs(CULTURES) do
     -- Stop are a row and its verb), its refusals as notices.
     for _,k in ipairs({'open_menu','start','record','best','clears','rewards','colourways','accessories','tracks','track',
         'now_playing','status','music','sounds'}) do fits(name..'.spmenu.'..k,sp[k],LABEL) end
-    for _,k in ipairs({'not_hosting','hosting','joined','quieter','normal','louder'}) do
+    -- SP has no host, join, invite or leave of its own (the Coop session is SBO's): no ONLINE tab, no Online heading
+    -- and no row or value of them.
+    for _,k in ipairs({'tab_online','online','join','not_hosting','hosting','joined','no_online','online_why'}) do
+        assert(sp[k]==nil,name..'.spmenu.'..k..' is not used')
+    end
+    for _,k in ipairs({'quieter','normal','louder'}) do
         fits(name..'.spmenu.'..k,sp[k],VALUE)
     end
     for _,k in ipairs({'verb_start','verb_buy','change','play','stop'}) do fits(name..'.spmenu.'..k,sp[k],HINT) end
