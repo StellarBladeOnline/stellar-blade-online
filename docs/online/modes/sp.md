@@ -229,9 +229,10 @@ A Lua reload during a run takes it up again from the native part's status line.
 
 The outcome of a run goes to `UE4SS.log` as `[SBO][SP] run over: …`. No notice shows on screen.
 
-The run's modifiers (rolled on waves 5 and 15) show as compact chips in the right column under the enemy roster: an
-icon and the name on a dark plate. Their upside and downside show once, in the splash as the modifier is rolled. The
-chips stay clear of the partner card, the feed and chat, the hazard banner, the wave counter and EVE's HP.
+The run's modifiers (rolled on waves 5 and 15) show as chips in the right column under the enemy roster: an icon and
+the name on a dark plate, with the upside (green) and the downside (red) on a short line each under the name. They
+also show in the splash as the modifier is rolled. The chips stay clear of the partner card, the feed and chat, the
+hazard banner, the wave counter and EVE's HP.
 
 ### The win screen
 
@@ -808,7 +809,8 @@ shield's own end.
 It also checks `halt()` at `sbo off` inside the pause grace and inside a boss entrance shield. It checks that a hook
 of SP that fires while the module is off ends the pause shield.
 `tests/lua/online/modes/sp/legacy/mod_chips_test.lua` checks the modifier chips' boxes on a fake canvas against the
-partner card, the feed and chat, the hazard banner, the roster, the counter and EVE's HP. It also checks that they hide.
+partner card, the feed and chat, the hazard banner, the roster, the counter and EVE's HP. It checks that every
+modifier of `legacy/generated.lua` fits its plate and that the chips hide.
 `tests/lua/online/modes/sp/legacy/sbo_test.lua` checks that `legacy/sbo.lua` finds SBO's folder from SP's folder in
 both layouts: `Mods\RoguelikeMode` beside `Mods\StellarBladeOnline` and `Mods\StellarBladeOnline\SurvivalProtocol`.
 `tests/lua/online/modes/sp/legacy/tint_test.lua` checks the tier colour: only the slots that carry the parameter,
