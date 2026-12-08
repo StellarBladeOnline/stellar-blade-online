@@ -203,10 +203,15 @@ function Host.start(o)
             ..(failed>0 and (', '..failed..' failed') or ''))
     end
     local off=o.off
-    local function guard(f)
+    -- game: the callback runs on the game thread (a hook, a map hook, ExecuteInGameThread). One that comes while off
+    -- ends SP's shields (halt below): with the module off the loader stubs the relay tick that calls halt otherwise.
+    local function guard(f,game)
         if type(f)~='function' then return f end
         return function(...)
-            if off() then return end
+            if off() then
+                if game then pcall(legacy.halt,'SP off') end
+                return
+            end
             return f(...)
         end
     end
@@ -240,13 +245,13 @@ function Host.start(o)
         return io.open(path,...)
     end},{__index=io})
     -- SP's UE4SS registrations, each callback behind the guard (only those this UE4SS has: SP checks their type).
-    local function last(f,cb,...) return f(guard(cb),...) end
+    local function last(f,cb,...) return f(guard(cb,true),...) end
     -- SP's new-object watches (Host.POLLED), polled by frame(): {spec, cb, seen = {key = true} or nil, load}.
     local watched={}
     -- SP's key binds, read by frame(): {name, want = {modifier = true}, cb, down}.
     local bound={}
     local wrap={
-        RegisterHook=function(f,path,pre,post,...) return f(path,guard(pre),guard(post),...) end,
+        RegisterHook=function(f,path,pre,post,...) return f(path,guard(pre,true),guard(post,true),...) end,
         NotifyOnNewObject=function(_,class,cb)
             local spec=Host.POLLED[class]
             if not spec then
@@ -423,7 +428,8 @@ function Host.start(o)
         end
     end
     -- While off SP's timers stop, so a damage shield SP has on would never end: the relay's tick calls halt(why) while
-    -- off and SP's rlShieldsOff ends every shield on (it writes nothing when none is). Outside the guard: it runs while off.
+    -- off, so does each game-thread callback that comes while off (guard). SP's rlShieldsOff ends every shield on (it
+    -- writes nothing when none is). Outside the guard: it runs while off.
     legacy.halt=function(why)
         local f=rawget(env,'rlShieldsOff')
         if type(f)=='function' then return f(why) end
