@@ -62,6 +62,7 @@ template <class Game> void Engine::publish(Game &g, uint64_t now) {
   if (!table_.on)
     piloted_ = 0;
   table_.session = session_seen_, table_.ms = now;
+  shared_ = on_ && !latched_ && ((host.peer_on() && host.linked()) || guest.linked()); // As snapshot()'s counts.
   g.publish(table_, flags_);
 }
 

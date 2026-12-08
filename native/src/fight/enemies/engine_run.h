@@ -27,6 +27,7 @@ inline bool Engine::filtering() const {
 
 inline void Engine::set(bool on, bool hosting, bool probing, bool pvp) {
   test_ = 0, exec_test_ = false, boss_test_ = 0;
+  shared_ = false; // None linked until the session's first turn counts them.
   if (on) {
     hosting_ = hosting;
     probing_ = probing;
@@ -117,7 +118,7 @@ template <class Game> void Engine::slow(Game &g) {
 
 template <class Game> void Engine::end_slow(Game &g) {
   uint64_t world = 0, mgr = 0, theater = 0;
-  if (!no_slow_ || !g.read(base_ + (kGWorld - kImageBase), &world, sizeof world) || !plausible(world))
+  if (!no_slow_ || !shared_ || !g.read(base_ + (kGWorld - kImageBase), &world, sizeof world) || !plausible(world))
     return;
   // A cutscene keeps its own time: SB's sequence code only ever sets the scale to 1 there (FUN_1422ddbd0).
   if (g.read(base_ + (story::kManagerAt - kImageBase), &mgr, sizeof mgr) && plausible(mgr) &&
