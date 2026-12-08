@@ -324,6 +324,11 @@ the pause menu opens (`PAUSE SHIELD` in `UE4SS.log`). Damage comes back 2 s afte
 mid-swing does not land its hit. A boss entrance shield that starts in those 2 s keeps EVE unhurtable until its own
 end. A run that ends in the pause menu puts damage back at once. A solo pause changes nothing.
 
+`sbo off` stops SP's timers, so a shield would never reach its own end. SP's relay tick calls `legacy/host.lua`'s
+`halt()` while SBO is off. It ends every SP shield that is on (pause, boss entrance, arena load-in, phase test) and
+puts damage back (`SHIELDS OFF (sbo off)` in `UE4SS.log`). With no shield on it writes nothing. A shield end still
+pending does nothing after `sbo on`.
+
 Ghosts stay `online.partner`. Revive stays `online.group`. Shared enemies stay `fight.enemies`. SP's partner puppet
 stays off in SBO mode: the partner is not seen in the arena.
 
@@ -632,6 +637,7 @@ before the load.
 arena's start spot until SB's warp ended.
 `tests/lua/online/modes/sp/legacy/pause_shield_test.lua` checks the pause shield: off with a friend linked, back 2 s
 after the menu closes, no write in a solo pause, a boss entrance shield in the grace and a run that ends in the menu.
+It also checks `halt()` at `sbo off` inside the pause grace and inside a boss entrance shield.
 `tests/lua/online/modes/sp/legacy/mod_chips_test.lua` checks the modifier chips' boxes on a fake canvas against the
 partner card, the feed and chat, the hazard banner, the roster, the counter and EVE's HP. It also checks that they hide.
 `tests/lua/online/modes/sp/legacy/sbo_test.lua` checks that `legacy/sbo.lua` finds SBO's folder from SP's folder in
