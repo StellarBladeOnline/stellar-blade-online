@@ -224,4 +224,17 @@ assert(not s:find('rlPollFastUntil',1,true),'main.lua opens an every-frame poll 
 local hf=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/host.lua','r'))
 local hs=hf:read('a') hf:close()
 assert(not hs:find('rlPollFastUntil',1,true) and not hs:find('Host.FAST',1,true),'host.lua lists a class every frame after a spawn')
+-- The game's pool flag bCharacterHiddenInGame is set on a body the spawn hide holds (game test 12-08: wave 1 was never
+-- counted). rlHid must not read a held body as pooled. Once it is revealed the flag counts again.
+do
+    local henv=setmetatable({},{__index=env})
+    henv.try=function(f) local ok,v=pcall(f) if ok then return v end end
+    henv.rlRetired,henv.rlRetiredPooled={}, {}
+    assert(load(fn('rlHid'),'rlHid','t',henv))()
+    local st=body{bCharacterHiddenInGame=true}
+    assert(env.rlHideHold(st,'starter'))
+    assert(henv.rlHid(st)==false,'a body held by the spawn hide reads as pooled')
+    env.rlHideReveal(st,'gate')
+    assert(henv.rlHid(st)==true,'a revealed body with the pool flag does not read as pooled')
+end
 print('spawn_hide_test ok')
