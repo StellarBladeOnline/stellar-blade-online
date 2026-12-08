@@ -169,7 +169,7 @@ return {
         ['online.auth']='SBO girişi',['online.mmo']='Ortak dünya',['online.staff']='Ekip araçları',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Dünya seviyeleri',['world.raids']='Akın bossları',
         ['fight.scaling']='Düşman ölçekleme',
-        ['online.entry']='Çevrim içi giriş'},
+        ['online.entry']='Çevrim içi giriş',['online.presence']='Presence'},
     fight={on='Ortak düşmanlar açık: %d düşman bağlandı.',one='Ortak düşmanlar açık: 1 düşman bağlandı.',
         scale='Düşman canı %%%d, denge %%%d (ev sahibinin ayarı).',
         off='Ortak düşmanlar kapandı. Nedeni sbo-link.log dosyasında.',

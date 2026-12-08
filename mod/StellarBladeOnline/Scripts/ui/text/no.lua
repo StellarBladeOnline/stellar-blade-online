@@ -168,7 +168,7 @@ return {
         ['online.auth']='SBO-innlogging',['online.mmo']='Delt verden',['online.staff']='Teamverktøy',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Verdensnivåer',['world.raids']='Raid-bosser',
         ['fight.scaling']='Fiendeskalering',
-        ['online.entry']='Online-inngang'},
+        ['online.entry']='Online-inngang',['online.presence']='Presence'},
     fight={on='Delte fiender slått på: %d fiender koblet sammen.',one='Delte fiender slått på: 1 fiende koblet sammen.',
         scale='Fiende-HP %d %%, balanse %d %% (vertens innstilling).',
         off='Delte fiender slått av. sbo-link.log sier hvorfor.',

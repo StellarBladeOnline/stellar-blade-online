@@ -173,7 +173,7 @@ return {
         ['online.auth']='SBO-Anmeldung',['online.mmo']='Geteilte Welt',['online.staff']='Team-Werkzeuge',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Weltstufen',['world.raids']='Raid-Bosse',
         ['fight.scaling']='Gegnerskalierung',
-        ['online.entry']='Online-Zugang'},
+        ['online.entry']='Online-Zugang',['online.presence']='Presence'},
     fight={on='Gemeinsame Gegner aktiv: %d Gegner verbunden.',one='Gemeinsame Gegner aktiv: 1 Gegner verbunden.',
         scale='LP der Gegner %d %%, Gleichgewicht %d %% (Einstellung des Hosts).',
         off='Gemeinsame Gegner aus. Der Grund steht in sbo-link.log.',

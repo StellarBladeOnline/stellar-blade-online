@@ -56,6 +56,7 @@ category folders (`online/`, `online/modes/`, `fight/`, `world/`, `world/maps/`,
 | `fight.tiers` | World tiers | `fight/tiers/` | `fight/tiers/` | [World tiers](../fight/tiers.md) | `native/src/fight/tiers/beat.h`, its copy of fight.enemies' job beat |
 | `world.raids` | Raid bosses | `world/raids/` | `world/raids/` | [Raid bosses](../world/raids.md) | |
 | `fight.scaling` | Enemy scaling | `fight/scaling/` | `fight/scaling/` | [Enemy scaling](../fight/scaling.md) | `native/src/fight/scaling/scaling.h`, its copy of fight.tiers' census, raise and job beat; `native/src/fight/scaling/scaling_game.inc` and `scaling_worker.inc`, its copies of fight.tiers' job, hold and ask |
+| `online.presence` | Presence | `online/presence/` | `online/presence/` | [Presence](../online/presence.md) | |
 
 ## Shared pieces
 

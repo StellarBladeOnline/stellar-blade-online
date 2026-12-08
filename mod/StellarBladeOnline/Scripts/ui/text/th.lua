@@ -159,7 +159,7 @@ return {
         ['online.auth']='ล็อกอิน SBO',['online.mmo']='โลกร่วม',['online.staff']='เครื่องมือทีมงาน',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='ระดับโลก',['world.raids']='บอสเรด',
         ['fight.scaling']='การเพิ่มพลังศัตรู',
-        ['online.entry']='ทางเข้าออนไลน์'},
+        ['online.entry']='ทางเข้าออนไลน์',['online.presence']='Presence'},
     fight={on='ศัตรูร่วมเปิดแล้ว: เชื่อมศัตรู %d ตัว',one='ศัตรูร่วมเปิดแล้ว: เชื่อมศัตรู 1 ตัว',
         scale='HP ศัตรู %d%% บาลานซ์ %d%% (ค่าของโฮสต์)',
         off='ปิดศัตรูร่วมแล้ว ดูสาเหตุใน sbo-link.log',

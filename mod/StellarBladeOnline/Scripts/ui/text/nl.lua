@@ -168,7 +168,7 @@ return {
         ['online.auth']='SBO-aanmelding',['online.mmo']='Gedeelde wereld',['online.staff']='Teamhulpmiddelen',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Wereldniveaus',['world.raids']='Raidbazen',
         ['fight.scaling']='Vijandschaling',
-        ['online.entry']='Online-ingang'},
+        ['online.entry']='Online-ingang',['online.presence']='Presence'},
     fight={on='Gedeelde vijanden aan: %d vijanden gekoppeld.',one='Gedeelde vijanden aan: 1 vijand gekoppeld.',
         scale='HP vijanden %d %%, balans %d %% (instelling van de host).',
         off='Gedeelde vijanden uit. sbo-link.log zegt waarom.',

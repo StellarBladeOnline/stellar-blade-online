@@ -167,7 +167,7 @@ return {
         ['online.auth']='SBO-kirjautuminen',['online.mmo']='Jaettu maailma',['online.staff']='Ylläpidon työkalut',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Maailman tasot',['world.raids']='Raid-pomot',
         ['fight.scaling']='Vihollisten skaalaus',
-        ['online.entry']='Verkkopelin sisäänkäynti'},
+        ['online.entry']='Verkkopelin sisäänkäynti',['online.presence']='Presence'},
     fight={on='Jaetut viholliset päällä: %d vihollista yhdistetty.',
         one='Jaetut viholliset päällä: 1 vihollinen yhdistetty.',
         scale='Vihollisten HP %d %%, tasapaino %d %% (isännän asetus).',

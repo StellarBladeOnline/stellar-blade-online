@@ -170,7 +170,7 @@ return {
         ['online.mmo']='Mundo partilhado',['online.staff']='Ferramentas da equipa',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Níveis do mundo',['world.raids']='Chefes de raide',
         ['fight.scaling']='Escalonamento de inimigos',
-        ['online.entry']='Entrada online'},
+        ['online.entry']='Entrada online',['online.presence']='Presence'},
     fight={on='Inimigos partilhados ativados: %d inimigos ligados.',
         one='Inimigos partilhados ativados: 1 inimigo ligado.',
         scale='PV dos inimigos %d %%, equilíbrio %d %% (definição do anfitrião).',

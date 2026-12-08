@@ -167,7 +167,7 @@ return {
         ['online.staff']='Holdets værktøjer',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Verdensniveauer',['world.raids']='Raid-bosser',
         ['fight.scaling']='Fjendeskalering',
-        ['online.entry']='Online-indgang'},
+        ['online.entry']='Online-indgang',['online.presence']='Presence'},
     fight={on='Delte fjender slået til: %d fjender forbundet.',one='Delte fjender slået til: 1 fjende forbundet.',
         scale='Fjendernes HP %d %%, balance %d %% (værtens indstilling).',
         off='Delte fjender slået fra. sbo-link.log forklarer hvorfor.',

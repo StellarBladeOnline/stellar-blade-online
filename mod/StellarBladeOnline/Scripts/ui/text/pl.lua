@@ -167,7 +167,7 @@ return {
         ['online.mmo']='Wspólny świat',['online.staff']='Narzędzia zespołu',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Poziomy świata',['world.raids']='Bossowie rajdów',
         ['fight.scaling']='Skalowanie wrogów',
-        ['online.entry']='Wejście do gry online'},
+        ['online.entry']='Wejście do gry online',['online.presence']='Presence'},
     fight={on='Wspólni wrogowie: włączono, połączono %d wrogów.',one='Wspólni wrogowie: włączono, połączono 1 wroga.',
         scale='PŻ wrogów %d%%, równowaga %d%% (ustawienie hosta).',
         off='Wspólni wrogowie: wyłączono. sbo-link.log podaje powód.',
