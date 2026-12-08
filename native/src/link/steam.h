@@ -229,7 +229,7 @@ template <class Resolve> std::string load(Api &api, Resolve resolve) {
   // the PC's and the link loads.
   api.server_time = reinterpret_cast<uint32_t (*)(void *)>(resolve("SteamAPI_ISteamUtils_GetServerRealTime"));
   // Optional too: presence's keys, their read-back and the launch command line (online/presence/). Missing, Steam
-  // friends see no SBO group nor Join Game, and the link loads. The game's steam_api64.dll (Steamworks 1.59) exports
+  // friends see no SBO group or Join Game. The link still loads. The game's steam_api64.dll (Steamworks 1.59) exports
   // all three.
   api.set_rich_presence =
       reinterpret_cast<bool (*)(void *, const char *, const char *)>(resolve("SteamAPI_ISteamFriends_SetRichPresence"));

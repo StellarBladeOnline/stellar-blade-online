@@ -254,7 +254,8 @@ photohunt=on
 # your Steam friends see you grouped with the players of the Coop session you host (Public or Friends only).
 # discord_presence: on, Discord shows the mode you play, the player count and the time played, when Discord runs on
 # this PC (on Linux through a Discord bridge, such as GE-Proton's PROTON_DISCORD_BRIDGE=1 launch option).
-# presence_join: on, your Steam friends get Join Game while you play Online. These three also change in Online.
+# presence_join: on, your Steam friends get Join Game while you play Online, once the SBO server hands out follow
+# tokens (not built yet). These three also change in Online.
 steam_presence=on
 discord_presence=on
 presence_join=on
@@ -346,7 +347,7 @@ presence_join=on
 | `photohunt` | `on` or `off`: the [photo hunt](../online/modes/photohunt.md), a mode of Coop sessions. On, you photograph the targets of each photo hunt the host of your Coop session starts with `sbo photohunt start`. Off refuses your own start as the host. A guest with it off sits out each round, with a notice. Settings tab, Modes, Photo hunt; read at each start | `on` |
 | `steam_presence` | `on` or `off`: [presence](../online/presence.md) on Steam. On, your Steam friends see you grouped with the players of the Coop session you host, while it is Public or Friends only. Settings tab, Session, Steam presence (in Online, the pause menu's Online page, Session); it applies at once | `on` |
 | `discord_presence` | `on` or `off`: [presence](../online/presence.md) on Discord: the mode you play, the player count and the time played, in your language, when Discord runs on this PC. Settings tab, Session, Discord presence (in Online, the pause menu's Online page, Session); it applies at once | `on` |
-| `presence_join` | `on` or `off`: Join Game for your Steam friends while you play Online. Settings tab, Session, Join from Steam (Online) (in Online, the pause menu's Online page, Session); it applies at once | `on` |
+| `presence_join` | `on` or `off`: Join Game for your Steam friends while you play Online, once the SBO server hands out follow tokens (not built yet). Settings tab, Session, Join from Steam (Online) (in Online, the pause menu's Online page, Session); it applies at once | `on` |
 
 Rules:
 

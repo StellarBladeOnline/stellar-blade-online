@@ -412,8 +412,9 @@ std::string race_pass();
 void ask_hud(bool hide);
 // Every pass: logs each change the game thread made, a hide it could not make (once an ask) and its fault.
 void hud_pass();
-// Presence's Discord side (online/presence/presence_worker.inc), every worker pass: reads sbo-presence.txt once a
-// second and hands the activity to its own thread, which talks to Discord's pipe; logs that thread's lines.
+// Presence (online/presence/presence_worker.inc), every worker pass: reads sbo-presence.txt once a second, keeps the
+// state for presence_state and hands the Discord activity to its own thread, which talks to Discord's pipe; logs
+// that thread's lines.
 void presence_pass(uint64_t now_ms);
 // The state presence_pass last read, for the Steam keys glue/steam.cpp writes: true while one holds.
 bool presence_state(sbo::presence::State &out);
