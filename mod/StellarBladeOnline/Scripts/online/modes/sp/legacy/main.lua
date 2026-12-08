@@ -1719,9 +1719,11 @@ end
 -- counted as "WAVE 16"; rlWaveSet is replaced at every count, so every survivor looked "uncounted") a body counted into a wave may be
 -- counted again only if, after that pick, it was seen in the game's pool, dead, or un-retired (= the game handed it out again), and
 -- at least 20 s have passed (the old rule). Used by the batch count, the watchdog's "wave down -> next wave" and WAVE SYNC.
-function rlRecountable(a, recycled)
+-- starter: true while wave 1 is not counted yet. The arena's starter waits unaware for Eve (InteractionState 1), which
+-- rlBodyDead reads as dead (match 12-07: wave 1 was never counted). Then only a really dead body (rlIsDeadNow) is refused.
+function rlRecountable(a, recycled, starter)
     -- A pooled corpse is not a fresh arrival until the game makes it active again.
-    if recycled and (rlBodyDead(recycled) or rlIsDeadNow(recycled)) then return false end
+    if recycled and (rlIsDeadNow(recycled) or (not starter and rlBodyDead(recycled))) then return false end
     local pk = a and rlPickedAt and rlPickedAt[a]
     if not pk then return true end
     if not recycled and os.clock() - pk < 20 then return false end
@@ -2877,6 +2879,14 @@ function rlExtraCount(w, n)
     if w == 10 or w == 20 then return 0 end
     return math.max(0, (n or 1) - 1)
 end
+-- (sp-coop-fixes) wave 1 is the arena's starter and RL_WAVE1_SIZE - 1 seeded adds
+RL_WAVE1_SIZE = 3
+-- (sp-coop-fixes) the starter's death starts the game's wave 2: wave 1's live bodies fight on in wave 2 (no carryover
+-- removal). Called at a wave's count, before the wave set is replaced.
+function rlWaveCarry(w)
+    if w ~= 2 then return {} end
+    return rlAliveWaveBodies()
+end
 -- (online) a pick both games make alike: LCG (glibc constants) seeded from the run id, the wave and the index
 function rlSeededPick(run, w, i)
     local x = ((run or 0) * 7919 + (w or 0) * 104729 + (i or 0) * 1299709 + 12345) % 2147483648
@@ -2895,7 +2905,8 @@ function rlOnlinePlayers()
     local n = role == "host" and c.players and c.players() or role == "guest" and c.partner and c.partner.players
     return math.max(1, math.min(4, tonumber(n) or 1))
 end
--- (online) the extras: once a wave, after the wave floor, same spawn path, seeded so both games place them alike
+-- (online) the extras: once a wave, after the wave floor, same spawn path, seeded so both games place them alike. Wave 1
+-- also gets its adds (RL_WAVE1_SIZE - 1) in the same seeded call, so the picks never repeat. Gives the bodies sent.
 rlExtraWave = -1
 function rlWaveExtras(w)
     -- a new run (new run id or, with no link and run 0, a new run map load) may extend the same wave again
@@ -2905,10 +2916,14 @@ function rlWaveExtras(w)
     -- sbo sp players <n>: SBO's head carries its fake count while no one is linked (a test aid; extras only, no down
     -- rule)
     if n == 1 and rlSboRun and rlCoop and rlCoop.status and not (rlCoop.linked and rlCoop.linked()) then n = math.max(1, math.min(4, tonumber(rlCoop.status.members) or 1)) end
+    local adds = (w == 1) and (RL_WAVE1_SIZE - 1) or 0
     local k = rlExtraCount(w, n)
-    if k <= 0 then return 0 end
+    if adds + k <= 0 then return 0 end
     rlExtraWave = key
-    return rlWaveTopUp(w, k, true)
+    local sent = rlWaveTopUp(w, adds + k, true)
+    if adds > 0 then log(string.format("WAVE 1 ADDS: %d of %d enemies added to the arena's starter", math.min(sent, adds), adds)) end
+    if k > 0 then log(string.format("WAVE EXTRAS wave %d: %d extra enemies for %d players", w, math.max(0, sent - adds), n)) end
+    return sent
 end
 function rlWaveTopUp(w, n, seeded)
     if not seeded and RL_FLAGS and RL_FLAGS.nofloor then return 0 end   -- (online) nofloor (on by default since lua391) stops the floor only, not the extras
@@ -4249,7 +4264,7 @@ local function handleBatch()
         end
         if picked[a] then return end
         local forced = rlForceAdd and rlForceAdd[a]                          -- (lua237) straggler handed in by the watchdog
-        if not forced and not rlRecountable(a, why == "recycled" and c or nil) then return end               -- (lua280 B1-b) counted before and not seen pooled / dead / un-retired since (was: picked < 20 s ago)
+        if not forced and not rlRecountable(a, why == "recycled" and c or nil, wave == 0 and not rlJoinHeld()) then return end               -- (lua280 B1-b) counted before and not seen pooled / dead / un-retired since (was: picked < 20 s ago)
         if bossBodies[a] then return end                                     -- a boss counts once (its body lingers)
         local sw = spawnWaveOf(c)
         local ok
@@ -4446,10 +4461,10 @@ local function handleBatch()
             end) end) end)
         end
         if wc < WAVES_TO_WIN and not rlJoinHeld() then   -- (online) extras for the other players, 0.5 s after the floor check; none while held
-            ExecuteWithDelay(3500, function() ExecuteInGameThread(function() safe("wave extras", function()
+            -- wave 1 (the starter alone, no sub-batches) gets its adds and extras at once
+            ExecuteWithDelay(wc == 1 and 100 or 3500, function() ExecuteInGameThread(function() safe("wave extras", function()
                 if wave ~= wc or not rlRunActive or rlRunOver then return end
-                local sent = rlWaveExtras(wc)
-                if sent > 0 then log(string.format("WAVE EXTRAS wave %d: %d extra enemies for %d players", wc, sent, rlOnlinePlayers())) end
+                rlWaveExtras(wc)
             end) end) end)
         end
     end
@@ -4653,8 +4668,12 @@ local function handleBatch()
     rlProfMark("tentacles")
     spread(fresh)
     aliveCount = #fresh
+    local carried = rlWaveCarry(wave)
     rlWaveBodies = {}; rlWaveSet = {}
     for _, c in ipairs(fresh) do rlWaveBodies[#rlWaveBodies + 1] = c; rlWaveSet[c:GetAddress()] = true end
+    for _, c in ipairs(carried) do rlWaveBodies[#rlWaveBodies + 1] = c; rlWaveSet[c:GetAddress()] = true end
+    rlWaveCarryN = #carried; aliveCount = aliveCount + #carried
+    if #carried > 0 then log(string.format("WAVE %d: %d live enemies of wave 1 fight on in it", wave, #carried)) end
     if rlEBTrack then safe("enemy behaviour track", function() rlEBTrack(fresh, wave) end) end      -- (lua283)
     if rlInsistTrack and not rlATOld() then for _, c in ipairs(fresh) do pcall(rlInsistTrack, c, wave) end end   -- (lua284)
     rlProfMark("spread")
