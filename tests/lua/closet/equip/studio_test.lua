@@ -62,6 +62,14 @@ local function component(w, path, owner)
     function c:ShowAllMaterialSections() self.hidden = {} end
     function c:IsMaterialSectionShown(i, lod) return not self.hidden[lod .. ':' .. i] end
     function c:K2_DestroyComponent() self.alive = false end
+    -- The mirror's calls (closet/equip/mirror.lua): visibility, physics asset, AnimClass, lighting channels.
+    c.vis, c.LightingChannels = true, {bChannel0 = true, bChannel1 = false, bChannel2 = false}
+    function c:IsVisible() return self.vis end
+    function c:SetVisibility(b) self.vis = b end
+    function c:GetPhysicsAsset() return self.phys end
+    function c:SetPhysicsAsset(x) self.phys = x end
+    function c:SetAnimClass(x) self.AnimClass = x end
+    function c:SetLightingChannels(a, b, d) self.LightingChannels = {bChannel0 = a, bChannel1 = b, bChannel2 = d} end
     return c
 end
 
@@ -75,7 +83,7 @@ local LILY_OWN = '/Game/Art/Character/NPC/CH_NPC_Lily_02/CH_NPC_Lily_02_TypeB.CH
 local LSUIT = '/Game/L/Lily.Lily'
 -- Her skin's parent [game log 30 Nov 2026: MI_NPC_Lilly_Body_01 parent MA_Skin_EVE].
 local SKIN_PARENT = '/Game/Art/Character/Common/MA_Skin_EVE.MA_Skin_EVE'
-local MESH = {['h.hair'] = HAIR, ['e.ear'] = EAR}
+local MESH = {['h.hair'] = HAIR, ['e.ear'] = EAR, ['m.mask'] = EAR}
 local SLOT_PART = {Hair = 'SBHair', EarringL = 'SBAccSlot1'}
 
 local function item(id, slot, path, character)
@@ -180,7 +188,10 @@ local function world(o)
     Fits.use({['p.suit'] = item('p.suit', 'FullOutfit', SUIT), ['h.hair'] = item('h.hair', 'Hair', HAIR),
         ['e.ear'] = item('e.ear', 'EarringL', EAR), ['l.suit'] = item('l.suit', 'FullOutfit', LSUIT, 'LILY'),
         ['a.suit'] = item('a.suit', 'FullOutfit', LSUIT, 'ADAM'), ['v.suit'] = item('v.suit', 'FullOutfit', SUIT,
-            'EVE')})
+            'EVE'), ['hp.suit'] = item('hp.suit', 'FullOutfit', SUIT), ['m.mask'] = item('m.mask', 'EarringL', EAR)})
+    local F = require('closet.fits')
+    F.get('hp.suit').HidePonytail = true -- A suit whose row hides the ponytail (the mirror's Mesh_Ponytail rule).
+    F.get('m.mask').Role = 'head' -- A head fit's piece outside Face and Eyes (the mirror's Mesh_Face_Jali rule).
     w.s1 = actor(w, 'BP_Studio_GameMenu_2')
     w.found = w.s1
     w.finds = 0
@@ -220,10 +231,239 @@ local function by(w, painter)
     for _, p in ipairs(w.L.paints) do if p.painter == painter then out[#out + 1] = p end end
     return out
 end
+-- World EVE in another mod's look (CNS): her body, face and hair meshes, none of them a fit's; w.s1 gets a
+-- Mesh_Face_Jali. The studio is made with eve= this pawn.
+local CNS_BODY, CNS_FACE, CNS_HAIR = '/Game/CNS/Body.Body', '/Game/CNS/Face.Face', '/Game/CNS/Hair.Hair'
+local CNS_PONY, CNS_BODY2 = '/Game/CNS/Pony.Pony', '/Game/CNS/Body2.Body2'
+local SB_FACE = '/Game/Art/Character/PC/EVE_Face/EVE_Face.EVE_Face'
+local function cns_world(o)
+    local w
+    o = o or {}
+    o.eve = function() return w.eve end
+    w = world(o)
+    for _, x in ipairs({CNS_BODY, CNS_FACE, CNS_HAIR, CNS_PONY, CNS_BODY2, SB_FACE}) do w.assets[x] = mesh(x, 4) end
+    w.s1.Mesh_Face_Jali = component(w, w.s1.path .. '.Mesh_Face_Jali', w.s1)
+    w.s1.Mesh_Face_Jali.SkeletalMesh = w.assets[SB_FACE]
+    w.eve = obj('/Game/EVE.EVE')
+    local function part(field, p)
+        local c = component(w, 'eve.' .. field, w.eve)
+        c.SkeletalMesh = p and w.assets[p]
+        w.eve[field] = c
+    end
+    part('Mesh', CNS_BODY) part('Mesh_Face', CNS_FACE) part('SBHair', CNS_HAIR) part('SBPonytail') part('SBPonytailShort')
+    return w
+end
+-- n studio ticks, each Mirror.HOT s apart.
+local function ticks(w, n)
+    for _ = 1, n do w.studio.tick(); w.now = w.now + require('closet.equip.mirror').HOT end
+end
+-- The studio parts' own state after a give-back (cns_world's studio, mirrored before).
+local function own_again(w, why)
+    eq(path(w.s1.MeshBody), OWN, why .. ': its own body') eq(path(w.s1.Mesh_Frindge), SB_HAIR, why .. ': its own hair')
+    eq(path(w.s1.Mesh_Face_Jali), SB_FACE, why .. ': its own face') eq(w.s1.Mesh_Ponytail.vis, true, why .. ': ponytail shown')
+    same(w.s1.Mesh_Frindge.LightingChannels, {bChannel0 = true, bChannel1 = false, bChannel2 = false}, why .. ': lighting')
+end
 local SUIT_LOOK, HAIR_LOOK, EAR_LOOK = {{fit = 'p.suit'}}, {{fit = 'h.hair', slots = {'Hair'}}},
     {{fit = 'e.ear', slots = {'EarringL'}}}
 
 run('studio_test', {
+    -- SB's own look (show(nil)) with the page asking for the mirror: world EVE's body, face and hair on the studio.
+    -- Before the ask the studio is not even looked for.
+    show_nil_with_the_mirror_copies_body_face_and_hair = done(function()
+        local w = cns_world()
+        ok(w.studio.show(nil))
+        ticks(w, 2)
+        eq(w.finds, 0, 'no mirror asked: no walk') eq(path(w.s1.MeshBody), OWN)
+        w.studio.mirror(true, nil)
+        ticks(w, 2)
+        eq(path(w.s1.MeshBody), CNS_BODY, "world EVE's body") eq(path(w.s1.Mesh_Face_Jali), CNS_FACE, 'her face')
+        eq(path(w.s1.Mesh_Frindge), CNS_HAIR, 'her hair') eq(w.s1.Mesh_Ponytail.vis, false, 'no ponytail shown: hidden')
+        same(w.s1.Mesh_Frindge.LightingChannels, {bChannel0 = true, bChannel1 = true, bChannel2 = true}, 'hair lit')
+        w.studio.mirror(false)
+        eq(path(w.s1.MeshBody), OWN, 'the page down: its own body back') eq(path(w.s1.Mesh_Frindge), SB_HAIR)
+        eq(path(w.s1.Mesh_Face_Jali), SB_FACE) eq(w.s1.Mesh_Ponytail.vis, true)
+    end),
+    -- A hair look: the closet hair stays on Mesh_Frindge (the mirror's copy given back before it goes on), the body
+    -- and the face are world EVE's.
+    a_hair_look_keeps_the_closet_hair_and_mirrors_the_body = done(function()
+        local w = cns_world()
+        w.studio.mirror(true, nil)
+        ticks(w, 1)
+        eq(path(w.s1.Mesh_Frindge), CNS_HAIR)
+        ok(w.studio.show(HAIR_LOOK))
+        ticks(w, 3)
+        eq(path(w.s1.Mesh_Frindge), HAIR, 'the closet hair') eq(path(w.s1.MeshBody), CNS_BODY, "world EVE's body")
+        eq(path(w.s1.Mesh_Face_Jali), CNS_FACE)
+        for _, x in ipairs(by(w, 'colour1')) do
+            for _, part in ipairs(x.parts) do ok(part.c ~= w.s1.MeshBody, 'the mirrored body is not stock-painted') end
+        end
+    end),
+    -- A suit look takes MeshBody: the mirror's copy is given back before the dress reads the studio's own body, so
+    -- the look's give-back puts SB's own body on, never world EVE's copy; the mirror takes it again after.
+    a_suit_look_reads_the_studios_own_body = done(function()
+        local w = cns_world()
+        w.studio.mirror(true, nil)
+        ticks(w, 1)
+        eq(path(w.s1.MeshBody), CNS_BODY)
+        ok(w.studio.show(SUIT_LOOK))
+        eq(path(w.s1.MeshBody), SUIT, 'the look on')
+        ticks(w, 2)
+        eq(path(w.s1.MeshBody), SUIT, 'the mirror leaves it')
+        ok(w.studio.show(nil))
+        eq(path(w.s1.MeshBody), OWN, "the studio's own body back")
+        ticks(w, 1)
+        eq(path(w.s1.MeshBody), CNS_BODY, 'mirrored again')
+    end),
+    -- SB's suit row hovered (slots FullOutfit): MeshBody is SB's, the mirror's copy given back and SB's preview left
+    -- alone; off SB's row the mirror takes it again.
+    an_sb_suit_preview_leaves_the_body_to_sb = done(function()
+        local w = cns_world()
+        w.studio.mirror(true, nil)
+        ticks(w, 1)
+        eq(path(w.s1.MeshBody), CNS_BODY)
+        w.studio.mirror(true, {'FullOutfit'})
+        ticks(w, 1)
+        eq(path(w.s1.MeshBody), OWN, 'given back') eq(path(w.s1.Mesh_Frindge), CNS_HAIR, 'the hair still mirrored')
+        w.s1.MeshBody.SkeletalMesh = w.assets[SB_SUIT] -- SB's preview of the row.
+        ticks(w, 3)
+        eq(path(w.s1.MeshBody), SB_SUIT, "SB's preview stays")
+        w.studio.mirror(true, nil)
+        ticks(w, 1)
+        eq(path(w.s1.MeshBody), CNS_BODY, 'off the row: mirrored again')
+    end),
+    -- World EVE wears a fit's mesh (the closet's world look): sb_body never takes the mirror's copy for a fit of ours
+    -- left on Mesh_Body, so no SB suit is put back over it.
+    sb_body_does_not_fight_the_mirror = done(function()
+        local w = cns_world()
+        w.eve.Mesh.SkeletalMesh = w.assets[SUIT]
+        w.studio.actor() w.studio.tick() -- SB's suit (its own CH_P_EVE_29) read on Mesh_Body.
+        w.studio.mirror(true, nil)
+        ticks(w, 6)
+        eq(path(w.s1.MeshBody), SUIT, "world EVE's fit mesh stays")
+        eq(count(w, "SB's own suit back"), 0, 'no SB suit put back')
+        local n = 0
+        for _, l in ipairs(w.sets) do if l:find('Mesh_Body ', 1, true) then n = n + 1 end end
+        eq(n, 1, 'one SetSkeletalMesh: no fight')
+    end),
+    -- SB's hair row or the salon's SB tile (Rows.SLOTS.hair: PonytailShort is in no slot group): the hair parts are
+    -- SB's, the body stays world EVE's.
+    an_sb_hair_preview_leaves_the_body_mirrored = done(function()
+        local w = cns_world()
+        w.studio.mirror(true, require('closet.equip.rows').SLOTS.hair)
+        ticks(w, 2)
+        eq(path(w.s1.MeshBody), CNS_BODY, 'the body mirrored') eq(path(w.s1.Mesh_Frindge), SB_HAIR, "the hair SB's")
+        eq(w.s1.Mesh_Ponytail.vis, true, "the ponytail SB's")
+    end),
+    -- SB's previewed slots: Glasses takes the face, Hair the hair; the rest mirrored.
+    sb_glasses_and_hair_previews_take_their_parts = done(function()
+        local w = cns_world()
+        w.studio.mirror(true, {'Glasses'})
+        ticks(w, 2)
+        eq(path(w.s1.Mesh_Face_Jali), SB_FACE, "Glasses: the face SB's") eq(path(w.s1.Mesh_Frindge), CNS_HAIR)
+        w.studio.mirror(true, {'Hair'})
+        ticks(w, 2)
+        eq(path(w.s1.Mesh_Frindge), SB_HAIR, "Hair: the hair SB's") eq(path(w.s1.Mesh_Face_Jali), CNS_FACE)
+        eq(path(w.s1.MeshBody), CNS_BODY)
+    end),
+    -- characters' fit mode owns the body: the mirror never writes on MeshBody.
+    the_fit_mode_body_is_not_mirrored = done(function()
+        local fol
+        local w = cns_world({stage_body = function(a) return fol and a == fol.owner and fol or nil end})
+        fol = component(w, w.s1.path .. '.SBOFit_1', w.s1)
+        fol.SkeletalMesh = w.assets[LILY_OWN]
+        w.studio.mirror(true, nil)
+        ticks(w, 2)
+        eq(path(w.s1.MeshBody), OWN, 'MeshBody untouched') eq(path(fol), LILY_OWN, 'the follower untouched')
+        eq(path(w.s1.Mesh_Frindge), CNS_HAIR, 'the hair mirrored')
+    end),
+    -- A suit whose row hides the ponytail: world EVE's ponytail is not mirrored onto the studio.
+    a_hide_ponytail_suit_keeps_the_ponytail = done(function()
+        local w = cns_world()
+        w.eve.SBPonytail.SkeletalMesh = w.assets[CNS_PONY] -- Shown on world EVE.
+        w.studio.mirror(true, nil)
+        ok(w.studio.show({{fit = 'hp.suit'}}))
+        ticks(w, 3)
+        ok(path(w.s1.Mesh_Ponytail) ~= CNS_PONY, 'not mirrored') eq(path(w.s1.Mesh_Frindge), CNS_HAIR)
+    end),
+    -- A head fit (Role head) in another head slot: its pieces may go on Mesh_Face, so the face is not mirrored.
+    a_head_fit_keeps_the_face = done(function()
+        local w = cns_world()
+        w.studio.mirror(true, nil)
+        ok(w.studio.show({{fit = 'm.mask', slots = {'EarringL'}}}))
+        ticks(w, 3)
+        eq(path(w.s1.Mesh_Face_Jali), SB_FACE, 'the face left to the look') eq(path(w.s1.MeshBody), CNS_BODY)
+    end),
+    -- A look Dress.plan cannot plan: every part it may take is left to it (the mirror's copies given back).
+    an_unplanned_look_takes_every_part = done(function()
+        local w = cns_world()
+        w.studio.mirror(true, nil)
+        ticks(w, 2)
+        eq(path(w.s1.MeshBody), CNS_BODY)
+        w.studio.show({{fit = 'no.such'}})
+        own_again(w, 'no plan')
+    end),
+    -- forget (a tab change) and stop (sbo off) give the mirror's parts back while the studio lives.
+    forget_gives_the_mirrors_parts_back = done(function()
+        local w = cns_world()
+        w.studio.mirror(true, nil)
+        ticks(w, 2)
+        eq(path(w.s1.MeshBody), CNS_BODY)
+        w.studio.forget()
+        own_again(w, 'forget')
+    end),
+    stop_gives_the_mirrors_parts_back = done(function()
+        local w = cns_world()
+        w.studio.mirror(true, nil)
+        ticks(w, 2)
+        eq(path(w.s1.MeshBody), CNS_BODY)
+        w.studio.stop()
+        own_again(w, 'stop')
+    end),
+    -- stop under a look of ours: the mirror's body given back before the dress stops (its give-back reads the studio).
+    stop_under_a_look_gives_the_body_back = done(function()
+        local w = cns_world()
+        w.studio.mirror(true, nil)
+        ok(w.studio.show(HAIR_LOOK))
+        ticks(w, 3)
+        eq(path(w.s1.MeshBody), CNS_BODY)
+        local at_stop
+        local stop = w.head.stop
+        w.head.stop = function() at_stop = path(w.s1.MeshBody); return stop() end
+        w.studio.stop()
+        eq(at_stop, OWN, 'given back before the dress stops')
+        eq(path(w.s1.MeshBody), OWN, 'its own body') eq(path(w.s1.Mesh_Face_Jali), SB_FACE, 'its own face')
+    end),
+    -- The mirror steps at most once a Mirror.HOT s; a change of the covered slots steps at the next tick.
+    the_mirror_steps_once_a_hot_and_at_once_on_a_change = done(function()
+        local w = cns_world()
+        local HOT = require('closet.equip.mirror').HOT
+        w.studio.mirror(true, nil)
+        w.studio.tick()
+        eq(path(w.s1.MeshBody), CNS_BODY)
+        w.eve.Mesh.SkeletalMesh = w.assets[CNS_BODY2] -- World EVE changes.
+        w.now = w.now + HOT / 2
+        w.studio.tick()
+        eq(path(w.s1.MeshBody), CNS_BODY, 'within HOT: no step')
+        w.now = w.now + HOT / 2
+        w.studio.tick()
+        eq(path(w.s1.MeshBody), CNS_BODY2, 'after HOT: stepped')
+        w.studio.mirror(true, {'FullOutfit'})
+        w.studio.tick() -- No clock advance.
+        eq(path(w.s1.MeshBody), OWN, 'the covered set changed: given back at once')
+    end),
+    -- While the mirror holds MeshBody the stock paint stays off (world EVE's materials carry her colours): one empty
+    -- paint gives a stock tint back; the page down paints the stock look again.
+    the_stock_paint_is_skipped_while_the_mirror_holds_the_body = done(function()
+        local w = cns_world()
+        w.studio.mirror(true, nil)
+        ticks(w, 4)
+        local p = by(w, 'colour1')
+        eq(#p, 1, 'one paint') eq(#p[1].parts, 0, 'the empty paint') eq(p[1].again, true)
+        w.studio.mirror(false)
+        ticks(w, TURN + 1) -- Its own body back, seen within one turn of the watched meshes.
+        p = by(w, 'colour1')
+        ok(#p[#p].parts > 0, 'the stock look painted again')
+    end),
     -- Warm loads a fit's assets one a call; true once all are in and it loaded none.
     warm_loads_one_asset_a_call = done(function()
         local w = world()

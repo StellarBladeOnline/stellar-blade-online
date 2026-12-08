@@ -422,6 +422,14 @@ function EquipPage.new(o)
     -- Measured in game (f_input 2.1 KB a pass on a closet page): the pointer read once a pass (kx, ky; inpass,
     -- read); tx, ty, the pointer at the kit's last tick; kdue, the kit's next tick with the pointer still.
     pace.kdue=-math.huge
+    -- The studio mirror's ask (closet/equip/studio.lua's mirror): the closet slots of the SB row SB previews on EVE's
+    -- list or the salon (SB's tile: kind 'hair', no row), nil on our row, a comrade's list or off a list. A suit's
+    -- FullOutfit stands for every non-head slot, as without() takes them off: the studio's MeshBody rule. mslots: the
+    -- last read's, kept until the next one; nil on a region page, the grid or a stacked page.
+    function pace.sb_slots(now)
+        if now.kind==nil or now.row~=nil or Comrades.is(now.kind) then return nil end
+        return Rows.SLOTS[now.kind]
+    end
     function pace.pointer()
         if not o.pointer then return nil end
         if not pace.inpass then return o.pointer() end
@@ -3274,6 +3282,7 @@ function EquipPage.new(o)
                 pace.bt=t
             end
             if not up then
+                studio.mirror(false) -- Its parts given back before forget drops the studio.
                 if was then self.forget(('pause page %s, salon %s'):format(tostring(o.pause_page() or 'none'),
                     salon.shown() and 'up' or 'down')) end
             elseif on_region() then -- A region page: its row under the cursor on the studio.
@@ -3333,6 +3342,7 @@ function EquipPage.new(o)
                     local now=read(kind,still)
                     lap('read')
                     cur=now -- The hints and select read the row under the cursor at once; the studio waits the rest.
+                    pace.mslots=pace.sb_slots(now)
                     pace.list_layout(now)
                     if pace.rest(now.kind,now.row and now.row.id,now.i,t) and pace.ready(now.row)
                         and not pace.same_look(now.kind,now.row,now.i) and pace.room() then
@@ -3340,6 +3350,10 @@ function EquipPage.new(o)
                         pace.looked()
                     end
                 end
+            end
+            if up then
+                if #stack>0 or on_region() then pace.mslots=nil end -- The grid is a stacked page too.
+                studio.mirror(true,pace.mslots)
             end
             lap(on_region() and 'region' or 'hover')
             clean=true -- A list read in this pass: a clean end of the pass ends the error state.
@@ -4037,7 +4051,7 @@ function EquipPage.new(o)
         todo=nil
         up,cur,base_kind,base_alias,salon_base,salon_alias,r3,dpad,shown_sig=false,nil,nil,nil,false,nil,nil,nil,nil
         reselect,asked,release_at=nil,0,-math.huge
-        pace.pend,pace.warm,pace.hv,pace.due=nil,nil,nil,nil
+        pace.pend,pace.warm,pace.hv,pace.due,pace.mslots=nil,nil,nil,nil,nil
         cam_on,l3,cam_said,cam_at=false,nil,nil,nil
         sort,sort_last,sort_seen,sort_kind=nil,nil,{},nil
         pcall(label_show,nil) -- SB's sort label back while it lives.

@@ -160,6 +160,8 @@ local function make(w, real, opts)
     function ST.tick() ST.ticks = ST.ticks + 1 end
     function ST.forget() ST.shown = nil; ST.forgets = ST.forgets + 1 end
     function ST.stop() ST.stops = ST.stops + 1; ST.shown = nil end
+    -- The studio mirror's last ask (ST.mirror_on, ST.mirror_slots); no table made (the idle reads' garbage checks).
+    function ST.mirror(on, slots) ST.mirror_on, ST.mirror_slots = on, slots end
     -- Lily's studio preview (ST.lily_at: the last fit, false or nil handed) and closet choice (ST.lily_fit).
     ST.lilies, ST.lily_wears = {}, {}
     function ST.lily(fit) ST.lily_at = fit; ST.lilies[#ST.lilies + 1] = fit == nil and 'nil' or fit end
@@ -2936,6 +2938,52 @@ return run('page', {
         same(map(ST.showing()), {Hair = 'h'}, 'another SB row: the custom suit off')
         L.at = 0; p.tick()
         same(map(ST.showing()), {Hair = 'h'}, 'SB\'s Equiped row: the stock suit, the kept head')
+    end,
+    -- The studio mirror: SB's suit row hovered hands its slots (FullOutfit: the studio's body), our row none; the page
+    -- down asks it off before forget.
+    an_sb_suit_row_passes_its_slots_to_the_mirror = function()
+        local p, s, L, _, ST = make({FullOutfit = 'x'})
+        L.on('custom:x'); p.tick()
+        eq(ST.mirror_on, true, 'the page up') eq(ST.mirror_slots, nil, 'our row: no SB slot')
+        L.sb(); p.tick()
+        eq(ST.mirror_on, true) same(ST.mirror_slots, {'FullOutfit'}, "SB's suit row")
+        local forgets = ST.forgets
+        s.page = 0; p.tick()
+        eq(ST.mirror_on, false, 'the page down: the mirror off') eq(ST.forgets, forgets + 1, 'then forgotten')
+    end,
+    -- A comrade's SB row (Lily's Clothes): no slot of EVE's studio parts.
+    a_comrades_sb_row_passes_no_slots = function()
+        local p, _, L, _, ST = make({FullOutfit = 'x'})
+        L.kind = 'lily'; L.sb(); p.tick()
+        eq(ST.mirror_on, true) eq(ST.mirror_slots, nil, "Lily's SB row")
+    end,
+    -- A stacked page opened over SB's suit row: no list read there, and the row's slots are not kept.
+    a_stacked_page_drops_the_sb_rows_slots = function()
+        local p, s, L, _, ST = make({FullOutfit = 'x'})
+        L.sb(); p.tick()
+        same(ST.mirror_slots, {'FullOutfit'})
+        p.key('right') eq(#opened(s) > 0, true, 'a page opened')
+        p.tick()
+        eq(ST.mirror_on, true) eq(ST.mirror_slots, nil, 'the stacked page')
+    end,
+    -- The page down and up again: the first ask (a warm-up frame, no list read) carries no slots of the SB row read
+    -- before.
+    the_page_up_again_asks_with_no_stale_slots = function()
+        local p, s, L, _, ST = make({FullOutfit = 'x'})
+        L.sb(); p.tick()
+        same(ST.mirror_slots, {'FullOutfit'})
+        s.page = 0; p.tick()
+        local asks = {}
+        local mirror = ST.mirror
+        ST.mirror = function(on, slots) asks[#asks + 1] = slots or false; return mirror(on, slots) end
+        EquipPage.WARM = WARM -- The first frames after the page comes up read no list.
+        local good, why = pcall(function()
+            s.page = 1; p.tick()
+            ok(#asks > 0, 'asked') eq(asks[1], false, 'no stale slots')
+        end)
+        EquipPage.WARM = 0
+        ST.mirror = mirror
+        ok(good, why)
     end,
     the_grid_shows_the_worn_look = function()
         local p, _, L, _, ST = make({FullOutfit = 'x'})
@@ -6273,7 +6321,8 @@ return run('page', {
                 local stub = function() end
                 local S = {tick = stub, shown = function() return false end, hovered = stub, selected = stub,
                     worn_alias = stub, forget = stub, stop = stub}
-                local ST = {show = function() return true end, tick = stub, forget = stub, stop = stub, lily = stub, comrade = stub}
+                local ST = {show = function() return true end, tick = stub, forget = stub, stop = stub, lily = stub, comrade = stub,
+                    mirror = stub}
                 local model = Model.new({slots = Slots, fits = Fits, installed = function() return true end})
                 local p = EquipPage.new({list = list, salon = S, studio = ST, model = model,
                     closet = {choices = function() return {} end}, presets = {}, thumbs = {},

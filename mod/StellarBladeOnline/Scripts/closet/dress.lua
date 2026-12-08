@@ -258,6 +258,7 @@ local function clear(c)
     for _,i in ipairs(overridden(c)) do pcall(function() c:SetMaterial(i,nil) end) end
 end
 Dress.clear=clear -- closet/equip/studio.lua's SB suit given back.
+Dress.overridden=overridden -- closet/equip/mirror.lua's saved overrides.
 -- The values set on dynamic instances, nearest instance first and each name once per kind: {{kind='Vector'|'Scalar'|
 -- 'Texture', name=<text>, value=}}. Ghidra, build 26123051: UMaterialInstance's ScalarParameterValues (+0xe0, property
 -- params 0x1465d9fe8), VectorParameterValues (+0xf0, 0x1465da110) and TextureParameterValues (+0x100, 0x1465da0b0);
