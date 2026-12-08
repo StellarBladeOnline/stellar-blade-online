@@ -25,6 +25,8 @@ local Tints=require('closet.tints')
 local Comrades=require('closet.equip.comrades')
 local Debug=require('closet.debug')
 local Pace=require('closet.pace')
+local Slots=require('closet.slots')
+local Mirror=require('closet.equip.mirror')
 local Studio={FIND=1} -- s between two walks for the studio while none is found (FindAllOf walks every object).
 -- A tick whose quiet signature (Studio.quiet) is unchanged does nothing; a full tick still runs RECHECK s
 -- after a change, then at spans that double (RECHECK_MAX) (SB may set a material on a component whose mesh stayed: no
@@ -150,7 +152,8 @@ end
 -- FindAllOf above), sb_mesh=fn(kind, mesh path) (SB's own costume seen on a comrade's body when its stock parts are
 -- read again), stage_body=fn(studio) -> component|false|nil (characters' M.character_stage_body: the follower that
 -- shows the worn row's outfit while its fit mode holds on the studio; false under a row whose head is in her body,
--- where the closet dresses nothing), clock}. A comrade with no colour given is left out.
+-- where the closet dresses nothing), eve=fn -> the player pawn or nil (closet/equip/mirror.lua's; default: UEHelpers'
+-- player), clock}. A comrade with no colour given is left out.
 function Studio.new(o)
     local log=o.log
     -- EVE's body on the studio: MeshBody ([V pass2] +0x358, Mesh_Body), or characters' follower while its fit mode
@@ -168,6 +171,11 @@ function Studio.new(o)
     local actor,named=nil,nil -- The studio found and its full name.
     local find_at=-math.huge -- No walk before this clock (the last one found none).
     local choices=nil -- What show put on, or nil: SB's own look.
+    -- World EVE's look on each studio part no look covers while the page asks for it (self.mirror): on, the page or
+    -- the salon is up; slots, the closet slots of the SB row SB previews (nil: none); at, no step before this clock;
+    -- due, a step at the next tick (the covered set changed).
+    local mirror=Mirror.new({log=log,clock=clock,eve=o.eve})
+    local mirror_on,mirror_slots,mirror_at,mirror_due=false,nil,-math.huge,false
     local said,again_said=false,false -- 'no studio' logged; a failed put-on-again logged.
     local painted=nil -- dress.applied() at the last paint.
     local stage=3 -- The painters the look shown has had their first paint from: 1 options, 2 colour, 3 shape.
@@ -284,6 +292,7 @@ function Studio.new(o)
         for _,c in ipairs(comrades) do c.reset() end
         painted,stock_painted,look_sig,job.on,pend=nil,nil,nil,false,false
         headed,wear_at=nil,-math.huge
+        mirror.forget()
     end
     make()
     -- The studio: the kept one, else a new one found (at most once a FIND s while none is found). A kept one that went
@@ -515,6 +524,8 @@ function Studio.new(o)
     local function sb_body(a,ours)
         sb_wait=false
         if fitted(a) then return end -- characters' fit mode owns SB's suits there.
+        -- The mirror's copy of world EVE's body (a CNS mesh) is no fit's mesh: read as SB's suit it would be fought.
+        if mirror.holds('MeshBody') then return end
         local body=U.valid(body_of(a))
         local m=body and mesh_of(body)
         if not m then return end
@@ -688,6 +699,53 @@ function Studio.new(o)
             log('studio: a toggle or variant set with no page press shows at the next tick (game check of ca0b5a4d)')
         end
     end
+    -- The studio parts a look covers (the mirror leaves them): c's planned look (the dress's plan once c is on, else
+    -- Dress.plan's of c, kept for c), SB's previewed slots (mirror_slots) and characters' fit mode (MeshBody).
+    local planned_c,planned=nil,nil
+    local function covered_of(a,c)
+        local out={}
+        if fitted(a) then out.MeshBody=true end
+        for _,s in ipairs(mirror_slots or {}) do
+            -- A known non-head slot only: PonytailShort (the salon's hair kind) is in no closet slot group.
+            local g=Slots.group(s)
+            if s=='FullOutfit' or (g~=nil and g~='head') then out.MeshBody=true end
+            if s=='Glasses' then out.Mesh_Face_Jali=true end
+            if s=='Hair' then out.Mesh_Frindge=true end
+            if s=='Hair' or s=='Ponytail' or s=='PonytailShort' then out.Mesh_Ponytail=true end
+        end
+        if not c then return out end
+        local f=o.fits or Fits
+        local plan=c==choices and dress.plan()
+        if not plan then
+            if c~=planned_c then planned_c,planned=c,Dress.plan(c,f,'auto',o.toggles and o.toggles()) end
+            plan=planned
+        end
+        if not plan then -- No plan read: every part the look may take is left to it.
+            out.MeshBody,out.Mesh_Face_Jali,out.Mesh_Frindge,out.Mesh_Ponytail=true,true,true,true
+            return out
+        end
+        if plan.body then
+            out.MeshBody=true
+            local suit=f.get(plan.body.fit)
+            if suit and suit.HidePonytail==true then out.Mesh_Ponytail=true end
+        end
+        for _,h in ipairs(plan.head or {}) do
+            -- closet/head/wear.lua: Face and Eyes go on Mesh_Face, so does any piece of a head fit (Role head).
+            local fit=f.get(h.fit)
+            if h.slot=='Face' or h.slot=='Eyes' or fit and fit.Role=='head' then out.Mesh_Face_Jali=true end
+            if h.slot=='Hair' then out.Mesh_Frindge=true end
+            if h.slot=='Hair' or h.slot=='Ponytail' then out.Mesh_Ponytail=true end
+        end
+        return out
+    end
+    local mirror_said=false
+    local function mirror_step(a,c,back_only)
+        local ok,e=pcall(function()
+            local covered=covered_of(a,c)
+            if back_only then mirror.give_back(a,covered) else mirror.tick(a,covered) end
+        end)
+        if not ok and not mirror_said then mirror_said=true; log('studio: mirror step: '..tostring(e)) end
+    end
     local self={}
     -- The studio EVE dressed with choices (closet/dress.lua's list); nil gives SB's own look back and nothing is put on
     -- again. true and the line, or false and why ('no studio': none found). With SPLIT a first look (no plan) answers
@@ -710,6 +768,8 @@ function Studio.new(o)
             return false,'no studio'
         end
         said=false
+        -- The parts this look takes given back before it goes on (the dress then reads the studio's own state).
+        if mirror_on then mirror_step(actor,c,true) end
         pcall(sb_body,actor,true) -- SB's suit read before ours goes on.
         seen_all=true -- Every watched mesh read at the next tick.
         local words=Dress.words(c)
@@ -932,7 +992,7 @@ function Studio.new(o)
     local full_tick,eve_tick
     local split_said=false -- The comrade tick's split said once.
     local function tick()
-        local a=(choices or hovered()) and studio() or live()
+        local a=(choices or hovered() or mirror_on) and studio() or live()
         t_found=clock()
         if not a then quiet_ok=false; return end
         quiet(a,read_now)
@@ -972,6 +1032,13 @@ function Studio.new(o)
     function self.tick()
         local t0=clock()
         wore,what,t_found,t_read=false,nil,t0,t0
+        -- The mirror first, at most once a Mirror.HOT s (or at once after a change of what is covered): a mesh it
+        -- changes is seen by the quiet values below.
+        if mirror_on and (mirror_due or t0>=mirror_at) then
+            mirror_at,mirror_due=t0+Mirror.HOT,false
+            local a=studio()
+            if a then mirror_step(a,choices) end
+        end
         tick()
         local took=clock()-t0
         if took<Studio.SLOW then return end
@@ -1058,6 +1125,12 @@ function Studio.new(o)
         -- A look of ours not put on yet (no plan) is left to the wear below.
         local fine,e=pcall(sb_body,a,plan and plan.body or (choices~=nil and plan==nil))
         if not fine and not sb_said.err then sb_said.err=true; log("studio: SB's suit not read: "..tostring(e)) end
+        if not choices and mirror.holds('MeshBody') then
+            -- World EVE's body: its materials carry the world colours. The stock tint given back once (the empty paint).
+            if stock_painted~='mirror' then paint_colour({},true) end
+            stock_painted,painted='mirror',nil
+            return true
+        end
         if not choices then
             local parts,key=stock_of(body_of(a),'eve')
             local again=key~=stock_painted
@@ -1116,7 +1189,8 @@ function Studio.new(o)
             -- A look with no body (game log 30 Nov 2026 19:17): SB's suit on Mesh_Body is a stock look, tinted as one.
             -- dress.parts()'s first part is that body with no slot (its mesh at wear time): SB's suit of now instead.
             lap('tinted')
-            base=stock_parts(body_of(a),'eve')
+            -- The mirror's copy of world EVE's body is not painted as a stock look.
+            base=mirror.holds('MeshBody') and {} or stock_parts(body_of(a),'eve')
             key=key..' stock '..parts_key(base)
         end
         -- The colour painter's parts, read in its own step (the tint read of every slot ran in the
@@ -1219,7 +1293,22 @@ function Studio.new(o)
         log(tag..': scanned '..seen..' mesh(es), '..hits..' name-hit(s)'
             ..(seen>cap and (', first '..cap..' listed') or ''))
     end
+    -- The page's ask (closet/equip/page.lua, each read): on, the Equipment page or the salon is up; slots, the closet
+    -- slots of the SB row SB previews (nil: none). Off: every part the mirror holds given back while the studio lives.
+    function self.mirror(on,slots)
+        on=on==true
+        if on~=mirror_on or slots~=mirror_slots then mirror_due=true end
+        if not on and mirror_on then
+            local a=live()
+            if a then pcall(mirror.give_back,a) end
+        end
+        mirror_on,mirror_slots=on,slots
+    end
+    -- The studio and its dress state dropped; the mirror's parts given back first while the studio lives.
     function self.forget()
+        local a=live()
+        if a then pcall(mirror.give_back,a) end
+        mirror_on,mirror_slots,mirror_due=false,nil,false
         actor,named,choices,live_at,worn_look=nil,nil,nil,nil,nil
         full_n=0
         make()
@@ -1228,7 +1317,9 @@ function Studio.new(o)
     -- sbo off: the stock tints given back (each colour painter's empty paint), then SB's own look back on a studio
     -- that still lives (EVE's and each comrade's), then forgotten.
     function self.stop()
-        if live() then
+        local a=live()
+        if a then
+            pcall(mirror.give_back,a)
             paint_colour({},false)
             for _,c in ipairs(comrades) do
                 c.colour({},false)
