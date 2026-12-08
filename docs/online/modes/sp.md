@@ -547,6 +547,20 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
 `title_test.lua` drives the title setup with fake widgets, `spmenu_shop_test.lua` the shop-only outfits and
 `floor_log_test.lua` reads the wave floor's log condition.
 
+### Wave 1
+
+Wave 1 is the arena's starter enemy and 2 more. SP counts the starter as wave 1 once GET READY has played and Eve is
+inside the arena. The starter waits unaware for Eve (`InteractionState` 1). The batch count no longer reads that as dead
+before wave 1 (`rlRecountable`). A guest held until the host's next wave keeps the old rule. Right after the count SP
+sends the 2 adds through the split rows (`GEN.SPLIT_ROWS`) with the seeded picks of the extras, so host and guest place
+them alike (`WAVE 1 ADDS`). The extras of a coop run come in the same call.
+
+The starter's death starts the game's wave 2 (its row's ZonePhaseEvent). SP cannot hold that phase. Wave 1's enemies
+that still live when wave 2 is counted join wave 2 and fight on (`WAVE 2: <n> live enemies of wave 1 fight on in it`).
+The carryover sweep leaves them alone.
+
+`tests/lua/online/modes/sp/legacy/wave_size_test.lua` loads those functions from the source with fakes.
+
 ### Boss waves
 
 SP starts each boss phase itself. Its boss watchdog in `legacy/main.lua` starts the phase again when the boss has not
