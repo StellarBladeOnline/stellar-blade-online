@@ -114,9 +114,10 @@ that `FUN_142349d80(GWorld)` returns (UWorld `+0x1c0`, class-checked). It sets o
 `+0x27c4`, the per-character scale `Engine::slow_motion` counts.
 
 `Engine::arm` runs `end_slow` each frame on the game thread, under `guarded_arm`'s SEH latch, after its latch,
-net-mode and pause returns and before the beat's return. With no session (`set(false)`) and `no_slow` on, arm runs only
-the latch and pause checks and `end_slow`, and arms nothing. `Engine::on()` is true while either holds, so
-`glue/tick.cpp` calls `guarded_arm` each frame; `Engine::playing()` is the session alone, which `fight_pass` returns.
+net-mode and pause returns and before the beat's return. With no session (`set(false)`) and `no_slow` on after `init`
+(a pinned build), arm runs only the latch and pause checks and `end_slow`. It arms nothing. `Engine::on()` is true
+while a session or that watch holds, so `glue/tick.cpp` calls `guarded_arm` each frame. `Engine::playing()` is the
+session alone, which `fight_pass` returns.
 The worker sets `no_slow` at each pass: on while the pair is linked (`linked`, `Link::partner()`) or any lobby member is
 past the handshake (`Worker::lobby`, from `peer_slots` of `glue/tick/worker.inc`, a third or fourth player and solo
 areas included). With `no_slow` on it reads GWorld (`DAT_146ffef08`). It returns when no world is loaded or the theater

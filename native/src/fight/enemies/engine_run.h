@@ -14,6 +14,7 @@ inline void Engine::init(uint64_t base, const void *vtable) {
   base_ = base;
   for (Job &j : ring_)
     j.vtable = vtable;
+  inited_ = true;
 }
 
 inline void Engine::allow(const uint32_t *chars, size_t n) {
@@ -55,7 +56,7 @@ template <class Game> bool Engine::arm(Game &g, uint64_t now_ms) {
   int32_t mode = -1;
   uint32_t turn = 0;
   if (!on_) { // No session: with a friend linked (no_slow), only the slow-motion stop, never while paused or latched.
-    if (no_slow_ && !latched_ && !paused(g))
+    if (no_slow_ && inited_ && !latched_ && !paused(g))
       end_slow(g);
     armed_ = waiting_ = false;
     return false;
