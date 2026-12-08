@@ -7,8 +7,7 @@
 -- online/modes/sp/audio/player.lua (cooked SoundWaves in zSBO_SPAudio_P) instead of the outside helper announcer.ps1.
 -- Version history: see Survival Protocol's repository at sp-port-base (2e9967b).
 --[[
-  The run-modifier panel is a compact card in the top-left corner. The old middle-left place: mods_midleft.txt in the
-  RoguelikeMode folder.
+  The run modifiers are compact chips (icon and name) in the right column under the enemy roster.
 
   RoguelikeMode announcer: on-screen splash text + wave counter + announcer voice.
 
@@ -178,21 +177,6 @@ local function addText(tree, canvas, name, ay, size, outline, outlineColor, role
     return tb
 end
 
--- top-left text (run modifier list)
-local function addTextTL(tree, canvas, name, x, y, size, outline, role)
-    local tb = StaticConstructObject(cls("/Script/UMG.TextBlock"), tree, FName(name))
-    local slot = canvas:AddChildToCanvas(tb)
-    slot:SetAnchors({ Minimum = { X = 0.0, Y = 0.0 }, Maximum = { X = 0.0, Y = 0.0 } })
-    slot:SetAlignment({ X = 0.0, Y = 0.0 })
-    slot:SetAutoSize(true)
-    slot:SetPosition({ X = x, Y = y })
-    tb:SetJustification(0)                         -- left
-    setFont(tb, size, outline, nil, role)
-    tb:SetText(FText(""))
-    tb:SetRenderOpacity(0.0)
-    return tb
-end
-
 -- top-right text (enemy roster), right-aligned against the screen edge
 local function addTextTR(tree, canvas, name, x, y, size, outline, role)
     local tb = StaticConstructObject(cls("/Script/UMG.TextBlock"), tree, FName(name))
@@ -270,45 +254,28 @@ local function buildHud()
         text:SetJustification(0)
     end
     h.hint = addText(tree, canvas, "RL_Hint", 0.86, 36, 2)            -- key hint under the fail screen
-    -- run modifiers, top-left: name (gold), upside (green), downside (red) for up to 2 modifiers
-    -- (v21.1) moved down to the middle-left (the game shows objectives / notices in the top corners) and each
-    -- modifier gets a round icon (Icons\mod_<name>.png) left of its text
+    -- run modifiers: up to 2 compact chips (a plate, the icon and the name) in the right column under the enemy roster,
+    -- which ends near y 830. Layout units (3840x2160): plate i at x 3272-3792, y 868-924 and 932-988. That keeps them
+    -- off the partner card and its strip (x 96-840, y 8-316), the feed, chat and chat pad (x 96-1896, y 330-1400), the
+    -- hazard banner (x 1536-2304, y 240-330), the wave counter (bottom centre) and EVE's HP (bottom-left). The upside
+    -- and downside show once in the splash as a modifier is rolled.
     h.mods = {}
-    local top = not A.MODS_MIDLEFT
     for i = 1, 2 do
-        local y0 = top and (36 + (i - 1) * 124) or (640 + (i - 1) * 170)
-        local plate = nil
-        if top then
-            plate = StaticConstructObject(cls("/Script/UMG.Image"), tree, FName("RL_ModPlate" .. i))
-            local ps = canvas:AddChildToCanvas(plate)
-            ps:SetAnchors({ Minimum = { X = 0.0, Y = 0.0 }, Maximum = { X = 0.0, Y = 0.0 } })
-            ps:SetAlignment({ X = 0.0, Y = 0.0 }); ps:SetAutoSize(false)
-            ps:SetSize({ X = 960, Y = 112 }); ps:SetPosition({ X = 24, Y = y0 - 6 })
-            plate:SetColorAndOpacity({ R = 0.0, G = 0.0, B = 0.0, A = 0.38 })
-            plate:SetRenderOpacity(0.0)
-        end
+        local y0 = 868 + (i - 1) * 64
+        local plate = StaticConstructObject(cls("/Script/UMG.Image"), tree, FName("RL_ModPlate" .. i))
+        local ps = canvas:AddChildToCanvas(plate)
+        ps:SetAnchors({ Minimum = { X = 1.0, Y = 0.0 }, Maximum = { X = 1.0, Y = 0.0 } })
+        ps:SetAlignment({ X = 0.0, Y = 0.0 }); ps:SetAutoSize(false)
+        ps:SetSize({ X = 520, Y = 56 }); ps:SetPosition({ X = -568, Y = y0 })
+        plate:SetColorAndOpacity({ R = 0.0, G = 0.0, B = 0.0, A = 0.38 })
+        plate:SetRenderOpacity(0.0)
         local icon = StaticConstructObject(cls("/Script/UMG.Image"), tree, FName("RL_ModIcon" .. i))
         local sl = canvas:AddChildToCanvas(icon)
-        sl:SetAnchors({ Minimum = { X = 0.0, Y = 0.0 }, Maximum = { X = 0.0, Y = 0.0 } })
+        sl:SetAnchors({ Minimum = { X = 1.0, Y = 0.0 }, Maximum = { X = 1.0, Y = 0.0 } })
         sl:SetAlignment({ X = 0.0, Y = 0.0 }); sl:SetAutoSize(false)
-        if top then sl:SetSize({ X = 84, Y = 84 }); sl:SetPosition({ X = 40, Y = y0 + 8 })
-        else sl:SetSize({ X = 118, Y = 118 }); sl:SetPosition({ X = 48, Y = y0 + 4 }) end
+        sl:SetSize({ X = 40, Y = 40 }); sl:SetPosition({ X = -96, Y = y0 + 8 })
         icon:SetRenderOpacity(0.0)
-        if top then
-            h.mods[i] = {
-                icon = icon, plate = plate,
-                name = addTextTL(tree, canvas, "RL_ModName" .. i, 140, y0, 26, 3, "title"),
-                up   = addTextTL(tree, canvas, "RL_ModUp" .. i, 140, y0 + 38, 22, 2),
-                down = addTextTL(tree, canvas, "RL_ModDown" .. i, 140, y0 + 70, 22, 2),
-            }
-        else
-            h.mods[i] = {
-                icon = icon,
-                name = addTextTL(tree, canvas, "RL_ModName" .. i, 184, y0 + 4, 32, 3, "title"),
-                up   = addTextTL(tree, canvas, "RL_ModUp" .. i, 184, y0 + 50, 30, 2),
-                down = addTextTL(tree, canvas, "RL_ModDown" .. i, 184, y0 + 88, 30, 2),
-            }
-        end
+        h.mods[i] = { icon = icon, plate = plate, name = addTextTR(tree, canvas, "RL_ModName" .. i, 108, y0 + 12, 26, 3, "title") }
     end
     -- enemy roster, top-right: header + one name/traits pair per tier seen this run
     h.rosterHead = addTextTR(tree, canvas, "RL_RosterHead", 48, 330, 24, 2, "light")
@@ -672,7 +639,7 @@ function A.hide()
             hud.tachyDetail:SetRenderOpacity(0)
             if hud.veil then hud.veil:SetRenderOpacity(0) end
             if hud.hint then hud.hint:SetRenderOpacity(0) end
-            for _, m in ipairs(hud.mods or {}) do m.name:SetRenderOpacity(0); m.up:SetRenderOpacity(0); m.down:SetRenderOpacity(0); if m.icon then m.icon:SetRenderOpacity(0) end end
+            for _, m in ipairs(hud.mods or {}) do m.name:SetRenderOpacity(0); m.plate:SetRenderOpacity(0); m.icon:SetRenderOpacity(0) end
             if hud.rosterHead then hud.rosterHead:SetRenderOpacity(0) end
             for _, r in ipairs(hud.roster or {}) do r.name:SetRenderOpacity(0); r.traits:SetRenderOpacity(0) end
         end
@@ -708,14 +675,10 @@ function A.setMods(list)
                     if t then safe("mod icon", function() m.icon:SetBrushFromTexture(t, false) end) end
                     m.icon:SetRenderOpacity(t and 1 or 0)
                 end
-                m.name:SetText(FText(string.format(W().splegacy.modifier, d.name:upper()))); setColor(m.name, { 1.0, 0.78, 0.2 })
-                m.up:SetText(FText("+ " .. d.up)); setColor(m.up, { 0.45, 1.0, 0.45 })
-                m.down:SetText(FText("- " .. d.down)); setColor(m.down, { 1.0, 0.42, 0.38 })
-                m.name:SetRenderOpacity(1); m.up:SetRenderOpacity(1); m.down:SetRenderOpacity(1)
-                if m.plate then m.plate:SetRenderOpacity(1) end
+                m.name:SetText(FText(d.name:upper())); setColor(m.name, { 1.0, 0.78, 0.2 })
+                m.name:SetRenderOpacity(1); m.plate:SetRenderOpacity(1)
             else
-                m.name:SetRenderOpacity(0); m.up:SetRenderOpacity(0); m.down:SetRenderOpacity(0)
-                if m.plate then m.plate:SetRenderOpacity(0) end
+                m.name:SetRenderOpacity(0); m.plate:SetRenderOpacity(0)
                 if m.icon then m.icon:SetRenderOpacity(0) end
             end
         end
@@ -790,7 +753,6 @@ function A.init(env)
     player = Player.new(Player.engine({clock = os.clock, log = log,
         later = function(ms, fn) ExecuteWithDelay(ms, function() ExecuteInGameThread(fn) end) end}), log)
     log("announcer: sound through online/modes/sp/audio/player.lua")
-    pcall(function() local f = io.open(modDir() .. "\\mods_midleft.txt", "r"); if f then f:close(); A.MODS_MIDLEFT = true; log("announcer: mods_midleft.txt -> modifier panel at the middle-left") end end)
 end
 
 return A
