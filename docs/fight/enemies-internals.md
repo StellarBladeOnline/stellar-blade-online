@@ -104,7 +104,7 @@ HP, Shield, balance and death stay with the host's game whoever owns the pair.
 
 The commands, the notices and the solo test are in [Shared enemies](enemies.md#same-place-experimental).
 
-## Slow motion off with a friend
+## Slow motion off while the shared fight runs
 
 The game's perfect dodge, grabs and special attacks start its global slow motion through `FUN_142202ce0`, called by show
 keys (`FUN_14246a6d0`, string `ShowTimeScale`) and effect actions (`FUN_141c34760`). It runs on the time-scale owner
@@ -113,24 +113,36 @@ that `FUN_142349d80(GWorld)` returns (UWorld `+0x1c0`, class-checked). It sets o
 (`+0x201c`) through WorldSettings vfunc `+0x6a0` and keeps the scale in `DAT_146d324a4`. It never writes FSBActor
 `+0x27c4`, the per-character scale `Engine::slow_motion` counts.
 
-`Engine::arm` runs `end_slow` each frame on the game thread, under `guarded_arm`'s SEH latch, after its latch,
-net-mode and pause returns and before the beat's return. With no session (`set(false)`) and `no_slow` on after `init`
-(a pinned build), arm runs only the latch and pause checks and `end_slow`. It arms nothing. `Engine::on()` is true
-while a session or that watch holds, so `glue/tick.cpp` calls `guarded_arm` each frame. `Engine::playing()` is the
-session alone, which `fight_pass` returns.
-The worker sets `no_slow` at each pass: on while the pair is linked (`linked`, `Link::partner()`) or any lobby member is
-past the handshake (`Worker::lobby`, from `peer_slots` of `glue/tick/worker.inc`, a third or fourth player and solo
-areas included). With `no_slow` on it reads GWorld (`DAT_146ffef08`). It returns when no world is loaded or the theater
-manager (`story::kManagerAt`) holds a current theater. Otherwise it asks `FUN_142349d80` for the owner. When owner
-`+0x47c` is set it calls `FUN_142202ea0(owner, 0, nullptr)`, the game's own stop: it clears `+0x47c` and calls
-`FUN_1423213e0(0, 1.0)`, which puts TimeDilation back to `DAT_146d324a0` (the developer scale `sbo slowmo` sets). The
-game's own screens only suspend it when they open: the game menu (`FUN_141d8fdd0`, UI id `GameMenu`), the NIKKE result
-screen (`FUN_14263f1d0`, UI id `NikkeResult`) and the hair salon (`FUN_141e234f0`). Each sets owner `+0x47d` and calls
-`FUN_1423213e0(0, 1.0)`. `+0x47c` stays set. The owner tick `FUN_142202930` runs the slow motion (`FUN_142202f80`) only
-while `+0x47c` is set and `+0x47d` is clear. The stop is counted only when `+0x47c` reads 0 after the call:
-`FUN_142202ea0` does nothing when `FUN_143f6ef20` says 3.
-`tests/native/fight/enemies/engine_test.cpp` checks the stop, the solo case, no world, the theater, a refused stop, the
-pause, off and the latch, the arm with no session, and the worker's pair and lobby rule.
+The worker sets `no_slow` at each start of a session (`Worker::start`): on for the mode on (`sbo fight on`), off for
+the probe, the recording, the replay and the PvP test. Nothing else sets it: a link alone never turns it on.
+`Engine::arm` runs on the game thread each frame a session runs
+(`Engine::on()`). Once it passed its latch, net-mode and pause returns, it marks the frame due (`slow_due_`), before
+the beat's return. Right after it, `guarded_arm` calls `guarded_slow`, which runs `Engine::slow` under its own SEH
+guard. `slow` runs `end_slow` once per due frame. A fault there sets `slow_faulted` with its own code, RVA and address.
+It never latches the shared fight. `fight_pass` logs it once in `sbo-link.log`
+(`slow-motion stop fault ...: the shared fight goes on`). `guarded_slow` is not called again in this run.
+
+A shared fight fault latches the engine. Arm then returns before the due mark. The worker ends the session at its next
+pass with `shared fight off: stopped for this run (<why>)`. A session that waits or pauses (photo mode, a pause tag
+held while the job stands still, no save loaded, the friend gone) or ends calls `set(false)`. Arm then returns at
+once, so nothing is stopped. `sbo off` ends the session through the gate. `glue/tick.cpp` calls `guarded_arm` only
+while not blocked.
+
+With `no_slow` on, `end_slow` reads GWorld (`DAT_146ffef08`). It returns when no world is loaded or the theater manager
+(`story::kManagerAt`) holds a current theater. Otherwise it asks `FUN_142349d80` for the owner. When owner `+0x47c` is
+set it calls `FUN_142202ea0(owner, 0, nullptr)`, the game's own stop: it clears `+0x47c` and calls
+`FUN_1423213e0(0, 1.0)`, which puts TimeDilation back to `DAT_146d324a0` (the developer scale `sbo slowmo` sets). It
+reads the owner with plain reads (`Game::read`), never `get`, so an unreadable owner never latches the shared fight.
+The game's own screens only suspend the slow motion when they open: the game menu (`FUN_141d8fdd0`, UI id `GameMenu`),
+the NIKKE result screen (`FUN_14263f1d0`, UI id `NikkeResult`) and the hair salon (`FUN_141e234f0`). Each sets owner
+`+0x47d` and calls `FUN_1423213e0(0, 1.0)`. `+0x47c` stays set. The owner tick `FUN_142202930` runs the slow motion
+(`FUN_142202f80`) only while `+0x47c` is set and `+0x47d` is clear. The stop is counted only when `+0x47c` reads 0
+after the call: `FUN_142202ea0` does nothing when `FUN_143f6ef20(owner)` says 3.
+
+`tests/native/fight/enemies/engine_test.cpp` checks the stop, `no_slow` off, no world, the theater, a refused stop, the
+pause, no session and the latch. It checks that arm alone calls none of the game's time-scale functions, that `slow`
+acts once per due arm and that an unreadable owner never latches. It checks that the worker turns `no_slow` on for the
+mode on alone: a link with no session and a probe keep slow motion. A lost link pauses the session.
 
 ## Enemies at the ghost
 
