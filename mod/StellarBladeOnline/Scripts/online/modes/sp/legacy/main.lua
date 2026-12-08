@@ -354,20 +354,30 @@ end
 -- (no UObject array cache: every lookup walks all objects) and the gate puffs alone made ~20 lookups per wave start.
 -- Every lookup by path is now cached for this mod and its modules: classes / defaults (/Script/...) for the session,
 -- everything else until the next map load. A cached object is only handed out while valid().
-RL_SFO_CACHE, RL_SFO_STATS = {}, { hit = 0, miss = 0, t = 0 }
+-- (SBO, run1208b: 'inactive rescue' 43-50 ms hitches, real lookups of 20-45 ms each) a path not found is remembered
+-- too (RL_SFO_MISS: path -> os.clock() of the lookup) until the next map load or for RL_SFO_MISS_S seconds, so a path
+-- that is not in memory no longer walks every object on each call. A real lookup over RL_SFO_SLOW_MS is logged with
+-- its path.
+RL_SFO_CACHE, RL_SFO_MISS, RL_SFO_STATS = {}, {}, { hit = 0, miss = 0, t = 0 }
+RL_SFO_MISS_S, RL_SFO_SLOW_MS = 5, 10
 if not RL_SFO_ORIG then RL_SFO_ORIG = StaticFindObject end
 StaticFindObject = function(path, ...)
     if type(path) ~= "string" or select("#", ...) > 0 then return RL_SFO_ORIG(path, ...) end
     local c = RL_SFO_CACHE[path]
     if c ~= nil and valid(c) then RL_SFO_STATS.hit = RL_SFO_STATS.hit + 1; return c end
     local t0 = os.clock()
+    local m = RL_SFO_MISS[path]
+    if m and t0 - m < RL_SFO_MISS_S then RL_SFO_STATS.hit = RL_SFO_STATS.hit + 1; return nil end
     c = RL_SFO_ORIG(path)
-    RL_SFO_STATS.miss = RL_SFO_STATS.miss + 1; RL_SFO_STATS.t = RL_SFO_STATS.t + (os.clock() - t0)
-    if c ~= nil and valid(c) then RL_SFO_CACHE[path] = c else RL_SFO_CACHE[path] = nil end
+    local dt = os.clock() - t0
+    RL_SFO_STATS.miss = RL_SFO_STATS.miss + 1; RL_SFO_STATS.t = RL_SFO_STATS.t + dt
+    if dt * 1000 > RL_SFO_SLOW_MS then log(string.format("path lookup took %.0f ms (%s): %s", dt * 1000, c ~= nil and "found" or "not found", path)) end
+    if c ~= nil and valid(c) then RL_SFO_CACHE[path] = c; RL_SFO_MISS[path] = nil else RL_SFO_CACHE[path] = nil; RL_SFO_MISS[path] = t0 end
     return c
 end
 function rlSfoForgetMap()
     for k in pairs(RL_SFO_CACHE) do if not k:find("^/Script/") then RL_SFO_CACHE[k] = nil end end
+    RL_SFO_MISS = {}
 end
 local rlPanelCls
 local function isPanel(w)
@@ -1458,8 +1468,9 @@ function rlPerfReport(w)
         local tl = {}
         for i = 1, math.min(4, #top) do tl[#tl + 1] = top[i][1] .. "x" .. top[i][2] end
         P.fxTop = table.concat(tl, " ")
-        log(string.format("PERF wave %d: frame avg %.1f ms (%.0f fps), worst %.1f ms | enemies standing %d, pooled %d | active fx %d | mod Lua %.1f ms/s",
-            w - 1, P.sum / P.n * 1000, P.n / P.sum, P.worst * 1000, total - hidden, hidden, nfx, rlLuaTime / secs * 1000) .. " | top fx: " .. (P.fxTop or ""))
+        log(string.format("PERF wave %d: frame avg %.1f ms (%.0f fps), worst %.1f ms | enemies standing %d, pooled %d | active fx %d | mod Lua %.1f ms/s | Lua heap %.0f MB at wave start, %.0f MB at wave end",
+            w - 1, P.sum / P.n * 1000, P.n / P.sum, P.worst * 1000, total - hidden, hidden, nfx, rlLuaTime / secs * 1000,
+            (P.heap0 or 0) / 1024, collectgarbage("count") / 1024) .. " | top fx: " .. (P.fxTop or ""))
     end
     do                                                   -- (lua109) where the mod's time went this wave
         local t = {}
@@ -1472,7 +1483,7 @@ function rlPerfReport(w)
         rlLuaBy = {}; rlLiveRefresh = 0; rlLiveMs = 0
     end
     if rlEBReport then safe("enemy behaviour report", function() rlEBReport(w - 1) end) end   -- (lua283)
-    P.t0 = os.clock(); rlLuaTime = 0
+    P.t0 = os.clock(); rlLuaTime = 0; P.heap0 = collectgarbage("count")    -- (SBO) the PERF line's heap at wave start
     if false then
     end
     P.n, P.sum, P.worst = 0, 0, 0

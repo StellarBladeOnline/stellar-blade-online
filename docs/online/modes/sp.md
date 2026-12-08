@@ -510,9 +510,20 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
 - `tools/install.py --uninstall` keeps `Mods\StellarBladeOnline\SurvivalProtocol`, the player's SP progress, and
   says so.
 - SP's timers run from `main/frame.lua` through the `sp_frame` export, once a frame.
+- SP's new-object watches (SBCharacter, AIController, LevelSequenceActor) are listed every frame while SP's run is on.
+  An actor is keyed by its address. Its name is read only when its address was not in the last list, after a map
+  load and for a list made by a walk of every object. An actor that keeps its address between two lists (a pooled
+  body) is not new. A new actor at a destroyed one's address is new: the destroyed actor leaves the list before its
+  memory is used again. Each watch keeps two tables and swaps them, so no table is made a frame. All three classes
+  stay every frame: pooled bodies show only through a new AIController, and SP speeds up an intro cutscene one tick
+  after its sequence player is built.
 - SP's PERF line counts the host's own work as `host keys` (SP's key binds read) and `host poll` (SP's new-object
   watches listed). A host frame of 100 ms or more logs `legacy: slow frame` with the time of the keys, the poll and
-  SP's loop and the size of the Lua heap. That line comes at most once in 10 s.
+  SP's loop and the Lua heap before and after that frame. That line comes at most once in 10 s. The next frame logs
+  `legacy: Lua heap ... at the frame after the slow one`: a drop of tens of MB there shows a Lua GC cycle. The
+  `PERF wave` line gives the Lua heap at wave start and at wave end.
+- SP's `StaticFindObject` cache also keeps a path that was not found: it is looked up again after 5 s or after a map
+  load. A real lookup over 10 ms logs `path lookup took ... ms` with its path.
 - `sbo off`, or this module off in SBO's settings, pauses SP: its hooks, keys, map hooks and timers return at once.
 - SP's test switch files in SP's folder are not read inside SBO: `open_tiers.txt` (tiers and rewards open
   without clears), `debugflags.txt` and `benchflags.txt` (aggro, gates and safety off, among others) and `beta.txt`.
