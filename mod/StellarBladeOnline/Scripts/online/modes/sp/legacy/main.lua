@@ -4999,6 +4999,7 @@ function rlPauseWatch()
     local gen = pauseGen
     local GSo = StaticFindObject("/Script/Engine.Default__GameplayStatics")
     local function tick()
+        if not rlRunActive and rlPauseShield then ExecuteInGameThread(function() rlPauseShieldClear("the run ended") end) end   -- never left unhurtable after the run
         if gen ~= pauseGen or not rlRunActive then return end      -- (lua70) the loop ends with the run
         ExecuteInGameThread(function()
             if gen ~= pauseGen or not rlRunActive then return end
@@ -5006,7 +5007,7 @@ function rlPauseWatch()
             local paused = p and try(function() return GSo:IsGamePaused(p) end) == true or false
             if paused ~= (rlGamePausedNow == true) then   -- (lua279) pause / unpause: fresh live list, loops hold 1.5 s after
                 if rlForceLiveRefresh then rlForceLiveRefresh() end
-                if paused then rlPausedAt = os.clock() end
+                if paused then rlPausedAt = os.clock(); rlPauseShieldOn() else rlPauseShieldOff() end
                 if not paused then
                     rlUnpausedAt = os.clock(); rlDeathWidgetStale = true
                     rlPauseSeq = (rlPauseSeq or 0) + 1   -- (lua280 B4-b) the wave watchdog restarts its empty-arena clock on its next pass
@@ -5457,6 +5458,7 @@ function rlArenaLoadIn(lc)
         -- again just after the damage shield comes off, for a landing that hurt late)
         safe("load-in heal", function() runZoneEvent(HEAL_EVENT[1], HEAL_EVENT[2]) end)
         ExecuteWithDelay(3800, function() ExecuteInGameThread(function()
+            if rlPauseShield then return end   -- the pause shield puts damage back itself
             pcall(function() local p1 = getPawn(); if valid(p1) then p1.bCanBeDamaged = true end end)
         end) end)
         ExecuteWithDelay(4300, function() ExecuteInGameThread(function()
@@ -12188,13 +12190,43 @@ function rlBossEntranceShield(b)
     if not valid(p) then return end
     rlShieldGen = (rlShieldGen or 0) + 1
     local g = rlShieldGen
+    if not rlGamePausedNow then rlPauseShield = false end   -- in the pause grace: this shield's end puts damage back
     pcall(function() p.bCanBeDamaged = false end)
     log(string.format("BOSS ENTRANCE SHIELD: Eve can't be hurt for %d s (%s)", RL_ENTRANCE_SHIELD_S, (className(b) or "?"):gsub("_Blueprint_C$", "")))
     ExecuteWithDelay(RL_ENTRANCE_SHIELD_S * 1000, function() ExecuteInGameThread(function()
         if g ~= rlShieldGen then return end
         if rlBPShield then return end   -- (lua437) the phase test keeps Eve unhurtable
+        if rlPauseShield then return end   -- the pause shield puts damage back itself
         pcall(function() local p1 = getPawn(); if valid(p1) then p1.bCanBeDamaged = true end end)
         log("BOSS ENTRANCE SHIELD: off")
+    end) end)
+end
+-- PAUSE SHIELD (decision 2026-12-07): with a friend linked, the pause menu pauses only this game while the friend
+-- plays on. The player in the pause menu can't be hurt, as under the boss entrance shield (AActor.bCanBeDamaged,
+-- written by name). It stays on RL_PAUSE_GRACE_S after the menu closes: enemies frozen mid-swing don't land the hit.
+-- It shares rlShieldGen with the entrance shield: whichever shield starts last puts damage back. Solo: no change.
+RL_PAUSE_GRACE_S = 2
+function rlPauseShieldOn()
+    if not (rlCoop and rlCoop.linked and rlCoop.linked()) then return end
+    rlShieldGen = (rlShieldGen or 0) + 1
+    rlPauseShield = true
+    pcall(function() local p = getPawn(); if valid(p) then p.bCanBeDamaged = false end end)
+    log("PAUSE SHIELD: Eve can't be hurt while the pause menu is open (linked)")
+end
+function rlPauseShieldClear(why)
+    if not rlPauseShield then return end
+    rlPauseShield = false
+    if rlBPShield then return end   -- (lua437) the phase test keeps Eve unhurtable
+    pcall(function() local p = getPawn(); if valid(p) then p.bCanBeDamaged = true end end)
+    log("PAUSE SHIELD: off (" .. tostring(why) .. ")")
+end
+function rlPauseShieldOff()
+    if not rlPauseShield then return end
+    rlShieldGen = (rlShieldGen or 0) + 1
+    local g = rlShieldGen
+    ExecuteWithDelay(RL_PAUSE_GRACE_S * 1000, function() ExecuteInGameThread(function()
+        if g ~= rlShieldGen or rlGamePausedNow then return end   -- a newer shield or pause owns the flag now
+        rlPauseShieldClear(RL_PAUSE_GRACE_S .. " s after the pause menu closed")
     end) end)
 end
 
