@@ -73,7 +73,8 @@ local SLOW_MS=4
 -- core/unreal.lua lists by a walk of every object (25 to 80 ms) until its class hash is proven. A class listed by a walk
 -- is listed again only after this many seconds.
 Host.WALK_S=1
--- A frame() over this many ms is logged with the time of each part and the Lua heap, at most once in SLOW_GAP_S seconds.
+-- A frame() over this many ms is logged with the time of each part and the Lua heap before and after it, at most once
+-- in SLOW_GAP_S seconds. The next frame() logs the heap again: a drop of tens of MB there shows a GC cycle.
 Host.SLOW_FRAME_MS=100
 Host.SLOW_GAP_S=10
 
@@ -87,13 +88,21 @@ local function actors(path,name)
 end
 -- An object's address and name (true when it has none). A new object can get the address of one destroyed since the
 -- last poll. Its name differs (UE numbers each new name). A plain table in tests without GetAddress is its own key.
--- The poll runs each frame over every listed actor: no closure and no joined string is made per actor.
+-- The poll runs each frame over every listed actor: no closure and no joined string is made per actor. The name is
+-- read only for an address that is not in prev (the last list), else prev's name is kept: the poll read each actor's
+-- name every frame (about 200 actors, the main part of its 165 ms a second in run1208b). A destroyed actor leaves the
+-- list before its memory is used again, so a new one at its address is not in the last list and its name is read.
+-- shortcut: an actor destroyed and a new one built at its address between two polls (one frame) is not seen as new;
+-- read every name again if a log shows such a body missed.
 local function address(obj) return obj:GetAddress() end
 local function fname(obj) return obj:GetFName():ToString() end
-local function key_of(obj)
+local function key_of(obj,prev)
     local ok,a=pcall(address,obj)
     if not ok then return obj,true end
-    local named,n=pcall(fname,obj)
+    local n=prev and prev[a]
+    if n~=nil then return a,n end
+    local named
+    named,n=pcall(fname,obj)
     return a,named and n or true
 end
 -- The object at field of actor while valid, else nil.
@@ -341,12 +350,16 @@ function Host.start(o)
                 elseif list then
                     local all=w.seen==nil and load~=idle_load or w.seen~=nil and w.load~=load
                     local quiet=w.seen==nil and not all
-                    local now={}
+                    -- Two tables kept per watch, swapped each list: no new table a frame. Names are all read after a
+                    -- map load (addresses are used again) and for a walk's list (a second or more since the last).
+                    local now=w.spare or {}
+                    for k in pairs(now) do now[k]=nil end
+                    local prev=not all and route~='walk' and w.seen or nil
                     for _,a in ipairs(list) do
                         local obj=a
                         if w.spec.field then obj=field_of(a,w.spec.field) end
                         if obj~=nil then
-                            local k,n=key_of(obj)
+                            local k,n=key_of(obj,prev)
                             now[k]=n
                             if not quiet and (all or w.seen[k]~=n) then
                                 local fine,e=pcall(w.cb,obj)
@@ -354,7 +367,7 @@ function Host.start(o)
                             end
                         end
                     end
-                    w.seen,w.load=now,load
+                    w.spare,w.seen,w.load=w.seen,now,load
                 end
                 local ms=(os.clock()-t0)*1000
                 if ms>SLOW_MS and slow_said~=load then
@@ -405,8 +418,15 @@ function Host.start(o)
         if type(by)=='table' then by[label]=(by[label] or 0)+dt end
     end
     local slow_at -- os.clock() of the last slow frame logged.
+    local heap_after -- The Lua heap (KB) at the end of the slow frame just logged, until the next frame logs the drop.
     legacy.frame=function()
         if off() then return end
+        local heap0=collectgarbage('count')
+        if heap_after then
+            o.log(string.format('legacy: Lua heap %.0f MB at the frame after the slow one (%.0f MB at its end)',
+                heap0/1024,heap_after/1024))
+            heap_after=nil
+        end
         local t0=os.clock()
         keys()
         local t1=os.clock()
@@ -423,8 +443,9 @@ function Host.start(o)
         count('host poll',t2-t1)
         if (t3-t0)*1000>=Host.SLOW_FRAME_MS and not (slow_at and t3-slow_at<Host.SLOW_GAP_S) then
             slow_at=t3
-            o.log(string.format("legacy: slow frame %.0f ms (keys %.0f, poll %.0f, SP's loop %.0f), Lua heap %.0f MB",
-                (t3-t0)*1000,(t1-t0)*1000,(t2-t1)*1000,(t3-t2)*1000,collectgarbage('count')/1024))
+            heap_after=collectgarbage('count')
+            o.log(string.format("legacy: slow frame %.0f ms (keys %.0f, poll %.0f, SP's loop %.0f), Lua heap %.0f MB "
+                ..'before, %.0f MB after',(t3-t0)*1000,(t1-t0)*1000,(t2-t1)*1000,(t3-t2)*1000,heap0/1024,heap_after/1024))
         end
     end
     -- While off SP's timers stop, so a damage shield SP has on would never end: the relay's tick calls halt(why) while

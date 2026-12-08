@@ -364,17 +364,38 @@ off=true
 polled.frame()
 off=false
 assert(#listed==n_listed,'listed while off')
--- A new actor at the address of one destroyed since the last poll: its name differs, so it is new.
+-- A new actor at the address of one destroyed since the last poll: a destroyed actor leaves the list first, so the
+-- address is not in the last list, its name is read and differs: it is new. An actor that stays at its address
+-- (a pooled body) is not new and its name is read only once, when its address first comes.
+local reads=0
 local function named(n,name)
-    return {GetAddress=function() return n end,GetFName=function() return {ToString=function() return name end} end,n=n}
+    return {GetAddress=function() return n end,
+        GetFName=function() reads=reads+1 return {ToString=function() return name end} end,n=n}
 end
 got={}
 lists['/Script/SB.SBCharacter']={named(20,'BP_Enemy_C_1')}
+polled.frame()
+lists['/Script/SB.SBCharacter']={}
 polled.frame()
 lists['/Script/SB.SBCharacter']={named(20,'BP_Enemy_C_2')}
 polled.frame()
 polled.frame()
 assert(table.concat(got,' ')=='c20 c20','an address used again was not new once: '..table.concat(got,' '))
+-- Back with its old name after a list without it: new, as before (only the last list is kept).
+lists['/Script/SB.SBCharacter']={}
+polled.frame()
+lists['/Script/SB.SBCharacter']={named(20,'BP_Enemy_C_2')}
+polled.frame()
+assert(table.concat(got,' ')=='c20 c20 c20','an actor back in the list was not new: '..table.concat(got,' '))
+reads=0
+for _=1,5 do polled.frame() end
+assert(reads==0,'a kept address had its name read '..reads..' times')
+assert(table.concat(got,' ')=='c20 c20 c20','a kept actor reached SP again: '..table.concat(got,' '))
+-- After a map load every name is read again (once for SP's own SBCharacter watch, once for the test's): an address of
+-- the old map can hold a new actor.
+pe.rlLoadCount=8
+polled.frame()
+assert(reads==2 and table.concat(got,' ')=='c20 c20 c20 c20','after a map load: reads '..reads..', '..table.concat(got,' '))
 -- A class core/unreal.lua listed by a walk (its class hash not proven) is listed again only after Host.WALK_S seconds of
 -- os.clock, or at once after a map load.
 local t,walks=100,0
@@ -424,10 +445,19 @@ assert(slow_lines()==0,'a fast frame logged as slow')
 te.LoopInGameThreadAfterFrames(1,function() t=t+Host.SLOW_FRAME_MS/1000 end)
 timed.frame()
 assert(slow_lines()==1,'a slow frame not logged: '..table.concat(timed_logs,' | '))
-assert(timed_logs[#timed_logs]:find("SP's loop 100",1,true) and timed_logs[#timed_logs]:find('Lua heap',1,true),
-    timed_logs[#timed_logs])
+assert(timed_logs[#timed_logs]:find("SP's loop 100",1,true) and timed_logs[#timed_logs]:find('MB before, ',1,true)
+    and timed_logs[#timed_logs]:find('MB after',1,true),timed_logs[#timed_logs])
+local function heap_lines()
+    local n=0
+    for _,l in ipairs(timed_logs) do if l:find('at the frame after the slow one',1,true) then n=n+1 end end
+    return n
+end
+assert(heap_lines()==0,'the heap of the next frame logged before it came')
 timed.frame()
 assert(slow_lines()==1,'a second slow frame logged within Host.SLOW_GAP_S')
+assert(heap_lines()==1,'the heap at the frame after the slow one not logged once: '..table.concat(timed_logs,' | '))
+timed.frame()
+assert(heap_lines()==1,'the heap after a slow frame logged twice')
 t=t+Host.SLOW_GAP_S
 timed.frame()
 assert(slow_lines()==2,'a slow frame after Host.SLOW_GAP_S not logged')
@@ -478,6 +508,39 @@ assert(logged('zone event kind 22 (RL_Phase_000)')==1,'each refused row logs onc
 assert(logged('zone event kind 22 ')==10,'kind 22 refusals logged '..logged('zone event kind 22 ')..' times')
 assert(logged("not one of SP's 150 split and Tachy spawn rows")==11,'kind 0 refusal text')
 assert(logged('zone event kind 0 (Xion_Boss_Mann_E_CharS_001)')==1,'a starter row is refused')
+
+-- l2. SP's StaticFindObject cache keeps a miss too: a path not found is looked up again only after RL_SFO_MISS_S
+-- seconds or after a map load (rlSfoForgetMap). A real lookup over RL_SFO_SLOW_MS is logged with its path.
+local sfo_t,sfo_calls=1000,{}
+local clock_before=os.clock
+os.clock=function() return sfo_t end
+local thing={IsValid=function() return true end,GetAddress=function() return nil end}
+env.RL_SFO_ORIG=function(path)
+    sfo_calls[path]=(sfo_calls[path] or 0)+1
+    if path=='/Game/Slow' then sfo_t=sfo_t+0.02 end
+    if path=='/Game/Found' then return thing end
+end
+local function calls(path) return sfo_calls[path] or 0 end
+assert(env.StaticFindObject('/Game/Missing')==nil and env.StaticFindObject('/Game/Missing')==nil,'a missing path found')
+assert(calls('/Game/Missing')==1,'a miss looked up again at once: '..calls('/Game/Missing'))
+sfo_t=sfo_t+env.RL_SFO_MISS_S-1
+env.StaticFindObject('/Game/Missing')
+assert(calls('/Game/Missing')==1,'a miss looked up again before RL_SFO_MISS_S')
+sfo_t=sfo_t+2
+env.StaticFindObject('/Game/Missing')
+assert(calls('/Game/Missing')==2,'a miss not looked up again after RL_SFO_MISS_S')
+env.StaticFindObject('/Game/Missing')
+assert(calls('/Game/Missing')==2,'a second miss not kept')
+env.rlSfoForgetMap()
+env.StaticFindObject('/Game/Missing')
+assert(calls('/Game/Missing')==3,'a miss kept over a map load')
+assert(env.StaticFindObject('/Game/Found')==thing and env.StaticFindObject('/Game/Found')==thing,'a found path lost')
+assert(calls('/Game/Found')==1,'a found path looked up twice')
+said=#printed
+env.StaticFindObject('/Game/Slow')
+assert(logged('path lookup took 20 ms (not found): /Game/Slow')==1,'a slow lookup not logged with its path')
+assert(logged('path lookup took')==1,'a fast lookup logged')
+os.clock=clock_before
 
 -- m. SP's test switch files in its folder (open_tiers.txt, debugflags.txt, benchflags.txt, beta.txt) are not read
 -- inside SBO: aggro and gates stay on, no tier opens without the clear before it, D3 is no beta teaser. Each found
