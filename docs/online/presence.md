@@ -10,9 +10,11 @@ Windows part that talks to Steam and Discord is not: today nothing reaches Steam
 | Solo | Stellar Blade's own line, if the game set one | "Solo" |
 | Coop session you host, Public or Friends only | You are grouped with its players | "Coop", "Hosting", (players of max) |
 | Coop session as a guest | No group yet | "Coop", "Guest", (players of max) |
-| Coop session running Night Operation, a fishing tournament, a photo hunt or Survival Protocol | as above | The mode's name, "Coop", (players of max) |
+| Coop session running Night Operation, a fishing tournament or a photo hunt | as above | The mode's name, "Coop", (players of max) |
+| Coop session running Survival Protocol | as above | "Survival Protocol", (players of max) |
 | Invitation or Private session | No group | "Coop", "Private session", no player count |
-| Match lobby (Score attack, Doro race) | No group | The mode's name, "In the lobby" or "In a match", (players of 8), the time since the match began |
+| Survival Protocol run, solo | The game's own line | "Survival Protocol" |
+| Matchmaking (Score attack, Doro race) | No group | The mode's name; then "In the lobby" or "In a match", (players of 8); the time counts the search, the lobby, then each round from its start |
 | Online | Join Game, with `presence_join=on` | "Online" and the region's name |
 
 - Discord's lines are in your SBO language. Discord also shows the time played in the current mode.
@@ -22,7 +24,11 @@ Windows part that talks to Steam and Discord is not: today nothing reaches Steam
 - Discord shows the activity only when your Discord privacy settings share your activity.
 
 The settings `steam_presence`, `discord_presence` and `presence_join` are on by default
-([Settings](../players/settings.md)). They are the only settings that still change in Online.
+([Settings](../players/settings.md)), in the Session category. They are the only settings that still change in Online:
+the pause menu's Online page shows them there.
+
+Whether a session you host counts as Public, Friends only, Invitation or Private comes from the lobby itself (the
+native link's `who=`), not from Who can join: that setting counts at your next host.
 
 `sbo presence` prints what is shown now.
 

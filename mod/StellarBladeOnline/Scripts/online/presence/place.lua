@@ -2,7 +2,8 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online.presence's copy of online/entry/place.lua (December 2026), to name the realm region on Discord: online.entry
--- owns its own; a fix there does not reach it. That file is itself online.entry's copy of online/mmo/hash.lua's Hash.of.
+-- owns its own; a fix there does not reach it. That file is itself online.entry's copy of online/mmo/hash.lua's
+-- Hash.of.
 -- A slot's last_place as the server sends it: the realm map hash of the character's last presence in decimal
 -- (SBO-Server api/src/characters.ts played(): FNV-1a 32 of the map's package path, lowercased). Its name is the map's
 -- region in core/regions.lua, in the menu's words (entry.places); a map with no region or an unknown hash gives nil.

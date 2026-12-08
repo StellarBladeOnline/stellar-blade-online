@@ -110,7 +110,8 @@ function M.new()
                     local rows={}
                     for _,row in ipairs(sec.rows) do
                         if made[row] then for _,r in ipairs(made[row]) do rows[#rows+1]=r end
-                        elseif ctx.online and OPT[row.key or row.id]==row then -- No setting row in Online.
+                        -- No setting row in Online, but the presence ones (model.lua's ONLINE_OPEN).
+                        elseif ctx.online and OPT[row.key or row.id]==row and not Model.ONLINE_OPEN[row.key] then
                         elseif not row.show or row.show(ctx) then rows[#rows+1]=row end
                     end
                     if #rows>0 then sections[#sections+1]={id=sec.id,rows=rows} end

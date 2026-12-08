@@ -824,6 +824,7 @@ function Link.new(folder,fs)
     local uidev,my_name,owner=nil,nil,nil -- uidev(), me(), owner(): SB's input device, our name, the lobby's owner.
     local room,hall=nil,nil -- room(), hall(): the match lobby's map and lobby pak version words.
     local hour=nil -- hour(): a private match's pinned minute of the game day.
+    local who=nil -- who(): the type of the Coop session we host, from the link line's who=.
     -- list(): the session list's list= line and its session= rows; wait(): a joiner's wait= line; pals(): the friend
     -- picker's pal= rows after their pals= line (ui/kit/friend_picker.lua).
     local search,found,wait,pals=nil,{},nil,nil
@@ -1105,7 +1106,7 @@ function Link.new(folder,fs)
         quests,noted,sbo,world,story=nil,nil,nil,nil,nil
         camps_asked,camps_answer,match,round=nil,nil,nil,nil
         spot_asked,spot_answer=nil,nil
-        uidev,my_name,owner,room,hall,hour=nil,nil,nil,nil,nil,nil
+        uidev,my_name,owner,room,hall,hour,who=nil,nil,nil,nil,nil,nil,nil
         local waited=wait~=nil
         search,found,wait,pals=nil,{},nil,nil
         -- The engine off on another game build (check_build's reasons): a game update, said at the title
@@ -1161,6 +1162,7 @@ function Link.new(folder,fs)
                 lobby,owner=line:match(' lobby=(%d+)'),line:match(' owner=(%d+)')
                 room,hall=line:match(' room=([%w_]+)'),line:match(' hall=([%w_]+)')
                 hour=tonumber(line:match(' hour=(%d+)'))
+                who=line:match(' who=(%a+)')
             end
             uidev=tonumber(line:match('^uidev=(%d+)$')) or uidev
             local named=line:match('^me=(.*)$')
@@ -1504,6 +1506,9 @@ function Link.new(folder,fs)
     end
     -- The link line's lobby id (digits, '0' outside a lobby), nil when the status was not read.
     function self.lobby() return lobby end
+    -- The type of the Coop session we host, as the lobby was made: 'friends', 'public', 'invitation' or 'closed'; nil
+    -- as a guest, in a match lobby, outside a lobby or with an older DLL.
+    function self.who() return who end
     -- Our join code ('XXX-XXXX', nil when we host without one or do not host) and the players refused in this lobby
     -- (nil when we do not host).
     function self.code() return code,refused end

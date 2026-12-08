@@ -100,6 +100,8 @@ int main() {
            noticed(m.status(2), "You already host a session: leave it first to host with another Who can join."));
     m.tick(2, "host public"); // The same word: the Online tab's notice, no invite dialog.
     assert(F.invites == 0 && saw("P3: already hosting: invite from the Online tab"));
+    // The host's link line says the type the lobby was made with (online/presence/ reads it).
+    assert(m.status(2).find(" lobby=" + id(L) + " who=public\n") != npos);
     // The list stays as it is until list stop, which empties it; a second stop has nothing to stop.
     m.round();
     assert(lines(m.status(3), "session=").size() == 1);
@@ -196,6 +198,7 @@ int main() {
     assert(saw("P1: creating a private lobby (nobody can join)") && noticed(s, "Hosting a private session: nobody can "
                                                                                 "join it."));
     m.tick(0, "host closed");
+    assert(m.status(0).find(" who=closed\n") != npos);
     m.tick(0, "invite");
     assert(F.invites == 0 && saw("P1: already hosting a private session: no invite dialog") &&
            saw("P1: invite ignored: a private session") && noticed(m.status(0), "Nobody can join a private session."));

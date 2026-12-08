@@ -102,8 +102,9 @@ inline std::string handshake(std::string_view client_id) {
   return "{\"v\":1,\"client_id\":" + quoted(client_id) + "}";
 }
 
-// The activity for a state (presence.h), or "" when there is nothing to show (Discord off, no details). The party id
-// is the same opaque value as the Steam group (keys.h's group_value), never a lobby id.
+// The activity for a state (presence.h), or "" when there is nothing to show (Discord off, no details). The party's
+// size shows whenever Lua sent one; its id only with a group, the same opaque value as the Steam group (keys.h's
+// group_value), never a lobby id.
 inline std::string activity(const State &s) {
   const std::string details = clamp(s.details), line2 = clamp(s.state);
   if (!s.discord || details.empty())
@@ -120,9 +121,9 @@ inline std::string activity(const State &s) {
       a += ",\"large_text\":" + quoted(hover);
     a += "}";
   }
-  if (s.group && s.party_max > 0)
-    a += ",\"party\":{\"id\":" + quoted(group_value(s.group)) + ",\"size\":[" + std::to_string(s.party) + "," +
-         std::to_string(s.party_max) + "]}";
+  if (s.party_max > 0)
+    a += ",\"party\":{" + (s.group ? "\"id\":" + quoted(group_value(s.group)) + "," : std::string()) + "\"size\":[" +
+         std::to_string(s.party) + "," + std::to_string(s.party_max) + "]}";
   return a + "}";
 }
 
@@ -135,28 +136,53 @@ inline std::string set_activity(uint32_t pid, std::string_view activity_json, ui
 }
 
 namespace detail {
-// The string value of the first top-level-looking member named name in json ("evt", "cmd", "nonce"), "" for none.
-// Discord's answers are flat at these keys; a string escape inside the value ends the read ("" back).
+// The string value of the top-level member name of the JSON object json ("evt", "cmd", "nonce"), "" for none, for a
+// value that is not a string or for one with an escape. Nested objects and strings are skipped whole, so a name a
+// player chose inside data.user ("evt" as a username) never stands for the real member.
 inline std::string member(std::string_view json, std::string_view name) {
-  const std::string key = "\"" + std::string(name) + "\"";
-  size_t at = json.find(key);
-  if (at == std::string_view::npos)
-    return "";
-  at += key.size();
-  while (at < json.size() && (json[at] == ' ' || json[at] == '\t' || json[at] == '\n' || json[at] == '\r'))
-    ++at;
-  if (at >= json.size() || json[at] != ':')
-    return "";
-  ++at;
-  while (at < json.size() && (json[at] == ' ' || json[at] == '\t' || json[at] == '\n' || json[at] == '\r'))
-    ++at;
-  if (at >= json.size() || json[at] != '"')
-    return "";
-  const size_t end = json.find('"', at + 1);
-  if (end == std::string_view::npos)
-    return "";
-  const std::string_view v = json.substr(at + 1, end - at - 1);
-  return v.find('\\') == std::string_view::npos ? std::string(v) : std::string();
+  int depth = 0;
+  size_t i = 0;
+  auto string_end = [&](size_t open) { // The index after the closing quote of the string opening at open, or npos.
+    for (size_t k = open + 1; k < json.size(); ++k) {
+      if (json[k] == '\\')
+        ++k;
+      else if (json[k] == '"')
+        return k + 1;
+    }
+    return std::string_view::npos;
+  };
+  auto skip_space = [&](size_t k) {
+    while (k < json.size() && (json[k] == ' ' || json[k] == '\t' || json[k] == '\n' || json[k] == '\r'))
+      ++k;
+    return k;
+  };
+  while (i < json.size()) {
+    const char c = json[i];
+    if (c == '{' || c == '[') {
+      ++depth, ++i;
+    } else if (c == '}' || c == ']') {
+      --depth, ++i;
+    } else if (c == '"') {
+      const size_t end = string_end(i);
+      if (end == std::string_view::npos)
+        return "";
+      const size_t colon = skip_space(end);
+      if (depth == 1 && colon < json.size() && json[colon] == ':' && json.substr(i + 1, end - i - 2) == name) {
+        const size_t v = skip_space(colon + 1);
+        if (v >= json.size() || json[v] != '"')
+          return "";
+        const size_t vend = string_end(v);
+        if (vend == std::string_view::npos)
+          return "";
+        const std::string_view value = json.substr(v + 1, vend - v - 2);
+        return value.find('\\') == std::string_view::npos ? std::string(value) : std::string();
+      }
+      i = end;
+    } else {
+      ++i;
+    }
+  }
+  return "";
 }
 } // namespace detail
 

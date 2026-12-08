@@ -1381,6 +1381,22 @@ do
     link.changes()
     assert(link.uidev()==nil and link.me()==nil and link.owner()==nil,'Not from a name')
 end
+-- The type of the Coop session we host (who= last on the link line, online/presence/ reads it): nil as a guest, without
+-- the field or from a name a player chooses.
+do
+    files[STATUS]='mod=v proto=4 steam=ready steamid=1\nlink=host lobby=7 who=closed\n'
+    link.changes()
+    assert(link.who()=='closed' and link.mode()=='host')
+    files[STATUS]='mod=v proto=4 steam=ready steamid=1\nlink=host lobby=7 pending=1 who=invitation\n'
+    link.changes()
+    assert(link.who()=='invitation')
+    files[STATUS]='mod=v proto=4 steam=ready steamid=1\nlink=guest lobby=7\n'
+    link.changes()
+    assert(link.who()==nil)
+    files[STATUS]=HEAD..'peer=2 name=x who=closed hello=1\n'
+    link.changes()
+    assert(link.who()==nil,'Not from a name')
+end
 -- parses_room_and_hall: a match lobby's map (room=) and lobby pak version (hall=) after owner= on the link line; each
 -- nil without its field, and never from a name a player chooses.
 do
