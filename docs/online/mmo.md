@@ -186,8 +186,8 @@ it at Confirm.
   follows and the target's x, y and z in cm. A target beyond 1,048,576 cm on an axis goes out as no target. The
   declarations come from:
   - SB's warp start `FUN_141cdfe70`: while the realm is on, a detour on it declares each warp SB accepted (`warp`).
-    A camp travel names a camp and goes out with no target. Every other warp (SB's position warps, SBO's own spot
-    warp) goes out with its place. The detour's bytes go back when the realm is off, at `sbo off` and after its
+    A camp travel names a camp and goes out with no target. So does a warp whose place is all zero. Every other warp
+    (SB's position warps, SBO's own spot warp) goes out with its place. The detour's bytes go back when the realm is off, at `sbo off` and after its
     first fault.
   - The world's camp process type (world +0x1c4): a rise to 2, the death screen's respawn request, declares
     `respawn` with no target.

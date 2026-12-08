@@ -52,6 +52,10 @@ inline Declare from_record(const uint8_t *record) {
   for (float v : place)
     if (!std::isfinite(v) || std::fabs(v) > 2e9f)
       return d;
+  // An all-zero place names no target either: the records of FUN_141c32920, FUN_141ca4e60, FUN_141cdbd50,
+  // FUN_141e8b030 and FUN_141c32ff0 were not read field by field, and the world's origin is no landing.
+  if (place[0] == 0 && place[1] == 0 && place[2] == 0)
+    return d;
   d.has_target = true;
   d.x = int32_t(std::lround(place[0])), d.y = int32_t(std::lround(place[1])), d.z = int32_t(std::lround(place[2]));
   return d;

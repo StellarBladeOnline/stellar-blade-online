@@ -89,6 +89,11 @@ int main() {
     const float bad = std::nanf("");
     std::memcpy(record + 0x58, &bad, 4);
     assert(!from_record(record).has_target);
+    // No camp and an all-zero place (a caller whose record was not read field by field): no target, never the world's
+    // origin.
+    std::memset(record, 0, sizeof record);
+    d = from_record(record);
+    assert(d.what == kWarp && !d.has_target && d.x == 0 && d.y == 0 && d.z == 0);
   }
   std::puts("mmo_travel_declare_test ok");
 }
