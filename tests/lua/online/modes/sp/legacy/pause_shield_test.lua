@@ -180,5 +180,16 @@ assert(pawn.bCanBeDamaged==true,'SP off left Eve unhurtable')
 off=false; run(1)
 env.rlRunActive=false; run(1)
 
+-- h2. The arena load-in shield (inside SP's load-in, read from the source): its 3.8 s end belongs to its own load-in
+-- (rlLoadInGen), so an older end never ends a newer load-in's shield, and sbo off voids a pending end. A load-in that
+-- stops early ends its shield, or rlShieldEnd would refuse every later end.
+do
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','rb')); local src=f:read('a'); f:close()
+    assert(src:find('rlLoadInShield = true; rlLoadInGen = (rlLoadInGen or 0) + 1',1,true),'the load-in shield takes a generation')
+    assert(src:find('if not rlLoadInShield or lg ~= rlLoadInGen then return end',1,true),'the load-in end checks its generation')
+    assert(src:find('rlLoadInGen = (rlPauseGen or 0) + 1, (rlEntranceGen or 0) + 1, (rlLoadInGen or 0) + 1',1,true),'sbo off voids a pending load-in end')
+    assert(src:find('if shielded and rlLoadInShield then rlLoadInShield = false; rlShieldEnd() end',1,true),'an early stop ends the load-in shield')
+end
+
 os.clock=real_clock
 say('online.modes.sp.legacy.pause_shield_test ok')
