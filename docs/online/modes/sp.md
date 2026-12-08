@@ -517,6 +517,9 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   memory is used again. Each watch keeps two tables and swaps them, so no table is made a frame. All three classes
   stay every frame: pooled bodies show only through a new AIController, and SP speeds up an intro cutscene one tick
   after its sequence player is built.
+- For 1 s after SP sends a spawn row or a wave phase (`RL_POLL_FAST_S`, `rlPollFastUntil`), SBCharacter and
+  AIController are listed every frame (`Host.FAST`). The spawn hide (see Arrivals) then sees a new enemy one frame
+  after it exists. After the window each class goes back to its own phase.
 - SP's PERF line counts the host's own work as `host keys` (SP's key binds read) and `host poll` (SP's new-object
   watches listed). A host frame of 100 ms or more logs `legacy: slow frame` with the time of the keys, the poll and
   SP's loop and the Lua heap before and after that frame. That line comes at most once in 10 s. The next frame logs
@@ -601,6 +604,35 @@ The cap does not count them either. Each game has its own number of them. Counte
 and give host and guest a different number of extras. The cap reads only the shared size and the extras.
 
 `tests/lua/online/modes/sp/legacy/wave_size_test.lua` loads those functions from the source with fakes.
+
+### Arrivals
+
+The game builds every SP enemy on the arena's one spawn point. SP hides each enemy the moment it first sees it there
+and shows it only once it stands at its gate or ring point, inside the arrival puff (`RL_HIDE` in `main.lua`):
+
+- First sight is the SBCharacter notice (a new body) or the AIController notice (a pooled body handed out again gets a
+  new controller, not a new body). The hide runs in the notice itself on the game thread. Only an enemy on the spawn
+  point during a run is hidden. Eve, a boss (it keeps its own entrance), a body in the game's pool, a body counted in a
+  wave and not pooled since, a raid and the bench word `nogates` are left alone. A pooled body that becomes a split
+  child is held hidden through the 600 ms wait before it is moved.
+- The game's visibility refresh (`FUN_142043c90` on build 26123051) recomputes AActor `bHidden` and overwrites a Lua
+  hide. So `rlHideTick` hides each registered body again every frame from SP's loop. It walks only the registry.
+- Gates: `spread()` moves each body while hidden. The first gate is one outside the camera's forward cone when there is
+  one (`PlayerCameraManager`). The bodies are shown off-camera spots first, 0.2 s apart at most and all within 0.5 s to
+  1.1 s. A second reveal at 1.5 s stays as the safety it was.
+- Split rows (wave 1's adds, the extras, the floor and the zombie swap): the shimmer (`hz.warpFx`) goes off when
+  `rlTierSplitChild` places the body, no longer at the request. The body shows 0.32 s later, each reveal at least 0.2 s
+  after the last one (`rlHideSlot`). The places stay the seeded ones, so host and guest still put them alike. Only the
+  order and the delay are each game's own.
+- The wave-1 starter is hidden from the zone load. It stays hidden until wave 1 is counted. It then appears at its
+  gate with the adds. Spawn calibration (`rlSpawnCalibrate`) still takes a starter the spawn hide holds.
+- Safety: a body not placed 3 s after it was hidden (or 3 s after its reveal was due) is shown where it stands. The
+  starter's hold ends 3 s after a wave is counted and never lasts past 120 s. Each such case logs `SPAWN HIDE: <class>
+  shown where it stands`. A body back in the game's pool is dropped without being shown. A retired body stays hidden.
+  The registry is emptied at a map load, a run reset, the run's end and `sbo off` (those but the map load show what it
+  holds).
+
+`tests/lua/online/modes/sp/legacy/spawn_hide_test.lua` loads those functions from the source with fakes.
 
 ### Boss waves
 

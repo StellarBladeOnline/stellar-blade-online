@@ -81,6 +81,8 @@ Host.WALK_S=1
 -- ms. shortcut: SP sees a new actor up to POLL_S later than UE4SS's NotifyOnNewObject would call it; lower POLL_S if a
 -- spawn shows the delay.
 Host.POLL_S=0.1
+-- The classes listed every frame while SP's spawn window is open (see poll()).
+Host.FAST={SBCharacter=true,AIController=true}
 -- SP's bound keys are read at most once in this many seconds (30 a second): SP binds about 30 keys, each one a UE4SS
 -- call, 1.8 s of key reads in wave 1 of the 07:20 run when they were read every frame. A key press lasts 50 ms or more.
 -- shortcut: a tap shorter than KEY_S can be missed; lower KEY_S if a player reports one.
@@ -353,14 +355,17 @@ function Host.start(o)
             return
         end
         local clock=os.clock()
+        -- For RL_POLL_FAST_S after SP asked the game for a spawn (env.rlPollFastUntil), new bodies and controllers are
+        -- listed every frame: SP hides each new enemy at first sight (main.lua's rlHideOnSight).
+        local fast=type(env.rlPollFastUntil)=='number' and clock<env.rlPollFastUntil
         for i,w in ipairs(watched) do
             local fresh=w.seen==nil or w.load~=load
-            if fresh or not (w.walk_at and clock<w.walk_at+Host.WALK_S or w.due and clock<w.due) then
+            if fresh or fast and Host.FAST[w.spec.name] or not (w.walk_at and clock<w.walk_at+Host.WALK_S or w.due and clock<w.due) then
                 local t0=os.clock()
                 -- Each class keeps its own phase: after a long frame the classes stay spread, not all due at once.
                 if fresh or not w.due then
                     w.due=t0+Host.POLL_S*i/#watched
-                else
+                elseif w.due<=t0 then
                     repeat w.due=w.due+Host.POLL_S until w.due>t0 or Host.POLL_S<=0
                 end
                 local ok,list,route=pcall(actors_of,w.spec.class,w.spec.name)
@@ -489,6 +494,9 @@ function Host.start(o)
     -- off, so does each game-thread callback that comes while off (guard). SP's rlShieldsOff ends every shield on (it
     -- writes nothing when none is). Outside the guard: it runs while off.
     legacy.halt=function(why)
+        -- SP's spawn hide shows the bodies it still holds (nothing while it holds none).
+        local h=rawget(env,'rlHideClear')
+        if type(h)=='function' then pcall(h,why,true) end
         local f=rawget(env,'rlShieldsOff')
         if type(f)=='function' then return f(why) end
     end
