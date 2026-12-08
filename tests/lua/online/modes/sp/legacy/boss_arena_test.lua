@@ -4,6 +4,8 @@
 -- online/modes/sp/legacy/main.lua: the boss watchdog never starts a boss phase again, and never re-picks a boss, while a
 -- live enemy the player can see stands in the arena. Match 12-07: the game set its pool flag on wave 19's live CH_M_NA_46,
 -- SP counted the arena as empty and Abaddon came next to it. A second boss while THE boss lives is taken out.
+-- The wait is bounded (rlHolderBound): a holder that does not fight is brought next to Eve at 45 s and parked at 90 s.
+-- A holder that fights is never moved or parked.
 -- main.lua runs only in game, so this test loads the functions it needs from the source with fake bodies.
 local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
 local s=f:read('a')
@@ -31,7 +33,17 @@ env.log=function(l) logs[#logs+1]=l end
 env.rlMoveActor=function(c) c.moved=true end
 local game={}
 env.FindAllOf=function() return game end
-for _,name in ipairs({'rlShownInArena','rlArenaHolders','rlAliveWaveBodies','rlBossDouble','rlHolderNote'}) do
+assert(load(assert(s:match('\n(RL_HOLD_BRING_S, RL_HOLD_PARK_S, RL_HOLD_STILL_S = [^\n]+)')),'hold','t',env))()
+local now=0
+env.os=setmetatable({clock=function() return now end},{__index=os})
+local warps,aggros={},0
+env.rlWarpToEve=function(c,to,yaw,tag) warps[#warps+1]={c=c,tag=tag} c.at={X=to.X,Y=to.Y,Z=to.Z} return true end
+env.rlAggro=function() aggros=aggros+1 end
+env.getPawn=function() return {K2_GetActorLocation=function() return {X=0,Y=0,Z=0} end} end
+local still={}
+env.rlStillFor=function(c) return still[c] or 0 end
+for _,name in ipairs({'rlShownInArena','rlArenaHolders','rlAliveWaveBodies','rlBossDouble','rlHolderNote','rlParkBody',
+    'rlHolderBound'}) do
     assert(load(fn(name),name,'t',env))()
 end
 
@@ -40,7 +52,7 @@ local function body(t)
     t.InteractionState=t.InteractionState or 0
     t.GetAddress=function(self) return self.addr end
     t.K2_GetActorLocation=function(self) return self.at or {X=0,Y=0,Z=0} end
-    t.IsBattle=function() return true end
+    t.IsBattle=function(self) return self.battle~=false end
     t.SetActorHiddenInGame=function(self,v) self.bHidden=v end
     t.SetActorEnableCollision=function() end
     return t
@@ -83,6 +95,43 @@ assert(env.rlBossDouble(body{cls='CH_M_NA_10_C'},B)==false,'an escort stays')
 abaddon.dead=true
 assert(env.rlBossDouble(body{cls='CH_M_NA_05_Blueprint_C'},B)==false,'after THE boss died a new boss is not taken out')
 
+-- the bound on the wait: an idle holder (in battle, standing still) is brought at 45 s and parked at 90 s
+env.rlRetired={}; env.rlRegistry={}
+local idle=body{cls='CH_M_NA_46_BluePrint_C',bHidden=false,at={X=3000,Y=0,Z=0}}
+game={idle}; still[idle]=60
+local st={}
+now=100
+assert(env.rlHolderBound(idle,st,{name='Abaddon'})==true and #warps==0,'no bring before 45 s')
+now=144
+assert(env.rlHolderBound(idle,st)==true and #warps==0,'no bring at 44 s')
+now=145
+assert(env.rlHolderBound(idle,st)==true and #warps==1 and warps[1].tag=='verified inactive rescue','brought at 45 s')
+assert(aggros==1 and logs[#logs]:find('brought next to Eve',1,true),'pushed at Eve and logged')
+now=180
+assert(env.rlHolderBound(idle,st)==true and #warps==1,'brought once')
+now=189
+assert(env.rlHolderBound(idle,st)==true and not env.rlRetired[idle.addr],'not parked before 90 s')
+now=190
+assert(env.rlHolderBound(idle,st)==false,'parked at 90 s')
+assert(env.rlRetired[idle.addr] and idle.bHidden==true and idle.moved,'the parked holder is hidden, moved out and retired')
+assert(logs[#logs]:find('BOSS HOLDER',1,true) and logs[#logs]:find('parked',1,true),'the park is logged')
+assert(env.rlArenaHolders()==nil,'a parked holder no longer holds the arena')
+-- a holder out of battle is not fighting either
+local calm=body{cls='CH_M_NA_10_C',bHidden=false,battle=false}
+st={}; now=0; still[calm]=0
+env.rlHolderBound(calm,st); now=90
+assert(env.rlHolderBound(calm,st)==false,'a holder out of battle is parked at 90 s')
+-- a holder that fights (in battle and moving) is never moved or parked
+local fighter=body{cls='CH_M_NA_46_BluePrint_C',bHidden=false}
+st={}; now=0; still[fighter]=2; warps={}
+for t=0,600,8 do now=t assert(env.rlHolderBound(fighter,st)==true) end
+assert(#warps==0 and not env.rlRetired[fighter.addr] and fighter.bHidden==false,'a fighting holder is left alone')
+-- a new holder starts its own clock
+local other=body{cls='CH_M_NA_03_C',bHidden=false}
+still[fighter]=60; now=1000
+st={}; env.rlHolderBound(fighter,st); now=1080; env.rlHolderBound(other,st); now=1100
+assert(env.rlHolderBound(other,st)==true,'the hold clock restarts with another holder')
+
 -- the watchdog and the re-pick ask rlArenaHolders; the re-pick keeps the old pick's main pattern
 local wd=s:sub(assert(s:find('local function watch()',1,true)),assert(s:find('\nfunction rlRepickBoss(',1,true)))
 local retry=assert(wd:find('-> phase %s again',1,true))
@@ -91,6 +140,8 @@ assert(gate<retry,'the retry comes after the arena check')
 assert(wd:find('elseif alive == 0',1,true),'no retry while a holder stands')
 local rp=assert(wd:find('rlRepickBoss(slot)',1,true))
 assert(wd:sub(1,rp):find('BOSS RE-PICK: waiting',1,true),'the re-pick waits while a body stands')
+local _,bounds=wd:gsub('rlHolderBound%(',''); assert(bounds==2,'the watchdog and the re-pick both bound their wait')
+assert(wd:find('hold.at = hold.at + 8',1,true),'paused time does not count toward the hold')
 assert(fn('rlRepickBoss'):find('oldMatch',1,true),'rlRepickBoss keeps the old pick')
 assert(s:find('rlBossDouble(boss.actor, boss.def)',1,true),'the batch checks for a double boss')
 print('online/modes/sp/legacy/boss_arena_test ok')

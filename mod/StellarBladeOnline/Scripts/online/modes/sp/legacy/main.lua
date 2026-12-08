@@ -1156,6 +1156,7 @@ function rlStartBossPhase(slot, why)
     local started, tries, t0 = rlBossStarted, 0, os.clock()
     local noticeLogged, waitLogged, blockedLogged = false, false, false   -- (lua487) each once per watchdog (upvalues of watch)
     local holderLogged, repickLogged = nil, nil   -- (sp-coop-fixes) the last arena holder logged, so each holder is logged once
+    local hold = {}   -- (sp-coop-fixes) rlHolderBound's state: the holder and the start of its hold
     local function watch()
         if started ~= rlBossStarted or not rlBossStarted[slot] or not rlRunActive or rlRunOver then return end
         ExecuteInGameThread(function() safe("boss watchdog", function()
@@ -1168,7 +1169,7 @@ function rlStartBossPhase(slot, why)
             if pb and pb > t0 then t0 = pb end
             -- (lua172) the pause menu stops the game but not this clock: on 15:26 it re-started the boss phase 4 times
             -- while the player sat in the pause menu. Paused time no longer counts.
-            if rlGamePausedNow then t0 = t0 + 8; ExecuteWithDelay(8000, watch); return end
+            if rlGamePausedNow then t0 = t0 + 8; if hold.at then hold.at = hold.at + 8 end; ExecuteWithDelay(8000, watch); return end
             -- (lua487) a following guest: the host's phase events drive her boss. Her own retries are refused. A re-pick
             -- would give her another boss than the host's. So wait without counting a try. 60 s after the host's PB event
             -- with no boss (counted from the last unpause) say so once.
@@ -1188,6 +1189,7 @@ function rlStartBossPhase(slot, why)
             local alive = rlAliveWaveBodies and #rlAliveWaveBodies() or 0
             -- (sp-coop-fixes, match 12-07) SP's wave set can miss a live body (pool flag, never counted): ask the game's list too
             local holder = alive == 0 and os.clock() - t0 > 10 and rlArenaHolders and rlArenaHolders() or nil
+            if holder and not rlHolderBound(holder, hold, B) then holder = rlArenaHolders() end   -- parked: look again
             if holder then
                 if holderLogged ~= holder then
                     holderLogged = holder
@@ -1216,6 +1218,7 @@ function rlStartBossPhase(slot, why)
                     if (rlWaveNow or 0) >= B.wave then return end
                     -- (sp-coop-fixes, match 12-07) never start another boss next to a live enemy: wait and look again
                     local h = (rlAliveWaveBodies and rlAliveWaveBodies()[1]) or (rlArenaHolders and rlArenaHolders())
+                    if h and not rlHolderBound(h, hold, B) then h = (rlAliveWaveBodies()[1]) or rlArenaHolders() end   -- parked: look again
                     if h then
                         if repickLogged ~= h then repickLogged = h; log(string.format("BOSS RE-PICK: waiting, %s still stands in the arena", rlHolderNote(h))) end
                         return ExecuteWithDelay(8000, watch)
@@ -2102,11 +2105,55 @@ function rlBossDouble(c, B)
     for _, pat in ipairs(B.oldMatch or {}) do if n:find(pat) then main = true end end
     if not main then return false end
     log(string.format("BOSS DOUBLE: %s came while %s still fights -> pooled (hidden, no collision, moved out)", n, className(b)))
-    rlMoveActor(c, { X = 0, Y = 0, Z = 0 }, 0.0, "boss double")
+    rlParkBody(c, "boss double")
+    return true
+end
+-- (sp-coop-fixes) a live body taken out of play as BOSS LEFT OVER does it: moved out, hidden, no collision and marked
+-- retired, so the wave counts and the arena check skip it. rlRetireBody refuses a live body during a run.
+function rlParkBody(c, tag)
+    rlMoveActor(c, { X = 0, Y = 0, Z = 0 }, 0.0, tag)
     pcall(function() c:SetActorHiddenInGame(true) end)
     pcall(function() c:SetActorEnableCollision(false) end)
     pcall(function() c.CapsuleComponent:SetCollisionEnabled(0) end)
-    rlRetired[ca] = true
+    local a = try(function() return c:GetAddress() end)
+    if a then rlRetired[a] = true end
+end
+-- (sp-coop-fixes) the bound on a boss wait behind a live arena holder (the boss watchdog and the re-pick): the boss never
+-- comes next to a live enemy, so the wait must end. RL_HOLD_BRING_S after the hold began the holder is brought next to Eve
+-- and pushed at her. RL_HOLD_PARK_S after it began a holder that does not fight is parked (rlParkBody). Fighting: in
+-- battle and moved within RL_HOLD_STILL_S (rlStillFor). A holder that fights is never moved or parked. st keeps the
+-- holder's address, the start of its hold and whether it was brought. Gives true while the holder still holds.
+RL_HOLD_BRING_S, RL_HOLD_PARK_S, RL_HOLD_STILL_S = 45, 90, 10
+function rlHolderBound(h, st, B)
+    local a = try(function() return h:GetAddress() end)
+    if st.addr ~= a then st.addr, st.at, st.brought = a, os.clock(), false end
+    local held = os.clock() - st.at
+    local fights = try(function() return h:IsBattle() end) == true and rlStillFor(h) < RL_HOLD_STILL_S
+    if fights then return true end
+    local name = B and B.name or "boss"
+    if held >= RL_HOLD_PARK_S then
+        log(string.format("BOSS HOLDER: %s held the arena %.0f s without fighting, no %s -> parked (hidden, no collision, moved out)",
+            rlHolderNote(h), held, name))
+        rlParkBody(h, "boss holder")
+        st.addr = nil
+        return false
+    end
+    if held >= RL_HOLD_BRING_S and not st.brought then
+        local p = getPawn and getPawn()
+        local e = p and try(function() return p:K2_GetActorLocation() end)
+        local l = try(function() return h:K2_GetActorLocation() end)
+        if e and l then
+            local d = math.max(1, math.sqrt((l.X - e.X) ^ 2 + (l.Y - e.Y) ^ 2))
+            local to = { X = e.X + (l.X - e.X) / d * 400, Y = e.Y + (l.Y - e.Y) / d * 400, Z = e.Z + 50 }
+            -- the holder is not fighting (checked above): its battle flag alone does not refuse the warp
+            st.brought = rlWarpToEve(h, to, math.deg(math.atan(e.Y - to.Y, e.X - to.X)), "verified inactive rescue") == true
+            if st.brought then
+                if rlAggro then pcall(rlAggro, h) end
+                log(string.format("BOSS HOLDER: %s held the arena %.0f s without fighting, no %s -> brought next to Eve",
+                    rlHolderNote(h), held, name))
+            end
+        end
+    end
     return true
 end
 function rlHolderNote(c)
