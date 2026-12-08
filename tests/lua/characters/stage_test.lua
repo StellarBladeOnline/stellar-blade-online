@@ -37,8 +37,11 @@ local SKIN_MAT='/Game/Art/Character/PC/CH_P_EVE_08/MI_CH_P_EVE_08_Skin.MI_CH_P_E
 local SWORD='/Game/Art/Character/Weapon/Sword/CH_W_Sword_01/CH_W_Sword_01.CH_W_Sword_01'
 local PARTS={'MeshBody','Mesh_Face_Jali','Mesh_Frindge','Mesh_Ponytail','Mesh_Acc1','Mesh_Acc2','Mesh_Weapon'}
 
+local objects=1000000 -- The fakes' addresses (the stages' come from addresses below).
 local function obj(path)
-    local o={path=path,alive=true}
+    objects=objects+1
+    local o={path=path,alive=true,addr=objects}
+    function o:GetAddress() return self.addr end
     o.type=function() return 'UObject' end
     function o:IsA(class) return class~=nil and self.class==class end
     function o:IsValid() return self.alive end
@@ -60,6 +63,17 @@ local function world()
         local c=obj(map..':PersistentLevel.BP_Studio_GameMenu_2.'..name)
         c.bHiddenInGame,c.OverrideMaterials=false,{}
         c.RelativeRotation,c.RelativeLocation={Pitch=0,Yaw=0,Roll=0},{X=0,Y=0,Z=0}
+    -- Rendering (characters/fit.lua's look): a new component's engine defaults; the studio body's set by the pak.
+    c.LightingChannels={bChannel0=true,bChannel1=false,bChannel2=false,bChannel3=false}
+    c.CastShadow,c.bRenderCustomDepth,c.CustomDepthStencilValue=true,false,0
+    function c:SetLightingChannels(a,b,d) -- Channels 0 to 2 only, as SB's.
+        local l=self.LightingChannels
+        l.bChannel0,l.bChannel1,l.bChannel2=a,b,d
+        self.channel_sets=(self.channel_sets or 0)+1
+    end
+    function c:SetCastShadow(x) self.CastShadow=x end
+    function c:SetRenderCustomDepth(x) self.bRenderCustomDepth=x end
+    function c:SetCustomDepthStencilValue(x) self.CustomDepthStencilValue=x end
         local function did(what) w.calls[#w.calls+1]=name..':'..what end
         function c:SetSkeletalMesh(m,reset) assert(reset==true); did('mesh'); self.SkeletalMesh=m end
         function c:SetPhysicsAsset(p,reinit) assert(reinit==true); did('physics'); self.PhysicsAssetOverride=p end
@@ -136,8 +150,10 @@ local function world()
     end
     package.loaded['core.unreal']=nil
     package.loaded['characters.wear']=nil
+    package.loaded['characters.fit']=nil
     package.loaded['characters.stage']=nil
     w.Stage=require('characters.stage')
+    w.component=component -- For a component a test adds (characters/stage.lua's follower).
     w.st=w.Stage.new({log=function(m) w.log[#w.log+1]=m end,hook=function(path,cb)
         w.hooks[#w.hooks+1]=path
         if w.hook_fails then error(w.hook_fails) end
@@ -664,6 +680,18 @@ assert(path(s.MeshBody)==EVE_BODY,'characters off: the hook does nothing')
 M.off_modules.characters=nil
 hooked[1][2](s)
 assert(path(s.MeshBody)==Roster.get('lily').body,'characters on: Lily shown again')
+-- The hooks hand the event's arguments on (the fit probe's lines), never while characters is off.
+local printed={}
+M.print=function(m) printed[#printed+1]=m end
+assert(wired.character('probe','fit'))
+local fired=hooked[#hooked][2]
+M.off_modules.characters=true
+fired(s,'EVE',1)
+local n_printed=#printed
+assert(not printed[n_printed]:find('on Class',1,true),'characters off: no line')
+M.off_modules.characters=nil
+fired(s,'EVE',1)
+assert(printed[#printed]:find(': EVE, 1',1,true),tostring(printed[#printed]))
 ok,line=wired.character('stage','nobody')
 assert(not ok and line=='no character nobody',line)
 ok,line=wired.character('stage')
@@ -748,7 +776,7 @@ local function follower(w)
         if w.hook_fails then error(w.hook_fails,0) end
         w.cb=cb
     end,native=function(name) if w.native then return w.native(name) end return nil,'no dll' end,
-    worn=function() return w.worn end,
+    worn=function() return w.worn end,menu=function() return w.menu~=false end,
     keep={want=function(list) for _,x in ipairs(list) do w.wanted[#w.wanted+1]=x end end,
         serves=function(x) return w.serves and x==w.Stage.STUDIO end}})
 end
@@ -810,6 +838,484 @@ assert(said==1,'Logged once')
 w=world()
 assert(#w.hooks==0)
 w.st.tick()
-assert(#w.hooks==0,'No worn option: no class hook')
+assert(#w.hooks==0 and w.walks==0,'No worn option: no class hook, no walk for a follower left')
+
+-- Fit mode (her choice, 2026-12-07): under SB's own menu the worn row keeps her own outfit; an EVE suit SB previews
+-- goes on a follower of ours that takes the row body's pose. The studio gets AddComponentByClass and
+-- GetComponentsByTag; each component an address and the follower calls.
+local SKEL='/Script/Engine.SkeletalMeshComponent'
+local FS=Roster.get('scarlet') -- One material of her own.
+local function addable(w,s)
+    w.memory[SKEL]=w.memory[SKEL] or obj(SKEL)
+    s.added=s.added or {}
+    local n=0
+    local function extra(c)
+        n=n+1
+        local addr=s.addr*1000+n
+        c.ComponentTags=c.ComponentTags or {}
+        function c:GetAddress() return addr end
+        function c:K2_AttachToComponent(to,socket,a,b,cc,weld) self.parent=to end
+        function c:GetAttachParent() return self.parent end
+        function c:SetMasterPoseComponent(leader,force) assert(force==true); self.leader=leader end
+        function c:SetCollisionEnabled(x) self.collision=x end
+        function c:GetCollisionEnabled() return self.collision end
+        function c:GetNumLODs() return 1 end
+        function c:ShowAllMaterialSections() end
+        function c:ComponentHasTag(t) for _,x in ipairs(self.ComponentTags) do if x==t then return true end end end
+        function c:K2_DestroyComponent() self.alive=false end
+        return c
+    end
+    for _,name in ipairs(PARTS) do extra(s[name]) end
+    function s:AddComponentByClass(cls,manual,tr,deferred)
+        assert(cls==w.memory[SKEL] and manual==true and deferred==false)
+        if w.no_follower then return nil end
+        local c=extra(w.component(self.path:match('^[^:]+'),'SBOFit_'..(#self.added+1)))
+        if w.untagged then setmetatable(c.ComponentTags,{__newindex=function() end}) end
+        self.added[#self.added+1]=c
+        return c
+    end
+    function s:GetComponentsByTag(cls,tag)
+        assert(cls==w.memory[SKEL])
+        local out={}
+        for _,c in ipairs(self.added) do if c.alive and c:ComponentHasTag(tag) then out[#out+1]=c end end
+        return out
+    end
+    return s
+end
+local function fit_world()
+    local w=world()
+    w.Stage.READ=0 -- Each frame reads.
+    local f=follower(w)
+    w.serves=true
+    f.tick()
+    addable(w,w.studio)
+    shows(w.studio)
+    w.studio.MeshBody.VisibilityBasedAnimTickOption=3
+    return w,f,w.studio
+end
+local function logged(w,line)
+    for _,l in ipairs(w.log) do if l==line then return true end end
+    return false
+end
+local function times(w,line)
+    local n=0
+    for _,l in ipairs(w.log) do if l==line then n=n+1 end end
+    return n
+end
+local SUIT_MID=obj('/Game/Art/Character/PC/CH_P_EVE_03/MI_CH_P_EVE_03.MI_CH_P_EVE_03_MID')
+-- SB previews a suit: its mesh, its physics asset and a material object of its own on MeshBody.
+local function preview(s,mesh,m)
+    s.MeshBody.SkeletalMesh=LoadAsset(mesh)
+    s.MeshBody.PhysicsAssetOverride=LoadAsset(EVE_PHYSICS)
+    s.MeshBody.OverrideMaterials={}
+    s.MeshBody:SetMaterial(0,m or SUIT_MID)
+end
+
+-- The rebuild under SB's own menu: fit mode on. The follower shows the row's own outfit (her body, her material),
+-- follows MeshBody and is the closet's body; MeshBody keeps her body, hidden, option 0, no override.
+local w,f,s=fit_world()
+local before=looks(s)
+w.worn='scarlet'
+w.cb(s)
+local c=s.added[1]
+assert(#s.added==1 and c.parent==s.MeshBody and c.leader==s.MeshBody and c.ComponentTags[1]=='SBOFit','A follower')
+assert(c.collision==0,'No collision')
+assert(path(c)==FS.body and c.OverrideMaterials[FS.materials[1].slot+1].path==FS.materials[1].path
+    and c.bHiddenInGame==false,"The row's own outfit on it")
+assert(path(s.MeshBody)==FS.body and s.MeshBody.bHiddenInGame==true and s.MeshBody.VisibilityBasedAnimTickOption==0
+    and held(s.MeshBody)==0,"MeshBody: the row's body, hidden, pose refreshed, no override")
+-- The studio body's lighting (a pak value) reaches the follower: its four channels (the fourth one written on the
+-- field, SetLightingChannels has three), shadow and depth. Black on 000 and 110, the world's colours on 111 (2026-12-08).
+s.MeshBody.LightingChannels,s.MeshBody.bRenderCustomDepth,s.MeshBody.CustomDepthStencilValue=
+    {bChannel0=true,bChannel1=true,bChannel2=false,bChannel3=true},true,4
+w.cb(w.studio)
+local lc=c.LightingChannels
+assert(lc.bChannel0==true and lc.bChannel1==true and lc.bChannel2==false and lc.bChannel3==true
+    and c.bRenderCustomDepth==true and c.CustomDepthStencilValue==4,"The follower on the body's four channels")
+assert(logged(w,"stage: fit mode on for scarlet, her own suit CH_P_EVE_08, lit as her body: channels 1101 (the body's),"
+    ..' shadow 1, custom depth 1 stencil 4'),w.log[#w.log])
+assert(f.body(s)==c,"The closet's body is the follower")
+local other=addable(w,w.make('/Game/Maps/B/B_P.B_P'))
+assert(f.body(other)==nil and f.body(nil)==nil,'Another stage: none')
+-- A read once a Stage.READ s: none sooner.
+w.Stage.READ=1000
+f.frame()
+preview(s,NEW_BODY)
+f.frame()
+assert(path(s.MeshBody)==NEW_BODY,'No read before Stage.READ s')
+w.Stage.READ=0
+-- SB previews a suit: it goes on the follower with SB's material object; MeshBody gets the row's body back with her
+-- physics asset (none) and no override. The row's hair bodies are stilled again (SB's physics asset went).
+local seen_before,still_before=#w.log,#w.still
+f.frame()
+assert(path(c)==NEW_BODY and c.OverrideMaterials[1]==SUIT_MID and c.bHiddenInGame==false,"The suit with SB's object")
+assert(path(s.MeshBody)==FS.body and s.MeshBody.PhysicsAssetOverride==nil and held(s.MeshBody)==0
+    and s.MeshBody.bHiddenInGame==true,"MeshBody: the row's body again")
+assert(logged(w,'stage: CH_P_EVE_03_Body fitted on scarlet') and #w.log==seen_before+1,'One line a move')
+assert(#w.still==still_before+1 and w.still[#w.still]=='MeshBody:Bip001-Head:false:true','Her hair stilled again')
+f.frame()
+assert(#w.log==seen_before+1,'Nothing while the cursor rests')
+-- A tick before the frame's read moves SB's suit with its own object first.
+preview(s,NEW_HAIR)
+f.tick()
+assert(path(c)==NEW_HAIR and c.OverrideMaterials[1]==SUIT_MID,'The tick moves the suit first')
+preview(s,NEW_BODY)
+f.frame()
+-- SB's colour on the previewed suit (FUN_1422aa380: slots painted, no mesh write): copied at the tick, cleared on
+-- MeshBody. A tick with no colour says nothing.
+local PAINT=obj('/Game/Art/Character/PC/CH_P_EVE_03/MI_CH_P_EVE_03_Red.MI_CH_P_EVE_03_Red')
+f.tick()
+f.tick()
+assert(times(w,"stage: SB's colour on CH_P_EVE_03_Body copied to scarlet")==0,'No colour: no line')
+s.MeshBody:SetMaterial(1,PAINT)
+f.tick()
+assert(c.OverrideMaterials[1]==SUIT_MID and c.OverrideMaterials[2]==PAINT,'The colour on the follower')
+assert(held(s.MeshBody)==0,'And off MeshBody')
+assert(times(w,"stage: SB's colour on CH_P_EVE_03_Body copied to scarlet")==1)
+-- Something shows MeshBody: hidden again, said once.
+s.MeshBody.bHiddenInGame=false
+f.tick()
+s.MeshBody.bHiddenInGame=false
+f.tick()
+assert(s.MeshBody.bHiddenInGame==true and times(w,'stage: MeshBody was shown by something else: hidden again')==1,
+    'Hidden again, said once')
+-- SB's write while something showed MeshBody: the move hides it again at once.
+preview(s,NEW_HAIR)
+s.MeshBody.bHiddenInGame=false
+f.frame()
+assert(s.MeshBody.bHiddenInGame==true,'Hidden again by the move')
+preview(s,NEW_BODY)
+f.frame()
+-- MeshBody with no mesh: nothing to move, nothing said.
+local n_log=#w.log
+s.MeshBody.SkeletalMesh=nil
+f.frame()
+assert(#w.log==n_log and path(c)==NEW_BODY,'No mesh: nothing')
+s.MeshBody.SkeletalMesh=LoadAsset(FS.body)
+-- The closet dresses the follower (another writer): nothing moves. Its off gives the row's body back without her
+-- material: her material again.
+local CLOSET='/Game/Mods/SB/BS_11/BS_11.BS_11'
+c.SkeletalMesh,c.OverrideMaterials=LoadAsset(CLOSET),{}
+f.frame()
+assert(path(c)==CLOSET and path(s.MeshBody)==FS.body,"The closet's look stays")
+s.MeshBody:SetMaterial(0,PAINT) -- SB's colour while the closet's look shows: not ours to copy.
+f.tick()
+assert(held(c)==0 and held(s.MeshBody)==0,"A paint under the closet's look: cleared, not copied")
+c.SkeletalMesh=LoadAsset(FS.body)
+f.frame()
+assert(c.OverrideMaterials[FS.materials[1].slot+1].path==FS.materials[1].path,"Her material back with her body")
+-- At rest in her own outfit: no write on the follower.
+w.calls={}
+for _=1,3 do f.frame() end
+assert(not touched(w,'SBOFit_1'),'Her own outfit at rest: no write')
+-- Her own suit previewed (what SB had dressed the stage EVE with when the row went on): the row's own outfit.
+preview(s,NEW_BODY)
+f.frame()
+preview(s,EVE_BODY)
+f.frame()
+local FSLOT=FS.materials[1].slot+1
+assert(path(c)==FS.body and c.OverrideMaterials[FSLOT].path==FS.materials[1].path and held(c)==1,"Her own outfit")
+assert(path(s.MeshBody)==FS.body and held(s.MeshBody)==0)
+assert(logged(w,'stage: scarlet in her own outfit (CH_P_EVE_08 is her own suit)'))
+s.MeshBody:SetMaterial(0,PAINT) -- SB's colour on her own suit: not the row's.
+f.tick()
+assert(held(c)==1 and c.OverrideMaterials[FSLOT].path==FS.materials[1].path and held(s.MeshBody)==0,'Not copied')
+-- A rebuild while fit mode holds, SB writing her own suit as the pak has it: on again on the same follower, her own
+-- outfit. off then gives EVE what SB wrote last.
+preview(s,NEW_BODY)
+f.frame()
+preview(s,EVE_BODY,LoadAsset(SUIT_MAT))
+local skin=s.MeshBody:CreateDynamicMaterialInstance(2,LoadAsset(SKIN_MAT))
+skin:SetScalarParameterValue('Wet',0.25)
+skin:SetVectorParameterValue('Tint',{R=1,G=0.5,B=0.25,A=1})
+w.cb(s)
+assert(#s.added==1 and path(c)==FS.body and s.MeshBody.bHiddenInGame==true and f.body(s)==c,'On again, same follower')
+-- off: the follower emptied, MeshBody shown with its option, EVE's look as it was.
+w.worn=nil
+assert(f.off())
+assert(c.bHiddenInGame==true and path(c)==nil and f.body(s)==nil)
+assert(s.MeshBody.VisibilityBasedAnimTickOption==3)
+same_looks(before,looks(s))
+f.frame()
+assert(path(s.MeshBody)==EVE_BODY,'No read after off')
+
+-- Equip (her decision: equipped goes on the row). SB's record already holds the previewed suit, so the equip's rebuild
+-- writes nothing on MeshBody (FUN_1424c5070): the suit stays on the follower. Once the row is set aside, the next
+-- rebuild gives EVE that suit (SB's record), not the one she wore before.
+w,f,s=fit_world()
+w.worn='lily'
+w.cb(s)
+c=s.added[1]
+preview(s,NEW_BODY)
+f.frame()
+w.cb(s) -- The equip: nothing new on MeshBody.
+assert(path(c)==NEW_BODY and c.OverrideMaterials[1]==SUIT_MID and c.bHiddenInGame==false,'The equipped suit stays')
+assert(path(s.MeshBody)==Roster.get('lily').body and s.MeshBody.bHiddenInGame==true)
+assert(logged(w,'stage: fit mode on for lily, her own suit CH_P_EVE_08, in CH_P_EVE_03_Body, lit as her body:'
+    .." channels 1000 (the body's), shadow 1, custom depth 0 stencil 0"),w.log[#w.log])
+w.worn=nil -- The wear sets the row aside for the equipped suit.
+w.cb(s)
+assert(path(s.MeshBody)==NEW_BODY and s.MeshBody.bHiddenInGame==false,"EVE in the equipped suit: SB's record")
+assert(path(c)==nil and c.bHiddenInGame==true and f.body(s)==nil,'The follower emptied')
+-- An equip whose rebuild writes the suit (no preview before it): moved with SB's object, kept on the follower.
+w,f,s=fit_world()
+w.worn='lily'
+w.cb(s)
+c=s.added[1]
+local MID2=obj('/Game/Art/Character/PC/CH_P_EVE_03/MI_CH_P_EVE_03.MI_CH_P_EVE_03_MID2')
+preview(s,NEW_BODY,MID2)
+w.cb(s)
+assert(path(c)==NEW_BODY and c.OverrideMaterials[1]==MID2 and path(s.MeshBody)==Roster.get('lily').body,
+    "The rebuild's suit on the follower")
+-- SB's menu closed: no read. Open again: the reads go on.
+w.menu=false
+f.tick()
+preview(s,NEW_HAIR)
+f.frame()
+f.tick()
+local rebuild=w.cb
+assert(f.probe()) -- The probe's reads go on: fit mode's do not.
+w.cb=rebuild
+f.frame()
+assert(path(s.MeshBody)==NEW_HAIR,'Menu closed: nothing read')
+w.menu=true
+f.tick()
+assert(path(c)==NEW_HAIR and path(s.MeshBody)==Roster.get('lily').body,'Menu open: read again')
+-- off with SB's write not moved yet (no read since): SB's suit keeps its own object, the row's materials stay off it.
+w,f,s=fit_world()
+w.worn='scarlet'
+w.cb(s)
+w.menu=false
+f.tick()
+preview(s,NEW_BODY)
+assert(f.off())
+assert(path(s.MeshBody)==NEW_BODY and s.MeshBody.OverrideMaterials[1]==SUIT_MID,"SB's suit as SB put it")
+
+-- A new Lua load: the tagged follower is found again, none added.
+w,f,s=fit_world()
+w.worn='lily'
+w.cb(s)
+assert(#s.added==1)
+f.off()
+f=follower(w)
+w.serves,w.worn=true,'lily'
+f.tick()
+w.cb(s)
+assert(#s.added==1 and f.body(s)==s.added[1],'The tagged follower found again')
+assert(not logged(w,'stage: the follower of an earlier Lua load emptied, MeshBody shown'),'An empty one: left alone')
+-- A Lua reload in fit mode: the old follower still shows, MeshBody hidden. With SB's menu open the new load's first
+-- tick empties it and shows MeshBody.
+w,f,s=fit_world()
+w.worn='lily'
+w.cb(s)
+c=s.added[1]
+f=follower(w)
+w.serves,w.worn=true,'lily'
+f.tick()
+assert(path(c)==nil and c.bHiddenInGame==true and s.MeshBody.bHiddenInGame==false,"The old load's follower emptied")
+assert(logged(w,'stage: the follower of an earlier Lua load emptied, MeshBody shown'))
+-- With the menu closed: no walk at the first tick. The next menu open's show empties it before EVE's values are kept.
+w,f,s=fit_world()
+w.worn='lily'
+w.cb(s)
+c=s.added[1]
+f=follower(w)
+w.serves,w.worn,w.menu=true,'lily',false
+local walks=w.walks
+f.tick()
+assert(w.walks==walks and path(c)==Roster.get('lily').body,'Menu closed: no walk, nothing done')
+w.menu=true
+w.cb(s)
+assert(logged(w,'stage: the follower of an earlier Lua load emptied, MeshBody shown'),w.log[#w.log])
+assert(f.body(s)==c and path(c)==Roster.get('lily').body,'Fit mode on again on it')
+-- Fit mode on before the first tick of a load (a rebuild first): the first tick leaves our own follower alone.
+w=world()
+w.Stage.READ=0
+f=follower(w)
+addable(w,w.studio)
+s=w.studio
+w.worn='lily'
+f.rebuilt(s)
+f.tick()
+assert(path(s.added[1])==Roster.get('lily').body and s.MeshBody.bHiddenInGame==true,'Fit mode kept')
+-- An untagged follower: said (a Lua reload makes another).
+w,f,s=fit_world()
+w.untagged=true
+w.worn='lily'
+w.cb(s)
+assert(f.body(s)==s.added[1]
+    and logged(w,'stage: the follower is not tagged (the tag did not hold): a Lua reload makes another'),w.log[#w.log])
+-- No follower made: fit mode stays off, MeshBody shown with the row's materials, one line.
+w,f,s=fit_world()
+w.no_follower=true
+w.worn='scarlet'
+w.cb(s)
+assert(f.body(s)==nil and s.MeshBody.bHiddenInGame==false and path(s.MeshBody)==FS.body
+    and s.MeshBody.OverrideMaterials[FS.materials[1].slot+1].path==FS.materials[1].path)
+assert(logged(w,'stage: fit mode not on for scarlet: no follower component made'),w.log[#w.log])
+-- Fit mode failing once MeshBody was hidden and cleared: the follower emptied, MeshBody shown with the row's
+-- materials, one line.
+w,f,s=fit_world()
+local hide=s.MeshBody.SetHiddenInGame
+s.MeshBody.SetHiddenInGame=function(self,h,ch) if h then error('refused',0) end return hide(self,h,ch) end
+w.worn='scarlet'
+w.cb(s)
+assert(f.body(s)==nil and path(s.added[1])==nil and s.added[1].bHiddenInGame==true and s.MeshBody.bHiddenInGame==false
+    and s.MeshBody.OverrideMaterials[FS.materials[1].slot+1].path==FS.materials[1].path,'All back')
+assert(times(w,'stage: fit mode not on for scarlet: refused')==1,w.log[#w.log])
+-- A row material that does not load: the follower wears her body, that slot on the mesh's own.
+w,f,s=fit_world()
+w.worn='scarlet'
+w.cb(s)
+c=s.added[1]
+w.gone[FS.materials[1].path],w.memory[FS.materials[1].path]=true,nil
+preview(s,EVE_BODY)
+f.frame()
+assert(path(c)==FS.body and held(c)==0,'Her body, the missing material left out')
+w.gone[FS.materials[1].path]=nil
+-- A move that fails is said once and not tried again on that mesh; a new mesh is tried.
+w,f,s=fit_world()
+w.worn='lily'
+w.cb(s)
+c=s.added[1]
+local wear_mesh=c.SetSkeletalMesh
+c.SetSkeletalMesh=function() error('refused',0) end
+preview(s,NEW_BODY)
+f.frame()
+f.frame()
+assert(times(w,'stage: CH_P_EVE_03_Body not moved off lily: refused')==1 and path(s.MeshBody)==NEW_BODY,'Said once')
+n_log=#w.log
+s.MeshBody.SkeletalMesh=nil -- No mesh after a failed move: nothing tried, nothing said.
+f.frame()
+assert(#w.log==n_log,w.log[#w.log])
+c.SetSkeletalMesh=wear_mesh
+preview(s,NEW_HAIR)
+f.frame()
+assert(path(c)==NEW_HAIR and path(s.MeshBody)==Roster.get('lily').body,'A new mesh moved')
+
+-- Hazel's head is in her body: no follower. The closet gets false (nothing to dress). SB's suit on MeshBody gives
+-- her body back with her own outfit, each time. SB's colour on her slots comes off at the tick, said once.
+w,f,s=fit_world()
+w.worn='hazel'
+w.cb(s)
+assert(#s.added==0 and s.MeshBody.bHiddenInGame==false and f.body(s)==false,'No follower for hide_face')
+assert(f.body(other)==nil,'Another stage: none')
+assert(logged(w,"stage: hazel keeps her own outfit under SB's menu: her head is part of her body"))
+for _=1,2 do
+    preview(s,NEW_BODY)
+    f.frame()
+    assert(path(s.MeshBody)==Roster.get('hazel').body and held(s.MeshBody)==0 and s.MeshBody.bHiddenInGame==false)
+end
+assert(times(w,"stage: SB's CH_P_EVE_03_Body taken off hazel: she keeps her own outfit")==2)
+f.tick()
+assert(times(w,"stage: SB's colour taken off hazel: her materials back")==0,'No paint: nothing')
+for _=1,2 do
+    s.MeshBody:SetMaterial(0,PAINT)
+    f.tick()
+    assert(held(s.MeshBody)==0,'Her materials back')
+end
+assert(times(w,"stage: SB's colour taken off hazel: her materials back")==1,'Said once')
+-- SB's suit not taken off (a failed move): the tick puts none of her materials on it.
+local body_mesh=s.MeshBody.SetSkeletalMesh
+s.MeshBody.SetSkeletalMesh=function() error('refused',0) end
+preview(s,NEW_HAIR)
+f.tick()
+assert(path(s.MeshBody)==NEW_HAIR and s.MeshBody.OverrideMaterials[1]==SUIT_MID,"SB's suit as SB put it")
+s.MeshBody.SetSkeletalMesh=body_mesh
+assert(f.off())
+
+-- Our entry and a show of another row (the creator) end fit mode first: MeshBody shown with its option.
+w,f,s=fit_world()
+w.worn='lily'
+w.cb(s)
+local dd=dll(w)
+dd.answer.enter=1
+assert(f.enter())
+assert(s.MeshBody.bHiddenInGame==false and s.MeshBody.VisibilityBasedAnimTickOption==3 and f.body(s)==nil,
+    'Our entry: fit mode off')
+w.cb(s)
+assert(f.body(s)==nil and s.MeshBody.bHiddenInGame==false,'A rebuild under our entry: no fit mode')
+w,f,s=fit_world()
+w.worn='lily'
+w.cb(s)
+assert(f.show('kaya'))
+assert(s.MeshBody.bHiddenInGame==false and path(s.MeshBody)==FK.body and path(s.added[1])==nil,'A show: fit mode off')
+-- No worn row: no fit mode.
+w,f,s=fit_world()
+w.cb(s)
+assert(#s.added==0 and f.body(s)==nil)
+-- The worn row not the one shown (its show refused: her material is missing): no fit mode on the row shown.
+w,f,s=fit_world()
+assert(f.show('kaya'))
+w.gone[FS.materials[1].path],w.memory[FS.materials[1].path]=true,nil
+w.worn='scarlet'
+w.cb(s)
+assert(#s.added==0 and f.body(s)==nil and path(s.MeshBody)==FK.body,'Kaya stays, no fit mode')
+w.gone[FS.materials[1].path]=nil
+-- A rebuild on another stage than the one the row shows on: no fit mode there.
+w,f,s=fit_world()
+w.worn='lily'
+w.cb(s)
+f.off()
+local two=addable(w,shows(w.make('/Game/Maps/A/A_P.A_P_2')))
+assert(f.show('lily') and path(s.MeshBody)==Roster.get('lily').body)
+w.cb(two)
+assert(#two.added==0 and two.MeshBody.bHiddenInGame==false,'The other stage: no follower')
+-- The follower destroyed by something else: fit mode off at the next read, MeshBody shown, said.
+w,f,s=fit_world()
+w.worn='lily'
+w.cb(s)
+s.added[1].alive=false
+f.frame()
+assert(f.body(s)==nil and s.MeshBody.bHiddenInGame==false
+    and logged(w,'stage: fit mode off: the stage or its follower went'))
+-- The stage gone with its map while fit mode holds: off has nothing to give back, no error.
+w,f,s=fit_world()
+w.worn='lily'
+w.cb(s)
+s.alive=false
+for _,x in ipairs(PARTS) do s[x].alive=false end
+s.added[1].alive=false
+assert(f.off())
+for _,l in ipairs(w.log) do assert(not l:find('not ended cleanly',1,true),l) end
+
+-- Probe P1: the studio's two dress events hooked (the Blueprint's path, else SBStudioActor's), their fires logged with
+-- their arguments for Stage.PROBE s, MeshBody's mesh logged when it changes.
+w=world()
+w.Stage.READ=0
+local hooks,registered={},0
+local p1=w.Stage.new({log=function(m) w.log[#w.log+1]=m end,hook=function(path,cb)
+    if path:find('NotifyBP_SetMesh',1,true) and path:find('^/Game/') then error('no such function',0) end
+    hooks[path],registered=cb,registered+1
+end})
+local ok,line=p1.probe()
+assert(ok and line:find('60 s',1,true),line)
+local AP=w.Stage.STUDIO..':ApplyMeshInfo'
+assert(hooks[AP] and hooks['/Script/SB.SBStudioActor:NotifyBP_SetMesh']
+    and not hooks[w.Stage.STUDIO..':NotifyBP_SetMesh'],'The Blueprint path first, else SBStudioActor\'s')
+assert(logged(w,'stage probe: on for 60 s: ApplyMeshInfo hooked on the Blueprint, NotifyBP_SetMesh hooked on '
+    .."SBStudioActor's own: it may stay silent"),w.log[#w.log])
+hooks[AP](w.studio,'EVE',w.studio.MeshBody,0)
+assert(logged(w,'stage probe: ApplyMeshInfo on Class /Game/Maps/A/A_P.A_P:PersistentLevel.BP_Studio_GameMenu_2: EVE, '
+    ..'Class /Game/Maps/A/A_P.A_P:PersistentLevel.BP_Studio_GameMenu_2.MeshBody, 0'),w.log[#w.log])
+p1.frame()
+assert(logged(w,'stage probe: MeshBody wears '..EVE_BODY))
+local count=#w.log
+p1.frame()
+assert(#w.log==count,'No line while it stays')
+w.studio.MeshBody.SkeletalMesh=LoadAsset(NEW_BODY)
+p1.frame()
+assert(logged(w,'stage probe: MeshBody wears '..NEW_BODY))
+assert(p1.probe())
+assert(registered==2,'Hooked once a Lua load')
+w.Stage.PROBE=-1
+assert(p1.probe())
+p1.frame()
+assert(w.log[#w.log]=='stage probe: done')
+count=#w.log
+hooks[AP](w.studio,'EVE')
+p1.frame()
+assert(#w.log==count,'Nothing after its window')
+w.Stage.PROBE=60
 Skel.BONES=bones_table
 print('characters_stage_test ok')
