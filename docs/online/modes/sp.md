@@ -232,7 +232,8 @@ The outcome of a run goes to `UE4SS.log` as `[SBO][SP] run over: …`. No notice
 The run's modifiers (rolled on waves 5 and 15) show as chips in the right column under the enemy roster: an icon and
 the name on a dark plate, with the upside (green) and the downside (red) on a short line each under the name. They
 also show in the splash as the modifier is rolled. The chips stay clear of the partner card, the feed and chat, the
-hazard banner, the wave counter and EVE's HP.
+hazard banner, the wave counter, EVE's HP and the game's skill point gauge that shows after a kill (the second chip sits
+under it).
 
 ### The win screen
 
@@ -809,7 +810,8 @@ shield's own end.
 It also checks `halt()` at `sbo off` inside the pause grace and inside a boss entrance shield. It checks that a hook
 of SP that fires while the module is off ends the pause shield.
 `tests/lua/online/modes/sp/legacy/mod_chips_test.lua` checks the modifier chips' boxes on a fake canvas against the
-partner card, the feed and chat, the hazard banner, the roster, the counter and EVE's HP. It checks that every
+partner card, the feed and chat, the hazard banner, the roster, the counter, EVE's HP and the game's skill point
+gauge. It checks that every
 modifier of `legacy/generated.lua` fits its plate and that the chips hide.
 `tests/lua/online/modes/sp/legacy/sbo_test.lua` checks that `legacy/sbo.lua` finds SBO's folder from SP's folder in
 both layouts: `Mods\RoguelikeMode` beside `Mods\StellarBladeOnline` and `Mods\StellarBladeOnline\SurvivalProtocol`.
