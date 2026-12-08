@@ -93,7 +93,7 @@ Host.POLL_S=0.1
 -- sped up up to IDLE_POLL_S late. Widen SPAWN_WINDOW_S if the AICTRL or SBCHAR lines show some after it.
 Host.IDLE_POLL_S=1
 Host.SPAWN_WINDOW_S=3
--- SP's bound keys are read at most once in this many seconds (30 a second): SP binds about 30 keys, each one a UE4SS
+-- SP's bound keys are read at most once in this many seconds (30 a second): SP binds 51 keys, each read a UE4SS
 -- call, 1.8 s of key reads in wave 1 of the 07:20 run when they were read every frame. A key press lasts 50 ms or more.
 -- shortcut: a tap shorter than KEY_S can be missed; lower KEY_S if a player reports one.
 Host.KEY_S=1/30
@@ -289,7 +289,8 @@ function Host.start(o)
     local function last(f,cb,...) return f(guard(cb,true),...) end
     -- SP's new-object watches (Host.POLLED), polled by frame(): {spec, cb, seen = {key = true} or nil, load}.
     local watched={}
-    -- SP's key binds, read by frame(): {name, want = {modifier = true}, cb, down}.
+    -- SP's key binds, read by frame(): {name, want = {modifier = true}, cb, down, outside_run}. outside_run: SP set
+    -- RL_KEY_OUTSIDE_RUN while it bound the key (coopmenu.lua's keys, which do nothing in a run).
     local bound={}
     local wrap={
         RegisterHook=function(f,path,pre,post,...) return f(path,guard(pre,true),guard(post,true),...) end,
@@ -315,7 +316,7 @@ function Host.start(o)
             end
             local want={}
             for _,m in ipairs(mods) do want[m]=true end
-            bound[#bound+1]={name=name,want=want,cb=guard(cb)}
+            bound[#bound+1]={name=name,want=want,cb=guard(cb),outside_run=rawget(env,'RL_KEY_OUTSIDE_RUN')==true}
         end,
         RegisterLoadMapPreHook=last,
         RegisterLoadMapPostHook=last,
@@ -447,10 +448,15 @@ function Host.start(o)
             end
         end
     end
-    -- SP's key binds on the game thread: a bind fires when its key goes down with exactly its modifiers held.
+    -- SP's key binds on the game thread: a bind fires when its key goes down with exactly its modifiers held. Each
+    -- IsInputKeyDown is a UE4SS call that makes garbage: the key reads grew the heap 13.5 MB in wave 1 of run1208m (36 s,
+    -- 51 keys 30 times a second, about 250 B a call). So a pass reads only the keys of binds that can fire. A bind
+    -- marked outside_run is not read while SP's run is on or armed (coopmenu.lua's inRun()). A bind whose wanted
+    -- modifiers differ from those held is not read where the modifier was read first (eager). A bind not read counts as
+    -- up. The controller is kept between passes while it is valid and no map load (SP's rlLoadCount) came since.
     local controller=o.controller or function() return require('UEHelpers').GetPlayerController() end
-    -- No table or closure is made per frame: the read state is kept in held (cleared each frame) and pc.
-    local fkeys,held,pc={},{},nil
+    -- No table or closure is made per frame: the read state is kept in held (cleared each frame), mod_held and pc.
+    local fkeys,held,mod_held,pc,pc_load={},{},{},nil,nil
     local function is_valid(c) return c:IsValid() end
     local function is_down(c,key) return c:IsInputKeyDown(key) end
     local function down(name)
@@ -464,6 +470,29 @@ function Host.start(o)
         end
         return h
     end
+    -- The modifiers read before the binds' keys: each one that alone gates more key names (every bind of the name wants
+    -- it) than it has keys, so reading it first saves reads while it is up. Counted again when SP binds a key. SP's
+    -- binds: Control (F1 to F10, I and O are bound with Control only).
+    local eager,eager_n={},nil
+    local function count_eager()
+        eager_n=#bound
+        for m in pairs(eager) do eager[m]=nil end
+        for m,names in pairs(Host.MODIFIERS) do
+            local only={}
+            for _,b in ipairs(bound) do
+                if only[b.name]~=false then only[b.name]=b.want[m]==true end
+            end
+            local n=0
+            for _,v in pairs(only) do if v then n=n+1 end end
+            if n>#names then eager[m]=true end
+        end
+    end
+    local function fits(b)
+        for m in pairs(eager) do
+            if mod_held[m]~=(b.want[m]==true) then return false end
+        end
+        return true
+    end
     local keys_due -- os.clock() of the next key read; its phase is kept.
     local function keys()
         if #bound==0 then return end
@@ -471,21 +500,34 @@ function Host.start(o)
         if keys_due and now<keys_due then return end
         if not keys_due or Host.KEY_S<=0 then keys_due=now+Host.KEY_S
         else repeat keys_due=keys_due+Host.KEY_S until keys_due>now end
-        local ok,c=pcall(controller)
+        local load=env.rlLoadCount
         local fine,v=false,false
-        if ok and c~=nil then fine,v=pcall(is_valid,c) end
+        if pc~=nil and pc_load==load then fine,v=pcall(is_valid,pc) end
         if not (fine and v==true) then
             pc=nil
-            for _,b in ipairs(bound) do b.down=nil end
-            return
+            local ok,c=pcall(controller)
+            if ok and c~=nil then fine,v=pcall(is_valid,c) end
+            if not (fine and v==true) then
+                for _,b in ipairs(bound) do b.down=nil end
+                return
+            end
+            pc,pc_load=c,load
         end
-        pc=c
+        if eager_n~=#bound then count_eager() end
         for k in pairs(held) do held[k]=nil end
+        for m in pairs(eager) do
+            local names=Host.MODIFIERS[m]
+            mod_held[m]=down(names[1]) or down(names[2])
+        end
+        local in_run=env.rlRunActive==true or env.rlRunArmed==true
         for _,b in ipairs(bound) do
-            local now=down(b.name)
-            if now then
-                for m,names in pairs(Host.MODIFIERS) do
-                    if (down(names[1]) or down(names[2]))~=(b.want[m]==true) then now=false break end
+            local now=false
+            if not (in_run and b.outside_run) and fits(b) then
+                now=down(b.name)
+                if now then
+                    for m,names in pairs(Host.MODIFIERS) do
+                        if (down(names[1]) or down(names[2]))~=(b.want[m]==true) then now=false break end
+                    end
                 end
             end
             if now and not b.down then

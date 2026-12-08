@@ -265,11 +265,13 @@ assert(table.concat(hits,' ')=='space space ctrl k','key binds fired as '..table
 local refused=0
 for _,l in ipairs(kp_logs) do if l:find('key bind NUM_LOCK is not kept',1,true) then refused=refused+1 end end
 assert(refused==1,'NUM_LOCK was not refused once: '..table.concat(kp_logs,' | '))
-local pc_was=test_pc
+-- The kept controller gone and none to read.
+local pc_was,valid_was=test_pc,test_pc.IsValid
+pc_was.IsValid=function() return false end
 test_pc=nil
 hits={}
 frames({SpaceBar=true},2)
-test_pc=pc_was
+test_pc,pc_was.IsValid=pc_was,valid_was
 assert(#hits==0,'a key fired with no controller')
 assert(#binds==0,'a key bind went to UE4SS')
 pressed={}
@@ -777,6 +779,73 @@ for _=1,5 do t=t+0.01 rated.frame() end
 assert(fired==1,'a 50 ms press fired its bind '..fired..' times')
 Host.KEY_S=0
 os.clock=real_clock
+-- k10. A key pass reads only the keys of binds that can fire. SP's own binds (51 keys): outside a run every key but
+-- those bound with Control only, Control read first; in a run (rlRunActive or rlRunArmed) also not coopmenu.lua's keys
+-- (RL_KEY_OUTSIDE_RUN). The fake call makes 200 B of garbage, about what one UE4SS call made in run1208m. The
+-- controller is read once and kept while it is valid and no map load came; a gone one is read again.
+do
+local calls,names_read,gets=0,{},0
+local ue={IsValid=function() calls=calls+1 return true end,IsInputKeyDown=function(_,k)
+    calls=calls+1
+    names_read[k.KeyName]=true
+    local junk=string.rep('x',200) -- 200 B, not interned
+    return pressed[k.KeyName]==true and #junk>0
+end}
+local sp=start((mods('RoguelikeMode : 0')),{controller=function() gets=gets+1 return ue end,actors=function() return {} end})
+local spe=sp.env
+pressed={}
+sp.frame()
+local function pass()
+    calls,names_read=0,{}
+    collectgarbage('stop')
+    local h0=collectgarbage('count')
+    sp.frame()
+    local kb=collectgarbage('count')-h0
+    collectgarbage('restart')
+    return calls,kb
+end
+local out,out_kb=pass()
+assert(out<=43 and not names_read.F1 and not names_read.I and names_read.LeftControl and names_read.C,
+    'UE4SS calls a key pass outside a run: '..out)
+spe.rlRunArmed=true
+local armed=pass()
+spe.rlRunArmed,spe.rlRunActive=nil,true
+local inrun,in_kb=pass()
+assert(armed==inrun and inrun<=17 and not names_read.C and not names_read.One and names_read.W and names_read.Escape,
+    'UE4SS calls a key pass in a run: '..inrun..' (armed '..armed..')')
+assert(in_kb<5,'a key pass in a run made '..in_kb..' KB (outside a run '..out_kb..' KB)')
+spe.rlRunActive=nil
+assert(gets==1,'the controller read '..gets..' times')
+spe.rlLoadCount=(spe.rlLoadCount or 0)+1
+sp.frame()
+assert(gets==2,'the controller not read again after a map load: '..gets)
+-- Binds marked outside_run fire outside a run only. With three names bound with Control only, Control is read first
+-- and those names are read only while it is held; a key bound plain and with Control fires the bind of what is held.
+local hits={}
+local kb=start((mods('RoguelikeMode : 0')),{controller=function() return ue end,actors=function() return {} end})
+local ke=kb.env
+local function hit(what) return function() hits[#hits+1]=what end end
+ke.RL_KEY_OUTSIDE_RUN=true
+ke.RegisterKeyBind(Key.F12,hit('menu f12'))
+ke.RL_KEY_OUTSIDE_RUN=nil
+ke.RegisterKeyBind(Key.F11,hit('f11'))
+for _,k in ipairs({'F11','F13','F14','F15'}) do ke.RegisterKeyBind(Key[k],{ModifierKey.CONTROL},hit('ctrl '..k:lower())) end
+local function frames(keys,n) pressed=keys for _=1,n do kb.frame() end end
+frames({},1)
+frames({F12=true},2) frames({},1)
+ke.rlRunActive=true
+frames({F12=true},2) frames({},1)
+ke.rlRunActive=nil
+names_read={}
+frames({F13=true},2)
+assert(not names_read.F13,'F13 read with Control up')
+frames({F13=true,LeftControl=true},2) frames({},1)
+frames({F11=true},2) frames({},1)
+frames({F11=true,RightControl=true},2) frames({},1)
+frames({F11=true,RightControl=true,LeftShift=true},2) frames({},1)
+assert(table.concat(hits,' ')=='menu f12 ctrl f13 f11 ctrl f11','key binds fired as '..table.concat(hits,' '))
+pressed={}
+end
 -- The arrival SBO reads for SP's load-in.
 local arrived=function() return true end
 local with_arrival=start((mods('RoguelikeMode : 0')),{arrived=arrived})
