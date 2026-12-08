@@ -1,0 +1,96 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- online/modes/sp/legacy/main.lua: the boss watchdog never starts a boss phase again, and never re-picks a boss, while a
+-- live enemy the player can see stands in the arena. Match 12-07: the game set its pool flag on wave 19's live CH_M_NA_46,
+-- SP counted the arena as empty and Abaddon came next to it. A second boss while THE boss lives is taken out.
+-- main.lua runs only in game, so this test loads the functions it needs from the source with fake bodies.
+local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
+local s=f:read('a')
+f:close()
+
+local function fn(name)
+    local at=assert(s:find('\nfunction '..name..'(',1,true),name)
+    local stop=assert(s:find('\nend\n',at+1,true),name..' end')
+    return s:sub(at+1,stop+4)
+end
+
+local logs={}
+local env=setmetatable({},{__index=_G})
+env.ARENA={X=0,Y=0,Z=0}
+env.ARENA_RADIUS_M=80
+env.try=function(g) local ok,v=pcall(g) if ok then return v end end
+env.valid=function(o) return o~=nil and o.ok~=false end
+env.className=function(o) return o.cls end
+env.dist3d=function(a,b) return math.sqrt((a.X-b.X)^2+(a.Y-b.Y)^2+(a.Z-b.Z)^2)/100 end
+env.isEnemyClass=function(n) return n:find('^CH_M_')~=nil end
+env.rlIsDeadNow=function(c) return c.dead==true end
+env.rlRetired={}
+env.rlHid=function(c) return c.bCharacterHiddenInGame==true or env.rlRetired[c.addr]==true end
+env.log=function(l) logs[#logs+1]=l end
+env.rlMoveActor=function(c) c.moved=true end
+local game={}
+env.FindAllOf=function() return game end
+for _,name in ipairs({'rlShownInArena','rlArenaHolders','rlAliveWaveBodies','rlBossDouble','rlHolderNote'}) do
+    assert(load(fn(name),name,'t',env))()
+end
+
+local function body(t)
+    t.addr=t.addr or tostring(t)
+    t.InteractionState=t.InteractionState or 0
+    t.GetAddress=function(self) return self.addr end
+    t.K2_GetActorLocation=function(self) return self.at or {X=0,Y=0,Z=0} end
+    t.IsBattle=function() return true end
+    t.SetActorHiddenInGame=function(self,v) self.bHidden=v end
+    t.SetActorEnableCollision=function() end
+    return t
+end
+
+-- the 19:06:20 body: pool flag set by the game, still shown, alive, in the arena
+local na46=body{cls='CH_M_NA_46_BluePrint_C',bCharacterHiddenInGame=true,bHidden=false}
+env.rlWaveBodies={na46}
+assert(#env.rlAliveWaveBodies()==1,'a live body the player sees counts as alive even with the pool flag')
+-- a body SP retired and hid stays out
+local hid=body{cls='CH_M_NA_03_C',bHidden=true}
+env.rlRetired[hid.addr]=true
+env.rlWaveBodies={hid}
+assert(#env.rlAliveWaveBodies()==0,'a retired hidden body is not alive')
+-- a really pooled body (pool flag and hidden) stays out
+env.rlWaveBodies={body{cls='CH_M_NA_03_C',bCharacterHiddenInGame=true,bHidden=true}}
+assert(#env.rlAliveWaveBodies()==0,'a pooled hidden body is not alive')
+
+-- rlArenaHolders: the game's list, not only SP's registry
+env.rlRegistry={}
+game={na46}
+assert(env.rlArenaHolders()==na46,'the game list body holds the arena')
+game={body{cls='CH_M_NA_46_C',bHidden=true}, body{cls='CH_M_NA_46_C',bHidden=false,dead=true},
+      body{cls='CH_M_NA_46_C',bHidden=false,at={X=1e6,Y=0,Z=0}}, body{cls='CH_P_EVE_C',bHidden=false},
+      body{cls='CH_M_NA_14_Tentacle_C',bHidden=false}}
+assert(env.rlArenaHolders()==nil,'hidden, dead, far, non-enemy and stray tentacles do not hold the arena')
+env.rlRegistry={x=na46}; game={}
+assert(env.rlArenaHolders()==na46,'the registry is read first')
+assert(not fn('rlArenaHolders'):find('rlHid',1,true),'rlArenaHolders does not read the pool flag through rlHid')
+
+-- never two bosses
+local gigas=body{cls='CH_M_NA_05_Blueprint_C',bHidden=false}
+local abaddon=body{cls='CH_M_NA_39_Blueprint_C',bHidden=false}
+local B={match={'^CH_M_NA_39_Blueprint'},oldMatch={'^CH_M_NA_05_Blueprint'}}
+env.rlBossActor=abaddon
+assert(env.rlBossDouble(gigas,B)==true and gigas.bHidden==true and env.rlRetired[gigas.addr],'a late old-pick boss is taken out')
+assert(logs[#logs]:find('BOSS DOUBLE',1,true),'BOSS DOUBLE is logged')
+assert(env.rlBossDouble(body{cls='CH_M_NA_39_Blueprint_C'},B)==false,'a second body of the same class stays (Royal Guard Pair)')
+assert(env.rlBossDouble(body{cls='CH_M_NA_10_C'},B)==false,'an escort stays')
+abaddon.dead=true
+assert(env.rlBossDouble(body{cls='CH_M_NA_05_Blueprint_C'},B)==false,'after THE boss died a new boss is not taken out')
+
+-- the watchdog and the re-pick ask rlArenaHolders; the re-pick keeps the old pick's main pattern
+local wd=s:sub(assert(s:find('local function watch()',1,true)),assert(s:find('\nfunction rlRepickBoss(',1,true)))
+local retry=assert(wd:find('-> phase %s again',1,true))
+local gate=assert(wd:find('rlArenaHolders()',1,true))
+assert(gate<retry,'the retry comes after the arena check')
+assert(wd:find('elseif alive == 0',1,true),'no retry while a holder stands')
+local rp=assert(wd:find('rlRepickBoss(slot)',1,true))
+assert(wd:sub(1,rp):find('BOSS RE-PICK: waiting',1,true),'the re-pick waits while a body stands')
+assert(fn('rlRepickBoss'):find('oldMatch',1,true),'rlRepickBoss keeps the old pick')
+assert(s:find('rlBossDouble(boss.actor, boss.def)',1,true),'the batch checks for a double boss')
+print('online/modes/sp/legacy/boss_arena_test ok')

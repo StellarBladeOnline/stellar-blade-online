@@ -530,6 +530,27 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
 `title_test.lua` drives the title setup with fake widgets, `spmenu_shop_test.lua` the shop-only outfits and
 `floor_log_test.lua` reads the wave floor's log condition.
 
+### Boss waves
+
+SP starts each boss phase itself. Its boss watchdog in `legacy/main.lua` starts the phase again when the boss has not
+come 10 s after the start: every 8 s, at most 4 times. After the 4th try it picks another boss of the same pool
+(`BOSS RE-PICK`).
+
+- No retry and no re-pick while a live enemy stands in the arena. The watchdog first counts SP's wave set. When that is
+  empty it walks SP's registry and then the game's own character list (`rlArenaHolders`). A body holds the arena when
+  it is an enemy class, is not dead, is shown and is within the arena's radius. "Shown" is `AActor::bHidden` (+0x58
+  bit 0x20). The game's pool flag `bCharacterHiddenInGame` (+0x3040) does not decide it: the game can set that flag
+  on a body that still fights. The log line `BOSS WATCHDOG: ... stands in the arena - no retry while it lives` names
+  the body with its `is`, `bat`, `hidden` and `pool flag` values. A re-pick that waits logs `BOSS RE-PICK: waiting`.
+- A wave body with the pool flag or SP's retired mark counts as alive while it is shown inside the arena.
+- After a re-pick the old boss's main class still counts as the boss. The boss that comes first is the boss. A second
+  boss body of another class while the first one lives is moved out, hidden and loses its collision (`BOSS DOUBLE`).
+  A second body of the same class (the Royal Guard Pair) and the escorts are left alone.
+- `EBEHAV` counts bodies the game pooled apart from bodies SP retired. `LIMBO DIAG exit` says which flag hid a body
+  and adds `alive` and `hidden`.
+
+`tests/lua/online/modes/sp/legacy/boss_arena_test.lua` loads those functions from the source with fake bodies.
+
 ### The waiting notice
 
 During a solo run while you host with no one linked, one line sits on the right edge of the screen (`ui/notice.lua`,
@@ -554,6 +575,10 @@ file.
   module is on again.
 - SP turned off in UE4SS with its catalogue file kept: see [Without Survival Protocol](#without-survival-protocol).
 - The page's words are English in every language file until they are translated.
+- Gigas (`RL_PB2_Gigas`, `CH_M_NA_05`) did not come in the 7 December match: the game ran its phase 5 times and built
+  no body. Its conditions are in the game's pak tables, which Ghidra cannot read. To test it, put a file
+  `testboss.txt` with the line `- Gigas` in `Mods\StellarBladeOnline\SurvivalProtocol\` and play a tier-1 solo run.
+  Once with the arena clean at the end of wave 19, once with a wave-19 enemy left standing.
 - The SP clerk has not run in game. To read there: whether `CreateSBZoneEvent(0, row)` spawns him with zone
   `Zone_SBO_Xion`, whether the Lua write of `CharacterAlias[1]` sticks, whether the select cache holds his list
   (`spclerk=on`), his place at the kiosk, the camera on his choice box (the theater attaches `N_Barry`), the picks by

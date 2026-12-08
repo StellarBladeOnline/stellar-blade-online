@@ -1087,6 +1087,7 @@ function rlChooseBosses()
         for _, c in ipairs(cands) do r = r - c.w; if r <= 0 then chosen = c.b; break end end
         pick[slot] = chosen
         BOSSES[slot].match = rlBossMatch(chosen)
+        BOSSES[slot].oldMatch = nil   -- (sp-coop-fixes) re-picks of the last run are forgotten
         BOSSES[slot].name = chosen.label
         notes[slot] = string.format("%d candidates%s", #cands, recent[chosen.key] and ", repeat of a recent run (pool too small)" or "")
     end
@@ -1154,6 +1155,7 @@ function rlStartBossPhase(slot, why)
     -- phase again (every 8 s, at most 4 times).
     local started, tries, t0 = rlBossStarted, 0, os.clock()
     local noticeLogged, waitLogged, blockedLogged = false, false, false   -- (lua487) each once per watchdog (upvalues of watch)
+    local holderLogged, repickLogged = nil, nil   -- (sp-coop-fixes) the last arena holder logged, so each holder is logged once
     local function watch()
         if started ~= rlBossStarted or not rlBossStarted[slot] or not rlRunActive or rlRunOver then return end
         ExecuteInGameThread(function() safe("boss watchdog", function()
@@ -1184,7 +1186,16 @@ function rlStartBossPhase(slot, why)
                 ExecuteWithDelay(8000, watch); return
             end
             local alive = rlAliveWaveBodies and #rlAliveWaveBodies() or 0
-            if alive == 0 and os.clock() - t0 > 10 then
+            -- (sp-coop-fixes, match 12-07) SP's wave set can miss a live body (pool flag, never counted): ask the game's list too
+            local holder = alive == 0 and os.clock() - t0 > 10 and rlArenaHolders and rlArenaHolders() or nil
+            if holder then
+                if holderLogged ~= holder then
+                    holderLogged = holder
+                    log(string.format("BOSS WATCHDOG: no %s %.0f s after its phase started, SP's wave set is empty but %s stands in the arena - no retry while it lives",
+                        B.name or "boss", os.clock() - t0, rlHolderNote(holder)))
+                    if ann then ann.splash("BOSS DELAYED", string.format("1 enemy from wave %d still up - defeat it to call the boss", B.wave - 1), { 1.0, 0.7, 0.2 }, 4.0) end
+                end
+            elseif alive == 0 and os.clock() - t0 > 10 then
                 tries = tries + 1
                 log(string.format("BOSS WATCHDOG: no %s %.0f s after its phase started, arena empty -> phase %s again (%d/4)", B.name or "boss", os.clock() - t0, phase, tries))
                 rlRunZoneEvent(t, phase)
@@ -1203,6 +1214,12 @@ function rlStartBossPhase(slot, why)
                     if rlCoop and rlCoop.follower then return end   -- (lua487) polish: a following guest runs no re-pick (as the watchdog above)
                     if rlBoss and rlBoss.def == B then return end
                     if (rlWaveNow or 0) >= B.wave then return end
+                    -- (sp-coop-fixes, match 12-07) never start another boss next to a live enemy: wait and look again
+                    local h = (rlAliveWaveBodies and rlAliveWaveBodies()[1]) or (rlArenaHolders and rlArenaHolders())
+                    if h then
+                        if repickLogged ~= h then repickLogged = h; log(string.format("BOSS RE-PICK: waiting, %s still stands in the arena", rlHolderNote(h))) end
+                        return ExecuteWithDelay(8000, watch)
+                    end
                     rlRepickBoss(slot)
                 end) end) end)
             end
@@ -1241,6 +1258,10 @@ function rlRepickBoss(slot)
     for _, c in ipairs(cands) do r = r - c.w; if r <= 0 then chosen = c.b; break end end
     log(string.format("BOSS RE-PICK: %s (%s) never came after 4 phase retries -> %s (%s) (re-pick %d this run)", BOSSES[slot].name or "?", tostring(key), chosen.label, chosen.key, rlRepicks[tag]))
     rlBossPick[slot] = chosen
+    -- (sp-coop-fixes, match 12-07) the old pick's phase fired up to 5 times and its body can still come late. Its main
+    -- pattern stays a boss match, so whichever boss comes first is THE boss and a second one is taken out (BOSS DOUBLE).
+    local old = BOSSES[slot].match and BOSSES[slot].match[1]
+    if old then BOSSES[slot].oldMatch = BOSSES[slot].oldMatch or {}; table.insert(BOSSES[slot].oldMatch, old) end
     BOSSES[slot].match = rlBossMatch(chosen)
     BOSSES[slot].name = chosen.label
     rlBossStarted[slot] = nil
@@ -1365,13 +1386,14 @@ function rlEBNoteMove(c, tag) local r = rlEBRec(c); if r and tag then r.moves[ta
 function rlEBReport(w)
     if rlRecon then pcall(rlReconSummary, "wave " .. tostring(w)) end
     local n, aw, awMax, never, kills, ret, up, idle, stuck, pushes, life = 0, 0, 0, 0, 0, 0, 0, {}, {}, 0, 0
+    local pooled = 0   -- (sp-coop-fixes) the game's pool flag, counted apart from SP's own retires
     local moveT = {}
     local now = os.clock()
     for _, r in ipairs(rlEB.list) do
         if r.w == w and not r.reported then
             r.reported = true; n = n + 1
             if r.aware then aw = aw + r.aware; awMax = math.max(awMax, r.aware) else never = never + 1 end
-            if r.how == "killed" then kills = kills + 1 elseif r.how == "retired" or r.how == "gone" or r.how == "pooled" then ret = ret + 1 else up = up + 1 end
+            if r.how == "killed" then kills = kills + 1 elseif r.how == "pooled" then pooled = pooled + 1 elseif r.how == "retired" or r.how == "gone" then ret = ret + 1 else up = up + 1 end
             life = life + ((r.done or now) - r.t0)
             pushes = pushes + r.aggro
             for k, v in pairs(r.moves) do moveT[k] = (moveT[k] or 0) + v end
@@ -1393,8 +1415,8 @@ function rlEBReport(w)
     end
     if n == 0 then return end
     local mv = {}; for k, v in pairs(moveT) do mv[#mv + 1] = k .. " x" .. v end
-    log(string.format("EBEHAV wave %d: %d enemies | fought after avg %.1f s, max %.1f s, never %d | killed %d, retired %d, still up %d | avg time alive %.0f s | aggro orders %d%s%s%s",
-        w, n, (n - never) > 0 and aw / (n - never) or 0, awMax, never, kills, ret, up, life / n, pushes,
+    log(string.format("EBEHAV wave %d: %d enemies | fought after avg %.1f s, max %.1f s, never %d | killed %d, retired %d, pooled by the game %d, still up %d | avg time alive %.0f s | aggro orders %d%s%s%s",
+        w, n, (n - never) > 0 and aw / (n - never) or 0, awMax, never, kills, ret, pooled, up, life / n, pushes,
         #mv > 0 and (" | moves: " .. table.concat(mv, ", ")) or "",
         #idle > 0 and (" | slow to fight: " .. table.concat(idle, ", ")) or "",
         #stuck > 0 and (" | stood still 8 s+: " .. table.concat(stuck, ", ")) or ""))
@@ -1923,6 +1945,7 @@ local function bossDef(c, target)
         if not gated and (math.abs(next - B.wave) <= 2 or next == 1) then   -- (count can lag a wave behind; snapped below)
             local late = rlBossWaveAt and rlBossWaveAt[B.wave] and os.clock() - rlBossWaveAt[B.wave] > 20   -- (lua470) escorts only at the arrival
             for pi, pat in ipairs(B.match) do if not (late and pi > 1) and n:find(pat) and not rlBossPatSkip(slot, pat) then return B end end
+            for _, pat in ipairs(B.oldMatch or {}) do if n:find(pat) then return B end end   -- (sp-coop-fixes) a re-picked boss's late body
         end
     end
     return nil
@@ -1935,9 +1958,18 @@ function rlAliveWaveBodies()
     for _, c in ipairs(rlWaveBodies or {}) do
         -- (lua184, playtest: Second Wind did not work): corpses stay visible ~10-15 s and were still
         -- counted here, so "half the wave is down" never happened (and hazards ended late). Dead bodies are left out now.
-        if valid(c) and rlHid(c) ~= true and not rlIsDeadNow(c) then out[#out + 1] = c end
+        if valid(c) and not rlIsDeadNow(c) and (rlHid(c) ~= true or rlShownInArena(c)) then out[#out + 1] = c end
     end
     return out
+end
+-- (sp-coop-fixes, match 12-07 19:06) the game set its pool flag bCharacterHiddenInGame (ASBCharacter +0x3040, SetBit
+-- 0x142692430) on wave 19's live CH_M_NA_46 while it still fought. rlHid read that as "gone", the boss watchdog saw an empty
+-- arena and Abaddon came on top of it. The flag does not prove the body is hidden: FUN_142043c90 (visibility refresh) skips
+-- it while +0x3042 (lock) is set. AActor::bHidden (+0x58 bit 0x20, SetBit 0x1446c01a0) is what the player sees.
+-- So a body with the pool flag or SP's retired mark that is shown and inside the arena still counts.
+function rlShownInArena(c)
+    if try(function() return c.bHidden end) ~= false then return false end   -- AActor::bHidden (+0x58 bit 0x20)
+    return (try(function() return dist3d(c:K2_GetActorLocation(), ARENA) end) or 1e9) <= ARENA_RADIUS_M
 end
 -- (lua278, action plan P1) one wrong predicate: rlBodyDead counts InteractionState ~= 0 as dead. But IS 1 also
 -- covers living bosses (the Stalker fought 283 s at IS 1), unaware arrivals and downed crawlers. rlBodyDead stays for the
@@ -2035,6 +2067,52 @@ local function isEnemyClass(n)
     for _, p in ipairs(RL_EXTRA_ENEMY) do if n:find(p) then return true end end
     -- (bosses are CH_M_ classes too)
     return false
+end
+-- (sp-coop-fixes, match 12-07) the first live enemy the player can see inside the arena, from SP's registry and then the
+-- game's own character list (a body SP never counted or one the game flagged as pooled). Deliberately not rlHid: it reads
+-- the pool flag (+0x3040), which the game can set on a body that still fights. Visibility is AActor::bHidden (+0x58 bit
+-- 0x20). Summoned floor tentacles (CH_M_NA_14) outside the wave do not hold the arena. Costs a FindAllOf only when the
+-- registry has none. Only the boss watchdog calls it.
+function rlArenaHolders()
+    local function holds(c)
+        if not valid(c) then return false end
+        local n = className(c) or ""
+        if not isEnemyClass(n) or rlIsDeadNow(c) then return false end
+        if n:find("^CH_M_NA_14_") then
+            local a = try(function() return c:GetAddress() end)
+            if not (a and rlWaveSet and rlWaveSet[a]) then return false end
+        end
+        return rlShownInArena(c)
+    end
+    for _, c in pairs(rlRegistry or {}) do if holds(c) then return c end end
+    for _, c in ipairs(FindAllOf("SBCharacter") or {}) do if holds(c) then return c end end
+    return nil
+end
+-- (sp-coop-fixes, match 12-07) c is a boss body of the same slot as THE boss (rlBossActor). If THE boss still lives and c is
+-- another boss class (a late body of a re-picked boss's phase), c is pooled the way BOSS LEFT OVER does it (moved out,
+-- hidden, no collision) and marked retired, so the wave counts and the arena check skip it. Escorts (patterns after the first)
+-- and a second body of the same class (the Royal Guard Pair) are left alone.
+function rlBossDouble(c, B)
+    local b = rlBossActor
+    if not (valid(c) and valid(b)) or rlIsDeadNow(b) then return false end
+    local ca, ba = try(function() return c:GetAddress() end), try(function() return b:GetAddress() end)
+    local n = className(c) or ""
+    if not ca or ca == ba or n == className(b) then return false end
+    local main = B.match and B.match[1] and n:find(B.match[1]) ~= nil
+    for _, pat in ipairs(B.oldMatch or {}) do if n:find(pat) then main = true end end
+    if not main then return false end
+    log(string.format("BOSS DOUBLE: %s came while %s still fights -> pooled (hidden, no collision, moved out)", n, className(b)))
+    rlMoveActor(c, { X = 0, Y = 0, Z = 0 }, 0.0, "boss double")
+    pcall(function() c:SetActorHiddenInGame(true) end)
+    pcall(function() c:SetActorEnableCollision(false) end)
+    pcall(function() c.CapsuleComponent:SetCollisionEnabled(0) end)
+    rlRetired[ca] = true
+    return true
+end
+function rlHolderNote(c)
+    return string.format("%s is=%s bat=%s hidden=%s pool flag=%s", (className(c) or "?"):gsub("_Blue[Pp]rint_C$", ""),
+        tostring(try(function() return c.InteractionState end)), tostring(try(function() return c:IsBattle() end)),
+        tostring(try(function() return c.bHidden end)), tostring(try(function() return c.bCharacterHiddenInGame end)))
 end
 
 local function isMob(c)
@@ -4408,7 +4486,10 @@ local function handleBatch()
             if not boss or (boss.bad and not bad) or ((not boss.bad == not bad) and prim and not boss.prim) then boss = { actor = c, def = B, bad = bad, prim = prim } end
         end
     end
-    if boss then
+    -- (sp-coop-fixes, match 12-07) never two bosses at once: a second boss of another class while THE boss lives is taken out
+    local double = boss and rlBoss and rlBoss.def == boss.def and rlBossDouble(boss.actor, boss.def)
+    if double then
+    elseif boss then
         startBossWatch(0)
         if wave ~= boss.def.wave and wave > 1 then
             log(string.format("wave count corrected %d -> %d (boss wave)", wave, boss.def.wave)); wave = boss.def.wave
@@ -9841,9 +9922,12 @@ local function rlWaveWatch()
                     if rlBrainAt and rlBrainAt[a] then pcall(rlLimboBrainResult, c, a, cn, now) end
                     if rlLimboSince[a] and rlLimboLogged and rlLimboLogged[a] and (rlLimboExitN or 0) < 60 then
                         rlLimboExitN = (rlLimboExitN or 0) + 1
-                        log(string.format("LIMBO DIAG exit: %s after %.1f s (%s) | is=%s bat=%s", cn ~= "" and cn or "?", now - rlLimboSince[a],
-                            (cn == "" or rlHid(c) == true) and "gone / hidden" or (rlIsDeadNow(c) and "died" or "active again"),
-                            tostring(cn ~= "" and try(function() return c.InteractionState end)), tostring(cn ~= "" and try(function() return c:IsBattle() end))))
+                        -- (sp-coop-fixes) say which flag hid it and whether it still lives and shows (AActor::bHidden +0x58 bit 0x20)
+                        log(string.format("LIMBO DIAG exit: %s after %.1f s (%s) | is=%s bat=%s alive=%s hidden=%s", cn ~= "" and cn or "?", now - rlLimboSince[a],
+                            cn == "" and "gone" or (rlHid(c) == true and ((rlRetired and rlRetired[a]) and "retired by SP" or "pool flag")
+                                or (rlIsDeadNow(c) and "died" or "active again")),
+                            tostring(cn ~= "" and try(function() return c.InteractionState end)), tostring(cn ~= "" and try(function() return c:IsBattle() end)),
+                            tostring(cn ~= "" and not rlIsDeadNow(c)), tostring(cn ~= "" and try(function() return c.bHidden end))))
                     end
                     rlLimboSince[a] = nil; if rlLimboAggroAt then rlLimboAggroAt[a] = nil end; if rlLimboLogged then rlLimboLogged[a] = nil end
                     if rlLimboBrought then rlLimboBrought[a] = nil end
