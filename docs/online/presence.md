@@ -16,7 +16,7 @@ application ID`.
 | Invitation or Private session | No group | "Coop", "Private session", no player count |
 | Survival Protocol run, solo | The game's own line | "Survival Protocol" |
 | Matchmaking (Score attack, Doro race) | No group | The mode's name; then "In the lobby" or "In a match", (players of 8); the time counts the search, the lobby, then each round from its start |
-| Online | Join Game, with `presence_join=on` | "Online" and the region's name |
+| Online | Join Game, with `presence_join=on`, once the SBO server hands out follow tokens (not built yet) | "Online" and the region's name |
 
 - Discord's lines are in your SBO language. Discord also shows the time played in the current mode.
 - No player name, lobby id or join code is shown. The Steam group and the Discord party id are a hash of the lobby id.

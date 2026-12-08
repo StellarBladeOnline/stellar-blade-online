@@ -188,6 +188,20 @@ int main() {
     missing = load(api, [](const char *) -> void * { return reinterpret_cast<void *>(&dummy); });
     assert(missing.empty() && api.server_time != nullptr);
   }
+  // Presence's three exports are optional too: without them the load goes on and their fields stay null.
+  {
+    Api api{};
+    std::string missing = load(api, [](const char *name) -> void * {
+      for (const char *p : {"SteamAPI_ISteamFriends_SetRichPresence", "SteamAPI_ISteamFriends_GetFriendRichPresence",
+                            "SteamAPI_ISteamApps_GetLaunchCommandLine"})
+        if (!std::strcmp(name, p))
+          return nullptr;
+      return reinterpret_cast<void *>(&dummy);
+    });
+    assert(missing.empty() && !api.set_rich_presence && !api.friend_rich_presence && !api.launch_command_line);
+    missing = load(api, [](const char *) -> void * { return reinterpret_cast<void *>(&dummy); });
+    assert(missing.empty() && api.set_rich_presence && api.friend_rich_presence && api.launch_command_line);
+  }
 
   // Not ready until the game started Steam; ready once; relay unknown until measured.
   reset();

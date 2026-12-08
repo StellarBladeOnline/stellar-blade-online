@@ -154,7 +154,7 @@ Listener on_ticket(
     sizeof(sbo::auth::WebTicket));
 
 // Join Game on a friend's rich presence (callback 337, online/presence/): copied once, then rich_came is set; the
-// worker takes it. A newer one waits until the worker took the last.
+// worker takes it. One that comes before the worker took the last is dropped (a second click within a pass).
 std::atomic<bool> rich_came{false};
 sbo::RichJoin rich_join; // Written before rich_came, read by the worker after it.
 Listener on_rich_join(
@@ -1708,7 +1708,7 @@ bool step() {
     if (loaded && !said.empty())
       link->notice(said);
     sbo::pose::hud_pass();
-    sbo::pose::presence_pass(GetTickCount64()); // Discord (online/presence/): its own thread does the pipe I/O.
+    sbo::pose::presence_pass(GetTickCount64()); // Presence's state; Discord's own thread does the pipe I/O.
     sbo::pose::teamshop_pass();
     sbo::pose::sboxion_pass();
     sbo::pose::online_play_pass();

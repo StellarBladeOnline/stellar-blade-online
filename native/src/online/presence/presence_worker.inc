@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// Presence's Discord side (online/presence/), the worker's part. presence_pass, every worker pass, reads
-// sbo-presence.txt once a second and hands the activity it asks for to a thread of its own, which talks to Discord's
-// pipe (discord.h). The pipe I/O never runs on the worker: a stuck pipe cannot stall the Steam link or the poses. The
+// Presence's worker part (online/presence/). presence_pass, every worker pass, reads sbo-presence.txt once a second.
+// It keeps the state for presence_state (the Steam keys glue/steam.cpp writes) and hands the Discord activity to a
+// thread of its own, which talks to Discord's pipe (discord.h). The pipe I/O never runs on the worker: a stuck pipe cannot stall the Steam link or the poses. The
 // thread reads no game memory and calls no Steam function. It starts only when the build has an application ID
 // (presence.h's kDiscordAppId) and Lua asks for Discord. sbo off, a stale state (15 s), a new Lua run or
 // discord_presence=off clear the activity. The thread's log lines go through a queue the worker drains into say().
@@ -23,6 +23,7 @@ uint64_t presence_next_read = 0;
 std::string presence_last_line; // The last state line the worker logged.
 sbo::presence::State presence_now; // The last state read that holds (fresh, this Lua run, not sbo off).
 bool presence_shown = false;
+uint64_t presence_seen_ms = 0; // When sbo-presence.txt was last there.
 bool presence_no_id_logged = false;
 
 void presence_log(const std::string &line) {
@@ -64,6 +65,8 @@ DWORD WINAPI presence_thread(void *) {
       std::lock_guard<std::mutex> g(presence_m);
       want = presence_want;
     }
+    if (blocked) // sbo off or a worker fault: presence_pass may never run again, so clear here.
+      want.clear();
     if (pipe == INVALID_HANDLE_VALUE) {
       // Nothing to show and nothing shown: no need to reach Discord.
       if (!want.empty() && retry.due(now)) {
@@ -168,6 +171,12 @@ void presence_pass(uint64_t now_ms) {
   const std::wstring path = dir + L"sbo-presence.txt";
   bool exists = false;
   const std::string text = read_file(path, exists, 4096);
+  // Lua replaces the file by a remove and a rename: a read between them finds none. Keep what holds, up to the stale
+  // limit, as worker.inc does for sbo-state.txt.
+  if (exists)
+    presence_seen_ms = now_ms;
+  else if (presence_shown && !blocked && now_ms - presence_seen_ms < sbo::presence::kStaleMs)
+    return;
   sbo::presence::State s;
   std::string current = session_text;
   while (!current.empty() && (current.back() == '\n' || current.back() == '\r'))

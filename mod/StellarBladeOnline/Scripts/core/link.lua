@@ -292,7 +292,8 @@ photohunt=on
 # your Steam friends see you grouped with the players of the Coop session you host (Public or Friends only).
 # discord_presence: on, Discord shows the mode you play, the player count and the time played, when Discord runs on
 # this PC (on Linux through a Discord bridge, such as GE-Proton's PROTON_DISCORD_BRIDGE=1 launch option).
-# presence_join: on, your Steam friends get Join Game while you play Online. These three also change in Online.
+# presence_join: on, your Steam friends get Join Game while you play Online, once the SBO server hands out follow
+# tokens (not built yet). These three also change in Online.
 steam_presence=on
 discord_presence=on
 presence_join=on
