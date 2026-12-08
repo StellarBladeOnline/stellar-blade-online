@@ -156,7 +156,7 @@ local function wire(raising, real, fields)
                 end,
                 catalogue = function() return given.catalogue or {} end}
         end},
-        ['closet.fits'] = {use = function() end,
+        ['closet.fits'] = {use = function() given.uses = (given.uses or 0) + 1 end,
             use_steps = function() return function() given.merges = (given.merges or 0) + 1; return true end end,
             get = function(id) return ({['c.suit'] = {Slot = 'FullOutfit'}})[id] end},
         ['closet.commands'] = {new = function(o) given.commands = o; return {} end},
@@ -310,11 +310,18 @@ local tests = {
         eq(given.merges, 2, 'merged in steps, with the stock') eq(in_pass, false, 'no restore in the merge pass')
         ok(given.printed[#given.printed]:find('closet packs: merged in 1 pass(es)', 1, true))
         eq(given.dress.packs(true), true, 'merged in a world') eq(given.scans, nil, 'never read at once')
+        -- Survival Protocol's run of 8 Dec 2026 ('closet pass: 210.0 ms ... packs 208.0' mid-fight): a load check that
+        -- removed a pack merged at once in its last step's pass. It merges in steps, from the next pass.
+        given.report = {read = 0, indexed = 0, removed = 1}
+        local merges = given.merges
         M.hud_shown = false
         M.closet.tick()
         M.hud_shown = true
         M.closet.tick()
         eq(given.begun, 2, 'a load: the check begun') eq(given.check, true, 'as the load check')
+        eq(given.uses, nil, 'never merged at once') eq(given.merges, merges, 'not in the last pass of the check')
+        M.closet.tick()
+        eq(given.merges, merges + 1, 'merged in steps after the check')
         eq(given.dress.packs(true), true, 'the catalogue stays while the check goes on')
         ok(given.packs.size, 'the loader can size a pack')
         -- The restore's async preload route; with no EVE (no controller here) none, worn at once.
