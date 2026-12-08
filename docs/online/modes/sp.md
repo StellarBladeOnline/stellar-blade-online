@@ -535,6 +535,13 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   held frames for 25-119 ms in GC steps. The game spawns SP's enemies from a zone event, which hands SP no reference.
   So the spawn hide (see Arrivals) sees a new body or a pooled body's new controller up to `Host.POLL_S` late inside
   the spawn window and up to `Host.IDLE_POLL_S` late after it.
+- SP's key binds are read on the game thread with the player controller's `IsInputKeyDown`, at most once in
+  `Host.KEY_S` (1/30 s). Each read is a UE4SS call that makes Lua garbage: SP's 51 keys read 30 times a second grew the
+  heap 13.5 MB in wave 1 of the run of 8 December 11:16. A pass reads only the keys of binds that can fire. `coopmenu.lua`
+  marks its keys with `RL_KEY_OUTSIDE_RUN`: they do nothing in a run, so they are not read while SP's run is on or
+  armed. Control is read first: 11 of SP's keys are bound with Control only and are read only while it is held. A pass
+  reads 42 keys outside a run and 16 in a run. The controller is kept between passes while it is valid and no map load
+  came.
 - SP's PERF line counts the host's own work as `host keys` (SP's key binds read) and `host poll` (SP's new-object
   watches listed). A host frame of 100 ms or more logs `legacy: slow frame` with the time of the keys, the poll and
   SP's loop and the Lua heap before and after that frame. That line comes at most once in 10 s. The next frame logs
