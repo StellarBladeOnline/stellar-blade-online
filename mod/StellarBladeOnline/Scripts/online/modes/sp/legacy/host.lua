@@ -112,7 +112,7 @@ Host.SLOW_GAP_S=10
 -- incremental GC collected in steps of 25-36 ms inside the frames (run1208m/n).
 Host.RUN_GC=nil
 -- Frames longer than each of these many ms are counted for each wave of SP's run (a 'legacy: frames' line after SP's
--- PERF lines). A frame is the time between two frame() calls; a gap of a second or more (a load) is not one.
+-- PERF lines, and 'legacy: frames wave end' for the part of a wave before the run ended). A frame is the time between two frame() calls; a gap of a second or more (a load) is not one.
 Host.FRAME_MS={16.7,25,33.3,50}
 
 -- The actors of class path (short name) in the player's world, the route core/unreal.lua took ('class hash' or 'walk')
@@ -632,7 +632,11 @@ function Host.start(o)
                 end
             end
             frame_at=now
-        else frame_at=nil end
+        else
+            -- A run that ends inside a wave (death, sbo sp back) has no PERF report for it.
+            if frames.n>0 then frames_line('end') end
+            frame_at=nil
+        end
         local heap0=collectgarbage('count')
         if heap_after then
             o.log(string.format('legacy: Lua heap %.0f MB at the frame after the slow one (%.0f MB at its end)',
