@@ -5683,7 +5683,7 @@ int main() {
     H.mem.put<uint8_t>(H.by_guid[b] + kPendingDeath, 1);
     H.inbox.push_back(msg("SBF36 off sbo fight off"));
     run_to(9000);
-    assert(eh->on() && !eh->snapshot().spawning);
+    assert(eh->playing() && !eh->snapshot().spawning);
     assert(count(H, "extra despawned", "end") == 1 && (H.despawned == std::vector<uint32_t>{a, c}));
     assert(H.extras.size() == 3 && eh->snapshot().spawns.extras == 3 && eh->snapshot().spawns.extras_gone == 2);
     eh->set(false, true), eh->set(true, true); // b still dying under key 1's first extra key.
@@ -6811,9 +6811,9 @@ int main() {
     g.mem.put<int32_t>(tags + kTagsFree, 1);
     assert(!e->arm(g, 1016) && e->counts.deferred == 2 && e->counts.forced == 0 && e->counts.arms == 0);
   }
-  // SB's global slow motion (a perfect dodge, a grab, a special attack): with no_slow on (a session with a friend), arm
-  // stops it by SB's own call in the frame after it starts, even while the job beats. Kept solo, while a theater plays,
-  // while paused, off and latched; a stop SB refuses is not counted.
+  // SB's global slow motion (a perfect dodge, a grab, a special attack): with no_slow on (a friend linked), arm stops it
+  // by SB's own call in the frame after it starts, even while the job beats, and with no session at all. Kept solo
+  // (no_slow off), while a theater plays, while paused and latched; a stop SB refuses is not counted.
   {
     Game g;
     auto e = engine(true, true);
@@ -6862,15 +6862,81 @@ int main() {
     g.mem.put<int32_t>(tags + kTagsFree, 1);
     e->arm(g, t += 16);
     assert(g.stops == 5 && e->slow_stopped() == 4);
-    // Off, then latched: no call.
+    // No session (any mode, the shared fight off) with a friend linked: on() still arms, and arm only stops it.
     slow();
     e->set(false, true);
+    assert(e->on() && !e->playing());
+    const uint64_t arms = e->counts.arms;
     e->arm(g, t += 16);
-    assert(g.stops == 5);
+    assert(g.stops == 6 && e->slow_stopped() == 5 && e->counts.arms == arms);
+    // Paused with no session: no call.
+    slow();
+    g.mem.put<int32_t>(tags + kTagsFree, 0);
+    e->arm(g, t += 16);
+    assert(g.stops == 6);
+    g.mem.put<int32_t>(tags + kTagsFree, 1);
+    // A theater with no session: no call.
+    g.mem.put<uint64_t>(mgr + sbo::story::kCurrent, g.mem.alloc(0x40));
+    e->arm(g, t += 16);
+    assert(g.stops == 6);
+    g.mem.put<uint64_t>(mgr + sbo::story::kCurrent, 0);
+    // No friend linked and no session: off, nothing armed, no call.
+    e->no_slow(false);
+    assert(!e->on());
+    e->arm(g, t += 16);
+    assert(g.stops == 6);
+    // Latched, with a session or without: no call.
+    e->no_slow(true);
     e->set(true, true);
     e->latch("fault");
     e->arm(g, t += 16);
-    assert(g.stops == 5 && g.mem.get<uint8_t>(owner + kSlowActive));
+    assert(g.stops == 6 && g.mem.get<uint8_t>(owner + kSlowActive));
+    e->set(false, true);
+    e->arm(g, t += 16);
+    assert(g.stops == 6);
+  }
+  // The worker: no_slow follows the link at each pass (the pair, or any lobby member), whatever the fight mode (none
+  // asked here); fight_pass reports only a session (playing). With no session a stop is traced at most once each
+  // kQuietMs.
+  {
+    Desk io;
+    auto e = engine(false, false);
+    Mail mail;
+    Worker w(*e, mail);
+    const auto gate = [] { return std::string(); };
+    const std::vector<std::string> none;
+    Game g;
+    const uint64_t world = g.mem.alloc(0x200), owner = g.mem.alloc(0x500);
+    g.mem.regions[rebased(kGWorld)].assign(8, 0);
+    g.mem.regions[rebased(sbo::story::kManagerAt)].assign(8, 0);
+    g.slow_world = world, g.slow_owner = owner;
+    g.mem.put(rebased(kGWorld), world);
+    uint64_t t = 1000;
+    w.pass(t, false, false, true, none, gate, io);
+    assert(!e->on() && !e->playing());
+    g.mem.put<uint8_t>(owner + kSlowActive, 1);
+    e->arm(g, t);
+    assert(g.stops == 0); // Solo: kept.
+    w.pass(t += 16, true, false, true, none, gate, io);
+    assert(e->on() && !e->playing());
+    e->arm(g, t);
+    assert(g.stops == 1 && e->slow_stopped() == 1);
+    w.pass(t += 16, true, false, true, none, gate, io);
+    assert(io.tracing("slow motion: 1 global ones stopped so far (a friend linked)") == 1);
+    g.mem.put<uint8_t>(owner + kSlowActive, 1);
+    e->arm(g, t);
+    w.pass(t += 16, true, false, true, none, gate, io);
+    assert(e->slow_stopped() == 2 && io.tracing("slow motion: ") == 1); // Within kQuietMs: quiet.
+    w.pass(t += kQuietMs, true, false, true, none, gate, io);
+    assert(io.tracing("slow motion: 2 global ones") == 1);
+    w.pass(t += 16, false, false, true, none, gate, io); // The friend left: slow motion kept again.
+    assert(!e->on());
+    w.lobby(true); // A third or fourth player, or the pair in a solo area: not the pair, still linked.
+    w.pass(t += 16, false, false, true, none, gate, io);
+    assert(e->on() && !e->playing());
+    w.lobby(false);
+    w.pass(t += 16, false, false, true, none, gate, io);
+    assert(!e->on());
   }
   // photo_mode(): SB's logic stands still in photo mode with the free or the cutscene camera, not with the selfie's;
   // nothing before the manager is made.
@@ -7127,7 +7193,7 @@ int main() {
     assert(given().empty()); // Not asked.
     w.ask(sbo::parse_request("fight on 900"), gate, io);
     w.pass(t += 16, true, false, true, none, gate, io, false, sbo::Life::down);
-    assert(e->on() && given() == L{sbo::Life::down});
+    assert(e->playing() && given() == L{sbo::Life::down});
     w.pass(t += 16, true, false, true, none, gate, io, false, sbo::Life::down);
     assert(given().empty());
     w.pass(t = 1000, true, false, true, none, gate, io, false, sbo::Life::down);
@@ -7145,9 +7211,9 @@ int main() {
     w.pass(t += 16, true, false, true, none, gate, io, false, sbo::Life::alive);
     assert(given() == L{sbo::Life::alive});
     w.pass(t += 16, true, false, true, none, gate, io, true, sbo::Life::alive); // Photo mode: paused.
-    assert(!e->on() && given().empty());
+    assert(!e->playing() && given().empty());
     w.pass(t += 16, true, false, true, none, gate, io, false, sbo::Life::alive); // A new session.
-    assert(e->on() && given() == L{sbo::Life::alive});
+    assert(e->playing() && given() == L{sbo::Life::alive});
     assert(!has(io.lines(), "mate"));
     Message m;
     m.type = Type::mate, m.life = sbo::Life::down;
@@ -7176,17 +7242,17 @@ int main() {
     // The solo tools need the coop save; a hard gate (another build, sbo off) refuses on too.
     assert(ask("fight probe 900") == "shared fight off: " + why && ask("fight record") == "shared fight off: " + why);
     why = "sbo off";
-    assert(ask("fight on 900") == "shared fight off: sbo off" && !e->on());
+    assert(ask("fight on 900") == "shared fight off: sbo off" && !e->playing());
     why.clear();
     assert(ask("fight off") == "shared fight is not on" && w.status().empty());
     // On with no friend linked: it waits. Her link with a save loaded starts it as the guest, the gate asked first.
-    assert(ask("fight on 900") == "shared fight on: waiting for a linked friend" && !e->on());
+    assert(ask("fight on 900") == "shared fight on: waiting for a linked friend" && !e->playing());
     assert(w.status() == " fight=waiting" && ask("fight on 900") == "shared fight is already on (on)");
     assert(w.detail() == "fight=waiting mode=on spec=0 watch=- up=- upn=0 her_spec=- mem=0 why=no friend linked");
     asked = 0;
     // A same-place enemies' show line (game/pilot.h) from her is neither malformed nor the job's.
     w.pass(t, true, false, true, {"SBF36 show-stop 1 101 0 1 1000"}, gate, io);
-    assert(e->on() && asked == 1 && io.lines() == "SBF36 on\n" && io.said.back() == "shared fight on: as guest");
+    assert(e->playing() && asked == 1 && io.lines() == "SBF36 on\n" && io.said.back() == "shared fight on: as guest");
     assert(w.status() == " fight=on 0" && !io.saying("malformed") && mail.exchange(s) && !mail.receive(m));
     // Her lines, parsed: the good ones reach the job at its next hand-over; a malformed one is said once, her off with
     // its reason.
@@ -7276,22 +7342,22 @@ int main() {
     // Her link lost: paused, nothing sent (she is gone); a new session when she is back.
     io.said.clear();
     w.pass(t += 16, false, false, true, none, gate, io);
-    assert(!e->on() && io.lines().empty() && io.said.back() == "shared fight paused: no friend linked");
+    assert(!e->playing() && io.lines().empty() && io.said.back() == "shared fight paused: no friend linked");
     assert(w.status() == " fight=waiting");
     w.pass(t += 16, true, false, true, none, gate, io);
-    assert(e->on() && io.lines() == "SBF36 on\n");
+    assert(e->playing() && io.lines() == "SBF36 on\n");
     // Our player in photo mode: SB's logic stands still, so paused, and she hears why (her side stops sharing too); her
     // line not taken yet goes with the session. Asked meanwhile, it waits; a new session once it ends.
     const uint32_t before = e->session();
     w.pass(t += 16, true, false, true, {"SBF36 world 8"}, gate, io, true);
-    assert(!e->on() && io.lines() == "SBF36 off photo mode\n" && io.said.back() == "shared fight paused: photo mode");
+    assert(!e->playing() && io.lines() == "SBF36 off photo mode\n" && io.said.back() == "shared fight paused: photo mode");
     assert(w.detail() == "fight=waiting mode=on her=on spec=0 watch=- up=- upn=0 her_spec=- mem=1 why=photo mode" &&
            mail.exchange(s) && !mail.receive(m));
     assert(ask("fight off") == "shared fight off: sbo fight off" && io.lines() == "SBF36 off sbo fight off\n");
-    assert(ask("fight on 900") == "shared fight on: waiting for the end of photo mode" && !e->on());
+    assert(ask("fight on 900") == "shared fight on: waiting for the end of photo mode" && !e->playing());
     assert(io.lines() == "SBF36 off photo mode\n");
     w.pass(t += 16, true, false, true, none, gate, io);
-    assert(e->on() && e->session() == before + 1 && io.lines() == "SBF36 on\n");
+    assert(e->playing() && e->session() == before + 1 && io.lines() == "SBF36 on\n");
     assert(io.said.back() == "shared fight on: as guest");
     // A pause tag held while our job still takes turns (a load's, a refused pause) changes nothing: it takes her
     // lines.
@@ -7301,7 +7367,7 @@ int main() {
       assert(mail.exchange(s));
       w.pass(t += 16, true, false, true, {"SBF36 world 8"}, gate, io, false, sbo::Life::unknown, true);
     }
-    assert(e->on() && e->session() == held && io.lines().empty() && mail.exchange(s) && mail.receive(m));
+    assert(e->playing() && e->session() == held && io.lines().empty() && mail.exchange(s) && mail.receive(m));
     while (mail.receive(m))
       ;
     // A paused world (its menu, a movie): our job waits, so her lines would pile up past kMail and the newest,
@@ -7309,9 +7375,9 @@ int main() {
     // and 20 s of her dead and world lines reach no ring; a new session at the resume, so both sides start over from
     // our on.
     w.pass(t += kStallMs - 16, true, false, true, {"SBF36 world 8"}, gate, io, false, sbo::Life::unknown, true);
-    assert(e->on());
+    assert(e->playing());
     w.pass(t += 16, true, false, true, none, gate, io, false, sbo::Life::unknown, true);
-    assert(!e->on() && io.lines() == "SBF36 off world paused\n");
+    assert(!e->playing() && io.lines() == "SBF36 off world paused\n");
     assert(io.said.back() == "shared fight paused: world paused");
     for (const uint64_t end = t + 20000; t < end;)
       w.pass(t += 16, true, false, true, {"SBF36 dead 8 132", "SBF36 world 9"}, gate, io, false, sbo::Life::unknown,
@@ -7319,16 +7385,16 @@ int main() {
     assert(w.detail() == "fight=waiting mode=on her=on spec=0 watch=- up=- upn=0 her_spec=- mem=1 why=world paused" &&
            mail.exchange(s) && !mail.receive(m));
     assert(ask("fight off") == "shared fight off: sbo fight off");
-    assert(ask("fight on 900") == "shared fight on: waiting for the end of the game's pause" && !e->on());
+    assert(ask("fight on 900") == "shared fight on: waiting for the end of the game's pause" && !e->playing());
     io.lines();
     w.pass(t += 16, true, false, true, none, gate, io);
-    assert(e->on() && e->session() == held + 1 && io.lines() == "SBF36 on\n");
+    assert(e->playing() && e->session() == held + 1 && io.lines() == "SBF36 on\n");
     // A load (no save for a while), on a pass the gate is due: paused, not off; she hears why, and her line not taken
     // yet goes with the session.
     w.pass(t += 16, true, false, true, {"SBF36 world 9"}, gate, io);
     loaded = false;
     w.pass(t += kGateMs, true, false, false, none, gate, io);
-    assert(!e->on() && io.lines() == "SBF36 off no save loaded\n" &&
+    assert(!e->playing() && io.lines() == "SBF36 off no save loaded\n" &&
            io.said.back() == "shared fight paused: no save loaded");
     assert(mail.exchange(s) && !mail.receive(m));
     // The save loaded meanwhile is our own: on waits for a coop save, and she hears why. Back on a coop save, it
@@ -7336,41 +7402,41 @@ int main() {
     loaded = true;
     why = std::string(kNoCoopSave) + " (slot=main index=0 marker=4 saves=main)";
     w.pass(t += 16, true, false, true, none, gate, io);
-    assert(!e->on() && io.lines() == "SBF36 off not on a coop save\n" && w.status() == " fight=waiting");
+    assert(!e->playing() && io.lines() == "SBF36 off not on a coop save\n" && w.status() == " fight=waiting");
     assert(w.detail() == "fight=waiting mode=on her=on spec=0 watch=- up=- upn=0 her_spec=- mem=1 why=not on a "
                          "coop save");
     asked = 0;
     for (const uint64_t end = t + 1000; t < end;)
       w.pass(t += 16, true, false, true, none, gate, io);
-    assert(asked >= 3 && asked <= 4 && !e->on() && io.lines().empty());
+    assert(asked >= 3 && asked <= 4 && !e->playing() && io.lines().empty());
     why.clear();
-    for (const uint64_t end = t + 300; !e->on() && t < end;)
+    for (const uint64_t end = t + 300; !e->playing() && t < end;)
       w.pass(t += 16, true, false, true, none, gate, io);
-    assert(e->on() && io.lines() == "SBF36 on\n" && io.said.back() == "shared fight on: as guest");
+    assert(e->playing() && io.lines() == "SBF36 on\n" && io.said.back() == "shared fight on: as guest");
     // While on, the gate is asked every 250 ms, not at every pass; our own save pauses it; sbo off turns it off.
     asked = 0;
     for (const uint64_t end = t + 1000; t < end;)
       w.pass(t += 16, true, false, true, none, gate, io);
-    assert(asked >= 3 && asked <= 4 && e->on());
+    assert(asked >= 3 && asked <= 4 && e->playing());
     why = std::string(kNoCoopSave) + " (slot=main index=1 marker=none saves=main)";
-    for (const uint64_t end = t + 300; e->on() && t < end;)
+    for (const uint64_t end = t + 300; e->playing() && t < end;)
       w.pass(t += 16, true, false, true, none, gate, io);
-    assert(!e->on() && io.lines() == "SBF36 off not on a coop save\n" &&
+    assert(!e->playing() && io.lines() == "SBF36 off not on a coop save\n" &&
            io.said.back() == "shared fight paused: not on a coop save");
     why.clear();
-    for (const uint64_t end = t + 300; !e->on() && t < end;)
+    for (const uint64_t end = t + 300; !e->playing() && t < end;)
       w.pass(t += 16, true, false, true, none, gate, io);
-    assert(e->on() && io.lines() == "SBF36 on\n");
+    assert(e->playing() && io.lines() == "SBF36 on\n");
     why = "sbo off";
-    for (const uint64_t end = t + 300; e->on() && t < end;)
+    for (const uint64_t end = t + 300; e->playing() && t < end;)
       w.pass(t += 16, true, false, true, none, gate, io);
-    assert(!e->on() && io.lines() == "SBF36 off sbo off\n" && io.said.back() == "shared fight off: sbo off");
+    assert(!e->playing() && io.lines() == "SBF36 off sbo off\n" && io.said.back() == "shared fight off: sbo off");
     // The lobby changes hands: a new session on the other side.
     why.clear();
     assert(ask("fight on 900") == "shared fight on: as guest" && io.lines() == "SBF36 on\n");
     w.pass(t += 16, true, true, true, none, gate, io);
-    assert(e->on() && io.lines() == "SBF36 on\n" && io.said.back() == "shared fight on: as host");
-    assert(ask("fight off") == "shared fight off: sbo fight off" && !e->on());
+    assert(e->playing() && io.lines() == "SBF36 on\n" && io.said.back() == "shared fight on: as host");
+    assert(ask("fight off") == "shared fight off: sbo fight off" && !e->playing());
     assert(io.lines() == "SBF36 off sbo fight off\n");
     // The latch: said once, she hears it after what the job handed over before, its later lines go nowhere, and
     // nothing starts again this run.
@@ -7379,14 +7445,14 @@ int main() {
     mail.send(msg("SBF36 world 7"));
     assert(mail.exchange(s));
     w.pass(t += 16, true, true, true, none, gate, io);
-    assert(!e->on() && io.said.back() == "shared fight off: stopped for this run (fault)");
+    assert(!e->playing() && io.said.back() == "shared fight off: stopped for this run (fault)");
     assert(io.lines() == "SBF36 world 7\nSBF36 off stopped for this run (fault)\n" && w.status() == " fight=stopped");
     assert(ask("fight on 900") == "shared fight off: stopped for this run (fault)");
     io.said.clear();
     mail.send(msg("SBF36 world 8"));
     assert(mail.exchange(s));
     w.pass(t += 16, true, true, true, none, gate, io);
-    assert(io.said.empty() && io.lines().empty() && !e->on());
+    assert(io.said.empty() && io.lines().empty() && !e->playing());
   }
   { // The PvP test's mode (design 13.2): coop save and friend, never beside the shared fight, her pvp lines only.
     Desk io;
@@ -7401,14 +7467,14 @@ int main() {
     Message m;
     uint64_t t = 0;
     assert(ask("fight pvp off") == "the PvP test is not on");
-    assert(ask("fight pvp") == "shared fight pvp: waiting for a linked friend" && !e->on());
+    assert(ask("fight pvp") == "shared fight pvp: waiting for a linked friend" && !e->playing());
     // sbo pvp off ends a waiting test too (the reload's kill switch relies on it).
     assert(ask("fight pvp off") == "shared fight off: sbo pvp off");
     assert(ask("fight pvp off") == "the PvP test is not on");
-    assert(ask("fight pvp") == "shared fight pvp: waiting for a linked friend" && !e->on());
+    assert(ask("fight pvp") == "shared fight pvp: waiting for a linked friend" && !e->playing());
     assert(ask("fight on") == "shared fight refused: the PvP test is on; sbo pvp off first");
     w.pass(t, true, false, true, {}, gate, io, false, sbo::Life::unknown, false, kHer);
-    assert(e->on() && e->pvp() && io.lines() == "SBF36 on\n" &&
+    assert(e->playing() && e->pvp() && io.lines() == "SBF36 on\n" &&
            io.said.back() == "shared fight pvp: on with her (the PvP test)");
     assert(w.status() == " fight=pvp" && !w.sharing());
     // Her pvp, on and off lines reach the job, the pvp one with her SteamID; her shared-fight lines do not.
@@ -7438,20 +7504,20 @@ int main() {
     // A host change does not restart it; her link gone pauses it, back starts a new session.
     const uint32_t session = e->session();
     w.pass(t += 16, true, true, true, {}, gate, io, false, sbo::Life::unknown, false, kHer);
-    assert(e->session() == session && e->on());
+    assert(e->session() == session && e->playing());
     w.pass(t += 16, false, false, true, {}, gate, io);
-    assert(!e->on() &&
+    assert(!e->playing() &&
            w.detail() == "fight=waiting mode=pvp spec=0 watch=- up=- upn=0 her_spec=- mem=0 why=no friend linked");
     w.pass(t += 16, true, false, true, {}, gate, io, false, sbo::Life::unknown, false, kHer);
-    assert(e->on() && e->session() == session + 1);
-    assert(ask("fight pvp off") == "shared fight off: sbo pvp off" && !e->on() && !e->pvp());
+    assert(e->playing() && e->session() == session + 1);
+    assert(ask("fight pvp off") == "shared fight off: sbo pvp off" && !e->playing() && !e->pvp());
     // Not on a coop save: it waits, as sbo fight on does.
     why = std::string(kNoCoopSave) + " (slot=main index=0 marker=4 saves=main)";
     assert(ask("fight pvp").rfind("shared fight pvp: waiting for a coop save", 0) == 0);
     why.clear(); // Back on a coop save, it starts within 250 ms, nothing asked.
-    for (const uint64_t end = t + 300; !e->on() && t < end;)
+    for (const uint64_t end = t + 300; !e->playing() && t < end;)
       w.pass(t += 16, true, false, true, {}, gate, io, false, sbo::Life::unknown, false, kHer);
-    assert(e->on() && e->pvp());
+    assert(e->playing() && e->pvp());
     assert(ask("fight off") == "shared fight off: sbo fight off");
     // Shared enemies first: the PvP test is refused; in on mode her pvp lines are dropped.
     ask("fight on");
@@ -7830,9 +7896,9 @@ int main() {
       w.pass(t += 16, true, false, true, {"SBF36 on", "SBF36 off photo mode"}, gate, io);
     assert(io.said.size() == 32);
     // On with no list: taken (every Monster), and told while it waits.
-    assert(ask("fight on") == "shared fight on: as guest" && e->on() && io.lines() == "SBF36 on\n");
+    assert(ask("fight on") == "shared fight on: as guest" && e->playing() && io.lines() == "SBF36 on\n");
     w.pass(t += 16, true, false, true, none, gate, io, true);
-    assert(!e->on() && io.lines() == "SBF36 off photo mode\n");
+    assert(!e->playing() && io.lines() == "SBF36 off photo mode\n");
     assert(w.detail() == "fight=waiting mode=on her=waiting spec=0 watch=- up=- upn=0 her_spec=- mem=1 why=photo mode");
     // As the guest, our own scaling is not used: said once a run, before the start line.
     w.pass(t += 16, true, false, true, none, gate, io);
@@ -7965,11 +8031,11 @@ int main() {
     g.spawn(101, 5001, 0);
     g.state(101, 27, 1); // Immortal: the probe's line names the states it holds among those read.
     assert(ask("fight test hp -10") == "shared fight test refused: only while sbo fight probe runs");
-    assert(ask("fight probe 900") == "shared fight probe: waiting for a loaded save" && !e->on());
+    assert(ask("fight probe 900") == "shared fight probe: waiting for a loaded save" && !e->playing());
     assert(w.detail() == "fight=waiting mode=probe spec=0 watch=- up=- upn=0 her_spec=- mem=0 why=no save loaded" &&
            w.status() == " fight=waiting");
     w.pass(t, false, false, true, none, gate, io);
-    assert(e->on() && io.said.back() == "shared fight probe: read only, a census each second (sbo fight test once "
+    assert(e->playing() && io.said.back() == "shared fight probe: read only, a census each second (sbo fight test once "
                                         "fight writes=armed)");
     assert(ask("fight test hp -10") ==
            "shared fight test refused: writes not armed yet (the probe has not found our EVE)");
@@ -8007,7 +8073,7 @@ int main() {
     const size_t stats = io.tracing("fight stats: probe");
     assert(ask("fight status").rfind("shared fight status: fight=on mode=probe actors=2", 0) == 0);
     assert(io.tracing("fight stats: probe") == stats + 1);
-    assert(ask("fight off") == "shared fight off: sbo fight off" && !e->on());
+    assert(ask("fight off") == "shared fight off: sbo fight off" && !e->playing());
     assert(w.detail() == "fight=off why=sbo fight off" && w.status().empty());
     assert(ask("fight test kill") == "shared fight test refused: only while sbo fight probe runs");
     assert(ask("fight status") == "shared fight status: fight=off why=sbo fight off");
@@ -8121,7 +8187,7 @@ int main() {
       assert(said.rfind("shared fight off: sbo fight off; ", 0) == 0);
       assert(has(said, " lines written to sbo-fight-record.txt"));
       // The friend linked for a pass heard only that we do not share with her.
-      assert(io.has_file && io.lines() == "SBF36 off shared enemies off\n" && !e->on());
+      assert(io.has_file && io.lines() == "SBF36 off shared enemies off\n" && !e->playing());
       std::vector<Line> lines;
       assert(!parse_recording(io.file, lines) && lines[0].message.type == Type::world);
       assert(has(io.file, " SBF36 up 1 101 5001 0 900 1600\n") && has(io.file, " SBF36 up 1 102 5002 0 900 1600\n"));
@@ -8250,7 +8316,7 @@ int main() {
     assert(ask("fight replay 900") ==
            "shared fight replay refused: sbo-fight-record.txt fails its check (first line)");
     io.file = recording;
-    assert(ask("fight replay confirmed 900").rfind("shared fight replay: ", 0) == 0 && e->on() && w.replaying());
+    assert(ask("fight replay confirmed 900").rfind("shared fight replay: ", 0) == 0 && e->playing() && w.replaying());
     // A linked friend's dead line for the host's 102 once paired: it would kill 902 if it reached the guest.
     const std::vector<std::string> her = {"SBF36 dead 1 102"};
     for (const uint64_t from = t; t < from + 3500; t += 16) {
@@ -8378,13 +8444,13 @@ int main() {
     mail->send(msg("SBF36 hp 1 1 0 101:1600:100:200"));
     mail->send(msg("SBF36 on"));
     mail->send(msg("SBF36 world 1"));
-    for (uint32_t batch = 1; e->on() && batch < 1000; ++batch) {
+    for (uint32_t batch = 1; e->playing() && batch < 1000; ++batch) {
       for (size_t i = 0; i < kMail; ++i)
         mail->send(msg("SBF36 hp 1 " + std::to_string(batch) + " 0 101:1600:100:200"));
       assert(mail->exchange(s));
       w.pass(t += 16, false, false, true, none, gate, io);
     }
-    assert(!e->on() && io.said.back() == "shared fight off: the recording is full (4 MB or 20000 lines); 20000 lines "
+    assert(!e->playing() && io.said.back() == "shared fight off: the recording is full (4 MB or 20000 lines); 20000 lines "
                                          "written to sbo-fight-record.txt");
     std::vector<Line> lines;
     assert(!parse_recording(io.file, lines) && lines.size() == kMaxRecordLines && lines[0].message.type == Type::world);

@@ -113,16 +113,20 @@ that `FUN_142349d80(GWorld)` returns (UWorld `+0x1c0`, class-checked). It sets o
 (`+0x201c`) through WorldSettings vfunc `+0x6a0` and keeps the scale in `DAT_146d324a4`. It never writes FSBActor
 `+0x27c4`, the per-character scale `Engine::slow_motion` counts.
 
-`Engine::arm` runs `end_slow` each frame on the game thread, under `guarded_arm`'s SEH latch, after its off, latch,
-net-mode and pause returns and before the beat's return. With `no_slow` on (the worker sets it at each start for `on`
-and `pvp`, never for the solo tools) it reads GWorld (`DAT_146ffef08`). It returns when no world is loaded or the theater
+`Engine::arm` runs `end_slow` each frame on the game thread, under `guarded_arm`'s SEH latch, after its latch,
+net-mode and pause returns and before the beat's return. With no session (`set(false)`) and `no_slow` on, arm runs only
+the latch and pause checks and `end_slow`, and arms nothing. `Engine::on()` is true while either holds, so
+`glue/tick.cpp` calls `guarded_arm` each frame; `Engine::playing()` is the session alone, which `fight_pass` returns.
+The worker sets `no_slow` at each pass: on while the pair is linked (`linked`, `Link::partner()`) or any lobby member is
+past the handshake (`Worker::lobby`, from `peer_slots` of `glue/tick/worker.inc`, a third or fourth player and solo
+areas included). With `no_slow` on it reads GWorld (`DAT_146ffef08`). It returns when no world is loaded or the theater
 manager (`story::kManagerAt`) holds a current theater. Otherwise it asks `FUN_142349d80` for the owner. When owner
 `+0x47c` is set it calls `FUN_142202ea0(owner, 0, nullptr)`, the game's own stop: it clears `+0x47c` and calls
 `FUN_1423213e0(0, 1.0)`, which puts TimeDilation back to `DAT_146d324a0` (the developer scale `sbo slowmo` sets). The
 game's own menus stop it the same way when they open (`FUN_141d8fdd0`, `FUN_14263f1d0`, `FUN_141e234f0`). The stop is
 counted only when `+0x47c` reads 0 after the call: `FUN_142202ea0` does nothing when `FUN_143f6ef20` says 3.
 `tests/native/fight/enemies/engine_test.cpp` checks the stop, the solo case, no world, the theater, a refused stop, the
-pause, off and the latch.
+pause, off and the latch, the arm with no session, and the worker's pair and lobby rule.
 
 ## Enemies at the ghost
 
