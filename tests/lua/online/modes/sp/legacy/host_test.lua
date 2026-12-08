@@ -297,6 +297,9 @@ assert(table.concat(order,' ')=='a b b','loops ran as '..table.concat(order,' ')
 -- state); frame() lists each polled class's actors while SP's run is on and hands SP each one it has not seen. A class
 -- that is not polled is refused with a line. The first list of a run with no map load since the run was off only sets
 -- the seen list; after a map load every actor is new. A callback's error is logged and the others still run.
+-- These checks list at every frame (Host.POLL_S=0). k1 checks the wait between lists.
+local poll_s=Host.POLL_S
+Host.POLL_S=0
 local lists,listed={},{}
 local function actor(n) return {GetAddress=function() return n end,n=n} end
 local function seq(n)
@@ -375,6 +378,38 @@ lists['/Script/SB.SBCharacter']={named(20,'BP_Enemy_C_2')}
 polled.frame()
 polled.frame()
 assert(table.concat(got,' ')=='c20 c20','an address used again was not new once: '..table.concat(got,' '))
+Host.POLL_S=poll_s
+-- k1. A class listed by its class hash is listed again only after Host.POLL_S seconds of os.clock, or at once after a
+-- map load: a list every frame cost 6 ms and grew the Lua heap by about 1 MB a second in game.
+do
+    local t,hashed=200,0
+    local real=os.clock
+    os.clock=function() return t end
+    local paced=start((mods('RoguelikeMode : 0')),{actors=function(_,name)
+        if name=='SBCharacter' then hashed=hashed+1 end
+        return {},'class hash'
+    end})
+    local pc=paced.env
+    pc.rlRunOver=true
+    pc.rlLoadCount,pc.rlRunActive=1,true
+    paced.frame()
+    paced.frame()
+    t=t+Host.POLL_S/2
+    paced.frame()
+    assert(hashed==1,'listed '..hashed..' times in less than Host.POLL_S')
+    t=t+Host.POLL_S
+    paced.frame()
+    assert(hashed==2,'not listed again after Host.POLL_S: '..hashed)
+    pc.rlLoadCount=2
+    paced.frame()
+    assert(hashed==3,'not listed at once after a map load: '..hashed)
+    pc.rlRunActive=false
+    paced.frame()
+    pc.rlRunActive=true
+    paced.frame()
+    assert(hashed==4,'not listed at once when the run comes back on: '..hashed)
+    os.clock=real
+end
 -- A class core/unreal.lua listed by a walk (its class hash not proven) is listed again only after Host.WALK_S seconds of
 -- os.clock, or at once after a map load.
 local t,walks=100,0

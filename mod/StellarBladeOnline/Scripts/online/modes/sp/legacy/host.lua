@@ -73,6 +73,10 @@ local SLOW_MS=4
 -- core/unreal.lua lists by a walk of every object (25 to 80 ms) until its class hash is proven. A class listed by a walk
 -- is listed again only after this many seconds.
 Host.WALK_S=1
+-- A class listed by its class hash is listed again only after this many seconds, or at once after a map load. Measured
+-- in game (12-08) with a list every frame: the AIController list took 6 ms with 98 actors. Its garbage grew the Lua heap
+-- from 129 to 273 MB in 2.5 minutes, with 120-147 ms frames from the collector.
+Host.POLL_S=0.1
 -- A frame() over this many ms is logged with the time of each part and the Lua heap, at most once in SLOW_GAP_S seconds.
 Host.SLOW_FRAME_MS=100
 Host.SLOW_GAP_S=10
@@ -328,14 +332,16 @@ function Host.start(o)
         local load=env.rlLoadCount
         if env.rlRunActive~=true then
             idle_load=load
-            for _,w in ipairs(watched) do w.seen,w.walk_at=nil,nil end
+            for _,w in ipairs(watched) do w.seen,w.walk_at,w.listed_at=nil,nil,nil end
             return
         end
         for _,w in ipairs(watched) do
-            if not (w.walk_at and os.clock()<w.walk_at+Host.WALK_S and w.load==load) then
+            local wait=w.walk_at and Host.WALK_S or Host.POLL_S
+            if not (w.listed_at and os.clock()<w.listed_at+wait and w.load==load) then
                 local t0=os.clock()
                 local ok,list,route=pcall(actors_of,w.spec.class,w.spec.name)
                 w.walk_at=ok and route=='walk' and t0 or nil
+                w.listed_at=ok and t0 or nil
                 if not ok then
                     if slow_said~=load then slow_said=load o.log('legacy: '..w.spec.name..' unlisted: '..tostring(list)) end
                 elseif list then
