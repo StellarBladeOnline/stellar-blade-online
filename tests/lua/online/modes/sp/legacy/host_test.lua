@@ -403,6 +403,35 @@ os.clock=real_clock
 local arrived=function() return true end
 local with_arrival=start((mods('RoguelikeMode : 0')),{arrived=arrived})
 assert(with_arrival.env.RL_SBO_ARRIVED==arrived,'RL_SBO_ARRIVED is not o.arrived')
+-- k2. The time of the key reads and the polls goes to SP's PERF line (rlLuaBy). A frame() over Host.SLOW_FRAME_MS is
+-- logged with each part's time and the Lua heap, at most once in Host.SLOW_GAP_S seconds.
+t=500
+os.clock=function() return t end
+local timed,timed_logs=start((mods('RoguelikeMode : 0')),{actors=function() t=t+0.002 return {} end})
+local te=timed.env
+te.rlRunOver=true
+te.rlLoadCount,te.rlRunActive=1,true
+te.rlLuaBy={}
+timed.frame()
+assert((te.rlLuaBy['host poll'] or 0)>=0.002,'the poll time is not in rlLuaBy: '..tostring(te.rlLuaBy['host poll']))
+assert(te.rlLuaBy['host keys']~=nil,'the key time is not in rlLuaBy')
+local function slow_lines()
+    local n=0
+    for _,l in ipairs(timed_logs) do if l:find('legacy: slow frame',1,true) then n=n+1 end end
+    return n
+end
+assert(slow_lines()==0,'a fast frame logged as slow')
+te.LoopInGameThreadAfterFrames(1,function() t=t+Host.SLOW_FRAME_MS/1000 end)
+timed.frame()
+assert(slow_lines()==1,'a slow frame not logged: '..table.concat(timed_logs,' | '))
+assert(timed_logs[#timed_logs]:find("SP's loop 100",1,true) and timed_logs[#timed_logs]:find('Lua heap',1,true),
+    timed_logs[#timed_logs])
+timed.frame()
+assert(slow_lines()==1,'a second slow frame logged within Host.SLOW_GAP_S')
+t=t+Host.SLOW_GAP_S
+timed.frame()
+assert(slow_lines()==2,'a slow frame after Host.SLOW_GAP_S not logged')
+os.clock=real_clock
 
 -- l. SP's zone events pass RL_ZONE.allowed before the one guarded call (matchmaking_scan_test): kind 2 on 88 of the
 -- effect rows SP's scripts name and the game's heal row, 13 on SP's refill and LP rows, 32 on an arena's finish row, 22

@@ -73,6 +73,9 @@ local SLOW_MS=4
 -- core/unreal.lua lists by a walk of every object (25 to 80 ms) until its class hash is proven. A class listed by a walk
 -- is listed again only after this many seconds.
 Host.WALK_S=1
+-- A frame() over this many ms is logged with the time of each part and the Lua heap, at most once in SLOW_GAP_S seconds.
+Host.SLOW_FRAME_MS=100
+Host.SLOW_GAP_S=10
 
 -- The actors of class path (short name) in the player's world and the route core/unreal.lua took ('class hash' or
 -- 'walk'); nil while there is no player.
@@ -82,20 +85,24 @@ local function actors(path,name)
     if not ctx then return nil end
     return U.actors_of(U.find(path),name,ctx)
 end
--- An object's address and name. A new object can get the address of one destroyed since the last poll. Its name differs
--- (UE numbers each new name). A plain table in tests without GetAddress is its own key.
+-- An object's address and name (true when it has none). A new object can get the address of one destroyed since the
+-- last poll. Its name differs (UE numbers each new name). A plain table in tests without GetAddress is its own key.
+-- The poll runs each frame over every listed actor: no closure and no joined string is made per actor.
+local function address(obj) return obj:GetAddress() end
+local function fname(obj) return obj:GetFName():ToString() end
 local function key_of(obj)
-    local ok,a=pcall(function() return obj:GetAddress() end)
-    if not ok then return obj end
-    local named,n=pcall(function() return obj:GetFName():ToString() end)
-    return named and (tostring(a)..' '..tostring(n)) or a
+    local ok,a=pcall(address,obj)
+    if not ok then return obj,true end
+    local named,n=pcall(fname,obj)
+    return a,named and n or true
 end
 -- The object at field of actor while valid, else nil.
+local function live_field(actor,field)
+    local v=actor[field]
+    return v~=nil and v:IsValid() and v or nil
+end
 local function field_of(actor,field)
-    local ok,obj=pcall(function()
-        local v=actor[field]
-        return v~=nil and v:IsValid() and v or nil
-    end)
+    local ok,obj=pcall(live_field,actor,field)
     return ok and obj or nil
 end
 
@@ -334,9 +341,9 @@ function Host.start(o)
                         local obj=a
                         if w.spec.field then obj=field_of(a,w.spec.field) end
                         if obj~=nil then
-                            local k=key_of(obj)
-                            now[k]=true
-                            if not quiet and (all or not w.seen[k]) then
+                            local k,n=key_of(obj)
+                            now[k]=n
+                            if not quiet and (all or w.seen[k]~=n) then
                                 local fine,e=pcall(w.cb,obj)
                                 if not fine then o.log('legacy: SP\'s new '..w.spec.name..' callback: '..tostring(e)) end
                             end
@@ -387,16 +394,33 @@ function Host.start(o)
             b.down=now
         end
     end
+    -- SP's PERF line (main.lua's rlLuaBy) gets the time of the key reads and the polls, which run outside SP's own blocks.
+    local function count(label,dt)
+        local by=rawget(env,'rlLuaBy')
+        if type(by)=='table' then by[label]=(by[label] or 0)+dt end
+    end
+    local slow_at -- os.clock() of the last slow frame logged.
     legacy.frame=function()
         if off() then return end
+        local t0=os.clock()
         keys()
+        local t1=os.clock()
         poll()
+        local t2=os.clock()
         -- In the order they were added, as in UE4SS. A loop added during the pass first runs at the next frame().
         local stop={}
         for i=1,#loops do
             if loops[i]()==true then stop[#stop+1]=i end
         end
         for j=#stop,1,-1 do table.remove(loops,stop[j]) end
+        local t3=os.clock()
+        count('host keys',t1-t0)
+        count('host poll',t2-t1)
+        if (t3-t0)*1000>=Host.SLOW_FRAME_MS and not (slow_at and t3-slow_at<Host.SLOW_GAP_S) then
+            slow_at=t3
+            o.log(string.format("legacy: slow frame %.0f ms (keys %.0f, poll %.0f, SP's loop %.0f), Lua heap %.0f MB",
+                (t3-t0)*1000,(t1-t0)*1000,(t2-t1)*1000,(t3-t2)*1000,collectgarbage('count')/1024))
+        end
     end
     -- A raise stops the load there: what SP registered before it stays, behind the guard, as with SP on its own.
     local ok,e=pcall(copy,'main')
