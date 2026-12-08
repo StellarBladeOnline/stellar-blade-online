@@ -5,6 +5,8 @@
 -- with a friend linked, the pause menu pauses only this game while the friend plays on, so Eve can't be hurt
 -- (bCanBeDamaged false) while it is open and for 2 s after it closes. Solo pauses write nothing. A boss entrance
 -- shield in the grace keeps her unhurtable until its own end. A run that ends in the pause menu puts damage back.
+-- sbo off stops SP's timers: host.lua's halt() ends every shield on (pause, boss entrance), writes nothing with none on
+-- and a shield end still pending does nothing once SP runs again.
 -- Fake clock and fake UE4SS functions; SP's timer queue runs from the host's frame().
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local say=print
@@ -61,7 +63,8 @@ ModifierKey=setmetatable({},{__index=function(_,k) return k end})
 print=function(...) lines[#lines+1]=table.concat({...},' ') end
 
 local Host=require('online.modes.sp.legacy.host')
-local legacy=Host.start({folder=mods(),off=function() return false end,log=function() end,
+local off=false
+local legacy=Host.start({folder=mods(),off=function() return off end,log=function() end,
     arrived=function() return true end,actors=function() return nil end})
 assert(legacy.loaded==true,tostring(legacy.why))
 local env=legacy.env
@@ -111,6 +114,32 @@ paused=true; run(1)
 assert(pawn.bCanBeDamaged==false)
 env.rlRunActive=false; run(1)
 assert(pawn.bCanBeDamaged==true,'the run ended in the pause menu with Eve unhurtable')
+
+-- e. sbo off with the pause menu open: SP's frame() does nothing, so the grace never ends. halt() ends the shield.
+begin()
+paused=true; run(1)
+assert(pawn.bCanBeDamaged==false)
+off=true; paused=false; run(5)
+assert(pawn.bCanBeDamaged==false,'test setup: SP ran while off')
+assert(legacy.halt('sbo off')==true,'halt ended no shield')
+assert(pawn.bCanBeDamaged==true,'sbo off left Eve unhurtable')
+writes=0
+assert(not legacy.halt('sbo off'),'halt with no shield on')
+assert(writes==0,'halt with no shield on wrote bCanBeDamaged')
+off=false; run(1)
+
+-- f. sbo off inside a boss entrance shield: halt() ends it, its pending end changes nothing after sbo on.
+begin()
+env.rlBossEntranceShield({IsValid=function() return true end,GetAddress=function() return 6 end,
+    GetClass=function() return {GetFName=function() return name end} end})
+run(1)
+assert(pawn.bCanBeDamaged==false)
+off=true; run(8)
+legacy.halt('sbo off')
+assert(pawn.bCanBeDamaged==true,'sbo off left the boss entrance shield on')
+off=false; writes=0; run(8)
+assert(writes==0,'a shield end still pending wrote bCanBeDamaged after sbo on')
+env.rlRunActive=false; run(1)
 
 os.clock=real_clock
 say('online.modes.sp.legacy.pause_shield_test ok')

@@ -5458,6 +5458,7 @@ function rlArenaLoadIn(lc)
         -- again just after the damage shield comes off, for a landing that hurt late)
         safe("load-in heal", function() runZoneEvent(HEAL_EVENT[1], HEAL_EVENT[2]) end)
         ExecuteWithDelay(3800, function() ExecuteInGameThread(function()
+            rlLoadInShield = false
             if rlPauseShield then return end   -- the pause shield puts damage back itself
             pcall(function() local p1 = getPawn(); if valid(p1) then p1.bCanBeDamaged = true end end)
         end) end)
@@ -5487,7 +5488,7 @@ function rlArenaLoadIn(lc)
             local p = getPawn()
             local l = p and try(function() return p:K2_GetActorLocation() end)
             if not l then ExecuteWithDelay(250, tick); return end
-            if not shielded then shielded = true; pcall(function() p.bCanBeDamaged = false end)
+            if not shielded then shielded = true; rlLoadInShield = true; pcall(function() p.bCanBeDamaged = false end)
                 if A.recon then log(string.format("RECON start: Eve placed by the stage at X=%.0f Y=%.0f Z=%.0f", l.X, l.Y, l.Z)) end end
             local S = A.start
             if not S then
@@ -12191,10 +12192,12 @@ function rlBossEntranceShield(b)
     rlShieldGen = (rlShieldGen or 0) + 1
     local g = rlShieldGen
     if not rlGamePausedNow then rlPauseShield = false end   -- in the pause grace: this shield's end puts damage back
+    rlEntranceShield = true
     pcall(function() p.bCanBeDamaged = false end)
     log(string.format("BOSS ENTRANCE SHIELD: Eve can't be hurt for %d s (%s)", RL_ENTRANCE_SHIELD_S, (className(b) or "?"):gsub("_Blueprint_C$", "")))
     ExecuteWithDelay(RL_ENTRANCE_SHIELD_S * 1000, function() ExecuteInGameThread(function()
         if g ~= rlShieldGen then return end
+        rlEntranceShield = false
         if rlBPShield then return end   -- (lua437) the phase test keeps Eve unhurtable
         if rlPauseShield then return end   -- the pause shield puts damage back itself
         pcall(function() local p1 = getPawn(); if valid(p1) then p1.bCanBeDamaged = true end end)
@@ -12228,6 +12231,22 @@ function rlPauseShieldOff()
         if g ~= rlShieldGen or rlGamePausedNow then return end   -- a newer shield or pause owns the flag now
         rlPauseShieldClear(RL_PAUSE_GRACE_S .. " s after the pause menu closed")
     end) end)
+end
+-- (sp-coop-fixes) sbo off or SP off: SP's timers stop (host.lua's frame() returns at once), so a shield's own end never
+-- comes. host.lua's halt() calls this from SP's 250 ms relay tick while off. Every shield SP has on ends here and damage
+-- comes back, as at each shield's own end. With no shield on it writes nothing.
+function rlShieldsOff(why)
+    if not (rlPauseShield or rlEntranceShield or rlLoadInShield or rlBPShield) then return false end
+    local on = {}
+    if rlPauseShield then on[#on + 1] = "pause" end
+    if rlEntranceShield then on[#on + 1] = "boss entrance" end
+    if rlLoadInShield then on[#on + 1] = "load-in" end
+    if rlBPShield then on[#on + 1] = "phase test" end
+    rlShieldGen = (rlShieldGen or 0) + 1   -- a pending shield end does nothing once SP runs again
+    rlPauseShield, rlEntranceShield, rlLoadInShield, rlBPShield = false, false, false, false
+    pcall(function() local p = getPawn(); if valid(p) then p.bCanBeDamaged = true end end)
+    log("SHIELDS OFF (" .. tostring(why) .. "): " .. table.concat(on, ", ") .. " shield ended, Eve can be hurt again")
+    return true
 end
 
 -- (lua438) BOSS PHASE RETURN: bring a phase-changing boss back once its sequence is over (it starts falling far outside the arena)

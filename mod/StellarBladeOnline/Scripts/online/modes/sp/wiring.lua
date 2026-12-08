@@ -270,6 +270,11 @@ M.sp.tick=function()
     end
     -- sbo off: SP's menu stops here, as main/frame.lua no longer runs M.sp_frame then.
     if M.off==true then pcall(menu.stop) end
+    -- sbo off: SP's damage shields end here, as SP's own timers no longer run then.
+    if M.off==true and legacy and legacy.halt then
+        local fine,why=pcall(legacy.halt,'sbo off')
+        if not fine then log('sp shields: '..tostring(why)) end
+    end
     if not ok then error(e,0) end
 end
 -- SP's own scripts, after the clerk: their hooks and timers stop at sbo off or with this module off.

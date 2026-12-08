@@ -422,6 +422,12 @@ function Host.start(o)
                 (t3-t0)*1000,(t1-t0)*1000,(t2-t1)*1000,(t3-t2)*1000,collectgarbage('count')/1024))
         end
     end
+    -- While off SP's timers stop, so a damage shield SP has on would never end: the relay's tick calls halt(why) while
+    -- off and SP's rlShieldsOff ends every shield on (it writes nothing when none is). Outside the guard: it runs while off.
+    legacy.halt=function(why)
+        local f=rawget(env,'rlShieldsOff')
+        if type(f)=='function' then return f(why) end
+    end
     -- A raise stops the load there: what SP registered before it stays, behind the guard, as with SP on its own.
     local ok,e=pcall(copy,'main')
     if not ok then
