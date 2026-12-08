@@ -185,6 +185,23 @@ assert(env.fxAt==child.at,'the shimmer goes off where the body was placed')
 assert(child.hidden==true and env.rlHideHas(child) and #timers==1 and timers[1].ms==320,'the reveal waits for the shimmer')
 timers[1].cb()
 assert(child.hidden==false and not env.rlHideHas(child),'the child is shown inside the shimmer')
+-- 10b. at most 3 shimmers a request; RL_FLAGS.nowarpfx turns them off; a child seen less than 20 s ago is shown at once
+local nfx=0
+env.hz={warpFx=function() nfx=nfx+1 return true end}
+env.TA={childSeen={},pending={{loc={X=0,Y=0,Z=0},untilT=now+8,need=6,place=6}}}
+for _=1,6 do local c=body{} c.K2_TeleportTo=function() return true end env.rlTierSplitChild(c) end
+assert(nfx==3,'shimmers for 6 children of one request: '..nfx)
+env.TA={childSeen={},pending={{loc={X=0,Y=0,Z=0},untilT=now+8,need=1,place=1}}}
+env.RL_FLAGS={nowarpfx=true}
+local c2=body{} c2.K2_TeleportTo=function() return true end
+env.rlTierSplitChild(c2)
+assert(nfx==3,'a shimmer with nowarpfx set')
+env.RL_FLAGS=nil
+local c3=body{} c3.K2_TeleportTo=function() return true end
+env.rlHideHold(c3,'split child')
+env.TA.childSeen[c3:GetAddress()]=now
+env.rlTierSplitChild(c3)
+assert(c3.hidden==false and not env.rlHideHas(c3),'a child seen again is shown at once, not after the timeout')
 
 -- 11. the wiring in main.lua
 local topup=fn('rlWaveTopUp')
@@ -202,5 +219,9 @@ local spread=s:sub(sp,spEnd)
 assert(spread:find('rlHideHold(m, "gate")',1,true) and spread:find('rlHidePlaced(m, due)',1,true)
     and spread:find('rlHideReveal(mm, "gate")',1,true),'spread holds, places and reveals through the registry')
 assert(not spread:find('SetActorHiddenInGame',1,true),'spread hides and shows only through the registry')
-assert(s:find('rlPollFastUntil = os.clock() + RL_POLL_FAST_S',1,true),'a spawn request opens host.lua\'s fast poll')
+-- host.lua keeps Host.POLL_S for every class: no every-frame window after a spawn request (25-119 ms GC hitches)
+assert(not s:find('rlPollFastUntil',1,true),'main.lua opens an every-frame poll window')
+local hf=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/host.lua','r'))
+local hs=hf:read('a') hf:close()
+assert(not hs:find('rlPollFastUntil',1,true) and not hs:find('Host.FAST',1,true),'host.lua lists a class every frame after a spawn')
 print('spawn_hide_test ok')

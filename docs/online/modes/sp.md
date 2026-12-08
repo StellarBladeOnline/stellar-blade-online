@@ -510,16 +510,18 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
 - `tools/install.py --uninstall` keeps `Mods\StellarBladeOnline\SurvivalProtocol`, the player's SP progress, and
   says so.
 - SP's timers run from `main/frame.lua` through the `sp_frame` export, once a frame.
-- SP's new-object watches (SBCharacter, AIController, LevelSequenceActor) are listed every frame while SP's run is on.
+- SP's new-object watches (SBCharacter, AIController, LevelSequenceActor) are listed while SP's run is on, each class at
+  most every `Host.POLL_S` (0.1 s) on its own phase. All classes are listed at once after a map load and when the run
+  comes on.
   An actor is keyed by its address. Its name is read only when its address was not in the last list, after a map
   load and for a list made by a walk of every object. An actor that keeps its address between two lists (a pooled
   body) is not new. A new actor at a destroyed one's address is new: the destroyed actor leaves the list before its
-  memory is used again. Each watch keeps two tables and swaps them, so no table is made a frame. All three classes
-  stay every frame: pooled bodies show only through a new AIController, and SP speeds up an intro cutscene one tick
-  after its sequence player is built.
-- For 1 s after SP sends a spawn row or a wave phase (`RL_POLL_FAST_S`, `rlPollFastUntil`), SBCharacter and
-  AIController are listed every frame (`Host.FAST`). The spawn hide (see Arrivals) then sees a new enemy one frame
-  after it exists. After the window each class goes back to its own phase.
+  memory is used again. Each watch keeps two tables and swaps them, so no table is made a frame. Pooled bodies show
+  only through a new AIController. SP speeds up an intro cutscene at most `Host.POLL_S` after its sequence player is
+  built.
+- No class is listed every frame, also not after a spawn request: listing SBCharacter and AIController every frame
+  held frames for 25-119 ms in GC steps. The game spawns SP's enemies from a zone event, which hands SP no reference.
+  So the spawn hide (see Arrivals) sees a new enemy up to `Host.POLL_S` after it exists.
 - SP's PERF line counts the host's own work as `host keys` (SP's key binds read) and `host poll` (SP's new-object
   watches listed). A host frame of 100 ms or more logs `legacy: slow frame` with the time of the keys, the poll and
   SP's loop and the Lua heap before and after that frame. That line comes at most once in 10 s. The next frame logs
@@ -611,7 +613,7 @@ The game builds every SP enemy on the arena's one spawn point. SP hides each ene
 and shows it only once it stands at its gate or ring point, inside the arrival puff (`RL_HIDE` in `main.lua`):
 
 - First sight is the SBCharacter notice (a new body) or the AIController notice (a pooled body handed out again gets a
-  new controller, not a new body). The hide runs in the notice itself on the game thread. Only an enemy on the spawn
+  new controller, not a new body). It comes up to 0.1 s after the body exists (see the host's poll above). The hide runs in the notice itself on the game thread. Only an enemy on the spawn
   point during a run is hidden. Eve, a boss (it keeps its own entrance), a body in the game's pool, a body counted in a
   wave and not pooled since, a raid and the bench word `nogates` are left alone. A pooled body that becomes a split
   child is held hidden through the 600 ms wait before it is moved.
@@ -620,9 +622,12 @@ and shows it only once it stands at its gate or ring point, inside the arrival p
 - Gates: `spread()` moves each body while hidden. The first gate is one outside the camera's forward cone when there is
   one (`PlayerCameraManager`). The bodies are shown off-camera spots first, 0.2 s apart at most and all within 0.5 s to
   1.1 s. A second reveal at 1.5 s stays as the safety it was.
+- A pooled body picked as a split child less than 20 s after its last time as one is not placed again. It is shown at
+  once where it stands, not after the 3 s timeout.
 - Split rows (wave 1's adds, the extras, the floor and the zombie swap): the shimmer (`hz.warpFx`) goes off when
-  `rlTierSplitChild` places the body, no longer at the request. The body shows 0.32 s later, each reveal at least 0.2 s
-  after the last one (`rlHideSlot`). The places stay the seeded ones, so host and guest still put them alike. Only the
+  `rlTierSplitChild` places the body, no longer at the request. At most 3 shimmers go off a request, as at the request
+  before. Bench words `noarrivalfx` and `nowarpfx` turn them off. The body shows 0.32 s later, each reveal at least
+  0.2 s after the last one (`rlHideSlot`). The places stay the seeded ones, so host and guest still put them alike. Only the
   order and the delay are each game's own.
 - The wave-1 starter is hidden from the zone load. It stays hidden until wave 1 is counted. It then appears at its
   gate with the adds. Spawn calibration (`rlSpawnCalibrate`) still takes a starter the spawn hide holds.
