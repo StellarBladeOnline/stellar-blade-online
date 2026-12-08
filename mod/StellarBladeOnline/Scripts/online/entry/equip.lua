@@ -2,18 +2,20 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Her outfit in Online goes to the SBO server (her decision Q13 b of 2026-12-08): the relay shows other players the
--- outfit the server holds for the played character, never the one the game sends. Each part EVE wears (the realm
--- sender's realm_outfit line: suit, hair, earrings, face accessory) that differs from the server's goes there with
--- PUT /v1/me/equipped {character, slot, item}, one call at a time through online.entry's API client. The slots are
+-- outfit the server holds for the played character, never the one the game sends. At each Online entry her whole
+-- outfit goes once (her decision of 2026-12-08: nobody shows an empty outfit), every slot, also the pieces the server
+-- already holds. Then each part EVE wears (the realm sender's realm_outfit line: suit, hair, earrings, face accessory)
+-- that differs from the server's goes there. Each goes with PUT /v1/me/equipped {character, slot, item}, one call at
+-- a time through online.entry's API client. The slots are
 -- the words SBO-Server's relay reads (its OUTFIT_SLOTS): suit, hair, ear and face; the shell (online/entry/shell.lua)
 -- turns them into SB's equip types 5, 8, 10 and 11 at the next load. The server's answer decides: a 200 is what others see; a 409 not_held or a 400
 -- unknown_item keeps the server's item for others (a notice says so once per piece), the piece is not sent again until
 -- EVE wears another one; no answer, a 429, a 503 or a 5xx sends it again after AGAIN s. The next load dresses EVE from
 -- the server's items (the shell). Solo and Coop send nothing: only while online(), a played character is known and
 -- this Play's server map came. The realm_outfit line the native part held at that moment is the EVE of before this
--- Play's load (a previous Online session or Coop): only a line with a newer gen is hers.
--- shortcut: a new Play whose EVE wears the very outfit of the line before it publishes no newer gen, so nothing goes
--- until she changes a piece; have the native watch publish once after each realm on if a game test shows that case.
+-- Play's load (a previous Online session or Coop): only a line with a newer gen is hers. The entry's realm on makes the
+-- native watch publish a newer gen once her outfit was read again (online/mmo/acts/outfit.h's again()), also when it
+-- equals the older line.
 -- shortcut: EVE keeps a refused piece on her own screen until the next load; put the server's item back on her with
 -- SB's own actor equip request (its arguments: her actor GUID, the equip type, an item instance of her bucket) once an
 -- in-game probe shows how to pass her bucket's item instance.
@@ -50,6 +52,8 @@ function Equip.new(o)
     local floor=0       -- The gen of the realm_outfit line when that map came: that line and older are not hers.
     local server={}     -- slot -> item, as the server holds it.
     local refused={}    -- slot -> the row the server refused, '-' for none (not sent again while she wears it).
+    local whole={}      -- slot -> true until this Play's whole outfit sent it (a 200 or a refusal).
+    local whole_said=false -- This Play's whole outfit was logged.
     local wait={}       -- slot -> the clock before which it is not sent again.
     local calling=false
     local said={}       -- Items whose refusal was told once.
@@ -60,7 +64,7 @@ function Equip.new(o)
         for _,s in ipairs(Equip.SLOTS) do
             local row=worn[s.part]
             local want=item_of(row)
-            if want~=server[s.slot] and refused[s.slot]~=row and t>=(wait[s.slot] or 0) then
+            if (whole[s.slot] or want~=server[s.slot]) and refused[s.slot]~=row and t>=(wait[s.slot] or 0) then
                 refused[s.slot]=nil
                 return s.slot,want
             end
@@ -74,10 +78,10 @@ function Equip.new(o)
             local word=type(v)=='table' and type(v.error)=='string' and v.error or nil
             if known~=mine then return end -- Another Play since: its map came with it.
             if status==200 then
-                server[slot]=want
+                server[slot],whole[slot]=want,nil
                 o.log('entry: equip: '..slot..' '..(want or 'none')..' taken by the SBO server')
             elseif (status==409 and word=='not_held') or (status==400 and word=='unknown_item') then
-                refused[slot]=want or '-'
+                refused[slot],whole[slot]=want or '-',nil
                 o.log('entry: equip: the SBO server refused '..slot..' '..tostring(want)..' ('..word
                     ..'): other players see '..(server[slot] or 'none'))
                 if want and not said[want] then
@@ -99,7 +103,8 @@ function Equip.new(o)
         last=t
         local map=o.known()
         if map~=known then -- A new Play: the server's map of its character, or nil until its GET answers.
-            known,server,refused,wait=map,{},{},{}
+            known,server,refused,wait,whole,whole_said=map,{},{},{},{},false
+            for _,s in ipairs(map and Equip.SLOTS or {}) do whole[s.slot]=true end
             for slot,item in pairs(map or {}) do
                 if type(slot)=='string' and type(item)=='string' then server[slot]=item end
             end
@@ -111,6 +116,10 @@ function Equip.new(o)
         if not id or not known or calling or not a or a.busy() or not o.ready() then return end
         local worn,gen=Equip.worn(o.status())
         if not worn or gen<=floor then return end
+        if not whole_said and next(whole) then
+            whole_said=true
+            o.log('entry: equip: her whole outfit goes to the SBO server (Online entry, gen '..gen..')')
+        end
         local slot,want=next_piece(worn,t)
         if slot then send(id,slot,want) end
     end
