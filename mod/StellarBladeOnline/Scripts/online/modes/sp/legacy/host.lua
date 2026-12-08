@@ -81,6 +81,10 @@ Host.WALK_S=1
 -- ms. shortcut: SP sees a new actor up to POLL_S later than UE4SS's NotifyOnNewObject would call it; lower POLL_S if a
 -- spawn shows the delay.
 Host.POLL_S=0.1
+-- SP's bound keys are read at most once in this many seconds (30 a second): SP binds about 30 keys, each one a UE4SS
+-- call, 1.8 s of key reads in wave 1 of the 07:20 run when they were read every frame. A key press lasts 50 ms or more.
+-- shortcut: a tap shorter than KEY_S can be missed; lower KEY_S if a player reports one.
+Host.KEY_S=1/30
 -- A frame() over this many ms is logged with the time of each part and the Lua heap before and after it, at most once
 -- in SLOW_GAP_S seconds. The next frame() logs the heap again: a drop of tens of MB there shows a GC cycle.
 Host.SLOW_FRAME_MS=100
@@ -414,8 +418,13 @@ function Host.start(o)
         end
         return h
     end
+    local keys_due -- os.clock() of the next key read; its phase is kept.
     local function keys()
         if #bound==0 then return end
+        local now=os.clock()
+        if keys_due and now<keys_due then return end
+        if not keys_due or Host.KEY_S<=0 then keys_due=now+Host.KEY_S
+        else repeat keys_due=keys_due+Host.KEY_S until keys_due>now end
         local ok,c=pcall(controller)
         local fine,v=false,false
         if ok and c~=nil then fine,v=pcall(is_valid,c) end
