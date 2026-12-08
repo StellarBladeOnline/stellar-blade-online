@@ -2880,8 +2880,9 @@ function rlExtraCount(w, n, size)
     if w == 10 or w == 20 then return 0 end
     return math.max(0, (n or 1) - 1) * math.ceil((size or 0) / 2)
 end
--- (sp-coop-fixes) wave 1 is the arena's starter and RL_WAVE1_SIZE - 1 seeded adds
-RL_WAVE1_SIZE, RL_EXTRAS_WAIT_TRIES = 3, 10
+-- (sp-coop-fixes) wave 1 is the arena's starter and RL_WAVE1_SIZE - 1 seeded adds. RL_ARENA_MAX: a wave with its extras
+-- never holds more bodies than this (4 players on a 7-enemy wave would bring 12 extras).
+RL_WAVE1_SIZE, RL_ARENA_MAX, RL_EXTRAS_WAIT_TRIES = 3, 12, 10
 -- the size the extras are computed on: wave 1 is RL_WAVE1_SIZE in both games. Later waves: the host's own count; a linked
 -- guest takes the host's number for that wave from his line (partner.xw / xs), nil while it has not come. own: the guest
 -- waited RL_EXTRAS_WAIT_TRIES times, she uses her own count. rlWaveCarryN: wave 1's survivors that joined wave 2.
@@ -2935,6 +2936,10 @@ function rlWaveExtras(w, own)
     if n == 1 and rlSboRun and rlCoop and rlCoop.status and not (rlCoop.linked and rlCoop.linked()) then n = math.max(1, math.min(4, tonumber(rlCoop.status.members) or 1)) end
     local adds = (w == 1) and (RL_WAVE1_SIZE - 1) or 0
     local k = rlExtraCount(w, n, size)
+    if size + k > RL_ARENA_MAX then
+        log(string.format("WAVE EXTRAS wave %d: %d extras capped to %d (wave size %d, at most %d bodies)", w, k, math.max(0, RL_ARENA_MAX - size), size, RL_ARENA_MAX))
+        k = math.max(0, RL_ARENA_MAX - size)
+    end
     rlExtraWave = key
     if rlCoop and rlCoop.role and rlCoop.role() == "host" then rlCoop.xs = string.format("%d:%d", w, size) end   -- the guest's size
     if adds + k <= 0 then return 0 end
