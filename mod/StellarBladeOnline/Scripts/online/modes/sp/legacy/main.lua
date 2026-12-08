@@ -3711,6 +3711,17 @@ function rlHideSlot(minS)
     RL_HIDE.nextAt = at + RL_HIDE.STEP_S
     return at - now
 end
+-- a held body back in the game's pool: its pool flag (bCharacterHiddenInGame) set and no live AI controller (the game
+-- hands a pooled body out again with a new controller). Read here, not through rlHid: rlHid reads every body the spawn
+-- hide holds as out of the pool. The flag alone does not do: a held body can carry it while it lives (game test 12-08).
+function rlHidePooled(c)
+    local okF, f = pcall(function() return c.bCharacterHiddenInGame end)
+    if not (okF and f == true) then return false end
+    local okC, ctl = pcall(function() return c.Controller end)
+    local okV, v = false, false
+    if okC and ctl ~= nil then okV, v = pcall(rlHideIsValid, ctl) end
+    return not (okV and v == true)
+end
 -- every frame (SP's one game-thread loop): hide again, release the starter's hold, show a body past its timeout
 function rlHideTick()
     local H = RL_HIDE
@@ -3728,7 +3739,7 @@ function rlHideTick()
             e.hold, e.t = false, now
             pcall(rlHideApply, c, true)
         elseif now - e.t > (e.hold and H.HOLD_S or H.TIMEOUT_S) then
-            if rlHid(c) == true then
+            if rlHidePooled(c) then
                 H.reg[a] = nil; H.n = H.n - 1
             else
                 rlHideReveal(c, "timeout")

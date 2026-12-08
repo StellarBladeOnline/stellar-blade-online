@@ -666,7 +666,8 @@ and shows it only once it stands at its gate or ring point, inside the arrival p
   joined a running Coop run (`rlJoinHeld`) gets no starter hold: her starter is shown after the 3 s timeout.
 - Safety: a body not placed 3 s after it was hidden (or 3 s after its reveal was due) is shown where it stands. The
   starter's hold ends 3 s after a wave is counted and never lasts past 120 s. Each such case logs `SPAWN HIDE: <class>
-  shown where it stands`. A body back in the game's pool is dropped without being shown. A retired body stays hidden.
+  shown where it stands`. A body back in the game's pool (pool flag set, no live AI controller) is dropped without
+  being shown. A held body with the pool flag and its controller is shown. A retired body stays hidden.
   The registry is emptied at a map load, a run reset, the run's end and `sbo off` (those but the map load show what it
   holds).
 
