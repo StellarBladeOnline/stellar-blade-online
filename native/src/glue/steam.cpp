@@ -1588,6 +1588,7 @@ bool step() {
     if (loaded && !said.empty())
       link->notice(said);
     sbo::pose::hud_pass();
+    sbo::pose::presence_pass(GetTickCount64()); // Discord (online/presence/): its own thread does the pipe I/O.
     sbo::pose::teamshop_pass();
     sbo::pose::sboxion_pass();
     sbo::pose::online_play_pass();
