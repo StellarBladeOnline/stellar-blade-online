@@ -348,6 +348,14 @@ int main() {
   assert((r.quick == std::vector<std::string>{"Recovery_HP_Potion", "None", "None"}) && r.suit[0] == "None" &&
          done.cleared == 2);
   assert(r.map == "B07" && r.loc[0] == 1); // No place given: the template's.
+  // A new character: the server names no equip, its items are the open SB cosmetics (online/entry/shell.lua's item
+  // lines for the answer's "open"). B07 1's one worn outfit piece is equip 5 BS_Green_Suit, an open cosmetic (ItemTable
+  // Id 2000020, ApplyEquipType NanoSuit): it stays worn with its suit slot. The hair, not open here, is cleared.
+  assert(sh::parse("sbo-online 1\nitem BS_Green_Suit 1\nitem BS_07 1\nend\n", d).empty());
+  assert(sh::write(tmpl, d, save, done).empty());
+  r = read_back(save);
+  assert(r.equips.size() == 1 && r.equips[5] == "BS_Green_Suit" && r.worn["BS_Green_Suit"] && !r.counts.count("Hair_000"));
+  assert(r.suit[0] == "BS_Green_Suit" && r.quick[0] == "None" && done.cleared == 2);
   // A count under the kept charge: the charge held to it, as SB's removes hold ItemChargeCount <= ItemCount.
   assert(sh::parse("sbo-online 1\nitem Recovery_HP_Potion 2\nend\n", d).empty());
   assert(sh::write(tmpl, d, save, done).empty());
