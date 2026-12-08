@@ -471,6 +471,28 @@ lists['/Script/SB.SBCharacter']={named(20,'BP_Enemy_C_2')}
 polled.frame()
 polled.frame()
 assert(table.concat(got,' ')=='c20 c20','an address used again was not new once: '..table.concat(got,' '))
+-- The accepted limit (host.lua key_of's shortcut): a new actor at an address of the last list, between two polls, keeps
+-- the old name and is not new. This pins the limit: a fix of it changes this assert.
+lists['/Script/SB.SBCharacter']={named(20,'BP_Enemy_C_3')}
+polled.frame()
+assert(table.concat(got,' ')=='c20 c20','the shortcut changed: an address used again between two polls was new: '
+    ..table.concat(got,' '))
+-- sbo off or the module off: no poll runs, so the seen list goes stale. The first poll after it reads every name again
+-- and an address used again while off is new.
+lists['/Script/SB.SBCharacter']={named(21,'BP_Enemy_C_4')}
+polled.frame()
+got={}
+off=true
+polled.halt('sbo off')
+polled.frame()
+off=false
+lists['/Script/SB.SBCharacter']={named(21,'BP_Enemy_C_5')}
+polled.frame()
+assert(table.concat(got,' ')=='c21','an address used again while off was not new: '..table.concat(got,' '))
+reads=0
+polled.frame()
+assert(reads==0 and table.concat(got,' ')=='c21','the poll after the first one read names again: '..reads)
+got={'c20','c20'}
 -- Back with its old name after a list without it: new, as before (only the last list is kept).
 lists['/Script/SB.SBCharacter']={}
 polled.frame()

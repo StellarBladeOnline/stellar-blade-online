@@ -520,9 +520,11 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   while that one is valid and no map load came since. The class hash route only unwraps each actor: the engine already
   leaves out the actors that are gone.
   An actor is keyed by its address. Its name is read only when its address was not in the last list, after a map
-  load and for a list made by a walk of every object. An actor that keeps its address between two lists (a pooled
-  body) is not new. A new actor at a destroyed one's address is new: the destroyed actor leaves the list before its
-  memory is used again. Each watch keeps two tables and swaps them, so no table is made a frame. Pooled bodies show
+  load, for a list made by a walk of every object and for the first list after `sbo off` or the module off. An actor
+  that keeps its address between two lists (a pooled body) is not new. A new actor at a destroyed one's address is new
+  when the destroyed actor left the list before its memory was used again. A new actor built at that address between
+  two lists keeps the old name and is not new: a limit the host accepts for about 165 ms a second of name reads.
+  Each watch keeps two tables and swaps them, so no table is made a frame. Pooled bodies show
   only through a new AIController. SP speeds up an intro cutscene at most `Host.IDLE_POLL_S` after its sequence player
   is built, `Host.POLL_S` inside the spawn window.
 - SP's AIController notice logs `AICTRL new controller ... s after the last spawn ask` for each new controller seen

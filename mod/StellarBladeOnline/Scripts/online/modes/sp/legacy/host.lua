@@ -151,7 +151,8 @@ end
 -- name every frame (about 200 actors, the main part of its 165 ms a second in run1208b). A destroyed actor leaves the
 -- list before its memory is used again, so a new one at its address is not in the last list and its name is read.
 -- shortcut: an actor destroyed and a new one built at its address between two polls (up to Host.POLL_S) is not seen as
--- new; read every name again if a log shows such a body missed.
+-- new; read every name again if a log shows such a body missed. host_test.lua pins this limit.
+-- While SBO or SP's module is off no poll runs: halt marks each watch stale and its first list after reads every name.
 local function address(obj) return obj:GetAddress() end
 local function fname(obj) return obj:GetFName():ToString() end
 local function key_of(obj,prev)
@@ -481,11 +482,11 @@ function Host.start(o)
                         local all=w.seen==nil and load~=idle_load or w.seen~=nil and w.load~=load
                         local quiet=w.seen==nil and not all
                         -- Two tables kept per watch, swapped each list: no new table a frame. Names are all read after
-                        -- a map load (addresses are used again) and for a walk's list (a second or more since the
-                        -- last).
+                        -- a map load (addresses are used again), for a walk's list (a second or more since the
+                        -- last) and for the first list after an off (stale).
                         local now=w.spare or {}
                         for k in pairs(now) do now[k]=nil end
-                        local prev=not all and route~='walk' and w.seen or nil
+                        local prev=not all and route~='walk' and not w.stale and w.seen or nil
                         for _,a in ipairs(list) do
                             local obj=a
                             if w.spec.field then obj=field_of(a,w.spec.field) end
@@ -498,7 +499,7 @@ function Host.start(o)
                                 end
                             end
                         end
-                        w.spare,w.seen,w.load=w.seen,now,load
+                        w.spare,w.seen,w.load,w.stale=w.seen,now,load,nil
                     end
                     local t2=os.clock()
                     -- The heap before and after and the list split into the engine call and the Lua around it: a
@@ -683,6 +684,8 @@ function Host.start(o)
     -- writes nothing when none is). Outside the guard: it runs while off.
     legacy.halt=function(why)
         gc_leave(why)
+        -- No poll runs while off: the seen lists go stale (an address can hold a new actor when SP comes back on).
+        for _,w in ipairs(watched) do w.stale=true end
         -- SP's spawn hide shows the bodies it still holds (nothing while it holds none).
         local h=rawget(env,'rlHideClear')
         if type(h)=='function' then pcall(h,why,true) end
