@@ -43,4 +43,23 @@ for _,dir in ipairs({MODS..'\\SurvivalProtocol',MODS..'\\Other\\SurvivalProtocol
     assert(SBO.sbo_dir()==nil,dir..': sbo_dir '..tostring(SBO.sbo_dir()))
     assert(SBO.installed()==false,dir..': installed')
 end
+-- sbonet.lua: with no partner linked the link file is read at most once in SN.IDLE_S seconds; once linked, at each tick.
+do
+    local t,reads=0,0
+    local files={}
+    local fs=fake(files)
+    local read=fs.read
+    fs.read=function(p) reads=reads+1 return read(p) end
+    local net=SN.new({dir=MODS..'\\RoguelikeMode',sbo_dir=SBO_DIR,io=fs,clock=function() return t end})
+    local r0=reads
+    for _=1,4 do t=t+0.25 net.tick() end -- 1 s of coop.lua's 250 ms ticks with no link file: two opens a read
+    local idle=reads-r0
+    assert(idle>=2 and idle<=4,'link file opens in 1 s unlinked: '..idle)
+    files[SBO_DIR..'\\'..SN.IN]='link=up role=host\n'
+    t=t+SN.IDLE_S
+    assert(net.tick().linked==true,'the link was not seen after SN.IDLE_S')
+    r0=reads
+    for _=1,4 do t=t+0.25 net.tick() end
+    assert(reads-r0==4,'linked: link file opens in 4 ticks: '..(reads-r0))
+end
 print('online/modes/sp/legacy/sbo_test ok')
