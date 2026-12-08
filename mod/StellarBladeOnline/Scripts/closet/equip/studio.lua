@@ -115,7 +115,6 @@ Studio.LILY=Comrades.lily.body
 Studio.FILE=Comrades.lily.file
 Studio.COLOUR=Comrades.lily.colour
 
-local function body_of(studio) return studio.MeshBody end -- [V pass2] MeshBody +0x358, Mesh_Body.
 local mesh_of=Tints.mesh_of
 -- The GameMenu studio, or nil. Measured in game (studio 27-36 ms on the Equipment page's first show, a FindAllOf
 -- walk of every object at each menu open): once a studio was found its class is kept, and later finds ask the engine's
@@ -149,9 +148,21 @@ end
 -- hair's parts turned off hidden on the studio's hair too), stores={[kind]=its closet choice's store}
 -- (lily_store stands for stores.lily), parts=bool (the PARTS pick, default false), find=fn -> actor|nil (default:
 -- FindAllOf above), sb_mesh=fn(kind, mesh path) (SB's own costume seen on a comrade's body when its stock parts are
--- read again), clock}. A comrade with no colour given is left out.
+-- read again), stage_body=fn(studio) -> component|false|nil (characters' M.character_stage_body: the follower that
+-- shows the worn row's outfit while its fit mode holds on the studio; false under a row whose head is in her body,
+-- where the closet dresses nothing), clock}. A comrade with no colour given is left out.
 function Studio.new(o)
     local log=o.log
+    -- EVE's body on the studio: MeshBody ([V pass2] +0x358, Mesh_Body), or characters' follower while its fit mode
+    -- holds there. characters then owns MeshBody (SB's suits under the worn row); the closet dresses the follower. None
+    -- on false: the dress refuses ('EVE has no body mesh').
+    local function body_of(a)
+        local b=o.stage_body and o.stage_body(a)
+        if b==false then return nil end
+        return b or a.MeshBody
+    end
+    -- characters' fit mode holds on studio a (its follower or false): SB's suits there are characters'.
+    local function fitted(a) return o.stage_body~=nil and o.stage_body(a)~=nil end
     local find=o.find or default_find
     local clock=o.clock or os.clock
     local actor,named=nil,nil -- The studio found and its full name.
@@ -268,7 +279,8 @@ function Studio.new(o)
         head=Head.new({log=log,fits=o.fits,her=live,body=body_of,names=Studio.NAMES,paused=never,clock=clock,
             toggles=o.toggles,read_parts=o.read_parts})
         dress=Dress.new({log=log,her=live,body=body_of,watch=false,parts=o.parts==true,head=head,fits=o.fits,
-            packs=o.packs,toggles=o.toggles,clock=clock,paused=never,busy=function() return nil end})
+            packs=o.packs,toggles=o.toggles,clock=clock,paused=never,busy=function() return nil end,
+            leave_others=fitted})
         for _,c in ipairs(comrades) do c.reset() end
         painted,stock_painted,look_sig,job.on,pend=nil,nil,nil,false,false
         headed,wear_at=nil,-math.huge
@@ -502,6 +514,7 @@ function Studio.new(o)
     local sb_wait=false -- SB's suit asked async: the full tick runs again until it is on.
     local function sb_body(a,ours)
         sb_wait=false
+        if fitted(a) then return end -- characters' fit mode owns SB's suits there.
         local body=U.valid(body_of(a))
         local m=body and mesh_of(body)
         if not m then return end
@@ -533,6 +546,10 @@ function Studio.new(o)
     -- component field was a new UE4SS object a frame, nine a tick); its meshes are read each tick.
     local comps,comps_of={},nil
     local function mesh_read(a,field)
+        if field=='MeshBody' and fitted(a) then -- EVE's body: characters' follower while its fit mode holds (body_of).
+            local f=body_of(a)
+            return f and f.SkeletalMesh or nil
+        end
         if not rawequal(a,comps_of) then comps,comps_of={},a end
         local c=comps[field]
         if c==nil then c=a[field] or false; comps[field]=c end

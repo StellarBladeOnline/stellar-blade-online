@@ -1565,6 +1565,78 @@ run('studio_test', {
         w.studio.tick()
         eq(path(w.s1.MeshBody), OWN, "SB's own suit back with no look of ours")
     end),
+    -- characters' fit mode (o.stage_body answers its follower while a worn row shows): the look goes on the follower;
+    -- SB's writes on Mesh_Body are characters' (no re-wear there, no SB suit given back by the closet); the quiet read
+    -- watches the follower; off leaves a suit characters put on the follower since.
+    a_worn_rows_follower_is_dressed = done(function()
+        local fol
+        local w = world({stage_body = function(a) return fol and a == fol.owner and fol or nil end})
+        fol = component(w, w.s1.path .. '.SBOFit_1', w.s1)
+        fol.SkeletalMesh = w.assets[LILY_OWN] -- The worn row's body.
+        local HOT = require('closet.equip.studio').HOT
+        ok(w.studio.show(SUIT_LOOK))
+        for _ = 1, 3 do w.studio.tick() end
+        eq(path(fol), SUIT, 'the look on the follower') eq(path(w.s1.MeshBody), OWN, 'Mesh_Body untouched')
+        fol.SkeletalMesh = w.assets[SB_SUIT] -- Another writer on the follower.
+        w.now = w.now + HOT
+        w.studio.tick()
+        eq(path(fol), SUIT, 'seen within Studio.HOT: the look on again')
+        w.s1.MeshBody.SkeletalMesh = w.assets[SB_SUIT] -- SB's write on Mesh_Body (characters moves it).
+        w.now = w.now + require('closet.equip.studio').RECHECK
+        w.studio.tick()
+        eq(path(w.s1.MeshBody), SB_SUIT, "Mesh_Body is characters' under a worn row")
+        w.studio.forget() -- A tab change: the dress made again, the follower still wears our suit.
+        ok(w.studio.show(HAIR_LOOK)) w.studio.tick()
+        eq(count(w, "SB's own suit back"), 0, "characters owns SB's suits there")
+        eq(path(fol), SUIT, 'no suit of SB given back by the closet')
+        ok(w.studio.show(SUIT_LOOK)) w.studio.tick()
+        fol.SkeletalMesh = w.assets[SB_SUIT] -- characters puts SB's previewed suit on the follower.
+        ok(w.studio.show(nil))
+        eq(path(fol), SB_SUIT, "off leaves the suit characters put since")
+    end),
+    -- No worn row (the export answers nil): off after SB's write on Mesh_Body gives her own mesh back, as before.
+    no_worn_row_off_gives_her_own_back = done(function()
+        local w = world({stage_body = function() return nil end})
+        ok(w.studio.show(SUIT_LOOK))
+        for _ = 1, 3 do w.studio.tick() end
+        eq(path(w.s1.MeshBody), SUIT, 'the look on Mesh_Body')
+        w.s1.MeshBody.SkeletalMesh = w.assets[SB_SUIT] -- SB's write.
+        ok(w.studio.show(nil))
+        eq(path(w.s1.MeshBody), OWN, 'her own mesh back')
+    end),
+    -- A worn row whose head is in her body (characters answers false): the closet dresses nothing on Mesh_Body and
+    -- gives no SB suit back there; its quiet read sees no body.
+    a_hide_face_row_gets_nothing = done(function()
+        local w
+        w = world({stage_body = function(a) if a == w.s1 then return false end end})
+        local shown, why = w.studio.show(SUIT_LOOK)
+        eq(shown, false) eq(why, 'EVE has no body mesh')
+        for _ = 1, 3 do w.studio.tick() end
+        eq(path(w.s1.MeshBody), OWN, 'Mesh_Body untouched')
+        w.s1.MeshBody.SkeletalMesh = w.assets[SB_SUIT] -- SB's write (characters takes it off her).
+        w.now = w.now + require('closet.equip.studio').RECHECK
+        for _ = 1, 3 do w.studio.tick() end
+        eq(path(w.s1.MeshBody), SB_SUIT, 'nothing written on Mesh_Body')
+        eq(count(w, "SB's own suit back"), 0, 'no SB suit given back')
+        -- Its quiet read watches no body there: SB's writes on Mesh_Body (characters takes them off) are never read.
+        ok(w.studio.show(nil))
+        for _ = 1, 3 do w.studio.tick() end
+        local body, reads = w.s1.MeshBody, 0
+        rawset(body, '_mesh', rawget(body, 'SkeletalMesh'))
+        rawset(body, 'SkeletalMesh', nil)
+        setmetatable(body, {
+            __index = function(t, k) if k == 'SkeletalMesh' then reads = reads + 1; return rawget(t, '_mesh') end end,
+            __newindex = function(t, k, v)
+                if k == 'SkeletalMesh' then rawset(t, '_mesh', v) else rawset(t, k, v) end
+            end})
+        w.L.paints = {}
+        for i = 1, 40 do -- Every watched field has its turn.
+            body.SkeletalMesh = w.assets[i % 2 == 0 and OWN or SB_SUIT]
+            w.now = w.now + require('closet.equip.studio').HOT
+            w.studio.tick()
+        end
+        eq(reads, 0, 'Mesh_Body never read')
+    end),
     -- Measured in game (the studio's full tick 92 and 142 ms on the new studio after the Hair Salon): SB's suit was
     -- out of memory, so its give-back was one synchronous LoadAsset in the tick. It is asked async: our suit stays on
     -- until SB's is in, then SB's goes on with no synchronous load.
