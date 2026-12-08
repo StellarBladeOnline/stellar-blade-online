@@ -82,8 +82,11 @@ writes the build in the release zip's layout.
    challenge and posts the login again.
 
 The hashes of the DLL and of the Lua files are made from the bytes read at the Lua load, so a Lua file changed on
-disk after that still shows. A new Lua load (Ctrl+R) drops the sign-in in every mode and leaves the shared world. The
-next step that needs a sign-in signs in again with the new hashes. The shared world then joins again.
+disk after that still shows. A new Lua load (Ctrl+R) drops the sign-in in every mode and leaves the shared world.
+When a sign-in was held or under way, a new one starts at once on its own, in solo and Coop too: a new challenge, the
+hashes of the files read at that load. A failure the server did not decide (no answer, an error) tries again after
+the usual wait (30 s, doubled up to 15 min). A refusal (ban, file check, version) ends it. Ctrl+R keeps working in every mode. A
+Public Coop session gets the new proof. The shared world and the Online flow's calls go on once it holds.
 
 The check stops an old install, an edited Lua file or a changed pak. It cannot stop an edited DLL that answers with the
 hash states of the clean files: the server's grants and its checks of the shared world stay the lock.
@@ -210,7 +213,7 @@ The module is `online.auth` (see [Structure](../dev/structure.md)):
 | `native/src/online/auth/json.h` | The JSON reader for the server's answers and base64url, with a 64 KiB cap |
 | `native/src/online/auth/jwt.h` | The proof's parser and claim checks, the JWKS reader, the key id lookup |
 | `native/src/online/auth/keys.h` | The built-in key slot and the key ring |
-| `native/src/online/auth/login.h` | The endpoint, the login's state, renewal and retry waits, the server's answers, the drop at a new Lua load, the gate on public requests with the release of a held one, the wait for an unknown kid, the status line |
+| `native/src/online/auth/login.h` | The endpoint, the login's state, renewal and retry waits, the server's answers, the drop at a new Lua load with the sign-in again after it, the gate on public requests with the release of a held one, the wait for an unknown kid, the status line |
 | `native/src/online/auth/integrity.h` | The file check: the challenge's checks, the framing of the three hashes, the login body with the version gate's fields |
 | `native/src/glue/auth.h` | WinHTTP on a thread of its own for each job (no redirect followed, 60 s of reads at most), the ES256 check and the file check's SHA-256 with CNG (bcrypt) |
 | `native/src/glue/steam.cpp` | The login's pass on the Steam worker (run right before the link's tick) with the link's proof checker, the hashes made at each Lua load |
@@ -249,4 +252,5 @@ a notice for each change.
 `held public request dropped`, `keys fetched again: <n> keys` and `keys not fetched: http <status>`. The file check
 adds `sign-in check: DLL hashed, <n> Lua files of sbo-files.txt hashed (<bytes> bytes, <n> missing)` at each Lua
 load, `sign-in check: <n> pak ranges` (or `no challenge (http 404)`, or `no challenge (<cause>), no login posted`) at
-each sign-in, `new Lua load: the SBO sign-in dropped` and `sign-in dropped: it started before the new Lua load`.
+each sign-in, `new Lua load: the SBO sign-in dropped`, `sign-in again after the new Lua load` and `sign-in dropped:
+it started before the new Lua load`.

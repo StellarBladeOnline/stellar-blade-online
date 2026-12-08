@@ -1073,7 +1073,8 @@ void auth_pass(std::string &request, uint64_t now_ms) {
     keys_kid.clear();
   } else {
     // A new Lua load (Q10 a): the sign-in drops in every mode, the realm leaves and joins again once a new sign-in
-    // holds, SBO's files are hashed again. The first load only hashes.
+    // holds, SBO's files are hashed again. A sign-in that was held signs in again at once on its own (login.h's
+    // again()) with those hashes and a new challenge. The first load only hashes.
     if (const uint32_t loads = sbo::pose::lua_loads(); loads != lua_loads_seen) {
       if (lua_loads_seen) { // At game start the token a previous run left counts once: nothing is held then.
         if (login.running() || !login.token().empty())
@@ -1092,8 +1093,11 @@ void auth_pass(std::string &request, uint64_t now_ms) {
     if (held && held_ask.empty())
       event("held public request dropped");
     wanted = !held_ask.empty() || link->public_play() || realm_link.wants_sign_in();
-    if (!login.running() && login.due(wanted, now_ms, now))
+    if (!login.running() && login.due(wanted, now_ms, now)) {
+      if (login.again())
+        event("sign-in again after the new Lua load");
       start_login(now_ms, now);
+    }
     ticket_pass(now_ms, now);
     if (job.phase.load(std::memory_order_acquire) == 2)
       end_login(now_ms, now);

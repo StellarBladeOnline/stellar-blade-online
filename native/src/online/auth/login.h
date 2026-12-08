@@ -137,10 +137,10 @@ inline std::string test_build_line() {
 
 class Login {
 public:
-  // A login is due when it is wanted, none runs, the retry wait has passed and we hold no valid proof or the proof
-  // ends within kRenewBeforeS.
+  // A login is due when it is wanted (or again() holds), none runs, the retry wait has passed and we hold no valid proof
+  // or the proof ends within kRenewBeforeS.
   bool due(bool wanted, uint64_t now_ms, int64_t unix_s) const {
-    return wanted && !running_ && now_ms >= retry_at_ms_ &&
+    return (wanted || again_) && !running_ && now_ms >= retry_at_ms_ &&
            (proof(unix_s).empty() || server_time(unix_s) >= exp_ - kRenewBeforeS);
   }
   bool running() const { return running_; }
@@ -150,7 +150,7 @@ public:
     if (ended_stale())
       return;
     proof_ = std::move(proof), token_ = std::move(token), exp_ = exp, offset_ = iat - unix_s;
-    running_ = false, last_ = Last::ok, last_at_ = iat, wait_ms_ = 0, retry_at_ms_ = 0;
+    running_ = false, last_ = Last::ok, last_at_ = iat, wait_ms_ = 0, retry_at_ms_ = 0, again_ = false;
   }
   // A ban, a file refusal or a version refusal drops the proof and the token (reason: the ban's reason or the
   // version to install); another failure keeps them until exp. retry counts as unreachable.
@@ -162,21 +162,25 @@ public:
             : why == Outcome::integrity ? Last::integrity
             : why == Outcome::update    ? Last::update
                                         : Last::unreachable;
-    if (last_ != Last::unreachable)
-      proof_.clear(), token_.clear();
+    if (last_ != Last::unreachable) // The server answered: no sign-in again on its own.
+      proof_.clear(), token_.clear(), again_ = false;
     wait_ms_ = wait_ms_ ? std::min(wait_ms_ * 2, kMaxRetryMs) : kFirstRetryMs;
     retry_at_ms_ = now_ms + wait_ms_;
   }
   // A new Lua load: the proof, the token and the last result go, the retry wait ends. A login that runs now ends with
-  // its result thrown away by end_ok() or end_failed() (its hashes are of the older Lua load); the next pass that
-  // wants one signs in again.
+  // its result thrown away by end_ok() or end_failed() (its hashes are of the older Lua load). When a sign-in was held
+  // or ran, a new one is due at once whether a pass wants it or not (again(), her decision of 2026-12-08): a fresh
+  // challenge, the hashes of the new Lua load. A failure the server did not decide keeps it with the usual retry wait.
   void drop() {
+    again_ = again_ || running_ || !token_.empty();
     proof_.clear(), token_.clear(), reason_.clear();
     exp_ = 0, last_ = Last::none, wait_ms_ = 0, retry_at_ms_ = 0;
     stale_ = running_;
   }
   // The running login was started before drop(): its result will be thrown away.
   bool stale() const { return stale_; }
+  // A new Lua load dropped a sign-in: one is due until a login ends with an answer of the server (see drop()).
+  bool again() const { return again_; }
   // The server refused our token (the realm join's 401): the proof and the token count as lapsed, so the next pass
   // signs in again.
   void lapse() { exp_ = 0; }
@@ -214,7 +218,7 @@ private:
   std::string proof_, token_, reason_;
   int64_t exp_ = 0, offset_ = 0, last_at_ = 0; // last_at_: server time of the last result.
   Last last_ = Last::none;
-  bool running_ = false, stale_ = false;
+  bool running_ = false, stale_ = false, again_ = false;
   uint64_t wait_ms_ = 0, retry_at_ms_ = 0;
 };
 

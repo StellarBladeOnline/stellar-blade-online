@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/auth/login.h: the server's answers, the gated and dropping requests, the login's states, renewal and retry
-// waits, a ban, a PC clock hours off, the held public ask, its release, the guest who gives up, the wait for an unknown
-// kid and the status line. u0 is a local time 400 s behind the server.
+// waits, a ban, a PC clock hours off, the drop at a new Lua load with the sign-in again after it, the held public ask,
+// its release, the guest who gives up, the wait for an unknown kid and the status line. u0 is a local time 400 s
+// behind the server.
 #include "online/auth/login.h"
 #include "vectors.h"
 
@@ -206,5 +207,38 @@ int main() {
   dr.start(50); // the next result counts again
   dr.end_ok(kGood, kApiToken, 1795046400, 1795089600, u0);
   assert(dr.proof(u0) == kGood);
+  // again (her decision of 2026-12-08): a new Lua load that drops a held sign-in signs in again at once in every mode,
+  // wanted or not; a failure with no answer keeps it with the normal retry wait; an answer of the server ends it
+  Login ag;
+  ag.drop(); // nothing held: nothing again
+  assert(!ag.again() && !ag.due(false, 0, u0));
+  ag.start(0);
+  ag.end_ok(kGood, kApiToken, 1795046400, 1795089600, u0);
+  ag.drop();
+  assert(ag.again() && ag.due(false, 10, u0) && ag.state(u0, false) == State::off);
+  ag.start(10);
+  ag.end_failed(Outcome::unreachable, "", 10, u0);
+  assert(ag.again() && !ag.due(false, 30009, u0) && ag.due(false, 30010, u0));
+  ag.start(30010);
+  ag.end_ok(kGood, kApiToken, 1795046400, 1795089600, u0);
+  assert(!ag.again() && !ag.due(false, 30020, renew)); // a renewal only while wanted, as before
+  // a login that runs at the drop is thrown away, then a new one starts with nothing wanting it
+  ag.start(40000);
+  ag.drop();
+  assert(ag.again() && !ag.due(false, 40010, u0));
+  ag.end_ok(kGood, kApiToken, 1795046400, 1795089600, u0);
+  assert(ag.proof(u0).empty() && ag.due(false, 40020, u0));
+  ag.start(40020);
+  ag.end_failed(Outcome::integrity, "v0.12.1", 40030, u0);
+  assert(!ag.again() && !ag.due(false, 2000000, u0) && ag.state(u0, false) == State::integrity);
+  // a second drop while the first one's sign-in waits for its retry keeps the wish
+  Login a2;
+  a2.start(0);
+  a2.end_ok(kGood, kApiToken, 1795046400, 1795089600, u0);
+  a2.drop();
+  a2.start(10);
+  a2.end_failed(Outcome::unreachable, "", 10, u0);
+  a2.drop();
+  assert(a2.again() && a2.due(false, 20, u0));
   std::puts("login_test ok");
 }
