@@ -3,8 +3,9 @@
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """online_items.py - writes the items file of the server's Online save (SBO_ONLINE_ITEMS of sbo-api) from SB's own
-ItemTable: one line '<ItemTable row name> <MaxAmount> <Id>' per row, sorted by name, after '#' comment lines. A row
-whose Id is 0 gets no third field (sbo-api takes Ids of 1 to 4294967295).
+ItemTable: one line '<ItemTable row name> <MaxAmount> <Id> <outfit slots>' per row, sorted by name, after '#' comment
+lines. A row whose Id is 0 gets no third or fourth field (sbo-api takes Ids of 1 to 4294967295). A row with no outfit
+slot gets no fourth field.
 
   python3 -I tools/online_items.py --eve-extract <binary> --paks <SB/Content/Paks> --usmap <file> --oodle <file>
       [--out <file>]
@@ -17,10 +18,14 @@ folder is made under ~/.cache and removed at the end. The second form reads an e
 folder is made with mode 700 when it is missing. The file holds game data: it stays on this PC, outside both
 repositories.
 
-Every row is written, BetaCrystal among them (exit 1 without it). A row name must pass sbo-api's item check
-([0-9A-Za-z_.-]{1,128}), MaxAmount must be 1 to 1000000000 (sbo-api's MAX_VALUE) and Id must be 0 to 4294967295, else
-exit 1 with the row named. sbo-api's relay shows the Id of each item she wears in the outfit record (outfitOf in
-api/src/online.ts), as online/mmo/acts/items.lua does from the game. Without it every outfit shows item 0.
+Every row is written, BetaCrystal among them (exit 1 without it or without any outfit row). A row name must pass
+sbo-api's item check ([0-9A-Za-z_.-]{1,128}), MaxAmount must be 1 to 1000000000 (sbo-api's MAX_VALUE), Id must be 0 to
+4294967295 and ApplyEquipType must be a list, else exit 1 with the row named. sbo-api's relay shows the Id of each
+item she wears in the outfit record (outfitOf in api/src/online.ts), as online/mmo/acts/items.lua does from the game.
+Without it every outfit shows item 0. The outfit slots mark an official SB cosmetic: sbo-api lets every account wear
+it in those slots with no holding (her decision 1 of 2026-12-08). They come from the row's ApplyEquipType: 5 suit,
+8 hair, 10 ear, 11 face, joined by commas in that order (Shell.OUTFIT of online/entry/shell.lua). Other equip types give
+no word.
 
 Fields, read on build 26123051 (SBItemTableProperty, FStructParams 0x146db2cb0: size 0x1c0, 59 properties):
 - MaxAmount: int32 at +0x84, FPropertyParams 0x145e0f120. The game's max count (FUN_141be1440 returns row+0x84).
@@ -29,6 +34,10 @@ Fields, read on build 26123051 (SBItemTableProperty, FStructParams 0x146db2cb0: 
   recovery potion). The file keeps their MaxAmount (999999 in build 26123051). The actor stat's value is not read.
 - Id: UInt32 at +0x10, FPropertyParams 0x145e0f2c0 (named "Id" there). The usmap spells it "ID" (an FName ignores
   case), so the dump's rows carry "ID".
+- ApplyEquipType: TArray (gen flags 22) at +0x170, FPropertyParams 0x145e0d760. Its inner property (0x145e0d840) is a
+  byte enum of ESBEquipType, enumerators at 0x145e2cf70: 5 ESBEquipType_NanoSuit, 8 ESBEquipType_Hair1,
+  10 ESBEquipType_Accessory1, 11 ESBEquipType_Accessory2. The dump lists the enumerator names ("ESBEquipType_NanoSuit");
+  the tool also takes them after an "ESBEquipType::" prefix.
 eve-extract names the fields from the usmap; the tool reads them by those names.
 """
 import argparse
@@ -46,6 +55,9 @@ ITEM = re.compile(r'[0-9A-Za-z_.-]{1,128}')  # sbo-api's ITEM (api/src/online.ts
 MAX_VALUE = 1_000_000_000  # sbo-api's MAX_VALUE (api/src/online.ts)
 MAX_ID = 0xFFFFFFFF  # Id is a UInt32
 MONEY = 'BetaCrystal'  # gold, ItemTable row 9001
+# ESBEquipType enumerators (0x145e2cf70) to sbo-api's outfit slot words, in the server's order suit, hair, ear, face.
+SLOTS = (('ESBEquipType_NanoSuit', 'suit'), ('ESBEquipType_Hair1', 'hair'), ('ESBEquipType_Accessory1', 'ear'),
+         ('ESBEquipType_Accessory2', 'face'))
 BASE = ('.utoc', '.ucas', '.pak', '.sig')
 
 
@@ -68,14 +80,20 @@ def lines_of(rows):
     out = []
     for name in sorted(rows):
         row = rows[name] if isinstance(rows[name], dict) else {}
-        amount, item_id = row.get('MaxAmount'), row.get('ID')
+        amount, item_id, equip = row.get('MaxAmount'), row.get('ID'), row.get('ApplyEquipType')
         if not ITEM.fullmatch(name):
             fail(f'row {name!r}: the name does not pass the server item check')
         if type(amount) is not int or not 1 <= amount <= MAX_VALUE:
             fail(f'row {name}: MaxAmount {amount!r} is not 1 to {MAX_VALUE}')
         if type(item_id) is not int or not 0 <= item_id <= MAX_ID:
             fail(f'row {name}: ID {item_id!r} is not 0 to {MAX_ID}')
-        out.append(f'{name} {amount} {item_id}' if item_id else f'{name} {amount}')
+        if type(equip) is not list:
+            fail(f'row {name}: ApplyEquipType {equip!r} is not a list')
+        types = {str(e).rsplit('::', 1)[-1] for e in equip}
+        slots = ','.join(word for kind, word in SLOTS if kind in types)
+        out.append(f'{name} {amount} {item_id} {slots}'.rstrip() if item_id else f'{name} {amount}')
+    if not any(len(line.split()) == 4 for line in out):
+        fail('no row is an outfit piece (ApplyEquipType suit, hair, ear or face)')
     return out
 
 
@@ -100,7 +118,7 @@ def dump(args):
 def write(out, lines, source):
     out = Path(out).expanduser()
     out.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    text = (f'# The items of the Online save: <SB ItemTable row name> <MaxAmount> [<Id>].\n'
+    text = (f'# The items of the Online save: <SB ItemTable row name> <MaxAmount> [<Id> [<outfit slots>]].\n'
             f'# Written by tools/online_items.py from {source}. Game data: keep it off every repository.\n'
             + ''.join(line + '\n' for line in lines))
     part = out.with_name(out.name + '.part')
