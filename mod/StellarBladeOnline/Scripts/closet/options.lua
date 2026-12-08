@@ -317,7 +317,12 @@ function Options.new(o)
     local function texture(path,route)
         local t=textures[path]
         if t==false then return nil end
-        if t and U.valid(t) then return t end
+        -- Crash of 7 Dec 2026 (No base body picked over a pack body; SetTextureParameterValue FUN_14430e910 read a
+        -- freed texture's class): a kept texture the GC freed can pass IsValid, so a kept one is found again by path.
+        if t then
+            local again=U.valid(StaticFindObject(path))
+            if again and again:IsA(U.find(TEXTURE)) then textures[path]=again; return again end
+        end
         local found=route and route.find(path)
         if not found and not route and late[path] then found=found_late(path) end
         local left=not found and gone[path] and 'it is in Dress.GONE'
