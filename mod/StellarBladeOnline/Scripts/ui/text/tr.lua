@@ -4,7 +4,7 @@
 -- T.tr of ui/text.lua (see there).
 return {
     title='SBO',
-    head={closet='STELLAR CLOSET',tools='TEST ARAÇLARI',
+    head={presence='DURUM',closet='STELLAR CLOSET',tools='TEST ARAÇLARI',
         modes='MODLAR',
         session='OTURUM',settings='AYARLAR',help='YARDIM',controls='KONTROLLER',photo='FOTOĞRAF MODU',
         partner='TAKIM ARKADAŞI',ghost='HAYALET',saves='KAYITLAR',combat='ÇATIŞMA',display='GÖRÜNTÜ',chat='SOHBET',
@@ -44,6 +44,7 @@ return {
         gun_mode='Tüfek modu',gun_key='Tüfeği çıkar veya kaldır',daynight='Gündüz ve gece',weather='Hava durumu',daynight_dark='Gece karanlığı',
         pause_tab='Duraklatmada Çevrimiçi sekmesi',
         hide_popups='Çevrimiçi açılır pencereleri gizle',
+        steam_presence='Steam durumu',discord_presence='Discord durumu',presence_join="Steam'den katıl (Online)",
         spectate='Yere düşünce arkadaşımı izle',
         boss_finish='Baş düşman bitirişi (ev sahibi)',
         reset_keys='Tüm tuşları sıfırla'},
@@ -169,7 +170,7 @@ return {
         ['online.auth']='SBO girişi',['online.mmo']='Ortak dünya',['online.staff']='Ekip araçları',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Dünya seviyeleri',['world.raids']='Akın bossları',
         ['fight.scaling']='Düşman ölçekleme',
-        ['online.entry']='Çevrim içi giriş',['online.presence']='Presence'},
+        ['online.entry']='Çevrim içi giriş',['online.presence']='Durum'},
     fight={on='Ortak düşmanlar açık: %d düşman bağlandı.',one='Ortak düşmanlar açık: 1 düşman bağlandı.',
         scale='Düşman canı %%%d, denge %%%d (ev sahibinin ayarı).',
         off='Ortak düşmanlar kapandı. Nedeni sbo-link.log dosyasında.',
@@ -456,13 +457,16 @@ return {
         go='Fotoğraf avı: fotoğraflarını çek. %d dk kaldı.',end_notice='Fotoğraf avı bitti: %d puan.',
         top='Fotoğraf avı: %s.',entry='%d. %s %d',sep=', ',placed='Sıran: %d / %d.'},
     -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
+    -- What Steam and Discord friends see (online/presence/presence.lua): Discord's two lines by mode.
+    presence={solo='Tek başına',coop='Coop',hosting='Ev sahibi',guest='Misafir',private='Özel oturum',lobby='Lobide',
+        match='Maçta',online='Online'},
     pause_tab={tab='Çevrimiçi',stuck='Oyun duraklatılmış kaldığı için SBO menüsü açılmadı.',
         shop_stuck='Oyun duraklatılmış kaldığı için mağaza açılmadı.'},
     -- The pause menu's Online page (ui/kit/online_page.lua): the left list's categories and the section headers.
     online_page={cat={sbo='SBO',session='Oturum',players='Oyuncular',world='Ortak dünya',combat='Çatışma',modes='Oyun modları',
         controls='Kontroller',display='Görüntü',others='Diğer oyuncular',photo='Fotoğraf modu',saves='Kayıtlar',
         help='Yardım'},
-        sec={play='Çevrim içi oyna',current='Bu oturum',hosting='Ev sahipliği',members='Üyeler',
+        sec={presence='Durum',play='Çevrim içi oyna',current='Bu oturum',hosting='Ev sahipliği',members='Üyeler',
         sharing='Paylaşılanlar',travel='Seyahat',difficulty='Zorluk',rules='Kurallar',modes='Modlar',
         keyboard='Klavye ve fare',controller='Oyun kumandası',features='Özellikler',all='Tüm tuşlar',interface='Arayüz',
         names='İsimler',sky='Gökyüzü',look='Görünüm',sound='Ses',motion='Hareket',chat='Sohbet',photo='Fotoğraf modu',

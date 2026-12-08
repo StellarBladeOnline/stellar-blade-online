@@ -23,7 +23,7 @@ namespace sbo::presence::discord {
 enum Op : uint32_t { kHandshake = 0, kFrame = 1, kClose = 2, kPing = 3, kPong = 4 };
 // A frame larger than this from Discord is a fault: the link closes.
 constexpr uint32_t kMaxFrame = 64 * 1024;
-// Discord's fields: 128 UTF-8 bytes each (discord-rpc's limits; osu measured the same), and no non-empty text shorter
+// Discord's fields: 128 UTF-8 bytes each (discord-rpc's limits; osu measured the same). No non-empty text is shorter
 // than 2 characters.
 constexpr size_t kMaxText = 128;
 
@@ -169,7 +169,7 @@ inline bool answer_to(std::string_view json, uint64_t nonce) {
 }
 inline bool error(std::string_view json) { return detail::member(json, "evt") == "ERROR"; }
 
-// One update per 15 s at most, the newest activity wins, and none while the last one waits for its answer (up to
+// One update per 15 s at most, the newest activity winning. None goes while the last one waits for its answer (up to
 // 30 s). No current Discord page states a rate for the pipe: the gateway allows 5 per 20 s, the removed discord-rpc
 // How-To 1 per 15 s; this pace meets both.
 constexpr uint64_t kGapMs = 15000, kAnswerMs = 30000;

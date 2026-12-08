@@ -713,11 +713,20 @@ assert(Link.parse_settings('').race_match==true and Link.parse_settings('race_ma
 s,notes=Link.parse_settings('race_match=maybe')
 assert(#notes==1 and notes[1]=="settings: line 1: 'maybe' is not allowed for race_match (use on or off); "
     .."race_match stays on" and s.race_match==true,notes[1])
--- Photo hunt: on by default, last in a new file, its comment right after race_match (online/modes/photohunt reads it at
--- each go line).
+-- Photo hunt: on by default, its comment right after race_match (online/modes/photohunt reads it at each go line).
 assert(Link.parse_settings('').photohunt==true and Link.parse_settings('photohunt=OFF').photohunt==false
-    and Link.DEFAULT:find('\nrace_match=on\n# Photo hunt: on or off, on by default.',1,true)
-    and Link.DEFAULT:find('\nphotohunt=on\n$'))
+    and Link.DEFAULT:find('\nrace_match=on\n# Photo hunt: on or off, on by default.',1,true))
+-- Presence: three switches, on by default, last in a new file, their comment right after photohunt
+-- (online/presence/presence.lua reads them every 250 ms).
+s=Link.parse_settings('')
+assert(s.steam_presence==true and s.discord_presence==true and s.presence_join==true)
+s=Link.parse_settings('steam_presence=off\ndiscord_presence=OFF\npresence_join=off')
+assert(s.steam_presence==false and s.discord_presence==false and s.presence_join==false)
+assert(Link.DEFAULT:find('\nphotohunt=on\n# Presence: ',1,true)
+    and Link.DEFAULT:find('\nsteam_presence=on\ndiscord_presence=on\npresence_join=on\n$'))
+s,notes=Link.parse_settings('presence_join=maybe')
+assert(#notes==1 and notes[1]=="settings: line 1: 'maybe' is not allowed for presence_join (use on or off); "
+    .."presence_join stays on" and s.presence_join==true,notes[1])
 s,notes=Link.parse_settings('photohunt=maybe')
 assert(#notes==1 and notes[1]=="settings: line 1: 'maybe' is not allowed for photohunt (use on or off); "
     .."photohunt stays on" and s.photohunt==true,notes[1])

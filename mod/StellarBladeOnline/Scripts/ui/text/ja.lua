@@ -4,7 +4,7 @@
 -- T.ja of ui/text.lua (see there).
 return {
     title='SBO',
-    head={closet='STELLAR CLOSET',tools='テストツール',
+    head={presence='ステータス表示',closet='STELLAR CLOSET',tools='テストツール',
         modes='モード',
         session='セッション',settings='設定',help='ヘルプ',controls='操作',photo='フォトモード',partner='パートナー',
         ghost='ゴースト',saves='セーブ',combat='戦闘',display='ディスプレイ',chat='チャット',line='協力プレイ回線'},
@@ -42,6 +42,7 @@ return {
         gun_mode='ライフルモード',gun_key='ライフルを構える・しまう',daynight='昼と夜',weather='天候',daynight_dark='夜の暗さ',
         pause_tab='ポーズメニューのオンラインタブ',
         hide_popups='オンライン中はポップアップを非表示',
+        steam_presence='Steamのステータス',discord_presence='Discordのステータス',presence_join='Steamから参加 (Online)',
         spectate='倒れたら仲間を観戦',
         boss_finish='ボスのとどめ（ホスト設定）',
         reset_keys='すべてのキーを初期化'},
@@ -158,7 +159,7 @@ return {
         ['online.staff']='スタッフツール',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='ワールドティア',['world.raids']='レイドボス',
         ['fight.scaling']='敵の強化',
-        ['online.entry']='オンラインの入口',['online.presence']='Presence'},
+        ['online.entry']='オンラインの入口',['online.presence']='ステータス表示'},
     fight={on='敵の共有：オン。%d体の敵をリンク中。',one='敵の共有：オン。1体の敵をリンク中。',
         scale='敵のHP%d%%、バランス%d%%（ホストの設定）。',
         off='敵の共有：オフ。理由はsbo-link.logにあります。',
@@ -399,12 +400,15 @@ return {
         go='フォトハント：写真を撮ろう。残り%d分。',end_notice='フォトハント終了：%dポイント。',top='フォトハント：%s。',
         entry='%d位 %s %d',sep='、',placed='あなたの順位：%d位（%d人中）。'},
     -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
+    -- What Steam and Discord friends see (online/presence/presence.lua): Discord's two lines by mode.
+    presence={solo='ソロ',coop='Coop',hosting='ホスト',guest='ゲスト',private='プライベートセッション',lobby='ロビー',match='対戦中',
+        online='Online'},
     pause_tab={tab='オンライン',stuck='ゲームが一時停止したままのため、SBOメニューを開けませんでした。',
         shop_stuck='ゲームが一時停止したままのため、ショップを開けませんでした。'},
     -- The pause menu's Online page (ui/kit/online_page.lua): the left list's categories and the section headers.
     online_page={cat={sbo='SBO',session='セッション',players='プレイヤー',world='共有ワールド',combat='戦闘',modes='ゲームモード',controls='操作',
         display='ディスプレイ',others='他のプレイヤー',photo='フォトモード',saves='セーブ',help='ヘルプ'},
-        sec={play='オンラインでプレイ',current='このセッション',hosting='ホスト',members='メンバー',sharing='共有する内容',
+        sec={presence='ステータス表示',play='オンラインでプレイ',current='このセッション',hosting='ホスト',members='メンバー',sharing='共有する内容',
         travel='移動',difficulty='難易度',rules='ルール',modes='モード',keyboard='キーボードとマウス',controller='コントローラー',features='機能',
         all='すべてのキー',interface='インターフェース',names='名前',sky='空',look='外見',sound='サウンド',motion='動き',chat='チャット',
         photo='フォトモード',saves='セーブ',help='ヘルプ'}},

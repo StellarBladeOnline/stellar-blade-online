@@ -4,7 +4,7 @@
 -- T.ar of ui/text.lua (see there).
 return {
     title='SBO',
-    head={closet='STELLAR CLOSET',tools='أدوات الاختبار',
+    head={presence='الحالة',closet='STELLAR CLOSET',tools='أدوات الاختبار',
         modes='الأوضاع',
         session='الجلسة',settings='الإعدادات',help='المساعدة',controls='عناصر التحكم',photo='وضع الصور',
         partner='الشريك',ghost='الشبح',saves='ملفات الحفظ',combat='القتال',display='العرض',chat='الدردشة',
@@ -43,6 +43,8 @@ return {
         gun_mode='وضع البندقية',gun_key='إخراج البندقية أو إعادتها',daynight='النهار والليل',weather='الطقس',daynight_dark='ظلام الليل',
         pause_tab='تبويب «أونلاين» في قائمة الإيقاف',
         hide_popups='إخفاء النوافذ المنبثقة أونلاين',
+        steam_presence='الحالة على Steam',discord_presence='الحالة على Discord',
+        presence_join='الانضمام من Steam (Online)',
         spectate='مشاهدة صديق عند سقوطي',
         boss_finish='الضربة القاضية للزعماء (المضيف)',
         reset_keys='إعادة ضبط كل المفاتيح'},
@@ -160,7 +162,7 @@ return {
         ['online.auth']='تسجيل الدخول إلى SBO',['online.mmo']='العالم المشترك',['online.staff']='أدوات الفريق',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='مستويات العالم',['world.raids']='زعماء الغارات',
         ['fight.scaling']='تقوية الأعداء',
-        ['online.entry']='مدخل اللعب عبر الإنترنت',['online.presence']='Presence'},
+        ['online.entry']='مدخل اللعب عبر الإنترنت',['online.presence']='الحالة'},
     fight={on='مشاركة الأعداء مفعّلة: تم ربط %d من الأعداء.',one='مشاركة الأعداء مفعّلة: تم ربط عدو واحد.',
         scale='نقاط صحة الأعداء %d%%، والتوازن %d%% (إعداد المضيف).',
         off='توقفت مشاركة الأعداء. يذكر sbo-link.log السبب.',
@@ -431,13 +433,16 @@ return {
         go='صيد الصور: التقط صورك. الدقائق المتبقية: %d.',end_notice='انتهى صيد الصور، النقاط: %d.',
         top='صيد الصور: %s.',entry='%d. %s %d',sep='، ',placed='مركزك: %d من %d.'},
     -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
+    -- What Steam and Discord friends see (online/presence/presence.lua): Discord's two lines by mode.
+    presence={solo='فردي',coop='Coop',hosting='المضيف',guest='ضيف',private='جلسة خاصة',lobby='في الردهة',
+        match='في مباراة',online='Online'},
     pause_tab={tab='أونلاين',stuck='بقيت اللعبة متوقفة مؤقتًا، فلم تُفتح قائمة SBO.',
         shop_stuck='بقيت اللعبة متوقفة مؤقتًا، فلم يُفتح المتجر.'},
     -- The pause menu's Online page (ui/kit/online_page.lua): the left list's categories and the section headers.
     online_page={cat={sbo='SBO',session='الجلسة',players='اللاعبون',world='العالم المشترك',combat='القتال',modes='أوضاع اللعب',
         controls='عناصر التحكم',display='العرض',others='اللاعبون الآخرون',photo='وضع الصور',saves='ملفات الحفظ',
         help='المساعدة'},
-        sec={play='اللعب عبر الإنترنت',current='هذه الجلسة',hosting='الاستضافة',
+        sec={presence='الحالة',play='اللعب عبر الإنترنت',current='هذه الجلسة',hosting='الاستضافة',
         members='الأعضاء',sharing='ما تتم مشاركته',travel='التنقل',difficulty='الصعوبة',rules='القواعد',modes='الأوضاع',
         keyboard='لوحة المفاتيح والفأرة',controller='وحدة التحكم',features='الميزات',all='كل المفاتيح',
         interface='الواجهة',names='الأسماء',sky='السماء',look='المظهر',sound='الصوت',motion='الحركة',chat='الدردشة',

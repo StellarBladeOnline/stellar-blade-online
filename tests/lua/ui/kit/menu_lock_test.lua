@@ -3,6 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- ui/kit/menu.lua's write in Online (her decision of 2026-12-05): every screen's change of a setting, a play rule or a
 -- key is refused with a log line and the file stays as it was; out of Online the same change is written and applies.
+-- The presence settings stay open in Online (her decision of 2026-12-08): a player turns her presence off at any time.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Link=require('core.link')
 local file,writes,logs,online=Link.DEFAULT,0,{},true
@@ -18,6 +19,12 @@ ok=menu.act('set','ui_sounds','off')
 assert(ok==false and writes==0 and settings.ui_sounds==true,'A preference too')
 ok=menu.act('reset_keys')
 assert(ok==false and writes==0,'Reset all keys too')
+for _,key in ipairs({'steam_presence','discord_presence','presence_join'}) do
+    ok=menu.act('set',key,'off')
+    assert(ok==true and settings[key]==false and file:find('\n'..key..'=off\n',1,true),key..' changes in Online')
+end
+assert(writes==3)
+writes=0
 online=false
 ok=menu.act('set','revive','off')
 assert(ok==true and writes==1 and settings.revive==false and file:find('\nrevive=off\n',1,true),

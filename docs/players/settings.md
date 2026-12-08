@@ -250,6 +250,14 @@ race_match=on
 # Photo hunt: on or off, on by default. On, you photograph the targets of each photo hunt the host of your
 # Coop session starts with sbo photohunt start. Off, you sit out its rounds. As the host you cannot start one.
 photohunt=on
+# Presence: what your Steam and Discord friends see while you play, each on or off, on by default. steam_presence: on,
+# your Steam friends see you grouped with the players of the Coop session you host (Public or Friends only).
+# discord_presence: on, Discord shows the mode you play, the player count and the time played, when Discord runs on
+# this PC (on Linux through a Discord bridge, such as GE-Proton's PROTON_DISCORD_BRIDGE=1 launch option).
+# presence_join: on, your Steam friends get Join Game while you play Online. These three also change in Online.
+steam_presence=on
+discord_presence=on
+presence_join=on
 ```
 
 | Setting | Values | Default |
@@ -336,6 +344,9 @@ photohunt=on
 | `fishing` | `on` or `off`: the [fishing tournament](../online/modes/fishing.md), a mode of Coop sessions. On, you fish in each tournament the host of your Coop session starts with `sbo fish start`. Off refuses your own start as the host. A guest with it off sits out each tournament, with a notice. Settings tab, Modes, Fishing tournament; read at each start | `on` |
 | `race_match` | `on` or `off`: [Doro races in matches](../online/modes/race.md#races-in-a-match) of the SBO lobby. On, you race each round of a race lobby you are in. Off locks the lobby menu's Doro race row. You then sit out its rounds, with a notice. Settings tab, Modes, Doro race; read at each round's start. Doro races in a Coop session do not read it | `on` |
 | `photohunt` | `on` or `off`: the [photo hunt](../online/modes/photohunt.md), a mode of Coop sessions. On, you photograph the targets of each photo hunt the host of your Coop session starts with `sbo photohunt start`. Off refuses your own start as the host. A guest with it off sits out each round, with a notice. Settings tab, Modes, Photo hunt; read at each start | `on` |
+| `steam_presence` | `on` or `off`: [presence](../online/presence.md) on Steam. On, your Steam friends see you grouped with the players of the Coop session you host, while it is Public or Friends only. Settings tab, Presence, Steam presence; it applies at once, in Online too | `on` |
+| `discord_presence` | `on` or `off`: [presence](../online/presence.md) on Discord: the mode you play, the player count and the time played, in your language, when Discord runs on this PC. Settings tab, Presence, Discord presence; it applies at once, in Online too | `on` |
+| `presence_join` | `on` or `off`: Join Game for your Steam friends while you play Online. Settings tab, Presence, Join from Steam (Online); it applies at once, in Online too | `on` |
 
 Rules:
 

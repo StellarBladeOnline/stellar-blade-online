@@ -4,7 +4,7 @@
 -- T.fi of ui/text.lua (see there).
 return {
     title='SBO',
-    head={closet='STELLAR CLOSET',tools='TESTITYÖKALUT',
+    head={presence='LÄSNÄOLO',closet='STELLAR CLOSET',tools='TESTITYÖKALUT',
         modes='PELITILAT',
         session='ISTUNTO',settings='ASETUKSET',help='OHJE',controls='NÄPPÄIMET',photo='KUVAUSTILA',partner='KUMPPANI',
         ghost='HAAMU',saves='TALLENNUKSET',combat='TAISTELU',display='NÄYTTÖ',chat='KESKUSTELU',line='COOP-LINJA'},
@@ -43,6 +43,8 @@ return {
         gun_mode='Kivääritila',gun_key='Ota kivääri esiin tai pane pois',daynight='Päivä ja yö',weather='Sää',daynight_dark='Yön pimeys',
         pause_tab='Online-välilehti taukovalikossa',
         hide_popups='Piilota ponnahdusikkunat verkossa',
+        steam_presence='Steam-läsnäolo',discord_presence='Discord-läsnäolo',
+        presence_join='Liity Steamin kautta (Online)',
         spectate='Katso ystävää, kun kaadun',
         boss_finish='Pomon viimeistely (isännän)',
         reset_keys='Palauta kaikki näppäimet'},
@@ -167,7 +169,7 @@ return {
         ['online.auth']='SBO-kirjautuminen',['online.mmo']='Jaettu maailma',['online.staff']='Ylläpidon työkalut',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Maailman tasot',['world.raids']='Raid-pomot',
         ['fight.scaling']='Vihollisten skaalaus',
-        ['online.entry']='Verkkopelin sisäänkäynti',['online.presence']='Presence'},
+        ['online.entry']='Verkkopelin sisäänkäynti',['online.presence']='Läsnäolo'},
     fight={on='Jaetut viholliset päällä: %d vihollista yhdistetty.',
         one='Jaetut viholliset päällä: 1 vihollinen yhdistetty.',
         scale='Vihollisten HP %d %%, tasapaino %d %% (isännän asetus).',
@@ -458,13 +460,16 @@ return {
         go='Valokuvajahti: ota kuvasi. %d min jäljellä.',end_notice='Valokuvajahti päättyi: %d pistettä.',
         top='Valokuvajahti: %s.',entry='%d. %s %d',sep=', ',placed='Sijoituksesi: %d/%d.'},
     -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
+    -- What Steam and Discord friends see (online/presence/presence.lua): Discord's two lines by mode.
+    presence={solo='Yksin',coop='Coop',hosting='Isäntä',guest='Vieras',private='Yksityinen istunto',lobby='Aulassa',
+        match='Ottelussa',online='Online'},
     pause_tab={tab='Online',stuck='Peli jäi tauolle, joten SBO-valikko ei avautunut.',
         shop_stuck='Peli jäi tauolle, joten kauppa ei avautunut.'},
     -- The pause menu's Online page (ui/kit/online_page.lua): the left list's categories and the section headers.
     online_page={cat={sbo='SBO',session='Istunto',players='Pelaajat',world='Jaettu maailma',combat='Taistelu',modes='Pelitilat',
         controls='Näppäimet',display='Näyttö',others='Muut pelaajat',photo='Kuvaustila',saves='Tallennukset',
         help='Ohje'},
-        sec={play='Pelaa verkossa',current='Tämä istunto',hosting='Isännöinti',members='Jäsenet',
+        sec={presence='Läsnäolo',play='Pelaa verkossa',current='Tämä istunto',hosting='Isännöinti',members='Jäsenet',
         sharing='Mitä jaetaan',travel='Matkustus',difficulty='Vaikeustaso',rules='Säännöt',modes='Tilat',
         keyboard='Näppäimistö ja hiiri',controller='Ohjain',features='Ominaisuudet',all='Kaikki näppäimet',
         interface='Käyttöliittymä',names='Nimet',sky='Taivas',look='Ulkonäkö',sound='Ääni',motion='Liike',

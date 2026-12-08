@@ -288,6 +288,14 @@ race_match=on
 # Photo hunt: on or off, on by default. On, you photograph the targets of each photo hunt the host of your
 # Coop session starts with sbo photohunt start. Off, you sit out its rounds. As the host you cannot start one.
 photohunt=on
+# Presence: what your Steam and Discord friends see while you play, each on or off, on by default. steam_presence: on,
+# your Steam friends see you grouped with the players of the Coop session you host (Public or Friends only).
+# discord_presence: on, Discord shows the mode you play, the player count and the time played, when Discord runs on
+# this PC (on Linux through a Discord bridge, such as GE-Proton's PROTON_DISCORD_BRIDGE=1 launch option).
+# presence_join: on, your Steam friends get Join Game while you play Online. These three also change in Online.
+steam_presence=on
+discord_presence=on
+presence_join=on
 ]]
 -- The looks are comments only in the file above: an old file and a new one both follow the code's default here. A file
 -- written before shared_enemies and fight_chars existed lacks them: on and auto, as here; one written before the photo
@@ -309,7 +317,8 @@ local DEFAULTS={menu_key='F5',host_key='none',status_key='F6',leave_key='F8',rac
     pvp_spike='on',sbo_lobby='on',shared_world='on',shared_story='on',daynight='on',daynight_dark='50',weather='on',
     pause_tab='on',hide_popups='on',
     gun_mode='on',gun_key='F4',scoreattack='on',fishing='on',race_match='on',emote_key='F2',emote_pad='dpad_left',
-    photohunt='on',closet_key='F1',scaling_sp='on',scaling_online='off'}
+    photohunt='on',closet_key='F1',scaling_sp='on',scaling_online='off',steam_presence='on',discord_presence='on',
+    presence_join='on'}
 -- Gun mode's test lines (fight/gunmode/config.lua): no template line, no menu row. Kept as written, empty when absent;
 -- gun mode checks them and logs what it refuses.
 local GUN_TESTS={gun_aim_key=true,gun_zoom=true,gun_upper=true,gun_fire=true,gun_probe=true,gun_trace=true,
@@ -323,7 +332,8 @@ local SWITCHES={name_tag=true,shared_enemies=true,same_place=true,same_spawns=tr
     card_details=true,shared_quests=true,revive=true,cutscene_wait=true,collide=true,mod_names=true,shortcut_load=true,
     pvp_spike=true,sbo_lobby=true,shared_world=true,shared_story=true,friends_ask=true,bike=true,daynight=true,weather=true,
     pause_tab=true,hide_popups=true,gun_mode=true,scoreattack=true,fishing=true,race_match=true,
-    photohunt=true,spectate=true,scaling_sp=true,scaling_online=true}
+    photohunt=true,spectate=true,scaling_sp=true,scaling_online=true,steam_presence=true,discord_presence=true,
+    presence_join=true}
 -- The play rules: what changes play for every player, decided by the SBO server (GET /v1/rules, main/rules.lua), never
 -- by sbo-settings.txt. Each one's fixed default above (DEFAULTS) holds while no server answered. scaling_sp and
 -- scaling_online: enemy scaling by the player count (fight/scaling/) in a Survival Protocol run and in the rest of

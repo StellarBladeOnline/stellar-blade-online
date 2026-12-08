@@ -1,14 +1,159 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- sbo presence (online/presence/commands.lua): alone and with status it answers the status line; another word is
--- refused with the use line.
+-- online/presence/presence.lua and sbo presence: the state by mode (solo, Coop host and guest, a Coop mode, a private
+-- session, a match, Online with its region), the settings, the file's text, the writes on change and every 5 s, the
+-- elapsed clock's restart and the console line.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
-local Cmd=require('online.presence.commands').new({})
-local ok,line=Cmd.presence()
-assert(ok and line=='online.presence: nothing built yet',line)
-ok,line=Cmd.presence('status')
-assert(ok and line=='online.presence: nothing built yet',line)
-ok,line=Cmd.presence('nope')
+local Presence=require('online.presence.presence')
+local T=require('ui.text')
+local Place=require('online.presence.place')
+local Regions=require('core.regions')
+
+local w=T.en
+local function say(path) return Presence.say(path,w) end
+local function fake()
+    local f={mode='none',match=nil,host=nil,crowd=0,lobby='0',files={},writes=0,ok=true}
+    f.link={mode=function() return f.mode end,match=function() return f.match end,host=function() return f.host end,
+        crowd=function() return f.crowd end,lobby=function() return f.lobby end,
+        read_file=function(n) return n=='sbo-session.txt' and '11-22\n' or nil end,
+        write_file=function(n,text) f.writes=f.writes+1; f.files[n]=text; return f.ok,'cannot write '..n end}
+    f.settings={steam_presence=true,discord_presence=true,presence_join=true,who_can_join='public',max_players='4'}
+    f.now,f.online,f.realm,f.night,f.fish,f.hunt,f.sp=1000,false,nil,false,nil,nil,false
+    f.logs={}
+    f.o={link=f.link,settings=f.settings,words=function() return w end,online=function() return f.online end,
+        realm=function() return f.realm end,night=function() return f.night end,fishing=function() return f.fish end,
+        photohunt=function() return f.hunt end,sp=function() return f.sp end,clock=function() return f.now end,
+        log=function(m) f.logs[#f.logs+1]=m end}
+    return f
+end
+
+-- Solo.
+local f=fake()
+local s=Presence.state(f.o)
+assert(s.kind=='solo' and say(s.details)==w.presence.solo and s.state==nil and s.group=='0' and s.party_max==0)
+assert(s.steam and s.discord and s.join)
+
+-- Coop host, Public: grouped, (2 of 4).
+f.mode,f.host,f.crowd,f.lobby='host',{id='1'},1,'109775241234567890'
+s=Presence.state(f.o)
+assert(s.kind=='coop' and say(s.details)==w.presence.coop and say(s.state)==w.presence.hosting)
+assert(s.group=='109775241234567890' and s.size==2 and s.party==2 and s.party_max==4)
+-- Friends only: grouped too. Invitation and Private: no group, no party, "Private session".
+f.settings.who_can_join='friends'
+assert(Presence.state(f.o).group=='109775241234567890')
+for _,who in ipairs({'invitation','closed'}) do
+    f.settings.who_can_join=who
+    s=Presence.state(f.o)
+    assert(s.group=='0' and s.size==0 and s.party_max==0 and say(s.state)==w.presence.private,who)
+end
+f.settings.who_can_join='public'
+-- A guest: no group (her lobby's type is not known yet), Guest, the host's max.
+f.mode,f.host='guest',{id='1',max=3}
+s=Presence.state(f.o)
+assert(s.group=='0' and say(s.state)==w.presence.guest and s.party==2 and s.party_max==3)
+-- A Coop mode: its name, "Coop".
+f.mode,f.host,f.fish='host',{id='1'},{phase='play'}
+s=Presence.state(f.o)
+assert(s.kind=='coop online.modes.fishing' and say(s.details)==w.modules['online.modes.fishing']
+    and say(s.state)==w.presence.coop)
+f.fish={phase='result'}
+assert(say(Presence.state(f.o).details)==w.presence.coop)
+f.fish,f.night=nil,true
+assert(say(Presence.state(f.o).details)==w.modules['online.modes.nightop'])
+f.night,f.sp=false,true
+assert(say(Presence.state(f.o).details)==w.modules['online.modes.sp'])
+f.sp=false
+
+-- A match: its mode, in the lobby or in a match, (n of the limit), no Steam group.
+f.mode,f.host,f.match='host',nil,{state='open',mode='scoreattack',members=3,limit=8}
+s=Presence.state(f.o)
+assert(s.kind=='match scoreattack' and say(s.details)==w.lobby.mode.scoreattack
+    and say(s.state)==w.presence.lobby)
+assert(s.party==3 and s.party_max==8 and s.group=='0')
+f.match.state='playing'
+assert(say(Presence.state(f.o).state)==w.presence.match)
+f.match=nil
+
+-- Online: "Online" and the region, no party; a Coop group stays on Steam (D3).
+local map,region
+for m,r in pairs(Regions.MAPS) do map,region=m,r.name; break end
+f.mode,f.host,f.online,f.realm='host',{id='1'},true,{joined=true,region=Place.hash(map),channel=2,roster=40}
+s=Presence.state(f.o)
+assert(s.kind=='online' and say(s.details)==w.presence.online and say(s.state)==w.entry.places[region],
+    tostring(s.state))
+assert(s.group=='109775241234567890' and s.party_max==0)
+f.realm.joined=false
+assert(Presence.state(f.o).kind=='coop')
+f.online,f.realm=false,nil
+
+-- Settings off.
+f.settings.steam_presence,f.settings.discord_presence,f.settings.presence_join=false,'off',false
+s=Presence.state(f.o)
+assert(not s.steam and not s.discord and not s.join)
+f.settings.steam_presence,f.settings.discord_presence,f.settings.presence_join=true,true,true
+
+-- The file: written on change, then every TOUCH seconds; the clock restarts when the kind changes.
+f=fake()
+local p=Presence.new(f.o)
+p.tick()
+local text=f.files[Presence.FILE]
+assert(f.writes==1 and text:match('^presence 1\nsession=11%-22\nsteam=1\ndiscord=1\njoin=1\ngroup=0\nsize=0\n'))
+assert(text:find('\ndetails='..w.presence.solo..'\n',1,true) and text:find('\nstart=1000\n',1,true))
+assert(text:find('\nparty=0/0\n',1,true) and text:sub(-1)=='\n')
+f.now=1004
+p.tick()
+assert(f.writes==1)
+f.now=1005
+p.tick()
+assert(f.writes==2 and f.files[Presence.FILE]==text)
+f.mode,f.host,f.crowd,f.lobby,f.now='host',{id='1'},1,'5',1006
+p.tick()
+assert(f.writes==3 and f.files[Presence.FILE]:find('\nstart=1006\n',1,true))
+assert(f.files[Presence.FILE]:find('\ngroup=5\nsize=2\n',1,true) and f.logs[#f.logs]=='presence: coop, grouped')
+f.crowd,f.now=2,1007 -- A third player: same kind, the clock keeps its start.
+p.tick()
+assert(f.writes==4 and f.files[Presence.FILE]:find('\nstart=1006\n',1,true))
+-- A failed write logs once and waits for the next TOUCH.
+f.ok,f.crowd,f.now=false,3,1008
+p.tick()
+assert(f.writes==5 and f.logs[#f.logs]=='presence: cannot write sbo-presence.txt')
+f.now=1009
+p.tick()
+assert(f.writes==5)
+f.now=1013
+p.tick()
+assert(f.writes==6)
+
+-- The language (words()) is read only when the state or the menu language changes, not at each pass or touch.
+local reads=0
+f=fake()
+local words=f.o.words
+f.o.words=function() reads=reads+1; return words() end
+local q=Presence.new(f.o)
+q.tick(); q.tick()
+f.now=f.now+Presence.TOUCH
+q.tick()
+assert(reads==1 and f.writes==2,reads)
+f.mode,f.host,f.crowd,f.lobby='host',{id='1'},1,'5'
+q.tick()
+assert(reads==2)
+f.settings.ui_language='english'
+q.tick()
+assert(reads==3)
+
+-- No line break gets into a value.
+local broken=Presence.text({steam=true,discord=true,join=false,group='0',size=0,details='presence.solo',
+    state='presence.coop',party=0,party_max=0},{presence={solo='a\nb',coop='c\rd'}},'x',0)
+assert(broken:find('\ndetails=a b\nstate=c d\n',1,true),broken)
+
+-- sbo presence.
+local Cmd=require('online.presence.commands')
+local ok,line=Cmd.new({presence=p}).presence()
+assert(ok and line=='presence: Steam on, group shown (size 4), Join Game on (no follow token yet); Discord '
+    ..w.presence.coop..' / '..w.presence.hosting..' (4 of 4)',line)
+ok,line=Cmd.new({}).presence('status')
+assert(ok and line=='presence: off (no Steam link)')
+ok,line=Cmd.new({presence=p}).presence('nope')
 assert(not ok and line=='Use: sbo presence [status]',line)
 print('presence_test ok')

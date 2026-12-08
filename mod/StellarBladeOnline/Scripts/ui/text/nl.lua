@@ -4,7 +4,7 @@
 -- T.nl of ui/text.lua (see there).
 return {
     title='SBO',
-    head={closet='STELLAR CLOSET',tools='TESTHULPMIDDELEN',
+    head={presence='AANWEZIGHEID',closet='STELLAR CLOSET',tools='TESTHULPMIDDELEN',
         modes='MODI',
         session='SESSIE',settings='INSTELLINGEN',help='HULP',controls='BESTURING',photo='FOTOMODUS',partner='PARTNER',
         ghost='GEEST',saves='OPGESLAGEN GAMES',combat='VECHTEN',display='WEERGAVE',chat='CHAT',line='COOPLIJN'},
@@ -43,6 +43,8 @@ return {
         gun_mode='Geweermodus',gun_key='Geweer trekken of wegbergen',daynight='Dag en nacht',weather='Weer',daynight_dark='Donkerte van de nacht',
         pause_tab='Online-tab in het pauzemenu',
         hide_popups='Pop-ups online verbergen',
+        steam_presence='Steam-aanwezigheid',discord_presence='Discord-aanwezigheid',
+        presence_join='Meedoen via Steam (Online)',
         spectate='Naar vriend kijken als ik val',
         boss_finish='Genadeslag bazen (host)',
         reset_keys='Alle toetsen herstellen'},
@@ -168,7 +170,7 @@ return {
         ['online.auth']='SBO-aanmelding',['online.mmo']='Gedeelde wereld',['online.staff']='Teamhulpmiddelen',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Wereldniveaus',['world.raids']='Raidbazen',
         ['fight.scaling']='Vijandschaling',
-        ['online.entry']='Online-ingang',['online.presence']='Presence'},
+        ['online.entry']='Online-ingang',['online.presence']='Aanwezigheid'},
     fight={on='Gedeelde vijanden aan: %d vijanden gekoppeld.',one='Gedeelde vijanden aan: 1 vijand gekoppeld.',
         scale='HP vijanden %d %%, balans %d %% (instelling van de host).',
         off='Gedeelde vijanden uit. sbo-link.log zegt waarom.',
@@ -455,13 +457,16 @@ return {
         go="Fotojacht: maak je foto's. Nog %d min.",end_notice='Fotojacht voorbij: %d punten.',top='Fotojacht: %s.',
         entry='%d. %s %d',sep=', ',placed='Je plaats: %d van %d.'},
     -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
+    -- What Steam and Discord friends see (online/presence/presence.lua): Discord's two lines by mode.
+    presence={solo='Solo',coop='Coop',hosting='Host',guest='Gast',private='Privésessie',lobby='In de lobby',
+        match='In een match',online='Online'},
     pause_tab={tab='Online',stuck='De game bleef gepauzeerd, dus het SBO-menu ging niet open.',
         shop_stuck='De game bleef gepauzeerd, dus de winkel ging niet open.'},
     -- The pause menu's Online page (ui/kit/online_page.lua): the left list's categories and the section headers.
     online_page={cat={sbo='SBO',session='Sessie',players='Spelers',world='Gedeelde wereld',combat='Vechten',modes='Spelmodi',
         controls='Besturing',display='Weergave',others='Andere spelers',photo='Fotomodus',saves='Opgeslagen games',
         help='Hulp'},
-        sec={play='Online spelen',current='Deze sessie',hosting='Hosten',members='Leden',
+        sec={presence='Aanwezigheid',play='Online spelen',current='Deze sessie',hosting='Hosten',members='Leden',
         sharing='Wat gedeeld wordt',travel='Reizen',difficulty='Spelniveau',rules='Regels',modes='Modi',
         keyboard='Toetsenbord en muis',controller='Controller',features='Functies',all='Alle toetsen',
         interface='Interface',names='Namen',sky='Lucht',look='Uiterlijk',sound='Geluid',motion='Beweging',chat='Chat',

@@ -21,6 +21,8 @@ local Join=require('core.line')
 local Menu={}
 local KEYS={'menu_key','host_key','status_key','leave_key','follow_key','race_key','bike_key','emote_key','closet_key'}
 local ROW={} -- Options rows by setting name.
+-- The settings a player may still change in Online: her Steam and Discord presence (online/presence/).
+local ONLINE_OPEN={steam_presence=true,discord_presence=true,presence_join=true}
 for _,row in ipairs(M.OPTIONS) do if row.key then ROW[row.key]=row end end
 -- o: {kit=ui.kit.kit's, link=, settings= (main.lua's, changed in place), look= (the ghost's), puppet=, online= (main/
 -- base.lua's M.online: true refuses every change),
@@ -50,7 +52,9 @@ function Menu.new(o)
     -- (D-UI4), then in effect or, for the one read at a load only, said so. true, or false, why in English and the
     -- note in the player's words (the Create a session screen shows it too).
     local function set(key,text)
-        if o.online and o.online() then -- Online: no player changes a setting (main/lock.lua).
+        -- Online: no player changes a setting (main/lock.lua), but what her friends see of her (the owner's decision of
+        -- 2026-12-08: a player can turn her presence off at any time).
+        if o.online and o.online() and not ONLINE_OPEN[key or ''] then
             note=words.not_saved:format('Online')
             o.log('menu: '..(key and key..'='..text or 'every key at its default')..' refused: no setting changes in '
                 ..'Online')

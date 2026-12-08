@@ -4,7 +4,7 @@
 -- T.ko of ui/text.lua (see there).
 return {
     title='SBO',
-    head={closet='STELLAR CLOSET',tools='테스트 도구',
+    head={presence='상태 표시',closet='STELLAR CLOSET',tools='테스트 도구',
         modes='모드',
         session='세션',settings='설정',help='도움말',controls='조작',photo='포토 모드',partner='파트너',
         ghost='고스트',saves='세이브',combat='전투',display='화면',chat='채팅',line='코옵 회선'},
@@ -41,6 +41,7 @@ return {
         gun_mode='소총 모드',gun_key='소총 꺼내기/넣기',daynight='낮과 밤',weather='날씨',daynight_dark='밤의 어둡기',
         pause_tab='일시 정지 메뉴의 온라인 탭',
         hide_popups='온라인 중 팝업 숨기기',
+        steam_presence='Steam 상태 표시',discord_presence='Discord 상태 표시',presence_join='Steam에서 참가 (Online)',
         spectate='쓰러지면 친구 관전',
         boss_finish='보스 마무리 (호스트)',
         reset_keys='모든 키 초기화'},
@@ -155,7 +156,7 @@ return {
         ['online.staff']='스태프 도구',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='월드 티어',['world.raids']='레이드 보스',
         ['fight.scaling']='적 강화',
-        ['online.entry']='온라인 입구',['online.presence']='Presence'},
+        ['online.entry']='온라인 입구',['online.presence']='상태 표시'},
     fight={on='적 공유 켜짐: 적 %d마리 연결.',one='적 공유 켜짐: 적 1마리 연결.',
         scale='적 생명력 %d%%, 균형 %d%%(호스트 설정).',
         off='적 공유 꺼짐. 이유는 sbo-link.log 참고.',
@@ -399,12 +400,14 @@ return {
         go='포토 헌트: 사진을 찍으세요. %d분 남았습니다.',end_notice='포토 헌트 종료: %d점.',top='포토 헌트: %s.',
         entry='%d위 %s %d',sep=', ',placed='내 순위: %d위 (%d명 중).'},
     -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
+    -- What Steam and Discord friends see (online/presence/presence.lua): Discord's two lines by mode.
+    presence={solo='솔로',coop='Coop',hosting='호스트',guest='게스트',private='비공개 세션',lobby='로비',match='매치 중',online='Online'},
     pause_tab={tab='온라인',stuck='게임이 일시 정지된 상태라 SBO 메뉴가 열리지 않았습니다.',
         shop_stuck='게임이 일시 정지된 상태라 상점이 열리지 않았습니다.'},
     -- The pause menu's Online page (ui/kit/online_page.lua): the left list's categories and the section headers.
     online_page={cat={sbo='SBO',session='세션',players='플레이어',world='공유 월드',combat='전투',modes='게임 모드',controls='조작',display='화면',
         others='다른 플레이어',photo='포토 모드',saves='세이브',help='도움말'},
-        sec={play='온라인 플레이',current='이 세션',hosting='호스트',members='멤버',sharing='공유 항목',travel='이동',
+        sec={presence='상태 표시',play='온라인 플레이',current='이 세션',hosting='호스트',members='멤버',sharing='공유 항목',travel='이동',
         difficulty='난이도',rules='규칙',modes='모드',keyboard='키보드와 마우스',controller='컨트롤러',features='기능',all='모든 키',
         interface='인터페이스',names='이름',sky='하늘',look='외형',sound='사운드',motion='움직임',chat='채팅',photo='포토 모드',saves='세이브',
         help='도움말'}},

@@ -90,6 +90,9 @@ if M.link then
         -- The photo hunt's round and photo checks, after the inbox, which keeps its mode lines apart: it logs its own
         -- lines.
         if not M.off then M.guarded('photohunt',M.photohunt.tick) end
+        -- What Steam and Discord friends see (online/presence/presence.lua): sbo-presence.txt when it changed, else
+        -- every 5 s. After sbo off it writes nothing and the native part drops the state after 15 s.
+        if not M.off then M.guarded('presence',M.presence.tick) end
         -- Survival Protocol's relay (online/modes/sp/coop.lua), after the inbox keeps its mode lines apart.
         -- It logs its own lines. After sbo off it only tells SP that the session ended.
         M.guarded('sp',M.sp.tick)
