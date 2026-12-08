@@ -92,12 +92,17 @@ function Engine.move()
     return {at={X=at.X,Y=at.Y,Z=at.Z},yaw=turn.Yaw,mode=move and move.MovementMode or nil,
         time=U.find('/Script/Engine.Default__GameplayStatics'):GetTimeSeconds(e),pawn=U.address(e)}
 end
--- Puts EVE at a place facing yaw; false when the game refused. K2_TeleportTo's exec 0x1446b65a0 calls the actor's
--- vtable +0x548 with (location, rotation, 0, 0): the two zeros leave the engine's test of the spot on, so the call
--- can refuse. Then StopMovementImmediately (exec 0x14488dd80, a jump to the movement component's vtable +0x440), so a
--- fall's speed does not go on at the new place. No stop call follows a refusal. The movement mode is left alone.
+-- Engine.travel(what, x, y, z): online.mmo's realm_travel, set by world/maps/sboxion/wiring.lua (nil in a test).
+Engine.travel=nil
+-- Puts EVE at a place facing yaw; false when the game refused. In Online the move is first declared to the SBO relay
+-- (Engine.travel: realm travel put, realm wire 5), so its referee counts no teleport. K2_TeleportTo's exec
+-- 0x1446b65a0 calls the actor's vtable +0x548 with (location, rotation, 0, 0): the two zeros leave the engine's test
+-- of the spot on, so the call can refuse. Then StopMovementImmediately (exec 0x14488dd80, a jump to the movement
+-- component's vtable +0x440), so a fall's speed does not go on at the new place. No stop call follows a refusal. The
+-- movement mode is left alone.
 function Engine.put(at,yaw)
     local e=eve()
+    if Engine.travel then Engine.travel('put',at.X,at.Y,at.Z) end
     if e:K2_TeleportTo({X=at.X,Y=at.Y,Z=at.Z},{Pitch=0,Yaw=yaw,Roll=0})==false then return false end
     local move=U.valid(e.CharacterMovement)
     if move then move:StopMovementImmediately() end

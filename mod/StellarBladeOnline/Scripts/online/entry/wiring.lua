@@ -23,7 +23,7 @@
 -- menu stage on the Online map (M.character_title), the characters' roster (M.character_roster, the characters' names
 -- on the list; EVE alone while the characters module is off), the characters' take (M.character_take: the played
 -- slot's
--- character, worn after the load), online.mmo's realm (realm on) and SBO
+-- character, worn after the load), online.mmo's realm (realm on) and realm_travel (each map load declared) and SBO
 -- Xion's enter (world.maps.sboxion). An off module's stub answers nothing: the step logs that it was not done.
 -- M.entry_title is the title stage (online/entry/title/stage.lua over online/entry/title/engine.lua and the native
 -- part's sbo_title_* exports), with the Steam link only: SB's loading screen with our lines. M.entry's tick ticks it;
@@ -132,7 +132,8 @@ flow=function(M,Ui)
             local ok,why=M.realm.command('on')
             if ok==nil and why==nil then return false,'the shared world is off' end
             return ok==true,why
-        end})
+        end,
+        travel=function(what) return M.realm_travel(what) end})
     M.entry_flow=require('online.entry.ui.screen').new({kit=M.kit,flow=flow,theme=Ui.THEME,words=M.words,
         roster=roster,log=log,title=function() return M.at_title==true end})
     local function idle() return not flow.is_open() and not flow.loading() and M.at_title~=true end
