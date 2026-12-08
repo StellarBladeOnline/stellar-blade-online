@@ -1029,7 +1029,21 @@ function Dress.new(o)
                     local names={}
                     pcall(each,mesh.Materials,function(_,m) names[#names+1]=text(U.value_of(m).MaterialSlotName) or '' end)
                     local why=Fits.mismatch(f.Expect,names)
-                    if why then
+                    local split=why and Fits.split(f.Skin,f.Expect,names)
+                    if split then
+                        -- Its skin split per region (tools/skinsplit.py): the slots after the Expect's take their
+                        -- regions, hidden with the skin when worn as parts.
+                        for _,t in ipairs({f,fits.get(c.fit)}) do
+                            if t.Skin~=split then
+                                local hide,had={},{}
+                                for _,i in ipairs(t.Hide or {}) do hide[#hide+1]=i; had[i]=true end
+                                for i=#f.Expect.Materials,#names-1 do if not had[i] then hide[#hide+1]=i end end
+                                t.Skin,t.Hide=split,hide
+                            end
+                        end
+                        log(('closet: %s: its skin is split per region (%d slots after the sidecar\'s %d)'):format(c.fit,
+                            #names-#f.Expect.Materials,#f.Expect.Materials))
+                    elseif why then
                         Fits.drop(c.fit)
                         log(('closet: %s: its sidecar was made for another mesh (%s): worn whole until the sidecar is '..
                             'updated; section counts are not read in game'):format(c.fit,why))

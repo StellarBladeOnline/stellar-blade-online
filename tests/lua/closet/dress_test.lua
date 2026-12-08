@@ -1025,6 +1025,30 @@ local tests = {
         Fits.use(nil) Fits.DROPPED = {}
         ok(good, why)
     end,
+    -- Schizo 8 Dec 2026 (tools/skinsplit.py): a base body whose skin slot was split per region keeps its sidecar; its
+    -- Skin names each split slot's region and its Hide takes the new slots too.
+    a_base_body_split_per_region_keeps_its_sidecar = function()
+        local Fits = require('closet.fits')
+        local w = world()
+        local named = mesh(PF .. 'sb', 4)
+        for i, n in ipairs({'Skin', 'Heels', 'Skin_9007', 'Skin_9008'}) do named.Materials[i].MaterialSlotName = n end
+        w.assets[PF .. 'sb'] = named
+        Fits.use({sb = sidecar_item('sb', {Body = 'eve', Role = 'body', Base = true,
+            Skin = {[0] = {'TorsoUpper', 'Thigh', 'Calf'}}, Hide = {0},
+            Expect = {Sections = 2, Materials = {'Skin', 'Heels'}},
+            Pieces = {{Slot = 'Shoes', Name = 'Heels', Materials = {1}}}})})
+        local good, why = pcall(function()
+            ok(w.d.wear({{fit = 'sb', slots = {'BaseBody'}}}))
+            local f = Fits.pinned('sb')
+            eq(f.Role, 'body', 'kept')
+            same(f.Skin, {[0] = {'TorsoUpper'}, [2] = {'Thigh'}, [3] = {'Calf'}}, 'a region a slot')
+            same(f.Hide, {0, 2, 3}, 'the split slots hidden with the skin as parts')
+            eq(count_of(w, 'made for another mesh'), 0, table.concat(w.log, '\n'))
+            eq(count_of(w, 'sb: its skin is split'), 1, table.concat(w.log, '\n'))
+        end)
+        Fits.use(nil) Fits.DROPPED = {}
+        ok(good, why)
+    end,
     a_base_body_wears_parts_of_its_family = function()
         with_peakform(function()
             local Dress = require('closet.dress')
