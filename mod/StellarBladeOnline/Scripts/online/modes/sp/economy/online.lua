@@ -263,6 +263,12 @@ function Online.new(o)
         if not char then return false,NO_CHAR,false end -- shortcut: no character after a Lua reload; keep it on disk if reloads in Online become common.
         local url,body='/v1/me/sp/runs',{character=char,tier=tier,guest=guest or a.null}
         if role=='guest' then url,body='/v1/me/sp/runs/'..tostring(party)..'/join',{character=char} end
+        -- A pending result first (the ask phase runs no tick): the server holds that run open until it has it.
+        local id=self.ids()
+        if id then
+            record(id)
+            if post(id) then return false,'a result of an earlier run goes to the SBO server first',true end
+        end
         local ok,why=call('POST',url,body,function(status,v)
             local run=type(v)=='table' and type(v.run)=='string' and v.run:match('^sp%-%d+$') and v.run or nil
             if (status==200 or status==201) and run then
@@ -273,12 +279,13 @@ function Online.new(o)
                 return done(run,open)
             end
             local w=word(v)
-            if status==409 and w=='run_open' and run then -- An earlier start whose answer was lost: closed with quit.
-                local id=self.ids()
-                if id and not o.trip() then
-                    add(id,{run=run,role=role=='guest' and 'guest' or 'solo',ended=role=='guest' and 'left' or 'quit',
-                        waves=0,subboss=false,final=false,joined=1})
-                end
+            -- The open run is never this ask's (it has no run id yet): an earlier start whose answer was lost is closed
+            -- with quit, a pending result goes at the next work, the state is read again.
+            if status==409 and w=='run_open' and run and id then
+                add(id,{run=run,role=role=='guest' and 'guest' or 'solo',ended=role=='guest' and 'left' or 'quit',
+                    waves=0,subboss=false,final=false,joined=1})
+                due[run]=nil
+                if state then state.at=nil end
             end
             if status==0 then return done(nil,'the SBO server does not answer') end
             local text=REFUSED[w or '']

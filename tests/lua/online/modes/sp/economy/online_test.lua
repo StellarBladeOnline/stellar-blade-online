@@ -151,6 +151,7 @@ assert(f.calls[1].path=='/v1/me/sp/runs/sp-6/result')
 -- the start: solo and host name the character, the tier and the guest; the answer's run id; no amount
 f=fake()
 f.e.tick() f.answer(200,STATE)
+f.trip=true -- run/run.lua's ask phase: wiring.lua's trip() is true from the start on.
 local got
 ok=f.e.ask(2,'host',nil,'76561',function(run,o2,w) got={run=run,open=o2,word=w} end)
 assert(ok==true)
@@ -178,6 +179,16 @@ assert(got.run==nil and got.why=='the SBO server does not answer')
 f.e.ask(1,'solo',nil,nil,function(run,w2,word) got={word=word} end)
 f.answer(409,{error='run_open',run='sp-11'})
 assert(got.word=='run_open' and f.files[OUT]:find('sp%-11 pending solo quit 0 0 0 1'),tostring(f.files[OUT]))
+-- once the trip ended, the next work posts that quit at once and reads the state again
+f.trip=false
+local n1=#f.calls
+f.now=f.now+Online.EVERY f.e.tick()
+assert(#f.calls==n1+1 and f.calls[#f.calls].path=='/v1/me/sp/runs/sp-11/result',f.calls[#f.calls].path)
+f.answer(200,{verdict='quit',paid=0,seeds=40})
+f.now=f.now+Online.EVERY f.e.tick()
+assert(f.calls[#f.calls].path=='/v1/me/sp','the state is read again after a run_open')
+f.answer(200,STATE)
+f.trip=true
 f.e.ask(1,'solo',nil,nil,function(run,w2) got={why=w2} end)
 f.answer(429,{error='rate_limited',retry_after=42})
 assert(got.why:find('try again in 42 s',1,true),got.why)
@@ -197,6 +208,25 @@ assert(f.e.check()==false)
 f.char='c1'
 assert(f.e.check()==true)
 no_amount(f)
+
+-- a result left pending by a server stop goes before the start, in the ask phase (no tick runs then); the start after it
+f=fake()
+f.e.tick() f.answer(200,STATE)
+f.files[R]=result({run='sp-8',ended='fail',waves='4',final='0',subboss='0'})
+f.now=2 f.e.tick()
+f.answer(0,nil)
+f.trip=true
+f.now=2+Online.POST
+ok,why,again=f.e.ask(1,'solo',nil,nil,function(run) got={run=run} end)
+assert(ok==false and again==true and f.calls[#f.calls].path=='/v1/me/sp/runs/sp-8/result',f.calls[#f.calls].path)
+ok,why,again=f.e.ask(1,'solo',nil,nil,function(run) got={run=run} end)
+assert(ok==false and again==true,'asked again while the post waits')
+f.answer(200,{verdict='ok',paid=4,seeds=44})
+assert(f.files[OUT]:find('^sp%-8 done'),f.files[OUT])
+ok=f.e.ask(1,'solo',nil,nil,function(run) got={run=run} end)
+assert(ok==true and f.calls[#f.calls].path=='/v1/me/sp/runs')
+f.answer(201,{run='sp-12',tier=1})
+assert(got.run=='sp-12')
 
 -- the request: online=1, the server's open, slot 0; a raid is not in Online
 f=fake()
