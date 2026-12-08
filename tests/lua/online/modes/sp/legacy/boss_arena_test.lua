@@ -95,6 +95,44 @@ assert(env.rlBossDouble(body{cls='CH_M_NA_10_C'},B)==false,'an escort stays')
 abaddon.dead=true
 assert(env.rlBossDouble(body{cls='CH_M_NA_05_Blueprint_C'},B)==false,'after THE boss died a new boss is not taken out')
 
+-- the park move goes through the real rlMoveActor and rlEnemyMoveBlocked: bossDef matches a boss body and the boss
+-- refusal must let the park's tags through, or the double stays in the arena with its AI running
+do
+    local real=setmetatable({},{__index=env})
+    real.AUTOTEST=false
+    real.bossDef=function(c) return c.cls:find('^CH_M_NA_05_Blueprint') and B or nil end
+    real.rlIsDowned=function() return false end
+    real.rlCrumb=function() end
+    real.rlRetired={}
+    for _,name in ipairs({'rlEnemyMoveBlocked','rlMoveActor','rlParkBody','rlBossDouble'}) do
+        assert(load(fn(name),name,'t',real))()
+    end
+    local function teleportable(t)
+        t=body(t)
+        t.IsValid=function() return true end
+        t.K2_GetActorRotation=function() return {Yaw=0} end
+        t.K2_TeleportTo=function(self,loc) self.at=loc return self.stuck~=true end
+        return t
+    end
+    abaddon.dead=nil
+    real.rlBossActor=abaddon
+    local late=teleportable{cls='CH_M_NA_05_Blueprint_C',bHidden=false,at={X=500,Y=0,Z=0}}
+    assert(real.bossDef(late)==B and real.rlEnemyMoveBlocked(late,'some move')==true,'a boss body is refused other moves')
+    assert(real.rlBossDouble(late,B)==true and late.at.X==0 and late.bHidden==true and real.rlRetired[late.addr],
+        'BOSS DOUBLE moves the late boss body out')
+    assert(logs[#logs]:find('moved out',1,true),'the move is logged')
+    local stuck=teleportable{cls='CH_M_NA_05_Blueprint_C',bHidden=false,stuck=true}
+    assert(real.rlBossDouble(stuck,B)==true and stuck.bHidden==true,'a body that does not move is still hidden')
+    assert(not logs[#logs]:find('moved out',1,true),'a failed move is not logged as moved out')
+    local holder=teleportable{cls='CH_M_NA_05_Blueprint_C',bHidden=false,battle=false,at={X=700,Y=0,Z=0}}
+    now=0; local hst={}
+    assert(load(fn('rlHolderBound'),'rlHolderBound','t',real))()
+    real.rlHolderBound(holder,hst); now=env.RL_HOLD_PARK_S
+    assert(real.rlHolderBound(holder,hst)==false and holder.at.X==0,'a boss body that holds the arena is moved out when parked')
+    assert(logs[#logs]:find('moved out',1,true),'the holder move is logged')
+    abaddon.dead=true
+end
+
 -- the bound on the wait: a holder out of battle is brought at 45 s and parked at 90 s
 env.rlRetired={}; env.rlRegistry={}
 local idle=body{cls='CH_M_NA_46_BluePrint_C',bHidden=false,battle=false,at={X=3000,Y=0,Z=0}}
