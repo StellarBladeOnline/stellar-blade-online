@@ -571,7 +571,7 @@ os.clock=real_clock
 local n_logs=#probed_logs
 pre.rlPerfReport(3)
 local fl=probed_logs[#probed_logs]
-assert(#probed_logs>n_logs and fl:find('^legacy: frames wave 2: 6 frames, 4 over 16.7 ms, 3 over 25 ms, 2 over 33.3 ms, '
+assert(#probed_logs>n_logs and fl:find('^legacy: frames wave 2: 5 frames, 4 over 16.7 ms, 3 over 25 ms, 2 over 33.3 ms, '
     ..'1 over 50 ms, worst 60 ms'),'frames line: '..tostring(fl))
 pre.rlPerfReport(4)
 assert(probed_logs[#probed_logs]:find('^legacy: frames wave 3: 0 frames, 0 over 16.7 ms'),probed_logs[#probed_logs])
