@@ -515,38 +515,69 @@ assert(poll_lines()==n_slow,'a slow poll logged again within Host.SLOW_GAP_S')
 t=t+Host.SLOW_GAP_S+1
 slowpoll.frame()
 assert(poll_lines()>n_slow,'a slow poll not logged again after Host.SLOW_GAP_S')
--- k6. The Lua GC mode is logged once a Lua load when SP's run first comes on. A generational GC is set back at once.
+-- k6. Host.RUN_GC is set when SP's run comes on and the GC before it is set back when the run goes off and at halt
+-- (sbo off). nil changes nothing. A wave's frames over each of Host.FRAME_MS are logged after SP's PERF report.
+do
 local real_gc=collectgarbage
-local gc_calls={}
-local gc_mode='generational'
-collectgarbage=function(what,...)
-    if what=='incremental' or what=='generational' then
-        gc_calls[#gc_calls+1]=what
-        local was=gc_mode
-        gc_mode=what
-        return was
-    end
-    return real_gc(what,...)
-end
-Host.gc_mode=nil
+local function gc_now() local p=real_gc('setpause',100) real_gc('setpause',p) local m=real_gc('setstepmul',100)
+    real_gc('setstepmul',m) return p,m end
+real_gc('incremental') real_gc('setpause',200) real_gc('setstepmul',100)
 local probed,probed_logs=start((mods('RoguelikeMode : 0')),{actors=function() return {},'class hash' end})
 local pre=probed.env
 pre.rlRunOver=true
 pre.rlLoadCount,pre.rlRunActive=1,false
-probed.frame()
-assert(#gc_calls==0,'the GC mode was read while the run is off')
+Host.RUN_GC=nil
 pre.rlRunActive=true
+probed.frame()
+local p0,m0=gc_now()
+assert(p0==200 and m0==100,'RUN_GC nil changed the GC')
+pre.rlRunActive=false
+probed.frame()
+assert(probed.gc('incremental',120,200) and not probed.gc('incremental',120) and not probed.gc('fast'))
+pre.rlRunActive=true
+probed.frame()
+local p1,m1=gc_now()
+assert(p1==120 and m1==200,'the run GC not set: '..p1..' '..m1)
 probed.frame()
 pre.rlRunActive=false
 probed.frame()
+local p2,m2=gc_now()
+assert(p2==200 and m2==100,'the GC not set back at run off: '..p2..' '..m2)
+assert(probed.gc('generational'))
 pre.rlRunActive=true
 probed.frame()
-collectgarbage=real_gc
-local gc_lines=0
-for _,l in ipairs(probed_logs) do if l=='legacy: Lua GC mode generational' then gc_lines=gc_lines+1 end end
-assert(gc_lines==1,'GC mode lines: '..gc_lines..' | '..table.concat(probed_logs,' | '))
-assert(table.concat(gc_calls,' ')=='incremental generational' and gc_mode=='generational',
-    'the GC mode was changed: '..table.concat(gc_calls,' '))
+assert(real_gc('incremental')=='generational','generational not set for the run') real_gc('generational')
+probed.halt('sbo off')
+assert(real_gc('incremental')=='incremental','generational left on after halt')
+local p3,m3=gc_now()
+assert(p3==200 and m3==100,'the GC not set back at halt')
+probed.halt('sbo off') -- Twice: nothing more.
+local set,back=0,0
+for _,l in ipairs(probed_logs) do
+    if l:find('^legacy: Lua GC .* for the run %(was incremental %(pause 200, stepmul 100%)%)') then set=set+1 end
+    if l:find('^legacy: Lua GC incremental %(pause 200, stepmul 100%) again') then back=back+1 end
+end
+assert(set==2 and back==2,'GC lines '..set..' '..back..': '..table.concat(probed_logs,' | '))
+assert(probed.gc('keep') and Host.RUN_GC==nil)
+-- The frames line: frames of the run only, each counted over every limit it passes, a gap of 1 s or more skipped.
+local fclock=0
+local real_clock=os.clock
+os.clock=function() return fclock end
+pre.rlRunActive=false
+probed.frame()
+pre.rlRunActive=true
+for _,dt in ipairs({0,0.010,0.020,0.040,0.060,2.0,0.030}) do fclock=fclock+dt probed.frame() end
+os.clock=real_clock
+local n_logs=#probed_logs
+pre.rlPerfReport(3)
+local fl=probed_logs[#probed_logs]
+assert(#probed_logs>n_logs and fl:find('^legacy: frames wave 2: 6 frames, 4 over 16.7 ms, 3 over 25 ms, 2 over 33.3 ms, '
+    ..'1 over 50 ms, worst 60 ms'),'frames line: '..tostring(fl))
+pre.rlPerfReport(4)
+assert(probed_logs[#probed_logs]:find('^legacy: frames wave 3: 0 frames, 0 over 16.7 ms'),probed_logs[#probed_logs])
+pre.rlRunActive=false
+probed.frame()
+end
 -- k3. Each class is listed at most once in Host.POLL_S seconds, the classes spread over that time: never all in one
 -- frame after the first. SBCharacter, AIController and LevelSequenceActor are listed every Host.IDLE_POLL_S, except
 -- for Host.SPAWN_WINDOW_S after SP's last spawn ask (rlSpawnAskedAt), when they are listed every Host.POLL_S. Every

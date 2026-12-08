@@ -303,6 +303,6 @@ M.sp_frame=function()
     said=not done and why or nil
     if not ok then error(e,0) end
 end
-return require('online.modes.sp.commands').new({sp=M.sp,economy=economy,run=run,clerk=clerk,menu=menu})
+return require('online.modes.sp.commands').new({sp=M.sp,economy=economy,run=run,clerk=clerk,menu=menu,gc=legacy.gc})
 end,
 }

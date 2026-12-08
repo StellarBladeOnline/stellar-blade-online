@@ -105,8 +105,15 @@ Host.KEY_S=1/30
 -- in SLOW_GAP_S seconds. The next frame() logs the heap again: a drop of tens of MB there shows a GC cycle.
 Host.SLOW_FRAME_MS=100
 Host.SLOW_GAP_S=10
--- The Lua GC mode ('incremental' or 'generational') read when SP's run first came on, once a Lua load; nil before.
-Host.gc_mode=nil
+-- The Lua GC of SBO's Lua state while SP's run is on: 'generational', {pause=,stepmul=} (incremental with those
+-- parameters) or nil (left as it is). Set when the run comes on (behind its load screen: entering generational mode
+-- runs one full collection) and set back to what it was when the run goes off, at sbo off and with the module off.
+-- In the waves SP's poll lists about 104 actors every POLL_S: about 1 MB of young garbage a second, which the
+-- incremental GC collected in steps of 25-36 ms inside the frames (run1208m/n).
+Host.RUN_GC=nil
+-- Frames longer than each of these many ms are counted for each wave of SP's run (a 'legacy: frames' line after SP's
+-- PERF lines). A frame is the time between two frame() calls; a gap of a second or more (a load) is not one.
+Host.FRAME_MS={16.7,25,33.3,50}
 
 -- The actors of class path (short name) in the player's world, the route core/unreal.lua took ('class hash' or 'walk')
 -- and the engine call's seconds; nil while there is no player. The player is kept from the last list while it is valid
@@ -367,6 +374,49 @@ function Host.start(o)
     -- pre-hook, so the run map's actors were all built while it was on, as UE4SS would have called them), every actor
     -- is new; else what is there was built before and only sets the seen list. After that, an actor is new when it was
     -- not in the last list or when a map load came since (SP's rlLoadCount). A callback's error is logged, the rest go on.
+    -- The GC as it was before SP's run set Host.RUN_GC: {mode,pause,stepmul}; nil while the run's GC is not set.
+    -- collectgarbage('incremental') gives the mode it replaced and changes no parameter (zeros keep them);
+    -- setpause and setstepmul give the value they replaced.
+    local gc_was
+    local function gc_params()
+        local pause=collectgarbage('setpause',100)
+        collectgarbage('setpause',pause)
+        local stepmul=collectgarbage('setstepmul',100)
+        collectgarbage('setstepmul',stepmul)
+        return pause,stepmul
+    end
+    local function gc_name(mode,pause,stepmul)
+        if mode=='generational' then return 'generational' end
+        return string.format('incremental (pause %d, stepmul %d)',pause,stepmul)
+    end
+    local function gc_enter()
+        local want=Host.RUN_GC
+        if gc_was or want==nil then return end
+        local t0=os.clock()
+        local mode=tostring(collectgarbage('incremental'))
+        local pause,stepmul=gc_params()
+        gc_was={mode,pause,stepmul}
+        if want=='generational' then collectgarbage('generational')
+        else
+            collectgarbage('incremental')
+            collectgarbage('setpause',want.pause or pause)
+            collectgarbage('setstepmul',want.stepmul or stepmul)
+        end
+        local now_pause,now_stepmul=gc_params()
+        o.log(string.format('legacy: Lua GC %s for the run (was %s), %.0f ms',
+            gc_name(want=='generational' and want or 'incremental',now_pause,now_stepmul),gc_name(mode,pause,stepmul),
+            (os.clock()-t0)*1000))
+    end
+    local function gc_leave(why)
+        if not gc_was then return end
+        local mode,pause,stepmul=gc_was[1],gc_was[2],gc_was[3]
+        gc_was=nil
+        collectgarbage('incremental')
+        collectgarbage('setpause',pause)
+        collectgarbage('setstepmul',stepmul)
+        if mode=='generational' then collectgarbage('generational') end
+        o.log('legacy: Lua GC '..gc_name(mode,pause,stepmul)..' again ('..tostring(why)..')')
+    end
     local idle_load -- SP's rlLoadCount at the last frame its run was off.
     local unlisted_said -- The map load whose failed list was logged.
     local actors_of=o.actors or actors
@@ -375,16 +425,10 @@ function Host.start(o)
         if env.rlRunActive~=true then
             idle_load=load
             for _,w in ipairs(watched) do w.seen,w.walk_at,w.due,w.at=nil,nil,nil,nil end
+            gc_leave('run off')
             return
         end
-        -- The GC mode is read once: in Lua 5.4 collectgarbage('incremental') gives the mode it replaced and changes no
-        -- parameter. A generational GC is set back at once. Entering generational mode runs one full collection, so
-        -- then the probe costs one full GC at run start, once a Lua load.
-        if Host.gc_mode==nil then
-            Host.gc_mode=tostring(collectgarbage('incremental'))
-            if Host.gc_mode=='generational' then collectgarbage('generational') end
-            o.log('legacy: Lua GC mode '..Host.gc_mode)
-        end
+        gc_enter()
         local clock=os.clock()
         local asked=env.rlSpawnAskedAt
         local window=type(asked)=='number' and clock-asked<Host.SPAWN_WINDOW_S
@@ -553,10 +597,42 @@ function Host.start(o)
         local heap=rawget(env,'rlHeapBy')
         if type(heap)=='table' and kb>0 then heap[label]=(heap[label] or 0)+kb end
     end
+    -- The frames of the wave so far: frames.n, frames.long[i] the frames over Host.FRAME_MS[i], frames.worst (s).
+    local frames={n=0,long={},worst=0}
+    local frame_at -- os.clock() of the last frame() in SP's run.
+    local function frames_line(wave)
+        local parts={}
+        for i,ms in ipairs(Host.FRAME_MS) do parts[i]=string.format('%d over %g ms',frames.long[i] or 0,ms) end
+        o.log(string.format('legacy: frames wave %s: %d frames, %s, worst %.0f ms, Lua GC %s',tostring(wave),frames.n,
+            table.concat(parts,', '),frames.worst*1000,tostring(collectgarbage('isrunning') and
+            (gc_was and 'set for the run' or 'as at boot') or 'stopped')))
+        frames.n,frames.worst=0,0
+        for i in pairs(frames.long) do frames.long[i]=0 end
+    end
+    -- Sets the GC of the next run (Host.RUN_GC): 'generational', 'incremental' with pause and stepmul, or 'keep'.
+    legacy.gc=function(word,pause,stepmul)
+        if word=='keep' then Host.RUN_GC=nil
+        elseif word=='generational' then Host.RUN_GC='generational'
+        elseif word=='incremental' and pause and stepmul then Host.RUN_GC={pause=pause,stepmul=stepmul}
+        else return false end
+        return true
+    end
     local slow_at -- os.clock() of the last slow frame logged.
     local heap_after -- The Lua heap (KB) at the end of the slow frame just logged, until the next frame logs the drop.
     legacy.frame=function()
         if off() then return end
+        local now=os.clock()
+        if env.rlRunActive==true then
+            local dt=frame_at and now-frame_at
+            if dt and dt<1 then
+                frames.n=frames.n+1
+                if dt>frames.worst then frames.worst=dt end
+                for i,ms in ipairs(Host.FRAME_MS) do
+                    if dt*1000>ms then frames.long[i]=(frames.long[i] or 0)+1 end
+                end
+            end
+            frame_at=now
+        else frame_at=nil end
         local heap0=collectgarbage('count')
         if heap_after then
             o.log(string.format('legacy: Lua heap %.0f MB at the frame after the slow one (%.0f MB at its end)',
@@ -588,6 +664,7 @@ function Host.start(o)
     -- off, so does each game-thread callback that comes while off (guard). SP's rlShieldsOff ends every shield on (it
     -- writes nothing when none is). Outside the guard: it runs while off.
     legacy.halt=function(why)
+        gc_leave(why)
         -- SP's spawn hide shows the bodies it still holds (nothing while it holds none).
         local h=rawget(env,'rlHideClear')
         if type(h)=='function' then pcall(h,why,true) end
@@ -602,6 +679,14 @@ function Host.start(o)
         return legacy
     end
     legacy.loaded=true
+    -- After SP's PERF lines of a wave: the frames line of that wave (SP's report counts a frame each 250 ms only).
+    local report=rawget(env,'rlPerfReport')
+    if type(report)=='function' then
+        env.rlPerfReport=function(w,...)
+            report(w,...)
+            frames_line(type(w)=='number' and w-1 or w)
+        end
+    end
     o.log('legacy: SP\'s scripts loaded from online/modes/sp/legacy/, its files in '..dir)
     return legacy
 end
