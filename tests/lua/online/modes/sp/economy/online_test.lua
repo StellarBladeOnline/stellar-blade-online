@@ -37,7 +37,12 @@ local function fake()
     end
     f.e=Online.new({api=function() return f.api end,
         local_={tiers=function() return TIERS end,catalogue=function() return CAT end,installed=function() return true end,
-            requested=function() end,ended=function() end,unrequest=function() return true end},
+            requested=function() end,ended=function() end,unrequest=function() return true end,
+            paid_up=function(id)
+                assert(id=='7656')
+                if f.unpaid then return false,f.unpaid end
+                return true
+            end},
         files={read=function(p) return f.files[p] end,
             write=function(p,t) f.files[p]=t return true end,
             remove=function(p)
@@ -236,6 +241,15 @@ local rq=assert(Contract.request(f.files[Q]))
 assert(rq.online==true and rq.open==false and rq.slot==0 and rq.steamid=='7656' and rq.party==nil and rq.role=='guest')
 ok,why=f.e.request(1,'solo','raid','sp-1',nil,true)
 assert(ok==false and why:find('not in Online',1,true))
+-- a Coop result the local ledger does not hold yet: no start, no request over it (SP would write over that result)
+f.files[Q]=nil
+f.unpaid='the last Coop run of Survival Protocol is not paid yet'
+ok,why=f.e.check()
+assert(ok==false and why==f.unpaid,tostring(why))
+ok,why=f.e.request(1,'solo',nil,'sp-2',nil,true)
+assert(ok==false and why==f.unpaid and f.files[Q]==nil,tostring(why))
+f.unpaid=nil
+assert(f.e.check()==true and f.e.request(1,'solo',nil,'sp-2',nil,true))
 -- abandon: a run the server made that no trip plays
 f.e.abandon('sp-20','host')
 assert(f.files[OUT]:find('sp%-20 pending host quit 0 0 0 1'),f.files[OUT])

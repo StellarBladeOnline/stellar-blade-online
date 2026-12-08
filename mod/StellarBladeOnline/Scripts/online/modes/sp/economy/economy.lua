@@ -458,6 +458,20 @@ function Economy.new(o)
         if not id then return false,why end
         return true
     end)
+    -- economy/online.lua's guard before SP's request in Online (the slot is online there, so ready() cannot run): true,
+    -- or false and why while sbo-result.txt holds a Coop run of SteamID id that its save's ledger does not hold yet, or
+    -- cannot be read or parsed (as request() refuses). SP's Online result would write over it.
+    self.paid_up=guard(function(id)
+        local text,e,code=result_file()
+        if text==nil then
+            if code==2 then return true end
+            return false,'sbo-result.txt not read: '..tostring(e)
+        end
+        local r,why=Contract.result(text)
+        if not r then return false,'sbo-result.txt ignored: '..why end
+        if r.run:find('^sp%-') or r.steamid~=id or listed(id,r.slot,r.run) then return true end
+        return false,'the last Coop run of Survival Protocol is not paid yet: load its coop save first'
+    end)
     -- A new run id of this save (<steamid>-<index>-<unix>-<counter>), or nil and why. run/run.lua takes it at the start
     -- so the caller has it before the request is written.
     function self.run_id()

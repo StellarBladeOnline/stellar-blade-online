@@ -40,9 +40,9 @@ local function word(v) return type(v)=='table' and type(v.error)=='string' and v
 local function int(v) return math.tointeger(v) end
 
 -- o: api() online.entry's entry_api ({call, busy, ready, character, null}) or nil while that module is off; local_ the
--- local economy (economy/economy.lua's: catalogue, tiers, installed, requested, ended, unrequest); files (core/link.lua's
--- read, write, remove, rename); folder (the mod's) and sp_folder (SP's); status() the native status text; trip() true
--- while an SP trip is on; tell(build) a notice; log(m); clock() in seconds; now() os.time by default.
+-- local economy (economy/economy.lua's: catalogue, tiers, installed, paid_up, requested, ended, unrequest); files
+-- (core/link.lua's read, write, remove, rename); folder (the mod's) and sp_folder (SP's); status() the native status
+-- text; trip() true while an SP trip is on; tell(build) a notice; log(m); clock() in seconds; now() os.time by default.
 function Online.new(o)
     local files=o.files
     local self={}
@@ -311,7 +311,9 @@ function Online.new(o)
         local a=api()
         if not a then return false,NO_ENTRY end
         if not a.character() then return false,NO_CHAR end
-        return true
+        local id,why=self.ids()
+        if not id then return false,why end
+        return o.local_.paid_up(id)
     end
     -- SP's tiers with the server's open, or nil and why.
     function self.tiers()
@@ -331,6 +333,8 @@ function Online.new(o)
         if kind~=nil then return false,'a raid is '..Online.NOT_HERE end
         local id,why=self.ids()
         if not id then return false,why end
+        local paid,pw=o.local_.paid_up(id) -- A Coop result that SP's Online one would write over.
+        if not paid then return false,pw end
         record(id)
         local text=Contract.request_text({run=run,steamid=id,slot=0,tier=tier,role=role,party=party~=run and party or nil,
             online=true,open=open==true})
