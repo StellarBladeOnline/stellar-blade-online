@@ -513,6 +513,21 @@ b=#per
 t=t+0.001
 paced.frame()
 assert(#per-b==classes,'not every class listed at once when the run came on: '..(#per-b))
+-- k3b. After SP asked for a spawn (rlPollFastUntil), bodies and controllers are listed every frame until it passes;
+-- the other classes keep Host.POLL_S. After the window each class is back on its phase, not pushed late.
+lists_in(20,0.01)
+pce.rlPollFastUntil=t+0.2
+local function count(name,from) local n0=0 for i=from+1,#per do if per[i]==name then n0=n0+1 end end return n0 end
+b=#per
+lists_in(20,0.01)
+assert(count('SBCharacter',b)>=19 and count('AIController',b)>=19,'not listed every frame in the spawn window: '
+    ..count('SBCharacter',b)..', '..count('AIController',b))
+assert(count('LevelSequenceActor',b)<=3,'a sequence listed in the spawn window '..count('LevelSequenceActor',b)..' times')
+b=#per
+n=lists_in(100,0.01)
+assert(n<=classes*11 and n>=classes*9,'lists in 1 s after the spawn window: '..n)
+assert(count('SBCharacter',b)>=9,'bodies listed late after the spawn window: '..count('SBCharacter',b))
+pce.rlPollFastUntil=nil
 Host.POLL_S=0
 -- k4. The key read makes no table a frame once its keys were read once.
 local kpc={IsValid=function() return true end,IsInputKeyDown=function() return false end}

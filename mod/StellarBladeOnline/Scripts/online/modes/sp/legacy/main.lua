@@ -134,6 +134,7 @@ if RL_ONELOOP then
             local ok = pcall(rlBossCameraFrame)
             if not ok then rlBossCameraFrame = nil end
         end
+        if RL_HIDE and RL_HIDE.n > 0 then pcall(rlHideTick) end   -- (sp-coop-fixes) spawn hide: every frame while it holds a body
         if clock() < RL_TQ_NEXT then return end
         local t0 = clock()
         local now = t0
@@ -2215,7 +2216,7 @@ local function isMob(c)
     -- read as parked spares, never counted and the run sat on wave 8 for 12 min). State 3 + visible + in battle + in the
     -- arena is a live enemy, not a spare.
     if state == 3 then
-        if try(function() return c.bHidden end) == true then return false end
+        if try(function() return c.bHidden end) == true and not rlHideHas(c) then return false end   -- (sp-coop-fixes) not the spawn hide's
         if try(function() return c:IsBattle() end) ~= true then return false end
         local l = try(function() return c:K2_GetActorLocation() end)
         return l ~= nil and dist3d(l, ARENA) <= ARENA_RADIUS_M
@@ -2300,6 +2301,7 @@ function RL_ZONE.allowed(kind, name)
     return RL_ZONE.ROWS[kind] ~= nil and RL_ZONE.ROWS[kind][name] == true
 end
 local ZE_ATTACH_EFFECT = 2
+RL_POLL_FAST_S = 1.0
 local function runZoneEvent(zeType, alias)
     if rlQuitting then return false end
     if rlRaidLive() then   -- (lua491) a raid is the final boss alone: SP starts no wave phase and kills no starter enemy
@@ -2335,6 +2337,9 @@ local function runZoneEvent(zeType, alias)
     end
     local ok, err = pcall(zone_event, zeType, alias)
     if not ok then log("zone event " .. alias .. " failed: " .. tostring(err)) end
+    -- (sp-coop-fixes) a spawn row or a wave phase: host.lua lists new bodies and controllers every frame for RL_POLL_FAST_S,
+    -- so the spawn hide sees the bodies at once, not up to Host.POLL_S later
+    if ok and (zeType == 0 or zeType == 22) then rlPollFastUntil = os.clock() + RL_POLL_FAST_S end
     return ok
 end
 rlRunZoneEvent = runZoneEvent
@@ -2370,6 +2375,7 @@ bossWaveNow = function() return wave end
 bossBodies = {}
 local function resetRun(reason)
     if next(seen) ~= nil or wave > 0 then log("run reset (" .. reason .. ")") end
+    if rlHideClear then rlHideClear("run reset", true) end   -- (sp-coop-fixes) spawn hide
     seen, wave, kills, aliveCount = {}, 0, 0, 0
     bossBodies = {}
     rlBossWaveAt = nil   -- (lua470)
@@ -2900,8 +2906,7 @@ function rlZombieSwap(why)
     local loc = { X = e.X + math.cos(ang) * 650, Y = e.Y + math.sin(ang) * 650, Z = e.Z }
     TA.pending[#TA.pending + 1] = { loc = loc, untilT = os.clock() + 8, need = 1, place = 1 }
     rlSplitQuietUntil = os.clock() + 4
-    if hz and hz.warpFx then pcall(hz.warpFx, loc) end
-    local ok = runZoneEvent(0, r)
+    local ok = runZoneEvent(0, r)   -- (sp-coop-fixes) its shimmer goes off when rlTierSplitChild places the body
     log(string.format("ZOMBIE SWAP w%d: %s -> fresh enemy %s (%s) next to Eve | wave %d of %d, run %d", w, tostring(why), r, tostring(ok), rlSwapN, RL_SWAP_MAX or 3, rlSwapRun))
     return ok
 end
@@ -3009,7 +3014,7 @@ function rlWaveTopUp(w, n, seeded)
         local cx, cy = (e and e.X) or base.X, (e and e.Y) or base.Y
         local loc = { X = cx + math.cos(ang) * d, Y = cy + math.sin(ang) * d, Z = z }
         TA.pending[#TA.pending + 1] = { loc = loc, untilT = os.clock() + 8, need = 1, place = 1 }
-        if hz and hz.warpFx and i <= 3 then pcall(hz.warpFx, loc) end
+        -- (sp-coop-fixes) the shimmer goes off when rlTierSplitChild places the body, not at the request
         if runZoneEvent(0, r) then sent = sent + 1 end
     end
     rlSplitQuietUntil = os.clock() + 4
@@ -3034,7 +3039,20 @@ function rlTierSplitChild(c)
         job.place = (job.place or job.need) - 1          -- (lua373) placement has its own count; the batch's reserve only uses need
         if job.need > job.place then job.need = job.need - 1 end
         local ang = math.random() * 6.283
-        safe("split move", function() c:K2_TeleportTo({ X = job.loc.X + math.cos(ang) * 150, Y = job.loc.Y + math.sin(ang) * 150, Z = job.loc.Z + 40 }, { Pitch = 0.0, Yaw = 0.0, Roll = 0.0 }) end)
+        local dest = { X = job.loc.X + math.cos(ang) * 150, Y = job.loc.Y + math.sin(ang) * 150, Z = job.loc.Z + 40 }
+        -- (sp-coop-fixes) spawn hide: hidden while it moves, the shimmer goes off at the spot it is placed on (it went off
+        -- at the request, about 1 s before the body came) and the body shows inside it, staggered after the last reveal
+        rlHideHold(c, "split child")
+        safe("split move", function() c:K2_TeleportTo(dest, { Pitch = 0.0, Yaw = 0.0, Roll = 0.0 }) end)
+        local fx = false
+        if hz and hz.warpFx and not (RL_BENCH and RL_BENCH.noarrivalfx) then local okf, r = pcall(hz.warpFx, dest); fx = okf and r == true end
+        local due = rlHideSlot((fx and RL_WARP_REVEAL_MS or 60) / 1000)
+        rlHidePlaced(c, due)
+        local load = rlLoadCount
+        ExecuteWithDelay(math.max(1, math.floor(due * 1000 + 0.5)), function() ExecuteInGameThread(function()
+            if load == rlLoadCount then rlHideReveal(c, "split child") end
+        end) end)
+    elseif rlHideHas(c) then rlHideReveal(c, "no pending split")
     end
     resetLook(c)
     lastTier[a] = 1; applyTier(c, 1); rlSawTier(1)
@@ -3357,6 +3375,147 @@ function rlWarpToEve(c, to, yaw, tag)
         pcall(function() c:SetActorHiddenInGame(false) end)
     end) end)
     return true
+end
+-- (sp-coop-fixes) SPAWN HIDE: an enemy is hidden from the moment SP first sees it until it is placed at its gate or ring
+-- point, then shown inside the arrival puff. Seen first: the SBCharacter notice (a new body) and the AIController notice
+-- (a pooled body handed out again gets a new controller, not a new body). Only an enemy standing on the spawn point
+-- during a run: never Eve, a boss (bossDef: its own entrance), a pooled body or a body already counted in a wave. The
+-- game's visibility refresh FUN_142043c90 (Ghidra 26123051) recomputes AActor::bHidden (+0x58 bit 0x20) from the pool
+-- flag +0x3040 and other fields and overwrites SetActorHiddenInGame; it has 12 call sites. So rlHideTick hides each
+-- registered body again every frame until rlHideReveal. Safety: a body not placed TIMEOUT_S after it was registered (or
+-- after its reveal was due) is shown where it stands and logged. The wave-1 starter is held hidden while no wave is
+-- counted (HOLD_S at most). The registry is emptied at a map load, a run reset, the run's end and sbo off.
+RL_HIDE = { reg = {}, n = 0, TIMEOUT_S = 3.0, HOLD_S = 120.0, STEP_S = 0.2, nextAt = 0, VIEW_COS = 0.57 }
+function rlHideApply(c, h) c:SetActorHiddenInGame(h) end
+function rlHideAddr(c) return c:GetAddress() end
+function rlHideIsValid(c) return c:IsValid() end
+function rlHideHas(c)
+    local ok, a = pcall(rlHideAddr, c)
+    return ok and a ~= nil and RL_HIDE.reg[a] ~= nil
+end
+-- register and hide c (true), or nothing (false: no address)
+function rlHideHold(c, why)
+    local ok, a = pcall(rlHideAddr, c)
+    if not (ok and a) then return false end
+    local H = RL_HIDE
+    if not H.reg[a] then
+        H.reg[a] = { c = c, t = os.clock(), why = why, hold = wave == 0 and not (rlRaidLive and rlRaidLive()) }
+        H.n = H.n + 1
+    end
+    pcall(rlHideApply, c, true)
+    return true
+end
+-- first sight of a body (the SBCharacter and AIController notices): hidden when it is an enemy arrival on the spawn point
+function rlHideOnSight(c, why)
+    if not (rlRunActive and not rlRunOver) or (rlRaidLive and rlRaidLive()) or (RL_BENCH and RL_BENCH.nogates) then return false end
+    if not valid(c) then return false end
+    if rlHideHas(c) then return true end
+    local ok, a = pcall(rlHideAddr, c)
+    if not (ok and a) or rlBossActor == c then return false end
+    if not isEnemyClass(className(c) or "") or bossDef(c) then return false end
+    if rlHid(c) == true or (rlIsDeadNow and rlIsDeadNow(c)) then return false end   -- in the game's pool: the game shows it
+    if rlRecountable and not rlRecountable(a, nil, wave == 0) then return false end   -- counted, not pooled since: a live enemy
+    if not onSpawnPoint(c) then return false end
+    return rlHideHold(c, why)
+end
+-- the AIController notice: its pawn, when it has one
+function rlHideController(ctl)
+    local p = ctl.Pawn
+    if p ~= nil and p:IsValid() then return rlHideOnSight(p, "new controller") end
+    return false
+end
+-- placed at its spot: the reveal is due in dueS seconds (the caller schedules it); the timeout counts from then
+function rlHidePlaced(c, dueS)
+    local ok, a = pcall(rlHideAddr, c)
+    local e = ok and a and RL_HIDE.reg[a]
+    if not e then return false end
+    e.placed, e.hold, e.t = true, false, os.clock() + (dueS or 0)
+    return true
+end
+-- out of the registry and shown, unless retired or freed meanwhile (those stay hidden)
+function rlHideReveal(c, why)
+    local ok, a = pcall(rlHideAddr, c)
+    if ok and a and RL_HIDE.reg[a] then RL_HIDE.reg[a] = nil; RL_HIDE.n = RL_HIDE.n - 1 end
+    if ok and a and ((rlGoneAddr and rlGoneAddr[a]) or (rlRetired and rlRetired[a])) then return false end
+    local okV, v = pcall(rlHideIsValid, c)
+    if not (okV and v == true) then return false end
+    pcall(rlHideApply, c, false)
+    return true
+end
+-- the delay (s) of the next staggered reveal: at least minS from now and STEP_S after the last one handed out
+function rlHideSlot(minS)
+    local now = os.clock()
+    local at = math.max(now + (minS or 0), RL_HIDE.nextAt or 0)
+    RL_HIDE.nextAt = at + RL_HIDE.STEP_S
+    return at - now
+end
+-- every frame (SP's one game-thread loop): hide again, release the starter's hold, show a body past its timeout
+function rlHideTick()
+    local H = RL_HIDE
+    if H.n <= 0 then return end
+    local now = os.clock()
+    local run = rlRunActive and not rlRunOver
+    for a, e in pairs(H.reg) do
+        local c = e.c
+        local okV, v = pcall(rlHideIsValid, c)
+        if (rlGoneAddr and rlGoneAddr[a]) or not (okV and v == true) or (rlRetired and rlRetired[a]) then
+            H.reg[a] = nil; H.n = H.n - 1
+        elseif not run then
+            rlHideReveal(c, "run over")
+        elseif e.hold and wave > 0 then
+            e.hold, e.t = false, now
+            pcall(rlHideApply, c, true)
+        elseif now - e.t > (e.hold and H.HOLD_S or H.TIMEOUT_S) then
+            if rlHid(c) == true then
+                H.reg[a] = nil; H.n = H.n - 1
+            else
+                rlHideReveal(c, "timeout")
+                log(string.format("SPAWN HIDE: %s shown where it stands, %s %.1f s after %s (%s)", className(c) or "?",
+                    e.placed and "its reveal was due" or "never placed", now - e.t, e.why or "?", e.hold and "starter hold" or "timeout"))
+            end
+        else
+            pcall(rlHideApply, c, true)
+        end
+    end
+end
+-- empty the registry: show = true shows each body still there (sbo off, run reset), false at a map load (bodies freed)
+function rlHideClear(why, show)
+    local H = RL_HIDE
+    if H.n > 0 and show then
+        for _, e in pairs(H.reg) do
+            local okV, v = pcall(rlHideIsValid, e.c)
+            if okV and v == true then pcall(rlHideApply, e.c, false) end
+        end
+    end
+    if H.n > 0 then log(string.format("SPAWN HIDE: %d bodies cleared (%s)", H.n, tostring(why))) end
+    H.reg, H.n, H.nextAt = {}, 0, 0
+end
+-- the player's camera {X, Y, Z, fx, fy, fz} (APlayerCameraManager GetCameraLocation / GetCameraRotation), or nil
+function rlHideCamera()
+    local pc = rlGetPC and rlGetPC()
+    local cm = pc and pc.PlayerCameraManager
+    if not (cm and cm:IsValid()) then return nil end
+    local l, r = cm:GetCameraLocation(), cm:GetCameraRotation()
+    local p, y = math.rad(r.Pitch), math.rad(r.Yaw)
+    return { X = l.X, Y = l.Y, Z = l.Z, fx = math.cos(p) * math.cos(y), fy = math.cos(p) * math.sin(y), fz = math.sin(p) }
+end
+-- true when l is inside the camera's forward cone (about 55 degrees off its axis), false outside, nil with no camera
+function rlHideInView(cam, l)
+    if not (cam and l) then return nil end
+    local dx, dy, dz = l.X - cam.X, l.Y - cam.Y, l.Z - cam.Z
+    local d = math.sqrt(dx * dx + dy * dy + dz * dz)
+    if d < 1 then return true end
+    return (dx * cam.fx + dy * cam.fy + dz * cam.fz) / d >= RL_HIDE.VIEW_COS
+end
+-- the reveal order of a spread: indexes of spots, off-camera spots first (stable), then those in view
+function rlHideOrder(cam, spots)
+    local out = {}
+    for pass = 1, 2 do
+        for i, l in ipairs(spots) do
+            if (rlHideInView(cam, l) == true) == (pass == 2) then out[#out + 1] = i end
+        end
+    end
+    return out
 end
 -- (lua487) the WARP REFUSED throttle (per map load) and the Rusher blink counts of the current wave
 rlWarpRefusedAt, rlWarpRefusedLoad = {}, -1
@@ -3951,6 +4110,7 @@ local function spread(newMobs)
     if RL_BENCH and RL_BENCH.nogates then
         if not rlNoGatesLogged then rlNoGatesLogged = true; log("BENCH nogates: arrivals stay where the game spawned them (no hide / gate teleport / burst)") end
         rlCrumb("spread skipped (bench nogates)")
+        for _, m in ipairs(newMobs) do if rlHideHas(m) then rlHideReveal(m, "nogates") end end   -- (sp-coop-fixes) spawn hide
         return
     end
     local locs = {}
@@ -3961,7 +4121,10 @@ local function spread(newMobs)
     if #newMobs < 1 then return end
     local stacked = #newMobs == 1
     for i = 2, #locs do if dist3d(locs[i], locs[1]) < 1.5 then stacked = true end end
-    if not stacked then log("wave already spread by the game, leaving it"); return end
+    if not stacked then
+        for _, m in ipairs(newMobs) do if rlHideHas(m) then rlHideReveal(m, "spread by the game") end end   -- (sp-coop-fixes) spawn hide
+        log("wave already spread by the game, leaving it"); return
+    end
     local center = locs[1]
     -- (lua171, playtest 10-17: one spawn point made camping it too easy)
     -- the arena has one real spawn point; enemies now arrive through RL_GATES gates spaced around the arena on the
@@ -3988,6 +4151,20 @@ local function spread(newMobs)
             gates[g] = { X = ARENA.X + math.cos(ang) * r, Y = ARENA.Y + math.sin(ang) * r, Z = gz }
         end
         local start = math.random(RL_GATES)
+        -- (sp-coop-fixes) spawn hide: the gates are this game's own pick (not shared in co-op), so the first gate is one
+        -- outside the camera's view when there is one; the bodies are shown off-camera spots first, STEP_S apart at most
+        -- (all within 0.6 s, inside the gate puffs)
+        local cam = nil
+        pcall(function() cam = rlHideCamera() end)
+        if cam then
+            local offG = {}
+            for g = 1, RL_GATES do if rlHideInView(cam, gates[g]) == false then offG[#offG + 1] = g end end
+            if #offG > 0 then start = offG[math.random(#offG)] end
+        end
+        local spots, rank = {}, {}
+        for i = 1, #newMobs do spots[i] = gates[((start + i - 2) % RL_GATES) + 1] end
+        for r, i in ipairs(rlHideOrder(cam, spots)) do rank[i] = r - 1 end
+        local step = #newMobs > 1 and math.min(RL_HIDE.STEP_S, 0.6 / (#newMobs - 1)) or 0
         -- (lua183) one BIG burst + the boom on the real spawn point, small ones at each gate used (below)
         local tq = { puff = 0, tp = 0, hide = 0, timers = 0, n = 0 }          -- (lua246) where spread's time goes
         local tq0 = os.clock()
@@ -4040,9 +4217,11 @@ local function spread(newMobs)
                 -- while it moves to its gate, the gate burst goes off first and the enemy appears inside it 0.35 s later
                 local t1 = os.clock()
                 rlCrumb("spread hide+teleport " .. className(m))
-                pcall(function() m:SetActorHiddenInGame(true) end)
+                rlHideHold(m, "gate")                          -- (sp-coop-fixes) kept hidden every frame until its reveal
                 local t2 = os.clock()
                 safe("spread", function() okTp = m:K2_TeleportTo(dest, { Pitch = 0.0, Yaw = yaw, Roll = 0.0 }) and true or false end)
+                local due = 0.5 + (rank[i] or 0) * step
+                rlHidePlaced(m, due)
                 pcall(function() rlSpreadTP = rlSpreadTP or {}; rlSpreadTP[m:GetAddress()] = os.clock() end)   -- (lua277d) for LIMBO DIAG
                 local t3 = os.clock()
                 -- (lua278 P6, active test 2 C13 "no visible arrival effect"): one burst per gate that has arrivals,
@@ -4072,14 +4251,14 @@ local function spread(newMobs)
                 -- (lua236, live test: stuck after wave 18) the reveal must never be skipped: an enemy left hidden
                 -- but alive can't be seen or killed and the game waits for it for ever. Raw IsValid (the script's
                 -- valid() can miss a recycled body until the live list refreshes) and a second reveal at 1.5 s.
-                for _, ms in ipairs({ 500, 1500 }) do           -- (lua272) first reveal 0.35 -> 0.5 s (burst moved +150 ms)
+                -- (sp-coop-fixes) the first reveal is staggered (0.5 s to 1.1 s), the second stays at 1.5 s
+                for _, ms in ipairs({ math.floor(due * 1000 + 0.5), 1500 }) do           -- (lua272) first reveal 0.35 -> 0.5 s (burst moved +150 ms)
                     ExecuteWithDelay(ms, function() ExecuteInGameThread(function() safe("gate reveal", function()
                         local ma = try(function() return mm:GetAddress() end)
                         if ma and rlGoneAddr and rlGoneAddr[ma] then return end        -- (lua280 B4-a) tombstoned (freed) meanwhile: never touched again
                         if try(function() return mm:IsValid() end) ~= true then return end
                         rlCrumb("gate reveal " .. ms)
-                        if ma and rlRetired and rlRetired[ma] then return end          -- retired meanwhile: stays hidden
-                        pcall(function() mm:SetActorHiddenInGame(false) end)
+                        rlHideReveal(mm, "gate")                                       -- retired meanwhile: stays hidden
                     end) end) end)
                 end
                 -- safety: 2.5 s later, an enemy that fell through the floor or got stuck far off goes back to the spawn point
@@ -4105,13 +4284,17 @@ local function spread(newMobs)
                         end
                     end
                 end) end) end)
+            elseif rlHideHas(m) then rlHideReveal(m, "not moved")          -- (sp-coop-fixes) a boss or a body just un-retired
             end
         end
         log(string.format("spread %d enemies over %d gates (r=%.0fcm around the arena centre) | ms: big puff %.0f, gate puffs %.0f, teleports %.0f, hides %.0f, total %.0f",
             #newMobs, RL_GATES, r, tq.bigpuff * 1000, tq.puff * 1000, tq.tp * 1000, tq.hide * 1000, (os.clock() - tq0) * 1000))
         return
     end
-    if #newMobs < 2 then return end
+    if #newMobs < 2 then
+        for _, m in ipairs(newMobs) do if rlHideHas(m) then rlHideReveal(m, "ring") end end   -- (sp-coop-fixes) spawn hide
+        return
+    end
     for i, m in ipairs(newMobs) do
         -- (lua138) the game crashed twice and froze once right after moving a body that had just been brought back
         -- from retirement (it had been teleported up from under the arena the same frame). Those stay where they are.
@@ -4124,6 +4307,7 @@ local function spread(newMobs)
         end
         ::continue::
     end
+    for _, m in ipairs(newMobs) do if rlHideHas(m) then rlHideReveal(m, "ring") end end   -- (sp-coop-fixes) spawn hide
     log(string.format("spread %d enemies into a ring (r=%.0fcm)", #newMobs, RING_RADIUS))
 end
 
@@ -4140,6 +4324,7 @@ rlPickedAt = pickedAt
 -- (v18.2) bodies belong to their map: forget them all before a map change (touching a freed body = crash)
 function rlForgetBodies()
     registry, pickedAt, batch = {}, {}, {}; rlRegistry = registry; rlPickedAt = pickedAt; for k in pairs(clsCache) do clsCache[k] = nil end
+    if rlHideClear then rlHideClear("map load", false) end   -- (sp-coop-fixes) the bodies go with the map
     rlPooledAt, rlDeadSeenAt, rlLastBatchAt, rlStallBlockLogged = {}, {}, nil, {}   -- (lua280 B1-a / G1) re-countability stamps and the stall-blocker log belong to this map's bodies
     for k in pairs(lastTier) do lastTier[k] = nil end      -- (lua119) a new run: no tier carried over from a body address of the last run
     rlBodyAddr = {}                                -- (lua106) the old map's bodies are gone with it
@@ -4306,6 +4491,7 @@ local function handleBatch()
            and className(c):find("^CH_M_NA_03") and not picked[a] and not (pickedAt[a] and os.clock() - pickedAt[a] < 20)
            and isMob(c) and onSpawnPoint(c) then          -- (lua158) only a body the game actually placed (run 10: pooled bodies 478 m away were grabbed)
             rlSplitPending(true)                                     -- this child is accounted for (no later move)
+            rlHideHold(c, "split child")                             -- (sp-coop-fixes) hidden through the 600 ms wait
             picked[a] = true; pickedAt[a] = os.clock()
             if rlRetired[a] then rlUnretireBody(c) end
             seen[a] = { actor = c, alive = true, name = className(c) }
@@ -5226,7 +5412,7 @@ function rlSpawnCalibrate(lc)
             if (rlLoadCount or 0) ~= lc or rlSpawnCalibrated then return end
             for _, c in pairs(registry) do
                 if valid(c) and rlHid(c) ~= true and isEnemyClass(className(c) or "") and not bossDef(c)
-                   and try(function() return c.bHidden end) ~= true then
+                   and (try(function() return c.bHidden end) ~= true or rlHideHas(c)) then   -- (sp-coop-fixes) the spawn hide's starter
                     local l = try(function() return c:K2_GetActorLocation() end)
                     if l then
                         local ref = ARENA
@@ -5254,6 +5440,9 @@ function rlSpawnCalibrate(lc)
 end
 NotifyOnNewObject("/Script/SB.SBCharacter", function(obj)
     if not rlRunActive or rlRunOver then return end              -- (lua70) story play: not even a class-name read
+    -- (sp-coop-fixes) spawn hide at first sight. Inside SBO host.lua calls this from its poll on the game thread (never
+    -- the construction callback lua100 is about), so the hide is not deferred a frame.
+    pcall(rlHideOnSight, obj, "new body")
     local lc = rlLoadCount                                       -- (lua291) built before a map load started: belongs to the old map
     ExecuteInGameThread(function() safe("new character", function() if rlLoadCount == lc then onNewCharacter(obj) end end) end)
 end)
@@ -5263,6 +5452,7 @@ end)
 local aiSeen = 0
 NotifyOnNewObject("/Script/AIModule.AIController", function(obj)
     if not rlRunActive or rlRunOver then return end              -- (lua70) story play: nothing to do
+    pcall(rlHideController, obj)                                 -- (sp-coop-fixes) a pooled body handed out again: hidden now
     aiSeen = aiSeen + 1
     ExecuteInGameThread(function() safe("new controller", function()     -- (lua100) deferred, see above
         if not rlRunActive or rlRunOver then return end
@@ -9766,7 +9956,7 @@ local function rlWaveWatch()
         end
         for a, c in pairs(rlRegistry or {}) do
             local why = valid(c) and not (rlRetired and rlRetired[a]) and not (bossBodies and bossBodies[a]) and invisWhy(c) or nil
-            local young = rlConstructedAt and rlConstructedAt[a] and os.clock() - rlConstructedAt[a] < 6   -- spawn shows reveal by themselves
+            local young = (rlConstructedAt and rlConstructedAt[a] and os.clock() - rlConstructedAt[a] < 6) or rlHideHas(c)   -- spawn shows reveal by themselves (sp-coop-fixes: so does the spawn hide)
             if why and not young
                and not bossDef(c)
                and try(function() return c.bCharacterHiddenInGame end) ~= true and not rlIsDeadNow(c)
