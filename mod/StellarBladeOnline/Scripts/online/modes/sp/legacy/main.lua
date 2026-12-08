@@ -414,6 +414,9 @@ end
 -- SBCharacter + 0x338 (CapsuleComponent) gone, at SB-Win64-Shipping.exe+0x20949e7.
 rlRetiredPooled = {}
 function rlHid(c)
+    -- (sp-coop-fixes, game test 12-08) a body held by the spawn hide is not in the game's pool. Wave 1 was never counted
+    -- while the hidden starter read as pooled here, so the run stopped after "wave 1: Eve 8.0 m from the arena centre".
+    if RL_HIDE and RL_HIDE.n > 0 and rlHideHas and rlHideHas(c) then return false end
     local a = try(function() return c:GetAddress() end)
     local g = try(function() return c.bCharacterHiddenInGame end)
     if a and g == true then rlPooledAt = rlPooledAt or {}; rlPooledAt[a] = os.clock() end   -- (lua280 B1-a) last seen in the game's pool (re-countability)
