@@ -3252,6 +3252,13 @@ function rlWaveTopUp(w, n, seeded)
     rlSplitQuietUntil = os.clock() + 4
     return sent
 end
+-- (sp-coop-fixes) a split child, a wave 1 add or an extra is asked for and not placed yet: true while a job still has a
+-- body to place before its deadline. rlSplitPending reads need only, which the batch reserve clears before placement.
+function rlSplitIncoming(now)
+    now = now or os.clock()
+    for _, j in ipairs(TA.pending) do if (j.place or j.need) > 0 and j.untilT > now then return true end end
+    return false
+end
 -- a split child arrived (handleBatch): move it to the Splitter's corpse, make it a Swarmer, add it to this wave
 function rlSplitPending(reserve)
     local now = os.clock()
@@ -12312,14 +12319,18 @@ RL_STALL_RETIRE_S = 20   -- (lua423, a downed enemy was dragged to Eve on the gr
 RL_STALL_EMPTY_S, RL_STALL_BRING_S = 4, 7      -- (lua423, wave 4 took too long to start: 12 s dead time with 10 / 15)
 -- (lua487) G07 fixes 2-3: accepted holder's fight check, last-body pointer and kill, far distance, empty-arena re-check
 RL_STRAG_FOUGHT_S, RL_STRAG_POINTER_S, RL_STRAG_KILL_S, RL_STRAG_FAR_M, RL_STALL_RETRY_S = 10, 15, 60, 12, 15
+RL_STRAG_SETTLE_S = 3          -- (sp-coop-fixes) no last-body clock in a wave's first 3 s: its adds and extras arrive then
 RL_STALL_UNTAGGED_LOG_S = 15   -- (lua487) Settled 13: the 'untagged bodies hold the wave' line at most once per 15 s
 function rlStallAlive(c)
     if not valid(c) or rlHid(c) == true or rlIsDeadNow(c) then return false end
     -- (lua426, Tachy seemed to warp around invisible enemies) the game parks its pooled bodies, hidden,
     -- at the Omega stage spawn point (X -103 Y 5067, under the floor): those are not enemies. The stall guard, the Omega
     -- zone pull-in and the last-straggler teleport counted them and warped them about (empty shimmers, waves "held").
-    if try(function() return c.bCharacterHiddenInGame end) == true then return false end
-    if try(function() return c.bHidden end) == true then return false end
+    -- (sp-coop-fixes, game test 12-08) a body the spawn hide holds is a live enemy on its way to its gate, as rlHid reads
+    -- it: wave 1's adds were held there and the stall guard showed "1 ENEMY LEFT" with 3 enemies up.
+    local held = RL_HIDE and RL_HIDE.n > 0 and rlHideHas and rlHideHas(c)
+    if not held and try(function() return c.bCharacterHiddenInGame end) == true then return false end
+    if not held and try(function() return c.bHidden end) == true then return false end
     local a = try(function() return c:GetAddress() end)
     local life = a and RL_MOB_LIFE and RL_MOB_LIFE[a]
     if life and life.dead then return false end
@@ -12375,7 +12386,10 @@ function rlStallTick()
             end
         end
         if #alive ~= 1 then S.last = nil end   -- (lua487) the last-body clock stops when a second body appears or the last one dies
+        -- (sp-coop-fixes) bodies asked for and still on their way: the arena is not empty and no body is the last one
+        local incoming = rlSplitIncoming(now)
         if #alive == 0 then
+            if incoming then S.emptySince = nil return end
             S.emptySince = S.emptySince or now
             if now - S.emptySince >= RL_STALL_EMPTY_S and now - S.since >= 8 and now >= (S.retryAt or 0) then
                 S.retryAt = now + RL_STALL_RETRY_S   -- (lua487) G07 fix 3: checked again every 15 s (was once per wave)
@@ -12443,7 +12457,9 @@ function rlStallTick()
             local st = S.strag[try(function() return c:GetAddress() end) or 0]
             if st and st.arrivedAt and not st.fought and try(function() return c:IsRunningSkill() end) == true then st.fought = true end
         end
-        if #alive == 1 then
+        -- (sp-coop-fixes, game test 12-08) wave 1's 2 adds are asked for about 0.1 s after the count and placed about 1 s
+        -- later: the first tick of a wave can see the starter alone. RL_STRAG_SETTLE_S covers the time before the ask.
+        if #alive == 1 and not incoming and now - S.since >= RL_STRAG_SETTLE_S then
             local c = alive[1]
             local a = try(function() return c:GetAddress() end)
             local l = try(function() return c:K2_GetActorLocation() end)
