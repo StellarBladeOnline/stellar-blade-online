@@ -28,6 +28,15 @@ int main() {
   assert(api_route("GET", "/v1/rules") && !api_route("PUT", "/v1/rules") && !api_route("POST", "/v1/rules"));
   assert(!api_route("GET", "/v1/rules/1") && !api_route("GET", "/v1/rules?x=1"));
   assert(!api_route("GET", "/v1/me/name") && !api_route("GET", "/v1/staff/me") && !api_route("POST", "/v1/login"));
+  // Survival Protocol's routes (online/modes/sp/economy/online.lua): each verb and shape, nothing else under /v1/me/sp.
+  assert(api_route("GET", "/v1/me/sp") && !api_route("POST", "/v1/me/sp") && !api_route("GET", "/v1/me/sp/"));
+  assert(api_route("POST", "/v1/me/sp/runs") && !api_route("GET", "/v1/me/sp/runs"));
+  assert(api_route("POST", "/v1/me/sp/buy") && !api_route("GET", "/v1/me/sp/buy"));
+  assert(api_route("POST", "/v1/me/sp/runs/sp-12/join") && api_route("POST", "/v1/me/sp/runs/sp-12/result"));
+  assert(!api_route("GET", "/v1/me/sp/runs/sp-12/result") && !api_route("POST", "/v1/me/sp/runs/sp-12/end"));
+  assert(!api_route("POST", "/v1/me/sp/runs/sp-12") && !api_route("POST", "/v1/me/sp/runs//join"));
+  assert(!api_route("POST", "/v1/me/sp/runs/a b/join") && !api_route("POST", "/v1/me/sp/runs/sp-1/join/x"));
+  assert(!api_route("POST", "/v1/me/sp/grant") && !api_route("DELETE", "/v1/me/sp"));
 
   Api api;
   std::string file;

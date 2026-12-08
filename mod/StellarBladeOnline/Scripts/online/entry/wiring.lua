@@ -13,6 +13,10 @@
 -- opens it; M.entry's tick ticks it; main/base.lua lists it among the open screens (keys, pad, clicks, sbo ui reset).
 -- The same step asks the SBO server's play rules through the flow's API client (online/entry/rules.lua, ticked with
 -- the flow): entry_rules() gives the last answer ({values=, version=}) or nil, for main/rules.lua.
+-- The same step shares that API client as entry_api (online.modes.sp's Survival Protocol calls in Online): call(verb,
+-- path, body, done) and busy() as online/entry/api.lua's; ready() true once the sign-in holds and no flow call can come
+-- (as the rules' idle: the flow closed, no load, the title not shown); character() the played character's id or nil.
+-- The native part runs one call at a time: a second API client would not know of this one's call.
 -- Its late reads, each at call time: the title stage (M.entry_title: SB's loading screen), the characters' creator and
 -- menu stage on the Online map (M.character_title), the characters' roster (M.character_roster, the characters' names
 -- on the list; EVE alone while the characters module is off), the characters' take (M.character_take: the played
@@ -24,7 +28,7 @@
 -- its stop stops it.
 return {
 uses={'characters','closet','online.mmo','world.maps.sboxion'},
-exports={'entry','entry_flow','entry_title','entry_rules'},
+exports={'entry','entry_flow','entry_title','entry_rules','entry_api'},
 new=function(M)
 local log=function(m) M.print('[SBO][EN] '..tostring(m)..'\n') end
 M.entry=M.link and require('online.entry.entry').new({log=log,engine=require('online.entry.engine'),
@@ -129,14 +133,16 @@ flow=function(M,Ui)
         end})
     M.entry_flow=require('online.entry.ui.screen').new({kit=M.kit,flow=flow,theme=Ui.THEME,words=M.words,
         roster=roster,log=log,title=function() return M.at_title==true end})
-    local rules=require('online.entry.rules').new({api=api,signin=signin,clock=os.clock,log=log,
-        idle=function() return not flow.is_open() and not flow.loading() and M.at_title~=true end})
+    local function idle() return not flow.is_open() and not flow.loading() and M.at_title~=true end
+    local rules=require('online.entry.rules').new({api=api,signin=signin,clock=os.clock,log=log,idle=idle})
     local tick=M.entry_flow.tick
     function M.entry_flow.tick()
         tick()
         rules.tick()
     end
     M.entry_rules=rules.get
+    M.entry_api={call=api.call,busy=api.busy,ready=function() return signin()==true and idle() end,
+        character=flow.played}
 end,
 },
 }

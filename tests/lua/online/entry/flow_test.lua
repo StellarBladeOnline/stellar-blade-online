@@ -292,7 +292,9 @@ ev={}
 f.nav('pick',nil,1)
 assert(kind()=='wait' and ev[1]=='show Loading SBO Xion... | Ana \u{B7} Level 3',ev[1])
 assert(last().verb=='POST' and last().path=='/v1/me/characters/c1/select')
+assert(f.played()==nil,'no character is played before the server selects one')
 answer(200,{character_id='c1'})
+assert(f.played()=='c1','the selected character is played (Survival Protocol names it in Online)')
 assert(last().path=='/v1/me/online?character=c1')
 local STATE={version=3,character='raven',character_id='c1',betacrystal=1250,
     inventory={{item='Recovery_HP_Potion',count=4}},equipped={suit_0='Recovery_HP_Potion'}}

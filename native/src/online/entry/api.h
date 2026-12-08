@@ -4,7 +4,8 @@
 // The title's Online flow calls the SBO server through this: one call at a time, with the API token of the SBO sign-in,
 // which never reaches Lua. Lua asks "entry api <seq> <verb> <path> [<body as hex>]"; only the routes of the Online flow
 // pass (SBO-Server docs/api.md: the account ID, the character slots, the Online state, the play rules that
-// online/entry/rules.lua reads with GET /v1/rules). The glue posts the call
+// online/entry/rules.lua reads with GET /v1/rules, and Survival Protocol's five routes that
+// online/modes/sp/economy/online.lua calls in Online). The glue posts the call
 // (glue/realm.h) and writes the answer to sbo-entry-api.txt as "sbo-api <seq> <status>\n<body>" (status 0: no
 // answer). A 401 asks one fresh sign-in, then the same call once more, as online/mmo/name.h does. Pure:
 // tests/native/online/entry/api_test.cpp checks it.
@@ -29,9 +30,29 @@ inline bool api_id(std::string_view id) {
   return true;
 }
 
+// Whether verb and path are one of Survival Protocol's routes: GET /v1/me/sp, POST /v1/me/sp/runs, POST
+// /v1/me/sp/buy, POST /v1/me/sp/runs/<run>/join and POST /v1/me/sp/runs/<run>/result (<run> as a character id).
+inline bool sp_route(std::string_view verb, std::string_view path) {
+  constexpr std::string_view kRuns = "/v1/me/sp/runs/";
+  if (path == "/v1/me/sp")
+    return verb == "GET";
+  if (path == "/v1/me/sp/runs" || path == "/v1/me/sp/buy")
+    return verb == "POST";
+  if (verb != "POST" || path.substr(0, kRuns.size()) != kRuns)
+    return false;
+  const std::string_view rest = path.substr(kRuns.size());
+  const size_t slash = rest.find('/');
+  if (slash == std::string_view::npos)
+    return false;
+  const std::string_view what = rest.substr(slash + 1);
+  return api_id(rest.substr(0, slash)) && (what == "join" || what == "result");
+}
+
 // Whether verb and path are one of the Online flow's routes.
 inline bool api_route(std::string_view verb, std::string_view path) {
   constexpr std::string_view kChars = "/v1/me/characters", kOnline = "/v1/me/online?character=";
+  if (sp_route(verb, path))
+    return true;
   if (path == "/v1/me/account")
     return verb == "GET" || verb == "PUT";
   if (path == "/v1/rules")
