@@ -1501,10 +1501,14 @@ local tests = {
             same(writes, {}, 'the studio weapon keeps no line')
             page.studio.actor = function() return obj({}) end -- A studio with no Mesh_Weapon: nothing, no error.
             page.studio_weapon.tick()
-            -- Task 4 diagnostics: a studio sword not found says once an actor what its Mesh_Weapon holds.
-            local held = obj({SkeletalMesh = obj({path = '/Game/Other.Other'}), IsVisible = function() return false end,
-                bHiddenInGame = true})
-            local actor = obj({Mesh_Weapon = held})
+            -- Schizo 7 Dec 2026 (the weapon preview): SB's menu model's Mesh_Weapon is the sword whatever it holds.
+            local held = obj({SkeletalMesh = obj({path = '/Game/Other.Other'})})
+            held.SetSkeletalMesh = function(self, m) sets[#sets + 1] = 'held ' .. m.path; self.SkeletalMesh = obj(m) end
+            page.studio.actor = function() return obj({Mesh_Weapon = held}) end
+            page.studio_weapon.tick()
+            eq(sets[#sets], 'held /Game/B.B', 'the pick on a Mesh_Weapon holding another mesh')
+            -- Task 4 diagnostics: an actor with no readable Mesh_Weapon says so once an actor.
+            local actor = obj({})
             page.studio.actor = function() return actor end
             for k in pairs(printed) do printed[k] = nil end
             local Weapon = require('closet.weapon')
@@ -1514,10 +1518,8 @@ local tests = {
             page.studio_weapon.tick()
             Weapon.RESCAN = rescan
             local said = {}
-            for _, l in ipairs(printed) do if l:find('Mesh_Weapon holds', 1, true) then said[#said + 1] = l end end
+            for _, l in ipairs(printed) do if l:find('Mesh_Weapon not readable', 1, true) then said[#said + 1] = l end end
             eq(#said, 1, 'said once: ' .. table.concat(printed, ' | '))
-            ok(said[1]:find('studio weapon: Mesh_Weapon holds /Game/Other.Other, visible false, hidden in game true',
-                1, true), said[1])
             same(logged, {}, 'no part raised')
         end)
         U.controller, U.object_at, package.loaded['closet.equip.page'] = saved[1], saved[2], saved[3]

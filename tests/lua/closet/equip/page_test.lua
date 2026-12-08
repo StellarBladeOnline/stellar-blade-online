@@ -196,6 +196,8 @@ local function make(w, real, opts)
     function B.focus_seen() B.seen = (B.seen or 0) + 1; return B.focus_id end
     function B.hovered() return B.hover_id end
     function B.focus(id) B.focuses[#B.focuses + 1] = id end
+    B.notes = {}
+    function B.notify(id, name) B.notes[#B.notes + 1] = tostring(id) .. ' ' .. name; return true end
     function B.forget() B.forgets = B.forgets + 1 end
     function B.stop() B.stops = B.stops + 1 end
     function B.title(t) B.titled = t end -- The grid's title copy (closet/equip/buttons.lua title).
@@ -543,7 +545,7 @@ local function with_bodies(f)
     local packs = Fits.PACKS
     local function body(name, fam, pack, primary)
         local x = suit(name)
-        x.Body, x.Role, x.Skin, x.Pack, x.Primary = fam, 'body', {[0] = {'TorsoUpper'}}, pack, primary
+        x.Body, x.Role, x.Skin, x.Pack, x.Primary = fam, 'body', {[0] = {'TorsoUpper'}}, pack, primary x.Base = true
         return x
     end
     local function top(fam)
@@ -2027,6 +2029,46 @@ return run('page', {
         eq(sword.SkeletalMesh.path, BLOOD, 'Blood Edge back on the studio')
         eq(SW.worn(), 'weapon:stock')
     end,
+    -- Schizo 7 Dec 2026: "need to find a way to actually see a preview of Eve's weapon change". SB's menu model holds an
+    -- empty, hidden Mesh_Weapon: the hovered row's weapon goes on it and it shows on the Weapons page, with no pick;
+    -- off the page the pick goes back on and the sword hides.
+    the_hovered_weapon_shows_on_the_studio = function()
+        local BLOOD = require('closet.weapon').BLOOD_EDGE
+        local function mesh(path) return {path = path, Skeleton = {}} end
+        local sword = {sets = {}, vis = false}
+        function sword:SetSkeletalMesh(m) self.sets[#self.sets + 1] = m.path; self.SkeletalMesh = m end
+        function sword:IsVisible() return self.vis end
+        function sword:SetVisibility(v) self.vis = v end
+        function sword:SetHiddenInGame() end
+        local actor = {Mesh_Weapon = sword}
+        local SW = require('closet.weapon').new({any = true,
+            items = function() return {spear = {UniqueFitID = 'spear', Slot = 'Weapon', DisplayName = 'Spear',
+                Variants = {{Mesh = '/Game/Spear.Spear', Name = 'Closed'}}}} end,
+            usable = function(path) return mesh(path) end,
+            pawn = function() return actor end, components = function(a) return {a.Mesh_Weapon} end,
+            mesh_path = function(c) return c.SkeletalMesh and c.SkeletalMesh.path end,
+            valid = function(x) return x ~= nil end, store = function() return nil end,
+            save = function() end, log = function() end,
+            words = function() return T.en end})
+        local W = weapons({SPEAR})
+        local cam = fake_cam()
+        local tops = {}
+        function cam.top_view(v) tops[#tops + 1] = v == nil and 'whole' or tostring(v) end
+        local p, _, _, _, _, _, R = on_button({}, 'weapons', {weapon = W, studio_weapon = SW, cam = cam})
+        p.pad('select')
+        p.tick()
+        eq(tops[#tops], 'whole', 'her whole body framed at the open')
+        eq(sword.SkeletalMesh.path, BLOOD, 'Blood Edge on the empty studio sword')
+        eq(sword.vis, true, 'the sword shows on the Weapons page')
+        R.sel = R.rows[2]
+        p.tick()
+        eq(sword.SkeletalMesh.path, '/Game/Spear.Spear', 'the hovered spear previews')
+        same(W.picks, {}, 'a hover picks nothing')
+        p.pad('back')
+        p.tick()
+        eq(sword.SkeletalMesh.path, BLOOD, 'the pick back off the page')
+        eq(sword.vis, false, 'hidden off the page')
+    end,
     -- Review of b4548f6d6: under the Favorites sort a category step went on to empty lists. It goes to the next
     -- category with a favourite; with none, the same one. Base Body with no favourite body: the Default sort.
     favourites_steps_skip_empty_categories = function()
@@ -2107,7 +2149,7 @@ return run('page', {
         local packs = Fits.PACKS
         local function body(name, closet)
             local f = suit(name)
-            f.Body, f.Role, f.Skin = closet.Body, 'body', {[0] = {'TorsoUpper'}}
+            f.Body, f.Role, f.Skin = closet.Body, 'body', {[0] = {'TorsoUpper'}} f.Base = true
             f.Primary, f.Pack = closet.Primary, closet.Pack
             return f
         end
@@ -2149,7 +2191,7 @@ return run('page', {
         local packs = Fits.PACKS
         local function body(name, pack)
             local f = suit(name)
-            f.Body, f.Role, f.Skin, f.Pack = 'horsen', 'body', {[0] = {'TorsoUpper'}}, pack
+            f.Body, f.Role, f.Base, f.Skin, f.Pack = 'horsen', 'body', true, {[0] = {'TorsoUpper'}}, pack
             return f
         end
         Fits.PACKS = {h1 = body('Horsen nude', 'Horsen'), h0 = body('Ayane', 'Ayane'),
@@ -2191,7 +2233,7 @@ return run('page', {
         local packs, rev = Fits.PACKS, Fits.REV
         local function body(name, fam)
             local f = suit(name)
-            f.Body, f.Role, f.Skin, f.Pack = fam, 'body', {[0] = {'TorsoUpper'}}, name
+            f.Body, f.Role, f.Skin, f.Pack = fam, 'body', {[0] = {'TorsoUpper'}}, name f.Base = true
             return f
         end
         -- (A part of another outfit for each: Schizo 6 Dec 2026, a body with nothing to mix is not listed.)
@@ -2328,7 +2370,9 @@ return run('page', {
             else eq(p.pad('select'), true) end
             eq(R.up, true, how) same(sent, {'set InvenOpen', 'inven DimOff'}, how .. ': open')
             eq(count(s.logs, "equip: SB's list frame drawn open for the presets page: InvenOpen on WB_Equip_Set "..
-                'sent, DimOff on WB_Equip_Inven sent'), 1, how)
+                'sent, DimOff on WB_Equip_Inven sent, Select on our tile sent'), 1, how)
+            -- Schizo 7 Dec 2026: our tile takes SB's 'Select' (its white opened frame), as SB's tile at its list open.
+            same(B.notes, {'presets Select'}, how .. ': our tile selected')
             p.tick()
             eq(#sent, 2, how .. ': once a page')
             if how == 'forget' then s.page = 2; p.tick() else eq(p.pad('back'), true) end
@@ -2474,6 +2518,17 @@ return run('page', {
         s.W.inven.vis = 4 -- SB's Nano Suit list.
         eq(p.click('left'), true) eq(#R.opens, 0) eq(focused, 1, "SB's ListView focused again")
         eq(count(s.logs, "equip: SB's list opened by the click: no region page; SB's list focused again"), 1)
+    end,
+    -- Schizo 7 Dec 2026 ("can't select any of our icons with the mouse while nanosuit is open"): SB's list that
+    -- showed EquipPage.SB_BEFORE s before the click was open already; the click on our tile opens its page.
+    a_click_on_our_tile_with_sbs_list_open_before_opens_its_page = function()
+        local p, s, _, _, _, B, R = on_button({}, nil)
+        s.W.inven.vis = 4 -- SB's Nano Suit list, open before the click.
+        for _ = 1, 3 do s.now = s.now + EquipPage.SB_BEFORE; p.tick() end
+        B.hover_id = 'presets'
+        eq(p.click('left'), true)
+        eq(R.opens[#R.opens], 'presets', 'our page opens')
+        eq(count(s.logs, "equip: SB's list opened by the click: no region page; SB's list focused again"), 0)
     end,
     -- In game the first Esc on the grid right after a region page was swallowed: the focus was back on our button,
     -- whose hold 1 kept SB's Cancel and whose back only moved the focus. Now back there is SB's (pick passes Cancel).

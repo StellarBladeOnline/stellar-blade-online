@@ -21,7 +21,9 @@ Weapon.RESCAN=1 -- s between two looks for a sword that was not found on the sam
 -- (fn -> the kept line or nil), save (fn(line or nil)), log, words (fn -> ui/text's words). components may give nil:
 -- not readable yet (no line said). ready (fn -> true once the catalogue was read; default: it is not empty), clock
 -- (default os.clock). name (fn(obj) -> its full name; '?' without), quiet (fn -> true: the 'no sword' line held, no world
--- yet), missed (fn(pawn, components) at each look that found no sword: a diagnostic).
+-- yet), missed (fn(pawn, components) at each look that found no sword: a diagnostic). any (true: the studio's: the
+-- first valid component listed is the sword whatever it holds, as SB's menu model's Mesh_Weapon holds none, and Blood
+-- Edge is put on it when nothing is picked).
 function Weapon.new(o)
     local self={}
     local pick -- {fit=, v=}, or nil for Blood Edge.
@@ -95,7 +97,7 @@ function Weapon.new(o)
         local want=wanted()
         for _,c in ipairs(list) do
             local path=o.valid(c) and o.mesh_path(c)
-            if path and (path==Weapon.BLOOD_EDGE or path==ours or path==want) then
+            if path and (path==Weapon.BLOOD_EDGE or path==ours or path==want) or o.any and o.valid(c) then
                 if path==Weapon.BLOOD_EDGE and not original then original=c.SkeletalMesh end
                 if path~=Weapon.BLOOD_EDGE and path==want then ours=path end
                 sword,sword_pawn,miss_pawn=c,pawn,nil
@@ -127,10 +129,13 @@ function Weapon.new(o)
     local function apply()
         local path=wanted()
         -- Nothing to wear, nothing of ours on: no look for the sword (SB's or another weapon mod's, left alone).
-        if not path and not ours then return true end
+        if not path and not ours and not o.any then return true end
         local c=find()
         if not c then return true end -- Kept for when the sword shows.
-        if not path then return give_back(c) end
+        if not path then
+            if not ours and o.mesh_path(c)==Weapon.BLOOD_EDGE then return true end
+            return give_back(c)
+        end
         if o.mesh_path(c)==path then return true end
         local m,why=o.usable(path)
         if not m then once(path,why); return false,why end
@@ -173,6 +178,17 @@ function Weapon.new(o)
     function self.tick()
         if pending then settle() end
         apply()
+    end
+
+    -- The sword shown (on) or hidden, set only when it differs (the studio's: SB's menu model hides its Mesh_Weapon).
+    function self.show(on)
+        local c=find()
+        if not c then return end
+        local read,vis=pcall(function() return c:IsVisible() end)
+        if read and vis==on then return end
+        pcall(function() c:SetHiddenInGame(not on,true) end)
+        pcall(function() c:SetVisibility(on,true) end)
+        o.log('weapon: the sword '..(on and 'shown' or 'hidden'))
     end
 
     -- sbo off: SB's own sword back when ours is on. The pick and its line are kept: sbo on and the next load wear it.
