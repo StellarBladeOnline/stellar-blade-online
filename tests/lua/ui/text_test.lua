@@ -808,12 +808,15 @@ for name in pairs(CULTURES) do
 end
 
 -- The SBO sign-in's notices (online/auth/wiring.lua) within the feed's 200 bytes in every language: banned with a
--- reason of online/auth/login.h's kMaxBanReason (60 bytes) and with no_reason, every other word as it is.
+-- reason of online/auth/login.h's kMaxBanReason (60 bytes) and with no_reason, integrity and update with a version of
+-- 60 bytes, every other word as it is.
 local REASON=('r'):rep(60)
+local WITH={banned=true,integrity=true,update=true}
 for name in pairs(CULTURES) do
     local a=T.pick(name).auth
-    local lines={a.banned:format(REASON),a.banned:format(a.no_reason)}
-    for k,text in pairs(a) do if k~='banned' then lines[#lines+1]=text end end
+    local lines={a.banned:format(REASON),a.banned:format(a.no_reason),a.integrity:format(REASON),
+        a.update:format(REASON)}
+    for k,text in pairs(a) do if not WITH[k] then lines[#lines+1]=text end end
     for _,line in ipairs(lines) do
         assert(#line<=200 and Chat.clean(line)==line,name..'.auth: '..#line..' bytes: '..line)
     end

@@ -38,6 +38,9 @@ void asset_slot_reset(size_t slot);
 // Worker thread: sbo-state.txt as last read (every 250 ms): whether a save is loaded, the send rate, the synced photo
 // mode's fields (ours, photo_sync and photo_freeze_max); its defaults until Lua wrote one.
 sbo::State lua_state();
+// Worker thread: how many Lua loads worker_poll saw, each a new token in sbo-session.txt (main/boot.lua writes one per
+// load); 0 before the first. The SBO sign-in drops itself and hashes SBO's files again at each new one.
+uint32_t lua_loads();
 // Worker thread, every pass after worker_poll: sends the newest encoded pose, hands what the loopback's delay line and
 // the replay have due to the receiving side, and stops a recording at its cap. True while the loopback, a recording, a
 // replay or a linked friend runs (the worker then passes every 5 ms, not 50).

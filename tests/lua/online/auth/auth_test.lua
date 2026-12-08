@@ -36,6 +36,16 @@ assert(keys(step(info('expired',1)))=='expired')
 assert(keys(step(info('off',1)))=='' and keys(step(info('signing',1)))=='signing')
 assert(keys(step(info('ok',1,1)))=='ok,host_bad' and keys(step(info('ok',1,1,2)))=='player_refused')
 local reload=Auth.tracker(); assert(keys(reload(info('banned',3,0,0,'x')))=='')  -- a Lua reload shows nothing old
+-- integrity and update (the file check and the version gate): read with their version, shown once each, again on a
+-- refused ask
+r=Auth.read('auth=local integrity 0 0 0 v0.12.1-1549-gb7edb374\n')
+assert(r.state=='integrity' and r.reason=='v0.12.1-1549-gb7edb374')
+assert(Auth.read('auth=update 1 0 0 0.12.2\n').state=='update')
+step=Auth.tracker()
+step(info('off'))
+assert(keys(step(info('integrity',0,0,0,'v1')))=='integrity:v1' and keys(step(info('integrity',0,0,0,'v1')))=='')
+assert(keys(step(info('integrity',1,0,0,'v1')))=='integrity:v1')
+assert(keys(step(info('update',1,0,0,'0.12.2')))=='update:0.12.2')
 -- The wiring: a fake link and tell, the words of T.en
 local T=require('ui.text')
 local said={}
@@ -44,4 +54,8 @@ local M={link={status=function() return status end},tell=function(build) said[#s
 require('online.auth.wiring').new(M)
 M.auth_notice(); status='auth=banned 0 0 0\n'; M.auth_notice()
 assert(said[1]=='SBO has banned this account from public play: no reason given')
+status='auth=integrity 0 0 0 v0.12.1\n'; M.auth_notice()
+assert(said[2]=="SBO's files differ from version v0.12.1. Reinstall SBO to play Online. Solo and Coop stay open.",said[2])
+status='auth=update 0 0 0 0.12.2\n'; M.auth_notice()
+assert(said[3]=='SBO 0.12.2 is out. Update SBO to play Online. Solo and Coop stay open.',said[3])
 print('auth_test ok')

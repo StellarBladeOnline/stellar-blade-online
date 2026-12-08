@@ -440,6 +440,13 @@ public:
   }
 
   // sbo off, a quit or realm off: bye three times now when a session lives.
+  // A new Lua load dropped the sign-in: a seated session ends with bye and joins again once a new sign-in holds.
+  void again(uint64_t now_ms) {
+    if (realm_.wanted()) {
+      leave();
+      realm_.regroup(now_ms);
+    }
+  }
   void leave() {
     if (!socket_.is_open())
       return;

@@ -744,7 +744,9 @@ return {
         expired='Je SBO-aanmelding is verlopen: openbaar spel blijft dicht tot de server antwoordt. Sessies met '
             ..'Alleen vrienden en Uitnodiging werken nog.',
         host_bad='Deelnemen mislukt: de host van die openbare sessie heeft geen geldige SBO-aanmelding.',
-        player_refused='Een speler zonder geldige SBO-aanmelding is geweigerd.'},
+        player_refused='Een speler zonder geldige SBO-aanmelding is geweigerd.',
+        integrity='De bestanden van SBO wijken af van versie %s. Installeer SBO opnieuw om online te spelen. Solo en coop blijven open.',
+        update='SBO %s is uit. Werk SBO bij om online te spelen. Solo en coop blijven open.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={

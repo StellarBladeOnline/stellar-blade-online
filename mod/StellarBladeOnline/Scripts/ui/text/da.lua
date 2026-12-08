@@ -732,7 +732,9 @@ return {
         expired='Dit SBO-login er udløbet: offentligt spil forbliver lukket, indtil serveren svarer. Sessioner med '
             ..'Kun venner og Invitation virker stadig.',
         host_bad='Kunne ikke deltage: værten for den offentlige session har ikke et gyldigt SBO-login.',
-        player_refused='En spiller uden et gyldigt SBO-login blev afvist.'},
+        player_refused='En spiller uden et gyldigt SBO-login blev afvist.',
+        integrity='SBO\'s filer afviger fra version %s. Geninstaller SBO for at spille online. Solo og coop forbliver åbne.',
+        update='SBO %s er udkommet. Opdater SBO for at spille online. Solo og coop forbliver åbne.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={

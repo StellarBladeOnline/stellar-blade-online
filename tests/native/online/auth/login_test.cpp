@@ -31,7 +31,14 @@ int main() {
          parse_answer(429, R"({"error":"rate_limited"})").outcome == Outcome::unreachable);
   assert(parse_answer(400, R"({"error":"a\nb"})").code == "a?b");
   assert(parse_answer(400, R"({"error":")" + std::string(80, 'e') + R"("})").code.size() == kMaxCode);
-  assert(login_body("0a") == R"({"ticket":"0a"})");
+  // the file check's refusals: integrity with its parts and version, update_required with its version, a nonce the
+  // server no longer knows asks one new challenge
+  a = parse_answer(403, R"({"error":"integrity","parts":["lua","paks"],"version":"v0.12.1-1549-gb7edb374"})");
+  assert(a.outcome == Outcome::integrity && a.parts == "lua,paks" && a.version == "v0.12.1-1549-gb7edb374");
+  a = parse_answer(403, R"({"error":"update_required","version":"0.12.2"})");
+  assert(a.outcome == Outcome::update && a.version == "0.12.2" && a.parts.empty());
+  assert(parse_answer(403, R"({"error":"challenge_expired"})").outcome == Outcome::retry);
+  assert(parse_answer(403, R"({"error":"game_build_unsupported"})").outcome == Outcome::unreachable);
   // gate words
   assert(gated(parse_request("host public")) && gated(parse_request("list public")));
   assert(gated(parse_request("match search ffa xion xion")));
@@ -164,5 +171,40 @@ int main() {
   assert(!lp.proof(u0).empty() && !lp.due(true, 0, u0));
   lp.lapse();
   assert(lp.proof(u0).empty() && lp.due(true, 0, u0));
+  // integrity and update: the proof goes, the state shows on the status line with the version
+  Login iv;
+  iv.end_ok(kGood, kApiToken, 1795046400, 1795089600, u0);
+  iv.start(0);
+  iv.end_failed(Outcome::integrity, "v0.12.1", 0, u0);
+  assert(iv.proof(u0).empty() && iv.token().empty() && iv.state(u0, true) == State::integrity);
+  assert(status_line(iv.state(u0, true), 0, 0, 0, iv.reason()) == "auth=integrity 0 0 0 v0.12.1");
+  iv.start(30000);
+  iv.end_failed(Outcome::update, "0.12.2", 30000, u0);
+  assert(iv.state(u0, true) == State::update && status_line(State::update, 1, 0, 0, "0.12.2") ==
+                                                     "auth=update 1 0 0 0.12.2");
+  iv.start(90000);
+  iv.end_failed(Outcome::retry, "", 90000, u0); // a second expired nonce counts as unreachable
+  assert(iv.state(u0, true) == State::unreachable);
+  // drop() (a new Lua load): the proof and the token go, a login is due at once, the retry wait ends
+  Login dr;
+  dr.end_ok(kGood, kApiToken, 1795046400, 1795089600, u0);
+  dr.start(0);
+  dr.end_failed(Outcome::unreachable, "", 0, u0);
+  assert(!dr.due(true, 10, 1795089600)); // the proof lapsed, the retry wait runs
+  dr.drop();
+  assert(dr.proof(u0).empty() && dr.token().empty() && dr.state(u0, true) == State::off && dr.due(true, 10, u0));
+  // a login started before drop() ends with its result thrown away; the next one is due at once
+  dr.start(20);
+  dr.drop();
+  assert(dr.stale() && dr.running());
+  dr.end_ok(kGood, kApiToken, 1795046400, 1795089600, u0);
+  assert(!dr.running() && !dr.stale() && dr.proof(u0).empty() && dr.due(true, 30, u0));
+  dr.start(30);
+  dr.drop();
+  dr.end_failed(Outcome::banned, "x", 40, u0);
+  assert(dr.state(u0, true) == State::off && dr.due(true, 40, u0));
+  dr.start(50); // the next result counts again
+  dr.end_ok(kGood, kApiToken, 1795046400, 1795089600, u0);
+  assert(dr.proof(u0) == kGood);
   std::puts("login_test ok");
 }

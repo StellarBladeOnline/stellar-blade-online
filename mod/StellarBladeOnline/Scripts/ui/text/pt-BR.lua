@@ -753,7 +753,9 @@ return {
         expired='Seu login no SBO expirou: o jogo público fica fechado até o servidor responder. Sessões Só amigos e '
             ..'Convite continuam funcionando.',
         host_bad='Não foi possível entrar: o anfitrião dessa sessão pública não tem um login válido no SBO.',
-        player_refused='Um jogador sem um login válido no SBO foi recusado.'},
+        player_refused='Um jogador sem um login válido no SBO foi recusado.',
+        integrity='Os arquivos do SBO diferem da versão %s. Reinstale o SBO para jogar online. O modo solo e o coop continuam abertos.',
+        update='Saiu o SBO %s. Atualize o SBO para jogar online. O modo solo e o coop continuam abertos.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={

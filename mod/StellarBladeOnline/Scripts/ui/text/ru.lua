@@ -735,7 +735,9 @@ return {
         expired='Ваш вход в SBO истёк: открытые сессии закрыты до ответа сервера. «Только друзья» и «По приглашению» '
             ..'работают.',
         host_bad='Не удалось присоединиться: у хоста этой открытой сессии нет действующего входа в SBO.',
-        player_refused='Игрок без действующего входа в SBO отклонён.'},
+        player_refused='Игрок без действующего входа в SBO отклонён.',
+        integrity='Файлы SBO не совпадают с %s. Переустановите SBO для онлайна. Соло и кооп открыты.',
+        update='Вышла SBO %s. Обновите SBO для онлайна. Соло и кооп открыты.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={

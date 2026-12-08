@@ -587,7 +587,9 @@ return {
         unreachable='SBO服务器无响应：在其响应前公开游戏保持关闭。“仅好友”和“邀请”房间仍可使用。',
         expired='你的SBO登录已过期：在服务器响应前公开游戏保持关闭。“仅好友”和“邀请”房间仍可使用。',
         host_bad='无法加入：该公开房间的房主没有有效的SBO登录。',
-        player_refused='已拒绝一名没有有效SBO登录的玩家。'},
+        player_refused='已拒绝一名没有有效SBO登录的玩家。',
+        integrity='SBO 的文件与版本 %s 不一致。请重新安装 SBO 以进行在线游戏。单人和合作仍可游玩。',
+        update='SBO %s 已发布。请更新 SBO 以进行在线游戏。单人和合作仍可游玩。'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={

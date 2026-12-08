@@ -711,7 +711,9 @@ return {
         expired='انتهى تسجيل دخولك إلى SBO: اللعب العام مغلق حتى يستجيب الخادم. جلسات الأصدقاء فقط وبدعوة ما زالت '
             ..'تعمل.',
         host_bad='تعذر الانضمام: مضيف هذه الجلسة العامة ليس لديه تسجيل دخول صالح إلى SBO.',
-        player_refused='تم رفض لاعب ليس لديه تسجيل دخول صالح إلى SBO.'},
+        player_refused='تم رفض لاعب ليس لديه تسجيل دخول صالح إلى SBO.',
+        integrity='ملفات SBO لا تطابق %s. أعد تثبيت SBO للعب أونلاين. الفردي والتعاوني متاحان.',
+        update='صدر SBO %s. حدّث SBO للعب أونلاين. الفردي والتعاوني متاحان.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={
