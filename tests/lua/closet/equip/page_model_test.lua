@@ -141,7 +141,7 @@ local function with_parts(f)
     end
     Fits.BY_ID = {top = suit('Top', {Pieces = {{Slot = 'Chest', Name = 'Top'}}})}
     Fits.PACKS = {
-        pf = suit('Peak Form', {Body = 'peakform', Role = 'body', Skin = {[0] = {'TorsoUpper'}}, Pieces = {}}),
+        pf = suit('Peak Form', {Body = 'peakform', Role = 'body', Base = true, Skin = {[0] = {'TorsoUpper'}}, Pieces = {}}),
         bq = suit('Battle Queen', {Body = 'peakform', Role = 'parts', Pieces = {{Slot = 'Chest', Name = 'BQ top'},
             {Slot = 'Cape', Key = 'cloth', Name = 'Cape (cloth)'},
             {Slot = 'Cape', Key = 'static', Name = 'Cape (static)'}}})}
@@ -192,7 +192,7 @@ return run('page_model', {
         local by_id, packs = Fits.BY_ID, Fits.PACKS
         Fits.BY_ID = {}
         Fits.PACKS = {pf = {Outfit = 'Peak Form', Pack = 'FitBase', Origin = 'custom', Slot = 'FullOutfit',
-            Mesh = '/Game/PF', Whole = true, Body = 'peakform', Role = 'body', Skin = {[0] = {'TorsoUpper'}},
+            Mesh = '/Game/PF', Whole = true, Body = 'peakform', Role = 'body', Base = true, Skin = {[0] = {'TorsoUpper'}},
             Pieces = {}, Variants = {{}}, Controls = {
                 ScalarControls = {{DisplayName = 'Skin Oil', ParamName = 'Oil', MaterialIndex = 0, Value = 0,
                     Min = 0, Max = 1}},
@@ -217,11 +217,11 @@ return run('page_model', {
         Fits.BY_ID, Fits.PACKS = by_id, packs
         ok(good, why)
     end,
-    -- Schizo 7 Dec 2026 (region grid): Base Body is one flat list, No base body first, then the bodies on the worn
-    -- body's skeleton (eve with none), then the other skeletons' by their name, each group by name. A body of another
-    -- skeleton is tagged with its skeleton's name (closet.equip.body_tag); one of hers is its name alone (no parts count). No
-    -- family rows. A body with nothing of another outfit to mix is not listed (Schizo 6 Dec 2026).
-    base_body_is_one_flat_list_worn_skeleton_first = function()
+    -- Schizo 7 Dec 2026 (region grid): Base Body is one flat list, No base body first, then each body as
+    -- '<Outfit> · N parts', most parts first, the fewest at the bottom, then by name. No family rows. A body with
+    -- nothing of another outfit to mix is not listed (Schizo 6 Dec 2026). On a Base body only sidecar parts fit: a
+    -- loose outfit (no Role) is not listed (Schizo 7 Dec 2026: "only it's available parts become available").
+    base_body_is_one_flat_list_most_parts_first = function()
         local by_id, packs = Fits.BY_ID, Fits.PACKS
         local function suit(name, pack, closet)
             local fit = {Outfit = name, Pack = pack, Origin = 'custom', Slot = 'FullOutfit', Mesh = '/Game/' .. name,
@@ -232,15 +232,18 @@ return run('page_model', {
         local SKIN = {[0] = {'TorsoUpper'}}
         Fits.BY_ID = {top = suit('Top', 'Pk', {Pieces = {{Slot = 'Chest', Name = 'Top'}}})}
         Fits.PACKS = {
-            e1 = suit('Zed body', 'Zp', {Role = 'body', Skin = SKIN, Pieces = {}}),
-            e2 = suit('Ann body', 'Ap', {Role = 'body', Skin = SKIN, Pieces = {}}),
-            pf2 = suit('Skin Suit', 'FitBase', {Body = 'peakform', Role = 'body', Skin = SKIN, Pieces = {}}),
-            pf = suit('Peak Form', 'FitBase', {Body = 'peakform', Role = 'body', Skin = SKIN, Pieces = {}}),
+            ep = suit('Eve Top', 'Ep', {Role = 'parts', Pieces = {{Slot = 'Chest', Name = 'Eve top'}}}),
+            e1 = suit('Zed body', 'Zp', {Role = 'body', Base = true, Skin = SKIN, Pieces = {}}),
+            e2 = suit('Ann body', 'Ap', {Role = 'body', Base = true, Skin = SKIN, Pieces = {}}),
+            pf2 = suit('Skin Suit', 'FitBase', {Body = 'peakform', Role = 'body', Base = true, Skin = SKIN, Pieces = {}}),
+            pf = suit('Peak Form', 'FitBase', {Body = 'peakform', Role = 'body', Base = true, Skin = SKIN, Pieces = {}}),
+            -- Schizo 7 Dec 2026: an outfit with its own skin and no sidecar is no base body (TONS of them were listed).
+            tifa = suit('Purple Dress', 'Tf', {Role = 'body', Skin = SKIN}), -- A pack's own Role body sidecar, no Base.
             bq = suit('Battle Queen', 'StageFighter', {Body = 'peakform', Role = 'parts', Pieces = {
                 {Slot = 'Chest', Name = 'BQ top'}, {Slot = 'Cape', Key = 'cloth', Name = 'Cape (cloth)'}}}),
-            h1 = suit('Horsen nude', 'Horsen', {Body = 'horsen', Role = 'body', Primary = true, Skin = SKIN,
+            h1 = suit('Horsen nude', 'Horsen', {Body = 'horsen', Role = 'body', Base = true, Primary = true, Skin = SKIN,
                 Pieces = {{Slot = 'Shoes', Name = 'Heels'}}}),
-            h0 = suit('Ayane', 'Ayane', {Body = 'horsen', Role = 'body', Skin = SKIN, Hide = {1},
+            h0 = suit('Ayane', 'Ayane', {Body = 'horsen', Role = 'body', Base = true, Skin = SKIN, Hide = {1},
                 Pieces = {{Slot = 'Cape', Name = 'Skirt', OnlyOn = {'h0'}}}}),
             hm = suit('Mitts', 'Mitts', {Body = 'horsen', Role = 'parts',
                 Pieces = {{Slot = 'Gloves', Name = 'Mitts', OnlyOn = {'h0'}}}})}
@@ -251,24 +254,30 @@ return run('page_model', {
                 dress = {choices = function() return worn end}, studio = {show = function() return true end},
                 presets = {list = function() return {} end}})
             local rows = pm.region_rows('base')
-            same(ids_of(rows), {'none:BaseBody', 'BaseBody:e2', 'BaseBody:e1', 'BaseBody:h0', 'BaseBody:pf',
-                'BaseBody:pf2'}, 'hers by name, then Horsen, then Peak Form; Horsen nude has nothing to mix')
+            same(ids_of(rows), {'none:BaseBody', 'BaseBody:h0', 'BaseBody:pf', 'BaseBody:pf2', 'BaseBody:e2',
+                'BaseBody:e1'}, 'two parts each by name, then one each by name; Horsen nude has nothing to mix')
             for _, r in ipairs(rows) do ok(not r.id:find('^family:'), 'no family row: ' .. r.id) end
             eq(rows[1].text, T.en.closet.equip.no_base) eq(rows[1].slot, 'BaseBody') eq(rows[1].worn, nil)
             local e1, h0, pf = row_of(rows, 'BaseBody:e1'), row_of(rows, 'BaseBody:h0'), row_of(rows, 'BaseBody:pf')
             eq(e1.other, nil) eq(e1.worn, true) eq(e1.family, 'eve') eq(e1.slot, 'BaseBody') eq(e1.fit, 'e1')
-            eq(e1.text, 'Zed body', 'hers: its name alone, no parts count')
+            eq(e1.text, T.en.closet.equip.part:format('Zed body', 1), 'the loose Top is no part of a Base body')
             eq(h0.other, true) eq(h0.family, 'horsen') eq(h0.worn, nil)
-            eq(h0.text, T.en.closet.equip.body_tag:format('Ayane', 'Horsen'))
-            eq(pf.text, T.en.closet.equip.body_tag:format('Peak Form', 'Peak Form')) eq(pf.icon, '/Game/I/Peak Form')
+            eq(h0.text, T.en.closet.equip.parts:format('Ayane', 2), 'its skirt and the mitts')
+            eq(pf.text, T.en.closet.equip.parts:format('Peak Form', 2)) eq(pf.icon, '/Game/I/Peak Form')
+            ok(row_of(pm.region_rows('torso'), 'Chest:ep'), 'a sidecar part on a Base body')
+            eq(row_of(pm.region_rows('torso'), 'Chest:top'), nil, 'a loose outfit on a Base body: not listed')
             eq(pf.line, T.en.closet.slots.BaseBody .. ': Peak Form')
             worn = {{fit = 'h0', slots = {'BaseBody'}}}
             rows = pm.region_rows('base')
-            same(ids_of(rows), {'none:BaseBody', 'BaseBody:h0', 'BaseBody:e2', 'BaseBody:e1', 'BaseBody:pf',
-                'BaseBody:pf2'}, 'Horsen worn: hers first, then EVE, then Peak Form')
+            same(ids_of(rows), {'none:BaseBody', 'BaseBody:h0', 'BaseBody:pf', 'BaseBody:pf2', 'BaseBody:e2',
+                'BaseBody:e1'}, 'Horsen worn: the same order')
             eq(row_of(rows, 'BaseBody:h0').other, nil) eq(row_of(rows, 'BaseBody:h0').worn, true)
-            eq(row_of(rows, 'BaseBody:e1').text, T.en.closet.equip.body_tag:format('Zed body', 'EVE'))
+            eq(row_of(rows, 'BaseBody:e1').other, true)
             eq(row_of(rows, 'none:BaseBody').worn, nil)
+            worn = {{fit = 'tifa', slots = {'BaseBody'}}}
+            ok(row_of(pm.region_rows('base'), 'BaseBody:tifa'), 'a skin outfit worn as the base body is listed')
+            ok(row_of(pm.region_rows('torso'), 'Chest:top'), 'no Base body: a loose outfit is listed')
+            worn = {{fit = 'h0', slots = {'BaseBody'}}}
             -- Schizo 5 Dec 2026: a list shows only the pieces for her body (no base body: EVE's own). The Horsen heels
             -- and Ayane's skirt are not listed, so Legs is gone; Head is the Head tile's page.
             worn = {{fit = 'top'}}
@@ -348,7 +357,7 @@ return run('page_model', {
     a_family_without_a_name_shows_its_outfit = function()
         with_parts(function(pm)
             Fits.PACKS.hb = {Outfit = 'Haley Bunny', Pack = 'Haley_Folder', Origin = 'custom', Slot = 'FullOutfit',
-                Mesh = '/Game/H', Whole = true, Body = 'Haley_Bunny', Role = 'body', Skin = {[0] = {'TorsoUpper'}},
+                Mesh = '/Game/H', Whole = true, Body = 'Haley_Bunny', Role = 'body', Base = true, Skin = {[0] = {'TorsoUpper'}},
                 Pieces = {}}
             -- (A part of another outfit for it: a body with nothing to mix is not listed.)
             Fits.PACKS.hbp = {Outfit = 'Bunny Top', Pack = 'Bunny_Folder', Origin = 'custom', Slot = 'FullOutfit',
@@ -356,7 +365,7 @@ return run('page_model', {
                 Pieces = {{Slot = 'Chest', Name = 'Bunny top'}}}
             local rows = pm.region_rows('base')
             local hb, pf = row_of(rows, 'BaseBody:hb'), row_of(rows, 'BaseBody:pf')
-            eq(hb and hb.text, T.en.closet.equip.body_tag:format('Haley Bunny', 'Haley Bunny'))
+            eq(hb and hb.text, T.en.closet.equip.part:format('Haley Bunny', 1))
             eq(hb.line, T.en.closet.slots.BaseBody .. ': Haley Bunny')
             ok(pf.text:find('^' .. T.en.closet.families.peakform), 'a family of ours keeps its name: ' .. pf.text)
         end)
@@ -374,10 +383,10 @@ return run('page_model', {
         Fits.BY_ID = {}
         local SKIN = {[0] = {'TorsoUpper'}}
         Fits.PACKS = {
-            B1 = fit('Fam', {Body = 'fam', Role = 'body', Skin = SKIN, Pieces = {}}),
-            B2 = fit('Fam Two', {Body = 'fam', Role = 'body', Skin = SKIN, Pieces = {{Slot = 'Gloves', Name = 'G2', OnlyOn = {'B2'}}}}),
+            B1 = fit('Fam', {Body = 'fam', Role = 'body', Base = true, Skin = SKIN, Pieces = {}}),
+            B2 = fit('Fam Two', {Body = 'fam', Role = 'body', Base = true, Skin = SKIN, Pieces = {{Slot = 'Gloves', Name = 'G2', OnlyOn = {'B2'}}}}),
             P = fit('Pk', {Body = 'fam', Role = 'parts', Pieces = {{Slot = 'Chest', Name = 'P top', OnlyOn = {'B1'}}}}),
-            L1 = fit('Lone', {Body = 'lone', Role = 'body', Skin = SKIN, Pieces = {{Slot = 'Shoes', Name = 'L shoes'}}})}
+            L1 = fit('Lone', {Body = 'lone', Role = 'body', Base = true, Skin = SKIN, Pieces = {{Slot = 'Shoes', Name = 'L shoes'}}})}
         local worn = {}
         local good, why = pcall(function()
             local model = Model.new({slots = Slots, fits = Fits, installed = function() return true end})
@@ -386,8 +395,8 @@ return run('page_model', {
                 presets = {list = function() return {} end}})
             same(ids_of(pm.region_rows('base')), {'none:BaseBody', 'BaseBody:B1'},
                 'No base body always; B2: only its own pieces fit on it; Lone: nothing to mix')
-            eq(row_of(pm.region_rows('base'), 'BaseBody:B1').text, T.en.closet.equip.body_tag:format('Fam', 'Fam'),
-                'a skeleton with no name of ours: its first body by name')
+            eq(row_of(pm.region_rows('base'), 'BaseBody:B1').text, T.en.closet.equip.part:format('Fam', 1),
+                'its one part')
             worn = {{fit = 'B2', slots = {'BaseBody'}}}
             same(ids_of(pm.region_rows('base')), {'none:BaseBody', 'BaseBody:B1'}, 'B2 worn: still not listed')
             eq(row_of(pm.region_rows('base'), 'BaseBody:B1').worn, nil)
@@ -488,9 +497,9 @@ return run('page_model', {
         Fits.BY_ID = {}
         Fits.PACKS = {
             pf = {Outfit = 'Peak Form', Pack = 'Pk', Origin = 'custom', Slot = 'FullOutfit', Mesh = '/Game/P',
-                Whole = true, Body = 'peakform', Role = 'body', Skin = {[0] = {'TorsoUpper'}}, Pieces = {}},
+                Whole = true, Body = 'peakform', Role = 'body', Base = true, Skin = {[0] = {'TorsoUpper'}}, Pieces = {}},
             hz = {Outfit = 'Horsen', Pack = 'Hz', Origin = 'custom', Slot = 'FullOutfit', Mesh = '/Game/H',
-                Whole = true, Body = 'horsen', Role = 'body', Skin = {[0] = {'TorsoUpper'}}, Pieces = {}},
+                Whole = true, Body = 'horsen', Role = 'body', Base = true, Skin = {[0] = {'TorsoUpper'}}, Pieces = {}},
             bq = {Outfit = 'Battle Queen', Pack = 'Bq', Origin = 'custom', Slot = 'FullOutfit', Mesh = '/Game/B',
                 Whole = true, Body = 'peakform', Role = 'parts', Pieces = {{Slot = 'Chest', Name = 'BQ top'}}}}
         local good, why = pcall(function()
@@ -623,7 +632,7 @@ return run('page_model', {
         local by_id, packs = Fits.BY_ID, Fits.PACKS
         Fits.BY_ID = {}
         Fits.PACKS = {pf = {Outfit = 'Peak Form', Pack = 'FitBase', Origin = 'custom', Slot = 'FullOutfit',
-            Mesh = '/Game/PF', Whole = true, Body = 'peakform', Role = 'body', Skin = {[0] = {'TorsoUpper'}},
+            Mesh = '/Game/PF', Whole = true, Body = 'peakform', Role = 'body', Base = true, Skin = {[0] = {'TorsoUpper'}},
             Pieces = {}, Variants = {{}}, Controls = {
                 VectorControls = {{DisplayName = 'Skin Tan', ParamName = 'Tan', MaterialIndex = 0,
                     Value = {0.5, 0.5, 0.5, 1}}},
@@ -674,7 +683,7 @@ return run('page_model', {
         local by_id, packs = Fits.BY_ID, Fits.PACKS
         Fits.BY_ID = {}
         local bare = {Outfit = 'Apron', Pack = 'A', Origin = 'custom', Slot = 'FullOutfit', Mesh = '/Game/A',
-            Whole = true, Body = 'apron', Role = 'body', Pieces = {}, Variants = {{Name = 'One'}, {Name = 'Two'}},
+            Whole = true, Body = 'apron', Role = 'body', Base = true, Pieces = {}, Variants = {{Name = 'One'}, {Name = 'Two'}},
             Controls = {}}
         Fits.PACKS = {bare = bare}
         local good, why = pcall(function()

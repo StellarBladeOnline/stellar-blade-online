@@ -59,9 +59,9 @@ Packs.MAX_BYTES = 1 << 20 -- the DLL's kMaxCnsBytes (link/pak_list.h): a longer 
 -- parsed again in passes of 16 to 51 ms): the format of what a pack's read gives (closet/json.lua's values,
 -- closet/cns_import.lua's items, this file's {items, why}), the version closet/wiring.lua keys the index by. Raise it
 -- with any change of that output: every pack is then parsed again once.
-Packs.FORMAT = 5 -- 2: closet/cns_import.lua's piece_slot reads the words outside brackets first; 3: items carry
+Packs.FORMAT = 6 -- 2: closet/cns_import.lua's piece_slot reads the words outside brackets first; 3: items carry
 -- their sidecar's Closet; 4: the closet's own sidecars (closet/compat), a Closet's Variant, Variants, MorphAlias and
--- OnlyOn; 5: a Closet's Primary and Expect (the compat sidecars carry both)
+-- OnlyOn; 5: a Closet's Primary and Expect (the compat sidecars carry both); 6: a Closet's Base
 -- Measured in game ('packs' passes of 16-67 ms for about 3 s after an install): every pack file to
 -- parse starts a step (113 KB took 8.6 ms), so no step parses two. A step goes on with packs kept or in the index
 -- while under its budget.

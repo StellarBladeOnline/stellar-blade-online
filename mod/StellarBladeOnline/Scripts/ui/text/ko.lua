@@ -448,6 +448,9 @@ return {
             save_look='현재 룩 저장',save_look_line='EVE의 룩 전체를 새 프리셋으로 저장합니다.',
             load='불러오기',overwrite='현재 룩으로 덮어쓰기',
             overwrite_ask='%s을(를) 현재 룩으로 덮어쓸까요?',missing='없는 파츠',load_failed='이 프리셋을 불러오지 못했습니다. 이유는 UE4SS.log에 있습니다.',
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
+            parts='%s · 파츠 %d개',
+            part='%s · 파츠 %d개',
             -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
             -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
             -- (plural, one) and the grid's title.

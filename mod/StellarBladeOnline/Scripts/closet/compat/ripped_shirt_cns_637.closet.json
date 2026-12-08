@@ -4,6 +4,7 @@
   "ripped_shirt_cns_637": {
    "Body": "ripped",
    "Role": "body",
+   "Base": true,
    "Skin": {
     "4": [
      "HeadNeck",

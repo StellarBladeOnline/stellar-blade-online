@@ -4,6 +4,7 @@
   "Grokbot_ProjectionSkin": {
    "Body": "eve",
    "Role": "body",
+   "Base": true,
    "Skin": {
     "0": [
      "HeadNeck",

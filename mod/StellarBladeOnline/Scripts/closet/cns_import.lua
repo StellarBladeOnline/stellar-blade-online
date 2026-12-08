@@ -368,7 +368,8 @@ end
 -- Hide = {indexes}, Pieces = {fit pieces with Key, Sub and OnlyOn = {base body UniqueFitIDs}}, Variant = the variant
 -- worn as parts or as the picked base body (1-based, at most the item's count), Variants = {[n] = {Skin, Hide,
 -- Pieces, Expect}}: what variant n wears instead, MorphAlias = {[base morph] = {names it also writes on parts}},
--- Primary = true for its family's main base body, Expect = {Sections, Materials = {slot names}}: the mesh of the
+-- Primary = true for its family's main base body, Base = true for a base body the Base Body list shows (the closet's
+-- own compat sidecars mark theirs; Schizo 7 Dec 2026: a few bodies, not every pack's Role body), Expect = {Sections, Materials = {slot names}}: the mesh of the
 -- variant worn as parts it was made for} (Rulings 17, 18, 20 and 22 of the mix and match plan). A file that is not an object of Format 1 changes nothing.
 -- A bad entry, piece, index, pin, variant or name is dropped alone. Each drop gives one 'source: where: why' line; it
 -- never raises.
@@ -434,10 +435,11 @@ function CnsImport.sidecar(text_in, source, items)
                 end
             end
             if entry.Primary ~= nil and entry.Primary ~= true then bad(where .. '.Primary', 'not true, dropped') end
+            if entry.Base ~= nil and entry.Base ~= true then bad(where .. '.Base', 'not true, dropped') end
             local skin, hide, pieces = parts_of(entry, where, bad)
             item.Closet = {Body = text(entry.Body), Role = entry.Role, Skin = skin, Hide = hide, Pieces = pieces,
                 Variant = pin or nil, Variants = variants, MorphAlias = alias, Primary = entry.Primary == true or nil,
-                Expect = expect_of(entry, where, bad)}
+                Base = entry.Base == true or nil, Expect = expect_of(entry, where, bad)}
         end
     end
     return lines
