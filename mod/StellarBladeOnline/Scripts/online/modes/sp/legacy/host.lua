@@ -110,8 +110,12 @@ Host.SLOW_GAP_S=10
 -- parameter) or nil (left as it is). Set when the run comes on (behind its load screen: entering generational mode
 -- runs one full collection) and set back to what it was when the run goes off, at sbo off and with the module off.
 -- In the waves SP's poll lists about 104 actors every POLL_S: about 1 MB of young garbage a second, which the
--- incremental GC collected in steps of 25-36 ms inside the frames (run1208m/n).
-Host.RUN_GC=nil
+-- incremental GC collected in steps of 25-36 ms inside the frames (run1208m/n). Generational with Lua's own multipliers
+-- was the best of four in game (2026-12-08, waves 1-5, per 10000 frames): frames over 33 ms 14.6 -> 3.4, over 50 ms
+-- 5.0 -> 1.5, mean frame time unchanged (12.3-12.7 ms). Its minor collections take 17-22 ms about every 9 s, so frames
+-- over 16.7 ms went 38 -> 64. A major collection (88 ms) came once in 11 minutes. Incremental with pause 400 let the
+-- heap reach 616 MB with 150-257 ms frames; generational with minormul 60 made 120 ms major collections.
+Host.RUN_GC={'generational',0,0}
 -- Frames longer than each of these many ms are counted for each wave of SP's run: a 'legacy: frames' line after SP's
 -- PERF lines. 'legacy: frames wave end' counts the part of a wave before the run ended. A frame is the time between
 -- two frame() calls; a gap of a second or more (a load) is not one.
