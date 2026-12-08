@@ -7,7 +7,7 @@
 -- online/modes/sp/audio/player.lua (cooked SoundWaves in zSBO_SPAudio_P) instead of the outside helper announcer.ps1.
 -- Version history: see Survival Protocol's repository at sp-port-base (2e9967b).
 --[[
-  The run modifiers are chips (icon, name, upside and downside) in the right column under the enemy roster.
+  The run modifiers are chips (icon, name, short upside and downside) in the right column under the enemy roster.
 
   RoguelikeMode announcer: on-screen splash text + wave counter + announcer voice.
 
@@ -254,9 +254,10 @@ local function buildHud()
         text:SetJustification(0)
     end
     h.hint = addText(tree, canvas, "RL_Hint", 0.86, 36, 2)            -- key hint under the fail screen
-    -- run modifiers: up to 2 chips (a plate, the icon, the name, then the upside and the downside on a line each) in the
-    -- right column under the enemy roster, which ends near y 830. Layout units (3840x2160): plate i at x 2892-3792,
-    -- y 868-976 and 1072-1180. 900 wide fits generated.lua's longest line at size 22. That keeps them off the partner
+    -- run modifiers: up to 2 chips (a plate, the icon, the name, then generated.lua's upShort and downShort on a line
+    -- each) in the right column under the enemy roster, which ends near y 830. The full up and down text is the roll
+    -- splash's. Layout units (3840x2160): plate i at x 3352-3792, y 868-976 and 1072-1180. 440 wide fits a 24-character
+    -- short line at size 22. That keeps them off the partner
     -- card and its strip (x 96-840, y 8-316), the feed, chat and chat pad (x 96-1896, y 330-1400), the hazard banner
     -- (x 1536-2304, y 240-330), the wave counter (bottom centre), EVE's HP (bottom-left) and the game's own skill
     -- point gauge after a kill (x 3290-3750, y 990-1050, seen in game): chip 2 sits under that gauge.
@@ -267,7 +268,7 @@ local function buildHud()
         local ps = canvas:AddChildToCanvas(plate)
         ps:SetAnchors({ Minimum = { X = 1.0, Y = 0.0 }, Maximum = { X = 1.0, Y = 0.0 } })
         ps:SetAlignment({ X = 0.0, Y = 0.0 }); ps:SetAutoSize(false)
-        ps:SetSize({ X = 900, Y = 108 }); ps:SetPosition({ X = -948, Y = y0 })
+        ps:SetSize({ X = 440, Y = 108 }); ps:SetPosition({ X = -488, Y = y0 })
         plate:SetColorAndOpacity({ R = 0.0, G = 0.0, B = 0.0, A = 0.38 })
         plate:SetRenderOpacity(0.0)
         local icon = StaticConstructObject(cls("/Script/UMG.Image"), tree, FName("RL_ModIcon" .. i))
@@ -685,8 +686,8 @@ function A.setMods(list)
                     m.icon:SetRenderOpacity(t and 1 or 0)
                 end
                 m.name:SetText(FText(d.name:upper())); setColor(m.name, { 1.0, 0.78, 0.2 })
-                m.up:SetText(FText("+ " .. d.up)); setColor(m.up, { 0.45, 1.0, 0.45 })
-                m.down:SetText(FText("- " .. d.down)); setColor(m.down, { 1.0, 0.42, 0.38 })
+                m.up:SetText(FText("+ " .. (d.upShort or d.up))); setColor(m.up, { 0.45, 1.0, 0.45 })
+                m.down:SetText(FText("- " .. (d.downShort or d.down))); setColor(m.down, { 1.0, 0.42, 0.38 })
                 m.name:SetRenderOpacity(1); m.up:SetRenderOpacity(1); m.down:SetRenderOpacity(1); m.plate:SetRenderOpacity(1)
             else
                 m.name:SetRenderOpacity(0); m.up:SetRenderOpacity(0); m.down:SetRenderOpacity(0); m.plate:SetRenderOpacity(0)

@@ -2,8 +2,9 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/legacy/announcer.lua's run modifiers (A.setMods): chips (a plate, an icon, the name and two short
--- lines: the upside and the downside) in the right column under the enemy roster. Every modifier of
--- online/modes/sp/legacy/generated.lua must fit its plate. They cover none of the partner card and its status strip
+-- lines: the modifier's upShort and downShort) in the right column under the enemy roster. The full up and down text
+-- is the roll splash's. Every modifier of online/modes/sp/legacy/generated.lua has both short lines and fits its plate,
+-- and the plate stays narrow. They cover none of the partner card and its status strip
 -- (online/partner/hud.lua: x 96-840, y 8-316), the feed, chat and chat pad (online/session: x 96-1896, y 330-1400),
 -- the hazard banner (x 1536-2304, y 240-330), the roster (right edge, y 330-830) or EVE's HP (bottom-left). Layout
 -- units: the viewport is 3840x2160 slate units. Fake UMG objects record each slot's anchors, alignment, size and
@@ -54,8 +55,10 @@ local A=assert(loadfile('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/a
 A.init({log=function() end,try=function(fn,...) local ok,v=pcall(fn,...) if ok then return v end end,
     valid=function(x) return x~=nil end,safe=function(_,fn,...) return pcall(fn,...) end})
 
-A.setMods({{name='Juggernaut Plating',up='Eve deals 20% more damage',down='Enemies have 50% more HP'},
-    {name='Glass Cannon',up='Eve deals double damage',down='Eve takes double damage'}})
+A.setMods({{name='Juggernaut Plating',up='Eve deals 20% more damage',down='Enemies have 50% more HP',
+    upShort='Damage +20%',downShort='Enemy HP +50%'},
+    {name='Glass Cannon',up='Eve deals double damage',down='Eve takes double damage',upShort='Damage x2',
+    downShort='Damage taken x2'}})
 
 -- A widget's box on the screen. Text sizes itself: its width is about 0.62 of its size per character.
 local function box(w)
@@ -100,13 +103,18 @@ for i=1,2 do
     assert(n[4]<=u[2] and u[4]<=d[2],'chip '..i..': its name, upside and downside lines overlap')
 end
 assert(widgets.RL_ModName1.text=='JUGGERNAUT PLATING','chip 1 shows '..tostring(widgets.RL_ModName1.text))
-assert(widgets.RL_ModUp1.text=='+ Eve deals 20% more damage','chip 1 upside: '..tostring(widgets.RL_ModUp1.text))
-assert(widgets.RL_ModDown2.text=='- Eve takes double damage','chip 2 downside: '..tostring(widgets.RL_ModDown2.text))
+assert(widgets.RL_ModUp1.text=='+ Damage +20%','chip 1 upside: '..tostring(widgets.RL_ModUp1.text))
+assert(widgets.RL_ModDown2.text=='- Damage taken x2','chip 2 downside: '..tostring(widgets.RL_ModDown2.text))
+-- A chip is a short card, not the splash: at most 480 wide.
+assert(widgets.RL_ModPlate1.size.X<=480,'the chip plate is '..widgets.RL_ModPlate1.size.X..' wide')
 
 -- Every modifier SP can roll fits its plate, in either chip.
 local G=assert(loadfile('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/generated.lua','t',{}))()
 assert(#G.MODS>0,'generated.lua has no modifiers')
 for _,d in ipairs(G.MODS) do
+    for _,k in ipairs({'upShort','downShort'}) do
+        assert(type(d[k])=='string' and #d[k]>0 and #d[k]<=24,d.name..': its '..k..' is missing or over 24 characters')
+    end
     A.setMods({d,d})
     for i=1,2 do
         local p=box(widgets['RL_ModPlate'..i])
