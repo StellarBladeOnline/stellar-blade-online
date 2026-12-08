@@ -380,7 +380,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'world/raids/ui/page',
                               'fight/scaling/commands', 'fight/scaling/scaling',
                               'online/entry/api', 'online/entry/commands', 'online/entry/engine', 'online/entry/entry',
-                              'online/entry/flow', 'online/entry/json', 'online/entry/map/data',
+                              'online/entry/equip', 'online/entry/flow', 'online/entry/json', 'online/entry/map/data',
                               'online/entry/map/map', 'online/entry/place', 'online/entry/rules',
                               'online/entry/shell',
                               'online/entry/title/engine', 'online/entry/title/stage', 'online/entry/ui/screen',

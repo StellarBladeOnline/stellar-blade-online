@@ -16,7 +16,8 @@
 -- The same step shares that API client as entry_api (online.modes.sp's Survival Protocol calls in Online): call(verb,
 -- path, body, done) and busy() as online/entry/api.lua's; ready() true once the sign-in holds and no flow call can come
 -- (as the rules' idle: the flow closed, no load, the title not shown); character() the played character's id or nil;
--- null, the value a body gives for JSON null.
+-- null, the value a body gives for JSON null. The same client sends her outfit in Online to the server
+-- (online/entry/equip.lua, ticked with the flow).
 -- The native part runs one call at a time: a second API client would not know of this one's call.
 -- Its late reads, each at call time: the title stage (M.entry_title: SB's loading screen), the characters' creator and
 -- menu stage on the Online map (M.character_title), the characters' roster (M.character_roster, the characters' names
@@ -136,10 +137,15 @@ flow=function(M,Ui)
         roster=roster,log=log,title=function() return M.at_title==true end})
     local function idle() return not flow.is_open() and not flow.loading() and M.at_title~=true end
     local rules=require('online.entry.rules').new({api=api,signin=signin,clock=os.clock,log=log,idle=idle})
+    -- Her outfit in Online goes to the server (online/entry/equip.lua), ticked with the flow.
+    local equip=require('online.entry.equip').new({api=function() return api end,
+        ready=function() return signin()==true and idle() end,online=function() return M.online()==true end,
+        character=flow.played,known=flow.equipped,status=link.status,tell=M.tell,log=log,clock=os.clock})
     local tick=M.entry_flow.tick
     function M.entry_flow.tick()
         tick()
         rules.tick()
+        equip.tick()
     end
     M.entry_rules=rules.get
     M.entry_api={call=api.call,busy=api.busy,ready=function() return signin()==true and idle() end,

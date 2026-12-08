@@ -84,6 +84,7 @@ function Flow.new(o)
     local load=nil -- The load after Play ({step=, char=, passes=}) or Back's way to the title ({step='title'}).
     local typed='' -- The field's text as the view last gave it.
     local played=nil -- The character id the server selected at the last Play (played()).
+    local played_equip=nil -- The server's equipped map (slot -> item) of that Play's GET /v1/me/online (equipped()).
     local black=false -- SB's loading screen is up with our lines.
     local trip=nil -- The load to the Online map after the connect's list: {step='rows'|'shell'|'map'|'studio', passes=,
     -- idle=}.
@@ -335,6 +336,7 @@ function Flow.new(o)
             played=c.id
             call('GET','/v1/me/online?character='..c.id,nil,function(st,state)
                 if st~=200 or type(state)~='table' then return failed(st,state) end
+                played_equip=type(state.equipped)=='table' and state.equipped or {}
                 local id=text_of(state.character)
                 local took,terr=o.wear(id)
                 log('entry: flow: the slot\'s character '..tostring(id)..(took==true and ' handed to the characters module'
@@ -359,6 +361,8 @@ function Flow.new(o)
     -- The character id of the last Play the server selected, or nil before one in this Lua load (Survival Protocol's
     -- start route names it).
     function self.played() return played end
+    -- The server's equipped map of the last Play (online/entry/equip.lua starts from it), nil before one.
+    function self.equipped() return played_equip end
     function self.is_open() return screen~='closed' end
     function self.loading() return load~=nil or trip~=nil end
     -- Accept on the title's Online entry: the flow, unless it is open or a load runs.

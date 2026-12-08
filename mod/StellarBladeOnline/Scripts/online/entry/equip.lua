@@ -1,0 +1,110 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- Her outfit in Online goes to the SBO server (her decision Q13 b of 2026-12-08): the relay shows other players the
+-- outfit the server holds for the played character, never the one the game sends. Each part EVE wears (the realm
+-- sender's realm_outfit line: suit, hair, earrings, face accessory) that differs from the server's goes there with
+-- PUT /v1/me/equipped {character, slot, item}, one call at a time through online.entry's API client. The slots are
+-- the shell's words for SB's equip types (online/entry/shell.lua): equip_5 NanoSuit, equip_8 Hair1, equip_10
+-- Accessory1, equip_11 Accessory2. The server's answer decides: a 200 is what others see; a 409 not_held or a 400
+-- unknown_item keeps the server's item for others (a notice says so once per piece), the piece is not sent again until
+-- EVE wears another one; no answer, a 429, a 503 or a 5xx sends it again after AGAIN s. The next load dresses EVE from
+-- the server's items (the shell). Solo and Coop send nothing: only while online() and a played character is known.
+-- shortcut: EVE keeps a refused piece on her own screen until the next load; put the server's item back on her with
+-- SB's own actor equip request (its arguments: her actor GUID, the equip type, an item instance of her bucket) once an
+-- in-game probe shows how to pass her bucket's item instance.
+local Equip={}
+Equip.EVERY=2  -- Seconds between two works (each sends one call at most).
+Equip.AGAIN=30 -- Seconds before a piece whose call got no answer goes again.
+Equip.SLOTS={{part='suit',slot='equip_5'},{part='hair',slot='equip_8'},{part='ear',slot='equip_10'},
+    {part='face',slot='equip_11'}}
+
+-- {suit=, hair=, ear=, face=} (an ItemTable row, '-' for none) of the first realm_outfit line of a status text, or nil.
+function Equip.worn(text)
+    local line=('\n'..(text or '')):match('\nrealm_outfit ([^\r\n]*)')
+    if not line then return nil end
+    local f={}
+    for k,v in line:gmatch('(%w+)=(%S+)') do f[k]=v end
+    if not math.tointeger(tonumber(f.gen or '')) then return nil end
+    local out={}
+    for _,s in ipairs(Equip.SLOTS) do
+        local row=f[s.part]
+        if not row or not (row=='-' or row:match('^[%w_.%-]+$')) then return nil end
+        out[s.part]=row
+    end
+    return out
+end
+
+-- o: api() online.entry's API client ({call, busy, null}) or nil; ready() the sign-in holds and no flow call can come;
+-- online() true in Online; character() the played character's id or nil; known() the server's equipped map (slot ->
+-- item) of the last Play's GET /v1/me/online, or nil; status() the native status text; tell(build) a notice;
+-- log(line); clock() seconds.
+function Equip.new(o)
+    local self={}
+    local last=nil      -- The last work's clock.
+    local char=nil      -- The character the server map belongs to.
+    local server={}     -- slot -> item, as the server holds it.
+    local refused={}    -- slot -> the row the server refused, '-' for none (not sent again while she wears it).
+    local wait={}       -- slot -> the clock before which it is not sent again.
+    local calling=false
+    local said={}       -- Items whose refusal was told once.
+
+    local function item_of(row) return row~='-' and row or nil end
+    -- The first piece that differs from the server's and may go now: slot, row.
+    local function next_piece(worn,t)
+        for _,s in ipairs(Equip.SLOTS) do
+            local row=worn[s.part]
+            local want=item_of(row)
+            if want~=server[s.slot] and refused[s.slot]~=row and t>=(wait[s.slot] or 0) then
+                refused[s.slot]=nil
+                return s.slot,want
+            end
+        end
+    end
+    local function send(id,slot,want)
+        local a=o.api()
+        local ok,why=a.call('PUT','/v1/me/equipped',{character=id,slot=slot,item=want or a.null},function(status,v)
+            calling=false
+            local word=type(v)=='table' and type(v.error)=='string' and v.error or nil
+            if char~=id then return end -- Another Play since: its map came with it.
+            if status==200 then
+                server[slot]=want
+                o.log('entry: equip: '..slot..' '..(want or 'none')..' taken by the SBO server')
+            elseif (status==409 and word=='not_held') or (status==400 and word=='unknown_item') then
+                refused[slot]=want or '-'
+                o.log('entry: equip: the SBO server refused '..slot..' '..tostring(want)..' ('..word
+                    ..'): other players see '..(server[slot] or 'none'))
+                if want and not said[want] then
+                    said[want]=true
+                    o.tell(function(w) return w.entry.equip_refused end)
+                end
+            else
+                wait[slot]=o.clock()+Equip.AGAIN
+                o.log('entry: equip: '..slot..' waits for the SBO server ('..(status==0 and 'no answer' or 'http '
+                    ..status..(word and ', '..word or ''))..'): sent again in '..Equip.AGAIN..' s')
+            end
+        end)
+        if ok then calling=true else o.log('entry: equip: '..slot..' not sent: '..tostring(why)) end
+    end
+    -- The 250 ms tick: the work at most every EVERY seconds.
+    function self.tick()
+        local t=o.clock()
+        if last and t-last<Equip.EVERY then return end
+        last=t
+        local id=o.online() and o.character() or nil
+        if id~=char then -- A new Play (or out of Online): the server's map of that character.
+            char,server,refused,wait=id,{},{},{}
+            for slot,item in pairs(id and o.known() or {}) do
+                if type(slot)=='string' and type(item)=='string' then server[slot]=item end
+            end
+        end
+        local a=o.api()
+        if not id or calling or not a or a.busy() or not o.ready() then return end
+        local worn=Equip.worn(o.status())
+        if not worn then return end
+        local slot,want=next_piece(worn,t)
+        if slot then send(id,slot,want) end
+    end
+    return self
+end
+return Equip

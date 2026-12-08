@@ -100,8 +100,9 @@ name from the current save name (`0x141cf9520`), so a name put back there would 
 The API token never reaches Lua. Lua asks `entry api <n> <verb> <path> [<body as hex>]` in `sbo-request.txt`. The
 native part (`native/src/online/entry/api.h`, posted by `glue/realm.h`) takes only the flow's routes: `GET` and `PUT
 /v1/me/account`, `GET` and `POST /v1/me/characters`, `DELETE /v1/me/characters/<id>`, `POST
-/v1/me/characters/<id>/restore`, `POST /v1/me/characters/<id>/select`, `GET /v1/me/online?character=<id>` and `GET
-/v1/rules` (below). It posts one call at a time with the API token. A first `401` asks one fresh sign-in, then the same
+/v1/me/characters/<id>/restore`, `POST /v1/me/characters/<id>/select`, `GET /v1/me/online?character=<id>`, `PUT
+/v1/me/equipped` and `GET /v1/rules` (below). It never takes `POST /v1/me/online/changes`: the server grants every
+gain. It posts one call at a time with the API token. A first `401` asks one fresh sign-in, then the same
 call again. The answer goes to `sbo-entry-api.txt`:
 
 ```
@@ -121,6 +122,26 @@ every 600 s. A failed call is tried again 60 s later. It asks only while the Onl
 title does not show, so its call never meets one of the flow's. The last good answer stays until the mod reloads, never
 in a file. The module exports it as `entry_rules`; `main/rules.lua` applies it in Online only. In solo and Coop the
 play rules come from `sbo-settings.txt`. Its lines in `UE4SS.log` start with `[SBO][EN] entry: rules:`.
+
+### Her outfit in Online
+
+Other players see the outfit the SBO server holds for the played character, never the one her game sends. So
+`online/entry/equip.lua` sends each piece EVE wears to the server with `PUT /v1/me/equipped`
+`{"character","slot","item"}`, through the same client. It reads the pieces from the native `realm_outfit` line of the
+status (the shared world's sender): the suit as slot `equip_5`, the hair as `equip_8`, the earrings as `equip_10` and
+the face accessory as `equip_11`, the words of SB's equip types that the Online save's shell uses. `item` is the
+ItemTable row, `null` for none. It starts from the `equipped` map of the Play's `GET /v1/me/online` and sends a piece
+only when it differs from the server's, one call every 2 s at most, only in Online with a played character and while
+no flow call can come.
+
+- 200: others see the piece.
+- 409 `not_held` or 400 `unknown_item`: others keep seeing the server's piece. The notice `The SBO server did not take
+  this outfit piece. Other players see the outfit it holds.` shows once a piece. The piece goes again only after she
+  wears another one.
+- No answer, a 429, a 503 or a 5xx: the piece goes again 30 s later.
+
+EVE keeps a refused piece on her own screen until the next load, which dresses her from the server's items. Solo and
+Coop send nothing. Its lines in `UE4SS.log` start with `[SBO][EN] entry: equip:`.
 
 ## The newest save in SBO Xion
 

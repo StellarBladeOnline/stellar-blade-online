@@ -24,6 +24,10 @@ int main() {
   assert(!api_route("DELETE", "/v1/me/characters/" + std::string(65, 'a')));
   assert(api_route("GET", "/v1/me/online?character=c1") && !api_route("GET", "/v1/me/online?character="));
   assert(!api_route("GET", "/v1/me/online?character=c1&x=1") && !api_route("GET", "/v1/me/online"));
+  // Her outfit in Online (online/entry/equip.lua): PUT only, no other verb, no other path.
+  assert(api_route("PUT", "/v1/me/equipped") && !api_route("GET", "/v1/me/equipped") &&
+         !api_route("POST", "/v1/me/equipped") && !api_route("PUT", "/v1/me/equipped/x"));
+  assert(!api_route("POST", "/v1/me/online/changes")); // Gains are the server's (stage 1): never from the game.
   // The play rules (online/entry/rules.lua): GET only, the exact path.
   assert(api_route("GET", "/v1/rules") && !api_route("PUT", "/v1/rules") && !api_route("POST", "/v1/rules"));
   assert(!api_route("GET", "/v1/rules/1") && !api_route("GET", "/v1/rules?x=1"));

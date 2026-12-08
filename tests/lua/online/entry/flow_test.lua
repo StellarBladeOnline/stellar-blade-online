@@ -298,7 +298,9 @@ assert(f.played()=='c1','the selected character is played (Survival Protocol nam
 assert(last().path=='/v1/me/online?character=c1')
 local STATE={version=3,character='raven',character_id='c1',betacrystal=1250,
     inventory={{item='Recovery_HP_Potion',count=4}},equipped={suit_0='Recovery_HP_Potion'}}
+assert(f.equipped()==nil)
 answer(200,STATE)
+assert(f.equipped().suit_0=='Recovery_HP_Potion','the Play keeps the server\'s equipped map (online/entry/equip.lua)')
 -- The character's shell, then SB's reload of it asked with Zone_SBO_Online's FName index; the screen closes, the
 -- loading screen stays.
 assert(wrote['sbo-online.txt']==Shell.text(STATE) and asked[#asked]=='saves online play 4321' and env.zone==Map.ZONE)
