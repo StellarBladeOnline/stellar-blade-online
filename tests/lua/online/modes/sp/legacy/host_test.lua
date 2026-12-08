@@ -161,6 +161,23 @@ end
 local kinds=0
 for _ in pairs(tables) do kinds=kinds+1 end
 assert(kinds<=2,'the queue made '..kinds..' tables in 6 frames')
+-- c3. Each callback's heap growth goes to rlHeapBy under its tag (a drop counts as 0); SP's PERF report names the 6
+-- blocks that grew the heap most and starts the next wave's sums empty.
+env.rlHeapBy={}
+collectgarbage('stop')
+env.ExecuteWithDelay(0,function() local t={} for i=1,2000 do t[i]={} end end)
+legacy.frame()
+collectgarbage('restart')
+local garbage_tag,garbage_kb
+for k,v in pairs(env.rlHeapBy) do if k:find('tm host_test:',1,true) then garbage_tag,garbage_kb=k,v end end
+assert(garbage_tag and garbage_kb>50,'the heap growth of a callback is not in rlHeapBy: '..tostring(garbage_kb))
+env.rlPerf.n,env.rlPerf.sum,env.rlPerf.worst=1,0.016,0.016
+first_print=#printed+1
+env.rlPerfReport(2)
+said={}
+for i=first_print,#printed do if printed[i]:find('PERF lua heap growth by block (KB this wave): ',1,true) then said[#said+1]=printed[i] end end
+assert(#said==1 and said[1]:find(garbage_tag,1,true),'no heap growth line with the callback: '..table.concat(said,' | '))
+assert(next(env.rlHeapBy)==nil,'rlHeapBy not emptied for the next wave')
 
 -- d. While off, no callback handed to UE4SS through the env reaches SP: neither SP's own (its queue stays as it is)
 -- nor one of ours; once on, ours do (a key's through SP's queue at the next frame).
@@ -444,9 +461,10 @@ assert(walks==2,'no walk after Host.WALK_S: '..walks)
 we.rlLoadCount=2
 walked.frame()
 assert(walks==3,'no walk at once after a map load: '..walks)
--- A class whose poll takes over 16 ms is logged with its route, at most once in Host.SLOW_GAP_S seconds per class.
+-- A class whose poll takes over 16 ms is logged with its route, at most once in Host.SLOW_GAP_S seconds per class. The
+-- line splits the list into the engine call (actors_of's third value) and the Lua around it and gives the Lua heap.
 local slowpoll,slowpoll_logs=start((mods('RoguelikeMode : 0')),{actors=function(class,name)
-    if name=='AIController' then t=t+0.020 end
+    if name=='AIController' then t=t+0.020 return {},'class hash',0.005 end
     return {},'class hash'
 end})
 local se=slowpoll.env
@@ -461,11 +479,44 @@ slowpoll.frame()
 local n_slow,line=poll_lines()
 assert(n_slow>=1 and line:find('AIController poll took',1,true) and line:find('by class hash',1,true),
     'a slow poll is not logged with its class and route: '..table.concat(slowpoll_logs,' | '))
+assert(line:find('engine 5.0 ms, Lua wrap 15.0 ms',1,true) and line:find('Lua heap %d+ KB before, %d+ KB after'),line)
 slowpoll.frame()
 assert(poll_lines()==n_slow,'a slow poll logged again within Host.SLOW_GAP_S')
 t=t+Host.SLOW_GAP_S+1
 slowpoll.frame()
 assert(poll_lines()>n_slow,'a slow poll not logged again after Host.SLOW_GAP_S')
+-- k6. The Lua GC mode is logged once a Lua load when SP's run first comes on. A generational GC is set back at once.
+local real_gc=collectgarbage
+local gc_calls={}
+local gc_mode='generational'
+collectgarbage=function(what,...)
+    if what=='incremental' or what=='generational' then
+        gc_calls[#gc_calls+1]=what
+        local was=gc_mode
+        gc_mode=what
+        return was
+    end
+    return real_gc(what,...)
+end
+Host.gc_mode=nil
+local probed,probed_logs=start((mods('RoguelikeMode : 0')),{actors=function() return {},'class hash' end})
+local pre=probed.env
+pre.rlRunOver=true
+pre.rlLoadCount,pre.rlRunActive=1,false
+probed.frame()
+assert(#gc_calls==0,'the GC mode was read while the run is off')
+pre.rlRunActive=true
+probed.frame()
+pre.rlRunActive=false
+probed.frame()
+pre.rlRunActive=true
+probed.frame()
+collectgarbage=real_gc
+local gc_lines=0
+for _,l in ipairs(probed_logs) do if l=='legacy: Lua GC mode generational' then gc_lines=gc_lines+1 end end
+assert(gc_lines==1,'GC mode lines: '..gc_lines..' | '..table.concat(probed_logs,' | '))
+assert(table.concat(gc_calls,' ')=='incremental generational' and gc_mode=='generational',
+    'the GC mode was changed: '..table.concat(gc_calls,' '))
 -- k3. Each class is listed at most once in Host.POLL_S seconds, the classes spread over that time: never all in one
 -- frame after the first. At once again after a map load and when SP's run comes on.
 Host.POLL_S=0.1
@@ -562,9 +613,14 @@ local te=timed.env
 te.rlRunOver=true
 te.rlLoadCount,te.rlRunActive=1,true
 te.rlLuaBy={}
+te.rlHeapBy={}
+collectgarbage('stop')
 timed.frame()
+collectgarbage('restart')
 assert((te.rlLuaBy['host poll'] or 0)>=0.002,'the poll time is not in rlLuaBy: '..tostring(te.rlLuaBy['host poll']))
 assert(te.rlLuaBy['host keys']~=nil,'the key time is not in rlLuaBy')
+-- The poll's heap growth (its list tables at least) goes to rlHeapBy.
+assert((te.rlHeapBy['host poll'] or 0)>0,'the poll heap growth is not in rlHeapBy: '..tostring(te.rlHeapBy['host poll']))
 local function slow_lines()
     local n=0
     for _,l in ipairs(timed_logs) do if l:find('legacy: slow frame',1,true) then n=n+1 end end

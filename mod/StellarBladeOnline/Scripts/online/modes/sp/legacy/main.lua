@@ -128,6 +128,9 @@ if RL_ONELOOP then
     end
     RL_TQ_SLOW_MS = 16
     local spareDue, spareKeep = {}, {}
+    -- (SBO perf) each callback's tag for the heap growth sum (rlHeapBy), made once a function, only once it grew the
+    -- heap; weak keys, so a done timer's function is not kept
+    local heapTag = setmetatable({}, { __mode = "k" })
     local function byDue(a, b) if a[1] ~= b[1] then return a[1] < b[1] end return a[3] < b[3] end
     local function pump()
         if rlBossCameraFrame then
@@ -151,6 +154,13 @@ if RL_ONELOOP then
             it[2]()
             RL_TQ_STATS.ran = RL_TQ_STATS.ran + 1
             local cms = (clock() - c0) * 1000
+            -- (SBO perf) the heap growth per callback for the PERF line; a drop (a GC step inside it) counts as 0
+            local grew = collectgarbage("count") - h0
+            if grew > 0 and rlHeapBy then
+                local tag = heapTag[it[4]]
+                if not tag then tag = rlCbTag(it[4], it[1] == 0 and "gt" or "tm"); heapTag[it[4]] = tag end
+                rlHeapBy[tag] = (rlHeapBy[tag] or 0) + grew
+            end
             -- (SBO perf) one callback that held the frame, named by where it was written; a heap that dropped
             -- inside it means a Lua GC step ran there
             if cms >= RL_TQ_SLOW_MS then
@@ -433,6 +443,7 @@ function rlHid(c)
 end
 rlLuaTime = 0      -- (v27 perf) wall time spent inside safe() blocks (most of the mod's game-thread work)
 rlLuaBy = rlLuaBy or {}   -- (lua109) time per safe() label, for the PERF line
+rlHeapBy = rlHeapBy or {} -- (SBO perf) Lua heap growth in KB per timer callback (its rlCbTag) and host block, for the PERF line
 local safeDepth = 0
 -- (lua125) diagnostics: HITCH = one script block that held the game frame for 25 ms or more (named, so the stutters
 -- can be traced to their cause); LOADTRACE = every script block that runs during a map load (the second-run crash
@@ -1509,6 +1520,14 @@ function rlPerfReport(w)
         if P.n > 0 then log("PERF lua by block (ms this wave): " .. table.concat(parts, ", ") .. string.format(" | live list refreshes %d (%.0f ms) | path lookups: %d cached, %d real (%.0f ms)", rlLiveRefresh or 0, rlLiveMs or 0, RL_SFO_STATS.hit, RL_SFO_STATS.miss, RL_SFO_STATS.t * 1000)) end
         RL_SFO_STATS.hit, RL_SFO_STATS.miss, RL_SFO_STATS.t = 0, 0, 0
         rlLuaBy = {}; rlLiveRefresh = 0; rlLiveMs = 0
+        -- (SBO perf) where the garbage came from: the 6 blocks that grew the heap most this wave
+        local hb = {}
+        for k, v in pairs(rlHeapBy) do hb[#hb + 1] = { k, v } end
+        table.sort(hb, function(x, y) return x[2] > y[2] end)
+        local hp = {}
+        for i = 1, math.min(6, #hb) do hp[#hp + 1] = string.format("%s %.0f", hb[i][1], hb[i][2]) end
+        if P.n > 0 then log("PERF lua heap growth by block (KB this wave): " .. table.concat(hp, ", ")) end
+        rlHeapBy = {}
     end
     if rlEBReport then safe("enemy behaviour report", function() rlEBReport(w - 1) end) end   -- (lua283)
     P.t0 = os.clock(); rlLuaTime = 0; P.heap0 = collectgarbage("count")    -- (SBO) the PERF line's heap at wave start
