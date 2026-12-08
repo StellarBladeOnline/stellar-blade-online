@@ -759,7 +759,9 @@ local function packs_tick()
         local changed=not ready or (report and (report.read+report.indexed+report.removed)>0)
         last=catalogue or {}
         phase=(not ready or not stock_ok) and 'stock' or nil
-        if not phase and changed then merge() end -- A load check that changed the catalogue.
+        -- A load check that changed the catalogue: merged in steps from the next pass (Survival Protocol's run of 8 Dec
+        -- 2026: merged at once, 'packs 208.0' in one pass mid-fight).
+        if not phase and changed then phase='merge' end
         if not ready and not packs_ready then phase='packs' end -- The packs alone first (packs_ready above).
     elseif phase=='packs' then
         merging=merging or Fits.use_steps(merged_catalogue())
