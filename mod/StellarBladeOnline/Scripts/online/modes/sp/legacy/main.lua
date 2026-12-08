@@ -2937,11 +2937,11 @@ function rlWaveExtras(w, own)
     if n == 1 and rlSboRun and rlCoop and rlCoop.status and not (rlCoop.linked and rlCoop.linked()) then n = math.max(1, math.min(4, tonumber(rlCoop.status.members) or 1)) end
     local adds = (w == 1) and (RL_WAVE1_SIZE - 1) or 0
     local k = rlExtraCount(w, n, size)
-    local carryN = rlWaveCarryN or 0   -- wave 1's live bodies in wave 2 stand in the arena too (0 on other waves)
-    if size + carryN + k > RL_ARENA_MAX then
-        local m = math.max(0, RL_ARENA_MAX - size - carryN)
-        log(string.format("WAVE EXTRAS wave %d: %d extras capped to %d (wave size %d%s, at most %d bodies)", w, k, m, size,
-            carryN > 0 and string.format(", %d carried", carryN) or "", RL_ARENA_MAX))
+    -- The cap reads only the numbers both games share (the size and the extras). Wave 1's bodies carried into wave 2 are
+    -- each game's own count: counted here, they would cut the extras rule and give host and guest different extras.
+    if size + k > RL_ARENA_MAX then
+        local m = math.max(0, RL_ARENA_MAX - size)
+        log(string.format("WAVE EXTRAS wave %d: %d extras capped to %d (wave size %d, at most %d bodies)", w, k, m, size, RL_ARENA_MAX))
         k = m
     end
     rlExtraWave = key
@@ -5561,8 +5561,10 @@ function rlArenaLoadIn(lc)
         -- (lua384, D4 dropped Eve in already hurt): full HP at the start of every run (on the floor, and
         -- again just after the damage shield comes off, for a landing that hurt late)
         safe("load-in heal", function() runZoneEvent(HEAL_EVENT[1], HEAL_EVENT[2]) end)
+        local lg = rlLoadInGen
         ExecuteWithDelay(3800, function() ExecuteInGameThread(function()
-            if not rlLoadInShield then return end   -- rlShieldsOff ended it already
+            -- rlShieldsOff ended it already, or a newer load-in owns the shield and its end
+            if not rlLoadInShield or lg ~= rlLoadInGen then return end
             rlLoadInShield = false
             rlShieldEnd()
         end) end)
@@ -5576,7 +5578,10 @@ function rlArenaLoadIn(lc)
     local function tick()
         if done then return end
         if (rlLoadCount or 0) ~= lc or not rlRunActive or rlRunOver then
-            done = true; rlLoadInActive = false; if menu and menu.loading then pcall(menu.loading, false) end; return
+            done = true; rlLoadInActive = false; if menu and menu.loading then pcall(menu.loading, false) end
+            -- (sp-coop-fixes) a load-in that stops early ends its shield too, or rlShieldEnd refuses every later end
+            if shielded and rlLoadInShield then rlLoadInShield = false; rlShieldEnd() end
+            return
         end
         ExecuteInGameThread(function() safe("arena load-in", function()
             if done or (rlLoadCount or 0) ~= lc then return end
@@ -5592,7 +5597,7 @@ function rlArenaLoadIn(lc)
             local p = getPawn()
             local l = p and try(function() return p:K2_GetActorLocation() end)
             if not l then ExecuteWithDelay(250, tick); return end
-            if not shielded then shielded = true; rlLoadInShield = true; pcall(function() p.bCanBeDamaged = false end)
+            if not shielded then shielded = true; rlLoadInShield = true; rlLoadInGen = (rlLoadInGen or 0) + 1; pcall(function() p.bCanBeDamaged = false end)
                 if A.recon then log(string.format("RECON start: Eve placed by the stage at X=%.0f Y=%.0f Z=%.0f", l.X, l.Y, l.Z)) end end
             local S = A.start
             if not S then
@@ -12349,7 +12354,7 @@ function rlShieldsOff(why)
     if rlEntranceShield then on[#on + 1] = "boss entrance" end
     if rlLoadInShield then on[#on + 1] = "load-in" end
     if rlBPShield then on[#on + 1] = "phase test" end
-    rlPauseGen, rlEntranceGen = (rlPauseGen or 0) + 1, (rlEntranceGen or 0) + 1   -- a pending end does nothing once SP runs again
+    rlPauseGen, rlEntranceGen, rlLoadInGen = (rlPauseGen or 0) + 1, (rlEntranceGen or 0) + 1, (rlLoadInGen or 0) + 1   -- a pending end does nothing once SP runs again
     rlPauseShield, rlEntranceShield, rlLoadInShield, rlBPShield = false, false, false, false
     pcall(function() local p = getPawn(); if valid(p) then p.bCanBeDamaged = true end end)
     log("SHIELDS OFF (" .. tostring(why) .. "): " .. table.concat(on, ", ") .. " shield ended, Eve can be hurt again")

@@ -586,9 +586,8 @@ largest roster wave has 7 enemies (tier 6) and the wave floor tops up to 4. With
 extras, 19 in all. The cap cuts the extras rule only on a counted size of 9 or more (a late part of a wave, split
 children). When the size plus the extras would pass 20, the extras are cut to 20 minus the size and SP logs
 `WAVE EXTRAS wave <w>: <k> extras capped to <m>`. Wave 1's live enemies carried into wave 2 are not part of the size.
-They stand in the arena, so the cap counts them: size plus carried plus extras. The log line then names them
-(`<n> carried`). The size is the shared one. The carried count is each game's own, so in that case host and guest can
-send a different number.
+The cap does not count them either. Each game has its own number of them. Counted, they would cut the extras rule
+and give host and guest a different number of extras. The cap reads only the shared size and the extras.
 
 `tests/lua/online/modes/sp/legacy/wave_size_test.lua` loads those functions from the source with fakes.
 
