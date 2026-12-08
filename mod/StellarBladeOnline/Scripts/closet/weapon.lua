@@ -191,6 +191,9 @@ function Weapon.new(o)
         o.log('weapon: the sword '..(on and 'shown' or 'hidden'))
     end
 
+    -- The sword component, or nil (the studio's turntable places it: closet/equip/turntable.lua).
+    function self.sword() return find() end
+
     -- sbo off: SB's own sword back when ours is on. The pick and its line are kept: sbo on and the next load wear it.
     function self.stop()
         local c=ours and find()

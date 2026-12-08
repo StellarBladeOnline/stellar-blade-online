@@ -1036,10 +1036,20 @@ equip=function(M,Ui)
             if M.tell then M.tell(function(t) for k in key:gmatch('[^.]+') do t=t[k] end return t end) end
         end})
     equip.page_model=pm -- Read by the buttons' grid callback.
+    -- The Weapons page's turntable (Schizo 8 Dec 2026): the studio sword turns in front of her, placed from its mesh's
+    -- bounds (USkeletalMesh.GetBounds, BlueprintCallable [UE source]) and her body's place.
+    equip.turntable=require('closet.equip.turntable').new({sword=equip.studio_weapon.sword,
+        shot=function() return cam.shot() end,
+        body=function()
+            local b=cam.body()
+            return b and require('core.unreal').value_of(b:K2_GetComponentLocation())
+        end,
+        bounds=function(m) return require('core.unreal').value_of(m:GetBounds()) end,
+        log=equip.log})
     M.closet_equip=require('closet.equip.page').new({list=equip.list,salon=equip.salon,studio=equip.studio,
         model=equip.model,rows=equip.rows,closet=M.closet,presets=M.closet_presets,thumbs=M.closet_thumbs,
         buttons=equip.buttons,regions=equip.regions,region_list=equip.region_list,cam=cam,read_parts=equip.read_parts,
-        hints=equip.hints,weapon=equip.weapon,studio_weapon=equip.studio_weapon,
+        hints=equip.hints,weapon=equip.weapon,studio_weapon=equip.studio_weapon,turntable=equip.turntable,
         custom_rows=equip.custom_rows,sb_equip=equip.sb_equip,
         pause_top=function(on) if M.pause_top then return M.pause_top(on) end end,
         top_presses=function() if M.top_presses then return (M.top_presses()) end end,
