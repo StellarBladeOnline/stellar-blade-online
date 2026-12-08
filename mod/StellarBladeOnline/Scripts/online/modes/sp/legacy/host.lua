@@ -90,6 +90,8 @@ Host.KEY_S=1/30
 -- in SLOW_GAP_S seconds. The next frame() logs the heap again: a drop of tens of MB there shows a GC cycle.
 Host.SLOW_FRAME_MS=100
 Host.SLOW_GAP_S=10
+-- The Lua GC mode ('incremental' or 'generational') read when SP's run first came on, once a Lua load; nil before.
+Host.gc_mode=nil
 
 -- The actors of class path (short name) in the player's world and the route core/unreal.lua took ('class hash' or
 -- 'walk'); nil while there is no player.
@@ -353,6 +355,13 @@ function Host.start(o)
             for _,w in ipairs(watched) do w.seen,w.walk_at,w.due=nil,nil,nil end
             return
         end
+        -- The GC mode is read once: in Lua 5.4 collectgarbage('incremental') gives the mode it replaced and changes no
+        -- parameter. A generational GC is set back at once, so the probe changes nothing.
+        if Host.gc_mode==nil then
+            Host.gc_mode=tostring(collectgarbage('incremental'))
+            if Host.gc_mode=='generational' then collectgarbage('generational') end
+            o.log('legacy: Lua GC mode '..Host.gc_mode)
+        end
         local clock=os.clock()
         for i,w in ipairs(watched) do
             local fresh=w.seen==nil or w.load~=load
@@ -364,7 +373,9 @@ function Host.start(o)
                 else
                     repeat w.due=w.due+Host.POLL_S until w.due>t0 or Host.POLL_S<=0
                 end
-                local ok,list,route=pcall(actors_of,w.spec.class,w.spec.name)
+                local h0=collectgarbage('count')
+                -- engine: the seconds of the engine's own list call when actors_of gives it (core/unreal.lua's).
+                local ok,list,route,engine=pcall(actors_of,w.spec.class,w.spec.name)
                 w.walk_at=ok and route=='walk' and t0 or nil
                 if not ok then
                     if unlisted_said~=load then unlisted_said=load o.log('legacy: '..w.spec.name..' unlisted: '..tostring(list)) end
@@ -393,11 +404,16 @@ function Host.start(o)
                     w.spare,w.seen,w.load=w.seen,now,load
                 end
                 local t2=os.clock()
+                -- The heap before and after and the list split into the engine call and the Lua around it: a pause with
+                -- neither part slow and the heap dropped is a GC step.
                 if (t2-t0)*1000>SLOW_MS and not (w.slow_at and t2-w.slow_at<Host.SLOW_GAP_S) then
                     w.slow_at=t2
-                    o.log(string.format("legacy: %s poll took %.1f ms (list %.1f ms by %s, %d listed; SP's callbacks %.1f ms)",
-                        w.spec.name,(t2-t0)*1000,(t1-t0)*1000,ok and tostring(route) or 'error',ok and list and #list or 0,
-                        (t2-t1)*1000))
+                    local split=ok and type(engine)=='number'
+                        and string.format(': engine %.1f ms, Lua wrap %.1f ms',engine*1000,(t1-t0-engine)*1000) or ''
+                    o.log(string.format("legacy: %s poll took %.1f ms (list %.1f ms by %s%s, %d listed; SP's callbacks %.1f "
+                        ..'ms), Lua heap %.0f KB before, %.0f KB after',w.spec.name,(t2-t0)*1000,(t1-t0)*1000,
+                        ok and tostring(route) or 'error',split,ok and list and #list or 0,(t2-t1)*1000,h0,
+                        collectgarbage('count')))
                 end
             end
         end
@@ -451,9 +467,12 @@ function Host.start(o)
         end
     end
     -- SP's PERF line (main.lua's rlLuaBy) gets the time of the key reads and the polls, which run outside SP's own blocks.
-    local function count(label,dt)
+    -- Their heap growth in KB goes to main.lua's rlHeapBy. A drop (a GC step inside the block) counts as 0.
+    local function count(label,dt,kb)
         local by=rawget(env,'rlLuaBy')
         if type(by)=='table' then by[label]=(by[label] or 0)+dt end
+        local heap=rawget(env,'rlHeapBy')
+        if type(heap)=='table' and kb>0 then heap[label]=(heap[label] or 0)+kb end
     end
     local slow_at -- os.clock() of the last slow frame logged.
     local heap_after -- The Lua heap (KB) at the end of the slow frame just logged, until the next frame logs the drop.
@@ -465,11 +484,11 @@ function Host.start(o)
                 heap0/1024,heap_after/1024))
             heap_after=nil
         end
-        local t0=os.clock()
+        local t0,heapk=os.clock(),collectgarbage('count')
         keys()
-        local t1=os.clock()
+        local t1,heap1=os.clock(),collectgarbage('count')
         poll()
-        local t2=os.clock()
+        local t2,heap2=os.clock(),collectgarbage('count')
         -- In the order they were added, as in UE4SS. A loop added during the pass first runs at the next frame().
         local stop={}
         for i=1,#loops do
@@ -477,8 +496,8 @@ function Host.start(o)
         end
         for j=#stop,1,-1 do table.remove(loops,stop[j]) end
         local t3=os.clock()
-        count('host keys',t1-t0)
-        count('host poll',t2-t1)
+        count('host keys',t1-t0,heap1-heapk)
+        count('host poll',t2-t1,heap2-heap1)
         if (t3-t0)*1000>=Host.SLOW_FRAME_MS and not (slow_at and t3-slow_at<Host.SLOW_GAP_S) then
             slow_at=t3
             heap_after=collectgarbage('count')
