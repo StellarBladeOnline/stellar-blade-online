@@ -133,7 +133,9 @@ status (the shared world's sender): the suit, the hair, the earrings and the fac
 load the Online save's shell (`online/entry/shell.lua`) puts those four slots on SB's equip types 5, 8, 10 and 11
 (NanoSuit, Hair1, Accessory1, Accessory2). It starts from the `equipped` map of the Play's `GET /v1/me/online`. A
 piece of those four slots that her Online inventory lacks gets an item line of count 1 in the shell, so EVE wears it:
-the server took it at `PUT` as an official SB cosmetic open to every account or as an owned one. At each
+the server took it at `PUT` as an official SB cosmetic open to every account or as an owned one. The answer's `open`
+lists the ItemTable rows of every official SB cosmetic, open to every account in Online. Each one her Online inventory
+lacks gets an item line of count 1 as well, so SB's equipment menu lists every open cosmetic. At each
 Online entry it sends her whole outfit once: all four slots, also the pieces the server already holds, so nobody shows
 an empty outfit. `UE4SS.log` then says `entry: equip: her whole outfit goes to the SBO server`. After that it sends a
 piece only when it differs from the server's. It sends one call every 2 s at most, only in Online with a played

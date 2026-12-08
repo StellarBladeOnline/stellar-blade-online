@@ -11,6 +11,10 @@
 --   once a load at it is tested in game.
 -- - BetaCrystal is an item of the save: the wallet ("betacrystal") becomes its line, an inventory entry of that name
 --   gives way to it.
+-- - Every official SB cosmetic is open to every account in Online (her decision 1 of 2026-12-08). The answer's "open"
+--   lists their ItemTable rows: each one the inventory lacks gets an item line of count 1 after the inventory, so SB's
+--   equipment menu lists every open cosmetic and a new character holds the template's suit (online/saves/shell.h
+--   clears a template equip whose item is not among the items).
 -- - The equipped slots are the mod's words: equip_<0-63> (the game's equip type), quick_<0-15> and suit_<0-15>, plus the
 --   four outfit slots the relay shows (SBO-Server's suit, hair, ear and face, which online/entry/equip.lua puts): equip
 --   5, 8, 10 and 11, before an equip_<type> of the same type. A slot of another word, or one whose item she does not
@@ -69,6 +73,9 @@ function Shell.text(state,at)
     for _,e in ipairs(type(state.inventory)=='table' and state.inventory or {}) do
         if type(e)~='table' then skipped=skipped+1
         else item(e.item,whole(e.count)) end -- A BetaCrystal entry after the wallet's line is left out.
+    end
+    for _,row in ipairs(type(state.open)=='table' and state.open or {}) do
+        if not (type(row)=='string' and held[row:lower()]) then item(row,1) end
     end
     local slots,taken={},{} -- taken: "equip 5", once (equip_5 and equip_05 are one slot for shell.h).
     local equipped=type(state.equipped)=='table' and state.equipped or {}
