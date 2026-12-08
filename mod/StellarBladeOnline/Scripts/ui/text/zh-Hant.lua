@@ -420,7 +420,7 @@ return {
             -- (plural, one) and the grid's title.
             -- EVE's own eyes' row on the Head page (no name of SB's).
             own_eyes="EVE 的眼睛",
-            body_tag='%s · %s 身體',nothing_fits='沒有適合此身體的部件',nothing_fits_on='%s：%s',
+            body_tag='%s · %s 身體',nothing_fits='沒有適合此身體的部件',nothing_fits_on='%s：%s',base_first='請先選擇基礎身體。穿上後其他部位才會開放',
             hidden='已隱藏 %d 個部件',
             hidden_one='已隱藏 1 個部件',grid_title='Mix and Match',
             no_base='無基礎身體',

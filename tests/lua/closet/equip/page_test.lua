@@ -1390,7 +1390,8 @@ return run('page', {
             eq(s.W.inven.vis, HIDDEN, "SB's list frame hidden")
             eq(#s.pm.grid(), 7) eq(held(s), 1)
             eq(B.focuses[#B.focuses], 'base', 'no base body worn: Base Body focused')
-            eq(B.titled, T.en.closet.equip.grid_title, 'no tile focused: the grid title')
+            local E = T.en.closet.equip
+            eq(B.titled, E.nothing_fits_on:format(E.grid_title, E.base_first), 'no base body: the grid says pick one')
             B.focus_id = 'torso'; s.now = s.now + 1; p.tick()
             eq(B.titled, T.en.closet.tabs.torso, 'the focused region named')
             s.W.inven.vis = 4; s.now = s.now + 1; p.tick() -- SB's refill showed its list frame.
@@ -1427,11 +1428,34 @@ return run('page', {
             B.focus_id = 'hips'; eq(p.pad('select'), true)
             same(R.opens, {}) eq(p.showing_grid(), true)
             local E = T.en.closet.equip
-            eq(B.titled, E.nothing_fits_on:format(T.en.closet.tabs.hips, E.nothing_fits), 'the title says why')
+            eq(B.titled, E.nothing_fits_on:format(T.en.closet.tabs.hips, E.base_first), 'the title says why')
             s.now = s.now + 1
             B.focus_id, B.hover_id = nil, 'hips'; eq(p.click('left'), true)
             same(R.opens, {}, 'a click opens nothing') eq(p.showing_grid(), true)
             B.hover_id = 'torso'; eq(p.click('left'), true) eq(R.opens[#R.opens], 'torso', 'a click on a filled tile')
+        end)
+    end,
+    -- Schizo 8 Dec 2026: with no base body worn Base Body and a greyed tile say to pick one first; with one worn a
+    -- greyed tile says nothing fits and Base Body is named alone.
+    the_grid_says_pick_a_base_body_first = function()
+        with_more(function()
+            local E, tabs = T.en.closet.equip, T.en.closet.tabs
+            local p, s, _, _, _, B = on_button({}, 'mix')
+            p.pad('select')
+            B.focus_id = 'base'; s.now = s.now + 1; p.tick()
+            eq(B.titled, E.nothing_fits_on:format(tabs.base, E.base_first), 'Base Body: pick one first')
+            B.focus_id = 'torso'; s.now = s.now + 1; p.tick()
+            eq(B.titled, tabs.torso, 'a filled tile named alone')
+            p, s, _, _, _, B = on_button({BaseBody = 'sk'}, 'mix')
+            p.pad('select')
+            B.focus_id = 'base'; s.now = s.now + 1; p.tick()
+            eq(B.titled, tabs.base, 'a base body worn: no hint')
+            local hips
+            for _, g in ipairs(s.pm.grid()) do if g.id == 'hips' then hips = g end end
+            if hips.empty then
+                B.focus_id = 'hips'; s.now = s.now + 1; p.tick()
+                eq(B.titled, E.nothing_fits_on:format(tabs.hips, E.nothing_fits), 'greyed with a body: nothing fits')
+            end
         end)
     end,
     -- Review of the region grid: with a base body worn the grid opens on Torso.

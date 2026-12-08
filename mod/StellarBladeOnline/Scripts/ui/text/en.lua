@@ -631,7 +631,7 @@ return {
             -- body that leaves worn parts off (plural, one) and the grid's title.
             -- EVE's own eyes' row on the Head page (no name of SB's).
             own_eyes="EVE's eyes",
-            body_tag='%s · %s body',nothing_fits='Nothing fits this body',nothing_fits_on='%s: %s',
+            body_tag='%s · %s body',nothing_fits='Nothing fits this body',nothing_fits_on='%s: %s',base_first='Pick a base body first. The other parts open once one is worn',
             hidden='%d parts hidden',
             hidden_one='1 part hidden',grid_title='Mix and Match',
             -- Base Body's first row: the base body off, the look worn on EVE's own body.
