@@ -84,6 +84,15 @@ inline bool parse_challenge(int status, std::string_view body, Challenge &out) {
   return true;
 }
 
+// What the sign-in does after POST kChallengePath: answer the challenge parse_challenge() took, post the login without
+// the check on a 404 (a server with no challenge route), else stop: no answer, a 429, a 5xx or a body that is no
+// challenge. A stop ends the job as unreachable, so the retry wait applies. A login without the check to a server that
+// asks one counts as an install with no nonce (an integrity row, a refusal in enforce).
+enum class ChallengeStep : uint8_t { answer, plain, stop };
+inline ChallengeStep challenge_step(int status, bool parsed) {
+  return parsed ? ChallengeStep::answer : status == 404 ? ChallengeStep::plain : ChallengeStep::stop;
+}
+
 // A line of sbo-files.txt the Lua hash takes, by SBO-Server's rule: Scripts/<...>.lua with '/' separators, no empty,
 // "." or ".." part, no backslash, colon or NUL.
 inline bool lua_path(std::string_view rel) {

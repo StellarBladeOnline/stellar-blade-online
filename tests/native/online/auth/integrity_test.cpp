@@ -1,9 +1,10 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// online/auth/integrity.h: the challenge's checks (path, count, nonce), the framing of a Lua file and of a range, the
-// byte order of paths, sbo-files.txt's lines, the streams over integrity/ (the copy of SBO-Server's fixture; a .lua
-// file the list does not name stays out) and the login body with the gate's and the check's fields.
+// online/auth/integrity.h: the challenge's checks (path, count, nonce), the step after a challenge (only a 404 posts
+// the login without the check), the framing of a Lua file and of a range, the byte order of paths, sbo-files.txt's
+// lines, the streams over integrity/ (the copy of SBO-Server's fixture; a .lua file the list does not name stays out)
+// and the login body with the gate's and the check's fields.
 #include "online/auth/integrity.h"
 
 #include <cassert>
@@ -62,6 +63,11 @@ int main() {
   assert(!parse_challenge(200, challenge(range(pak, "-1")), c));
   assert(!parse_challenge(200, challenge(range(pak, "1.5")), c));
   assert(!parse_challenge(200, R"({"nonce":")" + kNonce + R"("})", c)); // no ranges
+  // challenge_step: only a 404 (no challenge route) posts the login without the check
+  assert(challenge_step(200, true) == ChallengeStep::answer);
+  assert(challenge_step(404, false) == ChallengeStep::plain);
+  for (int status : {0, 200, 400, 429, 500, 502, 503})
+    assert(challenge_step(status, false) == ChallengeStep::stop);
   // framing
   assert(file_head("Scripts/main.lua", 12) == std::string("Scripts/main.lua\0" "12\0", 20));
   assert(range_head(pak, 4096, 65536) == pak + std::string("\0" "4096\0" "65536\0", 12));

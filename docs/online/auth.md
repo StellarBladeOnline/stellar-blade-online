@@ -49,8 +49,10 @@ HTTPS connection to `auth.stellarbladeonline.com` on port 443. It reads the serv
 The server asks Steam whose ticket it is. The mod cancels the ticket once the server has answered. `mod` is the x.y.z of
 the mod's version, `protocol` the link's protocol, `steam_build` Steam's build of the game, `stamp` and `image` the
 game exe's TimeDateStamp and SizeOfImage as `%08x`, `sbo_build` the mod's whole version (`git describe`). The server's
-version gate reads the first five (SBO-Server `docs/api.md`, "Version gate"). `integrity` is left out when the mod got
-no challenge.
+version gate reads the first five (SBO-Server `docs/api.md`, "Version gate"). `integrity` is left out when the server
+has no challenge route (404) or a file of SBO could not be read. Any other failed challenge (no answer, 429, 5xx, a body
+that is no challenge) posts no login: the sign-in fails with no answer and waits its retry time. So a full challenge
+limit never makes an honest install sign in without its nonce.
 
 The request carries nothing else of yours: no save, no setting, no Steam name. Its User-Agent is
 `SBO/<mod version>`. The server sees the PC's IP address, as any web server does. WinHTTP uses Windows' proxy
@@ -246,5 +248,5 @@ a notice for each change.
 <version> (<parts>)`, `sign-in refused: update SBO to <version>`, `public request refused: <state>`,
 `held public request dropped`, `keys fetched again: <n> keys` and `keys not fetched: http <status>`. The file check
 adds `sign-in check: DLL hashed, <n> Lua files of sbo-files.txt hashed (<bytes> bytes, <n> missing)` at each Lua
-load, `sign-in check: <n> pak ranges` (or `no challenge (http <status>)`) at each sign-in, `new Lua load: the SBO
-sign-in dropped` and `sign-in dropped: it started before the new Lua load`.
+load, `sign-in check: <n> pak ranges` (or `no challenge (http 404)`, or `no challenge (<cause>), no login posted`) at
+each sign-in, `new Lua load: the SBO sign-in dropped` and `sign-in dropped: it started before the new Lua load`.

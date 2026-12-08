@@ -286,16 +286,26 @@ inline Http request(HINTERNET connection, const wchar_t *verb, const char *path,
 }
 
 // The challenge, the three hashes, then POST kLoginPath with the gate's fields and the answer. A server with no
-// challenge route, an answer that is not one or a hash state that is missing sends the login without the check (the
-// server then sees no nonce). A 403 challenge_expired asks one new challenge and posts the login again.
+// challenge route (404) or a hash state that is missing sends the login without the check (the server then sees no
+// nonce). Any other failed challenge (no answer, 429, 5xx, a body that is no challenge) posts no login: the job ends
+// with no answer, so the retry wait applies (integrity.h's challenge_step). A 403 challenge_expired asks one new
+// challenge and posts the login again.
 inline void sign_in(HINTERNET connection, Job &job, uint64_t end_ms) {
   for (int round = 0; round < 2 && GetTickCount64() < end_ms; ++round) {
     const Http c = request(connection, L"POST", sbo::auth::kChallengePath, sbo::auth::challenge_body(job.gate), end_ms);
     sbo::auth::Challenge challenge;
     sbo::auth::Hashes hashes;
     std::string nonce;
-    if (!sbo::auth::parse_challenge(c.status, c.body, challenge))
-      job.note = "no challenge (" + (c.status ? "http " + std::to_string(c.status) : std::string("no answer")) + ")";
+    const sbo::auth::ChallengeStep step =
+        sbo::auth::challenge_step(c.status, sbo::auth::parse_challenge(c.status, c.body, challenge));
+    const std::string why = c.status ? "http " + std::to_string(c.status) : std::string("no answer");
+    if (step == sbo::auth::ChallengeStep::stop) {
+      job.note = "no challenge (" + why + "), no login posted";
+      job.login = Http{}; // No answer (a 403 challenge_expired of round 1 goes too).
+      return;
+    }
+    if (step == sbo::auth::ChallengeStep::plain)
+      job.note = "no challenge (" + why + ")";
     else if (hashes = hash_finish(job, challenge); hashes.dll.empty())
       job.note = "no hashes (a file of SBO could not be read)";
     else
