@@ -530,6 +530,10 @@ end
 -- nil): false while no game world is loaded (the title screen): the restore waits. o.character (default 'EVE'): the
 -- character it dresses (closet/equip/comrades.lua's id): a pack fit of another CharacterID is refused (Dress.plan).
 -- o.unread (or nil): how many packs the last read could not open (closet/packs.lua's unread): the restore.
+-- o.leave_others(eve) (the studio's dress): true while another writer shares the body (characters' fit mode on SB's
+-- menu stage). A look taken off then gives the body its own mesh back only while the body still wears the look's mesh.
+-- A mesh another writer put on since stays, every section of it shown (the look's hidden ones may outlast a mesh
+-- change). Otherwise the look's own give-back.
 function Dress.new(o)
     local log=o.log
     local character=o.character or 'EVE'
@@ -716,12 +720,20 @@ function Dress.new(o)
     end
     -- Removes the added components wearing the given mesh paths and gives the body its own mesh and materials back. A
     -- slot in dynamic (current_materials') gets a new dynamic instance of its parent with her values: the one she wore
-    -- went with the first mix. The engine may have freed it since.
+    -- went with the first mix. The engine may have freed it since. planned: the mesh path the look put on the body;
+    -- while o.leave_others(eve) holds, a body that wears another mesh now keeps it, every section shown.
     -- shortcut: the values live in memory only, so after a Lua reload her dynamic slots come back as their parents;
     -- write them into sbo-closet.txt if a pack or the game is seen to need them.
-    local function give_back(eve,own,materials,added_paths,dynamic)
+    local function give_back(eve,own,materials,added_paths,dynamic,planned)
         local body=valid(body_of(eve))
         local removed=sweep(eve,added_paths)
+        if body and planned and o.leave_others and o.leave_others(eve) then
+            local m=valid(body.SkeletalMesh)
+            if (m and path_of(m) or '')~=planned then
+                for lod=0,lods(body)-1 do pcall(show_all,body,lod) end
+                return removed
+            end
+        end
         if body and own and own~='' then
             local mesh=usable(own)
             if mesh then
@@ -836,7 +848,7 @@ function Dress.new(o)
         for _,a in ipairs(was and was.added or {}) do paths[#paths+1]=a.mesh end
         for _,a in ipairs(plan.added) do paths[#paths+1]=a.mesh end
         if not plan.body then -- A head-only look: her body untouched, or given back after a mix.
-            if was and was.plan and was.plan.body then give_back(eve,own,materials,paths,dynamic)
+            if was and was.plan and was.plan.body then give_back(eve,own,materials,paths,dynamic,was.plan.body.mesh)
             else sweep(eve,paths) end
             applied=applied+1
             lap('sweep')
@@ -913,7 +925,8 @@ function Dress.new(o)
     -- The look on EVE taken off: her body's own mesh and materials back, unless a head-only look never changed it.
     local function hand_back(eve,paths)
         if state.plan and not state.plan.body then return sweep(eve,paths) end
-        return give_back(eve,state.own,state.materials,paths,state.dynamic)
+        local planned=state.plan and state.plan.body and state.plan.body.mesh
+        return give_back(eve,state.own,state.materials,paths,state.dynamic,planned)
     end
     -- What the body rule did, for the log lines: the switch and the regions whose skin shows under a piece.
     local function body_notes(plan)

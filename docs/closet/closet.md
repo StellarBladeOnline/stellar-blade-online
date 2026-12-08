@@ -116,7 +116,7 @@ The files in `mod/StellarBladeOnline/Scripts/closet/equip/` put the closet on th
 | `equip/rows.lua` | Our rows for SB's Nano Suit and Earring lists and our tiles for its Hair Salon grid, with their text, the filter applied to our rows only |
 | `equip/list.lua` | Our rows in SB's Nano Suit and Earring lists: copies of SB's row object with DataIndex -1 after SB's rows, added again once after SB rebuilds the list. A row reads its icon only once it is drawn or one page from the last drawn row; until then it shows its slot's glyph |
 | `equip/salon.lua` | Our hair tiles in SB's Hair Salon grid after SB's styles, with an inert index past SB's own |
-| `equip/studio.lua` | The studio EVE on the Equipment page (`BP_Studio_GameMenu_C`), dressed with the closet's look through a dress and head part of its own. No file, no watchdog |
+| `equip/studio.lua` | The studio EVE on the Equipment page (`BP_Studio_GameMenu_C`), dressed with the closet's look through a dress and head part of its own. Under a worn `sbo character` row it dresses the characters module's follower (`M.character_stage_body`) in place of `Mesh_Body`. No file, no watchdog |
 | `equip/buttons.lua` | Our Exterior icons Head, Torso, Arms, Hips, Legs and Body under SB's seven, each shown only when its region has pieces |
 | `equip/region_list.lua` | A region's page or the Custom sort: our own instance of SB's list widget in SB's list box, each slot's None row then its pieces. Icons are read from the first drawn row to two pages on, again at each scroll |
 | `equip/hints.lua` | A line of the game's key hints above its hint bar: the studio camera's keys and the closet's sort |
@@ -184,7 +184,11 @@ The Earring list gets the pack earrings after the game's earrings. A row of ours
 outfit's own picture from its pack, else the slot's glyph. The game's detail panel shows our row's name.
 
 The row under the cursor shows on the studio EVE at once: our row with the worn look, a game row without the
-closet's piece of that list (the game's piece under the kept head pieces and colours). Select (A on a pad, Enter or
+closet's piece of that list (the game's piece under the kept head pieces and colours). While a `sbo character` row is
+worn, the studio shows that character in her own outfit. Our rows then go on her at her own height, on the body the
+characters module draws over her. Under a character whose head is part of her body (Hazel) our rows do not go on the
+studio. The game's suits are the characters module's to show there (see
+[Suits on the worn character](../characters/characters.md#suits-on-the-worn-character)). Select (A on a pad, Enter or
 Space, a click) on our row wears it at once, with no question. A real equip of the game drops only that list's closet
 choice: an equipped suit drops the custom suit, the head pieces and colours stay. A rebuild of the list, a sort (Y)
 or a list switch (LB, RB) is no equip. Favourite (R3 on a pad, G on the keyboard: the game's own Favorite keys) marks a
