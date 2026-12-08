@@ -28,6 +28,8 @@ Lock.WORDS={
     daynight=only('status'),weather=only('status','forecast'),
     -- The bike's riding values, the scaling and the world tiers.
     bike=never('tune'),scaling=only('status'),tiers=only('status'),
+    -- The realm's internal request words: her declared moves (realm travel, realm wire 5) are the mod's own.
+    realm=never('travel'),
 }
 Lock.DEV={
     -- Debug, test and developer words that change play.

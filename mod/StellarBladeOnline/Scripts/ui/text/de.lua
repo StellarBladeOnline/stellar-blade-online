@@ -782,7 +782,8 @@ return {
         replaced='Du bist der geteilten Welt aus einem anderen Spiel beigetreten.',
         lost='Verbindung zum SBO-Server verloren. Dein Spiel läuft allein weiter.',
         name_required='Wähle einen SBO-Namen, um der geteilten Welt beizutreten: Gib sbo name und den gewünschten Namen ein.',
-        kicked='Das Team hat dich aus der geteilten Welt entfernt.'},
+        kicked='Das Team hat dich aus der geteilten Welt entfernt.',
+        removed='Der SBO-Server hat dich nach einer Bewegungsprüfung aus der geteilten Welt entfernt. SBO tritt wieder bei, sobald der Server es erlaubt.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='SBO-Name',

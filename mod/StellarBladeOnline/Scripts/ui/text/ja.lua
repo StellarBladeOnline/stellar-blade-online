@@ -659,7 +659,8 @@ return {
         replaced='別のゲームから共有ワールドに参加しました。',
         lost='SBOサーバーとの接続が切れました。ゲームは一人で続きます。',
         name_required='共有ワールドに参加するにはSBO名を選んでください：sbo nameに続けて好きな名前を入力。',
-        kicked='スタッフにより共有ワールドから退出させられました。'},
+        kicked='スタッフにより共有ワールドから退出させられました。',
+        removed='SBOサーバーが移動チェックの結果、あなたを共有ワールドから退出させました。サーバーが許可するとSBOは再び参加します。'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='SBO名',

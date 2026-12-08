@@ -758,7 +758,8 @@ return {
         replaced='Dołączono do wspólnego świata z innej gry.',
         lost='Utracono serwer SBO. Twoja gra toczy się dalej sama.',
         name_required='Wybierz nazwę SBO, aby dołączyć do wspólnego świata: wpisz sbo name i wybraną nazwę.',
-        kicked='Zespół usunął cię ze wspólnego świata.'},
+        kicked='Zespół usunął cię ze wspólnego świata.',
+        removed='Serwer SBO usunął cię ze wspólnego świata po kontroli ruchu. SBO dołączy ponownie, gdy serwer na to pozwoli.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='Nazwa SBO',

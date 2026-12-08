@@ -4,7 +4,8 @@
 // online/mmo/join.h: the join body; every answer of relay.md's table read, with a 200 whose seat breaks a rule; the
 // version's x.y.z; then the realm on a fake clock: a join only with realm on, a map and a token; each answer's action
 // and notice (DESIGN 4.1); the backoff steps; never more than 8 joins in 60 s; each end of a session (DESIGN 4.2);
-// the joined flag's 60 s grace and the lost notice; a map change; the status line.
+// the joined flag's 60 s grace and the lost notice; a map change; the status line. Wire 5: bye removed and the 403
+// removed that refuses her joins for retry_after.
 #include "online/mmo/join.h"
 
 #include <cassert>
@@ -84,6 +85,10 @@ int main() {
   assert(answer_of(426, "old_wire", R"(,"wire":2)").answer == Answer::old_wire);
   r = answer_of(429, "rate_limited", R"(,"retry_after":60)");
   assert(r.answer == Answer::rate_limited && r.retry_ms == 60000);
+  // 403 removed (wire 5): the referee closed her last session; retry_after in s, 60 without one.
+  r = answer_of(403, "removed", R"(,"retry_after":900)");
+  assert(r.answer == Answer::removed && r.retry_ms == 900000 && r.code == "removed");
+  assert(answer_of(403, "removed").retry_ms == 60000);
   assert(answer_of(503, "full").answer == Answer::full);
   assert(answer_of(503, "world_unreachable").answer == Answer::unreachable);
   assert(read_answer(0, "").answer == Answer::unreachable && read_answer(0, "").code == "no answer");
@@ -168,6 +173,24 @@ int main() {
     assert(a.pass(30, true, false) == Do::nothing);
     a.want(true, 40);
     assert(a.pass(40, true, false) == Do::post);
+  }
+  // bye removed (wire 5): the removed notice, joined dropped at once, a join at once; its 403 removed waits
+  // retry_after with no second notice, then the next join; a map change in that wait does not join early.
+  {
+    Realm a = posted(0);
+    a.answer(read_answer(200, kSeat), 10);
+    a.welcomed();
+    a.take_notice();
+    a.ended(End::bye, Bye::removed, 20);
+    assert(a.take_notice() == "removed" && !a.joined(21) && a.err() == "bye removed");
+    assert(a.pass(20, true, false) == Do::post);
+    assert(!a.answer(answer_of(403, "removed", R"(,"retry_after":900)"), 30) && a.take_notice().empty());
+    a.map(0xe1b64c71, 40);
+    assert(a.pass(40, true, false) == Do::nothing && a.pass(900029, true, false) == Do::nothing);
+    assert(a.pass(900030, true, false) == Do::post);
+    a.answer(read_answer(200, kSeat), 900040);
+    a.welcomed();
+    assert(a.take_notice() == "joined");
   }
   // An answer to the join of a map she left is dropped: the next pass joins on the new map. A 404 there leaves the
   // new map open with no notice.

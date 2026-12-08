@@ -1294,11 +1294,14 @@ enum class WeatherAsk : uint8_t { want, set, clear, bench };
 // (online/mmo/bodies/bench.h): "realm bench <0-64> [full|simple|mix]" (the count in map_hash, the kind in realm_state:
 // 0 full, the default, 1 simple, 2 mix), "realm bench off" (map_hash kRealmBenchOff); "realm benchset <word> <value>"
 // (the word in text, the value in map_hash): ring 1 to 300 (m), acts 0 to 8 (a second), look 0 to 18 or mix
-// (kRealmBenchLookMix), post, hair, springs, sounds and cold on (1) or off (0).
+// (kRealmBenchLookMix), post, hair, springs, sounds and cold on (1) or off (0). "realm travel <warp|respawn|load|put|sp>
+// [<x> <y> <z>]" declares a move of EVE to the SBO relay (realm wire 5, online/mmo/travel/declare.h): the kind 1 to 5
+// in map_hash (kRealmTravelWords' order), on with a target of whole cm within kMaxSpotAt in at.
 enum class RealmAsk : uint8_t {
   on, off, map, at, with, name, watch, name_check, character, look, probe, outfit, mirror, display, view, bench,
-  benchset
+  benchset, travel
 };
+constexpr const char *kRealmTravelWords[] = {"warp", "respawn", "load", "put", "sp"};
 constexpr uint32_t kRealmMirrorLooks = 18, kRealmMirrorOff = 0xffffffff, kRealmViewBits = 7;
 constexpr uint32_t kRealmBenchMax = 64, kRealmBenchOff = 0xffffffff, kRealmBenchLookMix = 255;
 constexpr uint8_t kRealmLuaState = 0x04 | 0x08 | 0x20 | 0x40 | 0x80; // The state bits realm at may carry.
@@ -2115,6 +2118,17 @@ inline Request parse_request(std::string text) {
   } else if (text == "gm" || text.rfind("gm ", 0) == 0) {
     if (std::all_of(text.begin(), text.end(), [](char c) { return c >= 0x20 && c < 0x7f; }))
       r.command = Command::gm, r.text = text.size() > 3 ? text.substr(3) : std::string();
+  } else if (text.rfind("realm travel ", 0) == 0) {
+    std::string w[6];
+    const bool target = split(text, w, 6, nullptr);
+    bool ok = target || split(text, w, 3, nullptr);
+    uint32_t what = 0;
+    for (uint32_t i = 0; ok && i < 5; ++i)
+      what = w[2] == kRealmTravelWords[i] ? i + 1 : what;
+    for (size_t i = 0; ok && target && i < 3; ++i)
+      ok = signed_number(w[3 + i], kMaxSpotAt, r.at[i]);
+    if (ok && what)
+      r.command = Command::realm, r.realm = RealmAsk::travel, r.map_hash = what, r.on = target;
   } else if (text.rfind("realm at ", 0) == 0) {
     std::string w[9];
     const bool extra = split(text, w, 9, nullptr);

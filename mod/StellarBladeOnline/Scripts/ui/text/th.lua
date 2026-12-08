@@ -709,7 +709,8 @@ return {
         replaced='คุณเข้าโลกร่วมจากเกมอื่น',
         lost='ขาดการเชื่อมต่อกับ SBO เกมของคุณเล่นต่อคนเดียว',
         name_required='เลือกชื่อ SBO เพื่อเข้าโลกร่วม: พิมพ์ sbo name ตามด้วยชื่อที่ต้องการ',
-        kicked='ทีมงานนำคุณออกจากโลกร่วมแล้ว'},
+        kicked='ทีมงานนำคุณออกจากโลกร่วมแล้ว',
+        removed='SBO นำคุณออกจากโลกร่วมหลังตรวจการเคลื่อนที่ แล้วจะเข้าใหม่ภายหลัง'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='ชื่อ SBO',

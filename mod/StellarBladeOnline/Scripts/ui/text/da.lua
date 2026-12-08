@@ -751,7 +751,8 @@ return {
         replaced='Du gik ind i den delte verden fra et andet spil.',
         lost='Forbindelsen til SBO-serveren er tabt. Dit spil fortsætter alene.',
         name_required='Vælg et SBO-navn for at komme ind i den delte verden: skriv sbo name efterfulgt af det navn, du vil have.',
-        kicked='Holdet har fjernet dig fra den delte verden.'},
+        kicked='Holdet har fjernet dig fra den delte verden.',
+        removed='SBO-serveren har fjernet dig fra den delte verden efter et bevægelsestjek. SBO går ind igen, når serveren tillader det.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='SBO-navn',

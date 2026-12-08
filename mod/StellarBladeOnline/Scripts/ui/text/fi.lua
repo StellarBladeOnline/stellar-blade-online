@@ -765,7 +765,8 @@ return {
         replaced='Liityit jaettuun maailmaan toisesta pelistä.',
         lost='Yhteys SBO-palvelimeen katkesi. Pelisi jatkuu yksin.',
         name_required='Valitse SBO-nimi päästäksesi jaettuun maailmaan: kirjoita sbo name ja haluamasi nimi.',
-        kicked='Ylläpito poisti sinut jaetusta maailmasta.'},
+        kicked='Ylläpito poisti sinut jaetusta maailmasta.',
+        removed='SBO-palvelin poisti sinut jaetusta maailmasta liiketarkistuksen jälkeen. SBO liittyy uudelleen, kun palvelin sallii sen.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='SBO-nimi',

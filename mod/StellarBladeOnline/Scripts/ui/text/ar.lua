@@ -730,7 +730,8 @@ return {
         replaced='دخلت العالم المشترك من لعبة أخرى.',
         lost='فُقد خادم SBO. لعبتك تستمر وحدها.',
         name_required='اختر اسم SBO لدخول العالم المشترك: اكتب sbo name ثم الاسم الذي تريده.',
-        kicked='أخرجك فريق الإشراف من العالم المشترك.'},
+        kicked='أخرجك فريق الإشراف من العالم المشترك.',
+        removed='أخرجك خادم SBO من العالم المشترك بعد فحص للحركة. يعود SBO إلى الانضمام حين يسمح الخادم بذلك.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='اسم SBO',

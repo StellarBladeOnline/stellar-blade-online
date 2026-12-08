@@ -22,7 +22,7 @@ for _,w in ipairs({{'fight','on'},{'fight','pilot','off'},{'scaling','set'},{'ti
         {'devmenu','god'},{'slowmo','on'},{'pvp','on'},{'gift','send','x'},{'freeze','10'},{'lobby','hop'},
         {'loopback','100','20','5'},{'record'},{'replay'},{'bench','ghosts','8'},{'realm','with','76561198000000000'},
         {'realm','probe','on'},{'realm','mirror','3'},{'realm','bench','8','full'},
-        {'realm','benchset','post','off'}}) do
+        {'realm','benchset','post','off'},{'realm','travel','put','1','2','3'},{'realm','travel'}}) do
     assert(Lock.refused(table.unpack(w)),table.concat(w,' '))
 end
 for _,w in ipairs({{'fight','status'},{'scaling'},{'scaling','status'},{'tiers'},{'look'},{'world','status'},
@@ -63,6 +63,11 @@ handler(nil,{'fight','on'}); flush()
 assert(last():find('^%[SBO%] STOP: sbo fight on is refused in Online'),last())
 handler(nil,{'fly','on'}); flush()
 assert(last():find('^%[SBO%] STOP: sbo fly on is refused in Online'),last())
+-- realm travel is refused from the console in Online (her declared moves are the mod's own, realm wire 5), and never
+-- through the staff's dev path.
+handler(nil,{'realm','travel','put','1','2','3'}); flush()
+assert(last():find('^%[SBO%] STOP: sbo realm travel put 1 2 3 is refused in Online'),last())
+assert(not Lock.dev('realm','travel','put','1','2','3'))
 assert(#asked==n,'Nothing asked of the native part')
 sbo('bike','status'); assert(last():find('^%[SBO%] OK: bike: '),last())
 -- online_pages_hidden: the SBO menu has no Settings tab and no Help tab; Online, Shop stay.

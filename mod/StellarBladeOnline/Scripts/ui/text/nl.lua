@@ -763,7 +763,8 @@ return {
         replaced='Je bent de gedeelde wereld ingegaan vanuit een ander spel.',
         lost='SBO-server kwijt. Je spel gaat alleen verder.',
         name_required='Kies een SBO-naam om de gedeelde wereld in te gaan: typ sbo name gevolgd door de naam die je wilt.',
-        kicked='Het team heeft je uit de gedeelde wereld gehaald.'},
+        kicked='Het team heeft je uit de gedeelde wereld gehaald.',
+        removed='De SBO-server heeft je na een bewegingscontrole uit de gedeelde wereld gehaald. SBO gaat weer naar binnen zodra de server het toestaat.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='SBO-naam',

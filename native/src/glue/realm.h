@@ -284,6 +284,14 @@ public:
       realm_.map(r.map_hash, now_ms);
       has_place_ = false;
       return std::string();
+    case sbo::RealmAsk::travel: { // Lua's declared move (realm wire 5): into the live session, else not declared.
+      const uint8_t what = uint8_t(r.map_hash);
+      const std::string line = travel_line(what, r.on, r.at[0], r.at[1], r.at[2]);
+      if (!socket_.is_open())
+        return line + " not declared: no realm session";
+      session_.travel(what, r.on, r.at[0], r.at[1], r.at[2]);
+      return line;
+    }
     case sbo::RealmAsk::at: {
       sbo::mmo::Presence p = place_;
       p.map = realm_.map();
@@ -361,6 +369,7 @@ public:
     }
     for (const std::string &line : sbo::pose::realm_game_lines()) // The sender's probe lines and its fault.
       event(line);
+    declared(event);
     ask.renew = realm_.take_renew() || ask.renew;
     if (socket_.is_open())
       udp(now_ms, utc_ms, event);
@@ -596,6 +605,31 @@ private:
       entry_.answer(0, "");
     }
   }
+  // Her declared moves from the game thread (online/mmo/travel/declare_game.inc: SB's warps, the respawn edge), each
+  // pass: into the live session with a log line each, else dropped (no session, nothing to declare to). The detour
+  // runs while the realm is on.
+  void declared(const std::function<void(const std::string &)> &event) {
+    uint32_t lost = 0;
+    std::string said;
+    const std::vector<sbo::mmo::travel::Declare> got = sbo::pose::realm_travel_take(realm_.wanted(), lost, said);
+    if (!said.empty())
+      event(said);
+    for (const sbo::mmo::travel::Declare &d : got) {
+      const std::string line = travel_line(d.what, d.has_target, d.x, d.y, d.z);
+      if (!socket_.is_open()) {
+        event(line + " not declared: no realm session");
+        continue;
+      }
+      session_.travel(d.what, d.has_target, d.x, d.y, d.z);
+      event(line);
+    }
+    if (lost)
+      event("realm travel: " + std::to_string(lost) + " declarations lost (more than 8 in one pass)");
+  }
+  static std::string travel_line(uint8_t what, bool target, int32_t x, int32_t y, int32_t z) {
+    return std::string("realm travel ") + sbo::mmo::travel::what_word(what) +
+           (target ? " to " + std::to_string(x) + " " + std::to_string(y) + " " + std::to_string(z) : std::string());
+  }
   // The sender's realm_acts and realm_outfit lines (online/mmo/acts/), each after a newline; empty for none.
   static std::string sender_lines() {
     const std::string s = sbo::pose::realm_game_status();
@@ -626,8 +660,11 @@ private:
     }
     sid_ = seat.session, seq_ = 0, replay_ = sbo::mmo::Replay();
     // Wire 3: sbo-api names her (n=); the hello's name is ignored. mine_ keeps its aseq: a viewer that kept her slot
-    // across the new session sees the next record as newer.
-    session_.open(0, look_, worn(), std::string());
+    // across the new session sees the next record as newer. Wire 5: a session on another map than the last one opened
+    // (the first one included) declares travel load first.
+    const bool loaded = opened_map_ != realm_.map();
+    opened_map_ = realm_.map();
+    session_.open(0, look_, worn(), std::string(), loaded);
     world_fresh_ = true, world_.clear();
     event("realm session open: channel " + std::to_string(seat.channel));
   }
@@ -698,6 +735,7 @@ private:
   RealmCipher cipher_;
   RealmSocket socket_;
   uint32_t sid_ = 0, look_ = 0; // look_: the worn character's, 0 for EVE, kept across sessions.
+  uint32_t opened_map_ = 0;     // The map of the last session opened.
   uint32_t mirror_ = sbo::kRealmMirrorOff;
   sbo::mmo::bodies::BenchSettings bench_;
   uint64_t seq_ = 0, place_ms_ = 0, dropped_ = 0, note_ = 0;

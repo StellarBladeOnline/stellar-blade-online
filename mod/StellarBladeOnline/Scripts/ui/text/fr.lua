@@ -780,7 +780,8 @@ return {
         replaced='Vous avez rejoint le monde partagé depuis un autre jeu.',
         lost='Serveur SBO perdu. Votre partie continue seule.',
         name_required='Choisissez un nom SBO pour rejoindre le monde partagé : tapez sbo name suivi du nom voulu.',
-        kicked='L\'équipe de modération vous a retiré du monde partagé.'},
+        kicked='L\'équipe de modération vous a retiré du monde partagé.',
+        removed='Le serveur SBO vous a retiré du monde partagé après un contrôle des déplacements. SBO le rejoint de nouveau dès que le serveur le permet.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='Nom SBO',

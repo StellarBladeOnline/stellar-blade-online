@@ -662,7 +662,8 @@ return {
         replaced='다른 게임에서 공유 월드에 들어왔습니다.',
         lost='SBO 서버와 연결이 끊겼습니다. 게임은 혼자 계속됩니다.',
         name_required='공유 월드에 들어가려면 SBO 이름을 정하세요: sbo name 뒤에 원하는 이름을 입력하세요.',
-        kicked='스태프가 당신을 공유 월드에서 내보냈습니다.'},
+        kicked='스태프가 당신을 공유 월드에서 내보냈습니다.',
+        removed='SBO 서버가 이동 검사 후 당신을 공유 월드에서 내보냈습니다. 서버가 허용하면 SBO가 다시 들어갑니다.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='SBO 이름',

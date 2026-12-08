@@ -745,7 +745,8 @@ return {
         replaced='Du gick in i den delade världen från ett annat spel.',
         lost='Tappade SBO-servern. Ditt spel fortsätter ensamt.',
         name_required='Välj ett SBO-namn för att gå in i den delade världen: skriv sbo name följt av namnet du vill ha.',
-        kicked='Teamet har tagit bort dig från den delade världen.'},
+        kicked='Teamet har tagit bort dig från den delade världen.',
+        removed='SBO-servern tog bort dig från den delade världen efter en rörelsekontroll. SBO går in igen när servern tillåter det.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='SBO-namn',

@@ -761,7 +761,8 @@ return {
         replaced='Ortak dünyaya başka bir oyundan katıldın.',
         lost='SBO sunucusu kaybedildi. Oyunun tek başına sürüyor.',
         name_required='Ortak dünyaya katılmak için bir SBO adı seç: sbo name ve istediğin adı yaz.',
-        kicked='Ekip seni ortak dünyadan çıkardı.'},
+        kicked='Ekip seni ortak dünyadan çıkardı.',
+        removed='SBO sunucusu bir hareket denetiminden sonra seni ortak dünyadan çıkardı. Sunucu izin verince SBO yeniden katılır.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='SBO adı',

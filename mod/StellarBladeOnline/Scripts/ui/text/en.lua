@@ -900,7 +900,8 @@ return {
         integrity='SBO\'s files differ from version %s. Reinstall SBO to play Online. Solo and Coop stay open.',
         update='SBO %s is out. Update SBO to play Online. Solo and Coop stay open.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
-    -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
+    -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s; removed: the server's
+    -- movement referee ended her session (realm wire 5's bye removed).
     mmo={
         joined='Joined the shared world, channel %d.',
         refused='The SBO server refused the join.',
@@ -914,7 +915,8 @@ return {
         replaced='You joined the shared world from another game.',
         lost='Lost the SBO server. Your game goes on alone.',
         name_required='Choose an SBO name to join the shared world: type sbo name followed by the name you want.',
-        kicked='Staff removed you from the shared world.'},
+        kicked='Staff removed you from the shared world.',
+        removed='The SBO server took you out of the shared world after a movement check. SBO joins again once the server allows it.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='SBO name',
