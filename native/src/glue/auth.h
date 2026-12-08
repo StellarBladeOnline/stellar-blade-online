@@ -166,11 +166,11 @@ inline void hash_free(BCRYPT_HASH_HANDLE &h) {
   h = nullptr;
 }
 
-// The DLL's and the Lua files' hash states, made once per Lua load on the worker (a new Lua load reads them again, so a
-// Lua file changed on disk after the game started still shows). folder: the mod folder with its trailing separator,
+// The DLL's and the Lua files' hash states, made at each sign-in on the worker (the files are read again each time, so
+// a Lua file changed on disk after the game started still shows). folder: the mod folder with its trailing separator,
 // where sbo-files.txt and Scripts\ are. dll_path: the loaded DLL's file. A state that cannot be made stays nullptr.
 // shortcut: the reads (about 8 MB of DLL and 11 MB of Lua, cached after UE4SS read them) run on the worker, a pause of
-// tens of ms once per Lua load; move them to a thread of their own if a Coop session ever stutters at Ctrl+R.
+// tens of ms at each sign-in and renewal; move them to a thread of their own if a Coop session ever stutters then.
 inline Prepared hash_prepare(const std::wstring &folder, const std::wstring &dll_path) {
   Prepared p;
   const BCRYPT_ALG_HANDLE alg = sha256_provider();

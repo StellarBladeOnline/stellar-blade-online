@@ -698,10 +698,9 @@ sbo::auth::Cancel cancel_ticket = nullptr; // Resolved with the ticket call.
 sbo::net::Job job, keys_job;
 std::string keys_kid;
 uint64_t keys_at = 0;
-// The file check's hash states of the last Lua load (glue/auth.h's hash_prepare) and how many Lua loads were seen.
+// The file check's hash states of the last sign-in (glue/auth.h's hash_prepare) and how many Lua loads were seen.
 sbo::net::Prepared prepared;
 uint32_t lua_loads_seen = 0;
-bool prepared_once = false;
 std::string auth_status = sbo::auth::status_line(sbo::auth::State::off, 0, 0, 0, "");
 // The SBO shared world (online/mmo/, glue/realm.h), on the worker only: Lua's realm requests, the join with the API
 // token above, the UDP session and its status line.
@@ -924,7 +923,6 @@ std::wstring game_root() {
 void prepare_hashes() {
   sbo::net::hash_free(prepared);
   prepared = sbo::net::hash_prepare(folder, dll_file);
-  prepared_once = true;
   event(std::string("sign-in check: ") + (prepared.dll ? "DLL hashed" : "DLL not hashed") + ", " +
         (prepared.listed ? std::to_string(prepared.files) + " Lua files of " + sbo::auth::kFileList + " hashed (" +
                                std::to_string(prepared.bytes) + " bytes, " + std::to_string(prepared.missing) +
@@ -977,8 +975,9 @@ void ticket_pass(uint64_t now_ms, int64_t now) {
     const size_t size = sbo::auth::web_size(web_ticket);
     if (web_ticket.result == 1 && size) {
       job.ticket_hex = sbo::auth::hex(web_ticket.bytes, size);
-      if (!prepared_once) // A login before any Lua load was seen (no sbo-session.txt yet): hashed now.
-        prepare_hashes();
+      // SBO's files as they are on disk now, at each sign-in and renewal: a Lua load the DLL never saw (one that
+      // writes no new sbo-session.txt token) cannot keep the hashes of the clean files.
+      prepare_hashes();
       job.gate = sbo::auth::Gate{sbo::mmo::semver(SBO_VERSION), sbo::kProtocol, link->build(), exe_stamp(), exe_image(),
                                  sbo::auth::build_name(SBO_VERSION)};
       job.game_root = game_root();
@@ -1073,8 +1072,8 @@ void auth_pass(std::string &request, uint64_t now_ms) {
     keys_kid.clear();
   } else {
     // A new Lua load (Q10 a): the sign-in drops in every mode, the realm leaves and joins again once a new sign-in
-    // holds, SBO's files are hashed again. A sign-in that was held signs in again at once on its own (login.h's
-    // again()) with those hashes and a new challenge. The first load only hashes.
+    // holds. A sign-in that was held signs in again at once on its own (login.h's again()) with a new challenge and
+    // SBO's files hashed again (ticket_pass). The first load drops nothing.
     if (const uint32_t loads = sbo::pose::lua_loads(); loads != lua_loads_seen) {
       if (lua_loads_seen) { // At game start the token a previous run left counts once: nothing is held then.
         if (login.running() || !login.token().empty())
@@ -1083,7 +1082,6 @@ void auth_pass(std::string &request, uint64_t now_ms) {
         realm_link.again(now_ms);
       }
       lua_loads_seen = loads;
-      prepare_hashes();
     }
     const bool held = !held_ask.empty();
     if (sbo::auth::take(request, held_ask, login, now_ms, now) == sbo::auth::Ask::refuse) {

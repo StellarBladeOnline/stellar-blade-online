@@ -64,10 +64,10 @@ The SBO server signs in only a build it knows: its copy of each build's files co
 (SBO-Server `docs/operations.md`). The owner's test builds get there with `tools/install.py --build-copy <dir>`, which
 writes the build in the release zip's layout.
 
-1. At each Lua load the mod hashes its DLL and the Lua files that `sbo-files.txt` names, with SHA-256. `sbo-files.txt`
-   lies in the mod folder. `tools/install.py` writes it in every install and every zip: one path a line, every file of
-   the package. Only its `Scripts/` paths that end in `.lua` count, sorted by bytes. A `.lua` file it does not name
-   stays out of the hash: a file an older build left, or one written in game.
+1. At each sign-in and renewal the mod hashes its DLL and the Lua files that `sbo-files.txt` names, with SHA-256.
+   `sbo-files.txt` lies in the mod folder. `tools/install.py` writes it in every install and every zip: one path a line,
+   every file of the package. Only its `Scripts/` paths that end in `.lua` count, sorted by bytes. A `.lua` file it does
+   not name stays out of the hash: a file an older build left, or one written in game.
 2. At sign-in the mod posts `{"sbo_build":"<version>"}` to `/v1/login/challenge`. The answer holds a one-time nonce
    (64 hex digits) and up to 16 ranges of SBO's paks (`{"path","offset"}`). The mod refuses a challenge with more than
    16 ranges, or a path that is not under `SB/Content/Paks/~mods/`, holds `..`, a backslash or a colon, or is longer
@@ -81,12 +81,13 @@ writes the build in the release zip's layout.
 4. A 403 `challenge_expired` (the nonce was used, older than 60 s or unknown after a server restart) asks one new
    challenge and posts the login again.
 
-The hashes of the DLL and of the Lua files are made from the bytes read at the Lua load, so a Lua file changed on
-disk after that still shows. A new Lua load (Ctrl+R) drops the sign-in in every mode and leaves the shared world.
-When a sign-in was held or under way, a new one starts at once on its own, in solo and Coop too: a new challenge, the
-hashes of the files read at that load. A failure the server did not decide (no answer, an error) tries again after
-the usual wait (30 s, doubled up to 15 min). A refusal (ban, file check, version) ends it. Ctrl+R keeps working in every mode. A
-Public Coop session gets the new proof. The shared world and the Online flow's calls go on once it holds.
+The hashes of the DLL and of the Lua files are made from the bytes on disk at each sign-in and renewal, so a Lua file
+changed after the game started still shows. A new Lua load (Ctrl+R) drops the sign-in in every mode and leaves the
+shared world. When a sign-in was held or under way, a new one starts at once on its own, in solo and Coop too: a new
+challenge, the hashes of the files on disk at that time. A failure the server did not decide (no answer, an error) tries
+again after the usual wait (30 s, doubled up to 15 min). A refusal (ban, file check, version) ends it. Ctrl+R keeps
+working in every mode. A Public Coop session gets the new proof. The shared world and the Online flow's calls go on once
+it holds.
 
 The check stops an old install, an edited Lua file or a changed pak. It cannot stop an edited DLL that answers with the
 hash states of the clean files: the server's grants and its checks of the shared world stay the lock.
@@ -216,7 +217,7 @@ The module is `online.auth` (see [Structure](../dev/structure.md)):
 | `native/src/online/auth/login.h` | The endpoint, the login's state, renewal and retry waits, the server's answers, the drop at a new Lua load with the sign-in again after it, the gate on public requests with the release of a held one, the wait for an unknown kid, the status line |
 | `native/src/online/auth/integrity.h` | The file check: the challenge's checks, the framing of the three hashes, the login body with the version gate's fields |
 | `native/src/glue/auth.h` | WinHTTP on a thread of its own for each job (no redirect followed, 60 s of reads at most), the ES256 check and the file check's SHA-256 with CNG (bcrypt) |
-| `native/src/glue/steam.cpp` | The login's pass on the Steam worker (run right before the link's tick) with the link's proof checker, the hashes made at each Lua load |
+| `native/src/glue/steam.cpp` | The login's pass on the Steam worker (run right before the link's tick) with the link's proof checker, the hashes made at each sign-in |
 | `native/src/link/core/proofs.inc` | The proofs in the link: `sbo_proof`, the hello's proof, the hold of a joiner's hello |
 | `mod/StellarBladeOnline/Scripts/online/auth/` | The status line turned into notices |
 
@@ -250,7 +251,7 @@ a notice for each change.
 `proof did not verify` or a Steam cause), `sign-in refused: banned`, `sign-in refused: SBO's files differ from
 <version> (<parts>)`, `sign-in refused: update SBO to <version>`, `public request refused: <state>`,
 `held public request dropped`, `keys fetched again: <n> keys` and `keys not fetched: http <status>`. The file check
-adds `sign-in check: DLL hashed, <n> Lua files of sbo-files.txt hashed (<bytes> bytes, <n> missing)` at each Lua
-load, `sign-in check: <n> pak ranges` (or `no challenge (http 404)`, or `no challenge (<cause>), no login posted`) at
+adds `sign-in check: DLL hashed, <n> Lua files of sbo-files.txt hashed (<bytes> bytes, <n> missing)` and
+`sign-in check: <n> pak ranges` (or `no challenge (http 404)`, or `no challenge (<cause>), no login posted`) at
 each sign-in, `new Lua load: the SBO sign-in dropped`, `sign-in again after the new Lua load` and `sign-in dropped:
 it started before the new Lua load`.
