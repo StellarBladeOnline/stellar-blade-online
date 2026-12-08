@@ -473,6 +473,9 @@ return {
             save_look='บันทึกลุคปัจจุบัน',save_look_line='บันทึกลุคทั้งหมดของ EVE เป็นพรีเซ็ตใหม่',
             load='โหลด',overwrite='เขียนทับด้วยลุคปัจจุบัน',
             overwrite_ask='เขียนทับ %s ด้วยลุคปัจจุบันหรือไม่',missing='ชิ้นส่วนที่ขาดหาย',load_failed='โหลดพรีเซ็ตนี้ไม่ได้ ดูสาเหตุได้ใน UE4SS.log',
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
+            parts='%s · %d ชิ้น',
+            part='%s · %d ชิ้น',
             -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
             -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
             -- (plural, one) and the grid's title.

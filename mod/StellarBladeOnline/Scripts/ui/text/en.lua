@@ -623,6 +623,9 @@ return {
             save_look='Save current look',save_look_line="Saves EVE's whole look as a new preset.",
             load='Load',overwrite='Overwrite with current look',
             overwrite_ask='Overwrite %s with the current look?',missing='Missing pieces',load_failed='This preset did not load. UE4SS.log says why.',
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
+            parts='%s · %d parts',
+            part='%s · %d part',
             -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
             -- name, then the skeleton's), a greyed region's line (nothing_fits_on: after its name), the line after a
             -- body that leaves worn parts off (plural, one) and the grid's title.

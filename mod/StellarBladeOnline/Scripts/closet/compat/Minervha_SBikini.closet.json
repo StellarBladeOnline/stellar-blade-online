@@ -4,6 +4,7 @@
   "Minervha_SBikini_519": {
    "Body": "eve",
    "Role": "body",
+   "Base": true,
    "Skin": {
     "0": [
      "HeadNeck",

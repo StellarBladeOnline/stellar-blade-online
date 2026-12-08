@@ -514,6 +514,9 @@ return {
             save_look='Mevcut görünümü kaydet',save_look_line="EVE'nin tüm görünümünü yeni bir ön ayar olarak kaydeder.",
             load='Yükle',overwrite='Mevcut görünümle değiştir',
             overwrite_ask='%s mevcut görünümle değiştirilsin mi?',missing='Eksik parçalar',load_failed='Bu ön ayar yüklenmedi. Nedeni UE4SS.log dosyasında.',
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
+            parts='%s · %d parça',
+            part='%s · %d parça',
             -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
             -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
             -- (plural, one) and the grid's title.

@@ -4,6 +4,7 @@
   "MuseBody_muse_body": {
    "Body": "muse",
    "Role": "body",
+   "Base": true,
    "Skin": {
     "0": [
      "HeadNeck",

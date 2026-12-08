@@ -4,6 +4,7 @@
   "Inokentych_EVE_Ayane_Phantom_Butterfly": {
    "Body": "eve",
    "Role": "body",
+   "Base": true,
    "Skin": {
     "43": [
      "HeadNeck",

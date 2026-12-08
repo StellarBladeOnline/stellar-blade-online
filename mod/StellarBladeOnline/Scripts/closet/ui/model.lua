@@ -104,10 +104,15 @@ function Model.new(o)
 
     -- Why a body slot's piece (a candidates entry) does not fit the look's family and base body: nil when it fits,
     -- else the family it needs, or for a piece whose OnlyOn does not list the base body the Outfit of the first base
-    -- body it lists (Ruling 18).
+    -- body it lists (Ruling 18). On a Base body (a compat sidecar's) only sidecar parts fit: a fit with no Role
+    -- (a loose outfit) needs that body's Outfit (Schizo 7 Dec 2026: "only it's available parts become available").
     local function need_of(e, family, base)
         local need = e.fit.Body or 'eve'
         if need ~= family then return need end
+        if not e.fit.Role then
+            local b = Fits.get(base)
+            if b and b.Base then return b.Outfit end
+        end
         local only = e.piece.OnlyOn
         if not only or #only == 0 then return nil end
         for _, on in ipairs(only) do if on == base then return nil end end

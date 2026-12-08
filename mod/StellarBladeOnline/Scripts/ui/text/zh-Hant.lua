@@ -412,6 +412,9 @@ return {
             save_look='儲存目前造型',save_look_line='將EVE的整套造型儲存為新預設。',
             load='載入',overwrite='以目前造型覆蓋',
             overwrite_ask='以目前造型覆蓋 %s？',missing='缺少部件',load_failed='此預設未能載入。原因見 UE4SS.log。',
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
+            parts='%s · %d 個部件',
+            part='%s · %d 個部件',
             -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
             -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
             -- (plural, one) and the grid's title.

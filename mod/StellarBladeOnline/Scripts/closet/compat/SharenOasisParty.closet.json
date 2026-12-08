@@ -4,6 +4,7 @@
   "SharenOasisParty_P": {
    "Body": "p_series",
    "Role": "body",
+   "Base": true,
    "Variant": 1,
    "Skin": {
     "2": [

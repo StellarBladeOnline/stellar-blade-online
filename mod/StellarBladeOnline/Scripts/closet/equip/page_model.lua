@@ -34,9 +34,8 @@
 --   Shape row {id='shape', action='shape'} while shape.rows() is not empty or the base body has controls: the
 --   mouse's way to the Shape page (the HINT pick is no, as the Colour and options row).
 --   Base Body's BaseBody slot is one flat list (Schizo 7 Dec 2026): {id='BaseBody:<fit>', text, icon, slot='BaseBody',
---   fit, worn, line, family=its skeleton, other=true on another skeleton than the worn one}, the worn skeleton's first
---   ('<Outfit> · N parts'), then the others' by skeleton name ('<Outfit> · <Skeleton> body', closet.equip.body_tag),
---   each by name. A base body with no part of another outfit over it (nothing to mix, Schizo 6 Dec 2026) is not listed.
+--   fit, worn, line, family=its skeleton, other=true on another skeleton than the worn one}, '<Outfit> · N parts'
+--   (closet.equip.parts), most parts first (Schizo 7 Dec 2026), then by name. Only Base fits and the worn one. A base body with no part of another outfit over it (nothing to mix, Schizo 6 Dec 2026) is not listed.
 -- region_rows(id, sub): the same, only the rows of subcategory sub (a piece's own Sub, else its slot's Slots.sub;
 --   a None row its slot's). Body's skin lists the skin slots' tiles then a Skin row {id='skin', action='shape'} while the base body has skin controls
 --   (the Shape page opens on its Skin category), its shape the Shape row while shape.rows() or its ShapeKeys are not
@@ -495,50 +494,38 @@ function PageModel.new(o)
         counted[base] = {n, others}
         return n, others
     end
-    -- Base Body's rows for its BaseBody slot, one flat list (Schizo 7 Dec 2026, region grid): the base bodies on the
-    -- worn skeleton (Fits.family: eve with none) first, then each other skeleton's by its name, each group by name.
-    -- Hers read '<Outfit> · N parts'; another skeleton's '<Outfit> · <Skeleton> body' (other=true). on: the worn base
-    -- body. Schizo 6 Dec 2026: nothing to mix. A base body with no part of another outfit over it is not listed.
+    -- Base Body's rows for its BaseBody slot, one flat list (Schizo 7 Dec 2026, region grid): '<Outfit> · N parts',
+    -- most parts first, the fewest at the bottom, then by name; other=true on another skeleton than the worn one.
+    -- on: the worn base body. Schizo 6 Dec 2026: nothing to mix. A base body with no part of another outfit over it is not listed.
+    -- Only Base fits (a compat sidecar's base body) and the worn one.
     local function base_rows(t, worn, on, name)
-        local skeletons, by = {}, {}
+        local rows, count = {}, {}
         for _, tile in ipairs(o.model.tiles('BaseBody', worn)) do
             local f = not tile.none and Fits.get(tile.fit)
-            if f and select(2, parts(tile.fit)) > 0 then
-                local fam = f.Body or 'eve'
-                if not by[fam] then by[fam] = {}; skeletons[#skeletons + 1] = fam end
-                table.insert(by[fam], tile)
+            -- Schizo 7 Dec 2026 ("Why are there TONS of base bodies? I thought there were only supposed to be a few"):
+            -- any outfit with its own skin has the BaseBody slot, and about 280 packs' sidecars say Role body. Only a
+            -- sidecar's Base body (the closet's compat sidecars mark 13) is listed, and the worn one.
+            if f and (f.Base or tile.fit == on) and select(2, parts(tile.fit)) > 0 then
+                rows[#rows + 1], count[tile.fit] = tile, parts(tile.fit)
             end
         end
         local function key(tile) return tile.name or tile.fit end
-        local named = {}
-        for fam, list in pairs(by) do
-            table.sort(list, function(a, b)
-                if key(a) ~= key(b) then return key(a) < key(b) end
-                return a.fit < b.fit
-            end)
-            -- A skeleton with no name of ours: its Primary body's outfit, else its first's, not the sidecar's Body id
-            -- (game check of b4548f6d6: Haley_Bunny, HarrisOffshore).
-            local main = list[1]
-            for _, tile in ipairs(list) do if Fits.get(tile.fit).Primary then main = tile; break end end
-            named[fam] = t.closet.families[fam] or main.outfit or fam
-        end
         local mine = Fits.family(worn)
-        table.sort(skeletons, function(a, b)
-            if (a == mine) ~= (b == mine) then return a == mine end
-            if named[a] ~= named[b] then return named[a] < named[b] end
-            return a < b
+        -- Schizo 7 Dec 2026: each body's parts count, most first, the smallest at the bottom (then by name).
+        table.sort(rows, function(a, b)
+            if count[a.fit] ~= count[b.fit] then return count[a.fit] > count[b.fit] end
+            if key(a) ~= key(b) then return key(a) < key(b) end
+            return a.fit < b.fit
         end)
         local out = {}
-        for _, fam in ipairs(skeletons) do
-            for _, tile in ipairs(by[fam]) do
-                -- Schizo 7 Dec 2026: no parts count (every body on her skeleton read the same '3100 parts').
-                local text = fam ~= mine and t.closet.equip.body_tag:format(key(tile), named[fam]) or key(tile)
-                -- The outfit's name (Peak Form, not its folder FitBase).
-                out[#out + 1] = {id = 'BaseBody:' .. tile.fit, text = text, icon = (Fits.get(tile.fit) or {}).Image,
-                    slot = 'BaseBody', fit = tile.fit, worn = on == tile.fit or nil, family = fam,
-                    other = fam ~= mine or nil,
-                    line = t.closet.options.named:format(name, said(tile.outfit, tile.pack, t.closet.tabs.base))}
-            end
+        for _, tile in ipairs(rows) do
+            local fam, n = (Fits.get(tile.fit).Body or 'eve'), count[tile.fit]
+            local text = (n == 1 and t.closet.equip.part or t.closet.equip.parts):format(key(tile), n)
+            -- The outfit's name (Peak Form, not its folder FitBase).
+            out[#out + 1] = {id = 'BaseBody:' .. tile.fit, text = text, icon = (Fits.get(tile.fit) or {}).Image,
+                slot = 'BaseBody', fit = tile.fit, worn = on == tile.fit or nil, family = fam,
+                other = fam ~= mine or nil,
+                line = t.closet.options.named:format(name, said(tile.outfit, tile.pack, t.closet.tabs.base))}
         end
         return out
     end
