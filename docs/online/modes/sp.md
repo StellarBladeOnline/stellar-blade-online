@@ -510,23 +510,38 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
 - `tools/install.py --uninstall` keeps `Mods\StellarBladeOnline\SurvivalProtocol`, the player's SP progress, and
   says so.
 - SP's timers run from `main/frame.lua` through the `sp_frame` export, once a frame.
-- SP's new-object watches (SBCharacter, AIController, LevelSequenceActor) are listed while SP's run is on, each class at
-  most every `Host.POLL_S` (0.1 s) on its own phase. All classes are listed at once after a map load and when the run
-  comes on.
+- SP's new-object watches (SBCharacter, AIController, LevelSequenceActor) are listed while SP's run is on, each class on
+  its own phase. SBCharacter is listed every `Host.POLL_S` (0.1 s). AIController and LevelSequenceActor are listed
+  every `Host.IDLE_POLL_S` (1 s), except for `Host.SPAWN_WINDOW_S` (3 s) after SP's last spawn ask, when they are listed
+  every `Host.POLL_S`. A spawn ask is a spawn row (kind 0) or a wave or boss phase (kind 22) that `runZoneEvent` sent;
+  it sets `rlSpawnAskedAt`. All classes are listed at once after a map load and when the run comes on.
+- The host lists through core/unreal.lua's `actors_of` in the player's world. It keeps the player from the last list
+  while that one is valid and no map load came since. The class hash route only unwraps each actor: the engine already
+  leaves out the actors that are gone.
   An actor is keyed by its address. Its name is read only when its address was not in the last list, after a map
   load and for a list made by a walk of every object. An actor that keeps its address between two lists (a pooled
   body) is not new. A new actor at a destroyed one's address is new: the destroyed actor leaves the list before its
   memory is used again. Each watch keeps two tables and swaps them, so no table is made a frame. Pooled bodies show
-  only through a new AIController. SP speeds up an intro cutscene at most `Host.POLL_S` after its sequence player is
-  built.
+  only through a new AIController. SP speeds up an intro cutscene at most `Host.IDLE_POLL_S` after its sequence player
+  is built, `Host.POLL_S` inside the spawn window.
+- SP's AIController notice logs `AICTRL new controller ... s after the last spawn ask` for each new controller seen
+  within 10 s of a spawn ask, at most 100 lines a Lua load. These lines size `Host.SPAWN_WINDOW_S`.
 - No class is listed every frame, also not after a spawn request: listing SBCharacter and AIController every frame
   held frames for 25-119 ms in GC steps. The game spawns SP's enemies from a zone event, which hands SP no reference.
-  So the spawn hide (see Arrivals) sees a new enemy up to `Host.POLL_S` after it exists.
+  So the spawn hide (see Arrivals) sees a new body up to `Host.POLL_S` after it exists. It sees a pooled body's new
+  controller up to `Host.POLL_S` late inside the spawn window and up to `Host.IDLE_POLL_S` late after it.
 - SP's PERF line counts the host's own work as `host keys` (SP's key binds read) and `host poll` (SP's new-object
   watches listed). A host frame of 100 ms or more logs `legacy: slow frame` with the time of the keys, the poll and
   SP's loop and the Lua heap before and after that frame. That line comes at most once in 10 s. The next frame logs
   `legacy: Lua heap ... at the frame after the slow one`: a drop of tens of MB there shows a Lua GC cycle. The
   `PERF wave` line gives the Lua heap at wave start and at wave end.
+- A class poll over 16 ms logs `legacy: <class> poll took ...` with the list time split into the engine call and the
+  Lua around it, SP's callbacks and the Lua heap before and after. It comes at most once in 10 s a class.
+- `PERF lua heap growth by block (KB this wave)` names the 6 blocks that grew the Lua heap most in the wave: SP's timer
+  callbacks by where they were written, `host keys` and `host poll`. A block in which the heap dropped (a GC step) adds
+  0.
+- When SP's run first comes on, the host logs `legacy: Lua GC mode <mode>` once a Lua load. A generational GC is set
+  back at once, so the read changes nothing.
 - SP's `StaticFindObject` cache also keeps a path that was not found: it is looked up again after 5 s or after a map
   load. A real lookup over 10 ms logs `path lookup took ... ms` with its path.
 - `sbo off`, or this module off in SBO's settings, pauses SP: its hooks, keys, map hooks and timers return at once.
@@ -613,7 +628,8 @@ The game builds every SP enemy on the arena's one spawn point. SP hides each ene
 and shows it only once it stands at its gate or ring point, inside the arrival puff (`RL_HIDE` in `main.lua`):
 
 - First sight is the SBCharacter notice (a new body) or the AIController notice (a pooled body handed out again gets a
-  new controller, not a new body). It comes up to 0.1 s after the body exists (see the host's poll above). The hide runs in the notice itself on the game thread. Only an enemy on the spawn
+  new controller, not a new body). It comes up to 0.1 s after the body exists, up to 1 s for a new controller outside
+  the spawn window (see the host's poll above). The hide runs in the notice itself on the game thread. Only an enemy on the spawn
   point during a run is hidden. Eve, a boss (it keeps its own entrance), a body in the game's pool, a body counted in a
   wave and not pooled since, a raid and the bench word `nogates` are left alone. A pooled body that becomes a split
   child is held hidden through the 600 ms wait before it is moved.
