@@ -6938,6 +6938,15 @@ int main() {
     w.pass(t += 16, false, false, true, none, gate, io);
     assert(!e->on());
   }
+  // An unpinned build (a game update): init never runs, so a linked friend never arms the watch.
+  {
+    Game g;
+    Engine raw;
+    raw.no_slow(true);
+    assert(!raw.on());
+    raw.arm(g, 16);
+    assert(g.stops == 0);
+  }
   // photo_mode(): SB's logic stands still in photo mode with the free or the cutscene camera, not with the selfie's;
   // nothing before the manager is made.
   {

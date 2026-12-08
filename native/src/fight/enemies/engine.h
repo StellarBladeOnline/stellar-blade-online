@@ -173,9 +173,9 @@ public:
   // and nothing re-arms. why: a static string, the first one kept for the log.
   void latch(const char *why);
   bool latched() const { return latched_; }
-  // Any thread: the game thread arms each frame. set() said on (a session), or no_slow is on: with no session arm
-  // only stops SB's global slow motion.
-  bool on() const { return on_ || no_slow_; }
+  // Any thread: the game thread arms each frame. set() said on (a session), or no_slow is on after init (a pinned
+  // build: glue/tick/worker.inc inits only then): with no session arm only stops SB's global slow motion.
+  bool on() const { return on_ || (no_slow_ && inited_); }
   bool playing() const { return on_; } // Any thread: set() said on, a shared fight session runs.
   // Any thread: the member whose finisher ends a boss of this session (phase 3: the host's winner, or as its fin line
   // said), the first pair's that has one, as of the last turn; kNoMember for none.
@@ -774,6 +774,7 @@ private:
   template <class Game> void publish(Game &g, uint64_t now);
 
   uint64_t base_ = 0;
+  std::atomic<bool> inited_{false}; // init() ran: base_ is the pinned build's; the slow-motion watch may run.
   Job ring_[kRing];
   uint32_t allowed_[kMaxChars] = {};
   size_t chars_ = 0;
