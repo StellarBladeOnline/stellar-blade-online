@@ -79,6 +79,7 @@ game yet.
 | `sbo sp buy <n>` / `sbo sp buy <id>` | Buy reward `n` of `sbo sp shop`, or the reward of that id, with Beta Seeds. The reply names the reward |
 | `sbo sp pay` | Pay the last run now instead of at the next 2 s check |
 | `sbo sp menu` / `sbo sp menu <tab>` | Open SP's menu on its last tab, or on `protocol`, `rewards`, `jukebox` or `settings`. A refusal gives the reason |
+| `sbo sp gc <keep\|generational [minormul [majormul]]\|incremental [pause [stepmul]]>` | Set the Lua GC of the next run, for tests. `keep` leaves the GC as it is. A parameter of 0 or none keeps Lua's |
 
 SP has no host, join, invite or leave of its own. There is one session: the Coop session is SBO's own
 (`sbo host`, `sbo join`, `sbo invite`, `sbo leave` and SBO's menus). SP is a mode played inside it. `sbo sp host`,
@@ -554,9 +555,21 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   callbacks by where they were written, `host keys` and `host poll`. A timer callback that grew the heap less than
   4 KB is not named: such callbacks add up under `tm small` or `gt small`. A block in which the heap dropped (a GC step)
   adds 0.
-- When SP's run first comes on, the host logs `legacy: Lua GC mode <mode>` once a Lua load. A generational GC is set
-  back at once. Entering generational mode runs one full collection, so then the read costs one full GC at run start.
-  It changes no mode or parameter.
+- When SP's run comes on, the host sets the Lua GC to `Host.RUN_GC`: generational with Lua's own multipliers. It does
+  this behind the run's load screen, since entering generational mode runs one full collection. The GC is the one of
+  SBO's whole Lua state, so every module's Lua runs with it during the run. The host logs `legacy: Lua GC <mode> for
+  the run (was <mode>), <ms> ms`, as `generational (minormul 0, majormul 0)` and `incremental (pause <p>, stepmul <s>)`
+  name them. The GC goes back to what it
+  was when the run goes off, at `sbo off` and with the module off. That logs `legacy: Lua GC <mode> again (<why>)`, with
+  `run off`, `sbo off` or `SP off`. In the waves SP's poll makes about 1 MB of young garbage a second. In game on
+  8 December (waves 1-5, per 10000 frames) generational cut the frames over 33 ms from 14.6 to 3.4 and those over 50 ms
+  from 5.0 to 1.5. Its minor collections take 17-22 ms about every 9 s. One major collection (88 ms) came in 11 minutes.
+- `sbo sp gc <keep|generational [minormul [majormul]]|incremental [pause [stepmul]]>` sets the Lua GC of the next run,
+  to compare them. `keep` leaves the GC as it is. A parameter of 0 or none keeps the one Lua has.
+- After SP's PERF lines of a wave the host logs `legacy: frames wave <n>: <count> frames, <k> over 16.7 ms, <k> over
+  25 ms, <k> over 33.3 ms, <k> over 50 ms, worst <ms> ms, Lua GC <state>` for the wave that ended. The state is `set for
+  the run`, `as at boot` or `stopped`. `legacy: frames wave end` counts the part of a wave before the run ended (a death,
+  `sbo sp back`). A frame is the time between two calls of the host's `frame()`. A gap of a second or more (a load) is not one.
 - SP's `StaticFindObject` cache also keeps a path that was not found: it is looked up again after 5 s or after a map
   load. A real lookup over 10 ms logs `path lookup took ... ms` with its path.
 - `sbo off`, or this module off in SBO's settings, pauses SP: its hooks, keys, map hooks and timers return at once.
