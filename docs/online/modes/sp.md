@@ -662,7 +662,8 @@ and shows it only once it stands at its gate or ring point, inside the arrival p
   0.2 s after the last one (`rlHideSlot`). The places stay the seeded ones, so host and guest still put them alike. Only the
   order and the delay are each game's own.
 - The wave-1 starter is hidden from the zone load. It stays hidden until wave 1 is counted. It then appears at its
-  gate with the adds. Spawn calibration (`rlSpawnCalibrate`) still takes a starter the spawn hide holds.
+  gate with the adds. Spawn calibration (`rlSpawnCalibrate`) still takes a starter the spawn hide holds. A guest who
+  joined a running Coop run (`rlJoinHeld`) gets no starter hold: her starter is shown after the 3 s timeout.
 - Safety: a body not placed 3 s after it was hidden (or 3 s after its reveal was due) is shown where it stands. The
   starter's hold ends 3 s after a wave is counted and never lasts past 120 s. Each such case logs `SPAWN HIDE: <class>
   shown where it stands`. A body back in the game's pool is dropped without being shown. A retired body stays hidden.

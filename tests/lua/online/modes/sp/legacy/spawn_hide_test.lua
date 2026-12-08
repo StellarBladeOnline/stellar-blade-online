@@ -130,6 +130,16 @@ local s2=body{} env.rlHideOnSight(s2)
 now=now+H.HOLD_S+1
 env.rlHideTick()
 assert(s2.hidden==false and logs[#logs]:find('starter hold',1,true),'the starter hold ends after HOLD_S')
+-- a guest who joined a running Coop run (rlJoinHeld): her wave stays 0 until the host's next wave, so her starter is
+-- never held. It gets the normal timeout
+env.rlJoinHeld=function() return true end
+local guest=body{}
+assert(env.rlHideOnSight(guest,'new body')==true and guest.hidden==true,'a held guest\'s arrival is still hidden')
+now=now+H.TIMEOUT_S+0.1
+env.rlHideTick()
+assert(guest.hidden==false and not env.rlHideHas(guest),'a held guest\'s starter is shown after the normal timeout')
+assert(logs[#logs]:find('(timeout)',1,true),'it is logged as a timeout, not a starter hold')
+env.rlJoinHeld=nil
 env.wave=1
 
 -- 6. freed bodies are dropped; the run's end shows the rest
