@@ -2370,8 +2370,9 @@ local function runZoneEvent(zeType, alias)
     end
     local ok, err = pcall(zone_event, zeType, alias)
     if not ok then log("zone event " .. alias .. " failed: " .. tostring(err)) end
-    -- (sp-coop-fixes) a spawn row or a wave or boss phase asks the game for enemies: host.lua lists AIController every
-    -- Host.POLL_S, not every Host.IDLE_POLL_S, for Host.SPAWN_WINDOW_S from here
+    -- (sp-coop-fixes) a spawn row or a wave or boss phase asks the game for enemies: host.lua lists SBCharacter,
+    -- AIController and LevelSequenceActor every Host.POLL_S, not every Host.IDLE_POLL_S, for Host.SPAWN_WINDOW_S from
+    -- here. SP asks for enemies nowhere else: its other spawns are hazards' barrels, cameras and a post-process volume.
     if ok and (zeType == 0 or zeType == 22 or zeType == rlPhaseType) then rlSpawnAskedAt, rlSpawnAskedLoad = os.clock(), rlLoadCount end
     return ok
 end
@@ -5675,11 +5676,22 @@ function rlSpawnCalibrate(lc)
     end
     ExecuteWithDelay(200, tick)
 end
+-- (sp-coop-fixes) SBCHAR: how long after SP's last spawn ask each new body is seen, by its class. host.lua lists
+-- SBCharacter every Host.POLL_S only for Host.SPAWN_WINDOW_S after an ask, so a body seen later shows a source the window
+-- misses. Any age (a body the game builds with no ask of SP's comes at any time), at most RL_SBCHAR_MAX lines a Lua
+-- load. A map load's bodies are left out as in AICTRL. rlSbCharSaid is a global: main.lua is near Lua's 200 locals.
+RL_SBCHAR_MAX, rlSbCharSaid = 100, 0
 NotifyOnNewObject("/Script/SB.SBCharacter", function(obj)
     if not rlRunActive or rlRunOver then return end              -- (lua70) story play: not even a class-name read
     -- (sp-coop-fixes) spawn hide at first sight. Inside SBO host.lua calls this from its poll on the game thread (never
     -- the construction callback lua100 is about), so the hide is not deferred a frame.
     pcall(rlHideOnSight, obj, "new body")
+    if rlSpawnAskedAt and not rlLoadInProgress and rlSpawnAskedLoad == rlLoadCount and rlSbCharSaid < RL_SBCHAR_MAX then
+        rlSbCharSaid = rlSbCharSaid + 1
+        local okC, cn = pcall(className, obj)
+        log(string.format("SBCHAR new body %s %.2f s after the last spawn ask (wave %s)%s", okC and tostring(cn) or "?",
+            os.clock() - rlSpawnAskedAt, tostring(wave), rlSbCharSaid == RL_SBCHAR_MAX and "; no more SBCHAR lines this Lua load" or ""))
+    end
     local lc = rlLoadCount                                       -- (lua291) built before a map load started: belongs to the old map
     ExecuteInGameThread(function() safe("new character", function() if rlLoadCount == lc then onNewCharacter(obj) end end) end)
 end)

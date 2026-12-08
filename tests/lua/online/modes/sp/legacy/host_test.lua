@@ -546,9 +546,9 @@ assert(gc_lines==1,'GC mode lines: '..gc_lines..' | '..table.concat(probed_logs,
 assert(table.concat(gc_calls,' ')=='incremental generational' and gc_mode=='generational',
     'the GC mode was changed: '..table.concat(gc_calls,' '))
 -- k3. Each class is listed at most once in Host.POLL_S seconds, the classes spread over that time: never all in one
--- frame after the first. AIController and LevelSequenceActor are listed every Host.IDLE_POLL_S, except for
--- Host.SPAWN_WINDOW_S after SP's last spawn ask (rlSpawnAskedAt), when they are listed every Host.POLL_S. SBCharacter
--- stays at Host.POLL_S. Every class is listed at once after a map load and when SP's run comes on.
+-- frame after the first. SBCharacter, AIController and LevelSequenceActor are listed every Host.IDLE_POLL_S, except
+-- for Host.SPAWN_WINDOW_S after SP's last spawn ask (rlSpawnAskedAt), when they are listed every Host.POLL_S. Every
+-- class is listed at once after a map load and when SP's run comes on.
 Host.POLL_S,Host.IDLE_POLL_S,Host.SPAWN_WINDOW_S=0.1,1,3
 local per={}
 local paced=start((mods('RoguelikeMode : 0')),{actors=function(class,name)
@@ -583,19 +583,19 @@ end
 -- on their phase).
 local by,most=lists_in(105,0.01)
 local said,c,a,l=rates(by,'idle')
-assert(c>=10 and c<=11 and a==1 and l==1,said)
+assert(c==1 and a==1 and l==1,said)
 assert(most<first,'a frame after the first listed '..most..' classes')
--- Two seconds idle: AIController about every second, not every Host.POLL_S.
+-- Two seconds idle: each class about every second, not every Host.POLL_S.
 by=lists_in(200,0.01)
 said,c,a,l=rates(by,'idle 2 s')
-assert(c>=19 and c<=21 and a>=2 and a<=3 and l>=2 and l<=3,said)
--- SP asked the game for enemies: AIController and LevelSequenceActor every Host.POLL_S, at the next turn of their phase.
+assert(c>=2 and c<=3 and a>=2 and a<=3 and l>=2 and l<=3,said)
+-- SP asked the game for enemies: every class every Host.POLL_S, at the next turn of its phase.
 pce.rlSpawnAskedAt=t
 local b=#per
 for _=1,10 do t=t+0.01 paced.frame() end
-local seen_ai=false
-for i=b+1,#per do seen_ai=seen_ai or per[i]=='AIController' end
-assert(seen_ai,'AIController not listed within Host.POLL_S of a spawn ask')
+local seen_in={}
+for i=b+1,#per do seen_in[per[i]]=true end
+assert(seen_in.SBCharacter and seen_in.AIController,'SBCharacter or AIController not listed within Host.POLL_S of a spawn ask')
 by=lists_in(190,0.01)
 said,c,a,l=rates(by,'in the window')
 assert(c>=18 and c<=20 and a>=18 and a<=20 and l>=18 and l<=20,said)
@@ -603,8 +603,9 @@ assert(c>=18 and c<=20 and a>=18 and a<=20 and l>=18 and l<=20,said)
 lists_in(100,0.01)
 by=lists_in(100,0.01)
 said,c,a,l=rates(by,'after the window')
-assert(c>=9 and c<=11 and a>=1 and a<=2 and l>=1 and l<=2,said)
--- A long frame (a stall over Host.POLL_S) lists SBCharacter once; after it the classes are spread again.
+assert(c>=1 and c<=2 and a>=1 and a<=2 and l>=1 and l<=2,said)
+-- A long frame (a stall over Host.POLL_S) in the window lists each class once; after it the classes are spread again.
+pce.rlSpawnAskedAt=t
 lists_in(1,0.15)
 by,most=lists_in(100,0.01)
 said,c=rates(by,'after a long frame')
@@ -668,6 +669,54 @@ for k=503,505 do ctrls[#ctrls+1]=actor(k) aic.frame() end
 local a2,aline2=aictrl()
 assert(a2==a0+2 and aline2:find('no more AICTRL lines',1,true),'AICTRL past its cap: '..(a2-a0)..' '..tostring(aline2))
 ae.rlRunOver=true
+-- k9. SP's SBCharacter notice logs, for each new body, its class and the seconds since SP's last spawn ask (SBCHAR), at
+-- any age, not during a map load or on a map loaded after the ask, and at most RL_SBCHAR_MAX lines a Lua load. The spawn
+-- hide and its deferred part are kept out here. In a block: the file is near Lua's 200 locals.
+do
+local bodies={}
+local sbc=start((mods('RoguelikeMode : 0')),{actors=function(class,name)
+    if name=='SBCharacter' then return bodies,'class hash' end
+    return {},'class hash'
+end})
+local se=sbc.env
+se.ExecuteInGameThread=function() end
+se.rlHideOnSight=function() end
+se.rlLoadCount,se.rlRunActive,se.rlRunOver=1,true,false
+se.RL_SBCHAR_MAX=2
+local function sbchar()
+    local n,last=0,nil
+    for _,l in ipairs(printed) do if l:find('SBCHAR new body',1,true) then n,last=n+1,l end end
+    return n,last
+end
+local s0=sbchar()
+sbc.frame()
+assert(sbchar()==s0,'a body before any spawn ask was logged')
+t=4000
+se.rlSpawnAskedAt,se.rlSpawnAskedLoad=t-0.25,1
+bodies[#bodies+1]=actor(601)
+sbc.frame()
+local s1,sline=sbchar()
+assert(s1==s0+1 and sline:find('SBCHAR new body ? 0.25 s after the last spawn ask',1,true),tostring(sline))
+se.rlLoadInProgress=true
+bodies[#bodies+1]=actor(602)
+sbc.frame()
+assert(sbchar()==s1,'a body during a map load was logged')
+se.rlLoadInProgress,se.rlLoadCount=false,2
+bodies[#bodies+1]=actor(603)
+sbc.frame()
+assert(sbchar()==s1,'a body of a map loaded after the ask was logged')
+se.rlSpawnAskedLoad=2
+se.rlSpawnAskedAt=t-40
+bodies[#bodies+1]=actor(604)
+sbc.frame()
+local s2,sline2=sbchar()
+assert(s2==s0+2 and sline2:find('40.00 s after',1,true) and sline2:find('no more SBCHAR lines',1,true),
+    'SBCHAR at its cap or long after the ask: '..(s2-s0)..' '..tostring(sline2))
+bodies[#bodies+1]=actor(605)
+sbc.frame()
+assert(sbchar()==s2,'SBCHAR past its cap')
+se.rlRunOver=true
+end
 -- k8. Without o.actors the host lists through core/unreal.lua's actors_of in the player's world. The player is read
 -- from UEHelpers once and kept while it is valid and no map load came; a new one is read after a map load or once the
 -- kept one is gone.
