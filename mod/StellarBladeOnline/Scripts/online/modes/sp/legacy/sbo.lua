@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- Survival Protocol's sbo.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header, its comments (their version history, AI tool names and chat quotes removed) and the edit marked (SBO port): sbo_dir also finds SBO's folder from SP's folder StellarBladeOnline\SurvivalProtocol inside it.
+-- Survival Protocol's sbo.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header, its comments (their version history, AI tool names and chat quotes removed) and the edits marked (SBO port): sbo_dir also finds SBO's folder from SP's folder StellarBladeOnline\SurvivalProtocol inside it; and (SBO Online): a run of Online is armed with the SBO server's open. M.online reads the server's state SBO writes.
 -- Version history: see Survival Protocol's repository at sp-port-base (2e9967b).
 -- SP's link to Stellar Blade Online's files. SP writes in its own folder
 -- (Mods\RoguelikeMode\) and reads in SBO's sibling folder (Mods\StellarBladeOnline\). All file access goes through the
@@ -83,6 +83,7 @@ function M.request()
         run = t.run and #t.run <= 40 and not t.run:find("[^%w_-]") and t.run ~= "" and t.run or nil,
         steamid = t.steamid and t.steamid:match("^%d+$"), slot = num(t.slot, 0, 4), tier = num(t.tier, 1, 6),
         role = ROLE[t.role] and t.role, kind = t.kind,
+        online = t.online == "1" or nil, open = t.open == "1",   -- (SBO Online) online=1: the open below is the SBO server's
     }
     for _, k in ipairs({ "run", "steamid", "slot", "tier", "role" }) do
         if r[k] == nil then return nil, "missing or bad " .. k end
@@ -125,9 +126,28 @@ function M.arm(req, last_run, unlocked, played)
     -- (lua491) kind=raid is armed like any run of its tier (the same stage, the same lock rule). main.lua plays the tier's
     -- final boss alone (rlRaidBegin) and ends the raid as a loss with why=waves when the stage's waves start (rlRaidWaves).
     if played and played ~= req.tier then return nil, "the run plays tier " .. tostring(played) .. ", not " .. req.tier, "stage" end
-    local open = unlocked(req.tier) and true or false
+    local open
+    if req.online then open = req.open == true      -- (SBO Online) the SBO server's answer, never progress.txt
+    else open = unlocked(req.tier) and true or false end
     if req.role ~= "guest" and not open then return nil, "tier " .. req.tier .. " is locked", "locked" end
-    return { run = req.run, steamid = req.steamid, slot = req.slot, tier = req.tier, role = req.role, open = open, kind = req.kind }
+    return { run = req.run, steamid = req.steamid, slot = req.slot, tier = req.tier, role = req.role, open = open, kind = req.kind,
+        online = req.online }
+end
+
+-- (SBO Online) the SBO server's SP state, which SBO writes to sbo-sp-online.txt in its folder while in Online and removes
+-- out of it: {tiers = {[t] = {open, clears, subwins, best}}, owned = set of ids}, or nil (not in Online, or a bad file)
+function M.online()
+    local text = sbo_file("sbo-sp-online.txt")
+    if type(text) ~= "string" or not text:match("^version=1\r?\n") then return nil end
+    local st = { tiers = {}, owned = {} }
+    for line in text:gmatch("[^\r\n]+") do
+        local t, open, clears, subwins, best = line:match("^tier=(%d)|([01])|(%d+)|(%d+)|(%d+)$")
+        local id = line:match("^owned=([%w_%-]+)$")
+        if t and num(t, 1, 6) then
+            st.tiers[num(t, 1, 6)] = { open = open == "1", clears = tonumber(clears), subwins = tonumber(subwins), best = tonumber(best) }
+        elseif id then st.owned[id] = true end
+    end
+    return st
 end
 
 -- (lua488) a Boss Challenge SBO started natively from the co-op save (SP's menu never open): at the LoadMap pre-hook,
