@@ -2936,9 +2936,12 @@ function rlWaveExtras(w, own)
     if n == 1 and rlSboRun and rlCoop and rlCoop.status and not (rlCoop.linked and rlCoop.linked()) then n = math.max(1, math.min(4, tonumber(rlCoop.status.members) or 1)) end
     local adds = (w == 1) and (RL_WAVE1_SIZE - 1) or 0
     local k = rlExtraCount(w, n, size)
-    if size + k > RL_ARENA_MAX then
-        log(string.format("WAVE EXTRAS wave %d: %d extras capped to %d (wave size %d, at most %d bodies)", w, k, math.max(0, RL_ARENA_MAX - size), size, RL_ARENA_MAX))
-        k = math.max(0, RL_ARENA_MAX - size)
+    local carryN = rlWaveCarryN or 0   -- wave 1's live bodies in wave 2 stand in the arena too (0 on other waves)
+    if size + carryN + k > RL_ARENA_MAX then
+        local m = math.max(0, RL_ARENA_MAX - size - carryN)
+        log(string.format("WAVE EXTRAS wave %d: %d extras capped to %d (wave size %d%s, at most %d bodies)", w, k, m, size,
+            carryN > 0 and string.format(", %d carried", carryN) or "", RL_ARENA_MAX))
+        k = m
     end
     rlExtraWave = key
     if rlCoop and rlCoop.role and rlCoop.role() == "host" then rlCoop.xs = string.format("%d:%d", w, size) end   -- the guest's size
@@ -4689,15 +4692,16 @@ local function handleBatch()
         end) end)
     end
     rlProfMark("perf+loot")
+    local carried = rlWaveCarry(wave)   -- before the sweep: a carried CH_M_NA_14 of wave 1 fights on in wave 2
     if wave > 1 then safe("tentacles", function()
         local keep = {}
         for _, c in ipairs(fresh) do keep[c:GetAddress()] = true end
+        for _, c in ipairs(carried) do keep[c:GetAddress()] = true end
         rlSweepTentacles(0, "wave " .. wave .. " started", keep)
     end) end
     rlProfMark("tentacles")
     spread(fresh)
     aliveCount = #fresh
-    local carried = rlWaveCarry(wave)
     rlWaveBodies = {}; rlWaveSet = {}
     for _, c in ipairs(fresh) do rlWaveBodies[#rlWaveBodies + 1] = c; rlWaveSet[c:GetAddress()] = true end
     for _, c in ipairs(carried) do rlWaveBodies[#rlWaveBodies + 1] = c; rlWaveSet[c:GetAddress()] = true end

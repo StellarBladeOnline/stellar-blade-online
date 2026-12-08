@@ -106,6 +106,18 @@ assert(capped,'the cap is logged')
 env.rlWaveBodies={} for i=1,20 do env.rlWaveBodies[i]=body{} end
 fresh()
 assert(env.rlWaveExtras(4)==0,'a full arena gets no extras')
+-- wave 1's live bodies carried into wave 2 count toward the cap (not toward the size): 6 counted + 8 carried + 9 extras
+env.rlWaveBodies={} for i=1,14 do env.rlWaveBodies[i]=body{} end
+env.rlWaveCarryN=8
+fresh(); logs={}
+assert(env.rlWaveExtras(2)==6,'6 + 8 carried + 9 capped to 6 extras')
+capped=false for _,l in ipairs(logs) do if l=='WAVE EXTRAS wave 2: 9 extras capped to 6 (wave size 6, 8 carried, at most 20 bodies)' then capped=true end end
+assert(capped,'the cap names the carried bodies')
+env.rlWaveCarryN=0
+-- the wave count reads wave 1's carryover before the tentacle sweep and keeps it: a carried CH_M_NA_14 is not swept
+local cnt=s:sub(assert(s:find('local carried = rlWaveCarry(wave)',1,true)),assert(s:find('rlProfMark("tentacles")',1,true)))
+assert(cnt:find('rlSweepTentacles(',1,true),'the carryover is read before the tentacle sweep')
+assert(cnt:find('for _, c in ipairs(carried) do keep[c:GetAddress()] = true end',1,true),'the sweep keeps the carried bodies')
 players=4; fresh()
 assert(env.rlWaveExtras(1)==8,'wave 1, 4 players: 9 bodies, under the cap')
 
