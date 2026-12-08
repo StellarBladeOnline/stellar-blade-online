@@ -441,6 +441,28 @@ assert(walks==2,'no walk after Host.WALK_S: '..walks)
 we.rlLoadCount=2
 walked.frame()
 assert(walks==3,'no walk at once after a map load: '..walks)
+-- A class whose poll takes over 16 ms is logged with its route, at most once in Host.SLOW_GAP_S seconds per class.
+local slowpoll,slowpoll_logs=start((mods('RoguelikeMode : 0')),{actors=function(class,name)
+    if name=='AIController' then t=t+0.020 end
+    return {},'class hash'
+end})
+local se=slowpoll.env
+se.rlRunOver=true
+se.rlLoadCount,se.rlRunActive=1,true
+local function poll_lines()
+    local n,last=0,nil
+    for _,l in ipairs(slowpoll_logs) do if l:find('poll took',1,true) then n,last=n+1,l end end
+    return n,last
+end
+slowpoll.frame()
+local n_slow,line=poll_lines()
+assert(n_slow>=1 and line:find('AIController poll took',1,true) and line:find('by class hash',1,true),
+    'a slow poll is not logged with its class and route: '..table.concat(slowpoll_logs,' | '))
+slowpoll.frame()
+assert(poll_lines()==n_slow,'a slow poll logged again within Host.SLOW_GAP_S')
+t=t+Host.SLOW_GAP_S+1
+slowpoll.frame()
+assert(poll_lines()>n_slow,'a slow poll not logged again after Host.SLOW_GAP_S')
 os.clock=real_clock
 -- The arrival SBO reads for SP's load-in.
 local arrived=function() return true end

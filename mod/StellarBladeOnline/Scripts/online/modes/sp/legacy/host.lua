@@ -68,8 +68,9 @@ local function modifier_name(m)
     return nil
 end
 
--- A poll of one class that takes longer than this (ms) is logged once a map load.
-local SLOW_MS=4
+-- A poll of one class that takes longer than this (ms) is logged with its route and the time of the list and of SP's
+-- callbacks, at most once in SLOW_GAP_S seconds for each class.
+local SLOW_MS=16
 -- core/unreal.lua lists by a walk of every object (25 to 80 ms) until its class hash is proven. A class listed by a walk
 -- is listed again only after this many seconds.
 Host.WALK_S=1
@@ -331,7 +332,7 @@ function Host.start(o)
     -- is new; else what is there was built before and only sets the seen list. After that, an actor is new when it was
     -- not in the last list or when a map load came since (SP's rlLoadCount). A callback's error is logged, the rest go on.
     local idle_load -- SP's rlLoadCount at the last frame its run was off.
-    local slow_said -- The map load whose slow poll was logged.
+    local unlisted_said -- The map load whose failed list was logged.
     local actors_of=o.actors or actors
     local function poll()
         local load=env.rlLoadCount
@@ -346,8 +347,10 @@ function Host.start(o)
                 local ok,list,route=pcall(actors_of,w.spec.class,w.spec.name)
                 w.walk_at=ok and route=='walk' and t0 or nil
                 if not ok then
-                    if slow_said~=load then slow_said=load o.log('legacy: '..w.spec.name..' unlisted: '..tostring(list)) end
-                elseif list then
+                    if unlisted_said~=load then unlisted_said=load o.log('legacy: '..w.spec.name..' unlisted: '..tostring(list)) end
+                end
+                local t1=os.clock()
+                if ok and list then
                     local all=w.seen==nil and load~=idle_load or w.seen~=nil and w.load~=load
                     local quiet=w.seen==nil and not all
                     -- Two tables kept per watch, swapped each list: no new table a frame. Names are all read after a
@@ -369,11 +372,12 @@ function Host.start(o)
                     end
                     w.spare,w.seen,w.load=w.seen,now,load
                 end
-                local ms=(os.clock()-t0)*1000
-                if ms>SLOW_MS and slow_said~=load then
-                    slow_said=load
-                    o.log(string.format('legacy: %s poll took %.1f ms (%d listed%s)',w.spec.name,ms,list and #list or 0,
-                        w.walk_at and ', by a walk, again in '..Host.WALK_S..' s' or ''))
+                local t2=os.clock()
+                if (t2-t0)*1000>SLOW_MS and not (w.slow_at and t2-w.slow_at<Host.SLOW_GAP_S) then
+                    w.slow_at=t2
+                    o.log(string.format("legacy: %s poll took %.1f ms (list %.1f ms by %s, %d listed; SP's callbacks %.1f ms)",
+                        w.spec.name,(t2-t0)*1000,(t1-t0)*1000,ok and tostring(route) or 'error',ok and list and #list or 0,
+                        (t2-t1)*1000))
                 end
             end
         end
