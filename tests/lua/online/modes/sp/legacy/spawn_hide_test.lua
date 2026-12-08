@@ -44,7 +44,7 @@ env.rlRunActive,env.rlRunOver,env.wave=true,false,1
 env.rlGoneAddr,env.rlRetired={},{}
 assert(load(assert(s:match('\n(RL_HIDE = {[^\n]+)')),'RL_HIDE','t',env))()
 for _,name in ipairs({'rlHideApply','rlHideAddr','rlHideIsValid','rlHideHas','rlHideHold','rlHideOnSight',
-    'rlHideController','rlHidePlaced','rlHideReveal','rlHideSlot','rlHideTick','rlHideClear','rlHideInView',
+    'rlHideController','rlHidePlaced','rlHideReveal','rlHideSlot','rlHidePooled','rlHideTick','rlHideClear','rlHideInView',
     'rlHideOrder'}) do
     assert(load(fn(name),name,'t',env))()
 end
@@ -96,10 +96,24 @@ now=now+H.TIMEOUT_S+0.1
 env.rlHideTick()
 assert(pooled.hidden==false and not env.rlHideHas(pooled),'an unplaced body is shown after the timeout')
 assert(logs[#logs]:find('SPAWN HIDE',1,true) and logs[#logs]:find('never placed',1,true),'the timeout is logged: '..tostring(logs[#logs]))
-local inpool=body{} env.rlHideHold(inpool,'new body') inpool.pooled=true
-now=now+H.TIMEOUT_S+0.1
-env.rlHideTick()
-assert(not env.rlHideHas(inpool) and inpool.hidden==true,'a body back in the game\'s pool is dropped, not shown')
+-- the pool check runs with the real rlHid, which reads every body the spawn hide holds as out of the pool
+do
+    local fake=env.rlHid
+    local henv=setmetatable({},{__index=env})
+    henv.try=function(f) local ok,v=pcall(f) if ok then return v end end
+    henv.rlRetired,henv.rlRetiredPooled={}, {}
+    assert(load(fn('rlHid'),'rlHid','t',henv))()
+    env.rlHid=henv.rlHid
+    local inpool=body{} env.rlHideHold(inpool,'new body')
+    inpool.bCharacterHiddenInGame=true   -- the game took it back: pool flag set, no AI controller
+    local live=body{Controller={IsValid=function() return true end}} env.rlHideHold(live,'new body')
+    live.bCharacterHiddenInGame=true     -- a held body can carry the pool flag while it lives (game test 12-08)
+    now=now+H.TIMEOUT_S+0.1
+    env.rlHideTick()
+    assert(not env.rlHideHas(inpool) and inpool.hidden==true,'a body back in the game\'s pool is dropped, not shown')
+    assert(live.hidden==false and not env.rlHideHas(live),'a live body with the pool flag is shown after the timeout')
+    env.rlHid=fake
+end
 -- a placed body whose reveal never ran: the timeout counts from the due time
 local placed=body{} env.rlHideHold(placed,'gate') env.rlHidePlaced(placed,1.0)
 now=now+H.TIMEOUT_S+0.5
