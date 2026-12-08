@@ -32,4 +32,27 @@ assert(from(2,20,21,true,true,'clear')==0,'joined 21 gets neither')
 -- left_and_host_pay_waves: they pay like fail, quit and raid still 0
 assert(from(3,12,1,true,false,'left')==34 and from(3,12,1,true,false,'host')==34,'left/host')
 assert(from(3,12,1,true,false,'quit')==0)
+
+-- sp_rules.txt: the fixture the SBO server's api/test/sp_rules.test.ts reads too (a copy of api/test/fixtures/
+-- sp_rules.txt). A rule changed on one side alone fails the other side's test.
+local earned,priced=0,0
+for line in io.lines('tests/lua/online/modes/sp/economy/sp_rules.txt') do
+    if line:sub(1,1)~='#' and line~='' then
+        local tier,waves,joined,sub,fin,ended,kind,n=
+            line:match('^earned (%d+) (%d+) (%d+) ([01]) ([01]) (%a+) (%S+) (%d+)$')
+        if tier then
+            local r={tier=tonumber(tier),waves=tonumber(waves),joined=tonumber(joined),subboss=sub=='1',final=fin=='1',
+                ended=ended,kind=kind~='-' and kind or nil}
+            assert(R.earned(r)==tonumber(n),line..': rules.lua pays '..R.earned(r))
+            earned=earned+1
+        else
+            local pk,pt,price=line:match('^price (%a+) (%d+) (%S+)$')
+            assert(pk,'bad fixture line: '..line)
+            local want=price~='-' and tonumber(price) or nil
+            assert(R.price(pk,tonumber(pt))==want,line..': rules.lua asks '..tostring(R.price(pk,tonumber(pt))))
+            priced=priced+1
+        end
+    end
+end
+assert(earned>0 and priced>0,'the fixture has no earned or price line')
 print('rules_test ok')
