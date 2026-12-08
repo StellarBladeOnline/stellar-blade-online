@@ -1157,6 +1157,11 @@ function rlStartBossPhase(slot, why)
     local noticeLogged, waitLogged, blockedLogged = false, false, false   -- (lua487) each once per watchdog (upvalues of watch)
     local holderLogged, repickLogged = nil, nil   -- (sp-coop-fixes) the last arena holder logged, so each holder is logged once
     local hold = {}   -- (sp-coop-fixes) rlHolderBound's state: the holder and the start of its hold
+    -- (lua487) the notice that n enemies of the last wave hold the boss back (plural only above 1)
+    local function delayed(n, B)
+        if ann then ann.splash("BOSS DELAYED", string.format("%d %s from wave %d still up - defeat %s to call the boss", n,
+            n > 1 and "enemies" or "enemy", B.wave - 1, n > 1 and "them" or "it"), { 1.0, 0.7, 0.2 }, 4.0) end
+    end
     local function watch()
         if started ~= rlBossStarted or not rlBossStarted[slot] or not rlRunActive or rlRunOver then return end
         ExecuteInGameThread(function() safe("boss watchdog", function()
@@ -1195,7 +1200,7 @@ function rlStartBossPhase(slot, why)
                     holderLogged = holder
                     log(string.format("BOSS WATCHDOG: no %s %.0f s after its phase started, SP's wave set is empty but %s stands in the arena - no retry while it lives",
                         B.name or "boss", os.clock() - t0, rlHolderNote(holder)))
-                    if ann then ann.splash("BOSS DELAYED", string.format("1 enemy from wave %d still up - defeat it to call the boss", B.wave - 1), { 1.0, 0.7, 0.2 }, 4.0) end
+                    delayed(1, B)
                 end
             elseif alive == 0 and os.clock() - t0 > 10 then
                 tries = tries + 1
@@ -1205,8 +1210,7 @@ function rlStartBossPhase(slot, why)
                 -- (lua487) say why no retry comes: living wave bodies hold the arena
                 blockedLogged = true
                 log(string.format("BOSS WATCHDOG: no %s %.0f s after its phase started, %d living wave bodies hold the arena - no retry while they live", B.name or "boss", os.clock() - t0, alive))
-                if ann then ann.splash("BOSS DELAYED", string.format("%d %s from wave %d still up - defeat %s to call the boss", alive,   -- (lua487) polish: plural only above 1
-                    alive > 1 and "enemies" or "enemy", B.wave - 1, alive > 1 and "them" or "it"), { 1.0, 0.7, 0.2 }, 4.0) end
+                delayed(alive, B)
             end
             if tries < 4 then ExecuteWithDelay(8000, watch)
             elseif not (rlBoss and rlBoss.def == B) and rlRepickBoss then
