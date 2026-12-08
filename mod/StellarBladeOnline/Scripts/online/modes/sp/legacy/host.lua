@@ -101,11 +101,17 @@ Host.SLOW_GAP_S=10
 -- The Lua GC mode ('incremental' or 'generational') read when SP's run first came on, once a Lua load; nil before.
 Host.gc_mode=nil
 
--- The actors of class path (short name) in the player's world and the route core/unreal.lua took ('class hash' or
--- 'walk'); nil while there is no player.
-local function actors(path,name)
+-- The actors of class path (short name) in the player's world, the route core/unreal.lua took ('class hash' or 'walk')
+-- and the engine call's seconds; nil while there is no player. The player is kept from the last list while it is valid
+-- and no map load (SP's rlLoadCount, load) came since: UEHelpers.GetPlayer() on every list made garbage each poll.
+local ctx_kept,ctx_load
+local function actors(path,name,load)
     local U=require('core.unreal')
-    local ctx=U.valid(require('UEHelpers').GetPlayer())
+    local ctx=ctx_load==load and U.valid(ctx_kept)
+    if not ctx then
+        ctx=U.valid(require('UEHelpers').GetPlayer())
+        ctx_kept,ctx_load=ctx,load
+    end
     if not ctx then return nil end
     return U.actors_of(U.find(path),name,ctx)
 end
@@ -392,7 +398,7 @@ function Host.start(o)
                     w.at=tick
                     local h0=collectgarbage('count')
                     -- engine: the seconds of the engine's own list call when actors_of gives it (core/unreal.lua's).
-                    local ok,list,route,engine=pcall(actors_of,w.spec.class,w.spec.name)
+                    local ok,list,route,engine=pcall(actors_of,w.spec.class,w.spec.name,load)
                     w.walk_at=ok and route=='walk' and t0 or nil
                     if not ok then
                         if unlisted_said~=load then unlisted_said=load o.log('legacy: '..w.spec.name..' unlisted: '..tostring(list)) end

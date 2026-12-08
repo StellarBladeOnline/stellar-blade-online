@@ -630,6 +630,31 @@ for k=503,505 do ctrls[#ctrls+1]=actor(k) aic.frame() end
 local a2,aline2=aictrl()
 assert(a2==a0+2 and aline2:find('no more AICTRL lines',1,true),'AICTRL past its cap: '..(a2-a0)..' '..tostring(aline2))
 ae.rlRunOver=true
+-- k8. Without o.actors the host lists through core/unreal.lua's actors_of in the player's world. The player is read
+-- from UEHelpers once and kept while it is valid and no map load came; a new one is read after a map load or once the
+-- kept one is gone.
+local loaded_before={core=package.loaded['core.unreal'],ue=package.loaded['UEHelpers']}
+local pawn_ok,gets,ctxs=true,0,{}
+local pawn={IsValid=function() return pawn_ok end}
+package.loaded['UEHelpers']={GetPlayer=function() gets=gets+1 return pawn end}
+package.loaded['core.unreal']={
+    valid=function(x) return x~=nil and x:IsValid() and x or nil end,
+    find=function(path) return path end,
+    actors_of=function(_,_,ctx) ctxs[#ctxs+1]=ctx return {},'class hash',0 end}
+local real=start((mods('RoguelikeMode : 0')))
+local re=real.env
+re.rlRunOver=true
+re.rlLoadCount,re.rlRunActive=1,true
+for _=1,5 do real.frame() end
+assert(#ctxs>=15 and ctxs[#ctxs]==pawn,'not listed in the world of the player: '..#ctxs)
+assert(gets==1,'the player read '..gets..' times in 5 frames')
+re.rlLoadCount=2
+real.frame()
+assert(gets==2,'the player not read again after a map load: '..gets)
+pawn_ok=false
+real.frame()
+assert(gets>=3,'the player not read again once gone: '..gets)
+package.loaded['core.unreal'],package.loaded['UEHelpers']=loaded_before.core,loaded_before.ue
 -- k4. The key read makes no table a frame once its keys were read once.
 local kpc={IsValid=function() return true end,IsInputKeyDown=function() return false end}
 local keyed=start((mods('RoguelikeMode : 0')),{controller=function() return kpc end,actors=function() return {} end})
