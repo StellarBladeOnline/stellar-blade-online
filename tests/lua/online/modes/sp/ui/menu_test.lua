@@ -278,6 +278,7 @@ f=fake(); ready(f,'jukebox'); nav(f,'menu'); assert(#f.music==0 and not f.menu.i
 -- the host or as a guest. sbo sp menu online is no tab: the menu stays on its tab.
 assert(Menu.TABS[5]==nil,'a fifth tab')
 for _,id in ipairs(Menu.TABS) do assert(id~='online','SP has an online tab') end
+-- The menu no longer reads the session state: each mode must give the same tabs and rows.
 for _,mode in ipairs({'none','host','guest'}) do
     f=fake(); f.mode=mode; ready(f)
     for i=1,#Menu.TABS do
