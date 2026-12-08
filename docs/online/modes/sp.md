@@ -80,7 +80,7 @@ game yet.
 | `sbo sp pay` | Pay the last run now instead of at the next 2 s check |
 | `sbo sp menu` / `sbo sp menu <tab>` | Open SP's menu on its last tab, or on `protocol`, `rewards`, `jukebox` or `settings`. A refusal gives the reason |
 
-SP has no host, join, invite or leave of its own. There is one online session: the Coop session is SBO's own
+SP has no host, join, invite or leave of its own. There is one session: the Coop session is SBO's own
 (`sbo host`, `sbo join`, `sbo invite`, `sbo leave` and SBO's menus). SP is a mode played inside it. `sbo sp host`,
 `sbo sp join`, `sbo sp leave` and `sbo sp invite` are refused with the usage line.
 
@@ -277,7 +277,8 @@ fault of the run part.
 ## Coop sessions
 
 A run is played in the normal SBO Coop session: any session we host that is not a match lobby (`sbo host`, the
-menu's Host a session). SP opens no session of its own: it runs inside SBO's. A match lobby does not carry SP's lines: `sbo sp start` refuses there.
+menu's Host a session). SP opens no session of its own: it runs inside SBO's. A match lobby does not carry SP's lines:
+`sbo sp start` refuses there.
 
 - The host's `sbo sp start <tier>` (or the page) starts the host's run. Once SB's entry has started it, SBO sends
   `spstart <tier> <run id>` on the mode line.

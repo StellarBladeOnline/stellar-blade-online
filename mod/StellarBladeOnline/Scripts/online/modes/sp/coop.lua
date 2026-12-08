@@ -73,7 +73,8 @@ end
 
 -- o: link (core/link.lua's, or a fake), files (core/link.lua's read, write, remove, rename), folder (the mod's) and
 -- sp_folder (SP's), run (run/run.lua's: start, state), off() true after sbo off, log(m), tell(build) (optional: an
--- on-screen line, main/base.lua's M.tell), after() (optional: called at the end of each pass), after_off() (optional: called in the passes after sbo off), installed() (optional: true while SP is
+-- on-screen line, main/base.lua's M.tell), after() (optional: called at the end of each pass), after_off() (optional:
+-- called in the passes after sbo off), installed() (optional: true while SP is
 -- installed; the relay's files wait for it).
 function C.new(o)
     local link,files,log=o.link,o.files,o.log or function() end

@@ -95,6 +95,7 @@ f.phase='idle'
 
 -- no_online_rows: no session row (h_online, host, join, invite, leave) with no session, as the host or as a guest, nor
 -- before the Steam link is up.
+-- The page no longer reads the session state: each mode must give the same rows.
 for _,mode in ipairs({'none','host','guest','joining',false}) do
     f=fake(); f.mode=mode or nil
     for _,id in ipairs({'h_online','host','join','invite','leave'}) do

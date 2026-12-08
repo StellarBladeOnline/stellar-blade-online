@@ -41,7 +41,8 @@
 -- The kit (o.kit()) is used for off, ready, paused, holding, show, input and sound only; the group is Menu.GROUP.
 --
 -- o: kit() -> the kit or nil, view(kit) -> the view, words() -> ui/text words (w.spmenu, w.hint, w.row,
---   w.confirm_leave), list (economy.list), state (run.state), run (main.lua's M.run), legacy() -> SP's env (legacy/host.lua's legacy.env) or nil, world() (true in the game
+--   w.confirm_leave), list (economy.list), state (run.state), run (main.lua's M.run), legacy() -> SP's env
+--   (legacy/host.lua's legacy.env) or nil, world() (true in the game
 --   world), photo(), cutscene() (optional), confirm (run.confirm), clock, log.
 local Shop=require('online.modes.sp.economy.shop')
 local Menu={}

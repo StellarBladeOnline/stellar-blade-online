@@ -14,7 +14,8 @@ local Shop=require('online.modes.sp.economy.shop')
 local Page={}
 local LABEL,CONFIRM=34,3 -- The menu's label columns (tests/lua/ui/text_test.lua); seconds for a second Select.
 -- o: installed (economy.installed), list (economy.list), state (run.state), run (main.lua's M.run: the console's
--- checks and log line), clock, close (closes the SBO menu) and open (opens SP's menu; true, or false and why); without open there is no Open Survival Protocol row.
+-- checks and log line), clock, close (closes the SBO menu) and open (opens SP's menu; true, or false and why); without
+-- open there is no Open Survival Protocol row.
 function Page.new(o)
     local self={}
     local asked=nil -- {id=, at=}: the first Select of a row that runs on a second one.
