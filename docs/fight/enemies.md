@@ -146,12 +146,14 @@ While no enemy is linked, each game keeps its own slow motion. No enemy is linke
 map with no enemy of the shared kinds. On different maps the guest's game links none. With no session each game keeps
 it too: in solo play, in Online and in Coop with shared enemies off. A guest past the first in a Coop session of more
 than 2 players fights her own enemies, so she keeps it too. The probe, the recording, the replay and the PvP test keep
-it as well. It is kept while the session waits or pauses: photo mode, a paused world, a load or the friend gone. A cutscene keeps its own speed: the stop waits while a theater plays. Nothing
+it as well. It is kept while the session waits or pauses: photo mode, a paused world, a load or the friend gone. A
+cutscene keeps its own speed: the stop waits while a theater plays. Nothing
 is stopped after `sbo off` or once the shared fight stopped for the run, which `sbo-link.log` gives as
 `shared fight off: stopped for this run (<why>)`.
 
 The stop has its own fault guard. If one of the game's functions it calls faults, `sbo-link.log` says
-`slow-motion stop fault <code> in <where> reading <address>: the shared fight goes on; each game keeps its own slow motion until the game restarts`.
+`slow-motion stop fault <code> in <where> reading <address>: the shared fight goes on; each game keeps its own slow
+motion until the game restarts`.
 
 The stats line in `sbo-fight.log` counts slow motion as
 `slow motion <n> times (<t> turns, lowest <p> %, <s> global ones stopped)`. The first three numbers count how often your

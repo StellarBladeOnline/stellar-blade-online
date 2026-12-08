@@ -164,7 +164,8 @@ public:
   // the other modes. While that session runs and at least one enemy is linked between the two games (the host's list
   // once her side is on, the guest's pairs), slow() stops SB's global slow motion each frame it starts, outside a
   // theater, so one player's perfect dodge never slows the enemies both games share. With no such session, or none
-  // linked (Coop on different maps, no enemy around), nothing is stopped: each game keeps its own slow motion.
+  // linked, nothing is stopped: each game keeps its own slow motion. The host's side counts its own list only, so on
+  // another map the host's game still stops it while her list holds a linked enemy (engine_lines.h, shared_).
   void no_slow(bool on) { no_slow_ = on; }
   // The game thread, right after arm, under its own guard (fight_game.inc's guarded_slow): end_slow once when this
   // frame's arm passed its latch, net-mode and pause returns. A fault in it never latches the shared fight.
@@ -293,7 +294,8 @@ private:
   // SB holds a pause tag (kPauseAt); none before the singleton is made. Unreadable or implausible: latched, and true.
   template <class Game> bool paused(Game &g);
   // The game thread, from slow(): with no_slow on and an enemy linked at the last turn (shared_), SB's global slow
-  // motion stopped by SB's own call when it runs and no theater plays (story::kManagerAt's current theater, push_game.inc's rule). Nothing without a world or an owner.
+  // motion stopped by SB's own call when it runs and no theater plays (story::kManagerAt's current theater,
+  // push_game.inc's rule). Nothing without a world or an owner.
   // Plain reads, never get(): an unreadable one is the slow-motion stop's fault, never the shared fight's latch.
   template <class Game> void end_slow(Game &g);
 
