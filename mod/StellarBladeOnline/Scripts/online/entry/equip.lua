@@ -9,7 +9,11 @@
 -- turns them into SB's equip types 5, 8, 10 and 11 at the next load. The server's answer decides: a 200 is what others see; a 409 not_held or a 400
 -- unknown_item keeps the server's item for others (a notice says so once per piece), the piece is not sent again until
 -- EVE wears another one; no answer, a 429, a 503 or a 5xx sends it again after AGAIN s. The next load dresses EVE from
--- the server's items (the shell). Solo and Coop send nothing: only while online() and a played character is known.
+-- the server's items (the shell). Solo and Coop send nothing: only while online(), a played character is known and
+-- this Play's server map came. The realm_outfit line the native part held at that moment is the EVE of before this
+-- Play's load (a previous Online session or Coop): only a line with a newer gen is hers.
+-- shortcut: a new Play whose EVE wears the very outfit of the line before it publishes no newer gen, so nothing goes
+-- until she changes a piece; have the native watch publish once after each realm on if a game test shows that case.
 -- shortcut: EVE keeps a refused piece on her own screen until the next load; put the server's item back on her with
 -- SB's own actor equip request (its arguments: her actor GUID, the equip type, an item instance of her bucket) once an
 -- in-game probe shows how to pass her bucket's item instance.
@@ -18,7 +22,8 @@ Equip.EVERY=2  -- Seconds between two works (each sends one call at most).
 Equip.AGAIN=30 -- Seconds before a piece whose call got no answer goes again.
 Equip.SLOTS={{part='suit',slot='suit'},{part='hair',slot='hair'},{part='ear',slot='ear'},{part='face',slot='face'}}
 
--- {suit=, hair=, ear=, face=} (an ItemTable row, '-' for none) of the first realm_outfit line of a status text, or nil.
+-- {suit=, hair=, ear=, face=} (an ItemTable row, '-' for none) and the gen of the first realm_outfit line of a status
+-- text, or nil.
 function Equip.worn(text)
     local line=('\n'..(text or '')):match('\nrealm_outfit ([^\r\n]*)')
     if not line then return nil end
@@ -31,17 +36,18 @@ function Equip.worn(text)
         if not row or not (row=='-' or row:match('^[%w_.%-]+$')) then return nil end
         out[s.part]=row
     end
-    return out
+    return out,math.tointeger(tonumber(f.gen))
 end
 
 -- o: api() online.entry's API client ({call, busy, null}) or nil; ready() the sign-in holds and no flow call can come;
 -- online() true in Online; character() the played character's id or nil; known() the server's equipped map (slot ->
--- item) of the last Play's GET /v1/me/online, or nil; status() the native status text; tell(build) a notice;
--- log(line); clock() seconds.
+-- item) of this Play's GET /v1/me/online, nil from a Play until that GET answers (a new table each Play); status()
+-- the native status text; tell(build) a notice; log(line); clock() seconds.
 function Equip.new(o)
     local self={}
     local last=nil      -- The last work's clock.
-    local char=nil      -- The character the server map belongs to.
+    local known=nil     -- The Play's map server comes from (o.known()'s table).
+    local floor=0       -- The gen of the realm_outfit line when that map came: that line and older are not hers.
     local server={}     -- slot -> item, as the server holds it.
     local refused={}    -- slot -> the row the server refused, '-' for none (not sent again while she wears it).
     local wait={}       -- slot -> the clock before which it is not sent again.
@@ -62,10 +68,11 @@ function Equip.new(o)
     end
     local function send(id,slot,want)
         local a=o.api()
+        local mine=known
         local ok,why=a.call('PUT','/v1/me/equipped',{character=id,slot=slot,item=want or a.null},function(status,v)
             calling=false
             local word=type(v)=='table' and type(v.error)=='string' and v.error or nil
-            if char~=id then return end -- Another Play since: its map came with it.
+            if known~=mine then return end -- Another Play since: its map came with it.
             if status==200 then
                 server[slot]=want
                 o.log('entry: equip: '..slot..' '..(want or 'none')..' taken by the SBO server')
@@ -90,17 +97,20 @@ function Equip.new(o)
         local t=o.clock()
         if last and t-last<Equip.EVERY then return end
         last=t
-        local id=o.online() and o.character() or nil
-        if id~=char then -- A new Play (or out of Online): the server's map of that character.
-            char,server,refused,wait=id,{},{},{}
-            for slot,item in pairs(id and o.known() or {}) do
+        local map=o.known()
+        if map~=known then -- A new Play: the server's map of its character, or nil until its GET answers.
+            known,server,refused,wait=map,{},{},{}
+            for slot,item in pairs(map or {}) do
                 if type(slot)=='string' and type(item)=='string' then server[slot]=item end
             end
+            local _,gen=Equip.worn(o.status())
+            floor=gen or 0
         end
+        local id=o.online() and o.character() or nil
         local a=o.api()
-        if not id or calling or not a or a.busy() or not o.ready() then return end
-        local worn=Equip.worn(o.status())
-        if not worn then return end
+        if not id or not known or calling or not a or a.busy() or not o.ready() then return end
+        local worn,gen=Equip.worn(o.status())
+        if not worn or gen<=floor then return end
         local slot,want=next_piece(worn,t)
         if slot then send(id,slot,want) end
     end

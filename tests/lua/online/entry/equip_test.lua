@@ -4,25 +4,26 @@
 -- online/entry/equip.lua over a fake API client: her worn pieces read from the realm_outfit line; nothing out of
 -- Online, before a Play or while the client is busy; a piece that differs from the server's goes with PUT
 -- /v1/me/equipped (null for none), one call at a time; a 200 is kept; a refusal is told once and not sent again while
--- she wears that piece; no answer sends it again after AGAIN s; a new Play starts from its server map.
+-- she wears that piece; no answer sends it again after AGAIN s; a new Play starts from its server map once its GET
+-- answered, from a realm_outfit line with a newer gen than the one of before its load.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Equip=require('online.entry.equip')
 local T=require('ui.text').en
 local NULL=setmetatable({},{__tostring=function() return 'null' end})
 
-local function line(suit,hair,ear,face)
-    return 'mod=x\nrealm_outfit gen=3 suit='..suit..' hair='..hair..' ear='..ear..' face='..face
+local function line(suit,hair,ear,face,gen)
+    return 'mod=x\nrealm_outfit gen='..(gen or 3)..' suit='..suit..' hair='..hair..' ear='..ear..' face='..face
         ..' colours=0,0,-1,-1 pony=0 player=1\n'
 end
 -- the line read
-local w=Equip.worn(line('BS_05','HR_Default','-','-'))
-assert(w.suit=='BS_05' and w.hair=='HR_Default' and w.ear=='-' and w.face=='-')
+local w,gen=Equip.worn(line('BS_05','HR_Default','-','-'))
+assert(w.suit=='BS_05' and w.hair=='HR_Default' and w.ear=='-' and w.face=='-' and gen==3)
 assert(Equip.worn('mod=x\n')==nil and Equip.worn('realm_outfit gen=x suit=a hair=b ear=c face=d\n')==nil)
 assert(Equip.worn('realm_outfit gen=1 suit=a b hair=b ear=c face=d\n')~=nil) -- a word after a field is no field
 assert(Equip.worn('realm_outfit gen=1 suit=a"b hair=b ear=c face=d\n')==nil)
 
 local f={calls={},told={},logs={},t=0,online=true,char='c1',known={suit='BS_05',hair='HR_Default'},
-    status=line('BS_05','HR_Default','-','-'),ready=true}
+    status='mod=x\n',ready=true}
 f.api={null=NULL,busy=function() return f.pending~=nil end,
     call=function(verb,path,body,done)
         if f.pending then return false,'a call runs' end
@@ -43,6 +44,8 @@ local function tick(dt) f.t=f.t+(dt or Equip.EVERY) e.tick() end
 
 -- she wears what the server holds: nothing goes
 tick(0)
+f.status=line('BS_05','HR_Default','-','-')
+tick()
 assert(#f.calls==0)
 -- a new suit: one PUT, the next piece waits for its answer
 f.status=line('BS_07','HR_Short','-','-')
@@ -94,19 +97,33 @@ for _,off in ipairs({function() f.online=false end,function() f.ready=false end,
     tick()
     assert(#f.calls==7)
 end
--- a new Play: its server map; the refused piece of the old one may go again
+-- a new Play: nothing until its GET answers (the server map of the last Play is not this character's)
 f.online,f.ready,f.pending,f.char=true,true,nil,'c2'
+f.known=nil
+tick() tick()
+assert(#f.calls==7,'no map of this Play yet')
+-- its map came: the realm_outfit line of before its load is not hers, nothing goes
 f.known={suit='BS_09',hair='HR_Default'}
+tick() tick()
+assert(#f.calls==7,'the outfit line of before the load is the old EVE')
+-- the line of her loaded EVE (a newer gen): from the new map; the refused piece of the old Play may go again
+f.status=line('BS_09','HR_Long','-','-',4)
 tick()
-assert(#f.calls==8 and f.calls[8].body.character=='c2' and f.calls[8].body.slot=='hair')
+assert(#f.calls==8 and f.calls[8].body.character=='c2' and f.calls[8].body.slot=='hair'
+    and f.calls[8].body.item=='HR_Long')
 -- an answer of the old Play changes nothing of the new one
 local done=f.pending
 f.pending=nil
 f.char='c3'
 f.known={}
 tick()
+f.status=line('BS_09','HR_Long','-','-',5)
+tick()
 assert(#f.calls==8,'the old call still runs')
 done(200,{})
 tick()
 assert(f.calls[9].body.character=='c3' and f.calls[9].body.slot=='suit')
+answer(200,{})
+tick()
+assert(f.calls[10].body.slot=='hair' and f.calls[10].body.item=='HR_Long','the old answer did not touch the new map')
 print('online.entry equip_test ok')

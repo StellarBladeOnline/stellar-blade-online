@@ -337,7 +337,9 @@ env.map=Map.MAP -- The opens below list on the map.
 -- The characters module off (its stub answers nothing) or a refused id: said, the load goes on.
 env.wear_answer=nil
 assert(f.open()); answer(200,{account_id='Lyra3'}); answer(200,SLOTS)
-f.nav('select'); answer(200,{character_id='c1'}); answer(200,STATE)
+f.nav('select'); answer(200,{character_id='c1'})
+assert(f.equipped()==nil,'a new Play drops the last Play\'s equipped map until its GET answers')
+answer(200,STATE)
 assert(has("the slot's character raven not handed: the characters module is off") and f.loading())
 f.close(); f.stop()
 env.wear_answer=false

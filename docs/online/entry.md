@@ -133,7 +133,10 @@ status (the shared world's sender): the suit, the hair, the earrings and the fac
 load the Online save's shell (`online/entry/shell.lua`) puts those four slots on SB's equip types 5, 8, 10 and 11
 (NanoSuit, Hair1, Accessory1, Accessory2). It starts from the `equipped` map of the Play's `GET /v1/me/online` and sends a piece
 only when it differs from the server's, one call every 2 s at most, only in Online with a played character and while
-no flow call can come.
+no flow call can come. From a Play's select until its `GET` answers it sends nothing. The `realm_outfit` line the
+status holds when that map comes shows EVE from before the load (a previous Online session or Coop), so only a line
+with a newer `gen` counts. A new Play whose EVE wears exactly the outfit of that older line sends nothing until she
+changes a piece.
 
 - 200: others see the piece.
 - 409 `not_held` or 400 `unknown_item`: others keep seeing the server's piece. The notice `The SBO server did not take

@@ -333,7 +333,7 @@ function Flow.new(o)
             local err=type(v)=='table' and v.error
             if status==409 and err=='character_deleted' then return load_slots() end
             if status~=200 then return failed(status,v) end
-            played=c.id
+            played,played_equip=c.id,nil
             call('GET','/v1/me/online?character='..c.id,nil,function(st,state)
                 if st~=200 or type(state)~='table' then return failed(st,state) end
                 played_equip=type(state.equipped)=='table' and state.equipped or {}
@@ -361,7 +361,8 @@ function Flow.new(o)
     -- The character id of the last Play the server selected, or nil before one in this Lua load (Survival Protocol's
     -- start route names it).
     function self.played() return played end
-    -- The server's equipped map of the last Play (online/entry/equip.lua starts from it), nil before one.
+    -- The server's equipped map of the last Play (online/entry/equip.lua starts from it), nil from a Play's select
+    -- until its GET /v1/me/online answers.
     function self.equipped() return played_equip end
     function self.is_open() return screen~='closed' end
     function self.loading() return load~=nil or trip~=nil end
