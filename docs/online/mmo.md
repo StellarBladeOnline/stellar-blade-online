@@ -197,7 +197,10 @@ it at Confirm.
     (`realm travel <kind> [<x> <y> <z>]`). Nothing is asked while the realm is off. `sbo realm travel` is refused
     from the console in Online.
   A declaration made with no live session is logged as not declared. The staff teleport (`sbo gm tp`) is declared
-  by sbo-api.
+  by sbo-api. A `load` names no target. The relay records it. It clears no jump by itself (SBO-Server
+  `docs/relay.md`, Travels): the first presence of each session must still land near her stored seat, a learned
+  point or a travel of her previous session. Most of the Online flow's loads come before the realm turns on in SBO
+  Xion, so they are logged as not declared.
 
 EVE's place also comes from Lua every 250 ms (`K2_GetActorLocation` and `K2_GetActorRotation`): `presence` uses it while
 the realm sender's latest state is missing or stale.
