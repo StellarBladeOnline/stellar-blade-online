@@ -62,6 +62,8 @@ template <class Game> void Engine::publish(Game &g, uint64_t now) {
   if (!table_.on)
     piloted_ = 0;
   table_.session = session_seen_, table_.ms = now;
+  // shortcut: the host counts her own list only, so her game stops slow motion on another map while it holds a linked
+  // enemy; a fix needs the guest's pair count on the wire (link/protocol.h, the owner's call).
   shared_ = on_ && !latched_ && ((host.peer_on() && host.linked()) || guest.linked()); // As snapshot()'s counts.
   g.publish(table_, flags_);
 }
