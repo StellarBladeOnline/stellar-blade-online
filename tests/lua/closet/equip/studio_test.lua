@@ -1755,4 +1755,24 @@ run('studio_test', {
         w.studio.tick()
         eq(lily.hidden['0:2'], nil, 'shown again')
     end),
+    -- Game log 7 Dec 2026 ('options: EveforLily variant 2..5', no new 'lily: preview'): a variant pick of the outfit
+    -- previewed on a comrade puts it on again with the variant's mesh.
+    a_comrade_variant_change_puts_it_on_again = done(function()
+        local V2, changes = '/Game/L/LilyV2.LilyV2', 0
+        local w = world()
+        w.L.options.changes = function() return changes end
+        w.assets[V2] = mesh(V2, 4)
+        local lily = w.s1.Lily_Mesh_Body
+        w.studio.lily('l.suit')
+        w.studio.actor() w.studio.tick()
+        eq(path(lily), LSUIT, 'her outfit on')
+        local Fits = require('closet.fits')
+        local v2 = {}
+        for k, v in pairs(Fits.PACKS['l.suit']) do v2[k] = v end
+        v2.Mesh = V2
+        Fits.PACKS['l.suit'] = v2 -- As Fits.choose puts a variant's fit.
+        Fits.REV, changes = Fits.REV + 1, 1
+        w.studio.tick()
+        eq(path(lily), V2, 'the variant on Lily')
+    end),
 })

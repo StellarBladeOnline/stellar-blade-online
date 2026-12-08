@@ -426,7 +426,7 @@ function Studio.new(o)
                     if c.failed~=want then c.failed=want; log(c.kind..': '..want..' not shown: '..tostring(why)) end
                     return
                 end
-                c.on,c.failed,c.toggles=want,nil,Dress.copy_toggles(toggles_of(want))
+                c.on,c.failed,c.toggles,c.fit=want,nil,Dress.copy_toggles(toggles_of(want)),(o.fits or Fits).get(want)
                 log(c.kind..': preview '..want..' on '..c.comp)
             end
         elseif c.on then
@@ -435,6 +435,11 @@ function Studio.new(o)
             local now=toggles_of(c.on)
             if m and plan and plan.body and m~=plan.body.mesh then -- SB dressed it again.
                 if c.dress.again() then c.toggles=Dress.copy_toggles(now) end
+            elseif (o.fits or Fits).get(c.on)~=c.fit then -- A variant pick puts a new fit in Fits.PACKS: on again.
+                if c.dress.again() then
+                    c.fit,c.toggles=(o.fits or Fits).get(c.on),Dress.copy_toggles(now)
+                    log(c.kind..': preview '..c.on..' on '..c.comp..' again (variant)')
+                end
             elseif not Dress.same_toggles(now,c.toggles) and c.dress.reshow() then
                 -- Rank 6 of the hide-option map: a toggle change shows its sections again on the mesh it wears.
                 c.toggles=Dress.copy_toggles(now)
