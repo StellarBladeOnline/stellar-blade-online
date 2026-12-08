@@ -84,7 +84,7 @@ assert(table.concat(W.uses,',')=='closet,eve,fight.gunmode,online.modes.race,onl
     table.concat(W.uses,','))
 assert(table.concat(W.exports,',')
     =='characters,character_creator,character_look,character_block,character_roster,character_take,character_title,'
-    ..'character_frame',
+    ..'character_frame,character_stage_body',
     table.concat(W.exports,','))
 -- character_take: the title's Online flow hands over the slot's character to the arrival (characters/arrival.lua's
 -- take): a roster id or eve is taken, any other id refused.
@@ -228,8 +228,54 @@ assert(table.concat(order,',')=='creator stop,restore,leave,wear stop',table.con
 -- none while online.mmo is off.
 answer.state=8
 M=wired()
--- character_frame: wear's frame (EVE's sword in her hair), run by main/frame.lua each frame.
-assert(type(M.character_frame)=='function' and M.character_frame==M.characters.frame,'character_frame is wear.frame')
+-- character_frame: wear's frame (EVE's sword in her hair), then the stage's (fit mode, the fit probe), run by
+-- main/frame.lua each frame, each in its own M.guarded: an error in wear's still runs the stage's.
+do
+    local frames={}
+    local wear_frame=Wear.new
+    Wear.new=function(o)
+        local w=wear_frame(o)
+        w.frame=function() frames[#frames+1]='wear'; error('sword') end
+        return w
+    end
+    local stage_frame,given=Stage.new,nil
+    Stage.new=function(o)
+        given=o
+        local st=stage_frame(o)
+        st.frame=function() frames[#frames+1]='stage' end
+        st.body=function(studio) return studio=='studio' and 'follower' or nil end
+        return st
+    end
+    errors={}
+    local F=wired()
+    Wear.new,Stage.new=wear_frame,stage_frame
+    F.character_frame()
+    assert(table.concat(frames,',')=='wear,stage' and errors[1]=='characters frame',table.concat(frames,','))
+    -- character_stage_body: the stage's body, the follower the closet's studio dresses in fit mode.
+    assert(F.character_stage_body('studio')=='follower' and F.character_stage_body('other')==nil)
+    -- The stage's menu(): SB's menu pauses the game (the kit's paused(true)); false with no kit.
+    assert(given.menu()==false,'No kit: no menu')
+    F.kit={paused=function(always) return always==true end}
+    assert(given.menu()==true,"The kit's paused(true)")
+    errors={}
+end
+-- Without the Steam link: character_frame runs the stage's frame (the fit probe) alone.
+do
+    local frames={}
+    local stage_frame=Stage.new
+    Stage.new=function(o)
+        local st=stage_frame(o)
+        st.frame=function() frames[#frames+1]='stage' end
+        return st
+    end
+    local M0={off_modules={},print=function() end,tell=function() end,guarded=function(_,f,...) return f(...) end,
+        closet={worn=function() end},wear={worn=function() end}}
+    require('characters.wiring').new(M0)
+    Stage.new=stage_frame
+    assert(M0.characters==nil)
+    M0.character_frame()
+    assert(table.concat(frames,',')=='stage','No link: the stage frame alone: '..table.concat(frames,','))
+end
 M.link.status=function() return '' end
 local worn,looks,ask_ok=nil,{},true
 M.characters.worn=function() return worn end

@@ -4,11 +4,11 @@
 -- The characters' wiring (characters/): sbo character, which hands its words to M.characters, the wear of a
 -- characters/roster.lua row on EVE (characters/wear.lua), logging [CH] lines. It is built with the Steam link only:
 -- its choice lives in sbo-character.txt and it reads the status line's theater= field. main/pass.lua runs its tick,
--- main/frame.lua its frame (character_frame: EVE's sword in her hair); sbo off stops it. It reads the closet's
--- worn() and sbo wear's worn() (module eve) at each call: while either is on, the wear puts no character on. sbo
--- character goes through characters/front.lua: a notice on screen for each
--- answer (ui/text's characters words), and a Stellar Closet look set aside first through the closet's exports
--- (choices, off, wear; characters/aside.lua, kept in sbo-character-closet.txt) and worn again at sbo character off.
+-- main/frame.lua its frame (character_frame: EVE's sword in her hair, the stage's fit reads); sbo off stops it. It
+-- reads the closet's worn() and sbo wear's worn() (module eve) at each call: while either is on, the wear puts no
+-- character on. sbo character goes through characters/front.lua: a notice on screen for each answer (ui/text's
+-- characters words), and a Stellar Closet look set aside first through the closet's exports (choices, off, wear;
+-- characters/aside.lua, kept in sbo-character-closet.txt) and worn again at sbo character off.
 -- An off module's stub reads nil: it holds nothing. The stage's DLL calls (sbo character stage on|off) go through
 -- M.characters too: its tick runs wear's tick, then the stage's (the leave asked again, the menu show), then the
 -- character creator's, then the arrival's, each in its own M.guarded (an error in one stops none of the others); its
@@ -110,29 +110,43 @@ end
 return {
 uses={'closet','eve','fight.gunmode','online.modes.race','online.mmo','online.lobby'},
 exports={'characters','character_creator','character_look','character_block','character_roster','character_take',
-    'character_title','character_frame'},
+    'character_title','character_frame','character_stage_body'},
 new=function(M)
 if M.link then
     M.characters=require('characters.wear').new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
         store=M.link.store('sbo-character.txt'),status=function() return M.link.status() end,
         closet_worn=function() return M.closet.worn() end,wear_worn=function() return M.wear.worn() end})
-    -- main/frame.lua's each frame: EVE's sword hidden in her hair under a row (characters/wear.lua's frame).
-    M.character_frame=M.characters.frame
 end
 -- sbo character stage: a row on SB's menu stage (characters/stage.lua). Its post-hook on the stage's
--- NotifyBP_SetupTarget is registered the first time the stage is found and stays while the module is off.
+-- NotifyBP_SetupTarget is registered the first time the stage is found and stays while the module is off. So do the
+-- fit probe's hooks (sbo character probe fit), which get the event's arguments too.
 local stage=Stage.new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
     hook=function(path,cb)
-        RegisterHook(path,function(ctx)
+        RegisterHook(path,function(ctx,...)
             if M.off_modules['characters'] then return end
-            cb(ctx)
+            cb(ctx,...)
         end)
     end,
     stuck=function() tell(M,'stuck') end,
-    -- SB's own Esc menu shows the row worn on the pawn (characters/stage.lua's follow), with the Steam link only.
+    -- SB's own Esc menu shows the row worn on the pawn (characters/stage.lua's follow), with the Steam link only. A
+    -- suit previewed or equipped there goes on the row (its fit mode, which reads only while SB's menu pauses the
+    -- game).
     worn=M.characters and function() return M.characters.worn() end or nil,
+    menu=function() return M.kit~=nil and M.kit.paused(true) end,
     native=M.link and M.folder
         and function(name) return package.loadlib(M.folder..'\\StellarBladeOnline.dll',name) end})
+-- The follower that shows the worn row's outfit on SB's menu stage while fit mode holds on studio, false under a
+-- hide_face row, else nil (characters/stage.lua's body): the closet's studio (closet/equip/studio.lua) dresses it in
+-- place of MeshBody, nothing on false.
+function M.character_stage_body(studio) return stage.body(studio) end
+-- main/frame.lua's each frame: EVE's sword hidden in her hair under a row (characters/wear.lua's frame, with the Steam
+-- link only), then the stage's fit mode and fit probe reads (characters/stage.lua's frame), each in its own M.guarded.
+-- The probe needs no Steam link.
+local wear_frame=M.characters and M.characters.frame
+function M.character_frame()
+    if wear_frame then M.guarded('characters frame',wear_frame) end
+    M.guarded('characters stage frame',stage.frame)
+end
 -- The characters one may play as, EVE first, each {id=, name=} (characters/roster.lua's ids and names): the title's
 -- Online flow lists them on its create screen (online.entry).
 function M.character_roster()
