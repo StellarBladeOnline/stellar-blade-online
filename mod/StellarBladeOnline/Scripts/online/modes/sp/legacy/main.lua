@@ -2880,9 +2880,10 @@ function rlExtraCount(w, n, size)
     if w == 10 or w == 20 then return 0 end
     return math.max(0, (n or 1) - 1) * math.ceil((size or 0) / 2)
 end
--- (sp-coop-fixes) wave 1 is the arena's starter and RL_WAVE1_SIZE - 1 seeded adds. RL_ARENA_MAX: a wave with its extras
--- never holds more bodies than this (4 players on a 7-enemy wave would bring 12 extras).
-RL_WAVE1_SIZE, RL_ARENA_MAX, RL_EXTRAS_WAIT_TRIES = 3, 12, 10
+-- (sp-coop-fixes) wave 1 is the arena's starter and RL_WAVE1_SIZE - 1 seeded adds. RL_ARENA_MAX: a performance safety
+-- net only. SP's largest roster wave is 7 enemies (tier 6, data 1025s), the wave floor tops up to 4: 4 players bring 7 + 12 =
+-- 19. The cap cuts the extras rule only on a counted size of 9 or more.
+RL_WAVE1_SIZE, RL_ARENA_MAX, RL_EXTRAS_WAIT_TRIES = 3, 20, 10
 -- the size the extras are computed on: wave 1 is RL_WAVE1_SIZE in both games. Later waves: the host's own count; a linked
 -- guest takes the host's number for that wave from his line (partner.xw / xs), nil while it has not come. own: the guest
 -- waited RL_EXTRAS_WAIT_TRIES times, she uses her own count. rlWaveCarryN: wave 1's survivors that joined wave 2.
