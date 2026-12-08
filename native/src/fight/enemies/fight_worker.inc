@@ -563,8 +563,6 @@ bool fight_pass(uint64_t now_ms, bool linked, bool hosting, int marker, const st
     next_photo = now_ms + fight::kGateMs, photo = pinned && !blocked && fight::photo_mode(base, rpm);
     paused = pinned && !blocked && fight::world_paused(base, rpm);
   }
-  // Any member past the handshake as peer() (glue/tick/worker.inc) had them at the last pass, however many.
-  fight_worker.lobby(peer_slots != 0);
   fight_worker.pass(now_ms, linked, hosting, lua.world, lines, [marker] { return fight_gate(marker); }, io, photo,
                     mate, paused, partner, qte_ended, together);
   // Spectate's pair: the shared fight asked on with her linked and not stopped for the run (turned off or stopped, she
@@ -572,7 +570,7 @@ bool fight_pass(uint64_t now_ms, bool linked, bool hosting, int marker, const st
   spectate_pass(linked && fight_worker.mode() == Fight::on && !fight_engine.latched(), fight_worker.both());
   filter_pass();
   pilot_pass(now_ms, linked, lines, send);
-  return fight_engine.playing();
+  return fight_engine.on();
 }
 
 std::vector<sbo::boss_rows::Owner> fight_qte_owners() { return fight_worker.qte_owners(); }

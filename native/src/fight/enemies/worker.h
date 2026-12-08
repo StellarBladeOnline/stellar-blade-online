@@ -160,9 +160,6 @@ public:
 class Worker {
 public:
   Worker(Engine &e, Mail &mail) : e_(e), mail_(mail) {}
-  // Before each pass: any lobby member is linked past the handshake, any number of them, in any area. pass's linked is
-  // the pair alone (Link::partner()); a third or fourth player and a solo area count here, for the slow-motion stop.
-  void lobby(bool any) { lobby_ = any; }
 
   // A sbo fight request (link/protocol.h's parse_request): on, probe, record and replay with no charIds share every
   // Monster that auto_out() keeps. The line for the log; she hears what changed at once.
@@ -190,12 +187,6 @@ public:
     now_ = now_ms, linked_ = linked, hosting_ = hosting, world_ = world, photo_ = photo;
     spec_ = mail_.spectate;
     e_.pvp_peer(partner);
-    e_.no_slow(linked || lobby_); // Slow motion stays solo-only: off in every mode while any friend is linked.
-    // With no session the stats line is quiet: a line each kQuietMs at most when a stop was counted since the last.
-    if (!running_ && e_.slow_stopped() != slow_logged_ && now_ms >= slow_log_ms_) {
-      slow_logged_ = e_.slow_stopped(), slow_log_ms_ = now_ms + kQuietMs;
-      io.trace("slow motion: " + std::to_string(slow_logged_) + " global ones stopped so far (a friend linked)");
-    }
     if (!linked)
       her_ = "?", her_said_ = 0, her_spec_ = kNoMember;
     last_ = mail_.take(
@@ -557,6 +548,7 @@ private:
   template <class Io> std::string start(Io &io) {
     const bool host = mode_ == Fight::on ? hosting_ : mode_ == Fight::record;
     mail_.clear();
+    e_.no_slow(mode_ == Fight::on); // SB's world slow motion stopped only while the enemies are shared.
     e_.set(true, host, mode_ == Fight::probe, mode_ == Fight::pvp);
     own_session();
     qte_owners_.clear();
@@ -893,8 +885,6 @@ private:
   Fight mode_ = Fight::none, ran_ = Fight::none; // What was asked, and the mode of the running session.
   bool running_ = false, side_ = false, latch_said_ = false; // side_: hosting, as started.
   bool linked_ = false, hosting_ = false, world_ = false;    // As of the last pass.
-  uint64_t slow_logged_ = 0, slow_log_ms_ = 0;                // The slow-motion line with no session: count, next due.
-  bool lobby_ = false; // Any lobby member linked past the handshake (lobby()), the pair or not.
   bool photo_ = false;                                       // Our player in photo mode, as of the last pass.
   bool paused_ = false;                                      // The world paused, as of the last pass.
   uint64_t turns_ = 0, turns_ms_ = 0;                        // The job's turns as last read, and when they moved.

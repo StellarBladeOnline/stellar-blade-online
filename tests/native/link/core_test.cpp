@@ -1429,7 +1429,7 @@ int main() {
     t.tick(t.b, 1);
     t.tick(t.a, 1);
     pass(a);
-    assert(b.io.said.back() == "shared fight paused: photo mode" && !b.engine->playing() && a.engine->playing());
+    assert(b.io.said.back() == "shared fight paused: photo mode" && !b.engine->on() && a.engine->on());
     assert(a.io.said.back() == "fight: her shared fight off: photo mode");
     assert(taken(a) == std::vector<std::string>{fight_tag() + " off ?"}); // The job's off: the reason stays in the log.
     a.mail->send(line(hp));
@@ -1457,7 +1457,7 @@ int main() {
     sends = F.sent.size();
     pass(a);
     t.tick(t.a, 1);
-    assert(fight_sent(sends).empty() && !a.engine->playing() && !b.engine->playing());
+    assert(fight_sent(sends).empty() && !a.engine->on() && !b.engine->on());
   }
 
   // Channel 2 at a session's edges, one Link: her first line, in the pass whose accept links us, is kept; a guest who
