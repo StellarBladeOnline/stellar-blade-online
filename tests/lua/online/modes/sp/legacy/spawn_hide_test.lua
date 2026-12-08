@@ -111,6 +111,9 @@ do
     now=now+H.TIMEOUT_S+0.1
     env.rlHideTick()
     assert(not env.rlHideHas(inpool) and inpool.hidden==true,'a body back in the game\'s pool is dropped, not shown')
+    local dropped=false
+    for _,l in ipairs(logs) do if l:find('SPAWN HIDE',1,true) and l:find('dropped as pooled',1,true) then dropped=true end end
+    assert(dropped,'the pooled drop is logged, so a game test can find a live body it left hidden')
     assert(live.hidden==false and not env.rlHideHas(live),'a live body with the pool flag is shown after the timeout')
     env.rlHid=fake
 end

@@ -3714,6 +3714,8 @@ end
 -- a held body back in the game's pool: its pool flag (bCharacterHiddenInGame) set and no live AI controller (the game
 -- hands a pooled body out again with a new controller). Read here, not through rlHid: rlHid reads every body the spawn
 -- hide holds as out of the pool. The flag alone does not do: a held body can carry it while it lives (game test 12-08).
+-- shortcut: "no controller" is SP's own reading (rlIsDeadish, the boss gate), not read in Ghidra or seen at this
+-- timeout in game. A live body with the flag and no controller yet is dropped hidden. Check each drop's log line in game.
 function rlHidePooled(c)
     local okF, f = pcall(function() return c.bCharacterHiddenInGame end)
     if not (okF and f == true) then return false end
@@ -3741,6 +3743,8 @@ function rlHideTick()
         elseif now - e.t > (e.hold and H.HOLD_S or H.TIMEOUT_S) then
             if rlHidePooled(c) then
                 H.reg[a] = nil; H.n = H.n - 1
+                log(string.format("SPAWN HIDE: %s dropped as pooled, not shown, %.1f s after %s (pool flag set, no AI controller)",
+                    className(c) or "?", now - e.t, e.why or "?"))
             else
                 rlHideReveal(c, "timeout")
                 log(string.format("SPAWN HIDE: %s shown where it stands, %s %.1f s after %s (%s)", className(c) or "?",
