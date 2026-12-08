@@ -155,7 +155,7 @@ return {
         ['online.staff']='스태프 도구',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='월드 티어',['world.raids']='레이드 보스',
         ['fight.scaling']='적 강화',
-        ['online.entry']='온라인 입구'},
+        ['online.entry']='온라인 입구',['online.presence']='Presence'},
     fight={on='적 공유 켜짐: 적 %d마리 연결.',one='적 공유 켜짐: 적 1마리 연결.',
         scale='적 생명력 %d%%, 균형 %d%%(호스트 설정).',
         off='적 공유 꺼짐. 이유는 sbo-link.log 참고.',

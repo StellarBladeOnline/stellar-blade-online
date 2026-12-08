@@ -170,7 +170,7 @@ return {
         ['online.mmo']='Monde partagé',['online.staff']='Outils d\'équipe',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Paliers du monde',['world.raids']='Boss de raid',
         ['fight.scaling']='Renforcement des ennemis',
-        ['online.entry']='Entrée en ligne'},
+        ['online.entry']='Entrée en ligne',['online.presence']='Presence'},
     fight={on='Ennemis partagés actifs : %d ennemis liés.',one='Ennemis partagés actifs : 1 ennemi lié.',
         scale="PV des ennemis %d %%, équilibre %d %% (réglage de l'hôte).",
         off='Ennemis partagés coupés. sbo-link.log dit pourquoi.',

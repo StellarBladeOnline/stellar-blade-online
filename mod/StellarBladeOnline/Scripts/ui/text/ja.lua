@@ -158,7 +158,7 @@ return {
         ['online.staff']='スタッフツール',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='ワールドティア',['world.raids']='レイドボス',
         ['fight.scaling']='敵の強化',
-        ['online.entry']='オンラインの入口'},
+        ['online.entry']='オンラインの入口',['online.presence']='Presence'},
     fight={on='敵の共有：オン。%d体の敵をリンク中。',one='敵の共有：オン。1体の敵をリンク中。',
         scale='敵のHP%d%%、バランス%d%%（ホストの設定）。',
         off='敵の共有：オフ。理由はsbo-link.logにあります。',

@@ -168,7 +168,7 @@ return {
         ['online.staff']='Инструменты команды',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Уровни мира',['world.raids']='Рейдовые боссы',
         ['fight.scaling']='Усиление врагов',
-        ['online.entry']='Вход в онлайн'},
+        ['online.entry']='Вход в онлайн',['online.presence']='Presence'},
     fight={on='Общие враги включены. Связано врагов: %d.',one='Общие враги включены. Связан 1 враг.',
         scale='ОЗ врагов %d%%, устойчивость %d%% (настройка хоста).',
         off='Общие враги выключены. Причина в sbo-link.log.',

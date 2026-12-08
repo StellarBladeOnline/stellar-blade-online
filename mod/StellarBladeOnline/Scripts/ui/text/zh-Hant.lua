@@ -148,7 +148,7 @@ return {
         ['online.staff']='工作人員工具',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='世界層級',['world.raids']='團隊首領',
         ['fight.scaling']='敵人強化',
-        ['online.entry']='線上入口'},
+        ['online.entry']='線上入口',['online.presence']='Presence'},
     fight={on='共享敵人已開啟：已連結%d個敵人。',one='共享敵人已開啟：已連結1個敵人。',
         scale='敵人生命值%d%%，平衡%d%%（主機設定）。',
         off='共享敵人已關閉。原因請見sbo-link.log。',

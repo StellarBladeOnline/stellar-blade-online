@@ -171,7 +171,7 @@ return {
         ['online.mmo']='Mondo condiviso',['online.staff']='Strumenti dello staff',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Livelli del mondo',['world.raids']='Boss dei raid',
         ['fight.scaling']='Potenziamento dei nemici',
-        ['online.entry']='Accesso online'},
+        ['online.entry']='Accesso online',['online.presence']='Presence'},
     fight={on='Nemici condivisi attivi: %d nemici collegati.',one='Nemici condivisi attivi: 1 nemico collegato.',
         scale="PS dei nemici %d %%, equilibrio %d %% (impostazione dell'host).",
         off='Nemici condivisi disattivati. Il motivo è in sbo-link.log.',

@@ -160,7 +160,7 @@ return {
         ['online.auth']='تسجيل الدخول إلى SBO',['online.mmo']='العالم المشترك',['online.staff']='أدوات الفريق',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='مستويات العالم',['world.raids']='زعماء الغارات',
         ['fight.scaling']='تقوية الأعداء',
-        ['online.entry']='مدخل اللعب عبر الإنترنت'},
+        ['online.entry']='مدخل اللعب عبر الإنترنت',['online.presence']='Presence'},
     fight={on='مشاركة الأعداء مفعّلة: تم ربط %d من الأعداء.',one='مشاركة الأعداء مفعّلة: تم ربط عدو واحد.',
         scale='نقاط صحة الأعداء %d%%، والتوازن %d%% (إعداد المضيف).',
         off='توقفت مشاركة الأعداء. يذكر sbo-link.log السبب.',

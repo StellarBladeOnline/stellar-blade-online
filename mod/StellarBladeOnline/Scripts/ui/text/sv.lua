@@ -164,7 +164,7 @@ return {
         ['online.auth']='SBO-inloggning',['online.mmo']='Delad värld',['online.staff']='Teamverktyg',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Världsnivåer',['world.raids']='Raid-bossar',
         ['fight.scaling']='Fiendeskalning',
-        ['online.entry']='Onlineingång'},
+        ['online.entry']='Onlineingång',['online.presence']='Presence'},
     fight={on='Delade fiender på: %d fiender länkade.',one='Delade fiender på: 1 fiende länkad.',
         scale='Fiendernas hälsa %d %%, balans %d %% (värdens inställning).',
         off='Delade fiender av. sbo-link.log säger varför.',
