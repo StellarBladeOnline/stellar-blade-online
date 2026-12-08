@@ -6,12 +6,12 @@ a Public Coop session, the Public tab of Find a session, a Public match lobby an
 only, Invitation and Private Coop sessions, the Friends tab's search or a Private match (one that only a join code
 opens).
 
-No game has signed in yet: the in-game test waits for the server to go online.
-
-Only the owner's local test build signs in (`tools/install.py --auth-local`, see
-[Building](../dev/building.md)). Every other build, releases included, keeps public play as it was before the sign-in:
-it never contacts the server, sends no SBO peer proof and asks none. The status then reads `auth=off 0 0 0`. The
-switch is `kSignIn` in `native/src/link/protocol.h`, set by the CMake option `SBO_AUTH_LOCAL`.
+Every build signs in, releases included. The owner's local test build (`tools/install.py --auth-local`, see
+[Building](../dev/building.md)) only changes where the sign-in goes: `http://127.0.0.1:8787` in place of
+`auth.stellarbladeonline.com` (`kEndpoint` in `native/src/online/auth/login.h`, picked by the CMake option
+`SBO_AUTH_LOCAL`). The switch is `kSignIn` in `native/src/link/protocol.h`, `true` in every build. Set to `false`, it
+brings back public play as it was before the sign-in: no contact with the server, no SBO peer proof sent or asked, the
+status `auth=off 0 0 0`.
 
 ## When the mod signs in
 
@@ -95,10 +95,10 @@ hash states of the clean files: the server's grants and its checks of the shared
 ## Version gate
 
 With a release manifest held, the server refuses an older mod with 403 `update_required` and the version to install.
-The mod drops its proof and token and shows `SBO <version> is out. Update SBO to play Online. Solo and Coop stay
-open.` A file check refusal is 403 `integrity` with the parts that differ and the newest build the server knows. The
-mod shows `SBO's files differ from version <version>. Reinstall SBO to play Online. Solo and Coop stay open.` Both
-retry like a server that does not answer.
+The mod drops its proof and token and shows `SBO <version> is out. Update SBO to play Online. Friends only and
+Invitation sessions still work.` A file check refusal is 403 `integrity` with the parts that differ and the newest build
+the server knows. The mod shows `SBO's files differ from version <version>. Reinstall SBO to play Online. Friends only
+and Invitation sessions still work.` Both retry like a server that does not answer.
 
 ## What the mod keeps
 
@@ -196,8 +196,8 @@ Every language table in `mod/StellarBladeOnline/Scripts/ui/text/` has these noti
 | The proof ended while the next sign-in waits | `Your SBO sign-in expired: public play stays closed until the server answers. Friends only and Invitation sessions still work.` |
 | You left a host whose proof failed | `Could not join: that public session's host has no valid SBO sign-in.` |
 | As host, you refused a joiner whose proof failed | `A player without a valid SBO sign-in was refused.` |
-| The server refused SBO's files | `SBO's files differ from version <version>. Reinstall SBO to play Online. Solo and Coop stay open.` |
-| The server's version gate refused this SBO | `SBO <version> is out. Update SBO to play Online. Solo and Coop stay open.` |
+| The server refused SBO's files | `SBO's files differ from version <version>. Reinstall SBO to play Online. Friends only and Invitation sessions still work.` |
+| The server's version gate refused this SBO | `SBO <version> is out. Update SBO to play Online. Friends only and Invitation sessions still work.` |
 
 The signing notice shows only when no outcome has shown since the state was last `off`, so renewals and retries show
 none. Each outcome shows when it differs from the last one shown. A public request refused while the account is

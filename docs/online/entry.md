@@ -4,8 +4,8 @@ The module `online.entry` puts an Online entry on SB's title menu. Choosing it o
 the SBO server, the account ID, the three character slots, then the load into SBO Xion. The entry also logs what
 reaches it, for the game test of the title menu.
 
-It needs the Steam link and the native part. The flow needs the SBO sign-in, which only the owner's local test build
-has (`tools/install.py --auth-local`). `sbo off` collapses the entry again.
+It needs the Steam link and the native part. The flow needs the SBO sign-in, which every build has (see
+[SBO sign-in](auth.md)). `sbo off` collapses the entry again.
 
 ## What it does on the title menu
 

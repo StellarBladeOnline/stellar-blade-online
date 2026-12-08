@@ -3,8 +3,9 @@
 The SBO staff (admins, senior moderators, moderators and junior moderators) act on players of the shared world from
 the game. Every action goes through
 sbo-api's staff routes (SBO-Server `docs/api.md`, "Staff routes"). The server checks her staff row and her role at each
-request and writes each action into the moderation log with `"via":"game"`. In this build the tools run in the owner's
-local test build only (`tools/install.py --auth-local`), against her own `sbo-api` on 127.0.0.1:8787.
+request and writes each action into the moderation log with `"via":"game"`. The tools run in every build, against the
+sign-in's server: `auth.stellarbladeonline.com` in a release, her own `sbo-api` on 127.0.0.1:8787 in the owner's local
+test build (`tools/install.py --auth-local`).
 
 Cases, appeals, the export and the erasure of a player's data and the staff list stay on the server console.
 

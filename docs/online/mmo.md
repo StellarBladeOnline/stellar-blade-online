@@ -1,8 +1,9 @@
 # SBO shared world
 
-The shared world puts players of one map in channels on the SBO server's relay, `sbo-world`. In this build it runs in
-the owner's local test build only (`tools/install.py --auth-local`, see [SBO sign-in](auth.md)). It talks to her own
-`sbo-api` on 127.0.0.1:8787. Other players of her channel fill the realm's body slots (see Realm bodies).
+The shared world puts players of one map in channels on the SBO server's relay, `sbo-world`. It needs the SBO sign-in,
+which every build has (see [SBO sign-in](auth.md)). A release talks to `auth.stellarbladeonline.com`. The owner's local
+test build (`tools/install.py --auth-local`) talks to her own `sbo-api` on 127.0.0.1:8787. Other players of her channel
+fill the realm's body slots (see Realm bodies).
 
 The server side is SBO-Server's `docs/relay.md` (realm wire revision 5) with `docs/api.md` for SBO names. The mod's
 code is written from those pages.

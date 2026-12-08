@@ -173,11 +173,12 @@ game test and MotherSphere's yes.
 
 ### Local sign-in test build
 
-The SBO sign-in of a release talks TLS to `auth.stellarbladeonline.com` on port 443 (see
-[SBO sign-in](../online/auth.md)). No setting, file, environment variable or console command changes that at run time.
-To test the sign-in against the SBO server running on the builder's own PC, the CMake option `SBO_AUTH_LOCAL` (off by
-default) builds a DLL whose sign-in goes to `http://127.0.0.1:8787`, the port `sbo-api` listens on. Both endpoints are
-in `kEndpoint` in `native/src/online/auth/login.h`; `native/src/glue/auth.h` reads nothing else.
+Every build signs in (`kSignIn` in `native/src/link/protocol.h`). The SBO sign-in of a release talks TLS to
+`auth.stellarbladeonline.com` on port 443 (see [SBO sign-in](../online/auth.md)). No setting, file, environment
+variable or console command changes that at run time. To test the sign-in against the SBO server running on the
+builder's own PC, the CMake option `SBO_AUTH_LOCAL` (off by default) builds a DLL whose sign-in goes to
+`http://127.0.0.1:8787`, the port `sbo-api` listens on. Both endpoints are in `kEndpoint` in
+`native/src/online/auth/login.h`; `native/src/glue/auth.h` reads nothing else.
 
 ```
 python3 tools/install.py --auth-local --dry-run
