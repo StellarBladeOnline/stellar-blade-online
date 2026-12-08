@@ -11,6 +11,7 @@ local Contract=require('online.modes.sp.economy.contract')
 local T=require('ui.text').en
 
 local R,Q,S='S\\sbo-result.txt','F\\sbo-sp-request.txt','F\\sbo-sp-online.txt'
+local NULL=setmetatable({},{__tostring=function() return 'null' end}) -- entry_api's null (online/entry/api.lua's).
 local OUT='F\\sbo-sp-online-7656.txt'
 local TIERS={{tier=1,open=true,stage='BC_RL_D1',name='One'},{tier=2,open=true,stage='BC_RL_D2',name='Two'}}
 local CAT={items={{id='d1_c1',tier=1,kind='colour',name='Colour 1',owned=true,needs={}},
@@ -28,7 +29,7 @@ local function fake()
         end,
         busy=function() return f.pending~=nil end,
         ready=function() return f.ready end,
-        character=function() return f.char end}
+        character=function() return f.char end,null=NULL}
     f.answer=function(status,v)
         local p=assert(f.pending,'no call waits')
         f.pending=nil
@@ -103,7 +104,7 @@ f.now=2 f.e.tick()
 assert(f.files[OUT]=='sp-3 pending solo clear 20 1 1 1\n',f.files[OUT])
 local c=f.calls[2]
 assert(c.verb=='POST' and c.path=='/v1/me/sp/runs/sp-3/result',c.path)
-assert(c.body.ended=='clear' and c.body.waves==20 and c.body.subboss==1 and c.body.final==1 and c.body.joined==1)
+assert(c.body.ended=='clear' and c.body.waves==20 and c.body.subboss==true and c.body.final==true and c.body.joined==1)
 f.answer(200,{verdict='ok',paid=40,seeds=80,unlocked={2}})
 assert(f.files[OUT]=='sp-3 done solo clear 20 1 1 1\n',f.files[OUT])
 assert(f.told[1]==T.spseeds.paid:format(40,80),tostring(f.told[1]))
@@ -157,9 +158,9 @@ c=f.calls[#f.calls]
 assert(c.path=='/v1/me/sp/runs' and c.body.character=='c1' and c.body.tier==2 and c.body.guest=='76561')
 f.answer(201,{run='sp-14',tier=2,expires_at=7200})
 assert(got.run=='sp-14' and got.open==true)
--- solo: no guest key
+-- solo: guest null (the server takes exactly character, guest and tier)
 f.e.ask(1,'solo',nil,nil,function(run) got={run=run} end)
-assert(f.calls[#f.calls].body.guest==nil)
+assert(f.calls[#f.calls].body.guest==NULL)
 f.answer(201,{run='sp-15',tier=1})
 -- guest: the join of the host's run; open is the server's
 f.e.ask(2,'guest','sp-14',nil,function(run,o2) got={run=run,open=o2} end)

@@ -6,9 +6,10 @@
 -- amount: it asks a run id, posts SP's result and asks a purchase. The calls go through online.entry's API client
 -- (its entry_api export, one call at a time; SBO-Server docs/api.md, "Survival Protocol"):
 --   GET /v1/me/sp                      {seeds, tiers:[{tier,open,clears,subwins,best}], owned:[id], open_run|null}
---   POST /v1/me/sp/runs                {character, tier[, guest]} -> 201 {run, tier, expires_at}
+--   POST /v1/me/sp/runs                {character, tier, guest: SteamID or null} -> 201 {run, tier, expires_at}
 --   POST /v1/me/sp/runs/<run>/join     {character} -> {run, tier, open}
---   POST /v1/me/sp/runs/<run>/result   {ended, waves, subboss, final, joined} -> {verdict, paid, seeds, unlocked}
+--   POST /v1/me/sp/runs/<run>/result   {ended, waves, subboss, final (booleans), joined} -> {verdict, paid, held,
+--                                      seeds, unlocked}
 --   POST /v1/me/sp/buy                 {item, idem} -> {seeds, owned}
 -- SP's result goes to the outbox sbo-sp-online-<steamid>.txt in the mod folder first (pending), then to the server
 -- (done once it answers, refused on a 4xx that a retry cannot change). A pending line goes again every POST s. The
@@ -30,14 +31,15 @@ local NO_CHAR='the played character is not known in this Lua load: quit to the t
 -- The server's refusal words of the start and join routes, as the log says them.
 local REFUSED={run_open='an earlier Online run of this account is still open',locked='this tier is locked',
     not_together='the guest is not in your region and channel',rate_limited='one start a minute',banned='banned',
-    character='no such character',closed='Survival Protocol is closed on the SBO server',
+    character_unknown='no such character',character_deleted='the character was deleted',
+    closed='Survival Protocol is closed on the SBO server',
     bad_request='the server did not take the request',no_run='the host\'s run is not open',
     not_listed='the host started the run before you were linked',late='the host\'s run started too long ago'}
 
 local function word(v) return type(v)=='table' and type(v.error)=='string' and v.error or nil end
 local function int(v) return math.tointeger(v) end
 
--- o: api() online.entry's entry_api ({call, busy, ready, character}) or nil while that module is off; local_ the
+-- o: api() online.entry's entry_api ({call, busy, ready, character, null}) or nil while that module is off; local_ the
 -- local economy (economy/economy.lua's: catalogue, tiers, installed, requested, ended, unrequest); files (core/link.lua's
 -- read, write, remove, rename); folder (the mod's) and sp_folder (SP's); status() the native status text; trip() true
 -- while an SP trip is on; tell(build) a notice; log(m); clock() in seconds; now() os.time by default.
@@ -174,7 +176,7 @@ function Online.new(o)
         local t=o.clock()
         for _,e in ipairs(out_read(id)) do
             if e.state=='pending' and t>=(due[e.run] or 0) then
-                local body={ended=e.ended,waves=e.waves,subboss=e.subboss and 1 or 0,final=e.final and 1 or 0,joined=e.joined}
+                local body={ended=e.ended,waves=e.waves,subboss=e.subboss,final=e.final,joined=e.joined}
                 local ok=call('POST','/v1/me/sp/runs/'..e.run..'/result',body,function(status,v)
                     if status==200 and type(v)=='table' then
                         local list=out_read(id)
@@ -259,7 +261,7 @@ function Online.new(o)
         if not a then return false,NO_ENTRY,false end
         local char=a.character()
         if not char then return false,NO_CHAR,false end -- shortcut: no character after a Lua reload; keep it on disk if reloads in Online become common.
-        local url,body='/v1/me/sp/runs',{character=char,tier=tier,guest=guest}
+        local url,body='/v1/me/sp/runs',{character=char,tier=tier,guest=guest or a.null}
         if role=='guest' then url,body='/v1/me/sp/runs/'..tostring(party)..'/join',{character=char} end
         local ok,why=call('POST',url,body,function(status,v)
             local run=type(v)=='table' and type(v.run)=='string' and v.run:match('^sp%-%d+$') and v.run or nil
