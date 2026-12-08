@@ -21,7 +21,8 @@
 -- guest's SBO then starts its own run with role guest (run/run.lua, which leaves the tier's lock to SP). A spstart line
 -- or an SP line that speaks as host (h first) is taken only from the host of the Coop session (link.host()): any
 -- other member's is refused and logged once.
--- Mode lines do not pass in a match lobby: the run is played in a normal SBO session we host (sbo host or sbo sp host).
+-- Mode lines do not pass in a match lobby: the run is played in a normal SBO session we host (sbo host). SP hosts,
+-- joins, invites and leaves nothing: a Coop session is SBO's own and SP runs inside it.
 -- Without SP installed (o.installed() false) neither file is opened or written: the relay stays dormant.
 -- Game calls are passed in (link, files, run), so tests run with plain Lua.
 local C={}
@@ -33,10 +34,6 @@ C.MAX=400 -- Bytes of one line at most: the link's message holds 512 with its ow
 C.IN='sbo-sp-link-in.txt'
 C.OUT='sbo-link-out.txt'
 C.WAVE='sbo-wave.txt'
-
--- Console host words. Each maps to the who word the native host request takes.
-local HOST_WHO={host='friends',['host friends']='friends',['host public']='public',
-    ['host invitation']='invitation',['host closed']='closed'}
 
 -- A link file's numbered lines: {top=the highest seq, lines={{seq,text}} in seq order}. Other lines are skipped.
 function C.parse(text)
@@ -75,9 +72,8 @@ function C.fromLink(link)
 end
 
 -- o: link (core/link.lua's, or a fake), files (core/link.lua's read, write, remove, rename), folder (the mod's) and
--- sp_folder (SP's), run (run/run.lua's: start, state), off() true after sbo off, settings (main.lua's, optional),
--- log(m), tell(build) (optional: an on-screen line, main/base.lua's M.tell), after() (optional: called at the end of
--- each pass), after_off() (optional: called in the passes after sbo off), installed() (optional: true while SP is
+-- sp_folder (SP's), run (run/run.lua's: start, state), off() true after sbo off, log(m), tell(build) (optional: an
+-- on-screen line, main/base.lua's M.tell), after() (optional: called at the end of each pass), after_off() (optional: called in the passes after sbo off), installed() (optional: true while SP is
 -- installed; the relay's files wait for it).
 function C.new(o)
     local link,files,log=o.link,o.files,o.log or function() end
@@ -246,29 +242,6 @@ function C.new(o)
                 s.friend and (' with '..s.friend) or ''))
         end
         return s
-    end
-    -- 'host' alone means friends. The host line is the normal SBO host's (online/session/commands.lua): it ends in the
-    -- max_players setting (4 when missing). friends_ask=on adds ask on public and invitation, as sbo host does. True
-    -- and the line sent, or false and why.
-    function self.request(word)
-        self.poll()
-        if not link then return false,'Survival Protocol needs the Steam link' end
-        if self.status.steam~='ready' and word~='loopback on' and word~='loopback off' then
-            return false,'Steam is not ready yet'
-        end
-        local who=HOST_WHO[word]
-        if who then
-            word='host '..who
-            local ask=o.settings and o.settings.friends_ask and (who=='public' or who=='invitation')
-            if ask then word=word..' ask' end
-            word=word..' '..(o.settings and o.settings.max_players or 4)
-        elseif word=='find' then word='list public'
-        elseif word=='loopback on' then word='loopback'
-        elseif word=='loopback off' then word='leave' end
-        local ok,why=link.request(word)
-        if ok==false then return false,why or 'link refused' end
-        log('SP request '..word)
-        return true,word
     end
     -- sbo sp start <tier>: solo with no Coop session, the host's run in any SBO session we host that is not a match
     -- lobby (its mode lines do not pass). A guest's run starts from the host's.
