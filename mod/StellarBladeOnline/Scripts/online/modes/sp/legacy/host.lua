@@ -28,12 +28,13 @@ end}
 -- (3 crashes in UE4SS on 2026-12-06 with RoguelikeMode : 0, two with the loader thread inside UE4SS's Lua). Instead,
 -- frame() lists each class's actors on the game thread while SP's run is on. It hands SP each one it has not seen.
 -- class: the actor class listed (subclasses included), name: its short name, field: the property of that actor that is
--- the object SP asked for (a LevelSequenceActor's SequencePlayer, a LevelSequencePlayer).
+-- the object SP asked for (a LevelSequenceActor's SequencePlayer, a LevelSequencePlayer). idle: listed every
+-- Host.IDLE_POLL_S outside SP's spawn window (see poll()), every Host.POLL_S inside it.
 Host.POLLED={
     ['/Script/SB.SBCharacter']={class='/Script/SB.SBCharacter',name='SBCharacter'},
-    ['/Script/AIModule.AIController']={class='/Script/AIModule.AIController',name='AIController'},
+    ['/Script/AIModule.AIController']={class='/Script/AIModule.AIController',name='AIController',idle=true},
     ['/Script/MovieScene.MovieSceneSequencePlayer']={class='/Script/LevelSequence.LevelSequenceActor',
-        name='LevelSequenceActor',field='SequencePlayer'},
+        name='LevelSequenceActor',field='SequencePlayer',idle=true},
 }
 -- SP's key binds. Inside SBO none is handed to UE4SS: UE4SS 3.x calls a key bind's callback on its own thread, so Lua
 -- ran there in SBO's state while the game thread ran SBO's (two threads in one Lua state crashed UE4SS, 11-17; SP binds
@@ -82,6 +83,13 @@ Host.WALK_S=1
 -- ms. shortcut: SP sees a new actor up to POLL_S later than UE4SS's NotifyOnNewObject would call it; lower POLL_S if a
 -- spawn shows the delay.
 Host.POLL_S=0.1
+-- AIController and LevelSequenceActor are listed every IDLE_POLL_S seconds, except for SPAWN_WINDOW_S seconds after SP
+-- last asked the game for enemies (main.lua's rlSpawnAskedAt), when they are listed every POLL_S. New controllers come
+-- in numbers only at a map load (listed at once) and a few a wave, after a spawn ask. shortcut: a pooled body handed
+-- out again more than SPAWN_WINDOW_S after the ask is hidden up to IDLE_POLL_S late. An intro cutscene outside the
+-- window is sped up up to IDLE_POLL_S late. Widen SPAWN_WINDOW_S if the AICTRL lines show controllers after it.
+Host.IDLE_POLL_S=1
+Host.SPAWN_WINDOW_S=3
 -- SP's bound keys are read at most once in this many seconds (30 a second): SP binds about 30 keys, each one a UE4SS
 -- call, 1.8 s of key reads in wave 1 of the 07:20 run when they were read every frame. A key press lasts 50 ms or more.
 -- shortcut: a tap shorter than KEY_S can be missed; lower KEY_S if a player reports one.
@@ -352,7 +360,7 @@ function Host.start(o)
         local load=env.rlLoadCount
         if env.rlRunActive~=true then
             idle_load=load
-            for _,w in ipairs(watched) do w.seen,w.walk_at,w.due=nil,nil,nil end
+            for _,w in ipairs(watched) do w.seen,w.walk_at,w.due,w.at=nil,nil,nil,nil end
             return
         end
         -- The GC mode is read once: in Lua 5.4 collectgarbage('incremental') gives the mode it replaced and changes no
@@ -363,57 +371,68 @@ function Host.start(o)
             o.log('legacy: Lua GC mode '..Host.gc_mode)
         end
         local clock=os.clock()
+        local asked=env.rlSpawnAskedAt
+        local window=type(asked)=='number' and clock-asked<Host.SPAWN_WINDOW_S
         for i,w in ipairs(watched) do
             local fresh=w.seen==nil or w.load~=load
             if fresh or not (w.walk_at and clock<w.walk_at+Host.WALK_S or w.due and clock<w.due) then
                 local t0=os.clock()
                 -- Each class keeps its own phase: after a long frame the classes stay spread, not all due at once.
+                -- tick: the time on that phase this turn stands for.
+                local tick=t0
                 if fresh or not w.due then
                     w.due=t0+Host.POLL_S*i/#watched
                 else
+                    tick=w.due
                     repeat w.due=w.due+Host.POLL_S until w.due>t0 or Host.POLL_S<=0
                 end
-                local h0=collectgarbage('count')
-                -- engine: the seconds of the engine's own list call when actors_of gives it (core/unreal.lua's).
-                local ok,list,route,engine=pcall(actors_of,w.spec.class,w.spec.name)
-                w.walk_at=ok and route=='walk' and t0 or nil
-                if not ok then
-                    if unlisted_said~=load then unlisted_said=load o.log('legacy: '..w.spec.name..' unlisted: '..tostring(list)) end
-                end
-                local t1=os.clock()
-                if ok and list then
-                    local all=w.seen==nil and load~=idle_load or w.seen~=nil and w.load~=load
-                    local quiet=w.seen==nil and not all
-                    -- Two tables kept per watch, swapped each list: no new table a frame. Names are all read after a
-                    -- map load (addresses are used again) and for a walk's list (a second or more since the last).
-                    local now=w.spare or {}
-                    for k in pairs(now) do now[k]=nil end
-                    local prev=not all and route~='walk' and w.seen or nil
-                    for _,a in ipairs(list) do
-                        local obj=a
-                        if w.spec.field then obj=field_of(a,w.spec.field) end
-                        if obj~=nil then
-                            local k,n=key_of(obj,prev)
-                            now[k]=n
-                            if not quiet and (all or w.seen[k]~=n) then
-                                local fine,e=pcall(w.cb,obj)
-                                if not fine then o.log('legacy: SP\'s new '..w.spec.name..' callback: '..tostring(e)) end
+                -- An idle class outside the spawn window skips its turns until IDLE_POLL_S passed since its last list,
+                -- on its own phase (half a turn of slack for the float sums).
+                if fresh or window or not w.spec.idle or not w.at or tick>=w.at+Host.IDLE_POLL_S-Host.POLL_S/2 then
+                    w.at=tick
+                    local h0=collectgarbage('count')
+                    -- engine: the seconds of the engine's own list call when actors_of gives it (core/unreal.lua's).
+                    local ok,list,route,engine=pcall(actors_of,w.spec.class,w.spec.name)
+                    w.walk_at=ok and route=='walk' and t0 or nil
+                    if not ok then
+                        if unlisted_said~=load then unlisted_said=load o.log('legacy: '..w.spec.name..' unlisted: '..tostring(list)) end
+                    end
+                    local t1=os.clock()
+                    if ok and list then
+                        local all=w.seen==nil and load~=idle_load or w.seen~=nil and w.load~=load
+                        local quiet=w.seen==nil and not all
+                        -- Two tables kept per watch, swapped each list: no new table a frame. Names are all read after
+                        -- a map load (addresses are used again) and for a walk's list (a second or more since the
+                        -- last).
+                        local now=w.spare or {}
+                        for k in pairs(now) do now[k]=nil end
+                        local prev=not all and route~='walk' and w.seen or nil
+                        for _,a in ipairs(list) do
+                            local obj=a
+                            if w.spec.field then obj=field_of(a,w.spec.field) end
+                            if obj~=nil then
+                                local k,n=key_of(obj,prev)
+                                now[k]=n
+                                if not quiet and (all or w.seen[k]~=n) then
+                                    local fine,e=pcall(w.cb,obj)
+                                    if not fine then o.log('legacy: SP\'s new '..w.spec.name..' callback: '..tostring(e)) end
+                                end
                             end
                         end
+                        w.spare,w.seen,w.load=w.seen,now,load
                     end
-                    w.spare,w.seen,w.load=w.seen,now,load
-                end
-                local t2=os.clock()
-                -- The heap before and after and the list split into the engine call and the Lua around it: a pause with
-                -- neither part slow and the heap dropped is a GC step.
-                if (t2-t0)*1000>SLOW_MS and not (w.slow_at and t2-w.slow_at<Host.SLOW_GAP_S) then
-                    w.slow_at=t2
-                    local split=ok and type(engine)=='number'
-                        and string.format(': engine %.1f ms, Lua wrap %.1f ms',engine*1000,(t1-t0-engine)*1000) or ''
-                    o.log(string.format("legacy: %s poll took %.1f ms (list %.1f ms by %s%s, %d listed; SP's callbacks %.1f "
-                        ..'ms), Lua heap %.0f KB before, %.0f KB after',w.spec.name,(t2-t0)*1000,(t1-t0)*1000,
-                        ok and tostring(route) or 'error',split,ok and list and #list or 0,(t2-t1)*1000,h0,
-                        collectgarbage('count')))
+                    local t2=os.clock()
+                    -- The heap before and after and the list split into the engine call and the Lua around it: a
+                    -- pause with neither part slow and the heap dropped is a GC step.
+                    if (t2-t0)*1000>SLOW_MS and not (w.slow_at and t2-w.slow_at<Host.SLOW_GAP_S) then
+                        w.slow_at=t2
+                        local split=ok and type(engine)=='number' and string.format(': engine %.1f ms, Lua wrap %.1f ms',
+                            engine*1000,(t1-t0-engine)*1000) or ''
+                        o.log(string.format("legacy: %s poll took %.1f ms (list %.1f ms by %s%s, %d listed; SP's "
+                            ..'callbacks %.1f ms), Lua heap %.0f KB before, %.0f KB after',w.spec.name,(t2-t0)*1000,(t1-t0)*1000,
+                            ok and tostring(route) or 'error',split,ok and list and #list or 0,(t2-t1)*1000,h0,
+                            collectgarbage('count')))
+                    end
                 end
             end
         end
