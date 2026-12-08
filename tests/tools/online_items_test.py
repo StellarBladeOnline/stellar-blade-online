@@ -2,9 +2,10 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-"""tools/online_items.py on a fake ItemTable of four rows (no game data): one line per row sorted by name, each line
-passes sbo-api's parser of SBO_ONLINE_ITEMS, the file has mode 600 even over an old file, a table without BetaCrystal,
-a bad row name and a MaxAmount of 0 are refused. A fake eve-extract checks that the tool shows it the base containers
+"""tools/online_items.py on a fake ItemTable of five rows (no game data): one line per row sorted by name with the
+row's ID as third field (none for ID 0), each line passes sbo-api's parser of SBO_ONLINE_ITEMS, the file has mode 600
+even over an old file, a table without BetaCrystal, a bad row name, a MaxAmount of 0, a row with no ID and an ID above
+4294967295 are refused. A fake eve-extract checks that the tool shows it the base containers
 of --paks only (no ~mods, no LogicMods) and asks for ItemTable in json mode.
 Run: python3 -I tests/tools/online_items_test.py"""
 import json
@@ -18,11 +19,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / 'tools/online_items.py'
-SERVER_LINE = re.compile(r'^(\S+)\s+([1-9]\d{0,9})$')  # readOnlineItems of SBO-Server api/src/online.ts
+SERVER_LINE = re.compile(r'^(\S+)\s+([1-9]\d{0,9})(?:\s+([1-9]\d{0,9}))?$')  # itemLines of SBO-Server api/src/online.ts
 ROWS = {'Suit_02': {'ID': 2, 'MaxAmount': 1}, 'BetaCrystal': {'ID': 9001, 'MaxAmount': 100000000},
         'Bullet_Normal': {'ID': 5, 'MaxAmount': 999999,
                           'MaxAmountOverrideActorStat': 'ESBActorStatType::ActorStatType_ItemStackBullet1'},
-        'Item.Odd-Name_1': {'ID': 7, 'MaxAmount': 15}}
+        'Item.Odd-Name_1': {'ID': 7, 'MaxAmount': 15}, 'No_Id_Row': {'ID': 0, 'MaxAmount': 3}}
 FAILED = []
 
 
@@ -48,9 +49,10 @@ with tempfile.TemporaryDirectory() as tmp:
     check(r.returncode == 0, f'a good table is written ({r.stderr.strip()})')
     text = out.read_text()
     items = [line for line in text.splitlines() if line and not line.startswith('#')]
-    check(items == ['BetaCrystal 100000000', 'Bullet_Normal 999999', 'Item.Odd-Name_1 15', 'Suit_02 1'],
-          f'one line per row, sorted, with MaxAmount: {items}')
-    check(all(SERVER_LINE.match(line) for line in items), 'every line passes the server parser')
+    check(items == ['BetaCrystal 100000000 9001', 'Bullet_Normal 999999 5', 'Item.Odd-Name_1 15 7', 'No_Id_Row 3',
+                    'Suit_02 1 2'], f'one line per row, sorted, with MaxAmount and ID (none for ID 0): {items}')
+    check(all(SERVER_LINE.match(line) and int(SERVER_LINE.match(line)[3] or 1) <= 0xFFFFFFFF for line in items),
+          'every line passes the server parser')
     check(stat.S_IMODE(out.stat().st_mode) == 0o600, 'the file has mode 600')
     check(stat.S_IMODE(out.parent.stat().st_mode) == 0o700, 'a new folder has mode 700')
     check(not Path(str(out) + '.part').exists(), 'no .part file is left')
@@ -64,7 +66,9 @@ with tempfile.TemporaryDirectory() as tmp:
     for rows, what in (({k: v for k, v in ROWS.items() if k != 'BetaCrystal'}, 'BetaCrystal'),
                        ({**ROWS, 'Bad Name': {'MaxAmount': 1}}, 'Bad Name'),
                        ({**ROWS, 'Zero': {'MaxAmount': 0}}, 'Zero'),
-                       ({**ROWS, 'Big': {'MaxAmount': 1_000_000_001}}, 'Big')):
+                       ({**ROWS, 'Big': {'MaxAmount': 1_000_000_001}}, 'Big'),
+                       ({**ROWS, 'NoId': {'MaxAmount': 1}}, 'NoId'),
+                       ({**ROWS, 'BigId': {'ID': 0x1_0000_0000, 'MaxAmount': 1}}, 'BigId')):
         bad = Path(tmp, 'bad.txt')
         r = run('--table', table(tmp, rows), '--out', bad)
         check(r.returncode == 1 and what in r.stderr and not bad.exists(), f'{what} is refused: {r.stderr.strip()}')
