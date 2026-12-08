@@ -29,9 +29,10 @@ end}
 -- frame() lists each class's actors on the game thread while SP's run is on. It hands SP each one it has not seen.
 -- class: the actor class listed (subclasses included), name: its short name, field: the property of that actor that is
 -- the object SP asked for (a LevelSequenceActor's SequencePlayer, a LevelSequencePlayer). idle: listed every
--- Host.IDLE_POLL_S outside SP's spawn window (see poll()), every Host.POLL_S inside it.
+-- Host.IDLE_POLL_S outside SP's spawn window (see poll()), every Host.POLL_S inside it. Every class is idle: SP asks the
+-- game for bodies only through runZoneEvent's spawn rows and phases, each one a spawn ask.
 Host.POLLED={
-    ['/Script/SB.SBCharacter']={class='/Script/SB.SBCharacter',name='SBCharacter'},
+    ['/Script/SB.SBCharacter']={class='/Script/SB.SBCharacter',name='SBCharacter',idle=true},
     ['/Script/AIModule.AIController']={class='/Script/AIModule.AIController',name='AIController',idle=true},
     ['/Script/MovieScene.MovieSceneSequencePlayer']={class='/Script/LevelSequence.LevelSequenceActor',
         name='LevelSequenceActor',field='SequencePlayer',idle=true},
@@ -83,11 +84,13 @@ Host.WALK_S=1
 -- ms. shortcut: SP sees a new actor up to POLL_S later than UE4SS's NotifyOnNewObject would call it; lower POLL_S if a
 -- spawn shows the delay.
 Host.POLL_S=0.1
--- AIController and LevelSequenceActor are listed every IDLE_POLL_S seconds, except for SPAWN_WINDOW_S seconds after SP
--- last asked the game for enemies (main.lua's rlSpawnAskedAt), when they are listed every POLL_S. New controllers come
--- in numbers only at a map load (listed at once) and a few a wave, after a spawn ask. shortcut: a pooled body handed
--- out again more than SPAWN_WINDOW_S after the ask is hidden up to IDLE_POLL_S late. An intro cutscene outside the
--- window is sped up up to IDLE_POLL_S late. Widen SPAWN_WINDOW_S if the AICTRL lines show controllers after it.
+-- SBCharacter, AIController and LevelSequenceActor are listed every IDLE_POLL_S seconds, except for SPAWN_WINDOW_S
+-- seconds after SP last asked the game for enemies (main.lua's rlSpawnAskedAt), when they are listed every POLL_S. New
+-- bodies and controllers come in numbers only at a map load (listed at once) and a few a wave, after a spawn ask.
+-- The poll grew the heap 22.9 MB in wave 1 of run1208m (36 s), most of it SBCharacter listed every POLL_S. shortcut: a
+-- new body or a pooled body handed out again more than SPAWN_WINDOW_S after the ask is seen up to IDLE_POLL_S late, so
+-- is a body the game builds with no ask of SP's (adds a boss calls, if any). An intro cutscene outside the window is
+-- sped up up to IDLE_POLL_S late. Widen SPAWN_WINDOW_S if the AICTRL or SBCHAR lines show some after it.
 Host.IDLE_POLL_S=1
 Host.SPAWN_WINDOW_S=3
 -- SP's bound keys are read at most once in this many seconds (30 a second): SP binds about 30 keys, each one a UE4SS

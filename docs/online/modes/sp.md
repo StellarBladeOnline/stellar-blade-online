@@ -511,10 +511,12 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   says so.
 - SP's timers run from `main/frame.lua` through the `sp_frame` export, once a frame.
 - SP's new-object watches (SBCharacter, AIController, LevelSequenceActor) are listed while SP's run is on, each class on
-  its own phase. SBCharacter is listed every `Host.POLL_S` (0.1 s). AIController and LevelSequenceActor are listed
-  every `Host.IDLE_POLL_S` (1 s), except for `Host.SPAWN_WINDOW_S` (3 s) after SP's last spawn ask, when they are listed
-  every `Host.POLL_S`. A spawn ask is a spawn row (kind 0) or a wave or boss phase (kind 22) that `runZoneEvent` sent;
-  it sets `rlSpawnAskedAt`. All classes are listed at once after a map load and when the run comes on.
+  its own phase. Each class is listed every `Host.IDLE_POLL_S` (1 s), except for `Host.SPAWN_WINDOW_S` (3 s) after
+  SP's last spawn ask, when it is listed every `Host.POLL_S` (0.1 s). A spawn ask is a spawn row (kind 0) or a wave or
+  boss phase (kind 22) that `runZoneEvent` sent; it sets `rlSpawnAskedAt`. SP asks the game for enemies nowhere else:
+  the split, zombie swap and Tachy rows, the waves and the boss phases all go through `runZoneEvent`. All classes are
+  listed at once after a map load and when the run comes on. SBCharacter listed every `Host.POLL_S` was most of the
+  poll's 22.9 MB of Lua garbage in wave 1 of the run of 8 December 11:16.
 - The host lists through core/unreal.lua's `actors_of` in the player's world. It keeps the player from the last list
   while that one is valid and no map load came since. The class hash route only unwraps each actor: the engine already
   leaves out the actors that are gone.
@@ -526,11 +528,13 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   is built, `Host.POLL_S` inside the spawn window.
 - SP's AIController notice logs `AICTRL new controller ... s after the last spawn ask` for each new controller seen
   within 10 s of a spawn ask, at most 100 lines a Lua load. A controller seen during a map load or on a map loaded after
-  the ask is not logged. These lines size `Host.SPAWN_WINDOW_S`.
+  the ask is not logged. SP's SBCharacter notice logs `SBCHAR new body <class> ... s after the last spawn ask` the
+  same way, at any age and at most 100 lines a Lua load. A body seen after the window is one the window missed: a
+  late body of a spawn ask or a body the game built with no ask of SP's. These lines size `Host.SPAWN_WINDOW_S`.
 - No class is listed every frame, also not after a spawn request: listing SBCharacter and AIController every frame
   held frames for 25-119 ms in GC steps. The game spawns SP's enemies from a zone event, which hands SP no reference.
-  So the spawn hide (see Arrivals) sees a new body up to `Host.POLL_S` after it exists. It sees a pooled body's new
-  controller up to `Host.POLL_S` late inside the spawn window and up to `Host.IDLE_POLL_S` late after it.
+  So the spawn hide (see Arrivals) sees a new body or a pooled body's new controller up to `Host.POLL_S` late inside
+  the spawn window and up to `Host.IDLE_POLL_S` late after it.
 - SP's PERF line counts the host's own work as `host keys` (SP's key binds read) and `host poll` (SP's new-object
   watches listed). A host frame of 100 ms or more logs `legacy: slow frame` with the time of the keys, the poll and
   SP's loop and the Lua heap before and after that frame. That line comes at most once in 10 s. The next frame logs
@@ -631,8 +635,8 @@ The game builds every SP enemy on the arena's one spawn point. SP hides each ene
 and shows it only once it stands at its gate or ring point, inside the arrival puff (`RL_HIDE` in `main.lua`):
 
 - First sight is the SBCharacter notice (a new body) or the AIController notice (a pooled body handed out again gets a
-  new controller, not a new body). It comes up to 0.1 s after the body exists, up to 1 s for a new controller outside
-  the spawn window (see the host's poll above). The hide runs in the notice itself on the game thread. Only an enemy on the spawn
+  new controller, not a new body). It comes up to 0.1 s after the body or controller exists, up to 1 s outside the
+  spawn window (see the host's poll above). The hide runs in the notice itself on the game thread. Only an enemy on the spawn
   point during a run is hidden. Eve, a boss (it keeps its own entrance), a body in the game's pool, a body counted in a
   wave and not pooled since, a raid and the bench word `nogates` are left alone. A pooled body that becomes a split
   child is held hidden through the 600 ms wait before it is moved.
