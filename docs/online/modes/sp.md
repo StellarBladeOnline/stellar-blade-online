@@ -525,7 +525,8 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   only through a new AIController. SP speeds up an intro cutscene at most `Host.IDLE_POLL_S` after its sequence player
   is built, `Host.POLL_S` inside the spawn window.
 - SP's AIController notice logs `AICTRL new controller ... s after the last spawn ask` for each new controller seen
-  within 10 s of a spawn ask, at most 100 lines a Lua load. These lines size `Host.SPAWN_WINDOW_S`.
+  within 10 s of a spawn ask, at most 100 lines a Lua load. A controller seen during a map load or on a map loaded after
+  the ask is not logged. These lines size `Host.SPAWN_WINDOW_S`.
 - No class is listed every frame, also not after a spawn request: listing SBCharacter and AIController every frame
   held frames for 25-119 ms in GC steps. The game spawns SP's enemies from a zone event, which hands SP no reference.
   So the spawn hide (see Arrivals) sees a new body up to `Host.POLL_S` after it exists. It sees a pooled body's new

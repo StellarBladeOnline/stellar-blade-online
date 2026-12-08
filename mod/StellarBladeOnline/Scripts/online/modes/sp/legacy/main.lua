@@ -2372,7 +2372,7 @@ local function runZoneEvent(zeType, alias)
     if not ok then log("zone event " .. alias .. " failed: " .. tostring(err)) end
     -- (sp-coop-fixes) a spawn row or a wave or boss phase asks the game for enemies: host.lua lists AIController every
     -- Host.POLL_S, not every Host.IDLE_POLL_S, for Host.SPAWN_WINDOW_S from here
-    if ok and (zeType == 0 or zeType == 22 or zeType == rlPhaseType) then rlSpawnAskedAt = os.clock() end
+    if ok and (zeType == 0 or zeType == 22 or zeType == rlPhaseType) then rlSpawnAskedAt, rlSpawnAskedLoad = os.clock(), rlLoadCount end
     return ok
 end
 rlRunZoneEvent = runZoneEvent
@@ -5688,14 +5688,15 @@ end)
 -- any new AI controller also triggers a batch check, which picks up recycled bodies on the spawn point.
 local aiSeen = 0
 -- (sp-coop-fixes) AICTRL: how long after SP's last spawn ask (rlSpawnAskedAt) each new controller is seen, to size
--- host.lua's Host.SPAWN_WINDOW_S from logs. Only controllers within RL_AICTRL_AGE_S of an ask (not a map load's), at
--- most RL_AICTRL_MAX lines a Lua load.
+-- host.lua's Host.SPAWN_WINDOW_S from logs. Only controllers within RL_AICTRL_AGE_S of an ask, at most RL_AICTRL_MAX
+-- lines a Lua load. A map load's controllers are left out: none during a load or on a map loaded after the ask
+-- (rlSpawnAskedLoad), so a reload soon after an ask does not log its map's controllers as spawn-ask ages.
 RL_AICTRL_AGE_S, RL_AICTRL_MAX = 10, 100
 local aiCtrlSaid = 0
 NotifyOnNewObject("/Script/AIModule.AIController", function(obj)
     if not rlRunActive or rlRunOver then return end              -- (lua70) story play: nothing to do
     pcall(rlHideController, obj)                                 -- (sp-coop-fixes) a pooled body handed out again: hidden now
-    local age = rlSpawnAskedAt and os.clock() - rlSpawnAskedAt
+    local age = rlSpawnAskedAt and not rlLoadInProgress and rlSpawnAskedLoad == rlLoadCount and os.clock() - rlSpawnAskedAt
     if age and age < RL_AICTRL_AGE_S and aiCtrlSaid < RL_AICTRL_MAX then
         aiCtrlSaid = aiCtrlSaid + 1
         log(string.format("AICTRL new controller %.2f s after the last spawn ask (wave %s)%s", age, tostring(wave),
