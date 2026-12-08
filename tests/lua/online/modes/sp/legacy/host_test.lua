@@ -72,8 +72,9 @@ local randomseed,reseeded=math.randomseed,0
 math.randomseed=function() reseeded=reseeded+1 end
 
 local Host=require('online.modes.sp.legacy.host')
--- Each frame() lists every class here; the interval of Host.POLL_S has its own test (k3).
+-- Each frame() lists every class here; the intervals of Host.POLL_S and Host.IDLE_POLL_S have their own test (k3).
 Host.POLL_S=0
+Host.IDLE_POLL_S=0
 Host.KEY_S=0 -- Likewise each frame() reads the keys; Host.KEY_S has its own test (k5).
 local off=false
 -- The player controller: IsInputKeyDown reads pressed (Unreal key names).
@@ -518,8 +519,10 @@ assert(gc_lines==1,'GC mode lines: '..gc_lines..' | '..table.concat(probed_logs,
 assert(table.concat(gc_calls,' ')=='incremental generational' and gc_mode=='generational',
     'the GC mode was changed: '..table.concat(gc_calls,' '))
 -- k3. Each class is listed at most once in Host.POLL_S seconds, the classes spread over that time: never all in one
--- frame after the first. At once again after a map load and when SP's run comes on.
-Host.POLL_S=0.1
+-- frame after the first. AIController and LevelSequenceActor are listed every Host.IDLE_POLL_S, except for
+-- Host.SPAWN_WINDOW_S after SP's last spawn ask (rlSpawnAskedAt), when they are listed every Host.POLL_S. SBCharacter
+-- stays at Host.POLL_S. Every class is listed at once after a map load and when SP's run comes on.
+Host.POLL_S,Host.IDLE_POLL_S,Host.SPAWN_WINDOW_S=0.1,1,3
 local per={}
 local paced=start((mods('RoguelikeMode : 0')),{actors=function(class,name)
     per[#per+1]=name
@@ -531,7 +534,7 @@ pce.rlLoadCount,pce.rlRunActive=1,true
 t=1000
 paced.frame()
 local first=#per
-assert(first>=3,'the first frame of a run did not list every class: '..first)
+assert(first==3,'the first frame of a run did not list every class: '..first)
 local function lists_in(frames,step)
     local n0=#per
     local most=0
@@ -541,30 +544,92 @@ local function lists_in(frames,step)
         paced.frame()
         if #per-before>most then most=#per-before end
     end
-    return #per-n0,most
+    local by={}
+    for i=n0+1,#per do by[per[i]]=(by[per[i]] or 0)+1 end
+    return by,most
 end
-local n,most=lists_in(100,0.01) -- one second at 100 frames a second
-local classes=first
-assert(n<=classes*11 and n>=classes*9,'lists in 1 s at Host.POLL_S 0.1: '..n..' (classes '..classes..')')
-assert(most<classes,'a frame after the first listed '..most..' of '..classes..' classes')
--- A long frame (a stall over Host.POLL_S) lists every class once; after it the classes are spread again.
-lists_in(1,0.15)
-n,most=lists_in(100,0.01)
-assert(n<=classes*11 and n>=classes*9,'lists in 1 s after a long frame: '..n)
-assert(most<classes,'after a long frame a frame listed '..most..' of '..classes..' classes')
-pce.rlLoadCount=2
+local function rates(by,what)
+    local c,a,l=by.SBCharacter or 0,by.AIController or 0,by.LevelSequenceActor or 0
+    return string.format('%s: SBCharacter %d, AIController %d, LevelSequenceActor %d',what,c,a,l),c,a,l
+end
+-- Idle: 1.05 s at 100 frames a second (the idle classes' first turn after the run came on is up to Host.POLL_S past 1 s,
+-- on their phase).
+local by,most=lists_in(105,0.01)
+local said,c,a,l=rates(by,'idle')
+assert(c>=10 and c<=11 and a==1 and l==1,said)
+assert(most<first,'a frame after the first listed '..most..' classes')
+-- Two seconds idle: AIController about every second, not every Host.POLL_S.
+by=lists_in(200,0.01)
+said,c,a,l=rates(by,'idle 2 s')
+assert(c>=19 and c<=21 and a>=2 and a<=3 and l>=2 and l<=3,said)
+-- SP asked the game for enemies: AIController and LevelSequenceActor every Host.POLL_S, at the next turn of their phase.
+pce.rlSpawnAskedAt=t
 local b=#per
+for _=1,10 do t=t+0.01 paced.frame() end
+local seen_ai=false
+for i=b+1,#per do seen_ai=seen_ai or per[i]=='AIController' end
+assert(seen_ai,'AIController not listed within Host.POLL_S of a spawn ask')
+by=lists_in(190,0.01)
+said,c,a,l=rates(by,'in the window')
+assert(c>=18 and c<=20 and a>=18 and a<=20 and l>=18 and l<=20,said)
+-- After the window: idle again.
+lists_in(100,0.01)
+by=lists_in(100,0.01)
+said,c,a,l=rates(by,'after the window')
+assert(c>=9 and c<=11 and a>=1 and a<=2 and l>=1 and l<=2,said)
+-- A long frame (a stall over Host.POLL_S) lists SBCharacter once; after it the classes are spread again.
+lists_in(1,0.15)
+by,most=lists_in(100,0.01)
+said,c=rates(by,'after a long frame')
+assert(c>=9 and c<=11,said)
+assert(most<first,'after a long frame a frame listed '..most..' classes')
+pce.rlLoadCount=2
+b=#per
 t=t+0.001
 paced.frame()
-assert(#per-b==classes,'not every class listed at once after a map load: '..(#per-b))
+assert(#per-b==first,'not every class listed at once after a map load: '..(#per-b))
 pce.rlRunActive=false
 paced.frame()
 pce.rlRunActive=true
 b=#per
 t=t+0.001
 paced.frame()
-assert(#per-b==classes,'not every class listed at once when the run came on: '..(#per-b))
-Host.POLL_S=0
+assert(#per-b==first,'not every class listed at once when the run came on: '..(#per-b))
+Host.POLL_S,Host.IDLE_POLL_S=0,0
+-- k7. SP's AIController notice logs, for each new controller, the seconds since SP's last spawn ask (AICTRL), only
+-- within RL_AICTRL_AGE_S of an ask and at most RL_AICTRL_MAX lines a Lua load. Its deferred part is kept out here.
+local ctrls={}
+local aic=start((mods('RoguelikeMode : 0')),{actors=function(class,name)
+    if name=='AIController' then return ctrls,'class hash' end
+    return {},'class hash'
+end})
+local ae=aic.env
+ae.ExecuteInGameThread=function() end
+ae.rlHideController=function() end
+ae.rlLoadCount,ae.rlRunActive,ae.rlRunOver=1,true,false
+ae.RL_AICTRL_MAX=2
+local function aictrl()
+    local n,last=0,nil
+    for _,l in ipairs(printed) do if l:find('AICTRL new controller',1,true) then n,last=n+1,l end end
+    return n,last
+end
+local a0=aictrl()
+aic.frame()
+t=3000
+ae.rlSpawnAskedAt=t-0.75
+ctrls[#ctrls+1]=actor(501)
+aic.frame()
+local a1,aline=aictrl()
+assert(a1==a0+1 and aline:find('AICTRL new controller 0.75 s after the last spawn ask',1,true),tostring(aline))
+ae.rlSpawnAskedAt=t-ae.RL_AICTRL_AGE_S-1
+ctrls[#ctrls+1]=actor(502)
+aic.frame()
+assert(aictrl()==a1,'a controller long after the ask was logged')
+ae.rlSpawnAskedAt=t
+for k=503,505 do ctrls[#ctrls+1]=actor(k) aic.frame() end
+local a2,aline2=aictrl()
+assert(a2==a0+2 and aline2:find('no more AICTRL lines',1,true),'AICTRL past its cap: '..(a2-a0)..' '..tostring(aline2))
+ae.rlRunOver=true
 -- k4. The key read makes no table a frame once its keys were read once.
 local kpc={IsValid=function() return true end,IsInputKeyDown=function() return false end}
 local keyed=start((mods('RoguelikeMode : 0')),{controller=function() return kpc end,actors=function() return {} end})
@@ -669,6 +734,16 @@ for _ in pairs(env.RL_ZONE.ROWS[22]) do phases=phases+1 end
 assert(phases==318,'kind 22 rows: '..phases)
 for _ in pairs(env.RL_ZONE.ROWS[0]) do spawns=spawns+1 end
 assert(spawns==150,'kind 0 rows: '..spawns)
+-- A spawn row (kind 0) or a phase (kind 22) that went out stamps SP's spawn ask (rlSpawnAskedAt, host.lua's spawn
+-- window). An effect row or a refused row does not.
+env.rlSpawnAskedAt=nil
+assert(env.rlRunZoneEvent(0,'RL_ZE_StartWaves')==false and env.rlSpawnAskedAt==nil,'a refused row stamped a spawn ask')
+assert(env.rlRunZoneEvent(2,'RL_AE_KillMobs')==true and env.rlSpawnAskedAt==nil,'an effect row stamped a spawn ask')
+assert(env.rlRunZoneEvent(22,'RL_Phase_001')==true and type(env.rlSpawnAskedAt)=='number','a phase did not stamp')
+env.rlSpawnAskedAt=nil
+assert(env.rlRunZoneEvent(0,'RL_TACHY_E_CharS_001')==true and type(env.rlSpawnAskedAt)=='number','a spawn row did not stamp')
+for i=#fired,1,-1 do fired[i]=nil end
+env.RL_ZONE.said={}
 for _,e in ipairs(want) do assert(env.rlRunZoneEvent(e[1],e[2])==true,e[1]..' '..e[2]..' not sent') end
 local said=#printed
 for _,e in ipairs({{22,'RL_Phase_009'},{22,'RL_Phase_009'},{22,'RL_Phase_000'},{22,'RL4_Phase_019'},{22,'RL6_Phase_020'},
