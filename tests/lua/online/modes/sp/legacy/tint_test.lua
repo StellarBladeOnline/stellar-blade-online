@@ -127,6 +127,49 @@ do
     assert(mid.values['Base Color Tint'].G==1,'its value from before is back')
 end
 
+-- A body at a reused address: reset() and apply() never touch the old body's instance or put its material back.
+do
+    local function watched(mid)
+        local calls=0
+        local set=mid.SetVectorParameterValue
+        mid.SetVectorParameterValue=function(self,...) calls=calls+1 return set(self,...) end
+        return function() return calls end
+    end
+    local skin=material('M_Skin',{['Base Color Tint']=WHITE})
+    local c=enemy({skin},{'Body'})
+    local t=make({})
+    t.apply(c,'CH_BODY',RED)
+    local old_mid=c.Mesh.slots[1]
+    local count=watched(old_mid)
+    -- A new body with a new mesh at the same actor address.
+    local skin2=material('M_Skin',skin.params)
+    local c2=enemy({skin2},{'Body'})
+    c2.at=c.at
+    t.reset(c2)
+    assert(count()==0 and c2.Mesh.slots[1]==skin2,'reset: new mesh, old instance untouched, slot untouched')
+    -- Same actor and mesh address, the slot no longer holds the saved instance.
+    t.apply(c,'CH_BODY',RED)
+    local mid2=c.Mesh.slots[1]
+    count=watched(mid2)
+    local other=material('M_Other',{})
+    c.Mesh.slots[1]=other
+    t.reset(c)
+    assert(count()==0 and c.Mesh.slots[1]==other,'reset: slot replaced, saved instance untouched')
+    -- apply() makes a fresh instance of the slot's material now instead of writing to the saved one.
+    t.apply(c,'CH_BODY',RED)
+    local mid3=c.Mesh.slots[1]
+    count=watched(mid3)
+    c.Mesh.slots[1]=skin2
+    t.apply(c,'CH_BODY',RED)
+    assert(count()==0 and c.Mesh.slots[1]~=mid3 and c.Mesh.slots[1].parent==skin2,'apply: replaced slot gets a new instance')
+    -- clear() drops every record: reset after it writes nothing.
+    local live_mid=c.Mesh.slots[1]
+    count=watched(live_mid)
+    t.clear()
+    t.reset(c)
+    assert(count()==0 and c.Mesh.slots[1]==live_mid,'clear: no record left')
+end
+
 -- Switches: one old write at a time; each switch logged once.
 do
     local function run(f,cls)

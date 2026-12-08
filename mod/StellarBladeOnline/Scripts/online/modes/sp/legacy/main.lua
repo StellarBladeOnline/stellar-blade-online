@@ -2761,8 +2761,16 @@ function rlTintNew(o)
         r.slots[i] = s
         return s
     end
+    -- the slot still holds the instance this record made. A body at a reused address has its own materials. The
+    -- saved instance may be freed, so nothing saved is written unless the live slot is that same object
+    local function live(r, i, s)
+        local m = U.valid(r.mesh:GetMaterial(i))
+        return m ~= nil and U.address(m) == U.address(s.mid)
+    end
     local function instance(r, i)
-        local s = save(r, i)
+        local s = r.slots[i]
+        if s and s.mid and not live(r, i, s) then r.slots[i] = nil end
+        s = save(r, i)
         if s and not s.mid then s.mid = U.valid(r.mesh:CreateDynamicMaterialInstance(i, s.original, o.FName("None"))) end
         return s and s.mid and s
     end
@@ -2828,6 +2836,11 @@ function rlTintNew(o)
             mesh:SetVectorParameterValueOnMaterials(o.FName(Tint.GLOW), v)
             if not f.tintnoglow then mesh:SetScalarParameterValueOnMaterials(o.FName(Tint.POWER), Tint.OLD_POWER) end
         end
+        -- the instances the every-slot writes put on, so reset() checks them like the ones made here
+        for i, s in pairs(r.slots) do
+            local m = U.valid(mesh:GetMaterial(i))
+            if m and U.address(m) ~= U.address(s.original) then s.mid = m end
+        end
     end
     -- c: the enemy; cls: its class name; col: {r, g, b} in 0..1. Raises on an engine error (the caller's safe logs it).
     function self.apply(c, cls, col)
@@ -2848,12 +2861,19 @@ function rlTintNew(o)
         local r = records[a]
         if not r then return end
         records[a] = nil
-        if not U.valid(r.mesh) then return end
+        -- the body's mesh now, never the saved one: another mesh means another body (or a new mesh), nothing to give back
+        local mesh = U.valid(c.Mesh)
+        if not mesh or U.address(mesh) ~= r.mesh_at then return end
+        r.mesh = mesh
         for i, s in pairs(r.slots) do
-            if s.mid then for name, v in pairs(s.was) do pcall(function() s.mid:SetVectorParameterValue(o.FName(name), v) end) end end
-            pcall(function() r.mesh:SetMaterial(i, s.original) end)
+            if s.mid and live(r, i, s) then
+                for name, v in pairs(s.was) do pcall(function() s.mid:SetVectorParameterValue(o.FName(name), v) end) end
+                pcall(function() mesh:SetMaterial(i, s.original) end)
+            end
         end
     end
+    -- a new run or map: every body is gone, so every record goes
+    function self.clear() records = {} end
     return self
 end
 do
@@ -2975,7 +2995,7 @@ function rlSawTier(t)
     if ann and ann.setRoster then ann.setRoster(list) end
     log("roster: first " .. TIERS[t].plural .. " of the run")
 end
-local lastTier = {}      -- tint can't be undone, so a recycled tinted body keeps (at least) its old tier
+local lastTier = {}      -- a recycled tinted body keeps (at least) its old tier; (SBO) resetLook now puts its materials back first
 local function promoteWave(mobs, w)
     -- wave 1 (starter) is plain; from wave 2 a guaranteed share of each wave is promoted, growing to 90%
     local n = #mobs
@@ -4509,6 +4529,7 @@ function rlForgetBodies()
     if rlHideClear then rlHideClear("map load", false) end   -- (sp-coop-fixes) the bodies go with the map
     rlPooledAt, rlDeadSeenAt, rlLastBatchAt, rlStallBlockLogged = {}, {}, nil, {}   -- (lua280 B1-a / G1) re-countability stamps and the stall-blocker log belong to this map's bodies
     for k in pairs(lastTier) do lastTier[k] = nil end      -- (lua119) a new run: no tier carried over from a body address of the last run
+    if rlTint then rlTint.clear() end              -- (SBO) the tint records of the old bodies go with them
     rlBodyAddr = {}                                -- (lua106) the old map's bodies are gone with it
     rlGoneAddr = {}                                -- (lua267)
     seen, bossBodies = {}, {}
