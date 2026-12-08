@@ -611,6 +611,21 @@ struct Game {
     return la;
   }
   void push(Job *job) { queue[processing ? turn() + 1 : turn() - late].push_back(job); }
+  // FUN_142349d80: the time-scale owner of slow_world, else 0. FUN_142202ea0(owner, 0, nullptr): counted in stops; it
+  // clears owner +0x47c unless refuse_stop (FUN_143f6ef20 says 3).
+  uint64_t slow_world = 0, slow_owner = 0;
+  int stops = 0;
+  bool refuse_stop = false;
+  uint64_t time_owner(uint64_t w) {
+    assert(!processing);
+    return w == slow_world ? slow_owner : 0;
+  }
+  void stop_slow(uint64_t owner) {
+    assert(!processing && owner == slow_owner);
+    ++stops;
+    if (!refuse_stop)
+      mem.put<uint8_t>(owner + kSlowActive, 0);
+  }
   bool receive(Message &m) {
     if (mail)
       return mail->receive(m);
@@ -6795,6 +6810,67 @@ int main() {
       assert(!e->arm(g, t));
     g.mem.put<int32_t>(tags + kTagsFree, 1);
     assert(!e->arm(g, 1016) && e->counts.deferred == 2 && e->counts.forced == 0 && e->counts.arms == 0);
+  }
+  // SB's global slow motion (a perfect dodge, a grab, a special attack): with no_slow on (a session with a friend), arm
+  // stops it by SB's own call in the frame after it starts, even while the job beats. Kept solo, while a theater plays,
+  // while paused, off and latched; a stop SB refuses is not counted.
+  {
+    Game g;
+    auto e = engine(true, true);
+    const uint64_t world = g.mem.alloc(0x200), owner = g.mem.alloc(0x500), mgr = g.mem.alloc(0x40);
+    g.mem.regions[rebased(kGWorld)].assign(8, 0);
+    g.mem.regions[rebased(sbo::story::kManagerAt)].assign(8, 0);
+    g.slow_world = world, g.slow_owner = owner;
+    uint64_t t = 0;
+    const auto slow = [&] { g.mem.put<uint8_t>(owner + kSlowActive, 1); };
+    slow();
+    g.mem.put(rebased(kGWorld), world);
+    frame(g, *e, t += 16);
+    assert(g.stops == 0 && e->slow_stopped() == 0); // Solo: kept.
+    e->no_slow(true);
+    g.mem.put<uint64_t>(rebased(kGWorld), 0); // No world (a load): nothing called.
+    frame(g, *e, t += 16);
+    assert(g.stops == 0);
+    g.mem.put(rebased(kGWorld), world);
+    frame(g, *e, t += 16);
+    assert(g.stops == 1 && e->slow_stopped() == 1 && !g.mem.get<uint8_t>(owner + kSlowActive));
+    frame(g, *e, t += 16);
+    assert(g.stops == 1); // None running: no call.
+    slow();
+    frame(g, *e, t += 16);
+    assert(g.stops == 2 && e->slow_stopped() == 2 && e->counts.arms == 1); // While the job beats.
+    // A theater plays: its time is its own. Once it ended, stopped again.
+    g.mem.put(rebased(sbo::story::kManagerAt), mgr);
+    g.mem.put<uint64_t>(mgr + sbo::story::kCurrent, g.mem.alloc(0x40));
+    slow();
+    frame(g, *e, t += 16);
+    assert(g.stops == 2);
+    g.mem.put<uint64_t>(mgr + sbo::story::kCurrent, 0);
+    frame(g, *e, t += 16);
+    assert(g.stops == 3 && e->slow_stopped() == 3);
+    // SB refuses the stop: called again each frame, never counted.
+    slow();
+    g.refuse_stop = true;
+    frame(g, *e, t += 16);
+    assert(g.stops == 4 && e->slow_stopped() == 3);
+    g.refuse_stop = false;
+    // Paused: no call.
+    const uint64_t tags = g.mem.alloc(0x220);
+    g.mem.put(rebased(sbo::game::kGlobalsBlock) + kPauseAt, tags);
+    g.mem.put<int32_t>(tags + kTagsNum, 1);
+    assert(!e->arm(g, t += 16) && g.stops == 4);
+    g.mem.put<int32_t>(tags + kTagsFree, 1);
+    e->arm(g, t += 16);
+    assert(g.stops == 5 && e->slow_stopped() == 4);
+    // Off, then latched: no call.
+    slow();
+    e->set(false, true);
+    e->arm(g, t += 16);
+    assert(g.stops == 5);
+    e->set(true, true);
+    e->latch("fault");
+    e->arm(g, t += 16);
+    assert(g.stops == 5 && g.mem.get<uint8_t>(owner + kSlowActive));
   }
   // photo_mode(): SB's logic stands still in photo mode with the free or the cutscene camera, not with the selfie's;
   // nothing before the manager is made.
