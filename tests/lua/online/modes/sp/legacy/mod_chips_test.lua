@@ -76,6 +76,8 @@ local KEEP_CLEAR={
     {'enemy roster',{2800,330,SW,830}},
     {"EVE's HP",{0,1700,1400,SH}},
     {'wave counter',{1400,2000,2440,SH}},
+    -- SB's own skill point gauge ('12 SP', a bar, '58%') that shows after a kill; seen in game 2026-12-08.
+    {"game's skill point gauge",{3280,980,3760,1060}},
 }
 for i=1,2 do
     local parts={plate=widgets['RL_ModPlate'..i],icon=widgets['RL_ModIcon'..i],name=widgets['RL_ModName'..i],
