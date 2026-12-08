@@ -575,8 +575,15 @@ assert(#probed_logs>n_logs and fl:find('^legacy: frames wave 2: 6 frames, 4 over
     ..'1 over 50 ms, worst 60 ms'),'frames line: '..tostring(fl))
 pre.rlPerfReport(4)
 assert(probed_logs[#probed_logs]:find('^legacy: frames wave 3: 0 frames, 0 over 16.7 ms'),probed_logs[#probed_logs])
+pre.rlRunActive=true
+probed.frame()
+probed.frame()
 pre.rlRunActive=false
 probed.frame()
+assert(probed_logs[#probed_logs]:find('^legacy: frames wave end: 1 frames'),'no end line: '..probed_logs[#probed_logs])
+local n_end=#probed_logs
+probed.frame()
+assert(#probed_logs==n_end,'the end line logged twice')
 end
 -- k3. Each class is listed at most once in Host.POLL_S seconds, the classes spread over that time: never all in one
 -- frame after the first. SBCharacter, AIController and LevelSequenceActor are listed every Host.IDLE_POLL_S, except
