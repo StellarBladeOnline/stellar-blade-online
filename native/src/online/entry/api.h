@@ -4,7 +4,7 @@
 // The title's Online flow calls the SBO server through this: one call at a time, with the API token of the SBO sign-in,
 // which never reaches Lua. Lua asks "entry api <seq> <verb> <path> [<body as hex>]"; only the routes of the Online flow
 // pass (SBO-Server docs/api.md: the account ID, the character slots, the Online state, the play rules that
-// online/entry/rules.lua reads with GET /v1/rules, and Survival Protocol's five routes that
+// online/entry/rules.lua reads with GET /v1/rules; also Survival Protocol's five routes that
 // online/modes/sp/economy/online.lua calls in Online). The glue posts the call
 // (glue/realm.h) and writes the answer to sbo-entry-api.txt as "sbo-api <seq> <status>\n<body>" (status 0: no
 // answer). A 401 asks one fresh sign-in, then the same call once more, as online/mmo/name.h does. Pure:
