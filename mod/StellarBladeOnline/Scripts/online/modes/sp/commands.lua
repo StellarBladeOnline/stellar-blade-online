@@ -2,19 +2,29 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- sbo sp: status, host, join, leave, invite, start <tier>, back, players <1-4|off>, seeds, shop, buy <n|id>, pay,
--- clerk [status|here|go], menu [protocol|rewards|jukebox|online|settings].
+-- clerk [status|here|go], menu [protocol|rewards|jukebox|online|settings], gc <keep|generational [minormul [majormul]]|
+-- incremental [pause [stepmul]]> (the Lua GC of the next run, to compare them).
 -- online/modes/sp/wiring.lua builds it with new(o) at each Lua load.
 -- o: sp (online/modes/sp/coop.lua's: start picks solo or host), economy (online/modes/sp/economy/economy.lua's), run
 -- (online/modes/sp/run/run.lua's), clerk (online/modes/sp/xion/clerk.lua's: status and here, the in-game checks), menu
--- (online/modes/sp/ui/menu.lua's: open(tab) opens SP's menu on that tab, else on the last one).
+-- (online/modes/sp/ui/menu.lua's: open(tab) opens SP's menu on that tab, else on the last one), gc (legacy/host.lua's
+-- legacy.gc, nil when SP's scripts did not load).
 local Commands={}
 local USE='Use: sbo sp [status|host [public|friends|invitation|closed]|join|leave|invite|start <tier>|back|players <1-4|off>|seeds|shop|'
-    ..'buy <n|id>|pay|clerk [status|here|go]|menu [protocol|rewards|jukebox|online|settings]]'
+    ..'buy <n|id>|pay|clerk [status|here|go]|menu [protocol|rewards|jukebox|online|settings]|'
+    ..'gc <keep|generational [minormul [majormul]]|incremental [pause [stepmul]]>]'
 local WHO={public=true,friends=true,invitation=true,closed=true}
 local TABS={protocol=true,rewards=true,jukebox=true,online=true,settings=true} -- online/modes/sp/ui/menu.lua's tabs.
 function Commands.new(o)
     local self={}
-    function self.sp(sub,extra,more)
+    function self.sp(sub,extra,more,last,beyond)
+        if sub=='gc' and beyond==nil then
+            if not o.gc then return false,"Survival Protocol: SP's scripts are not loaded" end
+            local pause,stepmul=math.tointeger(tonumber(more)),math.tointeger(tonumber(last))
+            if (more~=nil)~=(pause~=nil) or (last~=nil)~=(stepmul~=nil) or extra=='keep' and more~=nil
+                or not o.gc(extra,pause,stepmul) then return false,USE end
+            return true,"Survival Protocol: the next run's Lua GC: "..table.concat({extra,more,last},' ')
+        end
         if more~=nil then return false,USE end
         if sub==nil or sub=='status' then
             if extra~=nil then return false,USE end
