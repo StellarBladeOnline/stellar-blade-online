@@ -123,7 +123,8 @@ assert(reseeded==0,'SP reseeded SBO\'s random numbers')
 assert(#raw==0,'SP handed '..#raw..' callbacks to UE4SS\'s own timers')
 assert(#news==0,'SP handed '..#news..' new-object callbacks to UE4SS')
 assert(#binds==0,'SP handed '..#binds..' key binds to UE4SS')
-assert(#logs==1 and logs[1]:find('loaded',1,true),table.concat(logs,' | '))
+-- Two lines: coopmenu.lua's key binds refused (g2), then the load.
+assert(#logs==2 and logs[1]:find('coopmenu',1,true) and logs[2]:find('loaded',1,true),table.concat(logs,' | '))
 
 -- c. A timer SP queues runs at the next frame(), not while off.
 local ran=0
@@ -243,9 +244,24 @@ assert(not from_sp_scripts(sp,old_sp),'read from a Scripts folder of SP: '..tost
 -- link.
 local sbo_folder=mods('RoguelikeMode : 0\nStellarBladeOnline : 1')
 write(sbo_folder..SEP..'StellarBladeOnline.dll','')
-local sbo_legacy=start(sbo_folder)
+local sbo_legacy,sbo_logs=start(sbo_folder)
 assert(sbo_legacy.loaded==true,tostring(sbo_legacy.why))
 assert(sbo_legacy.env.rlCoopSbo==true and sbo_legacy.env.rlCoop~=nil,'SP\'s coop is not on sbonet.lua with SBO')
+
+-- g2. coopmenu.lua's session popup and keys are not the player's: SBO hosts and joins, sbonet.lua drops SP's own host,
+-- join, invite and leave. None of coopmenu's key binds is kept (one line says so): C on SP's menu opens no popup.
+-- spmenu.lua's popup drawer is SBO's refusal. SP's co-op line bridge (rlCoop) stays.
+local coop_said=0
+for _,l in ipairs(sbo_logs) do if l:find("coopmenu.lua's key binds are not kept",1,true) then coop_said=coop_said+1 end end
+assert(coop_said==1,'coopmenu.lua\'s key binds not refused once: '..table.concat(sbo_logs,' | '))
+local sp_menu=sbo_legacy.env.require('spmenu')
+sp_menu.visible=function() return true end
+for _,keys in ipairs({{C=true},{},{},{G=true},{},{}}) do pressed=keys sbo_legacy.frame() end
+pressed={}
+assert(sbo_legacy.env.rlCoopPop==nil and sbo_legacy.env.rlCoopPopClosedAt==nil,'a coopmenu key opened its popup')
+assert(not debug.getinfo(sp_menu.invitePopup,'S').source:find('spmenu.lua',1,true),'spmenu.lua draws coopmenu\'s popup')
+assert(sp_menu.invitePopup({{name='HOST A PUBLIC GAME',tag=''}},'','CO-OP')==false,'the popup is drawn')
+assert(sbo_legacy.env.rlCoop~=nil,'SP\'s co-op line bridge is gone')
 
 -- h. On Windows os.rename(dir,dir) fails with code 13 while a file in SP's folder is open (SP's announcer helper
 -- plays its music from there across a Lua reload): the folder is there, it is not made again and SP loads.
@@ -548,12 +564,12 @@ local start_folder,start_sp,start_old=mods('RoguelikeMode : 0',false)
 write(start_old..SEP..'tachy.txt','1\n')
 local carried,carry_logs=start(start_folder)
 assert(carried.loaded==true,tostring(carried.why))
-assert(#carry_logs==2 and carry_logs[1]==('legacy: 1 of the player\'s files carried from '..start_old..' to '..start_sp)
-    and carry_logs[2]:find('loaded',1,true),
+assert(#carry_logs==3 and carry_logs[1]==('legacy: 1 of the player\'s files carried from '..start_old..' to '..start_sp)
+    and carry_logs[3]:find('loaded',1,true),
     'the carry is not logged once before the load: '..table.concat(carry_logs,' | '))
 assert(bytes(start_sp..SEP..'tachy.txt')=='1\n','tachy.txt not carried at the start')
 local again,again_logs=start(start_folder)
-assert(again.loaded==true and #again_logs==1,'carried at the second start: '..table.concat(again_logs,' | '))
+assert(again.loaded==true and #again_logs==2,'carried at the second start: '..table.concat(again_logs,' | '))
 
 io.open,loadfile,math.randomseed=io_open,lua_loadfile,randomseed
 say('online.modes.sp.legacy.host_test ok')
