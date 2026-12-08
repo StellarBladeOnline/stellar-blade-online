@@ -160,9 +160,9 @@ public:
   // PvP test (design 13) instead of the shared fight.
   void set(bool on, bool hosting, bool probing = false, bool pvp = false);
   bool pvp() const { return pvp_; } // Any thread: the last set() asked a PvP session (false once off).
-  // Any thread, before set(true): on for a session played with a friend (on, pvp). Then arm stops SB's global slow
-  // motion each frame it starts, outside a theater, so one player's perfect dodge never slows both games. Solo tools
-  // (probe, record, replay) keep it off: solo play keeps slow motion.
+  // Any thread, the worker at each pass: on while a friend is linked, in every mode (Coop, Online, SP) and with or
+  // without a shared fight session. Then arm stops SB's global slow motion each frame it starts, outside a theater,
+  // so one player's perfect dodge never slows both games. Off with no friend linked: solo play keeps slow motion.
   void no_slow(bool on) { no_slow_ = on; }
   uint64_t slow_stopped() const { return slow_stopped_; } // Any thread: global slow motions stopped so far.
   void pvp_peer(uint64_t id) { pvp_peer_ = id; } // Any thread: the linked partner's SteamID, 0 for none.
@@ -173,7 +173,10 @@ public:
   // and nothing re-arms. why: a static string, the first one kept for the log.
   void latch(const char *why);
   bool latched() const { return latched_; }
-  bool on() const { return on_; } // Any thread: set() said on, so the game thread arms.
+  // Any thread: the game thread arms each frame. set() said on (a session), or no_slow is on: with no session arm
+  // only stops SB's global slow motion.
+  bool on() const { return on_ || no_slow_; }
+  bool playing() const { return on_; } // Any thread: set() said on, a shared fight session runs.
   // Any thread: the member whose finisher ends a boss of this session (phase 3: the host's winner, or as its fin line
   // said), the first pair's that has one, as of the last turn; kNoMember for none.
   uint8_t finisher() const { return fin_; }

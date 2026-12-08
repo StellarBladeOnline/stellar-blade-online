@@ -135,21 +135,20 @@ wherever you stood, is gone (see [sbo-settings.txt](../players/settings.md#sbo-s
 ### Slow motion
 
 A perfect dodge, a grab or a special attack slows the whole game world down: enemies, your friend's ghost, physics and
-timers. With a friend linked, that would slow the game for both of you. So while the shared fight runs with a friend
-(`sbo fight on` or `pvp`), SBO stops the game's world slow motion in the frame after it starts, with the game's own stop
-call. Solo play keeps slow motion. The solo tools (probe, record, replay) keep it too. A cutscene keeps its own speed: the
-stop waits while a theater plays. Nothing is stopped while the world is paused, in photo mode, after `sbo off` or once
-the shared fight stopped for the run.
+timers. With a friend linked, that would slow the game for both of you. So while any friend is linked, however many
+players and in every mode (Coop, Online, Survival Protocol, with the shared fight on or off), SBO stops the game's world
+slow motion in the frame after it starts, with the game's own stop call. Solo play keeps slow motion. A cutscene keeps
+its own speed: the stop waits while a theater plays. Nothing is stopped while the world is paused, after `sbo off` or
+once the shared fight stopped for the run after a fault.
 
 The stats line in `sbo-fight.log` counts slow motion as
 `slow motion <n> times (<t> turns, lowest <p> %, <s> global ones stopped)`. The first three numbers count how often your
 EVE or an enemy of the shared fight began to run below normal speed on its own clock, the turns that lasted and the
-lowest speed in percent. `<s>` counts the world slow motions SBO stopped.
+lowest speed in percent. `<s>` counts the world slow motions SBO stopped. With no shared fight session the stats line is
+quiet: `slow motion: <s> global ones stopped so far (a friend linked)` is written instead, at most once a minute.
 
 Limits:
 
-- Online (the MMO) does not run the shared fight, so it keeps slow motion.
-- With `shared_enemies=off` the shared fight does not run, so slow motion stays.
 - A slowdown of one character's own clock (FSBActor `+0x27c4`) is not stopped. It only shows in the first three numbers.
 - Not tested in game yet.
 
