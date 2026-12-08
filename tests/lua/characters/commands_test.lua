@@ -134,7 +134,8 @@ local calls={}
 local Cmd=Commands.new({wear={put=function(id,mix) calls[#calls+1]='put '..id..(mix and ' mix' or ''); return true,'put '..id end,
     off=function() calls[#calls+1]='off'; return true,'off' end,
     status=function() calls[#calls+1]='status'; return true,'status' end,
-    probe=function() calls[#calls+1]='probe'; return true,'probe' end}})
+    probe=function() calls[#calls+1]='probe'; return true,'probe' end},
+    stage={probe=function() calls[#calls+1]='fit probe'; return true,'fit probe' end}})
 for i,w in ipairs({{'tachy','put tachy'},{'raven','put raven'},{'off','off'},{'status','status'},{nil,'status'}}) do
     local ok,line=Cmd.character(w[1])
     assert(ok and line==w[2] and calls[i]==w[2],tostring(line))
@@ -149,8 +150,10 @@ ok,line=Cmd.character('tachy','mix')
 assert(ok and calls[6]=='put tachy mix','mix reaches the wear')
 ok,line=Cmd.character('probe')
 assert(ok and line=='probe' and calls[#calls]=='probe','probe reaches the wear')
+ok,line=Cmd.character('probe','fit')
+assert(ok and line=='fit probe' and calls[#calls]=='fit probe','probe fit reaches the stage')
 ok,line=Cmd.character('off','mix')
-assert(not ok and line==USE and #calls==7,'mix only follows a name')
+assert(not ok and line==USE and #calls==8,'mix only follows a name')
 local bare=Commands.new({})
 ok,line=bare.character('list')
 assert(ok and line=='sbo character: tachy (Tachy), raven (Raven), kaya (Kaya), scarlet (Scarlet), hazel (Hazel), kara (Kara), enya (Enya), mothersphere (Mother Sphere), rael (Rael), roxanne (Roxanne), lily (Lily), lily_stargazer (Lily (Stargazer Coat)), lily_rainy (Lily (Rainy Day)), lily_shower (Lily (Shower Day)), lily_offduty (Lily (Off-duty)), lily_dayoff (Lily (Day Off)), lily_yorha (Lily (YoRHa No.9 Type S)), iberis (Iberis)',line)
