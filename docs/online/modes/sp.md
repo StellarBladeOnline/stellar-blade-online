@@ -497,6 +497,9 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
 - `tools/install.py --uninstall` keeps `Mods\StellarBladeOnline\SurvivalProtocol`, the player's SP progress, and
   says so.
 - SP's timers run from `main/frame.lua` through the `sp_frame` export, once a frame.
+- SP's PERF line counts the host's own work as `host keys` (SP's key binds read) and `host poll` (SP's new-object
+  watches listed). A host frame of 100 ms or more logs `legacy: slow frame` with the time of the keys, the poll and
+  SP's loop and the size of the Lua heap. That line comes at most once in 10 s.
 - `sbo off`, or this module off in SBO's settings, pauses SP: its hooks, keys, map hooks and timers return at once.
 - SP's test switch files in SP's folder are not read inside SBO: `open_tiers.txt` (tiers and rewards open
   without clears), `debugflags.txt` and `benchflags.txt` (aggro, gates and safety off, among others) and `beta.txt`.
