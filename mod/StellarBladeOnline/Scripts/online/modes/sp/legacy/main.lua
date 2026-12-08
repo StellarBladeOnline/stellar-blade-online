@@ -127,9 +127,10 @@ if RL_ONELOOP then
         RL_TQ_NEXT = 0
     end
     RL_TQ_SLOW_MS = 16
+    RL_HEAP_TAG_KB = 4
     local spareDue, spareKeep = {}, {}
-    -- (SBO perf) each callback's tag for the heap growth sum (rlHeapBy), made once a function, only once it grew the
-    -- heap; weak keys, so a done timer's function is not kept
+    -- (SBO perf) each callback's tag for the heap growth sum (rlHeapBy), made once a function, only once it grew the heap
+    -- RL_HEAP_TAG_KB or more; weak keys, so a done timer's function is not kept
     local heapTag = setmetatable({}, { __mode = "k" })
     local function byDue(a, b) if a[1] ~= b[1] then return a[1] < b[1] end return a[3] < b[3] end
     local function pump()
@@ -157,8 +158,16 @@ if RL_ONELOOP then
             -- (SBO perf) the heap growth per callback for the PERF line; a drop (a GC step inside it) counts as 0
             local grew = collectgarbage("count") - h0
             if grew > 0 and rlHeapBy then
-                local tag = heapTag[it[4]]
-                if not tag then tag = rlCbTag(it[4], it[1] == 0 and "gt" or "tm"); heapTag[it[4]] = tag end
+                -- (SBO perf) most callbacks are fresh closures, so a tag per callback would make its own garbage on
+                -- nearly every one: only a callback that grew the heap RL_HEAP_TAG_KB or more gets its tag, the rest
+                -- add up under one fixed name
+                local tag
+                if grew >= RL_HEAP_TAG_KB then
+                    tag = heapTag[it[4]]
+                    if not tag then tag = rlCbTag(it[4], it[1] == 0 and "gt" or "tm"); heapTag[it[4]] = tag end
+                else
+                    tag = it[1] == 0 and "gt small" or "tm small"
+                end
                 rlHeapBy[tag] = (rlHeapBy[tag] or 0) + grew
             end
             -- (SBO perf) one callback that held the frame, named by where it was written; a heap that dropped

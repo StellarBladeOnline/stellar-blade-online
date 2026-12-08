@@ -538,8 +538,9 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
 - A class poll over 16 ms logs `legacy: <class> poll took ...` with the list time split into the engine call and the
   Lua around it, SP's callbacks and the Lua heap before and after. It comes at most once in 10 s a class.
 - `PERF lua heap growth by block (KB this wave)` names the 6 blocks that grew the Lua heap most in the wave: SP's timer
-  callbacks by where they were written, `host keys` and `host poll`. A block in which the heap dropped (a GC step) adds
-  0.
+  callbacks by where they were written, `host keys` and `host poll`. A timer callback that grew the heap less than
+  4 KB is not named: such callbacks add up under `tm small` or `gt small`. A block in which the heap dropped (a GC step)
+  adds 0.
 - When SP's run first comes on, the host logs `legacy: Lua GC mode <mode>` once a Lua load. A generational GC is set
   back at once, so the read changes nothing.
 - SP's `StaticFindObject` cache also keeps a path that was not found: it is looked up again after 5 s or after a map

@@ -179,6 +179,33 @@ said={}
 for i=first_print,#printed do if printed[i]:find('PERF lua heap growth by block (KB this wave): ',1,true) then said[#said+1]=printed[i] end end
 assert(#said==1 and said[1]:find(garbage_tag,1,true),'no heap growth line with the callback: '..table.concat(said,' | '))
 assert(next(env.rlHeapBy)==nil,'rlHeapBy not emptied for the next wave')
+-- c4. Fresh closures that each grow the heap a little are summed under one name without a tag of their own: building
+-- a tag per closure made more garbage than the closures did. Crumbs are off here, so only the pump's own work counts.
+-- The frame's growth is compared with a frame of 400 callbacks that make nothing; the difference is the 400 small
+-- tables (56 bytes each) and what the pump adds for them.
+local crumbs_before=env.rlCrumbAll
+env.rlCrumbAll=false
+local function frame_growth(make)
+    for _=1,400 do env.ExecuteWithDelay(0,make()) end
+    collectgarbage('collect')
+    collectgarbage('stop')
+    local h=collectgarbage('count')
+    legacy.frame()
+    local g=(collectgarbage('count')-h)*1024
+    collectgarbage('restart')
+    return g
+end
+local grew_none=frame_growth(function() return function() end end)
+env.rlHeapBy={}
+local tags_made,cb_tag=0,env.rlCbTag
+env.rlCbTag=function(...) tags_made=tags_made+1 return cb_tag(...) end
+local grew_small=frame_growth(function() return function() local t={} end end)
+env.rlCbTag=cb_tag
+env.rlCrumbAll=crumbs_before
+assert(tags_made==0,'the pump made '..tags_made..' tags for 400 small callbacks')
+assert(grew_small-grew_none<400*120,'400 small callbacks grew the heap '..(grew_small-grew_none)..' bytes more than 400 empty ones')
+assert((env.rlHeapBy['tm small'] or 0)>0,'the small callbacks are not summed under tm small')
+env.rlHeapBy={}
 
 -- d. While off, no callback handed to UE4SS through the env reaches SP: neither SP's own (its queue stays as it is)
 -- nor one of ours; once on, ours do (a key's through SP's queue at the next frame).
