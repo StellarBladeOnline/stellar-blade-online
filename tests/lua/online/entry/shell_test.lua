@@ -30,6 +30,14 @@ assert(skipped==11,skipped)
 text,skipped=Shell.text({inventory={{item='BS_07',count=1},{item='HR_Short',count=1},{item='ER_01',count=1},
     {item='FC_02',count=1}},equipped={suit='BS_07',hair='HR_Short',ear='ER_01',face='FC_02',equip_8='BS_07'}})
 assert(text:find('\nequip 10 ER_01\nequip 11 FC_02\nequip 5 BS_07\nequip 8 HR_Short\nend\n',1,true) and skipped==1,text)
+-- A piece the server keeps in an outfit slot is worn even when her Online inventory lacks it (an official SB cosmetic
+-- open to every account, or an owned one): the server checked it at PUT /v1/me/equipped. Its item line comes first, as
+-- shell.h wants every equip's item among the items. Another slot word still needs a held item.
+text,skipped=Shell.text({betacrystal=10,inventory={{item='HR_Short',count=1}},owned={'BS_Green_Suit'},
+    equipped={suit='BS_Green_Suit',hair='HR_Short',ear='bad name',face=Json.null,equip_8='Hair_000',quick_0='FC_02'}})
+assert(text:find('\nitem BetaCrystal 10\nitem HR_Short 1\nitem BS_Green_Suit 1\nequip 5 BS_Green_Suit\n'
+    ..'equip 8 HR_Short\nend\n',1,true) and skipped==4,text)
+-- Left out: ear (bad name), face (null), equip_8 (equip 8 is the hair's), quick_0 (not held).
 
 -- The place: the server's camp when its names pass and its spot is known, else E04's camp with why.
 local _,_,why=Shell.text(state)

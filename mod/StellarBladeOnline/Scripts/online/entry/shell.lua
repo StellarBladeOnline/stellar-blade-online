@@ -14,7 +14,9 @@
 -- - The equipped slots are the mod's words: equip_<0-63> (the game's equip type), quick_<0-15> and suit_<0-15>, plus the
 --   four outfit slots the relay shows (SBO-Server's suit, hair, ear and face, which online/entry/equip.lua puts): equip
 --   5, 8, 10 and 11, before an equip_<type> of the same type. A slot of another word, or one whose item she does not
---   hold, is left out (shell.h refuses those).
+--   hold, is left out (shell.h refuses those). An outfit slot's piece she does not hold gets an item line of count 1
+--   first: the server took it at PUT /v1/me/equipped (an official SB cosmetic open to every account, or an owned
+--   one), so EVE wears it after the load. shell.h wants every equip's item among the items.
 -- - Names are 1 to 64 of A-Z, a-z, 0-9 and _; counts 1 to 999999999; 4096 items at most. Anything else is left out and
 --   counted in the answer's second value.
 local Shell={}
@@ -79,6 +81,7 @@ function Shell.text(state,at)
     end)
     for _,slot in ipairs(names) do
         local it=equipped[slot]
+        if Shell.OUTFIT[slot] and name_ok(it) and not held[it:lower()] then item(it,1) end
         local word,index=tostring(slot):match('^(%a+)_(%d+)$')
         if Shell.OUTFIT[slot] then word,index='equip',tostring(Shell.OUTFIT[slot]) end
         local kind=SLOTS[word or '']
