@@ -140,9 +140,8 @@ int main(int argc, char **argv) {
         "open: 28 bytes is refused");
   check(c.seal(1, 1, 0, std::string()).empty() && c.seal(1, 1, 0, std::string(1201, 'x')).empty(),
         "seal: empty and 1201 bytes are refused");
-  // Wire 5: a sealed travel, game to relay. shortcut: computed from the plan's contract C3 with Node's crypto (the
-  // same key and session as relay.md's vectors) while docs/relay.md held no revision 5 vector; take relay.md's once
-  // SBO-Server's wire 5 half writes it.
+  // Wire 5: a sealed travel, game to relay. The same bytes as the third block of SBO-Server docs/relay.md "Test
+  // vectors" (same key and session).
   const std::string travel = sbo::mmo::rel_msg(0, sbo::mmo::travel_msg(4, true, -63228, 151213, -15800));
   check(travel == unhex("2200004604010409ffffad4e020048c2ffff"), "wire 5: the travel plaintext");
   check(c.seal(0x0a1b2c3du, 2, sbo::mmo::kGameDir, travel) ==

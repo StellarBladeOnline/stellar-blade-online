@@ -76,10 +76,8 @@ local function text_of(v) return type(v)=='string' and v or nil end
 function Flow.new(o)
     local api,log,now=o.api,o.log,o.now or os.time
     local self={}
-    -- Each map load is declared first, for the relay's log. A load lands nothing (SBO-Server docs/relay.md, Travels):
-    -- the first presence of a session is still checked against her stored seat, a learned point or a travel of her
-    -- previous session. Most of these loads come before the realm turns on in SBO Xion, so they are logged as not
-    -- declared: no realm session.
+    -- Each map load is declared first, for the relay's log. How the SBO server judges a move is its own rule. Most of
+    -- these loads come before the realm turns on in SBO Xion, so they are logged as not declared: no realm session.
     local function load_declared() if o.travel then o.travel('load') end end
     local screen='closed' -- closed, wait, message, slots, delete, creator.
     local cursor,body,note=1,nil,nil -- body: {key, arg} of a message; note: {key, arg} under the list or the field.
