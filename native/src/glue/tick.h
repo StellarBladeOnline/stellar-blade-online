@@ -411,6 +411,9 @@ std::string race_pass();
 void ask_hud(bool hide);
 // Every pass: logs each change the game thread made, a hide it could not make (once an ask) and its fault.
 void hud_pass();
+// Presence's Discord side (online/presence/presence_worker.inc), every worker pass: reads sbo-presence.txt once a
+// second and hands the activity to its own thread, which talks to Discord's pipe; logs that thread's lines.
+void presence_pass(uint64_t now_ms);
 // Every pass: logs each answer of the team shop's screen (world/teamshop/shop_ui.h's describe) and its fault once.
 void teamshop_pass();
 // Every pass: logs each answer of SBO Xion's warp and way out (world/maps/sboxion/sboxion.h's describe) and its fault

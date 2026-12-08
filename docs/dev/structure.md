@@ -56,7 +56,7 @@ category folders (`online/`, `online/modes/`, `fight/`, `world/`, `world/maps/`,
 | `fight.tiers` | World tiers | `fight/tiers/` | `fight/tiers/` | [World tiers](../fight/tiers.md) | `native/src/fight/tiers/beat.h`, its copy of fight.enemies' job beat |
 | `world.raids` | Raid bosses | `world/raids/` | `world/raids/` | [Raid bosses](../world/raids.md) | |
 | `fight.scaling` | Enemy scaling | `fight/scaling/` | `fight/scaling/` | [Enemy scaling](../fight/scaling.md) | `native/src/fight/scaling/scaling.h`, its copy of fight.tiers' census, raise and job beat; `native/src/fight/scaling/scaling_game.inc` and `scaling_worker.inc`, its copies of fight.tiers' job, hold and ask |
-| `online.presence` | Presence | `online/presence/` | `online/presence/` (headers only for now: `presence.h`, `keys.h`, `follow.h`, `discord.h`) | [Presence](../online/presence.md) | `online/presence/place.lua`, its copy of online.entry's place names; `discord.h`'s `quoted()`, its copy of online.staff's |
+| `online.presence` | Presence | `online/presence/` | `online/presence/` (`presence.h`, `keys.h`, `follow.h`, `discord.h` and the Discord part `presence_worker.inc`, which runs the pipe on a thread of its own) | [Presence](../online/presence.md) | `online/presence/place.lua`, its copy of online.entry's place names; `discord.h`'s `quoted()`, its copy of online.staff's |
 
 ## Shared pieces
 

@@ -400,6 +400,7 @@
 #include "fight/scaling/scaling.h"
 #include "world/raids/raid.h"
 #include "online/modes/photohunt/photohunt.h"
+#include "online/presence/discord.h"
 #include "closet/keys.h"
 #include "closet/equip_hold.h"
 #include "closet/pause_open.h"
@@ -513,6 +514,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "glue/tick/saves_worker_shared.inc"
 #include "online/saves/saves_worker.inc"
 #include "online/entry/entry_worker.inc" // After worker.inc: its rpm and pinned.
+#include "online/presence/presence_worker.inc" // After worker.inc: its dir, read_file, say and session_text.
 #include "glue/tick/fight_worker_shared.inc"
 #include "online/saves/pick_worker.inc" // After fight_worker_shared.inc: its fault_where.
 // After theater_game.inc, freeze_game_shared.inc, anim_game_shared.inc and fight_worker_shared.inc: the theater's
