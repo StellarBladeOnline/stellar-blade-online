@@ -38,11 +38,12 @@ function rlCbIn(tag) if rlCrumbAll and rlCrumb then rlCrumb("> " .. tag) end end
 function rlCbOut() if rlCrumbAll and rlCrumb then rlCrumb("<") end end
 function rlGuard(fn, where)
     if type(fn) ~= "function" then return fn end
-    local tag = rlCbTag(fn, where == "game thread" and "gt" or "tm")
+    -- (SBO perf) the tag is read only when crumbs are on: debug.getinfo for every timer made garbage each frame
+    local tag
     return function(...)
-        rlCbIn(tag)
+        if rlCrumbAll then tag = tag or rlCbTag(fn, where == "game thread" and "gt" or "tm"); rlCbIn(tag) end
         local ok, err = pcall(fn, ...)
-        rlCbOut()
+        if rlCrumbAll then rlCbOut() end
         if not ok then
             RL_CB_ERRS = RL_CB_ERRS + 1
             if RL_CB_ERRS <= 60 then pcall(print, string.format("%s [RoguelikeMode] CALLBACK ERROR (%s): %s\n", os.date("%H:%M:%S"), where or "timer", tostring(err))) end
@@ -116,15 +117,18 @@ if RL_ONELOOP then
         if type(fn) ~= "function" then return end
         RL_TQ_SEQ = RL_TQ_SEQ + 1
         local due = clock() + math.max(0, tonumber(ms) or 0) / 1000
-        RL_TQ[#RL_TQ + 1] = { due, rlGuard(fn, "timer"), RL_TQ_SEQ }
+        RL_TQ[#RL_TQ + 1] = { due, rlGuard(fn, "timer"), RL_TQ_SEQ, fn }
         if due < RL_TQ_NEXT then RL_TQ_NEXT = due end
     end
     ExecuteInGameThread = function(fn)
         if type(fn) ~= "function" then return end
         RL_TQ_SEQ = RL_TQ_SEQ + 1
-        RL_TQ[#RL_TQ + 1] = { 0, rlGuard(fn, "game thread"), RL_TQ_SEQ }
+        RL_TQ[#RL_TQ + 1] = { 0, rlGuard(fn, "game thread"), RL_TQ_SEQ, fn }
         RL_TQ_NEXT = 0
     end
+    RL_TQ_SLOW_MS = 16
+    local spareDue, spareKeep = {}, {}
+    local function byDue(a, b) if a[1] ~= b[1] then return a[1] < b[1] end return a[3] < b[3] end
     local function pump()
         if rlBossCameraFrame then
             local ok = pcall(rlBossCameraFrame)
@@ -133,12 +137,29 @@ if RL_ONELOOP then
         if clock() < RL_TQ_NEXT then return end
         local t0 = clock()
         local now = t0
-        local due, keep = {}, {}
+        -- (SBO perf) the due list and the kept queue swap between two tables: no new table each frame
+        local due, keep = spareDue, spareKeep
+        for i = #due, 1, -1 do due[i] = nil end
+        for i = #keep, 1, -1 do keep[i] = nil end
         for _, it in ipairs(RL_TQ) do if it[1] <= now then due[#due + 1] = it else keep[#keep + 1] = it end end
-        RL_TQ = keep
-        if #due > 1 then table.sort(due, function(a, b) if a[1] ~= b[1] then return a[1] < b[1] end return a[3] < b[3] end) end
+        spareKeep, RL_TQ = RL_TQ, keep
+        if #due > 1 then table.sort(due, byDue) end
         RL_TQ_STATS.pumps = RL_TQ_STATS.pumps + 1
-        for _, it in ipairs(due) do it[2](); RL_TQ_STATS.ran = RL_TQ_STATS.ran + 1 end
+        for _, it in ipairs(due) do
+            local c0, h0 = clock(), collectgarbage("count")
+            it[2]()
+            RL_TQ_STATS.ran = RL_TQ_STATS.ran + 1
+            local cms = (clock() - c0) * 1000
+            -- (SBO perf) one callback that held the frame, named by where it was written; a heap that dropped
+            -- inside it means a Lua GC step ran there
+            if cms >= RL_TQ_SLOW_MS then
+                local h1 = collectgarbage("count")
+                pcall(print, string.format("%s [RoguelikeMode] SLOW TIMER %s %.0f ms, Lua heap %.0f -> %.0f MB%s\n",
+                    os.date("%H:%M:%S"), rlCbTag(it[4], it[1] == 0 and "gt" or "tm"), cms, h0 / 1024, h1 / 1024,
+                    h1 < h0 - 1024 and " (GC ran)" or ""))
+            end
+        end
+        for i = #due, 1, -1 do due[i] = nil end
         local nxt = 1e18
         for _, it in ipairs(RL_TQ) do if it[1] < nxt then nxt = it[1] end end
         RL_TQ_NEXT = nxt

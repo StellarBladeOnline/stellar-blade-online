@@ -137,6 +137,28 @@ assert(ran==1,'the timer ran '..ran..' times')
 legacy.frame()
 assert(ran==1,'the timer ran again')
 
+-- c2. A callback of SP's queue that holds the frame RL_TQ_SLOW_MS or more is logged with where it was written; a quick
+-- one is not. The queue swaps two tables: no new table each frame.
+local function slow() local t=os.clock() while os.clock()-t<(env.RL_TQ_SLOW_MS+4)/1000 do end end
+local first_print=#printed+1
+env.ExecuteWithDelay(0,slow)
+env.ExecuteWithDelay(0,function() end)
+legacy.frame()
+local said={}
+for i=first_print,#printed do if printed[i]:find('SLOW TIMER',1,true) then said[#said+1]=printed[i] end end
+assert(#said==1,'slow timer lines: '..#said)
+assert(said[1]:find('SLOW TIMER tm host_test:',1,true),'the slow timer is not named: '..said[1])
+local tables={}
+for _=1,6 do
+    env.ExecuteWithDelay(0,function() end)
+    env.ExecuteWithDelay(60000,function() end)
+    legacy.frame()
+    tables[env.RL_TQ]=true
+end
+local kinds=0
+for _ in pairs(tables) do kinds=kinds+1 end
+assert(kinds<=2,'the queue made '..kinds..' tables in 6 frames')
+
 -- d. While off, no callback handed to UE4SS through the env reaches SP: neither SP's own (its queue stays as it is)
 -- nor one of ours; once on, ours do (a key's through SP's queue at the next frame).
 local n=#env.RL_TQ
