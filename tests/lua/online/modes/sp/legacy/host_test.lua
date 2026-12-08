@@ -533,7 +533,7 @@ local p0,m0=gc_now()
 assert(p0==200 and m0==100,'RUN_GC nil changed the GC')
 pre.rlRunActive=false
 probed.frame()
-assert(probed.gc('incremental',120,200) and not probed.gc('incremental',120) and not probed.gc('fast'))
+assert(probed.gc('incremental',120,200) and not probed.gc('fast'))
 pre.rlRunActive=true
 probed.frame()
 local p1,m1=gc_now()
@@ -543,7 +543,7 @@ pre.rlRunActive=false
 probed.frame()
 local p2,m2=gc_now()
 assert(p2==200 and m2==100,'the GC not set back at run off: '..p2..' '..m2)
-assert(probed.gc('generational'))
+assert(probed.gc('generational',60))
 pre.rlRunActive=true
 probed.frame()
 assert(real_gc('incremental')=='generational','generational not set for the run') real_gc('generational')
@@ -557,6 +557,9 @@ for _,l in ipairs(probed_logs) do
     if l:find('^legacy: Lua GC .* for the run %(was incremental %(pause 200, stepmul 100%)%)') then set=set+1 end
     if l:find('^legacy: Lua GC incremental %(pause 200, stepmul 100%) again') then back=back+1 end
 end
+local gen_line=false
+for _,l in ipairs(probed_logs) do gen_line=gen_line or l:find('^legacy: Lua GC generational %(minormul 60, majormul 0%) for')~=nil end
+assert(gen_line,'no generational line with its multipliers')
 assert(set==2 and back==2,'GC lines '..set..' '..back..': '..table.concat(probed_logs,' | '))
 assert(probed.gc('keep') and Host.RUN_GC==nil)
 -- The frames line: frames of the run only, each counted over every limit it passes, a gap of 1 s or more skipped.

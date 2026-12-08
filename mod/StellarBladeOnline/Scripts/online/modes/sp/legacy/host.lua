@@ -105,14 +105,16 @@ Host.KEY_S=1/30
 -- in SLOW_GAP_S seconds. The next frame() logs the heap again: a drop of tens of MB there shows a GC cycle.
 Host.SLOW_FRAME_MS=100
 Host.SLOW_GAP_S=10
--- The Lua GC of SBO's Lua state while SP's run is on: 'generational', {pause=,stepmul=} (incremental with those
--- parameters) or nil (left as it is). Set when the run comes on (behind its load screen: entering generational mode
+-- The Lua GC of SBO's Lua state while SP's run is on: {mode, a, b} as Lua 5.4's collectgarbage(mode, a, b) takes them
+-- ('generational' with its minor and major multipliers, 'incremental' with its pause and step multiplier; 0 keeps a
+-- parameter) or nil (left as it is). Set when the run comes on (behind its load screen: entering generational mode
 -- runs one full collection) and set back to what it was when the run goes off, at sbo off and with the module off.
 -- In the waves SP's poll lists about 104 actors every POLL_S: about 1 MB of young garbage a second, which the
 -- incremental GC collected in steps of 25-36 ms inside the frames (run1208m/n).
 Host.RUN_GC=nil
--- Frames longer than each of these many ms are counted for each wave of SP's run (a 'legacy: frames' line after SP's
--- PERF lines, and 'legacy: frames wave end' for the part of a wave before the run ended). A frame is the time between two frame() calls; a gap of a second or more (a load) is not one.
+-- Frames longer than each of these many ms are counted for each wave of SP's run: a 'legacy: frames' line after SP's
+-- PERF lines. 'legacy: frames wave end' counts the part of a wave before the run ended. A frame is the time between
+-- two frame() calls; a gap of a second or more (a load) is not one.
 Host.FRAME_MS={16.7,25,33.3,50}
 
 -- The actors of class path (short name) in the player's world, the route core/unreal.lua took ('class hash' or 'walk')
@@ -396,15 +398,11 @@ function Host.start(o)
         local mode=tostring(collectgarbage('incremental'))
         local pause,stepmul=gc_params()
         gc_was={mode,pause,stepmul}
-        if want=='generational' then collectgarbage('generational')
-        else
-            collectgarbage('incremental')
-            collectgarbage('setpause',want.pause or pause)
-            collectgarbage('setstepmul',want.stepmul or stepmul)
-        end
+        collectgarbage(want[1],want[2] or 0,want[3] or 0)
         local now_pause,now_stepmul=gc_params()
-        o.log(string.format('legacy: Lua GC %s for the run (was %s), %.0f ms',
-            gc_name(want=='generational' and want or 'incremental',now_pause,now_stepmul),gc_name(mode,pause,stepmul),
+        local now=want[1]=='generational' and string.format('generational (minormul %d, majormul %d)',want[2] or 0,
+            want[3] or 0) or gc_name(want[1],now_pause,now_stepmul)
+        o.log(string.format('legacy: Lua GC %s for the run (was %s), %.0f ms',now,gc_name(mode,pause,stepmul),
             (os.clock()-t0)*1000))
     end
     local function gc_leave(why)
@@ -609,11 +607,11 @@ function Host.start(o)
         frames.n,frames.worst=0,0
         for i in pairs(frames.long) do frames.long[i]=0 end
     end
-    -- Sets the GC of the next run (Host.RUN_GC): 'generational', 'incremental' with pause and stepmul, or 'keep'.
-    legacy.gc=function(word,pause,stepmul)
+    -- Sets the GC of the next run (Host.RUN_GC): 'generational' or 'incremental' with its two parameters (0 or nil keeps
+    -- one), or 'keep'.
+    legacy.gc=function(word,a,b)
         if word=='keep' then Host.RUN_GC=nil
-        elseif word=='generational' then Host.RUN_GC='generational'
-        elseif word=='incremental' and pause and stepmul then Host.RUN_GC={pause=pause,stepmul=stepmul}
+        elseif word=='generational' or word=='incremental' then Host.RUN_GC={word,a or 0,b or 0}
         else return false end
         return true
     end
