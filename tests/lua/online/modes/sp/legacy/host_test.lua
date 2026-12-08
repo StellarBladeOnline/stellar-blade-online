@@ -74,6 +74,7 @@ math.randomseed=function() reseeded=reseeded+1 end
 local Host=require('online.modes.sp.legacy.host')
 -- Each frame() lists every class here; the interval of Host.POLL_S has its own test (k3).
 Host.POLL_S=0
+Host.KEY_S=0 -- Likewise each frame() reads the keys; Host.KEY_S has its own test (k5).
 local off=false
 -- The player controller: IsInputKeyDown reads pressed (Unreal key names).
 local pressed={}
@@ -525,6 +526,28 @@ for _=1,200 do keyed.frame() end
 local grew=collectgarbage('count')-k0
 collectgarbage('restart')
 assert(grew<16,'200 frames of key reads made '..grew..' KB')
+-- k5. The keys are read at most once in Host.KEY_S seconds (F12's reads count the passes); a press held 50 ms still
+-- fires its bind once.
+Host.KEY_S=1/30
+local reads_k,held_k,fired=0,false,0
+local rpc={IsValid=function() return true end,IsInputKeyDown=function(_,k)
+    if k.KeyName=='F12' then reads_k=reads_k+1 end
+    return held_k and k.KeyName=='F12'
+end}
+local rated=start((mods('RoguelikeMode : 0')),{controller=function() return rpc end,actors=function() return {} end})
+rated.env.RegisterKeyBind(Key.F12,function() fired=fired+1 end)
+t=2000
+rated.frame()
+local r0=reads_k
+for _=1,100 do t=t+0.01 rated.frame() end -- one second at 100 frames a second
+assert(reads_k-r0>=28 and reads_k-r0<=32,'key reads in 1 s at Host.KEY_S 1/30: '..(reads_k-r0))
+held_k=true
+for _=1,5 do t=t+0.01 rated.frame() end
+held_k=false
+for _=1,5 do t=t+0.01 rated.frame() end
+-- The bind fires through SP's queue at the next frame().
+assert(fired==1,'a 50 ms press fired its bind '..fired..' times')
+Host.KEY_S=0
 os.clock=real_clock
 -- The arrival SBO reads for SP's load-in.
 local arrived=function() return true end
