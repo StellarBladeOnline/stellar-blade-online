@@ -127,7 +127,8 @@ assert(reseeded==0,'SP reseeded SBO\'s random numbers')
 assert(#raw==0,'SP handed '..#raw..' callbacks to UE4SS\'s own timers')
 assert(#news==0,'SP handed '..#news..' new-object callbacks to UE4SS')
 assert(#binds==0,'SP handed '..#binds..' key binds to UE4SS')
-assert(#logs==1 and logs[1]:find('loaded',1,true),table.concat(logs,' | '))
+-- Two lines: coopmenu.lua's key binds refused (g2), then the load.
+assert(#logs==2 and logs[1]:find('coopmenu',1,true) and logs[2]:find('loaded',1,true),table.concat(logs,' | '))
 
 -- c. A timer SP queues runs at the next frame(), not while off.
 local ran=0
@@ -315,9 +316,26 @@ assert(not from_sp_scripts(sp,old_sp),'read from a Scripts folder of SP: '..tost
 -- link.
 local sbo_folder=mods('RoguelikeMode : 0\nStellarBladeOnline : 1')
 write(sbo_folder..SEP..'StellarBladeOnline.dll','')
-local sbo_legacy=start(sbo_folder)
+local sbo_legacy,sbo_logs=start(sbo_folder)
 assert(sbo_legacy.loaded==true,tostring(sbo_legacy.why))
 assert(sbo_legacy.env.rlCoopSbo==true and sbo_legacy.env.rlCoop~=nil,'SP\'s coop is not on sbonet.lua with SBO')
+
+-- g2. coopmenu.lua's session popup and keys are not the player's: SBO hosts and joins, sbonet.lua drops SP's own host,
+-- join, invite and leave. None of coopmenu's key binds is kept (one line says so): C on SP's menu opens no popup.
+-- spmenu.lua's popup drawer is SBO's refusal. SP's co-op line bridge (rlCoop) stays.
+local coop_said=0
+for _,l in ipairs(sbo_logs) do
+    if l:find("coopmenu.lua's key binds are not kept",1,true) then coop_said=coop_said+1 end
+end
+assert(coop_said==1,'coopmenu.lua\'s key binds not refused once: '..table.concat(sbo_logs,' | '))
+local sp_menu=sbo_legacy.env.require('spmenu')
+sp_menu.visible=function() return true end
+for _,keys in ipairs({{C=true},{},{},{G=true},{},{}}) do pressed=keys sbo_legacy.frame() end
+pressed={}
+assert(sbo_legacy.env.rlCoopPop==nil and sbo_legacy.env.rlCoopPopClosedAt==nil,'a coopmenu key opened its popup')
+assert(not debug.getinfo(sp_menu.invitePopup,'S').source:find('spmenu.lua',1,true),'spmenu.lua draws coopmenu\'s popup')
+assert(sp_menu.invitePopup({{name='HOST A PUBLIC GAME',tag=''}},'','CO-OP')==false,'the popup is drawn')
+assert(sbo_legacy.env.rlCoop~=nil,'SP\'s co-op line bridge is gone')
 
 -- h. On Windows os.rename(dir,dir) fails with code 13 while a file in SP's folder is open (SP's announcer helper
 -- plays its music from there across a Lua reload): the folder is there, it is not made again and SP loads.
@@ -848,9 +866,8 @@ for _=1,5 do t=t+0.01 rated.frame() end
 assert(fired==1,'a 50 ms press fired its bind '..fired..' times')
 Host.KEY_S=0
 os.clock=real_clock
--- k10. A key pass reads only the keys of binds that can fire. SP's own binds (51 keys): outside a run every key but
--- those bound with Control only, Control read first; in a run (rlRunActive or rlRunArmed) also not coopmenu.lua's keys
--- (RL_KEY_OUTSIDE_RUN). The fake call makes 200 B of garbage, about what one UE4SS call made in run1208m. The
+-- k10. A key pass reads only the keys of binds that can fire. SP's own binds: every key but those bound with Control
+-- only, Control read first. coopmenu.lua's keys (C and the rest) are not kept at all. The fake call makes 200 B of garbage, about what one UE4SS call made in run1208m. The
 -- controller is read once and kept while it is valid and no map load came; a gone one is read again.
 do
 local calls,names_read,gets=0,{},0
@@ -874,7 +891,7 @@ local function pass()
     return calls,kb
 end
 local out,out_kb=pass()
-assert(out<=43 and not names_read.F1 and not names_read.I and names_read.LeftControl and names_read.C,
+assert(out<=43 and not names_read.F1 and not names_read.I and names_read.LeftControl and not names_read.C,
     'UE4SS calls a key pass outside a run: '..out)
 spe.rlRunArmed=true
 local armed=pass()
@@ -888,25 +905,16 @@ assert(gets==1,'the controller read '..gets..' times')
 spe.rlLoadCount=(spe.rlLoadCount or 0)+1
 sp.frame()
 assert(gets==2,'the controller not read again after a map load: '..gets)
--- Binds marked outside_run fire outside a run only: a key held from the run does not fire at its end. With three names bound with Control only, Control is read first
+-- With three names bound with Control only, Control is read first
 -- and those names are read only while it is held; a key bound plain and with Control fires the bind of what is held.
 local hits={}
 local kb=start((mods('RoguelikeMode : 0')),{controller=function() return ue end,actors=function() return {} end})
 local ke=kb.env
 local function hit(what) return function() hits[#hits+1]=what end end
-ke.RL_KEY_OUTSIDE_RUN=true
-ke.RegisterKeyBind(Key.F12,hit('menu f12'))
-ke.RL_KEY_OUTSIDE_RUN=nil
 ke.RegisterKeyBind(Key.F11,hit('f11'))
 for _,k in ipairs({'F11','F13','F14','F15'}) do ke.RegisterKeyBind(Key[k],{ModifierKey.CONTROL},hit('ctrl '..k:lower())) end
 local function frames(keys,n) pressed=keys for _=1,n do kb.frame() end end
 frames({},1)
-frames({F12=true},2) frames({},1)
-ke.rlRunActive=true
-frames({F12=true},2) frames({},1)
-frames({F12=true},2)
-ke.rlRunActive=nil
-frames({F12=true},2) frames({},1)
 names_read={}
 frames({F13=true},2)
 assert(not names_read.F13,'F13 read with Control up')
@@ -914,7 +922,7 @@ frames({F13=true,LeftControl=true},2) frames({},1)
 frames({F11=true},2) frames({},1)
 frames({F11=true,RightControl=true},2) frames({},1)
 frames({F11=true,RightControl=true,LeftShift=true},2) frames({},1)
-assert(table.concat(hits,' ')=='menu f12 ctrl f13 f11 ctrl f11','key binds fired as '..table.concat(hits,' '))
+assert(table.concat(hits,' ')=='ctrl f13 f11 ctrl f11','key binds fired as '..table.concat(hits,' '))
 pressed={}
 end
 -- The arrival SBO reads for SP's load-in.
@@ -1152,12 +1160,12 @@ local start_folder,start_sp,start_old=mods('RoguelikeMode : 0',false)
 write(start_old..SEP..'tachy.txt','1\n')
 local carried,carry_logs=start(start_folder)
 assert(carried.loaded==true,tostring(carried.why))
-assert(#carry_logs==2 and carry_logs[1]==('legacy: 1 of the player\'s files carried from '..start_old..' to '..start_sp)
-    and carry_logs[2]:find('loaded',1,true),
+assert(#carry_logs==3 and carry_logs[1]==('legacy: 1 of the player\'s files carried from '..start_old..' to '..start_sp)
+    and carry_logs[3]:find('loaded',1,true),
     'the carry is not logged once before the load: '..table.concat(carry_logs,' | '))
 assert(bytes(start_sp..SEP..'tachy.txt')=='1\n','tachy.txt not carried at the start')
 local again,again_logs=start(start_folder)
-assert(again.loaded==true and #again_logs==1,'carried at the second start: '..table.concat(again_logs,' | '))
+assert(again.loaded==true and #again_logs==2,'carried at the second start: '..table.concat(again_logs,' | '))
 
 io.open,loadfile,math.randomseed=io_open,lua_loadfile,randomseed
 say('online.modes.sp.legacy.host_test ok')
