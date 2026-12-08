@@ -5,9 +5,10 @@
 -- that FindAllOf gives too, else FindAllOf of the short name as before. Covered: no context, no proof and a walk; no
 -- player controller yet, no decision and a walk; the hash proven, then used alone (no FindAllOf at all); a hash that
 -- fills nothing, the walk for good; a hash call that raises, the walk for that call; FindAllOf absent; invalid actors
--- left out of both routes. The engine leaves gone actors out of the hash's list (GetAllActorsOfClass 0x144773110 on
--- 26123051), so the hash's elements are only unwrapped: no IsValid call per actor, a wrapped element opened, the engine
--- call's seconds given as a third value.
+-- left out by U.valid on the walk route. On the class hash route the engine leaves gone actors out of the list
+-- (GetAllActorsOfClass 0x144773110 on 26123051) and the fake does the same, so this test checks no Lua filter there:
+-- the hash's elements are only unwrapped. No IsValid call per actor, a wrapped element opened, the engine call's
+-- seconds given as a third value.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local checks=0 -- IsValid calls on actors.
 local function object(name,valid)
