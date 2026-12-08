@@ -485,6 +485,11 @@ function Studio.new(o)
             meshes,meshes_of,meshes_rev={},fits.PACKS,rev
             for _,f in pairs(fits.all and fits.all() or fits.BY_ID or {}) do
                 if f.Mesh then meshes[f.Mesh]=true end
+                -- Every variant's too: a base body is worn in its sidecar's pinned variant (Fits.pinned), not the
+                -- chosen one; in game on 7 Dec 2026 PsylockeSwimsuit_P's pinned mesh came back as SB's own suit.
+                for _,v in ipairs(type(f.Variants)=='table' and f.Variants or {}) do
+                    if type(v)=='table' and v.Mesh then meshes[v.Mesh]=true end
+                end
             end
         end
         return meshes[path]==true

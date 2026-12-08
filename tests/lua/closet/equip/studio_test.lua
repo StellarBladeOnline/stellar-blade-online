@@ -1658,6 +1658,22 @@ run('studio_test', {
         ok(w.studio.show(HAIR_LOOK)) w.studio.tick()
         eq(path(w.s1.MeshBody), OWN, "SB's own suit back after a variant pick")
     end),
+    -- In game on 7 Dec 2026: PsylockeSwimsuit_P is worn as a base body in its sidecar's pinned variant 2 (Fits.pinned),
+    -- whose mesh is not the chosen variant's in Fits.PACKS. The studio read that mesh as SB's own suit and put it back
+    -- on No base body, while SB said Keyhole Suit. Every variant's mesh of a fit is ours.
+    pinned_variant_mesh_counts_as_ours = done(function()
+        local V2 = '/Game/P/V2.V2'
+        local w = world()
+        w.assets[V2] = mesh(V2, 4)
+        local Fits = require('closet.fits')
+        Fits.PACKS['p.suit'].Variants = {{Mesh = Fits.PACKS['p.suit'].Mesh}, {Mesh = V2}} -- As Fits.pack makes it.
+        ok(w.studio.show(SUIT_LOOK)) w.studio.tick()
+        w.studio.forget()
+        w.s1.MeshBody.SkeletalMesh = w.assets[V2] -- The pinned variant 2 on Mesh_Body.
+        ok(w.studio.show(SUIT_LOOK)) w.studio.tick()
+        ok(w.studio.show(HAIR_LOOK)) w.studio.tick()
+        eq(path(w.s1.MeshBody), OWN, "SB's own suit back, not the pinned variant's mesh")
+    end),
     -- Rank 1 of the hide-option map (UE4SS-user39.log: each Equipment page option press logged 'closet: N pieces of',
     -- the whole look worn again, the body shown a frame without its options, colours and shape): the same look shown
     -- again wears nothing. A toggle change shows the sections again on the mesh worn, applied() kept: the painters go
