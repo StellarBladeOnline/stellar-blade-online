@@ -752,6 +752,17 @@ local tests = {
             eq(count(r.log, 'T1.T1'), 1, 'still said once')
         end)
     end,
+    -- Crash of 7 Dec 2026 (No base body over a pack body): a kept texture the GC freed passed IsValid and went to
+    -- SetTextureParameterValue. A kept texture is found again by path.
+    a_kept_finish_texture_is_found_again_by_path = function()
+        dyed_rig(function(r)
+            r.o.tick()
+            eq(r.value(3, 'BaseColor'), r.t0)
+            local fresh = texture('/Game/P/T0.T0') -- The old object still says IsValid; the engine holds a new one.
+            r.o.set('s', 1, 'finish:1', 2) r.o.tick() r.o.set('s', 1, 'finish:1', 0) r.o.tick()
+            eq(r.value(3, 'BaseColor'), fresh, 'the object the engine holds, not the kept one')
+        end)
+    end,
     a_number_row_clamps_to_min_max = function()
         dyed_rig(function(r)
             for _ = 1, 8 do r.o.step('s', 1, 'number:1', 1) end
