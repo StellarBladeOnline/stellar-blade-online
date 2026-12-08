@@ -17,7 +17,8 @@ assert(Lock.refused('bike','tune','top','3000') and Lock.refused('bike','tune'))
 assert(not Lock.refused('bike') and not Lock.refused('bike','status'),'Her ride and its status stay open')
 for _,w in ipairs({{'fight','on'},{'fight','pilot','off'},{'scaling','set'},{'tiers','force','2'},{'keys','reset'},
         {'look','dyes','off'},{'world','off'},{'quests','force','3'},{'scenes','off'},{'spectate','off'},
-        {'daynight','hour','6'},{'weather','set','rain'},{'sp','players','4'},{'nightop','start','easy','noaggro'},
+        {'daynight','hour','6'},{'weather','set','rain'},{'sp','players','4'},{'sp','clerk','go'},
+        {'nightop','start','easy','noaggro'},
         {'race','drive','grip','2'},{'travel','spot','1','2','3'},{'saves','online','x','1'},{'xion','gate'},
         {'devmenu','god'},{'slowmo','on'},{'pvp','on'},{'gift','send','x'},{'freeze','10'},{'lobby','hop'},
         {'loopback','100','20','5'},{'record'},{'replay'},{'bench','ghosts','8'},{'realm','with','76561198000000000'},
@@ -27,6 +28,7 @@ for _,w in ipairs({{'fight','on'},{'fight','pilot','off'},{'scaling','set'},{'ti
 end
 for _,w in ipairs({{'fight','status'},{'scaling'},{'scaling','status'},{'tiers'},{'look'},{'world','status'},
         {'weather','forecast'},{'xion','status'},{'saves','probe'},{'nightop','start','easy'},{'sp','start','2'},
+        {'sp','clerk'},{'sp','clerk','status'},{'sp','clerk','here'},
         {'travel','host'},{'race','start','a'},{'host'},{'join'},{'leave'},{'chat'},{'character','list'},
         {'emote','wave'},{'gun'},{'status'},{'report'},{'loopback','off'},{'record','off'},{'replay','off'},
         {'bench'},{'bench','off'},{'realm'},{'realm','on'},{'realm','off'},{'realm','status'},{'realm','with','off'},

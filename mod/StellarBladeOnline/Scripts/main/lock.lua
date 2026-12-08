@@ -37,7 +37,9 @@ Lock.DEV={
     recruiter=true,revive=true,scene=true,lines=true,lily=true,mxiii=true,xion=only('status'),
     leviathan=true,lion=true,gardener=true,tendril=true,mann=true,nier=true,orcal=true,enya=true,
     gift=only(),saves=only('probe'),travel=never('spot','probe'),race=never('look','probe','drive'),
-    lobby=never('hop','back','view','seq','parts'),sp=never('players'),
+    lobby=never('hop','back','view','seq','parts'),
+    -- sbo sp clerk go moves EVE with no declared travel: a test tool. The clerk's status and here stay open.
+    sp=function(a,b) return a=='players' or a=='clerk' and b=='go' end,
     -- The ghost's lag test, recording and replay, the ghost bench and the realm's one-PC group test, probes, mirror
     -- slot and body bench. Their off stays open: it stops a test started before Online began (the realm's join makes
     -- Online). sbo realm on, off and status serve play.
