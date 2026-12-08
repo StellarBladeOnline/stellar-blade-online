@@ -1673,6 +1673,8 @@ function EquipPage.new(o)
             pace.sword_shown=on or nil
             o.studio_weapon.show(on)
         end
+        -- Schizo 8 Dec 2026 (the turntable): on the page the sword turns in front of her (closet/equip/turntable.lua).
+        if o.turntable then o.turntable.tick(on) end
     end
     -- The Mix and Match grid (Schizo 7 Dec 2026, region grid): the Body tile's entry while no region list shows
     -- (wiring's buttons build page_model.grid's tiles while true).

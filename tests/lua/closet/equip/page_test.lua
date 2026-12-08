@@ -400,7 +400,7 @@ local function make(w, real, opts)
         clock = function() return s.now end, page_model = pm, online_page = online_page,
         room = function() return s.room ~= false end, -- The closet pass so far left room (s.room false: none).
         buttons = B, region_list = region, controller = function() return PC end, cam = opts and opts.cam,
-        weapon = opts and opts.weapon, studio_weapon = opts and opts.studio_weapon,
+        weapon = opts and opts.weapon, studio_weapon = opts and opts.studio_weapon, turntable = opts and opts.turntable,
         lap = opts and opts.lap,
         hints = ps_read(s, opts and opts.hints or {show = function(l) s.hint_line = l end, stop = NOOP,
             hovered = function() return s.hint_hover end}), pad_device = function() return s.pad_dev end,
@@ -2092,6 +2092,31 @@ return run('page', {
         p.tick()
         eq(sword.SkeletalMesh.path, BLOOD, 'the pick back off the page')
         eq(sword.vis, false, 'hidden off the page')
+    end,
+    -- Schizo 8 Dec 2026 ("weapon selection is an absolute mess"): on the Weapons page the sword turns in front of her
+    -- (closet/equip/turntable.lua); off it, it goes back.
+    the_weapons_page_turns_the_sword = function()
+        local sword = {vis = false}
+        function sword:SetSkeletalMesh(m) self.SkeletalMesh = m end
+        function sword:IsVisible() return self.vis end
+        function sword:SetVisibility(v) self.vis = v end
+        function sword:SetHiddenInGame() end
+        local actor = {Mesh_Weapon = sword}
+        local SW = require('closet.weapon').new({any = true, items = function() return {} end,
+            usable = function(path) return {path = path, Skeleton = {}} end,
+            pawn = function() return actor end, components = function(a) return {a.Mesh_Weapon} end,
+            mesh_path = function(c) return c.SkeletalMesh and c.SkeletalMesh.path end,
+            valid = function(x) return x ~= nil end, store = function() return nil end,
+            save = function() end, log = function() end, words = function() return T.en end})
+        local turns = {}
+        local TT = {tick = function(on) turns[#turns + 1] = on end}
+        local p = on_button({}, 'weapons', {weapon = weapons({SPEAR}), studio_weapon = SW, turntable = TT})
+        p.pad('select')
+        p.tick()
+        eq(turns[#turns], true, 'turns on the page')
+        p.pad('back')
+        p.tick()
+        eq(turns[#turns], false, 'back off the page')
     end,
     -- Review of b4548f6d6: under the Favorites sort a category step went on to empty lists. It goes to the next
     -- category with a favourite; with none, the same one. Base Body with no favourite body: the Default sort.
