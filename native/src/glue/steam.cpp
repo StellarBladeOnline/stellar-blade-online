@@ -52,6 +52,7 @@
 #include "online/auth/ticket.h"
 #include "online/mmo/bodies/bench.h" // The body bench's slots 192 to 255.
 #include "online/mmo/bodies/feed.h" // The realm's bodies feed: who per slot, sbo-realm-bodies.txt, the mirror slot.
+#include "online/presence/keys.h" // Presence's Steam keys and +sbo_follow (online/presence/).
 #include "online/saves/request.h" // The Online save: sbo-online.txt read, the shell written, the name switched.
 #include "online/saves/watch.h"
 
@@ -151,6 +152,21 @@ Listener on_ticket(
       }
     },
     sizeof(sbo::auth::WebTicket));
+
+// Join Game on a friend's rich presence (callback 337, online/presence/): copied once, then rich_came is set; the
+// worker takes it. A newer one waits until the worker took the last.
+std::atomic<bool> rich_came{false};
+sbo::RichJoin rich_join; // Written before rich_came, read by the worker after it.
+Listener on_rich_join(
+    sbo::kRichJoinId,
+    [](const void *p) {
+      if (!rich_came.load()) {
+        rich_join = *static_cast<const sbo::RichJoin *>(p);
+        rich_join.connect[sizeof rich_join.connect - 1] = '\0';
+        rich_came.store(true);
+      }
+    },
+    sizeof(sbo::RichJoin));
 
 std::string utf8(const std::wstring &text) {
   if (text.empty())
@@ -672,6 +688,104 @@ bool switched_off = false; // sbo off: until the game restarts, only sbo status 
 std::wstring command_line;
 bool loaded = false, streaming = false; // streaming: the loopback, a recording, a replay or a friend: a pass each 5 ms.
 std::string written;
+
+// Presence on Steam (online/presence/), on the worker only: the keys SBO wrote, their read-back, the launch command
+// line read once, and lines said once.
+sbo::presence::Writer rp_writer;
+sbo::presence::ReadBack rp_read;
+bool rp_missing_said = false, rp_refused_said = false, rp_blind_said = false, launch_read = false;
+std::string rp_said; // The last key change logged.
+
+// Steam's launch command line (ISteamApps::GetLaunchCommandLine): with the app's "Use launch command line" set, Steam
+// puts a Join Game's or an invite's words there instead of on the OS command line (Valve's ISteamApps page). Read
+// once, before the link's first ready(), and added to command_line when that one holds no +connect_lobby. SBO cannot
+// read the app's setting, so both paths are read, the OS line first, as Valve's SpaceWar sample does.
+void read_launch_line() {
+  if (launch_read || !api.launch_command_line)
+    return;
+  void *apps = api.apps();
+  if (!apps)
+    return; // Steam not ready yet: the next pass.
+  launch_read = true;
+  char text[1024] = {};
+  const int n = api.launch_command_line(apps, text, int(sizeof text));
+  if (n <= 0)
+    return;
+  const std::string words(text, strnlen(text, sizeof text));
+  const std::wstring wide(words.begin(), words.end()); // Steam's words here are ASCII: lobby ids, tokens.
+  if (!sbo::connect_lobby(command_line) && sbo::connect_lobby(L" " + wide)) {
+    command_line += L" " + wide;
+    event("launch command line: +connect_lobby taken from Steam's launch line");
+  }
+  if (!sbo::presence::follow_token(std::wstring_view(wide)).empty() ||
+      !sbo::presence::follow_token(std::wstring_view(command_line)).empty())
+    event("launch command line: +sbo_follow (Join Game to follow a friend in Online: not built yet)");
+}
+
+// Callback 337's Join Game, once the worker takes it: the lobby of a +connect_lobby value (the D5 fallback, joined as
+// an invite), else 0. A +sbo_follow value is logged: the Online follow needs the SBO server's token, not built yet.
+// The value itself is never logged.
+uint64_t rich_join_pass() {
+  if (!rich_came.load())
+    return 0;
+  const std::string value(rich_join.connect, strnlen(rich_join.connect, sizeof rich_join.connect));
+  rich_came.store(false);
+  const std::wstring wide(value.begin(), value.end());
+  if (const uint64_t lobby = sbo::connect_lobby(L" " + wide)) {
+    event("Join Game from a friend's rich presence: a lobby");
+    return lobby;
+  }
+  event(sbo::presence::follow_token(std::string_view(value)).empty()
+            ? "Join Game from a friend's rich presence: not an SBO value, ignored"
+            : "Join Game from a friend's rich presence: +sbo_follow (the Online follow is not built yet)");
+  return 0;
+}
+
+// Every pass once Steam is ready: the three keys SBO owns for the state presence_pass read (all removed with none, or
+// after sbo off), only those that changed; every 2 s the group read back, written again when the game's
+// ClearRichPresence took it (keys.h). SBO never calls ClearRichPresence: Stellar Blade's own keys stay.
+void presence_steam_pass(uint64_t now_ms) {
+  if (!api.set_rich_presence) {
+    if (!rp_missing_said)
+      rp_missing_said = true, event("rich presence: off: steam_api64.dll lacks SetRichPresence");
+    return;
+  }
+  void *friends = api.friends();
+  void *user = api.user();
+  if (!friends || !user)
+    return;
+  sbo::presence::State s;
+  const bool shown = sbo::pose::presence_state(s) && !switched_off;
+  const sbo::presence::Keys want = sbo::presence::steam_keys(shown ? s : sbo::presence::State());
+  if (rp_read.due(now_ms)) {
+    const char *read = api.friend_rich_presence
+                           ? api.friend_rich_presence(friends, api.steam_id(user), sbo::presence::kGroupKey)
+                           : nullptr;
+    if (rp_read.check(now_ms, read, rp_writer)) {
+      rp_writer.forget();
+      if (!rp_read.blind())
+        event("rich presence: the game cleared our keys: written again");
+    }
+    if (rp_read.blind() && !rp_blind_said)
+      rp_blind_said = true, event("rich presence: our own keys cannot be read back: written again every 30 s");
+  }
+  const auto changes = rp_writer.changes(want);
+  if (changes.empty())
+    return;
+  bool all = true;
+  for (const auto &kv : changes)
+    all = api.set_rich_presence(friends, kv.first, kv.second.c_str()) && all;
+  if (!all) {
+    if (!rp_refused_said)
+      rp_refused_said = true, event("rich presence: SetRichPresence refused a key: tried again next pass");
+    return;
+  }
+  rp_writer.wrote(want);
+  const std::string said = std::string("rich presence: group ") + (want[0].second.empty() ? "none" : "set") +
+                           ", Join Game " + (want[2].second.empty() ? "off" : "on");
+  if (said != rp_said)
+    rp_said = said, event(said);
+}
 
 // The SBO login (online/auth/), on the worker only: its state, the server's keys, the public ask held while it runs and
 // the asks refused, the Web API ticket's handle and when it was asked, the login's HTTPS job, the JWKS fetch for a kid
@@ -1472,6 +1586,8 @@ bool step() {
       link->loopback(sbo::pose::loopback());
     }
     const uint32_t ours = sbo::pose::zone_type(); // Our zone's type, once a pass: the vitals and the solo pause.
+    if (loaded)
+      read_launch_line(); // Once, before the link's first ready() takes +connect_lobby from command_line.
     sbo::Link::Ready ready = loaded ? link->ready(command_line) : sbo::Link::Ready::no;
     if (ready == sbo::Link::Ready::no && !request.empty()) {
       // Before Steam is ready: a report still helps (it tells why); anything else is said, never silently dropped.
@@ -1483,12 +1599,13 @@ bool step() {
     if (loaded) {
       if (ready == sbo::Link::Ready::now) {
         // Known race, accepted: steam_api inserts into its callback map without a lock while the game's Steam thread
-        // may be dispatching. Five inserts, once per run; never register or unregister anywhere else.
+        // may be dispatching. Six inserts, once per run; never register or unregister anywhere else.
         api.register_callback(&on_join, sbo::kJoinRequestedId);
         api.register_callback(&on_data, sbo::kDataUpdateId);
         api.register_callback(&on_chat, sbo::kChatUpdateId);
         api.register_callback(&on_session, sbo::kSessionRequestId);
         api.register_callback(&on_ticket, sbo::auth::kWebTicketId);
+        api.register_callback(&on_rich_join, sbo::kRichJoinId);
         // Pinned: a call in flight while the game shuts Steam down at exit then returns into mapped code.
         HMODULE pinned = nullptr;
         GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN, L"steam_api64.dll", &pinned);
@@ -1496,6 +1613,8 @@ bool step() {
       }
       if (ready != sbo::Link::Ready::no) {
         uint64_t join = join_requested.exchange(0), session = session_requested.exchange(0);
+        if (const uint64_t lobby = rich_join_pass(); lobby && !join)
+          join = lobby; // Join Game through a +connect_lobby connect key: the same path as an invite.
         if (switched_off) // Invites accepted in the overlay and session requests are dropped too.
           join = session = 0;
         if (uint64_t user = chat_user.exchange(0))
@@ -1504,6 +1623,7 @@ bool step() {
         auth_pass(request, now_ms); // Holds, passes or refuses Lua's public requests.
         realm_pass(now_ms);
         link->tick(now_ms, request, join, session);
+        presence_steam_pass(now_ms);
         // Steam's server time for the world clock (glue/tick/clock_shared.inc), every 60 s; none without the export.
         if (const uint64_t now = now_ms; api.server_time && now >= next_clock) {
           next_clock = now + 60000;

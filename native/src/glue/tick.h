@@ -16,6 +16,7 @@
 #include "online/mmo/bodies/table.h" // The realm's body slots (realm_table_write).
 #include "game/slot.h"     // Saves
 #include "game/twins.h"    // Stat
+#include "online/presence/presence.h" // presence_state
 
 namespace sbo::pose {
 // Worker thread, every pass: pins the build once; reads sbo-session.txt, sbo-components.txt (EVE's capture, sent on
@@ -414,6 +415,8 @@ void hud_pass();
 // Presence's Discord side (online/presence/presence_worker.inc), every worker pass: reads sbo-presence.txt once a
 // second and hands the activity to its own thread, which talks to Discord's pipe; logs that thread's lines.
 void presence_pass(uint64_t now_ms);
+// The state presence_pass last read, for the Steam keys glue/steam.cpp writes: true while one holds.
+bool presence_state(sbo::presence::State &out);
 // Every pass: logs each answer of the team shop's screen (world/teamshop/shop_ui.h's describe) and its fault once.
 void teamshop_pass();
 // Every pass: logs each answer of SBO Xion's warp and way out (world/maps/sboxion/sboxion.h's describe) and its fault
