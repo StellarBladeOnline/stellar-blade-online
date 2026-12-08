@@ -5,8 +5,8 @@
 -- outfit the server holds for the played character, never the one the game sends. Each part EVE wears (the realm
 -- sender's realm_outfit line: suit, hair, earrings, face accessory) that differs from the server's goes there with
 -- PUT /v1/me/equipped {character, slot, item}, one call at a time through online.entry's API client. The slots are
--- the shell's words for SB's equip types (online/entry/shell.lua): equip_5 NanoSuit, equip_8 Hair1, equip_10
--- Accessory1, equip_11 Accessory2. The server's answer decides: a 200 is what others see; a 409 not_held or a 400
+-- the words SBO-Server's relay reads (its OUTFIT_SLOTS): suit, hair, ear and face; the shell (online/entry/shell.lua)
+-- turns them into SB's equip types 5, 8, 10 and 11 at the next load. The server's answer decides: a 200 is what others see; a 409 not_held or a 400
 -- unknown_item keeps the server's item for others (a notice says so once per piece), the piece is not sent again until
 -- EVE wears another one; no answer, a 429, a 503 or a 5xx sends it again after AGAIN s. The next load dresses EVE from
 -- the server's items (the shell). Solo and Coop send nothing: only while online() and a played character is known.
@@ -16,8 +16,7 @@
 local Equip={}
 Equip.EVERY=2  -- Seconds between two works (each sends one call at most).
 Equip.AGAIN=30 -- Seconds before a piece whose call got no answer goes again.
-Equip.SLOTS={{part='suit',slot='equip_5'},{part='hair',slot='equip_8'},{part='ear',slot='equip_10'},
-    {part='face',slot='equip_11'}}
+Equip.SLOTS={{part='suit',slot='suit'},{part='hair',slot='hair'},{part='ear',slot='ear'},{part='face',slot='face'}}
 
 -- {suit=, hair=, ear=, face=} (an ItemTable row, '-' for none) of the first realm_outfit line of a status text, or nil.
 function Equip.worn(text)

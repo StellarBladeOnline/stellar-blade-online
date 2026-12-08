@@ -25,6 +25,11 @@ assert(text==table.concat({'sbo-online 1','# GET /v1/me/online version 37','map 
 -- Left out: BetaCrystal 9, bad name, Zero, recovery_hp_potion, Frac; equip_5 (not held), quick_16, head, equip_64,
 -- suit_1 (null), equip_8 (equip 8 again: equip_08 sorts first and holds it).
 assert(skipped==11,skipped)
+-- The relay's outfit slots (SBO-Server's suit, hair, ear, face, which online/entry/equip.lua puts) are equip types 5,
+-- 8, 10 and 11, ahead of an equip_<type> of the same type.
+text,skipped=Shell.text({inventory={{item='BS_07',count=1},{item='HR_Short',count=1},{item='ER_01',count=1},
+    {item='FC_02',count=1}},equipped={suit='BS_07',hair='HR_Short',ear='ER_01',face='FC_02',equip_8='BS_07'}})
+assert(text:find('\nequip 10 ER_01\nequip 11 FC_02\nequip 5 BS_07\nequip 8 HR_Short\nend\n',1,true) and skipped==1,text)
 
 -- The place: the server's camp when its names pass and its spot is known, else E04's camp with why.
 local _,_,why=Shell.text(state)

@@ -11,8 +11,10 @@
 --   once a load at it is tested in game.
 -- - BetaCrystal is an item of the save: the wallet ("betacrystal") becomes its line, an inventory entry of that name
 --   gives way to it.
--- - The equipped slots are the mod's words: equip_<0-63> (the game's equip type), quick_<0-15> and suit_<0-15>. A slot
---   of another word, or one whose item she does not hold, is left out (shell.h refuses those).
+-- - The equipped slots are the mod's words: equip_<0-63> (the game's equip type), quick_<0-15> and suit_<0-15>, plus the
+--   four outfit slots the relay shows (SBO-Server's suit, hair, ear and face, which online/entry/equip.lua puts): equip
+--   5, 8, 10 and 11, before an equip_<type> of the same type. A slot of another word, or one whose item she does not
+--   hold, is left out (shell.h refuses those).
 -- - Names are 1 to 64 of A-Z, a-z, 0-9 and _; counts 1 to 999999999; 4096 items at most. Anything else is left out and
 --   counted in the answer's second value.
 local Shell={}
@@ -25,6 +27,9 @@ Shell.PLACE={map='E04',camp='Xion_10_EnvS_060',at='-4898.648 7474.126 689.19 150
 Shell.CAMPS={['E04 Xion_10_EnvS_060']=Shell.PLACE.at}
 local MAX_COUNT,MAX_ITEMS=999999999,4096
 local SLOTS={equip={'equip',63},quick={'quick',15},suit={'suit',15}}
+-- The outfit slots by SBO-Server's words, as SB's equip types (ESBEquipType, read in Ghidra on build 26123051:
+-- NanoSuit 5, Hair1 8, Accessory1 10, Accessory2 11).
+Shell.OUTFIT={suit=5,hair=8,ear=10,face=11}
 local function name_ok(s) return type(s)=='string' and #s>=1 and #s<=64 and s:find('^[%w_]+$')~=nil end
 local function count_ok(n) return math.type(n)=='integer' and n>=1 and n<=MAX_COUNT end
 -- n as an integer when it is a whole JSON number, else nil.
@@ -67,10 +72,15 @@ function Shell.text(state,at)
     local equipped=type(state.equipped)=='table' and state.equipped or {}
     local names={}
     for slot in pairs(equipped) do names[#names+1]=tostring(slot) end
-    table.sort(names) -- pairs has no order: the same state gives the same file.
+    -- pairs has no order: the same state gives the same file. The outfit slots first, so they hold their equip type.
+    table.sort(names,function(a,b)
+        if (Shell.OUTFIT[a]~=nil)~=(Shell.OUTFIT[b]~=nil) then return Shell.OUTFIT[a]~=nil end
+        return a<b
+    end)
     for _,slot in ipairs(names) do
         local it=equipped[slot]
         local word,index=tostring(slot):match('^(%a+)_(%d+)$')
+        if Shell.OUTFIT[slot] then word,index='equip',tostring(Shell.OUTFIT[slot]) end
         local kind=SLOTS[word or '']
         local i=index and #index<=2 and tonumber(index)
         local key=kind and i and kind[1]..' '..i

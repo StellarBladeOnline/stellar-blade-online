@@ -21,7 +21,7 @@ assert(Equip.worn('mod=x\n')==nil and Equip.worn('realm_outfit gen=x suit=a hair
 assert(Equip.worn('realm_outfit gen=1 suit=a b hair=b ear=c face=d\n')~=nil) -- a word after a field is no field
 assert(Equip.worn('realm_outfit gen=1 suit=a"b hair=b ear=c face=d\n')==nil)
 
-local f={calls={},told={},logs={},t=0,online=true,char='c1',known={equip_5='BS_05',equip_8='HR_Default'},
+local f={calls={},told={},logs={},t=0,online=true,char='c1',known={suit='BS_05',hair='HR_Default'},
     status=line('BS_05','HR_Default','-','-'),ready=true}
 f.api={null=NULL,busy=function() return f.pending~=nil end,
     call=function(verb,path,body,done)
@@ -49,12 +49,12 @@ f.status=line('BS_07','HR_Short','-','-')
 tick()
 local c=f.calls[1]
 assert(#f.calls==1 and c.verb=='PUT' and c.path=='/v1/me/equipped')
-assert(c.body.character=='c1' and c.body.slot=='equip_5' and c.body.item=='BS_07')
+assert(c.body.character=='c1' and c.body.slot=='suit' and c.body.item=='BS_07')
 tick()
 assert(#f.calls==1,'one call at a time')
-answer(200,{character='c1',slot='equip_5',item='BS_07',version=4})
+answer(200,{character='c1',slot='suit',item='BS_07',version=4})
 tick()
-assert(#f.calls==2 and f.calls[2].body.slot=='equip_8' and f.calls[2].body.item=='HR_Short')
+assert(#f.calls==2 and f.calls[2].body.slot=='hair' and f.calls[2].body.item=='HR_Short')
 -- a refusal: told once, not sent again while she wears it; the server's item stays what others see
 answer(409,{error='not_held'})
 assert(f.told[1]==T.entry.equip_refused and #f.told==1)
@@ -68,20 +68,20 @@ answer(400,{error='unknown_item'})
 assert(#f.told==2)
 f.status=line('BS_07','HR_Long','ER_01','-')
 tick()
-assert(f.calls[4].body.slot=='equip_10' and f.calls[4].body.item=='ER_01')
+assert(f.calls[4].body.slot=='ear' and f.calls[4].body.item=='ER_01')
 -- no answer: sent again after AGAIN s only
 answer(0,nil)
 tick()
 assert(#f.calls==4)
 tick(Equip.AGAIN)
-assert(#f.calls==5 and f.calls[5].body.slot=='equip_10')
+assert(#f.calls==5 and f.calls[5].body.slot=='ear')
 answer(503,{error='world_unreachable',retry_after=60})
 tick(Equip.AGAIN)
 assert(#f.calls==6)
 answer(200,{})
 f.status=line('BS_07','HR_Long','-','-')
 tick()
-assert(f.calls[7].body.slot=='equip_10' and f.calls[7].body.item==NULL)
+assert(f.calls[7].body.slot=='ear' and f.calls[7].body.item==NULL)
 answer(200,{})
 tick()
 assert(#f.calls==7)
@@ -96,9 +96,9 @@ for _,off in ipairs({function() f.online=false end,function() f.ready=false end,
 end
 -- a new Play: its server map; the refused piece of the old one may go again
 f.online,f.ready,f.pending,f.char=true,true,nil,'c2'
-f.known={equip_5='BS_09',equip_8='HR_Default'}
+f.known={suit='BS_09',hair='HR_Default'}
 tick()
-assert(#f.calls==8 and f.calls[8].body.character=='c2' and f.calls[8].body.slot=='equip_8')
+assert(#f.calls==8 and f.calls[8].body.character=='c2' and f.calls[8].body.slot=='hair')
 -- an answer of the old Play changes nothing of the new one
 local done=f.pending
 f.pending=nil
@@ -108,5 +108,5 @@ tick()
 assert(#f.calls==8,'the old call still runs')
 done(200,{})
 tick()
-assert(f.calls[9].body.character=='c3' and f.calls[9].body.slot=='equip_5')
+assert(f.calls[9].body.character=='c3' and f.calls[9].body.slot=='suit')
 print('online.entry equip_test ok')

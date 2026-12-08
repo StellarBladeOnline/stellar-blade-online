@@ -128,9 +128,10 @@ play rules come from `sbo-settings.txt`. Its lines in `UE4SS.log` start with `[S
 Other players see the outfit the SBO server holds for the played character, never the one her game sends. So
 `online/entry/equip.lua` sends each piece EVE wears to the server with `PUT /v1/me/equipped`
 `{"character","slot","item"}`, through the same client. It reads the pieces from the native `realm_outfit` line of the
-status (the shared world's sender): the suit as slot `equip_5`, the hair as `equip_8`, the earrings as `equip_10` and
-the face accessory as `equip_11`, the words of SB's equip types that the Online save's shell uses. `item` is the
-ItemTable row, `null` for none. It starts from the `equipped` map of the Play's `GET /v1/me/online` and sends a piece
+status (the shared world's sender): the suit, the hair, the earrings and the face accessory as the slots `suit`,
+`hair`, `ear` and `face`, the words SBO-Server's relay reads. `item` is the ItemTable row, `null` for none. At the next
+load the Online save's shell (`online/entry/shell.lua`) puts those four slots on SB's equip types 5, 8, 10 and 11
+(NanoSuit, Hair1, Accessory1, Accessory2). It starts from the `equipped` map of the Play's `GET /v1/me/online` and sends a piece
 only when it differs from the server's, one call every 2 s at most, only in Online with a played character and while
 no flow call can come.
 
