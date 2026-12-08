@@ -29,11 +29,13 @@ end}
 -- frame() lists each class's actors on the game thread while SP's run is on. It hands SP each one it has not seen.
 -- class: the actor class listed (subclasses included), name: its short name, field: the property of that actor that is
 -- the object SP asked for (a LevelSequenceActor's SequencePlayer, a LevelSequencePlayer). idle: listed every
--- Host.IDLE_POLL_S outside SP's spawn window (see poll()), every Host.POLL_S inside it. Every class is idle: SP asks the
--- game for bodies only through runZoneEvent's spawn rows and phases, each one a spawn ask.
+-- Host.IDLE_POLL_S outside SP's spawn window (see poll()), every Host.POLL_S inside it. waves: also listed
+-- every Host.POLL_S once SP counted a wave on this map, until the run is over. The game's own phase chain sends
+-- waves 2 and on with no spawn ask of SP's (at a phase's end or by its timer 4-18 s after the count). So only this
+-- rate sees their bodies and pooled bodies' new controllers in time for the spawn hide.
 Host.POLLED={
-    ['/Script/SB.SBCharacter']={class='/Script/SB.SBCharacter',name='SBCharacter',idle=true},
-    ['/Script/AIModule.AIController']={class='/Script/AIModule.AIController',name='AIController',idle=true},
+    ['/Script/SB.SBCharacter']={class='/Script/SB.SBCharacter',name='SBCharacter',idle=true,waves=true},
+    ['/Script/AIModule.AIController']={class='/Script/AIModule.AIController',name='AIController',idle=true,waves=true},
     ['/Script/MovieScene.MovieSceneSequencePlayer']={class='/Script/LevelSequence.LevelSequenceActor',
         name='LevelSequenceActor',field='SequencePlayer',idle=true},
 }
@@ -85,12 +87,14 @@ Host.WALK_S=1
 -- spawn shows the delay.
 Host.POLL_S=0.1
 -- SBCharacter, AIController and LevelSequenceActor are listed every IDLE_POLL_S seconds, except for SPAWN_WINDOW_S
--- seconds after SP last asked the game for enemies (main.lua's rlSpawnAskedAt), when they are listed every POLL_S. New
--- bodies and controllers come in numbers only at a map load (listed at once) and a few a wave, after a spawn ask.
--- The poll grew the heap 22.9 MB in wave 1 of run1208m (36 s), most of it SBCharacter listed every POLL_S. shortcut: a
--- new body or a pooled body handed out again more than SPAWN_WINDOW_S after the ask is seen up to IDLE_POLL_S late, so
--- is a body the game builds with no ask of SP's (adds a boss calls, if any). An intro cutscene outside the window is
--- sped up up to IDLE_POLL_S late. Widen SPAWN_WINDOW_S if the AICTRL or SBCHAR lines show some after it.
+-- seconds after SP last asked the game for enemies (main.lua's rlSpawnAskedAt), when they are listed every POLL_S.
+-- SBCharacter and AIController are also listed every POLL_S from SP's first counted wave on a map (main.lua's
+-- rlWaveCountedAt and rlWaveLoad) to the run's end: the game's own phase chain sends the later waves with no spawn ask.
+-- New bodies and controllers come in numbers only at a map load (listed at once), after a spawn ask and in the waves.
+-- The poll grew the heap 22.9 MB in wave 1 of run1208m (36 s), most of it SBCharacter listed every POLL_S. So the idle
+-- rate saves that garbage only before the first counted wave. shortcut: a body built before the first counted wave and
+-- more than SPAWN_WINDOW_S after an ask is seen up to IDLE_POLL_S late. An intro cutscene outside the window is sped up
+-- up to IDLE_POLL_S late. Widen SPAWN_WINDOW_S if the AICTRL or SBCHAR lines show some after it.
 Host.IDLE_POLL_S=1
 Host.SPAWN_WINDOW_S=3
 -- SP's bound keys are read at most once in this many seconds (30 a second): SP binds 51 keys, each read a UE4SS
@@ -384,6 +388,7 @@ function Host.start(o)
         local clock=os.clock()
         local asked=env.rlSpawnAskedAt
         local window=type(asked)=='number' and clock-asked<Host.SPAWN_WINDOW_S
+        local in_waves=env.rlWaveCountedAt~=nil and env.rlWaveLoad==(load or 0) and env.rlRunOver~=true
         for i,w in ipairs(watched) do
             local fresh=w.seen==nil or w.load~=load
             if fresh or not (w.walk_at and clock<w.walk_at+Host.WALK_S or w.due and clock<w.due) then
@@ -398,8 +403,9 @@ function Host.start(o)
                     repeat w.due=w.due+Host.POLL_S until w.due>t0 or Host.POLL_S<=0
                 end
                 -- An idle class outside the spawn window skips its turns until IDLE_POLL_S passed since its last list,
-                -- on its own phase (half a turn of slack for the float sums).
-                if fresh or window or not w.spec.idle or not w.at or tick>=w.at+Host.IDLE_POLL_S-Host.POLL_S/2 then
+                -- on its own phase (half a turn of slack for the float sums). A waves class does so only outside the
+                -- waves.
+                if fresh or window or in_waves and w.spec.waves or not w.spec.idle or not w.at or tick>=w.at+Host.IDLE_POLL_S-Host.POLL_S/2 then
                     w.at=tick
                     local h0=collectgarbage('count')
                     -- engine: the seconds of the engine's own list call when actors_of gives it (core/unreal.lua's).
@@ -472,7 +478,7 @@ function Host.start(o)
     end
     -- The modifiers read before the binds' keys: each one that alone gates more key names (every bind of the name wants
     -- it) than it has keys, so reading it first saves reads while it is up. Counted again when SP binds a key. SP's
-    -- binds: Control (F1 to F10, I and O are bound with Control only).
+    -- binds: Control (F1 to F10 except F7, I and O are bound with Control only).
     local eager,eager_n={},nil
     local function count_eager()
         eager_n=#bound
@@ -520,9 +526,11 @@ function Host.start(o)
             mod_held[m]=down(names[1]) or down(names[2])
         end
         local in_run=env.rlRunActive==true or env.rlRunArmed==true
-        for _,b in ipairs(bound) do
+        -- An outside_run bind skipped in a run counts as held: a key held from the run does not fire at its end (the
+        -- first pass after the run reads it). shortcut: a press that starts in that first pass is missed.
+        for _,b in ipairs(bound) do if in_run and b.outside_run then b.down=true else
             local now=false
-            if not (in_run and b.outside_run) and fits(b) then
+            if fits(b) then
                 now=down(b.name)
                 if now then
                     for m,names in pairs(Host.MODIFIERS) do
@@ -535,7 +543,7 @@ function Host.start(o)
                 if not fine then o.log("legacy: SP's key "..b.name..' callback: '..tostring(e)) end
             end
             b.down=now
-        end
+        end end
     end
     -- SP's PERF line (main.lua's rlLuaBy) gets the time of the key reads and the polls, which run outside SP's own blocks.
     -- Their heap growth in KB goes to main.lua's rlHeapBy. A drop (a GC step inside the block) counts as 0.

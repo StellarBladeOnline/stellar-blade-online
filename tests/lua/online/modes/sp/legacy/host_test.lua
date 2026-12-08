@@ -606,6 +606,26 @@ lists_in(100,0.01)
 by=lists_in(100,0.01)
 said,c,a,l=rates(by,'after the window')
 assert(c>=1 and c<=2 and a>=1 and a<=2 and l>=1 and l<=2,said)
+-- SP counted a wave on this map (rlWaveCountedAt, rlWaveLoad): SBCharacter and AIController every Host.POLL_S with no
+-- spawn ask (the game's phase chain sends the later waves), LevelSequenceActor idle. A wave of an older map, the run's
+-- end: idle again.
+-- (The lists are empty: SP's callbacks get nothing while its run is not over here.)
+pce.rlRunOver,pce.rlWaveCountedAt,pce.rlWaveLoad=false,t-30,pce.rlLoadCount
+lists_in(10,0.01)
+by=lists_in(100,0.01)
+said,c,a,l=rates(by,'in the waves')
+assert(c>=9 and c<=11 and a>=9 and a<=11 and l>=1 and l<=2,said)
+pce.rlRunOver=true
+lists_in(100,0.01)
+by=lists_in(100,0.01)
+said,c,a,l=rates(by,'in the waves, run over')
+assert(c>=1 and c<=2 and a>=1 and a<=2,said)
+pce.rlRunOver,pce.rlWaveLoad=false,pce.rlLoadCount-1
+lists_in(100,0.01)
+by=lists_in(100,0.01)
+said,c,a,l=rates(by,'a wave of an older map')
+assert(c>=1 and c<=2 and a>=1 and a<=2,said)
+pce.rlRunOver,pce.rlWaveCountedAt,pce.rlWaveLoad=true,nil,nil
 -- A long frame (a stall over Host.POLL_S) in the window lists each class once; after it the classes are spread again.
 pce.rlSpawnAskedAt=t
 lists_in(1,0.15)
@@ -672,8 +692,9 @@ local a2,aline2=aictrl()
 assert(a2==a0+2 and aline2:find('no more AICTRL lines',1,true),'AICTRL past its cap: '..(a2-a0)..' '..tostring(aline2))
 ae.rlRunOver=true
 -- k9. SP's SBCharacter notice logs, for each new body, its class and the seconds since SP's last spawn ask (SBCHAR), at
--- any age, not during a map load or on a map loaded after the ask, and at most RL_SBCHAR_MAX lines a Lua load. The spawn
--- hide and its deferred part are kept out here. In a block: the file is near Lua's 200 locals.
+-- any age, or that no ask came on this map (before any ask, on a map loaded after the ask). Not during a map load, at
+-- most RL_SBCHAR_MAX lines a Lua load. The spawn hide and its deferred part are kept out here. In a block: the file is
+-- near Lua's 200 locals.
 do
 local bodies={}
 local sbc=start((mods('RoguelikeMode : 0')),{actors=function(class,name)
@@ -684,35 +705,42 @@ local se=sbc.env
 se.ExecuteInGameThread=function() end
 se.rlHideOnSight=function() end
 se.rlLoadCount,se.rlRunActive,se.rlRunOver=1,true,false
-se.RL_SBCHAR_MAX=2
+se.RL_SBCHAR_MAX=4
 local function sbchar()
     local n,last=0,nil
     for _,l in ipairs(printed) do if l:find('SBCHAR new body',1,true) then n,last=n+1,l end end
     return n,last
 end
 local s0=sbchar()
+bodies[#bodies+1]=actor(600)
 sbc.frame()
-assert(sbchar()==s0,'a body before any spawn ask was logged')
+local sn,snline=sbchar()
+assert(sn==s0+1 and snline:find('SBCHAR new body ? with no spawn ask on this map',1,true),
+    'a body before any spawn ask: '..tostring(snline))
 t=4000
 se.rlSpawnAskedAt,se.rlSpawnAskedLoad=t-0.25,1
 bodies[#bodies+1]=actor(601)
 sbc.frame()
 local s1,sline=sbchar()
-assert(s1==s0+1 and sline:find('SBCHAR new body ? 0.25 s after the last spawn ask',1,true),tostring(sline))
+assert(s1==s0+2 and sline:find('SBCHAR new body ? 0.25 s after the last spawn ask',1,true),tostring(sline))
 se.rlLoadInProgress=true
 bodies[#bodies+1]=actor(602)
 sbc.frame()
 assert(sbchar()==s1,'a body during a map load was logged')
+-- The new map's only body (after a map load every listed body is new).
 se.rlLoadInProgress,se.rlLoadCount=false,2
+for i=#bodies,1,-1 do bodies[i]=nil end
 bodies[#bodies+1]=actor(603)
 sbc.frame()
-assert(sbchar()==s1,'a body of a map loaded after the ask was logged')
+local s3,sline3=sbchar()
+assert(s3==s1+1 and sline3:find('with no spawn ask on this map',1,true),
+    'a body of a map loaded after the ask: '..tostring(sline3))
 se.rlSpawnAskedLoad=2
 se.rlSpawnAskedAt=t-40
 bodies[#bodies+1]=actor(604)
 sbc.frame()
 local s2,sline2=sbchar()
-assert(s2==s0+2 and sline2:find('40.00 s after',1,true) and sline2:find('no more SBCHAR lines',1,true),
+assert(s2==s0+4 and sline2:find('40.00 s after',1,true) and sline2:find('no more SBCHAR lines',1,true),
     'SBCHAR at its cap or long after the ask: '..(s2-s0)..' '..tostring(sline2))
 bodies[#bodies+1]=actor(605)
 sbc.frame()
@@ -819,7 +847,7 @@ assert(gets==1,'the controller read '..gets..' times')
 spe.rlLoadCount=(spe.rlLoadCount or 0)+1
 sp.frame()
 assert(gets==2,'the controller not read again after a map load: '..gets)
--- Binds marked outside_run fire outside a run only. With three names bound with Control only, Control is read first
+-- Binds marked outside_run fire outside a run only: a key held from the run does not fire at its end. With three names bound with Control only, Control is read first
 -- and those names are read only while it is held; a key bound plain and with Control fires the bind of what is held.
 local hits={}
 local kb=start((mods('RoguelikeMode : 0')),{controller=function() return ue end,actors=function() return {} end})
@@ -835,7 +863,9 @@ frames({},1)
 frames({F12=true},2) frames({},1)
 ke.rlRunActive=true
 frames({F12=true},2) frames({},1)
+frames({F12=true},2)
 ke.rlRunActive=nil
+frames({F12=true},2) frames({},1)
 names_read={}
 frames({F13=true},2)
 assert(not names_read.F13,'F13 read with Control up')
