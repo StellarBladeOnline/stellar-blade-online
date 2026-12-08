@@ -4,8 +4,8 @@
 -- online/modes/sp/legacy/main.lua: the boss watchdog never starts a boss phase again, and never re-picks a boss, while a
 -- live enemy the player can see stands in the arena. Match 12-07: the game set its pool flag on wave 19's live CH_M_NA_46,
 -- SP counted the arena as empty and Abaddon came next to it. A second boss while THE boss lives is taken out.
--- The wait is bounded (rlHolderBound): a holder that does not fight is brought next to Eve at 45 s and parked at 90 s.
--- A holder that fights is never moved or parked.
+-- The wait is bounded (rlHolderBound): a holder out of battle is brought next to Eve at 45 s and parked at 90 s.
+-- A holder in battle fights, even when it stands still. It is never moved or parked.
 -- main.lua runs only in game, so this test loads the functions it needs from the source with fake bodies.
 local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
 local s=f:read('a')
@@ -33,7 +33,7 @@ env.log=function(l) logs[#logs+1]=l end
 env.rlMoveActor=function(c) c.moved=true end
 local game={}
 env.FindAllOf=function() return game end
-assert(load(assert(s:match('\n(RL_HOLD_BRING_S, RL_HOLD_PARK_S, RL_HOLD_STILL_S = [^\n]+)')),'hold','t',env))()
+assert(load(assert(s:match('\n(RL_HOLD_BRING_S, RL_HOLD_PARK_S = [^\n]+)')),'hold','t',env))()
 local now=0
 env.os=setmetatable({clock=function() return now end},{__index=os})
 local warps,aggros={},0
@@ -95,9 +95,9 @@ assert(env.rlBossDouble(body{cls='CH_M_NA_10_C'},B)==false,'an escort stays')
 abaddon.dead=true
 assert(env.rlBossDouble(body{cls='CH_M_NA_05_Blueprint_C'},B)==false,'after THE boss died a new boss is not taken out')
 
--- the bound on the wait: an idle holder (in battle, standing still) is brought at 45 s and parked at 90 s
+-- the bound on the wait: a holder out of battle is brought at 45 s and parked at 90 s
 env.rlRetired={}; env.rlRegistry={}
-local idle=body{cls='CH_M_NA_46_BluePrint_C',bHidden=false,at={X=3000,Y=0,Z=0}}
+local idle=body{cls='CH_M_NA_46_BluePrint_C',bHidden=false,battle=false,at={X=3000,Y=0,Z=0}}
 game={idle}; still[idle]=60
 local st={}
 now=100
@@ -105,7 +105,7 @@ assert(env.rlHolderBound(idle,st,{name='Abaddon'})==true and #warps==0,'no bring
 now=144
 assert(env.rlHolderBound(idle,st)==true and #warps==0,'no bring at 44 s')
 now=145
-assert(env.rlHolderBound(idle,st)==true and #warps==1 and warps[1].tag=='verified inactive rescue','brought at 45 s')
+assert(env.rlHolderBound(idle,st)==true and #warps==1 and warps[1].tag=='boss holder bring','brought at 45 s')
 assert(aggros==1 and logs[#logs]:find('brought next to Eve',1,true),'pushed at Eve and logged')
 now=180
 assert(env.rlHolderBound(idle,st)==true and #warps==1,'brought once')
@@ -116,20 +116,30 @@ assert(env.rlHolderBound(idle,st)==false,'parked at 90 s')
 assert(env.rlRetired[idle.addr] and idle.bHidden==true and idle.moved,'the parked holder is hidden, moved out and retired')
 assert(logs[#logs]:find('BOSS HOLDER',1,true) and logs[#logs]:find('parked',1,true),'the park is logged')
 assert(env.rlArenaHolders()==nil,'a parked holder no longer holds the arena')
--- a holder out of battle is not fighting either
-local calm=body{cls='CH_M_NA_10_C',bHidden=false,battle=false}
-st={}; now=0; still[calm]=0
-env.rlHolderBound(calm,st); now=90
-assert(env.rlHolderBound(calm,st)==false,'a holder out of battle is parked at 90 s')
--- a holder that fights (in battle and moving) is never moved or parked
-local fighter=body{cls='CH_M_NA_46_BluePrint_C',bHidden=false}
-st={}; now=0; still[fighter]=2; warps={}
-for t=0,600,8 do now=t assert(env.rlHolderBound(fighter,st)==true) end
-assert(#warps==0 and not env.rlRetired[fighter.addr] and fighter.bHidden==false,'a fighting holder is left alone')
+-- a holder in battle fights, even when it stands still: never moved or parked
+for _,stillFor in ipairs({2,60}) do
+    local fighter=body{cls='CH_M_NA_46_BluePrint_C',bHidden=false}
+    st={}; now=0; still[fighter]=stillFor; warps={}
+    for t=0,600,8 do now=t assert(env.rlHolderBound(fighter,st)==true) end
+    assert(#warps==0 and not env.rlRetired[fighter.addr] and fighter.bHidden==false,'a holder in battle is left alone (still '..stillFor..' s)')
+end
+-- the hold clock counts only time out of battle
+local back=body{cls='CH_M_NA_10_C',bHidden=false}
+st={}; now=0; warps={}
+for t=0,80,8 do now=t env.rlHolderBound(back,st) end
+back.battle=false; now=88
+assert(env.rlHolderBound(back,st)==true and #warps==0,'just out of battle: no bring')
+now=88+45
+assert(env.rlHolderBound(back,st)==true and #warps==1,'brought 45 s after it left battle')
+-- the bring keeps rlWarpToEve's battle refusal: its tag is not the one rlWarpToEve lets through in battle
+local wte=fn('rlWarpToEve')
+assert(wte:find('tag ~= "verified inactive rescue" then return no("battle")',1,true),'rlWarpToEve lets only that tag through in battle')
+assert(not fn('rlHolderBound'):find('verified inactive rescue',1,true),'the holder bring does not use that tag')
 -- a new holder starts its own clock
-local other=body{cls='CH_M_NA_03_C',bHidden=false}
-still[fighter]=60; now=1000
-st={}; env.rlHolderBound(fighter,st); now=1080; env.rlHolderBound(other,st); now=1100
+local other=body{cls='CH_M_NA_03_C',bHidden=false,battle=false}
+local calm=body{cls='CH_M_NA_10_C',bHidden=false,battle=false}
+now=1000
+st={}; env.rlHolderBound(calm,st); now=1080; env.rlHolderBound(other,st); now=1100
 assert(env.rlHolderBound(other,st)==true,'the hold clock restarts with another holder')
 
 -- the watchdog and the re-pick ask rlArenaHolders; the re-pick keeps the old pick's main pattern
