@@ -692,8 +692,8 @@ return {
         expired='ล็อกอิน SBO หมดอายุ: ปิดเล่นสาธารณะ เพื่อนเท่านั้นและคำเชิญยังเล่นได้',
         host_bad='เข้าร่วมไม่ได้: โฮสต์ของเซสชันสาธารณะนี้ไม่มีล็อกอิน SBO ที่ใช้ได้',
         player_refused='ปฏิเสธผู้เล่นที่ไม่มีล็อกอิน SBO ที่ใช้ได้',
-        integrity='ไฟล์ SBO ต่างจาก %s ลงใหม่เพื่อ Online เดี่ยวและ Coop เล่นได้',
-        update='SBO %s ออกแล้ว อัปเดตเพื่อเล่น Online เดี่ยวและ Coop เล่นได้'},
+        integrity='ลง SBO %s ใหม่ เพื่อนเท่านั้นและคำเชิญยังเล่นได้',
+        update='อัปเดตเป็น SBO %s เพื่อนเท่านั้นและคำเชิญยังเล่นได้'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={

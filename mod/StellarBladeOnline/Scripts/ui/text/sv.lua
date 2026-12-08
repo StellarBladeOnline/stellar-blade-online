@@ -728,8 +728,8 @@ return {
             ..'Bara vänner och Inbjudan fungerar fortfarande.',
         host_bad='Kunde inte gå med: värden för den offentliga sessionen har ingen giltig SBO-inloggning.',
         player_refused='En spelare utan giltig SBO-inloggning nekades.',
-        integrity='SBO:s filer skiljer sig från version %s. Installera om SBO för att spela online. Solo och coop är fortfarande öppna.',
-        update='SBO %s har kommit ut. Uppdatera SBO för att spela online. Solo och coop är fortfarande öppna.'},
+        integrity='SBO:s filer skiljer sig från %s. Installera om SBO för att spela online. Sessioner med Bara vänner och Inbjudan fungerar fortfarande.',
+        update='SBO %s har kommit ut. Uppdatera SBO för att spela online. Sessioner med Bara vänner och Inbjudan fungerar fortfarande.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={

@@ -829,7 +829,7 @@ local SENTENCE={ja='。',['zh-Hans']='。',['zh-Hant']='。',th=' '} -- What com
 -- Languages that still say Solo and Coop stay open: with the copied ending their integrity line (ja, ru, th: update
 -- too) passes 200 bytes, so its first sentences need shortening first. Each must still miss the ending, so a fixed
 -- language leaves the list.
-local PENDING={ar=true,de=true,['es-MX']=true,fr=true,ja=true,nl=true,ru=true,sv=true,th=true,tr=true}
+local PENDING={}
 local wrong={}
 for name in pairs(CULTURES) do
     local a,sep=T.pick(name).auth,SENTENCE[name] or '. '

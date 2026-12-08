@@ -744,8 +744,8 @@ return {
             ..'ve Davet oturumları çalışmaya devam ediyor.',
         host_bad='Katılınamadı: o herkese açık oturumun ev sahibinin geçerli bir SBO girişi yok.',
         player_refused='Geçerli SBO girişi olmayan bir oyuncu reddedildi.',
-        integrity='SBO dosyaları %s sürümünden farklı. Çevrim içi oynamak için SBO\'yu yeniden kur. Tek oyunculu ve Coop açık kalır.',
-        update='SBO %s çıktı. Çevrim içi oynamak için SBO\'yu güncelle. Tek oyunculu ve Coop açık kalır.'},
+        integrity='SBO dosyaları %s sürümünden farklı. SBO\'yu yeniden kur. Yalnızca arkadaşlar ve Davet oturumları çalışmaya devam ediyor.',
+        update='SBO %s çıktı. Çevrim içi oynamak için SBO\'yu güncelle. Yalnızca arkadaşlar ve Davet oturumları çalışmaya devam ediyor.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={

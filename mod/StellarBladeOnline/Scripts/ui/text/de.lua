@@ -765,8 +765,8 @@ return {
             ..'antwortet. Sitzungen mit Nur Freunde und Einladung laufen weiter.',
         host_bad='Beitritt nicht möglich: Der Host dieser öffentlichen Sitzung hat keine gültige SBO-Anmeldung.',
         player_refused='Ein Spieler ohne gültige SBO-Anmeldung wurde abgelehnt.',
-        integrity='Die Dateien von SBO weichen von Version %s ab. Installiere SBO neu, um Online zu spielen. Solo und Koop bleiben offen.',
-        update='SBO %s ist erschienen. Aktualisiere SBO, um Online zu spielen. Solo und Koop bleiben offen.'},
+        integrity='Die Dateien von SBO weichen von %s ab. Installiere SBO neu für Online. Sitzungen mit Nur Freunde und Einladung laufen weiter.',
+        update='SBO %s ist erschienen. Aktualisiere SBO, um Online zu spielen. Sitzungen mit Nur Freunde und Einladung laufen weiter.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={

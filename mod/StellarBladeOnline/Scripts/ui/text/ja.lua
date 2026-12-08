@@ -642,8 +642,8 @@ return {
         expired='SBOのサインインが期限切れです：サーバーの応答まで公開プレイは使えません。「フレンドのみ」と「招待」のセッションは使えます。',
         host_bad='参加できません：その公開セッションのホストには有効なSBOサインインがありません。',
         player_refused='有効なSBOサインインのないプレイヤーを拒否しました。',
-        integrity='SBOのファイルが%sと違います。オンラインはSBOを入れ直してください。ソロと協力は遊べます。',
-        update='SBO %sが出ました。オンラインはSBOを更新してください。ソロと協力は遊べます。'},
+        integrity='SBOが%sと違います。入れ直してください。「フレンドのみ」と「招待」のセッションは使えます。',
+        update='SBO %sが出ました。SBOを更新してください。「フレンドのみ」と「招待」のセッションは使えます。'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={

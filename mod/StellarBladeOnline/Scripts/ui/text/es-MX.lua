@@ -759,8 +759,8 @@ return {
             ..'Las sesiones Solo amigos e Invitación siguen funcionando.',
         host_bad='No se pudo entrar: el anfitrión de esa sesión pública no tiene un inicio de sesión válido en SBO.',
         player_refused='Se rechazó a un jugador sin un inicio de sesión válido en SBO.',
-        integrity='Los archivos de SBO no coinciden con la versión %s. Reinstala SBO para jugar en línea. El modo en solitario y el coop siguen abiertos.',
-        update='Ya salió SBO %s. Actualiza SBO para jugar en línea. El modo en solitario y el coop siguen abiertos.'},
+        integrity='Los archivos de SBO no coinciden con %s. Reinstala SBO para jugar en línea. Las sesiones Solo amigos e Invitación siguen funcionando.',
+        update='Ya salió SBO %s. Actualiza SBO para jugar en línea. Las sesiones Solo amigos e Invitación siguen funcionando.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={
