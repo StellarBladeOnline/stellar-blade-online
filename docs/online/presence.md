@@ -1,7 +1,8 @@
 # Presence
 
-What your Steam and Discord friends see while you play SBO. The Lua side and the native helpers are in this build. The
-Windows part that talks to Steam and Discord is not: today nothing reaches Steam or Discord yet.
+What your Steam and Discord friends see while you play SBO. Steam shows it in this build. Discord shows it once the
+build has the owner's Discord application ID; until then the log says `discord: off: this build has no Discord
+application ID`.
 
 ## What players see
 
@@ -55,10 +56,20 @@ Steam Deck, Discord must run as well (Desktop Mode, or the Flatpak added as a no
   the frames of Discord's local RPC, the activity, its 128-byte text limit and a pace of one update per 15 s.
 - SBO never calls `ClearRichPresence`: Stellar Blade's own `steam_display` stays. SBO removes a key of its own by
   setting it to an empty value.
+- `glue/steam.cpp` writes the Steam keys on the worker (`presence_steam_pass`) with the optional exports
+  `SteamAPI_ISteamFriends_SetRichPresence` and `GetFriendRichPresence`. It reads the group back every 2 s and writes
+  the keys again after the game's clear. When the read cannot see our own keys, it writes them again every 30 s
+  instead (`rich presence: our own keys cannot be read back` in `sbo-link.log`).
+- Callback 337 (Join Game on a friend's rich presence) is registered with the link's other callbacks. A
+  `+connect_lobby <id>` value joins that lobby the way an invite does. A `+sbo_follow` value is only logged.
+- At start the glue also reads Steam's launch command line (`GetLaunchCommandLine`) and takes a `+connect_lobby`
+  from it when the process command line has none.
+- `online/presence/presence_worker.inc` (in `glue/tick.cpp`) runs the Discord pipe on a thread of its own. It opens
+  `discord-ipc-0` to `-9`, waits for READY and sends the activity at most once per 15 s. Its lines start with
+  `discord:`.
 
-Not built yet: the Windows part (the Steam calls, callback 337, the Discord pipe), the SBO server's follow token for
-`+sbo_follow`, a guest's group (the link does not tell a guest her lobby's type yet) and the Steam group of a party
-that enters a public match together.
+Not built yet: the SBO server's follow token for `+sbo_follow`, a guest's group (the link does not tell a guest her
+lobby's type yet) and the Steam group of a party that enters a public match together.
 
 ## Tests
 

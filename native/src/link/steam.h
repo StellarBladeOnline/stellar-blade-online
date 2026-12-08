@@ -31,6 +31,14 @@ struct LobbyEnter { // LobbyEnter_t, call result 504
 struct JoinRequested { // GameLobbyJoinRequested_t, callback 333
   uint64_t lobby, friend_id;
 };
+// GameRichPresenceJoinRequested_t, callback 337 (k_iSteamFriendsCallbacks 300 + 37): Join Game on a friend whose
+// rich presence has a connect key (online/presence/). The friend's id is invalid when the join came another way.
+struct RichJoin {
+  uint64_t friend_id;
+  char connect[256]; // The connect value, NUL-terminated (k_cchMaxRichPresenceValueLength).
+};
+static_assert(sizeof(RichJoin) == 264, "Steamworks 1.59 GameRichPresenceJoinRequested_t");
+constexpr int kRichJoinId = 337;
 struct LobbyMatchList { // LobbyMatchList_t, call result 510
   uint32_t count;
 };
@@ -90,6 +98,10 @@ struct Api {
   uint32_t (*app_id)(void *);
   bool (*overlay)(void *);
   uint32_t (*server_time)(void *); // Steam's server time, Unix seconds; optional: null keeps the PC's clock.
+  // Presence (online/presence/), optional: null leaves Steam's rich presence alone.
+  bool (*set_rich_presence)(void *, const char *, const char *);
+  const char *(*friend_rich_presence)(void *, uint64_t, const char *);
+  int (*launch_command_line)(void *, char *, int);
   int (*build_id)(void *);
   const char *(*persona)(void *);
   const char *(*friend_persona)(void *, uint64_t);
@@ -216,6 +228,15 @@ template <class Resolve> std::string load(Api &api, Resolve resolve) {
   // Optional, beside SteamAPI_SteamUtils_v010: the world clock's offset (game/worldclock.h). Missing, the clock stays
   // the PC's and the link loads.
   api.server_time = reinterpret_cast<uint32_t (*)(void *)>(resolve("SteamAPI_ISteamUtils_GetServerRealTime"));
+  // Optional too: presence's keys, their read-back and the launch command line (online/presence/). Missing, Steam
+  // friends see no SBO group nor Join Game, and the link loads. The game's steam_api64.dll (Steamworks 1.59) exports
+  // all three.
+  api.set_rich_presence =
+      reinterpret_cast<bool (*)(void *, const char *, const char *)>(resolve("SteamAPI_ISteamFriends_SetRichPresence"));
+  api.friend_rich_presence = reinterpret_cast<const char *(*)(void *, uint64_t, const char *)>(
+      resolve("SteamAPI_ISteamFriends_GetFriendRichPresence"));
+  api.launch_command_line =
+      reinterpret_cast<int (*)(void *, char *, int)>(resolve("SteamAPI_ISteamApps_GetLaunchCommandLine"));
   return missing;
 }
 

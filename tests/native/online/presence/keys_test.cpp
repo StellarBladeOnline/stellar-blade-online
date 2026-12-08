@@ -48,14 +48,25 @@ int main() {
 
   ReadBack r;
   assert(r.due(0));
-  assert(!r.check(0, g, w) && !r.due(kReadBackMs - 1) && r.due(kReadBackMs));
+  assert(!r.check(0, g.c_str(), w) && !r.due(kReadBackMs - 1) && r.due(kReadBackMs));
   assert(r.check(kReadBackMs, "", w)); // The game cleared every key: write them again.
   w.forget();
   assert(w.changes(k).size() == 3);
+  w.wrote(k);
+  assert(!r.check(2 * kReadBackMs, g.c_str(), w) && !r.blind()); // Read back after the write: the read sees our keys.
+  assert(r.check(3 * kReadBackMs, "", w) && !r.blind());          // A later clear by the game.
+  assert(r.check(4 * kReadBackMs, "", w) && r.blind()); // Gone again right after the write: the read cannot see it.
+  assert(!r.due(4 * kReadBackMs + kBlindMs - 1) && r.due(4 * kReadBackMs + kBlindMs));
+  assert(r.check(4 * kReadBackMs + kBlindMs, g.c_str(), w)); // Blind: all keys again every 30 s, whatever it reads.
+  ReadBack none_export;
+  assert(none_export.check(0, nullptr, w) && none_export.blind() && !none_export.due(kBlindMs - 1));
   Writer none;
-  assert(!r.check(0, "", none)); // Nothing written yet: nothing to restore.
+  ReadBack r2;
+  assert(!r2.check(0, "", none)); // Nothing written yet: nothing to restore.
   State off;
   none.wrote(steam_keys(off));
-  assert(!r.check(0, "", none)); // No group of ours: an empty read is right.
+  assert(!r2.check(0, "", none) && !none.any()); // No group of ours: an empty read is right.
+  ReadBack blind_off;
+  assert(!blind_off.check(0, nullptr, none)); // Blind with only removals written: nothing to write again.
   std::puts("presence_keys_test ok");
 }

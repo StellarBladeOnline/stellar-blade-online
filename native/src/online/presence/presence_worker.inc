@@ -21,6 +21,8 @@ std::vector<std::string> presence_lines; // The thread's log lines, for the work
 std::atomic<bool> presence_started{false};
 uint64_t presence_next_read = 0;
 std::string presence_last_line; // The last state line the worker logged.
+sbo::presence::State presence_now; // The last state read that holds (fresh, this Lua run, not sbo off).
+bool presence_shown = false;
 bool presence_no_id_logged = false;
 
 void presence_log(const std::string &line) {
@@ -144,6 +146,12 @@ uint64_t presence_age_ms(const std::wstring &path) {
 }
 } // namespace
 
+// The state glue/steam.cpp turns into Steam keys: true and out filled while one holds, else false and an empty out.
+bool presence_state(sbo::presence::State &out) {
+  out = presence_now;
+  return presence_shown;
+}
+
 // Every worker pass: the thread's log lines; once a second, the state Lua wrote, the activity it asks for, handed to
 // the thread (started at the first ask).
 void presence_pass(uint64_t now_ms) {
@@ -166,6 +174,8 @@ void presence_pass(uint64_t now_ms) {
     current.pop_back();
   const bool shown = exists && !blocked && sbo::presence::parse(text, s) &&
                      sbo::presence::fresh(s, presence_age_ms(path), current);
+  presence_shown = shown;
+  presence_now = shown ? s : sbo::presence::State();
   const std::string want = shown ? dp::activity(s) : std::string();
   const std::string line = !shown ? "none" : want.empty() ? "off" : s.details + (s.state.empty() ? "" : " / " + s.state);
   if (line != presence_last_line) {

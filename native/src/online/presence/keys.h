@@ -77,6 +77,13 @@ public:
   // The group value SBO last wrote, "" for none: what the read-back compares.
   const std::string &group() const { return last_[0].second; }
   bool known() const { return known_; }
+  // Whether SBO last wrote any key with a value (not only removals).
+  bool any() const {
+    for (const auto &kv : last_)
+      if (!kv.second.empty())
+        return true;
+    return false;
+  }
 
 private:
   Keys last_{};
@@ -84,18 +91,35 @@ private:
 };
 
 // The read-back of steam_player_group, on its own 2 s timer (a worker pass is 50 ms, or 5 ms while poses stream).
-constexpr uint64_t kReadBackMs = 2000;
+// Valve documents GetFriendRichPresence for friends only. If it never shows our own key (gone again right after a
+// write, or the export is missing), the read-back goes blind: every 30 s it asks for all keys again while any holds a
+// value.
+constexpr uint64_t kReadBackMs = 2000, kBlindMs = 30000;
 class ReadBack {
 public:
   bool due(uint64_t now_ms) const { return now_ms >= next_; }
-  // read: what GetFriendRichPresence(own SteamID, steam_player_group) gave. true when the keys must be written again.
-  bool check(uint64_t now_ms, const std::string &read, const Writer &w) {
+  // read: what GetFriendRichPresence(own SteamID, steam_player_group) gave, nullptr without the export. true when the
+  // keys must be written again (call Writer::forget()).
+  bool check(uint64_t now_ms, const char *read, const Writer &w) {
+    if (blind_ || !read) {
+      blind_ = true;
+      next_ = now_ms + kBlindMs;
+      return w.known() && w.any();
+    }
     next_ = now_ms + kReadBackMs;
-    return w.known() && !w.group().empty() && read != w.group();
+    const bool gone = w.known() && !w.group().empty() && w.group() != read;
+    if (gone && rewrote_) { // Written again at the last check and still not read back: the read cannot see it.
+      blind_ = true;
+      next_ = now_ms + kBlindMs;
+    }
+    rewrote_ = gone;
+    return gone;
   }
+  bool blind() const { return blind_; }
 
 private:
   uint64_t next_ = 0;
+  bool rewrote_ = false, blind_ = false;
 };
 
 } // namespace sbo::presence
