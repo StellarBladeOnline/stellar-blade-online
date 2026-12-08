@@ -329,6 +329,12 @@ end. A run that ends in the pause menu puts damage back at once. A solo pause ch
 puts damage back (`SHIELDS OFF (sbo off)` in `UE4SS.log`). With no shield on it writes nothing. A shield end still
 pending does nothing after `sbo on`.
 
+SP also stops when the loader turns this module off (`off_modules['online.modes.sp']`, set when its wiring raises).
+The loader then sets every export to its stub, the relay tick too. It calls no off hook of the module. So
+`legacy/host.lua`'s guard calls `halt()` itself: each game-thread callback of SP that comes while SP is off (a hook, a
+map hook, `ExecuteInGameThread`) ends the shields first (`SHIELDS OFF (SP off)`). A callback from UE4SS's timer thread
+does not: it must not write game memory.
+
 Ghosts stay `online.partner`. Revive stays `online.group`. Shared enemies stay `fight.enemies`. SP's partner puppet
 stays off in SBO mode: the partner is not seen in the arena.
 
@@ -679,7 +685,8 @@ before the load.
 arena's start spot until SB's warp ended.
 `tests/lua/online/modes/sp/legacy/pause_shield_test.lua` checks the pause shield: off with a friend linked, back 2 s
 after the menu closes, no write in a solo pause, a boss entrance shield in the grace and a run that ends in the menu.
-It also checks `halt()` at `sbo off` inside the pause grace and inside a boss entrance shield.
+It also checks `halt()` at `sbo off` inside the pause grace and inside a boss entrance shield. It checks that a hook
+of SP that fires while the module is off ends the pause shield.
 `tests/lua/online/modes/sp/legacy/mod_chips_test.lua` checks the modifier chips' boxes on a fake canvas against the
 partner card, the feed and chat, the hazard banner, the roster, the counter and EVE's HP. It also checks that they hide.
 `tests/lua/online/modes/sp/legacy/sbo_test.lua` checks that `legacy/sbo.lua` finds SBO's folder from SP's folder in

@@ -6,7 +6,8 @@
 -- (bCanBeDamaged false) while it is open and for 2 s after it closes. Solo pauses write nothing. A boss entrance
 -- shield in the grace keeps her unhurtable until its own end. A run that ends in the pause menu puts damage back.
 -- sbo off stops SP's timers: host.lua's halt() ends every shield on (pause, boss entrance), writes nothing with none on
--- and a shield end still pending does nothing once SP runs again.
+-- and a shield end still pending does nothing once SP runs again. With the module off, SP's next game-thread callback
+-- ends them.
 -- Fake clock and fake UE4SS functions; SP's timer queue runs from the host's frame().
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local say=print
@@ -44,7 +45,8 @@ writes=0
 local pc={IsValid=function() return true end,Pawn=pawn,SetControlRotation=function() end}
 local GS={IsValid=function() return true end,IsGamePaused=function() return paused end}
 local lines={}
-RegisterHook=function() return 1,2 end
+local hooked={}
+RegisterHook=function(_,pre) hooked[#hooked+1]=pre return 1,2 end
 NotifyOnNewObject=function() end
 RegisterKeyBind=function() end
 RegisterLoadMapPreHook=function() end
@@ -139,6 +141,19 @@ legacy.halt('sbo off')
 assert(pawn.bCanBeDamaged==true,'sbo off left the boss entrance shield on')
 off=false; writes=0; run(8)
 assert(writes==0,'a shield end still pending wrote bCanBeDamaged after sbo on')
+env.rlRunActive=false; run(1)
+
+-- g. SP off (the module off: the loader stubs the relay tick, so no halt comes from it). A game-thread callback of SP
+-- that comes while off ends the shield.
+begin()
+paused=true; run(1)
+assert(pawn.bCanBeDamaged==false)
+env.RegisterHook('/Script/Engine.Actor:Test',function() end)
+off=true; paused=false; run(5)
+assert(pawn.bCanBeDamaged==false,'test setup: SP ran while off')
+hooked[#hooked]()
+assert(pawn.bCanBeDamaged==true,'SP off left Eve unhurtable')
+off=false; run(1)
 env.rlRunActive=false; run(1)
 
 os.clock=real_clock
