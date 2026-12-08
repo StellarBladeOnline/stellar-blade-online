@@ -565,7 +565,8 @@ them alike (`WAVE 1 ADDS`). The extras of a coop run come in the same call.
 
 The starter's death starts the game's wave 2 (its row's ZonePhaseEvent). SP cannot hold that phase. Wave 1's enemies
 that still live when wave 2 is counted join wave 2 and fight on (`WAVE 2: <n> live enemies of wave 1 fight on in it`).
-The carryover sweep leaves them alone.
+The carryover sweep leaves them alone. So does the tentacle sweep at wave 2's start: SP reads the carried bodies before
+it, so a carried floor tentacle (`CH_M_NA_14`) stays.
 
 ### Extra enemies in a coop run
 
@@ -584,8 +585,10 @@ A wave with its extras holds at most 20 enemies (`RL_ARENA_MAX`). The cap is a p
 largest roster wave has 7 enemies (tier 6) and the wave floor tops up to 4. With 4 players a 7-enemy wave gets 12
 extras, 19 in all. The cap cuts the extras rule only on a counted size of 9 or more (a late part of a wave, split
 children). When the size plus the extras would pass 20, the extras are cut to 20 minus the size and SP logs
-`WAVE EXTRAS wave <w>: <k> extras capped to <m>`. The cut uses the shared size, so both games send the same number.
-Wave 1's enemies carried into wave 2 are not part of that sum.
+`WAVE EXTRAS wave <w>: <k> extras capped to <m>`. Wave 1's live enemies carried into wave 2 are not part of the size.
+They stand in the arena, so the cap counts them: size plus carried plus extras. The log line then names them
+(`<n> carried`). The size is the shared one. The carried count is each game's own, so in that case host and guest can
+send a different number.
 
 `tests/lua/online/modes/sp/legacy/wave_size_test.lua` loads those functions from the source with fakes.
 
