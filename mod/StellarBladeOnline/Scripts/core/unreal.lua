@@ -119,13 +119,27 @@ end
 -- UGameplayStatics::GetAllActorsOfClass, which reads the engine's class hash in a fraction of a millisecond, where
 -- FindAllOf walks every object (25 to 80 ms in game, a frozen frame). Proven once a Lua load: the hash must give at
 -- least one PlayerController when FindAllOf gives one (UE4SS fills the out array); until then, and for good if it
--- does not, each call walks with FindAllOf(name) as before. Returns the list and the route ('class hash' or 'walk').
+-- does not, each call walks with FindAllOf(name) as before. Returns the list, the route ('class hash' or 'walk') and,
+-- for the class hash, the seconds of the engine call.
 local hash_ok=nil
+-- The engine leaves out every actor that is gone: GetAllActorsOfClass's exec thunk (0x144773110, build 26123051) lists
+-- with the actor iterator built with flags 5 (0x140f37ab0), whose step (0x140f37bb0) skips a null entry and, for flag
+-- bit 0, any object whose FUObjectItem flags (+8) have bit 29 (pending kill) set. So each element is only unwrapped,
+-- not checked again with U.valid (one more type read and IsValid call per actor). The out table becomes the list: no
+-- second table and no closure a call.
 local function hashed(cls,ctx)
-    local out,list={},{}
+    local out={}
+    local t0=os.clock()
     U.find('/Script/Engine.Default__GameplayStatics'):GetAllActorsOfClass(ctx,cls,out)
-    U.each(out,function(_,a) a=U.valid(a); if a then list[#list+1]=a end end)
-    return list
+    local engine=os.clock()-t0
+    local n,m=0,0
+    for _,a in ipairs(out) do
+        m=m+1
+        a=U.value_of(a)
+        if a~=nil then n=n+1 out[n]=a end
+    end
+    for i=n+1,m do out[i]=nil end
+    return out,engine
 end
 function U.actors_of(cls,name,ctx)
     if hash_ok==nil and ctx then
@@ -139,8 +153,8 @@ function U.actors_of(cls,name,ctx)
         end
     end
     if hash_ok and ctx then
-        local ok,list=pcall(hashed,cls,ctx)
-        if ok then return list,'class hash' end
+        local ok,list,engine=pcall(hashed,cls,ctx)
+        if ok then return list,'class hash',engine end
     end
     local list={}
     U.each(FindAllOf and FindAllOf(name) or {},function(_,a) a=U.valid(a); if a then list[#list+1]=a end end)
