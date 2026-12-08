@@ -601,7 +601,7 @@ package.loaded['characters.wear']={new=function(o)
     ch.o=o
     return {put=function(id) return true,'ch put '..id end,off=function() return true,'ch off' end,
         status=function() return true,'ch status' end,worn=function() end,
-        tick=function() ch.ticks=ch.ticks+1 end,stop=function() ch.stops=ch.stops+1 end}
+        tick=function() ch.ticks=ch.ticks+1 end,stop=function() ch.stops=ch.stops+1 end,frame=function() end}
 end}
 -- sbo closet thumbs (closet/thumbs.lua; closet/thumbs_test tests it): what new
 -- got, its ticks and stops. No picture is there. It never runs: link.store here gives a name, not a file.

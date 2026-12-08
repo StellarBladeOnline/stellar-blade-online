@@ -49,6 +49,7 @@ has no row: her look is 0.
 | `sbo character stage <id>` or `sbo character stage eve` | Test word: shows that character, or EVE again, on SB's menu stage. It needs no Steam link |
 | `sbo character stage on` | Test word: the native part enters SB's menu stage. While it is on, SB's menu show plays on the stage |
 | `sbo character stage off` | Test word: gives the stage EVE her look back, then the native part leaves the stage |
+| `sbo character probe fit` | Test word: for 60 s, writes SB's dressing of the menu stage to `UE4SS.log` (see [Suits on the worn character](#suits-on-the-worn-character)) |
 
 Each answer shows as a notice on screen. `sbo character <id>`, `off`, `status` and `pick` need the Steam link.
 `sbo character stage on` needs the native part. Without it `sbo character stage off` only gives the stage EVE her
@@ -61,10 +62,28 @@ the character back. A row that keeps the character's own size changes how EVE's 
 worn.
 
 SB's Esc menu shows the worn character on its stage too. Each time SB dresses the stage EVE (the menu opens, a piece
-of equipment changes), the worn character goes on her. EVE comes back on the stage once no character is worn. A suit
-previewed in the Equipment list shows on EVE herself, as equipping it gives: the game then sets the character aside.
-The character comes back on the stage with the suit EVE wears. Under
+of equipment changes), the worn character goes on her. EVE comes back on the stage once no character is worn. Under
 a character, EVE's hairpin band and her sword folded in her hair are hidden. The sword shows again in her hand.
+
+### Suits on the worn character
+
+On the menu stage the worn character keeps her own outfit. When the cursor of SB's Equipment > Exterior list rests on
+a suit of EVE's, that suit goes on the character at her own height. It shows about 0.05 s after the game dresses the
+stage. The game dresses it at once for the first move after a rest. A later move waits for the game's own delay
+(`UIStudioMeshSlotApplyTime`, 0.3 s by default), so a suit can take up to about 0.35 s. The suit the stage showed
+when the character first went on it counts as her own outfit: resting on it shows her own outfit again. Stellar Closet
+rows on the same list also go on the character at her height. Leaving the list gives her own outfit back.
+
+A colour from the Colour & options page shows on the previewed suit only when that suit has as many material slots as
+the character's body. Otherwise the suit keeps the colour it had. Hazel's head is part of her body mesh, so she keeps
+her own outfit while the list previews a suit or a Stellar Closet row. A colour picked then is taken off her.
+
+An equipped suit stays on the character on the menu stage. In the world it still sets the character aside, as
+described above. The next time the game dresses the stage after that, EVE shows in the equipped suit. Only the menu
+stage is covered so far. These reads run only while the game's menu is open.
+
+`sbo character probe fit` helps check this. For 60 s it writes the stage body's mesh each time it changes. It also
+writes each call SB makes to the stage's `ApplyMeshInfo` and `NotifyBP_SetMesh` events with their arguments.
 
 ## The character creator
 
@@ -208,11 +227,12 @@ The pick reaches other players in two ways:
 | `mod/StellarBladeOnline/Scripts/characters/front.lua` | `sbo character`'s notices, the Stellar Closet look set aside first |
 | `mod/StellarBladeOnline/Scripts/characters/aside.lua` | The Stellar Closet look set aside, kept in `sbo-character-closet.txt` |
 | `mod/StellarBladeOnline/Scripts/characters/commands.lua` | The console words |
-| `mod/StellarBladeOnline/Scripts/characters/stage.lua` | A row on the stage EVE's components, the post-hook on SB's rebuild of her (`NotifyBP_SetupTarget`), the menu shows, the native part's calls |
+| `mod/StellarBladeOnline/Scripts/characters/stage.lua` | A row on the stage EVE's components, the post-hook on SB's rebuild of her (`NotifyBP_SetupTarget`), the fit mode that moves SB's suits from the stage body onto the follower, the fit probe, the menu shows, the native part's calls |
+| `mod/StellarBladeOnline/Scripts/characters/fit.lua` | The follower: a skeletal mesh component that draws a mesh with the pose of the body it follows, tagged `SBOFit` |
 | `mod/StellarBladeOnline/Scripts/characters/ui/creator.lua` | The creator's model: entries, tabs, counts, Select and Back, the guards' run |
 | `mod/StellarBladeOnline/Scripts/characters/ui/creator_view.lua` | The creator's screen in the kit |
 | `mod/StellarBladeOnline/Scripts/characters/arrival.lua` | The first Online arrival and the server's stored character |
-| `mod/StellarBladeOnline/Scripts/characters/wiring.lua` | The guards, the exports `character_creator`, `character_look`, `character_block`, `character_roster` (EVE and the roster's ids and names, for the title's Online flow) `character_take` (the character of the slot played from the title, worn after the load), `character_title` (the title's Online flow's stage calls) and `character_frame` (EVE's sword hidden in her hair under a row, run by main/frame.lua each frame), the tick and stop |
+| `mod/StellarBladeOnline/Scripts/characters/wiring.lua` | The guards, the exports `character_creator`, `character_look`, `character_block`, `character_roster` (EVE and the roster's ids and names, for the title's Online flow) `character_take` (the character of the slot played from the title, worn after the load), `character_title` (the title's Online flow's stage calls) and `character_frame` (EVE's sword hidden in her hair under a row, then the stage's fit reads, run by main/frame.lua each frame; the fit probe's reads also run without the Steam link), `character_stage_body` (the follower the closet dresses on the menu stage; false under Hazel, where the closet dresses nothing), the tick and stop |
 | `native/src/characters/stage.h` | The stage's enter and leave as a state machine, tested on the host |
 | `native/src/characters/stage_game.inc` | The game calls behind the stage's fault guard |
 | `native/src/characters/stage_worker.inc` | The stage's log lines |
@@ -243,6 +263,24 @@ Log lines in `UE4SS.log` start with `[SBO][CH]`:
 - `stage: entered (<answer>)`, `stage: left`
 - `stage eve: not dressed again: <answer>`
 - `stage: the native part stopped while the stage was entered: open and close the game menu to leave it`
+- `stage: fit mode on for <id>, her own suit <mesh>`, with `, in <mesh>` when an equipped suit stays on her
+- `stage: fit mode not on for <id>: <reason>`
+- `stage: <mesh> fitted on <id>`, `stage: <id> in her own outfit (<mesh> is her own suit)`
+- `stage: <mesh> not moved off <id>: <reason>`, once for each mesh
+- `stage: SB's <mesh> taken off <id>: she keeps her own outfit` (Hazel)
+- `stage: SB's colour taken off <id>: her materials back` (Hazel), once
+- `stage: SB's colour on <mesh> copied to <id>`
+- `stage: <id>'s materials not put back on the follower: <reason>`
+- `stage: MeshBody was shown by something else: hidden again`
+- `stage: the follower is not tagged (<reason>): a Lua reload makes another`
+- `stage: the follower of an earlier Lua load emptied, MeshBody shown`, `stage: the follower of an earlier Lua load
+  not emptied: <reason>`
+- `stage: fit mode not ended cleanly: <reason>`
+- `stage: fit mode off: the stage or its follower went`
+- `stage probe: on for 60 s: <event> hooked on the Blueprint, ...`. A hook on `SBStudioActor's own: it may stay
+  silent`: the event has no native body, so a Blueprint that does not implement it never fires it
+- `stage probe: no hook on <path>: <reason>`, `stage probe: <event> on <studio>: <arguments>`, `stage probe: MeshBody
+  wears <mesh>`, `stage probe: done`
 
 `sbo-link.log` gets `menu stage: left with SB's leave and SB.HLOD back to 1 after a map change (<n> this run)` for
 each repair. A fault writes one `menu stage fault` line.
