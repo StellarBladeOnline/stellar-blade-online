@@ -34,7 +34,8 @@ local REFUSED={run_open='an earlier Online run of this account is still open',lo
     character_unknown='no such character',character_deleted='the character was deleted',
     closed='Survival Protocol is closed on the SBO server',
     bad_request='the server did not take the request',no_run='the host\'s run is not open',
-    not_listed='the host started the run before you were linked',late='the host\'s run started too long ago'}
+    not_listed='the host started the run before you were linked',late='the host\'s run started too long ago',
+    not_seated='you are not seated in the shared world yet',world_unreachable='the SBO server\'s world does not answer'}
 
 local function word(v) return type(v)=='table' and type(v.error)=='string' and v.error or nil end
 local function int(v) return math.tointeger(v) end
