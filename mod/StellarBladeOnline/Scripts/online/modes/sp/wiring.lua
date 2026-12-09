@@ -229,7 +229,9 @@ local open=function(page,rows)
 end
 local clerk=Clerk.new({
     game=Clerk.game(log),
-    watcher=require('core.picks').watcher({log=log,paused=function() return M.kit~=nil and M.kit.paused(true) end}),
+    -- The game paused, or one of its menus held while the world runs on (no_pause: kit.menu_held), counts as a screen.
+    watcher=require('core.picks').watcher({log=log,
+        paused=function() return M.kit~=nil and (M.kit.paused(true) or M.kit.menu_held(true)) end}),
     log=log,
     status=function() return M.link and M.link.status() end,
     ask=function(line) return M.ask(line)() end,
@@ -245,7 +247,7 @@ local clerk=Clerk.new({
         end
         open_menu(kind=='sp' and 'protocol' or 'rewards')
     end,
-    paused=function() return M.kit~=nil and M.kit.paused(true) end,
+    paused=function() return M.kit~=nil and (M.kit.paused(true) or M.kit.menu_held(true)) end,
     off=function() return M.off end,
     clock=os.clock,
 })

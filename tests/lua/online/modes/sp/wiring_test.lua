@@ -5,7 +5,7 @@
 -- lines, tiers, pay and busy as functions; the sp_raid export world.raids reads has its ten functions. Its arena
 -- refuses a bad tier with nil and why. The sp_menu export is SP's own menu: open_screen and sbo ui reset reach it, the
 -- page's first row opens it, a menu error never stops the frame export. SP's scripts get the kit's menu_held, false
--- while the kit has none.
+-- while the kit has none. The SP clerk and its picks watcher wait while an SB menu is held (no_pause), as in a pause.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
 local M -- main.lua's state table, as main.lua hands it to the loader.
@@ -14,8 +14,26 @@ Loader.run=function(state,list) M=state; return run(state,list) end
 local Host=require('online.modes.sp.legacy.host')
 local host_start,legacy_o=Host.start
 Host.start=function(o) legacy_o=o; return host_start(o) end
+local Clerk,Picks=require('online.modes.sp.xion.clerk'),require('core.picks')
+local clerk_new,watcher,clerk_o,picks_o=Clerk.new,Picks.watcher
+Clerk.new=function(o) clerk_o=o; return clerk_new(o) end
+Picks.watcher=function(o) picks_o=o; return watcher(o) end
 load_main(true)
-Host.start=host_start
+Host.start,Clerk.new,Picks.watcher=host_start,clerk_new,watcher
+-- wiring_sp_clerk_held: the clerk's page waits and its picks watcher looks as on a game screen while an SB menu is held
+-- with the world running on (no_pause), also with the kit off.
+do
+    local kit=M.kit
+    local paused,held=false,false
+    M.kit={paused=function() return paused end,menu_held=function(always) return held and always==true end}
+    assert(clerk_o.paused()==false and picks_o.paused()==false)
+    held=true
+    assert(clerk_o.paused()==true,'the clerk opens a page over a held SB menu')
+    assert(picks_o.paused()==true,'the picks watcher reads no game screen under a held SB menu')
+    held,paused=false,true
+    assert(clerk_o.paused()==true and picks_o.paused()==true)
+    M.kit=kit
+end
 -- wiring_sp_menu_held: an SB menu held while the world runs on (the kit's menu_held) reaches SP's scripts. A kit with
 -- no menu_held, or no kit, reads false.
 assert(legacy_o and type(legacy_o.menu_held)=='function','SP\'s scripts get no menu_held')

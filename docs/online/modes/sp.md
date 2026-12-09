@@ -94,8 +94,8 @@ SP has a full-screen menu of its own in Stellar Blade's Settings-page widgets (`
 - the SP clerk's Survival Protocol (PROTOCOL) and Beta Seeds shop (REWARDS) choices;
 - `sbo sp menu [tab]` in the console.
 
-It opens in the game world only. It refuses with the game paused or showing a menu, in photo mode, during a cutscene
-or while another screen holds the input. The same reasons close it, as do a map change and `sbo ui reset`.
+It opens in the game world only. It refuses with the game paused or showing a menu, also a menu held while the world
+runs on (`no_pause`), in photo mode, during a cutscene or while another screen holds the input. The same reasons close it, as do a map change and `sbo ui reset`.
 
 | Tab | Left list | Rows |
 | --- | --- | --- |
@@ -158,9 +158,9 @@ run she stands where that save put her, not at the cabinet.
 
 A Xion guard, the SP clerk, stands beside the stall keeper at the vending kiosk. Talk to him with the game's own Talk
 prompt. His choice box lists `Survival Protocol`, `Raid bosses`, `Beta Seeds shop` and End Conversation. Each of the
-first three plays the end of his dialogue. 3 s later, once the game is not paused, SP's menu opens on PROTOCOL, the
-SBO menu opens on the raid page's first raid row, or SP's menu opens on REWARDS. The labels are the
-menu's words in the menu's language, written when he comes. The kiosk's machines stay scenery. The two spots above
+first three plays the end of his dialogue. 3 s later, once the game is not paused and holds none of its menus
+(`no_pause`), SP's menu opens on PROTOCOL, the SBO menu opens on the raid page's first raid row, or SP's menu opens
+on REWARDS. The labels are the menu's words in the menu's language, written when he comes. The kiosk's machines stay scenery. The two spots above
 stay as they are.
 
 He comes at each SBO Xion load with SP installed, on any save. `xion/clerk.lua` does this in memory for the game run
@@ -541,7 +541,8 @@ menu.
 During a solo run while you host with no one linked, one line sits on the right edge of the screen (`ui/notice.lua`,
 kit group `sp_notice`): `SP host · open to join (1/4)`. The second number is the `max_players` setting (4 when it is
 missing). An SBO host session with no run shows no line. It is hidden when linked, as a guest, in the run's other
-phases, with the game paused (menus, cutscenes) and in photo mode. Its words are `sp.notice.open` in every `ui/text/`
+phases, with the game paused (menus, cutscenes), with one of its menus held while the world runs on (`no_pause`) and
+in photo mode. Its words are `sp.notice.open` in every `ui/text/`
 file.
 `tests/lua/online/modes/sp/ui/notice_test.lua` checks it over a fake kit.
 
