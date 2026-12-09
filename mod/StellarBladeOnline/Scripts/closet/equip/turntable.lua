@@ -61,6 +61,7 @@ function Turntable.new(o)
         local ran,why=pcall(function()
             if k.mode~=nil then k.c:SetAnimationMode(k.mode) end
             if k.mobility~=nil then k.c:SetMobility(k.mobility) end
+            if k.parent then k.c:K2_AttachToComponent(k.parent,k.socket,0,0,0,false) end -- KeepRelative.
             k.c:K2_SetRelativeLocationAndRotation(k.l,k.r,false,{},false)
             k.c:SetRelativeScale3D(k.s)
         end)
@@ -88,6 +89,13 @@ function Turntable.new(o)
                 -- asset); its own mode comes back off the page.
                 -- In game (8 Dec 2026): the world setters left the studio sword where it was (read back at once): it is
                 -- made Movable for the page (EComponentMobility 2), its own mobility back off the page.
+                -- In game (8 Dec 2026): even Movable, the world setters left it on its socket (read back at once): it
+                -- comes off its parent for the page (world kept), and goes back on the same socket off it.
+                local gotp,parent=pcall(function() return c:GetAttachParent() end)
+                if gotp and parent and parent.IsValid and parent:IsValid() then
+                    kept.parent,kept.socket=parent,c:GetAttachSocketName()
+                    c:K2_DetachFromComponent(1,1,1,false) -- KeepWorld.
+                end
                 local gotm,mob=pcall(function() return c.Mobility end)
                 if gotm and type(mob)=='number' and mob~=2 then kept.mobility=mob; c:SetMobility(2) end
                 local got,mode=pcall(function() return c.AnimationMode end)
@@ -109,8 +117,9 @@ function Turntable.new(o)
                 local _,class=pcall(function() return c.AnimClass and c.AnimClass:GetFullName() end)
                 local _,mob=pcall(function() return c.Mobility end)
                 tell('placed',('sword put at %s (extent %s, scale %.2f), camera %s, her %s; anim mode %s, mobility %s'
-                    ..' (was %s), AnimClass %s'):format(v3(l),v3(b.BoxExtent),s,v3(cam.at),v3(her),tostring(mode),
-                    tostring(mob),tostring(kept.mobility),tostring(class)))
+                    ..' (was %s), detached from %s at %s, AnimClass %s'):format(v3(l),v3(b.BoxExtent),s,v3(cam.at),
+                    v3(her),tostring(mode),tostring(mob),tostring(kept.mobility),
+                    tostring(kept.parent and kept.parent:GetFullName()),tostring(kept.socket),tostring(class)))
             end
             if clock()-start>1 and o.where then
                 local ran2,at,drawn=pcall(o.where,c)
