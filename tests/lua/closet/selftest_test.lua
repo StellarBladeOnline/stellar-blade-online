@@ -109,6 +109,11 @@ local function count(s, kind, check)
 end
 
 return run('selftest', {
+    lists_hold_eves_outfits_only = function()
+        local adam = suit('Adam', '/Game/D.D'); adam.CharacterID = 'ADAM'
+        local suits = Selftest.lists({a = suit('A', '/Game/A.A'), d = adam, h = {Slot = 'Hair', Outfit = 'H'}})
+        same(suits, {'a'})
+    end,
     raw_names_are_told = function()
         eq(Selftest.raw_name('Item_EVE_Suit_Name', 'x'), 'raw key')
         eq(Selftest.raw_name('', 'x'), 'empty') eq(Selftest.raw_name('c.a', 'c.a'), 'the fit id')

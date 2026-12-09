@@ -42,7 +42,7 @@ end
 function Selftest.lists(packs)
     local suits,hairs,heads={},{},{}
     for id,f in pairs(packs or {}) do
-        if not f.Unlisted then
+        if not f.Unlisted and (f.CharacterID==nil or f.CharacterID=='EVE') then -- Comrades' outfits: their own lists.
             if f.Slot==nil or f.Slot=='FullOutfit' then suits[#suits+1]=id
             elseif f.Slot=='Hair' then hairs[#hairs+1]=id
             elseif Slots.group(f.Slot)=='head' and f.Slot~='Ponytail' and f.Slot~='Face' then heads[#heads+1]=id end
