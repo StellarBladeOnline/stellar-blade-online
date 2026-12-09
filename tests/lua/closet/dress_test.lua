@@ -2990,4 +2990,14 @@ local tests = {
         ok(kb < 1, ('10 calls allocated %.2f KB'):format(kb))
     end,
 }
+-- Selftest of 8 Dec 2026: Fits name a mesh V1.V1, the engine V1.v1; the look was put again for it.
+tests.an_engine_path_in_another_case_reads_as_the_catalogues = function()
+    local Fits = require('closet.fits')
+    local Dress = require('closet.dress')
+    local was, rev = Fits.PACKS, Fits.REV
+    Fits.PACKS = {P = {Slot = 'FullOutfit', Mesh = '/Game/Outfitmods/Red_Passion/V1.V1'}}
+    eq(Dress.path_of(obj('/Game/Outfitmods/Red_Passion/V1.v1')), '/Game/Outfitmods/Red_Passion/V1.V1')
+    eq(Dress.path_of(obj('/Game/Other/A.a')), '/Game/Other/A.a', 'an unknown path as the engine has it')
+    Fits.PACKS, Fits.REV = was, rev
+end
 run('dress_test', tests)

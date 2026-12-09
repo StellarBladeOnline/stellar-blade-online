@@ -69,9 +69,27 @@ Dress.FRESH=30
 Dress.SLOW=0.008
 Dress.now=os.clock
 
+-- Selftest of 8 Dec 2026: 20 packs name their mesh in another letter case than the engine (Fits V1.V1, engine V1.v1;
+-- object names are case blind), so every path compare called the worn body changed and the look was put again. An
+-- engine path that differs from a catalogue mesh by case only comes back in the catalogue's spelling.
+local canon,canon_of,canon_n=nil,nil,-1
+local function canonical(p)
+    local packs,n=Fits.PACKS or {},Fits.REV or 0
+    if canon_of~=packs or canon_n~=n then
+        canon,canon_of,canon_n={},packs,n
+        for _,list in ipairs({Fits.BY_ID or {},packs}) do
+            for _,fit in pairs(list) do
+                if type(fit.Mesh)=='string' and fit.Mesh~='' then canon[fit.Mesh:lower()]=fit.Mesh end
+            end
+        end
+    end
+    return canon[p:lower()] or p
+end
+Dress.canonical=canonical
 local function path_of(o)
     local ok,full=pcall(function() return text(o:GetFullName()) end)
-    return ok and full and full:match('^%S+ (.+)$') or nil
+    local p=ok and full and full:match('^%S+ (.+)$') or nil
+    return p and canonical(p)
 end
 local function her() return U.her(valid(UE.GetPlayer())) end
 -- An asset by object path: in memory, else LoadAsset (the cooked registry), else the asset registry helpers' GetAsset

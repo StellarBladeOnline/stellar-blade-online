@@ -116,7 +116,7 @@ return run('selftest', {
     end,
     raw_names_are_told = function()
         eq(Selftest.raw_name('Item_EVE_Suit_Name', 'x'), 'raw key')
-        eq(Selftest.raw_name('', 'x'), 'empty') eq(Selftest.raw_name('c.a', 'c.a'), 'the fit id')
+        eq(Selftest.raw_name('', 'x'), 'empty') eq(Selftest.raw_name('Godfather', 'Godfather'), nil)
         eq(Selftest.raw_name('Planet Diving Suit', 'x'), nil)
     end,
     all_from_skips_the_first_cases = function()
