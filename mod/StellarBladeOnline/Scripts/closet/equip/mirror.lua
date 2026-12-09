@@ -198,9 +198,32 @@ function Mirror.new(o)
             if h.shown~=true and try('visibility',t.SetVisibility,t,true,false) then h.shown=true end
         end
     end
+    -- SB lights the studio face by channel 1 only and the body by 0 and 1 (sbo closet tone, game check of 9c2aa929):
+    -- every face looked darker than her body on the page. While the mirror is on the face takes the body's channels,
+    -- whatever wears it; face_light keeps its own until the give-back.
+    local face_light=nil
+    local function channels(c)
+        local l=c.LightingChannels
+        return {l.bChannel0==true,l.bChannel1==true,l.bChannel2==true}
+    end
+    local function light_face(a)
+        local f,b=comp(a,'Mesh_Face_Jali',comps),comp(a,'MeshBody',comps)
+        if not (f and b) then return end
+        local ok,want=pcall(channels,b)
+        local fine,have=pcall(channels,f)
+        if not (ok and fine) then return end
+        if have[1]==want[1] and have[2]==want[2] and have[3]==want[3] then return end
+        if try('face lighting',f.SetLightingChannels,f,want[1],want[2],want[3]) then face_light=face_light or have end
+    end
+    local function unlight_face(a)
+        if not face_light then return end
+        local f=comp(a,'Mesh_Face_Jali',comps)
+        if f then try('give back',f.SetLightingChannels,f,face_light[1],face_light[2],face_light[3]) end
+        face_light=nil
+    end
     local self={}
     -- The state of another studio dropped, with no engine call.
-    function self.forget() of,saved,held,wait,comps,pawn_comps,pawn_at=nil,{},{},{},{},{},nil end
+    function self.forget() of,saved,held,wait,comps,pawn_comps,pawn_at,face_light=nil,{},{},{},{},{},nil,nil end
     local function on(a)
         local at=addr(a)
         if at~=of then self.forget(); of=at end
@@ -220,6 +243,7 @@ function Mirror.new(o)
                 elseif pawn then take(p,t,pawn,cv or nil) end
             end
         end
+        light_face(a)
     end
     function self.holds(name) return held[name]~=nil end
     -- Every part held given back (only those covered whole when covered is given).
@@ -231,6 +255,7 @@ function Mirror.new(o)
                 if t then back(p.name,t) else held[p.name]=nil end
             end
         end
+        if covered==nil then unlight_face(a) end
     end
     return self
 end
