@@ -1221,6 +1221,8 @@ local tests = {
         w.tick(1) w.tick(1)
         eq(eve2.hair.SkeletalMesh, hr01, 'not in: her own hair')
         ok(w.last():find('tried again at the next check', 1, true), w.last())
+        w.tick(20) -- Its fight gone (Head.FIGHT.within): tried again with none kept.
+        ok(w.last():find('tried again at the next check', 1, true), w.last())
         assets[h07.at_path] = h07 -- Its async load came in.
         w.tick(1)
         eq(eve2.hair.SkeletalMesh, h07, 'worn once it is in')

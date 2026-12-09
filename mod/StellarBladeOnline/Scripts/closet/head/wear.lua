@@ -1088,7 +1088,7 @@ function Head.new(o)
         wrong=0
         -- A try again after a failed one is no fight with something outside.
         if lost==0 then fights[#fights+1]=now end
-        while now-fights[1]>Head.FIGHT.within do table.remove(fights,1) end
+        while fights[1] and now-fights[1]>Head.FIGHT.within do table.remove(fights,1) end
         local first=parts[which[1]] -- The first changed piece names the log.
         local c=not new_eve and first and Doro.same(first.c,first.c_path)
         local what=c and mesh_of(c) or 'a new EVE'
