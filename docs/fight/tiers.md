@@ -64,7 +64,10 @@ Every roll is drawn from the seed Lua sends (`tiers seed <n>`), the spawn row id
 game counts by itself goes in. Solo the seed comes from the native part's run (the time the game started), so the
 rolls change at each game launch. The host keeps that seed in a Coop session and sends it to every guest, so every game
 gives a spawn the same tier, also for the enemies his game rolled before the session, after a late join, a reload or a
-respawn on one game only. A spawn keeps its tier for as long as the seed stays.
+respawn on one game only. A spawn keeps its tier for as long as the seed stays. Two cases still differ between the
+games. A join keeps the guest on her map. A raise is never undone. So an enemy her game raised under her own seed
+before she joined keeps her tier until it dies or leaves her map. Each game also keeps at most 128 raised enemies: a
+game that holds 128 leaves the next one plain while another game raises it.
 A new seed makes the actors seen but not raised roll again. A raise already made stays. `sbo tiers force` is refused
 in a Coop session: the other games would roll that spawn by the seed. A force asked before the session and not used
 yet is dropped: while the game is the host or a guest of a Coop session, its group carries `tiers force 0` after the
@@ -105,12 +108,14 @@ A class with no `EmissiveColor` parameter keeps its look. That has not been chec
 ## Pay
 
 A kill pays once. The first kill of a spawn pays in full: the seeds of the table above, a boss `10 x n` for boss tier
-`n`. Later kills of the same spawn pay under a cap of 50 seeds an hour. Solo, a tier enemy is her kill only when it
-dies with our EVE as its last player (she hit it or it targeted her). A death by an ally, another enemy or a fall pays
-nothing. While the pair of a Coop session is linked, Lua sends `tiers seed <n> near`: a tier enemy that dies within
-50 m of her is her kill too, so each player near the kill gets the full seeds in their own game. The enemies are
-already harder by the player count. The open kills are paid every 30 s as one ledger line `pay wt-<n>` in SP's ledger
-for this save (see [Survival Protocol](../online/modes/sp.md)). `sbo tiers pay` pays them now.
+`n`. Later kills of the same spawn pay under a cap of 50 seeds an hour. A spawn keeps its tier for the whole game launch
+(the seed comes from the game launch, the host's in a Coop session), so a tier spawn comes back at the same tier at each
+respawn until the game restarts. Solo, a tier enemy is her kill only when it dies with our EVE as its last player (she
+hit it or it targeted her). A death by an ally, another enemy or a fall pays nothing. While the pair of a Coop session
+is linked, Lua sends `tiers seed <n> near`: a tier enemy that dies within 50 m of her is her kill too, so each player
+near the kill gets the full seeds in their own game. The enemies are already harder by the player count. The open kills
+are paid every 30 s as one ledger line `pay wt-<n>` in SP's ledger for this save (see [Survival
+Protocol](../online/modes/sp.md)). `sbo tiers pay` pays them now.
 
 The journal is `sbo-tiers-<steamid>-<index>.txt` in `Mods\StellarBladeOnline`. It holds the setting, the kills not paid
 yet, the first kills and the cap's lines of the last hour.
