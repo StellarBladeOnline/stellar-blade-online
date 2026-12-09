@@ -1275,7 +1275,7 @@ function Dress.new(o)
     -- The meshes the kept words would load (each fit's, the plan's body and added meshes) and the
     -- skeleton Dress.SKELETONS puts on one, each once.
     -- paths_of(choices, plan): the same for choices already parsed and their plan (or nil).
-    local function paths_of(choices,plan)
+    local function paths_of(choices,plan,all)
         local out,seen={},{}
         local function add(p)
             if type(p)=='string' and p~='' and not seen[p] then seen[p]=true; out[#out+1]=p end
@@ -1283,9 +1283,10 @@ function Dress.new(o)
         end
         -- Game check of 8 Dec 2026 (18:28:22): the plan wears HarrisOffshore1, a variant; its fit's own Mesh
         -- (HarrisOffshore) is held by nothing, freed, and each mix again waited to load it. A fit the plan wears (its
-        -- body or an added mesh) gives the plan's mesh only.
+        -- body or an added mesh) gives the plan's mesh only. all (the restore, whose installed check loads each fit's
+        -- Mesh: review of 766834ad): every fit's Mesh too.
         local worn={}
-        if plan then
+        if plan and not all then
             if plan.body then worn[plan.body.fit]=true end
             for _,a in ipairs(plan.added or {}) do worn[a.fit or '']=true end
         end
@@ -1311,7 +1312,7 @@ function Dress.new(o)
         for x in kept:gmatch('%S+') do words[#words+1]=x end
         local choices=Dress.parse(words)
         local ok,plan=pcall(Dress.plan,choices or {},fits,mode,toggles(),character)
-        return paths_of(choices,ok and plan or nil)
+        return paths_of(choices,ok and plan or nil,true)
     end
     function self.restore()
         if restored then return end
@@ -1551,6 +1552,7 @@ function Dress.new(o)
     end
     -- A mix again's end: state.failed counts the ones in a row that did not go on (said), 0 after one that did.
     local function failed(ok,why)
+        if not state then log('mix again failed: '..tostring(why)); return end -- apply took her look off.
         if ok then state.failed=0; return end
         state.failed=(state.failed or 0)+1
         log('mix again failed: '..tostring(why))

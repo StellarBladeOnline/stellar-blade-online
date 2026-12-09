@@ -1530,6 +1530,19 @@ local tests = {
         w.d.tick()
         eq(w.eve.Mesh.SkeletalMesh.path, KS, 'worn in its frame') ok(not asked, 'no preload')
     end,
+    -- Review of 766834ad: a mix again whose added mesh cannot be added takes her look off (apply's off); its end
+    -- with no state left raises nothing.
+    a_mix_again_that_takes_her_look_off_raises_nothing = function()
+        local w = world()
+        assert(w.d.wear(A))
+        w.eve.comps[2]:K2_DestroyComponent()
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        function w.eve:AddComponentByClass() return nil end
+        second(w)
+        second(w)
+        ok(logged(w, 'mix again failed'), table.concat(w.log, '\n'))
+        ok(not w.d.worn(), 'her look is off')
+    end,
     a_map_load_gets_the_mix_again = function()
         local w = world()
         assert(w.d.wear({{fit = 'AiK_CH27_14595', slots = {'Chest'}}, {fit = 'AiK_CH46_xSH_14462',

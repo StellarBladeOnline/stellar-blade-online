@@ -98,10 +98,14 @@ function Mirror.new(o)
     -- dead pointer back to SetMaterial crashed the game as the menu closed (UMeshComponent::SetMaterial 0x1440df060
     -- read the class of a freed material, game check of c3b81430). A path is found again at the give-back; a dynamic
     -- instance no longer in memory gives the slot its mesh's own material.
-    local function save(t)
+    -- keep: the slots the look's own paint holds (an eyes look's): never saved, never given back (review of
+    -- 766834ad: a save after the eyes paint went on gave its colour back on the face after the look came off).
+    local function save(t,keep)
         local s={overrides={}}
         s.mesh,s.mesh_at=path_of(t.SkeletalMesh),addr(t.SkeletalMesh)
-        for _,i in ipairs(Dress.overridden(t)) do s.overrides[i]=path_of(t:GetMaterial(i)) end
+        for _,i in ipairs(Dress.overridden(t)) do
+            if not (keep and keep[i]) then s.overrides[i]=path_of(t:GetMaterial(i)) end
+        end
         s.visible=t:IsVisible()==true
         -- nil: none (SetPhysicsAsset(nil) clears it, the mesh's own shows).
         s.physics=path_of(t.PhysicsAssetOverride)
@@ -150,7 +154,7 @@ function Mirror.new(o)
             wait[name]=nil
         end
         if not saved[name] then
-            local ok,s=try('save',save,t)
+            local ok,s=try('save',save,t,keep)
             if not ok then return end
             saved[name]=s
         end
