@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- sbo closet tone: a one-shot log of EVE's skin as drawn, to compare her head with her body (a head tint that does not
 -- match the body on the Equipment page's studio). For the player pawn (Mesh, Mesh_Face) and the GameMenu studio
--- (MeshBody, Mesh_Face_Jali) it says each component's mesh and, for each material slot, the material, its parent chain
+-- (MeshBody, Mesh_Face_Jali) it says each component's mesh, its lighting channels (0 1 2, each 1 or 0) and, for each material slot, the material, its parent chain
 -- and every Vector, Scalar and Texture parameter value set along that chain (nearest instance first). Read only: it
 -- changes nothing. tests/lua/closet/tone_test.lua covers it over fakes.
 local U=require('core.unreal')
@@ -44,7 +44,12 @@ function Tone.lines(label,c)
     c=U.valid(c)
     if not c then return {label..': none'} end
     local ok,m=pcall(get,c,'SkeletalMesh')
-    local lines={label..': mesh '..(ok and U.valid(m) and short(name_of(m)) or 'none')}
+    local lit='?'
+    pcall(function()
+        local l=c.LightingChannels
+        lit=('%s%s%s'):format(l.bChannel0 and 1 or 0,l.bChannel1 and 1 or 0,l.bChannel2 and 1 or 0)
+    end)
+    local lines={label..': mesh '..(ok and U.valid(m) and short(name_of(m)) or 'none')..', lighting '..lit}
     local n=0
     pcall(function() n=c:GetNumMaterials() end)
     for i=0,n-1 do
