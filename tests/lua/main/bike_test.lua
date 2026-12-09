@@ -85,6 +85,7 @@ assert(o.paused()==false and o.photo()=='0' and o.frozen()==false and o.life()==
 kit_paused,photo_mode,fake_link.Q.life,ra.armed=true,true,{state=4,hp=0},true
 assert(o.paused()==true and o.photo()=='1' and o.life().state==4 and o.armed()==true)
 kit_paused,photo_mode,fake_link.Q.life,ra.armed=false,false,nil,false
+kit_held=true; assert(o.paused()==true,'An SB menu held while the world runs on'); kit_held=false
 -- SBO's own state that holds EVE: each with its reason, none when nothing does.
 assert(o.busy()==nil)
 for _,case in ipairs({{function(on) dr.active=on end,'the Doro look is on: sbo race look off ends it'},
