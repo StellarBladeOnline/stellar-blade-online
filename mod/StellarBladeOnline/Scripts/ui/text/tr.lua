@@ -682,7 +682,9 @@ return {
         refused_busy='Survival Protocol menüsü başka bir ekran girişi tutarken açılmaz.',
         won_title='PROTOKOL TAMAMLANDI',won_raid='Baskın patronu yenildi',won_waves='Atlatılan dalgalar',
         won_seeds='Kazanılan Beta Seeds',won_back="Stellar Blade Online'a dön",won_go='Dön',
-        won_new='Mağazada yeni: %s',won_timer="%d sn sonra Stellar Blade Online'a dönüş"},
+        won_new='Mağazada yeni: %s',
+        won_open='Artık açık',won_opened='Survival Protocol: %s seviyesi artık açık.',
+        won_timer="%d sn sonra Stellar Blade Online'a dönüş"},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
     sp={notice={open='SP sunucusu · katılıma açık (%d/%d)'},start={pair_only='Survival Protocol şimdilik 2 oyuncu içindir'}},
     splegacy={tag='EVE  //  SAVAŞ SİMÜLASYONU  //  %s',beta='%s  //  BETA',

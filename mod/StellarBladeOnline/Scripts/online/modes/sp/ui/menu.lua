@@ -22,9 +22,10 @@
 -- to the catalogue or to one row that says why.
 -- The win screen: while o.state().won is set (run/run.lua holds the way back after a won run) the menu opens itself
 -- (read every SLOW s, same guards; an open menu switches in place) on PROTOCOL COMPLETE: the tier, waves and Beta Seeds
--- earned, a Return row, the offers the run made buyable in the detail and the seconds left on the status line. Only
--- select and click (after ARM) do something there: o.confirm() and a close. back, menu and the tabs do nothing. won
--- gone (the way back left, the run ended): the screen closes. A refusal is logged once a reason and never said.
+-- earned, the tiers the run opened, a Return row, the offers the run made buyable in the detail and the seconds left on
+-- the status line. Each time it comes on screen it calls o.shown(). Only select and click (after ARM) do something
+-- there: o.confirm() and a close. back, menu and the tabs do nothing. won gone (the way back left, the run ended): the
+-- screen closes. A refusal is logged once a reason and never said.
 --
 -- The view (o.view(kit), made at the first tick that has the kit; ui/menu_view.lua) is called with:
 --   view.draw(s): the whole state, each nav and every 0.25 s while open (the view sets texts on change only), with
@@ -43,7 +44,7 @@
 -- o: kit() -> the kit or nil, view(kit) -> the view, words() -> ui/text words (w.spmenu, w.hint, w.row,
 --   w.confirm_leave), list (economy.list), state (run.state), run (main.lua's M.run), legacy() -> SP's env
 --   (legacy/host.lua's legacy.env) or nil, world() (true in the game
---   world), photo(), cutscene() (optional), confirm (run.confirm), clock, log.
+--   world), photo(), cutscene() (optional), confirm (run.confirm), shown (optional: run.shown), clock, log.
 local Shop=require('online.modes.sp.economy.shop')
 local Menu={}
 Menu.GROUP='sp_menu'
@@ -345,6 +346,9 @@ function Menu.new(o)
             rows[#rows+1]={kind='option',label=s.won_waves,value=tostring(won.waves)..' / 20',info=true}
             rows[#rows+1]={kind='option',label=s.won_seeds,value='+'..tostring(won.earned),info=true}
         end
+        if won.opened and #won.opened>0 then
+            rows[#rows+1]={kind='option',label=s.won_open,value=table.concat(won.opened,', '),info=true}
+        end
         rows[#rows+1]={kind='option',label=s.won_back,value='',info=false}
         local items={}
         for i,it in ipairs(won.new or {}) do items[i]=it.name..' ('..s.price:format(it.price)..')' end
@@ -571,11 +575,14 @@ function Menu.new(o)
                     stop_track()
                     won_on,asked,status,armed_at,slow_at=true,nil,nil,now+Menu.ARM,now+Menu.SLOW
                     log('sp menu: win screen')
+                    if o.shown then try('shown',o.shown) end
                     draw()
                 else
                     won_on=true
                     local ok,why=self.open()
-                    if ok then won_why,won_since=nil,nil; log('sp menu: win screen')
+                    if ok then
+                        won_why,won_since=nil,nil; log('sp menu: win screen')
+                        if o.shown then try('shown',o.shown) end
                     else
                         won_on=false
                         if why~=won_why then won_why=why; log('sp menu: win screen waits: '..tostring(why)) end

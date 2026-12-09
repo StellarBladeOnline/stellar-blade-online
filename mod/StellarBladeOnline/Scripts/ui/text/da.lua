@@ -671,7 +671,9 @@ return {
         refused_busy='Survival Protocol-menuen åbner ikke, mens en anden skærm holder inputtet.',
         won_title='PROTOKOL FULDFØRT',won_raid='Raidboss besejret',won_waves='Overlevede bølger',
         won_seeds='Optjente Beta Seeds',won_back='Tilbage til Stellar Blade Online',won_go='Tilbage',
-        won_new='Nyt i butikken: %s',won_timer='Tilbage til Stellar Blade Online om %d s'},
+        won_new='Nyt i butikken: %s',
+        won_open='Nu åben',won_opened='Survival Protocol: niveau %s er nu åbent.',
+        won_timer='Tilbage til Stellar Blade Online om %d s'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
     sp={notice={open='SP-vært · åben for deltagelse (%d/%d)'},start={pair_only='Survival Protocol er kun for 2 spillere indtil videre'}},
     splegacy={tag='EVE  //  KAMPSIMULATION  //  %s',beta='%s  //  BETA',subtitle='20 bølger.   Ét liv.   Ingen nåde.',

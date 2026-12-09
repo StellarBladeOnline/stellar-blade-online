@@ -234,7 +234,8 @@ under it).
 After a won run (`ended=clear`, or `ended=host` with `final=1` for a guest whose host won) SP's own menu opens by
 itself in the arena as PROTOCOL COMPLETE, before SBO sends EVE home. It is drawn with Stellar Blade's widgets like the
 rest of SP's menu. Its rows: the tier and its name, Waves survived (`<waves> / 20`), Beta Seeds earned (`+<n>`, the
-payout's own figure from `economy/rules.lua`) and Return to Stellar Blade Online. The detail pane reads
+payout's own figure from `economy/rules.lua`), Now open (the tiers the run's clear opened, only when it opened one)
+and Return to Stellar Blade Online. The detail pane reads
 `New in the shop: <name> (<price> Beta Seeds), …` for each reward the shop sells now that it did not sell at the start
 of the run, counting the run's seeds. With none the line is empty. A raid shows "Raid boss defeated" and only the tier
 and Return rows. The status line counts the seconds to the way back.
@@ -244,7 +245,12 @@ do nothing there. Without a confirm the way back goes 30 s after the result. The
 guards: a pause closes it and it opens again after. A cutscene or a missing game world that lasts over 3 s skips the
 screen. Eve goes home. `sbo sp back`, the game leaving the run and
 `sbo off` end it as before. Host and guest each see their own screen and leave on their own confirm. After a Lua
-reload mid-run the screen has no shop line.
+reload mid-run the screen has no shop line and no Now open row.
+
+Now open compares SP's tiers at the run's start (`run/run.lua` keeps the list) with SP's catalogue after the result
+(`economy.opened`). When no win screen came on screen before the way back (skipped, refused until the 30 s or no
+summary), the way back says the same tiers in a notice: `Survival Protocol: <name> is now open.` SP's own PROTOCOL
+COMPLETE splash, which named them in a run outside SBO, does not show in an SBO run.
 
 ### The native part's words
 
