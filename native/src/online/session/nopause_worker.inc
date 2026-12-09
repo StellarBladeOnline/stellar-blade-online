@@ -11,8 +11,8 @@ namespace {
 std::atomic<bool> nopause_asked{true}; // Lua's no_pause on or off (on until Lua says off).
 bool nopause_patched_logged = false, nopause_refused_logged = false, nopause_faulted_logged = false,
      nopause_foreign_logged = false, nopause_waiting_logged = false;
-// nopause.h's kSlots: swapped once a run, the first time the patch is wanted, before the game thread writes it; undone
-// at sbo off and after a fault once the patch is out. The patch is never written without them.
+// nopause.h's kHookSlots: swapped once a run, the first time the patch is wanted, before the game thread writes it;
+// undone at sbo off and after a fault once the patch is out. The patch is never written without them.
 Filter nopause_slots_state = Filter::untried;
 uint64_t nopause_hook(size_t i) {
   return i == 0   ? reinterpret_cast<uintptr_t>(&nopause_menu_close)
@@ -25,41 +25,42 @@ std::string nopause_slot_at(uint64_t at) {
   return text;
 }
 void nopause_slots_install() {
-  using namespace sbo::nopause;
+  namespace np = sbo::nopause; // Qualified: sbo::pose has names of its own (pick_game.inc's kSlotCount).
   size_t done = 0;
-  for (; done < kSlotCount; ++done) {
-    const uint64_t held = *reinterpret_cast<const volatile uint64_t *>(base + (kSlots[done].at - game::kImageBase));
+  for (; done < np::kHookCount; ++done) {
+    const uint64_t at = base + (np::kHookSlots[done].at - game::kImageBase);
+    const uint64_t held = *reinterpret_cast<const volatile uint64_t *>(at);
     uint64_t got = 0;
-    if (!may_swap(held, nopause_hook(done))) {
-      say("nopause refused: " + nopause_slot_at(kSlots[done].at) + " holds " + slot_value(held) +
+    if (!np::may_swap(held, nopause_hook(done))) {
+      say("nopause refused: " + nopause_slot_at(np::kHookSlots[done].at) + " holds " + slot_value(held) +
           "; left as it is, SB's menus pause the world for this run");
       break;
     }
     nopause_next[done] = held; // Before the swap: the hook calls it from its first call.
-    if (!swap_slot(kSlots[done].at, held, nopause_hook(done), got) || got != held) {
-      say("nopause refused: " + nopause_slot_at(kSlots[done].at) + " would not swap (error " +
+    if (!swap_slot(np::kHookSlots[done].at, held, nopause_hook(done), got) || got != held) {
+      say("nopause refused: " + nopause_slot_at(np::kHookSlots[done].at) + " would not swap (error " +
           std::to_string(GetLastError()) + "); SB's menus pause the world for this run");
       break;
     }
   }
-  for (size_t i = done; done < kSlotCount && i-- > 0;) { // A slot refused: the ones swapped go back.
+  for (size_t i = done; done < np::kHookCount && i-- > 0;) { // A slot refused: the ones swapped go back.
     uint64_t got = 0;
-    swap_slot(kSlots[i].at, nopause_hook(i), nopause_next[i], got);
+    swap_slot(np::kHookSlots[i].at, nopause_hook(i), nopause_next[i], got);
   }
-  nopause_slots_state = done == kSlotCount ? Filter::on : Filter::refused;
+  nopause_slots_state = done == np::kHookCount ? Filter::on : Filter::refused;
 }
 // Each slot back to what it held before ours by a compare-and-swap from our hook only. A slot that will not swap
 // (another mod swapped in after us) keeps our hook, which passes every call on.
 void nopause_slots_undo(const char *why) {
-  using namespace sbo::nopause;
+  namespace np = sbo::nopause; // Qualified: sbo::pose has names of its own (pick_game.inc's kSlotCount).
   nopause_slots_state = Filter::off;
   int back = 0;
-  for (size_t i = 0; i < kSlotCount; ++i) {
+  for (size_t i = 0; i < np::kHookCount; ++i) {
     uint64_t got = 0;
-    back += swap_slot(kSlots[i].at, nopause_hook(i), nopause_next[i], got) && got == nopause_hook(i);
+    back += swap_slot(np::kHookSlots[i].at, nopause_hook(i), nopause_next[i], got) && got == nopause_hook(i);
   }
-  say(std::string("nopause slots off (") + why + "): " + std::to_string(back) + " of " + std::to_string(kSlotCount) +
-      " hold what they held before ours");
+  say(std::string("nopause slots off (") + why + "): " + std::to_string(back) + " of " +
+      std::to_string(np::kHookCount) + " hold what they held before ours");
 }
 } // namespace
 

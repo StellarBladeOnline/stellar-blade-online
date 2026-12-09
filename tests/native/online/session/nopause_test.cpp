@@ -101,10 +101,10 @@ int main() {
     menu_closed(m, menu); // Its own remove went through already: nothing to drop.
     assert(!m.held());
   }
-  assert(kSlotCount == 3 && kSlots[0].at == 0x145c26780 && kSlots[0].game == 0x141d90ee0);
+  assert(kHookCount == 3 && kHookSlots[0].at == 0x145c26780 && kHookSlots[0].game == 0x141d90ee0);
   // The input pass's two slots: SB's paused flag, set too while a swallowed menu is held, so its keys never reach EVE.
-  assert(kSlots[1].at == 0x145ccd738 && kSlots[2].at == 0x145cd9a38 && kSlots[1].game == 0x1423c9f70 &&
-         kSlots[2].game == kInputPass);
+  assert(kHookSlots[1].at == 0x145ccd738 && kHookSlots[2].at == 0x145cd9a38 && kHookSlots[1].game == 0x1423c9f70 &&
+         kHookSlots[2].game == kInputPass);
   assert(input_paused(false, true) && input_paused(true, false) && input_paused(true, true) &&
          !input_paused(false, false));
   assert(kMenuClose.at == 0x145c266f8 + 17 * 8 && std::wcscmp(kGameMenuText, L"GameMenu") == 0);
@@ -115,8 +115,10 @@ int main() {
   // The want: never in a solo area of ours (a Boss Challenge, a NIKKE stage, a training room...), never unlinked.
   assert(wanted(true, true, false, true, true, false, false));
   assert(!wanted(true, true, true, true, true, false, false));
-  assert(!wanted(true, false, false, true, true, false, false) && !wanted(false, true, false, true, true, false, false));
-  assert(!wanted(true, true, false, false, true, false, false) && !wanted(true, true, false, true, false, false, false));
+  assert(!wanted(true, false, false, true, true, false, false));
+  assert(!wanted(false, true, false, true, true, false, false));
+  assert(!wanted(true, true, false, false, true, false, false));
+  assert(!wanted(true, true, false, true, false, false, false));
   assert(!wanted(true, true, false, true, true, true, false) && !wanted(true, true, false, true, true, false, true));
 
   // The patch decision: in while wanted before sbo off, a fault or a refusal; out once one of them holds and no
