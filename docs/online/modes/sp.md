@@ -237,8 +237,8 @@ rest of SP's menu. Its rows: the tier and its name, Waves survived (`<waves> / 2
 payout's own figure from `economy/rules.lua`), Now open (the tiers the run's clear opened, only when it opened one)
 and Return to Stellar Blade Online. The detail pane reads
 `New in the shop: <name> (<price> Beta Seeds), …` for each reward the shop sells now that it did not sell at the start
-of the run, counting the run's seeds. With none the line is empty. A raid shows "Raid boss defeated" and only the tier
-and Return rows. The status line counts the seconds to the way back.
+of the run, counting the run's seeds. With none the line is empty. A raid shows "Raid boss defeated" and only the tier,
+Now open (when the raid opened a tier) and Return rows. The status line counts the seconds to the way back.
 
 Select (A or Cross on a pad, Enter on a keyboard) or a mouse click anywhere confirms. Back, the menu key and the tabs
 do nothing there. Without a confirm the way back goes 30 s after the result. The screen opens with the menu's own
