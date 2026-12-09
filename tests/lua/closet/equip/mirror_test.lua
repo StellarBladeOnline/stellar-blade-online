@@ -155,6 +155,18 @@ run('mirror_test', {
         eq(b.SkeletalMesh, w.own.body, 'its own mesh') eq(b:GetMaterial(0), kept, 'the live paint back')
         eq(b:GetMaterial(2), w.own.body.mats[2], "the freed one: the mesh's own")
     end,
+    -- The studio face is lit by channel 1 only, the body by 0 and 1 (game check of 9c2aa929): the face takes the
+    -- body's channels whatever wears it (covered too), and its own come back with give_back.
+    the_face_is_lit_as_the_body = function()
+        local w = world()
+        local f = w.a.Mesh_Face_Jali
+        f.LightingChannels = {bChannel0 = false, bChannel1 = true, bChannel2 = false}
+        w.a.MeshBody.LightingChannels = {bChannel0 = true, bChannel1 = true, bChannel2 = false}
+        w.m.tick(w.a, {Mesh_Face_Jali = true, MeshBody = true})
+        same(f.LightingChannels, {bChannel0 = true, bChannel1 = true, bChannel2 = false}, 'lit as the body')
+        w.m.give_back(w.a)
+        same(f.LightingChannels, {bChannel0 = false, bChannel1 = true, bChannel2 = false}, 'its own back')
+    end,
     a_covered_part_is_given_back = function()
         local w = world()
         local b = w.a.MeshBody
