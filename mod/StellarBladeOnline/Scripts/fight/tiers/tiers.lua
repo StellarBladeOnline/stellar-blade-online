@@ -3,15 +3,25 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/tiers/tiers.lua: world tiers' flow, ticked every 250 ms. It decides on or off and sends the native part
 -- (native/src/fight/tiers/tiers.h) its lines, one a pass: on a change, `tiers off` (which drops the native part's
--- lines), one `tiers set <n> <hp> <atk> <e1> <e2> <e3>` per SP world line (1-3 the tier enemies, 4-6 the boss lines up
--- to SP's highest open tier), then `tiers on`. Off: `tiers off`. The native part holds new rolls by itself (net mode, zone,
+-- lines), `tiers seed <n>` (0 solo; in a Coop session the host's, so both games roll a spawn alike), one
+-- `tiers set <n> <hp> <atk> <e1> <e2> <e3>` per SP world line (1-6 the tier enemies, 7-12 the boss lines up to SP's
+-- highest open tier), then `tiers on`. Off: `tiers off`. The native part holds new rolls by itself (net mode, zone,
 -- theater, photo mode, map load) and says so in its status line: held. It takes the kill events of that line into
 -- this save's journal (pay.lua) by run id and seq. It pays the open ones every 30 s (or at pay()) through sp_world.
 -- The native ring outlives a save change: a journal opened on a save change in this Lua run (or one whose last run is
 -- not the native part's) first marks the ring's events as taken, so a kill of the save before is not taken twice.
 -- SP's names stay here: the native part gets numbers only.
 local Pay=require('fight.tiers.pay')
-local Tiers={BATCH=30} -- Seconds between two batches.
+local Tiers={BATCH=30,TIERS=6} -- Seconds between two batches; SP's tiers.
+
+-- The roll seed of a Coop session from its host's id (FNV-1a 32 of its text, never 0): both games send the same one.
+-- 0 with no host (solo: the native part rolls from its own generator).
+function Tiers.seed_of(id)
+    if id==nil or id=='' then return 0 end
+    local h=2166136261
+    for i=1,#tostring(id) do h=((h~tostring(id):byte(i))*16777619)&0xffffffff end
+    return h==0 and 1 or h
+end
 
 -- The status line's tiers field: {state, why, run, seen, raised, kept, full, events, ways, paint}, or nil with none.
 -- ways: the nearest raised enemies from tw=, nearest first, {tier, boss, metres, up, hour} (hour 12 ahead of EVE, 3
@@ -48,7 +58,8 @@ end
 -- o: status() the native part's status text; ask(line) true, or false and why; world (online.modes.sp's sp_world:
 -- installed(), lines(), tiers(), busy(), pay(key, amount)); runs, a list of functions giving why another mode's run is
 -- on (nil when none); mode() the link mode (none, host, guest, nil before the Steam link); off() true after sbo off;
--- files (core/link.lua's read, write, remove, rename); folder (the mod's); tell(build) a notice from the text table
+-- files (core/link.lua's read, write, remove, rename); folder (the mod's); seed() the Coop session's host id, nil solo
+-- (optional); tell(build) a notice from the text table
 -- (its tiers words); log(m); clock() in seconds; now() unix time; paint (optional: paint.lua's tick(state, list) and
 -- stop()).
 function Tiers.new(o)
@@ -120,7 +131,6 @@ function Tiers.new(o)
         p,why=journal()
         if not p then return false,why end
         if not p.on() then return false,'off on this save' end
-        if o.mode()~='none' then return false,'a Coop session is on' end
         why=o.world.busy()
         if why then return false,why end
         for _,run in ipairs(o.runs) do
@@ -132,10 +142,12 @@ function Tiers.new(o)
     -- The group of lines for SP's world lines w.
     local function group(w)
         local open=0
-        for _,t in ipairs(o.world.tiers() or {}) do if t.open and t.tier<=3 and t.tier>open then open=t.tier end end
-        local out={'tiers off'}
-        for n=1,3 do out[#out+1]=set_line(n,w.tiers[n]) end
-        for t=1,open do if w.bosses[t] then out[#out+1]=set_line(t+3,w.bosses[t]) end end
+        for _,t in ipairs(o.world.tiers() or {}) do
+            if t.open and t.tier<=Tiers.TIERS and t.tier>open then open=t.tier end
+        end
+        local out={'tiers off','tiers seed '..Tiers.seed_of(o.seed and o.seed())}
+        for n=1,Tiers.TIERS do if w.tiers[n] then out[#out+1]=set_line(n,w.tiers[n]) end end
+        for t=1,open do if w.bosses[t] then out[#out+1]=set_line(t+Tiers.TIERS,w.bosses[t]) end end
         out[#out+1]='tiers on'
         return table.concat(out,'\n')
     end
@@ -222,10 +234,13 @@ function Tiers.new(o)
         if not p then return nil,why end
         return batch(p)
     end
-    -- sbo tiers force <1-3|boss>: the next eligible spawn gets it. True, or false and why.
+    -- sbo tiers force <1-6|boss>: the next eligible spawn gets it. True, or false and why.
     function self.force(word)
-        local n=({['1']=1,['2']=2,['3']=3,boss=4})[word]
-        if not n then return false,'world tiers force takes 1, 2, 3 or boss' end
+        local n=math.tointeger(tonumber(word))
+        if word=='boss' then n=Tiers.TIERS+1
+        elseif not (n and n>=1 and n<=Tiers.TIERS and tostring(n)==word) then
+            return false,'world tiers force takes 1 to 6 or boss'
+        end
         return o.ask('tiers force '..n)
     end
     -- {want: on|off, why: why off, native: the status word or nil, held: the native part's why while held, save: this

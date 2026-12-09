@@ -406,9 +406,9 @@ file=assert(SF.set(Link.DEFAULT,'enemy_hp_scale',select(3,menu.change(NONE,value
 assert(M.read(file).enemy_hp_scale=='1.4' and Link.parse_settings(file).enemy_hp_scale==1.4)
 on('enemy_balance_scale')
 assert(select(3,menu.change(NONE,values,-1))=='1.1')
--- damage_setting_default_and_range (the menu's): enemy_damage_scale from 1.0 in 0.05 steps, held at 1.0 and 2.0.
+-- damage_setting_default_and_range (the menu's): enemy_damage_scale from its 1.10 in 0.05 steps, held at 1.0 and 2.0.
 on('enemy_damage_scale')
-assert(select(3,menu.change(NONE,values,1))=='1.05' and select(3,menu.change(NONE,values,-1))=='1')
+assert(select(3,menu.change(NONE,values,1))=='1.15' and select(3,menu.change(NONE,values,-1))=='1.05')
 assert(menu.change(NONE,{enemy_damage_scale='2'},1)==nil and menu.change(NONE,{enemy_damage_scale='1'},-1)==nil)
 assert(select(3,menu.change(NONE,{enemy_damage_scale='1.95'},1))=='2')
 -- The host's boss_hp_scale the same way, from its 2.0.

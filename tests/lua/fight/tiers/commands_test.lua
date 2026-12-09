@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- fight/tiers/commands.lua: sbo tiers [status|on|off|pay|force <1-3|boss>] over a fake tiers flow.
+-- fight/tiers/commands.lua: sbo tiers [status|on|off|pay|force <1-6|boss>] over a fake tiers flow.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Commands=require('fight.tiers.commands')
 local f={set={},forced={}}

@@ -51,11 +51,21 @@ Tiers armed() {
   t.set(1, line(0.5f, 0.25f, {11, 0, 12}));
   t.set(2, line(1, 0.5f));
   t.set(3, line(2, 1));
-  t.set(4, line(1, 1, {13, 0, 0}));
+  t.set(7, line(1, 1, {13, 0, 0})); // boss tier 1
   return t;
 }
 
-float hp100(uint32_t) { return 100; }
+Stats hp100(uint32_t) {
+  Stats s;
+  s.max_hp_value = 100;
+  return s;
+}
+Stats hp_of(float v) {
+  Stats s;
+  s.max_hp_value = v;
+  return s;
+}
+const float kNoPlace[3] = {};
 
 // The map as watch() sees it.
 struct Map {
@@ -84,27 +94,94 @@ int main() {
       assert(!row_of(row_block(1, at, -1).data()).scripted);
     }
   }
-  { // roll_odds: about 5 % hit, then about 60/30/10, over a fixed seed.
+  { // roll_odds: about 25 % hit, then about 40/25/15/10/6/4 over tiers 1-6, over a fixed seed.
     Rng rng;
-    int n[4] = {};
-    for (int i = 0; i < 200000; ++i)
+    int n[7] = {};
+    for (int i = 0; i < 400000; ++i)
       ++n[roll(rng)];
-    const int hits = n[1] + n[2] + n[3];
-    assert(hits > 9000 && hits < 11000);
-    assert(n[1] > hits * 55 / 100 && n[1] < hits * 65 / 100);
-    assert(n[2] > hits * 25 / 100 && n[2] < hits * 35 / 100);
-    assert(n[3] > hits * 7 / 100 && n[3] < hits * 13 / 100);
+    const int hits = 400000 - n[0];
+    assert(hits > 96000 && hits < 104000);
+    const int want[7] = {0, 400, 250, 150, 100, 60, 40}; // per mille of the hits
+    for (int t = 1; t <= 6; ++t)
+      assert(n[t] * 1000 > hits * (want[t] - want[t] / 10) && n[t] * 1000 < hits * (want[t] + want[t] / 10));
+  }
+  { // session_roll: one seed gives a spawn's k-th roll the same tier on both games; the roll count moves per spawn
+    // key, so a respawn rolls fresh; another seed rolls otherwise; over many spawns the odds hold.
+    Tiers a = armed(), b = armed();
+    for (uint8_t t = 4; t <= 6; ++t)
+      a.set(t, line(1, 1)), b.set(t, line(1, 1));
+    a.seed(42), b.seed(42);
+    int hits = 0, differ = 0;
+    for (uint32_t g = 1; g <= 4000; ++g) {
+      Actor x = monster(g); // spawn id g, index 0 on both games under other GUIDs
+      Actor y = monster(g + 100000);
+      y.spawn_id = x.spawn_id;
+      const auto ra = a.census({x}, true, hp100), rb = b.census({y}, true, hp100);
+      assert(ra.size() == rb.size() && (ra.empty() || ra[0].tier == rb[0].tier));
+      hits += int(ra.size());
+      a.forget_absent({}), b.forget_absent({}); // under kMaxKept
+    }
+    assert(hits > 900 && hits < 1100);
+    Tiers c = armed();
+    for (uint8_t t = 4; t <= 6; ++t)
+      c.set(t, line(1, 1));
+    c.seed(43);
+    Tiers d = armed();
+    for (uint8_t t = 4; t <= 6; ++t)
+      d.set(t, line(1, 1));
+    d.seed(42);
+    for (uint32_t g = 1; g <= 400; ++g) {
+      differ += int(c.census({monster(g)}, true, hp100).size() != d.census({monster(g)}, true, hp100).size());
+      c.forget_absent({}), d.forget_absent({});
+    }
+    assert(differ > 0);
+    assert(session_rng(42, 5, 0, 0).s != session_rng(42, 5, 0, 1).s); // a respawn's roll is another draw
+  }
+  { // fallback: a tier with no line comes out at the highest line below it (an older SP sends tiers 1-3 only).
+    Tiers t = armed();
+    t.force(6);
+    auto out = t.census({monster(1)}, true, hp100);
+    assert(out.size() == 1 && out[0].tier == 3);
+    t.set(5, line(1, 1));
+    t.force(6);
+    out = t.census({monster(2)}, true, hp100);
+    assert(out.size() == 1 && out[0].tier == 5);
+  }
+  { // multiplies: a tier raise grows each rate by (1 + its rate now), so a player-count raise already made counts.
+    Stats s;
+    s.max_hp_value = 200, s.max_hp_rate = 0.35f, s.attack_rate = 0.1f;
+    const Raise r = raise_of(line(1, 0.5f), s, true);
+    assert(r.stats[0].delta == 1.35f && r.stats[1].delta == 270 && r.stats[2].delta == 0.55f);
+  }
+  { // near_kill: a kept actor that dies within 50 m of our EVE pays her though another player landed the last hit;
+    // farther, or with EVE's place unread, it leaves with no pay.
+    const float eve[3] = {0, 0, 0};
+    Tiers t = armed();
+    t.force(1);
+    t.census({monster(1)}, true, hp100);
+    t.force(1);
+    t.census({monster(2)}, true, hp100);
+    Map m;
+    m.at[1] = {true, 3, 99, true, {4900, 0, 0}};
+    m.at[2] = {true, 3, 99, true, {5100, 0, 0}};
+    t.watch(kEve, true, eve, m);
+    assert(t.kills() == 1 && t.kept() == 0);
+    t.force(1);
+    t.census({monster(3)}, true, hp100);
+    m.at[3] = {true, 3, 99, true, {10, 0, 0}};
+    t.watch(kEve, false, eve, m);
+    assert(t.kills() == 1);
   }
   { // raise_of: rate, HP by the MaxHP gained, attack rate, effects without id 0; hp off leaves the first two out.
-    const Raise r = raise_of(line(0.5f, 0.25f, {11, 0, 12}), 200, true);
+    const Raise r = raise_of(line(0.5f, 0.25f, {11, 0, 12}), hp_of(200), true);
     assert(r.stats.size() == 3);
     assert(r.stats[0].id == kStatMaxHpRate && r.stats[0].delta == 0.5f);
     assert(r.stats[1].id == kStatHp && r.stats[1].delta == 100);
     assert(r.stats[2].id == kStatAttackRate && r.stats[2].delta == 0.25f);
     assert((r.effects == std::vector<int32_t>{11, 12}));
-    const Raise b = raise_of(line(0.5f, 0.25f), 200, false);
+    const Raise b = raise_of(line(0.5f, 0.25f), hp_of(200), false);
     assert(b.stats.size() == 1 && b.stats[0].id == kStatAttackRate && b.effects.empty());
-    assert(raise_of(line(0, 0), 200, true).stats.empty());
+    assert(raise_of(line(0, 0), hp_of(200), true).stats.empty());
   }
   { // once_per_actor_life: after a load only the actors that left the map are forgotten (a kept one with no pay). One
     // still there (a warp, a camp rest, a respawn that kept it) keeps its tier and is never raised twice; another
@@ -202,7 +279,7 @@ int main() {
     assert(out.size() == 1 && out[0].boss && out[0].tier == 1);
     assert(out[0].stats.size() == 1 && out[0].stats[0].id == kStatAttackRate);
     assert((out[0].effects == std::vector<int32_t>{13}));
-    t.set(6, line(3, 3));
+    t.set(9, line(3, 3)); // boss tier 3
     t.boss_hp = true;
     out = t.census({boss(2, 9)}, true, hp100);
     assert(out.size() == 1 && out[0].tier == 3 && out[0].stats.size() == 3 && out[0].stats[1].delta == 300);
@@ -227,7 +304,7 @@ int main() {
     assert(t.census({d}, false, hp100).empty());
     Map m;
     m.at[1] = {true, 3, 0};
-    t.watch(kEve, m);
+    t.watch(kEve, false, kNoPlace, m);
     assert(t.kept() == 0 && t.kills() == 0);
     assert(t.census({boss(1, 9)}, true, hp100).size() == 1);
     assert(t.seen() == 1 && t.raised() == 2);
@@ -253,9 +330,9 @@ int main() {
   }
   { // reset_lines: dropped lines no longer count; a boss gets the highest boss line set after the reset.
     Tiers t = armed();
-    t.set(6, line(3, 3));
+    t.set(9, line(3, 3)); // boss tier 3
     t.reset_lines();
-    t.set(4, line(1, 1));
+    t.set(7, line(1, 1));
     const auto out = t.census({boss(1, 9)}, true, hp100);
     assert(out.size() == 1 && out[0].boss && out[0].tier == 1);
     t.reset_lines();
@@ -266,7 +343,7 @@ int main() {
     t.set(1, line(1, 1));
     t.force(kForceBoss);
     assert(t.census({monster(1)}, true, hp100).empty());
-    t.set(4, line(1, 1));
+    t.set(7, line(1, 1));
     const auto out = t.census({monster(2)}, true, hp100);
     assert(out.size() == 1 && out[0].boss && out[0].tier == 1);
   }
@@ -288,11 +365,11 @@ int main() {
     m.at[4] = {true, 4, kEve}; // despawn
     m.at[5] = {true, 5, kEve}; // destroy
     m.at[9] = {true, 3, kEve}; // our boss kill
-    t.watch(kEve, m);          // 6 is gone from the map
+    t.watch(kEve, false, kNoPlace, m);          // 6 is gone from the map
     assert(t.kept() == 1 && t.kills() == 2);
     assert(t.ring_words() == " tk=1.3.0.1002.2;2.1.1.1009.2");
     m.at[1] = {true, 3, 5}; // another player
-    t.watch(kEve, m);
+    t.watch(kEve, false, kNoPlace, m);
     assert(t.kept() == 0 && t.kills() == 2);
     assert(Tiers().ring_words() == " tk=-");
   }
@@ -302,7 +379,7 @@ int main() {
     t.census({monster(1)}, true, hp100);
     Map m;
     m.at[1] = {true, 3, 0};
-    t.watch(0, m);
+    t.watch(0, false, kNoPlace, m);
     assert(t.kept() == 0 && t.kills() == 0);
   }
   { // ring: only the newest 16 events, oldest first.
@@ -312,7 +389,7 @@ int main() {
       t.census({monster(g)}, true, hp100);
       Map m;
       m.at[g] = {true, 3, kEve};
-      t.watch(kEve, m);
+      t.watch(kEve, false, kNoPlace, m);
     }
     assert(t.kills() == 20);
     const std::string w = t.ring_words();
@@ -329,9 +406,9 @@ int main() {
     t.forget_absent({});
     assert(t.kept() == 0 && t.seen() == 0);
   }
-  { // set: n outside 1-6 is refused.
+  { // set: n outside 1-12 is refused.
     Tiers t;
-    assert(!t.set(0, line(1, 1)) && !t.set(7, line(1, 1)) && t.set(6, line(1, 1)));
+    assert(!t.set(0, line(1, 1)) && !t.set(13, line(1, 1)) && t.set(12, line(1, 1)) && t.set(7, line(1, 1)));
     // rates outside 0-10, NaN or infinity and negative effect ids are refused; 0 and 10 pass.
     assert(t.set(1, line(0, 10)) && t.set(1, line(10, 0)));
     assert(!t.set(1, line(10.5f, 1)) && !t.set(1, line(1, -0.5f)));
@@ -356,7 +433,7 @@ int main() {
     t.census({monster(1)}, true, hp100);
     Map m;
     m.at[1] = {true, 3, kEve};
-    t.watch(kEve, m);
+    t.watch(kEve, false, kNoPlace, m);
     assert(status_line("held", hold_word(Hold::zone), 9, t.view(), {{2, false, 0xab}}) ==
            "tiers=held why=zone run=9 seen=1 raised=1 kept=0 full=0 tk=1.2.0.1001.2 tw=- tc=2.0.ab");
     assert(std::string(hold_word(Hold::none)) == "none" && std::string(hold_word(Hold::photo)) == "photo");
@@ -387,13 +464,13 @@ int main() {
     Map m;
     m.at[1] = {true, 1, 0, true, {5000, 0, 0}};
     m.at[2] = {true, 1, 0, true, {0, -2000, 0}};
-    t.watch(kEve, m);
+    t.watch(kEve, false, kNoPlace, m);
     View v = t.view();
     assert(v.spots.size() == 2 && way_words(v) == " tw=-");
     v.eve_ok = true;
     assert(way_words(v) == " tw=2.0.20.0.9;1.0.50.0.12");
     m.at[2] = {true, 3, kEve};
-    t.watch(kEve, m);
+    t.watch(kEve, false, kNoPlace, m);
     v = t.view();
     v.eve_ok = true;
     assert(way_words(v) == " tw=1.0.50.0.12");
@@ -409,7 +486,7 @@ int main() {
     Map far;
     for (uint32_t g = 1; g <= 6; ++g)
       far.at[g] = {true, 1, 0, true, {float(g) * 1000, 0, 0}};
-    many.watch(kEve, far);
+    many.watch(kEve, false, kNoPlace, far);
     v = many.view();
     v.eve_ok = true;
     assert(way_words(v) == " tw=1.0.10.0.12;1.0.20.0.12;1.0.30.0.12;1.0.40.0.12");
@@ -423,13 +500,13 @@ int main() {
     Map m;
     m.at[1] = {true, 1, 0, true, {5000, 0, 0}};
     m.at[2] = {true, 1, 0, false, {}};
-    t.watch(kEve, m);
+    t.watch(kEve, false, kNoPlace, m);
     View v = t.view();
     assert(v.spots.size() == 1 && v.marks.size() == 2);
     assert(v.marks[0].guid == 1 && v.marks[0].tier == 1 && !v.marks[0].boss);
     assert(v.marks[1].guid == 2 && v.marks[1].tier == 1 && v.marks[1].boss);
     m.at[1] = {true, 3, kEve};
-    t.watch(kEve, m);
+    t.watch(kEve, false, kNoPlace, m);
     v = t.view();
     assert(v.marks.size() == 1 && v.marks[0].guid == 2);
   }

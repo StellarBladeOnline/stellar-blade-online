@@ -866,11 +866,12 @@ for _,bad in ipairs({'0.99','4.01','1,35','x','-1.2','1e0','0x1','','1.2.3','.5'
     assert(#notes==1 and notes[1]=="settings: line 1: '"..bad.."' is not allowed for enemy_balance_scale (use 1.0 to "
         .."4.0); enemy_balance_scale stays 1.15" and s.enemy_balance_scale==1.15,bad..': '..tostring(notes[1]))
 end
--- damage_setting_default_and_range: enemy_damage_scale, the host's two-player damage multiplier: 1.0 by default (the
--- SBO server's), written in a new file right after enemy_balance_scale, 1.0 to 2.0; a bad value keeps 1.0, with a line.
-assert(Link.DEFAULT:find('\nenemy_balance_scale=1.15\nenemy_damage_scale=1.0\n',1,true),'Written in a new file')
+-- damage_setting_default_and_range: enemy_damage_scale, the host's two-player damage multiplier: 1.10 by default (SP's
+-- step, Schizo 2026-12-09), written in a new file right after enemy_balance_scale, 1.0 to 2.0; a bad value keeps 1.10,
+-- with a line.
+assert(Link.DEFAULT:find('\nenemy_balance_scale=1.15\nenemy_damage_scale=1.10\n',1,true),'Written in a new file')
 s,notes=Link.parse_settings(older)
-assert(#notes==0 and s.enemy_damage_scale==1.0,'An old file reads the default')
+assert(#notes==0 and s.enemy_damage_scale==1.1,'An old file reads the default')
 for _,ok in ipairs({'1','1.0','1.5','2','2.0'}) do
     s,notes=Link.parse_settings('enemy_damage_scale='..ok)
     assert(#notes==0 and s.enemy_damage_scale==tonumber(ok),ok)
@@ -878,7 +879,7 @@ end
 for _,bad in ipairs({'0.99','2.01','4','x','','1,5'}) do
     s,notes=Link.parse_settings('enemy_damage_scale='..bad)
     assert(#notes==1 and notes[1]=="settings: line 1: '"..bad.."' is not allowed for enemy_damage_scale (use 1.0 to "
-        .."2.0); enemy_damage_scale stays 1.0" and s.enemy_damage_scale==1.0,bad..': '..tostring(notes[1]))
+        .."2.0); enemy_damage_scale stays 1.10" and s.enemy_damage_scale==1.1,bad..': '..tostring(notes[1]))
 end
 for _,bad in ipairs({'mine','all','ALL'}) do
     s,notes=Link.parse_settings('kill_credit='..bad)
@@ -945,20 +946,58 @@ for _,bad in ipairs({'4','-1','1.5','two','03'}) do
     assert(#notes==1 and notes[1]=="settings: line 1: '"..bad.."' is not allowed for enemy_extra (use 0 to 3); "
         .."enemy_extra stays 0" and s.enemy_extra==0,notes[1])
 end
--- scaling_sp and scaling_online (enemy scaling by the player count, the host's): on and off by default, the SBO
--- server's defaults, in a new file right after enemy_extra with their comment; a bad value keeps the default.
-assert(Link.DEFAULT:find('\nenemy_extra=0\n# Enemy scaling by the player count, the host\'s for both games: on or off.'
-    ..'[^\n]*\n[^\n]*\nscaling_sp=on\nscaling_online=off\n'))
+-- scaling_sp and scaling_online (enemy scaling by the player count, the host's): both on by default (Schizo,
+-- 2026-12-09), the SBO server's defaults, in a new file right after enemy_extra with their comment; a bad value keeps
+-- the default.
+assert(Link.DEFAULT:find('\nenemy_extra=0\n# Enemy scaling by the player count, the host\'s for both games: on or off, '
+    ..'both on by default.[^\n]*\n[^\n]*\nscaling_sp=on\nscaling_online=on\n'))
 s,notes=Link.parse_settings(older)
-assert(#notes==0 and s.scaling_sp==true and s.scaling_online==false)
-s,notes=Link.parse_settings('scaling_sp=OFF\nscaling_online=on')
-assert(#notes==0 and s.scaling_sp==false and s.scaling_online==true)
+assert(#notes==0 and s.scaling_sp==true and s.scaling_online==true)
+s,notes=Link.parse_settings('scaling_sp=OFF\nscaling_online=off')
+assert(#notes==0 and s.scaling_sp==false and s.scaling_online==false)
 s,notes=Link.parse_settings('scaling_online=yes')
-assert(#notes==1 and s.scaling_online==false,notes[1])
+assert(#notes==1 and s.scaling_online==true,notes[1])
+-- migrate_scaling: a file 0.12 wrote (the scaling comment without "both on by default", scaling_online=off and
+-- enemy_damage_scale=1.0) gets the new comment, on and 1.10, once; values picked by hand stay; CRLF stays; any other
+-- file is left alone; through settings() it is written back with one log line.
+do
+    local NEW_NOTE="# Enemy scaling by the player count, the host's for both games: on or off, both on by default. "
+        .."scaling_sp in a\n# Survival Protocol run, scaling_online in the rest of play. Off, the enemies stay as one "
+        .."player meets them."
+    local OLD_NOTE="# Enemy scaling by the player count, the host's for both games: on or off. scaling_sp in a "
+        .."Survival Protocol run,\n# scaling_online in the rest of play. Off, the enemies stay as one player meets them."
+    local function swap(text,from,to)
+        local at,stop=text:find(from,1,true)
+        assert(at,from)
+        return text:sub(1,at-1)..to..text:sub(stop+1)
+    end
+    local old=swap(swap(swap(Link.DEFAULT,NEW_NOTE,OLD_NOTE),'\nscaling_online=on\n','\nscaling_online=off\n'),
+        '\nenemy_damage_scale=1.10\n','\nenemy_damage_scale=1.0\n')
+    assert(Link.migrate_scaling(old)==Link.DEFAULT,'The new comment and values')
+    assert(Link.migrate_scaling((old:gsub('\n','\r\n')))==Link.DEFAULT:gsub('\n','\r\n'),'CRLF kept')
+    assert(Link.migrate_scaling(Link.DEFAULT)==nil,'once')
+    assert(Link.migrate_scaling('scaling_online=off\nenemy_damage_scale=1.0\n')==nil,'no old comment: left alone')
+    local picked=swap(swap(old,'\nscaling_online=off\n','\nscaling_online=on\n'),'\nenemy_damage_scale=1.0\n',
+        '\nenemy_damage_scale=1.5\n')
+    local m=Link.migrate_scaling(picked)
+    assert(m:find('\nenemy_damage_scale=1.5\n',1,true) and m:find('\nscaling_online=on\n',1,true)
+        and m:find(NEW_NOTE,1,true),'a value picked by hand stays')
+    local fs2,files2={},{}
+    fs2.read=function(p) return files2[p] end
+    fs2.write=function(p,t) files2[p]=t return true end
+    fs2.remove=function(p) files2[p]=nil return true end
+    fs2.rename=function(a,b) if files2[b] then return nil,'exists' end files2[b]=files2[a] files2[a]=nil return true end
+    files2['C:\\Mod2\\sbo-settings.txt']=old
+    local s2,n2=require('core.link').new('C:\\Mod2',fs2).settings()
+    assert(s2.scaling_online==true and s2.enemy_damage_scale==1.1 and files2['C:\\Mod2\\sbo-settings.txt']==Link.DEFAULT)
+    assert(#n2==1 and n2[1]:find('enemy scaling by the player count is on in all play now',1,true),n2[1])
+    s2,n2=require('core.link').new('C:\\Mod2',fs2).settings()
+    assert(#n2==0,'Once only')
+end
 -- spawn_filter (the guest's own, experimental, no menu row): on or off in any case, on by default and in a file
 -- written before it; a new file names it right after the scaling lines, with its comment (one pointer in the game's
 -- memory on her PC, not tested in game yet); a bad value keeps on, with a line.
-assert(Link.DEFAULT:find('\nscaling_online=off\n# Spawn filter, experimental, ',1,true)
+assert(Link.DEFAULT:find('\nscaling_online=on\n# Spawn filter, experimental, ',1,true)
     and Link.DEFAULT:find('\nspawn_filter=on\n',1,true))
 assert(Link.DEFAULT:find('one pointer in the game\'s memory on your PC',1,true)
     and Link.DEFAULT:find('on by\n# default, not tested in game yet.',1,true))
@@ -2074,11 +2113,12 @@ do
 end
 -- server_rules_contract: PLAY_RULES holds the 20 names of the SBO server's GET /v1/rules (SBO-Server
 -- api/src/rules.ts RULES, migration 0015's defaults; its api/test/gameplay.test.ts pins the same list) with the same
--- fixed defaults. A rule added on one side only fails one of the two tests.
+-- fixed defaults. A rule added on one side only fails one of the two tests. enemy_damage_scale 1.10 and
+-- scaling_online on are Schizo's of 2026-12-09: SBO-Server needs a migration with the same two defaults.
 local SERVER={aggro='game',boss_finish='first',boss_hp_scale='2.0',bosses='on',enemy_balance_scale='1.15',
-    enemy_damage_scale='1.0',enemy_extra='0',enemy_hp_scale='1.35',fight_chars='auto',guest_kills='at_once',
+    enemy_damage_scale='1.10',enemy_extra='0',enemy_hp_scale='1.35',fight_chars='auto',guest_kills='at_once',
     hit_reactions='on',kill_credit='together',pvp_spike='on',revive='on',same_place='on',same_spawns='on',
-    scaling_online='off',scaling_sp='on',shared_enemies='on',stagger_resist='on'}
+    scaling_online='on',scaling_sp='on',shared_enemies='on',stagger_resist='on'}
 local fixed,count={},0
 for pair in Link.play_rules(nil).text:gmatch('[^;]+') do
     local name,value=pair:match('^([%w_]+)=(.*)$')
@@ -2138,7 +2178,7 @@ do
         rest=rest:sub(at+#line)
     end
     s,notes=Link.parse_settings(new)
-    assert(#notes==0 and s.shared_enemies==true and s.enemy_damage_scale==1.0 and s.scaling_online==false,
+    assert(#notes==0 and s.shared_enemies==true and s.enemy_damage_scale==1.1 and s.scaling_online==true,
         table.concat(notes,'|'))
     assert(Link.restore_rules(new)==nil and Link.restore_rules(Link.DEFAULT)==nil,'Once only')
     assert(Link.restore_rules((STRIPPED:gsub('\n','\r\n')))==new:gsub('\n','\r\n'),'CRLF kept')

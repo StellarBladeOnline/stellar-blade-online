@@ -58,12 +58,12 @@ do
     assert(last(f)=='scaling set 3 1.7 1.3 1.2 3',tostring(last(f)))
 end
 
--- enemy_damage_scale missing (before fight.enemies adds it): 1.0, SB's own damage.
+-- enemy_damage_scale missing (before fight.enemies adds it): DAMAGE, 1.10.
 do
     local f=world({enemy_hp_scale=1.35,enemy_balance_scale=1.15,boss_hp_scale=2.0,scaling_online=true})
     f.n=2
     f.s.tick()
-    assert(last(f)=='scaling set 2 1.35 1.15 1 2',tostring(last(f)))
+    assert(last(f)=='scaling set 2 1.35 1.15 1.1 2',tostring(last(f)))
 end
 
 -- off_at_one_player: at 1 the native part stays off (it starts off: no ask); 2 asks a set; back to 1 asks off. No
@@ -181,12 +181,12 @@ do
         clock=function() return t end,log=function(m) logs[#logs+1]=m end})
     f.pair=true
     f.s.tick()
-    assert(last(f)=='scaling set 2 1.35 1.15 1 2',tostring(last(f)))
+    assert(last(f)=='scaling set 2 1.35 1.15 1.1 2',tostring(last(f)))
     assert(#sent==0,'A guest sends no values')
     -- host_only_scale: a line from a member who is not the host of the Coop session is refused, logged once.
     inbox={{from='5',text='4 4 2 4 4'},{from='5',text='4 4 2 4 4'}}
     f.s.tick()
-    assert(last(f)=='scaling set 2 1.35 1.15 1 2',tostring(last(f)))
+    assert(last(f)=='scaling set 2 1.35 1.15 1.1 2',tostring(last(f)))
     assert(#logs==1 and logs[1]:find('from 5 refused',1,true),table.concat(logs,'\n'))
     inbox={{from='1',text='1.5 1.2 1.3 3'},{from='1',text='9 1 1 1'},{from='1',text='x'}}
     f.s.tick()
@@ -221,7 +221,7 @@ do
         assert(f.s.n()==1 and #f.asked==0,'No scaling in normal online play')
         f.run,f.seq=true,1
         f.s.tick()
-        assert(last(f)=='scaling set 2 1.35 1.15 1 2',tostring(last(f)))
+        assert(last(f)=='scaling set 2 1.35 1.15 1.1 2',tostring(last(f)))
         settings.scaling_sp=false
         f.s.tick()
         assert(f.s.n()==1 and last(f)=='scaling off',tostring(last(f)))

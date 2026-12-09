@@ -105,6 +105,14 @@ assert(near(find('vector','mesh177','EmissiveColor'),1.00,0.05,0.05) and find('s
 assert(near(find('vector','mesh193','EmissiveColor'),0.10,0.35,1.00))
 assert(find('vector','mesh177','Base Color Tint')==nil)
 
+-- tiers 4-6: SP's purple, gold and omega orange
+p=new()
+local d,e,g=actor(0xd4,'CH_M_NA_97_BP_C'),actor(0xd5,'CH_M_NA_96_BP_C'),actor(0xd6,'CH_M_NA_95_BP_C')
+actors={d,e,g}
+p.tick('on',{{tier=4,boss=false,addr=0xd4},{tier=5,boss=false,addr=0xd5},{tier=6,boss=true,addr=0xd6}})
+local function glow(x) return find('vector','mesh'..x.address,'EmissiveColor') end
+assert(near(glow(d),0.70,0.05,1.00) and near(glow(e),1.00,0.70,0.05) and near(glow(g),1.00,0.38,0.00))
+
 -- an address not among the actors: no call; an actor not in the list: no call
 p=new()
 actors={actor(0xd1,'X_C')}

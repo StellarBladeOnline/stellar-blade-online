@@ -46,28 +46,36 @@ assert(f.pay.on()==false and Pay.new(f.io).on()==false)
 assert(f.file:match('^version=1\n') and f.file:find('\non=0\n'),f.file)
 assert(f.pay.set(true) and Pay.new(f.io).on()==true)
 
--- first kills pay in full: tier n pays n, a boss 10 x tier
+-- first kills pay in full: tiers 1-6 pay 1, 1, 2, 3, 5 and 10; a boss 10 x tier
+do
+    local f6=fake(nil)
+    local six=f6.pay.take(7,{ev(1,1,0,1,0),ev(2,2,0,2,0),ev(3,3,0,3,0),ev(4,4,0,4,0),ev(5,5,0,5,0),ev(6,6,0,6,0),
+        ev(7,6,1,7,0)})
+    assert(#six==7)
+    for i,want in ipairs({1,1,2,3,5,10,60}) do assert(six[i].amount==want,i) end
+    assert(#f6.pay.take(7,{ev(8,7,0,8,0)})==0) -- tier 7 is no tier
+end
 f=fake(nil)
 local got=f.pay.take(7,{ev(1,2,0,11,0),ev(2,3,1,12,0)})
-assert(#got==2 and got[1].amount==2 and got[2].amount==30)
-assert(f.pay.open()==32)
+assert(#got==2 and got[1].amount==1 and got[2].amount==30)
+assert(f.pay.open()==31)
 
 -- exactly once over a reload: the same run and seq are not taken twice
 local again=Pay.new(f.io)
 got=again.take(7,{ev(1,2,0,11,0),ev(2,3,1,12,0)})
-assert(#got==0 and again.open()==32)
+assert(#got==0 and again.open()==31)
 got=again.take(7,{ev(2,3,1,12,0),ev(3,1,0,13,0)})
-assert(#got==1 and got[1].seq==3 and again.open()==33)
+assert(#got==1 and got[1].seq==3 and again.open()==32)
 -- a ring with nothing new (the 250 ms pass after a kill): nothing taken, the state not copied or parsed, no clock read
 local nows=0
 local clock=f.io.now
 f.io.now=function() nows=nows+1 return clock() end
 got,why=again.take(7,{ev(2,3,1,12,0),ev(3,1,0,13,0)})
-assert(#got==0 and why==0 and nows==0 and again.open()==33,nows)
+assert(#got==0 and why==0 and nows==0 and again.open()==32,nows)
 f.io.now=clock
 -- a new DLL run numbers from 1 again: its events are taken
 got=again.take(8,{ev(1,1,0,14,0)})
-assert(#got==1 and again.open()==34)
+assert(#got==1 and again.open()==33)
 
 -- the run id as text (a status-line parse) is the same run: nothing is taken twice over a reload
 f=fake(nil)
@@ -87,15 +95,15 @@ assert(f.pay.batch(ledger().pay)==2) -- the file still reads
 -- a bad event is skipped and counted
 f=fake(nil)
 local skipped
-got,skipped=f.pay.take(1,{ev(1,4,0,1,0),ev(2,0,0,1,0),ev(3,1,2,1,0),{seq=4},ev(5,1,0,1,0)})
+got,skipped=f.pay.take(1,{ev(1,7,0,1,0),ev(2,0,0,1,0),ev(3,1,2,1,0),{seq=4},ev(5,1,0,1,0)})
 assert(#got==1 and skipped==4)
 
 -- respawn kills share 50 per rolling hour; over the cap pays the rest, then 0
 f=fake(nil)
-assert(f.pay.take(1,{ev(1,3,0,5,1)})[1].amount==3) -- first kill: full, not capped
+assert(f.pay.take(1,{ev(1,4,0,5,1)})[1].amount==3) -- first kill: full, not capped
 assert(f.pay.used()==0)
 local amounts={}
-for s=2,18 do amounts[#amounts+1]=f.pay.take(1,{ev(s,3,0,5,1)})[1].amount end
+for s=2,18 do amounts[#amounts+1]=f.pay.take(1,{ev(s,4,0,5,1)})[1].amount end
 -- 16 x 3 = 48, then 2 of 3, then 0
 for i=1,16 do assert(amounts[i]==3) end
 assert(amounts[17]==2,amounts[17])
@@ -109,7 +117,7 @@ f.t=f.t+3599
 assert(f.pay.used()==50)
 f.t=f.t+1
 assert(f.pay.used()==0)
-assert(f.pay.take(1,{ev(20,2,0,5,1)})[1].amount==2 and f.pay.used()==2)
+assert(f.pay.take(1,{ev(20,3,0,5,1)})[1].amount==2 and f.pay.used()==2)
 -- the clock goes back: a cap line from the future counts as now and stays in the file
 f.t=f.t-10
 assert(f.pay.used()==2)
@@ -119,8 +127,8 @@ assert(select(2,f.file:gsub('\ncap=',''))==1,f.file)
 
 -- a write while the clock is back keeps the cap: the next respawn kill still pays 0
 f=fake(nil)
-assert(f.pay.take(1,{ev(1,3,0,5,1)})[1].amount==3)
-for s=2,18 do f.pay.take(1,{ev(s,3,0,5,1)}) end
+assert(f.pay.take(1,{ev(1,4,0,5,1)})[1].amount==3)
+for s=2,18 do f.pay.take(1,{ev(s,4,0,5,1)}) end
 assert(f.pay.used()==50)
 f.t=f.t-1
 assert(f.pay.take(1,{ev(19,1,0,6,1)})[1].amount==1) -- a first kill: forces a write
@@ -132,7 +140,7 @@ assert(f.pay.take(1,{ev(20,3,1,5,1)})[1].amount==0)
 -- the batch: one ledger line wt-<n> per batch, done events leave the file
 f=fake(nil)
 local l=ledger()
-f.pay.take(1,{ev(1,1,0,1,0),ev(2,2,0,2,0)})
+f.pay.take(1,{ev(1,1,0,1,0),ev(2,3,0,2,0)})
 local paid,total=f.pay.batch(l.pay)
 assert(paid==3 and total==3 and l.paid['wt-1']==3 and l.calls==1)
 assert(f.pay.open()==0 and not f.file:find('kill='))
@@ -160,14 +168,14 @@ assert(f.file:find('\nnext=3\n'),f.file)
 -- the ledger refuses (busy): the batch stays with its number and pays later under the same key
 f=fake(nil)
 l=ledger()
-f.pay.take(1,{ev(1,2,0,1,0)})
+f.pay.take(1,{ev(1,3,0,1,0)})
 l.refuse='a Survival Protocol trip is on'
 local why
 paid,total,why=f.pay.batch(l.pay)
 assert(paid==0 and total==nil and why=='a Survival Protocol trip is on')
-assert(f.file:find('kill=1|2|0|1.0|2|1\n'),f.file)
+assert(f.file:find('kill=1|3|0|1.0|2|1\n'),f.file)
 -- a kill taken meanwhile goes into the next batch, not into the numbered one
-f.pay.take(1,{ev(2,3,0,2,0)})
+f.pay.take(1,{ev(2,4,0,2,0)})
 l.refuse=nil
 paid=f.pay.batch(l.pay)
 assert(paid==5 and l.paid['wt-1']==2 and l.paid['wt-2']==3 and f.pay.open()==0)
@@ -175,7 +183,7 @@ assert(paid==5 and l.paid['wt-1']==2 and l.paid['wt-2']==3 and f.pay.open()==0)
 -- a crash after the ledger paid, before the journal marked it: the retry gets 'already paid' and marks it done
 f=fake(nil)
 l=ledger()
-f.pay.take(1,{ev(1,3,0,1,0)})
+f.pay.take(1,{ev(1,4,0,1,0)})
 l.crash=true
 assert(not pcall(f.pay.batch,l.pay))
 l.crash=nil

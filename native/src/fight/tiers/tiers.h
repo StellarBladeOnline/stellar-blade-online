@@ -52,9 +52,11 @@ constexpr size_t kActive = 0x26a8; // FSBActor +0x26a8, SetActiveActor 0x141a51c
 constexpr uint8_t kZonePublic = 1; // ZoneTable row +0x25, ESBZoneType Zone_Public (enumerators 0x145e29730).
 constexpr int kStatHp = 1, kStatMaxHpRate = 4, kStatAttackRate = 28;
 constexpr size_t kMaxKept = 128, kRingSize = 16, kSpots = 4; // kSpots: the nearest kept actors on the status line
-constexpr uint32_t kChancePerMille = 50;          // 5 % of the eligible Monsters roll a tier
-constexpr uint32_t kWeights[3] = {600, 300, 100}; // tiers 1, 2, 3 out of 1000
-constexpr uint8_t kForceNone = 0, kForceBoss = 4; // tiers force <0-4>: 1-3 a tier, 4 the boss line
+constexpr uint8_t kTiers = 6;                    // SP's six tiers, 1 Just Warming Up to 6 Omega
+constexpr uint32_t kChancePerMille = 250;        // 25 % of the eligible Monsters roll a tier (Schizo, 2026-12-09)
+constexpr uint32_t kWeights[kTiers] = {400, 250, 150, 100, 60, 40}; // tiers 1-6 out of 1000 (Schizo, 2026-12-09)
+constexpr uint8_t kForceNone = 0, kForceBoss = 7; // tiers force <0-7>: 1-6 a tier, 7 the boss line
+constexpr float kNearCm = 5000.f;                 // a kept actor's death within 50 m of our EVE pays her
 
 struct Row {
   bool found = false;
@@ -91,7 +93,7 @@ struct Actor {
   uint64_t fsb = 0;                        // la +0x60, its FSBActor's address: with the GUID, one actor's life
 };
 
-// One `tiers set` line: n 1-3 the tier enemies, 4-6 the boss tiers 1-3. Rates 0 to 10; effect ids, 0 for none.
+// One `tiers set` line: n 1-6 the tier enemies, 7-12 the boss tiers 1-6. Rates 0 to 10; effect ids, 0 for none.
 struct Line {
   bool set = false;
   float hp = 0, atk = 0;
@@ -101,7 +103,7 @@ struct Line {
 // What the job does to one actor: the stat deltas in order, then the effects (never id 0).
 struct Raise {
   uint32_t guid = 0;
-  uint8_t tier = 0; // 1-3
+  uint8_t tier = 0; // 1-6
   bool boss = false;
   struct Stat {
     int id;
@@ -111,16 +113,25 @@ struct Raise {
   std::vector<int32_t> effects;
 };
 
-// The deltas of a line on an actor whose stat 3 (MaxHPValue) reads max_hp_value. hp_on false: no MaxHP raise (bosses
-// while G3, the HP trigger kind, is open).
-inline Raise raise_of(const Line &l, float max_hp_value, bool hp_on) {
+// The stats of an actor the raise reads: FSBActor +0x118 + 4t (SetStat 0x141a68770 stores stat t there, 0x141a6879b).
+struct Stats {
+  float max_hp_value = 0; // stat 3, MaxHPValue
+  float max_hp_rate = 0;  // stat 4, MaxHPRate
+  float attack_rate = 0;  // stat 28, PhysicAttackRate
+};
+
+// The deltas of a line on an actor with stats s. Each rate grows by (1 + its rate now) x the line's rate, so a tier
+// multiplies with fight.scaling's player-count raise whichever comes first. hp_on false: no MaxHP raise (bosses while
+// G3, the HP trigger kind, is open).
+inline Raise raise_of(const Line &l, const Stats &s, bool hp_on) {
   Raise r;
   if (hp_on && l.hp > 0) {
-    r.stats.push_back({kStatMaxHpRate, l.hp});
-    r.stats.push_back({kStatHp, max_hp_value * l.hp}); // the MaxHP gained, so the actor stays at full HP
+    const float d = (1 + s.max_hp_rate) * l.hp;
+    r.stats.push_back({kStatMaxHpRate, d});
+    r.stats.push_back({kStatHp, s.max_hp_value * d}); // the MaxHP gained, so the actor stays at full HP
   }
   if (l.atk > 0)
-    r.stats.push_back({kStatAttackRate, l.atk});
+    r.stats.push_back({kStatAttackRate, (1 + s.attack_rate) * l.atk});
   for (const int32_t id : l.effects)
     if (id != 0)
       r.effects.push_back(id);
@@ -137,17 +148,30 @@ struct Rng {
   uint32_t below(uint32_t n) { return next() % n; }
 };
 
-// The roll of one eligible Monster: 0 for none, else tier 1-3.
+// The roll of one eligible Monster: 0 for none, else tier 1-6.
 inline uint8_t roll(Rng &rng) {
   if (rng.below(1000) >= kChancePerMille)
     return 0;
   uint32_t pick = rng.below(1000);
-  for (uint8_t t = 0; t < 3; ++t) {
+  for (uint8_t t = 0; t < kTiers; ++t) {
     if (pick < kWeights[t])
       return uint8_t(t + 1);
     pick -= kWeights[t];
   }
-  return 3;
+  return kTiers;
+}
+
+// The generator of one roll in a Coop session: both games give a spawn's k-th roll the same seed, so a paired enemy
+// comes out at the same tier on both. Never 0 (xorshift32 stays at 0).
+inline Rng session_rng(uint32_t seed, uint32_t spawn_id, uint32_t spawn_index, uint32_t k) {
+  uint32_t h = 2166136261u; // FNV-1a over the four words
+  for (const uint32_t w : {seed, spawn_id, spawn_index, k})
+    for (int b = 0; b < 4; ++b)
+      h = (h ^ ((w >> (8 * b)) & 0xffu)) * 16777619u;
+  Rng r;
+  r.s = h ? h : 1;
+  r.next(); // one step spreads the hash's low bits before the first draw
+  return r;
 }
 
 struct Kill {
@@ -295,9 +319,9 @@ public:
   Rng rng;
   bool boss_hp = false; // the boss MaxHP raise: off until game test 6 shows percent HP triggers (G3)
 
-  // `tiers set <n> ...`; false for n outside 1-6, a rate outside 0-10 (NaN too) or a negative effect id.
+  // `tiers set <n> ...`; false for n outside 1-12, a rate outside 0-10 (NaN too) or a negative effect id.
   bool set(int n, const Line &l) {
-    if (n < 1 || n > 6 || !(l.hp >= 0 && l.hp <= 10) || !(l.atk >= 0 && l.atk <= 10))
+    if (n < 1 || n > 2 * kTiers || !(l.hp >= 0 && l.hp <= 10) || !(l.atk >= 0 && l.atk <= 10))
       return false;
     for (const int32_t id : l.effects)
       if (id < 0)
@@ -309,6 +333,12 @@ public:
   // Drops every line: Lua sends this before each full group of `tiers set`, so a tier SP no longer marks open stops.
   void reset_lines() { lines_ = {}; }
   void force(uint8_t f) { force_ = f <= kForceBoss ? f : kForceNone; }
+  // `tiers seed <n>`: 0 rolls from rng (solo); any other seed rolls each spawn from session_rng (a Coop session).
+  void seed(uint32_t s) {
+    if (s != seed_)
+      rolls_.clear();
+    seed_ = s;
+  }
   // The first census in play after a load: the actors it did not find left the map, so they no longer count and a
   // kept one leaves with no pay. One still there (a warp, a camp rest or a respawn that kept it) keeps its tier: it is
   // never raised twice. Only after a walk of the whole map: a cut census would drop actors it did not reach.
@@ -324,8 +354,8 @@ public:
 
   // The census over the actors of the map. rolling false (off or held): no actor is taken as seen, so it rolls when
   // rolling comes back; dead ones are still noted, so a pooled body that comes back alive rolls again. hp_value(guid)
-  // gives an actor's stat 3 for the raise.
-  template <class HpValue> std::vector<Raise> census(const std::vector<Actor> &actors, bool rolling, HpValue hp_value) {
+  // gives an actor's stats for the raise.
+  template <class StatsOf> std::vector<Raise> census(const std::vector<Actor> &actors, bool rolling, StatsOf stats_of) {
     std::vector<Raise> out;
     std::vector<uint64_t> boss_zones; // zones of a live active boss's spawn row: that arena's adds never roll
     for (const Actor &a : actors)
@@ -360,21 +390,28 @@ public:
           tier = boss_tier(), boss = tier != 0;
         else if (force_ != kForceNone)
           tier = force_;
-        else
+        else if (seed_ == 0)
           tier = roll(rng);
+        else {
+          Rng r = session_rng(seed_, a.spawn_id, a.spawn_index, rolls_[key(a)]++);
+          tier = roll(r);
+        }
         if (tier != 0)
           force_ = kForceNone; // force boss with no boss line waits for one
       }
+      if (!boss)
+        while (tier != 0 && !lines_[size_t(tier - 1)].set)
+          --tier; // a tier with no line (an older SP sends 1-3 only) falls to the highest line below it
       if (tier == 0 || kept(a.guid))
         continue;
-      const Line &l = lines_[size_t(boss ? tier + 2 : tier - 1)];
+      const Line &l = lines_[size_t(boss ? tier + kTiers - 1 : tier - 1)];
       if (!l.set)
         continue;
       if (kept_.size() >= kMaxKept) {
         ++full_;
         continue;
       }
-      Raise r = raise_of(l, hp_value(a.guid), !boss || boss_hp);
+      Raise r = raise_of(l, stats_of(a.guid), !boss || boss_hp);
       r.guid = a.guid, r.tier = tier, r.boss = boss;
       kept_.push_back({a.guid, tier, boss, a.spawn_id, a.spawn_index, false, {}});
       ++raised_;
@@ -384,8 +421,9 @@ public:
   }
 
   // The kill watch over the kept actors, each turn. look(guid) gives what the map holds of it. Life 3 with our EVE as
-  // the last player is a kill; life 3 by anyone else, 4 or 5, or an actor gone from the map leaves with no pay.
-  template <class Look> void watch(uint32_t eve, Look look) {
+  // the last player, or within kNearCm of her (eve_at, when eve_placed: in a Coop session the partner may land the
+  // last hit), is a kill; any other life 3, 4 or 5, or an actor gone from the map leaves with no pay.
+  template <class Look> void watch(uint32_t eve, bool eve_placed, const float eve_at[3], Look look) {
     for (size_t i = 0; i < kept_.size();) {
       const Seen s = look(kept_[i].guid);
       if (s.present && !gone(s.life)) {
@@ -394,7 +432,9 @@ public:
         ++i;
         continue;
       }
-      if (s.present && s.life == 3 && eve != 0 && s.last_player == eve) {
+      const float *at = s.placed ? s.at : kept_[i].placed ? kept_[i].at : nullptr;
+      const bool ours = (eve != 0 && s.last_player == eve) || (eve_placed && at && close_to(eve_at, at));
+      if (s.present && s.life == 3 && ours) {
         const Kept &k = kept_[i];
         ring_[seq_ % kRingSize] = {seq_ + 1, k.tier, k.boss, k.spawn_id, k.spawn_index};
         ++seq_;
@@ -441,6 +481,11 @@ private:
     bool placed;
     float at[3];
   };
+  static bool close_to(const float a[3], const float b[3]) {
+    const float dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2];
+    return dx * dx + dy * dy + dz * dz <= kNearCm * kNearCm;
+  }
+  static uint64_t key(const Actor &a) { return uint64_t(a.spawn_id) << 32 | a.spawn_index; }
   static bool in(const std::vector<uint64_t> &v, uint64_t x) {
     for (const uint64_t y : v)
       if (y == x)
@@ -453,10 +498,10 @@ private:
         return true;
     return false;
   }
-  // The highest boss line Lua set (Lua sends lines 4-6 only up to SP's highest open tier); 0 with none.
+  // The highest boss line Lua set (Lua sends lines 7-12 only up to SP's highest open tier); 0 with none.
   uint8_t boss_tier() const {
-    for (uint8_t t = 3; t >= 1; --t)
-      if (lines_[size_t(t + 2)].set)
+    for (uint8_t t = kTiers; t >= 1; --t)
+      if (lines_[size_t(t + kTiers - 1)].set)
         return t;
     return 0;
   }
@@ -465,12 +510,14 @@ private:
     uint64_t fsb;
     bool gone; // seen dead since it was taken
   };
-  std::array<Line, 6> lines_{};
+  std::array<Line, 2 * kTiers> lines_{};
   std::unordered_map<uint32_t, Taken> seen_; // GUID: its FSBActor and whether it was seen dead
   std::vector<Kept> kept_;
   std::array<Kill, kRingSize> ring_{};
   uint32_t seq_ = 0, raised_ = 0, full_ = 0;
   uint8_t force_ = kForceNone;
+  uint32_t seed_ = 0;
+  std::unordered_map<uint64_t, uint32_t> rolls_; // in a session: spawn key -> rolls so far, the k of session_rng
 };
 
 } // namespace sbo::fight::tiers

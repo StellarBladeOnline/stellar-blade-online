@@ -27,7 +27,8 @@ std::atomic<uint32_t> tiers_eve{0};                                 // Our EVE's
 // Lua's lines, under tiers_m: the worker's copy, numbered so the job takes each change once.
 struct TiersWant {
   uint32_t seq = 0;
-  std::array<fight::tiers::Line, 6> lines{};
+  std::array<fight::tiers::Line, 2 * fight::tiers::kTiers> lines{};
+  uint32_t seed = 0; // tiers seed: 0 solo, else the Coop session's
   uint8_t force = 0;
   bool forced = false;
 };
@@ -116,12 +117,19 @@ void tiers_census(uint64_t logic, bool rolling) {
         return i;
     return tiers_actors.size();
   };
-  const auto hp_value = [&](uint32_t guid) { // Stat 3, MaxHPValue.
+  // Stats 3, 4 and 28 at FSBActor +0x118 + 4t (SetStat 0x141a68770 stores stat t there, 0x141a6879b).
+  const auto stats_of = [&](uint32_t guid) {
+    fight::tiers::Stats s;
     const size_t i = index(guid);
-    return i < tiers_fsbs.size() ? at<float>(tiers_fsbs[i] + kStatBase + 4 * size_t(kMaxHpValue)) : 0.f;
+    if (i >= tiers_fsbs.size())
+      return s;
+    const auto stat = [&](int t) { return at<float>(tiers_fsbs[i] + kStatBase + 4 * size_t(t)); };
+    s.max_hp_value = stat(kMaxHpValue), s.max_hp_rate = stat(fight::tiers::kStatMaxHpRate);
+    s.attack_rate = stat(fight::tiers::kStatAttackRate);
+    return s;
   };
   static const float kZero[3] = {};
-  for (const tiers::Raise &r : tiers_core.census(tiers_actors, rolling, hp_value)) {
+  for (const tiers::Raise &r : tiers_core.census(tiers_actors, rolling, stats_of)) {
     void *const la = reinterpret_cast<void *>(tiers_las[index(r.guid)]);
     for (const tiers::Raise::Stat &s : r.stats)
       game_function<ApplyStat>(kApplyStat)(la, s.id, 0, s.delta, 0, nullptr, 0, 0, 0, 0, 1);
@@ -132,8 +140,10 @@ void tiers_census(uint64_t logic, bool rolling) {
   }
 }
 // The kill watch: each kept actor found again by SB's lookup.
-void tiers_watch(uint64_t logic) {
-  tiers_core.watch(tiers_eve.load(), [&](uint32_t guid) {
+void tiers_eve_place(uint64_t logic, fight::tiers::View &v);
+// v: this turn's view with our EVE's place (tiers_eve_place): a kill within 50 m of her pays.
+void tiers_watch(uint64_t logic, const fight::tiers::View &v) {
+  tiers_core.watch(tiers_eve.load(), v.eve_ok, v.eve_at, [&](uint32_t guid) {
     fight::tiers::Seen s;
     const uint64_t la = reinterpret_cast<uintptr_t>(
         game_function<FindActor>(kFindActor)(reinterpret_cast<void *>(logic), int32_t(guid)));
@@ -186,7 +196,8 @@ __declspec(noinline) void tiers_simulate_body(fight::Job &job) {
     if (tiers_want.seq != tiers_seq) {
       tiers_seq = tiers_want.seq;
       tiers_core.reset_lines();
-      for (int n = 1; n <= 6; ++n)
+      tiers_core.seed(tiers_want.seed);
+      for (int n = 1; n <= 2 * fight::tiers::kTiers; ++n)
         if (tiers_want.lines[size_t(n - 1)].set)
           tiers_core.set(n, tiers_want.lines[size_t(n - 1)]);
       if (std::exchange(tiers_want.forced, false))
@@ -204,9 +215,13 @@ __declspec(noinline) void tiers_simulate_body(fight::Job &job) {
     tiers_census_turn = turn;
     tiers_census(logic, tiers_hold == uint8_t(fight::tiers::Hold::none));
   }
-  tiers_watch(logic);
+  fight::tiers::View eve;
+  tiers_eve_place(logic, eve);
+  tiers_watch(logic, eve);
   fight::tiers::View v = tiers_core.view();
-  tiers_eve_place(logic, v);
+  v.eve_ok = eve.eve_ok;
+  std::copy(eve.eve_at, eve.eve_at + 3, v.eve_at);
+  std::copy(eve.eve_rot, eve.eve_rot + 3, v.eve_rot);
   if (tiers_view_m.try_lock()) {
     tiers_view = std::move(v);
     tiers_view_m.unlock();
