@@ -165,8 +165,12 @@ function M.report_each(said) for _,r in ipairs(said or {}) do M.report(r[1],r[2]
 local Lock=require('main.lock')
 -- The command run past the lock: its result logged and returned.
 local function call(command,a,b,c,d,e,f)
-    local ran,ok,message=pcall(command,a,b,c,d,e,f)
-    if not ran then ok,message=false,ok end
+    -- An error's stack traceback is logged before its STOP line: UE4SS's own errors carry no line of their own.
+    local ran,ok,message=xpcall(command,function(e) return {e,debug.traceback(tostring(e),2)} end,a,b,c,d,e,f)
+    if not ran then
+        log(ok[2])
+        ok,message=false,ok[1]
+    end
     M.report(ok,message)
     return ok,message
 end
