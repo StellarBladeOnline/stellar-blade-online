@@ -69,8 +69,9 @@ taken back.
   them the whole time. Not tested in game yet.
 - While at least one other player is linked with you, the game's own menus do not pause your world (Keep world
   running in menus, on by default): the pause menu, the weapon and ammo selection, the inventory, the map, shops and
-  popups. SBO's photo sync pause and cutscene wait still pause. So do the game's photo mode, its loading waits and its
-  full-screen videos. Solo play pauses as before. Not tested in game yet.
+  popups. SBO's photo sync pause and cutscene wait still pause. So do the game's photo mode, its loading waits, its
+  full-screen videos and the pause popups of a Boss Challenge and of a NIKKE stage. Solo play pauses as before. Not
+  tested in game yet.
 - At a camp phone booth (any full camp, Xion's booths, the Wasteland and Great Desert warp phones), F5 opens the coop
   line: the menu's session rows, SBO menu and Hang up, and a sentence that says whether the line is free, open or
   linked with your friend. The booth's own fast travel works as before. The line is not tested in game yet.
