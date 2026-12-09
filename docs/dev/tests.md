@@ -685,7 +685,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   the host's own values sent while a member is linked (again after 5 s or a change), his guest on his newest line, a
   rules line from any other member refused and logged once a sender, the file's values back out of the session; in
   Online the server's rules with a refused value at its fixed default, a value set by hand gone at the next pass, no
-  host line taken or sent, the fixed defaults without an answer, the file's values back out of Online.
+  host line taken or sent, the fixed defaults without an answer, the file's values back out of Online. The host's
+  line carries `no_pause` and his guest takes it over her own; in Online it stays `on`, as the server sends none.
 - `main/lock_test` covers the Online lock through `main.lua`: `main/lock.lua`'s words refused and its reads open; in
   solo the file's rules, `sbo bike tune` and the Settings tab; on the Online save the fixed defaults over the file,
   `sbo bike tune`, `sbo fight on` and `sbo fly on` refused with one `STOP:` line each and nothing asked of the
@@ -701,7 +702,9 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   gets `Link.DEFAULT`'s rule lines back in place of its note, the player's other lines kept; CRLF kept; a
   hand-written rule line kept; once through `settings()`), each rule's line in a new file and the server contract:
   `Link.PLAY_RULES` holds the 20 names of SBO-Server's `GET /v1/rules` with its defaults (its
-  `api/test/gameplay.test.ts` pins the same list), `enemy_damage_scale` 1.0 on both sides.
+  `api/test/gameplay.test.ts` pins the same list), `enemy_damage_scale` 1.0 on both sides. `Link.HOST_RULES` holds
+  `no_pause`, a play rule the server does not send yet: last in `Link.ALL_RULES`, on without a value, a value taken
+  and read back.
 - `main/pass_test` covers the module exports that `main/pass.lua` and `main/frame.lua` call under `guarded()`. With
   `fight_asks` raising, the 250 ms pass still says the link's notices, starts the ghost, writes the state and runs the
   kit's slow pass, the focus watchdog and the menu's slow pass. The error is logged once under `fight`. Then
