@@ -33,6 +33,19 @@ local function addr(x)
     return x
 end
 local function get(x,k) return x[k] end
+-- An object's path (no class word), or nil for none.
+local function path_of(x)
+    x=U.valid(x)
+    if not x then return nil end
+    local ok,p=pcall(function() return U.text(x:GetFullName()):match('^%S+ (.+)$') end)
+    return ok and p or nil
+end
+-- The object at a saved path, or nil: a transient (dynamic) one only while in memory, an asset found or loaded.
+local function again(p)
+    if p==nil then return nil end
+    if p:find('^/Engine/Transient%.') then return Dress.found(p) end
+    return Dress.resolve(p)
+end
 local function visible(c) return c:IsVisible()==true end
 local function default_eve() return U.her(U.valid(require('UEHelpers').GetPlayer())) end
 
@@ -78,13 +91,19 @@ function Mirror.new(o)
         end
         return nil
     end
+    -- The saved state keeps object paths, never objects: a UE4SS object is a bare pointer that keeps nothing alive, and
+    -- the studio's own paint (a dynamic instance the mirror replaced) is garbage-collected while it is held. Giving that
+    -- dead pointer back to SetMaterial crashed the game as the menu closed (UMeshComponent::SetMaterial 0x1440df060
+    -- read the class of a freed material, game check of c3b81430). A path is found again at the give-back; a dynamic
+    -- instance no longer in memory gives the slot its mesh's own material.
     local function save(t)
         local s={overrides={}}
-        s.mesh=t.SkeletalMesh
-        for _,i in ipairs(Dress.overridden(t)) do s.overrides[i]=t:GetMaterial(i) end
+        s.mesh,s.mesh_at=path_of(t.SkeletalMesh),addr(t.SkeletalMesh)
+        for _,i in ipairs(Dress.overridden(t)) do s.overrides[i]=path_of(t:GetMaterial(i)) end
         s.visible=t:IsVisible()==true
-        s.physics=t.PhysicsAssetOverride -- nil: none (SetPhysicsAsset(nil) clears it, the mesh's own shows).
-        s.anim=t.AnimClass
+        -- nil: none (SetPhysicsAsset(nil) clears it, the mesh's own shows).
+        s.physics=path_of(t.PhysicsAssetOverride)
+        s.anim=path_of(t.AnimClass)
         local l=t.LightingChannels
         s.light={l.bChannel0,l.bChannel1,l.bChannel2}
         return s
@@ -93,17 +112,20 @@ function Mirror.new(o)
         local h,s=held[name],saved[name]
         held[name]=nil
         if not (h and s) then return end
-        if addr(t.SkeletalMesh)==(h.put or addr(s.mesh)) then -- No mesh put (hair hidden only): its own still on.
-            if h.put and addr(s.mesh)~=h.put then try('give back',t.SetSkeletalMesh,t,s.mesh,true) end
+        if addr(t.SkeletalMesh)==(h.put or s.mesh_at) then -- No mesh put (hair hidden only): its own still on.
+            if h.put and s.mesh_at~=h.put then
+                local m=again(s.mesh)
+                if m then try('give back',t.SetSkeletalMesh,t,m,true) end
+            end
             for i in pairs(h.touched) do try('give back',t.SetMaterial,t,i,nil) end
-            for i,m in pairs(s.overrides) do try('give back',t.SetMaterial,t,i,m) end
+            for i,m in pairs(s.overrides) do try('give back',t.SetMaterial,t,i,again(m)) end
             if h.shown~=nil then try('give back',t.SetVisibility,t,s.visible,false) end
-            if h.phys then try('give back',t.SetPhysicsAsset,t,s.physics,false) end
-            if h.anim then try('give back',t.SetAnimClass,t,s.anim) end
+            if h.phys then try('give back',t.SetPhysicsAsset,t,again(s.physics),false) end
+            if h.anim then try('give back',t.SetAnimClass,t,again(s.anim)) end
         else -- SB or the closet dressed it meanwhile: its mesh stays, the slots the mirror set get their own back.
             -- Physics, AnimClass and a shown state are the new mesh's writer's: the saved ones belong to the old mesh.
             -- A part the mirror hid is shown as it was (the writer's new hair would stay hidden).
-            for i in pairs(h.touched) do try('give back',t.SetMaterial,t,i,s.overrides[i]) end
+            for i in pairs(h.touched) do try('give back',t.SetMaterial,t,i,again(s.overrides[i])) end
             if h.shown==false then try('give back',t.SetVisibility,t,s.visible,false) end
         end
         if h.light then try('give back',t.SetLightingChannels,t,s.light[1],s.light[2],s.light[3]) end

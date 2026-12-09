@@ -8,14 +8,19 @@ local run = dofile('tests/lua/closet/run.lua')
 package.loaded.UEHelpers = {GetPlayer = function() return nil end}
 local Mirror = require('closet.equip.mirror')
 
-local n = 0
+-- Every object lives in memory at /Engine/Transient.<name> (StaticFindObject finds it) until freed.
+local n, live = 0, {}
+StaticFindObject = function(p) return live[p] end
+local function free(o) live['/Engine/Transient.' .. o.name] = nil end
 local function obj(name, fields)
     local o = fields or {}
     n = n + 1
     local at = n
     o.name = name
+    live['/Engine/Transient.' .. name] = o
     function o:IsValid() return true end
     function o:GetAddress() return at end
+    function o:GetFullName() return 'Class /Engine/Transient.' .. self.name end
     o.type = function() return 'UObject' end
     return o
 end
@@ -136,6 +141,19 @@ run('mirror_test', {
         eq(f:GetMaterial(1), eyes, 'the eye slot kept')
         w.m.give_back(w.a, {Mesh_Face_Jali = {[1] = true}})
         eq(w.m.holds('Mesh_Face_Jali'), true, 'still held') eq(f.SkeletalMesh, w.cns.face)
+    end,
+    -- The studio's own paint is saved by path: one freed while the mirror held the part (garbage-collected, its pointer
+    -- dead) gives the slot its mesh's own material, never the dead object; one still in memory goes back.
+    a_freed_own_paint_is_never_given_back = function()
+        local w = world()
+        local kept, gone = obj('kept_paint'), obj('gone_paint')
+        w.a.MeshBody.over[0], w.a.MeshBody.over[2] = kept, gone
+        w.m.tick(w.a, {})
+        free(gone)
+        w.m.give_back(w.a)
+        local b = w.a.MeshBody
+        eq(b.SkeletalMesh, w.own.body, 'its own mesh') eq(b:GetMaterial(0), kept, 'the live paint back')
+        eq(b:GetMaterial(2), w.own.body.mats[2], "the freed one: the mesh's own")
     end,
     a_covered_part_is_given_back = function()
         local w = world()
