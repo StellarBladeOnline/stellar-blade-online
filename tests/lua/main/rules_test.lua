@@ -41,7 +41,7 @@ local r=Rules.new({settings=settings,server=function() return server end,online=
 server={version=3,values={enemy_hp_scale=1,revive=true}}
 r.tick(); r.tick()
 assert(settings.enemy_hp_scale==2 and settings.kill_credit=='fought' and settings.revive==false
-    and settings.fight_chars[2]==7 and settings.scaling_online==true)
+    and settings.fight_chars[2]==7 and settings.scaling_online==false)
 assert(#logs==1 and logs[1]:find('^rules: sbo%-settings%.txt %(solo and Coop%): shared_enemies=on;fight_chars=15011001 '
     ..'7;guest_kills=at_once;kill_credit=fought;enemy_hp_scale=2.0;'),logs[1])
 -- A menu change (ui/kit/menu.lua writes the file and the setting) holds: no pass takes it back.
