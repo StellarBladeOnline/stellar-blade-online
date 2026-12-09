@@ -14,6 +14,14 @@
 
 namespace sbo::pose {
 namespace {
+// world.raids' copies of fight/enemies/fight_game.inc's NewActor and Despawn types. NewActor 0x141ad24d0: the logic
+// singleton, the charId, where, the rotation (pitch, yaw, roll), not a player (0) and its player ID (0), the
+// EventSpawnId and SpawnIndex, the row's +0x14 field (0: no row), 0, 1, no extra data, 0, flag 0 and 0: the new logic
+// actor, or null. Despawn 0x141b08a30: the job sender, the logic turn and the actor's GUID.
+using RaidNewActor = void *(*)(void *logic, int32_t chr, const float *at, const float *rot, uint8_t player,
+                               uint32_t player_id, uint32_t id, uint8_t index, uint64_t row_field, uint8_t, uint8_t,
+                               const void *extra, uint8_t, uint8_t flag, uint64_t);
+using RaidDespawn = void (*)(void *sender, uint32_t turn, uint32_t guid);
 raids::Raid raid_core; // Under raid_m: raid_worker.inc asks and drops, the job turns and watches.
 raids::Beat raid_beat;
 std::mutex raid_m;                                 // raid_core (raid_worker.inc's): the worker locks, the job tries.
@@ -49,14 +57,14 @@ void raid_turn(uint64_t logic, uint32_t turn) {
   if (const uint32_t g = raid_core.take_despawn()) {
     uint64_t la = 0, fsb = 0, sender = at<uint64_t>(base + (fight::kJobSender - game::kImageBase));
     if (raid_find(logic, g, la, fsb) && game::plausible(sender)) // FUN_141b08a30(sender, turn, guid)
-      game_function<Despawn>(kDespawn)(reinterpret_cast<void *>(sender), turn, g);
+      game_function<RaidDespawn>(kDespawn)(reinterpret_cast<void *>(sender), turn, g);
   }
   const raids::Env e = raid_env();
   switch (raid_core.turn(e)) {
   case raids::Do::spawn: {
     const raids::Spawn &s = raid_core.spawn();
     const float where[3] = {s.x, s.y, s.z}, rot[3] = {0, s.yaw, 0}; // pitch, yaw, roll
-    const uint64_t la = reinterpret_cast<uintptr_t>(game_function<NewActor>(kNewActor)(
+    const uint64_t la = reinterpret_cast<uintptr_t>(game_function<RaidNewActor>(kNewActor)(
         reinterpret_cast<void *>(logic), s.char_id, where, rot, 0, 0, s.spawn_id, uint8_t(s.spawn_index), 0, 0, 1,
         nullptr, 0, 0, 0));
     uint32_t guid = 0;
