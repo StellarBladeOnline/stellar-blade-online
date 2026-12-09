@@ -143,8 +143,9 @@ function PageModel.new(o)
     -- material (studio.stock_tints: BaseTint, Base Color Tint or Tint); with none the page says so (logged) and offers no
     -- sliders. Every stock slot is FullOutfit (closet/tints.lua), which takes Primary: the other roles reach no slot of
     -- a stock suit and are hidden (Schizo, 1 Dec 2026: sliders that changed nothing). A hair pack shows only the roles that map onto its VectorControls
-    -- (Primary -> Root Color, Secondary -> Tip Color); roles with no param are hidden (note 30). A body pack keeps
-    -- every role, as those sliders still write Base Color Tint on its cloth slots.
+    -- (Primary -> Root Color, Secondary -> Tip Color); roles with no param are hidden (note 30). A body pack lists the
+    -- roles that reach a slot of the look the studio painted (studio.colour_roles), every role before its first paint
+    -- (Schizo, 8 Dec 2026: Secondary, Accent and Glow often reached no slot and changed nothing).
     local function global(t, fit)
         local f = fit and Fits.get(fit) or nil
         local hair = f and (f.Slot == 'Hair' or f.Slot == 'Ponytail' or f.Slot == 'PonytailShort'
@@ -166,7 +167,11 @@ function PageModel.new(o)
             if #roles == 0 then return nil end
             return cat('global', t.closet.equip.global, global_rows(t, roles))
         end
-        return cat('global', t.closet.equip.global, global_rows(t, Colour.ROLES))
+        local reach = o.studio.colour_roles and o.studio.colour_roles()
+        local roles = {}
+        for _, role in ipairs(Colour.ROLES) do if not reach or reach[role] then roles[#roles + 1] = role end end
+        if #roles == 0 then return nil end
+        return cat('global', t.closet.equip.global, global_rows(t, roles))
     end
     -- The base body on EVE now (Fits.base_body of the worn look and its plan's body, a fit of Role body), or nil: the
     -- Body page lists its controls.
