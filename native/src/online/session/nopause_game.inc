@@ -34,18 +34,19 @@ std::atomic<uint64_t> nopause_fault_code{0}, nopause_fault_rva{0}, nopause_fault
 // The game thread's.
 sbo::nopause::Shadow nopause_shadow;
 uint8_t *nopause_tramp = nullptr;
-// The allowed names: [0] freeze_name, read live at each call; PhotoMode, LoadingBarrierVolumeBlock and Movie, made
-// once with FName's MakeWithNumber (kMakeName 0x14293dde0, find_type 1: add; SB makes each the same way, number 0 as
-// FUN_142953420 gives for a name without a number suffix: FUN_142381f90, FUN_141cfd300, FUN_14c976090).
-uint64_t nopause_names[4] = {};
+// The allowed names: [0] freeze_name, read live at each call; then nopause.h's kMadeTexts, made once with FName's
+// MakeWithNumber (kMakeName 0x14293dde0, find_type 1: add; SB makes each the same way, number 0 as FUN_142953420 gives
+// for a name without a number suffix).
+uint64_t nopause_names[sbo::nopause::kAllowed] = {};
 bool nopause_named = false;
 
 // The detour's own logic, under the latch.
 __declspec(noinline) bool nopause_step(char add, const uint64_t *tag) {
+  using namespace sbo::nopause;
   nopause_names[0] = freeze_name;
-  // nopause_names[1], PhotoMode: its remove (photo mode's end) empties the shadow.
-  const bool swallow = sbo::nopause::step(nopause_shadow, add != 0, tag ? *tag : 0, nopause_want && !blocked,
-                                          nopause_names, 4, nopause_names[1]);
+  // PhotoMode's remove (photo mode's end) empties the shadow.
+  const bool swallow = step(nopause_shadow, add != 0, tag ? *tag : 0, nopause_want && !blocked, nopause_names,
+                            kAllowed, nopause_names[kPhotoMode]);
   nopause_held = nopause_shadow.held();
   return swallow;
 }
@@ -85,9 +86,8 @@ bool nopause_write(uintptr_t to, const uint8_t *bytes, size_t n) {
 __declspec(noinline) bool nopause_ready() {
   using namespace sbo::nopause;
   if (!nopause_named) {
-    const wchar_t *const texts[3] = {L"PhotoMode", L"LoadingBarrierVolumeBlock", L"Movie"};
-    for (size_t i = 0; i < 3; ++i) {
-      const NameView view{texts[i], uint32_t(wcslen(texts[i])), false};
+    for (size_t i = 0; i < kMade; ++i) {
+      const NameView view{kMadeTexts[i], uint32_t(wcslen(kMadeTexts[i])), false};
       game_function<MakeName>(kMakeName)(&nopause_names[i + 1], &view, 1, 0); // 1: FNAME_Add.
     }
     nopause_named = true;

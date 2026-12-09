@@ -8,13 +8,17 @@
 // remove of an absent tag changes nothing. online/session/nopause_game.inc puts a detour on the function's entry while
 // a peer is linked: it swallows the add of every tag but the allowed ones and keeps each swallowed tag in a shadow set,
 // so Lua still learns that an SB menu is up. Removes always reach SB.
-// Some of SB's removes come only after a look in SB's set (FUN_140f38b80 on +0x1e8): GameMenu at photo mode's end
-// (FUN_142382210, from FUN_142374870) and when photo mode does not start (FUN_141fc9660). A swallowed tag is never in
-// SB's set, so those removes never come. The shadow forgets every tag at photo mode's end (the PhotoMode remove,
-// FUN_1423820e0) and at each map change, so the held flag does not stay up after them. The allowed tags: SBO's photo-sync pause
-// (StellarCoopFreeze), SB's PhotoMode (SB's photo mode start, FUN_142381f90, starts only when the world is paused),
-// LoadingBarrierVolumeBlock (a streaming wait) and Movie (a full-screen video). This part has no Windows call;
-// tests/native/online/session/nopause_test.cpp checks it.
+// Some of SB's removes come only after a look in SB's set (FUN_140f38b80 on +0x1e8). A swallowed tag is never in SB's
+// set, so those removes never come. The seven such removes on build 26123051 (every call of FUN_140f38b80 on the game
+// instance's +0x1e8 read in Ghidra): GameMenu in FUN_142382210 (0x142382255, photo mode's end from FUN_142374870 and its
+// refusal from FUN_1422af080) and in FUN_141fc9660 (0x141fc9899, photo mode refused); BossChallengeFinsihPause (SB's
+// spelling) in FUN_141cd2f50 (0x141cd4895); BossChallengeExitPopup in FUN_141d5e540 (0x141d5e58c) and FUN_141d5e760
+// (0x141d5ea31); NikkeStagePausePopup in FUN_141f04940 (0x141f0498c) and FUN_141f04c10 (0x141f04f2d). The last three are
+// the Boss Challenge's and NIKKE stage's own pause popups: they are allowed, so SB's set holds them and their removes
+// come. The shadow forgets every tag at photo mode's end (the PhotoMode remove, FUN_1423820e0) and at each map change.
+// The allowed tags: SBO's photo-sync pause (StellarCoopFreeze), SB's PhotoMode (SB's photo mode start, FUN_142381f90,
+// starts only when the world is paused), LoadingBarrierVolumeBlock (a streaming wait), Movie (a full-screen video) and
+// the three stage popups above. This part has no Windows call; tests/native/online/session/nopause_test.cpp checks it.
 #pragma once
 
 #include <cstddef>
@@ -45,6 +49,16 @@ inline void trampoline(uint8_t *out, uint64_t resume) {
   std::memcpy(out, kPrologue, kPrologueSize);
   jump(out + kPrologueSize, resume);
 }
+
+// The allowed names nopause_game.inc makes with FName's MakeWithNumber, number 0 (none has a number suffix), in this
+// order after freeze_name: PhotoMode (FUN_142381f90), LoadingBarrierVolumeBlock (FUN_141cfd300), Movie (FUN_14c976090),
+// BossChallengeExitPopup (FUN_140719ae0 makes DAT_146f4aa48), NikkeStagePausePopup (FUN_140747720 makes DAT_146f4fa38)
+// and BossChallengeFinsihPause (FUN_141ce4720 makes DAT_147108320). kPhotoMode: PhotoMode's index among the allowed
+// names, whose remove empties the shadow.
+constexpr size_t kMade = 6, kAllowed = kMade + 1, kPhotoMode = 1;
+constexpr const wchar_t *kMadeTexts[kMade] = {L"PhotoMode", L"LoadingBarrierVolumeBlock", L"Movie",
+                                              L"BossChallengeExitPopup", L"NikkeStagePausePopup",
+                                              L"BossChallengeFinsihPause"};
 
 // The swallowed tags (FName ComparisonIndex and Number as one u64). Game thread only. shortcut: a 17th distinct tag
 // is swallowed without a slot (held() is already true then); raise kShadowMax if a log ever shows a full set.

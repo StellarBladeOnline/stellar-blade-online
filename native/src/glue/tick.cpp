@@ -292,8 +292,8 @@
 //
 // SB's own pauses in a Coop session (online/session/nopause.h): while a peer is linked, a save is loaded and Lua's
 // nopause is on, sbo_tick puts a detour on SB's pause-tag function (FUN_1422b07b0) with a trampoline for its first 15
-// bytes. The detour swallows the add of every tag but StellarCoopFreeze, PhotoMode, LoadingBarrierVolumeBlock and
-// Movie, so SB's menus do not stop the world; removes always reach SB. The swallowed tags make the status line's
+// bytes. The detour swallows the add of every tag but StellarCoopFreeze, PhotoMode, LoadingBarrierVolumeBlock, Movie
+// and the Boss Challenge's and NIKKE stage's pause popups, so SB's menus do not stop the world; removes always reach SB. The swallowed tags make the status line's
 // nopause_held=1. The detour's own step runs under its latch; SB's function never runs inside it. The original bytes go
 // back when the link ends, Lua asks nopause off, sbo off or a fault. Bytes that are not the pinned build's refuse it.
 //
