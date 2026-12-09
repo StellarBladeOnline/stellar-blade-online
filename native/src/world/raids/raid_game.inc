@@ -4,8 +4,9 @@
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // Raid bosses, the game half (world/raids/raid.h): the game thread reads the guards each frame and arms the job while a
 // boss is asked, up or owes a despawn; the job on SB's logic thread runs raid.h's turn. A spawn: NewActor with no
-// EventSpawn row (id 0, index 0: no zone storage, no quest event, no respawn, nothing saved), then the raid's MaxHP rate
-// (stat 4) and attack rate (stat 28) added with ApplyStat, as fight/tiers/tiers_game.inc raises them. The watch:
+// EventSpawn row (id 0, index 0: no zone storage, no quest event, no respawn, nothing saved), then, on the first watch
+// with its stats set, the raid's MaxHP rate (stat 4), the HP it gains (stat 1) and attack rate (stat 28) added with
+// ApplyStat, as fight/tiers/tiers_game.inc raises them. The watch:
 // FindActor of our GUID each turn. A despawn: SB's despawn job, as fight.enemies' unmake sends it. SB's functions are
 // glue/tick/fight_game_shared.inc's, called only from inside our job, as the fight's job calls them. The "world" of
 // raid.h is a map-load count: a load after the ask refuses the spawn or ends the boss. Both threads run under this
@@ -22,6 +23,7 @@ using RaidNewActor = void *(*)(void *logic, int32_t chr, const float *at, const 
                                uint32_t player_id, uint32_t id, uint8_t index, uint64_t row_field, uint8_t, uint8_t,
                                const void *extra, uint8_t, uint8_t flag, uint64_t);
 using RaidDespawn = void (*)(void *sender, uint32_t turn, uint32_t guid);
+bool raid_raised = false; // Under raid_m: the boss up has had its raise.
 raids::Raid raid_core; // Under raid_m: raid_worker.inc asks and drops, the job turns and watches.
 raids::Beat raid_beat;
 std::mutex raid_m;                                 // raid_core (raid_worker.inc's): the worker locks, the job tries.
@@ -52,6 +54,22 @@ bool raid_find(uint64_t logic, uint32_t guid, uint64_t &la, uint64_t &fsb) {
   return game::plausible(fsb);
 }
 
+// The raid's raise, once per boss on the first watch whose stat 3 (MaxHPValue, FSBActor +0x124) is set: NewActor can
+// return before the stats are filled. SetStat 0x141a68770 makes stat 2 (MaxHP) = (1 + stat 4) x stat 3 and clamps
+// stat 1 (HP) to it, so a rate raise r adds stat 3 x r of HP to keep the boss full, as tiers.h's raise_of does.
+// ApplyStat (stat, 0, delta, 0, no cause, 0, 0, 0, no notify, ignore NoDamage), as tiers_census calls it.
+void raid_raise(uint64_t la, const raids::Spawn &s, float max_hp_value) {
+  if (s.hp > 0) {
+    game_function<ApplyStat>(kApplyStat)(reinterpret_cast<void *>(la), raids::kStatMaxHpRate, 0, s.hp, 0, nullptr, 0,
+                                         0, 0, 0, 1);
+    game_function<ApplyStat>(kApplyStat)(reinterpret_cast<void *>(la), raids::kStatHp, 0, max_hp_value * s.hp, 0,
+                                         nullptr, 0, 0, 0, 0, 1);
+  }
+  if (s.atk > 0)
+    game_function<ApplyStat>(kApplyStat)(reinterpret_cast<void *>(la), raids::kStatAttackRate, 0, s.atk, 0, nullptr,
+                                         0, 0, 0, 0, 1);
+}
+
 // One turn's work under raid_m: a despawn owed, then raid.h's turn.
 void raid_turn(uint64_t logic, uint32_t turn) {
   if (const uint32_t g = raid_core.take_despawn()) {
@@ -68,16 +86,9 @@ void raid_turn(uint64_t logic, uint32_t turn) {
         reinterpret_cast<void *>(logic), s.char_id, where, rot, 0, 0, s.spawn_id, uint8_t(s.spawn_index), 0, 0, 1,
         nullptr, 0, 0, 0));
     uint32_t guid = 0;
-    if (game::plausible(la)) {
+    if (game::plausible(la))
       guid = at<uint32_t>(la + fight::kGuid);
-      // ApplyStat (stat, 0, delta, 0, no cause, 0, 0, 0, no notify, ignore NoDamage), as tiers_census calls it.
-      if (s.hp > 0)
-        game_function<ApplyStat>(kApplyStat)(reinterpret_cast<void *>(la), raids::kStatMaxHpRate, 0, s.hp,
-                                             0, nullptr, 0, 0, 0, 0, 1);
-      if (s.atk > 0)
-        game_function<ApplyStat>(kApplyStat)(reinterpret_cast<void *>(la), raids::kStatAttackRate, 0, s.atk,
-                                             0, nullptr, 0, 0, 0, 0, 1);
-    }
+    raid_raised = false; // the raise waits for the first watch that reads stat 3
     raid_core.spawned(guid);
     break;
   }
@@ -87,6 +98,11 @@ void raid_turn(uint64_t logic, uint32_t turn) {
     if (raid_find(logic, raid_core.guid(), la, fsb)) {
       seen.found = true;
       seen.life = at<int32_t>(fsb + fight::kLife);                                    // FSBActor +0x2600
+      const float max_hp_value = at<float>(fsb + fight::kStatBase + 4 * size_t(raids::kStatMaxHpValue)); // +0x124
+      if (!raid_raised && max_hp_value > 0) {
+        raid_raise(la, raid_core.spawn(), max_hp_value);
+        raid_raised = true;
+      }
       seen.hp = int32_t(at<float>(fsb + fight::kStatBase + 4 * size_t(raids::kStatHp))); // stat 1, HP
       seen.last_player = at<uint32_t>(la + fight::kLastPlayer);                       // logic actor +0x638
     }
