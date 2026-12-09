@@ -35,7 +35,7 @@ local function mesh_of(c) local m; pcall(function() m=U.valid(c.SkeletalMesh) en
 function Selftest.raw_name(name,id)
     if type(name)~='string' or name=='' then return 'empty' end
     if name:find('^Item_') or name:find('_Name$') then return 'raw key' end
-    if name==id then return 'the fit id' end
+    if name==id and not name:find(' ',1,true) then return 'the fit id' end -- 'Sharen - Dream' reads as a name.
     return nil
 end
 -- The ids the test picks from: suits, hairs and head pieces (sorted, so a seed picks the same again).
@@ -345,9 +345,13 @@ function Selftest.new(o)
     end
     function STEP.preset_check(r)
         if clock()-r.at<Selftest.SETTLE or dress.held() then return 'preset_check' end
+        -- Game check of 0a4e36571: the preset also keeps her SB head (hair, earring, ponytail) as closet choices.
         local now=Dress.words(dress.choices())
-        say(now==r.preset_choices and 'PASS' or 'FAIL','preset look',now..(now==r.preset_choices and '' or
-            ' not '..r.preset_choices))
+        local have={}
+        for w in now:gmatch('%S+') do have[w]=true end
+        local miss={}
+        for w in r.preset_choices:gmatch('%S+') do if not have[w] then miss[#miss+1]=w end end
+        say(#miss==0 and 'PASS' or 'FAIL','preset look',now..(#miss==0 and '' or ' lacks '..table.concat(miss,' ')))
         local worn=o.presets.worn() or {}
         say(worn[r.preset] and 'PASS' or 'FAIL','preset marked','preset '..r.preset)
         checks(nil)
