@@ -134,7 +134,7 @@ private:
 // function or another mod's hook, which our hook calls on), as ui/pause_tab_worker.inc swaps its slot. A slot that
 // holds 0 or our hook already is left alone. Our hooks pass every call on and add their part only while the patch
 // holds a swallowed tag.
-struct Slot {
+struct HookSlot {
   uint64_t at, game; // The slot (.rdata) and the function SB keeps in it.
 };
 inline bool may_swap(uint64_t held, uint64_t hook) { return held != 0 && held != hook; }
@@ -144,7 +144,7 @@ inline bool may_swap(uint64_t held, uint64_t hook) { return held != 0 && held !=
 // set: SB keeps the tag for photo mode, whose start removes it without a look (FUN_142370fd0) and whose refusal
 // removes it only after a look in the set (FUN_142382210, FUN_141fc9660). Our hook runs SB's close, then drops GameMenu
 // from the shadow: the pause menu is shut, whatever photo mode does next.
-constexpr Slot kMenuClose = {0x145c26780, 0x141d90ee0};
+constexpr HookSlot kMenuClose = {0x145c26780, 0x141d90ee0};
 // The player controller's input pass, FUN_1423c9f70 (pc in rcx, dt in xmm1, paused in r8b), in slots 0x145ccd738 and
 // 0x145cd9a38 of two player controller vtables (the slots eve/debug_keys.h's level flight swaps too). With paused set
 // (TEST R8B at 0x1423c9f96) it skips SB's own input step FUN_1423cdec0, which reads the keys held from the
@@ -158,8 +158,8 @@ constexpr Slot kMenuClose = {0x145c26780, 0x141d90ee0};
 // screens' bindings work and EVE's do not. As in that world, SB's input step keeps the flags of the frame before the
 // menu: a button held while the menu opens counts as held until it closes.
 constexpr uint64_t kInputPass = 0x1423c9f70;
-constexpr size_t kSlotCount = 3;
-constexpr Slot kSlots[kSlotCount] = {kMenuClose, {0x145ccd738, kInputPass}, {0x145cd9a38, kInputPass}};
+constexpr size_t kHookCount = 3;
+constexpr HookSlot kHookSlots[kHookCount] = {kMenuClose, {0x145ccd738, kInputPass}, {0x145cd9a38, kInputPass}};
 inline bool input_paused(bool paused, bool held) { return paused || held; }
 constexpr const wchar_t *kGameMenuText = L"GameMenu";
 inline void menu_closed(Shadow &s, uint64_t game_menu) {

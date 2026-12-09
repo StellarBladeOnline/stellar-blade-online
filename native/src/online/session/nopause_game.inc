@@ -40,17 +40,17 @@ uint8_t *nopause_relay = nullptr, *nopause_tramp = nullptr; // The relay at the 
 // for a name without a number suffix).
 uint64_t nopause_names[sbo::nopause::kAllowed] = {};
 uint64_t nopause_menu_name = 0; // "GameMenu", made with the allowed names; never allowed.
-// What each of nopause.h's kSlots held before our hook, written by the worker before its swap.
-std::atomic<uint64_t> nopause_next[sbo::nopause::kSlotCount] = {};
+// What each of nopause.h's kHookSlots held before our hook, written by the worker before its swap.
+std::atomic<uint64_t> nopause_next[sbo::nopause::kHookCount] = {};
 bool nopause_named = false;
 
 // The detour's own logic, under the latch.
 __declspec(noinline) bool nopause_step(char add, const uint64_t *tag) {
-  using namespace sbo::nopause;
+  namespace np = sbo::nopause; // Qualified: sbo::pose has names of its own (pick_game.inc's kSlotCount).
   nopause_names[0] = freeze_name;
   // PhotoMode's remove (photo mode's end) empties the shadow.
-  const bool swallow = step(nopause_shadow, add != 0, tag ? *tag : 0, nopause_want && !blocked, nopause_names,
-                            kAllowed, nopause_names[kPhotoMode]);
+  const bool swallow = np::step(nopause_shadow, add != 0, tag ? *tag : 0, nopause_want && !blocked, nopause_names,
+                                np::kAllowed, nopause_names[np::kPhotoMode]);
   nopause_held = nopause_shadow.held();
   return swallow;
 }
@@ -77,8 +77,8 @@ void nopause_detour(char add, const uint64_t *tag, char notify) {
   }
   reinterpret_cast<NopauseCall>(nopause_tramp)(add, tag, notify); // Outside the latch: SB's function runs once.
 }
-// The pause menu's close (kSlots[0]): SB's close, then GameMenu out of the shadow on the game thread. Before the first
-// patch the shadow is empty and nopause_thread 0.
+// The pause menu's close (kHookSlots[0]): SB's close, then GameMenu out of the shadow on the game thread. Before the
+// first patch the shadow is empty and nopause_thread 0.
 using NopauseClose = void (*)(void *logic); // FUN_141d90ee0: logic in rcx.
 void nopause_menu_close(void *logic) {
   reinterpret_cast<NopauseClose>(nopause_next[0].load())(logic);
@@ -87,7 +87,7 @@ void nopause_menu_close(void *logic) {
     nopause_held = nopause_shadow.held();
   }
 }
-// The input pass (kSlots[1] and [2]): paused while a swallowed tag is held (online/session/nopause.h).
+// The input pass (kHookSlots[1] and [2]): paused while a swallowed tag is held (online/session/nopause.h).
 using NopauseInput = void (*)(void *pc, float dt, bool paused); // FUN_1423c9f70: rcx, xmm1, r8b.
 template <size_t I> void nopause_input(void *pc, float dt, bool paused) {
   reinterpret_cast<NopauseInput>(nopause_next[I].load())(pc, dt, sbo::nopause::input_paused(paused, nopause_held));
@@ -141,28 +141,28 @@ uint8_t *nopause_near(uintptr_t at, size_t size) {
 // Before the first write: the names, then the block with the relay and the trampoline. False refuses the patch for
 // the run.
 __declspec(noinline) bool nopause_ready() {
-  using namespace sbo::nopause;
+  namespace np = sbo::nopause; // Qualified: sbo::pose has names of its own (pick_game.inc's kSlotCount).
   if (!nopause_named) {
-    for (size_t i = 0; i < kMade; ++i) {
-      const NameView view{kMadeTexts[i], uint32_t(wcslen(kMadeTexts[i])), false};
+    for (size_t i = 0; i < np::kMade; ++i) {
+      const NameView view{np::kMadeTexts[i], uint32_t(wcslen(np::kMadeTexts[i])), false};
       game_function<MakeName>(kMakeName)(&nopause_names[i + 1], &view, 1, 0); // 1: FNAME_Add.
     }
-    const NameView menu{kGameMenuText, uint32_t(wcslen(kGameMenuText)), false};
+    const NameView menu{np::kGameMenuText, uint32_t(wcslen(np::kGameMenuText)), false};
     game_function<MakeName>(kMakeName)(&nopause_menu_name, &menu, 1, 0);
     nopause_named = true;
   }
   if (!nopause_relay) {
-    uint8_t *at = nopause_near(base + (kPad - game::kImageBase), kBlockSize);
-    uint8_t probe[kRel32Size];
-    if (!at || !rel32(probe, base + (kPad - game::kImageBase), reinterpret_cast<uintptr_t>(at)))
+    uint8_t *at = nopause_near(base + (np::kPad - game::kImageBase), np::kBlockSize);
+    uint8_t probe[np::kRel32Size];
+    if (!at || !np::rel32(probe, base + (np::kPad - game::kImageBase), reinterpret_cast<uintptr_t>(at)))
       return false;
-    jump(at, reinterpret_cast<uintptr_t>(&nopause_detour));
-    trampoline(at + kTrampolineAt, base + (kResume - game::kImageBase));
+    np::jump(at, reinterpret_cast<uintptr_t>(&nopause_detour));
+    np::trampoline(at + np::kTrampolineAt, base + (np::kResume - game::kImageBase));
     DWORD old = 0;
-    VirtualProtect(at, kBlockSize, PAGE_EXECUTE_READ, &old);
-    FlushInstructionCache(GetCurrentProcess(), at, kBlockSize);
+    VirtualProtect(at, np::kBlockSize, PAGE_EXECUTE_READ, &old);
+    FlushInstructionCache(GetCurrentProcess(), at, np::kBlockSize);
     nopause_relay = at;
-    nopause_tramp = at + kTrampolineAt;
+    nopause_tramp = at + np::kTrampolineAt;
   }
   return true;
 }
@@ -170,21 +170,21 @@ __declspec(noinline) bool nopause_ready() {
 // once it does not (sbo off, the link gone, the setting off) and no swallowed tag is held, or at once after a fault.
 // The shadow goes with the patch. A map change empties the shadow.
 void nopause_tick() {
-  using namespace sbo::nopause;
+  namespace np = sbo::nopause; // Qualified: sbo::pose has names of its own (pick_game.inc's kSlotCount).
   if (nopause_patched) {
     nopause_shadow.map(map_hash_now.load(std::memory_order_relaxed));
     nopause_held = nopause_shadow.held();
   }
-  const Patch act = patch(nopause_want, blocked, nopause_faulted, nopause_refused, nopause_patched,
-                          nopause_shadow.held());
-  if (act == Patch::keep)
+  const np::Patch act = np::patch(nopause_want, blocked, nopause_faulted, nopause_refused, nopause_patched,
+                                  nopause_shadow.held());
+  if (act == np::Patch::keep)
     return;
-  const uintptr_t to = base + (kPauseTag - game::kImageBase), pad = base + (kPad - game::kImageBase);
+  const uintptr_t to = base + (np::kPauseTag - game::kImageBase), pad = base + (np::kPad - game::kImageBase);
   uint16_t held = 0;
-  if (act == Patch::restore) {
-    if (!nopause_swap_entry(to, kHop, kEntry, held))
+  if (act == np::Patch::restore) {
+    if (!nopause_swap_entry(to, np::kHop, np::kEntry, held))
       return;
-    if (held != kHop) { // Another mod's bytes over our hop since: they stay, the patch is refused for the run.
+    if (held != np::kHop) { // Another mod's bytes over our hop since: they stay, the patch is refused for the run.
       nopause_overwritten = true;
       nopause_refused = true;
     }
@@ -193,18 +193,19 @@ void nopause_tick() {
     nopause_held = false;
     return;
   }
-  uint8_t hop[kRel32Size] = {};
+  uint8_t hop[np::kRel32Size] = {};
   bool ready = false;
   __try {
-    ready = std::memcmp(reinterpret_cast<const void *>(to), kPrologue, kPrologueSize) == 0 && nopause_ready() &&
-            rel32(hop, pad, reinterpret_cast<uintptr_t>(nopause_relay)) &&
-            pad_ready(reinterpret_cast<const uint8_t *>(pad), hop);
+    ready = std::memcmp(reinterpret_cast<const void *>(to), np::kPrologue, np::kPrologueSize) == 0 &&
+            nopause_ready() && np::rel32(hop, pad, reinterpret_cast<uintptr_t>(nopause_relay)) &&
+            np::pad_ready(reinterpret_cast<const uint8_t *>(pad), hop);
   } __except (fault_filter(GetExceptionInformation(), nopause_fault_code, nopause_fault_rva, nopause_fault_address)) {
     nopause_faulted = true;
     return;
   }
   nopause_thread = GetCurrentThreadId(); // sbo_tick runs on the game thread.
-  if (ready && nopause_write(pad, hop, kRel32Size) && nopause_swap_entry(to, kEntry, kHop, held) && held == kEntry)
+  if (ready && nopause_write(pad, hop, np::kRel32Size) && nopause_swap_entry(to, np::kEntry, np::kHop, held) &&
+      held == np::kEntry)
     nopause_patched = true;
   else
     nopause_refused = true;
