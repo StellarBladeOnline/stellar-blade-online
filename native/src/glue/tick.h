@@ -440,6 +440,13 @@ void ask_pad_closet(bool on);
 // Every pass: the save slots swapped once a run, the game thread's want from linked (a peer past the handshake), its
 // changes and refusals logged, the slots back once nothing is forced after sbo off or a fault.
 void options_pass(bool linked);
+// SB's own pauses in a Coop session (online/session/nopause_game.inc, online/session/nopause.h), worker thread. Lua's
+// nopause on or off (Command::nopause): SB's menus do not pause the world while a peer is linked only while on (on
+// until Lua says off). A change is logged.
+void ask_nopause(bool on);
+// Every pass: the game thread's want from linked (a peer past the handshake), the setting and a loaded save; its patch,
+// refusal and fault logged. Returns the fault's line for the screen, once.
+std::string nopause_pass(bool linked);
 // The SBO lobby arrival's black (online/lobby/loading_game.inc, online/lobby/loading.h), worker thread. Lua's loading
 // lift (Command::loading): SB's end fade for that black from the game thread's next frame; refused off the pinned build
 // and after its fault. Returns the line for the log.

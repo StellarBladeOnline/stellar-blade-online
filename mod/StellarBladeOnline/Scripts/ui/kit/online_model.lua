@@ -46,7 +46,7 @@ M.CATEGORIES={
     category('world',BOTH,
         -- Same place, same spawns and bosses: what shared enemies share.
         section('sharing',opt('shared_enemies'),opt('same_place'),opt('same_spawns'),opt('bosses'),
-            opt('shared_quests'),opt('shared_world'),opt('shared_story'),opt('cutscene_wait')),
+            opt('shared_quests'),opt('shared_world'),opt('shared_story'),opt('cutscene_wait'),opt('no_pause')),
         section('travel',opt('follow_host'))),
     category('combat',BOTH,
         section('difficulty',opt('enemy_hp_scale'),opt('enemy_balance_scale'),opt('enemy_damage_scale'),opt('boss_hp_scale'),

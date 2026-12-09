@@ -155,7 +155,9 @@ function Create.new(o)
     function self.open()
         if kit.off() then return false,'Create a session is off: the UI stopped (see the log)' end
         if not (world and kit.ready()) then return false,'Create a session opens in the game world only' end
-        if kit.paused() then return false,'Create a session does not open while the game is paused or shows a menu' end
+        if kit.paused() or kit.menu_held() then
+            return false,'Create a session does not open while the game is paused or shows a menu'
+        end
         if o.view().role~='none' then return false,'Create a session opens outside a lobby only' end
         if not open then
             kit.input(true,'create',true)
@@ -221,7 +223,7 @@ function Create.new(o)
         world=shown==true
         if open then
             read()
-            if not shown or kit.off() or kit.paused() or view.role~='none' then self.close() end
+            if not shown or kit.off() or kit.paused() or kit.menu_held() or view.role~='none' then self.close() end
         end
         if not (open or back_at) then kit.input(false,'create') end
         draw()

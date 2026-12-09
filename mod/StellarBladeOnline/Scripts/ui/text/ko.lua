@@ -34,6 +34,7 @@ return {
         shared_story='스토리 공유 (실험)',
         revive='친구의 부활 허용',
         cutscene_wait='호스트 컷신 동안 대기',
+        no_pause='메뉴 중에도 월드 진행',
         collide='파트너 충돌',
         follow_host='호스트 따라가기',follow_key='호스트에게 이동',
         photo_pause='포토 모드 일시 정지 (실험)',menu='SBO 메뉴',hangup='전화 끊기',status_overlay='상태 표시줄',race_key='레이스 체크포인트 설치',

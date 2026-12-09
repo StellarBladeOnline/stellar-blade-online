@@ -34,6 +34,7 @@ return {
         shared_story='ストーリー共有（実験的）',
         revive='パートナーによる蘇生',
         cutscene_wait='ホストのイベントシーンを待つ',
+        no_pause='メニュー中も世界を止めない',
         collide='パートナーの当たり判定',
         follow_host='ホストに合流',follow_key='ホストのもとへ移動',
         photo_pause='フォトモードの一時停止（実験的）',menu='SBOメニュー',hangup='電話を切る',status_overlay='ステータス表示',

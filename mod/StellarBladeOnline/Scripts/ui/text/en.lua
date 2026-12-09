@@ -35,6 +35,7 @@ return {
         shared_story='Story together (experimental)',
         revive='Friend can revive me',
         cutscene_wait='Wait for host cutscenes',
+        no_pause='Keep world running in menus',
         collide='Solid partner',
         follow_host='Follow the host',follow_key='Travel to the host',menu='SBO menu',hangup='Hang up',
         status_overlay='Status line',race_key='Set a race checkpoint',

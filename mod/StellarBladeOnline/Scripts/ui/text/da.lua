@@ -36,6 +36,7 @@ return {
         shared_story='Delt historie (eksperimentel)',
         revive='Min ven kan genoplive mig',
         cutscene_wait='Vent på værtens mellemsekvenser',
+        no_pause='Verden kører videre i menuer',
         collide='Kollision med partner',
         follow_host='Følg værten',follow_key='Rejs til værten',
         photo_pause='Fotopause (eksperimentel)',menu='SBO-menu',hangup='Læg på',status_overlay='Statuslinje',

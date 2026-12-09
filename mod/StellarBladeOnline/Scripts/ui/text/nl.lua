@@ -35,6 +35,7 @@ return {
         shared_story='Gedeeld verhaal (experimenteel)',
         revive='Vriend mag mij reanimeren',
         cutscene_wait='Wachten op filmpjes van host',
+        no_pause="Wereld loopt door in menu's",
         collide='Botsing met partner',
         follow_host='Host volgen',follow_key='Naar de host reizen',
         photo_pause='Pauze fotomodus (experimenteel)',menu='SBO-menu',hangup='Ophangen',status_overlay='Statusregel',

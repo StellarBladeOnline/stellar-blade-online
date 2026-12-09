@@ -315,7 +315,7 @@ function Sessions.new(o)
     function self.slow(shown)
         if open then
             read()
-            if not shown or kit.off() or kit.paused() or input.role~='none' then self.close() end
+            if not shown or kit.off() or kit.paused() or kit.menu_held() or input.role~='none' then self.close() end
         end
         if not (open or back_at) then kit.input(false,'sessions') end
         draw()

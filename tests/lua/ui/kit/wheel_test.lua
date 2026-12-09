@@ -40,6 +40,7 @@ assert(math.abs(Wheel.place(3,1).h*(790/710)-632)<1,'The 3-slot ring as wide as 
 -- A fake kit: the group's widgets, its calls in order.
 local calls,views,shown,sounds,inputs={},{},{},{},{}
 local kit_off,kit_ready,kit_paused,kit_holding,mouse_at=false,true,false,false,{1920,1080}
+local kit_held=false -- A game menu held while the world runs (no_pause: kit.menu_held).
 local function widget()
     local w={on=true}
     w.show=function(on) w.on=on end
@@ -56,7 +57,7 @@ local kit={add=function(name,place,build) views[name]=build(b); views[name].plac
     show=function(name,on) shown[name]=on end,sound=function(s) sounds[#sounds+1]=s end,
     input=function(on,who,mouse) inputs[#inputs+1]=tostring(on)..' '..tostring(who)..' '..tostring(mouse) end,
     off=function() return kit_off end,ready=function() return kit_ready end,paused=function() return kit_paused end,
-    holding=function() return kit_holding end,screen=function() return {w=3840,h=2160,s=0.5} end,
+    menu_held=function() return kit_held end,holding=function() return kit_holding end,screen=function() return {w=3840,h=2160,s=0.5} end,
     pointer=function() return mouse_at[1],mouse_at[2] end,
     centre_pointer=function() calls[#calls+1]='centre'; mouse_at={1920,1080}; return true end,
     move=function(name,x,y) calls[#calls+1]=('move %s %g,%g'):format(name,x,y) end,warm_part=function() end,
@@ -214,6 +215,12 @@ kit_paused=true
 w.slow(true)
 assert(not w.is_open() and closes[#closes].why=='the game paused')
 kit_paused=false
+-- A game menu held while the world runs closes it as the pause does.
+assert(w.open(spec('pad')))
+kit_held=true
+w.slow(true)
+assert(not w.is_open() and closes[#closes].why=='the game paused')
+kit_held=false
 assert(w.open(spec('pad')))
 w.close()
 assert(not w.is_open() and closes[#closes].why=='closed')
@@ -226,7 +233,10 @@ assert(not ok and word=='world')
 kit_holding,kit_paused=false,true
 ok,word=w.open(spec('pad'))
 assert(not ok and word=='world')
-kit_paused,kit_ready=false,false
+kit_paused,kit_held=false,true
+ok,word=w.open(spec('pad'))
+assert(not ok and word=='world','A game menu held refuses it')
+kit_held,kit_ready=false,false
 ok,word=w.open(spec('pad'))
 assert(not ok and word=='world')
 kit_ready,kit_off=true,true

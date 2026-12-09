@@ -132,7 +132,7 @@ fades.library={type=function() return 'UObject' end,IsValid=function() return tr
 Link=dofile('mod/StellarBladeOnline/Scripts/core/link.lua') -- The real parser behind the fake link.
 LoopInGameThreadWithDelay=function(ms,f) loops[#loops+1]={ms=ms,f=f} end
 asked,huds,pausetabs,sessions,ticks,withdrawn,states,photos={},{},{},{},0,{},{},{}
-popup_asks,closet_asks,look_asks={},{},{}
+popup_asks,closet_asks,look_asks,nopause_asks={},{},{},{}
 status_text='mod=v proto=3 steam=ready\nlink=none lobby=0\nlast=#1 ready\n'
 link_mode='none' -- What link.mode() says, as of the last changes().
 ping_ms,write_refusal=nil,nil -- link.ping(); why link.write_settings fails (nil: it writes).
@@ -167,8 +167,9 @@ fake_link={
     -- tests.
     remote_table=function() return nil end,
     -- The hud requests of the lobby's screens go to huds (tests/lua/online/lobby/wiring_test), the pause menu's Online
-    -- tab's to pausetabs, the popups ones (main/pass.lua's switch_pass for hide_popups) to popup_asks, the closet ones
-    -- (its switch_pass for the closet's pad tap) to closet_asks, the worn character's look (characters/wiring.lua's
+    -- tab's to pausetabs, the popups ones (main/pass.lua's switch_pass for hide_popups) to popup_asks, the nopause
+    -- ones (its switch_pass for no_pause) to nopause_asks, the closet ones (its switch_pass for the closet's pad tap)
+    -- to closet_asks, the worn character's look (characters/wiring.lua's
     -- first tick sends it) to look_asks, the others to asked.
     -- hud_refuse: a hud request is refused with that why, as link.request answers when sbo-request.txt cannot be
     -- written.
@@ -176,6 +177,7 @@ fake_link={
         if hud_refuse and line:find('^hud ') then return false,hud_refuse end
         local into=line:find('^hud ') and huds or line:find('^pausetab ') and pausetabs
             or line:find('^popups ') and popup_asks or line:find('^closet ') and closet_asks
+            or line:find('^nopause ') and nopause_asks
             or line:find('^realm look ') and look_asks or asked
         into[#into+1]=line
         return true,'asked the native part: '..line
@@ -1011,6 +1013,7 @@ end}
 -- warms (nil: whole); kit_off: it turned off; kit_language: the game's culture, read only while on (once off the kit
 -- gives the last one read). kit_slow_cost: the seconds its slow pass takes on the fake clock.
 kit_calls,kit_opts,menu_view,kit_ready,kit_off,kit_paused,kit_language,kit_sounds={},nil,nil,false,false,false,nil,{}
+kit_held=false -- kit.menu_held(): a game menu up while the world runs (no_pause).
 language_reads=0 -- kit.language(): a game call.
 menu_place,strip_view,kit_input,input_asks,input_refused=nil,nil,false,0,false -- refused: the kit turns off as it takes it.
 kit_language_seen=nil
@@ -1096,6 +1099,7 @@ package.loaded['ui.kit.kit']={kit=function(opts)
         end,scale=said_kit('scale'),
         sounds=said_kit('sounds'),sound=function(name) kit_sounds[#kit_sounds+1]=name end,
         paused=function(always) return kit_paused and (always==true or not kit_off) end,
+        menu_held=function() return kit_held and not kit_off end,
         language=function()
             language_reads=language_reads+1
             if not kit_off then kit_language_seen=kit_language end
@@ -1374,7 +1378,7 @@ function load_main(with_native,no_folder,source)
     pr.bits,pr.levels,pr.calls=0,{1+32,1+65+32,1+130,1+195},0 -- At rest: the sticks centred, the triggers let go.
     kh.bits=0
     printed,handler,loops,asked,huds,sessions,ticks,active,withdrawn,captured,states={},nil,{},{},{},{},0,false,{},{},{}
-    pausetabs,popup_asks,closet_asks,look_asks={},{},{},{}
+    pausetabs,popup_asks,closet_asks,look_asks,nopause_asks={},{},{},{},{}
     state_names={} -- link.state's mod_names argument, each call.
     state_sounds={} -- link.state's sounds look, each call.
     state_collides={} -- link.state's collide (the solid partner on, outside an SBO session), each call.
@@ -1425,6 +1429,7 @@ function load_main(with_native,no_folder,source)
     ra.tick_raise,ra.steer_raise=nil,nil
     ra.steers,ra.steered_at,dv.restores=0,nil,0
     kit_calls,kit_opts,menu_view,kit_ready,kit_off,kit_paused,kit_language,kit_sounds={},nil,nil,false,false,false,nil,{}
+    kit_held=false
     menu_place,strip_view,kit_input,input_asks,kit_language_seen=nil,nil,false,0,nil
     kit_views,kit_holder,box_text,box_focuses,said_lines,say_refusal,chat_out,code_text={},nil,'',0,{},nil,{},''
     kit_order,kit_projects,her_anchor,markers,mate_v,kit_shown={},0,nil,{},nil,{}

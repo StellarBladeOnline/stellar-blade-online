@@ -252,7 +252,7 @@ function P.hud(o)
             quests=link.quests(),rate=settings.send_rate})
         local lost=session and is_lost==true
         quiet=session and (lost or not new) -- Her link lost, or no vitals from her for 3 s (none yet included).
-        away=(session or top~=nil) and kit.paused()
+        away=(session or top~=nil) and (kit.paused() or kit.menu_held())
         local st=kit.view('status')
         if st and top then
             st.top.set(top)

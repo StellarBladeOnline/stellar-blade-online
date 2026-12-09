@@ -33,6 +33,7 @@ return {
         shared_story='共享剧情（实验性）',
         revive='允许队友救起我',
         cutscene_wait='等待房主的过场动画',
+        no_pause='菜单中世界继续运行',
         collide='与队友碰撞',
         follow_host='跟随房主',follow_key='前往房主处',
         photo_pause='拍照模式暂停（实验性）',menu='SBO菜单',hangup='挂断',status_overlay='状态栏',race_key='设置比赛检查点',

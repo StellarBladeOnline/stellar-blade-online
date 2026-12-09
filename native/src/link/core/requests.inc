@@ -272,6 +272,7 @@ private:
     case Command::hud:
     case Command::pausetab:
     case Command::popups:
+    case Command::nopause:
     case Command::closet:
     case Command::loading:
     case Command::sky:
