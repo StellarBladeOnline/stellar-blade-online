@@ -119,6 +119,12 @@ return run('selftest', {
         eq(Selftest.raw_name('', 'x'), 'empty') eq(Selftest.raw_name('c.a', 'c.a'), 'the fit id')
         eq(Selftest.raw_name('Planet Diving Suit', 'x'), nil)
     end,
+    all_from_skips_the_first_cases = function()
+        local t, s = world()
+        local _, line = t.run('all', 'from', '2')
+        ok(line:find('1 case', 1, true), line)
+        t.stop()
+    end,
     a_clean_run_passes_every_check = function()
         local t, s = world()
         local ok = t.run('c.a')
