@@ -105,11 +105,11 @@ local function raid(v)
     if name~='' then return r end
 end
 
--- wtier= and wboss=<1-3>|<hp rate add>|<attack rate add>|<1 to 3 effect ids, comma-separated, or ->|<display name>
+-- wtier= and wboss=<1-6>|<hp rate add>|<attack rate add>|<1 to 3 effect ids, comma-separated, or ->|<display name>
 local function world_line(v)
     local t,hp,atk,ids,name=v:match('^([^|]*)|([^|]*)|([^|]*)|([^|]*)|(.*)$')
     if not t then return nil end
-    t,hp,atk=int(t,1,3),rate(hp),rate(atk)
+    t,hp,atk=int(t,1,6),rate(hp),rate(atk)
     if not (t and hp and atk and name~='') then return nil end
     local effects={}
     if ids~='-' then
@@ -123,7 +123,8 @@ local function world_line(v)
 end
 
 -- sbo: SP's SBO-mode version (nil from an SP without it); tiers: SP's tier lines sorted by tier. world: with world=1
--- and all three wtier lines, {tiers={[1..3]=line}, bosses={[tier]=line}} (bosses may be empty), else nil. raids: SP's
+-- and wtier lines 1-3 at least, {tiers={[1..6]=line}, bosses={[tier]=line}} (4-6 and bosses may be missing: an
+-- older SP sends 1-3), else nil. raids: SP's
 -- raid lines sorted by tier. A bad item, tier, wtier, wboss or raid line, or a second line of a tier, is counted in
 -- skipped.
 function Contract.catalogue(text)

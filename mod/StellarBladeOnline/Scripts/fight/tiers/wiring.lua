@@ -27,6 +27,13 @@ M.tiers=require('fight.tiers.tiers').new({
     -- online modes through the link mode.
     runs={function() if M.race.armed()==true then return 'a race is on' end end},
     mode=function() return M.link and M.link.mode() end,
+    -- The Coop session's host id seeds the rolls, so both games give a spawn the same tier; nil solo.
+    seed=function()
+        local mode=M.link and M.link.mode()
+        if mode~='host' and mode~='guest' then return nil end
+        local h=M.link.host()
+        return h and h.id
+    end,
     off=function() return M.off end,
     files=require('core.link').files,
     folder=M.folder,

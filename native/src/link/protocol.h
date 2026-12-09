@@ -1181,8 +1181,8 @@ inline std::string masked(std::string_view text) {
 // reload of the coop slot from a run or from a type-5 zone, SBO Xion), "sprun party <1 to 2^32-1>" (our SP run's
 // party id, FNV-1a 32 of its run id: link/core.h's set_party()) and "sprun party off". For the SP clerk's choice list
 // (online/modes/sp/xion/clerk.h) "spclerk on" and "spclerk off" (Command::sprun 5 and 6). For world tiers
-// (fight/tiers/tiers.h) "tiers on", "tiers off", "tiers set <1-6> <hp> <atk> <e1> <e2> <e3>" (rates 0 to 10 as
-// millionths() reads them, EffectTable ids 0 to 2^31-1) and the test word "tiers force <0-4>". For raid bosses
+// (fight/tiers/tiers.h) "tiers on", "tiers off", "tiers set <1-12> <hp> <atk> <e1> <e2> <e3>" (rates 0 to 10 as
+// millionths() reads them, EffectTable ids 0 to 2^31-1), "tiers seed <0 to 2^32-1>" and the test word "tiers force <0-7>". For raid bosses
 // (world/raids/raid.h) "raid spawn" with its ten fields and "raid drop". For Enemy scaling (fight/scaling/scaling.h)
 // "scaling set <n 1-4> <hp> <balance> <attack> <boss>" (scales 1 to 10 as millionths() reads them) and "scaling off".
 enum class Command {
@@ -1373,7 +1373,7 @@ struct Request {
   uint8_t sprun = 0;            // sprun: 1 list, 2 start (number: the tier), 3 back, 4 party (number: the id, 0 off),
                                 // 5 spclerk on, 6 spclerk off.
   std::string stage;            // sprun start: the stage word.
-  uint8_t tiers = 0;            // tiers: 1 on, 2 off, 3 set (number: the line), 4 force (number: 0-4).
+  uint8_t tiers = 0;            // tiers: 1 on, 2 off, 3 set (number: the line), 4 force (number: 0-7), 5 seed.
   std::array<uint32_t, 2> rate{}; // tiers set: hp and atk in millionths.
   std::array<int32_t, 3> effects{}; // tiers set: the EffectTable ids, 0 for none.
   uint8_t scaling = 0;              // scaling: 1 set (number: the players), 2 off.
@@ -1892,7 +1892,7 @@ inline Request parse_request(std::string text) {
   } else if (text.rfind("tiers set ", 0) == 0) {
     std::string w[8];
     uint64_t n = 0, id[3] = {};
-    bool ok = split(text, w, 8, nullptr) && number(w[2], n) && n >= 1 && n <= 6 &&
+    bool ok = split(text, w, 8, nullptr) && number(w[2], n) && n >= 1 && n <= 12 &&
               millionths(w[3], kMaxTierRate, r.rate[0]) && millionths(w[4], kMaxTierRate, r.rate[1]);
     for (int i = 0; ok && i < 3; ++i)
       ok = number(w[5 + i], id[i]) && id[i] <= uint64_t(INT32_MAX);
@@ -1903,8 +1903,12 @@ inline Request parse_request(std::string text) {
     }
   } else if (text.rfind("tiers force ", 0) == 0) {
     uint64_t n = 0;
-    if (number(text.substr(12), n) && n <= 4)
+    if (number(text.substr(12), n) && n <= 7)
       r.command = Command::tiers, r.tiers = 4, r.number = static_cast<uint32_t>(n);
+  } else if (text.rfind("tiers seed ", 0) == 0) {
+    uint64_t n = 0;
+    if (number(text.substr(11), n) && n <= UINT32_MAX)
+      r.command = Command::tiers, r.tiers = 5, r.number = static_cast<uint32_t>(n);
   } else if (text == "scaling off") {
     r.command = Command::scaling, r.scaling = 2;
   } else if (text.rfind("scaling set ", 0) == 0) {

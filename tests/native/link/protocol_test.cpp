@@ -2164,7 +2164,7 @@ int main() {
   assert(parse_request("spclerk off").command == Command::sprun && parse_request("spclerk off").sprun == 6);
   for (const char *bad : {"spclerk", "spclerk  on", "spclerk on 1", "spclerk status", "spclerkon", "sprun clerk on"})
     assert(parse_request(bad).command != Command::sprun);
-  // World tiers (fight/tiers/tiers.h): on, off, the test word force <0-4> and a line of rates in decimal digits (0 to
+  // World tiers (fight/tiers/tiers.h): on, off, seed <0 to 2^32-1>, the test word force <0-7> and a line of rates in decimal digits (0 to
   // 10, in millionths) with three EffectTable ids. Rates take no sign, exponent, comma or seventh decimal.
   assert(parse_request("tiers on").command == Command::tiers && parse_request("tiers on").tiers == 1);
   assert(parse_request("tiers off\r\n").command == Command::tiers && parse_request("tiers off").tiers == 2);
@@ -2172,13 +2172,16 @@ int main() {
   assert(tl.command == Command::tiers && tl.tiers == 3 && tl.number == 4 && tl.rate[0] == 1'500'000 &&
          tl.rate[1] == 1 && tl.effects[0] == 7 && tl.effects[1] == 0 && tl.effects[2] == 2147483647);
   assert(parse_request("tiers set 1 0 10 0 0 0").rate[1] == 10'000'000 &&
-         parse_request("tiers set 6 0 0 0 0 0").number == 6);
-  assert(parse_request("tiers force 0").tiers == 4 && parse_request("tiers force 4").number == 4);
+         parse_request("tiers set 12 0 0 0 0 0").number == 12);
+  assert(parse_request("tiers force 0").tiers == 4 && parse_request("tiers force 7").number == 7);
+  assert(parse_request("tiers seed 0").tiers == 5 && parse_request("tiers seed 4294967295").number == 4294967295u);
   uint32_t mil = 0;
   assert(millionths("0.25", 10'000'000, mil) && mil == 250'000 && millionths("3", 10'000'000, mil) && mil == 3'000'000);
   for (const std::string &bad :
        {std::string("tiers"), std::string("tiers on 1"), std::string("tiers set 0 0 0 0 0 0"),
-        std::string("tiers set 7 0 0 0 0 0"), std::string("tiers set 1 10.000001 0 0 0 0"),
+        std::string("tiers set 13 0 0 0 0 0"), std::string("tiers set 1 10.000001 0 0 0 0"),
+        std::string("tiers force 8"), std::string("tiers seed 4294967296"), std::string("tiers seed -1"),
+        std::string("tiers seed"),
         std::string("tiers set 1 11 0 0 0 0"), std::string("tiers set 1 -1 0 0 0 0"),
         std::string("tiers set 1 1e1 0 0 0 0"),
         std::string("tiers set 1 1,5 0 0 0 0"), std::string("tiers set 1 .5 0 0 0 0"), std::string("tiers set 1 5. 0 0 0 0"),
@@ -2186,7 +2189,7 @@ int main() {
         std::string("tiers set 1 0 0 2147483648 0 0"), std::string("tiers set 1 0 0 -1 0 0"),
         std::string("tiers set 1 0 0 0 0"), std::string("tiers set 1 0 0 0 0 0 0"),
         std::string("tiers set 1  0 0 0 0 0"),
-        std::string("tiers force 5"), std::string("tiers force"), std::string("tiers force boss"), std::string("tiers go")})
+        std::string("tiers force"), std::string("tiers force boss"), std::string("tiers go")})
     assert(parse_request(bad).command != Command::tiers);
   // parse_scaling_set_and_off: Enemy scaling (fight/scaling/scaling.h). "scaling set <n 1-4> <hp> <bal> <atk> <boss>"
   // takes scales 1 to 10 in millionths. "scaling off" takes no word.
