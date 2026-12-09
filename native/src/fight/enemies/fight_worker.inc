@@ -484,6 +484,7 @@ void pause_tab_pass();   // pause_tab_worker.inc's, after this part.
 void spectate_pass(bool paired, bool running); // spectate_worker.inc's, after this part.
 uint32_t rows_logged[kRowWordCount] = {};
 bool lion_fault_logged = false, shock_logged = false;
+bool slow_fault_logged = false;
 void lion_pass() {
   nightop_pass(); // The Night Operation shop screen's, Roxanne's and Lily's answers too.
   region_tabs_pass();
@@ -551,6 +552,16 @@ bool fight_pass(uint64_t now_ms, bool linked, bool hosting, int marker, const st
                           "their enemies leave the map")
                              .c_str()
                        : "");
+    say(text);
+  }
+  if (slow_faulted && !slow_fault_logged) {
+    slow_fault_logged = true;
+    char text[300];
+    std::snprintf(text, sizeof text,
+                  "slow-motion stop fault 0x%08llx in %s reading 0x%llx: the shared fight goes on; each game keeps its "
+                  "own slow motion until the game restarts",
+                  static_cast<unsigned long long>(slow_fault_code.load()), fault_where(slow_fault_rva).c_str(),
+                  static_cast<unsigned long long>(slow_fault_address.load()));
     say(text);
   }
   FightIo io;

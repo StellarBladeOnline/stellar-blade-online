@@ -38,11 +38,12 @@ function rlCbIn(tag) if rlCrumbAll and rlCrumb then rlCrumb("> " .. tag) end end
 function rlCbOut() if rlCrumbAll and rlCrumb then rlCrumb("<") end end
 function rlGuard(fn, where)
     if type(fn) ~= "function" then return fn end
-    local tag = rlCbTag(fn, where == "game thread" and "gt" or "tm")
+    -- (SBO perf) the tag is read only when crumbs are on: debug.getinfo for every timer made garbage each frame
+    local tag
     return function(...)
-        rlCbIn(tag)
+        if rlCrumbAll then tag = tag or rlCbTag(fn, where == "game thread" and "gt" or "tm"); rlCbIn(tag) end
         local ok, err = pcall(fn, ...)
-        rlCbOut()
+        if rlCrumbAll then rlCbOut() end
         if not ok then
             RL_CB_ERRS = RL_CB_ERRS + 1
             if RL_CB_ERRS <= 60 then pcall(print, string.format("%s [RoguelikeMode] CALLBACK ERROR (%s): %s\n", os.date("%H:%M:%S"), where or "timer", tostring(err))) end
@@ -116,29 +117,69 @@ if RL_ONELOOP then
         if type(fn) ~= "function" then return end
         RL_TQ_SEQ = RL_TQ_SEQ + 1
         local due = clock() + math.max(0, tonumber(ms) or 0) / 1000
-        RL_TQ[#RL_TQ + 1] = { due, rlGuard(fn, "timer"), RL_TQ_SEQ }
+        RL_TQ[#RL_TQ + 1] = { due, rlGuard(fn, "timer"), RL_TQ_SEQ, fn }
         if due < RL_TQ_NEXT then RL_TQ_NEXT = due end
     end
     ExecuteInGameThread = function(fn)
         if type(fn) ~= "function" then return end
         RL_TQ_SEQ = RL_TQ_SEQ + 1
-        RL_TQ[#RL_TQ + 1] = { 0, rlGuard(fn, "game thread"), RL_TQ_SEQ }
+        RL_TQ[#RL_TQ + 1] = { 0, rlGuard(fn, "game thread"), RL_TQ_SEQ, fn }
         RL_TQ_NEXT = 0
     end
+    RL_TQ_SLOW_MS = 16
+    RL_HEAP_TAG_KB = 4
+    local spareDue, spareKeep = {}, {}
+    -- (SBO perf) each callback's tag for the heap growth sum (rlHeapBy), made once a function, only once it grew the heap
+    -- RL_HEAP_TAG_KB or more; weak keys, so a done timer's function is not kept
+    local heapTag = setmetatable({}, { __mode = "k" })
+    local function byDue(a, b) if a[1] ~= b[1] then return a[1] < b[1] end return a[3] < b[3] end
     local function pump()
         if rlBossCameraFrame then
             local ok = pcall(rlBossCameraFrame)
             if not ok then rlBossCameraFrame = nil end
         end
+        if RL_HIDE and RL_HIDE.n > 0 then pcall(rlHideTick) end   -- (sp-coop-fixes) spawn hide: every frame while it holds a body
         if clock() < RL_TQ_NEXT then return end
         local t0 = clock()
         local now = t0
-        local due, keep = {}, {}
+        -- (SBO perf) the due list and the kept queue swap between two tables: no new table each frame
+        local due, keep = spareDue, spareKeep
+        for i = #due, 1, -1 do due[i] = nil end
+        for i = #keep, 1, -1 do keep[i] = nil end
         for _, it in ipairs(RL_TQ) do if it[1] <= now then due[#due + 1] = it else keep[#keep + 1] = it end end
-        RL_TQ = keep
-        if #due > 1 then table.sort(due, function(a, b) if a[1] ~= b[1] then return a[1] < b[1] end return a[3] < b[3] end) end
+        spareKeep, RL_TQ = RL_TQ, keep
+        if #due > 1 then table.sort(due, byDue) end
         RL_TQ_STATS.pumps = RL_TQ_STATS.pumps + 1
-        for _, it in ipairs(due) do it[2](); RL_TQ_STATS.ran = RL_TQ_STATS.ran + 1 end
+        for _, it in ipairs(due) do
+            local c0, h0 = clock(), collectgarbage("count")
+            it[2]()
+            RL_TQ_STATS.ran = RL_TQ_STATS.ran + 1
+            local cms = (clock() - c0) * 1000
+            -- (SBO perf) the heap growth per callback for the PERF line; a drop (a GC step inside it) counts as 0
+            local grew = collectgarbage("count") - h0
+            if grew > 0 and rlHeapBy then
+                -- (SBO perf) most callbacks are fresh closures, so a tag per callback would make its own garbage on
+                -- nearly every one: only a callback that grew the heap RL_HEAP_TAG_KB or more gets its tag, the rest
+                -- add up under one fixed name
+                local tag
+                if grew >= RL_HEAP_TAG_KB then
+                    tag = heapTag[it[4]]
+                    if not tag then tag = rlCbTag(it[4], it[1] == 0 and "gt" or "tm"); heapTag[it[4]] = tag end
+                else
+                    tag = it[1] == 0 and "gt small" or "tm small"
+                end
+                rlHeapBy[tag] = (rlHeapBy[tag] or 0) + grew
+            end
+            -- (SBO perf) one callback that held the frame, named by where it was written; a heap that dropped
+            -- inside it means a Lua GC step ran there
+            if cms >= RL_TQ_SLOW_MS then
+                local h1 = collectgarbage("count")
+                pcall(print, string.format("%s [RoguelikeMode] SLOW TIMER %s %.0f ms, Lua heap %.0f -> %.0f MB%s\n",
+                    os.date("%H:%M:%S"), rlCbTag(it[4], it[1] == 0 and "gt" or "tm"), cms, h0 / 1024, h1 / 1024,
+                    h1 < h0 - 1024 and " (GC ran)" or ""))
+            end
+        end
+        for i = #due, 1, -1 do due[i] = nil end
         local nxt = 1e18
         for _, it in ipairs(RL_TQ) do if it[1] < nxt then nxt = it[1] end end
         RL_TQ_NEXT = nxt
@@ -233,8 +274,7 @@ rlLastPicked = rlLastPicked or 1
 -- (set provisionally in the LoadMap pre-hook when a run is armed, confirmed / cleared in ClientRestart, cleared on
 -- every map load and when the title sequence starts). While false the mod leaves the game alone (story play).
 rlRunActive = false
-local BASE_TINT, GLOW_COLOR, GLOW_PARAM, GLOW_POWER = "Base Color Tint", "EmissiveColor", "EmissivePower", 4.0
-local BASE_TINT_BOOST = 1.8     -- overdrive the body colour so the tier colour saturates
+local BASE_TINT = "Base Color Tint"     -- (SBO) the tint's other names and values are in RL_TINT (rlTintNew)
 local hasBaseTint = {   -- (lua254) known from the old material dumps (28 classes logged 10-19), the dump itself is now off
     CH_M_NA_03_BP_C = true, CH_M_NA_03_Var01_BP_C = true, CH_M_NA_03_Var02_BP_C = true, CH_M_NA_07_02_Blueprint_C = true,
     CH_M_NA_09_Blueprint_C = true, CH_M_NA_29_Blueprint_C = true, CH_M_NA_29_Var1_Blueprint_C = true, CH_M_NA_43_Blueprint_C = true }
@@ -354,20 +394,30 @@ end
 -- (no UObject array cache: every lookup walks all objects) and the gate puffs alone made ~20 lookups per wave start.
 -- Every lookup by path is now cached for this mod and its modules: classes / defaults (/Script/...) for the session,
 -- everything else until the next map load. A cached object is only handed out while valid().
-RL_SFO_CACHE, RL_SFO_STATS = {}, { hit = 0, miss = 0, t = 0 }
+-- (SBO, run1208b: 'inactive rescue' 43-50 ms hitches, real lookups of 20-45 ms each) a path not found is remembered
+-- too (RL_SFO_MISS: path -> os.clock() of the lookup) until the next map load or for RL_SFO_MISS_S seconds, so a path
+-- that is not in memory no longer walks every object on each call. A real lookup over RL_SFO_SLOW_MS is logged with
+-- its path.
+RL_SFO_CACHE, RL_SFO_MISS, RL_SFO_STATS = {}, {}, { hit = 0, miss = 0, t = 0 }
+RL_SFO_MISS_S, RL_SFO_SLOW_MS = 5, 10
 if not RL_SFO_ORIG then RL_SFO_ORIG = StaticFindObject end
 StaticFindObject = function(path, ...)
     if type(path) ~= "string" or select("#", ...) > 0 then return RL_SFO_ORIG(path, ...) end
     local c = RL_SFO_CACHE[path]
     if c ~= nil and valid(c) then RL_SFO_STATS.hit = RL_SFO_STATS.hit + 1; return c end
     local t0 = os.clock()
+    local m = RL_SFO_MISS[path]
+    if m and t0 - m < RL_SFO_MISS_S then RL_SFO_STATS.hit = RL_SFO_STATS.hit + 1; return nil end
     c = RL_SFO_ORIG(path)
-    RL_SFO_STATS.miss = RL_SFO_STATS.miss + 1; RL_SFO_STATS.t = RL_SFO_STATS.t + (os.clock() - t0)
-    if c ~= nil and valid(c) then RL_SFO_CACHE[path] = c else RL_SFO_CACHE[path] = nil end
+    local dt = os.clock() - t0
+    RL_SFO_STATS.miss = RL_SFO_STATS.miss + 1; RL_SFO_STATS.t = RL_SFO_STATS.t + dt
+    if dt * 1000 > RL_SFO_SLOW_MS then log(string.format("path lookup took %.0f ms (%s): %s", dt * 1000, c ~= nil and "found" or "not found", path)) end
+    if c ~= nil and valid(c) then RL_SFO_CACHE[path] = c; RL_SFO_MISS[path] = nil else RL_SFO_CACHE[path] = nil; RL_SFO_MISS[path] = t0 end
     return c
 end
 function rlSfoForgetMap()
     for k in pairs(RL_SFO_CACHE) do if not k:find("^/Script/") then RL_SFO_CACHE[k] = nil end end
+    RL_SFO_MISS = {}
 end
 local rlPanelCls
 local function isPanel(w)
@@ -383,6 +433,9 @@ end
 -- SBCharacter + 0x338 (CapsuleComponent) gone, at SB-Win64-Shipping.exe+0x20949e7.
 rlRetiredPooled = {}
 function rlHid(c)
+    -- (sp-coop-fixes, game test 12-08) a body held by the spawn hide is not in the game's pool. Wave 1 was never counted
+    -- while the hidden starter read as pooled here, so the run stopped after "wave 1: Eve 8.0 m from the arena centre".
+    if RL_HIDE and RL_HIDE.n > 0 and rlHideHas and rlHideHas(c) then return false end
     local a = try(function() return c:GetAddress() end)
     local g = try(function() return c.bCharacterHiddenInGame end)
     if a and g == true then rlPooledAt = rlPooledAt or {}; rlPooledAt[a] = os.clock() end   -- (lua280 B1-a) last seen in the game's pool (re-countability)
@@ -399,6 +452,7 @@ function rlHid(c)
 end
 rlLuaTime = 0      -- (v27 perf) wall time spent inside safe() blocks (most of the mod's game-thread work)
 rlLuaBy = rlLuaBy or {}   -- (lua109) time per safe() label, for the PERF line
+rlHeapBy = rlHeapBy or {} -- (SBO perf) Lua heap growth in KB per timer callback (its rlCbTag) and host block, for the PERF line
 local safeDepth = 0
 -- (lua125) diagnostics: HITCH = one script block that held the game frame for 25 ms or more (named, so the stutters
 -- can be traced to their cause); LOADTRACE = every script block that runs during a map load (the second-run crash
@@ -841,6 +895,10 @@ do
     if f then local l = f:read("*l") or ""; f:close(); for w in l:gmatch("%a+") do RL_FLAGS[w:lower()] = true end end
     -- (lua391) removals off unless debugflags says 'removals'
     if not RL_FLAGS.removals then for _, k in ipairs({ "nofloor", "noswap", "nocarryover", "noleftover", "nozombie" }) do RL_FLAGS[k] = true end end
+    -- (SBO) the tint's test switches (rlTintNew) also come from tintflags.txt: SBO never reads debugflags.txt,
+    -- these change only the look. Only words that start with "tint" are taken.
+    local tf = dir and io.open(dir .. "\\tintflags.txt", "r")
+    if tf then local l = tf:read("*l") or ""; tf:close(); for w in l:gmatch("%a+") do w = w:lower(); if w:find("^tint") then RL_FLAGS[w] = true end end end
     if RL_FLAGS.lesscrumbs then rlCrumbAll = false end      -- (lua314) back to the run-only crumbs
     local t = {}; for k in pairs(RL_FLAGS) do t[#t + 1] = k end
     log("debug flags: " .. (#t > 0 and table.concat(t, " ") or "none"))
@@ -1087,6 +1145,7 @@ function rlChooseBosses()
         for _, c in ipairs(cands) do r = r - c.w; if r <= 0 then chosen = c.b; break end end
         pick[slot] = chosen
         BOSSES[slot].match = rlBossMatch(chosen)
+        BOSSES[slot].oldMatch = nil   -- (sp-coop-fixes) re-picks of the last run are forgotten
         BOSSES[slot].name = chosen.label
         notes[slot] = string.format("%d candidates%s", #cands, recent[chosen.key] and ", repeat of a recent run (pool too small)" or "")
     end
@@ -1154,6 +1213,13 @@ function rlStartBossPhase(slot, why)
     -- phase again (every 8 s, at most 4 times).
     local started, tries, t0 = rlBossStarted, 0, os.clock()
     local noticeLogged, waitLogged, blockedLogged = false, false, false   -- (lua487) each once per watchdog (upvalues of watch)
+    local holderLogged, repickLogged = nil, nil   -- (sp-coop-fixes) the last arena holder logged, so each holder is logged once
+    local hold = {}   -- (sp-coop-fixes) rlHolderBound's state: the holder and the start of its hold
+    -- (lua487) the notice that n enemies of the last wave hold the boss back (plural only above 1)
+    local function delayed(n, B)
+        if ann then ann.splash("BOSS DELAYED", string.format("%d %s from wave %d still up - defeat %s to call the boss", n,
+            n > 1 and "enemies" or "enemy", B.wave - 1, n > 1 and "them" or "it"), { 1.0, 0.7, 0.2 }, 4.0) end
+    end
     local function watch()
         if started ~= rlBossStarted or not rlBossStarted[slot] or not rlRunActive or rlRunOver then return end
         ExecuteInGameThread(function() safe("boss watchdog", function()
@@ -1166,7 +1232,7 @@ function rlStartBossPhase(slot, why)
             if pb and pb > t0 then t0 = pb end
             -- (lua172) the pause menu stops the game but not this clock: on 15:26 it re-started the boss phase 4 times
             -- while the player sat in the pause menu. Paused time no longer counts.
-            if rlGamePausedNow then t0 = t0 + 8; ExecuteWithDelay(8000, watch); return end
+            if rlGamePausedNow then t0 = t0 + 8; if hold.at then hold.at = hold.at + 8 end; ExecuteWithDelay(8000, watch); return end
             -- (lua487) a following guest: the host's phase events drive her boss. Her own retries are refused. A re-pick
             -- would give her another boss than the host's. So wait without counting a try. 60 s after the host's PB event
             -- with no boss (counted from the last unpause) say so once.
@@ -1184,7 +1250,17 @@ function rlStartBossPhase(slot, why)
                 ExecuteWithDelay(8000, watch); return
             end
             local alive = rlAliveWaveBodies and #rlAliveWaveBodies() or 0
-            if alive == 0 and os.clock() - t0 > 10 then
+            -- (sp-coop-fixes, match 12-07) SP's wave set can miss a live body (pool flag, never counted): ask the game's list too
+            local holder = alive == 0 and os.clock() - t0 > 10 and rlArenaHolders and rlArenaHolders() or nil
+            if holder and not rlHolderBound(holder, hold, B) then holder = rlArenaHolders() end   -- parked: look again
+            if holder then
+                if holderLogged ~= holder then
+                    holderLogged = holder
+                    log(string.format("BOSS WATCHDOG: no %s %.0f s after its phase started, SP's wave set is empty but %s stands in the arena - no retry while it lives",
+                        B.name or "boss", os.clock() - t0, rlHolderNote(holder)))
+                    delayed(1, B)
+                end
+            elseif alive == 0 and os.clock() - t0 > 10 then
                 tries = tries + 1
                 log(string.format("BOSS WATCHDOG: no %s %.0f s after its phase started, arena empty -> phase %s again (%d/4)", B.name or "boss", os.clock() - t0, phase, tries))
                 rlRunZoneEvent(t, phase)
@@ -1192,8 +1268,7 @@ function rlStartBossPhase(slot, why)
                 -- (lua487) say why no retry comes: living wave bodies hold the arena
                 blockedLogged = true
                 log(string.format("BOSS WATCHDOG: no %s %.0f s after its phase started, %d living wave bodies hold the arena - no retry while they live", B.name or "boss", os.clock() - t0, alive))
-                if ann then ann.splash("BOSS DELAYED", string.format("%d %s from wave %d still up - defeat %s to call the boss", alive,   -- (lua487) polish: plural only above 1
-                    alive > 1 and "enemies" or "enemy", B.wave - 1, alive > 1 and "them" or "it"), { 1.0, 0.7, 0.2 }, 4.0) end
+                delayed(alive, B)
             end
             if tries < 4 then ExecuteWithDelay(8000, watch)
             elseif not (rlBoss and rlBoss.def == B) and rlRepickBoss then
@@ -1203,6 +1278,13 @@ function rlStartBossPhase(slot, why)
                     if rlCoop and rlCoop.follower then return end   -- (lua487) polish: a following guest runs no re-pick (as the watchdog above)
                     if rlBoss and rlBoss.def == B then return end
                     if (rlWaveNow or 0) >= B.wave then return end
+                    -- (sp-coop-fixes, match 12-07) never start another boss next to a live enemy: wait and look again
+                    local h = (rlAliveWaveBodies and rlAliveWaveBodies()[1]) or (rlArenaHolders and rlArenaHolders())
+                    if h and not rlHolderBound(h, hold, B) then h = (rlAliveWaveBodies()[1]) or rlArenaHolders() end   -- parked: look again
+                    if h then
+                        if repickLogged ~= h then repickLogged = h; log(string.format("BOSS RE-PICK: waiting, %s still stands in the arena", rlHolderNote(h))) end
+                        return ExecuteWithDelay(8000, watch)
+                    end
                     rlRepickBoss(slot)
                 end) end) end)
             end
@@ -1241,6 +1323,10 @@ function rlRepickBoss(slot)
     for _, c in ipairs(cands) do r = r - c.w; if r <= 0 then chosen = c.b; break end end
     log(string.format("BOSS RE-PICK: %s (%s) never came after 4 phase retries -> %s (%s) (re-pick %d this run)", BOSSES[slot].name or "?", tostring(key), chosen.label, chosen.key, rlRepicks[tag]))
     rlBossPick[slot] = chosen
+    -- (sp-coop-fixes, match 12-07) the old pick's phase fired up to 5 times and its body can still come late. Its main
+    -- pattern stays a boss match, so whichever boss comes first is THE boss and a second one is taken out (BOSS DOUBLE).
+    local old = BOSSES[slot].match and BOSSES[slot].match[1]
+    if old then BOSSES[slot].oldMatch = BOSSES[slot].oldMatch or {}; table.insert(BOSSES[slot].oldMatch, old) end
     BOSSES[slot].match = rlBossMatch(chosen)
     BOSSES[slot].name = chosen.label
     rlBossStarted[slot] = nil
@@ -1365,13 +1451,14 @@ function rlEBNoteMove(c, tag) local r = rlEBRec(c); if r and tag then r.moves[ta
 function rlEBReport(w)
     if rlRecon then pcall(rlReconSummary, "wave " .. tostring(w)) end
     local n, aw, awMax, never, kills, ret, up, idle, stuck, pushes, life = 0, 0, 0, 0, 0, 0, 0, {}, {}, 0, 0
+    local pooled = 0   -- (sp-coop-fixes) the game's pool flag, counted apart from SP's own retires
     local moveT = {}
     local now = os.clock()
     for _, r in ipairs(rlEB.list) do
         if r.w == w and not r.reported then
             r.reported = true; n = n + 1
             if r.aware then aw = aw + r.aware; awMax = math.max(awMax, r.aware) else never = never + 1 end
-            if r.how == "killed" then kills = kills + 1 elseif r.how == "retired" or r.how == "gone" or r.how == "pooled" then ret = ret + 1 else up = up + 1 end
+            if r.how == "killed" then kills = kills + 1 elseif r.how == "pooled" then pooled = pooled + 1 elseif r.how == "retired" or r.how == "gone" then ret = ret + 1 else up = up + 1 end
             life = life + ((r.done or now) - r.t0)
             pushes = pushes + r.aggro
             for k, v in pairs(r.moves) do moveT[k] = (moveT[k] or 0) + v end
@@ -1393,8 +1480,8 @@ function rlEBReport(w)
     end
     if n == 0 then return end
     local mv = {}; for k, v in pairs(moveT) do mv[#mv + 1] = k .. " x" .. v end
-    log(string.format("EBEHAV wave %d: %d enemies | fought after avg %.1f s, max %.1f s, never %d | killed %d, retired %d, still up %d | avg time alive %.0f s | aggro orders %d%s%s%s",
-        w, n, (n - never) > 0 and aw / (n - never) or 0, awMax, never, kills, ret, up, life / n, pushes,
+    log(string.format("EBEHAV wave %d: %d enemies | fought after avg %.1f s, max %.1f s, never %d | killed %d, retired %d, pooled by the game %d, still up %d | avg time alive %.0f s | aggro orders %d%s%s%s",
+        w, n, (n - never) > 0 and aw / (n - never) or 0, awMax, never, kills, ret, pooled, up, life / n, pushes,
         #mv > 0 and (" | moves: " .. table.concat(mv, ", ")) or "",
         #idle > 0 and (" | slow to fight: " .. table.concat(idle, ", ")) or "",
         #stuck > 0 and (" | stood still 8 s+: " .. table.concat(stuck, ", ")) or ""))
@@ -1429,8 +1516,9 @@ function rlPerfReport(w)
         local tl = {}
         for i = 1, math.min(4, #top) do tl[#tl + 1] = top[i][1] .. "x" .. top[i][2] end
         P.fxTop = table.concat(tl, " ")
-        log(string.format("PERF wave %d: frame avg %.1f ms (%.0f fps), worst %.1f ms | enemies standing %d, pooled %d | active fx %d | mod Lua %.1f ms/s",
-            w - 1, P.sum / P.n * 1000, P.n / P.sum, P.worst * 1000, total - hidden, hidden, nfx, rlLuaTime / secs * 1000) .. " | top fx: " .. (P.fxTop or ""))
+        log(string.format("PERF wave %d: frame avg %.1f ms (%.0f fps), worst %.1f ms | enemies standing %d, pooled %d | active fx %d | mod Lua %.1f ms/s | Lua heap %.0f MB at wave start, %.0f MB at wave end",
+            w - 1, P.sum / P.n * 1000, P.n / P.sum, P.worst * 1000, total - hidden, hidden, nfx, rlLuaTime / secs * 1000,
+            (P.heap0 or 0) / 1024, collectgarbage("count") / 1024) .. " | top fx: " .. (P.fxTop or ""))
     end
     do                                                   -- (lua109) where the mod's time went this wave
         local t = {}
@@ -1441,9 +1529,17 @@ function rlPerfReport(w)
         if P.n > 0 then log("PERF lua by block (ms this wave): " .. table.concat(parts, ", ") .. string.format(" | live list refreshes %d (%.0f ms) | path lookups: %d cached, %d real (%.0f ms)", rlLiveRefresh or 0, rlLiveMs or 0, RL_SFO_STATS.hit, RL_SFO_STATS.miss, RL_SFO_STATS.t * 1000)) end
         RL_SFO_STATS.hit, RL_SFO_STATS.miss, RL_SFO_STATS.t = 0, 0, 0
         rlLuaBy = {}; rlLiveRefresh = 0; rlLiveMs = 0
+        -- (SBO perf) where the garbage came from: the 6 blocks that grew the heap most this wave
+        local hb = {}
+        for k, v in pairs(rlHeapBy) do hb[#hb + 1] = { k, v } end
+        table.sort(hb, function(x, y) return x[2] > y[2] end)
+        local hp = {}
+        for i = 1, math.min(6, #hb) do hp[#hp + 1] = string.format("%s %.0f", hb[i][1], hb[i][2]) end
+        if P.n > 0 then log("PERF lua heap growth by block (KB this wave): " .. table.concat(hp, ", ")) end
+        rlHeapBy = {}
     end
     if rlEBReport then safe("enemy behaviour report", function() rlEBReport(w - 1) end) end   -- (lua283)
-    P.t0 = os.clock(); rlLuaTime = 0
+    P.t0 = os.clock(); rlLuaTime = 0; P.heap0 = collectgarbage("count")    -- (SBO) the PERF line's heap at wave start
     if false then
     end
     P.n, P.sum, P.worst = 0, 0, 0
@@ -1690,9 +1786,11 @@ end
 -- counted as "WAVE 16"; rlWaveSet is replaced at every count, so every survivor looked "uncounted") a body counted into a wave may be
 -- counted again only if, after that pick, it was seen in the game's pool, dead, or un-retired (= the game handed it out again), and
 -- at least 20 s have passed (the old rule). Used by the batch count, the watchdog's "wave down -> next wave" and WAVE SYNC.
-function rlRecountable(a, recycled)
+-- starter: true while wave 1 is not counted yet. The arena's starter waits unaware for Eve (InteractionState 1), which
+-- rlBodyDead reads as dead (match 12-07: wave 1 was never counted). Then only a really dead body (rlIsDeadNow) is refused.
+function rlRecountable(a, recycled, starter)
     -- A pooled corpse is not a fresh arrival until the game makes it active again.
-    if recycled and (rlBodyDead(recycled) or rlIsDeadNow(recycled)) then return false end
+    if recycled and (rlIsDeadNow(recycled) or (not starter and rlBodyDead(recycled))) then return false end
     local pk = a and rlPickedAt and rlPickedAt[a]
     if not pk then return true end
     if not recycled and os.clock() - pk < 20 then return false end
@@ -1923,6 +2021,7 @@ local function bossDef(c, target)
         if not gated and (math.abs(next - B.wave) <= 2 or next == 1) then   -- (count can lag a wave behind; snapped below)
             local late = rlBossWaveAt and rlBossWaveAt[B.wave] and os.clock() - rlBossWaveAt[B.wave] > 20   -- (lua470) escorts only at the arrival
             for pi, pat in ipairs(B.match) do if not (late and pi > 1) and n:find(pat) and not rlBossPatSkip(slot, pat) then return B end end
+            for _, pat in ipairs(B.oldMatch or {}) do if n:find(pat) then return B end end   -- (sp-coop-fixes) a re-picked boss's late body
         end
     end
     return nil
@@ -1935,9 +2034,19 @@ function rlAliveWaveBodies()
     for _, c in ipairs(rlWaveBodies or {}) do
         -- (lua184, playtest: Second Wind did not work): corpses stay visible ~10-15 s and were still
         -- counted here, so "half the wave is down" never happened (and hazards ended late). Dead bodies are left out now.
-        if valid(c) and rlHid(c) ~= true and not rlIsDeadNow(c) then out[#out + 1] = c end
+        if valid(c) and not rlIsDeadNow(c) and (rlHid(c) ~= true or rlShownInArena(c)) then out[#out + 1] = c end
     end
     return out
+end
+-- (sp-coop-fixes, match 12-07 19:06) the game set its pool flag bCharacterHiddenInGame (ASBCharacter +0x3040, SetBit
+-- 0x142692430) on wave 19's live CH_M_NA_46 while it still fought. rlHid read that as "gone", the boss watchdog saw an empty
+-- arena and Abaddon came on top of it. The flag does not prove the body is hidden: FUN_142043c90 (visibility refresh: it
+-- copies +0x3040 into AActor::bHidden) returns at once while +0x3042 (lock) != 0 AND +0x8e9 == 0, so the
+-- body keeps its old bHidden. AActor::bHidden (+0x58 bit 0x20, SetBit 0x1446c01a0) is what the player sees.
+-- So a body with the pool flag or SP's retired mark that is shown and inside the arena still counts.
+function rlShownInArena(c)
+    if try(function() return c.bHidden end) ~= false then return false end   -- AActor::bHidden (+0x58 bit 0x20)
+    return (try(function() return dist3d(c:K2_GetActorLocation(), ARENA) end) or 1e9) <= ARENA_RADIUS_M
 end
 -- (lua278, action plan P1) one wrong predicate: rlBodyDead counts InteractionState ~= 0 as dead. But IS 1 also
 -- covers living bosses (the Stalker fought 283 s at IS 1), unaware arrivals and downed crawlers. rlBodyDead stays for the
@@ -2036,6 +2145,109 @@ local function isEnemyClass(n)
     -- (bosses are CH_M_ classes too)
     return false
 end
+-- (sp-coop-fixes, match 12-07) the first live enemy the player can see inside the arena, from SP's registry and then the
+-- game's own character list (a body SP never counted or one the game flagged as pooled). Deliberately not rlHid: it reads
+-- the pool flag (+0x3040), which the game can set on a body that still fights. Visibility is AActor::bHidden (+0x58 bit
+-- 0x20). Summoned floor tentacles (CH_M_NA_14) outside the wave do not hold the arena. Costs a FindAllOf only when the
+-- registry has none. Only the boss watchdog calls it.
+function rlArenaHolders()
+    local function holds(c)
+        if not valid(c) then return false end
+        local n = className(c) or ""
+        if not isEnemyClass(n) or rlIsDeadNow(c) then return false end
+        if n:find("^CH_M_NA_14_") then
+            local a = try(function() return c:GetAddress() end)
+            if not (a and rlWaveSet and rlWaveSet[a]) then return false end
+        end
+        return rlShownInArena(c)
+    end
+    for _, c in pairs(rlRegistry or {}) do if holds(c) then return c end end
+    for _, c in ipairs(FindAllOf("SBCharacter") or {}) do if holds(c) then return c end end
+    return nil
+end
+-- (sp-coop-fixes, match 12-07) c is a boss body of the same slot as THE boss (rlBossActor). If THE boss still lives and c is
+-- another boss class (a late body of a re-picked boss's phase), c is pooled the way BOSS LEFT OVER does it (moved out,
+-- hidden, no collision) and marked retired, so the wave counts and the arena check skip it. Escorts (patterns after the first)
+-- and a second body of the same class (the Royal Guard Pair) are left alone.
+function rlBossDouble(c, B)
+    local b = rlBossActor
+    if not (valid(c) and valid(b)) or rlIsDeadNow(b) then return false end
+    local ca, ba = try(function() return c:GetAddress() end), try(function() return b:GetAddress() end)
+    local n = className(c) or ""
+    if not ca or ca == ba or n == className(b) then return false end
+    local main = B.match and B.match[1] and n:find(B.match[1]) ~= nil
+    for _, pat in ipairs(B.oldMatch or {}) do if n:find(pat) then main = true end end
+    if not main then return false end
+    local moved = rlParkBody(c, "boss double")
+    log(string.format("BOSS DOUBLE: %s came while %s still fights -> pooled (hidden, no collision, %s)", n, className(b),
+        moved and "moved out" or "the move failed"))
+    return true
+end
+-- (sp-coop-fixes) handleBatch takes a batch's second boss bodies out before it counts the batch: a double alone leaves
+-- an empty batch, so it moves no wave counter, shows no splash and joins no wave list. Gives the bodies that stay.
+function rlDropBossDoubles(fresh)
+    if not rlBoss then return fresh end
+    local keep = {}
+    for _, c in ipairs(fresh) do
+        if not (bossDef(c) == rlBoss.def and rlBossDouble(c, rlBoss.def)) then keep[#keep + 1] = c end
+    end
+    return keep
+end
+-- (sp-coop-fixes) a live body taken out of play as BOSS LEFT OVER does it: moved out, hidden, no collision and marked
+-- retired, so the wave counts and the arena check skip it. rlRetireBody refuses a live body during a run.
+-- Gives true when the move out worked. rlEnemyMoveBlocked lets both park tags move a boss body.
+function rlParkBody(c, tag)
+    local moved = rlMoveActor(c, { X = 0, Y = 0, Z = 0 }, 0.0, tag) == true
+    pcall(function() c:SetActorHiddenInGame(true) end)
+    pcall(function() c:SetActorEnableCollision(false) end)
+    pcall(function() c.CapsuleComponent:SetCollisionEnabled(0) end)
+    local a = try(function() return c:GetAddress() end)
+    if a then rlRetired[a] = true end
+    return moved
+end
+-- (sp-coop-fixes) the bound on a boss wait behind a live arena holder (the boss watchdog and the re-pick): the boss never
+-- comes next to a live enemy, so the wait must end. Fighting: IsBattle() is true. Standing still does not change that.
+-- A holder that fights is never moved or parked and its hold clock starts again. RL_HOLD_BRING_S after the hold began an
+-- out-of-battle holder is brought next to Eve and pushed at her. RL_HOLD_PARK_S after it began it is parked (rlParkBody).
+-- st keeps the holder's address, the start of its hold and whether it was brought. Gives true while the holder holds.
+RL_HOLD_BRING_S, RL_HOLD_PARK_S = 45, 90
+function rlHolderBound(h, st, B)
+    local a = try(function() return h:GetAddress() end)
+    if st.addr ~= a then st.addr, st.at, st.brought = a, os.clock(), false end
+    if try(function() return h:IsBattle() end) == true then st.at = os.clock(); return true end
+    local held = os.clock() - st.at
+    local name = B and B.name or "boss"
+    if held >= RL_HOLD_PARK_S then
+        local note = rlHolderNote(h)
+        local moved = rlParkBody(h, "boss holder")
+        log(string.format("BOSS HOLDER: %s held the arena %.0f s without fighting, no %s -> parked (hidden, no collision, %s)",
+            note, held, name, moved and "moved out" or "the move failed"))
+        st.addr = nil
+        return false
+    end
+    if held >= RL_HOLD_BRING_S and not st.brought then
+        local p = getPawn and getPawn()
+        local e = p and try(function() return p:K2_GetActorLocation() end)
+        local l = try(function() return h:K2_GetActorLocation() end)
+        if e and l then
+            local d = math.max(1, math.sqrt((l.X - e.X) ^ 2 + (l.Y - e.Y) ^ 2))
+            local to = { X = e.X + (l.X - e.X) / d * 400, Y = e.Y + (l.Y - e.Y) / d * 400, Z = e.Z + 50 }
+            -- a tag of its own: rlWarpToEve's battle refusal stays on (a body that went into battle since is not moved)
+            st.brought = rlWarpToEve(h, to, math.deg(math.atan(e.Y - to.Y, e.X - to.X)), "boss holder bring") == true
+            if st.brought then
+                if rlAggro then pcall(rlAggro, h) end
+                log(string.format("BOSS HOLDER: %s held the arena %.0f s without fighting, no %s -> brought next to Eve",
+                    rlHolderNote(h), held, name))
+            end
+        end
+    end
+    return true
+end
+function rlHolderNote(c)
+    return string.format("%s is=%s bat=%s hidden=%s pool flag=%s", (className(c) or "?"):gsub("_Blue[Pp]rint_C$", ""),
+        tostring(try(function() return c.InteractionState end)), tostring(try(function() return c:IsBattle() end)),
+        tostring(try(function() return c.bHidden end)), tostring(try(function() return c.bCharacterHiddenInGame end)))
+end
 
 local function isMob(c)
     local n = className(c)
@@ -2052,7 +2264,7 @@ local function isMob(c)
     -- read as parked spares, never counted and the run sat on wave 8 for 12 min). State 3 + visible + in battle + in the
     -- arena is a live enemy, not a spare.
     if state == 3 then
-        if try(function() return c.bHidden end) == true then return false end
+        if try(function() return c.bHidden end) == true and not rlHideHas(c) then return false end   -- (sp-coop-fixes) not the spawn hide's
         if try(function() return c:IsBattle() end) ~= true then return false end
         local l = try(function() return c:K2_GetActorLocation() end)
         return l ~= nil and dist3d(l, ARENA) <= ARENA_RADIUS_M
@@ -2172,6 +2384,12 @@ local function runZoneEvent(zeType, alias)
     end
     local ok, err = pcall(zone_event, zeType, alias)
     if not ok then log("zone event " .. alias .. " failed: " .. tostring(err)) end
+    -- (sp-coop-fixes) a spawn row or a wave or boss phase asks the game for enemies: host.lua lists SBCharacter,
+    -- AIController and LevelSequenceActor every Host.POLL_S, not every Host.IDLE_POLL_S, for Host.SPAWN_WINDOW_S from
+    -- here. SP's other spawns are hazards' barrels, cameras and a post-process volume. The game's own phase chain sends
+    -- waves 2 and on with no ask: host.lua lists SBCharacter and AIController every Host.POLL_S from the first counted
+    -- wave of a map (rlWaveCountedAt, rlWaveLoad) for them.
+    if ok and (zeType == 0 or zeType == 22 or zeType == rlPhaseType) then rlSpawnAskedAt, rlSpawnAskedLoad = os.clock(), rlLoadCount end
     return ok
 end
 rlRunZoneEvent = runZoneEvent
@@ -2207,6 +2425,7 @@ bossWaveNow = function() return wave end
 bossBodies = {}
 local function resetRun(reason)
     if next(seen) ~= nil or wave > 0 then log("run reset (" .. reason .. ")") end
+    if rlHideClear then rlHideClear("run reset", true) end   -- (sp-coop-fixes) spawn hide
     seen, wave, kills, aliveCount = {}, 0, 0, 0
     bossBodies = {}
     rlBossWaveAt = nil   -- (lua470)
@@ -2512,6 +2731,208 @@ end
 -- tiers
 -------------------------------------------------------------------------------
 local dumpedClass, dumpedFuncs = {}, false
+-- (SBO) the tier colour on the material slots (rlTintNew), called by applyTier and resetLook below. It copies
+-- closet/colour.lua's dynamic instance code: CreateDynamicMaterialInstance with the slot's own material and
+-- FName('None'), each value read once before its first write, SetMaterial with the material from before.
+-- The tint used to write every material slot of the mesh: 'Base Color Tint' at the colour x 1.8 for the classes with a
+-- body tint, 'EmissiveColor' with 'EmissivePower' 4 for the others. Players saw text-like marks light up on the skin.
+-- Now the tint writes one parameter on the slots that carry it, with each channel at 1.0 at most:
+--   a class with a body tint (hasBaseTint above): 'Base Color Tint' on each slot whose value is not (0,0,0,1) (the
+--     answer for a parameter the material lacks), blended RL_TINT.MIX of the way from its value toward the colour;
+--   any other class: 'EmissiveColor' on each slot whose glow is on (not black), the colour times that glow's
+--     brightness (its largest channel, 1.0 at most). 'EmissivePower' is never written.
+-- Which slots carry the parameter is learnt on the first body of a class. One 'TINT MAT' line per slot then gives the
+-- slot index, its slot name, its material, the value read and whether it is coloured. The other slots of that class
+-- get their own material back at once and are never touched again.
+-- Each slot's material is saved before the first write. reset() writes the values from before back and puts each
+-- saved material back, so a pooled body comes back plain.
+-- Test switches (words in SP's tintflags.txt, or debugflags.txt outside SBO), each logged once:
+--   tintoff       no colour at all.
+--   tintold       the old writes on every slot (x 1.8 body tint, glow colour, glow power 4).
+--   tintnoboost   the old writes with 'Base Color Tint' at the colour (no x 1.8).
+--   tintnoglow    the old writes with no 'EmissivePower'.
+--   tintbaseonly  the old writes, 'Base Color Tint' only.
+--   tintglowonly  the old writes, 'EmissiveColor' (and 'EmissivePower' unless tintnoglow) only.
+-- The game's parts, read in Ghidra (SB-Win64-Shipping.exe, build 26123051) on 8 Dec 2026:
+--   UPrimitiveComponent.CreateDynamicMaterialInstance(ElementIndex, SourceMaterial, OptionalName): native entry
+--     0x14662ae80 (name 0x146527a58, exec 0x1448f4660): an instance already on the slot is given back, else a new one
+--     of the slot's material is made and set on the slot (closet/colour.lua's reading of body FUN_1440e9330).
+--   UPrimitiveComponent.GetMaterial(int32): native entry 0x14662af60 (exec 0x1448f4d90). GetNumMaterials: native entry
+--     0x14662af80 (name 0x146623138, exec 0x1448ee1a0). SetMaterial(int32, Material): native entry 0x14662b380 (exec
+--     0x1448f4c20).
+--   UMeshComponent.GetMaterialSlotNames() -> TArray<FName>: native entry 0x1465e6c90 (name 0x1465e21d0), exec
+--     0x1448894d0 (no argument, the array from virtual +0x8d0).
+--   UMeshComponent.SetScalarParameterValueOnMaterials / SetVectorParameterValueOnMaterials: native entries 0x1465e6cc0
+--     (name 0x1465e2200) and 0x1465e6cd0 (name 0x1465e2228): every slot becomes an instance, then the value
+--     (fight/tiers/paint.lua's reading).
+--   UMaterialInstanceDynamic.K2_GetVectorParameterValue(FName) -> FLinearColor: native entry 0x1465e0f80 (name
+--     0x1465dd478, exec 0x144883460): its own value, else its parent's, else (0,0,0,1).
+--   UMaterialInstanceDynamic.SetVectorParameterValue(FName, FLinearColor): native entry 0x1465e0ff0 (name 0x146578140,
+--     exec 0x144883770).
+-- The parameter names and the classes with a body tint are SP's, from the game's material data (hasBaseTint above).
+RL_TINT = {
+    MIX = 0.85,     -- share of the way from a slot's own body tint toward the tier colour
+    BASE = "Base Color Tint", GLOW = "EmissiveColor", POWER = "EmissivePower",
+    OLD_POWER = 4.0, OLD_BOOST = 1.8,
+    SWITCHES = { "tintoff", "tintold", "tintnoboost", "tintnoglow", "tintbaseonly", "tintglowonly" },
+}
+-- o: {U (core.unreal: valid, address, each, text), FName, log, flags() -> the switch table or nil, base_classes
+-- (class name -> true)}.
+function rlTintNew(o)
+    local Tint, U = RL_TINT, o.U
+    local self = {}
+    local records = {}  -- by actor address: {mesh, mesh_at, slots = {[index] = {original, mid, was = {name = value}}}}
+    local plans = {}    -- by class: {{index, param}} the slots coloured
+    local told = false
+    local function clamp(v) return math.max(0, math.min(1, v)) end
+    local function words(c) return string.format("%.2f,%.2f,%.2f", c.R or 0, c.G or 0, c.B or 0) end
+    local function flags()
+        local f = o.flags and o.flags() or {}
+        if not told then
+            told = true
+            for _, w in ipairs(Tint.SWITCHES) do if f[w] then o.log("TINT switch " .. w .. " is on") end end
+        end
+        return f
+    end
+    local function record(c)
+        local mesh = assert(U.valid(c.Mesh), "no mesh")
+        local a, meshAt = U.address(c), U.address(mesh)
+        local r = records[a]
+        -- another mesh (streaming made it again): its own materials are the ones to give back
+        if not r or r.mesh_at ~= meshAt then r = { mesh_at = meshAt, slots = {} }; records[a] = r end
+        r.mesh = mesh
+        return r
+    end
+    local function save(r, i)
+        local s = r.slots[i]
+        if s then return s end
+        local original = U.valid(r.mesh:GetMaterial(i))
+        if not original then return nil end
+        s = { original = original, was = {} }
+        r.slots[i] = s
+        return s
+    end
+    -- the slot still holds the instance this record made. A body at a reused address has its own materials. The
+    -- saved instance may be freed, so nothing saved is written unless the live slot is that same object
+    local function live(r, i, s)
+        local m = U.valid(r.mesh:GetMaterial(i))
+        return m ~= nil and U.address(m) == U.address(s.mid)
+    end
+    local function instance(r, i)
+        local s = r.slots[i]
+        if s and s.mid and not live(r, i, s) then r.slots[i] = nil end
+        s = save(r, i)
+        if s and not s.mid then s.mid = U.valid(r.mesh:CreateDynamicMaterialInstance(i, s.original, o.FName("None"))) end
+        return s and s.mid and s
+    end
+    local function read(s, name)
+        local v = s.was[name]
+        if v == nil then
+            local x = s.mid:K2_GetVectorParameterValue(o.FName(name))
+            v = { R = x.R, G = x.G, B = x.B, A = x.A }
+            s.was[name] = v
+        end
+        return v
+    end
+    local function value(param, was, col)
+        if param == Tint.BASE then
+            return { R = clamp(was.R + (col[1] - was.R) * Tint.MIX), G = clamp(was.G + (col[2] - was.G) * Tint.MIX),
+                B = clamp(was.B + (col[3] - was.B) * Tint.MIX), A = was.A }
+        end
+        local k = math.min(1, math.max(was.R, was.G, was.B))
+        return { R = clamp(col[1] * k), G = clamp(col[2] * k), B = clamp(col[3] * k), A = was.A }
+    end
+    local function carries(param, v)
+        if param == Tint.BASE then return not (v.R == 0 and v.G == 0 and v.B == 0 and v.A == 1) end
+        return math.max(v.R, v.G, v.B) > 0
+    end
+    -- the first body of a class: every slot read, one TINT MAT line each, the slots that do not carry the parameter
+    -- given their material back
+    local function learn(r, cls, param)
+        local names = {}
+        pcall(function() U.each(r.mesh:GetMaterialSlotNames(), function(i, n) names[i - 1] = U.text(n) end) end)
+        local plan = {}
+        local n = r.mesh:GetNumMaterials()
+        for i = 0, n - 1 do
+            local ok, line = pcall(function()
+                local s = instance(r, i)
+                if not s then return string.format("TINT MAT %s [%d/%d] slot=%s no material", cls, i, n, names[i] or "?") end
+                local v = read(s, param)
+                local on = carries(param, v)
+                if on then
+                    plan[#plan + 1] = { index = i, param = param }
+                else
+                    r.mesh:SetMaterial(i, s.original)
+                    r.slots[i] = nil
+                end
+                return string.format("TINT MAT %s [%d/%d] slot=%s mat=%s %s=%s %s", cls, i, n, names[i] or "?",
+                    tostring(U.text(s.original:GetFName())), param, words(v), on and "coloured" or "left alone")
+            end)
+            o.log(ok and line or string.format("TINT MAT %s [%d/%d] not read: %s", cls, i, n, tostring(line)))
+        end
+        plans[cls] = plan
+        return plan
+    end
+    local function old(r, cls, col, f)
+        for i = 0, r.mesh:GetNumMaterials() - 1 do save(r, i) end
+        local v = { X = col[1], Y = col[2], Z = col[3] }
+        local mesh = r.mesh
+        if o.base_classes[cls] then
+            if not f.tintglowonly then
+                local b = f.tintnoboost and 1 or Tint.OLD_BOOST
+                mesh:SetVectorParameterValueOnMaterials(o.FName(Tint.BASE), { X = v.X * b, Y = v.Y * b, Z = v.Z * b })
+            end
+            if not f.tintbaseonly then mesh:SetVectorParameterValueOnMaterials(o.FName(Tint.GLOW), v) end
+        elseif not f.tintbaseonly then
+            mesh:SetVectorParameterValueOnMaterials(o.FName(Tint.GLOW), v)
+            if not f.tintnoglow then mesh:SetScalarParameterValueOnMaterials(o.FName(Tint.POWER), Tint.OLD_POWER) end
+        end
+        -- the instances the every-slot writes put on, so reset() checks them like the ones made here
+        for i, s in pairs(r.slots) do
+            local m = U.valid(mesh:GetMaterial(i))
+            if m and U.address(m) ~= U.address(s.original) then s.mid = m end
+        end
+    end
+    -- c: the enemy; cls: its class name; col: {r, g, b} in 0..1. Raises on an engine error (the caller's safe logs it).
+    function self.apply(c, cls, col)
+        local f = flags()
+        if f.tintoff then return end
+        local r = record(c)
+        if f.tintold or f.tintnoboost or f.tintnoglow or f.tintbaseonly or f.tintglowonly then return old(r, cls, col, f) end
+        local param = o.base_classes[cls] and Tint.BASE or Tint.GLOW
+        local plan = plans[cls] or learn(r, cls, param)
+        for _, p in ipairs(plan) do
+            local s = instance(r, p.index)
+            if s then s.mid:SetVectorParameterValue(o.FName(p.param), value(p.param, read(s, p.param), col)) end
+        end
+    end
+    -- the values from before and each saved material back; the record forgotten
+    function self.reset(c)
+        local a = U.address(c)
+        local r = records[a]
+        if not r then return end
+        records[a] = nil
+        -- the body's mesh now, never the saved one: another mesh means another body (or a new mesh), nothing to give back
+        local mesh = U.valid(c.Mesh)
+        if not mesh or U.address(mesh) ~= r.mesh_at then return end
+        r.mesh = mesh
+        for i, s in pairs(r.slots) do
+            if s.mid and live(r, i, s) then
+                for name, v in pairs(s.was) do pcall(function() s.mid:SetVectorParameterValue(o.FName(name), v) end) end
+                pcall(function() mesh:SetMaterial(i, s.original) end)
+            end
+        end
+    end
+    -- a new run or map: every body is gone, so every record goes
+    function self.clear() records = {} end
+    return self
+end
+do
+    local okU, U = pcall(require, "core.unreal")
+    rlTint = okU and rlTintNew({ U = U, FName = FName, log = log, base_classes = hasBaseTint,
+        flags = function() return RL_FLAGS end }) or nil
+    if not okU then log("TINT off: core.unreal not loaded: " .. tostring(U)) end
+end
 
 local function dumpOnce(c)
     -- one-time diagnostics: material parameter names per enemy type, effect/buff functions on SBCharacter
@@ -2594,19 +3015,11 @@ local function applyTier(c, t, maxScale, maxSpeed)
         end)
     end
     safe("tier tint", function()
-        -- (lua256) no dynamic material is created by the script: SetVector/ScalarParameterValueOnMaterials makes the
-        -- engine turn each slot into a MID once per mesh and re-uses it on later calls (recycled bodies included)
+        -- (SBO) rlTintNew above: 'Base Color Tint' (or the glow colour) on the slots that carry it, channels at 1.0 at
+        -- most, no glow power; the old every-slot writes (x 1.8 body tint, glow power 4) lit text-like marks on the skin
         if not (c and c:IsValid()) then return end
         rlCrumb("tint " .. className(c))
-        local col = { X = T.color[1], Y = T.color[2], Z = T.color[3] }
-        if hasBaseTint[className(c)] then
-            local b = BASE_TINT_BOOST
-            c.Mesh:SetVectorParameterValueOnMaterials(FName(BASE_TINT), { X = col.X * b, Y = col.Y * b, Z = col.Z * b })
-            c.Mesh:SetVectorParameterValueOnMaterials(FName(GLOW_COLOR), col)       -- glow recoloured, brightness untouched
-        else
-            c.Mesh:SetVectorParameterValueOnMaterials(FName(GLOW_COLOR), col)       -- no body tint: colour the glow
-            c.Mesh:SetScalarParameterValueOnMaterials(FName(GLOW_PARAM), GLOW_POWER)
-        end
+        if rlTint then rlTint.apply(c, className(c), T.color) end
     end)
 end
 
@@ -2617,6 +3030,8 @@ local function resetLook(c)
     safe("reset speed", function() rlResetMobSpeed(c) end)
     rlCrumb("look reset size")
     safe("reset size", function() c:SetActorScale3D({ X = 1.0, Y = 1.0, Z = 1.0 }) end)
+    rlCrumb("look reset tint")
+    safe("reset tint", function() if rlTint then rlTint.reset(c) end end)   -- (SBO) a pooled body comes back plain
 end
 
 -- (v18.8) enemy roster: the first time a tier shows up in a run it is added to the top-right trait panel
@@ -2631,7 +3046,7 @@ function rlSawTier(t)
     if ann and ann.setRoster then ann.setRoster(list) end
     log("roster: first " .. TIERS[t].plural .. " of the run")
 end
-local lastTier = {}      -- tint can't be undone, so a recycled tinted body keeps (at least) its old tier
+local lastTier = {}      -- a recycled tinted body keeps (at least) its old tier; (SBO) resetLook now puts its materials back first
 local function promoteWave(mobs, w)
     -- wave 1 (starter) is plain; from wave 2 a guaranteed share of each wave is promoted, growing to 90%
     local n = #mobs
@@ -2737,16 +3152,39 @@ function rlZombieSwap(why)
     local loc = { X = e.X + math.cos(ang) * 650, Y = e.Y + math.sin(ang) * 650, Z = e.Z }
     TA.pending[#TA.pending + 1] = { loc = loc, untilT = os.clock() + 8, need = 1, place = 1 }
     rlSplitQuietUntil = os.clock() + 4
-    if hz and hz.warpFx then pcall(hz.warpFx, loc) end
-    local ok = runZoneEvent(0, r)
+    local ok = runZoneEvent(0, r)   -- (sp-coop-fixes) its shimmer goes off when rlTierSplitChild places the body
     log(string.format("ZOMBIE SWAP w%d: %s -> fresh enemy %s (%s) next to Eve | wave %d of %d, run %d", w, tostring(why), r, tostring(ok), rlSwapN, RL_SWAP_MAX or 3, rlSwapRun))
     return ok
 end
 -- (lua375) WAVE FLOOR: tops a thin wave up with fresh enemies (same spawn path as the zombie swap), around the arena
--- (online) EXTRAS: n-1 extra enemies per normal wave of an online run of n players (none on waves 10 and 20)
-function rlExtraCount(w, n)
+-- (online) EXTRAS: each player past the first adds half the wave's size, rounded up (none on waves 10 and 20). size is
+-- the wave's counted enemies before extras. A 3-enemy wave: 5 with 2 players, 7 with 3, 9 with 4.
+function rlExtraCount(w, n, size)
     if w == 10 or w == 20 then return 0 end
-    return math.max(0, (n or 1) - 1)
+    return math.max(0, (n or 1) - 1) * math.ceil((size or 0) / 2)
+end
+-- (sp-coop-fixes) wave 1 is the arena's starter and RL_WAVE1_SIZE - 1 seeded adds. RL_ARENA_MAX: a performance safety
+-- net only. SP's largest roster wave is 7 enemies (tier 6, data 1025s), the wave floor tops up to 4: 4 players bring 7 + 12 =
+-- 19. The cap cuts the extras rule only on a counted size of 9 or more.
+RL_WAVE1_SIZE, RL_ARENA_MAX, RL_EXTRAS_WAIT_TRIES = 3, 20, 10
+-- the size the extras are computed on: wave 1 is RL_WAVE1_SIZE in both games. Later waves: the host's own count; a linked
+-- guest takes the host's number for that wave from his line (partner.xw / xs), nil while it has not come. own: the guest
+-- waited RL_EXTRAS_WAIT_TRIES times, she uses her own count. rlWaveCarryN: wave 1's survivors that joined wave 2.
+function rlWaveSize(w, own)
+    if w == 1 then return RL_WAVE1_SIZE, "fixed" end
+    local c = rlCoop
+    if not own and c and c.role and c.role() == "guest" and c.linked and c.linked() then
+        local p = c.partner
+        if p and p.xw == w and p.xs then return p.xs, "host" end
+        return nil
+    end
+    return math.max(0, #(rlWaveBodies or {}) - (rlWaveCarryN or 0)), own and "own (no host size)" or "own"
+end
+-- (sp-coop-fixes) the starter's death starts the game's wave 2: wave 1's live bodies fight on in wave 2 (no carryover
+-- removal). Called at a wave's count, before the wave set is replaced.
+function rlWaveCarry(w)
+    if w ~= 2 then return {} end
+    return rlAliveWaveBodies()
 end
 -- (online) a pick both games make alike: LCG (glibc constants) seeded from the run id, the wave and the index
 function rlSeededPick(run, w, i)
@@ -2766,20 +3204,36 @@ function rlOnlinePlayers()
     local n = role == "host" and c.players and c.players() or role == "guest" and c.partner and c.partner.players
     return math.max(1, math.min(4, tonumber(n) or 1))
 end
--- (online) the extras: once a wave, after the wave floor, same spawn path, seeded so both games place them alike
+-- (online) the extras: once a wave, after the wave floor, same spawn path, seeded so both games place them alike. Wave 1
+-- also gets its adds (RL_WAVE1_SIZE - 1) in the same seeded call, so the picks never repeat. Gives the bodies sent, or nil
+-- while a linked guest waits for the host's size of wave w.
 rlExtraWave = -1
-function rlWaveExtras(w)
+function rlWaveExtras(w, own)
     -- a new run (new run id or, with no link and run 0, a new run map load) may extend the same wave again
     local key = string.format("%d:%d:%d", rlLoopStartGen or 0, (rlCoop and rlCoop.run) or 0, w)
     if rlExtraWave == key then return 0 end
+    local size, from = rlWaveSize(w, own)
+    if not size then return nil end
     local n = rlOnlinePlayers()
     -- sbo sp players <n>: SBO's head carries its fake count while no one is linked (a test aid; extras only, no down
     -- rule)
     if n == 1 and rlSboRun and rlCoop and rlCoop.status and not (rlCoop.linked and rlCoop.linked()) then n = math.max(1, math.min(4, tonumber(rlCoop.status.members) or 1)) end
-    local k = rlExtraCount(w, n)
-    if k <= 0 then return 0 end
+    local adds = (w == 1) and (RL_WAVE1_SIZE - 1) or 0
+    local k = rlExtraCount(w, n, size)
+    -- The cap reads only the numbers both games share (the size and the extras). Wave 1's bodies carried into wave 2 are
+    -- each game's own count: counted here, they would cut the extras rule and give host and guest different extras.
+    if size + k > RL_ARENA_MAX then
+        local m = math.max(0, RL_ARENA_MAX - size)
+        log(string.format("WAVE EXTRAS wave %d: %d extras capped to %d (wave size %d, at most %d bodies)", w, k, m, size, RL_ARENA_MAX))
+        k = m
+    end
     rlExtraWave = key
-    return rlWaveTopUp(w, k, true)
+    if rlCoop and rlCoop.role and rlCoop.role() == "host" then rlCoop.xs = string.format("%d:%d", w, size) end   -- the guest's size
+    if adds + k <= 0 then return 0 end
+    local sent = rlWaveTopUp(w, adds + k, true)
+    if adds > 0 then log(string.format("WAVE 1 ADDS: %d of %d enemies added to the arena's starter", math.min(sent, adds), adds)) end
+    if k > 0 then log(string.format("WAVE EXTRAS wave %d: %d extra enemies for %d players (wave size %d, %s)", w, math.max(0, sent - adds), n, size, from)) end
+    return sent
 end
 function rlWaveTopUp(w, n, seeded)
     if not seeded and RL_FLAGS and RL_FLAGS.nofloor then return 0 end   -- (online) nofloor (on by default since lua391) stops the floor only, not the extras
@@ -2806,11 +3260,18 @@ function rlWaveTopUp(w, n, seeded)
         local cx, cy = (e and e.X) or base.X, (e and e.Y) or base.Y
         local loc = { X = cx + math.cos(ang) * d, Y = cy + math.sin(ang) * d, Z = z }
         TA.pending[#TA.pending + 1] = { loc = loc, untilT = os.clock() + 8, need = 1, place = 1 }
-        if hz and hz.warpFx and i <= 3 then pcall(hz.warpFx, loc) end
+        -- (sp-coop-fixes) the shimmer goes off when rlTierSplitChild places the body, not at the request
         if runZoneEvent(0, r) then sent = sent + 1 end
     end
     rlSplitQuietUntil = os.clock() + 4
     return sent
+end
+-- (sp-coop-fixes) a split child, a wave 1 add or an extra is asked for and not placed yet: true while a job still has a
+-- body to place before its deadline. rlSplitPending reads need only, which the batch reserve clears before placement.
+function rlSplitIncoming(now)
+    now = now or os.clock()
+    for _, j in ipairs(TA.pending) do if (j.place or j.need) > 0 and j.untilT > now then return true end end
+    return false
 end
 -- a split child arrived (handleBatch): move it to the Splitter's corpse, make it a Swarmer, add it to this wave
 function rlSplitPending(reserve)
@@ -2823,7 +3284,10 @@ function rlSplitPending(reserve)
 end
 function rlTierSplitChild(c)
     local a = c:GetAddress()
-    if TA.childSeen[a] and os.clock() - TA.childSeen[a] < 20 then return end
+    if TA.childSeen[a] and os.clock() - TA.childSeen[a] < 20 then
+        if rlHideHas(c) then rlHideReveal(c, "split child seen") end   -- (sp-coop-fixes) not placed: shown now, not after the 3 s timeout
+        return
+    end
     TA.childSeen[a] = os.clock()
     local job
     for _, j in ipairs(TA.pending) do if (j.place or j.need) > 0 and j.untilT > os.clock() then job = j; break end end
@@ -2831,7 +3295,24 @@ function rlTierSplitChild(c)
         job.place = (job.place or job.need) - 1          -- (lua373) placement has its own count; the batch's reserve only uses need
         if job.need > job.place then job.need = job.need - 1 end
         local ang = math.random() * 6.283
-        safe("split move", function() c:K2_TeleportTo({ X = job.loc.X + math.cos(ang) * 150, Y = job.loc.Y + math.sin(ang) * 150, Z = job.loc.Z + 40 }, { Pitch = 0.0, Yaw = 0.0, Roll = 0.0 }) end)
+        local dest = { X = job.loc.X + math.cos(ang) * 150, Y = job.loc.Y + math.sin(ang) * 150, Z = job.loc.Z + 40 }
+        -- (sp-coop-fixes) spawn hide: hidden while it moves, the shimmer goes off at the spot it is placed on (it went off
+        -- at the request, about 1 s before the body came) and the body shows inside it, staggered after the last reveal
+        rlHideHold(c, "split child")
+        safe("split move", function() c:K2_TeleportTo(dest, { Pitch = 0.0, Yaw = 0.0, Roll = 0.0 }) end)
+        local fx = false
+        -- at most 3 shimmers a request (as before at the request); bench words noarrivalfx and nowarpfx turn them off
+        if hz and hz.warpFx and (job.fx or 0) < 3 and not (RL_BENCH and RL_BENCH.noarrivalfx) and not (RL_FLAGS and RL_FLAGS.nowarpfx) then
+            job.fx = (job.fx or 0) + 1
+            local okf, r = pcall(hz.warpFx, dest); fx = okf and r == true
+        end
+        local due = rlHideSlot((fx and RL_WARP_REVEAL_MS or 60) / 1000)
+        rlHidePlaced(c, due)
+        local load = rlLoadCount
+        ExecuteWithDelay(math.max(1, math.floor(due * 1000 + 0.5)), function() ExecuteInGameThread(function()
+            if load == rlLoadCount then rlHideReveal(c, "split child") end
+        end) end)
+    elseif rlHideHas(c) then rlHideReveal(c, "no pending split")
     end
     resetLook(c)
     lastTier[a] = 1; applyTier(c, 1); rlSawTier(1)
@@ -3154,6 +3635,164 @@ function rlWarpToEve(c, to, yaw, tag)
         pcall(function() c:SetActorHiddenInGame(false) end)
     end) end)
     return true
+end
+-- (sp-coop-fixes) SPAWN HIDE: an enemy is hidden from the moment SP first sees it until it is placed at its gate or ring
+-- point, then shown inside the arrival puff. Seen first: the SBCharacter notice (a new body) and the AIController notice
+-- (a pooled body handed out again gets a new controller, not a new body). Only an enemy standing on the spawn point
+-- during a run: never Eve, a boss (bossDef: its own entrance), a pooled body or a body already counted in a wave. The
+-- game's visibility refresh FUN_142043c90 (Ghidra 26123051) recomputes AActor::bHidden (+0x58 bit 0x20) from the pool
+-- flag +0x3040 and other fields and overwrites SetActorHiddenInGame; it has 12 call sites. So rlHideTick hides each
+-- registered body again every frame until rlHideReveal. Safety: a body not placed TIMEOUT_S after it was registered (or
+-- after its reveal was due) is shown where it stands and logged. The wave-1 starter is held hidden while no wave is
+-- counted (HOLD_S at most), except for a guest held by a running Coop run (rlJoinHeld). The registry is emptied at a map load, a run reset, the run's end and sbo off.
+RL_HIDE = { reg = {}, n = 0, TIMEOUT_S = 3.0, HOLD_S = 120.0, STEP_S = 0.2, nextAt = 0, VIEW_COS = 0.57 }
+function rlHideApply(c, h) c:SetActorHiddenInGame(h) end
+function rlHideAddr(c) return c:GetAddress() end
+function rlHideIsValid(c) return c:IsValid() end
+function rlHideHas(c)
+    local ok, a = pcall(rlHideAddr, c)
+    return ok and a ~= nil and RL_HIDE.reg[a] ~= nil
+end
+-- register and hide c (true), or nothing (false: no address)
+function rlHideHold(c, why)
+    local ok, a = pcall(rlHideAddr, c)
+    if not (ok and a) then return false end
+    local H = RL_HIDE
+    if not H.reg[a] then
+        -- a guest who joined a running Coop run (rlJoinHeld) keeps wave 0 until the host's next wave: no starter hold
+        H.reg[a] = { c = c, t = os.clock(), why = why,
+            hold = wave == 0 and not (rlRaidLive and rlRaidLive()) and not (rlJoinHeld and rlJoinHeld()) }
+        H.n = H.n + 1
+    end
+    pcall(rlHideApply, c, true)
+    return true
+end
+-- first sight of a body (the SBCharacter and AIController notices): hidden when it is an enemy arrival on the spawn point
+function rlHideOnSight(c, why)
+    if not (rlRunActive and not rlRunOver) or (rlRaidLive and rlRaidLive()) or (RL_BENCH and RL_BENCH.nogates) then return false end
+    if not valid(c) then return false end
+    if rlHideHas(c) then return true end
+    local ok, a = pcall(rlHideAddr, c)
+    if not (ok and a) or rlBossActor == c then return false end
+    if not isEnemyClass(className(c) or "") or bossDef(c) then return false end
+    if rlHid(c) == true or (rlIsDeadNow and rlIsDeadNow(c)) then return false end   -- in the game's pool: the game shows it
+    if rlRecountable and not rlRecountable(a, nil, wave == 0) then return false end   -- counted, not pooled since: a live enemy
+    if not onSpawnPoint(c) then return false end
+    return rlHideHold(c, why)
+end
+-- the AIController notice: its pawn, when it has one
+function rlHideController(ctl)
+    local p = ctl.Pawn
+    if p ~= nil and p:IsValid() then return rlHideOnSight(p, "new controller") end
+    return false
+end
+-- placed at its spot: the reveal is due in dueS seconds (the caller schedules it); the timeout counts from then
+function rlHidePlaced(c, dueS)
+    local ok, a = pcall(rlHideAddr, c)
+    local e = ok and a and RL_HIDE.reg[a]
+    if not e then return false end
+    e.placed, e.hold, e.t = true, false, os.clock() + (dueS or 0)
+    return true
+end
+-- out of the registry and shown, unless retired or freed meanwhile (those stay hidden)
+function rlHideReveal(c, why)
+    local ok, a = pcall(rlHideAddr, c)
+    if ok and a and RL_HIDE.reg[a] then RL_HIDE.reg[a] = nil; RL_HIDE.n = RL_HIDE.n - 1 end
+    if ok and a and ((rlGoneAddr and rlGoneAddr[a]) or (rlRetired and rlRetired[a])) then return false end
+    local okV, v = pcall(rlHideIsValid, c)
+    if not (okV and v == true) then return false end
+    pcall(rlHideApply, c, false)
+    return true
+end
+-- the delay (s) of the next staggered reveal: at least minS from now and STEP_S after the last one handed out
+function rlHideSlot(minS)
+    local now = os.clock()
+    local at = math.max(now + (minS or 0), RL_HIDE.nextAt or 0)
+    RL_HIDE.nextAt = at + RL_HIDE.STEP_S
+    return at - now
+end
+-- a held body back in the game's pool: its pool flag (bCharacterHiddenInGame) set and no live AI controller (the game
+-- hands a pooled body out again with a new controller). Read here, not through rlHid: rlHid reads every body the spawn
+-- hide holds as out of the pool. The flag alone does not do: a held body can carry it while it lives (game test 12-08).
+-- shortcut: "no controller" is SP's own reading (rlIsDeadish, the boss gate), not read in Ghidra or seen at this
+-- timeout in game. A live body with the flag and no controller yet is dropped hidden. Check each drop's log line in game.
+function rlHidePooled(c)
+    local okF, f = pcall(function() return c.bCharacterHiddenInGame end)
+    if not (okF and f == true) then return false end
+    local okC, ctl = pcall(function() return c.Controller end)
+    local okV, v = false, false
+    if okC and ctl ~= nil then okV, v = pcall(rlHideIsValid, ctl) end
+    return not (okV and v == true)
+end
+-- every frame (SP's one game-thread loop): hide again, release the starter's hold, show a body past its timeout
+function rlHideTick()
+    local H = RL_HIDE
+    if H.n <= 0 then return end
+    local now = os.clock()
+    local run = rlRunActive and not rlRunOver
+    for a, e in pairs(H.reg) do
+        local c = e.c
+        local okV, v = pcall(rlHideIsValid, c)
+        if (rlGoneAddr and rlGoneAddr[a]) or not (okV and v == true) or (rlRetired and rlRetired[a]) then
+            H.reg[a] = nil; H.n = H.n - 1
+        elseif not run then
+            rlHideReveal(c, "run over")
+        elseif e.hold and wave > 0 then
+            e.hold, e.t = false, now
+            pcall(rlHideApply, c, true)
+        elseif now - e.t > (e.hold and H.HOLD_S or H.TIMEOUT_S) then
+            if rlHidePooled(c) then
+                H.reg[a] = nil; H.n = H.n - 1
+                log(string.format("SPAWN HIDE: %s dropped as pooled, not shown, %.1f s after %s (pool flag set, no AI controller)",
+                    className(c) or "?", now - e.t, e.why or "?"))
+            else
+                rlHideReveal(c, "timeout")
+                log(string.format("SPAWN HIDE: %s shown where it stands, %s %.1f s after %s (%s)", className(c) or "?",
+                    e.placed and "its reveal was due" or "never placed", now - e.t, e.why or "?", e.hold and "starter hold" or "timeout"))
+            end
+        else
+            pcall(rlHideApply, c, true)
+        end
+    end
+end
+-- empty the registry: show = true shows each body still there (sbo off, run reset), false at a map load (bodies freed)
+function rlHideClear(why, show)
+    local H = RL_HIDE
+    if H.n > 0 and show then
+        for _, e in pairs(H.reg) do
+            local okV, v = pcall(rlHideIsValid, e.c)
+            if okV and v == true then pcall(rlHideApply, e.c, false) end
+        end
+    end
+    if H.n > 0 then log(string.format("SPAWN HIDE: %d bodies cleared (%s)", H.n, tostring(why))) end
+    H.reg, H.n, H.nextAt = {}, 0, 0
+end
+-- the player's camera {X, Y, Z, fx, fy, fz} (APlayerCameraManager GetCameraLocation / GetCameraRotation), or nil
+function rlHideCamera()
+    local pc = rlGetPC and rlGetPC()
+    local cm = pc and pc.PlayerCameraManager
+    if not (cm and cm:IsValid()) then return nil end
+    local l, r = cm:GetCameraLocation(), cm:GetCameraRotation()
+    local p, y = math.rad(r.Pitch), math.rad(r.Yaw)
+    return { X = l.X, Y = l.Y, Z = l.Z, fx = math.cos(p) * math.cos(y), fy = math.cos(p) * math.sin(y), fz = math.sin(p) }
+end
+-- true when l is inside the camera's forward cone (about 55 degrees off its axis), false outside, nil with no camera
+function rlHideInView(cam, l)
+    if not (cam and l) then return nil end
+    local dx, dy, dz = l.X - cam.X, l.Y - cam.Y, l.Z - cam.Z
+    local d = math.sqrt(dx * dx + dy * dy + dz * dz)
+    if d < 1 then return true end
+    return (dx * cam.fx + dy * cam.fy + dz * cam.fz) / d >= RL_HIDE.VIEW_COS
+end
+-- the reveal order of a spread: indexes of spots, off-camera spots first (stable), then those in view
+function rlHideOrder(cam, spots)
+    local out = {}
+    for pass = 1, 2 do
+        for i, l in ipairs(spots) do
+            if (rlHideInView(cam, l) == true) == (pass == 2) then out[#out + 1] = i end
+        end
+    end
+    return out
 end
 -- (lua487) the WARP REFUSED throttle (per map load) and the Rusher blink counts of the current wave
 rlWarpRefusedAt, rlWarpRefusedLoad = {}, -1
@@ -3748,6 +4387,7 @@ local function spread(newMobs)
     if RL_BENCH and RL_BENCH.nogates then
         if not rlNoGatesLogged then rlNoGatesLogged = true; log("BENCH nogates: arrivals stay where the game spawned them (no hide / gate teleport / burst)") end
         rlCrumb("spread skipped (bench nogates)")
+        for _, m in ipairs(newMobs) do if rlHideHas(m) then rlHideReveal(m, "nogates") end end   -- (sp-coop-fixes) spawn hide
         return
     end
     local locs = {}
@@ -3758,7 +4398,10 @@ local function spread(newMobs)
     if #newMobs < 1 then return end
     local stacked = #newMobs == 1
     for i = 2, #locs do if dist3d(locs[i], locs[1]) < 1.5 then stacked = true end end
-    if not stacked then log("wave already spread by the game, leaving it"); return end
+    if not stacked then
+        for _, m in ipairs(newMobs) do if rlHideHas(m) then rlHideReveal(m, "spread by the game") end end   -- (sp-coop-fixes) spawn hide
+        log("wave already spread by the game, leaving it"); return
+    end
     local center = locs[1]
     -- (lua171, playtest 10-17: one spawn point made camping it too easy)
     -- the arena has one real spawn point; enemies now arrive through RL_GATES gates spaced around the arena on the
@@ -3785,6 +4428,20 @@ local function spread(newMobs)
             gates[g] = { X = ARENA.X + math.cos(ang) * r, Y = ARENA.Y + math.sin(ang) * r, Z = gz }
         end
         local start = math.random(RL_GATES)
+        -- (sp-coop-fixes) spawn hide: the gates are this game's own pick (not shared in co-op), so the first gate is one
+        -- outside the camera's view when there is one; the bodies are shown off-camera spots first, STEP_S apart at most
+        -- (all within 0.6 s, inside the gate puffs)
+        local cam = nil
+        pcall(function() cam = rlHideCamera() end)
+        if cam then
+            local offG = {}
+            for g = 1, RL_GATES do if rlHideInView(cam, gates[g]) == false then offG[#offG + 1] = g end end
+            if #offG > 0 then start = offG[math.random(#offG)] end
+        end
+        local spots, rank = {}, {}
+        for i = 1, #newMobs do spots[i] = gates[((start + i - 2) % RL_GATES) + 1] end
+        for r, i in ipairs(rlHideOrder(cam, spots)) do rank[i] = r - 1 end
+        local step = #newMobs > 1 and math.min(RL_HIDE.STEP_S, 0.6 / (#newMobs - 1)) or 0
         -- (lua183) one BIG burst + the boom on the real spawn point, small ones at each gate used (below)
         local tq = { puff = 0, tp = 0, hide = 0, timers = 0, n = 0 }          -- (lua246) where spread's time goes
         local tq0 = os.clock()
@@ -3837,9 +4494,11 @@ local function spread(newMobs)
                 -- while it moves to its gate, the gate burst goes off first and the enemy appears inside it 0.35 s later
                 local t1 = os.clock()
                 rlCrumb("spread hide+teleport " .. className(m))
-                pcall(function() m:SetActorHiddenInGame(true) end)
+                rlHideHold(m, "gate")                          -- (sp-coop-fixes) kept hidden every frame until its reveal
                 local t2 = os.clock()
                 safe("spread", function() okTp = m:K2_TeleportTo(dest, { Pitch = 0.0, Yaw = yaw, Roll = 0.0 }) and true or false end)
+                local due = 0.5 + (rank[i] or 0) * step
+                rlHidePlaced(m, due)
                 pcall(function() rlSpreadTP = rlSpreadTP or {}; rlSpreadTP[m:GetAddress()] = os.clock() end)   -- (lua277d) for LIMBO DIAG
                 local t3 = os.clock()
                 -- (lua278 P6, active test 2 C13 "no visible arrival effect"): one burst per gate that has arrivals,
@@ -3869,14 +4528,14 @@ local function spread(newMobs)
                 -- (lua236, live test: stuck after wave 18) the reveal must never be skipped: an enemy left hidden
                 -- but alive can't be seen or killed and the game waits for it for ever. Raw IsValid (the script's
                 -- valid() can miss a recycled body until the live list refreshes) and a second reveal at 1.5 s.
-                for _, ms in ipairs({ 500, 1500 }) do           -- (lua272) first reveal 0.35 -> 0.5 s (burst moved +150 ms)
+                -- (sp-coop-fixes) the first reveal is staggered (0.5 s to 1.1 s), the second stays at 1.5 s
+                for _, ms in ipairs({ math.floor(due * 1000 + 0.5), 1500 }) do           -- (lua272) first reveal 0.35 -> 0.5 s (burst moved +150 ms)
                     ExecuteWithDelay(ms, function() ExecuteInGameThread(function() safe("gate reveal", function()
                         local ma = try(function() return mm:GetAddress() end)
                         if ma and rlGoneAddr and rlGoneAddr[ma] then return end        -- (lua280 B4-a) tombstoned (freed) meanwhile: never touched again
                         if try(function() return mm:IsValid() end) ~= true then return end
                         rlCrumb("gate reveal " .. ms)
-                        if ma and rlRetired and rlRetired[ma] then return end          -- retired meanwhile: stays hidden
-                        pcall(function() mm:SetActorHiddenInGame(false) end)
+                        rlHideReveal(mm, "gate")                                       -- retired meanwhile: stays hidden
                     end) end) end)
                 end
                 -- safety: 2.5 s later, an enemy that fell through the floor or got stuck far off goes back to the spawn point
@@ -3902,13 +4561,17 @@ local function spread(newMobs)
                         end
                     end
                 end) end) end)
+            elseif rlHideHas(m) then rlHideReveal(m, "not moved")          -- (sp-coop-fixes) a boss or a body just un-retired
             end
         end
         log(string.format("spread %d enemies over %d gates (r=%.0fcm around the arena centre) | ms: big puff %.0f, gate puffs %.0f, teleports %.0f, hides %.0f, total %.0f",
             #newMobs, RL_GATES, r, tq.bigpuff * 1000, tq.puff * 1000, tq.tp * 1000, tq.hide * 1000, (os.clock() - tq0) * 1000))
         return
     end
-    if #newMobs < 2 then return end
+    if #newMobs < 2 then
+        for _, m in ipairs(newMobs) do if rlHideHas(m) then rlHideReveal(m, "ring") end end   -- (sp-coop-fixes) spawn hide
+        return
+    end
     for i, m in ipairs(newMobs) do
         -- (lua138) the game crashed twice and froze once right after moving a body that had just been brought back
         -- from retirement (it had been teleported up from under the arena the same frame). Those stay where they are.
@@ -3921,6 +4584,7 @@ local function spread(newMobs)
         end
         ::continue::
     end
+    for _, m in ipairs(newMobs) do if rlHideHas(m) then rlHideReveal(m, "ring") end end   -- (sp-coop-fixes) spawn hide
     log(string.format("spread %d enemies into a ring (r=%.0fcm)", #newMobs, RING_RADIUS))
 end
 
@@ -3937,8 +4601,10 @@ rlPickedAt = pickedAt
 -- (v18.2) bodies belong to their map: forget them all before a map change (touching a freed body = crash)
 function rlForgetBodies()
     registry, pickedAt, batch = {}, {}, {}; rlRegistry = registry; rlPickedAt = pickedAt; for k in pairs(clsCache) do clsCache[k] = nil end
+    if rlHideClear then rlHideClear("map load", false) end   -- (sp-coop-fixes) the bodies go with the map
     rlPooledAt, rlDeadSeenAt, rlLastBatchAt, rlStallBlockLogged = {}, {}, nil, {}   -- (lua280 B1-a / G1) re-countability stamps and the stall-blocker log belong to this map's bodies
     for k in pairs(lastTier) do lastTier[k] = nil end      -- (lua119) a new run: no tier carried over from a body address of the last run
+    if rlTint then rlTint.clear() end              -- (SBO) the tint records of the old bodies go with them
     rlBodyAddr = {}                                -- (lua106) the old map's bodies are gone with it
     rlGoneAddr = {}                                -- (lua267)
     seen, bossBodies = {}, {}
@@ -4103,6 +4769,7 @@ local function handleBatch()
            and className(c):find("^CH_M_NA_03") and not picked[a] and not (pickedAt[a] and os.clock() - pickedAt[a] < 20)
            and isMob(c) and onSpawnPoint(c) then          -- (lua158) only a body the game actually placed (run 10: pooled bodies 478 m away were grabbed)
             rlSplitPending(true)                                     -- this child is accounted for (no later move)
+            rlHideHold(c, "split child")                             -- (sp-coop-fixes) hidden through the 600 ms wait
             picked[a] = true; pickedAt[a] = os.clock()
             if rlRetired[a] then rlUnretireBody(c) end
             seen[a] = { actor = c, alive = true, name = className(c) }
@@ -4120,7 +4787,7 @@ local function handleBatch()
         end
         if picked[a] then return end
         local forced = rlForceAdd and rlForceAdd[a]                          -- (lua237) straggler handed in by the watchdog
-        if not forced and not rlRecountable(a, why == "recycled" and c or nil) then return end               -- (lua280 B1-b) counted before and not seen pooled / dead / un-retired since (was: picked < 20 s ago)
+        if not forced and not rlRecountable(a, why == "recycled" and c or nil, wave == 0 and not rlJoinHeld()) then return end               -- (lua280 B1-b) counted before and not seen pooled / dead / un-retired since (was: picked < 20 s ago)
         if bossBodies[a] then return end                                     -- a boss counts once (its body lingers)
         local sw = spawnWaveOf(c)
         local ok
@@ -4154,6 +4821,7 @@ local function handleBatch()
     end
     -- (lua280 B1-c2) one line per batch in release: the constructed / re-used split is what the count rules below decide on
     if #fresh > 0 then log(string.format("BATCH at wave %d: %d constructed, %d counted new, %d re-used (%.1f s after the last count)", wave, #mobs, nNew, #fresh - nNew, os.clock() - (rlWaveCountedAt or rlLastWaveAt or os.clock()))) end
+    fresh = rlDropBossDoubles(fresh)                             -- (sp-coop-fixes, match 12-07) never two bosses at once
     if #fresh == 0 then return end
     -- (lua229, waves 18-20 "hairy" on Hard) which spawn rows does each late-run batch carry?
     -- (lua282, handoff §3.1: why does every Hard body report EventSpawnId 0? the rows DO carry ids) BATCHIDS from wave 1 and once
@@ -4317,11 +4985,17 @@ local function handleBatch()
             end) end) end)
         end
         if wc < WAVES_TO_WIN and not rlJoinHeld() then   -- (online) extras for the other players, 0.5 s after the floor check; none while held
-            ExecuteWithDelay(3500, function() ExecuteInGameThread(function() safe("wave extras", function()
+            -- wave 1 (the starter alone, no sub-batches) gets its adds and extras at once. A linked guest waits up to
+            -- RL_EXTRAS_WAIT_TRIES x 0.5 s for the host's size of the wave.
+            local tries = 0
+            local function extras()
                 if wave ~= wc or not rlRunActive or rlRunOver then return end
-                local sent = rlWaveExtras(wc)
-                if sent > 0 then log(string.format("WAVE EXTRAS wave %d: %d extra enemies for %d players", wc, sent, rlOnlinePlayers())) end
-            end) end) end)
+                tries = tries + 1
+                if rlWaveExtras(wc, tries > RL_EXTRAS_WAIT_TRIES) == nil then
+                    ExecuteWithDelay(500, function() ExecuteInGameThread(function() safe("wave extras", extras) end) end)
+                end
+            end
+            ExecuteWithDelay(wc == 1 and 100 or 3500, function() ExecuteInGameThread(function() safe("wave extras", extras) end) end)
         end
     end
     -- (lua272, overnight probe) one SPROBE line per counted wave: body registry, hidden / retired / adopted / carried,
@@ -4513,9 +5187,11 @@ local function handleBatch()
         end) end)
     end
     rlProfMark("perf+loot")
+    local carried = rlWaveCarry(wave)   -- before the sweep: a carried CH_M_NA_14 of wave 1 fights on in wave 2
     if wave > 1 then safe("tentacles", function()
         local keep = {}
         for _, c in ipairs(fresh) do keep[c:GetAddress()] = true end
+        for _, c in ipairs(carried) do keep[c:GetAddress()] = true end
         rlSweepTentacles(0, "wave " .. wave .. " started", keep)
     end) end
     rlProfMark("tentacles")
@@ -4523,6 +5199,9 @@ local function handleBatch()
     aliveCount = #fresh
     rlWaveBodies = {}; rlWaveSet = {}
     for _, c in ipairs(fresh) do rlWaveBodies[#rlWaveBodies + 1] = c; rlWaveSet[c:GetAddress()] = true end
+    for _, c in ipairs(carried) do rlWaveBodies[#rlWaveBodies + 1] = c; rlWaveSet[c:GetAddress()] = true end
+    rlWaveCarryN = #carried; aliveCount = aliveCount + #carried
+    if #carried > 0 then log(string.format("WAVE %d: %d live enemies of wave 1 fight on in it", wave, #carried)) end
     if rlEBTrack then safe("enemy behaviour track", function() rlEBTrack(fresh, wave) end) end      -- (lua283)
     if rlInsistTrack and not rlATOld() then for _, c in ipairs(fresh) do pcall(rlInsistTrack, c, wave) end end   -- (lua284)
     rlProfMark("spread")
@@ -4918,6 +5597,7 @@ function rlPauseWatch()
     local gen = pauseGen
     local GSo = StaticFindObject("/Script/Engine.Default__GameplayStatics")
     local function tick()
+        if not rlRunActive and rlPauseShield then ExecuteInGameThread(function() rlPauseShieldClear("the run ended") end) end   -- never left unhurtable after the run
         if gen ~= pauseGen or not rlRunActive then return end      -- (lua70) the loop ends with the run
         ExecuteInGameThread(function()
             if gen ~= pauseGen or not rlRunActive then return end
@@ -4925,7 +5605,7 @@ function rlPauseWatch()
             local paused = p and try(function() return GSo:IsGamePaused(p) end) == true or false
             if paused ~= (rlGamePausedNow == true) then   -- (lua279) pause / unpause: fresh live list, loops hold 1.5 s after
                 if rlForceLiveRefresh then rlForceLiveRefresh() end
-                if paused then rlPausedAt = os.clock() end
+                if paused then rlPausedAt = os.clock(); rlPauseShieldOn() else rlPauseShieldOff() end
                 if not paused then
                     rlUnpausedAt = os.clock(); rlDeathWidgetStale = true
                     rlPauseSeq = (rlPauseSeq or 0) + 1   -- (lua280 B4-b) the wave watchdog restarts its empty-arena clock on its next pass
@@ -5008,7 +5688,7 @@ function rlSpawnCalibrate(lc)
             if (rlLoadCount or 0) ~= lc or rlSpawnCalibrated then return end
             for _, c in pairs(registry) do
                 if valid(c) and rlHid(c) ~= true and isEnemyClass(className(c) or "") and not bossDef(c)
-                   and try(function() return c.bHidden end) ~= true then
+                   and (try(function() return c.bHidden end) ~= true or rlHideHas(c)) then   -- (sp-coop-fixes) the spawn hide's starter
                     local l = try(function() return c:K2_GetActorLocation() end)
                     if l then
                         local ref = ARENA
@@ -5034,8 +5714,25 @@ function rlSpawnCalibrate(lc)
     end
     ExecuteWithDelay(200, tick)
 end
+-- (sp-coop-fixes) SBCHAR: how long after SP's last spawn ask each new body is seen, by its class. host.lua lists
+-- SBCharacter every Host.POLL_S only for Host.SPAWN_WINDOW_S after an ask, so a body seen later shows a source the window
+-- misses. Any age (a body the game builds with no ask of SP's comes at any time), at most RL_SBCHAR_MAX lines a Lua
+-- load. With no ask on this map the line says so. A map load's bodies are left out as in AICTRL. rlSbCharSaid is a
+-- global: main.lua is near Lua's 200 locals.
+RL_SBCHAR_MAX, rlSbCharSaid = 100, 0
 NotifyOnNewObject("/Script/SB.SBCharacter", function(obj)
     if not rlRunActive or rlRunOver then return end              -- (lua70) story play: not even a class-name read
+    -- (sp-coop-fixes) spawn hide at first sight. Inside SBO host.lua calls this from its poll on the game thread (never
+    -- the construction callback lua100 is about), so the hide is not deferred a frame.
+    pcall(rlHideOnSight, obj, "new body")
+    if not rlLoadInProgress and rlSbCharSaid < RL_SBCHAR_MAX then
+        rlSbCharSaid = rlSbCharSaid + 1
+        local okC, cn = pcall(className, obj)
+        local asked = rlSpawnAskedAt and rlSpawnAskedLoad == rlLoadCount
+        log(string.format("SBCHAR new body %s %s (wave %s)%s", okC and tostring(cn) or "?",
+            asked and string.format("%.2f s after the last spawn ask", os.clock() - rlSpawnAskedAt) or "with no spawn ask on this map",
+            tostring(wave), rlSbCharSaid == RL_SBCHAR_MAX and "; no more SBCHAR lines this Lua load" or ""))
+    end
     local lc = rlLoadCount                                       -- (lua291) built before a map load started: belongs to the old map
     ExecuteInGameThread(function() safe("new character", function() if rlLoadCount == lc then onNewCharacter(obj) end end) end)
 end)
@@ -5043,8 +5740,21 @@ end)
 -- Recycled enemies are not rebuilt. But each spawn gets a fresh AI controller (testing this theory):
 -- any new AI controller also triggers a batch check, which picks up recycled bodies on the spawn point.
 local aiSeen = 0
+-- (sp-coop-fixes) AICTRL: how long after SP's last spawn ask (rlSpawnAskedAt) each new controller is seen, to size
+-- host.lua's Host.SPAWN_WINDOW_S from logs. Only controllers within RL_AICTRL_AGE_S of an ask, at most RL_AICTRL_MAX
+-- lines a Lua load. A map load's controllers are left out: none during a load or on a map loaded after the ask
+-- (rlSpawnAskedLoad), so a reload soon after an ask does not log its map's controllers as spawn-ask ages.
+RL_AICTRL_AGE_S, RL_AICTRL_MAX = 10, 100
+local aiCtrlSaid = 0
 NotifyOnNewObject("/Script/AIModule.AIController", function(obj)
     if not rlRunActive or rlRunOver then return end              -- (lua70) story play: nothing to do
+    pcall(rlHideController, obj)                                 -- (sp-coop-fixes) a pooled body handed out again: hidden now
+    local age = rlSpawnAskedAt and not rlLoadInProgress and rlSpawnAskedLoad == rlLoadCount and os.clock() - rlSpawnAskedAt
+    if age and age < RL_AICTRL_AGE_S and aiCtrlSaid < RL_AICTRL_MAX then
+        aiCtrlSaid = aiCtrlSaid + 1
+        log(string.format("AICTRL new controller %.2f s after the last spawn ask (wave %s)%s", age, tostring(wave),
+            aiCtrlSaid == RL_AICTRL_MAX and "; no more AICTRL lines this Lua load" or ""))
+    end
     aiSeen = aiSeen + 1
     ExecuteInGameThread(function() safe("new controller", function()     -- (lua100) deferred, see above
         if not rlRunActive or rlRunOver then return end
@@ -5375,8 +6085,12 @@ function rlArenaLoadIn(lc)
         -- (lua384, D4 dropped Eve in already hurt): full HP at the start of every run (on the floor, and
         -- again just after the damage shield comes off, for a landing that hurt late)
         safe("load-in heal", function() runZoneEvent(HEAL_EVENT[1], HEAL_EVENT[2]) end)
+        local lg = rlLoadInGen
         ExecuteWithDelay(3800, function() ExecuteInGameThread(function()
-            pcall(function() local p1 = getPawn(); if valid(p1) then p1.bCanBeDamaged = true end end)
+            -- rlShieldsOff ended it already, or a newer load-in owns the shield and its end
+            if not rlLoadInShield or lg ~= rlLoadInGen then return end
+            rlLoadInShield = false
+            rlShieldEnd()
         end) end)
         ExecuteWithDelay(4300, function() ExecuteInGameThread(function()
             if (rlLoadCount or 0) == lc and rlRunActive and not rlRunOver then
@@ -5388,7 +6102,10 @@ function rlArenaLoadIn(lc)
     local function tick()
         if done then return end
         if (rlLoadCount or 0) ~= lc or not rlRunActive or rlRunOver then
-            done = true; rlLoadInActive = false; if menu and menu.loading then pcall(menu.loading, false) end; return
+            done = true; rlLoadInActive = false; if menu and menu.loading then pcall(menu.loading, false) end
+            -- (sp-coop-fixes) a load-in that stops early ends its shield too, or rlShieldEnd refuses every later end
+            if shielded and rlLoadInShield then rlLoadInShield = false; rlShieldEnd() end
+            return
         end
         ExecuteInGameThread(function() safe("arena load-in", function()
             if done or (rlLoadCount or 0) ~= lc then return end
@@ -5404,7 +6121,7 @@ function rlArenaLoadIn(lc)
             local p = getPawn()
             local l = p and try(function() return p:K2_GetActorLocation() end)
             if not l then ExecuteWithDelay(250, tick); return end
-            if not shielded then shielded = true; pcall(function() p.bCanBeDamaged = false end)
+            if not shielded then shielded = true; rlLoadInShield = true; rlLoadInGen = (rlLoadInGen or 0) + 1; pcall(function() p.bCanBeDamaged = false end)
                 if A.recon then log(string.format("RECON start: Eve placed by the stage at X=%.0f Y=%.0f Z=%.0f", l.X, l.Y, l.Z)) end end
             local S = A.start
             if not S then
@@ -5618,7 +6335,8 @@ function rlRunFailed(why, hint, ended, won)   -- (online) ended: the result's wo
     if rlDifficulty and not won and not AUTOTEST and rlStateRunEnd then rlStateRunEnd("loss", w0) end     -- (lua282)
     if ann then ann.hide() end
     if won then
-        if ann then ann.splash("PROTOCOL COMPLETE", hint, { 1.0, 0.85, 0.25 }, 4.5) end
+        -- An SBO run: SBO's results screen (ui/menu.lua's won page) says it; the splash only drew over it.
+        if ann and rlSboRun ~= true then ann.splash("PROTOCOL COMPLETE", hint, { 1.0, 0.85, 0.25 }, 4.5) end
         return
     end
     if ann then ExecuteWithDelay(900, function() ExecuteInGameThread(function() safe("fail line", function() ann.say("@fail") end) end) end) end
@@ -6209,7 +6927,8 @@ function rlStartVictoryWatch(bossActor)
                     rlSboResult("clear", WAVES_TO_WIN, rlRefilled)   -- (lua486) SBO mode: the run's result
                     if ann then
                         ann.say("@victory")
-                        ann.splash("PROTOCOL COMPLETE", rlUnlockText or (raidWon and "Raid boss defeated") or ((rlFinalChallenge and "Omega Protocol" or DIFFICULTIES[rlDifficulty or 1].name) .. " survived - " .. WAVES_TO_WIN .. " waves"), { 1.0, 0.85, 0.25 }, 4.5)
+                        -- An SBO run: SBO's results screen (ui/menu.lua's won page) says it; the splash only drew over it.
+                        if rlSboRun ~= true then ann.splash("PROTOCOL COMPLETE", rlUnlockText or (raidWon and "Raid boss defeated") or ((rlFinalChallenge and "Omega Protocol" or DIFFICULTIES[rlDifficulty or 1].name) .. " survived - " .. WAVES_TO_WIN .. " waves"), { 1.0, 0.85, 0.25 }, 4.5) end
                         rlUnlockText = nil
                     end
                     ExecuteWithDelay(RL_FINISH_DELAY_MS or 1500, function() ExecuteInGameThread(function() safe("finish challenge", function()      -- (lua181) was 5 s; (lua383) was 3.5 s
@@ -9541,7 +10260,7 @@ local function rlWaveWatch()
         end
         for a, c in pairs(rlRegistry or {}) do
             local why = valid(c) and not (rlRetired and rlRetired[a]) and not (bossBodies and bossBodies[a]) and invisWhy(c) or nil
-            local young = rlConstructedAt and rlConstructedAt[a] and os.clock() - rlConstructedAt[a] < 6   -- spawn shows reveal by themselves
+            local young = (rlConstructedAt and rlConstructedAt[a] and os.clock() - rlConstructedAt[a] < 6) or rlHideHas(c)   -- spawn shows reveal by themselves (sp-coop-fixes: so does the spawn hide)
             if why and not young
                and not bossDef(c)
                and try(function() return c.bCharacterHiddenInGame end) ~= true and not rlIsDeadNow(c)
@@ -9841,9 +10560,12 @@ local function rlWaveWatch()
                     if rlBrainAt and rlBrainAt[a] then pcall(rlLimboBrainResult, c, a, cn, now) end
                     if rlLimboSince[a] and rlLimboLogged and rlLimboLogged[a] and (rlLimboExitN or 0) < 60 then
                         rlLimboExitN = (rlLimboExitN or 0) + 1
-                        log(string.format("LIMBO DIAG exit: %s after %.1f s (%s) | is=%s bat=%s", cn ~= "" and cn or "?", now - rlLimboSince[a],
-                            (cn == "" or rlHid(c) == true) and "gone / hidden" or (rlIsDeadNow(c) and "died" or "active again"),
-                            tostring(cn ~= "" and try(function() return c.InteractionState end)), tostring(cn ~= "" and try(function() return c:IsBattle() end))))
+                        -- (sp-coop-fixes) say which flag hid it and whether it still lives and shows (AActor::bHidden +0x58 bit 0x20)
+                        log(string.format("LIMBO DIAG exit: %s after %.1f s (%s) | is=%s bat=%s alive=%s hidden=%s", cn ~= "" and cn or "?", now - rlLimboSince[a],
+                            cn == "" and "gone" or (rlHid(c) == true and ((rlRetired and rlRetired[a]) and "retired by SP" or "pool flag")
+                                or (rlIsDeadNow(c) and "died" or "active again")),
+                            tostring(cn ~= "" and try(function() return c.InteractionState end)), tostring(cn ~= "" and try(function() return c:IsBattle() end)),
+                            tostring(cn ~= "" and not rlIsDeadNow(c)), tostring(cn ~= "" and try(function() return c.bHidden end))))
                     end
                     rlLimboSince[a] = nil; if rlLimboAggroAt then rlLimboAggroAt[a] = nil end; if rlLimboLogged then rlLimboLogged[a] = nil end
                     if rlLimboBrought then rlLimboBrought[a] = nil end
@@ -11418,7 +12140,8 @@ end
 function rlEnemyMoveBlocked(c, tag)
     if not isEnemyClass(className(c) or "") then return false end
     if bossDef(c) and not AUTOTEST and tag ~= "mob size lift" and tag ~= "tier lift"
-       and tag ~= "boss phase return" and tag ~= "boss frozen" and tag ~= "boss hp hold" then return true end   -- (lua448) phase fixes may move a boss
+       and tag ~= "boss phase return" and tag ~= "boss frozen" and tag ~= "boss hp hold"
+       and tag ~= "boss double" and tag ~= "boss holder" then return true end   -- (lua448) phase fixes and rlParkBody may move a boss
     return rlIsDeadNow(c) or (not AUTOTEST and rlIsDowned(c))
 end
 function rlTachyRecoveryClock(fallback)
@@ -11628,14 +12351,18 @@ RL_STALL_RETIRE_S = 20   -- (lua423, a downed enemy was dragged to Eve on the gr
 RL_STALL_EMPTY_S, RL_STALL_BRING_S = 4, 7      -- (lua423, wave 4 took too long to start: 12 s dead time with 10 / 15)
 -- (lua487) G07 fixes 2-3: accepted holder's fight check, last-body pointer and kill, far distance, empty-arena re-check
 RL_STRAG_FOUGHT_S, RL_STRAG_POINTER_S, RL_STRAG_KILL_S, RL_STRAG_FAR_M, RL_STALL_RETRY_S = 10, 15, 60, 12, 15
+RL_STRAG_SETTLE_S = 3          -- (sp-coop-fixes) no last-body clock in a wave's first 3 s: its adds and extras arrive then
 RL_STALL_UNTAGGED_LOG_S = 15   -- (lua487) Settled 13: the 'untagged bodies hold the wave' line at most once per 15 s
 function rlStallAlive(c)
     if not valid(c) or rlHid(c) == true or rlIsDeadNow(c) then return false end
     -- (lua426, Tachy seemed to warp around invisible enemies) the game parks its pooled bodies, hidden,
     -- at the Omega stage spawn point (X -103 Y 5067, under the floor): those are not enemies. The stall guard, the Omega
     -- zone pull-in and the last-straggler teleport counted them and warped them about (empty shimmers, waves "held").
-    if try(function() return c.bCharacterHiddenInGame end) == true then return false end
-    if try(function() return c.bHidden end) == true then return false end
+    -- (sp-coop-fixes, game test 12-08) a body the spawn hide holds is a live enemy on its way to its gate, as rlHid reads
+    -- it: wave 1's adds were held there and the stall guard showed "1 ENEMY LEFT" with 3 enemies up.
+    local held = RL_HIDE and RL_HIDE.n > 0 and rlHideHas and rlHideHas(c)
+    if not held and try(function() return c.bCharacterHiddenInGame end) == true then return false end
+    if not held and try(function() return c.bHidden end) == true then return false end
     local a = try(function() return c:GetAddress() end)
     local life = a and RL_MOB_LIFE and RL_MOB_LIFE[a]
     if life and life.dead then return false end
@@ -11691,7 +12418,10 @@ function rlStallTick()
             end
         end
         if #alive ~= 1 then S.last = nil end   -- (lua487) the last-body clock stops when a second body appears or the last one dies
+        -- (sp-coop-fixes) bodies asked for and still on their way: the arena is not empty and no body is the last one
+        local incoming = rlSplitIncoming(now)
         if #alive == 0 then
+            if incoming then S.emptySince = nil return end
             S.emptySince = S.emptySince or now
             if now - S.emptySince >= RL_STALL_EMPTY_S and now - S.since >= 8 and now >= (S.retryAt or 0) then
                 S.retryAt = now + RL_STALL_RETRY_S   -- (lua487) G07 fix 3: checked again every 15 s (was once per wave)
@@ -11759,7 +12489,9 @@ function rlStallTick()
             local st = S.strag[try(function() return c:GetAddress() end) or 0]
             if st and st.arrivedAt and not st.fought and try(function() return c:IsRunningSkill() end) == true then st.fought = true end
         end
-        if #alive == 1 then
+        -- (sp-coop-fixes, game test 12-08) wave 1's 2 adds are asked for about 0.1 s after the count and placed about 1 s
+        -- later: the first tick of a wave can see the starter alone. RL_STRAG_SETTLE_S covers the time before the ask.
+        if #alive == 1 and not incoming and now - S.since >= RL_STRAG_SETTLE_S then
             local c = alive[1]
             local a = try(function() return c:GetAddress() end)
             local l = try(function() return c:K2_GetActorLocation() end)
@@ -11971,7 +12703,7 @@ RL_BP = { actor = nil, t0 = 0, last = 0, steps = 0, stuck = {}, done = {} }
 function rlBossPhaseTick(w)
     local b = rlBossActor
     if not (b and valid(b)) or rlIsDeadNow(b) or rlHid(b) == true then
-        if rlBPShield then rlBPShield = false; pcall(function() local p0 = getPawn(); if valid(p0) then p0.bCanBeDamaged = true end end) end   -- (lua434)
+        if rlBPShield then rlBPShield = false; rlShieldEnd() end   -- (lua434)
         return false
     end
     local ad = try(function() return b:GetAddress() end) or 0
@@ -11984,7 +12716,7 @@ function rlBossPhaseTick(w)
     local el = now - RL_BP.t0
     if el > 150 then
         RL_BP.stuck[ad] = true
-        if rlBPShield then rlBPShield = false; pcall(function() local p0 = getPawn(); if valid(p0) then p0.bCanBeDamaged = true end end) end   -- (lua434)
+        if rlBPShield then rlBPShield = false; rlShieldEnd() end   -- (lua434)
         log(string.format("BOSSPHASE STUCK w%d %s: still up %.0f s after %d pulses (%s) -> kill pulse takes over", w, className(b), el, RL_BP.steps, rlBodyState(b)))
         return false
     end
@@ -12102,16 +12834,67 @@ RL_ENTRANCE_SHIELD_S = 6
 function rlBossEntranceShield(b)
     local p = getPawn()
     if not valid(p) then return end
-    rlShieldGen = (rlShieldGen or 0) + 1
-    local g = rlShieldGen
+    rlEntranceGen = (rlEntranceGen or 0) + 1
+    local g = rlEntranceGen
+    rlEntranceShield = true
     pcall(function() p.bCanBeDamaged = false end)
     log(string.format("BOSS ENTRANCE SHIELD: Eve can't be hurt for %d s (%s)", RL_ENTRANCE_SHIELD_S, (className(b) or "?"):gsub("_Blueprint_C$", "")))
     ExecuteWithDelay(RL_ENTRANCE_SHIELD_S * 1000, function() ExecuteInGameThread(function()
-        if g ~= rlShieldGen then return end
-        if rlBPShield then return end   -- (lua437) the phase test keeps Eve unhurtable
-        pcall(function() local p1 = getPawn(); if valid(p1) then p1.bCanBeDamaged = true end end)
+        if g ~= rlEntranceGen then return end   -- a newer entrance shield or rlShieldsOff owns its end
+        rlEntranceShield = false
+        rlShieldEnd()
         log("BOSS ENTRANCE SHIELD: off")
     end) end)
+end
+-- PAUSE SHIELD (decision 2026-12-07): with a friend linked, the pause menu pauses only this game while the friend
+-- plays on. The player in the pause menu can't be hurt, as under the boss entrance shield (AActor.bCanBeDamaged,
+-- written by name). It stays on RL_PAUSE_GRACE_S after the menu closes: enemies frozen mid-swing don't land the hit.
+-- Each shield keeps its own end (its own generation: rlPauseGen, rlEntranceGen). Solo: no change.
+RL_PAUSE_GRACE_S = 2
+-- (sp-coop-fixes) one rule for every shield's end: Eve becomes hurtable only when no shield is on (pause, boss
+-- entrance, arena load-in, phase test). The shield that ends last puts damage back.
+function rlShieldEnd()
+    if rlPauseShield or rlEntranceShield or rlLoadInShield or rlBPShield then return false end
+    pcall(function() local p = getPawn(); if valid(p) then p.bCanBeDamaged = true end end)
+    return true
+end
+function rlPauseShieldOn()
+    if not (rlCoop and rlCoop.linked and rlCoop.linked()) then return end
+    rlPauseGen = (rlPauseGen or 0) + 1
+    rlPauseShield = true
+    pcall(function() local p = getPawn(); if valid(p) then p.bCanBeDamaged = false end end)
+    log("PAUSE SHIELD: Eve can't be hurt while the pause menu is open (linked)")
+end
+function rlPauseShieldClear(why)
+    if not rlPauseShield then return end
+    rlPauseShield = false
+    rlShieldEnd()
+    log("PAUSE SHIELD: off (" .. tostring(why) .. ")")
+end
+function rlPauseShieldOff()
+    if not rlPauseShield then return end
+    rlPauseGen = (rlPauseGen or 0) + 1
+    local g = rlPauseGen
+    ExecuteWithDelay(RL_PAUSE_GRACE_S * 1000, function() ExecuteInGameThread(function()
+        if g ~= rlPauseGen or rlGamePausedNow then return end   -- a newer pause or rlShieldsOff owns its end
+        rlPauseShieldClear(RL_PAUSE_GRACE_S .. " s after the pause menu closed")
+    end) end)
+end
+-- (sp-coop-fixes) sbo off or SP off: SP's timers stop (host.lua's frame() returns at once), so a shield's own end never
+-- comes. host.lua's halt() calls this from SP's 250 ms relay tick while off. Every shield SP has on ends here and damage
+-- comes back, as at each shield's own end. With no shield on it writes nothing.
+function rlShieldsOff(why)
+    if not (rlPauseShield or rlEntranceShield or rlLoadInShield or rlBPShield) then return false end
+    local on = {}
+    if rlPauseShield then on[#on + 1] = "pause" end
+    if rlEntranceShield then on[#on + 1] = "boss entrance" end
+    if rlLoadInShield then on[#on + 1] = "load-in" end
+    if rlBPShield then on[#on + 1] = "phase test" end
+    rlPauseGen, rlEntranceGen, rlLoadInGen = (rlPauseGen or 0) + 1, (rlEntranceGen or 0) + 1, (rlLoadInGen or 0) + 1   -- a pending end does nothing once SP runs again
+    rlPauseShield, rlEntranceShield, rlLoadInShield, rlBPShield = false, false, false, false
+    pcall(function() local p = getPawn(); if valid(p) then p.bCanBeDamaged = true end end)
+    log("SHIELDS OFF (" .. tostring(why) .. "): " .. table.concat(on, ", ") .. " shield ended, Eve can be hurt again")
+    return true
 end
 
 -- (lua438) BOSS PHASE RETURN: bring a phase-changing boss back once its sequence is over (it starts falling far outside the arena)

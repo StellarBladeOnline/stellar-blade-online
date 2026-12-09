@@ -37,12 +37,22 @@ using FindSkill = void *(*)(void *logic, int32_t guid);
 // The tables, an unused argument and the SkillTable ID: the row, or null. A map lookup with no allocation, the
 // EventSpawnTable getter's sibling (table index 0 in place of 0x13); the row's first-use call is left to SB.
 using SkillRow = void *(*)(void *tables, uint64_t unused, int32_t id);
+// FUN_142349d80: the UWorld's time-scale owner (UWorld +0x1c0, class-checked by FUN_14270e610), or null.
+constexpr uint64_t kTimeOwner = 0x142349d80;
+using TimeOwner = void *(*)(void *world);
+// FUN_142202ea0: SB's stop of its global slow motion (owner, keep_blend, GUID or null for any). With keep_blend 0 it
+// clears owner +0x47c and calls FUN_1423213e0(0, 1.0), as SB's skill end FUN_141c4f9d0 calls it with (owner, 1, 0).
+constexpr uint64_t kStopSlow = 0x142202ea0;
+using StopSlow = void (*)(void *owner, uint8_t keep_blend, const int32_t *guid);
 
 fight::Engine fight_engine; // Its ring of 8 jobs is never freed: SB's queue may hold one, and the DLL is pinned.
 fight::Mail fight_mail;
 std::atomic<bool> fight_faulted{false};
 std::atomic<uint64_t> fight_fault_code{0}, fight_fault_rva{0}, fight_fault_address{0};
 std::atomic<uint64_t> fight_floors_left{0}; // What a fault left on enemies (floors, scaling, freezes), for the log.
+// The slow-motion stop's own latch (Engine::slow): its fault never stops the shared fight.
+std::atomic<bool> slow_faulted{false};
+std::atomic<uint64_t> slow_fault_code{0}, slow_fault_rva{0}, slow_fault_address{0};
 uint64_t sim_runs = 0, sim_us = 0, sim_max_us = 0; // The logic thread's.
 bool fight_ticked = false;                         // The game thread's: the fight was on at the last sbo_tick.
 
@@ -106,6 +116,10 @@ struct WinGame {
     game_function<SetBattleMode>(kSetBattleMode)(reinterpret_cast<void *>(fsb), on, 0, 0, !on, 1);
   }
   void push(fight::Job *job) { game_function<SendJob>(kSendJob)(nullptr, job, 0); }
+  uint64_t time_owner(uint64_t world) {
+    return reinterpret_cast<uintptr_t>(game_function<TimeOwner>(kTimeOwner)(reinterpret_cast<void *>(world)));
+  }
+  void stop_slow(uint64_t owner) { game_function<StopSlow>(kStopSlow)(reinterpret_cast<void *>(owner), 0, nullptr); }
   bool receive(fight::Message &m) { return fight_mail.receive(m); }
   void send(const fight::Message &m) { fight_mail.send(m); }
   void event(const fight::Event &e) { fight_mail.event(e); }
@@ -168,6 +182,21 @@ __declspec(noinline) void arm_body() {
   fight_engine.arm(g, clock_us() / 1000);
   fight_mail.armed(fight_engine.counts, GetCurrentThreadId());
 }
+__declspec(noinline) void slow_body() {
+  WinGame g;
+  fight_engine.slow(g);
+}
+// FUN_142349d80 and FUN_142202ea0 (Engine::end_slow) under their own latch: after a fault each game keeps its own slow
+// motion for the run. The shared fight goes on.
+void guarded_slow() {
+  __try {
+    slow_body();
+  } __except (fault_filter(GetExceptionInformation(), slow_fault_code, slow_fault_rva, slow_fault_address)) {
+    slow_faulted = true;
+  }
+}
+// arm under the shared fight's latch, then slow() under its own. A slow() fault never latches the shared fight. A
+// shared fight fault ends its session at the worker's next pass, which says so. The stop ends with it.
 void guarded_arm() {
   __try {
     arm_body();
@@ -175,6 +204,8 @@ void guarded_arm() {
     fight_faulted = true;
     fight_engine.latch("fault");
   }
+  if (!slow_faulted)
+    guarded_slow();
 }
 } // namespace
 } // namespace sbo::pose

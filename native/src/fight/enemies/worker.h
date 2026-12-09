@@ -548,6 +548,7 @@ private:
   template <class Io> std::string start(Io &io) {
     const bool host = mode_ == Fight::on ? hosting_ : mode_ == Fight::record;
     mail_.clear();
+    e_.no_slow(mode_ == Fight::on); // SB's world slow motion stopped only while the enemies are shared.
     e_.set(true, host, mode_ == Fight::probe, mode_ == Fight::pvp);
     own_session();
     qte_owners_.clear();
@@ -867,13 +868,13 @@ private:
                   "; job: %llu turns, %llu arms (%llu deferred, %llu forced, %llu paused), %llu stale, %llu doubled, "
                   "%llu in another net mode, %llu censuses (%llu cut, %llu rejected), %llu kills without our EVE, "
                   "%llu state maps or effect lists unread, %llu enemies left unscaled, slow motion %llu times (%llu "
-                  "turns, lowest %llu %%), same place %llu frozen (%llu again, %llu lost, %llu taken off, %llu "
+                  "turns, lowest %llu %%, %llu global ones stopped), same place %llu frozen (%llu again, %llu lost, %llu taken off, %llu "
                   "refused a dispel, %llu BattleMode_5s, %llu changed hands, %llu own-no); %llu lost, %llu dropped, "
                   "%llu unsent, %llu malformed; "
                   "Simulate mean %llu us, max %llu us; logic thread %u (SB's %u), game thread %u",
                   u(j.turns), u(j.arms), u(j.deferred), u(j.forced), u(j.paused), u(j.stale), u(j.doubled), u(j.mode),
                   u(j.censuses), u(j.cut), u(j.rejected), u(j.no_eve), u(j.unread), u(j.unscaled), u(j.slow_starts),
-                  u(j.slow_turns), u(j.slow_min), u(j.frozen), u(j.refrozen), u(j.freeze_lost), u(j.thawed),
+                  u(j.slow_turns), u(j.slow_min), u(e_.slow_stopped()), u(j.frozen), u(j.refrozen), u(j.freeze_lost), u(j.thawed),
                   u(j.thaw_refused), u(j.battles), u(j.owns), u(j.own_nos), u(s.lost), u(dropped_), u(unsent_),
                   u(malformed_), u(mean_us_), u(s.max_us), s.thread, s.sb_thread, s.game_thread);
     io.trace(ran_ == Fight::pvp ? versus + tail : std::string(head) + poise + spawns + filter + bosses + tail);
