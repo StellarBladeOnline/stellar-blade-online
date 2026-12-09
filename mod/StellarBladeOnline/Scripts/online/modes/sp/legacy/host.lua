@@ -67,6 +67,15 @@ local function modifier_name(m)
     for k,v in pairs(type(ModifierKey)=='table' and ModifierKey or {}) do if v==m then return k end end
     return nil
 end
+-- Whether SP's coopmenu.lua is on the call stack. Its key binds (C, H, G, J, L and the rest) open its session popup or
+-- ask for a host, join, invite or leave, which sbonet.lua drops inside SBO: SBO hosts and joins (sbo host, sbo join).
+local function from_coopmenu()
+    for level=2,math.huge do
+        local info=debug.getinfo(level,'S')
+        if not info then return false end
+        if info.source:match('[/\\]coopmenu%.lua$') then return true end
+    end
+end
 
 -- A poll of one class that takes longer than this (ms) is logged once a map load.
 local SLOW_MS=4
@@ -238,6 +247,7 @@ function Host.start(o)
     local watched={}
     -- SP's key binds, read by frame(): {name, want = {modifier = true}, cb, down}.
     local bound={}
+    local coop_keys_said=false
     local wrap={
         RegisterHook=function(f,path,pre,post,...) return f(path,guard(pre),guard(post),...) end,
         NotifyOnNewObject=function(_,class,cb)
@@ -250,6 +260,13 @@ function Host.start(o)
             watched[#watched+1]={spec=spec,cb=guard(cb)}
         end,
         RegisterKeyBind=function(_,key,a,b)
+            if from_coopmenu() then
+                if not coop_keys_said then
+                    coop_keys_said=true
+                    o.log("legacy: coopmenu.lua's key binds are not kept: SBO hosts and joins (sbo host, sbo join)")
+                end
+                return
+            end
             local cb,mods=a,{}
             if b~=nil then
                 cb=b
@@ -400,6 +417,10 @@ function Host.start(o)
     end
     -- A raise stops the load there: what SP registered before it stays, behind the guard, as with SP on its own.
     local ok,e=pcall(copy,'main')
+    -- coopmenu.lua's session popup (host, find games, invite, leave) is drawn by spmenu.lua's invitePopup. Refused
+    -- here, so coopmenu closes it at once ("popup not built"). Its co-op line bridge (rlCoop) stays for SP's run sync.
+    local spmenu=done.spmenu and done.spmenu[1]
+    if type(spmenu)=='table' then spmenu.invitePopup=function() return false end end
     if not ok then
         legacy.why=tostring(e)
         o.log('legacy: SP\'s main.lua stopped while it loaded: '..legacy.why)
