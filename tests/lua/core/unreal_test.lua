@@ -81,4 +81,35 @@ assert(U.game_text('UI_Cancel')=='Annuler' and U.game_text('UI_Missing')==nil an
 assert(U.game_text('UI_Raise')==nil,'An error: nil')
 assert(U.game_text('Item_BetaCrystal_Name',ITEMS)=='Or' and U.game_text('Item_BetaCrystal_Name')==nil)
 assert(U.game_text('UI_Cancel',ITEMS)==nil,'Its key read in the table at the path')
+-- keep_controller (game check of 8 Dec 2026, 19:03:52): UEHelpers kept a controller whose address then held another
+-- object; GetPlayer gave no pawn for good. UEHelpers' answer while it is a PlayerController; another object there: the
+-- local one found by a walk, at most once a WALK s, and kept while it is one.
+do
+    local PC_CLASS=object({path='/Script/Engine.PlayerController'})
+    local find=StaticFindObject
+    StaticFindObject=function(path) if path=='/Script/Engine.PlayerController' then return PC_CLASS end return find(path) end
+    local function pc(is_local)
+        local fields={}
+        fields.IsA=function(_,c) return fields.other==nil and c==PC_CLASS end
+        fields.IsLocalPlayerController=function() return is_local end
+        return object(fields),fields
+    end
+    local first,first_f=pc(true)
+    local remote,second=pc(false),pc(true)
+    local listed,walks,now={},0,0
+    local walk=FindAllOf
+    FindAllOf=function(name) assert(name=='PlayerController'); walks=walks+1; return listed end
+    local cached=first
+    local UE={GetPlayerController=function() return cached end}
+    U.keep_controller(UE,function() return now end)
+    assert(UE.GetPlayerController()==first and walks==0,"UEHelpers' own while it is a controller")
+    first_f.other=true -- Its address now holds another object, still valid: UEHelpers keeps it.
+    assert(UE.GetPlayerController()==nil and walks==1,'none found yet')
+    assert(UE.GetPlayerController()==nil and walks==1,'no walk again within WALK s')
+    listed,now={remote,second},1
+    assert(UE.GetPlayerController()==second and walks==2,'the local one found')
+    assert(UE.GetPlayerController()==second and walks==2,'kept: no walk')
+    FindAllOf=walk
+    StaticFindObject=find
+end
 print('unreal_test ok')

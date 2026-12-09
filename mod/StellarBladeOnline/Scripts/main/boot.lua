@@ -4,6 +4,11 @@
 -- The boot: the native part's DLL and its entry points, the Steam link, the settings and a new session token.
 return function(M)
 local print,log=M.print,M.log
+-- UEHelpers' player controller checked at each call (core/unreal.lua keep_controller): a stale one hid the world.
+do
+    local ok,UE=pcall(require,'UEHelpers')
+    if ok and type(UE)=='table' and UE.GetPlayerController then require('core.unreal').keep_controller(UE) end
+end
 local loaded,why=false,'mod folder unknown'
 local DLL=M.folder and M.folder..'\\StellarBladeOnline.dll'
 if DLL and package and package.loadlib then loaded,why=package.loadlib(DLL,'*') end
