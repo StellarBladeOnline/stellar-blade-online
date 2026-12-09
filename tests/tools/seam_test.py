@@ -142,6 +142,11 @@ k0 = [i for i in range(6) if np.allclose(m['P'][i], [1.0, -2.0, 3.0])]
 assert len(k0) == 1 and m['skin'][k0[0]] and np.allclose(m['uv'][k0[0]], [0.0, 1.0]) and np.allclose(m['N'][k0[0]], [0.0, 1.0, 0.0])
 assert sorted(m['w']) == [-1, -1, -1, 1, 1, 1] and m['skin'].sum() == 3
 
+# one slot for every triangle (MappingInformationType AllSame, as neckband.py's bands): one material value
+tree[0][2][0][2][-1] = ('LayerElementMaterial', [0], [('Materials', [np.array([0])], [])]); write_fbx(tmp / 'one.fbx', tree)
+assert se.fbx_mesh(str(tmp / 'one.fbx'), 'MI_NPC_Lilly_Body_01')['skin'].all()
+tree[0][2][0][2][-1] = ('LayerElementMaterial', [0], [('Materials', [np.array([0, 1])], [])])
+
 # patch mode: a glb of the same triangles gets the FBX's normals, tangents and w, in glb axes
 P_ue = np.array([[1.0, -2.0, 3.0], [4.0, -2.0, 3.0], [1.0, -2.0, 7.0]])
 glb_P = (P_ue[:, [0, 2, 1]] / 100.0).astype('<f4'); n_old = np.array([[0.0, 0.0, 1.0]] * 3, '<f4'); t_old = np.array([[0.0, 1.0, 0.0, 1.0]] * 3, '<f4')

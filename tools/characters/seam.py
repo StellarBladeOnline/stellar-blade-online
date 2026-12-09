@@ -245,7 +245,7 @@ def fbx_mesh(path, slot):
     nrm = nrm[ni[0][0]] if ni else nrm
     tan = F[G + 'LayerElementTangent/Tangents'][0][0].reshape(-1, 3); bnm = F[G + 'LayerElementBinormal/Binormals'][0][0].reshape(-1, 3)
     uv = F[G + 'LayerElementUV/UV'][0][0].reshape(-1, 2)[F[G + 'LayerElementUV/UVIndex'][0][0]]
-    mat = np.repeat(F[G + 'LayerElementMaterial/Materials'][0][0], 3)
+    mat = F[G + 'LayerElementMaterial/Materials'][0][0]; mat = np.repeat(mat if len(mat) == len(ends) else np.full(len(ends), mat[0]), 3)   # AllSame: one value
     model = [p[0] for p in F['/Objects/Model'] if p[2] == b'Mesh'][0]
     mname = {p[0]: p[1].split(b'\x00')[0].decode() for p in F['/Objects/Material']}
     mats = [mname[c[1]] for c in F['/Connections/C'] if c[0] == b'OO' and c[1] in mname and c[2] == model]
