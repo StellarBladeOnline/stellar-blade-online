@@ -522,14 +522,27 @@ return {
             save_look='Enregistrer le look actuel',save_look_line="Enregistre tout le look d'EVE comme nouveau préréglage.",
             load='Charger',overwrite='Remplacer par le look actuel',
             overwrite_ask='Remplacer %s par le look actuel ?',missing='Pièces manquantes',load_failed="Ce préréglage n'a pas été chargé. UE4SS.log indique pourquoi.",
-            tiles={presets="Enregistre et charge toute l'apparence d'EVE.",region='Les pièces de tenue pour cette partie du corps.',coming="Cette page est en bêta. Elle n'est pas encore prête."},
-            hints={colour='Couleur et options',colour_short='Personnaliser',camera='Caméra/Éclairage',pan='Bouger/Hauteur',light='Lumière',bright='Luminosité',reset='Réinitialiser',leave='Quitter',sort='Tri : %s',
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
+            parts='%s · %d pièces',
+            part='%s · %d pièce',
+            -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
+            -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
+            -- (plural, one) and the grid's title.
+            -- EVE's own eyes' row on the Head page (no name of SB's).
+            own_eyes="Yeux d'EVE",
+            body_tag='%s · corps %s',nothing_fits='Rien ne va sur ce corps',nothing_fits_on='%s : %s',base_first='Choisis d\'abord un corps de base. Les autres parties s\'ouvrent une fois qu\'il est porté',
+            hidden='%d pièces masquées',
+            hidden_one='1 pièce masquée',grid_title='Mix and Match',
+            no_base='Aucun corps de base',
+            -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
+            weapons_title='Armes',blood_edge='Blood Edge',
+            tiles={title='Garde-robe',presets="Enregistre et charge toute l'apparence d'EVE.",head="Change le visage, les yeux, les piercings et les accessoires d'EVE sur n'importe quel corps.",weapons="Choisis l'épée d'EVE : Blood Edge ou un mod d'arme installé.",mix='Porte ensemble des pièces de tenues différentes. En bêta.'},
+            hints={search='Rechercher',search_box='Rechercher une tenue',sub='Catégorie',colour='Couleur et options',colour_short='Personnaliser',camera='Caméra/Éclairage',pan='Bouger/Hauteur',light='Lumière',bright='Luminosité',reset='Réinitialiser',leave='Quitter',sort='Tri : %s',
                 zoom='Zoom',rotate='Pivoter',bright_hold='Maintenir + gâchettes : Luminosité',move='Déplacer la lumière',
                 save_preset='Enregistrer un préréglage',preset_saved='%s enregistré',
                 fav='Favori',preview='Créer un aperçu',snap='Prendre la photo',cancel='Annuler',select='Sélectionner',back='Retour',
                 letter='Changer de lettre',value='Changer la valeur',apply='Appliquer'}},
-        tabs={presets='Préréglages',head='Tête',torso='Torse',arms='Bras',hips='Hanches',intimate='Intime',legs='Jambes',body='Corps',
-            colour='Couleur',weapon='Arme',full='Tenue complète'},
+        tabs={presets='Préréglages',head='Tête',weapons='Armes',base='Corps de base',torso='Torse',arms='Bras',hips='Hanches',intimate='Intime',legs='Jambes',body='Peau et forme',tile_body='Corps',mix='Mix and Match (Bêta)'},
         slots={Face='Visage',Hair='Cheveux',Ponytail='Queue de cheval',Ears='Oreilles',Eyes='Yeux',Makeup='Maquillage',
             FaceTattoo='Tatouage du visage',HairAccessory='Accessoire de cheveux',Headwear='Couvre-chef',Mask='Masque',
             Glasses='Lunettes',EarringL="Boucle d'oreille G",EarringR="Boucle d'oreille D",
@@ -551,7 +564,10 @@ return {
             AnkletL='Chaîne de cheville G',AnkletR='Chaîne de cheville D',
             BaseBody='Corps',SkinSuit='Combinaison seconde peau',SkinTone='Teint',TanLines='Marques de bronzage',
             SkinShine='Brillance de la peau',Dermal='Lueur du corps',TattooFull='Tatouage intégral',Weapon='Arme',
-            FullOutfit='Tenue complète'},
+            FullOutfit='Tenue complète',DecalChest='Décalque poitrine',DecalButt='Décalque fessier',DecalPubic='Décalque pubien',BridgePiercing='Piercing du pont'},
+        families={eve='EVE',peakform='Peak Form',horsen='Horsen',p_series='P Series',minervha='Minervha',
+            ripped='Ripped Shirt',muse='Muse'},
+        subs={hair='Cheveux',face='Visage & make-up',eyes='Yeux',piercings='Piercings',accessories='Accessoires',clothing='Vêtements',tattoos='Tatouages/décals',decals='Décalques',skin='Peau',shape='Forme'},
         row={none='Aucun'},
         head={face_rig="Ce visage n'est pas fait pour le squelette d'EVE, il risque donc de ne pas bouger."},
         presets={name='Préréglage %d'},

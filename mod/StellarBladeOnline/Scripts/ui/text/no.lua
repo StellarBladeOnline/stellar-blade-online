@@ -505,14 +505,27 @@ return {
             save_look='Lagre nåværende look',save_look_line='Lagrer hele looken til EVE som en ny forhåndsinnstilling.',
             load='Last inn',overwrite='Overskriv med nåværende look',
             overwrite_ask='Overskrive %s med nåværende look?',missing='Manglende deler',load_failed='Denne forhåndsinnstillingen ble ikke lastet. UE4SS.log sier hvorfor.',
-            tiles={presets='Lagre og last inn hele utseendet til EVE.',region='Antrekksdelene for denne delen av kroppen.',coming='Denne siden er i beta. Den er ikke klar ennå.'},
-            hints={colour='Farge og valg',colour_short='Tilpass',camera='Kamera/Lys',pan='Panorer/Høyde',light='Lys',bright='Lysstyrke',reset='Tilbakestill',leave='Avslutt',sort='Sortering: %s',
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
+            parts='%s · %d deler',
+            part='%s · %d del',
+            -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
+            -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
+            -- (plural, one) and the grid's title.
+            -- EVE's own eyes' row on the Head page (no name of SB's).
+            own_eyes="EVEs øyne",
+            body_tag='%s · %s-kropp',nothing_fits='Ingenting passer denne kroppen',nothing_fits_on='%s: %s',base_first='Velg en grunnkropp først. De andre delene åpnes når en er på',
+            hidden='%d deler skjult',
+            hidden_one='1 del skjult',grid_title='Mix and Match',
+            no_base='Ingen basekropp',
+            -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
+            weapons_title='Våpen',blood_edge='Blood Edge',
+            tiles={title='Garderobe',presets='Lagre og last inn hele utseendet til EVE.',head='Endre ansiktet, øynene, piercingene og tilbehøret til EVE på hvilken som helst kropp.',weapons='Velg EVEs sverd: Blood Edge eller en installert våpenmod.',mix='Bruk enkeltdeler fra ulike antrekk sammen. I beta.'},
+            hints={search='Søk',search_box='Søk i antrekk',sub='Kategori',colour='Farge og valg',colour_short='Tilpass',camera='Kamera/Lys',pan='Panorer/Høyde',light='Lys',bright='Lysstyrke',reset='Tilbakestill',leave='Avslutt',sort='Sortering: %s',
                 zoom='Zoom',rotate='Roter',bright_hold='Hold + utløsere: Lysstyrke',move='Flytt lys',
                 save_preset='Lagre forhåndsvalg',preset_saved='%s lagret',
                 fav='Favoritt',preview='Lag forhåndsvisning',snap='Ta bilde',cancel='Avbryt',select='Velg',back='Tilbake',
                 letter='Endre bokstav',value='Endre verdi',apply='Bruk'}},
-        tabs={presets='Forhåndsvalg',head='Hode',torso='Overkropp',arms='Armer',hips='Hofter',intimate='Intimt',legs='Bein',body='Kropp',
-            colour='Farge',weapon='Våpen',full='Helt antrekk'},
+        tabs={presets='Forhåndsvalg',head='Hode',weapons='Våpen',base='Basekropp',torso='Overkropp',arms='Armer',hips='Hofter',intimate='Intimt',legs='Bein',body='Hud og form',tile_body='Kropp',mix='Mix and Match (Beta)'},
         slots={Face='Ansikt',Hair='Hår',Ponytail='Hestehale',Ears='Ører',Eyes='Øyne',Makeup='Sminke',
             FaceTattoo='Ansiktstatovering',HairAccessory='Hårpynt',Headwear='Hodeplagg',Mask='Maske',
             Glasses='Briller',EarringL='Ørering V',EarringR='Ørering H',BrowPiercing='Øyenbrynspiercing',
@@ -533,7 +546,10 @@ return {
             Legs='Strømper',Shoes='Sko',ThighStraps='Lårstropper',AnkletL='Ankelkjede V',AnkletR='Ankelkjede H',
             BaseBody='Kropp',SkinSuit='Tettsittende drakt',SkinTone='Hudtone',TanLines='Solbrunstriper',
             SkinShine='Hudglans',Dermal='Kroppsglød',TattooFull='Helkroppstatovering',Weapon='Våpen',
-            FullOutfit='Helt antrekk'},
+            FullOutfit='Helt antrekk',DecalChest='Dekal på bryst',DecalButt='Dekal på rumpe',DecalPubic='Dekal på kjønn',BridgePiercing='Bridge-piercing'},
+        families={eve='EVE',peakform='Peak Form',horsen='Horsen',p_series='P Series',minervha='Minervha',
+            ripped='Ripped Shirt',muse='Muse'},
+        subs={hair='Hår',face='Ansikt og sminke',eyes='Øyne',piercings='Piercinger',accessories='Tilbehør',clothing='Klær',tattoos='Tatovering/dekal',decals='Dekaler',skin='Hud',shape='Form'},
         row={none='Ingen'},
         head={face_rig='Dette ansiktet er ikke bygget på EVEs skjelett, så det beveger seg kanskje ikke.'},
         presets={name='Forhåndsvalg %d'},

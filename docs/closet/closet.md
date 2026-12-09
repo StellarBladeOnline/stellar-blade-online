@@ -298,8 +298,9 @@ a click that finds no hint hovered waits 0.3 s for one. The clickable hints:
 The closet draws its own glyphs: white line art, 41 tile glyphs for the 73 slots (`slots.lua` names each slot's), the
 None glyph and 9 small glyphs (Original, Custom, the camera modes, the light presets). The sources are SVG files in
 `tools/closet_icons/svg/`. `python3 -I tools/closet_icons/render.py` renders them with headless Edge or Chrome to
-`mod/StellarBladeOnline/Scripts/closet/ui/icons/<name>.png` (256 px, the small glyphs 64 px). The PNGs ship with the
-mod. An Exterior icon shows its region's glyph (`head.png`, `torso.png`, `arms.png`, `hips.png`, `legs.png`,
+`assets/sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/closet/ui/icons/<name>.png` (256 px, the small glyphs 64 px). The PNGs are in Git LFS
+and listed in `assets/manifest.json` (write a rendered PNG's new sha256 and size there: `tests/tools/assets_test.py`
+checks them); `tools/install.py` ships them in the mod folder. An Exterior icon shows its region's glyph (`head.png`, `torso.png`, `arms.png`, `hips.png`, `legs.png`,
 `body.png`). Render again after a change to an SVG; `tests/tools/closet_icons_test.py` checks each PNG against its SVG.
 
 `equip/icons.lua` imports each glyph or picture it shows once with the engine's `ImportFileAsTexture2D` and gives a

@@ -127,10 +127,13 @@ local function world(wrapped)
     w.loads = 0
     w.store = {save = function(line) w.file = line; return true end,
         load = function() w.loads = w.loads + 1; return w.file end, clear = function() w.file = nil end}
+    w.guard = {save = function(line) w.guarded = line end, load = function() return w.guarded end,
+        clear = function() w.guarded = nil end}
     w.new = function()
-        return Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
+        return Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store, guard = w.guard,
             clock = function() return w.now end, paused = function() return w.paused == true end,
-            packs = function(wait) if w.packs then return w.packs(wait) end end,
+            packs = function(wait, packs_only) if w.packs then return w.packs(wait, packs_only) end end,
+            world = function() return w.world ~= false end,
             unread = function() return w.unread or 0 end})
     end
     w.d = w.new()
@@ -169,6 +172,33 @@ local function with_packs(f)
     w.assets[PV1], w.assets[PV2] = mesh(PV1, 6), mesh(PV2, 6)
     Fits.use({['p.suit'] = pack_item('p.suit'), ['gone.suit'] = pack_item('gone.suit', '/Game/Gone/G.G')})
     local good, why = pcall(f, w)
+    Fits.use(nil)
+    ok(good, why)
+end
+
+-- Peak Form's body and Battle Queen's parts as pack suits with their sidecar (closet/cns_import.lua's item.Closet),
+-- shaped on FitBase.closet.json and StageFighter.closet.json with fewer pieces. f(Fits) runs with them in the
+-- catalogue, which goes again after.
+local PF = '/Game/PF/'
+local PF_SKIN = {[0] = {'HeadNeck', 'TorsoUpper', 'TorsoLower', 'Pelvis', 'ArmUpper', 'Forearm', 'Hand', 'Thigh',
+    'Calf', 'Foot'}}
+local function sidecar_item(id, closet)
+    local it = pack_item(id, PF .. id)
+    it.Closet = closet
+    return it
+end
+local function with_peakform(f)
+    local Fits = require('closet.fits')
+    Fits.use({
+        pf = sidecar_item('pf', {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Pieces = {
+            {Slot = 'NippleL', Key = 'hoops', Name = 'Hoops', Materials = {18}, Occupies = {'NippleR'}},
+            {Slot = 'DecalChest', Name = 'Chest decal', Materials = {10}, Off = true}}}),
+        bq = sidecar_item('bq', {Body = 'peakform', Role = 'parts', Hide = {6, 8}, Pieces = {
+            {Slot = 'Chest', Name = 'Top', Materials = {37, 6, 32, 8}},
+            {Slot = 'Cape', Key = 'cloth', Name = 'Cape (cloth)', Materials = {9, 10}},
+            {Slot = 'Cape', Key = 'static', Name = 'Cape (static)', Materials = {0, 1}, Off = true},
+            {Slot = 'Headwear', Name = 'Crown', Materials = {40}}}})})
+    local good, why = pcall(f, Fits)
     Fits.use(nil)
     ok(good, why)
 end
@@ -952,18 +982,311 @@ local tests = {
             :find('Shoes is worn twice'))
         ok(why({{fit = 'AiK_CH27_14595'}, {fit = 'AiK_CH27_14595'}}):find('named twice'))
     end,
+    -- Ruling 17 of the mix and match plan: a pinned variant (the sidecar's Variant) is the mesh and pieces of a fit
+    -- worn as parts or as the picked base body, whatever the chosen variant; worn whole it keeps the chosen one.
+    a_pinned_variant_is_worn_as_parts = function()
+        local Fits = require('closet.fits')
+        Fits.use({pf = sidecar_item('pf', {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Variant = 2,
+                Variants = {[2] = {Skin = {[5] = {'TorsoUpper'}}}}}),
+            bq = sidecar_item('bq', {Body = 'peakform', Role = 'parts', Variant = 2,
+                Pieces = {{Slot = 'Chest', Name = 'Top', Materials = {37}}},
+                Variants = {[2] = {Pieces = {{Slot = 'Chest', Name = 'Top', Materials = {50}}}}}})})
+        local good, why = pcall(function()
+            local Dress = require('closet.dress')
+            local plan = assert(Dress.plan({{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Chest'}}}))
+            eq(plan.body.mesh, PV2, "the body's pinned variant") same(plan.body.show, {[5] = true})
+            eq(plan.added[1].mesh, PV2) same(plan.added[1].show, {[50] = true}, "variant 2's Top")
+            plan = assert(Dress.plan({{fit = 'bq'}}))
+            eq(plan.body.mesh, PF .. 'bq', 'worn whole: the chosen variant')
+            eq(Fits.base_body({{fit = 'bq', slots = {'Chest'}}}, nil, nil), nil)
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
+    -- Ruling 18: a piece with OnlyOn sits only on those base bodies; on another it is left out with a reason.
+    a_piece_only_on_another_base_body_is_left_out = function()
+        local Fits = require('closet.fits')
+        Fits.use({pf = sidecar_item('pf', {Body = 'peakform', Role = 'body', Skin = PF_SKIN}),
+            suit = sidecar_item('suit', {Body = 'peakform', Role = 'body', Skin = PF_SKIN}),
+            bq = sidecar_item('bq', {Body = 'peakform', Role = 'parts', Pieces = {
+                {Slot = 'Chest', Name = 'Top', Materials = {37}},
+                {Slot = 'Shoes', Name = 'Heels', Materials = {38}, OnlyOn = {'pf'}}}})})
+        local good, why = pcall(function()
+            local Dress = require('closet.dress')
+            local look = {{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Chest', 'Shoes'}}}
+            local plan = assert(Dress.plan(look))
+            same(plan.added[1].show, {[37] = true, [38] = true}, 'on its own base body') eq(plan.unmatched, nil)
+            look[1].fit = 'suit'
+            plan = assert(Dress.plan(look))
+            same(plan.added[1].show, {[37] = true}, 'the heels left out') eq(plan.unmatched[1].fit, 'bq')
+            ok(plan.unmatched[1].why:find('pf', 1, true), plan.unmatched[1].why)
+            plan = assert(Dress.plan({{fit = 'suit', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Shoes'}}}))
+            eq(#plan.added, 0, 'nothing else of it: no component') eq(plan.unmatched[1].fit, 'bq')
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
+    -- Schizo 6 Dec 2026: only parts that fit, lists and wear alike. With no base body (EVE's own) an OnlyOn piece
+    -- is not listed (closet/ui/model.lua), so it is not worn either: left out with its reason.
+    an_only_on_piece_needs_a_base_body = function()
+        local Fits = require('closet.fits')
+        Fits.use({Pack = sidecar_item('Pack', {Role = 'parts', Pieces = {
+            {Slot = 'Gloves', Name = 'Gloves', Materials = {37}, OnlyOn = {'Body1'}}}})})
+        local good, why = pcall(function()
+            local plan = assert(require('closet.dress').plan({{fit = 'Pack', slots = {'Gloves'}}}))
+            eq(#plan.added, 0, 'the gloves left out') eq(plan.unmatched[1].fit, 'Pack')
+            ok(plan.unmatched[1].why:find('needs body Body1', 1, true), plan.unmatched[1].why)
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
+    -- Ruling 22: a sidecar whose Expect names other material slots than the loaded mesh's (the author updated the
+    -- pack) is dropped with one line: its outfit is worn whole, as with no sidecar.
+    a_sidecar_made_for_another_mesh_is_dropped = function()
+        local Fits = require('closet.fits')
+        local w = world()
+        local named = mesh(PF .. 'bq', 3)
+        for i, n in ipairs({'Skin', 'Top', 'Bag'}) do named.Materials[i].MaterialSlotName = n end
+        w.assets[PF .. 'bq'], w.assets[PF .. 'ok'] = named, named
+        local expect = {Sections = 2, Materials = {'Skin', 'Top'}}
+        Fits.use({bq = sidecar_item('bq', {Body = 'eve', Role = 'parts', Expect = expect,
+                Pieces = {{Slot = 'Chest', Name = 'Top', Materials = {1}}}}),
+            ok = sidecar_item('ok', {Body = 'eve', Role = 'parts', Expect = {Materials = {'Skin', 'Top', 'Bag'}},
+                Pieces = {{Slot = 'Chest', Name = 'Top', Materials = {1}}}})})
+        local good, why = pcall(function()
+            ok(w.d.wear({{fit = 'ok', slots = {'Chest'}}}))
+            eq(Fits.get('ok').Role, 'parts', 'the same mesh: kept') eq(w.d.choices()[1].slots[1], 'Chest')
+            ok(w.d.wear({{fit = 'bq', slots = {'Chest'}}}))
+            eq(Fits.get('bq').Role, nil, 'its sidecar dropped')
+            same(w.d.choices(), {{fit = 'bq'}}, 'worn whole')
+            eq(count_of(w, 'bq: its sidecar was made for another mesh'), 1, table.concat(w.log, '\n'))
+            ok(w.d.wear({{fit = 'bq', slots = {'Chest'}}}))
+            eq(count_of(w, 'bq: its sidecar was made for another mesh'), 1, 'one line')
+        end)
+        Fits.use(nil) Fits.DROPPED = {}
+        ok(good, why)
+    end,
+    -- Schizo 8 Dec 2026 (tools/skinsplit.py): a base body whose skin slot was split per region keeps its sidecar; its
+    -- Skin names each split slot's region and its Hide takes the new slots too.
+    a_base_body_split_per_region_keeps_its_sidecar = function()
+        local Fits = require('closet.fits')
+        local w = world()
+        local named = mesh(PF .. 'sb', 4)
+        for i, n in ipairs({'Skin', 'Heels', 'Skin_9007', 'Skin_9008'}) do named.Materials[i].MaterialSlotName = n end
+        w.assets[PF .. 'sb'] = named
+        Fits.use({sb = sidecar_item('sb', {Body = 'eve', Role = 'body', Base = true,
+            Skin = {[0] = {'TorsoUpper', 'Thigh', 'Calf'}}, Hide = {0},
+            Expect = {Sections = 2, Materials = {'Skin', 'Heels'}},
+            Pieces = {{Slot = 'Shoes', Name = 'Heels', Materials = {1}}}})})
+        local good, why = pcall(function()
+            ok(w.d.wear({{fit = 'sb', slots = {'BaseBody'}}}))
+            local f = Fits.pinned('sb')
+            eq(f.Role, 'body', 'kept')
+            same(f.Skin, {[0] = {'TorsoUpper'}, [2] = {'Thigh'}, [3] = {'Calf'}}, 'a region a slot')
+            same(f.Hide, {0, 2, 3}, 'the split slots hidden with the skin as parts')
+            eq(count_of(w, 'made for another mesh'), 0, table.concat(w.log, '\n'))
+            eq(count_of(w, 'sb: its skin is split'), 1, table.concat(w.log, '\n'))
+        end)
+        Fits.use(nil) Fits.DROPPED = {}
+        ok(good, why)
+    end,
+    a_base_body_wears_parts_of_its_family = function()
+        with_peakform(function()
+            local Dress = require('closet.dress')
+            local plan = assert(Dress.plan({{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Chest'}}}))
+            eq(plan.body.fit, 'pf') eq(#plan.added, 1) eq(plan.added[1].fit, 'bq')
+            same(plan.added[1].show, {[37] = true, [32] = true}, 'only the Top indexes: its body copy (6, 8) hidden')
+            eq(plan.unmatched, nil, 'every piece of the family')
+        end)
+    end,
+    parts_of_another_family_are_left_with_a_reason = function()
+        with_peakform(function()
+            local Dress = require('closet.dress')
+            local plan = assert(Dress.plan({{fit = 'pf', slots = {'BaseBody'}}, {fit = MAID, slots = {'Chest'}}}))
+            eq(plan.body.fit, 'pf') eq(#plan.added, 0, 'Ocean Maid is not dressed')
+            eq(#plan.unmatched, 1) eq(plan.unmatched[1].fit, MAID)
+            ok(plan.unmatched[1].why:find('eve', 1, true) and plan.unmatched[1].why:find('peakform', 1, true),
+                plan.unmatched[1].why)
+        end)
+    end,
+    -- Schizo 5 Dec 2026: the Head page works on any base body: a suit's piece in a head slot (the Crown) is worn on a
+    -- base body of another family; its other pieces are still left out.
+    a_head_slot_piece_is_worn_on_any_base_body = function()
+        with_peakform(function()
+            local Dress = require('closet.dress')
+            local plan = assert(Dress.plan({{fit = MAID, slots = {'BaseBody'}}, {fit = 'bq', slots = {'Headwear'}}}))
+            eq(plan.body.fit, MAID) eq(plan.unmatched, nil, 'the Crown is kept') eq(plan.added[1].fit, 'bq')
+            plan = assert(Dress.plan({{fit = MAID, slots = {'BaseBody'}}, {fit = 'bq', slots = {'Headwear', 'Chest'}}}))
+            eq(plan.unmatched[1].fit, 'bq', 'with a body piece: left out as before')
+        end)
+    end,
+    -- A left-out part claims no slot: it makes no later piece worn twice.
+    a_left_out_part_claims_no_slot = function()
+        local Fits = require('closet.fits')
+        Fits.use({boots = sidecar_item('boots', {Body = 'peakform', Role = 'parts', Pieces = {
+            {Slot = 'Shoes', Name = 'Boots', Materials = {3}}, {Slot = 'Chest', Name = 'Top', Materials = {4}}}})})
+        local good, why = pcall(function()
+            local Dress = require('closet.dress')
+            local plan = assert(Dress.plan({{fit = 'boots', slots = {'Chest'}}, {fit = MAID, slots = {'BaseBody',
+                'Chest'}}}))
+            eq(plan.body.fit, MAID, 'the in-family Chest is worn') eq(plan.unmatched[1].fit, 'boots')
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
+    -- With no base body picked (every old look) no part is left out (revised Ruling 6): Battle Queen's pieces alone
+    -- take today's body rule. The tiles offer them as unavailable (closet/ui/model.lua), so no pick makes this look.
+    a_lone_parts_look_takes_todays_body_rule = function()
+        with_peakform(function()
+            local Dress = require('closet.dress')
+            local plan = assert(Dress.plan({{fit = 'bq', slots = {'Chest', 'Cape.cloth'}}}))
+            eq(plan.body.fit, 'bq') eq(plan.unmatched, nil)
+        end)
+    end,
+    -- The Crown is a suit's piece in Headwear (group head): a head choice is one of a head item, not of a head slot.
+    a_parts_headwear_stays_on_its_component = function()
+        with_peakform(function()
+            local Dress = require('closet.dress')
+            local plan = assert(Dress.plan({{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Headwear'}}}))
+            eq(#plan.head, 0, 'not the head part') eq(plan.added[1].fit, 'bq') same(plan.added[1].show, {[40] = true})
+        end)
+    end,
+    -- Recorded from dev (142406f33) before the update: a look of the hand maps' plain words.
+    an_old_look_dresses_as_before = function()
+        local Dress = require('closet.dress')
+        local words = {}
+        for x in ('AiK_CH27_14595:Chest,Legs,Fingernails AiK_CH46_xSH_14462:Shoes,Gloves'):gmatch('%S+') do
+            words[#words + 1] = x
+        end
+        local C = 'Chest'
+        same(assert(Dress.plan(assert(Dress.parse(words)))), {
+            added = {{fit = MAID, mesh = OM,
+                show = {[15] = true, [16] = true, [18] = true, [19] = true, [20] = true, [21] = true, [22] = true,
+                    [29] = true, [30] = true, [31] = true, [42] = true, [43] = true, [44] = true, [47] = true},
+                slots = {[0] = 'Fingernails', [15] = C, [16] = C, [18] = C, [19] = C, [20] = C, [21] = C, [22] = C,
+                    [29] = C, [30] = C, [31] = C, [42] = 'Legs', [43] = 'Legs', [44] = C, [47] = C}}},
+            body = {fit = NINJA, mesh = KS,
+                show = {[0] = true, [16] = true, [17] = true, [19] = true, [20] = true, [33] = true, [35] = true},
+                slots = {[0] = 'BaseBody', [1] = 'BaseBody', [2] = 'BaseBody', [16] = 'Gloves', [17] = 'Gloves',
+                    [19] = 'Shoes', [20] = 'Shoes', [33] = 'Shoes', [35] = 'Shoes'}},
+            head = {}, parts = 1, pieces = 5})
+    end,
+    -- A pack worn whole dresses as on dev (mix and match spec: "Wearing a pack whole is unchanged"): its sidecar gives
+    -- it no pieces and no skin. The dev plan is the plan of the same packs with no sidecar. Peak Form worn whole with
+    -- Kunoichi gloves (an old look, no BaseBody: revised Ruling 6 leaves out no part) plans as on dev in either order
+    -- and every body mode.
+    a_pack_worn_whole_dresses_as_on_dev = function()
+        local Dress = require('closet.dress')
+        local Fits = require('closet.fits')
+        local hat = pack_item('hat', '/Game/H/Hat')
+        hat.Slot = 'Headwear'
+        local function plans(closet)
+            local pf, bq = pack_item('pf', PF .. 'pf'), pack_item('bq', PF .. 'bq')
+            if closet then
+                pf.Closet = {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Pieces = {
+                    {Slot = 'NippleL', Key = 'hoops', Name = 'Hoops', Materials = {18}}}}
+                bq.Closet = {Body = 'peakform', Role = 'parts', Hide = {6, 8}, Pieces = {
+                    {Slot = 'Chest', Name = 'Top', Materials = {37, 6}}, {Slot = 'Headwear', Name = 'Crown',
+                        Materials = {40}}}}
+            end
+            Fits.use({pf = pf, bq = bq, hat = hat})
+            local out = {assert(Dress.plan({{fit = 'bq'}, {fit = 'hat'}}))}
+            local gloves = {fit = NINJA, slots = {'Gloves'}}
+            for _, look in ipairs({{{fit = 'pf'}, gloves}, {gloves, {fit = 'pf'}}}) do
+                for _, mode in ipairs({'auto', 'first', 'shoes', 'pf', NINJA}) do
+                    out[#out + 1] = assert(Dress.plan(look, nil, mode))
+                end
+            end
+            Fits.use(nil)
+            -- The whole fit itself carries its sidecar fields: compared by id.
+            for _, plan in ipairs(out) do
+                for _, x in ipairs({plan.body, table.unpack(plan.added)}) do x.whole = x.whole and x.fit end
+            end
+            return out
+        end
+        local dev, new = plans(false), plans(true)
+        eq(new[1].pieces, 1, 'the hat only') eq(#new[1].head, 1)
+        eq(dev[2].body.fit, 'pf', 'dev: Peak Form is the body')
+        for i = 1, #dev do same(new[i], dev[i], 'plan ' .. i .. ': the dev plan') end
+    end,
+    -- Ruling 6 (revised): one base-body rule. Fits.base_body is the picked BaseBody, else the plan body when it is a
+    -- Role body fit worn whole; with no plan it gives the plan's body choice (closet/ui/model.lua's tiles).
+    the_base_body_rule_is_the_plan_bodys = function()
+        local Dress = require('closet.dress')
+        local Fits = require('closet.fits')
+        Fits.use({pf = sidecar_item('pf', {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Pieces = {
+                {Slot = 'NippleL', Key = 'hoops', Name = 'Hoops', Materials = {18}}}}),
+            bq = sidecar_item('bq', {Body = 'peakform', Role = 'parts', Pieces = {
+                {Slot = 'Shoes', Name = 'Boots', Materials = {3}, Covers = {'Foot'}},
+                {Slot = 'Chest', Name = 'Top', Materials = {5}}}}),
+            sf = pack_item('sf', PF .. 'sf')})
+        local good, why = pcall(function()
+            for _, case in ipairs({
+                {{{fit = 'pf'}}, 'pf'},
+                {{{fit = 'sf'}, {fit = 'pf'}}, nil},
+                {{{fit = 'pf'}, {fit = 'sf'}}, 'pf'},
+                {{{fit = 'pf'}, {fit = 'bq', slots = {'Shoes'}}}, nil},
+                {{{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Chest'}}}, 'pf'},
+                {{{fit = 'bq'}}, nil}}) do
+                local look, want = case[1], case[2]
+                local name = Dress.words(look)
+                local plan = assert(Dress.plan(look))
+                if want then eq(plan.body.fit, want, name .. ': the plan body') end
+                eq(Fits.base_body(look), want, name)
+                eq(Fits.base_body(look, nil, plan.body.fit), want, name .. ': given the plan body')
+            end
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
+    two_capes_clash = function()
+        with_peakform(function()
+            local Dress = require('closet.dress')
+            local plan, why = Dress.plan({{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Cape.cloth',
+                'Cape.static'}}})
+            eq(plan, nil) ok(why:find('Cape is worn twice', 1, true), why)
+        end)
+    end,
+    -- A sidecar index the mesh has not is said once, as a toggle past it is.
+    a_sidecar_index_past_the_mesh_is_said = function()
+        with_peakform(function()
+            local w = world()
+            for _, id in ipairs({'pf', 'bq'}) do w.assets[PF .. id] = mesh(PF .. id, 38) end
+            assert(w.d.wear({{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Headwear'}}}))
+            ok(logged(w, "bq on " .. PF .. "bq: index 40 is past the mesh's 38 slots"), table.concat(w.log, ' | '))
+        end)
+    end,
+    -- parts() names the base body on her body's part (Fits.base_body, for closet/shape.lua's family): Peak Form picked
+    -- or worn whole, none for parts worn whole.
+    parts_name_the_base_body = function()
+        with_peakform(function()
+            local w = world()
+            for _, id in ipairs({'pf', 'bq'}) do w.assets[PF .. id] = mesh(PF .. id, 41) end
+            assert(w.d.wear({{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Chest'}}}))
+            eq(w.d.parts()[1].base, 'pf', 'picked') eq(w.d.parts()[2].base, nil, 'an added part names none')
+            assert(w.d.wear({{fit = 'pf'}}))
+            eq(w.d.parts()[1].base, 'pf', 'worn whole')
+            assert(w.d.wear({{fit = 'bq'}}))
+            eq(w.d.parts()[1].base, nil, 'parts worn whole: no base body')
+        end)
+    end,
     parse_words = function()
         local Dress = require('closet.dress')
         same(Dress.parse({'AiK_CH27_14595:Chest,Legs', 'AiK_CH46_xSH_14462'}),
             {{fit = 'AiK_CH27_14595', slots = {'Chest', 'Legs'}}, {fit = 'AiK_CH46_xSH_14462'}})
         eq(Dress.parse({'a b'}), nil)
+        -- A sidecar piece with a Key is the word Slot.Key (closet/fits.lua's Fits.word_of).
+        same(Dress.parse({'pf:BaseBody,NippleL.hoops', 'bq:Cape.static'}),
+            {{fit = 'pf', slots = {'BaseBody', 'NippleL.hoops'}}, {fit = 'bq', slots = {'Cape.static'}}})
     end,
     words_are_the_inverse_of_parse = function()
         local Dress = require('closet.dress')
-        local line = 'AiK_CH27_14595:Chest,Legs AiK_CH46_xSH_14462'
-        local words = {}
-        for x in line:gmatch('%S+') do words[#words + 1] = x end
-        eq(Dress.words(assert(Dress.parse(words))), line)
+        for _, line in ipairs({'AiK_CH27_14595:Chest,Legs AiK_CH46_xSH_14462',
+            'pf:BaseBody,NippleL.hoops bq:Cape.static'}) do
+            local words = {}
+            for x in line:gmatch('%S+') do words[#words + 1] = x end
+            eq(Dress.words(assert(Dress.parse(words))), line)
+        end
     end,
     -- A pack's UniqueFitID is any text: each byte outside [A-Za-z0-9_.-] goes into the file as %XX (Fits.word), so the
     -- next Lua load wears the same outfit again.
@@ -1031,6 +1354,19 @@ local tests = {
         eq(body.SkeletalMesh.path, OWN, 'her own look back') eq(#w.eve.comps, 1) eq(w.file, nil)
         ok(next(body.hidden) == nil)
     end,
+    -- Selftest of 8 Dec 2026: SB's BS_99 is the Tachy suit's mesh; worn by the closet it is no pause.
+    the_tachy_suit_worn_as_a_suit_is_no_pause = function()
+        local w = world()
+        local Fits = require('closet.fits')
+        Fits.PACKS['SB.BS_99'] = {Slot = 'FullOutfit', Mesh = TACHY, Origin = 'original', Materials = {}, Alias = 'BS_99'}
+        local done, why = w.d.wear({{fit = 'SB.BS_99'}})
+        Fits.PACKS['SB.BS_99'] = nil
+        assert(done, why)
+        second(w) second(w) second(w)
+        eq(w.eve.Mesh.SkeletalMesh.path, TACHY)
+        ok(not logged(w, 'mix paused'), 'no pause')
+        ok(w.d.parts() ~= nil, 'its parts read')
+    end,
     tachy_pauses_then_the_mix_comes_back = function()
         local w = world()
         assert(w.d.wear({{fit = 'AiK_CH27_14595', slots = {'Chest'}}, {fit = 'AiK_CH46_xSH_14462',
@@ -1069,7 +1405,8 @@ local tests = {
         for _, p in ipairs(asked or {}) do has = has or p == KS end
         ok(has, "the body's mesh asked")
         eq(w.eve.Mesh.SkeletalMesh.path, OWN, 'not worn while it loads')
-        w.d.tick() w.d.tick() w.d.tick()
+        eq(steps, 1, 'its probe in the frame it was asked')
+        w.d.tick() w.d.tick()
         eq(steps, 3, 'a step a frame') eq(w.eve.Mesh.SkeletalMesh.path, OWN, 'the preload ended: worn at the next frame')
         w.d.tick()
         eq(w.eve.Mesh.SkeletalMesh.path, KS, 'mixed again') eq(#w.eve.comps, 2)
@@ -1079,11 +1416,147 @@ local tests = {
         w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
         ends = 100
         second(w) second(w)
-        eq(steps, 0, 'asked again')
+        eq(steps, 1, 'asked again, its probe run')
         assert(w.d.wear({{fit = 'AiK_CH46_xSH_14462', slots = {'Shoes'}}}))
         local n = steps
         w.d.tick() w.d.tick()
         eq(steps, n, 'dropped by the wear')
+    end,
+    -- A save load showed SB's look for 2 to 3 s (the watchdog's once a second, two wrong reads): for Dress.FRESH s after
+    -- a new world her body is checked each frame and the look goes on again at the first wrong read, never while the
+    -- game is paused (its loading screen).
+    a_new_world_gets_the_mix_again_at_its_first_frame = function()
+        local w = world()
+        assert(w.d.wear({{fit = 'AiK_CH27_14595', slots = {'Chest'}}, {fit = 'AiK_CH46_xSH_14462',
+            slots = {'Shoes'}}}))
+        w.world = false
+        w.d.tick()
+        w.eve.comps[2]:K2_DestroyComponent()
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        w.world, w.paused = true, true
+        w.now = w.now + 0.01
+        w.d.tick()
+        eq(w.eve.Mesh.SkeletalMesh.path, OWN, 'not while paused (the loading screen)')
+        ok(logged(w, 'a new world: her look checked each frame'), table.concat(w.log, '\n'))
+        w.paused = false
+        w.now = w.now + 0.01
+        w.d.tick()
+        eq(w.eve.Mesh.SkeletalMesh.path, KS, 'mixed again at the first frame out of the pause') eq(#w.eve.comps, 2)
+        ok(logged(w, 'mix again'))
+        w.now = w.now + w.Dress.FRESH + 1
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        w.d.tick()
+        eq(w.eve.Mesh.SkeletalMesh.path, OWN, 'after the window: two wrong reads again, as before')
+    end,
+    -- Game check of 8 Dec 2026 (17:49:55): the watchdog mixed again onto the title's EVE. With no world nothing is
+    -- mixed; the world back, the look goes on again.
+    no_mix_again_without_a_world = function()
+        local w = world()
+        assert(w.d.wear(A))
+        w.world = false
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        for _ = 1, 5 do second(w) end
+        ok(not logged(w, 'mix again'), table.concat(w.log, '\n'))
+        eq(w.eve.Mesh.SkeletalMesh.path, OWN, 'the title keeps its look')
+        w.world = true
+        w.d.tick()
+        eq(w.eve.Mesh.SkeletalMesh.path, KS, 'mixed again in the world')
+    end,
+    -- Game check of 8 Dec 2026 (17:50:18): mixes again that failed to load counted as an outside fight. They do not;
+    -- Dress.RETRIES*2 of them in a row stop the look.
+    failed_mixes_again_are_no_outside_fight = function()
+        local w = world()
+        assert(w.d.wear(A))
+        w.assets[KS] = nil
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        for _ = 1, 2 * w.Dress.RETRIES do second(w) second(w) end
+        ok(logged(w, 'mix again failed'), table.concat(w.log, '\n'))
+        ok(not logged(w, 'keeps changing'), 'no outside fight')
+        ok(logged(w, 'the look failed to go on again'), 'stopped after its failures')
+    end,
+    -- After a new world a mix again waits for paths in Dress.LATE again (a map's change frees the look's meshes).
+    a_fresh_mix_again_waits_for_late_paths = function()
+        local w = world()
+        local again
+        w.d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
+            clock = function() return w.now end, paused = function() return false end,
+            world = function() return w.world ~= false end,
+            preload = function(_, _, a) again = a; return function() return true end end})
+        assert(w.d.wear(A))
+        w.world = false
+        w.d.tick()
+        w.world = true
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        w.assets[KS] = nil -- Freed in the map's change: not in memory.
+        w.now = w.now + 0.01
+        w.d.tick()
+        eq(again, true, 'fresh: late paths waited for')
+    end,
+    -- Game check of 8 Dec 2026 (18:00:01): a mix again with nothing to load goes on in the frame it was asked.
+    a_mix_again_with_nothing_to_load_goes_on_at_once = function()
+        local w = world()
+        w.d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
+            clock = function() return w.now end, paused = function() return false end,
+            preload = function() return function() return true end end})
+        assert(w.d.wear(A))
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        second(w) second(w)
+        eq(w.eve.Mesh.SkeletalMesh.path, KS, 'mixed again in its frame')
+    end,
+    -- Game check of 8 Dec 2026 (18:15:52): a body set from outside (closet/wiring.lua's SetSkeletalMesh hook) puts
+    -- the look back whole at once when its meshes are in memory: no preload, no stages, no second wrong read.
+    a_body_set_from_outside_gets_the_look_at_once = function()
+        local w = world()
+        local frame, asked = 0, false
+        w.d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
+            clock = function() return w.now end, paused = function() return false end,
+            world = function() return w.world ~= false end, frame = function() return frame end,
+            preload = function() asked = true; return function() return false end end})
+        assert(w.d.wear(A))
+        frame = frame + 5
+        w.now = w.now + 0.01
+        ok(not w.d.wanted(KS), 'its own mesh is not wanted')
+        ok(w.d.wanted(OWN), 'another mesh is')
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        w.d.outside()
+        eq(w.eve.Mesh.SkeletalMesh.path, KS, 'the look again in the same call') eq(#w.eve.comps, 2)
+        ok(not asked, 'no preload')
+        w.world = false
+        ok(not w.d.wanted(OWN), 'no world: not wanted')
+        w.d.off()
+        ok(not w.d.wanted(OWN), 'nothing worn: not wanted')
+    end,
+    -- Game check of 8 Dec 2026 (18:21:48): in the fresh window a look whose meshes are in memory goes on whole in the
+    -- frame its body was found wrong (no preload, no stages).
+    a_fresh_mix_again_in_memory_goes_on_whole = function()
+        local w = world()
+        local frame, asked = 0, false
+        w.d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
+            clock = function() return w.now end, paused = function() return false end,
+            world = function() return w.world ~= false end, frame = function() return frame end,
+            preload = function() asked = true; return function() return false end end})
+        assert(w.d.wear(A))
+        w.world = false
+        w.d.tick()
+        w.world = true
+        frame = frame + 5
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        w.now = w.now + 0.01
+        w.d.tick()
+        eq(w.eve.Mesh.SkeletalMesh.path, KS, 'worn in its frame') ok(not asked, 'no preload')
+    end,
+    -- Review of 766834ad: a mix again whose added mesh cannot be added takes her look off (apply's off); its end
+    -- with no state left raises nothing.
+    a_mix_again_that_takes_her_look_off_raises_nothing = function()
+        local w = world()
+        assert(w.d.wear(A))
+        w.eve.comps[2]:K2_DestroyComponent()
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        function w.eve:AddComponentByClass() return nil end
+        second(w)
+        second(w)
+        ok(logged(w, 'mix again failed'), table.concat(w.log, '\n'))
+        ok(not w.d.worn(), 'her look is off')
     end,
     a_map_load_gets_the_mix_again = function()
         local w = world()
@@ -1498,7 +1971,7 @@ local tests = {
             local frame = 0
             local d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
                 clock = function() return w.now end, head = h, frame = function() return frame end,
-                preload = function() return function() return true end end})
+                preload = function() local n = 0; return function() n = n + 1; return n >= 2 end end})
             w.d = d
             assert(d.wear({{fit = 'p.suit'}, {fit = 'h.hair'}}))
             local heads = #h.worn
@@ -1545,6 +2018,32 @@ local tests = {
         w.eve = eve
         d2.tick()
         eq(w.eve.Mesh.SkeletalMesh.path, KS) ok(logged(w, 'worn again'))
+    end,
+    -- A restored look whose wear never held (the game crashed while it went on) is not worn at the next load.
+    a_restore_that_crashed_is_not_worn_again = function()
+        local w = world()
+        assert(w.d.wear({{fit = 'AiK_CH46_xSH_14462'}}))
+        local w2 = world()
+        w2.file = w.file
+        w2.d.tick()
+        eq(w2.eve.Mesh.SkeletalMesh.path, KS, 'worn again')
+        ok(w2.guarded, 'guarded while it goes on')
+        local w3 = world() -- the game crashed: the guard is still there
+        w3.file, w3.guarded = w2.file, w2.guarded
+        w3.d.tick()
+        eq(w3.eve.Mesh.SkeletalMesh.path, OWN, "SB's own look kept")
+        eq(w3.file, nil) eq(w3.guarded, nil) ok(logged(w3, 'never held'))
+    end,
+    a_restored_look_that_holds_drops_its_guard = function()
+        local w = world()
+        assert(w.d.wear({{fit = 'AiK_CH46_xSH_14462'}}))
+        local w2 = world()
+        w2.file = w.file
+        w2.d.tick()
+        ok(w2.guarded)
+        w2.now = w2.now + w2.Dress.GUARD + 1
+        w2.d.tick()
+        eq(w2.guarded, nil)
     end,
     off_before_eve_drops_the_kept_look = function()
         local w = world()
@@ -1731,6 +2230,102 @@ local tests = {
         ready = true
         w2.d.tick()
         eq(w2.eve.Mesh.SkeletalMesh.path, KS, 'worn once they are')
+    end,
+    -- A first world waited 16 s for the stock's preload and read before the kept look went on again: a look with no
+    -- stock piece (no SB. id) asks for the packs alone (packs(true, true)); one with a stock piece for all of it.
+    a_look_with_no_stock_piece_waits_for_the_packs_only = function()
+        local w = world()
+        assert(w.d.wear({{fit = 'AiK_CH46_xSH_14462'}}))
+        local w2 = world()
+        w2.file = w.file
+        local asked = {}
+        w2.packs = function(wait, packs_only)
+            if wait then asked[#asked + 1] = packs_only == true end -- The restore's wait (a wear asks too).
+            return packs_only == true
+        end
+        w2.d.tick()
+        eq(asked[1], true, 'packs only') eq(w2.eve.Mesh.SkeletalMesh.path, KS, 'worn before the stock')
+        local w3 = world()
+        w3.file = w.file:gsub('(AiK_CH46_xSH_14462)', 'SB.Hair_01:Hair')
+        asked = {}
+        w3.packs = function(wait, packs_only)
+            if wait then asked[#asked + 1] = packs_only == true end -- The restore's wait (a wear asks too).
+            return packs_only == true
+        end
+        w3.d.tick()
+        eq(asked[1], false, 'stock pieces alone: the whole catalogue')
+        eq(w3.eve.Mesh.SkeletalMesh.path, OWN, 'not worn before the stock')
+    end,
+    -- Game check (Schizo, 6 Dec 2026: the kept look, with SB's own eyes, came 16 s after the world). Before the stock's
+    -- read a look's pack pieces go on and its stock pieces wait, kept in the file; once the read is in the look is worn
+    -- whole. SB.Test stands for a stock piece: the stock's read brings it.
+    a_failed_restore_try_asks_its_meshes_again = function()
+        local w = world()
+        assert(w.d.wear({{fit = 'AiK_CH46_xSH_14462'}}))
+        local w2 = world()
+        w2.file = w.file
+        local kept = w2.assets[KS]
+        w2.assets[KS] = nil
+        w2.Dress.late(KS, 1) -- Its first async ask lost.
+        local asks = {}
+        local d = w2.Dress.new({log = function(m) w2.log[#w2.log + 1] = m end, store = w2.store,
+            clock = function() return w2.now end, paused = function() return false end,
+            world = function() return true end,
+            preload = function(paths)
+                asks[#asks + 1] = table.concat(paths, ' ')
+                return function() return true end
+            end})
+        for _ = 1, 6 do d.tick(); w2.now = w2.now + 1.01 end
+        ok(#asks >= 2, 'asked again: ' .. #asks) ok(asks[2]:find(KS, 1, true), 'its body again')
+        eq(count_of(w2, 'restore: the kept look asked async before it is worn'), 1, 'said once')
+        w2.assets[KS] = kept -- The ask again came in.
+        for _ = 1, 4 do d.tick(); w2.now = w2.now + 1.01 end
+        eq(w2.eve.Mesh.SkeletalMesh.path, KS, 'worn')
+    end,
+    a_look_with_stock_pieces_wears_its_packs_first = function()
+        local w = world()
+        assert(w.d.wear({{fit = 'AiK_CH27_14595', slots = {'Chest'}}, {fit = 'AiK_CH46_xSH_14462',
+            slots = {'Shoes'}}}))
+        local whole = #w.eve.comps
+        local Fits = require('closet.fits')
+        local w2 = world()
+        w2.file = w.file:gsub('AiK_CH27_14595', 'SB.Test')
+        local kept = w2.file
+        local stock = false
+        w2.packs = function(wait, packs_only) return packs_only == true or stock end
+        w2.d.tick()
+        ok(logged(w2, 'restore: SB.Test waits for the stock read, kept in the file'))
+        ok(logged(w2, 'worn again'), 'the packs worn') eq(w2.eve.Mesh.SkeletalMesh.path, KS)
+        ok(#w2.eve.comps < whole, 'not its stock piece')
+        ok(w2.file:find('SB.Test', 1, true), 'the stock piece kept in the file')
+        w2.now = w2.now + 1 w2.d.tick()
+        ok(not logged(w2, 'worn whole'), 'waits for the stock')
+        Fits.PACKS['SB.Test'] = Fits.get('AiK_CH27_14595') -- The stock's read in.
+        stock = true
+        for _ = 1, 3 do w2.now = w2.now + 1 w2.d.tick() end
+        Fits.PACKS['SB.Test'] = nil
+        eq(count_of(w2, 'restore: the stock read: the kept look worn whole'), 1)
+        eq(#w2.eve.comps, whole, 'its stock piece on') eq(w2.eve.Mesh.SkeletalMesh.path, KS)
+        eq(w2.file, kept, 'the file as it was')
+    end,
+    -- Game check (6 Dec 2026: FitBase's body asked async at +0.45 s of a first world, not in after Dress.RETRIES
+    -- tries): before the stock a packs-only look is tried each second, its tries not counted, until it is worn.
+    a_look_not_worn_before_the_stock_is_tried_until_it_is = function()
+        local w = world()
+        assert(w.d.wear({{fit = 'AiK_CH46_xSH_14462'}}))
+        local w2 = world()
+        w2.file = w.file
+        local kept = w2.assets[KS]
+        w2.assets[KS] = nil
+        w2.Dress.late(KS, 1) -- Its async load not in yet.
+        w2.packs = function(wait, packs_only) return packs_only == true end -- The stock never read here.
+        for _ = 1, 3 * w2.Dress.RETRIES do w2.d.tick(); w2.now = w2.now + 1.01 end
+        eq(count_of(w2, 'not worn yet: tried each second until the stock is read'), 1, 'said once')
+        ok(not logged(w2, 'could not wear'), 'never given up') ok(not logged(w2, 'without its head pieces'))
+        eq(w2.eve.Mesh.SkeletalMesh.path, OWN, 'not worn yet')
+        w2.assets[KS] = kept -- Its async load came in.
+        for _ = 1, 3 do w2.d.tick(); w2.now = w2.now + 1.01 end
+        eq(w2.eve.Mesh.SkeletalMesh.path, KS, 'worn once in, before the stock')
     end,
     an_old_four_field_line_only_gives_her_look_back = function()
         local w = world()
@@ -2093,6 +2688,108 @@ local tests = {
             ok(hair.alive, 'SBHair stays') eq(#w.eve.comps, 2, 'her body and SBHair')
         end)
     end,
+    -- Game check (6 Dec 2026: kayaHair and a CNS face not in at the body's wear at +3.9 s, left out of the file):
+    -- before the stock's read a head piece still loading stays in the file, the rest is worn, and the look is worn
+    -- again each second until it is in.
+    a_head_piece_still_loading_before_the_stock_is_worn_once_in = function()
+        with_head(function(w, h, d)
+            assert(d.wear({{fit = 'p.suit'}, {fit = 'h.hair'}}))
+            local line = w.file
+            local hair = w.assets[HAIR]
+            w.assets[HAIR] = nil
+            w.Dress.late(HAIR, 1) -- Asked async, not in yet.
+            local retry = w.Dress.RETRY
+            w.Dress.RETRY = 0 -- Its mesh checked again at each wear (os.clock's Dress.RETRY s in game).
+            local h2 = fake_head()
+            local d2 = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
+                clock = function() return w.now end, head = h2,
+                packs = function(_, packs_only) return packs_only == true end}) -- The stock never read here.
+            w.eve.Mesh:SetSkeletalMesh(w.assets[OWN_MESH] or w.eve.Mesh.SkeletalMesh)
+            d2.tick()
+            ok(logged(w, 'restore: h.hair is not in yet, kept in the file'))
+            eq(w.eve.Mesh.SkeletalMesh.path, PV1, 'the suit worn') same(h2.worn, {{}}, 'no hair yet')
+            eq(w.file, line, 'the file keeps the hair')
+            w.now = w.now + 0.5 d2.tick()
+            eq(#h2.worn, 1, 'not again within a second')
+            w.assets[HAIR] = hair -- Its load came in.
+            for _ = 1, 6 do w.now = w.now + 1 d2.tick() end
+            ok(logged(w, 'restore: the kept look worn again for its pieces still loading'))
+            same(h2.worn[#h2.worn], {{fit = 'h.hair', slot = 'Hair'}}, 'the hair worn')
+            eq(w.file, line)
+            local n = #h2.worn
+            for _ = 1, 3 do w.now = w.now + 1 d2.tick() end
+            eq(#h2.worn, n, 'in: not worn again')
+            w.Dress.RETRY = retry
+        end)
+    end,
+    -- Game check of 8 Dec 2026 (the stock kept in closet-stock.txt: read at the title): a hair not in after its async
+    -- wait at a first world was left out as not installed. With the stock read, one in Dress.LATE still loads.
+    a_head_piece_still_loading_with_the_stock_read_is_worn_once_in = function()
+        with_head(function(w, h, d)
+            assert(d.wear({{fit = 'p.suit'}, {fit = 'h.hair'}}))
+            local line = w.file
+            local hair = w.assets[HAIR]
+            w.assets[HAIR] = nil
+            w.Dress.late(HAIR, 1)
+            local retry = w.Dress.RETRY
+            w.Dress.RETRY = 0
+            local h2 = fake_head()
+            local d2 = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
+                clock = function() return w.now end, head = h2,
+                packs = function() return true end}) -- The stock read (kept from the last launch).
+            w.eve.Mesh:SetSkeletalMesh(w.assets[OWN_MESH] or w.eve.Mesh.SkeletalMesh)
+            d2.tick()
+            ok(logged(w, 'restore: h.hair is not in yet, kept in the file'), table.concat(w.log, '\n'))
+            eq(w.file, line, 'the file keeps the hair')
+            w.assets[HAIR] = hair
+            for _ = 1, 6 do w.now = w.now + 1 d2.tick() end
+            same(h2.worn[#h2.worn], {{fit = 'h.hair', slot = 'Hair'}}, 'the hair worn')
+            w.Dress.RETRY = retry
+        end)
+    end,
+    -- Review: a look whose every piece still loads (or waits for the stock) is tried again each second before the
+    -- stock's read, not given up with nothing worn.
+    a_look_of_pieces_still_loading_is_tried_until_they_are_in = function()
+        with_head(function(w, h, d)
+            assert(d.wear(HAIR_ONLY))
+            local line = w.file
+            local hair = w.assets[HAIR]
+            w.assets[HAIR] = nil
+            w.Dress.late(HAIR, 1)
+            local retry = w.Dress.RETRY
+            w.Dress.RETRY = 0
+            local h2 = fake_head()
+            local d2 = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
+                clock = function() return w.now end, head = h2,
+                packs = function(_, packs_only) return packs_only == true end})
+            for _ = 1, 3 do d2.tick(); w.now = w.now + 1 end
+            ok(not logged(w, 'can be worn now'), 'not given up') eq(#h2.worn, 0) eq(w.file, line)
+            w.assets[HAIR] = hair
+            for _ = 1, 4 do d2.tick(); w.now = w.now + 1 end
+            w.Dress.RETRY = retry
+            same(h2.worn[#h2.worn], {{fit = 'h.hair', slot = 'Hair'}}, 'the hair worn once in')
+        end)
+    end,
+    -- Review: a look worn after the restore's early wear is not worn over by the restore's restart.
+    a_look_worn_since_the_restore_ends_its_restart = function()
+        local w = world()
+        assert(w.d.wear({{fit = 'AiK_CH27_14595', slots = {'Chest'}}, {fit = 'AiK_CH46_xSH_14462',
+            slots = {'Shoes'}}}))
+        local Fits = require('closet.fits')
+        local w2 = world()
+        w2.file = w.file:gsub('AiK_CH27_14595', 'SB.Test')
+        local stock = false
+        w2.packs = function(wait, packs_only) return packs_only == true or stock end
+        w2.d.tick()
+        ok(logged(w2, 'worn again'), 'the packs worn')
+        assert(w2.d.wear({{fit = 'AiK_CH46_xSH_14462'}})) -- Her own choice.
+        Fits.PACKS['SB.Test'] = Fits.get('AiK_CH27_14595')
+        stock = true
+        for _ = 1, 3 do w2.now = w2.now + 1 w2.d.tick() end
+        Fits.PACKS['SB.Test'] = nil
+        ok(not logged(w2, 'worn whole'), 'no restart')
+        eq(fields(w2.file)[5], 'AiK_CH46_xSH_14462', 'her choice kept')
+    end,
     field_six_keeps_the_head = function()
         with_head(function(w, h, d)
             assert(d.wear({{fit = 'p.suit'}, {fit = 'h.hair'}}))
@@ -2306,4 +3003,14 @@ local tests = {
         ok(kb < 1, ('10 calls allocated %.2f KB'):format(kb))
     end,
 }
+-- Selftest of 8 Dec 2026: Fits name a mesh V1.V1, the engine V1.v1; the look was put again for it.
+tests.an_engine_path_in_another_case_reads_as_the_catalogues = function()
+    local Fits = require('closet.fits')
+    local Dress = require('closet.dress')
+    local was, rev = Fits.PACKS, Fits.REV
+    Fits.PACKS = {P = {Slot = 'FullOutfit', Mesh = '/Game/Outfitmods/Red_Passion/V1.V1'}}
+    eq(Dress.path_of(obj('/Game/Outfitmods/Red_Passion/V1.v1')), '/Game/Outfitmods/Red_Passion/V1.V1')
+    eq(Dress.path_of(obj('/Game/Other/A.a')), '/Game/Other/A.a', 'an unknown path as the engine has it')
+    Fits.PACKS, Fits.REV = was, rev
+end
 run('dress_test', tests)

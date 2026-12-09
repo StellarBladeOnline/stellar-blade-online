@@ -2432,7 +2432,7 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   them, `install_test.py` and `save_guard_test.py` print a `not tested` line for each check they skip. Paths keep the
   separators of the machine that runs it;
 - `closet_icons_test.py`: Stellar Closet's glyphs. Each SVG in `tools/closet_icons/svg/` has its PNG in
-  `mod/StellarBladeOnline/Scripts/closet/ui/icons/` and each PNG has its SVG (54 of them). A PNG is 8-bit RGBA at the
+  `assets/sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/closet/ui/icons/` and each PNG has its SVG (54 of them). A PNG is 8-bit RGBA at the
   size `render.py` gives it: 64 px for a small glyph, 256 px for a tile glyph. An SVG has the 256 viewBox, the stroke
   width of its kind (16 small, 8 tile), round caps and joins and no text. It reads the PNG header with `struct`, so it
   needs no Pillow;

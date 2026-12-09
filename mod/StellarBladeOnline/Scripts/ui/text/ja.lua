@@ -449,14 +449,27 @@ return {
             save_look='現在のルックを保存',save_look_line='EVEのルック全体を新しいプリセットとして保存します。',
             load='読み込む',overwrite='現在のルックで上書き',
             overwrite_ask='%sを現在のルックで上書きしますか？',missing='足りないパーツ',load_failed='このプリセットは読み込めませんでした。理由は UE4SS.log にあります。',
-            tiles={presets='EVEの見た目全体を保存・読み込みします。',region='体のこの部位の衣装パーツです。',coming='このページはベータです。まだ準備できていません。'},
-            hints={colour='カラーとオプション',colour_short='カスタマイズ',camera='カメラ/ライティング',pan='移動/高さ',light='ライト',bright='明るさ',reset='リセット',leave='終了',sort='並び替え: %s',
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
+            parts='%s · パーツ %d',
+            part='%s · パーツ %d',
+            -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
+            -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
+            -- (plural, one) and the grid's title.
+            -- EVE's own eyes' row on the Head page (no name of SB's).
+            own_eyes="EVEの目",
+            body_tag='%s · %sボディ',nothing_fits='このボディに合うものはありません',nothing_fits_on='%s：%s',base_first='先にベースボディを選んでください。着用すると他のパーツが開きます',
+            hidden='%d個のパーツを非表示',
+            hidden_one='1個のパーツを非表示',grid_title='Mix and Match',
+            no_base='基本ボディなし',
+            -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
+            weapons_title='武器',blood_edge='Blood Edge',
+            tiles={title='ワードローブ',presets='EVEの見た目全体を保存・読み込みします。',head='どのボディでもEVEの顔、目、ピアス、アクセサリーを変更します。',weapons='EVEの剣を選びます：Blood Edgeまたはインストール済みの武器MOD。',mix='別々の衣装のパーツを組み合わせます。ベータ版です。'},
+            hints={search='検索',search_box='衣装を検索',sub='カテゴリー',colour='カラーとオプション',colour_short='カスタマイズ',camera='カメラ/ライティング',pan='移動/高さ',light='ライト',bright='明るさ',reset='リセット',leave='終了',sort='並び替え: %s',
                 zoom='ズーム',rotate='回転',bright_hold='長押し＋トリガー：明るさ',move='ライト移動',
                 save_preset='プリセットを保存',preset_saved='%sを保存しました',
                 fav='お気に入り',preview='プレビュー作成',snap='撮影',cancel='キャンセル',select='決定',back='戻る',
                 letter='文字を変更',value='値を変更',apply='適用'}},
-        tabs={presets='プリセット',head='頭',torso='胴',arms='腕',hips='腰',intimate='秘部',legs='脚',body='体',colour='色',weapon='武器',
-            full='衣装一式'},
+        tabs={presets='プリセット',head='頭',weapons='武器',base='基本ボディ',torso='胴',arms='腕',hips='腰',intimate='秘部',legs='脚',body='肌・体型',tile_body='体',mix='Mix and Match（ベータ）'},
         slots={Face='顔',Hair='髪',Ponytail='ポニーテール',Ears='耳',Eyes='目',Makeup='メイク',
             FaceTattoo='顔のタトゥー',HairAccessory='髪飾り',Headwear='帽子',Mask='マスク',Glasses='メガネ',
             EarringL='イヤリング左',EarringR='イヤリング右',BrowPiercing='眉ピアス',NosePiercing='鼻ピアス',
@@ -476,7 +489,10 @@ return {
             Toenails='足の爪',Legs='レッグウェア',Shoes='靴',ThighStraps='太ももストラップ',
             AnkletL='アンクレット左',AnkletR='アンクレット右',
             BaseBody='体',SkinSuit='スキンスーツ',SkinTone='肌の色',TanLines='日焼け跡',SkinShine='肌のツヤ',
-            Dermal='体の発光',TattooFull='全身タトゥー',Weapon='武器',FullOutfit='衣装一式'},
+            Dermal='体の発光',TattooFull='全身タトゥー',Weapon='武器',FullOutfit='衣装一式',DecalChest='胸のデカール',DecalButt='お尻のデカール',DecalPubic='恥部のデカール',BridgePiercing='ブリッジピアス'},
+        families={eve='EVE',peakform='Peak Form',horsen='Horsen',p_series='P Series',minervha='Minervha',
+            ripped='Ripped Shirt',muse='Muse'},
+        subs={hair='髪',face='顔とメイク',eyes='目',piercings='ピアス',accessories='アクセサリー',clothing='衣類',tattoos='刺青とデカール',decals='デカール',skin='肌',shape='体型'},
         row={none='なし'},
         head={face_rig='この顔はEVEのスケルトン用に作られていないため、動かない場合があります。'},
         presets={name='プリセット %d'},

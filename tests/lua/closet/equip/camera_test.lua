@@ -11,6 +11,11 @@
 -- lights around EVE; they go on stop and with the studio.
 local run = dofile('tests/lua/closet/run.lua')
 local Cam = require('closet.equip.camera')
+-- The Head framing's own height (game check of 6d682fc76: 12 cm up) writes the carrier with a nudge on every open
+-- (game check of 27d982dcf: the nudge is what re-poses SB's camera over its studio sequence). The tests of the
+-- framing's zoom, hold and spline run on a flat Head framing; head_framing_raises_the_carrier on the real one.
+local HEAD_REGION = Cam.REGIONS.head
+Cam.REGIONS.head = {Cam.HEAD, 0}
 
 local SCENE, RECT, CINE = {name = 'SceneComponent'}, {name = 'RectLightComponent'}, {name = 'CineCameraComponent'}
 local POINT, MATH, SPOT = {name = 'PointLightComponent'}, {name = 'KismetMathLibrary'}, {name = 'SpotLightComponent'}
@@ -906,6 +911,29 @@ return run('camera', {
         s2.wheel = -1; cam2.tick(0.1, true) near(zoom(s2), 0, 'and out')
     end,
     -- The Head page (Schizo 1 Dec 2026): its open zooms in to Cam.HEAD, its close puts the zoom from before back.
+    head_framing_raises_the_carrier = function()
+        Cam.REGIONS.head = HEAD_REGION
+        local good, why = pcall(function()
+            local cam, s = make()
+            ok(HEAD_REGION[2] > 0, 'the Head framing sits above the whole-body height')
+            cam.frame(true) cam.tick(0.016, false, true)
+            near(height(s), HEAD_REGION[2], 'her head: the carrier up')
+            ok(math.abs(zoom(s) - Cam.HEAD) > 0, 'the carrier write nudged so SB re-poses over its sequence')
+            for _ = 1, 8 do cam.tick(0.016, false, true) end
+            near(zoom(s), Cam.HEAD, 'the nudge ends on her head')
+            s.actor.roots[1].RelativeLocation = {X = -31, Y = 15.5, Z = 600}
+            cam.tick(0.016, false, true)
+            near(height(s), HEAD_REGION[2], 'SB moved the carrier: put back at the head height')
+            s.actor.TargetSplineProgress = 0
+            for _ = 1, 8 do cam.tick(0.016, false, true) end
+            near(zoom(s), Cam.HEAD, "SB's progress write: put back once the nudge ends")
+            cam.frame(false) cam.tick(0.016, false, true)
+            for _ = 1, 8 do cam.tick(0.016, false, true) end
+            near(height(s), 0, 'the page closed: the height from before')
+        end)
+        Cam.REGIONS.head = {Cam.HEAD, 0}
+        ok(good, why)
+    end,
     head_framing_zooms_in_and_back = function()
         local cam, s = make()
         s.actor.TargetSplineProgress = 0.3
@@ -995,6 +1023,62 @@ return run('camera', {
     -- studio still, after our top view was reached. While the top view holds, a camera that moved and then stays still
     -- goes back on Spline_Eve at TOP once (LastSplineProgress NUDGE_BY off it, so SB's tick re-poses). One line a Lua
     -- load. top_view(false) (focus on another tile) releases the hold: SB's camera is kept.
+    -- Game check of 61610c1e7: the Head page opened from a fresh pause menu, SB's Exospine studio sequence turned the
+    -- camera to her side after the head framing was reached. A framing holds as the top view: a camera that moved
+    -- and then stays still goes back on Spline_Eve at the framing's progress (one line each).
+    head_framing_goes_back_after_sb_moves_the_camera = function()
+        local cam, s = make()
+        local a = s.actor
+        a.camera.RelativeLocation = {X = -212, Y = 38, Z = 564}
+        a.camera.RelativeRotation = {Pitch = -14, Yaw = 0, Roll = 0}
+        cam.frame(true) cam.tick(0.016, false, true)
+        a.LastSplineProgress = Cam.HEAD cam.tick(0.016, false, true) -- Reached.
+        cam.tick(0.016, false, true) cam.tick(0.016, false, true)
+        near(a.LastSplineProgress, Cam.HEAD, 'still: nothing')
+        a.camera.RelativeRotation = {Pitch = 0, Yaw = -68, Roll = 0} -- SB's sequence, our progress and yaw kept.
+        cam.tick(0.016, false, true) near(a.LastSplineProgress, Cam.HEAD, 'moving: wait')
+        cam.tick(0.016, false, true)
+        near(a.LastSplineProgress, Cam.HEAD + Cam.NUDGE_BY, 're-posed at the head framing once settled')
+        near(zoom(s), Cam.HEAD, 'the target kept')
+        local n = 0
+        for _, l in ipairs(s.logs) do if l:find('SB moved its camera off our head framing', 1, true) then n = n + 1 end end
+        eq(n, 1, 'one line')
+    end,
+    -- Schizo 6 Dec 2026 (a screen recording): the top view held from our Presets tile into SB's suit list; SB's list
+    -- moved its camera and the hold put it back, so the view swapped each frame. While SB's list shows (tick's 4th
+    -- argument) no hold re-poses; after it the hold reads the camera afresh.
+    no_hold_while_sb_list_shows = function()
+        local cam, s = make()
+        local a = s.actor
+        a.camera.RelativeLocation = {X = -294, Y = 24, Z = 581}
+        a.camera.RelativeRotation = {Pitch = 0, Yaw = 0, Roll = 0}
+        cam.top_view()
+        a.LastSplineProgress = Cam.TOP cam.tick(0.016, true) cam.tick(0.016, true) -- Reached and read.
+        for i = 1, 6 do -- SB's list camera moving each frame, then still.
+            a.camera.RelativeLocation = {X = -150 + (i < 4 and i or 4), Y = 24, Z = 600}
+            cam.tick(0.016, false, nil, true)
+            near(a.LastSplineProgress, Cam.TOP, 'no re-pose in the list, frame ' .. i)
+        end
+        -- The list closed, the camera where SB's list left it: read afresh, no re-pose for the list's own move.
+        cam.tick(0.016, true) cam.tick(0.016, true)
+        near(a.LastSplineProgress, Cam.TOP, 'no re-pose for what the list did')
+        a.camera.RelativeLocation = {X = -294, Y = 24, Z = 581} -- SB's mover after the list: the hold again.
+        cam.tick(0.016, true) cam.tick(0.016, true)
+        near(a.LastSplineProgress, Cam.TOP + Cam.NUDGE_BY, 'the hold after the list')
+    end,
+    -- A game log of 6 Dec 2026: the Legs framing held 'back on Spline_Lily at 0.100' each 0.2 s after a Comrades
+    -- list named Lily's spline. A framing names Spline_Eve whatever SB named; SB's 'Spline_EVE' is the same name.
+    a_framing_goes_on_eve_spline_after_lily_list = function()
+        local cam, s = make()
+        local a = s.actor
+        a.TargetSplineProgress, a.LastSplineProgress, a.LastSplineComponentTag = 0, 0, 'Spline_Lily'
+        cam.frame('legs')
+        eq(a.LastSplineComponentTag, Cam.SPLINE, "Lily's spline left")
+        local cam2, s2 = make()
+        s2.actor.TargetSplineProgress, s2.actor.LastSplineProgress, s2.actor.LastSplineComponentTag = 0, 0, 'Spline_EVE'
+        cam2.frame('legs')
+        eq(s2.actor.LastSplineComponentTag, 'Spline_EVE', "SB's own name of her spline kept")
+    end,
     top_view_goes_back_after_sb_moves_the_camera = function()
         local cam, s = make()
         local a = s.actor
@@ -1301,5 +1385,71 @@ return run('camera', {
         s.levels = {0, 1, 0, 0, 0, 0}
         local y = yaw(s)
         cam.tick(0.1, false, true) near(yaw(s), y, 'the right stick up does not turn')
+        -- view 'turn' (a Mix and Match page with a sub row, where LT and RT step the sub): the stick turns, the
+        -- triggers zoom nothing.
+        local z = zoom(s)
+        s.levels = {0, 0, 1, 0, 0, 0}
+        cam.tick(0.1, false, 'turn') near(zoom(s), z, 'LT zooms nothing')
+        s.levels = {1, 0, 0, 1, 0, 0}
+        cam.tick(0.1, false, 'turn') near(zoom(s), z, 'RT zooms nothing') near(yaw(s), y + Cam.TURN * 0.1, 'turns')
+        -- Schizo 5 Dec 2026 (the camera could not be moved on the Body page): the stick's Y zooms there (up in).
+        s.levels = {0, 1, 0, 0, 0, 0}
+        cam.tick(0.1, false, 'turn') near(zoom(s), z + Cam.ZRATE * 0.1, "the stick's Y zooms in")
+    end,
+    -- Game check of 3921093b6: Base Body (0) on a studio already at 0, its spline None, stayed on SB's slot close-up.
+    -- The framing names the spline and puts LastSplineProgress a nudge off, so SB re-poses.
+    a_framing_at_the_live_progress_still_re_poses = function()
+        local cam, s = make()
+        s.actor.TargetSplineProgress, s.actor.LastSplineProgress = 0, 0
+        cam.frame('base')
+        near(s.actor.LastSplineProgress, Cam.NUDGE_BY, 'a nudge off the goal') ok(s.actor.LastSplineComponentTag ~= nil)
+    end,
+    -- The Body page frames each region (Cam.REGIONS: zoom and height); frame(false) puts both from before back.
+    region_framing_sets_zoom_and_height = function()
+        local cam, s = make()
+        s.actor.TargetSplineProgress = 0.3
+        cam.frame('hips') cam.tick(0.2, false) cam.tick(0.2, false)
+        near(zoom(s), Cam.REGIONS.hips[1], 'the hips zoom') near(height(s), Cam.REGIONS.hips[2])
+        cam.frame('legs') cam.tick(0.2, false) cam.tick(0.2, false)
+        near(zoom(s), Cam.REGIONS.legs[1], 'the legs zoom') near(height(s), Cam.REGIONS.legs[2])
+        cam.frame(false) cam.tick(0.2, false) cam.tick(0.2, false)
+        near(zoom(s), 0.3, 'the zoom from before') near(height(s), 0, 'the height from before')
+        -- A whole-body region (Base Body, a region not named): the framing put back, then the top view.
+        cam.frame('legs') cam.frame('nowhere') cam.tick(0.2, false) cam.tick(0.2, false)
+        near(zoom(s), Cam.TOP, 'the top view') near(height(s), 0, 'the height from before')
+    end,
+    -- Review of b4548f6d6: the Body page opened on Base Body (a whole-body region) framed nothing, so its close lost
+    -- the zoom from before; a pan from the grid kept her head at the frame's edge. The zoom, height and pan from
+    -- before the first framing come back at the close; each region framing is centred.
+    a_whole_body_region_keeps_the_zoom_from_before = function()
+        local cam, s = make()
+        s.actor.TargetSplineProgress = 0.3
+        s.keys = 4 + 64; cam.tick(0.1); s.keys = 0; cam.tick(0.1) -- Shift + L: a pan from the grid.
+        local p0 = pan(s)
+        ok(p0 > 0, 'panned')
+        cam.frame('base') cam.tick(0.2, false) cam.tick(0.2, false)
+        near(zoom(s), Cam.TOP, 'the top view')
+        cam.frame('head') cam.tick(0.2, false) cam.tick(0.2, false)
+        near(zoom(s), Cam.REGIONS.head[1], 'the head') near(pan(s), 0, 'centred')
+        cam.frame('base') cam.frame('torso') cam.tick(0.2, false) cam.tick(0.2, false)
+        near(pan(s), 0, 'still centred')
+        cam.frame(false) cam.tick(0.2, false) cam.tick(0.2, false)
+        near(zoom(s), 0.3, 'the zoom from before the page') near(pan(s), p0, 'the pan from before')
+        near(height(s), 0, 'the height from before')
+    end,
+    -- Game check of a8ce90d99: Backspace on the Body page's Head region gave her whole body. A reset while a region
+    -- frames goes back to that region's framing; its close still gives the zoom from before.
+    a_reset_while_framed_goes_back_to_the_region = function()
+        local cam, s = make()
+        s.actor.TargetSplineProgress = 0.3
+        cam.frame('hips') cam.tick(0.2, false) cam.tick(0.2, false)
+        cam.word('cam_out') cam.tick(0.2, false) cam.word('cam_up') cam.tick(0.2, false)
+        cam.reset() cam.tick(0.2, false) cam.tick(0.2, false)
+        near(zoom(s), Cam.REGIONS.hips[1], 'the hips zoom again') near(height(s), Cam.REGIONS.hips[2])
+        cam.frame(false) cam.tick(0.2, false) cam.tick(0.2, false)
+        near(zoom(s), 0.3, 'the zoom from before') near(height(s), 0, 'the height from before')
+        -- Not framed: pose 0 as before.
+        cam.word('cam_in') cam.tick(0.2, false) cam.reset() cam.tick(0.2, false) cam.tick(0.2, false)
+        near(zoom(s), 0, 'no framing: pose 0')
     end,
 })

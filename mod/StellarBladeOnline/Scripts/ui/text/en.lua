@@ -624,9 +624,26 @@ return {
             save_look='Save current look',save_look_line="Saves EVE's whole look as a new preset.",
             load='Load',overwrite='Overwrite with current look',
             overwrite_ask='Overwrite %s with the current look?',missing='Missing pieces',load_failed='This preset did not load. UE4SS.log says why.',
-            -- Our small tiles on the Equipment grid in SB's detail panel (closet/equip/page.lua): presets on the
-            -- Presets tile, region on Head, coming on Torso, Arms, Hips, Legs and Body.
-            tiles={presets="Save and load EVE's whole look.",region='The outfit pieces for this part of the body.',coming='This page is in beta. It is not ready yet.'},
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
+            parts='%s · %d parts',
+            part='%s · %d part',
+            -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
+            -- name, then the skeleton's), a greyed region's line (nothing_fits_on: after its name), the line after a
+            -- body that leaves worn parts off (plural, one) and the grid's title.
+            -- EVE's own eyes' row on the Head page (no name of SB's).
+            own_eyes="EVE's eyes",
+            body_tag='%s · %s body',nothing_fits='Nothing fits this body',nothing_fits_on='%s: %s',base_first='Pick a base body first. The other parts open once one is worn',
+            hidden='%d parts hidden',
+            hidden_one='1 part hidden',grid_title='Mix and Match',
+            -- Base Body's first row: the base body off, the look worn on EVE's own body.
+            no_base='No base body',
+            -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
+            weapons_title='Weapons',blood_edge='Blood Edge',
+            -- Our four tiles (Presets, Head, Body, Weapons) on the Equipment grid in SB's detail panel (closet/equip/
+            -- page.lua): the line under each tile (mix: the Body tile's, the Mix and Match page; weapons: the Weapons
+            -- tile's, its page of Blood Edge and the installed weapon mods); title a section title above them (closet/equip/buttons.lua), shown by
+            -- no layout today (Schizo 5 Dec 2026: no Wardrobe title).
+            tiles={title='Wardrobe',presets="Save and load EVE's whole look.",head="Change EVE's face, eyes, piercings and accessories on any body.",weapons="Choose EVE's sword: Blood Edge or an installed weapon mod.",mix='Wear single pieces of different outfits together. In beta.'},
             -- The hint line of the studio camera (closet/equip/page.lua over closet/equip/hints.lua): a key's word after
             -- its glyph (the pad) or its key name (the keyboard); sort: the closet's sort shown (%s its name); colour:
             -- the D-pad Right or Right arrow hint on a highlighted suit row or salon tile (its Colour and options page);
@@ -639,13 +656,12 @@ return {
             -- preset's name). fav: a region piece's favourite mark (G, R3); preview: Make preview on a row of ours;
             -- snap and cancel: its framing mode's picture and way out. sorts.fav: a region page's Favorites sort.
             -- apply: the Colour & options page's Apply (Y, F): its piece worn with the options shown.
-            hints={colour='Colour & options',colour_short='Customize',camera='Camera/Lighting',pan='Pan/Height',light='Light',bright='Brightness',reset='Reset',leave='Leave',sort='Sort: %s',
+            hints={search='Search',search_box='Search outfits',sub='Category',colour='Colour & options',colour_short='Customize',camera='Camera/Lighting',pan='Pan/Height',light='Light',bright='Brightness',reset='Reset',leave='Leave',sort='Sort: %s',
                 zoom='Zoom',rotate='Rotate',bright_hold='Hold + triggers: Brightness',move='Move light',
                 save_preset='Save preset',preset_saved='%s saved',
                 fav='Favorite',preview='Make preview',snap='Take picture',cancel='Cancel',select='Select',back='Back',
                 letter='Change letter',value='Change value',apply='Apply'}},
-        tabs={presets='Presets',head='Head',torso='Torso',arms='Arms',hips='Hips',intimate='Intimate',legs='Legs',body='Body',
-            colour='Colour',weapon='Weapon',full='Full outfit'},
+        tabs={presets='Presets',head='Head',weapons='Weapons',base='Base Body',torso='Torso',arms='Arms',hips='Hips',intimate='Intimate',legs='Legs',body='Skin & Shape',tile_body='Body',mix='Mix and Match (Beta)'},
         slots={Face='Face',Hair='Hair',Ponytail='Ponytail',Ears='Ears',Eyes='Eyes',Makeup='Makeup',
             FaceTattoo='Face tattoo',HairAccessory='Hair accessory',Headwear='Headwear',Mask='Mask',Glasses='Glasses',
             EarringL='Earring L',EarringR='Earring R',BrowPiercing='Eyebrow piercing',NosePiercing='Nose piercing',
@@ -664,7 +680,11 @@ return {
             TattooThigh='Thigh tattoo',TattooCalf='Calf tattoo',TattooFoot='Foot tattoo',Toenails='Toenails',
             Legs='Legwear',Shoes='Shoes',ThighStraps='Thigh straps',AnkletL='Anklet L',AnkletR='Anklet R',
             BaseBody='Body',SkinSuit='Skin suit',SkinTone='Skin tone',TanLines='Tan lines',SkinShine='Skin shine',
-            Dermal='Body glow',TattooFull='Full-body tattoo',Weapon='Weapon',FullOutfit='Full outfit'},
+            Dermal='Body glow',TattooFull='Full-body tattoo',Weapon='Weapon',FullOutfit='Full outfit',DecalChest='Chest decal',DecalButt='Buttocks decal',DecalPubic='Pubic decal',BridgePiercing='Bridge piercing'},
+        -- The body families of base bodies and pieces (closet/fits.lua's Body; eve: EVE's own body).
+        families={eve='EVE',peakform='Peak Form',horsen='Horsen',p_series='P Series',minervha='Minervha',
+            ripped='Ripped Shirt',muse='Muse'},
+        subs={hair='Hair',face='Face & Makeup',eyes='Eyes',piercings='Piercings',accessories='Accessories',clothing='Clothing',tattoos='Tattoos & Decals',decals='Decals',skin='Skin',shape='Shape'},
         row={none='None'},
         -- The notice on a pack face not built on EVE's skeleton (closet/head/wear.lua).
         head={face_rig="This face is not built on EVE's skeleton, so it may not move."},

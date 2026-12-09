@@ -153,6 +153,13 @@ Cam.TURN=90
 -- the detail text) [V camera.lua facts: TargetSplineProgress clamped 0..1, the zoom in is up]. shortcut: a value seen
 -- in game, to tune; frame() logs the camera's place.
 Cam.HEAD=0.85
+-- The Body page's framing of each region (Schizo 5 Dec 2026: 'the camera isn't following the region'): {zoom, height}
+-- on Spline_Eve, the zoom a TargetSplineProgress (0 her whole body, 0.2 knees up, 0.4 thighs up, 0.6 waist up, HEAD
+-- her head: measured in game on 5 Dec 2026), the height in cm on the carrier from its base (Hips
+-- 0.4 and -30 framed her hips, 0 and -40 her legs; game check of 6d682fc76: Head at 0 cut the top of her head off, 12 cm up). A region not named: her whole body. shortcut: values seen with the
+-- keys in one game check, to tune.
+Cam.REGIONS={head={Cam.HEAD,12},torso={0.6,0},arms={0.4,0},hips={0.4,-30},intimate={0.5,-35},legs={0.1,-40},
+    base={0,0},body={0,0}}
 -- Game check of 43ebf5e7: on our Presets tile the camera showed SB's close-up of a slot (her chest, head cut
 -- off). SB's tile focus handler FUN_141dd1d00 is bound to its own 13 tiles only (FUN_141dd08a0 in FUN_141dcffd0). It
 -- writes the tile's SlotType (+0xb4) into the BP's SlotType, CurrSlotType (FUN_141dd2b30) and EnumSlotType
@@ -287,6 +294,11 @@ function Cam.new(o)
     local preset,factor='game',1
     local on=false -- The camera mode.
     local framed=nil -- The zoom before the Head page framed her head (frame), or nil.
+    local framed_h=0 -- The carrier height before the framing.
+    local framed_at=nil -- The region framed now (frame's argument), for a reset while framed.
+    -- Review of b4548f6d6: {zoom, height, pan} before the page's first framing, a whole-body region's too (it
+    -- framed nothing, so the zoom from before was lost); frame(false) puts them back. Each framing centres the pan.
+    local before=nil
     -- While framed: {tsp, yaw} the last apply left. A change no input of ours made is put back (game check of
     -- 8ed5d184: the Head page's 'Face: None' row moved the framing). shortcut: who writes it is not read in Ghidra;
     -- the one-shot line names the values.
@@ -299,6 +311,10 @@ function Cam.new(o)
     -- CineCamera's {RelativeLocation, RelativeRotation} at the last still pass, nil after a write of ours; top_moved:
     -- SB moved it since; top_said: its line said (one a Lua load).
     local top_hold,top_at,top_moved,top_said=false,nil,false,false
+    -- SB's list shows (tick's list): SB's list owns the camera, so no hold puts ours back (Schizo 6 Dec 2026, a screen
+    -- recording: our top view held from the Presets tile into SB's suit list, the view swapped each frame between SB's
+    -- list close-up and our whole-body view). The hold reads the camera afresh after the list.
+    local listing=false
     local kept=nil -- The kept yaw (Cam.SNAP's note), nil before our first turn and after a reset.
     local named_said,kept_said=false,false -- The spline named, the kept yaw put back: one line each a Lua load.
     local took_said=false -- A yaw of SB's taken as the kept one: one line a Lua load.
@@ -461,6 +477,10 @@ function Cam.new(o)
         restep=false
         if not ran then fail(why); clear(s) end
     end
+    -- A framing of ours goes along Spline_Eve whatever spline SB's last list named (a game log of 6 Dec 2026: the Legs
+    -- framing held 'back on Spline_Lily at 0.100' each 0.2 s after a Comrades list named Lily's spline). SB names
+    -- EVE's spline 'Spline_EVE' (FUN_141dbf310): FNames compare without case.
+    local function eve_tag(t) return type(t)=='string' and t:lower()==Cam.SPLINE:lower() end
     -- SB's view as a Spline_Eve progress (Cam.SPLINE_CLASS) while the tag is None, or nil (a spline named, none
     -- found). Read on a zoom step only (no per-frame cost).
     local function view_progress(a)
@@ -589,11 +609,16 @@ function Cam.new(o)
             end
             glide_y=gy
             -- Cam.TOP_HOLD's note: SB moved the camera off our reached top view; once it is still, back at TOP.
-            if top_hold and not base and framed==nil and not zero and dyaw==0 and dzoom==0 and not carrier
-                and not back and not nudged and not top then
+            -- Game check of 61610c1e7: the Head page opened from a fresh pause menu, SB's Exospine studio sequence
+            -- turned the camera to her side after the framing was reached. A region or Head framing holds the same
+            -- way, at its own progress (the framing's hold).
+            local goal=framed==nil and Cam.TOP or hold and hold.tsp
+            if listing then top_at,top_moved=nil,false end
+            if not listing and (top_hold and framed==nil and not top or framed~=nil and goal) and not base and not zero
+                and dyaw==0 and dzoom==0 and not carrier and not back and not nudged then
                 local last=a.LastSplineProgress
-                if type(last)=='number' and math.abs(a.TargetSplineProgress-Cam.TOP)<=0.001
-                    and math.abs(last-Cam.TOP)<=0.001 then
+                if type(last)=='number' and math.abs(a.TargetSplineProgress-goal)<=0.001
+                    and math.abs(last-goal)<=0.001 then
                     local c=cine(s)
                     local l,r=c and c.RelativeLocation,c and c.RelativeRotation
                     local fov=c and tonumber(c.FieldOfView) or 0
@@ -606,8 +631,12 @@ function Cam.new(o)
                             top_at={X=l.X,Y=l.Y,Z=l.Z,Pitch=r.Pitch,Yaw=r.Yaw,Roll=r.Roll,fov=fov}
                         elseif w and top_moved then
                             top_moved,top_at=false,nil
-                            a.LastSplineProgress=Cam.TOP+(Cam.TOP+Cam.NUDGE_BY>1 and -Cam.NUDGE_BY or Cam.NUDGE_BY)
-                            if not top_said then
+                            a.LastSplineProgress=goal+(goal+Cam.NUDGE_BY>1 and -Cam.NUDGE_BY or Cam.NUDGE_BY)
+                            if framed~=nil then
+                                log(('camera: SB moved its camera off our %s framing (now at %.1f %.1f %.1f yaw %.1f): '..
+                                    'back on %s at %.3f'):format(framed_at==true and 'head' or tostring(framed_at),l.X,l.Y,
+                                    l.Z,r.Yaw,tostring(U.text(a.LastSplineComponentTag)),goal))
+                            elseif not top_said then
                                 top_said=true
                                 log(('camera: SB moved its camera off our top view (now at %.1f %.1f %.1f yaw %.1f): '..
                                     'back on %s at %.3f (one line a Lua load)'):format(l.X,l.Y,l.Z,r.Yaw,
@@ -654,6 +683,9 @@ function Cam.new(o)
                     local dy,dz=base and 0 or pan,base and 0 or height
                     if U.valid(r.c) then r.c:K2_SetRelativeLocation({X=b.X,Y=b.Y+dy,Z=b.Z+dz},false,{},false) end
                 end
+                -- Game check of 27d982dcf: a write with its own zoom step and no nudge left SB's Exospine studio
+                -- sequence turning the camera to her side on the Head page; the nudge re-poses over it (its 0.1 s hides
+                -- SB's progress writes from the hold, which puts them back when it ends).
                 if Cam.NUDGE and not base then
                     -- On and off on each write of a run (the first one on): SB re-poses only on a progress change.
                     flip=not (nudged and flip)
@@ -679,10 +711,10 @@ function Cam.new(o)
                     if l then hold.roots[r]={X=l.X,Y=l.Y,Z=l.Z} end
                 end
             end
-            local last=want and not base and a.LastSplineProgress
+            local last=want and not base and not listing and a.LastSplineProgress
             if type(last)=='number' then
                 local goal=hold and hold.tsp or want.goal
-                local tag=U.text(a.LastSplineComponentTag)
+                local tag=a.LastSplineComponentTag and U.text(a.LastSplineComponentTag)
                 if math.abs(last-goal)<=0.001 then
                     if not want.done then
                         want.done=true
@@ -691,7 +723,7 @@ function Cam.new(o)
                     if framed==nil then want=nil end -- Reached: the tag stays named (Cam.SNAP's note).
                 else
                     if want.done then want.done,want.n=false,0 end -- SB moved it (a view change): reach it again.
-                    if tag==nil or tag=='' or tag=='None' then a.LastSplineComponentTag=FName(Cam.SPLINE) end
+                    if not eve_tag(tag) then a.LastSplineComponentTag=FName(Cam.SPLINE) end
                     want.n=want.n+1
                     if want.n==Cam.REACH_N then
                         log(('camera: head framing not reached: progress %.3f last %.3f spline %s')
@@ -801,9 +833,12 @@ function Cam.new(o)
     -- camera mode too (on a list they are SB's: a click, its scroll). Measured in game (f_cam 0.5-0.6 KB a pass
     -- idle on a region page, its pointer read each frame): top may be a function answering it, asked only when the
     -- left mouse button is held or the wheel turned.
-    -- view: a region page: outside the camera mode the right stick's x turns (TURN) and LT and RT zoom (ZRATE).
+    -- view: a region page: outside the camera mode the right stick's x turns (TURN) and LT and RT zoom (ZRATE); 'turn'
+    -- (a Mix and Match page with a sub row, where LT and RT step the sub): the stick turns (X) and zooms (Y, up in) as
+    -- in the camera mode (Schizo 5 Dec 2026: the camera could not be moved there), the triggers zoom nothing.
     local function truth(v) if type(v)=='function' then return v()==true end return v and true or false end
-    function self.tick(dt,top,view)
+    function self.tick(dt,top,view,list)
+        listing=list==true
         dt=clamp(tonumber(dt) or 0,0,0.1)
         nudge_t=nudge_t-dt
         if probe_t then
@@ -830,6 +865,7 @@ function Cam.new(o)
                 aiming=sx~=0 or sy~=0
             elseif pl then move(sx*Cam.SLIDE*dt,sy*Cam.SLIDE*dt) -- LT held: the right stick pans (X) and raises (Y).
             else turn(sx*Cam.TURN*dt,sy*Cam.ZRATE*dt) end -- The right stick alone: X turns, Y zooms (up in).
+        elseif view=='turn' then if sx~=0 or sy~=0 then turn(sx*Cam.TURN*dt,sy*Cam.ZRATE*dt) end
         elseif view and (sx~=0 or r~=l) then turn(sx*Cam.TURN*dt,(r-l)*Cam.ZRATE*dt) end
         lt,rt=pl,pr
         local keys=o.held_keys and o.held_keys() or 0
@@ -889,6 +925,7 @@ function Cam.new(o)
     -- Salon's CNS tile lit her brighter under the old owner rule).
     function self.keep()
         if not loaded then load() end
+        listing=false -- Our pages and the Hair Salon: no SB list.
         apply()
     end
     function self.mode() return on end
@@ -907,6 +944,10 @@ function Cam.new(o)
             log("camera: lighting reset to SB's own")
         end
         apply()
+        -- Game check of a8ce90d99: Backspace on the Body page's Head region (the Head page since Schizo 5 Dec 2026)
+        -- gave her whole body. While a region or the Head page frames, the reset goes back to its framing (frame keeps
+        -- the zoom from before).
+        if framed~=nil and framed_at~=nil then self.frame(framed_at) end
     end
     function self.shot()
         local ran,got=pcall(function()
@@ -937,22 +978,59 @@ function Cam.new(o)
     -- The Head page's framing: frame(true) zooms to HEAD and keeps the zoom from before (a second call keeps the
     -- first); frame(false) puts it back. Each logs the progress and the camera's place (shot), so a game check shows
     -- whether HEAD frames her head.
+    -- frame(true) her head, frame(region) that region's Cam.REGIONS framing (else her whole body), frame(false) the
+    -- zoom and height from before the first framing back.
     function self.frame(head)
         if not loaded then load() end
+        -- Game check of d549c84bf: Base Body framed at 0 kept SB's slot close-up (SB's own mover, Cam.TOP_HOLD's
+        -- note): a whole-body region takes the top view and its hold, the framing before it put back.
+        local g=head and head~=true and (Cam.REGIONS[head] or {Cam.TOP,0})
         local s=studio()
+        if head and before==nil and s then
+            local ok,live=pcall(function() return nudged and saved or s.a.TargetSplineProgress end)
+            if ok and type(live)=='number' then before={zoom=live,height=height,pan=pan} end
+        end
+        if g and g[1]==Cam.TOP and g[2]==0 then
+            -- A whole-body region: the region framing off (its height and pan back to before's), the top view.
+            framed,framed_at,hold,want=nil,head,nil,nil
+            if before then move(before.pan-pan,before.height-height) end
+            return self.top_view()
+        end
         if not s then return end
         local ran,why=pcall(function()
             local live=nudged and saved or s.a.TargetSplineProgress
             if head then
+                local g=head==true and Cam.REGIONS.head or Cam.REGIONS[head] or {Cam.TOP,0}
                 top_hold,top_at,top_moved=false,nil,false -- The Head page frames her head (Cam.TOP_HOLD's note).
-                if framed==nil then framed=live end
-                dzoom=Cam.HEAD-live
+                if framed==nil then framed,framed_h=live,height end
+                framed_at=head
+                dzoom=g[1]-live
+                -- Each region's own height, not the one the player left (Head framed her chest), centred (a pan from
+                -- the grid put her head at the frame's edge).
+                move(-pan,g[2]-height)
+                -- Game check of 3921093b6: Base Body at 0 with SB's progress at 0 counted as reached and SB's slot
+                -- close-up stayed (SB re-poses only on a progress gap, by a named spline): as top_view, the spline
+                -- named and LastSplineProgress a nudge off the goal.
+                local a=s.a
+                if math.abs((tonumber(a.LastSplineProgress) or g[1])-g[1])<=0.001 then
+                    a.LastSplineProgress=g[1]+(g[1]+Cam.NUDGE_BY>1 and -Cam.NUDGE_BY or Cam.NUDGE_BY)
+                end
+                if not eve_tag(a.LastSplineComponentTag and U.text(a.LastSplineComponentTag)) then
+                    a.LastSplineComponentTag=FName(Cam.SPLINE)
+                end
+            elseif before~=nil then
+                top_hold,top_at,top_moved=false,nil,false -- A whole-body region's top hold ends with the page.
+                dzoom,framed,framed_at=before.zoom-live,nil,nil
+                move(before.pan-pan,before.height-height)
+                before=nil
             elseif framed~=nil then
-                dzoom,framed=framed-live,nil
+                dzoom,framed,framed_at=framed-live,nil,nil
+                move(0,framed_h-height)
             else return end
             want={goal=live+dzoom,n=0,done=false}
             local c=self.shot()
-            log(('camera: head framing %s: progress %.3f to %.3f; camera at %s'):format(head and 'on' or 'off',live,
+            log(('camera: %s framing %s: progress %.3f to %.3f; camera at %s'):format(head==true and 'head' or head
+                or 'the',head and 'on' or 'off',live,
                 live+dzoom,c and ('%.0f %.0f %.0f looking %.2f %.2f %.2f'):format(c.at.X,c.at.Y,c.at.Z,
                 (c.look.X-c.at.X)/Cam.LOOK,(c.look.Y-c.at.Y)/Cam.LOOK,(c.look.Z-c.at.Z)/Cam.LOOK) or 'unread'))
         end)
@@ -1053,7 +1131,7 @@ function Cam.new(o)
         if at then carrier,lit=true,true; apply(true); unrig(at) end
         pan,height=0,0
         carrier,nudged,saved=false,false,nil
-        framed,hold,want,kept=nil,nil,nil,nil -- No Head page framing or kept yaw over SB's views after the page stops.
+        framed,framed_at,hold,want,kept,before=nil,nil,nil,nil,nil,nil -- No Head page framing or kept yaw over SB's views after the page stops.
         carrier_said,probe_t=false,nil
         top_hold,top_at,top_moved=false,nil,false
         at=nil -- Read again next time: SB's values are back.

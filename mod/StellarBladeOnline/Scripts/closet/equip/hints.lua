@@ -14,7 +14,7 @@
 --     sb_hints=fn -> SB's WB_Common_IndicatorBtnDefault_C widgets,
 --     sb_bar=fn(menu) -> the width of SB's shown hint bar (0: none shown, nil: shown and not measured)}
 -- Hints.new(o) -> {show(list), shown() -> list|nil, hovered() -> id|nil, stop()}: list {{label, icon, icon2, id=,
--- key=, text=, short=, base=}, ...} right to left from Hints.RIGHT (nil or empty: no line). icon 'None' draws the
+-- key=, key2=, text=, short=, base=}, ...} right to left from Hints.RIGHT (nil or empty: no line). icon 'None' draws the
 -- label alone (the keyboard's words). A hint with an id is clickable: hovered() gives the id of the one under the
 -- mouse (its IsHovered), for the page's click. short: the label used when the line does not fit two rows with the
 -- full labels (Colour & options: 'Customize', approved by Schizo 1 Dec 2026). base: the hint's own label while label is a result message ('<preset> saved'): the line is laid out
@@ -25,7 +25,9 @@
 -- A keyboard hint with key (a texture name, 'C') puts SB's square key icon KeyIcon_KeyBoard_<key> (Hints.key_path) on
 -- the Image that SB's own hints draw their key icons on (read from SB's live hints, never guessed, one line): only an
 -- Image whose boxes are all drawn counts (icon_ps in SizeBox_1, dump of 8ed5d184). With the icon the label stands
--- alone. No icon or no such Image: the key's text (text, else key) before the label, so a hint is never blank. One dump a Lua
+-- alone. No icon or no such Image: the key's text (text, else key) before the label, so a hint is never blank. key2:
+-- a second key on the same hint (Z C, Left Right: one hint, so a long line never splits the pair across rows), its
+-- icon on SB's icon_ps_2 Image (the pad's second glyph) with its box shown, else its text after the first key's. One dump a Lua
 -- load names each widget of our first key hint and of SB's 'View Stats' hint (else SB's first hint with a key icon):
 -- name, class, visibility, brush resource, text.
 -- shortcut: IsHovered on SB's indicator made clickable is not seen in game yet, check it at the game check.
@@ -71,7 +73,8 @@ Hints.PS_ROW='Default_PS5_'
 Hints.GLYPHS='/Game/Art/UI/Texture/Interaction/'
 -- The pad actions our lines use (closet/equip/page.lua). page_test checks every pad line against it.
 Hints.ACTIONS={Positive=true,Negative=true,UI_FaceButton_Top=true,UI_FaceButton_Left=true,UI_LeftThumbstick=true,
-    UI_RightThumbstick=true,UI_LeftTrigger=true,UI_SpecialLeft=true,UI_DPad_Left=true,UI_DPad_Right=true}
+    UI_RightThumbstick=true,UI_LeftTrigger=true,UI_SpecialLeft=true,UI_DPad_Left=true,UI_DPad_Right=true,
+    UI_LeftShoulder=true,UI_RightShoulder=true,UI_RightTrigger=true}
 -- A table AssetPath as UE4SS reads it (Texture2D'/Game/...') to its object path; nil for none.
 function Hints.asset_path(s)
     s=tostring(s or '')
@@ -143,7 +146,7 @@ local IMAGE='/Script/UMG.Image'
 function Hints.key_path(k) return Hints.KEY..k..'.KeyIcon_KeyBoard_'..k end
 -- The keys our lines draw (closet/equip/page.lua's key= hints), preloaded one a frame (preload_next):'s first
 -- show spent about 55 of its 66 ms of hints in one LoadAsset of KeyIcon_KeyBoard_C.
-Hints.KEYS={'C','V','BackSpace','F','Right','G','N','P','Enter','Escape'}
+Hints.KEYS={'C','V','BackSpace','F','Right','X','G','N','P','Enter','Escape','Z','Left'}
 -- Copy of closet/equip/icons.lua's holder: RF_Public; EInternalObjectFlags::RootSet [R ui/kit/pause_tab.lua:51].
 local PUBLIC,ROOT_SET=0x1,0x40000000
 -- A root-set UImage whose brush references t, so the collector keeps the key icon while no hint of ours draws it.
@@ -161,10 +164,13 @@ local function columns(text)
     for _,c in utf8.codes(text) do n=n+((c>=0x1100 and c<=0xFFE6) and 2 or 1) end
     return n
 end
--- A key hint is a glyph wide (keyed), or its key's text wide when no icon comes.
+-- The keys' text of a key hint: its key's (text, else key), then key2's.
+function Hints.keys_text(h) return (h.text or h.key)..(h.key2 and ' '..h.key2 or '') end
+-- A key hint is a glyph a key wide (keyed), or its keys' text wide when no icon comes.
 function Hints.width(h,keyed)
     local glyphs=(h[2]~='None' and 1 or 0)+(h[3] and 1 or 0)
-    local key=h.key and (keyed and Hints.GLYPH or math.max(Hints.GLYPH,columns((h.text or h.key)..'  ')*Hints.COLUMN)) or 0
+    local key=h.key and (keyed and Hints.GLYPH*(h.key2 and 2 or 1)
+        or math.max(Hints.GLYPH,columns(Hints.keys_text(h)..'  ')*Hints.COLUMN)) or 0
     return Hints.PAD+glyphs*Hints.GLYPH+key+columns(h[1])*Hints.COLUMN
 end
 -- The Images of w's tree by name, a Collapsed or Hidden widget and its children left out (closet/equip/widget.lua).
@@ -479,7 +485,7 @@ function Hints.new(o)
     -- by the drawn widths' sum over their estimates' sum.
     local measured={}
     local got,est=0,0 -- The measured widths' sum and their raw estimates' sum.
-    local function hsig(h,label) return label..'|'..h[2]..'|'..(h[3] or '')..'|'..(h.key or '') end
+    local function hsig(h,label) return label..'|'..h[2]..'|'..(h[3] or '')..'|'..(h.key or '')..'|'..(h.key2 or '') end
     local function raw(h) return Hints.width(h,h.key~=nil and texture(h.key)~=nil) end
     local function width(h) return measured[hsig(h,h[1])] or raw(h)*(est>0 and got/est or 1) end
     -- Each hint drawn: its desired width once Slate measured it (0 on its Create's frame).
@@ -579,16 +585,16 @@ function Hints.new(o)
         return out
     end
     -- The line's signature as a number (a string of the whole line was built every frame): ver goes up
-    -- when a hint's label, glyphs, id or key differ from the last call's line, kept flat in prev (5 values a hint).
+    -- when a hint's label, glyphs, id or keys differ from the last call's line, kept flat in prev (6 values a hint).
     local ver,prev,prev_n=0,{},-1
     local function version(list)
         local n=list and #list or 0
         local same=n==prev_n
         for i=1,n do
-            local h,j=list[i],(i-1)*5
+            local h,j=list[i],(i-1)*6
             if same and not (prev[j+1]==h[1] and prev[j+2]==h[2] and prev[j+3]==h[3] and prev[j+4]==h.id
-                and prev[j+5]==h.key) then same=false end
-            prev[j+1],prev[j+2],prev[j+3],prev[j+4],prev[j+5]=h[1],h[2],h[3],h.id,h.key
+                and prev[j+5]==h.key and prev[j+6]==h.key2) then same=false end
+            prev[j+1],prev[j+2],prev[j+3],prev[j+4],prev[j+5],prev[j+6]=h[1],h[2],h[3],h.id,h.key,h.key2
         end
         prev_n=n
         if not same then ver=ver+1 end
@@ -667,11 +673,12 @@ function Hints.new(o)
                     local tex=h.key and texture(h.key)
                     local name=tex and key_image()
                     -- No icon to draw the key with: its text before the label, so a hint is never blank.
-                    local spoken=h.key and not name and ((h.text or h.key)..'  '..label)
+                    local spoken=h.key and not name and (Hints.keys_text(h)..'  '..label)
                     local spec=Parts.hint(at[i].x,at[i].y,spoken or label,h[2],h[3])
                     local w=assert(U.valid(U.find(WIDGETS):Create(pc,cls,pc)),'Create gave no hint')
                     local one=setmetatable({[1]=label},{__index=h})
-                    kept[#kept+1]={w=w,full=full(w),at=id_of(w),named=clock()+Hints.NAMED,id=h.id,sig=hsig(h,label),label=label,est=width(one),raw=raw(one)}
+                    kept[#kept+1]={w=w,full=full(w),at=id_of(w),named=clock()+Hints.NAMED,id=h.id,sig=hsig(h,label),label=label,est=width(one),raw=raw(one),
+                        x=spec.x,y=spec.y,lw=at[i].w}
                     local slot=assert(U.valid(root:AddChildToCanvas(w)),'the root took no hint')
                     slot:SetPosition({X=spec.x,Y=spec.y})
                     slot:SetAutoSize(true)
@@ -701,7 +708,26 @@ function Hints.new(o)
                             pcall(function() img:SetVisibility(4) end) -- SelfHitTestInvisible: shown.
                         else
                             once('equip hints: no Image '..name..' in our hint: the key as text')
-                            pcall(function() w:SetText(FText((h.text or h.key)..'  '..label)) end)
+                            pcall(function() w:SetText(FText(Hints.keys_text(h)..'  '..label)) end)
+                        end
+                    end
+                    if name and h.key2 then
+                        -- The second key on icon_ps_2 (the pad's second glyph), its boxes up to its SizeBox shown.
+                        local t2=texture(h.key2)
+                        local okf,img2=pcall(function() return U.valid(w.icon_ps_2) end)
+                        img2=okf and img2 or nil
+                        if t2 and img2 then
+                            img2:SetBrushFromTexture(t2,false)
+                            local v=img2
+                            for _=1,4 do
+                                pcall(function() v:SetVisibility(4) end) -- SelfHitTestInvisible: shown.
+                                if tostring(U.text(v:GetFName())):find('^SizeBox') then break end
+                                v=U.valid(v:GetParent())
+                                if not v then break end
+                            end
+                        else
+                            once('equip hints: no icon_ps_2 Image or no key icon '..h.key2..': the second key as text')
+                            pcall(function() w:SetText(FText(h.key2..'  '..label)) end)
                         end
                     end
                     if h.key and Debug.on then dump(w) end -- sbo closet debug
@@ -717,12 +743,24 @@ function Hints.new(o)
         if not said then said=true; log('equip hints: '..tostring(why)) end
     end
     function self.shown() return now end
-    function self.hovered()
+    -- Game check of a8ce90d99: a click on Camera/Lighting on the Body page did nothing: IsHovered never read true
+    -- there. With the pointer (px, py, closet/equip/page.lua's pace.pointer) a hint also counts as hovered when the
+    -- pointer is inside its place: x, y from its layout, its measured width (else the layout's), one ROW high.
+    -- shortcut: pointer units taken as the root canvas's (both 3840 by 2160 in the log of a8ce90d99: a click at
+    -- 118,592 of a 1456 by 819 screenshot read 311,1562); scale by the viewport if a log shows other units.
+    function self.hovered(px,py)
         for _,k in ipairs(kept) do
             local id=k.id
             if id then
                 local ok,on=pcall(function() return alive(k) and k.w:IsHovered() end)
                 if ok and on then return id end
+            end
+        end
+        if not (px and py) then return nil end
+        for _,k in ipairs(kept) do
+            if k.id and k.x and alive(k) then
+                local w=measured[k.sig] or k.lw or 0
+                if px>=k.x and px<k.x+w and py>=k.y and py<k.y+Hints.ROW then return k.id end
             end
         end
         return nil
