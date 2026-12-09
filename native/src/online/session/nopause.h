@@ -4,10 +4,14 @@
 // SB's own pauses in a Coop session (the no_pause setting): SB pauses the world through one function, FUN_1422b07b0
 // (Ghidra, build 26123051), void(char add, FName *tag, char notify). It adds or removes the tag in a set at
 // game instance +0x1e8 (count +0x1f0, free count +0x21c). The first tag in calls the player controller's SetPause
-// (vtable +0xae0) with 1, the last tag out calls it with 0. So an add that never reaches the set never pauses, and the
+// (vtable +0xae0) with 1, the last tag out calls it with 0. So an add that never reaches the set never pauses. The
 // remove of an absent tag changes nothing. online/session/nopause_game.inc puts a detour on the function's entry while
 // a peer is linked: it swallows the add of every tag but the allowed ones and keeps each swallowed tag in a shadow set,
-// so Lua still learns that an SB menu is up. Removes always reach SB. The allowed tags: SBO's photo-sync pause
+// so Lua still learns that an SB menu is up. Removes always reach SB.
+// Some of SB's removes come only after a look in SB's set (FUN_140f38b80 on +0x1e8): GameMenu at photo mode's end
+// (FUN_142382210, from FUN_142374870) and when photo mode does not start (FUN_141fc9660). A swallowed tag is never in
+// SB's set, so those removes never come. The shadow forgets every tag at photo mode's end (the PhotoMode remove,
+// FUN_1423820e0) and at each map change, so the held flag does not stay up after them. The allowed tags: SBO's photo-sync pause
 // (StellarCoopFreeze), SB's PhotoMode (SB's photo mode start, FUN_142381f90, starts only when the world is paused),
 // LoadingBarrierVolumeBlock (a streaming wait) and Movie (a full-screen video). This part has no Windows call;
 // tests/native/online/session/nopause_test.cpp checks it.
@@ -62,12 +66,19 @@ public:
       }
   }
   void clear() { n_ = 0; }
+  // The map's hash (main sends it, 0 until then): a new one forgets every tag.
+  void map(uint32_t hash) {
+    if (hash != map_)
+      clear();
+    map_ = hash;
+  }
   bool held() const { return n_ != 0; } // An SB menu would have paused the world.
   size_t size() const { return n_; }
 
 private:
   uint64_t tags_[kShadowMax] = {};
   size_t n_ = 0;
+  uint32_t map_ = 0;
 };
 
 // Whether a tag may pause the world: None (0, SB's own null name) and each of the n allowed names. An allowed name
@@ -81,13 +92,15 @@ inline bool allowed(uint64_t tag, const uint64_t *names, size_t n) {
   return false;
 }
 // The detour's step for one call: true when SB's function must not run (an add swallowed and kept in s). A remove
-// always reaches SB and leaves the shadow.
-inline bool step(Shadow &s, bool add, uint64_t tag, bool want, const uint64_t *names, size_t n) {
+// always reaches SB and leaves the shadow. The remove of reset (PhotoMode, when made) empties the shadow.
+inline bool step(Shadow &s, bool add, uint64_t tag, bool want, const uint64_t *names, size_t n, uint64_t reset = 0) {
   if (add && want && !allowed(tag, names, n)) {
     s.add(tag);
     return true;
   }
-  if (!add)
+  if (!add && reset && tag == reset)
+    s.clear();
+  else if (!add)
     s.remove(tag);
   return false;
 }
@@ -97,6 +110,13 @@ enum class Patch : uint8_t { keep, write, restore };
 inline Patch patch(bool want, bool blocked, bool faulted, bool refused, bool patched) {
   const bool on = want && !blocked && !faulted && !refused;
   return on == patched ? Patch::keep : on ? Patch::write : Patch::restore;
+}
+// Whether the function's first 12 bytes are still our jump to detour: the restore writes the prologue back only then,
+// never over a hook another mod put there later.
+inline bool ours(const uint8_t *at, uint64_t detour) {
+  uint8_t mine[kJumpSize];
+  jump(mine, detour);
+  return std::memcmp(at, mine, kJumpSize) == 0;
 }
 
 } // namespace sbo::nopause

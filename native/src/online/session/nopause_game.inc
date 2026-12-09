@@ -13,8 +13,11 @@
 //
 // The fault latch covers the detour's own step only (the tag read, the allow check, the shadow), never the
 // trampoline's call: a fault there latches nopause_faulted and lets that call through once, as SB alone would run it.
-// A fault inside SB's function is SB's, and goes on as it would without the detour. The tick takes the patch out after
+// A fault inside SB's function is SB's. It goes on as it would without the detour. The tick takes the patch out after
 // a fault.
+// The shadow and the patch are the game thread's (sbo_tick's thread, kept in nopause_thread before the first write). A
+// call of SB's function from another thread goes straight to the trampoline: the shadow is not touched and the call is
+// counted for the worker's log.
 
 namespace sbo::pose {
 namespace {
@@ -24,6 +27,9 @@ using NopauseCall = void (*)(char add, const uint64_t *tag, char notify); // FUN
 std::atomic<bool> nopause_want{false}, nopause_patched{false}, nopause_faulted{false}, nopause_refused{false},
     nopause_held{false};
 std::atomic<uint32_t> nopause_swallowed{0}; // Adds swallowed this run, for the worker's log.
+std::atomic<uint32_t> nopause_foreign{0};   // Calls from a thread other than the game thread, passed through.
+std::atomic<DWORD> nopause_thread{0};       // The game thread's id, kept before the first write.
+std::atomic<bool> nopause_overwritten{false}; // At a restore the jump was not ours: the bytes were left alone.
 std::atomic<uint64_t> nopause_fault_code{0}, nopause_fault_rva{0}, nopause_fault_address{0};
 // The game thread's.
 sbo::nopause::Shadow nopause_shadow;
@@ -37,13 +43,19 @@ bool nopause_named = false;
 // The detour's own logic, under the latch.
 __declspec(noinline) bool nopause_step(char add, const uint64_t *tag) {
   nopause_names[0] = freeze_name;
+  // nopause_names[1], PhotoMode: its remove (photo mode's end) empties the shadow.
   const bool swallow = sbo::nopause::step(nopause_shadow, add != 0, tag ? *tag : 0, nopause_want && !blocked,
-                                          nopause_names, 4);
+                                          nopause_names, 4, nopause_names[1]);
   nopause_held = nopause_shadow.held();
   return swallow;
 }
 // FUN_1422b07b0's replacement, called by SB with add in cl, the tag in rdx and notify in r8b (the x64 convention).
 void nopause_detour(char add, const uint64_t *tag, char notify) {
+  if (GetCurrentThreadId() != nopause_thread) {
+    ++nopause_foreign;
+    reinterpret_cast<NopauseCall>(nopause_tramp)(add, tag, notify);
+    return;
+  }
   bool swallow = false;
   if (!nopause_faulted) {
     __try {
@@ -93,19 +105,29 @@ __declspec(noinline) bool nopause_ready() {
   return true;
 }
 // Each frame while the patch is in or wanted: the detour written while the worker wants it, the original bytes back
-// once it does not (sbo off, the link gone, the setting off, a fault). The shadow goes with the patch.
+// once it does not (sbo off, the link gone, the setting off, a fault). The shadow goes with the patch. A map change
+// empties the shadow.
 void nopause_tick() {
   using namespace sbo::nopause;
+  if (nopause_patched) {
+    nopause_shadow.map(map_hash_now.load(std::memory_order_relaxed));
+    nopause_held = nopause_shadow.held();
+  }
   const Patch act = patch(nopause_want, blocked, nopause_faulted, nopause_refused, nopause_patched);
   if (act == Patch::keep)
     return;
-  const uintptr_t to = base + (kPauseTag - game::kImageBase);
+  const uintptr_t to = base + (sbo::nopause::kPauseTag - game::kImageBase);
   if (act == Patch::restore) {
-    if (nopause_write(to, kPrologue, kPrologueSize)) {
-      nopause_patched = false;
-      nopause_shadow.clear();
-      nopause_held = false;
+    // Another mod's hook written over ours since: its bytes stay, the patch is refused for the run.
+    if (!ours(reinterpret_cast<const uint8_t *>(to), reinterpret_cast<uintptr_t>(&nopause_detour))) {
+      nopause_overwritten = true;
+      nopause_refused = true;
+    } else if (!nopause_write(to, kPrologue, kPrologueSize)) {
+      return;
     }
+    nopause_patched = false;
+    nopause_shadow.clear();
+    nopause_held = false;
     return;
   }
   bool ready = false;
@@ -117,6 +139,7 @@ void nopause_tick() {
   }
   uint8_t bytes[kJumpSize];
   jump(bytes, reinterpret_cast<uintptr_t>(&nopause_detour));
+  nopause_thread = GetCurrentThreadId(); // sbo_tick runs on the game thread.
   if (ready && nopause_write(to, bytes, kJumpSize))
     nopause_patched = true;
   else

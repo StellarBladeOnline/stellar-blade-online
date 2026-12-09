@@ -114,10 +114,11 @@ answer.state,answer.enter=8,1
 M=wired()
 local status,match,photo,paused,screen,holder='',nil,'0',false,nil,nil
 local held,busy=false,{}
+local held_menu=false -- A game menu held while the world runs (no_pause: kit.menu_held).
 local kit={add=function() end,view=function() end,off=function() return false end,ready=function() return true end,
     show=function() end,move=function() end,sound=function() end,input=function(on,who) holder=on and who or nil end,
     holding=function(who) return holder~=nil and (who==nil or holder==who) end,paused=function() return paused end,
-    menu_held=function() return false end}
+    menu_held=function() return held_menu end}
 M.kit,M.hud_shown,M.photo_state=kit,true,function() return photo end
 M.link.status=function() return status end
 M.link.match=function() return match end
@@ -147,6 +148,7 @@ status='theater=intro'; refused('a cutscene plays'); status='theater=none'
 eve.seq=true; refused('a cutscene plays'); eve.seq=false
 photo='1'; refused('the photo mode is on'); photo='0'
 paused=true; refused('the game is paused or shows one of its screens'); paused=false
+held_menu=true; refused('the game is paused or shows one of its screens'); held_menu=false
 eve.battle=true; refused('EVE is in a fight'); eve.battle=false
 near=true; refused('EVE is in a fight'); near=false
 busy.rifle=true; refused('the rifle is out: put it away first'); busy.rifle=nil

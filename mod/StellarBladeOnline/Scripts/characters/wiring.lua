@@ -81,7 +81,10 @@ local function guards(M)
             return not playing,'a cutscene plays'
         end,
         function() return M.photo_state()=='0','the photo mode is on' end,
-        function() return not (M.kit and M.kit.paused(true)),'the game is paused or shows one of its screens' end,
+        function()
+            return not (M.kit and (M.kit.paused(true) or M.kit.menu_held())),
+                'the game is paused or shows one of its screens'
+        end,
         function()
             local e=eve()
             return not (e and (e:IsBattle()==true or Player.engaged(e,NEAR))),'EVE is in a fight'

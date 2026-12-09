@@ -98,6 +98,8 @@ local ready,off,paused=true,false,false
 function kit.ready() return ready end
 function kit.off() return off end
 function kit.paused() return paused end
+local held=false -- A game menu held while the world runs (no_pause: kit.menu_held).
+function kit.menu_held() return held end
 function kit.input(on,who,mouse) inputs[#inputs+1]={on=on,who=who,mouse=mouse} end
 function kit.sound(name) sounds[#sounds+1]=name end
 function kit.warm_part(p) warmed[#warmed+1]=p end
@@ -302,12 +304,13 @@ assert(text_at(2600,524)=='')
 screen.close()
 
 -- It closes by itself: no world, the game paused, in a lobby, the kit off.
-for _,case in ipairs({'world','paused','lobby','off'}) do
+for _,case in ipairs({'world','paused','held','lobby','off'}) do
     clock=clock+10
     screen.slow(true)
     assert(screen.open())
     if case=='world' then screen.slow(false)
     elseif case=='paused' then paused=true; screen.slow(true); paused=false
+    elseif case=='held' then held=true; screen.slow(true); held=false
     elseif case=='lobby' then input.role='host'; screen.slow(true); input.role='none'
     else off=true; screen.nav('down'); off=false end
     assert(not screen.is_open(),case)
@@ -323,7 +326,9 @@ assert(select(2,screen.open())=='Create a session opens in the game world only',
 screen.slow(true)
 paused=true
 assert(select(2,screen.open())=='Create a session does not open while the game is paused or shows a menu')
-paused,input.role=false,'guest'
+paused,held=false,true
+assert(select(2,screen.open())=='Create a session does not open while the game is paused or shows a menu')
+held,input.role=false,'guest'
 assert(select(2,screen.open())=='Create a session opens outside a lobby only' and not screen.is_open())
 input.role='none'
 

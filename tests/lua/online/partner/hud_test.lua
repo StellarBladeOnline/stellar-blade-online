@@ -175,6 +175,8 @@ local function new_kit()
     function kit.language() return language end
     kit.away,kit.paused_reads=false,0
     function kit.paused() kit.paused_reads=kit.paused_reads+1; return kit.away end
+    kit.held=false -- A game menu held while the world runs (no_pause: kit.menu_held).
+    function kit.menu_held() return kit.held end
     -- The kit's projection: the field of view's (90 degrees) from the camera, in layout units.
     kit.camera,kit.rotation={X=0,Y=0,Z=0},{Pitch=0,Yaw=0}
     function kit.project(anchor)
@@ -480,6 +482,12 @@ assert(not shown.arrow and projects==p,'Paused: no arrow, no projection')
 kit.away=false
 hud.slow(); frame()
 assert(shown.card and shown.arrow,'Resumed')
+kit.held=true
+hud.slow(); frame()
+assert(shown.card==false and not shown.arrow,'A game menu held as the world runs: hidden')
+kit.held=false
+hud.slow(); frame()
+assert(shown.card and shown.arrow,'Closed')
 -- Out of a session: everything hidden, the pause not read; the status unread (nil): nothing changes.
 link.session=false
 local reads=kit.paused_reads

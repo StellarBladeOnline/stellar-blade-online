@@ -55,7 +55,7 @@ function Join.box(o)
     function self.is_open() return open end
     -- The menu's row: true once open; false when it cannot be (the kit off, no root, the game paused or on a screen).
     function self.open()
-        if open or kit.off() or not kit.ready() or kit.paused() then return false end
+        if open or kit.off() or not kit.ready() or kit.paused() or kit.menu_held() then return false end
         words=T.pick(kit.language(),settings.ui_language)
         kit.show('code',true,os.clock())
         kit.input(true,'code')
@@ -104,7 +104,8 @@ function Join.box(o)
     -- closes nothing); the game's input asked back while still due.
     function self.slow(shown)
         local mode=link.mode()
-        if open and not (shown and kit.ready() and not kit.paused() and mode~='host' and mode~='guest') then
+        if open and not (shown and kit.ready() and not kit.paused() and not kit.menu_held() and mode~='host'
+            and mode~='guest') then
             self.close()
         end
         if not (open or back_at) then kit.input(false,'code') end
@@ -305,7 +306,8 @@ function Join.ask(o)
         if open and pop and not kit.alive(pop.rec) then open,pop=false,nil end -- A root build took it: made again.
         if asking then
             if not asking.wait then asking.ticks=asking.ticks+1 end
-            local can=shown and kit.ready() and not kit.paused() and not (o.chat and o.chat.is_open())
+            local can=shown and kit.ready() and not kit.paused() and not kit.menu_held()
+                and not (o.chat and o.chat.is_open())
             if can and not open then
                 if show() then
                     -- A player asking: the game's alert the first time. SB's popup cue when it shows again or for

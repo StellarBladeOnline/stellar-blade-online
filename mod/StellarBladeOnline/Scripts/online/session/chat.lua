@@ -140,7 +140,7 @@ function Chat.view(o)
         if not v then return end
         -- Hidden under our menu and while the game is paused or shows one of its screens (SB's pause menu, our Online
         -- and Shop tabs on it): lines under 8 s old show again after.
-        local over=o.covered~=nil and o.covered()==true or kit.paused()
+        local over=o.covered~=nil and o.covered()==true or kit.paused() or kit.menu_held()
         if over~=covered then covered=over; kit.show('feed',not over) end
         local lines=model.lines()
         local newest=lines[#lines]
@@ -203,7 +203,7 @@ function Chat.view(o)
     -- game's then). mouse: the mouse cursor shown too (open_pad: the chips take clicks); the box keeps the keyboard.
     function self.open(mouse)
         local off=kit.off()
-        if open or (not off and (not kit.ready() or kit.paused())) then return false end
+        if open or (not off and (not kit.ready() or kit.paused() or kit.menu_held())) then return false end
         if off or not self.can() then
             if said and now-said<QUIET then return false end
             said=now
@@ -325,7 +325,7 @@ function Chat.view(o)
     function self.slow(t)
         now=t
         model.enable(settings.chat)
-        if open and (not self.can() or kit.paused()) then self.close() end
+        if open and (not self.can() or kit.paused() or kit.menu_held()) then self.close() end
         if not (open or back_at) then kit.input(false,'chat') end
         if kit.ready() then draw() end
         local v=open and kit.view('chat')
