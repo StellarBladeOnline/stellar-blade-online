@@ -76,13 +76,13 @@ local function world(status)
     })
     return s
 end
--- The lines go one a pass: a tick here is 16 passes, enough for a whole group (at most 15 lines).
+-- The lines go one a pass: a tick here is 16 passes, enough for a whole group (at most 14 lines).
 local function tick(s) for _=1,16 do s.tiers.tick() end end
 local FILE='F\\sbo-tiers-42-2.txt'
 local function asks(s) local a=s.asks s.asks={} return table.concat(a,'\n') end
 -- The group of a native run: solo, the seed comes from that run, so the rolls change at each game launch.
 local function group_for(run)
-    return (table.concat({'tiers off','tiers seed SEED','tiers set 1 0.5 0.25 0 0 0','tiers set 2 1 0.5 7 0 0',
+    return (table.concat({'tiers seed SEED','tiers set 1 0.5 0.25 0 0 0','tiers set 2 1 0.5 7 0 0',
         'tiers set 3 2 1 7 8 9','tiers set 7 0.5 0.5 0 0 0','tiers set 8 1 1 5 0 0','tiers on'},'\n')
         :gsub('SEED',tostring(Tiers.seed_of(tostring(run)))))
 end
@@ -121,11 +121,13 @@ assert(asks(s)=='')
 s.open=3
 tick(s)
 assert(asks(s)=='')
--- the lines change (only tier 1 open): the group again without boss line 8
+-- the lines change (only tier 1 open): the group again without boss line 8, with no tiers off before it (the native
+-- part takes the whole group at tiers on, so a resend leaves no time off)
 s.open=1
 tick(s)
 local a=asks(s)
-assert(a:find('tiers set 7 0.5',1,true) and not a:find('tiers set 8',1,true) and a:match('^tiers off\n.*tiers on$'))
+assert(a:find('tiers set 7 0.5',1,true) and not a:find('tiers set 8',1,true) and a:match('^tiers seed %d+\n.*tiers on$')
+    and not a:find('tiers off',1,true))
 
 -- no open tier: no boss line
 s.open=0

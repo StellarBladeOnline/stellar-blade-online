@@ -2,10 +2,11 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/tiers/tiers.lua: world tiers' flow, ticked every 250 ms. It decides on or off and sends the native part
--- (native/src/fight/tiers/tiers.h) its lines, one a pass: on a change, `tiers off` (which drops the native part's
--- lines), `tiers seed <n>` (solo from the native part's run; in a Coop session the host's, so both games roll a spawn
--- alike), one `tiers set <n> <hp> <atk> <e1> <e2> <e3>` per SP world line (1-6 the tier enemies, 7-12 the boss lines
--- up to SP's highest open tier), then `tiers on`. Off: `tiers off`. In a Coop session the host decides: he sends his
+-- (native/src/fight/tiers/tiers.h) its lines, one a pass: on a change, `tiers seed <n>` (solo from the native part's
+-- run; in a Coop session the host's, so both games roll a spawn alike), which starts a group, one
+-- `tiers set <n> <hp> <atk> <e1> <e2> <e3>` per SP world line (1-6 the tier enemies, 7-12 the boss lines up to SP's
+-- highest open tier), then `tiers on`, which hands the whole group to the job: a group sent again while on leaves no
+-- time off. Off: `tiers off`, which drops the native part's lines. In a Coop session the host decides: he sends his
 -- on or off, seed and lines on mode word tiers, and a guest's game runs that group in place of her own. The native part holds new rolls by itself (net mode, zone,
 -- theater, photo mode, map load) and says so in its status line: held. It takes the kill events of that line into
 -- this save's journal (pay.lua) by run id and seq. It pays the open ones every 30 s (or at pay()) through sp_world.
@@ -60,7 +61,7 @@ local function fields(n,l)
 end
 -- The group for a plan ({seed, sets: {n, line} each}).
 local function group(plan)
-    local out={'tiers off','tiers seed '..plan.seed}
+    local out={'tiers seed '..plan.seed}
     for _,x in ipairs(plan.sets) do out[#out+1]='tiers set '..fields(x[1],x[2]) end
     out[#out+1]='tiers on'
     return table.concat(out,'\n')
@@ -235,7 +236,7 @@ function Tiers.new(o)
         if o.send(text) then told,told_at=text,now end
     end
     -- One line a pass: the native part takes one request a pass and core/link.lua's queue keeps 8, so a burst would
-    -- push out other modules' requests. A new group starts over from its first line (tiers off).
+    -- push out other modules' requests. A new group starts over from its first line (tiers seed).
     local outbox -- {text, run, lines, at}: the group being sent, at its next line.
     local said -- The last refused ask's why, logged once.
     local function send(text,run)

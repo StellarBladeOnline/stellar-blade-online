@@ -520,4 +520,21 @@ private:
   uint32_t seed_ = 0;
 };
 
+// One group from Lua as the worker stages it: `tiers seed` starts one with no line, each `tiers set` adds one and
+// `tiers on` hands the whole group to the job. A group sent again while on never leaves the job off or with part of its
+// lines.
+struct Group {
+  std::array<Line, 2 * kTiers> lines{};
+  uint32_t seed = 0;
+  void start(uint32_t s) { lines = {}, seed = s; }
+  // False for a line Tiers::set() refuses.
+  bool add(int n, const Line &l) {
+    if (!Tiers().set(n, l))
+      return false;
+    lines[size_t(n - 1)] = l;
+    lines[size_t(n - 1)].set = true;
+    return true;
+  }
+};
+
 } // namespace sbo::fight::tiers

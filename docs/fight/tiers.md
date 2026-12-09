@@ -66,9 +66,10 @@ respawn on one game only. A spawn keeps its tier for as long as the seed stays.
 A new seed makes the actors seen but not raised roll again. A raise already made stays. `sbo tiers force` is refused
 in a Coop session: the other games would roll that spawn by the seed.
 
-Lua sends the native part its lines one a pass: `tiers off`, `tiers seed <n>`, one `tiers set <n> <hp> <atk> <e1> <e2>
-<e3>` per SP line (1 to 6 for the tier enemies, 7 to 12 for the boss lines up to SP's highest open tier), then
-`tiers on`.
+Lua sends the native part its lines one a pass: `tiers seed <n>`, which starts a group, one `tiers set <n> <hp> <atk>
+<e1> <e2> <e3>` per SP line (1 to 6 for the tier enemies, 7 to 12 for the boss lines up to SP's highest open tier), then
+`tiers on`, which hands the whole group to the job. A group sent again while on (a new seed, a tier SP opened) leaves
+no time off: the job keeps the last group until the new one is whole. `tiers off` turns them off at once.
 
 ## Colours
 

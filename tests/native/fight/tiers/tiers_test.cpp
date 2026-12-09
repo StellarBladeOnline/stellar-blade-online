@@ -426,6 +426,13 @@ int main() {
     t.forget_absent({});
     assert(t.kept() == 0 && t.seen() == 0);
   }
+  { // group: seed starts a group with no line, a set adds one by Tiers::set()'s rule, a new start drops them.
+    Group g;
+    assert(g.add(1, line(1, 1)) && g.add(12, line(2, 1)) && !g.add(13, line(1, 1)) && !g.add(2, line(11, 1)));
+    assert(g.lines[0].set && g.lines[11].set && g.lines[11].hp == 2 && !g.lines[1].set);
+    g.start(9);
+    assert(g.seed == 9 && !g.lines[0].set && !g.lines[11].set);
+  }
   { // set: n outside 1-12 is refused.
     Tiers t;
     assert(!t.set(0, line(1, 1)) && !t.set(13, line(1, 1)) && t.set(12, line(1, 1)) && t.set(7, line(1, 1)));
