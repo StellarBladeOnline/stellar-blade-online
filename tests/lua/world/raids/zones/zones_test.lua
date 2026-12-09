@@ -29,7 +29,9 @@ for _,z in ipairs(List.LIST) do
     assert(z.max>=2 and z.max<=6)
     if z.max==6 then assert(z.world=='WasteLandB') end
 end
--- spots set in game stand APART m from each other
+-- every spot is read in game; spots stand APART m from each other, more than two leashes
+assert(Z.APART>2*Z.LEASH)
+for _,z in ipairs(List.LIST) do assert(z.at and #z.at==3,z.id) end
 for i,a in ipairs(List.LIST) do for j,b in ipairs(List.LIST) do
     if i<j and a.at and b.at and a.world==b.world then assert(Z.metres(a.at,b.at)>=Z.APART,a.id..' '..b.id) end
 end end

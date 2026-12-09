@@ -21,8 +21,8 @@ ledger spent.
 ## Raid zones
 
 `zones/` holds 12 open-world raid zones: W1 to W6 in the Wasteland (WasteLandA) and G1 to G6 in the Great Desert
-(WasteLandB). Each zone has a max tier from 2 to 6 (`zones/list.lua`). A zone is up once its spot is read in game with
-`sbo raid spot`. Until then its `at` is nil and the zone does nothing.
+(WasteLandB). Each zone has a max tier from 2 to 6 (`zones/list.lua`). Every spot was read in game with `sbo raid spot`.
+Two spots stand at least 190 m apart, more than two 80 m leashes.
 
 - EVE within 40 m of a zone's spot: the zone asks the native part for its boss (`raid spawn`, as a raid does).
 - The boss comes from 22 bodies (`zones/bodies.lua`) at a raid tier (`zones/draw.lua`). The zone's max tier has 40 %,
