@@ -17,9 +17,10 @@
 # degrees, same side when abs(y) > 2 cm, within 4 cm. A closest point on an open edge of her skin is no match. An edge
 # with another row's skin within 0.5 cm past it is no open edge (her rows overlap with their own triangles). Open loops
 # under 16 cm on one UV island (her nipples) are first closed by a fan. A point with no match takes the match of its twin
-# across the mid plane. Then a landmark warp moves each match on her surface: at navel, nipples, collarbones, knees, her
-# left elbow and wrists the move from the match of EVE's landmark to hers, spread by a Gaussian (sigma 5 cm, zero past
-# 12 cm), exact at the landmarks, put back on her surface. Per texel: the UV its triangle's corners give (linear) when
+# across the mid plane. A landmark warp (navel, nipples, collarbones, knees, her left elbow, wrists; a Gaussian of sigma
+# 5 cm, zero past 12 cm, exact at the landmarks) first moves EVE's skin in 3D from EVE's landmarks to hers (a breast
+# that stands out farther than hers then does not fold onto her nipple), then moves each match on her surface from the
+# match of EVE's landmark to hers, put back on her surface. Per texel: the UV its triangle's corners give (linear) when
 # they agree and lie close in her UV; corners that agree on the status but cross one of her UV seams give the blend of
 # their points put back on her surface; mixed corners give the texel its own match. --ss n x n samples per texel.
 # Points with no match at all (feet, ankles, buttocks, groin): --fill eve (her decision) re-tones EVE's own texel to her
@@ -429,12 +430,12 @@ def texel_feature(P, uv, F, sel, img, pick):
     ry, rx, rf, rb = raster(uv, f, img.shape[0])
     if not len(ry): return None
     return (rb[:, :, None] * P[f[rf]]).sum(1)[pick(lab(img[ry, rx, :3]))]
-FEATURE_PX = 8   # blur of the base colour for navel and nipples, texels at 4096 (about 0.25 cm)
+FEATURE_PX = 12   # blur of the base colour for navel and nipples, texels at 4096 (about 0.4 cm)
 def landmarks(P, R, W, labv, holes=None, eve=True, tex=None):
     """navel (darkest point of the belly front within 2 cm of the mid plane between pelvis and Spine1), collarbones,
     knees, elbows, wrists (geometry), nipples (EVE: the reddest point within 4 cm of the breast apex; hers: the centres
     of her two chest holes). labv: Lab of each vertex; tex (uv, triangles, linear base colour): navel and nipples are
-    found per texel of the base colour blurred by FEATURE_PX instead."""
+    found per texel of the base colour blurred by FEATURE_PX instead, hers by EVE's rule (the reddest point)."""
     L = {}; img = blur(tex[2][..., :3], FEATURE_PX * tex[2].shape[0] / 4096) if tex is not None else None
     s = (R == 'belly front') & (np.abs(P[:, 1]) < 2) & (P[:, 2] > W['Bip001-Pelvis'][2, 3]) & (P[:, 2] < W['Bip001-Spine1'][2, 3])
     if s.any():
@@ -449,14 +450,14 @@ def landmarks(P, R, W, labv, holes=None, eve=True, tex=None):
         if s.any(): L['elbow ' + side] = P[np.nonzero(s)[0][P[s, 0].argmin()]]
         wr = wrist(P, W, side)
         if wr is not None: L['wrist ' + side] = wr
-        if eve:
+        if eve or tex is not None:   # hers by the same rule when her texture is given (her redness peak lies up to 0.9 cm off her hole centre)
             s = (R == 'chest front') & (np.sign(P[:, 1]) == sg)
             if s.any():
                 idx = np.nonzero(s)[0]; apex = P[idx[P[idx, 0].argmax()]]; near = idx[np.linalg.norm(P[idx] - apex, axis=1) < 4]
                 if tex is not None:
                     q = np.zeros(len(P), bool); q[near] = True; L['nipple ' + side] = texel_feature(P, tex[0], tex[1], q, img, lambda c: c[:, 1].argmax())
                 else: L['nipple ' + side] = P[near[np.argsort(-labv[near, 1])[:15]]].mean(0)
-    if not eve and holes is not None:
+    if not eve and holes is not None and tex is None:
         for c in holes:
             if c[0] > 5 and abs(c[1]) < 14 and W['Bip001-Spine1'][2, 3] < c[2] < W['Bip001-Neck'][2, 3]:
                 L['nipple ' + ('L' if c[1] < 0 else 'R')] = c
@@ -475,7 +476,9 @@ class Warp:
 MIRROR = np.array([1.0, -1.0, 1.0])
 def correspond(L, X, NX, warp=None, zone=None):
     """Per point: status (1 matched on her surface, 2 by its mirror twin, 0 none), her triangle and barycentric after the
-    warp (and the seam zone's move when given)."""
+    warp (and the seam zone's move when given). A warp with a pre warp first moves the points in 3D."""
+    X0 = X   # the seam zone is measured on EVE's skin as landed
+    if warp is not None and getattr(warp, 'pre', None) is not None: X = X + warp.pre(X)
     d, t, b = L.closest(X, NX); ok = (d < MAXD) & ~L.on_boundary(t, b); st = np.where(ok, 1, 0)
     miss = np.nonzero(~ok)[0]
     if len(miss):
@@ -484,7 +487,7 @@ def correspond(L, X, NX, warp=None, zone=None):
     t = np.where(st > 0, t, -1)
     for f in (warp, zone):   # the warp's move, put back on her surface; then the seam zone's move from there
         if f is None: continue
-        has = np.nonzero(st > 0)[0]; Q = L.at(t[has], b[has], L.P); move = f(Q) if f is warp else f.move(X[has], Q)
+        has = np.nonzero(st > 0)[0]; Q = L.at(t[has], b[has], L.P); move = f(Q) if f is warp else f.move(X0[has], Q)
         mv = np.nonzero(np.linalg.norm(move, axis=1) > 1e-9)[0]
         if len(mv):
             d3, t3, b3 = L.closest((Q + move)[mv], L.FN[t[has][mv]], side=False)
@@ -520,6 +523,7 @@ def raster(uv, F, size, chunk=20000, depth=None, wrap=True):
                         np.stack([l1[fi, k], l2[fi, k], l3[fi, k]], 1).astype(np.float32)))
     if not out: return np.zeros(0, int), np.zeros(0, int), np.zeros(0, int), np.zeros((0, 3), np.float32)
     ry, rx, rf, rb = (np.concatenate([o[i] for o in out]) for i in range(4))
+    if not len(ry): return ry, rx, rf, rb
     key2 = rf if depth is None else (rb * depth[F[rf]]).sum(1)
     o = np.lexsort((key2, ry * size + rx)); ry, rx, rf, rb = ry[o], rx[o], rf[o], rb[o]
     keep = np.r_[True, (ry[1:] * size + rx[1:]) != (ry[:-1] * size + rx[:-1])]
@@ -675,12 +679,13 @@ def encode_n(t): return np.clip(np.c_[t[:, :2] * 0.5 + 0.5, t[:, 2:3] * 0.5 + 0.
 def pin(img, uv, target, space='linear', passes=32):
     """Moves the 2 x 2 texels around each UV by the least amount that makes their bilinear sample (as the GPU reads
     it: decoded from sRGB first for space 'srgb') equal the target, in its first target.shape[1] channels. Several
-    targets at one UV (suits that share it) take their mean. One UV after the other (texels two UVs share), passes
+    targets within 0.75 texel (the suits' copies of one ring vertex) take their mean. One UV after the other (texels two UVs share), passes
     times; a texel clipped at 0 or 1 leaves the rest to the next pass."""
     if not len(uv): return img, 0.0
-    h, w = img.shape[:2]; q = np.round(np.asarray(uv) * [w * 8, h * 8]).astype(np.int64)   # one UV (within 1/8 texel), several suits:
-    uk, first, inv = np.unique(q, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); cnt = np.bincount(inv)
-    target = np.stack([np.bincount(inv, target[:, c]) / cnt for c in range(target.shape[1])], 1); uv = np.asarray(uv)[first]   # their mean
+    h, w = img.shape[:2]; px = np.asarray(uv) * [w, h]   # UVs within 0.75 texel (the suits' copies of one ring vertex) are one: their mean target
+    inv = components(len(px), [(i, j) for i in range(len(px)) for j in np.nonzero(np.abs(px[i + 1:] - px[i]).max(1) < 0.75)[0] + i + 1])
+    _, first, inv = np.unique(inv, return_index=True, return_inverse=True); inv = inv.ravel(); cnt = np.bincount(inv)
+    target = np.stack([np.bincount(inv, target[:, c]) / cnt for c in range(target.shape[1])], 1); uv = np.asarray(uv)[first]
     C = target.shape[1]; x = (uv[:, 0] % 1.0) * w - 0.5; y = (uv[:, 1] % 1.0) * h - 0.5
     x0 = np.floor(x).astype(np.int64); y0 = np.floor(y).astype(np.int64); fx = x - x0; fy = y - y0
     ys = np.stack([y0, y0, y0 + 1, y0 + 1], 1) % h; xs = np.stack([x0, x0 + 1, x0, x0 + 1], 1) % w
@@ -744,20 +749,26 @@ class Bake:
     def _landmarks(s):
         L = s.L; labl = lab(bilinear(blur(s.dx_base, 2.0), L.uv))
         LL = landmarks(L.P, s.LR, s.WL, labl, holes=L.hole_centres, eve=False, tex=(L.uv, L.F, s.dx_base))
+        for k in ('nipple L', 'nipple R'):
+            if LL.get(k) is not None and len(L.hole_centres):
+                log(f'her {k}: the reddest point lies {np.linalg.norm(L.hole_centres - LL[k], axis=1).min():.2f} cm from her nearest closed hole\'s centre')
         er = s.plan['eve_ref']; m = glb_slots(er['glb'], {er['slot'].lower()}); PL, NL, TL, Wl = land(m, s.WL)
         R = regions(PL, m['names'], m['w'], Wl); eb = lin(image(er['base'])[..., :3]); labe = lab(bilinear(blur(eb, 2.0), m['uv']))
         EL = landmarks(PL, R, Wl, labe, eve=True, tex=(m['uv'], m['F'], eb)); keys = sorted(k for k in set(LL) & set(EL) if LL[k] is not None and EL[k] is not None)
         log('landmarks hers:', ', '.join(f'{k} {np.round(LL[k], 2).tolist()}' for k in sorted(LL) if LL[k] is not None))
         log('landmarks EVE (landed):', ', '.join(f'{k} {np.round(EL[k], 2).tolist()}' for k in sorted(EL) if EL[k] is not None))
         X = np.array([EL[k] for k in keys]); NX = np.array([NL[np.linalg.norm(PL - EL[k], axis=1).argmin()] for k in keys])
-        st, t, b = correspond(L, X, NX); use = st == 1
+        pre = Warp(X, np.array([LL[k] for k in keys]))   # EVE's skin moved by the landmarks in 3D first: a breast that stands
+        st, t, b = correspond(L, X + pre(X), NX); use = st == 1   # out farther than hers then does not fold onto her nipple
         for k, u in zip(keys, use):
             if not u: log(f'landmark {k}: EVE\'s has no direct match on her skin, left out')
-        keys = [k for k, u in zip(keys, use) if u]; X, NX = X[use], NX[use]; Q = L.at(t[use], b[use], L.P)
-        s.warp = Warp(Q, np.array([LL[k] for k in keys])); s.lm = dict(keys=keys, X=X, NX=NX, her=np.array([LL[k] for k in keys]))
+        keys = [k for k, u in zip(keys, use) if u]; X, NX = X[use], NX[use]; pre = Warp(X, np.array([LL[k] for k in keys]))
+        st, t, b = correspond(L, X + pre(X), NX); Q = L.at(t, b, L.P)
+        s.warp = Warp(Q, np.array([LL[k] for k in keys])); s.warp.pre = pre; s.lm = dict(keys=keys, X=X, NX=NX, her=np.array([LL[k] for k in keys]))
         st2, t2, b2 = correspond(L, X, NX, s.warp); res = np.linalg.norm(L.at(t2, b2, L.P) - s.lm['her'], axis=1)
-        for k, q0, r in zip(keys, Q, res):
-            log(f'landmark {k}: match {np.linalg.norm(q0 - LL[k]):.2f} cm from hers, after the warp {r:.4f} cm')
+        for k, x0, q0, r in zip(keys, X, Q, res):
+            log(f'landmark {k}: EVE\'s {np.linalg.norm(x0 - LL[k]):.2f} cm from hers, its match after the 3D move {np.linalg.norm(q0 - LL[k]):.4f} cm, '
+                f'after the warp on her skin {r:.4f} cm')
         if (res > LIM['landmark']).any(): s.fail(f'landmarks off after the warp: {res.max():.4f} cm')
         s.eref = dict(m=m, PL=PL, NL=NL, R=R, EL=EL, labe=labe)
 
@@ -851,7 +862,8 @@ class Bake:
             glow = v.get('EmissivePower', ('S', 0.0))[1] > 0
             u = units.setdefault(tex['BaseColor'], dict(base=tex['BaseColor'], mis=[], meshes=[], plain=e['plain'], plain_ref=e.get('plain_ref')))
             if u['plain'] != e['plain']: s.fail(f'{path}: plain flag differs from the other MIs on {mi_name(tex["BaseColor"])}')
-            u['mis'].append(dict(path=path, tex=tex, glow=glow, master=ch[-1]['Package'], chain=[o['Package'] for o in ch], meshes=e['meshes'],
+            if ch[0]['Package'] != path: log(f'{path}: its package is {ch[0]["Package"]}; the MIC parent and the Lua key take the package')
+            u['mis'].append(dict(path=ch[0]['Package'], tex=tex, glow=glow, master=ch[-1]['Package'], chain=[o['Package'] for o in ch], meshes=e['meshes'],
                                  reset=reset, mp=mp))
             for gl in e['meshes']:
                 if tuple(gl) not in map(tuple, u['meshes']): u['meshes'].append(list(gl))
@@ -1081,12 +1093,13 @@ class Bake:
             lim = np.zeros(len(rv))
             for mi_ in set(V['mesh'][rv].tolist()):
                 q = V['mesh'][rv] == mi_; lim[q] = max(LIM['deg'], own[q].max()) - 0.25
-            for i in range(len(ring)):
-                k = np.nonzero(sp == i)[0]
-                for _ in range(20):
-                    err = np.degrees(np.linalg.norm(r[k] - rot[i], axis=1)) - lim[k]
+            rr = np.concatenate([S.turn(se, rw['tg']['sh'][sp]) for rw in Gd['rows']]); ll = np.tile(lim, len(Gd['rows'])); ss = np.tile(sp, len(Gd['rows']))
+            for i in range(len(ring)):   # every row of the group counts
+                k = np.nonzero(ss == i)[0]
+                for _ in range(40):
+                    err = np.degrees(np.linalg.norm(rr[k] - rot[i], axis=1)) - ll[k]
                     if err.max() <= 0: break
-                    j = k[err.argmax()]; d = rot[i] - r[j]; rot[i] = r[j] + d * np.radians(lim[j]) / np.linalg.norm(d)
+                    j = k[err.argmax()]; d = rot[i] - rr[j]; rot[i] = rr[j] + d * np.radians(ll[j]) / np.linalg.norm(d)
         if out_meshes: log(f'   {g} normal {mi_name(src)}: ring turned for the suits that agree; held within their own seam: {out_meshes}')
         zone = Zone(ring, off, rot); zfi = np.nonzero(zf)[0]
         ry, rx, rf, rb = raster(V['uv'], F[zfi], SN); c = F[zfi[rf]]
@@ -1105,8 +1118,27 @@ class Bake:
             if ('raster', SN) not in o.setdefault('dil', {}): o['dil'][('raster', SN)] = dil_index(cov)
             dil = dilate_with(img, cov, o['dil'][('raster', SN)]); img[gut] = dil[gut]
         turned = S.angle(t_e, tp); log(f'   {g} normal {mi_name(src)}: {len(ry)} texels in the zone, turned up to {turned.max():.2f} deg; ring rotation up to {np.degrees(np.linalg.norm(rot, axis=1)).max():.2f} deg')
-        c_ = rv[conf]; Mi, _ = frame_inv(V['NL'][c_], V['TL'][c_], V['w'][c_]); ts = S.unit(np.einsum('nij,nj->ni', Mi, Gd['tgt']['sh'][sp[conf]]))
-        return s.write(o, g, 'N', src, img, 16, multi=multi, full=True, pins=(V['uv'][c_], encode_n(ts)[:, :2], 'linear'))
+        # the ring vertices pinned: per UV (the suits' copies within 0.75 texel) the mean of the agreeing suits' wanted
+        # texel, then moved the least toward any suit (and row) left past its own seam
+        Mi, _ = frame_inv(V['NL'][rv], V['TL'][rv], V['w'][rv]); want = lambda sh: S.unit(np.einsum('nij,nj->ni', Mi, sh))
+        tm = want(Gd['tgt']['sh'][sp]); tr = [want(rw['tg']['sh'][sp]) for rw in Gd['rows']]
+        lim = np.full(len(rv), np.radians(LIM['deg'] - 0.25))
+        if s.face is not None:
+            se0 = shading(V['NL'][rv], V['TL'][rv], V['w'][rv], V['uv'][rv], En)
+            own = np.array([S.angle(se0[j][None], s.face['sh'][sp[j]][None])[0] if sp[j] in s.face['sh'] else 0.0 for j in range(len(rv))])
+            for mi_ in set(V['mesh'][rv].tolist()):
+                q = V['mesh'][rv] == mi_; lim[q] = np.radians(max(LIM['deg'], own[q].max()) - 0.25)
+        px = V['uv'][rv] * SN; cl = components(len(rv), [(i, j) for i in range(len(rv)) for j in np.nonzero(np.abs(px[i + 1:] - px[i]).max(1) < 0.75)[0] + i + 1])
+        pu, pt = [], []
+        for c0 in np.unique(cl):
+            k = np.nonzero(cl == c0)[0]; kc = k[conf[k]] if conf[k].any() else k; t = S.unit(tm[kc].sum(0))
+            cand = np.concatenate([x[k] for x in tr]); cl_ = np.tile(lim[k], len(tr))
+            for _ in range(40):
+                a = np.arccos(np.clip(cand @ t, -1, 1)) - cl_
+                if a.max() <= 0: break
+                j = a.argmax(); d = t - cand[j]; t = S.unit(cand[j] + d * cl_[j] / max(np.arccos(np.clip(cand[j] @ t, -1, 1)), 1e-9))
+            pu.append(V['uv'][rv][k[0]]); pt.append(t)
+        return s.write(o, g, 'N', src, img, 16, multi=multi, full=True, pins=(np.array(pu), encode_n(np.array(pt))[:, :2], 'linear'))
 
     def write(s, o, g, kind, src, val, bits, srgb_tex=False, multi=False, full=False, pins=None):
         """Writes one baked map at the size of the EVE texture it replaces (islands dilated, the rest pulled in) and
@@ -1201,9 +1233,9 @@ class Bake:
                         f'max {ln["deg_max"]:.2f} deg' + (f' (SB\'s own seam here: {line["own_deg_p50"]:.2f} / {line["own_deg_max"]:.2f} deg, colour '
                         f'{line["own_dE_p50"]:.2f} / {line["own_dE_max"]:.2f})' if 'own_deg_max' in line else '') + (' FAIL' if bad else ''))
                     if bad: fails.append(f'seam {o["ms"][i]["glb"].rsplit("/", 1)[1][:-4]} / {r["name"]}')
-        ty, tx = o['ty'], o['tx']; sub = np.random.default_rng(0).permutation(len(ty))[:2000000]; out = A[ty[sub], tx[sub], :3]
+        ty, tx = o['ty'], o['tx']; sub = np.random.default_rng(0).permutation(len(ty))[:500000]; out = A[ty[sub], tx[sub], :3]
         # paint kept: painted texels are EVE's, the others the skin, and the paint found again on the output
-        nz = np.ones(len(a), bool); nz[zt[wz[:, 0] > 0]] = False; a, pre, nz = a[sub], pre[sub], nz[sub]   # 2 million texels at most
+        nz = np.ones(len(a), bool); nz[zt[wz[:, 0] > 0]] = False; a, pre, nz = a[sub], pre[sub], nz[sub]   # half a million texels at most
         ev = lab(o['eve_col'][sub]); ol = lab(out); pl = lab(np.clip(pre, 0, 1))
         p1 = (a >= 0.99) & nz; p0 = (a <= 0.01) & nz
         k1 = float((de2000(ol[p1], ev[p1]) < 1).mean()) if p1.any() else 1.0; k0 = float((de2000(ol[p0], pl[p0]) < 1).mean()) if p0.any() else 1.0
@@ -1260,7 +1292,8 @@ def sheet(plan, out, png, g, suits):
     """One contact sheet for group g: per suit a front view, a back view and a close view of the neck, worn on her
     first row's body joints with the maps of out/manifest.json; her band and her face as built."""
     from PIL import Image, ImageDraw
-    man = json.load(open(os.path.join(out, 'manifest.json'))); pak = Pak(plan['json'], plan['export'])
+    mf = os.path.join(out, 'manifest.json'); mf = mf if os.path.exists(mf) else os.path.join(out, 'manifest-only.json')
+    man = json.load(open(mf)); pak = Pak(plan['json'], plan['export'])
     G = plan['groups'][g]; row = G['rows'][0]; slot = G['slot']
     body = glb_slots(row['body'], {slot.lower()}); WL = body['W']
     fam = Pak.values(pak.get(G['mi'], 'MaterialInstanceConstant')); tint = np.array(fam['BaseTint'][1][:3]) if 'BaseTint' in fam else 1.0
@@ -1274,13 +1307,13 @@ def sheet(plan, out, png, g, suits):
                                normal=image(row['face_normal']), tint=np.array(row['face_tint'])))
     neck = WL['Bip001-Neck'][:3, 3]; mid = WL['Bip001-Spine1'][:3, 3] * [1, 1, 0] + [0, 0, 85]; X, Y, Z = np.eye(3)
     views = [(-Y, Z, X, mid, 175.0), (Y, Z, -X, mid, 175.0), (S.unit(-Y + 0.6 * X), Z, S.unit(X + 0.6 * Y), neck - [0, 0, 2], 18.0)]
-    light = S.unit(np.array([1.0, -0.4, 0.6])); tiles = []
+    tiles = []
     for glb in suits:
         mi_slots = {}
         for mi, per in man['mics'].items():
             if g in per:
                 for e in plan['mis']:
-                    if e['path'] == mi:
+                    if e['path'].lower() == mi.lower():
                         for gl, sl in e['meshes']:
                             if gl == glb: mi_slots[sl.lower()] = per[g]
         g0 = NF.read_glb(glb); mats = [m.get('name', '').lower() for m in g0[0].get('materials', [])]; parts = list(parts0)
@@ -1295,9 +1328,9 @@ def sheet(plan, out, png, g, suits):
                                   normal=image(f(e['textures']['BaseNormal'])), tint=np.array(e['vectors']['BaseTint'][:3])))
             else:
                 parts.append(dict(P=PL, F=m['F'], uv=m['uv'], N=NL, T=TL, w=w, base=np.full((2, 2, 3), 0.08, np.float32)))
-        row_imgs = [render(parts, v, 420, light) for v in views]; tiles.append((os.path.basename(glb)[:-4], row_imgs)); _IM.clear()
+        row_imgs = [render(parts, v, 420, S.unit(v[2] * 0.8 + v[0] * 0.3 + Z * 0.5)) for v in views]   # lit from the camera's side; tiles.append((os.path.basename(glb)[:-4], row_imgs)); _IM.clear()
     W_ = 420; im = Image.new('RGB', (3 * W_, len(tiles) * W_ + 24), (20, 20, 24)); d = ImageDraw.Draw(im)
-    d.text((6, 4), f'{g}: rows {", ".join(r["name"] for r in G["rows"])}; front, back, neck (baked skin x BaseTint, normal map, light from the front)', fill=(230, 230, 230))
+    d.text((6, 4), f'{g}: rows {", ".join(r["name"] for r in G["rows"])}; front, back, neck (baked skin x BaseTint, normal map, light from the camera side)', fill=(230, 230, 230))
     for i, (name, ims) in enumerate(tiles):
         for j, a in enumerate(ims): im.paste(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), (j * W_, 24 + i * W_))
         d.text((6, 28 + i * W_), name, fill=(255, 255, 255))

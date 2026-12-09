@@ -8,7 +8,7 @@ layout (her u and v swapped, other margins). The bake must find each EVE texel's
 of her texels of the one the angle and height give. Her tube has a patch cut away on one side: its texels take her
 other side (the mirror), not the patch's edge. A band cut away all around leaves its texels to the fill. The seam zone
 must give the ring the band's own spot on her body and fade out over 3 cm. The landmark warp must land a landmark on
-her own within 0.01 cm and leave skin past 12 cm alone. The hole fill re-tones EVE's texel to her skin (her mean and
+her own within 0.01 cm and leave skin past 12 cm alone. Its 3D move comes before the match. The hole fill re-tones EVE's texel to her skin (her mean and
 spread) and keeps EVE's detail. The paint mask finds painted stripes and leaves out a smooth tone change. The normal
 seam field writes a shading normal back into a tangent frame that is not square. The ring pin makes the bilinear sample
 at a ring vertex equal its target. Raster, dilation, the UV turn sign and CIEDE2000 are checked too.
@@ -90,6 +90,13 @@ W = sb.Warp(q0, lk); s1, t1, b1 = sb.correspond(L, x0, n0, W)
 assert np.linalg.norm(L.at(t1, b1, L.P) - lk) < 0.01, f'landmark lands {np.linalg.norm(L.at(t1, b1, L.P) - lk):.4f} cm off'
 x2 = np.array([[5 * np.cos(deg(200)), 5 * np.sin(deg(200)), 115.0]]); s2, t2, b2 = sb.correspond(L, x2, n0, W); s3, t3, b3 = sb.correspond(L, x2, n0)
 assert np.abs(L.at(t2, b2, L.P) - L.at(t3, b3, L.P)).max() < 1e-9, 'the warp moved skin 15 cm away'
+
+# 6b. the 3D move by the landmarks comes before the match: a point over the cut patch moved by it 12 degrees round onto
+# skin she has is matched there directly (without it, only by its mirror twin)
+xp = np.array([[5 * np.cos(deg(40)), 5 * np.sin(deg(40)), 120.0]]); npn = S.unit(xp * [1, 1, 0])
+tgt = np.array([[5 * np.cos(deg(80)), 5 * np.sin(deg(80)), 120.0]]); W2 = sb.Warp(np.zeros((0, 3)), np.zeros((0, 3))); W2.pre = sb.Warp(xp, tgt)
+sp_, tp_, bp_ = sb.correspond(L, xp, npn, W2); s0_, _, _ = sb.correspond(L, xp, npn)
+assert sp_[0] == 1 and s0_[0] == 2 and np.linalg.norm(L.at(tp_, bp_, L.P) - tgt) < 0.05, (sp_, s0_, L.at(tp_, bp_, L.P))
 
 # 7. seam zone: the ring takes the band's own spot on her body (0.8 cm higher), faded out over 3 cm
 top = EP[np.isclose(EP[:, 2], 138.0)][:-1]; tn = S.unit(top * [1, 1, 0])
