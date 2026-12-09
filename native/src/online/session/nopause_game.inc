@@ -39,6 +39,9 @@ uint8_t *nopause_relay = nullptr, *nopause_tramp = nullptr; // The relay at the 
 // MakeWithNumber (kMakeName 0x14293dde0, find_type 1: add; SB makes each the same way, number 0 as FUN_142953420 gives
 // for a name without a number suffix).
 uint64_t nopause_names[sbo::nopause::kAllowed] = {};
+uint64_t nopause_menu_name = 0; // "GameMenu", made with the allowed names; never allowed.
+// What each of nopause.h's kSlots held before our hook, written by the worker before its swap.
+std::atomic<uint64_t> nopause_next[sbo::nopause::kSlotCount] = {};
 bool nopause_named = false;
 
 // The detour's own logic, under the latch.
@@ -73,6 +76,16 @@ void nopause_detour(char add, const uint64_t *tag, char notify) {
     return;
   }
   reinterpret_cast<NopauseCall>(nopause_tramp)(add, tag, notify); // Outside the latch: SB's function runs once.
+}
+// The pause menu's close (kSlots[0]): SB's close, then GameMenu out of the shadow on the game thread. Before the first
+// patch the shadow is empty and nopause_thread 0.
+using NopauseClose = void (*)(void *logic); // FUN_141d90ee0: logic in rcx.
+void nopause_menu_close(void *logic) {
+  reinterpret_cast<NopauseClose>(nopause_next[0].load())(logic);
+  if (GetCurrentThreadId() == nopause_thread) {
+    sbo::nopause::menu_closed(nopause_shadow, nopause_menu_name);
+    nopause_held = nopause_shadow.held();
+  }
 }
 // Bytes into the pad, which no thread runs.
 bool nopause_write(uintptr_t to, const uint8_t *bytes, size_t n) {
@@ -129,6 +142,8 @@ __declspec(noinline) bool nopause_ready() {
       const NameView view{kMadeTexts[i], uint32_t(wcslen(kMadeTexts[i])), false};
       game_function<MakeName>(kMakeName)(&nopause_names[i + 1], &view, 1, 0); // 1: FNAME_Add.
     }
+    const NameView menu{kGameMenuText, uint32_t(wcslen(kGameMenuText)), false};
+    game_function<MakeName>(kMakeName)(&nopause_menu_name, &menu, 1, 0);
     nopause_named = true;
   }
   if (!nopause_relay) {

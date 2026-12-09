@@ -11,6 +11,54 @@ namespace {
 std::atomic<bool> nopause_asked{true}; // Lua's no_pause on or off (on until Lua says off).
 bool nopause_patched_logged = false, nopause_refused_logged = false, nopause_faulted_logged = false,
      nopause_foreign_logged = false, nopause_waiting_logged = false;
+// nopause.h's kSlots: swapped once a run, the first time the patch is wanted, before the game thread writes it; undone
+// at sbo off and after a fault once the patch is out. The patch is never written without them.
+Filter nopause_slots_state = Filter::untried;
+uint64_t nopause_hook(size_t i) {
+  return i == 0 ? reinterpret_cast<uintptr_t>(&nopause_menu_close) : 0;
+}
+std::string nopause_slot_at(uint64_t at) {
+  char text[24];
+  std::snprintf(text, sizeof text, "0x%llx", static_cast<unsigned long long>(at));
+  return text;
+}
+void nopause_slots_install() {
+  using namespace sbo::nopause;
+  size_t done = 0;
+  for (; done < kSlotCount; ++done) {
+    const uint64_t held = *reinterpret_cast<const volatile uint64_t *>(base + (kSlots[done].at - game::kImageBase));
+    uint64_t got = 0;
+    if (!may_swap(held, nopause_hook(done))) {
+      say("nopause refused: " + nopause_slot_at(kSlots[done].at) + " holds " + slot_value(held) +
+          "; left as it is, SB's menus pause the world for this run");
+      break;
+    }
+    nopause_next[done] = held; // Before the swap: the hook calls it from its first call.
+    if (!swap_slot(kSlots[done].at, held, nopause_hook(done), got) || got != held) {
+      say("nopause refused: " + nopause_slot_at(kSlots[done].at) + " would not swap (error " +
+          std::to_string(GetLastError()) + "); SB's menus pause the world for this run");
+      break;
+    }
+  }
+  for (size_t i = done; done < kSlotCount && i-- > 0;) { // A slot refused: the ones swapped go back.
+    uint64_t got = 0;
+    swap_slot(kSlots[i].at, nopause_hook(i), nopause_next[i], got);
+  }
+  nopause_slots_state = done == kSlotCount ? Filter::on : Filter::refused;
+}
+// Each slot back to what it held before ours by a compare-and-swap from our hook only. A slot that will not swap
+// (another mod swapped in after us) keeps our hook, which passes every call on.
+void nopause_slots_undo(const char *why) {
+  using namespace sbo::nopause;
+  nopause_slots_state = Filter::off;
+  int back = 0;
+  for (size_t i = 0; i < kSlotCount; ++i) {
+    uint64_t got = 0;
+    back += swap_slot(kSlots[i].at, nopause_hook(i), nopause_next[i], got) && got == nopause_hook(i);
+  }
+  say(std::string("nopause slots off (") + why + "): " + std::to_string(back) + " of " + std::to_string(kSlotCount) +
+      " hold what they held before ours");
+}
 } // namespace
 
 // sbo off: the game thread takes the patch out at its next frame, or once no swallowed menu is held.
@@ -19,7 +67,12 @@ void nopause_block() { nopause_want = false; }
 // Each worker pass (steam.cpp, beside options_pass): the want from linked (a peer past the handshake), the setting and
 // a loaded save; a line for each change the game thread made. Returns the fault's line for the screen, once.
 std::string nopause_pass(bool linked) {
-  nopause_want = nopause_asked && linked && pinned && lua_state().world && !blocked && !nopause_faulted;
+  const bool want = nopause_asked && linked && pinned && lua_state().world && !blocked && !nopause_faulted;
+  if (want && nopause_slots_state == Filter::untried)
+    nopause_slots_install();
+  nopause_want = want && nopause_slots_state == Filter::on;
+  if (nopause_slots_state == Filter::on && (blocked || nopause_faulted) && !nopause_patched)
+    nopause_slots_undo(blocked ? "sbo off" : "a fault");
   if (const bool p = nopause_patched; p != nopause_patched_logged) {
     nopause_patched_logged = p;
     say(p ? std::string("nopause: patched 0x1422b07b0, SB's menus no longer pause the world in this Coop session")

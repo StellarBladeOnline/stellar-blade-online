@@ -130,6 +130,29 @@ private:
   uint32_t map_ = 0;
 };
 
+// The vtable slots online/session swaps once a run, each by a compare-and-swap from the value it holds then (SB's
+// function or another mod's hook, which our hook calls on), as ui/pause_tab_worker.inc swaps its slot. A slot that
+// holds 0 or our hook already is left alone. Our hooks pass every call on and add their part only while the patch
+// holds a swallowed tag.
+struct Slot {
+  uint64_t at, game; // The slot (.rdata) and the function SB keeps in it.
+};
+inline bool may_swap(uint64_t held, uint64_t hook) { return held != 0 && held != hook; }
+// The pause menu's close: the GameMenu logic's vtable 0x145c266f8 (ui/pause_tab.h's kLogic), slot 17 at 0x145c26780,
+// holds FUN_141d90ee0 (logic in rcx, no other argument). Slot 6 holds its open, FUN_141d8fdd0, which adds GameMenu
+// (DAT_146f4b1b8, made from "GameMenu" by FUN_140720970). The close removes GameMenu unless the logic's +0x19c byte is
+// set: SB keeps the tag for photo mode, whose start removes it without a look (FUN_142370fd0) and whose refusal
+// removes it only after a look in the set (FUN_142382210, FUN_141fc9660). Our hook runs SB's close, then drops GameMenu
+// from the shadow: the pause menu is shut, whatever photo mode does next.
+constexpr Slot kMenuClose = {0x145c26780, 0x141d90ee0};
+constexpr size_t kSlotCount = 1;
+constexpr Slot kSlots[kSlotCount] = {kMenuClose};
+constexpr const wchar_t *kGameMenuText = L"GameMenu";
+inline void menu_closed(Shadow &s, uint64_t game_menu) {
+  if (game_menu)
+    s.remove(game_menu);
+}
+
 // Whether a tag may pause the world: None (0, SB's own null name) and each of the n allowed names. An allowed name
 // that is still 0 (not made yet) matches nothing else.
 inline bool allowed(uint64_t tag, const uint64_t *names, size_t n) {
