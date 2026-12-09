@@ -1,0 +1,1332 @@
+# Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+# SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+# skinbake.py - bakes a character's own skin into the UV layouts of EVE's skin textures, for SB's suits worn on her body
+# on the menu stage (characters/stage.lua fit mode). Lily's rows have no full body: her suits keep EVE's skin slot. The
+# bake gives that slot her skin through a MaterialInstanceConstant per EVE skin MI and per group of her rows. Its parent
+# is the EVE MI itself, so the suit's stockings, skin cut, masks and glow stay. The cook makes the MICs from manifest.json.
+#
+#   python3 -I skinbake.py --plan <plan.json> --out <folder> [--fill eve|spread] [--ss <n>] [--only <texture name>...]
+#   python3 -I skinbake.py --sheet --plan <plan.json> --out <folder> --png <contact sheet> --group <name> --suits <glb>...
+#
+# The plan names her row bodies (glb, UE cm), her full skin textures, her groups (rows whose neck bands meet a suit alike,
+# each with its family MI and its bands as FBX), the eve-extract json folders (MIs, masters, textures), the export roots
+# of the textures, the EVE skin MIs with the meshes and slots that wear them, and per MI the plain EVE skin of its layout.
+# Correspondence: the EVE skin is landed on her joints as the stage master-poses a suit (a bone her body lacks follows its
+# parent with its own ref local). Then the closest point of the union of her rows' skin slots: normals within 72
+# degrees, same side when abs(y) > 2 cm, within 4 cm. A closest point on an open edge of her skin is no match. An edge
+# with another row's skin within 0.5 cm past it is no open edge (her rows overlap with their own triangles). Open loops
+# under 16 cm on one UV island (her nipples) are first closed by a fan. A point with no match takes the match of its twin
+# across the mid plane. Then a landmark warp moves each match on her surface: at navel, nipples, collarbones, knees, her
+# left elbow and wrists the move from the match of EVE's landmark to hers, spread by a Gaussian (sigma 5 cm, zero past
+# 12 cm), exact at the landmarks, put back on her surface. Per texel: the UV its triangle's corners give (linear) when
+# they agree and lie close in her UV; corners that agree on the status but cross one of her UV seams give the blend of
+# their points put back on her surface; mixed corners give the texel its own match. --ss n x n samples per texel.
+# Points with no match at all (feet, ankles, buttocks, groin): --fill eve (her decision) re-tones EVE's own texel to her
+# skin, per hole (1 cm cells joined) a Lab transfer of mean and spread fitted on the 3 cm around it, feathered over those
+# 3 cm. --fill spread gives each hole vertex the baked skin of the nearest matched vertex, linear over the triangle.
+# Base colour: her full skin CH_NPC_01_DX_Skin_A. ORSS (linear): R is EVE's occlusion, G and B hers through the sRGB
+# curve, A hers as stored. NC_E: the family's own mask (none: black) with A from EVE's mask on an MI that glows.
+# Normal: EVE's map. Paint: texels of the EVE base colour that differ from the plain EVE skin of the layout (moved there
+# in 3D, a 64 px tone field taken out) by dE2000 over 5 keep EVE's base colour, ORSS and NC_E (a 4 to 6 ramp).
+# Seam field, per group: within 3 cm of the neck band's lower ring each match moves by the band ring's offset (the band
+# ring vertex's own spot on her body minus the ring's match) at its angle times w = 1 - smoothstep(d / 3 cm). Base
+# colour, ORSS and NC_E blend to the family's own maps by w. The normal turns by w times the rotation that takes the
+# suits' shading normal onto the band's (mean of the group's rows) at the ring. Paint fades out by w.
+# Output per EVE texture and group, at the EVE texture's size: T_SBO_<group>_<base colour>_<A|N|ORSS|NCE>.png (normal
+# 16-bit), islands dilated by 16 texels, the rest filled by pull-push; and manifest.json: per EVE skin MI and group the
+# MIC (parent = that MI, the family's values, the baked textures, the family's subsurface profile), per baked texture
+# its game path and the settings of the EVE texture it replaces, the MIs left out and why, per group the Lua map
+# EVE MI -> MIC. A runtime parameter the EVE chain sets outside the family values and the suit's own features is set to
+# the family's value. An MI whose master lacks one of the names set is left out.
+# Self-check, exit 1 on a failure: every covered texel has a rule; landmarks land within 0.01 cm; navel and nipples
+# found again in the baked colour within 0.3 cm of EVE's; per region the baked mean within dE2000 0.5 of her source;
+# on every suit with the neck ring, at each ring vertex and for each row of the group: colour (dE2000 p50 0.42, max
+# 1.55), ORSS and NC_E (0.01) and shading normal (6.09 degrees) within SB's own face to suit seam; paint kept. A group
+# whose rows' bands differ at the ring cannot pass: split it in the plan.
+import sys, os, json, glob, time, collections, importlib.util, hashlib
+import numpy as np
+
+_spec = importlib.util.spec_from_file_location('sbo_seam_skinbake', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'seam.py'))
+S = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(S)
+NF = S.NF
+MAXD, COSN, SIDE_Y, CELL = 4.0, np.cos(np.radians(72)), 2.0, 2.0
+HOLE_CM, SIGMA, CUT, ZONE, BAND, DIL, TONE_PX, COVER_CM = 16.0, 5.0, 12.0, 3.0, 3.0, 16, 64, 0.5
+PAINT = (4.0, 6.0)
+LIM = dict(de_p50=0.42, de_max=1.55, deg=6.09, mask=0.01, landmark=0.01, refind=0.3, region=0.5)
+INHERIT = ('ML_STK_', 'MASK_Stocking', 'SkinCutMask', 'CutMaskHarden', 'Emissive', 'Blood', 'isPcChar', 'CustomBloodOffset',
+           'UseCustomBloodOffset')
+TEXPARAMS = ('BaseColor', 'BaseNormal', 'MicroNormal', 'NC_E Mask', 'ORSS Mask')
+LOG = []
+def log(*a):
+    s = ' '.join(str(x) for x in a); print(s, flush=True); LOG.append(s)
+
+# ---- colour ----
+def lin(c): return np.where(c <= 0.04045, c / 12.92, ((np.maximum(c, 0) + 0.055) / 1.055) ** 2.4).astype(np.float32)
+def srgb(l): l = np.clip(l, 0, 1); return np.where(l <= 0.0031308, l * 12.92, 1.055 * l ** (1 / 2.4) - 0.055).astype(np.float32)
+_M = np.array([[0.4124564, 0.3575761, 0.1804375], [0.2126729, 0.7151522, 0.0721750], [0.0193339, 0.1191920, 0.9503041]])
+_WP = _M @ np.ones(3)
+def lab(l):
+    """CIE Lab of linear sRGB (D65)."""
+    xyz = (l @ _M.T) / _WP; f = np.where(xyz > (6 / 29) ** 3, np.cbrt(np.maximum(xyz, 0)), xyz / (3 * (6 / 29) ** 2) + 4 / 29)
+    return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
+def unlab(L):
+    fy = (L[..., 0] + 16) / 116; f = np.stack([fy + L[..., 1] / 500, fy, fy - L[..., 2] / 200], -1)
+    xyz = np.where(f > 6 / 29, f ** 3, 3 * (6 / 29) ** 2 * (f - 4 / 29)) * _WP
+    return xyz @ np.linalg.inv(_M).T
+def de2000(A, B):
+    """CIEDE2000 of two (..., 3) Lab arrays (Sharma, Wu, Dalal 2005)."""
+    L1, a1, b1 = np.moveaxis(A, -1, 0); L2, a2, b2 = np.moveaxis(B, -1, 0)
+    C1, C2 = np.hypot(a1, b1), np.hypot(a2, b2); Cb = (C1 + C2) / 2
+    G = 0.5 * (1 - np.sqrt(Cb ** 7 / (Cb ** 7 + 25.0 ** 7))); a1p, a2p = (1 + G) * a1, (1 + G) * a2
+    C1p, C2p = np.hypot(a1p, b1), np.hypot(a2p, b2)
+    h1p = np.degrees(np.arctan2(b1, a1p)) % 360; h2p = np.degrees(np.arctan2(b2, a2p)) % 360
+    dLp = L2 - L1; dCp = C2p - C1p; dh = h2p - h1p; dh = np.where(dh > 180, dh - 360, np.where(dh < -180, dh + 360, dh))
+    dh = np.where(C1p * C2p == 0, 0, dh); dHp = 2 * np.sqrt(C1p * C2p) * np.sin(np.radians(dh / 2))
+    Lbp = (L1 + L2) / 2; Cbp = (C1p + C2p) / 2; hs = h1p + h2p
+    hbp = np.where(C1p * C2p == 0, hs, np.where(np.abs(h1p - h2p) > 180, np.where(hs < 360, (hs + 360) / 2, (hs - 360) / 2), hs / 2))
+    T = (1 - 0.17 * np.cos(np.radians(hbp - 30)) + 0.24 * np.cos(np.radians(2 * hbp)) + 0.32 * np.cos(np.radians(3 * hbp + 6))
+         - 0.20 * np.cos(np.radians(4 * hbp - 63)))
+    dth = 30 * np.exp(-((hbp - 275) / 25) ** 2); RC = 2 * np.sqrt(Cbp ** 7 / (Cbp ** 7 + 25.0 ** 7))
+    SL = 1 + 0.015 * (Lbp - 50) ** 2 / np.sqrt(20 + (Lbp - 50) ** 2); SC = 1 + 0.045 * Cbp; SH = 1 + 0.015 * Cbp * T
+    return np.sqrt((dLp / SL) ** 2 + (dCp / SC) ** 2 + (dHp / SH) ** 2 - np.sin(np.radians(2 * dth)) * RC * (dCp / SC) * (dHp / SH))
+def smooth(x): x = np.clip(x, 0.0, 1.0); return x * x * (3 - 2 * x)
+
+# ---- images (row 0 at the top, UV origin top left as in UE and glb) ----
+_IM = {}
+def image(path, cache=True):
+    """RGBA float32 0..1 as stored."""
+    if not cache and path not in _IM: a = image(path); _IM.pop(path, None); return a
+    if path not in _IM:
+        from PIL import Image
+        Image.MAX_IMAGE_PIXELS = None
+        a16 = png16_read(path)
+        if a16 is not None: _IM[path] = a16; return a16
+        im = Image.open(path); a = np.asarray(im)
+        if a.dtype == np.uint16 or im.mode.startswith('I;16'): a = a.astype(np.float32) / 65535.0
+        else: a = np.asarray(im.convert('RGBA'), np.float32) / 255.0
+        if a.ndim == 2: a = np.repeat(a[..., None], 4, 2)
+        if a.shape[2] == 3: a = np.concatenate([a, np.ones(a.shape[:2] + (1,), np.float32)], 2)
+        _IM[path] = a
+    return _IM[path]
+def bilinear(im, uv):
+    """Bilinear (n, C) at UV, wrapped (texel centres at (i + 0.5) / size)."""
+    h, w = im.shape[:2]; x = (uv[:, 0] % 1.0) * w - 0.5; y = (uv[:, 1] % 1.0) * h - 0.5
+    x0 = np.floor(x).astype(np.int64); y0 = np.floor(y).astype(np.int64); fx = (x - x0)[:, None].astype(np.float32); fy = (y - y0)[:, None].astype(np.float32)
+    x0 %= w; y0 %= h; x1 = (x0 + 1) % w; y1 = (y0 + 1) % h
+    return (im[y0, x0] * (1 - fx) * (1 - fy) + im[y0, x1] * fx * (1 - fy) + im[y1, x0] * (1 - fx) * fy + im[y1, x1] * fx * fy)
+def png16_write(path, a):
+    """16-bit RGB PNG (PIL writes 16 bits for one channel only): rows with filter 0, zlib level 1."""
+    import zlib, struct
+    q = np.round(np.clip(a[..., :3], 0, 1) * 65535).astype('>u2'); h, w = q.shape[:2]
+    raw = np.concatenate([np.zeros((h, 1), np.uint8), q.reshape(h, -1).view(np.uint8)], 1).tobytes()
+    chunk = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+    open(path, 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 16, 2, 0, 0, 0))
+                           + chunk(b'IDAT', zlib.compress(raw, 1)) + chunk(b'IEND', b''))
+def png16_read(path):
+    """A 16-bit RGB PNG of png16_write (filter 0 rows) as RGBA float32, or None for any other PNG."""
+    import zlib, struct
+    b = open(path, 'rb').read(); w, h, bd, ct = struct.unpack('>IIBB', b[16:26])
+    if bd != 16 or ct != 2: return None
+    o, dat = 8, b''
+    while o < len(b):
+        n = struct.unpack('>I', b[o:o + 4])[0]; t = b[o + 4:o + 8]
+        if t == b'IDAT': dat += b[o + 8:o + 8 + n]
+        o += 12 + n
+    raw = np.frombuffer(zlib.decompress(dat), np.uint8).reshape(h, 1 + w * 6)
+    if raw[:, 0].any(): return None
+    a = raw[:, 1:].copy().view('>u2').reshape(h, w, 3).astype(np.float32) / 65535.0
+    return np.concatenate([a, np.ones((h, w, 1), np.float32)], 2)
+def save_png(path, a, bits=8):
+    from PIL import Image
+    if bits == 16: png16_write(path, a)
+    else:
+        q = np.round(np.clip(a, 0, 1) * 255).astype(np.uint8)
+        Image.fromarray(q, 'RGBA' if q.shape[2] == 4 else 'RGB').save(path, compress_level=1)
+    _IM.pop(path, None)
+
+def box_resize(a, mask, size):
+    """a (S, S, C) to size x size: box average of the covered texels when smaller, bilinear when larger."""
+    s = a.shape[0]
+    if size == s: return a, mask
+    if size < s:
+        k = s // size; m = mask.astype(np.float32).reshape(size, k, size, k).sum((1, 3))
+        v = (a * mask[..., None]).reshape(size, k, size, k, -1).sum((1, 3)) / np.maximum(m, 1e-9)[..., None]
+        return v.astype(np.float32), m > 0
+    yy, xx = np.meshgrid((np.arange(size) + 0.5) / size, (np.arange(size) + 0.5) / size, indexing='ij')
+    v = bilinear(a, np.stack([xx.ravel(), yy.ravel()], 1)).reshape(size, size, -1)
+    mm = bilinear(mask.astype(np.float32)[..., None], np.stack([xx.ravel(), yy.ravel()], 1)).reshape(size, size) > 0.5
+    return v.astype(np.float32), mm
+def dilate(a, mask, px=DIL):
+    """Copies covered texels into the uncovered ones within px texels (8-neighbour rings, mean of the covered
+neighbours), then fills the rest by pull-push. Returns the image and the mask of the px border."""
+    a = a.copy(); m = mask.copy(); h, w = m.shape
+    sh = [(dy, dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx]
+    for _ in range(px):
+        acc = np.zeros_like(a); cnt = np.zeros((h, w), np.float32)
+        for dy, dx in sh:
+            mm = np.roll(m, (dy, dx), (0, 1)); acc += np.roll(a, (dy, dx), (0, 1)) * mm[..., None]; cnt += mm
+        new = ~m & (cnt > 0); a[new] = acc[new] / cnt[new][:, None]; m |= new
+    border = m & ~mask
+    return pullpush(a, m), border
+def dil_index(mask, px=DIL):
+    """For each uncovered texel within px texels (8-neighbour rings) the flat index of a covered texel to copy, and
+    that border's mask: one map per coverage, used for every image of it."""
+    h, w = mask.shape; idx = np.where(mask, np.arange(h * w).reshape(h, w), -1); m = mask.copy()
+    sh = [(dy, dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx]
+    for _ in range(px):
+        new = np.full((h, w), -1)
+        for dy, dx in sh:
+            c = np.roll(idx, (dy, dx), (0, 1)); new = np.where((new < 0) & (c >= 0) & ~m, c, new)
+        k = new >= 0; idx[k] = new[k]; m |= k
+    return idx, m & ~mask
+def dilate_with(a, mask, di):
+    """dilate() through a dil_index map: the border copies its covered texel, the rest is pulled in."""
+    idx, border = di; out = a.copy(); f = out.reshape(-1, out.shape[2]); f[border.ravel()] = f[idx[border]]
+    return pullpush(out, mask | border)
+def pullpush(a, m):
+    """Fills the texels outside m from coarser averages of the texels inside."""
+    if m.all() or not m.any(): return a
+    levels = [(a * m[..., None], m.astype(np.float32))]
+    while levels[-1][1].shape[0] > 1:
+        v, w = levels[-1]; h = v.shape[0] // 2
+        levels.append((v.reshape(h, 2, h, 2, -1).sum((1, 3)), w.reshape(h, 2, h, 2).sum((1, 3))))
+    fill = levels[-1][0] / np.maximum(levels[-1][1], 1e-9)[..., None]
+    for v, w in reversed(levels[:-1]):
+        fill = np.repeat(np.repeat(fill, 2, 0), 2, 1); own = w > 0
+        fill = np.where(own[..., None], v / np.maximum(w, 1e-9)[..., None], fill)
+    return np.where(m[..., None], a, fill).astype(np.float32)
+def blur(a, sigma, mask=None):
+    """Gaussian blur (three box passes per axis, wrapped) of (h, w, C); with mask, of the masked texels only."""
+    r = max(1, int(round(np.sqrt(12 * sigma * sigma / 3 + 1) / 2)))
+    def box(x, ax):
+        c = np.cumsum(np.concatenate([x.take(range(-r - 1, 0), ax), x, x.take(range(r), ax)], ax), ax, dtype=np.float32)
+        n = x.shape[ax]; return ((c.take(range(2 * r + 1, 2 * r + 1 + n), ax) - c.take(range(0, n), ax)) / (2 * r + 1)).astype(np.float32)
+    def g(x):
+        for ax in (0, 1):
+            for _ in range(3): x = box(x, ax)
+        return x
+    if mask is None: return g(a)
+    w = g(mask.astype(np.float32)[..., None]); return g(a * mask[..., None]) / np.maximum(w, 1e-6)
+
+# ---- meshes ----
+SWAP = lambda v: np.stack([v[:, 0], v[:, 2], v[:, 1]], 1)
+def glb_slots(path, slots):
+    """The named slots (lower case) of a glb: P (UE cm), N, T (glb tangent xyz), uv, triangles, bone names and weights,
+    the glb joints (local, world), the slot of each vertex."""
+    g = NF.read_glb(path); j = g[0]; mats = [m.get('name', '') for m in j.get('materials', [])]
+    names, wts = NF.weights(g); loc, W, _ = NF.glb_joints(g)
+    out = collections.defaultdict(list); off, offall = 0, 0
+    for p in j['meshes'][0]['primitives']:
+        n = j['accessors'][p['attributes']['POSITION']]['count']; m = mats[p['material']] if 'material' in p else ''
+        if m.lower() in slots:
+            out['P'].append(SWAP(NF.accessor(g, p['attributes']['POSITION']).astype(float)) * 100)
+            out['N'].append(SWAP(NF.accessor(g, p['attributes']['NORMAL']).astype(float)))
+            out['T'].append(SWAP(NF.accessor(g, p['attributes']['TANGENT']).astype(float)[:, :3]))
+            out['uv'].append(NF.accessor(g, p['attributes']['TEXCOORD_0']).astype(float))
+            out['F'].append(NF.accessor(g, p['indices']).astype(np.int64).reshape(-1, 3) + off)
+            out['k'].append(np.arange(offall, offall + n)); out['slot'].append(np.full(n, m.lower())); off += n
+        offall += n
+    if not out['P']: return None
+    m = {k: np.concatenate(v) for k, v in out.items()}
+    m.update(names=names[m['k']], w=wts[m['k']], W=W, loc=loc, path=path)
+    return m
+def land(m, WL):
+    """m's vertices landed on the joints WL as the stage master-poses a suit on her body: P, N, T and the matrices."""
+    loc, WE = m['loc'], m['W']; Wn = {}
+    def wn(n):
+        if n not in Wn:
+            if n in WL: Wn[n] = WL[n]
+            else: pn, l = loc[n]; Wn[n] = (wn(pn) if pn else np.eye(4)) @ NF.trs(*l)
+        return Wn[n]
+    D = {n: wn(n) @ np.linalg.inv(WE[n]) for n in WE}
+    M = np.zeros((len(m['P']), 4, 4))
+    for k in range(m['names'].shape[1]): M += m['w'][:, k, None, None] * np.stack([D[n] for n in m['names'][:, k]])
+    P = np.einsum('vij,vj->vi', M[:, :3, :3], m['P']) + M[:, :3, 3]
+    return P, S.unit(np.einsum('vij,vj->vi', M[:, :3, :3], m['N'])), S.unit(np.einsum('vij,vj->vi', M[:, :3, :3], m['T'])), {n: wn(n) for n in WE}
+def winding_w(P, N, uv, F):
+    """Per vertex the bitangent sign of its UV layout (+1 where the UVs keep the triangle's turn about its normal as on
+    an unmirrored island, -1 where they flip it): eve-extract's glb writes w = 1 everywhere."""
+    e1, e2 = P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]; u1, u2 = uv[F[:, 1]] - uv[F[:, 0]], uv[F[:, 2]] - uv[F[:, 0]]
+    s = np.sign((np.cross(e1, e2) * N[F].sum(1)).sum(1)) * np.sign(u1[:, 0] * u2[:, 1] - u1[:, 1] * u2[:, 0])
+    acc = np.zeros(len(P)); np.add.at(acc, F.ravel(), np.repeat(s, 3)); return np.where(acc < 0, -1.0, 1.0), s
+def regions(P, names, w, W):
+    """Body region per vertex by its dominant bone (front and back of chest and belly by the spine joint's x)."""
+    G = [('head', ('Bip001-Head',)), ('neck', ('Bip001-Neck',)), ('hand', ('Hand', 'Finger')), ('forearm', ('Forearm',)),
+         ('upperarm', ('UpperArm',)), ('foot', ('Foot', 'Toe')), ('calf', ('Calf',)), ('thigh', ('Thigh',)),
+         ('chest', ('Spine2', 'Spine1', 'Clavicle', 'Breast', 'Trape')), ('belly', ('Bip001-Spine', 'Pelvis', 'Hip', 'Bip001'))]
+    sx = W['Bip001-Spine2'][0, 3] if 'Bip001-Spine2' in W else 0.0; dom = names[np.arange(len(names)), w.argmax(1)]; out = []
+    for b, x in zip(dom, P[:, 0]):
+        r = 'other'
+        for g_, keys in G:
+            if any(k in b for k in keys): r = g_ + ((' front' if x >= sx else ' back') if g_ in ('chest', 'belly') else ''); break
+        out.append(r)
+    return np.array(out)
+
+# ---- a skin surface: closest points, boundary, UV islands ----
+def tri_closest(p, a, b, c):
+    """Closest point of triangles a, b, c to p (broadcast) and its barycentric (Ericson)."""
+    ab, ac, ap = b - a, c - a, p - a
+    d1, d2 = (ab * ap).sum(-1), (ac * ap).sum(-1); bp = p - b; d3, d4 = (ab * bp).sum(-1), (ac * bp).sum(-1)
+    cp = p - c; d5, d6 = (ab * cp).sum(-1), (ac * cp).sum(-1)
+    va = d3 * d6 - d5 * d4; vb = d5 * d2 - d1 * d6; vc = d1 * d4 - d3 * d2
+    den = va + vb + vc; den = np.where(np.abs(den) < 1e-18, 1e-18, den); v = vb / den; w = vc / den; u = 1 - v - w
+    bary = np.stack([u, v, w], -1); out = (u < 0) | (v < 0) | (w < 0)
+    if out.any():
+        best = np.full(u.shape, np.inf); bb = np.zeros(bary.shape)
+        for i, j, x, y in ((0, 1, a, b), (1, 2, b, c), (2, 0, c, a)):
+            t = np.clip(((p - x) * (y - x)).sum(-1) / np.maximum(((y - x) ** 2).sum(-1), 1e-18), 0, 1)
+            dd = ((p - (x + t[..., None] * (y - x))) ** 2).sum(-1); k = dd < best; best = np.where(k, dd, best)
+            e = np.zeros(bary.shape); e[..., i] = 1 - t; e[..., j] = t; bb = np.where(k[..., None], e, bb)
+        bary = np.where(out[..., None], bb, bary)
+    return bary[..., 0:1] * a + bary[..., 1:2] * b + bary[..., 2:3] * c, bary
+def weld(P, eps=0.001): return np.unique(np.round(P / eps).astype(np.int64), axis=0, return_inverse=True)[1].ravel()
+def components(n, pairs):
+    """Connected component id of n items joined by the pairs."""
+    par = np.arange(n)
+    def find(x):
+        while par[x] != x: par[x] = par[par[x]]; x = par[x]
+        return x
+    for a, b in pairs:
+        ra, rb = find(a), find(b)
+        if ra != rb: par[max(ra, rb)] = min(ra, rb)
+    return np.array([find(i) for i in range(n)])
+class Surface:
+    """A skin surface (UE cm): closest points, its open boundary, UV islands. Rows cut from one body overlap with their
+    own triangles: an open edge counts as boundary only where no other triangle lies just past it (COVER_CM). With
+    holes, boundary loops shorter than that many cm whose edges lie on one UV island get a fan around their centre."""
+    def __init__(s, P, N, uv, F, cell=CELL, holes=0.0, rows=None):
+        s.P, s.N, s.uv, s.F = np.asarray(P, float), S.unit(np.asarray(N, float)), np.asarray(uv, float), np.asarray(F, np.int64)
+        s.frow = np.zeros(len(s.F), int) if rows is None else np.asarray(rows)
+        s.cell = cell; s.reach = int(np.ceil(MAXD / cell)); s.nF0 = len(s.F); s.patched = 0; s.hole_centres = np.zeros((0, 3))
+        s._build()
+        if holes:
+            add = s._loops(holes)
+            if add:
+                c0 = len(s.P); s.P = np.r_[s.P, np.array([a[0] for a in add])]; s.N = np.r_[s.N, np.array([a[1] for a in add])]
+                s.uv = np.r_[s.uv, np.array([a[2] for a in add])]
+                fans = [np.c_[np.array(a[3]), np.full(len(a[3]), c0 + k)] for k, a in enumerate(add)]
+                s.F = np.r_[s.F, np.concatenate(fans)]; s.frow = np.r_[s.frow, np.concatenate([np.full(len(x), -1) for x in fans])]
+                s.patched = len(add); s.hole_centres = np.array([a[0] for a in add]); s._build()
+        uid = np.unique(np.c_[np.round(s.P / 0.001), np.round(s.uv / 1e-5)].astype(np.int64), axis=0, return_inverse=True)[1].ravel()
+        s.island = components(len(s.F), _face_pairs(uid[s.F]))
+        l3 = np.linalg.norm(s.P[s.F[:, [1, 2, 0]]] - s.P[s.F], axis=2); lu = np.linalg.norm(s.uv[s.F[:, [1, 2, 0]]] - s.uv[s.F], axis=2)
+        k = l3 > 0.05; s.uvd = 1.5 * float(np.percentile(lu[k] / l3[k], 99)) if k.any() else 1.0   # UV per cm, with margin
+    def _build(s):
+        P, F = s.P, s.F
+        fn = S.unit(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]))
+        sg = np.sign((fn * s.N[F].sum(1)).sum(1)); s.FN = fn * np.where(sg == 0, 1, sg)[:, None]
+        s.lo = P.min(0) - 2 * s.cell; s.cells = collections.defaultdict(list); s._cand = {}
+        mn = np.floor((P[F].min(1) - s.lo) / s.cell).astype(int); mx = np.floor((P[F].max(1) - s.lo) / s.cell).astype(int)
+        for f in range(len(F)):
+            for x in range(mn[f, 0], mx[f, 0] + 1):
+                for y in range(mn[f, 1], mx[f, 1] + 1):
+                    for z in range(mn[f, 2], mx[f, 2] + 1): s.cells[(x, y, z)].append(f)
+        s.pid = weld(P); E = np.sort(np.stack([s.pid[F[:, [0, 1]]], s.pid[F[:, [1, 2]]], s.pid[F[:, [2, 0]]]], 1), -1)
+        u, inv, c = np.unique(E.reshape(-1, 2), axis=0, return_inverse=True, return_counts=True)
+        s.BE = (c[inv.ravel()] == 1).reshape(-1, 3)
+        f, k = np.nonzero(s.BE)
+        if len(f) and len(np.unique(s.frow)) > 1:   # an open edge with another row's skin just past it is no boundary
+            a, b = P[F[f, k]], P[F[f, (k + 1) % 3]]; o = P[F[f, (k + 2) % 3]]; out = S.unit(np.cross(b - a, s.FN[f]))
+            out *= np.where(((o - a) * out).sum(1) > 0, -1.0, 1.0)[:, None]; covered = np.ones(len(f), bool)
+            for t in (0.2, 0.5, 0.8):
+                covered &= s._other_row(a + t * (b - a) + 0.05 * out, s.FN[f], s.frow[f]) < COVER_CM
+            s.BE[f[covered], k[covered]] = False
+        s.BV = np.zeros(s.pid.max() + 1, bool); f, k = np.nonzero(s.BE)
+        s.BV[s.pid[F[f, k]]] = True; s.BV[s.pid[F[f, (k + 1) % 3]]] = True
+    def _other_row(s, X, NX, row):
+        """Distance from each point to the nearest triangle of another row facing its way (inf past MAXD)."""
+        out = np.full(len(X), np.inf); key = np.floor((X - s.lo) / s.cell).astype(np.int64)
+        for i in range(len(X)):
+            c = s.candidates(tuple(key[i]), 1); c = c[(s.frow[c] != row[i]) & (s.frow[c] >= 0) & ((s.FN[c] * NX[i]).sum(1) > COSN)]
+            if len(c):
+                q, _ = tri_closest(X[i][None], s.P[s.F[c, 0]], s.P[s.F[c, 1]], s.P[s.F[c, 2]]); out[i] = np.linalg.norm(q - X[i], axis=1).min()
+        return out
+    def _loops(s, maxlen):
+        """Fans (centre, normal, UV, triangles) closing the boundary loops under maxlen cm that lie on one UV island."""
+        P, F = s.P, s.F; f, k = np.nonzero(s.BE); a, b = F[f, k], F[f, (k + 1) % 3]
+        uid = np.unique(np.c_[np.round(P / 0.001), np.round(s.uv / 1e-5)].astype(np.int64), axis=0, return_inverse=True)[1].ravel()
+        isl = components(len(F), _face_pairs(uid[F]))
+        nb = collections.defaultdict(list)
+        for i, (x, y) in enumerate(zip(s.pid[a], s.pid[b])): nb[x].append((y, i)); nb[y].append((x, i))
+        seen, add = set(), []
+        for st in list(nb):
+            if st in seen or len(nb[st]) != 2: continue
+            loop, edges, prev, cur, ok = [st], [], None, st, True
+            while True:
+                nx = [(y, i) for y, i in nb[cur] if y != prev]
+                if len(nb[cur]) != 2 or not nx: ok = False; break
+                (y, i) = nx[0]; edges.append(i); prev, cur = cur, y
+                if cur == st: break
+                if cur in seen: ok = False; break
+                loop.append(cur); seen.add(cur)
+            seen.add(st)
+            if not ok or len(loop) < 3: continue
+            q = np.array([P[s.pid == v][0] for v in loop]); per = np.linalg.norm(np.roll(q, -1, 0) - q, axis=1).sum()
+            if per >= maxlen or len({isl[f[i]] for i in edges}) != 1: continue
+            vs = sorted({a[i] for i in edges} | {b[i] for i in edges})
+            add.append((q.mean(0), S.unit(s.N[vs].sum(0)), s.uv[vs].mean(0), [[b[i], a[i]] for i in edges]))
+        return add
+    def candidates(s, key, r=None):
+        r = s.reach if r is None else r
+        if (key, r) not in s._cand:
+            c = [s.cells.get((key[0] + dx, key[1] + dy, key[2] + dz), ())
+                 for dx in range(-r, r + 1) for dy in range(-r, r + 1) for dz in range(-r, r + 1)]
+            c = [x for x in c if x]; s._cand[(key, r)] = np.unique(np.concatenate(c)) if c else np.zeros(0, np.int64)
+        return s._cand[(key, r)]
+    def closest(s, X, NX=None, side=True, maxd=MAXD, chunk=192, reach=None):
+        """Per point the distance, triangle and barycentric of the closest point of the surface within maxd: among
+        triangles facing within 72 degrees of NX (when given) and on the point's side when abs(y) > 2 cm (side)."""
+        X = np.asarray(X, float); n = len(X); dist = np.full(n, np.inf); tri = np.full(n, -1); bary = np.zeros((n, 3))
+        if not n: return dist, tri, bary
+        key = np.floor((X - s.lo) / s.cell).astype(np.int64); uk, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel()
+        order = np.argsort(inv, kind='stable'); starts = np.searchsorted(inv[order], np.arange(len(uk) + 1))
+        P, F = s.P, s.F
+        for g in range(len(uk)):
+            cand = s.candidates(tuple(uk[g]), reach)
+            if not len(cand): continue
+            a, b, c = P[F[cand, 0]][None], P[F[cand, 1]][None], P[F[cand, 2]][None]; fn = s.FN[cand][None]
+            tside = np.sign(np.round(((a + b + c) / 3)[..., 1] / SIDE_Y).clip(-1, 1))
+            idx_all = order[starts[g]:starts[g + 1]]
+            for k0 in range(0, len(idx_all), chunk):
+                idx = idx_all[k0:k0 + chunk]; p = X[idx][:, None]
+                q, bb = tri_closest(p, a, b, c); d = np.sqrt(((p - q) ** 2).sum(-1))
+                ok = d < maxd
+                if NX is not None: ok &= (fn * np.asarray(NX)[idx][:, None]).sum(-1) > COSN
+                if side:
+                    ps = np.sign(np.round(p[..., 1] / SIDE_Y).clip(-1, 1)); ok &= (ps == 0) | (tside == 0) | (ps == tside)
+                d = np.where(ok, d, np.inf); j = d.argmin(1); r = np.arange(len(idx)); dj = d[r, j]; hit = np.isfinite(dj)
+                dist[idx[hit]] = dj[hit]; tri[idx[hit]] = cand[j[hit]]; bary[idx[hit]] = bb[r, j][hit]
+        return dist, tri, bary
+    def on_boundary(s, t, b):
+        """The closest point lies on an open boundary edge or vertex: the true match is likely past it."""
+        t0 = np.maximum(t, 0); z = b < 1e-6; out = np.zeros(len(t), bool)
+        for k, (i, j) in enumerate(((0, 1), (1, 2), (2, 0))): out |= z[:, 3 - i - j] & s.BE[t0, k]
+        for k in range(3): out |= (b[:, k] > 1 - 1e-6) & s.BV[s.pid[s.F[t0, k]]]
+        return out & (t >= 0)
+    def at(s, t, b, attr): return (b[:, :, None] * attr[s.F[np.maximum(t, 0)]]).sum(1)
+def _face_pairs(fu):
+    """Pairs of faces that share a welded vertex id (fu: (f, 3) ids)."""
+    first = {}; pairs = []
+    for f, row in enumerate(fu):
+        for v in row:
+            if v in first: pairs.append((first[v], f))
+            else: first[v] = f
+    return pairs
+
+# ---- landmarks and the warp ----
+def wrist(P, W, side):
+    """The skin point on top (largest z) of the ring at the hand joint, square to the forearm."""
+    if f'Bip001-{side}-Hand' not in W: return None
+    h, fo = W[f'Bip001-{side}-Hand'][:3, 3], W[f'Bip001-{side}-Forearm'][:3, 3]; a = S.unit(h - fo)
+    d = P - h; along = d @ a; rad = np.linalg.norm(d - np.outer(along, a), axis=1); s = (np.abs(along) < 0.5) & (rad < 6)
+    return P[np.nonzero(s)[0][P[s, 2].argmax()]] if s.sum() > 8 else None
+def texel_feature(P, uv, F, sel, img, pick):
+    """The surface point of the texel (of the triangles whose corners are all in sel) whose Lab value pick() chooses:
+    img is the base colour (linear RGB) blurred at the feature's scale."""
+    f = F[sel[F].all(1)]
+    if not len(f): return None
+    ry, rx, rf, rb = raster(uv, f, img.shape[0])
+    if not len(ry): return None
+    return (rb[:, :, None] * P[f[rf]]).sum(1)[pick(lab(img[ry, rx, :3]))]
+FEATURE_PX = 8   # blur of the base colour for navel and nipples, texels at 4096 (about 0.25 cm)
+def landmarks(P, R, W, labv, holes=None, eve=True, tex=None):
+    """navel (darkest point of the belly front within 2 cm of the mid plane between pelvis and Spine1), collarbones,
+    knees, elbows, wrists (geometry), nipples (EVE: the reddest point within 4 cm of the breast apex; hers: the centres
+    of her two chest holes). labv: Lab of each vertex; tex (uv, triangles, linear base colour): navel and nipples are
+    found per texel of the base colour blurred by FEATURE_PX instead."""
+    L = {}; img = blur(tex[2][..., :3], FEATURE_PX * tex[2].shape[0] / 4096) if tex is not None else None
+    s = (R == 'belly front') & (np.abs(P[:, 1]) < 2) & (P[:, 2] > W['Bip001-Pelvis'][2, 3]) & (P[:, 2] < W['Bip001-Spine1'][2, 3])
+    if s.any():
+        L['navel'] = texel_feature(P, tex[0], tex[1], s, img, lambda c: c[:, 0].argmin()) if tex is not None else P[np.nonzero(s)[0][labv[s, 0].argmin()]]
+    for side, sg in (('L', -1), ('R', 1)):
+        cl, ua = W[f'Bip001-{side}-Clavicle'][:3, 3], W[f'Bip001-{side}-UpperArm'][:3, 3]; mid = (cl + ua) / 2
+        s = (np.abs(P[:, 1] - mid[1]) < 0.5) & (P[:, 0] > cl[0] + 1) & (np.abs(P[:, 2] - mid[2]) < 6)
+        if s.any(): L['collarbone ' + side] = P[np.nonzero(s)[0][P[s, 2].argmax()]]
+        kn = W[f'Bip001-{side}-Calf'][:3, 3]; s = (np.abs(P[:, 2] - kn[2]) < 1) & (np.sign(P[:, 1]) == sg)
+        if s.any(): L['knee ' + side] = P[np.nonzero(s)[0][P[s, 0].argmax()]]
+        el = W[f'Bip001-{side}-Forearm'][:3, 3]; s = (np.abs(P[:, 2] - el[2]) < 1) & (np.abs(P[:, 1] - el[1]) < 4)
+        if s.any(): L['elbow ' + side] = P[np.nonzero(s)[0][P[s, 0].argmin()]]
+        wr = wrist(P, W, side)
+        if wr is not None: L['wrist ' + side] = wr
+        if eve:
+            s = (R == 'chest front') & (np.sign(P[:, 1]) == sg)
+            if s.any():
+                idx = np.nonzero(s)[0]; apex = P[idx[P[idx, 0].argmax()]]; near = idx[np.linalg.norm(P[idx] - apex, axis=1) < 4]
+                if tex is not None:
+                    q = np.zeros(len(P), bool); q[near] = True; L['nipple ' + side] = texel_feature(P, tex[0], tex[1], q, img, lambda c: c[:, 1].argmax())
+                else: L['nipple ' + side] = P[near[np.argsort(-labv[near, 1])[:15]]].mean(0)
+    if not eve and holes is not None:
+        for c in holes:
+            if c[0] > 5 and abs(c[1]) < 14 and W['Bip001-Spine1'][2, 3] < c[2] < W['Bip001-Neck'][2, 3]:
+                L['nipple ' + ('L' if c[1] < 0 else 'R')] = c
+    return L
+class Warp:
+    """Smooth move on her surface, exact at the landmarks: a Gaussian (sigma 5 cm) cut to zero at 12 cm, weights solved
+    so that each landmark's match moves onto her landmark."""
+    def __init__(s, Q, Lk):
+        s.Q = np.asarray(Q, float); s.C = np.linalg.solve(s.k(s.Q), np.asarray(Lk, float) - s.Q) if len(s.Q) else np.zeros((0, 3))
+    def k(s, X):
+        r2 = ((np.asarray(X)[:, None] - s.Q[None]) ** 2).sum(-1); e = np.exp(-CUT * CUT / (2 * SIGMA * SIGMA))
+        return np.clip((np.exp(-r2 / (2 * SIGMA * SIGMA)) - e) / (1 - e), 0, None)
+    def __call__(s, X): return s.k(X) @ s.C if len(s.Q) else np.zeros((len(X), 3))
+
+# ---- correspondence ----
+MIRROR = np.array([1.0, -1.0, 1.0])
+def correspond(L, X, NX, warp=None, zone=None):
+    """Per point: status (1 matched on her surface, 2 by its mirror twin, 0 none), her triangle and barycentric after the
+    warp (and the seam zone's move when given)."""
+    d, t, b = L.closest(X, NX); ok = (d < MAXD) & ~L.on_boundary(t, b); st = np.where(ok, 1, 0)
+    miss = np.nonzero(~ok)[0]
+    if len(miss):
+        d2, t2, b2 = L.closest(X[miss] * MIRROR, NX[miss] * MIRROR); ok2 = (d2 < MAXD) & ~L.on_boundary(t2, b2)
+        m = miss[ok2]; st[m] = 2; t[m] = t2[ok2]; b[m] = b2[ok2]
+    t = np.where(st > 0, t, -1)
+    for f in (warp, zone):   # the warp's move, put back on her surface; then the seam zone's move from there
+        if f is None: continue
+        has = np.nonzero(st > 0)[0]; Q = L.at(t[has], b[has], L.P); move = f(Q) if f is warp else f.move(X[has], Q)
+        mv = np.nonzero(np.linalg.norm(move, axis=1) > 1e-9)[0]
+        if len(mv):
+            d3, t3, b3 = L.closest((Q + move)[mv], L.FN[t[has][mv]], side=False)
+            k = d3 < MAXD; sel = has[mv][k]; t[sel] = t3[k]; b[sel] = b3[k]
+    return st, t, b
+
+# ---- UV rasterization ----
+def raster(uv, F, size, chunk=20000, depth=None, wrap=True):
+    """Texel centres inside each triangle (UV wrapped per triangle into the square): flat arrays row, col, face,
+    barycentric; a texel inside several triangles keeps the first, or with depth (per vertex) the nearest."""
+    A = uv[F] * size
+    if wrap: A = A - np.floor(A.mean(1, keepdims=True) / size) * size
+    x0 = np.ceil(A[..., 0].min(1) - 0.5).astype(np.int64); x1 = np.floor(A[..., 0].max(1) - 0.5).astype(np.int64)
+    y0 = np.ceil(A[..., 1].min(1) - 0.5).astype(np.int64); y1 = np.floor(A[..., 1].max(1) - 0.5).astype(np.int64)
+    bw, bh = x1 - x0 + 1, y1 - y0 + 1; out = []
+    for lo_, hi_ in ((0, 4), (4, 8), (8, 16), (16, 32), (32, 64), (64, 128), (128, 1 << 20)):
+        sel = np.nonzero((np.maximum(bw, bh) > lo_) & (np.maximum(bw, bh) <= hi_))[0] if lo_ else np.nonzero((np.maximum(bw, bh) <= hi_) & (bw > 0) & (bh > 0))[0]
+        for c0 in range(0, len(sel), max(1, chunk // max(1, hi_ * hi_ // 16))):
+            f = sel[c0:c0 + max(1, chunk // max(1, hi_ * hi_ // 16))]
+            if not len(f): continue
+            side = int(min(max(bw[f].max(), bh[f].max()), hi_ if hi_ < (1 << 20) else max(bw[f].max(), bh[f].max())))
+            oy, ox = np.meshgrid(np.arange(side), np.arange(side), indexing='ij'); oy, ox = oy.ravel(), ox.ravel()
+            X = (x0[f][:, None] + ox[None]).astype(np.float64) + 0.5; Y = (y0[f][:, None] + oy[None]).astype(np.float64) + 0.5
+            a, b, c = A[f, 0][:, None], A[f, 1][:, None], A[f, 2][:, None]
+            d = (b[..., 1] - c[..., 1]) * (a[..., 0] - c[..., 0]) + (c[..., 0] - b[..., 0]) * (a[..., 1] - c[..., 1])
+            d = np.where(np.abs(d) < 1e-12, np.nan, d)
+            l1 = ((b[..., 1] - c[..., 1]) * (X - c[..., 0]) + (c[..., 0] - b[..., 0]) * (Y - c[..., 1])) / d
+            l2 = ((c[..., 1] - a[..., 1]) * (X - c[..., 0]) + (a[..., 0] - c[..., 0]) * (Y - c[..., 1])) / d; l3 = 1 - l1 - l2
+            ins = (l1 >= -1e-9) & (l2 >= -1e-9) & (l3 >= -1e-9) & (ox[None] < bw[f][:, None]) & (oy[None] < bh[f][:, None])
+            if not wrap: ins &= (X >= 0) & (X < size) & (Y >= 0) & (Y < size)
+            fi, k = np.nonzero(ins)
+            out.append((np.floor(Y[fi, k]).astype(np.int64) % size, np.floor(X[fi, k]).astype(np.int64) % size, f[fi],
+                        np.stack([l1[fi, k], l2[fi, k], l3[fi, k]], 1).astype(np.float32)))
+    if not out: return np.zeros(0, int), np.zeros(0, int), np.zeros(0, int), np.zeros((0, 3), np.float32)
+    ry, rx, rf, rb = (np.concatenate([o[i] for o in out]) for i in range(4))
+    key2 = rf if depth is None else (rb * depth[F[rf]]).sum(1)
+    o = np.lexsort((key2, ry * size + rx)); ry, rx, rf, rb = ry[o], rx[o], rf[o], rb[o]
+    keep = np.r_[True, (ry[1:] * size + rx[1:]) != (ry[:-1] * size + rx[:-1])]
+    return ry[keep], rx[keep], rf[keep], rb[keep]
+
+TSTAT = {}
+def texel_map(L, V, F, tf, tb, vst, vt, vb, ss, size, fallback):
+    """Her UV per texel and the Jacobian of her UV per texel step (zero where the texel took its own match):
+    status per texel. V: unit vertices (PL, NL); vst/vt/vb: the vertex results; tf, tb: texel face and barycentric."""
+    luv_v = L.at(vt, vb, L.uv); q_v = L.at(vt, vb, L.P)
+    c = F[tf]; st_c = vst[c]
+    e = np.linalg.norm(V['PL'][F[:, [1, 2, 0]]] - V['PL'][F], axis=2).max(1)
+    qd = np.linalg.norm(q_v[F[:, [1, 2, 0]]] - q_v[F], axis=2).max(1)
+    ud = np.linalg.norm(luv_v[F[:, [1, 2, 0]]] - luv_v[F], axis=2).max(1)   # a jump across one of her UV seams is far larger
+    good_f = (vst[F] > 0).all(1) & (vst[F] == vst[F][:, :1]).all(1) & (qd <= 2 * e + 0.2) & (ud <= L.uvd * qd + 1e-3)
+    none_f = (vst[F] == 0).all(1)
+    # Jacobian per face: her UV against the unit's UV (per texel step)
+    du = V['uv'][F[:, 1:]] - V['uv'][F[:, :1]]; dl = luv_v[F[:, 1:]] - luv_v[F[:, :1]]
+    det = du[:, 0, 0] * du[:, 1, 1] - du[:, 0, 1] * du[:, 1, 0]; ok = np.abs(det) > 1e-14; good_f &= ok
+    inv = np.zeros((len(F), 2, 2)); dd = np.where(ok, det, 1.0)   # inverse of du (rows: edges, columns: u, v)
+    inv[:, 0, 0], inv[:, 0, 1], inv[:, 1, 0], inv[:, 1, 1] = du[:, 1, 1] / dd, -du[:, 0, 1] / dd, -du[:, 1, 0] / dd, du[:, 0, 0] / dd
+    J = np.einsum('fjk,fki->fij', inv, dl) / size   # her UV per texel step (dl_k = J du_k, k the two edges)
+    gt = good_f[tf]; n = len(tf)
+    luv = np.zeros((n, 2)); st = np.zeros(n, np.int8); Jt = np.zeros((n, 2, 2), np.float32)
+    luv[gt] = (tb[gt][:, :, None] * luv_v[c[gt]]).sum(1); st[gt] = st_c[gt, 0]; Jt[gt] = J[tf[gt]]
+    # corners that agree on the status but jump across one of her UV seams (or fold): the blend of their points on her
+    # surface, put back on it near them, gives the texel its side of the seam
+    agree_f = (vst[F] > 0).all(1) & (vst[F] == vst[F][:, :1]).all(1) & ~good_f
+    pj = np.nonzero(agree_f[tf])[0]
+    if len(pj):
+        Xq = (tb[pj][:, :, None] * q_v[c[pj]]).sum(1); d, t2, b2 = L.closest(Xq, L.FN[vt[c[pj, 0]]], side=False, maxd=1.0, reach=1)
+        h = d < 1.0; st[pj[h]] = st_c[pj[h], 0]; luv[pj[h]] = L.at(t2[h], b2[h], L.uv); agree_t = np.zeros(n, bool); agree_t[pj[h]] = True
+    else: agree_t = np.zeros(n, bool)
+    rest = np.nonzero(~gt & ~none_f[tf] & ~agree_t)[0]   # mixed corners: the texel's own match; no match anywhere: none
+    TSTAT.update(linear=int(gt.sum()), seam=int(agree_t.sum()), own=int(len(rest)), none=int(none_f[tf].sum()))
+    if len(rest):
+        X = (tb[rest][:, :, None] * V['PL'][c[rest]]).sum(1); NX = S.unit((tb[rest][:, :, None] * V['NL'][c[rest]]).sum(1))
+        s2, t2, b2 = fallback(X, NX); st[rest] = s2; h = s2 > 0; luv[rest[h]] = L.at(t2[h], b2[h], L.uv)
+    return luv, st, Jt, good_f
+def sample_ss(im, luv, J, ss, chunk=500000):
+    """Mean of ss x ss bilinear samples spread over the texel through J."""
+    o = (np.arange(ss) + 0.5) / ss - 0.5; oy, ox = np.meshgrid(o, o, indexing='ij'); off = np.stack([ox.ravel(), oy.ravel()], 1)
+    out = np.zeros((len(luv), im.shape[2]), np.float32)
+    for c0 in range(0, len(luv), chunk):
+        l = luv[c0:c0 + chunk]; j = J[c0:c0 + chunk]; acc = np.zeros((len(l), im.shape[2]), np.float32)
+        for d in off: acc += bilinear(im, l + np.einsum('nij,j->ni', j, d))
+        out[c0:c0 + chunk] = acc / len(off)
+    return out
+
+# ---- the band ring and the seam zone of a group ----
+class Zone:
+    """Within ZONE cm of the band's lower ring: the move of a match (offset at the point's angle times w) and the turn
+    of the shading normal (rotation vector at the angle times w)."""
+    def __init__(s, ring, off, rot):
+        s.ring = ring; s.F = NF.frame(ring); th = np.array([NF.angle(s.F, p) for p in ring]); o = np.argsort(th)
+        s.th = np.r_[th[o][-1] - 2 * np.pi, th[o], th[o][0] + 2 * np.pi]; s.off = np.r_[off[o][-1:], off[o], off[o][:1]]
+        s.rot = np.r_[rot[o][-1:], rot[o], rot[o][:1]]; s.c = ring.mean(0); s.r = np.linalg.norm(ring - s.c, axis=1).max() + ZONE + 1
+    def w(s, X):
+        out = np.zeros(len(X)); near = np.nonzero(np.linalg.norm(X - s.c, axis=1) < s.r)[0]
+        for c0 in range(0, len(near), 20000):
+            k = near[c0:c0 + 20000]; out[k] = 1 - smooth(NF.seg_dist(X[k], s.ring) / ZONE)
+        return out
+    def at(s, X, vals):
+        c, n, e1, e2 = s.F; d = X - c; th = np.arctan2(d @ e2, d @ e1)
+        return np.stack([np.interp(th, s.th, vals[:, i]) for i in range(vals.shape[1])], 1)
+    def move(s, X, Q): return s.w(X)[:, None] * s.at(X, s.off)
+    def turn(s, X): return s.w(X)[:, None] * s.at(X, s.rot)
+
+def band_ring(fbx, slot):
+    """The lower ring of a band FBX (UE axes): spot positions in loop order and per spot the band vertices."""
+    m = S.fbx_mesh(fbx, slot); lp, wid, Q = NF.loops(m['P'], m['tris']); bot = min(lp, key=lambda l: Q[l][:, 2].mean())
+    return m, Q[bot], [np.nonzero(wid == w)[0] for w in bot]
+def body_spot(body, uv, near):
+    """Her body vertex (glb, skin slot) with this UV nearest the band vertex it was cut from: its position."""
+    k = np.nonzero(np.abs(body['uv'] - uv).max(1) < 1e-5)[0]
+    if not len(k): raise ValueError(f'no body vertex with UV {uv}')
+    return body['P'][k[np.linalg.norm(body['P'][k] - near, axis=1).argmin()]]
+
+# ---- json of eve-extract (MIs, masters, textures) ----
+class Pak:
+    def __init__(s, dirs, export):
+        s.obj = {}; s.export = export
+        for d in dirs:
+            for f in sorted(glob.glob(os.path.join(d, '**', '*.json'), recursive=True)):
+                try: js = json.load(open(f, encoding='utf-8'))
+                except (ValueError, UnicodeDecodeError): continue
+                for o in js if isinstance(js, list) else []:
+                    if isinstance(o, dict) and o.get('Package') and o.get('Type'):
+                        s.obj.setdefault(o['Package'].lower(), {}).setdefault(o['Type'], o)
+    def get(s, path, typ=None):
+        d = s.obj.get(path.split('.')[0].lower(), {})
+        if typ: return d.get(typ)
+        for t in ('MaterialInstanceConstant', 'Material', 'Texture2D'):
+            if t in d: return d[t]
+        return None
+    def png(s, path):
+        """The exported PNG of a game texture path: the first export root that holds it."""
+        p = path.split('.')[0]; rel = ('SB/Content/' + p[6:]) if p.startswith('/Game/') else ('Engine/Content/' + p[8:])
+        roots = [s.export] if isinstance(s.export, str) else s.export
+        for r in roots:
+            if os.path.exists(os.path.join(r, rel + '.png')): return os.path.join(r, rel + '.png')
+        raise ValueError(f'no exported PNG of {path}')
+    def chain(s, path):
+        """The MI and its parents, child first, then the master."""
+        out = []; p = path
+        while p:
+            o = s.get(p)
+            if o is None: raise ValueError(f'no json for {p}')
+            out.append(o); par = (o.get('Properties') or {}).get('Parent')
+            p = par['ObjectPath'].rsplit('.', 1)[0] if par and o['Type'] != 'Material' else None
+        if out[-1]['Type'] != 'Material': raise ValueError(f'{path}: the chain ends at {out[-1]["Package"]}, not a material')
+        return out
+    @staticmethod
+    def values(o):
+        P = o.get('Properties') or {}; v = {}
+        for k, kind in (('ScalarParameterValues', 'S'), ('VectorParameterValues', 'V'), ('TextureParameterValues', 'T')):
+            for x in P.get(k) or []:
+                info = x['ParameterInfo']; val = x['ParameterValue']
+                if kind == 'V': val = [val['R'], val['G'], val['B'], val['A']]
+                elif kind == 'T': val = val['ObjectPath'].rsplit('.', 1)[0] if val else None
+                v[info['Name']] = (kind, val, info['Association'].split('::')[-1], info.get('Index', -1))
+        return v
+    @staticmethod
+    def master_params(o):
+        p = o['Properties']['CachedExpressionData']['Parameters']; out = {}
+        for key, kind, vk in (('RuntimeEntries', 'S', 'ScalarValues'), ('RuntimeEntries[1]', 'V', 'VectorValues'), ('RuntimeEntries[2]', 'T', 'TextureValues')):
+            for info, val in zip(p[key]['ParameterInfos'], p.get(vk) or []):
+                if isinstance(val, dict) and 'ObjectPath' in val: val = val['ObjectPath'].rsplit('.', 1)[0]
+                elif isinstance(val, dict) and 'R' in val: val = [val['R'], val['G'], val['B'], val['A']]
+                out[info['Name']] = (kind, val)
+        return out
+    def resolved(s, path):
+        """Parameter values the MI chain sets (child first wins) and the master's runtime list."""
+        ch = s.chain(path); v = {}
+        for o in ch[:-1]:
+            for k, x in s.values(o).items(): v.setdefault(k, x)
+        return v, s.master_params(ch[-1]), ch
+    def texinfo(s, path):
+        o = s.get(path, 'Texture2D')
+        if o is None: raise ValueError(f'no texture json for {path}')
+        p = o.get('Properties') or {}
+        return dict(size=[o.get('SizeX'), o.get('SizeY')], format=o.get('PixelFormat'), mips=len(o.get('Mips', [])),
+                    srgb=bool(p.get('SRGB', True)), compression=str(p.get('CompressionSettings', 'TextureCompressionSettings::TC_Default')).split('::')[-1],
+                    lod_group=str(p.get('LODGroup', 'TextureGroup::TEXTUREGROUP_World')).split('::')[-1])
+
+def shading(N, T, w, uv, im):
+    return S.shading(N, T, w, uv, im)
+def frame_inv(N, T, w):
+    """Inverse of the tangent frame [T, w N x T, N] (columns), as Unreal builds it from the interpolated vectors."""
+    M = np.stack([T, w[:, None] * np.cross(N, T), N], 2); return np.linalg.inv(M), M
+def encode_n(t): return np.clip(np.c_[t[:, :2] * 0.5 + 0.5, t[:, 2:3] * 0.5 + 0.5], 0, 1)
+
+def pin(img, uv, target, space='linear', passes=32):
+    """Moves the 2 x 2 texels around each UV by the least amount that makes their bilinear sample (as the GPU reads
+    it: decoded from sRGB first for space 'srgb') equal the target, in its first target.shape[1] channels. Several
+    targets at one UV (suits that share it) take their mean. One UV after the other (texels two UVs share), passes
+    times; a texel clipped at 0 or 1 leaves the rest to the next pass."""
+    if not len(uv): return img, 0.0
+    h, w = img.shape[:2]; q = np.round(np.asarray(uv) * [w * 8, h * 8]).astype(np.int64)   # one UV (within 1/8 texel), several suits:
+    uk, first, inv = np.unique(q, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); cnt = np.bincount(inv)
+    target = np.stack([np.bincount(inv, target[:, c]) / cnt for c in range(target.shape[1])], 1); uv = np.asarray(uv)[first]   # their mean
+    C = target.shape[1]; x = (uv[:, 0] % 1.0) * w - 0.5; y = (uv[:, 1] % 1.0) * h - 0.5
+    x0 = np.floor(x).astype(np.int64); y0 = np.floor(y).astype(np.int64); fx = x - x0; fy = y - y0
+    ys = np.stack([y0, y0, y0 + 1, y0 + 1], 1) % h; xs = np.stack([x0, x0 + 1, x0, x0 + 1], 1) % w
+    a = np.stack([(1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy], 1)
+    dec = (lambda v: lin(v)) if space == 'srgb' else (lambda v: v); enc = (lambda v: srgb(v)) if space == 'srgb' else (lambda v: np.clip(v, 0, 1))
+    for _ in range(passes):
+        for i in range(len(uv)):
+            cur = dec(img[ys[i], xs[i], :C]); r = target[i] - (a[i][:, None] * cur).sum(0)
+            img[ys[i], xs[i], :C] = enc(cur + a[i][:, None] * r[None] / (a[i] * a[i]).sum())
+    left = np.abs((a[..., None] * dec(img[ys, xs, :C])).sum(1) - target).max()
+    return img, float(left)
+def paint_alpha(el, pl, ok, ty, tx, SZ):
+    """Share of suit paint per texel (Lab of the suit's texel and of the plain skin there): their difference less its
+    smooth part (a Gaussian of TONE_PX texels at 4096 over the texels without paint, two passes), as a dE2000 ramp."""
+    n = len(el); alpha = np.zeros(n, np.float32); img = np.zeros((SZ, SZ, 3), np.float32); msk = np.zeros((SZ, SZ), bool)
+    sig = TONE_PX * SZ / 4096; keep = ok.copy()
+    for _ in range(2):
+        img[:] = 0; msk[:] = False; img[ty[keep], tx[keep]] = (el - pl)[keep]; msk[ty[keep], tx[keep]] = True
+        tone = blur(img, sig, msk)[ty, tx]; dE = np.zeros(n, np.float32)
+        for c0 in range(0, n, 1000000): dE[c0:c0 + 1000000] = de2000(el[c0:c0 + 1000000], pl[c0:c0 + 1000000] + tone[c0:c0 + 1000000])
+        alpha = np.where(ok, smooth((dE - PAINT[0]) / (PAINT[1] - PAINT[0])), 0.0).astype(np.float32); keep = ok & (alpha < 0.5)
+    return alpha
+
+# ---- the bake ----
+def decode(im, srgb_flag):
+    """What the material reads: RGB through the sRGB curve when the texture is sRGB, A as stored."""
+    out = im.copy()
+    if srgb_flag: out[..., :3] = lin(im[..., :3])
+    return out
+def mi_name(path): return path.rsplit('/', 1)[1]
+def objpath(path): return path + '.' + mi_name(path)
+class Bake:
+    def __init__(s, plan, out, fill='eve', ss=4):
+        s.plan, s.out, s.fill, s.ss = plan, out, fill, ss; os.makedirs(out, exist_ok=True)
+        s.pak = Pak(plan['json'], plan['export']); s.fails = []; s.cache = {}; s.man = dict(mics={}, textures={}, skipped=[], lua={}, groups={}, units={})
+        t0 = time.time(); s._lily(); s._landmarks(); s._groups(); s._wsign(); s._eveface(); _IM.clear(); log(f'setup {time.time() - t0:.0f} s')
+    def fail(s, msg): log('FAIL', msg); s.fails.append(msg)
+
+    def _lily(s):
+        lp = s.plan['lily']; slots = {x.lower() for x in lp['slots']}
+        s.bodies = [glb_slots(p, slots) for p in lp['bodies']]; s.WL = s.bodies[0]['W']
+        for b in s.bodies[1:]:
+            d = max(np.abs(b['W'][n][:3, 3] - s.WL[n][:3, 3]).max() for n in b['W'] if n in s.WL)
+            if d > 0.001: s.fail(f'{b["path"]}: joints {d:.4f} cm off the first body\'s')
+        P, N, uv, F, R, seen, off, rw = [], [], [], [], [], set(), 0, []
+        for b in s.bodies:
+            kp = np.round(b['P'] / 0.001).astype(np.int64); keep = []
+            for i, f in enumerate(b['F']):
+                k = tuple(sorted(map(tuple, kp[f])))
+                if k not in seen: seen.add(k); keep.append(i)
+            P.append(b['P']); N.append(b['N']); uv.append(b['uv']); F.append(b['F'][keep] + off); off += len(b['P']); rw.append(np.full(len(keep), len(rw)))
+            R.append(regions(b['P'], b['names'], b['w'], b['W']))
+        s.L = Surface(np.concatenate(P), np.concatenate(N), np.concatenate(uv), np.concatenate(F), holes=HOLE_CM, rows=np.concatenate(rw))
+        R = np.concatenate(R); n0 = len(R)
+        if len(s.L.P) > n0: R = np.r_[R, R[[np.linalg.norm(s.L.P[:n0] - p, axis=1).argmin() for p in s.L.P[n0:]]]]
+        s.LR = R
+        log(f'her skin: {len(s.bodies)} rows, {s.L.nF0} triangles, {s.L.patched} holes closed ({len(s.L.F) - s.L.nF0} triangles), '
+            f'{int(s.L.BE.sum())} open edges, {len(np.unique(s.L.island))} UV islands')
+        s.dx_base = lin(image(lp['base'])[..., :3]); s.dx_orss = decode(image(lp['orss']), lp['orss_srgb'])
+
+    def _landmarks(s):
+        L = s.L; labl = lab(bilinear(blur(s.dx_base, 2.0), L.uv))
+        LL = landmarks(L.P, s.LR, s.WL, labl, holes=L.hole_centres, eve=False, tex=(L.uv, L.F, s.dx_base))
+        er = s.plan['eve_ref']; m = glb_slots(er['glb'], {er['slot'].lower()}); PL, NL, TL, Wl = land(m, s.WL)
+        R = regions(PL, m['names'], m['w'], Wl); eb = lin(image(er['base'])[..., :3]); labe = lab(bilinear(blur(eb, 2.0), m['uv']))
+        EL = landmarks(PL, R, Wl, labe, eve=True, tex=(m['uv'], m['F'], eb)); keys = sorted(k for k in set(LL) & set(EL) if LL[k] is not None and EL[k] is not None)
+        log('landmarks hers:', ', '.join(f'{k} {np.round(LL[k], 2).tolist()}' for k in sorted(LL) if LL[k] is not None))
+        log('landmarks EVE (landed):', ', '.join(f'{k} {np.round(EL[k], 2).tolist()}' for k in sorted(EL) if EL[k] is not None))
+        X = np.array([EL[k] for k in keys]); NX = np.array([NL[np.linalg.norm(PL - EL[k], axis=1).argmin()] for k in keys])
+        st, t, b = correspond(L, X, NX); use = st == 1
+        for k, u in zip(keys, use):
+            if not u: log(f'landmark {k}: EVE\'s has no direct match on her skin, left out')
+        keys = [k for k, u in zip(keys, use) if u]; X, NX = X[use], NX[use]; Q = L.at(t[use], b[use], L.P)
+        s.warp = Warp(Q, np.array([LL[k] for k in keys])); s.lm = dict(keys=keys, X=X, NX=NX, her=np.array([LL[k] for k in keys]))
+        st2, t2, b2 = correspond(L, X, NX, s.warp); res = np.linalg.norm(L.at(t2, b2, L.P) - s.lm['her'], axis=1)
+        for k, q0, r in zip(keys, Q, res):
+            log(f'landmark {k}: match {np.linalg.norm(q0 - LL[k]):.2f} cm from hers, after the warp {r:.4f} cm')
+        if (res > LIM['landmark']).any(): s.fail(f'landmarks off after the warp: {res.max():.4f} cm')
+        s.eref = dict(m=m, PL=PL, NL=NL, R=R, EL=EL, labe=labe)
+
+    def _groups(s):
+        s.G = {}; L = s.L; fams = {}
+        for gname, G in s.plan['groups'].items():
+            mi = s.pak.get(G['mi'], 'MaterialInstanceConstant')
+            if mi is None: s.fail(f'{gname}: no json for {G["mi"]}'); continue
+            vals = Pak.values(mi); P = mi.get('Properties') or {}; tex = {k: vals[k][1] for k in TEXPARAMS if k in vals}
+            ti = {k: s.pak.texinfo(v) for k, v in tex.items()}
+            if G['mi'] not in fams:   # the groups of one family share its maps (the normal map only serves the targets)
+                fams[G['mi']] = dict(base=lin(image(s.pak.png(tex['BaseColor']))[..., :3]), orss=decode(image(s.pak.png(tex['ORSS Mask'])), ti['ORSS Mask']['srgb']),
+                                     nce=decode(image(s.pak.png(tex['NC_E Mask'])), ti['NC_E Mask']['srgb']) if 'NC_E Mask' in tex else None)
+            fam = dict(fams[G['mi']], normal=image(s.pak.png(tex['BaseNormal'])))
+            slot = G['slot']; rows = []
+            for r in G['rows']:
+                m, ring, spots = band_ring(r['band'], slot); body = glb_slots(r['body'], {slot.lower()})
+                if body is None: s.fail(f'{gname} {r["name"]}: no slot {slot} in {r["body"]}'); continue
+                rows.append(dict(name=r['name'], m=m, ring=ring, spots=spots, body=body))
+            ring = rows[0]['ring']; per = collections.defaultdict(list)
+            for r in rows:
+                j = np.linalg.norm(r['ring'][:, None] - ring[None], axis=2).argmin(1)
+                if np.linalg.norm(r['ring'] - ring[j], axis=1).max() > 0.001 or len(set(j)) != len(ring): s.fail(f'{gname} {r["name"]}: its band ring is not the first row\'s')
+                spots = [None] * len(ring)
+                for k, i in enumerate(j): spots[i] = r['spots'][k]
+                m = r['m']; sh = shading(S.q8(m['N']), S.q8(m['T']), m['w'], m['uv'], fam['normal'])
+                tg = dict(col=[], orss=[], nce=[], sh=[], p=[]); r['tgv'] = []
+                for ids in spots:
+                    uv = m['uv'][ids]; c, o_ = bilinear(fam['base'], uv), bilinear(fam['orss'], uv)
+                    nc = bilinear(fam['nce'], uv) if fam['nce'] is not None else np.zeros((len(ids), 4))
+                    r['tgv'].append(dict(col=c, orss=o_, nce=nc, sh=sh[ids]))   # each band vertex of the spot (her UV seams split 3)
+                    tg['col'].append(c.mean(0)); tg['orss'].append(o_.mean(0)); tg['nce'].append(nc.mean(0))
+                    tg['sh'].append(S.unit(sh[ids].sum(0))); tg['p'].append(np.mean([body_spot(r['body'], m['uv'][v], m['P'][v]) for v in ids], 0))
+                for k, v in tg.items(): per[k].append(np.array(v))
+                r['tg'] = {k: np.array(v) for k, v in tg.items()}; r['spots'] = spots
+            tgt = {k: np.mean(v, 0) for k, v in per.items()}; tgt['sh'] = S.unit(tgt['sh'])
+            rn = S.unit(np.array([rows[0]['m']['N'][ids].sum(0) for ids in rows[0]['spots']]))
+            st, t, b = correspond(L, ring, rn, s.warp)
+            if (st != 1).any(): s.fail(f'{gname}: {int((st != 1).sum())} band ring spots have no direct match on her skin')
+            Q = L.at(t, b, L.P); off = tgt['p'] - Q
+            for r in rows[1:]:
+                a = S.angle(r['tg']['sh'], rows[0]['tg']['sh']); dE = de2000(lab(r['tg']['col']), lab(rows[0]['tg']['col']))
+                log(f'{gname}: band {r["name"]} against {rows[0]["name"]} at the ring: shading p50 {np.median(a):.2f} max {a.max():.2f} deg, colour dE2000 max {dE.max():.2f}')
+            log(f'{gname}: {len(rows)} rows, ring {len(ring)} spots at z {ring[:, 2].mean():.2f}; ring offset on her skin {np.linalg.norm(off, axis=1).min():.2f} to {np.linalg.norm(off, axis=1).max():.2f} cm')
+            fam.pop('normal')
+            s.G[gname] = dict(G=G, mi=mi, vals=vals, tex=tex, ti=ti, fam=fam, rows=rows, ring=ring, tgt=tgt, off=off, rn=rn,
+                             profile=(P.get('SubsurfaceProfile') or {}).get('ObjectPath', '').rsplit('.', 1)[0], master=s.pak.chain(G['mi'])[-1]['Package'])
+
+    def _eveface(s):
+        """EVE's face on the band ring, for SB's own seam on each suit: its shading normal and colour per spot."""
+        ef = s.plan.get('eve_face'); s.face = None
+        if not ef: return
+        m = glb_slots(ef['glb'], {ef['slot'].lower()}); PL, NL, TL, _ = land(m, s.WL); ring = next(iter(s.G.values()))['ring']
+        near = np.nonzero(np.linalg.norm(PL - ring.mean(0), axis=1) < 20)[0]; d = np.linalg.norm(PL[near][:, None] - ring[None], axis=2)
+        k = d.min(1) < 0.01; v = near[k]; sp = d.argmin(1)[k]
+        sh = shading(NL[v], TL[v], np.ones(len(v)), m['uv'][v], image(ef['normal'])); col = lin(bilinear(image(ef['base']), m['uv'][v])[:, :3])
+        s.face = dict(sh={i: S.unit(sh[sp == i].sum(0)) for i in set(sp.tolist())}, col={i: col[sp == i].mean(0) for i in set(sp.tolist())})
+        log(f'EVE\'s face {mi_name(ef["glb"])[:-4]}: {len(v)} vertices on {len(s.face["sh"])} of the {len(ring)} ring spots')
+    def _wsign(s):
+        """The binormal sign of EVE's layouts: glb tangents with w = 1 draw EVE's own face to suit seam right on the V02
+        layout (design: the flipped reading breaks it by 52 degrees), so the UV turn found on that ring is w = 1."""
+        m = s.eref['m']; ring = next(iter(s.G.values()))['ring']; _, fs = winding_w(m['P'], m['N'], m['uv'], m['F'])
+        near = NF.seg_dist(s.eref['PL'][m['F']].mean(1), ring) < ZONE; v = fs[near]
+        s.WSIGN = 1.0 if v.sum() >= 0 else -1.0
+        log(f'binormal sign: {int((v == np.sign(v.sum())).sum())} of {len(v)} faces of {mi_name(m["path"])[:-4]} within {ZONE} cm of the ring turn one way; that way is w = 1')
+        if (v != np.sign(v.sum())).any(): s.fail('the reference ring mixes UV turns')
+
+    # ---- the EVE skin MIs ----
+    def units(s):
+        """The plan's EVE skin MIs that can take the group values, grouped by base colour texture."""
+        famp = {}
+        for g, Gd in s.G.items():
+            mp = Pak.master_params(s.pak.get(Gd['master'], 'Material'))
+            names = {n for n, x in Gd['vals'].items() if x[0] in 'SV' and n in mp}
+            drop = sorted(n for n, x in Gd['vals'].items() if x[0] in 'SV' and n not in mp)
+            if drop: log(f'{g}: values left out, not in {mi_name(Gd["master"])}\'s runtime list: {drop}')
+            famp[g] = names | set(TEXPARAMS)
+        setnames = set().union(*famp.values()); units = collections.OrderedDict()
+        cnt = collections.Counter(mi_name(e['path']) for e in s.plan['mis']); s._dup = {k for k, v in cnt.items() if v > 1}
+        for e in s.plan['mis']:
+            path = e['path']
+            try: v, mp, ch = s.pak.resolved(path)
+            except ValueError as x: s.skip(path, str(x)); continue
+            miss = sorted(n for n in setnames if n not in mp)
+            if miss: s.skip(path, f'its master {mi_name(ch[-1]["Package"])} has no {miss}'); continue
+            # a runtime parameter the EVE chain sets that the group values leave alone, outside the features that stay
+            # the suit's own (stockings, skin cut, glow, blood): the MIC sets it to what her material reads there
+            reset = {n: v[n][0] for n in v if n in mp and n not in setnames and not n.startswith(INHERIT)}
+            if reset: log(f'{mi_name(path)}: also set to her material\'s values: {sorted(reset)}')
+            tex = {k: (v[k][1] if k in v else mp[k][1]) for k in TEXPARAMS}
+            glow = v.get('EmissivePower', ('S', 0.0))[1] > 0
+            u = units.setdefault(tex['BaseColor'], dict(base=tex['BaseColor'], mis=[], meshes=[], plain=e['plain'], plain_ref=e.get('plain_ref')))
+            if u['plain'] != e['plain']: s.fail(f'{path}: plain flag differs from the other MIs on {mi_name(tex["BaseColor"])}')
+            u['mis'].append(dict(path=path, tex=tex, glow=glow, master=ch[-1]['Package'], chain=[o['Package'] for o in ch], meshes=e['meshes'],
+                                 reset=reset, mp=mp))
+            for gl in e['meshes']:
+                if tuple(gl) not in map(tuple, u['meshes']): u['meshes'].append(list(gl))
+        return units
+    def skip(s, path, why): log(f'left out {path}: {why}'); s.man['skipped'].append(dict(mi=path, reason=why))
+
+    # ---- one base colour texture ----
+    def bake_unit(s, u):
+        t0 = time.time(); L, pak = s.L, s.pak; name = mi_name(u['base']); dest = s.plan['dest']
+        V = collections.defaultdict(list); F = []; off = 0; ms = []; er = s.plan['eve_ref']
+        # the reference body first (its full skin wins a UV place two meshes put apart), then the largest files
+        order = sorted(u['meshes'], key=lambda gs: (not (gs[0] == er['glb'] and gs[1].lower() == er['slot'].lower()), -os.path.getsize(gs[0])))
+        for glb, slot in order:
+            m = glb_slots(glb, {slot.lower()})
+            if m is None: s.fail(f'{name}: no slot {slot} in {glb}'); continue
+            PL, NL, TL, Wl = land(m, s.WL); w, _ = winding_w(m['P'], m['N'], m['uv'], m['F'])
+            for k, x in (('PL', PL), ('NL', NL), ('TL', TL), ('w', w * s.WSIGN), ('uv', m['uv']), ('Pb', m['P']), ('Nb', m['N']),
+                         ('mesh', np.full(len(PL), len(ms))), ('R', regions(PL, m['names'], m['w'], Wl))): V[k].append(x)
+            F.append(m['F'] + off); ms.append(dict(glb=glb, slot=slot, off=off, n=len(PL))); off += len(PL)
+        V = {k: np.concatenate(x) for k, x in V.items()}; F = np.concatenate(F); nf = len(F)
+        # one triangle per place in the UV square: the meshes repeat the same skin (the first one wins a conflict)
+        r = np.round(V['uv'][F] * 1e6).astype(np.int64); key = np.sort(r[..., 0] * 1000000000 + r[..., 1], 1)
+        _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
+        cen = V['PL'][F].mean(1); clash = int((np.linalg.norm(cen - cen[first][inv], axis=1) > 0.5).sum())
+        F = F[np.sort(first)]
+        log(f'== {name}: {len(u["mis"])} MIs, {len(ms)} meshes, {len(V["PL"])} vertices, {nf} triangles, {len(F)} places in UV '
+            f'({clash} triangles of a later mesh sit 0.5 cm or more from the first at the same UV); w = -1 on {int((V["w"] < 0).sum())} vertices')
+        # vertex correspondence, cached by landed place and normal
+        key = np.c_[np.round(V['PL'], 3), np.round(V['NL'], 2)]; uk, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel()
+        first = np.zeros(len(uk), np.int64); first[inv[::-1]] = np.arange(len(inv))[::-1]
+        todo = [i for i in range(len(uk)) if uk[i].tobytes() not in s.cache]
+        if todo:
+            st, t, b = correspond(L, V['PL'][first[todo]], V['NL'][first[todo]], s.warp)
+            for j, i in enumerate(todo): s.cache[uk[i].tobytes()] = (st[j], t[j], b[j])
+        res = [s.cache[k.tobytes()] for k in uk]
+        vst = np.array([r[0] for r in res])[inv]; vt = np.array([r[1] for r in res])[inv]; vb = np.array([r[2] for r in res])[inv]
+        log(f'   vertices: {len(todo)} new matches; matched {int((vst == 1).sum())}, by the mirror {int((vst == 2).sum())}, none {int((vst == 0).sum())}; {time.time() - t0:.0f} s')
+        A = image(pak.png(u['base'])); SZ = A.shape[0]; eve_col = None
+        ty, tx, tf, tb = raster(V['uv'], F, SZ); n = len(ty); ty, tx, tf = ty.astype(np.int32), tx.astype(np.int32), tf.astype(np.int32)
+        fb = lambda X, NX: correspond(L, X, NX, s.warp)
+        luv, tst, J, good = texel_map(L, V, F, tf, tb, vst, vt, vb, s.ss, SZ, fb)
+        patched_v = vt >= L.nF0; tpat = np.where(good[tf], patched_v[F[tf]].any(1), False)
+        cov = dict(texels=n, matched=int((tst == 1).sum()), mirror=int((tst == 2).sum()), none=int((tst == 0).sum()),
+                   patched=int(tpat.sum()), by_corners=TSTAT['linear'], across_her_uv_seams=TSTAT['seam'], own_match=TSTAT['own'])
+        log(f'   texels at {SZ}: {n} covered: matched {cov["matched"]}, mirror {cov["mirror"]}, none {cov["none"]} (fill {s.fill}), '
+            f'on her closed holes {cov["patched"]}; from the corners {TSTAT["linear"]}, across her UV seams {TSTAT["seam"]}, own match '
+            f'{TSTAT["own"]}; {time.time() - t0:.0f} s')
+        has = tst > 0; lily_only = np.zeros((n, 3), np.float32); orss_l = np.zeros((n, 4), np.float32)
+        lily_only[has] = sample_ss(s.dx_base, luv[has], J[has], s.ss); orss_l[has] = sample_ss(s.dx_orss, luv[has], J[has], s.ss)
+        log(f'   sampled her maps ({s.ss} x {s.ss} per texel); {time.time() - t0:.0f} s')
+        eve_col = lin(A[ty, tx, :3]); tuv = np.stack([(tx + 0.5) / SZ, (ty + 0.5) / SZ], 1).astype(np.float32); luv = luv.astype(np.float32)
+        # holes: EVE's texel re-toned (fill eve) or her baked skin spread (fill spread)
+        wl, fill, hd = s.holes(V, F, vst, vt, vb, tf, tb, tst, eve_col, A, n)
+        # paint
+        alpha = s.paint(u, V, F, tf, tb, ty, tx, SZ, eve_col)
+        out = dict(name=name, SZ=SZ, ty=ty, tx=tx, tf=tf, tb=tb, V=V, F=F, ms=ms, vst=vst, vt=vt, vb=vb, luv=luv, J=J, tst=tst,
+                   wl=wl, fill=fill, hd=hd, alpha=alpha, eve_col=eve_col, tuv=tuv, cov=cov, lily=lily_only, orss_l=orss_l)
+        s.man['units'][name] = dict(base=u['base'], meshes=u['meshes'], coverage=cov, mis=[m['path'] for m in u['mis']], uv_clash=clash,
+                                    paint_texels=int((alpha > 0.5).sum()), fill=s.fill)
+        for g in s.G: s.bake_group(u, out, g); _IM.pop(s.pak.png(u['base']), None)
+        log(f'   {name} done in {time.time() - t0:.0f} s'); _IM.clear()
+
+    def holes(s, V, F, vst, vt, vb, tf, tb, tst, eve_col, A, n):
+        """Blend weight of her skin per texel (0 in a hole, smoothstep over the 3 cm around it) and the colour of the
+        holes: EVE's texel re-toned per hole (fill eve) or her nearest baked skin in 3D (fill spread). Also the data the
+        ORSS fill needs (the vertices around each hole and the hole of each texel)."""
+        none = vst == 0; wl = np.where(tst > 0, 1.0, 0.0).astype(np.float32)
+        if not none.any(): return wl, None, None
+        pid = weld(V['PL'], 0.01); Pu = np.zeros((pid.max() + 1, 3)); Pu[pid] = V['PL']; nu = np.zeros(pid.max() + 1, bool); nu[pid[none]] = True
+        ni = np.nonzero(nu)[0]
+        # holes in space: 1 cm cells holding a vertex with no match, joined with their 26 neighbours (the meshes of a
+        # texture repeat the same skin a little apart)
+        cell = np.floor(Pu[ni] / 1.0).astype(np.int64); uc, ci = np.unique(cell, axis=0, return_inverse=True); ci = ci.ravel()
+        idx = {tuple(c): i for i, c in enumerate(uc)}; nbr = [(dx, dy, dz) for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1) if dx or dy or dz]
+        pairs = [(i, idx[(c[0] + d[0], c[1] + d[1], c[2] + d[2])]) for i, c in enumerate(uc) for d in nbr if (c[0] + d[0], c[1] + d[1], c[2] + d[2]) in idx]
+        comp = np.full(len(Pu), -1); comp[ni] = components(len(uc), pairs)[ci]
+        du = np.full(len(Pu), 1e6); cu = np.full(len(Pu), -1); Pn = Pu[ni]
+        for c0 in range(0, len(Pu), 1000):
+            d = np.linalg.norm(Pu[c0:c0 + 1000, None] - Pn[None], axis=2); j = d.argmin(1); du[c0:c0 + 1000] = d[np.arange(len(j)), j]; cu[c0:c0 + 1000] = comp[ni[j]]
+        dv, cv = du[pid], cu[pid]
+        c = F[tf]; dt = (tb * dv[c]).sum(1); wl = np.where(tst > 0, smooth(dt / BAND), 0.0).astype(np.float32)
+        ct = cv[c[np.arange(len(c)), dv[c].argmin(1)]]
+        band = (vst > 0) & (dv <= BAND); luv_v = s.L.at(vt[band], vb[band], s.L.uv)
+        hd = dict(band=band, luv=luv_v, cv=cv, ct=ct, holes=np.unique(cv[none]))
+        need = np.nonzero(wl < 1)[0]; fill = np.zeros((n, 3), np.float32)
+        if s.fill == 'spread':   # her baked skin of the nearest matched vertex in 3D, linear over the triangle
+            src = np.nonzero(vst > 0)[0]; vc = np.zeros((len(V['PL']), 3), np.float32)
+            vc[src] = bilinear(s.dx_base, s.L.at(vt[src], vb[src], s.L.uv)); nn = np.nonzero(none)[0]
+            for c0 in range(0, len(nn), 1000):
+                d = np.linalg.norm(V['PL'][nn[c0:c0 + 1000], None] - V['PL'][src][None], axis=2); vc[nn[c0:c0 + 1000]] = vc[src[d.argmin(1)]]
+            fill[need] = (tb[need][:, :, None] * vc[c[need]]).sum(1); return wl, fill, hd
+        ll = lab(bilinear(s.dx_base, luv_v)); el = lab(lin(bilinear(A, V['uv'][band])[:, :3]))
+        fits = {}; allfit = (el.mean(0), el.std(0), ll.mean(0), ll.std(0))
+        for k in hd['holes']:
+            sel = cv[band] == k
+            fits[k] = (el[sel].mean(0), el[sel].std(0), ll[sel].mean(0), ll[sel].std(0)) if sel.sum() >= 20 else allfit
+            if (cv[none] == k).sum() >= 50:
+                log(f'   hole {k}: {int((cv[none] == k).sum())} vertices, fit on {int(sel.sum())} around it: EVE L*a*b* {np.round(fits[k][0], 1).tolist()} '
+                    f'sd {np.round(fits[k][1], 1).tolist()}, hers {np.round(fits[k][2], 1).tolist()} sd {np.round(fits[k][3], 1).tolist()}')
+        log(f'   holes: {len(hd["holes"])}, {int(sum((cv[none] == k).sum() < 50 for k in hd["holes"]))} of them under 50 vertices; '
+            f'{int(sum(fits[k] is allfit for k in fits))} take the fit of all holes (under 20 vertices around them)')
+        e = lab(eve_col[need]); ck = ct[need]; out = (e - allfit[0]) / np.maximum(allfit[1], 1e-3) * allfit[3] + allfit[2]
+        for k, (me, se, ml, sl) in fits.items():
+            sel = ck == k; out[sel] = (e[sel] - me) / np.maximum(se, 1e-3) * sl + ml
+        fill[need] = np.clip(unlab(out), 0, 1); return wl, fill, hd
+    def paint(s, u, V, F, tf, tb, ty, tx, SZ, eve_col):
+        """Per texel the share of EVE's suit paint: the base colour against the plain EVE skin of its layout, moved there
+        in 3D (landed), after a 64 px tone field is taken out of their difference; a 4 to 6 dE2000 ramp."""
+        n = len(tf)
+        if u['plain'] or not u.get('plain_ref'): return np.zeros(n, np.float32)
+        pr = u['plain_ref']; k = (pr['glb'], pr['slot'])
+        if k not in s.__dict__.setdefault('_refs', {}):   # landed as the suits are: their bind poses differ
+            m = glb_slots(pr['glb'], {pr['slot'].lower()}); PL, NL, _, _ = land(m, s.WL); s._refs[k] = Surface(PL, NL, m['uv'], m['F'])
+        R = s._refs[k]
+        def fb(X, NX):
+            d, t, b = R.closest(X, NX); return np.where(d < 0.5, 1, 0), t, b
+        st, t, b = fb(V['PL'], V['NL'])
+        Vb = dict(PL=V['PL'], NL=V['NL'], uv=V['uv'])
+        puv, pst, _, _ = texel_map(R, Vb, F, tf, tb, st, t, b, 1, SZ, fb)
+        plain = lin(bilinear(image(pr['png']), puv)[:, :3]); ok = pst > 0
+        alpha = paint_alpha(lab(eve_col), lab(plain), ok, ty, tx, SZ)
+        log(f'   paint: {int((alpha > 0.5).sum())} texels ({100 * (alpha > 0.5).mean():.1f} %) against {mi_name(pr["png"])[:-4]}; '
+            f'{int((~ok).sum())} texels with no plain EVE skin within 0.5 cm (kept as skin)')
+        return alpha
+
+    # ---- one base colour texture for one group ----
+    def bake_group(s, u, o, g):
+        Gd = s.G[g]; fam = Gd['fam']; V, F, SZ, L = o['V'], o['F'], o['SZ'], s.L; t0 = time.time(); ring = Gd['ring']
+        ty, tx, tf, tb, n = o['ty'], o['tx'], o['tf'], o['tb'], len(o['ty'])
+        # the seam zone: matches moved toward the band ring's own spots on her body. The offset at a spot is taken from
+        # this texture's own ring vertices (their warped matches), so each lands on the band's spot exactly
+        rv0, sp0 = s.ring_vertices(o, ring); off = Gd['off'].copy(); ok0 = o['vst'][rv0] > 0
+        Qr = L.at(o['vt'][rv0][ok0], o['vb'][rv0][ok0], L.P)
+        for i in set(sp0[ok0].tolist()): off[i] = Gd['tgt']['p'][i] - Qr[sp0[ok0] == i].mean(0)
+        zone0 = Zone(ring, off, np.zeros_like(ring)); zwv = zone0.w(V['PL']); zv = np.nonzero(zwv > 0)[0]
+        vst, vt, vb = o['vst'].copy(), o['vt'].copy(), o['vb'].copy()
+        if len(zv): vst[zv], vt[zv], vb[zv] = correspond(L, V['PL'][zv], V['NL'][zv], s.warp, zone0)
+        zf = (zwv[F] > 0).any(1); zt = np.nonzero(zf[tf])[0]
+        luv_z, st_z, J_z, _ = texel_map(L, V, F, tf[zt], tb[zt], vst, vt, vb, s.ss, SZ, lambda X, NX: correspond(L, X, NX, s.warp, zone0))
+        XT = (tb[zt][:, :, None] * V['PL'][F[tf[zt]]]).sum(1); wz = zone0.w(XT).astype(np.float32)[:, None]; hz = st_z > 0
+        wl = o['wl']; a = o['alpha'].copy(); a[zt] *= 1 - wz[:, 0]
+        def zs(im): r = np.zeros((len(zt), im.shape[2]), np.float32); r[hz] = sample_ss(im, luv_z[hz], J_z[hz], s.ss); return r
+        # base colour
+        lily = o['lily'].copy(); lily[zt[hz]] = ((1 - wz) * zs(s.dx_base) + wz * zs(fam['base']))[hz]
+        pre = wl[:, None] * lily + ((1 - wl[:, None]) * o['fill'] if o['fill'] is not None else 0)
+        col = (1 - a[:, None]) * pre + a[:, None] * o['eve_col']
+        res = dict(group=g, unit=o['name'], maps={}, zone_texels=int(len(zt)), zone_vertices=int(len(zv)))
+        tex_out = {}; rings = (rv0, sp0); rv = rv0
+        # the ring vertices of the suits: each pinned to the family's maps at its own spot of her body (the band's)
+        ok = vst[rv] > 0; rv_ok = rv[ok]; luv_r = L.at(vt[rv_ok], vb[rv_ok], L.uv); res['ring_vertices'] = int(len(rv)); res['ring_unmatched'] = int((~ok).sum())
+        if (~ok).any(): s.fail(f'{o["name"]} {g}: {int((~ok).sum())} ring vertices without a match on her skin')
+        mesh_of = lambda srcs: np.isin(V['mesh'][rv_ok], [i for i, x in enumerate(o['ms']) for m in u['mis'] if m['tex'][srcs[0]] == srcs[1]
+                                                          and [x['glb'], x['slot']] in [list(q) for q in m['meshes']]])
+        tex_out['A'] = s.write(o, g, 'A', u['base'], srgb(col), 8, srgb_tex=True, pins=(V['uv'][rv_ok], bilinear(fam['base'], luv_r), 'srgb'))
+        # ORSS, NC_E and normal: per EVE source texture among the unit's MIs
+        dz = zs(s.dx_orss); fz = zs(fam['orss'])
+        for kind, key in (('ORSS', 'ORSS Mask'), ('NCE', 'NC_E Mask'), ('N', 'BaseNormal')):
+            srcs = sorted({(m['tex'][key], m['glow'] if kind == 'NCE' else False) for m in u['mis']}, key=str)
+            for src, glow in srcs:
+                tag = (kind, src, glow); multi = len(srcs) > 1
+                if kind == 'ORSS':
+                    eo = decode(image(s.pak.png(src)), s.pak.texinfo(src)['srgb']); e_t = bilinear(eo, o['tuv'])
+                    lo = np.c_[e_t[:, :1], o['orss_l'][:, 1:]]
+                    lo[zt[hz], :1] = ((1 - wz) * e_t[zt, :1] + wz * fz[:, :1])[hz]; lo[zt[hz], 1:] = ((1 - wz) * dz[:, 1:] + wz * fz[:, 1:])[hz]
+                    if o['fill'] is not None: lo = wl[:, None] * lo + (1 - wl[:, None]) * s.orss_fill(o, eo, e_t)
+                    val = (1 - a[:, None]) * lo + a[:, None] * e_t; k = mesh_of(('ORSS Mask', src))
+                    tex_out[tag] = s.write(o, g, 'ORSS', src, val, 8, multi=multi, pins=(V['uv'][rv_ok][k], bilinear(fam['orss'], luv_r[k]), 'linear'))
+                elif kind == 'NCE':
+                    e_t = bilinear(decode(image(s.pak.png(src)), s.pak.texinfo(src)['srgb']), o['tuv']) if src else np.zeros((n, 4), np.float32)
+                    if fam['nce'] is None and not (a > 0).any() and not glow: tex_out[tag] = None; continue
+                    ln = np.zeros((n, 4), np.float32)
+                    if fam['nce'] is not None:
+                        h = o['tst'] > 0; ln[h] = sample_ss(fam['nce'], o['luv'][h], o['J'][h], s.ss); ln[zt[hz]] = zs(fam['nce'])[hz]
+                    val = wl[:, None] * ln; val = (1 - a[:, None]) * val + a[:, None] * e_t
+                    if glow: val[:, 3] = e_t[:, 3]
+                    k = mesh_of(('NC_E Mask', src)); tn = bilinear(fam['nce'], luv_r[k]) if fam['nce'] is not None else np.zeros((int(k.sum()), 4))
+                    tex_out[tag] = s.write(o, g, 'NCE', src, val, 8, multi=multi, pins=(V['uv'][rv_ok][k], tn[:, :3] if glow else tn, 'linear'))
+                else:
+                    k = mesh_of(('BaseNormal', src)); tex_out[tag] = s.normal(o, g, src, Gd, zf, (rv_ok[k], rings[1][ok][k]), multi, off)
+        res['maps'] = {('_'.join(str(x) for x in k) if isinstance(k, tuple) else k): v for k, v in tex_out.items()}
+        s.checks(u, o, g, Gd, tex_out, rings, a, pre, wz, zt, res)
+        s.mics(u, o, g, Gd, tex_out)
+        for gp in tex_out.values():   # the written maps the checks read back
+            if gp in s.man['textures']: _IM.pop(s.man['textures'][gp]['file'], None)
+        s.man['units'][o['name']].setdefault('groups', {})[g] = res
+        log(f'   {g}: {time.time() - t0:.0f} s')
+
+    def orss_fill(s, o, eo, e_t):
+        """ORSS of the holes: EVE's R, its G, B and A moved to her mean and spread around each hole (as the colour)."""
+        hd = o['hd']; V = o['V']; band = hd['band']; lo = bilinear(s.dx_orss, hd['luv']); le = bilinear(eo, V['uv'][band])
+        out = e_t.copy(); cvb = hd['cv'][band]
+        for k in list(hd['holes']) + [None]:
+            sel = (cvb == k) if k is not None else np.ones(len(cvb), bool)
+            if k is not None and sel.sum() < 20: continue
+            me, se, ml, sl = le[sel].mean(0), le[sel].std(0), lo[sel].mean(0), lo[sel].std(0)
+            t = (hd['ct'] == k) if k is not None else ~np.isin(hd['ct'], [kk for kk in hd['holes'] if (cvb == kk).sum() >= 20])
+            out[t, 1:] = ((e_t[t] - me) / np.maximum(se, 1e-3) * sl + ml)[:, 1:]
+        return np.clip(out, 0, 1)
+
+    def ring_vertices(s, o, ring):
+        """The unit's skin vertices on the band ring (within 0.01 cm as landed) and the spot of each."""
+        V = o['V']; near = np.nonzero(np.linalg.norm(V['PL'] - ring.mean(0), axis=1) < 20)[0]
+        if not len(near): return np.zeros(0, int), np.zeros(0, int)
+        d = np.linalg.norm(V['PL'][near][:, None] - ring[None], axis=2); k = d.min(1) < 0.01
+        return near[k], d.argmin(1)[k]
+
+    def normal(s, o, g, src, Gd, zf, rings, multi, off):
+        """EVE's normal map with the seam field: in the zone each texel's shading normal turns by w times the rotation
+        that takes the suits' shading normal onto the band's at the ring (mean over the unit's suits, by angle)."""
+        En = image(s.pak.png(src)); SN = En.shape[0]; V, F = o['V'], o['F']; ring = Gd['ring']; rv, sp = rings
+        rot = np.zeros((len(ring), 3)); conf = np.zeros(len(rv), bool)
+        if not len(rv): return src   # no suit of this texture meets the band: EVE's own map
+        se = shading(V['NL'][rv], V['TL'][rv], V['w'][rv], V['uv'][rv], En); r = S.turn(se, Gd['tgt']['sh'][sp])
+        for i in range(len(ring)):   # trimmed mean: a suit whose ring turns 4 degrees off the others' is left to its own
+            k = np.nonzero(sp == i)[0]
+            if not len(k): continue
+            keep = np.ones(len(k), bool)
+            for _ in range(3):
+                m_ = r[k][keep].mean(0); keep = np.degrees(np.linalg.norm(r[k] - m_, axis=1)) < 4.0
+                if not keep.any(): keep = np.ones(len(k), bool); break
+            rot[i] = r[k][keep].mean(0); conf[k[keep]] = True
+        out_meshes = sorted({o['ms'][i]['glb'].rsplit('/', 1)[1] for i in V['mesh'][rv][~conf]})
+        if out_meshes and s.face is not None:
+            # a suit left out may not end up worse than SB's own seam there (EVE's face on it, its largest step, or
+            # 6.09 degrees): the ring turn then moves toward its own just enough (alternating projections)
+            own = np.array([S.angle(se[j][None], s.face['sh'][sp[j]][None])[0] if sp[j] in s.face['sh'] else 0.0 for j in range(len(rv))])
+            lim = np.zeros(len(rv))
+            for mi_ in set(V['mesh'][rv].tolist()):
+                q = V['mesh'][rv] == mi_; lim[q] = max(LIM['deg'], own[q].max()) - 0.25
+            for i in range(len(ring)):
+                k = np.nonzero(sp == i)[0]
+                for _ in range(20):
+                    err = np.degrees(np.linalg.norm(r[k] - rot[i], axis=1)) - lim[k]
+                    if err.max() <= 0: break
+                    j = k[err.argmax()]; d = rot[i] - r[j]; rot[i] = r[j] + d * np.radians(lim[j]) / np.linalg.norm(d)
+        if out_meshes: log(f'   {g} normal {mi_name(src)}: ring turned for the suits that agree; held within their own seam: {out_meshes}')
+        zone = Zone(ring, off, rot); zfi = np.nonzero(zf)[0]
+        ry, rx, rf, rb = raster(V['uv'], F[zfi], SN); c = F[zfi[rf]]
+        X = (rb[:, :, None] * V['PL'][c]).sum(1); wzz = zone.w(X); k = wzz > 0; ry, rx, c, rb, X = ry[k], rx[k], c[k], rb[k], X[k]
+        Nn = (rb[:, :, None] * V['NL'][c]).sum(1); Tn = (rb[:, :, None] * V['TL'][c]).sum(1); ww = np.where((rb * V['w'][c]).sum(1) < 0, -1.0, 1.0)
+        te = En[ry, rx]; x = te[:, 0] * 2 - 1; y = te[:, 1] * 2 - 1; t_e = np.stack([x, y, np.sqrt(np.clip(1 - x * x - y * y, 0, 1))], 1)
+        Minv, M = frame_inv(Nn, Tn, ww); s_e = S.unit(np.einsum('nij,nj->ni', M, t_e))
+        tp = S.unit(np.einsum('nij,nj->ni', Minv, S.rotate(s_e, zone.turn(X)))); tp[:, 2] = np.maximum(tp[:, 2], 0); tp = S.unit(tp)
+        img = En[..., :3].copy(); img[ry, rx] = encode_n(tp)
+        if SN == o['SZ']: cy, cx = o['ty'], o['tx']
+        else: cy, cx, _, _ = raster(V['uv'], F, SN)
+        cov = np.zeros((SN, SN), bool); cov[cy, cx] = True; zm = np.zeros((SN, SN), bool); zm[ry, rx] = True
+        for _ in range(DIL): zm |= np.roll(zm, 1, 0) | np.roll(zm, -1, 0) | np.roll(zm, 1, 1) | np.roll(zm, -1, 1)
+        gut = zm & ~cov
+        if gut.any():
+            if ('raster', SN) not in o.setdefault('dil', {}): o['dil'][('raster', SN)] = dil_index(cov)
+            dil = dilate_with(img, cov, o['dil'][('raster', SN)]); img[gut] = dil[gut]
+        turned = S.angle(t_e, tp); log(f'   {g} normal {mi_name(src)}: {len(ry)} texels in the zone, turned up to {turned.max():.2f} deg; ring rotation up to {np.degrees(np.linalg.norm(rot, axis=1)).max():.2f} deg')
+        c_ = rv[conf]; Mi, _ = frame_inv(V['NL'][c_], V['TL'][c_], V['w'][c_]); ts = S.unit(np.einsum('nij,nj->ni', Mi, Gd['tgt']['sh'][sp[conf]]))
+        return s.write(o, g, 'N', src, img, 16, multi=multi, full=True, pins=(V['uv'][c_], encode_n(ts)[:, :2], 'linear'))
+
+    def write(s, o, g, kind, src, val, bits, srgb_tex=False, multi=False, full=False, pins=None):
+        """Writes one baked map at the size of the EVE texture it replaces (islands dilated, the rest pulled in) and
+        records it in the manifest. val: per covered texel at the unit's size, or (full) the whole image at its own size.
+        pins: (UVs, targets, space) of the ring vertices, pinned last (pin())."""
+        info = s.pak.texinfo(src) if src else None; size = info['size'][0] if info else o['SZ']; SZ = o['SZ']
+        if full: img = val
+        else:
+            img = np.zeros((SZ, SZ, val.shape[1]), np.float32); cov = np.zeros((SZ, SZ), bool); img[o['ty'], o['tx']] = val; cov[o['ty'], o['tx']] = True
+            img, cov = box_resize(img, cov, size)
+            if ('box', size) not in o.setdefault('dil', {}): o['dil'][('box', size)] = dil_index(cov)
+            img = dilate_with(img, cov, o['dil'][('box', size)])
+        if pins is not None and len(pins[0]):
+            img, left = pin(img, *pins)
+            if left > 2e-3: s.fail(f'{o["name"]} {g} {kind}: a ring vertex stays {left:.4f} off its target after the pin')
+        if img.shape[0] != size: s.fail(f'{o["name"]} {kind}: written at {img.shape[0]}, the EVE texture is {size}')
+        asset = f'T_SBO_{g}_{o["name"]}_{kind}' + (f'_{mi_name(src)}' if multi and src else '')
+        path = os.path.join(s.out, asset + '.png'); save_png(path, img, bits)
+        sha = hashlib.sha256(open(path, 'rb').read()).hexdigest(); same = s.__dict__.setdefault('_sha', {}).get(sha)
+        if same:   # another group baked the same map (no seam zone on this texture): one texture for both
+            os.remove(path); s.man['textures'][same]['groups'].append(g); return same
+        rec = dict(file=path, kind=kind, group=g, groups=[g], unit=o['name'], source=src, size=[int(img.shape[1]), int(img.shape[0])], sha256=sha)
+        base = info or s.pak.texinfo(s.man['units'][o['name']]['base'])
+        rec.update(format={'A': 'PF_DXT1', 'N': 'PF_BC5', 'ORSS': 'PF_DXT5', 'NCE': 'PF_DXT5'}[kind], srgb=kind == 'A',
+                   compression='TC_Normalmap' if kind == 'N' else 'TC_Default', lod_group=base['lod_group'],
+                   mips=int(np.log2(img.shape[0])) + 1, source_settings=info)
+        gp = s.plan['dest'] + '/' + asset; s.man['textures'][gp] = rec; s._sha[sha] = gp
+        return gp
+
+    def mics(s, u, o, g, Gd, tex_out):
+        """Manifest entries: one MIC per EVE skin MI of the unit for this group."""
+        mp = Pak.master_params(s.pak.get(Gd['master'], 'Material'))
+        for m in u['mis']:
+            nm = mi_name(m['path']); suffix = ('_' + m['path'].split('/')[-3]) if nm in s._dup else ''
+            mic = f'{s.plan["dest"]}/MI_SBO_{g}_{nm}{suffix}'
+            tex = {'BaseColor': tex_out['A'], 'BaseNormal': tex_out[('N', m['tex']['BaseNormal'], False)],
+                   'ORSS Mask': tex_out[('ORSS', m['tex']['ORSS Mask'], False)], 'MicroNormal': Gd['tex']['MicroNormal']}
+            nce = tex_out[('NCE', m['tex']['NC_E Mask'], m['glow'])]
+            tex['NC_E Mask'] = nce if nce else Gd['tex'].get('NC_E Mask') or mp['NC_E Mask'][1]
+            e = dict(mic=mic, object=objpath(mic), parent=m['path'], parent_object=objpath(m['path']), parent_master=m['master'],
+                     chain=m['chain'], family_mi=Gd['G']['mi'], rows=[r['name'] for r in Gd['rows']], glow=m['glow'],
+                     scalars={k: v[1] for k, v in sorted(Gd['vals'].items()) if v[0] == 'S' and k in mp},
+                     vectors={k: v[1] for k, v in sorted(Gd['vals'].items()) if v[0] == 'V' and k in mp},
+                     textures=tex, association='GlobalParameter', index=-1, profile=Gd['profile'], override_profile=True, reset={})
+            for k, kind in sorted(m['reset'].items()):   # her chain's value, else the master default (hers, then the suit's)
+                val = Gd['vals'][k][1] if k in Gd['vals'] else (mp[k][1] if k in mp else m['mp'][k][1])
+                e[{'S': 'scalars', 'V': 'vectors', 'T': 'textures'}[kind]][k] = val; e['reset'][k] = val
+            s.man['mics'].setdefault(m['path'], {})[g] = e
+            s.man['lua'].setdefault(g, {})[objpath(m['path'])] = objpath(mic)
+
+    # ---- self-checks of one unit and group, on the files as written ----
+    def checks(s, u, o, g, Gd, tex_out, rings, a, pre, wz, zt, res):
+        V = o['V']; rv, sp = rings; fails = []
+        def img(gp, dec=None):
+            f = s.man['textures'][gp]['file'] if gp in s.man['textures'] else s.pak.png(gp); im = image(f, cache=False)
+            return np.c_[lin(im[..., :3].reshape(-1, 3)), im[..., 3:].reshape(-1, 1)].reshape(im.shape) if dec == 'srgb' else im
+        A = img(tex_out['A'], 'srgb')
+        # the seam with each row's band, per suit with the ring: each suit ring vertex against the band vertices of its
+        # spot (her UV seams split 3 spots: the nearest one counts) and against SB's own seam (EVE's face on that suit)
+        res['seam'] = {}; rv_all = rv
+        for m in u['mis']:
+            mids = [i for i, x in enumerate(o['ms']) if [x['glb'], x['slot']] in [list(q) for q in m['meshes']]]
+            Ni = img(tex_out[('N', m['tex']['BaseNormal'], False)]); Oi = img(tex_out[('ORSS', m['tex']['ORSS Mask'], False)])
+            ng = tex_out[('NCE', m['tex']['NC_E Mask'], m['glow'])]; Ei = img(ng) if ng else None; En = image(s.pak.png(m['tex']['BaseNormal']))
+            Ae = image(s.pak.png(u['base']))
+            for i in mids:
+                k = V['mesh'][rv_all] == i; vv, ss_ = rv_all[k], sp[k]
+                if not len(vv): continue
+                uv = V['uv'][vv]; c = lab(bilinear(A, uv)[:, :3]); orss = bilinear(Oi, uv); nce = bilinear(Ei, uv) if Ei is not None else np.zeros((len(vv), 4))
+                sh = shading(V['NL'][vv], V['TL'][vv], V['w'][vv], uv, Ni); nn = 3 if m['glow'] else 4
+                line = dict(spots=int(len(set(ss_.tolist()))), vertices=int(len(vv)))
+                if s.face is not None:   # SB's own: EVE's face on this suit with EVE's maps
+                    fk = np.array([j in s.face['col'] for j in ss_])
+                    if fk.any():
+                        es = shading(V['NL'][vv][fk], V['TL'][vv][fk], V['w'][vv][fk], uv[fk], En)
+                        own = S.angle(es, np.array([s.face['sh'][j] for j in ss_[fk]]))
+                        ode = de2000(lab(lin(bilinear(Ae, uv[fk])[:, :3])), lab(np.array([s.face['col'][j] for j in ss_[fk]])))
+                        line.update(own_deg_p50=float(np.median(own)), own_deg_max=float(own.max()), own_dE_p50=float(np.median(ode)), own_dE_max=float(ode.max()))
+                lim_deg = max(LIM['deg'], line.get('own_deg_max', 0.0))
+                for r in Gd['rows']:
+                    dE = np.array([de2000(c[j][None], lab(r['tgv'][q]['col'])).min() for j, q in enumerate(ss_)])
+                    dO = np.array([np.abs(orss[j][None] - r['tgv'][q]['orss']).max(1).min() for j, q in enumerate(ss_)])
+                    dN = np.array([np.abs(nce[j][None, :nn] - r['tgv'][q]['nce'][:, :nn]).max(1).min() for j, q in enumerate(ss_)])
+                    an = np.array([S.angle(sh[j][None], r['tgv'][q]['sh']).min() for j, q in enumerate(ss_)])
+                    ln = dict(line, dE_p50=float(np.median(dE)), dE_max=float(dE.max()), orss_max=float(dO.max()), nce_max=float(dN.max()),
+                              deg_p50=float(np.median(an)), deg_max=float(an.max()), deg_limit=lim_deg)
+                    res['seam'][f'{o["ms"][i]["glb"].rsplit("/", 1)[1][:-4]} {mi_name(m["path"])} {r["name"]}'] = ln
+                    bad = (ln['dE_p50'] > LIM['de_p50'] or ln['dE_max'] > LIM['de_max'] or ln['orss_max'] > LIM['mask'] or ln['nce_max'] > LIM['mask']
+                           or ln['deg_max'] > lim_deg)
+                    log(f'   seam {g} {o["ms"][i]["glb"].rsplit("/", 1)[1][:-4]} ({mi_name(m["path"])}) / {r["name"]}: {ln["spots"]} spots: colour dE2000 '
+                        f'p50 {ln["dE_p50"]:.2f} max {ln["dE_max"]:.2f}; ORSS {ln["orss_max"]:.4f}; NC_E {ln["nce_max"]:.4f}; shading p50 {ln["deg_p50"]:.2f} '
+                        f'max {ln["deg_max"]:.2f} deg' + (f' (SB\'s own seam here: {line["own_deg_p50"]:.2f} / {line["own_deg_max"]:.2f} deg, colour '
+                        f'{line["own_dE_p50"]:.2f} / {line["own_dE_max"]:.2f})' if 'own_deg_max' in line else '') + (' FAIL' if bad else ''))
+                    if bad: fails.append(f'seam {o["ms"][i]["glb"].rsplit("/", 1)[1][:-4]} / {r["name"]}')
+        ty, tx = o['ty'], o['tx']; sub = np.random.default_rng(0).permutation(len(ty))[:2000000]; out = A[ty[sub], tx[sub], :3]
+        # paint kept: painted texels are EVE's, the others the skin, and the paint found again on the output
+        nz = np.ones(len(a), bool); nz[zt[wz[:, 0] > 0]] = False; a, pre, nz = a[sub], pre[sub], nz[sub]   # 2 million texels at most
+        ev = lab(o['eve_col'][sub]); ol = lab(out); pl = lab(np.clip(pre, 0, 1))
+        p1 = (a >= 0.99) & nz; p0 = (a <= 0.01) & nz
+        k1 = float((de2000(ol[p1], ev[p1]) < 1).mean()) if p1.any() else 1.0; k0 = float((de2000(ol[p0], pl[p0]) < 1).mean()) if p0.any() else 1.0
+        dist = nz & (de2000(ev, pl) > 6); after = de2000(ol, pl) > 5; before = a > 0.5
+        iou = float((after & before & dist).sum() / max(1, ((after | before) & dist).sum())) if (before & dist).any() else 1.0
+        res['paint'] = dict(painted=int(p1.sum()), kept=k1, skin=int(p0.sum()), skin_kept=k0, iou=iou)
+        log(f'   paint {g}: {int(p1.sum())} painted texels, {100 * k1:.2f} % equal EVE\'s; {int(p0.sum())} skin texels, {100 * k0:.2f} % equal the bake; '
+            f'paint mask after against before IoU {iou:.4f}')
+        if k1 < 0.999 or k0 < 0.999 or iou < 0.98: fails.append('paint not kept')
+        # per region: the baked mean against her texture's at the same matches (centre samples)
+        if g == next(iter(s.G)):
+            h = np.nonzero((o['tst'][sub] > 0) & (o['wl'][sub] >= 1) & (a <= 0.01) & nz)[0][:300000]
+            if len(h):
+                hs = sub[h]; R = V['R'][o['F'][o['tf'][hs]][np.arange(len(hs)), o['tb'][hs].argmax(1)]]
+                ctr = bilinear(s.dx_base, o['luv'][hs]); worst = 0.0
+                for rg in np.unique(R):
+                    q = R == rg
+                    if q.sum() < 50: continue
+                    d = float(de2000(lab(out[h][q].mean(0)), lab(ctr[q].mean(0)))); worst = max(worst, d)
+                res['region_worst_dE'] = worst; log(f'   regions: baked mean against her texture at the same matches, worst dE2000 {worst:.3f}')
+                if worst > LIM['region']: fails.append(f'region mean off by {worst:.2f}')
+            # navel and nipples found again in the baked colour
+            er = s.plan['eve_ref']
+            if [er['glb'], er['slot']] in u['meshes'] or (er['glb'], er['slot']) in map(tuple, u['meshes']):
+                m = s.eref['m']; W = land(m, s.WL)[3]
+                EB = landmarks(s.eref['PL'], s.eref['R'], W, None, eve=True, tex=(m['uv'], m['F'], A[..., :3])); res['refind'] = {}
+                for k in ('navel', 'nipple L', 'nipple R'):
+                    if EB.get(k) is not None and s.eref['EL'].get(k) is not None:
+                        d = float(np.linalg.norm(EB[k] - s.eref['EL'][k])); res['refind'][k] = d
+                        log(f'   {k} found again in the bake {d:.3f} cm from EVE\'s'); 
+                        if d > LIM['refind']: fails.append(f'{k} found {d:.2f} cm away')
+        # coverage: every covered texel has a rule
+        if o['fill'] is None and (o['tst'] == 0).any(): fails.append(f'{int((o["tst"] == 0).sum())} texels have no match and no fill')
+        for f in fails: s.fail(f'{o["name"]} {g}: {f}')
+        res['fails'] = fails
+
+# ---- contact sheet: suits worn on her body with the baked maps, her band and her face ----
+def render(parts, view, size, light):
+    """Orthographic render, nearest first. parts: dicts of P (UE cm), F, uv, N, T, w, base (linear RGB image),
+    normal (image or None). view: (right, up, toward the camera) unit vectors and the centre and the width in cm."""
+    rt, up, fw, c, wcm = view; img = np.full((size, size, 3), 0.18, np.float32); zb = np.full((size, size), -np.inf)
+    for p in parts:
+        d = p['P'] - c; sx = (d @ rt) / wcm + 0.5; sy = 0.5 - (d @ up) / wcm; dep = -(d @ fw)
+        ry, rx, rf, rb = raster(np.stack([sx, sy], 1), p['F'], size, depth=dep, wrap=False)
+        if not len(ry): continue
+        z = -(rb * dep[p['F'][rf]]).sum(1); k = z > zb[ry, rx]; ry, rx, rf, rb, z = ry[k], rx[k], rf[k], rb[k], z[k]
+        c3 = p['F'][rf]; at = lambda a: (rb[:, :, None] * a[c3]).sum(1); uv = at(p['uv']); N = at(p['N']); T = at(p['T'])
+        w = np.where((rb * p['w'][c3]).sum(1) < 0, -1.0, 1.0)
+        n = shading(N, T, w, uv, p['normal']) if p.get('normal') is not None else S.unit(N)
+        col = bilinear(p['base'], uv)[:, :3] * p.get('tint', 1.0)
+        img[ry, rx] = srgb(col * (0.3 + 0.8 * np.clip(n @ light, 0, 1))[:, None]); zb[ry, rx] = z
+    return img
+def sheet(plan, out, png, g, suits):
+    """One contact sheet for group g: per suit a front view, a back view and a close view of the neck, worn on her
+    first row's body joints with the maps of out/manifest.json; her band and her face as built."""
+    from PIL import Image, ImageDraw
+    man = json.load(open(os.path.join(out, 'manifest.json'))); pak = Pak(plan['json'], plan['export'])
+    G = plan['groups'][g]; row = G['rows'][0]; slot = G['slot']
+    body = glb_slots(row['body'], {slot.lower()}); WL = body['W']
+    fam = Pak.values(pak.get(G['mi'], 'MaterialInstanceConstant')); tint = np.array(fam['BaseTint'][1][:3]) if 'BaseTint' in fam else 1.0
+    bm = S.fbx_mesh(row['band'], slot); band = dict(P=bm['P'], F=bm['tris'], uv=bm['uv'], N=bm['N'], T=bm['T'], w=bm['w'],
+                                                  base=lin(image(pak.png(fam['BaseColor'][1]))[..., :3]), normal=image(pak.png(fam['BaseNormal'][1])), tint=tint)
+    parts0 = [band]
+    if row.get('face'):   # her face skin as built: its glb, slot, maps and tint named in the plan's row
+        fm = glb_slots(row['face'], {row['face_slot'].lower()})
+        if fm is not None:
+            parts0.append(dict(P=fm['P'], F=fm['F'], uv=fm['uv'], N=fm['N'], T=fm['T'], w=np.ones(len(fm['P'])), base=lin(image(row['face_base'])[..., :3]),
+                               normal=image(row['face_normal']), tint=np.array(row['face_tint'])))
+    neck = WL['Bip001-Neck'][:3, 3]; mid = WL['Bip001-Spine1'][:3, 3] * [1, 1, 0] + [0, 0, 85]; X, Y, Z = np.eye(3)
+    views = [(-Y, Z, X, mid, 175.0), (Y, Z, -X, mid, 175.0), (S.unit(-Y + 0.6 * X), Z, S.unit(X + 0.6 * Y), neck - [0, 0, 2], 18.0)]
+    light = S.unit(np.array([1.0, -0.4, 0.6])); tiles = []
+    for glb in suits:
+        mi_slots = {}
+        for mi, per in man['mics'].items():
+            if g in per:
+                for e in plan['mis']:
+                    if e['path'] == mi:
+                        for gl, sl in e['meshes']:
+                            if gl == glb: mi_slots[sl.lower()] = per[g]
+        g0 = NF.read_glb(glb); mats = [m.get('name', '').lower() for m in g0[0].get('materials', [])]; parts = list(parts0)
+        for sl in mats:
+            m = glb_slots(glb, {sl})
+            if m is None: continue
+            PL, NL, TL, _ = land(m, WL); w, _ = winding_w(m['P'], m['N'], m['uv'], m['F'])
+            if sl in mi_slots:
+                e = mi_slots[sl]; tx = man['textures']
+                f = lambda gp: tx[gp]['file'] if gp in tx else pak.png(gp)
+                parts.append(dict(P=PL, F=m['F'], uv=m['uv'], N=NL, T=TL, w=w, base=lin(image(f(e['textures']['BaseColor']))[..., :3]),
+                                  normal=image(f(e['textures']['BaseNormal'])), tint=np.array(e['vectors']['BaseTint'][:3])))
+            else:
+                parts.append(dict(P=PL, F=m['F'], uv=m['uv'], N=NL, T=TL, w=w, base=np.full((2, 2, 3), 0.08, np.float32)))
+        row_imgs = [render(parts, v, 420, light) for v in views]; tiles.append((os.path.basename(glb)[:-4], row_imgs)); _IM.clear()
+    W_ = 420; im = Image.new('RGB', (3 * W_, len(tiles) * W_ + 24), (20, 20, 24)); d = ImageDraw.Draw(im)
+    d.text((6, 4), f'{g}: rows {", ".join(r["name"] for r in G["rows"])}; front, back, neck (baked skin x BaseTint, normal map, light from the front)', fill=(230, 230, 230))
+    for i, (name, ims) in enumerate(tiles):
+        for j, a in enumerate(ims): im.paste(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), (j * W_, 24 + i * W_))
+        d.text((6, 28 + i * W_), name, fill=(255, 255, 255))
+    im.save(png); print('sheet', png)
+
+def main(A):
+    arg = lambda k, d=None: A[A.index(k) + 1] if k in A else d
+    if '--plan' not in A or '--out' not in A: sys.exit('usage: skinbake.py --plan <plan.json> --out <folder> [--fill eve|spread] [--ss n] [--only <texture>...]')
+    plan = json.load(open(arg('--plan'))); out = arg('--out'); fill = arg('--fill', 'eve'); ss = int(arg('--ss', 4))
+    if fill not in ('eve', 'spread'): sys.exit('--fill eve or spread')
+    only = []
+    if '--only' in A:
+        for x in A[A.index('--only') + 1:]:
+            if x.startswith('--'): break
+            only.append(x)
+    if '--sheet' in A: return sheet(plan, out, arg('--png'), arg('--group'), A[A.index('--suits') + 1:] if '--suits' in A else [])
+    t0 = time.time(); b = Bake(plan, out, fill, ss); units = b.units()
+    for u in units.values():
+        if only and mi_name(u['base']) not in only: continue
+        b.bake_unit(u)
+    b.man.update(fill=fill, ss=ss, plan=os.path.abspath(arg('--plan')), limits=LIM, fails=b.fails, only=only,
+                 landmarks=dict(keys=b.lm['keys'], her=b.lm['her'].tolist()),
+                 groups={g: dict(family_mi=Gd['G']['mi'], rows=[r['name'] for r in Gd['rows']], profile=Gd['profile']) for g, Gd in b.G.items()})
+    json.dump(b.man, open(os.path.join(out, 'manifest.json' if not only else 'manifest-only.json'), 'w'), indent=1, default=float)
+    log(f'{len(b.man["mics"])} EVE skin MIs, {sum(len(v) for v in b.man["mics"].values())} MICs, {len(b.man["textures"])} textures, '
+        f'{len(b.man["skipped"])} MIs left out; {time.time() - t0:.0f} s')
+    log('SELF-CHECK FAILED %d' % len(b.fails) if b.fails else 'SELF-CHECK OK')
+    open(os.path.join(out, 'skinbake.log'), 'w').write('\n'.join(LOG) + '\n')
+    sys.exit(1 if b.fails else 0)
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

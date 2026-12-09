@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+# SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+"""tools/characters/skinbake.py on made-up tubes. Her skin is a tube (radius 5 cm, 100 to 140 cm, 48 columns) with a
+checker texture in her UV layout, its UV seam at 5 degrees. EVE's skin is the same tube with another tessellation (36 columns) and another UV
+layout (her u and v swapped, other margins). The bake must find each EVE texel's place on her tube: her UV within 0.1
+of her texels of the one the angle and height give. Her tube has a patch cut away on one side: its texels take her
+other side (the mirror), not the patch's edge. A band cut away all around leaves its texels to the fill. The seam zone
+must give the ring the band's own spot on her body and fade out over 3 cm. The landmark warp must land a landmark on
+her own within 0.01 cm and leave skin past 12 cm alone. The hole fill re-tones EVE's texel to her skin (her mean and
+spread) and keeps EVE's detail. The paint mask finds painted stripes and leaves out a smooth tone change. The normal
+seam field writes a shading normal back into a tangent frame that is not square. The ring pin makes the bilinear sample
+at a ring vertex equal its target. Raster, dilation, the UV turn sign and CIEDE2000 are checked too.
+Run: python3 -I tests/tools/skinbake_test.py"""
+import importlib.util
+import sys
+from pathlib import Path
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.argv = [sys.argv[0]]
+spec = importlib.util.spec_from_file_location('skinbake', ROOT / 'tools/characters/skinbake.py')
+sb = importlib.util.module_from_spec(spec); spec.loader.exec_module(sb)
+S = sb.S
+
+def tube(n, z0, z1, rows, uvf, cut=None, a0=0.0):
+    """An open tube of radius 5: n + 1 columns from angle a0 (the last one repeats the first at the UV seam), outward
+    normals."""
+    a = a0 + 2 * np.pi * np.arange(n + 1) / n; zs = np.linspace(z0, z1, rows)
+    P = np.array([[5 * np.cos(t), 5 * np.sin(t), z] for z in zs for t in a]); N = S.unit(P * [1, 1, 0])
+    uv = np.array([uvf(t, z) for z in zs for t in a]); w = n + 1
+    F = [[i * w + k, i * w + k + 1, (i + 1) * w + k + 1] for i in range(rows - 1) for k in range(n)]
+    F += [[i * w + k, (i + 1) * w + k + 1, (i + 1) * w + k] for i in range(rows - 1) for k in range(n)]
+    F = np.array(F)
+    if cut is not None: F = F[~cut(P[F].mean(1))]
+    return P, N, uv, F
+SEAM = np.radians(5)   # her UV seam at 5 degrees: EVE's triangles at 0 to 10 degrees cross it
+her_uv = lambda t, z: (0.1 + 0.8 * (t - SEAM) / (2 * np.pi), 0.1 + 0.8 * (z - 100) / 40)
+def her_at(P):
+    """Her UV at a point of the tube by its angle and height."""
+    t = (np.arctan2(P[:, 1], P[:, 0]) - SEAM) % (2 * np.pi); return np.stack([0.1 + 0.8 * t / (2 * np.pi), 0.1 + 0.8 * (P[:, 2] - 100) / 40], 1)
+deg = lambda d: np.radians(d)
+def patch(c):   # one side only: angles 20 to 60 degrees, 116 to 124 cm
+    t = np.arctan2(c[:, 1], c[:, 0]); return (t > deg(20)) & (t < deg(60)) & (c[:, 2] > 116) & (c[:, 2] < 124)
+def ring(c): return (c[:, 2] > 104) & (c[:, 2] < 108)   # all around
+P, N, uv, F = tube(48, 100, 140, 81, her_uv, cut=lambda c: patch(c) | ring(c), a0=SEAM)
+L = sb.Surface(P, N, uv, F)
+assert L.BE.sum() > 0 and L.uvd > 0, 'her surface has no open boundary'
+
+# EVE's tube: other tessellation, her u and v swapped, other margins
+ev_uv = lambda t, z: (0.05 + 0.9 * (z - 102) / 36, 0.05 + 0.9 * t / (2 * np.pi))
+EP, EN, EUV, EF = tube(36, 102, 138, 73, ev_uv)
+V = dict(PL=EP, NL=EN, uv=EUV)
+st, t, b = sb.correspond(L, EP, EN)
+SZ = 128; ty, tx, tf, tb = sb.raster(EUV, EF, SZ)
+luv, tst, J, good = sb.texel_map(L, V, EF, tf, tb, st, t, b, 4, SZ, lambda X, NX: sb.correspond(L, X, NX))
+X = (tb[:, :, None] * EP[EF[tf]]).sum(1)
+ang = np.degrees(np.arctan2(X[:, 1], X[:, 0])); z = X[:, 2]
+inpatch = (ang > 22) & (ang < 58) & (z > 117) & (z < 123); inring = (z > 104.5) & (z < 107.5); clear = ~((ang > 15) & (ang < 65) & (z > 114) & (z < 126)) & ~((z > 103) & (z < 109))
+# 1. placement: her UV within 0.1 of her texels (256) of the one angle and height give, across her UV seam too
+err = np.abs(luv[clear] - her_at(X[clear])).max(1) * 256
+seam = clear & (np.abs(ang - 5) < 5)
+assert seam.sum() > 100 and (err[seam[clear]] < 0.1).all(), 'texels across her UV seam off their place'
+assert (tst[clear] == 1).all(), f'{int((tst[clear] != 1).sum())} clear texels without a direct match'
+assert err.max() < 0.1, f'placement off by {err.max():.3f} of her texels'
+# 2. the boundary rule and the mirror: the cut patch takes her other side, at the mirrored angle
+assert (tst[inpatch] == 2).all(), f'patch texels: status {np.unique(tst[inpatch])} (2 = mirror expected)'
+Xm = X[inpatch] * [1, -1, 1]; errm = np.abs(luv[inpatch] - her_at(Xm)).max(1) * 256
+assert errm.max() < 0.1, f'mirror off by {errm.max():.3f} texels'
+# 3. a band cut all around: no match, no mirror, left to the fill
+assert (tst[inring] == 0).all(), f'ring texels: status {np.unique(tst[inring])} (0 expected)'
+# 4. the Jacobian: her UV step per EVE texel step (u and v swapped, scales 0.8 / 40 cm against 0.9 / 36 cm and 0.8 / 2 pi against 0.9 / 2 pi)
+j = J[clear][len(J[clear]) // 2]; expect = np.array([[0, 0.8 / 0.9], [0.8 / 0.9 * 36 / 40, 0]]) / SZ
+assert np.abs(j - expect).max() < 0.02 / SZ, (j * SZ, expect * SZ)
+
+# 5. checker bake: each sample lands its cell (supersampled texels away from the cell edges)
+yy, xx = np.meshgrid(np.arange(256), np.arange(256), indexing='ij')
+cheq = (((xx // 16) + (yy // 16)) % 2).astype(np.float32); tex = np.repeat(cheq[..., None], 4, 2)
+val = sb.sample_ss(tex, luv[clear], J[clear], 4)[:, 0]; c = (her_at(X[clear]) * 256) % 16; far = (np.abs(c - 8) < 6).all(1)
+want = (((her_at(X[clear])[:, 0] * 256 // 16) + (her_at(X[clear])[:, 1] * 256 // 16)) % 2)
+assert np.abs(val[far] - want[far]).max() < 1e-4, 'checker cells off their place'
+
+# 6. landmark warp: exact at the landmark, nothing past 12 cm
+x0 = np.array([[5 * np.cos(deg(200)), 5 * np.sin(deg(200)), 130.0]]); n0 = S.unit(x0 * [1, 1, 0])
+s0, t0, b0 = sb.correspond(L, x0, n0); q0 = L.at(t0, b0, L.P)
+target = np.array([[5 * np.cos(deg(206)), 5 * np.sin(deg(206)), 130.6]])
+d, tt, bb = L.closest(target, S.unit(target * [1, 1, 0])); lk = L.at(tt, bb, L.P)
+W = sb.Warp(q0, lk); s1, t1, b1 = sb.correspond(L, x0, n0, W)
+assert np.linalg.norm(L.at(t1, b1, L.P) - lk) < 0.01, f'landmark lands {np.linalg.norm(L.at(t1, b1, L.P) - lk):.4f} cm off'
+x2 = np.array([[5 * np.cos(deg(200)), 5 * np.sin(deg(200)), 115.0]]); s2, t2, b2 = sb.correspond(L, x2, n0, W); s3, t3, b3 = sb.correspond(L, x2, n0)
+assert np.abs(L.at(t2, b2, L.P) - L.at(t3, b3, L.P)).max() < 1e-9, 'the warp moved skin 15 cm away'
+
+# 7. seam zone: the ring takes the band's own spot on her body (0.8 cm higher), faded out over 3 cm
+top = EP[np.isclose(EP[:, 2], 138.0)][:-1]; tn = S.unit(top * [1, 1, 0])
+st_r, t_r, b_r = sb.correspond(L, top, tn); Q = L.at(t_r, b_r, L.P); spot = Q + [0, 0, 0.8]
+zone = sb.Zone(top, spot - Q, np.zeros_like(top))
+sz, tz, bz = sb.correspond(L, top, tn, None, zone)
+assert np.abs(L.at(tz, bz, L.uv) - her_at(spot)).max() * 256 < 0.01, 'the ring is not on the band\'s spot'
+plain_ring = np.abs(L.at(t_r, b_r, L.uv) - her_at(spot)).max() * 256
+assert plain_ring > 4, f'without the zone the ring is only {plain_ring:.2f} texels off: the test cannot fail'
+low = top - [0, 0, 3.2]; sl, tl, bl = sb.correspond(L, low, tn, None, zone); sl0, tl0, bl0 = sb.correspond(L, low, tn)
+assert np.abs(L.at(tl, bl, L.P) - L.at(tl0, bl0, L.P)).max() < 1e-9, 'the zone moved skin past 3 cm'
+mid = top - [0, 0, 1.5]; sm, tm, bm = sb.correspond(L, mid, tn, None, zone); mv = (L.at(tm, bm, L.P) - L.at(*sb.correspond(L, mid, tn)[1:], L.P))[:, 2]
+assert 0.3 < mv.mean() < 0.5, f'half way down the zone the move is {mv.mean():.3f} cm (0.4 expected)'
+
+# 8. hole fill (eve): EVE's texel re-toned to her mean and spread, its detail kept
+bk = sb.Bake.__new__(sb.Bake); bk.L = L; bk.fill = 'eve'; rng = np.random.default_rng(1)
+her = np.full((256, 256, 3), [0.55, 0.35, 0.28], np.float32) + rng.normal(0, 0.01, (256, 256, 3)).astype(np.float32); bk.dx_base = her
+A = np.ones((SZ, SZ, 4), np.float32); A[..., :3] = sb.srgb(np.array([0.7, 0.55, 0.5], np.float32)) + rng.normal(0, 0.004, (SZ, SZ, 3)).astype(np.float32)
+ey, ex = ty[inring][:20], tx[inring][:20]; A[ey, ex, :3] = sb.srgb(np.array([0.35, 0.27, 0.25], np.float32))   # a dark detail in the hole
+eve_col = sb.lin(A[ty, tx, :3])
+wl, fill, hd = bk.holes(V, EF, st, t, b, tf, tb, tst, eve_col, A, len(ty))
+assert (wl[inring] == 0).all() and (wl[clear & (z > 112)] == 1).all(), 'blend weight of the hole wrong'
+herlab = sb.lab(her.reshape(-1, 3)).mean(0); fl = sb.lab(fill[inring]); dark = np.isin(np.arange(len(ty))[inring], np.nonzero(inring)[0][:20])
+assert sb.de2000(fl[~dark].mean(0), herlab) < 1.0, f'hole tone {fl[~dark].mean(0)} against hers {herlab}'
+assert fl[dark][:, 0].mean() < fl[~dark][:, 0].mean() - 5, 'the dark detail of EVE\'s texel was lost'
+bk.fill = 'spread'; wl2, fill2, _ = bk.holes(V, EF, st, t, b, tf, tb, tst, eve_col, A, len(ty))
+assert sb.de2000(sb.lab(fill2[inring]).mean(0), herlab) < 2.0 and np.abs(fill2[inring] - fill2[inring].mean(0)).max() < 0.1, 'spread fill is not her skin'
+
+# 9. paint: stripes found, a smooth tone change left out
+n = 64; yy, xx = np.meshgrid(np.arange(n), np.arange(n), indexing='ij'); ty2, tx2 = yy.ravel(), xx.ravel()
+pl = np.tile([65.0, 10.0, 11.0], (n * n, 1)); el = pl + np.c_[6.0 * tx2 / n, np.zeros(n * n), np.zeros(n * n)]   # 6 L* over the square
+stripe = (tx2 % 16) < 2; el[stripe] -= [30, 0, 0]
+alpha = sb.paint_alpha(el, pl, np.ones(n * n, bool), ty2, tx2, n)
+assert alpha[stripe].min() > 0.99 and alpha[~stripe].max() < 0.01, (alpha[stripe].min(), alpha[~stripe].max())
+
+# 10. normal seam field: the shading normal written back into a frame that is not square decodes to the turned one
+rng = np.random.default_rng(2); Nn = S.unit(rng.normal(size=(50, 3))); Tn = S.unit(Nn + rng.normal(size=(50, 3)) * 0.8); ww = np.where(rng.random(50) < 0.5, -1.0, 1.0)
+te = S.unit(np.c_[rng.normal(0, 0.3, (50, 2)), np.ones(50)]); Minv, M = sb.frame_inv(Nn, Tn, ww)
+se = S.unit(np.einsum('nij,nj->ni', M, te)); r = rng.normal(0, 0.1, (50, 3)); want = S.rotate(se, r)
+tp = S.unit(np.einsum('nij,nj->ni', Minv, want)); got = S.unit(np.einsum('nij,nj->ni', M, tp))
+assert (tp[:, 2] > 0).all() and S.angle(got, want).max() < 1e-4, S.angle(got, want).max()
+enc = sb.encode_n(tp); x, y = enc[:, 0] * 2 - 1, enc[:, 1] * 2 - 1; dec = np.c_[x, y, np.sqrt(np.clip(1 - x * x - y * y, 0, 1))]
+assert np.abs(dec - tp).max() < 1e-6, 'BC5 decode of the written normal'
+
+# 11. raster: every texel centre inside a square of two triangles, once
+uvq = np.array([[2, 3], [10, 3], [10, 8], [2, 8]]) / 16.0; ry, rx, rf, rb = sb.raster(uvq, np.array([[0, 1, 2], [0, 2, 3]]), 16)
+assert len(ry) == 8 * 5 and len(set(zip(ry.tolist(), rx.tolist()))) == 40 and np.allclose(rb.sum(1), 1), len(ry)
+
+# 12. dilation: 16 texels of border from the island, the island unchanged, the rest filled
+img = np.zeros((64, 64, 3), np.float32); m = np.zeros((64, 64), bool); m[20:30, 20:30] = True; img[m] = [0.2, 0.4, 0.6]
+out, border = sb.dilate(img, m)
+assert np.allclose(out[m], [0.2, 0.4, 0.6]) and border[20 - 16, 25] and not border[20 - 17, 25] and np.allclose(out[0, 0], [0.2, 0.4, 0.6])
+
+# 13. UV turn sign: an island laid mirrored gets w = -1
+Pw = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [5, 0, 0], [6, 0, 0], [5, 1, 0.0]]); Nw = np.tile([0, 0, 1.0], (6, 1))
+uvw = np.array([[0, 0], [1, 0], [0, 1], [1, 0], [0, 0], [1, 1.0]]); w, _ = sb.winding_w(Pw, Nw, uvw, np.array([[0, 1, 2], [3, 4, 5]]))
+assert w[0] == -w[3], w
+
+# 15. ring pin: the bilinear sample at each ring UV equals its target as the GPU reads it (texels decoded from sRGB
+# first), with the least change to the texels around it and none elsewhere
+im = (0.5 + 0.1 * np.random.default_rng(3).random((32, 32, 3))).astype(np.float32); uvp = np.array([[0.31, 0.42], [0.70, 0.20], [0.70, 0.20], [0.74, 0.22]])
+tg = np.array([[0.2, 0.25, 0.3], [0.3, 0.2, 0.15], [0.32, 0.22, 0.17], [0.3, 0.2, 0.15]]); pinned, left = sb.pin(im.copy(), uvp, tg, 'srgb')
+want = tg.copy(); want[1:3] = tg[1:3].mean(0)   # two suits at one UV: their mean
+assert np.abs(sb.bilinear(sb.lin(pinned), uvp) - want).max() < 1e-4, np.abs(sb.bilinear(sb.lin(pinned), uvp) - want).max()
+assert left < 1e-4 and (np.abs(pinned - im).max(2) > 0).sum() <= 12 and np.abs(sb.bilinear(sb.lin(im), uvp) - tg).max() > 0.05
+
+# 14. CIEDE2000 (Sharma, Wu, Dalal pairs 1, 7, 17)
+A_ = np.array([[50, 2.6772, -79.7751], [50, 0, 0], [22.7233, 20.0904, -46.6940]]); B_ = np.array([[50, 0, -82.7485], [50, -1, 2], [23.0331, 14.9730, -42.5619]])
+assert np.allclose(sb.de2000(A_, B_), [2.0425, 2.3669, 2.0373], atol=1e-4)
+print('skinbake_test ok')
