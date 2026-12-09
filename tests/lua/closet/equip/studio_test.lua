@@ -113,8 +113,10 @@ local function fake_head(w)
             local out = {}
             for _, c in ipairs(h.list) do
                 local eyes = c.slot == 'Eyes'
+                if eyes and h.no_eyes then goto next end -- Not worn: another face than her own.
                 out[#out + 1] = {c = target(c), fit = c.fit, mesh = eyes and h.at[c.fit] or MESH[c.fit],
                     slots = eyes and {[1] = 'Eyes'} or {}, head = true}
+                ::next::
             end
             return out
         end
@@ -414,6 +416,15 @@ run('studio_test', {
         local f = w.s1.Mesh_Face_Jali
         eq(path(f), CNS_FACE, "world EVE's face") eq(f:GetMaterial(0).path, '/Game/World.Tinted', 'its tint')
         eq(f:GetMaterial(1), paint, 'the eye slot keeps the paint') eq(w.head.wears, wears, 'not worn again')
+    end),
+    -- The eyes not worn on the studio (its face not her own): no eye slot to keep, the face mirrored whole.
+    an_eyes_look_not_worn_mirrors_the_whole_face = done(function()
+        local w = cns_world()
+        w.head.no_eyes = true
+        w.studio.mirror(true, nil)
+        ok(w.studio.show({{fit = 'y.eyes', slots = {'Eyes'}}}))
+        ticks(w, 12)
+        eq(path(w.s1.Mesh_Face_Jali), CNS_FACE, "world EVE's face")
     end),
     -- A look Dress.plan cannot plan: every part it may take is left to it (the mirror's copies given back).
     an_unplanned_look_takes_every_part = done(function()
