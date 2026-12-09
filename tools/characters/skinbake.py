@@ -56,7 +56,7 @@ HOLE_CM, SIGMA, CUT, ZONE, BAND, DIL, TONE_PX, COVER_CM = 16.0, 5.0, 12.0, 3.0, 
 PAINT, PLAIN_CM = (4.0, 6.0), 2.0
 LIM = dict(de_p50=0.42, de_max=1.55, deg=6.09, mask=0.01, landmark=0.01, refind=0.3, region=0.5)
 INHERIT = ('ML_STK_', 'MASK_Stocking', 'SkinCutMask', 'CutMaskHarden', 'Emissive', 'Blood', 'isPcChar', 'CustomBloodOffset',
-           'UseCustomBloodOffset')
+           'UseCustomBloodOffset', 'TintMask', 'Cosmetic')   # the suit's own features: kept from the EVE MI (TintMask follows its texture layout)
 TEXPARAMS = ('BaseColor', 'BaseNormal', 'MicroNormal', 'NC_E Mask', 'ORSS Mask')
 LOG = []
 def log(*a):
@@ -872,12 +872,14 @@ class Bake:
                                  reset=reset, mp=mp))
             for gl in e['meshes']:
                 if tuple(gl) not in map(tuple, u['meshes']): u['meshes'].append(list(gl))
+        cnt = collections.Counter(mi_name(b) for b in units)   # two base colour textures of one name (CH_P_EVE_BB_A): add the folder
+        for b, u in units.items(): u['name'] = mi_name(b) + (f'_{b.split("/")[-3]}' if cnt[mi_name(b)] > 1 else '')
         return units
     def skip(s, path, why): log(f'left out {path}: {why}'); s.man['skipped'].append(dict(mi=path, reason=why))
 
     # ---- one base colour texture ----
     def bake_unit(s, u):
-        t0 = time.time(); L, pak = s.L, s.pak; name = mi_name(u['base']); dest = s.plan['dest']
+        t0 = time.time(); L, pak = s.L, s.pak; name = u['name']; dest = s.plan['dest']
         V = collections.defaultdict(list); F = []; off = 0; ms = []; er = s.plan['eve_ref']
         # the reference body first (its full skin wins a UV place two meshes put apart), then the largest files
         order = sorted(u['meshes'], key=lambda gs: (not (gs[0] == er['glb'] and gs[1].lower() == er['slot'].lower()), -os.path.getsize(gs[0])))
@@ -1372,7 +1374,7 @@ def main(A):
     if '--sheet' in A: return sheet(plan, out, arg('--png'), arg('--group'), A[A.index('--suits') + 1:] if '--suits' in A else [])
     t0 = time.time(); b = Bake(plan, out, fill, ss); units = b.units()
     for u in units.values():
-        if only and mi_name(u['base']) not in only: continue
+        if only and mi_name(u['base']) not in only and u['name'] not in only: continue
         b.bake_unit(u)
     b.man.update(fill=fill, ss=ss, plan=os.path.abspath(arg('--plan')), limits=LIM, fails=b.fails, only=only,
                  landmarks=dict(keys=b.lm['keys'], her=b.lm['her'].tolist()),
