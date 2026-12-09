@@ -591,9 +591,10 @@ function Dress.copy_toggles(t)
     return out
 end
 -- choices -> "fit:Slot,Slot fit2", the words parse reads back (split on spaces), each fit id as Fits.word gives it.
+-- nil (self.choices() with no closet look: SB's own suit on) is no words.
 function Dress.words(choices)
     local out={}
-    for _,c in ipairs(choices) do
+    for _,c in ipairs(choices or {}) do
         local fit=Fits.word(c.fit)
         out[#out+1]=c.slots and fit..':'..table.concat(c.slots,',') or fit
     end

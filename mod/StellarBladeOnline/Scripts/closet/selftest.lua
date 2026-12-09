@@ -400,7 +400,7 @@ function Selftest.new(o)
         say(now==look and 'PASS' or 'FAIL','reload look',now..(now==look and '' or ' not '..tostring(look)))
         say(colour.words()==col and 'PASS' or 'FAIL','reload colour',colour.words())
         say(shape.words()==shp and 'PASS' or 'FAIL','reload shape',shape.words())
-        checks(nil)
+        if look~='' then checks(nil) end -- No closet look (SB's own suit on): no parts of ours to read.
         local r=run
         run=nil
         pcall(o.store.clear)
