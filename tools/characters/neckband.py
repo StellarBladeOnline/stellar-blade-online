@@ -23,7 +23,7 @@
 # Bip001-Spine2 and the trapezius. The suits weight it to Bip001-Neck alone.
 # The head turn is posetest.py's "head turn 60" on the body's ref pose: Bip001-Neck, then Bip001-Head, each turned 30
 # degrees about the up axis (Bip001-Pelvis to Bip001-Head) at its own joint. Both seams are measured in it as at rest.
-# The build writes <asset>.fbx (sbfbx_5, the game's tangents as in neckfit.py), <asset>.bind.npy (the body's vertices
+# The build writes <asset>.fbx (sbfbx_5, the body's tangents: band_tangents()), <asset>.bind.npy (the body's vertices
 # with the band's moved, UE cm, glb order, for verify.py), <asset>.log and its part in manifest.json for
 # unreal/import_cook.py, added to the parts already there. It exits 1 when a seam gap is over GAP_CM at rest or
 # POSE_CM in the head turn (posetest.py's seam limit), or when its self-check fails; the manifest is then not touched.
@@ -51,6 +51,14 @@ def mesh(path):
     m['slot'] = np.concatenate([np.full(j['accessors'][p['attributes']['POSITION']]['count'], p.get('material', -1))
                                 for p in j['meshes'][0]['primitives']])
     return m
+
+def band_tangents(tg, rot):
+    """The body's glb tangents (vertex rows, w in column 4) in Blender axes, each turned with its vertex's normal where
+the band moves it (rot: vertex -> 3x3, Blender axes) and kept as stored elsewhere. Unreal draws an imported tangent as
+it is, square to the normal or not (seam.py), so the band's frames stay the body's."""
+    t = np.stack([tg[:, 0], -tg[:, 2], tg[:, 1]], 1)
+    for v, R in rot.items(): t[v] = R @ t[v]
+    return t / np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-12)
 
 def ring_of(m, Wb):
     """The lowest open loop of m as it lands on the bones Wb: positions in order, welded ids, the landing."""
@@ -227,12 +235,12 @@ def build():
         wid = NF.weld(band['P']); fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); acc = np.zeros((wid.max() + 1, 3))
         for k in range(3): np.add.at(acc, wid[T[:, k]], fn)
         n = acc[wid]; return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
-    n0, n1 = vnormals(band['P']), vnormals(new); want = nrm.copy()
+    n0, n1 = vnormals(band['P']), vnormals(new); want = nrm.copy(); rot = {}
     for v in np.nonzero(pl['moved'])[0]:
         a, b = n0[v] @ C3, n1[v] @ C3; x = np.cross(a, b); sn = np.linalg.norm(x)
         if sn < 1e-9: continue
         K = np.array([[0, -x[2], x[1]], [x[2], 0, -x[0]], [-x[1], x[0], 0]]) / sn; th = np.arctan2(sn, a @ b)
-        want[v] = (np.eye(3) + np.sin(th) * K + (1 - np.cos(th)) * K @ K) @ nrm[v]
+        rot[v] = np.eye(3) + np.sin(th) * K + (1 - np.cos(th)) * K @ K; want[v] = rot[v] @ nrm[v]
     want /= np.linalg.norm(want, axis=1, keepdims=True)
     me.normals_split_custom_set(want[lv].tolist()); me.update()
     cn = np.zeros(len(me.loops) * 3); me.corner_normals.foreach_get('vector', cn); cn = cn.reshape(-1, 3)
@@ -294,11 +302,9 @@ def build():
     top = max((ob.matrix_world @ v.co).z for v in me.vertices); neck = arm.data.bones['Bip001-Neck'].head_local.z
     log(f'top {top:.2f} cm, Bip001-Neck {neck:.2f} cm after the x100')
     if not (50 < top < 300 and 50 < neck < 300): FAIL.append(f'wrong scale after x100 (top {top}, neck {neck})')
-    # copy of neckfit.py's tangent writer: each corner gets the game's tangent of its vertex, square to the corner normal
+    # neckfit.py's tangent writer, with the body's tangents as band_tangents() gives them
     cn = np.zeros(len(me.loops) * 3); me.corner_normals.foreach_get('vector', cn); cn = cn.reshape(-1, 3)
-    tg = NF.raw(g, 'TANGENT').astype(float)[vs]; tw = np.where(tg[:, 3] < 0, -1.0, 1.0)
-    tl = np.stack([tg[:, 0], -tg[:, 2], tg[:, 1]], 1)[lv]
-    tl -= cn * (cn * tl).sum(1, keepdims=True); tl /= np.maximum(np.linalg.norm(tl, axis=1, keepdims=True), 1e-12)
+    tg = NF.raw(g, 'TANGENT').astype(float)[vs]; tw = np.where(tg[:, 3] < 0, -1.0, 1.0); tl = band_tangents(tg, rot)[lv]
     swap = {b'Tangents': tl.ravel(), b'Binormals': (tw[lv, None] * np.cross(cn, tl)).ravel()}
     plain = export_fbx_bin.elem_data_single_float64_array; used_t = collections.Counter()
     def tangent_layers(elem, name, value):

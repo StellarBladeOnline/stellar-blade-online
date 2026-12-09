@@ -8,8 +8,8 @@ at 136.3 cm, 3.7 cm lower, weighted to Bip001-Neck alone. The neck and head join
 a head turn draws the rings apart when their weights differ. The band must come from the skin only, end on the ring
 nearest the target ring (136.5 cm, 7 ring steps) and keep its top ring in place. Both seams must land within 0.01 cm at
 rest and in the head turn. Its weights blend from the body's top ring to the target ring's. With the body's own weights
-kept the lower seam opens in the head turn. A target ring at the face ring needs no band. A face whose ring is weighted
-to another bone fails the head turn.
+kept the lower seam opens in the head turn. The band keeps the body's tangents as stored, turned with the normal where
+it moves. A target ring at the face ring needs no band. A face whose ring is weighted to another bone fails the head turn.
 Run: python3 -I tests/tools/neckband_test.py"""
 import importlib.util
 import sys
@@ -72,6 +72,12 @@ assert all(abs(share(v) - 0.8) < 1e-9 for v in np.nonzero(top_)[0])
 assert all(0.8 < share(v) < 1.0 for v in np.nonzero(mid)[0])
 assert np.allclose(w.sum(1), 1.0)
 assert any('band needed' in line for line in nb.report('tube', pl)) and not any('FAIL' in line for line in nb.report('tube', pl))
+
+# tangents: the body's as stored (here 60 degrees from the normal), turned with the normal where the band moves
+tg = np.array([[1.0, 0.0, 0.0, 1.0], [0.5, 0.0, np.sqrt(0.75), -1.0]])   # glb axes
+R = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])        # 90 degrees about Blender's z
+t = nb.band_tangents(tg, {0: R})
+assert np.allclose(t[0], [0.0, 1.0, 0.0]) and np.allclose(t[1], [0.5, -np.sqrt(0.75), 0.0]), t   # glb (x, y, z) -> Blender (x, -z, y)
 
 # a target ring at the face ring: no band
 TP2, TT2 = tube(4.88, 140.0, 150.0, 21, turn=0.003)
