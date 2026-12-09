@@ -714,15 +714,18 @@ def pin_owned(owner, SZ, F, PL, uv, X, reach=2.0):
     return near & some
 def paint_alpha(el, pl, ok, ty, tx, SZ):
     """Share of suit paint per texel (Lab of the suit's texel and of the plain skin there): their difference less its
-    smooth part (a Gaussian of TONE_PX texels at 4096 over the texels without paint, two passes), as a dE2000 ramp."""
+    smooth part (a Gaussian of TONE_PX texels at 4096 over the texels without paint and within dE2000 15 of the skin,
+    three passes), as a dE2000 ramp of 4 to 6, snapped to 0 and 1 within 0.02."""
     n = len(el); alpha = np.zeros(n, np.float32); img = np.zeros((SZ, SZ, 3), np.float32); msk = np.zeros((SZ, SZ), bool)
-    sig = TONE_PX * SZ / 4096; keep = ok.copy()
-    for _ in range(2):
+    sig = TONE_PX * SZ / 4096; raw = np.zeros(n, np.float32)
+    for c0 in range(0, n, 1000000): raw[c0:c0 + 1000000] = de2000(el[c0:c0 + 1000000], pl[c0:c0 + 1000000])
+    keep = ok & (raw < 15)   # paint far off the skin (a black suit area wider than the blur) stays out of the tone field
+    for _ in range(3):
         img[:] = 0; msk[:] = False; img[ty[keep], tx[keep]] = (el - pl)[keep]; msk[ty[keep], tx[keep]] = True
         tone = blur(img, sig, msk)[ty, tx]; dE = np.zeros(n, np.float32)
         for c0 in range(0, n, 1000000): dE[c0:c0 + 1000000] = de2000(el[c0:c0 + 1000000], pl[c0:c0 + 1000000] + tone[c0:c0 + 1000000])
-        alpha = np.where(ok, smooth((dE - PAINT[0]) / (PAINT[1] - PAINT[0])), 0.0).astype(np.float32); keep = ok & (alpha < 0.5)
-    return alpha
+        alpha = np.where(ok, smooth((dE - PAINT[0]) / (PAINT[1] - PAINT[0])), 0.0).astype(np.float32); keep = ok & (alpha < 0.5) & (raw < 15)
+    return np.where(alpha > 0.98, 1.0, np.where(alpha < 0.02, 0.0, alpha)).astype(np.float32)   # no skin left in dark paint
 
 # ---- the bake ----
 def decode(im, srgb_flag):

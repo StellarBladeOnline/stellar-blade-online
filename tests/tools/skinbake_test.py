@@ -138,6 +138,11 @@ pl = np.tile([65.0, 10.0, 11.0], (n * n, 1)); el = pl + np.c_[6.0 * tx2 / n, np.
 stripe = (tx2 % 16) < 2; el[stripe] -= [30, 0, 0]
 alpha = sb.paint_alpha(el, pl, np.ones(n * n, bool), ty2, tx2, n)
 assert alpha[stripe].min() > 0.99 and alpha[~stripe].max() < 0.01, (alpha[stripe].min(), alpha[~stripe].max())
+# a black suit area wider than the tone blur (64 texels at 4096, 16 here) is paint to its middle, fully
+n = 256; yy, xx = np.meshgrid(np.arange(n), np.arange(n), indexing='ij'); ty2, tx2 = yy.ravel(), xx.ravel()
+pl = np.tile([65.0, 10.0, 11.0], (n * n, 1)); el = pl.copy(); wide = (tx2 > 60) & (tx2 < 200); el[wide] = [3.0, 0.5, 0.3]
+alpha = sb.paint_alpha(el, pl, np.ones(n * n, bool), ty2, tx2, n)
+assert (alpha[wide] == 1.0).all() and (alpha[~wide] == 0.0).all(), (alpha[wide].min(), alpha[~wide].max())
 
 # 10. normal seam field: the shading normal written back into a frame that is not square decodes to the turned one
 rng = np.random.default_rng(2); Nn = S.unit(rng.normal(size=(50, 3))); Tn = S.unit(Nn + rng.normal(size=(50, 3)) * 0.8); ww = np.where(rng.random(50) < 0.5, -1.0, 1.0)
