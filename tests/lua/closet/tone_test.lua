@@ -48,5 +48,5 @@ assert(#l==2 and l[2]=='  slot 0: none',l[2])
 -- sbo closet tone runs the report; another word after it is refused.
 local Cmd=require('closet.commands').new({log=function() end})
 local fine,said=Cmd.closet('tone','extra')
-assert(not fine and said:find('|tone]',1,true),said)
+assert(not fine and said:find('|tone|',1,true),said)
 print('tone_test ok')
