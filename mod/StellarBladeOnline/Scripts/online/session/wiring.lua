@@ -1,11 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The Coop session's wiring (online/session/): the chat, the phone booths, the session notices, the session screens.
+-- The Coop session's wiring (online/session/): the chat, the phone booths, the session notices, the session screens,
+-- the menu shield.
 return {
-uses={'online.partner','online.lobby'},
+uses={'online.partner','online.lobby','online.modes.sp'},
 exports={'chat','booth','paks_notice','dlcs_notice','cycle_notice','box','code_box','sessions','create','approval',
-    'chat_wheel'},
+    'chat_wheel','menu_shield'},
 new=function(M)
 local print,log=M.print,M.log
 -- The session chat's model (online/session/chat.lua, memory only, never logged): her lines come from sbo-chat.txt,
@@ -75,6 +76,25 @@ if M.link then
             end
         end
     end
+    -- The menu shield (online/session/shield.lua): our EVE cannot be hurt while an SB menu is held with the world
+    -- running on in a Coop session (no_pause). main/pass.lua ticks it every 250 ms after SP's relay, also after sbo off,
+    -- which lifts it. SP's party export (nil while online.modes.sp is off): during an SP run SP's own shields own EVE.
+    local sp_party=require('main.loader').get(M,'online.modes.sp','sp_party')
+    local U,UE=require('core.unreal'),require('UEHelpers')
+    M.menu_shield=require('online.session.shield').new({
+        held=function() return M.kit~=nil and M.kit.menu_held(true) end,
+        coop=function() return M.link.host()~=nil and not M.online() end,
+        sp_run=function()
+            local party=sp_party()
+            return party~=nil and party.in_run()==true
+        end,
+        off=function() return M.off==true end,
+        eve=function()
+            local ok,eve=pcall(function() return U.her(U.valid(UE.GetPlayer())) end)
+            return ok and eve or nil
+        end,
+        address=U.address,
+        log=log}).tick
 end
 return require('online.session.commands').new({link=M.link,settings=M.settings,
     puppet={status=function() return M.puppet.status() or '' end},ask=M.ask,create=function() return M.create end})

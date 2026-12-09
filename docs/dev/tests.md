@@ -61,7 +61,7 @@ The Lua tests (`vehicles/bike/`: `commands`, `drive`, `drive_model`, `fetch`, `m
 `online/modes/sp/legacy/`: `floor_log`, `fonts`, `host`, `loadin`, `menu_held`, `sbo`, `spmenu_outfits`,
 `spmenu_shop`, `title`, `words`;
 `online/saves/`: `off`, `saves`; `online/session/`: `booth`, `chat`, `commands`, `join`, `off`,
-`wiring_cycle`, `wiring_dlc`; `online/session/chat/`: `keys`, `quick`; `online/session/ui/`: `create`, `create_model`, `sessions`, `sessions_model`;
+`shield`, `wiring_cycle`, `wiring_dlc`, `wiring_shield`; `online/session/chat/`: `keys`, `quick`; `online/session/ui/`: `create`, `create_model`, `sessions`, `sessions_model`;
 `world/daynight/`: `daynight`, `off`, `rule`, `wiring`; `world/weather/`: `aurora`, `clouds`, `commands`,
 `engine_fog`, `off`, `rain`, `rule`, `sand`, `storm`, `toxic`, `toxic_look`, `weather`, `wet`, `wind`, `wiring`;
 `story/together/`: `off`, `snapshot`, `wiring`, `wiring_dump`;

@@ -78,7 +78,10 @@ While you are linked, the game's own menus do not stop your world when [`no_paus
 (the default). In a Coop session the host's value counts for every player, like the other
 [play rules](settings.md#play-rules). In Online it is on. The pause menu, the weapon and ammo selection, the
 inventory, the map, shops and popups open as usual. Enemies, time and your friend's ghost go on meanwhile. Your
-buttons and sticks work the menu only: EVE takes no input until it closes, as in a paused game. SBO's own pauses
+buttons and sticks work the menu only: EVE takes no input until it closes, as in a paused game. In a Coop session
+EVE cannot be hurt while one of these menus is open (the log says `menu shield:`). Damage comes back when the menu
+closes, at `sbo off`, when the session ends and at a map change. In a Survival Protocol run this shield stands
+aside: SP's own shields handle EVE there. In Online and in a match lobby EVE can be hurt in a menu. SBO's own pauses
 stay: the photo sync pause and the [cutscene wait](#cutscene-wait). The game's photo mode, its loading waits, its
 full-screen videos and the pause popups of a Boss Challenge and of a NIKKE stage still pause. Solo play pauses as
 before. So do the areas the game plays alone (a Boss Challenge, a NIKKE stage, a training room), unless your friend

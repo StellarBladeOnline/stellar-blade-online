@@ -275,7 +275,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/session/booth', 'online/session/chat', 'online/session/chat/quick', 'online/session/chat/keys',
                               'online/session/ui/chat_pad',
                               'online/group/group', 'online/lobby/halls_rows', 'world/teamshop/rows',
-                              'online/session/join',
+                              'online/session/join', 'online/session/shield',
                               'online/saves/saves', 'online/lobby/sbo', 'online/auth/auth',
                               'online/mmo/commands', 'online/mmo/hash', 'online/mmo/mmo', 'online/mmo/rule',
                               'online/mmo/bodies/clips', 'online/mmo/bodies/shows', 'online/mmo/bodies/paths',
