@@ -290,6 +290,13 @@
 // the player turns on during online play stays on. A fault ends the force for the run: the pass then only puts the kept
 // values back. A second fault stops it with the slots still ours while an option is forced.
 //
+// SB's own pauses in a Coop session (online/session/nopause.h): while a peer is linked, a save is loaded and Lua's
+// nopause is on, sbo_tick puts a detour on SB's pause-tag function (FUN_1422b07b0) with a trampoline for its first 15
+// bytes. The detour swallows the add of every tag but StellarCoopFreeze, PhotoMode, LoadingBarrierVolumeBlock and
+// Movie, so SB's menus do not stop the world; removes always reach SB. The swallowed tags make the status line's
+// nopause_held=1. The detour's own step runs under its latch; SB's function never runs inside it. The original bytes go
+// back when the link ends, Lua asks nopause off, sbo off or a fault. Bytes that are not the pinned build's refuse it.
+//
 // The closet (closet/): sbo_padbits, sbo_levels, sbo_keys, sbo_nav, sbo_navpress (sbo_navdrop forgets its counts)
 // and sbo_wheel hand Lua the pads' last poll, the keys held (GetAsyncKeyState), the Up and Down arrow presses and the
 // mouse wheel's notches (closet/keys.h). For the presses and the wheel, closet/wheel_game.inc subclasses SB's game
@@ -348,6 +355,7 @@
 #include "online/modes/fishing/fishing.h"
 #include "online/lobby/loading.h"
 #include "game/memory.h"
+#include "online/session/nopause.h"
 #include "online/session/options.h"
 #include "online/entry/newest.h"
 #include "online/entry/title.h"
@@ -438,6 +446,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "glue/tick/freeze_game_shared.inc"
 #include "online/photo/freeze_game.inc"
 #include "online/session/options_game.inc"
+#include "online/session/nopause_game.inc" // After freeze_game_shared.inc: its freeze_name and MakeName.
 #include "online/lobby/hud_game.inc" // After freeze_game_shared.inc: its MakeName.
 // After pose_game_shared.inc (clock_us): the shared clock the sky and weather parts read.
 #include "glue/tick/clock_shared.inc"
@@ -563,6 +572,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "world/weather/weather_worker.inc" // After worker.inc and the shared clock: its say and now_ms.
 #include "world/weather/weather_game.inc" // After weather_worker.inc and theater_game.inc: their handover fields.
 #include "online/session/options_worker.inc" // After options_game.inc and world_worker_shared.inc: its flags and hex.
+#include "online/session/nopause_worker.inc" // After nopause_game.inc and fight_worker_shared.inc.
 #include "glue/tick/status.inc"
 #include "ui/pad_game.inc"
 #include "ui/pad_worker.inc" // After pad_game.inc: its hooks and pad_keys.
@@ -906,6 +916,10 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // while an option is forced, to put the player's value back; none after a second fault.
   if (game_pinned && options_run.runs(blocked, options_holding()))
     options_tick();
+  // SB's own pauses in a Coop session, their own latch: the detour written while the worker wants it, taken out once
+  // it does not, after sbo off and a fault too (online/session/nopause_game.inc).
+  if (game_pinned && (nopause_patched || (nopause_want && !blocked && !nopause_faulted && !nopause_refused)))
+    nopause_tick();
   // Same-place enemies' capture and drive, their own latch too; after sbo off while a drawn copy is held, to put it
   // back.
   if (game_pinned && !pilot_faulted && (!blocked || driver.holding()))
