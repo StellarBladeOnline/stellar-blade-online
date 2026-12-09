@@ -6341,11 +6341,8 @@ function rlRunFailed(why, hint, ended, won)   -- (online) ended: the result's wo
     rlSboResult(ended or "fail", w0, rlRefilled, won)   -- (lua486) SBO mode: the run's result (rlRefilled = the sub-boss is down)
     if rlDifficulty and not won and not AUTOTEST and rlStateRunEnd then rlStateRunEnd("loss", w0) end     -- (lua282)
     if ann then ann.hide() end
-    if won then
-        -- An SBO run: SBO's results screen (ui/menu.lua's won page) says it; the splash only drew over it.
-        if ann and rlSboRun ~= true then ann.splash("PROTOCOL COMPLETE", hint, { 1.0, 0.85, 0.25 }, 4.5) end
-        return
-    end
+    -- won comes only from rlDownEnd, an SBO run: SBO's win screen (ui/menu.lua's won page) says it, no splash.
+    if won then return end
     if ann then ExecuteWithDelay(900, function() ExecuteInGameThread(function() safe("fail line", function() ann.say("@fail") end) end) end) end
     ExecuteWithDelay(1200, function() ExecuteInGameThread(function() safe("run over splash", function()
         if ann and ann.failScreen then
@@ -6378,7 +6375,7 @@ end
 function rlDownEnd(why, ended, won)   -- (a global: main.lua has 200 locals)
     if not (rlSboRun and rlRunActive and not rlRunOver) then return end
     rlDown, rlDownAsk = nil, nil
-    rlRunFailed(why, won and "The host cleared the last wave - returning to Stellar Blade Online" or "Returning to Stellar Blade Online", ended, won)
+    rlRunFailed(why, "Returning to Stellar Blade Online", ended, won)
 end
 function rlAllDown() rlDownEnd("all players down") end
 -- won: the host's line said win (coop v12). It is the team's win: a down or bled-out guest in the run gets it too.
