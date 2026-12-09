@@ -332,7 +332,7 @@ Probe.TESTS['5']={timeout=90,steps={grid_steps[1],grid_steps[2],grid_steps[3],
             d.keys=ctx.now()+Probe.KEY_WATCH
             ctx.log('NOTE 5 game_ignores_keys: press Esc now ('..Probe.KEY_WATCH..' s)')
         end
-        if ctx.kit.paused(true) then return false,'the game paused: it took the key' end
+        if ctx.kit.paused(true) or ctx.kit.menu_held() then return false,'the game paused: it took the key' end
         if ctx.now()<d.keys then return 'wait' end
         return true
     end},

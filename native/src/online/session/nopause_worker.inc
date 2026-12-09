@@ -9,7 +9,8 @@
 namespace sbo::pose {
 namespace {
 std::atomic<bool> nopause_asked{true}; // Lua's no_pause on or off (on until Lua says off).
-bool nopause_patched_logged = false, nopause_refused_logged = false, nopause_faulted_logged = false;
+bool nopause_patched_logged = false, nopause_refused_logged = false, nopause_faulted_logged = false,
+     nopause_foreign_logged = false;
 } // namespace
 
 // sbo off: the game thread takes the patch out at its next frame.
@@ -23,12 +24,21 @@ std::string nopause_pass(bool linked) {
     nopause_patched_logged = p;
     say(p ? std::string("nopause: patched 0x1422b07b0, SB's menus no longer pause the world in this Coop session")
           : "nopause: restored 0x1422b07b0, SB's menus pause the world again (" +
-                std::to_string(nopause_swallowed.load()) + " pauses skipped this run)");
+                std::to_string(nopause_swallowed.load()) + " pauses skipped, " +
+                std::to_string(nopause_foreign.load()) + " calls off the game thread passed this run)");
   }
   if (nopause_refused && !nopause_refused_logged) {
     nopause_refused_logged = true;
-    say("nopause refused: 0x1422b07b0's first 15 bytes are not build 26123051's or the patch could not be written; "
-        "SB's menus pause the world for this run");
+    say(nopause_overwritten
+            ? std::string("nopause refused: another hook replaced the jump at 0x1422b07b0; its bytes stay and SB's "
+                          "menus pause the world for this run")
+            : std::string("nopause refused: 0x1422b07b0's first 15 bytes are not build 26123051's or the patch could "
+                          "not be written; SB's menus pause the world for this run"));
+  }
+  if (nopause_foreign && !nopause_foreign_logged) {
+    nopause_foreign_logged = true;
+    say("nopause: SB's pause function was called off the game thread; such calls reach SB unchanged (" +
+        std::to_string(nopause_foreign.load()) + " so far)");
   }
   if (nopause_faulted && !nopause_faulted_logged) {
     nopause_faulted_logged = true;

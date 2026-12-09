@@ -51,6 +51,30 @@ int main() {
   s.clear();
   assert(!s.held());
 
+  // GameMenu swallowed, its remove never sent (SB looks in its own set first, FUN_142382210): photo mode's end (the
+  // PhotoMode remove, the reset tag) lets go of every tag. The PhotoMode add itself reaches SB.
+  assert(step(s, true, menu, true, names, 4, photo) && step(s, true, equip, true, names, 4, photo) && s.held());
+  assert(!step(s, true, photo, true, names, 4, photo) && s.held());
+  assert(!step(s, false, photo, true, names, 4, photo) && !s.held() && s.size() == 0);
+  // No reset tag made yet (0): None's remove empties nothing.
+  assert(step(s, true, menu, true, names, 4, 0) && !step(s, false, 0, true, names, 4, 0) && s.held());
+  s.clear();
+  // A map change lets go too: the first hash, a new one; the same hash keeps the tags.
+  s.map(7);
+  assert(step(s, true, menu, true, names, 4) && s.held());
+  s.map(7);
+  assert(s.held());
+  s.map(8);
+  assert(!s.held());
+
+  // The restore's check: the first 12 bytes are our jump, or another hook's.
+  {
+    uint8_t at[kJumpSize];
+    jump(at, 0x7ff612345678ull);
+    assert(ours(at, 0x7ff612345678ull) && !ours(at, 0x7ff612345679ull));
+    assert(!ours(kPrologue, 0x7ff612345678ull));
+  }
+
   // The patch decision: in while wanted before sbo off, a fault or a refusal; out once one of them holds.
   for (int bits = 0; bits < 32; ++bits) {
     const bool want = bits & 1, blocked = bits & 2, faulted = bits & 4, refused = bits & 8, patched = bits & 16;

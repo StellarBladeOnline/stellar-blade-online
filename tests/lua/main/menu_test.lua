@@ -703,6 +703,13 @@ settings_text,in_world,kit_ready='',false,false
     assert(not kit_shown.line_hint and bt.scans==scans,'Paused')
     kit_paused=false; quarter(); assert(not kit_shown.line_hint and bt.scans==scans+2,'The scan due, far from the booth')
     bt.me.at.X=0; quarter(); assert(kit_shown.line_hint and bt.scans==scans+2,'Found by the first scan')
+    -- A game menu held while the world runs (no_pause: kit.menu_held): no hint, no scan, as paused.
+    scans=bt.scans
+    kit_held=true; bt.me.at.X=-20000; clock=clock+30
+    for _=1,20 do quarter() end
+    assert(not kit_shown.line_hint and bt.scans==scans,'Held')
+    kit_held=false; quarter(); assert(bt.scans==scans+2,'The scan due once the menu is gone')
+    bt.me.at.X=0; quarter(); assert(kit_shown.line_hint,'Back at the booth')
     -- The coop saves' question, still open on the first 250 ms back in the world (it closes after the menu's turn).
     saves_info={saves='main',convert='idle',slot='none',steamid='76561198000000001'}
     in_world,at_title=false,true; quarter(); assert(kit_shown.saves and not kit_shown.line_hint)
