@@ -97,6 +97,13 @@ w3.clock=31; w3.f.tick(); assert(#w3.asks==2)
 -- no answer in 10 s: raid drop
 local w4=world(); walk(w4,0); w4.f.tick(); w4.clock=11; w4.f.tick()
 assert(w4.asks[2]=='raid drop' and w4.f.state().phase=='idle')
+-- a boss that ends by a map load or EVE's death is not asked again for 30 s: a warp away reads the old spot a while
+local w5=world(); walk(w5,0); w5.f.tick()
+w5.status='raid=up why=none tier=1 guid=11'; w5.f.tick()
+w5.status='raid=gone why=world tier=1 guid=11'; w5.f.tick()
+assert(w5.f.state().phase=='idle')
+w5.clock=10; w5.f.tick(); assert(#w5.asks==1,#w5.asks)
+w5.clock=31; w5.f.tick(); assert(#w5.asks==2)
 -- status lists every zone
 assert(select(2,w.f.status():gsub('\n',''))==1)
 
