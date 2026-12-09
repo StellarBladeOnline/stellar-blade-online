@@ -11,8 +11,8 @@ namespace {
 bool tiers_fault_logged = false;
 } // namespace
 
-// "tiers on", "tiers off", "tiers set <1-12> ...", "tiers force <0-7>" and "tiers seed <n>" (link/protocol.h's
-// Request::tiers 1 to 5).
+// "tiers on", "tiers off", "tiers set <1-12> ...", "tiers force <0-7>", "tiers seed <n>" and "tiers seed <n> near"
+// (link/protocol.h's Request::tiers 1 to 6).
 // tiers.lua sends a group at each change: seed (which starts it in tiers_next), up to 12 sets, then on, which hands the
 // whole group to the job. So a group sent again while on never leaves the job off or with part of its lines. Off drops
 // every line at once. Refused off the pinned build, after sbo off and after the latch. Returns the line for the log, or
@@ -41,7 +41,8 @@ std::string ask_tiers(const sbo::Request &request) {
     ++tiers_want.seq;
     return "tiers force " + std::to_string(request.number) + ": the next eligible spawn";
   case 5:
-    tiers_next.start(request.number);
+  case 6:
+    tiers_next.start(request.number, request.tiers == 6);
     return {};
   default:
     return "tiers: refused";

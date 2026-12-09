@@ -3,7 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/tiers/tiers.lua: world tiers' flow, ticked every 250 ms. It decides on or off and sends the native part
 -- (native/src/fight/tiers/tiers.h) its lines, one a pass: on a change, `tiers seed <n>` (solo from the native part's
--- run; in a Coop session the host's, so both games roll a spawn alike), which starts a group, one
+-- run; in a Coop session the host's, so both games roll a spawn alike; `tiers seed <n> near` while the pair is linked,
+-- so a kill within 50 m of EVE pays her too: solo only her own kill pays), which starts a group, one
 -- `tiers set <n> <hp> <atk> <e1> <e2> <e3>` per SP world line (1-6 the tier enemies, 7-12 the boss lines up to SP's
 -- highest open tier), then `tiers on`, which hands the whole group to the job: a group sent again while on leaves no
 -- time off. Off: `tiers off`, which drops the native part's lines. In a Coop session the host decides: he sends his
@@ -59,9 +60,9 @@ local function fields(n,l)
     local e=l.effects or {}
     return string.format('%d %s %s %d %d %d',n,num(l.hp),num(l.atk),e[1] or 0,e[2] or 0,e[3] or 0)
 end
--- The group for a plan ({seed, sets: {n, line} each}).
-local function group(plan)
-    local out={'tiers seed '..plan.seed}
+-- The group for a plan ({seed, sets: {n, line} each}). near: the pair is linked, so a kill within 50 m pays.
+local function group(plan,near)
+    local out={'tiers seed '..plan.seed..(near and ' near' or '')}
     for _,x in ipairs(plan.sets) do out[#out+1]='tiers set '..fields(x[1],x[2]) end
     out[#out+1]='tiers on'
     return table.concat(out,'\n')
@@ -300,7 +301,9 @@ function Tiers.new(o)
         local on,why,plan=decide()
         want={on=on,why=why}
         share(on,plan)
-        if native and native.state~='faulted' then send(on and group(plan) or 'tiers off',native.run) end
+        if native and native.state~='faulted' then
+            send(on and group(plan,o.pair~=nil and o.pair()==true) or 'tiers off',native.run)
+        end
         if p and p.open()>0 and o.clock()-last_batch>=Tiers.BATCH then batch(p) end
     end
     -- sbo tiers on|off: the setting of this coop save. True, or false and why.

@@ -1181,7 +1181,8 @@ inline std::string masked(std::string_view text) {
 // party id, FNV-1a 32 of its run id: link/core.h's set_party()) and "sprun party off". For the SP clerk's choice list
 // (online/modes/sp/xion/clerk.h) "spclerk on" and "spclerk off" (Command::sprun 5 and 6). For world tiers
 // (fight/tiers/tiers.h) "tiers on", "tiers off", "tiers set <1-12> <hp> <atk> <e1> <e2> <e3>" (rates 0 to 10 as
-// millionths() reads them, EffectTable ids 0 to 2^31-1), "tiers seed <0 to 2^32-1>" and the test word "tiers force <0-7>". For raid bosses
+// millionths() reads them, EffectTable ids 0 to 2^31-1), "tiers seed <0 to 2^32-1>" with an optional " near" (the
+// pair is linked: a kill within 50 m pays) and the test word "tiers force <0-7>". For raid bosses
 // (world/raids/raid.h) "raid spawn" with its ten fields and "raid drop". For Enemy scaling (fight/scaling/scaling.h)
 // "scaling set <n 1-4> <hp> <balance> <attack> <boss>" (scales 1 to 10 as millionths() reads them) and "scaling off".
 enum class Command {
@@ -1371,7 +1372,8 @@ struct Request {
   uint8_t sprun = 0;            // sprun: 1 list, 2 start (number: the tier), 3 back, 4 party (number: the id, 0 off),
                                 // 5 spclerk on, 6 spclerk off.
   std::string stage;            // sprun start: the stage word.
-  uint8_t tiers = 0;            // tiers: 1 on, 2 off, 3 set (number: the line), 4 force (number: 0-7), 5 seed.
+  uint8_t tiers = 0;            // tiers: 1 on, 2 off, 3 set (number: the line), 4 force (number: 0-7), 5 seed, 6 seed
+                                // near (number: the seed).
   std::array<uint32_t, 2> rate{}; // tiers set: hp and atk in millionths.
   std::array<int32_t, 3> effects{}; // tiers set: the EffectTable ids, 0 for none.
   uint8_t scaling = 0;              // scaling: 1 set (number: the players), 2 off.
@@ -1905,8 +1907,10 @@ inline Request parse_request(std::string text) {
       r.command = Command::tiers, r.tiers = 4, r.number = static_cast<uint32_t>(n);
   } else if (text.rfind("tiers seed ", 0) == 0) {
     uint64_t n = 0;
-    if (number(text.substr(11), n) && n <= UINT32_MAX)
-      r.command = Command::tiers, r.tiers = 5, r.number = static_cast<uint32_t>(n);
+    std::string_view w = std::string_view(text).substr(11);
+    const bool near = w.size() > 5 && w.substr(w.size() - 5) == " near";
+    if (number(near ? w.substr(0, w.size() - 5) : w, n) && n <= UINT32_MAX)
+      r.command = Command::tiers, r.tiers = near ? 6 : 5, r.number = static_cast<uint32_t>(n);
   } else if (text == "scaling off") {
     r.command = Command::scaling, r.scaling = 2;
   } else if (text.rfind("scaling set ", 0) == 0) {
