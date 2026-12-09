@@ -1073,7 +1073,7 @@ w.cb(s) -- The equip: nothing new on MeshBody.
 assert(path(c)==NEW_BODY and c.OverrideMaterials[1]==SUIT_MID and c.bHiddenInGame==false,'The equipped suit stays')
 assert(path(s.MeshBody)==Roster.get('lily').body and s.MeshBody.bHiddenInGame==true)
 assert(logged(w,'stage: fit mode on for lily, her own suit CH_P_EVE_08, in CH_P_EVE_03_Body, lit as her body:'
-    .." channels 1000 (the body's), shadow 1, custom depth 0 stencil 0"),w.log[#w.log])
+    .." channels 1000 (the body's), shadow 1, custom depth 0 stencil 0, neck band SBO_Lily_Artemis_Neck"),w.log[#w.log])
 w.worn=nil -- The wear sets the row aside for the equipped suit.
 w.cb(s)
 assert(path(s.MeshBody)==NEW_BODY and s.MeshBody.bHiddenInGame==false,"EVE in the equipped suit: SB's record")
@@ -1112,17 +1112,17 @@ preview(s,NEW_BODY)
 assert(f.off())
 assert(path(s.MeshBody)==NEW_BODY and s.MeshBody.OverrideMaterials[1]==SUIT_MID,"SB's suit as SB put it")
 
--- A new Lua load: the tagged follower is found again, none added.
+-- A new Lua load: the tagged followers (Lily's and her neck band's) are found again, none added.
 w,f,s=fit_world()
 w.worn='lily'
 w.cb(s)
-assert(#s.added==1)
+assert(#s.added==2)
 f.off()
 f=follower(w)
 w.serves,w.worn=true,'lily'
 f.tick()
 w.cb(s)
-assert(#s.added==1 and f.body(s)==s.added[1],'The tagged follower found again')
+assert(#s.added==2 and f.body(s)==s.added[1],'The tagged followers found again')
 assert(not logged(w,'stage: the follower of an earlier Lua load emptied, MeshBody shown'),'An empty one: left alone')
 -- A Lua reload in fit mode: the old follower still shows, MeshBody hidden. With SB's menu open the new load's first
 -- tick empties it and shows MeshBody.
@@ -1299,6 +1299,104 @@ for _,x in ipairs(PARTS) do s[x].alive=false end
 s.added[1].alive=false
 assert(f.off())
 for _,l in ipairs(w.log) do assert(not l:find('not ended cleanly',1,true),l) end
+
+-- Lily's neck band (her choice, 2026-12-09). EVE's suits meet EVE's face ring. Lily's face stops above it, where her
+-- hidden body drew her neck. A second follower on MeshBody (tag SBOFitNeck) wears the row's neck band while the
+-- follower shows an SB suit, lit as the body, with no override. Her own outfit, the closet's off and fit mode's end
+-- empty it. It is written when the follower's kind changes, never at the preview of another suit.
+local LILY=Roster.get('lily')
+w,f,s=fit_world()
+w.worn='lily'
+w.cb(s)
+c=s.added[1]
+local band=s.added[2]
+assert(#s.added==2 and band.ComponentTags[1]=='SBOFitNeck' and band.parent==s.MeshBody and band.leader==s.MeshBody
+    and band.collision==0,'A band follower on MeshBody')
+assert(path(band)==nil and band.bHiddenInGame==true,'Her own outfit: no band')
+assert(logged(w,"stage: fit mode on for lily, her own suit CH_P_EVE_08, lit as her body: channels 1000 (the body's),"
+    ..' shadow 1, custom depth 0 stencil 0, neck band SBO_Lily_Artemis_Neck'),w.log[#w.log])
+s.MeshBody.LightingChannels={bChannel0=true,bChannel1=true,bChannel2=false,bChannel3=true}
+preview(s,NEW_BODY)
+f.frame()
+assert(path(c)==NEW_BODY and path(band)==LILY.neck and band.bHiddenInGame==false and held(band)==0
+    and band.leader==s.MeshBody,'An SB suit: the band on')
+assert(band.LightingChannels.bChannel1==true and band.LightingChannels.bChannel3==true,'Lit as her body')
+w.calls={}
+preview(s,NEW_HAIR)
+f.frame()
+assert(path(c)==NEW_HAIR and path(band)==LILY.neck and not touched(w,'SBOFit_2'),'Another suit: the band not written')
+preview(s,EVE_BODY) -- Her own suit.
+f.frame()
+assert(path(c)==LILY.body and path(band)==nil and band.bHiddenInGame==true,'Her own outfit: the band off')
+preview(s,NEW_BODY)
+f.frame()
+assert(path(band)==LILY.neck,'A suit again: the band on again')
+c.SkeletalMesh=LoadAsset(LILY.body) -- The closet's off.
+f.frame()
+assert(path(band)==nil and band.bHiddenInGame==true,"The closet's off: her own outfit, the band off")
+preview(s,NEW_BODY)
+f.frame()
+w.cb(s) -- An equip: SB's rebuild keeps the suit on the follower.
+assert(#s.added==2 and path(c)==NEW_BODY and path(band)==LILY.neck and band.bHiddenInGame==false,
+    'An equipped suit keeps its band')
+assert(f.off())
+assert(path(band)==nil and band.bHiddenInGame==true and #s.added==2,'Fit mode off: the band emptied')
+-- A row without neck makes no band, a suit on her neither.
+w,f,s=fit_world()
+w.worn='scarlet'
+w.cb(s)
+preview(s,NEW_BODY)
+f.frame()
+assert(#s.added==1 and path(s.added[1])==NEW_BODY,'No band for scarlet')
+-- A hide_face row has no follower: no band either, even with a neck.
+w,f,s=fit_world()
+Roster.get('hazel').neck=LILY.neck
+w.worn='hazel'
+w.cb(s)
+preview(s,NEW_BODY)
+f.frame()
+Roster.get('hazel').neck=nil
+assert(#s.added==0,'No band under hide_face')
+-- A new Lua load: the band of the earlier load emptied at the first tick, then both followers found apart by their
+-- tags.
+w,f,s=fit_world()
+w.worn='lily'
+w.cb(s)
+c,band=s.added[1],s.added[2]
+preview(s,NEW_BODY)
+f.frame()
+f=follower(w)
+w.serves,w.worn=true,'lily'
+f.tick()
+assert(path(band)==nil and band.bHiddenInGame==true and path(c)==nil,"The earlier load's band emptied")
+w.cb(s)
+assert(#s.added==2 and f.body(s)==c,'Found again, none added')
+preview(s,NEW_BODY)
+f.frame()
+assert(path(band)==LILY.neck and path(c)==NEW_BODY,'The band found again wears it')
+-- The band's mesh not on this PC (the pak without it): fit mode on, no band follower, one line a fit mode on.
+w,f,s=fit_world()
+w.gone[LILY.neck]=true
+w.worn='lily'
+w.cb(s)
+preview(s,NEW_BODY)
+f.frame()
+assert(#s.added==1 and path(s.added[1])==NEW_BODY,'The suit fitted, no band')
+assert(times(w,'stage: no neck band on lily: SBO_Lily_Artemis_Neck cannot be loaded')==1,w.log[#w.log])
+assert(logged(w,"stage: fit mode on for lily, her own suit CH_P_EVE_08, lit as her body: channels 1000 (the body's),"
+    ..' shadow 1, custom depth 0 stencil 0'),'No band named')
+-- A band write that fails: said once, the band left off for this fit mode, the suit fitted.
+w,f,s=fit_world()
+w.worn='lily'
+w.cb(s)
+c,band=s.added[1],s.added[2]
+band.SetSkeletalMesh=function(self,m) if m then error('refused',0) end self.SkeletalMesh=nil end
+for _,mesh in ipairs({NEW_BODY,EVE_BODY,NEW_HAIR}) do
+    preview(s,mesh)
+    f.frame()
+end
+assert(path(c)==NEW_HAIR and path(band)==nil and band.bHiddenInGame==true,'The suit fitted, the band off')
+assert(times(w,'stage: the neck band of lily left off: refused')==1,'Said once')
 
 -- The dress hook (the studio's ApplyMeshInfo, fired by SB's stage dress FUN_1424c12e0 once the suit is on MeshBody):
 -- the next frame moves SB's write, with no Stage.READ wait. The line says the move's time, then the frames and ms

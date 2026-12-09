@@ -5,8 +5,9 @@
 -- A follower of ours on a leader skeletal mesh component. It draws a mesh with the leader's pose, so a suit of EVE's
 -- takes the bone lengths of the body the leader wears (characters/stage.lua: a roster row's body on SB's menu stage).
 -- The leader is hidden while the follower shows. It keeps its pose refreshed with VisibilityBasedAnimTickOption 0.
--- The follower is found again by its tag after a Lua reload. Material objects are handed over as they are: a dynamic
--- instance SB made stays the same object.
+-- The follower is found again by its tag after a Lua reload. A second tag on the same leader makes a follower of its
+-- own (characters/stage.lua's neck band, SBOFitNeck). Material objects are handed over as they are: a dynamic instance
+-- SB made stays the same object.
 -- The game's parts (SB-Win64-Shipping.exe, build 26123051, read 2026-12-07), each called by its UFunction name:
 --   AActor.AddComponentByClass (name 0x1464d0868), USceneComponent.K2_AttachToComponent (name 0x1464d1500) with
 --     rule 2 for location, rotation and scale: EAttachmentRule::SnapToTarget (enum entry 0x146548100, value 2).
@@ -41,16 +42,16 @@ local U=require('core.unreal')
 local valid,each,find=U.valid,U.each,U.find
 local Fit={}
 Fit.CLASS='/Script/Engine.SkeletalMeshComponent'
-Fit.TAG='SBOFit' -- The game's own components never carry it.
+Fit.TAG='SBOFit' -- The game's own components never carry it. The tag of a follower made with none given.
 Fit.ALWAYS=0 -- AlwaysTickPoseAndRefreshBones.
 local IDENTITY={Translation={X=0,Y=0,Z=0},Rotation={X=0,Y=0,Z=0,W=1},Scale3D={X=1,Y=1,Z=1}}
 
--- The follower of leader tagged on actor (an earlier call or Lua load made it), or nil.
-function Fit.find(actor,leader)
+-- The follower of leader on actor carrying tag (Fit.TAG when nil; an earlier call or Lua load made it), or nil.
+function Fit.find(actor,leader,tag)
     local at=U.address(leader)
     local found=nil
     pcall(function()
-        each(actor:GetComponentsByTag(find(Fit.CLASS),FName(Fit.TAG)),function(_,c)
+        each(actor:GetComponentsByTag(find(Fit.CLASS),FName(tag or Fit.TAG)),function(_,c)
             c=valid(c)
             local parent=c and valid(c:GetAttachParent())
             if not found and parent and U.address(parent)==at then found=c end
@@ -58,11 +59,12 @@ function Fit.find(actor,leader)
     end)
     return found
 end
--- The follower of leader, a component of actor: the one tagged and attached to leader (Fit.find), else a new one.
--- Returns it and, when a new one's tag did not hold, why (a Lua reload makes another then). Raises when none is made
--- or a call fails; a component made before the failing call is destroyed first.
-function Fit.follower(actor,leader)
-    local found=Fit.find(actor,leader)
+-- The follower of leader, a component of actor: the one with tag (Fit.TAG when nil) attached to leader (Fit.find),
+-- else a new one. Returns it and, when a new one's tag did not hold, why (a Lua reload makes another then). Raises when
+-- none is made or a call fails; a component made before the failing call is destroyed first.
+function Fit.follower(actor,leader,tag)
+    tag=tag or Fit.TAG
+    local found=Fit.find(actor,leader,tag)
     if found then return found end
     local c=valid(actor:AddComponentByClass(find(Fit.CLASS),true,IDENTITY,false))
     if not c then error('no follower component made',0) end
@@ -80,8 +82,8 @@ function Fit.follower(actor,leader)
     end
     -- A new component's ComponentTags is empty: UE4SS 3.0.1 lands a write at 1 there (closet/head/made.lua's note).
     local tagged,tag_why=pcall(function()
-        c.ComponentTags[1]=FName(Fit.TAG)
-        assert(c:ComponentHasTag(FName(Fit.TAG))==true,'the tag did not hold')
+        c.ComponentTags[1]=FName(tag)
+        assert(c:ComponentHasTag(FName(tag))==true,'the tag did not hold')
     end)
     return c,not tagged and U.why(tag_why) or nil
 end

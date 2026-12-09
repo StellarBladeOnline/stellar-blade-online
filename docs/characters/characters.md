@@ -75,6 +75,12 @@ game dresses the stage at once for the first move after a rest. A later move wai
 when the character first went on it counts as her own outfit: resting on it shows her own outfit again. Stellar Closet
 rows on the same list also go on the character at her height. Leaving the list gives her own outfit back.
 
+Lily's face stops 2.5 to 4.1 cm above the ring where EVE's suits start. Her own body draws her neck there. Under an
+EVE suit each Lily row wears a neck band in its place: her body's skin between her face and that ring, cut by
+`tools/characters/neckband.py` (`neck` in `characters/roster.lua`). The band shows while a suit of EVE's is on her.
+Her own outfit, leaving the list and `sbo character off` take it away. A Stellar Closet row leaves it as the last suit
+had it. The other characters have no band yet.
+
 A colour from the Colour & options page shows on the previewed suit only when that suit has as many material slots as
 the character's body. Otherwise the suit keeps the colour it had. Hazel's head is part of her body mesh, so she keeps
 her own outfit while the list previews a suit or a Stellar Closet row. A colour picked then is taken off her.
@@ -229,7 +235,7 @@ The pick reaches other players in two ways:
 | `mod/StellarBladeOnline/Scripts/characters/aside.lua` | The Stellar Closet look set aside, kept in `sbo-character-closet.txt` |
 | `mod/StellarBladeOnline/Scripts/characters/commands.lua` | The console words |
 | `mod/StellarBladeOnline/Scripts/characters/stage.lua` | A row on the stage EVE's components, the post-hook on SB's rebuild of her (`NotifyBP_SetupTarget`), the hook on SB's dress of her (`ApplyMeshInfo`), the fit mode that moves SB's suits from the stage body onto the follower, the fit probe, the menu shows, the native part's calls |
-| `mod/StellarBladeOnline/Scripts/characters/fit.lua` | The follower: a skeletal mesh component that draws a mesh with the pose of the body it follows, tagged `SBOFit` |
+| `mod/StellarBladeOnline/Scripts/characters/fit.lua` | The follower: a skeletal mesh component that draws a mesh with the pose of the body it follows, tagged `SBOFit` (`SBOFitNeck` for the neck band) |
 | `mod/StellarBladeOnline/Scripts/characters/ui/creator.lua` | The creator's model: entries, tabs, counts, Select and Back, the guards' run |
 | `mod/StellarBladeOnline/Scripts/characters/ui/creator_view.lua` | The creator's screen in the kit |
 | `mod/StellarBladeOnline/Scripts/characters/arrival.lua` | The first Online arrival and the server's stored character |
@@ -264,7 +270,8 @@ Log lines in `UE4SS.log` start with `[SBO][CH]`:
 - `stage: entered (<answer>)`, `stage: left`
 - `stage eve: not dressed again: <answer>`
 - `stage: the native part stopped while the stage was entered: open and close the game menu to leave it`
-- `stage: fit mode on for <id>, her own suit <mesh>`, with `, in <mesh>` when an equipped suit stays on her
+- `stage: fit mode on for <id>, her own suit <mesh>`, with `, in <mesh>` when an equipped suit stays on her and
+  `, neck band <mesh>` for a row with a neck band
 - `stage: fit mode not on for <id>: <reason>`
 - `stage: <mesh> fitted on <id> (move <ms> ms; <n> frames, <ms> ms after SB's write)`: the move's time, then how
   long the character stood on the bones of SB's mesh. `read by the poll` in place of the frames when the
@@ -279,7 +286,10 @@ Log lines in `UE4SS.log` start with `[SBO][CH]`:
 - `stage: SB's colour on <mesh> copied to <id>`
 - `stage: <id>'s materials not put back on the follower: <reason>`
 - `stage: MeshBody was shown by something else: hidden again`
-- `stage: the follower is not tagged (<reason>): a Lua reload makes another`
+- `stage: the follower is not tagged (<reason>): a Lua reload makes another`, `stage: the neck band is not tagged
+  (<reason>): a Lua reload makes another`
+- `stage: no neck band on <id>: <reason>`: the band's mesh is not on this PC, or its follower was not made
+- `stage: the neck band of <id> left off: <reason>`, once for each fit mode
 - `stage: the follower of an earlier Lua load emptied, MeshBody shown`, `stage: the follower of an earlier Lua load
   not emptied: <reason>`
 - `stage: fit mode not ended cleanly: <reason>`
