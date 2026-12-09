@@ -170,6 +170,13 @@ want = tg.copy(); want[1:3] = tg[1:3].mean(0)   # two suits at one UV: their mea
 assert np.abs(sb.bilinear(sb.lin(pinned), uvp) - want).max() < 1e-4, np.abs(sb.bilinear(sb.lin(pinned), uvp) - want).max()
 assert left < 1e-4 and (np.abs(pinned - im).max(2) > 0).sum() <= 12 and np.abs(sb.bilinear(sb.lin(im), uvp) - tg).max() > 0.05
 
+# 16. pin only where the texels belong to the ring's own skin: a second layout on one texture that puts its ring on texels
+# of skin elsewhere is not pinned there
+SZp = 16; Pp = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 50.0], [1, 0, 50], [0, 1, 50]]); Fp = np.array([[0, 1, 2], [3, 4, 5]])
+own = np.full(SZp * SZp, -1, np.int32); own[5 * SZp + 5] = 0; own[5 * SZp + 6] = 0; own[10 * SZp + 10] = 1
+uvp = np.array([[6 / SZp, 6 / SZp], [10.6 / SZp, 10.6 / SZp]]); Xp = np.array([[0.2, 0.2, 0], [0.2, 0.2, 0]])
+assert sb.pin_owned(own, SZp, Fp, Pp, uvp, Xp).tolist() == [True, False]
+
 # 14. CIEDE2000 (Sharma, Wu, Dalal pairs 1, 7, 17)
 A_ = np.array([[50, 2.6772, -79.7751], [50, 0, 0], [22.7233, 20.0904, -46.6940]]); B_ = np.array([[50, 0, -82.7485], [50, -1, 2], [23.0331, 14.9730, -42.5619]])
 assert np.allclose(sb.de2000(A_, B_), [2.0425, 2.3669, 2.0373], atol=1e-4)

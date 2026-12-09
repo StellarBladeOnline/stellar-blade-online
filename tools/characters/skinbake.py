@@ -702,6 +702,16 @@ def pin(img, uv, target, space='linear', passes=32):
             img[ys[i], xs[i], :C] = enc(cur + a[i][:, None] * r[None] / (a[i] * a[i]).sum())
     left = np.abs((a[..., None] * dec(img[ys, xs, :C])).sum(1) - target).max()
     return img, float(left)
+def pin_owned(owner, SZ, F, PL, uv, X, reach=2.0):
+    """Per UV (of a point X): the 2 x 2 texels a pin there moves belong to triangles within reach cm of X (owner: the
+    triangle of each texel, -1 for none), at least one of them. Two meshes laid out differently on one texture fail it."""
+    x0 = np.floor((uv % 1.0) * SZ - 0.5).astype(np.int64); near = np.ones(len(uv), bool); some = np.zeros(len(uv), bool)
+    for dy in (0, 1):
+        for dx in (0, 1):
+            fo = owner[((x0[:, 1] + dy) % SZ) * SZ + (x0[:, 0] + dx) % SZ]
+            cl = np.linalg.norm(PL[F[np.maximum(fo, 0)]].mean(1) - X, axis=1) < reach
+            near &= (fo < 0) | cl; some |= (fo >= 0) & cl
+    return near & some
 def paint_alpha(el, pl, ok, ty, tx, SZ):
     """Share of suit paint per texel (Lab of the suit's texel and of the plain skin there): their difference less its
     smooth part (a Gaussian of TONE_PX texels at 4096 over the texels without paint, two passes), as a dE2000 ramp."""
@@ -1031,8 +1041,17 @@ class Bake:
         res = dict(group=g, unit=o['name'], maps={}, zone_texels=int(len(zt)), zone_vertices=int(len(zv)))
         tex_out = {}; rings = (rv0, sp0); rv = rv0
         # the ring vertices of the suits: each pinned to the family's maps at its own spot of her body (the band's)
-        ok = vst[rv] > 0; rv_ok = rv[ok]; luv_r = L.at(vt[rv_ok], vb[rv_ok], L.uv); res['ring_vertices'] = int(len(rv)); res['ring_unmatched'] = int((~ok).sum())
+        ok = vst[rv] > 0; res['ring_vertices'] = int(len(rv)); res['ring_unmatched'] = int((~ok).sum())
         if (~ok).any(): s.fail(f'{o["name"]} {g}: {int((~ok).sum())} ring vertices without a match on her skin')
+        # a ring vertex whose texel another mesh owns at another place (two layouts on one texture) is not pinned: the
+        # pin would write over that mesh's skin. Its seam then shows in the check.
+        if 'owner' not in o:
+            own = np.full(SZ * SZ, -1, np.int32); own[o['ty'].astype(np.int64) * SZ + o['tx']] = o['tf']; o['owner'] = own
+        near = pin_owned(o['owner'], SZ, F, V['PL'], V['uv'][rv], V['PL'][rv])
+        res['ring_not_pinned'] = int((ok & ~near).sum())
+        if (ok & ~near).any(): log(f'   {g}: {int((ok & ~near).sum())} ring vertices sit on texels another mesh owns elsewhere: not pinned '
+                                   f'({sorted({o["ms"][i]["glb"].rsplit("/", 1)[1] for i in V["mesh"][rv][ok & ~near]})})')
+        ok &= near; rv_ok = rv[ok]; luv_r = L.at(vt[rv_ok], vb[rv_ok], L.uv)
         mesh_of = lambda srcs: np.isin(V['mesh'][rv_ok], [i for i, x in enumerate(o['ms']) for m in u['mis'] if m['tex'][srcs[0]] == srcs[1]
                                                           and [x['glb'], x['slot']] in [list(q) for q in m['meshes']]])
         # the band's own values at each ring vertex's spot (where her UV seam splits a spot: the band vertex on the side
