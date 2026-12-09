@@ -297,7 +297,8 @@ function Tiers.new(o)
         if o.paint then
             if o.off() then o.paint.stop() else o.paint.tick(native and native.state,native and native.paint or {}) end
         end
-        -- Without SP no journal is opened or written: the native part gets tiers off and nothing more.
+        -- Without SP no journal is opened or written: the native part gets tiers off and nothing more, except on a
+        -- guest of a Coop session, whose game runs the host's group with no journal (her kills are not paid).
         local p=o.world.installed()==true and journal()
         if p and native then take(p,native) end
         if o.off() then return end

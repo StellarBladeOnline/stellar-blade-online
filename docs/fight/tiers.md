@@ -3,7 +3,8 @@
 World tiers raise the open world's enemies by Survival Protocol's (SP's) world tier lines and pay their kills in Beta
 Seeds. The module is `fight.tiers`. SP is a separate mod: SBO reads its `sbo-catalogue.txt` at run time and holds no
 SP file. Without SP's SBO mode the module opens no file of its own, shows no row and sends the native part
-`tiers off` only.
+`tiers off` only. A guest of a Coop session is the exception: her game runs the host's group with no journal of its
+own.
 
 Its lines go to `UE4SS.log` as `[SBO][WT]`. It has not been tested in game. The native job that raises the
 enemies and watches their deaths is `native/src/fight/tiers/tiers_game.inc`. It runs on SB's logic thread as the
@@ -19,7 +20,7 @@ per line his game runs. A guest's game runs his group in place of her save's set
 enemy gets the same tier and the same raise on every PC. It waits off until his line comes and refuses that word from
 any other member. They stay off while:
 
-- SP is not installed or has no world tier lines;
+- SP is not installed or has no world tier lines (on the host, or solo: a guest runs the host's lines);
 - Night Operation's run is on, its shop screen is open or an SP trip is on;
 - a race is armed;
 - EVE is not on a coop save (Online plays no world tiers);
