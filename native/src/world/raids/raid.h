@@ -31,6 +31,9 @@ constexpr uint8_t kZonePublic = 1;   // ESBZoneType Zone_Public (0x145e29730)
 constexpr int32_t kLifeDead = 3;     // ESBActorLifeState_Dead at FSBActor +0x2600, written at death by 0x141a6f32c
 constexpr int32_t kRespawning = 2;   // world +0x1c4 from a respawn request on
 constexpr float kMaxRate = 50;       // catalogue hp and atk rates: 0 to 50
+// FSBActor stats (fight/tiers/tiers.h reads the same): 1 HP; 4 MaxHPRate, MaxHP = (1 + stat 4) x stat 3 (SetStat
+// 0x141a68770), and HP gains the raise too; 28 PhysicAttackRate, which derives stat 26.
+constexpr int kStatHp = 1, kStatMaxHpRate = 4, kStatAttackRate = 28;
 
 // The death rule: 4 (Despawn) and 5 (Destroy) also follow a plain despawn, so they are not a kill.
 inline bool dead(int32_t life) { return life == kLifeDead; }
@@ -83,7 +86,7 @@ inline bool parse_spawn(const std::string &line, Spawn &s) {
 }
 
 enum class State { off, idle, asked, up, killed, gone, fault, refused };
-// nospot: no raid spot is read in game yet (world/raids/spots.lua), so the native part spawns nothing and refuses.
+// nospot: kept for older status readers; no longer given (every raid zone spot is read in game).
 enum class Why { none, theater, photo, eve, world, zone, nospawn, lost, drop, nospot };
 enum class Do { none, spawn, watch }; // what the job does this turn
 
@@ -212,6 +215,8 @@ public:
     return g;
   }
 
+  // A despawn the job still owes: the job runs until it took it.
+  bool owes() const { return despawn_ != 0; }
   State state() const { return state_; }
   Why why() const { return why_; }
   uint32_t guid() const { return guid_; }

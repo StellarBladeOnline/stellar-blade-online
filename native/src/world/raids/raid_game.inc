@@ -1,0 +1,176 @@
+// Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+// SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// Part of glue/tick.cpp, one translation unit with it (see there).
+// Raid bosses, the game half (world/raids/raid.h): the game thread reads the guards each frame and arms the job while a
+// boss is asked, up or owes a despawn; the job on SB's logic thread runs raid.h's turn. A spawn: NewActor with no
+// EventSpawn row (id 0, index 0: no zone storage, no quest event, no respawn, nothing saved), then the raid's MaxHP rate
+// (stat 4) and attack rate (stat 28) added with ApplyStat, as fight/tiers/tiers_game.inc raises them. The watch:
+// FindActor of our GUID each turn. A despawn: SB's despawn job, as fight.enemies' unmake sends it. SB's functions are
+// glue/tick/fight_game_shared.inc's, called only from inside our job, as the fight's job calls them. The "world" of
+// raid.h is a map-load count: a load after the ask refuses the spawn or ends the boss. Both threads run under this
+// part's latch: the first fault ends raid bosses for the run. After sbo off the job ends at its next turn and a live
+// boss stays to the game.
+
+namespace sbo::pose {
+namespace {
+raids::Raid raid_core; // Under raid_m: raid_worker.inc asks and drops, the job turns and watches.
+raids::Beat raid_beat;
+std::mutex raid_m;                                 // raid_core (raid_worker.inc's): the worker locks, the job tries.
+std::atomic<bool> raid_faulted{false}, raid_wants{false};
+std::atomic<uint64_t> raid_fault_code{0}, raid_fault_rva{0}, raid_fault_address{0};
+std::atomic<uint32_t> raid_epoch{0};                // Moved at each map load the game thread sees.
+std::atomic<bool> raid_loading{true}, raid_theater{false}, raid_photo{false};
+std::atomic<uint8_t> raid_zone_type{0};
+std::atomic<int32_t> raid_respawn{0};
+std::atomic<uint32_t> raid_eve{0};
+bool raid_inited = false; // The game thread's: the ring's vtable set.
+
+raids::Env raid_env() {
+  raids::Env e;
+  e.theater = raid_theater, e.photo = raid_photo, e.world = raid_epoch, e.zone_type = raid_zone_type;
+  e.respawn = raid_respawn, e.eve = raid_eve;
+  return e;
+}
+
+// The logic actor of guid through FindActor, checked as tiers_read checks it, and its FSBActor; false when gone.
+bool raid_find(uint64_t logic, uint32_t guid, uint64_t &la, uint64_t &fsb) {
+  la = reinterpret_cast<uintptr_t>(
+      game_function<FindActor>(kFindActor)(reinterpret_cast<void *>(logic), int32_t(guid)));
+  if (!game::plausible(la) || at<uint64_t>(la) != base + (fight::kActorVtable - game::kImageBase) ||
+      at<uint32_t>(la + fight::kGuid) != guid)
+    return false;
+  fsb = at<uint64_t>(la + fight::kFsb); // Logic actor +0x60, the FSBActor ApplyStat 0x141ba9960 reads.
+  return game::plausible(fsb);
+}
+
+// One turn's work under raid_m: a despawn owed, then raid.h's turn.
+void raid_turn(uint64_t logic, uint32_t turn) {
+  if (const uint32_t g = raid_core.take_despawn()) {
+    uint64_t la = 0, fsb = 0, sender = at<uint64_t>(base + (fight::kJobSender - game::kImageBase));
+    if (raid_find(logic, g, la, fsb) && game::plausible(sender)) // FUN_141b08a30(sender, turn, guid)
+      game_function<Despawn>(kDespawn)(reinterpret_cast<void *>(sender), turn, g);
+  }
+  const raids::Env e = raid_env();
+  switch (raid_core.turn(e)) {
+  case raids::Do::spawn: {
+    const raids::Spawn &s = raid_core.spawn();
+    const float where[3] = {s.x, s.y, s.z}, rot[3] = {0, s.yaw, 0}; // pitch, yaw, roll
+    const uint64_t la = reinterpret_cast<uintptr_t>(game_function<NewActor>(kNewActor)(
+        reinterpret_cast<void *>(logic), s.char_id, where, rot, 0, 0, s.spawn_id, uint8_t(s.spawn_index), 0, 0, 1,
+        nullptr, 0, 0, 0));
+    uint32_t guid = 0;
+    if (game::plausible(la)) {
+      guid = at<uint32_t>(la + fight::kGuid);
+      // ApplyStat (stat, 0, delta, 0, no cause, 0, 0, 0, no notify, ignore NoDamage), as tiers_census calls it.
+      if (s.hp > 0)
+        game_function<ApplyStat>(kApplyStat)(reinterpret_cast<void *>(la), raids::kStatMaxHpRate, 0, s.hp,
+                                             0, nullptr, 0, 0, 0, 0, 1);
+      if (s.atk > 0)
+        game_function<ApplyStat>(kApplyStat)(reinterpret_cast<void *>(la), raids::kStatAttackRate, 0, s.atk,
+                                             0, nullptr, 0, 0, 0, 0, 1);
+    }
+    raid_core.spawned(guid);
+    break;
+  }
+  case raids::Do::watch: {
+    raids::Seen seen;
+    uint64_t la = 0, fsb = 0;
+    if (raid_find(logic, raid_core.guid(), la, fsb)) {
+      seen.found = true;
+      seen.life = at<int32_t>(fsb + fight::kLife);                                    // FSBActor +0x2600
+      seen.hp = int32_t(at<float>(fsb + fight::kStatBase + 4 * size_t(raids::kStatHp))); // stat 1, HP
+      seen.last_player = at<uint32_t>(la + fight::kLastPlayer);                       // logic actor +0x638
+    }
+    raid_core.watch(seen, e);
+    break;
+  }
+  case raids::Do::none:
+    break;
+  }
+}
+
+__declspec(noinline) void raid_simulate_body(fight::Job &job) {
+  const uint64_t block = base + (game::kGlobalsBlock - game::kImageBase);
+  const uint64_t net = at<uint64_t>(block + fight::kNetAt), logic = at<uint64_t>(block + fight::kLogicAt);
+  if (raid_beat.stale(job))
+    return;
+  if (!game::plausible(logic))
+    return raid_beat.latch("nologic");
+  const uint32_t turn = at<uint32_t>(logic + fight::kTurn);
+  if (!raid_beat.fresh(job, turn))
+    return;
+  if (blocked || raid_beat.latched() || !game::plausible(net) || at<int32_t>(net + fight::kNetMode) != 0)
+    return;
+  raid_beat.worked(job, turn, clock_us() / 1000);
+  bool more = true;
+  if (raid_m.try_lock()) { // Busy: the worker holds it for a moment; the next turn runs.
+    raid_turn(logic, turn);
+    const raids::State st = raid_core.state();
+    more = st == raids::State::asked || st == raids::State::up || raid_core.owes();
+    raid_wants = more;
+    raid_m.unlock();
+  }
+  if (more && !raid_beat.latched())
+    game_function<SendJob>(kSendJob)(nullptr, &job, 0); // Pushed from inside a drain: it lands on turn + 1.
+}
+void raid_job_simulate(void *self) {
+  __try {
+    raid_simulate_body(*static_cast<fight::Job *>(self));
+  } __except (fault_filter(GetExceptionInformation(), raid_fault_code, raid_fault_rva, raid_fault_address)) {
+    raid_beat.latch("fault");
+    raid_faulted = true;
+  }
+}
+const JobVtable kRaidJobVtable = {fight::job_release, raid_job_simulate, fight::job_nothing};
+
+bool raid_plain(uint64_t from, void *out, size_t n) {
+  std::memcpy(out, reinterpret_cast<const void *>(from), n);
+  return true;
+}
+// The game thread's frame: the guards raid.h's turn reads, then the arm while a boss is wanted.
+__declspec(noinline) void raid_frame() {
+  const uint64_t block = base + (game::kGlobalsBlock - game::kImageBase);
+  const uint64_t net = at<uint64_t>(block + fight::kNetAt), logic = at<uint64_t>(block + fight::kLogicAt),
+                 world = at<uint64_t>(block + fight::kWorldAt);
+  const uintptr_t client = at<uintptr_t>(base + (travel::kClientAt - game::kImageBase));
+  const uintptr_t tables = at<uintptr_t>(base + (travel::kTablesAt - game::kImageBase));
+  const bool made = game::plausible(client) && game::plausible(tables) && game::plausible(world) &&
+                    game::plausible(logic) && game::plausible(net);
+  const bool load = !made || at<int32_t>(client + travel::kFlow) != travel::kInGame ||
+                    at<int32_t>(client + travel::kPhase) != travel::kPlaying;
+  if (load && !raid_loading)
+    ++raid_epoch;
+  raid_loading = load;
+  if (load) {
+    raid_beat.arm(false, 0, false, 0, 0);
+    return;
+  }
+  const uint64_t zone = at<uint64_t>(client + lobby::kZone); // A copy, as 0x141ce8050 passes its local.
+  const uint8_t *row = game_function<const uint8_t *(*)(const uint64_t *)>(lobby::kCurrentZoneRow)(&zone);
+  raid_zone_type = row ? row[lobby::kZoneType] : 0;          // ZoneTable row +0x25, ESBZoneType
+  raid_theater = theater_was.plays || theater_faulted;
+  raid_photo = fight::photo_mode(base, raid_plain);
+  raid_respawn = at<int32_t>(world + travel::kRespawn);       // world +0x1c4
+  raid_eve = at<uint32_t>(client + slot::kPlayerGuid);         // client +0x58
+  const int32_t mode = at<int32_t>(net + fight::kNetMode);
+  const bool go = raid_wants && mode == 0 && !blocked;
+  const uint32_t turn = go ? at<uint32_t>(logic + fight::kTurn) : 0;
+  const uint64_t task = go ? at<uint64_t>(logic + fight::kTask) : 0;
+  const bool paused = go && fight::world_paused(base, raid_plain);
+  if (fight::Job *j = raid_beat.arm(go, turn, paused, task, clock_us() / 1000))
+    game_function<SendJob>(kSendJob)(nullptr, j, 0);
+}
+// Each frame on the pinned build before sbo off until the latch.
+void raid_tick() {
+  if (!std::exchange(raid_inited, true))
+    raid_beat.init(&kRaidJobVtable);
+  __try {
+    raid_frame();
+  } __except (fault_filter(GetExceptionInformation(), raid_fault_code, raid_fault_rva, raid_fault_address)) {
+    raid_beat.latch("fault");
+    raid_faulted = true;
+  }
+}
+} // namespace
+} // namespace sbo::pose
