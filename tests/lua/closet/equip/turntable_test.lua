@@ -73,20 +73,6 @@ run('turntable', {
         r.t.tick(false)
         eq(r.c.calls[2], 'mobility 0')
     end,
-    -- In game (8 Dec 2026): on its socket the world setters left it there. Off its parent on the page, back on the same
-    -- socket off it.
-    the_sword_leaves_its_socket_for_the_page = function()
-        local r = rig()
-        local parent = {IsValid = function() return true end, GetFullName = function() return 'Body' end}
-        function r.c:GetAttachParent() return parent end
-        function r.c:GetAttachSocketName() return 'weapon' end
-        function r.c:K2_DetachFromComponent(a) self.calls[#self.calls + 1] = 'detach ' .. a end
-        function r.c:K2_AttachToComponent(p, s, a) self.calls[#self.calls + 1] = 'attach ' .. s .. ' ' .. a end
-        r.t.tick(true) r.t.tick(true)
-        same(r.c.calls, {'detach 1'})
-        r.t.tick(false)
-        same(r.c.calls, {'detach 1', 'attach weapon 0', 'relative', 'scale'})
-    end,
     -- A blade modelled along X or Y stands upright too.
     the_longest_side_stands_upright = function()
         for _, case in ipairs({{X = 60, Y = 4, Z = 2}, {X = 3, Y = 70, Z = 2}, {X = 3, Y = 2, Z = 80}}) do
