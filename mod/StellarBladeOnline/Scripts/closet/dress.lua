@@ -1682,7 +1682,8 @@ function Dress.new(o)
         local body=valid(body_of(eve))
         local mesh=body and valid(body.SkeletalMesh)
         local path=mesh and path_of(mesh)
-        if path and Dress.GAME_LOOKS[path] then
+        -- Selftest of 8 Dec 2026: SB.BS_99 wears CH_P_EVE_10 itself; the closet's own body is no Tachy Mode.
+        if path and Dress.GAME_LOOKS[path] and path~=state.plan.body.mesh then
             state.wrong=0
             if not state.paused then
                 state.paused=true
