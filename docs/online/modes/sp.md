@@ -312,6 +312,13 @@ missing.
 Ghosts stay `online.partner`. Revive stays `online.group`. Shared enemies stay `fight.enemies`. SP's partner puppet
 stays off in SBO mode: the partner is not seen in the arena.
 
+With `no_pause` on, SB's menus keep the world running in a Coop session (`online/session`). `legacy/host.lua` hands
+SP's scripts the kit's `menu_held` (`RL_SBO_MENU_HELD`), read also with the kit off. The pause menu plays the title's
+`Menu_Start` / `UIStudio` sequence. 0.5 s later SP takes the game paused or a menu held as the pause menu: the run
+goes on. With neither it takes the sequence as an exit to the title and stops the run. SP's HUD is hidden while a menu
+is held. The hazards, the tier abilities and the stuck-enemy, wave and win clocks keep running, as the world does.
+Without `menu_held` in the kit nothing changes.
+
 The SBO lobby has no Survival Protocol match mode: a match lobby does not carry SP's lines. Players use the normal
 Coop session.
 
@@ -525,7 +532,9 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
 
 `tests/lua/online/modes/sp/legacy/host_test.lua` checks the host with the real copies and fake UE4SS functions.
 `title_test.lua` drives the title setup with fake widgets, `spmenu_shop_test.lua` the shop-only outfits and
-`floor_log_test.lua` reads the wave floor's log condition.
+`floor_log_test.lua` reads the wave floor's log condition. `menu_held_test.lua` plays the pause menu's sequence with an
+SB menu held, in a pause and with neither: the run goes on in the first two only. It checks SP's HUD under a held
+menu.
 
 ### The waiting notice
 

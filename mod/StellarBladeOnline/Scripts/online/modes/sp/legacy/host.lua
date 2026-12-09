@@ -164,7 +164,8 @@ function Host.carry(from,to,sep)
 end
 
 -- o: folder (M.folder, Mods\StellarBladeOnline), off() true while SP must pause, log(line), words() (main/base.lua's),
--- arrived() true once the run sbo sp start asked has arrived (SB's warp ended), actors(class, name) a class's actors
+-- arrived() true once the run sbo sp start asked has arrived (SB's warp ended), menu_held() true while an SB menu is
+-- held with the world running on (no_pause; nil: never), actors(class, name) a class's actors
 -- (tests; core/unreal.lua's class hash when nil), controller() the player controller (tests; UEHelpers' when nil).
 -- Gives {frame, loaded, why, env}.
 function Host.start(o)
@@ -221,6 +222,8 @@ function Host.start(o)
     env.RL_IN_SBO=true
     -- SP's arena load-in holds Eve on the arena floor until a run SBO started has arrived (main.lua's rlArenaLoadIn).
     env.RL_SBO_ARRIVED=o.arrived
+    -- SP's pause shield and HUD treat an SB menu held while the world runs on as a pause (main.lua's rlPauseWatch).
+    env.RL_SBO_MENU_HELD=o.menu_held
     -- SP's load calls math.randomseed(os.time()): that would reseed the generator every module shares. Lua 5.4 seeds it
     -- at random when it starts, so SP's numbers stay random.
     env.math=setmetatable({randomseed=function() end},{__index=math})
