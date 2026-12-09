@@ -18,6 +18,23 @@ An arena raid writes the pending file, spends the seeds, then starts SP's raid t
 fight pays nothing. A trip that ends with no result gives the 10 seeds back. A refund is paid only for a warp the
 ledger spent.
 
+## Raid zones
+
+`zones/` holds 12 open-world raid zones: W1 to W6 in the Wasteland (WasteLandA) and G1 to G6 in the Great Desert
+(WasteLandB). Each zone has a max tier from 2 to 6 (`zones/list.lua`). A zone is up once its spot is read in game with
+`sbo raid spot`. Until then its `at` is nil and the zone does nothing.
+
+- EVE within 40 m of a zone's spot: the zone asks the native part for its boss (`raid spawn`, as a raid does).
+- The boss comes from 22 bodies (`zones/bodies.lua`) at a raid tier (`zones/draw.lua`). The zone's max tier has 40 %,
+  one below has 35 %, and the lower tiers share 25 %. A body is likelier near its home tier. Scarlet has the same
+  small weight at every tier. The draw is seeded by the save and the zone's kill count, so a zone keeps its boss
+  until it is killed.
+- The raid tier adds 2 to 10 to the MaxHP rate and 0.3 to 1.5 to the attack rate.
+- EVE farther than 80 m, or on another map: `raid drop`. The boss comes back whole at the next visit.
+- A kill by EVE pays 40 x tier for the first kill of that zone on a day, else 10 x tier, under
+  `raidz<zone>t<tier>@<day>#<unix>`. There is no entry price. The zone then rests 900 s.
+- Zones run in single play only. They wait during sbo off, photo mode and a raid.
+
 ## Files
 
 The money goes through SP's ledger for this save (see [Survival Protocol](../online/modes/sp.md)) under the keys
@@ -33,7 +50,8 @@ is written through a `.tmp` and a rename. A Lua reload finishes that step with t
 | `sbo raid list` | One line per SP raid: its tier, name, map and state |
 | `sbo raid go <tier>` | Starts a raid of that tier, with no confirm |
 | `sbo raid leave` | Ends an open-world raid, with no refund |
-| `sbo raid spot` | EVE's map and place, for filling `spots.lua` |
+| `sbo raid spot` | EVE's map and place, for filling `spots.lua` and `zones/list.lua` |
+| `sbo raid zones` | One line per raid zone: its map, max tier, kills and state |
 
 The Raid bosses page on the SBO menu's Modes tab lists one row per raid. Select asks, a second Select within 3 s
 starts it. During a raid the page starts with Leave the raid and Online. Online switches to the SBO menu's Online tab.
@@ -42,4 +60,5 @@ starts it. During a raid the page starts with Leave the raid and Online. Online 
 
 `tests/lua/world/raids/`: `rules_test`, `clock_test` (the keys, the respawn, the first kill of a day), `raid_test`
 (the flow, the refunds, a reload), `kiosk_test`, `spots_test`, `commands_test`, `ui/page_test`, `wiring_test` and
-`off_test`. `tests/native/world/raids/raid_test.cpp` checks the native raid states.
+`off_test`. `zones/zones_test` checks the bodies, zones, draw odds and pay. `zones/flow_test` checks the zone flow.
+`tests/native/world/raids/raid_test.cpp` checks the native raid states.
