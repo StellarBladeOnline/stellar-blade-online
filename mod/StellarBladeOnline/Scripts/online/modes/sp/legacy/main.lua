@@ -4923,6 +4923,9 @@ function rlPauseWatch()
             if gen ~= pauseGen or not rlRunActive then return end
             local p = getPawn()
             local paused = p and try(function() return GSo:IsGamePaused(p) end) == true or false
+            -- (sp-coop-fixes) an SB menu held while the world runs on (no_pause: host.lua's RL_SBO_MENU_HELD) hides the HUD
+            -- as a pause does. The world runs, so the hazards, the tier abilities and the clocks don't wait.
+            local held = not paused and type(RL_SBO_MENU_HELD) == "function" and try(RL_SBO_MENU_HELD) == true or false
             if paused ~= (rlGamePausedNow == true) then   -- (lua279) pause / unpause: fresh live list, loops hold 1.5 s after
                 if rlForceLiveRefresh then rlForceLiveRefresh() end
                 if paused then rlPausedAt = os.clock() end
@@ -4948,7 +4951,7 @@ function rlPauseWatch()
                 end
             end
             rlGamePausedNow = paused                   -- (lua129) tier abilities wait while paused
-            if ann and ann.setPaused then ann.setPaused(paused) end
+            if ann and ann.setPaused then ann.setPaused(paused or held) end
             if hz and hz.setPaused then hz.setPaused(paused) end
             ExecuteWithDelay(250, tick)
         end)
@@ -5441,11 +5444,14 @@ local function checkSequence(player, tag)
     if (name:find("Menu_Start") or name:find("UIStudio")) and not rlTitleSeqConfirmed then
         -- (lua127) the PAUSE menu plays this same sequence (10-14 07:04: opening it ended the run - splashes gone).
         -- Only a real exit to the title stops the run: check 0.5 s later whether the game is paused (pause menu).
+        -- (sp-coop-fixes) with no_pause the pause menu runs with the world going on: a held SB menu (host.lua's
+        -- RL_SBO_MENU_HELD) is the pause menu too.
         ExecuteWithDelay(500, function() ExecuteInGameThread(function() safe("title or pause", function()
             if not rlRunActive then return end
             local p = getPawn()
             local GSo = StaticFindObject("/Script/Engine.Default__GameplayStatics")
             local paused = p and valid(p) and try(function() return GSo:IsGamePaused(p) end) == true
+                or type(RL_SBO_MENU_HELD) == "function" and try(RL_SBO_MENU_HELD) == true
             if paused then log("pause menu opened (" .. name .. "): the run goes on"); return end
             rlTitleSeqConfirmed = true
             checkSequence(player, tag)
