@@ -2152,4 +2152,20 @@ run('studio_test', {
         w.studio.tick()
         eq(path(lily), V2, 'the variant on Lily')
     end),
+    sb_previews_follow_past_a_mesh_no_stock_row_names = done(function()
+        -- Nexus report (8 Dec 2026): after Stargazer Suit the studio stayed on it for every later stock row.
+        local STOCK1 = '/Game/Art/Character/PC/CH_P_EVE_01/CH_P_EVE_01.CH_P_EVE_01'
+        local STAR = '/Game/Art/Character/PC/CH_P_EVE_77/CH_P_EVE_77_LongHair.CH_P_EVE_77_LongHair'
+        local w = world()
+        w.assets[STOCK1] = mesh(STOCK1, 4) w.assets[STAR] = mesh(STAR, 4)
+        local Fits = require('closet.fits')
+        local s = {} for k, v in pairs(Fits.PACKS['p.suit']) do s[k] = v end
+        s.Mesh, s.UniqueFitID, s.Origin = STOCK1, 'SB.BS_01', 'original'
+        Fits.PACKS['SB.BS_01'] = s; Fits.REV = Fits.REV + 1
+        ok(w.studio.show(nil)) w.studio.actor()
+        local function sb(p) w.s1.MeshBody.SkeletalMesh = w.assets[p]; for _ = 1, 30 do w.studio.tick(); w.now = w.now + 0.3 end end
+        sb(STOCK1) sb(STAR) sb(STOCK1)
+        eq(path(w.s1.MeshBody), STOCK1)
+        Fits.PACKS['SB.BS_01'] = nil; Fits.REV = Fits.REV + 1
+    end),
 })

@@ -507,14 +507,17 @@ function Studio.new(o)
         local rev=fits.REV
         if rev==nil or not meshes or meshes_of~=fits.PACKS or meshes_rev~=rev then
             meshes,meshes_of,meshes_rev={},fits.PACKS,rev
-            for _,f in pairs(fits.all and fits.all() or fits.BY_ID or {}) do
+            -- SB's own suits (Origin 'original') are left out: they are SB's, so sb_suit follows SB's preview. With
+            -- them in, a mesh SB previews that no stock row names (Stargazer Suit's, Nexus report 8 Dec 2026) latched
+            -- as sb_suit and was put back over every later stock row until a restart.
+            for _,f in pairs(fits.all and fits.all() or fits.BY_ID or {}) do if f.Origin~='original' then
                 if f.Mesh then meshes[f.Mesh]=true end
                 -- Every variant's too: a base body is worn in its sidecar's pinned variant (Fits.pinned), not the
                 -- chosen one; in game on 7 Dec 2026 PsylockeSwimsuit_P's pinned mesh came back as SB's own suit.
                 for _,v in ipairs(type(f.Variants)=='table' and f.Variants or {}) do
                     if type(v)=='table' and v.Mesh then meshes[v.Mesh]=true end
                 end
-            end
+            end end
         end
         return meshes[path]==true
     end
