@@ -457,6 +457,10 @@ equip={list=paced,salon=salon,studio=studio,comrade_colours=comrade_colours,read
 local probe=require('closet.ui.probe').new({kit=function() return M.kit end,world=function() return M.hud_shown end,
     own=function() return M.closet.own() end,
     log=log})
+-- sbo closet selftest (closet/selftest.lua): the stress test's looks, read back from the engine.
+local selftest=require('closet.selftest').new({dress=M.closet,options=options,colour=colour,shape=shape,
+    presets=M.closet_presets,head=head,log=log,world=function() return M.hud_shown end,paused=paused,
+    store=M.link and M.link.store(require('closet.selftest').FILE)})
 -- sbo closet thumbs: its rig's path in sbo-closet-thumbs.txt; it waits while the SBO menu is open on any tab (it
 -- covers the left of the screen), the game is paused or shows a screen, or our HUD is not shown (no game world).
 local Thumbs=require('closet.thumbs')
@@ -1054,6 +1058,7 @@ M.closet.tick=function()
     for i=1,#world_parts do local p=world_parts[i]; run(p[1],p[2],p[3].tick) end
     if paint_colour then run('shape','closet shape',shape.tick) end
     run('probe','closet probe',probe.tick)
+    run('selftest','closet selftest',selftest.tick)
     run('thumbs','closet thumbs',thumbs.tick)
     run('weapon','closet weapon',weapon.tick)
     timer.finish()
@@ -1071,13 +1076,14 @@ M.closet.stop=function()
     M.guarded('closet colour',colour.stop)
     M.guarded('closet shape',shape.stop)
     M.guarded('closet probe',probe.stop)
+    M.guarded('closet selftest',selftest.stop)
     M.guarded('closet thumbs',thumbs.stop)
     M.guarded('closet weapon',weapon.stop) -- SB's own sword back; the pick's line kept.
     M.guarded('closet equip',M.closet_equip.stop) -- Each of list, salon and studio under a guard of its own.
 end
 return require('closet.commands').new({dress=M.closet,fits=require('closet.fits'),probe=probe,thumbs=thumbs,
     colour=colour,shape=shape,packs=M.closet_packs,options=options,
-    presets=M.closet_presets,closet_open=M.closet_open,log=log})
+    presets=M.closet_presets,closet_open=M.closet_open,selftest=selftest,log=log})
 end,
 build={
 -- The Equipment page's controller (closet/equip/page.lua) over the parts new made: hover, select, wear and favourite
