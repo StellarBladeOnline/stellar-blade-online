@@ -26,6 +26,7 @@ local Comrades=require('closet.equip.comrades')
 local Debug=require('closet.debug')
 local Pace=require('closet.pace')
 local Slots=require('closet.slots')
+local Colour=require('closet.colour')
 local Mirror=require('closet.equip.mirror')
 local Studio={FIND=1} -- s between two walks for the studio while none is found (FindAllOf walks every object).
 -- A tick whose quiet signature (Studio.quiet) is unchanged does nothing; a full tick still runs RECHECK s
@@ -190,6 +191,7 @@ function Studio.new(o)
     local look_sig=nil -- Mesh_Body's and the comrades' bodies' meshes at the last component dump.
     local stock_painted=nil -- What EVE's stock paint last covered (parts_key).
     local sb_suit=nil -- The last mesh path SB put on Mesh_Body that is no fit's mesh (S4).
+    local colour_reach=nil -- self.colour_roles's set.
     local sb_said={} -- 'SB's own suit back' said once a mesh.
     -- The stock tint reader: stock_n[side] keeps the slots with a tint parameter in the last stock read ('eve' or a
     -- comrade's kind).
@@ -1216,11 +1218,22 @@ function Studio.new(o)
         -- options painter's tick before).
         local function colour_of()
             lap('tinted')
-            if not base then return tinted(parts,false,gen,'eve') end
-            local rest=tinted({table.unpack(parts,2)},false,gen,'eve')
-            if not rest then return nil end
-            for _,p in ipairs(rest) do base[#base+1]=p end
-            return base
+            local list
+            if not base then list=tinted(parts,false,gen,'eve')
+            else
+                local rest=tinted({table.unpack(parts,2)},false,gen,'eve')
+                if not rest then return nil end
+                for _,p in ipairs(rest) do base[#base+1]=p end
+                list=base
+            end
+            if list then
+                local reach={}
+                for _,p in ipairs(list) do
+                    for _,slot in pairs(p.slots or {}) do local r=Colour.role(slot); if r then reach[r]=true end end
+                end
+                colour_reach=reach
+            end
+            return list
         end
         local again=key~=painted
         painted=key
@@ -1278,6 +1291,9 @@ function Studio.new(o)
     function self.lily(fit) return self.comrade('lily',fit) end
     -- How many slots of the stock look on the side shown (a comrade on its Clothes list, else EVE) have a tint
     -- parameter (nil: none read yet): closet/equip/page_model.lua's Global colours, else its no-tint line.
+    -- The colour roles (closet/colour.lua's) that reach a slot of the look the studio paints now, as a set; nil before
+    -- its first paint. closet/equip/page_model.lua lists only these (Schizo, 8 Dec 2026: colours that did nothing).
+    function self.colour_roles() return colour_reach end
     function self.stock_tints()
         local c=hovered()
         return stock_n[c and c.kind or 'eve']
