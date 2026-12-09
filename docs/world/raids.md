@@ -52,6 +52,8 @@ is written through a `.tmp` and a rename. A Lua reload finishes that step with t
 | `sbo raid leave` | Ends an open-world raid, with no refund |
 | `sbo raid spot` | EVE's map and place, for filling `spots.lua` and `zones/list.lua` |
 | `sbo raid zones` | One line per raid zone: its map, max tier, kills and state |
+| `sbo raid try <boss> <tier>` | Test tool: that raid zone boss 10 m east of EVE, never paid; `sbo raid try` alone lists the bosses |
+| `sbo raid try off` | Drops the test boss |
 
 The Raid bosses page on the SBO menu's Modes tab lists one row per raid. Select asks, a second Select within 3 s
 starts it. During a raid the page starts with Leave the raid and Online. Online switches to the SBO menu's Online tab.

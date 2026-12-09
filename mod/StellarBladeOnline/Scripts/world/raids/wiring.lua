@@ -101,6 +101,6 @@ M.raid_kiosk=require('world.raids.kiosk').new({
 })
 return require('world.raids.commands').new({status=M.raid.status,list=function() return sp.list() end,
     keys=function(prefix) return sp.keys(prefix) end,go=M.raid.go,leave=M.raid.leave,me=me,unix=os.time,
-    zones=zones.status})
+    zones=zones.status,try=zones.try})
 end,
 }
