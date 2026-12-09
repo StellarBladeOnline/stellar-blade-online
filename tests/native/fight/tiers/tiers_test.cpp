@@ -173,11 +173,11 @@ int main() {
     const Raise r = raise_of(line(1, 0.5f), s);
     assert(r.stats[0].delta == 1.35f && r.stats[1].delta == 270 && r.stats[2].delta == 0.55f);
   }
-  { // near_kill: with near on (the pair is linked), a kept actor that dies within 50 m of our EVE pays her though
+  { // near_kill: with nearby on (the pair is linked), a kept actor that dies within 50 m of our EVE pays her though
     // another player landed the last hit; farther, or with EVE's place unread, it leaves with no pay.
     const float eve[3] = {0, 0, 0};
     Tiers t = armed();
-    t.near(true);
+    t.nearby(true);
     t.force(1);
     t.census({monster(1)}, true, hp100);
     t.force(1);
@@ -193,7 +193,7 @@ int main() {
     t.watch(kEve, false, eve, m);
     assert(t.kills() == 1);
   }
-  { // solo_kill: near off (solo), a kept actor that dies 1 m from our EVE with another last player (an ally, another
+  { // solo_kill: nearby off (solo), a kept actor that dies 1 m from our EVE with another last player (an ally, another
     // enemy, a fall) leaves with no pay; one with our EVE as the last player pays.
     const float eve[3] = {0, 0, 0};
     Tiers t = armed();
@@ -455,9 +455,9 @@ int main() {
     assert(g.add(1, line(1, 1)) && g.add(12, line(2, 1)) && !g.add(13, line(1, 1)) && !g.add(2, line(11, 1)));
     assert(g.lines[0].set && g.lines[11].set && g.lines[11].hp == 2 && !g.lines[1].set);
     g.start(9, true);
-    assert(g.seed == 9 && g.near && !g.lines[0].set && !g.lines[11].set);
+    assert(g.seed == 9 && g.nearby && !g.lines[0].set && !g.lines[11].set);
     g.start(9, false);
-    assert(!g.near);
+    assert(!g.nearby);
   }
   { // set: n outside 1-12 is refused.
     Tiers t;

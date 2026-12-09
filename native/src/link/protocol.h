@@ -1908,9 +1908,9 @@ inline Request parse_request(std::string text) {
   } else if (text.rfind("tiers seed ", 0) == 0) {
     uint64_t n = 0;
     std::string_view w = std::string_view(text).substr(11);
-    const bool near = w.size() > 5 && w.substr(w.size() - 5) == " near";
-    if (number(near ? w.substr(0, w.size() - 5) : w, n) && n <= UINT32_MAX)
-      r.command = Command::tiers, r.tiers = near ? 6 : 5, r.number = static_cast<uint32_t>(n);
+    const bool nearby = w.size() > 5 && w.substr(w.size() - 5) == " near"; // Not `near`: a Windows macro.
+    if (number(nearby ? w.substr(0, w.size() - 5) : w, n) && n <= UINT32_MAX)
+      r.command = Command::tiers, r.tiers = nearby ? 6 : 5, r.number = static_cast<uint32_t>(n);
   } else if (text == "scaling off") {
     r.command = Command::scaling, r.scaling = 2;
   } else if (text.rfind("scaling set ", 0) == 0) {
