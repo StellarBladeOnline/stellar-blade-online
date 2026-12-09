@@ -19,7 +19,8 @@ local SLOT='slot=coop index=2\nmod=x steamid=42\n'
 -- s.fail (a path whose read fails with code 5); asks in s.asks; notices in s.told; files in s.files.
 local function world(status)
     local s={status=status or SLOT..'tiers=off why=none run=5 seen=0 raised=0 kept=0 full=0 tk=-\n',mode='none',
-        off=false,open=2,asks={},told={},files={},t=100,now=1000000,paid={},total=0,painted={},stops=0}
+        off=false,open=2,asks={},told={},files={},t=100,now=1000000,paid={},total=0,painted={},stops=0,sent={},
+        inbox={},logs={}}
     s.world={
         installed=function() return s.installed~=false end,
         lines=function() if s.lines==false then return nil,'no world lines' end return s.lines or LINES end,
@@ -48,7 +49,10 @@ local function world(status)
         world=s.world,
         runs={function() return s.run end},
         mode=function() return s.mode end,
-        seed=function() return s.host end,
+        pair=function() return s.pair==true end,
+        host=function() return s.host end,
+        send=function(text) s.sent[#s.sent+1]=text return true end,
+        take=function() local l=s.inbox s.inbox={} return l end,
         off=function() return s.off end,
         files={
             read=function(p)
@@ -64,7 +68,7 @@ local function world(status)
         tell=function(build)
             s.told[#s.told+1]=build({tiers={paid='+%d seeds, %d in all (%s)',cap='cap reached'}})
         end,
-        log=function() end,
+        log=function(m) s.logs[#s.logs+1]=m end,
         clock=function() return s.t end,
         now=function() return s.now end,
         paint={tick=function(state,list) s.painted[#s.painted+1]={state=state,list=list} end,
@@ -150,16 +154,7 @@ local function off_by(set,unset,why)
 end
 off_by(function() s.installed=false end,function() s.installed=nil end,'Survival Protocol is not installed')
 off_by(function() s.lines=false end,function() s.lines=nil end,'no world lines')
--- a Coop session keeps them on (Schizo, 2026-12-09): the group again with the host's seed, the same on both games
-s.mode,s.host='guest','76561198000000001'
-tick(s)
-local seed=Tiers.seed_of('76561198000000001')
-assert(seed>0 and seed<=0xffffffff and seed~=Tiers.seed_of('76561198000000002'))
 assert(Tiers.seed_of(nil)==0 and Tiers.seed_of('')==0)
-assert(asks(s)==GROUP:gsub('tiers seed %d+','tiers seed '..seed) and s.tiers.state().want=='on')
-s.mode,s.host='none',nil
-tick(s)
-assert(asks(s)==GROUP)
 off_by(function() s.busy='trip' end,function() s.busy=nil end,'trip')
 off_by(function() s.run='a run' end,function() s.run=nil end,'a run')
 off_by(function() assert(s.tiers.set(false)) end,function() assert(s.tiers.set(true)) end,'off on this save')
@@ -411,6 +406,81 @@ assert(not s.files[FILE]:find('\nkill=') and s.files[FILE]:find('\ntook=6|3\n',1
 local fresh=world(line(6,'1.2.0.11.0'))
 tick(fresh)
 assert(fresh.files[FILE]:find('\ntook=6|1\n',1,true) and not fresh.files[FILE]:find('\nkill='),fresh.files[FILE])
+
+-- A Coop session: the host decides. His line carries on or off, his seed (his solo seed, so the tiers his game rolled
+-- before the session hold on every game) and his lines. A guest runs his group in place of her save's setting and her
+-- SP lines, and waits off until his line came.
+do
+    local HOST='76561198000000001'
+    local h=world()
+    h.mode,h.pair,h.host='host',true,HOST
+    local g=world('slot=coop index=1\nmod=x steamid=43\ntiers=off why=none run=9 seen=0 raised=0 kept=0 full=0 tk=-\n')
+    g.mode,g.pair,g.host='guest',true,HOST
+    g.open=0 -- her SP has no tier open: her own group would have no boss line
+    assert(g.tiers.set(false)) -- her save's setting is off
+    tick(h)
+    local GROUP5=group_for(5)
+    assert(asks(h)==GROUP5) -- the host's own group: the seed of his game launch, as solo
+    local LINE=('on %d;1 0.5 0.25 0 0 0;2 1 0.5 7 0 0;3 2 1 7 8 9;7 0.5 0.5 0 0 0;8 1 1 5 0 0'):format(Tiers.seed_of('5'))
+    assert(#h.sent==1 and h.sent[1]==LINE,h.sent[1])
+    tick(g)
+    assert(asks(g)=='tiers off' and g.tiers.state().why:find('waiting',1,true),g.tiers.state().why)
+    g.inbox={{from=HOST,text=h.sent[1]}}
+    tick(g)
+    assert(asks(g)==GROUP5 and g.tiers.state().want=='on') -- the host's seed and lines on her game
+    g.installed=false -- without SP on her PC too
+    tick(g)
+    assert(asks(g)=='' and g.tiers.state().want=='on')
+    -- the same line again within EVERY seconds: not sent; after it: sent again for a guest who joins late
+    tick(h)
+    assert(#h.sent==1)
+    h.t=h.t+Tiers.EVERY
+    tick(h)
+    assert(#h.sent==2 and h.sent[2]==LINE)
+    -- a line from another member, or one that does not read, changes nothing; the refusal is logged once
+    g.inbox={{from='76561198000000002',text='off'},{from='76561198000000002',text='off'},{from=HOST,text='on x;1'},
+        {from=HOST,text='on 5;13 1 1 0 0 0'},{from=HOST,text='on 5;1 11 1 0 0 0'},{from=HOST,text='on 5 ;1 1 1 0 0 0'}}
+    tick(g)
+    assert(asks(g)=='' and g.tiers.state().want=='on')
+    local n=0
+    for _,m in ipairs(g.logs) do if m:find('refused',1,true) then n=n+1 end end
+    assert(n==1,#g.logs)
+    -- the host turns them off: his line says off at once, her game goes off
+    assert(h.tiers.set(false))
+    tick(h)
+    assert(asks(h)=='tiers off' and h.sent[#h.sent]=='off')
+    g.inbox={{from=HOST,text='off'}}
+    tick(g)
+    assert(asks(g)=='tiers off' and g.tiers.state().why:find('host',1,true))
+    -- his rules hold her game too: a race armed on her side keeps hers off
+    g.inbox={{from=HOST,text=LINE}}
+    g.run='a run'
+    tick(g)
+    assert(asks(g)=='' and g.tiers.state().why=='a run')
+    g.run=nil
+    tick(g)
+    assert(asks(g)==GROUP5)
+    -- off a coop save (Online), her game stays off as before
+    local coop=g.status
+    g.status='slot=online index=0\nmod=x steamid=43\n'..coop:match('tiers=[^\n]*\n')
+    tick(g)
+    assert(asks(g)=='tiers off' and g.tiers.state().why=='not a coop save')
+    g.status=coop
+    -- out of the session she runs her own rules again: her save's setting is off
+    g.installed=nil
+    g.mode='none'
+    tick(g)
+    assert(asks(g)=='' and g.tiers.state().why=='off on this save')
+    -- not linked, or not the host: nothing is sent
+    h.pair=false
+    h.t=h.t+Tiers.EVERY
+    tick(h)
+    local sent=#h.sent
+    h.pair,h.mode=true,'guest'
+    h.t=h.t+Tiers.EVERY
+    tick(h)
+    assert(#h.sent==sent)
+end
 
 -- force: 1-6 and boss
 asks(s)

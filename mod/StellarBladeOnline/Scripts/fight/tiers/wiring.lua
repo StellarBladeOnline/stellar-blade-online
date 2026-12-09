@@ -19,7 +19,8 @@ local U=require('core.unreal')
 -- The colours of the raised enemies (paint.lua), in EVE's world.
 local paint=require('fight.tiers.paint').new({U=U,
     ctx=function() local pc=U.controller() return pc and pc.Pawn end,clock=os.clock,log=log})
-M.tiers=require('fight.tiers.tiers').new({
+local Tiers=require('fight.tiers.tiers')
+M.tiers=Tiers.new({
     status=function() return M.link and M.link.status() end,
     ask=function(line) return M.ask(line)() end,
     world=world,
@@ -27,13 +28,22 @@ M.tiers=require('fight.tiers.tiers').new({
     -- online modes through the link mode.
     runs={function() if M.race.armed()==true then return 'a race is on' end end},
     mode=function() return M.link and M.link.mode() end,
-    -- The Coop session's host id seeds the rolls, so both games give a spawn the same tier; nil solo.
-    seed=function()
-        local mode=M.link and M.link.mode()
-        if mode~='host' and mode~='guest' then return nil end
-        local h=M.link.host()
+    -- The host decides world tiers in a Coop session: his on or off, seed and lines go to every guest on mode word
+    -- tiers. The pair is linked as fight/scaling/wiring.lua's pair() says (a host or guest session with the friend
+    -- linked).
+    pair=function()
+        local link=M.link
+        if not link then return false end
+        local mode=link.mode()
+        local _,linked=link.friend()
+        return (mode=='host' or mode=='guest') and (linked==true or (link.loopback and link.loopback()==true))
+    end,
+    host=function()
+        local h=M.link and M.link.host()
         return h and h.id
     end,
+    send=function(text) return M.link~=nil and M.link.mode_line(Tiers.WORD,text)==true end,
+    take=function() return M.link and M.link.take_mode(Tiers.WORD) or {} end,
     off=function() return M.off end,
     files=require('core.link').files,
     folder=M.folder,
