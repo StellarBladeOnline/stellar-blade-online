@@ -2365,6 +2365,14 @@ local function runZoneEvent(zeType, alias)
         if rlZeSuppressed <= 5 or rlZeSuppressed % 50 == 0 then log("zone event " .. tostring(alias) .. " suppressed (quiesced) #" .. rlZeSuppressed) end
         return false
     end
+    -- (sp-coop-fixes) while the pause shield is on (linked: the pause menu or an SB menu held while the world runs on,
+    -- plus 2 s after) Eve gets no RL_HZ_E_ row (hurt, stun, slow) from SP's hazards, tier abilities or modifiers. Nobody
+    -- has shown that bCanBeDamaged stops these rows, so they are not sent. RL_HZ_M_Stun on the enemies still goes.
+    if rlPauseShield and type(alias) == "string" and alias:find("^RL_HZ_E_") then
+        rlZeShielded = (rlZeShielded or 0) + 1
+        if rlZeShielded <= 5 or rlZeShielded % 50 == 0 then log("zone event " .. alias .. " not sent: the pause shield is on #" .. rlZeShielded) end
+        return false
+    end
     local k = tostring(zeType) .. ":" .. tostring(alias)
     rlZeCount[k] = (rlZeCount[k] or 0) + 1; rlZeLastAt = os.clock()
     if not RL_ZONE.allowed(zeType, alias) then   -- (SBO port) a refused kind or row: one log line per kind and row
@@ -5605,6 +5613,7 @@ function rlPauseWatch()
             local paused = p and try(function() return GSo:IsGamePaused(p) end) == true or false
             -- (sp-coop-fixes) an SB menu held while the world runs on (no_pause: host.lua's RL_SBO_MENU_HELD) shields Eve
             -- and hides the HUD as a pause does. The world runs, so the hazards, the tier abilities and the clocks don't wait.
+            -- The hazard banner and overlays step aside (hz.setHeld). runZoneEvent sends Eve no RL_HZ_E_ row while shielded.
             local held = not paused and type(RL_SBO_MENU_HELD) == "function" and try(RL_SBO_MENU_HELD) == true or false
             if (paused or held) ~= (rlPauseAway == true) then
                 if paused or held then rlPauseShieldOn(held and "an SB menu is held" or "the pause menu is open") else rlPauseShieldOff() end
@@ -5637,6 +5646,7 @@ function rlPauseWatch()
             rlGamePausedNow = paused                   -- (lua129) tier abilities wait while paused
             if ann and ann.setPaused then ann.setPaused(paused or held) end
             if hz and hz.setPaused then hz.setPaused(paused) end
+            if hz and hz.setHeld then hz.setHeld(held) end
             ExecuteWithDelay(250, tick)
         end)
     end
