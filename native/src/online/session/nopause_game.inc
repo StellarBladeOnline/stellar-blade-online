@@ -23,10 +23,9 @@
 namespace sbo::pose {
 namespace {
 using NopauseCall = void (*)(char add, const uint64_t *tag, char notify); // FUN_1422b07b0's own signature.
-// The worker's wish (setting on, a peer linked, a save loaded); the game thread's state; the latch; the held flag
-// for the status line.
-std::atomic<bool> nopause_want{false}, nopause_patched{false}, nopause_faulted{false}, nopause_refused{false},
-    nopause_held{false};
+// The worker's wish (setting on, a peer linked, a save loaded); the game thread's state; the latch. The held flag
+// (nopause_held) is in glue/tick/nopause_game_shared.inc: other modules' parts read it.
+std::atomic<bool> nopause_want{false}, nopause_patched{false}, nopause_faulted{false}, nopause_refused{false};
 std::atomic<uint32_t> nopause_swallowed{0}; // Adds swallowed this run, for the worker's log.
 std::atomic<uint32_t> nopause_foreign{0};   // Calls from a thread other than the game thread, passed through.
 std::atomic<DWORD> nopause_thread{0};       // The game thread's id, kept before the first write.

@@ -216,7 +216,9 @@ undone from her line, his zone equal to hers, his quest holding her quest's stat
 progress in his active group, the step's zones for a `t` mark. Then `Engine::apply` re-reads and makes SB's call on
 his own unit. SB runs the step's events with his EVE as caster. His next pass sends the change to her. A second line
 of a quest stepped in the same pass waits for his next walk. So does a line while he is out of game, a cutscene of his
-plays or his game is paused (a menu or photo mode), up to 16 waiting lines. A load drops them. Each line gets one log
+plays or his game is paused (a menu or photo mode), up to 16 waiting lines. With `no_pause` on, an SB menu of his keeps
+the world running. The DLL's held flag (`nopause_held`, `glue/tick/nopause_game_shared.inc`) holds her line as the
+pause does (`story/together/hold.h`). A load drops them. Each line gets one log
 line. The host's `sbo quests status` answer counts her steps applied and refused.
 
 In a Coop session of more than 2 players these lines run within the pair only, as story together's `SBS` lines do.

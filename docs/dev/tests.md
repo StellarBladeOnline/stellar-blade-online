@@ -2178,6 +2178,8 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   OK, her QTE and InputCounter given the host's values (late, gone, a success that finishes at once, its take skip only
   after his, Flow results), her presses taken when a block starts and her menus held then given back.
   Phase 3 adds her() telling a QTE or InputCounter block of the playing theater still open (its result slot below 0).
+- `story_together_hold_test`: the shared quests' pause hold on the host (`story/together/hold.h`). SB's world pause
+  holds her step. An SB menu held while the world runs on (`no_pause`) holds it too. Out of game comes first.
 
 ### Quests
 
