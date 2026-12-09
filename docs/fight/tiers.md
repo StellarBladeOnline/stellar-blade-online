@@ -100,10 +100,12 @@ A class with no `EmissiveColor` parameter keeps its look. That has not been chec
 ## Pay
 
 A kill pays once. The first kill of a spawn pays in full: the seeds of the table above, a boss `10 x n` for boss tier
-`n`. Later kills of the same spawn pay under a cap of 50 seeds an hour. A tier enemy that dies with our EVE as its last
-player, or within 50 m of her, is her kill. In a Coop session each player near the kill gets the full seeds in their
-own game: the enemies are already harder by the player count. The open kills are paid every 30 s as one ledger line `pay wt-<n>` in
-SP's ledger for this save (see [Survival Protocol](../online/modes/sp.md)). `sbo tiers pay` pays them now.
+`n`. Later kills of the same spawn pay under a cap of 50 seeds an hour. Solo, a tier enemy is her kill only when it
+dies with our EVE as its last player (she hit it or it targeted her). A death by an ally, another enemy or a fall pays
+nothing. While the pair of a Coop session is linked, Lua sends `tiers seed <n> near`: a tier enemy that dies within
+50 m of her is her kill too, so each player near the kill gets the full seeds in their own game. The enemies are
+already harder by the player count. The open kills are paid every 30 s as one ledger line `pay wt-<n>` in SP's ledger
+for this save (see [Survival Protocol](../online/modes/sp.md)). `sbo tiers pay` pays them now.
 
 The journal is `sbo-tiers-<steamid>-<index>.txt` in `Mods\StellarBladeOnline`. It holds the setting, the kills not paid
 yet, the first kills and the cap's lines of the last hour.
@@ -128,5 +130,5 @@ and a guest's game running it, the kill intake, the `tc=` list handed to paint),
 pass, held, off, the 8 s restore, the slot-0 repaint, a mesh made again), `commands_test`, `ui/page_test`, `wiring_test` and `off_test`.
 `tests/native/fight/tiers/tiers_test.cpp` checks the native rules: the 25 % roll and the six tiers' odds, the same
 tier on every game for one seed whatever each game rolled before, a new seed, the staged group, a missing tier line,
-a boss's HP and attack raise, the raise that multiplies with the player count, the 50 m kill. `tests/native/fight/tiers/beat_test.cpp` checks the
+a boss's HP and attack raise, the raise that multiplies with the player count, the 50 m kill while the pair is linked and none solo. `tests/native/fight/tiers/beat_test.cpp` checks the
 job's arm, its beat, the stale and doubled runs and its latch.

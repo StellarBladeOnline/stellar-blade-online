@@ -80,11 +80,12 @@ end
 local function tick(s) for _=1,16 do s.tiers.tick() end end
 local FILE='F\\sbo-tiers-42-2.txt'
 local function asks(s) local a=s.asks s.asks={} return table.concat(a,'\n') end
--- The group of a native run: solo, the seed comes from that run, so the rolls change at each game launch.
-local function group_for(run)
+-- The group of a native run: solo, the seed comes from that run, so the rolls change at each game launch. near: the
+-- pair is linked, so the seed line says near (a kill within 50 m of EVE pays her too).
+local function group_for(run,near)
     return (table.concat({'tiers seed SEED','tiers set 1 0.5 0.25 0 0 0','tiers set 2 1 0.5 7 0 0',
         'tiers set 3 2 1 7 8 9','tiers set 7 0.5 0.5 0 0 0','tiers set 8 1 1 5 0 0','tiers on'},'\n')
-        :gsub('SEED',tostring(Tiers.seed_of(tostring(run)))))
+        :gsub('SEED',tostring(Tiers.seed_of(tostring(run)))..(near and ' near' or '')))
 end
 local GROUP=group_for(5)
 assert(Tiers.seed_of('5')~=0 and Tiers.seed_of('5')~=Tiers.seed_of('6'))
@@ -421,8 +422,8 @@ do
     g.open=0 -- her SP has no tier open: her own group would have no boss line
     assert(g.tiers.set(false)) -- her save's setting is off
     tick(h)
-    local GROUP5=group_for(5)
-    assert(asks(h)==GROUP5) -- the host's own group: the seed of his game launch, as solo
+    local GROUP5=group_for(5,true)
+    assert(asks(h)==GROUP5) -- the host's own group: the seed of his game launch, as solo, with near while linked
     local LINE=('on %d;1 0.5 0.25 0 0 0;2 1 0.5 7 0 0;3 2 1 7 8 9;7 0.5 0.5 0 0 0;8 1 1 5 0 0')
         :format(Tiers.seed_of('5'))
     assert(#h.sent==1 and h.sent[1]==LINE,h.sent[1])

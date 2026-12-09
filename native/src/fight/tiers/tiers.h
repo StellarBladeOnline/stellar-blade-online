@@ -57,7 +57,7 @@ constexpr uint8_t kTiers = 6;                    // SP's six tiers, 1 Just Warmi
 constexpr uint32_t kChancePerMille = 250;        // 25 % of the eligible Monsters roll a tier (Schizo, 2026-12-09)
 constexpr uint32_t kWeights[kTiers] = {400, 250, 150, 100, 60, 40}; // tiers 1-6 out of 1000 (Schizo, 2026-12-09)
 constexpr uint8_t kForceNone = 0, kForceBoss = 7; // tiers force <0-7>: 1-6 a tier, 7 the boss line
-constexpr float kNearCm = 5000.f;                 // a kept actor's death within 50 m of our EVE pays her
+constexpr float kNearCm = 5000.f;                 // linked pair: a kept actor's death within 50 m of our EVE pays her
 
 struct Row {
   bool found = false;
@@ -331,6 +331,9 @@ public:
   // Drops every line: Lua sends this before each full group of `tiers set`, so a tier SP no longer marks open stops.
   void reset_lines() { lines_ = {}; }
   void force(uint8_t f) { force_ = f <= kForceBoss ? f : kForceNone; }
+  // `tiers seed <n> near` (the pair of a Coop session is linked): a death within kNearCm of our EVE pays her too.
+  // Off (solo), only a death with our EVE as the last player pays.
+  void near(bool on) { near_ = on; }
   // `tiers seed <n>`: each spawn rolls from spawn_rng(n, its key). On a change the actors seen but not kept are
   // forgotten, so they roll again under the new seed. A raise already made stays.
   void seed(uint32_t s) {
@@ -420,8 +423,8 @@ public:
   }
 
   // The kill watch over the kept actors, each turn. look(guid) gives what the map holds of it. Life 3 with our EVE as
-  // the last player, or within kNearCm of her (eve_at, when eve_placed: in a Coop session the partner may land the
-  // last hit), is a kill; any other life 3, 4 or 5, or an actor gone from the map leaves with no pay.
+  // the last player, or with near() on within kNearCm of her (eve_at, when eve_placed: in a Coop session the partner
+  // may land the last hit), is a kill; any other life 3, 4 or 5, or an actor gone from the map leaves with no pay.
   template <class Look> void watch(uint32_t eve, bool eve_placed, const float eve_at[3], Look look) {
     for (size_t i = 0; i < kept_.size();) {
       const Seen s = look(kept_[i].guid);
@@ -432,7 +435,7 @@ public:
         continue;
       }
       const float *at = s.placed ? s.at : kept_[i].placed ? kept_[i].at : nullptr;
-      const bool ours = (eve != 0 && s.last_player == eve) || (eve_placed && at && close_to(eve_at, at));
+      const bool ours = (eve != 0 && s.last_player == eve) || (near_ && eve_placed && at && close_to(eve_at, at));
       if (s.present && s.life == 3 && ours) {
         const Kept &k = kept_[i];
         ring_[seq_ % kRingSize] = {seq_ + 1, k.tier, k.boss, k.spawn_id, k.spawn_index};
@@ -515,15 +518,18 @@ private:
   uint32_t seq_ = 0, raised_ = 0, full_ = 0;
   uint8_t force_ = kForceNone;
   uint32_t seed_ = 0;
+  bool near_ = false;
 };
 
-// One group from Lua as the worker stages it: `tiers seed` starts one with no line, each `tiers set` adds one and
+// One group from Lua as the worker stages it: `tiers seed` starts one with no line (near: `tiers seed <n> near`, the
+// pair is linked), each `tiers set` adds one and
 // `tiers on` hands the whole group to the job. A group sent again while on never leaves the job off or with part of its
 // lines.
 struct Group {
   std::array<Line, 2 * kTiers> lines{};
   uint32_t seed = 0;
-  void start(uint32_t s) { lines = {}, seed = s; }
+  bool near = false;
+  void start(uint32_t s, bool n) { lines = {}, seed = s, near = n; }
   // False for a line Tiers::set() refuses.
   bool add(int n, const Line &l) {
     if (!Tiers().set(n, l))

@@ -173,10 +173,11 @@ int main() {
     const Raise r = raise_of(line(1, 0.5f), s);
     assert(r.stats[0].delta == 1.35f && r.stats[1].delta == 270 && r.stats[2].delta == 0.55f);
   }
-  { // near_kill: a kept actor that dies within 50 m of our EVE pays her though another player landed the last hit;
-    // farther, or with EVE's place unread, it leaves with no pay.
+  { // near_kill: with near on (the pair is linked), a kept actor that dies within 50 m of our EVE pays her though
+    // another player landed the last hit; farther, or with EVE's place unread, it leaves with no pay.
     const float eve[3] = {0, 0, 0};
     Tiers t = armed();
+    t.near(true);
     t.force(1);
     t.census({monster(1)}, true, hp100);
     t.force(1);
@@ -191,6 +192,20 @@ int main() {
     m.at[3] = {true, 3, 99, true, {10, 0, 0}};
     t.watch(kEve, false, eve, m);
     assert(t.kills() == 1);
+  }
+  { // solo_kill: near off (solo), a kept actor that dies 1 m from our EVE with another last player (an ally, another
+    // enemy, a fall) leaves with no pay; one with our EVE as the last player pays.
+    const float eve[3] = {0, 0, 0};
+    Tiers t = armed();
+    t.force(1);
+    t.census({monster(1)}, true, hp100);
+    t.force(1);
+    t.census({monster(2)}, true, hp100);
+    Map m;
+    m.at[1] = {true, 3, 99, true, {100, 0, 0}};
+    m.at[2] = {true, 3, kEve, true, {100, 0, 0}};
+    t.watch(kEve, true, eve, m);
+    assert(t.kills() == 1 && t.kept() == 0);
   }
   { // raise_of: rate, HP by the MaxHP gained, attack rate, effects without id 0; a line of 0 HP and 0 attack none.
     const Raise r = raise_of(line(0.5f, 0.25f, {11, 0, 12}), hp_of(200));
@@ -439,8 +454,10 @@ int main() {
     Group g;
     assert(g.add(1, line(1, 1)) && g.add(12, line(2, 1)) && !g.add(13, line(1, 1)) && !g.add(2, line(11, 1)));
     assert(g.lines[0].set && g.lines[11].set && g.lines[11].hp == 2 && !g.lines[1].set);
-    g.start(9);
-    assert(g.seed == 9 && !g.lines[0].set && !g.lines[11].set);
+    g.start(9, true);
+    assert(g.seed == 9 && g.near && !g.lines[0].set && !g.lines[11].set);
+    g.start(9, false);
+    assert(!g.near);
   }
   { // set: n outside 1-12 is refused.
     Tiers t;

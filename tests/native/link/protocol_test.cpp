@@ -2159,7 +2159,8 @@ int main() {
   assert(parse_request("spclerk off").command == Command::sprun && parse_request("spclerk off").sprun == 6);
   for (const char *bad : {"spclerk", "spclerk  on", "spclerk on 1", "spclerk status", "spclerkon", "sprun clerk on"})
     assert(parse_request(bad).command != Command::sprun);
-  // World tiers (fight/tiers/tiers.h): on, off, seed <0 to 2^32-1>, the test word force <0-7> and a line of rates in decimal digits (0 to
+  // World tiers (fight/tiers/tiers.h): on, off, seed <0 to 2^32-1> with an optional near, the test word force <0-7>
+  // and a line of rates in decimal digits (0 to
   // 10, in millionths) with three EffectTable ids. Rates take no sign, exponent, comma or seventh decimal.
   assert(parse_request("tiers on").command == Command::tiers && parse_request("tiers on").tiers == 1);
   assert(parse_request("tiers off\r\n").command == Command::tiers && parse_request("tiers off").tiers == 2);
@@ -2170,13 +2171,15 @@ int main() {
          parse_request("tiers set 12 0 0 0 0 0").number == 12);
   assert(parse_request("tiers force 0").tiers == 4 && parse_request("tiers force 7").number == 7);
   assert(parse_request("tiers seed 0").tiers == 5 && parse_request("tiers seed 4294967295").number == 4294967295u);
+  assert(parse_request("tiers seed 9 near").tiers == 6 && parse_request("tiers seed 9 near").number == 9);
   uint32_t mil = 0;
   assert(millionths("0.25", 10'000'000, mil) && mil == 250'000 && millionths("3", 10'000'000, mil) && mil == 3'000'000);
   for (const std::string &bad :
        {std::string("tiers"), std::string("tiers on 1"), std::string("tiers set 0 0 0 0 0 0"),
         std::string("tiers set 13 0 0 0 0 0"), std::string("tiers set 1 10.000001 0 0 0 0"),
         std::string("tiers force 8"), std::string("tiers seed 4294967296"), std::string("tiers seed -1"),
-        std::string("tiers seed"),
+        std::string("tiers seed"), std::string("tiers seed near"), std::string("tiers seed 9  near"),
+        std::string("tiers seed 9 far"), std::string("tiers seed 4294967296 near"),
         std::string("tiers set 1 11 0 0 0 0"), std::string("tiers set 1 -1 0 0 0 0"),
         std::string("tiers set 1 1e1 0 0 0 0"),
         std::string("tiers set 1 1,5 0 0 0 0"), std::string("tiers set 1 .5 0 0 0 0"), std::string("tiers set 1 5. 0 0 0 0"),
