@@ -1101,7 +1101,7 @@ package.loaded['ui.kit.kit']={kit=function(opts)
         end,scale=said_kit('scale'),
         sounds=said_kit('sounds'),sound=function(name) kit_sounds[#kit_sounds+1]=name end,
         paused=function(always) return kit_paused and (always==true or not kit_off) end,
-        menu_held=function() return kit_held and not kit_off end,
+        menu_held=function(always) return kit_held and (always==true or not kit_off) end,
         language=function()
             language_reads=language_reads+1
             if not kit_off then kit_language_seen=kit_language end
