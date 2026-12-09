@@ -1915,6 +1915,7 @@ function EquipPage.new(o)
         local opened=open_region('custom',rows)
         lap('s_open')
         if not opened then pinned=nil; return false end
+        stack[#stack].all=rows -- Every Custom row: the search (pace.search_apply) filters from it.
         if not said_custom then -- One line a Lua load: what the Custom open left on screen.
             said_custom=true
             local hid={}
@@ -1966,6 +1967,41 @@ function EquipPage.new(o)
         else list.refresh() end
         sort=k.sort
         top(true)
+    end
+    -- The Nano Suit search (Schizo 8 Dec 2026, closet/equip/search.lua o.search): '/' or a click on its hint on the
+    -- Custom list (from SB's own sort it steps to Custom first) opens the box; while it types every word of the page
+    -- is the box's (W A S D, Space, Backspace... are letters then); Enter keeps the filter, Esc drops it. The Custom
+    -- list is filled again with the rows whose name holds the text (Rows.match), Search.WAIT s after the last change.
+    pace.search=o.search
+    function pace.search_open()
+        local s=pace.search
+        if not s then return false end
+        if on_region()~='custom' and #stack==0 and sort==nil then sort_step('search') end
+        if on_region()~='custom' then return true end
+        local m=menu()
+        if m then s.open(m) end
+        return true
+    end
+    function pace.search_apply(q)
+        local e=stack[#stack]
+        if not (e and e.region=='custom' and e.all) then return end
+        e.rows=(Rows.match or require('closet.equip.rows').match)(e.all,q)
+        local seen=region.seen and region.seen()
+        region.open(e.region,e.rows,menu(),sb_view(),seen and seen.id or nil,region_label(e))
+        log(("equip: search '%s': %d of %d rows"):format(q,#e.rows,#e.all))
+    end
+    function pace.search_word(word)
+        local s=pace.search
+        if word=='enter' then pace.search_apply(s.commit())
+        elseif word=='back' then s.clear(); pace.search_apply('') end
+        return true
+    end
+    function pace.search_tick(now)
+        local s=pace.search
+        if not s or not (s.typing() or s.query()~='') then return end
+        if on_region()~='custom' then s.clear(); return end -- The list left: no filter on its next open.
+        local q=s.tick(now)
+        if q then pace.search_apply(q); s.focus() end -- The refill gave the list the focus.
     end
     -- The TextBlocks of SB's WB_Equip_Inven by full name ({w, text}); its ListView's entries are not walked (a
     -- ListView has no panel children). A widget of SB's own inside it (a UserWidget: no panel children, its own
@@ -2901,6 +2937,7 @@ function EquipPage.new(o)
         return e and sortable(e.region) or stack[#stack]~=nil and stack[#stack].apply~=nil
     end
     function self.showing() return #stack>0 end
+    function self.typing() return pace.search~=nil and pace.search.typing() end
     -- The rows' filter (closet/equip/rows.lua) for SB's list: 'stock' in the Stock sort, else 'all' (the Custom sort's
     -- rows are in the closet's own list).
     function self.filter() return sort=='stock' and 'stock' or 'all' end
@@ -2922,6 +2959,7 @@ function EquipPage.new(o)
     end
     function self.pad(word)
         if not up then return false end
+        if pace.search and pace.search.typing() then return pace.search_word(word=='select' and 'enter' or word) end
         pace.sense.at,pace.sense.settle=clock(),nil -- An input ends the grid's settle.
         if framing then return frame_word(word) end
         if cam_on and word=='back' then return leave(true) end
@@ -2943,6 +2981,8 @@ function EquipPage.new(o)
     end
     function self.key(word)
         if not up then return false end
+        if pace.search and pace.search.typing() then return pace.search_word(word) end
+        if word=='search' then return pace.search_open() end
         pace.sense.at,pace.sense.settle=clock(),nil -- An input ends the grid's settle.
         if framing then -- The camera's keys move the view; C (its mode) does nothing there.
             if CAM_WORDS[word] and word~='cam_mode' then cam.word(word); return true end
@@ -3101,6 +3141,7 @@ function EquipPage.new(o)
         -- A late bind of a click left_clicks ran: nothing under the page it pressed.
         if clock()-clicks_at<EquipPage.CLICK_SAME then return true end
         if h=='colour' and can_colour() then return colour() end
+        if h=='search' then return pace.search_open() end
         if h=='save_preset' then return save_preset('a click') end
         if h=='region_sort' and region_sort() then return true end
         if h=='sort' and sort and (#stack==0 or custom_only()) then sort_step('a click on the Sort hint'); return true end
@@ -3810,6 +3851,9 @@ function EquipPage.new(o)
                     local h=pace.hint('sort',pace.fmt('sort',eq.hints.sort,eq.sorts[sort]),'UI_FaceButton_Top','sort')
                     line=line or {}
                     table.insert(line,1,h)
+                    if pace.search and eq.hints.search and on_region()=='custom' then
+                        table.insert(line,2,pace.hint('search',eq.hints.search,'None','search','/'))
+                    end
                 end
             end
             -- A region page's sort (F, Triangle) and the favourite mark of the piece under the cursor (G, R3).
@@ -4038,6 +4082,10 @@ function EquipPage.new(o)
             clicks_counted,clicks_read=false,false
         end
         if not up or pace.ok(EquipPage.WARM) then studio.tick() end
+        if up and pace.search then
+            local fine,err=pcall(pace.search_tick,clock())
+            if not fine and not pace.search_said then pace.search_said=true; log('equip: search: '..tostring(err)) end
+        end
         if up and o.weapon and o.studio_weapon then
             local fine,err=pcall(pace.wield)
             if not fine and not pace.wield_said then pace.wield_said=true; log('equip: studio weapon: '..tostring(err)) end
@@ -4055,6 +4103,7 @@ function EquipPage.new(o)
         cam_on,l3,cam_said,cam_at=false,nil,nil,nil
         sort,sort_last,sort_seen,sort_kind=nil,nil,{},nil
         pcall(label_show,nil) -- SB's sort label back while it lives.
+        if pace.search then pcall(pace.search.clear) end
         texts_at,hint_wait,sb_click,clicks_read,clicked,click_at=nil,nil,nil,false,nil,nil
         pcall(put_back,{hid=cam_bars}) -- SB's hint bar back from the camera mode.
         cam_bars={}
@@ -4072,6 +4121,7 @@ function EquipPage.new(o)
         reset('forget'..(cause and ' ('..cause..')' or ''))
         pcall(tile_back) -- SB's panel back while it lives (give_back checks the widget and its name).
         tile_detail.forget()
+        if pace.search then pcall(pace.search.forget) end
         tile_on,tile_hid=false,nil
         lay.forget()
         pcall(hints.stop)
@@ -4095,6 +4145,7 @@ function EquipPage.new(o)
             end)
             if not ok then log('equip: page stop: '..tostring(e)) end
         end
+        if pace.search then pcall(pace.search.stop) end
         local parts={{'hints',hints},{'camera',cam},{'region list',region},{'buttons',buttons},{'list',list},
             {'salon',salon},
             {'studio weapon',o.studio_weapon or {stop=function() end}},{'studio',studio}} -- SB's sword back first.

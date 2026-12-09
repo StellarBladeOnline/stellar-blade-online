@@ -533,7 +533,7 @@ return {
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='Armas',blood_edge='Blood Edge',
             tiles={title='Armario',presets='Guarda y carga el aspecto completo de EVE.',head='Cambia la cara, los ojos, los piercings y los accesorios de EVE en cualquier cuerpo.',weapons='Elige la espada de EVE: Blood Edge o un mod de arma instalado.',mix='Combina piezas sueltas de distintos conjuntos. En beta.'},
-            hints={sub='Categoría',colour='Color y opciones',colour_short='Personalizar',camera='Cámara/Iluminación',pan='Mover/Altura',light='Luz',bright='Brillo',reset='Restablecer',leave='Salir',sort='Orden: %s',
+            hints={search='Buscar',search_box='Buscar atuendos',sub='Categoría',colour='Color y opciones',colour_short='Personalizar',camera='Cámara/Iluminación',pan='Mover/Altura',light='Luz',bright='Brillo',reset='Restablecer',leave='Salir',sort='Orden: %s',
                 zoom='Zoom',rotate='Girar',bright_hold='Mantén + gatillos: Brillo',move='Mover luz',
                 save_preset='Guardar preajuste',preset_saved='%s guardado',
                 fav='Favorito',preview='Crear vista previa',snap='Hacer foto',cancel='Cancelar',select='Seleccionar',back='Atrás',
