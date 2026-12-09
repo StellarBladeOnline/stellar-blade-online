@@ -8,6 +8,7 @@
 -- and one END line with the counts. One step a tick, never while paused or with no world. The player's own look,
 -- colours, shape and the toggles it touched are put back at the end (stop too).
 --   sbo closet selftest [<n>|all|<fit>] [seed <s>]   n random cases (8), every suit in turn, or one suit
+--   sbo closet selftest all from <k>                 every suit from the k-th on (past one that crashed the game)
 --   sbo closet selftest presets                       a preset saved, another look, the preset worn again
 --   sbo closet selftest reload | check                what a reload must keep, written; read back after it
 --   sbo closet selftest off                           stops it, the look put back
@@ -24,7 +25,7 @@ Selftest.STEADY=2.0 -- s with no apply after the checks (watchdog: nothing outsi
 Selftest.TIMEOUT=15 -- s a case may wait to settle.
 Selftest.N=8
 Selftest.FILE='sbo-closet-selftest.txt'
-Selftest.USE='Use: sbo closet selftest [<n>|all|<fit>] [seed <s>] | presets | reload | check | off'
+Selftest.USE='Use: sbo closet selftest [<n>|all|<fit>] [seed <s>] | all from <k> | presets | reload | check | off'
 Selftest.BAD={'WorldGridMaterial','DefaultMaterial','DefaultDeferredDecalMaterial'} -- Untextured materials.
 local SWATCHES={'crimson','azure','emerald','gold','violet','rose','teal','sand'} -- Never black: (0,0,0) reads as none.
 local TINT='Base Color Tint'
@@ -401,7 +402,11 @@ function Selftest.new(o)
             local two=cases(nil,2)
             if #two<2 then run=nil; return false,'closet selftest: needs two installed suits' end
             run.cases,run.case_b,run.after,run.all={two[1]},two[2],'preset_save',two
-        else run.cases=cases(word,tonumber(word)) end
+        else
+            run.cases=cases(word,tonumber(word))
+            local from=a=='from' and math.tointeger(tonumber(b))
+            if from and from>1 then for _=1,math.min(from-1,#run.cases) do table.remove(run.cases,1) end end
+        end
         if #run.cases==0 then run=nil; return false,'closet selftest: no suit installed' end
         run.step='next'
         log(('closet selftest: start: %d case(s), seed %d'):format(#run.cases,seed))
