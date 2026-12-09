@@ -71,6 +71,7 @@ local function fake(opt)
     function kit.off() return f.off end
     function kit.ready() return f.ready end
     function kit.paused() return f.paused end
+    function kit.menu_held() return f.held==true end
     function kit.holding(who) return f.holder~=nil and (who==nil or f.holder==who) end
     function kit.show(name,on) f.shown[name]=on end
     function kit.input(on,who,mouse)
@@ -352,8 +353,9 @@ nav(f,'right','select'); assert(f.runs[1],'past ARM Select runs again')
 -- Moving the focus does not re-arm: the row ids stay the same.
 f=fake(); ready(f); nav(f,'right','down','up','select'); assert(f.runs[1],'a plain move keeps Select armed')
 
--- Open refusals: the kit off, not ready, paused, out of the world, photo mode, a cutscene, another holder.
-for _,c in ipairs({{'off','refused_off'},{'ready','refused_world'},{'paused','refused_paused'},
+-- Open refusals: the kit off, not ready, paused, an SB menu held while the world runs on (no_pause), out of the world,
+-- photo mode, a cutscene, another holder.
+for _,c in ipairs({{'off','refused_off'},{'ready','refused_world'},{'paused','refused_paused'},{'held','refused_paused'},
     {'world','refused_world'},
     {'photo','refused_photo'},{'cutscene','refused_cutscene'},{'holder','refused_busy'}}) do
     f=fake()
@@ -373,6 +375,11 @@ f=fake(); ready(f)
 f.paused=true
 f.menu.tick(f.now+0.3)
 assert(not f.menu.is_open() and f.shown.sp_menu==false)
+-- An SB menu held while the world runs on (no_pause) closes it the same way.
+f=fake(); ready(f)
+f.held=true
+f.menu.tick(f.now+0.3)
+assert(not f.menu.is_open() and f.shown.sp_menu==false,'a held SB menu')
 -- A map change (out of the world) and photo mode close it the same way.
 for _,k in ipairs({'world','photo'}) do
     f=fake(); ready(f)
