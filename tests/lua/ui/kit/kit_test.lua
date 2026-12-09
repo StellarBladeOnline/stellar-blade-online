@@ -1239,6 +1239,7 @@ do
     assert(k.menu_held()==true and k.paused()==false and k.paused(true)==false,'The world runs: no pause')
     k.stop()
     assert(k.menu_held()==false,'Off: none')
+    assert(k.menu_held(true)==true,'Off, always still reads the held menu')
     reset()
     assert(kit().menu_held()==false,'No held: none')
 end

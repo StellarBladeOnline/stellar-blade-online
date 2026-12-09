@@ -543,6 +543,8 @@ end)()
     -- The tab's paused: the game's pause, or its menu held while the world runs (no_pause: kit.menu_held).
     assert(pt.o.paused()==false)
     kit_held=true; assert(pt.o.paused()==true,'A menu held as the world runs'); kit_held=false
+    -- The kit off (a fault) still reads it, as the pause (kit.paused(true), kit.menu_held(true)).
+    kit_off,kit_held=true,true; assert(pt.o.paused()==true,'A menu held with the kit off'); kit_off,kit_held=false,false
     kit_paused=true; assert(pt.o.paused()==true); kit_paused=false
     assert(pt.o.asked~=nil and pt.o.asked==M.pause_asked,'The tab the last RB or LB asked for: the native read')
     assert(type(pt.o.shop)=='table' and pt.o.shop.shown()==false and type(pt.o.asked)=='function',

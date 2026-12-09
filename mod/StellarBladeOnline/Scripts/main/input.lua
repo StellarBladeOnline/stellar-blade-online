@@ -188,7 +188,7 @@ function M.pad_event(what)
             or (M.approval.is_open() or M.lobby.is_open() or M.code_box.is_open() or M.box.is_open() or M.menu.is_open()
                 or M.saves_ui.is_open() or M.open_screen()~=nil) and 'one of our screens is open'
             -- D-pad Left held in one of the game's own menus (a slider, the inventory) is the game's: logged only.
-            or M.kit~=nil and (M.kit.paused(true) or M.kit.menu_held())
+            or M.kit~=nil and (M.kit.paused(true) or M.kit.menu_held(true))
                 and 'the game is paused or shows one of its screens'
         if why then log('pad: wheel ignored: '..why); return end
         log('pad: wheel')
@@ -199,7 +199,7 @@ function M.pad_event(what)
         local why=not M.hud_shown and 'our HUD is not shown'
             or (M.approval.is_open() or M.lobby.is_open() or M.code_box.is_open() or M.box.is_open() or M.menu.is_open()
                 or M.saves_ui.is_open() or M.open_screen()~=nil) and 'one of our screens is open'
-            or M.kit~=nil and (M.kit.paused(true) or M.kit.menu_held())
+            or M.kit~=nil and (M.kit.paused(true) or M.kit.menu_held(true))
                 and 'the game is paused or shows one of its screens'
             or not M.functions and 'the function wheel is not built'
         if why then log('pad: function wheel ignored: '..why); return end
@@ -211,7 +211,7 @@ function M.pad_event(what)
         local why=not M.hud_shown and 'our HUD is not shown'
             or (M.approval.is_open() or M.lobby.is_open() or M.code_box.is_open() or M.box.is_open() or M.menu.is_open()
                 or M.saves_ui.is_open() or M.open_screen()~=nil) and 'one of our screens is open'
-            or M.kit~=nil and (M.kit.paused(true) or M.kit.menu_held())
+            or M.kit~=nil and (M.kit.paused(true) or M.kit.menu_held(true))
                 and 'the game is paused or shows one of its screens'
             or M.chat_guard~=nil and M.chat_guard()
         if why then log('pad: chat ignored: '..why); return end
@@ -343,7 +343,7 @@ M.pause_tab=require('ui.kit.pause_tab').new({log=pt_log,page=page,shop=shop_page
     enabled=function() return M.settings~=nil and M.settings.pause_tab==true end,
     word=function() return M.words().pause_tab.tab end,shop_word=function() return M.words().hub.tabs.shop end,
     -- A game menu held while the world runs (no_pause, kit.menu_held) is the pause menu too.
-    paused=function() return M.kit~=nil and (M.kit.paused(true) or M.kit.menu_held()) end,
+    paused=function() return M.kit~=nil and (M.kit.paused(true) or M.kit.menu_held(true)) end,
     open=open_menu,
     -- The give-up notice: a shop step's own words, the SBO menu's for the others.
     notice=function(what)
