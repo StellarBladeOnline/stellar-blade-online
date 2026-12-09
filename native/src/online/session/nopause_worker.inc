@@ -10,10 +10,10 @@ namespace sbo::pose {
 namespace {
 std::atomic<bool> nopause_asked{true}; // Lua's no_pause on or off (on until Lua says off).
 bool nopause_patched_logged = false, nopause_refused_logged = false, nopause_faulted_logged = false,
-     nopause_foreign_logged = false;
+     nopause_foreign_logged = false, nopause_waiting_logged = false;
 } // namespace
 
-// sbo off: the game thread takes the patch out at its next frame.
+// sbo off: the game thread takes the patch out at its next frame, or once no swallowed menu is held.
 void nopause_block() { nopause_want = false; }
 
 // Each worker pass (steam.cpp, beside options_pass): the want from linked (a peer past the handshake), the setting and
@@ -26,6 +26,12 @@ std::string nopause_pass(bool linked) {
           : "nopause: restored 0x1422b07b0, SB's menus pause the world again (" +
                 std::to_string(nopause_swallowed.load()) + " pauses skipped, " +
                 std::to_string(nopause_foreign.load()) + " calls off the game thread passed this run)");
+  }
+  // The want gone while a swallowed menu is held: the patch stays until it closes (nopause.h's patch()).
+  if (const bool waiting = nopause_patched && !nopause_want && nopause_held; waiting != nopause_waiting_logged) {
+    nopause_waiting_logged = waiting;
+    if (waiting)
+      say("nopause: off asked while an SB menu is up; the patch stays until that menu closes or the map changes");
   }
   if (nopause_refused && !nopause_refused_logged) {
     nopause_refused_logged = true;

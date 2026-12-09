@@ -92,18 +92,28 @@ int main() {
     assert(!ours(kPrologue, 0x7ff612345678ull));
   }
 
-  // The patch decision: in while wanted before sbo off, a fault or a refusal; out once one of them holds.
-  for (int bits = 0; bits < 32; ++bits) {
-    const bool want = bits & 1, blocked = bits & 2, faulted = bits & 4, refused = bits & 8, patched = bits & 16;
+  // The patch decision: in while wanted before sbo off, a fault or a refusal; out once one of them holds and no
+  // swallowed menu is held. A held menu keeps it in past the want and sbo off, never past a fault or a refusal.
+  for (int bits = 0; bits < 64; ++bits) {
+    const bool want = bits & 1, blocked = bits & 2, faulted = bits & 4, refused = bits & 8, patched = bits & 16,
+               held = bits & 32;
     const bool on = want && !blocked && !faulted && !refused;
-    const Patch p = patch(want, blocked, faulted, refused, patched);
-    assert(p == (on == patched ? Patch::keep : on ? Patch::write : Patch::restore));
+    const Patch p = patch(want, blocked, faulted, refused, patched, held);
+    if (patched && !on && held && !faulted && !refused)
+      assert(p == Patch::keep);
+    else
+      assert(p == (on == patched ? Patch::keep : on ? Patch::write : Patch::restore));
   }
-  assert(patch(true, false, false, false, false) == Patch::write);
-  assert(patch(true, true, false, false, true) == Patch::restore);
-  assert(patch(true, false, true, false, true) == Patch::restore);
-  assert(patch(false, false, false, false, true) == Patch::restore);
-  assert(patch(true, false, false, true, false) == Patch::keep);
+  assert(patch(true, false, false, false, false, false) == Patch::write);
+  assert(patch(true, true, false, false, true, false) == Patch::restore);
+  assert(patch(true, false, true, false, true, false) == Patch::restore);
+  assert(patch(false, false, false, false, true, false) == Patch::restore);
+  assert(patch(true, false, false, true, false, false) == Patch::keep);
+  // The menu still open when the link ends, the setting goes off or at sbo off: the patch stays; a fault: out.
+  assert(patch(false, false, false, false, true, true) == Patch::keep);
+  assert(patch(true, true, false, false, true, true) == Patch::keep);
+  assert(patch(false, false, true, false, true, true) == Patch::restore);
+  assert(patch(false, false, false, true, true, true) == Patch::restore);
 
   // The pinned bytes and the jump back: FUN_1422b07b0's 15 prologue bytes, resumed at 0x1422b07bf.
   const uint8_t pinned[15] = {0x40, 0x56, 0x57, 0x41, 0x54, 0x41, 0x57, 0x48, 0x83, 0xec, 0x48, 0x45, 0x0f, 0xb6, 0xf8};

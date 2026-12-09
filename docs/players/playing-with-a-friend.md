@@ -80,7 +80,8 @@ Enemies, time and your friend's ghost go on meanwhile. SBO's own pauses stay: th
 [cutscene wait](#cutscene-wait). The game's photo mode, its loading waits, its full-screen videos and the pause
 popups of a Boss Challenge and of a NIKKE stage still pause.
 Solo play pauses as before. The native part patches the game's pause function only while you are linked. It puts
-the function back when the session ends, at `no_pause=off` and at `sbo off`. When the game's code is not the one of
+the function back when the session ends, at `no_pause=off` and at `sbo off`, once no game menu it kept from pausing
+is still open. When the game's code is not the one of
 build 26123051, it refuses and logs `nopause refused`. Not tested in game yet.
 
 ## More than 2 players
