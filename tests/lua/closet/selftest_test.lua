@@ -90,7 +90,8 @@ local function world(o)
     function presets.delete() s.preset = nil end
     local t = Selftest.new({dress = dress, options = options, colour = colour, shape = shape, presets = presets,
         head = {worn = function() return {} end}, log = function(m) s.logs[#s.logs + 1] = m end,
-        world = function() return true end, paused = function() return false end, clock = function() return s.now end})
+        world = function() return true end, paused = function() return false end, clock = function() return s.now end,
+        store = o.store})
     return t, s
 end
 local function drive(t, s)
@@ -109,6 +110,21 @@ local function count(s, kind, check)
 end
 
 return run('selftest', {
+    -- Game check of 9 Dec 2026: with SB's own suit on and no closet look, dress.choices() is nil and reload raised
+    -- in Dress.words (UE4SS's ipairs on nil: 'attempt to index a nil value'). It writes an empty look instead.
+    reload_with_no_closet_look_writes_and_checks = function()
+        local file
+        local store = {save = function(t) file = t; return true end, load = function() return file end,
+            clear = function() file = nil end}
+        local t, s = world({store = store})
+        s.choices = nil
+        local done, line = t.run('reload')
+        ok(done, line)
+        eq(file, '		')
+        local checked, said = t.run('check')
+        -- With no closet look there are no parts to read: no mesh check, so no fail.
+        ok(checked and said:find('reload 3 pass, 0 fail', 1, true), said)
+    end,
     lists_hold_eves_outfits_only = function()
         local adam = suit('Adam', '/Game/D.D'); adam.CharacterID = 'ADAM'
         local suits = Selftest.lists({a = suit('A', '/Game/A.A'), d = adam, h = {Slot = 'Hair', Outfit = 'H'}})
