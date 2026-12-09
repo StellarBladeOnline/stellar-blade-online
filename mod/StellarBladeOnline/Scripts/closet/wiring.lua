@@ -113,6 +113,7 @@ M.closet=require('closet.dress').new({
 -- the mesh is one its look undoes (M.closet.wanted), then puts the look back through ExecuteInGameThread: after the
 -- outside's own calls, not the 490 ms to the closet's next pass. Our own sets are the look's mesh: not wanted.
 pcall(RegisterHook,'/Script/Engine.SkinnedMeshComponent:SetSkeletalMesh',function(ctx,mesh)
+    if M.off_modules['closet'] then return end
     if not M.hud_shown then return end
     local U=require('core.unreal')
     local ok,path=pcall(function()
