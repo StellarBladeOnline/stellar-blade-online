@@ -941,31 +941,13 @@ s,notes=Link.parse_settings('scaling_sp=OFF\nscaling_online=off')
 assert(#notes==0 and s.scaling_sp==false and s.scaling_online==false)
 s,notes=Link.parse_settings('scaling_online=yes')
 assert(#notes==1 and s.scaling_online==true,notes[1])
--- migrate_scaling: a file 0.12 wrote (the scaling comment without "both on by default", scaling_online=off and
--- enemy_damage_scale=1.0) gets the new comment, on and 1.10, once; values picked by hand stay; CRLF stays; any other
--- file is left alone; through settings() it is written back with one log line.
+-- no_scaling_migration: a file a test build wrote with the scaling comment of 2026-12-05, scaling_online=off and
+-- enemy_damage_scale=1.0 is read as it is through settings(): no release wrote those lines, so a player's off and 1.0
+-- stay, with no log line and no rewrite.
 do
-    local NEW_NOTE="# Enemy scaling by the player count, the host's for both games: on or off, both on by default. "
-        .."scaling_sp in a\n# Survival Protocol run, scaling_online in the rest of play. Off, the enemies stay as one "
-        .."player meets them."
     local OLD_NOTE="# Enemy scaling by the player count, the host's for both games: on or off. scaling_sp in a "
         .."Survival Protocol run,\n# scaling_online in the rest of play. Off, the enemies stay as one player meets them."
-    local function swap(text,from,to)
-        local at,stop=text:find(from,1,true)
-        assert(at,from)
-        return text:sub(1,at-1)..to..text:sub(stop+1)
-    end
-    local old=swap(swap(swap(Link.DEFAULT,NEW_NOTE,OLD_NOTE),'\nscaling_online=on\n','\nscaling_online=off\n'),
-        '\nenemy_damage_scale=1.10\n','\nenemy_damage_scale=1.0\n')
-    assert(Link.migrate_scaling(old)==Link.DEFAULT,'The new comment and values')
-    assert(Link.migrate_scaling((old:gsub('\n','\r\n')))==Link.DEFAULT:gsub('\n','\r\n'),'CRLF kept')
-    assert(Link.migrate_scaling(Link.DEFAULT)==nil,'once')
-    assert(Link.migrate_scaling('scaling_online=off\nenemy_damage_scale=1.0\n')==nil,'no old comment: left alone')
-    local picked=swap(swap(old,'\nscaling_online=off\n','\nscaling_online=on\n'),'\nenemy_damage_scale=1.0\n',
-        '\nenemy_damage_scale=1.5\n')
-    local m=Link.migrate_scaling(picked)
-    assert(m:find('\nenemy_damage_scale=1.5\n',1,true) and m:find('\nscaling_online=on\n',1,true)
-        and m:find(NEW_NOTE,1,true),'a value picked by hand stays')
+    local old='enemy_damage_scale=1.0\nenemy_extra=0\n'..OLD_NOTE..'\nscaling_sp=on\nscaling_online=off\n'
     local fs2,files2={},{}
     fs2.read=function(p) return files2[p] end
     fs2.write=function(p,t) files2[p]=t return true end
@@ -973,10 +955,9 @@ do
     fs2.rename=function(a,b) if files2[b] then return nil,'exists' end files2[b]=files2[a] files2[a]=nil return true end
     files2['C:\\Mod2\\sbo-settings.txt']=old
     local s2,n2=require('core.link').new('C:\\Mod2',fs2).settings()
-    assert(s2.scaling_online==true and s2.enemy_damage_scale==1.1 and files2['C:\\Mod2\\sbo-settings.txt']==Link.DEFAULT)
-    assert(#n2==1 and n2[1]:find('enemy scaling by the player count is on in all play now',1,true),n2[1])
-    s2,n2=require('core.link').new('C:\\Mod2',fs2).settings()
-    assert(#n2==0,'Once only')
+    assert(s2.scaling_online==false and s2.enemy_damage_scale==1.0,'Read as written')
+    for _,note in ipairs(n2) do assert(not note:find('scaling',1,true),note) end
+    assert(files2['C:\\Mod2\\sbo-settings.txt']:find(old,1,true)==1,'Not rewritten')
 end
 -- spawn_filter (the guest's own, experimental, no menu row): on or off in any case, on by default and in a file
 -- written before it; a new file names it right after the scaling lines, with its comment (one pointer in the game's

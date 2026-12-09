@@ -416,10 +416,6 @@ The fixed defaults are the defaults of the table above: `enemy_damage_scale` is 
 count runs in all play (`scaling_sp=on`, `scaling_online=on`). The SBO server still answers `1.0` and `off` until it
 gets the same defaults, so in Online enemies scale in Survival Protocol runs only for now.
 
-A `sbo-settings.txt` from 0.12 or before (its scaling comment does not say "both on by default") is changed once at
-load: `scaling_online=off` becomes `on` and `enemy_damage_scale=1.0` becomes `1.10`, with one log line. Another value
-you picked stays.
-
 Each change of the source logs one line with every value, for example
 `[SBO] rules: Online: the SBO server, version 3: shared_enemies=on;fight_chars=auto;...` or
 `[SBO] rules: sbo-settings.txt (solo and Coop): shared_enemies=on;...`.
