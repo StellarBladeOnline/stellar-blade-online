@@ -335,8 +335,8 @@ function Run.new(o)
         -- shortcut: host and guest each wait for their own confirm or Run.HOLD. A host who confirms at once can leave a
         -- guest alone in the arena for up to 30 s. Upgrade: the guest confirms when the host's head reports back.
         if t.won and not t.won.ok and held<Run.HOLD then return end
-        -- No win screen showed (no summary, a cutscene or no world past its give-up, a refusal until Run.HOLD): the
-        -- tiers the run opened go on screen as a notice. A won run that opened none says it was won. A summary that
+        -- No win screen showed (no summary, a cutscene or no world past its give-up, a refusal until Run.HOLD): each
+        -- tier the run opened goes on screen as its own notice (won_opened names one tier). A won run that opened none says it was won. A summary that
         -- raised leaves t.won nil: ended=clear still says won.
         if not (t.won and t.won.shown) and o.tell then
             local got,names=pcall(o.economy.opened,t.tiers)
@@ -345,9 +345,8 @@ function Run.new(o)
                 names={}
             end
             if #names>0 then
-                local list=table.concat(names,', ')
-                o.log('run '..t.run..': no win screen showed: notice of the opened tiers '..list)
-                o.tell(function(w) return w.spmenu.won_opened:format(list) end)
+                o.log('run '..t.run..': no win screen showed: notice of the opened tiers '..table.concat(names,', '))
+                for _,name in ipairs(names) do o.tell(function(w) return w.spmenu.won_opened:format(name) end) end
             elseif t.won or t.ended=='clear' then
                 o.log('run '..t.run..': no win screen showed: notice of the won run')
                 o.tell(function(w) return w.spmenu.won_done end)
