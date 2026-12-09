@@ -91,7 +91,7 @@ guest_kills=at_once
 # together: you hit it, it targeted you, or you stood within 30 m when it died. fought: you hit it or it targeted you.
 enemy_hp_scale=1.35
 enemy_balance_scale=1.15
-enemy_damage_scale=1.0
+enemy_damage_scale=1.10
 kill_credit=together
 # Same place, experimental, the host's for both games: on or off. As guest, yours decides nothing at a start; the
 # SBO menu's row can still stop it on your screen, and start it again, while shared enemies wait or run. On, each
@@ -108,10 +108,10 @@ same_spawns=on
 # 2 to 4 m from its enemy and goes once both players are more than 120 m from it, or when shared enemies stop. Bosses,
 # Alpha Naytibas, Elites, quest and event enemies, and the enemies a save records get none.
 enemy_extra=0
-# Enemy scaling by the player count, the host's for both games: on or off. scaling_sp in a Survival Protocol run,
-# scaling_online in the rest of play. Off, the enemies stay as one player meets them.
+# Enemy scaling by the player count, the host's for both games: on or off, both on by default. scaling_sp in a
+# Survival Protocol run, scaling_online in the rest of play. Off, the enemies stay as one player meets them.
 scaling_sp=on
-scaling_online=off
+scaling_online=on
 # Spawn filter, experimental, yours, used when you are the guest and the host has same_spawns=on: on or off, on by
 # default, not tested in game yet. On, the mod changes one pointer in the game's memory on your PC. An enemy your
 # game removed because the host's game no longer has it, or a shared enemy you fought that died in both games, then
@@ -287,7 +287,7 @@ photohunt=on
 | `guest_kills` | `at_once` or `confirmed`: as the guest, whether an enemy your hit kills dies at once on your screen or waits for the host's game (see [shared enemies](../fight/enemies.md#shared-enemies-experimental)); the host's value counts for both games | `at_once` |
 | `enemy_hp_scale` | `1.0` to `4.0`: the host's multiplier for a shared enemy's maximum HP, used in both games | `1.35` |
 | `enemy_balance_scale` | `1.0` to `4.0`: the host's multiplier for a shared enemy's balance gauge, used in both games | `1.15` |
-| `enemy_damage_scale` | `1.0` to `2.0`: the host's multiplier for the damage a shared enemy deals with two players. At `n` players it is `1 + (value - 1) x (n - 1)`, see [enemy scaling](../fight/scaling.md) | `1.0` |
+| `enemy_damage_scale` | `1.0` to `2.0`: the host's multiplier for the damage a shared enemy deals with two players. At `n` players it is `1 + (value - 1) x (n - 1)`, see [enemy scaling](../fight/scaling.md) | `1.10` |
 | `kill_credit` | `together` or `fought`: when a shared enemy dies in your game, with its rewards and achievements: you hit it, it targeted you, or (`together` only) you stood within 30 m when it died (see [shared enemies](../fight/enemies.md#shared-enemies-experimental)); the host's value counts for both games | `together` |
 | `same_place` | `on` or `off`: [same place](../fight/enemies.md#same-place-experimental), experimental; the host's value counts for both games | `on` |
 | `hit_reactions` | `on` or `off`: [shared flinches](../fight/enemies.md#flinches-and-stagger-resistance), experimental; the host's value counts for every game | `on` |
@@ -296,7 +296,7 @@ photohunt=on
 | `same_spawns` | `on` or `off`: [same spawns](../fight/enemies.md#same-spawns-experimental), experimental; the host's value counts for both games | `on` |
 | `enemy_extra` | `0` to `3`: [extra enemies](../fight/enemies.md#extra-enemies-experimental) for each common enemy, experimental, with same spawns only; the host's value counts for both games | `0` |
 | `scaling_sp` | `on` or `off`: [enemy scaling](../fight/scaling.md) by the player count in a Survival Protocol run; the host's value counts for both games; no menu row | `on` |
-| `scaling_online` | `on` or `off`: enemy scaling by the player count out of a Survival Protocol run, with the two-player scales of shared enemies (`enemy_hp_scale`, `enemy_balance_scale`, `boss_hp_scale`). Off, every enemy keeps its own HP, balance and damage. The host's value counts for both games; no menu row | `off` |
+| `scaling_online` | `on` or `off`: enemy scaling by the player count out of a Survival Protocol run, with the two-player scales of shared enemies (`enemy_hp_scale`, `enemy_balance_scale`, `boss_hp_scale`). Off, every enemy keeps its own HP, balance and damage. The host's value counts for both games; no menu row | `on` |
 | `spawn_filter` | `on` or `off`: the [spawn filter](../fight/enemies.md#spawn-filter-experimental), experimental; your own, used when you are the guest; no menu row | `on` |
 | `bosses` | `on` or `off`: [shared bosses](../fight/enemies.md#shared-bosses-experimental), experimental; the host's value counts for both games | `on` |
 | `boss_hp_scale` | `1.0` to `4.0`: the host's multiplier for a shared boss's maximum HP, used in both games | `2.0` |
@@ -412,9 +412,13 @@ The play rules are the settings that change play for every player: `shared_enemi
   Until it answers the fixed defaults hold. A value the mod refuses keeps its fixed default, with a line. Your
   `sbo-settings.txt` lines and any host's line count for nothing there.
 
-The fixed defaults are the defaults of the table above, the same as the SBO server's: `enemy_damage_scale` is `1.0`,
-so enemies deal the game's own damage. Enemy scaling by the player count runs in Survival Protocol runs only by default
-(`scaling_sp=on`, `scaling_online=off`).
+The fixed defaults are the defaults of the table above: `enemy_damage_scale` is `1.10` and enemy scaling by the player
+count runs in all play (`scaling_sp=on`, `scaling_online=on`). The SBO server still answers `1.0` and `off` until it
+gets the same defaults, so in Online enemies scale in Survival Protocol runs only for now.
+
+A `sbo-settings.txt` from 0.12 or before (its scaling comment does not say "both on by default") is changed once at
+load: `scaling_online=off` becomes `on` and `enemy_damage_scale=1.0` becomes `1.10`, with one log line. Another value
+you picked stays.
 
 Each change of the source logs one line with every value, for example
 `[SBO] rules: Online: the SBO server, version 3: shared_enemies=on;fight_chars=auto;...` or
