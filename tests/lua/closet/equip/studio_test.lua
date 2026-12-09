@@ -114,7 +114,10 @@ local function fake_head(w)
             for _, c in ipairs(h.list) do
                 local eyes = c.slot == 'Eyes'
                 if eyes and h.no_eyes then goto next end -- Not worn: another face than her own.
-                out[#out + 1] = {c = target(c), fit = c.fit, mesh = eyes and h.at[c.fit] or MESH[c.fit],
+                -- h.wrap: a new wrapper at each read, as UE4SS gives (told only by its address).
+                local t = target(c)
+                if h.wrap and t then t = setmetatable({}, {__index = t}) end
+                out[#out + 1] = {c = t, fit = c.fit, mesh = eyes and h.at[c.fit] or MESH[c.fit],
                     slots = eyes and {[1] = 'Eyes'} or {}, head = true}
                 ::next::
             end
@@ -416,6 +419,19 @@ run('studio_test', {
         local f = w.s1.Mesh_Face_Jali
         eq(path(f), CNS_FACE, "world EVE's face") eq(f:GetMaterial(0).path, '/Game/World.Tinted', 'its tint')
         eq(f:GetMaterial(1), paint, 'the eye slot keeps the paint') eq(w.head.wears, wears, 'not worn again')
+    end),
+    -- Review of 766834ad: UE4SS gives a new wrapper at each read; the mirrored face is told by its address, so an
+    -- eyes look is never worn again each tick.
+    an_eyes_look_face_told_by_its_address = done(function()
+        local w = cns_world()
+        w.head.wrap = true
+        w.studio.mirror(true, nil)
+        ok(w.studio.show({{fit = 'y.eyes', slots = {'Eyes'}}}))
+        ticks(w, 6)
+        w.head.at['y.eyes'] = '/Game/Own/Face.Face' -- Worn on her own face; the mirror shows world EVE's.
+        local wears = w.head.wears
+        ticks(w, 12)
+        eq(w.head.wears, wears, 'not worn again')
     end),
     -- The eyes not worn on the studio (its face not her own): no eye slot to keep, the face mirrored whole.
     an_eyes_look_not_worn_mirrors_the_whole_face = done(function()

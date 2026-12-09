@@ -317,7 +317,8 @@ function Studio.new(o)
         for _,p in ipairs(head.parts()) do
             local c=p.mesh and U.valid(p.c)
             -- The mirror's face under an eyes look (colour only): world EVE's mesh, not a re-dress by SB.
-            if c and c~=face and mesh_of(c)~=p.mesh then return true end
+            -- UE4SS gives a new wrapper at each read: the face told by its address (review of 766834ad).
+            if c and not (face and U.address(c)==U.address(face)) and mesh_of(c)~=p.mesh then return true end
         end
         return false
     end

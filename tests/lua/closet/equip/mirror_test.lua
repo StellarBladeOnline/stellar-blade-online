@@ -142,6 +142,19 @@ run('mirror_test', {
         w.m.give_back(w.a, {Mesh_Face_Jali = {[1] = true}})
         eq(w.m.holds('Mesh_Face_Jali'), true, 'still held') eq(f.SkeletalMesh, w.cns.face)
     end,
+    -- Review of 766834ad: the eyes look's paint on its kept slots is never saved as the studio's own, so after the
+    -- look came off the give-back never puts its colour back on the face.
+    a_kept_slots_paint_is_never_given_back = function()
+        local w = world()
+        local eyes = obj('eyes_paint')
+        local f = w.a.Mesh_Face_Jali
+        f.over[1] = eyes
+        w.m.tick(w.a, {Mesh_Face_Jali = {[1] = true}})
+        f.over[1] = nil -- The eyes look off: the head gave the slot back.
+        w.m.tick(w.a, {})
+        w.m.give_back(w.a)
+        ok(f:GetMaterial(1) ~= eyes, 'no eyes paint given back')
+    end,
     -- The studio's own paint is saved by path: one freed while the mirror held the part (garbage-collected, its pointer
     -- dead) gives the slot its mesh's own material, never the dead object; one still in memory goes back.
     a_freed_own_paint_is_never_given_back = function()
