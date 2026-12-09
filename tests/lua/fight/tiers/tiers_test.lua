@@ -423,7 +423,8 @@ do
     tick(h)
     local GROUP5=group_for(5)
     assert(asks(h)==GROUP5) -- the host's own group: the seed of his game launch, as solo
-    local LINE=('on %d;1 0.5 0.25 0 0 0;2 1 0.5 7 0 0;3 2 1 7 8 9;7 0.5 0.5 0 0 0;8 1 1 5 0 0'):format(Tiers.seed_of('5'))
+    local LINE=('on %d;1 0.5 0.25 0 0 0;2 1 0.5 7 0 0;3 2 1 7 8 9;7 0.5 0.5 0 0 0;8 1 1 5 0 0')
+        :format(Tiers.seed_of('5'))
     assert(#h.sent==1 and h.sent[1]==LINE,h.sent[1])
     tick(g)
     assert(asks(g)=='tiers off' and g.tiers.state().why:find('waiting',1,true),g.tiers.state().why)
