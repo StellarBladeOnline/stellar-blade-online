@@ -126,6 +126,9 @@ if M.link then
         M.guarded('paks',M.paks_notice)
         M.guarded('dlcs',M.dlcs_notice)
         M.guarded('cycle',M.cycle_notice)
+        -- The menu shield (online/session/shield.lua), after SP's relay: it reads its party export. After sbo off too,
+        -- which lifts it.
+        M.guarded('menu shield',M.menu_shield)
         M.guarded('auth',M.auth_notice)
         -- The SBO shared world: the map's hash, EVE's place while realm is on, its notices. Nothing after sbo off: the
         -- native part leaves the session then.
