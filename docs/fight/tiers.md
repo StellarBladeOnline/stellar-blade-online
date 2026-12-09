@@ -58,8 +58,8 @@ The HP and attack come from SP's world lines (`online/modes/sp/legacy/spmenu.lua
 SP's boss lines go on by the same steps: +25 % HP and +10 % attack a tier, so boss tiers 4 to 6 are +100/125/150 % HP
 and +40/50/60 % attack. A boss gets both raises. Its HP grows by the MaxHP gained, so it starts the fight at full HP.
 
-Every roll is drawn from the seed Lua sends (`tiers seed <n>`), the spawn row id and the spawn index, and from
-nothing a game counts by itself. Solo the seed comes from the native part's run (the time the game started), so the
+Every roll is drawn from the seed Lua sends (`tiers seed <n>`), the spawn row id and the spawn index only. Nothing a
+game counts by itself goes in. Solo the seed comes from the native part's run (the time the game started), so the
 rolls change at each game launch. The host keeps that seed in a Coop session and sends it to every guest, so every game
 gives a spawn the same tier, also for the enemies his game rolled before the session, after a late join, a reload or a
 respawn on one game only. A spawn keeps its tier for as long as the seed stays.
@@ -85,8 +85,9 @@ at 1.8 times the colour and its `EmissiveColor` set to the colour. Any other cla
 
 - Held (map load, net mode, zone, theater, photo mode) and a status read with no tiers line: no engine call. Painted
   enemies keep their colour.
-- Off, `sbo tiers off`, a Coop session, a race, Night Operation, an SP trip, a fault and sbo off: the saved
-  materials go back at once. The stat raise stays on those actors until they leave the map. The colour does not.
+- Off, `sbo tiers off`, the host's off in a Coop session, a race, Night Operation, an SP trip, a fault and sbo off:
+  the saved materials go back at once. The stat raise stays on those actors until they leave the map. The colour does
+  not.
 - A raised enemy that dies or despawns gets its saved materials back 8 s after it leaves the list. SB pools bodies,
   so a body that comes back plain must not look raised. An actor that no longer exists is forgotten with no call.
 - A slot 0 that is no longer the painted instance (SB set its own material) is painted again. A mesh at another
@@ -125,10 +126,11 @@ setting over, says why the tiers are off or held, or pays now.
 ## Tests
 
 `tests/lua/fight/tiers/`: `pay_test` (the journal, first kills, the cap, the batches), `tiers_test` (on and off, the
-lines one a pass with no `tiers off` before a group, the seed of each game launch, the host's line in a Coop session
-and a guest's game running it, the kill intake, the `tc=` list handed to paint), `paint_test` (the colour per tier, 4 paints a
-pass, held, off, the 8 s restore, the slot-0 repaint, a mesh made again), `commands_test`, `ui/page_test`, `wiring_test` and `off_test`.
-`tests/native/fight/tiers/tiers_test.cpp` checks the native rules: the 25 % roll and the six tiers' odds, the same
-tier on every game for one seed whatever each game rolled before, a new seed, the staged group, a missing tier line,
-a boss's HP and attack raise, the raise that multiplies with the player count, the 50 m kill while the pair is linked and none solo. `tests/native/fight/tiers/beat_test.cpp` checks the
-job's arm, its beat, the stale and doubled runs and its latch.
+lines one a pass with no `tiers off` before a group, the seed of each game launch, `near` while the pair is linked,
+the host's line in a Coop session and a guest's game running it, the kill intake, the `tc=` list handed to paint),
+`paint_test` (the colour per tier, 4 paints a pass, held, off, the 8 s restore, the slot-0 repaint, a mesh made
+again), `commands_test`, `ui/page_test`, `wiring_test` and `off_test`. `tests/native/fight/tiers/tiers_test.cpp`
+checks the native rules: the 25 % roll and the six tiers' odds, the same tier on every game for one seed whatever
+each game rolled before, a new seed, the staged group, a missing tier line, a boss's HP and attack raise, the raise
+that multiplies with the player count, the 50 m kill while the pair is linked and none solo.
+`tests/native/fight/tiers/beat_test.cpp` checks the job's arm, its beat, the stale and doubled runs and its latch.

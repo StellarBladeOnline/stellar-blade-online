@@ -412,7 +412,7 @@ assert(fresh.files[FILE]:find('\ntook=6|1\n',1,true) and not fresh.files[FILE]:f
 
 -- A Coop session: the host decides. His line carries on or off, his seed (his solo seed, so the tiers his game rolled
 -- before the session hold on every game) and his lines. A guest runs his group in place of her save's setting and her
--- SP lines, and waits off until his line came.
+-- SP lines. It waits off until his line came.
 do
     local HOST='76561198000000001'
     local h=world()
