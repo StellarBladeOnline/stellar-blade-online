@@ -25,7 +25,8 @@
 --     SetMaterial(int32, Material): native entry 0x14662b380.
 -- The parameter names and the classes with a body tint are SP's, from the game's material data.
 local Paint={
-    COLOURS={{0.10,1.00,0.15},{0.10,0.35,1.00},{1.00,0.05,0.05}}, -- tiers 1-3 (SP's green, blue, red); bosses alike
+    -- tiers 1-6 (SP's green, blue, red, purple, gold, omega orange); bosses alike
+    COLOURS={{0.10,1.00,0.15},{0.10,0.35,1.00},{1.00,0.05,0.05},{0.70,0.05,1.00},{1.00,0.70,0.05},{1.00,0.38,0.00}},
     PER_PASS=4,       -- paints a pass; also slot-0 checks a pass
     SCAN=1,           -- seconds between two actor scans
     RESTORE_AFTER=8,  -- seconds after an actor left the list

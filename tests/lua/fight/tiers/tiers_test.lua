@@ -48,6 +48,7 @@ local function world(status)
         world=s.world,
         runs={function() return s.run end},
         mode=function() return s.mode end,
+        seed=function() return s.host end,
         off=function() return s.off end,
         files={
             read=function(p)
@@ -71,12 +72,12 @@ local function world(status)
     })
     return s
 end
--- The lines go one a pass: a tick here is 8 passes, enough for a whole group.
-local function tick(s) for _=1,8 do s.tiers.tick() end end
+-- The lines go one a pass: a tick here is 16 passes, enough for a whole group (at most 15 lines).
+local function tick(s) for _=1,16 do s.tiers.tick() end end
 local FILE='F\\sbo-tiers-42-2.txt'
 local function asks(s) local a=s.asks s.asks={} return table.concat(a,'\n') end
-local GROUP=table.concat({'tiers off','tiers set 1 0.5 0.25 0 0 0','tiers set 2 1 0.5 7 0 0','tiers set 3 2 1 7 8 9',
-    'tiers set 4 0.5 0.5 0 0 0','tiers set 5 1 1 5 0 0','tiers on'},'\n')
+local GROUP=table.concat({'tiers off','tiers seed 0','tiers set 1 0.5 0.25 0 0 0','tiers set 2 1 0.5 7 0 0',
+    'tiers set 3 2 1 7 8 9','tiers set 7 0.5 0.5 0 0 0','tiers set 8 1 1 5 0 0','tiers on'},'\n')
 
 -- without SP: tiers off once, no journal file written
 local s=world()
@@ -110,17 +111,17 @@ assert(asks(s)=='')
 s.open=3
 tick(s)
 assert(asks(s)=='')
--- the lines change (only tier 1 open): the group again without boss line 5
+-- the lines change (only tier 1 open): the group again without boss line 8
 s.open=1
 tick(s)
 local a=asks(s)
-assert(a:find('tiers set 4 0.5',1,true) and not a:find('tiers set 5',1,true) and a:match('^tiers off\n.*tiers on$'))
+assert(a:find('tiers set 7 0.5',1,true) and not a:find('tiers set 8',1,true) and a:match('^tiers off\n.*tiers on$'))
 
 -- no open tier: no boss line
 s.open=0
 tick(s)
 a=asks(s)
-assert(a:find('tiers set 3',1,true) and not a:find('tiers set 4',1,true))
+assert(a:find('tiers set 3',1,true) and not a:find('tiers set 7',1,true))
 s.open=2
 tick(s)
 assert(asks(s)==GROUP)
@@ -142,8 +143,16 @@ local function off_by(set,unset,why)
 end
 off_by(function() s.installed=false end,function() s.installed=nil end,'Survival Protocol is not installed')
 off_by(function() s.lines=false end,function() s.lines=nil end,'no world lines')
-off_by(function() s.mode='host' end,function() s.mode='none' end,'a Coop session is on')
-off_by(function() s.mode=nil end,function() s.mode='none' end,'a Coop session is on')
+-- a Coop session keeps them on (Schizo, 2026-12-09): the group again with the host's seed, the same on both games
+s.mode,s.host='guest','76561198000000001'
+tick(s)
+local seed=Tiers.seed_of('76561198000000001')
+assert(seed>0 and seed<=0xffffffff and seed~=Tiers.seed_of('76561198000000002'))
+assert(Tiers.seed_of(nil)==0 and Tiers.seed_of('')==0)
+assert(asks(s)==GROUP:gsub('tiers seed 0','tiers seed '..seed) and s.tiers.state().want=='on')
+s.mode,s.host='none',nil
+tick(s)
+assert(asks(s)==GROUP)
 off_by(function() s.busy='trip' end,function() s.busy=nil end,'trip')
 off_by(function() s.run='a run' end,function() s.run=nil end,'a run')
 off_by(function() assert(s.tiers.set(false)) end,function() assert(s.tiers.set(true)) end,'off on this save')
@@ -236,9 +245,9 @@ s=keep_s
 local function line(run,tk) return SLOT..'tiers=on why=none run='..run..' seen=9 raised=3 kept=1 full=0 tk='..tk..'\n' end
 s.status=line(6,'1.2.0.11.0;2.1.1.12.0')
 tick(s)
-assert(s.files[FILE]:find('kill=1|2|0|11.0|2|-',1,true) and s.files[FILE]:find('kill=2|1|1|12.0|10|-',1,true))
+assert(s.files[FILE]:find('kill=1|2|0|11.0|1|-',1,true) and s.files[FILE]:find('kill=2|1|1|12.0|10|-',1,true))
 assert(s.tiers.line():find('kills 2,',1,true),s.tiers.line())
-assert(s.tiers.state().open==12,s.tiers.state().open)
+assert(s.tiers.state().open==11,s.tiers.state().open)
 tick(s)
 local again=world(line(6,'1.2.0.11.0;2.1.1.12.0;3.3.0.13.0'))
 again.files=s.files
@@ -260,7 +269,7 @@ assert(again.files[FILE]:find('kill=2|1|0|15.0|1|-',1,true))
 again.off=false
 again.status=line(7,'2.1.0.15.0;x.1.0.16.0;3.9.0.17.0;4.2.0.18.0')
 tick(again)
-assert(again.files[FILE]:find('kill=4|2|0|18.0|2|-',1,true) and not again.files[FILE]:find('17.0',1,true))
+assert(again.files[FILE]:find('kill=4|2|0|18.0|1|-',1,true) and not again.files[FILE]:find('17.0',1,true))
 
 -- the batch: every 30 s, not during sbo off, one notice with the highest tier's SP name
 s=world()
@@ -275,8 +284,8 @@ tick(s)
 assert(next(s.paid)==nil)
 s.off=false
 tick(s)
-assert(s.paid['wt-1']==5 and s.total==5)
-assert(s.told[1]=='+5 seeds, 5 in all (T three)',s.told[1])
+assert(s.paid['wt-1']==3 and s.total==3)
+assert(s.told[1]=='+3 seeds, 3 in all (T three)',s.told[1])
 assert(not s.files[FILE]:find('\nkill='))
 s.status=line(6,'1.2.0.11.0;2.3.0.12.0;3.1.1.13.0')
 tick(s)
@@ -285,7 +294,7 @@ tick(s)
 assert(next(s.paid,'wt-1')==nil) -- 10 s: not yet
 -- pay() pays now
 local paid=s.tiers.pay()
-assert(paid==10 and s.paid['wt-2']==10 and s.told[2]=='+10 seeds, 15 in all (B one)',s.told[2])
+assert(paid==10 and s.paid['wt-2']==10 and s.told[2]=='+10 seeds, 13 in all (B one)',s.told[2])
 -- a busy sp_world: nothing paid, the events stay
 s.status=line(6,'4.1.0.14.0')
 tick(s)
@@ -353,13 +362,13 @@ local okr,e=pcall(s.tiers.tick)
 assert(not okr and tostring(e):find('not read',1,true),tostring(e))
 assert(s.files[FILE]==nil)
 
--- boss lines stop at SP's highest open tier of 1-3: tier 4 open, tier 3 closed gives boss lines 1 and 2
+-- boss lines go up to SP's highest open tier of 1-6: tier 4 open, tier 3 closed gives boss lines 1 to 4
 s=world()
 s.lines={tiers=LINES.tiers,bosses={LINES.bosses[1],LINES.bosses[2],LINES.bosses[2],LINES.bosses[2]}}
 s.tiers_list={{tier=1,open=true},{tier=2,open=true},{tier=3,open=false},{tier=4,open=true}}
 assert(s.tiers.set(true))
 tick(s)
-assert(asks(s)==GROUP,s.asks)
+assert(asks(s)==GROUP:gsub('tiers on$','tiers set 9 1 1 5 0 0\ntiers set 10 1 1 5 0 0\ntiers on'),s.asks)
 
 -- a small rate is sent in plain digits
 s=world()
@@ -376,7 +385,7 @@ s.status=line(6,'1.2.0.11.0;2.1.1.12.0')
 tick(s)
 s.t=s.t+31
 tick(s)
-assert(s.paid['wt-1']==12)
+assert(s.paid['wt-1']==11)
 local SLOT3='slot=coop index=3\nmod=x steamid=42\n'
 local FILE3='F\\sbo-tiers-42-3.txt'
 local function on3(tk) return SLOT3..line(6,tk):match('tiers=[^\n]*\n') end
@@ -395,11 +404,31 @@ local fresh=world(line(6,'1.2.0.11.0'))
 tick(fresh)
 assert(fresh.files[FILE]:find('\ntook=6|1\n',1,true) and not fresh.files[FILE]:find('\nkill='),fresh.files[FILE])
 
--- force: 1-3 and boss
+-- force: 1-6 and boss
 asks(s)
 assert(s.tiers.force('2') and asks(s)=='tiers force 2')
-assert(s.tiers.force('boss') and asks(s)=='tiers force 4')
-assert(not s.tiers.force('4') and not s.tiers.force('x') and asks(s)=='')
+assert(s.tiers.force('boss') and asks(s)=='tiers force 7')
+assert(s.tiers.force('6') and asks(s)=='tiers force 6')
+assert(not s.tiers.force('7') and not s.tiers.force('0') and not s.tiers.force('1.5') and not s.tiers.force('x')
+    and asks(s)=='')
+
+-- six tiers: SP's world lines 1-6 all go out; boss lines up to the highest open tier, up to 6 (lines 7-12)
+do
+    local s6=world()
+    local six={tiers={},bosses={}}
+    for t=1,6 do
+        six.tiers[t]={tier=t,hp=t,atk=0.5,effects={},name='T'..t}
+        six.bosses[t]={tier=t,hp=0.25*t,atk=0.1,effects={},name='B'..t}
+    end
+    s6.lines=six
+    s6.tiers_list={}
+    for t=1,6 do s6.tiers_list[t]={tier=t,open=t<=5,stage=1,name='S'..t} end
+    assert(s6.tiers.set(true))
+    tick(s6)
+    local g=asks(s6)
+    assert(g:find('tiers set 6 6 0.5 0 0 0',1,true) and g:find('tiers set 11 1.25 0.1 0 0 0',1,true)
+        and not g:find('tiers set 12',1,true),g)
+end
 
 -- tc=: the colour list goes to paint each tick with the native state; none without a line; sbo off stops paint
 s=world(SLOT..'tiers=on why=none run=6 seen=3 raised=2 kept=2 full=0 tk=- tw=- tc=1.0.1a2b3c;3.1.7ff6aa00\n')
