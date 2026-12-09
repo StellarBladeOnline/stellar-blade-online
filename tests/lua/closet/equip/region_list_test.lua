@@ -35,6 +35,7 @@ local function make(p, o)
         row_class = function() return F.CLASS end, controller = function() return PC end,
         icon = o.icon or function(row) spy.icons[#spy.icons + 1] = row.id; return "Texture2D'/G/" .. row.id .. "'" end,
         title = o.title, message = o.message, clock = o.clock or still, room = o.room,
+        typing = o.typing,
         log = function(m) spy.logs[#spy.logs + 1] = m end})
     return r, spy
 end
@@ -42,6 +43,18 @@ local function ours(p) return p.root.children[#p.root.children] end
 local HIDDEN_V = 2 -- ESlateVisibility Hidden.
 
 return run('region_list', {
+    -- Game check of 783c1d250: while the Nano Suit search types, the list takes no focus (its fill nor its keep).
+    no_focus_taken_while_the_search_types = function()
+        F.reset()
+        local p = F.page({})
+        local typing = true
+        local r = make(p, {typing = function() return typing end})
+        eq(r.open('custom', rows(), nil, p.lv), true)
+        local lv = p.overlay.children[2]
+        ok(lv.focus ~= true, 'the fill left the focus to the box')
+        r.tick() ok(lv.focus ~= true, 'keep left it too')
+        typing = false; r.tick() eq(lv.focus, true, 'taken once the search is done')
+    end,
     -- A page's name (closet/wiring.lua's title): its region and category. Task 9e (Schizo's screenshot of 5 Dec 2026:
     -- 'Mix and Match (Beta) · Base Body · Peak Form' ran into SB's Equipped tag): no Mix and Match in front, a name
     -- past RegionList.TITLE_CHARS characters cut with '...'.
