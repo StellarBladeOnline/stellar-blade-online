@@ -331,8 +331,11 @@ that ends in the pause menu puts damage back at once unless another shield is on
 
 An SB menu can also stay open while the world runs on (`no_pause`: the kit's `menu_held`, handed to SP's scripts as
 `legacy/host.lua`'s `menu_held`). SP treats it as a pause for the shield and its HUD: EVE is unhurtable while the menu
-is held and for 2 s after it closes. SP's HUD is hidden while it is held. The hazards and the tier abilities run on.
-The stuck-enemy, wave and win clocks shift only after a real pause. Without `menu_held` in the kit nothing changes.
+is held and for 2 s after it closes. SP's HUD, the hazard banner and the hazard overlays are hidden while it is held.
+The hazards and the tier abilities run on. While the shield is on SP sends EVE none of its `RL_HZ_E_` rows (hurt,
+stun, slow) from a hazard, a tier ability or a modifier: nobody has shown that `bCanBeDamaged` stops them. The
+enemies' rows (`RL_HZ_M_Stun`) still go. The stuck-enemy, wave and win clocks shift only after a real pause. Without
+`menu_held` in the kit nothing changes.
 
 `sbo off` stops SP's timers, so a shield would never reach its own end. SP's relay tick calls `legacy/host.lua`'s
 `halt()` while SBO is off. It ends every SP shield that is on (pause, boss entrance, arena load-in, phase test) and
@@ -835,7 +838,9 @@ after the menu closes, no write in a solo pause, a boss entrance shield in the g
 It checks a pause inside a boss entrance shield and inside the load-in shield: EVE stays unhurtable until that
 shield's own end.
 It also checks `halt()` at `sbo off` inside the pause grace and inside a boss entrance shield. It checks that a hook
-of SP that fires while the module is off ends the pause shield.
+of SP that fires while the module is off ends the pause shield. With an SB menu held while the world runs on it
+checks the shield and SP's HUD. A hazard started while the menu is held keeps its banner and overlay collapsed and
+sends EVE no `RL_HZ_E_` row until the grace ends.
 `tests/lua/online/modes/sp/legacy/mod_chips_test.lua` checks the modifier chips' boxes on a fake canvas against the
 partner card, the feed and chat, the hazard banner, the roster, the counter, EVE's HP and the game's skill point
 gauge. It checks that every

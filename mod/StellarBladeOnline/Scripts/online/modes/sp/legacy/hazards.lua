@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- Survival Protocol's hazards.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header, its comments (their version history, AI tool names and chat quotes removed) and the edit marked (SBO port): H.shot logs a line in place of the HighResShot console command.
+-- Survival Protocol's hazards.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header, its comments (their version history, AI tool names and chat quotes removed), the edit marked (SBO port) and the edits marked (sp-coop-fixes). (SBO port): H.shot logs a line in place of the HighResShot console command. (sp-coop-fixes): the banner, the overlays and the warp mask step aside while an SB menu is held (H.held) as on a pause.
 -- Version history: see Survival Protocol's repository at sp-port-base (2e9967b).
 --[[
   Survival Protocol wave hazards.
@@ -86,7 +86,7 @@ local function overlayRoot()
     w.WidgetTree = tree
     local canvas = StaticConstructObject(cls("/Script/UMG.CanvasPanel"), tree, FName("RL_HzOvCanvas"))
     tree.RootWidget = canvas
-    w:SetVisibility(4)                            -- hit-test invisible
+    w:SetVisibility((H.paused or H.held) and 1 or 4)   -- hit-test invisible; (sp-coop-fixes) collapsed while paused or held
     w:AddToViewport(400)
     RL_VW = RL_VW or {}; RL_VW[#RL_VW + 1] = w     -- (10-17 22:30) tracked so the map-load pre-hook can take it off the screen
     ov = { w = w, tree = tree, canvas = canvas, img = {} }
@@ -1262,7 +1262,7 @@ local function showBanner(def)
     local said = W().splegacy.hazards[def.slug] -- (SBO) the player's words where ui/text has them
     b.name:SetText(FText(said and said.name or def.name)); setColor(b.name, def.boon and GREEN or GOLD)
     b.desc:SetText(FText(said and said.desc:format() or def.desc)) -- ui/text writes a percent sign as %%; setColor(b.desc, GREY)
-    b.w:SetVisibility(4)
+    b.w:SetVisibility((H.paused or H.held) and 1 or 4)   -- (sp-coop-fixes) a hazard that starts while an SB menu is held stays collapsed
     -- slide down from above the screen edge and fade in; then two soft pulses of the frame
     local i, N = 0, 8
     local function step()
@@ -1823,15 +1823,27 @@ function H.shot(mult)
 end
 
 -- (v23.2) pause / equipment menu: banner and overlays step aside while the game is paused
+-- (sp-coop-fixes) and while an SB menu is held with the world running on (no_pause, main.lua's rlPauseWatch): H.held.
+-- The hazard keeps ticking while held. main.lua's runZoneEvent sends Eve no RL_HZ_E_ row while the pause shield is on.
 H.paused = false
+H.held = false
+local function stepAside()
+    local away = H.paused or H.held
+    if ban and valid(ban.w) then
+        if away then ban.w:SetVisibility(1) elseif H.active then ban.w:SetVisibility(4) end
+    end
+    if ov and valid(ov.w) then ov.w:SetVisibility(away and 1 or 4) end
+end
 function H.setPaused(p)
     if p == H.paused then return end
     H.paused = p
     if not p then H.unpausedAt = os.clock() end   -- (v45) the hazard tick holds 1.5 s after a pause, like main.lua's body loops
-    if ban and valid(ban.w) then
-        if p then ban.w:SetVisibility(1) elseif H.active then ban.w:SetVisibility(4) end
-    end
-    if ov and valid(ov.w) then ov.w:SetVisibility(p and 1 or 4) end
+    stepAside()
+end
+function H.setHeld(h)
+    if h == H.held then return end
+    H.held = h
+    stepAside()
 end
 
 -- map change: every reference above dies with the old map
@@ -1935,7 +1947,7 @@ function H.warpMask(ms)
     local function step()
         local w = warp
         if not w or w ~= w0 then return end   -- a map change (H.forget) drops it
-        if H.paused then warpRestore(); return end                     -- pause menu: the mask ends, the menu stays clean
+        if H.paused or H.held then warpRestore(); return end           -- pause menu or a held SB menu: the mask ends, the menu stays clean
         local t = os.clock(); local left, el = w.untilT - t, t - w.t0
         if left <= 0 then warpRestore(); return end
         w.f = w.f % 3 + 1
@@ -1956,7 +1968,7 @@ function H.forget()
     worldPawn, worldObj = nil, nil; nearCache = {}; ppCache = nil      -- (v27) never touch the old map's world / lights again
     H.moodPPV = nil                                                    -- (v51) the volumes belong to the old map
     fxGen = fxGen + 1
-    mobMul = {}; eveMul = 1.0; eveGrav = nil; globalDil = 1.0; H.paused = false
+    mobMul = {}; eveMul = 1.0; eveGrav = nil; globalDil = 1.0; H.paused = false; H.held = false
 end
 function H.init(e)
     env = e
