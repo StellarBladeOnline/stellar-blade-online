@@ -1941,6 +1941,18 @@ return run('page', {
         eq(R.rows[2].display, true, 'its picture as a display row draws it') eq(R.rows[2].glyph, nil)
         eq(R.rows[2].fit, nil, 'no outfit fit') eq(R.label, nil, 'no sort')
     end,
+    -- Game check (8 Dec 2026): under the Weapons page SB previewed its suit list's first row (Skin Suit). With no body of
+    -- ours, her worn SB suit (its stock fit) goes on the studio; with one, the worn look alone.
+    the_weapons_page_shows_her_worn_sb_suit = function()
+        Fits.PACKS['SB.BS_RAVEN'] = {Outfit = 'Raven Suit', Origin = 'original', Slot = 'FullOutfit', Mesh = '/Game/R.R'}
+        local W = weapons({SPEAR})
+        local p, s, L, _, ST, _, R = on_button({}, 'weapons', {weapon = W})
+        L.alias = 'BS_RAVEN'
+        p.pad('select')
+        R.sel = R.rows[2]; p.tick()
+        same(map(ST.showing()), {FullOutfit = 'SB.BS_RAVEN'}, "SB's worn suit")
+        Fits.PACKS['SB.BS_RAVEN'] = nil
+    end,
     -- Game check of d28f0bd2b: a weapon pack whose OutfitImage is SB's Nano Suit icon or empty drew a suit or an empty
     -- frame. It takes the weapon glyph, as Blood Edge.
     a_weapon_with_sbs_suit_icon_or_none_takes_the_weapon_glyph = function()

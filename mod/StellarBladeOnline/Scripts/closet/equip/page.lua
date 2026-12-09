@@ -414,6 +414,24 @@ function EquipPage.new(o)
     -- Measured in game (one local: the page's function is at Lua's 200 locals): n page ticks since the page went up
     -- (EquipPage.WARM), refused[look sig] = when a look the studio refused is asked again.
     local pace={n=0,refused={},hints={},fmts={}}
+    -- SB's own suit of ItemAlias alias as its stock fit id ('SB.<row>', or the stock suit whose Alias it is), or nil.
+    function pace.stock_suit(alias)
+        if not alias then return nil end
+        if Fits.get('SB.'..alias) then return 'SB.'..alias end
+        for id,f in pairs(Fits.PACKS or {}) do
+            if f.Origin=='original' and f.Slot=='FullOutfit' and f.Alias==alias then return id end
+        end
+        return nil
+    end
+    -- Game check (8 Dec 2026): under a closet page SB previews its suit list's first row (Skin Suit), not her suit
+    -- (the Weapons tile is a copy of SB's Nano Suit tile). With no body of ours on her, look w takes SB's worn suit
+    -- as its stock fit, so the studio shows her as she is.
+    function pace.her_suit(w)
+        local plan=o.closet.plan and o.closet.plan()
+        if plan and plan.body then return w end
+        local id=pace.stock_suit((list.worn_alias()))
+        return id and with(w,{fit=id},'suit') or w
+    end
     -- Input seen (EquipPage.SENSE): at, the clock of the last; bits, h, the pad bits and D-pad held at the
     -- last frame; depth, top, the stack at the last read; f, tile, our focused button and the tile panel's id then.
     -- listed: sb_list_shown's read kept for the frame part (on) while the stack stays (depth, top).
@@ -2350,6 +2368,7 @@ function EquipPage.new(o)
     local function region_look(row)
         local w=worn()
         if on_region()=='custom' then return row and row.fit and with(w,row,sort_kind or 'suit') or w end
+        w=pace.her_suit(w)
         if row and row.preset then return o.presets.choices(row.preset) or w end
         if row and row.slot and (row.fit or row.none) then return model.choose(w,row.slot,row.fit) end
         return w
@@ -2744,8 +2763,8 @@ function EquipPage.new(o)
             local look=nil
             if row==nil and not who and list.alias_at then
                 local _,_,sel=list.hovered()
-                local alias=list.alias_at(sel)
-                if alias and Fits.get('SB.'..alias) then look=with(worn(),{fit='SB.'..alias},'suit') end
+                local id=pace.stock_suit(list.alias_at(sel))
+                if id then look=with(worn(),{fit=id},'suit') end
             end
             return open(function() pm.open_outfit(nil,look,who) end,row and row.id or nil,true)
         end
