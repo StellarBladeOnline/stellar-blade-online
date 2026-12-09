@@ -79,6 +79,7 @@ game yet.
 | `sbo sp buy <n>` / `sbo sp buy <id>` | Buy reward `n` of `sbo sp shop`, or the reward of that id, with Beta Seeds. The reply names the reward |
 | `sbo sp pay` | Pay the last run now instead of at the next 2 s check |
 | `sbo sp menu` / `sbo sp menu <tab>` | Open SP's menu on its last tab, or on `protocol`, `rewards`, `jukebox` or `settings`. A refusal gives the reason |
+| `sbo sp gc <keep\|generational [minormul [majormul]]\|incremental [pause [stepmul]]>` | Set the Lua GC of the next run, for tests. `keep` leaves the GC as it is. A parameter of 0 or none keeps Lua's |
 
 SP has no host, join, invite or leave of its own. There is one session: the Coop session is SBO's own
 (`sbo host`, `sbo join`, `sbo invite`, `sbo leave` and SBO's menus). SP is a mode played inside it. `sbo sp host`,
@@ -222,6 +223,12 @@ A Lua reload during a run takes it up again from the native part's status line.
 
 The outcome of a run goes to `UE4SS.log` as `[SBO][SP] run over: …`. No notice shows on screen.
 
+The run's modifiers (rolled on waves 5 and 15) show as chips in the right column under the enemy roster: an icon and
+the name on a dark plate, with a few words of the upside (green) and the downside (red) under the name
+(`upShort` and `downShort` in `legacy/generated.lua`). The full text shows in the splash as the modifier is rolled. The chips stay clear of the partner card, the feed and chat, the
+hazard banner, the wave counter, EVE's HP and the game's skill point gauge that shows after a kill (the second chip sits
+under it).
+
 ### The win screen
 
 After a won run (`ended=clear`, or `ended=host` with `final=1` for a guest whose host won) SP's own menu opens by
@@ -308,6 +315,24 @@ The relay's files:
 
 Both files are rewritten whole through a `.tmp`, a remove and a rename. A reader takes the `.tmp` while the file is
 missing.
+
+The pause menu pauses only your own game. The friend plays on. While a friend is linked, SP makes EVE unhurtable as
+the pause menu opens (`PAUSE SHIELD` in `UE4SS.log`). Damage comes back 2 s after the menu closes, so an enemy frozen
+mid-swing does not land its hit. Each shield (pause, boss entrance, arena load-in, phase test) keeps its own end.
+EVE becomes hurtable only when no shield is on (`rlShieldEnd`): the shield that ends last puts damage back. A pause
+inside a boss entrance shield or the load-in shield ends without making EVE hurtable while that shield is on. A run
+that ends in the pause menu puts damage back at once unless another shield is on. A solo pause changes nothing.
+
+`sbo off` stops SP's timers, so a shield would never reach its own end. SP's relay tick calls `legacy/host.lua`'s
+`halt()` while SBO is off. It ends every SP shield that is on (pause, boss entrance, arena load-in, phase test) and
+puts damage back (`SHIELDS OFF (sbo off)` in `UE4SS.log`). With no shield on it writes nothing. A shield end still
+pending does nothing after `sbo on`.
+
+SP also stops when the loader turns this module off (`off_modules['online.modes.sp']`, set when its wiring raises).
+The loader then sets every export to its stub, the relay tick too. It calls no off hook of the module. So
+`legacy/host.lua`'s guard calls `halt()` itself: each game-thread callback of SP that comes while SP is off (a hook, a
+map hook, `ExecuteInGameThread`) ends the shields first (`SHIELDS OFF (SP off)`). A callback from UE4SS's timer thread
+does not: it must not write game memory.
 
 Ghosts stay `online.partner`. Revive stays `online.group`. Shared enemies stay `fight.enemies`. SP's partner puppet
 stays off in SBO mode: the partner is not seen in the arena.
@@ -482,6 +507,71 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
 - `tools/install.py --uninstall` keeps `Mods\StellarBladeOnline\SurvivalProtocol`, the player's SP progress, and
   says so.
 - SP's timers run from `main/frame.lua` through the `sp_frame` export, once a frame.
+- SP's new-object watches (SBCharacter, AIController, LevelSequenceActor) are listed while SP's run is on, each class on
+  its own phase. Each class is listed every `Host.IDLE_POLL_S` (1 s), except for `Host.SPAWN_WINDOW_S` (3 s) after
+  SP's last spawn ask, when it is listed every `Host.POLL_S` (0.1 s). A spawn ask is a spawn row (kind 0) or a wave or
+  boss phase (kind 22) that `runZoneEvent` sent; it sets `rlSpawnAskedAt`. SP's own asks for enemies (the split,
+  zombie swap and Tachy rows and the phases SP sends) all go through `runZoneEvent`. The game's own phase chain sends
+  waves 2 and on with no ask of SP's, at a phase's end or by its timer 4-18 s after the count. So SBCharacter and
+  AIController are also listed every `Host.POLL_S` from SP's first counted wave on a map (`rlWaveCountedAt`,
+  `rlWaveLoad`) to the run's end. All classes are listed at once after a map load and when the run comes on.
+  SBCharacter listed every `Host.POLL_S` was most of the poll's 22.9 MB of Lua garbage in wave 1 of the run of
+  8 December 11:16. The idle rate saves that garbage only before the first counted wave.
+- The host lists through core/unreal.lua's `actors_of` in the player's world. It keeps the player from the last list
+  while that one is valid and no map load came since. The class hash route only unwraps each actor: the engine already
+  leaves out the actors that are gone.
+  An actor is keyed by its address. Its name is read only when its address was not in the last list, after a map
+  load, for a list made by a walk of every object and for the first list after `sbo off` or the module off. An actor
+  that keeps its address between two lists (a pooled body) is not new. A new actor at a destroyed one's address is new
+  when the destroyed actor left the list before its memory was used again. A new actor built at that address between
+  two lists keeps the old name and is not new: a limit the host accepts for about 165 ms a second of name reads.
+  Each watch keeps two tables and swaps them, so no table is made a frame. Pooled bodies show
+  only through a new AIController. SP speeds up an intro cutscene at most `Host.IDLE_POLL_S` after its sequence player
+  is built, `Host.POLL_S` inside the spawn window.
+- SP's AIController notice logs `AICTRL new controller ... s after the last spawn ask` for each new controller seen
+  within 10 s of a spawn ask, at most 100 lines a Lua load. A controller seen during a map load or on a map loaded after
+  the ask is not logged. SP's SBCharacter notice logs `SBCHAR new body <class> ... s after the last spawn ask` the
+  same way, at any age and at most 100 lines a Lua load. With no ask on that map it logs `SBCHAR new body <class>
+  with no spawn ask on this map`. A body seen after the window and before the first counted wave is one the window
+  missed. These lines size `Host.SPAWN_WINDOW_S`.
+- No class is listed every frame, also not after a spawn request: listing SBCharacter and AIController every frame
+  held frames for 25-119 ms in GC steps. The game spawns SP's enemies from a zone event, which hands SP no reference.
+  So the spawn hide (see Arrivals) sees a new body or a pooled body's new controller up to `Host.POLL_S` late inside
+  the spawn window and in the waves. It sees one up to `Host.IDLE_POLL_S` late outside both.
+- SP's key binds are read on the game thread with the player controller's `IsInputKeyDown`, at most once in
+  `Host.KEY_S` (1/30 s). Each read is a UE4SS call that makes Lua garbage: SP's 51 keys read 30 times a second grew the
+  heap 13.5 MB in wave 1 of the run of 8 December 11:16. A pass reads only the keys of binds that can fire.
+  `coopmenu.lua`'s keys are not kept at all (see below). Control is read first: 11 of SP's keys are bound with Control
+  only and are read only while it is held. The controller is kept between passes while it is valid and no map load
+  came.
+- SP's PERF line counts the host's own work as `host keys` (SP's key binds read) and `host poll` (SP's new-object
+  watches listed). A host frame of 100 ms or more logs `legacy: slow frame` with the time of the keys, the poll and
+  SP's loop and the Lua heap before and after that frame. That line comes at most once in 10 s. The next frame logs
+  `legacy: Lua heap ... at the frame after the slow one`: a drop of tens of MB there shows a Lua GC cycle. The
+  `PERF wave` line gives the Lua heap at wave start and at wave end.
+- A class poll over 16 ms logs `legacy: <class> poll took ...` with the list time split into the engine call and the
+  Lua around it, SP's callbacks and the Lua heap before and after. It comes at most once in 10 s a class.
+- `PERF lua heap growth by block (KB this wave)` names the 6 blocks that grew the Lua heap most in the wave: SP's timer
+  callbacks by where they were written, `host keys` and `host poll`. A timer callback that grew the heap less than
+  4 KB is not named: such callbacks add up under `tm small` or `gt small`. A block in which the heap dropped (a GC step)
+  adds 0.
+- When SP's run comes on, the host sets the Lua GC to `Host.RUN_GC`: generational with Lua's own multipliers. It does
+  this behind the run's load screen, since entering generational mode runs one full collection. The GC is the one of
+  SBO's whole Lua state, so every module's Lua runs with it during the run. The host logs `legacy: Lua GC <mode> for
+  the run (was <mode>), <ms> ms`, as `generational (minormul 0, majormul 0)` and `incremental (pause <p>, stepmul <s>)`
+  name them. The GC goes back to what it
+  was when the run goes off, at `sbo off` and with the module off. That logs `legacy: Lua GC <mode> again (<why>)`, with
+  `run off`, `sbo off` or `SP off`. In the waves SP's poll makes about 1 MB of young garbage a second. In game on
+  8 December (waves 1-5, per 10000 frames) generational cut the frames over 33 ms from 14.6 to 3.4 and those over 50 ms
+  from 5.0 to 1.5. Its minor collections take 17-22 ms about every 9 s. One major collection (88 ms) came in 11 minutes.
+- `sbo sp gc <keep|generational [minormul [majormul]]|incremental [pause [stepmul]]>` sets the Lua GC of the next run,
+  to compare them. `keep` leaves the GC as it is. A parameter of 0 or none keeps the one Lua has.
+- After SP's PERF lines of a wave the host logs `legacy: frames wave <n>: <count> frames, <k> over 16.7 ms, <k> over
+  25 ms, <k> over 33.3 ms, <k> over 50 ms, worst <ms> ms, Lua GC <state>` for the wave that ended. The state is `set for
+  the run`, `as at boot` or `stopped`. `legacy: frames wave end` counts the part of a wave before the run ended (a death,
+  `sbo sp back`). A frame is the time between two calls of the host's `frame()`. A gap of a second or more (a load) is not one.
+- SP's `StaticFindObject` cache also keeps a path that was not found: it is looked up again after 5 s or after a map
+  load. A real lookup over 10 ms logs `path lookup took ... ms` with its path.
 - `sbo off`, or this module off in SBO's settings, pauses SP: its hooks, keys, map hooks and timers return at once.
 - SP's test switch files in SP's folder are not read inside SBO: `open_tiers.txt` (tiers and rewards open
   without clears), `debugflags.txt` and `benchflags.txt` (aggro, gates and safety off, among others) and `beta.txt`.
@@ -527,6 +617,141 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
 `title_test.lua` drives the title setup with fake widgets, `spmenu_shop_test.lua` the shop-only outfits and
 `floor_log_test.lua` reads the wave floor's log condition.
 
+### Wave 1
+
+Wave 1 is the arena's starter enemy and 2 more. SP counts the starter as wave 1 once GET READY has played and Eve is
+inside the arena. The starter waits unaware for Eve (`InteractionState` 1). The batch count no longer reads that as dead
+before wave 1 (`rlRecountable`). A guest held until the host's next wave keeps the old rule. Right after the count SP
+sends the 2 adds through the split rows (`GEN.SPLIT_ROWS`) with the seeded picks of the extras, so host and guest place
+them alike (`WAVE 1 ADDS`). The extras of a coop run come in the same call.
+
+The starter's death starts the game's wave 2 (its row's ZonePhaseEvent). SP cannot hold that phase. Wave 1's enemies
+that still live when wave 2 is counted join wave 2 and fight on (`WAVE 2: <n> live enemies of wave 1 fight on in it`).
+The carryover sweep leaves them alone. So does the tentacle sweep at wave 2's start: SP reads the carried bodies before
+it, so a carried floor tentacle (`CH_M_NA_14`) stays.
+
+### Extra enemies in a coop run
+
+Each player past the first adds half the wave's size in enemies, rounded up (`rlExtraCount`). A 3-enemy wave has 5
+enemies with 2 players, 7 with 3 and 9 with 4. Waves 10 and 20 get none. The size is the wave's counted enemies before
+the extras. Wave 1 is always 3. SP sends the extras 3.5 s after a wave's count (wave 1 at once) through the split rows,
+seeded from the run id, so both games pick the same rows and places.
+
+Host and guest can count a different size for one wave (a late part of the wave, a re-used body). So the host's size
+counts for both. The host line (version 019) carries it as `<wave>:<size>` in its last field. A linked guest waits up to
+5 s for the host's size of her wave. Then she uses her own count. Wave 1's enemies that joined wave 2 are not part of
+wave 2's size. `sbo sp players <n>` still sets the player count while no one is linked. The log line reads
+`WAVE EXTRAS wave <w>: <k> extra enemies for <n> players (wave size <s>, <from>)`. `<from>` is `host`, `own`, `own (no host size)` or `fixed` (wave 1).
+
+A wave with its extras holds at most 20 enemies (`RL_ARENA_MAX`). The cap is a performance safety net only. SP's
+largest roster wave has 7 enemies (tier 6) and the wave floor tops up to 4. With 4 players a 7-enemy wave gets 12
+extras, 19 in all. The cap cuts the extras rule only on a counted size of 9 or more (a late part of a wave, split
+children). When the size plus the extras would pass 20, the extras are cut to 20 minus the size and SP logs
+`WAVE EXTRAS wave <w>: <k> extras capped to <m>`. Wave 1's live enemies carried into wave 2 are not part of the size.
+The cap does not count them either. Each game has its own number of them. Counted, they would cut the extras rule
+and give host and guest a different number of extras. The cap reads only the shared size and the extras.
+
+`tests/lua/online/modes/sp/legacy/wave_size_test.lua` loads those functions from the source with fakes.
+
+### Arrivals
+
+The game builds every SP enemy on the arena's one spawn point. SP hides each enemy the moment it first sees it there
+and shows it only once it stands at its gate or ring point, inside the arrival puff (`RL_HIDE` in `main.lua`):
+
+- First sight is the SBCharacter notice (a new body) or the AIController notice (a pooled body handed out again gets a
+  new controller, not a new body). It comes up to 0.1 s after the body or controller exists, up to 1 s outside the
+  spawn window and the waves (see the host's poll above). The hide runs in the notice itself on the game thread. Only an enemy on the spawn
+  point during a run is hidden. Eve, a boss (it keeps its own entrance), a body in the game's pool, a body counted in a
+  wave and not pooled since, a raid and the bench word `nogates` are left alone. A pooled body that becomes a split
+  child is held hidden through the 600 ms wait before it is moved.
+- The game's visibility refresh (`FUN_142043c90` on build 26123051) recomputes AActor `bHidden` and overwrites a Lua
+  hide. So `rlHideTick` hides each registered body again every frame from SP's loop. It walks only the registry.
+- Gates: `spread()` moves each body while hidden. The first gate is one outside the camera's forward cone when there is
+  one (`PlayerCameraManager`). The bodies are shown off-camera spots first, 0.2 s apart at most and all within 0.5 s to
+  1.1 s. A second reveal at 1.5 s stays as the safety it was.
+- A pooled body picked as a split child less than 20 s after its last time as one is not placed again. It is shown at
+  once where it stands, not after the 3 s timeout.
+- Split rows (wave 1's adds, the extras, the floor and the zombie swap): the shimmer (`hz.warpFx`) goes off when
+  `rlTierSplitChild` places the body, no longer at the request. At most 3 shimmers go off a request, as at the request
+  before. Bench words `noarrivalfx` and `nowarpfx` turn them off. The body shows 0.32 s later, each reveal at least
+  0.2 s after the last one (`rlHideSlot`). The places stay the seeded ones, so host and guest still put them alike. Only the
+  order and the delay are each game's own.
+- The wave-1 starter is hidden from the zone load. It stays hidden until wave 1 is counted. It then appears at its
+  gate with the adds. Spawn calibration (`rlSpawnCalibrate`) still takes a starter the spawn hide holds. A guest who
+  joined a running Coop run (`rlJoinHeld`) gets no starter hold: her starter is shown after the 3 s timeout.
+- Safety: a body not placed 3 s after it was hidden (or 3 s after its reveal was due) is shown where it stands. The
+  starter's hold ends 3 s after a wave is counted and never lasts past 120 s. Each such case logs `SPAWN HIDE: <class>
+  shown where it stands`. A body back in the game's pool (pool flag set, no live AI controller) is dropped without
+  being shown and logs `SPAWN HIDE: <class> dropped as pooled`. The "no controller" half is SP's own reading, not
+  checked in game at this point. A held body with the pool flag and its controller is shown. A retired body stays
+  hidden.
+  The registry is emptied at a map load, a run reset, the run's end and `sbo off` (those but the map load show what it
+  holds).
+
+`tests/lua/online/modes/sp/legacy/spawn_hide_test.lua` loads those functions from the source with fakes.
+
+### Tier colours
+
+`rlTintNew` in `legacy/main.lua` colours a tiered enemy. `applyTier` calls it. `resetLook` gives a pooled body its
+own materials back, so a recycled body comes back plain.
+
+- A class with a body tint (`hasBaseTint`, 8 classes) gets `Base Color Tint` on each slot that carries it. The value
+  moves 85% of the way from the slot's own tint toward the tier colour. Each channel stays at 1.0 or less.
+- Any other class gets `EmissiveColor` on each slot whose glow is on: the tier colour times that glow's brightness,
+  1.0 at most. `EmissivePower` is never written.
+- Each slot gets its own dynamic material instance. Its material and each value are saved before the first write.
+- The records go by body address. SP writes to a saved instance only while the body's mesh has the saved address and
+  the slot still holds that instance. A body at a reused address is left alone. A map change drops every record.
+- The first body of a class logs one `TINT MAT <class> [slot/slots] slot=<slot name> mat=<material> <param>=<r,g,b>`
+  line per slot, with `coloured` or `left alone`. The slots left alone keep their own material for that class.
+
+The old tint wrote every slot: the body tint at the colour x 1.8, or the glow colour with `EmissivePower` 4. Players
+saw text-like marks on the skin. Test switches bring back one old write at a time. Put the words on the first line of
+`tintflags.txt` in SP's folder (`Mods\StellarBladeOnline\SurvivalProtocol`). SBO reads only the words that start
+with `tint` there. Outside SBO, SP's `debugflags.txt` takes them too. The tint needs SBO's `core.unreal`. Outside SBO
+the log says `TINT off: core.unreal not loaded` and no enemy is coloured. Each switch on logs `TINT switch <word> is on`.
+
+| Switch | What it does |
+|---|---|
+| `tintoff` | No colour. |
+| `tintold` | The old writes on every slot. |
+| `tintnoboost` | The old writes with `Base Color Tint` at the colour, no x 1.8. |
+| `tintnoglow` | The old writes with no `EmissivePower`. |
+| `tintbaseonly` | The old writes, `Base Color Tint` only. |
+| `tintglowonly` | The old writes, `EmissiveColor` only (with `EmissivePower` 4 unless `tintnoglow` is on too). |
+
+`tests/lua/online/modes/sp/legacy/tint_test.lua` loads `rlTintNew` from the source with fake meshes and materials.
+
+### Boss waves
+
+SP starts each boss phase itself. Its boss watchdog in `legacy/main.lua` starts the phase again when the boss has not
+come 10 s after the start: every 8 s, at most 4 times. After the 4th try it picks another boss of the same pool
+(`BOSS RE-PICK`).
+
+- No retry and no re-pick while a live enemy stands in the arena. The watchdog first counts SP's wave set. When that is
+  empty it walks SP's registry and then the game's own character list (`rlArenaHolders`). A body holds the arena when
+  it is an enemy class, is not dead, is shown and is within the arena's radius. "Shown" is `AActor::bHidden` (+0x58
+  bit 0x20). The game's pool flag `bCharacterHiddenInGame` (+0x3040) does not decide it: the game can set that flag
+  on a body that still fights. The log line `BOSS WATCHDOG: ... stands in the arena - no retry while it lives` names
+  the body with its `is`, `bat`, `hidden` and `pool flag` values. A re-pick that waits logs `BOSS RE-PICK: waiting`.
+- The wait has a bound (`rlHolderBound`). A holder fights while it is in battle (`IsBattle()`). Standing still does
+  not change that. A holder in battle is never moved or parked. Its hold clock starts again while it is in battle.
+  45 s after its hold began, a holder out of battle is brought next to Eve and pushed at her
+  (`BOSS HOLDER: ... brought next to Eve`). The bring goes through `rlWarpToEve` with its own tag (`boss holder
+  bring`). So the battle refusal still holds. 90 s after its hold began, a holder still out of battle is parked: moved
+  out, hidden, without collision and marked retired (`BOSS HOLDER: ... parked`). The watchdog then goes on. Paused
+  time does not count toward the hold.
+- A wave body with the pool flag or SP's retired mark counts as alive while it is shown inside the arena.
+- After a re-pick the old boss's main class still counts as the boss. The boss that comes first is the boss. A second
+  boss body of another class while the first one lives is moved out, hidden and loses its collision (`BOSS DOUBLE`).
+  It is taken out of its batch before the batch is counted. A double alone moves no wave counter and shows no splash.
+  A second body of the same class (the Royal Guard Pair) and the escorts are left alone.
+- `EBEHAV` counts bodies the game pooled apart from bodies SP retired. `LIMBO DIAG exit` says which flag hid a body
+  and adds `alive` and `hidden`.
+
+`tests/lua/online/modes/sp/legacy/boss_arena_test.lua` loads those functions from the source with fake bodies and a
+fake clock. It checks the bring at 45 s, the park at 90 s and a holder in battle left alone for 10 min, moving or still.
+
 ### The waiting notice
 
 During a solo run while you host with no one linked, one line sits on the right edge of the screen (`ui/notice.lua`,
@@ -551,6 +776,10 @@ file.
   module is on again.
 - SP turned off in UE4SS with its catalogue file kept: see [Without Survival Protocol](#without-survival-protocol).
 - The page's words are English in every language file until they are translated.
+- Gigas (`RL_PB2_Gigas`, `CH_M_NA_05`) did not come in the 7 December match: the game ran its phase 5 times and built
+  no body. Its conditions are in the game's pak tables, which Ghidra cannot read. To test it, put a file
+  `testboss.txt` with the line `- Gigas` in `Mods\StellarBladeOnline\SurvivalProtocol\` and play a tier-1 solo run.
+  Once with the arena clean at the end of wave 19, once with a wave-19 enemy left standing.
 - The SP clerk has not run in game. To read there: whether `CreateSBZoneEvent(0, row)` spawns him with zone
   `Zone_SBO_Xion`, whether the Lua write of `CharacterAlias[1]` sticks, whether the select cache holds his list
   (`spclerk=on`), his place at the kiosk, the camera on his choice box (the theater attaches `N_Barry`), the picks by
@@ -590,5 +819,17 @@ no `.tmp` left, the player's own file in SP's folder kept, `reset_progress_013.t
 before the load.
 `tests/lua/online/modes/sp/legacy/loadin_test.lua` checks SP's arena load-in in a run SBO started: Eve held on the
 arena's start spot until SB's warp ended.
+`tests/lua/online/modes/sp/legacy/pause_shield_test.lua` checks the pause shield: off with a friend linked, back 2 s
+after the menu closes, no write in a solo pause, a boss entrance shield in the grace and a run that ends in the menu.
+It checks a pause inside a boss entrance shield and inside the load-in shield: EVE stays unhurtable until that
+shield's own end.
+It also checks `halt()` at `sbo off` inside the pause grace and inside a boss entrance shield. It checks that a hook
+of SP that fires while the module is off ends the pause shield.
+`tests/lua/online/modes/sp/legacy/mod_chips_test.lua` checks the modifier chips' boxes on a fake canvas against the
+partner card, the feed and chat, the hazard banner, the roster, the counter, EVE's HP and the game's skill point
+gauge. It checks that every
+modifier of `legacy/generated.lua` has its short lines and fits its plate and that the chips hide.
 `tests/lua/online/modes/sp/legacy/sbo_test.lua` checks that `legacy/sbo.lua` finds SBO's folder from SP's folder in
 both layouts: `Mods\RoguelikeMode` beside `Mods\StellarBladeOnline` and `Mods\StellarBladeOnline\SurvivalProtocol`.
+`tests/lua/online/modes/sp/legacy/tint_test.lua` checks the tier colour: only the slots that carry the parameter,
+channels at 1.0 at most, no `EmissivePower`, the materials back at a reset and each test switch.
