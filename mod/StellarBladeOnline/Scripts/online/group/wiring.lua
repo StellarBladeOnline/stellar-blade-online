@@ -16,8 +16,11 @@ if M.link then
     -- SBO Xion's object (world/maps/sboxion), nil while that module is off: the follow's ways in and out of it and
     -- its respawn's wait for a friend.
     local xion=require('main.loader').get(M,'world.maps.sboxion','sboxion')
-    -- The game paused, in photo mode or in the SBO menu: the follow and the return's warp wait.
-    local function paused() return M.kit.paused(true) or M.menu.is_open() or M.photo_state()~='0' end
+    -- The game paused or one of its menus held while the world runs on (no_pause), in photo mode or in the SBO menu: the
+    -- follow, the return's warp and the friend's revive wait.
+    local function paused()
+        return M.kit.paused(true) or M.kit.menu_held(true) or M.menu.is_open() or M.photo_state()~='0'
+    end
     -- The friend's revive and the return after death (online/group/group.lua) and the follow (online/group/travel.lua),
     -- with the Steam link only. Each reaches the other through a late closure (the return's warp is travel's go(id);
     -- follow_key on the death screen is group's back()).
