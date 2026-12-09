@@ -1,0 +1,22 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- world/raids/zones/rules.lua: the open-world raid zones' numbers, as Schizo approved them on 2026-12-09. No entry
+-- price. A kill pays 40 x tier for the first kill of that zone on a day, else 10 x tier. A zone rests 900 s of real
+-- time after a kill. The boss shows when EVE comes within CORE m of the zone's spot and goes back when she is farther
+-- than LEASH m. Spots stand at least APART m from each other. Pure.
+local Z={FIRST=40,LATER=10,REST=900,CORE=40,LEASH=80,APART=400}
+
+-- The seeds a kill of raid tier t pays (first: no kill of that zone yet that day), or nil for a bad tier.
+function Z.reward(t,first)
+    local n=math.type(t) and math.tointeger(t)
+    if not n or n<1 or n>6 then return nil end
+    return n*(first and Z.FIRST or Z.LATER)
+end
+
+-- Metres between two {x, y, z} places in cm, on the ground plane.
+function Z.metres(a,b)
+    local dx,dy=(a[1]-b[1])/100,(a[2]-b[2])/100
+    return math.sqrt(dx*dx+dy*dy)
+end
+return Z
