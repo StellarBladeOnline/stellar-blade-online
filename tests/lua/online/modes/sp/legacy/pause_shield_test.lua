@@ -149,7 +149,7 @@ assert(writes==0,'a shield end still pending wrote bCanBeDamaged after sbo on')
 env.rlRunActive=false; run(1)
 
 -- h. The pause menu inside a boss entrance shield: the pause shield's end leaves Eve unhurtable while the entrance
--- shield is due, and the entrance shield keeps its own end.
+-- shield is due. The entrance shield keeps its own end.
 begin()
 env.rlBossEntranceShield({IsValid=function() return true end,GetAddress=function() return 7 end,
     GetClass=function() return {GetFName=function() return name end} end})
@@ -225,7 +225,7 @@ env.RL_SBO_MENU_HELD=menu_held
 env.rlRunActive=false; run(1)
 
 -- h2. The arena load-in shield (inside SP's load-in, read from the source): its 3.8 s end belongs to its own load-in
--- (rlLoadInGen), so an older end never ends a newer load-in's shield, and sbo off voids a pending end. A load-in that
+-- (rlLoadInGen), so an older end never ends a newer load-in's shield. sbo off voids a pending end. A load-in that
 -- stops early ends its shield, or rlShieldEnd would refuse every later end.
 do
     local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','rb')); local src=f:read('a'); f:close()
