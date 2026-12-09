@@ -1046,14 +1046,14 @@ class Bake:
             for src, glow in srcs:
                 tag = (kind, src, glow); multi = len(srcs) > 1
                 if kind == 'ORSS':
-                    eo = decode(image(s.pak.png(src)), s.pak.texinfo(src)['srgb']); e_t = bilinear(eo, o['tuv'])
+                    eo = decode(image(s.pak.png(src), cache=False), s.pak.texinfo(src)['srgb']); e_t = bilinear(eo, o['tuv'])
                     lo = np.c_[e_t[:, :1], o['orss_l'][:, 1:]]
                     lo[zt[hz], :1] = ((1 - wz) * e_t[zt, :1] + wz * fz[:, :1])[hz]; lo[zt[hz], 1:] = ((1 - wz) * dz[:, 1:] + wz * fz[:, 1:])[hz]
                     if o['fill'] is not None: lo = wl[:, None] * lo + (1 - wl[:, None]) * s.orss_fill(o, eo, e_t)
                     val = (1 - a[:, None]) * lo + a[:, None] * e_t; k = mesh_of(('ORSS Mask', src))
                     tex_out[tag] = s.write(o, g, 'ORSS', src, val, 8, multi=multi, pins=(V['uv'][rv_ok][k], band_at('orss')[k], 'linear'))
                 elif kind == 'NCE':
-                    e_t = bilinear(decode(image(s.pak.png(src)), s.pak.texinfo(src)['srgb']), o['tuv']) if src else np.zeros((n, 4), np.float32)
+                    e_t = bilinear(decode(image(s.pak.png(src), cache=False), s.pak.texinfo(src)['srgb']), o['tuv']) if src else np.zeros((n, 4), np.float32)
                     if fam['nce'] is None and not (a > 0).any() and not glow: tex_out[tag] = None; continue
                     ln = np.zeros((n, 4), np.float32)
                     if fam['nce'] is not None:
@@ -1069,6 +1069,7 @@ class Bake:
         s.mics(u, o, g, Gd, tex_out)
         for gp in tex_out.values():   # the written maps the checks read back
             if gp in s.man['textures']: _IM.pop(s.man['textures'][gp]['file'], None)
+        for k in [k for k in _IM if k != s.pak.png(u['base'])]: _IM.pop(k)   # the EVE maps of this group
         s.man['units'][o['name']].setdefault('groups', {})[g] = res
         log(f'   {g}: {time.time() - t0:.0f} s'); return tex_out
 
@@ -1094,7 +1095,7 @@ class Bake:
     def normal(s, o, g, src, Gd, zf, rings, multi, off):
         """EVE's normal map with the seam field: in the zone each texel's shading normal turns by w times the rotation
         that takes the suits' shading normal onto the band's at the ring (mean over the unit's suits, by angle)."""
-        En = image(s.pak.png(src)); SN = En.shape[0]; V, F = o['V'], o['F']; ring = Gd['ring']; rv, sp = rings
+        En = image(s.pak.png(src), cache=False); SN = En.shape[0]; V, F = o['V'], o['F']; ring = Gd['ring']; rv, sp = rings
         rot = np.zeros((len(ring), 3)); conf = np.zeros(len(rv), bool)
         if not len(rv): return src   # no suit of this texture meets the band: EVE's own map
         se = shading(V['NL'][rv], V['TL'][rv], V['w'][rv], V['uv'][rv], En); r = S.turn(se, Gd['tgt']['sh'][sp])
@@ -1220,12 +1221,11 @@ class Bake:
         A = img(tex_out['A'], 'srgb')
         # the seam with each row's band, per suit with the ring: each suit ring vertex against the band vertices of its
         # spot (her UV seams split 3 spots: the nearest one counts) and against SB's own seam (EVE's face on that suit)
-        res['seam'] = {}; rv_all = rv
+        res['seam'] = {}; rv_all = rv; Ae = image(s.pak.png(u['base']), cache=False)
         for m in u['mis']:
             mids = [i for i, x in enumerate(o['ms']) if [x['glb'], x['slot']] in [list(q) for q in m['meshes']]]
             Ni = img(tex_out[('N', m['tex']['BaseNormal'], False)]); Oi = img(tex_out[('ORSS', m['tex']['ORSS Mask'], False)])
-            ng = tex_out[('NCE', m['tex']['NC_E Mask'], m['glow'])]; Ei = img(ng) if ng else None; En = image(s.pak.png(m['tex']['BaseNormal']))
-            Ae = image(s.pak.png(u['base']))
+            ng = tex_out[('NCE', m['tex']['NC_E Mask'], m['glow'])]; Ei = img(ng) if ng else None; En = image(s.pak.png(m['tex']['BaseNormal']), cache=False)
             for i in mids:
                 k = V['mesh'][rv_all] == i; vv, ss_ = rv_all[k], sp[k]
                 if not len(vv): continue
@@ -1255,6 +1255,7 @@ class Bake:
                         f'max {ln["deg_max"]:.2f} deg' + (f' (SB\'s own seam here: {line["own_deg_p50"]:.2f} / {line["own_deg_max"]:.2f} deg, colour '
                         f'{line["own_dE_p50"]:.2f} / {line["own_dE_max"]:.2f})' if 'own_deg_max' in line else '') + (' FAIL' if bad else ''))
                     if bad: fails.append(f'seam {o["ms"][i]["glb"].rsplit("/", 1)[1][:-4]} / {r["name"]}')
+        Ni = Oi = Ei = En = Ae = None
         ty, tx = o['ty'], o['tx']; sub = np.random.default_rng(0).permutation(len(ty))[:500000]; out = A[ty[sub], tx[sub], :3]
         # paint kept: painted texels are EVE's, the others the skin, and the paint found again on the output
         nz = np.ones(len(a), bool); nz[zt[wz[:, 0] > 0]] = False; a, pre, nz = a[sub], pre[sub], nz[sub]   # half a million texels at most
