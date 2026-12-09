@@ -193,6 +193,12 @@ local tests = {
         eq(#r.hair.calls, 0, 'no SetMorphTarget on the hair') eq(#r.pony.calls, 0, 'none on the ponytail')
     end,
 
+    -- In game (8 Dec 2026): jaw_open, a face curve on SB's suit bodies, was the only Body row and moved nothing.
+    face_curves_are_no_rows = function()
+        local Shape = require('closet.shape')
+        eq(Shape.face('jaw_open'), true) eq(Shape.face('MouthSmile'), true) eq(Shape.face('eyeBlink_L'), true)
+        eq(Shape.face('Breasts'), false) eq(Shape.face('Butt'), false) eq(Shape.face('Hips'), false)
+    end,
     rows_only_for_the_names_the_rule_allows = function()
         local r = rig()
         same(r.s.rows(), {}, 'nothing painted yet: no row')
