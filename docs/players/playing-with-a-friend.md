@@ -85,8 +85,9 @@ aside: SP's own shields handle EVE there. In Online and in a match lobby EVE can
 stay: the photo sync pause and the [cutscene wait](#cutscene-wait). The game's photo mode, its loading waits, its
 full-screen videos and the pause popups of a Boss Challenge and of a NIKKE stage still pause. Solo play pauses as
 before. So do the areas the game plays alone (a Boss Challenge, a NIKKE stage, a training room), unless your friend
-plays the same Survival Protocol run there with you. The native part patches the game's pause function only while
-you are linked. It puts the function back when the session ends, at `no_pause=off` and at `sbo off`, once no game
+plays the same Survival Protocol run there with you. SBO's own maps are no such area: SBO Xion, the lobbies and the
+Online arrival keep the world running, as does a match lobby. The native part patches the game's pause function only
+while you are linked. It puts the function back when the session ends, at `no_pause=off` and at `sbo off`, once no game
 menu it kept from pausing is still open. When the game's code is not the one of build 26123051, it refuses and logs
 `nopause refused`. Not tested in game yet.
 
