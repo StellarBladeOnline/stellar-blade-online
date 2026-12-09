@@ -4,6 +4,7 @@
 // online/session/nopause.h: the detour's step (menu adds swallowed in a Coop session, the allowed tags and every remove
 // passed), the shadow set, the patch decision and the patch and trampoline bytes.
 #include "online/session/nopause.h"
+#include "link/protocol.h" // solo_zone, sbo_zone: what steam.cpp hands nopause_pass
 
 #include <cassert>
 #include <cstdio>
@@ -120,6 +121,22 @@ int main() {
   assert(!wanted(true, true, false, false, true, false, false));
   assert(!wanted(true, true, false, true, false, false, false));
   assert(!wanted(true, true, false, true, true, true, false) && !wanted(true, true, false, true, true, false, true));
+  // A solo area: a zone type SB plays alone with Link::solo_pair holding (not the pair's SP run), never a match lobby
+  // and never one of SBO's own zones. Their rows carry type 5 (Zone_BossChallenge) as a guard: SBO Xion, the hall
+  // lobbies and the Online arrival keep the world running. Xion's training room (type 2) is the lobby without the hall
+  // pak: a match lobby there keeps it running too.
+  for (const char *own : {"Zone_SBO_Xion", "Zone_SBO_Online", "Zone_SBO_Hotel", "Zone_SBO_Foyer"}) {
+    assert(sbo::sbo_zone(own) && sbo::solo_zone(5));
+    assert(!solo_area(false, sbo::sbo_zone(own), sbo::solo_zone(5), true));
+    assert(wanted(true, true, solo_area(false, sbo::sbo_zone(own), sbo::solo_zone(5), true), true, true, false, false));
+  }
+  for (const char *sb : {"Zone_NK_Boss_Scarlet", "Zone_Xion_Boss_Mann", "none", "", "Zone_SBO", "zone_SBO_Xion"})
+    assert(!sbo::sbo_zone(sb));
+  assert(solo_area(false, sbo::sbo_zone("Zone_NK_Boss_Scarlet"), sbo::solo_zone(5), true)); // SB's own Boss Challenge.
+  assert(!solo_area(true, sbo::sbo_zone("Zone_Xion_Boss_Mann"), sbo::solo_zone(2), true)); // The lobby, no hall pak.
+  assert(solo_area(false, false, sbo::solo_zone(2), true));   // A training room out of a match lobby.
+  assert(!solo_area(false, false, sbo::solo_zone(5), false)); // The pair's same SP run in its arena.
+  assert(!solo_area(false, false, sbo::solo_zone(1), true) && !solo_area(false, false, sbo::solo_zone(0), true));
 
   // The patch decision: in while wanted before sbo off, a fault or a refusal; out once one of them holds and no
   // swallowed menu is held. A held menu keeps it in past the want and sbo off, never past a fault or a refusal.

@@ -200,12 +200,18 @@ inline bool step(Shadow &s, bool add, uint64_t tag, bool want, const uint64_t *n
 }
 
 // The worker's want: Lua's ask, a peer linked, our world shared, the pinned build, a loaded save, before sbo off and a
-// fault. solo_area: our own zone is one SB plays alone (link/protocol.h's solo_zone: a training room, the Matrix 11
-// demo room, a test zone, a Boss Challenge, a NIKKE stage), read as shared only while the pair plays the same SP run
-// there (Link::solo_pair). Nothing is shared there, so SB's pauses work as in solo play. A member in a solo area
-// elsewhere leaves ours as it is: other members may share our world.
+// fault. solo_area (below): our own zone is one SB plays alone. Nothing is shared there, so SB's pauses work as in solo
+// play. A member in a solo area elsewhere leaves ours as it is: other members may share our world.
 inline bool wanted(bool asked, bool linked, bool solo_area, bool pinned, bool world, bool blocked, bool faulted) {
   return asked && linked && !solo_area && pinned && world && !blocked && !faulted;
+}
+// solo_area: our zone's type is one SB plays alone (link/protocol.h's solo_zone: a training room, the Matrix 11 demo
+// room, a test zone, a Boss Challenge, a NIKKE stage) and Link::solo_pair holds, so the pair's same SP run there still
+// counts as shared. Never in a match lobby: its members share the lobby, which is Xion's training room without the hall
+// pak. Never in SBO's own zones (sbo_zone: SBO Xion, the hall lobbies, the Online arrival): their rows carry type 5 as
+// a guard, while players share them in Coop and in Online.
+inline bool solo_area(bool match, bool sbo_zone, bool solo_zone, bool solo_pair) {
+  return !match && !sbo_zone && solo_zone && solo_pair;
 }
 
 // What the game thread's tick does with the patch this frame. held: the shadow holds a swallowed tag. SB never got

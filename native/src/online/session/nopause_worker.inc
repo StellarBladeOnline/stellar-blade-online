@@ -67,12 +67,14 @@ void nopause_slots_undo(const char *why) {
 // sbo off: the game thread takes the patch out at its next frame, or once no swallowed menu is held.
 void nopause_block() { nopause_want = false; }
 
-// Each worker pass (steam.cpp, beside options_pass): the want from linked (a peer past the handshake), solo_area (our
-// zone one SB plays alone, nopause.h's wanted), the setting and a loaded save; a line for each change the game thread
-// made. Returns the fault's line for the screen, once.
-std::string nopause_pass(bool linked, bool solo_area) {
-  const bool want = sbo::nopause::wanted(nopause_asked, linked, solo_area, pinned, lua_state().world, blocked,
-                                         nopause_faulted);
+// Each worker pass (steam.cpp, beside options_pass): the want from linked (a peer past the handshake), the reads of
+// nopause.h's solo_area (a match lobby, our zone one of SBO's own, our zone's type one SB plays alone and
+// Link::solo_pair), the setting and a loaded save; a line for each change the game thread made. Returns the fault's
+// line for the screen, once.
+std::string nopause_pass(bool linked, bool match, bool sbo_zone, bool solo_zone, bool solo_pair) {
+  namespace np = sbo::nopause; // Qualified: sbo::pose has names of its own (pick_game.inc's kSlotCount).
+  const bool want = np::wanted(nopause_asked, linked, np::solo_area(match, sbo_zone, solo_zone, solo_pair), pinned,
+                               lua_state().world, blocked, nopause_faulted);
   if (want && nopause_slots_state == Filter::untried)
     nopause_slots_install();
   nopause_want = want && nopause_slots_state == Filter::on;
