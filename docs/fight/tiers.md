@@ -66,7 +66,9 @@ rolls change at each game launch. The host keeps that seed in a Coop session and
 gives a spawn the same tier, also for the enemies his game rolled before the session, after a late join, a reload or a
 respawn on one game only. A spawn keeps its tier for as long as the seed stays.
 A new seed makes the actors seen but not raised roll again. A raise already made stays. `sbo tiers force` is refused
-in a Coop session: the other games would roll that spawn by the seed.
+in a Coop session: the other games would roll that spawn by the seed. A force asked before the session and not used
+yet is dropped: while the game is the host or a guest of a Coop session, its group carries `tiers force 0` after the
+seed.
 
 Lua sends the native part its lines one a pass: `tiers seed <n>`, which starts a group, one `tiers set <n> <hp> <atk>
 <e1> <e2> <e3>` per SP line (1 to 6 for the tier enemies, 7 to 12 for the boss lines up to SP's highest open tier), then
