@@ -52,6 +52,17 @@ run('turntable', {
         near(s, Turntable.FILL * Turntable.HEIGHT * Turntable.FRAC / 100, 'its longest side sized to her height')
         eq(r.c.scale.X, r.c.scale.Y) eq(r.c.scale.Y, r.c.scale.Z)
     end,
+    -- In game (8 Dec 2026): SB's studio sword AnimBP drew the blade at her thigh. On the page: its reference pose; off
+    -- it: its own mode again.
+    the_sword_draws_its_reference_pose_on_the_page = function()
+        local r = rig()
+        r.c.AnimationMode = 0
+        function r.c:SetAnimationMode(m) self.calls[#self.calls + 1] = 'mode ' .. m; self.AnimationMode = m end
+        r.t.tick(true) r.t.tick(true)
+        same(r.c.calls, {'mode 1'}, 'once on the page')
+        r.t.tick(false)
+        eq(r.c.calls[2], 'mode 0', 'its mode back first')
+    end,
     -- A blade modelled along X or Y stands upright too.
     the_longest_side_stands_upright = function()
         for _, case in ipairs({{X = 60, Y = 4, Z = 2}, {X = 3, Y = 70, Z = 2}, {X = 3, Y = 2, Z = 80}}) do

@@ -1138,8 +1138,9 @@ equip=function(M,Ui)
         bounds=function(m) return require('core.unreal').value_of(m:GetBounds()) end,
         where=function(c)
             local U=require('core.unreal')
-            local b=c.Bounds
-            return U.value_of(c:K2_GetComponentLocation()),b and U.value_of(b.BoxExtent)
+            local function v(x) return x and {X=x.X,Y=x.Y,Z=x.Z} end
+            local root=c:GetBoneName(0)
+            return v(U.value_of(c:K2_GetComponentLocation())),v(U.value_of(c:GetSocketLocation(root)))
         end,
         log=equip.log})
     M.closet_equip=require('closet.equip.page').new({search=require('closet.equip.search').new({log=log,

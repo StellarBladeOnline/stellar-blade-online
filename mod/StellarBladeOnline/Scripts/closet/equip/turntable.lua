@@ -12,6 +12,7 @@ Turntable.MID=95 -- cm above her body component's place (her feet): her middle.
 Turntable.HEIGHT=170 -- cm, EVE's height: the weapon looks FILL of it.
 Turntable.FILL=0.8
 Turntable.SPEED=40 -- degrees a second.
+Turntable.REF_MODE=1 -- EAnimationMode::AnimationSingleNode: with no asset, the mesh's reference pose.
 
 -- v turned by the rotator rot, as FRotationMatrix does (degrees; Pitch about Y, Yaw about Z, Roll about X).
 function Turntable.rotate(v,rot)
@@ -58,6 +59,7 @@ function Turntable.new(o)
         local k=kept
         kept,start=nil,nil
         local ran,why=pcall(function()
+            if k.mode~=nil then k.c:SetAnimationMode(k.mode) end
             k.c:K2_SetRelativeLocationAndRotation(k.l,k.r,false,{},false)
             k.c:SetRelativeScale3D(k.s)
         end)
@@ -80,6 +82,14 @@ function Turntable.new(o)
             if not kept then
                 local r=c.RelativeRotation
                 kept={c=c,l=copy(c.RelativeLocation),r={Pitch=r.Pitch,Yaw=r.Yaw,Roll=r.Roll},s=copy(c.RelativeScale3D)}
+                -- In game (8 Dec 2026): SB's studio sword AnimBP (CH_W_Sword_01_AnimBP_Studio) drew the blade sideways at
+                -- her thigh wherever the component was put. On the page it draws in its reference pose (one node, no
+                -- asset); its own mode comes back off the page.
+                local got,mode=pcall(function() return c.AnimationMode end)
+                if got and type(mode)=='number' and mode~=Turntable.REF_MODE then
+                    kept.mode=mode
+                    c:SetAnimationMode(Turntable.REF_MODE)
+                end
             end
             start=start or clock()
             local F=Turntable.FRAC
@@ -97,7 +107,7 @@ function Turntable.new(o)
             end
             if clock()-start>1 and o.where then
                 local ran2,at,drawn=pcall(o.where,c)
-                if ran2 then tell('later',('a second later the sword is at %s, drawn extent %s'):format(v3(at),v3(drawn))) end
+                if ran2 then tell('later',('a second later the sword is at %s, its root bone at %s'):format(v3(at),v3(drawn))) end
             end
         end)
         if not ran then fail(why) end
