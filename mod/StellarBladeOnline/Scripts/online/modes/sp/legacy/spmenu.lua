@@ -284,12 +284,16 @@ end
 -- (lua488) after version=1: sbo=1 (SP's SBO-mode version), then tier=<t>|<open 0/1>|<stage row>|<name> per tier. Open by
 -- SBO mode's rule (Omega = D5 cleared), the rule SP arms SBO's start with. The stage rows BC_RL_D1..6 are SP's own
 -- Boss Challenge rows (its data pak); main.lua passes the tier names (env.tiers = DIFFICULTIES, Omega = M.FINAL).
--- (lua489) SBO's world tiers (tiers 1-3 only; 4-6 stay SP's): world=1, then wtier= (a raised world enemy) and wboss= (a
+-- (lua489) SBO's world tiers: world=1, then wtier= (a raised world enemy) and wboss= (a
 -- raised story boss) per tier: <t>|<MaxHP rate add>|<attack rate add>|<EffectTable ids or ->|<name>. 0.5 = +50 %.
 -- SP's D1-D3 enemies get no stat or effect raise in SP today (speed and size only), so these rates are SP's own picks
 -- for the world and the effect field is "-". Bosses get less: their HP already carries the fight.
-M.WORLD_TIERS = { { hp = 0.5, atk = 0.2 }, { hp = 1.0, atk = 0.35 }, { hp = 1.5, atk = 0.5 } }
-M.WORLD_BOSSES = { { hp = 0.25, atk = 0.1 }, { hp = 0.5, atk = 0.2 }, { hp = 0.75, atk = 0.3 } }
+-- (SBO 2026-12-09) all six tiers in the world: Schizo set tiers 4-6 to +200/300/400 % HP, +65/80/100 % attack. The
+-- boss lines 4-6 go on by the same steps as 1-3 (+0.25 HP, +0.1 attack a tier).
+M.WORLD_TIERS = { { hp = 0.5, atk = 0.2 }, { hp = 1.0, atk = 0.35 }, { hp = 1.5, atk = 0.5 },
+    { hp = 2.0, atk = 0.65 }, { hp = 3.0, atk = 0.8 }, { hp = 4.0, atk = 1.0 } }
+M.WORLD_BOSSES = { { hp = 0.25, atk = 0.1 }, { hp = 0.5, atk = 0.2 }, { hp = 0.75, atk = 0.3 },
+    { hp = 1.0, atk = 0.4 }, { hp = 1.25, atk = 0.5 }, { hp = 1.5, atk = 0.6 } }
 -- (lua490) SBO's raid bosses: raid=<t>|<open 0/1>|<CharacterTable id>|<spawn id>|<spawn index>|<hp rate add>|<attack rate
 -- add>|<name> per tier in M.RAID_BOSSES ({char, hp, atk, name}). Open once the tier was cleared (SBO mode or standalone).
 -- Spawn key 0 0: SP spawns nothing from this line. A raid (lua491) fights the final boss rlChooseBosses drew for the

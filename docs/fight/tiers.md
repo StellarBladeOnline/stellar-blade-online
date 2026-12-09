@@ -12,10 +12,10 @@ are in `native/src/fight/tiers/tiers.h`, which makes no game call.
 
 ## When it is on
 
-World tiers are on by default on every coop save. `sbo tiers off` turns them off for this save. They stay off while:
+World tiers are on by default on every coop save, solo and in a Coop session. `sbo tiers off` turns them off for this
+save. They stay off while:
 
 - SP is not installed or has no world tier lines;
-- a Coop session is on;
 - Night Operation's run is on, its shop screen is open or an SP trip is on;
 - a race is armed;
 - EVE is not on a coop save.
@@ -27,20 +27,43 @@ parked boss does not hold back the Monsters of its spawn row's zone. Each actor 
 map after a warp, a camp rest or a respawn keeps its tier and is never raised twice. The first census in play after a
 load forgets the actors it did not find. A kept one among them leaves with no pay.
 
-Lua sends the native part its lines one a pass: `tiers off`, one `tiers set <n> <hp> <atk> <e1> <e2> <e3>` per SP line
-(1 to 3 for the tier enemies, 4 to 6 for the boss lines up to SP's highest open tier), then `tiers on`.
+## The roll
+
+Each eligible normal enemy (a Monster whose spawn row has no story event, outside a live boss's zone) rolls once per
+life (Schizo, 2026-12-09):
+
+- 25 % come out as a tier enemy, at any player count.
+- Of those, the tier is 1 to 6 at 40/25/15/10/6/4 %. Of all eligible enemies that is 10, 6.25, 3.75, 2.5, 1.5 and 1 %.
+- A tier SP sends no line for (an older SP sends tiers 1 to 3 only) comes out at the highest tier below it that has one.
+- A story boss comes out at the highest SP tier open (1 to 6), as before.
+
+A tier enemy gets its tier's raise on top of [enemy scaling](scaling.md)'s player-count raise. Each rate grows by
+(1 + its rate now) x the tier's rate, so the two multiply whichever comes first.
+
+| Tier (SP's name) | HP | Attack | Colour | Beta Seeds |
+| --- | --- | --- | --- | --- |
+| 1 Just Warming Up | +50 % | +20 % | green | 1 |
+| 2 Bring It On | +100 % | +35 % | blue | 1 |
+| 3 Blade Dancer | +150 % | +50 % | red | 2 |
+| 4 Don't Blink | +200 % | +65 % | purple | 3 |
+| 5 Nightmare Descent | +300 % | +80 % | gold | 5 |
+| 6 Omega | +400 % | +100 % | orange | 10 |
+
+The HP and attack come from SP's world lines (`online/modes/sp/legacy/spmenu.lua` writes them in `sbo-catalogue.txt`).
+SP's boss lines go on by the same steps: +25 % HP and +10 % attack a tier, so boss tier 6 is +150 % HP and +60 %
+attack. A boss's MaxHP raise stays off until game test 6.
+
+In a Coop session both games roll a spawn the same way: Lua sends `tiers seed <n>`, n from the host's id, and the
+native part draws each spawn's k-th roll from the seed, the spawn row id, the spawn index and k. Solo sends seed 0
+and the native part rolls from its own generator.
+
+Lua sends the native part its lines one a pass: `tiers off`, `tiers seed <n>`, one `tiers set <n> <hp> <atk> <e1> <e2>
+<e3>` per SP line (1 to 6 for the tier enemies, 7 to 12 for the boss lines up to SP's highest open tier), then
+`tiers on`.
 
 ## Colours
 
-A raised enemy shows its tier by colour, as in SP. These are SP's colours for its first three enemy tiers:
-
-| Tier | Colour |
-| --- | --- |
-| 1 | green |
-| 2 | blue |
-| 3 | red |
-
-A boss of boss tier `n` gets tier `n`'s colour. SP's purple, gold and orange are not used in the open world.
+A raised enemy shows its tier by colour, as in SP: the table above. A boss of boss tier `n` gets tier `n`'s colour.
 
 The native part finds each raised actor's character on the game thread every 250 ms. It uses SB's two lookups by
 GUID and never runs them while a logic task runs. It lists the addresses in the status line as
@@ -66,8 +89,10 @@ A class with no `EmissiveColor` parameter keeps its look. That has not been chec
 
 ## Pay
 
-A kill pays once. The first kill of a spawn pays in full: tier `n` pays `n` seeds, a boss `10 x n`. Later kills of the
-same spawn pay under a cap of 50 seeds an hour. The open kills are paid every 30 s as one ledger line `pay wt-<n>` in
+A kill pays once. The first kill of a spawn pays in full: the seeds of the table above, a boss `10 x n` for boss tier
+`n`. Later kills of the same spawn pay under a cap of 50 seeds an hour. A tier enemy that dies with our EVE as its last
+player, or within 50 m of her, is her kill. In a Coop session each player near the kill gets the full seeds in their
+own game: the enemies are already harder by the player count. The open kills are paid every 30 s as one ledger line `pay wt-<n>` in
 SP's ledger for this save (see [Survival Protocol](../online/modes/sp.md)). `sbo tiers pay` pays them now.
 
 The journal is `sbo-tiers-<steamid>-<index>.txt` in `Mods\StellarBladeOnline`. It holds the setting, the kills not paid
@@ -80,7 +105,7 @@ yet, the first kills and the cap's lines of the last hour.
 | `sbo tiers` / `sbo tiers status` | The state, this save's setting, the kills and the respawn seeds paid this hour. Then the nearest raised enemies (up to 4): tier, metres, clock hour from EVE's facing (12 ahead, 3 right) and height |
 | `sbo tiers on` / `sbo tiers off` | This save's setting |
 | `sbo tiers pay` | Pays the open kills now |
-| `sbo tiers force <1-3\|boss>` | The next spawn that can roll gets that tier (a test word) |
+| `sbo tiers force <1-6\|boss>` | The next spawn that can roll gets that tier (a test word) |
 
 The World tiers page on the SBO menu's Modes tab shows the setting, the state and the open seeds. Select turns the
 setting over, says why the tiers are off or held, or pays now.
@@ -90,5 +115,6 @@ setting over, says why the tiers are off or held, or pays now.
 `tests/lua/fight/tiers/`: `pay_test` (the journal, first kills, the cap, the batches), `tiers_test` (on and off, the
 lines one a pass, the kill intake, the `tc=` list handed to paint), `paint_test` (the colour per tier, 4 paints a
 pass, held, off, the 8 s restore, the slot-0 repaint, a mesh made again), `commands_test`, `ui/page_test`, `wiring_test` and `off_test`.
-`tests/native/fight/tiers/tiers_test.cpp` checks the native rules. `tests/native/fight/tiers/beat_test.cpp` checks the
+`tests/native/fight/tiers/tiers_test.cpp` checks the native rules: the 25 % roll and the six tiers' odds, the same
+tier on both games for one seed, a missing tier line, the raise that multiplies with the player count, the 50 m kill. `tests/native/fight/tiers/beat_test.cpp` checks the
 job's arm, its beat, the stale and doubled runs and its latch.
