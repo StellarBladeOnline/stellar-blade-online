@@ -55,8 +55,8 @@ A tier enemy gets its tier's raise on top of [enemy scaling](scaling.md)'s playe
 | 6 Omega | +400 % | +100 % | orange | 10 |
 
 The HP and attack come from SP's world lines (`online/modes/sp/legacy/spmenu.lua` writes them in `sbo-catalogue.txt`).
-SP's boss lines go on by the same steps: +25 % HP and +10 % attack a tier, so boss tier 6 is +150 % HP and +60 %
-attack. A boss's MaxHP raise stays off until game test 6.
+SP's boss lines go on by the same steps: +25 % HP and +10 % attack a tier, so boss tiers 4 to 6 are +100/125/150 % HP
+and +40/50/60 % attack. A boss gets both raises. Its HP grows by the MaxHP gained, so it starts the fight at full HP.
 
 Every roll is drawn from the seed Lua sends (`tiers seed <n>`), the spawn row id and the spawn index, and from
 nothing a game counts by itself. Solo the seed comes from the native part's run (the time the game started), so the
