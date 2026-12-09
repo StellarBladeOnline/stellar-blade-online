@@ -170,7 +170,7 @@ int main() {
   { // multiplies: a tier raise grows each rate by (1 + its rate now), so a player-count raise already made counts.
     Stats s;
     s.max_hp_value = 200, s.max_hp_rate = 0.35f, s.attack_rate = 0.1f;
-    const Raise r = raise_of(line(1, 0.5f), s, true);
+    const Raise r = raise_of(line(1, 0.5f), s);
     assert(r.stats[0].delta == 1.35f && r.stats[1].delta == 270 && r.stats[2].delta == 0.55f);
   }
   { // near_kill: a kept actor that dies within 50 m of our EVE pays her though another player landed the last hit;
@@ -192,16 +192,16 @@ int main() {
     t.watch(kEve, false, eve, m);
     assert(t.kills() == 1);
   }
-  { // raise_of: rate, HP by the MaxHP gained, attack rate, effects without id 0; hp off leaves the first two out.
-    const Raise r = raise_of(line(0.5f, 0.25f, {11, 0, 12}), hp_of(200), true);
+  { // raise_of: rate, HP by the MaxHP gained, attack rate, effects without id 0; a line of 0 HP and 0 attack none.
+    const Raise r = raise_of(line(0.5f, 0.25f, {11, 0, 12}), hp_of(200));
     assert(r.stats.size() == 3);
     assert(r.stats[0].id == kStatMaxHpRate && r.stats[0].delta == 0.5f);
     assert(r.stats[1].id == kStatHp && r.stats[1].delta == 100);
     assert(r.stats[2].id == kStatAttackRate && r.stats[2].delta == 0.25f);
     assert((r.effects == std::vector<int32_t>{11, 12}));
-    const Raise b = raise_of(line(0.5f, 0.25f), hp_of(200), false);
-    assert(b.stats.size() == 1 && b.stats[0].id == kStatAttackRate && b.effects.empty());
-    assert(raise_of(line(0, 0), hp_of(200), true).stats.empty());
+    const Raise a = raise_of(line(0, 0.25f), hp_of(200));
+    assert(a.stats.size() == 1 && a.stats[0].id == kStatAttackRate && a.effects.empty());
+    assert(raise_of(line(0, 0), hp_of(200)).stats.empty());
   }
   { // once_per_actor_life: after a load only the actors that left the map are forgotten (a kept one with no pay). One
     // still there (a warp, a camp rest, a respawn that kept it) keeps its tier and is never raised twice; another
@@ -293,16 +293,25 @@ int main() {
     assert(out.size() == 1 && out[0].guid == 1 && out[0].boss);
     assert(t.census({add}, true, hp100).empty()); // the active boss holds zone 9 again
   }
-  { // boss_swap: the highest boss line set; the MaxHP raise only with boss_hp; force boss on a Monster.
+  { // boss_swap: the highest boss line set, with its MaxHP raise (HP by the MaxHP gained) and its attack raise; force
+    // boss on a Monster. SP's boss tiers 4 to 6: +100/125/150 % HP and +40/50/60 % attack.
     Tiers t = armed();
     auto out = t.census({boss(1, 9)}, true, hp100);
     assert(out.size() == 1 && out[0].boss && out[0].tier == 1);
-    assert(out[0].stats.size() == 1 && out[0].stats[0].id == kStatAttackRate);
+    assert(out[0].stats.size() == 3 && out[0].stats[0].id == kStatMaxHpRate && out[0].stats[0].delta == 1 &&
+           out[0].stats[1].id == kStatHp && out[0].stats[1].delta == 100 && out[0].stats[2].id == kStatAttackRate);
     assert((out[0].effects == std::vector<int32_t>{13}));
     t.set(9, line(3, 3)); // boss tier 3
-    t.boss_hp = true;
     out = t.census({boss(2, 9)}, true, hp100);
     assert(out.size() == 1 && out[0].tier == 3 && out[0].stats.size() == 3 && out[0].stats[1].delta == 300);
+    const float hp[3] = {1.0f, 1.25f, 1.5f}, atk[3] = {0.4f, 0.5f, 0.6f};
+    for (int k = 0; k < 3; ++k) {
+      Tiers b;
+      b.set(10 + k, line(hp[k], atk[k])); // boss tier 4 + k
+      const auto r = b.census({boss(20, 9)}, true, hp100);
+      assert(r.size() == 1 && r[0].boss && r[0].tier == 4 + k && r[0].stats.size() == 3);
+      assert(r[0].stats[0].delta == hp[k] && r[0].stats[1].delta == 100 * hp[k] && r[0].stats[2].delta == atk[k]);
+    }
     t.force(kForceBoss);
     out = t.census({monster(3)}, true, hp100);
     assert(out.size() == 1 && out[0].boss && out[0].tier == 3);

@@ -121,12 +121,11 @@ struct Stats {
   float attack_rate = 0;  // stat 28, PhysicAttackRate
 };
 
-// The deltas of a line on an actor with stats s. Each rate grows by (1 + its rate now) x the line's rate, so a tier
-// multiplies with fight.scaling's player-count raise whichever comes first. hp_on false: no MaxHP raise (bosses while
-// G3, the HP trigger kind, is open).
-inline Raise raise_of(const Line &l, const Stats &s, bool hp_on) {
+// The deltas of a line on an actor with stats s, a boss's too. Each rate grows by (1 + its rate now) x the line's rate,
+// so a tier multiplies with fight.scaling's player-count raise whichever comes first.
+inline Raise raise_of(const Line &l, const Stats &s) {
   Raise r;
-  if (hp_on && l.hp > 0) {
+  if (l.hp > 0) {
     const float d = (1 + s.max_hp_rate) * l.hp;
     r.stats.push_back({kStatMaxHpRate, d});
     r.stats.push_back({kStatHp, s.max_hp_value * d}); // the MaxHP gained, so the actor stays at full HP
@@ -318,8 +317,6 @@ struct Seen {
 
 class Tiers {
 public:
-  bool boss_hp = false; // the boss MaxHP raise: off until game test 6 shows percent HP triggers (G3)
-
   // `tiers set <n> ...`; false for n outside 1-12, a rate outside 0-10 (NaN too) or a negative effect id.
   bool set(int n, const Line &l) {
     if (n < 1 || n > 2 * kTiers || !(l.hp >= 0 && l.hp <= 10) || !(l.atk >= 0 && l.atk <= 10))
@@ -413,7 +410,7 @@ public:
         ++full_;
         continue;
       }
-      Raise r = raise_of(l, stats_of(a.guid), !boss || boss_hp);
+      Raise r = raise_of(l, stats_of(a.guid));
       r.guid = a.guid, r.tier = tier, r.boss = boss;
       kept_.push_back({a.guid, tier, boss, a.spawn_id, a.spawn_index, false, {}});
       ++raised_;
