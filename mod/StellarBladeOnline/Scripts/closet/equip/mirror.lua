@@ -40,10 +40,12 @@ local function path_of(x)
     local ok,p=pcall(function() return U.text(x:GetFullName()):match('^%S+ (.+)$') end)
     return ok and p or nil
 end
--- The object at a saved path, or nil: a transient (dynamic) one only while in memory, an asset found or loaded.
+-- The object at a saved path, or nil: an asset found or loaded; a dynamic instance (transient, or a subobject named
+-- under its component: <level>:...Mesh_Body.MaterialInstanceDynamic_n) only while in memory, never loaded (a load
+-- try of one costs a walk and a line each, game check of ad25e40f).
 local function again(p)
     if p==nil then return nil end
-    if p:find('^/Engine/Transient%.') then return Dress.found(p) end
+    if p:find('^/Engine/Transient%.') or p:find(':',1,true) then return Dress.found(p) end
     return Dress.resolve(p)
 end
 local function visible(c) return c:IsVisible()==true end

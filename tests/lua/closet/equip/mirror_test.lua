@@ -155,6 +155,24 @@ run('mirror_test', {
         eq(b.SkeletalMesh, w.own.body, 'its own mesh') eq(b:GetMaterial(0), kept, 'the live paint back')
         eq(b:GetMaterial(2), w.own.body.mats[2], "the freed one: the mesh's own")
     end,
+    -- A dynamic instance named under its component (a subobject path) is looked for in memory, never loaded.
+    a_subobject_paint_is_never_loaded = function()
+        local w = world()
+        local paint = obj('MID_1')
+        local at = '/Game/Map.Map:PersistentLevel.Studio.Mesh_Body.MID_1'
+        live[at] = paint
+        function paint:GetFullName() return 'MaterialInstanceDynamic ' .. at end
+        w.a.MeshBody.over[0] = paint
+        local Dress = require('closet.dress')
+        local resolve = Dress.resolve
+        local asked = {}
+        Dress.resolve = function(p) asked[#asked + 1] = p; return resolve(p) end
+        w.m.tick(w.a, {})
+        w.m.give_back(w.a)
+        Dress.resolve = resolve
+        eq(w.a.MeshBody:GetMaterial(0), paint, 'found in memory')
+        for _, p in ipairs(asked) do ok(not p:find(':', 1, true), 'never a load try: ' .. p) end
+    end,
     -- The studio face is lit by channel 1 only, the body by 0 and 1 (game check of 9c2aa929): the face takes the
     -- body's channels whatever wears it (covered too), and its own come back with give_back.
     the_face_is_lit_as_the_body = function()
