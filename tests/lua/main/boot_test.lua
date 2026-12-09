@@ -965,6 +965,7 @@ assert(wr.cmds[2][1]=='gothic' and last()=='[SBO] OK: wr gothic\n',last())
 sbo('wear','off','hair','junk')
 assert(table.concat(wr.cmds[3],' ')=='off hair junk',table.concat(wr.cmds[3],' '))
 assert(wr.o.paused()==false); kit_paused=true; assert(wr.o.paused()==true); kit_paused=false
+kit_held=true; assert(wr.o.paused()==true,'sbo wear: an SB menu held while the world runs on'); kit_held=false
 wr.r,wr.t,wr.says=wr.restores,wr.ticks,{false,'sbo wear stopped on an error: x'}
 loops[1].f()
 assert(wr.restores==wr.r+1 and wr.ticks==wr.t+1,'Both each frame')

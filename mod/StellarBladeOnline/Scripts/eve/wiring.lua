@@ -9,12 +9,14 @@ new=function(M)
 local print,log=M.print,M.log
 -- sbo wear (eve/wear.lua), logging [WR] lines: sbo-wear.txt lets the next Lua load give EVE the game's meshes
 -- back.
--- No look goes on again while the game is paused or shows one of its screens (its wardrobe among them). No suit goes
+-- No look goes on again while the game is paused or shows one of its screens (its wardrobe among them), also one held
+-- while the world runs on (no_pause: kit.menu_held). No suit goes
 -- on while Stellar Closet has a look on EVE or waits to wear a kept one again (an off closet module's stub reads nil);
 -- a hair still does, as the closet never sets SBHair. The closet refuses the other way round while a suit is worn
 -- (closet/wiring.lua reads M.wear.worn).
 M.wear=require('eve.wear').new({log=function(m) print('[SBO][WR] '..tostring(m)..'\n') end,
-    store=M.link and M.link.store('sbo-wear.txt'),paused=function() return M.kit~=nil and M.kit.paused(true) end,
+    store=M.link and M.link.store('sbo-wear.txt'),
+    paused=function() return M.kit~=nil and (M.kit.paused(true) or M.kit.menu_held(true)) end,
     closet=function() return M.closet.worn() end})
 -- sbo glide (eve/glide.lua), logging [GL] lines: EVE's bGlide set while Jump is held in the air, on a coop save.
 M.glide=require('eve.glide').new({log=function(m) print('[SBO][GL] '..tostring(m)..'\n') end,
