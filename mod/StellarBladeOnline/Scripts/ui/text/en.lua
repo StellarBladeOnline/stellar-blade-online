@@ -798,8 +798,8 @@ return {
     -- on: SP's own menu (online/modes/sp/ui/menu.lua): its title and subtitle, its four tabs, its rows and values, the
     -- hint bar's verbs, the rows that say why a tab is empty, its refusals to open.
     -- won_: its win screen after a won run (title, raid subtitle, rows, the tiers it opened, the Return hint, the shop
-    -- line, the countdown). won_opened: the notice of the tiers it opened when no win screen showed. won_done: the
-    -- notice of a won run that opened no tier when no win screen showed.
+    -- line, the countdown). won_opened: the notice of a tier it opened when no win screen showed (one notice a tier).
+    -- won_done: the notice of a won run that opened no tier when no win screen showed.
     spmenu={jukebox='Jukebox',jukebox_why='Unlocks when you own every Survival Protocol reward. It plays every track anywhere.',
         runs='Runs',shop='Shop',open='Open',locked='Locked',
         locked_why='This tier is locked: clear the one before it in Survival Protocol.',back='Leave the run',

@@ -249,10 +249,10 @@ reload mid-run the screen has no shop line and no Now open row.
 
 Now open compares SP's tiers at the run's start (`run/run.lua` keeps the list) with SP's catalogue after the result
 (`economy.opened`). When no win screen came on screen before the way back (skipped, refused until the 30 s or no
-summary), the way back says the same tiers in a notice: `Survival Protocol: <name> is now open.` A won run that
-opened no tier gets `Survival Protocol: protocol complete.` in its place (`ended=clear` says won also when the summary
-could not be read). A lost run gets no notice. SP's own PROTOCOL COMPLETE splash, which named the tiers in a run
-outside SBO, does not show in an SBO run.
+summary), the way back says each of those tiers in its own notice: `Survival Protocol: <name> is now open.` A won run
+that opened no tier gets `Survival Protocol: protocol complete.` in its place (`ended=clear` says won also when the
+summary could not be read). A lost run gets no notice. SP's own PROTOCOL COMPLETE splash, which named the tiers in a
+run outside SBO, does not show in an SBO run.
 
 ### The native part's words
 

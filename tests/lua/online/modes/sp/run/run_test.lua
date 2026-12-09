@@ -636,6 +636,10 @@ assert(f.run.confirm()) -- The win screen's give-up confirms with nothing on scr
 f.run.tick()
 assert(#f.told==1 and f.told[1]==OPENED,'no notice after a give-up')
 f=won_trip()
+f.opened={'Three','Four'}
+f.now=40 f.run.tick() -- Two tiers opened: one notice each (won_opened names one tier).
+assert(#f.told==2 and f.told[1]==OPENED and f.told[2]=='Survival Protocol: Four is now open.',tostring(f.told[1]))
+f=won_trip()
 f.now=40 f.run.tick() -- Nothing opened: the won notice.
 assert(phase(f)=='back' and #f.told==1 and f.told[1]==DONE,tostring(f.told[1]))
 f=won_trip()
