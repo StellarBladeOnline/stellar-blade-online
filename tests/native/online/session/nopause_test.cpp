@@ -84,6 +84,29 @@ int main() {
     assert(step(g, true, menu, true, all, kAllowed, all[kPhotoMode]) && g.held());
   }
 
+  // The pause menu closed for photo mode: SB's close keeps GameMenu in its set for photo mode (no remove), photo mode's
+  // refusal removes it only after a look in SB's set. The close hook drops GameMenu from the shadow; another held
+  // tag stays. No GameMenu name made yet (0): nothing changes.
+  {
+    Shadow m;
+    assert(step(m, true, menu, true, names, 4) && step(m, true, equip, true, names, 4) && m.size() == 2);
+    menu_closed(m, menu);
+    assert(m.size() == 1 && m.held());
+    step(m, false, equip, true, names, 4);
+    assert(!m.held());
+    assert(step(m, true, menu, true, names, 4));
+    menu_closed(m, 0);
+    assert(m.held());
+    menu_closed(m, menu);
+    menu_closed(m, menu); // Its own remove went through already: nothing to drop.
+    assert(!m.held());
+  }
+  assert(kSlotCount >= 1 && kSlots[0].at == 0x145c26780 && kSlots[0].game == 0x141d90ee0);
+  assert(kMenuClose.at == 0x145c266f8 + 17 * 8 && std::wcscmp(kGameMenuText, L"GameMenu") == 0);
+  // A slot swaps from what it holds (SB's function or another hook), never from 0 or from our own hook.
+  assert(may_swap(0x141d90ee0, 0x7ff600001000) && may_swap(0x7ff700002000, 0x7ff600001000));
+  assert(!may_swap(0, 0x7ff600001000) && !may_swap(0x7ff600001000, 0x7ff600001000));
+
   // The patch decision: in while wanted before sbo off, a fault or a refusal; out once one of them holds and no
   // swallowed menu is held. A held menu keeps it in past the want and sbo off, never past a fault or a refusal.
   for (int bits = 0; bits < 64; ++bits) {
