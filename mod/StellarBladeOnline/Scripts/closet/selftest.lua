@@ -158,13 +158,17 @@ function Selftest.new(o)
             return true,n..' sections'
         end)
         check('material',function()
-            local bad,none={},0
+            local bad,none,where={},0,{}
             for _,p in ipairs(parts) do
                 if p.c then
                     for i=0,Tints.slot_count(p.c)-1 do
                         if p.c:IsMaterialSectionShown(i,0) then
                             local m=U.valid(p.c:GetMaterial(i))
-                            if not m then none=none+1 else
+                            if not m then
+                                none=none+1
+                                local mesh=U.valid(p.c.SkeletalMesh)
+                                where[#where+1]=('%s slot %d of %s'):format(tostring(p.fit),i,tostring(mesh and path_of(mesh)))
+                            else
                                 local _,_,chain=Tints.params(m)
                                 local names={path_of(m) or ''}
                                 for _,x in ipairs(chain or {}) do names[#names+1]=tostring(x) end
@@ -178,7 +182,7 @@ function Selftest.new(o)
                 end
             end
             if #bad>0 then return false,table.concat(bad,'; ') end
-            if none>0 then return false,none..' shown slot(s) with no material' end
+            if none>0 then return false,none..' shown slot(s) with no material: '..table.concat(where,'; ') end
             return true
         end)
         if c and c.toggle and plan.body and plan.body.whole then
