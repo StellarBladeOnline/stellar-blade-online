@@ -57,7 +57,9 @@ Dress.RETRY=3 -- s before a mesh whose skeleton did not read is asked again (ins
 Dress.FIGHT={mixes=5,within=15}
 -- s after a new world (o.world rising) in which the watchdog reads her body each frame, not once a second, and wears
 -- the look again at its first wrong read, not its second. Measured in game: a save load showed SB's look for 2 to 3 s.
-Dress.FRESH=10
+-- Game check of 8 Dec 2026 (17:32 load): something outside set her body at +0.43, +8.78, +12.15 and +18.85 s after the
+-- world came: the window outlasts the last of them.
+Dress.FRESH=30
 -- Review of 3316d707 (studio 106-149 ms a wear in): a wear over Dress.SLOW s by Dress.now logs its
 -- phases' ms, so a game check names the one that costs. The wear is not split across frames: between SetSkeletalMesh,
 -- clear, the variant's materials and show_only the body would draw a frame with the new mesh under the old overrides
@@ -1529,6 +1531,20 @@ function Dress.new(o)
         end
         return true
     end
+    -- A mix again's end: state.failed counts the ones in a row that did not go on (said), 0 after one that did.
+    local function failed(ok,why)
+        if ok then state.failed=0; return end
+        state.failed=(state.failed or 0)+1
+        log('mix again failed: '..tostring(why))
+    end
+    -- The mix stops until the next wear, its added meshes hidden (why: said).
+    local function stop(why)
+        state.stopped=true
+        for _,a in ipairs(state.added) do
+            if valid(a.c) then pcall(function() a.c:SetHiddenInGame(true,false) end) end
+        end
+        log(why..': the closet stops mixing until the next wear, its added meshes hidden')
+    end
     -- Once a second at most (each frame for Dress.FRESH s after a new world), on the game thread: the watchdog.
     function self.tick()
         local fresh=fresh_tick()
@@ -1547,6 +1563,10 @@ function Dress.new(o)
         end
         if not restored then self.restore() end
         if body_due then return end -- The restore's body comes at the next frame, then the watchdog.
+        -- Game check of 8 Dec 2026 (17:49:55): with no world gate the watchdog mixed again onto the title's EVE; its
+        -- async load failed in the map's change and the look's meshes went to Dress.LATE. No world (the title, a
+        -- loading screen): nothing is mixed, a mix again under way dropped.
+        if o.world and not o.world() then again=nil; return end
         -- No plan: nothing mixed. Stopped: an outside fight over the body (below).
         if not state or not state.plan or state.stopped then again=nil; return end
         -- A mix again waits each frame for its preload, then goes on at the frame after it ended (a wear
@@ -1577,8 +1597,8 @@ function Dress.new(o)
                     if ok=='body' then a.body,a.of,stage_at=why,state,o.frame(); return end
                 end
                 again=nil
-                if not ok then log('mix again failed: '..tostring(why))
-                elseif o.frame then
+                failed(ok,why)
+                if ok and o.frame then
                     stage_at=o.frame()
                     log('mix again: worn'..(a.headed and ' a frame after its head pieces' or '')
                         ..'. The paint layers at the next frame')
@@ -1637,9 +1657,17 @@ function Dress.new(o)
             -- Something outside undoes every mix: the look's outfit it keeps putting on her body is worn as the body
             -- unless a body is picked (no switch, the menu warns of the clipping). Otherwise the mix stops until the next
             -- wear.
-            fights[#fights+1]=now
-            while now-fights[1]>Dress.FIGHT.within do table.remove(fights,1) end
-            if #fights>=Dress.FIGHT.mixes then
+            -- Game check of 8 Dec 2026 (17:50:18): five mixes again that failed to load counted as an outside fight
+            -- and stopped the look. Only a mix that went on and was undone counts; a look that fails to go on
+            -- Dress.RETRIES*2 times in a row stops. In the fresh window (a load sets her body several times) twice
+            -- the mixes count.
+            if (state.failed or 0)>=Dress.RETRIES*2 then
+                stop('the look failed to go on again '..state.failed..' times')
+                return
+            end
+            if (state.failed or 0)==0 then fights[#fights+1]=now end
+            while fights[1] and now-fights[1]>Dress.FIGHT.within do table.remove(fights,1) end
+            if #fights>=Dress.FIGHT.mixes*(fresh and 2 or 1) then
                 fights={}
                 local insisted
                 for _,c in ipairs(choices) do
@@ -1650,12 +1678,7 @@ function Dress.new(o)
                 local forced=insisted and insisted~=plan.body.fit
                     and Dress.plan(choices,fits,insisted,toggles(),character)
                 if not (forced and forced.body.fit==insisted) then
-                    state.stopped=true
-                    for _,a in ipairs(state.added) do
-                        if valid(a.c) then pcall(function() a.c:SetHiddenInGame(true,false) end) end
-                    end
-                    log(string.format('something outside keeps changing her body (%s): the closet stops mixing until '
-                        ..'the next wear, its added meshes hidden',tostring(path)))
+                    stop(string.format('something outside keeps changing her body (%s)',tostring(path)))
                     return
                 end
                 plan=forced
@@ -1666,7 +1689,8 @@ function Dress.new(o)
             -- the look's meshes asked async first (o.preload, the restore's route), worn at a frame after they are in.
             -- No route: at once, as before.
             local asked,step=false,nil
-            if o.preload then asked,step=pcall(o.preload,paths_of(choices,plan),'closet mix again') end
+            -- In the fresh window a path in Dress.LATE is waited for again (a map's change frees and reloads them).
+            if o.preload then asked,step=pcall(o.preload,paths_of(choices,plan),'closet mix again',fresh) end
             if asked and type(step)=='function' then
                 again={plan=plan,choices=choices,kept=kept,of=state,step=step}
                 log("mix again: the look's meshes asked async first, worn at a frame after they are in")
@@ -1674,8 +1698,7 @@ function Dress.new(o)
             end
             -- apply keeps the state's own look and sweeps its added meshes (a forced body's plan adds other outfits). A
             -- mix that fails keeps the state: the next second tries again. sbo closet off still gives her look back.
-            local ok,why=apply(plan,choices,kept)
-            if not ok then log('mix again failed: '..tostring(why)) end
+            failed(apply(plan,choices,kept))
             return
         end
         state.wrong=0

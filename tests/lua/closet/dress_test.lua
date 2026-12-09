@@ -1432,6 +1432,49 @@ local tests = {
         w.d.tick()
         eq(w.eve.Mesh.SkeletalMesh.path, OWN, 'after the window: two wrong reads again, as before')
     end,
+    -- Game check of 8 Dec 2026 (17:49:55): the watchdog mixed again onto the title's EVE. With no world nothing is
+    -- mixed; the world back, the look goes on again.
+    no_mix_again_without_a_world = function()
+        local w = world()
+        assert(w.d.wear(A))
+        w.world = false
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        for _ = 1, 5 do second(w) end
+        ok(not logged(w, 'mix again'), table.concat(w.log, '\n'))
+        eq(w.eve.Mesh.SkeletalMesh.path, OWN, 'the title keeps its look')
+        w.world = true
+        w.d.tick()
+        eq(w.eve.Mesh.SkeletalMesh.path, KS, 'mixed again in the world')
+    end,
+    -- Game check of 8 Dec 2026 (17:50:18): mixes again that failed to load counted as an outside fight. They do not;
+    -- Dress.RETRIES*2 of them in a row stop the look.
+    failed_mixes_again_are_no_outside_fight = function()
+        local w = world()
+        assert(w.d.wear(A))
+        w.assets[KS] = nil
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        for _ = 1, 2 * w.Dress.RETRIES do second(w) second(w) end
+        ok(logged(w, 'mix again failed'), table.concat(w.log, '\n'))
+        ok(not logged(w, 'keeps changing'), 'no outside fight')
+        ok(logged(w, 'the look failed to go on again'), 'stopped after its failures')
+    end,
+    -- After a new world a mix again waits for paths in Dress.LATE again (a map's change frees the look's meshes).
+    a_fresh_mix_again_waits_for_late_paths = function()
+        local w = world()
+        local again
+        w.d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
+            clock = function() return w.now end, paused = function() return false end,
+            world = function() return w.world ~= false end,
+            preload = function(_, _, a) again = a; return function() return true end end})
+        assert(w.d.wear(A))
+        w.world = false
+        w.d.tick()
+        w.world = true
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        w.now = w.now + 0.01
+        w.d.tick()
+        eq(again, true, 'fresh: late paths waited for')
+    end,
     a_map_load_gets_the_mix_again = function()
         local w = world()
         assert(w.d.wear({{fit = 'AiK_CH27_14595', slots = {'Chest'}}, {fit = 'AiK_CH46_xSH_14462',
