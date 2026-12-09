@@ -342,4 +342,9 @@ tests.use_in_steps_makes_the_same_fits = function()
     ok(again(1) and Fits.PACKS ~= packs, 'a budget of 1 s: all in one call')
     Fits.use(nil)
 end
+tests.raw_name_keys_read_as_words = function()
+    -- Selftest of 8 Dec 2026: SB.BS_OneMillion_01 showed BS_OneMillion_01_Name.
+    eq(Fits.plain_name('Item_BS_1_Name'), '1') eq(Fits.plain_name('BS_OneMillion_01_Name'), 'OneMillion 01')
+    eq(Fits.plain_name('Godfather'), 'Godfather')
+end
 run('fits_test', tests)

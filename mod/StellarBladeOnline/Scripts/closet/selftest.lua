@@ -36,7 +36,8 @@ local function mesh_of(c) local m; pcall(function() m=U.valid(c.SkeletalMesh) en
 function Selftest.raw_name(name,id)
     if type(name)~='string' or name=='' then return 'empty' end
     if name:find('^Item_') or name:find('_Name$') then return 'raw key' end
-    if name==id and not name:find(' ',1,true) then return 'the fit id' end -- 'Sharen - Dream' reads as a name.
+    -- A name equal to the fit id is the pack's own DisplayName (selftest of 8 Dec 2026: Godfather, Kasumi, Sombra,
+    -- each set so by its author): no fail.
     return nil
 end
 -- The ids the test picks from: suits, hairs and head pieces (sorted, so a seed picks the same again).
@@ -288,6 +289,9 @@ function Selftest.new(o)
         if c.head then choices[#choices+1]={fit=c.head} end
         local t=clock()
         local ok,line=dress.wear(choices)
+        -- A pack whose own dependency is not installed (selftest of 8 Dec 2026: ACC_EAR_Christmas_02_AnimBP_C) is
+        -- refused and told to the player: the pack's gap, no closet fail.
+        if not ok and tostring(line):find('is missing on this PC',1,true) then say('SKIP','wear',tostring(line)); return 'next' end
         if not ok then say('FAIL','wear',tostring(line)); return 'next' end
         say('PASS','wear',('%s (%.0f ms)'):format(tostring(line),(clock()-t)*1000))
         r.at=clock()
