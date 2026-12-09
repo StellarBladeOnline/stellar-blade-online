@@ -1531,6 +1531,13 @@ function Dress.new(o)
         end
         return true
     end
+    -- Whether each path is in memory (no load); else false and the first that is not.
+    local function in_memory(paths)
+        for _,p in ipairs(paths) do
+            if not Dress.found(p) then return false,p end
+        end
+        return true
+    end
     -- A mix again's end: state.failed counts the ones in a row that did not go on (said), 0 after one that did.
     local function failed(ok,why)
         if ok then state.failed=0; return end
@@ -1693,6 +1700,12 @@ function Dress.new(o)
             -- No route: at once, as before.
             local asked,step=false,nil
             -- In the fresh window a path in Dress.LATE is waited for again (a map's change frees and reloads them).
+            -- Game check of 8 Dec 2026 (18:21:48, SB's EVE_29 over the look, a set no hook sees: worn 382 ms later
+            -- through the stages): in the fresh window a look whose meshes are in memory goes on whole at once.
+            if fresh and not forced and in_memory(paths_of(choices,plan)) then
+                forced=true
+                log('mix again: its meshes are in memory: worn whole at once')
+            end
             if o.preload and not forced then
                 asked,step=pcall(o.preload,paths_of(choices,plan),'closet mix again',fresh)
             end
@@ -1735,9 +1748,8 @@ function Dress.new(o)
     -- else the watchdog as each frame.
     function self.outside(t0)
         if not (state and state.plan) then return end
-        for _,p in ipairs(paths_of(state.choices,state.plan)) do
-            if not Dress.found(p) then return end
-        end
+        local all,missing=in_memory(paths_of(state.choices,state.plan))
+        if not all then log('her body set from outside: '..missing..' not in memory: the watchdog loads it'); return end
         log(('her body set from outside: the look again at once (%.0f ms after the set)')
             :format(t0 and (os.clock()-t0)*1000 or 0))
         self.tick(true)
