@@ -81,6 +81,13 @@ val = sb.sample_ss(tex, luv[clear], J[clear], 4)[:, 0]; c = (her_at(X[clear]) * 
 want = (((her_at(X[clear])[:, 0] * 256 // 16) + (her_at(X[clear])[:, 1] * 256 // 16)) % 2)
 assert np.abs(val[far] - want[far]).max() < 1e-4, 'checker cells off their place'
 
+# 5b. a texel whose own match fails while its corners all have one takes its nearest corner's (corner statuses mixed
+# here, so each texel seeks its own match, and the stand-in match finds none)
+F1 = EF[:1]; vst1 = st.copy(); vst1[F1[0, 1]] = 2; assert (st[F1[0]] > 0).all()
+ty1, tx1, tf1, tb1 = sb.raster(EUV, F1, 512); none_ = lambda X, NX: (np.zeros(len(X), int), np.full(len(X), -1), np.zeros((len(X), 3)))
+l1, s1, _, _ = sb.texel_map(L, V, F1, tf1, tb1, vst1, t, b, 1, 512, none_); k1 = F1[0][tb1.argmax(1)]
+assert len(s1) and (s1 == vst1[k1]).all() and np.allclose(l1, L.at(t[k1], b[k1], L.uv)), 'texels left without a match inside matched corners'
+
 # 6. landmark warp: exact at the landmark, nothing past 12 cm
 x0 = np.array([[5 * np.cos(deg(200)), 5 * np.sin(deg(200)), 130.0]]); n0 = S.unit(x0 * [1, 1, 0])
 s0, t0, b0 = sb.correspond(L, x0, n0); q0 = L.at(t0, b0, L.P)

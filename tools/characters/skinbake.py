@@ -562,6 +562,11 @@ def texel_map(L, V, F, tf, tb, vst, vt, vb, ss, size, fallback):
     if len(rest):
         X = (tb[rest][:, :, None] * V['PL'][c[rest]]).sum(1); NX = S.unit((tb[rest][:, :, None] * V['NL'][c[rest]]).sum(1))
         s2, t2, b2 = fallback(X, NX); st[rest] = s2; h = s2 > 0; luv[rest[h]] = L.at(t2[h], b2[h], L.uv)
+    # a texel whose own match falls on her open edge while its corners all have one takes its nearest corner's
+    lost = np.nonzero((st == 0) & (vst[c] > 0).all(1))[0]
+    if len(lost):
+        k = c[lost, tb[lost].argmax(1)]; st[lost] = vst[k]; luv[lost] = luv_v[k]
+    TSTAT['nearest_corner'] = int(len(lost))
     return luv, st, Jt, good_f
 def sample_ss(im, luv, J, ss, chunk=500000):
     """Mean of ss x ss bilinear samples spread over the texel through J."""
@@ -907,10 +912,11 @@ class Bake:
         luv, tst, J, good = texel_map(L, V, F, tf, tb, vst, vt, vb, s.ss, SZ, fb)
         patched_v = vt >= L.nF0; tpat = np.where(good[tf], patched_v[F[tf]].any(1), False)
         cov = dict(texels=n, matched=int((tst == 1).sum()), mirror=int((tst == 2).sum()), none=int((tst == 0).sum()),
-                   patched=int(tpat.sum()), by_corners=TSTAT['linear'], across_her_uv_seams=TSTAT['seam'], own_match=TSTAT['own'])
+                   patched=int(tpat.sum()), by_corners=TSTAT['linear'], across_her_uv_seams=TSTAT['seam'], own_match=TSTAT['own'],
+                   nearest_corner=TSTAT['nearest_corner'])
         log(f'   texels at {SZ}: {n} covered: matched {cov["matched"]}, mirror {cov["mirror"]}, none {cov["none"]} (fill {s.fill}), '
             f'on her closed holes {cov["patched"]}; from the corners {TSTAT["linear"]}, across her UV seams {TSTAT["seam"]}, own match '
-            f'{TSTAT["own"]}; {time.time() - t0:.0f} s')
+            f'{TSTAT["own"]} ({TSTAT["nearest_corner"]} of them off her open edge: the nearest corner\'s); {time.time() - t0:.0f} s')
         has = tst > 0; lily_only = np.zeros((n, 3), np.float32); orss_l = np.zeros((n, 4), np.float32)
         lily_only[has] = sample_ss(s.dx_base, luv[has], J[has], s.ss); orss_l[has] = sample_ss(s.dx_orss, luv[has], J[has], s.ss)
         log(f'   sampled her maps ({s.ss} x {s.ss} per texel); {time.time() - t0:.0f} s')
