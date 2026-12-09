@@ -112,6 +112,13 @@ int main() {
   assert(may_swap(0x141d90ee0, 0x7ff600001000) && may_swap(0x7ff700002000, 0x7ff600001000));
   assert(!may_swap(0, 0x7ff600001000) && !may_swap(0x7ff600001000, 0x7ff600001000));
 
+  // The want: never in a solo area of ours (a Boss Challenge, a NIKKE stage, a training room...), never unlinked.
+  assert(wanted(true, true, false, true, true, false, false));
+  assert(!wanted(true, true, true, true, true, false, false));
+  assert(!wanted(true, false, false, true, true, false, false) && !wanted(false, true, false, true, true, false, false));
+  assert(!wanted(true, true, false, false, true, false, false) && !wanted(true, true, false, true, false, false, false));
+  assert(!wanted(true, true, false, true, true, true, false) && !wanted(true, true, false, true, true, false, true));
+
   // The patch decision: in while wanted before sbo off, a fault or a refusal; out once one of them holds and no
   // swallowed menu is held. A held menu keeps it in past the want and sbo off, never past a fault or a refusal.
   for (int bits = 0; bits < 64; ++bits) {

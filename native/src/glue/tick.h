@@ -444,9 +444,10 @@ void options_pass(bool linked);
 // nopause on or off (Command::nopause): SB's menus do not pause the world while a peer is linked only while on (on
 // until Lua says off). A change is logged.
 void ask_nopause(bool on);
-// Every pass: the game thread's want from linked (a peer past the handshake), the setting and a loaded save; its patch,
-// refusal and fault logged. Returns the fault's line for the screen, once.
-std::string nopause_pass(bool linked);
+// Every pass: the game thread's want from linked (a peer past the handshake), solo_area (our zone one SB plays alone
+// and not the pair's SP run: off there), the setting and a loaded save; its patch, refusal and fault logged. Returns
+// the fault's line for the screen, once.
+std::string nopause_pass(bool linked, bool solo_area);
 // The SBO lobby arrival's black (online/lobby/loading_game.inc, online/lobby/loading.h), worker thread. Lua's loading
 // lift (Command::loading): SB's end fade for that black from the game thread's next frame; refused off the pinned build
 // and after its fault. Returns the line for the log.

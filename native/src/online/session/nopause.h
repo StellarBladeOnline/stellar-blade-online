@@ -191,6 +191,15 @@ inline bool step(Shadow &s, bool add, uint64_t tag, bool want, const uint64_t *n
   return false;
 }
 
+// The worker's want: Lua's ask, a peer linked, our world shared, the pinned build, a loaded save, before sbo off and a
+// fault. solo_area: our own zone is one SB plays alone (link/protocol.h's solo_zone: a training room, the Matrix 11
+// demo room, a test zone, a Boss Challenge, a NIKKE stage), read as shared only while the pair plays the same SP run
+// there (Link::solo_pair). Nothing is shared there, so SB's pauses work as in solo play. A member in a solo area
+// elsewhere leaves ours as it is: other members may share our world.
+inline bool wanted(bool asked, bool linked, bool solo_area, bool pinned, bool world, bool blocked, bool faulted) {
+  return asked && linked && !solo_area && pinned && world && !blocked && !faulted;
+}
+
 // What the game thread's tick does with the patch this frame. held: the shadow holds a swallowed tag. SB never got
 // that tag's add, so taking the patch out then would leave its menu open over a running world with nothing held. The
 // patch stays after the want ends (the link gone, the setting off, sbo off) until the shadow is empty: the menu's
