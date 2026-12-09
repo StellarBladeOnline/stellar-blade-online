@@ -747,8 +747,9 @@ function Studio.new(o)
             for _,p in ipairs(c==choices and head.parts() or {}) do
                 if p.fit==eyes then for i in pairs(p.slots or {}) do slots[i]=true end end
             end
-            -- No slots read yet (a look not on): the face left to it, as before.
-            out.Mesh_Face_Jali=next(slots)~=nil and slots or true
+            -- No eyes part (the look not on yet, or its eyes not worn on a face other than her own, as on world EVE):
+            -- the face mirrored whole.
+            if next(slots)~=nil then out.Mesh_Face_Jali=slots end
         end
         return out
     end
