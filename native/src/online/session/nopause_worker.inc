@@ -66,10 +66,12 @@ void nopause_slots_undo(const char *why) {
 // sbo off: the game thread takes the patch out at its next frame, or once no swallowed menu is held.
 void nopause_block() { nopause_want = false; }
 
-// Each worker pass (steam.cpp, beside options_pass): the want from linked (a peer past the handshake), the setting and
-// a loaded save; a line for each change the game thread made. Returns the fault's line for the screen, once.
-std::string nopause_pass(bool linked) {
-  const bool want = nopause_asked && linked && pinned && lua_state().world && !blocked && !nopause_faulted;
+// Each worker pass (steam.cpp, beside options_pass): the want from linked (a peer past the handshake), solo_area (our
+// zone one SB plays alone, nopause.h's wanted), the setting and a loaded save; a line for each change the game thread
+// made. Returns the fault's line for the screen, once.
+std::string nopause_pass(bool linked, bool solo_area) {
+  const bool want = sbo::nopause::wanted(nopause_asked, linked, solo_area, pinned, lua_state().world, blocked,
+                                         nopause_faulted);
   if (want && nopause_slots_state == Filter::untried)
     nopause_slots_install();
   nopause_want = want && nopause_slots_state == Filter::on;
@@ -77,7 +79,7 @@ std::string nopause_pass(bool linked) {
     nopause_slots_undo(blocked ? "sbo off" : "a fault");
   if (const bool p = nopause_patched; p != nopause_patched_logged) {
     nopause_patched_logged = p;
-    say(p ? std::string("nopause: patched 0x1422b07b0, SB's menus no longer pause the world in this Coop session")
+    say(p ? std::string("nopause: patched 0x1422b07b0, SB's menus no longer pause the world while linked")
           : "nopause: restored 0x1422b07b0, SB's menus pause the world again (" +
                 std::to_string(nopause_swallowed.load()) + " pauses skipped, " +
                 std::to_string(nopause_foreign.load()) + " calls off the game thread passed this run)");
@@ -118,7 +120,7 @@ std::string nopause_pass(bool linked) {
 // Lua's no_pause on or off (Command::nopause). A change is logged.
 void ask_nopause(bool on) {
   if (nopause_asked.exchange(on) != on)
-    say(on ? std::string("nopause: asked on, SB's menus do not pause the world in a Coop session")
+    say(on ? std::string("nopause: asked on, SB's menus do not pause the world while linked outside solo areas")
            : std::string("nopause: asked off, SB's menus pause the world as in solo play"));
 }
 } // namespace sbo::pose

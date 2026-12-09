@@ -1579,7 +1579,8 @@ bool step() {
     if (loaded && !said.empty())
       link->notice(said);
     sbo::pose::options_pass(linked); // The game's popups off while a peer is linked.
-    said = sbo::pose::nopause_pass(linked); // SB's menus do not pause the world while a peer is linked.
+    // SB's menus do not pause the world while a peer is linked, outside a solo area of ours (Link::solo_pair).
+    said = sbo::pose::nopause_pass(linked, linked && sbo::solo_zone(ours) && link->solo_pair(ours));
     if (loaded && !said.empty())
       link->notice(said);
     said = sbo::pose::debug_pass(linked, coop_marker, GetTickCount64());
