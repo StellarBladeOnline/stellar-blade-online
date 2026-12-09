@@ -89,8 +89,8 @@ material. The game's dress wraps each slot in a dynamic instance, so the slot's 
 The other slots keep the suit's own materials and the colour picked on the Colour & options page. The step runs after
 the suit moves onto her, after a Stellar Closet row goes on and at each tick, since a colour makes new instances. It
 reads the slots only when the suit's mesh or its material overrides changed and writes only a slot that changed. Her
-own outfit, leaving the list and `sbo character off` leave none of it behind. No row has skin yet: Lily's materials
-are not in the pak.
+own outfit, leaving the list and `sbo character off` leave none of it behind. A suit kept on her while the worn row
+changes loses the skin of the row before. No row has skin yet: Lily's materials are not in the pak.
 
 A colour from the Colour & options page shows on the previewed suit only when that suit has as many material slots as
 the character's body. Otherwise the suit keeps the colour it had. Hazel's head is part of her body mesh, so she keeps

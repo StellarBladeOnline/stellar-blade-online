@@ -103,7 +103,8 @@
 -- studio Blueprint's ApplyMeshInfo, fired after it, is pak data not read. The colour step swaps whole materials. So a
 -- slot's key is the first of its material and parents that is not a dynamic instance. The row's material goes on with
 -- SetMaterial: a dynamic instance cannot change the subsurface profile, so the cooked material carries the row's values
--- whole. Nothing of SB's writes the follower's slots. The slots are read with the UFunctions GetNumMaterials (native
+-- whole. Nothing of SB's writes the follower's slots. A suit kept for another worn row loses the skin of the row
+-- before at fit mode on. The slots are read with the UFunctions GetNumMaterials (native
 -- entry 0x14662af80, exec 0x1448ee1a0, vtable +0x6f0: 0x144124f10 answers the mesh's Materials count at mesh +0xe8, 0
 -- with no mesh at +0x568) and GetMaterial (entry 0x14662af60, exec 0x1448f4d90, vtable +0x588: 0x144124f30 answers the
 -- override at +0x538, else the mesh's Materials[i] at +0xe0, 0x28 a slot, else none). Both entries are the same in the
@@ -511,6 +512,21 @@ function Stage.new(o)
         f.skin=nil
         log('stage: the skin of '..f.id..' left off: '..U.why(why))
     end
+    -- The follower c's overrides without another row's skin (the worn row changed between two rebuilds, the suit kept):
+    -- that slot shows the suit's own material again, for row's own skin step. No read while no row has skin.
+    local function others_skin_off(c,row)
+        local theirs={}
+        for _,id in ipairs(Roster.list) do
+            for _,to in pairs(Roster.get(id).skin or {}) do theirs[to]=true end
+        end
+        for _,to in pairs(row.skin or {}) do theirs[to]=nil end
+        local out={}
+        for _,x in ipairs(Fit.overrides(c)) do
+            local a=next(theirs) and asset_of(x.m)
+            if not (a and theirs[path_of(a)]) then out[#out+1]=x end
+        end
+        return out
+    end
     -- Fit mode off: the follower emptied (keep: hidden with what it wears), MeshBody shown with its option before and,
     -- while it holds the row's body, the overrides the swap put. A stage that went takes it all with it. Returns the
     -- follower when keep holds it.
@@ -532,7 +548,8 @@ function Stage.new(o)
         if keep then return c end
     end
     -- Fit mode on s while it shows the worn row under SB's own menu (our entry off). The follower keeps a suit it
-    -- wears when that suit is SB's (kept) and not her own: SB equipped what it previewed.
+    -- wears when that suit is SB's (kept) and not her own: SB equipped what it previewed. The skin of another row comes
+    -- off that suit (others_skin_off): the worn row may change between two rebuilds.
     local function fit_on(s)
         local want=o.worn and o.worn()
         if fitting or entered or not want or want~=shown or not s or U.address(s)~=at then return end
@@ -550,7 +567,7 @@ function Stage.new(o)
             local suit=kept.body.mesh -- Never her own suit's mesh on the follower: that one is the row's body.
             local m=valid(c.SkeletalMesh)
             if m and mesh_of(c)==suit then
-                Fit.wear(c,m,Fit.overrides(c),p.body)
+                Fit.wear(c,m,others_skin_off(c,row),p.body)
                 f.kind,f.mesh,f.suit_at,f.c_at='suit',suit,U.address(m),U.address(m)
             else wear_own(f,c,p.body,row) end
             Fit.clear(p.body)

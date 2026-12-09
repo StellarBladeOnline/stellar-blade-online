@@ -1457,10 +1457,9 @@ local cloth,eve_skin=lily_skin()
 assert(logged(w,"stage: fit mode on for lily, her own suit CH_P_EVE_08, lit as her body: channels 1000 (the body's),"
     ..' shadow 1, custom depth 0 stencil 0, neck band SBO_Lily_Artemis_Neck, her skin on 1 EVE skin material'),
     w.log[#w.log])
-w.reads=0
 for _=1,3 do f.frame() end
 f.tick()
-assert(w.reads==0,'Her own outfit: no slot read')
+assert((w.reads or 0)==0,'Her own outfit: no slot read, at fit mode on either')
 sb_dress(s,NEW_BODY,{cloth,eve_skin})
 f.frame()
 assert(path(c)==NEW_BODY and c.OverrideMaterials[1].Parent==cloth,"The cloth slot keeps SB's instance")
@@ -1481,6 +1480,15 @@ assert(times(w,SKIN_LINE)==2,'Said at each write')
 -- An equip's rebuild keeps the suit with her skin on it: nothing written again.
 w.cb(s)
 assert(path(c)==NEW_BODY and c.OverrideMaterials[2]==w.memory[OUR] and times(w,SKIN_LINE)==2,'The equip keeps her skin')
+-- The worn row changed between two rebuilds (sbo character with SB's menu open): the kept suit keeps SB's materials,
+-- none of the skin of the row before. Back to a row with skin: hers at fit mode on, before any tick.
+w.worn='scarlet'
+w.cb(s)
+assert(path(c)==NEW_BODY and c.OverrideMaterials[1].Parent==RED and c:GetMaterial(1)==eve_skin,
+    "Another row: SB's colour and SB's skin on the kept suit")
+w.worn='lily'
+w.cb(s)
+assert(path(c)==NEW_BODY and c.OverrideMaterials[2]==w.memory[OUR],'Her row again: her skin at once')
 -- Her own outfit: her materials, none of the skin.
 preview(s,EVE_BODY)
 f.frame()
