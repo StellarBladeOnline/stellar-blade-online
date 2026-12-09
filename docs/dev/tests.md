@@ -134,7 +134,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   old hold's end. `sbo off` puts them back at once, also part way
   through the 3 s. A missing row or a field that cannot be written is logged and the rifle still comes out. The rifle
   out writes cool time 0. The rate of fire follows the first round. The off gives the shipped cool time back. The
-  input mask is lifted while the game is paused and put back at the first frame after it. An off during the game's
+  input mask is lifted while the game is paused or an SB menu is held with the world running (`no_pause`). It is put
+  back at the first frame after it. An off during the game's
   aim holds the aim key on RMB and SB's rows with cool time 999 until that aim ends with the aim key and LT up, also
   when the off comes on a frame the aim dropped; a new controller and `sbo off` end the hold. The rifle does not
   come out in a cutscene or an interaction. Out, either puts it away with a comeback. The game's hold of her

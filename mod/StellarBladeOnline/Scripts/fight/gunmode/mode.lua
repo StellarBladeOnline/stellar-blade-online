@@ -8,8 +8,8 @@
 -- auto at the point under the screen centre. Letting go goes back to Luke's movement. Logged as [SBO][GM].
 -- How: each shot is the NIKKE shot skill, started by a zone event through SB's own rows (fight/gunmode/data.lua), its
 -- bullet sent to the crosshair's point (fight/gunmode/aim.lua). While the rifle is out the sword's attacks and the drone's
--- aim on the fire and zoom keys are masked in memory (lifted while the game is paused, where SB's key options can save
--- the mappings; put back when it goes away).
+-- aim on the fire and zoom keys are masked in memory (lifted while the game is paused or one of its menus is held with
+-- the world running, where SB's key options can save the mappings; put back when it goes away).
 -- Gun mode is a module of its own: it reads its own sbo-settings.txt lines and uses nothing of the rest of the mod;
 -- fight/gunmode/wiring.lua builds and starts it. All of it runs on the game thread, from main/frame.lua's
 -- LoopInGameThreadWithDelay loop (every frame): no LoopAsync, ExecuteWithDelay, key bind or NotifyOnNewObject, whose
@@ -1051,6 +1051,8 @@ function GunMode.new(env)
     local RECOIL_CAM={X=5,Y=0.8,Z=1.4} -- the camera's recoil when cfg.recoil_cam is not set
     local function is_vis(o) return o:IsVisible() end
     local function paused(gs,pc) return gs:IsGamePaused(pc) end
+    -- An SB menu held while the world runs on (no_pause: env.held, the link's nopause_held): its options save too.
+    local function held() return env.held~=nil and env.held()==true end
     local PELVIS,SPINE1 -- FName('Bip001-Pelvis') and FName('Bip001-Spine1'), made once (the flip test while falling)
 
     local function tick()
@@ -1092,8 +1094,9 @@ function GunMode.new(env)
         -- Paused (the pause menu and its options among others): the mask lifted until the game runs again. SB's
         -- KeyMapping option (its save 0x14222dec0 on 26123051) writes the player input's mappings (+0x140 and +0x150,
         -- through 0x1423d04d0) into its settings. ForceRebuildKeymaps (0x144664bb0) copies them there from the input
-        -- settings: a masked key would be saved as the player's own (67baef65).
-        if okp and pz then
+        -- settings: a masked key would be saved as the player's own (67baef65). A menu held while the world runs on
+        -- (no_pause) shows the same options: it lifts the mask the same way.
+        if okp and pz or held() then
             if s.mask then pcall(s.mask); s.mask=nil end
             -- (dev only, gun_g1=on) the fixed views once per photo mode, to check the pose holds in it
             if set.g1 and s.on and g.valid(s.rifle) then
