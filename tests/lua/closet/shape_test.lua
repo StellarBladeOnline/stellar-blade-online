@@ -147,6 +147,25 @@ local tests = {
         r.s.tick()
         eq(r.body.curves.Breasts, 0.5, 'set again') has(r.log, 'a curve set is gone', 'said')
     end,
+    -- Selftest of 8 Dec 2026: LilyOutfit's AnimBP writes BraidRun each frame (0 at rest). Gone at every read back:
+    -- after Shape.STRIKES in a row no row and no paint. Gone once (gun mode) between good reads: kept.
+    a_curve_another_writer_clears_is_no_row = function()
+        local r = rig()
+        local now = 0
+        r.s = r.Shape.new({dress = r.dress, store = r.store, log = function(m) r.log[#r.log + 1] = m end,
+            clock = function() return now end})
+        r.s.set('Breasts', 50)
+        r.s.tick()
+        for _ = 1, 4 do -- Gun mode now and then: gone, then held.
+            now = now + 1.01; r.body.curves = {}; r.s.tick()
+            now = now + 1.01; r.s.tick()
+        end
+        same(r.s.rows(), {'Breasts', 'Butt', 'Hips'}, 'kept')
+        for _ = 1, r.Shape.STRIKES do now = now + 1.01; r.body.curves = {}; r.s.tick() end
+        has(r.log, 'cleared by another writer', 'said')
+        r.gen = r.gen + 1; r.s.tick()
+        same(r.s.rows(), {'Butt', 'Hips'}, 'Breasts gone from the rows')
+    end,
     morph_names_are_read_once_per_mesh = function()
         local r = rig()
         r.s.tick()
