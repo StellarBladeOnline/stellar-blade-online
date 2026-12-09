@@ -129,7 +129,7 @@ guest_kills=at_once
 # together: you hit it, it targeted you, or you stood within 30 m when it died. fought: you hit it or it targeted you.
 enemy_hp_scale=1.35
 enemy_balance_scale=1.15
-enemy_damage_scale=1.0
+enemy_damage_scale=1.10
 kill_credit=together
 # Same place, experimental, the host's for both games: on or off. As guest, yours decides nothing at a start; the
 # SBO menu's row can still stop it on your screen, and start it again, while shared enemies wait or run. On, each
@@ -146,10 +146,10 @@ same_spawns=on
 # 2 to 4 m from its enemy and goes once both players are more than 120 m from it, or when shared enemies stop. Bosses,
 # Alpha Naytibas, Elites, quest and event enemies, and the enemies a save records get none.
 enemy_extra=0
-# Enemy scaling by the player count, the host's for both games: on or off. scaling_sp in a Survival Protocol run,
-# scaling_online in the rest of play. Off, the enemies stay as one player meets them.
+# Enemy scaling by the player count, the host's for both games: on or off, both on by default. scaling_sp in a
+# Survival Protocol run, scaling_online in the rest of play. Off, the enemies stay as one player meets them.
 scaling_sp=on
-scaling_online=off
+scaling_online=on
 # Spawn filter, experimental, yours, used when you are the guest and the host has same_spawns=on: on or off, on by
 # default, not tested in game yet. On, the mod changes one pointer in the game's memory on your PC. An enemy your
 # game removed because the host's game no longer has it, or a shared enemy you fought that died in both games, then
@@ -297,7 +297,7 @@ local DEFAULTS={menu_key='F5',host_key='none',status_key='F6',leave_key='F8',rac
     drift_keys='Gamepad_RightTrigger B',name_tag='on',
     send_rate='60',cloth='on',dyes='on',effects='on',drone='on',sounds='on',faces='on',shared_enemies='on',
     fight_chars='auto',guest_kills='at_once',
-    enemy_hp_scale='1.35',enemy_balance_scale='1.15',enemy_damage_scale='1.0',kill_credit='together',same_place='on',
+    enemy_hp_scale='1.35',enemy_balance_scale='1.15',enemy_damage_scale='1.10',kill_credit='together',same_place='on',
     aggro='game',
     same_spawns='on',enemy_extra='0',spawn_filter='on',bosses='on',boss_hp_scale='2.0',hit_reactions='on',
     stagger_resist='on',boss_finish='first',spectate='on',
@@ -309,7 +309,7 @@ local DEFAULTS={menu_key='F5',host_key='none',status_key='F6',leave_key='F8',rac
     pvp_spike='on',sbo_lobby='on',shared_world='on',shared_story='on',daynight='on',daynight_dark='50',weather='on',
     pause_tab='on',hide_popups='on',
     gun_mode='on',gun_key='F4',scoreattack='on',fishing='on',race_match='on',emote_key='F2',emote_pad='dpad_left',
-    photohunt='on',closet_key='F1',scaling_sp='on',scaling_online='off'}
+    photohunt='on',closet_key='F1',scaling_sp='on',scaling_online='on'}
 -- Gun mode's test lines (fight/gunmode/config.lua): no template line, no menu row. Kept as written, empty when absent;
 -- gun mode checks them and logs what it refuses.
 local GUN_TESTS={gun_aim_key=true,gun_zoom=true,gun_upper=true,gun_fire=true,gun_probe=true,gun_trace=true,
@@ -327,7 +327,7 @@ local SWITCHES={name_tag=true,shared_enemies=true,same_place=true,same_spawns=tr
 -- The play rules: what changes play for every player, decided by the SBO server (GET /v1/rules, main/rules.lua), never
 -- by sbo-settings.txt. Each one's fixed default above (DEFAULTS) holds while no server answered. scaling_sp and
 -- scaling_online: enemy scaling by the player count (fight/scaling/) in a Survival Protocol run and in the rest of
--- online play, SP runs only by default (decision F5: no scaling in normal online play).
+-- play, both on by default (Schizo, 2026-12-09; it ends decision F5, which scaled SP runs only).
 Link.PLAY_RULES={'shared_enemies','fight_chars','guest_kills','kill_credit','enemy_hp_scale','enemy_balance_scale',
     'enemy_damage_scale','boss_hp_scale','same_place','aggro','same_spawns','enemy_extra','bosses','boss_finish',
     'hit_reactions','stagger_resist','revive','pvp_spike','scaling_sp','scaling_online'}
@@ -669,6 +669,31 @@ function Link.migrate_off(text)
         end
     end
     return new,comments
+end
+-- Up to 0.12 the defaults were scaling_online=off and enemy_damage_scale=1.0 (decision F5), under a scaling comment
+-- that did not say "both on by default". Schizo made them on and 1.10 (2026-12-09). A file with that old comment: its
+-- text with the comment as Link.DEFAULT has it, a scaling_online that says off set to on and an enemy_damage_scale
+-- of 1.0 set to 1.10, so it is changed once and a value picked later stays. nil for any other file, and nil, why when
+-- a line cannot be set.
+local OLD_SCALING_NOTE="# Enemy scaling by the player count, the host's for both games: on or off. "
+    .."scaling_sp in a Survival Protocol run,\n"
+    .."# scaling_online in the rest of play. Off, the enemies stay as one player meets them."
+local SCALING_NOTE="# Enemy scaling by the player count, the host's for both games: on or off, both on by default. "
+    .."scaling_sp in a\n"
+    .."# Survival Protocol run, scaling_online in the rest of play. Off, the enemies stay as one player meets them."
+function Link.migrate_scaling(text)
+    local nl=text:find('\r\n',1,true) and '\r\n' or '\n'
+    local at,stop=text:find((OLD_SCALING_NOTE:gsub('\n',nl)),1,true)
+    if not at then return nil end
+    local new=text:sub(1,at-1)..SCALING_NOTE:gsub('\n',nl)..text:sub(stop+1)
+    for key,old in pairs({scaling_online='off',enemy_damage_scale='1.0'}) do
+        if (SF.get(new,key) or ''):lower()==old then
+            local set,why=SF.set(new,key,DEFAULTS[key])
+            if not set then return nil,why end
+            new=set
+        end
+    end
+    return new
 end
 -- The settings from the file's text, and the log lines for what was refused: a bad value keeps its default.
 function Link.parse_settings(text)
@@ -1582,7 +1607,7 @@ function Link.new(folder,fs)
     end
     -- The settings and their log lines. A file that cannot be read is kept as well: the rename fails if it exists.
     function self.settings()
-        local text,wrote,turned,credited,switched,ruled=fs.read(path('sbo-settings.txt')),nil,nil,nil,nil,nil
+        local text,wrote,turned,credited,switched,ruled,scaled=fs.read(path('sbo-settings.txt')),nil,nil,nil,nil,nil,nil
         if not text then
             text=Link.DEFAULT
             local ok,why=put('sbo-settings.txt',text,true)
@@ -1644,6 +1669,18 @@ function Link.new(folder,fs)
             elseif why_off then
                 switched='settings: the old off defaults kept as they are: '..why_off
             end
+            local sc,why_sc=Link.migrate_scaling(text) -- 0.12's scaling_online=off and damage 1.0, read as on and 1.10.
+            if sc then
+                local ok
+                ok,why_sc=self.write_settings(sc)
+                text=sc
+                scaled=ok and 'settings: enemy scaling by the player count is on in all play now (scaling_online=on, '
+                    ..'enemy_damage_scale=1.10 where they were off and 1.0) in sbo-settings.txt'
+                    or 'settings: scaling_online and enemy_damage_scale read as on and 1.10 (sbo-settings.txt not '
+                        ..'rewritten: '..tostring(why_sc)..')'
+            elseif why_sc then
+                scaled='settings: scaling_online and enemy_damage_scale kept as they are: '..why_sc
+            end
             local back,named=Link.restore_rules(text) -- A build that left the play rules to the SBO server alone.
             if back then
                 local ok,why_back=self.write_settings(back)
@@ -1655,6 +1692,7 @@ function Link.new(folder,fs)
         end
         local settings,notes=Link.parse_settings(text)
         if ruled then table.insert(notes,1,ruled) end
+        if scaled then table.insert(notes,1,scaled) end
         if switched then table.insert(notes,1,switched) end
         if credited then table.insert(notes,1,credited) end
         if turned then table.insert(notes,1,turned) end

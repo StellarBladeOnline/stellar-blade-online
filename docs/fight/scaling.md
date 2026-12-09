@@ -8,21 +8,24 @@ Enemies get tougher with each player. In a Survival Protocol run, the count is S
 is 2 while the pair of a Coop session is linked, else 1. `sbo sp players <1-4>` sets a fake count for tests.
 
 Two [play rules](../players/settings.md#play-rules) turn it on or off per mode: `scaling_sp` (on by default) in a
-Survival Protocol run and `scaling_online` (off by default) in the rest of play. By default only SP runs scale
-(decision F5). Where a rule is off, n stays 1. The four scales are play rules too. In solo and Coop they come from
+Survival Protocol run and `scaling_online` (on by default) in the rest of play. Both are on by default (Schizo,
+2026-12-09; it ends decision F5, which scaled SP runs only). Where a rule is off, n stays 1. The four scales are play rules too. In solo and Coop they come from
 `sbo-settings.txt`, the host's for both games of a Coop session. In Online the SBO server decides them.
 
 Each scale is `1 + (setting - 1) x (n - 1)`. The settings keep their meaning as the 2-player value. With 1 player every
 scale is 1, so nothing changes.
 
-| n | Enemy HP (`enemy_hp_scale` 1.35) | Balance (`enemy_balance_scale` 1.15) | Damage (`enemy_damage_scale` 1.0) | Boss HP (`boss_hp_scale` 2.0) |
+| n | Enemy HP (`enemy_hp_scale` 1.35) | Balance (`enemy_balance_scale` 1.15) | Damage (`enemy_damage_scale` 1.10) | Boss HP (`boss_hp_scale` 2.0) |
 |---|---|---|---|---|
 | 1 | 1.00 | 1.00 | 1.00 | 1.0 |
-| 2 | 1.35 | 1.15 | 1.00 | 2.0 |
-| 3 | 1.70 | 1.30 | 1.00 | 3.0 |
-| 4 | 2.05 | 1.45 | 1.00 | 4.0 |
+| 2 | 1.35 | 1.15 | 1.10 | 2.0 |
+| 3 | 1.70 | 1.30 | 1.20 | 3.0 |
+| 4 | 2.05 | 1.45 | 1.30 | 4.0 |
 
-A settings table without `enemy_damage_scale` gives 1.0, its fixed default: enemies deal SB's own damage.
+A settings table without `enemy_damage_scale` gives 1.10, its fixed default (SP's damage step).
+
+A world tier enemy (see [world tiers](tiers.md)) gets both raises, multiplied: a tier 2 enemy (+100 % HP) with 2
+players has 1.35 x 2 = 2.7 times its HP, whichever raise comes first.
 
 `sbo scaling` (or `sbo scaling status`) shows the native part's line: `scaling=<on|off> n=<n> seen=<n> raised=<n>
 why=<word>`. `why` is the hold while on (`none`, `load`, `net`, `theater`, `photo`) or why it is off (`none`, `off`
