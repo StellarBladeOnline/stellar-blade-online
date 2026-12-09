@@ -101,6 +101,8 @@ local valid,value_of,each,text,find=U.valid,U.value_of,U.each,U.text,U.find
 local Head={}
 -- An outside fight, copy of closet/dress.lua's Dress.FIGHT: this many re-wears within this many seconds.
 Head.FIGHT={mixes=5,within=15}
+-- Re-wears that may fail in a row (each after its preload's wait) before the closet leaves her head.
+Head.RETRIES=10
 local CLASS,PHYSICS='/Script/Engine.AnimBlueprintGeneratedClass','/Script/Engine.PhysicsAsset'
 local MATERIAL,MID='/Script/Engine.MaterialInterface','/Script/Engine.MaterialInstanceDynamic'
 local SKINNED='/Script/Engine.SkeletalMeshComponent'
@@ -379,6 +381,10 @@ function Head.new(o)
     local due,wrong,fights,stopped,applied=0,0,{},false,0
     -- Waiting: the step of the re-wear's preload (o.preload) going on; preloaded: that preload ended.
     local waiting,preloaded=nil,false
+    -- lost: re-wears that failed in a row (a mesh not in after its async wait). Game check of 8 Dec 2026: a failed
+    -- re-wear on a new EVE read her parts afresh (capture), nothing was worn, so no check saw a change again and
+    -- SB's hair stayed. While lost, every listed piece is worn again at each check, up to Head.RETRIES.
+    local lost=0
     local held_at=nil -- The frame (o.frame) of the watchdog's last re-wear (self.held).
     local said={} -- Variant materials that did not load, said once.
     -- Hair parts: o.toggles (closet/options.lua's toggles()), o.read_parts(fit) (closet/head/parts.lua's read), and
@@ -879,7 +885,7 @@ function Head.new(o)
         -- A new list starts the fight count again; the dress's mix again with the same list does not. Review of round
         -- 16: it drops the re-wear's preload too (an old step polled, or an ended one that skips the next ask).
         if words(list)~=words(before) or hide_pony~=hid then
-            stopped,fights,wrong,waiting,preloaded=false,{},0,nil,false
+            stopped,fights,wrong,waiting,preloaded,lost=false,{},0,nil,false,0
         end
         if #list==0 and not hide_pony then return self.give_back() end
         local eve=her()
@@ -1052,6 +1058,13 @@ function Head.new(o)
             local p=parts[n]
             if p and p.worn and (new_eve or not holds(n,p)) then changed[n]=true; which[#which+1]=n end
         end
+        if lost>0 then
+            for _,choice in ipairs(list) do
+                local n=component_of(choice)
+                if n and not changed[n] then changed[n]=true; which[#which+1]=n end
+            end
+            wrong=math.max(wrong,1) -- Asked again at this check.
+        end
         if not next(changed) then wrong,preloaded=0,false; return end
         wrong=wrong+1
         if wrong<2 then return end
@@ -1064,7 +1077,7 @@ function Head.new(o)
                 local f=changed[component_of(choice)] and fits.get(choice.fit)
                 if f and (f.Mesh or '')~='' then paths[#paths+1]=f.Mesh end
             end
-            local asked,step=pcall(o.preload,paths,'closet head again')
+            local asked,step=pcall(o.preload,paths,'closet head again',lost>0)
             if asked and type(step)=='function' then
                 waiting=step
                 log("head: the pieces' meshes asked async first, worn again at a frame after they are in")
@@ -1073,7 +1086,8 @@ function Head.new(o)
         end
         preloaded=false
         wrong=0
-        fights[#fights+1]=now
+        -- A try again after a failed one is no fight with something outside.
+        if lost==0 then fights[#fights+1]=now end
         while now-fights[1]>Head.FIGHT.within do table.remove(fights,1) end
         local first=parts[which[1]] -- The first changed piece names the log.
         local c=not new_eve and first and Doro.same(first.c,first.c_path)
@@ -1087,14 +1101,16 @@ function Head.new(o)
         if not new_eve then -- A new EVE: capture reads her own components afresh, the old ones are never called.
             for n in pairs(changed) do
                 local p=parts[n]
-                local cc=Doro.same(p.c,p.c_path)
-                if p.made then Made.destroy(cc); parts[n]=nil -- Made again by dress_up.
+                local cc=p and p.worn and Doro.same(p.c,p.c_path) -- Not worn (lost): her own read already.
+                if not (p and p.worn) then -- Left as read.
+                elseif p.made then Made.destroy(cc); parts[n]=nil -- Made again by dress_up.
                 elseif cc then p.worn.own=p.own; p.own=read(cc,n,p.worn); p.worn=nil
                 else parts[n]=nil end -- Its component is gone: capture reads the new one afresh.
             end
         end
         local ok,why=dress_up(eve,changed)
         if ok then
+            lost=0
             applied=applied+1
             -- Review (78010ada's re-wear: head 6, options 4 and colour 6 in one frame): the paint layers
             -- wait for the frame after it (self.held).
@@ -1102,7 +1118,14 @@ function Head.new(o)
             log('the game changed her head ('..tostring(what)..'): the closet\'s pieces again'
                 ..(held_at and '. The paint layers at the next frame' or ''))
         else
-            log('head: not worn again: '..tostring(why))
+            lost=lost+1
+            if lost>=Head.RETRIES then
+                stopped,lost=true,0
+                log('head: not worn again: '..tostring(why)..': tried '..Head.RETRIES..' times, the closet leaves it '
+                    ..'until the next wear')
+            else
+                log('head: not worn again: '..tostring(why)..': tried again at the next check')
+            end
         end
     end
     -- SB's own hair (no closet hair on SBHair): the parts turned off of the stock hair fit wearing its mesh hidden
