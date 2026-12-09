@@ -150,7 +150,7 @@ function Selftest.new(o)
                 -- Selftest of 8 Dec 2026: a pack's own Lua mod (YurikoXXTBNun) hides the skin slots under its
                 -- garments each tick, the slots its sidecar lists in Hide. Such a slot hidden on a whole wear passes.
                 local covered={}
-                for _,h in ipairs(a.whole and a.whole.Hide or {}) do covered[h]=true end
+                for _,h in ipairs(type(a.whole)=='table' and a.whole.Hide or {}) do covered[h]=true end
                 for i=0,Tints.slot_count(p.c)-1 do
                     n=n+1
                     local shown=p.c:IsMaterialSectionShown(i,0)==true
