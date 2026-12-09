@@ -132,7 +132,7 @@ local stage=Stage.new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') 
     -- suit previewed or equipped there goes on the row (its fit mode, which reads only while SB's menu pauses the
     -- game).
     worn=M.characters and function() return M.characters.worn() end or nil,
-    menu=function() return M.kit~=nil and M.kit.paused(true) end,
+    menu=function() return M.kit~=nil and (M.kit.paused(true) or M.kit.menu_held()) end,
     native=M.link and M.folder
         and function(name) return package.loadlib(M.folder..'\\StellarBladeOnline.dll',name) end})
 -- The follower that shows the worn row's outfit on SB's menu stage while fit mode holds on studio, false under a

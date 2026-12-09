@@ -69,7 +69,8 @@ local function per_while(s,read)
         return v
     end
 end
-local game_paused=per_pass(function() return M.kit~=nil and M.kit.paused(true) end)
+-- A game menu held while the world runs (no_pause, kit.menu_held) counts: the pause menu's closet stays.
+local game_paused=per_pass(function() return M.kit~=nil and (M.kit.paused(true) or M.kit.menu_held()) end)
 -- Measured in game (dress 0.4 KB a pass idle): the dress, its head part and thumbs ask paused several times a pass;
 -- kit.paused (a pcall closure and the controller) runs once a pass.
 local paused=per_pass(function() return game_paused() and not equip_page() end)

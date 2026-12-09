@@ -288,6 +288,11 @@ race_match=on
 # Photo hunt: on or off, on by default. On, you photograph the targets of each photo hunt the host of your
 # Coop session starts with sbo photohunt start. Off, you sit out its rounds. As the host you cannot start one.
 photohunt=on
+# Keep the world running in a Coop session: on or off, on by default. On, the game's own pauses do not stop the world
+# while another player is linked with you: its pause menu, the weapon and ammo selection, the inventory, the map, shops
+# and popups. SBO's photo sync pause and cutscene wait still pause the world. So do the game's photo mode, its loading
+# waits and its full-screen videos. Solo play pauses as before.
+no_pause=on
 ]]
 -- The looks are comments only in the file above: an old file and a new one both follow the code's default here. A file
 -- written before shared_enemies and fight_chars existed lacks them: on and auto, as here; one written before the photo
@@ -309,7 +314,7 @@ local DEFAULTS={menu_key='F5',host_key='none',status_key='F6',leave_key='F8',rac
     pvp_spike='on',sbo_lobby='on',shared_world='on',shared_story='on',daynight='on',daynight_dark='50',weather='on',
     pause_tab='on',hide_popups='on',
     gun_mode='on',gun_key='F4',scoreattack='on',fishing='on',race_match='on',emote_key='F2',emote_pad='dpad_left',
-    photohunt='on',closet_key='F1',scaling_sp='on',scaling_online='off'}
+    photohunt='on',no_pause='on',closet_key='F1',scaling_sp='on',scaling_online='off'}
 -- Gun mode's test lines (fight/gunmode/config.lua): no template line, no menu row. Kept as written, empty when absent;
 -- gun mode checks them and logs what it refuses.
 local GUN_TESTS={gun_aim_key=true,gun_zoom=true,gun_upper=true,gun_fire=true,gun_probe=true,gun_trace=true,
@@ -323,7 +328,7 @@ local SWITCHES={name_tag=true,shared_enemies=true,same_place=true,same_spawns=tr
     card_details=true,shared_quests=true,revive=true,cutscene_wait=true,collide=true,mod_names=true,shortcut_load=true,
     pvp_spike=true,sbo_lobby=true,shared_world=true,shared_story=true,friends_ask=true,bike=true,daynight=true,weather=true,
     pause_tab=true,hide_popups=true,gun_mode=true,scoreattack=true,fishing=true,race_match=true,
-    photohunt=true,spectate=true,scaling_sp=true,scaling_online=true}
+    photohunt=true,no_pause=true,spectate=true,scaling_sp=true,scaling_online=true}
 -- The play rules: what changes play for every player, decided by the SBO server (GET /v1/rules, main/rules.lua), never
 -- by sbo-settings.txt. Each one's fixed default above (DEFAULTS) holds while no server answered. scaling_sp and
 -- scaling_online: enemy scaling by the player count (fight/scaling/) in a Survival Protocol run and in the rest of
@@ -1375,6 +1380,9 @@ function Link.new(folder,fs)
     function self.quests() return quests end
     -- The shared world's line ("world=on sent=3 ...", "world=waiting why=save sent=0 ...", "world=off ...",
     -- "world=stopped"; native world_status()), from the start of its own line; nil without one.
+    -- An SB menu is up while the world runs (online/session/nopause.h): the pose line's nopause_held=1. Its own flag,
+    -- never part of a pause: the world runs on.
+    function self.menu_held() return engine:find(' nopause_held=1',1,true)~=nil end
     function self.world() return world end
     -- Story together's line ("story=on scene=shared sent=3 ...", "story=waiting why=partner scene=none ...",
     -- "story=off scene=none ...", "story=off why=build", "story=stopped"; native story_status()), from the start of its
