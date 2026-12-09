@@ -171,6 +171,11 @@ public:
   // frame's arm passed its latch, net-mode and pause returns. A fault in it never latches the shared fight.
   template <class Game> void slow(Game &g);
   uint64_t slow_stopped() const { return slow_stopped_; } // Any thread: global slow motions stopped so far.
+  // Solo test build: with solo_slow on (the default here) and no enemy linked (Solo, or a session with none linked),
+  // the game thread's guarded_solo_slow stops SB's global slow motion each frame by the same end_slow rule, outside a
+  // theater. Not gated by arm: it runs without a session of the shared fight.
+  void solo_slow_on(bool on) { solo_slow_ = on; }
+  template <class Game> void solo_slow(Game &g);
   void pvp_peer(uint64_t id) { pvp_peer_ = id; } // Any thread: the linked partner's SteamID, 0 for none.
   // Any thread: a test write for the probe's next turn (stat as Request::stat; change unused for a kill). One word for
   // both, so the turn that takes it never pairs one request's stat with another's change.
@@ -297,7 +302,7 @@ private:
   // motion stopped by SB's own call when it runs and no theater plays (story::kManagerAt's current theater,
   // push_game.inc's rule). Nothing without a world or an owner.
   // Plain reads, never get(): an unreadable one is the slow-motion stop's fault, never the shared fight's latch.
-  template <class Game> void end_slow(Game &g);
+  template <class Game> void end_slow(Game &g, bool solo = false);
 
   // Section 4.4's liveness test by direct reads, no SB call: a plausible pointer to a logic actor (its vtable) whose
   // GUID is guid (SB's lookup never compares it: a pooled actor may sit under an old key), alive (+0x491), with an
@@ -788,6 +793,7 @@ private:
   std::atomic<bool> same_spawns_{false}, filter_{false};
   std::atomic<bool> pvp_{false};
   std::atomic<bool> no_slow_{false};
+  std::atomic<bool> solo_slow_{true}; // Solo test build: solo_slow()'s switch.
   // publish()'s, each turn: an enemy linked between the two games (Snapshot::hosted or paired); set() clears it.
   std::atomic<bool> shared_{false};
   std::atomic<uint64_t> slow_stopped_{0};

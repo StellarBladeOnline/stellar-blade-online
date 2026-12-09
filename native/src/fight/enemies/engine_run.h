@@ -116,9 +116,14 @@ template <class Game> void Engine::slow(Game &g) {
     end_slow(g);
 }
 
-template <class Game> void Engine::end_slow(Game &g) {
+template <class Game> void Engine::solo_slow(Game &g) {
+  if (solo_slow_ && !shared_ && base_)
+    end_slow(g, true);
+}
+
+template <class Game> void Engine::end_slow(Game &g, bool solo) {
   uint64_t world = 0, mgr = 0, theater = 0;
-  if (!no_slow_ || !shared_ || !g.read(base_ + (kGWorld - kImageBase), &world, sizeof world) || !plausible(world))
+  if (!(solo || (no_slow_ && shared_)) || !g.read(base_ + (kGWorld - kImageBase), &world, sizeof world) || !plausible(world))
     return;
   // A cutscene keeps its own time: SB's sequence code only ever sets the scale to 1 there (FUN_1422ddbd0).
   if (g.read(base_ + (story::kManagerAt - kImageBase), &mgr, sizeof mgr) && plausible(mgr) &&

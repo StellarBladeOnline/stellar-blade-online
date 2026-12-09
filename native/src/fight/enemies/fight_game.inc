@@ -195,6 +195,18 @@ void guarded_slow() {
     slow_faulted = true;
   }
 }
+// Solo test build: Engine::solo_slow each frame, under the slow-motion stop's own latch (as guarded_slow).
+__declspec(noinline) void solo_slow_body() {
+  WinGame g;
+  fight_engine.solo_slow(g);
+}
+void guarded_solo_slow() {
+  __try {
+    solo_slow_body();
+  } __except (fault_filter(GetExceptionInformation(), slow_fault_code, slow_fault_rva, slow_fault_address)) {
+    slow_faulted = true;
+  }
+}
 // arm under the shared fight's latch, then slow() under its own. A slow() fault never latches the shared fight. A
 // shared fight fault ends its session at the worker's next pass, which says so. The stop ends with it.
 void guarded_arm() {
