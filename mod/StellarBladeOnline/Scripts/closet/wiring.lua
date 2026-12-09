@@ -1130,7 +1130,9 @@ equip=function(M,Ui)
         end,
         bounds=function(m) return require('core.unreal').value_of(m:GetBounds()) end,
         log=equip.log})
-    M.closet_equip=require('closet.equip.page').new({list=equip.list,salon=equip.salon,studio=equip.studio,
+    M.closet_equip=require('closet.equip.page').new({search=require('closet.equip.search').new({log=log,
+            hint=function() local h=(words().equip or {}).hints; return h and h.search_box or 'Search' end}),
+        list=equip.list,salon=equip.salon,studio=equip.studio,
         model=equip.model,rows=equip.rows,closet=M.closet,presets=M.closet_presets,thumbs=M.closet_thumbs,
         buttons=equip.buttons,regions=equip.regions,region_list=equip.region_list,cam=cam,read_parts=equip.read_parts,
         hints=equip.hints,weapon=equip.weapon,studio_weapon=equip.studio_weapon,turntable=equip.turntable,

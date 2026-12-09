@@ -463,7 +463,7 @@ return {
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='무기',blood_edge='Blood Edge',
             tiles={title='옷장',presets='EVE의 전체 외형을 저장하고 불러옵니다.',head='어떤 몸에서도 EVE의 얼굴, 눈, 피어싱, 액세서리를 바꿉니다.',weapons='EVE의 검을 고릅니다: Blood Edge 또는 설치된 무기 모드.',mix='다른 의상의 파츠를 함께 입습니다. 베타입니다.'},
-            hints={sub='카테고리',colour='색상 및 옵션',colour_short='사용자 지정',camera='카메라/조명',pan='이동/높이',light='조명',bright='밝기',reset='초기화',leave='나가기',sort='정렬: %s',
+            hints={search='검색',search_box='의상 검색',sub='카테고리',colour='색상 및 옵션',colour_short='사용자 지정',camera='카메라/조명',pan='이동/높이',light='조명',bright='밝기',reset='초기화',leave='나가기',sort='정렬: %s',
                 zoom='줌',rotate='회전',bright_hold='누른 채 트리거: 밝기',move='조명 이동',
                 save_preset='프리셋 저장',preset_saved='%s 저장됨',
                 fav='즐겨찾기',preview='미리보기 만들기',snap='촬영',cancel='취소',select='선택',back='뒤로',

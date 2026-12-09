@@ -404,6 +404,7 @@ local function make(w, real, opts)
         buttons = B, region_list = region, controller = function() return PC end, cam = opts and opts.cam,
         weapon = opts and opts.weapon, studio_weapon = opts and opts.studio_weapon, turntable = opts and opts.turntable,
         lap = opts and opts.lap,
+        search = opts and opts.search,
         hints = ps_read(s, opts and opts.hints or {show = function(l) s.hint_line = l end, stop = NOOP,
             hovered = function() return s.hint_hover end}), pad_device = function() return s.pad_dev end,
         -- The Earring list's custom rows: s.ear_ids (the CNS earrings installed), none by default.
@@ -3358,6 +3359,40 @@ return run('page', {
         eq(p.sort(), nil) eq(p.filter(), 'all') eq(L.refreshes, n + 1) same(s.tops, {false, true, false})
         -- The next cycle needs SB to go round again.
         L.sort = 1; p.tick() eq(p.sort(), nil)
+    end,
+    -- Schizo 8 Dec 2026: the Nano Suit search. '/' on SB's own sort steps to Custom and opens the box; the typed text
+    -- filters the Custom list once it settles; every word is the box's while it types; Enter keeps the filter, Esc
+    -- drops it; leaving the Custom list drops it too.
+    search_filters_the_custom_list = function()
+        local S = {text = '', typing = false, query = '', opens = 0, focus = 0}
+        S.open = function() S.opens = S.opens + 1; S.typing = true; return true end
+        S.tick = function() if S.text ~= S.query then S.query = S.text; return S.query end end
+        S.commit = function() S.typing = false; return S.query end
+        S.clear = function() S.typing, S.query, S.text = false, '', '' end
+        S.focus = function() S.focus_n = (S.focus_n or 0) + 1 end
+        S.forget, S.stop = function() end, function() end
+        local search = {open = function(m) return S.open(m) end, tick = function(n) return S.tick(n) end,
+            typing = function() return S.typing end, query = function() return S.query end,
+            commit = function() return S.commit() end, clear = function() return S.clear() end,
+            focus = function() return S.focus() end, forget = S.forget, stop = S.stop}
+        local p, s, L = make({}, nil, {search = search})
+        L.sort = 0; L.sb(); p.tick()
+        eq(p.key('search'), true) p.tick()
+        eq(p.sort(), 'custom', "'/' on SB's sort steps to Custom") eq(S.opens, 1) eq(p.typing(), true)
+        same(ids_of(s.R.rows), {'custom:x', 'custom:y'})
+        eq(p.key('fav'), true, 'G is a letter while it types') eq(p.key('cam_left'), true)
+        S.text = 'Y'; p.tick()
+        same(ids_of(s.R.rows), {'custom:y'}, 'case folded, by fit id') ok((S.focus_n or 0) >= 1, 'the box focused again')
+        eq(p.key('enter'), true) eq(p.typing(), false)
+        same(ids_of(s.R.rows), {'custom:y'}, 'Enter keeps the filter')
+        eq(p.key('search'), true) eq(S.opens, 2, 'opened again on Custom')
+        S.text = 'zz'; p.tick() same(ids_of(s.R.rows), {}, 'no match: an empty list')
+        eq(p.key('back'), true) eq(p.typing(), false) eq(S.query, '')
+        same(ids_of(s.R.rows), {'custom:x', 'custom:y'}, 'Esc drops the filter')
+        S.text = 'x'; eq(p.key('search'), true); p.tick() same(ids_of(s.R.rows), {'custom:x'})
+        eq(p.key('enter'), true)
+        s.top_n = 1; s.now = s.now + EquipPage.TOP_SETTLE + 0.01; p.tick()
+        eq(p.sort(), 'stock') p.tick() eq(S.query, '', 'leaving Custom drops the filter')
     end,
     -- Lily's Clothes takes the same closet cycle as the Nano Suit list (Stock and Custom after SB's own modes).
     lily_sorts_follow_sbs_own_cycle = function()

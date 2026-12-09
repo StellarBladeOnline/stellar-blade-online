@@ -427,7 +427,7 @@ return {
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='武器',blood_edge='Blood Edge',
             tiles={title='衣櫥',presets='儲存並讀取 EVE 的完整造型。',head='在任何身體上更換 EVE 的臉部、眼睛、穿孔和配飾。',weapons='選擇 EVE 的劍：Blood Edge 或已安裝的武器模組。',mix='把不同服裝的單件搭配在一起。測試版。'},
-            hints={sub='類別',colour='顏色與選項',colour_short='自訂',camera='相機/燈光',pan='平移/高度',light='燈光',bright='亮度',reset='重設',leave='退出',sort='排序：%s',
+            hints={search='搜尋',search_box='搜尋服裝',sub='類別',colour='顏色與選項',colour_short='自訂',camera='相機/燈光',pan='平移/高度',light='燈光',bright='亮度',reset='重設',leave='退出',sort='排序：%s',
                 zoom='縮放',rotate='旋轉',bright_hold='按住＋扳機鍵：亮度',move='移動燈光',
                 save_preset='儲存預設',preset_saved='已儲存%s',
                 fav='收藏',preview='製作預覽',snap='拍攝',cancel='取消',select='選擇',back='返回',
