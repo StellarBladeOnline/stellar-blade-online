@@ -670,31 +670,6 @@ function Link.migrate_off(text)
     end
     return new,comments
 end
--- Up to 0.12 the defaults were scaling_online=off and enemy_damage_scale=1.0 (decision F5), under a scaling comment
--- that did not say "both on by default". Schizo made them on and 1.10 (2026-12-09). A file with that old comment: its
--- text with the comment as Link.DEFAULT has it, a scaling_online that says off set to on and an enemy_damage_scale
--- of 1.0 set to 1.10, so it is changed once and a value picked later stays. nil for any other file, and nil, why when
--- a line cannot be set.
-local OLD_SCALING_NOTE="# Enemy scaling by the player count, the host's for both games: on or off. "
-    .."scaling_sp in a Survival Protocol run,\n"
-    .."# scaling_online in the rest of play. Off, the enemies stay as one player meets them."
-local SCALING_NOTE="# Enemy scaling by the player count, the host's for both games: on or off, both on by default. "
-    .."scaling_sp in a\n"
-    .."# Survival Protocol run, scaling_online in the rest of play. Off, the enemies stay as one player meets them."
-function Link.migrate_scaling(text)
-    local nl=text:find('\r\n',1,true) and '\r\n' or '\n'
-    local at,stop=text:find((OLD_SCALING_NOTE:gsub('\n',nl)),1,true)
-    if not at then return nil end
-    local new=text:sub(1,at-1)..SCALING_NOTE:gsub('\n',nl)..text:sub(stop+1)
-    for key,old in pairs({scaling_online='off',enemy_damage_scale='1.0'}) do
-        if (SF.get(new,key) or ''):lower()==old then
-            local set,why=SF.set(new,key,DEFAULTS[key])
-            if not set then return nil,why end
-            new=set
-        end
-    end
-    return new
-end
 -- The settings from the file's text, and the log lines for what was refused: a bad value keeps its default.
 function Link.parse_settings(text)
     local settings,notes,n={},{},0
@@ -1607,7 +1582,7 @@ function Link.new(folder,fs)
     end
     -- The settings and their log lines. A file that cannot be read is kept as well: the rename fails if it exists.
     function self.settings()
-        local text,wrote,turned,credited,switched,ruled,scaled=fs.read(path('sbo-settings.txt')),nil,nil,nil,nil,nil,nil
+        local text,wrote,turned,credited,switched,ruled=fs.read(path('sbo-settings.txt')),nil,nil,nil,nil,nil
         if not text then
             text=Link.DEFAULT
             local ok,why=put('sbo-settings.txt',text,true)
@@ -1669,18 +1644,6 @@ function Link.new(folder,fs)
             elseif why_off then
                 switched='settings: the old off defaults kept as they are: '..why_off
             end
-            local sc,why_sc=Link.migrate_scaling(text) -- 0.12's scaling_online=off and damage 1.0, read as on and 1.10.
-            if sc then
-                local ok
-                ok,why_sc=self.write_settings(sc)
-                text=sc
-                scaled=ok and 'settings: enemy scaling by the player count is on in all play now (scaling_online=on, '
-                    ..'enemy_damage_scale=1.10 where they were off and 1.0) in sbo-settings.txt'
-                    or 'settings: scaling_online and enemy_damage_scale read as on and 1.10 (sbo-settings.txt not '
-                        ..'rewritten: '..tostring(why_sc)..')'
-            elseif why_sc then
-                scaled='settings: scaling_online and enemy_damage_scale kept as they are: '..why_sc
-            end
             local back,named=Link.restore_rules(text) -- A build that left the play rules to the SBO server alone.
             if back then
                 local ok,why_back=self.write_settings(back)
@@ -1692,7 +1655,6 @@ function Link.new(folder,fs)
         end
         local settings,notes=Link.parse_settings(text)
         if ruled then table.insert(notes,1,ruled) end
-        if scaled then table.insert(notes,1,scaled) end
         if switched then table.insert(notes,1,switched) end
         if credited then table.insert(notes,1,credited) end
         if turned then table.insert(notes,1,turned) end
