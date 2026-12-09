@@ -6,7 +6,8 @@
 -- shows no hint and the flow writes nothing.
 -- main/pass.lua ticks M.raid every 250 ms and asks M.raid_kiosk.hint for the menu's hint. main/keys.lua and
 -- main/input.lua ask M.raid_kiosk.press before they open the normal menu. The page (ui/page.lua, export raid_page) is a
--- page on the SBO menu's Modes tab while SP has raid lines. sbo raid is commands.lua's.
+-- page on the SBO menu's Modes tab while SP has raid lines. sbo raid is commands.lua's. The open-world raid zones
+-- (zones/flow.lua) tick right after M.raid, under its fault guard.
 return {
 uses={'online.modes.sp','online.group'},
 exports={'raid','raid_page','raid_kiosk'},
@@ -58,6 +59,28 @@ local function installed()
     local list=sp.list()
     return type(list)=='table' and #list>0
 end
+-- The raid zones: single play on a coop save; seeded by this save's SteamID and coop index.
+local zones=require('world.raids.zones.flow').new({
+    sp=sp,me=me,
+    status=function() return M.link and M.link.status() end,
+    ask=function(line) return M.ask(line)() end,
+    off=function() return M.off end,
+    slot=function() return M.sbo_slot('sbo raid') end,
+    mode=function() return M.link and M.link.mode() end,
+    blocked=function() if M.photo_state()~='0' then return 'photo mode is on' end end,
+    busy=function() return M.raid.state().phase~='idle' end,
+    seed=function()
+        local id,index=ids()
+        return id and index and ((math.tointeger(tonumber(id)) or 0)*8+math.tointeger(tonumber(index)))
+    end,
+    title=require('world.raids.zones.title')(os.clock,log),
+    tell=tell,log=log,clock=os.clock,unix=os.time,
+})
+local raid_tick=M.raid.tick
+M.raid.tick=function()
+    raid_tick()
+    zones.tick()
+end
 M.raid_page=require('world.raids.ui.page').new({
     installed=installed,
     list=function() return sp.list() end,
@@ -77,6 +100,7 @@ M.raid_kiosk=require('world.raids.kiosk').new({
     open=open,
 })
 return require('world.raids.commands').new({status=M.raid.status,list=function() return sp.list() end,
-    keys=function(prefix) return sp.keys(prefix) end,go=M.raid.go,leave=M.raid.leave,me=me,unix=os.time})
+    keys=function(prefix) return sp.keys(prefix) end,go=M.raid.go,leave=M.raid.leave,me=me,unix=os.time,
+    zones=zones.status,try=zones.try})
 end,
 }
