@@ -82,7 +82,8 @@
 -- hides MeshBody again when something else showed it. A move that fails is logged once and not tried again on that
 -- mesh. Cost while fit mode holds and SB's menu is open: four reads a Stage.READ s in the frame and after each dress
 -- of MeshBody (each component's mesh and its address), MeshBody's overrides and hidden flag a tick. With the menu
--- closed: no read in the frame, the menu flag a tick. SB's own dress already writes option 0 on MeshBody (0x1424c189f): the hidden leader ticks as it did.
+-- closed: no read in the frame, the menu flag a tick. SB's own dress already writes option 0 on MeshBody
+-- (0x1424c189f): the hidden leader ticks as it did.
 -- Probe P1 (probe(), sbo character probe fit): for Stage.PROBE s each fire of the studio's ApplyMeshInfo and
 -- NotifyBP_SetMesh is logged with its arguments. MeshBody's mesh is logged each Stage.READ s when it changes. SB's
 -- stage dress FUN_1424c12e0 fires both by name through ProcessEvent (vtable +0x218): the FNames at 0x146f7e028
