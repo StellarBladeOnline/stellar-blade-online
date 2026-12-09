@@ -667,7 +667,7 @@ return {
         won_title='PROTOKOLL SLUTFÖRT',won_raid='Raidboss besegrad',won_waves='Överlevda vågor',
         won_seeds='Intjänade Beta Seeds',won_back='Tillbaka till Stellar Blade Online',won_go='Tillbaka',
         won_new='Nytt i butiken: %s',
-        won_open='Nu öppen',won_opened='Survival Protocol: nivå %s är nu öppen.',
+        won_open='Nu öppen',won_opened='Survival Protocol: nivå %s är nu öppen.',won_done='Survival Protocol: protokoll slutfört.',
         won_timer='Tillbaka till Stellar Blade Online om %d s'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
     sp={notice={open='SP-värd · öppen för att gå med (%d/%d)'},start={pair_only='Survival Protocol är för 2 spelare tills vidare'}},
