@@ -100,4 +100,16 @@ assert(w4.asks[2]=='raid drop' and w4.f.state().phase=='idle')
 -- status lists every zone
 assert(select(2,w.f.status():gsub('\n',''))==1)
 
+-- sbo raid try: any body beside EVE, never paid; try off drops it
+local w5=world(); walk(w5,500000)
+local ok,m=w5.f.try('mann',6); assert(ok,m)
+assert(w5.asks[1]:match('^raid spawn 6 205901000 0 0 501000 0 0 0 10 1.5$'),w5.asks[1])
+assert(not w5.f.try('mann',6) and not w5.f.try('nope',1) and not w5.f.try('raven',7))
+w5.status='raid=up why=none tier=6 guid=3'; w5.f.tick()
+w5.status='raid=killed why=none tier=6 guid=3 hp=0 killer=1'; w5.f.tick()
+assert(#w5.ledger==0 and w5.f.state().phase=='idle')
+assert(w5.f.try('raven',2)); assert(w5.f.try('off')); assert(w5.asks[#w5.asks]=='raid drop')
+assert(not w5.f.try('off'))
+w5.me.map='/game/lobby/lobby'; assert(not w5.f.try('raven',2))
+
 print('flow_test ok')

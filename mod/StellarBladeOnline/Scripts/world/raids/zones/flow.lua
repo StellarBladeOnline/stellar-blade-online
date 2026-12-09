@@ -129,6 +129,7 @@ function F.new(o)
     function steps.up()
         local s=parse(o.status())
         if s and s.state=='killed' then
+            if t.test then return idle('test boss killed: nothing paid') end
             if s.killer~='1' then return idle('killed, not by EVE: nothing paid') end
             return self.pay(t.zone.id,t.tier,o.unix())
         end
@@ -164,6 +165,40 @@ function F.new(o)
         o.log('raid zone: '..key..' paid '..amount)
         idle(nil)
         return true
+    end
+
+    -- sbo raid try <body> <tier> (a test tool): that body at that raid tier 10 m east of EVE, on her map, with no zone,
+    -- rest or pay; it goes past LEASH m as a zone's does. sbo raid try off drops it. True and what, or false and why.
+    function self.try(key,tier)
+        if key=='off' then
+            if t.phase=='idle' then return false,'no raid zone boss is up' end
+            o.ask('raid drop')
+            idle('dropped by sbo raid try off')
+            return true,'raid drop asked'
+        end
+        local b,n=Bodies.of(key),math.tointeger(tonumber(tier))
+        if not b then
+            local keys={}
+            for _,e in ipairs(Bodies.LIST) do keys[#keys+1]=e.key end
+            return false,'bodies: '..table.concat(keys,' ')
+        end
+        if not n or n<1 or n>6 then return false,'the tier is 1 to 6' end
+        if o.off() then return false,'SBO is off until the game restarts' end
+        if o.mode()~='none' then return false,'raid zones are single play' end
+        if t.phase~='idle' then return false,'a raid zone boss is '..t.phase..': sbo raid try off first' end
+        local me=o.me()
+        local world
+        for w,map in pairs(WORLDS) do if me and map==me.map then world=w end end
+        if not world then return false,'EVE is not on a story map' end
+        local at={math.floor(me.at.X+1000),math.floor(me.at.Y),math.floor(me.at.Z)}
+        local s=parse(o.status())
+        local ok,why=o.ask(table.concat({'raid spawn',n,b.rows[1][2],0,0,at[1],at[2],at[3],0,F.HP[n],F.ATK[n]},' '))
+        if not ok then return false,tostring(why) end
+        t={phase='spawn',zone={id='try',world=world,at=at},key=key,tier=n,test=true,before=s and s.line,
+            due=o.clock()+F.ANSWER}
+        o.log(string.format('raid zone try: %s (%d), tier %d asked at %d %d %d',Bodies.name(key,n),b.rows[1][2],n,
+            at[1],at[2],at[3]))
+        return true,'asked: '..Bodies.name(key,n)
     end
 
     function self.state() return {phase=t.phase,zone=t.zone and t.zone.id,tier=t.tier,key=t.key} end
