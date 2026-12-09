@@ -22,7 +22,7 @@ void block() {
   region_tabs_undo("sbo off");
   pause_tab_undo("sbo off");
   options_block(); // The game thread puts a forced option back; options_pass gives the slots back after that.
-  nopause_block(); // The game thread takes the pause detour out at its next frame.
+  nopause_block(); // The game thread takes the pause detour out at its next frame, or once no SB menu is held.
   pad_hook_undo("sbo off");
   sound_undo("sbo off"); // Her sounds' slots back; nothing recorded after it.
   worldfx_undo("sbo off"); // Her world effects' slots back, the same way.

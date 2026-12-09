@@ -119,10 +119,16 @@ inline bool step(Shadow &s, bool add, uint64_t tag, bool want, const uint64_t *n
   return false;
 }
 
-// What the game thread's tick does with the patch this frame.
+// What the game thread's tick does with the patch this frame. held: the shadow holds a swallowed tag. SB never got
+// that tag's add, so taking the patch out then would leave its menu open over a running world with nothing held. The
+// patch stays after the want ends (the link gone, the setting off, sbo off) until the shadow is empty: the menu's
+// remove or the next map change. New adds reach SB meanwhile (step's want is off). A fault or a refusal takes it out
+// at once.
 enum class Patch : uint8_t { keep, write, restore };
-inline Patch patch(bool want, bool blocked, bool faulted, bool refused, bool patched) {
+inline Patch patch(bool want, bool blocked, bool faulted, bool refused, bool patched, bool held) {
   const bool on = want && !blocked && !faulted && !refused;
+  if (patched && !on && held && !faulted && !refused)
+    return Patch::keep;
   return on == patched ? Patch::keep : on ? Patch::write : Patch::restore;
 }
 // Whether the function's first 12 bytes are still our jump to detour: the restore writes the prologue back only then,

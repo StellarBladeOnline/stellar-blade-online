@@ -105,15 +105,16 @@ __declspec(noinline) bool nopause_ready() {
   return true;
 }
 // Each frame while the patch is in or wanted: the detour written while the worker wants it, the original bytes back
-// once it does not (sbo off, the link gone, the setting off, a fault). The shadow goes with the patch. A map change
-// empties the shadow.
+// once it does not (sbo off, the link gone, the setting off) and no swallowed tag is held, or at once after a fault.
+// The shadow goes with the patch. A map change empties the shadow.
 void nopause_tick() {
   using namespace sbo::nopause;
   if (nopause_patched) {
     nopause_shadow.map(map_hash_now.load(std::memory_order_relaxed));
     nopause_held = nopause_shadow.held();
   }
-  const Patch act = patch(nopause_want, blocked, nopause_faulted, nopause_refused, nopause_patched);
+  const Patch act = patch(nopause_want, blocked, nopause_faulted, nopause_refused, nopause_patched,
+                          nopause_shadow.held());
   if (act == Patch::keep)
     return;
   const uintptr_t to = base + (sbo::nopause::kPauseTag - game::kImageBase);
