@@ -1472,6 +1472,7 @@ local tests = {
         w.d.tick()
         w.world = true
         w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        w.assets[KS] = nil -- Freed in the map's change: not in memory.
         w.now = w.now + 0.01
         w.d.tick()
         eq(again, true, 'fresh: late paths waited for')
@@ -1509,6 +1510,25 @@ local tests = {
         ok(not w.d.wanted(OWN), 'no world: not wanted')
         w.d.off()
         ok(not w.d.wanted(OWN), 'nothing worn: not wanted')
+    end,
+    -- Game check of 8 Dec 2026 (18:21:48): in the fresh window a look whose meshes are in memory goes on whole in the
+    -- frame its body was found wrong (no preload, no stages).
+    a_fresh_mix_again_in_memory_goes_on_whole = function()
+        local w = world()
+        local frame, asked = 0, false
+        w.d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
+            clock = function() return w.now end, paused = function() return false end,
+            world = function() return w.world ~= false end, frame = function() return frame end,
+            preload = function() asked = true; return function() return false end end})
+        assert(w.d.wear(A))
+        w.world = false
+        w.d.tick()
+        w.world = true
+        frame = frame + 5
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        w.now = w.now + 0.01
+        w.d.tick()
+        eq(w.eve.Mesh.SkeletalMesh.path, KS, 'worn in its frame') ok(not asked, 'no preload')
     end,
     a_map_load_gets_the_mix_again = function()
         local w = world()
