@@ -7,7 +7,7 @@
 -- file at the first pass); mode line sp to sbo-sp-link-in.txt (the link line, a seq that goes on after the old
 -- file's, the newest 64, link=down at the first pass, at the session's end and at sbo off, a failed write tried
 -- again); the start on mode word spstart (the host's once SB's entry returned 1, the guest's own run with role guest);
--- the host words. The lines here are made up.
+-- no session request of its own (the Coop session is SBO's). The lines here are made up.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local C=require('online.modes.sp.coop')
 
@@ -311,18 +311,14 @@ assert(#L._sent==sent+1 and L._sent[#L._sent]=='sp g sp line 1',tostring(L._sent
 L._mode='none'; S.tick()
 assert(lines(disk[IN])[1]=='link=down role=none n=1',disk[IN])
 
--- The host words: the normal SBO host line, host alone is friends; max_players ends it (4 when missing).
+-- no_session_request: the relay hosts, joins, invites and leaves nothing (the Coop session is SBO's own): it has no
+-- request of its own.
 L._mode,L._linked='none',false
-assert(S.request('host public') and L._reqs[#L._reqs]=='host public 4')
-assert(S.request('host') and L._reqs[#L._reqs]=='host friends 4')
-local S3=C.new({link=L,files=files,folder='SBO',sp_folder='SP',run=run,settings={max_players=3},log=function() end})
-assert(S3.request('host closed') and L._reqs[#L._reqs]=='host closed 3')
-assert(S.request('find') and L._reqs[#L._reqs]=='list public')
+assert(S.request==nil,'coop.lua still has a session request')
 L._mode=nil
-ok,why=S.request('find'); assert(not ok and why:find('Steam'))
 local dead=C.new({link=nil})
 dead.poll(); assert(not dead.status.online)
-ok,why=dead.request('find'); assert(not ok and why:find('Steam link'))
+assert(dead.request==nil)
 dead.tick()
 
 -- Without SP installed nothing is opened or written: no in file, no read of SP's out file, linked or not, after sbo
