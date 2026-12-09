@@ -47,6 +47,11 @@ function Turntable.new(o)
     local function fail(why)
         if not said then said=true; o.log('turntable: '..tostring(why)) end
     end
+    -- Game check (8 Dec 2026: the sword stayed sideways at her hip, no turntable line): each skip's reason, where it
+    -- put the sword and where the sword is a second later, said once a page open.
+    local told={}
+    local function tell(key,line) if not told[key] then told[key]=true; o.log('turntable: '..line) end end
+    local function v3(v) return v and ('%.0f,%.0f,%.0f'):format(v.X or 0,v.Y or 0,v.Z or 0) or '?' end
     local function copy(v) return v and {X=v.X,Y=v.Y,Z=v.Z} end
     local function back()
         if not kept then return end
@@ -60,15 +65,18 @@ function Turntable.new(o)
     end
     -- on: the sword turns in front of her; off: its place on her back again (once).
     function self.tick(on)
-        if not on then return back() end
+        if not on then told={}; return back() end
         local c=o.sword()
         if kept and not rawequal(kept.c,c) then kept=nil end -- Another studio's sword: the old one went with it.
         if not c then return end
         local ran,why=pcall(function()
             local cam,her=o.shot(),o.body()
-            if not (cam and her and c.SkeletalMesh) then return end
+            if not (cam and her and c.SkeletalMesh) then
+                return tell('skip',('waits: camera %s, her place %s, mesh %s'):format(tostring(cam~=nil),
+                    tostring(her~=nil),tostring(c.SkeletalMesh~=nil)))
+            end
             local b=o.bounds(c.SkeletalMesh)
-            if not b then return end
+            if not b then return tell('bounds','no bounds read on the sword mesh') end
             if not kept then
                 local r=c.RelativeRotation
                 kept={c=c,l=copy(c.RelativeLocation),r={Pitch=r.Pitch,Yaw=r.Yaw,Roll=r.Roll},s=copy(c.RelativeScale3D)}
@@ -81,6 +89,16 @@ function Turntable.new(o)
             local l,rot,s=Turntable.place(b,spot,yaw)
             c:K2_SetWorldLocationAndRotation(l,rot,false,{},false)
             c:SetWorldScale3D({X=s,Y=s,Z=s})
+            if not told.placed then
+                local _,mode=pcall(function() return c.AnimationMode end)
+                local _,class=pcall(function() return c.AnimClass and c.AnimClass:GetFullName() end)
+                tell('placed',('sword put at %s (extent %s, scale %.2f), camera %s, her %s; anim mode %s, AnimClass %s')
+                    :format(v3(l),v3(b.BoxExtent),s,v3(cam.at),v3(her),tostring(mode),tostring(class)))
+            end
+            if clock()-start>1 and o.where then
+                local ran2,at,drawn=pcall(o.where,c)
+                if ran2 then tell('later',('a second later the sword is at %s, drawn extent %s'):format(v3(at),v3(drawn))) end
+            end
         end)
         if not ran then fail(why) end
     end

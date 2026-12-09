@@ -1136,6 +1136,11 @@ equip=function(M,Ui)
             return b and require('core.unreal').value_of(b:K2_GetComponentLocation())
         end,
         bounds=function(m) return require('core.unreal').value_of(m:GetBounds()) end,
+        where=function(c)
+            local U=require('core.unreal')
+            local b=c.Bounds
+            return U.value_of(c:K2_GetComponentLocation()),b and U.value_of(b.BoxExtent)
+        end,
         log=equip.log})
     M.closet_equip=require('closet.equip.page').new({search=require('closet.equip.search').new({log=log,
             hint=function() local h=(words().equip or {}).hints; return h and h.search_box or 'Search' end}),
