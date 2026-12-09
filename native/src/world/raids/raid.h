@@ -33,7 +33,7 @@ constexpr int32_t kRespawning = 2;   // world +0x1c4 from a respawn request on
 constexpr float kMaxRate = 50;       // catalogue hp and atk rates: 0 to 50
 // FSBActor stats (fight/tiers/tiers.h reads the same): 1 HP; 4 MaxHPRate, MaxHP = (1 + stat 4) x stat 3 (SetStat
 // 0x141a68770), and HP gains the raise too; 28 PhysicAttackRate, which derives stat 26.
-constexpr int kStatHp = 1, kStatMaxHpRate = 4, kStatAttackRate = 28;
+constexpr int kStatHp = 1, kStatMaxHpValue = 3, kStatMaxHpRate = 4, kStatAttackRate = 28;
 
 // The death rule: 4 (Despawn) and 5 (Destroy) also follow a plain despawn, so they are not a kill.
 inline bool dead(int32_t life) { return life == kLifeDead; }
