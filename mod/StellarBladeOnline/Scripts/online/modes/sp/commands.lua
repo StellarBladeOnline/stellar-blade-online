@@ -1,17 +1,17 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- sbo sp: status, host, join, leave, invite, start <tier>, back, players <1-4|off>, seeds, shop, buy <n|id>, pay,
--- clerk [status|here|go], menu [protocol|rewards|jukebox|online|settings].
+-- sbo sp: status, start <tier>, back, players <1-4|off>, seeds, shop, buy <n|id>, pay, clerk [status|here|go],
+-- menu [protocol|rewards|jukebox|settings]. SP has no host, join, invite or leave of its own: a Coop session is SBO's
+-- own (sbo host, sbo join, sbo invite, sbo leave) and SP runs inside it.
 -- online/modes/sp/wiring.lua builds it with new(o) at each Lua load.
 -- o: sp (online/modes/sp/coop.lua's: start picks solo or host), economy (online/modes/sp/economy/economy.lua's), run
 -- (online/modes/sp/run/run.lua's), clerk (online/modes/sp/xion/clerk.lua's: status and here, the in-game checks), menu
 -- (online/modes/sp/ui/menu.lua's: open(tab) opens SP's menu on that tab, else on the last one).
 local Commands={}
-local USE='Use: sbo sp [status|host [public|friends|invitation|closed]|join|leave|invite|start <tier>|back|players <1-4|off>|seeds|shop|'
-    ..'buy <n|id>|pay|clerk [status|here|go]|menu [protocol|rewards|jukebox|online|settings]]'
-local WHO={public=true,friends=true,invitation=true,closed=true}
-local TABS={protocol=true,rewards=true,jukebox=true,online=true,settings=true} -- online/modes/sp/ui/menu.lua's tabs.
+local USE='Use: sbo sp [status|start <tier>|back|players <1-4|off>|seeds|shop|'
+    ..'buy <n|id>|pay|clerk [status|here|go]|menu [protocol|rewards|jukebox|settings]]'
+local TABS={protocol=true,rewards=true,jukebox=true,settings=true} -- online/modes/sp/ui/menu.lua's tabs.
 function Commands.new(o)
     local self={}
     function self.sp(sub,extra,more)
@@ -20,20 +20,6 @@ function Commands.new(o)
             if extra~=nil then return false,USE end
             o.sp.poll()
             return true,o.sp.status_line()
-        end
-        if sub=='host' then
-            if extra~=nil and not WHO[extra] then return false,USE end
-            local who=extra or 'friends'
-            local word=who=='friends' and 'host' or 'host '..who
-            local ok,line=o.sp.request(word)
-            if not ok then return false,line end
-            return true,'Survival Protocol: the Coop session opens ('..tostring(line)..')'
-        end
-        if sub=='join' or sub=='leave' or sub=='invite' then
-            if extra~=nil then return false,USE end
-            local ok,why=o.sp.request(sub)
-            if not ok then return false,why end
-            return true,'Survival Protocol: '..sub
         end
         if sub=='start' then
             local n=math.tointeger(tonumber(extra))

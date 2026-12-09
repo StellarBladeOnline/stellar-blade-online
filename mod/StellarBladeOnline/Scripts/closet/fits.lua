@@ -105,11 +105,13 @@ end
 local function plain_name(name)
     if type(name) ~= 'string' then return name end
     local key = name:match('^<(.*)>$') or name
-    if key:match('^Item_[%w_]+_Name$') then
+    -- Selftest of 8 Dec 2026: SB.BS_OneMillion_01's name is BS_OneMillion_01_Name, a key with no Item_.
+    if key:match('^Item_[%w_]+_Name$') or key:match('^BS_[%w_]+_Name$') then
         return (key:gsub('^Item_', ''):gsub('_Name$', ''):gsub('^BS_', ''):gsub('_', ' '))
     end
     return name
 end
+Fits.plain_name = plain_name
 
 -- A hair mesh's material slot names as closet/head/parts.lua read them: {[mesh path] = {[slot index] = name}}.
 Fits.SLOT_NAMES = {}

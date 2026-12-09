@@ -56,12 +56,27 @@ Shape.USE='Use: sbo closet shape <morph> <0-100> | sbo closet shape off'
 -- A value in steps of STEP from 0 to 100.
 local function clamp(v) return math.max(0,math.min(100,math.floor(v/Shape.STEP+0.5)*Shape.STEP)) end
 
+-- Whether a morph name is a face-animation curve (in game 8 Dec 2026: jaw_open on SB's suit bodies, the only Body row
+-- on every stock suit, moved nothing visible). shortcut: a name list; read EVE's Mesh_Face morph names instead if a
+-- body morph of a pack is ever hidden by it.
+Shape.STRIKES=3 -- Reads back in a row that find a set curve at 0 on one look: then it is another writer's.
+Shape.FACE={'jaw','mouth','eye','brow','nose','tongue','lip'}
+function Shape.face(name)
+    local n=tostring(name):lower()
+    for _,w in ipairs(Shape.FACE) do if n:sub(1,#w)==w then return true end end
+    return false
+end
+
 function Shape.new(o)
     local dress,options,log=o.dress,o.options,o.log or function() end
     local store=o.store or {save=function() end,load=function() end,clear=function() end}
     local self={}
     local values={} -- Name -> % (STEP to 100); a name left out is 0.
     local names_of={} -- Mesh path -> its morph names, read once.
+    -- Selftest of 8 Dec 2026: LilyOutfit's AnimBP writes BraidRun from her speed each frame (0 at rest), so the row
+    -- did nothing and the closet set it again every second. 'mesh:name' -> reads back in a row that found it gone;
+    -- at Shape.STRIKES the name is another writer's on that mesh: no row, no paint.
+    local strikes,driven={},{}
     local names={} -- FNames by text, made at their first use.
     -- The tick's painter's (self.painter gives a paint with its own): set, 'part:name' (dress.parts()'s order) -> {c,
     -- name, v} as last set; listed, the rows' names as of the last paint.
@@ -153,7 +168,8 @@ function Shape.new(o)
             has[i]={}
             local counts=not (role and i>1 and of_family(part))
             for _,name in ipairs(part.head and {} or morphs(part)) do -- A head piece (hair) has no body shape.
-                if not has[i][name] and not owned[name] then
+                if not has[i][name] and not owned[name] and not Shape.face(name)
+                    and not driven[(part.mesh or '')..':'..name] then
                     has[i][name]=true
                     if not count[name] then order[#order+1]=name end
                     count[name]=(count[name] or 0)+(counts and 1 or 0)
@@ -169,7 +185,7 @@ function Shape.new(o)
                 rows[#rows+1]=name
                 for i,part in ipairs(parts) do
                     if values[name] and has[i][name] and (i==1 or not body[name]) then
-                        want[i..':'..name]={c=part.c,name=name,v=values[name]}
+                        want[i..':'..name]={c=part.c,name=name,v=values[name],mesh=part.mesh}
                     end
                     local alias_of=values[name] and role and i>1 and of_family(part) and base.MorphAlias or {}
                     for _,alias in ipairs(alias_of[name] or {}) do
@@ -218,7 +234,18 @@ function Shape.new(o)
         for _,s in pairs(tick_state.set) do
             local ok,v=pcall(function() return U.valid(s.c) and s.c:GetMorphTarget(fname(s.name)) end)
             if ok and type(v)=='number' and s.v/100>Shape.ZERO then
-                if math.abs(v)<=Shape.ZERO then return true end
+                -- A read that holds ends the strikes: gun mode's rebuild clears a curve once, now and then.
+                if math.abs(v-s.v/100)<=Shape.ZERO then strikes[(s.mesh or '')..':'..s.name]=nil end
+                if math.abs(v)<=Shape.ZERO then
+                    local key=(s.mesh or '')..':'..s.name
+                    strikes[key]=(strikes[key] or 0)+1
+                    if strikes[key]>=Shape.STRIKES and not driven[key] then
+                        driven[key]=true
+                        log('shape: '..s.name..' on '..tostring(s.mesh)..' is cleared by another writer (its AnimBP):'
+                            ..' no row from now on this Lua load')
+                    end
+                    return true
+                end
                 local theirs=options and options.shaped(s.c,s.name)
                 if theirs and math.abs(v-theirs)<=Shape.ZERO and math.abs(v-s.v/100)>Shape.ZERO then return true end
             end
@@ -229,6 +256,7 @@ function Shape.new(o)
     function self.tick()
         local gen=dress.applied()
         local same=gen==seen and wanted==drawn
+        if gen~=seen then strikes={} end -- A new look puts its curves on again: no strike.
         local gone=same and lost()
         if same and not gone then return end
         local parts=dress.parts()

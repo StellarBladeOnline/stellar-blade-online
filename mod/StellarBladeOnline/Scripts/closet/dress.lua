@@ -51,13 +51,16 @@ Dress.USE='Use: sbo closet wear <fit>[:<Slot>,<Slot>...] [<fit>[:...]] | sbo clo
 local installed_cache={} -- mesh path -> whether it loads; once per path per Lua load (installed, loads).
 -- Tries of restore's wear of the kept look while EVE spawns, a second apart, before it is dropped.
 Dress.RETRIES=5
+Dress.GUARD=20 -- Seconds a restored look must hold before its crash guard goes (o.guard).
 Dress.RETRY=3 -- s before a mesh whose skeleton did not read is asked again (installed()).
 -- An outside fight: this many mixes again within this many seconds (something undoes every mix: CNS put Ocean Maid's
 -- mesh back on her body each second on 26 Nov 2026). A map load sets her body twice or three times, never five.
 Dress.FIGHT={mixes=5,within=15}
 -- s after a new world (o.world rising) in which the watchdog reads her body each frame, not once a second, and wears
 -- the look again at its first wrong read, not its second. Measured in game: a save load showed SB's look for 2 to 3 s.
-Dress.FRESH=10
+-- Game check of 8 Dec 2026 (17:32 load): something outside set her body at +0.43, +8.78, +12.15 and +18.85 s after the
+-- world came: the window outlasts the last of them.
+Dress.FRESH=30
 -- Review of 3316d707 (studio 106-149 ms a wear in): a wear over Dress.SLOW s by Dress.now logs its
 -- phases' ms, so a game check names the one that costs. The wear is not split across frames: between SetSkeletalMesh,
 -- clear, the variant's materials and show_only the body would draw a frame with the new mesh under the old overrides
@@ -66,9 +69,27 @@ Dress.FRESH=10
 Dress.SLOW=0.008
 Dress.now=os.clock
 
+-- Selftest of 8 Dec 2026: 20 packs name their mesh in another letter case than the engine (Fits V1.V1, engine V1.v1;
+-- object names are case blind), so every path compare called the worn body changed and the look was put again. An
+-- engine path that differs from a catalogue mesh by case only comes back in the catalogue's spelling.
+local canon,canon_of,canon_n=nil,nil,-1
+local function canonical(p)
+    local packs,n=Fits.PACKS or {},Fits.REV or 0
+    if canon_of~=packs or canon_n~=n then
+        canon,canon_of,canon_n={},packs,n
+        for _,list in ipairs({Fits.BY_ID or {},packs}) do
+            for _,fit in pairs(list) do
+                if type(fit.Mesh)=='string' and fit.Mesh~='' then canon[fit.Mesh:lower()]=fit.Mesh end
+            end
+        end
+    end
+    return canon[p:lower()] or p
+end
+Dress.canonical=canonical
 local function path_of(o)
     local ok,full=pcall(function() return text(o:GetFullName()) end)
-    return ok and full and full:match('^%S+ (.+)$') or nil
+    local p=ok and full and full:match('^%S+ (.+)$') or nil
+    return p and canonical(p)
 end
 local function her() return U.her(valid(UE.GetPlayer())) end
 -- An asset by object path: in memory, else LoadAsset (the cooked registry), else the asset registry helpers' GetAsset
@@ -258,6 +279,7 @@ local function clear(c)
     for _,i in ipairs(overridden(c)) do pcall(function() c:SetMaterial(i,nil) end) end
 end
 Dress.clear=clear -- closet/equip/studio.lua's SB suit given back.
+Dress.overridden=overridden -- closet/equip/mirror.lua's saved overrides.
 -- The values set on dynamic instances, nearest instance first and each name once per kind: {{kind='Vector'|'Scalar'|
 -- 'Texture', name=<text>, value=}}. Ghidra, build 26123051: UMaterialInstance's ScalarParameterValues (+0xe0, property
 -- params 0x1465d9fe8), VectorParameterValues (+0xf0, 0x1465da110) and TextureParameterValues (+0x100, 0x1465da0b0);
@@ -569,9 +591,10 @@ function Dress.copy_toggles(t)
     return out
 end
 -- choices -> "fit:Slot,Slot fit2", the words parse reads back (split on spaces), each fit id as Fits.word gives it.
+-- nil (self.choices() with no closet look: SB's own suit on) is no words.
 function Dress.words(choices)
     local out={}
-    for _,c in ipairs(choices) do
+    for _,c in ipairs(choices or {}) do
         local fit=Fits.word(c.fit)
         out[#out+1]=c.slots and fit..':'..table.concat(c.slots,',') or fit
     end
@@ -586,6 +609,10 @@ end
 -- nil): false while no game world is loaded (the title screen): the restore waits. o.character (default 'EVE'): the
 -- character it dresses (closet/equip/comrades.lua's id): a pack fit of another CharacterID is refused (Dress.plan).
 -- o.unread (or nil): how many packs the last read could not open (closet/packs.lua's unread): the restore.
+-- o.leave_others(eve) (the studio's dress): true while another writer shares the body (characters' fit mode on SB's
+-- menu stage). A look taken off then gives the body its own mesh back only while the body still wears the look's mesh.
+-- A mesh another writer put on since stays, every section of it shown (the look's hidden ones may outlast a mesh
+-- change). Otherwise the look's own give-back.
 function Dress.new(o)
     local log=o.log
     local character=o.character or 'EVE'
@@ -593,6 +620,12 @@ function Dress.new(o)
     local body_of=o.body or function(eve) return eve.Mesh end
     local no_parts_said=false
     local store=o.store or {save=function() end,load=function() end,clear=function() end}
+    -- The restore's crash guard (o.guard: sbo-closet-restoring.txt): the kept line, written before the restore wears
+    -- it and removed Dress.GUARD seconds after it is on. Found at the next Lua load's restore, that wear never held (in
+    -- game 8 Dec 2026: Amaid_cns_921 crashed NvCloth at each world load it was restored at): the look is dropped and
+    -- SB's own stays, so a pack that crashes cannot crash every boot.
+    local crash_guard=o.guard or {save=function() end,load=function() end,clear=function() end}
+    local guard_checked,guard_until=false,nil
     local paused=o.paused or function() return false end
     local fits=o.fits or Fits
     local clock=o.clock or os.clock
@@ -781,12 +814,20 @@ function Dress.new(o)
     end
     -- Removes the added components wearing the given mesh paths and gives the body its own mesh and materials back. A
     -- slot in dynamic (current_materials') gets a new dynamic instance of its parent with her values: the one she wore
-    -- went with the first mix. The engine may have freed it since.
+    -- went with the first mix. The engine may have freed it since. planned: the mesh path the look put on the body;
+    -- while o.leave_others(eve) holds, a body that wears another mesh now keeps it, every section shown.
     -- shortcut: the values live in memory only, so after a Lua reload her dynamic slots come back as their parents;
     -- write them into sbo-closet.txt if a pack or the game is seen to need them.
-    local function give_back(eve,own,materials,added_paths,dynamic)
+    local function give_back(eve,own,materials,added_paths,dynamic,planned)
         local body=valid(body_of(eve))
         local removed=sweep(eve,added_paths)
+        if body and planned and o.leave_others and o.leave_others(eve) then
+            local m=valid(body.SkeletalMesh)
+            if (m and path_of(m) or '')~=planned then
+                for lod=0,lods(body)-1 do pcall(show_all,body,lod) end
+                return removed
+            end
+        end
         if body and own and own~='' then
             local mesh=usable(own)
             if mesh then
@@ -901,7 +942,7 @@ function Dress.new(o)
         for _,a in ipairs(was and was.added or {}) do paths[#paths+1]=a.mesh end
         for _,a in ipairs(plan.added) do paths[#paths+1]=a.mesh end
         if not plan.body then -- A head-only look: her body untouched, or given back after a mix.
-            if was and was.plan and was.plan.body then give_back(eve,own,materials,paths,dynamic)
+            if was and was.plan and was.plan.body then give_back(eve,own,materials,paths,dynamic,was.plan.body.mesh)
             else sweep(eve,paths) end
             applied=applied+1
             lap('sweep')
@@ -978,7 +1019,8 @@ function Dress.new(o)
     -- The look on EVE taken off: her body's own mesh and materials back, unless a head-only look never changed it.
     local function hand_back(eve,paths)
         if state.plan and not state.plan.body then return sweep(eve,paths) end
-        return give_back(eve,state.own,state.materials,paths,state.dynamic)
+        local planned=state.plan and state.plan.body and state.plan.body.mesh
+        return give_back(eve,state.own,state.materials,paths,state.dynamic,planned)
     end
     -- What the body rule did, for the log lines: the switch and the regions whose skin shows under a piece.
     local function body_notes(plan)
@@ -1242,7 +1284,7 @@ function Dress.new(o)
     local function done(clear,line)
         restored,pending=true,{}
         later=soon and not clear and {at=clock()+1,heads=heads_wait}
-        if clear then clear_file() end
+        if clear then clear_file(); pcall(crash_guard.clear) else guard_until=clock()+Dress.GUARD end
         log('restore from sbo-closet.txt: '..line)
     end
     -- What an earlier Lua load or game left: its leftovers off EVE (undo_kept), then the kept choices worn again (the
@@ -1259,13 +1301,25 @@ function Dress.new(o)
     -- The meshes the kept words would load (each fit's, the plan's body and added meshes) and the
     -- skeleton Dress.SKELETONS puts on one, each once.
     -- paths_of(choices, plan): the same for choices already parsed and their plan (or nil).
-    local function paths_of(choices,plan)
+    local function paths_of(choices,plan,all)
         local out,seen={},{}
         local function add(p)
             if type(p)=='string' and p~='' and not seen[p] then seen[p]=true; out[#out+1]=p end
             if Dress.SKELETONS[p] and not seen[Dress.SKELETONS[p]] then add(Dress.SKELETONS[p]) end
         end
-        for _,c in ipairs(choices or {}) do local fit=fits.get(c.fit); add(fit and fit.Mesh) end
+        -- Game check of 8 Dec 2026 (18:28:22): the plan wears HarrisOffshore1, a variant; its fit's own Mesh
+        -- (HarrisOffshore) is held by nothing, freed, and each mix again waited to load it. A fit the plan wears (its
+        -- body or an added mesh) gives the plan's mesh only. all (the restore, whose installed check loads each fit's
+        -- Mesh: review of 766834ad): every fit's Mesh too.
+        local worn={}
+        if plan and not all then
+            if plan.body then worn[plan.body.fit]=true end
+            for _,a in ipairs(plan.added or {}) do worn[a.fit or '']=true end
+        end
+        for _,c in ipairs(choices or {}) do
+            local fit=not worn[c.fit] and fits.get(c.fit)
+            add(fit and fit.Mesh)
+        end
         if plan then
             add(plan.body and plan.body.mesh)
             for _,a in ipairs(plan.added or {}) do add(a.mesh) end
@@ -1284,10 +1338,13 @@ function Dress.new(o)
         for x in kept:gmatch('%S+') do words[#words+1]=x end
         local choices=Dress.parse(words)
         local ok,plan=pcall(Dress.plan,choices or {},fits,mode,toggles(),character)
-        return paths_of(choices,ok and plan or nil)
+        return paths_of(choices,ok and plan or nil,true)
     end
     function self.restore()
-        if restored then return end
+        if restored then
+            if guard_until and clock()>=guard_until then guard_until=nil; pcall(crash_guard.clear) end
+            return
+        end
         -- Measured in game ('restore 27.0','restore 40.0' on the title): the title's EVE
         -- is no world's (o.world: closet/wiring.lua's M.hud_shown). Nothing is read for the restore before a world:
         -- its first call there began the pack read (closet-index.txt, 1.3 MB) in the restore's part.
@@ -1315,6 +1372,16 @@ function Dress.new(o)
         if not (found and eve) then return end
         local now=clock()
         if now<retry_at then return end
+        if not guard_checked then
+            guard_checked=true
+            local fine,left=pcall(crash_guard.load)
+            if fine and type(left)=='string' and left~='' then
+                pcall(crash_guard.clear)
+                return done(true,'not worn: its last restore ('..left..') never held (the game closed or crashed'
+                    .." while it went on); SB's own look kept")
+            end
+            pcall(crash_guard.save,f[5] or '')
+        end
         -- The pack catalogue read first: a pack suit on her body is a closet mesh, the kept words may name one.
         -- Measured in game (a first world: EVE at 46.4 s, the look worn at 62.0 s, 12 s of it the stock's read): a kept
         -- look with a pack piece waits for the packs alone; its stock pieces (SB. ids: closet/suits.lua's and
@@ -1421,7 +1488,11 @@ function Dress.new(o)
                 -- at the body's wear at +3.9 s, then left out of the file): before the stock's read a head piece
                 -- still loading is kept in the file too, and the look is worn again each second until it is in.
                 local installed=gone or self.installed(c.fit)
-                local loading=not gone and head and early and not bare and not installed
+                -- Game check of 8 Dec 2026 (98f9dc3c2: the kept stock read, so no longer early at a first world): a
+                -- hair not in after its async wait (Dress.LATE) was left out as not installed. One in Dress.LATE is
+                -- still loading at any time.
+                local loading=not gone and head and not bare and not installed
+                    and (early or fit.Mesh~=nil and late[fit.Mesh]==true)
                 soon,heads_wait=soon or waits or loading,heads_wait or loading
                 missing=missing or gone and not waits
                 if gone or head and (bare or not installed) then
@@ -1515,8 +1586,32 @@ function Dress.new(o)
         end
         return true
     end
+    -- Whether each path is in memory (no load); else false and the first that is not.
+    local function in_memory(paths)
+        for _,p in ipairs(paths) do
+            if not Dress.found(p) then return false,p end
+        end
+        return true
+    end
+    -- A mix again's end: state.failed counts the ones in a row that did not go on (said), 0 after one that did.
+    local function failed(ok,why)
+        if not state then log('mix again failed: '..tostring(why)); return end -- apply took her look off.
+        if ok then state.failed=0; return end
+        state.failed=(state.failed or 0)+1
+        log('mix again failed: '..tostring(why))
+    end
+    -- The mix stops until the next wear, its added meshes hidden (why: said).
+    local function stop(why)
+        state.stopped=true
+        for _,a in ipairs(state.added) do
+            if valid(a.c) then pcall(function() a.c:SetHiddenInGame(true,false) end) end
+        end
+        log(why..': the closet stops mixing until the next wear, its added meshes hidden')
+    end
     -- Once a second at most (each frame for Dress.FRESH s after a new world), on the game thread: the watchdog.
-    function self.tick()
+    -- forced (self.outside): her body was set from outside this frame and the look's meshes are in memory: the watchdog
+    -- acts now, at the first wrong read, and the look goes on whole (no preload, no stages a frame apart).
+    function self.tick(forced)
         local fresh=fresh_tick()
         -- The stock's read in after a restore that left its stock pieces out: the kept look (the file's line, read
         -- again) worn whole over the one on her, no leftovers taken off first.
@@ -1531,8 +1626,13 @@ function Dress.new(o)
                     or 'restore: the kept look worn again for its pieces still loading')
             end
         end
-        if not restored then self.restore() end
+        if not restored or guard_until then self.restore() end
         if body_due then return end -- The restore's body comes at the next frame, then the watchdog.
+        if forced then again=nil end
+        -- Game check of 8 Dec 2026 (17:49:55): with no world gate the watchdog mixed again onto the title's EVE; its
+        -- async load failed in the map's change and the look's meshes went to Dress.LATE. No world (the title, a
+        -- loading screen): nothing is mixed, a mix again under way dropped.
+        if o.world and not o.world() then again=nil; return end
         -- No plan: nothing mixed. Stopped: an outside fight over the body (below).
         if not state or not state.plan or state.stopped then again=nil; return end
         -- A mix again waits each frame for its preload, then goes on at the frame after it ended (a wear
@@ -1563,8 +1663,8 @@ function Dress.new(o)
                     if ok=='body' then a.body,a.of,stage_at=why,state,o.frame(); return end
                 end
                 again=nil
-                if not ok then log('mix again failed: '..tostring(why))
-                elseif o.frame then
+                failed(ok,why)
+                if ok and o.frame then
                     stage_at=o.frame()
                     log('mix again: worn'..(a.headed and ' a frame after its head pieces' or '')
                         ..'. The paint layers at the next frame')
@@ -1574,7 +1674,7 @@ function Dress.new(o)
         end
         local now=clock()
         -- The second's due first, so paused() (kit.paused, garbage each call) is asked once a second.
-        if now<due and not fresh or paused() or again then return end
+        if now<due and not fresh and not forced or paused() or again then return end
         if now>=due then due=now+1; head.tick() end
         if o.watch==false then return end -- The studio: nothing outside changes its body.
         if not state.plan.body then return end -- A head-only look: no body to watch.
@@ -1583,7 +1683,8 @@ function Dress.new(o)
         local body=valid(body_of(eve))
         local mesh=body and valid(body.SkeletalMesh)
         local path=mesh and path_of(mesh)
-        if path and Dress.GAME_LOOKS[path] then
+        -- Selftest of 8 Dec 2026: SB.BS_99 wears CH_P_EVE_10 itself; the closet's own body is no Tachy Mode.
+        if path and Dress.GAME_LOOKS[path] and path~=state.plan.body.mesh then
             state.wrong=0
             if not state.paused then
                 state.paused=true
@@ -1612,7 +1713,7 @@ function Dress.new(o)
             end
             state.waiting=nil
             state.wrong=state.wrong+1
-            if state.wrong<(fresh and 1 or 2) and not was_paused then return end
+            if state.wrong<((fresh or forced) and 1 or 2) and not was_paused then return end
             log(string.format('the game changed EVE (body %s): mix again',tostring(path)))
             local plan,choices,kept=state.plan,state.choices,state.kept
             -- A look put on from outside is hers from now on; a closet mesh still on her body is the closet's own.
@@ -1623,9 +1724,17 @@ function Dress.new(o)
             -- Something outside undoes every mix: the look's outfit it keeps putting on her body is worn as the body
             -- unless a body is picked (no switch, the menu warns of the clipping). Otherwise the mix stops until the next
             -- wear.
-            fights[#fights+1]=now
-            while now-fights[1]>Dress.FIGHT.within do table.remove(fights,1) end
-            if #fights>=Dress.FIGHT.mixes then
+            -- Game check of 8 Dec 2026 (17:50:18): five mixes again that failed to load counted as an outside fight
+            -- and stopped the look. Only a mix that went on and was undone counts; a look that fails to go on
+            -- Dress.RETRIES*2 times in a row stops. In the fresh window (a load sets her body several times) twice
+            -- the mixes count.
+            if (state.failed or 0)>=Dress.RETRIES*2 then
+                stop('the look failed to go on again '..state.failed..' times')
+                return
+            end
+            if (state.failed or 0)==0 then fights[#fights+1]=now end
+            while fights[1] and now-fights[1]>Dress.FIGHT.within do table.remove(fights,1) end
+            if #fights>=Dress.FIGHT.mixes*(fresh and 2 or 1) then
                 fights={}
                 local insisted
                 for _,c in ipairs(choices) do
@@ -1636,12 +1745,7 @@ function Dress.new(o)
                 local forced=insisted and insisted~=plan.body.fit
                     and Dress.plan(choices,fits,insisted,toggles(),character)
                 if not (forced and forced.body.fit==insisted) then
-                    state.stopped=true
-                    for _,a in ipairs(state.added) do
-                        if valid(a.c) then pcall(function() a.c:SetHiddenInGame(true,false) end) end
-                    end
-                    log(string.format('something outside keeps changing her body (%s): the closet stops mixing until '
-                        ..'the next wear, its added meshes hidden',tostring(path)))
+                    stop(string.format('something outside keeps changing her body (%s)',tostring(path)))
                     return
                 end
                 plan=forced
@@ -1652,16 +1756,30 @@ function Dress.new(o)
             -- the look's meshes asked async first (o.preload, the restore's route), worn at a frame after they are in.
             -- No route: at once, as before.
             local asked,step=false,nil
-            if o.preload then asked,step=pcall(o.preload,paths_of(choices,plan),'closet mix again') end
+            -- In the fresh window a path in Dress.LATE is waited for again (a map's change frees and reloads them).
+            -- Game check of 8 Dec 2026 (18:21:48, SB's EVE_29 over the look, a set no hook sees: worn 382 ms later
+            -- through the stages): in the fresh window a look whose meshes are in memory goes on whole at once.
+            if fresh and not forced and in_memory(paths_of(choices,plan)) then
+                forced=true
+                log('mix again: its meshes are in memory: worn whole at once')
+            end
+            if o.preload and not forced then
+                asked,step=pcall(o.preload,paths_of(choices,plan),'closet mix again',fresh)
+            end
+            -- Game check of 8 Dec 2026 (18:00:01, FitBase over the look: 0 paths to load, worn 73 ms later): the
+            -- preload's first step (its probe) runs now; with nothing to load the look's stages begin in this frame.
             if asked and type(step)=='function' then
-                again={plan=plan,choices=choices,kept=kept,of=state,step=step}
-                log("mix again: the look's meshes asked async first, worn at a frame after they are in")
-                return
+                local fine,ended=pcall(step)
+                again={plan=plan,choices=choices,kept=kept,of=state,step=not (fine and ended) and step or nil}
+                if again.step then
+                    log("mix again: the look's meshes asked async first, worn at a frame after they are in")
+                    return
+                end
+                return self.tick()
             end
             -- apply keeps the state's own look and sweeps its added meshes (a forced body's plan adds other outfits). A
             -- mix that fails keeps the state: the next second tries again. sbo closet off still gives her look back.
-            local ok,why=apply(plan,choices,kept)
-            if not ok then log('mix again failed: '..tostring(why)) end
+            failed(apply(plan,choices,kept))
             return
         end
         state.wrong=0
@@ -1674,6 +1792,24 @@ function Dress.new(o)
             show_only(body,state.count,state.plan.body.show)
             log('the game showed hidden sections again: hidden again ('..table.concat(back,' ')..')')
         end
+    end
+    -- Game check of 8 Dec 2026 (18:15:52): something outside set FitBase on her body through SetSkeletalMesh, its 26
+    -- materials after it; the closet's next pass came 490 ms later, the look 615 ms after the set. closet/wiring.lua's
+    -- post-hook on SetSkeletalMesh calls wanted(path) for EVE's body, then outside() through ExecuteInGameThread (after
+    -- the outside's own calls, before the frame is drawn). wanted: a look with a body, mixing, another mesh than its own.
+    function self.wanted(path)
+        return state~=nil and state.plan~=nil and state.plan.body~=nil and not state.stopped and not state.paused
+            and path~=state.plan.body.mesh and not Dress.GAME_LOOKS[path] and (not o.world or o.world())
+    end
+    -- Her body set from outside: the look again now when its meshes are in memory (no load on the game thread),
+    -- else the watchdog as each frame.
+    function self.outside(t0)
+        if not (state and state.plan) then return end
+        local all,missing=in_memory(paths_of(state.choices,state.plan))
+        if not all then log('her body set from outside: '..missing..' not in memory: the watchdog loads it'); return end
+        log(('her body set from outside: the look again at once (%.0f ms after the set)')
+            :format(t0 and (os.clock()-t0)*1000 or 0))
+        self.tick(true)
     end
     function self.status()
         if not state then return 'closet: nothing worn' end

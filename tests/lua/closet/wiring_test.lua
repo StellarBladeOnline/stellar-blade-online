@@ -161,7 +161,11 @@ local function wire(raising, real, fields)
             get = function(id) return ({['c.suit'] = {Slot = 'FullOutfit'}})[id] end},
         ['closet.commands'] = {new = function(o) given.commands = o; return {} end},
         ['core.pak_gate'] = {paks_of = function() end},
-        ['core.link'] = {files = {}},
+        ['core.link'] = {files = {read = function(path)
+            local f = io.open(path, 'rb')
+            if not f then return nil end
+            local text = f:read('a'); f:close(); return text
+        end}},
     }
     for name in pairs(real or {}) do stubs[name] = nil end
     given.dress_mod = stubs['closet.dress']
@@ -326,6 +330,32 @@ local tests = {
         ok(given.packs.size, 'the loader can size a pack')
         -- The restore's async preload route; with no EVE (no controller here) none, worn at once.
         eq(given.dress.preload({'/Game/X.X'}), nil, 'no EVE: no preload')
+    end,
+    -- Game check of 8 Dec 2026 (17:32: a stock-only look worn 18.9 s after the world): the stock read kept in
+    -- closet-stock.txt is merged with the packs at the title, so a waiting restore goes on then. The live read in the
+    -- world still runs, and its items are written to the file.
+    the_kept_stock_lets_a_stock_look_go_on_before_the_world = function()
+        local dir = os.getenv('TEMP') or os.getenv('TMP') or '.'
+        local file = dir .. '\\closet-stock.txt'
+        local Index = require('closet.cache.index')
+        local f = assert(io.open(file, 'wb'))
+        f:write('sbo-closet-stock 1\n' .. Index.encode({['SB.X'] = {UniqueFitID = 'SB.X', DisplayName = 'X'}}))
+        f:close()
+        local M, _, _, given = wire({}, nil, {folder = dir})
+        eq(given.dress.packs(true), false, 'the restore waits')
+        M.closet.tick()
+        given.step_done = true
+        M.closet.tick()
+        M.closet.tick()
+        eq(given.dress.packs(true), true, 'the kept stock: a stock look goes on at the title')
+        local said = false
+        for _, l in ipairs(given.printed or {}) do said = said or l:find('1 item(s) from closet-stock.txt', 1, true) end
+        ok(said, 'the line said')
+        M.hud_shown = true
+        for _ = 1, 8 do M.closet.tick() end
+        local text = assert(io.open(file, 'rb')):read('a')
+        eq(text, 'sbo-closet-stock 1\n{}', 'the live read kept for the next launch')
+        os.remove(file)
     end,
     -- Measured in game ('s coroutine stopped: UE4SS refused print on its thread, each of its calls
     -- there raised, the tables were never read): the stock read runs Stock.steps' units on the game thread, one 5 ms
@@ -843,6 +873,9 @@ local tests = {
         eq(given.dress.world, given.worlds.lily.world, ": the dress's restore waits for a world too")
         given.studio.sb_mesh('adam', '/Game/A/Adam.Adam') given.studio.sb_mesh('eve', '/Game/E/E.E')
         eq(given.learnt, 'adam=/Game/A/Adam.Adam ', "the studio's costume reaches the world Adam only")
+        -- characters' follower on the menu stage (M.character_stage_body) is the studio's body while it answers.
+        M.character_stage_body = function(a) return a == 'studio' and 'follower' or nil end
+        eq(given.studio.stage_body('studio'), 'follower') eq(given.studio.stage_body('other'), nil)
         -- Each comrade (closet/equip/comrades.lua) has a palette of its own on the studio: never EVE's, never another's.
         local seen = {[given.world_tint.colour] = true}
         for _, k in ipairs({'lily', 'adam', 'drone'}) do

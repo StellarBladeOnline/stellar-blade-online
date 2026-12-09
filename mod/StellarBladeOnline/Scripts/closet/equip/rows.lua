@@ -121,4 +121,17 @@ function Rows.list(model, kind, o)
     return out
 end
 
+-- The Nano Suit search (closet/equip/search.lua): the rows whose name or fit id holds q, case folded, as plain text
+-- (no pattern); an empty q keeps every row. A new list, rows unchanged.
+function Rows.match(rows, q)
+    q = (q or ''):lower()
+    local out = {}
+    for _, r in ipairs(rows) do
+        if q == '' or (r.text or ''):lower():find(q, 1, true) or (r.fit or ''):lower():find(q, 1, true) then
+            out[#out + 1] = r
+        end
+    end
+    return out
+end
+
 return Rows

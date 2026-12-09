@@ -407,6 +407,9 @@ function RegionList.new(o)
     -- Our rows in our ListView once it exists, the row with id cur.at (else the first tile) selected and scrolled into
     -- view (UListView's BP_ScrollItemIntoView, an engine UFunction [V Ghidra string 0x1461e7050]), the keys' and pad's
     -- focus on it.
+    -- o.typing(): the Nano Suit search box types (closet/equip/search.lua): the keys are its own, never taken by the
+    -- list (game check of 783c1d250: the 'n' of 'ocean' went to the list as it filled).
+    local function typing() return o.typing~=nil and o.typing()==true end
     local function fill()
         local lv=child(cur.w,'ListView_Inven')
         if not lv then return end
@@ -438,7 +441,7 @@ function RegionList.new(o)
         if first then lv:BP_SetSelectedItem(first) end
         if picked then pcall(function() lv:BP_ScrollItemIntoView(picked) end) end
         local pc=controller()
-        if pc then lv:SetUserFocus(pc) end
+        if pc and not typing() then lv:SetUserFocus(pc) end
     end
     local function list_live() return alive() and cur.lv and live(cur.lv,cur.lfull) and cur.lv or nil end
     local function focused(lv)
@@ -473,7 +476,7 @@ function RegionList.new(o)
             fill()
             return
         end
-        if focused(lv) or cur.refocus>=REFOCUS then return end
+        if focused(lv) or cur.refocus>=REFOCUS or typing() then return end
         local pc=controller()
         if not pc then return end
         cur.refocus=cur.refocus+1

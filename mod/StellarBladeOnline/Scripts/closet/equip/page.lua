@@ -414,6 +414,24 @@ function EquipPage.new(o)
     -- Measured in game (one local: the page's function is at Lua's 200 locals): n page ticks since the page went up
     -- (EquipPage.WARM), refused[look sig] = when a look the studio refused is asked again.
     local pace={n=0,refused={},hints={},fmts={}}
+    -- SB's own suit of ItemAlias alias as its stock fit id ('SB.<row>', or the stock suit whose Alias it is), or nil.
+    function pace.stock_suit(alias)
+        if not alias then return nil end
+        if Fits.get('SB.'..alias) then return 'SB.'..alias end
+        for id,f in pairs(Fits.PACKS or {}) do
+            if f.Origin=='original' and f.Slot=='FullOutfit' and f.Alias==alias then return id end
+        end
+        return nil
+    end
+    -- Game check (8 Dec 2026): under a closet page SB previews its suit list's first row (Skin Suit), not her suit
+    -- (the Weapons tile is a copy of SB's Nano Suit tile). With no body of ours on her, look w takes SB's worn suit
+    -- as its stock fit, so the studio shows her as she is.
+    function pace.her_suit(w)
+        local plan=o.closet.plan and o.closet.plan()
+        if plan and plan.body then return w end
+        local id=pace.stock_suit((list.worn_alias()))
+        return id and with(w,{fit=id},'suit') or w
+    end
     -- Input seen (EquipPage.SENSE): at, the clock of the last; bits, h, the pad bits and D-pad held at the
     -- last frame; depth, top, the stack at the last read; f, tile, our focused button and the tile panel's id then.
     -- listed: sb_list_shown's read kept for the frame part (on) while the stack stays (depth, top).
@@ -422,6 +440,14 @@ function EquipPage.new(o)
     -- Measured in game (f_input 2.1 KB a pass on a closet page): the pointer read once a pass (kx, ky; inpass,
     -- read); tx, ty, the pointer at the kit's last tick; kdue, the kit's next tick with the pointer still.
     pace.kdue=-math.huge
+    -- The studio mirror's ask (closet/equip/studio.lua's mirror): the closet slots of the SB row SB previews on EVE's
+    -- list or the salon (SB's tile: kind 'hair', no row), nil on our row, a comrade's list or off a list. A suit's
+    -- FullOutfit stands for every non-head slot, as without() takes them off: the studio's MeshBody rule. mslots: the
+    -- last read's, kept until the next one; nil on a region page, the grid or a stacked page.
+    function pace.sb_slots(now)
+        if now.kind==nil or now.row~=nil or Comrades.is(now.kind) then return nil end
+        return Rows.SLOTS[now.kind]
+    end
     function pace.pointer()
         if not o.pointer then return nil end
         if not pace.inpass then return o.pointer() end
@@ -1907,6 +1933,7 @@ function EquipPage.new(o)
         local opened=open_region('custom',rows)
         lap('s_open')
         if not opened then pinned=nil; return false end
+        stack[#stack].all=rows -- Every Custom row: the search (pace.search_apply) filters from it.
         if not said_custom then -- One line a Lua load: what the Custom open left on screen.
             said_custom=true
             local hid={}
@@ -1958,6 +1985,41 @@ function EquipPage.new(o)
         else list.refresh() end
         sort=k.sort
         top(true)
+    end
+    -- The Nano Suit search (Schizo 8 Dec 2026, closet/equip/search.lua o.search): '/' or a click on its hint on the
+    -- Custom list (from SB's own sort it steps to Custom first) opens the box; while it types every word of the page
+    -- is the box's (W A S D, Space, Backspace... are letters then); Enter keeps the filter, Esc drops it. The Custom
+    -- list is filled again with the rows whose name holds the text (Rows.match), Search.WAIT s after the last change.
+    pace.search=o.search
+    function pace.search_open()
+        local s=pace.search
+        if not s then return false end
+        if on_region()~='custom' and #stack==0 and sort==nil then sort_step('search') end
+        if on_region()~='custom' then return true end
+        local m=menu()
+        if m then s.open(m) end
+        return true
+    end
+    function pace.search_apply(q)
+        local e=stack[#stack]
+        if not (e and e.region=='custom' and e.all) then return end
+        e.rows=(Rows.match or require('closet.equip.rows').match)(e.all,q)
+        local seen=region.seen and region.seen()
+        region.open(e.region,e.rows,menu(),sb_view(),seen and seen.id or nil,region_label(e))
+        log(("equip: search '%s': %d of %d rows"):format(q,#e.rows,#e.all))
+    end
+    function pace.search_word(word)
+        local s=pace.search
+        if word=='enter' then pace.search_apply(s.commit())
+        elseif word=='back' then s.clear(); pace.search_apply('') end
+        return true
+    end
+    function pace.search_tick(now)
+        local s=pace.search
+        if not s or not (s.typing() or s.query()~='') then return end
+        if on_region()~='custom' then s.clear(); return end -- The list left: no filter on its next open.
+        local q=s.tick(now)
+        if q then pace.search_apply(q); s.focus() end -- The refill gave the list the focus.
     end
     -- The TextBlocks of SB's WB_Equip_Inven by full name ({w, text}); its ListView's entries are not walked (a
     -- ListView has no panel children). A widget of SB's own inside it (a UserWidget: no panel children, its own
@@ -2306,6 +2368,7 @@ function EquipPage.new(o)
     local function region_look(row)
         local w=worn()
         if on_region()=='custom' then return row and row.fit and with(w,row,sort_kind or 'suit') or w end
+        w=pace.her_suit(w)
         if row and row.preset then return o.presets.choices(row.preset) or w end
         if row and row.slot and (row.fit or row.none) then return model.choose(w,row.slot,row.fit) end
         return w
@@ -2694,7 +2757,16 @@ function EquipPage.new(o)
         -- (its own palette), the studio keeps the preview (Schizo 30 Nov 2026: colours on base-game suits). An action
         -- row opens nothing.
         if dressed and (row==nil or row.display) then
-            return open(function() pm.open_outfit(nil,nil,who) end,row and row.id or nil,true)
+            -- Game check (8 Dec 2026): over our page SB previews its list's first row (Skin Suit), not the row the
+            -- page was opened on: SB's own row's stock fit (SB.<alias>) goes on the studio instead, so the palette
+            -- shows on that suit.
+            local look=nil
+            if row==nil and not who and list.alias_at then
+                local _,_,sel=list.hovered()
+                local id=pace.stock_suit(list.alias_at(sel))
+                if id then look=with(worn(),{fit=id},'suit') end
+            end
+            return open(function() pm.open_outfit(nil,look,who) end,row and row.id or nil,true)
         end
         -- A pack or stock earring of SB's Earring list (CNS Ears packs, stock accessory controls): its options page,
         -- the earring worn with the look on the studio. SB's own row (no row of ours) has none.
@@ -2893,6 +2965,7 @@ function EquipPage.new(o)
         return e and sortable(e.region) or stack[#stack]~=nil and stack[#stack].apply~=nil
     end
     function self.showing() return #stack>0 end
+    function self.typing() return pace.search~=nil and pace.search.typing() end
     -- The rows' filter (closet/equip/rows.lua) for SB's list: 'stock' in the Stock sort, else 'all' (the Custom sort's
     -- rows are in the closet's own list).
     function self.filter() return sort=='stock' and 'stock' or 'all' end
@@ -2914,6 +2987,7 @@ function EquipPage.new(o)
     end
     function self.pad(word)
         if not up then return false end
+        if pace.search and pace.search.typing() then return pace.search_word(word=='select' and 'enter' or word) end
         pace.sense.at,pace.sense.settle=clock(),nil -- An input ends the grid's settle.
         if framing then return frame_word(word) end
         if cam_on and word=='back' then return leave(true) end
@@ -2935,6 +3009,8 @@ function EquipPage.new(o)
     end
     function self.key(word)
         if not up then return false end
+        if pace.search and pace.search.typing() then return pace.search_word(word) end
+        if word=='search' then return pace.search_open() end
         pace.sense.at,pace.sense.settle=clock(),nil -- An input ends the grid's settle.
         if framing then -- The camera's keys move the view; C (its mode) does nothing there.
             if CAM_WORDS[word] and word~='cam_mode' then cam.word(word); return true end
@@ -3093,6 +3169,7 @@ function EquipPage.new(o)
         -- A late bind of a click left_clicks ran: nothing under the page it pressed.
         if clock()-clicks_at<EquipPage.CLICK_SAME then return true end
         if h=='colour' and can_colour() then return colour() end
+        if h=='search' then return pace.search_open() end
         if h=='save_preset' then return save_preset('a click') end
         if h=='region_sort' and region_sort() then return true end
         if h=='sort' and sort and (#stack==0 or custom_only()) then sort_step('a click on the Sort hint'); return true end
@@ -3274,6 +3351,7 @@ function EquipPage.new(o)
                 pace.bt=t
             end
             if not up then
+                studio.mirror(false) -- Its parts given back before forget drops the studio.
                 if was then self.forget(('pause page %s, salon %s'):format(tostring(o.pause_page() or 'none'),
                     salon.shown() and 'up' or 'down')) end
             elseif on_region() then -- A region page: its row under the cursor on the studio.
@@ -3333,6 +3411,7 @@ function EquipPage.new(o)
                     local now=read(kind,still)
                     lap('read')
                     cur=now -- The hints and select read the row under the cursor at once; the studio waits the rest.
+                    pace.mslots=pace.sb_slots(now)
                     pace.list_layout(now)
                     if pace.rest(now.kind,now.row and now.row.id,now.i,t) and pace.ready(now.row)
                         and not pace.same_look(now.kind,now.row,now.i) and pace.room() then
@@ -3340,6 +3419,10 @@ function EquipPage.new(o)
                         pace.looked()
                     end
                 end
+            end
+            if up then
+                if #stack>0 or on_region() then pace.mslots=nil end -- The grid is a stacked page too.
+                studio.mirror(true,pace.mslots)
             end
             lap(on_region() and 'region' or 'hover')
             clean=true -- A list read in this pass: a clean end of the pass ends the error state.
@@ -3796,6 +3879,9 @@ function EquipPage.new(o)
                     local h=pace.hint('sort',pace.fmt('sort',eq.hints.sort,eq.sorts[sort]),'UI_FaceButton_Top','sort')
                     line=line or {}
                     table.insert(line,1,h)
+                    if pace.search and eq.hints.search and on_region()=='custom' then
+                        table.insert(line,2,pace.hint('search',eq.hints.search,'None','search','/'))
+                    end
                 end
             end
             -- A region page's sort (F, Triangle) and the favourite mark of the piece under the cursor (G, R3).
@@ -4024,6 +4110,10 @@ function EquipPage.new(o)
             clicks_counted,clicks_read=false,false
         end
         if not up or pace.ok(EquipPage.WARM) then studio.tick() end
+        if up and pace.search then
+            local fine,err=pcall(pace.search_tick,clock())
+            if not fine and not pace.search_said then pace.search_said=true; log('equip: search: '..tostring(err)) end
+        end
         if up and o.weapon and o.studio_weapon then
             local fine,err=pcall(pace.wield)
             if not fine and not pace.wield_said then pace.wield_said=true; log('equip: studio weapon: '..tostring(err)) end
@@ -4037,10 +4127,11 @@ function EquipPage.new(o)
         todo=nil
         up,cur,base_kind,base_alias,salon_base,salon_alias,r3,dpad,shown_sig=false,nil,nil,nil,false,nil,nil,nil,nil
         reselect,asked,release_at=nil,0,-math.huge
-        pace.pend,pace.warm,pace.hv,pace.due=nil,nil,nil,nil
+        pace.pend,pace.warm,pace.hv,pace.due,pace.mslots=nil,nil,nil,nil,nil
         cam_on,l3,cam_said,cam_at=false,nil,nil,nil
         sort,sort_last,sort_seen,sort_kind=nil,nil,{},nil
         pcall(label_show,nil) -- SB's sort label back while it lives.
+        if pace.search then pcall(pace.search.clear) end
         texts_at,hint_wait,sb_click,clicks_read,clicked,click_at=nil,nil,nil,false,nil,nil
         pcall(put_back,{hid=cam_bars}) -- SB's hint bar back from the camera mode.
         cam_bars={}
@@ -4058,6 +4149,7 @@ function EquipPage.new(o)
         reset('forget'..(cause and ' ('..cause..')' or ''))
         pcall(tile_back) -- SB's panel back while it lives (give_back checks the widget and its name).
         tile_detail.forget()
+        if pace.search then pcall(pace.search.forget) end
         tile_on,tile_hid=false,nil
         lay.forget()
         pcall(hints.stop)
@@ -4081,6 +4173,7 @@ function EquipPage.new(o)
             end)
             if not ok then log('equip: page stop: '..tostring(e)) end
         end
+        if pace.search then pcall(pace.search.stop) end
         local parts={{'hints',hints},{'camera',cam},{'region list',region},{'buttons',buttons},{'list',list},
             {'salon',salon},
             {'studio weapon',o.studio_weapon or {stop=function() end}},{'studio',studio}} -- SB's sword back first.

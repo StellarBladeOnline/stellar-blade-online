@@ -9,7 +9,8 @@ An install also moves an SBO older than the rename (Mods/StellarCoop) out of the
 into Mods/StellarBladeOnline where missing, then the folder is backed up and removed and its mods.txt line renamed.
 --zip writes a release zip that the same commit always gives byte for byte, with a CHANGELOG.md from the commits made
 after the last GPL-3.0 commit. The zip also carries SBO's paks of assets/sbo at the game's own paths. The paks under
-assets/ are in Git LFS and listed in assets/manifest.json, with SP's menu icons and backgrounds. Each one is checked
+assets/ are in Git LFS and listed in assets/manifest.json, with SP's menu icons and backgrounds and Stellar Closet's
+icons (MOD_ASSETS: those ship in the mod folder with the install and the zip, not with --assets). Each one is checked
 against its sha256 there. A Git LFS pointer in place of a file stops it. --assets copies the files of assets/ (SBO's
 and Survival Protocol's) into the game folder; --uninstall backs up and removes SBO's ones, never SP's. --pak copies the hall lobby pak of a local
 folder into SB/Content/Paks/~mods; --uninstall backs up and removes its three files there. Other mods' files in
@@ -55,6 +56,9 @@ NAME = 'StellarBladeOnline'  # The mod's folder under UE4SS's Mods, its DLL's na
 OLD_NAME = 'StellarCoop'  # The mod's folder and mods.txt name before the rename to SBO: moved away at install.
 ASSETS = ROOT / 'assets'  # The shipped paks, in Git LFS: assets/<sbo or sp>/SB/... holds the game's own paths.
 ASSETS_MANIFEST = ASSETS / 'manifest.json'  # {path under assets/: {sha256, size, version}} of every one of them.
+# The mod folder's own files kept in Git LFS (Stellar Closet's icons): assets/sbo/<MOD_ASSETS>... ship in it, with the
+# mod's install and its zip (package), never with --assets or the zip's game-folder paks.
+MOD_ASSETS = f'SB/Binaries/Win64/ue4ss/Mods/{NAME}/'
 LFS_POINTER = b'version https://git-lfs.github.com/spec/v1\n'  # How a pak not pulled from Git LFS starts.
 RUNTIME = ('sbo-*.log', 'sbo-*.txt', '*.old.log')  # Written by the mod in game: never removed.
 THUMBS = 'closet-thumbs'  # closet/thumbs.lua's pictures of creators' outfits, made in game: never shipped.
@@ -198,12 +202,14 @@ def sanitizers():
 
 
 def package(ver, dll, local=False):
-    """Every file the mod folder gets, as {relative path: content}. Nothing under THUMBS or SP_FOLDER (the test runs'
-    SP files). Without local (--auth-local), the DLL of the local sign-in test build stops it: a CL, _CL_ or CXXFLAGS
+    """Every file the mod folder gets, as {relative path: content}: mod/StellarBladeOnline and the mod folder's files of
+    assets/sbo (MOD_ASSETS, Git LFS). Nothing under THUMBS or SP_FOLDER (the test runs' SP files). Without local (--auth-local), the DLL of the local sign-in test build stops it: a CL, _CL_ or CXXFLAGS
     variable can define SBO_AUTH_LOCAL behind the CMake option."""
     mod = ROOT / 'mod/StellarBladeOnline'
     files = {p.relative_to(mod).as_posix(): p.read_bytes() for p in sorted(mod.rglob('*'))
              if p.is_file() and p.relative_to(mod).parts[0] not in (THUMBS, SP_FOLDER)}
+    for rel in asset_files('sbo', True):  # Checked: a Git LFS pointer never ships as an icon.
+        files[rel.removeprefix(MOD_ASSETS)] = (ASSETS / 'sbo' / rel).read_bytes()
     files['Scripts/version.lua'] = f"return '{ver}'\n".encode()
     files['StellarBladeOnline.dll'] = dll.read_bytes()
     if not local and any(mark in files['StellarBladeOnline.dll'] for mark in LOCAL_MARKS):
@@ -451,10 +457,12 @@ def sp_files(folder, tables=False):
     return files
 
 
-def asset_names(kind):
-    """The paths under the game folder of assets/manifest.json's files of one set (sbo or sp), in its order."""
+def asset_names(kind, mod=False):
+    """The paths under the game folder of assets/manifest.json's files of one set (sbo or sp), in its order: those in
+    SBO's in the mod folder (MOD_ASSETS) with mod, the others without."""
     manifest = json.loads(ASSETS_MANIFEST.read_text(encoding='utf-8'))
-    return [path.split('/', 1)[1] for path in manifest if path.split('/', 1)[0] == kind]
+    return [rel for rel in (path.split('/', 1)[1] for path in manifest if path.split('/', 1)[0] == kind)
+            if (kind == 'sbo' and rel.startswith(MOD_ASSETS)) == mod]  # SP's own files there ship with --assets.
 
 
 ZIP_LEFT_OUT = ('zMXIII_P.',)  # The Matrix XIII test area: kept in assets/sbo, not in the release zip.
@@ -465,11 +473,12 @@ def zip_assets():
     return {rel: sha for rel, sha in asset_files('sbo').items() if not Path(rel).name.startswith(ZIP_LEFT_OUT)}
 
 
-def asset_files(kind):
-    """{path under the game folder: sha256} of the paks of assets/<kind>, each checked against assets/manifest.json.
-    A Git LFS pointer in place of a pak, a missing pak or one that differs from its line stops it."""
+def asset_files(kind, mod=False):
+    """{path under the game folder: sha256} of the paks of assets/<kind> (the mod folder's files with mod), each checked
+    against assets/manifest.json. A Git LFS pointer in place of a pak, a missing pak or one that differs from its line
+    stops it."""
     manifest, files = json.loads(ASSETS_MANIFEST.read_text(encoding='utf-8')), {}
-    for rel in asset_names(kind):
+    for rel in asset_names(kind, mod):
         path, line = ASSETS / kind / rel, manifest[f'{kind}/{rel}']
         if not path.is_file(): sys.exit(f'No {path}: run git lfs pull')
         with path.open('rb') as data:

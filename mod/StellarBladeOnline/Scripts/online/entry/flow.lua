@@ -502,8 +502,11 @@ function Flow.new(o)
             if state=='on' then
                 trip=nil
                 log('entry: flow: the menu stage answers on: the list shows')
+                show('slots')
+                dress() -- Under the black: the slot's character is on the stage before the list shows (2026-12-08: EVE
+                -- showed 0.65 s first).
                 down()
-                return show('slots')
+                return
             end
             if trip.passes>=Flow.STUDIO_WAIT then
                 stop_trip('the menu stage answers '..tostring(state)..' '..(Flow.STUDIO_WAIT//4)..' s after its entry')

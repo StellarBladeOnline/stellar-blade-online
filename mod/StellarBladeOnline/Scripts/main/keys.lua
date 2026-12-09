@@ -115,7 +115,8 @@ if M.settings then
     bind('RETURN',nil,function()
         ExecuteInGameThread(function()
             if os.clock()-alt_enter_at<0.2 or M.wheel.is_open() then return end
-            if M.closet_equip.shown() then M.closet_equip.key('select') -- The Equipment page.
+            if M.closet_equip.shown() then -- The Equipment page; its search box's Enter while it types.
+                M.closet_equip.key(M.closet_equip.typing and M.closet_equip.typing() and 'enter' or 'select')
             elseif M.pause_tab.page_shown() then M.pause_tab.nav('select',os.clock())
             elseif M.approval.is_open() then M.approval.nav('select')
             elseif M.lobby.is_open() then M.lobby.nav('select')
@@ -220,6 +221,12 @@ if M.settings then
                 -- Still shown on the game thread.
                 if M.closet_equip.shown() then M.closet_equip.key(cam[2]) end
             end)
+        end)
+    end
+    -- / on the Equipment page: the Nano Suit search (closet/equip/search.lua); typed into the box while it types.
+    if Key.OEM_TWO then
+        bind('OEM_TWO',nil,function()
+            if M.closet_equip.shown() then ExecuteInGameThread(function() M.closet_equip.key('search') end) end
         end)
     end
     bind('ESCAPE',nil,function()
