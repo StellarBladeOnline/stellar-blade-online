@@ -60,7 +60,6 @@ function Turntable.new(o)
         kept,start=nil,nil
         local ran,why=pcall(function()
             if k.mode~=nil then k.c:SetAnimationMode(k.mode) end
-            if k.mobility~=nil then k.c:SetMobility(k.mobility) end
             k.c:K2_SetRelativeLocationAndRotation(k.l,k.r,false,{},false)
             k.c:SetRelativeScale3D(k.s)
         end)
@@ -86,10 +85,6 @@ function Turntable.new(o)
                 -- In game (8 Dec 2026): SB's studio sword AnimBP (CH_W_Sword_01_AnimBP_Studio) drew the blade sideways at
                 -- her thigh wherever the component was put. On the page it draws in its reference pose (one node, no
                 -- asset); its own mode comes back off the page.
-                -- In game (8 Dec 2026): the world setters left the studio sword where it was (read back at once): it is
-                -- made Movable for the page (EComponentMobility 2), its own mobility back off the page.
-                local gotm,mob=pcall(function() return c.Mobility end)
-                if gotm and type(mob)=='number' and mob~=2 then kept.mobility=mob; c:SetMobility(2) end
                 local got,mode=pcall(function() return c.AnimationMode end)
                 if got and type(mode)=='number' and mode~=Turntable.REF_MODE then
                     kept.mode=mode
@@ -107,10 +102,8 @@ function Turntable.new(o)
             if not told.placed then
                 local _,mode=pcall(function() return c.AnimationMode end)
                 local _,class=pcall(function() return c.AnimClass and c.AnimClass:GetFullName() end)
-                local _,mob=pcall(function() return c.Mobility end)
-                tell('placed',('sword put at %s (extent %s, scale %.2f), camera %s, her %s; anim mode %s, mobility %s'
-                    ..' (was %s), AnimClass %s'):format(v3(l),v3(b.BoxExtent),s,v3(cam.at),v3(her),tostring(mode),
-                    tostring(mob),tostring(kept.mobility),tostring(class)))
+                tell('placed',('sword put at %s (extent %s, scale %.2f), camera %s, her %s; anim mode %s, AnimClass %s')
+                    :format(v3(l),v3(b.BoxExtent),s,v3(cam.at),v3(her),tostring(mode),tostring(class)))
             end
             if clock()-start>1 and o.where then
                 local ran2,at,drawn=pcall(o.where,c)
