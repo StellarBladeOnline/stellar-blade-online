@@ -1390,7 +1390,8 @@ local tests = {
         for _, p in ipairs(asked or {}) do has = has or p == KS end
         ok(has, "the body's mesh asked")
         eq(w.eve.Mesh.SkeletalMesh.path, OWN, 'not worn while it loads')
-        w.d.tick() w.d.tick() w.d.tick()
+        eq(steps, 1, 'its probe in the frame it was asked')
+        w.d.tick() w.d.tick()
         eq(steps, 3, 'a step a frame') eq(w.eve.Mesh.SkeletalMesh.path, OWN, 'the preload ended: worn at the next frame')
         w.d.tick()
         eq(w.eve.Mesh.SkeletalMesh.path, KS, 'mixed again') eq(#w.eve.comps, 2)
@@ -1400,7 +1401,7 @@ local tests = {
         w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
         ends = 100
         second(w) second(w)
-        eq(steps, 0, 'asked again')
+        eq(steps, 1, 'asked again, its probe run')
         assert(w.d.wear({{fit = 'AiK_CH46_xSH_14462', slots = {'Shoes'}}}))
         local n = steps
         w.d.tick() w.d.tick()
@@ -1474,6 +1475,17 @@ local tests = {
         w.now = w.now + 0.01
         w.d.tick()
         eq(again, true, 'fresh: late paths waited for')
+    end,
+    -- Game check of 8 Dec 2026 (18:00:01): a mix again with nothing to load goes on in the frame it was asked.
+    a_mix_again_with_nothing_to_load_goes_on_at_once = function()
+        local w = world()
+        w.d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
+            clock = function() return w.now end, paused = function() return false end,
+            preload = function() return function() return true end end})
+        assert(w.d.wear(A))
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        second(w) second(w)
+        eq(w.eve.Mesh.SkeletalMesh.path, KS, 'mixed again in its frame')
     end,
     a_map_load_gets_the_mix_again = function()
         local w = world()
@@ -1888,7 +1900,7 @@ local tests = {
             local frame = 0
             local d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
                 clock = function() return w.now end, head = h, frame = function() return frame end,
-                preload = function() return function() return true end end})
+                preload = function() local n = 0; return function() n = n + 1; return n >= 2 end end})
             w.d = d
             assert(d.wear({{fit = 'p.suit'}, {fit = 'h.hair'}}))
             local heads = #h.worn

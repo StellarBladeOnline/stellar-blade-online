@@ -1691,10 +1691,16 @@ function Dress.new(o)
             local asked,step=false,nil
             -- In the fresh window a path in Dress.LATE is waited for again (a map's change frees and reloads them).
             if o.preload then asked,step=pcall(o.preload,paths_of(choices,plan),'closet mix again',fresh) end
+            -- Game check of 8 Dec 2026 (18:00:01, FitBase over the look: 0 paths to load, worn 73 ms later): the
+            -- preload's first step (its probe) runs now; with nothing to load the look's stages begin in this frame.
             if asked and type(step)=='function' then
-                again={plan=plan,choices=choices,kept=kept,of=state,step=step}
-                log("mix again: the look's meshes asked async first, worn at a frame after they are in")
-                return
+                local fine,ended=pcall(step)
+                again={plan=plan,choices=choices,kept=kept,of=state,step=not (fine and ended) and step or nil}
+                if again.step then
+                    log("mix again: the look's meshes asked async first, worn at a frame after they are in")
+                    return
+                end
+                return self.tick()
             end
             -- apply keeps the state's own look and sweeps its added meshes (a forced body's plan adds other outfits). A
             -- mix that fails keeps the state: the next second tries again. sbo closet off still gives her look back.

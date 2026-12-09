@@ -665,7 +665,10 @@ end
 -- 93 ms): the kept look's paths not in memory (a find through object_at, no walk) asked async with EVE as world context
 -- and callback target, polled STOCK_BUDGET s a pass for at most RESTORE_WAIT s, as the stock preload above (its own
 -- LatentInfo UUIDs from RESTORE_UUID, none of the stock's). nil (worn at once): no EVE, no route.
-local RESTORE_WAIT,RESTORE_UUID=5,1000000
+-- Game check of 8 Dec 2026 (17:59:48): at a first world's start the restore's 4 paths were not in after 5.8 s (the
+-- map's own loads ahead of them), then loaded in a 366 ms pass: the look went on at +6.7 s. In a world they come in
+-- 63 to 215 ms. 1.5 s, then the wear loads what is missing.
+local RESTORE_WAIT,RESTORE_UUID=1.5,1000000
 -- The dress's mix again asks through it too (what: 'closet mix again'). Each ask of the Lua load takes
 -- a UUID of its own: an action of an earlier call may still wait in a paused world.
 local uuid=RESTORE_UUID
