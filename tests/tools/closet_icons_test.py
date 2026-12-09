@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """The closet's glyphs (tools/closet_icons/): each SVG of tools/closet_icons/svg/ has its PNG in
-mod/StellarBladeOnline/Scripts/closet/ui/icons/ at the size render.py gives it (64 px for a small glyph, 256 px for a tile
+assets/sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/closet/ui/icons/ at the size render.py gives it (64 px for a small glyph, 256 px for a tile
 glyph) in 8-bit RGBA. Each PNG there has its SVG. Each SVG has the 256 viewBox, the stroke width of its kind (8 for a
 tile glyph, 16 for a small one; the Wardrobe tiles in SB's tile style: 4 for the dashed frame, 6 for the figure), round
 caps and joins, and no text. The PNG header is read with struct: no Pillow and
@@ -20,7 +20,7 @@ import render  # noqa: E402
 svgs = {p.stem: p.read_text(encoding='utf-8') for p in render.SVG.glob('*.svg')}
 pngs = {p.stem: p.read_bytes() for p in render.OUT.glob('*.png')}
 assert sorted(svgs) == sorted(pngs), sorted(set(svgs) ^ set(pngs))
-assert len(svgs) == 61, len(svgs)  # 52 tile glyphs (ponytails, none, 6 regions, presets, mix) and 9 small.
+assert len(svgs) == 63, len(svgs)  # 54 tile glyphs (ponytails, none, 8 regions, presets, mix) and 9 small.
 WARDROBE = {'presets', 'head', 'mix'}  # The Wardrobe tiles (Task 9a, 9b): SB's Exospine/Gear tile style.
 assert sorted(name for name in svgs if render.size(name) == 64) == sorted(render.SMALL), sorted(render.SMALL)
 for name, svg in sorted(svgs.items()):

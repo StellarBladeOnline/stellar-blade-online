@@ -110,7 +110,7 @@ local tests = {
             ok(type(name) == 'string' and name:match('^[a-z_]+$'), entry[1] .. ' glyph ' .. tostring(name))
             if not glyphs[name] then
                 glyphs[name], glyphs[#glyphs + 1] = true, name
-                local f = io.open('mod/StellarBladeOnline/Scripts/closet/ui/icons/' .. name .. '.png', 'rb')
+                local f = io.open('assets/sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/closet/ui/icons/' .. name .. '.png', 'rb')
                 ok(f, entry[1] .. ': no ' .. name .. '.png')
                 local head = f:read(26)
                 f:close()

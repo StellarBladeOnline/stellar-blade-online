@@ -8,6 +8,7 @@ import contextlib
 import faulthandler
 import hashlib
 import io
+import json
 import re
 import shutil
 import subprocess
@@ -208,7 +209,8 @@ with tempfile.TemporaryDirectory() as tmp:
                               'makeup', 'mask', 'mix', 'nails', 'necklace', 'none', 'original', 'piercing', 'ponytail',
                               'ponytail_long', 'ponytail_none', 'ponytail_short', 'ring',
                               'shine', 'shoes', 'skin_suit', 'skin_tone', 'sleeves', 'tan_lines', 'tattoo', 'top',
-                              'underwear', 'weapon', 'head', 'torso', 'arms', 'hips', 'legs', 'presets')),
+                              'underwear', 'weapon', 'head', 'torso', 'arms', 'hips', 'legs', 'presets', 'base',
+                              'intimate')),
                'Scripts/ui/kit/icons/chat.png',
                *(f'Scripts/{name}.lua' for name in ('ui/kit/commands', 'ui/kit/guide', 'ui/text/guide')),
                *(f'Scripts/{name}.lua'
@@ -346,6 +348,8 @@ with tempfile.TemporaryDirectory() as tmp:
                               'closet/head/wear', 'closet/head/made', 'closet/head/parts', 'closet/suits', 'closet/pin', 'closet/tints', 'closet/comrade_world',
                               'closet/equip/studio', 'closet/equip/rows', 'closet/equip/list', 'closet/equip/icons',
                               'closet/equip/salon', 'closet/equip/page', 'closet/equip/page_model',
+                              'closet/equip/mirror', 'closet/equip/search', 'closet/equip/turntable', 'closet/selftest',
+                              'closet/tone', 'closet/weapon',
                               'closet/equip/buttons', 'closet/equip/region_list', 'closet/equip/detail',
                               'closet/equip/camera', 'closet/equip/hints', 'closet/equip/names', 'closet/equip/comrades',
                               'closet/equip/frame_guide', 'closet/equip/layout', 'closet/equip/sb_tile',
@@ -412,11 +416,24 @@ with tempfile.TemporaryDirectory() as tmp:
                 'mod/StellarBladeOnline/SurvivalProtocol/crumbs.txt'):
         (repo / rel).parent.mkdir(parents=True, exist_ok=True)
         (repo / rel).write_bytes(b'x')
-    saved, install.ROOT = install.ROOT, repo
+    # The mod folder's files of assets/sbo (Git LFS: Stellar Closet's icons) ship in it; a pak of assets/sbo does not.
+    icon = repo / 'assets/sbo' / install.MOD_ASSETS / 'Scripts/closet/ui/icons/hair.png'
+    icon.parent.mkdir(parents=True)
+    icon.write_bytes(b'png')
+    (repo / 'assets/manifest.json').write_text(json.dumps({
+        f'sbo/{install.MOD_ASSETS}Scripts/closet/ui/icons/hair.png':
+            {'sha256': hashlib.sha256(b'png').hexdigest(), 'size': 3, 'version': 'v'},
+        'sbo/SB/Content/Paks/~mods/zSBO_Test_P.pak': {'sha256': '0' * 64, 'size': 1, 'version': 'v'}}))
+    saved = install.ROOT, install.ASSETS, install.ASSETS_MANIFEST
+    install.ROOT, install.ASSETS, install.ASSETS_MANIFEST = repo, repo / 'assets', repo / 'assets/manifest.json'
     try:
-        assert sorted(install.package('v', dll)) == ['Scripts/main.lua', 'Scripts/version.lua',
-                                                     'StellarBladeOnline.dll']
-    finally: install.ROOT = saved
+        assert sorted(install.package('v', dll)) == ['Scripts/closet/ui/icons/hair.png', 'Scripts/main.lua',
+                                                     'Scripts/version.lua', 'StellarBladeOnline.dll']
+        # A Git LFS pointer in place of an icon stops it: it never ships as a picture.
+        icon.write_bytes(install.LFS_POINTER + b'oid sha256:00\n')
+        assert run(install.package, 'v', dll)[0].endswith('is a Git LFS pointer, not the pak: run git lfs install '
+                                                          'then git lfs pull')
+    finally: install.ROOT, install.ASSETS, install.ASSETS_MANIFEST = saved
 
     # 12. The release zip: the same inputs give the same bytes, with the commit's time and one mode on every entry,
     # in sorted names, and SHA256SUMS.txt covers every other entry, the docs included. The art is installed, not zipped.
