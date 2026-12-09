@@ -24,8 +24,10 @@
 # (distance to its polyline) turn by the rotation of their side at the nearest ring point (linear between two spots)
 # times 1 - smoothstep(distance / FADE_CM). The caller gives the tangents for new normals (rebind.py: Blender's MikkT
 # on the last UV layer, the one sbfbx_5 writes), so the fix runs again on them until the largest face/body angle at a
-# spot is under 0.01 degree or PASSES ran. It fails over LIMIT_DEG, or when a normal outside the ring and its fade zone
-# turned by more than OUTSIDE_DEG (the custom normal storage).
+# spot is under 0.01 degree or PASSES ran. Unreal keeps a skeletal mesh's normal and tangent as int8 (q8()): rounded
+# alone, the frames of a spot then part by up to 0.64 degree on Lily. So each ring vertex last takes the int8 direction
+# near its normal that makes the stored frames of its spot meet best (snap()). It fails over LIMIT_DEG as written
+# or as stored, or when a normal outside the ring and its fade zone turned by more than OUTSIDE_DEG.
 # The check mode prints the angles for a face and a body (re-extracted glbs, or the FBX files of a build: their normals,
 # tangents and binormals are what Unreal imports). It exits 1 over LIMIT_DEG or when a ring spot has no body vertex.
 # The patch mode writes a copy of a cooked glb with the normals and tangents of a rebuilt FBX of the same mesh (vertices
@@ -89,9 +91,14 @@ def ring_spots(face, body, tol=TOL_CM):
         d = np.linalg.norm(body['P'][bs] - Q[k], axis=1)
         spots.append((fs[wid == k], bs[d <= tol]))
     return Q[low], spots
-def vertex_shading(m, im):
-    """Per vertex the mean of its loops' shading normals plus the largest angle of one of its loops from that mean."""
-    s = shading(m['N'], m['T'], m['w'], m['uv'], im); acc = np.zeros((len(m['P']), 3)); np.add.at(acc, m['lv'], s)
+def q8(v):
+    """The direction Unreal 4.26 keeps of a skeletal mesh's normal or tangent: int8 per axis, round(x * 127)
+(FPackedNormal, PackedNormal.h 96-103), since its build settings keep bUseHighPrecisionTangentBasis false (EngineTypes.h)."""
+    return np.clip(np.round(unit(v) * 127), -127, 127) / 127.0
+def vertex_shading(m, im, stored=False):
+    """Per vertex the mean of its loops' shading normals plus the largest angle of one of its loops from that mean.
+stored: with the int8 frames Unreal keeps."""
+    s = shading(q8(m['N']) if stored else m['N'], q8(m['T']) if stored else m['T'], m['w'], m['uv'], im); acc = np.zeros((len(m['P']), 3)); np.add.at(acc, m['lv'], s)
     sv = unit(acc); sp = np.zeros(len(m['P'])); np.maximum.at(sp, m['lv'], angle(s, sv[m['lv']])); return sv, sp
 def pairs(spots, sf, sb):
     """Angle of every face and body vertex pair at a spot (degrees)."""
@@ -106,12 +113,43 @@ def nearest_on_ring(X, ring):
 def measure(face, body, fim, bim, tol=TOL_CM):
     ring, spots = ring_spots(face, body, tol)
     sf, ff = vertex_shading(face, fim); sb, fb = vertex_shading(body, bim)
+    sf8, _ = vertex_shading(face, fim, True); sb8, _ = vertex_shading(body, bim, True)
     fi, bi = np.concatenate([f for f, _ in spots]), np.concatenate([b for _, b in spots])
-    return dict(ring=ring, spots=spots, angles=pairs(spots, sf, sb), lonely=sum(1 for _, b in spots if not len(b)),
+    return dict(ring=ring, spots=spots, angles=pairs(spots, sf, sb), stored=pairs(spots, sf8, sb8), lonely=sum(1 for _, b in spots if not len(b)),
                 nf=len(fi), nb=len(bi), loop_spread=float(max(ff[fi].max(initial=0.0), fb[bi].max(initial=0.0))))
-def fix(face, body, fim, bim, frame, fade=FADE_CM, tol=TOL_CM, passes=PASSES):
+def snap(face, body, spots, fim, bim):
+    """Per ring vertex the normal among the int8 directions near its own (int8 points up to 2 steps away whose own
+direction rounds back to them with 0.1 step to spare) that makes the stored frames of each spot meet best. Each
+candidate's shading normal is tried as the spot's target, then the vertices take turns, 4 rounds. The worst angle
+counts in 0.2 degree steps: within one, the directions nearest the vertices' own normals win."""
+    r = np.arange(-2, 3); offs = np.array(np.meshgrid(r, r, r)).reshape(3, -1).T; new = {}
+    for f, b in spots:
+        vs = []
+        for part, m, im, ids in (('face', face, fim, f), ('body', body, bim, b)):
+            for v in ids:
+                l = np.nonzero(m['lv'] == v)[0][0]   # its loops share one frame
+                K = np.round(unit(m['N'][l]) * 127) + offs; K = K[(np.abs(K) <= 127).all(1)]; K = K[np.abs(unit(K) * 127 - K).max(1) < 0.4]
+                d = unit(K); n = len(d)   # the tangent stays: a turn this small moves MikkT's by about as much
+                vs.append([part, v, d, shading(d, np.repeat(q8(m['T'][l])[None], n, 0), np.full(n, m['w'][l]), np.repeat(m['uv'][l][None], n, 0), im),
+                           0, angle(d, m['N'][l][None])])
+        worst = lambda: max(float(angle(x[3][x[4]], y[3][y[4]])) for x in vs if x[0] == 'face' for y in vs if y[0] == 'body')
+        start = None   # first each candidate shading normal as the spot's target, each vertex on its candidate nearest it
+        for tgt in np.concatenate([x[3] for x in vs]):
+            for x in vs: x[4] = int(np.argmin(angle(x[3], tgt[None])))
+            key = (np.ceil(worst() / 0.2), sum(float(x[5][x[4]]) for x in vs)); start = min(start or (key, []), (key, [x[4] for x in vs]))
+        for x, c in zip(vs, start[1]): x[4] = c
+        for _ in range(4):   # within a 0.2 degree step of the worst angle the direction nearest the vertex's own normal wins
+            for x in vs:
+                best = (np.ceil(worst() / 0.2), float(x[5][x[4]]), x[4])
+                for c in range(len(x[2])):
+                    x[4] = c; best = min(best, (np.ceil(worst() / 0.2), float(x[5][c]), c))
+                x[4] = best[2]
+        for x in vs: new[(x[0], x[1])] = x[2][x[4]]
+    return new
+def fix(face, body, fim, bim, frame, fade=FADE_CM, tol=TOL_CM, passes=PASSES, int8=True):
     """Turns the loop normals N of face and body (UE axes) so both shading normals meet at each ring spot.
-frame(part, N) stores the new loop normals of 'face' or 'body' and returns (N as stored, T, w) for them."""
+frame(part, N) stores the new loop normals of 'face' or 'body' and returns (N as stored, T, w) for them.
+int8: end with snap() for the frames Unreal keeps."""
     for part, m in (('face', face), ('body', body)): m['N'], m['T'], m['w'] = frame(part, m['N'])
     before = measure(face, body, fim, bim, tol); ring, spots = before['ring'], before['spots']
     out = dict(before=before, spots=len(spots), lonely=before['lonely'], passes=0, fade={})
@@ -136,6 +174,11 @@ frame(part, N) stores the new loop normals of 'face' or 'body' and returns (N as
             v, i, t, wt = zone[part]
             rv[v] = wt[:, None] * ((1 - t)[:, None] * side[i] + t[:, None] * side[(i + 1) % len(spots)])
             m['N'], m['T'], m['w'] = frame(part, rotate(m['N'], rv[m['lv']]))
+    new = snap(face, body, spots, fim, bim) if int8 else {}
+    for part, m in (('face', face), ('body', body)):
+        N = m['N'].copy(); ids = [v for p, v in new if p == part]
+        for v in ids: N[m['lv'] == v] = new[(part, v)]
+        m['N'], m['T'], m['w'] = frame(part, N)
     out['after'] = measure(face, body, fim, bim, tol)
     for part, m in (('face', face), ('body', body)):
         a = angle(N0[part], m['N']); inside = np.isin(m['lv'], np.r_[at[part], zone[part][0]])
@@ -145,15 +188,16 @@ def report(tag, st):
     b, a = st['before'], st.get('after', st['before'])
     return [f'{tag}: {st["spots"]} ring spots ({b["nf"]} face, {b["nb"]} body vertices), {st["lonely"]} without a body vertex '
             f'within {TOL_CM} cm',
-            f'  shading normal face/body before: {pct(b["angles"])} deg; after {st["passes"]} passes: {pct(a["angles"])} deg '
+            f'  shading normal face/body before: {pct(b["angles"])} deg; after {st["passes"]} passes and the int8 snap: {pct(a["angles"])} deg '
             f'(limit {LIMIT_DEG}); largest loop spread at a ring vertex {a["loop_spread"]:.3f} deg',
+            f'  with the int8 frames Unreal keeps: before {pct(b["stored"])}, after {pct(a["stored"])} deg (limit {LIMIT_DEG})',
             f'  turned: face {st.get("face_turned", (0, 0.0))[0]} loops (max {st.get("face_turned", (0, 0.0))[1]:.2f} deg), '
             f'body {st.get("body_turned", (0, 0.0))[0]} loops (max {st.get("body_turned", (0, 0.0))[1]:.2f} deg); '
             f'fade zone {st["fade"].get("face", 0)} face and {st["fade"].get("body", 0)} body vertices within {FADE_CM} cm; '
             f'largest turn outside it: face {st.get("face_outside", 0.0):.4f}, body {st.get("body_outside", 0.0):.4f} deg']
 def failed(st):
     a = st.get('after', st['before'])
-    return (st['lonely'] > 0 or not len(a['angles']) or a['angles'].max() > LIMIT_DEG
+    return (st['lonely'] > 0 or not len(a['angles']) or a['angles'].max() > LIMIT_DEG or a['stored'].max() > LIMIT_DEG
             or max(st.get('face_outside', 0.0), st.get('body_outside', 0.0)) > OUTSIDE_DEG)
 
 # ---- files: a glb (eve-extract) or a binary FBX (sbfbx_5), as one vertex per Unreal render vertex in UE axes ----
@@ -254,6 +298,9 @@ def check_mode(A):
     st = dict(before=m, spots=len(m['spots']), lonely=m['lonely'], passes=0, fade={})
     print(report(os.path.basename(arg('--face')) + ' on ' + os.path.basename(arg('--body')), st)[0])
     print(f'  shading normal face/body: {pct(m["angles"])} deg (limit {LIMIT_DEG}); loop spread {m["loop_spread"]:.3f} deg')
+    if arg('--face').lower().endswith('.fbx') and arg('--body').lower().endswith('.fbx'):
+        print(f'  with the int8 frames Unreal keeps: {pct(m["stored"])} deg (limit {LIMIT_DEG})')
+    else: m['stored'] = m['angles']   # a glb holds the stored frames already (eve-extract reads int8 k as (k + 0.5) / 127.5)
     if failed(st): print('FAIL'); sys.exit(1)
     print('OK')
 

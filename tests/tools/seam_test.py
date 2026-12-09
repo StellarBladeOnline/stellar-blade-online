@@ -5,10 +5,12 @@
 """tools/characters/seam.py on made-up tubes. The face tube (skin slot, 140 to 150 cm) starts on the top ring of the
 body's skin tube (130 to 140 cm), which wears a collar tube (another slot). The face's normal map tilts every texel by
 5.7 degrees along the tangent, the body's is flat, so the two shading normals break by 5.7 degrees on the ring. The fix
-must close it to under 0.01 degree and turn each side half way, fade the turn over 1.5 cm and leave the collar and the
-skin past 1.5 cm alone. Without the fix the seam fails. A ring spot with no body vertex fails. The binormal sign w
-flips the green channel. The tangent counts as stored, square to the normal or not. An FBX is read in UE axes with its binormal sign and slot names. The patch mode writes an FBX's
-normals and tangents into a glb of the same mesh.
+must close it to under 0.01 degree. Then each ring normal takes the int8 direction near it that keeps the frames Unreal
+stores within 0.3 degree (rounding alone leaves over 0.3). Each side turns about half way. The turn fades over 1.5 cm,
+the collar and the skin past 1.5 cm stay. Without the fix the seam fails. A ring spot with no body vertex fails. The
+binormal sign w flips the green channel. The tangent counts as stored, square to the normal or not. An FBX is read in
+UE axes with its binormal sign and slot names. The patch mode writes an FBX's normals and tangents into a glb of the
+same mesh.
 Run: python3 -I tests/tools/seam_test.py"""
 import importlib.util
 import json
@@ -58,12 +60,18 @@ before = se.measure(face, body, TILT, FLAT)
 assert len(before['spots']) == 44 and before['lonely'] == 0 and before['nf'] == 44 and before['nb'] == 44, before['nf']
 assert np.allclose(before['angles'], np.degrees(np.arcsin(0.1)), atol=0.05), se.pct(before['angles'])
 N0 = {'face': face['N'].copy(), 'body': body['N'].copy()}
+plain = se.fix(*scene(), TILT, FLAT, frame_for(dict(zip(('face', 'body'), scene()))), int8=False)
+assert plain['after']['angles'].max() < 0.01 and plain['after']['stored'].max() > 0.3, se.pct(plain['after']['stored'])
 st = se.fix(face, body, TILT, FLAT, frame_for(parts))
-assert not se.failed(st) and st['after']['angles'].max() < 0.01 and st['passes'] >= 1, (se.pct(st['after']['angles']), st['passes'])
+# int8: Unreal rounds the frames; the snap picks int8 normals whose stored frames meet better than the rounded solution
+assert not se.failed(st) and st['passes'] >= 1 and st["after"]["stored"].max() < 0.3 < plain['after']['stored'].max(), \
+    (se.pct(st['after']['stored']), se.pct(plain['after']['stored']))
+assert all(np.abs(se.unit(parts[p]['N'][ring]) * 127 - np.round(se.unit(parts[p]['N'][ring]) * 127)).max() < 0.4
+           for p, ring in (('face', np.isclose(face['P'][:, 2], 140.0)), ('body', np.isclose(body['P'][:, 2], 140.0) & body['skin'])))
 turned = {p: se.angle(N0[p], parts[p]['N']) for p in parts}
 ring_f = np.isclose(face['P'][:, 2], 140.0); ring_b = np.isclose(body['P'][:, 2], 140.0) & body['skin']
 half = np.degrees(np.arcsin(0.1)) / 2
-assert np.allclose(turned['face'][ring_f], half, atol=0.05) and np.allclose(turned['body'][ring_b], half, atol=0.05), \
+assert np.allclose(turned['face'][ring_f], half, atol=1.0) and np.allclose(turned['body'][ring_b], half, atol=1.0), \
     (se.pct(turned['face'][ring_f]), se.pct(turned['body'][ring_b]))
 # the fade: 0.5 cm away the turn is 1 - smoothstep(1/3) of the ring's; at 1.5 cm and past it nothing turns
 fade = 1 - (1 / 3) ** 2 * (3 - 2 / 3)
