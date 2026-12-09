@@ -5465,6 +5465,20 @@ return run('page', {
         s.hint_hover = 'colour'
         eq(p.click('left'), true) eq(#s.opens, 3, 'the hint on an SB row') eq(opened(s)[2], nil)
     end,
+    -- Game check (8 Dec 2026): over our page SB previewed its first row; SB's row's stock fit goes on the studio.
+    an_sb_rows_colour_page_shows_its_stock_suit = function()
+        local p, s, L = make({FullOutfit = 'x'})
+        Fits.PACKS['SB.BS_RAVEN'] = {Outfit = 'Raven Suit', Origin = 'original', Slot = 'FullOutfit', Mesh = '/Game/R.R'}
+        function L.alias_at(i) return i == 1 and 'BS_RAVEN' or nil end
+        L.sb(); p.tick()
+        eq(p.key('right'), true)
+        local look = opened(s)[3]
+        eq(opened(s)[2], nil, 'still the Global colours') ok(look, 'a look shown')
+        local fits = {}
+        for _, c in ipairs(look) do fits[#fits + 1] = c.fit end
+        has(fits, 'SB.BS_RAVEN')
+        Fits.PACKS['SB.BS_RAVEN'] = nil
+    end,
     -- Schizo 30 Nov 2026: colours on base-game suits. In every sort, Stock too, a base-game suit row (SB's own, our
     -- stock row) shows the Colour & options hint; the D-pad Right, the Right arrow and a click on the hint open the
     -- Global colours alone (fit nil). Lily's stock rows too, her page marked 'lily'. A stock hair tile keeps no page.

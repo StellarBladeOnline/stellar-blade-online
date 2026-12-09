@@ -2738,7 +2738,16 @@ function EquipPage.new(o)
         -- (its own palette), the studio keeps the preview (Schizo 30 Nov 2026: colours on base-game suits). An action
         -- row opens nothing.
         if dressed and (row==nil or row.display) then
-            return open(function() pm.open_outfit(nil,nil,who) end,row and row.id or nil,true)
+            -- Game check (8 Dec 2026): over our page SB previews its list's first row (Skin Suit), not the row the
+            -- page was opened on: SB's own row's stock fit (SB.<alias>) goes on the studio instead, so the palette
+            -- shows on that suit.
+            local look=nil
+            if row==nil and not who and list.alias_at then
+                local _,_,sel=list.hovered()
+                local alias=list.alias_at(sel)
+                if alias and Fits.get('SB.'..alias) then look=with(worn(),{fit='SB.'..alias},'suit') end
+            end
+            return open(function() pm.open_outfit(nil,look,who) end,row and row.id or nil,true)
         end
         -- A pack or stock earring of SB's Earring list (CNS Ears packs, stock accessory controls): its options page,
         -- the earring worn with the look on the studio. SB's own row (no row of ours) has none.

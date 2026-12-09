@@ -1390,6 +1390,15 @@ function List.new(o)
     end
     -- SB's sort mode now (WB_Equip_Inven's SortIndex), or nil off a list or when it does not read.
     function self.sort_index() return sort_now() end
+    -- The ItemAlias of SB's own row at engine index i (0-based, as hovered's), or nil (one of ours, or none).
+    function self.alias_at(i)
+        local lv=live_list()
+        if not (lv and i and i>=0) then return nil end
+        for _,s in ipairs((split(lv))) do
+            if s.i==i+1 then return U.text(s.o.ItemAlias) end
+        end
+        return nil
+    end
     -- SB's worn row's ItemAlias and its engine index (0-based), or nil.
     function self.worn_alias()
         local lv=live_list()
