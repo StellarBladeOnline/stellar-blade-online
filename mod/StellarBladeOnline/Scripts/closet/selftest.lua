@@ -165,10 +165,16 @@ function Selftest.new(o)
                     for i=0,Tints.slot_count(p.c)-1 do
                         if p.c:IsMaterialSectionShown(i,0) then
                             local m=U.valid(p.c:GetMaterial(i))
+                            -- Selftest of 8 Dec 2026: 60 slots, SB's own Skin Suit's too, are empty in the mesh asset
+                            -- itself (drawn so by SB and CNS alike). A fail is a slot the asset fills and the wear lost.
+                            local mesh=U.valid(p.c.SkeletalMesh)
+                            local own=nil
+                            pcall(function() own=U.valid(mesh.Materials[i+1].MaterialInterface) end)
                             if not m then
-                                none=none+1
-                                local mesh=U.valid(p.c.SkeletalMesh)
-                                where[#where+1]=('%s slot %d of %s'):format(tostring(p.fit),i,tostring(mesh and path_of(mesh)))
+                                if own then
+                                    none=none+1
+                                    where[#where+1]=('%s slot %d of %s'):format(tostring(p.fit),i,tostring(mesh and path_of(mesh)))
+                                end
                             else
                                 local _,_,chain=Tints.params(m)
                                 local names={path_of(m) or ''}
