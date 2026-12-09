@@ -35,6 +35,7 @@
 --   sbo closet preset rename <n> [name]              names preset n (no name: "Preset n" again)
 --   sbo closet favourite <fit>                       marks an outfit as a favourite or not, both kept in
 --                                                      sbo-closet-presets.txt
+--   sbo closet selftest [<n>|all|<fit>|presets|reload|check|off]  the stress test (closet/selftest.lua), UE4SS.log
 --   sbo closet tone                                  world EVE's and the studio's body and head materials with
 --                                                      their values, in UE4SS.log (closet/tone.lua)
 local Dress=require('closet.dress')
@@ -49,7 +50,7 @@ local Commands={}
 Commands.USE='Use: sbo closet [status|wear <fit>[:<Slot>,...] ...|off|fits|menu|thumbs [redo] [<fit>]|'..
     'probe <1-11|off>|body <auto|shoes|first|<fit>>|skin <fit> <slot> on|off|colour <role> <on|off|swatch|r g b>|'..
     'colour off|shape <morph> <0-100>|shape off|rescan|option <fit> variant <n>|option <fit> toggle <slot> on|off|'..
-    'preset save [name]|preset wear|overwrite|delete <n>|preset rename <n> [name]|favourite <fit>|debug on|off|tone]'
+    'preset save [name]|preset wear|overwrite|delete <n>|preset rename <n> [name]|favourite <fit>|debug on|off|tone|selftest [<n>|all|<fit>|presets|reload|check|off]]'
 function Commands.new(o)
     local self={}
     function self.closet(sub,...)
@@ -142,6 +143,9 @@ function Commands.new(o)
         elseif sub=='tone' then -- closet/tone.lua: the skin as drawn, world and studio.
             if extra then return false,Commands.USE end
             return require('closet.tone').report({log=o.log or Dress.log or print})
+        elseif sub=='selftest' then -- closet/selftest.lua: the stress test.
+            if not o.selftest then return false,'closet: no selftest' end
+            return o.selftest.run(...)
         elseif sub=='rescan' then
             if extra then return false,Commands.USE end
             return true,Packs.line(select(2,o.packs.scan(true)))
