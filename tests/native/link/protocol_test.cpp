@@ -1247,6 +1247,11 @@ int main() {
          !parse_request("popups off\n").on && parse_request("popups off\n").command == Command::popups);
   for (const char *bad : {"popups", "popups On", "popups 1", "popups  on", "popup on", "popups on now"})
     assert(parse_request(bad).command == Command::none);
+  // SB's own pauses in a Coop session: nopause on or off, nothing else.
+  assert(parse_request("nopause on").command == Command::nopause && parse_request("nopause on").on &&
+         !parse_request("nopause off\n").on && parse_request("nopause off\n").command == Command::nopause);
+  for (const char *bad : {"nopause", "nopause On", "nopause 1", "nopause  on", "no_pause on", "nopause on now"})
+    assert(parse_request(bad).command == Command::none);
   // The closet's pad tap: closet on or off, nothing else.
   assert(parse_request("closet on\n").command == Command::closet && parse_request("closet on").on &&
          parse_request("closet off\r\n").command == Command::closet && !parse_request("closet off").on);
