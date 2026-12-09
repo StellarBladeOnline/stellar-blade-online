@@ -13,12 +13,17 @@ are in `native/src/fight/tiers/tiers.h`, which makes no game call.
 ## When it is on
 
 World tiers are on by default on every coop save, solo and in a Coop session. `sbo tiers off` turns them off for this
-save. They stay off while:
+save. In a Coop session the host decides for every player: his game sends its state on the mode word `tiers` while a
+guest is linked, at each change and every 5 s. The line is `off`, or `on <seed>` then `;<n> <hp> <atk> <e1> <e2> <e3>`
+per line his game runs. A guest's game runs his group in place of her save's setting and her SP lines, so the same
+enemy gets the same tier and the same raise on every PC. It waits off until his line comes and refuses that word from
+any other member. They stay off while:
 
 - SP is not installed or has no world tier lines;
 - Night Operation's run is on, its shop screen is open or an SP trip is on;
 - a race is armed;
-- EVE is not on a coop save.
+- EVE is not on a coop save (Online plays no world tiers);
+- on a guest, the host's line says off or has not come yet.
 
 The native part also holds new rolls by itself outside a Public zone (SB's zone row type is not `Zone_Public`), in a
 theater scene, in photo mode, in a net mode other than 0 and during a map load. It skips an actor SB keeps inactive
@@ -55,8 +60,9 @@ attack. A boss's MaxHP raise stays off until game test 6.
 
 Every roll is drawn from the seed Lua sends (`tiers seed <n>`), the spawn row id and the spawn index, and from
 nothing a game counts by itself. Solo the seed comes from the native part's run (the time the game started), so the
-rolls change at each game launch. In a Coop session the seed is the host's, so every game gives a spawn the same tier,
-also after a late join, a reload or a respawn on one game only. A spawn keeps its tier for as long as the seed stays.
+rolls change at each game launch. The host keeps that seed in a Coop session and sends it to every guest, so every game
+gives a spawn the same tier, also for the enemies his game rolled before the session, after a late join, a reload or a
+respawn on one game only. A spawn keeps its tier for as long as the seed stays.
 A new seed makes the actors seen but not raised roll again. A raise already made stays. `sbo tiers force` is refused
 in a Coop session: the other games would roll that spawn by the seed.
 

@@ -5,17 +5,20 @@
 -- (native/src/fight/tiers/tiers.h) its lines, one a pass: on a change, `tiers off` (which drops the native part's
 -- lines), `tiers seed <n>` (solo from the native part's run; in a Coop session the host's, so both games roll a spawn
 -- alike), one `tiers set <n> <hp> <atk> <e1> <e2> <e3>` per SP world line (1-6 the tier enemies, 7-12 the boss lines
--- up to SP's highest open tier), then `tiers on`. Off: `tiers off`. The native part holds new rolls by itself (net mode, zone,
+-- up to SP's highest open tier), then `tiers on`. Off: `tiers off`. In a Coop session the host decides: he sends his
+-- on or off, seed and lines on mode word tiers, and a guest's game runs that group in place of her own. The native part holds new rolls by itself (net mode, zone,
 -- theater, photo mode, map load) and says so in its status line: held. It takes the kill events of that line into
 -- this save's journal (pay.lua) by run id and seq. It pays the open ones every 30 s (or at pay()) through sp_world.
 -- The native ring outlives a save change: a journal opened on a save change in this Lua run (or one whose last run is
 -- not the native part's) first marks the ring's events as taken, so a kill of the save before is not taken twice.
 -- SP's names stay here: the native part gets numbers only.
 local Pay=require('fight.tiers.pay')
-local Tiers={BATCH=30,TIERS=6} -- Seconds between two batches; SP's tiers.
+-- BATCH: seconds between two batches; TIERS: SP's tiers; WORD: the mode word of the host's line; EVERY: seconds
+-- between two sends of the same line.
+local Tiers={BATCH=30,TIERS=6,WORD='tiers',EVERY=5}
 
--- A roll seed from a text (FNV-1a 32, never 0); 0 for none. In a Coop session the host's id, so both games send the
--- same one. Solo the native part's run (its start time), so the rolls change at each game launch.
+-- A roll seed from a text (FNV-1a 32, never 0); 0 for none: the native part's run (its start time), so the rolls
+-- change at each game launch. The host of a Coop session sends its own to every guest.
 function Tiers.seed_of(id)
     if id==nil or id=='' then return 0 end
     local h=2166136261
@@ -50,16 +53,56 @@ end
 local function num(x)
     return (string.format('%.6f',x):gsub('0+$',''):gsub('%.$',''))
 end
-local function set_line(n,l)
-    local e=l.effects
-    return string.format('tiers set %d %s %s %d %d %d',n,num(l.hp),num(l.atk),e[1] or 0,e[2] or 0,e[3] or 0)
+-- One line's fields as `tiers set` and the host's line carry them: "<n> <hp> <atk> <e1> <e2> <e3>".
+local function fields(n,l)
+    local e=l.effects or {}
+    return string.format('%d %s %s %d %d %d',n,num(l.hp),num(l.atk),e[1] or 0,e[2] or 0,e[3] or 0)
+end
+-- The group for a plan ({seed, sets: {n, line} each}).
+local function group(plan)
+    local out={'tiers off','tiers seed '..plan.seed}
+    for _,x in ipairs(plan.sets) do out[#out+1]='tiers set '..fields(x[1],x[2]) end
+    out[#out+1]='tiers on'
+    return table.concat(out,'\n')
+end
+-- The host's line (mode word tiers): "off", or "on <seed>" then ";<fields>" per line. shortcut: one mode line holds
+-- about 30 lines of SP's size; effect ids of 10 digits on all 12 lines would not fit, upgrade to several lines if SP
+-- ever sends them.
+local function line_text(on,plan)
+    if not on then return 'off' end
+    local out={'on '..plan.seed}
+    for _,x in ipairs(plan.sets) do out[#out+1]=fields(x[1],x[2]) end
+    return table.concat(out,';')
+end
+-- The host's line read back: 'off', a plan, or nil for anything else. Each line is read into numbers and written
+-- again by fields(), so the native part takes the group as the host's game took it.
+local function line_plan(text)
+    if text=='off' then return 'off' end
+    local head,rest=tostring(text):match('^on (%d+)(.*)$')
+    local seed=head and #head<=10 and math.tointeger(tonumber(head))
+    if not (seed and seed<=0xffffffff and (rest=='' or rest:sub(1,1)==';')) then return nil end
+    local plan={seed=seed,sets={}}
+    for part in rest:gmatch(';([^;]*)') do
+        local n,hp,atk,e1,e2,e3=part:match('^(%d+) (%d+%.?%d*) (%d+%.?%d*) (%d+) (%d+) (%d+)$')
+        n,hp,atk=math.tointeger(tonumber(n)),tonumber(hp),tonumber(atk)
+        local e={tonumber(e1),tonumber(e2),tonumber(e3)}
+        if not (n and n>=1 and n<=2*Tiers.TIERS and hp and hp<=10 and atk and atk<=10 and #plan.sets<2*Tiers.TIERS)
+        then return nil end
+        for i=1,3 do
+            e[i]=math.tointeger(e[i])
+            if not (e[i] and e[i]<=2147483647) then return nil end
+        end
+        plan.sets[#plan.sets+1]={n,{hp=hp,atk=atk,effects=e}}
+    end
+    return plan
 end
 
 -- o: status() the native part's status text; ask(line) true, or false and why; world (online.modes.sp's sp_world:
 -- installed(), lines(), tiers(), busy(), pay(key, amount)); runs, a list of functions giving why another mode's run is
 -- on (nil when none); mode() the link mode (none, host, guest, nil before the Steam link); off() true after sbo off;
--- files (core/link.lua's read, write, remove, rename); folder (the mod's); seed() the Coop session's host id, nil solo
--- (optional); tell(build) a notice from the text table
+-- files (core/link.lua's read, write, remove, rename); folder (the mod's); optional for a Coop session: pair() true
+-- while the pair is linked, host() the session's host's SteamID (nil outside one), send(text) mode word tiers's line
+-- out (true when asked), take() its lines in ({from, text} each); tell(build) a notice from the text table
 -- (its tiers words); log(m); clock() in seconds; now() unix time; paint (optional: paint.lua's tick(state, list) and
 -- stop()).
 function Tiers.new(o)
@@ -71,6 +114,9 @@ function Tiers.new(o)
     local last_batch=o.clock()
     local best -- The taken event worth most since the last notice: its SP name goes into the notice.
     local capped=false
+    local host_plan -- On a guest: the host's newest good line ('off' or a plan), nil until one came.
+    local told,told_at -- On the host: the last line sent and when.
+    local refused={} -- A tiers line refused, by its sender's SteamID: logged once.
 
     -- This save's SteamID and coop index, as online.modes.sp reads them; nil and why off a coop save.
     local function ids()
@@ -123,33 +169,70 @@ function Tiers.new(o)
         if not ok then return nil,why or 'Survival Protocol is not installed' end
         return o.world.lines()
     end
-    -- The rules of on (design 5.5): true, or false and why.
+    local function guest() return o.mode~=nil and o.mode()=='guest' end
+    -- SP's world lines w as {n, line} pairs: tiers 1-6, then the boss lines up to SP's highest open tier.
+    local function sets_of(w)
+        local open=0
+        for _,t in ipairs(o.world.tiers() or {}) do
+            if t.open and t.tier<=Tiers.TIERS and t.tier>open then open=t.tier end
+        end
+        local out={}
+        for n=1,Tiers.TIERS do if w.tiers[n] then out[#out+1]={n,w.tiers[n]} end end
+        for t=1,open do if w.bosses[t] then out[#out+1]={t+Tiers.TIERS,w.bosses[t]} end end
+        return out
+    end
+    -- The rules of on (design 5.5): true and the plan, or false and why. On a guest of a Coop session the host decides:
+    -- his line gives on or off, the seed and the lines; this save's setting and this PC's SP lines are not used.
     local function decide()
-        local w,why=lines()
-        if not w then return false,why end
-        local p
-        p,why=journal()
-        if not p then return false,why end
-        if not p.on() then return false,'off on this save' end
+        local w,why,p
+        if guest() then
+            local id
+            id,why=ids()
+            if not id then return false,why end
+            if not host_plan then return false,'waiting for the line of the host of the Coop session' end
+            if host_plan=='off' then return false,'off on the host of the Coop session' end
+        else
+            w,why=lines()
+            if not w then return false,why end
+            p,why=journal()
+            if not p then return false,why end
+            if not p.on() then return false,'off on this save' end
+        end
         why=o.world.busy()
         if why then return false,why end
         for _,run in ipairs(o.runs) do
             why=run()
             if why then return false,why end
         end
-        return true,nil,w
+        if guest() then return true,nil,host_plan end
+        return true,nil,{seed=Tiers.seed_of(native and native.run),sets=sets_of(w)}
     end
-    -- The group of lines for SP's world lines w; run: the native part's run.
-    local function group(w,run)
-        local open=0
-        for _,t in ipairs(o.world.tiers() or {}) do
-            if t.open and t.tier<=Tiers.TIERS and t.tier>open then open=t.tier end
+    -- Mode word tiers in: a guest keeps the host's newest good line. A line from any member but the host of the Coop
+    -- session is refused, logged once.
+    local function listen()
+        local from=o.host and o.host()
+        for _,l in ipairs(o.take and o.take() or {}) do
+            local plan
+            if guest() and from and l.from==from then plan=line_plan(l.text)
+            elseif not refused[tostring(l.from)] then
+                refused[tostring(l.from)]=true
+                o.log('a tiers line from '..tostring(l.from)..' refused: only the host of the Coop session sends it')
+            end
+            if plan then host_plan=plan end
         end
-        local out={'tiers off','tiers seed '..Tiers.seed_of(o.seed and o.seed() or run)}
-        for n=1,Tiers.TIERS do if w.tiers[n] then out[#out+1]=set_line(n,w.tiers[n]) end end
-        for t=1,open do if w.bosses[t] then out[#out+1]=set_line(t+Tiers.TIERS,w.bosses[t]) end end
-        out[#out+1]='tiers on'
-        return table.concat(out,'\n')
+        if not guest() then host_plan=nil end
+    end
+    -- Mode word tiers out: the host sends what his game runs while the pair is linked, at once, at a change and every
+    -- EVERY seconds, so a guest who joins late gets it.
+    local function share(on,plan)
+        if not (o.mode and o.mode()=='host' and o.send and o.pair and o.pair() and native and native.run) then
+            told=nil
+            return
+        end
+        local text=line_text(on and native.state~='faulted',plan)
+        local now=o.clock()
+        if text==told and now-told_at<Tiers.EVERY then return end
+        if o.send(text) then told,told_at=text,now end
     end
     -- One line a pass: the native part takes one request a pass and core/link.lua's queue keeps 8, so a burst would
     -- push out other modules' requests. A new group starts over from its first line (tiers off).
@@ -212,9 +295,11 @@ function Tiers.new(o)
         local p=o.world.installed()==true and journal()
         if p and native then take(p,native) end
         if o.off() then return end
-        local on,why,w=decide()
+        listen()
+        local on,why,plan=decide()
         want={on=on,why=why}
-        if native and native.state~='faulted' then send(on and group(w,native.run) or 'tiers off',native.run) end
+        share(on,plan)
+        if native and native.state~='faulted' then send(on and group(plan) or 'tiers off',native.run) end
         if p and p.open()>0 and o.clock()-last_batch>=Tiers.BATCH then batch(p) end
     end
     -- sbo tiers on|off: the setting of this coop save. True, or false and why.
