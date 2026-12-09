@@ -113,6 +113,10 @@
     "full_cm": 1.5,
     "fade_cm": 3.0
   },
+  "seam": {
+    "face_slot": "MI_NPC_Lilly_Head",
+    "body_slot": "MI_NPC_Lilly_Body_01"
+  },
   "spring": {
     "groups": [
       "Ab-L-Breast",
