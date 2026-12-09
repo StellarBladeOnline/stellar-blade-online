@@ -652,7 +652,7 @@ return {
         won_title='اكتمل البروتوكول',won_raid='هُزم زعيم الغارة',won_waves='الموجات التي نجوت منها',
         won_seeds='Beta Seeds المكتسبة',won_back='العودة إلى Stellar Blade Online',won_go='عودة',
         won_new='جديد في المتجر: %s',
-        won_open='مفتوح الآن',won_opened='Survival Protocol: المستوى %s مفتوح الآن.',
+        won_open='مفتوح الآن',won_opened='Survival Protocol: المستوى %s مفتوح الآن.',won_done='Survival Protocol: اكتمل البروتوكول.',
         won_timer='العودة إلى Stellar Blade Online خلال %d ث'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
     sp={notice={open='مضيف SP · مفتوح للانضمام (%d/%d)'},start={pair_only='Survival Protocol يتسع للاعبَين اثنين حاليًا'}},

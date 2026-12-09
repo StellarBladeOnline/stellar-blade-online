@@ -612,7 +612,9 @@ for _,l in ipairs(f.logs) do if l:find('shelf broke',1,true) then said=said+1 en
 assert(said==1,'shelf error logged '..said..' times')
 -- The tiers a won run opened: on the win screen (state().won.opened). No notice once the win screen showed
 -- (run.shown). With no win screen shown (never opened, given up, no summary) the way back says them in a notice.
+-- A won run that opened none says it was won. A lost run says nothing.
 local OPENED='Survival Protocol: Three is now open.'
+local DONE='Survival Protocol: protocol complete.'
 f=won_trip()
 f.won.opened={'Three'}
 assert(f.run.state().won.opened[1]=='Three','state().won.opened')
@@ -634,7 +636,13 @@ assert(f.run.confirm()) -- The win screen's give-up confirms with nothing on scr
 f.run.tick()
 assert(#f.told==1 and f.told[1]==OPENED,'no notice after a give-up')
 f=won_trip()
-f.now=40 f.run.tick() -- Nothing opened: no notice.
+f.now=40 f.run.tick() -- Nothing opened: the won notice.
+assert(phase(f)=='back' and #f.told==1 and f.told[1]==DONE,tostring(f.told[1]))
+f=won_trip()
+f.run.shown()
+f.now=15
+assert(f.run.confirm())
+f.run.tick() -- Nothing opened after the win screen showed: no notice.
 assert(phase(f)=='back' and #f.told==0,tostring(f.told[1]))
 f=fake() -- won raises: no summary, the notice still comes.
 f.won_raise=true
@@ -648,4 +656,25 @@ f.result={run='run1',ended='clear'}
 f.run.tick()
 f.now=13 f.run.tick()
 assert(phase(f)=='back' and #f.told==1 and f.told[1]==OPENED,'no notice without a summary')
+f=fake() -- won raises and nothing opened: ended=clear still says won.
+f.won_raise=true
+f.run.tick()
+assert(f.run.start(2))
+f.status=st({asks=1,tier='2',saved='1',start='1'})
+f.run.tick()
+f.now=10
+f.result={run='run1',ended='clear'}
+f.run.tick()
+f.now=13 f.run.tick()
+assert(phase(f)=='back' and #f.told==1 and f.told[1]==DONE,'no won notice without a summary: '..tostring(f.told[1]))
+f=fake() -- a lost run: no notice.
+f.run.tick()
+assert(f.run.start(2))
+f.status=st({asks=1,tier='2',saved='1',start='1'})
+f.run.tick()
+f.now=10
+f.result={run='run1',ended='fail'}
+f.run.tick()
+f.now=13 f.run.tick()
+assert(phase(f)=='back' and #f.told==0,'a notice after a lost run: '..tostring(f.told[1]))
 print('sp_run_test ok')

@@ -249,8 +249,10 @@ reload mid-run the screen has no shop line and no Now open row.
 
 Now open compares SP's tiers at the run's start (`run/run.lua` keeps the list) with SP's catalogue after the result
 (`economy.opened`). When no win screen came on screen before the way back (skipped, refused until the 30 s or no
-summary), the way back says the same tiers in a notice: `Survival Protocol: <name> is now open.` SP's own PROTOCOL
-COMPLETE splash, which named them in a run outside SBO, does not show in an SBO run.
+summary), the way back says the same tiers in a notice: `Survival Protocol: <name> is now open.` A won run that
+opened no tier gets `Survival Protocol: protocol complete.` in its place (`ended=clear` says won also when the summary
+could not be read). A lost run gets no notice. SP's own PROTOCOL COMPLETE splash, which named the tiers in a run
+outside SBO, does not show in an SBO run.
 
 ### The native part's words
 
@@ -809,6 +811,8 @@ lines not sent, the per-pass cap, the `link=` line, the host's `spstart` and the
 `zSBO_SPConditions_P` file among them), the way out of SBO
 Xion, the order of the request and `sprun start`, the result and the way back, the request's removal and a Lua
 reload mid-run. It also checks the hold after a won run: the confirm, the 30 s timeout and the trip's ends during it.
+With no win screen shown it checks the notice of the opened tiers, the won notice when none opened and no notice
+after a lost run.
 `tests/lua/online/modes/sp/ui/page_test.lua` checks the page's rows and selects.
 `tests/lua/online/modes/sp/ui/menu_test.lua` checks SP's menu and its win screen.
 `tests/lua/online/modes/sp/xion/spots_test.lua` checks the spots with made-up places (in the test file only).

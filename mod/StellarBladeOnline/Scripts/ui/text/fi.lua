@@ -685,7 +685,7 @@ return {
         won_title='PROTOKOLLA SUORITETTU',won_raid='Raid-pomo kukistettu',won_waves='Selvityt aallot',
         won_seeds='Ansaitut Beta Seeds',won_back='Palaa Stellar Blade Onlineen',won_go='Palaa',
         won_new='Uutta kaupassa: %s',
-        won_open='Nyt auki',won_opened='Survival Protocol: taso %s on nyt auki.',
+        won_open='Nyt auki',won_opened='Survival Protocol: taso %s on nyt auki.',won_done='Survival Protocol: protokolla suoritettu.',
         won_timer='Paluu Stellar Blade Onlineen %d s kuluttua'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
     sp={notice={open='SP-isäntä · avoin liittyville (%d/%d)'},start={pair_only='Survival Protocol on toistaiseksi 2 pelaajalle'}},

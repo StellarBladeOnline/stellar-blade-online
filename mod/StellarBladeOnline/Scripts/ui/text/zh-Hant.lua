@@ -542,7 +542,7 @@ return {
         refused_busy='其他畫面佔用輸入時無法開啟Survival Protocol選單。',
         won_title='協議完成',won_raid='已擊敗突襲首領',won_waves='存活波次',won_seeds='獲得的Beta Seeds',
         won_back='返回Stellar Blade Online',won_go='返回',won_new='商店新品：%s',
-        won_open='新開放',won_opened='Survival Protocol：層級%s已開放。',
+        won_open='新開放',won_opened='Survival Protocol：層級%s已開放。',won_done='Survival Protocol：協議完成。',
         won_timer='%d秒後返回Stellar Blade Online'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
     sp={notice={open='SP 主機 · 可加入 (%d/%d)'},start={pair_only='Survival Protocol 目前僅支援 2 名玩家'}},
