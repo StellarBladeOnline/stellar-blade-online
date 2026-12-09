@@ -97,6 +97,7 @@ function F.view(items)
     end
     function lv:RegenerateAllEntries() call('RegenerateAllEntries') end
     function lv:BP_ScrollItemIntoView(x) call('BP_ScrollItemIntoView'); self.scrolled = x end
+    function lv:SetScrollOffset(x) call('SetScrollOffset'); self.offset = x end
     function lv:NavigateToIndex(i) call('NavigateToIndex'); self.navigated = i end
     function lv:ScrollIndexIntoView(i) call('ScrollIndexIntoView'); self.scroll_index = i end
     function lv:SetSelectedIndex(i) call('SetSelectedIndex'); self.sel = self.items[i + 1] end
@@ -313,6 +314,7 @@ function F.panel(name)
         return false
     end
     function w:IsHovered() return self.hover == true end
+    function w:SetRenderOpacity(v) call('SetRenderOpacity ' .. name .. ' ' .. v); self.opacity = v end
     function w:IsA(c) return c == F.IMAGE and name:find('^Image') ~= nil end
     return w
 end

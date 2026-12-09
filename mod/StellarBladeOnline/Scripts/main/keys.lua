@@ -115,7 +115,8 @@ if M.settings then
     bind('RETURN',nil,function()
         ExecuteInGameThread(function()
             if os.clock()-alt_enter_at<0.2 or M.wheel.is_open() then return end
-            if M.closet_equip.shown() then M.closet_equip.key('select') -- The Equipment page.
+            if M.closet_equip.shown() then -- The Equipment page; its search box's Enter while it types.
+                M.closet_equip.key(M.closet_equip.typing and M.closet_equip.typing() and 'enter' or 'select')
             elseif M.pause_tab.page_shown() then M.pause_tab.nav('select',os.clock())
             elseif M.approval.is_open() then M.approval.nav('select')
             elseif M.lobby.is_open() then M.lobby.nav('select')
@@ -156,12 +157,18 @@ if M.settings then
     -- The navigation keys the Equipment page takes, each with its word there. Its favourite is G, SB's own Favorite key
     -- (its hint reads 'G Favorite'); F is SB's sort key on the Nano Suit list and stays SB's there. In the Hair Salon
     -- F is Colour & options (the same UI_FaceButton_Top action as Y / refresh on a pad), so Right can move the grid.
+    -- Z steps Mix and Match's region back (C, the camera's key, steps it on: page.key); on an AZERTY keyboard W (the
+    -- same place, as lobby_key reads it). Schizo 5 Dec 2026: Q and E are SB's own top tabs, never the page's.
     local EQUIP={UP_ARROW='up',DOWN_ARROW='down',LEFT_ARROW='left',RIGHT_ARROW='right',SPACE='select',G='fav'}
+    local function equip_word(key)
+        local azerty=M.kit and M.kit.azerty()
+        return EQUIP[key] or key==(azerty and 'W' or 'Z') and 'sub_left' or nil
+    end
     for _,nav in ipairs({{'UP_ARROW','up'},{'W','up'},{'Z','up'},{'DOWN_ARROW','down'},{'S','down'},
             {'LEFT_ARROW','left'},{'A','left'},{'Q','left'},{'RIGHT_ARROW','right'},{'D','right'},
             {'SPACE','select'},{'E'},{'F'},{'G'}}) do
-        local equip=EQUIP[nav[1]]
         bind(nav[1],nil,function()
+            local equip=M.closet_equip.shown() and equip_word(nav[1])
             -- F is SB's Nano Suit sort. In the Hair Salon it is Colour & options, on a region page with a sort its
             -- Default and Favorites sort (page.key 'refresh').
             if nav[1]=='F' and M.closet_equip.shown() and (M.closet_equip.in_salon and M.closet_equip.in_salon()
@@ -199,14 +206,14 @@ if M.settings then
     -- (closet/equip/page.lua's key takes the word): J and L turn, U and O zoom, I and K raise, C the camera mode,
     -- Backspace resets; its lights: V the next preset, Shift+U and Shift+O the intensity down and up, Page Up and Page
     -- Down the light higher and lower (the camera mode only); P the hovered custom outfit's preview picture; N Save
-    -- preset (the top Equipment screen only). Nothing anywhere else.
+    -- preset (the top Equipment screen only); X Mix and Match's Colour key (page.key 'colour'). Nothing anywhere else.
     -- Shift+U and Shift+O are bound before the plain U and O: a plain press within 0.2 s after one of them, if UE4SS
     -- also calls the plain bind for it, is the same press, dropped (as an F-key's).
     local shifted={} -- U or O to when it was last pressed with Shift (os.clock).
     for _,cam in ipairs({{'U','light_down','SHIFT'},{'O','light_up','SHIFT'},{'J','cam_left'},{'L','cam_right'},
             {'I','cam_up'},{'K','cam_down'},{'U','cam_in'},{'O','cam_out'},{'C','cam_mode'},{'BACKSPACE','cam_reset'},
             {'V','light_next'},{'P','picture'},{'PAGE_UP','light_raise'},{'PAGE_DOWN','light_lower'},
-            {'N','preset_save'}}) do
+            {'N','preset_save'},{'X','colour'}}) do
         bind(cam[1],cam[3],function()
             if not M.closet_equip.shown() then return end
             ExecuteInGameThread(function()
@@ -215,6 +222,12 @@ if M.settings then
                 -- Still shown on the game thread.
                 if M.closet_equip.shown() then M.closet_equip.key(cam[2]) end
             end)
+        end)
+    end
+    -- / on the Equipment page: the Nano Suit search (closet/equip/search.lua); typed into the box while it types.
+    if Key.OEM_TWO then
+        bind('OEM_TWO',nil,function()
+            if M.closet_equip.shown() then ExecuteInGameThread(function() M.closet_equip.key('search') end) end
         end)
     end
     bind('ESCAPE',nil,function()

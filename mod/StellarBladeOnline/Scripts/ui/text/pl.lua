@@ -508,14 +508,27 @@ return {
             save_look='Zapisz obecny wygląd',save_look_line='Zapisuje cały wygląd EVE jako nowy zestaw.',
             load='Wczytaj',overwrite='Nadpisz obecnym wyglądem',
             overwrite_ask='Nadpisać %s obecnym wyglądem?',missing='Brakujące elementy',load_failed='Ten zestaw nie został wczytany. Przyczyna jest w UE4SS.log.',
-            tiles={presets='Zapisz i wczytaj cały wygląd EVE.',region='Elementy stroju dla tej części ciała.',coming='Ta strona jest w wersji beta. Nie jest jeszcze gotowa.'},
-            hints={colour='Kolor i opcje',colour_short='Dostosuj',camera='Kamera/Oświetlenie',pan='Ruch/Wysokość',light='Światło',bright='Jasność',reset='Reset',leave='Wyjście',sort='Sortuj: %s',
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
+            parts='%s · części: %d',
+            part='%s · części: %d',
+            -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
+            -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
+            -- (plural, one) and the grid's title.
+            -- EVE's own eyes' row on the Head page (no name of SB's).
+            own_eyes="Oczy EVE",
+            body_tag='%s · ciało %s',nothing_fits='Nic nie pasuje do tego ciała',nothing_fits_on='%s: %s',base_first='Najpierw wybierz ciało bazowe. Pozostałe części otworzą się, gdy będzie założone',
+            hidden='Ukryte części: %d',
+            hidden_one='Ukryto 1 część',grid_title='Mix and Match',
+            no_base='Bez ciała bazowego',
+            -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
+            weapons_title='Bronie',blood_edge='Blood Edge',
+            tiles={title='Garderoba',presets='Zapisz i wczytaj cały wygląd EVE.',head='Zmień twarz, oczy, piercing i akcesoria EVE na dowolnym ciele.',weapons='Wybierz miecz EVE: Blood Edge lub zainstalowany mod broni.',mix='Noś razem elementy z różnych strojów. W becie.'},
+            hints={search='Szukaj',search_box='Szukaj strojów',sub='Kategoria',colour='Kolor i opcje',colour_short='Dostosuj',camera='Kamera/Oświetlenie',pan='Ruch/Wysokość',light='Światło',bright='Jasność',reset='Reset',leave='Wyjście',sort='Sortuj: %s',
                 zoom='Zoom',rotate='Obrót',bright_hold='Przytrzymaj + spusty: Jasność',move='Przesuń światło',
                 save_preset='Zapisz preset',preset_saved='Zapisano: %s',
                 fav='Ulubione',preview='Utwórz podgląd',snap='Zrób zdjęcie',cancel='Anuluj',select='Wybierz',back='Wstecz',
                 letter='Zmień literę',value='Zmień wartość',apply='Zastosuj'}},
-        tabs={presets='Presety',head='Głowa',torso='Tułów',arms='Ręce',hips='Biodra',intimate='Intymne',legs='Nogi',body='Ciało',
-            colour='Kolor',weapon='Broń',full='Cały strój'},
+        tabs={presets='Presety',head='Głowa',weapons='Bronie',base='Ciało bazowe',torso='Tułów',arms='Ręce',hips='Biodra',intimate='Intymne',legs='Nogi',body='Skóra i kształt',tile_body='Ciało',mix='Mix and Match (Beta)'},
         slots={Face='Twarz',Hair='Włosy',Ponytail='Kucyk',Ears='Uszy',Eyes='Oczy',Makeup='Makijaż',
             FaceTattoo='Tatuaż na twarzy',HairAccessory='Ozdoba włosów',Headwear='Nakrycie głowy',Mask='Maska',
             Glasses='Okulary',EarringL='Kolczyk L',EarringR='Kolczyk P',BrowPiercing='Piercing brwi',
@@ -537,7 +550,10 @@ return {
             AnkletL='Bransoletka na kostkę L',AnkletR='Bransoletka na kostkę P',
             BaseBody='Ciało',SkinSuit='Obcisły kombinezon',SkinTone='Odcień skóry',TanLines='Ślady opalenizny',
             SkinShine='Połysk skóry',Dermal='Poświata ciała',TattooFull='Tatuaż na całym ciele',Weapon='Broń',
-            FullOutfit='Cały strój'},
+            FullOutfit='Cały strój',DecalChest='Naklejka na piersi',DecalButt='Naklejka na pośladki',DecalPubic='Naklejka łonowa',BridgePiercing='Kolczyk w grzbiecie nosa'},
+        families={eve='EVE',peakform='Peak Form',horsen='Horsen',p_series='P Series',minervha='Minervha',
+            ripped='Ripped Shirt',muse='Muse'},
+        subs={hair='Włosy',face='Twarz i makijaż',eyes='Oczy',piercings='Piercing',accessories='Akcesoria',clothing='Odzież',tattoos='Tatuaże/naklejki',decals='Naklejki',skin='Skóra',shape='Kształt'},
         row={none='Brak'},
         head={face_rig='Ta twarz nie jest zbudowana na szkielecie EVE, więc może się nie ruszać.'},
         presets={name='Preset %d'},

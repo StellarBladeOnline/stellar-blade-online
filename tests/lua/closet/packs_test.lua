@@ -23,7 +23,7 @@ local function fake(list,files,copies,more)
     local env={list_text=list,files=files,copies=copies or {},logs={},reads={}}
     more=more or {}
     env.loader=Packs.new({paks=PAKS,list=LIST,log=function(m) env.logs[#env.logs+1]=m end,
-        index=more.index,size=more.size,clock=more.clock,
+        index=more.index,size=more.size,clock=more.clock,compat=more.compat,
         read=function(path,limit)
             env.reads[path]=(env.reads[path] or 0)+1
             if path==LIST then
@@ -452,6 +452,95 @@ local tests={
         done,cat,report=env.loader.step(math.huge)
         eq(cat.b,nil,'the gone pack left') eq(cat.a.DisplayName,'Bigger','the resized pack read again')
         same({report.changed,report.removed,report.read},{1,1,1})
+    end,
+    -- The sidecar beside a pack (<stem>.closet.json, the stem closet/fits.lua's pack_name strips) gives its outfits
+    -- their Closet (closet/cns_import.lua's CnsImport.sidecar).
+    a_pack_with_a_sidecar_gets_its_closet=function()
+        local env=fake('1 1 '..A..'\n',{[A]=pack('a.suit','A'),['~mods\\A\\a.closet.json']=
+            '{"Format":1,"Entries":{"a.suit":{"Body":"peakform","Role":"parts","Pieces":[{"Slot":"Chest",'..
+            '"Name":"Top","Materials":[3]}]}}}'})
+        local cat=env.loader.scan()
+        eq(cat['a.suit'].Closet.Body,'peakform') eq(cat['a.suit'].Closet.Pieces[1].Name,'Top')
+        eq(env.reads[PAKS..'\\~mods\\A\\a.closet.json'],1,'read beside the pack')
+        env=fake('1 1 ~mods\\N\\NoDotDekcns.json\n',{['~mods\\N\\NoDotDekcns.json']=pack('n','N'),
+            ['~mods\\N\\NoDot.closet.json']='{"Format":1,"Entries":{"n":{"Body":"peakform","Role":"parts"}}}'})
+        eq(env.loader.scan().n.Closet.Role,'parts','a name without the dot')
+    end,
+    a_pack_without_one_is_unchanged=function()
+        local env=fake('1 1 '..A..'\n',{[A]=pack('a','A')})
+        local cat=env.loader.scan()
+        eq(cat.a.Closet,nil) eq(#env.logs,1,"the read's own line only: "..table.concat(env.logs,' | '))
+    end,
+    a_copied_pack_reads_no_sidecar=function()
+        local U='~mods\\Tenues d\'\195\169t\195\169\\robe.dekcns.json'
+        local env=fake('5 6 '..U..'\tsbo-cns-pack-1.json\n',{[U]=false},{['sbo-cns-pack-1.json']=pack('e','Robe')})
+        eq(env.loader.scan().e.DisplayName,'Robe')
+        for path in pairs(env.reads) do ok(not path:find('closet.json',1,true),path) end
+    end,
+    -- Ruling 16 of the mix and match plan: a pack whose folder has no sidecar takes the closet's own
+    -- (closet/compat/<its file name less .dekcns.json>.closet.json); a sidecar in the pack folder wins.
+    a_pack_with_no_sidecar_takes_the_closets_own=function()
+        local COMPAT=DIR..'\\Scripts\\closet\\compat'
+        local mine='{"Format":1,"Entries":{"a.suit":{"Body":"horsen","Role":"parts"}}}'
+        local env=fake('1 1 '..A..'\n',{[A]=pack('a.suit','A')},{['Scripts\\closet\\compat\\a.closet.json']=mine},
+            {compat=COMPAT})
+        eq(env.loader.scan()['a.suit'].Closet.Body,'horsen','the closet folder read')
+        env=fake('1 1 '..A..'\n',{[A]=pack('a.suit','A'),['~mods\\A\\a.closet.json']=
+            '{"Format":1,"Entries":{"a.suit":{"Body":"peakform","Role":"parts"}}}'},
+            {['Scripts\\closet\\compat\\a.closet.json']=mine},{compat=COMPAT})
+        eq(env.loader.scan()['a.suit'].Closet.Body,'peakform','the pack folder wins')
+        eq(env.reads[COMPAT..'\\a.closet.json'],nil,'never read then')
+        local U='~mods\\Robe\\robe.dekcns.json'
+        env=fake('5 6 '..U..'\tsbo-cns-pack-1.json\n',{[U]=false},{['sbo-cns-pack-1.json']=pack('e','Robe'),
+            ['Scripts\\closet\\compat\\robe.closet.json']='{"Format":2}'},{compat=COMPAT})
+        eq(env.loader.scan().e.DisplayName,'Robe')
+        eq(env.reads[COMPAT..'\\robe.closet.json'],1,"a copied pack takes the closet's too")
+        eq(count(env.logs,'closet/compat/robe.closet.json: Format'),1,'its line names the closet folder: '
+            ..table.concat(env.logs,' | '))
+    end,
+    -- Game check 6 Dec 2026: commit 17f6c160a gave four Ayane pieces an OnlyOn in closet/compat, but the next session
+    -- took the pack from the index (its stamp unchanged), so the pieces came without it and listed on every base body.
+    -- A changed sidecar reads the pack again. The real compat sidecar and the pack's real id and path.
+    a_changed_compat_sidecar_reads_its_pack_again=function()
+        local COMPAT=DIR..'\\Scripts\\closet\\compat'
+        local NAME='InokentychCNS-EVE_Ninja_Gaiden_Ayane_Phantom_Butterfly-1801'
+        local P='~mods\\ABT-EVE - Ayane Phantom Butterfly CNS-2340-1-2-3-1763092819\\'..NAME..'.dekcns.json'
+        local ID='Inokentych_EVE_Ayane_Phantom_Butterfly'
+        local f=assert(io.open('mod/StellarBladeOnline/Scripts/closet/compat/'..NAME..'.closet.json','rb'))
+        local now=f:read('a') f:close()
+        local before=now:gsub('%s*"OnlyOn": %[%s*"'..ID..'"%s*%],','') -- The sidecar before 17f6c160a.
+        ok(before~=now,'the real sidecar carries OnlyOn')
+        local disk,copies={},{['Scripts\\closet\\compat\\'..NAME..'.closet.json']=before}
+        local function index()
+            return Index.new({file='I',version='v1',read=function(p) return disk[p] end,
+                write=function(p,t) disk[p]=t; return true end,log=function() end})
+        end
+        local files={[P]=pack(ID,'EVE - Ayane Phantom_Butterfly')}
+        local function size(path)
+            local text=path:sub(1,#DIR+1)==DIR..'\\' and copies[path:sub(#DIR+2)] or files[path:sub(#PAKS+2)]
+            return text and #text or nil
+        end
+        local function session()
+            return fake('15864 134065896302873437 '..P..'\n',files,copies,{index=index(),compat=COMPAT,size=size})
+                .loader.scan()[ID].Closet
+        end
+        local by={}
+        for _,piece in ipairs(session().Pieces) do by[piece.Name]=piece end
+        eq(by.Panties.OnlyOn,nil,'the old sidecar: no OnlyOn')
+        copies['Scripts\\closet\\compat\\'..NAME..'.closet.json']=now -- The release with 17f6c160a.
+        by={}
+        for _,piece in ipairs(session().Pieces) do by[piece.Name]=piece end
+        for _,name in ipairs({'Panties','Skirt','Belt and Ribbons','Knife Sheaths'}) do
+            same(by[name] and by[name].OnlyOn,{ID},name)
+        end
+        eq(by.Top.OnlyOn,nil,'Top fits any body')
+    end,
+    sidecar_lines_are_said_once=function()
+        local env=fake('1 1 '..A..'\n',{[A]=pack('a','A'),['~mods\\A\\a.closet.json']='{"Format":2}'})
+        env.loader.scan()
+        env.loader.scan(true)
+        eq(env.reads[PAKS..'\\~mods\\A\\a.closet.json'],2,'read again by the fresh scan')
+        eq(count(env.logs,'a.closet.json'),1,'said once: '..table.concat(env.logs,' | '))
     end,
 }
 run('packs_test',tests)

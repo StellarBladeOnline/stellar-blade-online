@@ -23,7 +23,8 @@
 --
 -- o: {master=fn -> the pause menu|nil, class=fn -> the class of SB's live WB_Equip_Inven, make_row=List.make_row,
 --     row_class=fn -> SB's row class (list.row_class), icon=fn(row) -> IconAssetPath|nil, controller=fn (default
---     core/unreal.lua's), title=fn(region) -> the page's name (TITLE; none: SB's texts are left as they are),
+--     core/unreal.lua's), title=fn(region, sub) -> the page's name (TITLE, RegionList.title; none: SB's texts
+--     are left as they are),
 --     message=fn(region, rows) -> Text_Message or nil (nil: blank, as before), room=fn -> bool (the closet pass so far
 --     leaves room for an icon read; none: always), log}
 --   EMPTY PAGE: a page with no row (the Favorites sort with no favourite, game check of 8ed5d184: SB's Exospine
@@ -58,8 +59,8 @@
 --     SB's refill writes them back (game log after 470769e0: 'Exospine', 'Default'): each tick writes ours again on
 --     each one whose text differs from ours; close gives back SB's text from the open.
 --
--- RegionList.new(o) -> {open(region, rows, menu, into, at, label), close(), shown() -> bool, selected() -> row|nil,
---     under(x, y) -> the row under the pointer at x, y now|nil, pick(row) -> true when that row became the selection,
+-- RegionList.new(o) -> {open(region, rows, menu, into, at, label, sub), close(), shown() -> bool,
+--     selected() -> row|nil, under(x, y) -> the row under the pointer at x, y now|nil, pick(row) -> true when that row became the selection,
 --     mark(slot, fit), fav_marks(), reicon(fit) -> rows changed, tick(), filling() -> bool, fill_step(), icon_step() -> bool,
 --     info() -> text (our list's visibility, canvas slot, focus), forget(), stop()}
 local U=require('core.unreal')
@@ -67,7 +68,19 @@ local Widget=require('closet.equip.widget')
 local List=require('closet.equip.list')
 local Detail=require('closet.equip.detail')
 local Debug=require('closet.debug')
+local Fits=require('closet.fits')
 local RegionList={}
+-- A page's name from the closet's words w (ui/text's closet): 'Head · Face & Makeup', 'Torso · Clothing'. No Mix
+-- and Match in front (task 9e: Schizo's screenshot of 5 Dec 2026 showed 'Mix and Match (Beta) · Base Body · Peak
+-- Form' running into SB's Equipped tag on the right); a name past TITLE_CHARS characters is cut, '...' its last three.
+-- The Weapons page's is closet.equip.weapons_title.
+-- shortcut: a character count, not the drawn width (a CJK character draws wider); measure SB's header at a game check.
+RegionList.TITLE_CHARS=30
+function RegionList.title(w,id,sub)
+    local t=id=='weapons' and w.equip and w.equip.weapons_title or sub and w.tabs[id]..' · '..(w.subs[sub] or sub) or w.tabs[id]
+    if (utf8.len(t) or 0)<=RegionList.TITLE_CHARS then return t end
+    return t:sub(1,utf8.offset(t,RegionList.TITLE_CHARS-2)-1)..'...'
+end
 
 -- In the pause menu's root canvas units (3840 by 2160): left of the studio EVE, where SB's list draws, from below the
 -- pause menu's tab strip to above the key hints: y 452 to 1900, the rows window of SB's pause menu pages
@@ -334,7 +347,9 @@ function RegionList.new(o)
             if t.name=='Text_Message' then
                 local msg=o.message and o.message(region,cur and cur.rows or {}) or nil
                 put(t,type(msg)=='string' and msg or ''); wrote[#wrote+1]=t.name
-            elseif named~=nil then put(t,named and o.title(region) or label or ''); wrote[#wrote+1]=t.name end
+            elseif named~=nil then
+                put(t,named and o.title(region,cur and cur.sub,cur and cur.mix) or label or ''); wrote[#wrote+1]=t.name
+            end
         end
         once("region list: SB's list texts: "..(#said>0 and table.concat(said,', ') or 'none')..'; written '..
             (#wrote>0 and table.concat(wrote,', ') or 'none'))
@@ -392,6 +407,9 @@ function RegionList.new(o)
     -- Our rows in our ListView once it exists, the row with id cur.at (else the first tile) selected and scrolled into
     -- view (UListView's BP_ScrollItemIntoView, an engine UFunction [V Ghidra string 0x1461e7050]), the keys' and pad's
     -- focus on it.
+    -- o.typing(): the Nano Suit search box types (closet/equip/search.lua): the keys are its own, never taken by the
+    -- list (game check of 783c1d250: the 'n' of 'ocean' went to the list as it filled).
+    local function typing() return o.typing~=nil and o.typing()==true end
     local function fill()
         local lv=child(cur.w,'ListView_Inven')
         if not lv then return end
@@ -423,7 +441,7 @@ function RegionList.new(o)
         if first then lv:BP_SetSelectedItem(first) end
         if picked then pcall(function() lv:BP_ScrollItemIntoView(picked) end) end
         local pc=controller()
-        if pc then lv:SetUserFocus(pc) end
+        if pc and not typing() then lv:SetUserFocus(pc) end
     end
     local function list_live() return alive() and cur.lv and live(cur.lv,cur.lfull) and cur.lv or nil end
     local function focused(lv)
@@ -458,7 +476,7 @@ function RegionList.new(o)
             fill()
             return
         end
-        if focused(lv) or cur.refocus>=REFOCUS then return end
+        if focused(lv) or cur.refocus>=REFOCUS or typing() then return end
         local pc=controller()
         if not pc then return end
         cur.refocus=cur.refocus+1
@@ -487,8 +505,10 @@ function RegionList.new(o)
     end
     -- region's page with rows: our list in the pause menu's root canvas at AT, filled now or at a later tick. menu: the
     -- pause menu to use (default o.master's). into: SB's ListView_Inven our ListView stands in for (INTO), or nil. at:
-    -- the id of the row to select (a page closed over this list goes back to the row that opened it), or nil.
-    function self.open(region,rows,menu,into,at,label)
+    -- the id of the row to select (a page closed over this list goes back to the row that opened it), or nil. sub: the
+    -- Mix and Match subcategory shown (the title names it: o.title(region, sub, mix)), or nil. mix: the Mix and Match
+    -- page's region (its title names the page too).
+    function self.open(region,rows,menu,into,at,label,sub,mix)
         local t_open=clock()
         self.close()
         local m=menu and U.valid(menu) or o.master and U.valid(o.master())
@@ -525,7 +545,7 @@ function RegionList.new(o)
             log('region list: WB_Equip_InvenList_C visible at open: ours '..mine..", SB's "..#theirs..
                 ' ('..table.concat(theirs,'; ')..')')
         end
-        cur={w=w,full=full(w),region=region,rows=rows or {},kept={},refocus=0,refills=0,slot=slot,m=m,at=at,
+        cur={w=w,full=full(w),region=region,sub=sub,mix=mix,rows=rows or {},kept={},refocus=0,refills=0,slot=slot,m=m,at=at,
             hold=AT_HOLD,moved=moved and {w=moved,full=full(moved)},dk={next=-math.huge,hot=-math.huge}}
         if moved and region~='custom' then
             local fine,e=pcall(titled,m,region,label)
@@ -533,7 +553,7 @@ function RegionList.new(o)
         end
         if #cur.rows==0 then
             local msg=o.message and o.message(region,cur.rows) or nil
-            cur.empty={text=o.title and o.title(region) or label or '',line=type(msg)=='string' and msg or ''}
+            cur.empty={text=o.title and o.title(region,sub,mix) or label or '',line=type(msg)=='string' and msg or ''}
         end
         -- false: the hover not read since the open (the first entries drawn under a pointer at rest are no mouse move).
         last_hover,last_sel,by_mouse=false,nil,false
@@ -812,6 +832,31 @@ function RegionList.new(o)
         end
         return false
     end
+    -- Game check of 2fb4381b6: the wheel over our list scrolled nothing (our ListView is HitTestInvisible: the wheel
+    -- never reaches it). n wheel notches (up positive, as the camera's) move the selection n rows up, past headers, the
+    -- preview, detail panel and bar following it as a click's pick. true when the selection moved.
+    function self.wheel(n)
+        local lv=cur and n and n~=0 and list_live()
+        if not lv then return false end
+        local it=U.valid(lv:BP_GetSelectedItem())
+        local i=it and tonumber(lv:GetIndexForItem(it)) or -1
+        local step=n>0 and -1 or 1
+        local j,left=i+1,math.abs(n)
+        local to=nil
+        while left>0 do
+            j=j+step
+            local k=cur.kept[j]
+            if not k then break end
+            if not k.row.header then to=k; left=left-1 end
+        end
+        local x=to and row_of(to)
+        if not x then return false end
+        lv:BP_SetSelectedItem(x)
+        pcall(function() lv:BP_ScrollItemIntoView(x) end)
+        cur.hold,cur.seen_ok=0,false
+        once('region list: the wheel over our list moves its selection a row a notch')
+        return true
+    end
     -- Measured in game (the page's hint line read the list 2 to 4 times a frame, f_line 12.2 KB a pass): the row
     -- selected() answered last since the last tick (each tick reads it again), else a read now.
     function self.seen()
@@ -861,7 +906,7 @@ function RegionList.new(o)
             xy(sl and get(function() return sl:GetSize() end)),tostring(sl and get(function() return sl:GetZOrder() end)),
             lv and focused(lv) and 'yes' or 'no')
     end
-    -- After a wear: slot's rows marked Equiped for fit (nil: its None row), on our live rows only.
+    -- After a wear: slot's rows marked Equiped for fit's row of that word (nil: its None row), on our live rows only.
     -- Measured in game (after Mai was worn on the Custom list SB's E marker stayed on the VIP Guard row): SB's entry
     -- draws Equiped when it is made, so a mark that changed a row makes the drawn entries again. One line a Lua load.
     function self.mark(slot,fit)
@@ -870,9 +915,13 @@ function RegionList.new(o)
         local moved=false
         for _,k in ipairs(cur.kept) do
             local r=k.row
-            if r.slot==slot and not r.header then
+            -- A row's slot is a word (Cape.static: a keyed piece's): every row of its slot is marked, the word's own
+            -- row worn (an old look's plain Cape: the first piece in it, as closet/equip/page_model.lua's worn rule).
+            if r.slot and Fits.base(r.slot)==Fits.base(slot) and not r.header then
                 local was=r.worn==true
-                r.worn=(fit==nil and r.none==true or fit~=nil and r.fit==fit) or nil
+                local piece=fit~=nil and Fits.piece(fit,slot)
+                r.worn=(fit==nil and r.none==true or fit~=nil and r.fit==fit and (r.slot==slot
+                    or piece and piece==Fits.piece(fit,r.slot))) or nil
                 local x=row_of(k)
                 if x then x.Equiped=r.worn==true end
                 moved=moved or was~=(r.worn==true)

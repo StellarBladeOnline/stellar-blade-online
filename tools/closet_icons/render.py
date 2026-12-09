@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """Renders Stellar Closet's glyphs: each SVG of tools/closet_icons/svg/ (or the names given) to
-mod/StellarBladeOnline/Scripts/closet/ui/icons/<name>.png and the kit's glyphs of tools/closet_icons/kit/ to
+assets/sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/closet/ui/icons/<name>.png and the kit's glyphs of tools/closet_icons/kit/ to
 mod/StellarBladeOnline/Scripts/ui/kit/icons/, transparent 8-bit RGBA, with a headless Chromium browser: Microsoft
 Edge, else Google Chrome, else msedge, chrome, chromium or google-chrome on PATH. A small glyph (SMALL: the origin
 badges, the camera modes, the light presets) is 64 px, a tile glyph 256 px. The root <svg> of the page it loads gets a
@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 SVG = HERE / 'svg'
 KIT_SVG = HERE / 'kit'
-OUT = ROOT / 'mod/StellarBladeOnline/Scripts/closet/ui/icons'
+OUT = ROOT / 'assets/sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/closet/ui/icons'
 KIT_OUT = ROOT / 'mod/StellarBladeOnline/Scripts/ui/kit/icons'
 SMALL = {'original', 'custom', 'camera_region', 'camera_free', 'light_game', 'light_studio', 'light_warm', 'light_cool',
          'light_rim'}

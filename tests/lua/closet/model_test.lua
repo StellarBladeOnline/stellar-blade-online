@@ -60,6 +60,35 @@ local function with_heads(fn)
     ok(good, why)
 end
 
+-- Peak Form's two bodies and Battle Queen's parts: pack suits with their sidecar (closet/cns_import.lua's item.Closet).
+local PF_SKIN = {[0] = {'HeadNeck', 'TorsoUpper', 'TorsoLower', 'Pelvis', 'ArmUpper', 'Forearm', 'Hand', 'Thigh',
+    'Calf', 'Foot'}}
+local function sidecar_item(id, closet)
+    return {UniqueFitID = id, DisplayName = id, Slot = 'FullOutfit', File = '~mods\\P\\p.dekcns.json',
+        Variants = {{Mesh = '/Game/PF/' .. id, HiddenMats = {}, Materials = {}, Parameters = {}}}, PieceHints = {},
+        UserConfigs = {MaterialToggles = {}}, Closet = closet}
+end
+local function with_peakform(fn)
+    local hoops = {Slot = 'NippleL', Key = 'hoops', Name = 'Hoops', Materials = {18}, Occupies = {'NippleR'}}
+    Fits.use({
+        pf = sidecar_item('pf', {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Pieces = {hoops,
+            {Slot = 'DecalChest', Name = 'Chest decal', Materials = {10}, Off = true}}}),
+        suit = sidecar_item('suit', {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Pieces = {
+            {Slot = 'NippleL', Key = 'hoops', Name = 'Hoops', Materials = {21}, Occupies = {'NippleR'}}}}),
+        bq = sidecar_item('bq', {Body = 'peakform', Role = 'parts', Hide = {6, 8}, Pieces = {
+            {Slot = 'Chest', Name = 'Top', Materials = {37, 32}},
+            {Slot = 'Cape', Key = 'cloth', Name = 'Cape (cloth)', Materials = {9, 10}},
+            {Slot = 'Cape', Key = 'static', Name = 'Cape (static)', Materials = {0, 1}, Off = true}}})})
+    local good, why = pcall(fn)
+    Fits.use(nil)
+    ok(good, why)
+end
+local function fits_of(tiles)
+    local out = {}
+    for _, t in ipairs(tiles) do out[#out + 1] = t.none and 'none' or t.fit .. ' ' .. t.slot end
+    return out
+end
+
 local tests = {
     -- The options page: the outfit's name, Variant (two or more), then a row per section, each followed by its pieces.
     -- A piece's section: its hand map piece's slot, else its piece hint's, else a word of its name, else Other.
@@ -123,13 +152,21 @@ local tests = {
                 {colour = 2, name = 'Lining colour', depth = 2, of = 'Long boots'}, table.unpack(tail)},
                 'open: its slot, then its follower\'s; Boot colour is Custom; each row its depth, a control its piece')
             -- Map rank 7: worn as pieces (body slots named), Dress.plan puts no toggle on the fit. No toggle rows:
-            -- every colour, finish and number is a row of Other, the shape keys stay.
+            -- the colours, finishes and numbers of the worn pieces' materials are rows of Other, the shape keys stay.
+            -- Game check of b4548f6d6: Glow (material 50, no piece's) is not the boots' control.
             local loose = {{header = 'Ocean Maid'}, {section = 'Other', toggles = {}},
                 {colour = 1, name = 'Boot colour', desc = 'Leather', depth = 1}, {number = 1, name = 'Shine', depth = 1},
                 {finish = 1, name = 'Finish', depth = 1}, {colour = 2, name = 'Lining colour', depth = 1},
-                {colour = 4, name = 'Glow', depth = 1}, table.unpack(tail, 3)}
-            same(new().options(CH27, nil, nil, {'Shoes'}), loose, 'worn as pieces: no toggle rows')
+                table.unpack(tail, 3)}
+            same(new().options(CH27, nil, nil, {'Shoes'}), loose, 'worn as pieces: only their controls')
             same(new().options(CH27, 35, nil, {'Shoes', 'Gloves'}), loose, 'an open toggle opens nothing')
+            local every = {{header = 'Ocean Maid'}, {section = 'Other', toggles = {}},
+                {colour = 1, name = 'Boot colour', desc = 'Leather', depth = 1}, {number = 1, name = 'Shine', depth = 1},
+                {finish = 1, name = 'Finish', depth = 1}, {colour = 2, name = 'Lining colour', depth = 1},
+                {colour = 4, name = 'Glow', depth = 1}, table.unpack(tail, 3)}
+            same(new().options(CH27, nil, nil, {'Gloves'}), {{header = 'Ocean Maid'}, table.unpack(tail, 3)},
+                "the cuffs (17, 24, 25): none of these controls, the shape keys stay")
+            same(new().options(CH27, nil, nil, {'Hood'}), every, 'no worn piece with materials: every control')
             same(new().options(CH27, nil, nil, nil), {{header = 'Ocean Maid'}, {section = 'Shoes', toggles = {35}},
                 boots, table.unpack(tail)}, 'worn whole: the toggles stay')
             item.UserConfigs.VectorControls, item.UserConfigs.ScalarControls = nil, nil
@@ -293,12 +330,366 @@ local tests = {
         local t = m.tiles('BaseBody')
         eq(#t, 3, 'None, then each fit with Skin')
         same(t[1], {none = true}, 'None: the body rule picks the body')
-        same(t[2], {fit = CH27, name = 'Ocean Maid', outfit = 'Ocean Maid', pack = 'AiK', locked = false}, 'Ocean Maid')
+        -- slot: the tile's word (closet/fits.lua's Fits.word_of), which a pick wears.
+        same(t[2], {fit = CH27, slot = 'BaseBody', name = 'Ocean Maid', outfit = 'Ocean Maid', pack = 'AiK',
+            locked = false}, 'Ocean Maid')
         eq(t[3].fit, CH46) eq(t[3].name, 'Kunoichi Shadow') eq(t[3].locked, true, 'not installed: locked')
         eq(m.piece(CH46, 'BaseBody').Name, 'Kunoichi Shadow', 'the body pseudo piece')
         eq(m.piece(CH46, 'Gloves').Name, 'Long gloves', 'a real piece')
     end,
 
+    -- One tile per piece: a slot with two keyed pieces (the capes) lists both, each with its word.
+    tiles_list_each_keyed_piece = function()
+        with_peakform(function()
+            local m = new()
+            same(fits_of(m.tiles('Cape')), {'none', 'bq Cape.cloth', 'bq Cape.static'})
+            local t = m.tiles('Cape')
+            eq(t[2].name, 'Cape (cloth)') eq(t[3].off, true, 'the static cape is off by default')
+            same(fits_of(m.tiles('NippleL')), {'none', 'pf NippleL.hoops'}, 'no base body: once per word')
+            same(fits_of(m.tiles('Chest')), {'none', CH27 .. ' Chest', CH46 .. ' Chest', 'bq Chest'}, 'one word')
+            local worn = {{fit = 'bq', slots = {'Cape.static'}}}
+            local fit, word = m.worn(worn, 'Cape')
+            eq(fit, 'bq') eq(word, 'Cape.static', 'the worn word')
+            same(m.choose(worn, 'Cape.cloth', 'bq'), {{fit = 'bq', slots = {'Cape.cloth'}}},
+                'one cape takes the other off')
+        end)
+    end,
+    -- The base body's family (none picked: eve, EVE's own): a piece of another family is listed as unavailable, with
+    -- the family it needs. A base body tile never is.
+    tiles_of_another_family_are_unavailable = function()
+        with_peakform(function()
+            local m = new()
+            local function need(choices)
+                local out = {}
+                for _, t in ipairs(m.tiles('Chest', choices)) do
+                    if t.fit then out[#out + 1] = t.fit .. ' ' .. tostring(t.unavailable) end
+                end
+                return out
+            end
+            same(need({{fit = 'pf', slots = {'BaseBody'}}}), {CH27 .. ' eve', CH46 .. ' eve', 'bq nil'})
+            same(need({}), {CH27 .. ' nil', CH46 .. ' nil', 'bq peakform'}, 'no base body: eve')
+            for _, t in ipairs(m.tiles('BaseBody', {{fit = 'pf', slots = {'BaseBody'}}})) do
+                eq(t.unavailable, nil, tostring(t.fit))
+            end
+            eq(m.tiles('Chest')[4].unavailable, nil, 'no choices given: none marked')
+        end)
+    end,
+    -- Ruling 18 of the mix and match plan: a piece with OnlyOn is unavailable on another base body, named by the
+    -- outfit of the first base body it lists ("Needs body: <base name>"). Ruling 17: the tiles list the pieces of the
+    -- pinned variant, the one worn as parts.
+    a_piece_only_on_another_base_body_is_unavailable = function()
+        local items = {
+            pf = sidecar_item('pf', {Body = 'peakform', Role = 'body', Skin = PF_SKIN}),
+            suit = sidecar_item('suit', {Body = 'peakform', Role = 'body', Skin = PF_SKIN}),
+            bq = sidecar_item('bq', {Body = 'peakform', Role = 'parts', Variant = 2,
+                Pieces = {{Slot = 'Chest', Name = 'Top', Materials = {37}}},
+                Variants = {[2] = {Pieces = {{Slot = 'Chest', Name = 'Top B', Materials = {37}, OnlyOn = {'pf'}}}}}})}
+        items.pf.DisplayName = 'Peak Form'
+        items.bq.Variants[2] = {Mesh = '/Game/PF/bq2', HiddenMats = {}}
+        Fits.use(items)
+        local good, why = pcall(function()
+            local m = new()
+            local function top(choices)
+                for _, t in ipairs(m.tiles('Chest', choices)) do if t.fit == 'bq' then return t end end
+            end
+            eq(top({{fit = 'pf', slots = {'BaseBody'}}}).name, 'Top B', "the pinned variant's piece")
+            eq(top({{fit = 'pf', slots = {'BaseBody'}}}).unavailable, nil, 'on its base body')
+            eq(top({{fit = 'suit', slots = {'BaseBody'}}}).unavailable, 'Peak Form', "another: its base body's name")
+            eq(m.piece('bq', 'Chest').Name, 'Top B', 'a pick wears the pinned piece')
+            same(m.choose({{fit = 'pf', slots = {'BaseBody'}}}, 'Chest', 'bq'),
+                {{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Chest'}}})
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
+    -- Game check of c62583f72 (1041 packs, the Mix and Match page froze 91 s): count gives what counting the tiles of
+    -- the slots gives, for each look (Role bodies with and without Hide, OnlyOn, two families, no base body).
+    count_agrees_with_the_tiles = function()
+        local items = {
+            pf = sidecar_item('pf', {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Pieces = {
+                {Slot = 'NippleL', Key = 'hoops', Name = 'Hoops', Materials = {18}}}}),
+            suit = sidecar_item('suit', {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Pieces = {
+                {Slot = 'NippleL', Key = 'hoops', Name = 'Hoops', Materials = {21}}}}),
+            bq = sidecar_item('bq', {Body = 'peakform', Role = 'parts', Pieces = {
+                {Slot = 'Chest', Name = 'Top', Materials = {37}, OnlyOn = {'pf'}},
+                {Slot = 'Cape', Name = 'Cape', Materials = {9}}}}),
+            hb = sidecar_item('hb', {Body = 'horsen', Role = 'body', Skin = PF_SKIN}),
+            ayane = sidecar_item('ayane', {Body = 'horsen', Role = 'body', Skin = {[43] = {'TorsoUpper'}}, Hide = {43},
+                Pieces = {{Slot = 'Chest', Name = 'Top', Materials = {3}}, {Slot = 'Cape', Name = 'Skirt',
+                    Materials = {4}, OnlyOn = {'ayane'}}}})}
+        Fits.use(items)
+        local good, why = pcall(function()
+            local m = new()
+            local slots = {}
+            for _, s in ipairs(Slots.LIST) do if s[1] ~= 'BaseBody' then slots[#slots + 1] = s[1] end end
+            for _, look in ipairs({{}, {{fit = 'pf', slots = {'BaseBody'}}}, {{fit = 'suit', slots = {'BaseBody'}}},
+                    {{fit = 'hb', slots = {'BaseBody'}}}, {{fit = 'ayane', slots = {'BaseBody'}}}, {{fit = 'bq'}}}) do
+                local n, others, seen, base = 0, 0, {}, Fits.base_body(look)
+                for _, slot in ipairs(slots) do
+                    for _, t in ipairs(m.tiles(slot, look)) do
+                        if not t.none and not t.unavailable then
+                            n = n + 1
+                            if t.fit ~= base and not seen[t.fit] then seen[t.fit] = true; others = others + 1 end
+                        end
+                    end
+                end
+                local cn, co = m.count(slots, look)
+                local name = look[1] and look[1].fit or 'no look'
+                eq(cn, n, name .. ': tiles') eq(co, others, name .. ': other outfits')
+            end
+            local _, over_hb = m.count(slots, {{fit = 'hb', slots = {'BaseBody'}}})
+            eq(over_hb, 1, "Horsen nude: Ayane's top (her skirt is hers alone)")
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
+    -- The region grid's any-fit (Schizo 7 Dec 2026): sub keeps only that subcategory's pieces, a piece's own Sub
+    -- when it is in the set subs, else its slot's (Slots.sub).
+    any_filters_by_sub = function()
+        Fits.use({
+            pf = sidecar_item('pf', {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Pieces = {
+                {Slot = 'NippleL', Key = 'hoops', Name = 'Hoops', Materials = {18}}}}),
+            bq = sidecar_item('bq', {Body = 'peakform', Role = 'parts', Pieces = {
+                {Slot = 'Chest', Name = 'Top', Materials = {37}, Sub = 'swim'}}})})
+        local good, why = pcall(function()
+            local m, look = new(), {{fit = 'pf', slots = {'BaseBody'}}}
+            eq(m.any({'Chest', 'Cape', 'NippleL'}, look), true, 'no sub: any piece')
+            eq(m.any({'Chest', 'Cape'}, look, 'piercings'), false, 'no piercing in Chest or Cape')
+            eq(m.any({'Chest', 'NippleL'}, look, 'piercings'), true, "the body's own hoops")
+            eq(m.any({'Chest'}, look, 'clothing'), true, "Sub not in subs: the slot's clothing")
+            eq(m.any({'Chest'}, look, 'clothing', {swim = true}), false, 'its own Sub set: not clothing')
+            eq(m.any({'Chest'}, look, 'swim', {swim = true}), true, 'its own Sub')
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
+    -- The tiles are kept until the catalogue changes: a fit changed in place (a variant pick) counts in Fits.REV.
+    tiles_follow_a_change_counted_by_rev = function()
+        with_peakform(function()
+            local m = new()
+            same(fits_of(m.tiles('Chest')), {'none', CH27 .. ' Chest', CH46 .. ' Chest', 'bq Chest'})
+            Fits.PACKS.top = Fits.pack(sidecar_item('top', {Role = 'parts',
+                Pieces = {{Slot = 'Chest', Name = 'Tee', Materials = {1}}}}), 1)
+            Fits.REV = Fits.REV + 1
+            same(fits_of(m.tiles('Chest')), {'none', CH27 .. ' Chest', CH46 .. ' Chest', 'bq Chest', 'top Chest'})
+        end)
+    end,
+    -- Ruling 18: Ayane is a Role body (it can be the base body) whose pieces are also parts over Horsen. A Role body
+    -- with Hide (its own skin, hidden when worn as parts) lists its pieces over another base body of its family; one
+    -- without (Peak Form: its pieces are sections of its body) only as the base body (Ruling 7).
+    a_role_body_with_hide_lists_its_pieces_over_another_base = function()
+        Fits.use({hb = sidecar_item('hb', {Body = 'horsen', Role = 'body', Skin = PF_SKIN}),
+            ayane = sidecar_item('ayane', {Body = 'horsen', Role = 'body', Skin = {[43] = {'TorsoUpper'}}, Hide = {43},
+                Pieces = {{Slot = 'Chest', Name = 'Top', Materials = {3}}}})})
+        local good, why = pcall(function()
+            local m = new()
+            same(fits_of(m.tiles('Chest', {{fit = 'hb', slots = {'BaseBody'}}})), {'none', CH27 .. ' Chest',
+                CH46 .. ' Chest', 'ayane Chest'}, 'Ayane Top over Horsen')
+            local look = m.choose({{fit = 'hb', slots = {'BaseBody'}}}, 'Chest', 'ayane')
+            same(look, {{fit = 'hb', slots = {'BaseBody'}}, {fit = 'ayane', slots = {'Chest'}}})
+            local plan = assert(Dress.plan(look))
+            eq(plan.body.fit, 'hb') same(plan.added[1].show, {[3] = true}, 'its skin stays hidden')
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
+    -- Schizo 5 Dec 2026: the Head page works on any base body. A suit's piece in a head slot (Battle Queen's Crown)
+    -- is never unavailable for its body family.
+    head_pieces_fit_any_base_body = function()
+        Fits.use({bq = sidecar_item('bq', {Body = 'peakform', Role = 'parts', Pieces = {
+            {Slot = 'Chest', Name = 'Top', Materials = {37}}, {Slot = 'Headwear', Name = 'Crown', Materials = {40}}}})})
+        local good, why = pcall(function()
+            local m = new()
+            local eve = {{fit = CH27, slots = {'BaseBody'}}}
+            local crown
+            for _, t in ipairs(m.tiles('Headwear', eve)) do if t.fit == 'bq' then crown = t end end
+            ok(crown, 'the Crown is listed') eq(crown.unavailable, nil, 'on an eve body')
+            eq(m.tiles('Chest', eve)[#m.tiles('Chest', eve)].unavailable, 'peakform', 'its Top still needs its body')
+        end)
+        Fits.use(nil)
+        ok(good, why)
+        -- A part picked over Peak Form worn whole (Ruling 14) drops the eve parts, not an eve Crown.
+        Fits.use({pf = sidecar_item('pf', {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Pieces = {}}),
+            bq = sidecar_item('bq', {Body = 'peakform', Role = 'parts', Pieces = {{Slot = 'Chest', Name = 'Top',
+                Materials = {37}}}}),
+            crown = sidecar_item('crown', {Role = 'parts', Pieces = {{Slot = 'Headwear', Name = 'Crown',
+                Materials = {4}}}}),
+            gl = sidecar_item('gl', {Role = 'parts', Pieces = {{Slot = 'Gloves', Name = 'Gloves', Materials = {5}}}})})
+        good, why = pcall(function()
+            local out = new().choose({{fit = 'pf'}, {fit = 'crown', slots = {'Headwear'}},
+                {fit = 'gl', slots = {'Gloves'}}}, 'Chest', 'bq')
+            local fits = {}
+            for _, c in ipairs(out) do fits[#fits + 1] = c.fit .. ' ' .. table.concat(c.slots or {'whole'}, ',') end
+            same(fits, {'pf BaseBody', 'crown Headwear', 'bq Chest'})
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
+    -- Ruling 7: a Role body fit's pieces are listed only when it is the base body (picked, or worn whole: Ruling 6);
+    -- with none, once per word, unavailable.
+    body_pieces_are_the_base_bodys_only = function()
+        with_peakform(function()
+            local m = new()
+            local function tiles(choices)
+                local out = {}
+                for _, t in ipairs(m.tiles('NippleL', choices)) do
+                    if t.fit then out[#out + 1] = t.fit .. ' ' .. t.slot .. ' ' .. tostring(t.unavailable) end
+                end
+                return out
+            end
+            same(tiles({{fit = 'suit', slots = {'BaseBody'}}}), {'suit NippleL.hoops nil'})
+            same(tiles({{fit = 'pf', slots = {'BaseBody'}}}), {'pf NippleL.hoops nil'})
+            same(tiles({{fit = 'pf'}}), {'pf NippleL.hoops nil'}, 'Peak Form worn whole is the base body')
+            same(tiles({}), {'pf NippleL.hoops peakform'}, 'no base body: once, unavailable')
+            same(tiles({{fit = CH27, slots = {'BaseBody'}}}), {'pf NippleL.hoops peakform'}, 'an eve body')
+        end)
+    end,
+    -- Peak Form worn whole is the base body (Ruling 6): its family's parts are offered, eve's are not.
+    a_role_body_worn_whole_sets_the_family = function()
+        with_peakform(function()
+            local m = new()
+            local out = {}
+            for _, t in ipairs(m.tiles('Chest', {{fit = 'pf'}})) do
+                if t.fit then out[#out + 1] = t.fit .. ' ' .. tostring(t.unavailable) end
+            end
+            same(out, {CH27 .. ' eve', CH46 .. ' eve', 'bq nil'})
+            eq(Fits.family({{fit = 'pf'}}), 'peakform') eq(Fits.family({{fit = 'bq'}}), 'eve', 'parts are no body')
+            eq(Fits.family({{fit = 'pf'}, {fit = 'suit', slots = {'BaseBody'}}}), 'peakform')
+            eq(Fits.base_body({{fit = 'pf'}, {fit = 'suit', slots = {'BaseBody'}}}), 'suit', 'a picked body first')
+        end)
+    end,
+    -- Revised Ruling 6: Peak Form worn whole wears BaseBody, so a part picked over it keeps it as the picked base body
+    -- and the look plans.
+    a_part_over_a_whole_role_body_keeps_it_as_the_base_body = function()
+        with_peakform(function()
+            local m = new()
+            eq(m.worn({{fit = 'pf'}}, 'BaseBody'), 'pf')
+            local look = m.choose({{fit = 'pf'}}, 'Chest', 'bq')
+            same(look, {{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Chest'}}})
+            local plan = assert(Dress.plan(look))
+            eq(plan.body.fit, 'pf') eq(plan.added[1].fit, 'bq', 'the Top worn on Peak Form') eq(plan.unmatched, nil)
+            look = m.choose({{fit = 'pf'}}, 'NippleL.hoops', 'pf')
+            same(look, {{fit = 'pf', slots = {'BaseBody', 'NippleL.hoops'}}})
+            eq(assert(Dress.plan(look)).body.fit, 'pf')
+        end)
+    end,
+    -- Only the base body's whole choice becomes the picked BaseBody: another whole Role body comes off whole, as on dev.
+    only_the_base_bodys_whole_choice_wears_base_body = function()
+        with_peakform(function()
+            local m = new()
+            local both = {{fit = 'pf'}, {fit = 'suit'}}
+            eq(m.worn(both, 'BaseBody'), 'pf', 'the base body only')
+            local look = m.choose(both, 'Chest', 'bq')
+            same(look, {{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Chest'}}})
+            eq(assert(Dress.plan(look)).body.fit, 'pf')
+            look = m.choose(both, 'Gloves', nil)
+            same(look, {{fit = 'pf', slots = {'BaseBody'}}}, 'None in Gloves')
+            eq(assert(Dress.plan(look)).body.fit, 'pf')
+            look = m.choose({{fit = CH27}, {fit = 'pf'}}, 'Gloves', CH46)
+            eq(m.worn(look, 'BaseBody'), nil, 'no picked body')
+            local plan = assert(Dress.plan(look))
+            ok(plan.body.fit ~= 'pf', 'the body is not switched to Peak Form') eq(plan.unmatched, nil)
+        end)
+    end,
+    -- Ruling 14: the base body's whole choice turned into the picked BaseBody drops the parts of another family.
+    promoting_the_base_body_drops_parts_of_another_family = function()
+        with_peakform(function()
+            local look = new().choose({{fit = 'pf'}, {fit = CH46, slots = {'Gloves'}}}, 'Chest', 'bq')
+            same(look, {{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Chest'}}})
+            eq(assert(Dress.plan(look)).unmatched, nil)
+        end)
+    end,
+    -- A forced plan body of Role body that no choice names is the base body.
+    a_forced_role_body_is_the_base_body = function()
+        with_peakform(function()
+            local look = {{fit = 'bq', slots = {'Chest'}}}
+            eq(Fits.base_body(look, nil, 'pf'), 'pf')
+            eq(Fits.base_body(look, nil, CH27), nil, 'not a Role body')
+            eq(Fits.base_body({{fit = 'pf', slots = {'NippleL.hoops'}}}, nil, 'pf'), nil, 'worn as parts')
+        end)
+    end,
+    -- A sidecar pack worn whole has no pieces (as before its sidecar): it wears no slot and comes off whole.
+    a_role_fit_worn_whole_has_no_pieces = function()
+        with_peakform(function()
+            local m = new()
+            eq(m.worn({{fit = 'bq'}}, 'Chest'), nil, 'no Chest worn')
+            eq(m.worn({{fit = 'pf'}}, 'NippleL'), nil)
+            same(m.choose({{fit = 'bq'}}, 'Chest', CH27), {{fit = CH27, slots = {'Chest'}}}, 'off whole')
+        end)
+    end,
+    -- Task 9e: a fit whose sidecar was dropped (Fits.drop) has no piece: a pick of it (a row read before the drop) is
+    -- nothing to wear, never an error. It is no base body tile either.
+    a_dropped_sidecar_is_nothing_to_wear = function()
+        with_peakform(function()
+            local m = new()
+            Fits.drop('suit')
+            local worn = {{fit = 'pf', slots = {'BaseBody'}}}
+            same(m.choose(worn, 'BaseBody', 'suit'), worn, 'the look kept')
+            same(m.choose(worn, 'NippleL.hoops', 'suit'), worn, 'a part too')
+            same(fits_of(m.tiles('BaseBody')), {'none', CH27 .. ' BaseBody', CH46 .. ' BaseBody', 'pf BaseBody'})
+        end)
+        Fits.DROPPED = {}
+    end,
+    -- The Peak Form Head's piercings are listed under their slot always (Ruling 4), each by its word.
+    head_piercings_are_listed = function()
+        local item = sidecar_item('fbface', {Body = 'peakform', Role = 'head', Pieces = {
+            {Slot = 'BrowPiercing', Name = 'Brow', Materials = {1}},
+            {Slot = 'NosePiercing', Key = 'stud', Name = 'Stud', Materials = {2}},
+            {Slot = 'NosePiercing', Key = 'ring', Name = 'Ring', Materials = {3}}}})
+        item.Slot = 'Face'
+        Fits.use({fbface = item})
+        local good, why = pcall(function()
+            local m = new()
+            same(fits_of(m.tiles('BrowPiercing')), {'none', 'fbface BrowPiercing'})
+            same(fits_of(m.tiles('NosePiercing', {})), {'none', 'fbface NosePiercing.stud', 'fbface NosePiercing.ring'})
+            eq(m.tiles('NosePiercing')[3].name, 'Ring')
+            same(fits_of(m.tiles('Face')), {'none', 'fbface Face'}, 'the face once')
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
+    -- Peak Form to Peak Form: Skin Suit: its worn pieces move to the suit's piece of the same Slot and Key.
+    choosing_the_suit_body_carries_pieces = function()
+        with_peakform(function()
+            local m = new()
+            local out = m.choose({{fit = 'pf', slots = {'BaseBody', 'NippleL.hoops'}}}, 'BaseBody', 'suit')
+            eq(Dress.words(out), 'suit:BaseBody,NippleL.hoops')
+            out = m.choose({{fit = 'pf', slots = {'BaseBody', 'NippleL.hoops'}}}, 'BaseBody', CH27)
+            eq(Dress.words(out), 'pf:NippleL.hoops ' .. CH27 .. ':BaseBody', 'another family: nothing carried')
+        end)
+    end,
+    -- The Peak Form Head's piercings go with their face (mix and match spec): another face (or None) takes them off, a
+    -- piercing takes another face off and keeps its own.
+    another_face_takes_off_head_piercings = function()
+        local function face(id, closet)
+            local item = sidecar_item(id, closet)
+            item.Slot = 'Face'
+            return item
+        end
+        Fits.use({fbface = face('fbface', {Body = 'peakform', Role = 'head', Pieces = {
+            {Slot = 'BrowPiercing', Name = 'Brow', Materials = {1}},
+            {Slot = 'NosePiercing', Name = 'Nose', Materials = {2}}}}), other = face('other')})
+        local good, why = pcall(function()
+            local m = new()
+            local worn = {{fit = 'fbface', slots = {'Face', 'BrowPiercing'}}}
+            eq(Dress.words(m.choose(worn, 'Face', 'other')), 'other:Face', 'another face takes its piercings off')
+            same(m.choose({{fit = 'fbface', slots = {'BrowPiercing'}}}, 'Face', nil), {}, 'Face None too')
+            eq(Dress.words(m.choose({{fit = 'other', slots = {'Face'}}}, 'NosePiercing', 'fbface')),
+                'fbface:NosePiercing', 'a piercing takes another face off')
+            eq(Dress.words(m.choose(worn, 'NosePiercing', 'fbface')), 'fbface:Face,BrowPiercing,NosePiercing',
+                'its own face stays')
+            eq(Dress.words(m.choose(worn, 'BrowPiercing', nil)), 'fbface:Face', 'a piercing off keeps its face')
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
+    sorted_fits_include_pack_fits = function()
+        with_peakform(function()
+            local m = new()
+            same(fits_of(m.tiles('BaseBody')), {'none', CH27 .. ' BaseBody', CH46 .. ' BaseBody', 'pf BaseBody',
+                'suit BaseBody'})
+        end)
+    end,
     choose_sets_and_clears_basebody = function()
         local m = new()
         local start = {{fit = CH46, slots = {'Gloves'}}}

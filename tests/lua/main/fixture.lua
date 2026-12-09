@@ -160,6 +160,8 @@ fake_link={
     -- sbo-creator.txt holds a pick (eve): the character creator never opens by itself in these tests.
     store=function(name)
         if name=='sbo-creator.txt' then return {load=function() return 'eve' end,save=function() return true end} end
+        -- SB's own hair's kept cut (closet/head/wear.lua's own_store) and the weapon pick (closet/weapon.lua): none.
+        if name=='sbo-closet-own-hair.txt' or name=='sbo-closet-weapon.txt' then return {load=function() end,save=function() end,clear=function() end} end
         return 'store '..name
     end,
     remote=function(k) if (k or 0)==0 then return 3,1,'loopback' end end, -- No table in ghost slots 1 to 6.
@@ -1364,7 +1366,7 @@ function load_main(with_native,no_folder,source)
         if name=='sbo_pad' then
             if pd.missing then return nil,'not exported' end
             return function(...)
-                assert(select('#',...)==15,'Fifteen arguments: the most the native part hands back')
+                assert(select('#',...)==17,'Seventeen arguments: the most the native part hands back')
                 pd.calls=pd.calls+1
                 return table.unpack({...},1,table.remove(pd.q,1) or 0)
             end

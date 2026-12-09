@@ -189,6 +189,7 @@ end
 -- Keeps the cursor's line in view with one line around it (a header above the first row shows), the window filled down
 -- to the category's last line.
 local function scroll(cur,list)
+    if not cur.row then cur.top=0; return end -- A category with no row (the closet's Shape page of a bare body).
     local function last(top) return top+#Page.place(list,top,cur.at) end
     local top=cur.top
     while top>0 and last(top-1)>=#list do top=top-1 end
@@ -213,6 +214,10 @@ function Page.move(cur,cats,word)
         return nil
     end
     if not list[cur.row] or list[cur.row].head then cur.row=first(list) end -- The rows changed meanwhile.
+    if not cur.row then -- No row to walk.
+        if word=='back' then cur.list=true end
+        return nil
+    end
     if word=='up' or word=='down' then
         repeat cur.row=(cur.row-1+(word=='up' and -1 or 1))%#list+1 until not list[cur.row].head
         scroll(cur,list)
@@ -472,6 +477,7 @@ function Page.new(o)
     -- The slider row a left press began on ({row, id}; false: a press on anything else; nil: up); the direction held
     -- ({word, since, done}) and whether none was held since the show (hold).
     local dragging,holding,released=nil,nil,false
+    local pressed=nil -- The slider row a click pressed (self.click), for the drag of that press.
     -- The kit's sounds by name. 'wheel_move' is ui_move, the wave SB's Settings list item holds in its Movesound
     -- animation: a list item reached by the mouse or the keys. 'tab' is the FocusChangedSound of SB's Settings list
     -- and rows: a row reached, and a click that shows another category.
@@ -1037,6 +1043,7 @@ function Page.new(o)
             local was,sub=where(),cur.sub
             local row=lines(cats[cur.cat])[cur.row].row
             local n=Page.jump(row,x,AT) -- A slider with a step: the click's place is its value.
+            if n then pressed={row=row,id=cats[cur.cat].id} end
             local a,b
             if n then
                 if n~=0 then a,b=press(n>0 and 'right' or 'left',now,math.abs(n)) end
@@ -1052,10 +1059,13 @@ function Page.new(o)
     -- Each frame while shown, the left mouse button held (down): the slider row a press began on (Page.jump) follows
     -- the mouse's x, its nearest end off the value part. Up, or a press on anything else: nothing.
     function self.drag(down,now)
-        if off or not shown or cur.capturing or not down then dragging=nil; return end
+        if off or not shown or cur.capturing or not down then dragging,pressed=nil,nil; return end
         local ok,why=pcall(function()
             local x,y=o.pointer()
             if not x then return end
+            -- Game check of 2fb4381b6: a click on the last row in view scrolled the list a row before the drag's
+            -- first read, so the drag took the row below (Green pressed, Blue dragged). The pressed row first.
+            if dragging==nil and pressed then dragging=pressed; return end
             if dragging==nil then
                 local kind,i=Page.under(cats,cur,x,y,AT)
                 local line=kind=='row' and cats[cur.cat] and lines(cats[cur.cat])[cur.top+i]

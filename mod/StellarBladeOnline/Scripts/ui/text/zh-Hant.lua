@@ -413,14 +413,27 @@ return {
             save_look='儲存目前造型',save_look_line='將EVE的整套造型儲存為新預設。',
             load='載入',overwrite='以目前造型覆蓋',
             overwrite_ask='以目前造型覆蓋 %s？',missing='缺少部件',load_failed='此預設未能載入。原因見 UE4SS.log。',
-            tiles={presets='儲存並讀取 EVE 的完整造型。',region='身體這一部位的服裝部件。',coming='此頁面仍在測試中。尚未完成。'},
-            hints={colour='顏色與選項',colour_short='自訂',camera='相機/燈光',pan='平移/高度',light='燈光',bright='亮度',reset='重設',leave='退出',sort='排序：%s',
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
+            parts='%s · %d 個部件',
+            part='%s · %d 個部件',
+            -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
+            -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
+            -- (plural, one) and the grid's title.
+            -- EVE's own eyes' row on the Head page (no name of SB's).
+            own_eyes="EVE 的眼睛",
+            body_tag='%s · %s 身體',nothing_fits='沒有適合此身體的部件',nothing_fits_on='%s：%s',base_first='請先選擇基礎身體。穿上後其他部位才會開放',
+            hidden='已隱藏 %d 個部件',
+            hidden_one='已隱藏 1 個部件',grid_title='Mix and Match',
+            no_base='無基礎身體',
+            -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
+            weapons_title='武器',blood_edge='Blood Edge',
+            tiles={title='衣櫥',presets='儲存並讀取 EVE 的完整造型。',head='在任何身體上更換 EVE 的臉部、眼睛、穿孔和配飾。',weapons='選擇 EVE 的劍：Blood Edge 或已安裝的武器模組。',mix='把不同服裝的單件搭配在一起。測試版。'},
+            hints={search='搜尋',search_box='搜尋服裝',sub='類別',colour='顏色與選項',colour_short='自訂',camera='相機/燈光',pan='平移/高度',light='燈光',bright='亮度',reset='重設',leave='退出',sort='排序：%s',
                 zoom='縮放',rotate='旋轉',bright_hold='按住＋扳機鍵：亮度',move='移動燈光',
                 save_preset='儲存預設',preset_saved='已儲存%s',
                 fav='收藏',preview='製作預覽',snap='拍攝',cancel='取消',select='選擇',back='返回',
                 letter='更改字母',value='更改數值',apply='套用'}},
-        tabs={presets='預設',head='頭部',torso='軀幹',arms='手臂',hips='臀部',intimate='私密',legs='腿部',body='身體',colour='顏色',weapon='武器',
-            full='整套服裝'},
+        tabs={presets='預設',head='頭部',weapons='武器',base='基礎身體',torso='軀幹',arms='手臂',hips='臀部',intimate='私密',legs='腿部',body='皮膚與體型',tile_body='身體',mix='Mix and Match（測試版）'},
         slots={Face='臉',Hair='頭髮',Ponytail='馬尾',Ears='耳朵',Eyes='眼睛',Makeup='妝容',FaceTattoo='臉部刺青',
             HairAccessory='髮飾',Headwear='頭飾',Mask='面罩',Glasses='眼鏡',EarringL='左耳環',EarringR='右耳環',
             BrowPiercing='眉環',NosePiercing='鼻環',SeptumPiercing='鼻中隔環',LipPiercing='唇環',TonguePiercing='舌環',
@@ -436,7 +449,10 @@ return {
             TattooThigh='大腿刺青',TattooCalf='小腿刺青',TattooFoot='腳部刺青',Toenails='腳趾甲',Legs='腿部服飾',
             Shoes='鞋子',ThighStraps='腿環',AnkletL='左腳鍊',AnkletR='右腳鍊',
             BaseBody='身體',SkinSuit='緊身衣',SkinTone='膚色',TanLines='曬痕',SkinShine='皮膚光澤',Dermal='身體光效',
-            TattooFull='全身刺青',Weapon='武器',FullOutfit='整套服裝'},
+            TattooFull='全身刺青',Weapon='武器',FullOutfit='整套服裝',DecalChest='胸部貼花',DecalButt='臀部貼花',DecalPubic='私處貼花',BridgePiercing='鼻樑穿孔'},
+        families={eve='EVE',peakform='Peak Form',horsen='Horsen',p_series='P Series',minervha='Minervha',
+            ripped='Ripped Shirt',muse='Muse'},
+        subs={hair='頭髮',face='臉部與妝容',eyes='眼睛',piercings='穿孔',accessories='配飾',clothing='服裝',tattoos='紋身與貼花',decals='貼花',skin='皮膚',shape='體型'},
         row={none='無'},
         head={face_rig='這張臉不是基於 EVE 的骨架製作的，因此可能不會動。'},
         presets={name='預設 %d'},

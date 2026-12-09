@@ -1,0 +1,36 @@
+{
+ "Format": 1,
+ "Entries": {
+  "Minervha_ChunLiBahting_521": {
+   "Body": "eve",
+   "Role": "parts",
+   "Hide": [
+    0
+   ],
+   "Pieces": [
+    {
+     "Slot": "Chest",
+     "Name": "Swimsuit",
+     "Materials": [
+      1
+     ]
+    },
+    {
+     "Slot": "Shoes",
+     "Name": "Boots",
+     "Materials": [
+      2
+     ]
+    }
+   ],
+   "Expect": {
+    "Sections": 3,
+    "Materials": [
+     "MI_Basebody_V02_F2",
+     "esf_ClothA_Base",
+     "MI_CH_P_EVE_23_02"
+    ]
+   }
+  }
+ }
+}

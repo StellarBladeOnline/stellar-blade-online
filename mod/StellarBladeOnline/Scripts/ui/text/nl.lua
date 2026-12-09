@@ -514,14 +514,27 @@ return {
             save_look='Huidige look opslaan',save_look_line='Slaat de hele look van EVE op als nieuwe voorinstelling.',
             load='Laden',overwrite='Overschrijven met huidige look',
             overwrite_ask='%s overschrijven met de huidige look?',missing='Ontbrekende delen',load_failed='Deze voorinstelling is niet geladen. UE4SS.log zegt waarom.',
-            tiles={presets='Sla de hele look van EVE op en laad hem.',region='De kledingstukken voor dit deel van het lichaam.',coming='Deze pagina is in bèta. Hij is nog niet klaar.'},
-            hints={colour='Kleur en opties',colour_short='Aanpassen',camera='Camera/Belichting',pan='Schuif/Hoogte',light='Licht',bright='Helderheid',reset='Herstellen',leave='Verlaten',sort='Sorteren: %s',
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
+            parts='%s · %d onderdelen',
+            part='%s · %d onderdeel',
+            -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
+            -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
+            -- (plural, one) and the grid's title.
+            -- EVE's own eyes' row on the Head page (no name of SB's).
+            own_eyes="EVE's ogen",
+            body_tag='%s · %s-lichaam',nothing_fits='Niets past bij dit lichaam',nothing_fits_on='%s: %s',base_first='Kies eerst een basislichaam. De andere onderdelen gaan open zodra er een gedragen wordt',
+            hidden='%d onderdelen verborgen',
+            hidden_one='1 onderdeel verborgen',grid_title='Mix and Match',
+            no_base='Geen basislichaam',
+            -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
+            weapons_title='Wapens',blood_edge='Blood Edge',
+            tiles={title='Garderobe',presets='Sla de hele look van EVE op en laad hem.',head='Wijzig het gezicht, de ogen, piercings en accessoires van EVE op elk lichaam.',weapons='Kies het zwaard van EVE: Blood Edge of een geïnstalleerde wapenmod.',mix='Draag losse items van verschillende outfits samen. In bèta.'},
+            hints={search='Zoeken',search_box='Outfits zoeken',sub='Categorie',colour='Kleur en opties',colour_short='Aanpassen',camera='Camera/Belichting',pan='Schuif/Hoogte',light='Licht',bright='Helderheid',reset='Herstellen',leave='Verlaten',sort='Sorteren: %s',
                 zoom='Zoom',rotate='Draai',bright_hold='Vasthouden + trekkers: Helderheid',move='Licht verplaatsen',
                 save_preset='Voorkeuze opslaan',preset_saved='%s opgeslagen',
                 fav='Favoriet',preview='Voorbeeld maken',snap='Foto maken',cancel='Annuleren',select='Selecteren',back='Terug',
                 letter='Letter wijzigen',value='Waarde wijzigen',apply='Toepassen'}},
-        tabs={presets='Voorkeuzes',head='Hoofd',torso='Romp',arms='Armen',hips='Heupen',intimate='Intiem',legs='Benen',body='Lichaam',
-            colour='Kleur',weapon='Wapen',full='Hele outfit'},
+        tabs={presets='Voorkeuzes',head='Hoofd',weapons='Wapens',base='Basislichaam',torso='Romp',arms='Armen',hips='Heupen',intimate='Intiem',legs='Benen',body='Huid en vorm',tile_body='Lichaam',mix='Mix and Match (Beta)'},
         slots={Face='Gezicht',Hair='Haar',Ponytail='Paardenstaart',Ears='Oren',Eyes='Ogen',Makeup='Make-up',
             FaceTattoo='Gezichtstattoo',HairAccessory='Haaraccessoire',Headwear='Hoofddeksel',Mask='Masker',
             Glasses='Bril',EarringL='Oorbel L',EarringR='Oorbel R',BrowPiercing='Wenkbrauwpiercing',
@@ -542,7 +555,10 @@ return {
             Legs='Kousen',Shoes='Schoenen',ThighStraps='Dijbanden',AnkletL='Enkelbandje L',AnkletR='Enkelbandje R',
             BaseBody='Lichaam',SkinSuit='Huidpak',SkinTone='Huidskleur',TanLines='Bruiningsstrepen',
             SkinShine='Huidglans',Dermal='Lichaamsgloed',TattooFull='Tattoo over het hele lichaam',Weapon='Wapen',
-            FullOutfit='Hele outfit'},
+            FullOutfit='Hele outfit',DecalChest='Borstdecal',DecalButt='Billendecal',DecalPubic='Schaamdecal',BridgePiercing='Bridge-piercing'},
+        families={eve='EVE',peakform='Peak Form',horsen='Horsen',p_series='P Series',minervha='Minervha',
+            ripped='Ripped Shirt',muse='Muse'},
+        subs={hair='Haar',face='Gezicht & makeup',eyes='Ogen',piercings='Piercings',accessories='Accessoires',clothing='Kleding',tattoos='Tattoos & decals',decals='Decals',skin='Huid',shape='Vorm'},
         row={none='Geen'},
         head={face_rig='Dit gezicht is niet op het skelet van EVE gebouwd, dus het beweegt misschien niet.'},
         presets={name='Voorkeuze %d'},

@@ -153,6 +153,8 @@ local child=Widget.child -- A named widget: the BP variable.
 local function ours(it) return tonumber(it.DataIndex)==List.MARK end
 local function item_of(lib,e) return U.valid(lib:GetListItemObject(e)) end
 local function icon_of(x) return U.text(x.IconAssetPath) end
+-- The whole rows SB's lists show (closet/equip/region_list.lua's RegionList.ROWS.full, the same frame).
+List.FULL=8
 List.LIT_FOR=1 -- S after a change of the selection in which our picture is made white again at each read.
 -- The list's items in order, as a Lua list.
 local function items_of(lv)
@@ -195,7 +197,9 @@ end
 -- Our row's line in SB's detail description: its own, else its pack's name, else empty.
 function List.line(row)
     local f=row.fit and Fits.get(row.fit)
-    return row.line or (f and Fits.pack_line(f,row.fit)) or ''
+    local line=row.line or (f and Fits.pack_line(f,row.fit)) or ''
+    -- A line that repeats the title (a comrade outfit with no pack or author: its name) says nothing more.
+    return line~=row.text and line or ''
 end
 -- Our row's text and its pack's name in SB's detail panel d through detail (closet/equip/detail.lua); a panel SB hid
 -- is shown, its visibility handed to shown(vis) first. closet/equip/region_list.lua writes its rows the same way.
@@ -1386,6 +1390,15 @@ function List.new(o)
     end
     -- SB's sort mode now (WB_Equip_Inven's SortIndex), or nil off a list or when it does not read.
     function self.sort_index() return sort_now() end
+    -- The ItemAlias of SB's own row at engine index i (0-based, as hovered's), or nil (one of ours, or none).
+    function self.alias_at(i)
+        local lv=live_list()
+        if not (lv and i and i>=0) then return nil end
+        for _,s in ipairs((split(lv))) do
+            if s.i==i+1 then return U.text(s.o.ItemAlias) end
+        end
+        return nil
+    end
     -- SB's worn row's ItemAlias and its engine index (0-based), or nil.
     function self.worn_alias()
         local lv=live_list()
@@ -1482,7 +1495,11 @@ function List.new(o)
         aimed=true
         lv:BP_SetSelectedItem(mine)
         hv,sl={},{}
-        pcall(function() lv:BP_ScrollItemIntoView(mine) end)
+        -- Game check of d2520ba1c: ScrollItemIntoView left Lily's worn row (the 9th) half under the list's bottom edge.
+        -- The scroll offset counts rows (closet/equip/region_list.lua follow): the row on the last whole one.
+        local at=tonumber(lv:GetIndexForItem(mine))
+        if at and at>=0 then pcall(function() lv:SetScrollOffset(math.max(0,at-List.FULL+1)) end)
+        else pcall(function() lv:BP_ScrollItemIntoView(mine) end) end
         log(('equip: %s list opens on the worn %s row%s'):format(tostring(kind),fit,
             gone and (", SB's "..gone..' badge off') or ''))
         return took

@@ -515,14 +515,27 @@ return {
             save_look='Mevcut görünümü kaydet',save_look_line="EVE'nin tüm görünümünü yeni bir ön ayar olarak kaydeder.",
             load='Yükle',overwrite='Mevcut görünümle değiştir',
             overwrite_ask='%s mevcut görünümle değiştirilsin mi?',missing='Eksik parçalar',load_failed='Bu ön ayar yüklenmedi. Nedeni UE4SS.log dosyasında.',
-            tiles={presets="EVE'in tüm görünümünü kaydet ve yükle.",region='Vücudun bu bölümü için kıyafet parçaları.',coming='Bu sayfa beta aşamasında. Henüz hazır değil.'},
-            hints={colour='Renk ve seçenekler',colour_short='Özelleştir',camera='Kamera/Işık',pan='Taşı/Yükseklik',light='Işık',bright='Parlaklık',reset='Sıfırla',leave='Çık',sort='Sıralama: %s',
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
+            parts='%s · %d parça',
+            part='%s · %d parça',
+            -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
+            -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
+            -- (plural, one) and the grid's title.
+            -- EVE's own eyes' row on the Head page (no name of SB's).
+            own_eyes="EVE'nin gözleri",
+            body_tag='%s · %s vücudu',nothing_fits='Bu vücuda uyan bir şey yok',nothing_fits_on='%s: %s',base_first='Önce bir temel vücut seç. Diğer parçalar biri giyilince açılır',
+            hidden='%d parça gizlendi',
+            hidden_one='1 parça gizlendi',grid_title='Mix and Match',
+            no_base='Temel vücut yok',
+            -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
+            weapons_title='Silahlar',blood_edge='Blood Edge',
+            tiles={title='Gardırop',presets="EVE'in tüm görünümünü kaydet ve yükle.",head="EVE'in yüzünü, gözlerini, piercinglerini ve aksesuarlarını her vücutta değiştir.",weapons="EVE'in kılıcını seç: Blood Edge ya da kurulu bir silah modu.",mix='Farklı kıyafetlerin parçalarını bir arada giy. Betada.'},
+            hints={search='Ara',search_box='Kıyafet ara',sub='Kategori',colour='Renk ve seçenekler',colour_short='Özelleştir',camera='Kamera/Işık',pan='Taşı/Yükseklik',light='Işık',bright='Parlaklık',reset='Sıfırla',leave='Çık',sort='Sıralama: %s',
                 zoom='Yakınlaştır',rotate='Döndür',bright_hold='Tut + tetikler: Parlaklık',move='Işığı taşı',
                 save_preset='Hazır ayarı kaydet',preset_saved='%s kaydedildi',
                 fav='Favori',preview='Önizleme oluştur',snap='Fotoğraf çek',cancel='İptal',select='Seç',back='Geri',
                 letter='Harfi değiştir',value='Değeri değiştir',apply='Uygula'}},
-        tabs={presets='Hazır ayarlar',head='Baş',torso='Gövde',arms='Kollar',hips='Kalça',intimate='Mahrem',legs='Bacaklar',body='Vücut',
-            colour='Renk',weapon='Silah',full='Tüm kıyafet'},
+        tabs={presets='Hazır ayarlar',head='Baş',weapons='Silahlar',base='Temel vücut',torso='Gövde',arms='Kollar',hips='Kalça',intimate='Mahrem',legs='Bacaklar',body='Cilt ve biçim',tile_body='Vücut',mix='Mix and Match (Beta)'},
         slots={Face='Yüz',Hair='Saç',Ponytail='At kuyruğu',Ears='Kulaklar',Eyes='Gözler',Makeup='Makyaj',
             FaceTattoo='Yüz dövmesi',HairAccessory='Saç aksesuarı',Headwear='Başlık',Mask='Maske',Glasses='Gözlük',
             EarringL='Küpe Sol',EarringR='Küpe Sağ',BrowPiercing='Kaş piercingi',NosePiercing='Burun piercingi',
@@ -543,7 +556,10 @@ return {
             AnkletL='Halhal Sol',AnkletR='Halhal Sağ',
             BaseBody='Vücut',SkinSuit='Dar tulum',SkinTone='Ten rengi',TanLines='Bronzluk izleri',
             SkinShine='Ten parlaklığı',Dermal='Vücut ışıltısı',TattooFull='Tüm vücut dövmesi',Weapon='Silah',
-            FullOutfit='Tüm kıyafet'},
+            FullOutfit='Tüm kıyafet',DecalChest='Göğüs çıkartması',DecalButt='Kalça çıkartması',DecalPubic='Kasık çıkartması',BridgePiercing='Burun köprüsü piercingi'},
+        families={eve='EVE',peakform='Peak Form',horsen='Horsen',p_series='P Series',minervha='Minervha',
+            ripped='Ripped Shirt',muse='Muse'},
+        subs={hair='Saç',face='Yüz ve makyaj',eyes='Gözler',piercings='Piercingler',accessories='Aksesuarlar',clothing='Giysiler',tattoos='Dövme/çıkartma',decals='Çıkartmalar',skin='Cilt',shape='Biçim'},
         row={none='Hiçbiri'},
         head={face_rig="Bu yüz EVE'in iskeletine göre yapılmadı, bu yüzden hareket etmeyebilir."},
         presets={name='Hazır ayar %d'},

@@ -1,0 +1,139 @@
+{
+ "Format": 1,
+ "Entries": {
+  "Devil_cns_651": {
+   "Body": "ripped",
+   "Role": "parts",
+   "Hide": [
+    3
+   ],
+   "Pieces": [
+    {
+     "Slot": "Outerwear",
+     "Name": "Devil Outfit",
+     "Materials": [
+      2
+     ],
+     "Occupies": [
+      "Legs"
+     ]
+    },
+    {
+     "Slot": "UndergarmentTop",
+     "Name": "Bikini",
+     "Materials": [
+      0
+     ],
+     "Occupies": [
+      "UndergarmentBottom"
+     ]
+    },
+    {
+     "Slot": "Shoes",
+     "Name": "Shoes",
+     "Materials": [
+      1
+     ]
+    }
+   ],
+   "Variant": 1,
+   "Variants": {
+    "3": {
+     "Hide": [
+      1
+     ],
+     "Pieces": [
+      {
+       "Slot": "Outerwear",
+       "Name": "Devil Outfit",
+       "Materials": [
+        0
+       ],
+       "Occupies": [
+        "Legs"
+       ]
+      },
+      {
+       "Slot": "UndergarmentTop",
+       "Name": "Bikini",
+       "Materials": [
+        2
+       ],
+       "Occupies": [
+        "UndergarmentBottom"
+       ]
+      },
+      {
+       "Slot": "Shoes",
+       "Name": "Shoes",
+       "Materials": [
+        3
+       ]
+      }
+     ],
+     "Expect": {
+      "Sections": 4,
+      "Materials": [
+       "MI_CH_P_EVE_49_Cloth01",
+       "MI_Basebody_V02_F1",
+       "MI_CH_P_EVE_39_Upper",
+       "MI_CH_P_EVE_39_Lower"
+      ]
+     }
+    },
+    "4": {
+     "Hide": [
+      1
+     ],
+     "Pieces": [
+      {
+       "Slot": "Outerwear",
+       "Name": "Devil Outfit",
+       "Materials": [
+        0
+       ],
+       "Occupies": [
+        "Legs"
+       ]
+      },
+      {
+       "Slot": "UndergarmentTop",
+       "Name": "Bikini",
+       "Materials": [
+        2
+       ],
+       "Occupies": [
+        "UndergarmentBottom"
+       ]
+      },
+      {
+       "Slot": "Shoes",
+       "Name": "Shoes",
+       "Materials": [
+        3
+       ]
+      }
+     ],
+     "Expect": {
+      "Sections": 4,
+      "Materials": [
+       "MI_CH_P_EVE_49_Cloth01",
+       "MI_Basebody_V02_F1",
+       "MI_CH_P_EVE_39_Upper",
+       "MI_CH_P_EVE_39_Lower"
+      ]
+     }
+    }
+   },
+   "Expect": {
+    "Sections": 4,
+    "Materials": [
+     "MI_CH_P_EVE_39_Upper",
+     "MI_CH_P_EVE_39_Lower",
+     "MI_CH_P_EVE_49_Cloth01",
+     "MI_Basebody_V02_F1"
+    ]
+   }
+  }
+ }
+}

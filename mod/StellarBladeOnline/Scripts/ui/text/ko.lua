@@ -449,14 +449,27 @@ return {
             save_look='현재 룩 저장',save_look_line='EVE의 룩 전체를 새 프리셋으로 저장합니다.',
             load='불러오기',overwrite='현재 룩으로 덮어쓰기',
             overwrite_ask='%s을(를) 현재 룩으로 덮어쓸까요?',missing='없는 파츠',load_failed='이 프리셋을 불러오지 못했습니다. 이유는 UE4SS.log에 있습니다.',
-            tiles={presets='EVE의 전체 외형을 저장하고 불러옵니다.',region='이 신체 부위의 의상 파츠입니다.',coming='이 페이지는 베타입니다. 아직 준비되지 않았습니다.'},
-            hints={colour='색상 및 옵션',colour_short='사용자 지정',camera='카메라/조명',pan='이동/높이',light='조명',bright='밝기',reset='초기화',leave='나가기',sort='정렬: %s',
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
+            parts='%s · 파츠 %d개',
+            part='%s · 파츠 %d개',
+            -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
+            -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
+            -- (plural, one) and the grid's title.
+            -- EVE's own eyes' row on the Head page (no name of SB's).
+            own_eyes="EVE의 눈",
+            body_tag='%s · %s 몸',nothing_fits='이 몸에 맞는 것이 없습니다',nothing_fits_on='%s: %s',base_first='먼저 기본 몸을 고르세요. 하나를 착용하면 다른 부위가 열립니다',
+            hidden='파츠 %d개 숨김',
+            hidden_one='파츠 1개 숨김',grid_title='Mix and Match',
+            no_base='기본 몸 없음',
+            -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
+            weapons_title='무기',blood_edge='Blood Edge',
+            tiles={title='옷장',presets='EVE의 전체 외형을 저장하고 불러옵니다.',head='어떤 몸에서도 EVE의 얼굴, 눈, 피어싱, 액세서리를 바꿉니다.',weapons='EVE의 검을 고릅니다: Blood Edge 또는 설치된 무기 모드.',mix='다른 의상의 파츠를 함께 입습니다. 베타입니다.'},
+            hints={search='검색',search_box='의상 검색',sub='카테고리',colour='색상 및 옵션',colour_short='사용자 지정',camera='카메라/조명',pan='이동/높이',light='조명',bright='밝기',reset='초기화',leave='나가기',sort='정렬: %s',
                 zoom='줌',rotate='회전',bright_hold='누른 채 트리거: 밝기',move='조명 이동',
                 save_preset='프리셋 저장',preset_saved='%s 저장됨',
                 fav='즐겨찾기',preview='미리보기 만들기',snap='촬영',cancel='취소',select='선택',back='뒤로',
                 letter='글자 변경',value='값 변경',apply='적용'}},
-        tabs={presets='프리셋',head='머리',torso='몸통',arms='팔',hips='엉덩이',intimate='은밀한 곳',legs='다리',body='몸',
-            colour='색상',weapon='무기',full='의상 전체'},
+        tabs={presets='프리셋',head='머리',weapons='무기',base='기본 몸',torso='몸통',arms='팔',hips='엉덩이',intimate='은밀한 곳',legs='다리',body='피부와 체형',tile_body='몸',mix='Mix and Match (베타)'},
         slots={Face='얼굴',Hair='머리카락',Ponytail='포니테일',Ears='귀',Eyes='눈',Makeup='메이크업',
             FaceTattoo='얼굴 타투',HairAccessory='헤어 액세서리',Headwear='모자',Mask='마스크',Glasses='안경',
             EarringL='귀걸이 왼쪽',EarringR='귀걸이 오른쪽',BrowPiercing='눈썹 피어싱',NosePiercing='코 피어싱',
@@ -474,7 +487,10 @@ return {
             TattooThigh='허벅지 타투',TattooCalf='종아리 타투',TattooFoot='발 타투',Toenails='발톱',
             Legs='레그웨어',Shoes='신발',ThighStraps='허벅지 스트랩',AnkletL='발찌 왼쪽',AnkletR='발찌 오른쪽',
             BaseBody='몸',SkinSuit='스킨 슈트',SkinTone='피부 톤',TanLines='태닝 자국',SkinShine='피부 광택',
-            Dermal='몸의 발광',TattooFull='전신 타투',Weapon='무기',FullOutfit='의상 전체'},
+            Dermal='몸의 발광',TattooFull='전신 타투',Weapon='무기',FullOutfit='의상 전체',DecalChest='가슴 데칼',DecalButt='엉덩이 데칼',DecalPubic='치부 데칼',BridgePiercing='브리지 피어싱'},
+        families={eve='EVE',peakform='Peak Form',horsen='Horsen',p_series='P Series',minervha='Minervha',
+            ripped='Ripped Shirt',muse='Muse'},
+        subs={hair='머리카락',face='얼굴 및 메이크업',eyes='눈',piercings='피어싱',accessories='액세서리',clothing='의류',tattoos='타투 및 데칼',decals='데칼',skin='피부',shape='체형'},
         row={none='없음'},
         head={face_rig='이 얼굴은 EVE의 스켈레톤용으로 만들어지지 않아 움직이지 않을 수 있습니다.'},
         presets={name='프리셋 %d'},

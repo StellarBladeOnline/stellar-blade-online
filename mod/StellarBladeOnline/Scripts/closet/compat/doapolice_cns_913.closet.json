@@ -1,0 +1,85 @@
+{
+ "Format": 1,
+ "Entries": {
+  "doapolice_cns_913": {
+   "Body": "ripped",
+   "Role": "parts",
+   "Hide": [
+    1
+   ],
+   "Pieces": [
+    {
+     "Slot": "Headwear",
+     "Name": "Police Cap",
+     "Materials": [
+      6
+     ]
+    },
+    {
+     "Slot": "Chest",
+     "Name": "Shirt",
+     "Materials": [
+      2
+     ]
+    },
+    {
+     "Slot": "ChestHardware",
+     "Name": "Badge",
+     "Materials": [
+      5
+     ]
+    },
+    {
+     "Slot": "Pants",
+     "Name": "Shorts",
+     "Materials": [
+      3
+     ]
+    },
+    {
+     "Slot": "Belt",
+     "Name": "Gun",
+     "Materials": [
+      7
+     ]
+    },
+    {
+     "Slot": "ThighStraps",
+     "Name": "Baton",
+     "Materials": [
+      0
+     ]
+    },
+    {
+     "Slot": "Gloves",
+     "Name": "Glove",
+     "Materials": [
+      8
+     ]
+    },
+    {
+     "Slot": "Shoes",
+     "Name": "Boots",
+     "Materials": [
+      4
+     ]
+    }
+   ],
+   "Variant": 1,
+   "Expect": {
+    "Sections": 9,
+    "Materials": [
+     "po_staff",
+     "po_body",
+     "po_shirt",
+     "po_short",
+     "po_shoe",
+     "po_badge",
+     "po_hat",
+     "po_gun",
+     "po_glove"
+    ]
+   }
+  }
+ }
+}

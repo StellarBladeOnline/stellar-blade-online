@@ -1,0 +1,33 @@
+{
+ "Format": 1,
+ "Entries": {
+  "Minervha_Cammy_515": {
+   "Body": "eve",
+   "Role": "parts",
+   "Hide": [
+    0
+   ],
+   "Pieces": [
+    {
+     "Slot": "Chest",
+     "Occupies": [
+      "Gloves",
+      "Sleeves",
+      "Shoes"
+     ],
+     "Name": "Cammy Suit",
+     "Materials": [
+      1
+     ]
+    }
+   ],
+   "Expect": {
+    "Sections": 2,
+    "Materials": [
+     "MI_Basebody_V02_F2",
+     "Cammy"
+    ]
+   }
+  }
+ }
+}

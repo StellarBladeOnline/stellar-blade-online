@@ -517,14 +517,27 @@ return {
             save_look='Tallenna nykyinen ulkoasu',save_look_line='Tallentaa EVEn koko ulkoasun uudeksi esiasetukseksi.',
             load='Lataa',overwrite='Korvaa nykyisellä ulkoasulla',
             overwrite_ask='Korvataanko %s nykyisellä ulkoasulla?',missing='Puuttuvia osia',load_failed='Tätä esiasetusta ei ladattu. UE4SS.log kertoo syyn.',
-            tiles={presets='Tallenna ja lataa EVEn koko ulkoasu.',region='Asun osat tälle kehon osalle.',coming='Tämä sivu on betavaiheessa. Se ei ole vielä valmis.'},
-            hints={colour='Väri ja asetukset',colour_short='Mukauta',camera='Kamera/Valaistus',pan='Siirto/Korkeus',light='Valo',bright='Kirkkaus',reset='Nollaa',leave='Poistu',sort='Järjestys: %s',
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
+            parts='%s · %d osaa',
+            part='%s · %d osa',
+            -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
+            -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
+            -- (plural, one) and the grid's title.
+            -- EVE's own eyes' row on the Head page (no name of SB's).
+            own_eyes="EVEn silmät",
+            body_tag='%s · %s-vartalo',nothing_fits='Mikään ei sovi tälle vartalolle',nothing_fits_on='%s: %s',base_first='Valitse ensin perusvartalo. Muut osat avautuvat, kun sellainen on päällä',
+            hidden='%d osaa piilotettu',
+            hidden_one='1 osa piilotettu',grid_title='Mix and Match',
+            no_base='Ei perusvartaloa',
+            -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
+            weapons_title='Aseet',blood_edge='Blood Edge',
+            tiles={title='Vaatekaappi',presets='Tallenna ja lataa EVEn koko ulkoasu.',head='Vaihda EVEn kasvot, silmät, lävistykset ja asusteet millä tahansa vartalolla.',weapons='Valitse EVEn miekka: Blood Edge tai asennettu asemodi.',mix='Yhdistä osia eri asuista. Betassa.'},
+            hints={search='Hae',search_box='Hae asuja',sub='Luokka',colour='Väri ja asetukset',colour_short='Mukauta',camera='Kamera/Valaistus',pan='Siirto/Korkeus',light='Valo',bright='Kirkkaus',reset='Nollaa',leave='Poistu',sort='Järjestys: %s',
                 zoom='Zoomaus',rotate='Kierto',bright_hold='Pidä + liipaisimet: Kirkkaus',move='Siirrä valoa',
                 save_preset='Tallenna esiasetus',preset_saved='%s tallennettu',
                 fav='Suosikki',preview='Tee esikatselu',snap='Ota kuva',cancel='Peruuta',select='Valitse',back='Takaisin',
                 letter='Vaihda kirjain',value='Vaihda arvo',apply='Käytä'}},
-        tabs={presets='Esiasetukset',head='Pää',torso='Vartalo',arms='Kädet',hips='Lantio',intimate='Intiimi',legs='Jalat',body='Keho',
-            colour='Väri',weapon='Ase',full='Koko asu'},
+        tabs={presets='Esiasetukset',head='Pää',weapons='Aseet',base='Perusvartalo',torso='Vartalo',arms='Kädet',hips='Lantio',intimate='Intiimi',legs='Jalat',body='Iho ja muoto',tile_body='Keho',mix='Mix and Match (Beta)'},
         slots={Face='Kasvot',Hair='Hiukset',Ponytail='Poninhäntä',Ears='Korvat',Eyes='Silmät',Makeup='Meikki',
             FaceTattoo='Kasvotatuointi',HairAccessory='Hiuskoru',Headwear='Päähine',Mask='Naamio',
             Glasses='Silmälasit',EarringL='Korvakoru V',EarringR='Korvakoru O',BrowPiercing='Kulmalävistys',
@@ -546,7 +559,10 @@ return {
             AnkletR='Nilkkakoru O',
             BaseBody='Keho',SkinSuit='Ihonmyötäinen asu',SkinTone='Ihonsävy',TanLines='Rusketusrajat',
             SkinShine='Ihon kiilto',Dermal='Kehon hehku',TattooFull='Koko kehon tatuointi',Weapon='Ase',
-            FullOutfit='Koko asu'},
+            FullOutfit='Koko asu',DecalChest='Rintatarra',DecalButt='Pakaratarra',DecalPubic='Häpytarra',BridgePiercing='Nenänvarsipiercing'},
+        families={eve='EVE',peakform='Peak Form',horsen='Horsen',p_series='P Series',minervha='Minervha',
+            ripped='Ripped Shirt',muse='Muse'},
+        subs={hair='Hiukset',face='Kasvot ja meikki',eyes='Silmät',piercings='Lävistykset',accessories='Asusteet',clothing='Vaatteet',tattoos='Tatuointi/tarrat',decals='Tarrat',skin='Iho',shape='Muoto'},
         row={none='Ei mitään'},
         head={face_rig='Näitä kasvoja ei ole tehty EVEn luurangolle, joten ne eivät ehkä liiku.'},
         presets={name='Esiasetus %d'},

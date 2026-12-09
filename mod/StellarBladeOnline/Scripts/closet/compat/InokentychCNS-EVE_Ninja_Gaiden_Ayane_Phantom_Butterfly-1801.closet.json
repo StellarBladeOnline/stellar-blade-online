@@ -1,0 +1,230 @@
+{
+ "Format": 1,
+ "Entries": {
+  "Inokentych_EVE_Ayane_Phantom_Butterfly": {
+   "Body": "eve",
+   "Role": "body",
+   "Base": true,
+   "Skin": {
+    "43": [
+     "HeadNeck",
+     "TorsoUpper",
+     "TorsoLower",
+     "Pelvis",
+     "ArmUpper",
+     "Forearm",
+     "Hand",
+     "Thigh",
+     "Calf",
+     "Foot"
+    ]
+   },
+   "Hide": [
+    43
+   ],
+   "MorphAlias": {
+    "Boobs_Body": [
+     "Boobs_Outfit"
+    ],
+    "Hips_Ass_Body": [
+     "Hips_Ass_Outfit"
+    ]
+   },
+   "Pieces": [
+    {
+     "Slot": "Collar",
+     "Name": "Scarf",
+     "Materials": [
+      0
+     ]
+    },
+    {
+     "Slot": "UndergarmentTop",
+     "Name": "Bra",
+     "Materials": [
+      6,
+      36,
+      38
+     ]
+    },
+    {
+     "Slot": "ChestHardware",
+     "Name": "Butterfly Ornament",
+     "Materials": [
+      35
+     ]
+    },
+    {
+     "Slot": "Chest",
+     "Name": "Top",
+     "Materials": [
+      7,
+      37
+     ]
+    },
+    {
+     "Slot": "UndergarmentBottom",
+     "Name": "Panties",
+     "OnlyOn": [
+      "Inokentych_EVE_Ayane_Phantom_Butterfly"
+     ],
+     "Materials": [
+      3
+     ]
+    },
+    {
+     "Slot": "Pants",
+     "Name": "Skirt",
+     "OnlyOn": [
+      "Inokentych_EVE_Ayane_Phantom_Butterfly"
+     ],
+     "Materials": [
+      9,
+      33,
+      8,
+      26,
+      10,
+      2
+     ]
+    },
+    {
+     "Slot": "Belt",
+     "Name": "Belt and Ribbons",
+     "OnlyOn": [
+      "Inokentych_EVE_Ayane_Phantom_Butterfly"
+     ],
+     "Materials": [
+      1,
+      34,
+      44,
+      42,
+      47,
+      45,
+      46
+     ]
+    },
+    {
+     "Slot": "Garter",
+     "Name": "Knife Sheaths",
+     "OnlyOn": [
+      "Inokentych_EVE_Ayane_Phantom_Butterfly"
+     ],
+     "Materials": [
+      21,
+      22,
+      29,
+      39
+     ]
+    },
+    {
+     "Slot": "Sleeves",
+     "Occupies": [
+      "Gloves"
+     ],
+     "Name": "Arm Wraps",
+     "Materials": [
+      4,
+      15,
+      19,
+      5,
+      16,
+      20
+     ]
+    },
+    {
+     "Slot": "Legs",
+     "Name": "Leg Wraps",
+     "Materials": [
+      11,
+      31,
+      13,
+      28,
+      17,
+      23,
+      40,
+      14,
+      27,
+      18,
+      24,
+      41
+     ]
+    },
+    {
+     "Slot": "ThighStraps",
+     "Name": "Leg Rings",
+     "Materials": [
+      32,
+      30
+     ]
+    },
+    {
+     "Slot": "AnkletL",
+     "Name": "Ankle Ornament",
+     "Materials": [
+      25
+     ]
+    },
+    {
+     "Slot": "Shoes",
+     "Name": "Boots",
+     "Materials": [
+      12
+     ]
+    }
+   ],
+   "Expect": {
+    "Sections": 48,
+    "Materials": [
+     "MI_AYA_cloth02_Scarf",
+     "MI_AYA_cloth03_Belt",
+     "MI_AYA_item_Hips",
+     "MI_AYA_cloth01_Panties",
+     "MI_AYA_cloth01_Arm_R",
+     "MI_AYA_cloth01_Arm_L",
+     "MI_AYA_cloth01_Top_Nude",
+     "MI_AYA_cloth01_Top_Inner",
+     "MI_AYA_cloth01_Skirt_Nude",
+     "MI_AYA_cloth01_Skirt_Base",
+     "MI_AYA_cloth01_Hips",
+     "MI_AYA_cloth01_Leg_Up_R",
+     "MI_AYA_cloth01_Boots",
+     "MI_AYA_cloth01_Leg_Low_R",
+     "MI_AYA_cloth01_Leg_Low_L",
+     "MI_AYA_cloth04_Arm_Outter_R",
+     "MI_AYA_cloth04_Arm_Outter_L",
+     "MI_AYA_cloth04_Leg_Outter_R",
+     "MI_AYA_cloth04_Leg_Outter_L",
+     "MI_AYA_cloth02_Arm_Edges_R",
+     "MI_AYA_cloth02_Arm_Edges_L",
+     "MI_AYA_item_Sheath_R",
+     "MI_AYA_item_Sheath_L",
+     "MI_AYA_cloth02_Leg_Edge_Up_R",
+     "MI_AYA_cloth02_Leg_Edge_Up_L",
+     "MI_AYA_item_Leg_L_Decor",
+     "MI_AYA_item_Skirt_Nude",
+     "MI_AYA_item_Leg_Low_L",
+     "MI_AYA_item_Leg_Low_R",
+     "MI_AYA_item_Sheath_Holder",
+     "MI_AYA_item_Leg_Circlet",
+     "MI_AYA_item_Leg_Up_R",
+     "MI_AYA_item_Leg_Up_Ring_R",
+     "MI_AYA_item_Skirt_Base",
+     "MI_AYA_item_Belt_Rope",
+     "MI_AYA_item_Batterfly",
+     "MI_AYA_item_Nude",
+     "MI_AYA_item_Top_Outline",
+     "MI_AYA_item_Top_Outline_Nude",
+     "MI_AYA_item_Knifes",
+     "MI_AYA_cloth02_Leg_Edge_Low_R",
+     "MI_AYA_cloth02_Leg_Edge_Low_L",
+     "MI_AYA_cloth03_Ribbon_Side",
+     "MI_Basebody_V02_F1",
+     "MI_AYA_cloth03_Ribbon_Base",
+     "MI_AYA_cloth03_Ribbon_Low",
+     "Ribbon_Low_Proxy",
+     "Ribbon_Side_Proxy"
+    ]
+   }
+  }
+ }
+}

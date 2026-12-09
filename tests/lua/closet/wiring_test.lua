@@ -36,9 +36,11 @@ local function wire(raising, real, fields)
         ['closet.dress'] = {new = function(o)
             given.dress = o
             local d = part('dress'); d.installed = function() end; d.choices = function() return {} end
+            d.restore = function() end
             d.held = function() return given.held == true end
             return d
-        end},
+        end, usable = function(p) given.usable = p; return {path = p} end,
+            path_of = function(m) return m.path end},
         ['closet.head.wear'] = {new = function(o)
             given.head = o
             local h = part('head'); h.ponytail = function() return 'SB.Ponytail_Long' end
@@ -151,14 +153,19 @@ local function wire(raising, real, fields)
                     given.steps = (given.steps or 0) + 1
                     if given.step_done then return true, {}, given.report or {read = 1, indexed = 0, removed = 0} end
                     return false
-                end}
+                end,
+                catalogue = function() return given.catalogue or {} end}
         end},
-        ['closet.fits'] = {use = function() end,
+        ['closet.fits'] = {use = function() given.uses = (given.uses or 0) + 1 end,
             use_steps = function() return function() given.merges = (given.merges or 0) + 1; return true end end,
             get = function(id) return ({['c.suit'] = {Slot = 'FullOutfit'}})[id] end},
         ['closet.commands'] = {new = function(o) given.commands = o; return {} end},
         ['core.pak_gate'] = {paks_of = function() end},
-        ['core.link'] = {files = {}},
+        ['core.link'] = {files = {read = function(path)
+            local f = io.open(path, 'rb')
+            if not f then return nil end
+            local text = f:read('a'); f:close(); return text
+        end}},
     }
     for name in pairs(real or {}) do stubs[name] = nil end
     given.dress_mod = stubs['closet.dress']
@@ -274,15 +281,25 @@ local tests = {
         eq(given.scans, 1, 'not again') eq(given.steps, 1, 'no more steps')
     end,
     -- The dress's restore and the world Lily wait (false) while the read goes on; at its end in a world the stock is
-    -- read and the catalogue merged, then they get true. Each later rise of our HUD (a save load) begins the load check.
+    -- read and the catalogue merged, then they get true. A kept look with no stock piece (packs(true, true)) gets true
+    -- a pass after the packs alone are merged, before the stock. Each later rise of our HUD (a save load) begins the
+    -- load check.
     the_packs_read_in_steps_then_a_load_check_at_each_load = function()
         local M, _, _, given = wire({})
         eq(given.dress.packs(true), false, 'the restore waits') eq(given.begun, 1, 'its ask begins the read')
         M.closet.tick()
         eq(given.dress.packs(true), false, 'still going') eq(given.steps, 1)
+        eq(given.dress.packs(true, true), false, 'a packs-only look waits for the packs too')
         given.step_done = true
         M.closet.tick()
-        eq(given.dress.packs(true), false, 'the packs done, the stock waits for a world')
+        eq(given.dress.packs(true, true), false, 'the packs read, their merge at the next pass')
+        local early = nil
+        given.on_tick = {dress = function() early = given.dress.packs(true, true) end}
+        M.closet.tick()
+        given.on_tick = nil
+        eq(given.merges, 1, 'the packs merged alone') eq(early, false, 'no restore in their merge pass')
+        eq(given.dress.packs(true, true), true, 'a packs-only look goes on before the stock')
+        eq(given.dress.packs(true), false, 'a look with a stock piece waits for the stock, which waits for a world')
         M.hud_shown = true
         M.closet.tick()
         eq(given.dress.packs(true), false, 'the preload in a world, the read at the next pass')
@@ -294,18 +311,51 @@ local tests = {
         given.on_tick = {dress = function() in_pass = given.dress.packs(true) end}
         M.closet.tick()
         given.on_tick = nil
-        eq(given.merges, 1, 'merged in steps') eq(in_pass, false, 'no restore in the merge pass')
+        eq(given.merges, 2, 'merged in steps, with the stock') eq(in_pass, false, 'no restore in the merge pass')
         ok(given.printed[#given.printed]:find('closet packs: merged in 1 pass(es)', 1, true))
         eq(given.dress.packs(true), true, 'merged in a world') eq(given.scans, nil, 'never read at once')
+        -- Survival Protocol's run of 8 Dec 2026 ('closet pass: 210.0 ms ... packs 208.0' mid-fight): a load check that
+        -- removed a pack merged at once in its last step's pass. It merges in steps, from the next pass.
+        given.report = {read = 0, indexed = 0, removed = 1}
+        local merges = given.merges
         M.hud_shown = false
         M.closet.tick()
         M.hud_shown = true
         M.closet.tick()
         eq(given.begun, 2, 'a load: the check begun') eq(given.check, true, 'as the load check')
+        eq(given.uses, nil, 'never merged at once') eq(given.merges, merges, 'not in the last pass of the check')
+        M.closet.tick()
+        eq(given.merges, merges + 1, 'merged in steps after the check')
         eq(given.dress.packs(true), true, 'the catalogue stays while the check goes on')
         ok(given.packs.size, 'the loader can size a pack')
         -- The restore's async preload route; with no EVE (no controller here) none, worn at once.
         eq(given.dress.preload({'/Game/X.X'}), nil, 'no EVE: no preload')
+    end,
+    -- Game check of 8 Dec 2026 (17:32: a stock-only look worn 18.9 s after the world): the stock read kept in
+    -- closet-stock.txt is merged with the packs at the title, so a waiting restore goes on then. The live read in the
+    -- world still runs, and its items are written to the file.
+    the_kept_stock_lets_a_stock_look_go_on_before_the_world = function()
+        local dir = os.getenv('TEMP') or os.getenv('TMP') or '.'
+        local file = dir .. '\\closet-stock.txt'
+        local Index = require('closet.cache.index')
+        local f = assert(io.open(file, 'wb'))
+        f:write('sbo-closet-stock 1\n' .. Index.encode({['SB.X'] = {UniqueFitID = 'SB.X', DisplayName = 'X'}}))
+        f:close()
+        local M, _, _, given = wire({}, nil, {folder = dir})
+        eq(given.dress.packs(true), false, 'the restore waits')
+        M.closet.tick()
+        given.step_done = true
+        M.closet.tick()
+        M.closet.tick()
+        eq(given.dress.packs(true), true, 'the kept stock: a stock look goes on at the title')
+        local said = false
+        for _, l in ipairs(given.printed or {}) do said = said or l:find('1 item(s) from closet-stock.txt', 1, true) end
+        ok(said, 'the line said')
+        M.hud_shown = true
+        for _ = 1, 8 do M.closet.tick() end
+        local text = assert(io.open(file, 'rb')):read('a')
+        eq(text, 'sbo-closet-stock 1\n{}', 'the live read kept for the next launch')
+        os.remove(file)
     end,
     -- Measured in game ('s coroutine stopped: UE4SS refused print on its thread, each of its calls
     -- there raised, the tables were never read): the stock read runs Stock.steps' units on the game thread, one 5 ms
@@ -390,9 +440,11 @@ local tests = {
         local made
         package.loaded['closet.cache.index'] = {new = function(o) made = o; return {} end, write_file = function() end}
         local good, why = pcall(function()
-            wire({}, nil, {folder = 'MOD', VERSION = '9.9.9'})
+            local _, _, _, given = wire({}, nil, {folder = 'MOD', VERSION = '9.9.9'})
             ok(made, 'an index with a folder')
             eq(made.version, 'parser 7', "the stub's Packs.FORMAT")
+            -- The closet's own sidecars ship in its Scripts (Ruling 16 of the mix and match plan).
+            eq(given.packs.compat, 'MOD\\Scripts\\closet\\compat', 'the compat folder')
         end)
         package.loaded['closet.cache.index'] = was
         ok(good, why)
@@ -411,6 +463,7 @@ local tests = {
             local M, _, _, given = wire({}, {['closet.head.stock'] = true})
             given.step_done = true
             M.closet.tick()
+            M.closet.tick() -- The packs merged alone first.
             M.hud_shown = true
             M.closet.tick()
             eq(steps, 0, 'the preload ended (no route here): no read in its pass')
@@ -454,6 +507,7 @@ local tests = {
             local M, _, _, given = wire({}, {['closet.head.stock'] = true})
             given.step_done = true
             M.closet.tick()
+            M.closet.tick() -- The packs merged alone first.
             M.hud_shown = true
             M.closet.tick()
             M.closet.tick()
@@ -485,7 +539,8 @@ local tests = {
         eq(given.quiet, true, "the boot read of the restore's wait is quiet")
         M.closet.tick()
         M.hud_shown = true
-        for _ = 1, 3 do M.closet.tick() end
+        -- The packs' merge, the stock's preload, its read, the merge.
+        for _ = 1, 4 do M.closet.tick() end
         eq(given.dress.packs(true), true, 'merged') eq(given.scans, nil, 'a wait reads nothing again')
         M.closet_packs.once()
         eq(given.scans, 1, 'the first page reads the packs again')
@@ -590,6 +645,67 @@ local tests = {
             eq(said, 1, 'its line')
             same(logged, {}, 'no part raised')
         end)
+        U.controller, U.object_at, StaticFindObject, LoadAsset = table.unpack(saved)
+        package.loaded['closet.head.stock'], package.loaded['closet.equip.studio'] = stock, studio
+        if not good then error(why, 0) end
+    end,
+    -- Game check (6 Dec 2026: a CNS face in Dress.LATE since +1.4 s asked again at +17 s, the look worn 21 ms later
+    -- without it): a path in Dress.LATE asked again is waited for again, not judged late at its first poll.
+    the_look_preload_waits_again_for_a_late_path = function()
+        local U = require('core.unreal')
+        package.loaded['closet.head.stock'] = nil
+        local Real = require('closet.head.stock')
+        local saved = {U.controller, U.object_at, StaticFindObject, LoadAsset}
+        local stock, studio = package.loaded['closet.head.stock'], package.loaded['closet.equip.studio']
+        local pawn = {type = function() return 'UObject' end, IsValid = function() return true end}
+        local pc = {K2_GetPawn = function() return pawn end}
+        local polls, lates = 0, {}
+        U.controller = function() return pc end
+        U.object_at = function(p, ctx)
+            if ctx ~= pc then return end
+            if p == '/Game/A.A' then
+                polls = polls + 1
+                return polls > 3 and {} or nil, true -- In at its fourth find (the probe's, then the polls).
+            end
+            return nil, true
+        end
+        StaticFindObject = function() end
+        LoadAsset = function() end
+        package.loaded['closet.head.stock'] = {loc_key = function() end, env = function() return {} end,
+            steps = function() return function() return true, {} end, {steps = 1, units = 1, slowest = 0} end,
+            preload = Real.preload}
+        package.loaded['closet.equip.studio'] = {done_loading = function() return true end,
+            load_async = function() end,
+            late = function(p, _, find) lates[#lates + 1] = p; return find(p) == nil end,
+            new = function()
+                local function none() end
+                return {tick = none, stop = none, show = function() return true end, forget = none, lily_worn = none,
+                    comrade_worn = function(k) return k .. '.fit' end}
+            end}
+        local Dress = require('closet.dress')
+        local good, why = pcall(function()
+            local _, _, logged, given = wire({}, {['closet.head.stock'] = true, ['closet.equip.studio'] = true})
+            Dress = require('closet.dress') -- The wiring's.
+            Dress.LATE['/Game/A.A'] = true -- Not in after an earlier wait.
+            local step = given.dress.preload({'/Game/A.A'}, nil, true) -- The restore's ask again.
+            eq(type(step), 'function', 'EVE: an async preload')
+            local ended = false
+            for _ = 1, 20 do if step() then ended = true; break end end
+            ok(ended, 'ended') same(lates, {}, 'never judged late: it came in within its wait')
+            -- Another preload (mix again, the head part's, the key icons) goes past it at once, as before.
+            polls = -1000 -- Never in.
+            step = given.dress.preload({'/Game/A.A'}, 'closet mix again')
+            ended = false
+            for _ = 1, 5 do if step() then ended = true; break end end
+            ok(ended, 'ended at once') same(lates, {'/Game/A.A'}, 'judged late at its first poll')
+            local said = 0
+            for _, l in ipairs(given.printed or {}) do
+                if l:find('closet restore: 1 path(s) in after ', 1, true) then said = said + 1 end
+            end
+            eq(said, 1, 'in')
+            same(logged, {}, 'no part raised')
+        end)
+        Dress.LATE['/Game/A.A'] = nil
         U.controller, U.object_at, StaticFindObject, LoadAsset = table.unpack(saved)
         package.loaded['closet.head.stock'], package.loaded['closet.equip.studio'] = stock, studio
         if not good then error(why, 0) end
@@ -1348,6 +1464,127 @@ local tests = {
             dev = c[1]
             eq(seen.ps(), c[2], 'device ' .. tostring(c[1]))
         end
+    end,
+    -- The Weapons tab (closet/weapon.lua): its pick kept in sbo-closet-weapon.txt, read at the first restore, worn on
+    -- EVE's sword each closet pass (SB's reset of the mesh worn over again), handed to the Equipment page.
+    the_weapon_pick_is_kept_and_worn_each_pass = function()
+        local U = require('core.unreal')
+        local saved = {U.controller, U.object_at, package.loaded['closet.equip.page']}
+        local function obj(t)
+            t.type, t.IsValid = function() return 'UObject' end, function() return true end
+            return t
+        end
+        local edge = obj({path = require('closet.weapon').BLOOD_EDGE, Skeleton = obj({})})
+        local sets = {}
+        local sword = obj({SkeletalMesh = edge})
+        sword.SetSkeletalMesh = function(self, m) sets[#sets + 1] = m.path; self.SkeletalMesh = obj(m) end
+        local class = obj({})
+        local scans = 0
+        local pawn = obj({K2_GetComponentsByClass = function(_, c)
+            scans = scans + 1
+            return c == class and {sword} or {}
+        end})
+        local pc = {K2_GetPawn = function() return obj({K2_GetComponentsByClass = pawn.K2_GetComponentsByClass,
+            GetAddress = function() return 1 end}) end} -- A new wrapper at each read, as UE4SS gives.
+        U.controller = function() return pc end
+        U.object_at = function(p, ctx)
+            if ctx == pc and p == '/Script/Engine.SkeletalMeshComponent' then return class, true end
+        end
+        local page
+        package.loaded['closet.equip.page'] = {new = function(o) -- Its parts do nothing: o kept.
+            page = o
+            return setmetatable({}, {__index = function() return function() end end})
+        end}
+        local lines, loads, writes = {['sbo-closet-weapon.txt'] = 'weapon X 2'}, 0, {}
+        local link = {store = function(name)
+            return {load = function()
+                    if name == 'sbo-closet-weapon.txt' then loads = loads + 1 end
+                    return lines[name]
+                end,
+                save = function(l) writes[#writes + 1] = name .. '=' .. l; lines[name] = l end,
+                clear = function() writes[#writes + 1] = name .. '=nil'; lines[name] = nil end}
+        end}
+        local printed = {} -- Every [CL] line (M.print).
+        local good, why = pcall(function()
+            local M, _, logged, given = wire({}, nil, {link = link,
+                print = function(m) printed[#printed + 1] = tostring(m) end})
+            given.catalogue = {X = {UniqueFitID = 'X', Slot = 'Weapon', DisplayName = 'Spear',
+                Variants = {{Mesh = '/Game/A.A'}, {Mesh = '/Game/B.B'}}}}
+            M.closet.restore()
+            M.closet.restore()
+            eq(loads, 1, 'the kept line read once a Lua load')
+            M.closet.tick()
+            same(sets, {}, 'the catalogue not read: nothing worn yet')
+            eq(lines['sbo-closet-weapon.txt'], 'weapon X 2', 'nor the line cleared')
+            given.step_done = true -- The packs' read ends.
+            for _ = 1, 3 do M.closet.tick() end
+            same(sets, {'/Game/B.B'}, 'the kept pick worn once the catalogue is read')
+            M.closet.tick()
+            eq(#sets, 1, 'worn once')
+            sword.SkeletalMesh = edge -- SB put Blood Edge back (an equip change).
+            M.closet.tick()
+            same(sets, {'/Game/B.B', '/Game/B.B'}, 'worn again at the next pass')
+            M.closet.stop() -- sbo off: SB's own sword back, the line kept.
+            ok(sword.SkeletalMesh == edge, "SB's own mesh object back at sbo off")
+            eq(lines['sbo-closet-weapon.txt'], 'weapon X 2', 'the line kept at sbo off')
+            sword.SkeletalMesh = obj({path = '/Game/B.B'}) -- sbo on: ours again for the picks below.
+            sets = {}
+            eq(scans, 1, 'her pawn kept by its address: the sword is not looked for again')
+            eq(page.weapon.worn(), 'weapon:X:2', 'the page gets the weapon')
+            ok(page.weapon.pick('weapon:X:1'))
+            same(writes, {'sbo-closet-weapon.txt=weapon X 1'}, 'a pick is kept in its own store')
+            same(sets, {'/Game/A.A'}, 'and worn')
+            ok(page.weapon.pick('weapon:stock'))
+            eq(lines['sbo-closet-weapon.txt'], nil, 'Blood Edge: no line')
+            -- The studio EVE's sword (spec Goal 2): its own weapon on the studio actor's Mesh_Weapon, no store.
+            local studio_sword = obj({SkeletalMesh = edge})
+            studio_sword.SetSkeletalMesh = function(self, m) sets[#sets + 1] = 'studio ' .. m.path; self.SkeletalMesh = obj(m) end
+            page.studio.actor = function() return obj({Mesh_Weapon = studio_sword}) end
+            sets, writes = {}, {}
+            ok(page.studio_weapon.pick('weapon:X:2'))
+            same(sets, {'studio /Game/B.B'}, 'the studio sword wears the pick')
+            same(writes, {}, 'the studio weapon keeps no line')
+            page.studio.actor = function() return obj({}) end -- A studio with no Mesh_Weapon: nothing, no error.
+            page.studio_weapon.tick()
+            -- Schizo 7 Dec 2026 (the weapon preview): SB's menu model's Mesh_Weapon is the sword whatever it holds.
+            local held = obj({SkeletalMesh = obj({path = '/Game/Other.Other'})})
+            held.SetSkeletalMesh = function(self, m) sets[#sets + 1] = 'held ' .. m.path; self.SkeletalMesh = obj(m) end
+            page.studio.actor = function() return obj({Mesh_Weapon = held}) end
+            page.studio_weapon.tick()
+            eq(sets[#sets], 'held /Game/B.B', 'the pick on a Mesh_Weapon holding another mesh')
+            -- Task 4 diagnostics: an actor with no readable Mesh_Weapon says so once an actor.
+            local actor = obj({})
+            page.studio.actor = function() return actor end
+            for k in pairs(printed) do printed[k] = nil end
+            local Weapon = require('closet.weapon')
+            local rescan = Weapon.RESCAN
+            Weapon.RESCAN = 0 -- Each tick looks again: the line is the wiring's once an actor, not the throttle's.
+            page.studio_weapon.tick()
+            page.studio_weapon.tick()
+            Weapon.RESCAN = rescan
+            local said = {}
+            for _, l in ipairs(printed) do if l:find('Mesh_Weapon not readable', 1, true) then said[#said + 1] = l end end
+            eq(#said, 1, 'said once: ' .. table.concat(printed, ' | '))
+            same(logged, {}, 'no part raised')
+        end)
+        U.controller, U.object_at, package.loaded['closet.equip.page'] = saved[1], saved[2], saved[3]
+        ok(good, why)
+    end,
+    -- A weapon tick that raises is logged under its own guard and the rest of the pass goes on.
+    a_weapon_tick_that_raises_never_breaks_the_pass = function()
+        local real = package.loaded['closet.weapon']
+        package.loaded['closet.weapon'] = {new = function()
+            return {tick = function() error('weapon raised') end, restore = function() end}
+        end}
+        local good, why = pcall(function()
+            local M, _, logged, given = wire({})
+            given.ticked = {}
+            M.closet.tick()
+            ok(contains(given.ticked, 'thumbs'), 'the pass went on')
+            eq(#logged, 1, 'one error') ok(logged[1]:find('^closet weapon: .*weapon raised'), logged[1])
+        end)
+        package.loaded['closet.weapon'] = real
+        ok(good, why)
     end,
 }
 run('wiring_test', tests)

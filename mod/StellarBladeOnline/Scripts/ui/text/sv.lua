@@ -501,14 +501,27 @@ return {
             save_look='Spara nuvarande look',save_look_line='Sparar hela EVEs look som en ny förinställning.',
             load='Läs in',overwrite='Skriv över med nuvarande look',
             overwrite_ask='Skriva över %s med nuvarande look?',missing='Saknade delar',load_failed='Den här förinställningen lästes inte in. UE4SS.log säger varför.',
-            tiles={presets='Spara och läs in hela EVEs utseende.',region='Klädesplaggen för den här delen av kroppen.',coming='Den här sidan är i beta. Den är inte klar ännu.'},
-            hints={colour='Färg och alternativ',colour_short='Anpassa',camera='Kamera/Ljus',pan='Panorera/Höjd',light='Ljus',bright='Ljusstyrka',reset='Återställ',leave='Lämna',sort='Sortering: %s',
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
+            parts='%s · %d delar',
+            part='%s · %d del',
+            -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
+            -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
+            -- (plural, one) and the grid's title.
+            -- EVE's own eyes' row on the Head page (no name of SB's).
+            own_eyes="EVEs ögon",
+            body_tag='%s · %s-kropp',nothing_fits='Inget passar den här kroppen',nothing_fits_on='%s: %s',base_first='Välj en grundkropp först. De andra delarna öppnas när en bärs',
+            hidden='%d delar dolda',
+            hidden_one='1 del dold',grid_title='Mix and Match',
+            no_base='Ingen baskropp',
+            -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
+            weapons_title='Vapen',blood_edge='Blood Edge',
+            tiles={title='Garderob',presets='Spara och läs in hela EVEs utseende.',head='Byt EVEs ansikte, ögon, piercingar och accessoarer på vilken kropp som helst.',weapons='Välj EVEs svärd: Blood Edge eller en installerad vapenmod.',mix='Bär enskilda plagg från olika outfits ihop. I beta.'},
+            hints={search='Sök',search_box='Sök kläder',sub='Kategori',colour='Färg och alternativ',colour_short='Anpassa',camera='Kamera/Ljus',pan='Panorera/Höjd',light='Ljus',bright='Ljusstyrka',reset='Återställ',leave='Lämna',sort='Sortering: %s',
                 zoom='Zoom',rotate='Rotera',bright_hold='Håll + avtryckare: Ljusstyrka',move='Flytta ljus',
                 save_preset='Spara förval',preset_saved='%s sparat',
                 fav='Favorit',preview='Skapa förhandsvisning',snap='Ta bild',cancel='Avbryt',select='Välj',back='Tillbaka',
                 letter='Byt bokstav',value='Byt värde',apply='Verkställ'}},
-        tabs={presets='Förval',head='Huvud',torso='Bål',arms='Armar',hips='Höfter',intimate='Intimt',legs='Ben',body='Kropp',
-            colour='Färg',weapon='Vapen',full='Hel dräkt'},
+        tabs={presets='Förval',head='Huvud',weapons='Vapen',base='Baskropp',torso='Bål',arms='Armar',hips='Höfter',intimate='Intimt',legs='Ben',body='Hud och form',tile_body='Kropp',mix='Mix and Match (Beta)'},
         slots={Face='Ansikte',Hair='Hår',Ponytail='Hästsvans',Ears='Öron',Eyes='Ögon',Makeup='Smink',
             FaceTattoo='Ansiktstatuering',HairAccessory='Hårsmycke',Headwear='Huvudbonad',Mask='Mask',
             Glasses='Glasögon',EarringL='Örhänge V',EarringR='Örhänge H',BrowPiercing='Ögonbrynspiercing',
@@ -528,7 +541,10 @@ return {
             TattooThigh='Lårtatuering',TattooCalf='Vadtatuering',TattooFoot='Fottatuering',Toenails='Tånaglar',
             Legs='Strumpor',Shoes='Skor',ThighStraps='Lårremmar',AnkletL='Fotlänk V',AnkletR='Fotlänk H',
             BaseBody='Kropp',SkinSuit='Hudnära dräkt',SkinTone='Hudton',TanLines='Solbrännmärken',SkinShine='Hudglans',
-            Dermal='Kroppsglöd',TattooFull='Helkroppstatuering',Weapon='Vapen',FullOutfit='Hel dräkt'},
+            Dermal='Kroppsglöd',TattooFull='Helkroppstatuering',Weapon='Vapen',FullOutfit='Hel dräkt',DecalChest='Dekal bröst',DecalButt='Dekal skinkor',DecalPubic='Dekal blygd',BridgePiercing='Bridge-piercing'},
+        families={eve='EVE',peakform='Peak Form',horsen='Horsen',p_series='P Series',minervha='Minervha',
+            ripped='Ripped Shirt',muse='Muse'},
+        subs={hair='Hår',face='Ansikte & smink',eyes='Ögon',piercings='Piercingar',accessories='Accessoarer',clothing='Kläder',tattoos='Tatuering/dekal',decals='Dekaler',skin='Hud',shape='Form'},
         row={none='Inget'},
         head={face_rig='Det här ansiktet är inte byggt på EVEs skelett, så det kanske inte rör sig.'},
         presets={name='Förval %d'},

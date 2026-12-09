@@ -50,6 +50,17 @@ local function opts(o)
 end
 
 return run('rows', {
+    -- The Nano Suit search: name or fit id, case folded, plain text; empty keeps all.
+    match_filters_by_name = function()
+        local rows = {{id = 'a', text = 'Alpha Suit', fit = 'c.a'}, {id = 'b', text = 'Beta (100%)', fit = 'c.b'},
+            {id = 'c', fit = 'pack.gamma'}}
+        same(ids(Rows.match(rows, 'ALP')), {'a'})
+        same(ids(Rows.match(rows, '')), {'a', 'b', 'c'})
+        same(ids(Rows.match(rows, nil)), {'a', 'b', 'c'})
+        same(ids(Rows.match(rows, '(100%)')), {'b'}, 'pattern characters are plain')
+        same(ids(Rows.match(rows, 'gamma')), {'c'}, 'by fit id')
+        same(ids(Rows.match(rows, 'zzz')), {})
+    end,
     -- Schizo's decision: no Colour and options row (the hint line's Colour & options hint is the mouse path). No
     -- 'Show:' filter row: the sort is SB's own control (closet/equip/page.lua's Custom and Stock steps).
     no_colour_row = function()

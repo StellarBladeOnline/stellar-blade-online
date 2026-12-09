@@ -1147,8 +1147,26 @@ end)()
     ce.shown,pt.page=true,true
     pad(5,6,4,7) -- 7: View held, the page's picture word menu (Task 10).
     assert(table.concat(ce.pads,' ')=='select back right menu' and #pt.navs==0,table.concat(ce.pads,' '))
+    pad(8,9,16,17) -- LB, RB, LT, RT: Mix and Match's region and subcategory.
+    assert(table.concat(ce.pads,' ')=='select back right menu tab_left tab_right sub_left sub_right',
+        table.concat(ce.pads,' '))
+    ce.pads={'select','back','right','menu'}
     key('RETURN'); key('SPACE'); key('RIGHT_ARROW'); key('ESCAPE'); key('G')
     assert(table.concat(ce.keys,' ')=='select select right back fav' and #pt.navs==0,table.concat(ce.keys,' '))
+    -- Schizo 5 Dec 2026: Q and E are SB's top tabs, never the page's. Z is Mix and Match's region back (C, the
+    -- camera's cam_mode, the page reads as the next region), X its Colour key.
+    key('Q'); key('E'); key('Z'); key('X')
+    assert(table.concat(ce.keys,' ',6)=='sub_left colour',table.concat(ce.keys,' '))
+    assert(table.concat(pt.navs,' ')=='left','Q goes on as a left, not a tab: '..table.concat(pt.navs,' '))
+    for _=1,2 do table.remove(ce.keys) end
+    pt.navs={}
+    -- On an AZERTY keyboard (as lobby_key reads it) W is the region back (Z's place); A is no tab.
+    link_uidev=2
+    key('A'); key('W')
+    assert(table.concat(ce.keys,' ',6)=='sub_left',table.concat(ce.keys,' '))
+    table.remove(ce.keys)
+    pt.navs={}
+    link_uidev=nil
     key('D')
     assert(#ce.keys==5 and table.concat(pt.navs,' ')=='right','D is not for the page')
     key('LEFT_MOUSE_BUTTON'); key('RIGHT_MOUSE_BUTTON')

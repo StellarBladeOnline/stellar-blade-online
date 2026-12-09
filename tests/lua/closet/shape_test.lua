@@ -101,15 +101,19 @@ local tests = {
         paint({{c = studio, mesh = '/Game/Body', slots = {}}})
         eq(studio.curves.Breasts, nil, 'its own painter removes it') eq(studio.curves.Butt, 0.4)
     end,
-    -- painter(options): a name it lets go of gets the studio's options value back (closet/options.lua's painter
-    -- answers), never the pawn's. paint(parts, true) sets every value again (curves gone with a mesh put on again).
+    -- painter(options): it asks its own options answers (closet/options.lua's painter), never the pawn's. One writer
+    -- per name (Mix and Match: a base body's ShapeKey goes on every part of its family through the options layer): a
+    -- name the studio's options layer answers for is no row, so a name the shape set before gets the studio's options
+    -- value back. paint(parts, true) sets every value again (curves gone with a mesh put on again).
     a_painter_asks_its_own_options_answers = function()
-        local pawn = 0
+        local pawn, owns = 0, false
         local r = rig(nil, {shaped = function() pawn = pawn + 1; return 0.9 end})
         r.s.set('Breasts', 50)
         local studio = component('StudioBody', r.body_mesh)
         local parts = {{c = studio, mesh = '/Game/Body', slots = {}}}
-        local paint = r.s.painter({shaped = function(c, name) return c == studio and name == 'Breasts' and 0.2 or nil end})
+        local paint = r.s.painter({shaped = function(c, name)
+            return owns and c == studio and name == 'Breasts' and 0.2 or nil
+        end})
         paint(parts)
         eq(studio.curves.Breasts, 0.5)
         studio.curves = {} -- The studio body put on again: its curves went with the mesh.
@@ -117,9 +121,9 @@ local tests = {
         eq(studio.curves.Breasts, nil, 'the same state: nothing set')
         paint(parts, true)
         eq(studio.curves.Breasts, 0.5, 'again: set again')
-        r.s.set('Breasts', 0)
+        owns = true -- The studio's options layer now writes a pack ShapeKey of that name.
         paint(parts)
-        eq(studio.curves.Breasts, 0.2, 'let go: the studio options value back')
+        eq(studio.curves.Breasts, 0.2, 'its name now: the studio options value back')
         eq(pawn, 0, 'the pawn options never asked')
     end,
     -- Gun mode's rebuild (SetSkeletalMesh with another body, then hers, in one frame) empties her body's curves while
@@ -142,6 +146,25 @@ local tests = {
         now = now + 1.01
         r.s.tick()
         eq(r.body.curves.Breasts, 0.5, 'set again') has(r.log, 'a curve set is gone', 'said')
+    end,
+    -- Selftest of 8 Dec 2026: LilyOutfit's AnimBP writes BraidRun each frame (0 at rest). Gone at every read back:
+    -- after Shape.STRIKES in a row no row and no paint. Gone once (gun mode) between good reads: kept.
+    a_curve_another_writer_clears_is_no_row = function()
+        local r = rig()
+        local now = 0
+        r.s = r.Shape.new({dress = r.dress, store = r.store, log = function(m) r.log[#r.log + 1] = m end,
+            clock = function() return now end})
+        r.s.set('Breasts', 50)
+        r.s.tick()
+        for _ = 1, 4 do -- Gun mode now and then: gone, then held.
+            now = now + 1.01; r.body.curves = {}; r.s.tick()
+            now = now + 1.01; r.s.tick()
+        end
+        same(r.s.rows(), {'Breasts', 'Butt', 'Hips'}, 'kept')
+        for _ = 1, r.Shape.STRIKES do now = now + 1.01; r.body.curves = {}; r.s.tick() end
+        has(r.log, 'cleared by another writer', 'said')
+        r.gen = r.gen + 1; r.s.tick()
+        same(r.s.rows(), {'Butt', 'Hips'}, 'Breasts gone from the rows')
     end,
     morph_names_are_read_once_per_mesh = function()
         local r = rig()
@@ -189,6 +212,12 @@ local tests = {
         eq(#r.hair.calls, 0, 'no SetMorphTarget on the hair') eq(#r.pony.calls, 0, 'none on the ponytail')
     end,
 
+    -- In game (8 Dec 2026): jaw_open, a face curve on SB's suit bodies, was the only Body row and moved nothing.
+    face_curves_are_no_rows = function()
+        local Shape = require('closet.shape')
+        eq(Shape.face('jaw_open'), true) eq(Shape.face('MouthSmile'), true) eq(Shape.face('eyeBlink_L'), true)
+        eq(Shape.face('Breasts'), false) eq(Shape.face('Butt'), false) eq(Shape.face('Hips'), false)
+    end,
     rows_only_for_the_names_the_rule_allows = function()
         local r = rig()
         same(r.s.rows(), {}, 'nothing painted yet: no row')
@@ -363,21 +392,76 @@ local tests = {
             ok(not good and line == r.Shape.USE, table.concat(words, ' ') .. ': ' .. tostring(line))
         end
     end,
-    -- A name the options layer wrote on the same component (a pack ShapeKey) gets its pack value back, not removal.
-    a_pack_shape_key_comes_back_when_its_row_goes_to_0 = function()
-        local options = {}
+    -- A name the shape set that the options layer then writes on the same component (a pack ShapeKey of a base body
+    -- put on later) is no longer a row (one writer per name): it gets its pack value back, not removal.
+    a_pack_shape_key_comes_back_when_the_options_layer_takes_its_name = function()
+        local options, owns = {}, false
         local r = rig(nil, options)
-        function options.shaped(c, name) if c == r.body and name == 'Breasts' then return 0.5 end end
+        function options.shaped(c, name) if owns and c == r.body and name == 'Breasts' then return 0.5 end end
         r.s.set('Breasts', 30) r.s.set('Butt', 40)
         r.s.tick()
         eq(r.body.curves.Breasts, 0.3, 'the row on her body')
-        r.s.set('Breasts', 0) r.s.set('Butt', 0)
+        owns = true
+        r.s.set('Butt', 0)
         r.s.tick()
         local back = {}
         for _, call in ipairs(r.body.calls) do back[call[1]] = call end
         eq(back.Breasts[2], 0.5, 'the pack value written back') eq(back.Breasts[3], true)
         eq(r.body.curves.Breasts, 0.5, 'the pack shape key stays')
         eq(r.body.curves.Butt, nil, 'a name options does not hold is removed')
+        same(r.s.rows(), {'Butt', 'Hips'}, 'Breasts is no row')
+    end,
+    -- Ruling 5: only a pack of the base body's family owns a name. Another worn pack's ShapeKey leaves the Body tab's
+    -- row and saved value as they were.
+    a_pack_out_of_the_family_keeps_the_body_tab_value = function()
+        local options = {}
+        local r = rig(nil, options)
+        local Fits = require('closet.fits')
+        local packs = Fits.PACKS
+        Fits.PACKS = {pf = {Body = 'peakform', Role = 'body'}, skirt = {}}
+        r.parts[1].fit, r.parts[1].base, r.parts[2].fit = 'pf', 'pf', 'skirt' -- Peak Form is the base body.
+        function options.shaped(c, name) if c == r.skirt and name == 'Hips' then return 0.5 end end
+        r.s.set('Hips', 30)
+        r.s.tick()
+        same(r.s.rows(), {'Breasts', 'Butt', 'Hips'}, 'Hips stays a row')
+        eq(r.skirt.curves.Hips, 0.3, 'the saved value on the skirt')
+        Fits.PACKS = packs
+    end,
+    -- Ruling 5 (revised): the family is the base body's (closet/dress.lua's parts: base, a Role body only), eve with
+    -- none. Battle Queen worn whole (Role parts, Body peakform) is no base body: its ShapeKey keeps its Body tab row.
+    a_parts_pack_worn_whole_keeps_the_body_tab_row = function()
+        local options = {}
+        local r = rig(nil, options)
+        local Fits = require('closet.fits')
+        local packs = Fits.PACKS
+        Fits.PACKS = {bq = {Body = 'peakform', Role = 'parts'}}
+        r.parts[1].fit = 'bq'
+        function options.shaped(c, name) if c == r.body and name == 'Breasts' then return 0.5 end end
+        r.s.set('Breasts', 30)
+        r.s.tick()
+        same(r.s.rows(), {'Breasts', 'Butt', 'Hips'}, 'Breasts stays a row')
+        eq(r.body.curves.Breasts, 0.3, 'the saved value on her body')
+        Fits.PACKS = packs
+    end,
+    -- Rulings 19 and 20 of the mix and match plan: on a Role body base body the rows are the names her body has (two
+    -- parts sharing one the body lacks keep their own values). A row's MorphAlias names go on the parts that have them.
+    a_role_body_base_shapes_only_its_own_names_and_their_aliases = function()
+        local r = rig()
+        local Fits = require('closet.fits')
+        local packs = Fits.PACKS
+        Fits.PACKS = {base = {Body = 'horsen', Role = 'body', MorphAlias = {Butt = {'Hips'}}},
+            skirt = {Body = 'horsen'}, belt = {Body = 'horsen'}}
+        r.parts[1].fit, r.parts[1].base, r.parts[2].fit, r.parts[3].fit = 'base', 'base', 'skirt', 'belt'
+        local good, why = pcall(function()
+            r.s.set('Butt', 40) r.s.set('Hips', 30)
+            r.s.tick()
+            same(r.s.rows(), {'Breasts', 'Butt'}, 'Hips is no row: her body lacks it')
+            eq(r.body.curves.Butt, 0.4) eq(r.body.curves.Hips, nil)
+            eq(r.skirt.curves.Hips, 0.4, "Butt's alias on the skirt") eq(r.belt.curves.Hips, 0.4, 'and on the belt')
+            eq(r.skirt.curves.Butt, nil, 'Butt itself follows her body (the engine merge)')
+        end)
+        Fits.PACKS = packs
+        ok(good, why)
     end,
 }
 -- Words and take (closet/presets.lua's snapshot): the values as words split by tabs, those words back (a name left out

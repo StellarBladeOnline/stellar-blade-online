@@ -5,9 +5,12 @@
 -- pcall; a list that does not read counts as none).
 -- Stellar Closet's shape layer (sbo closet shape, the menu's Body tab): the body shape by the morph targets of the
 -- worn meshes. Each worn mesh's morph names are read once per mesh path. A name is a row when her body's mesh has it
--- or two worn meshes share it; each row holds a value from 0 to 100% in steps of STEP. A value goes on her body with
--- SetMorphTarget when her body has the name: every added piece whose mesh has it follows (the engine's follower
--- merge, below). A name her body lacks goes on each added component that has it. A name no row lists is never set.
+-- or two worn meshes share it (two parts of a Role body base body's family do not count: Ruling 19 of the mix and
+-- match plan), unless the options layer answers for it on a worn part of the base body's family
+-- (options.shaped: a pack ShapeKey, one writer per name); each row holds a value from 0 to 100% in steps of STEP. A
+-- value goes on her body with SetMorphTarget when her body has the name: every added piece whose mesh has it follows
+-- (the engine's follower merge, below). A name her body lacks goes on each added component that has it. A name no row lists is never set.
+-- A row's MorphAlias names (the base body's sidecar, Ruling 20) go on each part of its family that has them.
 -- tick (each frame, on the game thread, menu open or not) puts the shape on when dress.applied() changes (a new body
 -- mesh clears her body's curves, the added components are new) and when a value changes. Once a second (CHECK) it reads
 -- the curves it set back (GetMorphTarget): another mesh put on a worn component and its own back in one frame (gun
@@ -43,6 +46,7 @@
 --   USkeletalMeshComponent.GetMorphTarget(MorphTargetName FName) -> float: native entry 0x146659830 (name 0x1466546c0),
 --     exec 0x14491efb0 finds the name in the TMap at +0xec8 (FUN_140e6c8e0) and answers its value, else 0.
 local U=require('core.unreal')
+local Fits=require('closet.fits')
 local Shape={}
 Shape.FILE='sbo-closet-shape.txt'
 Shape.STEP=10 -- %: a row's step.
@@ -52,12 +56,27 @@ Shape.USE='Use: sbo closet shape <morph> <0-100> | sbo closet shape off'
 -- A value in steps of STEP from 0 to 100.
 local function clamp(v) return math.max(0,math.min(100,math.floor(v/Shape.STEP+0.5)*Shape.STEP)) end
 
+-- Whether a morph name is a face-animation curve (in game 8 Dec 2026: jaw_open on SB's suit bodies, the only Body row
+-- on every stock suit, moved nothing visible). shortcut: a name list; read EVE's Mesh_Face morph names instead if a
+-- body morph of a pack is ever hidden by it.
+Shape.STRIKES=3 -- Reads back in a row that find a set curve at 0 on one look: then it is another writer's.
+Shape.FACE={'jaw','mouth','eye','brow','nose','tongue','lip'}
+function Shape.face(name)
+    local n=tostring(name):lower()
+    for _,w in ipairs(Shape.FACE) do if n:sub(1,#w)==w then return true end end
+    return false
+end
+
 function Shape.new(o)
     local dress,options,log=o.dress,o.options,o.log or function() end
     local store=o.store or {save=function() end,load=function() end,clear=function() end}
     local self={}
     local values={} -- Name -> % (STEP to 100); a name left out is 0.
     local names_of={} -- Mesh path -> its morph names, read once.
+    -- Selftest of 8 Dec 2026: LilyOutfit's AnimBP writes BraidRun from her speed each frame (0 at rest), so the row
+    -- did nothing and the closet set it again every second. 'mesh:name' -> reads back in a row that found it gone;
+    -- at Shape.STRIKES the name is another writer's on that mesh: no row, no paint.
+    local strikes,driven={},{}
     local names={} -- FNames by text, made at their first use.
     -- The tick's painter's (self.painter gives a paint with its own): set, 'part:name' (dress.parts()'s order) -> {c,
     -- name, v} as last set; listed, the rows' names as of the last paint.
@@ -129,25 +148,48 @@ function Shape.new(o)
     -- painter's state ({set, listed}). Returns how many parts it shaped.
     local function paint_in(st,parts,again)
         local options=st.options or options
-        local has,count,order,body={},{},{},{}
+        local has,count,order,body,owned={},{},{},{},{}
+        -- One writer per name: the options layer's (a ShapeKey of a pack of the base body's family, revised Ruling 5
+        -- of the mix and match plan) is no row. Another pack's ShapeKey and the row both write that name, as before.
+        -- The family: the base body's (her body's part base, closet/dress.lua's parts) when of Role body, else eve; a
+        -- part with no Body is eve.
+        local base=Fits.get(parts[1] and parts[1].base or '') or {}
+        local role=base.Role=='body'
+        local family=role and base.Body or 'eve'
+        local function of_family(part) return ((part.fit and Fits.get(part.fit) or {}).Body or 'eve')==family end
+        for _,part in ipairs(parts) do
+            for _,name in ipairs(options and of_family(part) and not part.head and morphs(part) or {}) do
+                owned[name]=owned[name] or options.shaped(part.c,name)~=nil
+            end
+        end
+        -- A Role body base body's sliders write only names her body has: two parts of its family sharing another
+        -- keep their own values (Ruling 19 of the mix and match plan); parts of another family share as before.
         for i,part in ipairs(parts) do
             has[i]={}
+            local counts=not (role and i>1 and of_family(part))
             for _,name in ipairs(part.head and {} or morphs(part)) do -- A head piece (hair) has no body shape.
-                if not has[i][name] then
+                if not has[i][name] and not owned[name] and not Shape.face(name)
+                    and not driven[(part.mesh or '')..':'..name] then
                     has[i][name]=true
                     if not count[name] then order[#order+1]=name end
-                    count[name]=(count[name] or 0)+1
+                    count[name]=(count[name] or 0)+(counts and 1 or 0)
                     body[name]=body[name] or i==1
                 end
             end
         end
+        -- A row of her body's also goes under its MorphAlias names on the parts of its family that have them (Ruling
+        -- 20).
         local rows,want={},{}
         for _,name in ipairs(order) do
             if body[name] or count[name]>=2 then
                 rows[#rows+1]=name
                 for i,part in ipairs(parts) do
                     if values[name] and has[i][name] and (i==1 or not body[name]) then
-                        want[i..':'..name]={c=part.c,name=name,v=values[name]}
+                        want[i..':'..name]={c=part.c,name=name,v=values[name],mesh=part.mesh}
+                    end
+                    local alias_of=values[name] and role and i>1 and of_family(part) and base.MorphAlias or {}
+                    for _,alias in ipairs(alias_of[name] or {}) do
+                        if has[i][alias] then want[i..':'..alias]={c=part.c,name=alias,v=values[name]} end
                     end
                 end
             end
@@ -192,7 +234,18 @@ function Shape.new(o)
         for _,s in pairs(tick_state.set) do
             local ok,v=pcall(function() return U.valid(s.c) and s.c:GetMorphTarget(fname(s.name)) end)
             if ok and type(v)=='number' and s.v/100>Shape.ZERO then
-                if math.abs(v)<=Shape.ZERO then return true end
+                -- A read that holds ends the strikes: gun mode's rebuild clears a curve once, now and then.
+                if math.abs(v-s.v/100)<=Shape.ZERO then strikes[(s.mesh or '')..':'..s.name]=nil end
+                if math.abs(v)<=Shape.ZERO then
+                    local key=(s.mesh or '')..':'..s.name
+                    strikes[key]=(strikes[key] or 0)+1
+                    if strikes[key]>=Shape.STRIKES and not driven[key] then
+                        driven[key]=true
+                        log('shape: '..s.name..' on '..tostring(s.mesh)..' is cleared by another writer (its AnimBP):'
+                            ..' no row from now on this Lua load')
+                    end
+                    return true
+                end
                 local theirs=options and options.shaped(s.c,s.name)
                 if theirs and math.abs(v-theirs)<=Shape.ZERO and math.abs(v-s.v/100)>Shape.ZERO then return true end
             end
@@ -203,6 +256,7 @@ function Shape.new(o)
     function self.tick()
         local gen=dress.applied()
         local same=gen==seen and wanted==drawn
+        if gen~=seen then strikes={} end -- A new look puts its curves on again: no strike.
         local gone=same and lost()
         if same and not gone then return end
         local parts=dress.parts()

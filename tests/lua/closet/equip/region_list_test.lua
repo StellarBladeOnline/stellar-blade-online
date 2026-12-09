@@ -35,6 +35,7 @@ local function make(p, o)
         row_class = function() return F.CLASS end, controller = function() return PC end,
         icon = o.icon or function(row) spy.icons[#spy.icons + 1] = row.id; return "Texture2D'/G/" .. row.id .. "'" end,
         title = o.title, message = o.message, clock = o.clock or still, room = o.room,
+        typing = o.typing,
         log = function(m) spy.logs[#spy.logs + 1] = m end})
     return r, spy
 end
@@ -42,6 +43,34 @@ local function ours(p) return p.root.children[#p.root.children] end
 local HIDDEN_V = 2 -- ESlateVisibility Hidden.
 
 return run('region_list', {
+    -- Game check of 783c1d250: while the Nano Suit search types, the list takes no focus (its fill nor its keep).
+    no_focus_taken_while_the_search_types = function()
+        F.reset()
+        local p = F.page({})
+        local typing = true
+        local r = make(p, {typing = function() return typing end})
+        eq(r.open('custom', rows(), nil, p.lv), true)
+        local lv = p.overlay.children[2]
+        ok(lv.focus ~= true, 'the fill left the focus to the box')
+        r.tick() ok(lv.focus ~= true, 'keep left it too')
+        typing = false; r.tick() eq(lv.focus, true, 'taken once the search is done')
+    end,
+    -- A page's name (closet/wiring.lua's title): its region and category. Task 9e (Schizo's screenshot of 5 Dec 2026:
+    -- 'Mix and Match (Beta) · Base Body · Peak Form' ran into SB's Equipped tag): no Mix and Match in front, a name
+    -- past RegionList.TITLE_CHARS characters cut with '...'.
+    a_page_names_its_region_and_category = function()
+        local w = require('ui.text.en').closet
+        eq(RegionList.title(w, 'torso', 'clothing'), 'Torso · Clothing')
+        eq(RegionList.title(w, 'arms'), 'Arms')
+        eq(RegionList.title(w, 'head', 'face'), 'Head · Face & Makeup')
+        eq(RegionList.title(w, 'base'), 'Base Body', 'Schizo 7 Dec 2026: Base Body has no sub')
+        eq(RegionList.title({tabs = {weapons = 'Tab'}, equip = {weapons_title = 'Page'}}, 'weapons'), 'Page',
+            "the Weapons page: closet.equip.weapons_title")
+        eq(RegionList.title(w, 'weapons'), w.equip.weapons_title)
+        local long = RegionList.title({tabs = {x = ('Ä'):rep(RegionList.TITLE_CHARS + 5)}}, 'x')
+        eq(utf8.len(long), RegionList.TITLE_CHARS, 'cut to RegionList.TITLE_CHARS characters') eq(long:sub(-3), '...')
+        eq(utf8.len(RegionList.title({tabs = {x = ('Ä'):rep(RegionList.TITLE_CHARS)}}, 'x')), RegionList.TITLE_CHARS, 'kept whole')
+    end,
     open_adds_header_and_tile_rows = function()
         F.reset()
         local p = F.page({})
@@ -542,6 +571,26 @@ return run('region_list', {
         r.close()
         eq(r.pick(row), false, 'no page: nothing')
     end,
+    -- Game check of 2fb4381b6: the wheel over our list scrolled nothing. A notch moves the selection a row (up
+    -- positive), past a header, stopping at the ends.
+    the_wheel_moves_the_selection = function()
+        F.reset()
+        local p = F.page({})
+        local r = make(p)
+        local rows = {{id = 'h', text = 'Head', header = true}}
+        for i = 0, 5 do rows[#rows + 1] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
+        table.insert(rows, 4, {id = 'h2', text = 'Mid', header = true})
+        r.open('custom', rows, nil, p.lv, 'custom:0')
+        local lv = p.overlay.children[2]
+        eq(r.selected().id, 'custom:0')
+        eq(r.wheel(-2), true) eq(lv.sel, lv.items[5], 'two down, past the header') eq(r.seen().id, 'custom:2')
+        eq(r.wheel(1), true) eq(r.seen().id, 'custom:1', 'one up, past the header')
+        eq(r.wheel(9), true) eq(r.seen().id, 'custom:0', 'the top row')
+        eq(r.wheel(1), false, 'nothing above') eq(r.wheel(0), false)
+        eq(r.wheel(-99), true) eq(r.seen().id, 'custom:5', 'the last row')
+        r.close()
+        eq(r.wheel(-1), false, 'no page: nothing')
+    end,
     mark_sets_equiped_on_the_slot_rows = function()
         F.reset()
         local p = F.page({})
@@ -554,6 +603,27 @@ return run('region_list', {
         eq(items[4].Equiped, true, 'Face 2') eq(items[3].Equiped, false) eq(items[2].Equiped, false, 'None')
         eq(items[7].Equiped, false, 'Eyes untouched') eq(items[1].Equiped, false, 'a header')
         r.mark('Face', nil) eq(items[2].Equiped, true, 'None worn') eq(items[4].Equiped, false)
+    end,
+    -- A keyed piece's row (slot Cape.static, closet/equip/page_model.lua): its slot's other rows lose the mark.
+    mark_on_a_keyed_row_clears_its_slot = function()
+        F.reset()
+        local p = F.page({})
+        local r = make(p)
+        r.open('torso', {{id = 'none:Cape', text = 'None', none = true, slot = 'Cape', worn = true},
+            {id = 'Cape.cloth:bq', text = 'Cloth', slot = 'Cape.cloth', fit = 'bq', line = 'Pk'},
+            {id = 'Cape.static:bq', text = 'Static', slot = 'Cape.static', fit = 'bq', line = 'Pk'}})
+        local items = ours(p).ListView_Inven.items
+        r.mark('Cape.static', 'bq')
+        eq(items[3].Equiped, true, 'the static cape') eq(items[2].Equiped, false, 'not the cloth one of the same fit')
+        eq(items[1].Equiped, false, 'None')
+        r.mark('Cape', nil) eq(items[1].Equiped, true, 'None worn') eq(items[3].Equiped, false)
+        -- An old look's plain word is the first piece in its slot (as page_model's worn rule): the cloth cape.
+        local Fits = require('closet.fits')
+        local packs = Fits.PACKS
+        Fits.PACKS = {bq = {Pieces = {{Slot = 'Cape', Key = 'cloth'}, {Slot = 'Cape', Key = 'static'}}}}
+        r.mark('Cape', 'bq')
+        Fits.PACKS = packs
+        eq(items[2].Equiped, true, 'a plain Cape marks the cloth row') eq(items[3].Equiped, false)
     end,
     -- The Custom list's favourite (G, R3): each live row's bFavorites set from its fav in place, the drawn entries
     -- made again when one changed, none when nothing changed.
@@ -821,7 +891,9 @@ return run('region_list', {
         local msg = F.text('Text_Message', 'No exospines available to Equip.')
         table.insert(p.list_root.children, 1, gear)
         for _, t in ipairs({sort, sort_ar, name_ar, msg}) do table.insert(p.list_root.children, t) end
-        local r, spy = make(p, {title = function(id) return id == 'presets' and 'Presets' or id end})
+        local r, spy = make(p, {title = function(id, sub, mix)
+            return id == 'presets' and 'Presets' or (mix and 'mix / ' or '') .. (sub and id .. ' / ' .. sub or id)
+        end})
         eq(r.open('presets', rows(), nil, p.lv), true)
         eq(p.header.t, 'Presets', 'the header: the page name') eq(name_ar.t, 'Presets', 'its Arabic twin too')
         eq(sort.t, '', 'sort label blank') eq(sort_ar.t, '', 'its Arabic twin blank') eq(msg.t, '', 'message blank')
@@ -836,6 +908,11 @@ return run('region_list', {
         eq(sort_ar.t, 'By Stats') eq(msg.t, 'No exospines available to Equip.')
         r.open('custom', rows(), nil, p.lv)
         eq(p.header.t, 'Nano Suit', 'the Custom sort keeps SB header') eq(sort.t, 'By Stats') eq(msg.t ~= '', true)
+        r.close()
+        r.open('head', rows(), nil, p.lv, nil, nil, 'face') eq(p.header.t, 'head / face', 'a Head page sub')
+        r.close()
+        r.open('torso', rows(), nil, p.lv, nil, nil, 'clothing', true)
+        eq(p.header.t, 'mix / torso / clothing', 'the Mix and Match page names itself')
         r.close()
         r.open('head', rows(), nil, p.lv) eq(p.header.t, 'head') r.forget()
         eq(p.header.t, 'Nano Suit', 'forget gives it back too') eq(name_ar.t, 'Nano Suit')

@@ -507,14 +507,27 @@ return {
             save_look='Сохранить текущий образ',save_look_line='Сохраняет весь образ EVE как новый пресет.',
             load='Загрузить',overwrite='Заменить текущим образом',
             overwrite_ask='Заменить %s текущим образом?',missing='Недостающие части',load_failed='Этот пресет не загружен. Причина указана в UE4SS.log.',
-            tiles={presets='Сохраняйте и загружайте весь облик EVE.',region='Предметы наряда для этой части тела.',coming='Эта страница в бета-версии. Она ещё не готова.'},
-            hints={colour='Цвет и параметры',colour_short='Настроить',camera='Камера/Освещение',pan='Сдвиг/Высота',light='Свет',bright='Яркость',reset='Сброс',leave='Выход',sort='Сортировка: %s',
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
+            parts='%s · деталей: %d',
+            part='%s · деталей: %d',
+            -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
+            -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
+            -- (plural, one) and the grid's title.
+            -- EVE's own eyes' row on the Head page (no name of SB's).
+            own_eyes="Глаза EVE",
+            body_tag='%s · тело %s',nothing_fits='Этому телу ничего не подходит',nothing_fits_on='%s: %s',base_first='Сначала выберите базовое тело. Остальные части откроются, когда оно надето',
+            hidden='Скрыто частей: %d',
+            hidden_one='Скрыта 1 часть',grid_title='Mix and Match',
+            no_base='Без базового тела',
+            -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
+            weapons_title='Оружие',blood_edge='Blood Edge',
+            tiles={title='Гардероб',presets='Сохраняйте и загружайте весь облик EVE.',head='Меняйте лицо, глаза, пирсинг и аксессуары EVE на любом теле.',weapons='Выберите меч EVE: Blood Edge или установленный мод оружия.',mix='Носите отдельные вещи из разных костюмов вместе. В бете.'},
+            hints={search='Поиск',search_box='Поиск нарядов',sub='Категория',colour='Цвет и параметры',colour_short='Настроить',camera='Камера/Освещение',pan='Сдвиг/Высота',light='Свет',bright='Яркость',reset='Сброс',leave='Выход',sort='Сортировка: %s',
                 zoom='Масштаб',rotate='Поворот',bright_hold='Удерживать + триггеры: Яркость',move='Сдвинуть свет',
                 save_preset='Сохранить пресет',preset_saved='Сохранено: %s',
                 fav='В избранное',preview='Создать превью',snap='Снимок',cancel='Отмена',select='Выбрать',back='Назад',
                 letter='Сменить букву',value='Изменить значение',apply='Применить'}},
-        tabs={presets='Пресеты',head='Голова',torso='Торс',arms='Руки',hips='Таз',intimate='Интимное',legs='Ноги',body='Тело',
-            colour='Цвет',weapon='Оружие',full='Весь костюм'},
+        tabs={presets='Пресеты',head='Голова',weapons='Оружие',base='Базовое тело',torso='Торс',arms='Руки',hips='Таз',intimate='Интимное',legs='Ноги',body='Кожа и форма',tile_body='Тело',mix='Mix and Match (бета)'},
         slots={Face='Лицо',Hair='Волосы',Ponytail='Хвост',Ears='Уши',Eyes='Глаза',Makeup='Макияж',
             FaceTattoo='Тату на лице',HairAccessory='Украшение для волос',Headwear='Головной убор',Mask='Маска',
             Glasses='Очки',EarringL='Серьга Л',EarringR='Серьга П',BrowPiercing='Пирсинг брови',
@@ -536,7 +549,10 @@ return {
             AnkletL='Браслет на щиколотку Л',AnkletR='Браслет на щиколотку П',
             BaseBody='Тело',SkinSuit='Облегающий комбинезон',SkinTone='Тон кожи',TanLines='Следы загара',
             SkinShine='Блеск кожи',Dermal='Свечение тела',TattooFull='Тату на всё тело',Weapon='Оружие',
-            FullOutfit='Весь костюм'},
+            FullOutfit='Весь костюм',DecalChest='Декаль на груди',DecalButt='Декаль на ягодицах',DecalPubic='Декаль на лобке',BridgePiercing='Пирсинг переносицы'},
+        families={eve='EVE',peakform='Peak Form',horsen='Horsen',p_series='P Series',minervha='Minervha',
+            ripped='Ripped Shirt',muse='Muse'},
+        subs={hair='Волосы',face='Лицо и макияж',eyes='Глаза',piercings='Пирсинг',accessories='Аксессуары',clothing='Одежда',tattoos='Тату и декали',decals='Декали',skin='Кожа',shape='Форма'},
         row={none='Ничего'},
         head={face_rig='Это лицо не сделано под скелет EVE, поэтому оно может не двигаться.'},
         presets={name='Пресет %d'},

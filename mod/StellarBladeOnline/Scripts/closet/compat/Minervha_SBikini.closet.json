@@ -1,0 +1,53 @@
+{
+ "Format": 1,
+ "Entries": {
+  "Minervha_SBikini_519": {
+   "Body": "eve",
+   "Role": "body",
+   "Base": true,
+   "Skin": {
+    "0": [
+     "HeadNeck",
+     "TorsoUpper",
+     "TorsoLower",
+     "Pelvis",
+     "ArmUpper",
+     "Forearm",
+     "Hand",
+     "Thigh",
+     "Calf",
+     "Foot"
+    ]
+   },
+   "Pieces": [
+    {
+     "Slot": "UndergarmentTop",
+     "Occupies": [
+      "UndergarmentBottom"
+     ],
+     "Off": true,
+     "Name": "Bikini",
+     "Materials": [
+      1
+     ]
+    },
+    {
+     "Slot": "Shoes",
+     "Off": true,
+     "Name": "Heels",
+     "Materials": [
+      2
+     ]
+    }
+   ],
+   "Expect": {
+    "Sections": 3,
+    "Materials": [
+     "MI_Basebody_V02_F2",
+     "MI_MSBikini",
+     "MI_CH_P_EVE_39_Lower"
+    ]
+   }
+  }
+ }
+}

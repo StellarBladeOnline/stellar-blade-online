@@ -474,14 +474,27 @@ return {
             save_look='บันทึกลุคปัจจุบัน',save_look_line='บันทึกลุคทั้งหมดของ EVE เป็นพรีเซ็ตใหม่',
             load='โหลด',overwrite='เขียนทับด้วยลุคปัจจุบัน',
             overwrite_ask='เขียนทับ %s ด้วยลุคปัจจุบันหรือไม่',missing='ชิ้นส่วนที่ขาดหาย',load_failed='โหลดพรีเซ็ตนี้ไม่ได้ ดูสาเหตุได้ใน UE4SS.log',
-            tiles={presets='บันทึกและโหลดลุคทั้งหมดของ EVE',region='ชิ้นส่วนชุดสำหรับส่วนนี้ของร่างกาย',coming='หน้านี้ยังเป็นเบตา ยังไม่พร้อมใช้งาน'},
-            hints={colour='สีและตัวเลือก',colour_short='ปรับแต่ง',camera='กล้อง/แสง',pan='เลื่อน/ความสูง',light='แสง',bright='ความสว่าง',reset='รีเซ็ต',leave='ออก',sort='เรียง: %s',
+            -- A Base Body row: a base body's name and the parts it can wear (plural, singular).
+            parts='%s · %d ชิ้น',
+            part='%s · %d ชิ้น',
+            -- The Mix and Match grid (closet/equip/page_model.lua): a Base Body row of another skeleton (its body's
+            -- name, then the skeleton's), a greyed region's line, the line after a body that leaves worn parts off
+            -- (plural, one) and the grid's title.
+            -- EVE's own eyes' row on the Head page (no name of SB's).
+            own_eyes="ดวงตาของ EVE",
+            body_tag='%s · ร่างกาย %s',nothing_fits='ไม่มีอะไรเข้ากับร่างกายนี้',nothing_fits_on='%s: %s',base_first='เลือกร่างฐานก่อน ส่วนอื่นจะเปิดเมื่อสวมร่างฐานแล้ว',
+            hidden='ซ่อน %d ชิ้น',
+            hidden_one='ซ่อน 1 ชิ้น',grid_title='Mix and Match',
+            no_base='ไม่มีร่างกายพื้นฐาน',
+            -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
+            weapons_title='อาวุธ',blood_edge='Blood Edge',
+            tiles={title='ตู้เสื้อผ้า',presets='บันทึกและโหลดลุคทั้งหมดของ EVE',head='เปลี่ยนใบหน้า ดวงตา ห่วงเจาะ และเครื่องประดับของ EVE บนร่างกายใดก็ได้',weapons='เลือกดาบของ EVE: Blood Edge หรือม็อดอาวุธที่ติดตั้งไว้',mix='สวมชิ้นส่วนจากชุดต่างๆ ร่วมกัน อยู่ในเบต้า'},
+            hints={search='ค้นหา',search_box='ค้นหาชุด',sub='หมวดหมู่',colour='สีและตัวเลือก',colour_short='ปรับแต่ง',camera='กล้อง/แสง',pan='เลื่อน/ความสูง',light='แสง',bright='ความสว่าง',reset='รีเซ็ต',leave='ออก',sort='เรียง: %s',
                 zoom='ซูม',rotate='หมุน',bright_hold='กดค้าง + ทริกเกอร์: ความสว่าง',move='ย้ายแสง',
                 save_preset='บันทึกพรีเซ็ต',preset_saved='บันทึก %s แล้ว',
                 fav='รายการโปรด',preview='สร้างภาพตัวอย่าง',snap='ถ่ายภาพ',cancel='ยกเลิก',select='เลือก',back='ย้อนกลับ',
                 letter='เปลี่ยนตัวอักษร',value='เปลี่ยนค่า',apply='นำไปใช้'}},
-        tabs={presets='พรีเซ็ต',head='ศีรษะ',torso='ลำตัว',arms='แขน',hips='สะโพก',intimate='จุดซ่อนเร้น',legs='ขา',body='ร่างกาย',
-            colour='สี',weapon='อาวุธ',full='ชุดทั้งชุด'},
+        tabs={presets='พรีเซ็ต',head='ศีรษะ',weapons='อาวุธ',base='ร่างกายพื้นฐาน',torso='ลำตัว',arms='แขน',hips='สะโพก',intimate='จุดซ่อนเร้น',legs='ขา',body='ผิวและรูปร่าง',tile_body='ร่างกาย',mix='Mix and Match (เบต้า)'},
         slots={Face='ใบหน้า',Hair='ผม',Ponytail='หางม้า',Ears='หู',Eyes='ดวงตา',Makeup='เมคอัพ',
             FaceTattoo='รอยสักบนใบหน้า',HairAccessory='เครื่องประดับผม',Headwear='หมวก',Mask='หน้ากาก',
             Glasses='แว่นตา',EarringL='ต่างหูซ้าย',EarringR='ต่างหูขวา',BrowPiercing='จิวคิ้ว',NosePiercing='จิวจมูก',
@@ -501,7 +514,10 @@ return {
             Legs='ถุงน่อง',Shoes='รองเท้า',ThighStraps='สายรัดต้นขา',AnkletL='กำไลข้อเท้าซ้าย',
             AnkletR='กำไลข้อเท้าขวา',
             BaseBody='ร่างกาย',SkinSuit='ชุดรัดรูป',SkinTone='สีผิว',TanLines='รอยแทน',SkinShine='ความเงาของผิว',
-            Dermal='แสงเรืองบนตัว',TattooFull='รอยสักทั้งตัว',Weapon='อาวุธ',FullOutfit='ชุดทั้งชุด'},
+            Dermal='แสงเรืองบนตัว',TattooFull='รอยสักทั้งตัว',Weapon='อาวุธ',FullOutfit='ชุดทั้งชุด',DecalChest='ดีคอลหน้าอก',DecalButt='ดีคอลก้น',DecalPubic='ดีคอลหัวหน่าว',BridgePiercing='เจาะสันจมูก'},
+        families={eve='EVE',peakform='Peak Form',horsen='Horsen',p_series='P Series',minervha='Minervha',
+            ripped='Ripped Shirt',muse='Muse'},
+        subs={hair='ผม',face='ใบหน้าและเมคอัพ',eyes='ดวงตา',piercings='ห่วงเจาะ',accessories='เครื่องประดับ',clothing='เสื้อผ้า',tattoos='รอยสักและดีคอล',decals='ดีคอล',skin='ผิว',shape='รูปร่าง'},
         row={none='ไม่มี'},
         head={face_rig='ใบหน้านี้ไม่ได้สร้างบนโครงกระดูกของ EVE จึงอาจไม่ขยับ'},
         presets={name='พรีเซ็ต %d'},
