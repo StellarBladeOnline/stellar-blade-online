@@ -1397,6 +1397,27 @@ for _,mesh in ipairs({NEW_BODY,EVE_BODY,NEW_HAIR}) do
 end
 assert(path(c)==NEW_HAIR and path(band)==nil and band.bHiddenInGame==true,'The suit fitted, the band off')
 assert(times(w,'stage: the neck band of lily left off: refused')==1,'Said once')
+-- A Stellar Closet look on the follower (her decision, 2026-12-09, behind Stage.NECK_UNDER_LOOKS): the band shows
+-- under it as under an SB suit, also after her own outfit. With the constant false a closet look takes it off.
+assert(w.Stage.NECK_UNDER_LOOKS==true,'The band under closet looks by default')
+w,f,s=fit_world()
+w.worn='lily'
+w.cb(s)
+c,band=s.added[1],s.added[2]
+c.SkeletalMesh,c.OverrideMaterials=LoadAsset(CLOSET),{} -- The closet's look over her own outfit.
+f.frame()
+assert(path(c)==CLOSET and path(band)==LILY.neck and band.bHiddenInGame==false,'A closet look after her own outfit: on')
+c.SkeletalMesh=LoadAsset(LILY.body) -- The closet's off.
+f.frame()
+assert(path(band)==nil and band.bHiddenInGame==true,"The closet's off: the band off")
+w.Stage.NECK_UNDER_LOOKS=false
+preview(s,NEW_BODY)
+f.frame()
+assert(path(band)==LILY.neck,'An SB suit: on')
+c.SkeletalMesh,c.OverrideMaterials=LoadAsset(CLOSET),{}
+f.frame()
+assert(path(band)==nil and band.bHiddenInGame==true,'NECK_UNDER_LOOKS false: a closet look takes it off')
+w.Stage.NECK_UNDER_LOOKS=true
 
 -- The dress hook (the studio's ApplyMeshInfo, fired by SB's stage dress FUN_1424c12e0 once the suit is on MeshBody):
 -- the next frame moves SB's write, with no Stage.READ wait. The line says the move's time, then the frames and ms

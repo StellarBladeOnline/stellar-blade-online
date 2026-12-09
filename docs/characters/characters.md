@@ -78,8 +78,9 @@ rows on the same list also go on the character at her height. Leaving the list g
 Lily's face stops 2.5 to 4.1 cm above the ring where EVE's suits start. Her own body draws her neck there. Under an
 EVE suit each Lily row wears a neck band in its place: her body's skin between her face and that ring, cut by
 `tools/characters/neckband.py` (`neck` in `characters/roster.lua`). The band shows while a suit of EVE's is on her.
-Her own outfit, leaving the list and `sbo character off` take it away. A Stellar Closet row leaves it as the last suit
-had it. The other characters have no band yet.
+Her own outfit, leaving the list and `sbo character off` take it away. A Stellar Closet row shows it too, as any EVE
+suit body does. `Stage.NECK_UNDER_LOOKS` in `characters/stage.lua` holds that choice: set to `false`, a Stellar Closet
+row takes the band off and only the game's suits show it. The other characters have no band yet.
 
 A colour from the Colour & options page shows on the previewed suit only when that suit has as many material slots as
 the character's body. Otherwise the suit keeps the colour it had. Hazel's head is part of her body mesh, so she keeps
