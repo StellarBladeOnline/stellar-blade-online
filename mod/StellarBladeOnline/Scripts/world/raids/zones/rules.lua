@@ -4,8 +4,9 @@
 -- world/raids/zones/rules.lua: the open-world raid zones' numbers, as Schizo approved them on 2026-12-09. No entry
 -- price. A kill pays 40 x tier for the first kill of that zone on a day, else 10 x tier. A zone rests 900 s of real
 -- time after a kill. The boss shows when EVE comes within CORE m of the zone's spot and goes back when she is farther
--- than LEASH m. Spots stand at least APART m from each other. Pure.
-local Z={FIRST=40,LATER=10,REST=900,CORE=40,LEASH=80,APART=400}
+-- than LEASH m. Spots stand at least APART m from each other: more than two leashes, so two zones never overlap
+-- (Schizo kept W4 197 m from W1 on 2026-12-09). Pure.
+local Z={FIRST=40,LATER=10,REST=900,CORE=40,LEASH=80,APART=190}
 
 -- The seeds a kill of raid tier t pays (first: no kill of that zone yet that day), or nil for a bad tier.
 function Z.reward(t,first)
