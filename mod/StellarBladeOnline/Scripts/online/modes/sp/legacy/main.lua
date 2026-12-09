@@ -5603,9 +5603,16 @@ function rlPauseWatch()
             if gen ~= pauseGen or not rlRunActive then return end
             local p = getPawn()
             local paused = p and try(function() return GSo:IsGamePaused(p) end) == true or false
+            -- (sp-coop-fixes) an SB menu held while the world runs on (no_pause: host.lua's RL_SBO_MENU_HELD) shields Eve
+            -- and hides the HUD as a pause does. The world runs, so the hazards, the tier abilities and the clocks don't wait.
+            local held = not paused and type(RL_SBO_MENU_HELD) == "function" and try(RL_SBO_MENU_HELD) == true or false
+            if (paused or held) ~= (rlPauseAway == true) then
+                if paused or held then rlPauseShieldOn(held and "an SB menu is held" or "the pause menu is open") else rlPauseShieldOff() end
+            end
+            rlPauseAway = paused or held
             if paused ~= (rlGamePausedNow == true) then   -- (lua279) pause / unpause: fresh live list, loops hold 1.5 s after
                 if rlForceLiveRefresh then rlForceLiveRefresh() end
-                if paused then rlPausedAt = os.clock(); rlPauseShieldOn() else rlPauseShieldOff() end
+                if paused then rlPausedAt = os.clock() end
                 if not paused then
                     rlUnpausedAt = os.clock(); rlDeathWidgetStale = true
                     rlPauseSeq = (rlPauseSeq or 0) + 1   -- (lua280 B4-b) the wave watchdog restarts its empty-arena clock on its next pass
@@ -5628,7 +5635,7 @@ function rlPauseWatch()
                 end
             end
             rlGamePausedNow = paused                   -- (lua129) tier abilities wait while paused
-            if ann and ann.setPaused then ann.setPaused(paused) end
+            if ann and ann.setPaused then ann.setPaused(paused or held) end
             if hz and hz.setPaused then hz.setPaused(paused) end
             ExecuteWithDelay(250, tick)
         end)
@@ -12849,6 +12856,7 @@ end
 -- PAUSE SHIELD (decision 2026-12-07): with a friend linked, the pause menu pauses only this game while the friend
 -- plays on. The player in the pause menu can't be hurt, as under the boss entrance shield (AActor.bCanBeDamaged,
 -- written by name). It stays on RL_PAUSE_GRACE_S after the menu closes: enemies frozen mid-swing don't land the hit.
+-- An SB menu held while the world runs on (no_pause, rlPauseWatch's held) shields the same way.
 -- Each shield keeps its own end (its own generation: rlPauseGen, rlEntranceGen). Solo: no change.
 RL_PAUSE_GRACE_S = 2
 -- (sp-coop-fixes) one rule for every shield's end: Eve becomes hurtable only when no shield is on (pause, boss
@@ -12858,12 +12866,12 @@ function rlShieldEnd()
     pcall(function() local p = getPawn(); if valid(p) then p.bCanBeDamaged = true end end)
     return true
 end
-function rlPauseShieldOn()
+function rlPauseShieldOn(what)
     if not (rlCoop and rlCoop.linked and rlCoop.linked()) then return end
     rlPauseGen = (rlPauseGen or 0) + 1
     rlPauseShield = true
     pcall(function() local p = getPawn(); if valid(p) then p.bCanBeDamaged = false end end)
-    log("PAUSE SHIELD: Eve can't be hurt while the pause menu is open (linked)")
+    log("PAUSE SHIELD: Eve can't be hurt while " .. tostring(what or "the pause menu is open") .. " (linked)")
 end
 function rlPauseShieldClear(why)
     if not rlPauseShield then return end
@@ -12876,7 +12884,7 @@ function rlPauseShieldOff()
     rlPauseGen = (rlPauseGen or 0) + 1
     local g = rlPauseGen
     ExecuteWithDelay(RL_PAUSE_GRACE_S * 1000, function() ExecuteInGameThread(function()
-        if g ~= rlPauseGen or rlGamePausedNow then return end   -- a newer pause or rlShieldsOff owns its end
+        if g ~= rlPauseGen or rlPauseAway then return end   -- a newer pause, a held menu or rlShieldsOff owns its end
         rlPauseShieldClear(RL_PAUSE_GRACE_S .. " s after the pause menu closed")
     end) end)
 end

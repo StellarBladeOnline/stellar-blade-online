@@ -323,6 +323,11 @@ EVE becomes hurtable only when no shield is on (`rlShieldEnd`): the shield that 
 inside a boss entrance shield or the load-in shield ends without making EVE hurtable while that shield is on. A run
 that ends in the pause menu puts damage back at once unless another shield is on. A solo pause changes nothing.
 
+An SB menu can also stay open while the world runs on (`no_pause`: the kit's `menu_held`, handed to SP's scripts as
+`legacy/host.lua`'s `menu_held`). SP treats it as a pause for the shield and its HUD: EVE is unhurtable while the menu
+is held and for 2 s after it closes. SP's HUD is hidden while it is held. The hazards and the tier abilities run on.
+The stuck-enemy, wave and win clocks shift only after a real pause. Without `menu_held` in the kit nothing changes.
+
 `sbo off` stops SP's timers, so a shield would never reach its own end. SP's relay tick calls `legacy/host.lua`'s
 `halt()` while SBO is off. It ends every SP shield that is on (pause, boss entrance, arena load-in, phase test) and
 puts damage back (`SHIELDS OFF (sbo off)` in `UE4SS.log`). With no shield on it writes nothing. A shield end still

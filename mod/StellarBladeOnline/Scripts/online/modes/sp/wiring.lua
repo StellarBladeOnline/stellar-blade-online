@@ -280,7 +280,9 @@ legacy=require('online.modes.sp.legacy.host').start({folder=M.folder,log=log,wor
     arrived=function()
         local s=require('core.enemy').parse(M.link and M.link.status(),'sprun')
         return s~=nil and s.arrived=='1'
-    end})
+    end,
+    -- The kit's menu_held (an SB menu held while the world runs on, no_pause). False while the kit has none.
+    menu_held=function() return M.kit~=nil and M.kit.menu_held~=nil and M.kit.menu_held()==true end})
 -- SP's menu each frame (not after sbo off: M.sp.tick stops it then); the page's open once the SBO menu gave the input
 -- back.
 local function menu_tick()
