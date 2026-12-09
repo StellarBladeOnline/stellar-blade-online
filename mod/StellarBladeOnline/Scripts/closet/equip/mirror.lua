@@ -108,7 +108,7 @@ function Mirror.new(o)
         end
         if h.light then try('give back',t.SetLightingChannels,t,s.light[1],s.light[2],s.light[3]) end
     end
-    local function take(p,t,pawn)
+    local function take(p,t,pawn,keep)
         local src=source(p,pawn)
         if not src and not p.hair then return end
         local name=p.name
@@ -153,7 +153,7 @@ function Mirror.new(o)
                 if not got then want=nil end -- A raise is no material (never its message passed on).
                 local fine,have=try('materials',t.GetMaterial,t,i)
                 if not fine then return end
-                if addr(have)~=addr(want) then
+                if not (keep and keep[i]) and addr(have)~=addr(want) then
                     if not try('materials',t.SetMaterial,t,i,want) then return end
                     h.touched[i]=true
                 end
@@ -183,7 +183,8 @@ function Mirror.new(o)
         local at=addr(a)
         if at~=of then self.forget(); of=at end
     end
-    -- Studio a: each part in covered ({[studio name]=true}) given back, each other one copied from the pawn.
+    -- Studio a: each part in covered ({[studio name]=true}) given back, each other one copied from the pawn. A part
+    -- covered by slots ({[studio name]={[index]=true}}: an eyes look's paint on the face) is copied but those slots.
     function self.tick(a,covered)
         on(a)
         local pawn=eve()
@@ -192,17 +193,18 @@ function Mirror.new(o)
         for _,p in ipairs(Mirror.PARTS) do
             local t=comp(a,p.name,comps)
             if t then
-                if covered[p.name] then back(p.name,t)
-                elseif pawn then take(p,t,pawn) end
+                local cv=covered[p.name]
+                if cv==true then back(p.name,t)
+                elseif pawn then take(p,t,pawn,cv or nil) end
             end
         end
     end
     function self.holds(name) return held[name]~=nil end
-    -- Every part held given back (only those in covered when given).
+    -- Every part held given back (only those covered whole when covered is given).
     function self.give_back(a,covered)
         on(a)
         for _,p in ipairs(Mirror.PARTS) do
-            if held[p.name] and (covered==nil or covered[p.name]) then
+            if held[p.name] and (covered==nil or covered[p.name]==true) then
                 local t=comp(a,p.name,comps)
                 if t then back(p.name,t) else held[p.name]=nil end
             end
