@@ -657,12 +657,15 @@ function Wear.new(o)
             if t-seen_at<Wear.SETTLE then return end
         end
         local now=clock()
-        fights[#fights+1]=now
-        while now-fights[1]>Wear.FIGHT.within do table.remove(fights,1) end
-        if #fights>=Wear.FIGHT.puts then
-            stopped,at,fights=true,nil,{}
-            log('something outside keeps changing her body: '..choice..' stops until sbo character '..choice)
-            return
+        -- A load and the game's dressing in its grace are no fight: the Online entry loads twice in a few seconds.
+        if why~='a new EVE' and why~='the game dressed EVE after the load' then
+            fights[#fights+1]=now
+            while now-fights[1]>Wear.FIGHT.within do table.remove(fights,1) end
+            if #fights>=Wear.FIGHT.puts then
+                stopped,at,fights=true,nil,{}
+                log('something outside keeps changing her body: '..choice..' stops until sbo character '..choice)
+                return
+            end
         end
         if closet_worn() or wear_worn() then
             aside,at='outside',nil

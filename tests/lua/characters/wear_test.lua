@@ -758,6 +758,25 @@ assert(not ok and line=='sbo character needs the Steam link and the native part'
 real_timing=true
 local SUIT_A,SUIT_B='/Game/Art/Character/PC/CH_P_EVE_46/CH_P_EVE_46_TypeB.CH_P_EVE_46_TypeB',
     '/Game/Art/Character/PC/CH_P_EVE_20/CH_P_EVE_20_TypeB.CH_P_EVE_20_TypeB'
+-- A load and the game's dressing after it are no fight: the Online entry loads twice in 12 s (the Online save, then
+-- the SBO Xion warp) and SB dresses EVE twice after each load. The character stays on.
+w=world()
+w.assets[SUIT_A],w.assets[SUIT_B]=obj(SUIT_A),obj(SUIT_B)
+w.c.put('tachy')
+for _=1,2 do
+    w.eve=nil
+    tick(w)
+    w.eve_new()
+    tick(w)
+    tick(w,3.1)
+    w.eve.Mesh.SkeletalMesh=w.assets[SUIT_A]
+    tick(w,1)
+    w.eve.Mesh.SkeletalMesh=w.assets[SUIT_B]
+    tick(w,1)
+end
+wears(w,TACHY)
+assert(count(w,'something outside')==0,'Two loads with the game dressing EVE: no fight')
+assert(count(w,'tachy on again (the game dressed EVE after the load)')==4)
 w=world()
 w.assets[SUIT_A],w.assets[SUIT_B]=obj(SUIT_A),obj(SUIT_B)
 w.c.put('tachy')
