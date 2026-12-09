@@ -108,6 +108,26 @@ M.closet=require('closet.dress').new({
     unpaint=function() if world_tint then world_tint.unpaint() end end,
     -- The hairpin band (closet/pin.lua) goes on its bone under a body mesh with no SC_HairACC socket.
     pin=require('closet.pin').new({log=log})})
+-- Game check of 8 Dec 2026 (18:15:52, a log-only probe): something outside sets EVE's body through SetSkeletalMesh
+-- (its materials after it, same burst); SB's own body sets never reach the hook. The post-hook asks the dress whether
+-- the mesh is one its look undoes (M.closet.wanted), then puts the look back through ExecuteInGameThread: after the
+-- outside's own calls, not the 490 ms to the closet's next pass. Our own sets are the look's mesh: not wanted.
+pcall(RegisterHook,'/Script/Engine.SkinnedMeshComponent:SetSkeletalMesh',function(ctx,mesh)
+    if not M.hud_shown then return end
+    local U=require('core.unreal')
+    local ok,path=pcall(function()
+        local c=ctx:get()
+        local pc=U.controller()
+        local pawn=pc and U.valid(pc:K2_GetPawn())
+        local body=pawn and U.valid(pawn.Mesh)
+        if not (body and U.valid(c) and U.address(c)==U.address(body)) then return nil end
+        local m=U.valid(mesh:get())
+        return m and m:GetFullName():match('^%S+ (.+)$')
+    end)
+    if not (ok and path and M.closet.wanted(path)) then return end
+    local t0=os.clock()
+    ExecuteInGameThread(function() M.guarded('closet outside',M.closet.outside,t0) end)
+end)
 -- The options layer (closet/options.lua): each pack outfit's variant and piece toggles in sbo-closet-options.txt; the
 -- dress's plans take its toggles. Its tick runs each frame right after the dress's, before the colour layer's, so a
 -- variant or toggle change shows before the palette paints. The Colour and options page and sbo closet option set
