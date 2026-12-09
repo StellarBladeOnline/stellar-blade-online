@@ -1281,7 +1281,18 @@ function Dress.new(o)
             if type(p)=='string' and p~='' and not seen[p] then seen[p]=true; out[#out+1]=p end
             if Dress.SKELETONS[p] and not seen[Dress.SKELETONS[p]] then add(Dress.SKELETONS[p]) end
         end
-        for _,c in ipairs(choices or {}) do local fit=fits.get(c.fit); add(fit and fit.Mesh) end
+        -- Game check of 8 Dec 2026 (18:28:22): the plan wears HarrisOffshore1, a variant; its fit's own Mesh
+        -- (HarrisOffshore) is held by nothing, freed, and each mix again waited to load it. A fit the plan wears (its
+        -- body or an added mesh) gives the plan's mesh only.
+        local worn={}
+        if plan then
+            if plan.body then worn[plan.body.fit]=true end
+            for _,a in ipairs(plan.added or {}) do worn[a.fit or '']=true end
+        end
+        for _,c in ipairs(choices or {}) do
+            local fit=not worn[c.fit] and fits.get(c.fit)
+            add(fit and fit.Mesh)
+        end
         if plan then
             add(plan.body and plan.body.mesh)
             for _,a in ipairs(plan.added or {}) do add(a.mesh) end
