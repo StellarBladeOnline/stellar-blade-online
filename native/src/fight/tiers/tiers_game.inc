@@ -27,13 +27,13 @@ std::atomic<uint32_t> tiers_eve{0};                                 // Our EVE's
 // Lua's lines, under tiers_m: the worker's copy, numbered so the job takes each change once.
 struct TiersWant {
   uint32_t seq = 0;
-  std::array<fight::tiers::Line, 2 * fight::tiers::kTiers> lines{};
-  uint32_t seed = 0; // tiers seed: 0 solo, else the Coop session's
+  fight::tiers::Group group; // the last group `tiers on` handed over: its seed and lines
   uint8_t force = 0;
   bool forced = false;
 };
 std::mutex tiers_m;
 TiersWant tiers_want;
+fight::tiers::Group tiers_next; // Under tiers_m: the group being sent, until its `tiers on`.
 std::mutex tiers_view_m;          // The status line's copy.
 fight::tiers::View tiers_view;    // Under tiers_view_m.
 bool tiers_inited = false;        // The game thread's: the ring's vtable set.
@@ -196,10 +196,10 @@ __declspec(noinline) void tiers_simulate_body(fight::Job &job) {
     if (tiers_want.seq != tiers_seq) {
       tiers_seq = tiers_want.seq;
       tiers_core.reset_lines();
-      tiers_core.seed(tiers_want.seed);
+      tiers_core.seed(tiers_want.group.seed);
       for (int n = 1; n <= 2 * fight::tiers::kTiers; ++n)
-        if (tiers_want.lines[size_t(n - 1)].set)
-          tiers_core.set(n, tiers_want.lines[size_t(n - 1)]);
+        if (tiers_want.group.lines[size_t(n - 1)].set)
+          tiers_core.set(n, tiers_want.group.lines[size_t(n - 1)]);
       if (std::exchange(tiers_want.forced, false))
         tiers_core.force(tiers_want.force);
     }

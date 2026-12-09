@@ -13,39 +13,35 @@ bool tiers_fault_logged = false;
 
 // "tiers on", "tiers off", "tiers set <1-12> ...", "tiers force <0-7>" and "tiers seed <n>" (link/protocol.h's
 // Request::tiers 1 to 5).
-// Off drops every line, as tiers.lua expects before a new group. Refused off the pinned build, after sbo off and after
-// the latch. Returns the line for the log, or an empty one for an accepted on, off or set (tiers.lua sends a group of
-// up to 8 of them at each change).
+// tiers.lua sends a group at each change: seed (which starts it in tiers_next), up to 12 sets, then on, which hands the
+// whole group to the job. So a group sent again while on never leaves the job off or with part of its lines. Off drops
+// every line at once. Refused off the pinned build, after sbo off and after the latch. Returns the line for the log, or
+// an empty one for an accepted on, off, set or seed.
 std::string ask_tiers(const sbo::Request &request) {
   if (!game_pinned || blocked || tiers_faulted || tiers_beat.latched())
     return std::string("tiers: refused ") + (blocked ? "after sbo off" : !game_pinned ? "off the pinned build" : "after its fault");
   std::lock_guard<std::mutex> lock(tiers_m);
   switch (request.tiers) {
   case 1:
+    tiers_want.group = tiers_next;
+    ++tiers_want.seq;
     tiers_on = true;
     return {};
   case 2:
     tiers_on = false;
-    tiers_want.lines = {};
+    tiers_want.group.lines = {};
     ++tiers_want.seq;
     return {};
-  case 3: {
-    fight::tiers::Tiers check; // The core's own rule; link/protocol.h's bounds already hold it.
-    const fight::tiers::Line l = fight::tiers::line_of(request.rate, request.effects);
-    if (!check.set(int(request.number), l))
+  case 3: // The core's own rule; link/protocol.h's bounds already hold it.
+    if (!tiers_next.add(int(request.number), fight::tiers::line_of(request.rate, request.effects)))
       return "tiers set: refused";
-    tiers_want.lines[request.number - 1] = l;
-    tiers_want.lines[request.number - 1].set = true;
-    ++tiers_want.seq;
     return {};
-  }
   case 4:
     tiers_want.force = uint8_t(request.number), tiers_want.forced = true;
     ++tiers_want.seq;
     return "tiers force " + std::to_string(request.number) + ": the next eligible spawn";
   case 5:
-    if (tiers_want.seed != request.number)
-      tiers_want.seed = request.number, ++tiers_want.seq;
+    tiers_next.start(request.number);
     return {};
   default:
     return "tiers: refused";
