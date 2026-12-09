@@ -7,7 +7,7 @@ body's skin tube (130 to 140 cm), which wears a collar tube (another slot). The 
 5.7 degrees along the tangent, the body's is flat, so the two shading normals break by 5.7 degrees on the ring. The fix
 must close it to under 0.01 degree and turn each side half way, fade the turn over 1.5 cm and leave the collar and the
 skin past 1.5 cm alone. Without the fix the seam fails. A ring spot with no body vertex fails. The binormal sign w
-flips the green channel. An FBX is read in UE axes with its binormal sign and slot names. The patch mode writes an FBX's
+flips the green channel. The tangent counts as stored, square to the normal or not. An FBX is read in UE axes with its binormal sign and slot names. The patch mode writes an FBX's
 normals and tangents into a glb of the same mesh.
 Run: python3 -I tests/tools/seam_test.py"""
 import importlib.util
@@ -86,6 +86,10 @@ assert st['lonely'] == 1 and se.failed(st) and np.array_equal(n0, face['N'])
 # w flips the green channel: y along w * cross(normal, tangent)
 N, T = np.array([[0.0, 0.0, 1.0]]), np.array([[1.0, 0.0, 0.0]]); uv = np.array([[0.5, 0.5]]); im = texture(0.0, 0.2)
 assert se.shading(N, T, np.array([1.0]), uv, im)[0, 1] > 0.19 and se.shading(N, T, np.array([-1.0]), uv, im)[0, 1] < -0.19
+
+# the tangent is used as stored, not made square to the normal (Unreal's frame)
+T45 = se.unit(np.array([[1.0, 0.0, 1.0]])); im = texture(0.2, 0.0)
+assert np.allclose(se.shading(N, T45, np.array([1.0]), uv, im), se.unit(0.2 * T45 + np.sqrt(1 - 0.04) * N), atol=1e-4)
 
 # a binary FBX as sbfbx_5 writes it: Blender axes (UE with Y negated), UV v up, binormal per corner, slots by connection
 def props_bytes(props):

@@ -9,7 +9,10 @@
 #   python3 -I seam.py --patch --glb <cooked mesh glb> --fbx <rebuilt mesh fbx> --out <glb>
 #
 # Shading normal of a vertex: its normal map texel at UV0 (bilinear, z from x and y) in its vertex frame, as Unreal 4.26
-# draws it: x * tangent + y * w * cross(normal, tangent) + z * normal, in UE axes, the tangent made square to the normal.
+# draws it: x * tangent + y * w * cross(normal, tangent) + z * normal, normalized, in UE axes. The tangent is used as
+# stored, square to the normal or not: Unreal keeps an imported tangent (MeshUtilities.cpp skips the faces that have
+# one) and AssembleTangentToWorld (MaterialTemplate.ush) builds the frame from it as it is. MikkT gives a square one on
+# a mesh's UV0. Lily Stargazer's body gets sbfbx_5's tangents of its UV1, 8 to 163 degrees from the normal on the ring.
 # w is the glb TANGENT w, or for an FBX the sign of its binormal against cross(normal, tangent): Unreal's import takes
 # the binormal negated (FbxSkeletalMeshImport.cpp 3443), its axis change flips the cross product, so the two signs agree
 # (neckfit.py writes w that way; GetBasisDeterminantSign stores it, GpuSkinVertexFactory.ush rebuilds the binormal).
@@ -62,7 +65,7 @@ def sample(im, uv):
             + g(y0 + 1, x0 + 1) * fx * fy)
 def shading(N, T, w, uv, im):
     s = sample(im, uv); x = s[:, 0] * 2 - 1; y = s[:, 1] * 2 - 1; z = np.sqrt(np.clip(1 - x * x - y * y, 0, 1))
-    N = unit(N); T = unit(T - (T * N).sum(1, keepdims=True) * N)
+    N, T = unit(N), unit(T)   # the tangent as stored: Unreal makes no frame square (see the header)
     return unit(x[:, None] * T + (y * w)[:, None] * np.cross(N, T) + z[:, None] * N)
 
 def rotate(v, r):
@@ -211,18 +214,18 @@ def fbx_mesh(path, slot):
                 lv=np.arange(len(first)), N=N[first], T=T[first], w=w[first], uv=uv[first], mats=mats)
 def load(path, slot): return fbx_mesh(path, slot) if path.lower().endswith('.fbx') else glb_mesh(path, slot)
 
-def match(P, uv, N, slot, m, tol=1e-3):
-    """For each vertex (P UE cm, uv, N, slot), the vertex of m at that place with that UV0 and slot, the nearest normal
-among them."""
+def match(P, uv, N, slot, m, tol=1e-3, uv_tol=1e-3):
+    """For each vertex (P UE cm, uv, N, slot), the vertex of m in that slot at that place (tol cm) with that UV0 (uv_tol:
+Unreal keeps UVs as 16-bit floats), the nearest UV0 then the nearest normal among them; -1 when there is none."""
     grid = {}
     for i, k in enumerate(map(tuple, np.round(m['P'], 2))): grid.setdefault(k, []).append(i)
     out = np.full(len(P), -1)
     for v in range(len(P)):
-        c = [i for dx in (-0.01, 0.0, 0.01) for dy in (-0.01, 0.0, 0.01) for dz in (-0.01, 0.0, 0.01)
-             for i in grid.get(tuple(np.round(P[v] + (dx, dy, dz), 2)), [])]
-        c = [i for i in set(c) if np.abs(m['P'][i] - P[v]).max() <= tol and np.abs(m['uv'][i] - uv[v]).max() <= 2e-4
+        c = {i for dx in (-0.01, 0.0, 0.01) for dy in (-0.01, 0.0, 0.01) for dz in (-0.01, 0.0, 0.01)
+             for i in grid.get(tuple(np.round(P[v] + (dx, dy, dz), 2)), [])}
+        c = [i for i in c if np.abs(m['P'][i] - P[v]).max() <= tol and np.abs(m['uv'][i] - uv[v]).max() <= uv_tol
              and m['slot'][i] == slot[v]]
-        if c: out[v] = max(c, key=lambda i: float(unit(m['N'][i]) @ unit(N[v])))
+        if c: out[v] = min(c, key=lambda i: (round(float(np.abs(m['uv'][i] - uv[v]).max()), 5), -float(unit(m['N'][i]) @ unit(N[v]))))
     return out
 def patch_mode(A):
     arg = lambda k: A[A.index(k) + 1]
