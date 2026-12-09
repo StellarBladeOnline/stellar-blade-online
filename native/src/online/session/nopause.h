@@ -10,35 +10,51 @@
 // so Lua still learns that an SB menu is up. Removes always reach SB.
 // Some of SB's removes come only after a look in SB's set (FUN_140f38b80 on +0x1e8). A swallowed tag is never in SB's
 // set, so those removes never come. The seven such removes on build 26123051 (every call of FUN_140f38b80 on the game
-// instance's +0x1e8 read in Ghidra): GameMenu in FUN_142382210 (0x142382255, photo mode's end from FUN_142374870 and its
-// refusal from FUN_1422af080) and in FUN_141fc9660 (0x141fc9899, photo mode refused); BossChallengeFinsihPause (SB's
-// spelling) in FUN_141cd2f50 (0x141cd4895); BossChallengeExitPopup in FUN_141d5e540 (0x141d5e58c) and FUN_141d5e760
-// (0x141d5ea31); NikkeStagePausePopup in FUN_141f04940 (0x141f0498c) and FUN_141f04c10 (0x141f04f2d). The last three are
-// the Boss Challenge's and NIKKE stage's own pause popups: they are allowed, so SB's set holds them and their removes
-// come. The shadow forgets every tag at photo mode's end (the PhotoMode remove, FUN_1423820e0) and at each map change.
-// The allowed tags: SBO's photo-sync pause (StellarCoopFreeze), SB's PhotoMode (SB's photo mode start, FUN_142381f90,
-// starts only when the world is paused), LoadingBarrierVolumeBlock (a streaming wait), Movie (a full-screen video) and
-// the three stage popups above. This part has no Windows call; tests/native/online/session/nopause_test.cpp checks it.
+// instance's +0x1e8 read in Ghidra): GameMenu in FUN_142382210 (0x142382255, photo mode's end from FUN_142374870 and
+// its refusal from FUN_1422af080) and in FUN_141fc9660 (0x141fc9899, photo mode refused); BossChallengeFinsihPause
+// (SB's spelling) in FUN_141cd2f50 (0x141cd4895); BossChallengeExitPopup in FUN_141d5e540 (0x141d5e58c) and
+// FUN_141d5e760 (0x141d5ea31); NikkeStagePausePopup in FUN_141f04940 (0x141f0498c) and FUN_141f04c10 (0x141f04f2d). The
+// last three are the Boss Challenge's and NIKKE stage's own pause popups: they are allowed, so SB's set holds them and
+// their removes come. The shadow forgets every tag at photo mode's end (the PhotoMode remove, FUN_1423820e0) and at
+// each map change. The allowed tags: SBO's photo-sync pause (StellarCoopFreeze), SB's PhotoMode (SB's photo mode start,
+// FUN_142381f90, starts only when the world is paused), LoadingBarrierVolumeBlock (a streaming wait), Movie (a
+// full-screen video) and the three stage popups above. This part has no Windows call;
+// tests/native/online/session/nopause_test.cpp checks it.
 #pragma once
 
 #include <cstddef>
 #include <cstdint>
+#include <climits>
 #include <cstring>
 
 namespace sbo::nopause {
 
-constexpr uint64_t kPauseTag = 0x1422b07b0; // FUN_1422b07b0: SB's pause-tag add and remove.
-// Its first 15 bytes, five whole instructions with no RIP-relative operand: push rsi (40 56); push rdi (57); push r12
-// (41 54); push r15 (41 57); sub rsp,0x48 (48 83 ec 48); movzx r15d,r8b (45 0f b6 f8). No jump of the function lands
+constexpr uint64_t kPauseTag = 0x1422b07b0; // FUN_1422b07b0: SB's pause-tag add and remove, 16-byte aligned.
+// Its first 15 bytes, read before the first write as the build check: push rsi (40 56); push rdi (57); push r12
+// (41 54); push r15 (41 57); sub rsp,0x48 (48 83 ec 48); movzx r15d,r8b (45 0f b6 f8). None reads rax; the first
+// read of rax comes after the call of 0x141a98bc0 at 0x1422b07c6, which sets it. No jump of the function lands
 // inside them (its targets: 0x1422b085e and later).
 constexpr size_t kPrologueSize = 15;
 constexpr uint8_t kPrologue[kPrologueSize] = {0x40, 0x56, 0x57, 0x41, 0x54, 0x41, 0x57, 0x48,
                                               0x83, 0xec, 0x48, 0x45, 0x0f, 0xb6, 0xf8};
-// 0x1422b07bf (mov rsi,rdx): where the trampoline goes back. rax is not live there (the next call, 0x141a98bc0 at
-// 0x1422b07c6, sets it before any read).
-constexpr uint64_t kResume = kPauseTag + kPrologueSize;
-// The patch: "mov rax, imm64; jmp rax", 12 bytes. The trampoline: the 15 original bytes, then the same jump to kResume.
-constexpr size_t kJumpSize = 12, kTrampolineSize = kPrologueSize + kJumpSize;
+// The 8 bytes before it, 0x1422b07a8 to 0x1422b07af: int3 padding (cc). FUN_1422b00c0's body ends at 0x1422b07a7 with
+// a jmp rel32 at 0x1422b07a3.
+constexpr uint64_t kPad = kPauseTag - 8;
+constexpr size_t kPadSize = 8;
+// The patch, as Windows hot-patches a function: first the pad gets "jmp rel32" (e9) to the relay, while no thread
+// runs it; then one locked 2-byte compare-and-swap turns the entry's push rsi (40 56), a whole instruction, into
+// "jmp short kPad" (eb f6, from 0x1422b07b2 back 10 bytes). A thread entering the function runs either the old two
+// bytes or the new two bytes, never a mix. A thread already past them runs SB's bytes, which stay as they are. The
+// restore swaps 40 56 back the same way. The pad's jump stays: a thread between the two jumps still reaches the
+// detour, which passes its call on.
+constexpr uint16_t kEntry = 0x5640, kHop = 0xf6eb; // 40 56 and eb f6 as little-endian 16-bit values.
+constexpr size_t kRel32Size = 5;
+// The relay, 12 bytes in a block within rel32 reach of the pad (nopause_game.inc allocates it near the game's image):
+// "mov rax, imm64; jmp rax" to the detour. The trampoline, 14 bytes in the same block: push rsi (40 56), then the same
+// jump to kResume, 0x1422b07b2 (push rdi), so SB's function runs whole when the detour lets a call through.
+constexpr uint64_t kResume = kPauseTag + 2;
+constexpr size_t kJumpSize = 12, kTrampolineSize = 2 + kJumpSize;
+constexpr size_t kTrampolineAt = 16, kBlockSize = kTrampolineAt + kTrampolineSize; // The relay at 0.
 inline void jump(uint8_t *out, uint64_t target) {
   const uint8_t head[2] = {0x48, 0xb8}, tail[2] = {0xff, 0xe0};
   std::memcpy(out, head, 2);
@@ -46,8 +62,27 @@ inline void jump(uint8_t *out, uint64_t target) {
   std::memcpy(out + 10, tail, 2);
 }
 inline void trampoline(uint8_t *out, uint64_t resume) {
-  std::memcpy(out, kPrologue, kPrologueSize);
-  jump(out + kPrologueSize, resume);
+  std::memcpy(out, kPrologue, 2);
+  jump(out + 2, resume);
+}
+// The pad's "jmp rel32" at from to to, false when to is out of rel32 reach.
+inline bool rel32(uint8_t *out, uint64_t from, uint64_t to) {
+  const int64_t delta = static_cast<int64_t>(to - (from + kRel32Size));
+  if (delta < INT32_MIN || delta > INT32_MAX)
+    return false;
+  const int32_t d = static_cast<int32_t>(delta);
+  out[0] = 0xe9;
+  std::memcpy(out + 1, &d, 4);
+  return true;
+}
+// The pad before a write: 8 int3 bytes, or our jump (mine) from an earlier write in this run with int3 after it.
+inline bool pad_ready(const uint8_t *at, const uint8_t *mine) {
+  bool free = true, ours = std::memcmp(at, mine, kRel32Size) == 0;
+  for (size_t i = 0; i < kPadSize; ++i) {
+    free = free && at[i] == 0xcc;
+    ours = ours && (i < kRel32Size || at[i] == 0xcc);
+  }
+  return free || ours;
 }
 
 // The allowed names nopause_game.inc makes with FName's MakeWithNumber, number 0 (none has a number suffix), in this
@@ -131,12 +166,4 @@ inline Patch patch(bool want, bool blocked, bool faulted, bool refused, bool pat
     return Patch::keep;
   return on == patched ? Patch::keep : on ? Patch::write : Patch::restore;
 }
-// Whether the function's first 12 bytes are still our jump to detour: the restore writes the prologue back only then,
-// never over a hook another mod put there later.
-inline bool ours(const uint8_t *at, uint64_t detour) {
-  uint8_t mine[kJumpSize];
-  jump(mine, detour);
-  return std::memcmp(at, mine, kJumpSize) == 0;
-}
-
 } // namespace sbo::nopause
