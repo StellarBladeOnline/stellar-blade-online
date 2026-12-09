@@ -39,7 +39,8 @@ std::string ask_tiers(const sbo::Request &request) {
   case 4:
     tiers_want.force = uint8_t(request.number), tiers_want.forced = true;
     ++tiers_want.seq;
-    return "tiers force " + std::to_string(request.number) + ": the next eligible spawn";
+    return request.number == 0 ? std::string("tiers force 0: no forced tier")
+                               : "tiers force " + std::to_string(request.number) + ": the next eligible spawn";
   case 5:
   case 6:
     tiers_next.start(request.number, request.tiers == 6);

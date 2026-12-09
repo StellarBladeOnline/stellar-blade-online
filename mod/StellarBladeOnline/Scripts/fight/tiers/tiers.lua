@@ -61,9 +61,12 @@ local function fields(n,l)
     local e=l.effects or {}
     return string.format('%d %s %s %d %d %d',n,num(l.hp),num(l.atk),e[1] or 0,e[2] or 0,e[3] or 0)
 end
--- The group for a plan ({seed, sets: {n, line} each}). near: the pair is linked, so a kill within 50 m pays.
-local function group(plan,near)
+-- The group for a plan ({seed, sets: {n, line} each}). near: the pair is linked, so a kill within 50 m pays. session:
+-- this game is the host or a guest of a Coop session, so `tiers force 0` drops a force left from solo play: the other
+-- games roll that spawn by the seed.
+local function group(plan,near,session)
     local out={'tiers seed '..plan.seed..(near and ' near' or '')}
+    if session then out[#out+1]='tiers force 0' end
     for _,x in ipairs(plan.sets) do out[#out+1]='tiers set '..fields(x[1],x[2]) end
     out[#out+1]='tiers on'
     return table.concat(out,'\n')
@@ -303,7 +306,9 @@ function Tiers.new(o)
         want={on=on,why=why}
         share(on,plan)
         if native and native.state~='faulted' then
-            send(on and group(plan,o.pair~=nil and o.pair()==true) or 'tiers off',native.run)
+            local mode=o.mode and o.mode()
+            send(on and group(plan,o.pair~=nil and o.pair()==true,mode=='host' or mode=='guest') or 'tiers off',
+                native.run)
         end
         if p and p.open()>0 and o.clock()-last_batch>=Tiers.BATCH then batch(p) end
     end

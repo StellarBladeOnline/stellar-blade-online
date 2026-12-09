@@ -81,11 +81,13 @@ local function tick(s) for _=1,16 do s.tiers.tick() end end
 local FILE='F\\sbo-tiers-42-2.txt'
 local function asks(s) local a=s.asks s.asks={} return table.concat(a,'\n') end
 -- The group of a native run: solo, the seed comes from that run, so the rolls change at each game launch. near: the
--- pair is linked, so the seed line says near (a kill within 50 m of EVE pays her too).
-local function group_for(run,near)
+-- pair is linked, so the seed line says near (a kill within 50 m of EVE pays her too). session: the host or a guest of
+-- a Coop session, so `tiers force 0` follows the seed.
+local function group_for(run,near,session)
     return (table.concat({'tiers seed SEED','tiers set 1 0.5 0.25 0 0 0','tiers set 2 1 0.5 7 0 0',
         'tiers set 3 2 1 7 8 9','tiers set 7 0.5 0.5 0 0 0','tiers set 8 1 1 5 0 0','tiers on'},'\n')
-        :gsub('SEED',tostring(Tiers.seed_of(tostring(run)))..(near and ' near' or '')))
+        :gsub('SEED',tostring(Tiers.seed_of(tostring(run)))..(near and ' near' or '')..
+            (session and '\ntiers force 0' or '')))
 end
 local GROUP=group_for(5)
 assert(Tiers.seed_of('5')~=0 and Tiers.seed_of('5')~=Tiers.seed_of('6'))
@@ -422,7 +424,7 @@ do
     g.open=0 -- her SP has no tier open: her own group would have no boss line
     assert(g.tiers.set(false)) -- her save's setting is off
     tick(h)
-    local GROUP5=group_for(5,true)
+    local GROUP5=group_for(5,true,true)
     assert(asks(h)==GROUP5) -- the host's own group: the seed of his game launch, as solo, with near while linked
     local LINE=('on %d;1 0.5 0.25 0 0 0;2 1 0.5 7 0 0;3 2 1 7 8 9;7 0.5 0.5 0 0 0;8 1 1 5 0 0')
         :format(Tiers.seed_of('5'))
@@ -493,6 +495,27 @@ assert(s.tiers.force('boss') and asks(s)=='tiers force 7')
 assert(s.tiers.force('6') and asks(s)=='tiers force 6')
 assert(not s.tiers.force('7') and not s.tiers.force('0') and not s.tiers.force('1.5') and not s.tiers.force('x')
     and asks(s)=='')
+-- a force asked solo and not used yet is dropped when the game becomes the host or a guest of a Coop session, before
+-- any pair is linked: the group comes again with `tiers force 0` after its seed. Out of the session it goes again.
+do
+    local f=world()
+    tick(f)
+    assert(asks(f)==group_for(5))
+    assert(f.tiers.force('3') and asks(f)=='tiers force 3')
+    for _,mode in ipairs({'host','guest'}) do
+        f.mode=mode
+        if mode=='guest' then
+            f.host='76561198000000001'
+            f.inbox={{from=f.host,text=('on %d;1 0.5 0.25 0 0 0;2 1 0.5 7 0 0;3 2 1 7 8 9;7 0.5 0.5 0 0 0;8 1 1 5 0 0')
+                :format(Tiers.seed_of('5'))}}
+        end
+        tick(f)
+        assert(asks(f)==group_for(5,false,true),mode)
+        f.mode='none'
+        tick(f)
+        assert(asks(f)==group_for(5))
+    end
+end
 -- refused in a Coop session: the other games roll that spawn by the seed
 for _,mode in ipairs({'host','guest'}) do
     s.mode=mode
