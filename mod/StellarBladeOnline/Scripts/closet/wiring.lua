@@ -100,7 +100,7 @@ M.closet=require('closet.dress').new({
     preload=function(paths,what,again) if look_preload then return look_preload(paths,what,again) end end,
     frame=function() return frames end,world=in_world,
     log=log,
-    store=M.link and M.link.store('sbo-closet.txt'),paused=paused,
+    store=M.link and M.link.store('sbo-closet.txt'),guard=M.link and M.link.store('sbo-closet-restoring.txt'),paused=paused,
     packs=function(wait,packs_only) return M.closet_packs.once(wait,packs_only) end,
     toggles=function() return M.closet_options.toggles() end,head=head,
     unread=function() return M.closet_packs.unread() end,busy=busy,
