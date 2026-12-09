@@ -510,6 +510,53 @@ local function merged_catalogue()
     return merged
 end
 local function merge() Fits.use(merged_catalogue()) end
+-- Game check of 8 Dec 2026 (17:32 load: a kept look of SB. ids worn 18.9 s after the world, 18.5 s of it the stock's
+-- preload and read, made again at each launch in a world): the stock read is kept in closet-stock.txt beside
+-- closet-index.txt (a header line, then closet/cache/index.lua's literal of the items). The boot read merges it with
+-- the packs at the title (stock_cached): a waiting caller (the restore) goes on then. The live read in the world still
+-- runs and replaces it; its items, when they differ from the file's, are written again (in steps, PACKS_BUDGET a pass).
+local STOCK_FILE=M.folder and M.folder..'\\closet-stock.txt'
+local STOCK_HEADER='sbo-closet-stock 1'
+local stock_cached=false -- The stock from closet-stock.txt merged; the live read not ended yet.
+local stock_body=nil -- The literal the file holds (as read or last written), or nil.
+local stock_save=nil -- Index.encode_steps of the live read's items, or nil.
+local function stock_cache_read()
+    if not STOCK_FILE or stock_ok then return end
+    local t0=os.clock()
+    local text=Link.files.read(STOCK_FILE)
+    if not text then return end
+    local head,body=text:match('^([^\n]*)\n(.*)$')
+    if head~=STOCK_HEADER then log('closet stock: closet-stock.txt has another header: read in the world'); return end
+    local items,why=Index.decode(body)
+    local n=0
+    if type(items)=='table' then
+        for id,item in pairs(items) do
+            if type(id)~='string' or id:sub(1,3)~='SB.' or type(item)~='table' or item.UniqueFitID~=id then
+                items,why=nil,'an item that is no stock item'
+                break
+            end
+            n=n+1
+        end
+    end
+    if type(items)~='table' then log('closet stock: closet-stock.txt not read ('..tostring(why)..')'); return end
+    stock,stock_cached,stock_body=items,true,body
+    log(('closet stock: %d item(s) from closet-stock.txt in %.0f ms, merged with the packs'):format(n,
+        (os.clock()-t0)*1000))
+end
+-- The live read ended: its items written to the file in steps (stock_save_tick) when they are good.
+local function stock_read_ended()
+    if stock_ok then stock_cached,stock_save=false,Index.encode_steps(stock) end
+end
+local function stock_save_tick()
+    local done,lit,why=stock_save(0.004)
+    if not done then return end
+    stock_save=nil
+    if not lit then log('closet stock: not kept in closet-stock.txt ('..tostring(why)..')'); return end
+    if lit==stock_body then return end
+    local ok,e=Index.write_file(STOCK_FILE,STOCK_HEADER..'\n'..lit)
+    if ok then stock_body=lit; log('closet stock: kept in closet-stock.txt for the next launch')
+    else log('closet stock: closet-stock.txt not written ('..tostring(e)..')') end
+end
 -- Measured in game ('restore 5.0, packs 16.0, dress 5.0', the merge and the restore's preload ask in
 -- one 22 ms pass): the read's merge in steps (Fits.use_steps). merged_at: the closet pass it ended in. A wait (the
 -- restore, the world comrades) gets false in that pass.
@@ -589,6 +636,7 @@ local function build_stock()
     timer.part('stock',function()
         local t0,n=os.clock(),{soft=0,walk=0}
         with_pc(read_stock,stock_env(n)) -- read_stock raises nothing: its pcall says why.
+        stock_read_ended()
         -- The next game check times the read (the preload's probe has its own line).
         log(('stock: read in %.0f ms: %d find(s) through object_at, %d by the walk')
             :format((os.clock()-t0)*1000,n.soft,n.walk))
@@ -621,6 +669,7 @@ local function stock_steps()
         if not done then return end
         stock_work,ended=nil,true
         stock,stock_ok=items or {},why==nil
+        stock_read_ended()
         local count=0
         for _ in pairs(stock) do count=count+1 end
         local st=stock_stats
@@ -788,7 +837,12 @@ local function packs_tick()
         -- A load check that changed the catalogue: merged in steps from the next pass (Survival Protocol's run of 8 Dec
         -- 2026: merged at once, 'packs 208.0' in one pass mid-fight).
         if not phase and changed then phase='merge' end
-        if not ready and not packs_ready then phase='packs' end -- The packs alone first (packs_ready above).
+        if not ready and not packs_ready then
+            -- The kept stock merged with the packs (stock_cached); a file that raises is read in the world as before.
+            local fine,e=pcall(stock_cache_read)
+            if not fine then log('closet stock: closet-stock.txt not read ('..tostring(e)..')') end
+            phase='packs' -- The packs alone first (packs_ready above).
+        end
     elseif phase=='packs' then
         merging=merging or Fits.use_steps(merged_catalogue())
         merge_passes=merge_passes+1
@@ -814,6 +868,8 @@ local function packs_tick()
         ready,phase=true,nil
     -- The hints' key icons in a world once the catalogue is in (keys_tick above). Review of 57f3c169: never a LoadAsset
     -- in a world (about 55 ms, a frame over 16 ms while the player is in control): the async load has none.
+    elseif stock_save and STOCK_FILE and not phase then
+        stock_save_tick()
     elseif keys_left and hud and not phase then
         keys_left=keys_tick()
     -- Then the presets' meshes not known yet (closet/presets.lua's warm: async, then checked; the game check of 4 Dec
@@ -832,10 +888,10 @@ end
 -- once the packs alone are merged, before the stock. Else (a page, a wear) a read not ended is ended now, under a guard
 -- of its own, one line said. A stock read that failed is made again at the next call in a world (a map load).
 M.closet_packs.once=function(wait,packs_only)
-    if (ready or packs_only and packs_ready) and wait and in_pass and merged_at==pass_n then
+    if (ready or (packs_only or stock_cached) and packs_ready) and wait and in_pass and merged_at==pass_n then
         return false -- A pass after the merge.
     end
-    if not ready and wait and packs_only and packs_ready then return true end
+    if not ready and wait and (packs_only or stock_cached) and packs_ready then return true end
     if ready then -- A load check going on keeps the catalogue it began with.
         if not stock_ok and M.hud_shown and not phase then
             M.guarded('closet stock',function() build_stock(); merge() end)
