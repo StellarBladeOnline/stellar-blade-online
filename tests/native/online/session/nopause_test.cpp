@@ -84,14 +84,6 @@ int main() {
     assert(step(g, true, menu, true, all, kAllowed, all[kPhotoMode]) && g.held());
   }
 
-  // The restore's check: the first 12 bytes are our jump, or another hook's.
-  {
-    uint8_t at[kJumpSize];
-    jump(at, 0x7ff612345678ull);
-    assert(ours(at, 0x7ff612345678ull) && !ours(at, 0x7ff612345679ull));
-    assert(!ours(kPrologue, 0x7ff612345678ull));
-  }
-
   // The patch decision: in while wanted before sbo off, a fault or a refusal; out once one of them holds and no
   // swallowed menu is held. A held menu keeps it in past the want and sbo off, never past a fault or a refusal.
   for (int bits = 0; bits < 64; ++bits) {
@@ -115,18 +107,56 @@ int main() {
   assert(patch(false, false, true, false, true, true) == Patch::restore);
   assert(patch(false, false, false, true, true, true) == Patch::restore);
 
-  // The pinned bytes and the jump back: FUN_1422b07b0's 15 prologue bytes, resumed at 0x1422b07bf.
+  // The pinned bytes: FUN_1422b07b0's 15 prologue bytes; the 8 int3 bytes before it; the entry's two bytes and the
+  // hop that replaces them, a jmp short from 0x1422b07b2 back to 0x1422b07a8.
   const uint8_t pinned[15] = {0x40, 0x56, 0x57, 0x41, 0x54, 0x41, 0x57, 0x48, 0x83, 0xec, 0x48, 0x45, 0x0f, 0xb6, 0xf8};
-  assert(kPauseTag == 0x1422b07b0 && kResume == 0x1422b07bf && kPrologueSize == 15);
+  assert(kPauseTag == 0x1422b07b0 && kPauseTag % 16 == 0 && kPrologueSize == 15);
   assert(std::memcmp(kPrologue, pinned, 15) == 0);
+  assert(kPad == 0x1422b07a8 && kPadSize == 8 && kResume == 0x1422b07b2);
+  {
+    uint8_t entry[2], hop[2];
+    std::memcpy(entry, &kEntry, 2);
+    std::memcpy(hop, &kHop, 2);
+    assert(entry[0] == 0x40 && entry[1] == 0x56 && hop[0] == 0xeb && hop[1] == 0xf6);
+    assert(kPauseTag + 2 + int8_t(hop[1]) == kPad); // The short jump's target: the pad.
+  }
+  // The relay's jump: "mov rax, imm64; jmp rax".
   uint8_t j[kJumpSize];
   jump(j, 0x1122334455667788ull);
   const uint8_t want_jump[12] = {0x48, 0xb8, 0x88, 0x77, 0x66, 0x55, 0x44, 0x33, 0x22, 0x11, 0xff, 0xe0};
   assert(std::memcmp(j, want_jump, 12) == 0);
+  // The trampoline: push rsi, then the jump to 0x1422b07b2.
   uint8_t t[kTrampolineSize];
-  trampoline(t, 0x1422b07bf);
-  const uint8_t back[12] = {0x48, 0xb8, 0xbf, 0x07, 0x2b, 0x42, 0x01, 0x00, 0x00, 0x00, 0xff, 0xe0};
-  assert(kTrampolineSize == 27 && std::memcmp(t, pinned, 15) == 0 && std::memcmp(t + 15, back, 12) == 0);
+  trampoline(t, 0x1422b07b2);
+  const uint8_t back[12] = {0x48, 0xb8, 0xb2, 0x07, 0x2b, 0x42, 0x01, 0x00, 0x00, 0x00, 0xff, 0xe0};
+  assert(kTrampolineSize == 14 && t[0] == 0x40 && t[1] == 0x56 && std::memcmp(t + 2, back, 12) == 0);
+  assert(kTrampolineAt >= kJumpSize && kBlockSize == kTrampolineAt + kTrampolineSize);
+  // The pad's jmp rel32: to a block below or above within 2 GB, refused past it.
+  {
+    uint8_t r[kRel32Size];
+    assert(rel32(r, kPad, kPad - 0x10000000) && r[0] == 0xe9);
+    int32_t d = 0;
+    std::memcpy(&d, r + 1, 4);
+    assert(kPad + kRel32Size + int64_t(d) == kPad - 0x10000000);
+    assert(rel32(r, kPad, kPad + 0x1000) && !rel32(r, kPad, kPad - 0x90000000ull) &&
+           !rel32(r, kPad, kPad + 0x90000000ull));
+    // The pad: free (8 int3), ours (our jump then int3), or anything else (refused).
+    uint8_t pad[kPadSize];
+    std::memset(pad, 0xcc, kPadSize);
+    assert(pad_ready(pad, r));
+    std::memcpy(pad, r, kRel32Size);
+    assert(pad_ready(pad, r));
+    pad[kRel32Size] = 0x90;
+    assert(!pad_ready(pad, r));
+    std::memset(pad, 0xcc, kPadSize);
+    pad[7] = 0x00;
+    assert(!pad_ready(pad, r));
+    uint8_t other[kRel32Size];
+    assert(rel32(other, kPad, kPad - 0x20000000));
+    std::memset(pad, 0xcc, kPadSize);
+    std::memcpy(pad, other, kRel32Size);
+    assert(!pad_ready(pad, r));
+  }
 
   std::puts("nopause_test: ok");
   return 0;

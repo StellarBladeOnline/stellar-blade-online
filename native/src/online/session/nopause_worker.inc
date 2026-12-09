@@ -38,8 +38,9 @@ std::string nopause_pass(bool linked) {
     say(nopause_overwritten
             ? std::string("nopause refused: another hook replaced the jump at 0x1422b07b0; its bytes stay and SB's "
                           "menus pause the world for this run")
-            : std::string("nopause refused: 0x1422b07b0's first 15 bytes are not build 26123051's or the patch could "
-                          "not be written; SB's menus pause the world for this run"));
+            : std::string("nopause refused: 0x1422b07b0's first 15 bytes or the 8 int3 bytes before them are not "
+                          "build 26123051's, no block near the game's image was free or the patch could not be "
+                          "written; SB's menus pause the world for this run"));
   }
   if (nopause_foreign && !nopause_foreign_logged) {
     nopause_foreign_logged = true;
