@@ -138,7 +138,8 @@ Change no file in the game's mod folder while Stellar Blade is running.
 ## Git LFS
 
 The paks that SBO ships are under `assets/`, at the game's own paths:
-`assets/sbo/SB/Content/Paks/~mods/` for SBO's, `assets/sp/SB/...` for
+`assets/sbo/SB/Content/Paks/~mods/` for SBO's (and Stellar Closet's icons under
+`assets/sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/`, which ship in the mod folder), `assets/sp/SB/...` for
 Survival Protocol's. Git LFS stores them (`.gitattributes`: `*.pak`, `*.ucas`,
 `*.utoc` and `*.7z` under `assets/`). Each commit pins their versions, so any
 PC builds the same release.
