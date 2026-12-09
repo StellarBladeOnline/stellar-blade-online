@@ -37,6 +37,7 @@ return {
         shared_story='Gemeinsame Story (experimentell)',
         revive='Partner darf mich wiederbeleben',
         cutscene_wait='Auf Host-Zwischensequenzen warten',
+        no_pause='Welt läuft in Menüs weiter',
         collide='Kollision mit Partner',
         follow_host='Dem Host folgen',follow_key='Zum Host reisen',
         photo_pause='Fotomodus-Pause (experimentell)',menu='SBO-Menü',hangup='Auflegen',status_overlay='Statuszeile',

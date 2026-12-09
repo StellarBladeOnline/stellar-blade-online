@@ -16,7 +16,7 @@ local print,log=M.print,M.log
 if M.settings then
     local Ui=require('ui.kit.kit')
     M.kit=Ui.kit({log=M.ui_log,store=M.link.store('sbo-ui.txt'),scale=M.settings.ui_scale,sounds=M.settings.ui_sounds,
-        uidev=M.link.uidev})
+        uidev=M.link.uidev,held=M.link.menu_held})
     require('main.loader').build(M,'online.session','box',Ui)
     require('main.loader').build(M,'online.partner','hud',Ui)
     require('main.loader').build(M,'online.modes.nightop','hud',Ui)

@@ -96,6 +96,7 @@ M.OPTIONS={
     toggle('revive','on'), -- Yours, at once: the friend's revive of your EVE (online/group/group.lua).
     toggle('spectate','on'), -- Yours: watch a living member while you are down in a shared boss fight.
     toggle('cutscene_wait','on'), -- Yours as the guest, at once: the pause during the host's cutscene.
+    toggle('no_pause','on'), -- At once: main/pass.lua's switch_pass asks the native part nopause on or off.
     -- Yours as the guest, at once: the travel to the camp nearest the host (online/group/travel.lua), offered (ask),
     -- started by itself (always) or neither (off).
     {key='follow_host',values={'ask','always','off'},default='ask'},

@@ -34,6 +34,7 @@ return {
         shared_story='แชร์เนื้อเรื่อง (ทดลอง)',
         revive='ให้เพื่อนชุบชีวิตฉันได้',
         cutscene_wait='รอคัตซีนของโฮสต์',
+        no_pause='โลกยังเดินต่อในเมนู',
         collide='การชนกับคู่หู',
         follow_host='ตามโฮสต์',follow_key='เดินทางไปหาโฮสต์',
         photo_pause='การหยุดในโหมดถ่ายภาพ (ทดลอง)',menu='เมนู SBO',hangup='วางสาย',status_overlay='แถบสถานะ',

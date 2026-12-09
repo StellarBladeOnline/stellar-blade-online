@@ -46,6 +46,8 @@ if M.link then
         M.guarded('weather',M.weather.slow,M.off)
         M.guarded('pause tab',M.pause_tab.slow) -- Asks pausetab on or off; nothing after sbo off.
         if not M.off then M.guarded('popups',switch_pass,'hide_popups','popups') end -- Asks popups on or off.
+        -- Asks nopause on or off: SB's own pauses in a Coop session. After sbo off the native part restores them.
+        if not M.off then M.guarded('nopause',switch_pass,'no_pause','nopause') end
         -- Asks closet off, once a load: a tap of D-pad Left opens nothing in the world (SB binds CrossKey_Left to it).
         -- The pad opens the chat with LB + D-pad Left (main/input.lua) or the function wheel's Chat.
         if not M.off then M.guarded('menu tap',switch_pass,'closet','closet',false) end

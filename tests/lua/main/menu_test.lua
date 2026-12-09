@@ -312,6 +312,20 @@ do
     key('RETURN'); quarter()
     assert(popup_asks[#popup_asks]=='popups on' and select(2,focus())=='On' and #popup_asks==asks+2)
 end
+-- Keep world running in menus (no_pause): On by default and asked at the load's first 250 ms pass (nopause on), under
+-- World; a change is saved at once and the next pass asks nopause off or on, once each (the fixture keeps these asks
+-- in nopause_asks).
+assert(nopause_asks[1]=='nopause on' and #nopause_asks==1,'The load asks nopause on')
+category(CAT.world); to('Keep world running in menus'); assert(select(2,focus())=='On')
+do
+    local asks=#nopause_asks
+    key('RETURN'); quarter()
+    assert(settings_text:find('\nno_pause=off\n',1,true) and select(2,focus())=='Off'
+        and nopause_asks[#nopause_asks]=='nopause off' and #nopause_asks==asks+1)
+    quarter(); assert(#nopause_asks==asks+1,'Once')
+    key('RETURN'); quarter()
+    assert(nopause_asks[#nopause_asks]=='nopause on' and select(2,focus())=='On' and #nopause_asks==asks+2)
+end
 -- The host's scaling in percent, 5 a step, written as the file holds it; kill credit a choice. Neither asks anything:
 -- each counts from the next start of shared enemies.
 category(CAT.combat); to("Enemy HP (host's)"); assert(select(2,focus())=='135 %')

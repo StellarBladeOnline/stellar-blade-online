@@ -116,7 +116,8 @@ local status,match,photo,paused,screen,holder='',nil,'0',false,nil,nil
 local held,busy=false,{}
 local kit={add=function() end,view=function() end,off=function() return false end,ready=function() return true end,
     show=function() end,move=function() end,sound=function() end,input=function(on,who) holder=on and who or nil end,
-    holding=function(who) return holder~=nil and (who==nil or holder==who) end,paused=function() return paused end}
+    holding=function(who) return holder~=nil and (who==nil or holder==who) end,paused=function() return paused end,
+    menu_held=function() return false end}
 M.kit,M.hud_shown,M.photo_state=kit,true,function() return photo end
 M.link.status=function() return status end
 M.link.match=function() return match end
@@ -255,8 +256,13 @@ do
     assert(F.character_stage_body('studio')=='follower' and F.character_stage_body('other')==nil)
     -- The stage's menu(): SB's menu pauses the game (the kit's paused(true)); false with no kit.
     assert(given.menu()==false,'No kit: no menu')
-    F.kit={paused=function(always) return always==true end}
+    F.kit={paused=function(always) return always==true end,menu_held=function() return false end}
     assert(given.menu()==true,"The kit's paused(true)")
+    -- SB's menu held while the world runs (no_pause: kit.menu_held) is SB's menu too.
+    F.kit={paused=function() return false end,menu_held=function() return true end}
+    assert(given.menu()==true,"The kit's menu_held()")
+    F.kit.menu_held=function() return false end
+    assert(given.menu()==false,'Neither')
     errors={}
 end
 -- Without the Steam link: character_frame runs the stage's frame (the fit probe) alone.
