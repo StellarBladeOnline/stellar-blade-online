@@ -296,8 +296,8 @@
 // but StellarCoopFreeze, PhotoMode, LoadingBarrierVolumeBlock, Movie and the Boss Challenge's and NIKKE stage's pause
 // popups, so SB's menus do not stop the world; removes always reach SB. The swallowed tags make the status line's
 // nopause_held=1. The detour's own step runs under its latch; SB's function never runs inside it. The original bytes go
-// back when the link ends, Lua asks nopause off or sbo off, once no swallowed menu is held, and at once after a fault.
-// Bytes that are not the pinned build's refuse it.
+// back when the link ends, Lua asks nopause off or sbo off, once no swallowed menu is held. A fault takes them back at
+// once. Bytes that are not the pinned build's refuse it.
 //
 // The closet (closet/): sbo_padbits, sbo_levels, sbo_keys, sbo_nav, sbo_navpress (sbo_navdrop forgets its counts)
 // and sbo_wheel hand Lua the pads' last poll, the keys held (GetAsyncKeyState), the Up and Down arrow presses and the

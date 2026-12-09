@@ -20,6 +20,14 @@
 // FUN_142381f90, starts only when the world is paused), LoadingBarrierVolumeBlock (a streaming wait), Movie (a
 // full-screen video) and the three stage popups above. This part has no Windows call;
 // tests/native/online/session/nopause_test.cpp checks it.
+// SB also reads its set to decide what to do, at four more places (the other lookups of FUN_140f38b80 on +0x1e8).
+// FUN_141cd5f30 (0x141cd6338) goes on only while NikkeStagePausePopup is absent, as photo mode's start asks it
+// (FUN_141fc9660). FUN_142371060 (0x142371130) refuses photo mode while Movie is in the set (FUN_142370fd0). Both tags
+// are allowed, so both reads work. The two others look for Guide (FUN_141e204d0 adds it), which stays swallowed like
+// SB's other screens. FUN_141e67e40 (0x141e67ef8) closes the ItemEquip quick select while Guide is in the set: a Guide
+// over it leaves it open. FUN_141e31990 (0x141e31cc4), the HUD's item shortcut (Item_UseHeal), resets its hold state
+// while Guide is in the set: it keeps that state while a Guide shows. The input pass hold below keeps every press from
+// both while the Guide is held.
 #pragma once
 
 #include <cstddef>
@@ -148,7 +156,7 @@ constexpr HookSlot kMenuClose = {0x145c26780, 0x141d90ee0};
 // The player controller's input pass, FUN_1423c9f70 (pc in rcx, dt in xmm1, paused in r8b), in slots 0x145ccd738 and
 // 0x145cd9a38 of two player controller vtables (the slots eve/debug_keys.h's level flight swaps too). With paused set
 // (TEST R8B at 0x1423c9f96) it skips SB's own input step FUN_1423cdec0, which reads the keys held from the
-// PlayerInput at pc+0x3f0 into the InputHandler at pc+0x668, and hands the flag to PlayerInput's ProcessInputStack
+// PlayerInput at pc+0x3f0 into the InputHandler at pc+0x668. It hands the flag to PlayerInput's ProcessInputStack
 // (vtable +0x290, called at 0x1423ca27d), which then runs only the bindings that run while paused. That flag is the
 // only gate between SB's menus and EVE: SB's screens set the input mode through FUN_1425bbbb0, whose mode with a
 // screen up (vtable 0x145d2db68, ApplyInputMode FUN_1423c9290) writes 0 to the viewport client's +0x359 (ignore
