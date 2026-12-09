@@ -84,7 +84,7 @@ local LSUIT = '/Game/L/Lily.Lily'
 -- Her skin's parent [game log 30 Nov 2026: MI_NPC_Lilly_Body_01 parent MA_Skin_EVE].
 local SKIN_PARENT = '/Game/Art/Character/Common/MA_Skin_EVE.MA_Skin_EVE'
 local MESH = {['h.hair'] = HAIR, ['e.ear'] = EAR, ['m.mask'] = EAR}
-local SLOT_PART = {Hair = 'SBHair', EarringL = 'SBAccSlot1'}
+local SLOT_PART = {Hair = 'SBHair', EarringL = 'SBAccSlot1', Eyes = 'Mesh_Face'}
 
 local function item(id, slot, path, character)
     return {UniqueFitID = id, DisplayName = id, Slot = slot, File = '~mods\\P\\p.dekcns.json', CharacterID = character,
@@ -92,24 +92,30 @@ local function item(id, slot, path, character)
 end
 
 -- The fake head part: it wears each choice on the studio component its names map gives (Hair on Mesh_Frindge,
--- EarringL on Mesh_Acc1) and lists them in parts.
+-- EarringL on Mesh_Acc1) and lists them in parts. Eyes is colour only (closet/head/wear.lua): no mesh put on, its
+-- part on the face's mesh at the wear with its eye slot 1. Each wear counted in h.wears.
 local function fake_head(w)
     return {new = function(o)
-        local h = {o = o, list = {}, ticks = 0}
+        local h = {o = o, list = {}, ticks = 0, wears = 0, at = {}}
         w.head = h
         local function target(c) local a = o.her(); return a and a[o.names[SLOT_PART[c.slot]]] end
         function h.wear(list)
-            h.list = list or {}
+            h.list, h.wears = list or {}, h.wears + 1
             for _, c in ipairs(h.list) do
                 local comp = target(c)
                 if not comp then return nil, 'no studio' end
-                comp:SetSkeletalMesh(w.assets[MESH[c.fit]])
+                if c.slot == 'Eyes' then h.at[c.fit] = comp.SkeletalMesh and comp.SkeletalMesh.path
+                else comp:SetSkeletalMesh(w.assets[MESH[c.fit]]) end
             end
             return true
         end
         function h.parts()
             local out = {}
-            for _, c in ipairs(h.list) do out[#out + 1] = {c = target(c), fit = c.fit, mesh = MESH[c.fit], slots = {}, head = true} end
+            for _, c in ipairs(h.list) do
+                local eyes = c.slot == 'Eyes'
+                out[#out + 1] = {c = target(c), fit = c.fit, mesh = eyes and h.at[c.fit] or MESH[c.fit],
+                    slots = eyes and {[1] = 'Eyes'} or {}, head = true}
+            end
             return out
         end
         function h.give_back() h.list = {}; return true end
@@ -188,7 +194,8 @@ local function world(o)
     Fits.use({['p.suit'] = item('p.suit', 'FullOutfit', SUIT), ['h.hair'] = item('h.hair', 'Hair', HAIR),
         ['e.ear'] = item('e.ear', 'EarringL', EAR), ['l.suit'] = item('l.suit', 'FullOutfit', LSUIT, 'LILY'),
         ['a.suit'] = item('a.suit', 'FullOutfit', LSUIT, 'ADAM'), ['v.suit'] = item('v.suit', 'FullOutfit', SUIT,
-            'EVE'), ['hp.suit'] = item('hp.suit', 'FullOutfit', SUIT), ['m.mask'] = item('m.mask', 'EarringL', EAR)})
+            'EVE'), ['hp.suit'] = item('hp.suit', 'FullOutfit', SUIT), ['m.mask'] = item('m.mask', 'EarringL', EAR),
+        ['y.eyes'] = item('y.eyes', 'Eyes')})
     local F = require('closet.fits')
     F.get('hp.suit').HidePonytail = true -- A suit whose row hides the ponytail (the mirror's Mesh_Ponytail rule).
     F.get('m.mask').Role = 'head' -- A head fit's piece outside Face and Eyes (the mirror's Mesh_Face_Jali rule).
@@ -392,6 +399,21 @@ run('studio_test', {
         ok(w.studio.show({{fit = 'm.mask', slots = {'EarringL'}}}))
         ticks(w, 3)
         eq(path(w.s1.Mesh_Face_Jali), SB_FACE, 'the face left to the look') eq(path(w.s1.MeshBody), CNS_BODY)
+    end),
+    -- An eyes look is colour only: world EVE's face (and its skin tint) mirrored but the eye slot, which keeps the
+    -- look's paint; the face's new mesh is no reason to wear the look again.
+    an_eyes_look_mirrors_the_face_but_its_eye_slot = done(function()
+        local w = cns_world()
+        w.eve.Mesh_Face:SetMaterial(0, obj('/Game/World.Tinted')) -- Another mod's skin tint on world EVE's face.
+        w.studio.mirror(true, nil)
+        ok(w.studio.show({{fit = 'y.eyes', slots = {'Eyes'}}}))
+        local paint = obj('/Game/Eyes.Paint')
+        w.s1.Mesh_Face_Jali:SetMaterial(1, paint) -- The options layer's eye paint.
+        local wears = w.head.wears
+        ticks(w, 12)
+        local f = w.s1.Mesh_Face_Jali
+        eq(path(f), CNS_FACE, "world EVE's face") eq(f:GetMaterial(0).path, '/Game/World.Tinted', 'its tint')
+        eq(f:GetMaterial(1), paint, 'the eye slot keeps the paint') eq(w.head.wears, wears, 'not worn again')
     end),
     -- A look Dress.plan cannot plan: every part it may take is left to it (the mirror's copies given back).
     an_unplanned_look_takes_every_part = done(function()

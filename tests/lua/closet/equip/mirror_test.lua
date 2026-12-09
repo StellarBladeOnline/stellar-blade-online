@@ -123,6 +123,20 @@ run('mirror_test', {
         w.m.tick(w.a, {})
         eq(b:GetMaterial(2).name, 'later', 'compared')
     end,
+    -- A part covered by slots only (an eyes look on the face): the mesh and every other slot mirrored, those slots
+    -- left to the look's paint; give_back(a, covered) keeps it held.
+    covered_slots_keep_the_looks_paint = function()
+        local w = world()
+        local eyes = obj('eyes_paint')
+        w.a.Mesh_Face_Jali.over[1] = eyes
+        w.eve.Mesh_Face.over[0] = obj('world_skin')
+        w.m.tick(w.a, {Mesh_Face_Jali = {[1] = true}})
+        local f = w.a.Mesh_Face_Jali
+        eq(f.SkeletalMesh, w.cns.face, "the pawn's face") eq(f:GetMaterial(0).name, 'world_skin', 'its skin slot')
+        eq(f:GetMaterial(1), eyes, 'the eye slot kept')
+        w.m.give_back(w.a, {Mesh_Face_Jali = {[1] = true}})
+        eq(w.m.holds('Mesh_Face_Jali'), true, 'still held') eq(f.SkeletalMesh, w.cns.face)
+    end,
     a_covered_part_is_given_back = function()
         local w = world()
         local b = w.a.MeshBody

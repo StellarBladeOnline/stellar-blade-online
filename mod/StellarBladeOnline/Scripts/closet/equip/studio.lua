@@ -313,9 +313,11 @@ function Studio.new(o)
         local plan=dress.plan()
         local body=plan.body and U.valid(body_of(a))
         if body and mesh_of(body)~=plan.body.mesh then return true end
+        local face=mirror.holds('Mesh_Face_Jali') and U.valid(a.Mesh_Face_Jali)
         for _,p in ipairs(head.parts()) do
             local c=p.mesh and U.valid(p.c)
-            if c and mesh_of(c)~=p.mesh then return true end
+            -- The mirror's face under an eyes look (colour only): world EVE's mesh, not a re-dress by SB.
+            if c and c~=face and mesh_of(c)~=p.mesh then return true end
         end
         return false
     end
@@ -729,12 +731,24 @@ function Studio.new(o)
             local suit=f.get(plan.body.fit)
             if suit and suit.HidePonytail==true then out.Mesh_Ponytail=true end
         end
+        local eyes=nil
         for _,h in ipairs(plan.head or {}) do
-            -- closet/head/wear.lua: Face and Eyes go on Mesh_Face, so does any piece of a head fit (Role head).
+            -- closet/head/wear.lua: Face goes on Mesh_Face, so does any piece of a head fit (Role head). Eyes alone is
+            -- colour only: it paints its slots on the face there is, so world EVE's face (its skin tint with it) is
+            -- mirrored but those slots (a head tint that did not match the body, game check of c3b81430).
             local fit=f.get(h.fit)
-            if h.slot=='Face' or h.slot=='Eyes' or fit and fit.Role=='head' then out.Mesh_Face_Jali=true end
+            if h.slot=='Face' or fit and fit.Role=='head' then out.Mesh_Face_Jali=true
+            elseif h.slot=='Eyes' then eyes=h.fit end
             if h.slot=='Hair' then out.Mesh_Frindge=true end
             if h.slot=='Hair' or h.slot=='Ponytail' then out.Mesh_Ponytail=true end
+        end
+        if eyes and not out.Mesh_Face_Jali then
+            local slots={}
+            for _,p in ipairs(c==choices and head.parts() or {}) do
+                if p.fit==eyes then for i in pairs(p.slots or {}) do slots[i]=true end end
+            end
+            -- No slots read yet (a look not on): the face left to it, as before.
+            out.Mesh_Face_Jali=next(slots)~=nil and slots or true
         end
         return out
     end
