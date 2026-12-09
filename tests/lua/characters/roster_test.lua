@@ -5,6 +5,7 @@
 -- code realm players receive. The numbers are frozen here: a number never moves to another row and is never reused. EVE
 -- is look 0 and has no row. Each row's height_cm is the measured one: EVE's 170 for a row shown at her size. Lily's
 -- seven rows carry of='lily', the group the creator's outfit row walks. Each of them names its neck band, no other row.
+-- No row has skin yet: its materials are not in SBO's pak.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Roster=require('characters.roster')
 local LOOK={tachy=1,raven=2,kaya=3,scarlet=4,hazel=5,kara=6,enya=7,mothersphere=8,rael=9,roxanne=10,lily=11,
@@ -48,6 +49,21 @@ for _,id in ipairs(Roster.list) do
         assert(package and package:match('[^/]+$')==object,id..' neck is not an object path')
         assert(row.body:gsub('_Body%.','_Neck.'):gsub('_Body$','_Neck')==row.neck,id..": not her body's outfit")
     else assert(row.neck==nil,id..' has a neck') end
+end
+-- A row's skin (characters/stage.lua's skin step): each key a game object path, each value an object path in SBO's
+-- pak. No row has one until its materials are in the pak.
+local function object_path(p)
+    local package,object=tostring(p):match('^(/Game/[%w_/]+)%.([%w_]+)$')
+    return package and package:match('[^/]+$')==object
+end
+for _,id in ipairs(Roster.list) do
+    local row=Roster.get(id)
+    assert(row.skin==nil or type(row.skin)=='table',id..' skin')
+    for from,to in pairs(row.skin or {}) do
+        assert(object_path(from) and not from:find('^/Game/Art/Character/SBO/'),id..' skin key '..tostring(from))
+        assert(object_path(to) and to:find('^/Game/Art/Character/SBO/'),id..' skin '..tostring(to))
+    end
+    assert(row.skin==nil,id..': no skin material is in the pak yet')
 end
 assert(Roster.get('eve')==nil,'EVE has no row')
 print('characters_roster_test ok')

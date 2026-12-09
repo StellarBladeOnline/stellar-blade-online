@@ -8,8 +8,11 @@
 -- own size), hide_hair (whether EVE's hair components SBHair, SBPonytail and SBPonytailShort are hidden) and hair (nil,
 -- or the character's own hair worn on SBHair, shown under hide_hair: mesh, anim the AnimBP class set on SBHair,
 -- physics a PhysicsAsset or nil for none, rotation SBHair's RelativeRotation, location its RelativeLocation) and
--- materials (nil, or {slot=<0-based slot of the body>, path=<material>} put on the body after it) and neck (nil, or
--- the row's neck band: the mesh characters/stage.lua shows under an EVE suit on SB's menu stage). Every
+-- materials (nil, or {slot=<0-based slot of the body>, path=<material>} put on the body after it), neck (nil, or
+-- the row's neck band: the mesh characters/stage.lua shows under an EVE suit on SB's menu stage) and skin (nil, or
+-- {[<an EVE skin material>]=<the row's skin material for it>}: characters/stage.lua puts the row's material on each
+-- slot of an EVE suit on SB's menu stage whose material, or the first parent of its dynamic instance that is not
+-- one, is a key). No row has skin yet: its materials are not in SBO's pak (her decision, 2026-12-09). Every
 -- path under /Game/Art/Character/SBO/ is in SBO's pak zSBO_Characters_P, read in its retoc listing. Every other path is
 -- a game path of build 26123051, read in its pak index (SB/Content/X is /Game/X).
 -- look is the number realm players receive for the character: 1 to 18 today, never moved or reused (EVE is 0

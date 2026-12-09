@@ -82,6 +82,16 @@ Her own outfit, leaving the list and `sbo character off` take it away. A Stellar
 suit body does. `Stage.NECK_UNDER_LOOKS` in `characters/stage.lua` holds that choice: set to `false`, a Stellar Closet
 row takes the band off and only the game's suits show it. The other characters have no band yet.
 
+A row can also carry its own skin for EVE's suits (`skin` in `characters/roster.lua`): for each of EVE's skin
+materials, a material of the row's cooked for that suit's UV layout in SBO's pak. While a suit of EVE's or a Stellar
+Closet row is on her, each material slot of that suit that wears one of those EVE skin materials gets the row's
+material. The game's dress wraps each slot in a dynamic instance, so the slot's material counts through its parent.
+The other slots keep the suit's own materials and the colour picked on the Colour & options page. The step runs after
+the suit moves onto her, after a Stellar Closet row goes on and at each tick, since a colour makes new instances. It
+reads the slots only when the suit's mesh or its material overrides changed and writes only a slot that changed. Her
+own outfit, leaving the list and `sbo character off` leave none of it behind. No row has skin yet: Lily's materials
+are not in the pak.
+
 A colour from the Colour & options page shows on the previewed suit only when that suit has as many material slots as
 the character's body. Otherwise the suit keeps the colour it had. Hazel's head is part of her body mesh, so she keeps
 her own outfit while the list previews a suit or a Stellar Closet row. A colour picked then is taken off her.
@@ -235,7 +245,7 @@ The pick reaches other players in two ways:
 | `mod/StellarBladeOnline/Scripts/characters/front.lua` | `sbo character`'s notices, the Stellar Closet look set aside first |
 | `mod/StellarBladeOnline/Scripts/characters/aside.lua` | The Stellar Closet look set aside, kept in `sbo-character-closet.txt` |
 | `mod/StellarBladeOnline/Scripts/characters/commands.lua` | The console words |
-| `mod/StellarBladeOnline/Scripts/characters/stage.lua` | A row on the stage EVE's components, the post-hook on SB's rebuild of her (`NotifyBP_SetupTarget`), the hook on SB's dress of her (`ApplyMeshInfo`), the fit mode that moves SB's suits from the stage body onto the follower, the fit probe, the menu shows, the native part's calls |
+| `mod/StellarBladeOnline/Scripts/characters/stage.lua` | A row on the stage EVE's components, the post-hook on SB's rebuild of her (`NotifyBP_SetupTarget`), the hook on SB's dress of her (`ApplyMeshInfo`), the fit mode that moves SB's suits from the stage body onto the follower with the neck band and the row's skin, the fit probe, the menu shows, the native part's calls |
 | `mod/StellarBladeOnline/Scripts/characters/fit.lua` | The follower: a skeletal mesh component that draws a mesh with the pose of the body it follows, tagged `SBOFit` (`SBOFitNeck` for the neck band) |
 | `mod/StellarBladeOnline/Scripts/characters/ui/creator.lua` | The creator's model: entries, tabs, counts, Select and Back, the guards' run |
 | `mod/StellarBladeOnline/Scripts/characters/ui/creator_view.lua` | The creator's screen in the kit |
@@ -271,8 +281,8 @@ Log lines in `UE4SS.log` start with `[SBO][CH]`:
 - `stage: entered (<answer>)`, `stage: left`
 - `stage eve: not dressed again: <answer>`
 - `stage: the native part stopped while the stage was entered: open and close the game menu to leave it`
-- `stage: fit mode on for <id>, her own suit <mesh>`, with `, in <mesh>` when an equipped suit stays on her and
-  `, neck band <mesh>` for a row with a neck band
+- `stage: fit mode on for <id>, her own suit <mesh>`, with `, in <mesh>` when an equipped suit stays on her,
+  `, neck band <mesh>` for a row with a neck band and `, her skin on <n> EVE skin materials` for a row with skin
 - `stage: fit mode not on for <id>: <reason>`
 - `stage: <mesh> fitted on <id> (move <ms> ms; <n> frames, <ms> ms after SB's write)`: the move's time, then how
   long the character stood on the bones of SB's mesh. `read by the poll` in place of the frames when the
@@ -291,6 +301,10 @@ Log lines in `UE4SS.log` start with `[SBO][CH]`:
   (<reason>): a Lua reload makes another`
 - `stage: no neck band on <id>: <reason>`: the band's mesh is not on this PC, or its follower was not made
 - `stage: the neck band of <id> left off: <reason>`, once for each fit mode
+- `stage: <id>'s skin on <mesh>: slot <n> <EVE skin material> as <row's material>, ...`, at each write
+- `stage: no skin on <id> for <EVE skin material>: <row's material> cannot be loaded`, once for each fit mode and
+  material: the slot keeps the game's
+- `stage: the skin of <id> left off: <reason>`, once for each fit mode: no skin until the next fit mode
 - `stage: the follower of an earlier Lua load emptied, MeshBody shown`, `stage: the follower of an earlier Lua load
   not emptied: <reason>`
 - `stage: fit mode not ended cleanly: <reason>`
