@@ -160,6 +160,8 @@ local function make(w, real, opts)
     function ST.tick() ST.ticks = ST.ticks + 1 end
     function ST.forget() ST.shown = nil; ST.forgets = ST.forgets + 1 end
     function ST.stop() ST.stops = ST.stops + 1; ST.shown = nil end
+    -- The studio mirror's last ask (ST.mirror_on, ST.mirror_slots); no table made (the idle reads' garbage checks).
+    function ST.mirror(on, slots) ST.mirror_on, ST.mirror_slots = on, slots end
     -- Lily's studio preview (ST.lily_at: the last fit, false or nil handed) and closet choice (ST.lily_fit).
     ST.lilies, ST.lily_wears = {}, {}
     function ST.lily(fit) ST.lily_at = fit; ST.lilies[#ST.lilies + 1] = fit == nil and 'nil' or fit end
@@ -402,6 +404,7 @@ local function make(w, real, opts)
         buttons = B, region_list = region, controller = function() return PC end, cam = opts and opts.cam,
         weapon = opts and opts.weapon, studio_weapon = opts and opts.studio_weapon, turntable = opts and opts.turntable,
         lap = opts and opts.lap,
+        search = opts and opts.search,
         hints = ps_read(s, opts and opts.hints or {show = function(l) s.hint_line = l end, stop = NOOP,
             hovered = function() return s.hint_hover end}), pad_device = function() return s.pad_dev end,
         -- The Earring list's custom rows: s.ear_ids (the CNS earrings installed), none by default.
@@ -1938,6 +1941,18 @@ return run('page', {
         eq(R.rows[2].display, true, 'its picture as a display row draws it') eq(R.rows[2].glyph, nil)
         eq(R.rows[2].fit, nil, 'no outfit fit') eq(R.label, nil, 'no sort')
     end,
+    -- Game check (8 Dec 2026): under the Weapons page SB previewed its suit list's first row (Skin Suit). With no body of
+    -- ours, her worn SB suit (its stock fit) goes on the studio; with one, the worn look alone.
+    the_weapons_page_shows_her_worn_sb_suit = function()
+        Fits.PACKS['SB.BS_RAVEN'] = {Outfit = 'Raven Suit', Origin = 'original', Slot = 'FullOutfit', Mesh = '/Game/R.R'}
+        local W = weapons({SPEAR})
+        local p, s, L, _, ST, _, R = on_button({}, 'weapons', {weapon = W})
+        L.alias = 'BS_RAVEN'
+        p.pad('select')
+        R.sel = R.rows[2]; p.tick()
+        same(map(ST.showing()), {FullOutfit = 'SB.BS_RAVEN'}, "SB's worn suit")
+        Fits.PACKS['SB.BS_RAVEN'] = nil
+    end,
     -- Game check of d28f0bd2b: a weapon pack whose OutfitImage is SB's Nano Suit icon or empty drew a suit or an empty
     -- frame. It takes the weapon glyph, as Blood Edge.
     a_weapon_with_sbs_suit_icon_or_none_takes_the_weapon_glyph = function()
@@ -2937,6 +2952,52 @@ return run('page', {
         L.at = 0; p.tick()
         same(map(ST.showing()), {Hair = 'h'}, 'SB\'s Equiped row: the stock suit, the kept head')
     end,
+    -- The studio mirror: SB's suit row hovered hands its slots (FullOutfit: the studio's body), our row none; the page
+    -- down asks it off before forget.
+    an_sb_suit_row_passes_its_slots_to_the_mirror = function()
+        local p, s, L, _, ST = make({FullOutfit = 'x'})
+        L.on('custom:x'); p.tick()
+        eq(ST.mirror_on, true, 'the page up') eq(ST.mirror_slots, nil, 'our row: no SB slot')
+        L.sb(); p.tick()
+        eq(ST.mirror_on, true) same(ST.mirror_slots, {'FullOutfit'}, "SB's suit row")
+        local forgets = ST.forgets
+        s.page = 0; p.tick()
+        eq(ST.mirror_on, false, 'the page down: the mirror off') eq(ST.forgets, forgets + 1, 'then forgotten')
+    end,
+    -- A comrade's SB row (Lily's Clothes): no slot of EVE's studio parts.
+    a_comrades_sb_row_passes_no_slots = function()
+        local p, _, L, _, ST = make({FullOutfit = 'x'})
+        L.kind = 'lily'; L.sb(); p.tick()
+        eq(ST.mirror_on, true) eq(ST.mirror_slots, nil, "Lily's SB row")
+    end,
+    -- A stacked page opened over SB's suit row: no list read there, and the row's slots are not kept.
+    a_stacked_page_drops_the_sb_rows_slots = function()
+        local p, s, L, _, ST = make({FullOutfit = 'x'})
+        L.sb(); p.tick()
+        same(ST.mirror_slots, {'FullOutfit'})
+        p.key('right') eq(#opened(s) > 0, true, 'a page opened')
+        p.tick()
+        eq(ST.mirror_on, true) eq(ST.mirror_slots, nil, 'the stacked page')
+    end,
+    -- The page down and up again: the first ask (a warm-up frame, no list read) carries no slots of the SB row read
+    -- before.
+    the_page_up_again_asks_with_no_stale_slots = function()
+        local p, s, L, _, ST = make({FullOutfit = 'x'})
+        L.sb(); p.tick()
+        same(ST.mirror_slots, {'FullOutfit'})
+        s.page = 0; p.tick()
+        local asks = {}
+        local mirror = ST.mirror
+        ST.mirror = function(on, slots) asks[#asks + 1] = slots or false; return mirror(on, slots) end
+        EquipPage.WARM = WARM -- The first frames after the page comes up read no list.
+        local good, why = pcall(function()
+            s.page = 1; p.tick()
+            ok(#asks > 0, 'asked') eq(asks[1], false, 'no stale slots')
+        end)
+        EquipPage.WARM = 0
+        ST.mirror = mirror
+        ok(good, why)
+    end,
     the_grid_shows_the_worn_look = function()
         local p, _, L, _, ST = make({FullOutfit = 'x'})
         L.kind = nil; p.tick()
@@ -3310,6 +3371,40 @@ return run('page', {
         eq(p.sort(), nil) eq(p.filter(), 'all') eq(L.refreshes, n + 1) same(s.tops, {false, true, false})
         -- The next cycle needs SB to go round again.
         L.sort = 1; p.tick() eq(p.sort(), nil)
+    end,
+    -- Schizo 8 Dec 2026: the Nano Suit search. '/' on SB's own sort steps to Custom and opens the box; the typed text
+    -- filters the Custom list once it settles; every word is the box's while it types; Enter keeps the filter, Esc
+    -- drops it; leaving the Custom list drops it too.
+    search_filters_the_custom_list = function()
+        local S = {text = '', typing = false, query = '', opens = 0, focus = 0}
+        S.open = function() S.opens = S.opens + 1; S.typing = true; return true end
+        S.tick = function() if S.text ~= S.query then S.query = S.text; return S.query end end
+        S.commit = function() S.typing = false; return S.query end
+        S.clear = function() S.typing, S.query, S.text = false, '', '' end
+        S.focus = function() S.focus_n = (S.focus_n or 0) + 1 end
+        S.forget, S.stop = function() end, function() end
+        local search = {open = function(m) return S.open(m) end, tick = function(n) return S.tick(n) end,
+            typing = function() return S.typing end, query = function() return S.query end,
+            commit = function() return S.commit() end, clear = function() return S.clear() end,
+            focus = function() return S.focus() end, forget = S.forget, stop = S.stop}
+        local p, s, L = make({}, nil, {search = search})
+        L.sort = 0; L.sb(); p.tick()
+        eq(p.key('search'), true) p.tick()
+        eq(p.sort(), 'custom', "'/' on SB's sort steps to Custom") eq(S.opens, 1) eq(p.typing(), true)
+        same(ids_of(s.R.rows), {'custom:x', 'custom:y'})
+        eq(p.key('fav'), true, 'G is a letter while it types') eq(p.key('cam_left'), true)
+        S.text = 'Y'; p.tick()
+        same(ids_of(s.R.rows), {'custom:y'}, 'case folded, by fit id') ok((S.focus_n or 0) >= 1, 'the box focused again')
+        eq(p.key('enter'), true) eq(p.typing(), false)
+        same(ids_of(s.R.rows), {'custom:y'}, 'Enter keeps the filter')
+        eq(p.key('search'), true) eq(S.opens, 2, 'opened again on Custom')
+        S.text = 'zz'; p.tick() same(ids_of(s.R.rows), {}, 'no match: an empty list')
+        eq(p.key('back'), true) eq(p.typing(), false) eq(S.query, '')
+        same(ids_of(s.R.rows), {'custom:x', 'custom:y'}, 'Esc drops the filter')
+        S.text = 'x'; eq(p.key('search'), true); p.tick() same(ids_of(s.R.rows), {'custom:x'})
+        eq(p.key('enter'), true)
+        s.top_n = 1; s.now = s.now + EquipPage.TOP_SETTLE + 0.01; p.tick()
+        eq(p.sort(), 'stock') p.tick() eq(S.query, '', 'leaving Custom drops the filter')
     end,
     -- Lily's Clothes takes the same closet cycle as the Nano Suit list (Stock and Custom after SB's own modes).
     lily_sorts_follow_sbs_own_cycle = function()
@@ -5382,6 +5477,20 @@ return run('page', {
         s.hint_hover = 'colour'
         eq(p.click('left'), true) eq(#s.opens, 3, 'the hint on an SB row') eq(opened(s)[2], nil)
     end,
+    -- Game check (8 Dec 2026): over our page SB previewed its first row; SB's row's stock fit goes on the studio.
+    an_sb_rows_colour_page_shows_its_stock_suit = function()
+        local p, s, L = make({FullOutfit = 'x'})
+        Fits.PACKS['SB.BS_RAVEN'] = {Outfit = 'Raven Suit', Origin = 'original', Slot = 'FullOutfit', Mesh = '/Game/R.R'}
+        function L.alias_at(i) return i == 1 and 'BS_RAVEN' or nil end
+        L.sb(); p.tick()
+        eq(p.key('right'), true)
+        local look = opened(s)[3]
+        eq(opened(s)[2], nil, 'still the Global colours') ok(look, 'a look shown')
+        local fits = {}
+        for _, c in ipairs(look) do fits[#fits + 1] = c.fit end
+        has(fits, 'SB.BS_RAVEN')
+        Fits.PACKS['SB.BS_RAVEN'] = nil
+    end,
     -- Schizo 30 Nov 2026: colours on base-game suits. In every sort, Stock too, a base-game suit row (SB's own, our
     -- stock row) shows the Colour & options hint; the D-pad Right, the Right arrow and a click on the hint open the
     -- Global colours alone (fit nil). Lily's stock rows too, her page marked 'lily'. A stock hair tile keeps no page.
@@ -6273,7 +6382,8 @@ return run('page', {
                 local stub = function() end
                 local S = {tick = stub, shown = function() return false end, hovered = stub, selected = stub,
                     worn_alias = stub, forget = stub, stop = stub}
-                local ST = {show = function() return true end, tick = stub, forget = stub, stop = stub, lily = stub, comrade = stub}
+                local ST = {show = function() return true end, tick = stub, forget = stub, stop = stub, lily = stub, comrade = stub,
+                    mirror = stub}
                 local model = Model.new({slots = Slots, fits = Fits, installed = function() return true end})
                 local p = EquipPage.new({list = list, salon = S, studio = ST, model = model,
                     closet = {choices = function() return {} end}, presets = {}, thumbs = {},

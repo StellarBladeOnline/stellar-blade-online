@@ -12,19 +12,22 @@ local function vec_near(a, b, what) near(a.X, b.X, what .. ' X'); near(a.Y, b.Y,
 
 local function rig(opts)
     opts = opts or {}
-    local r = {log = {}, now = 0}
+    local r = {log = {}, now = 0, made = 0, dropped = 0, dressed = 0, key = 'A'}
     r.mesh = {bounds = opts.bounds or {Origin = {X = 0, Y = 0, Z = 50}, BoxExtent = {X = 5, Y = 10, Z = 50}}}
-    local c = {RelativeLocation = {X = 1, Y = 2, Z = 3}, RelativeRotation = {Pitch = 4, Yaw = 5, Roll = 6},
-        RelativeScale3D = {X = 1, Y = 1, Z = 1}, SkeletalMesh = r.mesh, calls = {}}
-    function c:K2_SetWorldLocationAndRotation(l, rot) self.world = {l = l, rot = rot} end
-    function c:SetWorldScale3D(s) self.scale = s end
-    function c:K2_SetRelativeLocationAndRotation(l, rot)
-        self.calls[#self.calls + 1] = 'relative'; self.RelativeLocation, self.RelativeRotation = l, rot
-    end
-    function c:SetRelativeScale3D(s) self.calls[#self.calls + 1] = 'scale'; self.RelativeScale3D = s end
-    r.c = c
+    -- SB's studio sword: only hidden and shown again.
+    r.c = {SkeletalMesh = r.mesh, calls = {}}
+    function r.c:SetHiddenInGame(h) self.calls[#self.calls + 1] = h and 'hide' or 'show' end
+    -- Ours: placed each tick.
+    local o = {}
+    function o:K2_SetWorldLocationAndRotation(l, rot) self.world = {l = l, rot = rot} end
+    function o:SetWorldScale3D(s) self.scale = s end
+    r.o = o
     r.t = Turntable.new({
         sword = function() return r.c end,
+        stand = function(c) r.made = r.made + 1; return r.o end,
+        dress = function(c, ours) r.dressed = r.dressed + 1 end,
+        drop = function(ours) r.dropped = r.dropped + 1 end,
+        key = function(c) return r.key end,
         shot = function() return {at = {X = 0, Y = 0, Z = 100}, rot = {Pitch = 0, Yaw = 0, Roll = 0}} end,
         body = function() return {X = 400, Y = 0, Z = 0} end,
         bounds = function(m) return m.bounds end,
@@ -44,13 +47,23 @@ run('turntable', {
     the_weapon_stands_centred_between_camera_and_her = function()
         local r = rig()
         r.t.tick(true)
-        local p = r.c.world
-        local s = r.c.scale.X
+        local p = r.o.world
+        local s = r.o.scale.X
         local centre = Turntable.rotate({X = 0, Y = 0, Z = 50 * s}, p.rot)
         local mid = {X = 400 * Turntable.FRAC, Y = 0, Z = 100 + (Turntable.MID - 100) * Turntable.FRAC}
         vec_near({X = p.l.X + centre.X, Y = p.l.Y + centre.Y, Z = p.l.Z + centre.Z}, mid, 'centre')
         near(s, Turntable.FILL * Turntable.HEIGHT * Turntable.FRAC / 100, 'its longest side sized to her height')
-        eq(r.c.scale.X, r.c.scale.Y) eq(r.c.scale.Y, r.c.scale.Z)
+        eq(r.o.scale.X, r.o.scale.Y) eq(r.o.scale.Y, r.o.scale.Z)
+    end,
+    -- In game (8 Dec 2026): something wrote SB's studio sword's place each frame (at her thigh a second later). Ours
+    -- turns, made once; SB's hidden; another weapon re-dresses ours.
+    ours_turns_and_sbs_is_hidden = function()
+        local r = rig()
+        r.t.tick(true) r.t.tick(true)
+        eq(r.made, 1, 'made once') same(r.c.calls, {'hide'}) eq(r.dressed, 0)
+        r.key = 'B'
+        r.t.tick(true)
+        eq(r.dressed, 1, 'another weapon: ours dressed again') eq(r.made, 1)
     end,
     -- A blade modelled along X or Y stands upright too.
     the_longest_side_stands_upright = function()
@@ -59,31 +72,32 @@ run('turntable', {
             r.t.tick(true)
             local long = case.X > case.Y and case.X > case.Z and {X = 1, Y = 0, Z = 0}
                 or case.Y > case.Z and {X = 0, Y = 1, Z = 0} or {X = 0, Y = 0, Z = 1}
-            local up = Turntable.rotate(long, r.c.world.rot)
+            local up = Turntable.rotate(long, r.o.world.rot)
             near(math.abs(up.Z), 1, 'upright')
         end
     end,
     it_turns_with_the_clock = function()
         local r = rig()
         r.t.tick(true)
-        local y0 = r.c.world.rot.Yaw
+        local y0 = r.o.world.rot.Yaw
         r.now = 2
         r.t.tick(true)
-        near(r.c.world.rot.Yaw - y0, 2 * Turntable.SPEED, 'turned')
+        near(r.o.world.rot.Yaw - y0, 2 * Turntable.SPEED, 'turned')
     end,
-    off_the_page_its_place_goes_back_once = function()
+    off_the_page_ours_goes_once = function()
         local r = rig()
         r.t.tick(false)
-        same(r.c.calls, {}, 'nothing to put back before it turned')
+        eq(r.dropped, 0, 'nothing before it turned')
         r.t.tick(true)
         r.t.tick(false)
         r.t.tick(false)
-        same(r.c.calls, {'relative', 'scale'}, 'put back once')
-        same(r.c.RelativeLocation, {X = 1, Y = 2, Z = 3}) same(r.c.RelativeRotation, {Pitch = 4, Yaw = 5, Roll = 6})
+        eq(r.dropped, 1, 'ours gone once') same(r.c.calls, {'hide', 'show'})
+        r.t.tick(true)
+        eq(r.made, 2, 'made again on the next open')
     end,
     an_engine_error_is_said_once = function()
         local r = rig()
-        function r.c:K2_SetWorldLocationAndRotation() error('boom') end
+        function r.o:K2_SetWorldLocationAndRotation() error('boom') end
         r.t.tick(true); r.t.tick(true)
         eq(#r.log, 1, 'one line') assert(r.log[1]:find('boom'), r.log[1])
     end,

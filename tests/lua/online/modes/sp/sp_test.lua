@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- online/modes/sp/commands.lua over coop.lua: sbo sp status and host words. A bad word is the usage line.
--- A host word asks the link for the normal SBO session: host <who>[ ask] <max_players> (4 when the setting is missing).
--- friends_ask=on adds ask on a public host.
+-- online/modes/sp/commands.lua over coop.lua: sbo sp status. A bad word is the usage line.
+-- SP hosts, joins, invites and leaves nothing: the Coop session is SBO's own. sbo sp host, join, leave and invite are
+-- refused with the usage line and send nothing on the link.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local reqs={}
 local link={
@@ -22,33 +22,18 @@ local ok,said=Cmd.sp()
 assert(ok and said:find('sp: none') and said:find('relay 0 out 0 in'),said)
 ok,said=Cmd.sp('status')
 assert(ok and said:find('sp: none'),said)
-ok,said=Cmd.sp('host')
-assert(ok and said=='Survival Protocol: the Coop session opens (host friends 4)' and reqs[#reqs]=='host friends 4',said)
-ok,said=Cmd.sp('host','public')
-assert(ok and said:find('(host public 4)',1,true) and reqs[#reqs]=='host public 4',said)
-ok,said=Cmd.sp('host','invitation')
-assert(ok and reqs[#reqs]=='host invitation 4',said)
-ok,said=Cmd.sp('host','closed')
-assert(ok and reqs[#reqs]=='host closed 4',said)
-ok,said=Cmd.sp('join')
-assert(ok and reqs[#reqs]=='join',said)
 ok,said=Cmd.sp('stop')
 assert(not ok and said:find('Use: sbo sp'),said)
-local asked={}
-local asked_link={
-    mode=function() return 'none' end,
-    friend=function() end,
-    loopback=function() return false end,
-    notices=function() return {} end,
-    changes=function() return {} end,
-    take_mode=function() return {} end,
-    mode_line=function() return true end,
-    request=function(word) asked[#asked+1]=word; return true end,
-}
-local asking=require('online.modes.sp.coop').new({link=asked_link,settings={friends_ask=true,max_players=3},
-    log=function() end,clock=function() return 0 end})
-ok,said=require('online.modes.sp.commands').new({sp=asking}).sp('host','public')
-assert(ok and asked[#asked]=='host public ask 3',said)
+-- no_session_words: host, join, leave and invite are unknown sub-commands; the usage line names none of them
+for _,bad in ipairs({{'host'},{'host','public'},{'host','friends'},{'host','invitation'},{'host','closed'},{'join'},
+    {'leave'},{'invite'}}) do
+    ok,said=Cmd.sp(bad[1],bad[2])
+    assert(not ok and said:find('Use: sbo sp',1,true),said)
+    assert(not said:find('host',1,true) and not said:find('join',1,true) and not said:find('invite',1,true)
+        and not said:find('leave',1,true),said)
+end
+assert(#reqs==0,'a session word reached the link: '..tostring(reqs[1]))
+assert(sp.request==nil,'coop.lua still has a session request')
 -- seeds, shop, buy <n|id> and pay reach the economy; buy needs a number or an id (a word with an underscore)
 local called={}
 local economy={}
@@ -116,8 +101,11 @@ ok,said=Mn.sp('menu','jukebox')
 assert(not ok and opened[3]=='jukebox' and said=='the Survival Protocol menu opens in the game world only',said)
 for _,bad in ipairs({{'menu','shop'},{'menu','protocol','x'}}) do
     ok,said=Mn.sp(bad[1],bad[2],bad[3])
-    assert(not ok and said:find('menu [protocol|rewards|jukebox|online|settings]',1,true),said)
+    assert(not ok and said:find('menu [protocol|rewards|jukebox|settings]]',1,true),said)
 end
+-- menu_no_online_tab: online is no tab of SP's menu
+ok,said=Mn.sp('menu','online')
+assert(not ok and said:find('Use: sbo sp',1,true),said)
 assert(#opened==3)
 -- the tick calls after() once the bridge stepped
 local after=0

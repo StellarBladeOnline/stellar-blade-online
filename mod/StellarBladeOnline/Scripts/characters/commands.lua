@@ -3,7 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- sbo character <name> puts that character of characters/roster.lua on EVE; sbo character off gives EVE back;
 -- sbo character <name> mix keeps EVE's suit materials on her body; sbo character list names the roster; sbo
--- character alone, or status, prints the status line; sbo character probe logs the real size check. o.wear is
+-- character alone, or status, prints the status line; sbo character probe logs the real size check; sbo character
+-- probe fit logs SB's menu stage dress (characters/stage.lua's probe). o.wear is
 -- M.characters (nil without the Steam link). characters/wiring.lua builds it with new(o) at each Lua load and
 -- main/loader.lua merges it into the command table.
 local Roster=require('characters.roster')
@@ -33,6 +34,7 @@ function Commands.new(o)
     -- rows need no Steam link.
     local character=self.character
     function self.character(sub,extra)
+        if sub=='probe' and extra=='fit' then return o.stage.probe() end
         if sub~='stage' then return character(sub,extra) end
         if extra==nil then return false,'Use: sbo character stage <name>|eve|on|off' end
         if extra=='on' then return o.stage.enter() end

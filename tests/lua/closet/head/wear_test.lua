@@ -1209,6 +1209,25 @@ local tests = {
         eq(new.SkeletalMesh, hr01, "off: the new component's own hair")
     end,
 
+    -- Game check of 8 Dec 2026 (a head-only look across a reload): the re-wear on a new EVE failed (the hair's mesh not
+    -- in after its async wait), the failed wear read her parts afresh and no check tried again: SB's hair stayed.
+    a_new_eve_gets_the_hair_once_its_mesh_is_in = function()
+        local w = world()
+        ok(w.wear({hair('SB.Hair_001')}))
+        local eve2 = eve_of('EVE_2')
+        player = eve2
+        require('closet.dress').LATE[h07.at_path] = true -- Not in after its async wait: found once in, never loaded.
+        assets[h07.at_path] = nil -- Not in yet.
+        w.tick(1) w.tick(1)
+        eq(eve2.hair.SkeletalMesh, hr01, 'not in: her own hair')
+        ok(w.last():find('tried again at the next check', 1, true), w.last())
+        w.tick(20) -- Its fight gone (Head.FIGHT.within): tried again with none kept.
+        ok(w.last():find('tried again at the next check', 1, true), w.last())
+        assets[h07.at_path] = h07 -- Its async load came in.
+        w.tick(1)
+        eq(eve2.hair.SkeletalMesh, h07, 'worn once it is in')
+        clean(w.eve) clean(eve2)
+    end,
     a_new_eve_gets_the_hair_again = function()
         local w = world()
         ok(w.wear({hair('SB.Hair_001')}))

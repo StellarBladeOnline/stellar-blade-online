@@ -603,7 +603,7 @@ package.loaded['characters.wear']={new=function(o)
     ch.o=o
     return {put=function(id) return true,'ch put '..id end,off=function() return true,'ch off' end,
         status=function() return true,'ch status' end,worn=function() end,
-        tick=function() ch.ticks=ch.ticks+1 end,stop=function() ch.stops=ch.stops+1 end}
+        tick=function() ch.ticks=ch.ticks+1 end,stop=function() ch.stops=ch.stops+1 end,frame=function() end}
 end}
 -- sbo closet thumbs (closet/thumbs.lua; closet/thumbs_test tests it): what new
 -- got, its ticks and stops. No picture is there. It never runs: link.store here gives a name, not a file.
@@ -1183,7 +1183,8 @@ USAGE='Use: sbo puppet | host [public|friends|invitation|closed] | invite | list
     ..'scoreattack [status|pick <challenge>] | '
     ..'fish [status|start [<minutes>]|stop] | '
     ..'photohunt [start [<minutes>]|stop|try [<row> ...]|status] | '
-    ..'sp [status|host [public|friends|invitation|closed]|join|leave|invite|start <tier>|back|seeds|shop|buy <n|id>|pay] | '
+    ..'sp [status|start <tier>|back|players <1-4|off>|seeds|shop|buy <n|id>|pay|clerk [status|here|go]|'
+    ..'menu [protocol|rewards|jukebox|settings]] | '
     ..'tiers [on|off|pay|force <1-3|boss>] | raid [status|list|go <tier>|leave|spot] | '
     ..'recruiter [off] | '
     ..'gift [send <item> [count]|take [n]] | '

@@ -127,8 +127,10 @@ local function world(wrapped)
     w.loads = 0
     w.store = {save = function(line) w.file = line; return true end,
         load = function() w.loads = w.loads + 1; return w.file end, clear = function() w.file = nil end}
+    w.guard = {save = function(line) w.guarded = line end, load = function() return w.guarded end,
+        clear = function() w.guarded = nil end}
     w.new = function()
-        return Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
+        return Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store, guard = w.guard,
             clock = function() return w.now end, paused = function() return w.paused == true end,
             packs = function(wait, packs_only) if w.packs then return w.packs(wait, packs_only) end end,
             world = function() return w.world ~= false end,
@@ -332,6 +334,45 @@ local tests = {
             eq(d.parts()[1].c, studio.MeshBody, 'parts lists the studio body')
             assert(d.off())
             eq(studio.MeshBody.SkeletalMesh.path, OWN, 'off gives the studio body its mesh back')
+        end)
+    end,
+    -- leave_others(eve) (the studio's dress under characters' fit mode): while it answers true, off gives the body its
+    -- own mesh back only while it still wears the look's mesh; a mesh another writer put on since stays, every section
+    -- of it shown. While it answers false (no row worn) or is not given, off gives her own back.
+    off_leaves_another_writers_mesh_with_leave_others = function()
+        with_packs(function(w)
+            for _, leave in ipairs({true, false, 'none'}) do
+                local studio = studio_of(w)
+                local asked
+                local d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, clock = function() return w.now end,
+                    her = function() return studio end, body = function(a) return a.MeshBody end, watch = false,
+                    packs = function() end,
+                    leave_others = leave ~= 'none' and function(a) asked = a; return leave end or nil})
+                local kept = leave == true
+                assert(d.wear({{fit = 'p.suit'}}))
+                studio.MeshBody:SetSkeletalMesh(w.assets[OM]) -- Another writer.
+                studio.MeshBody.hidden = {['0:1'] = true, ['1:1'] = true} -- A section the look hid on both LODs.
+                assert(d.off())
+                eq(studio.MeshBody.SkeletalMesh.path, kept and OM or OWN, 'leave_others=' .. tostring(leave))
+                eq(next(studio.MeshBody.hidden), nil, 'every section shown')
+                if leave ~= 'none' then eq(asked, studio, 'asked with the studio') end
+                assert(d.wear({{fit = 'p.suit'}}))
+                assert(d.off())
+                eq(studio.MeshBody.SkeletalMesh.path, kept and OM or OWN, 'still the look: its own back')
+            end
+        end)
+    end,
+    -- The same rule when a head-only look follows a body look.
+    a_head_only_look_leaves_another_writers_mesh_with_leave_others = function()
+        with_head(function(w, h)
+            local studio = studio_of(w)
+            local d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, clock = function() return w.now end,
+                her = function() return studio end, body = function(a) return a.MeshBody end, watch = false,
+                packs = function() end, head = h, leave_others = function() return true end})
+            assert(d.wear({{fit = 'p.suit'}}))
+            studio.MeshBody:SetSkeletalMesh(w.assets[OM]) -- Another writer.
+            assert(d.wear(HAIR_ONLY))
+            eq(studio.MeshBody.SkeletalMesh.path, OM, "another writer's mesh stays")
         end)
     end,
     -- Review of 3316d707: a wear over Dress.SLOW logs its phases in order; a fast one logs nothing.
@@ -1313,6 +1354,19 @@ local tests = {
         eq(body.SkeletalMesh.path, OWN, 'her own look back') eq(#w.eve.comps, 1) eq(w.file, nil)
         ok(next(body.hidden) == nil)
     end,
+    -- Selftest of 8 Dec 2026: SB's BS_99 is the Tachy suit's mesh; worn by the closet it is no pause.
+    the_tachy_suit_worn_as_a_suit_is_no_pause = function()
+        local w = world()
+        local Fits = require('closet.fits')
+        Fits.PACKS['SB.BS_99'] = {Slot = 'FullOutfit', Mesh = TACHY, Origin = 'original', Materials = {}, Alias = 'BS_99'}
+        local done, why = w.d.wear({{fit = 'SB.BS_99'}})
+        Fits.PACKS['SB.BS_99'] = nil
+        assert(done, why)
+        second(w) second(w) second(w)
+        eq(w.eve.Mesh.SkeletalMesh.path, TACHY)
+        ok(not logged(w, 'mix paused'), 'no pause')
+        ok(w.d.parts() ~= nil, 'its parts read')
+    end,
     tachy_pauses_then_the_mix_comes_back = function()
         local w = world()
         assert(w.d.wear({{fit = 'AiK_CH27_14595', slots = {'Chest'}}, {fit = 'AiK_CH46_xSH_14462',
@@ -1351,7 +1405,8 @@ local tests = {
         for _, p in ipairs(asked or {}) do has = has or p == KS end
         ok(has, "the body's mesh asked")
         eq(w.eve.Mesh.SkeletalMesh.path, OWN, 'not worn while it loads')
-        w.d.tick() w.d.tick() w.d.tick()
+        eq(steps, 1, 'its probe in the frame it was asked')
+        w.d.tick() w.d.tick()
         eq(steps, 3, 'a step a frame') eq(w.eve.Mesh.SkeletalMesh.path, OWN, 'the preload ended: worn at the next frame')
         w.d.tick()
         eq(w.eve.Mesh.SkeletalMesh.path, KS, 'mixed again') eq(#w.eve.comps, 2)
@@ -1361,7 +1416,7 @@ local tests = {
         w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
         ends = 100
         second(w) second(w)
-        eq(steps, 0, 'asked again')
+        eq(steps, 1, 'asked again, its probe run')
         assert(w.d.wear({{fit = 'AiK_CH46_xSH_14462', slots = {'Shoes'}}}))
         local n = steps
         w.d.tick() w.d.tick()
@@ -1392,6 +1447,116 @@ local tests = {
         w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
         w.d.tick()
         eq(w.eve.Mesh.SkeletalMesh.path, OWN, 'after the window: two wrong reads again, as before')
+    end,
+    -- Game check of 8 Dec 2026 (17:49:55): the watchdog mixed again onto the title's EVE. With no world nothing is
+    -- mixed; the world back, the look goes on again.
+    no_mix_again_without_a_world = function()
+        local w = world()
+        assert(w.d.wear(A))
+        w.world = false
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        for _ = 1, 5 do second(w) end
+        ok(not logged(w, 'mix again'), table.concat(w.log, '\n'))
+        eq(w.eve.Mesh.SkeletalMesh.path, OWN, 'the title keeps its look')
+        w.world = true
+        w.d.tick()
+        eq(w.eve.Mesh.SkeletalMesh.path, KS, 'mixed again in the world')
+    end,
+    -- Game check of 8 Dec 2026 (17:50:18): mixes again that failed to load counted as an outside fight. They do not;
+    -- Dress.RETRIES*2 of them in a row stop the look.
+    failed_mixes_again_are_no_outside_fight = function()
+        local w = world()
+        assert(w.d.wear(A))
+        w.assets[KS] = nil
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        for _ = 1, 2 * w.Dress.RETRIES do second(w) second(w) end
+        ok(logged(w, 'mix again failed'), table.concat(w.log, '\n'))
+        ok(not logged(w, 'keeps changing'), 'no outside fight')
+        ok(logged(w, 'the look failed to go on again'), 'stopped after its failures')
+    end,
+    -- After a new world a mix again waits for paths in Dress.LATE again (a map's change frees the look's meshes).
+    a_fresh_mix_again_waits_for_late_paths = function()
+        local w = world()
+        local again
+        w.d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
+            clock = function() return w.now end, paused = function() return false end,
+            world = function() return w.world ~= false end,
+            preload = function(_, _, a) again = a; return function() return true end end})
+        assert(w.d.wear(A))
+        w.world = false
+        w.d.tick()
+        w.world = true
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        w.assets[KS] = nil -- Freed in the map's change: not in memory.
+        w.now = w.now + 0.01
+        w.d.tick()
+        eq(again, true, 'fresh: late paths waited for')
+    end,
+    -- Game check of 8 Dec 2026 (18:00:01): a mix again with nothing to load goes on in the frame it was asked.
+    a_mix_again_with_nothing_to_load_goes_on_at_once = function()
+        local w = world()
+        w.d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
+            clock = function() return w.now end, paused = function() return false end,
+            preload = function() return function() return true end end})
+        assert(w.d.wear(A))
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        second(w) second(w)
+        eq(w.eve.Mesh.SkeletalMesh.path, KS, 'mixed again in its frame')
+    end,
+    -- Game check of 8 Dec 2026 (18:15:52): a body set from outside (closet/wiring.lua's SetSkeletalMesh hook) puts
+    -- the look back whole at once when its meshes are in memory: no preload, no stages, no second wrong read.
+    a_body_set_from_outside_gets_the_look_at_once = function()
+        local w = world()
+        local frame, asked = 0, false
+        w.d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
+            clock = function() return w.now end, paused = function() return false end,
+            world = function() return w.world ~= false end, frame = function() return frame end,
+            preload = function() asked = true; return function() return false end end})
+        assert(w.d.wear(A))
+        frame = frame + 5
+        w.now = w.now + 0.01
+        ok(not w.d.wanted(KS), 'its own mesh is not wanted')
+        ok(w.d.wanted(OWN), 'another mesh is')
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        w.d.outside()
+        eq(w.eve.Mesh.SkeletalMesh.path, KS, 'the look again in the same call') eq(#w.eve.comps, 2)
+        ok(not asked, 'no preload')
+        w.world = false
+        ok(not w.d.wanted(OWN), 'no world: not wanted')
+        w.d.off()
+        ok(not w.d.wanted(OWN), 'nothing worn: not wanted')
+    end,
+    -- Game check of 8 Dec 2026 (18:21:48): in the fresh window a look whose meshes are in memory goes on whole in the
+    -- frame its body was found wrong (no preload, no stages).
+    a_fresh_mix_again_in_memory_goes_on_whole = function()
+        local w = world()
+        local frame, asked = 0, false
+        w.d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
+            clock = function() return w.now end, paused = function() return false end,
+            world = function() return w.world ~= false end, frame = function() return frame end,
+            preload = function() asked = true; return function() return false end end})
+        assert(w.d.wear(A))
+        w.world = false
+        w.d.tick()
+        w.world = true
+        frame = frame + 5
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        w.now = w.now + 0.01
+        w.d.tick()
+        eq(w.eve.Mesh.SkeletalMesh.path, KS, 'worn in its frame') ok(not asked, 'no preload')
+    end,
+    -- Review of 766834ad: a mix again whose added mesh cannot be added takes her look off (apply's off); its end
+    -- with no state left raises nothing.
+    a_mix_again_that_takes_her_look_off_raises_nothing = function()
+        local w = world()
+        assert(w.d.wear(A))
+        w.eve.comps[2]:K2_DestroyComponent()
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        function w.eve:AddComponentByClass() return nil end
+        second(w)
+        second(w)
+        ok(logged(w, 'mix again failed'), table.concat(w.log, '\n'))
+        ok(not w.d.worn(), 'her look is off')
     end,
     a_map_load_gets_the_mix_again = function()
         local w = world()
@@ -1806,7 +1971,7 @@ local tests = {
             local frame = 0
             local d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
                 clock = function() return w.now end, head = h, frame = function() return frame end,
-                preload = function() return function() return true end end})
+                preload = function() local n = 0; return function() n = n + 1; return n >= 2 end end})
             w.d = d
             assert(d.wear({{fit = 'p.suit'}, {fit = 'h.hair'}}))
             local heads = #h.worn
@@ -1853,6 +2018,32 @@ local tests = {
         w.eve = eve
         d2.tick()
         eq(w.eve.Mesh.SkeletalMesh.path, KS) ok(logged(w, 'worn again'))
+    end,
+    -- A restored look whose wear never held (the game crashed while it went on) is not worn at the next load.
+    a_restore_that_crashed_is_not_worn_again = function()
+        local w = world()
+        assert(w.d.wear({{fit = 'AiK_CH46_xSH_14462'}}))
+        local w2 = world()
+        w2.file = w.file
+        w2.d.tick()
+        eq(w2.eve.Mesh.SkeletalMesh.path, KS, 'worn again')
+        ok(w2.guarded, 'guarded while it goes on')
+        local w3 = world() -- the game crashed: the guard is still there
+        w3.file, w3.guarded = w2.file, w2.guarded
+        w3.d.tick()
+        eq(w3.eve.Mesh.SkeletalMesh.path, OWN, "SB's own look kept")
+        eq(w3.file, nil) eq(w3.guarded, nil) ok(logged(w3, 'never held'))
+    end,
+    a_restored_look_that_holds_drops_its_guard = function()
+        local w = world()
+        assert(w.d.wear({{fit = 'AiK_CH46_xSH_14462'}}))
+        local w2 = world()
+        w2.file = w.file
+        w2.d.tick()
+        ok(w2.guarded)
+        w2.now = w2.now + w2.Dress.GUARD + 1
+        w2.d.tick()
+        eq(w2.guarded, nil)
     end,
     off_before_eve_drops_the_kept_look = function()
         local w = world()
@@ -2531,6 +2722,31 @@ local tests = {
             w.Dress.RETRY = retry
         end)
     end,
+    -- Game check of 8 Dec 2026 (the stock kept in closet-stock.txt: read at the title): a hair not in after its async
+    -- wait at a first world was left out as not installed. With the stock read, one in Dress.LATE still loads.
+    a_head_piece_still_loading_with_the_stock_read_is_worn_once_in = function()
+        with_head(function(w, h, d)
+            assert(d.wear({{fit = 'p.suit'}, {fit = 'h.hair'}}))
+            local line = w.file
+            local hair = w.assets[HAIR]
+            w.assets[HAIR] = nil
+            w.Dress.late(HAIR, 1)
+            local retry = w.Dress.RETRY
+            w.Dress.RETRY = 0
+            local h2 = fake_head()
+            local d2 = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
+                clock = function() return w.now end, head = h2,
+                packs = function() return true end}) -- The stock read (kept from the last launch).
+            w.eve.Mesh:SetSkeletalMesh(w.assets[OWN_MESH] or w.eve.Mesh.SkeletalMesh)
+            d2.tick()
+            ok(logged(w, 'restore: h.hair is not in yet, kept in the file'), table.concat(w.log, '\n'))
+            eq(w.file, line, 'the file keeps the hair')
+            w.assets[HAIR] = hair
+            for _ = 1, 6 do w.now = w.now + 1 d2.tick() end
+            same(h2.worn[#h2.worn], {{fit = 'h.hair', slot = 'Hair'}}, 'the hair worn')
+            w.Dress.RETRY = retry
+        end)
+    end,
     -- Review: a look whose every piece still loads (or waits for the stock) is tried again each second before the
     -- stock's read, not given up with nothing worn.
     a_look_of_pieces_still_loading_is_tried_until_they_are_in = function()
@@ -2787,4 +3003,14 @@ local tests = {
         ok(kb < 1, ('10 calls allocated %.2f KB'):format(kb))
     end,
 }
+-- Selftest of 8 Dec 2026: Fits name a mesh V1.V1, the engine V1.v1; the look was put again for it.
+tests.an_engine_path_in_another_case_reads_as_the_catalogues = function()
+    local Fits = require('closet.fits')
+    local Dress = require('closet.dress')
+    local was, rev = Fits.PACKS, Fits.REV
+    Fits.PACKS = {P = {Slot = 'FullOutfit', Mesh = '/Game/Outfitmods/Red_Passion/V1.V1'}}
+    eq(Dress.path_of(obj('/Game/Outfitmods/Red_Passion/V1.v1')), '/Game/Outfitmods/Red_Passion/V1.V1')
+    eq(Dress.path_of(obj('/Game/Other/A.a')), '/Game/Other/A.a', 'an unknown path as the engine has it')
+    Fits.PACKS, Fits.REV = was, rev
+end
 run('dress_test', tests)

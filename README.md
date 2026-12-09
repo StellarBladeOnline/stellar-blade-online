@@ -341,7 +341,6 @@ that MotherSphere publishes. GPL-3.0 gives these freedoms too. The SBO License g
 parties it excludes, which its Appendix A and [EXCLUDED-PARTIES.md](EXCLUDED-PARTIES.md) list (AyakaMods in version
 1.0). It adds rules of its own:
 
-- Only MotherSphere may sell the mod.
 - Running it as a server for other people needs MotherSphere's written permission. Hosting or joining a game while you
   play is not running a server.
 - A modified version that you release needs a name of its own.

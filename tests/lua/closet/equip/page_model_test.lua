@@ -59,7 +59,7 @@ local function make(list, cam)
                 if kind == 'lily' then s.lilies = s.lilies or {}; s.lilies[#s.lilies + 1] = fit
                 else s.comrades = s.comrades or {}; s.comrades[#s.comrades + 1] = kind .. ' ' .. fit end
             end,
-            stock_tints = function() return s.tints end},
+            stock_tints = function() return s.tints end, colour_roles = function() return s.reach end},
         tell = function(key) s.tells[#s.tells + 1] = key end, cam = cam,
         log = function(m) s.calls[#s.calls + 1] = 'log ' .. m end})
     s.options = options
@@ -759,6 +759,14 @@ return run('page_model', {
         for _, c in ipairs(cats) do ok(type(c.label) == 'string' and c.label ~= '', c.id .. ' has a label') end
         same({table.unpack(ids(pm), 1, 5)}, {'role:primary', 'role:secondary', 'role:accent', 'role:glow', 'variant'},
             'a role that is off: its On/Off row alone')
+    end,
+    -- Once the studio painted the look (studio.colour_roles) a body pack lists only the roles that reach a slot of it.
+    roles_that_reach_no_slot_are_hidden = function()
+        local pm, s = make()
+        s.reach = {primary = true, accent = true}
+        Fits.PACKS = Fits.PACKS or {}
+        pm.open_outfit('x', {{fit = 'x'}})
+        same({table.unpack(ids(pm), 1, 3)}, {'role:primary', 'role:accent', 'variant'})
     end,
     -- A role that is on shows its Red, Green and Blue sliders under its row; turned off they go. The role row is the
     -- same table (the online page keeps its cursor on it by identity).
