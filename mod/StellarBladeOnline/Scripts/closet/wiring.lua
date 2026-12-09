@@ -1137,10 +1137,33 @@ equip=function(M,Ui)
         end,
         bounds=function(m) return require('core.unreal').value_of(m:GetBounds()) end,
         where=function(c)
+            local x=require('core.unreal').value_of(c:K2_GetComponentLocation())
+            return x and {X=x.X,Y=x.Y,Z=x.Z}
+        end,
+        key=function(c) return require('closet.dress').path_of(c.SkeletalMesh) end,
+        -- Ours: a SkeletalMeshComponent on the studio actor (deferred, then FinishAddComponent: attached to its root,
+        -- as closet/equip/camera.lua's lights), no collision, no AnimBP (its reference pose: SB's studio sword AnimBP
+        -- folded the blade).
+        stand=function(c)
             local U=require('core.unreal')
-            local function v(x) return x and {X=x.X,Y=x.Y,Z=x.Z} end
-            local root=c:GetBoneName(0)
-            return v(U.value_of(c:K2_GetComponentLocation())),v(U.value_of(c:GetSocketLocation(root)))
+            local a=U.valid(c:GetOwner())
+            if not a then return nil end
+            local id=U.find('/Script/Engine.Default__KismetMathLibrary'):MakeTransform({X=0,Y=0,Z=0},
+                {Pitch=0,Yaw=0,Roll=0},{X=1,Y=1,Z=1})
+            local ours=U.valid(a:AddComponentByClass(U.find('/Script/Engine.SkeletalMeshComponent'),false,id,true))
+            if not ours then return nil end
+            a:FinishAddComponent(ours,false,id)
+            pcall(function() ours:SetCollisionEnabled(0) end)
+            ours:SetSkeletalMesh(c.SkeletalMesh,true)
+            for i=0,c:GetNumMaterials()-1 do ours:SetMaterial(i,c:GetMaterial(i)) end
+            return ours
+        end,
+        dress=function(c,ours)
+            ours:SetSkeletalMesh(c.SkeletalMesh,true)
+            for i=0,c:GetNumMaterials()-1 do ours:SetMaterial(i,c:GetMaterial(i)) end
+        end,
+        drop=function(ours)
+            if require('core.unreal').valid(ours) then ours:K2_DestroyComponent(ours) end
         end,
         log=equip.log})
     M.closet_equip=require('closet.equip.page').new({search=require('closet.equip.search').new({log=log,
