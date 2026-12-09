@@ -411,6 +411,13 @@ assert(s.tiers.force('boss') and asks(s)=='tiers force 7')
 assert(s.tiers.force('6') and asks(s)=='tiers force 6')
 assert(not s.tiers.force('7') and not s.tiers.force('0') and not s.tiers.force('1.5') and not s.tiers.force('x')
     and asks(s)=='')
+-- refused in a Coop session: the other games roll that spawn by the seed
+for _,mode in ipairs({'host','guest'}) do
+    s.mode=mode
+    local okf,whyf=s.tiers.force('2')
+    assert(not okf and whyf:find('Coop session',1,true) and asks(s)=='',whyf)
+end
+s.mode='none'
 
 -- six tiers: SP's world lines 1-6 all go out; boss lines up to the highest open tier, up to 6 (lines 7-12)
 do

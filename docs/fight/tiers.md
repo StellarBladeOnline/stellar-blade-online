@@ -53,9 +53,11 @@ The HP and attack come from SP's world lines (`online/modes/sp/legacy/spmenu.lua
 SP's boss lines go on by the same steps: +25 % HP and +10 % attack a tier, so boss tier 6 is +150 % HP and +60 %
 attack. A boss's MaxHP raise stays off until game test 6.
 
-In a Coop session both games roll a spawn the same way: Lua sends `tiers seed <n>`, n from the host's id, and the
-native part draws each spawn's k-th roll from the seed, the spawn row id, the spawn index and k. Solo sends seed 0
-and the native part rolls from its own generator.
+Every roll is drawn from the seed Lua sends (`tiers seed <n>`), the spawn row id and the spawn index, and from
+nothing a game counts by itself. In a Coop session the seed is the host's, so every game gives a spawn the same tier,
+also after a late join, a reload or a respawn on one game only. A spawn keeps its tier for as long as the seed stays.
+A new seed makes the actors seen but not raised roll again. A raise already made stays. `sbo tiers force` is refused
+in a Coop session: the other games would roll that spawn by the seed.
 
 Lua sends the native part its lines one a pass: `tiers off`, `tiers seed <n>`, one `tiers set <n> <hp> <atk> <e1> <e2>
 <e3>` per SP line (1 to 6 for the tier enemies, 7 to 12 for the boss lines up to SP's highest open tier), then

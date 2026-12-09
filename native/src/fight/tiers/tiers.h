@@ -36,6 +36,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <iterator>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -138,7 +139,7 @@ inline Raise raise_of(const Line &l, const Stats &s, bool hp_on) {
   return r;
 }
 
-// A deterministic generator (xorshift32), seeded by the job: tests fix the seed.
+// A deterministic generator (xorshift32): spawn_rng() seeds one per roll.
 struct Rng {
   uint32_t s = 2463534242u;
   uint32_t next() {
@@ -161,11 +162,12 @@ inline uint8_t roll(Rng &rng) {
   return kTiers;
 }
 
-// The generator of one roll in a Coop session: both games give a spawn's k-th roll the same seed, so a paired enemy
-// comes out at the same tier on both. Never 0 (xorshift32 stays at 0).
-inline Rng session_rng(uint32_t seed, uint32_t spawn_id, uint32_t spawn_index, uint32_t k) {
-  uint32_t h = 2166136261u; // FNV-1a over the four words
-  for (const uint32_t w : {seed, spawn_id, spawn_index, k})
+// The generator of one spawn's roll: the seed and the spawn key only, nothing a game counts by itself, so every game
+// with that seed gives the spawn the same tier whatever it rolled before (a late join, a reload, a respawn). Never 0
+// (xorshift32 stays at 0).
+inline Rng spawn_rng(uint32_t seed, uint32_t spawn_id, uint32_t spawn_index) {
+  uint32_t h = 2166136261u; // FNV-1a over the three words
+  for (const uint32_t w : {seed, spawn_id, spawn_index})
     for (int b = 0; b < 4; ++b)
       h = (h ^ ((w >> (8 * b)) & 0xffu)) * 16777619u;
   Rng r;
@@ -316,7 +318,6 @@ struct Seen {
 
 class Tiers {
 public:
-  Rng rng;
   bool boss_hp = false; // the boss MaxHP raise: off until game test 6 shows percent HP triggers (G3)
 
   // `tiers set <n> ...`; false for n outside 1-12, a rate outside 0-10 (NaN too) or a negative effect id.
@@ -333,11 +334,14 @@ public:
   // Drops every line: Lua sends this before each full group of `tiers set`, so a tier SP no longer marks open stops.
   void reset_lines() { lines_ = {}; }
   void force(uint8_t f) { force_ = f <= kForceBoss ? f : kForceNone; }
-  // `tiers seed <n>`: 0 rolls from rng (solo); any other seed rolls each spawn from session_rng (a Coop session).
+  // `tiers seed <n>`: each spawn rolls from spawn_rng(n, its key). On a change the actors seen but not kept are
+  // forgotten, so they roll again under the new seed. A raise already made stays.
   void seed(uint32_t s) {
-    if (s != seed_)
-      rolls_.clear();
+    if (s == seed_)
+      return;
     seed_ = s;
+    for (auto i = seen_.begin(); i != seen_.end();)
+      i = kept(i->first) ? std::next(i) : seen_.erase(i);
   }
   // The first census in play after a load: the actors it did not find left the map, so they no longer count and a
   // kept one leaves with no pay. One still there (a warp, a camp rest or a respawn that kept it) keeps its tier: it is
@@ -390,10 +394,8 @@ public:
           tier = boss_tier(), boss = tier != 0;
         else if (force_ != kForceNone)
           tier = force_;
-        else if (seed_ == 0)
-          tier = roll(rng);
         else {
-          Rng r = session_rng(seed_, a.spawn_id, a.spawn_index, rolls_[key(a)]++);
+          Rng r = spawn_rng(seed_, a.spawn_id, a.spawn_index);
           tier = roll(r);
         }
         if (tier != 0)
@@ -485,7 +487,6 @@ private:
     const float dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2];
     return dx * dx + dy * dy + dz * dz <= kNearCm * kNearCm;
   }
-  static uint64_t key(const Actor &a) { return uint64_t(a.spawn_id) << 32 | a.spawn_index; }
   static bool in(const std::vector<uint64_t> &v, uint64_t x) {
     for (const uint64_t y : v)
       if (y == x)
@@ -517,7 +518,6 @@ private:
   uint32_t seq_ = 0, raised_ = 0, full_ = 0;
   uint8_t force_ = kForceNone;
   uint32_t seed_ = 0;
-  std::unordered_map<uint64_t, uint32_t> rolls_; // in a session: spawn key -> rolls so far, the k of session_rng
 };
 
 } // namespace sbo::fight::tiers
