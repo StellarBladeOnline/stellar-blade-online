@@ -101,7 +101,12 @@ int main() {
     menu_closed(m, menu); // Its own remove went through already: nothing to drop.
     assert(!m.held());
   }
-  assert(kSlotCount >= 1 && kSlots[0].at == 0x145c26780 && kSlots[0].game == 0x141d90ee0);
+  assert(kSlotCount == 3 && kSlots[0].at == 0x145c26780 && kSlots[0].game == 0x141d90ee0);
+  // The input pass's two slots: SB's paused flag, set too while a swallowed menu is held, so its keys never reach EVE.
+  assert(kSlots[1].at == 0x145ccd738 && kSlots[2].at == 0x145cd9a38 && kSlots[1].game == 0x1423c9f70 &&
+         kSlots[2].game == kInputPass);
+  assert(input_paused(false, true) && input_paused(true, false) && input_paused(true, true) &&
+         !input_paused(false, false));
   assert(kMenuClose.at == 0x145c266f8 + 17 * 8 && std::wcscmp(kGameMenuText, L"GameMenu") == 0);
   // A slot swaps from what it holds (SB's function or another hook), never from 0 or from our own hook.
   assert(may_swap(0x141d90ee0, 0x7ff600001000) && may_swap(0x7ff700002000, 0x7ff600001000));

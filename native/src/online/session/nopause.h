@@ -145,8 +145,22 @@ inline bool may_swap(uint64_t held, uint64_t hook) { return held != 0 && held !=
 // removes it only after a look in the set (FUN_142382210, FUN_141fc9660). Our hook runs SB's close, then drops GameMenu
 // from the shadow: the pause menu is shut, whatever photo mode does next.
 constexpr Slot kMenuClose = {0x145c26780, 0x141d90ee0};
-constexpr size_t kSlotCount = 1;
-constexpr Slot kSlots[kSlotCount] = {kMenuClose};
+// The player controller's input pass, FUN_1423c9f70 (pc in rcx, dt in xmm1, paused in r8b), in slots 0x145ccd738 and
+// 0x145cd9a38 of two player controller vtables (the slots eve/debug_keys.h's level flight swaps too). With paused set
+// (TEST R8B at 0x1423c9f96) it skips SB's own input step FUN_1423cdec0, which reads the keys held from the
+// PlayerInput at pc+0x3f0 into the InputHandler at pc+0x668, and hands the flag to PlayerInput's ProcessInputStack
+// (vtable +0x290, called at 0x1423ca27d), which then runs only the bindings that run while paused. That flag is the
+// only gate between SB's menus and EVE: SB's screens set the input mode through FUN_1425bbbb0, whose mode with a
+// screen up (vtable 0x145d2db68, ApplyInputMode FUN_1423c9290) writes 0 to the viewport client's +0x359 (ignore
+// input), so a key no screen takes still reaches PlayerInput. SB's own UI actions come through PlayerInput's bindings
+// too (closet/equip_hold.h: UI_RightStick_XAxis bound by FUN_1425002f0). With the world running, a menu's keys would
+// reach EVE. Our hook passes paused while the shadow holds a tag: the input pass runs as in SB's paused world, the
+// screens' bindings work and EVE's do not. As in that world, SB's input step keeps the flags of the frame before the
+// menu: a button held while the menu opens counts as held until it closes.
+constexpr uint64_t kInputPass = 0x1423c9f70;
+constexpr size_t kSlotCount = 3;
+constexpr Slot kSlots[kSlotCount] = {kMenuClose, {0x145ccd738, kInputPass}, {0x145cd9a38, kInputPass}};
+inline bool input_paused(bool paused, bool held) { return paused || held; }
 constexpr const wchar_t *kGameMenuText = L"GameMenu";
 inline void menu_closed(Shadow &s, uint64_t game_menu) {
   if (game_menu)

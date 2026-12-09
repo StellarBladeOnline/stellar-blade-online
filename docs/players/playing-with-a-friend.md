@@ -76,7 +76,8 @@ the end of the session.
 
 While you are linked, the game's own menus do not stop your world when [`no_pause`](settings.md#sbo-settingstxt) is on
 (the default). The pause menu, the weapon and ammo selection, the inventory, the map, shops and popups open as usual.
-Enemies, time and your friend's ghost go on meanwhile. SBO's own pauses stay: the photo sync pause and the
+Enemies, time and your friend's ghost go on meanwhile. Your buttons and sticks work the menu only: EVE takes no input
+until it closes, as in a paused game. SBO's own pauses stay: the photo sync pause and the
 [cutscene wait](#cutscene-wait). The game's photo mode, its loading waits, its full-screen videos and the pause
 popups of a Boss Challenge and of a NIKKE stage still pause.
 Solo play pauses as before. The native part patches the game's pause function only while you are linked. It puts

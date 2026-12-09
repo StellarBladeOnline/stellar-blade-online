@@ -87,6 +87,11 @@ void nopause_menu_close(void *logic) {
     nopause_held = nopause_shadow.held();
   }
 }
+// The input pass (kSlots[1] and [2]): paused while a swallowed tag is held (online/session/nopause.h).
+using NopauseInput = void (*)(void *pc, float dt, bool paused); // FUN_1423c9f70: rcx, xmm1, r8b.
+template <size_t I> void nopause_input(void *pc, float dt, bool paused) {
+  reinterpret_cast<NopauseInput>(nopause_next[I].load())(pc, dt, sbo::nopause::input_paused(paused, nopause_held));
+}
 // Bytes into the pad, which no thread runs.
 bool nopause_write(uintptr_t to, const uint8_t *bytes, size_t n) {
   DWORD old = 0;
