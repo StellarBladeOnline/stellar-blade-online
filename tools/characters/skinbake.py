@@ -53,7 +53,7 @@ S = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(S)
 NF = S.NF
 MAXD, COSN, SIDE_Y, CELL = 4.0, np.cos(np.radians(72)), 2.0, 2.0
 HOLE_CM, SIGMA, CUT, ZONE, BAND, DIL, TONE_PX, COVER_CM = 16.0, 5.0, 12.0, 3.0, 3.0, 16, 64, 0.5
-PAINT = (4.0, 6.0)
+PAINT, PLAIN_CM = (4.0, 6.0), 2.0
 LIM = dict(de_p50=0.42, de_max=1.55, deg=6.09, mask=0.01, landmark=0.01, refind=0.3, region=0.5)
 INHERIT = ('ML_STK_', 'MASK_Stocking', 'SkinCutMask', 'CutMaskHarden', 'Emissive', 'Blood', 'isPcChar', 'CustomBloodOffset',
            'UseCustomBloodOffset')
@@ -929,7 +929,17 @@ class Bake:
                    wl=wl, fill=fill, hd=hd, alpha=alpha, eve_col=eve_col, tuv=tuv, cov=cov, lily=lily_only, orss_l=orss_l)
         s.man['units'][name] = dict(base=u['base'], meshes=u['meshes'], coverage=cov, mis=[m['path'] for m in u['mis']], uv_clash=clash,
                                     paint_texels=int((alpha > 0.5).sum()), fill=s.fill)
-        for g in s.G: s.bake_group(u, out, g); _IM.pop(s.pak.png(u['base']), None)
+        # no skin of this texture within the seam zone: the groups of one family bake the same maps, bake them once
+        ring0 = next(iter(s.G.values()))['ring']; out['zone'] = bool((Zone(ring0, np.zeros_like(ring0), np.zeros_like(ring0)).w(V['PL']) > 0).any())
+        done = {}
+        for g in s.G:
+            fk = s.G[g]['G']['mi']
+            if not out['zone'] and fk in done:
+                g0, tex_out = done[fk]; s.mics(u, out, g, s.G[g], tex_out)
+                for gp in set(v for v in tex_out.values() if v in s.man['textures']): s.man['textures'][gp]['groups'].append(g)
+                s.man['units'][name]['groups'][g] = dict(s.man['units'][name]['groups'][g0], group=g, same_as=g0)
+                log(f'   {g}: no seam zone on this texture, the maps of {g0}'); continue
+            done[fk] = (g, s.bake_group(u, out, g)); _IM.pop(s.pak.png(u['base']), None)
         log(f'   {name} done in {time.time() - t0:.0f} s'); _IM.clear()
 
     def holes(s, V, F, vst, vt, vb, tf, tb, tst, eve_col, A, n):
@@ -984,15 +994,15 @@ class Bake:
         if k not in s.__dict__.setdefault('_refs', {}):   # landed as the suits are: their bind poses differ
             m = glb_slots(pr['glb'], {pr['slot'].lower()}); PL, NL, _, _ = land(m, s.WL); s._refs[k] = Surface(PL, NL, m['uv'], m['F'])
         R = s._refs[k]
-        def fb(X, NX):
-            d, t, b = R.closest(X, NX); return np.where(d < 0.5, 1, 0), t, b
+        def fb(X, NX):   # 2 cm: some suits' skin stands off CH_P_EVE_63's (the tone field takes the colour change out)
+            d, t, b = R.closest(X, NX); return np.where(d < PLAIN_CM, 1, 0), t, b
         st, t, b = fb(V['PL'], V['NL'])
         Vb = dict(PL=V['PL'], NL=V['NL'], uv=V['uv'])
         puv, pst, _, _ = texel_map(R, Vb, F, tf, tb, st, t, b, 1, SZ, fb)
         plain = lin(bilinear(image(pr['png']), puv)[:, :3]); ok = pst > 0
         alpha = paint_alpha(lab(eve_col), lab(plain), ok, ty, tx, SZ)
         log(f'   paint: {int((alpha > 0.5).sum())} texels ({100 * (alpha > 0.5).mean():.1f} %) against {mi_name(pr["png"])[:-4]}; '
-            f'{int((~ok).sum())} texels with no plain EVE skin within 0.5 cm (kept as skin)')
+            f'{int((~ok).sum())} texels with no plain EVE skin within {PLAIN_CM} cm (kept as skin)')
         return alpha
 
     # ---- one base colour texture for one group ----
@@ -1023,7 +1033,12 @@ class Bake:
         if (~ok).any(): s.fail(f'{o["name"]} {g}: {int((~ok).sum())} ring vertices without a match on her skin')
         mesh_of = lambda srcs: np.isin(V['mesh'][rv_ok], [i for i, x in enumerate(o['ms']) for m in u['mis'] if m['tex'][srcs[0]] == srcs[1]
                                                           and [x['glb'], x['slot']] in [list(q) for q in m['meshes']]])
-        tex_out['A'] = s.write(o, g, 'A', u['base'], srgb(col), 8, srgb_tex=True, pins=(V['uv'][rv_ok], bilinear(fam['base'], luv_r), 'srgb'))
+        # the band's own values at each ring vertex's spot (where her UV seam splits a spot: the band vertex on the side
+        # the suit vertex's match lies), mean over the group's rows: every suit at a spot gets the same
+        spr = sp0[ok]; bv = [int(np.abs(Gd['rows'][0]['m']['uv'][Gd['rows'][0]['spots'][i]] - luv_r[j]).max(1).argmin()) for j, i in enumerate(spr)]
+        band_at = lambda key: (np.array([np.mean([rw['tgv'][i][key][k] for rw in Gd['rows']], 0) for i, k in zip(spr, bv)]) if len(spr)
+                               else np.zeros((0, {'col': 3, 'orss': 4, 'nce': 4}[key])))
+        tex_out['A'] = s.write(o, g, 'A', u['base'], srgb(col), 8, srgb_tex=True, pins=(V['uv'][rv_ok], band_at('col'), 'srgb'))
         # ORSS, NC_E and normal: per EVE source texture among the unit's MIs
         dz = zs(s.dx_orss); fz = zs(fam['orss'])
         for kind, key in (('ORSS', 'ORSS Mask'), ('NCE', 'NC_E Mask'), ('N', 'BaseNormal')):
@@ -1036,7 +1051,7 @@ class Bake:
                     lo[zt[hz], :1] = ((1 - wz) * e_t[zt, :1] + wz * fz[:, :1])[hz]; lo[zt[hz], 1:] = ((1 - wz) * dz[:, 1:] + wz * fz[:, 1:])[hz]
                     if o['fill'] is not None: lo = wl[:, None] * lo + (1 - wl[:, None]) * s.orss_fill(o, eo, e_t)
                     val = (1 - a[:, None]) * lo + a[:, None] * e_t; k = mesh_of(('ORSS Mask', src))
-                    tex_out[tag] = s.write(o, g, 'ORSS', src, val, 8, multi=multi, pins=(V['uv'][rv_ok][k], bilinear(fam['orss'], luv_r[k]), 'linear'))
+                    tex_out[tag] = s.write(o, g, 'ORSS', src, val, 8, multi=multi, pins=(V['uv'][rv_ok][k], band_at('orss')[k], 'linear'))
                 elif kind == 'NCE':
                     e_t = bilinear(decode(image(s.pak.png(src)), s.pak.texinfo(src)['srgb']), o['tuv']) if src else np.zeros((n, 4), np.float32)
                     if fam['nce'] is None and not (a > 0).any() and not glow: tex_out[tag] = None; continue
@@ -1045,7 +1060,7 @@ class Bake:
                         h = o['tst'] > 0; ln[h] = sample_ss(fam['nce'], o['luv'][h], o['J'][h], s.ss); ln[zt[hz]] = zs(fam['nce'])[hz]
                     val = wl[:, None] * ln; val = (1 - a[:, None]) * val + a[:, None] * e_t
                     if glow: val[:, 3] = e_t[:, 3]
-                    k = mesh_of(('NC_E Mask', src)); tn = bilinear(fam['nce'], luv_r[k]) if fam['nce'] is not None else np.zeros((int(k.sum()), 4))
+                    k = mesh_of(('NC_E Mask', src)); tn = band_at('nce')[k]
                     tex_out[tag] = s.write(o, g, 'NCE', src, val, 8, multi=multi, pins=(V['uv'][rv_ok][k], tn[:, :3] if glow else tn, 'linear'))
                 else:
                     k = mesh_of(('BaseNormal', src)); tex_out[tag] = s.normal(o, g, src, Gd, zf, (rv_ok[k], rings[1][ok][k]), multi, off)
@@ -1055,7 +1070,7 @@ class Bake:
         for gp in tex_out.values():   # the written maps the checks read back
             if gp in s.man['textures']: _IM.pop(s.man['textures'][gp]['file'], None)
         s.man['units'][o['name']].setdefault('groups', {})[g] = res
-        log(f'   {g}: {time.time() - t0:.0f} s')
+        log(f'   {g}: {time.time() - t0:.0f} s'); return tex_out
 
     def orss_fill(s, o, eo, e_t):
         """ORSS of the holes: EVE's R, its G, B and A moved to her mean and spread around each hole (as the colour)."""
@@ -1246,7 +1261,7 @@ class Bake:
         ev = lab(o['eve_col'][sub]); ol = lab(out); pl = lab(np.clip(pre, 0, 1))
         p1 = (a >= 0.99) & nz; p0 = (a <= 0.01) & nz
         k1 = float((de2000(ol[p1], ev[p1]) < 1).mean()) if p1.any() else 1.0; k0 = float((de2000(ol[p0], pl[p0]) < 1).mean()) if p0.any() else 1.0
-        dist = nz & (de2000(ev, pl) > 6); after = de2000(ol, pl) > 5; before = a > 0.5
+        dist = nz & (de2000(ev, pl) > 6) & ((a >= 0.99) | (a <= 0.01)); after = de2000(ol, pl) > 5; before = a > 0.5   # the ramp's soft edge left out
         iou = float((after & before & dist).sum() / max(1, ((after | before) & dist).sum())) if (before & dist).any() else 1.0
         res['paint'] = dict(painted=int(p1.sum()), kept=k1, skin=int(p0.sum()), skin_kept=k0, iou=iou)
         log(f'   paint {g}: {int(p1.sum())} painted texels, {100 * k1:.2f} % equal EVE\'s; {int(p0.sum())} skin texels, {100 * k0:.2f} % equal the bake; '
