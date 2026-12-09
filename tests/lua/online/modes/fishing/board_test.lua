@@ -87,6 +87,7 @@ function kit.view(gname) return not kit.is_off and kit.groups[gname] and kit.gro
 function kit.show(gname,on) kit.shown[gname]=on==true end
 function kit.off() return kit.is_off end
 function kit.paused() return kit.away end
+function kit.menu_held() return kit.held==true end
 function kit.language() return kit.lang end
 local theme={text='text',grey='grey',teal='teal',warn='warn',panel='panel'}
 local settings={ui_language='game'}
@@ -126,6 +127,11 @@ assert(#told==0,'The kit shows it: no notice')
 kit.away=true; board.tick()
 assert(not kit.shown.fishing and not kit.shown.fishing_result)
 kit.away=false; board.tick()
+assert(kit.shown.fishing)
+-- So does an SB menu held while the world runs on (no_pause).
+kit.held=true; board.tick()
+assert(not kit.shown.fishing and not kit.shown.fishing_result)
+kit.held=false; board.tick()
 assert(kit.shown.fishing)
 -- Our end: Time up in the corner, the panel with the wait.
 clock=165
