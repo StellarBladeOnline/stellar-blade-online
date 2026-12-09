@@ -15,7 +15,9 @@ bool nopause_patched_logged = false, nopause_refused_logged = false, nopause_fau
 // at sbo off and after a fault once the patch is out. The patch is never written without them.
 Filter nopause_slots_state = Filter::untried;
 uint64_t nopause_hook(size_t i) {
-  return i == 0 ? reinterpret_cast<uintptr_t>(&nopause_menu_close) : 0;
+  return i == 0   ? reinterpret_cast<uintptr_t>(&nopause_menu_close)
+         : i == 1 ? reinterpret_cast<uintptr_t>(&nopause_input<1>)
+                  : reinterpret_cast<uintptr_t>(&nopause_input<2>);
 }
 std::string nopause_slot_at(uint64_t at) {
   char text[24];
