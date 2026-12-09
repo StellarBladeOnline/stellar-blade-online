@@ -76,8 +76,14 @@ end
 local function tick(s) for _=1,16 do s.tiers.tick() end end
 local FILE='F\\sbo-tiers-42-2.txt'
 local function asks(s) local a=s.asks s.asks={} return table.concat(a,'\n') end
-local GROUP=table.concat({'tiers off','tiers seed 0','tiers set 1 0.5 0.25 0 0 0','tiers set 2 1 0.5 7 0 0',
-    'tiers set 3 2 1 7 8 9','tiers set 7 0.5 0.5 0 0 0','tiers set 8 1 1 5 0 0','tiers on'},'\n')
+-- The group of a native run: solo, the seed comes from that run, so the rolls change at each game launch.
+local function group_for(run)
+    return (table.concat({'tiers off','tiers seed SEED','tiers set 1 0.5 0.25 0 0 0','tiers set 2 1 0.5 7 0 0',
+        'tiers set 3 2 1 7 8 9','tiers set 7 0.5 0.5 0 0 0','tiers set 8 1 1 5 0 0','tiers on'},'\n')
+        :gsub('SEED',tostring(Tiers.seed_of(tostring(run)))))
+end
+local GROUP=group_for(5)
+assert(Tiers.seed_of('5')~=0 and Tiers.seed_of('5')~=Tiers.seed_of('6'))
 
 -- without SP: tiers off once, no journal file written
 local s=world()
@@ -126,10 +132,11 @@ s.open=2
 tick(s)
 assert(asks(s)==GROUP)
 
--- a DLL restart (a new run id): the group again
+-- a DLL restart (a new run id, a new game launch): the group again, with that run's seed
 s.status=SLOT..'tiers=on why=none run=6 seen=0 raised=0 kept=0 full=0 tk=-\n'
 tick(s)
-assert(asks(s)==GROUP)
+GROUP=group_for(6)
+assert(asks(s)==GROUP and not GROUP:find('tiers seed 0',1,true))
 
 -- each rule of 5.5 turns it off; it comes back on with the group
 local function off_by(set,unset,why)
@@ -149,7 +156,7 @@ tick(s)
 local seed=Tiers.seed_of('76561198000000001')
 assert(seed>0 and seed<=0xffffffff and seed~=Tiers.seed_of('76561198000000002'))
 assert(Tiers.seed_of(nil)==0 and Tiers.seed_of('')==0)
-assert(asks(s)==GROUP:gsub('tiers seed 0','tiers seed '..seed) and s.tiers.state().want=='on')
+assert(asks(s)==GROUP:gsub('tiers seed %d+','tiers seed '..seed) and s.tiers.state().want=='on')
 s.mode,s.host='none',nil
 tick(s)
 assert(asks(s)==GROUP)
@@ -208,6 +215,7 @@ tick(s)
 assert(not s.tiers.line():find('nearest',1,true),s.tiers.line())
 
 -- a refused ask is sent again at the next tick
+GROUP=group_for(5)
 s=world()
 assert(s.tiers.set(true))
 s.refuse='no link'

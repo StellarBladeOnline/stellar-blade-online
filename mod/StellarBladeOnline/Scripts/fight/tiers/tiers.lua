@@ -3,9 +3,9 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/tiers/tiers.lua: world tiers' flow, ticked every 250 ms. It decides on or off and sends the native part
 -- (native/src/fight/tiers/tiers.h) its lines, one a pass: on a change, `tiers off` (which drops the native part's
--- lines), `tiers seed <n>` (0 solo; in a Coop session the host's, so both games roll a spawn alike), one
--- `tiers set <n> <hp> <atk> <e1> <e2> <e3>` per SP world line (1-6 the tier enemies, 7-12 the boss lines up to SP's
--- highest open tier), then `tiers on`. Off: `tiers off`. The native part holds new rolls by itself (net mode, zone,
+-- lines), `tiers seed <n>` (solo from the native part's run; in a Coop session the host's, so both games roll a spawn
+-- alike), one `tiers set <n> <hp> <atk> <e1> <e2> <e3>` per SP world line (1-6 the tier enemies, 7-12 the boss lines
+-- up to SP's highest open tier), then `tiers on`. Off: `tiers off`. The native part holds new rolls by itself (net mode, zone,
 -- theater, photo mode, map load) and says so in its status line: held. It takes the kill events of that line into
 -- this save's journal (pay.lua) by run id and seq. It pays the open ones every 30 s (or at pay()) through sp_world.
 -- The native ring outlives a save change: a journal opened on a save change in this Lua run (or one whose last run is
@@ -14,8 +14,8 @@
 local Pay=require('fight.tiers.pay')
 local Tiers={BATCH=30,TIERS=6} -- Seconds between two batches; SP's tiers.
 
--- The roll seed of a Coop session from its host's id (FNV-1a 32 of its text, never 0): both games send the same one.
--- 0 with no host (solo: the native part rolls from its own generator).
+-- A roll seed from a text (FNV-1a 32, never 0); 0 for none. In a Coop session the host's id, so both games send the
+-- same one. Solo the native part's run (its start time), so the rolls change at each game launch.
 function Tiers.seed_of(id)
     if id==nil or id=='' then return 0 end
     local h=2166136261
@@ -139,13 +139,13 @@ function Tiers.new(o)
         end
         return true,nil,w
     end
-    -- The group of lines for SP's world lines w.
-    local function group(w)
+    -- The group of lines for SP's world lines w; run: the native part's run.
+    local function group(w,run)
         local open=0
         for _,t in ipairs(o.world.tiers() or {}) do
             if t.open and t.tier<=Tiers.TIERS and t.tier>open then open=t.tier end
         end
-        local out={'tiers off','tiers seed '..Tiers.seed_of(o.seed and o.seed())}
+        local out={'tiers off','tiers seed '..Tiers.seed_of(o.seed and o.seed() or run)}
         for n=1,Tiers.TIERS do if w.tiers[n] then out[#out+1]=set_line(n,w.tiers[n]) end end
         for t=1,open do if w.bosses[t] then out[#out+1]=set_line(t+Tiers.TIERS,w.bosses[t]) end end
         out[#out+1]='tiers on'
@@ -214,7 +214,7 @@ function Tiers.new(o)
         if o.off() then return end
         local on,why,w=decide()
         want={on=on,why=why}
-        if native and native.state~='faulted' then send(on and group(w) or 'tiers off',native.run) end
+        if native and native.state~='faulted' then send(on and group(w,native.run) or 'tiers off',native.run) end
         if p and p.open()>0 and o.clock()-last_batch>=Tiers.BATCH then batch(p) end
     end
     -- sbo tiers on|off: the setting of this coop save. True, or false and why.
