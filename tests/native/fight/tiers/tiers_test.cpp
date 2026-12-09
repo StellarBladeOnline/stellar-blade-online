@@ -105,37 +105,57 @@ int main() {
     for (int t = 1; t <= 6; ++t)
       assert(n[t] * 1000 > hits * (want[t] - want[t] / 10) && n[t] * 1000 < hits * (want[t] + want[t] / 10));
   }
-  { // session_roll: one seed gives a spawn's k-th roll the same tier on both games; the roll count moves per spawn
-    // key, so a respawn rolls fresh; another seed rolls otherwise; over many spawns the odds hold.
-    Tiers a = armed(), b = armed();
-    for (uint8_t t = 4; t <= 6; ++t)
-      a.set(t, line(1, 1)), b.set(t, line(1, 1));
+  { // same_roll: one seed gives a spawn the same tier on every game, whatever each game rolled before: a game that
+    // rolled the spawn under another seed first (a host who played solo, a guest who joins late), and a respawn on one
+    // game only. Another seed rolls otherwise; over many spawns the odds hold.
+    Tiers a, b;
+    a.seed(7);
+    std::vector<Actor> before; // a's history under another seed, with no line yet: every actor seen, none kept
+    for (uint32_t g = 1; g <= 4000; ++g)
+      before.push_back(monster(g));
+    assert(a.census(before, true, hp100).empty() && a.seen() == 4000);
+    for (int n = 1; n <= 6; ++n)
+      a.set(n, line(1, 1)), b.set(n, line(1, 1));
     a.seed(42), b.seed(42);
-    int hits = 0, differ = 0;
+    int hits = 0;
     for (uint32_t g = 1; g <= 4000; ++g) {
-      Actor x = monster(g); // spawn id g, index 0 on both games under other GUIDs
+      Actor x = monster(g); // the same spawn key on both games under other GUIDs
       Actor y = monster(g + 100000);
       y.spawn_id = x.spawn_id;
+      if (g % 2) { // a respawn on a's game only: rolled, died and left the kept list, back alive
+        Actor dead = x;
+        dead.life = 3;
+        a.census({x}, true, hp100), a.census({dead}, true, hp100);
+        Map m;
+        m.at[g] = {true, 3, 0};
+        a.watch(kEve, false, kNoPlace, m);
+      }
       const auto ra = a.census({x}, true, hp100), rb = b.census({y}, true, hp100);
       assert(ra.size() == rb.size() && (ra.empty() || ra[0].tier == rb[0].tier));
-      hits += int(ra.size());
+      hits += int(rb.size());
       a.forget_absent({}), b.forget_absent({}); // under kMaxKept
     }
     assert(hits > 900 && hits < 1100);
-    Tiers c = armed();
+    Tiers c = armed(), d = armed();
     for (uint8_t t = 4; t <= 6; ++t)
-      c.set(t, line(1, 1));
-    c.seed(43);
-    Tiers d = armed();
-    for (uint8_t t = 4; t <= 6; ++t)
-      d.set(t, line(1, 1));
-    d.seed(42);
+      c.set(t, line(1, 1)), d.set(t, line(1, 1));
+    c.seed(43), d.seed(42);
+    int differ = 0;
     for (uint32_t g = 1; g <= 400; ++g) {
       differ += int(c.census({monster(g)}, true, hp100).size() != d.census({monster(g)}, true, hp100).size());
       c.forget_absent({}), d.forget_absent({});
     }
     assert(differ > 0);
-    assert(session_rng(42, 5, 0, 0).s != session_rng(42, 5, 0, 1).s); // a respawn's roll is another draw
+  }
+  { // reseed: a new seed forgets the actors seen and not kept, so they roll again under it; a kept one keeps its tier.
+    Tiers t = armed();
+    t.seed(1);
+    t.force(2);
+    assert(t.census({monster(1), monster(2)}, true, hp100).size() == 1 && t.seen() == 2 && t.kept() == 1);
+    t.seed(1);
+    assert(t.seen() == 2);
+    t.seed(2);
+    assert(t.seen() == 1 && t.kept() == 1 && t.needs_row(monster(2)) && !t.needs_row(monster(1)));
   }
   { // fallback: a tier with no line comes out at the highest line below it (an older SP sends tiers 1-3 only).
     Tiers t = armed();
@@ -205,7 +225,7 @@ int main() {
   }
   { // forced: force 2 gives the next eligible Monster tier 2 once; the ones after roll about 5 %.
     Tiers t = armed();
-    t.rng.s = 1;
+    t.seed(1);
     t.force(2);
     auto out = t.census({monster(1)}, true, hp100);
     assert(out.size() == 1 && out[0].guid == 1 && out[0].tier == 2 && !out[0].boss);

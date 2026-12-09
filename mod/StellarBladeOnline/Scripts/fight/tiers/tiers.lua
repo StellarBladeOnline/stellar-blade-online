@@ -234,8 +234,13 @@ function Tiers.new(o)
         if not p then return nil,why end
         return batch(p)
     end
-    -- sbo tiers force <1-6|boss>: the next eligible spawn gets it. True, or false and why.
+    -- sbo tiers force <1-6|boss>: the next eligible spawn gets it. True, or false and why. Refused in a Coop session:
+    -- the other games roll that spawn by the seed, so it would get another tier there.
     function self.force(word)
+        local mode=o.mode and o.mode()
+        if mode=='host' or mode=='guest' then
+            return false,'world tiers force is refused in a Coop session: the other games would give that spawn its own roll'
+        end
         local n=math.tointeger(tonumber(word))
         if word=='boss' then n=Tiers.TIERS+1
         elseif not (n and n>=1 and n<=Tiers.TIERS and tostring(n)==word) then
