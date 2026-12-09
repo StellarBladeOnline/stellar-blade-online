@@ -882,6 +882,9 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   if ((fight_on || fight_ticked) && !blocked)
     guarded_arm();
   fight_ticked = fight_on;
+  // Solo test build: SB's global slow motion stopped with no enemy linked too, under the stop's own latch.
+  if (game_pinned && !blocked && !slow_faulted)
+    guarded_solo_slow();
   // The photo pause's own latch, after sbo off too: its tag is released then, and nothing more is called.
   if (game_pinned && !freeze_faulted)
     guarded_freeze();

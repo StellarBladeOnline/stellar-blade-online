@@ -6919,6 +6919,31 @@ int main() {
     frame(g, *e, t += 16);
     assert(g.stops == 1 && g.mem.get<uint8_t>(owner + kSlowActive));
   }
+  // Solo test build: solo_slow() stops SB's global slow motion with no session of the shared fight, outside a
+  // theater. Kept with solo_slow off and without a world.
+  {
+    Game g;
+    auto e = engine(false, false);
+    const uint64_t world = g.mem.alloc(0x200), owner = g.mem.alloc(0x500), mgr = g.mem.alloc(0x40);
+    g.mem.regions[rebased(kGWorld)].assign(8, 0);
+    g.mem.regions[rebased(sbo::story::kManagerAt)].assign(8, 0);
+    g.slow_world = world, g.slow_owner = owner;
+    g.mem.put<uint8_t>(owner + kSlowActive, 1);
+    e->solo_slow(g);
+    assert(g.stops == 0); // No world (a load): nothing called.
+    g.mem.put(rebased(kGWorld), world);
+    e->solo_slow_on(false);
+    e->solo_slow(g);
+    assert(g.stops == 0); // Off: kept.
+    e->solo_slow_on(true);
+    e->solo_slow(g);
+    assert(g.stops == 1 && e->slow_stopped() == 1 && !g.mem.get<uint8_t>(owner + kSlowActive));
+    g.mem.put(rebased(sbo::story::kManagerAt), mgr);
+    g.mem.put<uint64_t>(mgr + sbo::story::kCurrent, g.mem.alloc(0x40));
+    g.mem.put<uint8_t>(owner + kSlowActive, 1);
+    e->solo_slow(g);
+    assert(g.stops == 1); // A theater plays: its time is its own.
+  }
   // The stop needs an enemy linked between the two games at the last turn, not the session alone: Coop with no enemy
   // shared yet (different maps, none spawned, her side not on) keeps each game's slow motion. The host counts its
   // list once her side is on (Snapshot::hosted), the guest her pairs (Snapshot::paired).
