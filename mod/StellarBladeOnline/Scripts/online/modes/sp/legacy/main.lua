@@ -6335,7 +6335,8 @@ function rlRunFailed(why, hint, ended, won)   -- (online) ended: the result's wo
     if rlDifficulty and not won and not AUTOTEST and rlStateRunEnd then rlStateRunEnd("loss", w0) end     -- (lua282)
     if ann then ann.hide() end
     if won then
-        if ann then ann.splash("PROTOCOL COMPLETE", hint, { 1.0, 0.85, 0.25 }, 4.5) end
+        -- An SBO run: SBO's results screen (ui/menu.lua's won page) says it; the splash only drew over it.
+        if ann and rlSboRun ~= true then ann.splash("PROTOCOL COMPLETE", hint, { 1.0, 0.85, 0.25 }, 4.5) end
         return
     end
     if ann then ExecuteWithDelay(900, function() ExecuteInGameThread(function() safe("fail line", function() ann.say("@fail") end) end) end) end
@@ -6926,7 +6927,8 @@ function rlStartVictoryWatch(bossActor)
                     rlSboResult("clear", WAVES_TO_WIN, rlRefilled)   -- (lua486) SBO mode: the run's result
                     if ann then
                         ann.say("@victory")
-                        ann.splash("PROTOCOL COMPLETE", rlUnlockText or (raidWon and "Raid boss defeated") or ((rlFinalChallenge and "Omega Protocol" or DIFFICULTIES[rlDifficulty or 1].name) .. " survived - " .. WAVES_TO_WIN .. " waves"), { 1.0, 0.85, 0.25 }, 4.5)
+                        -- An SBO run: SBO's results screen (ui/menu.lua's won page) says it; the splash only drew over it.
+                        if rlSboRun ~= true then ann.splash("PROTOCOL COMPLETE", rlUnlockText or (raidWon and "Raid boss defeated") or ((rlFinalChallenge and "Omega Protocol" or DIFFICULTIES[rlDifficulty or 1].name) .. " survived - " .. WAVES_TO_WIN .. " waves"), { 1.0, 0.85, 0.25 }, 4.5) end
                         rlUnlockText = nil
                     end
                     ExecuteWithDelay(RL_FINISH_DELAY_MS or 1500, function() ExecuteInGameThread(function() safe("finish challenge", function()      -- (lua181) was 5 s; (lua383) was 3.5 s
