@@ -7,8 +7,8 @@
 -- `tiers set <n> <hp> <atk> <e1> <e2> <e3>` per SP world line (1-6 the tier enemies, 7-12 the boss lines up to SP's
 -- highest open tier), then `tiers on`, which hands the whole group to the job: a group sent again while on leaves no
 -- time off. Off: `tiers off`, which drops the native part's lines. In a Coop session the host decides: he sends his
--- on or off, seed and lines on mode word tiers, and a guest's game runs that group in place of her own. The native part holds new rolls by itself (net mode, zone,
--- theater, photo mode, map load) and says so in its status line: held. It takes the kill events of that line into
+-- on or off, seed and lines on mode word tiers. A guest's game runs that group in place of her own. The native part
+-- holds new rolls by itself (net mode, zone, theater, photo mode, map load) and says so in its status line: held. It takes the kill events of that line into
 -- this save's journal (pay.lua) by run id and seq. It pays the open ones every 30 s (or at pay()) through sp_world.
 -- The native ring outlives a save change: a journal opened on a save change in this Lua run (or one whose last run is
 -- not the native part's) first marks the ring's events as taken, so a kill of the save before is not taken twice.
@@ -325,7 +325,7 @@ function Tiers.new(o)
     function self.force(word)
         local mode=o.mode and o.mode()
         if mode=='host' or mode=='guest' then
-            return false,'world tiers force is refused in a Coop session: the other games would give that spawn its own roll'
+            return false,'world tiers force is refused in a Coop session: the other games would roll that spawn'
         end
         local n=math.tointeger(tonumber(word))
         if word=='boss' then n=Tiers.TIERS+1

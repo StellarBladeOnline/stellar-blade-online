@@ -123,8 +123,10 @@ setting over, says why the tiers are off or held, or pays now.
 ## Tests
 
 `tests/lua/fight/tiers/`: `pay_test` (the journal, first kills, the cap, the batches), `tiers_test` (on and off, the
-lines one a pass, the kill intake, the `tc=` list handed to paint), `paint_test` (the colour per tier, 4 paints a
+lines one a pass with no `tiers off` before a group, the seed of each game launch, the host's line in a Coop session
+and a guest's game running it, the kill intake, the `tc=` list handed to paint), `paint_test` (the colour per tier, 4 paints a
 pass, held, off, the 8 s restore, the slot-0 repaint, a mesh made again), `commands_test`, `ui/page_test`, `wiring_test` and `off_test`.
 `tests/native/fight/tiers/tiers_test.cpp` checks the native rules: the 25 % roll and the six tiers' odds, the same
-tier on both games for one seed, a missing tier line, the raise that multiplies with the player count, the 50 m kill. `tests/native/fight/tiers/beat_test.cpp` checks the
+tier on every game for one seed whatever each game rolled before, a new seed, the staged group, a missing tier line,
+a boss's HP and attack raise, the raise that multiplies with the player count, the 50 m kill. `tests/native/fight/tiers/beat_test.cpp` checks the
 job's arm, its beat, the stale and doubled runs and its latch.
