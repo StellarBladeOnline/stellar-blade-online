@@ -431,6 +431,7 @@
 #include "game/shortcut_load.h"
 #include "game/slot.h"
 #include "game/story/engine.h"
+#include "story/together/hold.h"
 #include "game/objects/engine.h"
 
 #include "glue/tick/pose_game_shared.inc"
@@ -448,6 +449,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "glue/tick/freeze_game_shared.inc"
 #include "online/photo/freeze_game.inc"
 #include "online/session/options_game.inc"
+#include "glue/tick/nopause_game_shared.inc"
 #include "online/session/nopause_game.inc" // After freeze_game_shared.inc: its freeze_name and MakeName.
 #include "online/lobby/hud_game.inc" // After freeze_game_shared.inc: its MakeName.
 // After pose_game_shared.inc (clock_us): the shared clock the sky and weather parts read.
