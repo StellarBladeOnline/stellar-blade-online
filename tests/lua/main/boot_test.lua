@@ -1145,6 +1145,7 @@ assert(tv.o.follow==true and tv.o.link==fake_link and tv.o.settings.follow_host=
 tv.o.log('travel: answered camps 1 none title'); assert(last()=='[SBO][TR] travel: answered camps 1 none title\n')
 assert(tv.o.paused()==false and tv.o.night()==false and tv.o.cutscene()==false)
 kit_paused=true; assert(tv.o.paused()==true); kit_paused=false
+kit_held=true; assert(tv.o.paused()==true,'The follow: an SB menu held while the world runs on'); kit_held=false
 nr.running=true; assert(tv.o.night()==true); nr.running=nil
 gr.playing=true; assert(tv.o.cutscene()==true); gr.playing=nil
 -- The return after death: follow_key on the death screen asks the group first; its warp is the follow's go(id); both
