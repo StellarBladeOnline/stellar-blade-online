@@ -65,18 +65,21 @@ r.tick(); assert(#L._sent==3 and L._sent[3]:find(';revive=on;',1,true),L._sent[3
 hear('9','1 enemy_hp_scale=4')
 r.tick()
 assert(settings.enemy_hp_scale==3 and has('a line from 9 refused: only the host')==1)
+-- no_pause is the host's too: his line carries it, his guest takes it over her own file's value.
+assert(L._sent[3]:find(';no_pause=on$'),L._sent[3])
 -- coop_guest_takes_host: until his line comes, her own values; then his, logged; her menu change does not hold.
 L._mode,L._host,L._others='guest','7',1
 r.tick()
 assert(settings.enemy_hp_scale==3)
-hear('7','0 enemy_hp_scale=1.5;revive=off;aggro=host;kill_credit=together')
+settings.no_pause=true
+hear('7','0 enemy_hp_scale=1.5;revive=off;aggro=host;kill_credit=together;no_pause=off')
 r.tick()
 assert(settings.enemy_hp_scale==1.5 and settings.revive==false and settings.aggro=='host'
-    and settings.kill_credit=='together' and settings.fight_chars[1]==nil)
+    and settings.kill_credit=='together' and settings.fight_chars[1]==nil and settings.no_pause==false)
 assert(has('rules: Coop: the host of the Coop session, version 0: ')==1,table.concat(logs,'\n'))
-settings.enemy_hp_scale=4
+settings.enemy_hp_scale,settings.no_pause=4,true
 r.tick()
-assert(settings.enemy_hp_scale==1.5 and #L._sent==3,'A guest sends no rules')
+assert(settings.enemy_hp_scale==1.5 and settings.no_pause==false and #L._sent==3,'A guest sends no rules')
 -- host_only_rules: a line from another member is refused, logged once a sender; a line with no version from her host
 -- is no rules line.
 hear('5','9 enemy_hp_scale=4'); hear('5','9 enemy_hp_scale=4')
@@ -91,17 +94,18 @@ r.tick()
 assert(settings.enemy_hp_scale==3 and settings.kill_credit=='fought' and settings.fight_chars[2]==7)
 assert(has('rules: sbo-settings.txt (solo and Coop): ')==2)
 -- online_server_rules: in Online the server's answer, whatever the file or a host's line says; a refused value at its
--- fixed default with a line.
+-- fixed default with a line. no_pause, which the server does not send yet, is on whatever the file says.
 online=true
+settings.no_pause=false
 server={version=4,values={enemy_hp_scale=2.5,kill_credit='all',scaling_online=true}}
 r.tick()
 assert(settings.enemy_hp_scale==2.5 and settings.kill_credit=='together' and settings.revive==true
-    and settings.scaling_online==true and settings.fight_chars[1]==nil)
+    and settings.scaling_online==true and settings.fight_chars[1]==nil and settings.no_pause==true)
 assert(has('rules: Online: the SBO server, version 4: ')==1 and has("'all' is not allowed for kill_credit")==1)
 -- A value set by hand goes at the next pass.
-settings.enemy_hp_scale=4
+settings.enemy_hp_scale,settings.no_pause=4,false
 r.tick()
-assert(settings.enemy_hp_scale==2.5 and has('rules: Online: the SBO server, version 4: ')==1)
+assert(settings.enemy_hp_scale==2.5 and settings.no_pause==true and has('rules: Online: the SBO server, version 4: ')==1)
 -- online_no_host_line: a guest in Online keeps the server's rules over her host's line. A host there sends none.
 L._mode,L._host,L._others='guest','7',1
 hear('7','0 enemy_hp_scale=1.5')

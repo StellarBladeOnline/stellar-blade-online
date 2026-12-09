@@ -381,6 +381,8 @@ package.loaded['core.link']={new=function() return fake_link end,parse_settings=
 package.loaded['core.link'].solo=Link.solo -- The real rule: which zone types are solo areas.
 -- The play rules (main/rules.lua): the real ones, from a case's text in solo and Coop.
 package.loaded['core.link'].PLAY_RULES=Link.PLAY_RULES
+package.loaded['core.link'].HOST_RULES=Link.HOST_RULES
+package.loaded['core.link'].ALL_RULES=Link.ALL_RULES
 package.loaded['core.link'].read_play_rules=Link.read_play_rules
 package.loaded['core.link'].play_rules=Link.play_rules
 said,said_en,notice_ticks,notice_result,notice_stops={},{},0,nil,0 -- said_en: the English given with each.
