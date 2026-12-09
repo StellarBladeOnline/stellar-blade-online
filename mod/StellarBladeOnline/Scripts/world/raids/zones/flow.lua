@@ -7,7 +7,8 @@
 -- it) at the spot. EVE farther than LEASH m or off the map: raid drop, the boss goes and comes back whole at the next
 -- visit. A kill by EVE pays 40 or 10 x tier (rules.lua) through SP's ledger under raidz<zone>t<tier>@<day>#<unix>;
 -- the zone rests REST s from that time. No entry price. Single play only (no Coop or Online session), never during
--- sbo off, photo mode or a raid of raid.lua, and only on a coop save with SP installed. A refused spawn waits RETRY s.
+-- sbo off, photo mode or a raid of raid.lua, and only on a coop save with SP installed. A refused spawn, or a boss
+-- ended by a map load or EVE's death, waits RETRY s.
 local Bodies=require('world.raids.zones.bodies')
 local Draw=require('world.raids.zones.draw')
 local List=require('world.raids.zones.list')
@@ -133,7 +134,11 @@ function F.new(o)
             if s.killer~='1' then return idle('killed, not by EVE: nothing paid') end
             return self.pay(t.zone.id,t.tier,o.unix())
         end
-        if s and s.state~='up' and s.state~='asked' then return idle(s.state..' '..tostring(s.why)) end
+        if s and s.state~='up' and s.state~='asked' then
+            -- A map load or EVE's death: a warp away reads the old spot a while, so the zone waits as a refusal does.
+            if t.zone then wait[t.zone.id]=o.clock()+F.RETRY end
+            return idle(s.state..' '..tostring(s.why))
+        end
         if o.off() or not near(t.zone,o.me(),Z.LEASH) then
             o.ask('raid drop')
             return idle('EVE left the zone: the boss goes')
