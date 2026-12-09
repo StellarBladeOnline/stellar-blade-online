@@ -129,7 +129,7 @@ guest_kills=at_once
 # together: you hit it, it targeted you, or you stood within 30 m when it died. fought: you hit it or it targeted you.
 enemy_hp_scale=1.35
 enemy_balance_scale=1.15
-enemy_damage_scale=1.10
+enemy_damage_scale=1.0
 kill_credit=together
 # Same place, experimental, the host's for both games: on or off. As guest, yours decides nothing at a start; the
 # SBO menu's row can still stop it on your screen, and start it again, while shared enemies wait or run. On, each
@@ -146,10 +146,10 @@ same_spawns=on
 # 2 to 4 m from its enemy and goes once both players are more than 120 m from it, or when shared enemies stop. Bosses,
 # Alpha Naytibas, Elites, quest and event enemies, and the enemies a save records get none.
 enemy_extra=0
-# Enemy scaling by the player count, the host's for both games: on or off, both on by default. scaling_sp in a
-# Survival Protocol run, scaling_online in the rest of play. Off, the enemies stay as one player meets them.
+# Enemy scaling by the player count, the host's for both games: on or off. scaling_sp in a Survival Protocol run,
+# scaling_online in the rest of play. Off, the enemies stay as one player meets them.
 scaling_sp=on
-scaling_online=on
+scaling_online=off
 # Spawn filter, experimental, yours, used when you are the guest and the host has same_spawns=on: on or off, on by
 # default, not tested in game yet. On, the mod changes one pointer in the game's memory on your PC. An enemy your
 # game removed because the host's game no longer has it, or a shared enemy you fought that died in both games, then
@@ -297,7 +297,7 @@ local DEFAULTS={menu_key='F5',host_key='none',status_key='F6',leave_key='F8',rac
     drift_keys='Gamepad_RightTrigger B',name_tag='on',
     send_rate='60',cloth='on',dyes='on',effects='on',drone='on',sounds='on',faces='on',shared_enemies='on',
     fight_chars='auto',guest_kills='at_once',
-    enemy_hp_scale='1.35',enemy_balance_scale='1.15',enemy_damage_scale='1.10',kill_credit='together',same_place='on',
+    enemy_hp_scale='1.35',enemy_balance_scale='1.15',enemy_damage_scale='1.0',kill_credit='together',same_place='on',
     aggro='game',
     same_spawns='on',enemy_extra='0',spawn_filter='on',bosses='on',boss_hp_scale='2.0',hit_reactions='on',
     stagger_resist='on',boss_finish='first',spectate='on',
@@ -309,7 +309,7 @@ local DEFAULTS={menu_key='F5',host_key='none',status_key='F6',leave_key='F8',rac
     pvp_spike='on',sbo_lobby='on',shared_world='on',shared_story='on',daynight='on',daynight_dark='50',weather='on',
     pause_tab='on',hide_popups='on',
     gun_mode='on',gun_key='F4',scoreattack='on',fishing='on',race_match='on',emote_key='F2',emote_pad='dpad_left',
-    photohunt='on',closet_key='F1',scaling_sp='on',scaling_online='on'}
+    photohunt='on',closet_key='F1',scaling_sp='on',scaling_online='off'}
 -- Gun mode's test lines (fight/gunmode/config.lua): no template line, no menu row. Kept as written, empty when absent;
 -- gun mode checks them and logs what it refuses.
 local GUN_TESTS={gun_aim_key=true,gun_zoom=true,gun_upper=true,gun_fire=true,gun_probe=true,gun_trace=true,
@@ -327,7 +327,7 @@ local SWITCHES={name_tag=true,shared_enemies=true,same_place=true,same_spawns=tr
 -- The play rules: what changes play for every player, decided by the SBO server (GET /v1/rules, main/rules.lua), never
 -- by sbo-settings.txt. Each one's fixed default above (DEFAULTS) holds while no server answered. scaling_sp and
 -- scaling_online: enemy scaling by the player count (fight/scaling/) in a Survival Protocol run and in the rest of
--- play, both on by default (Schizo, 2026-12-09; it ends decision F5, which scaled SP runs only).
+-- online play, SP runs only by default (decision F5: no scaling in normal online play).
 Link.PLAY_RULES={'shared_enemies','fight_chars','guest_kills','kill_credit','enemy_hp_scale','enemy_balance_scale',
     'enemy_damage_scale','boss_hp_scale','same_place','aggro','same_spawns','enemy_extra','bosses','boss_finish',
     'hit_reactions','stagger_resist','revive','pvp_spike','scaling_sp','scaling_online'}

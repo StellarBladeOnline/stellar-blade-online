@@ -6,13 +6,13 @@
 -- Scaling.scale(setting, n), or `scaling off` at one player. In an SP run n moves only at a wave start (SP's wave seq
 -- rises), so the enemies of a wave keep the raise they got (design 5). In the open world it moves at each change. The
 -- native part raises each new Monster and BossMonster once with the last line it took. The play rules scaling_sp (on by
--- default) and scaling_online (on by default since 2026-12-09, Schizo: it ends decision F5) keep n at 1 where off.
+-- default) and scaling_online (off by default: decision F5, no scaling in normal online play) keep n at 1 where off.
 -- The four settings and n are the host's for both games: the host sends them on mode word scale ("<hp> <balance>
 -- <attack> <boss> <n>") while the pair is linked, at once, at a change and every 5 s. A guest scales with the newest
 -- good line, with the defaults (core/link.lua's) until one comes. She uses the host's n while linked. A 4-number line
 -- (an older host) keeps her own n. A line from any member but the host of the Coop session is refused, logged once.
 -- DAMAGE: enemy_damage_scale's default (core/link.lua's) for a settings table without the line.
-local Scaling={DAMAGE=1.10,WORD='scale',EVERY=5}
+local Scaling={DAMAGE=1.0,WORD='scale',EVERY=5}
 local KEYS={'enemy_hp_scale','enemy_balance_scale','enemy_damage_scale','boss_hp_scale'}
 local TOP={4,4,2,4} -- Each setting's highest value (core/link.lua's checks); the lowest is 1.
 
