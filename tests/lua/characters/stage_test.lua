@@ -774,7 +774,7 @@ local function follower(w)
     return w.Stage.new({log=function(m) w.log[#w.log+1]=m end,hook=function(path,cb)
         w.hooks[#w.hooks+1]=path
         if w.hook_fails then error(w.hook_fails,0) end
-        w.cb=cb
+        if path==w.Stage.HOOK then w.cb=cb else w.dress=cb end -- The rebuild hook, else the dress hook.
     end,native=function(name) if w.native then return w.native(name) end return nil,'no dll' end,
     worn=function() return w.worn end,menu=function() return w.menu~=false end,
     keep={want=function(list) for _,x in ipairs(list) do w.wanted[#w.wanted+1]=x end end,
@@ -789,7 +789,11 @@ assert(#w.hooks==0,'No hook before the keep holds the class')
 w.serves=true
 f.tick()
 f.tick()
-assert(#w.hooks==1 and w.hooks[1]==w.Stage.HOOK,'The hook registered once the keep holds the class, once')
+assert(w.Stage.APPLY==w.Stage.STUDIO..':ApplyMeshInfo',tostring(w.Stage.APPLY))
+assert(#w.hooks==2 and w.hooks[1]==w.Stage.HOOK and w.hooks[2]==w.Stage.APPLY,
+    'The rebuild and dress hooks registered once the keep holds the class, once')
+assert(table.concat(w.log,'|'):find('|stage: rebuild hook on (the keep holds the studio)|'
+    ..'stage: dress hook on (the keep holds the studio)',1,true),table.concat(w.log,'|'))
 w.worn='tachy'
 w.cb(w.studio)
 s=shows(w.studio)
@@ -820,20 +824,36 @@ dd.answer.enter=1
 assert(f.enter())
 assert(f.show('kaya'))
 w.worn='tachy'
-assert(#w.hooks==1,'The show registered the hook')
+assert(#w.hooks==2 and w.hooks[2]==w.Stage.APPLY,'The show registered the rebuild and dress hooks')
 w.cb(w.studio)
 s=shows(w.studio)
 assert(path(s.MeshBody)==FK.body,"Our entry's row stays over the worn one")
--- A class hook that fails is tried once a Lua load, logged once; a show later tries it on the stage it finds.
+-- A class hook that fails is tried once a Lua load, logged once; a show later tries it on the stage it finds, once
+-- a map. Each hook goes by its own: one on is not tried again.
 w=world()
 f=follower(w)
 w.serves,w.hook_fails=true,'no function yet'
 f.tick()
 f.tick()
-assert(#w.hooks==1,'One try from the class: '..#w.hooks)
-local said=0
-for _,l in ipairs(w.log) do if l=='stage: no rebuild hook yet: no function yet' then said=said+1 end end
-assert(said==1,'Logged once')
+assert(#w.hooks==2,'One try of each from the class: '..#w.hooks)
+local said={}
+for _,l in ipairs(w.log) do said[l]=(said[l] or 0)+1 end
+assert(said['stage: no rebuild hook yet: no function yet']==1 and said['stage: no dress hook yet: no function yet']==1,
+    'Logged once each')
+assert(f.show('kaya'))
+assert(f.show('kaya'))
+said={}
+for _,l in ipairs(w.log) do said[l]=(said[l] or 0)+1 end
+assert(#w.hooks==4 and said['stage: no rebuild hook in this map: no function yet']==1
+    and said['stage: no dress hook in this map: no function yet']==1,'The show tries both again, once a map')
+w.hook_fails=nil
+w.studio.alive=false
+w.studio=w.make('/Game/Maps/B/B_P.B_P')
+w.studios={w.studio}
+assert(f.show('kaya'))
+assert(#w.hooks==6 and w.hooks[5]==w.Stage.HOOK and w.hooks[6]==w.Stage.APPLY,'Another map: both on')
+assert(f.show('tachy'))
+assert(#w.hooks==6,'Both on: no more try')
 -- No worn option (no Steam link): the keep is not asked, no hook from the tick.
 w=world()
 assert(#w.hooks==0)
@@ -951,7 +971,8 @@ f.frame()
 assert(path(c)==NEW_BODY and c.OverrideMaterials[1]==SUIT_MID and c.bHiddenInGame==false,"The suit with SB's object")
 assert(path(s.MeshBody)==FS.body and s.MeshBody.PhysicsAssetOverride==nil and held(s.MeshBody)==0
     and s.MeshBody.bHiddenInGame==true,"MeshBody: the row's body again")
-assert(logged(w,'stage: CH_P_EVE_03_Body fitted on scarlet') and #w.log==seen_before+1,'One line a move')
+assert(w.log[#w.log]:match('^stage: CH_P_EVE_03_Body fitted on scarlet %(move %d+ ms; read by the poll%)$')
+    and #w.log==seen_before+1,'One line a move: '..w.log[#w.log])
 assert(#w.still==still_before+1 and w.still[#w.still]=='MeshBody:Bip001-Head:false:true','Her hair stilled again')
 f.frame()
 assert(#w.log==seen_before+1,'Nothing while the cursor rests')
@@ -1278,6 +1299,73 @@ for _,x in ipairs(PARTS) do s[x].alive=false end
 s.added[1].alive=false
 assert(f.off())
 for _,l in ipairs(w.log) do assert(not l:find('not ended cleanly',1,true),l) end
+
+-- The dress hook (the studio's ApplyMeshInfo, fired by SB's stage dress FUN_1424c12e0 once the suit is on MeshBody):
+-- the next frame moves SB's write, with no Stage.READ wait. The line says the move's time, then the frames and ms
+-- since SB's write. A dress of another component reads nothing early. A tick's read takes the flag. The poll stays for
+-- a write the hook missed. Fit mode off forgets a flag; with no fit mode the hook does nothing.
+w,f,s=fit_world()
+w.worn='scarlet'
+w.cb(s)
+c=s.added[1]
+local real_clock,t=os.clock,100
+os.clock=function() return t end
+w.Stage.READ=1000
+f.frame() -- The poll's last read: now.
+preview(s,NEW_BODY)
+w.dress(s,'EVE',s.Mesh_Face_Jali,1)
+f.frame()
+assert(path(s.MeshBody)==NEW_BODY,'Another component: no early read')
+w.dress(s,'EVE',s.MeshBody,0)
+t=t+0.016
+f.frame()
+assert(path(c)==NEW_BODY and path(s.MeshBody)==FS.body and s.MeshBody.bHiddenInGame==true,
+    'The dress hook: moved at the next frame')
+assert(w.log[#w.log]=="stage: CH_P_EVE_03_Body fitted on scarlet (move 0 ms; 1 frame, 16 ms after SB's write)",
+    w.log[#w.log])
+-- Two dresses before the read: the last write moves, timed from the first one.
+preview(s,NEW_HAIR)
+w.dress(s,'EVE',s.MeshBody,0)
+t=t+0.010
+preview(s,NEW_BODY)
+w.dress(s,'EVE',s.MeshBody,0)
+t=t+0.023
+f.frame()
+assert(path(c)==NEW_BODY and w.log[#w.log]==
+    "stage: CH_P_EVE_03_Body fitted on scarlet (move 0 ms; 1 frame, 33 ms after SB's write)",w.log[#w.log])
+-- The tick reads first: 0 frames; the next frame reads nothing early.
+preview(s,NEW_HAIR)
+w.dress(s,'EVE',s.MeshBody,0)
+f.tick()
+assert(path(c)==NEW_HAIR and w.log[#w.log]==
+    "stage: CH_P_EVE_Hair_Seperate_002 fitted on scarlet (move 0 ms; 0 frames, 0 ms after SB's write)",w.log[#w.log])
+preview(s,NEW_BODY)
+f.frame()
+assert(path(s.MeshBody)==NEW_BODY,'The flag went with the tick: the poll waits')
+-- A write the hook missed: the poll moves it.
+t=t+1000
+f.frame()
+assert(path(c)==NEW_BODY and w.log[#w.log]=='stage: CH_P_EVE_03_Body fitted on scarlet (move 0 ms; read by the poll)',
+    w.log[#w.log])
+-- A move that takes time says it.
+preview(s,NEW_HAIR)
+w.dress(s,'EVE',s.MeshBody,0)
+local set=s.MeshBody.SetSkeletalMesh
+s.MeshBody.SetSkeletalMesh=function(self,m,r) t=t+0.004; return set(self,m,r) end
+f.frame()
+s.MeshBody.SetSkeletalMesh=set
+assert(w.log[#w.log]==
+    "stage: CH_P_EVE_Hair_Seperate_002 fitted on scarlet (move 4 ms; 1 frame, 0 ms after SB's write)",w.log[#w.log])
+-- Fit mode off forgets the flag: on again, the next frame does not read early.
+preview(s,NEW_BODY)
+w.dress(s,'EVE',s.MeshBody,0)
+assert(f.off())
+w.dress(s,'EVE',s.MeshBody,0) -- No fit mode: nothing, no error.
+w.cb(s)
+preview(s,NEW_BODY)
+f.frame()
+assert(path(s.MeshBody)==NEW_BODY,'No flag left from before the off')
+os.clock=real_clock
 
 -- Probe P1: the studio's two dress events hooked (the Blueprint's path, else SBStudioActor's), their fires logged with
 -- their arguments for Stage.PROBE s, MeshBody's mesh logged when it changes.
