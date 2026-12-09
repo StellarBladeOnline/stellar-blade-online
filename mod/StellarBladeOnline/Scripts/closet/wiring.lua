@@ -91,7 +91,7 @@ local frames=0
 local function in_world() return M.hud_shown==true end
 local head=require('closet.head.wear').new({log=log,
     own_store=M.link and M.link.store('sbo-closet-own-hair.txt'), -- SB's own hair's cut, before the stock's read.
-    preload=function(paths,what) if look_preload then return look_preload(paths,what) end end, -- .
+    preload=function(paths,what,again) if look_preload then return look_preload(paths,what,again) end end, -- .
     frame=function() return frames end, -- Its held.
     fits=require('closet.fits'),paused=paused,read_parts=read_parts,
     toggles=function() return M.closet_options.toggles() end,
