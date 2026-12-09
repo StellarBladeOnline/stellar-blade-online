@@ -51,6 +51,7 @@ Dress.USE='Use: sbo closet wear <fit>[:<Slot>,<Slot>...] [<fit>[:...]] | sbo clo
 local installed_cache={} -- mesh path -> whether it loads; once per path per Lua load (installed, loads).
 -- Tries of restore's wear of the kept look while EVE spawns, a second apart, before it is dropped.
 Dress.RETRIES=5
+Dress.GUARD=20 -- Seconds a restored look must hold before its crash guard goes (o.guard).
 Dress.RETRY=3 -- s before a mesh whose skeleton did not read is asked again (installed()).
 -- An outside fight: this many mixes again within this many seconds (something undoes every mix: CNS put Ocean Maid's
 -- mesh back on her body each second on 26 Nov 2026). A map load sets her body twice or three times, never five.
@@ -600,6 +601,12 @@ function Dress.new(o)
     local body_of=o.body or function(eve) return eve.Mesh end
     local no_parts_said=false
     local store=o.store or {save=function() end,load=function() end,clear=function() end}
+    -- The restore's crash guard (o.guard: sbo-closet-restoring.txt): the kept line, written before the restore wears
+    -- it and removed Dress.GUARD seconds after it is on. Found at the next Lua load's restore, that wear never held (in
+    -- game 8 Dec 2026: Amaid_cns_921 crashed NvCloth at each world load it was restored at): the look is dropped and
+    -- SB's own stays, so a pack that crashes cannot crash every boot.
+    local crash_guard=o.guard or {save=function() end,load=function() end,clear=function() end}
+    local guard_checked,guard_until=false,nil
     local paused=o.paused or function() return false end
     local fits=o.fits or Fits
     local clock=o.clock or os.clock
@@ -1258,7 +1265,7 @@ function Dress.new(o)
     local function done(clear,line)
         restored,pending=true,{}
         later=soon and not clear and {at=clock()+1,heads=heads_wait}
-        if clear then clear_file() end
+        if clear then clear_file(); pcall(crash_guard.clear) else guard_until=clock()+Dress.GUARD end
         log('restore from sbo-closet.txt: '..line)
     end
     -- What an earlier Lua load or game left: its leftovers off EVE (undo_kept), then the kept choices worn again (the
@@ -1315,7 +1322,10 @@ function Dress.new(o)
         return paths_of(choices,ok and plan or nil,true)
     end
     function self.restore()
-        if restored then return end
+        if restored then
+            if guard_until and clock()>=guard_until then guard_until=nil; pcall(crash_guard.clear) end
+            return
+        end
         -- Measured in game ('restore 27.0','restore 40.0' on the title): the title's EVE
         -- is no world's (o.world: closet/wiring.lua's M.hud_shown). Nothing is read for the restore before a world:
         -- its first call there began the pack read (closet-index.txt, 1.3 MB) in the restore's part.
@@ -1343,6 +1353,16 @@ function Dress.new(o)
         if not (found and eve) then return end
         local now=clock()
         if now<retry_at then return end
+        if not guard_checked then
+            guard_checked=true
+            local fine,left=pcall(crash_guard.load)
+            if fine and type(left)=='string' and left~='' then
+                pcall(crash_guard.clear)
+                return done(true,'not worn: its last restore ('..left..') never held (the game closed or crashed'
+                    .." while it went on); SB's own look kept")
+            end
+            pcall(crash_guard.save,f[5] or '')
+        end
         -- The pack catalogue read first: a pack suit on her body is a closet mesh, the kept words may name one.
         -- Measured in game (a first world: EVE at 46.4 s, the look worn at 62.0 s, 12 s of it the stock's read): a kept
         -- look with a pack piece waits for the packs alone; its stock pieces (SB. ids: closet/suits.lua's and
@@ -1587,7 +1607,7 @@ function Dress.new(o)
                     or 'restore: the kept look worn again for its pieces still loading')
             end
         end
-        if not restored then self.restore() end
+        if not restored or guard_until then self.restore() end
         if body_due then return end -- The restore's body comes at the next frame, then the watchdog.
         if forced then again=nil end
         -- Game check of 8 Dec 2026 (17:49:55): with no world gate the watchdog mixed again onto the title's EVE; its

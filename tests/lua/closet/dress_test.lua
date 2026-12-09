@@ -127,8 +127,10 @@ local function world(wrapped)
     w.loads = 0
     w.store = {save = function(line) w.file = line; return true end,
         load = function() w.loads = w.loads + 1; return w.file end, clear = function() w.file = nil end}
+    w.guard = {save = function(line) w.guarded = line end, load = function() return w.guarded end,
+        clear = function() w.guarded = nil end}
     w.new = function()
-        return Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
+        return Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store, guard = w.guard,
             clock = function() return w.now end, paused = function() return w.paused == true end,
             packs = function(wait, packs_only) if w.packs then return w.packs(wait, packs_only) end end,
             world = function() return w.world ~= false end,
@@ -2003,6 +2005,32 @@ local tests = {
         w.eve = eve
         d2.tick()
         eq(w.eve.Mesh.SkeletalMesh.path, KS) ok(logged(w, 'worn again'))
+    end,
+    -- A restored look whose wear never held (the game crashed while it went on) is not worn at the next load.
+    a_restore_that_crashed_is_not_worn_again = function()
+        local w = world()
+        assert(w.d.wear({{fit = 'AiK_CH46_xSH_14462'}}))
+        local w2 = world()
+        w2.file = w.file
+        w2.d.tick()
+        eq(w2.eve.Mesh.SkeletalMesh.path, KS, 'worn again')
+        ok(w2.guarded, 'guarded while it goes on')
+        local w3 = world() -- the game crashed: the guard is still there
+        w3.file, w3.guarded = w2.file, w2.guarded
+        w3.d.tick()
+        eq(w3.eve.Mesh.SkeletalMesh.path, OWN, "SB's own look kept")
+        eq(w3.file, nil) eq(w3.guarded, nil) ok(logged(w3, 'never held'))
+    end,
+    a_restored_look_that_holds_drops_its_guard = function()
+        local w = world()
+        assert(w.d.wear({{fit = 'AiK_CH46_xSH_14462'}}))
+        local w2 = world()
+        w2.file = w.file
+        w2.d.tick()
+        ok(w2.guarded)
+        w2.now = w2.now + w2.Dress.GUARD + 1
+        w2.d.tick()
+        eq(w2.guarded, nil)
     end,
     off_before_eve_drops_the_kept_look = function()
         local w = world()
