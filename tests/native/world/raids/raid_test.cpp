@@ -180,6 +180,14 @@ int main() {
     assert(r.take_despawn() == kBoss && r.take_despawn() == 0);
   }
 
+  { // A despawn owed keeps the job running (raid_game.inc) until the job took it, also after the state left up.
+    Raid r = up();
+    assert(!r.owes());
+    r.drop();
+    assert(r.state() == State::gone && r.owes());
+    assert(r.take_despawn() == kBoss && !r.owes());
+  }
+
   { // A new world while up: gone why=world, the despawn asked once.
     Raid r = up();
     Env e = env();

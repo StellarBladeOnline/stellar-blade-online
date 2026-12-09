@@ -1,15 +1,17 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- world/raids/commands.lua: sbo raid [status|list|go <tier>|leave|spot]. status: the flow's state and the native
+-- world/raids/commands.lua: sbo raid [status|list|go <tier>|leave|spot|zones|try <boss> <tier>|try off]. status: the flow's state and the native
 -- status words, then each tier's state. list: one line per SP raid. go <tier>: as the page's row, with no confirm.
--- leave: as the page's Leave the raid. spot: EVE's map and place now, for filling spots.lua.
+-- leave: as the page's Leave the raid. spot: EVE's map and place now, for filling spots.lua and zones/list.lua.
+-- zones: one line per open-world raid zone (zones/flow.lua's status). try <boss> <tier> and try off: zones/flow.lua's
+-- test spawn of any raid zone boss beside EVE.
 local Clock=require('world.raids.clock')
 local Spots=require('world.raids.spots')
 local Commands={}
-local USE='Use: sbo raid [status|list|go <tier>|leave|spot]'
+local USE='Use: sbo raid [status|list|go <tier>|leave|spot|zones|try <boss> <tier>|try off]'
 -- o: status() (the flow's status text), list and keys (online.modes.sp's sp_raid), go(tier) and leave() (the flow's:
--- ok and why), me (core/where.lua's), unix() the unix time, spots (tests only; default Spots.LIST).
+-- ok and why), me (core/where.lua's), unix() the unix time, zones() the zones' status text, try(boss, tier) zones/flow.lua's, spots (tests only; default Spots.LIST).
 function Commands.new(o)
     local self={}
     local function list()
@@ -25,7 +27,11 @@ function Commands.new(o)
         return table.concat(out,'\n')
     end
     function self.raid(sub,extra,more)
-        if more~=nil then return false,USE end
+        if more~=nil and sub~='try' then return false,USE end
+        if sub=='try' then
+            if extra==nil then return false,USE end
+            return o.try(extra,more)
+        end
         if sub=='go' then
             local n=math.tointeger(tonumber(extra))
             if not n then return false,USE end
@@ -42,6 +48,7 @@ function Commands.new(o)
             return true,text
         end
         if sub=='leave' then return o.leave() end
+        if sub=='zones' then return true,o.zones() end
         if sub=='spot' then
             local m=o.me()
             if not m then return false,'EVE is not read yet: try again in a moment' end

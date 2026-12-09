@@ -18,11 +18,13 @@ local c=Commands.new({
     keys=function() return {{kind='pay',key='raid4@'..os.date('%Y-%m-%d',T)..'#'..T,amount=20,state='done'}} end,
     go=function(tier) f.goes[#f.goes+1]=tier; return true,'warping' end,
     leave=function() f.leaves=f.leaves+1; return true,'left' end,
+    try=function(b,t) f.tries=(f.tries or 0)+1; return true,'try '..b..' '..tostring(t) end,
+    zones=function() return 'zone W3 WasteLandA max 2 kills 0: no spot yet' end,
     me=function() return f.me end,
     unix=function() return T+65 end,
     spots={{tier=1,world='WasteLandA'},{tier=2,world='WasteLandA'},{tier=4,world='WasteLandB'}},
 })
-local USE='Use: sbo raid [status|list|go <tier>|leave|spot]'
+local USE='Use: sbo raid [status|list|go <tier>|leave|spot|zones|try <boss> <tier>|try off]'
 local LIST='tier 1 Made-up one WasteLandA: arena\ntier 2 Made-up two WasteLandA: locked\n'
     ..'tier 4 Made-up four WasteLandB: back in 58:55'
 
@@ -44,5 +46,10 @@ ok,m=c.raid('leave'); assert(ok and m=='left' and f.leaves==1)
 ok,m=c.raid('spot'); assert(ok and m=='raid spot: /game/wastelanda at=1234 -51 7',m)
 f.me=nil
 ok,m=c.raid('spot'); assert(not ok and m=='EVE is not read yet: try again in a moment',m)
+-- zones: the zones' status
+ok,m=c.raid('zones'); assert(ok and m=='zone W3 WasteLandA max 2 kills 0: no spot yet',m)
+ok,m=c.raid('try','mann','6'); assert(ok and m=='try mann 6' and f.tries==1,m)
+ok,m=c.raid('try'); assert(not ok and m==USE)
+ok,m=c.raid('zones','x'); assert(not ok and m==USE,m)
 
 print('raids_commands_test ok')
