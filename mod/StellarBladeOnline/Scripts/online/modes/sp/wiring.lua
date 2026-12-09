@@ -101,6 +101,7 @@ run=require('online.modes.sp.run.run').new({
     end,
     me=require('core.where').me,
     economy=economy,
+    tell=M.tell, -- The tiers a won run opened when no win screen showed.
     log=log,
     clock=os.clock,
 })
@@ -157,6 +158,7 @@ local menu=require('online.modes.sp.ui.menu').new({
     list=economy.list,
     state=run.state,
     confirm=run.confirm, -- The win screen's confirm: the way back after a won run.
+    shown=run.shown, -- The win screen came on screen: the way back adds no notice of the opened tiers.
     run=function(...) return M.run(...) end,
     legacy=function() return legacy and legacy.env end,
     world=function() return M.hud_shown==true end,

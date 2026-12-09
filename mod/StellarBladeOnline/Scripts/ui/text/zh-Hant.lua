@@ -541,7 +541,9 @@ return {
         refused_photo='拍照模式下無法開啟Survival Protocol選單。',refused_cutscene='過場動畫期間無法開啟Survival Protocol選單。',
         refused_busy='其他畫面佔用輸入時無法開啟Survival Protocol選單。',
         won_title='協議完成',won_raid='已擊敗突襲首領',won_waves='存活波次',won_seeds='獲得的Beta Seeds',
-        won_back='返回Stellar Blade Online',won_go='返回',won_new='商店新品：%s',won_timer='%d秒後返回Stellar Blade Online'},
+        won_back='返回Stellar Blade Online',won_go='返回',won_new='商店新品：%s',
+        won_open='新開放',won_opened='Survival Protocol：層級%s已開放。',
+        won_timer='%d秒後返回Stellar Blade Online'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
     sp={notice={open='SP 主機 · 可加入 (%d/%d)'},start={pair_only='Survival Protocol 目前僅支援 2 名玩家'}},
     splegacy={tag='EVE  //  戰鬥模擬  //  %s',beta='%s  //  測試版',subtitle='20波。   一條命。   毫不留情。',audio='音訊',saved='自動儲存',
