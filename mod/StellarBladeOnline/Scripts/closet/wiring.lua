@@ -388,6 +388,7 @@ local buttons=Buttons.new({log=log,master=menu_up,
 local function sb_list() return menu_up().WB_Equip_Set.WB_Equip_Inven end
 local RegionList=require('closet.equip.region_list')
 local region_list=RegionList.new({log=log,master=menu_up,icon=icons.row,
+    typing=function() return M.closet_equip~=nil and M.closet_equip.typing~=nil and M.closet_equip.typing() end,
     placeholder=icons.placeholder,room=room,
     -- A page names its subcategory too (RegionList.title).
     title=function(id,sub) return RegionList.title(words(),id,sub) end,
