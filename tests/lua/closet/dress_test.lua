@@ -1354,6 +1354,19 @@ local tests = {
         eq(body.SkeletalMesh.path, OWN, 'her own look back') eq(#w.eve.comps, 1) eq(w.file, nil)
         ok(next(body.hidden) == nil)
     end,
+    -- Selftest of 8 Dec 2026: SB's BS_99 is the Tachy suit's mesh; worn by the closet it is no pause.
+    the_tachy_suit_worn_as_a_suit_is_no_pause = function()
+        local w = world()
+        local Fits = require('closet.fits')
+        Fits.PACKS['SB.BS_99'] = {Slot = 'FullOutfit', Mesh = TACHY, Origin = 'original', Materials = {}, Alias = 'BS_99'}
+        local done, why = w.d.wear({{fit = 'SB.BS_99'}})
+        Fits.PACKS['SB.BS_99'] = nil
+        assert(done, why)
+        second(w) second(w) second(w)
+        eq(w.eve.Mesh.SkeletalMesh.path, TACHY)
+        ok(not logged(w, 'mix paused'), 'no pause')
+        ok(w.d.parts() ~= nil, 'its parts read')
+    end,
     tachy_pauses_then_the_mix_comes_back = function()
         local w = world()
         assert(w.d.wear({{fit = 'AiK_CH27_14595', slots = {'Chest'}}, {fit = 'AiK_CH46_xSH_14462',
