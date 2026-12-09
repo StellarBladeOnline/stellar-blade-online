@@ -1449,7 +1449,11 @@ function Dress.new(o)
                 -- at the body's wear at +3.9 s, then left out of the file): before the stock's read a head piece
                 -- still loading is kept in the file too, and the look is worn again each second until it is in.
                 local installed=gone or self.installed(c.fit)
-                local loading=not gone and head and early and not bare and not installed
+                -- Game check of 8 Dec 2026 (98f9dc3c2: the kept stock read, so no longer early at a first world): a
+                -- hair not in after its async wait (Dress.LATE) was left out as not installed. One in Dress.LATE is
+                -- still loading at any time.
+                local loading=not gone and head and not bare and not installed
+                    and (early or fit.Mesh~=nil and late[fit.Mesh]==true)
                 soon,heads_wait=soon or waits or loading,heads_wait or loading
                 missing=missing or gone and not waits
                 if gone or head and (bare or not installed) then

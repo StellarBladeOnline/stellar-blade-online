@@ -2681,6 +2681,31 @@ local tests = {
             w.Dress.RETRY = retry
         end)
     end,
+    -- Game check of 8 Dec 2026 (the stock kept in closet-stock.txt: read at the title): a hair not in after its async
+    -- wait at a first world was left out as not installed. With the stock read, one in Dress.LATE still loads.
+    a_head_piece_still_loading_with_the_stock_read_is_worn_once_in = function()
+        with_head(function(w, h, d)
+            assert(d.wear({{fit = 'p.suit'}, {fit = 'h.hair'}}))
+            local line = w.file
+            local hair = w.assets[HAIR]
+            w.assets[HAIR] = nil
+            w.Dress.late(HAIR, 1)
+            local retry = w.Dress.RETRY
+            w.Dress.RETRY = 0
+            local h2 = fake_head()
+            local d2 = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
+                clock = function() return w.now end, head = h2,
+                packs = function() return true end}) -- The stock read (kept from the last launch).
+            w.eve.Mesh:SetSkeletalMesh(w.assets[OWN_MESH] or w.eve.Mesh.SkeletalMesh)
+            d2.tick()
+            ok(logged(w, 'restore: h.hair is not in yet, kept in the file'), table.concat(w.log, '\n'))
+            eq(w.file, line, 'the file keeps the hair')
+            w.assets[HAIR] = hair
+            for _ = 1, 6 do w.now = w.now + 1 d2.tick() end
+            same(h2.worn[#h2.worn], {{fit = 'h.hair', slot = 'Hair'}}, 'the hair worn')
+            w.Dress.RETRY = retry
+        end)
+    end,
     -- Review: a look whose every piece still loads (or waits for the stock) is tried again each second before the
     -- stock's read, not given up with nothing worn.
     a_look_of_pieces_still_loading_is_tried_until_they_are_in = function()
