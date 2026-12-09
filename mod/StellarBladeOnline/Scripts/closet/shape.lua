@@ -56,6 +56,16 @@ Shape.USE='Use: sbo closet shape <morph> <0-100> | sbo closet shape off'
 -- A value in steps of STEP from 0 to 100.
 local function clamp(v) return math.max(0,math.min(100,math.floor(v/Shape.STEP+0.5)*Shape.STEP)) end
 
+-- Whether a morph name is a face-animation curve (in game 8 Dec 2026: jaw_open on SB's suit bodies, the only Body row
+-- on every stock suit, moved nothing visible). shortcut: a name list; read EVE's Mesh_Face morph names instead if a
+-- body morph of a pack is ever hidden by it.
+Shape.FACE={'jaw','mouth','eye','brow','nose','tongue','lip'}
+function Shape.face(name)
+    local n=tostring(name):lower()
+    for _,w in ipairs(Shape.FACE) do if n:sub(1,#w)==w then return true end end
+    return false
+end
+
 function Shape.new(o)
     local dress,options,log=o.dress,o.options,o.log or function() end
     local store=o.store or {save=function() end,load=function() end,clear=function() end}
@@ -153,7 +163,7 @@ function Shape.new(o)
             has[i]={}
             local counts=not (role and i>1 and of_family(part))
             for _,name in ipairs(part.head and {} or morphs(part)) do -- A head piece (hair) has no body shape.
-                if not has[i][name] and not owned[name] then
+                if not has[i][name] and not owned[name] and not Shape.face(name) then
                     has[i][name]=true
                     if not count[name] then order[#order+1]=name end
                     count[name]=(count[name] or 0)+(counts and 1 or 0)
