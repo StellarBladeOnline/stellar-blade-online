@@ -1145,6 +1145,7 @@ class Bake:
         records it in the manifest. val: per covered texel at the unit's size, or (full) the whole image at its own size.
         pins: (UVs, targets, space) of the ring vertices, pinned last (pin())."""
         info = s.pak.texinfo(src) if src else None; size = info['size'][0] if info else o['SZ']; SZ = o['SZ']
+        if size < 1024: size = min(1024, SZ)   # the EVE MI reads a small global texture there (T_Black_Linear): the design's 1024
         if full: img = val
         else:
             img = np.zeros((SZ, SZ, val.shape[1]), np.float32); cov = np.zeros((SZ, SZ), bool); img[o['ty'], o['tx']] = val; cov[o['ty'], o['tx']] = True
