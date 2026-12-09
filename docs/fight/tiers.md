@@ -56,7 +56,9 @@ A tier enemy gets its tier's raise on top of [enemy scaling](scaling.md)'s playe
 
 The HP and attack come from SP's world lines (`online/modes/sp/legacy/spmenu.lua` writes them in `sbo-catalogue.txt`).
 SP's boss lines go on by the same steps: +25 % HP and +10 % attack a tier, so boss tier 6 is +150 % HP and +60 %
-attack. A boss's MaxHP raise stays off until game test 6.
+attack on paper. The HP of the boss lines is not used yet. A boss's MaxHP raise stays off until game test 6 (G3)
+shows that SB's boss triggers set at a percent of HP still fire on a raised MaxHP. Until then a boss gets its line's
+attack raise only: boss tiers 4 to 6 are +40/50/60 % attack with no HP raise.
 
 Every roll is drawn from the seed Lua sends (`tiers seed <n>`), the spawn row id and the spawn index only. Nothing a
 game counts by itself goes in. Solo the seed comes from the native part's run (the time the game started), so the
@@ -131,6 +133,6 @@ the host's line in a Coop session and a guest's game running it, the kill intake
 `paint_test` (the colour per tier, 4 paints a pass, held, off, the 8 s restore, the slot-0 repaint, a mesh made
 again), `commands_test`, `ui/page_test`, `wiring_test` and `off_test`. `tests/native/fight/tiers/tiers_test.cpp`
 checks the native rules: the 25 % roll and the six tiers' odds, the same tier on every game for one seed whatever
-each game rolled before, a new seed, the staged group, a missing tier line, a boss's HP and attack raise, the raise
-that multiplies with the player count, the 50 m kill while the pair is linked and none solo.
+each game rolled before, a new seed, the staged group, a missing tier line, a boss's attack raise with its MaxHP raise
+off, the raise that multiplies with the player count, the 50 m kill while the pair is linked and none solo.
 `tests/native/fight/tiers/beat_test.cpp` checks the job's arm, its beat, the stale and doubled runs and its latch.
