@@ -11,8 +11,11 @@ local U=require('core.unreal')
 local Search={}
 -- s after the last change before the list filters again (a refill rebuilds the closet's whole list).
 Search.WAIT=0.25
--- Its place in the pause menu's root canvas (1920 x 1080 units): above SB's list, under its tabs.
-Search.AT={x=96,y=150,w=640,h=60}
+-- Its place in the pause menu's root canvas, over SB's list header ('Nano Suit', its sort label). Game check of
+-- 4f1c45b15 (2912 x 1638 screen): the root's units draw at 0.75 px each, so x 96 y 150 sat over the tabs.
+Search.AT={x=475,y=388,w=780,h=78}
+-- s between focus checks while it types: the Custom list's refill (region_list fill) takes the keyboard focus.
+Search.REFOCUS=0.1
 local VISIBLE,COLLAPSED=0,1 -- ESlateVisibility
 
 function Search.new(o)
@@ -24,6 +27,7 @@ function Search.new(o)
     local query='' -- The filter the list shows.
     local seen,changed_at='',nil -- The box's text at the last read and when it changed.
     local said={}
+    local focus_at=0 -- The next focus check.
     local function say(k,line) if not said[k] then said[k]=true; log(line) end end
     local function alive() return box~=nil and U.valid(box)~=nil end
     local function build(m)
@@ -34,10 +38,15 @@ function Search.new(o)
         local root=assert(U.valid(tree.RootWidget),'its WidgetTree has no root widget')
         local w=assert(U.valid(StaticConstructObject(U.find('/Script/UMG.EditableTextBox'),tree)),'no text box made')
         pcall(function() w.ClearKeyboardFocusOnCommit=false; w.RevertTextOnEscape=false end)
-        pcall(function()
+        pcall(function() -- White on dark glass, as the kit's chat box; refused: Slate's own box.
             local style=U.value_of(w.WidgetStyle)
-            local font=U.value_of(style.Font)
-            font.Size=30
+            U.value_of(style.Font).Size=34
+            for k,c in pairs({BackgroundColor={R=0.02,G=0.03,B=0.05,A=0.85},ForegroundColor={R=1,G=1,B=1,A=1}}) do
+                local slate=U.value_of(style[k])
+                slate.ColorUseRule=0
+                local v=U.value_of(slate.SpecifiedColor)
+                v.R,v.G,v.B,v.A=c.R,c.G,c.B,c.A
+            end
         end)
         pcall(function() w:SetHintText(FText(o.hint and o.hint() or 'Search')) end)
         local slot=assert(U.valid(root:AddChildToCanvas(w)),'the root canvas took no text box')
@@ -62,13 +71,19 @@ function Search.new(o)
             box:SetKeyboardFocus()
         end)
         if not ok then say('open','equip: search box not opened: '..tostring(why)); return false end
-        typing,seen,changed_at=true,query,nil
+        typing,seen,changed_at,focus_at=true,query,nil,0
         return true
     end
     function self.focus() if typing and alive() then pcall(function() box:SetKeyboardFocus() end) end end
     -- Each tick while the list shows: the query once its text settled Search.WAIT s after a change, else nil.
     function self.tick(now)
         if not typing or not alive() then return nil end
+        -- Game check of 4f1c45b15: the letters typed right after '/' went nowhere, the Custom list's fill took the
+        -- focus after the box's open. While it types the box takes it back.
+        if now>=focus_at then
+            focus_at=now+Search.REFOCUS
+            pcall(function() if not box:HasKeyboardFocus() then box:SetKeyboardFocus() end end)
+        end
         local t=text()
         if t~=seen then seen,changed_at=t,now end
         if changed_at and now-changed_at>=Search.WAIT then
