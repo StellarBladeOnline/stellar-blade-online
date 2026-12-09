@@ -27,7 +27,7 @@ std::atomic<uint32_t> tiers_eve{0};                                 // Our EVE's
 // Lua's lines, under tiers_m: the worker's copy, numbered so the job takes each change once.
 struct TiersWant {
   uint32_t seq = 0;
-  fight::tiers::Group group; // the last group `tiers on` handed over: its seed, near and lines
+  fight::tiers::Group group; // the last group `tiers on` handed over: its seed, nearby and lines
   uint8_t force = 0;
   bool forced = false;
 };
@@ -197,7 +197,7 @@ __declspec(noinline) void tiers_simulate_body(fight::Job &job) {
       tiers_seq = tiers_want.seq;
       tiers_core.reset_lines();
       tiers_core.seed(tiers_want.group.seed);
-      tiers_core.near(tiers_want.group.near);
+      tiers_core.nearby(tiers_want.group.nearby);
       for (int n = 1; n <= 2 * fight::tiers::kTiers; ++n)
         if (tiers_want.group.lines[size_t(n - 1)].set)
           tiers_core.set(n, tiers_want.group.lines[size_t(n - 1)]);
