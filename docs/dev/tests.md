@@ -342,8 +342,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   generation builds a new ghost;
 - `core/link_test` also covers the status's `uidev=`, `me=`, `world=` and `story=` lines and the `owner=`, `room=`
   and `hall=` fields of a match lobby's `link=` line, each read as nil without it (`me=` also when the name is empty)
-  and never from a player's name; the `shared_world`, `shared_story`, `daynight`, `pause_tab` and `hide_popups`
-  settings (the `sky=` line kept out of the `link:` lines); `bike` and `bike_key` (an older
+  and never from a player's name; the `shared_world`, `shared_story`, `daynight`, `pause_tab`, `hide_popups` and `no_pause`
+  settings (and the pose line's `nopause_held=` for `menu_held()`) (the `sky=` line kept out of the `link:` lines); `bike` and `bike_key` (an older
   file whose keys hold F3 gets no bike key); `bike_pose` (`rig` by default and in a new file after `bike=on`, `hold`
   taken in any case with no note, another word refused with its note and `rig` kept); `gun_mode` and `gun_key` (F4 by
   default, G refused, an older file whose keys hold F4 gets no gun key, a clash both ways) with gun mode's test lines,
@@ -1260,7 +1260,7 @@ and `tools/install.py` names its program after that path (`tests/native/game/cod
   bytes; `fly` and `slowmo` on or off; `anim play` with its id, path and `once`, `loop` or `ride`, and `anim stop`;
   `bike load <clip>`, `bike free`, `bike gate on` and `bike gate off`, a mesh, a package path or a mod's clip refused;
   `shortcut list` and `shortcut load <map> <1-4>`; `hud hide on` and `hud hide off`; `pausetab on` and `pausetab off`;
-  `popups on` and `popups off`; `closet on` and `closet off`; `loading lift`; `sky off`, `sky hold`, `sky cycle <hz> <H>` and `sky hour <minute> <hz>
+  `popups on` and `popups off`; `nopause on` and `nopause off`; `closet on` and `closet off`; `loading lift`; `sky off`, `sky hold`, `sky cycle <hz> <H>` and `sky hour <minute> <hz>
   <H>` with their ranges; `world` and `scenes` with `on`, `off` or `status`; `nightshop`, `roxanne`, `lily`, `guardtext`
   and the 8 `signal` words, in `story/quests/own.h`'s order; the `sbo` requests (`on`, `arm`, `enter`, `warp`, `abort`,
   `leave`, `seq`) and their refusals, the score request, the mode request (`mode <word> <text>`), `fishbook <ask>` (1

@@ -46,6 +46,8 @@ if M.link then
         M.guarded('weather',M.weather.slow,M.off)
         M.guarded('pause tab',M.pause_tab.slow) -- Asks pausetab on or off; nothing after sbo off.
         if not M.off then M.guarded('popups',switch_pass,'hide_popups','popups') end -- Asks popups on or off.
+        -- Asks nopause on or off: SB's own pauses in a Coop session. After sbo off the native part restores them.
+        if not M.off then M.guarded('nopause',switch_pass,'no_pause','nopause') end
         -- Asks closet off, once a load: a tap of D-pad Left opens nothing in the world (SB binds CrossKey_Left to it).
         -- The pad opens the chat with LB + D-pad Left (main/input.lua) or the function wheel's Chat.
         if not M.off then M.guarded('menu tap',switch_pass,'closet','closet',false) end
@@ -209,7 +211,7 @@ if M.link then
             M.guarded('lobby',M.hud_pass) -- After lobby_pass and ui_reset above: the screens as this pass left them.
             M.peaked('booth','booth',M.booth.tick,os.clock(),
                 shown and M.kit.ready() and not M.kit.off() and not M.kit.paused()
-                and not M.menu.is_open() and require('core.where').me() or nil)
+                and not M.kit.menu_held() and not M.menu.is_open() and require('core.where').me() or nil)
             M.guarded('chat',M.box.slow,M.chat_clock)
             M.guarded('join',M.code_box.slow,shown)
             M.guarded('join',M.approval.slow,shown) -- After the chat's: it waits while the box is open.
