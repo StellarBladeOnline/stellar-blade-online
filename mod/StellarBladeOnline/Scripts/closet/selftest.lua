@@ -147,10 +147,14 @@ function Selftest.new(o)
             local bad,n=0,0
             local function walk(a,p)
                 if not (a and p and p.c and a.show) then return end
+                -- Selftest of 8 Dec 2026: a pack's own Lua mod (YurikoXXTBNun) hides the skin slots under its
+                -- garments each tick, the slots its sidecar lists in Hide. Such a slot hidden on a whole wear passes.
+                local covered={}
+                for _,h in ipairs(a.whole and a.whole.Hide or {}) do covered[h]=true end
                 for i=0,Tints.slot_count(p.c)-1 do
                     n=n+1
                     local shown=p.c:IsMaterialSectionShown(i,0)==true
-                    if shown~=(a.show[i]==true) then bad=bad+1 end
+                    if shown~=(a.show[i]==true) and not (covered[i] and not shown) then bad=bad+1 end
                 end
             end
             walk(plan.body,parts[1])
