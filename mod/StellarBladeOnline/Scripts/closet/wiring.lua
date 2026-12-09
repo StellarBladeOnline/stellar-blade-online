@@ -997,7 +997,7 @@ M.closet.stop=function()
 end
 return require('closet.commands').new({dress=M.closet,fits=require('closet.fits'),probe=probe,thumbs=thumbs,
     colour=colour,shape=shape,packs=M.closet_packs,options=options,
-    presets=M.closet_presets,closet_open=M.closet_open})
+    presets=M.closet_presets,closet_open=M.closet_open,log=log})
 end,
 build={
 -- The Equipment page's controller (closet/equip/page.lua) over the parts new made: hover, select, wear and favourite
