@@ -1,0 +1,103 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- world/raids/zones/flow.lua: approach, spawn ask, leash, kill, pay and rest of an open-world raid zone.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
+local F=require('world.raids.zones.flow')
+local Bodies=require('world.raids.zones.bodies')
+local MAP='/game/art/bg/worldmap/e05_greatdesert_p/e05_greatdesert_p'
+
+local function world()
+    local w={clock=0,unix=1765300000,status='raid=idle why=none tier=0',asks={},told={},ledger={},logs={},
+        me={map=MAP,at={X=0,Y=0,Z=0}},mode='none',photo=nil,busy=false,titles={}}
+    w.o={
+        sp={keys=function(prefix)
+                local out={}
+                for _,e in ipairs(w.ledger) do if e.key:sub(1,#prefix)==prefix then out[#out+1]=e end end
+                return out
+            end,
+            pay=function(key,amount)
+                for _,e in ipairs(w.ledger) do if e.key==key then return 500,'already paid' end end
+                w.ledger[#w.ledger+1]={kind='pay',key=key,amount=amount,state='done'}
+                return 500+amount
+            end},
+        me=function() return w.me end,status=function() return w.status end,
+        ask=function(line) w.asks[#w.asks+1]=line; return true end,
+        off=function() return false end,slot=function() return true end,mode=function() return w.mode end,
+        blocked=function() return w.photo end,busy=function() return w.busy end,seed=function() return 42 end,
+        title=function(n) w.titles[#w.titles+1]=n end,
+        tell=function(id,...) w.told[#w.told+1]={id,...} end,log=function(m) w.logs[#w.logs+1]=m end,
+        clock=function() return w.clock end,unix=function() return w.unix end,
+        zones={{id='G6',world='WasteLandB',max=6,at={0,0,0},yaw=90},{id='G3',world='WasteLandB',max=6,at={100000,0,0}}},
+    }
+    w.f=F.new(w.o)
+    return w
+end
+local function walk(w,x) w.me.at.X=x end
+
+-- keys
+assert(F.key('G6',3,1765300000):match('^raidzG6t3@%d+%-%d+%-%d+#1765300000$'))
+local id,tier,_,u=F.parts(F.key('W1',5,1765300000))
+assert(id=='W1' and tier==5 and u==1765300000 and F.parts('raid3@2026-12-09#1')==nil)
+
+-- far from every zone: nothing asked
+local w=world()
+walk(w,10000) -- 100 m
+w.f.tick(); assert(#w.asks==0)
+-- in Coop, in photo mode or during a raid of raid.lua: nothing asked
+walk(w,1000)
+w.mode='host'; w.f.tick(); w.mode='none'
+w.photo='photo mode is on'; w.f.tick(); w.photo=nil
+w.busy=true; w.f.tick(); w.busy=false
+assert(#w.asks==0)
+-- within 40 m: raid spawn with the drawn body's first row, the spot, the yaw and the tier's rates
+w.f.tick()
+assert(#w.asks==1,#w.asks)
+local tier_s,char=w.asks[1]:match('^raid spawn (%d) (%d+) 0 0 0 0 0 90 ')
+assert(tier_s and char,w.asks[1])
+local st=w.f.state()
+assert(st.phase=='spawn' and st.zone=='G6' and Bodies.of(st.key).rows[1][2]==math.tointeger(tonumber(char)))
+assert(w.asks[1]:match(' '..F.HP[st.tier]..' '..F.ATK[st.tier]..'$'))
+-- the same save draws the same boss again (same seed, no kill yet)
+local w2=world(); walk(w2,1000); w2.f.tick(); assert(w2.asks[1]==w.asks[1])
+-- the native part answers up: near notice, the boss bar's name once a second
+w.status='raid=up why=none tier='..st.tier..' guid=7'
+w.f.tick(); assert(w.f.state().phase=='up' and w.told[1][1]=='near')
+w.f.tick(); assert(w.titles[1]==Bodies.name(st.key,st.tier))
+-- EVE past 80 m: raid drop, back to idle; the boss comes back at the next visit
+walk(w,8100); w.f.tick()
+assert(w.asks[#w.asks]=='raid drop' and w.f.state().phase=='idle')
+walk(w,0); w.status='raid=gone why=drop tier=1'; w.f.tick()
+assert(w.asks[#w.asks]==w.asks[1])
+-- a kill by EVE pays 40 x tier, the first of that zone today
+w.status='raid=up why=none tier=1 guid=8'; w.f.tick()
+w.status='raid=killed why=none tier=1 guid=8 hp=0 killer=1'; w.f.tick()
+assert(#w.ledger==1 and w.ledger[1].amount==40*st.tier and w.told[#w.told][1]=='paid')
+assert(w.f.state().phase=='idle')
+-- the zone rests 900 s: nothing asked, then a new draw (the kill count moved the seed)
+local n=#w.asks
+w.clock=w.clock+100; w.unix=w.unix+899; w.f.tick(); assert(#w.asks==n)
+w.unix=w.unix+1; w.f.tick(); assert(#w.asks==n+1)
+-- a second kill that day pays 10 x tier
+local t2=w.f.state().tier
+w.status='raid=up why=none tier=1 guid=9'; w.f.tick()
+w.status='raid=killed why=none tier=1 guid=9 hp=0 killer=1'; w.f.tick()
+assert(w.ledger[2].amount==10*t2)
+-- a kill not by EVE pays nothing
+w.unix=w.unix+1000; w.f.tick()
+w.status='raid=up why=none tier=1 guid=10'; w.f.tick()
+w.status='raid=killed why=none tier=1 guid=10 hp=0 killer=0'; w.f.tick()
+assert(#w.ledger==2 and w.f.state().phase=='idle')
+-- a refused spawn is not asked again for 30 s
+local w3=world(); walk(w3,0); w3.f.tick()
+w3.status='raid=refused why=nospot tier=1'; w3.f.tick()
+assert(w3.f.state().phase=='idle')
+w3.clock=10; w3.f.tick(); assert(#w3.asks==1)
+w3.clock=31; w3.f.tick(); assert(#w3.asks==2)
+-- no answer in 10 s: raid drop
+local w4=world(); walk(w4,0); w4.f.tick(); w4.clock=11; w4.f.tick()
+assert(w4.asks[2]=='raid drop' and w4.f.state().phase=='idle')
+-- status lists every zone
+assert(select(2,w.f.status():gsub('\n',''))==1)
+
+print('flow_test ok')
