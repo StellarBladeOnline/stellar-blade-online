@@ -62,6 +62,10 @@ Stellar Blade Online has two parts, both in the mod folder `Mods/StellarBladeOnl
     open menu's tab: Lua passes 13 arguments and gets back the tab 1 to 10, 11 (another number), 12 (no pause menu
     open) or 13 (off). Off means another build, `sbo off` or the tab's fault. While tab 9 or 10 shows, the input hook
     keeps the game's Back from the pause menu, so Lua handles Back on its page.
+  - `sbo_sp_show`, an exported function that Survival Protocol's host (`online/modes/sp/legacy/host.lua`) calls each
+    frame on the game thread for SP's show events, which the native part queues from SB's senders of
+    `NotifyShowEvent` (see [Survival Protocol](../online/modes/sp.md)). Lua passes 127 arguments and gets back the
+    next byte of the waiting events' lines (ASCII, each line ends with byte 10), or 0 once none waits.
 
 ```
    your game                                                      friend's game

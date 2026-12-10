@@ -127,8 +127,13 @@ assert(reseeded==0,'SP reseeded SBO\'s random numbers')
 assert(#raw==0,'SP handed '..#raw..' callbacks to UE4SS\'s own timers')
 assert(#news==0,'SP handed '..#news..' new-object callbacks to UE4SS')
 assert(#binds==0,'SP handed '..#binds..' key binds to UE4SS')
--- Two lines: coopmenu.lua's key binds refused (g2), then the load.
-assert(#logs==2 and logs[1]:find('coopmenu',1,true) and logs[2]:find('loaded',1,true),table.concat(logs,' | '))
+-- Three lines: coopmenu.lua's key binds refused (g2), SP's NotifyShowEvent hooks kept from UE4SS (k7), then the load.
+assert(#logs==3 and logs[1]:find('coopmenu',1,true) and logs[2]:find('NotifyShowEvent hooks are not handed',1,true)
+    and logs[3]:find('loaded',1,true),table.concat(logs,' | '))
+-- SB sends NotifyShowEvent off the game thread: none of SP's hooks on it reaches UE4SS (k7).
+for _,h in ipairs(hooks) do
+    assert(not tostring(h[1]):find(':NotifyShowEvent',1,true),'SP hooked '..tostring(h[1])..' through UE4SS')
+end
 
 -- c. A timer SP queues runs at the next frame(), not while off.
 local ran=0
@@ -1177,17 +1182,71 @@ os.execute((SEP=='\\' and 'rmdir /s /q "%s"' or "rm -rf '%s'"):format(lone_old))
 mkdir(lone_sp)
 n_copied,n_failed=Host.carry(lone_old,lone_sp,SEP)
 assert(n_copied==0 and n_failed==0 and bytes(lone_sp..SEP..Host.CARRIED)==nil,'a carry without the old folder')
--- Host.start carries before SP's scripts load and logs it once.
+-- Host.start carries before SP's scripts load and logs it once (its other lines: coopmenu's keys, the show hooks).
 local start_folder,start_sp,start_old=mods('RoguelikeMode : 0',false)
 write(start_old..SEP..'tachy.txt','1\n')
 local carried,carry_logs=start(start_folder)
 assert(carried.loaded==true,tostring(carried.why))
-assert(#carry_logs==3 and carry_logs[1]==('legacy: 1 of the player\'s files carried from '..start_old..' to '..start_sp)
-    and carry_logs[3]:find('loaded',1,true),
+assert(#carry_logs==4 and carry_logs[1]==('legacy: 1 of the player\'s files carried from '..start_old..' to '..start_sp)
+    and carry_logs[4]:find('loaded',1,true),
     'the carry is not logged once before the load: '..table.concat(carry_logs,' | '))
 assert(bytes(start_sp..SEP..'tachy.txt')=='1\n','tachy.txt not carried at the start')
 local again,again_logs=start(start_folder)
-assert(again.loaded==true and #again_logs==2,'carried at the second start: '..table.concat(again_logs,' | '))
+assert(again.loaded==true and #again_logs==3,'carried at the second start: '..table.concat(again_logs,' | '))
+
+-- k7. SP's NotifyShowEvent hooks (Host.SHOW_PATH): none reaches UE4SS (SB sends the event off the game thread). The
+-- native queue's lines (o.show, a byte each call, 0 once none waits) reach SP's first show callback in frame(), as
+-- UE4SS handed it the context, tag and custom name; at most Host.SHOW_LINES a frame; none while off; a bad line is
+-- logged and dropped. A function of its own: the main chunk is at Lua's 200 locals.
+;(function()
+    local pending={}
+    local function queue(...) for _,l in ipairs({...}) do for i=1,#l do pending[#pending+1]=l:byte(i) end end end
+    local function show() return table.remove(pending,1) or 0 end
+    local show_folder=mods('RoguelikeMode : 0')
+    local hooked=#hooks
+    local s,s_logs=start(show_folder,{show=show})
+    assert(s.loaded==true,tostring(s.why))
+    for i=hooked+1,#hooks do
+        assert(not tostring(hooks[i][1]):find(':NotifyShowEvent',1,true),'k7: '..tostring(hooks[i][1])..' reached UE4SS')
+    end
+    local said=false
+    for _,l in ipairs(s_logs) do said=said or l:find('the native part queues SP\'s show events',1,true)~=nil end
+    assert(said,'k7: no line for the show hooks: '..table.concat(s_logs,' | '))
+    -- SP's later class hooks (rlMobHook, rlNativeBindPawn) stay out of UE4SS too.
+    s.env.RegisterHook('/Game/Monster/CH_M_NA_03_Var01.CH_M_NA_03_Var01_C:NotifyShowEvent',function() end)
+    assert(#hooks==hooked or not tostring(hooks[#hooks][1]):find(':NotifyShowEvent',1,true),'k7: a class hook reached UE4SS')
+    local got={}
+    s.env.RL_TACHY.recoveryCallback=function(context,tag,custom)
+        got[#got+1]={context:get():GetAddress(),tag:get():ToString(),custom:get():ToString()}
+    end
+    off=true
+    queue('SP_MobAlive 1234567890123 None\n')
+    s.frame()
+    assert(#got==0 and #pending>0,'k7: read while off')
+    off=false
+    queue('SP_WavePhase 77 c05\n','junk line\n','SP_TachyDown 88 None\n')
+    s.frame()
+    assert(#got==3 and #pending==0,'k7: '..#got..' events, '..#pending..' bytes left')
+    assert(got[1][1]==1234567890123 and got[1][2]=='SP_MobAlive' and got[1][3]=='None','k7: first event')
+    assert(got[2][1]==77 and got[2][2]=='SP_WavePhase' and got[2][3]=='c05','k7: wave phase event')
+    assert(got[3][1]==88 and got[3][2]=='SP_TachyDown','k7: event after the bad line')
+    local dropped=false
+    for _,l in ipairs(s_logs) do dropped=dropped or l:find('show event line dropped: "junk line"',1,true)~=nil end
+    assert(dropped,'k7: the bad line is not logged')
+    got={}
+    for i=1,Host.SHOW_LINES+6 do queue('SP_MobDead '..i..' None\n') end
+    s.frame()
+    assert(#got==Host.SHOW_LINES and got[Host.SHOW_LINES][1]==Host.SHOW_LINES,'k7: '..#got..' events in one frame')
+    s.frame()
+    assert(#got==Host.SHOW_LINES+6 and got[#got][1]==Host.SHOW_LINES+6 and #pending==0,'k7: the rest at the next frame')
+    -- Without sbo_sp_show (an older DLL): said once, frame() runs.
+    local none_folder=mods('RoguelikeMode : 0')
+    local none,none_logs=start(none_folder)
+    local told=false
+    for _,l in ipairs(none_logs) do told=told or l:find('no sbo_sp_show',1,true)~=nil end
+    assert(none.loaded==true and told,'k7: no line without sbo_sp_show: '..table.concat(none_logs,' | '))
+    none.frame()
+end)()
 
 io.open,loadfile,math.randomseed=io_open,lua_loadfile,randomseed
 say('online.modes.sp.legacy.host_test ok')
