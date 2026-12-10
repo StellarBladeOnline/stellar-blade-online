@@ -1085,7 +1085,8 @@ w.cb(s) -- The equip: nothing new on MeshBody.
 assert(path(c)==NEW_BODY and c.OverrideMaterials[1]==SUIT_MID and c.bHiddenInGame==false,'The equipped suit stays')
 assert(path(s.MeshBody)==Roster.get('lily').body and s.MeshBody.bHiddenInGame==true)
 assert(logged(w,'stage: fit mode on for lily, her own suit CH_P_EVE_08, in CH_P_EVE_03_Body, lit as her body:'
-    .." channels 1000 (the body's), shadow 1, custom depth 0 stencil 0, neck band SBO_Lily_Artemis_Neck"),w.log[#w.log])
+    .." channels 1000 (the body's), shadow 1, custom depth 0 stencil 0, neck band SBO_Lily_Artemis_Neck,"
+    .." her skin on 56 EVE skin materials"),w.log[#w.log]) -- Lily's rows carry characters/skins.lua.
 w.worn=nil -- The wear sets the row aside for the equipped suit.
 w.cb(s)
 assert(path(s.MeshBody)==NEW_BODY and s.MeshBody.bHiddenInGame==false,"EVE in the equipped suit: SB's record")
@@ -1317,6 +1318,9 @@ for _,l in ipairs(w.log) do assert(not l:find('not ended cleanly',1,true),l) end
 -- follower shows an SB suit, lit as the body, with no override. Her own outfit, the closet's off and fit mode's end
 -- empty it. It is written when the follower's kind changes, never at the preview of another suit.
 local LILY=Roster.get('lily')
+-- The sections below set their own skin map on her row: characters/skins.lua's map waits aside until the end.
+local LILY_SKIN=LILY.skin
+LILY.skin=nil
 w,f,s=fit_world()
 w.worn='lily'
 w.cb(s)
@@ -1657,4 +1661,5 @@ p1.frame()
 assert(#w.log==count,'Nothing after its window')
 w.Stage.PROBE=60
 Skel.BONES=bones_table
+LILY.skin=LILY_SKIN
 print('characters_stage_test ok')

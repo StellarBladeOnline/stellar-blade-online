@@ -12,7 +12,7 @@
 -- the row's neck band: the mesh characters/stage.lua shows under an EVE suit on SB's menu stage) and skin (nil, or
 -- {[<an EVE skin material>]=<the row's skin material for it>}: characters/stage.lua puts the row's material on each
 -- slot of an EVE suit on SB's menu stage whose material, or the first parent of its dynamic instance that is not
--- one, is a key). No row has skin yet: its materials are not in SBO's pak (her decision, 2026-12-09). Every
+-- one, is a key). Lily's seven rows take theirs from characters/skins.lua. Every
 -- path under /Game/Art/Character/SBO/ is in SBO's pak zSBO_Characters_P, read in its retoc listing. Every other path is
 -- a game path of build 26123051, read in its pak index (SB/Content/X is /Game/X).
 -- look is the number realm players receive for the character: 1 to 18 today, never moved or reused (EVE is 0
@@ -345,6 +345,12 @@ Roster.list={}
 for i,row in ipairs(ROWS) do
     Roster.list[i]=row.id
     BY_ID[row.id]=row
+end
+-- Lily's rows take their group's skin map from characters/skins.lua (the bake's output).
+local Skins=require('characters.skins')
+for id,group in pairs(Skins.rows) do
+    assert(BY_ID[id] and Skins.groups[group],'characters/skins.lua: row '..id..', group '..group)
+    BY_ID[id].skin=Skins.groups[group]
 end
 -- The row of id, or nil.
 function Roster.get(id) return BY_ID[id] end

@@ -90,7 +90,10 @@ The other slots keep the suit's own materials and the colour picked on the Colou
 the suit moves onto her, after a Stellar Closet row goes on and at each tick, since a colour makes new instances. It
 reads the slots only when the suit's mesh or its material overrides changed and writes only a slot that changed. Her
 own outfit, leaving the list and `sbo character off` leave none of it behind. A suit kept on her while the worn row
-changes loses the skin of the row before. No row has skin yet: Lily's materials are not in the pak.
+changes loses the skin of the row before. Lily's seven rows have skin for EVE's 56 skin materials, from
+`characters/skins.lua`: one map per group of rows whose neck bands meet a suit alike (Shower shares Rainy's, DayOff
+OffDuty's). `tools/characters/skinbake.py` bakes the maps and writes that file. Five of EVE's skin materials keep EVE's
+skin: their masters lack parameters her values use.
 
 A colour from the Colour & options page shows on the previewed suit only when that suit has as many material slots as
 the character's body. Otherwise the suit keeps the colour it had. Hazel's head is part of her body mesh, so she keeps
@@ -240,6 +243,7 @@ The pick reaches other players in two ways:
 | File | What it holds |
 | --- | --- |
 | `mod/StellarBladeOnline/Scripts/characters/roster.lua` | The 18 rows: meshes, face, hair, size, look number, Lily's group |
+| `mod/StellarBladeOnline/Scripts/characters/skins.lua` | Lily's skin maps: per group of her rows, each EVE skin material with its MIC (written by `tools/characters/skinbake.py`) |
 | `mod/StellarBladeOnline/Scripts/characters/wear.lua` | A row on EVE's own components, kept in `sbo-character.txt` |
 | `mod/StellarBladeOnline/Scripts/characters/size.lua` | The character's own size while a row with it is worn: a claim on the shared `core/skeleton_size.lua` |
 | `mod/StellarBladeOnline/Scripts/characters/front.lua` | `sbo character`'s notices, the Stellar Closet look set aside first |

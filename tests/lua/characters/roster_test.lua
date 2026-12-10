@@ -5,7 +5,7 @@
 -- code realm players receive. The numbers are frozen here: a number never moves to another row and is never reused. EVE
 -- is look 0 and has no row. Each row's height_cm is the measured one: EVE's 170 for a row shown at her size. Lily's
 -- seven rows carry of='lily', the group the creator's outfit row walks. Each of them names its neck band, no other row.
--- No row has skin yet: its materials are not in SBO's pak.
+-- Lily's seven rows carry her skin for EVE's 56 skin materials (characters/skins.lua). No other row has skin.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Roster=require('characters.roster')
 local LOOK={tachy=1,raven=2,kaya=3,scarlet=4,hazel=5,kara=6,enya=7,mothersphere=8,rael=9,roxanne=10,lily=11,
@@ -51,7 +51,10 @@ for _,id in ipairs(Roster.list) do
     else assert(row.neck==nil,id..' has a neck') end
 end
 -- A row's skin (characters/stage.lua's skin step): each key a game object path, each value an object path in SBO's
--- pak. No row has one until its materials are in the pak.
+-- pak. Lily's rows take their group's map from characters/skins.lua: 56 EVE skin materials, each with the MIC baked
+-- for that group. Shower shares Rainy's group, DayOff OffDuty's.
+local GROUP={lily='lily',lily_stargazer='lily_stargazer',lily_rainy='lily_rainy',lily_shower='lily_rainy',
+    lily_offduty='lily_offduty',lily_dayoff='lily_offduty',lily_yorha='lily_yorha'}
 local function object_path(p)
     local package,object=tostring(p):match('^(/Game/[%w_/]+)%.([%w_]+)$')
     return package and package:match('[^/]+$')==object
@@ -63,7 +66,16 @@ for _,id in ipairs(Roster.list) do
         assert(object_path(from) and not from:find('^/Game/Art/Character/SBO/'),id..' skin key '..tostring(from))
         assert(object_path(to) and to:find('^/Game/Art/Character/SBO/'),id..' skin '..tostring(to))
     end
-    assert(row.skin==nil,id..': no skin material is in the pak yet')
+    if GROUP[id] then
+        local n=0
+        for from,to in pairs(row.skin or {}) do
+            n=n+1
+            local group=to:match('/MI_SBO_(lily_stargazer)_') or to:match('/MI_SBO_(lily_rainy)_')
+                or to:match('/MI_SBO_(lily_offduty)_') or to:match('/MI_SBO_(lily_yorha)_') or to:match('/MI_SBO_(lily)_')
+            assert(group==GROUP[id],id..': '..to..' is not of group '..GROUP[id])
+        end
+        assert(n==56,id..' has skin for '..n..' EVE skin materials, not 56')
+    else assert(row.skin==nil,id..' has skin') end
 end
 assert(Roster.get('eve')==nil,'EVE has no row')
 print('characters_roster_test ok')
