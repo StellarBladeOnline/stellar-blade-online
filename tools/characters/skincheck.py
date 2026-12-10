@@ -116,6 +116,20 @@ def block_patches(cm, bl=BLOCK):
                     if on[p, q] and not seen[p, q]: seen[p, q] = True; st.append((p, q))
         out.append(tot)
     return sorted(out, reverse=True)
+def stripe_flags(st, P, F, uv, seen):
+    """Streak texels (st, a texture's mask) of a baked slot inside its own UV islands (12 texels in) on the seen
+    triangles: per triangle its streak share, the patches' areas (cm2) and the slot's raster (rows, columns)."""
+    ry, rx, rf, _ = K.raster(uv, F, st.shape[0]); cov = np.zeros(st.shape, bool); cov[ry, rx] = True
+    r = int(np.ceil(2 * STRIPE['sig'])); inner = boxcount(cov, r) == (2 * r + 1) ** 2
+    f = st[ry, rx] & inner[ry, rx] & seen[rf]; nt = np.bincount(rf, minlength=len(F))
+    A = 0.5 * np.linalg.norm(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), axis=1)
+    cm = np.zeros(st.shape, np.float32); cm[ry[f], rx[f]] = (A[rf] / nt[rf])[f]
+    share = np.bincount(rf[f], minlength=len(F)) / np.maximum(nt, 1)
+    return share, block_patches(cm), (ry, rx)
+def patch_fails(largest):
+    """The fail lines of the largest EVE tone, painted and streak patches (cm2) of a suit: 1 cm2 or more fails."""
+    return [f'{what} patch {largest[kind]:.2f} cm2' for kind, what in (('evetone', 'EVE tone'), ('painted', "painted skin left EVE's"), ('streaks', 'bake streaks'))
+            if largest[kind] >= PATCH_CM2]
 def left_eve(base, eve, uv):
     """Points (UV) whose shown colour is still EVE's texel (dE2000 under 1)."""
     return K.de2000(lab_at(base, uv), lab_at(eve, uv)) < EVE_TONE['same']
@@ -325,18 +339,6 @@ class Check:
             PL, NL, TL, _ = K.land(p['m'], row['W']); out.append(dict(p, P=PL, N=NL, T=TL, F=p['m']['F'], uv=p['m']['uv'], P_eve=p['m']['P']))
         return out
 
-    def stripe_flags(s, p, seen):
-        """Streak texels of a baked slot inside its own islands (12 texels in) on triangles some view shows: per triangle
-        its streak share, the patches' areas (cm2) and the total."""
-        st = s.stripe_mask(p['base_file'], p['eve_file']); n = st.shape[0]
-        ry, rx, rf, _ = K.raster(p['uv'], p['F'], n); cov = np.zeros(st.shape, bool); cov[ry, rx] = True
-        r = int(np.ceil(2 * STRIPE['sig'])); inner = boxcount(cov, r) == (2 * r + 1) ** 2
-        f = st[ry, rx] & inner[ry, rx] & seen[rf]; nt = np.bincount(rf, minlength=len(p['F']))
-        A = 0.5 * np.linalg.norm(np.cross(p['P'][p['F'][:, 1]] - p['P'][p['F'][:, 0]], p['P'][p['F'][:, 2]] - p['P'][p['F'][:, 0]]), axis=1)
-        cm = np.zeros(st.shape, np.float32); cm[ry[f], rx[f]] = (A[rf] / nt[rf])[f]
-        share = np.bincount(rf[f], minlength=len(p['F'])) / np.maximum(nt, 1)
-        return share, block_patches(cm), (ry, rx)
-
     def run(s, glb, size, png):
         T = {}; t0 = time.time(); slots = s.suit(glb); row0 = s.rows[0]; parts = s.landed(slots, row0); T['load'] = time.time() - t0
         t0 = time.time(); shots = [(n, render(parts, v, size)) for n, v in row0['views']]; T['render'] = time.time() - t0
@@ -356,7 +358,7 @@ class Check:
             if k == 'skin_baked':
                 fl, skin_cm2 = skin_slot(p, sn, s.her); flag[i][fl] = 1; info.update(mic=p['mic'], plain=p['plain'])
                 count('evetone', info, tri_patches(p['P'], p['F'], fl)); info['skin_seen_cm2'] = skin_cm2
-                share, pt, (ry, rx) = s.stripe_flags(p, sn); flag[i][(share > 0) & (flag[i] == 0)] = 3; count('streaks', info, pt)
+                share, pt, (ry, rx) = stripe_flags(s.stripe_mask(p['base_file'], p['eve_file']), p['P'], p['F'], p['uv'], sn); flag[i][(share > 0) & (flag[i] == 0)] = 3; count('streaks', info, pt)
                 if p['dxt5']:   # the bake writes at EVE's texture size: the raster of one is the other's
                     fl_, cut = alpha_flips(K.image(p['eve_file'])[ry, rx, 3], K.image(p['base_file'])[ry, rx, 3]); info.update(alpha_flips=fl_, alpha_cut_texels=cut)
                     if fl_ > ALPHA_SHARE * max(cut, 1): R['fails'].append(f"{p['name']}: {fl_} alpha flips")
@@ -369,8 +371,7 @@ class Check:
                 flag[i][fl] = 2; info['mic'] = p.get('mic'); info['painted_seen_cm2'] = round(sum(tri_patches(p['P'], p['F'], b)), 2)
                 count('painted', info, tri_patches(p['P'], p['F'], fl))
             R['parts'][p['name']] = info
-        for kind, what in (('evetone', 'EVE tone'), ('painted', "painted skin left EVE's"), ('streaks', 'bake streaks')):
-            if largest[kind] >= PATCH_CM2: R['fails'].append(f'{what} patch {largest[kind]:.2f} cm2')
+        R['fails'] += patch_fails(largest)
         skin = [i for i, p in enumerate(parts) if p['kind'] in ('band', 'face', 'skin_baked', 'skin_eve')]
         R['seams'], bad = border_seams(parts, skin, skip=[('band', 'face')]); bad = [bad]
         for i in skin:

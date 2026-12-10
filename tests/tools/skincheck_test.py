@@ -2,15 +2,18 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-"""tools/characters/skincheck.py's rules on made-up data. EVE tone: a patch of EVE's texels inside her skin is flagged.
-A slot that is all EVE's skin (the control) is flagged whole: a rule that takes the tone from the slot itself misses it.
+"""tools/characters/skincheck.py's rules on made-up data. EVE tone: a patch of EVE's texels inside her skin is flagged. A
+slot that is all EVE's skin (the control) is flagged whole: a rule that takes the tone from the slot itself misses it.
 On a plain EVE skin MI the control is whole with her darker knuckles and toes. On a painted MI EVE's paint is not her
-skin. The seen skin area of a slot counts what is skin. Cracks: two vertices on one spot of EVE that part on her joints are a crack. A gap her pose
-opens between two parts is none. Streaks: a block of streaks the bake has is flagged. A single crease line of her
-skin, a smooth tone change, a weave EVE's texture has too and plain pores are not. Without the density rule the crease
-would be flagged. Seams: a colour step and a 7 degree tilt of the normal at a material border go over SB's limit, a
-5 degree tilt does not. A UV seam step EVE's texture lacks is over, one EVE has is not. Painted skin left EVE's, alpha
-flips, streak patches, the Lua map lookup and the object paths are checked too. Bad input exits 2.
+skin. EVE's texel at her own tone is no EVE tone. The seen skin area of a slot counts what is skin. Cracks: two
+vertices on one spot of EVE that part on her joints are a crack. A gap her pose opens between two parts is none.
+Streaks: a block of streaks the bake has is flagged. A single crease line of her skin, a smooth tone change, a weave
+EVE's texture has too and plain pores are not. Without the density rule the crease would be flagged. Streaks within 12
+texels of a UV island's border do not count. Blocks that touch at a corner are one patch. Seams: a colour step and a 7
+degree tilt of the normal at a material border go over SB's limit, a 5 degree tilt does not. A UV seam step EVE's
+texture lacks is over, one EVE has is not. Painted skin left EVE's, alpha flips, streak patches, the Lua map lookup and
+the object paths are checked too. A patch of 1 cm2 fails a suit and main then exits 1, one of 0.99 cm2 exits 0. Bad
+input exits 2.
 Run: python3 -I tests/tools/skincheck_test.py"""
 import importlib.util
 import os
@@ -42,6 +45,10 @@ knuckle = (np.arange(n) >= 300) & (np.arange(n) < 340); el2 = el.copy(); el2[knu
 assert (K.de2000(el2[knuckle], np.median(el2, 0)[None]) > sc.EVE_TONE['skin']).all(), 'the test needs knuckles off the median'
 assert sc.evetone(el2, el2, her, plain=True).all(), 'the control of a plain EVE skin is not flagged whole'
 assert not sc.evetone(el2, el2, her)[knuckle].any(), 'a painted MI keeps rule 2: only texels near its median are skin'
+# EVE's texel at her own tone is no EVE tone, even shown as it is
+near = (np.arange(n) >= 340) & (np.arange(n) < 360); el3 = el.copy(); el3[near] = K.lab(her_lin * (1 + 0.003 * rng.standard_normal((20, 3))))
+assert (K.de2000(el3[near], her[None]) < sc.EVE_TONE['her']).all(), 'the test needs EVE texels at her tone'
+ctl3 = sc.evetone(el3, el3, her, plain=True); assert ctl3[~near].all() and not ctl3[near].any(), f'{int(ctl3[near].sum())} texels at her tone flagged'
 # skin_slot on a made-up slot, one triangle of 0.5 cm2 per texel of an 8 x 8 texture (all three corners on the texel)
 k8 = np.arange(64); cen = np.stack([(k8 % 8 + 0.5) / 8, (k8 // 8 + 0.5) / 8], 1)
 Ps = np.concatenate([[[3 * k, 0, 0], [3 * k + 1, 0, 0], [3 * k, 1, 0]] for k in k8]).astype(float); Fs = np.arange(192).reshape(64, 3)
@@ -79,6 +86,12 @@ assert sc.stripes(Lb, Le)[178:185, 30:226].any(), 'without the density rule the 
 sc.STRIPE.update(old)
 cm = np.zeros((64, 64), np.float32); cm[2:6, 2:6] = 0.25; cm[40:44, 40:42] = 0.5
 assert sc.block_patches(cm, 8) == [4.0, 4.0] and sc.block_patches(cm, 64) == [8.0], (sc.block_patches(cm, 8), sc.block_patches(cm, 64))
+dg = np.zeros((32, 32), np.float32); dg[7, 7] = dg[8, 8] = 1   # two blocks that touch at a corner are one patch
+assert sc.block_patches(dg, 8) == [2.0], sc.block_patches(dg, 8)
+# the island inset: streak texels within 12 texels of a UV island's border do not count (its edge reads as a line)
+uvq = np.array([[0.25, 0.25], [0.75, 0.25], [0.75, 0.75], [0.25, 0.75]]); Pq = np.c_[uvq * 32, np.zeros(4)]   # 16 x 16 cm, 0.25 cm2 per texel
+_, pt, _ = sc.stripe_flags(np.ones((64, 64), bool), Pq, np.array([[0, 1, 2], [0, 2, 3]]), uvq, np.ones(2, bool))
+assert len(pt) == 1 and 15 < pt[0] < 17, f'{pt}: the 8 x 8 texels 12 inside the 32 x 32 island are about 16 cm2'
 assert sc.boxcount(np.ones((5, 5), bool), 1)[0, 0] == 4 and sc.boxcount(np.ones((5, 5), bool), 1)[2, 2] == 9
 
 # 4. seams at a material border: two tubes meeting on a ring
@@ -126,7 +139,28 @@ except sc.InputError: pass
 assert sc.game_path('/x/export/SB/Content/Art/Character/PC/CH_P_EVE_63/CH_P_EVE_63.glb') == '/Game/Art/Character/PC/CH_P_EVE_63/CH_P_EVE_63.CH_P_EVE_63'
 assert sc.game_path('/x/y/z.glb') is None
 
-# 7. input errors exit 2
+# 7. the fail limit: a patch of 1 cm2 fails the suit, one of 0.99 does not; main exits 1 on a fail, 0 when clean
+assert sc.patch_fails(dict(evetone=1.0, painted=0.99, streaks=0.0)) == ['EVE tone patch 1.00 cm2'], sc.patch_fails(dict(evetone=1.0, painted=0.99, streaks=0.0))
+assert sc.patch_fails(dict(evetone=0.0, painted=0.99, streaks=0.99)) == []
+class Stub:   # a Check whose suit has one EVE-tone patch of Stub.cm2
+    cm2 = 0.0
+    def __init__(s, plan, man, tri, group, control=False): s.control, s.rows = control, []
+    def texset(s, glb): return set()
+    def keep(s, files): pass
+    def run(s, glb, size, png):
+        return dict(fails=sc.patch_fails(dict(evetone=Stub.cm2, painted=0.0, streaks=0.0)), flagged_cm2=Stub.cm2, largest_patch_cm2=Stub.cm2,
+                    seams_over=0, parts={'skin': dict(evetone_cm2=Stub.cm2)}, cracks=dict(over=0), seconds={})
+with tempfile.TemporaryDirectory() as d:
+    for f in ('plan.json', 'manifest.json'): open(os.path.join(d, f), 'w').write('{}')
+    args = ['--plan', os.path.join(d, 'plan.json'), '--bake', d, '--tri', d, '--out', os.path.join(d, 'out'), '--group', 'lily', '--suits', 'a.glb']
+    real, sc.Check = sc.Check, Stub
+    try:
+        Stub.cm2 = 1.0; assert sc.main(args) == 1, 'a patch of 1 cm2 does not exit 1'
+        tsv = open(os.path.join(d, 'out', 'check__lily.tsv')).read().splitlines(); assert tsv[1].split('\t')[:3] == ['a', 'flagged', '1.0'], tsv
+        Stub.cm2 = 0.99; assert sc.main(args) == 0, 'a patch of 0.99 cm2 does not exit 0'
+    finally: sc.Check = real
+
+# 8. input errors exit 2
 with tempfile.TemporaryDirectory() as d:
     assert sc.main(['--plan', os.path.join(d, 'none.json'), '--bake', d, '--tri', d, '--out', d, '--group', 'lily', '--suits', 'a.glb']) == 2
     assert sc.main(['--plan', os.path.join(d, 'none.json'), '--bake', d, '--tri', d, '--out', d, '--group', 'lily']) == 2
