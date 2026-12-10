@@ -30,6 +30,8 @@ Two spots stand at least 190 m apart, more than two 80 m leashes.
   small weight at every tier. The draw is seeded by the save and the zone's kill count, so a zone keeps its boss
   until it is killed.
 - The raid tier adds 2 to 10 to the MaxHP rate and 0.3 to 1.5 to the attack rate.
+- SB's boss bar shows the boss's title at that tier in the game's language (`raid_bosses` in every `ui/text/` file).
+  The SB names in a title stay in Latin letters.
 - EVE farther than 80 m, or on another map: `raid drop`. The boss comes back whole at the next visit.
 - A kill by EVE pays 40 x tier for the first kill of that zone on a day, else 10 x tier, under
   `raidz<zone>t<tier>@<day>#<unix>`. There is no entry price. The zone then rests 900 s. While SP's ledger refuses the

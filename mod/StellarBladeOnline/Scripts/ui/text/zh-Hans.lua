@@ -573,6 +573,37 @@ return {
         no_raid='Survival Protocol没有团队首领',under_way='团战进行中',leave='退出团战',menu='在线',
         confirm='3秒内再次选择即花费%d Beta Seeds前往。',confirm_leave='3秒内再次选择即退出团战。',
         locked_why='此团战已锁定：请先在Survival Protocol中通关其层级。',down_why='此首领将在%d:%02d后重生。'},
+    -- The raid zone bosses' titles on SB's boss bar (world/raids/zones/bodies.lua's keys), at raid tier 1 to 6. The SB
+    -- names in them stay in Latin letters, as SB's English writes them.
+    raid_bosses={
+        brute={'无情蛮兽Brute','雷拳Brute','血怒Brute','虚空巨口Brute','神王Brute','碎界者Brute'},
+        abaddon={'疫翼Abaddon','唤风暴者Abaddon','赤红使者Abaddon','深渊领主Abaddon','噬日者Abaddon','终结使者Abaddon'},
+        corrupter={'毒棘Corrupter','霜咬Corrupter','放血者Corrupter','空洞之眼Corrupter','至高Corrupter','欧米伽Corrupter'},
+        gigas={'野性之心Gigas','雷鸣Gigas','战争使者Gigas','虚空泰坦Gigas','巨像之王Gigas','泰坦陨落Gigas'},
+        stalker={'蛇牙Stalker','寒刃Stalker','赤红死神Stalker','影步Stalker','黄金幻影Stalker','幽魂复仇者Stalker'},
+        gigas_wl={'荒野Gigas','沙暴Gigas','血角Gigas','虚空之痕Gigas','荒原之王Gigas','碎颅者Gigas'},
+        stalker_wl={'沙蝰Stalker','沙丘风暴Stalker','赤色沙丘Stalker','海市蜃楼Stalker','黄金沙丘Stalker','沙暴幽魂Stalker'},
+        abaddon_wl={'灰翼Abaddon','尘暴Abaddon','血日Abaddon','虚空荒漠Abaddon','太阳王Abaddon','最后黎明Abaddon'},
+        juggernaut={'藤蔓缠身Juggernaut','冰川Juggernaut','熔岩Juggernaut','毁灭Juggernaut','帝王Juggernaut','势不可挡Juggernaut'},
+        corrupter_pack={'狂野Corrupter虫群','风暴链结Corrupter双体','血之双子Corrupter',
+            '梦魇双子Corrupter','镀金双子Corrupter','幽魂Corrupter军团'},
+        karakuri={'发条Karakuri','狂风暴雨Karakuri','血齿轮Karakuri','虚空傀儡Karakuri','将军Karakuri','机械降神Karakuri'},
+        democrawler={'酸足Democrawler','电弧充能Democrawler','攻城赤红Democrawler',
+            '深渊Democrawler','霸主Democrawler','末日Democrawler'},
+        royal_guards={'荆誓Royal Guards','风暴守卫Royal Guards','血誓Royal Guards',
+            '虚空之誓Royal Guards','镀金Royal Guards','最后誓言Royal Guards'},
+        tachy={'翡翠之怒Tachy','蔚蓝锋刃Tachy','赤红之刃Tachy','虚空舞者Tachy','刃之女王Tachy','最后之刃Tachy'},
+        behemoth={'蹂躏者Behemoth','雪崩Behemoth','地狱火Behemoth','虚空所生Behemoth','荒原神王Behemoth','灭绝Behemoth'},
+        belial={'荆刃Belial','风暴钢Belial','血剑Belial','虚空之刃Belial','镀金决斗者Belial','巨剑君主Belial'},
+        raven={'毒翼Raven','风暴之翼Raven','血羽Raven','深渊之翼Raven','镀金女武神Raven','日蚀之翼Raven'},
+        elder={'藤蔓缠身Elder Naytiba','冰封Elder Naytiba','血之Elder Naytiba',
+            '梦魇Elder Naytiba','神智Elder Naytiba','太古Elder Naytiba'},
+        unidentified={'荆镰Naytiba','风暴之镰Naytiba','血之死神Naytiba','虚空之镰Naytiba','金球Naytiba','未知巅峰Naytiba'},
+        providence={'藤蔓缠身Providence','风暴阵列Providence','赤红协议Providence',
+            '虚空引擎Providence','镀金方舟Providence','审判Providence'},
+        mann={'毒锋Mann','雷锤Mann','血誓Mann','暗影守卫Mann','黄金保镖Mann','最后守卫Mann'},
+        scarlet={'荆棘Scarlet','风暴之纱Scarlet','真·Scarlet','日蚀Scarlet','金冠Scarlet','血月女帝Scarlet'},
+    },
     -- The SBO sign-in's notices (online/auth/auth.lua): each state of the sign-in, a public session's host
     -- without a valid sign-in, a player refused for want of one. %s in banned: the server's reason (60 bytes at
     -- most) or no_reason.

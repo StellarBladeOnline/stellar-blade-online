@@ -74,7 +74,7 @@ local zones=require('world.raids.zones.flow').new({
         local id,index=ids()
         return id and index and ((math.tointeger(tonumber(id)) or 0)*8+math.tointeger(tonumber(index)))
     end,
-    title=require('world.raids.zones.title')(os.clock,log),
+    title=require('world.raids.zones.title')(os.clock,log),words=M.words,
     tell=tell,log=log,clock=os.clock,unix=os.time,
 })
 local U=require('core.unreal')

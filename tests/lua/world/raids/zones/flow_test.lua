@@ -68,6 +68,11 @@ local w2=world(); walk(w2,1000); w2.f.tick(); assert(w2.asks[1]==w.asks[1])
 w.status='raid=up why=none tier='..st.tier..' guid=7'
 w.f.tick(); assert(w.f.state().phase=='up' and w.told[1][1]=='near')
 w.f.tick(); assert(w.titles[1]==Bodies.name(st.key,st.tier))
+-- the boss bar's title in the screen's language (words()), the log in English
+local T=require('ui.text')
+w.o.words=function() return T.de end
+w.clock=w.clock+1; w.f.tick(); assert(w.titles[2]==Bodies.name(st.key,st.tier,T.de) and w.titles[2]~=w.titles[1])
+w.o.words=nil
 -- EVE past 80 m: raid drop, back to idle; the boss comes back at the next visit
 walk(w,8100); w.f.tick()
 assert(w.asks[#w.asks]=='raid drop' and w.f.state().phase=='idle')
