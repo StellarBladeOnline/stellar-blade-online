@@ -60,12 +60,13 @@ local function installed()
     local list=sp.list()
     return type(list)=='table' and #list>0
 end
--- The raid zones: single play on a coop save; seeded by this save's SteamID and coop index.
+-- The raid zones: single play on a coop save, never in Online; seeded by this save's SteamID and coop index.
 local zones=require('world.raids.zones.flow').new({
     sp=sp,me=me,
     status=function() return M.link and M.link.status() end,
     ask=function(line) return M.ask(line)() end,
     off=function() return M.off end,
+    online=function() return M.online() end,
     slot=function() return M.sbo_slot('sbo raid') end,
     mode=function() return M.link and M.link.mode() end,
     blocked=function() if M.photo_state()~='0' then return 'photo mode is on' end end,
@@ -74,7 +75,7 @@ local zones=require('world.raids.zones.flow').new({
         local id,index=ids()
         return id and index and ((math.tointeger(tonumber(id)) or 0)*8+math.tointeger(tonumber(index)))
     end,
-    title=require('world.raids.zones.title')(os.clock,log),
+    title=require('world.raids.zones.title')(os.clock,log),words=M.words,
     tell=tell,log=log,clock=os.clock,unix=os.time,
 })
 local U=require('core.unreal')

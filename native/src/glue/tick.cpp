@@ -1077,8 +1077,9 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   if (game_pinned && !tiers_faulted && !blocked)
     tiers_tick();
   // Raid bosses, their own latch: each frame the guards read and the job's arm while a boss is asked, up or owes a
-  // despawn; none after sbo off or their first fault (the job then ends at its next turn).
-  if (game_pinned && !raid_faulted && !blocked)
+  // despawn. After sbo off only until the job's last run despawned our bosses; none after their first fault (a job
+  // already pushed makes that last run).
+  if (game_pinned && !raid_faulted && (!blocked || raid_wants))
     raid_tick();
   // Enemy scaling, its own latch: each frame the hold read and the job's arm while Lua has it on; none after sbo off
   // or its first fault (the job then ends at its next turn).

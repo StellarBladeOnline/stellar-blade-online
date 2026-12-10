@@ -1,8 +1,8 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- world/raids/zones/draw.lua: which boss a zone holds, and at which raid tier. The same seed gives the same boss on
--- every PC, so a Coop host's seed puts the same boss on both games. The tier: the zone's max 40 %, one below 35 %, the
+-- world/raids/zones/draw.lua: which boss a zone holds, and at which raid tier. The same seed gives the same boss each
+-- time, so a zone keeps its boss until a kill moves the seed. The tier: the zone's max 40 %, one below 35 %, the
 -- tiers under that share the last 25 % (all 60 % to one below when there is none). The body: weight FAR[d+1] by d, the
 -- tiers between the rolled tier and its home tier; Scarlet (no home) weighs FLAT at every tier. Revision 6 of the
 -- raid zone proposal (Bridge) has the odds per zone. Pure.

@@ -8,12 +8,30 @@ local List=require('world.raids.zones.list')
 local Draw=require('world.raids.zones.draw')
 local Z=require('world.raids.zones.rules')
 
--- 22 bosses, each with a title at every raid tier and integer CharacterTable IDs
+-- 22 bosses, each with a title at every raid tier in every ui/text/ language (D10) and integer CharacterTable IDs
 assert(#Bodies.LIST==22)
+local T=require('ui.text')
+local CULTURES=require('ui.text.culture').CULTURES
+local languages=0
+for culture,words in pairs(T) do
+    if type(words)=='table' and CULTURES[culture] and next(words) then
+        languages=languages+1
+        local n=0
+        for key in pairs(words.raid_bosses) do n=n+1; assert(Bodies.of(key),culture..': no body '..key) end
+        assert(n==22,culture..': '..n..' title sets')
+        for _,b in ipairs(Bodies.LIST) do
+            for t=1,6 do
+                local name=Bodies.name(b.key,t,words)
+                assert(type(name)=='string' and #name>0,culture..' '..b.key..' '..t)
+            end
+            assert(Bodies.name(b.key,7,words)==nil)
+        end
+    end
+end
+assert(languages==22,languages..' languages')
+assert(Bodies.name('mann',6,T.fr)=='Mann Dernier garde' and Bodies.name('tachy',1,T.ja)=='翠玉の怒りTachy')
 local homes={}
 for _,b in ipairs(Bodies.LIST) do
-    assert(#b.names==6,b.key)
-    for _,n in ipairs(b.names) do assert(type(n)=='string' and #n>0,b.key) end
     assert(#b.rows>=1 and #b.rows<=2,b.key)
     for _,r in ipairs(b.rows) do assert(type(r[1])=='string' and math.type(r[2])=='integer',b.key) end
     -- The spawned row gets SB's boss bar only with ActorType 4: RL_B_DblGrubDash_001 (985040113) has 3.

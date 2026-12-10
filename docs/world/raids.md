@@ -30,10 +30,17 @@ Two spots stand at least 190 m apart, more than two 80 m leashes.
   small weight at every tier. The draw is seeded by the save and the zone's kill count, so a zone keeps its boss
   until it is killed.
 - The raid tier adds 2 to 10 to the MaxHP rate and 0.3 to 1.5 to the attack rate.
+- SB's boss bar shows the boss's title at that tier in the game's language (`raid_bosses` in every `ui/text/` file).
+  The SB names in a title stay in Latin letters.
 - EVE farther than 80 m, or on another map: `raid drop`. The boss comes back whole at the next visit.
 - A kill by EVE pays 40 x tier for the first kill of that zone on a day, else 10 x tier, under
-  `raidz<zone>t<tier>@<day>#<unix>`. There is no entry price. The zone then rests 900 s.
-- Zones run in single play only. They wait during sbo off, photo mode and a raid.
+  `raidz<zone>t<tier>@<day>#<unix>`. There is no entry price. The zone then rests 900 s. While SP's ledger refuses the
+  pay (a Night Operation run or its shop), the kill waits and is paid once the ledger takes it.
+- A kill by anything else pays nothing. The zone waits 30 s before it asks again.
+- Zones run in single play only. They wait in Online (Online pays from the server wallet), during sbo off, photo mode
+  and a raid. A Coop session or Online that begins with a boss up ends it with no pay, as a map load does. sbo off
+  despawns the boss. A fault of the native part despawns it too, except a fault in SB's own code during the raid job:
+  that boss stays to the game.
 
 ## Files
 
@@ -52,8 +59,8 @@ is written through a `.tmp` and a rename. A Lua reload finishes that step with t
 | `sbo raid leave` | Ends an open-world raid, with no refund |
 | `sbo raid spot` | EVE's map and place, for filling `spots.lua` and `zones/list.lua` |
 | `sbo raid zones` | One line per raid zone: its map, max tier, kills and state |
-| `sbo raid try <boss> <tier>` | Test tool: that raid zone boss 10 m east of EVE, never paid; `sbo raid try` alone lists the bosses |
-| `sbo raid try off` | Drops the test boss |
+| `sbo raid try <boss> <tier>` | Test tool: that raid zone boss 10 m east of EVE, never paid; an unknown boss name lists the bosses. Coop save only, refused in Online |
+| `sbo raid try off` | Drops the test boss. A zone kill that waits for its pay stays: `try` and `try off` refuse until it is paid |
 
 The Raid bosses page on the SBO menu's Modes tab lists one row per raid. Select asks, a second Select within 3 s
 starts it. During a raid the page starts with Leave the raid and Online. Online switches to the SBO menu's Online tab.
