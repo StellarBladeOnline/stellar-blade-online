@@ -107,6 +107,20 @@ w5.status='raid=gone why=world tier=1 guid=11'; w5.f.tick()
 assert(w5.f.state().phase=='idle')
 w5.clock=10; w5.f.tick(); assert(#w5.asks==1,#w5.asks)
 w5.clock=31; w5.f.tick(); assert(#w5.asks==2)
+-- a Coop session begins with the boss up: raid drop, nothing paid, the zone waits 30 s as after a map load
+local w7=world(); walk(w7,0); w7.f.tick()
+w7.status='raid=up why=none tier=1 guid=12'; w7.f.tick()
+w7.mode='host'; w7.f.tick()
+assert(w7.asks[#w7.asks]=='raid drop' and w7.f.state().phase=='idle',w7.asks[#w7.asks])
+w7.status='raid=killed why=none tier=1 guid=12 hp=0 killer=1'; w7.f.tick()
+assert(#w7.ledger==0)
+w7.mode='none'; w7.status='raid=gone why=drop tier=1 guid=12'
+w7.clock=10; w7.f.tick(); assert(#w7.asks==2,#w7.asks)
+w7.clock=31; w7.f.tick(); assert(#w7.asks==3)
+-- the same while the spawn is asked; a nil mode (no native link) counts as not single play
+local w8=world(); walk(w8,0); w8.f.tick()
+w8.mode=nil; w8.f.tick()
+assert(w8.asks[#w8.asks]=='raid drop' and w8.f.state().phase=='idle')
 -- status lists every zone
 assert(select(2,w.f.status():gsub('\n',''))==1)
 
