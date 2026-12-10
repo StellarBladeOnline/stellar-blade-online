@@ -129,6 +129,19 @@ Host.RUN_GC={'generational',0,0}
 -- PERF lines. 'legacy: frames wave end' counts the part of a wave before the run ended. A frame is the time between
 -- two frame() calls; a gap of a second or more (a load) is not one.
 Host.FRAME_MS={16.7,25,33.3,50}
+-- SP's NotifyShowEvent hooks (main.lua's rlShowDispatch on SBCharacter, on the player's, Tachy's and each mob's
+-- class). Inside SBO none is handed to UE4SS. SB sends the event from its logic task too, off the game thread. UE4SS
+-- then ran SP's callback there in SBO's Lua state while the game thread ran SBO's: the crash of 2026-12-09 20:17:20
+-- (wave 9, TaskGraphThreadHP 14, luaH_getint in UE4SS's ProcessEvent pre-callbacks). The native part replaces SB's
+-- two senders of the event and queues SP's five show events (online/modes/sp/show.h). frame() reads the queue on the
+-- game thread and hands each event to the first callback SP hooked on such a path: rlShowDispatch, which routes all
+-- five (SP_WavePhase to rlNativePhaseCallback). Its other paths name the same dispatcher. It sees every SP event of
+-- every class now, where UE4SS called the hook of the class's own function only.
+Host.SHOW_PATH=':NotifyShowEvent$'
+-- At most this many show events a frame (a wave spawns about 20 bodies, each sends SP_MobAlive), each line at most
+-- SHOW_BYTES long (the native lines are under 80 bytes).
+Host.SHOW_LINES=64
+Host.SHOW_BYTES=200
 
 -- The actors of class path (short name) in the player's world, the route core/unreal.lua took ('class hash' or 'walk')
 -- and the engine call's seconds; nil while there is no player. The player is kept from the last list while it is valid
@@ -321,9 +334,22 @@ function Host.start(o)
     local watched={}
     -- SP's key binds, read by frame(): {name, want = {modifier = true}, cb, down}.
     local bound={}
+    -- SP's NotifyShowEvent hooks (Host.SHOW_PATH): the first callback SP hooked on one, read by frame().
+    local show_cb
     local coop_keys_said=false
     local wrap={
-        RegisterHook=function(f,path,pre,post,...) return f(path,guard(pre,true),guard(post,true),...) end,
+        RegisterHook=function(f,path,pre,post,...)
+            if tostring(path):match(Host.SHOW_PATH) then
+                if show_cb==nil and type(pre)=='function' then
+                    show_cb=guard(pre,true)
+                    o.log("legacy: SP's NotifyShowEvent hooks are not handed to UE4SS ("..tostring(path)..' first): '
+                        ..(o.show and "the native part queues SP's show events"
+                            or 'this DLL has no sbo_sp_show, so SP sees no show event'))
+                end
+                return
+            end
+            return f(path,guard(pre,true),guard(post,true),...)
+        end,
         NotifyOnNewObject=function(_,class,cb)
             local spec=Host.POLLED[class]
             if not spec then
@@ -635,6 +661,35 @@ function Host.start(o)
         else return false end
         return true
     end
+    -- SP's show events from the native queue (o.show, a byte each call), on the game thread: at most Host.SHOW_LINES
+    -- a frame, each handed to show_cb as UE4SS handed a hook its context, tag and custom name (get() objects with
+    -- GetAddress and ToString). A line that does not parse is logged and dropped.
+    local show_bad=0
+    local function shows()
+        if not o.show then return end
+        for _=1,Host.SHOW_LINES do
+            local bytes,b={},o.show()
+            while b~=0 and b~=10 and #bytes<Host.SHOW_BYTES do
+                bytes[#bytes+1]=string.char(b)
+                b=o.show()
+            end
+            if b==0 and #bytes==0 then return end
+            local text=table.concat(bytes)
+            local tag,actor,custom=text:match('^(SP_%a+) (%d+) (%S+)$')
+            actor=tonumber(actor)
+            if b~=10 or not (tag and actor) then
+                show_bad=show_bad+1
+                if show_bad<=5 then o.log('legacy: show event line dropped: '..string.format('%q',text)) end
+                if b~=10 then return end
+            elseif show_cb then
+                local context={GetAddress=function() return actor end}
+                local event={ToString=function() return tag end}
+                local name={ToString=function() return custom end}
+                show_cb({get=function() return context end},{get=function() return event end},
+                    {get=function() return name end})
+            end
+        end
+    end
     local slow_at -- os.clock() of the last slow frame logged.
     local heap_after -- The Lua heap (KB) at the end of the slow frame just logged, until the next frame logs the drop.
     legacy.frame=function()
@@ -666,6 +721,12 @@ function Host.start(o)
         local t1,heap1=os.clock(),collectgarbage('count')
         poll()
         local t2,heap2=os.clock(),collectgarbage('count')
+        local fine,e=pcall(shows)
+        if not fine then o.log("legacy: SP's show event callback: "..tostring(e)) end
+        local t2b,heap2b=os.clock(),collectgarbage('count')
+        count('host shows',t2b-t2,heap2b-heap2)
+        count('host poll',t2-t1,heap2-heap1)
+        t2=t2b -- The slow frame's poll time below holds the show events too.
         -- In the order they were added, as in UE4SS. A loop added during the pass first runs at the next frame().
         local stop={}
         for i=1,#loops do
@@ -674,7 +735,6 @@ function Host.start(o)
         for j=#stop,1,-1 do table.remove(loops,stop[j]) end
         local t3=os.clock()
         count('host keys',t1-t0,heap1-heapk)
-        count('host poll',t2-t1,heap2-heap1)
         if (t3-t0)*1000>=Host.SLOW_FRAME_MS and not (slow_at and t3-slow_at<Host.SLOW_GAP_S) then
             slow_at=t3
             heap_after=collectgarbage('count')

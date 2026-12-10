@@ -284,7 +284,18 @@ legacy=require('online.modes.sp.legacy.host').start({folder=M.folder,log=log,wor
         return s~=nil and s.arrived=='1'
     end,
     -- The kit's menu_held (an SB menu held while the world runs on, no_pause). False while the kit has none.
-    menu_held=function() return M.kit~=nil and M.kit.menu_held~=nil and M.kit.menu_held()==true end})
+    menu_held=function() return M.kit~=nil and M.kit.menu_held~=nil and M.kit.menu_held()==true end,
+    -- SP's show events (the native online/modes/sp/show.h): the next byte of their lines out of sbo_sp_show, 0 once
+    -- none waits. The DLL links no Lua: the byte is how many of 127 arguments it hands back. nil without the DLL or
+    -- with an older one.
+    show=(function()
+        local f=M.folder and package and package.loadlib
+            and package.loadlib(M.folder..'\\StellarBladeOnline.dll','sbo_sp_show')
+        if type(f)~='function' then return nil end
+        local zeros={}
+        for i=1,127 do zeros[i]=0 end
+        return function() return select('#',f(table.unpack(zeros,1,127))) end
+    end)()})
 -- SP's menu each frame (not after sbo off: M.sp.tick stops it then); the page's open once the SBO menu gave the input
 -- back.
 local function menu_tick()
