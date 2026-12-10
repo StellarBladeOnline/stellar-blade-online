@@ -26,7 +26,7 @@ M.tiers_hurt=M.link and require('fight.tiers.hurt').new({log=log,status=function
     ask=function(line) return M.ask(line)() end})
 -- The tier traits (traits.lua): off in a Coop session for those that move or measure an enemy against EVE.
 local traits=require('fight.tiers.traits').new({U=U,body=body,clock=os.clock,log=log,random=math.random,
-    hurt=M.tiers_hurt or nil,
+    hurt=M.tiers_hurt or nil,split=require('fight.tiers.split'),
     coop=function() local m=M.link and M.link.mode() return m=='host' or m=='guest' end,
     eve=function() local pc=U.controller() return pc and U.valid(pc.Pawn) end})
 local Tiers=require('fight.tiers.tiers')

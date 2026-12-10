@@ -18,14 +18,16 @@ local function actor(address,x)
         K2_TeleportTo=function(self,to,rot) self.at,self.yaw=to,rot.Yaw self.moves=(self.moves or 0)+1 return true end}
 end
 local U={valid=function(o) return o~=nil and o.gone~=true and o or nil end,address=function(o) return o.address end}
-local t,coop,logs,eve,fired
+local t,coop,logs,eve,fired,rnd,bursts
+local split={burst=function(at,yaw) bursts[#bursts+1]={at=at,yaw=yaw} return true end}
 local hurt={}
 hurt.fire=function(word) fired[#fired+1]=word if hurt.refuse then return false,hurt.refuse end return true end
 local function new()
-    speeds,t,coop,logs,eve,fired={},100,false,{},nil,{}
+    speeds,t,coop,logs,eve,fired,rnd,bursts={},100,false,{},nil,{},0.5,{}
     hurt.refuse=nil
     return Traits.new({U=U,body=body,hurt=hurt,clock=function() return t end,coop=function() return coop end,
-        eve=function() return eve end,random=function() return 0.5 end,log=function(m) logs[#logs+1]=m end})
+        split=split,eve=function() return eve end,random=function() return rnd end,
+        log=function(m) logs[#logs+1]=m end})
 end
 local function rec(a,tier,listed) return {address=a.address,actor=a,tier=tier,boss=false,listed=listed} end
 
@@ -34,13 +36,13 @@ local tr=new()
 assert(tr.on('frenzy') and not tr.on('dash') and not tr.on('blink'))
 assert(tr.set('frenzy',false)==true and not tr.on('frenzy'))
 assert(tr.set('x',true)==false)
-assert(tr.state()=='traits: frenzy off, dash off, blink off, stomp off, quake off')
+assert(tr.state()=='traits: frenzy off, dash off, blink off, stomp off, quake off, split off')
 tr.set('frenzy',true)
 tr.set('dash',true)
 -- in a Coop session frenzy holds (it moves no enemy); dash stays off whatever its switch
 coop=true
 assert(tr.on('frenzy') and not tr.on('dash'))
-assert(tr.state()=='traits: frenzy on, dash on (off in a Coop session), blink off, stomp off, quake off',tr.state())
+assert(tr.state()=='traits: frenzy on, dash on (off in a Coop session), blink off, stomp off, quake off, split off',tr.state())
 
 -- frenzy: c falls (leaves the list); a (5 m) speeds up, b (30 m) and d (tier 2) do not
 tr=new()
@@ -220,5 +222,36 @@ for _,case in ipairs({'off','coop','nohurt','boss'}) do
     a3.boss,a5.boss=case=='boss',case=='boss'
     for _=1,6 do tr.tick({a3,a5}) t=t+1 end
     assert(#fired==0,case)
+end
+-- split: a tier 4 enemy that falls (listed, then not, its actor still there) bursts one time in five, facing EVE
+tr=new()
+tr.set('split',true)
+eve=actor(99,0)
+local sp=actor(50,500)
+tr.tick({rec(sp,4,true)})
+rnd=0.1
+tr.tick({rec(sp,4,false)})
+assert(#bursts==1 and bursts[1].at.X==500 and bursts[1].yaw==180,tostring(bursts[1] and bursts[1].yaw))
+assert(logs[#logs]=='world tiers: split: a tier 4 enemy burst into two',logs[#logs])
+-- the other four in five: no burst, said
+local sp2=actor(51,300)
+rnd=0.5
+tr.tick({rec(sp2,4,true)})
+tr.tick({rec(sp2,4,false)})
+assert(#bursts==1 and logs[#logs]=='world tiers: split: a tier 4 enemy fell without splitting',logs[#logs])
+-- an actor gone (left out of sight), off, in a Coop session, a boss: no burst
+for _,case in ipairs({'gone','off','coop','boss'}) do
+    tr=new()
+    tr.set('split',case~='off')
+    coop=case=='coop'
+    rnd=0.1
+    local a=actor(52,300)
+    local r=rec(a,4,true)
+    r.boss=case=='boss'
+    tr.tick({r})
+    a.gone=case=='gone'
+    r=rec(a,4,false) r.boss=case=='boss'
+    tr.tick({r})
+    assert(#bursts==0,case)
 end
 print('traits_test ok')
