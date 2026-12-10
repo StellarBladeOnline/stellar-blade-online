@@ -336,6 +336,19 @@ function Host.start(o)
     local bound={}
     -- SP's NotifyShowEvent hooks (Host.SHOW_PATH): the first callback SP hooked on one, read by frame().
     local show_cb
+    -- The show events still queued at a map load, dropped by each of SP's map pre-hooks before it runs. SP's pre-hook
+    -- counts the load (main.lua's rlLoadCount): an old map's actor address read after it would pass as one of the new
+    -- map's. At most what frame() reads in one frame.
+    local function drop_shows()
+        if not o.show then return end
+        local lines=0
+        for _=1,Host.SHOW_LINES*Host.SHOW_BYTES do
+            local b=o.show()
+            if b==0 then break end
+            if b==10 then lines=lines+1 end
+        end
+        if lines>0 then o.log('legacy: '..lines..' show events of the old map dropped at the map load') end
+    end
     local coop_keys_said=false
     local wrap={
         RegisterHook=function(f,path,pre,post,...)
@@ -381,7 +394,11 @@ function Host.start(o)
             for _,m in ipairs(mods) do want[m]=true end
             bound[#bound+1]={name=name,want=want,cb=guard(cb)}
         end,
-        RegisterLoadMapPreHook=last,
+        RegisterLoadMapPreHook=function(f,cb,...)
+            local pre=cb
+            if type(cb)=='function' then pre=function(...) drop_shows() return cb(...) end end
+            return last(f,pre,...)
+        end,
         RegisterLoadMapPostHook=last,
         ExecuteInGameThread=last,
         ExecuteWithDelay=function(f,ms,cb,...) return f(ms,guard(cb),...) end,
