@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Survival Protocol's show events (SP_WavePhase, SP_MobAlive, SP_MobDead, SP_TachyDown, SP_TachyUp), the native half,
-// free of Windows: the events' words, the queue between SB's threads and the game thread, and the line each event is
-// to Lua. online/modes/sp/show_game.inc puts in the two senders and drains the queue for sbo_sp_show.
-// tests/native/online/modes/sp/show_test.cpp checks this file.
+// free of Windows: the events' words, the queue between SB's threads and the game thread, the FNames' read on the game
+// thread and the line each event is to Lua. online/modes/sp/show_game.inc puts in the two senders and drains the queue
+// for sbo_sp_show. tests/native/online/modes/sp/show_test.cpp checks this file.
 //
 // Why native: SP's condition assets and effect rows end in ASBCharacter::NotifyShowEvent, a Blueprint event SB sends
 // through ProcessEvent. SB sends it from its logic task too, off the game thread. A UE4SS hook on it then entered SBO's
@@ -32,9 +32,9 @@
 //
 // The hooks: each sender's first 12 bytes become "mov rax, imm64; jmp rax" to SBO's replacement, as
 // online/saves/pick_game.inc does for FUN_141cf3750, only while SP's host asks for them (Ask below). The replacement
-// queues an SP event, then makes the sender's own calls in its order, so no trampoline runs SB's bytes. No jump inside
-// either sender lands in its first 12 bytes (FUN_14245b240's land at 0x14245b274, 0x14245b2b2, 0x14245b2f5 and
-// 0x14245b324; FUN_14268e610 has none).
+// queues the event (Sent below), then makes the sender's own calls in its order, so no trampoline runs SB's bytes. No
+// jump inside either sender lands in its first 12 bytes (FUN_14245b240's land at 0x14245b274, 0x14245b2b2, 0x14245b2f5
+// and 0x14245b324; FUN_14268e610 has none).
 #pragma once
 
 #include <atomic>
@@ -102,7 +102,7 @@ inline const char *word(Kind k) {
 }
 
 constexpr size_t kCustomChars = 47; // The custom FName's text kept; a longer one reads "None".
-// One event as the sender saw it: the actor, the tag's kind and the custom name's text (as UE4SS's ToString gave it).
+// One SP event as Lua gets it: the actor, the tag's kind and the custom name's text (as UE4SS's ToString gave it).
 struct Event {
   uint64_t actor = 0;
   Kind kind = Kind::none;
@@ -120,12 +120,19 @@ inline void set_custom(Event &e, std::string_view text) {
   e.custom[text.size()] = 0;
 }
 
+// One event as a sender saw it, every tag queued: the actor and its two FNames (comparison index, then number), their
+// text not read. A sender runs on whatever thread SB calls it from: SBO reads no FName text there.
+struct Sent {
+  uint64_t actor = 0, tag = 0, custom = 0;
+};
+
 // The queue between SB's threads (push, inside a sender) and the game thread (take). A push to a full queue is
-// dropped and counted: the sender never waits for Lua.
-constexpr size_t kSlots = 256;
+// dropped and counted: the sender never waits for Lua. It holds every event the senders saw until the game thread
+// reads it, SP's or not.
+constexpr size_t kSlots = 1024;
 class Queue {
 public:
-  bool push(const Event &e) {
+  bool push(const Sent &e) {
     std::lock_guard<std::mutex> lock(m_);
     if (count_ == kSlots) {
       ++dropped_;
@@ -135,7 +142,7 @@ public:
     ++pushed_;
     return true;
   }
-  bool take(Event &e) {
+  bool take(Sent &e) {
     std::lock_guard<std::mutex> lock(m_);
     if (!count_)
       return false;
@@ -158,10 +165,31 @@ public:
 
 private:
   std::mutex m_;
-  Event q_[kSlots];
+  Sent q_[kSlots];
   size_t head_ = 0, count_ = 0;
   uint64_t pushed_ = 0, dropped_ = 0;
 };
+
+// The next SP event out of q, on the game thread: text(name, out, cap, n) reads an FName's text (false when it
+// cannot). An event with another tag or an unreadable one is taken and left. An unreadable custom name reads "None".
+// False once q is empty.
+template <class Text> bool take_event(Queue &q, Text &&text, Event &e) {
+  Sent s;
+  char t[64];
+  size_t n = 0;
+  while (q.take(s)) {
+    if (!text(s.tag, t, sizeof t, n))
+      continue;
+    const Kind k = kind_of(std::string_view(t, n));
+    if (k == Kind::none)
+      continue;
+    e = Event();
+    e.actor = s.actor, e.kind = k;
+    set_custom(e, text(s.custom, t, sizeof t, n) ? std::string_view(t, n) : std::string_view());
+    return true;
+  }
+  return false;
+}
 
 // One event as Lua reads it: "<tag> <actor address, decimal> <custom>\n".
 inline std::string line(const Event &e) {
