@@ -41,7 +41,8 @@ local HAS_BASE_TINT={
     CH_M_NA_09_Blueprint_C=true,CH_M_NA_29_Blueprint_C=true,CH_M_NA_29_Var1_Blueprint_C=true,
     CH_M_NA_43_Blueprint_C=true}
 
--- o: {U=core.unreal, ctx() a world context (EVE's pawn) or nil, clock() seconds, log(m)}.
+-- o: {U=core.unreal, ctx() a world context (EVE's pawn) or nil, clock() seconds, log(m), body (optional: body.lua's,
+-- the tier's speed and size, set with the colour and given back with the look)}.
 function Paint.new(o)
     local U=o.U
     local self={}
@@ -58,12 +59,14 @@ function Paint.new(o)
     end
     local function forget(address)
         records[address],found[address]=nil,nil
+        if o.body then o.body.forget(address) end
     end
     local function restore(address,r)
         -- The mesh too: streaming may have dropped it (a call on a freed component is not caught by pcall).
         if U.valid(r.actor) and U.valid(r.mesh) then
             for i=0,r.count-1 do pcall(function() r.mesh:SetMaterial(i,r.saved[i]) end) end
         end
+        if o.body and U.valid(r.actor) then pcall(o.body.reset,r.actor) end
         forget(address)
     end
     local function restore_all()
@@ -98,6 +101,7 @@ function Paint.new(o)
             r.mid=m and U.address(m)
         end)
         found[address]=nil
+        if o.body and U.valid(actor) then pcall(o.body.apply,actor,mark.tier,mark.boss) end
         if ok then
             local class=class_of(actor)
             if not shown[class] then
