@@ -22,6 +22,9 @@ local S = {}
 S.VERSION = 1
 S.KEEP = 64
 S.OUT, S.IN = "sbo-link-out.txt", "sbo-sp-link-in.txt"
+-- (SBO perf) while no partner is linked the link file is read at most once in IDLE_S seconds (coop.lua ticks every
+-- 250 ms): two file opens on the game thread four times a second in a solo run, for a link that only SBO starts.
+S.IDLE_S = 1
 local ROLE = { host = true, guest = true, none = true }
 
 local REAL = {
@@ -64,9 +67,10 @@ local function state(loaded, linked, role, n, fail, rev)
         max = 2, linked = linked == true, search = "idle", games = {}, ingame = {}, online = {}, notices = {}, msgs = {} }
 end
 
--- o = { dir = SP's folder, sbo_dir = SBO's folder, log = fn, io = { read, write, remove, rename } (default: real files) }
+-- o = { dir = SP's folder, sbo_dir = SBO's folder, log = fn, io = { read, write, remove, rename } (default: real files),
+--       clock = fn (default: os.clock) }
 function S.new(o)
-    local fs, log = o.io or REAL, o.log or function() end
+    local fs, log, clock = o.io or REAL, o.log or function() end, o.clock or os.clock
     local self = { why = nil, seq = 0, out = {}, dirty = false, last = nil, inbox = {}, state = state(false), dropped = {} }
     if not (o.dir and o.sbo_dir) then self.why = "SP's or SBO's folder is unknown" end
     local outPath = tostring(o.dir) .. "\\" .. S.OUT
@@ -106,6 +110,9 @@ function S.new(o)
                 log("SBONET: could not write " .. S.OUT .. " (" .. tostring(e or "no reason given") .. "), trying again at the next tick")
             end
         end
+        local now = clock()
+        if not self.state.linked and self.readAt and now - self.readAt < S.IDLE_S then return self.state end
+        self.readAt = now
         local raw = fs.read(inPath) or fs.read(inPath .. ".tmp")
         local s
         if raw then

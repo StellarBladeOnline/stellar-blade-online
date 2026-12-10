@@ -101,6 +101,7 @@ run=require('online.modes.sp.run.run').new({
     end,
     me=require('core.where').me,
     economy=economy,
+    tell=M.tell, -- The tiers a won run opened when no win screen showed.
     log=log,
     clock=os.clock,
 })
@@ -157,6 +158,7 @@ local menu=require('online.modes.sp.ui.menu').new({
     list=economy.list,
     state=run.state,
     confirm=run.confirm, -- The win screen's confirm: the way back after a won run.
+    shown=run.shown, -- The win screen came on screen: the way back adds no notice of the opened tiers.
     run=function(...) return M.run(...) end,
     legacy=function() return legacy and legacy.env end,
     world=function() return M.hud_shown==true end,
@@ -266,6 +268,11 @@ M.sp.tick=function()
     end
     -- sbo off: SP's menu stops here, as main/frame.lua no longer runs M.sp_frame then.
     if M.off==true then pcall(menu.stop) end
+    -- sbo off: SP's damage shields end here, as SP's own timers no longer run then.
+    if M.off==true and legacy and legacy.halt then
+        local fine,why=pcall(legacy.halt,'sbo off')
+        if not fine then log('sp shields: '..tostring(why)) end
+    end
     if not ok then error(e,0) end
 end
 -- SP's own scripts, after the clerk: their hooks and timers stop at sbo off or with this module off.
@@ -275,7 +282,20 @@ legacy=require('online.modes.sp.legacy.host').start({folder=M.folder,log=log,wor
     arrived=function()
         local s=require('core.enemy').parse(M.link and M.link.status(),'sprun')
         return s~=nil and s.arrived=='1'
-    end})
+    end,
+    -- The kit's menu_held (an SB menu held while the world runs on, no_pause). False while the kit has none.
+    menu_held=function() return M.kit~=nil and M.kit.menu_held~=nil and M.kit.menu_held()==true end,
+    -- SP's show events (the native online/modes/sp/show.h): the next byte of their lines out of sbo_sp_show, 0 once
+    -- none waits. The DLL links no Lua: the byte is how many of 127 arguments it hands back. nil without the DLL or
+    -- with an older one.
+    show=(function()
+        local f=M.folder and package and package.loadlib
+            and package.loadlib(M.folder..'\\StellarBladeOnline.dll','sbo_sp_show')
+        if type(f)~='function' then return nil end
+        local zeros={}
+        for i=1,127 do zeros[i]=0 end
+        return function() return select('#',f(table.unpack(zeros,1,127))) end
+    end)()})
 -- SP's menu each frame (not after sbo off: M.sp.tick stops it then); the page's open once the SBO menu gave the input
 -- back.
 local function menu_tick()
@@ -294,6 +314,6 @@ M.sp_frame=function()
     said=not done and why or nil
     if not ok then error(e,0) end
 end
-return require('online.modes.sp.commands').new({sp=M.sp,economy=economy,run=run,clerk=clerk,menu=menu})
+return require('online.modes.sp.commands').new({sp=M.sp,economy=economy,run=run,clerk=clerk,menu=menu,gc=legacy.gc})
 end,
 }

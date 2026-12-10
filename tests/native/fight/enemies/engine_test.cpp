@@ -611,6 +611,21 @@ struct Game {
     return la;
   }
   void push(Job *job) { queue[processing ? turn() + 1 : turn() - late].push_back(job); }
+  // FUN_142349d80: the time-scale owner of slow_world, else 0. FUN_142202ea0(owner, 0, nullptr): counted in stops; it
+  // clears owner +0x47c unless refuse_stop (FUN_143f6ef20 says 3).
+  uint64_t slow_world = 0, slow_owner = 0;
+  int stops = 0;
+  bool refuse_stop = false;
+  uint64_t time_owner(uint64_t w) {
+    assert(!processing);
+    return w == slow_world ? slow_owner : 0;
+  }
+  void stop_slow(uint64_t owner) {
+    assert(!processing && owner == slow_owner);
+    ++stops;
+    if (!refuse_stop)
+      mem.put<uint8_t>(owner + kSlowActive, 0);
+  }
   bool receive(Message &m) {
     if (mail)
       return mail->receive(m);
@@ -880,6 +895,7 @@ std::string note_of(const Game &g, const std::string &what) {
 // it (simulate_body in glue/tick.cpp).
 void frame(Game &g, Engine &e, uint64_t now) {
   e.arm(g, now);
+  e.slow(g); // As fight_game.inc's guarded_arm calls it, under its own guard.
   if (g.mail)
     g.mail->exchange(e.snapshot());
   g.tick(e, now);
@@ -6795,6 +6811,204 @@ int main() {
       assert(!e->arm(g, t));
     g.mem.put<int32_t>(tags + kTagsFree, 1);
     assert(!e->arm(g, 1016) && e->counts.deferred == 2 && e->counts.forced == 0 && e->counts.arms == 0);
+  }
+  // SB's global slow motion (a perfect dodge, a grab, a special attack): with no_slow on (a session of the shared
+  // fight) and an enemy linked, arm stops it by SB's own call in the frame after it starts, even while the job beats.
+  // Kept with no_slow off, with no session, while a theater plays, while paused and latched; a stop SB refuses is not
+  // counted.
+  {
+    Game g;
+    auto e = engine(true, true);
+    const uint64_t world = g.mem.alloc(0x200), owner = g.mem.alloc(0x500), mgr = g.mem.alloc(0x40);
+    g.mem.regions[rebased(kGWorld)].assign(8, 0);
+    g.mem.regions[rebased(sbo::story::kManagerAt)].assign(8, 0);
+    g.slow_world = world, g.slow_owner = owner;
+    g.spawn(101, 5001, 0); // Linked once her on came, from the first turn.
+    g.inbox.push_back(msg("SBF36 on"));
+    uint64_t t = 0;
+    const auto slow = [&] { g.mem.put<uint8_t>(owner + kSlowActive, 1); };
+    slow();
+    g.mem.put(rebased(kGWorld), world);
+    frame(g, *e, t += 16);
+    assert(g.stops == 0 && e->slow_stopped() == 0); // no_slow off (a probe, the PvP test): kept.
+    e->no_slow(true);
+    g.mem.put<uint64_t>(rebased(kGWorld), 0); // No world (a load): nothing called.
+    frame(g, *e, t += 16);
+    assert(g.stops == 0);
+    g.mem.put(rebased(kGWorld), world);
+    frame(g, *e, t += 16);
+    assert(g.stops == 1 && e->slow_stopped() == 1 && !g.mem.get<uint8_t>(owner + kSlowActive));
+    frame(g, *e, t += 16);
+    assert(g.stops == 1); // None running: no call.
+    slow();
+    frame(g, *e, t += 16);
+    assert(g.stops == 2 && e->slow_stopped() == 2 && e->counts.arms == 1); // While the job beats.
+    // A theater plays: its time is its own. Once it ended, stopped again.
+    g.mem.put(rebased(sbo::story::kManagerAt), mgr);
+    g.mem.put<uint64_t>(mgr + sbo::story::kCurrent, g.mem.alloc(0x40));
+    slow();
+    frame(g, *e, t += 16);
+    assert(g.stops == 2);
+    g.mem.put<uint64_t>(mgr + sbo::story::kCurrent, 0);
+    frame(g, *e, t += 16);
+    assert(g.stops == 3 && e->slow_stopped() == 3);
+    // SB refuses the stop: called again each frame, never counted.
+    slow();
+    g.refuse_stop = true;
+    frame(g, *e, t += 16);
+    assert(g.stops == 4 && e->slow_stopped() == 3);
+    g.refuse_stop = false;
+    // Paused: no call.
+    const uint64_t tags = g.mem.alloc(0x220);
+    g.mem.put(rebased(sbo::game::kGlobalsBlock) + kPauseAt, tags);
+    g.mem.put<int32_t>(tags + kTagsNum, 1);
+    assert(!e->arm(g, t += 16));
+    e->slow(g);
+    assert(g.stops == 4);
+    g.mem.put<int32_t>(tags + kTagsFree, 1);
+    e->arm(g, t += 16);
+    e->slow(g);
+    assert(g.stops == 5 && e->slow_stopped() == 4);
+    // No session (the shared fight off or paused), no_slow left on: kept.
+    slow();
+    e->set(false, true);
+    assert(!e->on());
+    const uint64_t arms = e->counts.arms;
+    e->arm(g, t += 16);
+    e->slow(g);
+    assert(g.stops == 5 && e->slow_stopped() == 4 && e->counts.arms == arms);
+    // Latched: no call.
+    e->set(true, true);
+    e->latch("fault");
+    e->arm(g, t += 16);
+    e->slow(g);
+    assert(g.stops == 5 && g.mem.get<uint8_t>(owner + kSlowActive));
+  }
+  // The stop is slow()'s, which the game thread runs right after arm under its own guard (fight_game.inc's
+  // guarded_slow). arm alone never calls SB's time-scale functions. slow() acts once after an arm that passed its
+  // gates. An owner it cannot read never latches the shared fight.
+  {
+    Game g;
+    auto e = engine(true, true);
+    const uint64_t world = g.mem.alloc(0x200), owner = g.mem.alloc(0x500);
+    g.mem.regions[rebased(kGWorld)].assign(8, 0);
+    g.mem.regions[rebased(sbo::story::kManagerAt)].assign(8, 0);
+    g.slow_world = world, g.slow_owner = owner;
+    g.mem.put(rebased(kGWorld), world);
+    g.mem.put<uint8_t>(owner + kSlowActive, 1);
+    g.spawn(101, 5001, 0);
+    g.inbox.push_back(msg("SBF36 on"));
+    uint64_t t = 0;
+    frame(g, *e, t += 16); // no_slow still off: the turn links the enemy, nothing stopped.
+    assert(g.stops == 0 && e->snapshot().hosted == 1);
+    e->no_slow(true);
+    e->arm(g, t += 16);
+    assert(g.stops == 0 && e->counts.arms == 1);
+    e->slow(g);
+    assert(g.stops == 1 && e->slow_stopped() == 1);
+    g.mem.put<uint8_t>(owner + kSlowActive, 1);
+    e->slow(g);
+    assert(g.stops == 1); // Once per arm.
+    g.slow_owner = 0x7ff000000000; // Plausible, never mapped.
+    frame(g, *e, t += 16);
+    assert(!e->latched() && g.stops == 1);
+    // After the shared fight's latch, arm returns first: slow() calls nothing (the worker then ends the session and
+    // says why).
+    g.slow_owner = owner;
+    e->latch("fault");
+    frame(g, *e, t += 16);
+    assert(g.stops == 1 && g.mem.get<uint8_t>(owner + kSlowActive));
+  }
+  // The stop needs an enemy linked between the two games at the last turn, not the session alone: Coop with no enemy
+  // shared yet (different maps, none spawned, her side not on) keeps each game's slow motion. The host counts its
+  // list once her side is on (Snapshot::hosted), the guest her pairs (Snapshot::paired).
+  for (const bool hosting : {true, false}) {
+    Game g;
+    auto e = engine(true, hosting);
+    const uint64_t world = g.mem.alloc(0x200), owner = g.mem.alloc(0x500);
+    g.mem.regions[rebased(kGWorld)].assign(8, 0);
+    g.mem.regions[rebased(sbo::story::kManagerAt)].assign(8, 0);
+    g.slow_world = world, g.slow_owner = owner;
+    g.mem.put(rebased(kGWorld), world);
+    e->no_slow(true);
+    uint64_t t = 0;
+    const auto slowed = [&] { // A slow motion starts, then a frame: the stops so far.
+      g.mem.put<uint8_t>(owner + kSlowActive, 1);
+      frame(g, *e, t += 16);
+      return g.stops;
+    };
+    g.spawn(101, 5001, 0);
+    for (int i = 0; i < 3; ++i)
+      assert(slowed() == 0); // An enemy of ours, none linked: the host's friend not on, or the guest with no list.
+    assert(e->snapshot().hosted == 0 && e->snapshot().paired == 0 && e->slow_stopped() == 0);
+    const auto linked = [&] { return hosting ? e->snapshot().hosted : e->snapshot().paired; };
+    const auto link = [&] { // Her on, or the host's list: our copy pairs at the guest's next census.
+      for (const char *line : hosting ? std::vector<const char *>{"SBF36 on"}
+                                      : std::vector<const char *>{"SBF36 world 1", "SBF36 up 1 101 5001 0 900 1600"})
+        g.inbox.push_back(msg(line));
+      g.mem.put<uint8_t>(owner + kSlowActive, 0); // No slow motion meanwhile.
+      for (int i = 0; i < 40 && !linked(); ++i)
+        frame(g, *e, t += 16);
+      assert(linked() == 1);
+    };
+    link();
+    assert(slowed() == 1 && e->slow_stopped() == 1);
+    // The link's last enemy gone (her off, or the host's down): kept again from the next turn.
+    g.inbox.push_back(msg(hosting ? "SBF36 off busy" : "SBF36 down 1 101"));
+    frame(g, *e, t += 16);
+    assert(linked() == 0);
+    assert(slowed() == 1 && slowed() == 1 && !e->latched());
+    link();
+    assert(slowed() == 2 && e->slow_stopped() == 2);
+    // A new session starts with none linked until its first turn counts them.
+    e->set(true, hosting);
+    g.mem.put<uint8_t>(owner + kSlowActive, 1);
+    e->arm(g, t += 16);
+    e->slow(g);
+    assert(g.stops == 2);
+  }
+  // The worker: no_slow follows a running session of the shared fight (sbo fight on) alone. A friend linked with no
+  // session, a probe, or a session with no enemy linked yet keeps slow motion; her link lost pauses the session, so it
+  // is kept then too.
+  {
+    Desk io;
+    auto e = engine(false, false);
+    Mail mail;
+    Worker w(*e, mail);
+    const auto gate = [] { return std::string(); };
+    const auto ask = [&](const std::string &text) { return w.ask(sbo::parse_request(text), gate, io); };
+    const std::vector<std::string> none;
+    Game g;
+    const uint64_t world = g.mem.alloc(0x200), owner = g.mem.alloc(0x500);
+    g.mem.regions[rebased(kGWorld)].assign(8, 0);
+    g.mem.regions[rebased(sbo::story::kManagerAt)].assign(8, 0);
+    g.slow_world = world, g.slow_owner = owner;
+    g.mem.put(rebased(kGWorld), world);
+    uint64_t t = 1000;
+    const auto slowed = [&] { // A slow motion starts, then a frame: the stops so far.
+      g.mem.put<uint8_t>(owner + kSlowActive, 1);
+      frame(g, *e, t += 16);
+      return g.stops;
+    };
+    w.pass(t, true, false, true, none, gate, io);
+    assert(!e->on() && slowed() == 0); // Linked, no session.
+    assert(ask("fight probe 900").rfind("shared fight probe: ", 0) == 0 && e->on() && slowed() == 0);
+    assert(ask("fight off") == "shared fight off: sbo fight off" && !e->on());
+    assert(ask("fight on 900") == "shared fight on: as guest" && e->on());
+    g.spawn(101, 5001, 0);
+    const auto list = [&] { // The host's list: our copy pairs at the next turn.
+      for (const char *line : {"SBF36 world 1", "SBF36 up 1 101 5001 0 900 1600"})
+        g.inbox.push_back(msg(line));
+    };
+    list();
+    assert(slowed() == 0); // A session, none linked yet (Coop exploration with no enemy shared): kept.
+    assert(slowed() == 1 && e->slow_stopped() == 1);
+    w.pass(t += 16, false, false, true, none, gate, io);
+    assert(!e->on() && slowed() == 1); // Her link lost: paused.
+    w.pass(t += 16, true, false, true, none, gate, io);
+    list();
+    assert(e->on() && slowed() == 1 && slowed() == 2);
+    assert(ask("fight off") == "shared fight off: sbo fight off" && !e->on() && slowed() == 2);
   }
   // photo_mode(): SB's logic stands still in photo mode with the free or the cutscene camera, not with the selfie's;
   // nothing before the manager is made.

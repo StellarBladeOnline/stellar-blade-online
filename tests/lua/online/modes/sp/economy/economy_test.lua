@@ -766,6 +766,22 @@ assert(f.e.won('r1',before).waves==3,'late joiner waves '..tostring(f.e.won('r1'
 f.files[R]=result({kind='raid'})
 w=f.e.won('r1',before)
 assert(w.kind=='raid' and w.earned==0 and #w.new==0,'raid won')
+-- opened(tiers): the tiers open now that the list from the run's start had closed or lacked, from a fresh catalogue
+-- read (within the 2 s cache). won's opened is the same list. A run with no list from its start opens nothing.
+f.files[SC]='version=1\nsbo=1\ntier=1|1|Stage_one|One\ntier=2|0|Stage_two|Two\n'
+f.now=10
+local at_start=f.e.tiers()
+assert(#at_start==2 and at_start[2].open==false,'tiers at the start')
+f.files[SC]='version=1\nsbo=1\ntier=1|1|Stage_one|One\ntier=2|1|Stage_two|Two\ntier=6|1|Stage_six|Six\n'
+local names=f.e.opened(at_start)
+assert(#names==2 and names[1]=='Two' and names[2]=='Six',table.concat(names,','))
+assert(#f.e.opened(nil)==0,'opened with no list from the start')
+f.files[R]=result({tier='1',waves='10',subboss='1',final='1'})
+w=f.e.won('r1',before,at_start)
+assert(#w.opened==2 and w.opened[1]=='Two','won opened '..#w.opened)
+assert(#f.e.won('r1',before).opened==0,'won with no tiers from the start')
+f.files[SC]='version=1\nsbo=1\ntier=1|1|Stage_one|One\ntier=2|0|Stage_two|Two\n'
+assert(#f.e.won('r1',before,at_start).opened==0,'a run that opened nothing')
 -- no wallet: nothing is buyable
 f.export=nil
 before=f.e.shelf()

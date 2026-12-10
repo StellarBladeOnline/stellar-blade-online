@@ -120,4 +120,39 @@ f=fake()
 local P2=Player.new({asset=function(p) return {path=p} end,oneshot=function() error('boom') end,alive=function() return false end,
     later=function() end,clock=function() return 0 end},function(m) f.logs[#f.logs+1]=m end)
 assert(P2.say('wave_07')==false and f.logs[1]:find('boom'))
+
+-- The engine through fake UE4SS globals. A sound is found through GetAsset, never first by UE4SS's StaticFindObject
+-- (a walk of the whole object array for a path not in memory), and once while it lives. The GameplayStatics default
+-- object is found once.
+do
+    local finds,gets={},0
+    local function live(t) t.IsValid=function() return t.alive~=false end return t end
+    local statics=live({SpawnSound2D=function(_,_,w) return live({wave=w}) end})
+    local helpers=live({GetAsset=function(_,data) gets=gets+1 return live({path=data.ObjectPath}) end})
+    local saved={StaticFindObject,FindFirstOf,FName,LoadAsset}
+    StaticFindObject=function(path)
+        finds[#finds+1]=path
+        if path=='/Script/AssetRegistry.Default__AssetRegistryHelpers' then return helpers end
+        if path=='/Script/Engine.Default__GameplayStatics' then return statics end
+    end
+    FindFirstOf=function() return live({}) end
+    FName=function(s) return s end
+    LoadAsset=function() error('LoadAsset reached') end
+    local e=Player.engine({later=function() end,clock=os.clock})
+    local path=Player.voice_path('wave_07')
+    local w=e.asset(path)
+    assert(w and w.path==path,'no sound through GetAsset')
+    assert(e.asset(path)==w and gets==1,'the sound looked up again: '..gets..' GetAsset calls')
+    w.alive=false
+    assert(e.asset(path)~=w and gets==2,'a freed sound is not looked up again')
+    e.oneshot(w,1)
+    e.oneshot(w,1)
+    local n_statics=0
+    for _,p in ipairs(finds) do
+        assert(p~=path,'StaticFindObject asked for the sound path')
+        if p=='/Script/Engine.Default__GameplayStatics' then n_statics=n_statics+1 end
+    end
+    assert(n_statics==1,'GameplayStatics looked up '..n_statics..' times')
+    StaticFindObject,FindFirstOf,FName,LoadAsset=table.unpack(saved,1,4)
+end
 print('online/modes/sp/audio/player_test ok')

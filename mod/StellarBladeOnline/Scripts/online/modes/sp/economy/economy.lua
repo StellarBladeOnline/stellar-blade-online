@@ -366,11 +366,25 @@ function Economy.new(o)
         end
         return out
     end)
+    -- The names of SP's tiers open now that tiers (tiers()' list at the run's start) had closed or lacked, by tier:
+    -- the tiers the run's clear opened. Empty with no tiers. The catalogue is read again (SP rewrites it in the frame it
+    -- writes a result).
+    function self.opened(tiers)
+        local names,was={},{}
+        if not tiers then return names end
+        for _,t in ipairs(tiers) do was[t.tier]=t.open end
+        cat=nil
+        for _,t in ipairs(self.tiers() or {}) do
+            if t.open and not was[t.tier] then names[#names+1]=t.name end
+        end
+        return names
+    end
     -- The win screen's summary of run when sbo-result.txt holds it won (a clear, or a guest's host that won):
-    -- {tier, name, waves, kind, earned (Rules.earned, the figure the payout pays), new}, else nil. new: the offers
-    -- shelf() sells now that before (shelf() at the start) did not, {name, price} sorted by price then name; empty for
-    -- a raid or with no before. A run the ledger holds already has its seeds in the wallet: they are not added again.
-    function self.won(run,before)
+    -- {tier, name, waves, kind, earned (Rules.earned, the figure the payout pays), new, opened}, else nil. new: the
+    -- offers shelf() sells now that before (shelf() at the start) did not, {name, price} sorted by price then name; empty
+    -- for a raid or with no before. A run the ledger holds already has its seeds in the wallet: they are not added again.
+    -- opened: opened(tiers), the tiers the clear opened.
+    function self.won(run,before,tiers)
         local text=o.sp_folder and files.read(o.sp_folder..'\\sbo-result.txt')
         local r=text and Contract.result(text)
         if not (r and r.run==run and (r.ended=='clear' or (r.ended=='host' and r.final))) then return nil end
@@ -386,7 +400,8 @@ function Economy.new(o)
         local name
         for _,t in ipairs(self.tiers() or {}) do if t.tier==r.tier then name=t.name end end
         -- The waves this player played, as Rules.earned counts them (a late joiner played fewer).
-        return {tier=r.tier,name=name,waves=math.max(0,r.waves-r.joined+1),kind=r.kind,earned=earned,new=new}
+        return {tier=r.tier,name=name,waves=math.max(0,r.waves-r.joined+1),kind=r.kind,earned=earned,new=new,
+            opened=self.opened(tiers)}
     end
     -- sbo sp shop: one offer a line, <n> <name> (tier <t>) <price> and owned, locked or needs <names>. An offer with
     -- no price says not for sale in place of the price.

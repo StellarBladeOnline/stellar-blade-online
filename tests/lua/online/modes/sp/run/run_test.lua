@@ -22,7 +22,8 @@ end
 -- The fake runtime and economy. f.events: what was asked of the native part and what the request file went through,
 -- in order. f.request: the request on disk. f.result: sbo-result.txt's run and ended. f.stuck: removals that fail.
 local function fake()
-    local f={status=SLOT..'sprun=off\n',events={},party={},logs={},now=0,ticks=0,n=0,slot=true,mode='none',off=false}
+    local f={status=SLOT..'sprun=off\n',events={},party={},logs={},told={},now=0,ticks=0,n=0,slot=true,mode='none',
+        off=false}
     f.tiers={{tier=1,open=true,stage='Stage_a',name='One'},{tier=2,open=true,stage='Stage_b',name='Two'},
         {tier=3,open=false,stage='Stage_c',name='Three'}}
     local function event(e) f.events[#f.events+1]=e end
@@ -58,12 +59,17 @@ local function fake()
         requested=function() return f.request end,
         ended=function(run) return f.result and f.result.run==run and f.result.ended or nil end,
         -- f.shelf: the shop's offers economy.shelf gives (f.shelved counts the calls). f.won: won's summary for the
-        -- run in f.result (nil: no win screen); f.won_before: the shelf won was given.
+        -- run in f.result (nil: no win screen); f.won_before, f.won_tiers: the shelf and the tiers won was given.
+        -- f.opened: the tiers economy.opened names (f.opened_from: the tiers it was given).
         shelf=function() f.shelved=(f.shelved or 0)+1 if f.shelf_raise then error('shelf broke') end return f.shelf end,
-        won=function(run,before)
-            f.won_before=before
+        won=function(run,before,tiers)
+            f.won_before,f.won_tiers=before,tiers
             if f.won_raise then error('won broke') end
             if f.won and f.result and f.result.run==run then return f.won end
+        end,
+        opened=function(tiers)
+            f.opened_from=tiers
+            return f.opened or {}
         end,
         tick=function() f.ticks=f.ticks+1 end,
     }
@@ -81,7 +87,8 @@ local function fake()
         end,
         mode=function() return f.mode end,off=function() return f.off end,me=function() return f.me end,
         tables=function() return f.notables end,
-        economy=f.economy,log=function(m) f.logs[#f.logs+1]=m end,clock=function() return f.now end}) end
+        economy=f.economy,log=function(m) f.logs[#f.logs+1]=m end,clock=function() return f.now end,
+        tell=function(build) f.told[#f.told+1]=build(require('ui.text').en) end}) end
     f.run=f.make()
     return f
 end
@@ -530,6 +537,7 @@ local function won_trip()
     w.result={run='run1',ended='clear'}
     w.run.tick()
     assert(w.won_before==w.shelf,'won was not given the shelf')
+    assert(w.won_tiers==w.tiers,'won was not given the tiers from the start')
     events(w,'request 2 solo','ask sprun start 2 Stage_b','unrequest')
     return w
 end
@@ -602,4 +610,75 @@ events(f,'request 2 solo','ask sprun start 2 Stage_b')
 said=0
 for _,l in ipairs(f.logs) do if l:find('shelf broke',1,true) then said=said+1 end end
 assert(said==1,'shelf error logged '..said..' times')
+-- The tiers a won run opened: on the win screen (state().won.opened). No notice once the win screen showed
+-- (run.shown). With no win screen shown (never opened, given up, no summary) the way back says them in a notice.
+-- A won run that opened none says it was won. A lost run says nothing.
+local OPENED='Survival Protocol: Three is now open.'
+local DONE='Survival Protocol: protocol complete.'
+f=won_trip()
+f.won.opened={'Three'}
+assert(f.run.state().won.opened[1]=='Three','state().won.opened')
+f.opened={'Three'}
+f.run.shown()
+f.now=15
+assert(f.run.confirm())
+f.run.tick()
+assert(phase(f)=='back' and #f.told==0,'a notice after the win screen showed: '..tostring(f.told[1]))
+f=won_trip()
+f.opened={'Three'}
+f.now=40 f.run.tick() -- Run.HOLD with no win screen shown.
+assert(phase(f)=='back' and #f.told==1 and f.told[1]==OPENED,tostring(f.told[1]))
+assert(f.opened_from==f.tiers,'opened was not given the tiers from the start')
+f=won_trip()
+f.opened={'Three'}
+f.now=15
+assert(f.run.confirm()) -- The win screen's give-up confirms with nothing on screen.
+f.run.tick()
+assert(#f.told==1 and f.told[1]==OPENED,'no notice after a give-up')
+f=won_trip()
+f.opened={'Three','Four'}
+f.now=40 f.run.tick() -- Two tiers opened: one notice each (won_opened names one tier).
+assert(#f.told==2 and f.told[1]==OPENED and f.told[2]=='Survival Protocol: Four is now open.',tostring(f.told[1]))
+f=won_trip()
+f.now=40 f.run.tick() -- Nothing opened: the won notice.
+assert(phase(f)=='back' and #f.told==1 and f.told[1]==DONE,tostring(f.told[1]))
+f=won_trip()
+f.run.shown()
+f.now=15
+assert(f.run.confirm())
+f.run.tick() -- Nothing opened after the win screen showed: no notice.
+assert(phase(f)=='back' and #f.told==0,tostring(f.told[1]))
+f=fake() -- won raises: no summary, the notice still comes.
+f.won_raise=true
+f.opened={'Three'}
+f.run.tick()
+assert(f.run.start(2))
+f.status=st({asks=1,tier='2',saved='1',start='1'})
+f.run.tick()
+f.now=10
+f.result={run='run1',ended='clear'}
+f.run.tick()
+f.now=13 f.run.tick()
+assert(phase(f)=='back' and #f.told==1 and f.told[1]==OPENED,'no notice without a summary')
+f=fake() -- won raises and nothing opened: ended=clear still says won.
+f.won_raise=true
+f.run.tick()
+assert(f.run.start(2))
+f.status=st({asks=1,tier='2',saved='1',start='1'})
+f.run.tick()
+f.now=10
+f.result={run='run1',ended='clear'}
+f.run.tick()
+f.now=13 f.run.tick()
+assert(phase(f)=='back' and #f.told==1 and f.told[1]==DONE,'no won notice without a summary: '..tostring(f.told[1]))
+f=fake() -- a lost run: no notice.
+f.run.tick()
+assert(f.run.start(2))
+f.status=st({asks=1,tier='2',saved='1',start='1'})
+f.run.tick()
+f.now=10
+f.result={run='run1',ended='fail'}
+f.run.tick()
+f.now=13 f.run.tick()
+assert(phase(f)=='back' and #f.told==0,'a notice after a lost run: '..tostring(f.told[1]))
 print('sp_run_test ok')

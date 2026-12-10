@@ -6,6 +6,7 @@
 #pragma once
 
 #include "fight/enemies/engine.h"
+#include "game/story/engine.h" // kManagerAt, kCurrent: the theater that plays
 
 namespace sbo::fight {
 
@@ -26,6 +27,7 @@ inline bool Engine::filtering() const {
 
 inline void Engine::set(bool on, bool hosting, bool probing, bool pvp) {
   test_ = 0, exec_test_ = false, boss_test_ = 0;
+  shared_ = false; // None linked until the session's first turn counts them.
   if (on) {
     hosting_ = hosting;
     probing_ = probing;
@@ -68,6 +70,7 @@ template <class Game> bool Engine::arm(Game &g, uint64_t now_ms) {
     waiting_ = false;
     return false;
   }
+  slow_due_ = true; // Each frame, before the beat's return: slow() stops a slow motion in the frame after it starts.
   // Not while it beats (it ran or was armed within 500 ms), nor while the logic stands still (the turn has not moved
   // since the last tick): a menu or a load keeps our entry queued, and re-arming it every 500 ms would only pile up
   // entries.
@@ -106,6 +109,29 @@ template <class Game> bool Engine::arm(Game &g, uint64_t now_ms) {
   ++counts.arms;
   g.push(&j);
   return true;
+}
+
+template <class Game> void Engine::slow(Game &g) {
+  if (std::exchange(slow_due_, false))
+    end_slow(g);
+}
+
+template <class Game> void Engine::end_slow(Game &g) {
+  uint64_t world = 0, mgr = 0, theater = 0;
+  if (!no_slow_ || !shared_ || !g.read(base_ + (kGWorld - kImageBase), &world, sizeof world) || !plausible(world))
+    return;
+  // A cutscene keeps its own time: SB's sequence code only ever sets the scale to 1 there (FUN_1422ddbd0).
+  if (g.read(base_ + (story::kManagerAt - kImageBase), &mgr, sizeof mgr) && plausible(mgr) &&
+      g.read(mgr + story::kCurrent, &theater, sizeof theater) && plausible(theater))
+    return;
+  const uint64_t owner = g.time_owner(world);
+  uint8_t active = 0;
+  if (!owner || !plausible(owner) || !g.read(owner + kSlowActive, &active, sizeof active) || !active)
+    return;
+  g.stop_slow(owner);
+  // Counted only when it stopped: FUN_142202ea0 does nothing in the state where FUN_143f6ef20 says 3.
+  if (g.read(owner + kSlowActive, &active, sizeof active) && !active)
+    ++slow_stopped_;
 }
 
 template <class Game> void Engine::simulate(Job &job, Game &g, uint64_t now_ms) {

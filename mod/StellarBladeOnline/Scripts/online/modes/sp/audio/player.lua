@@ -168,18 +168,22 @@ function Player.engine(o)
         return assert(pc,'no player controller')
     end
     local e={later=o.later,clock=o.clock}
-    -- In memory, else the asset registry helpers' GetAsset, else LoadAsset. In game on 2026-12-05 LoadAsset took about
-    -- 35 ms for each of this pak's waves and found none (the cooked registry does not list a mod pak's assets);
-    -- GetAsset loaded each in 1 to 4 ms. A load over Player.SLOW seconds is logged with the time of each step.
+    -- Each sound found once while it lives. UE4SS's StaticFindObject walks the whole object array for a path not in
+    -- memory (25 to 35 ms, core/unreal.lua): it is not asked first. The asset registry helpers' GetAsset (exec
+    -- 0x143e5c790, build 26123051) calls FAssetData::GetAsset 0x1421f9700, which finds the object by its name hash
+    -- (StaticFindObject 0x142b957b0) and loads it (0x142b97b30) only when it is not in memory. In game on 2026-12-05
+    -- LoadAsset took about 35 ms for each of this pak's waves and found none (the cooked registry does not list a mod
+    -- pak's assets); GetAsset loaded each in 1 to 4 ms. A load over Player.SLOW seconds is logged with each step's time.
+    local cache={}
     function e.asset(path)
-        local a=valid(StaticFindObject(path))
+        local a=valid(cache[path])
         if a then return a end
         local t0=os.clock()
         local ok,got=pcall(function()
             local helpers=StaticFindObject('/Script/AssetRegistry.Default__AssetRegistryHelpers')
             return helpers:GetAsset({ObjectPath=FName(path)})
         end)
-        a=ok and valid(got) or valid(StaticFindObject(path))
+        a=ok and valid(got) or nil
         local t1=os.clock()
         if not a then
             local loaded
@@ -191,7 +195,14 @@ function Player.engine(o)
             o.log(('sp audio: %s loaded in %.0f ms (GetAsset %.0f ms%s)'):format(path:match('[^.]+$'),(t2-t0)*1000,
                 (t1-t0)*1000,t2>t1 and (', LoadAsset %.0f ms'):format((t2-t1)*1000) or ''))
         end
+        cache[path]=a
         return a
+    end
+    -- The GameplayStatics default object, found once while it lives.
+    local statics=nil
+    local function gameplay_statics()
+        statics=valid(statics) or StaticFindObject(STATICS)
+        return statics
     end
     local function slow(what,wave,t0)
         local t=os.clock()-t0
@@ -201,13 +212,13 @@ function Player.engine(o)
     end
     function e.oneshot(wave,vol)
         local t0=os.clock()
-        local c=valid(StaticFindObject(STATICS):SpawnSound2D(context(),wave,vol,1,0,nil,false,true))
+        local c=valid(gameplay_statics():SpawnSound2D(context(),wave,vol,1,0,nil,false,true))
         slow('play',wave,t0)
         return c
     end
     function e.spawn(wave,vol,fade,start)
         local t0=os.clock()
-        local c=assert(valid(StaticFindObject(STATICS):CreateSound2D(context(),wave,1,1,0,nil,false,false)),'no component')
+        local c=assert(valid(gameplay_statics():CreateSound2D(context(),wave,1,1,0,nil,false,false)),'no component')
         c:SetVolumeMultiplier(vol)
         c:FadeIn(fade,1,start,fade>Player.SWITCH and 3 or 0)
         slow('play',wave,t0)
