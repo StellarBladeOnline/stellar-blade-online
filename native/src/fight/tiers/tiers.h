@@ -16,12 +16,14 @@
 //   4 Despawn, 5 Destroy). +0x638 is set when the actor targeted EVE or her hit landed (game/types.h's kLastPlayer):
 //   a kill is a death of an actor EVE engaged, not only of one she hit last. The job casts each effect with the actor
 //   as its own caster, so no cast of ours sets it.
-// - Spawn row (EventSpawnTable, from SpawnRow 0x141a9eba0): +0x34 Zone, an 8-byte FName (actor storage 0x141d13a30
-//   compares it whole). TArray<FName> EventOnDead +0x70, EventOnBattle +0x80, EventFirstTimeOnBattle +0x90 and
-//   ConditionsTrigger +0x138, each with its int32 count at data +8: +0x78, +0x88, +0x98 and +0x140. The offsets are
-//   the row struct's reflection data (property params 0x145e04598, 0x145e045a8, 0x145e045b8, 0x145e046a8; Zone
-//   0x145e04518); SB's code reads +0x88 and +0x98 at 0x141a68440 and +0x140 at 0x141a6a440. EventOnSpawning +0x60
-//   (0x145e04588) is not counted.
+// - Spawn row (EventSpawnTable, from SpawnRow 0x141a9eba0): TArray<FName> EventOnDead +0x70, EventOnBattle +0x80,
+//   EventFirstTimeOnBattle +0x90 and ConditionsTrigger +0x138, each with its int32 count at data +8: +0x78, +0x88,
+//   +0x98 and +0x140. The offsets are the row struct's reflection data (property params 0x145e04598, 0x145e045a8,
+//   0x145e045b8, 0x145e046a8); SB's code reads +0x88 and +0x98 at 0x141a68440 and +0x140 at 0x141a6a440.
+//   EventOnSpawning +0x60 (0x145e04588) is not counted. The row's Zone is no arena: the open world's zones span whole
+//   areas (the 1.5.0 table: Zone_WLA_10 holds 209 Monster rows, its bosses among them), so a live boss's zone held
+//   back nearly every Wasteland add. A boss holds back the Monsters within kArenaCm of it instead.
+// - FSBActor +0x4cc: its location (cm), which FUN_14227d070 (from 0x141a52120) passes on as the game actor's place.
 // - FSBActor +0x26a8: active. SetActiveActor 0x141a51c60 writes it. Spawn 0x141caa350 calls it with 0 at 0x141caaeee
 //   when the spawn row's bSpawnToActive (+0x4a) is 0; ZoneEvent_ActorActive's handler 0x141ca4980 sets it later. An
 //   inactive actor gets no logic tick (0x141acfda0), no AI (0x141a67e80) and no hit (0x141c73660): a parked story boss.
@@ -52,7 +54,7 @@
 namespace sbo::fight::tiers {
 
 // The spawn row's fields read, in one block of kRowRead bytes from the row's start.
-constexpr size_t kRowZone = 0x34, kRowRead = 0x144;
+constexpr size_t kRowRead = 0x144;
 constexpr size_t kRowCounts[] = {0x78, 0x88, 0x98, 0x140}; // EventOnDead, EventOnBattle, EventFirstTimeOnBattle, Cond.
 constexpr uint8_t kTypeMonster = 3, kTypeBoss = 4;
 constexpr size_t kActive = 0x26a8; // FSBActor +0x26a8, SetActiveActor 0x141a51c60's flag (see above)
@@ -64,11 +66,11 @@ constexpr uint32_t kChancePerMille = 250;        // 25 % of the eligible Monster
 constexpr uint32_t kWeights[kTiers] = {400, 250, 150, 100, 60, 40}; // tiers 1-6 out of 1000 (Schizo, 2026-12-09)
 constexpr uint8_t kForceNone = 0, kForceBoss = 7; // tiers force <0-7>: 1-6 a tier, 7 the boss line
 constexpr float kNearCm = 5000.f;                 // linked pair: a kept actor's death within 50 m of our EVE pays her
+constexpr float kArenaCm = 5000.f; // a live active boss holds back the Monsters within 50 m of it (its fight's adds)
 
 struct Row {
   bool found = false;
   bool scripted = false; // any EventOnDead, EventOnBattle, EventFirstTimeOnBattle or ConditionsTrigger entry
-  uint64_t zone = 0;     // the Zone FName, compared whole
 };
 
 // A row block the job read (kRowRead bytes), or nullptr for a missing row. A count above 0 is scripted; that also
@@ -78,7 +80,6 @@ inline Row row_of(const uint8_t *block) {
   if (!block)
     return r;
   r.found = true;
-  r.zone = game::get<uint64_t>(block, kRowZone);
   for (const size_t at : kRowCounts)
     r.scripted = r.scripted || game::get<int32_t>(block, at) > 0;
   return r;
@@ -98,6 +99,8 @@ struct Actor {
   uint32_t spawn_id = 0, spawn_index = 0;  // la +0x61c, +0x620
   Row row;                                 // its spawn row; read only when spawn_id is not 0
   uint64_t fsb = 0;                        // la +0x60, its FSBActor's address: with the GUID, one actor's life
+  bool placed = false;                     // at read
+  float at[3] = {};                        // FSBActor +0x4cc, cm
 };
 
 // One `tiers set` line: n 1-6 the tier enemies, 7-12 the boss tiers 1-6. Rates 0 to 10; effect ids, 0 for none.
@@ -277,6 +280,7 @@ struct View {
   std::vector<Mark> marks;
   bool eve_ok = false;
   float eve_at[3] = {}, eve_rot[3] = {};
+  size_t elig = 0; // the seen actors that were eligible Monsters when taken (status line elig=)
 };
 
 // One spot as EVE sees it: metres away (3D), metres above her (negative below) and the clock hour from her facing
@@ -357,7 +361,7 @@ inline std::string paint_words(const std::vector<Paint> &p) {
 inline std::string status_line(const char *state, const char *why, uint64_t run, const View &v,
                                const std::vector<Paint> &paint) {
   return std::string("tiers=") + state + " why=" + why + " run=" + std::to_string(run) +
-         " seen=" + std::to_string(v.seen) + " raised=" + std::to_string(v.raised) + " kept=" + std::to_string(v.kept) +
+         " seen=" + std::to_string(v.seen) + " elig=" + std::to_string(v.elig) + " raised=" + std::to_string(v.raised) + " kept=" + std::to_string(v.kept) +
          ring_words(v) + way_words(v) + paint_words(paint);
 }
 
@@ -422,13 +426,21 @@ public:
   // gives an actor's stats for the raise.
   template <class StatsOf> std::vector<Raise> census(const std::vector<Actor> &actors, bool rolling, StatsOf stats_of) {
     std::vector<Raise> out;
-    // Zones of a live active boss's spawn row: that arena's adds do not roll. An add first seen there is taken as seen,
-    // so it does not roll again while it lives. A game that first sees it after the boss died rolls it: this rule
-    // depends on each game's first sight and story state, unlike the seed roll.
-    std::vector<uint64_t> boss_zones;
+    // Places of the live active bosses: the Monsters within kArenaCm of one (its fight's adds) do not roll. An add
+    // first seen there is taken as seen, so it does not roll again while it lives. A game that first sees it after the
+    // boss died rolls it: this rule depends on each game's first sight and story state, unlike the seed roll.
+    std::vector<const Actor *> arenas;
     for (const Actor &a : actors)
-      if (a.type == kTypeBoss && alive(a.life) && a.active && a.row.found)
-        boss_zones.push_back(a.row.zone);
+      if (a.type == kTypeBoss && alive(a.life) && a.active && a.placed)
+        arenas.push_back(&a);
+    const auto in_arena = [&](const Actor &a) {
+      if (!a.placed)
+        return false;
+      for (const Actor *b : arenas)
+        if (within(a.at, b->at, kArenaCm))
+          return true;
+      return false;
+    };
     for (const Actor &a : actors) {
       auto s = seen_.find(a.guid);
       auto k = std::find_if(kept_.begin(), kept_.end(), [&](const Kept &x) { return x.guid == a.guid; });
@@ -452,15 +464,16 @@ public:
         continue; // parked by SB (a story boss before its event): look again once SB wakes it
       if (k != kept_.end() && k->stale && a.pending)
         continue; // dying while raised under the group before: watch() pays it at that tier
-      seen_[a.guid] = {a.fsb, gone(a.life)}; // seen dead at first sight: it rolls when it comes back alive
+      const bool can = !(gone(a.life) || a.pending || a.controlled || a.player || a.spawn_id == 0 || !a.row.found);
+      const bool rolls = can && a.type == kTypeMonster && !a.row.scripted && !in_arena(a);
+      seen_[a.guid] = {a.fsb, gone(a.life), rolls}; // seen dead at first sight: it rolls when it comes back alive
       if (k != kept_.end() && !k->stale)
         continue; // raised under this group: never twice
-      const bool can = !(gone(a.life) || a.pending || a.controlled || a.player || a.spawn_id == 0 || !a.row.found);
       uint8_t tier = 0;
       bool boss = false;
       if (can && a.type == kTypeBoss) {
         tier = boss_tier(), boss = tier != 0;
-      } else if (can && a.type == kTypeMonster && !a.row.scripted && !in(boss_zones, a.row.zone)) {
+      } else if (rolls) {
         if (force_ == kForceBoss)
           tier = boss_tier(), boss = tier != 0;
         else if (force_ != kForceNone)
@@ -540,15 +553,17 @@ public:
     }
   }
 
-  // Whether census() needs this actor's spawn row: a boss each time (its zone holds adds back), else one not seen yet
-  // or seen dead (a pooled body back alive rolls again) or another FSBActor under that GUID (a new actor). Rows of the
-  // others are never read.
+  // Whether census() needs this actor's spawn row: one not seen yet or seen dead (a pooled body back alive rolls again)
+  // or another FSBActor under that GUID (a new actor). Rows of the others are never read; a boss holds its arena by
+  // its place.
   bool needs_row(const Actor &a) const {
     const auto s = seen_.find(a.guid);
-    return a.type == kTypeBoss || s == seen_.end() || s->second.gone || s->second.fsb != a.fsb;
+    return s == seen_.end() || s->second.gone || s->second.fsb != a.fsb;
   }
   View view() const {
-    View v{seen_.size(), kept_.size(), raised_, seq_, ring_, {}, {}, false, {}, {}};
+    View v{seen_.size(), kept_.size(), raised_, seq_, ring_, {}, {}, false, {}, {}, 0};
+    for (const auto &s : seen_)
+      v.elig += s.second.elig ? 1 : 0;
     for (const Kept &k : kept_) {
       v.marks.push_back({k.guid, k.tier, k.boss});
       if (k.placed) {
@@ -581,16 +596,11 @@ private:
     Line line;     // the line of its raise
     Moved hp, atk; // the two rates its raise moved
   };
-  static bool close_to(const float a[3], const float b[3]) {
+  static bool within(const float a[3], const float b[3], float cm) {
     const float dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2];
-    return dx * dx + dy * dy + dz * dz <= kNearCm * kNearCm;
+    return dx * dx + dy * dy + dz * dz <= cm * cm;
   }
-  static bool in(const std::vector<uint64_t> &v, uint64_t x) {
-    for (const uint64_t y : v)
-      if (y == x)
-        return true;
-    return false;
-  }
+  static bool close_to(const float a[3], const float b[3]) { return within(a, b, kNearCm); }
   // The highest boss line Lua set (Lua sends lines 7-12 only up to SP's highest open tier); 0 with none.
   uint8_t boss_tier() const {
     for (uint8_t t = kTiers; t >= 1; --t)
@@ -602,6 +612,7 @@ private:
   struct Taken {
     uint64_t fsb;
     bool gone; // seen dead since it was taken
+    bool elig; // an eligible Monster when taken (it rolled)
   };
   std::array<Line, 2 * kTiers> lines_{};
   std::unordered_map<uint32_t, Taken> seen_; // GUID: its FSBActor and whether it was seen dead
