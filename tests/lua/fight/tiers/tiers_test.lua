@@ -72,7 +72,9 @@ local function world(status)
         clock=function() return s.t end,
         now=function() return s.now end,
         paint={tick=function(state,list) s.painted[#s.painted+1]={state=state,list=list} end,
-            stop=function() s.stops=s.stops+1 end},
+            stop=function() s.stops=s.stops+1 end,records=function() return {{address=1,tier=1}} end},
+        traits={tick=function(r) s.traited=(s.traited or 0)+1 s.records=r end,
+            stop=function() s.trait_stops=(s.trait_stops or 0)+1 end},
     })
     return s
 end
@@ -558,5 +560,7 @@ assert(s.painted[3].state==nil and #s.painted[3].list==0 and s.stops==0)
 s.off=true
 s.tiers.tick()
 assert(#s.painted==3 and s.stops==1)
+-- traits: ticked after paint with paint's records; sbo off stops them
+assert(s.traited==3 and s.records[1].tier==1 and s.trait_stops==1)
 
 print('ok')

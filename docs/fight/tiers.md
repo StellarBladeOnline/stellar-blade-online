@@ -152,6 +152,23 @@ the enemy left the list (its death, a lower tier of none, a map change).
 - A later tier on the same enemy starts from its saved values, not from the tier before.
 - In a Coop session each game applies them to its own copy of the enemy. Both games give a spawn the same tier.
 
+## Traits
+
+`fight/tiers/traits.lua` is a copy of SP's tier abilities. Each trait has its own switch, `sbo tiers trait <name>
+<on|off>`, held for this game launch. `sbo tiers trait` shows them. A trait that moves an enemy is off in a Coop
+session whatever its switch: each game would move its copy toward its own EVE.
+
+| Trait | Tier | What it does | Default | Coop session |
+|---|---|---|---|---|
+| `frenzy` | 1 Swarmer | When one falls, the other tier 1 enemies within 20 m run 35 % faster for 6 s (at most 1.6), at most once a second | on | on: each game speeds up its own copies |
+
+A tier 1 enemy falls when it leaves the colour list while its actor is still there. An enemy whose actor is gone left
+out of sight and starts no frenzy. Off, a fault and sbo off end every frenzy.
+
+Not ported: Brute's stomp (tier 3) and Juggernaut's quake (tier 5) hurt EVE through SP's zone event rows
+`RL_HZ_E_Hurt05` and `RL_HZ_E_Hurt10`. Splitter (tier 4) bursts into Swarmers from SP's `RL_SPLIT_*` spawn rows in SP's
+arenas. Those rows are in SP's pak only, so the open world has none of them.
+
 A raised actor whose character SB's lookup does not find gets no address in `tc=`. With `tc=-` the paint makes no
 call and writes no line. The first colour of a class writes `world tiers: <class> coloured (tier <n>, <path>)`, the path `base tint and glow` or `glow`. A scan that
 matches none of the listed addresses writes `paint: a scan of ... matched none`, once a minute at most.
@@ -196,6 +213,7 @@ yet, the first kills and the cap's lines of the last hour.
 | `sbo tiers on` / `sbo tiers off` | This save's setting |
 | `sbo tiers pay` | Pays the open kills now |
 | `sbo tiers force <1-6\|boss>` | The next spawn that can roll gets that tier (a test word) |
+| `sbo tiers trait` / `sbo tiers trait <name> <on\|off>` | The tier traits' switches, for this game launch |
 
 The World tiers page on the SBO menu's Modes tab shows the setting, the state and the open seeds. Select turns the
 setting over, says why the tiers are off or held, or pays now.
