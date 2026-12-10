@@ -1134,6 +1134,66 @@ return run('camera', {
         cam.tick(0.016, true) cam.tick(0.016, true)
         near(a.LastSplineProgress, a.TargetSplineProgress, 'framed: no hold')
     end,
+    -- Game check (test-all, 9 Dec 2026, log 19:54:46-47): a second after the Weapons page opened SB's
+    -- UIStudio_Accessory_Start sequence played and its camera sat on her head (relative -645 to -130 cm); the page
+    -- stayed on that close-up. A sequence that plays writes the camera at each evaluation, so the hold's re-pose alone
+    -- does not last. The held whole-body view stops SB's playing studio sequence when the camera moves off it (one
+    -- line and a probe a hold), then goes back at TOP once still; no other sequence is touched.
+    top_view_stops_sbs_studio_sequence = function()
+        local cam, s = make()
+        local a = s.actor
+        local function seq(name)
+            local p = obj('SequencePlayer', {playing = true, stops = 0})
+            p.Sequence = obj(name)
+            p.Sequence.GetFullName = function() return 'LevelSequence /Game/' .. name .. '.' .. name end
+            function p:IsPlaying() return self.playing end
+            function p:Stop() self.stops = self.stops + 1; self.playing = false end
+            return obj('LevelSequenceActor', {SequencePlayer = p}), p
+        end
+        local acc, accp = seq('GameDesign/Level/Studio/LevelSeq/New/UIStudio_Accessory_Start')
+        local other, otherp = seq('Cinematics/Some_Cutscene')
+        local LSA = {name = 'LevelSequenceActor', type = function() return 'UObject' end,
+            IsValid = function() return true end}
+        local find = StaticFindObject
+        StaticFindObject = function(path)
+            if path == '/Script/LevelSequence.LevelSequenceActor' then return LSA end
+            return find(path)
+        end
+        FindAllOf = function(name) if name == 'LevelSequenceActor' then return {acc, other} end return {} end
+        a.camera.RelativeLocation = {X = -645, Y = 40, Z = 525}
+        a.camera.RelativeRotation = {Pitch = -3, Yaw = -8, Roll = 0}
+        cam.top_view()
+        a.LastSplineProgress = Cam.TOP cam.tick(0.016, true) cam.tick(0.016, true)
+        eq(accp.stops, 0, 'still: no stop')
+        a.camera.RelativeLocation = {X = -130, Y = 47, Z = 557} -- SB's sequence: her head.
+        cam.tick(0.016, true)
+        eq(accp.stops, 1, "SB's studio sequence stopped")
+        eq(otherp.stops, 0, 'another sequence kept')
+        cam.tick(0.016, true)
+        near(a.LastSplineProgress, Cam.TOP + Cam.NUDGE_BY, 're-posed at TOP once settled')
+        local function lines()
+            local n = 0
+            for _, l in ipairs(s.logs) do if l:find('UIStudio_Accessory_Start stopped', 1, true) then n = n + 1 end end
+            return n
+        end
+        eq(lines(), 1, 'one line')
+        -- SB plays it again on the same page: stopped again, no second line until the next hold.
+        a.LastSplineProgress = Cam.TOP accp.playing = true
+        cam.tick(0.016, true) cam.tick(0.016, true)
+        a.camera.RelativeLocation = {X = -645, Y = 40, Z = 525}
+        cam.tick(0.016, true)
+        eq(accp.stops, 2, 'stopped again') eq(lines(), 1, 'one line a hold')
+        for _ = 1, 11 do cam.tick(0.1, true) end
+        local probed = false
+        for _, l in ipairs(s.logs) do if l:find('camera: probe top hold', 1, true) then probed = true end end
+        eq(probed, true, 'the probe a second after the stop')
+        cam.top_view() a.LastSplineProgress = Cam.TOP accp.playing = true
+        cam.tick(0.016, true) cam.tick(0.016, true)
+        a.camera.RelativeLocation = {X = -130, Y = 47, Z = 557}
+        cam.tick(0.016, true)
+        eq(lines(), 2, 'a line for the next hold')
+        StaticFindObject, FindAllOf = find, nil
+    end,
     head_framing_names_the_spline_until_reached = function()
         local cam, s = make()
         local a = s.actor

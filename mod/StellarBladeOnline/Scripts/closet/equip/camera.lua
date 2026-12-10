@@ -231,6 +231,17 @@ Cam.GLIDE=0.05
 -- TOP, so SB's tick re-poses on Spline_Eve. shortcut: the mover is not read; the probe lines (page.lua's 'presets
 -- open' and 'presets refill', +PROBE_T s) name what moves it at the next game check.
 Cam.TOP_HOLD=0.5
+-- Game check (test-all, 9 Dec 2026, log 19:54:46-47): a second after the Weapons page opened (our InvenOpen and Select
+-- on SB's list frame, page.lua's sb_frame) SB's UIStudio_Accessory_Start LevelSequence played and the camera sat on
+-- her head (relative -645 to -130 cm); the page stayed on that close-up, the weapon hard to see. The Base page's open
+-- (the same sends, 19:51:04) gave the same close-up a second later. A playing LevelSequence writes the CineCamera at
+-- each of its evaluations, so the hold's re-pose (SB's spline) does not last while it plays (as SB's suit list camera
+-- swapped with the hold each frame: no_hold_while_sb_list_shows). So while the whole-body view holds, a move off it
+-- stops each playing LevelSequenceActor whose sequence's full name holds SEQ (SB's studio sequences), then the hold
+-- goes back at TOP once still. Our holds stand down in SB's own lists (listing), so SB's list sequences play there.
+-- shortcut: what starts the sequence (SB's frame event or its slot camera) is not read; the hold's line names what it
+-- stopped and 'camera: probe top hold +1 s' shows whether her whole body came back.
+Cam.SEQ,Cam.SEQ_ACTOR='/UIStudio_','/Script/LevelSequence.LevelSequenceActor'
 Cam.REACH_N=300 -- applies (frames) a framing may take before one 'not reached' line names the values.
 -- s after a Head page row's probe line (probe) that the second line reads the studio again: SB's damping has moved it.
 Cam.PROBE_T=1
@@ -311,6 +322,7 @@ function Cam.new(o)
     -- CineCamera's {RelativeLocation, RelativeRotation} at the last still pass, nil after a write of ours; top_moved:
     -- SB moved it since; top_said: its line said (one a Lua load).
     local top_hold,top_at,top_moved,top_said=false,nil,false,false
+    local seq_said=false -- Cam.SEQ's line said (one a hold: top_view()).
     -- SB's list shows (tick's list): SB's list owns the camera, so no hold puts ours back (Schizo 6 Dec 2026, a screen
     -- recording: our top view held from the Presets tile into SB's suit list, the view swapped each frame between SB's
     -- list close-up and our whole-body view). The hold reads the camera afresh after the list.
@@ -347,6 +359,29 @@ function Cam.new(o)
     -- A trigger level pressed (was: pressed at the last tick: released only under RELEASE).
     local function pressed(was,v) v=tonumber(v) or 0; if was then return v>=Cam.RELEASE end return v>Cam.PRESS end
     local function fail(why) if not said then said=true; log('camera: '..tostring(why)) end end
+    -- Cam.SEQ's note: SB's playing studio sequences stopped (ctx: the studio actor); the first stop of a hold logs
+    -- them and the probe a PROBE_T s later.
+    local function stop_seqs(ctx)
+        local ran,err=pcall(function()
+            local names={}
+            for _,x in ipairs((U.actors_of(U.find(Cam.SEQ_ACTOR),'LevelSequenceActor',ctx))) do
+                local p=U.valid(x.SequencePlayer)
+                local q=p and U.valid(p.Sequence)
+                local name=q and full(q) or ''
+                if name:find(Cam.SEQ,1,true) and p:IsPlaying()==true then
+                    p:Stop()
+                    names[#names+1]=name
+                end
+            end
+            if #names>0 and not seq_said then
+                seq_said=true
+                log(("camera: SB's studio sequence moved our held view: %s stopped (one line a hold)")
+                    :format(table.concat(names,', ')))
+                probe_t,probe_tag=Cam.PROBE_T,'top hold'
+            end
+        end)
+        if not ran then fail(err) end
+    end
     -- The studio read: its carrier and lights with SB's values, its camera and EVE's body, once a studio (by full
     -- name). A new studio drops our lights on the old one with no call (they went with it).
     local function studio()
@@ -627,6 +662,7 @@ function Cam.new(o)
                         if w and (math.abs(l.X-w.X)+math.abs(l.Y-w.Y)+math.abs(l.Z-w.Z)>Cam.TOP_HOLD
                             or math.abs(r.Pitch-w.Pitch)+math.abs(r.Yaw-w.Yaw)+math.abs(r.Roll-w.Roll)>Cam.GLIDE
                             or math.abs(fov-w.fov)>Cam.GLIDE) then
+                            if framed==nil and not top_moved then stop_seqs(s.a) end
                             top_moved=true
                             top_at={X=l.X,Y=l.Y,Z=l.Z,Pitch=r.Pitch,Yaw=r.Yaw,Roll=r.Roll,fov=fov}
                         elseif w and top_moved then
@@ -1042,7 +1078,7 @@ function Cam.new(o)
     function self.top_view(v)
         if v==false then top_hold,top_at,top_moved=false,nil,false; return end
         if not loaded then load() end
-        top,top_hold,top_at,top_moved=true,true,nil,false
+        top,top_hold,top_at,top_moved,seq_said=true,true,nil,false,false
         apply()
     end
     -- One line of the studio as it frames her now (game check of 0e3cff2c: the 'Face: None' row moved the framing
