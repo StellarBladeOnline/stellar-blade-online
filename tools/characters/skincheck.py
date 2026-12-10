@@ -343,8 +343,9 @@ class Check:
             if k in ('band', 'face'): continue
             info = dict(kind=k, tris=len(p['F']), seen_tris=int(sn.sum()), seen_cm2=round(sum(tri_patches(p['P'], p['F'], sn)), 2))
             if k == 'skin_baked':
-                cuv = p['uv'][p['F']].mean(1); fl = evetone(lab_at(p['base'], cuv, p['tint']), lab_at(p['eve'], cuv, p['eve_tint']), s.her) & sn
+                cuv = p['uv'][p['F']].mean(1); el = lab_at(p['eve'], cuv, p['eve_tint']); fl = evetone(lab_at(p['base'], cuv, p['tint']), el, s.her) & sn
                 flag[i][fl] = 1; info['mic'] = p['mic']; count('evetone', info, tri_patches(p['P'], p['F'], fl))
+                info['skin_seen_cm2'] = round(sum(tri_patches(p['P'], p['F'], sn & (K.de2000(el, np.median(el, 0)[None]) < EVE_TONE['skin']))), 2)
                 share, pt, (ry, rx) = s.stripe_flags(p, sn); flag[i][(share > 0) & (flag[i] == 0)] = 3; count('streaks', info, pt)
                 if p['dxt5']:   # the bake writes at EVE's texture size: the raster of one is the other's
                     fl_, cut = alpha_flips(K.image(p['eve_file'])[ry, rx, 3], K.image(p['base_file'])[ry, rx, 3]); info.update(alpha_flips=fl_, alpha_cut_texels=cut)
