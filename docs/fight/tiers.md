@@ -174,7 +174,7 @@ spawn bodies the other game does not have.
 | `blink` | 6 Revenant | Every 5-8 s (the first after 3-7 s) it appears 2.6 m behind EVE, up to 70 cm to a side, facing her. Floor tentacles (`CH_M_NA_14_*`) stay put | off until a game test | off: each game would move its copy behind its own EVE |
 | `stomp` | 3 Brute | Every 6-9 s with EVE within 7 m it stomps. EVE within 3.5 m loses 5 % of her HP | off until a game test | off: each game would measure its own copy |
 | `quake` | 5 Juggernaut | Every 9-12 s with EVE within 12 m it starts a quake that lands 1.2 s later. EVE within 5 m of it then loses 10 % of her HP. An enemy that fell before it lands does nothing | off until a game test | off: each game would measure its own copy |
-| `split` | 4 Splitter | One death in five bursts into two Swarmers at the body, 1 m apart, facing EVE. They get their tier as any spawn does | off until a game test | off: the other game would not have the two bodies |
+| `split` | 4 Splitter | One death in five bursts into two plain `DED_M_ClriketA_01` at the body, 1 m apart, facing EVE. They get no tier | off until a game test | off: the other game would not have the two bodies |
 
 A tier 1 enemy falls when it leaves the colour list while its actor is still there. An enemy whose actor is gone left
 out of sight and starts no frenzy. A tier 4 enemy splits only on a death the native part saw: its kill watch found the
@@ -194,9 +194,11 @@ of kind 2, the only zone event it may fire. Without the rows the stomp and the q
 effect, dust, camera shake and sound are not ported.
 
 The split spawns SB's own `DED_M_ClriketA_01` (CharacterTable ID 15003001), SP's split character, through
-`fight/tiers/split.lua`: one create request per body with cheat on and key 0, as `core/enemy.lua` does. SP's
-`RL_SPLIT_*` spawn rows are not needed: they spawned at SP's arena spawn point. SP's warning effect and sound are not
-ported.
+`fight/tiers/split.lua`: one create request per body with cheat on and key 0, as `core/enemy.lua` does. The key
+becomes the body's EventSpawnId. An enemy with EventSpawnId 0 has no spawn row and never rolls, as SB's own summons.
+So the two bodies stay plain: no tier colour, stats, speed or size, no frenzy and no Beta Seeds. SP gave its split
+bodies tier 1. SP's `RL_SPLIT_*` spawn rows are not needed: they spawned at SP's arena spawn point. SP's warning
+effect and sound are not ported.
 
 A raised actor whose character SB's lookup does not find gets no address in `tc=`. With `tc=-` the paint makes no
 call and writes no line. The first colour of a class writes `world tiers: <class> coloured (tier <n>, <path>)`, the path `base tint and glow` or `glow`. A scan that

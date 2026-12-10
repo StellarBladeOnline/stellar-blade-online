@@ -16,10 +16,12 @@
 --   quake (tier 5, Juggernaut): every 9-12 s with EVE within 12 m it starts a quake that lands 1.2 s later; EVE
 --     within 5 m of it then loses 10 % of her HP. Both hurt through hurt.lua's rows (SP's RL_HZ_E_Hurt05 and
 --     RL_HZ_E_Hurt10, copied). SP's warning effect, dust and sound are not ported. Off by default until a game test.
---   split (tier 4, Splitter): one death in five bursts into two Swarmers at the body, facing EVE (split.lua: SB's own
---     DED_M_ClriketA_01, SP's split character). They get their tier as any spawn does. A death is one the native part
---     saw (life 3) and lists in td= with the character's address: an enemy that leaves the list alive (SB pooled or
---     despawned it, a new group took its tier) does not split. Off by default until a game test.
+--   split (tier 4, Splitter): one death in five bursts into two bodies at the body, facing EVE (split.lua: SB's own
+--     DED_M_ClriketA_01, SP's split character). They stay plain: their key 0 makes EventSpawnId 0, which never rolls
+--     (native/src/fight/tiers/tiers.h), so they get no tier colour, stats, speed, size, frenzy or pay. SP gave its
+--     split bodies tier 1. A death is one the native part saw (life 3) and lists in td= with the character's
+--     address: an enemy that leaves the list alive (SB pooled or despawned it, a new group took its tier) does not
+--     split. Off by default until a game test.
 -- The game's parts are reflection names UE4SS resolves (SB-Win64-Shipping.exe, build 26123051, strings): AActor
 -- K2_GetActorLocation 0x1464d1560, K2_TeleportTo 0x1464d10e8, GetActorForwardVector 0x1464d16e0; ASBCharacter IsRunningSkill 0x145d96650, IsBattle
 -- 0x145d96e38.
@@ -29,7 +31,7 @@ local Traits={
     NAMES={'frenzy','dash','blink','stomp','quake','split'},
     DEFAULT={frenzy=true,dash=false,blink=false,stomp=false,quake=false,split=false},
     SOLO={dash=true,blink=true,stomp=true,quake=true,split=true}, -- off in a Coop session
-    SPLIT_CHANCE=0.2,         -- share of Splitter falls that burst into two Swarmers
+    SPLIT_CHANCE=0.2,         -- share of Splitter deaths that burst into two bodies
     DASH_MIN_M=10,            -- the Rusher dashes only from 10-30 m out
     DASH_MAX_M=30,
     DASH_STEP_M=9,            -- at most 9 m, never closer than 2.5 m
