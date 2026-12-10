@@ -221,11 +221,11 @@ feature or drops the input.
     past the game's pass.
   - [`no_pause`](../players/playing-with-a-friend.md#menus-do-not-pause) uses `0x145c26780` (the pause menu's close) and
     the level flight's two slots, swapped together the first time it acts in a run (another player linked on our map,
-    outside a solo area). It swaps each from the value the slot holds when that is not 0 and not its own hook, the level
-    flight's hook included, and its hook calls that value on. If one will not swap, the ones swapped go back and SB's
-    menus pause the world for the run. They are swapped back at `sbo off` or after a fault. A slot that will not swap
-    back keeps a hook that passes every call on. Once it holds the input pass's slots, the level flight refuses them for
-    the rest of the run.
+    outside a solo area). It swaps each from the value the slot holds when that is not 0 and not its own hook. That
+    value may be the level flight's hook. Its hook calls that value on. If one will not swap, the ones swapped go back
+    and SB's menus pause the world for the run. They are swapped back at `sbo off` or after a fault. A slot that will
+    not swap back keeps a hook that passes every call on. Once it holds the input pass's slots, the level flight refuses
+    them for the rest of the run.
   - The recruiter's Join slot, `0x145bfece8`, is swapped at the first `sbo arm`, which Lua sends once the recruiter
     stands in Xion, only with `sbo_lobby=on`; with it off, the slot is never written. Its hook counts the recruiter's
     Join and always calls the game's own function, and the slot is swapped back from the mod's value at `sbo off`.
