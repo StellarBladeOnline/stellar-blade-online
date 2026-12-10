@@ -15,7 +15,10 @@
 --   stomp (tier 3, Brute): every 6-9 s with EVE within 7 m it stomps; EVE within 3.5 m loses 5 % of her HP.
 --   quake (tier 5, Juggernaut): every 9-12 s with EVE within 12 m it starts a quake that lands 1.2 s later; EVE
 --     within 5 m of it then loses 10 % of her HP. Both hurt through hurt.lua's rows (SP's RL_HZ_E_Hurt05 and
---     RL_HZ_E_Hurt10, copied). SP's warning effect, dust and sound are not ported. Off by default until a game test.
+--     RL_HZ_E_Hurt10, copied). The distances are across. Both need the enemy in battle (IsBattle) and EVE's feet within
+--     2 m of its feet, up or down (their capsules' bottoms): an idle enemy or one a floor below her does nothing. As in
+--     SP, an enemy stuck within 1.5 m of one place for 10 s at its looks does nothing either. SP's warning effect,
+--     dust and sound are not ported. Off by default until a game test.
 --   split (tier 4, Splitter): one death in five bursts into two bodies at the body, facing EVE (split.lua: SB's own
 --     DED_M_ClriketA_01, SP's split character). They stay plain: their key 0 makes EventSpawnId 0, which never rolls
 --     (native/src/fight/tiers/tiers.h), so they get no tier colour, stats, speed, size, frenzy or pay. SP gave its
@@ -24,7 +27,9 @@
 --     split. Off by default until a game test.
 -- The game's parts are reflection names UE4SS resolves (SB-Win64-Shipping.exe, build 26123051, strings): AActor
 -- K2_GetActorLocation 0x1464d1560, K2_TeleportTo 0x1464d10e8, GetActorForwardVector 0x1464d16e0; ASBCharacter IsRunningSkill 0x145d96650, IsBattle
--- 0x145d96e38.
+-- 0x145d96e38 (its native 0x14268a770 reads the character's +0x2a38, which 0x14227bb10 writes from
+-- FSBActor::SetBattleMode 0x141a7db90); ACharacter CapsuleComponent (params 0x14651b690, name 0x1461471c8);
+-- UCapsuleComponent GetScaledCapsuleHalfHeight 0x146510968 (native table entry 0x146511710).
 -- dash, blink, stomp, quake and split are off in a Coop session, whatever their switch: each game would move or
 -- measure its own copy of the enemy against its own EVE, or spawn bodies the other game does not have.
 local Traits={
@@ -48,6 +53,9 @@ local Traits={
     QUAKE_HIT_M=5,            -- and hurts her this close when it lands
     QUAKE_WAIT_S=1.2,         -- from its start to its landing
     QUAKE_GAP={9,12},
+    UP_M=2,                   -- stomp and quake reach EVE only with her feet within 2 m of its feet, up or down
+    STILL_CM=150,             -- an enemy that stays within 1.5 m of one place
+    STILL_S=10,               -- for 10 s at its looks is stuck: no stomp, no quake (SP's rule)
     FRENZY_M=20,              -- metres
     FRENZY_MUL=1.35,
     FRENZY_S=6,
@@ -68,6 +76,7 @@ function Traits.new(o)
     local frenzy_at=-math.huge
     local due={}     -- by address: when its next move may come (dash, blink, stomp, quake)
     local quakes={}  -- by address: {actor, at}: a quake started, landing at at
+    local still={}   -- by address: {X, Y, Z, t}: where its stomp or quake looks found it since t
     local taken      -- the newest death number read from td=; nil: none read since the last stop
 
     function self.on(name)
@@ -189,17 +198,45 @@ function Traits.new(o)
         local ok,said=o.hurt.fire(word)
         o.log('world tiers: '..word..': '..why..(ok and '' or ' (not fired: '..tostring(said)..')'))
     end
-    -- EVE's distance in metres from actor, or nil.
+    -- The height of an actor's feet (its capsule's bottom, cm) with its capsule's centre at l, or nil.
+    local function feet(actor,l)
+        local ok,h=pcall(function() return actor.CapsuleComponent:GetScaledCapsuleHalfHeight() end)
+        return ok and type(h)=='number' and l.Z-h or nil
+    end
+    -- EVE's distance across in metres from actor, or nil: no EVE, or her feet UP_M or more above or below its feet.
     local function eve_m(actor)
         local eve=o.eve()
         local l,e=at(actor),eve and at(eve)
-        return l and e and metres(l,e) or nil
+        if not (l and e) then return nil end
+        local a,b=feet(actor,l),feet(eve,e)
+        if not (a and b) or math.abs(a-b)>=Traits.UP_M*100 then return nil end
+        return metres(l,e)
+    end
+    local function fighting(actor)
+        local ok,r=pcall(function() return actor:IsBattle()==true end)
+        return ok and r
+    end
+    -- How long r's enemy stayed within STILL_CM of one place at its looks (SP's rlStillFor).
+    local function still_for(r,now)
+        local l=at(r.actor)
+        if not l then return 0 end
+        local s=still[r.address]
+        if not s or (l.X-s.X)^2+(l.Y-s.Y)^2+(l.Z-s.Z)^2>Traits.STILL_CM^2 then
+            still[r.address]={X=l.X,Y=l.Y,Z=l.Z,t=now}
+            return 0
+        end
+        return now-s.t
+    end
+    -- EVE's distance for a stomp or a quake of r's enemy, or nil: stuck, not in battle or EVE out of reach.
+    local function reach(r,now)
+        if still_for(r,now)>=Traits.STILL_S or not fighting(r.actor) then return nil end
+        return eve_m(r.actor)
     end
     local function stomp(r,now)
         local d=due[r.address]
         if not d then due[r.address]=now+1.5+o.random()*2.5 return end
         if now<d then return end
-        local m=eve_m(r.actor)
+        local m=reach(r,now)
         if not m or m>=Traits.STOMP_M then due[r.address]=now+1 return end
         due[r.address]=now+gap(Traits.STOMP_GAP)
         if m<Traits.STOMP_HIT_M then hurt('stomp',('a tier 3 enemy stomped %.1f m from EVE'):format(m)) end
@@ -208,7 +245,7 @@ function Traits.new(o)
         local d=due[r.address]
         if not d then due[r.address]=now+1.5+o.random()*2.5 return end
         if now<d or quakes[r.address] then return end
-        local m=eve_m(r.actor)
+        local m=reach(r,now)
         if not m or m>=Traits.QUAKE_M then due[r.address]=now+1 return end
         due[r.address]=now+gap(Traits.QUAKE_GAP)
         quakes[r.address]={actor=r.actor,at=now+Traits.QUAKE_WAIT_S}
@@ -267,12 +304,13 @@ function Traits.new(o)
         end
         for address in pairs(listed) do if not seen[address] then listed[address]=nil end end
         for address in pairs(due) do if not listed[address] then due[address]=nil end end
+        for address in pairs(still) do if not listed[address] then still[address]=nil end end
         land(now)
     end
     -- sbo off, tiers off, a fault: every frenzy ends.
     function self.stop()
         for address in pairs(frenzy) do end_frenzy(address) end
-        listed,due,quakes,taken={},{},{},nil
+        listed,due,quakes,still,taken={},{},{},{},nil
     end
     return self
 end
