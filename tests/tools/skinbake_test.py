@@ -158,6 +158,16 @@ band = (tx2 >= 120) & (tx2 < 129); el[band] = pl[band]
 alpha = sb.paint_alpha(el, pl, np.ones(n * n, bool), ty2, tx2, n)
 inner = (tx2 > 62) & (tx2 < 198) & ((tx2 < 118) | (tx2 > 130))
 assert (alpha[inner] == 1.0).all() and (alpha[band] == 0.0).all() and (alpha[~wide] == 0.0).all(), (alpha[inner].min(), alpha[band].max(), alpha[~wide].max())
+# shaded light legwear (6.5 to 12 dE2000 off the plain skin) next to suit skin whose tone leans its way (CH_P_EVE_48):
+# a texel that reads as skin once that tone is taken out does not feed the tone field, so the field cannot eat the
+# legwear pass after pass. The shading next to the skin within the blur still reads as skin on 6 % of the area.
+p48 = np.tile([68.7, 13.8, 16.3], (n * n, 1)); el = p48 + 0.3 * ([73.1, 6.0, 5.8] - p48); legs = (tx2 > 60) & (tx2 < 140)
+t = 0.7 + 0.3 * (1 + np.sin(tx2 / 9.0) * np.sin(ty2 / 7.0)); el[legs] = p48[legs] + t[legs, None] * ([73.1, 6.0, 5.8] - p48[legs])
+alpha = sb.paint_alpha(el, p48, np.ones(n * n, bool), ty2, tx2, n)
+assert (alpha[legs] == 1.0).mean() > 0.9 and (alpha[~legs] == 0.0).all(), ((alpha[legs] == 1.0).mean(), alpha[~legs].max())
+el = pl.copy(); el[wide] = [52.0, 10.0, 12.0]; el[wide & ((tx2 + ty2) % 5 < 2)] = [62.0, 9.0, 10.0]; el[band] = pl[band]
+alpha = sb.paint_alpha(el, pl, np.ones(n * n, bool), ty2, tx2, n)
+assert (alpha[inner] == 1.0).all() and (alpha[band] == 0.0).all() and (alpha[~wide] == 0.0).all(), (alpha[inner].min(), alpha[band].max(), alpha[~wide].max())
 # texels with no plain skin in 3D (ok false): a line of one texel through paint is paint. Where the plain texel at their
 # own UV agrees with the 3D one around them, it is their plain skin: an emblem painted there is found. Where it does
 # not agree they stay skin.

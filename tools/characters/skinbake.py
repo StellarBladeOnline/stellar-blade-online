@@ -739,9 +739,9 @@ def best_plain(el, cands, k=200000):
     return int(np.argmax(share)), share
 def paint_alpha(el, pl, ok, ty, tx, SZ, plu=None, stats=None):
     """Share of suit paint per texel (Lab of the suit's texel and of the plain skin there): their difference less its
-    smooth part (a Gaussian of TONE_PX texels at 4096 over the texels without paint and within dE2000 15 of the skin,
-    three passes), as a dE2000 ramp of 4 to 6, snapped to 0 and 1 within 0.02. The smooth part starts from the texels
-    within the ramp's top of the skin, so paint of any width (white legwear, a sheer stocking) stays out of it. Gaps of
+    smooth part (a Gaussian of TONE_PX texels at 4096 over the texels without paint and within the ramp's top, dE2000 6,
+    of the plain skin, three passes), as a dE2000 ramp of 4 to 6, snapped to 0 and 1 within 0.02. So paint of any width
+    (white legwear, a sheer stocking) stays out of the smooth part. Gaps of
     skin up to CLOSE_PX texels at 4096 inside paint (a stocking's weave) are paint. plu: the plain texel at each texel's
     own UV. A texel with no plain skin in 3D (ok false) takes it where it agrees with the 3D one (dE2000 under 3) on 80 %
     of the texels around (a Gaussian of 4 TONE_PX): the layouts are the same there. Texels left without plain skin stay skin."""
@@ -763,7 +763,7 @@ def paint_alpha(el, pl, ok, ty, tx, SZ, plu=None, stats=None):
         for c0 in range(0, n, 1000000): dE[c0:c0 + 1000000] = de2000(el[c0:c0 + 1000000], pl[c0:c0 + 1000000] + tone[c0:c0 + 1000000])
         alpha = np.where(ok, smooth((dE - PAINT[0]) / (PAINT[1] - PAINT[0])), 0.0).astype(np.float32)
         grid[:] = False; grid[ty, tx] = alpha >= 0.5; alpha = np.where(close(grid, r)[ty, tx], 1.0, alpha).astype(np.float32)
-        keep = ok & (alpha < 0.5) & (raw < 15)
+        keep = ok & (alpha < 0.5) & (raw < PAINT[1])   # never a texel that reads as skin only once the field is taken out: it would grow into the paint
     return np.where(alpha > 0.98, 1.0, np.where(alpha < 0.02, 0.0, alpha)).astype(np.float32)   # no skin left in dark paint
 
 # ---- the bake ----
