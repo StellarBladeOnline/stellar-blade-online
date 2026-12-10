@@ -1124,7 +1124,8 @@ end)()
 
 -- The pause menu's Equipment page (closet/equip/page.lua, M.closet_equip): while it shows, the pad's words go to its
 -- pad first (before the pause tab's nav), View held among them as menu; Enter, Space, the Right arrow, Esc and G go to its key as select, select,
--- right, back and fav; the left and right mouse buttons to its click. D (W, A, S, Z and Q alike) never reaches it.
+-- right, back and fav; the left and right mouse buttons to its click. Z (W on AZERTY) goes as sub_left, X as colour.
+-- D (A, S, Q and the other of W and Z alike) never reaches it.
 -- While it does not show, the old routes run.
 ;(function()
     local function pad(...) for _,e in ipairs({...}) do pd.q[#pd.q+1]=e end; loops[1].f() end

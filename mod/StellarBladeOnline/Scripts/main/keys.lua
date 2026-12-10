@@ -39,9 +39,10 @@ local print,log=M.print,M.log
 -- (closet/equip/page.lua, M.closet_equip.shown, read off the game thread), the arrows, Space, Enter, G, Esc and the
 -- mouse buttons go to it before anything else, on the game thread: the arrows as up, down, left and right (the Right
 -- arrow is the Colour key; in the camera mode Left and Right move the light), Space and Enter as select, G as fav, Esc
--- as back, a left or right click to its click. W, A, S, D, Z and Q never go to it (they may be SB's keys there). The
--- studio camera's keys (J, L, I, K, U, O, C, Backspace, V, Shift+U, Shift+O, P, Page Up and Page Down) go to it only
--- while it shows. An off closet's stub answers nil.
+-- as back, a left or right click to its click. Z (W on an AZERTY keyboard) goes to it as Mix and Match's region back.
+-- A, S, D and Q never go to it, nor the other of W and Z (they may be SB's keys there). The studio camera's keys (J, L,
+-- I, K, U, O, C, Backspace, V, Shift+U, Shift+O, P, Page Up and Page Down), N (Save preset), X (the Colour key) and
+-- the search's '/' (VK_OEM_2 or Shift+7) go to it only while it shows. An off closet's stub answers nil.
 if M.settings then
     local K=require('core.keybind')
     local ACTIONS={'menu','host','status','leave','follow','race','bike','emote','closet'}
