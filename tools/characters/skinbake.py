@@ -1357,6 +1357,8 @@ class Bake:
             tex['MicroNormal'] = Gd['tex']['MicroNormal']
             if 'NC_E Mask' in m['tex']:
                 nce = tex_out[('NCE', m['tex']['NC_E Mask'], m['glow'])]
+                # no map baked: what her material reads (her chain's NC_E, else MA_Skin_EVE's default T_Black_Linear). Not the
+                # suit master's own default: MA_Skin_NPC's is CH_P_EVE_Head_NCSE, a mask of EVE's head
                 tex['NC_E Mask'] = nce if nce else Gd['tex'].get('NC_E Mask') or mp['NC_E Mask'][1]
             sc = {k: v[1] for k, v in Gd['vals'].items() if v[0] == 'S' and k in mp and k in m['mp']}; sc.update(m['values'])
             for t, (src, suit, ref) in m['ratio'].items(): sc[t] = suit * (Gd['vals'][src][1] if src in Gd['vals'] else mp[src][1]) / ref

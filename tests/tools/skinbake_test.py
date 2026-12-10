@@ -367,6 +367,10 @@ assert e47['roles'] == {'BaseColor': 'BaseColor', 'BaseNormal': 'BakedNormal', '
 assert set(e27['scalars']) == {'GlobalRoughness', 'Specular', 'SSS_Intensity'} and abs(e27['scalars']['Specular'] - 1.2 * 1.0 / 0.8) < 1e-9 \
     and abs(e27['scalars']['SSS_Intensity'] - 1.0 * 0.5 / 1.04) < 1e-9 and 'roles' not in e27, e27
 assert set(ein['textures']) == {'BaseColor', 'BaseNormal', 'MicroNormal'} and ein['scalars'] == {'BaseSSS': 0.5, 'BaseSpecularValue': 1.0, 'EdgeSSS': 0.7}, ein
+# no NC_E map baked (a family without one): the MIC on MA_Skin_NPC sets what her material reads (MA_Skin_EVE's default),
+# not MA_Skin_NPC's own default (in SB a mask of EVE's head)
+bk4.mics(dict(mis4['MI_27'][0], mis=[mis4['MI_27'][1]]), {}, 'lily', Gd4, TO({'A': '/Game/S/T_A', ('NCE', TE['NC_E Mask'], False): None}))
+assert bk4.man['mics']['/Game/E/MI_27']['lily']['textures']['NC_E Mask'] == '/Game/T/T_Black_Linear', bk4.man['mics']['/Game/E/MI_27']['lily']['textures']
 bk4.eref = dict(m=dict(uv=np.array([[0.1, 0.1], [0.6, 0.6], [0.9, 0.3]])))
 et = np.zeros((5, 4), np.float32); et[:, 3] = [0.2, 0.25, 0.21, 0.9, 0.22]
 k27 = bk4.orss_scale(mis4['MI_27'][0], '/Game/T/27_ORSS', et); k47 = bk4.orss_scale(mis4['MI_47'][0], '/Game/T/47_ORSS', et)
