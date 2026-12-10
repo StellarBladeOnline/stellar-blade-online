@@ -12,7 +12,7 @@ EVE's texture has too and plain pores are not. Without the density rule the crea
 texels of a UV island's border do not count. Blocks that touch at a corner are one patch. Seams: a colour step and a 7
 degree tilt of the normal at a material border go over SB's limit, a 5 degree tilt does not. A UV seam step EVE's
 texture lacks is over, one EVE has is not. Painted skin left EVE's, alpha flips, streak patches, the Lua map lookup and
-the object paths and the normal map's parameter name are checked too. A patch of 1 cm2 fails a suit and main then exits 1, one of 0.99 cm2 exits 0. Bad
+the object paths are checked too. A suit draws and keeps cached the normal map its MIC sets under its master's name. A patch of 1 cm2 fails a suit and main then exits 1, one of 0.99 cm2 exits 0. Bad
 input exits 2, a plan, manifest or suit that lacks a key too.
 Run: python3 -I tests/tools/skincheck_test.py"""
 import importlib.util
@@ -140,6 +140,24 @@ try: sc.mic_for(lua, mics, '/G/S.S', '/G/B.B'); raise AssertionError('a Lua valu
 except sc.InputError: pass
 assert sc.game_path('/x/export/SB/Content/Art/Character/PC/CH_P_EVE_63/CH_P_EVE_63.glb') == '/Game/Art/Character/PC/CH_P_EVE_63/CH_P_EVE_63.CH_P_EVE_63'
 assert sc.game_path('/x/y/z.glb') is None
+# 6b. a MIC on MA_HumanSkin_Ver01 sets its normal map as BakedNormal: the suit draws that map and the cache keeps it
+with tempfile.TemporaryDirectory() as d:
+    fA, fN, fE = (os.path.join(d, n + '.png') for n in ('a', 'n', 'e'))
+    for f, v in ((fA, 0.6), (fN, 0.3), (fE, 0.7)): K.save_png(f, np.full((4, 4, 3), v, np.float32))
+    glb = os.path.join(d, 'SB', 'Content', 'C', 'CH_47.glb'); os.makedirs(os.path.dirname(glb)); open(glb, 'w').close()
+    P, F, uv, N, T = tube(0, 10); np.savez(os.path.join(d, 'CH_47.npz'), cls=np.full(len(F), 'a'))
+    e = dict(mic='/Game/S/MI_47', object='/Game/S/MI_47.MI_47', textures={'BaseColor': '/Game/S/T_A', 'BakedNormal': '/Game/S/T_N'},
+             roles={'BaseNormal': 'BakedNormal'})
+    c = sc.Check.__new__(sc.Check); c.plan = dict(mis=[dict(path='/Game/E/MI_47', meshes=[[glb, 'Skin47']])]); c.plains = set(); c.control = False
+    c.lua = {'/Game/E/MI_47.MI_47': e['object']}; c.mics = {e['object']: e}; c.tri = d; c.cache = {}
+    c.man = dict(textures={'/Game/S/T_A': dict(file=fA), '/Game/S/T_N': dict(file=fN)}); c.eve_skin = lambda mi: (fE, np.ones(3))
+    assert c.texset(glb) == {fA, fN, fE}, c.texset(glb)
+    real = sc.NF.read_glb, sc.K.glb_slots
+    sc.NF.read_glb = lambda p: ({'materials': [{'name': 'Skin47'}], 'meshes': [{'primitives': [{'material': 0, 'indices': 0}]}], 'accessors': [{'count': 3 * len(F)}]},)
+    sc.K.glb_slots = lambda p, sl: dict(P=P, N=N, uv=uv, F=F) if sl == {'skin47'} else None
+    try: parts = c.suit(glb)
+    finally: sc.NF.read_glb, sc.K.glb_slots = real
+    assert len(parts) == 1 and parts[0]['kind'] == 'skin_baked' and parts[0]['normal'] is not None and np.allclose(parts[0]['normal'][..., :3], 0.3, atol=0.01), parts
 
 # 7. the fail limit: a patch of 1 cm2 fails the suit, one of 0.99 does not; main exits 1 on a fail, 0 when clean
 assert sc.patch_fails(dict(evetone=1.0, painted=0.99, streaks=0.0)) == ['EVE tone patch 1.00 cm2'], sc.patch_fails(dict(evetone=1.0, painted=0.99, streaks=0.0))
