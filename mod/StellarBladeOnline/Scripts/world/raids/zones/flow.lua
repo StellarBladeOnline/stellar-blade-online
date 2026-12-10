@@ -233,6 +233,13 @@ function F.new(o)
         return table.concat(out,'\n')
     end
     function self.tick()
+        -- A Coop session began (or the link mode is no longer none) with a boss asked or up: the boss goes with no
+        -- pay on this PC, as at a map load. The shared fight never mirrors it (no EventSpawn id).
+        if (t.phase=='spawn' or t.phase=='up') and o.mode()~='none' then
+            o.ask('raid drop')
+            wait[t.zone.id]=o.clock()+F.RETRY
+            return idle('the link mode is '..tostring(o.mode())..': the boss goes, nothing paid')
+        end
         local step=steps[t.phase]
         if step then step() end
     end
