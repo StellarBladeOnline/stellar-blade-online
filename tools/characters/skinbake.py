@@ -16,13 +16,15 @@
 # parent with its own ref local). Then the closest point of the union of her rows' skin slots: normals within 72
 # degrees, same side when abs(y) > 2 cm, within 4 cm. A closest point on an open edge of her skin is no match. An edge
 # with another row's skin within 0.5 cm past it is no open edge (her rows overlap with their own triangles). Open loops
-# under 16 cm on one UV island (her nipples) are first closed by a fan. A point with no match takes the match of its twin
-# across the mid plane. A landmark warp (navel, nipples, collarbones, knees, her left elbow, wrists; a Gaussian of sigma
-# 5 cm, zero past 12 cm, exact at the landmarks) first moves EVE's skin in 3D from EVE's landmarks to hers (a breast
-# that stands out farther than hers then does not fold onto her nipple), then moves each match on her surface from the
-# match of EVE's landmark to hers, put back on her surface. Per texel: the UV its triangle's corners give (linear) when
-# they agree and lie close in her UV; corners that agree on the status but cross one of her UV seams give the blend of
-# their points put back on her surface; mixed corners give the texel its own match. --ss n x n samples per texel.
+# under 16 cm on one UV island whose vertex normals agree (mean over 0.5: her nipples) are first closed by a fan. The
+# open end of a tube stays open (her right wrist, where one row's skin ends). A point with no match takes the match of
+# its twin across the mid plane. A landmark warp (navel, nipples, collarbones, knees, her left elbow, wrists; a
+# Gaussian of sigma 5 cm, zero past 12 cm, exact at the landmarks) first moves EVE's skin in 3D from EVE's
+# landmarks to hers (a breast that stands out farther than hers then does not fold onto her nipple), then moves
+# each match on her surface from the match of EVE's landmark to hers, put back on her surface. Per texel: the UV
+# its triangle's corners give (linear) when they agree and lie close in her UV; corners that agree on the status
+# but cross one of her UV seams give the blend of their points put back on her surface; mixed corners give the
+# texel its own match. --ss n x n samples per texel.
 # Points with no match at all (feet, ankles, buttocks, groin): --fill eve (her decision) re-tones EVE's own texel to her
 # skin, per hole (1 cm cells joined) a Lab transfer of mean and spread fitted on the 3 cm around it, feathered over those
 # 3 cm. --fill spread gives each hole vertex the baked skin of the nearest matched vertex, linear over the triangle.
@@ -56,6 +58,7 @@ S = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(S)
 NF = S.NF
 MAXD, COSN, SIDE_Y, CELL = 4.0, np.cos(np.radians(72)), 2.0, 2.0
 HOLE_CM, SIGMA, CUT, ZONE, BAND, DIL, TONE_PX, COVER_CM = 16.0, 5.0, 12.0, 3.0, 3.0, 16, 64, 0.5
+HOLE_NORMAL = 0.5   # mean vertex normal length of a loop that is a hole (her nipples 0.86; her right wrist's open end 0.02)
 PAINT, PLAIN_CM, CLOSE_PX = (4.0, 6.0), 2.0, 2
 LIM = dict(de_p50=0.42, de_max=1.55, deg=6.09, mask=0.01, landmark=0.01, refind=0.3, region=0.5)
 INHERIT = ('ML_STK_', 'MASK_Stocking', 'SkinCutMask', 'CutMaskHarden', 'Emissive', 'Blood', 'isPcChar', 'CustomBloodOffset',
@@ -298,7 +301,8 @@ def components(n, pairs):
 class Surface:
     """A skin surface (UE cm): closest points, its open boundary, UV islands. Rows cut from one body overlap with their
     own triangles: an open edge counts as boundary only where no other triangle lies just past it (COVER_CM). With
-    holes, boundary loops shorter than that many cm whose edges lie on one UV island get a fan around their centre."""
+    holes, boundary loops shorter than that many cm whose edges lie on one UV island get a fan around their centre when
+    their vertex normals agree (a hole in a sheet). A tube's open end keeps its open edge."""
     def __init__(s, P, N, uv, F, cell=CELL, holes=0.0, rows=None):
         s.P, s.N, s.uv, s.F = np.asarray(P, float), S.unit(np.asarray(N, float)), np.asarray(uv, float), np.asarray(F, np.int64)
         s.frow = np.zeros(len(s.F), int) if rows is None else np.asarray(rows)
@@ -347,7 +351,8 @@ class Surface:
                 q, _ = tri_closest(X[i][None], s.P[s.F[c, 0]], s.P[s.F[c, 1]], s.P[s.F[c, 2]]); out[i] = np.linalg.norm(q - X[i], axis=1).min()
         return out
     def _loops(s, maxlen):
-        """Fans (centre, normal, UV, triangles) closing the boundary loops under maxlen cm that lie on one UV island."""
+        """Fans (centre, normal, UV, triangles) closing the boundary loops under maxlen cm that lie on one UV island and
+        whose vertex normals agree (mean length HOLE_NORMAL or more)."""
         P, F = s.P, s.F; f, k = np.nonzero(s.BE); a, b = F[f, k], F[f, (k + 1) % 3]
         uid = np.unique(np.c_[np.round(P / 0.001), np.round(s.uv / 1e-5)].astype(np.int64), axis=0, return_inverse=True)[1].ravel()
         isl = components(len(F), _face_pairs(uid[F]))
@@ -369,6 +374,7 @@ class Surface:
             q = np.array([P[s.pid == v][0] for v in loop]); per = np.linalg.norm(np.roll(q, -1, 0) - q, axis=1).sum()
             if per >= maxlen or len({isl[f[i]] for i in edges}) != 1: continue
             vs = sorted({a[i] for i in edges} | {b[i] for i in edges})
+            if np.linalg.norm(s.N[vs].mean(0)) < HOLE_NORMAL: continue   # normals all round: a tube's open end (her wrist), no hole
             add.append((q.mean(0), S.unit(s.N[vs].sum(0)), s.uv[vs].mean(0), [[b[i], a[i]] for i in edges]))
         return add
     def candidates(s, key, r=None):

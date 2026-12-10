@@ -6,7 +6,8 @@
 checker texture in her UV layout, its UV seam at 5 degrees. EVE's skin is the same tube with another tessellation (36 columns) and another UV
 layout (her u and v swapped, other margins). The bake must find each EVE texel's place on her tube: her UV within 0.1
 of her texels of the one the angle and height give. Her tube has a patch cut away on one side: its texels take her
-other side (the mirror), not the patch's edge. A band cut away all around leaves its texels to the fill. The seam zone
+other side (the mirror), not the patch's edge. A hole in a sheet gets a fan. The open end of a thin tube does not:
+a point past it takes the mirror. A band cut away all around leaves its texels to the fill. The seam zone
 must give the ring the band's own spot on her body and fade out over 3 cm. The landmark warp must land a landmark on
 her own within 0.01 cm and leave skin past 12 cm alone. Its 3D move comes before the match. The hole fill re-tones EVE's texel to her skin (her mean and
 spread) and keeps EVE's detail. The paint mask finds painted stripes and leaves out a smooth tone change. It keeps
@@ -74,6 +75,19 @@ Xm = X[inpatch] * [1, -1, 1]; errm = np.abs(luv[inpatch] - her_at(Xm)).max(1) * 
 assert errm.max() < 0.1, f'mirror off by {errm.max():.3f} texels'
 # 3. a band cut all around: no match, no mirror, left to the fill
 assert (tst[inring] == 0).all(), f'ring texels: status {np.unique(tst[inring])} (0 expected)'
+# 3b. the hole fans close a hole in a sheet (its normals agree), not the open end of a tube under 16 cm round (her right
+# wrist, where one row's skin ends). A point past that end lies off her open edge and takes its mirror twin. A fan
+# there would hide the edge: the point would clamp onto the rim as a direct match (the light streaked forearm band).
+arm = lambda y, z0, z1, u0, cut=None: (lambda t: (t[0] * [0.4, 0.4, 1] + [0, y, 0], t[1], t[2], t[3]))(
+    tube(24, z0, z1, 21, lambda a, z: (u0 + 0.3 * a / (2 * np.pi), 0.1 + 0.02 * (z - 90)), cut=cut))
+Pr, Nr, uvr, Fr = arm(20, 90, 100, 0.1)   # her right forearm skin ends at 100 cm (radius 2: 12.6 cm round)
+Pl, Nl, uvl, Fl = arm(-20, 90, 110, 0.5, cut=lambda c: (np.arctan2(c[:, 1], c[:, 0]) > 0) & (np.arctan2(c[:, 1], c[:, 0]) < deg(60))
+                      & (c[:, 2] > 104) & (c[:, 2] < 105))   # her left one goes on, with a hole in its wall
+Lw = sb.Surface(np.r_[Pr, Pl], np.r_[Nr, Nl], np.r_[uvr, uvl], np.r_[Fr, Fl + len(Pr)], holes=sb.HOLE_CM)
+assert Lw.patched == 1 and np.abs(Lw.hole_centres[0] - [1.62, -19.07, 104.5]).max() < 0.05, (Lw.patched, Lw.hole_centres)   # its 10 corners' mean
+xw = np.array([[2.5, 20.0, 102.0]]); sw, tw, bw = sb.correspond(Lw, xw, np.array([[1.0, 0, 0]]))
+assert sw[0] == 2 and np.linalg.norm(Lw.at(tw, bw, Lw.P) - [2.0, -20.0, 102.0]) < 0.05, (sw, Lw.at(tw, bw, Lw.P))
+
 # 4. the Jacobian: her UV step per EVE texel step (u and v swapped, scales 0.8 / 40 cm against 0.9 / 36 cm and 0.8 / 2 pi against 0.9 / 2 pi)
 j = J[clear][len(J[clear]) // 2]; expect = np.array([[0, 0.8 / 0.9], [0.8 / 0.9 * 36 / 40, 0]]) / SZ
 assert np.abs(j - expect).max() < 0.02 / SZ, (j * SZ, expect * SZ)
