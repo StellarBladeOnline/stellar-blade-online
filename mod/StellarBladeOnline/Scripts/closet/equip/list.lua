@@ -1183,7 +1183,10 @@ function List.new(o)
             end
         end
         if p.i<=#p.rows then return end
-        pend,filled=nil,true
+        -- Game check (test-all, 9 Dec: the idle 1111-row Nano Suit list filled again each 1.3 s, 'our rows moved
+        -- (1105 in the list, 1111 kept)'): SB's blank padding keeps the item count while our chunks go in, so a
+        -- rested split still holds a read from before them; the next split after the fill reads the items again.
+        pend,filled,memo.p,memo.till=nil,true,nil,-math.huge
         icons_ahead(lv,nil)
     end
     local function fill(lv,sb,mine,t0)

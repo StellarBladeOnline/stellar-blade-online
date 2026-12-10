@@ -3615,6 +3615,9 @@ function EquipPage.new(o)
             if inp or bits~=sense.bits or h~=sense.h then sense.at=t end
             sense.bits,sense.h=bits,h
             lap('f_rd_in') -- The native reads apart from SB's list read (f_reads) for the game check.
+            -- Game check (test-all, 9 Dec: f_reads 39 ms at 19:57:35 with no collector said, 15-29 ms with it): the
+            -- first f_reads over 8 ms says its pad levels' share and the heap's change (down: the collector ran), once.
+            local rd0,kb0,pl=clock(),collectgarbage('count'),0
             -- Measured in game (f_focus 0.9 -> 5.8 and f_tile 0.4 -> 4.4 KB a pass after the click that opened the
             -- Hair Salon): a click older than CLICK_FOCUS opens nothing (each use checks that age), so it no longer
             -- keeps every frame a read frame.
@@ -3664,7 +3667,12 @@ function EquipPage.new(o)
             if #stack==0 and listed.v then sense.sb_since=sense.sb_since or t else sense.sb_since=nil end
             -- The camera's pad levels (kept for the pass, closet/reads.lua) read here: f_cam keeps the camera's own
             -- reads.
-            if o.pad_levels and not cam_where() then o.pad_levels() end
+            if o.pad_levels and not cam_where() then local p0=clock(); o.pad_levels(); pl=clock()-p0 end
+            if not EquipPage.reads_said and clock()-rd0>0.008 then
+                EquipPage.reads_said=true
+                log(('equip: f_reads took %.1f ms: pad levels %.1f ms, heap %+.0f KB (down: the collector ran)')
+                    :format((clock()-rd0)*1000,pl*1000,collectgarbage('count')-kb0))
+            end
             lap('f_reads')
             local l=(bits//2)%2 -- L3 [R closet/native.lua M.pad_bits: 2 L3]
             local v=(bits//8)%2 -- Back (View) [R closet/native.lua M.pad_bits: 8 Back]
