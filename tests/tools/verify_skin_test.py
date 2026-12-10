@@ -6,7 +6,7 @@
 package. A MIC as skinbake.py's manifest wants it passes. Each broken copy fails: a static permutation flag, static
 parameters, inline shader maps, a base property override, a PhysMaterial, another parent, a profile without its
 override, a value off by more than 1e-6, a name missing or added, a layer parameter, a name outside the master's runtime
-list, a referenced texture missing, an export bundle of a permuted MI's size or none at all. A referenced texture list
+list, a role of the master not set (BakedNormal and DMSE on MA_HumanSkin_Ver01), a feature the suit keeps set, a referenced texture missing, an export bundle of a permuted MI's size or none at all. A referenced texture list
 in another order is only a note. A map passes with Unreal's defaults for absent keys and fails on each setting, its LOD bias too. A base colour of a DXT5 EVE texture
 fails when it is not DXT5. An
 import of SBO's folder is found in our container and nowhere else.
@@ -68,6 +68,19 @@ bad('a name added', P(lambda p: p['ScalarParameterValues'].append(pv('EmissivePo
 bad('a layer parameter', P(lambda p: p['ScalarParameterValues'][0]['ParameterInfo'].update(Association='EMaterialParameterAssociation::LayerParameter')))
 bad('a name outside the runtime list', P(lambda p: p['ScalarParameterValues'].append(pv('EdgeCutting', 0.0))),
     lambda e: e['scalars'].update(EdgeCutting=0.0))
+# per master: each role the master has is set under its name, no feature the suit keeps is set (both as the manifest says)
+bad('a role not set', P(lambda p: p['TextureParameterValues'].pop()), lambda e: e['textures'].pop('MicroNormal'))
+bad('a feature of the suit set', P(lambda p: p['ScalarParameterValues'].append(pv('EmissivePower', 1.0))), lambda e: e['scalars'].update(EmissivePower=1.0))
+hm = copy.deepcopy(master); hm['Package'] = '/Game/M/MA_HumanSkin_Ver01'
+hm['Properties']['CachedExpressionData']['Parameters']['RuntimeEntries[2]']['ParameterInfos'] = [{'Name': n} for n in ('BaseColor', 'BakedNormal', 'DMSE', 'MaskTexture', 'MicroNormal')]
+hj, he = copy.deepcopy(good), copy.deepcopy(entry)
+for k in ('BakedNormal', 'DMSE'):
+    he['textures'][k] = '/Game/Art/Character/SBO/Lily/Skin/T_SBO_lily_X_' + k; hj[0]['Properties']['TextureParameterValues'].append(pv(k, ref(he['textures'][k])))
+assert v.check_mic(hj, he, hm, 4200) == ([], []), v.check_mic(hj, he, hm, 4200)
+hj2, he2 = copy.deepcopy(hj), copy.deepcopy(he); hj2[0]['Properties']['TextureParameterValues'].pop(); he2['textures'].pop('DMSE')
+assert any('DMSE' in f for f in v.check_mic(hj2, he2, hm, 4200)[0]), 'a MIC on MA_HumanSkin_Ver01 without DMSE passed'
+hj2, he2 = copy.deepcopy(hj), copy.deepcopy(he); he2['textures']['MaskTexture'] = '/Game/T/STK'; hj2[0]['Properties']['TextureParameterValues'].append(pv('MaskTexture', ref('/Game/T/STK')))
+assert any('MaskTexture' in f for f in v.check_mic(hj2, he2, hm, 4200)[0]), 'a MIC on MA_HumanSkin_Ver01 that sets the stocking mask passed'
 bad('a referenced texture missing', P(lambda p: p['CachedReferencedTextures'].pop()))
 bad('a permuted size', P(lambda p: None), bundle=74248)
 bad('no bundle', P(lambda p: None), bundle=None)

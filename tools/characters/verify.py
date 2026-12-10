@@ -22,7 +22,9 @@
 # A skin manifest (skinbake.py's, with "mics" and "textures") is read back from the pak the same way, with each master
 # its MICs chain to read from the game's paks in the same run. Per MIC: no static permutation flag, no static
 # parameter, no inline shader map, no base property override, no PhysMaterial, its parent, its profile with the
-# override, exactly the manifest's values as global parameters (1e-6), only names of the master's runtime list, the
+# override, exactly the manifest's values as global parameters (1e-6), only names of the master's runtime list, each
+# role the master has set under its name (skinbake.py's table: BakedNormal and DMSE on MA_HumanSkin_Ver01), none of the
+# suit's own features (stockings, skin cut, glow, blood, MaskTexture), the
 # master's referenced textures as CachedReferencedTextures (another order is a note), an export bundle under 32 KB (a
 # MIC with a permutation of its own is over 70 KB in SB, ours without one about 10 KB). Per map: size, pixel format, every mip from the first, sRGB,
 # compression, LOD group and LOD bias. A base colour of a DXT5 EVE texture must be DXT5 (its alpha is a masked suit's skin cut). Each package's flags and imports, ours included (an import of SBO's folder must be in our
@@ -30,6 +32,9 @@
 # Exit 1 on any failure.
 import os, sys, json, struct, subprocess, tempfile, re, collections
 import numpy as np
+import importlib.util
+_spec = importlib.util.spec_from_file_location('sbo_skinbake_verify', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'skinbake.py'))
+SB = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(SB)   # its role table per master and the suit's features
 
 FAILS = []
 def check(ok, what):
@@ -198,7 +203,8 @@ def check_mic(js, e, master, bundle):
     """(failures, notes) of a cooked MIC's eve-extract json against its manifest entry (skinbake.py's), its master's json
     and its export bundle size. The MIC must have no permutation of its own: no static permutation flag, no static
     parameter, no base property override. It must hold exactly the manifest's values as global parameters, its parent
-    and its profile with the override, only names of the master's runtime list and the master's referenced textures."""
+    and its profile with the override, only names of the master's runtime list, each role of its master set under the
+    master's name, none of the suit's own features and the master's referenced textures."""
     fails, notes = [], []
     o = [x for x in js if x.get('Type') == 'MaterialInstanceConstant']
     if len(o) != 1: return ['%d MaterialInstanceConstant exports' % len(o)], notes
@@ -227,6 +233,12 @@ def check_mic(js, e, master, bundle):
         if set(vals) != set(e[kind]): fails.append('%s names %s (expected %s)' % (kind, sorted(vals), sorted(e[kind])))
         outside = sorted(set(vals) - names[kind])
         if outside: fails.append('%s %s not in the master\'s runtime list' % (kind, outside))
+    # per master (skinbake.py's MASTERS): each role the master has is set under its name; no feature the suit keeps is set
+    spec = SB.MASTERS.get(master.get('Package', '').rsplit('/', 1)[-1], {}); roles = dict({k: k for k in SB.TEXPARAMS}, **spec.get('roles', {}))
+    unset = sorted(n for n in roles.values() if n and n in names['textures'] and n not in got['textures'])
+    if unset: fails.append('roles %s of the master not set' % unset)
+    kept = sorted(n for vals in got.values() for n in vals if n.startswith(SB.INHERIT) or n in spec.get('inherit', ()))
+    if kept: fails.append('%s set: the suit\'s own features' % kept)
     for k, want in e['scalars'].items():
         if k in got['scalars'] and abs(got['scalars'][k] - want) > 1e-6: fails.append('scalar %s %r (expected %r)' % (k, got['scalars'][k], want))
     for k, want in e['vectors'].items():
