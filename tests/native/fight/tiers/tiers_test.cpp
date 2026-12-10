@@ -550,6 +550,33 @@ int main() {
     t.forget_absent({monster(5, 40000)});
     assert(t.view().elig == 1);
   }
+  { // tiered: the seen eligible Monsters that got a tier, over the same set as elig, so tiered/elig is the rate.
+    // raised counts each raise of the launch: a boss, and a pooled body back alive raised again. tiered does not.
+    Tiers t;
+    Group g7 = six(3);
+    g7.add(7, line(1, 1)); // boss tier 1
+    t.run(g7);
+    std::vector<Actor> v;
+    for (uint32_t g = 1; g <= 4000; ++g)
+      v.push_back(monster(g, 1e5f));
+    v.push_back(boss(9000, 0));
+    t.census(v, true, hp100);
+    const View w = t.view();
+    assert(w.elig == 4000 && w.tiered > 920 && w.tiered < 1080 && w.raised == w.tiered + 1);
+    Tiers p; // a pooled body: dead, then alive again under the same GUID and FSBActor
+    p.run(six(3));
+    p.force(2);
+    p.census({monster(1)}, true, hp100);
+    Actor dead = monster(1);
+    dead.life = 3;
+    p.census({dead}, true, hp100);
+    Map m;
+    m.at[1] = {true, 3, 0};
+    p.watch(kEve, false, kNoPlace, m); // dead: no longer kept
+    p.force(2);
+    p.census({monster(1)}, true, hp100);
+    assert(p.raised() == 2 && p.view().elig == 1 && p.view().tiered == 1);
+  }
   { // parked: an inactive boss (FSBActor +0x26a8 0) is not raised and holds no zone. Its zone's Monsters roll. Once
     // SB activates it, it rolls at the next census: it was never taken as seen.
     Tiers t = armed();
@@ -743,14 +770,14 @@ int main() {
   { // The status line: the state, why, the run, the counts and the ring as tiers.lua parses them.
     Tiers t = armed();
     assert(status_line("off", "none", 5, t.view(), {}) ==
-           "tiers=off why=none run=5 seen=0 elig=0 raised=0 kept=0 tk=- tw=- tc=-");
+           "tiers=off why=none run=5 seen=0 elig=0 tiered=0 raised=0 kept=0 tk=- tw=- tc=-");
     t.force(2);
     t.census({monster(1)}, true, hp100);
     Map m;
     m.at[1] = {true, 3, kEve};
     t.watch(kEve, false, kNoPlace, m);
     assert(status_line("held", hold_word(Hold::zone), 9, t.view(), {{2, false, 0xab}}) ==
-           "tiers=held why=zone run=9 seen=1 elig=1 raised=1 kept=0 tk=1.2.0.1001.2 tw=- tc=2.0.ab");
+           "tiers=held why=zone run=9 seen=1 elig=1 tiered=1 raised=1 kept=0 tk=1.2.0.1001.2 tw=- tc=2.0.ab");
     assert(std::string(hold_word(Hold::none)) == "none" && std::string(hold_word(Hold::photo)) == "photo");
   }
   { // line_of: millionths to rates, the ids as given; a line of 10 passes set(), above it does not.

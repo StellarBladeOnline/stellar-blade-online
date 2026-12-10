@@ -51,7 +51,10 @@ back its whole spawn zone. The open world's zones span whole areas (`Zone_WLA_10
 Monster rows), so one living open-world boss left most of the Wasteland plain.
 
 The status line's `elig=` counts the seen actors that were eligible when first seen. `seen=` counts every logic actor,
-NPCs and bosses too. About a quarter of `elig=` should be raised. `sbo tiers` shows both.
+NPCs and bosses too. `tiered=` counts the eligible ones that got a tier, over the same actors as `elig=`, so
+`tiered/elig` is the rate: about 25 %. `raised=` is not: it counts every raise since the game started, bosses too, an
+actor that left the map too, and a pooled body raised again when it comes back alive. Over the 464 Wasteland Monster
+rows, one seed gives between about 22 and 30 %, and the mean over 300 seeds is 25.0 %. `sbo tiers` shows all four.
 
 A tier enemy gets its tier's raise on top of [enemy scaling](scaling.md)'s player-count raise. Each rate grows by
 (1 + its rate now) x the tier's rate, so the two multiply whichever comes first.
