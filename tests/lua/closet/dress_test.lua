@@ -1329,6 +1329,32 @@ local tests = {
         same(Dress.parse({'pf:BaseBody,NippleL.hoops', 'bq:Cape.static'}),
             {{fit = 'pf', slots = {'BaseBody', 'NippleL.hoops'}}, {fit = 'bq', slots = {'Cape.static'}}})
     end,
+    -- Review of PR 65: closet/cns_import.lua lets a sidecar Key hold '_' and '-'. Its word was worn in the session,
+    -- then refused by parse at the next load, which dropped the whole kept look.
+    a_key_with_underscore_or_dash_survives_a_restore = function()
+        local Fits = require('closet.fits')
+        local Dress = require('closet.dress')
+        same(Dress.parse({'P:NippleL.left_ring,Cape.long-cape'}),
+            {{fit = 'P', slots = {'NippleL.left_ring', 'Cape.long-cape'}}})
+        local w = world()
+        w.assets[PF .. 'kp'] = mesh(PF .. 'kp', 4)
+        Fits.use({kp = sidecar_item('kp', {Body = 'eve', Role = 'parts', Pieces = {
+            {Slot = 'Cape', Key = 'long_cape', Name = 'Long cape', Materials = {1}},
+            {Slot = 'Cape', Key = 'short-cape', Name = 'Short cape', Materials = {2}}}})})
+        local good, why = pcall(function()
+            assert(w.d.wear({{fit = 'kp', slots = {'Cape.long_cape'}}}))
+            local line = w.file
+            eq(fields(line)[5], 'kp:Cape.long_cape')
+            local w2 = world()
+            w2.assets[PF .. 'kp'] = mesh(PF .. 'kp', 4)
+            w2.file = line
+            w2.d.tick()
+            ok(logged(w2, 'restore from sbo-closet.txt: worn again'), table.concat(w2.log, '\n'))
+            eq(w2.file, line, 'the kept look stays')
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
     words_are_the_inverse_of_parse = function()
         local Dress = require('closet.dress')
         for _, line in ipairs({'AiK_CH27_14595:Chest,Legs AiK_CH46_xSH_14462',
