@@ -108,6 +108,12 @@ int main() {
          kHookSlots[2].game == kInputPass);
   assert(input_paused(false, true) && input_paused(true, false) && input_paused(true, true) &&
          !input_paused(false, false));
+  // The move axes go to 0 after a pass our hook held paused, never after SB's own paused pass or a free one: the
+  // stick held when the menu opened is no input direction while the world runs.
+  assert(release_move(false, true) && !release_move(true, true) && !release_move(true, false) &&
+         !release_move(false, false));
+  assert(kInputHandler == 0x668 && kMoveAxes[0] == 0x1a4 && kMoveAxes[1] == 0x1a8 && kMoveAxes[2] == 0x1c4 &&
+         kMoveAxes[3] == 0x1c8);
   assert(kMenuClose.at == 0x145c266f8 + 17 * 8 && std::wcscmp(kGameMenuText, L"GameMenu") == 0);
   // A slot swaps from what it holds (SB's function or another hook), never from 0 or from our own hook.
   assert(may_swap(0x141d90ee0, 0x7ff600001000) && may_swap(0x7ff700002000, 0x7ff600001000));
