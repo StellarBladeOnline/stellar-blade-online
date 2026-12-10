@@ -5,8 +5,8 @@
 -- world/raids/zones/paint.lua: the colour per tier (bosses as their tier), the body tint of the listed classes, the
 -- glow of every class, 4 paints a pass, one actor scan a second, held makes no call, off and stop() give the saved
 -- materials back, the 8 s restore after an actor leaves the list (none once SB swapped slot 0), the parameter log, the
--- slot-0 repaint and the invalid actor forgotten. A fake U with actors, meshes, materials and a call log; neutral names. As UE4SS, each read of an actor's Mesh gives a new
--- object for the same component (its address is the same); a status with no tiers state makes no call; a mesh made
+-- slot-0 repaint and the invalid actor forgotten. A fake U with actors, meshes, materials and a call log; neutral names.
+-- As UE4SS, each read of an actor's Mesh gives a new object for the same component (its address is the same); a status with no tiers state makes no call; a mesh made
 -- again is saved anew.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FName=function(s) return s end
