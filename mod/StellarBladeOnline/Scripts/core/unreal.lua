@@ -115,6 +115,43 @@ function U.controller()
     local pc=U.valid(require('UEHelpers').GetPlayerController())
     return pc and pc:IsA(U.find('/Script/Engine.PlayerController')) and pc or nil
 end
+-- UEHelpers.GetPlayerController wrapped (main/boot.lua, this Lua state only; UEHelpers.GetPlayer calls it through the
+-- table). Game check of 8 Dec 2026 (19:03:52, a load from the title): UEHelpers kept its controller while its address
+-- was valid, the address then held another object (CNSToggle's read 'attempt to call a TrivialObject value (method
+-- 'IsInputKeyDown')' at the same frame), GetPlayer gave no pawn for good: core/where.lua saw no world, the HUD and the
+-- closet stayed off until the next load. UEHelpers' answer is used while it is a PlayerController; another object
+-- there: the local PlayerController found by a walk (FindAllOf, 25 to 80 ms: at most once a WALK s while none is
+-- found) and kept while it is one.
+U.WALK=1
+function U.keep_controller(UE,clock)
+    local original=UE.GetPlayerController
+    clock=clock or os.clock
+    local kept,walked_at=nil,nil
+    local function controller(c)
+        c=U.valid(c)
+        if not c then return nil end
+        local ok,yes=pcall(function() return c:IsA(U.find('/Script/Engine.PlayerController'))==true end)
+        return ok and yes and c or nil
+    end
+    local function none() return CreateInvalidObject and CreateInvalidObject() or nil end
+    UE.GetPlayerController=function()
+        if kept then
+            local c=controller(kept)
+            if c then return c end
+            kept=nil
+        end
+        local c=original()
+        if not U.valid(c) or controller(c) then return c end
+        local now=clock()
+        if walked_at and now-walked_at<U.WALK then return none() end
+        walked_at=now
+        U.each(FindAllOf and FindAllOf('PlayerController') or {},function(_,pc)
+            pc=not kept and controller(pc)
+            if pc and select(2,pcall(function() return pc:IsLocalPlayerController()==true end))==true then kept=pc end
+        end)
+        return kept or none()
+    end
+end
 -- The actors of class cls (a class object; name, its short name) in ctx's world, subclasses included, through
 -- UGameplayStatics::GetAllActorsOfClass, which reads the engine's class hash in a fraction of a millisecond, where
 -- FindAllOf walks every object (25 to 80 ms in game, a frozen frame). Proven once a Lua load: the hash must give at
