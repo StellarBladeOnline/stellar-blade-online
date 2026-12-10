@@ -1137,9 +1137,24 @@ equip=function(M,Ui)
             return b and require('core.unreal').value_of(b:K2_GetComponentLocation())
         end,
         bounds=function(m) return require('core.unreal').value_of(m:GetBounds()) end,
+        -- Which copy falls (test-all 9 Dec): its place, its root bone's (a simulated body leaves its component), flags.
         where=function(c)
-            local x=require('core.unreal').value_of(c:K2_GetComponentLocation())
-            return x and {X=x.X,Y=x.Y,Z=x.Z}
+            local U=require('core.unreal')
+            local function read(f) local fine,v=pcall(f); return fine and tostring(v) or '?' end
+            local function at(f)
+                return read(function() local x=U.value_of(f()); return ('%.0f,%.0f,%.0f'):format(x.X,x.Y,x.Z) end)
+            end
+            local line='at %s, root bone at %s, visible %s, hidden in game %s, simulating %s, collision %s, physics %s'
+            return line:format(
+                at(function() return c:K2_GetComponentLocation() end),
+                at(function() return c:GetSocketLocation(c:GetBoneName(0)) end),
+                read(function() return c.bVisible end),read(function() return c.bHiddenInGame end),
+                read(function() return c:IsSimulatingPhysics(FName('None')) end),
+                read(function() return c:GetCollisionEnabled() end),
+                read(function()
+                    local p=U.valid(U.valid(c.SkeletalMesh).PhysicsAsset)
+                    return p and U.text(p:GetFullName()) or 'none'
+                end))
         end,
         key=function(c) return require('closet.dress').path_of(c.SkeletalMesh) end,
         -- Ours: a SkeletalMeshComponent on the studio actor (deferred, then FinishAddComponent: attached to its root,
