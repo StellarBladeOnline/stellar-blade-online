@@ -30,9 +30,15 @@ IsKeyBindRegistered=function(key,modifiers)
     for _,bind in ipairs(binds) do if bind.key==key and mod(bind.modifiers)==mod(modifiers) then return true end end
     return false
 end
+-- key_thread is true while a bind runs, as on UE4SS's key thread (kit.azerty counts its calls there).
 function press(key,modifier) -- The bind of that key with that modifier (UE4SS's name), or alone.
     for _,bind in ipairs(binds) do
-        if bind.key=='Key.'..key and mod(bind.modifiers)==(modifier and ModifierKey[modifier]) then return bind.f() end
+        if bind.key=='Key.'..key and mod(bind.modifiers)==(modifier and ModifierKey[modifier]) then
+            key_thread=true
+            local r=bind.f()
+            key_thread=false
+            return r
+        end
     end
     error(key)
 end
@@ -1107,7 +1113,10 @@ package.loaded['ui.kit.kit']={kit=function(opts)
         -- As the kit: the game's input given back now, no holder.
         reset=function(...) said_kit('reset')(...); kit_input,kit_holder=false,nil end,veil=said_kit('veil'),
         holding=function(who) return kit_input and (who==nil or kit_holder==who) end,click=said_kit('click'),
-        azerty=function() return opts.uidev~=nil and opts.uidev()==2 end, -- SB's last keyboard (no language here).
+        azerty=function() -- SB's last keyboard (no language here).
+            if key_thread then azerty_off_game_thread=(azerty_off_game_thread or 0)+1 end
+            return opts.uidev~=nil and opts.uidev()==2
+        end,
         lost=function() local who=kit_lost; kit_lost=nil; return who~=nil,who end,
         move=function() end,fade=function() end,
         -- The emote wheel's (ui/kit/wheel.lua): the viewport, the mouse there (wh.mouse) and its centring.

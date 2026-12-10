@@ -1152,6 +1152,8 @@ end)()
     link_uidev=2
     key('A'); key('W')
     assert(table.concat(ce.keys,' ',6)=='sub_left',table.concat(ce.keys,' '))
+    -- Review of PR 65: kit.azerty() may read the game's language (an engine call): never on UE4SS's key thread.
+    assert(azerty_off_game_thread==nil,'kit.azerty() called on the key thread')
     table.remove(ce.keys)
     pt.navs={}
     link_uidev=nil
