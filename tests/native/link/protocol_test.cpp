@@ -1998,7 +1998,7 @@ int main() {
   assert(mi.command == Command::rows && mi.batch == 10 && mi.tables == li.tables);
   const Request lo = parse_request(mxlower({words[31], words[28], words[27], words[25], words[16]}));
   assert(lo.command == Command::rows && lo.batch == 11 && lo.tables[31] == 0x1f4a2b3c1f00ull &&
-         lo.tables[16] == 0x1f4a2b3c1000ull && lo.tables[0] == 0 && kRowWordCount == 27);
+         lo.tables[16] == 0x1f4a2b3c1000ull && lo.tables[0] == 0 && kRowWordCount == 28);
   const Request na = parse_request(rows("mxnames", {words[15]}));
   assert(na.command == Command::rows && na.batch == 12 && na.tables[15] != 0 && na.tables[16] == 0);
   const Request ly = parse_request(rows("mxlily", {words[32], words[33]}));
@@ -2014,7 +2014,7 @@ int main() {
   // The team shop's batch (16) names its three tables only: ItemTable, ShopTable and ShopItemTable.
   const Request ts = parse_request(rows("teamshop", {words[12], words[17], words[18]}));
   assert(ts.command == Command::rows && ts.batch == 16 && ts.tables[12] != 0 && ts.tables[17] != 0 &&
-         ts.tables[18] != 0 && ts.tables[16] == 0 && kRowWordCount == 27 && !std::strcmp(kRowWords[16], "teamshop"));
+         ts.tables[18] != 0 && ts.tables[16] == 0 && kRowWordCount == 28 && !std::strcmp(kRowWords[16], "teamshop"));
   // Gun mode's rounds batch (17) names its three tables only: ShopTable, ShopItemTable and RewardGroupTable (39).
   const Request nk = parse_request(rows("nikke", {words[17], words[18], words[39]}));
   assert(nk.command == Command::rows && nk.batch == 17 && nk.tables[17] != 0 && nk.tables[18] != 0 &&
@@ -2036,6 +2036,10 @@ int main() {
   const Request om = parse_request(rows("onlinemap", {words[16], words[37], words[38]}));
   assert(om.command == Command::rows && om.batch == 26 && om.tables[16] != 0 && om.tables[37] != 0 &&
          om.tables[38] != 0 && om.tables[15] == 0 && !std::strcmp(kRowWords[26], "onlinemap"));
+  // The tier traits' batch (27) names its one table only: EventActorEffectTable (41).
+  const Request tt = parse_request(rows("traits", {words[41]}));
+  assert(tt.command == Command::rows && tt.batch == 27 && tt.tables[41] != 0 && tt.tables[40] == 0 &&
+         !std::strcmp(kRowWords[27], "traits"));
   assert(parse_request(rows("sp8", {words[0]})).command == Command::none &&
          parse_request(rows("sp", {words[0]})).command == Command::none);
   // Survival Protocol's five tables (40 to 44), in rows/rows.h's Table order.

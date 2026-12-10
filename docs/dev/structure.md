@@ -53,7 +53,7 @@ category folders (`online/`, `online/modes/`, `fight/`, `world/`, `world/maps/`,
 | `online.staff` | Staff tools | `online/staff/` | `online/staff/` (headers only; its Windows part is in the shared `glue/realm.h` and `glue/steam.cpp`) | [Staff tools](../online/staff.md) | `online/staff/json.h`, its copy of online.auth's JSON reader; `online/staff/hash.lua`, its copy of online.mmo's map hash |
 | `online.entry` | Online entry | `online/entry/` | `online/entry/` (`newest.h` and its part `entry_worker.inc`: the `newestsave=` status line; `map/map_rows.h`, the Online map's `onlinemap` rows batch; `api.h`, the Online flow's server calls and `GET /v1/rules`, its Windows part in the shared `glue/realm.h` and `glue/steam.cpp`) | [Online entry](../online/entry.md) | `online/entry/json.lua`, its copy of the closet's JSON decoder; `online/entry/place.lua`, its copy of online.mmo's map hash |
 | `online.modes.sp` | Survival Protocol | `online/modes/sp/` | `online/modes/sp/` | [Survival Protocol](../online/modes/sp.md) | `native/src/online/modes/sp/text_game.inc`'s copy of Matrix XIII's string table key add (`world/maps/matrix13/camp_text_game.inc`'s `camp_text_add`); `native/src/online/modes/sp/run_game.inc`'s copies of the SBO lobby's save manager read, its save (E4) and part of its save wait (E5) in `online/lobby/sbo_game.inc`; SBO Xion's map name in `online/modes/sp/run/run.lua` and `online/modes/sp/xion/spots.lua`, its copies of `world/maps/sboxion/data.lua`'s `D.MAP`; `online/modes/sp/ui/icons.lua`, its copy of `closet/equip/icons.lua`'s PNG import; the cutscene check in `online/modes/sp/wiring.lua`, its copy of `main/ui.lua`'s; its rows in `online/modes/sp/sp_rows.h` and their Lua list `online/modes/sp/rows/list.lua`, both written by `tools/sp/rows/gen.py` |
-| `fight.tiers` | World tiers | `fight/tiers/` | `fight/tiers/` | [World tiers](../fight/tiers.md) | `native/src/fight/tiers/beat.h`, its copy of fight.enemies' job beat |
+| `fight.tiers` | World tiers | `fight/tiers/` | `fight/tiers/` (`traits_rows.h`, the tier traits' `traits` rows batch) | [World tiers](../fight/tiers.md) | `native/src/fight/tiers/beat.h`, its copy of fight.enemies' job beat |
 | `world.raids` | Raid bosses | `world/raids/` | `world/raids/` | [Raid bosses](../world/raids.md) | |
 | `fight.scaling` | Enemy scaling | `fight/scaling/` | `fight/scaling/` | [Enemy scaling](../fight/scaling.md) | `native/src/fight/scaling/scaling.h`, its copy of fight.tiers' census, raise and job beat; `native/src/fight/scaling/scaling_game.inc` and `scaling_worker.inc`, its copies of fight.tiers' job, hold and ask |
 
@@ -101,9 +101,10 @@ patches, its recipes, its counts and its `Batch` constants):
 | `world/maps/sboxion/sboxion_rows.h` | `sboxion` | hand |
 | `online/modes/sp/sp_rows.h` | `sp1` to `sp7` | `tools/sp/rows/gen.py` |
 | `online/entry/map/map_rows.h` | `onlinemap` | hand |
+| `fight/tiers/traits_rows.h` | `traits` | hand |
 
 `rows/rows.h` keeps the engine, the generated `kTables` and one line per batch word naming its header. `glue/tick.cpp`
-includes the eleven headers right after `rows/rows.h`. The Lua read-back lists follow the code that asks: the lion, bolt
+includes the twelve headers right after `rows/rows.h`. The Lua read-back lists follow the code that asks: the lion, bolt
 and shop batches are asked by the Lion object, so their lists stay in `fight/bosses/lion_rows.lua`.
 
 A module that needs rows another module owns gets a generated copy in its own folder, never a `require` of the other
