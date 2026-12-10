@@ -35,6 +35,8 @@ std::atomic<uint8_t> raid_zone_type{0};
 std::atomic<int32_t> raid_respawn{0};
 std::atomic<uint32_t> raid_eve{0};
 bool raid_inited = false; // The game thread's: the ring's vtable set.
+std::atomic<uint32_t> raid_boss{0};      // The job's: the GUID of the boss up, else 0.
+std::atomic<uint64_t> raid_character{0}; // The game thread's raid_look: the boss's ASBCharacter, else 0.
 
 raids::Env raid_env() {
   raids::Env e;
@@ -112,6 +114,7 @@ void raid_turn(uint64_t logic, uint32_t turn) {
   case raids::Do::none:
     break;
   }
+  raid_boss = raid_core.state() == raids::State::up ? raid_core.guid() : 0;
 }
 
 __declspec(noinline) void raid_simulate_body(fight::Job &job) {
@@ -152,6 +155,45 @@ bool raid_plain(uint64_t from, void *out, size_t n) {
   std::memcpy(out, reinterpret_cast<const void *>(from), n);
   return true;
 }
+// ---- The colour: the boss's ASBCharacter for world/raids/zones/paint.lua (status line ch=) ----
+// world.raids' copy of fight/tiers/tiers_game.inc's TiersFind and tiers_paint_look (enemy-tiers branch), for one GUID.
+// The game thread finds the boss's character every kRaidLookMs through SB's two read-only lookups by GUID, as
+// game/pilot.h's find_character makes them: FSBActorManager::FindActor 0x141aae0d0 (glue/tick/pilot_game_shared.inc's
+// kFindFsb), then the registry's character map by the FSBActor's FGuid (+0x4a4) 0x14201d4e0 (kFindCharacter; 0 when
+// pending kill or not an ASBCharacter). Never while a logic task runs: that task may grow both maps (pilot::logic_busy).
+using RaidCharacterOf = void *(*)(void *map, const int32_t *guid); // 0x14201d4e0: (character map, int32 guid[4])
+struct RaidFindCharacter {
+  uint64_t fsb(uint64_t manager, uint32_t guid) {
+    return reinterpret_cast<uintptr_t>(
+        game_function<FindFsb>(kFindFsb)(reinterpret_cast<void *>(manager), int32_t(guid)));
+  }
+  uint64_t character(uint64_t map, const int32_t *guid) {
+    return reinterpret_cast<uintptr_t>(
+        game_function<RaidCharacterOf>(kFindCharacter)(reinterpret_cast<void *>(map), guid));
+  }
+};
+constexpr uint64_t kRaidLookMs = 250;
+uint64_t raid_look_next = 0; // The game thread's.
+// Once per kRaidLookMs while not loading: the character of the boss up, 0 with none. A logic task in flight: a later
+// frame tries again.
+__declspec(noinline) void raid_look() {
+  const uint32_t guid = raid_boss;
+  if (!guid) {
+    raid_character = 0;
+    return;
+  }
+  const uint64_t now = clock_us() / 1000;
+  if (now < raid_look_next)
+    return;
+  pilot::Globals s;
+  if (pilot::logic_busy(raid_plain, base) || !pilot::globals(raid_plain, base, s))
+    return;
+  raid_look_next = now + kRaidLookMs;
+  RaidFindCharacter f;
+  uint64_t fsb = 0, root = 0;
+  raid_character = pilot::find_character(f, raid_plain, objects, s, guid, fsb, root);
+}
+
 // The game thread's frame: the guards raid.h's turn reads, then the arm while a boss is wanted.
 __declspec(noinline) void raid_frame() {
   const uint64_t block = base + (game::kGlobalsBlock - game::kImageBase);
@@ -167,9 +209,11 @@ __declspec(noinline) void raid_frame() {
     ++raid_epoch;
   raid_loading = load;
   if (load) {
+    raid_character = 0;
     raid_beat.arm(false, 0, false, 0, 0);
     return;
   }
+  raid_look();
   const uint64_t zone = at<uint64_t>(client + lobby::kZone); // A copy, as 0x141ce8050 passes its local.
   const uint8_t *row = game_function<const uint8_t *(*)(const uint64_t *)>(lobby::kCurrentZoneRow)(&zone);
   raid_zone_type = row ? row[lobby::kZoneType] : 0;          // ZoneTable row +0x25, ESBZoneType
