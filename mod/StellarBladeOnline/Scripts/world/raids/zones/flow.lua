@@ -146,7 +146,9 @@ function F.new(o)
             if t.zone then wait[t.zone.id]=o.clock()+F.RETRY end
             return idle(s.state..' '..tostring(s.why))
         end
-        if o.off() or not near(t.zone,o.me(),Z.LEASH) then
+        -- No EVE read this pass (core/where.lua's world() failed): unknown, not gone, so the boss keeps its HP.
+        local me=o.me()
+        if o.off() or me and not near(t.zone,me,Z.LEASH) then
             o.ask('raid drop')
             return idle('EVE left the zone: the boss goes')
         end
