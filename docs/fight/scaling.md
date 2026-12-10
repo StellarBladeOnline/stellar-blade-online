@@ -9,8 +9,9 @@ is 2 while the pair of a Coop session is linked, else 1. `sbo sp players <1-4>` 
 
 Two [play rules](../players/settings.md#play-rules) turn it on or off per mode: `scaling_sp` (on by default) in a
 Survival Protocol run and `scaling_online` (off by default) in the rest of play. By default only SP runs scale
-(decision F5). Where a rule is off, n stays 1. The host of a Coop session can set `scaling_online=on` in his
-`sbo-settings.txt`: both games then scale the open world by the player count. The four scales are play rules too. In
+(decision F5). Where a rule is off, n stays 1. The host of a Coop session can turn `scaling_online` on in the menu
+(Combat, Scale enemies to players) or in his `sbo-settings.txt`: both games then scale the open world by the player
+count. His rules line carries it to the guest. The four scales are play rules too. In
 solo and Coop they come from `sbo-settings.txt`, the host's for both games of a Coop session. In Online the SBO server
 decides them.
 
