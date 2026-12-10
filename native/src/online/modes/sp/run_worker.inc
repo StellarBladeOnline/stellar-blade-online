@@ -80,6 +80,8 @@ void spshow_pass() {
       std::snprintf(text, sizeof text, "spshow: SB's NotifyShowEvent senders 0x%llx and 0x%llx hooked",
                     static_cast<unsigned long long>(spshow::kSend),
                     static_cast<unsigned long long>(spshow::kCharacterSend));
+    else if (s == spshow::State::idle)
+      std::snprintf(text, sizeof text, "spshow: idle, SP's host does not ask for SB's NotifyShowEvent senders");
     else if (s == spshow::State::refused)
       std::snprintf(text, sizeof text,
                     "spshow: refused, the senders' first bytes are not the pinned build's: SP's show events stay off");

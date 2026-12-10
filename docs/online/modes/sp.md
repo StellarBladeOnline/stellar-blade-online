@@ -567,20 +567,27 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   `coopmenu.lua`'s keys are not kept at all (see below). Control is read first: 11 of SP's keys are bound with Control
   only and are read only while it is held. The controller is kept between passes while it is valid and no map load
   came.
-- SP's `NotifyShowEvent` hooks (`rlShowDispatch` on SBCharacter, on the player's, Tachy's and each mob's class) are
-  not handed to UE4SS. SB sends that event from its logic task too, off the game thread. UE4SS then ran SP's callback
-  on that thread in SBO's Lua state while the game thread ran SBO's Lua: the crash of 9 December 20:17:20 in wave 9
-  (`luaH_getint` under UE4SS's ProcessEvent pre-callbacks on TaskGraphThreadHP 14). `UE4SS.log` gets one line
-  `legacy: SP's NotifyShowEvent hooks are not handed to UE4SS`. The native part replaces SB's two senders of the event
-  (0x14245b240 for the show data, 0x14268e610 for ASBCharacter) while SBO is on. Each replacement queues SP's five
-  events (`SP_WavePhase`, `SP_MobAlive`, `SP_MobDead`, `SP_TachyDown`, `SP_TachyUp`) with the actor's address and the
-  custom name, then makes SB's own calls. Each frame the host reads up to `Host.SHOW_LINES` (64) events from the
-  queue through `sbo_sp_show` and hands each to `rlShowDispatch`, as UE4SS did. It sees every SP event of every class,
-  where UE4SS called only the hook of the class's own function. SP's boss trace (`RL_FLAGS.bosstrace`) sees SP's five
-  events only. `sbo-status.txt` gets `spshow=<in|waiting|off|refused|fault> queued=<n> dropped=<n>`. `UE4SS.log`
-  gets `spshow: SB's NotifyShowEvent senders ... hooked` and a line for a refusal, a fault or events dropped on a full
-  queue (256). The senders go in and back only at a frame with no SB logic task in flight. They go back at `sbo off`
-  and after a fault.
+- SP's `NotifyShowEvent` hooks (`rlShowDispatch` on SBCharacter, on Tachy's class and on each mob's class,
+  `rlNativePhaseCallback` on the player's class) are not handed to UE4SS. SB sends that event from its logic task too,
+  off the game thread. UE4SS then ran SP's callback on that thread in SBO's Lua state while the game thread ran SBO's
+  Lua: the crash of 9 December 20:17:20 in wave 9 (`luaH_getint` under UE4SS's ProcessEvent pre-callbacks on
+  TaskGraphThreadHP 14). `UE4SS.log` gets one line `legacy: SP's NotifyShowEvent hooks are not handed to UE4SS`. The
+  native part replaces SB's two senders of the event (0x14245b240 for the show data, 0x14268e610 for ASBCharacter)
+  while SP's host asks for them: each `sbo_sp_show` call is its ask. Each replacement queues the event as SB passes it
+  (the actor's address, the tag and the custom name as FNames) without reading the FName pool on SB's thread, then
+  makes SB's own calls. Each frame the host reads up to `Host.SHOW_LINES` (64) events from the queue through
+  `sbo_sp_show` and hands each to `rlShowDispatch`, the first callback SP hooked (`rlTachyInit` hooks SBCharacter at
+  SP's load, before any other path). `rlShowDispatch` routes `SP_WavePhase` to `rlNativePhaseCallback`. `sbo_sp_show`
+  reads the names' text on the game thread and keeps SP's five events (`SP_WavePhase`, `SP_MobAlive`, `SP_MobDead`,
+  `SP_TachyDown`, `SP_TachyUp`). The host sees every SP event of every class, where UE4SS called only the hook of the
+  class's own function. Each of SP's map pre-hooks first drops the events still queued
+  (`legacy: <n> show events of the old map dropped at the map load`): SP's pre-hook counts the load, so an old map's
+  actor address read after it would pass as one of the new map's. SP's boss trace (`RL_FLAGS.bosstrace`) sees SP's
+  five events only. `sbo-status.txt` gets `spshow=<in|waiting|idle|off|refused|fault> queued=<n> dropped=<n>`
+  (`queued` counts every event the senders saw). `UE4SS.log` gets `spshow: SB's NotifyShowEvent senders ... hooked`,
+  `spshow: idle, SP's host does not ask ...` and a line for a refusal, a fault or events dropped on a full queue
+  (1024). The senders go in and back only at a frame with no SB logic task in flight. They go back 30 frames after the
+  host's last ask (the SP module off, SP's scripts not loaded), at `sbo off` and after a fault.
 - SP's PERF line counts the host's own work as `host keys` (SP's key binds read), `host poll` (SP's new-object
   watches listed) and `host shows` (SP's show events read and handled). A host frame of 100 ms or more logs `legacy: slow frame` with the time of the keys, the poll and
   SP's loop and the Lua heap before and after that frame. That line comes at most once in 10 s. The next frame logs

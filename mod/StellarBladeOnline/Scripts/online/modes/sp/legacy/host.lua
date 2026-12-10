@@ -129,14 +129,17 @@ Host.RUN_GC={'generational',0,0}
 -- PERF lines. 'legacy: frames wave end' counts the part of a wave before the run ended. A frame is the time between
 -- two frame() calls; a gap of a second or more (a load) is not one.
 Host.FRAME_MS={16.7,25,33.3,50}
--- SP's NotifyShowEvent hooks (main.lua's rlShowDispatch on SBCharacter, on the player's, Tachy's and each mob's
--- class). Inside SBO none is handed to UE4SS. SB sends the event from its logic task too, off the game thread. UE4SS
--- then ran SP's callback there in SBO's Lua state while the game thread ran SBO's: the crash of 2026-12-09 20:17:20
--- (wave 9, TaskGraphThreadHP 14, luaH_getint in UE4SS's ProcessEvent pre-callbacks). The native part replaces SB's
--- two senders of the event and queues SP's five show events (online/modes/sp/show.h). frame() reads the queue on the
--- game thread and hands each event to the first callback SP hooked on such a path: rlShowDispatch, which routes all
--- five (SP_WavePhase to rlNativePhaseCallback). Its other paths name the same dispatcher. It sees every SP event of
--- every class now, where UE4SS called the hook of the class's own function only.
+-- SP's NotifyShowEvent hooks (main.lua's hookOnce, one callback a path): rlShowDispatch on SBCharacter, on Tachy's
+-- class and on each mob's class, rlNativePhaseCallback on the player's class (rlNativeBindPawn). Inside SBO none is
+-- handed to UE4SS. SB sends the event from its logic task too, off the game thread. UE4SS then ran SP's callback there
+-- in SBO's Lua state while the game thread ran SBO's: the crash of 2026-12-09 20:17:20 (wave 9, TaskGraphThreadHP 14,
+-- luaH_getint in UE4SS's ProcessEvent pre-callbacks). The native part replaces SB's two senders of the event and keeps
+-- SP's five show events (online/modes/sp/show.h). frame() reads them on the game thread and hands each to the first
+-- callback SP hooked on such a path. That is rlShowDispatch because rlTachyInit hooks SBCharacter with it at SP's
+-- load, before any other path. main.lua's later hook of SBCharacter with rlNativePhaseCallback never reaches the host:
+-- hookOnce keeps the path's first callback. rlShowDispatch routes all five, SP_WavePhase to rlNativePhaseCallback, the
+-- player's class callback. It sees every SP event of every class now, where UE4SS called the hook of the class's own
+-- function only.
 Host.SHOW_PATH=':NotifyShowEvent$'
 -- At most this many show events a frame (a wave spawns about 20 bodies, each sends SP_MobAlive), each line at most
 -- SHOW_BYTES long (the native lines are under 80 bytes).
@@ -336,6 +339,19 @@ function Host.start(o)
     local bound={}
     -- SP's NotifyShowEvent hooks (Host.SHOW_PATH): the first callback SP hooked on one, read by frame().
     local show_cb
+    -- The show events still queued at a map load, dropped by each of SP's map pre-hooks before it runs. SP's pre-hook
+    -- counts the load (main.lua's rlLoadCount): an old map's actor address read after it would pass as one of the new
+    -- map's. At most what frame() reads in one frame.
+    local function drop_shows()
+        if not o.show then return end
+        local lines=0
+        for _=1,Host.SHOW_LINES*Host.SHOW_BYTES do
+            local b=o.show()
+            if b==0 then break end
+            if b==10 then lines=lines+1 end
+        end
+        if lines>0 then o.log('legacy: '..lines..' show events of the old map dropped at the map load') end
+    end
     local coop_keys_said=false
     local wrap={
         RegisterHook=function(f,path,pre,post,...)
@@ -381,7 +397,11 @@ function Host.start(o)
             for _,m in ipairs(mods) do want[m]=true end
             bound[#bound+1]={name=name,want=want,cb=guard(cb)}
         end,
-        RegisterLoadMapPreHook=last,
+        RegisterLoadMapPreHook=function(f,cb,...)
+            local pre=cb
+            if type(cb)=='function' then pre=function(...) drop_shows() return cb(...) end end
+            return last(f,pre,...)
+        end,
         RegisterLoadMapPostHook=last,
         ExecuteInGameThread=last,
         ExecuteWithDelay=function(f,ms,cb,...) return f(ms,guard(cb),...) end,
