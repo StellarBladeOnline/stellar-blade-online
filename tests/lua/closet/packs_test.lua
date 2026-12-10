@@ -466,6 +466,34 @@ local tests={
             ['~mods\\N\\NoDot.closet.json']='{"Format":1,"Entries":{"n":{"Body":"peakform","Role":"parts"}}}'})
         eq(env.loader.scan().n.Closet.Role,'parts','a name without the dot')
     end,
+    -- Game check 9 Dec 2026: Vortex deployed the pack again under a new load order prefix (BGD- to BFU-) and left its
+    -- sidecar in the old folder, so "Repacked _Black Kunoichi - skimpier" lost its Closet and was worn whole. The DLL
+    -- lists the sidecars too: one in a ~mods folder that differs only by that prefix is read. One beside still wins.
+    a_sidecar_left_under_an_older_vortex_prefix_is_read=function()
+        local P='~mods\\BFU-Uncensored Kunoichi Lite CNS-2692-CNS-1772911786\\_Black Kunoichi - skimpier.dekcns.json'
+        local S='~mods\\BGD-Uncensored Kunoichi Lite CNS-2692-CNS-1772911786\\_Black Kunoichi - skimpier.closet.json'
+        local ID='Repacked _Black Kunoichi - skimpier'
+        local side='{"Format":1,"Entries":{"'..ID..'":{"Body":"eve","Role":"parts","Pieces":[{"Slot":"Chest",'..
+            '"Name":"Suit","Materials":[1]}]}}}'
+        local list='782 1 '..P..'\n618 2 '..S..'\n'
+        same(Packs.entries(list),{{path=P,size=782,time=1}},'a sidecar line is no pack')
+        local files={[P]=pack(ID,'_Black Kunoichi - skimpier'),[S]=side}
+        local env=fake(list,files,nil,{size=function(path) local t=files[path:sub(#PAKS+2)] return t and #t end})
+        local cat=env.loader.scan()
+        eq(cat[ID].Closet and cat[ID].Closet.Role,'parts','the moved sidecar read')
+        eq(env.reads[PAKS..'\\'..S],1,'read from the older folder')
+        files[S]=side..' '
+        env.loader.scan()
+        eq(env.reads[PAKS..'\\'..S],2,'its size is in the stamp: a change reads the pack again')
+        local B2=P:gsub('dekcns%.json$','closet.json')
+        files[B2]='{"Format":1,"Entries":{"'..ID..'":{"Body":"peakform","Role":"parts"}}}'
+        env=fake(list,files)
+        eq(env.loader.scan()[ID].Closet.Body,'peakform','the one beside wins')
+        eq(env.reads[PAKS..'\\'..S],nil,'never read then')
+        env=fake('1 1 '..A..'\n1 2 ~mods\\ABC-Other\\a.closet.json\n',{[A]=pack('a','A'),
+            ['~mods\\ABC-Other\\a.closet.json']=side})
+        eq(env.loader.scan().a.Closet,nil,'another mod folder of the same file name: not read')
+    end,
     a_pack_without_one_is_unchanged=function()
         local env=fake('1 1 '..A..'\n',{[A]=pack('a','A')})
         local cat=env.loader.scan()
