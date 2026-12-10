@@ -28,6 +28,7 @@ bool raid_raised[raids::Raid::kBodies] = {}; // Under raid_m: each boss up has h
 raids::Raid raid_core; // Under raid_m: raid_worker.inc asks and drops, the job turns and watches.
 raids::Beat raid_beat;
 std::mutex raid_m;                                 // raid_core (raid_worker.inc's): the worker locks, the job tries.
+bool raid_held = false; // The logic thread's: the job holds raid_m (a fault there would leave it locked).
 std::atomic<bool> raid_faulted{false}, raid_wants{false};
 std::atomic<uint64_t> raid_fault_code{0}, raid_fault_rva{0}, raid_fault_address{0};
 std::atomic<uint32_t> raid_epoch{0};                // Moved at each map load the game thread sees.
@@ -145,20 +146,31 @@ __declspec(noinline) void raid_simulate_body(fight::Job &job) {
   raid_beat.worked(job, turn, clock_us() / 1000);
   bool more = true;
   if (raid_m.try_lock()) { // Busy: the worker holds it for a moment; the next turn runs.
+    raid_held = true;
     raid_turn(logic, turn);
     const raids::State st = raid_core.state();
     more = st == raids::State::asked || st == raids::State::up || raid_core.owes();
     raid_wants = more;
+    raid_held = false;
     raid_m.unlock();
   }
   if (more && !raid_beat.latched())
     game_function<SendJob>(kSendJob)(nullptr, &job, 0); // Pushed from inside a drain: it lands on turn + 1.
+}
+// After a fault in the job, still on the logic thread: raid_m back when the fault came under it, the core latched.
+void raid_after_fault() {
+  if (!std::exchange(raid_held, false))
+    return;
+  raid_core.fault();
+  raid_wants = false;
+  raid_m.unlock();
 }
 void raid_job_simulate(void *self) {
   __try {
     raid_simulate_body(*static_cast<fight::Job *>(self));
   } __except (fault_filter(GetExceptionInformation(), raid_fault_code, raid_fault_rva, raid_fault_address)) {
     raid_beat.latch("fault");
+    raid_after_fault();
     raid_faulted = true;
   }
 }
