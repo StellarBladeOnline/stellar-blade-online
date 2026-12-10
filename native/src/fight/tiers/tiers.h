@@ -280,7 +280,8 @@ struct View {
   std::vector<Mark> marks;
   bool eve_ok = false;
   float eve_at[3] = {}, eve_rot[3] = {};
-  size_t elig = 0; // the seen actors that were eligible Monsters when taken (status line elig=)
+  size_t elig = 0;   // the seen actors that were eligible Monsters when taken (status line elig=)
+  size_t tiered = 0; // those of them that got a tier (tiered=): over the same set as elig, so tiered/elig is the rate
 };
 
 // One spot as EVE sees it: metres away (3D), metres above her (negative below) and the clock hour from her facing
@@ -361,7 +362,8 @@ inline std::string paint_words(const std::vector<Paint> &p) {
 inline std::string status_line(const char *state, const char *why, uint64_t run, const View &v,
                                const std::vector<Paint> &paint) {
   return std::string("tiers=") + state + " why=" + why + " run=" + std::to_string(run) +
-         " seen=" + std::to_string(v.seen) + " elig=" + std::to_string(v.elig) + " raised=" + std::to_string(v.raised) + " kept=" + std::to_string(v.kept) +
+         " seen=" + std::to_string(v.seen) + " elig=" + std::to_string(v.elig) + " tiered=" + std::to_string(v.tiered) +
+         " raised=" + std::to_string(v.raised) + " kept=" + std::to_string(v.kept) +
          ring_words(v) + way_words(v) + paint_words(paint);
 }
 
@@ -491,6 +493,8 @@ public:
       const Line *l = tier ? &lines_[size_t(boss ? tier + kTiers - 1 : tier - 1)] : nullptr;
       if (l && !l->set)
         l = nullptr;
+      if (rolls && l)
+        seen_[a.guid].tiered = true;
       if (k != kept_.end()) { // raised under the group before: its raise moves to this group's line in place
         Raise r = retier(l, stats_of(a.guid), !boss || boss_hp, k->hp, k->atk);
         r.guid = a.guid, r.tier = tier, r.boss = boss;
@@ -561,9 +565,9 @@ public:
     return s == seen_.end() || s->second.gone || s->second.fsb != a.fsb;
   }
   View view() const {
-    View v{seen_.size(), kept_.size(), raised_, seq_, ring_, {}, {}, false, {}, {}, 0};
+    View v{seen_.size(), kept_.size(), raised_, seq_, ring_, {}, {}, false, {}, {}, 0, 0};
     for (const auto &s : seen_)
-      v.elig += s.second.elig ? 1 : 0;
+      v.elig += s.second.elig ? 1 : 0, v.tiered += s.second.tiered ? 1 : 0;
     for (const Kept &k : kept_) {
       v.marks.push_back({k.guid, k.tier, k.boss});
       if (k.placed) {
@@ -612,7 +616,8 @@ private:
   struct Taken {
     uint64_t fsb;
     bool gone; // seen dead since it was taken
-    bool elig; // an eligible Monster when taken (it rolled)
+    bool elig;           // an eligible Monster when taken (it rolled)
+    bool tiered = false; // it got a tier
   };
   std::array<Line, 2 * kTiers> lines_{};
   std::unordered_map<uint32_t, Taken> seen_; // GUID: its FSBActor and whether it was seen dead

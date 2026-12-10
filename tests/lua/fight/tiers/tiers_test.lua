@@ -196,10 +196,10 @@ tick(s)
 assert(asks(s)=='' and s.tiers.state().native==nil)
 
 -- held: the DLL's word and why are reported, the setting stays on
-s.status=SLOT..'tiers=held why=zone run=6 seen=3 elig=2 raised=1 kept=1 tk=-\n'
+s.status=SLOT..'tiers=held why=zone run=6 seen=3 elig=2 tiered=1 raised=1 kept=1 tk=-\n'
 tick(s)
 assert(s.tiers.state().native=='held' and s.tiers.state().held=='zone' and s.tiers.state().want=='on')
-assert(s.tiers.line():match('^tiers: held zone save on, seen 3 eligible 2 raised 1 kills 0, respawn seeds 0/50 this hour$'),
+assert(s.tiers.line():match('^tiers: held zone save on, seen 3 eligible 2 tiered 1 raised 1 kills 0, respawn seeds 0/50 this hour$'),
     s.tiers.line())
 
 -- tw=: the way to the nearest raised enemies, nearest first, as the native part orders them
