@@ -698,7 +698,9 @@ return {
         refused_busy='Het Survival Protocol-menu opent niet terwijl een ander scherm de invoer vasthoudt.',
         won_title='PROTOCOL VOLTOOID',won_raid='Raidbaas verslagen',won_waves='Golven overleefd',
         won_seeds='Verdiende Beta Seeds',won_back='Terug naar Stellar Blade Online',won_go='Terug',
-        won_new='Nieuw in de winkel: %s',won_timer='Terug naar Stellar Blade Online over %d s'},
+        won_new='Nieuw in de winkel: %s',
+        won_open='Nu open',won_opened='Survival Protocol: niveau %s is nu open.',won_done='Survival Protocol: protocol voltooid.',
+        won_timer='Terug naar Stellar Blade Online over %d s'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
     sp={notice={open='SP-host · open voor deelname (%d/%d)'},start={pair_only='Survival Protocol is voorlopig voor 2 spelers'}},
     splegacy={tag='EVE  //  GEVECHTSSIMULATIE  //  %s',beta='%s  //  BÈTA',

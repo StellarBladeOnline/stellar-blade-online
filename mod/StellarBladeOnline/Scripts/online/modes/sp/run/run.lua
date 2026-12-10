@@ -46,7 +46,8 @@ end
 -- or false and why off a coop save; mode() host, guest, none or nil (no Steam link yet); off() true after sbo off;
 -- tables() nil, or what SP's data lacks (a list: its rows not all in, the condition pak's files missing, SP's
 -- old tables pak to set aside);
--- me() EVE's {at, map} or nil (core/where.lua); economy (economy/economy.lua's); log(m); clock() in seconds.
+-- me() EVE's {at, map} or nil (core/where.lua); economy (economy/economy.lua's); tell(build) (optional: a notice,
+-- main/base.lua's M.tell); log(m); clock() in seconds.
 function Run.new(o)
     local self={}
     local t={phase='idle'} -- The trip: phase (idle, xion, start, run, back), tier, role, kind, stage, run, why.
@@ -180,7 +181,8 @@ function Run.new(o)
         if not ok then return false,why end
         local run,rw=o.economy.run_id()
         if not run then return false,rw end
-        t={phase='idle',tier=tier,role=role,kind=kind,stage=entry.stage,run=run,party=party}
+        -- tiers: SP's tiers before the run. The win screen names the tiers its clear opens (economy.opened).
+        t={phase='idle',tier=tier,role=role,kind=kind,stage=entry.stage,run=run,party=party,tiers=tiers}
         out,out_why=false,nil -- A new trip: an earlier leave() or arena trip says nothing about it.
         local me=o.me()
         if me and me.map==XION then
@@ -251,13 +253,17 @@ function Run.new(o)
         t.won.ok=true
         return true
     end
+    -- The win screen is on screen (ui/menu.lua): it names the tiers the run opened, so the way back adds no notice.
+    function self.shown()
+        if t.phase=='run' and t.won then t.won.shown=true end
+    end
     -- The trip for the page: {phase, tier, run, why, won} (why: the last trip's end or refusal, nil after a way home).
-    -- won while a won run waits for its confirm: {tier, name, waves, earned, kind, new, left (whole seconds to the way
-    -- back)}, else nil.
+    -- won while a won run waits for its confirm: {tier, name, waves, earned, kind, new, opened, left (whole seconds to
+    -- the way back)}, else nil.
     function self.state()
         local w=t.won
         if w and not w.ok and t.phase=='run' then
-            w={tier=w.tier,name=w.name,waves=w.waves,earned=w.earned,kind=w.kind,new=w.new,
+            w={tier=w.tier,name=w.name,waves=w.waves,earned=w.earned,kind=w.kind,new=w.new,opened=w.opened,
                 left=math.ceil(Run.HOLD-(o.clock()-t.seen))}
         else
             w=nil
@@ -315,11 +321,11 @@ function Run.new(o)
         if not t.seen then
             local ended=o.economy.ended(t.run)
             if not ended then return end
-            t.seen,drop=o.clock(),true
+            t.seen,t.ended,drop=o.clock(),ended,true
             o.log('run '..t.run..': SP wrote its result ('..ended..'): the way back in '..Run.WAIT..' s')
             -- A won run: the win screen (ui/menu.lua) shows until a confirm or Run.HOLD s. After a Lua reload t.shelf
             -- is nil. shortcut: no shop line then; keep t.shelf on disk if reloads mid-run become common.
-            local ok,w=pcall(o.economy.won,t.run,t.shelf)
+            local ok,w=pcall(o.economy.won,t.run,t.shelf,t.tiers)
             t.won=ok and w or nil
             if not ok then o.log('run '..t.run..': the win screen is skipped: '..tostring(w)) end
             if t.won then o.log('run '..t.run..': won: the way back waits for a confirm or '..Run.HOLD..' s') end
@@ -329,6 +335,23 @@ function Run.new(o)
         -- shortcut: host and guest each wait for their own confirm or Run.HOLD. A host who confirms at once can leave a
         -- guest alone in the arena for up to 30 s. Upgrade: the guest confirms when the host's head reports back.
         if t.won and not t.won.ok and held<Run.HOLD then return end
+        -- No win screen showed (no summary, a cutscene or no world past its give-up, a refusal until Run.HOLD): each
+        -- tier the run opened goes on screen as its own notice (won_opened names one tier). A won run that opened none says it was won. A summary that
+        -- raised leaves t.won nil: ended=clear still says won.
+        if not (t.won and t.won.shown) and o.tell then
+            local got,names=pcall(o.economy.opened,t.tiers)
+            if not got then
+                o.log('run '..t.run..': the opened tiers were not read: '..tostring(names))
+                names={}
+            end
+            if #names>0 then
+                o.log('run '..t.run..': no win screen showed: notice of the opened tiers '..table.concat(names,', '))
+                for _,name in ipairs(names) do o.tell(function(w) return w.spmenu.won_opened:format(name) end) end
+            elseif t.won or t.ended=='clear' then
+                o.log('run '..t.run..': no win screen showed: notice of the won run')
+                o.tell(function(w) return w.spmenu.won_done end)
+            end
+        end
         local asked,why=back_now()
         if not asked then finish(why) end
     end

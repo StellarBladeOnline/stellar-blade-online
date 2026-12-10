@@ -115,6 +115,7 @@ local function fake(opt)
         end,
         state=function() return {phase=f.phase,won=f.won} end,
         confirm=function() f.confirms=(f.confirms or 0)+1; f.won=nil; return true end,
+        shown=function() f.on_screen=(f.on_screen or 0)+1 end,
         run=function(...)
             f.runs[#f.runs+1]=table.concat({...},' ')
             if f.refuse then return false,f.refuse end
@@ -570,6 +571,7 @@ f.now=2 f.menu.tick(f.now)
 assert(not f.menu.is_open() and not f.confirms,'gave up before GIVE_UP')
 f.now=4.1 f.menu.tick(f.now)
 assert(f.confirms==1 and not f.menu.is_open(),'no world for 3 s: not confirmed')
+assert(f.on_screen==nil,'a win screen given up told the run it showed')
 f=fake()
 f.won=WON
 f.world=false
@@ -583,6 +585,21 @@ f.paused=true
 f.now=1 f.menu.tick(f.now)
 f.now=10 f.menu.tick(f.now)
 assert(not f.confirms,'a pause gave the win screen up')
+
+-- The tiers the run opened: a row before Return. Each time the win screen comes on screen (opened or switched in place)
+-- it tells the run (o.shown), so the way back adds no notice.
+f=fake()
+f.won=copy(WON) f.won.opened={'Three','Omega'}
+f.now=1 f.menu.tick(f.now)
+assert(labels(f)==S.tier:format(2)..'=Bring It On|'..S.won_waves..'=20 / 20|'..S.won_seeds..'=+67|'..S.won_open
+    ..'=Three, Omega|'..S.won_back,labels(f))
+assert(f.s.row_at==5,'Return is not focused')
+assert(f.on_screen==1,'the win screen did not tell the run it showed')
+f=fake()
+ready(f,'rewards')
+f.won=WON
+f.now=f.now+0.3 f.menu.tick(f.now)
+assert(f.on_screen==1,'the switch in place did not tell the run')
 
 -- sbo off: stop() and it never opens
 f=fake()

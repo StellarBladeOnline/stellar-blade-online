@@ -7,6 +7,10 @@
 -- shield in the grace keeps her unhurtable until its own end. Eve becomes hurtable only when no shield is on: a pause
 -- inside a boss entrance or load-in shield ends without voiding the other shield's end.
 -- A run that ends in the pause menu puts damage back.
+-- An SB menu held while the world runs on (no_pause: host.lua's menu_held) shields Eve and hides SP's HUD as a pause
+-- does. The hazards and the tier abilities don't wait and the clocks don't shift. Without menu_held nothing changes.
+-- While the shield is on, Eve gets no RL_HZ_E_ row (hurt, stun, slow) from a hazard. The hazard's banner and overlay
+-- collapse while a menu is held. The enemies' rows still go.
 -- sbo off stops SP's timers: host.lua's halt() ends every shield on (pause, boss entrance), writes nothing with none on
 -- and a shield end still pending does nothing once SP runs again. With the module off, SP's next game-thread callback
 -- ends them.
@@ -68,8 +72,9 @@ print=function(...) lines[#lines+1]=table.concat({...},' ') end
 
 local Host=require('online.modes.sp.legacy.host')
 local off=false
+local held=false
 local legacy=Host.start({folder=mods(),off=function() return off end,log=function() end,
-    arrived=function() return true end,actors=function() return nil end})
+    arrived=function() return true end,menu_held=function() return held end,actors=function() return nil end})
 assert(legacy.loaded==true,tostring(legacy.why))
 local env=legacy.env
 
@@ -146,7 +151,7 @@ assert(writes==0,'a shield end still pending wrote bCanBeDamaged after sbo on')
 env.rlRunActive=false; run(1)
 
 -- h. The pause menu inside a boss entrance shield: the pause shield's end leaves Eve unhurtable while the entrance
--- shield is due, and the entrance shield keeps its own end.
+-- shield is due. The entrance shield keeps its own end.
 begin()
 env.rlBossEntranceShield({IsValid=function() return true end,GetAddress=function() return 7 end,
     GetClass=function() return {GetFName=function() return name end} end})
@@ -180,8 +185,111 @@ assert(pawn.bCanBeDamaged==true,'SP off left Eve unhurtable')
 off=false; run(1)
 env.rlRunActive=false; run(1)
 
+-- j. An SB menu held while the world runs on (IsGamePaused false): Eve is unhurtable and SP's HUD hidden while it is
+-- held and for 2 s after. The hazards and the tier abilities run on (case k: Eve gets none of their RL_HZ_E_ rows).
+-- The stuck-enemy clocks don't shift.
+local ann,hz=env.require('announcer'),env.require('hazards') -- main.lua's ann and hz: the same loaded files.
+begin()
+env.rlLimboSince={[1]=0}
+held=true; run(1)
+assert(pawn.bCanBeDamaged==false,'held menu: Eve can still be hurt')
+assert(ann.paused==true,'held menu: SP\'s HUD still shown')
+assert(hz.paused==false and env.rlGamePausedNow==false,'held menu: the world waits as in a pause')
+held=false; run(0.3)
+run(1.6)
+assert(pawn.bCanBeDamaged==false,'held menu: damage came back before the 2 s grace')
+run(0.6)
+assert(pawn.bCanBeDamaged==true,'held menu: damage did not come back after the grace')
+assert(ann.paused==false,'held menu: SP\'s HUD stays hidden after the menu closed')
+assert(env.rlLimboSince[1]==0,'held menu: the stuck-enemy clock shifted')
+-- A real pause still shifts the clocks.
+paused=true; run(1); paused=false; run(0.3)
+assert(env.rlLimboSince[1]>0,'pause: the stuck-enemy clock did not shift')
+run(3)
+-- The pause menu opened while a menu is held: one shield, still on until 2 s after both closed.
+held=true; run(1); paused=true; run(1); held=false; run(1)
+assert(pawn.bCanBeDamaged==false,'held then paused: the shield ended inside the pause')
+paused=false; run(2.5)
+assert(pawn.bCanBeDamaged==true,'held then paused: damage did not come back')
+-- Solo: a held menu writes nothing.
+linked=false
+begin()
+held=true; run(1); held=false; run(3)
+assert(writes==0,'solo held menu wrote bCanBeDamaged '..writes..' times')
+linked=true
+-- Without menu_held (a kit with none): a held menu is never read.
+local menu_held=env.RL_SBO_MENU_HELD
+env.RL_SBO_MENU_HELD=nil
+begin()
+held=true; run(1)
+assert(pawn.bCanBeDamaged==true and writes==0,'no menu_held: Eve was shielded')
+held=false
+env.RL_SBO_MENU_HELD=menu_held
+env.rlRunActive=false; run(1)
+
+-- k. A hazard that runs while an SB menu is held: its tick goes on. Its banner and overlay collapse until the menu
+-- closes. Eve gets none of its RL_HZ_E_ rows until the shield's grace ends. A row for the enemies still goes.
+do
+    local sent={}
+    local made,n={},1000
+    local function widget()
+        n=n+1
+        return setmetatable({addr=n},{__index=function(t,k)
+            if k=='IsValid' then return function() return true end end
+            if k=='GetAddress' then return function() return t.addr end end
+            if k=='GetFName' then return function() return {GetComparisonIndex=function() return t.addr end} end end
+            if k=='SetVisibility' then return function(self,v) rawset(self,'vis',v) end end
+            if k=='GetRenderOpacity' then return function() return 1 end end
+            if k=='GetPosition' then return function() return {X=0,Y=0} end end
+            return function() return widget() end
+        end})
+    end
+    local lib=widget()
+    lib.CreateSBZoneEvent=function(_,_,name) sent[#sent+1]=name end
+    -- main.lua's cached lookup calls RL_SFO_ORIG (the lookup it found at load) and remembers a path not found.
+    local find,construct,first=env.RL_SFO_ORIG,StaticConstructObject,FindFirstOf
+    env.RL_SFO_ORIG=function(path)
+        if path=='/Script/SB.Default__SBBlueprintLibrary' then return lib end
+        if path:find('^/Script/UMG%.') then return widget() end
+        return find(path)
+    end
+    env.RL_SFO_MISS,env.RL_SFO_CACHE={},{}
+    StaticConstructObject=function(_,_,name) local w=widget(); made[tostring(name)]=w; return w end
+    FindFirstOf=function(name) if name=='GameInstance' then return widget() end return first(name) end
+    local function root(prefix) for k,w in pairs(made) do if k:match('^'..prefix..'%d+$') then return w end end end
+    local function hurts() local c=0; for _,r in ipairs(sent) do if r:find('^RL_HZ_E_') then c=c+1 end end; return c end
+    begin()
+    held=true; run(1)
+    assert(hz.held==true,'held menu: the hazards were not told')
+    local okS,errS=pcall(hz.start,hz.BY.radiation,5); assert(okS,'test setup: the hazard did not start: '..tostring(errS))
+    local ban,ov=root('RL_HzBan_'),root('RL_HzOv_')
+    assert(ban and ov,'test setup: no banner or overlay was built')
+    run(3.3)
+    assert(ban.vis==1 and ov.vis==1,'held menu: the hazard banner or overlay is drawn over the menu')
+    assert((env.rlZeShielded or 0)>=1,'held menu: the hazard tick did not run')
+    assert(hurts()==0,'held menu: a hazard row reached Eve')
+    env.rlRunZoneEvent(2,'RL_HZ_M_Stun')
+    assert(sent[#sent]=='RL_HZ_M_Stun','held menu: the enemies\' row was not sent')
+    held=false; run(0.3)
+    assert(hz.held==false and ban.vis==4 and ov.vis==4,'menu closed: the hazard banner or overlay stays hidden')
+    held=true; run(0.3)
+    assert(ban.vis==1 and ov.vis==1,'menu held again: the hazard banner or overlay stays drawn')
+    held=false; run(0.3)
+    assert(ban.vis==4 and ov.vis==4,'menu closed again: the hazard banner or overlay stays hidden')
+    env.rlRunZoneEvent(2,'RL_HZ_E_Hurt05')
+    assert(hurts()==0,'menu closed: a hazard row reached Eve inside the 2 s grace')
+    run(2.5)
+    assert(pawn.bCanBeDamaged==true,'test setup: the grace did not end')
+    env.rlRunZoneEvent(2,'RL_HZ_E_Hurt05')
+    assert(hurts()==1,'after the grace: the hazard row did not reach Eve')
+    hz.stop('test'); hz.forget() -- the fake banner and overlay go with a map change
+    env.RL_SFO_ORIG,StaticConstructObject,FindFirstOf=find,construct,first
+    env.RL_SFO_MISS,env.RL_SFO_CACHE={},{}
+    env.rlRunActive=false; run(1)
+end
+
 -- h2. The arena load-in shield (inside SP's load-in, read from the source): its 3.8 s end belongs to its own load-in
--- (rlLoadInGen), so an older end never ends a newer load-in's shield, and sbo off voids a pending end. A load-in that
+-- (rlLoadInGen), so an older end never ends a newer load-in's shield. sbo off voids a pending end. A load-in that
 -- stops early ends its shield, or rlShieldEnd would refuse every later end.
 do
     local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','rb')); local src=f:read('a'); f:close()
