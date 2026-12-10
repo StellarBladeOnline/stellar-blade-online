@@ -123,6 +123,9 @@ function Turntable.new(o)
     end
     -- true while a component of ours turns in SB's sword's place (SB's hidden by us).
     function self.turning() return kept~=nil end
+    -- The pause menu closed or on another tab, or sbo off (closet/equip/page.lua forget and stop; review of PR 65, F4):
+    -- ours gone, SB's shown again, as off the page.
+    function self.stop() return self.tick(false) end
     return self
 end
 

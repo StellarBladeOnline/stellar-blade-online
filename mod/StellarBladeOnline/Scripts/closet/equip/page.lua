@@ -4191,6 +4191,11 @@ function EquipPage.new(o)
         buttons.forget()
         local ok,e=pcall(cam.stop) -- SB's lights and carrier back, the mode off.
         if not ok then log('equip: camera stop: '..tostring(e)) end
+        -- Review of PR 65 (F4): our sword copy off the studio, SB's shown again (no page tick runs it now).
+        if o.turntable then
+            local fine,err=pcall(o.turntable.stop)
+            if not fine then log('equip: turntable stop: '..tostring(err)) end
+        end
         studio.forget()
     end
     -- sbo off: our rows and tiles out of SB's widgets, SB's look back on the studio; one that raises skips nothing.
@@ -4210,6 +4215,7 @@ function EquipPage.new(o)
         if pace.search then pcall(pace.search.stop) end
         local parts={{'hints',hints},{'camera',cam},{'region list',region},{'buttons',buttons},{'list',list},
             {'salon',salon},
+            {'turntable',o.turntable or {stop=function() end}}, -- Our copy off the studio, SB's sword shown again.
             {'studio weapon',o.studio_weapon or {stop=function() end}},{'studio',studio}} -- SB's sword back first.
         for _,p in ipairs(parts) do
             local ok,e=pcall(p[2].stop)
