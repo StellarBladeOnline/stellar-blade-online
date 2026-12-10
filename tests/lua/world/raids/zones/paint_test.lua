@@ -1,11 +1,11 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- world.raids' copy of tests/lua/fight/tiers/paint_test.lua (enemy-tiers branch), for zones/paint.lua.
--- world/raids/zones/paint.lua: the colour per tier (bosses as their tier), the body tint of the listed classes, the glow of
--- the others, 4 paints a pass, one actor scan a second, held makes no call, off and stop() give the saved materials
--- back, the 8 s restore after an actor leaves the list (none once SB swapped slot 0), the parameter log, the slot-0 repaint and the invalid actor forgotten. A fake U
--- with actors, meshes, materials and a call log; neutral names. As UE4SS, each read of an actor's Mesh gives a new
+-- world.raids' copy of tests/lua/fight/tiers/paint_test.lua (enemy-tiers branch, c7484258f), for zones/paint.lua.
+-- world/raids/zones/paint.lua: the colour per tier (bosses as their tier), the body tint of the listed classes, the
+-- glow of every class, 4 paints a pass, one actor scan a second, held makes no call, off and stop() give the saved
+-- materials back, the 8 s restore after an actor leaves the list (none once SB swapped slot 0), the parameter log, the
+-- slot-0 repaint and the invalid actor forgotten. A fake U with actors, meshes, materials and a call log; neutral names. As UE4SS, each read of an actor's Mesh gives a new
 -- object for the same component (its address is the same); a status with no tiers state makes no call; a mesh made
 -- again is saved anew.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -78,16 +78,17 @@ local function find(what,id,name)
 end
 local function near(v,x,y,z) return math.abs(v.X-x)<1e-6 and math.abs(v.Y-y)<1e-6 and math.abs(v.Z-z)<1e-6 end
 
--- tier 1 on a class with a body tint: Base Color Tint x 1.8 and the glow colour, no glow power
+-- tier 1 on a class with a body tint: Base Color Tint x 3, the glow colour and glow power 20 (Schizo, 2026-12-09: a
+-- raid boss stands out at a glance in daylight)
 local p=new()
 local a=actor(0xa1,'CH_M_NA_03_BP_C')
 actors={a}
 p.tick('on',{{tier=1,boss=false,addr=0xa1}})
-assert(near(find('vector','mesh161','Base Color Tint'),0.18,1.8,0.27))
+assert(near(find('vector','mesh161','Base Color Tint'),0.3,3.0,0.45))
 assert(near(find('vector','mesh161','EmissiveColor'),0.10,1.00,0.15))
-assert(count('scalar')==0)
--- the first colour of a class is logged once
-assert(#logs==1 and logs[1]=='raid zone: CH_M_NA_03_BP_C coloured (tier 1)',logs[1])
+assert(count('scalar')==1 and find('scalar','mesh161','EmissivePower')==20)
+-- the first colour of a class is logged once, with its path
+assert(#logs==1 and logs[1]=='raid zone: CH_M_NA_03_BP_C coloured (tier 1, base tint and glow)',logs[1])
 -- painted once: the next passes (each Mesh read a new object) make no paint call
 calls={}
 for _=1,8 do t=t+0.25 p.tick('on',{{tier=1,boss=false,addr=0xa1}}) end
@@ -97,14 +98,16 @@ calls={}
 p.tick(nil,{})
 assert(#calls==0 and a.mesh.slots[0].mid)
 
--- tier 3 on another class: red glow and glow power 4; a boss of tier 2: blue
+-- tier 3 on another class: red glow and glow power 20; a boss of tier 2: blue
 p=new()
 local b,c=actor(0xb1,'CH_M_NA_99_BP_C'),actor(0xc1,'CH_M_NA_98_BP_C')
 actors={b,c}
 p.tick('on',{{tier=3,boss=false,addr=0xb1},{tier=2,boss=true,addr=0xc1}})
-assert(near(find('vector','mesh177','EmissiveColor'),1.00,0.05,0.05) and find('scalar','mesh177','EmissivePower')==4.0)
+assert(near(find('vector','mesh177','EmissiveColor'),1.00,0.05,0.05) and find('scalar','mesh177','EmissivePower')==20)
 assert(near(find('vector','mesh193','EmissiveColor'),0.10,0.35,1.00))
 assert(find('vector','mesh177','Base Color Tint')==nil)
+local glow='raid zone: CH_M_NA_99_BP_C coloured (tier 3, glow)'
+assert(logs[1]==glow or logs[2]==glow)
 
 -- tiers 4-6: SP's purple, gold and omega orange
 p=new()
@@ -293,7 +296,7 @@ actors={a}
 p.tick('on',one)
 assert(logs[1]=='raid zone: CH_M_NA_21_Blueprint_C parameters: vector Body Color,EmissiveColor,Tint; scalar Rough',
     logs[1])
-assert(logs[2]=='raid zone: CH_M_NA_21_Blueprint_C coloured (tier 1)' and #logs==2,logs[2])
+assert(logs[2]=='raid zone: CH_M_NA_21_Blueprint_C coloured (tier 1, glow)' and #logs==2,logs[2])
 p.tick('on',{{tier=3,boss=false,addr=0xa1}})
 assert(#logs==2)
 
