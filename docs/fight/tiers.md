@@ -83,9 +83,10 @@ lines. A spawn keeps its tier for as long as the group stays.
 Whether an enemy may roll is not in the seed. A Monster spawned within 50 m of a live active boss's spawn place does not
 roll. Both places are spawn places: the place SB spawned the actor at (logic actor +0x624), its spawn point's place for
 a spawn row. Every game reads the same spawn place for one spawn key, unless SB gave that spawn another spawn point or a
-place of its own. Where the boss and the adds walked on each game changes nothing. Each game takes that add as seen at
-its first census. Under one group it does not roll again while it lives, even after the boss dies. A game that first
-sees the add after the boss died rolls it by the seed. So a guest who joins after a boss fight can raise an add that the
+place of its own. A boss SB summons gets the place its summon picks, an actor's place among them, which each game reads
+for itself. Where the boss and the adds walked on each game changes nothing. Each game takes that add as seen at its
+first census. Under one group it does not roll again while it lives, even after the boss dies. A game that first sees
+the add after the boss died rolls it by the seed. So a guest who joins after a boss fight can raise an add that the
 host's game left plain. Each save also has its own story state: a boss may be dead on one PC and alive on another. Every
 game gives an add the same tier only when the boss was alive and active on each game at its first census, or on none.
 
