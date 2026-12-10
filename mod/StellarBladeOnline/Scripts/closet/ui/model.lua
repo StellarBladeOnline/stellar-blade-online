@@ -131,6 +131,17 @@ function Model.new(o)
         return (Fits.get(only[1]) or {}).Outfit or only[1]
     end
 
+    -- Every suit's id by origin, sorted by name in any case then by id, kept until the catalogue changes (as
+    -- sorted_fits). Game check of 51995e9f (test-all, 9 Dec 2026): sorting 1111 suits again at each call (two lower()
+    -- strings a compare) made 'our suit rows listed in 12-17 ms', one pass over the 8 ms budget at each list fill.
+    local by_origin = {}
+    -- locked is read on first use, once: o.installed loads the outfit's mesh on the game thread, so a menu of many
+    -- packs loads only the rows it shows. One metatable for every row (no closure a row).
+    local lazy = {__index = function(row, k)
+        if k ~= 'locked' then return nil end
+        rawset(row, 'locked', not o.installed(rawget(row, 'whole')))
+        return row.locked
+    end}
     function m.rows(tab)
         local out = {}
         if tab == 'full' then
@@ -141,32 +152,32 @@ function Model.new(o)
             -- Every suit (the pack fits and the hand fits, Fits.all) by name in any case, then by id; Shift Up's own
             -- suits after the others, under the Original header. The filter on Favourites keeps the favourites only,
             -- on Original or Custom the suits of that origin only.
-            local all, ids = Fits.all(), {custom = {}, original = {}}
-            for id in pairs(all) do
-                local origin = Fits.origin(id)
-                if show == 'all' or show == origin or show == 'favourites' and presets.is_fav(id) then
-                    table.insert(ids[origin], id)
+            local b = by_origin
+            if b.packs ~= Fits.PACKS or b.rev ~= Fits.REV or b.by_id ~= Fits.BY_ID then
+                local all = Fits.all()
+                b = {packs = Fits.PACKS, rev = Fits.REV, by_id = Fits.BY_ID, all = all, custom = {}, original = {}}
+                for id in pairs(all) do table.insert(b[Fits.origin(id)], id) end
+                local low = {}
+                for id, fit in pairs(all) do low[id] = fit.Outfit:lower() end
+                local function by_name(x, y)
+                    if low[x] ~= low[y] then return low[x] < low[y] end
+                    return x < y
                 end
+                table.sort(b.custom, by_name)
+                table.sort(b.original, by_name)
+                by_origin = b
             end
-            local function by_name(a, b)
-                local x, y = all[a].Outfit:lower(), all[b].Outfit:lower()
-                if x ~= y then return x < y end
-                return a < b
-            end
+            local all = b.all
             for _, origin in ipairs({'custom', 'original'}) do
-                table.sort(ids[origin], by_name)
-                if origin == 'original' and #ids.original > 0 then out[#out + 1] = {header = 'original'} end
-                for _, id in ipairs(ids[origin]) do
-                    local fit = all[id]
-                    -- locked is read on first use, once: o.installed loads the outfit's mesh on the game thread,
-                    -- so a menu of many packs loads only the rows it shows.
-                    out[#out + 1] = setmetatable({whole = id, outfit = fit.Outfit, pack = fit.Pack,
-                        fav = presets and presets.is_fav(id) or nil,
-                        display = origin == 'original' or nil}, {__index = function(row, k)
-                            if k ~= 'locked' then return nil end
-                            rawset(row, 'locked', not o.installed(id))
-                            return row.locked
-                        end})
+                local header = origin == 'original'
+                for _, id in ipairs(b[origin]) do
+                    if show == 'all' or show == origin or show == 'favourites' and presets.is_fav(id) then
+                        if header then header = false; out[#out + 1] = {header = 'original'} end
+                        local fit = all[id]
+                        out[#out + 1] = setmetatable({whole = id, outfit = fit.Outfit, pack = fit.Pack,
+                            fav = presets and presets.is_fav(id) or nil,
+                            display = origin == 'original' or nil}, lazy)
+                    end
                 end
             end
             -- Clear preview pictures (the camera hint row's Preview picture makes them, closet/equip/page.lua).
