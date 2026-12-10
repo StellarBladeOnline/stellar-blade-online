@@ -1144,7 +1144,7 @@ inline std::string masked(std::string_view text) {
 // ..." and for gun mode's rounds (fight/gunmode/nikke.lua) "nikke rows ..." and for SBO Xion
 // (world/maps/sboxion/sboxion.lua) "sboxion rows ..." and for Survival Protocol (online/modes/sp/rows/rows.lua) "sp1
 // rows ..." to "sp7 rows ..." and for the Online map (online/entry/map/map.lua) "onlinemap rows ..." and for the tier
-// traits (fight/tiers/traits.lua) "traits rows ..." (that batch of
+// traits (fight/tiers/hurt.lua) "traits rows ..." (that batch of
 // online/lobby/halls_rows.h, world/teamshop/teamshop_rows.h, fight/gunmode/nikke_rows.h or
 // world/maps/sboxion/sboxion_rows.h or online/modes/sp/sp_rows.h or online/entry/map/map_rows.h or
 // fight/tiers/traits_rows.h for SB's AddRow,
