@@ -1693,6 +1693,10 @@ function EquipPage.new(o)
     function pace.wield()
         local e=stack[#stack]
         local on=e~=nil and e.region=='weapons'
+        -- Review of PR 65 (F8): on the page and once after it (the pick back, ours off, SB's sword hidden), not each
+        -- frame of every Equipment screen (a mesh path read and the turntable's tick).
+        if not (on or pace.wield_on) then return end
+        pace.wield_on=on or nil
         local row=on and region.seen() -- The row the tick read (region pages keep no cur).
         local id=row and row.weapon and row.id or o.weapon.worn()
         if id~=pace.wielded then pace.wielded=id; o.studio_weapon.pick(id) end
