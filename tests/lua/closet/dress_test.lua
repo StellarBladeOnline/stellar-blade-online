@@ -1140,6 +1140,40 @@ local tests = {
         Fits.use(nil) Fits.DROPPED = {}
         ok(good, why)
     end,
+    -- Review of PR 65: Fits.use (sbo closet rescan, the boot read's merge) makes the fit again from its item. The split
+    -- was made in place once per fit id, so the next wear showed skin slot 0 alone.
+    a_skin_split_outlives_a_rescan = function()
+        local Fits = require('closet.fits')
+        local w = world()
+        local named = mesh(PF .. 'sb', 4)
+        for i, n in ipairs({'Skin', 'Heels', 'Skin_9007', 'Skin_9008'}) do named.Materials[i].MaterialSlotName = n end
+        w.assets[PF .. 'sb'] = named
+        local function catalogue()
+            return {sb = sidecar_item('sb', {Body = 'eve', Role = 'body', Base = true,
+                Skin = {[0] = {'TorsoUpper', 'Thigh', 'Calf'}}, Hide = {0},
+                Expect = {Sections = 2, Materials = {'Skin', 'Heels'}},
+                Pieces = {{Slot = 'Shoes', Name = 'Heels', Materials = {1}}}})}
+        end
+        Fits.use(catalogue())
+        local good, why = pcall(function()
+            local rev = Fits.REV
+            ok(w.d.wear({{fit = 'sb', slots = {'BaseBody'}}}))
+            ok(Fits.REV > rev, 'the split bumps Fits.REV')
+            local function shown()
+                local t = {}
+                for k in pairs(w.d.plan().body.show or {}) do t[#t + 1] = k end
+                table.sort(t)
+                return table.concat(t, ',')
+            end
+            local before = shown()
+            Fits.use(catalogue()) -- sbo closet rescan
+            ok(w.d.wear({{fit = 'sb', slots = {'BaseBody'}}}))
+            same(Fits.pinned('sb').Skin, {[0] = {'TorsoUpper'}, [2] = {'Thigh'}, [3] = {'Calf'}}, 'split again')
+            eq(shown(), before, 'the same sections shown after the rescan')
+        end)
+        Fits.use(nil) Fits.DROPPED = {}
+        ok(good, why)
+    end,
     a_base_body_wears_parts_of_its_family = function()
         with_peakform(function()
             local Dress = require('closet.dress')
