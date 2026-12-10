@@ -64,12 +64,12 @@ RowsJob lion_job{lion::kLion}, gardener_job{lion::kGardener}, tendril_job{lion::
     mxnames_job{lion::kMxnames}, mxlily_job{lion::kMxlily}, mxrecords_job{lion::kMxrecords}, halls_job{lion::kHalls},
     teamshop_job{lion::kTeamshop}, nikke_job{lion::kNikke}, sboxion_job{lion::kSboxion}, sp1_job{lion::kSp1},
     sp2_job{lion::kSp2}, sp3_job{lion::kSp3}, sp4_job{lion::kSp4}, sp5_job{lion::kSp5}, sp6_job{lion::kSp6},
-    sp7_job{lion::kSp7}, onlinemap_job{lion::kOnlinemap};
+    sp7_job{lion::kSp7}, onlinemap_job{lion::kOnlinemap}, traits_job{lion::kTraits};
 RowsJob *const kJobs[] = {&lion_job,   &gardener_job, &tendril_job, &bolt_job,    &mxiii_job,    &shop_job,
                           &signal_job, &mxspawn_job,  &mxenv_job,   &mxupper_job, &mxmiddle_job, &mxlower_job,
                           &mxnames_job, &mxlily_job, &mxrecords_job, &halls_job, &teamshop_job,
                           &nikke_job,  &sboxion_job, &sp1_job, &sp2_job, &sp3_job, &sp4_job, &sp5_job,
-                          &sp6_job,    &sp7_job, &onlinemap_job};
+                          &sp6_job,    &sp7_job, &onlinemap_job, &traits_job};
 static_assert(sizeof kJobs / sizeof kJobs[0] == kRowWordCount, "a job for each rows request word");
 // Shared: the spawn manager's counter (INT64_MIN until read) and the latch. No batch gets a latch of its own: no part
 // of its call stays clear of what the others use. The gate reads SB's globals; every row is built in the one lion_block

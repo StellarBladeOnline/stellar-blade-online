@@ -385,6 +385,7 @@
 #include "world/maps/sboxion/sboxion_rows.h"
 #include "online/modes/sp/sp_rows.h"
 #include "online/entry/map/map_rows.h"
+#include "fight/tiers/traits_rows.h"
 #include "rows/shock.h"
 #include "online/modes/nightop/guard_text.h"
 #include "online/modes/nightop/probe.h"
