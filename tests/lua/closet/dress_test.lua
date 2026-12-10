@@ -2797,6 +2797,37 @@ local tests = {
             w.Dress.RETRY = retry
         end)
     end,
+    -- Review of PR 65: a hair whose pak is gone (its .dekcns.json still listed) stays in Dress.LATE for good. The
+    -- restore restarted every 1.5 s and its crash guard never went. It is waited for Dress.RETRIES restarts, then left
+    -- out: the rest stays worn, the guard goes.
+    a_head_piece_that_never_loads_is_left_out_after_its_restarts = function()
+        with_head(function(w, h, d)
+            assert(d.wear({{fit = 'p.suit'}, {fit = 'h.hair'}}))
+            w.assets[HAIR] = nil
+            w.Dress.late(HAIR, 1)
+            local retry = w.Dress.RETRY
+            w.Dress.RETRY = 0
+            local h2 = fake_head()
+            local d2 = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store, guard = w.guard,
+                clock = function() return w.now end, head = h2,
+                packs = function() return true end})
+            w.eve.Mesh:SetSkeletalMesh(w.assets[OWN_MESH] or w.eve.Mesh.SkeletalMesh)
+            d2.tick()
+            local applied = d2.applied()
+            for _ = 1, 120 do w.now = w.now + 0.5 d2.tick() end
+            local restarts = 0
+            for _, l in ipairs(w.log) do
+                if l:find('the kept look worn', 1, true) then restarts = restarts + 1 end
+            end
+            w.Dress.RETRY = retry
+            eq(restarts, w.Dress.RETRIES, 'restarted Dress.RETRIES times, not for good')
+            ok(d2.applied() - applied <= w.Dress.RETRIES, 'worn again at most once a restart')
+            ok(logged(w, 'restore: h.hair is still not in after ' .. w.Dress.RETRIES .. ' restarts, left out'))
+            eq(w.eve.Mesh.SkeletalMesh.path, PV1, 'the suit stays worn')
+            eq(fields(w.file)[5], 'p.suit', 'the file keeps the suit alone')
+            eq(w.guarded, nil, 'the crash guard went once the look held')
+        end)
+    end,
     -- Review: a look whose every piece still loads (or waits for the stock) is tried again each second before the
     -- stock's read, not given up with nothing worn.
     a_look_of_pieces_still_loading_is_tried_until_they_are_in = function()

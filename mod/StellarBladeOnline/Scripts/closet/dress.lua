@@ -695,7 +695,9 @@ function Dress.new(o)
     -- soon: the restore's last try left out stock pieces the stock's read brings (the file keeps them); later: once
     -- that read is in, the kept look is worn whole (the tick's restart).
     -- heads_wait: some of soon's pieces are head pieces still loading (later.heads: worn again each second).
-    local soon,later,heads_wait=false,false,false
+    -- later.stock: that try went in before the stock (early), so the stock's read starts the restart.
+    -- late_rounds: the restarts for head pieces still loading after the stock's read (Dress.RETRIES at most).
+    local soon,later,heads_wait,late_rounds=false,false,false,0
     local preload_said=false -- The restore's first preload said (a failed try asks the look again).
     local bare,left_out=false,{} -- Restore wears without head pieces (after RETRIES head refusals); the ones said.
     local mode='auto' -- Dress.plan's body rule for this Lua load (body_mode).
@@ -1314,7 +1316,7 @@ function Dress.new(o)
     end
     local function done(clear,line)
         restored,pending=true,{}
-        later=soon and not clear and {at=clock()+1,heads=heads_wait}
+        later=soon and not clear and {at=clock()+1,heads=heads_wait,stock=early}
         if clear then clear_file(); pcall(crash_guard.clear) else guard_until=clock()+Dress.GUARD end
         log('restore from sbo-closet.txt: '..line)
     end
@@ -1522,13 +1524,17 @@ function Dress.new(o)
                 -- Game check of 8 Dec 2026 (98f9dc3c2: the kept stock read, so no longer early at a first world): a
                 -- hair not in after its async wait (Dress.LATE) was left out as not installed. One in Dress.LATE is
                 -- still loading at any time.
-                local loading=not gone and head and not bare and not installed
+                local still=not gone and head and not bare and not installed
                     and (early or fit.Mesh~=nil and late[fit.Mesh]==true)
+                -- Review of PR 65: a path that never leaves Dress.LATE (its pak gone, a wrong mesh path) restarted
+                -- the restore for good. After the stock's read it is waited for Dress.RETRIES restarts, then left out.
+                local loading=still and (early or late_rounds<Dress.RETRIES)
                 soon,heads_wait=soon or waits or loading,heads_wait or loading
                 missing=missing or gone and not waits
                 if gone or head and (bare or not installed) then
                     local why=waits and ' waits for the stock read, kept in the file'
                         or loading and ' is not in yet, kept in the file'
+                        or still and ' is still not in after '..late_rounds..' restarts, left out'
                         or gone and unread and ' is in no pack read, kept in the file'
                         or gone and ' is in no installed pack, left out'
                         or bare and ' left out' or ' is not installed, left out'
@@ -1647,8 +1653,10 @@ function Dress.new(o)
         -- The stock's read in after a restore that left its stock pieces out: the kept look (the file's line, read
         -- again) worn whole over the one on her, no leftovers taken off first.
         if later and restored and state then
-            local stock=not o.packs or o.packs(true)~=false
+            -- Only a try that went in before the stock waits for its read: after it, o.packs(true) is true at once.
+            local stock=later.stock and (not o.packs or o.packs(true)~=false)
             if stock or later.heads and clock()>=later.at then
+                if not later.stock then late_rounds=late_rounds+1 end
                 restored,pending,later,soon,heads_wait,early=false,nil,false,false,false,false
                 undone,head_on,head_read,pre,stage_at,body_due=true,false,false,nil,nil,nil
                 tries,retry_at,bare=0,0,false
