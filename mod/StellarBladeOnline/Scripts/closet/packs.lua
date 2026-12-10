@@ -67,25 +67,29 @@ Packs.FORMAT = 6 -- 2: closet/cns_import.lua's piece_slot reads the words outsid
 -- parse starts a step (113 KB took 8.6 ms), so no step parses two. A step goes on with packs kept or in the index
 -- while under its budget.
 
--- A path with its ~mods folder's Vortex load order prefix ("BGD-") dropped, in lower case: a sidecar Vortex left in the
--- folder of an older prefix has the key of the one beside its pack.
+-- A path with its ~mods folder's Vortex load order prefix dropped, in lower case: a sidecar Vortex left in the folder
+-- of an older prefix has the key of the one beside its pack. Vortex's prefix is three capitals and a dash ("BGD-"), so
+-- folders named Fox-Outfit and Box-Outfit keep their own keys (review of 208fb197).
 function Packs.moved_key(path)
-    return (path:gsub('/', '\\'):lower():gsub('^(~mods\\)%l%l%l%-', '%1'))
+    return (path:gsub('/', '\\'):gsub('^(~mods\\)%u%u%u%-', '%1'):lower())
 end
 
 -- The list's lines CnsImport.should_read accepts, as {path=, size=, time=, copy=}, sorted by path, then its
--- .closet.json lines as {[Packs.moved_key] = path} (the first by path kept). Other lines are dropped. copy: the name of
--- the DLL's copy beside the list (sbo-cns-pack-<n>.json), or nil; another name is no copy.
+-- .closet.json lines as {[Packs.moved_key] = path} (the newest kept, then the first by path: Vortex can leave one in
+-- each of several older folders). Other lines are dropped. copy: the name of the DLL's copy beside the list
+-- (sbo-cns-pack-<n>.json), or nil; another name is no copy.
 function Packs.entries(text)
-    local out, sides = {}, {}
+    local out, sides, when = {}, {}, {}
     for line in (text or ''):gmatch('[^\r\n]+') do
         local size, time, path, copy = line:match('^(%d+) (%d+) ([^\t]+)\t?(.*)$')
         if path and CnsImport.should_read(path) then
             out[#out + 1] = {path = path, size = tonumber(size), time = tonumber(time),
                 copy = copy:match('^sbo%-cns%-pack%-%d+%.json$')}
         elseif path and path:lower():find('%.closet%.json$') then
-            local key = Packs.moved_key(path)
-            if not sides[key] or path < sides[key] then sides[key] = path end
+            local key, t = Packs.moved_key(path), tonumber(time)
+            if not sides[key] or t > when[key] or t == when[key] and path < sides[key] then
+                sides[key], when[key] = path, t
+            end
         end
     end
     table.sort(out, function(a, b) return a.path < b.path end)

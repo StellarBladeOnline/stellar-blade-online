@@ -469,6 +469,23 @@ local tests={
     -- Game check 9 Dec 2026: Vortex deployed the pack again under a new load order prefix (BGD- to BFU-) and left its
     -- sidecar in the old folder, so "Repacked _Black Kunoichi - skimpier" lost its Closet and was worn whole. The DLL
     -- lists the sidecars too: one in a ~mods folder that differs only by that prefix is read. One beside still wins.
+    -- Review of 208fb197: only Vortex's prefix form (three capitals and a dash) is dropped, so two mods' folders such as
+    -- Fox-Outfit and Box-Outfit never share a sidecar; of several old-prefix sidecars the newest is read.
+    the_moved_key_drops_only_a_vortex_prefix=function()
+        local K=Packs.moved_key
+        eq(K('~mods\\BGD-K\\k.closet.json'),K('~mods\\BFU-K\\k.closet.json'),'two Vortex prefixes: one key')
+        eq(K('~mods/BGD-K/k.closet.json'),K('~mods\\BFU-K\\k.closet.json'),'either slash')
+        eq(K('~mods\\Fox-Outfit\\a.closet.json')~=K('~mods\\Box-Outfit\\a.closet.json'),true,
+            'Fox- and Box- are names, not prefixes')
+        eq(K('~mods\\BGD-K\\k.closet.json')~=K('~mods\\BG-K\\k.closet.json'),true,'two capitals: no prefix')
+    end,
+    the_newest_of_several_old_prefix_sidecars_is_read=function()
+        local P='~mods\\BFU-K\\k.dekcns.json'
+        local _,sides=Packs.entries('1 1 '..P..'\n5 9 ~mods\\ACK-K\\k.closet.json\n5 3 ~mods\\ACL-K\\k.closet.json\n')
+        eq(sides[Packs.moved_key('~mods\\BFU-K\\k.closet.json')],'~mods\\ACK-K\\k.closet.json','the newest, first by path')
+        _,sides=Packs.entries('1 1 '..P..'\n5 3 ~mods\\ACK-K\\k.closet.json\n5 9 ~mods\\ACL-K\\k.closet.json\n')
+        eq(sides[Packs.moved_key('~mods\\BFU-K\\k.closet.json')],'~mods\\ACL-K\\k.closet.json','the newest, last by path')
+    end,
     a_sidecar_left_under_an_older_vortex_prefix_is_read=function()
         local P='~mods\\BFU-Uncensored Kunoichi Lite CNS-2692-CNS-1772911786\\_Black Kunoichi - skimpier.dekcns.json'
         local S='~mods\\BGD-Uncensored Kunoichi Lite CNS-2692-CNS-1772911786\\_Black Kunoichi - skimpier.closet.json'
