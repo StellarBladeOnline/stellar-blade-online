@@ -180,7 +180,8 @@ function F.new(o)
     end
 
     -- sbo raid try <body> <tier> (a test tool): that body at that raid tier 10 m east of EVE, on her map, with no zone,
-    -- rest or pay; it goes past LEASH m as a zone's does. sbo raid try off drops it. True and what, or false and why.
+    -- rest or pay; it goes past LEASH m as a zone's does. Only on a coop save, as the zones (main/lock.lua refuses it in
+    -- Online). sbo raid try off drops it. True and what, or false and why.
     function self.try(key,tier)
         if key=='off' then
             if t.phase=='idle' then return false,'no raid zone boss is up' end
@@ -196,6 +197,8 @@ function F.new(o)
         end
         if not n or n<1 or n>6 then return false,'the tier is 1 to 6' end
         if o.off() then return false,'SBO is off until the game restarts' end
+        local coop,why=o.slot()
+        if not coop then return false,why end
         if o.mode()~='none' then return false,'raid zones are single play' end
         if t.phase~='idle' then return false,'a raid zone boss is '..t.phase..': sbo raid try off first' end
         local me=o.me()
