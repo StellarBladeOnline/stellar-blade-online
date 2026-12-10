@@ -28,12 +28,12 @@ std::vector<uint8_t> row_block(size_t count_at = 0, int32_t count = 0) {
   return b;
 }
 
-// x: its place on one axis, in cm (FSBActor +0x4cc).
+// x: its spawn place on one axis, in cm (logic actor +0x624).
 Actor monster(uint32_t guid, float x = 0) {
   Actor a;
   a.guid = guid, a.life = 1, a.active = true, a.type = kTypeMonster, a.spawn_id = 1000 + guid, a.spawn_index = 2;
   a.row = row_of(row_block().data());
-  a.placed = true, a.at[0] = x;
+  a.spawned = true, a.spawn_at[0] = x;
   return a;
 }
 
@@ -535,10 +535,33 @@ int main() {
     dead.life = 3;
     t.force(1);
     assert(t.census({dead, monster(6, 100)}, true, hp100).size() == 1);
-    Actor lost = monster(7, 100); // a Monster with no place read is not near the boss
-    lost.placed = false;
+    Actor lost = monster(7, 100); // a Monster with no spawn place is not near the boss
+    lost.spawned = false;
     t.force(1);
     assert(t.census({boss(1, 0), lost}, true, hp100).size() == 1);
+  }
+  { // spawn_place: the hold-back reads spawn places (logic actor +0x624), which every game reads alike for one spawn
+    // key, so a boss that walked or an add that ran on one game holds back the same adds there. SB's constructor and
+    // resets leave (0, 0, FLT_MAX) there: no place, so such a boss holds back nothing.
+    const float unset[3] = {0, 0, std::numeric_limits<float>::max()};
+    const float nan[3] = {0, std::numeric_limits<float>::quiet_NaN(), 0};
+    const float zero[3] = {0, 0, 0}, here[3] = {120.5f, -3000, 87};
+    assert(!spawn_set(unset) && !spawn_set(nan) && spawn_set(zero) && spawn_set(here));
+    const auto held = [](const std::vector<Actor> &v) { // the add (GUID 2) forced to tier 1: empty while held
+      Tiers t;
+      t.set(1, line(1, 1));
+      t.force(1);
+      return t.census(v, true, hp100).empty();
+    };
+    Actor b = boss(1, 0), add = monster(2, 4900); // the add spawned 49 m from the boss's spawn place
+    assert(held({b, add}));
+    add.spawn_at[1] = 1500; // 51.2 m: it rolls
+    assert(!held({b, add}));
+    b.spawn_at[1] = 1500; // the boss spawned 15 m on: 49 m again
+    assert(held({b, add}));
+    std::copy(unset, unset + 3, b.spawn_at);
+    b.spawned = spawn_set(b.spawn_at);
+    assert(!held({b, add}));
   }
   { // elig: the seen actors that were eligible Monsters when taken: not a boss, a scripted row or an add near a boss.
     Tiers t;

@@ -35,8 +35,8 @@ in play after a load forgets the actors it did not find. A kept one among them l
 
 ## The roll
 
-Each eligible normal enemy (a Monster whose spawn row has no story event, more than 50 m from a live boss) rolls once
-per life (Schizo, 2026-12-09):
+Each eligible normal enemy (a Monster whose spawn row has no story event, spawned more than 50 m from a live boss's
+spawn place) rolls once per life (Schizo, 2026-12-09):
 
 - 25 % come out as a tier enemy, at any player count.
 - Of those, the tier is 1 to 6 at 40/25/15/10/6/4 %. Of all eligible enemies that is 10, 6.25, 3.75, 2.5, 1.5 and 1 %.
@@ -46,9 +46,9 @@ per life (Schizo, 2026-12-09):
 A spawn row with any EventOnDead, EventOnBattle, EventFirstTimeOnBattle or ConditionsTrigger entry is scripted: a
 quest, a gate or an area change hangs on that enemy, so it never rolls. In the game's 1.5.0 EventSpawnTable that is 28
 of the 382 Monster rows of the Wasteland (`Zone_WLA_*`), none of the 82 of `Zone_WLAN_10` and 33 of the 670 of the
-Great Desert (`Zone_WLB_*`). A live active boss holds back the Monsters within 50 m of it: its fight's adds. Before, it held
-back its whole spawn zone. The open world's zones span whole areas (`Zone_WLA_10` alone holds 209
-Monster rows), so one living open-world boss left most of the Wasteland plain.
+Great Desert (`Zone_WLB_*`). A live active boss holds back the Monsters spawned within 50 m of its spawn place: its
+fight's adds. Before, it held back its whole spawn zone. The open world's zones span whole areas (`Zone_WLA_10` alone
+holds 209 Monster rows), so one living open-world boss left most of the Wasteland plain.
 
 The status line's `elig=` counts the seen actors that were eligible when first seen. `seen=` counts every logic actor,
 NPCs and bosses too. `tiered=` counts the eligible ones that got a tier, over the same actors as `elig=`, so
@@ -79,12 +79,14 @@ game counts by itself goes in. Solo the seed comes from the native part's run (t
 rolls change at each game launch. The host keeps that seed in a Coop session and sends it to every guest with his
 lines. A spawn keeps its tier for as long as the group stays.
 
-Whether an enemy may roll is not in the seed. A Monster within 50 m of a live active boss does not roll. Each game
-takes that add as seen at its first census. Under one group it does not roll again while it lives, even after the boss
-dies. A game that first sees the add after the boss died rolls it by the seed. So a guest who joins after a boss fight
-can raise an add that the host's game left plain. Each save also has its own story state: a boss may be dead on one PC
-and alive on another. Every game gives an add the same tier only when the boss state was the same on each game at its
-first census.
+Whether an enemy may roll is not in the seed. A Monster spawned within 50 m of a live active boss's spawn place does not
+roll. Both places are spawn places: the place SB spawned the actor at (logic actor +0x624), its spawn point's place for
+a spawn row. Every game reads the same spawn place for one spawn key, unless SB gave that spawn another spawn point or a
+place of its own. Where the boss and the adds walked on each game changes nothing. Each game takes that add as seen at
+its first census. Under one group it does not roll again while it lives, even after the boss dies. A game that first
+sees the add after the boss died rolls it by the seed. So a guest who joins after a boss fight can raise an add that the
+host's game left plain. Each save also has its own story state: a boss may be dead on one PC and alive on another. Every
+game gives an add the same tier only when the boss was alive and active on each game at its first census, or on none.
 
 A new group rolls every enemy again. A new seed and new lines each count as a new group. `near` alone does not. The
 next census moves the raise of each enemy raised under the group before in place, through SB's ApplyStat as the raise
@@ -245,5 +247,6 @@ each game rolled before, a new seed and new lines moving each raise in place to 
 enemy keeping the HP it lost through an off and new lines, a dying enemy keeping its tier for its pay, a guest with a
 solo history ending with the host's tiers and stats, the float adds that land a rate on its target, no cap on the
 raised enemies, the staged group, a missing tier line, a boss's attack raise with its MaxHP raise off, the raise that
-multiplies with the player count, the 50 m kill while the pair is linked and none solo.
+multiplies with the player count, the boss hold-back by spawn places, the 50 m kill while the pair is linked and none
+solo.
 `tests/native/fight/tiers/beat_test.cpp` checks the job's arm, its beat, the stale and doubled runs and its latch.
