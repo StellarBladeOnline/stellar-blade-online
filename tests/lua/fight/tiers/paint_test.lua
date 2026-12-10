@@ -182,6 +182,21 @@ t=t+8
 p.tick('on',{})
 assert(count('set')==2 and a.Mesh.slots[0]==first0)
 
+-- a dead boss whose slots SB swapped for its death materials (Tachy's MI_DeadMaterial_Tachy_1-4) before the 8 s
+-- restore: slot 0 is no longer our instance, so the saved ones are not set back (her fade stays)
+p=new()
+a=actor(0xa1,'X_C')
+actors={a}
+local boss={{tier=3,boss=true,addr=0xa1}}
+p.tick('on',boss)
+local dead=material('MI_DeadMaterial_Tachy_1')
+a.Mesh.slots[0]=dead
+calls={}
+p.tick('on',{})
+t=t+8.5
+p.tick('on',{})
+assert(count('set')==0 and a.Mesh.slots[0]==dead,'the death material kept')
+
 -- a retint (another tier) keeps the first originals
 p=new()
 a=actor(0xa1,'X_C')
