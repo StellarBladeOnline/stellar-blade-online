@@ -147,6 +147,11 @@ assert(st10.phase=='pay' and #w10.ledger==0)
 local kill10=w10.unix
 w10.unix=w10.unix+5; w10.clock=w10.clock+5; w10.f.tick(); w10.f.tick()
 assert(w10.f.state().phase=='pay' and #w10.asks==1,#w10.asks)
+-- sbo raid try off and sbo raid try keep the unpaid kill: both refuse, say it waits for its pay, ask nothing
+local off10,why10=w10.f.try('off')
+assert(not off10 and why10:find('waits for its pay') and w10.f.state().phase=='pay' and #w10.asks==1,why10)
+local try10,tw10=w10.f.try('raven',2)
+assert(not try10 and tw10:find('waits for its pay') and not tw10:find('try off') and #w10.asks==1,tw10)
 refuse=nil; w10.f.tick()
 assert(w10.f.state().phase=='idle' and #w10.ledger==1 and w10.ledger[1].key==F.key('G6',st10.tier,kill10))
 w10.f.tick(); assert(#w10.asks==1,'the zone rests after the paid kill')
