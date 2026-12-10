@@ -304,6 +304,18 @@ return run('page_model', {
                 {Body = 'eve', Role = 'parts', Hide = {0}, Pieces = {{Slot = 'Chest', Name = 'Upper'}}}),
             mp = suit('Cammy', '/Game/OutfitMods/C/C.C', {Body = 'eve', Role = 'parts', Hide = {0},
                 Pieces = {{Slot = 'Chest', Name = 'Top'}}})}
+        -- Shift Up's DLC suits and CNSRepacked copies of stock suits are stock suit meshes too; a pack's own mesh under
+        -- an Art/Character/PC folder (Minervha's, Moonling's CH_P_EVE_Lupa_01, real paths from ~mods) is not.
+        local function part(name, mesh) return suit(name, mesh, {Body = 'eve', Role = 'parts', Hide = {0},
+            Pieces = {{Slot = 'Chest', Name = 'Top'}}}) end
+        Fits.PACKS.nier = part('BS_Nier_01', '/Game/DLC_1/Art/Character/PC/CH_P_EVE_Nier_01/CH_P_EVE_Nier_01.CH_P_EVE_Nier_01')
+        Fits.PACKS.nikke = part('BS_Nikke_02', '/Game/DLC_2/Art/Character/PC/CH_P_EVE_Nikke_02/CH_P_EVE_Nikke_02.CH_P_EVE_Nikke_02')
+        Fits.PACKS.rp = part('Repacked _Black Kunoichi - skimpier',
+            '/Game/CNSRepacked/99b196466608c7c1/Art/Character/PC/CH_P_EVE_16/CH_P_EVE_16.CH_P_EVE_16')
+        Fits.PACKS.rpdlc = part('Repacked Nikke',
+            '/Game/CNSRepacked/10cd44424b348104/DLC_2/Art/Character/PC/CH_P_EVE_Nikke_06/CH_P_EVE_Nikke_06.CH_P_EVE_Nikke_06')
+        Fits.PACKS.mi = part('Minervha Cammy', '/Game/Art/Character/PC/Minervha/Cammy/Minervha_Cammy.Minervha_Cammy')
+        Fits.PACKS.lupa = part('Lupa', '/Game/Moonling/Art/Character/PC/CH_P_EVE_Lupa_01/CH_P_EVE_Lupa_01.CH_P_EVE_Lupa_01')
         local worn = {{fit = 'ay', slots = {'BaseBody'}}}
         local good, why = pcall(function()
             local model = Model.new({slots = Slots, fits = Fits, installed = function() return true end})
@@ -312,6 +324,11 @@ return run('page_model', {
                 presets = {list = function() return {} end}})
             ok(row_of(pm.region_rows('torso'), 'Chest:mp'), 'a pack part on a Base body')
             eq(row_of(pm.region_rows('torso'), 'Chest:bs'), nil, 'a stock suit part on a Base body: not listed')
+            for _, id in ipairs({'nier', 'nikke', 'rp', 'rpdlc'}) do
+                eq(row_of(pm.region_rows('torso'), 'Chest:' .. id), nil, id .. ': a stock suit part on a Base body')
+            end
+            ok(row_of(pm.region_rows('torso'), 'Chest:mi'), 'a pack mesh under /Game/Art/Character/PC/ on a Base body')
+            ok(row_of(pm.region_rows('torso'), 'Chest:lupa'), 'a pack mesh in its own CH_P_EVE folder on a Base body')
             worn = {{fit = 'mp', slots = {'Chest'}}}
             ok(row_of(pm.region_rows('torso'), 'Chest:bs'), 'no base body: the stock suit part is listed')
         end)

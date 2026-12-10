@@ -108,10 +108,19 @@ function Model.new(o)
     -- (a loose outfit) needs that body's Outfit (Schizo 7 Dec 2026: "only it's available parts become available"), and
     -- so does a part of Shift Up's own suit mesh (game check of 9 Dec 2026, Ayane: those suits carry only the skin they
     -- show, so their parts clip through a Base body's whole skin).
+    -- A Shift Up suit mesh: Art/Character/PC/CH_P_EVE_* right under /Game/, a DLC_n/ or a CNSRepacked/<hash>/ copy;
+    -- not CH_P_EVE_Head or _Hair, nor a pack's own folder (/Game/Moonling/Art/Character/PC/CH_P_EVE_Lupa_01, Minervha).
+    local function stock_suit(mesh)
+        local rest = (mesh or ''):lower()
+        rest = rest:match('^/game/cnsrepacked/[^/]+/(.*)') or rest:match('^/game/(.*)') or ''
+        rest = rest:gsub('^dlc_%d+/', '')
+        local folder = rest:match('^art/character/pc/(ch_p_eve_[^/]*)/')
+        return folder ~= nil and folder ~= 'ch_p_eve_head' and folder ~= 'ch_p_eve_hair'
+    end
     local function need_of(e, family, base)
         local need = e.fit.Body or 'eve'
         if need ~= family then return need end
-        if not e.fit.Role or (e.fit.Mesh or ''):find('^/Game/Art/Character/PC/') then
+        if not e.fit.Role or stock_suit(e.fit.Mesh) then
             local b = Fits.get(base)
             if b and b.Base then return b.Outfit end
         end
