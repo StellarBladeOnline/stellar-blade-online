@@ -43,7 +43,8 @@
 -- read from the DLL's copy reads none there. A pack with none beside it (or read from a copy) reads the closet's own,
 -- env.compat's <same file name> (Scripts/closet/compat: the compatibility sidecars Stellar Closet ships for packs it
 -- did not make, Ruling 16 of the mix and match plan), its lines named closet/compat/<file name>. One beside the pack
--- wins.
+-- wins. Between the two: a listed sidecar of the same Packs.moved_key (game check 9 Dec 2026: Vortex deployed a pack
+-- again under a new load order prefix and left its sidecar in the old folder).
 -- A pack's stamp is its size and time, then +<bytes> of the sidecar it reads (beside it, else closet/compat's), so a
 -- changed sidecar reads the pack again (game check 6 Dec 2026: an OnlyOn added in closet/compat came from the index
 -- without it). With no env.size the stamp is the pack's alone.
@@ -66,19 +67,33 @@ Packs.FORMAT = 6 -- 2: closet/cns_import.lua's piece_slot reads the words outsid
 -- parse starts a step (113 KB took 8.6 ms), so no step parses two. A step goes on with packs kept or in the index
 -- while under its budget.
 
--- The list's lines CnsImport.should_read accepts, as {path=, size=, time=, copy=}, sorted by path. Other lines are
--- dropped. copy: the name of the DLL's copy beside the list (sbo-cns-pack-<n>.json), or nil; another name is no copy.
+-- A path with its ~mods folder's Vortex load order prefix dropped, in lower case: a sidecar Vortex left in the folder
+-- of an older prefix has the key of the one beside its pack. Vortex's prefix is three capitals and a dash ("BGD-"), so
+-- folders named Fox-Outfit and Box-Outfit keep their own keys (review of 208fb197).
+function Packs.moved_key(path)
+    return (path:gsub('/', '\\'):gsub('^(~mods\\)%u%u%u%-', '%1'):lower())
+end
+
+-- The list's lines CnsImport.should_read accepts, as {path=, size=, time=, copy=}, sorted by path, then its
+-- .closet.json lines as {[Packs.moved_key] = path} (the newest kept, then the first by path: Vortex can leave one in
+-- each of several older folders). Other lines are dropped. copy: the name of the DLL's copy beside the list
+-- (sbo-cns-pack-<n>.json), or nil; another name is no copy.
 function Packs.entries(text)
-    local out = {}
+    local out, sides, when = {}, {}, {}
     for line in (text or ''):gmatch('[^\r\n]+') do
         local size, time, path, copy = line:match('^(%d+) (%d+) ([^\t]+)\t?(.*)$')
         if path and CnsImport.should_read(path) then
             out[#out + 1] = {path = path, size = tonumber(size), time = tonumber(time),
                 copy = copy:match('^sbo%-cns%-pack%-%d+%.json$')}
+        elseif path and path:lower():find('%.closet%.json$') then
+            local key, t = Packs.moved_key(path), tonumber(time)
+            if not sides[key] or t > when[key] or t == when[key] and path < sides[key] then
+                sides[key], when[key] = path, t
+            end
         end
     end
     table.sort(out, function(a, b) return a.path < b.path end)
-    return out
+    return out, sides
 end
 
 -- A read's report as one line (the log, sbo closet rescan).
@@ -101,6 +116,7 @@ function Packs.new(env)
     local cache = {} -- [path] = {stamp=, items=, why=}
     local said = {}
     local current, unread = {}, 0
+    local sides = {} -- The last list's sidecars (Packs.entries).
     local function say(key, line)
         if said[key] then return end
         said[key] = true
@@ -122,6 +138,8 @@ function Packs.new(env)
         local side_path, ends = entry.path:gsub('%.?[Dd][Ee][Kk][Cc][Nn][Ss]%.[Jj][Ss][Oo][Nn]$', '.closet.json')
         if ends == 0 then return {text = text, decode = Json.steps(text)} end -- Another ending: never the pack itself.
         local side = not entry.copy and env.read(env.paks .. '\\' .. side_path, Packs.MAX_BYTES + 1)
+        local moved = not side and not entry.copy and sides[Packs.moved_key(side_path)]
+        if moved then side, side_path = env.read(env.paks .. '\\' .. moved, Packs.MAX_BYTES + 1), moved end
         -- None beside it: the closet's own for that file name (Ruling 16 of the mix and match plan).
         local name = side_path:match('([^\\/]*)$')
         if not side and env.compat then
@@ -137,6 +155,8 @@ function Packs.new(env)
         local side_path, ends = e.path:gsub('%.?[Dd][Ee][Kk][Cc][Nn][Ss]%.[Jj][Ss][Oo][Nn]$', '.closet.json')
         if ends > 0 and env.size then
             local side = not e.copy and env.size(env.paks .. '\\' .. side_path)
+            local moved = not side and not e.copy and sides[Packs.moved_key(side_path)]
+            if moved then side = env.size(env.paks .. '\\' .. moved) end
             if not side and env.compat then side = env.size(env.compat .. '\\' .. side_path:match('([^\\/]*)$')) end
             if side then stamp = stamp .. '+' .. side end
         end
@@ -202,7 +222,9 @@ function Packs.new(env)
         -- steps opened it (opening).
         local before = {}
         for path, known in pairs(cache) do before[path] = known.stamp end
-        job = {entries = Packs.entries(text), i = 1, catalogue = {}, seen = {}, report = report, before = before,
+        local entries
+        entries, sides = Packs.entries(text)
+        job = {entries = entries, i = 1, catalogue = {}, seen = {}, report = report, before = before,
             spent = 0, checking = check and 1 or nil, quiet = quiet or nil, fresh = fresh or nil, unread = 0,
             opening = next(cache) == nil and env.index ~= nil or nil}
     end
