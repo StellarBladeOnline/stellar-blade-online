@@ -70,6 +70,19 @@ return run('region_list', {
         local long = RegionList.title({tabs = {x = ('Ä'):rep(RegionList.TITLE_CHARS + 5)}}, 'x')
         eq(utf8.len(long), RegionList.TITLE_CHARS, 'cut to RegionList.TITLE_CHARS characters') eq(long:sub(-3), '...')
         eq(utf8.len(RegionList.title({tabs = {x = ('Ä'):rep(RegionList.TITLE_CHARS)}}, 'x')), RegionList.TITLE_CHARS, 'kept whole')
+        eq(RegionList.title(w, 'custom'), nil, 'the Custom list has no tab name: no title')
+        eq(RegionList.title(w, 'custom', 'face'), nil, 'nor with a sub')
+    end,
+    -- Review of PR 65 (F1): a Nano Suit search with no match (or no CNS suit at all) opens the Custom list with no row.
+    -- The wiring's title raised on its missing tab name, which left the list half open and SB's ListView hidden.
+    an_empty_custom_list_opens_with_the_wiring_title = function()
+        F.reset()
+        local p = F.page({})
+        local w = require('ui.text.en').closet
+        local r = make(p, {title = function(id, sub) return RegionList.title(w, id, sub) end})
+        local fine, e = pcall(r.open, 'custom', {}, nil, p.lv)
+        ok(fine, e) eq(e, true, 'opened') eq(r.shown(), true)
+        r.close() eq(r.shown(), false)
     end,
     open_adds_header_and_tile_rows = function()
         F.reset()

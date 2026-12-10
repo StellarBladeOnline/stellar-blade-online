@@ -39,9 +39,10 @@ local print,log=M.print,M.log
 -- (closet/equip/page.lua, M.closet_equip.shown, read off the game thread), the arrows, Space, Enter, G, Esc and the
 -- mouse buttons go to it before anything else, on the game thread: the arrows as up, down, left and right (the Right
 -- arrow is the Colour key; in the camera mode Left and Right move the light), Space and Enter as select, G as fav, Esc
--- as back, a left or right click to its click. W, A, S, D, Z and Q never go to it (they may be SB's keys there). The
--- studio camera's keys (J, L, I, K, U, O, C, Backspace, V, Shift+U, Shift+O, P, Page Up and Page Down) go to it only
--- while it shows. An off closet's stub answers nil.
+-- as back, a left or right click to its click. Z (W on an AZERTY keyboard) goes to it as Mix and Match's region back.
+-- A, S, D and Q never go to it, nor the other of W and Z (they may be SB's keys there). The studio camera's keys (J, L,
+-- I, K, U, O, C, Backspace, V, Shift+U, Shift+O, P, Page Up and Page Down), N (Save preset), X (the Colour key) and
+-- the search's '/' (VK_OEM_2 or Shift+7) go to it only while it shows. An off closet's stub answers nil.
 if M.settings then
     local K=require('core.keybind')
     local ACTIONS={'menu','host','status','leave','follow','race','bike','emote','closet'}
@@ -157,18 +158,21 @@ if M.settings then
     -- The navigation keys the Equipment page takes, each with its word there. Its favourite is G, SB's own Favorite key
     -- (its hint reads 'G Favorite'); F is SB's sort key on the Nano Suit list and stays SB's there. In the Hair Salon
     -- F is Colour & options (the same UI_FaceButton_Top action as Y / refresh on a pad), so Right can move the grid.
-    -- Z steps Mix and Match's region back (C, the camera's key, steps it on: page.key); on an AZERTY keyboard W (the
-    -- same place, as lobby_key reads it). Schizo 5 Dec 2026: Q and E are SB's own top tabs, never the page's.
-    local EQUIP={UP_ARROW='up',DOWN_ARROW='down',LEFT_ARROW='left',RIGHT_ARROW='right',SPACE='select',G='fav'}
+    -- Z steps Mix and Match's region back, wrapping (no key steps it on: C is the camera's; a pad's LT and RT step both
+    -- ways); on an AZERTY keyboard W (the same place, as lobby_key reads it). Schizo 5 Dec 2026: Q and E are SB's own
+    -- top tabs, never the page's.
+    -- Z and W wait for the game thread: kit.azerty() may read the game's language, an engine call (review of PR 65).
+    local EQUIP={UP_ARROW='up',DOWN_ARROW='down',LEFT_ARROW='left',RIGHT_ARROW='right',SPACE='select',G='fav',
+        Z='sub',W='sub'}
     local function equip_word(key)
-        local azerty=M.kit and M.kit.azerty()
-        return EQUIP[key] or key==(azerty and 'W' or 'Z') and 'sub_left' or nil
+        if EQUIP[key]~='sub' then return EQUIP[key] end
+        return key==(M.kit and M.kit.azerty() and 'W' or 'Z') and 'sub_left' or nil
     end
     for _,nav in ipairs({{'UP_ARROW','up'},{'W','up'},{'Z','up'},{'DOWN_ARROW','down'},{'S','down'},
             {'LEFT_ARROW','left'},{'A','left'},{'Q','left'},{'RIGHT_ARROW','right'},{'D','right'},
             {'SPACE','select'},{'E'},{'F'},{'G'}}) do
         bind(nav[1],nil,function()
-            local equip=M.closet_equip.shown() and equip_word(nav[1])
+            local equip=M.closet_equip.shown() and EQUIP[nav[1]]
             -- F is SB's Nano Suit sort. In the Hair Salon it is Colour & options, on a region page with a sort its
             -- Default and Favorites sort (page.key 'refresh').
             if nav[1]=='F' and M.closet_equip.shown() and (M.closet_equip.in_salon and M.closet_equip.in_salon()
@@ -179,7 +183,10 @@ if M.settings then
             if equip and M.closet_equip.shown() then -- The Equipment page: its words only.
                 -- In the Hair Salon the arrows move SB's grid: the bind still runs (UE4SS cannot drop it), so the
                 -- page walks the TileView itself (page.key left/right/up/down).
-                ExecuteInGameThread(function() M.closet_equip.key(equip) end)
+                ExecuteInGameThread(function()
+                    local word=equip_word(nav[1])
+                    if word then M.closet_equip.key(word) end
+                end)
             elseif M.pause_tab.page_shown() then -- The pause menu's Online page: its words only.
                 if nav[2] then ExecuteInGameThread(function() M.pause_tab.nav(nav[2],os.clock()) end) end
             elseif M.wheel.is_open() then -- Its pages only.
@@ -225,11 +232,14 @@ if M.settings then
         end)
     end
     -- / on the Equipment page: the Nano Suit search (closet/equip/search.lua); typed into the box while it types.
-    if Key.OEM_TWO then
-        bind('OEM_TWO',nil,function()
-            if M.closet_equip.shown() then ExecuteInGameThread(function() M.closet_equip.key('search') end) end
-        end)
+    -- Review of PR 65: '/' is VK_OEM_2 on US and UK QWERTY (on French AZERTY that key prints '/' too). On German,
+    -- Swiss, Nordic, Spanish, Italian and Portuguese layouts '/' is Shift+7: both open the search, so the hint's '/'
+    -- is the key the player types. A layout that puts '/' elsewhere (Czech, Hungarian) has the hint's click.
+    local function search()
+        if M.closet_equip.shown() then ExecuteInGameThread(function() M.closet_equip.key('search') end) end
     end
+    if Key.OEM_TWO then bind('OEM_TWO',nil,search) end
+    bind('SEVEN','SHIFT',search)
     bind('ESCAPE',nil,function()
         if M.closet_equip.shown() then ExecuteInGameThread(function() M.closet_equip.key('back') end)
         elseif M.pause_tab.page_shown() then ExecuteInGameThread(function() M.pause_tab.nav('back',os.clock()) end)

@@ -3,8 +3,9 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Weapons tab's core (closet/weapon.lua) over fakes: rows (Blood Edge, then EVE's CNS weapons by name, variants in
 -- pack order), a pick saved and worn on the component whose mesh is Blood Edge's, worn again on a new component after
--- SB replaces it, a pack gone at load (Blood Edge, one line, line cleared), a mesh that fails usable (nothing set, one
--- line per path), Blood Edge given back as SB's own mesh object.
+-- SB replaces it, a pack gone at load (Blood Edge, one line, line cleared), a pick not found while a pack is unread
+-- (Blood Edge, line kept), a mesh that fails usable (nothing set, one line per path), Blood Edge given back as SB's own
+-- mesh object.
 local run = dofile('tests/lua/closet/run.lua')
 local BLOOD = '/Game/Art/Character/Weapon/Sword/CH_W_Sword_01/CH_W_Sword_01.CH_W_Sword_01'
 local SPEAR_CL, SPEAR_OP = '/Game/Mods/Dia/DIA_SPEAR_CL.DIA_SPEAR_CL', '/Game/Mods/Dia/DIA_SPEAR_OP.DIA_SPEAR_OP'
@@ -49,7 +50,7 @@ local function rig(opts)
         mesh_path = function(c) return c.SkeletalMesh and c.SkeletalMesh.path end,
         valid = function(x) return x ~= nil and x.alive ~= false end,
         store = function() r.reads = r.reads + 1; return r.line end,
-        ready = opts.ready, clock = function() return r.now end,
+        ready = opts.ready, clock = function() return r.now end, unread = opts.unread,
         save = function(line) r.saved[#r.saved + 1] = line or 'nil'; r.line = line end,
         log = function(m) r.log[#r.log + 1] = m end,
         name = function(x) return x.name or '?' end, quiet = opts.quiet, missed = opts.missed,
@@ -161,6 +162,17 @@ local tests = {
         ok(r.log[1]:find('gone', 1, true), r.log[1])
         r.w.tick()
         same(r.sword.sets, {}, 'nothing worn')
+    end,
+    -- Review of PR 65: a pack the read could not open may hold the pick. Blood Edge is worn, the line is kept for the
+    -- next load (as the dress restore keeps its file).
+    a_pick_not_found_while_a_pack_is_unread_keeps_its_line = function()
+        local r = rig({line = 'weapon locked 1', unread = function() return 1 end})
+        r.w.restore()
+        eq(r.w.worn(), 'weapon:stock')
+        same(r.saved, {}, 'the line kept')
+        eq(r.line, 'weapon locked 1')
+        eq(#r.log, 1)
+        ok(r.log[1]:find('the line kept', 1, true), r.log[1])
     end,
     a_mesh_that_fails_usable_sets_nothing_and_says_it_once = function()
         local r = rig({bad = {[AXE] = true}})

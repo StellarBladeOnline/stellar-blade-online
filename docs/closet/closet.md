@@ -62,6 +62,10 @@ written as `%XX`, so a pack's UniqueFitID with a space, a colon or an accented l
 is in the world, the closet gives her own look back and wears the kept words again. A wear or preview before that (on a
 loading screen or with the game paused) gives her own look back first and drops the kept words. Words
 it can no longer wear (an outfit pack removed) are dropped with one log line. Her own look stays.
+Before the first piece of the kept look goes on, the closet writes `sbo-closet-restoring.txt`. It deletes the file 20 s
+after the look is on. A launch that finds the file keeps SB's own look and drops the kept words: the last restore never
+held, so a pack that crashes the game while it goes on cannot crash every launch. A head piece that is still not in
+after five restarts of the restore is left out. The rest of the look stays worn.
 
 `sbo closet wear` and a wear from the Equipment page refuse while SBO itself holds EVE's body or her rig: while she
 rides the bike, with the Doro look on (`sbo race look`), with the rifle out in gun mode, while an emote plays or while a
@@ -194,6 +198,9 @@ choice: an equipped suit drops the custom suit, the head pieces and colours stay
 or a list switch (LB, RB) is no equip. Favourite (R3 on a pad, G on the keyboard: the game's own Favorite keys) marks a
 custom outfit as a favourite or takes the mark off. A click on its Favorite hint does the same. F stays the game's
 sort key on the Nano Suit list.
+
+With a custom suit worn, the Nano Suit list opens on its first row (Skin Suit). Its panel names Skin Suit while the
+studio shows the worn custom suit. The game's list has no row for a pack suit.
 
 The Colour key (D-pad Right on a pad, the Right arrow on the keyboard) opens a page for the row under the cursor: the
 Colour and options page on an outfit of ours, Global colours alone on a game suit, a preset's page on a preset. The
@@ -547,9 +554,11 @@ and mix again. It also goes on again when a value changes. Once a second the clo
 `GetMorphTarget`. Gun mode rebuilds her body by putting another body mesh on and hers back in one frame, which empties
 the morph curves. A name that reads 0 is gone and puts the whole shape on again. So does a name that reads the value
 of the pack's shape key on that piece: after the rebuild the options layer writes it back first. A name that reads
-any other value is left alone: another mod wrote it last. A look that drops a name takes it off. Her own look
-(`sbo closet off`, the None tile on the last piece) and `sbo off` take the closet's names off her body. A morph set by
-another mod stays. Nothing changes while Tachy Mode pauses the mix.
+any other value is left alone: another mod wrote it last. A name that reads 0 three times in a row is written by
+another writer (LilyOutfit's AnimBP writes BraidRun each frame): it is no row until the next Lua load. Face curves
+(names that start with jaw, mouth, eye, brow, nose, tongue or lip) are never rows. A look that drops a name takes it
+off. Her own look (`sbo closet off`, the None tile on the last piece) and `sbo off` take the closet's names off her
+body. A morph set by another mod stays. Nothing changes while Tachy Mode pauses the mix.
 
 A shape change shows on the studio and on EVE at once. It is saved at once in `sbo-closet-shape.txt`, apart from the
 look. The shape survives a restart. Reset Stellar Closet sets every value back to 0.

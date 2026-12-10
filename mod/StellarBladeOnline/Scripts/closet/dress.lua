@@ -587,11 +587,12 @@ function Dress.plan(choices,fits,mode,toggles,character)
 end
 
 -- "fit:Slot,Slot.Key fit2" -> choices, or nil and why. A fit word is Fits.word's: %XX gives the byte back. A slot word
--- is Fits.word_of's: Slot, or Slot.Key for a sidecar piece of several in its slot.
+-- is Fits.word_of's: Slot, or Slot.Key for a sidecar piece of several in its slot. A Key holds the characters
+-- closet/cns_import.lua's sidecar check lets in (A-Z a-z 0-9 _ -).
 function Dress.parse(words)
     local choices={}
     for _,word in ipairs(words) do
-        local fit,slots=word:match('^([%w_%.%-%%]+):([%w,%.]+)$')
+        local fit,slots=word:match('^([%w_%.%-%%]+):([%w,%._%-]+)$')
         if fit then
             local list={}
             for slot in slots:gmatch('[^,]+') do list[#list+1]=slot end
@@ -654,7 +655,7 @@ function Dress.new(o)
     -- game 8 Dec 2026: Amaid_cns_921 crashed NvCloth at each world load it was restored at): the look is dropped and
     -- SB's own stays, so a pack that crashes cannot crash every boot.
     local crash_guard=o.guard or {save=function() end,load=function() end,clear=function() end}
-    local guard_checked,guard_until=false,nil
+    local guard_checked,guard_saved,guard_until=false,false,nil
     local paused=o.paused or function() return false end
     local fits=o.fits or Fits
     local clock=o.clock or os.clock
@@ -695,7 +696,9 @@ function Dress.new(o)
     -- soon: the restore's last try left out stock pieces the stock's read brings (the file keeps them); later: once
     -- that read is in, the kept look is worn whole (the tick's restart).
     -- heads_wait: some of soon's pieces are head pieces still loading (later.heads: worn again each second).
-    local soon,later,heads_wait=false,false,false
+    -- later.stock: that try went in before the stock (early), so the stock's read starts the restart.
+    -- late_rounds: the restarts for head pieces still loading after the stock's read (Dress.RETRIES at most).
+    local soon,later,heads_wait,late_rounds=false,false,false,0
     local preload_said=false -- The restore's first preload said (a failed try asks the look again).
     local bare,left_out=false,{} -- Restore wears without head pieces (after RETRIES head refusals); the ones said.
     local mode='auto' -- Dress.plan's body rule for this Lua load (body_mode).
@@ -1086,19 +1089,21 @@ function Dress.new(o)
         return key and 'closet: not while '..tostring(why or key) or nil
     end
     -- Ruling 22 (library guard): a choice worn as parts or as the picked base body whose sidecar names an Expect is
-    -- checked once a Lua load against its loaded mesh's material slot names (USkeletalMesh.Materials'
+    -- checked once per fit made against its loaded mesh's material slot names (USkeletalMesh.Materials'
     -- MaterialSlotName, as closet/head/parts.lua reads them; the section count does not reach Lua and is not
     -- checked). Another mesh (the author updated the pack) drops the sidecar (Fits.drop) with one line: the choice is
     -- worn whole. A mesh not in memory yet is checked at a later wear.
-    local guarded={}
+    -- Review of PR 65: keyed on the fit table, not its id. Fits.use (a rescan, the boot read's merge) and Fits.choose
+    -- make the fit again from its item, which loses a skin split made in place: the new table is checked again.
+    local guarded=setmetatable({},{__mode='k'})
     local function guard(choices)
         local out
         for i,c in ipairs(choices) do
             local f=c.slots and not Fits.DROPPED[c.fit] and Fits.pinned(c.fit,fits.get)
-            if f and f.Expect and f.Expect.Materials and not guarded[c.fit] then
+            if f and f.Expect and f.Expect.Materials and not guarded[f] then
                 local mesh=f.Mesh and usable(f.Mesh)
                 if mesh then
-                    guarded[c.fit]=true
+                    guarded[f]=true
                     local names={}
                     pcall(each,mesh.Materials,function(_,m) names[#names+1]=text(U.value_of(m).MaterialSlotName) or '' end)
                     local why=Fits.mismatch(f.Expect,names)
@@ -1114,6 +1119,7 @@ function Dress.new(o)
                                 t.Skin,t.Hide=split,hide
                             end
                         end
+                        Fits.REV=Fits.REV+1 -- Changed in place: a cache of the fits is made again.
                         log(('closet: %s: its skin is split per region (%d slots after the sidecar\'s %d)'):format(c.fit,
                             #names-#f.Expect.Materials,#f.Expect.Materials))
                     elseif why then
@@ -1314,7 +1320,7 @@ function Dress.new(o)
     end
     local function done(clear,line)
         restored,pending=true,{}
-        later=soon and not clear and {at=clock()+1,heads=heads_wait}
+        later=soon and not clear and {at=clock()+1,heads=heads_wait,stock=early}
         if clear then clear_file(); pcall(crash_guard.clear) else guard_until=clock()+Dress.GUARD end
         log('restore from sbo-closet.txt: '..line)
     end
@@ -1411,7 +1417,6 @@ function Dress.new(o)
                 return done(true,'not worn: its last restore ('..left..') never held (the game closed or crashed'
                     .." while it went on); SB's own look kept")
             end
-            pcall(crash_guard.save,f[5] or '')
         end
         -- The pack catalogue read first: a pack suit on her body is a closet mesh, the kept words may name one.
         -- Measured in game (a first world: EVE at 46.4 s, the look worn at 62.0 s, 12 s of it the stock's read): a kept
@@ -1522,13 +1527,17 @@ function Dress.new(o)
                 -- Game check of 8 Dec 2026 (98f9dc3c2: the kept stock read, so no longer early at a first world): a
                 -- hair not in after its async wait (Dress.LATE) was left out as not installed. One in Dress.LATE is
                 -- still loading at any time.
-                local loading=not gone and head and not bare and not installed
+                local still=not gone and head and not bare and not installed
                     and (early or fit.Mesh~=nil and late[fit.Mesh]==true)
+                -- Review of PR 65: a path that never leaves Dress.LATE (its pak gone, a wrong mesh path) restarted
+                -- the restore for good. After the stock's read it is waited for Dress.RETRIES restarts, then left out.
+                local loading=still and (early or late_rounds<Dress.RETRIES)
                 soon,heads_wait=soon or waits or loading,heads_wait or loading
                 missing=missing or gone and not waits
                 if gone or head and (bare or not installed) then
                     local why=waits and ' waits for the stock read, kept in the file'
                         or loading and ' is not in yet, kept in the file'
+                        or still and ' is still not in after '..late_rounds..' restarts, left out'
                         or gone and unread and ' is in no pack read, kept in the file'
                         or gone and ' is in no installed pack, left out'
                         or bare and ' left out' or ' is not installed, left out'
@@ -1554,6 +1563,10 @@ function Dress.new(o)
             plan,why=Dress.plan(choices,fits,mode,toggles(),character)
         end
         if not plan then return done(true,'could not wear '..kept..' again: '..tostring(why)) end
+        -- Review of PR 65: the guard written at the first try covered the waits for the packs, the stock and the
+        -- preload too (12-16 s at a first world). A quit in them dropped the look at the next launch. It is written
+        -- once the look is planned, before its first piece goes on.
+        if not guard_saved then guard_saved=true; pcall(crash_guard.save,kept) end
         -- Measured in game ('restore 17.0' in a 20 ms pass, 'head: wear took 10.0 ms: capture 1.0, plan
         -- 7.0', the plan's first read of the hair's parts in it): what the head part reads before a wear (head.prepare:
         -- the hair's parts) goes a frame before the head pieces.
@@ -1647,8 +1660,10 @@ function Dress.new(o)
         -- The stock's read in after a restore that left its stock pieces out: the kept look (the file's line, read
         -- again) worn whole over the one on her, no leftovers taken off first.
         if later and restored and state then
-            local stock=not o.packs or o.packs(true)~=false
+            -- Only a try that went in before the stock waits for its read: after it, o.packs(true) is true at once.
+            local stock=later.stock and (not o.packs or o.packs(true)~=false)
             if stock or later.heads and clock()>=later.at then
+                if not later.stock then late_rounds=late_rounds+1 end
                 restored,pending,later,soon,heads_wait,early=false,nil,false,false,false,false
                 undone,head_on,head_read,pre,stage_at,body_due=true,false,false,nil,nil,nil
                 tries,retry_at,bare=0,0,false
@@ -1828,9 +1843,11 @@ function Dress.new(o)
     -- materials after it; the closet's next pass came 490 ms later, the look 615 ms after the set. closet/wiring.lua's
     -- post-hook on SetSkeletalMesh calls wanted(path) for EVE's body, then outside() through ExecuteInGameThread (after
     -- the outside's own calls, before the frame is drawn). wanted: a look with a body, mixing, another mesh than its own.
+    -- Review of PR 65: the hook gives the engine's spelling, the plan the catalogue's (canonical: 20 packs differ by
+    -- letter case). Compared raw, the closet's own set read as one from outside.
     function self.wanted(path)
         return state~=nil and state.plan~=nil and state.plan.body~=nil and not state.stopped and not state.paused
-            and path~=state.plan.body.mesh and not Dress.GAME_LOOKS[path] and (not o.world or o.world())
+            and canonical(path)~=state.plan.body.mesh and not Dress.GAME_LOOKS[path] and (not o.world or o.world())
     end
     -- Her body set from outside: the look again now when its meshes are in memory (no load on the game thread),
     -- else the watchdog as each frame.

@@ -16,7 +16,7 @@ function Aside.encode(choices)
     for _,c in ipairs(choices) do
         local word=enc(c.fit)
         if c.slots then
-            for _,s in ipairs(c.slots) do if not tostring(s):match('^[%w%.]+$') then return nil end end
+            for _,s in ipairs(c.slots) do if not tostring(s):match('^[%w%._%-]+$') then return nil end end
             word=word..':'..table.concat(c.slots,',')
         end
         out[#out+1]=word
@@ -27,7 +27,7 @@ end
 function Aside.decode(line)
     local choices={}
     for word in tostring(line):gmatch('%S+') do
-        local fit,slots=word:match('^([%w_%.%-%%]+):([%w,%.]+)$')
+        local fit,slots=word:match('^([%w_%.%-%%]+):([%w,%._%-]+)$')
         if fit then
             local list={}
             for s in slots:gmatch('[^,]+') do list[#list+1]=s end

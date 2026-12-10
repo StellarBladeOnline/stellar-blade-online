@@ -34,6 +34,9 @@ local function rig(opts)
         clock = function() return r.now end,
         log = function(m) r.log[#r.log + 1] = m end,
         where = opts.where,
+        -- A freed component: freed set; another object in its place: another full name.
+        valid = function(x) return x and not x.freed and x or nil end,
+        full = function(x) return x.full end,
     })
     return r
 end
@@ -133,6 +136,35 @@ run('turntable', {
         r.now = 3
         r.t.tick(true)
         eq(lines(), 2, 'again for another weapon')
+    end,
+    -- Review of PR 65 (F5): the menu closed on the Weapons page, then a map change freed the studio. The next tick
+    -- off the page (or a new studio's sword on it) calls nothing on the old studio's sword or on ours.
+    a_freed_studio_is_never_called = function()
+        local r = rig()
+        r.c.full, r.o.full = 'SB sword', 'ours'
+        r.t.tick(true)
+        r.c.freed, r.o.freed = true, true
+        r.t.tick(false)
+        same(r.c.calls, {'hide'}, "no call on SB's freed sword") eq(r.dropped, 0, 'no drop of a freed copy')
+        eq(r.t.turning(), false, 'kept dropped')
+        -- Another object in the old sword's place: another full name, no call either.
+        local r2 = rig()
+        r2.c.full, r2.o.full = 'SB sword', 'ours'
+        r2.t.tick(true)
+        r2.c.full, r2.o.full = 'something else', 'something else'
+        r2.t.tick(false)
+        same(r2.c.calls, {'hide'}) eq(r2.dropped, 0)
+        -- A new studio's sword while the old one is freed: ours made again on it, the old one left alone.
+        local r3 = rig()
+        r3.t.tick(true)
+        local old = r3.c
+        old.freed, r3.o.freed = true, true
+        r3.c = {SkeletalMesh = r3.mesh, calls = {}}
+        function r3.c:SetHiddenInGame(h) self.calls[#self.calls + 1] = h and 'hide' or 'show' end
+        r3.o = {K2_SetWorldLocationAndRotation = r3.o.K2_SetWorldLocationAndRotation, SetWorldScale3D = r3.o.SetWorldScale3D}
+        r3.t.tick(true)
+        same(old.calls, {'hide'}, 'the old sword not called') eq(r3.dropped, 0) eq(r3.made, 2)
+        same(r3.c.calls, {'hide'}, 'the new sword hidden')
     end,
     no_sword_or_camera_does_nothing = function()
         local r = rig()

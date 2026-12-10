@@ -80,8 +80,8 @@ public:
     kWheel,    // D-pad Left held kPadWheelHoldMs: the emote wheel.
     kCloset,   // D-pad Left tapped (let go before kPadWheelHoldMs), only with Lua's closet on (14).
     kChat,     // D-pad Left pressed while LB was already held at the last step: the chat box (15).
-    kSubLeft,  // LT pulled past kPadTriggerPress (16): Mix and Match's previous subcategory.
-    kSubRight  // RT pulled past kPadTriggerPress (17): its next subcategory.
+    kSubLeft,  // LT pulled past kPadTriggerPress (16): Mix and Match's previous region.
+    kSubRight  // RT pulled past kPadTriggerPress (17): its next region.
   };
 
   // Each poll. Directions (the D-pad or the left stick) on their press; up and down again after kPadRepeatDelayMs

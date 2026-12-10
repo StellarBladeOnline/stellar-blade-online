@@ -1140,6 +1140,40 @@ local tests = {
         Fits.use(nil) Fits.DROPPED = {}
         ok(good, why)
     end,
+    -- Review of PR 65: Fits.use (sbo closet rescan, the boot read's merge) makes the fit again from its item. The split
+    -- was made in place once per fit id, so the next wear showed skin slot 0 alone.
+    a_skin_split_outlives_a_rescan = function()
+        local Fits = require('closet.fits')
+        local w = world()
+        local named = mesh(PF .. 'sb', 4)
+        for i, n in ipairs({'Skin', 'Heels', 'Skin_9007', 'Skin_9008'}) do named.Materials[i].MaterialSlotName = n end
+        w.assets[PF .. 'sb'] = named
+        local function catalogue()
+            return {sb = sidecar_item('sb', {Body = 'eve', Role = 'body', Base = true,
+                Skin = {[0] = {'TorsoUpper', 'Thigh', 'Calf'}}, Hide = {0},
+                Expect = {Sections = 2, Materials = {'Skin', 'Heels'}},
+                Pieces = {{Slot = 'Shoes', Name = 'Heels', Materials = {1}}}})}
+        end
+        Fits.use(catalogue())
+        local good, why = pcall(function()
+            local rev = Fits.REV
+            ok(w.d.wear({{fit = 'sb', slots = {'BaseBody'}}}))
+            ok(Fits.REV > rev, 'the split bumps Fits.REV')
+            local function shown()
+                local t = {}
+                for k in pairs(w.d.plan().body.show or {}) do t[#t + 1] = k end
+                table.sort(t)
+                return table.concat(t, ',')
+            end
+            local before = shown()
+            Fits.use(catalogue()) -- sbo closet rescan
+            ok(w.d.wear({{fit = 'sb', slots = {'BaseBody'}}}))
+            same(Fits.pinned('sb').Skin, {[0] = {'TorsoUpper'}, [2] = {'Thigh'}, [3] = {'Calf'}}, 'split again')
+            eq(shown(), before, 'the same sections shown after the rescan')
+        end)
+        Fits.use(nil) Fits.DROPPED = {}
+        ok(good, why)
+    end,
     a_base_body_wears_parts_of_its_family = function()
         with_peakform(function()
             local Dress = require('closet.dress')
@@ -1328,6 +1362,32 @@ local tests = {
         -- A sidecar piece with a Key is the word Slot.Key (closet/fits.lua's Fits.word_of).
         same(Dress.parse({'pf:BaseBody,NippleL.hoops', 'bq:Cape.static'}),
             {{fit = 'pf', slots = {'BaseBody', 'NippleL.hoops'}}, {fit = 'bq', slots = {'Cape.static'}}})
+    end,
+    -- Review of PR 65: closet/cns_import.lua lets a sidecar Key hold '_' and '-'. Its word was worn in the session,
+    -- then refused by parse at the next load, which dropped the whole kept look.
+    a_key_with_underscore_or_dash_survives_a_restore = function()
+        local Fits = require('closet.fits')
+        local Dress = require('closet.dress')
+        same(Dress.parse({'P:NippleL.left_ring,Cape.long-cape'}),
+            {{fit = 'P', slots = {'NippleL.left_ring', 'Cape.long-cape'}}})
+        local w = world()
+        w.assets[PF .. 'kp'] = mesh(PF .. 'kp', 4)
+        Fits.use({kp = sidecar_item('kp', {Body = 'eve', Role = 'parts', Pieces = {
+            {Slot = 'Cape', Key = 'long_cape', Name = 'Long cape', Materials = {1}},
+            {Slot = 'Cape', Key = 'short-cape', Name = 'Short cape', Materials = {2}}}})})
+        local good, why = pcall(function()
+            assert(w.d.wear({{fit = 'kp', slots = {'Cape.long_cape'}}}))
+            local line = w.file
+            eq(fields(line)[5], 'kp:Cape.long_cape')
+            local w2 = world()
+            w2.assets[PF .. 'kp'] = mesh(PF .. 'kp', 4)
+            w2.file = line
+            w2.d.tick()
+            ok(logged(w2, 'restore from sbo-closet.txt: worn again'), table.concat(w2.log, '\n'))
+            eq(w2.file, line, 'the kept look stays')
+        end)
+        Fits.use(nil)
+        ok(good, why)
     end,
     words_are_the_inverse_of_parse = function()
         local Dress = require('closet.dress')
@@ -1566,6 +1626,8 @@ local tests = {
         frame = frame + 5
         w.now = w.now + 0.01
         ok(not w.d.wanted(KS), 'its own mesh is not wanted')
+        -- Review of PR 65: the hook gives the engine's spelling, which differs by letter case for 20 packs.
+        ok(not w.d.wanted((KS:gsub('NRS$', 'nrs'))), 'its own mesh in the engine\'s spelling is not wanted')
         ok(w.d.wanted(OWN), 'another mesh is')
         w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
         w.d.outside()
@@ -2083,6 +2145,22 @@ local tests = {
         w3.d.tick()
         eq(w3.eve.Mesh.SkeletalMesh.path, OWN, "SB's own look kept")
         eq(w3.file, nil) eq(w3.guarded, nil) ok(logged(w3, 'never held'))
+    end,
+    -- Review of PR 65: a game closed while the restore waits for the packs (or the stock, or its preload) never put a
+    -- piece on: no guard, so the next launch wears the look.
+    a_restore_still_waiting_writes_no_guard = function()
+        local w = world()
+        assert(w.d.wear({{fit = 'AiK_CH46_xSH_14462'}}))
+        local w2 = world()
+        w2.file = w.file
+        w2.packs = function() return false end -- The pack catalogue still read in steps.
+        for _ = 1, 3 do w2.now = w2.now + 1 w2.d.tick() end
+        eq(w2.eve.Mesh.SkeletalMesh.path, OWN, 'nothing worn yet')
+        eq(w2.guarded, nil, 'no guard while it waits')
+        local w3 = world() -- The next launch.
+        w3.file, w3.guarded = w2.file, w2.guarded
+        w3.d.tick()
+        eq(w3.eve.Mesh.SkeletalMesh.path, KS, 'worn again') ok(not logged(w3, 'never held'))
     end,
     a_restored_look_that_holds_drops_its_guard = function()
         local w = world()
@@ -2795,6 +2873,37 @@ local tests = {
             for _ = 1, 6 do w.now = w.now + 1 d2.tick() end
             same(h2.worn[#h2.worn], {{fit = 'h.hair', slot = 'Hair'}}, 'the hair worn')
             w.Dress.RETRY = retry
+        end)
+    end,
+    -- Review of PR 65: a hair whose pak is gone (its .dekcns.json still listed) stays in Dress.LATE for good. The
+    -- restore restarted every 1.5 s and its crash guard never went. It is waited for Dress.RETRIES restarts, then left
+    -- out: the rest stays worn, the guard goes.
+    a_head_piece_that_never_loads_is_left_out_after_its_restarts = function()
+        with_head(function(w, h, d)
+            assert(d.wear({{fit = 'p.suit'}, {fit = 'h.hair'}}))
+            w.assets[HAIR] = nil
+            w.Dress.late(HAIR, 1)
+            local retry = w.Dress.RETRY
+            w.Dress.RETRY = 0
+            local h2 = fake_head()
+            local d2 = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store, guard = w.guard,
+                clock = function() return w.now end, head = h2,
+                packs = function() return true end})
+            w.eve.Mesh:SetSkeletalMesh(w.assets[OWN_MESH] or w.eve.Mesh.SkeletalMesh)
+            d2.tick()
+            local applied = d2.applied()
+            for _ = 1, 120 do w.now = w.now + 0.5 d2.tick() end
+            local restarts = 0
+            for _, l in ipairs(w.log) do
+                if l:find('the kept look worn', 1, true) then restarts = restarts + 1 end
+            end
+            w.Dress.RETRY = retry
+            eq(restarts, w.Dress.RETRIES, 'restarted Dress.RETRIES times, not for good')
+            ok(d2.applied() - applied <= w.Dress.RETRIES, 'worn again at most once a restart')
+            ok(logged(w, 'restore: h.hair is still not in after ' .. w.Dress.RETRIES .. ' restarts, left out'))
+            eq(w.eve.Mesh.SkeletalMesh.path, PV1, 'the suit stays worn')
+            eq(fields(w.file)[5], 'p.suit', 'the file keeps the suit alone')
+            eq(w.guarded, nil, 'the crash guard went once the look held')
         end)
     end,
     -- Review: a look whose every piece still loads (or waits for the stock) is tried again each second before the

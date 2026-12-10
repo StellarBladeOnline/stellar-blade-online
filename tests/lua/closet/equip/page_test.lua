@@ -2172,7 +2172,7 @@ return run('page', {
             drop = function() dropped = dropped + 1 end, key = function(c) return c.SkeletalMesh.path end,
             shot = function() return {at = {X = 0, Y = 0, Z = 0}} end, body = function() return {X = 1, Y = 0, Z = 0} end,
             bounds = function() return {Origin = {X = 0, Y = 0, Z = 0}, BoxExtent = {X = 1, Y = 1, Z = 50}} end,
-            log = function() end})
+            valid = function(x) return x end, full = tostring, log = function() end})
         local p = on_button({}, 'weapons', {weapon = weapons({SPEAR}), studio_weapon = SW, turntable = TT})
         p.pad('select')
         p.tick(); p.tick(); p.tick()
@@ -2182,6 +2182,75 @@ return run('page', {
         p.tick()
         eq(dropped, 1, 'ours gone off the page')
         eq(sword:IsVisible(), false, "SB's menu sword hidden off the page")
+    end,
+    -- Review of PR 65 (F8): off the Weapons page the studio weapon and the turntable tick once after it, not each frame
+    -- of every Equipment screen (a mesh path read and a new table a frame).
+    the_studio_weapon_ticks_only_on_the_weapons_page = function()
+        local BLOOD = require('closet.weapon').BLOOD_EDGE
+        local sword = {vis = false, SkeletalMesh = {path = BLOOD}}
+        function sword:SetSkeletalMesh(m) self.SkeletalMesh = m end
+        function sword:IsVisible() return self.vis end
+        function sword:SetVisibility(v) self.vis = v end
+        function sword:SetHiddenInGame() end
+        local actor = {Mesh_Weapon = sword}
+        local reads = 0
+        local SW = require('closet.weapon').new({any = true, items = function() return {} end,
+            usable = function(path) return {path = path, Skeleton = {}} end,
+            pawn = function() return actor end, components = function(a) return {a.Mesh_Weapon} end,
+            mesh_path = function(c) reads = reads + 1; return c.SkeletalMesh and c.SkeletalMesh.path end,
+            valid = function(x) return x ~= nil end, store = function() return nil end,
+            save = function() end, log = function() end, words = function() return T.en end})
+        local turns = {}
+        local TT = {tick = function(on) turns[#turns + 1] = on end, turning = function() return false end,
+            stop = function() end}
+        local p = on_button({}, 'weapons', {weapon = weapons({SPEAR}), studio_weapon = SW, turntable = TT})
+        reads, turns = 0, {}
+        for _ = 1, 100 do p.tick() end
+        eq(reads, 0, 'no mesh path read off the page') eq(#turns, 0, 'no turntable tick off the page')
+        p.pad('select')
+        p.tick()
+        ok(reads > 0, 'read on the page') eq(turns[#turns], true)
+        p.pad('back')
+        p.tick()
+        eq(turns[#turns], false, 'once on leaving it')
+        reads, turns = 0, {}
+        for _ = 1, 100 do p.tick() end
+        eq(reads, 0, 'none after') eq(#turns, 0)
+    end,
+    -- Review of PR 65 (F4): the pause menu closed (or another tab) or sbo off while the Weapons page showed left our
+    -- copy on SB's studio and SB's sword hidden in game. forget and stop take ours off and show SB's again.
+    forget_and_stop_take_the_turning_copy_off = function()
+        for _, how in ipairs({'stop', 'forget'}) do
+            local sword = {vis = true, hidden = false, SkeletalMesh = {path = 'x'}}
+            function sword:SetSkeletalMesh(m) self.SkeletalMesh = m end
+            function sword:IsVisible() return self.vis and not self.hidden end
+            function sword:SetVisibility(v) self.vis = v end
+            function sword:SetHiddenInGame(h) self.hidden = h end
+            local actor = {Mesh_Weapon = sword}
+            local SW = require('closet.weapon').new({any = true, items = function() return {} end,
+                usable = function(path) return {path = path, Skeleton = {}} end,
+                pawn = function() return actor end, components = function(a) return {a.Mesh_Weapon} end,
+                mesh_path = function(c) return c.SkeletalMesh and c.SkeletalMesh.path end,
+                valid = function(x) return x ~= nil end, store = function() return nil end,
+                save = function() end, log = function() end, words = function() return T.en end})
+            local made, dropped = 0, 0
+            local ours = {}
+            function ours:K2_SetWorldLocationAndRotation() end
+            function ours:SetWorldScale3D() end
+            local TT = require('closet.equip.turntable').new({sword = SW.sword,
+                stand = function() made = made + 1; return ours end, dress = function() end,
+                drop = function() dropped = dropped + 1 end, key = function(c) return c.SkeletalMesh.path end,
+                shot = function() return {at = {X = 0, Y = 0, Z = 0}} end, body = function() return {X = 1, Y = 0, Z = 0} end,
+                bounds = function() return {Origin = {X = 0, Y = 0, Z = 0}, BoxExtent = {X = 1, Y = 1, Z = 50}} end,
+                valid = function(x) return x end, full = tostring, log = function() end})
+            local p = on_button({}, 'weapons', {weapon = weapons({SPEAR}), studio_weapon = SW, turntable = TT})
+            p.pad('select')
+            p.tick(); p.tick()
+            eq(made, 1, how .. ': ours turns') eq(sword.hidden, true, "SB's hidden in game")
+            p[how]()
+            eq(dropped, 1, how .. ': ours gone') eq(TT.turning(), false)
+            eq(sword.hidden, false, how .. ": SB's sword no longer hidden in game")
+        end
     end,
     -- Review of 215d2d418: with the turntable unable to stand ours, SB's sword shows on the page as before it.
     sbs_sword_shows_when_the_turntable_cannot_stand_ours = function()
@@ -2202,7 +2271,7 @@ return run('page', {
             key = function(c) return c.SkeletalMesh.path end,
             shot = function() return {at = {X = 0, Y = 0, Z = 0}} end, body = function() return {X = 1, Y = 0, Z = 0} end,
             bounds = function() return {Origin = {X = 0, Y = 0, Z = 0}, BoxExtent = {X = 1, Y = 1, Z = 50}} end,
-            log = function() end})
+            valid = function(x) return x end, full = tostring, log = function() end})
         local p = on_button({}, 'weapons', {weapon = weapons({SPEAR}), studio_weapon = SW, turntable = TT})
         p.pad('select')
         p.tick(); p.tick()
@@ -3483,6 +3552,34 @@ return run('page', {
         eq(p.key('enter'), true)
         s.top_n = 1; s.now = s.now + EquipPage.TOP_SETTLE + 0.01; p.tick()
         eq(p.sort(), 'stock') p.tick() eq(S.query, '', 'leaving Custom drops the filter')
+    end,
+    -- Review of PR 65 (F2): the Colour & options page over a filtered Custom list cleared the box. Back reopened the
+    -- filtered rows with no filter shown. Every row comes back, as the empty box says.
+    a_page_over_the_filtered_custom_list_drops_its_filter = function()
+        local S = {text = '', typing = false, query = '', opens = 0}
+        S.open = function() S.opens = S.opens + 1; S.typing = true; return true end
+        S.tick = function() if S.text ~= S.query then S.query = S.text; return S.query end end
+        S.commit = function() S.typing = false; return S.query end
+        S.clear = function() S.typing, S.query, S.text = false, '', '' end
+        S.focus = function() end
+        S.forget, S.stop = function() end, function() end
+        local search = {open = function(m) return S.open(m) end, tick = function(n) return S.tick(n) end,
+            typing = function() return S.typing end, query = function() return S.query end,
+            commit = function() return S.commit() end, clear = function() return S.clear() end,
+            focus = function() return S.focus() end, forget = S.forget, stop = S.stop}
+        local p, s, L = make({}, nil, {search = search})
+        L.sort = 0; L.sb(); p.tick()
+        p.key('search') p.tick()
+        S.text = 'Y'; p.tick()
+        p.key('enter')
+        same(ids_of(s.R.rows), {'custom:y'}, 'filtered')
+        s.R.sel = {id = 'custom:y', fit = 'y', slot = 'FullOutfit'}; p.tick()
+        p.key('right') p.tick()
+        eq(S.query, '', 'the Colour page cleared the box')
+        p.key('back')
+        for _ = 1, 3 do s.now = s.now + 0.1; p.tick() end
+        eq(p.sort(), 'custom', 'back on the Custom list')
+        same(ids_of(s.R.rows), {'custom:x', 'custom:y'}, 'every row again: no hidden filter')
     end,
     -- Lily's Clothes takes the same closet cycle as the Nano Suit list (Stock and Custom after SB's own modes).
     lily_sorts_follow_sbs_own_cycle = function()
