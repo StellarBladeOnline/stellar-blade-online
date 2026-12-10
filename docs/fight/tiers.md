@@ -193,6 +193,12 @@ asks for them at the title on the coop save files and reads them back. It then f
 of kind 2, the only zone event it may fire. Without the rows the stomp and the quake log `not fired`. SP's warning
 effect, dust, camera shake and sound are not ported.
 
+The stomp's and the quake's distances are measured across. Both need the enemy in battle (SB's `IsBattle`, its battle
+mode) and EVE's feet within 2 m of the enemy's feet, up or down. The feet are the bottoms of their capsules, so a big
+enemy that stands higher on her floor still reaches her. An enemy that has not noticed her, or one on a floor or
+walkway below or above her, does nothing. As in SP, an enemy that stayed within 1.5 m of one place for 10 s at its
+looks is stuck and does nothing either. A quake checks EVE's feet again when it lands.
+
 The split spawns SB's own `DED_M_ClriketA_01` (CharacterTable ID 15003001), SP's split character, through
 `fight/tiers/split.lua`: one create request per body with cheat on and key 0, as `core/enemy.lua` does. The key
 becomes the body's EventSpawnId. An enemy with EventSpawnId 0 has no spawn row and never rolls, as SB's own summons.

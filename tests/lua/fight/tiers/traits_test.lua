@@ -3,19 +3,23 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/tiers/traits.lua: each trait behind its own switch (set, state), the ones that move an enemy off in a Coop
 -- session; frenzy: a tier 1 enemy that leaves the list (it fell) speeds up the other tier 1 enemies within 20 m for
--- 6 s, at most once a second, then gives them their tier's speed back; stop() ends every frenzy; split bursts only on a
--- death the native part reports. Fakes with neutral names.
+-- 6 s, at most once a second, then gives them their tier's speed back; stop() ends every frenzy; stomp and quake only
+-- from an enemy in battle, not stuck, with EVE's feet near its feet; split bursts only on a death the native part
+-- reports. Fakes with neutral names.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Traits=require('fight.tiers.traits')
 
 local speeds -- by address: the last speed asked (false: the tier's)
 local body={speed=function(a,mul) speeds[a.address]=mul or false return true end}
+-- half: its capsule's half height (cm), 90 by default; at.Z is its capsule's centre, so its feet are at.Z - half.
 local function actor(address,x)
-    return {address=address,at={X=x,Y=0,Z=0},K2_GetActorLocation=function(self) return self.at end,
+    local a={address=address,at={X=x,Y=0,Z=0},half=90,K2_GetActorLocation=function(self) return self.at end,
         IsRunningSkill=function(self) return self.skill==true end,IsBattle=function(self) return self.battle==true end,
         GetActorForwardVector=function() return {X=1,Y=0,Z=0} end,
         GetClass=function(self) return {GetFName=function() return {ToString=function() return self.class or 'X_C' end} end} end,
         K2_TeleportTo=function(self,to,rot) self.at,self.yaw=to,rot.Yaw self.moves=(self.moves or 0)+1 return true end}
+    a.CapsuleComponent={GetScaledCapsuleHalfHeight=function() return a.half end}
+    return a
 end
 local U={valid=function(o) return o~=nil and o.gone~=true and o or nil end,address=function(o) return o.address end}
 local t,coop,logs,eve,fired,rnd,bursts
@@ -164,11 +168,13 @@ for _,case in ipairs({'tentacle','off','coop','noeve'}) do
     for _=1,4 do tr.tick({rec(w,6,true)}) t=t+5 end
     assert(w.moves==nil,case)
 end
--- stomp: a tier 3 enemy; its first look 1.5-4 s later (2.75 s); EVE 3 m away: stomped, she is hurt (the stomp row)
+-- stomp: a tier 3 enemy in battle; its first look 1.5-4 s later (2.75 s); EVE 3 m away: stomped, she is hurt (the
+-- stomp row)
 tr=new()
 tr.set('stomp',true)
 eve=actor(99,0)
 local br=actor(30,300)
+br.battle=true
 tr.tick({rec(br,3,true)})
 t=t+2.8 tr.tick({rec(br,3,true)})
 assert(fired[1]=='stomp' and #fired==1)
@@ -188,11 +194,12 @@ assert(#fired==2)
 hurt.refuse='the tier traits rows are not in'
 t=t+8 tr.tick({rec(br,3,true)})
 assert(logs[#logs]:find('(not fired: the tier traits rows are not in)',1,true),logs[#logs])
--- quake: a tier 5 enemy 4 m from EVE starts a quake; it lands 1.2 s later and hurts her (the quake row)
+-- quake: a tier 5 enemy in battle 4 m from EVE starts a quake; it lands 1.2 s later and hurts her (the quake row)
 tr=new()
 tr.set('quake',true)
 eve=actor(99,0)
 local jg=actor(31,400)
+jg.battle=true
 tr.tick({rec(jg,5,true)})
 t=t+2.8 tr.tick({rec(jg,5,true)})
 assert(#fired==0)
@@ -200,14 +207,15 @@ t=t+1.0 tr.tick({rec(jg,5,true)})
 assert(#fired==0)
 t=t+0.3 tr.tick({rec(jg,5,true)})
 assert(fired[1]=='quake' and logs[#logs]=='world tiers: quake: a tier 5 enemy quaked 4.0 m from EVE',logs[#logs])
--- the next 9-12 s later (10.5 s); EVE walks out to 6 m before it lands: no hurt
+-- the next 9-12 s later (10.5 s), the enemy 2 m aside (4.5 m out); EVE walks out to 6.3 m before it lands: no hurt
+jg.at.Y=200
 t=t+10.4 tr.tick({rec(jg,5,true)})
 t=t+0.2 tr.tick({rec(jg,5,true)})
 jg.at.X=600
 t=t+1.3 tr.tick({rec(jg,5,true)})
 assert(#fired==1)
 -- a quake whose enemy fell before it lands does nothing
-jg.at.X=400
+jg.at.X,jg.at.Y=400,-200
 t=t+11 tr.tick({rec(jg,5,true)})
 t=t+1.3 tr.tick({rec(jg,5,false)})
 assert(#fired==1)
@@ -219,10 +227,46 @@ for _,case in ipairs({'off','coop','nohurt','boss'}) do
     coop=case=='coop'
     eve=actor(99,0)
     local a3,a5=rec(actor(40,200),3,true),rec(actor(41,200),5,true)
+    a3.actor.battle,a5.actor.battle=true,true
     a3.boss,a5.boss=case=='boss',case=='boss'
     for _=1,6 do tr.tick({a3,a5}) t=t+1 end
     assert(#fired==0,case)
 end
+-- EVE on another floor: a walkway 8 m above, 2-3 m across. The heights are the feet: a tier 3 enemy with a 2 m half
+-- height stands 1.1 m higher than EVE on her floor and still hurts her.
+for _,case in ipairs({'above','below','same floor, bigger body'}) do
+    tr=new()
+    tr.set('stomp',true) tr.set('quake',true)
+    eve=actor(99,0)
+    eve.at.Z=case=='above' and 800 or case=='below' and -800 or 0
+    local b3,b5=actor(42,300),actor(43,200)
+    b3.battle,b5.battle=true,true
+    if case=='same floor, bigger body' then b3.half,b3.at.Z=200,110 end
+    for _=1,6 do tr.tick({rec(b3,3,true),rec(b5,5,true)}) t=t+1 end
+    assert(#fired==(case=='same floor, bigger body' and 2 or 0),case..' '..#fired)
+end
+-- an enemy not in battle (it has not noticed EVE) neither stomps nor quakes
+tr=new()
+tr.set('stomp',true) tr.set('quake',true)
+eve=actor(99,0)
+for _=1,6 do tr.tick({rec(actor(44,300),3,true),rec(actor(45,200),5,true)}) t=t+1 end
+assert(#fired==0)
+-- stuck (SP's rule): an enemy that stayed within 1.5 m of one place for 10 s at its looks neither stomps nor quakes.
+-- Once it moves it does again.
+tr=new()
+tr.set('stomp',true)
+eve=actor(99,0)
+local st=actor(46,300)
+st.battle=true
+tr.tick({rec(st,3,true)})
+t=t+2.8 tr.tick({rec(st,3,true)})
+t=t+7.6 tr.tick({rec(st,3,true)})
+assert(#fired==2)
+t=t+7.6 tr.tick({rec(st,3,true)})
+assert(#fired==2,'stuck')
+st.at.X,st.at.Y=150,-150
+t=t+1 tr.tick({rec(st,3,true)})
+assert(#fired==3)
 -- split: a tier 4 enemy that dies (it leaves the list as the native part's td= gives its address a new death number,
 -- its actor still there) bursts one time in five, facing EVE
 tr=new()
