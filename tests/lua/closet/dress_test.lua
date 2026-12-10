@@ -2110,6 +2110,22 @@ local tests = {
         eq(w3.eve.Mesh.SkeletalMesh.path, OWN, "SB's own look kept")
         eq(w3.file, nil) eq(w3.guarded, nil) ok(logged(w3, 'never held'))
     end,
+    -- Review of PR 65: a game closed while the restore waits for the packs (or the stock, or its preload) never put a
+    -- piece on: no guard, so the next launch wears the look.
+    a_restore_still_waiting_writes_no_guard = function()
+        local w = world()
+        assert(w.d.wear({{fit = 'AiK_CH46_xSH_14462'}}))
+        local w2 = world()
+        w2.file = w.file
+        w2.packs = function() return false end -- The pack catalogue still read in steps.
+        for _ = 1, 3 do w2.now = w2.now + 1 w2.d.tick() end
+        eq(w2.eve.Mesh.SkeletalMesh.path, OWN, 'nothing worn yet')
+        eq(w2.guarded, nil, 'no guard while it waits')
+        local w3 = world() -- The next launch.
+        w3.file, w3.guarded = w2.file, w2.guarded
+        w3.d.tick()
+        eq(w3.eve.Mesh.SkeletalMesh.path, KS, 'worn again') ok(not logged(w3, 'never held'))
+    end,
     a_restored_look_that_holds_drops_its_guard = function()
         local w = world()
         assert(w.d.wear({{fit = 'AiK_CH46_xSH_14462'}}))
