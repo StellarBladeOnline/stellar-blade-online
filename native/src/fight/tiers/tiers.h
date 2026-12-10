@@ -427,10 +427,14 @@ public:
         boss_zones.push_back(a.row.zone);
     for (const Actor &a : actors) {
       auto s = seen_.find(a.guid);
-      if (s != seen_.end() && s->second.fsb != a.fsb) { // Another FSBActor under a GUID seen before: a new actor.
-        seen_.erase(s), s = seen_.end();                // The old one left the map: its kept entry ends with no pay.
-        kept_.erase(std::remove_if(kept_.begin(), kept_.end(), [&](const Kept &k) { return k.guid == a.guid; }),
-                    kept_.end());
+      auto k = std::find_if(kept_.begin(), kept_.end(), [&](const Kept &x) { return x.guid == a.guid; });
+      // Another FSBActor under a GUID seen or kept before (run() forgets the seen ones): a new actor. The old one left
+      // the map: its kept entry ends with no pay, so no retier() moves the new actor's rates by the old raise.
+      if ((s != seen_.end() && s->second.fsb != a.fsb) || (k != kept_.end() && k->fsb != a.fsb)) {
+        if (s != seen_.end())
+          seen_.erase(s), s = seen_.end();
+        if (k != kept_.end())
+          kept_.erase(k), k = kept_.end();
       }
       if (s != seen_.end() && !(s->second.gone && alive(a.life))) {
         s->second.gone = s->second.gone || gone(a.life);
@@ -442,7 +446,6 @@ public:
         continue; // not made yet: look again next census
       if (!gone(a.life) && !a.active)
         continue; // parked by SB (a story boss before its event): look again once SB wakes it
-      const auto k = std::find_if(kept_.begin(), kept_.end(), [&](const Kept &x) { return x.guid == a.guid; });
       if (k != kept_.end() && k->stale && a.pending)
         continue; // dying while raised under the group before: watch() pays it at that tier
       seen_[a.guid] = {a.fsb, gone(a.life)}; // seen dead at first sight: it rolls when it comes back alive
@@ -497,7 +500,7 @@ public:
       const Stats was = stats_of(a.guid);
       Raise r = raise_of(*l, was, !boss || boss_hp);
       r.guid = a.guid, r.tier = tier, r.boss = boss;
-      Kept n{a.guid, tier, boss, a.spawn_id, a.spawn_index, false, {}, false, *l, {}, {}};
+      Kept n{a.guid, a.fsb, tier, boss, a.spawn_id, a.spawn_index, false, {}, false, *l, {}, {}};
       for (const Raise::Stat &x : r.stats) // what a later retier() moves: the two rates (HP follows MaxHP in SetStat)
         if (x.id == kStatMaxHpRate)
           n.hp = {true, was.max_hp_rate, was.max_hp_rate + x.delta, l->hp};
@@ -564,6 +567,7 @@ public:
 private:
   struct Kept {
     uint32_t guid;
+    uint64_t fsb; // its FSBActor when raised: another one under the GUID is a new actor
     uint8_t tier;
     bool boss;
     uint32_t spawn_id, spawn_index;

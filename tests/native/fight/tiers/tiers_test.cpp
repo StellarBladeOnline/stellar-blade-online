@@ -304,6 +304,24 @@ int main() {
     t.watch(kEve, false, kNoPlace, m);
     assert(t.kills() == 1 && t.kept() == 0 && t.ring_words() == " tk=1.4.0.1001.2");
   }
+  { // new_actor: after a new group, another FSBActor under a kept GUID is a new actor. Its kept entry ends with no
+    // pay. It rolls from its own plain stats: the old raise moves nothing on it.
+    Game f;
+    f.base.max_hp_value = 100, f.base.max_hp_rate = 0.35f;
+    Tiers t;
+    t.run(six(8));
+    t.force(6);
+    Actor a = monster(1);
+    a.fsb = 0x1000;
+    f.turn(t, {a});
+    assert(t.kept() == 1 && f(1).max_hp_rate > 0.35f);
+    f.at.erase(1); // SB made another actor under GUID 1, at its plain stats
+    a.fsb = 0x2000;
+    Group none;
+    none.start(8, false);
+    t.run(none);
+    assert(f.turn(t, {a}).empty() && t.kept() == 0 && same(f(1), f.base));
+  }
   { // two_games: a guest who played solo under her own seed and lines (a force used, kills, a force left) joins the
     // host's group. Her game rolls again and moves every raise of her own in place: each spawn alive on both games
     // ends with the same tier and the same stats as on the host's game, which never had her history.
