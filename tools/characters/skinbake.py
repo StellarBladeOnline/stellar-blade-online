@@ -1375,7 +1375,8 @@ def sheet(plan, out, png, g, suits):
                                   normal=image(f(e['textures']['BaseNormal'])), tint=np.array(e['vectors']['BaseTint'][:3])))
             else:
                 parts.append(dict(P=PL, F=m['F'], uv=m['uv'], N=NL, T=TL, w=w, base=np.full((2, 2, 3), 0.08, np.float32)))
-        row_imgs = [render(parts, v, 420, S.unit(v[2] * 0.8 + v[0] * 0.3 + Z * 0.5)) for v in views]   # lit from the camera's side; tiles.append((os.path.basename(glb)[:-4], row_imgs)); _IM.clear()
+        row_imgs = [render(parts, v, 420, S.unit(v[2] * 0.8 + v[0] * 0.3 + Z * 0.5)) for v in views]   # lit from the camera's side
+        tiles.append((os.path.basename(glb)[:-4], row_imgs)); _IM.clear()
     W_ = 420; im = Image.new('RGB', (3 * W_, len(tiles) * W_ + 24), (20, 20, 24)); d = ImageDraw.Draw(im)
     d.text((6, 4), f'{g}: rows {", ".join(r["name"] for r in G["rows"])}; front, back, neck (baked skin x BaseTint, normal map, light from the camera side)', fill=(230, 230, 230))
     for i, (name, ims) in enumerate(tiles):
