@@ -251,10 +251,10 @@ race_match=on
 # Coop session starts with sbo photohunt start. Off, you sit out its rounds. As the host you cannot start one.
 photohunt=on
 # Keep the world running in menus: on or off, on by default. On, the game's own pauses do not stop the world while
-# another player is linked with you: its pause menu, the weapon and ammo selection, the inventory, the map, shops and
-# popups. SBO's photo sync pause and cutscene wait still pause the world. So do the game's photo mode, its loading
-# waits, its full-screen videos and the areas it plays alone. Solo play pauses as before. The host of a Coop session
-# decides it for every player. In Online it is on.
+# another player linked with you stands on your map: its pause menu, the weapon and ammo selection, the inventory,
+# the map, shops and popups. SBO's photo sync pause and cutscene wait still pause the world. So do the game's photo
+# mode, its loading waits, its full-screen videos and the areas it plays alone. Solo play pauses as before. The host
+# of a Coop session decides it for every player. In Online it is on.
 no_pause=on
 ```
 
@@ -320,7 +320,7 @@ no_pause=on
 | `photo_name_tag` | `on` or `off`: its name tag in your own photos | `on` |
 | `photo_pause` | `full` or `scenery`: how your own photo mode [pauses your game](playing-with-a-friend.md#photo-mode-pause-experimental), experimental, from your next photo mode | `full` |
 | `cutscene_wait` | `on` or `off`: as the guest, your game [waits](playing-with-a-friend.md#cutscene-wait) while a cutscene plays in the host's game | `on` |
-| `no_pause` | `on` or `off`: while at least one other player is linked with you, the game's own pauses do not stop your world: its pause menu, the weapon and ammo selection, the inventory, the map, shops, popups and every other pause of the game's. SBO's photo sync pause and cutscene wait still pause. So do the game's photo mode, its loading waits, its full-screen videos, the pause popups of a Boss Challenge and of a NIKKE stage and the areas the game plays alone. Solo play pauses as before. `sbo off` gives the game its pauses back. A [play rule](#play-rules): the host's in a Coop session, on in Online. Settings tab, World, Keep world running in menus; it applies at once. [More](playing-with-a-friend.md#menus-do-not-pause) | `on` |
+| `no_pause` | `on` or `off`: while at least one other player linked with you stands on your map, the game's own pauses do not stop your world: its pause menu, the weapon and ammo selection, the inventory, the map, shops, popups and every other pause of the game's. SBO's photo sync pause and cutscene wait still pause. So do the game's photo mode, its loading waits, its full-screen videos, the pause popups of a Boss Challenge and of a NIKKE stage and the areas the game plays alone. Solo play pauses as before. `sbo off` gives the game its pauses back. A [play rule](#play-rules): the host's in a Coop session, on in Online. Settings tab, World, Keep world running in menus; it applies at once. [More](playing-with-a-friend.md#menus-do-not-pause) | `on` |
 | `follow_host` | `ask`, `always` or `off`: as the guest, the offer to [travel to the host](playing-with-a-friend.md#following-the-host); `always` starts the travel or the way back after a death by itself 5 s after its notice; `off` shows neither offer | `ask` |
 | `collide` | `on` or `off`: the [solid partner](../online/partner.md#solid-partner-experimental), experimental. Also moves the enemies your game runs out of the ghost when the game's weight rule would move them out of your EVE (never in an SBO session) | `on` |
 | `ui_scale` | `75` to `150`: the size of the menu, the chat and the partner HUD, in percent | `100` |

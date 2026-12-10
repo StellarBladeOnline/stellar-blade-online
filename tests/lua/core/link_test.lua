@@ -731,10 +731,12 @@ s,notes=Link.parse_settings('photohunt=maybe')
 assert(#notes==1 and notes[1]=="settings: line 1: 'maybe' is not allowed for photohunt (use on or off); "
     .."photohunt stays on" and s.photohunt==true,notes[1])
 -- No pause in menus: on by default, last in a new file, its comment right after photohunt (main/pass.lua asks the
--- native part nopause on or off). The comment says who decides it: the host of a Coop session, on in Online.
+-- native part nopause on or off). The comment says who decides it: the host of a Coop session, on in Online. It says
+-- that it holds while another player linked with you stands on your map.
 assert(Link.parse_settings('').no_pause==true and Link.parse_settings('no_pause=OFF').no_pause==false
     and Link.DEFAULT:find('\nno_pause=on\n$'))
-assert(Link.DEFAULT:find('# decides it for every player. In Online it is on.\nno_pause=on\n',1,true))
+assert(Link.DEFAULT:find('# of a Coop session decides it for every player. In Online it is on.\nno_pause=on\n',1,true))
+assert(Link.DEFAULT:find('# another player linked with you stands on your map:',1,true))
 s,notes=Link.parse_settings('no_pause=maybe')
 assert(#notes==1 and notes[1]=="settings: line 1: 'maybe' is not allowed for no_pause (use on or off); "
     .."no_pause stays on" and s.no_pause==true,notes[1])
