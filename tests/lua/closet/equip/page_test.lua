@@ -3484,6 +3484,34 @@ return run('page', {
         s.top_n = 1; s.now = s.now + EquipPage.TOP_SETTLE + 0.01; p.tick()
         eq(p.sort(), 'stock') p.tick() eq(S.query, '', 'leaving Custom drops the filter')
     end,
+    -- Review of PR 65 (F2): the Colour & options page over a filtered Custom list cleared the box. Back reopened the
+    -- filtered rows with no filter shown. Every row comes back, as the empty box says.
+    a_page_over_the_filtered_custom_list_drops_its_filter = function()
+        local S = {text = '', typing = false, query = '', opens = 0}
+        S.open = function() S.opens = S.opens + 1; S.typing = true; return true end
+        S.tick = function() if S.text ~= S.query then S.query = S.text; return S.query end end
+        S.commit = function() S.typing = false; return S.query end
+        S.clear = function() S.typing, S.query, S.text = false, '', '' end
+        S.focus = function() end
+        S.forget, S.stop = function() end, function() end
+        local search = {open = function(m) return S.open(m) end, tick = function(n) return S.tick(n) end,
+            typing = function() return S.typing end, query = function() return S.query end,
+            commit = function() return S.commit() end, clear = function() return S.clear() end,
+            focus = function() return S.focus() end, forget = S.forget, stop = S.stop}
+        local p, s, L = make({}, nil, {search = search})
+        L.sort = 0; L.sb(); p.tick()
+        p.key('search') p.tick()
+        S.text = 'Y'; p.tick()
+        p.key('enter')
+        same(ids_of(s.R.rows), {'custom:y'}, 'filtered')
+        s.R.sel = {id = 'custom:y', fit = 'y', slot = 'FullOutfit'}; p.tick()
+        p.key('right') p.tick()
+        eq(S.query, '', 'the Colour page cleared the box')
+        p.key('back')
+        for _ = 1, 3 do s.now = s.now + 0.1; p.tick() end
+        eq(p.sort(), 'custom', 'back on the Custom list')
+        same(ids_of(s.R.rows), {'custom:x', 'custom:y'}, 'every row again: no hidden filter')
+    end,
     -- Lily's Clothes takes the same closet cycle as the Nano Suit list (Stock and Custom after SB's own modes).
     lily_sorts_follow_sbs_own_cycle = function()
         local p, s, L = make({})
