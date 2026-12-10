@@ -90,6 +90,11 @@ assert se.failed(se.fix(face, body, TILT, FLAT, frame_for(parts), passes=0))
 face, body = scene(); parts = {'face': face, 'body': body}; body['P'][np.nonzero(np.isclose(body['P'][:, 2], 140.0))[0][0], 2] -= 0.5
 n0 = face['N'].copy(); st = se.fix(face, body, TILT, FLAT, frame_for(parts))
 assert st['lonely'] == 1 and se.failed(st) and np.array_equal(n0, face['N'])
+st = se.fix(face, body, FLAT, FLAT, frame_for(parts))   # flat maps: every angle 0, only the lonely spot fails
+assert st['lonely'] == 1 and st['after']['angles'].max() < 0.01 and se.failed(st), se.pct(st['after']['angles'])
+# a normal turned outside the ring and its fade zone fails
+face, body = scene(); parts = {'face': face, 'body': body}; st = se.fix(face, body, TILT, FLAT, frame_for(parts))
+assert not se.failed(st) and se.failed(dict(st, body_outside=0.02)) and se.failed(dict(st, face_outside=0.02))
 
 # w flips the green channel: y along w * cross(normal, tangent)
 N, T = np.array([[0.0, 0.0, 1.0]]), np.array([[1.0, 0.0, 0.0]]); uv = np.array([[0.5, 0.5]]); im = texture(0.0, 0.2)
