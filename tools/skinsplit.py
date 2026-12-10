@@ -1,9 +1,13 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+# SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """Split a cooked base body's one skin section into one section per body region (closet/slots.lua's Slots.REGIONS).
 
 Schizo 8 Dec 2026: parts from other meshes clip through a base body's skin, because the closet can only hide a whole
 section and a CNS base body has one skin section over all of her. This patches the cooked mesh in its IoStore (Zen)
 package: the skin section's triangles are grouped by region (each triangle's region is its vertices' main bone's, by
-majority), and the one section becomes one per region, each with its own material slot pointing at the same skin
+majority). The one section becomes one per region, each with its own material slot pointing at the same skin
 material. Vertices, weights, the skeleton, morph targets and cloth are not touched, so the bind pose stays the game's
 (the right breast's mirrored Dm-R-Breast-Point bind breaks on a UE re-import; it never goes through one here).
 
