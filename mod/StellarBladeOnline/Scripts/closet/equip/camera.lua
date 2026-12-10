@@ -237,11 +237,11 @@ Cam.TOP_HOLD=0.5
 -- (the same sends, 19:51:04) gave the same close-up a second later. A playing LevelSequence writes the CineCamera at
 -- each of its evaluations, so the hold's re-pose (SB's spline) does not last while it plays (as SB's suit list camera
 -- swapped with the hold each frame: no_hold_while_sb_list_shows). So while the whole-body view holds, a move off it
--- stops each playing LevelSequenceActor whose sequence's full name holds SEQ (SB's studio sequences), then the hold
--- goes back at TOP once still. Our holds stand down in SB's own lists (listing), so SB's list sequences play there.
+-- stops each playing LevelSequenceActor whose sequence's full name holds SEQ (only the accessory close-up the log
+-- names: SB's other studio sequences may pose her), then the hold goes back at TOP once still. Our holds stand down in SB's own lists (listing), so SB's list sequences play there.
 -- shortcut: what starts the sequence (SB's frame event or its slot camera) is not read; the hold's line names what it
 -- stopped and 'camera: probe top hold +1 s' shows whether her whole body came back.
-Cam.SEQ,Cam.SEQ_ACTOR='/UIStudio_','/Script/LevelSequence.LevelSequenceActor'
+Cam.SEQ,Cam.SEQ_ACTOR='/UIStudio_Accessory_','/Script/LevelSequence.LevelSequenceActor'
 Cam.REACH_N=300 -- applies (frames) a framing may take before one 'not reached' line names the values.
 -- s after a Head page row's probe line (probe) that the second line reads the studio again: SB's damping has moved it.
 Cam.PROBE_T=1
