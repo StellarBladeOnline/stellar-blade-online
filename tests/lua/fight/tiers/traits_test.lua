@@ -23,7 +23,8 @@ local function actor(address,x)
 end
 local U={valid=function(o) return o~=nil and o.gone~=true and o or nil end,address=function(o) return o.address end}
 local t,coop,logs,eve,fired,rnd,bursts
-local split={burst=function(at,yaw) bursts[#bursts+1]={at=at,yaw=yaw} return true end}
+local split={} -- n, why: what the next burst says (2 bodies by default)
+split.burst=function(at,yaw) bursts[#bursts+1]={at=at,yaw=yaw} return split.n or 2,split.why end
 local hurt={}
 hurt.fire=function(word) fired[#fired+1]=word if hurt.refuse then return false,hurt.refuse end return true end
 local function new()
@@ -284,6 +285,15 @@ rnd=0.5
 tr.tick({rec(sp2,4,true)},{{seq=1,addr=50}})
 tr.tick({rec(sp2,4,false)},{{seq=1,addr=50},{seq=2,addr=51}})
 assert(#bursts==1 and logs[#logs]=='world tiers: split: a tier 4 enemy fell without splitting',logs[#logs])
+-- a burst whose second body was not spawned says so
+split.n,split.why=1,'refused'
+local sp4=actor(54,300)
+rnd=0.1
+tr.tick({rec(sp4,4,true)},{{seq=2,addr=51}})
+tr.tick({rec(sp4,4,false)},{{seq=2,addr=51},{seq=3,addr=54}})
+assert(#bursts==2 and logs[#logs]=='world tiers: split: a tier 4 enemy burst into 1 of 2 (not spawned: refused)',
+    logs[#logs])
+split.n,split.why=nil,nil
 -- no burst: an actor gone (left out of sight), off, in a Coop session, a boss; one that left the list with no death
 -- (SB pooled or despawned it, or a new group took its tier); a death read before it left (the first tick after a stop
 -- takes the deaths listed then as old); a death of another enemy
