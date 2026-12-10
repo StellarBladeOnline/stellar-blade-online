@@ -655,7 +655,7 @@ function Dress.new(o)
     -- game 8 Dec 2026: Amaid_cns_921 crashed NvCloth at each world load it was restored at): the look is dropped and
     -- SB's own stays, so a pack that crashes cannot crash every boot.
     local crash_guard=o.guard or {save=function() end,load=function() end,clear=function() end}
-    local guard_checked,guard_until=false,nil
+    local guard_checked,guard_saved,guard_until=false,false,nil
     local paused=o.paused or function() return false end
     local fits=o.fits or Fits
     local clock=o.clock or os.clock
@@ -1414,7 +1414,6 @@ function Dress.new(o)
                 return done(true,'not worn: its last restore ('..left..') never held (the game closed or crashed'
                     .." while it went on); SB's own look kept")
             end
-            pcall(crash_guard.save,f[5] or '')
         end
         -- The pack catalogue read first: a pack suit on her body is a closet mesh, the kept words may name one.
         -- Measured in game (a first world: EVE at 46.4 s, the look worn at 62.0 s, 12 s of it the stock's read): a kept
@@ -1561,6 +1560,10 @@ function Dress.new(o)
             plan,why=Dress.plan(choices,fits,mode,toggles(),character)
         end
         if not plan then return done(true,'could not wear '..kept..' again: '..tostring(why)) end
+        -- Review of PR 65: the guard written at the first try covered the waits for the packs, the stock and the
+        -- preload too (12-16 s at a first world). A quit in them dropped the look at the next launch. It is written
+        -- once the look is planned, before its first piece goes on.
+        if not guard_saved then guard_saved=true; pcall(crash_guard.save,kept) end
         -- Measured in game ('restore 17.0' in a 20 ms pass, 'head: wear took 10.0 ms: capture 1.0, plan
         -- 7.0', the plan's first read of the hair's parts in it): what the head part reads before a wear (head.prepare:
         -- the hair's parts) goes a frame before the head pieces.
