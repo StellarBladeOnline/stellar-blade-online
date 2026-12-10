@@ -29,9 +29,9 @@ any other member. They stay off while:
 The native part also holds new rolls by itself outside a Public zone (SB's zone row type is not `Zone_Public`), in a
 theater scene, in photo mode, in a net mode other than 0 and during a map load. It skips an actor SB keeps inactive
 (FSBActor +0x26a8 is 0), such as a story boss parked before its zone event. That actor rolls once SB wakes it. A
-parked boss does not hold back the Monsters of its spawn row's zone. Each actor rolls once per life: one still in the
-map after a warp, a camp rest or a respawn keeps its tier and is never raised twice. The first census in play after a
-load forgets the actors it did not find. A kept one among them leaves with no pay.
+parked boss does not hold back the Monsters of its spawn row's zone. Under one group each actor rolls once per life:
+one still in the map after a warp, a camp rest or a respawn keeps its tier and is never raised twice. The first census
+in play after a load forgets the actors it did not find. A kept one among them leaves with no pay.
 
 ## The roll
 
@@ -63,21 +63,31 @@ attack raise only: boss tiers 4 to 6 are +40/50/60 % attack with no HP raise.
 
 Every roll is drawn from the seed Lua sends (`tiers seed <n>`), the spawn row id and the spawn index only. Nothing a
 game counts by itself goes in. Solo the seed comes from the native part's run (the time the game started), so the
-rolls change at each game launch. The host keeps that seed in a Coop session and sends it to every guest, so every game
-gives a spawn the same tier, also for the enemies his game rolled before the session, after a late join, a reload or a
-respawn on one game only. A spawn keeps its tier for as long as the seed stays. Two cases still differ between the
-games. A join keeps the guest on her map. A raise is never undone. So an enemy her game raised under her own seed
-before she joined keeps her tier until it dies or leaves her map. Each game also keeps at most 128 raised enemies: a
-game that holds 128 leaves the next one plain while another game raises it.
-A new seed makes the actors seen but not raised roll again. A raise already made stays. `sbo tiers force` is refused
-in a Coop session: the other games would roll that spawn by the seed. A force asked before the session and not used
-yet is dropped: while the game is the host or a guest of a Coop session, its group carries `tiers force 0` after the
-seed.
+rolls change at each game launch. The host keeps that seed in a Coop session and sends it to every guest with his
+lines. A spawn keeps its tier for as long as the group stays.
+
+A new group gives every raise back and rolls every enemy again. A new seed, new lines and off each count as a new
+group. `near` alone does not. The job first sets each raised enemy's MaxHP rate and attack rate back to their values
+before the raise, through SB's ApplyStat as the raise made them. SB then lowers MaxHP and holds HP at most MaxHP, so an
+unhurt enemy is back at its old HP. A hurt one keeps its HP up to the lower MaxHP: the job never writes HP down,
+because a drop of HP runs SB's on-hit effects. A raise that [enemy scaling](scaling.md) made after the tier raise
+stays: only the tier's factor comes out. Then every enemy rolls under the new group. So an enemy's tier and raise come
+from the group and its spawn key alone, whatever each game rolled or raised before. A guest's enemies raised under her
+own seed and lines before she joined get the host's tier once his line comes. They get hers again when she leaves. A
+race, Night Operation or an SP trip on her game turns only her game off: her enemies are plain until it ends, then
+roll again under the host's group. A line's effects would stay on an enemy (SBO has no removal call for them yet). SP's
+lines carry none. Each game keeps at most 128 raised enemies: a game that holds 128 leaves the next one plain while
+another game raises it.
+
+`sbo tiers force` is refused in a Coop session: the other games would roll that spawn by the seed. A force asked
+before the session and not used yet is dropped: while the game is the host or a guest of a Coop session, its group
+carries `tiers force 0` after the seed.
 
 Lua sends the native part its lines one a pass: `tiers seed <n>`, which starts a group, one `tiers set <n> <hp> <atk>
 <e1> <e2> <e3>` per SP line (1 to 6 for the tier enemies, 7 to 12 for the boss lines up to SP's highest open tier), then
 `tiers on`, which hands the whole group to the job. A group sent again while on (a new seed, a tier SP opened) leaves
-no time off: the job keeps the last group until the new one is whole. `tiers off` turns them off at once.
+no time off: the job keeps the last group until the new one is whole. `tiers off` turns them off at once. The job then
+runs until it gave each raise back.
 
 ## Colours
 
@@ -93,9 +103,10 @@ at 1.8 times the colour and its `EmissiveColor` set to the colour. Any other cla
 
 - Held (map load, net mode, zone, theater, photo mode) and a status read with no tiers line: no engine call. Painted
   enemies keep their colour.
-- Off, `sbo tiers off`, the host's off in a Coop session, a race, Night Operation, an SP trip, a fault and sbo off:
-  the saved materials go back at once. The stat raise stays on those actors until they leave the map. The colour does
-  not.
+- Off, `sbo tiers off`, the host's off in a Coop session, a race, Night Operation and an SP trip: the saved materials
+  go back at once. The job gives each stat raise back (see [The roll](#the-roll)).
+- A fault and sbo off: the saved materials go back at once. The stat raise stays on those actors until they leave the
+  map. The colour does not.
 - A raised enemy that dies or despawns gets its saved materials back 8 s after it leaves the list. SB pools bodies,
   so a body that comes back plain must not look raised. An actor that no longer exists is forgotten with no call.
 - A slot 0 that is no longer the painted instance (SB set its own material) is painted again. A mesh at another
@@ -141,6 +152,8 @@ the host's line in a Coop session and a guest's game running it, the kill intake
 `paint_test` (the colour per tier, 4 paints a pass, held, off, the 8 s restore, the slot-0 repaint, a mesh made
 again), `commands_test`, `ui/page_test`, `wiring_test` and `off_test`. `tests/native/fight/tiers/tiers_test.cpp`
 checks the native rules: the 25 % roll and the six tiers' odds, the same tier on every game for one seed whatever
-each game rolled before, a new seed, the staged group, a missing tier line, a boss's attack raise with its MaxHP raise
-off, the raise that multiplies with the player count, the 50 m kill while the pair is linked and none solo.
+each game rolled before, a new seed, new lines and off giving each raise back with the rates exactly as before, a guest
+with a solo history ending with the host's tiers and stats, the float adds that land a rate back, the staged group, a
+missing tier line, a boss's attack raise with its MaxHP raise off, the raise that multiplies with the player count,
+the 50 m kill while the pair is linked and none solo.
 `tests/native/fight/tiers/beat_test.cpp` checks the job's arm, its beat, the stale and doubled runs and its latch.
