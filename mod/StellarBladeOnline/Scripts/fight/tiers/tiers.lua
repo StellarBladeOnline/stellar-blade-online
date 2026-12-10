@@ -111,7 +111,8 @@ end
 -- while the pair is linked, host() the session's host's SteamID (nil outside one), send(text) mode word tiers's line
 -- out (true when asked), take() its lines in ({from, text} each); tell(build) a notice from the text table
 -- (its tiers words); log(m); clock() in seconds; now() unix time; paint (optional: paint.lua's tick(state, list),
--- stop() and records()); traits (optional: traits.lua's tick(records) and stop(), ticked after paint).
+-- stop() and records()); traits (optional: traits.lua's tick(records) and stop(), ticked after paint); paused
+-- (optional: true while the game is paused).
 function Tiers.new(o)
     local self={}
     local pay,pay_name -- This save's journal, made again when the save changes.
@@ -297,8 +298,11 @@ function Tiers.new(o)
         native=parse(o.status())
         if o.paint then
             if o.off() then o.paint.stop() else o.paint.tick(native and native.state,native and native.paint or {}) end
+            -- The traits act only while the native part is on and the game runs: held (a load, a cutscene, photo mode,
+            -- another zone or net mode), paused, off or faulted, they stop (a frenzy ends, a quake under way drops).
             if o.traits then
-                if o.off() then o.traits.stop() else o.traits.tick(o.paint.records()) end
+                if o.off() or not native or native.state~='on' or o.paused and o.paused() then o.traits.stop()
+                else o.traits.tick(o.paint.records()) end
             end
         end
         -- Without SP no journal is opened or written: the native part gets tiers off and nothing more, except on a
