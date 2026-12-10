@@ -16,15 +16,19 @@
 --   quake (tier 5, Juggernaut): every 9-12 s with EVE within 12 m it starts a quake that lands 1.2 s later; EVE
 --     within 5 m of it then loses 10 % of her HP. Both hurt through hurt.lua's rows (SP's RL_HZ_E_Hurt05 and
 --     RL_HZ_E_Hurt10, copied). SP's warning effect, dust and sound are not ported. Off by default until a game test.
+--   split (tier 4, Splitter): one fall in five bursts into two Swarmers at the body, facing EVE (split.lua: SB's own
+--     DED_M_ClriketA_01, SP's split character). They get their tier as any spawn does. Off by default until a game
+--     test.
 -- The game's parts are reflection names UE4SS resolves (SB-Win64-Shipping.exe, build 26123051, strings): AActor
 -- K2_GetActorLocation 0x1464d1560, K2_TeleportTo 0x1464d10e8, GetActorForwardVector 0x1464d16e0; ASBCharacter IsRunningSkill 0x145d96650, IsBattle
 -- 0x145d96e38.
--- dash, blink, stomp and quake are off in a Coop session, whatever their switch: each game would move or measure its
--- own copy of the enemy against its own EVE, so the games would not agree.
+-- dash, blink, stomp, quake and split are off in a Coop session, whatever their switch: each game would move or
+-- measure its own copy of the enemy against its own EVE, or spawn bodies the other game does not have.
 local Traits={
-    NAMES={'frenzy','dash','blink','stomp','quake'},
-    DEFAULT={frenzy=true,dash=false,blink=false,stomp=false,quake=false},
-    SOLO={dash=true,blink=true,stomp=true,quake=true}, -- off in a Coop session
+    NAMES={'frenzy','dash','blink','stomp','quake','split'},
+    DEFAULT={frenzy=true,dash=false,blink=false,stomp=false,quake=false,split=false},
+    SOLO={dash=true,blink=true,stomp=true,quake=true,split=true}, -- off in a Coop session
+    SPLIT_CHANCE=0.2,         -- share of Splitter falls that burst into two Swarmers
     DASH_MIN_M=10,            -- the Rusher dashes only from 10-30 m out
     DASH_MAX_M=30,
     DASH_STEP_M=9,            -- at most 9 m, never closer than 2.5 m
@@ -49,7 +53,8 @@ local Traits={
 }
 
 -- o: {U=core.unreal, body (body.lua's), clock() seconds, coop() true in a Coop session, eve() EVE's pawn or nil,
--- random() in [0, 1), log(m), hurt (hurt.lua's: fire(word) true or false and why; nil: no stomp and no quake)}.
+-- random() in [0, 1), log(m), hurt (hurt.lua's: fire(word) true or false and why; nil: no stomp and no quake),
+-- split (split.lua's: burst(at, yaw) true or false and why; nil: no split)}.
 function Traits.new(o)
     local U=o.U
     local self={}
@@ -108,6 +113,20 @@ function Traits.new(o)
             end
         end
         if n>0 then o.log('world tiers: frenzy: a tier 1 enemy fell, '..n..' nearby faster for '..Traits.FRENZY_S..' s') end
+    end
+
+    -- A fallen Splitter: one in five bursts, the two facing EVE (or its own way without her).
+    local function burst(dead)
+        if o.random()>=Traits.SPLIT_CHANCE then
+            o.log('world tiers: split: a tier 4 enemy fell without splitting') return
+        end
+        local l=at(dead)
+        if not l then return end
+        local eve=o.eve()
+        local e=eve and at(eve)
+        local yaw=e and math.deg(math.atan(e.Y-l.Y,e.X-l.X)) or 0
+        local ok,why=o.split.burst(l,yaw)
+        o.log('world tiers: split: a tier 4 enemy burst into two'..(ok and '' or ' (not spawned: '..tostring(why)..')'))
     end
 
     local function busy(actor)
@@ -216,6 +235,10 @@ function Traits.new(o)
             if r.tier==1 and not r.boss and listed[r.address] and not r.listed and U.valid(r.actor)
                 and self.on('frenzy') then
                 pcall(fell,r.actor,records)
+            end
+            if r.tier==4 and not r.boss and listed[r.address] and not r.listed and U.valid(r.actor) and o.split
+                and self.on('split') then
+                pcall(burst,r.actor)
             end
             listed[r.address]=r.listed or nil
             if not r.boss and r.listed and U.valid(r.actor) then
