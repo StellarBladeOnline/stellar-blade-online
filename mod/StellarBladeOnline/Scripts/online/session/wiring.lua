@@ -94,6 +94,7 @@ if M.link then
             return ok and eve or nil
         end,
         address=U.address,
+        valid=function(eve) return U.valid(eve)~=nil end,
         log=log}).tick
 end
 return require('online.session.commands').new({link=M.link,settings=M.settings,
