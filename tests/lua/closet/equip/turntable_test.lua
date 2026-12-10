@@ -13,6 +13,9 @@ local function vec_near(a, b, what) near(a.X, b.X, what .. ' X'); near(a.Y, b.Y,
 local function rig(opts)
     opts = opts or {}
     local r = {log = {}, now = 0, made = 0, dropped = 0, dressed = 0, key = 'A'}
+    -- The camera 4 m off, level, looking along X (its look a point ahead), its view 0.15 tall a cm of distance.
+    r.shot = opts.shot or {at = {X = 0, Y = 0, Z = 100}, look = {X = 100, Y = 0, Z = 100}, tanv = 0.15,
+        rot = {Pitch = 0, Yaw = 0, Roll = 0}}
     r.mesh = {bounds = opts.bounds or {Origin = {X = 0, Y = 0, Z = 50}, BoxExtent = {X = 5, Y = 10, Z = 50}}}
     -- SB's studio sword: only hidden and shown again.
     r.c = {SkeletalMesh = r.mesh, calls = {}}
@@ -28,7 +31,7 @@ local function rig(opts)
         dress = function(c, ours) r.dressed = r.dressed + 1 end,
         drop = function(ours) r.dropped = r.dropped + 1 end,
         key = function(c) return r.key end,
-        shot = function() return {at = {X = 0, Y = 0, Z = 100}, rot = {Pitch = 0, Yaw = 0, Roll = 0}} end,
+        shot = function() return r.shot end,
         body = function() return {X = 400, Y = 0, Z = 0} end,
         bounds = function(m) return m.bounds end,
         clock = function() return r.now end,
@@ -37,23 +40,34 @@ local function rig(opts)
     return r
 end
 
+-- The bounds' centre lands on the camera's view axis, FRAC of the way to her middle, whatever the mesh's pivot;
+-- its longest side FILL of the view's height there.
+local function framed(r, what)
+    r.t.tick(true)
+    local p, s, sh = r.o.world, r.o.scale.X, r.shot
+    local centre = Turntable.rotate({X = 0, Y = 0, Z = 50 * s}, p.rot)
+    local c = {X = p.l.X + centre.X, Y = p.l.Y + centre.Y, Z = p.l.Z + centre.Z}
+    local f = {X = sh.look.X - sh.at.X, Y = sh.look.Y - sh.at.Y, Z = sh.look.Z - sh.at.Z}
+    local n = math.sqrt(f.X ^ 2 + f.Y ^ 2 + f.Z ^ 2)
+    local mid = {X = 400 - sh.at.X, Y = -sh.at.Y, Z = Turntable.MID - sh.at.Z}
+    local d = Turntable.FRAC * math.sqrt(mid.X ^ 2 + mid.Y ^ 2 + mid.Z ^ 2)
+    vec_near(c, {X = sh.at.X + f.X / n * d, Y = sh.at.Y + f.Y / n * d, Z = sh.at.Z + f.Z / n * d}, what .. ' centre')
+    near(2 * 50 * s, Turntable.FILL * 2 * d * sh.tanv, what .. ' its longest side fills the view')
+    eq(r.o.scale.X, r.o.scale.Y) eq(r.o.scale.Y, r.o.scale.Z)
+end
+
 run('turntable', {
     rotate_follows_unreal_rotators = function()
         vec_near(Turntable.rotate({X = 1, Y = 0, Z = 0}, {Pitch = 0, Yaw = 90, Roll = 0}), {X = 0, Y = 1, Z = 0}, 'yaw')
         vec_near(Turntable.rotate({X = 1, Y = 0, Z = 0}, {Pitch = 90, Yaw = 0, Roll = 0}), {X = 0, Y = 0, Z = 1}, 'pitch')
         vec_near(Turntable.rotate({X = 0, Y = 1, Z = 0}, {Pitch = 0, Yaw = 0, Roll = 90}), {X = 0, Y = 0, Z = -1}, 'roll')
     end,
-    -- The bounds' centre lands on the spot between the camera and her middle, whatever the mesh's pivot.
-    the_weapon_stands_centred_between_camera_and_her = function()
-        local r = rig()
-        r.t.tick(true)
-        local p = r.o.world
-        local s = r.o.scale.X
-        local centre = Turntable.rotate({X = 0, Y = 0, Z = 50 * s}, p.rot)
-        local mid = {X = 400 * Turntable.FRAC, Y = 0, Z = 100 + (Turntable.MID - 100) * Turntable.FRAC}
-        vec_near({X = p.l.X + centre.X, Y = p.l.Y + centre.Y, Z = p.l.Z + centre.Z}, mid, 'centre')
-        near(s, Turntable.FILL * Turntable.HEIGHT * Turntable.FRAC / 100, 'its longest side sized to her height')
-        eq(r.o.scale.X, r.o.scale.Y) eq(r.o.scale.Y, r.o.scale.Z)
+    the_weapon_stands_centred_in_the_view = function() framed(rig(), 'whole body') end,
+    -- Game check (test-all, 9 Dec): SB's UIStudio_Accessory_Start moved the camera to her head 1.3 m off, looking
+    -- 24 degrees aside; the weapon, placed toward her middle and sized for her whole body, left the frame.
+    the_weapon_is_framed_on_sbs_head_close_up = function()
+        framed(rig({shot = {at = {X = 270, Y = 50, Z = 157}, look = {X = 270 + 91.4, Y = 50 - 40.5, Z = 157 - 2.1},
+            tanv = 0.15, rot = {Pitch = -1.2, Yaw = -23.9, Roll = 0}}}), 'head close-up')
     end,
     -- In game (8 Dec 2026): something wrote SB's studio sword's place each frame (at her thigh a second later). Ours
     -- turns, made once; SB's hidden; another weapon re-dresses ours.
