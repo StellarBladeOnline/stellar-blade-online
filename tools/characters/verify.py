@@ -23,8 +23,8 @@
 # its MICs chain to read from the game's paks in the same run. Per MIC: no static permutation flag, no static
 # parameter, no inline shader map, no base property override, no PhysMaterial, its parent, its profile with the
 # override, exactly the manifest's values as global parameters (1e-6), only names of the master's runtime list, the
-# master's referenced textures as CachedReferencedTextures (another order is a note), an export bundle under 10 KB (a
-# MIC with a permutation of its own is over 70 KB in SB). Per map: size, pixel format, every mip from the first, sRGB,
+# master's referenced textures as CachedReferencedTextures (another order is a note), an export bundle under 32 KB (a
+# MIC with a permutation of its own is over 70 KB in SB, ours without one about 10 KB). Per map: size, pixel format, every mip from the first, sRGB,
 # compression and LOD group. Each package's flags and imports, ours included (an import of SBO's folder must be in our
 # container). The texels are not decoded here.
 # Exit 1 on any failure.
@@ -189,7 +189,10 @@ def master_facts(mat):
     return ([package(t['ObjectPath']) if t else None for t in ce['ReferencedTextures']],
             {k: {p['Name'] for p in ce['Parameters'].get(x, {}).get('ParameterInfos', [])} for k, x in keys.items()})
 
-BUNDLE_MAX = 10240   # SB's MIs without a permutation have export bundles up to 5622 bytes, the smallest with one 74248
+# A permutation's inline shader maps make SB's smallest permuted MI 74248 bytes in the container. SB's MIs without one
+# are 2.6 to 5.6 KB, cooked unversioned. Our tagged cook writes the same content in 10.2 to 10.5 KB (trial cook,
+# 2026-12-10): each property carries its tag and name.
+BUNDLE_MAX = 32768
 
 def check_mic(js, e, master, bundle):
     """(failures, notes) of a cooked MIC's eve-extract json against its manifest entry (skinbake.py's), its master's json

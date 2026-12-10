@@ -70,6 +70,8 @@ bad('a name outside the runtime list', P(lambda p: p['ScalarParameterValues'].ap
 bad('a referenced texture missing', P(lambda p: p['CachedReferencedTextures'].pop()))
 bad('a permuted size', P(lambda p: None), bundle=74248)
 bad('no bundle', P(lambda p: None), bundle=None)
+bad('a bundle over 32 KB', P(lambda p: None), bundle=32768)
+assert v.check_mic(good, entry, master, 10454) == ([], []), 'a tagged MIC of 10454 bytes failed'
 js = copy.deepcopy(good); js[0]['Properties']['CachedReferencedTextures'].reverse()
 fails, notes = v.check_mic(js, entry, master, 4200)
 assert fails == [] and len(notes) == 1, (fails, notes)
