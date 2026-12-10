@@ -78,17 +78,21 @@ assert(assert(C.catalogue((wl:gsub('world=1','world=0')))).world==nil)
 local no3=assert(C.catalogue((wl:gsub('wtier=3[^\n]*\n',''))))
 assert(no3.world==nil and no3.skipped==0)
 -- a line out of range is refused and counted; a bad wtier line turns the feature off
-for _,b in ipairs({'wtier=4|1|1|-|Four','wtier=0|1|1|-|Zero','wtier=3|10.5|1|-|Over','wtier=3|1|-1|-|Minus',
+for _,b in ipairs({'wtier=7|1|1|-|Seven','wtier=0|1|1|-|Zero','wtier=3|10.5|1|-|Over','wtier=3|1|-1|-|Minus',
     'wtier=3|x|1|-|Word','wtier=3|1|1|-|','wtier=3|1|1||Empty','wtier=3|1|1|1,2,3,4|Four ids','wtier=3|1|1|0|Zero id',
     'wtier=3|1|1|1,,2|Gap','wtier=3|1|1|a|Letter','wtier=3|inf|1|-|Inf','wtier=3|0x1|1|-|Hex','wtier=3|1|1|-'}) do
     local c=assert(C.catalogue((wl:gsub('wtier=3[^\n]*',b))))
     assert(c.world==nil and c.skipped==1,b)
 end
+-- tiers 4-6 (Schizo, 2026-12-09) parse beside 1-3; without them the feature still runs on 1-3
+local six=assert(C.catalogue(wl..'wtier=4|2|0.65|-|Four\nwtier=6|4|1|-|Six\nwboss=6|1.5|0.6|-|Boss six\n'))
+assert(six.skipped==0 and six.world.tiers[4].hp==2 and six.world.tiers[6].atk==1 and six.world.tiers[5]==nil)
+assert(six.world.bosses[6].hp==1.5)
 -- a second line of a tier is skipped; the first stays
 local dup=assert(C.catalogue(wl..'wtier=1|2|2|-|Again\n'))
 assert(dup.skipped==1 and dup.world.tiers[1].hp==0.5)
 -- wboss lines: by tier, each optional, same rules
-local wb=assert(C.catalogue(wl..'wboss=2|3|1.5|9|Boss B\nwboss=1|1|1|-|Boss A\nwboss=5|1|1|-|Five\nwboss=2|1|1|-|Again\n'))
+local wb=assert(C.catalogue(wl..'wboss=2|3|1.5|9|Boss B\nwboss=1|1|1|-|Boss A\nwboss=7|1|1|-|Seven\nwboss=2|1|1|-|Again\n'))
 assert(wb.skipped==2 and wb.world.bosses[2].hp==3 and wb.world.bosses[2].effects[1]==9 and wb.world.bosses[2].name=='Boss B')
 assert(wb.world.bosses[1].name=='Boss A' and wb.world.bosses[3]==nil)
 -- raid lines: <tier>|<open>|<char id>|<spawn id>|<spawn index>|<hp rate>|<atk rate>|<name>, sorted by tier; a bad

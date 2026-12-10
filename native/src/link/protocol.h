@@ -1143,9 +1143,11 @@ inline std::string masked(std::string_view text) {
 // lobbies (online/lobby/halls_rows.lua) "halls rows ..." and for the team shop (world/teamshop/shop.lua) "teamshop rows
 // ..." and for gun mode's rounds (fight/gunmode/nikke.lua) "nikke rows ..." and for SBO Xion
 // (world/maps/sboxion/sboxion.lua) "sboxion rows ..." and for Survival Protocol (online/modes/sp/rows/rows.lua) "sp1
-// rows ..." to "sp7 rows ..." and for the Online map (online/entry/map/map.lua) "onlinemap rows ..." (that batch of
+// rows ..." to "sp7 rows ..." and for the Online map (online/entry/map/map.lua) "onlinemap rows ..." and for the tier
+// traits (fight/tiers/hurt.lua) "traits rows ..." (that batch of
 // online/lobby/halls_rows.h, world/teamshop/teamshop_rows.h, fight/gunmode/nikke_rows.h or
-// world/maps/sboxion/sboxion_rows.h or online/modes/sp/sp_rows.h or online/entry/map/map_rows.h for SB's AddRow,
+// world/maps/sboxion/sboxion_rows.h or online/modes/sp/sp_rows.h or online/entry/map/map_rows.h or
+// fight/tiers/traits_rows.h for SB's AddRow,
 // rows/rows_game.inc: one word for each table the batch writes, 1 to 45 of the kLionTables, in any order, each once,
 // its address in 1 to 16 hex digits and plausible; a table left out stays 0, and a batch that writes it refuses it as
 // no UDataTable; Request::batch says which). Lua finds the tables by their fixed paths, so no console argument reaches
@@ -1180,8 +1182,9 @@ inline std::string masked(std::string_view text) {
 // reload of the coop slot from a run or from a type-5 zone, SBO Xion), "sprun party <1 to 2^32-1>" (our SP run's
 // party id, FNV-1a 32 of its run id: link/core.h's set_party()) and "sprun party off". For the SP clerk's choice list
 // (online/modes/sp/xion/clerk.h) "spclerk on" and "spclerk off" (Command::sprun 5 and 6). For world tiers
-// (fight/tiers/tiers.h) "tiers on", "tiers off", "tiers set <1-6> <hp> <atk> <e1> <e2> <e3>" (rates 0 to 10 as
-// millionths() reads them, EffectTable ids 0 to 2^31-1) and the test word "tiers force <0-4>". For raid bosses
+// (fight/tiers/tiers.h) "tiers on", "tiers off", "tiers set <1-12> <hp> <atk> <e1> <e2> <e3>" (rates 0 to 10 as
+// millionths() reads them, EffectTable ids 0 to 2^31-1), "tiers seed <0 to 2^32-1>" with an optional " near" (the
+// pair is linked: a kill within 50 m pays) and the test word "tiers force <0-7>". For raid bosses
 // (world/raids/raid.h) "raid spawn" with its ten fields and "raid drop". For Enemy scaling (fight/scaling/scaling.h)
 // "scaling set <n 1-4> <hp> <balance> <attack> <boss>" (scales 1 to 10 as millionths() reads them) and "scaling off".
 enum class Command {
@@ -1213,14 +1216,14 @@ constexpr const char *kShortcutMaps[4] = {"B07", "F02", "G03", "Matrix_XI"};
 // The words of the rows requests, one a batch of a module's row header (rows/rows.h names each one's: kLion, kGardener,
 // kTendril, kBolt, kMxiii, kShop, kSignal, kMxspawn, kMxenv, kMxupper, kMxmiddle, kMxlower, kMxnames, kMxlily,
 // kMxrecords, kHalls, kTeamshop, kNikke, kSboxion, then Survival Protocol's kSp1 to kSp7 of
-// online/modes/sp/sp_rows.h, then the Online map's kOnlinemap of online/entry/map/map_rows.h), in Request::batch's
-// order.
-constexpr size_t kRowWordCount = 27;
+// online/modes/sp/sp_rows.h, then the Online map's kOnlinemap of online/entry/map/map_rows.h, then the tier traits'
+// kTraits of fight/tiers/traits_rows.h), in Request::batch's order.
+constexpr size_t kRowWordCount = 28;
 constexpr const char *kRowWords[kRowWordCount] = {"lion",   "gardener", "tendril", "bolt",    "mxiii",    "shop",
                                                   "signal", "mxspawn",  "mxenv",   "mxupper", "mxmiddle", "mxlower",
                                                   "mxnames", "mxlily", "mxrecords", "halls", "teamshop",
                                                   "nikke",  "sboxion", "sp1", "sp2", "sp3", "sp4", "sp5",
-                                                  "sp6",    "sp7", "onlinemap"};
+                                                  "sp6",    "sp7", "onlinemap", "traits"};
 // The tables the rows of every batch go into (rows/rows.h's Table, in this order), as their assets are named.
 constexpr size_t kLionTableCount = 45;
 constexpr const char *kLionTables[kLionTableCount] = {
@@ -1371,7 +1374,8 @@ struct Request {
   uint8_t sprun = 0;            // sprun: 1 list, 2 start (number: the tier), 3 back, 4 party (number: the id, 0 off),
                                 // 5 spclerk on, 6 spclerk off.
   std::string stage;            // sprun start: the stage word.
-  uint8_t tiers = 0;            // tiers: 1 on, 2 off, 3 set (number: the line), 4 force (number: 0-4).
+  uint8_t tiers = 0;            // tiers: 1 on, 2 off, 3 set (number: the line), 4 force (number: 0-7), 5 seed, 6 seed
+                                // near (number: the seed).
   std::array<uint32_t, 2> rate{}; // tiers set: hp and atk in millionths.
   std::array<int32_t, 3> effects{}; // tiers set: the EffectTable ids, 0 for none.
   uint8_t scaling = 0;              // scaling: 1 set (number: the players), 2 off.
@@ -1890,7 +1894,7 @@ inline Request parse_request(std::string text) {
   } else if (text.rfind("tiers set ", 0) == 0) {
     std::string w[8];
     uint64_t n = 0, id[3] = {};
-    bool ok = split(text, w, 8, nullptr) && number(w[2], n) && n >= 1 && n <= 6 &&
+    bool ok = split(text, w, 8, nullptr) && number(w[2], n) && n >= 1 && n <= 12 &&
               millionths(w[3], kMaxTierRate, r.rate[0]) && millionths(w[4], kMaxTierRate, r.rate[1]);
     for (int i = 0; ok && i < 3; ++i)
       ok = number(w[5 + i], id[i]) && id[i] <= uint64_t(INT32_MAX);
@@ -1901,8 +1905,14 @@ inline Request parse_request(std::string text) {
     }
   } else if (text.rfind("tiers force ", 0) == 0) {
     uint64_t n = 0;
-    if (number(text.substr(12), n) && n <= 4)
+    if (number(text.substr(12), n) && n <= 7)
       r.command = Command::tiers, r.tiers = 4, r.number = static_cast<uint32_t>(n);
+  } else if (text.rfind("tiers seed ", 0) == 0) {
+    uint64_t n = 0;
+    std::string_view w = std::string_view(text).substr(11);
+    const bool nearby = w.size() > 5 && w.substr(w.size() - 5) == " near"; // Not `near`: a Windows macro.
+    if (number(nearby ? w.substr(0, w.size() - 5) : w, n) && n <= UINT32_MAX)
+      r.command = Command::tiers, r.tiers = nearby ? 6 : 5, r.number = static_cast<uint32_t>(n);
   } else if (text == "scaling off") {
     r.command = Command::scaling, r.scaling = 2;
   } else if (text.rfind("scaling set ", 0) == 0) {

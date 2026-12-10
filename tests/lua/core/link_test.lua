@@ -939,6 +939,24 @@ s,notes=Link.parse_settings('scaling_sp=OFF\nscaling_online=on')
 assert(#notes==0 and s.scaling_sp==false and s.scaling_online==true)
 s,notes=Link.parse_settings('scaling_online=yes')
 assert(#notes==1 and s.scaling_online==false,notes[1])
+-- no_scaling_migration: a file a test build wrote with the scaling comment of 2026-12-05, scaling_online=off and
+-- enemy_damage_scale=1.0 is read as it is through settings(): no release wrote those lines, so a player's off and 1.0
+-- stay, with no log line and no rewrite.
+do
+    local OLD_NOTE="# Enemy scaling by the player count, the host's for both games: on or off. scaling_sp in a "
+        .."Survival Protocol run,\n# scaling_online in the rest of play. Off, the enemies stay as one player meets them."
+    local old='enemy_damage_scale=1.0\nenemy_extra=0\n'..OLD_NOTE..'\nscaling_sp=on\nscaling_online=off\n'
+    local fs2,files2={},{}
+    fs2.read=function(p) return files2[p] end
+    fs2.write=function(p,t) files2[p]=t return true end
+    fs2.remove=function(p) files2[p]=nil return true end
+    fs2.rename=function(a,b) if files2[b] then return nil,'exists' end files2[b]=files2[a] files2[a]=nil return true end
+    files2['C:\\Mod2\\sbo-settings.txt']=old
+    local s2,n2=require('core.link').new('C:\\Mod2',fs2).settings()
+    assert(s2.scaling_online==false and s2.enemy_damage_scale==1.0,'Read as written')
+    for _,note in ipairs(n2) do assert(not note:find('scaling',1,true),note) end
+    assert(files2['C:\\Mod2\\sbo-settings.txt']:find(old,1,true)==1,'Not rewritten')
+end
 -- spawn_filter (the guest's own, experimental, no menu row): on or off in any case, on by default and in a file
 -- written before it; a new file names it right after the scaling lines, with its comment (one pointer in the game's
 -- memory on her PC, not tested in game yet); a bad value keeps on, with a line.

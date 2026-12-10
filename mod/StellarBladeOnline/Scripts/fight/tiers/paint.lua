@@ -8,8 +8,10 @@
 -- thread (main/pass.lua's loop). The native part finds each kept actor's ASBCharacter on the game thread and lists its
 -- address in the status line's tc= (native/src/fight/tiers/tiers_game.inc). This file matches those addresses against
 -- the SBCharacter actors of EVE's world (core/unreal.lua's actors_of, one scan a second at most) and colours them as SP
--- does: tier n gets SP's TIERS[n] colour, a boss its tier's. A class with a body tint gets the tint x 1.8 and the glow
--- colour; any other class the glow colour at glow power 4. SB makes each slot a MaterialInstanceDynamic on the first
+-- does: tier n gets SP's TIERS[n] colour, a boss its tier's. A class with a body tint gets the tint x 3, the glow
+-- colour and glow power 20; any other class the glow colour at glow power 20. SP uses x 1.8 and power 4 (and no power
+-- on a body tint class): too faint to see a tier enemy in daylight (Schizo, 2026-12-09). The first colour of a class
+-- logs its path (base tint and glow, or glow). SB makes each slot a MaterialInstanceDynamic on the first
 -- call. The slot materials are saved before the first paint: off, faulted or stop() (sbo off) set them back at once,
 -- an actor that left the list gets them back 8 s later (its death dissolve done; SB pools bodies). Held and a status
 -- with no tiers state (a refused read) make no call. UE4SS gives a new object for each property read, so a mesh is
@@ -25,20 +27,22 @@
 --     SetMaterial(int32, Material): native entry 0x14662b380.
 -- The parameter names and the classes with a body tint are SP's, from the game's material data.
 local Paint={
-    COLOURS={{0.10,1.00,0.15},{0.10,0.35,1.00},{1.00,0.05,0.05}}, -- tiers 1-3 (SP's green, blue, red); bosses alike
+    -- tiers 1-6 (SP's green, blue, red, purple, gold, omega orange); bosses alike
+    COLOURS={{0.10,1.00,0.15},{0.10,0.35,1.00},{1.00,0.05,0.05},{0.70,0.05,1.00},{1.00,0.70,0.05},{1.00,0.38,0.00}},
     PER_PASS=4,       -- paints a pass; also slot-0 checks a pass
     SCAN=1,           -- seconds between two actor scans
     RESTORE_AFTER=8,  -- seconds after an actor left the list
     SLOW_MS=8,        -- a pass slower than this is logged, once a minute at most
 }
-local BASE_TINT,GLOW_COLOR,GLOW_PARAM,GLOW_POWER='Base Color Tint','EmissiveColor','EmissivePower',4.0
-local BASE_TINT_BOOST=1.8
+local BASE_TINT,GLOW_COLOR,GLOW_PARAM,GLOW_POWER='Base Color Tint','EmissiveColor','EmissivePower',20.0
+local BASE_TINT_BOOST=3.0
 local HAS_BASE_TINT={
     CH_M_NA_03_BP_C=true,CH_M_NA_03_Var01_BP_C=true,CH_M_NA_03_Var02_BP_C=true,CH_M_NA_07_02_Blueprint_C=true,
     CH_M_NA_09_Blueprint_C=true,CH_M_NA_29_Blueprint_C=true,CH_M_NA_29_Var1_Blueprint_C=true,
     CH_M_NA_43_Blueprint_C=true}
 
--- o: {U=core.unreal, ctx() a world context (EVE's pawn) or nil, clock() seconds, log(m)}.
+-- o: {U=core.unreal, ctx() a world context (EVE's pawn) or nil, clock() seconds, log(m), body (optional: body.lua's,
+-- the tier's speed and size, set with the colour and given back with the look)}.
 function Paint.new(o)
     local U=o.U
     local self={}
@@ -55,12 +59,22 @@ function Paint.new(o)
     end
     local function forget(address)
         records[address],found[address]=nil,nil
+        if o.body then o.body.forget(address) end
     end
     local function restore(address,r)
-        -- The mesh too: streaming may have dropped it (a call on a freed component is not caught by pcall).
+        -- The mesh too: streaming may have dropped it (a call on a freed component is not caught by pcall). Only
+        -- while slot 0 is still our instance: SB swaps a dead boss's slots for its death materials (Tachy's
+        -- MI_DeadMaterial_Tachy_1-4), and setting the saved ones back would undo her fade.
         if U.valid(r.actor) and U.valid(r.mesh) then
-            for i=0,r.count-1 do pcall(function() r.mesh:SetMaterial(i,r.saved[i]) end) end
+            local ok,ours=pcall(function()
+                local m=U.valid(r.mesh:GetMaterial(0))
+                return (m and U.address(m))==r.mid
+            end)
+            if ok and ours then
+                for i=0,r.count-1 do pcall(function() r.mesh:SetMaterial(i,r.saved[i]) end) end
+            end
         end
+        if o.body and U.valid(r.actor) then pcall(o.body.reset,r.actor) end
         forget(address)
     end
     local function restore_all()
@@ -83,25 +97,26 @@ function Paint.new(o)
                 r={actor=actor,saved=saved,count=count,mesh_at=mesh_at}
                 records[address]=r
             end
-            r.mesh,r.tier=mesh,mark.tier
+            r.mesh,r.tier,r.boss=mesh,mark.tier,mark.boss==true
             local col={X=colour[1],Y=colour[2],Z=colour[3]}
             if HAS_BASE_TINT[class_of(actor)] then
                 local b=BASE_TINT_BOOST
                 mesh:SetVectorParameterValueOnMaterials(FName(BASE_TINT),{X=col.X*b,Y=col.Y*b,Z=col.Z*b})
-                mesh:SetVectorParameterValueOnMaterials(FName(GLOW_COLOR),col)
-            else
-                mesh:SetVectorParameterValueOnMaterials(FName(GLOW_COLOR),col)
-                mesh:SetScalarParameterValueOnMaterials(FName(GLOW_PARAM),GLOW_POWER)
             end
+            mesh:SetVectorParameterValueOnMaterials(FName(GLOW_COLOR),col)
+            mesh:SetScalarParameterValueOnMaterials(FName(GLOW_PARAM),GLOW_POWER)
             local m=U.valid(mesh:GetMaterial(0))
             r.mid=m and U.address(m)
         end)
         found[address]=nil
+        -- Only with a record: restore() gives the speed and size back with the look it saved.
+        if o.body and records[address] and U.valid(actor) then pcall(o.body.apply,actor,mark.tier,mark.boss) end
         if ok then
             local class=class_of(actor)
             if not shown[class] then
                 shown[class]=true
-                o.log('world tiers: '..class..' coloured (tier '..mark.tier..')')
+                o.log('world tiers: '..class..' coloured (tier '..mark.tier..', '
+                    ..(HAS_BASE_TINT[class] and 'base tint and glow' or 'glow')..')')
             end
             return
         end
@@ -201,6 +216,16 @@ function Paint.new(o)
     end
     -- sbo off: every look back.
     function self.stop() restore_all() end
+    -- The painted enemies for traits.lua: {address, actor, tier, boss, listed} each, listed false once it left the list
+    -- (its look comes back 8 s later).
+    function self.records()
+        local out={}
+        for address,r in pairs(records) do
+            out[#out+1]={address=address,actor=r.actor,tier=r.tier,boss=r.boss==true,listed=r.left_at==nil}
+        end
+        table.sort(out,function(x,y) return x.address<y.address end)
+        return out
+    end
     return self
 end
 

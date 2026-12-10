@@ -45,6 +45,8 @@
 // The Online map's batch (online/entry/map/map_rows.h, written by hand): one WorldTable row, one ZoneTable row naming
 // it, then the ZoneEnvSpawnTable arrival row whose ZoneList names the zone; a whole run; a taken env ID stops it after
 // the zone row.
+// The tier traits' batch (fight/tiers/traits_rows.h, written by hand): two EventActorEffectTable rows copying one
+// shipped row, each with its own HPPercentRateDamage effect; a whole run; a taken ID stops it after the first row.
 #include "rows/rows.h"
 #include "fight/bosses/lion_rows.h"
 #include "eve/bolt_rows.h"
@@ -57,6 +59,7 @@
 #include "world/maps/sboxion/sboxion_rows.h"
 #include "online/modes/sp/sp_rows.h"
 #include "online/entry/map/map_rows.h"
+#include "fight/tiers/traits_rows.h"
 
 #include <algorithm>
 #include <cassert>
@@ -204,6 +207,7 @@ struct Game {
     for (const Batch *b : kSpBatches)
       donor_rows(*b);
     donor_rows(kOnlinemap);
+    donor_rows(kTraits);
   }
   uint64_t vtable_at = 0;
 
@@ -1708,6 +1712,29 @@ int main() {
     const Answer b = hb.run(h, kBase, h.tables, h.block);
     assert(b.state == State::refused && b.why == Why::id && b.row == 2 && b.added == 2 && h.adds.size() == 2);
     assert(describe(kOnlinemap, b) == "onlinemap rows refused SBO_Online_Arrival: ID 4000000001 taken; 2/3 added");
+  }
+  {
+    // traits_rows_build: the tier traits' batch adds SBOTier_Hurt05 and SBOTier_Hurt10, each a copy of
+    // AYL_01_E_ActorEff_009 whose ActorEffectAlias names the effect the stomp and the quake put on EVE.
+    Game g;
+    Builder tb(kTraits);
+    const Answer a = tb.run(g, kBase, g.tables, g.block);
+    assert(a.state == State::rows && a.why == Why::none && a.added == kTraitsRows && kTraitsRows == 2 &&
+           g.adds.size() == 2 && g.puts.empty());
+    verify(g, tb, kTraits, 0);
+    assert(g.adds[0].table == size_t(Table::aeffect) && g.adds[1].table == size_t(Table::aeffect));
+    assert(Game::field<uint64_t>(g.adds[0], 0x14) == g.name("HPPercentRateDamage5") &&
+           Game::field<uint64_t>(g.adds[1], 0x14) == g.name("HPPercentRateDamage10"));
+    assert(g.id_name(g.tables[size_t(Table::aeffect)], 9100001) == g.name(kTraitsStomp) &&
+           g.id_name(g.tables[size_t(Table::aeffect)], 9100002) == g.name(kTraitsQuake));
+    assert(describe(kTraits, a) == "traits rows: 2/2 added through SB's AddRow 0x1441815b0, 0 refused");
+    // traits_refuses_taken_id: an ID a later SB update takes stops the batch at the quake's row.
+    Game h;
+    h.ids[{h.tables[size_t(Table::aeffect)], 9100002u}] = h.name("Other");
+    Builder hb(kTraits);
+    const Answer b = hb.run(h, kBase, h.tables, h.block);
+    assert(b.state == State::refused && b.why == Why::id && b.row == 1 && b.added == 1 && h.adds.size() == 1);
+    assert(describe(kTraits, b) == "traits rows refused SBOTier_Hurt10: ID 9100002 taken; 1/2 added");
   }
   {
     // template_free_rows: a row with no template starts from InitializeStruct alone (no copy), its patches over the
