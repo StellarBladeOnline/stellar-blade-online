@@ -1089,19 +1089,21 @@ function Dress.new(o)
         return key and 'closet: not while '..tostring(why or key) or nil
     end
     -- Ruling 22 (library guard): a choice worn as parts or as the picked base body whose sidecar names an Expect is
-    -- checked once a Lua load against its loaded mesh's material slot names (USkeletalMesh.Materials'
+    -- checked once per fit made against its loaded mesh's material slot names (USkeletalMesh.Materials'
     -- MaterialSlotName, as closet/head/parts.lua reads them; the section count does not reach Lua and is not
     -- checked). Another mesh (the author updated the pack) drops the sidecar (Fits.drop) with one line: the choice is
     -- worn whole. A mesh not in memory yet is checked at a later wear.
-    local guarded={}
+    -- Review of PR 65: keyed on the fit table, not its id. Fits.use (a rescan, the boot read's merge) and Fits.choose
+    -- make the fit again from its item, which loses a skin split made in place: the new table is checked again.
+    local guarded=setmetatable({},{__mode='k'})
     local function guard(choices)
         local out
         for i,c in ipairs(choices) do
             local f=c.slots and not Fits.DROPPED[c.fit] and Fits.pinned(c.fit,fits.get)
-            if f and f.Expect and f.Expect.Materials and not guarded[c.fit] then
+            if f and f.Expect and f.Expect.Materials and not guarded[f] then
                 local mesh=f.Mesh and usable(f.Mesh)
                 if mesh then
-                    guarded[c.fit]=true
+                    guarded[f]=true
                     local names={}
                     pcall(each,mesh.Materials,function(_,m) names[#names+1]=text(U.value_of(m).MaterialSlotName) or '' end)
                     local why=Fits.mismatch(f.Expect,names)
@@ -1117,6 +1119,7 @@ function Dress.new(o)
                                 t.Skin,t.Hide=split,hide
                             end
                         end
+                        Fits.REV=Fits.REV+1 -- Changed in place: a cache of the fits is made again.
                         log(('closet: %s: its skin is split per region (%d slots after the sidecar\'s %d)'):format(c.fit,
                             #names-#f.Expect.Materials,#f.Expect.Materials))
                     elseif why then
