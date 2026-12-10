@@ -67,7 +67,7 @@ end
 -- a notice (near; paid amount total), log(m), clock() s, unix() the unix time, zones (tests only; default List.LIST).
 function F.new(o)
     local self={}
-    local t={phase='idle'} -- phase: idle, spawn, up. Then zone, key (body), tier, before, due.
+    local t={phase='idle'} -- phase: idle, spawn, up, pay. Then zone, key (body), tier, before, due, kill (unix).
     local wait={}          -- zone id -> clock time before which a refused zone is not asked again
     local said=nil
     local function note(m) if m~=said then said=m; o.log(m) end end
@@ -138,8 +138,12 @@ function F.new(o)
         local s=parse(o.status())
         if s and s.state=='killed' then
             if t.test then return idle('test boss killed: nothing paid') end
-            if s.killer~='1' then return idle('killed, not by EVE: nothing paid') end
-            return self.pay(t.zone.id,t.tier,o.unix())
+            if s.killer~='1' then
+                wait[t.zone.id]=o.clock()+F.RETRY -- Not the same boss again at once.
+                return idle('killed, not by EVE: nothing paid')
+            end
+            t.phase,t.kill='pay',o.unix()
+            return steps.pay()
         end
         if s and s.state~='up' and s.state~='asked' then
             -- A map load or EVE's death: a warp away reads the old spot a while, so the zone waits as a refusal does.
@@ -160,25 +164,25 @@ function F.new(o)
     end
 
     -- Pays a kill of zone id at raid tier at unix: the first of that zone on that day pays FIRST x tier. A key paid
-    -- already pays nothing again (the ledger's). True once paid.
+    -- already pays nothing again (the ledger's). True once paid; false and why while SP's ledger refuses.
     function self.pay(id,tier,unix)
         local key=F.key(id,tier,unix)
         local lines,kw=o.sp.keys('raidz')
-        if not lines then
-            idle('kill not paid: '..tostring(kw))
-            return false
-        end
+        if not lines then return false,kw end
         local _,_,today=F.kills(lines,id,os.date('%Y-%m-%d',unix))
         local amount=Z.reward(tier,not today)
         local total,why=o.sp.pay(key,amount)
-        if not total then
-            idle('kill not paid: '..tostring(why))
-            return false
-        end
+        if not total then return false,why end
         if why==nil then o.tell('paid',amount,total) end
         o.log('raid zone: '..key..' paid '..amount)
-        idle(nil)
         return true
+    end
+    -- The kill waits here until SP's ledger takes it (a Night Operation run or its shop, a line still pending), tried
+    -- each pass under the kill's own key, as raid.lua's steps.pay. No zone spawns meanwhile.
+    function steps.pay()
+        local paid,why=self.pay(t.zone.id,t.tier,t.kill)
+        if paid then return idle(nil) end
+        note('raid zone '..t.zone.id..': kill not paid yet: '..tostring(why))
     end
 
     -- sbo raid try <body> <tier> (a test tool): that body at that raid tier 10 m east of EVE, on her map, with no zone,
