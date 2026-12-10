@@ -289,10 +289,10 @@ race_match=on
 # Coop session starts with sbo photohunt start. Off, you sit out its rounds. As the host you cannot start one.
 photohunt=on
 # Keep the world running in menus: on or off, on by default. On, the game's own pauses do not stop the world while
-# another player is linked with you: its pause menu, the weapon and ammo selection, the inventory, the map, shops and
-# popups. SBO's photo sync pause and cutscene wait still pause the world. So do the game's photo mode, its loading
-# waits, its full-screen videos and the areas it plays alone. Solo play pauses as before. The host of a Coop session
-# decides it for every player. In Online it is on.
+# another player linked with you stands on your map: its pause menu, the weapon and ammo selection, the inventory,
+# the map, shops and popups. SBO's photo sync pause and cutscene wait still pause the world. So do the game's photo
+# mode, its loading waits, its full-screen videos and the areas it plays alone. Solo play pauses as before. The host
+# of a Coop session decides it for every player. In Online it is on.
 no_pause=on
 ]]
 -- The looks are comments only in the file above: an old file and a new one both follow the code's default here. A file

@@ -211,8 +211,10 @@ inline bool step(Shadow &s, bool add, uint64_t tag, bool want, const uint64_t *n
 }
 
 // The worker's want: Lua's ask, a peer linked, our world shared, the pinned build, a loaded save, before sbo off and a
-// fault. solo_area (below): our own zone is one SB plays alone. Nothing is shared there, so SB's pauses work as in solo
-// play. A member in a solo area elsewhere leaves ours as it is: other members may share our world.
+// fault. Lua asks on only while the setting is on and a member past the handshake stands on our map, or in Online
+// (online/session/nopause.lua). solo_area (below): our own zone is one SB plays alone. Nothing is shared there, so SB's
+// pauses work as in solo play. A member in a solo area elsewhere leaves ours as it is: other members may share our
+// world.
 inline bool wanted(bool asked, bool linked, bool solo_area, bool pinned, bool world, bool blocked, bool faulted) {
   return asked && linked && !solo_area && pinned && world && !blocked && !faulted;
 }

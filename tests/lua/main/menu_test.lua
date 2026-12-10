@@ -314,8 +314,10 @@ do
 end
 -- Keep world running in menus (no_pause): On by default and asked at the load's first 250 ms pass (nopause on), under
 -- World; a change is saved at once and the next pass asks nopause off or on, once each (the fixture keeps these asks
--- in nopause_asks).
-assert(nopause_asks[1]=='nopause on' and #nopause_asks==1,'The load asks nopause on')
+-- in nopause_asks). Hosting above with no member on our map asked nopause off (online/session/nopause.lua). Out of
+-- the session it was asked on again.
+assert(nopause_asks[1]=='nopause on' and nopause_asks[2]=='nopause off' and nopause_asks[3]=='nopause on'
+    and #nopause_asks==3,'The load asks nopause on: '..table.concat(nopause_asks,', '))
 category(CAT.world); to('Keep world running in menus'); assert(select(2,focus())=='On')
 do
     local asks=#nopause_asks

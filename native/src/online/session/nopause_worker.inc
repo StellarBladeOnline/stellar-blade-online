@@ -8,7 +8,8 @@
 
 namespace sbo::pose {
 namespace {
-std::atomic<bool> nopause_asked{true}; // Lua's no_pause on or off (on until Lua says off).
+// Lua's ask, on until Lua says off: no_pause on and a member on our map, or Online (online/session/nopause.lua).
+std::atomic<bool> nopause_asked{true};
 bool nopause_patched_logged = false, nopause_refused_logged = false, nopause_faulted_logged = false,
      nopause_foreign_logged = false, nopause_waiting_logged = false;
 // nopause.h's kHookSlots: swapped once a run, the first time the patch is wanted, before the game thread writes it;

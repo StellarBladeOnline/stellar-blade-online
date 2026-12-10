@@ -2,11 +2,11 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Coop session's wiring (online/session/): the chat, the phone booths, the session notices, the session screens,
--- the menu shield.
+-- the menu shield, whether no_pause may act here.
 return {
 uses={'online.partner','online.lobby','online.modes.sp'},
 exports={'chat','booth','paks_notice','dlcs_notice','cycle_notice','box','code_box','sessions','create','approval',
-    'chat_wheel','menu_shield'},
+    'chat_wheel','menu_shield','nopause_shared'},
 new=function(M)
 local print,log=M.print,M.log
 -- The session chat's model (online/session/chat.lua, memory only, never logged): her lines come from sbo-chat.txt,
@@ -96,6 +96,17 @@ if M.link then
         address=U.address,
         valid=function(eve) return U.valid(eve)~=nil end,
         log=log}).tick
+    -- Whether no_pause may act here (online/session/nopause.lua): main/pass.lua asks nopause on only while it holds.
+    -- The members' maps are their ghosts' (online.partner: slot 0 its puppet, the others ghost_of). An off
+    -- online.partner reads nil, so every member counts as elsewhere.
+    local Where=require('core.where')
+    M.nopause_shared=require('online.session.nopause').shared({online=function() return M.online()==true end,
+        mode=function() return M.link.mode() end,members=function() return M.link.members() end,
+        her_map=function(slot)
+            local ghost=slot==0 and M.puppet or M.ghost_of(slot)
+            return ghost and ghost.her_map() or nil
+        end,
+        my_map=function() return (Where.me() or {}).map end})
 end
 return require('online.session.commands').new({link=M.link,settings=M.settings,
     puppet={status=function() return M.puppet.status() or '' end},ask=M.ask,create=function() return M.create end})
