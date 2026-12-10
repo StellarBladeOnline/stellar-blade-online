@@ -121,5 +121,10 @@ assert(#w5.ledger==0 and w5.f.state().phase=='idle')
 assert(w5.f.try('raven',2)); assert(w5.f.try('off')); assert(w5.asks[#w5.asks]=='raid drop')
 assert(not w5.f.try('off'))
 w5.me.map='/game/lobby/lobby'; assert(not w5.f.try('raven',2))
+-- off a coop save (the player's own SB save): try refuses with the slot's why, nothing asked
+local w6=world(); walk(w6,500000)
+w6.o.slot=function() return false,'sbo raid runs only on a coop save' end
+local ok6,m6=w6.f.try('scarlet',6)
+assert(not ok6 and m6=='sbo raid runs only on a coop save' and #w6.asks==0,tostring(m6))
 
 print('flow_test ok')
