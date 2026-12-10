@@ -952,6 +952,7 @@ local weapon=require('closet.weapon').new({
     items=function() return M.closet_packs.catalogue() end,usable=Dress.usable,
     -- The catalogue read: a boot read with no pack list (boot_why) is not, so the kept line waits for the read again.
     ready=function() return (ready or packs_ready) and not boot_why end,
+    unread=function() return M.closet_packs.unread() end,
     pawn=function()
         local read,p=pcall(read_pawn)
         p=read and p or nil
