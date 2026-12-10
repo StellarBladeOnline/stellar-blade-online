@@ -33,7 +33,9 @@
 # Normal: EVE's map. Paint: texels of the EVE base colour that differ from the plain EVE skin of the layout (in the plain
 # tone most of its texels match, moved there in 3D, or at the same UV where the layouts agree; a 64 px tone field of the
 # skin-like texels taken out) by dE2000 over 5 keep EVE's base colour, ORSS and NC_E (a 4 to 6 ramp). Gaps of skin up
-# to 2 texels at 4096 inside paint (a stocking's weave) are paint.
+# to 2 texels at 4096 inside paint (a stocking's weave) are paint. A skin painted on its own layout in a tone no plain
+# skin has (under 1 % of its texels within dE2000 4 of a plain tone, the same UV as the plain reference at under 5 % of
+# the shared spots: the inner suit's hands) has no plain skin to compare: it is baked whole.
 # Seam field, per group: within 3 cm of the neck band's lower ring each match moves by the band ring's offset (the band
 # ring vertex's own spot on her body minus the ring's match) at its angle times w = 1 - smoothstep(d / 3 cm). Base
 # colour, ORSS and NC_E blend to the family's own maps by w. The normal turns by w times the rotation that takes the
@@ -62,6 +64,7 @@ MAXD, COSN, SIDE_Y, CELL = 4.0, np.cos(np.radians(72)), 2.0, 2.0
 HOLE_CM, SIGMA, CUT, ZONE, BAND, DIL, TONE_PX, COVER_CM = 16.0, 5.0, 12.0, 3.0, 3.0, 16, 64, 0.5
 HOLE_NORMAL = 0.5   # mean vertex normal length of a loop that is a hole (her nipples 0.86; her right wrist's open end 0.02)
 PAINT, PLAIN_CM, CLOSE_PX = (4.0, 6.0), 2.0, 2
+OWN_SKIN = (0.01, 0.05)   # a skin of its own: share of texels within dE2000 4 of a plain tone, share of the same UV at the plain reference's spots
 LIM = dict(de_p50=0.42, de_max=1.55, deg=6.09, mask=0.01, landmark=0.01, refind=0.3, region=0.5)
 INHERIT = ('ML_STK_', 'MASK_Stocking', 'SkinCutMask', 'CutMaskHarden', 'Emissive', 'Blood', 'isPcChar', 'CustomBloodOffset',
            'UseCustomBloodOffset', 'TintMask', 'Cosmetic')   # the suit's own features: kept from the EVE MI (TintMask follows its texture layout)
@@ -744,15 +747,19 @@ def close(m, r):
             x = y
         return x
     return grow(grow(m, np.logical_or), np.logical_and)
-def same_layout(a, b, share=0.9):
-    """True when b's vertices at a's spots (bind place within 0.01 cm) carry a's UV0 (within 0.001) on share of them or
-    more, as the census tells UV layouts apart: EVE's plain skin tones of one layout (V02_F1, V02_F2) share it."""
+def layout_counts(a, b):
+    """b's vertices at a's spots (bind place within 0.01 cm) and how many of them carry a's UV0 (within 0.001), as the
+    census tells UV layouts apart."""
     ka = {}
     for i, k in enumerate(map(tuple, np.round(a['P'] / 0.01).astype(np.int64))): ka.setdefault(k, []).append(i)
     hit = same = 0
     for j, k in enumerate(map(tuple, np.round(b['P'] / 0.01).astype(np.int64))):
         if k in ka: hit += 1; same += bool((np.abs(a['uv'][ka[k]] - b['uv'][j]).max(1) < 1e-3).any())
-    return hit > 0 and same >= share * hit
+    return hit, same
+def same_layout(a, b, share=0.9):
+    """True when b's vertices at a's spots carry a's UV0 on share of them or more: EVE's plain skin tones of one layout
+    (V02_F1, V02_F2) share it."""
+    hit, same = layout_counts(a, b); return hit > 0 and same >= share * hit
 def best_plain(el, cands, k=200000):
     """Index of the plain skin among cands (Lab per texel, as el) that the most texels of el match within dE2000 4, on a
     sample of k texels, and the share of each: a suit painted over EVE's other tone (V02_F2) is compared with that tone."""
@@ -1105,6 +1112,12 @@ class Bake:
             if (k, p) not in lay: lay[(k, p)] = same_layout(ref, glb_slots(glb, {slot.lower()}))
             if lay[(k, p)]: pngs.append(p)
         best, share = best_plain(el[ki], [lab(lin(bilinear(image(p, cache=False), puv[ki])[:, :3])) for p in pngs])
+        if max(share) < OWN_SKIN[0]:   # a skin painted on its own layout in a tone no plain skin has (the inner suit's hands)
+            hit, same = layout_counts(ref, dict(P=V['Pb'], uv=V['uv']))
+            if hit and same < OWN_SKIN[1] * hit:
+                log(f'   paint: none, baked whole: {100 * max(share):.1f} % of the texels within dE2000 4 of a plain tone, the same UV as '
+                    f'{mi_name(pr["png"])[:-4]} at {same} of {hit} shared spots (its own skin, no plain EVE skin of its layout)')
+                return np.zeros(n, np.float32)
         png = pngs[best]; plain = lin(bilinear(image(png), puv)[:, :3])
         same = lin(bilinear(image(png), np.stack([(tx + 0.5) / SZ, (ty + 0.5) / SZ], 1))[:, :3]); st_ = {}
         alpha = paint_alpha(el, lab(plain), ok, ty, tx, SZ, lab(same), st_); _IM.pop(png, None)

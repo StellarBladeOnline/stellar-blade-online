@@ -12,7 +12,7 @@ must give the ring the band's own spot on her body and fade out over 3 cm. The l
 her own within 0.01 cm and leave skin past 12 cm alone. Its 3D move comes before the match. The hole fill re-tones EVE's texel to her skin (her mean and
 spread) and keeps EVE's detail. The paint mask finds painted stripes and leaves out a smooth tone change. It keeps
 wide light paint, a stocking's weave and paint where only the plain texel at the same UV is known. It compares a suit
-with the plain tone it matches among the plain skins of its layout. The normal
+with the plain tone it matches among the plain skins of its layout. A skin painted on its own layout in a tone no plain skin has is baked whole. The normal
 seam field writes a shading normal back into a tangent frame that is not square. The ring pin makes the bilinear sample
 at a ring vertex equal its target. An EVE MI whose master lacks a name the group sets is left out. A MIC sets only names
 of its master's runtime list. MA_HumanSkin_Ver01, MA_Skin_NPC and MA_Skin_Masking take her values in their own names,
@@ -210,6 +210,28 @@ Pq = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [5, 5, 5.0]]); uq = n
 assert sb.same_layout(dict(P=Pq, uv=uq), dict(P=Pq[:4] + 1e-4, uv=uq[:4]))
 assert not sb.same_layout(dict(P=Pq, uv=uq), dict(P=Pq[:4], uv=uq[:4][::-1]))
 assert not sb.same_layout(dict(P=Pq, uv=uq), dict(P=Pq[:4] + 3.0, uv=uq[:4]))   # no spot in common
+# 9b. a skin painted on its own layout in a tone no plain skin has (the inner suit's hands) has no plain EVE skin to find
+# paint against: Bake.paint() bakes it whole, its dark palm patch too. Its tone on its own layout or its layout in its
+# own tone is not enough: a patch painted on a skin of the plain tone is paint, a suit painted all over the plain
+# layout is paint whole.
+P6, N6, uv6, F6 = tube(48, 100, 140, 81, her_uv, a0=SEAM); Q6, M6, ev6, E6 = tube(36, 102, 138, 73, ev_uv)
+import tempfile
+td6 = tempfile.mkdtemp()
+X6, Y6, D6 = sb.lin(np.float32([0.8, 0.6, 0.5])), sb.lin(np.float32([0.92, 0.8, 0.75])), sb.lin(np.float32([0.35, 0.25, 0.22]))
+sb.save_png(td6 + '/plain.png', np.tile(sb.srgb(X6), (64, 64, 1)))
+bk6 = sb.Bake.__new__(sb.Bake); bk6.WL = None; bk6.plains = {}
+u6 = dict(plain=False, plain_ref=dict(glb='ref.glb', slot='Skin', png=td6 + '/plain.png'))
+real6 = sb.glb_slots, sb.land
+sb.glb_slots = lambda p, sl: dict(P=P6, N=N6, uv=uv6, F=F6); sb.land = lambda m, WL: (m['P'], m['N'], None, None)
+def paint6(P, N, uv, F, tone):
+    SZ6 = 128; ty, tx, tf, tb = sb.raster(uv, F, SZ6); X = np.einsum('nk,nkd->nd', tb, P[F[tf]])
+    col = np.tile(tone, (len(ty), 1)); blob = (np.abs(X[:, 2] - 120) < 3) & (np.abs(np.arctan2(X[:, 1], X[:, 0]) - 1.0) < 0.4); col[blob] = D6
+    return bk6.paint(u6, dict(PL=P, NL=N, uv=uv, Pb=P), F, tf, tb, ty.astype(np.int32), tx.astype(np.int32), SZ6, col), blob
+try:
+    a6, k6 = paint6(Q6, M6, ev6, E6, Y6); assert k6.sum() > 100 and (a6 == 0).all(), (k6.sum(), a6.max())   # own layout, own tone: whole
+    a6, k6 = paint6(Q6, M6, ev6, E6, X6); assert (a6[k6] == 1).mean() > 0.9 and (a6[~k6] == 0).mean() > 0.9, ((a6[k6] == 1).mean(), (a6[~k6] == 0).mean())
+    a6, k6 = paint6(P6, N6, uv6, F6, Y6); assert (a6 == 1).mean() > 0.9, (a6 == 1).mean()   # the plain layout painted all over
+finally: sb.glb_slots, sb.land = real6
 
 # 10. normal seam field: the shading normal written back into a frame that is not square decodes to the turned one
 rng = np.random.default_rng(2); Nn = S.unit(rng.normal(size=(50, 3))); Tn = S.unit(Nn + rng.normal(size=(50, 3)) * 0.8); ww = np.where(rng.random(50) < 0.5, -1.0, 1.0)
