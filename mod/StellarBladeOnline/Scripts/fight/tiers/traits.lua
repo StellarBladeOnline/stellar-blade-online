@@ -65,7 +65,7 @@ local Traits={
 
 -- o: {U=core.unreal, body (body.lua's), clock() seconds, coop() true in a Coop session, eve() EVE's pawn or nil,
 -- random() in [0, 1), log(m), hurt (hurt.lua's: fire(word) true or false and why; nil: no stomp and no quake),
--- split (split.lua's: burst(at, yaw) true or false and why; nil: no split)}.
+-- split (split.lua's: burst(at, yaw) the bodies asked (0 to 2) and why when under 2; nil: no split)}.
 function Traits.new(o)
     local U=o.U
     local self={}
@@ -138,8 +138,9 @@ function Traits.new(o)
         local eve=o.eve()
         local e=eve and at(eve)
         local yaw=e and math.deg(math.atan(e.Y-l.Y,e.X-l.X)) or 0
-        local ok,why=o.split.burst(l,yaw)
-        o.log('world tiers: split: a tier 4 enemy burst into two'..(ok and '' or ' (not spawned: '..tostring(why)..')'))
+        local n,why=o.split.burst(l,yaw)
+        o.log('world tiers: split: a tier 4 enemy burst into '
+            ..(n==2 and 'two' or n..' of 2 (not spawned: '..tostring(why)..')'))
     end
 
     local function busy(actor)

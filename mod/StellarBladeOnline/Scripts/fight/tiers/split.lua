@@ -18,16 +18,19 @@ local function spawn(pc,id,at,yaw)
     assert(id==Split.ID,'not the split character')
     pc:ServerRequest_CreateActor(id,at,{Pitch=0,Yaw=yaw,Roll=0},false,true,0,0,0,FName('None'),false)
 end
--- Two bodies at at ({X,Y,Z}), APART_CM apart across yaw, both facing yaw (degrees). True, or false and why.
+-- Two bodies at at ({X,Y,Z}), APART_CM apart across yaw, both facing yaw (degrees). The bodies asked (0 to 2) and,
+-- under 2, why: a request that raises stops the burst.
 function Split.burst(at,yaw)
     local pc=U.controller()
-    if not pc then return false,'no SB player controller' end
+    if not pc then return 0,'no SB player controller' end
     local r=math.rad(yaw+90)
     local dx,dy=math.cos(r)*Split.APART_CM/2,math.sin(r)*Split.APART_CM/2
+    local n=0
     for _,s in ipairs({1,-1}) do
         local ok,why=pcall(spawn,pc,Split.ID,{X=at.X+s*dx,Y=at.Y+s*dy,Z=at.Z},yaw)
-        if not ok then return false,tostring(why) end
+        if not ok then return n,tostring(why) end
+        n=n+1
     end
-    return true
+    return n
 end
 return Split
