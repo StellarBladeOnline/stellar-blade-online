@@ -18,6 +18,30 @@ An arena raid writes the pending file, spends the seeds, then starts SP's raid t
 fight pays nothing. A trip that ends with no result gives the 10 seeds back. A refund is paid only for a warp the
 ledger spent.
 
+## Raid zones
+
+`zones/` holds 12 open-world raid zones: W1 to W6 in the Wasteland (WasteLandA) and G1 to G6 in the Great Desert
+(WasteLandB). Each zone has a max tier from 2 to 6 (`zones/list.lua`). Every spot was read in game with `sbo raid spot`.
+Two spots stand at least 190 m apart, more than two 80 m leashes.
+
+- EVE within 40 m of a zone's spot: the zone asks the native part for its boss (`raid spawn`, as a raid does).
+- The boss comes from 22 bodies (`zones/bodies.lua`) at a raid tier (`zones/draw.lua`). The zone's max tier has 40 %,
+  one below has 35 %, and the lower tiers share 25 %. A body is likelier near its home tier. Scarlet has the same
+  small weight at every tier. The draw is seeded by the save and the zone's kill count, so a zone keeps its boss
+  until it is killed.
+- The raid tier adds 2 to 10 to the MaxHP rate and 0.3 to 1.5 to the attack rate.
+- SB's boss bar shows the boss's title at that tier in the game's language (`raid_bosses` in every `ui/text/` file).
+  The SB names in a title stay in Latin letters.
+- EVE farther than 80 m, or on another map: `raid drop`. The boss comes back whole at the next visit.
+- A kill by EVE pays 40 x tier for the first kill of that zone on a day, else 10 x tier, under
+  `raidz<zone>t<tier>@<day>#<unix>`. There is no entry price. The zone then rests 900 s. While SP's ledger refuses the
+  pay (a Night Operation run or its shop), the kill waits and is paid once the ledger takes it.
+- A kill by anything else pays nothing. The zone waits 30 s before it asks again.
+- Zones run in single play only. They wait in Online (Online pays from the server wallet), during sbo off, photo mode
+  and a raid. A Coop session or Online that begins with a boss up ends it with no pay, as a map load does. sbo off
+  despawns the boss. A fault of the native part despawns it too, except a fault in SB's own code during the raid job:
+  that boss stays to the game.
+
 ## Files
 
 The money goes through SP's ledger for this save (see [Survival Protocol](../online/modes/sp.md)) under the keys
@@ -33,7 +57,10 @@ is written through a `.tmp` and a rename. A Lua reload finishes that step with t
 | `sbo raid list` | One line per SP raid: its tier, name, map and state |
 | `sbo raid go <tier>` | Starts a raid of that tier, with no confirm |
 | `sbo raid leave` | Ends an open-world raid, with no refund |
-| `sbo raid spot` | EVE's map and place, for filling `spots.lua` |
+| `sbo raid spot` | EVE's map and place, for filling `spots.lua` and `zones/list.lua` |
+| `sbo raid zones` | One line per raid zone: its map, max tier, kills and state |
+| `sbo raid try <boss> <tier>` | Test tool: that raid zone boss 10 m east of EVE, never paid; an unknown boss name lists the bosses. Coop save only, refused in Online |
+| `sbo raid try off` | Drops the test boss. A zone kill that waits for its pay stays: `try` and `try off` refuse until it is paid |
 
 The Raid bosses page on the SBO menu's Modes tab lists one row per raid. Select asks, a second Select within 3 s
 starts it. During a raid the page starts with Leave the raid and Online. Online switches to the SBO menu's Online tab.
@@ -42,4 +69,5 @@ starts it. During a raid the page starts with Leave the raid and Online. Online 
 
 `tests/lua/world/raids/`: `rules_test`, `clock_test` (the keys, the respawn, the first kill of a day), `raid_test`
 (the flow, the refunds, a reload), `kiosk_test`, `spots_test`, `commands_test`, `ui/page_test`, `wiring_test` and
-`off_test`. `tests/native/world/raids/raid_test.cpp` checks the native raid states.
+`off_test`. `zones/zones_test` checks the bodies, zones, draw odds and pay. `zones/flow_test` checks the zone flow.
+`tests/native/world/raids/raid_test.cpp` checks the native raid states.

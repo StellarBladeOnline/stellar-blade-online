@@ -626,6 +626,37 @@ return {
         no_raid='レイドボスがいない',under_way='レイド中',leave='レイドをやめる',menu='オンライン',
         confirm='3秒以内に再選択で%d Beta Seedsで移動します。',confirm_leave='3秒以内に再選択でレイドをやめます。',
         locked_why='このレイドはロック中：先にSurvival Protocolでそのティアをクリア。',down_why='このボスは%d:%02d後に復活。'},
+    -- The raid zone bosses' titles on SB's boss bar (world/raids/zones/bodies.lua's keys), at raid tier 1 to 6. The SB
+    -- names in them stay in Latin letters, as SB's English writes them.
+    raid_bosses={
+        brute={'容赦なき蛮獣Brute','雷拳のBrute','血怒のBrute','虚無の顎Brute','神王Brute','世界砕きのBrute'},
+        abaddon={'疫翼のAbaddon','嵐を呼ぶAbaddon','紅の使者Abaddon','深淵の王Abaddon','太陽喰らいのAbaddon','終焉をもたらすAbaddon'},
+        corrupter={'毒棘のCorrupter','凍牙のCorrupter','血抜きのCorrupter','虚ろな眼のCorrupter','至高のCorrupter','オメガCorrupter'},
+        gigas={'野性の心のGigas','雷鳴のGigas','戦を呼ぶGigas','虚無の巨神Gigas','巨像王Gigas','巨神墜としのGigas'},
+        stalker={'蛇牙のStalker','戦慄刃のStalker','赤き死神Stalker','影歩きのStalker','黄金の幻影Stalker','亡霊の復讐者Stalker'},
+        gigas_wl={'荒野のGigas','砂嵐のGigas','血角のGigas','虚無傷のGigas','荒地の王Gigas','頭蓋砕きのGigas'},
+        stalker_wl={'砂蛇のStalker','砂丘嵐のStalker','赤き砂丘のStalker','蜃気楼のStalker','黄金砂丘のStalker','砂嵐の亡霊Stalker'},
+        abaddon_wl={'灰翼のAbaddon','砂塵旋風のAbaddon','血の太陽Abaddon','虚無砂漠のAbaddon','太陽王Abaddon','最後の夜明けAbaddon'},
+        juggernaut={'苔むすJuggernaut','氷河のJuggernaut','溶岩のJuggernaut','破滅のJuggernaut','皇帝Juggernaut','止まらぬJuggernaut'},
+        corrupter_pack={'獰猛なCorrupterの群れ','嵐結びのCorrupterペア','血の双子Corrupter',
+            '悪夢の双子Corrupter','黄金の双子Corrupter','亡霊Corrupter軍団'},
+        karakuri={'ゼンマイ仕掛けのKarakuri','大嵐のKarakuri','血歯車のKarakuri','虚無人形のKarakuri','将軍Karakuri','機械仕掛けの神Karakuri'},
+        democrawler={'酸脚のDemocrawler','アーク帯電Democrawler','攻城紅のDemocrawler',
+            '深淵のDemocrawler','覇王Democrawler','終末のDemocrawler'},
+        royal_guards={'茨誓いのRoyal Guards','嵐守りのRoyal Guards','血誓いのRoyal Guards',
+            '虚無誓いのRoyal Guards','黄金のRoyal Guards','最後の誓いのRoyal Guards'},
+        tachy={'翠玉の怒りTachy','蒼刃のTachy','紅刃のTachy','虚無の舞姫Tachy','刃の女王Tachy','最後の刃Tachy'},
+        behemoth={'蹂躙のBehemoth','雪崩のBehemoth','獄炎のBehemoth','虚無より生まれしBehemoth','荒地の神王Behemoth','絶滅のBehemoth'},
+        belial={'茨刃のBelial','嵐鋼のBelial','血剣のBelial','虚無刃のBelial','黄金の決闘者Belial','大剣の覇者Belial'},
+        raven={'毒翼のRaven','嵐翼のRaven','血羽のRaven','深淵翼のRaven','黄金の戦乙女Raven','蝕翼のRaven'},
+        elder={'苔むすElder Naytiba','凍てつくElder Naytiba','血のElder Naytiba',
+            '悪夢のElder Naytiba','神智のElder Naytiba','原初のElder Naytiba'},
+        unidentified={'茨鎌のNaytiba','嵐鎌のNaytiba','血の死神Naytiba','虚無鎌のNaytiba','黄金球のNaytiba','未知の頂点Naytiba'},
+        providence={'苔むすProvidence','嵐陣のProvidence','紅のプロトコルProvidence',
+            '虚無機関のProvidence','黄金の方舟Providence','審判のProvidence'},
+        mann={'毒刃のMann','雷槌のMann','血誓いのMann','影の守護者Mann','黄金の護衛Mann','最後の守護者Mann'},
+        scarlet={'茨のScarlet','嵐纏いのScarlet','真なるScarlet','日蝕のScarlet','金冠のScarlet','血月の女帝Scarlet'},
+    },
     -- The SBO sign-in's notices (online/auth/auth.lua): each state of the sign-in, a public session's host
     -- without a valid sign-in, a player refused for want of one. %s in banned: the server's reason (60 bytes at
     -- most) or no_reason.

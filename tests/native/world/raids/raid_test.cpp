@@ -3,12 +3,13 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Raid bosses' native decisions on the build machine: the request parse and its bounds, the spawn guards in order, the
 // states, the death rule, the killer match, EVE's death and the map change, drop, sbo off, the fault latch, the
-// despawn asked once and the status line. Neutral numbers.
+// despawn asked once, the job's last run and the status line. Neutral numbers.
 #include "world/raids/raid.h"
 
 #include <cassert>
 #include <cstdio>
 #include <string>
+#include <vector>
 
 using namespace sbo::raids;
 
@@ -50,15 +51,18 @@ bool has(const std::string &s, const std::string &part) { return s.find(part) !=
 } // namespace
 
 int main() {
-  { // parse_spawn: the ten fields, then each bound refused.
+  { // parse_spawn: the ten fields, the eleventh (a pair's second row), then each bound refused.
     Spawn s;
+    assert(parse_spawn("3 4100 7 2 10.5 -20 300 90 1.5 0.25 4101", s) && s.char2 == 4101);
     assert(parse_spawn("3 4100 7 2 10.5 -20 300 90 1.5 0.25", s));
-    assert(s.tier == 3 && s.char_id == 4100 && s.spawn_id == 7 && s.spawn_index == 2);
+    assert(s.tier == 3 && s.char_id == 4100 && s.char2 == 0 && s.spawn_id == 7 && s.spawn_index == 2);
     assert(s.x == 10.5f && s.y == -20 && s.z == 300 && s.yaw == 90 && s.hp == 1.5f && s.atk == 0.25f);
     const char *bad[] = {
         "",                                       // nothing
         "3 4100 7 2 10.5 -20 300 90 1.5",         // nine fields
-        "3 4100 7 2 10.5 -20 300 90 1.5 0.25 9",  // eleven
+        "3 4100 7 2 10.5 -20 300 90 1.5 0.25 9 9", // twelve
+        "3 4100 7 2 10.5 -20 300 90 1.5 0.25 -9", // negative second char
+        "3 4100 7 2 10.5 -20 300 90 1.5 0.25 9x", // trailing text in the second char
         "0 4100 7 2 0 0 0 0 0 0",                 // tier 0
         "7 4100 7 2 0 0 0 0 0 0",                 // tier 7
         "3 -1 7 2 0 0 0 0 0 0",                   // negative char
@@ -78,7 +82,7 @@ int main() {
   { // A fresh raid is idle, asks nothing of the job and prints its line.
     Raid r;
     assert(r.state() == State::idle && r.turn(env()) == Do::none && r.take_despawn() == 0);
-    assert(r.status_line() == "raid=idle why=none tier=0 guid=0 hp=0 killer=0 by=0 world=0");
+    assert(r.status_line() == "raid=idle why=none tier=0 guid=0 hp=0 killer=0 by=0 world=0 guid2=0");
   }
 
   { // The guards, in order: theater, photo, EVE respawning, another world, a zone not Public.
@@ -120,7 +124,7 @@ int main() {
     assert(r.turn(env()) == Do::watch);
     r.watch(alive(), env());
     assert(r.state() == State::up);
-    assert(r.status_line() == "raid=up why=none tier=2 guid=900 hp=5000 killer=0 by=0 world=5");
+    assert(r.status_line() == "raid=up why=none tier=2 guid=900 hp=5000 killer=0 by=0 world=5 guid2=0");
     // A second spawn while ours is alive is refused and leaves the watch on.
     assert(!r.ask_spawn(spawn_of("3 4100 0 0 0 0 0 0 0 0"), kWorld));
     assert(r.state() == State::up && r.guid() == kBoss && r.turn(env()) == Do::watch);
@@ -138,7 +142,7 @@ int main() {
     s.life = 3, s.hp = 0, s.last_player = kEve;
     r.watch(s, env());
     assert(r.state() == State::killed && r.killer());
-    assert(r.status_line() == "raid=killed why=none tier=2 guid=900 hp=0 killer=1 by=77 world=5");
+    assert(r.status_line() == "raid=killed why=none tier=2 guid=900 hp=0 killer=1 by=77 world=5 guid2=0");
     assert(r.turn(env()) == Do::none && r.take_despawn() == 0); // the body stays; the level removes it
   }
 
@@ -178,6 +182,14 @@ int main() {
     r.watch(alive(), e);
     assert(r.state() == State::gone && r.why() == Why::eve);
     assert(r.take_despawn() == kBoss && r.take_despawn() == 0);
+  }
+
+  { // A despawn owed keeps the job running (raid_game.inc) until the job took it, also after the state left up.
+    Raid r = up();
+    assert(!r.owes());
+    r.drop();
+    assert(r.state() == State::gone && r.owes());
+    assert(r.take_despawn() == kBoss && !r.owes());
   }
 
   { // A new world while up: gone why=world, the despawn asked once.
@@ -232,7 +244,7 @@ int main() {
     Raid r = up();
     r.set_off(true);
     assert(r.state() == State::off && r.take_despawn() == kBoss && r.take_despawn() == 0);
-    assert(r.status_line() == "raid=off why=none tier=0 guid=0 hp=0 killer=0 by=0 world=0");
+    assert(r.status_line() == "raid=off why=none tier=0 guid=0 hp=0 killer=0 by=0 world=0 guid2=0");
     assert(!r.ask_spawn(spawn_of("1 4100 0 0 0 0 0 0 0 0"), kWorld) && r.turn(env()) == Do::none);
     r.set_off(false);
     assert(r.state() == State::idle && r.ask_spawn(spawn_of("1 4100 0 0 0 0 0 0 0 0"), kWorld));
@@ -249,6 +261,41 @@ int main() {
     assert(has(r.status_line(), "raid=fault"));
   }
 
+  { // The job's last run after sbo off or a latch: each live boss despawns in that run, a pair's two at once, and
+    // the core ends off or faulted. A boss already dead is not sent; a second finish sends nothing.
+    constexpr uint32_t kSecond = 901;
+    for (const bool off : {true, false}) {
+      Raid r;
+      assert(r.ask_spawn(spawn_of("2 4100 0 0 0 0 0 0 1 0 4101"), kWorld) && r.turn(env()) == Do::spawn);
+      r.spawned(kBoss, kSecond);
+      std::vector<uint32_t> sent;
+      r.finish(off, [&](uint32_t g) { sent.push_back(g); });
+      assert((sent == std::vector<uint32_t>{kBoss, kSecond}) && !r.owes());
+      assert(r.state() == (off ? State::off : State::fault));
+      r.finish(off, [&](uint32_t g) { sent.push_back(g); });
+      assert(sent.size() == 2);
+    }
+    Raid w = up(); // The worker's set_off came first: the job's finish still sends what it owes.
+    w.set_off(true);
+    std::vector<uint32_t> sent;
+    w.finish(true, [&](uint32_t g) { sent.push_back(g); });
+    assert((sent == std::vector<uint32_t>{kBoss}));
+    Raid d;
+    assert(d.ask_spawn(spawn_of("2 4100 0 0 0 0 0 0 1 0 4101"), kWorld) && d.turn(env()) == Do::spawn);
+    d.spawned(kBoss, kSecond);
+    Seen one_dead[2] = {alive(), alive()};
+    one_dead[0].life = kLifeDead;
+    d.watch(one_dead, env());
+    sent.clear();
+    d.finish(false, [&](uint32_t g) { sent.push_back(g); });
+    assert((sent == std::vector<uint32_t>{kSecond}));
+    Raid a; // Asked, not spawned: nothing to send.
+    assert(a.ask_spawn(spawn_of("1 4100 0 0 0 0 0 0 0 0"), kWorld));
+    sent.clear();
+    a.finish(true, [&](uint32_t g) { sent.push_back(g); });
+    assert(sent.empty() && a.state() == State::off);
+  }
+
   { // refuse: an asked spawn refused before any read keeps the asked tier; a raid not asked is left alone.
     Raid r;
     assert(r.ask_spawn(spawn_of("2 5004001 41 0 1 2 3 90 1.5 0.5"), kWorld));
@@ -262,6 +309,63 @@ int main() {
     Spawn s;
     assert(parse_spawn("2 5004001 41 255 1 2 3 90 1.5 0.5", s) && !parse_spawn("2 5004001 41 256 1 2 3 90 1.5 0.5", s));
   }
+  { // A pair: both up, the raid killed only once both are dead, killer when EVE killed one; lost or drop despawns
+    // the boss still alive only; the second's null leaves one boss; the first's null despawns a second made anyway.
+    constexpr uint32_t kSecond = 901;
+    Raid r;
+    assert(r.ask_spawn(spawn_of("2 4100 0 0 0 0 0 0 1 0 4101"), kWorld) && r.spawn().char2 == 4101);
+    assert(r.turn(env()) == Do::spawn);
+    r.spawned(kBoss, kSecond);
+    assert(r.state() == State::up && r.guid(0) == kBoss && r.guid(1) == kSecond);
+    assert(has(r.status_line(), " guid=900 ") && has(r.status_line(), " guid2=901"));
+    Seen both[2] = {alive(), alive()};
+    r.watch(both, env());
+    assert(r.state() == State::up && has(r.status_line(), " hp=10000 "));
+    both[0].life = kLifeDead, both[0].last_player = kEve;
+    r.watch(both, env());
+    assert(r.state() == State::up && r.down(0) && !r.down(1) && has(r.status_line(), " hp=5000 "));
+    both[0] = Seen{}; // the first's body is gone after its death: not read
+    r.watch(both, env());
+    assert(r.state() == State::up);
+    both[1].life = kLifeDead, both[1].last_player = 12;
+    r.watch(both, env());
+    assert(r.state() == State::killed && r.killer() && r.take_despawn() == 0);
+
+    Raid d;
+    assert(d.ask_spawn(spawn_of("2 4100 0 0 0 0 0 0 1 0 4101"), kWorld) && d.turn(env()) == Do::spawn);
+    d.spawned(kBoss, kSecond);
+    Seen one_dead[2] = {alive(), alive()};
+    one_dead[0].life = kLifeDead;
+    d.watch(one_dead, env());
+    d.drop();
+    assert(d.state() == State::gone && d.why() == Why::drop && d.take_despawn() == kSecond && d.take_despawn() == 0);
+
+    Raid l;
+    assert(l.ask_spawn(spawn_of("2 4100 0 0 0 0 0 0 1 0 4101"), kWorld) && l.turn(env()) == Do::spawn);
+    l.spawned(kBoss, kSecond);
+    Seen lost[2] = {Seen{}, alive()};
+    l.watch(lost, env());
+    assert(l.state() == State::gone && l.why() == Why::lost && l.take_despawn() == kSecond && !l.owes());
+
+    Raid o;
+    assert(o.ask_spawn(spawn_of("2 4100 0 0 0 0 0 0 1 0 4101"), kWorld) && o.turn(env()) == Do::spawn);
+    o.spawned(kBoss, kSecond);
+    o.set_off(true);
+    assert(o.take_despawn() == kBoss && o.take_despawn() == kSecond && o.take_despawn() == 0);
+
+    Raid h;
+    assert(h.ask_spawn(spawn_of("2 4100 0 0 0 0 0 0 1 0 4101"), kWorld) && h.turn(env()) == Do::spawn);
+    h.spawned(kBoss, 0);
+    assert(h.state() == State::up && h.guid(1) == 0);
+    h.watch(alive(), env());
+    assert(h.state() == State::up);
+
+    Raid n;
+    assert(n.ask_spawn(spawn_of("2 4100 0 0 0 0 0 0 1 0 4101"), kWorld) && n.turn(env()) == Do::spawn);
+    n.spawned(0, kSecond);
+    assert(n.state() == State::refused && n.why() == Why::nospawn && n.take_despawn() == kSecond);
+  }
+
   std::puts("raid_test: ok");
   return 0;
 }

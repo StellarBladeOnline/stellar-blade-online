@@ -24,6 +24,7 @@
 #include <cstdlib>
 #include <sstream>
 #include <string>
+#include <utility>
 
 namespace sbo::raids {
 
@@ -31,14 +32,18 @@ constexpr uint8_t kZonePublic = 1;   // ESBZoneType Zone_Public (0x145e29730)
 constexpr int32_t kLifeDead = 3;     // ESBActorLifeState_Dead at FSBActor +0x2600, written at death by 0x141a6f32c
 constexpr int32_t kRespawning = 2;   // world +0x1c4 from a respawn request on
 constexpr float kMaxRate = 50;       // catalogue hp and atk rates: 0 to 50
+// FSBActor stats (fight/tiers/tiers.h reads the same): 1 HP; 4 MaxHPRate, MaxHP = (1 + stat 4) x stat 3 (SetStat
+// 0x141a68770), and HP gains the raise too; 28 PhysicAttackRate, which derives stat 26.
+constexpr int kStatHp = 1, kStatMaxHpValue = 3, kStatMaxHpRate = 4, kStatAttackRate = 28;
 
 // The death rule: 4 (Despawn) and 5 (Destroy) also follow a plain despawn, so they are not a kill.
 inline bool dead(int32_t life) { return life == kLifeDead; }
 
-// `raid spawn <tier> <char> <spawn id> <index> <x> <y> <z> <yaw> <hp> <atk>`, the words after `raid spawn`.
+// `raid spawn <tier> <char> <spawn id> <index> <x> <y> <z> <yaw> <hp> <atk> [<char 2>]`, the words after `raid spawn`.
+// char 2: a pair fight's second CharacterTable row, spawned beside the first; 0 or absent for one boss.
 struct Spawn {
   int tier = 0;
-  int32_t char_id = 0;
+  int32_t char_id = 0, char2 = 0;
   uint32_t spawn_id = 0, spawn_index = 0;
   float x = 0, y = 0, z = 0, yaw = 0, hp = 0, atk = 0;
 };
@@ -56,15 +61,18 @@ inline bool real(const std::string &w, float &out) {
 }
 } // namespace detail
 
-// False for a field count other than 10, a tier outside 1-6, a negative id, an index outside 0-255, a place or yaw
-// not finite or a rate outside 0-50. Char 0 is taken: NewActor returns null for it and the job answers nospawn.
+// False for a field count other than 10 or 11, a tier outside 1-6, a negative id, an index outside 0-255, a place or
+// yaw not finite or a rate outside 0-50. Char 0 is taken: NewActor returns null for it and the job answers nospawn.
 inline bool parse_spawn(const std::string &line, Spawn &s) {
   std::istringstream in(line);
-  std::string w[11];
+  std::string w[12];
   int n = 0;
-  while (n < 11 && in >> w[n])
+  while (n < 12 && in >> w[n])
     ++n;
-  if (n != 10)
+  if (n != 10 && n != 11)
+    return false;
+  long long second = 0;
+  if (n == 11 && !detail::whole(w[10], 0, INT32_MAX, second))
     return false;
   long long v[4];
   const long long hi[4] = {6, INT32_MAX, UINT32_MAX, UINT8_MAX}; // SpawnIndex: NewActor's byte, logic actor +0x620.
@@ -78,12 +86,12 @@ inline bool parse_spawn(const std::string &line, Spawn &s) {
   if (!(f[4] >= 0 && f[4] <= kMaxRate && f[5] >= 0 && f[5] <= kMaxRate))
     return false;
   s.tier = int(v[0]), s.char_id = int32_t(v[1]), s.spawn_id = uint32_t(v[2]), s.spawn_index = uint32_t(v[3]);
-  s.x = f[0], s.y = f[1], s.z = f[2], s.yaw = f[3], s.hp = f[4], s.atk = f[5];
+  s.x = f[0], s.y = f[1], s.z = f[2], s.yaw = f[3], s.hp = f[4], s.atk = f[5], s.char2 = int32_t(second);
   return true;
 }
 
 enum class State { off, idle, asked, up, killed, gone, fault, refused };
-// nospot: no raid spot is read in game yet (world/raids/spots.lua), so the native part spawns nothing and refuses.
+// nospot: kept for older status readers; no longer given (every raid zone spot is read in game).
 enum class Why { none, theater, photo, eve, world, zone, nospawn, lost, drop, nospot };
 enum class Do { none, spawn, watch }; // what the job does this turn
 
@@ -116,12 +124,15 @@ struct Seen {
 
 class Raid {
 public:
+  static constexpr int kBodies = 2; // a pair fight's two bosses at most
+
   // `raid spawn`. world: the world FName index the game thread read at the ask. False while off, faulted or with a
   // boss of ours asked or alive.
   bool ask_spawn(const Spawn &s, uint32_t world) {
     if (state_ == State::off || state_ == State::fault || state_ == State::asked || state_ == State::up)
       return false;
-    spawn_ = s, world_ = world, guid_ = 0, hp_ = 0, by_ = 0, killer_ = false;
+    spawn_ = s, world_ = world, hp_ = 0, by_ = 0, killer_ = false;
+    clear_bodies();
     set(State::asked, Why::none);
     return true;
   }
@@ -152,34 +163,53 @@ public:
       set(State::refused, w);
   }
 
-  // NewActor's answer: the GUID, or 0 for a null actor.
-  void spawned(uint32_t guid) {
+  // NewActor's answers: the GUIDs, 0 for a null actor. The first is the raid: 0 refuses with nospawn (a second made
+  // anyway despawns). A null second leaves one boss up.
+  void spawned(uint32_t guid, uint32_t guid2 = 0) {
     if (state_ != State::asked)
       return;
-    if (guid == 0)
+    if (guid == 0) {
+      despawn_[0] = guid2;
       return set(State::refused, Why::nospawn);
-    guid_ = guid;
+    }
+    guid_[0] = guid, guid_[1] = guid2;
     set(State::up, Why::none);
   }
 
-  // The watch of one turn while up.
-  void watch(const Seen &s, const Env &e) {
+  // The watch of one turn while up: seen[i] for guid(i); a boss already dead or not spawned is not read. One lost
+  // while alive ends the raid (lost); the raid is killed once every boss is dead, killer when EVE's GUID killed one.
+  void watch(const Seen *seen, const Env &e) {
     if (state_ != State::up)
       return;
-    if (!s.found)
-      return set(State::gone, Why::lost);
-    hp_ = s.hp;
-    if (dead(s.life)) {
-      by_ = s.last_player, killer_ = e.eve != 0 && s.last_player == e.eve;
-      return set(State::killed, Why::none);
+    int32_t hp = 0;
+    for (int i = 0; i < kBodies; ++i) {
+      if (!guid_[i] || down_[i])
+        continue;
+      if (!seen[i].found) { // gone without a death: the other boss, if any, despawns
+        down_[i] = true;
+        return end(Why::lost);
+      }
+      if (dead(seen[i].life)) {
+        down_[i] = true, by_ = seen[i].last_player;
+        killer_ = killer_ || (e.eve != 0 && seen[i].last_player == e.eve);
+      } else {
+        hp += seen[i].hp;
+      }
     }
+    hp_ = hp;
+    if (!alive_count())
+      return set(State::killed, Why::none);
     if (e.respawn >= kRespawning)
       return end(Why::eve);
     if (e.world != world_)
       return end(Why::world);
   }
+  void watch(const Seen &s, const Env &e) { // one boss
+    const Seen seen[kBodies] = {s, Seen{}};
+    watch(seen, e);
+  }
 
-  // `raid drop`: our boss despawns. A raid already over keeps its state.
+  // `raid drop`: our bosses despawn. A raid already over keeps its state.
   void drop() {
     if (state_ == State::up)
       end(Why::drop);
@@ -187,55 +217,94 @@ public:
       set(State::gone, Why::drop);
   }
 
-  // sbo off and on. Off despawns a live boss once and refuses every spawn.
+  // sbo off and on. Off despawns the live bosses once and refuses every spawn.
   void set_off(bool off) {
     if (state_ == State::fault || off == (state_ == State::off))
       return;
     if (!off)
       return set(State::idle, Why::none);
-    const uint32_t g = state_ == State::up ? guid_ : 0;
+    uint32_t owed[kBodies] = {};
+    if (state_ == State::up)
+      for (int i = 0; i < kBodies; ++i)
+        owed[i] = down_[i] ? 0 : guid_[i];
     *this = Raid{};
-    state_ = State::off, despawn_ = g;
+    state_ = State::off;
+    for (int i = 0; i < kBodies; ++i)
+      despawn_[i] = owed[i];
   }
 
-  // A fault caught by the part's guard: latched until the game restarts. A live boss despawns once.
+  // A fault caught by the part's guard: latched until the game restarts. The live bosses despawn once.
   void fault() {
     if (state_ == State::up)
-      despawn_ = guid_;
+      owe_alive();
     set(State::fault, why_);
   }
 
-  // The GUID the job sends to the despawn job, once; 0 for none. The job tries FindActor first.
-  uint32_t take_despawn() {
-    const uint32_t g = despawn_;
-    despawn_ = 0;
-    return g;
+  // The job's last run (raid_game.inc), after sbo off (off) or a latch: the core ends as set_off or fault does and
+  // send(guid) despawns each live boss it owes at once, a pair's two in that run, since no turn follows.
+  template <class Send> void finish(bool off, Send &&send) {
+    if (off)
+      set_off(true);
+    else
+      fault();
+    while (const uint32_t g = take_despawn())
+      send(g);
   }
 
+  // A GUID the job sends to the despawn job, once each; 0 for none. The job tries FindActor first.
+  uint32_t take_despawn() {
+    for (uint32_t &g : despawn_)
+      if (g)
+        return std::exchange(g, 0u);
+    return 0;
+  }
+
+  // A despawn the job still owes: the job runs until it took them.
+  bool owes() const { return despawn_[0] != 0 || despawn_[1] != 0; }
   State state() const { return state_; }
   Why why() const { return why_; }
-  uint32_t guid() const { return guid_; }
+  uint32_t guid(int i = 0) const { return guid_[i]; }
+  bool down(int i) const { return down_[i]; } // guid(i) died this raid
   bool killer() const { return killer_; }
   const Spawn &spawn() const { return spawn_; }
 
-  // raid=<state> why=<word> tier=<t> guid=<n> hp=<n> killer=<0|1> by=<guid> world=<fname index>
+  // raid=<state> why=<word> tier=<t> guid=<n> hp=<n> killer=<0|1> by=<guid> world=<fname index> guid2=<n>
+  // hp: the bosses alive, summed. guid2: a pair's second boss, 0 for one boss.
   std::string status_line() const {
     return std::string("raid=") + state_word(state_) + " why=" + why_word(why_) + " tier=" +
-           std::to_string(spawn_.tier) + " guid=" + std::to_string(guid_) + " hp=" + std::to_string(hp_) +
-           " killer=" + (killer_ ? "1" : "0") + " by=" + std::to_string(by_) + " world=" + std::to_string(world_);
+           std::to_string(spawn_.tier) + " guid=" + std::to_string(guid_[0]) + " hp=" + std::to_string(hp_) +
+           " killer=" + (killer_ ? "1" : "0") + " by=" + std::to_string(by_) + " world=" + std::to_string(world_) +
+           " guid2=" + std::to_string(guid_[1]);
   }
 
 private:
   void set(State s, Why w) { state_ = s, why_ = w; }
+  int alive_count() const {
+    int n = 0;
+    for (int i = 0; i < kBodies; ++i)
+      n += guid_[i] && !down_[i];
+    return n;
+  }
+  void owe_alive() {
+    for (int i = 0; i < kBodies; ++i)
+      if (guid_[i] && !down_[i])
+        despawn_[i] = guid_[i];
+  }
+  void clear_bodies() {
+    for (int i = 0; i < kBodies; ++i)
+      guid_[i] = 0, down_[i] = false;
+  }
   void end(Why w) {
-    despawn_ = guid_;
+    owe_alive();
     set(State::gone, w);
   }
 
   State state_ = State::idle;
   Why why_ = Why::none;
   Spawn spawn_;
-  uint32_t world_ = 0, guid_ = 0, by_ = 0, despawn_ = 0;
+  uint32_t world_ = 0, by_ = 0;
+  uint32_t guid_[kBodies] = {}, despawn_[kBodies] = {};
+  bool down_[kBodies] = {};
   int32_t hp_ = 0;
   bool killer_ = false;
 };
