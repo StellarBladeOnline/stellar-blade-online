@@ -31,7 +31,9 @@
 //   SpawnIndex (+0x28). 0x1425ba630 finds the point by name, 0x14258eb60 reads its place (its component at +0x178,
 //   that component's +0x200) and its formation slot (+0x300). An entry whose +0x1c is 3 or 4 takes the place it holds
 //   at +0x34 instead (0x141ad3a5d). A spawn point is level data, so every game reads the same place for one spawn
-//   key, unless SB gave that entry another point or a place of its own.
+//   key, unless SB gave that entry another point or a place of its own. A summon (0x141bd1ed0 calls 0x141ad24d0 at
+//   0x141bd394f with EventSpawnId 0) gets the place its summon kind picks, an actor's place among them: it never
+//   rolls. A summoned boss holds back by that place.
 // - FSBActor +0x26a8: active. SetActiveActor 0x141a51c60 writes it. Spawn 0x141caa350 calls it with 0 at 0x141caaeee
 //   when the spawn row's bSpawnToActive (+0x4a) is 0; ZoneEvent_ActorActive's handler 0x141ca4980 sets it later. An
 //   inactive actor gets no logic tick (0x141acfda0), no AI (0x141a67e80) and no hit (0x141c73660): a parked story boss.
