@@ -575,7 +575,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 // at an end of the pause menu's ring, pause_tab_game.inc's hook; sbo_pause_asked names the tab), posted before the
 // pads' next one; event 13 is D-pad Left held 300 ms (the emote wheel); event 14 is D-pad Left tapped (ui/pad.h's
 // kCloset), made only while Lua asks closet on; event 15 is D-pad Left pressed with LB held (ui/pad.h's kChat, the chat
-// box); events 16 and 17 are LT and RT pulled (kSubLeft, kSubRight: Mix and Match's subcategory). Polls the pads at
+// box); events 16 and 17 are LT and RT pulled (kSubLeft, kSubRight: Mix and Match's region). Polls the pads at
 // most once per 8 ms, so Lua can take several events in one frame. Never throws, never waits.
 extern "C" __declspec(dllexport) int sbo_pad(void *) noexcept {
   using namespace sbo::pose;
