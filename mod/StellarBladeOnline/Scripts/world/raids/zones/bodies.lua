@@ -7,6 +7,10 @@
 -- CharacterTable batch), so SP's tuning of each boss carries over, except three of the game's own rows: the Royal
 -- Guard (WLA_M_RoyalGuardFemale_01, SP's Royal Guard Pair) and Mann's Boss Challenge row (CHAL_XION_M_Mann_01). Their
 -- IDs are those of the game's CharacterTable of build 26123051 (exported for SP's data build).
+-- The first row is the one spawned (zones/flow.lua), so it must have ActorType 4 (CharacterTable +0x41c): SB's HUD
+-- binds its boss bar (FUN_141e4ea60, from FUN_141e4cb30) only to the actor FUN_141a76b90 picks, the first in its list
+-- whose row has ActorType 4. RL_B_DblGrubDash_001 sets 3 (native/src/online/modes/sp/sp_rows.h), so the Corrupter
+-- Pair spawns RL_B_DblGrubShooter_001 (4, from RL_M_GorillaB_001).
 -- The names of the 14 SP bosses are SP's BOSS_NAMES (online/modes/sp/legacy/main.lua) at tiers 1-6; the other 8 sets
 -- were approved by Schizo on 2026-12-09. Proper names: they are not translated.
 local B={}
@@ -38,7 +42,7 @@ B.LIST={
     {key='juggernaut',home=2,rows={{'RL_B_SkullJuggernaut_001',985040109}},
         names={'Overgrown Juggernaut','Glacier Juggernaut','Molten Juggernaut','Doom Juggernaut','Emperor Juggernaut',
             'Unstoppable Juggernaut'}},
-    {key='corrupter_pack',home=2,rows={{'RL_B_DblGrubDash_001',985040113},{'RL_B_DblGrubShooter_001',985040114}},
+    {key='corrupter_pack',home=2,rows={{'RL_B_DblGrubShooter_001',985040114},{'RL_B_DblGrubDash_001',985040113}},
         names={'Feral Corrupter Swarm','Stormlink Corrupter Pair','Blood-Twin Corrupters','Nightmare Corrupter Twins',
             'Gilded Corrupter Twins','Revenant Corrupter Legion'}},
     {key='karakuri',home=3,rows={{'RL_B_Marionette_001',985040116}},
