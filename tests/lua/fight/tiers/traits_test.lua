@@ -18,10 +18,13 @@ local function actor(address,x)
         K2_TeleportTo=function(self,to,rot) self.at,self.yaw=to,rot.Yaw self.moves=(self.moves or 0)+1 return true end}
 end
 local U={valid=function(o) return o~=nil and o.gone~=true and o or nil end,address=function(o) return o.address end}
-local t,coop,logs,eve
+local t,coop,logs,eve,fired
+local hurt={}
+hurt.fire=function(word) fired[#fired+1]=word if hurt.refuse then return false,hurt.refuse end return true end
 local function new()
-    speeds,t,coop,logs,eve={},100,false,{},nil
-    return Traits.new({U=U,body=body,clock=function() return t end,coop=function() return coop end,
+    speeds,t,coop,logs,eve,fired={},100,false,{},nil,{}
+    hurt.refuse=nil
+    return Traits.new({U=U,body=body,hurt=hurt,clock=function() return t end,coop=function() return coop end,
         eve=function() return eve end,random=function() return 0.5 end,log=function(m) logs[#logs+1]=m end})
 end
 local function rec(a,tier,listed) return {address=a.address,actor=a,tier=tier,boss=false,listed=listed} end
@@ -31,13 +34,13 @@ local tr=new()
 assert(tr.on('frenzy') and not tr.on('dash') and not tr.on('blink'))
 assert(tr.set('frenzy',false)==true and not tr.on('frenzy'))
 assert(tr.set('x',true)==false)
-assert(tr.state()=='traits: frenzy off, dash off, blink off')
+assert(tr.state()=='traits: frenzy off, dash off, blink off, stomp off, quake off')
 tr.set('frenzy',true)
 tr.set('dash',true)
 -- in a Coop session frenzy holds (it moves no enemy); dash stays off whatever its switch
 coop=true
 assert(tr.on('frenzy') and not tr.on('dash'))
-assert(tr.state()=='traits: frenzy on, dash on (off in a Coop session), blink off',tr.state())
+assert(tr.state()=='traits: frenzy on, dash on (off in a Coop session), blink off, stomp off, quake off',tr.state())
 
 -- frenzy: c falls (leaves the list); a (5 m) speeds up, b (30 m) and d (tier 2) do not
 tr=new()
@@ -158,5 +161,64 @@ for _,case in ipairs({'tentacle','off','coop','noeve'}) do
     if case=='tentacle' then w.class='CH_M_NA_14_Tentacle_C' end
     for _=1,4 do tr.tick({rec(w,6,true)}) t=t+5 end
     assert(w.moves==nil,case)
+end
+-- stomp: a tier 3 enemy; its first look 1.5-4 s later (2.75 s); EVE 3 m away: stomped, she is hurt (the stomp row)
+tr=new()
+tr.set('stomp',true)
+eve=actor(99,0)
+local br=actor(30,300)
+tr.tick({rec(br,3,true)})
+t=t+2.8 tr.tick({rec(br,3,true)})
+assert(fired[1]=='stomp' and #fired==1)
+assert(logs[#logs]=='world tiers: stomp: a tier 3 enemy stomped 3.0 m from EVE',logs[#logs])
+-- the next 6-9 s later (7.5 s); EVE at 5 m: a stomp out of reach, no hurt; at 8 m: no stomp, another look 1 s later
+t=t+7.4 tr.tick({rec(br,3,true)})
+assert(#fired==1)
+br.at.X=500
+t=t+0.2 tr.tick({rec(br,3,true)})
+assert(#fired==1)
+br.at.X=300
+t=t+1 tr.tick({rec(br,3,true)})
+assert(#fired==1,'the next stomp waits 6-9 s')
+t=t+7 tr.tick({rec(br,3,true)})
+assert(#fired==2)
+-- a refused fire is said
+hurt.refuse='the tier traits rows are not in'
+t=t+8 tr.tick({rec(br,3,true)})
+assert(logs[#logs]:find('(not fired: the tier traits rows are not in)',1,true),logs[#logs])
+-- quake: a tier 5 enemy 4 m from EVE starts a quake; it lands 1.2 s later and hurts her (the quake row)
+tr=new()
+tr.set('quake',true)
+eve=actor(99,0)
+local jg=actor(31,400)
+tr.tick({rec(jg,5,true)})
+t=t+2.8 tr.tick({rec(jg,5,true)})
+assert(#fired==0)
+t=t+1.0 tr.tick({rec(jg,5,true)})
+assert(#fired==0)
+t=t+0.3 tr.tick({rec(jg,5,true)})
+assert(fired[1]=='quake' and logs[#logs]=='world tiers: quake: a tier 5 enemy quaked 4.0 m from EVE',logs[#logs])
+-- the next 9-12 s later (10.5 s); EVE walks out to 6 m before it lands: no hurt
+t=t+10.4 tr.tick({rec(jg,5,true)})
+t=t+0.2 tr.tick({rec(jg,5,true)})
+jg.at.X=600
+t=t+1.3 tr.tick({rec(jg,5,true)})
+assert(#fired==1)
+-- a quake whose enemy fell before it lands does nothing
+jg.at.X=400
+t=t+11 tr.tick({rec(jg,5,true)})
+t=t+1.3 tr.tick({rec(jg,5,false)})
+assert(#fired==1)
+-- no stomp and no quake: off, in a Coop session, no hurt (no rows), a boss
+for _,case in ipairs({'off','coop','nohurt','boss'}) do
+    tr=case=='nohurt' and Traits.new({U=U,body=body,clock=function() return t end,coop=function() return false end,
+        eve=function() return eve end,random=function() return 0.5 end,log=function() end}) or new()
+    tr.set('stomp',case~='off') tr.set('quake',case~='off')
+    coop=case=='coop'
+    eve=actor(99,0)
+    local a3,a5=rec(actor(40,200),3,true),rec(actor(41,200),5,true)
+    a3.boss,a5.boss=case=='boss',case=='boss'
+    for _=1,6 do tr.tick({a3,a5}) t=t+1 end
+    assert(#fired==0,case)
 end
 print('traits_test ok')

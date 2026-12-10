@@ -97,6 +97,7 @@ if M.link then
         -- its exports. Each handles sbo off itself. The tiers still take the kills the native ring holds into this
         -- save's journal. The raid finishes a money step that was under way.
         M.guarded('tiers',M.tiers.tick)
+        M.guarded('tiers',M.tiers_hurt.tick,M.off) -- The tier traits' rows: their wait and read-back.
         M.guarded('raid',M.raid.tick)
         -- Enemy scaling (fight/scaling/scaling.lua), after SP's relay: it reads its party export. It asks nothing after
         -- sbo off.
@@ -224,6 +225,8 @@ if M.link then
             M.guarded('halls',M.halls.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
             -- The team shop's rows likewise, so sbo teamshop on a coop save finds its ShopTable row.
             M.guarded('teamshop',M.teamshop.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
+            -- The tier traits' rows likewise, so a tier 3 or 5 enemy's stomp or quake finds its row.
+            M.guarded('tiers',M.tiers_hurt.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
             -- SBO Xion's rows likewise (its test pak only), so sbo xion's warp finds its zone.
             M.guarded('sboxion',M.sboxion.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
             -- Her marker carries her name: the ghost's tag is its fallback.
