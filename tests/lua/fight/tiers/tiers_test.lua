@@ -69,6 +69,7 @@ local function world(status)
             s.told[#s.told+1]=build({tiers={paid='+%d seeds, %d in all (%s)',cap='cap reached'}})
         end,
         log=function(m) s.logs[#s.logs+1]=m end,
+        paused=function() return s.paused==true end,
         clock=function() return s.t end,
         now=function() return s.now end,
         paint={tick=function(state,list) s.painted[#s.painted+1]={state=state,list=list} end,
@@ -560,7 +561,26 @@ assert(s.painted[3].state==nil and #s.painted[3].list==0 and s.stops==0)
 s.off=true
 s.tiers.tick()
 assert(#s.painted==3 and s.stops==1)
--- traits: ticked after paint with paint's records; sbo off stops them
-assert(s.traited==3 and s.records[1].tier==1 and s.trait_stops==1)
+-- on: ticked after paint with paint's records; held (photo mode, a cutscene, a load), paused, faulted and sbo off stop
+-- them, so no stomp or quake lands there
+local ON=SLOT..'tiers=on why=none run=5 seen=0 raised=0 kept=0 tk=-\n'
+s=world(ON)
+s.installed=false
+s.tiers.tick()
+assert(s.traited==1 and s.records[1].tier==1 and s.trait_stops==nil)
+for _,case in ipairs({'photo','theater','load','paused','faulted','off'}) do
+    s.status=ON
+    if case=='paused' then s.paused=true
+    elseif case=='faulted' then s.status=SLOT..'tiers=faulted why=fault run=5 seen=0 raised=0 kept=0 tk=-\n'
+    elseif case=='off' then s.off=true
+    else s.status=SLOT..'tiers=held why='..case..' run=5 seen=0 raised=0 kept=0 tk=-\n' end
+    local n,stops=s.traited,s.trait_stops or 0
+    s.tiers.tick()
+    assert(s.traited==n and s.trait_stops==stops+1,case)
+    s.paused,s.off=false,false
+end
+s.status=ON
+s.tiers.tick()
+assert(s.traited==2,'on again: ticked')
 
 print('ok')
