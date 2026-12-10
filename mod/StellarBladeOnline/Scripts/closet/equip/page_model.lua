@@ -452,16 +452,31 @@ function PageModel.new(o)
         end
         return out
     end
+    -- What is read from the catalogue alone, kept until it changes (Fits.PACKS, Fits.REV, Fits.BY_ID).
+    local counted = {}
+    local function fresh()
+        if counted.packs ~= Fits.PACKS or counted.rev ~= Fits.REV or counted.hand ~= Fits.BY_ID then
+            counted = {packs = Fits.PACKS, rev = Fits.REV, hand = Fits.BY_ID}
+        end
+        return counted
+    end
     -- The base body's controls by kind: skin (colours, numbers, finishes) and shape (its ShapeKeys); any: a row the
-    -- Shape page draws of it (outfit's body rows: those, or a section's toggles).
+    -- Shape page draws of it (outfit's body rows: those, or a section's toggles). Review of PR 65 (F9): grid() reads
+    -- them each tick through can_shape. Its options rows come from the catalogue alone, so each body's are kept.
     local function controls(body)
+        local c = fresh()
+        c.controls = c.controls or {}
+        local got = body and c.controls[body]
+        if got then return got[1], got[2], got[3] end
         local skin, shape, any = false, false, false
         for _, item in ipairs(body and o.model.options(body, nil, nil, {'BaseBody'}) or {}) do
             shape = shape or item.shape ~= nil
             skin = skin or item.colour ~= nil or item.channel ~= nil or item.finish ~= nil or item.number ~= nil
             any = any or item.toggles ~= nil and #item.toggles > 0
         end
-        return skin, shape, any or skin or shape
+        any = any or skin or shape
+        if body then c.controls[body] = {skin, shape, any} end
+        return skin, shape, any
     end
     -- Whether the Shape page has a row: closet/shape.lua's sliders or the base body's controls. Game check of
     -- 9143fd6f6: the Right arrow on a base body with neither opened an empty page, which turned the closet off.
@@ -475,14 +490,7 @@ function PageModel.new(o)
     -- others: the outfits but base itself with a part listed over it (Schizo 6 Dec 2026: a body with none has
     -- nothing to mix).
     -- Measured nowhere yet: a count reads every slot's tiles, so each is kept until the catalogue changes (Fits.PACKS,
-    -- Fits.REV).
-    local counted = {}
-    local function fresh()
-        if counted.packs ~= Fits.PACKS or counted.rev ~= Fits.REV or counted.hand ~= Fits.BY_ID then
-            counted = {packs = Fits.PACKS, rev = Fits.REV, hand = Fits.BY_ID}
-        end
-        return counted
-    end
+    -- Fits.REV; fresh above).
     local function parts(base)
         fresh()
         if counted[base] then return table.unpack(counted[base]) end

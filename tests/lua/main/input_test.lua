@@ -1138,7 +1138,8 @@ end)()
 
 -- The pause menu's Equipment page (closet/equip/page.lua, M.closet_equip): while it shows, the pad's words go to its
 -- pad first (before the pause tab's nav), View held among them as menu; Enter, Space, the Right arrow, Esc and G go to its key as select, select,
--- right, back and fav; the left and right mouse buttons to its click. D (W, A, S, Z and Q alike) never reaches it.
+-- right, back and fav; the left and right mouse buttons to its click. Z (W on AZERTY) goes as sub_left, X as colour.
+-- D (A, S, Q and the other of W and Z alike) never reaches it.
 -- While it does not show, the old routes run.
 ;(function()
     local function pad(...) for _,e in ipairs({...}) do pd.q[#pd.q+1]=e end; loops[1].f() end
@@ -1166,7 +1167,14 @@ end)()
     link_uidev=2
     key('A'); key('W')
     assert(table.concat(ce.keys,' ',6)=='sub_left',table.concat(ce.keys,' '))
+    -- Review of PR 65: kit.azerty() may read the game's language (an engine call): never on UE4SS's key thread.
+    assert(azerty_off_game_thread==nil,'kit.azerty() called on the key thread')
     table.remove(ce.keys)
+    -- Review of PR 65: the search opens on '/' as the layout types it: VK_OEM_2 (US, UK) or Shift+7 (German, Nordic,
+    -- Spanish, Italian).
+    key('OEM_TWO'); key('SEVEN','SHIFT')
+    assert(table.concat(ce.keys,' ',6)=='search search',table.concat(ce.keys,' '))
+    table.remove(ce.keys); table.remove(ce.keys)
     pt.navs={}
     link_uidev=nil
     key('D')
@@ -1174,6 +1182,10 @@ end)()
     key('LEFT_MOUSE_BUTTON'); key('RIGHT_MOUSE_BUTTON')
     assert(table.concat(ce.clicks,' ')=='left right',table.concat(ce.clicks,' '))
     ce.shown,pt.navs=false,{}
+    -- Review of PR 65: LT and RT are the Equipment page's only. Not shown, they reach no other screen (the pause tab's
+    -- Online page here).
+    pad(16,17)
+    assert(#pt.navs==0,'LT and RT went on: '..table.concat(pt.navs,' '))
     pad(5); key('RETURN'); key('ESCAPE')
     assert(#ce.pads==4 and #ce.keys==5 and table.concat(pt.navs,' ')=='select select back','Not shown: the old routes')
     pt.page=false

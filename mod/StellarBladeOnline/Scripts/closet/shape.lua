@@ -189,7 +189,10 @@ function Shape.new(o)
                     end
                     local alias_of=values[name] and role and i>1 and of_family(part) and base.MorphAlias or {}
                     for _,alias in ipairs(alias_of[name] or {}) do
-                        if has[i][alias] then want[i..':'..alias]={c=part.c,name=alias,v=values[name]} end
+                        -- mesh: lost() keys its strikes on it, as has[] reads driven (review of PR 65).
+                        if has[i][alias] then
+                            want[i..':'..alias]={c=part.c,name=alias,v=values[name],mesh=part.mesh}
+                        end
                     end
                 end
             end

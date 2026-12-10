@@ -953,6 +953,7 @@ local weapon=require('closet.weapon').new({
     items=function() return M.closet_packs.catalogue() end,usable=Dress.usable,
     -- The catalogue read: a boot read with no pack list (boot_why) is not, so the kept line waits for the read again.
     ready=function() return (ready or packs_ready) and not boot_why end,
+    unread=function() return M.closet_packs.unread() end,
     pawn=function()
         local read,p=pcall(read_pawn)
         p=read and p or nil
@@ -1182,6 +1183,8 @@ equip=function(M,Ui)
         drop=function(ours)
             if require('core.unreal').valid(ours) then ours:K2_DestroyComponent(ours) end
         end,
+        valid=require('core.unreal').valid,
+        full=function(x) local U=require('core.unreal'); return U.text(x:GetFullName()) end,
         log=equip.log})
     M.closet_equip=require('closet.equip.page').new({search=require('closet.equip.search').new({log=log,
             hint=function() local h=(words().equip or {}).hints; return h and h.search_box or 'Search' end}),

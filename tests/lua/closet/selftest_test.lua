@@ -170,6 +170,20 @@ return run('selftest', {
         eq(count(s, 'PASS', 'preset worn after save'), 1) eq(count(s, 'PASS', 'preset look'), 1)
         eq(count(s, 'PASS', 'preset marked'), 1)
     end,
+    -- Review of PR 65: a run used math.randomseed, which reseeds the generator every module shares (lobby pick, fishing
+    -- asks). It has a generator of its own: the shared one goes on as before, the same seed gives the same run.
+    a_run_leaves_the_shared_generator_alone = function()
+        math.randomseed(7)
+        local want = {math.random(1000000), math.random(1000000)}
+        math.randomseed(7)
+        math.random(1000000)
+        local t, s = world()
+        t.run('all', 'seed', '5') drive(t, s)
+        eq(math.random(1000000), want[2], 'the shared sequence goes on')
+        local t2, s2 = world()
+        t2.run('all', 'seed', '5') drive(t2, s2)
+        same(s2.logs, s.logs, 'the same seed, the same run')
+    end,
     off_puts_the_look_back = function()
         local t, s = world()
         t.run('c.a') t.tick() t.tick() t.tick() t.tick()

@@ -10,15 +10,18 @@ package.loaded['core.unreal'] = {
     address = function(o) return o.at end, find = function(p) return p end,
 }
 _G.FText = function(s) return s end
+local made = 0
 _G.StaticConstructObject = function()
-    box = {t = '', vis = nil, focused = false, focuses = 0, WidgetStyle = {}}
+    made = made + 1
+    box = {t = '', vis = nil, focused = false, focuses = 0, WidgetStyle = {}, name = 'EditableTextBox box' .. made}
     function box:SetText(s) self.t = s end
     function box:GetText() return self.t end
     function box:SetVisibility(v) self.vis = v end
     function box:SetKeyboardFocus() self.focused = true; self.focuses = self.focuses + 1 end
     function box:HasKeyboardFocus() return self.focused end
     function box:SetHintText() end
-    function box:RemoveFromParent() end
+    function box:RemoveFromParent() self.removed = true end
+    function box:GetFullName() return self.name end
     return box
 end
 local Search = require('closet.equip.search')
@@ -50,5 +53,20 @@ return run('search', {
         eq(s.tick(0.11 + Search.WAIT), 'ocean') eq(s.tick(1), nil, 'once')
         eq(s.commit(), 'ocean') eq(s.query(), 'ocean')
         s.clear() eq(s.query(), '') eq(box.t, '')
+    end,
+    -- Review of PR 65 (F7): a pause tab change runs forget with SB's menu kept. The box goes out of it, so the next '/'
+    -- leaves one box in the menu, not one more a tab change.
+    forget_takes_the_box_out_of_the_menu = function()
+        local s = Search.new({})
+        s.open(menu())
+        local first = box
+        s.forget()
+        eq(first.removed, true, 'out of the menu') eq(s.typing(), false) eq(s.query(), '')
+        s.open(menu())
+        ok(box ~= first, 'a new box on the next open')
+        local second = box
+        second.name = 'another object in its place'
+        s.stop()
+        eq(second.removed, nil, 'another object under its address: left alone')
     end,
 })
