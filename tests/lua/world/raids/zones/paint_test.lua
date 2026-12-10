@@ -4,7 +4,7 @@
 -- world.raids' copy of tests/lua/fight/tiers/paint_test.lua (enemy-tiers branch), for zones/paint.lua.
 -- world/raids/zones/paint.lua: the colour per tier (bosses as their tier), the body tint of the listed classes, the glow of
 -- the others, 4 paints a pass, one actor scan a second, held makes no call, off and stop() give the saved materials
--- back, the 8 s restore after an actor leaves the list, the slot-0 repaint and the invalid actor forgotten. A fake U
+-- back, the 8 s restore after an actor leaves the list (none once SB swapped slot 0), the parameter log, the slot-0 repaint and the invalid actor forgotten. A fake U
 -- with actors, meshes, materials and a call log; neutral names. As UE4SS, each read of an actor's Mesh gives a new
 -- object for the same component (its address is the same); a status with no tiers state makes no call; a mesh made
 -- again is saved anew.
@@ -259,4 +259,42 @@ assert(count('set')==4)
 calls={}
 p.stop()
 assert(#calls==0)
+-- left the list after SB swapped slot 0 (a death material): forgotten, nothing set back (her fade stays)
+p=new()
+a=actor(0xa1,'X_C')
+actors={a}
+p.tick('on',one)
+local dead={name='dead',address=0x9990}
+a.mesh.slots[0]=dead
+t=t+1
+p.tick('on',{})
+t=t+8
+calls={}
+p.tick('on',{})
+assert(count('set')==0 and a.mesh.slots[0]==dead)
+calls={}
+p.stop()
+assert(count('set')==0)
+
+-- the parameters of a class's slot materials and their parents, logged once before its first colour
+local function params(...)
+    local list={}
+    for _,n in ipairs({...}) do list[#list+1]={get=function() return {ParameterInfo={Name={ToString=function()
+        return n end}}} end} end
+    return {ForEach=function(_,f) for i,e in ipairs(list) do f(i,e) end end}
+end
+p=new()
+a=actor(0xa1,'CH_M_NA_21_Blueprint_C')
+a.mesh.slots[0].VectorParameterValues=params('Tint','EmissiveColor')
+a.mesh.slots[0].ScalarParameterValues=params('Rough')
+a.mesh.slots[0].Parent={address=0x7770,VectorParameterValues=params('Body Color','Tint'),
+    ScalarParameterValues=params()}
+actors={a}
+p.tick('on',one)
+assert(logs[1]=='raid zone: CH_M_NA_21_Blueprint_C parameters: vector Body Color,EmissiveColor,Tint; scalar Rough',
+    logs[1])
+assert(logs[2]=='raid zone: CH_M_NA_21_Blueprint_C coloured (tier 1)' and #logs==2,logs[2])
+p.tick('on',{{tier=3,boss=false,addr=0xa1}})
+assert(#logs==2)
+
 print('paint_test ok')

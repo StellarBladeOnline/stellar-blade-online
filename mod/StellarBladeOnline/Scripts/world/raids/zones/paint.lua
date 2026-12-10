@@ -1,7 +1,8 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- world.raids' copy of fight/tiers/paint.lua (enemy-tiers branch), with its test: the log lines say raid zone.
+-- world.raids' copy of fight/tiers/paint.lua (enemy-tiers branch), with its test: the log lines say raid zone; a
+-- restore waits for slot 0 to be ours and the first paint of a class logs its material parameters.
 -- Copies Survival Protocol's tier tint (SurvivalProtocol ue4ss_RoguelikeMode/Scripts/main.lua lua491: TIERS colours,
 -- BASE_TINT/GLOW_*, BASE_TINT_BOOST, hasBaseTint and applyTier's tint block). Schizo allowed the copy; it falls under
 -- the SBO License.
@@ -59,11 +60,44 @@ function Paint.new(o)
         records[address],found[address]=nil,nil
     end
     local function restore(address,r)
-        -- The mesh too: streaming may have dropped it (a call on a freed component is not caught by pcall).
+        -- The mesh too: streaming may have dropped it (a call on a freed component is not caught by pcall). Only
+        -- while slot 0 is still our instance: SB swaps a dead boss's slots for its death materials (Tachy's
+        -- MI_DeadMaterial_Tachy_1-4), and setting the saved ones back would undo her fade. Not in fight/tiers.
         if U.valid(r.actor) and U.valid(r.mesh) then
-            for i=0,r.count-1 do pcall(function() r.mesh:SetMaterial(i,r.saved[i]) end) end
+            local ok,ours=pcall(function()
+                local m=U.valid(r.mesh:GetMaterial(0))
+                return (m and U.address(m))==r.mid
+            end)
+            if ok and ours then
+                for i=0,r.count-1 do pcall(function() r.mesh:SetMaterial(i,r.saved[i]) end) end
+            end
         end
         forget(address)
+    end
+    -- The vector and scalar parameters slot materials (and their parents, 4 deep) set, logged once per class before
+    -- its first paint: which of BASE_TINT, GLOW_COLOR and GLOW_PARAM a boss's materials take. Not in fight/tiers.
+    local function parameters(mesh)
+        local vec,sca,seen={},{},{}
+        local function names(list,into)
+            pcall(function()
+                list:ForEach(function(_,e)
+                    local n=e:get().ParameterInfo.Name:ToString()
+                    if not seen[n] then seen[n]=true; into[#into+1]=n end
+                end)
+            end)
+        end
+        for i=0,mesh:GetNumMaterials()-1 do
+            local m=U.valid(mesh:GetMaterial(i))
+            for _=1,4 do
+                if not m then break end
+                names(m.VectorParameterValues,vec)
+                names(m.ScalarParameterValues,sca)
+                local ok,parent=pcall(function() return U.valid(m.Parent) end)
+                m=ok and parent or nil
+            end
+        end
+        table.sort(vec); table.sort(sca)
+        return vec,sca
     end
     local function restore_all()
         for address,r in pairs(records) do restore(address,r) end
@@ -75,6 +109,14 @@ function Paint.new(o)
         if not colour then return end
         local ok,e=pcall(function()
             local mesh=assert(U.valid(actor.Mesh),'no mesh')
+            local class=class_of(actor)
+            if not shown[class] then
+                local ok_p,vec,sca=pcall(parameters,mesh)
+                if ok_p and (#vec>0 or #sca>0) then
+                    o.log('raid zone: '..class..' parameters: vector '..table.concat(vec,',')..'; scalar '
+                        ..table.concat(sca,','))
+                end
+            end
             local mesh_at=U.address(mesh)
             local r=records[address]
             -- Another mesh (streaming made it again): its own materials are the ones to give back.
