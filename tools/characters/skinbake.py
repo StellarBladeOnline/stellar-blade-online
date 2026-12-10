@@ -28,8 +28,10 @@
 # 3 cm. --fill spread gives each hole vertex the baked skin of the nearest matched vertex, linear over the triangle.
 # Base colour: her full skin CH_NPC_01_DX_Skin_A. ORSS (linear): R is EVE's occlusion, G and B hers through the sRGB
 # curve, A hers as stored. NC_E: the family's own mask (none: black) with A from EVE's mask on an MI that glows.
-# Normal: EVE's map. Paint: texels of the EVE base colour that differ from the plain EVE skin of the layout (moved there
-# in 3D, a 64 px tone field taken out) by dE2000 over 5 keep EVE's base colour, ORSS and NC_E (a 4 to 6 ramp).
+# Normal: EVE's map. Paint: texels of the EVE base colour that differ from the plain EVE skin of the layout (in the plain
+# tone most of its texels match, moved there in 3D, or at the same UV where the layouts agree; a 64 px tone field of the
+# skin-like texels taken out) by dE2000 over 5 keep EVE's base colour, ORSS and NC_E (a 4 to 6 ramp). Gaps of skin up
+# to 2 texels at 4096 inside paint (a stocking's weave) are paint.
 # Seam field, per group: within 3 cm of the neck band's lower ring each match moves by the band ring's offset (the band
 # ring vertex's own spot on her body minus the ring's match) at its angle times w = 1 - smoothstep(d / 3 cm). Base
 # colour, ORSS and NC_E blend to the family's own maps by w. The normal turns by w times the rotation that takes the
@@ -53,7 +55,7 @@ S = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(S)
 NF = S.NF
 MAXD, COSN, SIDE_Y, CELL = 4.0, np.cos(np.radians(72)), 2.0, 2.0
 HOLE_CM, SIGMA, CUT, ZONE, BAND, DIL, TONE_PX, COVER_CM = 16.0, 5.0, 12.0, 3.0, 3.0, 16, 64, 0.5
-PAINT, PLAIN_CM = (4.0, 6.0), 2.0
+PAINT, PLAIN_CM, CLOSE_PX = (4.0, 6.0), 2.0, 2
 LIM = dict(de_p50=0.42, de_max=1.55, deg=6.09, mask=0.01, landmark=0.01, refind=0.3, region=0.5)
 INHERIT = ('ML_STK_', 'MASK_Stocking', 'SkinCutMask', 'CutMaskHarden', 'Emissive', 'Blood', 'isPcChar', 'CustomBloodOffset',
            'UseCustomBloodOffset', 'TintMask', 'Cosmetic')   # the suit's own features: kept from the EVE MI (TintMask follows its texture layout)
@@ -712,19 +714,47 @@ def pin_owned(owner, SZ, F, PL, uv, X, reach=2.0):
             cl = np.linalg.norm(PL[F[np.maximum(fo, 0)]].mean(1) - X, axis=1) < reach
             near &= (fo < 0) | cl; some |= (fo >= 0) & cl
     return near & some
-def paint_alpha(el, pl, ok, ty, tx, SZ):
+def close(m, r):
+    """Binary closing of the (SZ, SZ) mask m by a square of 2r + 1 texels, wrapped: gaps narrower than that inside it fill."""
+    def grow(x, op):
+        for ax in (0, 1):
+            y = x.copy()
+            for k in range(1, r + 1): y = op(op(y, np.roll(x, k, ax)), np.roll(x, -k, ax))
+            x = y
+        return x
+    return grow(grow(m, np.logical_or), np.logical_and)
+def best_plain(el, cands, k=200000):
+    """Index of the plain skin among cands (Lab per texel, as el) that the most texels of el match within dE2000 4, on a
+    sample of k texels, and the share of each: a suit painted over EVE's other tone (V02_F2) is compared with that tone."""
+    i = np.random.default_rng(0).permutation(len(el))[:k]; share = [float((de2000(el[i], c[i]) < 4).mean()) for c in cands]
+    return int(np.argmax(share)), share
+def paint_alpha(el, pl, ok, ty, tx, SZ, plu=None, stats=None):
     """Share of suit paint per texel (Lab of the suit's texel and of the plain skin there): their difference less its
     smooth part (a Gaussian of TONE_PX texels at 4096 over the texels without paint and within dE2000 15 of the skin,
-    three passes), as a dE2000 ramp of 4 to 6, snapped to 0 and 1 within 0.02."""
+    three passes), as a dE2000 ramp of 4 to 6, snapped to 0 and 1 within 0.02. The smooth part starts from the texels
+    within the ramp's top of the skin, so paint of any width (white legwear, a sheer stocking) stays out of it. Gaps of
+    skin up to CLOSE_PX texels at 4096 inside paint (a stocking's weave) are paint. plu: the plain texel at each texel's
+    own UV. A texel with no plain skin in 3D (ok false) takes it where it agrees with the 3D one (dE2000 under 3) on 80 %
+    of the texels around (a Gaussian of 4 TONE_PX): the layouts are the same there. Texels left without plain skin stay skin."""
     n = len(el); alpha = np.zeros(n, np.float32); img = np.zeros((SZ, SZ, 3), np.float32); msk = np.zeros((SZ, SZ), bool)
     sig = TONE_PX * SZ / 4096; raw = np.zeros(n, np.float32)
+    if plu is not None and (~ok).any():
+        agree = np.zeros(n, np.float32)
+        for c0 in range(0, n, 1000000): agree[c0:c0 + 1000000] = de2000(plu[c0:c0 + 1000000], pl[c0:c0 + 1000000]) < 3
+        img[ty[ok], tx[ok], 0] = agree[ok]; msk[ty[ok], tx[ok]] = True
+        use = ~ok & (blur(img[..., :1], 4 * sig, msk)[ty, tx, 0] >= 0.8); pl = np.where(use[:, None], plu, pl); ok = ok | use
+        if stats is not None: stats['same_uv'] = int(use.sum())
+    if stats is not None: stats['no_plain'] = int((~ok).sum())
     for c0 in range(0, n, 1000000): raw[c0:c0 + 1000000] = de2000(el[c0:c0 + 1000000], pl[c0:c0 + 1000000])
-    keep = ok & (raw < 15)   # paint far off the skin (a black suit area wider than the blur) stays out of the tone field
+    keep = ok & (raw < PAINT[1])   # paint of any width (a black suit area, white legwear wider than the blur) stays out of the tone field
+    r = max(1, int(round(CLOSE_PX * SZ / 4096))); grid = np.zeros((SZ, SZ), bool)
     for _ in range(3):
         img[:] = 0; msk[:] = False; img[ty[keep], tx[keep]] = (el - pl)[keep]; msk[ty[keep], tx[keep]] = True
         tone = blur(img, sig, msk)[ty, tx]; dE = np.zeros(n, np.float32)
         for c0 in range(0, n, 1000000): dE[c0:c0 + 1000000] = de2000(el[c0:c0 + 1000000], pl[c0:c0 + 1000000] + tone[c0:c0 + 1000000])
-        alpha = np.where(ok, smooth((dE - PAINT[0]) / (PAINT[1] - PAINT[0])), 0.0).astype(np.float32); keep = ok & (alpha < 0.5) & (raw < 15)
+        alpha = np.where(ok, smooth((dE - PAINT[0]) / (PAINT[1] - PAINT[0])), 0.0).astype(np.float32)
+        grid[:] = False; grid[ty, tx] = alpha >= 0.5; alpha = np.where(close(grid, r)[ty, tx], 1.0, alpha).astype(np.float32)
+        keep = ok & (alpha < 0.5) & (raw < 15)
     return np.where(alpha > 0.98, 1.0, np.where(alpha < 0.02, 0.0, alpha)).astype(np.float32)   # no skin left in dark paint
 
 # ---- the bake ----
@@ -885,6 +915,7 @@ class Bake:
                                  reset=reset, mp=mp))
             for gl in e['meshes']:
                 if tuple(gl) not in map(tuple, u['meshes']): u['meshes'].append(list(gl))
+        s.plains = sorted(b for b, u in units.items() if u['plain'])   # EVE's plain skin tones: a suit's paint is found against the one it matches
         cnt = collections.Counter(mi_name(b) for b in units)   # two base colour textures of one name (CH_P_EVE_BB_A): add the folder
         for b, u in units.items(): u['name'] = mi_name(b) + (f'_{b.split("/")[-3]}' if cnt[mi_name(b)] > 1 else '')
         return units
@@ -1001,8 +1032,9 @@ class Bake:
             sel = ck == k; out[sel] = (e[sel] - me) / np.maximum(se, 1e-3) * sl + ml
         fill[need] = np.clip(unlab(out), 0, 1); return wl, fill, hd
     def paint(s, u, V, F, tf, tb, ty, tx, SZ, eve_col):
-        """Per texel the share of EVE's suit paint: the base colour against the plain EVE skin of its layout, moved there
-        in 3D (landed), after a 64 px tone field is taken out of their difference; a 4 to 6 dE2000 ramp."""
+        """Per texel the share of EVE's suit paint: the base colour against the plain EVE skin of its layout in the tone
+        it matches best (best_plain()), moved there in 3D (landed), or at the same UV where there is none in 3D and the
+        layouts agree around (paint_alpha())."""
         n = len(tf)
         if u['plain'] or not u.get('plain_ref'): return np.zeros(n, np.float32)
         pr = u['plain_ref']; k = (pr['glb'], pr['slot'])
@@ -1014,10 +1046,18 @@ class Bake:
         st, t, b = fb(V['PL'], V['NL'])
         Vb = dict(PL=V['PL'], NL=V['NL'], uv=V['uv'])
         puv, pst, _, _ = texel_map(R, Vb, F, tf, tb, st, t, b, 1, SZ, fb)
-        plain = lin(bilinear(image(pr['png']), puv)[:, :3]); ok = pst > 0
-        alpha = paint_alpha(lab(eve_col), lab(plain), ok, ty, tx, SZ)
-        log(f'   paint: {int((alpha > 0.5).sum())} texels ({100 * (alpha > 0.5).mean():.1f} %) against {mi_name(pr["png"])[:-4]}; '
-            f'{int((~ok).sum())} texels with no plain EVE skin within {PLAIN_CM} cm (kept as skin)')
+        ok = pst > 0; el = lab(eve_col); ki = np.nonzero(ok)[0]; ki = ki[np.random.default_rng(0).permutation(len(ki))[:200000]]
+        # the plain tone of the layout the suit is painted over: each plain texture of the plan at the 3D match (another
+        # layout's texel there is no skin of that place, so it never matches)
+        pngs = [pr['png']] + [p for p in (s.pak.png(b) for b in getattr(s, 'plains', [])) if p != pr['png']]
+        best, share = best_plain(el[ki], [lab(lin(bilinear(image(p, cache=False), puv[ki])[:, :3])) for p in pngs])
+        png = pngs[best]; plain = lin(bilinear(image(png), puv)[:, :3])
+        same = lin(bilinear(image(png), np.stack([(tx + 0.5) / SZ, (ty + 0.5) / SZ], 1))[:, :3]); st_ = {}
+        alpha = paint_alpha(el, lab(plain), ok, ty, tx, SZ, lab(same), st_); _IM.pop(png, None)
+        log(f'   plain tone: {", ".join(f"{mi_name(p)[:-4]} {100 * x:.1f} %" for p, x in zip(pngs, share))} of the texels within dE2000 4')
+        log(f'   paint: {int((alpha > 0.5).sum())} texels ({100 * (alpha > 0.5).mean():.1f} %) against {mi_name(png)[:-4]}; '
+            f'{int((~ok).sum())} texels with no plain EVE skin within {PLAIN_CM} cm, {st_.get("same_uv", 0)} of them compared at their own UV, '
+            f'{st_["no_plain"]} kept as skin')
         return alpha
 
     # ---- one base colour texture for one group ----

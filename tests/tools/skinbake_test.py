@@ -9,7 +9,9 @@ of her texels of the one the angle and height give. Her tube has a patch cut awa
 other side (the mirror), not the patch's edge. A band cut away all around leaves its texels to the fill. The seam zone
 must give the ring the band's own spot on her body and fade out over 3 cm. The landmark warp must land a landmark on
 her own within 0.01 cm and leave skin past 12 cm alone. Its 3D move comes before the match. The hole fill re-tones EVE's texel to her skin (her mean and
-spread) and keeps EVE's detail. The paint mask finds painted stripes and leaves out a smooth tone change. The normal
+spread) and keeps EVE's detail. The paint mask finds painted stripes and leaves out a smooth tone change. It keeps
+wide light paint, a stocking's weave and paint where only the plain texel at the same UV is known. It compares a suit
+with the plain tone it matches. The normal
 seam field writes a shading normal back into a tangent frame that is not square. The ring pin makes the bilinear sample
 at a ring vertex equal its target. An EVE MI whose master lacks a name the group sets is left out. A MIC sets only names
 of its master's runtime list. Raster, dilation, the UV turn sign and CIEDE2000 are checked too.
@@ -144,6 +146,37 @@ n = 256; yy, xx = np.meshgrid(np.arange(n), np.arange(n), indexing='ij'); ty2, t
 pl = np.tile([65.0, 10.0, 11.0], (n * n, 1)); el = pl.copy(); wide = (tx2 > 60) & (tx2 < 200); el[wide] = [3.0, 0.5, 0.3]
 alpha = sb.paint_alpha(el, pl, np.ones(n * n, bool), ty2, tx2, n)
 assert (alpha[wide] == 1.0).all() and (alpha[~wide] == 0.0).all(), (alpha[wide].min(), alpha[~wide].max())
+# a light suit area as wide (white legwear, dE2000 11.8 off the skin) is paint to its middle too: the tone field starts
+# from the texels that look like the plain skin already
+el = pl.copy(); el[wide] = [78.0, 4.0, 6.0]
+alpha = sb.paint_alpha(el, pl, np.ones(n * n, bool), ty2, tx2, n)
+assert (alpha[wide] == 1.0).all() and (alpha[~wide] == 0.0).all(), (alpha[wide].min(), alpha[~wide].max())
+# a sheer stocking as wide: its weave leaves diagonal strands of 2 texels every 5 that look like the skin (dE2000 2.7).
+# The stocking is paint whole. A band of skin 9 texels wide inside it stays skin.
+el = pl.copy(); el[wide] = [52.0, 10.0, 12.0]; el[wide & ((tx2 + ty2) % 5 < 2)] = [62.0, 9.0, 10.0]
+band = (tx2 >= 120) & (tx2 < 129); el[band] = pl[band]
+alpha = sb.paint_alpha(el, pl, np.ones(n * n, bool), ty2, tx2, n)
+inner = (tx2 > 62) & (tx2 < 198) & ((tx2 < 118) | (tx2 > 130))
+assert (alpha[inner] == 1.0).all() and (alpha[band] == 0.0).all() and (alpha[~wide] == 0.0).all(), (alpha[inner].min(), alpha[band].max(), alpha[~wide].max())
+# texels with no plain skin in 3D (ok false): a line of one texel through paint is paint. Where the plain texel at their
+# own UV agrees with the 3D one around them, it is their plain skin: an emblem painted there is found. Where it does
+# not agree they stay skin.
+ok2 = np.ones(n * n, bool); ok2[(ty2 == 100) & wide] = False
+alpha = sb.paint_alpha(el, pl, ok2, ty2, tx2, n)
+assert (alpha[inner] == 1.0).all(), alpha[inner].min()
+el = pl.copy(); hole = (tx2 >= 20) & (tx2 < 60) & (ty2 >= 20) & (ty2 < 60); emblem = hole & (tx2 >= 35) & (tx2 < 45); el[emblem] = [3.0, 0.5, 0.3]
+ok2 = ~hole; plu = pl.copy(); plu[~hole] += [0.5, 0.0, 0.0]
+alpha = sb.paint_alpha(el, pl, ok2, ty2, tx2, n, plu)
+assert (alpha[emblem] == 1.0).all() and (alpha[~emblem] == 0.0).all(), (alpha[emblem].min(), alpha[~emblem].max())
+plu = np.tile([30.0, 40.0, -20.0], (n * n, 1))   # another layout: the plain texel at the same UV is no skin of this place
+alpha = sb.paint_alpha(el, pl, ok2, ty2, tx2, n, plu)
+assert (alpha[hole] == 0.0).all() and (alpha[~hole] == 0.0).all(), alpha[hole].max()
+# the plain skin a suit is painted over: of EVE's plain tones on the layout, the one most of its texels match (a suit
+# made from V02_F2 against V02_F1 would read its whole skin as 7 dE2000 off)
+f1 = pl + np.c_[np.zeros(n * n), 0.3 * np.sin(tx2 / 7.0), np.zeros(n * n)]; f2 = f1 + [-6.0, 4.0, 5.0]
+el = f2.copy(); el[wide] = [78.0, 4.0, 6.0]
+k, share = sb.best_plain(el, [f1, f2, np.tile([30.0, 40.0, -20.0], (n * n, 1))])
+assert k == 1 and share[1] > 0.4 > share[0], share
 
 # 10. normal seam field: the shading normal written back into a frame that is not square decodes to the turned one
 rng = np.random.default_rng(2); Nn = S.unit(rng.normal(size=(50, 3))); Tn = S.unit(Nn + rng.normal(size=(50, 3)) * 0.8); ww = np.where(rng.random(50) < 0.5, -1.0, 1.0)
