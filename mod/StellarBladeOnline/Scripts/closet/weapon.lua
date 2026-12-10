@@ -23,7 +23,8 @@ Weapon.RESCAN=1 -- s between two looks for a sword that was not found on the sam
 -- (default os.clock). name (fn(obj) -> its full name; '?' without), quiet (fn -> true: the 'no sword' line held, no world
 -- yet), missed (fn(pawn, components) at each look that found no sword: a diagnostic). any (true: the studio's: the
 -- first valid component listed is the sword whatever it holds, as SB's menu model's Mesh_Weapon holds none, and Blood
--- Edge is put on it when nothing is picked).
+-- Edge is put on it when nothing is picked). unread (fn -> how many packs the last read could not open,
+-- closet/packs.lua's unread; default none): a pick not found while one is unread may be in it, so its line is kept.
 function Weapon.new(o)
     local self={}
     local pick -- {fit=, v=}, or nil for Blood Edge.
@@ -155,6 +156,12 @@ function Weapon.new(o)
         v=tonumber(v)
         if fit and variant(fit,v) then pick={fit=fit,v=v}; return end
         pick=nil
+        -- Review of PR 65: a pack the read could not open (locked by another program) cleared the line, as the dress
+        -- restore does not.
+        if o.unread and o.unread()>0 then
+            o.log('weapon: the kept pick ('..line..') is in no pack read: Blood Edge, the line kept')
+            return
+        end
         o.log('weapon: the kept pick ('..line..') is gone: Blood Edge')
         o.save(nil)
     end
