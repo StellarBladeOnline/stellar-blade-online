@@ -189,10 +189,13 @@ function F.new(o)
 
     -- sbo raid try <body> <tier> (a test tool): that body at that raid tier 10 m east of EVE, on her map, with no zone,
     -- rest or pay; it goes past LEASH m as a zone's does. Only on a coop save, as the zones (main/lock.lua refuses it
-    -- in Online). sbo raid try off drops it. True and what, or false and why.
+    -- in Online). sbo raid try off drops it. A zone kill that waits for its pay stays: both refuse until it is paid.
+    -- True and what, or false and why.
     function self.try(key,tier)
+        local unpaid='a zone kill waits for its pay: it is paid once SP\'s ledger takes it'
         if key=='off' then
             if t.phase=='idle' then return false,'no raid zone boss is up' end
+            if t.phase=='pay' then return false,unpaid..'. Nothing to drop' end
             o.ask('raid drop')
             idle('dropped by sbo raid try off')
             return true,'raid drop asked'
@@ -208,6 +211,7 @@ function F.new(o)
         local coop,why=o.slot()
         if not coop then return false,why end
         if o.mode()~='none' then return false,'raid zones are single play' end
+        if t.phase=='pay' then return false,unpaid..'. Try again then' end
         if t.phase~='idle' then return false,'a raid zone boss is '..t.phase..': sbo raid try off first' end
         local me=o.me()
         local world
