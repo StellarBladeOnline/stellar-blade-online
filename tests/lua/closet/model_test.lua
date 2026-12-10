@@ -265,6 +265,30 @@ local tests = {
         ok(good, why)
     end,
 
+    -- Game check of 51995e9f (test-all, 9 Dec): each list fill sorted 1111 suits again ('our suit rows listed in 12-17
+    -- ms'). The sorted order is read once a catalogue (Fits.PACKS, Fits.REV, Fits.BY_ID); the rows stay as before.
+    full_rows_sort_once_per_catalogue = function()
+        local all, n = Fits.all, 0
+        Fits.all = function(...) n = n + 1; return all(...) end
+        local good, why = pcall(function()
+            local favs, show = {}, 'all'
+            local m = Model.new({slots = Slots, fits = Fits, installed = function() return true end,
+                presets = {is_fav = function(f) return favs[f] == true end, list = function() return {} end},
+                filter = function() return show end})
+            local first = m.rows('full')
+            same(m.rows('full'), first, 'the same rows again')
+            show, favs[CH27] = 'favourites', true
+            eq(m.rows('full')[2].whole, CH27, 'Favourites: the favourite only')
+            eq(n, 1, 'one read of the catalogue for three listings')
+            Fits.REV = Fits.REV + 1
+            show = 'all'
+            m.rows('full')
+            eq(n, 2, 'a changed catalogue is read again')
+        end)
+        Fits.all = all
+        ok(good, why)
+    end,
+
     -- installed loads the outfit's mesh: a Full row asks it only when its locked state is read, once.
     full_rows_ask_installed_only_when_read = function()
         local asked = {}
