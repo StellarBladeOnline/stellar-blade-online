@@ -260,4 +260,34 @@ assert(count('set')==4)
 calls={}
 p.stop()
 assert(#calls==0)
+-- body: each paint applies its tier's speed and size (bosses as marked); the look given back resets it; an actor gone
+-- is forgotten with no call.
+do
+    local seen={}
+    local body={apply=function(x,t,boss) seen[#seen+1]={'apply',x.address,t,boss} end,
+        reset=function(x) seen[#seen+1]={'reset',x.address} end,
+        forget=function(addr) seen[#seen+1]={'forget',addr} end}
+    calls,actors,scans,t,logs={},{},0,100,{}
+    p=Paint.new({U=U,ctx=function() return 'pawn' end,clock=function() return t end,log=function(m) logs[#logs+1]=m end,
+        body=body})
+    a,b=actor(0xa1,'X_C'),actor(0xb1,'Y_C')
+    actors={a,b}
+    p.tick('on',{{tier=4,boss=false,addr=0xa1},{tier=2,boss=true,addr=0xb1}})
+    local applied={}
+    for _,x in ipairs(seen) do if x[1]=='apply' then applied[x[2]]=x end end
+    assert(applied[0xa1][3]==4 and applied[0xa1][4]==false and applied[0xb1][3]==2 and applied[0xb1][4]==true)
+    seen={}
+    p.tick('off',{})
+    local n=0
+    for _,x in ipairs(seen) do if x[1]=='reset' then n=n+1 end end
+    assert(n==2,#seen)
+    -- painted again, then the actor is freed: forgotten with no reset
+    t=t+2 p.tick('on',{{tier=4,boss=false,addr=0xa1}})
+    assert(seen[#seen][1]=='apply')
+    a.gone=true
+    seen={}
+    for _=1,40 do t=t+0.25 p.tick('on',{}) end
+    assert(#seen>=1 and seen[1][1]=='forget' and seen[1][2]==0xa1)
+    for _,x in ipairs(seen) do assert(x[1]~='reset') end
+end
 print('paint_test ok')
