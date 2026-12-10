@@ -46,9 +46,15 @@ assert(ok==false and why=='no such hurt' and #calls==2)
 names.SBOTier_Hurt05=nil
 ok,why=h.fire('stomp')
 assert(ok==false and why=='SBOTier_Hurt05 is not a name yet' and #calls==2)
--- At the title on the coop save files: one request naming EventActorEffectTable only; on your own saves none.
+-- At the title on the coop save files with SP installed: one request naming EventActorEffectTable only; on your own
+-- saves none. Without SP (world tiers never run) none either: the native request queue's 8 lines stay for the others.
 local asked={}
-local h3=Hurt.new({log=function() end,status=function() return 'traits=off\n' end,
+local sp=false
+local h3=Hurt.new({log=function() end,status=function() return 'traits=off\n' end,installed=function() return sp end,
+    ask=function(l) asked[#asked+1]=l return true,'asked' end})
+h3.title(true,true)
+assert(#asked==0,'without SP')
+h3=Hurt.new({log=function() end,status=function() return 'traits=off\n' end,installed=function() return true end,
     ask=function(l) asked[#asked+1]=l return true,'asked' end})
 h3.title(true,false)
 assert(#asked==0)

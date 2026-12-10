@@ -189,9 +189,9 @@ The stomp and the quake hurt EVE through two rows of SBO's own: `SBOTier_Hurt05`
 EventActorEffectTable, copies of SP's `RL_HZ_E_Hurt05` and `RL_HZ_E_Hurt10`. Both copy SB's shipped row
 `AYL_01_E_ActorEff_009` and name SB's effect rows `HPPercentRateDamage5` and `HPPercentRateDamage10`, so they need no
 pak. The native part adds them as the `traits` rows batch (`native/src/fight/tiers/traits_rows.h`). `fight/tiers/hurt.lua`
-asks for them at the title on the coop save files and reads them back. It then fires them through `CreateSBZoneEvent`
-of kind 2, the only zone event it may fire. Without the rows the stomp and the quake log `not fired`. SP's warning
-effect, dust, camera shake and sound are not ported.
+asks for them at the title on the coop save files and reads them back, only while SP is installed: world tiers never
+run without it. It then fires them through `CreateSBZoneEvent` of kind 2, the only zone event it may fire. Without
+the rows the stomp and the quake log `not fired`. SP's warning effect, dust, camera shake and sound are not ported.
 
 The stomp's and the quake's distances are measured across. Both need the enemy in battle (SB's `IsBattle`, its battle
 mode) and EVE's feet within 2 m of the enemy's feet, up or down. The feet are the bottoms of their capsules, so a big
