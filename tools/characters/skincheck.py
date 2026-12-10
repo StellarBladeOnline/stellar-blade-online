@@ -37,8 +37,7 @@
 # tone, orange painted skin left EVE's, green streaks, red seam spots over the limit, cyan cracks). Per group
 # check__<group>.tsv, the suits sorted by flagged area. Exit 0 clean, 1 a flag over its limit, 2 an input error (a
 # missing glb, census triangles, MIC texture or key of the plan, manifest or glb, a Lua value that names no MIC of the
-# manifest). With --meshes a census
-# mesh that has no glb in the plan's export roots is listed as "no game file".
+# manifest). With --meshes a census mesh that has no glb in the plan's export roots is listed as "no game file".
 import sys, os, json, time, glob, collections, importlib.util
 import numpy as np
 
