@@ -412,8 +412,9 @@ The play rules are the settings that change play for every player: `shared_enemi
 - Coop, the two-player session on the coop save: the host's values count for both games. While a player is linked
   the host's game sends its values every 5 seconds and at each change. His guest plays with them. A rules line from
   any other player is refused. `UE4SS.log` says so once for each player, for example
-  `[SBO] rules: a line from 7656... refused: only the host of the Coop session sends the rules`. Out of the
-  session the guest plays with her own lines again.
+  `[SBO] rules: a line from 7656... refused: only the host of the Coop session sends the rules`. Until the host's
+  first line comes, the guest plays with her own lines, except `no_pause`: it stays `on`. Out of the session the
+  guest plays with her own lines again.
 - Online, the MMO entered from the title's Online entry on the Online save: the SBO server decides. The mod asks it
   `GET /v1/rules` once the SBO sign-in holds, then every 10 minutes, and keeps the last answer until the mod reloads.
   Until it answers the fixed defaults hold. A value the mod refuses keeps its fixed default, with a line. The server

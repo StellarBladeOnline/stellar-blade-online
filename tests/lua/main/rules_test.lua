@@ -67,11 +67,16 @@ r.tick()
 assert(settings.enemy_hp_scale==3 and has('a line from 9 refused: only the host')==1)
 -- no_pause is the host's too: his line carries it, his guest takes it over her own file's value.
 assert(L._sent[3]:find(';no_pause=on$'),L._sent[3])
--- coop_guest_takes_host: until his line comes, her own values; then his, logged; her menu change does not hold.
+-- coop_guest_takes_host: until his line comes, her own values, except no_pause (a host rule): its fixed default, on,
+-- over her file's off and her menu; then his, logged; her menu change does not hold.
+file=file:gsub('\n$','\nno_pause=off\n')
 L._mode,L._host,L._others='guest','7',1
 r.tick()
-assert(settings.enemy_hp_scale==3)
-settings.no_pause=true
+assert(settings.enemy_hp_scale==3 and settings.no_pause==true)
+assert(has('rules: sbo-settings.txt, no_pause at the fixed default (Coop: no line from the host yet): ')==1)
+settings.no_pause=false
+r.tick()
+assert(settings.no_pause==true and settings.enemy_hp_scale==3)
 hear('7','0 enemy_hp_scale=1.5;revive=off;aggro=host;kill_credit=together;no_pause=off')
 r.tick()
 assert(settings.enemy_hp_scale==1.5 and settings.revive==false and settings.aggro=='host'
@@ -88,10 +93,11 @@ assert(settings.enemy_hp_scale==1.5 and has('a line from 5 refused')==1,table.co
 hear('7','enemy_hp_scale=4')
 r.tick()
 assert(settings.enemy_hp_scale==1.5 and has('a line from 7 refused: not a rules line')==1)
--- Out of the session: her own values from the file again (the 3 the menu wrote), logged.
+-- Out of the session: her own values from the file again (the 3 the menu wrote, her no_pause off), logged.
 L._mode,L._host='none',nil
 r.tick()
 assert(settings.enemy_hp_scale==3 and settings.kill_credit=='fought' and settings.fight_chars[2]==7)
+assert(settings.no_pause==false)
 assert(has('rules: sbo-settings.txt (solo and Coop): ')==2)
 -- online_server_rules: in Online the server's answer, whatever the file or a host's line says; a refused value at its
 -- fixed default with a line. no_pause, which the server does not send yet, is on whatever the file says.
