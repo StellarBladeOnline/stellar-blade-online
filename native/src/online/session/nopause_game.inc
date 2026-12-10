@@ -86,10 +86,27 @@ void nopause_menu_close(void *logic) {
     nopause_held = nopause_shadow.held();
   }
 }
-// The input pass (kHookSlots[1] and [2]): paused while a swallowed tag is held (online/session/nopause.h).
+// The input pass (kHookSlots[1] and [2]): paused while a swallowed tag is held (online/session/nopause.h). A pass it
+// held paused gets the InputHandler's move axes at 0 after it, on the game thread under the fault latch.
 using NopauseInput = void (*)(void *pc, float dt, bool paused); // FUN_1423c9f70: rcx, xmm1, r8b.
+__declspec(noinline) void nopause_release_move(void *pc) {
+  namespace np = sbo::nopause; // Qualified: sbo::pose has names of its own (pick_game.inc's kSlotCount).
+  const uintptr_t handler = at<uintptr_t>(reinterpret_cast<uintptr_t>(pc) + np::kInputHandler); // pc+0x668
+  if (!game::plausible(handler))
+    return;
+  for (const size_t axis : np::kMoveAxes) // +0x1a4, +0x1a8 (smoothed), +0x1c4, +0x1c8 (raw)
+    *reinterpret_cast<volatile float *>(handler + axis) = 0.0f;
+}
 template <size_t I> void nopause_input(void *pc, float dt, bool paused) {
-  reinterpret_cast<NopauseInput>(nopause_next[I].load())(pc, dt, sbo::nopause::input_paused(paused, nopause_held));
+  const bool held = nopause_held;
+  reinterpret_cast<NopauseInput>(nopause_next[I].load())(pc, dt, sbo::nopause::input_paused(paused, held));
+  if (!sbo::nopause::release_move(paused, held) || nopause_faulted || GetCurrentThreadId() != nopause_thread)
+    return;
+  __try {
+    nopause_release_move(pc);
+  } __except (fault_filter(GetExceptionInformation(), nopause_fault_code, nopause_fault_rva, nopause_fault_address)) {
+    nopause_faulted = true;
+  }
 }
 // Bytes into the pad, which no thread runs.
 bool nopause_write(uintptr_t to, const uint8_t *bytes, size_t n) {

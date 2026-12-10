@@ -169,6 +169,17 @@ constexpr uint64_t kInputPass = 0x1423c9f70;
 constexpr size_t kHookCount = 3;
 constexpr HookSlot kHookSlots[kHookCount] = {kMenuClose, {0x145ccd738, kInputPass}, {0x145cd9a38, kInputPass}};
 inline bool input_paused(bool paused, bool held) { return paused || held; }
+// The move axes the skipped step leaves behind. The pass hands SB's input step the InputHandler from pc+0x668 (MOV RCX
+// at 0x1423c9fa7). The step writes MoveForward's and MoveRight's values there: smoothed at +0x1a4 and +0x1a8
+// (0x1423ced76, 0x1423ced6e), raw at +0x1c4 and +0x1c8 (0x1423ced82, 0x1423ced8b). SB's input direction reads them
+// back: FUN_14228d4a0 (0x14228d50e, 0x14228d520) and its camera-relative FUN_1423cf3c0. FUN_141a59970 calls the first
+// four times (0x141a5af91 to 0x141a5afe4) and keeps the results in its rcx actor (+0xaf8 to +0xb24). In SB's paused
+// world nothing moves on them. With the world running, the stick held when the menu opened would stay EVE's input
+// direction until it closes. Our hook writes 0 to the four while it holds the pass paused (release_move): the stick
+// let go, as SB's own step writes it then. SB's step fills them again at the first frame after the menu.
+constexpr size_t kInputHandler = 0x668;
+constexpr size_t kMoveAxes[4] = {0x1a4, 0x1a8, 0x1c4, 0x1c8};
+inline bool release_move(bool paused, bool held) { return held && !paused; }
 constexpr const wchar_t *kGameMenuText = L"GameMenu";
 inline void menu_closed(Shadow &s, uint64_t game_menu) {
   if (game_menu)
