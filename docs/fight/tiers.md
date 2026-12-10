@@ -29,19 +29,29 @@ any other member. They stay off while:
 The native part also holds new rolls by itself outside a Public zone (SB's zone row type is not `Zone_Public`), in a
 theater scene, in photo mode, in a net mode other than 0 and during a map load. It skips an actor SB keeps inactive
 (FSBActor +0x26a8 is 0), such as a story boss parked before its zone event. That actor rolls once SB wakes it. A
-parked boss does not hold back the Monsters of its spawn row's zone. Under one group each actor rolls once per life:
+parked boss does not hold back the Monsters near it. Under one group each actor rolls once per life:
 one still in the map after a warp, a camp rest or a respawn keeps its tier and is never raised twice. The first census
 in play after a load forgets the actors it did not find. A kept one among them leaves with no pay.
 
 ## The roll
 
-Each eligible normal enemy (a Monster whose spawn row has no story event, outside a live boss's zone) rolls once per
-life (Schizo, 2026-12-09):
+Each eligible normal enemy (a Monster whose spawn row has no story event, more than 50 m from a live boss) rolls once
+per life (Schizo, 2026-12-09):
 
 - 25 % come out as a tier enemy, at any player count.
 - Of those, the tier is 1 to 6 at 40/25/15/10/6/4 %. Of all eligible enemies that is 10, 6.25, 3.75, 2.5, 1.5 and 1 %.
 - A tier SP sends no line for (an older SP sends tiers 1 to 3 only) comes out at the highest tier below it that has one.
 - A story boss comes out at the highest SP tier open (1 to 6), as before.
+
+A spawn row with any EventOnDead, EventOnBattle, EventFirstTimeOnBattle or ConditionsTrigger entry is scripted: a
+quest, a gate or an area change hangs on that enemy, so it never rolls. In the game's 1.5.0 EventSpawnTable that is 28
+of the 382 Monster rows of the Wasteland (`Zone_WLA_*`), none of the 82 of `Zone_WLAN_10` and 33 of the 670 of the
+Great Desert (`Zone_WLB_*`). A live active boss holds back the Monsters within 50 m of it: its fight's adds. Before, it held
+back its whole spawn zone. The open world's zones span whole areas (`Zone_WLA_10` alone holds 209
+Monster rows), so one living open-world boss left most of the Wasteland plain.
+
+The status line's `elig=` counts the seen actors that were eligible when first seen. `seen=` counts every logic actor,
+NPCs and bosses too. About a quarter of `elig=` should be raised. `sbo tiers` shows both.
 
 A tier enemy gets its tier's raise on top of [enemy scaling](scaling.md)'s player-count raise. Each rate grows by
 (1 + its rate now) x the tier's rate, so the two multiply whichever comes first.
@@ -66,7 +76,7 @@ game counts by itself goes in. Solo the seed comes from the native part's run (t
 rolls change at each game launch. The host keeps that seed in a Coop session and sends it to every guest with his
 lines. A spawn keeps its tier for as long as the group stays.
 
-Whether an enemy may roll is not in the seed. A Monster in the zone of a live active boss does not roll. Each game
+Whether an enemy may roll is not in the seed. A Monster within 50 m of a live active boss does not roll. Each game
 takes that add as seen at its first census. Under one group it does not roll again while it lives, even after the boss
 dies. A game that first sees the add after the boss died rolls it by the seed. So a guest who joins after a boss fight
 can raise an add that the host's game left plain. Each save also has its own story state: a boss may be dead on one PC
@@ -80,7 +90,7 @@ enemy that rolls no tier gets back the rates it had before the raise. The same t
 HP gets the MaxHP gained only, so a hurt enemy keeps the HP it lost. A lower MaxHP holds HP at most it: the job never
 writes HP down, because a drop of HP runs SB's on-hit effects. A raise that [enemy scaling](scaling.md) made after the
 tier raise stays: only the tier's factor comes out. An enemy in pending death keeps its raise, so its kill pays at its
-tier. Outside a boss's zone an enemy's tier and raise then come from the group and its spawn key alone, whatever each
+tier. Away from a live boss an enemy's tier and raise then come from the group and its spawn key alone, whatever each
 game rolled or raised before. A guest's enemies raised under her own seed and lines before she joined get the host's
 tier once his line comes. They get hers again when she leaves. A line's effects would stay on an enemy (SBO has no
 removal call for them yet). SP's lines carry none. A game keeps every raised enemy still in its map, with no cap: a cap
@@ -113,6 +123,10 @@ among the SBCharacter actors of EVE's world, at most one scan a second. It paint
 first paint it saves each slot's material. A class with a body tint (8 classes, SP's list) gets its `Base Color Tint`
 at 1.8 times the colour and its `EmissiveColor` set to the colour. Any other class gets `EmissiveColor` and
 `EmissivePower` 4. SB turns each slot into a dynamic material instance on the first call.
+
+A raised actor whose character SB's lookup does not find gets no address in `tc=`. With `tc=-` the paint makes no
+call and writes no line. The first colour of a class writes `world tiers: <class> coloured (tier <n>)`. A scan that
+matches none of the listed addresses writes `paint: a scan of ... matched none`, once a minute at most.
 
 - Held (map load, net mode, zone, theater, photo mode) and a status read with no tiers line: no engine call. Painted
   enemies keep their colour.

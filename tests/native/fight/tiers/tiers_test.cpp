@@ -20,24 +20,25 @@ namespace {
 
 constexpr uint32_t kEve = 77;
 
-// A fake spawn row block: the zone FName at +0x34, optionally one count set.
-std::vector<uint8_t> row_block(uint64_t zone, size_t count_at = 0, int32_t count = 0) {
+// A fake spawn row block, optionally with one count set.
+std::vector<uint8_t> row_block(size_t count_at = 0, int32_t count = 0) {
   std::vector<uint8_t> b(kRowRead, 0);
-  std::memcpy(b.data() + 0x34, &zone, sizeof zone);
   if (count_at)
     std::memcpy(b.data() + count_at, &count, sizeof count);
   return b;
 }
 
-Actor monster(uint32_t guid, uint64_t zone = 1) {
+// x: its place on one axis, in cm (FSBActor +0x4cc).
+Actor monster(uint32_t guid, float x = 0) {
   Actor a;
   a.guid = guid, a.life = 1, a.active = true, a.type = kTypeMonster, a.spawn_id = 1000 + guid, a.spawn_index = 2;
-  a.row = row_of(row_block(zone).data());
+  a.row = row_of(row_block().data());
+  a.placed = true, a.at[0] = x;
   return a;
 }
 
-Actor boss(uint32_t guid, uint64_t zone) {
-  Actor a = monster(guid, zone);
+Actor boss(uint32_t guid, float x = 1e7f) { // far from every Monster by default
+  Actor a = monster(guid, x);
   a.type = kTypeBoss;
   return a;
 }
@@ -139,15 +140,15 @@ bool ends_with(const std::string &s, const std::string &end) {
 } // namespace
 
 int main() {
-  { // row_read: a missing row, the zone, each count alone marks the row scripted; a count of 0 or below does not.
+  { // row_read: a missing row, each count alone marks the row scripted; a count of 0 or below does not.
     assert(!row_of(nullptr).found);
-    const auto plain = row_block(0x1122334455667788ull);
+    const auto plain = row_block();
     const Row r = row_of(plain.data());
-    assert(r.found && !r.scripted && r.zone == 0x1122334455667788ull);
+    assert(r.found && !r.scripted);
     for (const size_t at : {size_t(0x78), size_t(0x88), size_t(0x98), size_t(0x140)}) {
-      assert(row_of(row_block(1, at, 1).data()).scripted);
-      assert(!row_of(row_block(1, at, 0).data()).scripted);
-      assert(!row_of(row_block(1, at, -1).data()).scripted);
+      assert(row_of(row_block(at, 1).data()).scripted);
+      assert(!row_of(row_block(at, 0).data()).scripted);
+      assert(!row_of(row_block(at, -1).data()).scripted);
     }
   }
   { // roll_odds: about 25 % hit, then about 40/25/15/10/6/4 over tiers 1-6, over a fixed seed.
@@ -514,52 +515,69 @@ int main() {
     a = monster(3), a.pending = true, v.push_back(a);
     a = monster(4), a.spawn_id = 0, v.push_back(a);
     a = monster(5), a.row = Row{}, v.push_back(a);
-    a = monster(6), a.row = row_of(row_block(1, 0x140, 2).data()), v.push_back(a);
+    a = monster(6), a.row = row_of(row_block(0x140, 2).data()), v.push_back(a);
     a = monster(7), a.type = 2, v.push_back(a);
     assert(t.census(v, true, hp100).empty());
     assert(t.seen() == 7 && t.raised() == 0);
     const auto out = t.census({monster(8)}, true, hp100);
     assert(out.size() == 1 && out[0].tier == 1);
   }
-  { // boss_alive: a live boss's zone keeps its adds from rolling; a Monster in another zone still rolls.
+  { // boss_alive: a live boss keeps the Monsters within 50 m of it from rolling; one farther still rolls, whatever
+    // spawn zone they share (the open world's zones span whole areas: Zone_WLA_10 holds 209 Monster rows).
     Tiers t;
     t.set(1, line(1, 1));
     t.force(1);
-    assert(t.census({boss(1, 9), monster(2, 9)}, true, hp100).empty()); // no boss line: no swap
+    assert(t.census({boss(1, 0), monster(2, 4999)}, true, hp100).empty()); // no boss line: no swap
     t.force(1);
-    const auto out = t.census({boss(1, 9), monster(3, 9), monster(4, 8)}, true, hp100);
+    const auto out = t.census({boss(1, 0), monster(3, 100), monster(4, 30000)}, true, hp100);
     assert(out.size() == 1 && out[0].guid == 4);
-    Actor dead = boss(5, 7); // a dead boss holds no zone
+    Actor dead = boss(5, 0); // a dead boss holds no arena
     dead.life = 3;
     t.force(1);
-    assert(t.census({dead, monster(6, 7)}, true, hp100).size() == 1);
+    assert(t.census({dead, monster(6, 100)}, true, hp100).size() == 1);
+    Actor lost = monster(7, 100); // a Monster with no place read is not near the boss
+    lost.placed = false;
+    t.force(1);
+    assert(t.census({boss(1, 0), lost}, true, hp100).size() == 1);
+  }
+  { // elig: the seen actors that were eligible Monsters when taken: not a boss, a scripted row or an add near a boss.
+    Tiers t;
+    t.set(1, line(1, 1));
+    Actor scripted = monster(3);
+    scripted.row = row_of(row_block(0x78, 1).data());
+    t.census({boss(1, 0), monster(2, 100), scripted, monster(4, 30000), monster(5, 40000)}, true, hp100);
+    assert(t.seen() == 5 && t.view().elig == 2);
+    t.forget_absent({monster(5, 40000)});
+    assert(t.view().elig == 1);
   }
   { // parked: an inactive boss (FSBActor +0x26a8 0) is not raised and holds no zone. Its zone's Monsters roll. Once
     // SB activates it, it rolls at the next census: it was never taken as seen.
     Tiers t = armed();
-    Actor parked = boss(1, 9);
+    Actor parked = boss(1, 0);
     parked.active = false;
     t.force(1);
-    auto out = t.census({parked, monster(2, 9)}, true, hp100);
+    auto out = t.census({parked, monster(2, 100)}, true, hp100);
     assert(out.size() == 1 && out[0].guid == 2 && !out[0].boss);
     assert(t.seen() == 1 && t.raised() == 1);
-    Actor add = monster(3, 9); // an inactive Monster waits too
+    Actor add = monster(3, 100); // an inactive Monster waits too
     add.active = false;
     t.force(1);
     assert(t.census({parked, add}, true, hp100).empty() && t.seen() == 1);
-    out = t.census({boss(1, 9)}, true, hp100);
+    out = t.census({boss(1, 0)}, true, hp100);
     assert(out.size() == 1 && out[0].guid == 1 && out[0].boss);
-    assert(t.census({add}, true, hp100).empty()); // the active boss holds zone 9 again
+    add.active = true;
+    t.force(1);
+    assert(t.census({boss(1, 0), add}, true, hp100).empty()); // the active boss holds its arena again
   }
   { // boss_swap: the highest boss line set; the MaxHP raise only with boss_hp; force boss on a Monster.
     Tiers t = armed();
-    auto out = t.census({boss(1, 9)}, true, hp100);
+    auto out = t.census({boss(1)}, true, hp100);
     assert(out.size() == 1 && out[0].boss && out[0].tier == 1);
     assert(out[0].stats.size() == 1 && out[0].stats[0].id == kStatAttackRate);
     assert((out[0].effects == std::vector<int32_t>{13}));
     t.set(9, line(3, 3)); // boss tier 3
     t.boss_hp = true;
-    out = t.census({boss(2, 9)}, true, hp100);
+    out = t.census({boss(2)}, true, hp100);
     assert(out.size() == 1 && out[0].tier == 3 && out[0].stats.size() == 3 && out[0].stats[1].delta == 300);
     t.force(kForceBoss);
     out = t.census({monster(3)}, true, hp100);
@@ -576,15 +594,15 @@ int main() {
   }
   { // pooled: a seen GUID that died and comes back alive rolls again, even when its death was seen while held.
     Tiers t = armed();
-    assert(t.census({boss(1, 9)}, true, hp100).size() == 1);
-    Actor d = boss(1, 9);
+    assert(t.census({boss(1)}, true, hp100).size() == 1);
+    Actor d = boss(1);
     d.life = 3;
     assert(t.census({d}, false, hp100).empty());
     Map m;
     m.at[1] = {true, 3, 0};
     t.watch(kEve, false, kNoPlace, m);
     assert(t.kept() == 0 && t.kills() == 0);
-    assert(t.census({boss(1, 9)}, true, hp100).size() == 1);
+    assert(t.census({boss(1)}, true, hp100).size() == 1);
     assert(t.seen() == 1 && t.raised() == 2);
   }
   { // pooled_dead_first: a GUID whose first census finds it dead rolls when it comes back alive.
@@ -612,10 +630,10 @@ int main() {
     Group g;
     g.add(7, line(1, 1));
     t.run(g);
-    const auto out = t.census({boss(1, 9)}, true, hp100);
+    const auto out = t.census({boss(1)}, true, hp100);
     assert(out.size() == 1 && out[0].boss && out[0].tier == 1);
     t.run(Group());
-    assert(t.census({boss(2, 9)}, true, hp100).empty());
+    assert(t.census({boss(2)}, true, hp100).empty());
   }
   { // force_boss_waits: force boss with no boss line raises nothing and stays for the next Monster.
     Tiers t;
@@ -635,7 +653,7 @@ int main() {
       v.push_back(monster(g));
       assert(t.census(v, true, hp100).size() == 1);
     }
-    t.census({boss(9, 4)}, true, hp100);
+    t.census({boss(9)}, true, hp100);
     assert(t.kept() == 7);
     Map m;
     m.at[1] = {true, 1, kEve}; // alive: stays
@@ -712,11 +730,11 @@ int main() {
     assert(!t.set(1, line(std::numeric_limits<float>::infinity(), 1)) && !t.set(1, line(1, std::numeric_limits<float>::quiet_NaN())));
     assert(!t.set(1, line(1, 1, {11, -1, 0})));
   }
-  { // needs_row: a new actor and a boss each census; one seen alive no more; one seen dead again (pooled).
+  { // needs_row: a new actor; one seen alive no more, a boss too; one seen dead again (pooled).
     Tiers t = armed();
-    assert(t.needs_row(monster(1)) && t.needs_row(boss(2, 9)));
-    t.census({monster(1)}, true, hp100);
-    assert(!t.needs_row(monster(1)) && t.needs_row(boss(1, 9)));
+    assert(t.needs_row(monster(1)) && t.needs_row(boss(2)));
+    t.census({monster(1), boss(2)}, true, hp100);
+    assert(!t.needs_row(monster(1)) && !t.needs_row(boss(2)));
     Actor dead = monster(1);
     dead.life = 3;
     t.census({dead}, true, hp100);
@@ -725,14 +743,14 @@ int main() {
   { // The status line: the state, why, the run, the counts and the ring as tiers.lua parses them.
     Tiers t = armed();
     assert(status_line("off", "none", 5, t.view(), {}) ==
-           "tiers=off why=none run=5 seen=0 raised=0 kept=0 tk=- tw=- tc=-");
+           "tiers=off why=none run=5 seen=0 elig=0 raised=0 kept=0 tk=- tw=- tc=-");
     t.force(2);
     t.census({monster(1)}, true, hp100);
     Map m;
     m.at[1] = {true, 3, kEve};
     t.watch(kEve, false, kNoPlace, m);
     assert(status_line("held", hold_word(Hold::zone), 9, t.view(), {{2, false, 0xab}}) ==
-           "tiers=held why=zone run=9 seen=1 raised=1 kept=0 tk=1.2.0.1001.2 tw=- tc=2.0.ab");
+           "tiers=held why=zone run=9 seen=1 elig=1 raised=1 kept=0 tk=1.2.0.1001.2 tw=- tc=2.0.ab");
     assert(std::string(hold_word(Hold::none)) == "none" && std::string(hold_word(Hold::photo)) == "photo");
   }
   { // line_of: millionths to rates, the ids as given; a line of 10 passes set(), above it does not.
