@@ -1,8 +1,9 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// world.raids' copy of fight.tiers' beat test (tests/native/fight/tiers/beat_test.cpp): one arm, no second while it beats
-// after 500 ms, the pause, the task's wait, the latch after a ring of pushes that never ran, stale and doubled runs.
+// world.raids' copy of fight.tiers' beat test (tests/native/fight/tiers/beat_test.cpp): one arm, no second while it
+// beats after 500 ms, the pause, the task's wait, the latch after a ring of pushes that never ran, stale and doubled
+// runs.
 #include "world/raids/beat.h"
 
 #include <cassert>

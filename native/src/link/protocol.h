@@ -1182,8 +1182,9 @@ inline std::string masked(std::string_view text) {
 // (online/modes/sp/xion/clerk.h) "spclerk on" and "spclerk off" (Command::sprun 5 and 6). For world tiers
 // (fight/tiers/tiers.h) "tiers on", "tiers off", "tiers set <1-6> <hp> <atk> <e1> <e2> <e3>" (rates 0 to 10 as
 // millionths() reads them, EffectTable ids 0 to 2^31-1) and the test word "tiers force <0-4>". For raid bosses
-// (world/raids/raid.h) "raid spawn" with its ten fields (eleven for a pair) and "raid drop". For Enemy scaling (fight/scaling/scaling.h)
-// "scaling set <n 1-4> <hp> <balance> <attack> <boss>" (scales 1 to 10 as millionths() reads them) and "scaling off".
+// (world/raids/raid.h) "raid spawn" with its ten fields (eleven for a pair) and "raid drop". For Enemy scaling
+// (fight/scaling/scaling.h) "scaling set <n 1-4> <hp> <balance> <attack> <boss>" (scales 1 to 10 as millionths()
+// reads them) and "scaling off".
 enum class Command {
   none, host, invite, join, leave, report, off, loopback, record, replay, nightop, fight, freeze, saves, allow, deny,
   remove, copy, quests, camps, travel, mark, rows, gate, anim, shortcut, devinfo, gift, items, nightshop, roxanne,
