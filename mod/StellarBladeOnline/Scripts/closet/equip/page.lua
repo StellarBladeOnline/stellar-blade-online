@@ -126,22 +126,23 @@
 --     right click) closes it, SB's list and grid come back and the focus goes back to our button. On Body the Colour
 --     key (D-pad Right, Right arrow) and the Shape row open the Shape page (page_model.open_shape) over it: its entry
 --     hides only the region list; its back opens the region list again, SB's list still hidden.
---   The Mix and Match page (our Mix and Match button; Schizo 7 Dec 2026, region grid): its entry first shows the
---     grid (showing_grid: wiring's buttons build page_model.grid's region tiles in SB's Exterior rows), SB's list
---     frame Hidden, the whole body framed (cam.frame('base')), the focus on Base Body with no base body worn, else
---     Torso; the buttons' title names the focused region (with 'Nothing fits this body' on an empty one). Select on a
---     tile (or a left click on it) opens that region's list in SB's list frame as a region page (pace.grid_open); an
---     empty region opens nothing. Back from the list is the grid again on its tile (pace.grid_back), back from the
---     grid closes the page and focuses our Mix and Match button. The list steps its subcategory (page_model.subs, its
---     tabs) by D-pad Left and Right (sbo_held press edges in the tick; the Left and Right arrows; a click on its
---     Category hint), wrapping; its rows page_model.region_rows(region, sub), its title 'Region · Sub' (region_list's
---     open sub). LT, RT, Z and C step no region (C is the camera's). Schizo 5 Dec 2026: LB and RB (tab_left,
---     tab_right) and Q and E are SB's top tabs, never read there. A region without subs ignores the D-pad and the
---     arrows. Square (pad_bits 1, a press edge) and X are its Colour key (the Shape page off a pack piece on Body).
---     Back from a page over it opens the same region, sub and row. Each region frames (cam.frame(region)); Head is no
---     region of it but the Head tile's page (Schizo 5 Dec 2026: head pieces fit any body). LT and RT zoom nothing
---     there (cam.tick's view 'turn'). On Base Body a body's Select wears it and stays on the list; worn parts that
---     body leaves off (page_model.hidden) are said in the list's sort label (region_label).
+--   The Mix and Match page (our Mix and Match button; Schizo 7 Dec 2026, region grid): its entry first shows the grid
+--     (showing_grid: wiring's buttons build page_model.grid's region tiles in SB's Exterior rows), SB's list frame
+--     Hidden, the whole body framed (cam.frame('base')), the focus on Base Body with no base body worn, else Torso; the
+--     buttons' title names the focused region (with 'Nothing fits this body' on an empty one). Select on a tile (or a
+--     left click on it) opens that region's list in SB's list frame as a region page (pace.grid_open); an empty region
+--     opens nothing. Back from the list is the grid again on its tile (pace.grid_back), back from the grid closes the
+--     page and focuses our Mix and Match button. The list steps its subcategory (page_model.subs, its tabs) by D-pad
+--     Left and Right (sbo_held press edges in the tick; the Left and Right arrows; a click on its Category hint),
+--     wrapping; its rows page_model.region_rows(region, sub), its title 'Region · Sub' (region_list's open sub). LT and
+--     RT (Z) step its region over the grid's filled tiles, wrapping (pace.mix_region; game check of 9 Dec 2026), never
+--     in the camera mode; C steps no region (C is the camera's). Schizo 5 Dec 2026: LB and RB (tab_left, tab_right) and
+--     Q and E are SB's top tabs, never read there. A region without subs ignores the D-pad and the arrows. Square
+--     (pad_bits 1, a press edge) and X are its Colour key (the Shape page off a pack piece on Body). Back from a page
+--     over it opens the same region, sub and row. Each region frames (cam.frame(region)); Head is no region of it but
+--     the Head tile's page (Schizo 5 Dec 2026: head pieces fit any body). LT and RT zoom nothing there (cam.tick's view
+--     'turn'). On Base Body a body's Select wears it and stays on the list; worn parts that body leaves off
+--     (page_model.hidden) are said in the list's sort label (region_label).
 --   The Presets page (our Presets button, page_model.region_rows('presets')), the only home of presets: the row under
 --     the cursor shows on the studio (a preset: what wearing it puts on, presets.choices; Save current look: the worn
 --     look); select (pad A, Enter, Space, a left click) on Save current look saves EVE's whole look as a preset, then
@@ -1688,6 +1689,7 @@ function EquipPage.new(o)
     -- the player's pick, handed once a change, and wears it each tick while the page shows.
     -- Schizo 7 Dec 2026 ("need to find a way to actually see a preview of Eve's weapon change"): on the Weapons page
     -- the hovered row's weapon goes on her and her sword shows (SB's menu model hides it); off it, the pick and hidden.
+    -- With the turntable a copy of ours shows in its place and hers stays hidden; hers shows if ours cannot stand.
     function pace.wield()
         local e=stack[#stack]
         local on=e~=nil and e.region=='weapons'
@@ -1695,12 +1697,15 @@ function EquipPage.new(o)
         local id=row and row.weapon and row.id or o.weapon.worn()
         if id~=pace.wielded then pace.wielded=id; o.studio_weapon.pick(id) end
         o.studio_weapon.tick()
-        if o.studio_weapon.show and (on or pace.sword_shown) then
-            pace.sword_shown=on or nil
-            o.studio_weapon.show(on)
-        end
         -- Schizo 8 Dec 2026 (the turntable): on the page the sword turns in front of her (closet/equip/turntable.lua).
         if o.turntable then o.turntable.tick(on) end
+        -- SB's sword shows on the page only while no copy of ours turns in its place (test-all 9 Dec: show(true) unhid
+        -- it beside ours, a second copy); off the page it is hidden after the turntable's back() unhid it.
+        local vis=on and not (o.turntable and o.turntable.turning())
+        if o.studio_weapon.show and (on or pace.sword_shown) then
+            pace.sword_shown=on or nil
+            o.studio_weapon.show(vis)
+        end
     end
     -- The Mix and Match grid (Schizo 7 Dec 2026, region grid): the Body tile's entry while no region list shows
     -- (wiring's buttons build page_model.grid's tiles while true).
@@ -1749,6 +1754,21 @@ function EquipPage.new(o)
         pace.grid_show(e,false)
         if not e.frame then sb_event=nil; e.frame=true; pcall(sb_frame,true,id) end
         if not pace.mix_to(e,id) then pace.grid_back(e) end
+        return true
+    end
+    -- LT and RT (Z) on a Mix and Match list (game check of 9 Dec 2026): the grid's previous or next filled region,
+    -- wrapping, opened as grid_open does; back then lands on its tile. Taken and nothing done off it or in the camera
+    -- mode (LT pans).
+    function pace.mix_region(dir)
+        local e=pace.mix_view()
+        if not e or e.tile~='mix' or cam_on then return true end
+        local ids,i={},0
+        for _,g in ipairs(pm.grid()) do if not g.empty then ids[#ids+1]=g.id end end
+        for k,id in ipairs(ids) do if id==e.region then i=k end end
+        if #ids<2 or i==0 then return true end
+        local to=ids[(i-1+dir)%#ids+1]
+        e.at,e.rows,e.parts_hidden,e.remounts,e.reframes=to,nil,nil,nil,nil -- As grid_back leaves them for grid_open.
+        if not pace.mix_to(e,to) then pace.grid_back(e) end
         return true
     end
     -- Back from a region list: the grid again, the focus on that region's tile, her whole body framed.
@@ -2934,6 +2954,7 @@ function EquipPage.new(o)
         if word=='menu' then frame_start(); return true end -- The pad's View held: Make preview.
         if word=='select' then return region_select() end
         if word=='tab_left' or word=='tab_right' then return false end -- LB, RB: SB's top tabs, not read here.
+        if word=='sub_left' or word=='sub_right' then return pace.mix_region(word=='sub_left' and -1 or 1) end
         if pace.mix_view() then -- The arrows the category, X the Colour key (the pad's are read in the tick).
             if not pad and (word=='left' or word=='right') then pace.mix_step('cat_'..word) end
             -- Review of b4548f6d6: X in the camera mode opened Colour and dropped the mode; the pad's Square is guarded.
@@ -3615,6 +3636,9 @@ function EquipPage.new(o)
             if inp or bits~=sense.bits or h~=sense.h then sense.at=t end
             sense.bits,sense.h=bits,h
             lap('f_rd_in') -- The native reads apart from SB's list read (f_reads) for the game check.
+            -- Game check (test-all, 9 Dec: f_reads 39 ms at 19:57:35 with no collector said, 15-29 ms with it): the
+            -- first f_reads over 8 ms says its pad levels' share and the heap's change (down: the collector ran), once.
+            local rd0,kb0,pl=clock(),collectgarbage('count'),0
             -- Measured in game (f_focus 0.9 -> 5.8 and f_tile 0.4 -> 4.4 KB a pass after the click that opened the
             -- Hair Salon): a click older than CLICK_FOCUS opens nothing (each use checks that age), so it no longer
             -- keeps every frame a read frame.
@@ -3664,7 +3688,12 @@ function EquipPage.new(o)
             if #stack==0 and listed.v then sense.sb_since=sense.sb_since or t else sense.sb_since=nil end
             -- The camera's pad levels (kept for the pass, closet/reads.lua) read here: f_cam keeps the camera's own
             -- reads.
-            if o.pad_levels and not cam_where() then o.pad_levels() end
+            if o.pad_levels and not cam_where() then local p0=clock(); o.pad_levels(); pl=clock()-p0 end
+            if not EquipPage.reads_said and clock()-rd0>0.008 then
+                EquipPage.reads_said=true
+                log(('equip: f_reads took %.1f ms: pad levels %.1f ms, heap %+.0f KB (down: the collector ran)')
+                    :format((clock()-rd0)*1000,pl*1000,collectgarbage('count')-kb0))
+            end
             lap('f_reads')
             local l=(bits//2)%2 -- L3 [R closet/native.lua M.pad_bits: 2 L3]
             local v=(bits//8)%2 -- Back (View) [R closet/native.lua M.pad_bits: 8 Back]

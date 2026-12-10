@@ -287,6 +287,56 @@ local function held(c)
 end
 
 local tests = {
+    -- Game check 9 Dec 2026 (19:58:27): "Repacked _Black Kunoichi - skimpier" (a CNSRepacked mesh) showed no textures,
+    -- and nothing offline explains it: its pak's mesh, instances and textures resolve to each other, on SB's master
+    -- MA_CH_P_EVE_16. A repacked body's slots, their parent chains and textures are said once a Lua load at its wear.
+    a_repacked_body_says_its_materials_once = function()
+        with_packs(function(w)
+            local Fits = require('closet.fits')
+            local RP = '/Game/CNSRepacked/99/Art/Character/PC/CH_P_EVE_16/CH_P_EVE_16.CH_P_EVE_16'
+            local m = mesh(RP, 2)
+            local master = obj('/Game/Art/Character/PC/CH_P_EVE_16/Materials/MA_CH_P_EVE_16.MA_CH_P_EVE_16')
+            local tex = obj('/Game/CNSRepacked/99/Textures/CH_EVE_Cos_16_01_A.CH_EVE_Cos_16_01_A')
+            m.Materials[1].MaterialInterface = obj('/Game/CNSRepacked/99/Materials/MI_Suit.MI_Suit', {Parent = master,
+                TextureParameterValues = {{ParameterInfo = {Name = 'Basecolor'}, ParameterValue = tex},
+                    {ParameterInfo = {Name = 'Normal'}, ParameterValue = nil}}})
+            w.assets[RP] = m
+            local item = pack_item('rp', RP)
+            item.Variants[1].HiddenMats = {}
+            Fits.use({rp = item, ['p.suit'] = pack_item('p.suit')})
+            assert(w.d.wear({{fit = 'rp'}}))
+            local said = {}
+            for _, line in ipairs(w.log) do if line:find('materials of', 1, true) then said[#said + 1] = line end end
+            eq(#said, 1, 'one line')
+            local line = said[1] or ''
+            ok(line:find(RP, 1, true), 'names the mesh: ' .. line)
+            ok(line:find('0 /Game/CNSRepacked/99/Materials/MI_Suit.MI_Suit < ' .. master.path ..
+                ' [Basecolor=' .. tex.path .. ', Normal=none]', 1, true), 'slot 0, its parent and textures: ' .. line)
+            ok(line:find('1 ' .. RP .. ':M1', 1, true), 'slot 1: ' .. line)
+            assert(w.d.off())
+            assert(w.d.wear({{fit = 'rp'}}))
+            local again = 0
+            for _, l in ipairs(w.log) do if l:find('materials of', 1, true) then again = again + 1 end end
+            eq(again, 1, 'said once a Lua load')
+            assert(w.d.wear({{fit = 'p.suit'}}))
+            for _, l in ipairs(w.log) do ok(not l:find('materials of ' .. PV1, 1, true), 'not for a mesh not repacked') end
+        end)
+    end,
+    -- With its sidecar the Kunoichi wears as eve plus pieces: a repacked mesh worn as an added part says its slots too.
+    a_repacked_added_part_says_its_materials_once = function()
+        with_packs(function(w)
+            local Fits = require('closet.fits')
+            local RP = '/Game/CNSRepacked/98/Art/Character/PC/CH_P_EVE_16/CH_P_EVE_16.CH_P_EVE_16'
+            w.assets[RP] = mesh(RP, 2)
+            local item = pack_item('rp2', RP)
+            item.Variants[1].HiddenMats = {}
+            Fits.use({rp2 = item, ['p.suit'] = pack_item('p.suit')})
+            assert(w.d.wear({{fit = 'p.suit'}, {fit = 'rp2'}}))
+            local said = 0
+            for _, l in ipairs(w.log) do if l:find('materials of ' .. RP, 1, true) then said = said + 1 end end
+            eq(said, 1, 'the added part says its materials once')
+        end)
+    end,
     -- Measured in game (the studio dress's wear 81 ms, body 75: a synchronous LoadAsset of the studio's own suit,
     -- out of memory after the Hair Salon): her own body mesh is looked up only for a hairpin that needs it, never for
     -- a dress with no pin (the studio's) nor for a body with the pin's socket.
