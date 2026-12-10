@@ -290,4 +290,15 @@ do
     assert(#seen>=1 and seen[1][1]=='forget' and seen[1][2]==0xa1)
     for _,x in ipairs(seen) do assert(x[1]~='reset') end
 end
+-- records(): each painted enemy with its tier, boss and whether it is still listed
+p=new()
+a,b=actor(0xa1,'X_C'),actor(0xb1,'Y_C')
+actors={a,b}
+p.tick('on',{{tier=1,boss=false,addr=0xa1},{tier=3,boss=true,addr=0xb1}})
+local rs=p.records()
+assert(#rs==2 and rs[1].address==0xa1 and rs[1].tier==1 and rs[1].boss==false and rs[1].listed==true)
+assert(rs[2].tier==3 and rs[2].boss==true and rs[2].actor==b)
+t=t+0.25 p.tick('on',{{tier=3,boss=true,addr=0xb1}})
+rs=p.records()
+assert(rs[1].listed==false and rs[2].listed==true)
 print('paint_test ok')

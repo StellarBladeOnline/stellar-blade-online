@@ -31,4 +31,18 @@ for _,bad in ipairs({{'x'},{'on','x'},{'status','x'},{'pay','x'},{'force'},{'for
     ok,said=c.tiers(bad[1],bad[2],bad[3])
     assert(ok==false and said:find('^Use: sbo tiers'),tostring(said))
 end
+-- trait: the switches' state; a switch set; a bad word or name refused
+local sw={}
+local traits={state=function() return 'traits: frenzy on' end,
+    set=function(name,on) if name~='frenzy' then return false,'Use: sbo tiers trait <frenzy> <on|off>' end
+        sw[#sw+1]={name,on} return true end}
+c=Commands.new({tiers=tiers,traits=traits})
+ok,said=c.tiers('trait')
+assert(ok and said=='traits: frenzy on')
+ok,said=c.tiers('trait','frenzy','off')
+assert(ok and sw[1][1]=='frenzy' and sw[1][2]==false and said=='traits: frenzy on')
+ok,said=c.tiers('trait','frenzy','maybe')
+assert(ok==false and said:find('^Use: sbo tiers'))
+ok,said=c.tiers('trait','x','on')
+assert(ok==false and said=='Use: sbo tiers trait <frenzy> <on|off>')
 print('tiers commands_test ok')
