@@ -1843,9 +1843,11 @@ function Dress.new(o)
     -- materials after it; the closet's next pass came 490 ms later, the look 615 ms after the set. closet/wiring.lua's
     -- post-hook on SetSkeletalMesh calls wanted(path) for EVE's body, then outside() through ExecuteInGameThread (after
     -- the outside's own calls, before the frame is drawn). wanted: a look with a body, mixing, another mesh than its own.
+    -- Review of PR 65: the hook gives the engine's spelling, the plan the catalogue's (canonical: 20 packs differ by
+    -- letter case). Compared raw, the closet's own set read as one from outside.
     function self.wanted(path)
         return state~=nil and state.plan~=nil and state.plan.body~=nil and not state.stopped and not state.paused
-            and path~=state.plan.body.mesh and not Dress.GAME_LOOKS[path] and (not o.world or o.world())
+            and canonical(path)~=state.plan.body.mesh and not Dress.GAME_LOOKS[path] and (not o.world or o.world())
     end
     -- Her body set from outside: the look again now when its meshes are in memory (no load on the game thread),
     -- else the watchdog as each frame.

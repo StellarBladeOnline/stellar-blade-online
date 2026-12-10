@@ -527,6 +527,44 @@ local tests = {
         package.loaded['closet.head.stock'] = was
         ok(good, why)
     end,
+    -- Review of PR 65: the SetSkeletalMesh post-hook had no test. It asks the dress about EVE's body only, with the set
+    -- mesh's path, then puts the look back through ExecuteInGameThread.
+    the_body_hook_asks_the_dress_for_her_body_only = function()
+        local U = require('core.unreal')
+        local controller, register, run_on = U.controller, RegisterHook, ExecuteInGameThread
+        local hooks, queued, asked, outs = {}, {}, {}, 0
+        RegisterHook = function(path, f) hooks[path] = f end
+        ExecuteInGameThread = function(f) queued[#queued + 1] = f end
+        local function uobj(address, name)
+            return {type = function() return 'UObject' end, IsValid = function() return true end,
+                GetAddress = function() return address end, GetFullName = function() return name end}
+        end
+        local body, other = uobj(1, 'SkeletalMeshComponent /Game/P.EVE:Mesh'), uobj(3, 'X /Game/P.EVE:Other')
+        local pawn = uobj(2, 'EVE /Game/P.EVE')
+        pawn.Mesh = body
+        U.controller = function() return {K2_GetPawn = function() return pawn end} end
+        local good, why = pcall(function()
+            local M = wire({})
+            M.off_modules, M.hud_shown = {}, true
+            M.closet.wanted = function(path) asked[#asked + 1] = path; return true end
+            M.closet.outside = function() outs = outs + 1 end
+            local hook = hooks['/Script/Engine.SkinnedMeshComponent:SetSkeletalMesh']
+            ok(hook, 'registered')
+            local mesh = {get = function() return uobj(9, 'SkeletalMesh /Game/Mods/V1.v1') end}
+            hook({get = function() return body end}, mesh)
+            same(asked, {'/Game/Mods/V1.v1'}, 'her body: the set mesh\'s path asked')
+            eq(#queued, 1, 'put back on the game thread') eq(outs, 0, 'not in the hook')
+            queued[1]()
+            eq(outs, 1, 'outside() ran')
+            hook({get = function() return other end}, mesh)
+            eq(#asked, 1, 'another component: not asked')
+            M.off_modules.closet = true
+            hook({get = function() return body end}, mesh)
+            eq(#asked, 1, 'closet off: not asked') eq(#queued, 1)
+        end)
+        U.controller, RegisterHook, ExecuteInGameThread = controller, register, run_on
+        ok(good, why)
+    end,
     -- tests/lua/main/session_ui_test.lua (the boot read's 'no pack list' line in the first frame of a Lua load): the boot
     -- read is quiet. The first page or wear that needs the catalogue reads it again at once with one line; a wait never.
     the_boot_read_with_no_pack_list_reads_again_at_the_first_page = function()

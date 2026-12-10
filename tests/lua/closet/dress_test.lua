@@ -1626,6 +1626,8 @@ local tests = {
         frame = frame + 5
         w.now = w.now + 0.01
         ok(not w.d.wanted(KS), 'its own mesh is not wanted')
+        -- Review of PR 65: the hook gives the engine's spelling, which differs by letter case for 20 packs.
+        ok(not w.d.wanted((KS:gsub('NRS$', 'nrs'))), 'its own mesh in the engine\'s spelling is not wanted')
         ok(w.d.wanted(OWN), 'another mesh is')
         w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
         w.d.outside()
