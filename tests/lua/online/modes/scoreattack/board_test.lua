@@ -92,6 +92,7 @@ function kit.view(name) return not kit.is_off and kit.groups[name] and kit.group
 function kit.show(name,on) kit.shown[name]=on==true end
 function kit.off() return kit.is_off end
 function kit.paused() return kit.away end
+function kit.menu_held() return kit.held==true end
 function kit.language() return kit.lang end
 local theme={text='text',grey='grey',teal='teal',warn='warn',panel='panel'}
 local settings={ui_language='game'}
@@ -138,6 +139,11 @@ kit.away=true; board.tick()
 assert(not kit.shown.scoreattack and not kit.shown.scoreattack_board and not kit.shown.scoreattack_result)
 kit.away=false; board.tick()
 assert(kit.shown.scoreattack)
+-- So does an SB menu held while the world runs on (no_pause).
+kit.held=true; board.tick()
+assert(not kit.shown.scoreattack and not kit.shown.scoreattack_board and not kit.shown.scoreattack_result)
+kit.held=false; board.tick()
+assert(kit.shown.scoreattack and kit.shown.scoreattack_board)
 -- Our run ends (its done line went): the result panel in their place, its best read at the end; the record line once
 -- every run ended.
 round.board['2002']={ready=true,score=60,ending='win',tenths=700}

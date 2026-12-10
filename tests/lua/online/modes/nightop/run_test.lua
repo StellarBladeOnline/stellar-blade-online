@@ -1333,6 +1333,7 @@ function kit.view(name) return not kit.is_off and kit.up and kit.groups[name] an
 function kit.show(name,on) kit.shows=(kit.shows or 0)+1; kit.shown[name]=on==true end
 function kit.off() return kit.is_off end
 function kit.paused() return kit.away end
+function kit.menu_held() return kit.held==true end
 function kit.language() return kit.lang end
 local told={} -- main.lua's tell: the notice in English (T.en), as the line above EVE also gets it.
 local settings={ui_language='game'}
@@ -1364,6 +1365,9 @@ tick(4)
 assert(card.line.text=='VAGUE 1/5  7:59  SCORE 0',card.line.text)
 kit.away=true; tick(); assert(not kit.shown.night,'Paused: hidden')
 kit.away=false; tick(); assert(kit.shown.night)
+-- An SB menu held while the world runs on (no_pause) hides it too.
+kit.held=true; tick(); assert(not kit.shown.night,'Held menu: hidden')
+kit.held=false; tick(); assert(kit.shown.night)
 for _=1,40 do tick() end
 for _,m in ipairs(bodies) do m.st,m.ctl=3,nil end
 tick()
@@ -1844,6 +1848,7 @@ local function hud_of(w)
     function k.show(name,on) k.shown[name]=on==true end
     function k.off() return false end
     function k.paused() return false end
+    function k.menu_held() return false end
     function k.language() return 'fr-FR' end
     w.run.hud({kit=k,theme={text='text',grey='grey',teal='teal',warn='warn'},settings=k.settings})
     return k

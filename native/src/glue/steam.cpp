@@ -1288,6 +1288,10 @@ bool step() {
       sbo::pose::ask_popups(sbo::parse_request(request).on);
       request.clear();
       break;
+    case sbo::Command::nopause: // SB's own pauses in a Coop session: the game thread's patch reads it; logged.
+      sbo::pose::ask_nopause(sbo::parse_request(request).on);
+      request.clear();
+      break;
     case sbo::Command::closet: // The closet's pad tap: the game thread's pad step reads it; logged.
       sbo::pose::ask_pad_closet(sbo::parse_request(request).on);
       request.clear();
@@ -1575,6 +1579,12 @@ bool step() {
     if (loaded && !said.empty())
       link->notice(said);
     sbo::pose::options_pass(linked); // The game's popups off while a peer is linked.
+    // SB's menus do not pause the world while a peer is linked, outside a solo area of ours (nopause.h's solo_area:
+    // never a match lobby or one of SBO's own zones).
+    said = sbo::pose::nopause_pass(linked, link->match(), sbo::pose::zone_sbo(), sbo::solo_zone(ours),
+                                   linked && link->solo_pair(ours));
+    if (loaded && !said.empty())
+      link->notice(said);
     said = sbo::pose::debug_pass(linked, coop_marker, GetTickCount64());
     if (loaded && !said.empty())
       link->notice(said);

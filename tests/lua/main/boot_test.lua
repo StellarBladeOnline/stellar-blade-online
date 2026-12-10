@@ -965,6 +965,7 @@ assert(wr.cmds[2][1]=='gothic' and last()=='[SBO] OK: wr gothic\n',last())
 sbo('wear','off','hair','junk')
 assert(table.concat(wr.cmds[3],' ')=='off hair junk',table.concat(wr.cmds[3],' '))
 assert(wr.o.paused()==false); kit_paused=true; assert(wr.o.paused()==true); kit_paused=false
+kit_held=true; assert(wr.o.paused()==true,'sbo wear: an SB menu held while the world runs on'); kit_held=false
 wr.r,wr.t,wr.says=wr.restores,wr.ticks,{false,'sbo wear stopped on an error: x'}
 loops[1].f()
 assert(wr.restores==wr.r+1 and wr.ticks==wr.t+1,'Both each frame')
@@ -1144,6 +1145,7 @@ assert(tv.o.follow==true and tv.o.link==fake_link and tv.o.settings.follow_host=
 tv.o.log('travel: answered camps 1 none title'); assert(last()=='[SBO][TR] travel: answered camps 1 none title\n')
 assert(tv.o.paused()==false and tv.o.night()==false and tv.o.cutscene()==false)
 kit_paused=true; assert(tv.o.paused()==true); kit_paused=false
+kit_held=true; assert(tv.o.paused()==true,'The follow: an SB menu held while the world runs on'); kit_held=false
 nr.running=true; assert(tv.o.night()==true); nr.running=nil
 gr.playing=true; assert(tv.o.cutscene()==true); gr.playing=nil
 -- The return after death: follow_key on the death screen asks the group first; its warp is the follow's go(id); both

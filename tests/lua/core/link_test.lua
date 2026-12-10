@@ -182,6 +182,16 @@ assert(g==nil and n==nil and source==nil,'No remote table: all nil')
 files[STATUS]=nil
 link.changes()
 assert(link.remote()==nil,'No status: none either')
+-- An SB menu held while the world runs (online/session/nopause.h): the pose line's nopause_held=1 only, never a peer's.
+assert(link.menu_held()==false,'No status: none held')
+files[STATUS]='mod=v\nengine=on nopause_held=1 pad=xinput\n'
+link.changes(); assert(link.menu_held()==true)
+files[STATUS]='mod=v\nengine=on nopause_held=0 pad=xinput\n'
+link.changes(); assert(link.menu_held()==false)
+files[STATUS]='mod=v\npeer=2 name=x nopause_held=1\nengine=on nopause_held=0\nlast=nopause_held=1\n'
+link.changes(); assert(link.menu_held()==false,'Only the pose line')
+files[STATUS]=nil
+link.changes()
 
 -- The shared fight's line (Phase 11), as of the last changes(): from the start of its own line only, as a peer's Steam
 -- name is hers to choose; nil without one.
@@ -713,14 +723,23 @@ assert(Link.parse_settings('').race_match==true and Link.parse_settings('race_ma
 s,notes=Link.parse_settings('race_match=maybe')
 assert(#notes==1 and notes[1]=="settings: line 1: 'maybe' is not allowed for race_match (use on or off); "
     .."race_match stays on" and s.race_match==true,notes[1])
--- Photo hunt: on by default, last in a new file, its comment right after race_match (online/modes/photohunt reads it at
--- each go line).
+-- Photo hunt: on by default, its comment right after race_match (online/modes/photohunt reads it at each go line).
 assert(Link.parse_settings('').photohunt==true and Link.parse_settings('photohunt=OFF').photohunt==false
     and Link.DEFAULT:find('\nrace_match=on\n# Photo hunt: on or off, on by default.',1,true)
-    and Link.DEFAULT:find('\nphotohunt=on\n$'))
+    and Link.DEFAULT:find('\nphotohunt=on\n# Keep the world running in menus: on or off, on by default.',1,true))
 s,notes=Link.parse_settings('photohunt=maybe')
 assert(#notes==1 and notes[1]=="settings: line 1: 'maybe' is not allowed for photohunt (use on or off); "
     .."photohunt stays on" and s.photohunt==true,notes[1])
+-- No pause in menus: on by default, last in a new file, its comment right after photohunt (main/pass.lua asks the
+-- native part nopause on or off). The comment says who decides it: the host of a Coop session, on in Online. It says
+-- that it holds while another player linked with you stands on your map.
+assert(Link.parse_settings('').no_pause==true and Link.parse_settings('no_pause=OFF').no_pause==false
+    and Link.DEFAULT:find('\nno_pause=on\n$'))
+assert(Link.DEFAULT:find('# of a Coop session decides it for every player. In Online it is on.\nno_pause=on\n',1,true))
+assert(Link.DEFAULT:find('# another player linked with you stands on your map:',1,true))
+s,notes=Link.parse_settings('no_pause=maybe')
+assert(#notes==1 and notes[1]=="settings: line 1: 'maybe' is not allowed for no_pause (use on or off); "
+    .."no_pause stays on" and s.no_pause==true,notes[1])
 assert(Link.DEFAULT:find('\nweather=on\n# Shortcut saves, a test tool: on or off, on by default.',1,true)
     and Link.DEFAULT:find('cannot be taken back',1,true) and Link.DEFAULT:find('\nshortcut_load=on\n'))
 assert(Link.parse_settings('shortcut_load=OFF').shortcut_load==false)
@@ -2074,6 +2093,22 @@ for name,value in pairs(SERVER) do
     assert(fixed[name]==value,name..': mod '..tostring(fixed[name])..', server '..value)
 end
 assert(#Link.PLAY_RULES==count,#Link.PLAY_RULES..' play rules in the mod, '..count..' on the server')
+-- host_rules: no_pause is a play rule the SBO server has no rule for yet: not in PLAY_RULES (the server's list), last
+-- in ALL_RULES; the host's line carries it; a server answer without it keeps its fixed default (on), one with it
+-- counts.
+do
+    assert(#Link.HOST_RULES==1 and Link.HOST_RULES[1]=='no_pause' and #Link.ALL_RULES==#Link.PLAY_RULES+1
+        and Link.ALL_RULES[#Link.ALL_RULES]=='no_pause')
+    for _,name in ipairs(Link.PLAY_RULES) do assert(name~='no_pause') end
+    local fixed=Link.play_rules(nil)
+    assert(fixed.settings.no_pause==true and fixed.text:find(';no_pause=on$'),fixed.text)
+    local r,n=Link.play_rules({enemy_hp_scale=1.5})
+    assert(r.settings.no_pause==true and #n==0)
+    r,n=Link.play_rules({no_pause=false})
+    assert(r.settings.no_pause==false and r.text:find(';no_pause=off$') and #n==0,r.text)
+    local back=Link.play_rules(Link.read_play_rules(r.text))
+    assert(back.settings.no_pause==false and back.text==r.text)
+end
 -- play_rules: each rule's value from the server's JSON (a number, a boolean, a text) as parse_settings reads it, the
 -- fixed default for one missing or refused, with a line; a name that is no rule is ignored, with a line. Its text, the
 -- host's rules line, reads back to the same rules.

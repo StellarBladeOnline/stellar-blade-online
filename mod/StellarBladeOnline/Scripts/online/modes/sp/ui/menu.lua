@@ -425,7 +425,7 @@ function Menu.new(o)
         local k=kit()
         if not k or k.off() then return 'off' end
         if not k.ready() or (o.world and not o.world()) then return 'world' end
-        if k.paused() then return 'paused' end
+        if k.paused() or k.menu_held() then return 'paused' end -- (an SB menu held while the world runs on: no_pause)
         if o.photo and o.photo() then return 'photo' end
         if o.cutscene and o.cutscene() then return 'cutscene' end
     end

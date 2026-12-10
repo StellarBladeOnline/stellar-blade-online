@@ -44,6 +44,9 @@ static_assert(!warp_busy(0, 0, 0, 0) && warp_busy(1, 0, 0, 0) && !warp_busy(0, 1
 // save 0x141ce8050 passes its own. Otherwise the last type stays, so a load into or out of a Boss Challenge keeps it.
 // Under its own latch: a fault gives zonetype=0 for the run and never ends the warp read.
 std::atomic<uint32_t> warp_zonetype{0}; // wire_zone() of the row's type; 0 before the first read and after a fault.
+// The zone is one of SBO's own rows (link/protocol.h's sbo_zone: an alias Zone_SBO_*), read with the type; false before
+// the first read and after a fault.
+std::atomic<bool> warp_zone_sbo{false};
 std::atomic<bool> zone_faulted{false};
 std::atomic<uint64_t> zone_fault_code{0}, zone_fault_rva{0}, zone_fault_address{0};
 
@@ -141,9 +144,10 @@ __declspec(noinline) void zone_body() {
   using ZoneRowOf = uint8_t *(*)(const uint64_t *zone);
   const uint8_t *row = reinterpret_cast<ZoneRowOf>(base + (lobby::kCurrentZoneRow - game::kImageBase))(&zone);
   const uint32_t raw = row ? row[lobby::kZoneType] : 0, type = sbo::wire_zone(raw);
-  warp_zonetype = type;
-  // The log: each change of type; a zone with no row, or a type this build does not know, once per alias.
   const std::string alias = warp_alias(zone);
+  warp_zonetype = type;
+  warp_zone_sbo = sbo::sbo_zone(alias);
+  // The log: each change of type; a zone with no row, or a type this build does not know, once per alias.
   const auto first = [&alias] {
     for (const std::string &a : zone_odd)
       if (a == alias)
@@ -193,6 +197,7 @@ void warp_tick() {
     warp_faulted = true;
     warp_state = -1;
     warp_zonetype = 0; // tick.cpp stops calling warp_tick, so zone_body stops too: no stale type in the vitals.
+    warp_zone_sbo = false;
   }
   if (due && !warp_faulted && !zone_faulted) {
     __try {
@@ -200,6 +205,7 @@ void warp_tick() {
     } __except (fault_filter(GetExceptionInformation(), zone_fault_code, zone_fault_rva, zone_fault_address)) {
       zone_faulted = true;
       warp_zonetype = 0;
+      warp_zone_sbo = false;
     }
   }
   warp_publish();

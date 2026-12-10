@@ -36,6 +36,7 @@ return {
         shared_story='Delad berättelse (experimentell)',
         revive='Vännen får återuppliva mig',
         cutscene_wait='Vänta på värdens mellansekvenser',
+        no_pause='Världen fortsätter i menyer',
         collide='Kollision med medspelare',
         follow_host='Följ värden',follow_key='Res till värden',
         photo_pause='Paus i fotoläget (experimentell)',menu='SBO-meny',hangup='Lägg på',status_overlay='Statusrad',

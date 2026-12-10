@@ -34,6 +34,11 @@ if M.link then
         local text=word..': '..line..' not asked: '..tostring(why)
         if text~=switch_refused[key] then switch_refused[key]=text; log(text) end
     end
+    -- no_pause's ask: on while the setting is on and online.session's nopause_shared holds (a member on our map, Online
+    -- or no session). While that module is off it reads nil, which asks off.
+    local function nopause_pass()
+        switch_pass('no_pause','nopause',M.settings.no_pause==true and M.nopause_shared()==true)
+    end
     LoopInGameThreadWithDelay(250,function()
         local began=os.clock()
         M.took.slow,M.took.booth=0,0 -- Neither may run in this pass.
@@ -46,6 +51,8 @@ if M.link then
         M.guarded('weather',M.weather.slow,M.off)
         M.guarded('pause tab',M.pause_tab.slow) -- Asks pausetab on or off; nothing after sbo off.
         if not M.off then M.guarded('popups',switch_pass,'hide_popups','popups') end -- Asks popups on or off.
+        -- Asks nopause on or off: SB's own pauses in a Coop session. After sbo off the native part restores them.
+        if not M.off then M.guarded('nopause',nopause_pass) end
         -- Asks closet off, once a load: a tap of D-pad Left opens nothing in the world (SB binds CrossKey_Left to it).
         -- The pad opens the chat with LB + D-pad Left (main/input.lua) or the function wheel's Chat.
         if not M.off then M.guarded('menu tap',switch_pass,'closet','closet',false) end
@@ -124,6 +131,9 @@ if M.link then
         M.guarded('paks',M.paks_notice)
         M.guarded('dlcs',M.dlcs_notice)
         M.guarded('cycle',M.cycle_notice)
+        -- The menu shield (online/session/shield.lua), after SP's relay: it reads its party export. After sbo off too,
+        -- which lifts it.
+        M.guarded('menu shield',M.menu_shield)
         M.guarded('auth',M.auth_notice)
         -- The SBO shared world: the map's hash, EVE's place while realm is on, its notices. Nothing after sbo off: the
         -- native part leaves the session then.
@@ -209,7 +219,7 @@ if M.link then
             M.guarded('lobby',M.hud_pass) -- After lobby_pass and ui_reset above: the screens as this pass left them.
             M.peaked('booth','booth',M.booth.tick,os.clock(),
                 shown and M.kit.ready() and not M.kit.off() and not M.kit.paused()
-                and not M.menu.is_open() and require('core.where').me() or nil)
+                and not M.kit.menu_held() and not M.menu.is_open() and require('core.where').me() or nil)
             M.guarded('chat',M.box.slow,M.chat_clock)
             M.guarded('join',M.code_box.slow,shown)
             M.guarded('join',M.approval.slow,shown) -- After the chat's: it waits while the box is open.

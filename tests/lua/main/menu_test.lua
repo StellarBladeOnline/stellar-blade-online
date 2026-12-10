@@ -312,6 +312,22 @@ do
     key('RETURN'); quarter()
     assert(popup_asks[#popup_asks]=='popups on' and select(2,focus())=='On' and #popup_asks==asks+2)
 end
+-- Keep world running in menus (no_pause): On by default and asked at the load's first 250 ms pass (nopause on), under
+-- World; a change is saved at once and the next pass asks nopause off or on, once each (the fixture keeps these asks
+-- in nopause_asks). Hosting above with no member on our map asked nopause off (online/session/nopause.lua). Out of
+-- the session it was asked on again.
+assert(nopause_asks[1]=='nopause on' and nopause_asks[2]=='nopause off' and nopause_asks[3]=='nopause on'
+    and #nopause_asks==3,'The load asks nopause on: '..table.concat(nopause_asks,', '))
+category(CAT.world); to('Keep world running in menus'); assert(select(2,focus())=='On')
+do
+    local asks=#nopause_asks
+    key('RETURN'); quarter()
+    assert(settings_text:find('\nno_pause=off\n',1,true) and select(2,focus())=='Off'
+        and nopause_asks[#nopause_asks]=='nopause off' and #nopause_asks==asks+1)
+    quarter(); assert(#nopause_asks==asks+1,'Once')
+    key('RETURN'); quarter()
+    assert(nopause_asks[#nopause_asks]=='nopause on' and select(2,focus())=='On' and #nopause_asks==asks+2)
+end
 -- The host's scaling in percent, 5 a step, written as the file holds it; kill credit a choice. Neither asks anything:
 -- each counts from the next start of shared enemies.
 category(CAT.combat); to("Enemy HP (host's)"); assert(select(2,focus())=='135 %')
@@ -689,6 +705,13 @@ settings_text,in_world,kit_ready='',false,false
     assert(not kit_shown.line_hint and bt.scans==scans,'Paused')
     kit_paused=false; quarter(); assert(not kit_shown.line_hint and bt.scans==scans+2,'The scan due, far from the booth')
     bt.me.at.X=0; quarter(); assert(kit_shown.line_hint and bt.scans==scans+2,'Found by the first scan')
+    -- A game menu held while the world runs (no_pause: kit.menu_held): no hint, no scan, as paused.
+    scans=bt.scans
+    kit_held=true; bt.me.at.X=-20000; clock=clock+30
+    for _=1,20 do quarter() end
+    assert(not kit_shown.line_hint and bt.scans==scans,'Held')
+    kit_held=false; quarter(); assert(bt.scans==scans+2,'The scan due once the menu is gone')
+    bt.me.at.X=0; quarter(); assert(kit_shown.line_hint,'Back at the booth')
     -- The coop saves' question, still open on the first 250 ms back in the world (it closes after the menu's turn).
     saves_info={saves='main',convert='idle',slot='none',steamid='76561198000000001'}
     in_world,at_title=false,true; quarter(); assert(kit_shown.saves and not kit_shown.line_hint)

@@ -35,5 +35,8 @@ std::string ask_travel(const sbo::Request &request) {
 // The zone type of our zone as the vit line carries it (warp_game.inc's read of the ZoneTable row, wire_zone's 0 to
 // 6): 0 before the first read and after a fault of the zone row read or of the warp read.
 uint32_t zone_type() { return warp_zonetype; }
+// Whether that zone is one of SBO's own rows (warp_game.inc's alias test): false before the first read and after a
+// fault.
+bool zone_sbo() { return warp_zone_sbo; }
 
 } // namespace sbo::pose

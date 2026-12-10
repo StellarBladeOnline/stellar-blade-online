@@ -126,7 +126,8 @@ if M.settings then
             elseif M.box.is_open() then M.box.send()
             -- Paused or on a game screen at the press, or SB's interaction on EVE in a hall (an SB chair's Get up
             -- choice): that Enter was the game's (Resume, a choice), never the chat's.
-            elseif not M.off and M.hud_shown and not M.kit.paused() and not (M.sbo and M.sbo.busy()) then
+            elseif not M.off and M.hud_shown and not M.kit.paused() and not M.kit.menu_held()
+                and not (M.sbo and M.sbo.busy()) then
                 M.chat_asked=os.clock()
             end
         end)

@@ -94,8 +94,8 @@ SP has a full-screen menu of its own in Stellar Blade's Settings-page widgets (`
 - the SP clerk's Survival Protocol (PROTOCOL) and Beta Seeds shop (REWARDS) choices;
 - `sbo sp menu [tab]` in the console.
 
-It opens in the game world only. It refuses with the game paused or showing a menu, in photo mode, during a cutscene
-or while another screen holds the input. The same reasons close it, as do a map change and `sbo ui reset`.
+It opens in the game world only. It refuses with the game paused or showing a menu, also a menu held while the world
+runs on (`no_pause`), in photo mode, during a cutscene or while another screen holds the input. The same reasons close it, as do a map change and `sbo ui reset`.
 
 | Tab | Left list | Rows |
 | --- | --- | --- |
@@ -158,9 +158,9 @@ run she stands where that save put her, not at the cabinet.
 
 A Xion guard, the SP clerk, stands beside the stall keeper at the vending kiosk. Talk to him with the game's own Talk
 prompt. His choice box lists `Survival Protocol`, `Raid bosses`, `Beta Seeds shop` and End Conversation. Each of the
-first three plays the end of his dialogue. 3 s later, once the game is not paused, SP's menu opens on PROTOCOL, the
-SBO menu opens on the raid page's first raid row, or SP's menu opens on REWARDS. The labels are the
-menu's words in the menu's language, written when he comes. The kiosk's machines stay scenery. The two spots above
+first three plays the end of his dialogue. 3 s later, once the game is not paused and holds none of its menus
+(`no_pause`), SP's menu opens on PROTOCOL, the SBO menu opens on the raid page's first raid row, or SP's menu opens
+on REWARDS. The labels are the menu's words in the menu's language, written when he comes. The kiosk's machines stay scenery. The two spots above
 stay as they are.
 
 He comes at each SBO Xion load with SP installed, on any save. `xion/clerk.lua` does this in memory for the game run
@@ -311,6 +311,13 @@ missing.
 
 Ghosts stay `online.partner`. Revive stays `online.group`. Shared enemies stay `fight.enemies`. SP's partner puppet
 stays off in SBO mode: the partner is not seen in the arena.
+
+With `no_pause` on, SB's menus keep the world running in a Coop session (`online/session`). `legacy/host.lua` hands
+SP's scripts the kit's `menu_held` (`RL_SBO_MENU_HELD`), read also with the kit off. The pause menu plays the title's
+`Menu_Start` / `UIStudio` sequence. 0.5 s later SP takes the game paused or a menu held as the pause menu: the run
+goes on. With neither it takes the sequence as an exit to the title and stops the run. SP's HUD is hidden while a menu
+is held. The hazards, the tier abilities and the stuck-enemy, wave and win clocks keep running, as the world does.
+Without `menu_held` in the kit nothing changes.
 
 The SBO lobby has no Survival Protocol match mode: a match lobby does not carry SP's lines. Players use the normal
 Coop session.
@@ -525,14 +532,17 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
 
 `tests/lua/online/modes/sp/legacy/host_test.lua` checks the host with the real copies and fake UE4SS functions.
 `title_test.lua` drives the title setup with fake widgets, `spmenu_shop_test.lua` the shop-only outfits and
-`floor_log_test.lua` reads the wave floor's log condition.
+`floor_log_test.lua` reads the wave floor's log condition. `menu_held_test.lua` plays the pause menu's sequence with an
+SB menu held, in a pause and with neither: the run goes on in the first two only. It checks SP's HUD under a held
+menu.
 
 ### The waiting notice
 
 During a solo run while you host with no one linked, one line sits on the right edge of the screen (`ui/notice.lua`,
 kit group `sp_notice`): `SP host · open to join (1/4)`. The second number is the `max_players` setting (4 when it is
 missing). An SBO host session with no run shows no line. It is hidden when linked, as a guest, in the run's other
-phases, with the game paused (menus, cutscenes) and in photo mode. Its words are `sp.notice.open` in every `ui/text/`
+phases, with the game paused (menus, cutscenes), with one of its menus held while the world runs on (`no_pause`) and
+in photo mode. Its words are `sp.notice.open` in every `ui/text/`
 file.
 `tests/lua/online/modes/sp/ui/notice_test.lua` checks it over a fake kit.
 

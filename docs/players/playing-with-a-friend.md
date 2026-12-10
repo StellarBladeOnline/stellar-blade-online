@@ -72,6 +72,27 @@ up is copied into the other player's game. While you are linked, the game's tuto
 game that has [`hide_popups`](settings.md#sbo-settingstxt) on (the default). Each player's own values come back at
 the end of the session.
 
+### Menus do not pause
+
+While you are linked with a player who stands on your map, the game's own menus do not stop your world when
+[`no_pause`](settings.md#sbo-settingstxt) is on (the default). When every other player of your Coop session is on
+another map, the menus pause your world as in solo play. A player whose map your game has not read yet counts as on
+another map. The menus stop pausing again once one of them is on your map. In a Coop session the host's value counts for
+every player, like the other [play rules](settings.md#play-rules). In Online it is on. The pause menu, the weapon and
+ammo selection, the inventory, the map, shops and popups open as usual. Enemies, time and your friend's ghost go on
+meanwhile. Your buttons and sticks work the menu only: EVE takes no input until it closes, as in a paused game. In a
+Coop session EVE cannot be hurt while one of these menus is open (the log says `menu shield:`). Damage comes back when
+the menu closes, at `sbo off`, when the session ends and at a map change. In a Survival Protocol run this shield stands
+aside: SP's own shields handle EVE there. In Online and in a match lobby EVE can be hurt in a menu. SBO's own pauses
+stay: the photo sync pause and the [cutscene wait](#cutscene-wait). The game's photo mode, its loading waits, its
+full-screen videos and the pause popups of a Boss Challenge and of a NIKKE stage still pause. Solo play pauses as
+before. So do the areas the game plays alone (a Boss Challenge, a NIKKE stage, a training room), unless your friend
+plays the same Survival Protocol run there with you. SBO's own maps are no such area: SBO Xion, the lobbies and the
+Online arrival keep the world running, as does a match lobby. The native part patches the game's pause function only
+while you are linked with a player on your map, or in Online. It puts the function back when the session ends, when
+nobody else is on your map, at `no_pause=off` and at `sbo off`, once no game menu it kept from pausing is still open.
+When the game's code is not the one of build 26123051, it refuses and logs `nopause refused`. Not tested in game yet.
+
 ## More than 2 players
 
 A session you host holds up to `max_players` players, you included: the Players row of the Create a session screen or

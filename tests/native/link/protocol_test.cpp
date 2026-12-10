@@ -298,6 +298,9 @@ int main() {
     assert(parse_text(p + " vit 1500 1600 30 50 5 400 1000 0 0 0 0 1").kind == Kind::invalid);
     for (uint32_t t = 0; t <= 7; ++t)
       assert(solo_zone(t) == (t >= 2 && t <= 6));
+    // SBO's own zone rows (type 5 as a guard) by their alias: Zone_SBO_ and a name.
+    assert(sbo_zone("Zone_SBO_Xion") && sbo_zone("Zone_SBO_Online") && sbo_zone("Zone_SBO_Terrace"));
+    assert(!sbo_zone("Zone_NK_Boss_Scarlet") && !sbo_zone("Zone_SBO") && !sbo_zone("none") && !sbo_zone(""));
     assert(wire_zone(6) == 6 && wire_zone(7) == 0 && wire_zone(255) == 0 && wire_zone(0) == 0);
   }
   // vit_party_field_roundtrip: an SP run's party id (FNV-1a 32 of its run id) rides as a fourteenth number, only when
@@ -1246,6 +1249,11 @@ int main() {
   assert(parse_request("popups on").command == Command::popups && parse_request("popups on").on &&
          !parse_request("popups off\n").on && parse_request("popups off\n").command == Command::popups);
   for (const char *bad : {"popups", "popups On", "popups 1", "popups  on", "popup on", "popups on now"})
+    assert(parse_request(bad).command == Command::none);
+  // SB's own pauses in a Coop session: nopause on or off, nothing else.
+  assert(parse_request("nopause on").command == Command::nopause && parse_request("nopause on").on &&
+         !parse_request("nopause off\n").on && parse_request("nopause off\n").command == Command::nopause);
+  for (const char *bad : {"nopause", "nopause On", "nopause 1", "nopause  on", "no_pause on", "nopause on now"})
     assert(parse_request(bad).command == Command::none);
   // The closet's pad tap: closet on or off, nothing else.
   assert(parse_request("closet on\n").command == Command::closet && parse_request("closet on").on &&

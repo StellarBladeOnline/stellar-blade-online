@@ -328,6 +328,9 @@ constexpr uint32_t kMaxVital = 10'000'000; // game/fight/sync.h's kMaxStat.
 constexpr uint32_t kMaxZoneType = 6;
 // A zone of one player: online play pauses toward a member who stands in one (TrainningRoom to Nikke).
 inline bool solo_zone(uint32_t type) { return type >= 2 && type <= kMaxZoneType; }
+// SBO's own zone rows (world/maps/sboxion, online/lobby's halls, online/entry/map) copy a type-5 Boss Challenge row
+// and write type 5 again as a guard, so solo_zone() holds in them too. Their aliases all start with Zone_SBO_.
+inline bool sbo_zone(std::string_view alias) { return alias.substr(0, 9) == "Zone_SBO_"; }
 // The type as the vit line carries it: 0 above kMaxZoneType, so a value this build does not know never makes our vit
 // lines invalid on every peer.
 constexpr uint32_t wire_zone(uint32_t type) { return type <= kMaxZoneType ? type : 0; }
@@ -1081,9 +1084,10 @@ inline std::string masked(std::string_view text) {
 // (game/dev_panels.h, sbo devinfo) "devinfo quest|player|off"; for SB's HUD under the SBO lobby's screens (main.lua,
 // online/lobby/hud_game.inc) "hud hide on|off"; for the pause menu's Online tab (ui/kit/pause_tab.lua, ui/pause_tab.h)
 // "pausetab on|off"; for the game's tutorial and record popups during online play (online/session/options.h) "popups
-// on|off"; for the closet's pad tap (ui/pad.h's kCloset, main/pass.lua) "closet on|off"; for Doro races' hold on
-// EVE (online/modes/race/hold.h) "race hold on|off" (drive.lua: her movement's four fields at 0) and "race tick
-// on|off" (doro.lua: her mesh's tick option); for the day/night cycle
+// on|off"; for SB's own pauses in a Coop session (online/session/nopause.h) "nopause on|off"; for the closet's pad
+// tap (ui/pad.h's kCloset, main/pass.lua) "closet on|off"; for Doro races' hold on EVE (online/modes/race/hold.h)
+// "race hold on|off" (drive.lua: her movement's four fields at 0) and "race tick on|off" (doro.lua: her mesh's tick
+// option); for the day/night cycle
 // (world/daynight/sky.h, world/daynight/daynight.lua) "sky off|hold", "sky cycle <hz> <heading> [<dark> <wx> <region>]"
 // and "sky hour <minute> <hz> <heading> [<dark> <wx> <region>]" (whole numbers: hz 0 to 30, heading 0 to 359, minute 0
 // to 1439, dark 0 to 100, wx 0 or 1, region 0 to 127) and "sky twin 0x<world> 0x<day volume> 0x<night preset> ..."
@@ -1188,8 +1192,8 @@ enum class Command {
   none, host, invite, join, leave, report, off, loopback, record, replay, nightop, fight, freeze, saves, allow, deny,
   remove, copy, quests, camps, travel, mark, rows, gate, anim, shortcut, devinfo, gift, items, nightshop, roxanne,
   signal, match, mute, sbo, guardtext, hud, loading, world, scenes, bike, block, unblock, list, where, rules, sky,
-  pausetab, popups, teamshop, score, spot, rest, mode, fishbook, dr, race, photohunt, spectate, sboxion, closet,
-  weather, realm, gm, friends, entry, sprun, tiers, raid, scaling
+  pausetab, popups, nopause, teamshop, score, spot, rest, mode, fishbook, dr, race, photohunt, spectate, sboxion,
+  closet, weather, realm, gm, friends, entry, sprun, tiers, raid, scaling
 };
 constexpr size_t kMaxStage = 40; // sprun start: the stage word's bytes at most (online/modes/sp/run.h's kStageChars).
 constexpr uint32_t kMaxTierRate = 10'000'000; // tiers set: a rate of 10 in millionths.
@@ -1320,8 +1324,9 @@ struct Request {
   uint8_t gate = 0;                      // gate: eve/debug_keys.h's Gate, 0 for fly, 1 for slowmo.
   uint8_t panel = 0;                     // devinfo: game/dev_panels.h's Panel, 0 off, 1 quest, 2 player.
   ShopAsk shop = ShopAsk::close;         // nightshop: open, open bolt, close or watch.
-  bool on = false;                       // roxanne on, lily on, hud hide on, pausetab on, popups on, closet on, race
-                                         // hold on and race tick on (true) or off (race: text holds hold or tick); host
+  bool on = false;                       // roxanne on, lily on, hud hide on, pausetab on, popups on, nopause on,
+                                         // closet on, race hold on and race tick on (true) or off (race: text holds
+                                         // hold or tick); host
                                          // ... ask.
                                          // sboxion: enter (true) or leave.
   bool lily = false;                     // roxanne: lily on or off (Lily's list) rather than Roxanne's.
@@ -1947,6 +1952,9 @@ inline Request parse_request(std::string text) {
   } else if (text == "popups on" || text == "popups off") {
     r.command = Command::popups;
     r.on = text.size() == 9;
+  } else if (text == "nopause on" || text == "nopause off") {
+    r.command = Command::nopause;
+    r.on = text.size() == 10;
   } else if (text == "closet on" || text == "closet off") {
     r.command = Command::closet;
     r.on = text.size() == 9;

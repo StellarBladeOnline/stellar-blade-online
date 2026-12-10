@@ -58,10 +58,10 @@ The Lua tests (`vehicles/bike/`: `commands`, `drive`, `drive_model`, `fetch`, `m
 `online/modes/photohunt/`: `board`, `game`, `model`, `off`, `photohunt`, `records`, `round`, `targets`;
 `online/entry/`: `entry`, `off`, `rules`;
 `online/modes/sp/`: `coop`, `off`, `sp`; `online/modes/sp/economy/`: `contract`, `economy`, `ledger`, `rules`, `shop`;
-`online/modes/sp/legacy/`: `floor_log`, `fonts`, `host`, `loadin`, `sbo`, `spmenu_outfits`, `spmenu_shop`, `title`,
-`words`;
-`online/saves/`: `off`, `saves`; `online/session/`: `booth`, `chat`, `commands`, `join`, `off`,
-`wiring_cycle`, `wiring_dlc`; `online/session/chat/`: `keys`, `quick`; `online/session/ui/`: `create`, `create_model`, `sessions`, `sessions_model`;
+`online/modes/sp/legacy/`: `floor_log`, `fonts`, `host`, `loadin`, `menu_held`, `sbo`, `spmenu_outfits`,
+`spmenu_shop`, `title`, `words`;
+`online/saves/`: `off`, `saves`; `online/session/`: `booth`, `chat`, `commands`, `join`, `nopause`,
+`off`, `shield`, `wiring_cycle`, `wiring_dlc`, `wiring_nopause`, `wiring_shield`; `online/session/chat/`: `keys`, `quick`; `online/session/ui/`: `create`, `create_model`, `sessions`, `sessions_model`;
 `world/daynight/`: `daynight`, `off`, `rule`, `wiring`; `world/weather/`: `aurora`, `clouds`, `commands`,
 `engine_fog`, `off`, `rain`, `rule`, `sand`, `storm`, `toxic`, `toxic_look`, `weather`, `wet`, `wind`, `wiring`;
 `story/together/`: `off`, `snapshot`, `wiring`, `wiring_dump`;
@@ -134,7 +134,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   old hold's end. `sbo off` puts them back at once, also part way
   through the 3 s. A missing row or a field that cannot be written is logged and the rifle still comes out. The rifle
   out writes cool time 0. The rate of fire follows the first round. The off gives the shipped cool time back. The
-  input mask is lifted while the game is paused and put back at the first frame after it. An off during the game's
+  input mask is lifted while the game is paused or an SB menu is held with the world running (`no_pause`). It is put
+  back at the first frame after it. An off during the game's
   aim holds the aim key on RMB and SB's rows with cool time 999 until that aim ends with the aim key and LT up, also
   when the off comes on a frame the aim dropped; a new controller and `sbo off` end the hold. The rifle does not
   come out in a cutscene or an interaction. Out, either puts it away with a comeback. The game's hold of her
@@ -342,8 +343,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   generation builds a new ghost;
 - `core/link_test` also covers the status's `uidev=`, `me=`, `world=` and `story=` lines and the `owner=`, `room=`
   and `hall=` fields of a match lobby's `link=` line, each read as nil without it (`me=` also when the name is empty)
-  and never from a player's name; the `shared_world`, `shared_story`, `daynight`, `pause_tab` and `hide_popups`
-  settings (the `sky=` line kept out of the `link:` lines); `bike` and `bike_key` (an older
+  and never from a player's name; the `shared_world`, `shared_story`, `daynight`, `pause_tab`, `hide_popups` and `no_pause`
+  settings (and the pose line's `nopause_held=` for `menu_held()`) (the `sky=` line kept out of the `link:` lines); `bike` and `bike_key` (an older
   file whose keys hold F3 gets no bike key); `bike_pose` (`rig` by default and in a new file after `bike=on`, `hold`
   taken in any case with no note, another word refused with its note and `rig` kept); `gun_mode` and `gun_key` (F4 by
   default, G refused, an older file whose keys hold F4 gets no gun key, a clash both ways) with gun mode's test lines,
@@ -685,7 +686,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   the host's own values sent while a member is linked (again after 5 s or a change), his guest on his newest line, a
   rules line from any other member refused and logged once a sender, the file's values back out of the session; in
   Online the server's rules with a refused value at its fixed default, a value set by hand gone at the next pass, no
-  host line taken or sent, the fixed defaults without an answer, the file's values back out of Online.
+  host line taken or sent, the fixed defaults without an answer, the file's values back out of Online. The host's
+  line carries `no_pause` and his guest takes it over her own; in Online it stays `on`, as the server sends none.
 - `main/lock_test` covers the Online lock through `main.lua`: `main/lock.lua`'s words refused and its reads open; in
   solo the file's rules, `sbo bike tune` and the Settings tab; on the Online save the fixed defaults over the file,
   `sbo bike tune`, `sbo fight on` and `sbo fly on` refused with one `STOP:` line each and nothing asked of the
@@ -701,7 +703,9 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   gets `Link.DEFAULT`'s rule lines back in place of its note, the player's other lines kept; CRLF kept; a
   hand-written rule line kept; once through `settings()`), each rule's line in a new file and the server contract:
   `Link.PLAY_RULES` holds the 20 names of SBO-Server's `GET /v1/rules` with its defaults (its
-  `api/test/gameplay.test.ts` pins the same list), `enemy_damage_scale` 1.0 on both sides.
+  `api/test/gameplay.test.ts` pins the same list), `enemy_damage_scale` 1.0 on both sides. `Link.HOST_RULES` holds
+  `no_pause`, a play rule the server does not send yet: last in `Link.ALL_RULES`, on without a value, a value taken
+  and read back.
 - `main/pass_test` covers the module exports that `main/pass.lua` and `main/frame.lua` call under `guarded()`. With
   `fight_asks` raising, the 250 ms pass still says the link's notices, starts the ghost, writes the state and runs the
   kit's slow pass, the focus watchdog and the menu's slow pass. The error is logged once under `fight`. Then
@@ -1260,7 +1264,7 @@ and `tools/install.py` names its program after that path (`tests/native/game/cod
   bytes; `fly` and `slowmo` on or off; `anim play` with its id, path and `once`, `loop` or `ride`, and `anim stop`;
   `bike load <clip>`, `bike free`, `bike gate on` and `bike gate off`, a mesh, a package path or a mod's clip refused;
   `shortcut list` and `shortcut load <map> <1-4>`; `hud hide on` and `hud hide off`; `pausetab on` and `pausetab off`;
-  `popups on` and `popups off`; `closet on` and `closet off`; `loading lift`; `sky off`, `sky hold`, `sky cycle <hz> <H>` and `sky hour <minute> <hz>
+  `popups on` and `popups off`; `nopause on` and `nopause off`; `closet on` and `closet off`; `loading lift`; `sky off`, `sky hold`, `sky cycle <hz> <H>` and `sky hour <minute> <hz>
   <H>` with their ranges; `world` and `scenes` with `on`, `off` or `status`; `nightshop`, `roxanne`, `lily`, `guardtext`
   and the 8 `signal` words, in `story/quests/own.h`'s order; the `sbo` requests (`on`, `arm`, `enter`, `warp`, `abort`,
   `leave`, `seq`) and their refusals, the score request, the mode request (`mode <word> <text>`), `fishbook <ask>` (1
@@ -2174,6 +2178,8 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   OK, her QTE and InputCounter given the host's values (late, gone, a success that finishes at once, its take skip only
   after his, Flow results), her presses taken when a block starts and her menus held then given back.
   Phase 3 adds her() telling a QTE or InputCounter block of the playing theater still open (its result slot below 0).
+- `story_together_hold_test`: the shared quests' pause hold on the host (`story/together/hold.h`). SB's world pause
+  holds her step. An SB menu held while the world runs on (`no_pause`) holds it too. Out of game comes first.
 
 ### Quests
 

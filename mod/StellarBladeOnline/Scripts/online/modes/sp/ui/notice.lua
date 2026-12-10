@@ -4,8 +4,9 @@
 -- Survival Protocol's waiting notice: one line on the right edge of the screen, a kit group of its own.
 -- Only in a solo run while we host with no one linked: "open to join (1/<max_players>)", the session's size from the
 -- max_players setting (4 when missing). No line while idle: an SBO host session with no run shows none. Hidden when
--- linked, as a guest, in the run's other phases, with the game paused (its menus, a cutscene) and out of a world or in
--- our own photo mode (main/pass.lua's hud_shown). The group is added at the first tick that has the kit
+-- linked, as a guest, in the run's other phases, with the game paused (its menus, a cutscene) or one of its menus held
+-- while the world runs on (no_pause: kit.menu_held), out of a world or in our own photo mode (main/pass.lua's
+-- hud_shown). The group is added at the first tick that has the kit
 -- (the kit builds its root again once). The first error logs and turns the line off for this Lua load.
 local T=require('ui.text')
 local Notice={}
@@ -32,7 +33,8 @@ function Notice.new(o)
                 return {line=b.text(W,H/2,'','body',o.theme.text,RIGHT)}
             end)
         end
-        local key=not o.off() and o.world() and not kit.paused() and Notice.which(o.status(),o.phase(),o.installed()) or nil
+        local key=not o.off() and o.world() and not kit.paused() and not kit.menu_held()
+            and Notice.which(o.status(),o.phase(),o.installed()) or nil
         if shown~=(key~=nil) then shown=key~=nil; kit.show('sp_notice',shown) end
         local view=key and kit.view('sp_notice')
         if not view then return end
