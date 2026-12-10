@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // World tiers' decisions: which new enemy of the logic actor map rolls a tier, which boss is swapped, the stat raise of
-// each, the kept actors and their kills. Pure: no Windows type, no game call. The job on SB's logic thread reads each
-// actor into Actor (its spawn row through row_of()), asks census() what to raise, makes the calls each Raise lists,
-// then asks watch() about the actors it keeps. Lua reads the kill ring from the status line and pays the seeds.
+// each, the kept actors and their kills. Pure: no Windows type, no game call. The job on SB's logic thread first asks
+// watch() about the actors it keeps. It then reads each actor into Actor (its spawn row through row_of()), asks
+// census() what to raise or move and makes the calls each Raise lists. Lua reads the kill ring from the status line
+// and pays the seeds.
 //
 // The facts (build 26123051, read in Ghidra):
 // - Logic actor: +0x20 GUID, +0xbc controlled (1: the local player's), +0x414 pending death (ApplyStat 0x141ba9960
