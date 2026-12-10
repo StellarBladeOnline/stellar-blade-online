@@ -19,6 +19,14 @@
 # slots, vertex, triangle and colour data, the container's package list (every path under SBO's folder, the pak holds
 # every SBO character), package flags and imports. A part with its own skeleton and bones (the hair) is checked against
 # those.
+# A skin manifest (skinbake.py's, with "mics" and "textures") is read back from the pak the same way, with each master
+# its MICs chain to read from the game's paks in the same run. Per MIC: no static permutation flag, no static
+# parameter, no inline shader map, no base property override, no PhysMaterial, its parent, its profile with the
+# override, exactly the manifest's values as global parameters (1e-6), only names of the master's runtime list, the
+# master's referenced textures as CachedReferencedTextures (another order is a note), an export bundle under 10 KB (a
+# MIC with a permutation of its own is over 70 KB in SB). Per map: size, pixel format, every mip from the first, sRGB,
+# compression and LOD group. Each package's flags and imports, ours included (an import of SBO's folder must be in our
+# container). The texels are not decoded here.
 # Exit 1 on any failure.
 import os, sys, json, struct, subprocess, tempfile, re, collections
 import numpy as np
@@ -107,6 +115,167 @@ def glb_bones(g):
     for n in loc: world(n)
     return loc, W
 
+def listing(retoc, utoc):
+    """retoc's listing of our container: exit code, the paths under SB/Content/ and each package's export bundle size."""
+    r = subprocess.run([retoc, 'list', '--path', '--size', '--package', utoc], cwd=os.path.dirname(retoc), capture_output=True, text=True)
+    rel = [p.split('SB/Content/', 1)[1] for p in re.findall(r'(\S*SB/Content/\S+)', r.stdout)]
+    bundle = {m[2].split('SB/Content/', 1)[1]: int(m[1]) for m in re.finditer(r'ExportBundleData\s+(\d+)\s+(\S*SB/Content/\S+)', r.stdout)}
+    return r.returncode, rel, bundle
+
+def script_objects(retoc, paks):
+    """The lower-case paths of the game's script objects (global.utoc)."""
+    so = subprocess.run([retoc, 'print-script-objects', os.path.join(paks, 'global.utoc')], cwd=os.path.dirname(retoc),
+                        capture_output=True, text=True).stdout
+    entries, cur = {}, None
+    for line in so.splitlines():
+        if not line.startswith(' '): cur = [line.rstrip(':'), None]
+        elif 'global_index' in line: entries[re.search(r'Some\((\d+)\)', line)[1]] = cur
+        elif 'outer_index' in line:
+            m = re.search(r'Some\((\d+)\)', line); cur[1] = m[1] if m else None
+    def so_path(gid):
+        nm, outer = entries[gid]; return nm if outer is None else so_path(outer) + '.' + nm
+    return {so_path(x).lower() for x in entries}
+
+def imports(uasset, script, files, ours):
+    """A cooked package's flags, imports, imported packages and the imports found nowhere: a script object of the game,
+    a package of the game (files: its pak index, lower case) or one of ours (ours: our container's paths under
+    SB/Content/)."""
+    b = open(uasset, 'rb').read(); at = [0]
+    def i32():
+        v = struct.unpack_from('<i', b, at[0])[0]; at[0] += 4; return v
+    def fstr():
+        n = i32()
+        if n >= 0: s = b[at[0]:at[0] + n].rstrip(b'\0').decode('latin-1'); at[0] += n
+        else: s = b[at[0]:at[0] - 2 * n].decode('utf-16-le').rstrip('\0'); at[0] += -2 * n
+        return s
+    assert i32() == -1641380927
+    if i32() != -4: i32()
+    i32(); i32(); nc = i32(); at[0] += nc * 20; i32(); fstr()
+    flags = struct.unpack_from('<I', b, at[0])[0]; at[0] += 4
+    ncount, noff = i32(), i32(); at[0] += 8; i32(); i32(); icount, ioff = i32(), i32()
+    names = []; at[0] = noff
+    for _ in range(ncount): names.append(fstr()); at[0] += 4
+    imps = []
+    for k in range(icount):
+        _, _, cn, _, outer, on, onn = struct.unpack_from('<iiiiiii', b, ioff + 28 * k)
+        imps.append((names[cn], outer, names[on] + (f'_{onn - 1}' if onn else '')))
+    def ip(k):
+        c, o, nm = imps[k]; return nm if o == 0 else ip(-o - 1) + '.' + nm
+    mine = {('/game/' + x.lower()).rsplit('.', 1)[0] for x in ours}
+    miss = []
+    for k, (c, o, nm) in enumerate(imps):
+        p = ip(k)
+        if p.startswith('/Script/'):
+            if p.lower() not in script: miss.append(p)
+        elif o == 0:
+            low = p.lower()
+            stem = ('sb/content/' + low[6:]) if low.startswith('/game/') else ('engine/content/' + low[8:]) if low.startswith('/engine/') else low
+            if stem + '.uasset' not in files and low not in mine: miss.append(p)
+    pk = sorted({ip(k) for k, (c, o, nm) in enumerate(imps) if o == 0 and not ip(k).startswith('/Script/')})
+    return flags, imps, pk, miss
+
+def package(path):
+    """An object path ('/Game/A/B.0', '/Game/A/B.B') as its package path."""
+    folder, name = path.rsplit('/', 1)
+    return folder + '/' + name.split('.', 1)[0]
+
+def enum_value(v, default):
+    return str(v if v is not None else default).split('::')[-1]
+
+def master_facts(mat):
+    """A master's referenced texture packages in order and its runtime parameter names per kind (eve-extract json)."""
+    ce = mat['Properties']['CachedExpressionData']
+    keys = {'scalars': 'RuntimeEntries', 'vectors': 'RuntimeEntries[1]', 'textures': 'RuntimeEntries[2]'}
+    return ([package(t['ObjectPath']) if t else None for t in ce['ReferencedTextures']],
+            {k: {p['Name'] for p in ce['Parameters'].get(x, {}).get('ParameterInfos', [])} for k, x in keys.items()})
+
+BUNDLE_MAX = 10240   # SB's MIs without a permutation have export bundles up to 5622 bytes, the smallest with one 74248
+
+def check_mic(js, e, master, bundle):
+    """(failures, notes) of a cooked MIC's eve-extract json against its manifest entry (skinbake.py's), its master's json
+    and its export bundle size. The MIC must have no permutation of its own: no static permutation flag, no static
+    parameter, no base property override. It must hold exactly the manifest's values as global parameters, its parent
+    and its profile with the override, only names of the master's runtime list and the master's referenced textures."""
+    fails, notes = [], []
+    o = [x for x in js if x.get('Type') == 'MaterialInstanceConstant']
+    if len(o) != 1: return ['%d MaterialInstanceConstant exports' % len(o)], notes
+    P = o[0]['Properties']
+    if P.get('bHasStaticPermutationResource'): fails.append('bHasStaticPermutationResource set')
+    if P.get('StaticParameters'): fails.append('StaticParameters present')
+    if o[0].get('LoadedMaterialResources'): fails.append('inline shader maps')
+    bpo = sorted(k for k, v in (P.get('BasePropertyOverrides') or {}).items() if k.startswith('bOverride') and v)
+    if bpo: fails.append('base property overrides %s' % bpo)
+    if P.get('PhysMaterial'): fails.append('PhysMaterial set')
+    parent = package((P.get('Parent') or {}).get('ObjectPath', '/none.none'))
+    if parent != e['parent']: fails.append('parent %s (expected %s)' % (parent, e['parent']))
+    prof = package((P.get('SubsurfaceProfile') or {}).get('ObjectPath', '/none.none'))
+    if not P.get('bOverrideSubsurfaceProfile') or prof != e['profile']: fails.append('profile %s, override %s' % (prof, P.get('bOverrideSubsurfaceProfile')))
+    refs, names = master_facts(master)
+    got = {}
+    for kind, key in (('scalars', 'ScalarParameterValues'), ('vectors', 'VectorParameterValues'), ('textures', 'TextureParameterValues')):
+        vals = {}
+        for v in P.get(key) or []:
+            pi = v['ParameterInfo']
+            if (enum_value(pi.get('Association'), 'GlobalParameter'), pi.get('Index', -1)) != ('GlobalParameter', -1):
+                fails.append('%s %s is not a global parameter' % (kind, pi['Name'])); continue
+            x = v['ParameterValue']
+            vals[pi['Name']] = [x['R'], x['G'], x['B'], x['A']] if kind == 'vectors' else package(x['ObjectPath']) if kind == 'textures' and x else x
+        got[kind] = vals
+        if set(vals) != set(e[kind]): fails.append('%s names %s (expected %s)' % (kind, sorted(vals), sorted(e[kind])))
+        outside = sorted(set(vals) - names[kind])
+        if outside: fails.append('%s %s not in the master\'s runtime list' % (kind, outside))
+    for k, want in e['scalars'].items():
+        if k in got['scalars'] and abs(got['scalars'][k] - want) > 1e-6: fails.append('scalar %s %r (expected %r)' % (k, got['scalars'][k], want))
+    for k, want in e['vectors'].items():
+        if k in got['vectors'] and max(abs(a - b) for a, b in zip(got['vectors'][k], want)) > 1e-6: fails.append('vector %s %r (expected %r)' % (k, got['vectors'][k], want))
+    for k, want in e['textures'].items():
+        if k in got['textures'] and got['textures'][k] != want: fails.append('texture %s %s (expected %s)' % (k, got['textures'][k], want))
+    crt = [package(t['ObjectPath']) if t else None for t in P.get('CachedReferencedTextures') or []]
+    if sorted(map(str, crt)) != sorted(map(str, refs)): fails.append('CachedReferencedTextures %s, the master\'s %s' % (crt, refs))
+    elif crt != refs: notes.append('CachedReferencedTextures in another order than the master\'s (draws use the parent\'s list)')
+    if bundle is None: fails.append('no export bundle in the container')
+    elif bundle >= BUNDLE_MAX: fails.append('export bundle %d bytes: a permutation\'s size' % bundle)
+    return fails, notes
+
+def check_texture(js, t):
+    """Failures of a cooked Texture2D's eve-extract json against its manifest entry: size, pixel format, every mip in
+    the package from the first, sRGB, compression and LOD group (absent keys are Unreal's defaults)."""
+    o = [x for x in js if x.get('Type') == 'Texture2D']
+    if len(o) != 1: return ['%d Texture2D exports' % len(o)]
+    o = o[0]; P = o.get('Properties', {}); fails = []
+    got = {'size': [o.get('SizeX'), o.get('SizeY')], 'format': o.get('PixelFormat'), 'mips': len(o.get('Mips', [])),
+           'first mip': o.get('FirstMipToSerialize', 0), 'srgb': bool(P.get('SRGB', True)),
+           'compression': enum_value(P.get('CompressionSettings'), 'TC_Default'), 'lod_group': enum_value(P.get('LODGroup'), 'TEXTUREGROUP_World')}
+    want = {'size': list(t['size']), 'format': t['format'], 'mips': t['mips'], 'first mip': 0, 'srgb': bool(t['srgb']),
+            'compression': t['compression'], 'lod_group': t['lod_group']}
+    return ['%s %s (expected %s)' % (k, got[k], want[k]) for k in want if got[k] != want[k]]
+
+def skins(man, base, check_dir, retoc, utoc, arg):
+    """The MICs and maps of a skin manifest (skinbake.py's) read back from the pak."""
+    mics = [e for g in man['mics'].values() for e in g.values()]; tex = man['textures']
+    masters = sorted({e['parent_master'] for e in mics})
+    pks = [e['mic'] for e in mics] + sorted(tex) + masters
+    for i in range(0, len(pks), 40):   # one eve-extract call per 40 packages: one call for all runs out of memory
+        r = subprocess.run(base + ['json'] + [p.replace('/Game/', 'SB/Content/', 1) for p in pks[i:i + 40]], capture_output=True, text=True)
+        check(r.returncode == 0, f'eve-extract json of packages {i + 1} to {min(i + 40, len(pks))}: exit {r.returncode}')
+    read = lambda p: json.load(open(os.path.join(check_dir, 'json', p.rsplit('/', 1)[1] + '.json')))
+    rc, rel, bundle = listing(retoc, utoc)
+    mine = {p.replace('/Game/', '', 1) + '.uasset' for p in [e['mic'] for e in mics] + list(tex)}
+    check(rc == 0 and rel and all(x.startswith('Art/Character/SBO/') for x in rel) and mine <= set(rel),
+          f'9: retoc list, {len(rel)} paths, all under SB/Content/Art/Character/SBO/, this manifest\'s {len(mine)} among them')
+    script, files = script_objects(retoc, arg('--paks')), {l.strip().lower() for l in open(arg('--pak-index'))}
+    M = {m: [x for x in read(m) if x.get('Type') == 'Material'][0] for m in masters}
+    for e in mics:
+        fails, notes = check_mic(read(e['mic']), e, M[e['parent_master']], bundle.get(e['mic'].replace('/Game/', '', 1) + '.uasset'))
+        for n in notes: print('note', e['mic'], n)
+        check(not fails, f'12: {e["mic"]} parent {e["parent"]}, values, profile, no permutation: ' + ('; '.join(fails) or 'ok'))
+    for p, t in sorted(tex.items()):
+        fails = check_texture(read(p), t)
+        check(not fails, f'13: {p} {t["format"]} {t["size"][0]}x{t["size"][1]} sRGB {t["srgb"]} {t["compression"]} {t["lod_group"]}: ' + ('; '.join(fails) or 'ok'))
+    for p in [e['mic'] for e in mics] + sorted(tex):
+        flags, imps, pk, miss = imports(os.path.join(arg('--cooked'), p.replace('/Game/', 'SB/Content/', 1).lstrip('/') + '.uasset'), script, files, rel)
+        check(flags & 0x80000000 and not flags & 0x2000 and not miss, f'10, 11: {p} flags 0x{flags:08x}, {len(imps)} imports, missing: {miss}')
+
 def main(a):
     def arg(k):
         if k not in a: sys.exit('missing ' + k)
@@ -127,9 +296,10 @@ def main(a):
     for ext in ('utoc', 'ucas', 'pak'):
         os.symlink(os.path.join(pakdir, name + '.' + ext), os.path.join(view, '~mods', name + '.' + ext))
     check_dir = tempfile.mkdtemp(prefix='check-', dir=work)
+    base = [arg('--eve-extract'), '--paks', view, '--usmap', arg('--usmap'), '--oodle', arg('--oodle'), '--out', check_dir]
+    if man.get('mics'): skins(man, base, check_dir, retoc, utoc, arg); finish()
     assets = [man['dest'].replace('/Game/', 'SB/Content/', 1) + '/' + p['asset'] for p in man['parts'].values()]
     skels = sorted({p.get('skeleton', man['skeleton']) for p in man['parts'].values()})
-    base = [arg('--eve-extract'), '--paks', view, '--usmap', arg('--usmap'), '--oodle', arg('--oodle'), '--out', check_dir]
     # avatar: the render vertices and morph deltas of each rebuilt mesh with morphs and of its game source mesh
     sources = [p['source'].split('/export/', 1)[1][:-4] for p in man['parts'].values() if p.get('shape_keys') and '/export/' in p['source']]
     for mode, more in (('json', [x.replace('/Game/', 'SB/Content/', 1) for x in skels]), ('export', []), ('avatar', sources)):
@@ -266,63 +436,24 @@ def main(a):
                 print(f'info {key} 6: {tied} vertices tie between game vertices that differ in morph deltas (the best one counts)')
 
     # 9 container listing, 10 flags, 11 imports
-    r = subprocess.run([retoc, 'list', '--path', '--package', utoc], cwd=os.path.dirname(retoc), capture_output=True, text=True)
-    paths = re.findall(r'(\S*SB/Content/\S+)', r.stdout)
+    rc, rel, _ = listing(retoc, utoc)
     want = man['dest'].replace('/Game/', 'SB/Content/', 1).lstrip('/') + '/'
     # the pak holds every SBO character: each path under SBO's folder, each part of this manifest among them
-    rel = [p.split('SB/Content/', 1)[1] for p in paths]; mine = {want.split('SB/Content/', 1)[1] + q['asset'] + '.uasset' for q in man['parts'].values()}
-    check(r.returncode == 0 and paths and all(x.startswith('Art/Character/SBO/') for x in rel) and mine <= set(rel),
-          f'9: retoc list, {len(paths)} paths, all under SB/Content/Art/Character/SBO/, this manifest\'s {len(mine)} among them')
-    so = subprocess.run([retoc, 'print-script-objects', os.path.join(arg('--paks'), 'global.utoc')], cwd=os.path.dirname(retoc),
-                        capture_output=True, text=True).stdout
-    entries, cur = {}, None
-    for line in so.splitlines():
-        if not line.startswith(' '): cur = [line.rstrip(':'), None]
-        elif 'global_index' in line: entries[re.search(r'Some\((\d+)\)', line)[1]] = cur
-        elif 'outer_index' in line:
-            m = re.search(r'Some\((\d+)\)', line); cur[1] = m[1] if m else None
-    def so_path(gid):
-        nm, outer = entries[gid]; return nm if outer is None else so_path(outer) + '.' + nm
-    script = {so_path(x).lower() for x in entries}
-    files = {l.strip().lower() for l in open(arg('--pak-index'))}
+    mine = {want.split('SB/Content/', 1)[1] + q['asset'] + '.uasset' for q in man['parts'].values()}
+    check(rc == 0 and rel and all(x.startswith('Art/Character/SBO/') for x in rel) and mine <= set(rel),
+          f'9: retoc list, {len(rel)} paths, all under SB/Content/Art/Character/SBO/, this manifest\'s {len(mine)} among them')
+    script, files = script_objects(retoc, arg('--paks')), {l.strip().lower() for l in open(arg('--pak-index'))}
     cooked = os.path.join(arg('--cooked'), want)
     for part in man['parts'].values():
-        f = os.path.join(cooked, part['asset'] + '.uasset'); b = open(f, 'rb').read(); at = [0]
-        def i32():
-            v = struct.unpack_from('<i', b, at[0])[0]; at[0] += 4; return v
-        def fstr():
-            n = i32()
-            if n >= 0: s = b[at[0]:at[0] + n].rstrip(b'\0').decode('latin-1'); at[0] += n
-            else: s = b[at[0]:at[0] - 2 * n].decode('utf-16-le').rstrip('\0'); at[0] += -2 * n
-            return s
-        assert i32() == -1641380927
-        if i32() != -4: i32()
-        i32(); i32(); nc = i32(); at[0] += nc * 20; i32(); fstr()
-        flags = struct.unpack_from('<I', b, at[0])[0]; at[0] += 4
-        ncount, noff = i32(), i32(); at[0] += 8; i32(); i32(); icount, ioff = i32(), i32()
+        flags, imps, pk, miss = imports(os.path.join(cooked, part['asset'] + '.uasset'), script, files, rel)
         check(flags & 0x80000000 and not flags & 0x2000, f'10: {part["asset"]} package flags 0x{flags:08x} (cooked, tagged)')
-        names = []; at[0] = noff
-        for _ in range(ncount): names.append(fstr()); at[0] += 4
-        imps = []
-        for k in range(icount):
-            _, _, cn, _, outer, on, onn = struct.unpack_from('<iiiiiii', b, ioff + 28 * k)
-            imps.append((names[cn], outer, names[on] + (f'_{onn - 1}' if onn else '')))
-        def ip(k):
-            c, o, nm = imps[k]; return nm if o == 0 else ip(-o - 1) + '.' + nm
-        miss = []
-        for k, (c, o, nm) in enumerate(imps):
-            p = ip(k)
-            if p.startswith('/Script/'):
-                if p.lower() not in script: miss.append(p)
-            elif o == 0:
-                low = p.lower()
-                stem = ('sb/content/' + low[6:]) if low.startswith('/game/') else ('engine/content/' + low[8:]) if low.startswith('/engine/') else low
-                if stem + '.uasset' not in files: miss.append(p)
-        pk = sorted({ip(k) for k, (c, o, nm) in enumerate(imps) if o == 0 and not ip(k).startswith('/Script/')})
         print('   package imports:', pk)
         if part.get('post_process_anim'):
             check(part['post_process_anim'] in pk, f'11: {part["asset"]} imports its post-process AnimBP {part["post_process_anim"]}')
         check(not miss, f'11: {part["asset"]} {len(imps)} imports, missing from the game: {miss}')
+    finish()
+
+def finish():
     print('VERIFY', 'OK' if not FAILS else 'FAILED (%d)' % len(FAILS))
     sys.exit(1 if FAILS else 0)
 
