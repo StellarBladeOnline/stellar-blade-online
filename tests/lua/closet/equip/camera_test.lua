@@ -1152,6 +1152,7 @@ return run('camera', {
         end
         local acc, accp = seq('GameDesign/Level/Studio/LevelSeq/New/UIStudio_Accessory_Start')
         local other, otherp = seq('Cinematics/Some_Cutscene')
+        local pose, posep = seq('GameDesign/Level/Studio/LevelSeq/New/UIStudio_Idle_Loop') -- another studio one
         local LSA = {name = 'LevelSequenceActor', type = function() return 'UObject' end,
             IsValid = function() return true end}
         local find = StaticFindObject
@@ -1159,7 +1160,7 @@ return run('camera', {
             if path == '/Script/LevelSequence.LevelSequenceActor' then return LSA end
             return find(path)
         end
-        FindAllOf = function(name) if name == 'LevelSequenceActor' then return {acc, other} end return {} end
+        FindAllOf = function(name) if name == 'LevelSequenceActor' then return {acc, other, pose} end return {} end
         a.camera.RelativeLocation = {X = -645, Y = 40, Z = 525}
         a.camera.RelativeRotation = {Pitch = -3, Yaw = -8, Roll = 0}
         cam.top_view()
@@ -1169,6 +1170,7 @@ return run('camera', {
         cam.tick(0.016, true)
         eq(accp.stops, 1, "SB's studio sequence stopped")
         eq(otherp.stops, 0, 'another sequence kept')
+        eq(posep.stops, 0, "SB's other studio sequences kept (they may pose her)")
         cam.tick(0.016, true)
         near(a.LastSplineProgress, Cam.TOP + Cam.NUDGE_BY, 're-posed at TOP once settled')
         local function lines()
