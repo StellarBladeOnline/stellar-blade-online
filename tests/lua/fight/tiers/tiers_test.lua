@@ -18,7 +18,7 @@ local SLOT='slot=coop index=2\nmod=x steamid=42\n'
 -- s.run (another module's run why), s.lines (false: none; a table: these lines), s.tiers_list (SP's tier lines),
 -- s.fail (a path whose read fails with code 5); asks in s.asks; notices in s.told; files in s.files.
 local function world(status)
-    local s={status=status or SLOT..'tiers=off why=none run=5 seen=0 raised=0 kept=0 full=0 tk=-\n',mode='none',
+    local s={status=status or SLOT..'tiers=off why=none run=5 seen=0 raised=0 kept=0 tk=-\n',mode='none',
         off=false,open=2,asks={},told={},files={},t=100,now=1000000,paid={},total=0,painted={},stops=0,sent={},
         inbox={},logs={}}
     s.world={
@@ -142,7 +142,7 @@ tick(s)
 assert(asks(s)==GROUP)
 
 -- a DLL restart (a new run id, a new game launch): the group again, with that run's seed
-s.status=SLOT..'tiers=on why=none run=6 seen=0 raised=0 kept=0 full=0 tk=-\n'
+s.status=SLOT..'tiers=on why=none run=6 seen=0 raised=0 kept=0 tk=-\n'
 tick(s)
 GROUP=group_for(6)
 assert(asks(s)==GROUP and not GROUP:find('tiers seed 0',1,true))
@@ -188,7 +188,7 @@ assert(s.files[FILE]:find('\non=1\n'))
 
 -- a faulted or missing native line: nothing is sent
 -- (run 7 would send the group again if a faulted line counted)
-s.status=SLOT..'tiers=faulted why=fault run=7 seen=0 raised=0 kept=0 full=0 tk=-\n'
+s.status=SLOT..'tiers=faulted why=fault run=7 seen=0 raised=0 kept=0 tk=-\n'
 tick(s)
 assert(asks(s)=='' and s.tiers.state().native=='faulted')
 s.status=SLOT
@@ -196,21 +196,21 @@ tick(s)
 assert(asks(s)=='' and s.tiers.state().native==nil)
 
 -- held: the DLL's word and why are reported, the setting stays on
-s.status=SLOT..'tiers=held why=zone run=6 seen=3 raised=1 kept=1 full=0 tk=-\n'
+s.status=SLOT..'tiers=held why=zone run=6 seen=3 raised=1 kept=1 tk=-\n'
 tick(s)
 assert(s.tiers.state().native=='held' and s.tiers.state().held=='zone' and s.tiers.state().want=='on')
 assert(s.tiers.line():match('^tiers: held zone save on, seen 3 raised 1 kills 0, respawn seeds 0/50 this hour$'),
     s.tiers.line())
 
 -- tw=: the way to the nearest raised enemies, nearest first, as the native part orders them
-s.status=SLOT..'tiers=on why=none run=6 seen=3 raised=2 kept=2 full=0 tk=- tw=1.0.12.0.3;3.1.40.-5.12\n'
+s.status=SLOT..'tiers=on why=none run=6 seen=3 raised=2 kept=2 tk=- tw=1.0.12.0.3;3.1.40.-5.12\n'
 tick(s)
 assert(s.tiers.line():match("; nearest raised: tier 1 12 m at 3 o'clock; boss tier 3 40 m at 12 o'clock, 5 m down$"),
     s.tiers.line())
-s.status=SLOT..'tiers=on why=none run=6 seen=3 raised=2 kept=2 full=0 tk=- tw=2.0.7.4.9\n'
+s.status=SLOT..'tiers=on why=none run=6 seen=3 raised=2 kept=2 tk=- tw=2.0.7.4.9\n'
 tick(s)
 assert(s.tiers.line():match("; nearest raised: tier 2 7 m at 9 o'clock, 4 m up$"),s.tiers.line())
-s.status=SLOT..'tiers=on why=none run=6 seen=3 raised=2 kept=2 full=0 tk=- tw=-\n'
+s.status=SLOT..'tiers=on why=none run=6 seen=3 raised=2 kept=2 tk=- tw=-\n'
 tick(s)
 assert(not s.tiers.line():find('nearest',1,true),s.tiers.line())
 
@@ -250,7 +250,7 @@ assert(asks(s)=='')
 s=keep_s
 
 -- kill intake by run id and seq: each event taken once, also over a Lua reload
-local function line(run,tk) return SLOT..'tiers=on why=none run='..run..' seen=9 raised=3 kept=1 full=0 tk='..tk..'\n' end
+local function line(run,tk) return SLOT..'tiers=on why=none run='..run..' seen=9 raised=3 kept=1 tk='..tk..'\n' end
 s.status=line(6,'1.2.0.11.0;2.1.1.12.0')
 tick(s)
 assert(s.files[FILE]:find('kill=1|2|0|11.0|1|-',1,true) and s.files[FILE]:find('kill=2|1|1|12.0|10|-',1,true))
@@ -419,7 +419,7 @@ do
     local HOST='76561198000000001'
     local h=world()
     h.mode,h.pair,h.host='host',true,HOST
-    local g=world('slot=coop index=1\nmod=x steamid=43\ntiers=off why=none run=9 seen=0 raised=0 kept=0 full=0 tk=-\n')
+    local g=world('slot=coop index=1\nmod=x steamid=43\ntiers=off why=none run=9 seen=0 raised=0 kept=0 tk=-\n')
     g.mode,g.pair,g.host='guest',true,HOST
     g.open=0 -- her SP has no tier open: her own group would have no boss line
     assert(g.tiers.set(false)) -- her save's setting is off
@@ -543,13 +543,13 @@ do
 end
 
 -- tc=: the colour list goes to paint each tick with the native state; none without a line; sbo off stops paint
-s=world(SLOT..'tiers=on why=none run=6 seen=3 raised=2 kept=2 full=0 tk=- tw=- tc=1.0.1a2b3c;3.1.7ff6aa00\n')
+s=world(SLOT..'tiers=on why=none run=6 seen=3 raised=2 kept=2 tk=- tw=- tc=1.0.1a2b3c;3.1.7ff6aa00\n')
 s.tiers.tick()
 local got=s.painted[1]
 assert(#s.painted==1 and got.state=='on' and #got.list==2)
 assert(got.list[1].tier==1 and got.list[1].boss==false and got.list[1].addr==0x1a2b3c)
 assert(got.list[2].tier==3 and got.list[2].boss==true and got.list[2].addr==0x7ff6aa00)
-s.status=SLOT..'tiers=held why=zone run=6 seen=3 raised=2 kept=2 full=0 tk=- tw=- tc=-\n'
+s.status=SLOT..'tiers=held why=zone run=6 seen=3 raised=2 kept=2 tk=- tw=- tc=-\n'
 s.tiers.tick()
 assert(s.painted[2].state=='held' and #s.painted[2].list==0)
 s.status=SLOT

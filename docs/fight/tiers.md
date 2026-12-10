@@ -76,8 +76,8 @@ from the group and its spawn key alone, whatever each game rolled or raised befo
 own seed and lines before she joined get the host's tier once his line comes. They get hers again when she leaves. A
 race, Night Operation or an SP trip on her game turns only her game off: her enemies are plain until it ends, then
 roll again under the host's group. A line's effects would stay on an enemy (SBO has no removal call for them yet). SP's
-lines carry none. Each game keeps at most 128 raised enemies: a game that holds 128 leaves the next one plain while
-another game raises it.
+lines carry none. A game keeps every raised enemy still in its map, with no cap: a cap would fill by each game's own
+history and leave a spawn plain on one game while another raises it.
 
 `sbo tiers force` is refused in a Coop session: the other games would roll that spawn by the seed. A force asked
 before the session and not used yet is dropped: while the game is the host or a guest of a Coop session, its group
@@ -153,7 +153,7 @@ the host's line in a Coop session and a guest's game running it, the kill intake
 again), `commands_test`, `ui/page_test`, `wiring_test` and `off_test`. `tests/native/fight/tiers/tiers_test.cpp`
 checks the native rules: the 25 % roll and the six tiers' odds, the same tier on every game for one seed whatever
 each game rolled before, a new seed, new lines and off giving each raise back with the rates exactly as before, a guest
-with a solo history ending with the host's tiers and stats, the float adds that land a rate back, the staged group, a
-missing tier line, a boss's attack raise with its MaxHP raise off, the raise that multiplies with the player count,
-the 50 m kill while the pair is linked and none solo.
+with a solo history ending with the host's tiers and stats, the float adds that land a rate back, no cap on the
+raised enemies, the staged group, a missing tier line, a boss's attack raise with its MaxHP raise off, the raise that
+multiplies with the player count, the 50 m kill while the pair is linked and none solo.
 `tests/native/fight/tiers/beat_test.cpp` checks the job's arm, its beat, the stale and doubled runs and its latch.

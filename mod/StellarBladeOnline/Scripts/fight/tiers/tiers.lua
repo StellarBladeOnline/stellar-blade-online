@@ -29,7 +29,7 @@ function Tiers.seed_of(id)
     return h==0 and 1 or h
 end
 
--- The status line's tiers field: {state, why, run, seen, raised, kept, full, events, ways, paint}, or nil with none.
+-- The status line's tiers field: {state, why, run, seen, raised, kept, events, ways, paint}, or nil with none.
 -- ways: the nearest raised enemies from tw=, nearest first, {tier, boss, metres, up, hour} (hour 12 ahead of EVE, 3
 -- right). paint: the kept actors' characters from tc=, {tier, boss, addr} (paint.lua colours them).
 local function parse(status)

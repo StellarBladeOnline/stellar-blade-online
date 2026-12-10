@@ -57,7 +57,7 @@ constexpr uint8_t kTypeMonster = 3, kTypeBoss = 4;
 constexpr size_t kActive = 0x26a8; // FSBActor +0x26a8, SetActiveActor 0x141a51c60's flag (see above)
 constexpr uint8_t kZonePublic = 1; // ZoneTable row +0x25, ESBZoneType Zone_Public (enumerators 0x145e29730).
 constexpr int kStatHp = 1, kStatMaxHpRate = 4, kStatAttackRate = 28;
-constexpr size_t kMaxKept = 128, kRingSize = 16, kSpots = 4; // kSpots: the nearest kept actors on the status line
+constexpr size_t kRingSize = 16, kSpots = 4;   // kSpots: the nearest kept actors on the status line
 constexpr uint8_t kTiers = 6;                    // SP's six tiers, 1 Just Warming Up to 6 Omega
 constexpr uint32_t kChancePerMille = 250;        // 25 % of the eligible Monsters roll a tier (Schizo, 2026-12-09)
 constexpr uint32_t kWeights[kTiers] = {400, 250, 150, 100, 60, 40}; // tiers 1-6 out of 1000 (Schizo, 2026-12-09)
@@ -246,11 +246,12 @@ struct Mark {
   bool boss = false;
 };
 
-// The counts and the ring, copied on the logic thread for sbo-status.txt. spots: the kept actors with a place, at most
-// kMaxKept. marks: every kept actor, placed or not. eve: our EVE's FSBActor +0x4cc location and +0x4e4 rotation (pitch, yaw, roll, degrees), when eve_ok.
+// The counts and the ring, copied on the logic thread for sbo-status.txt. spots: the kept actors with a place. marks:
+// every kept actor, placed or not. eve: our EVE's FSBActor +0x4cc location and +0x4e4 rotation (pitch, yaw, roll,
+// degrees), when eve_ok.
 struct View {
   size_t seen = 0, kept = 0;
-  uint32_t raised = 0, full = 0, kills = 0;
+  uint32_t raised = 0, kills = 0;
   std::array<Kill, kRingSize> ring{};
   std::vector<Spot> spots;
   std::vector<Mark> marks;
@@ -332,12 +333,12 @@ inline std::string paint_words(const std::vector<Paint> &p) {
 }
 
 // sbo-status.txt's tiers line (fight/tiers/tiers.lua reads it): tiers=<on|off|held|faulted> why=<word> run=<this
-// DLL's run> seen=<n> raised=<n> kept=<n> full=<n> tk=<ring> tw=<ways> tc=<characters>.
+// DLL's run> seen=<n> raised=<n> kept=<n> tk=<ring> tw=<ways> tc=<characters>.
 inline std::string status_line(const char *state, const char *why, uint64_t run, const View &v,
                                const std::vector<Paint> &paint) {
   return std::string("tiers=") + state + " why=" + why + " run=" + std::to_string(run) +
          " seen=" + std::to_string(v.seen) + " raised=" + std::to_string(v.raised) + " kept=" + std::to_string(v.kept) +
-         " full=" + std::to_string(v.full) + ring_words(v) + way_words(v) + paint_words(paint);
+         ring_words(v) + way_words(v) + paint_words(paint);
 }
 
 // A `tiers set` line as link/protocol.h parsed it: rates in millionths, effect ids.
@@ -447,12 +448,10 @@ public:
       if (tier == 0 || kept(a.guid))
         continue;
       const Line &l = lines_[size_t(boss ? tier + kTiers - 1 : tier - 1)];
+      // No cap on the kept actors: they are the raised ones still in the map (watch() drops the rest). A cap fills by
+      // this game's history, so the same spawn would stay plain on one game while another raises it.
       if (!l.set)
         continue;
-      if (kept_.size() >= kMaxKept) {
-        ++full_;
-        continue;
-      }
       const Stats was = stats_of(a.guid);
       Raise r = raise_of(l, was, !boss || boss_hp);
       r.guid = a.guid, r.tier = tier, r.boss = boss;
@@ -529,7 +528,7 @@ public:
     return a.type == kTypeBoss || s == seen_.end() || s->second.gone || s->second.fsb != a.fsb;
   }
   View view() const {
-    View v{seen_.size(), kept_.size(), raised_, full_, seq_, ring_, {}, {}, false, {}, {}};
+    View v{seen_.size(), kept_.size(), raised_, seq_, ring_, {}, {}, false, {}, {}};
     for (const Kept &k : kept_) {
       v.marks.push_back({k.guid, k.tier, k.boss});
       if (k.placed) {
@@ -545,7 +544,6 @@ public:
   size_t seen() const { return seen_.size(); }
   uint32_t raised() const { return raised_; }
   size_t kept() const { return kept_.size(); }
-  uint32_t full() const { return full_; }
   uint32_t kills() const { return seq_; }
 
   std::string ring_words() const { return tiers::ring_words(view()); }
@@ -593,7 +591,7 @@ private:
   std::unordered_map<uint32_t, Taken> seen_; // GUID: its FSBActor and whether it was seen dead
   std::vector<Kept> kept_;
   std::array<Kill, kRingSize> ring_{};
-  uint32_t seq_ = 0, raised_ = 0, full_ = 0;
+  uint32_t seq_ = 0, raised_ = 0;
   uint8_t force_ = kForceNone;
   uint32_t seed_ = 0;
   bool nearby_ = false, on_ = false;

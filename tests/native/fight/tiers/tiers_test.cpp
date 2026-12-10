@@ -184,7 +184,7 @@ int main() {
       const auto ra = a.census({x}, true, hp100), rb = b.census({y}, true, hp100);
       assert(ra.size() == rb.size() && (ra.empty() || ra[0].tier == rb[0].tier));
       hits += int(rb.size());
-      a.forget_absent({}), b.forget_absent({}); // under kMaxKept
+      a.forget_absent({}), b.forget_absent({}); // each spawn leaves the map
     }
     assert(hits > 900 && hits < 1100);
     Tiers c, d;
@@ -406,7 +406,8 @@ int main() {
     const auto out = t.census({c}, true, hp100);
     assert(out.size() == 1 && out[0].guid == 1 && t.kept() == 1 && t.raised() == 3);
   }
-  { // forced: force 2 gives the next eligible Monster tier 2 once; the ones after roll about 5 %.
+  { // forced: force 2 gives the next eligible Monster tier 2 once; the ones after roll about 25 % (the old 128 cap
+    // held this count under 128).
     Tiers t;
     t.run(armed_group(1), true);
     t.force(2);
@@ -418,7 +419,7 @@ int main() {
     int raised = 0;
     for (uint32_t g = 2; g < 2002; ++g)
       raised += int(t.census({monster(g)}, true, hp100).size());
-    assert(raised > 50 && raised < 150);
+    assert(raised > 400 && raised < 600);
   }
   { // once_per_guid: a raised actor is never raised again while it lives, even forced.
     Tiers t = armed();
@@ -599,14 +600,23 @@ int main() {
     const std::string w = t.ring_words();
     assert(w.rfind(" tk=5.1.0.1005.2;", 0) == 0 && ends_with(w, ";20.1.0.1020.2"));
   }
-  { // full: 128 kept actors refuse a new raise and count it; a map change (none of them in the first whole walk after
-    // it) clears seen and kept.
-    Tiers t = armed();
-    for (uint32_t g = 1; g <= kMaxKept + 2; ++g) {
+  { // no_cap: a game that already keeps 300 raised actors still raises the next spawn as a game that keeps none: how
+    // many a game keeps never changes a roll. A map change (none of them in the first whole walk after it) clears seen
+    // and kept.
+    Tiers t = armed(), fresh = armed();
+    for (uint32_t g = 1; g <= 300; ++g) {
       t.force(1);
       t.census({monster(g)}, true, hp100);
     }
-    assert(t.kept() == kMaxKept && t.full() == 2 && t.raised() == kMaxKept);
+    assert(t.kept() == 300 && t.raised() == 300);
+    std::vector<Actor> more;
+    for (uint32_t g = 301; g <= 700; ++g)
+      more.push_back(monster(g));
+    const auto ra = t.census(more, true, hp100), rb = fresh.census(more, true, hp100);
+    assert(ra.size() == rb.size() && ra.size() > 60);
+    for (size_t i = 0; i < ra.size(); ++i)
+      assert(ra[i].guid == rb[i].guid && ra[i].tier == rb[i].tier);
+    assert(t.kept() == 300 + ra.size());
     t.forget_absent({});
     assert(t.kept() == 0 && t.seen() == 0);
   }
@@ -641,14 +651,14 @@ int main() {
   { // The status line: the state, why, the run, the counts and the ring as tiers.lua parses them.
     Tiers t = armed();
     assert(status_line("off", "none", 5, t.view(), {}) ==
-           "tiers=off why=none run=5 seen=0 raised=0 kept=0 full=0 tk=- tw=- tc=-");
+           "tiers=off why=none run=5 seen=0 raised=0 kept=0 tk=- tw=- tc=-");
     t.force(2);
     t.census({monster(1)}, true, hp100);
     Map m;
     m.at[1] = {true, 3, kEve};
     t.watch(kEve, false, kNoPlace, m);
     assert(status_line("held", hold_word(Hold::zone), 9, t.view(), {{2, false, 0xab}}) ==
-           "tiers=held why=zone run=9 seen=1 raised=1 kept=0 full=0 tk=1.2.0.1001.2 tw=- tc=2.0.ab");
+           "tiers=held why=zone run=9 seen=1 raised=1 kept=0 tk=1.2.0.1001.2 tw=- tc=2.0.ab");
     assert(std::string(hold_word(Hold::none)) == "none" && std::string(hold_word(Hold::photo)) == "photo");
   }
   { // line_of: millionths to rates, the ids as given; a line of 10 passes set(), above it does not.
