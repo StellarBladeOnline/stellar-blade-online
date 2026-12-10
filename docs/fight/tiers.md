@@ -134,7 +134,7 @@ with no glow power on a body tint class: too faint to see a tier enemy in daylig
 
 Each tier enemy also gets its SP tier's speed and size (Schizo, 2026-12-10). `fight/tiers/body.lua` is a copy of SP's
 code. `paint.lua` applies them with the colour and gives them back with the look: off, a fault, sbo off, and 8 s after
-the enemy left the list (its death, a lower tier of none, a map change).
+the enemy left the list (its death, no tier any more, a map change).
 
 | Tier | SP name | Speed | Size |
 |---|---|---|---|
