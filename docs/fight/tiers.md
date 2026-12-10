@@ -149,6 +149,10 @@ the enemy left the list (its death, a lower tier of none, a map change).
   (`MaxWalkSpeed`, `MaxAcceleration`, the yaw of `RotationRate`). A faster animation would wait at SB's hit frames,
   which run on world time. Tier 6 takes its whole speed as dilation, as SP's erratic Revenant. No enemy runs past 1.6.
 - Only the enemy's own dilation changes, never the world's, and never below the value it had. Nothing slows.
+- SB sets an enemy's dilation itself through its time scale command (`FSBChangeTimeScale::Execute`, 0x141b1e390).
+  While SB slows the enemy, its tier leaves the dilation alone. A look given back resets the dilation only while the
+  enemy still holds the tier's: a value SB set since stays. After SB changed it, the enemy keeps SB's value. Only a
+  frenzy or another tier sets the tier's dilation again.
 - An enemy that grows is lifted by its capsule's half height times the growth plus 5 cm, so its feet stay above the
   ground. It shrinks in place.
 - A boss keeps its own speed and size. Its arena and its fight's triggers are SB's.
