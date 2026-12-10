@@ -13,7 +13,7 @@ texels of a UV island's border do not count. Blocks that touch at a corner are o
 degree tilt of the normal at a material border go over SB's limit, a 5 degree tilt does not. A UV seam step EVE's
 texture lacks is over, one EVE has is not. Painted skin left EVE's, alpha flips, streak patches, the Lua map lookup and
 the object paths are checked too. A patch of 1 cm2 fails a suit and main then exits 1, one of 0.99 cm2 exits 0. Bad
-input exits 2.
+input exits 2, a plan, manifest or suit that lacks a key too.
 Run: python3 -I tests/tools/skincheck_test.py"""
 import importlib.util
 import os
@@ -164,4 +164,16 @@ with tempfile.TemporaryDirectory() as d:
 with tempfile.TemporaryDirectory() as d:
     assert sc.main(['--plan', os.path.join(d, 'none.json'), '--bake', d, '--tri', d, '--out', d, '--group', 'lily', '--suits', 'a.glb']) == 2
     assert sc.main(['--plan', os.path.join(d, 'none.json'), '--bake', d, '--tri', d, '--out', d, '--group', 'lily']) == 2
+    # a plan or manifest that lacks a key (here the plan's 'json') is an input error, not a flag over its limit
+    import json
+    json.dump(dict(groups=dict(lily=dict(rows=[]))), open(os.path.join(d, 'plan.json'), 'w')); json.dump(dict(lua=dict(lily={})), open(os.path.join(d, 'manifest.json'), 'w'))
+    args = ['--plan', os.path.join(d, 'plan.json'), '--bake', d, '--tri', d, '--out', os.path.join(d, 'out'), '--group', 'lily', '--suits', 'a.glb']
+    assert sc.main(args) == 2, 'a plan without its json key does not exit 2'
+    class Lacks(Stub):   # a suit whose MIC entry lacks a key: the sort by texture set and the check of the suit meet it
+        def texset(s, glb): return {}['textures']
+    real, sc.Check = sc.Check, Lacks
+    try:
+        assert sc.main(args) == 2, 'a suit with a missing key does not exit 2'
+        tsv = open(os.path.join(d, 'out', 'check__lily.tsv')).read().splitlines(); assert tsv[1].split('\t')[:2] == ['a', "input error: no key 'textures'"], tsv
+    finally: sc.Check = real
 print('skincheck_test ok')

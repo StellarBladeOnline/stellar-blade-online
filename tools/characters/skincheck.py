@@ -36,7 +36,8 @@
 # over 0.01 % of the cut texels. Per suit and group: <suit>__<group>.json and a sheet <suit>__<group>.png (magenta EVE
 # tone, orange painted skin left EVE's, green streaks, red seam spots over the limit, cyan cracks). Per group
 # check__<group>.tsv, the suits sorted by flagged area. Exit 0 clean, 1 a flag over its limit, 2 an input error (a
-# missing glb, census triangles, MIC texture or a Lua value that names no MIC of the manifest). With --meshes a census
+# missing glb, census triangles, MIC texture or key of the plan, manifest or glb, a Lua value that names no MIC of the
+# manifest). With --meshes a census
 # mesh that has no glb in the plan's export roots is listed as "no game file".
 import sys, os, json, time, glob, collections, importlib.util
 import numpy as np
@@ -435,6 +436,7 @@ def suit_list(A, plan):
         if rel: out.append((os.path.basename(rel), next((os.path.join(r, rel + '.glb') for r in roots if os.path.exists(os.path.join(r, rel + '.glb'))), None)))
     return out
 
+def why(e): return f'no key {e}' if isinstance(e, KeyError) else str(e)   # a plan, manifest, glb or row that lacks a key is an input error
 def main(A):
     arg = lambda k, d=None: A[A.index(k) + 1] if k in A and A.index(k) + 1 < len(A) else d
     if any(arg(k) is None for k in ('--plan', '--bake', '--tri', '--out', '--group')) or ('--suits' in A) == ('--meshes' in A):
@@ -443,8 +445,8 @@ def main(A):
     try:
         plan = json.load(open(arg('--plan'))); man = json.load(open(os.path.join(arg('--bake'), 'manifest.json')))
         suits = suit_list(A, plan); c = Check(plan, man, arg('--tri'), g, '--control-eve' in A)
-    except (InputError, OSError, ValueError) as e:
-        print(f'input error: {e}', file=sys.stderr); return 2
+    except (InputError, OSError, ValueError, KeyError) as e:
+        print(f'input error: {why(e)}', file=sys.stderr); return 2
     os.makedirs(out, exist_ok=True); tinit = time.time() - t0; rows, code = [], 0
     for r in c.rows:
         bf = r['band_face'] or {}; bad = bf.get('over', 0)
@@ -452,14 +454,14 @@ def main(A):
         code = max(code, 1 if bad else 0)
     def key(sg):
         try: return (0, sorted(c.texset(sg[1])), sg[0]) if sg[1] else (1, [], sg[0])
-        except (InputError, ValueError): return (0, [], sg[0])
+        except (InputError, ValueError, KeyError): return (0, [], sg[0])
     for name, glb in sorted(suits, key=key):
         stem = os.path.join(out, f"{name}__{g}{'__control' if c.control else ''}")
         if glb is None and '--meshes' in A: rows.append(dict(suit=name, status='no game file', flagged_cm2=0.0, fails=[])); continue
         try:
             c.keep(c.texset(glb)); R = c.run(glb, size, stem + '.png'); R['init_seconds'] = round(tinit, 2)
-        except (InputError, OSError, ValueError) as e:
-            rows.append(dict(suit=name, status=f'input error: {e}', flagged_cm2=0.0, fails=[str(e)])); code = 2; print(f'{name}: input error: {e}', flush=True); continue
+        except (InputError, OSError, ValueError, KeyError) as e:
+            rows.append(dict(suit=name, status=f'input error: {why(e)}', flagged_cm2=0.0, fails=[why(e)])); code = 2; print(f'{name}: input error: {why(e)}', flush=True); continue
         json.dump(R, open(stem + '.json', 'w'), indent=1)
         rows.append(dict(suit=name, status='flagged' if R['fails'] else 'clean', **{k: R[k] for k in ('flagged_cm2', 'largest_patch_cm2', 'seams_over', 'fails')},
                          evetone_cm2=round(sum(p.get('evetone_cm2', 0) for p in R['parts'].values()), 2),
