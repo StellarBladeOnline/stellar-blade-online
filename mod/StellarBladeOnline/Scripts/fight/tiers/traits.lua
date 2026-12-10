@@ -16,9 +16,10 @@
 --   quake (tier 5, Juggernaut): every 9-12 s with EVE within 12 m it starts a quake that lands 1.2 s later; EVE
 --     within 5 m of it then loses 10 % of her HP. Both hurt through hurt.lua's rows (SP's RL_HZ_E_Hurt05 and
 --     RL_HZ_E_Hurt10, copied). SP's warning effect, dust and sound are not ported. Off by default until a game test.
---   split (tier 4, Splitter): one fall in five bursts into two Swarmers at the body, facing EVE (split.lua: SB's own
---     DED_M_ClriketA_01, SP's split character). They get their tier as any spawn does. Off by default until a game
---     test.
+--   split (tier 4, Splitter): one death in five bursts into two Swarmers at the body, facing EVE (split.lua: SB's own
+--     DED_M_ClriketA_01, SP's split character). They get their tier as any spawn does. A death is one the native part
+--     saw (life 3) and lists in td= with the character's address: an enemy that leaves the list alive (SB pooled or
+--     despawned it, a new group took its tier) does not split. Off by default until a game test.
 -- The game's parts are reflection names UE4SS resolves (SB-Win64-Shipping.exe, build 26123051, strings): AActor
 -- K2_GetActorLocation 0x1464d1560, K2_TeleportTo 0x1464d10e8, GetActorForwardVector 0x1464d16e0; ASBCharacter IsRunningSkill 0x145d96650, IsBattle
 -- 0x145d96e38.
@@ -65,6 +66,7 @@ function Traits.new(o)
     local frenzy_at=-math.huge
     local due={}     -- by address: when its next move may come (dash, blink, stomp, quake)
     local quakes={}  -- by address: {actor, at}: a quake started, landing at at
+    local taken      -- the newest death number read from td=; nil: none read since the last stop
 
     function self.on(name)
         if not switch[name] then return false end
@@ -224,9 +226,22 @@ function Traits.new(o)
         end
     end
 
-    -- records: paint.lua's, {address, actor, tier, boss, listed} each.
-    function self.tick(records)
+    -- The addresses of died ({seq, addr} each, tiers.lua's td=) that died since the last tick. The first tick after a
+    -- stop takes the deaths listed then as old.
+    local function new_deaths(died)
+        local out,top={},taken
+        for _,d in ipairs(died or {}) do
+            if taken and d.seq>taken then out[d.addr]=true end
+            if not top or d.seq>top then top=d.seq end
+        end
+        taken=top or 0
+        return out
+    end
+
+    -- records: paint.lua's, {address, actor, tier, boss, listed} each; died: tiers.lua's deaths from td=.
+    function self.tick(records,died)
         local now=o.clock()
+        local dead=new_deaths(died)
         for address,f in pairs(frenzy) do if now>=f.till then end_frenzy(address) end end
         local seen={}
         for _,r in ipairs(records) do
@@ -236,8 +251,8 @@ function Traits.new(o)
                 and self.on('frenzy') then
                 pcall(fell,r.actor,records)
             end
-            if r.tier==4 and not r.boss and listed[r.address] and not r.listed and U.valid(r.actor) and o.split
-                and self.on('split') then
+            if r.tier==4 and not r.boss and listed[r.address] and not r.listed and dead[r.address] and U.valid(r.actor)
+                and o.split and self.on('split') then
                 pcall(burst,r.actor)
             end
             listed[r.address]=r.listed or nil
@@ -255,7 +270,7 @@ function Traits.new(o)
     -- sbo off, tiers off, a fault: every frenzy ends.
     function self.stop()
         for address in pairs(frenzy) do end_frenzy(address) end
-        listed,due,quakes={},{},{}
+        listed,due,quakes,taken={},{},{},nil
     end
     return self
 end
