@@ -61,6 +61,8 @@ t=4.9; r.tick(); assert(#L._sent==1)
 t=5; r.tick(); assert(#L._sent==2)
 settings.revive=true
 r.tick(); assert(#L._sent==3 and L._sent[3]:find(';revive=on;',1,true),L._sent[3])
+-- The host's menu row for enemy scaling outside SP runs (ui/kit/model.lua): his line carries it.
+assert(L._sent[3]:find(';scaling_online=off',1,true),L._sent[3])
 -- A member's line on the host is refused: the host keeps his own values.
 hear('9','1 enemy_hp_scale=4')
 r.tick()
@@ -77,14 +79,16 @@ assert(has('rules: sbo-settings.txt, no_pause at the fixed default (Coop: no lin
 settings.no_pause=false
 r.tick()
 assert(settings.no_pause==true and settings.enemy_hp_scale==3)
-hear('7','0 enemy_hp_scale=1.5;revive=off;aggro=host;kill_credit=together;no_pause=off')
+hear('7','0 enemy_hp_scale=1.5;revive=off;aggro=host;kill_credit=together;scaling_online=on;no_pause=off')
 r.tick()
 assert(settings.enemy_hp_scale==1.5 and settings.revive==false and settings.aggro=='host'
-    and settings.kill_credit=='together' and settings.fight_chars[1]==nil and settings.no_pause==false)
+    and settings.kill_credit=='together' and settings.fight_chars[1]==nil and settings.no_pause==false
+    and settings.scaling_online==true)
 assert(has('rules: Coop: the host of the Coop session, version 0: ')==1,table.concat(logs,'\n'))
-settings.enemy_hp_scale,settings.no_pause=4,true
+settings.enemy_hp_scale,settings.no_pause,settings.scaling_online=4,true,false
 r.tick()
-assert(settings.enemy_hp_scale==1.5 and settings.no_pause==false and #L._sent==3,'A guest sends no rules')
+assert(settings.enemy_hp_scale==1.5 and settings.no_pause==false and settings.scaling_online==true and #L._sent==3,
+    'A guest sends no rules')
 -- host_only_rules: a line from another member is refused, logged once a sender; a line with no version from her host
 -- is no rules line.
 hear('5','9 enemy_hp_scale=4'); hear('5','9 enemy_hp_scale=4')

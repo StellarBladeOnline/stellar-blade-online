@@ -260,7 +260,7 @@ assert(ids(menu,NONE)=='head:controls menu_key status_key leave_key follow_key r
     ..'head:combat '
     ..'shared_enemies '
     ..'same_place hit_reactions stagger_resist '
-    ..'aggro same_spawns enemy_extra bosses boss_finish enemy_hp_scale enemy_balance_scale enemy_damage_scale '
+    ..'aggro same_spawns enemy_extra bosses boss_finish scaling_online enemy_hp_scale enemy_balance_scale enemy_damage_scale '
     ..'boss_hp_scale kill_credit '
     ..'head:display '
     ..'status_overlay ui_scale ui_sounds ui_language daynight weather daynight_dark head:chat chat',
@@ -406,6 +406,13 @@ file=assert(SF.set(Link.DEFAULT,'enemy_hp_scale',select(3,menu.change(NONE,value
 assert(M.read(file).enemy_hp_scale=='1.4' and Link.parse_settings(file).enemy_hp_scale==1.4)
 on('enemy_balance_scale')
 assert(select(3,menu.change(NONE,values,-1))=='1.1')
+-- scaling_online_row: enemy scaling by the player count outside SP runs, off by default (decision F5), a toggle in
+-- effect at once (fight/scaling/scaling.lua reads the setting each pass). A play rule: the host's line carries it.
+on('scaling_online')
+assert(values.scaling_online=='off' and select(3,menu.change(NONE,values,1))=='on' and not menu.current(NONE).reload)
+file=assert(SF.set(Link.DEFAULT,'scaling_online','on'))
+assert(M.read(file).scaling_online=='on' and Link.parse_settings(file).scaling_online==true)
+assert(M.read('scaling_online=x\n').scaling_online=='off')
 -- damage_setting_default_and_range (the menu's): enemy_damage_scale from 1.0 in 0.05 steps, held at 1.0 and 2.0.
 on('enemy_damage_scale')
 assert(select(3,menu.change(NONE,values,1))=='1.05' and select(3,menu.change(NONE,values,-1))=='1')
