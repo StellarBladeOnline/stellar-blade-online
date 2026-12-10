@@ -176,7 +176,9 @@ spawn bodies the other game does not have.
 | `split` | 4 Splitter | One fall in five bursts into two Swarmers at the body, 1 m apart, facing EVE. They get their tier as any spawn does | off until a game test | off: the other game would not have the two bodies |
 
 A tier 1 enemy falls when it leaves the colour list while its actor is still there. An enemy whose actor is gone left
-out of sight and starts no frenzy. Off, a fault and sbo off end every frenzy.
+out of sight and starts no frenzy. The traits act only while the native part is on and the game is not paused. A hold
+(a cutscene, photo mode, a load, net mode, a zone that is not Public), a pause, a status with no tiers line, off, a
+fault and sbo off stop them: every frenzy ends, a quake under way does not land and every trait timer starts again.
 
 The stomp and the quake hurt EVE through two rows of SBO's own: `SBOTier_Hurt05` and `SBOTier_Hurt10` in
 EventActorEffectTable, copies of SP's `RL_HZ_E_Hurt05` and `RL_HZ_E_Hurt10`. Both copy SB's shipped row

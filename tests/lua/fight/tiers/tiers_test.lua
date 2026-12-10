@@ -582,5 +582,12 @@ end
 s.status=ON
 s.tiers.tick()
 assert(s.traited==2,'on again: ticked')
+-- the native part off or no tiers line: the traits stop too
+for _,status in ipairs({SLOT..'tiers=off why=none run=5 seen=0 raised=0 kept=0 tk=-\n',SLOT}) do
+    s.status=status
+    local n,stops=s.traited,s.trait_stops
+    s.tiers.tick()
+    assert(s.traited==n and s.trait_stops==stops+1,status)
+end
 
 print('ok')
