@@ -158,16 +158,18 @@ if M.settings then
     -- F is Colour & options (the same UI_FaceButton_Top action as Y / refresh on a pad), so Right can move the grid.
     -- Z steps Mix and Match's region back (C, the camera's key, steps it on: page.key); on an AZERTY keyboard W (the
     -- same place, as lobby_key reads it). Schizo 5 Dec 2026: Q and E are SB's own top tabs, never the page's.
-    local EQUIP={UP_ARROW='up',DOWN_ARROW='down',LEFT_ARROW='left',RIGHT_ARROW='right',SPACE='select',G='fav'}
+    -- Z and W wait for the game thread: kit.azerty() may read the game's language, an engine call (review of PR 65).
+    local EQUIP={UP_ARROW='up',DOWN_ARROW='down',LEFT_ARROW='left',RIGHT_ARROW='right',SPACE='select',G='fav',
+        Z='sub',W='sub'}
     local function equip_word(key)
-        local azerty=M.kit and M.kit.azerty()
-        return EQUIP[key] or key==(azerty and 'W' or 'Z') and 'sub_left' or nil
+        if EQUIP[key]~='sub' then return EQUIP[key] end
+        return key==(M.kit and M.kit.azerty() and 'W' or 'Z') and 'sub_left' or nil
     end
     for _,nav in ipairs({{'UP_ARROW','up'},{'W','up'},{'Z','up'},{'DOWN_ARROW','down'},{'S','down'},
             {'LEFT_ARROW','left'},{'A','left'},{'Q','left'},{'RIGHT_ARROW','right'},{'D','right'},
             {'SPACE','select'},{'E'},{'F'},{'G'}}) do
         bind(nav[1],nil,function()
-            local equip=M.closet_equip.shown() and equip_word(nav[1])
+            local equip=M.closet_equip.shown() and EQUIP[nav[1]]
             -- F is SB's Nano Suit sort. In the Hair Salon it is Colour & options, on a region page with a sort its
             -- Default and Favorites sort (page.key 'refresh').
             if nav[1]=='F' and M.closet_equip.shown() and (M.closet_equip.in_salon and M.closet_equip.in_salon()
@@ -178,7 +180,10 @@ if M.settings then
             if equip and M.closet_equip.shown() then -- The Equipment page: its words only.
                 -- In the Hair Salon the arrows move SB's grid: the bind still runs (UE4SS cannot drop it), so the
                 -- page walks the TileView itself (page.key left/right/up/down).
-                ExecuteInGameThread(function() M.closet_equip.key(equip) end)
+                ExecuteInGameThread(function()
+                    local word=equip_word(nav[1])
+                    if word then M.closet_equip.key(word) end
+                end)
             elseif M.pause_tab.page_shown() then -- The pause menu's Online page: its words only.
                 if nav[2] then ExecuteInGameThread(function() M.pause_tab.nav(nav[2],os.clock()) end) end
             elseif M.wheel.is_open() then -- Its pages only.
