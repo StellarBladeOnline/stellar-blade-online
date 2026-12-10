@@ -322,6 +322,21 @@ local tests = {
             for _, l in ipairs(w.log) do ok(not l:find('materials of ' .. PV1, 1, true), 'not for a mesh not repacked') end
         end)
     end,
+    -- With its sidecar the Kunoichi wears as eve plus pieces: a repacked mesh worn as an added part says its slots too.
+    a_repacked_added_part_says_its_materials_once = function()
+        with_packs(function(w)
+            local Fits = require('closet.fits')
+            local RP = '/Game/CNSRepacked/98/Art/Character/PC/CH_P_EVE_16/CH_P_EVE_16.CH_P_EVE_16'
+            w.assets[RP] = mesh(RP, 2)
+            local item = pack_item('rp2', RP)
+            item.Variants[1].HiddenMats = {}
+            Fits.use({rp2 = item, ['p.suit'] = pack_item('p.suit')})
+            assert(w.d.wear({{fit = 'p.suit'}, {fit = 'rp2'}}))
+            local said = 0
+            for _, l in ipairs(w.log) do if l:find('materials of ' .. RP, 1, true) then said = said + 1 end end
+            eq(said, 1, 'the added part says its materials once')
+        end)
+    end,
     -- Measured in game (the studio dress's wear 81 ms, body 75: a synchronous LoadAsset of the studio's own suit,
     -- out of memory after the Hair Salon): her own body mesh is looked up only for a hairpin that needs it, never for
     -- a dress with no pin (the studio's) nor for a body with the pin's socket.

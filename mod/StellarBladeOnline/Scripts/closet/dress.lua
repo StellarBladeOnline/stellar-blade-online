@@ -331,9 +331,10 @@ local function current_materials(c,dynamic)
     return table.concat(out,',')
 end
 -- Game check 9 Dec 2026 (19:58:27): "Repacked _Black Kunoichi - skimpier" showed no textures, though its pak's mesh,
--- instances and textures resolve to each other on SB's master MA_CH_P_EVE_16 (read offline). A CNSRepacked body's
+-- instances and textures resolve to each other on SB's master MA_CH_P_EVE_16 (read offline). A CNSRepacked mesh's
 -- slots as worn ('<slot> <material> < <parent>... [<texture parameter>=<texture>|none, ...]'), said once a mesh a Lua
--- load. shortcut: CNSRepacked meshes only, the one case seen; widen it if another pack shows no textures.
+-- load, worn as the body or an added part. shortcut: CNSRepacked meshes only, the one case seen; widen it if another
+-- pack shows no textures.
 local materials_said={}
 local function say_materials(c,path,log)
     if materials_said[path] or not path:find('^/Game/CNSRepacked/') then return end
@@ -1031,6 +1032,7 @@ function Dress.new(o)
                 wear_variant(c,a.whole)
                 a.show=shows_of(a,n)
                 show_only(c,n,a.show)
+                pcall(say_materials,c,a.mesh,log) -- With its sidecar a repacked suit wears as parts.
                 state.added[i]={mesh=a.mesh,c=c,count=n,show=a.show}
             end
             applied=applied+1
