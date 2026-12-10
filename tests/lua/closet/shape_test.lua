@@ -463,6 +463,32 @@ local tests = {
         Fits.PACKS = packs
         ok(good, why)
     end,
+    -- Review of PR 65: an alias write carried no mesh, so its strikes were keyed ':Hips' and never matched the
+    -- '/Game/Skirt:Hips' that the rows read. An AnimBP clearing it got a repaint every second for good.
+    an_alias_another_writer_clears_is_struck_out = function()
+        local r = rig()
+        local now = 0
+        r.s = r.Shape.new({dress = r.dress, store = r.store, log = function(m) r.log[#r.log + 1] = m end,
+            clock = function() return now end})
+        local Fits = require('closet.fits')
+        local packs = Fits.PACKS
+        Fits.PACKS = {base = {Body = 'horsen', Role = 'body', MorphAlias = {Butt = {'Hips'}}},
+            skirt = {Body = 'horsen'}, belt = {Body = 'horsen'}}
+        r.parts[1].fit, r.parts[1].base, r.parts[2].fit, r.parts[3].fit = 'base', 'base', 'skirt', 'belt'
+        local good, why = pcall(function()
+            r.s.set('Butt', 40)
+            r.s.tick()
+            eq(r.skirt.curves.Hips, 0.4)
+            for _ = 1, r.Shape.STRIKES do now = now + 1.01; r.skirt.curves.Hips = nil; r.s.tick() end
+            has(r.log, 'shape: Hips on /Game/Skirt is cleared by another writer', 'said')
+            local said = #r.log
+            for _ = 1, 3 do now = now + 1.01; r.skirt.curves.Hips = nil; r.s.tick() end
+            eq(#r.log, said, 'no repaint each second')
+            eq(r.skirt.curves.Hips, nil, 'not written again') eq(r.belt.curves.Hips, 0.4, 'the belt keeps it')
+        end)
+        Fits.PACKS = packs
+        ok(good, why)
+    end,
 }
 -- Words and take (closet/presets.lua's snapshot): the values as words split by tabs, those words back (a name left out
 -- 0), kept in the file.
