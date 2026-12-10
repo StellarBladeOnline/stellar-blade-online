@@ -31,11 +31,13 @@
 // event never reaches a Func. So the senders, not the UFunctions, are where SBO sees every event, whatever the class.
 //
 // The hooks: each sender's first 12 bytes become "mov rax, imm64; jmp rax" to SBO's replacement, as
-// online/saves/pick_game.inc does for FUN_141cf3750. The replacement queues an SP event, then makes the sender's own
-// calls in its order, so no trampoline runs SB's bytes. No jump inside either sender lands in its first 12 bytes
-// (FUN_14245b240's land at 0x14245b274, 0x14245b2b2, 0x14245b2f5 and 0x14245b324; FUN_14268e610 has none).
+// online/saves/pick_game.inc does for FUN_141cf3750, only while SP's host asks for them (Ask below). The replacement
+// queues an SP event, then makes the sender's own calls in its order, so no trampoline runs SB's bytes. No jump inside
+// either sender lands in its first 12 bytes (FUN_14245b240's land at 0x14245b274, 0x14245b2b2, 0x14245b2f5 and
+// 0x14245b324; FUN_14268e610 has none).
 #pragma once
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -186,8 +188,29 @@ private:
   size_t at_ = 0;
 };
 
-// sbo-status.txt's spshow line: the hooks' state, the events queued and dropped.
-enum class State : uint8_t { waiting, in, refused, off, fault };
+// SP's ask: sbo_sp_show, which SP's host calls at each of its frames (online/modes/sp/legacy/host.lua's frame(); none
+// after sbo off, with the SP module off or without SP's scripts). The senders stay in while the last ask came at most
+// kAskFrames of sbo_tick's frames ago. main/frame.lua calls sbo_tick, then SP's frame, once each a frame; a map load
+// stops both. asked() and frame() run on the game thread, asking() on any.
+constexpr uint32_t kAskFrames = 30;
+class Ask {
+public:
+  void asked() { since_ = 0; }
+  // One of sbo_tick's frames: true while SP's host asks.
+  bool frame() {
+    uint32_t s = since_;
+    if (s <= kAskFrames)
+      since_ = ++s;
+    return s <= kAskFrames;
+  }
+  bool asking() const { return since_ <= kAskFrames; }
+
+private:
+  std::atomic<uint32_t> since_{kAskFrames + 1};
+};
+
+// sbo-status.txt's spshow line: the hooks' state, the events queued and dropped. idle: SP's host does not ask.
+enum class State : uint8_t { waiting, in, refused, off, fault, idle };
 inline const char *state_word(State s) {
   switch (s) {
   case State::in:
@@ -198,6 +221,8 @@ inline const char *state_word(State s) {
     return "off";
   case State::fault:
     return "fault";
+  case State::idle:
+    return "idle";
   default:
     return "waiting";
   }

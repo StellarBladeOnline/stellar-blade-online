@@ -702,7 +702,8 @@ extern "C" __declspec(dllexport) int sbo_navdrop(void *) noexcept {
 
 // sbo_sp_show (Lua passes 127): online/modes/sp/show_game.inc's spshow_read, the next byte of the SP show events'
 // lines (ASCII, each line ends with 10), 0 when none waits. Survival Protocol's Lua drains them each frame
-// (online/modes/sp/legacy/host.lua). Called by Lua on the game thread only. Never throws, never waits.
+// (online/modes/sp/legacy/host.lua). Each call is also its ask for the senders (online/modes/sp/show.h's Ask). Called
+// by Lua on the game thread only. Never throws, never waits.
 extern "C" __declspec(dllexport) int sbo_sp_show(void *) noexcept { return sbo::pose::spshow_read(); }
 
 // sbo_wheel (Lua passes 130): closet/wheel_game.inc's wheel_read, 65 + the wheel's whole notches since the last call
@@ -1041,8 +1042,8 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   if (game_pinned && !sprun_faulted && !blocked)
     sprun_tick();
   // SP's show events (online/modes/sp/show_game.inc), their own latch: SB's two senders of NotifyShowEvent put in
-  // while SBO is on, given back after sbo off and after the latch's fault, each at a frame with no SB logic task in
-  // flight.
+  // while SP's host asks (sbo_sp_show at each of its frames), given back once it stopped, after sbo off and after the
+  // latch's fault, each at a frame with no SB logic task in flight.
   if (game_pinned)
     spshow_tick();
   // SP's text keys, their own latch: a check each 250 ms once SP's first rows batch was taken, at the title too; none
