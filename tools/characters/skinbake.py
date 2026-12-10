@@ -723,6 +723,15 @@ def close(m, r):
             x = y
         return x
     return grow(grow(m, np.logical_or), np.logical_and)
+def same_layout(a, b, share=0.9):
+    """True when b's vertices at a's spots (bind place within 0.01 cm) carry a's UV0 (within 0.001) on share of them or
+    more, as the census tells UV layouts apart: EVE's plain skin tones of one layout (V02_F1, V02_F2) share it."""
+    ka = {}
+    for i, k in enumerate(map(tuple, np.round(a['P'] / 0.01).astype(np.int64))): ka.setdefault(k, []).append(i)
+    hit = same = 0
+    for j, k in enumerate(map(tuple, np.round(b['P'] / 0.01).astype(np.int64))):
+        if k in ka: hit += 1; same += bool((np.abs(a['uv'][ka[k]] - b['uv'][j]).max(1) < 1e-3).any())
+    return hit > 0 and same >= share * hit
 def best_plain(el, cands, k=200000):
     """Index of the plain skin among cands (Lab per texel, as el) that the most texels of el match within dE2000 4, on a
     sample of k texels, and the share of each: a suit painted over EVE's other tone (V02_F2) is compared with that tone."""
@@ -915,7 +924,7 @@ class Bake:
                                  reset=reset, mp=mp))
             for gl in e['meshes']:
                 if tuple(gl) not in map(tuple, u['meshes']): u['meshes'].append(list(gl))
-        s.plains = sorted(b for b, u in units.items() if u['plain'])   # EVE's plain skin tones: a suit's paint is found against the one it matches
+        s.plains = {b: u['meshes'][0] for b, u in units.items() if u['plain']}   # EVE's plain skin tones: a suit's paint is found against the one it matches
         cnt = collections.Counter(mi_name(b) for b in units)   # two base colour textures of one name (CH_P_EVE_BB_A): add the folder
         for b, u in units.items(): u['name'] = mi_name(b) + (f'_{b.split("/")[-3]}' if cnt[mi_name(b)] > 1 else '')
         return units
@@ -1047,9 +1056,13 @@ class Bake:
         Vb = dict(PL=V['PL'], NL=V['NL'], uv=V['uv'])
         puv, pst, _, _ = texel_map(R, Vb, F, tf, tb, st, t, b, 1, SZ, fb)
         ok = pst > 0; el = lab(eve_col); ki = np.nonzero(ok)[0]; ki = ki[np.random.default_rng(0).permutation(len(ki))[:200000]]
-        # the plain tone of the layout the suit is painted over: each plain texture of the plan at the 3D match (another
-        # layout's texel there is no skin of that place, so it never matches)
-        pngs = [pr['png']] + [p for p in (s.pak.png(b) for b in getattr(s, 'plains', [])) if p != pr['png']]
+        # the plain tone the suit is painted over: each plain texture of the plan on the reference's layout, at the 3D match
+        lay = s.__dict__.setdefault('_lay', {}); ref = glb_slots(pr['glb'], {pr['slot'].lower()}); pngs = [pr['png']]
+        for b, (glb, slot) in sorted(getattr(s, 'plains', {}).items()):
+            p = s.pak.png(b)
+            if p == pr['png']: continue
+            if (k, p) not in lay: lay[(k, p)] = same_layout(ref, glb_slots(glb, {slot.lower()}))
+            if lay[(k, p)]: pngs.append(p)
         best, share = best_plain(el[ki], [lab(lin(bilinear(image(p, cache=False), puv[ki])[:, :3])) for p in pngs])
         png = pngs[best]; plain = lin(bilinear(image(png), puv)[:, :3])
         same = lin(bilinear(image(png), np.stack([(tx + 0.5) / SZ, (ty + 0.5) / SZ], 1))[:, :3]); st_ = {}

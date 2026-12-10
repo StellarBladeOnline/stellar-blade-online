@@ -11,7 +11,7 @@ must give the ring the band's own spot on her body and fade out over 3 cm. The l
 her own within 0.01 cm and leave skin past 12 cm alone. Its 3D move comes before the match. The hole fill re-tones EVE's texel to her skin (her mean and
 spread) and keeps EVE's detail. The paint mask finds painted stripes and leaves out a smooth tone change. It keeps
 wide light paint, a stocking's weave and paint where only the plain texel at the same UV is known. It compares a suit
-with the plain tone it matches. The normal
+with the plain tone it matches among the plain skins of its layout. The normal
 seam field writes a shading normal back into a tangent frame that is not square. The ring pin makes the bilinear sample
 at a ring vertex equal its target. An EVE MI whose master lacks a name the group sets is left out. A MIC sets only names
 of its master's runtime list. Raster, dilation, the UV turn sign and CIEDE2000 are checked too.
@@ -177,6 +177,12 @@ f1 = pl + np.c_[np.zeros(n * n), 0.3 * np.sin(tx2 / 7.0), np.zeros(n * n)]; f2 =
 el = f2.copy(); el[wide] = [78.0, 4.0, 6.0]
 k, share = sb.best_plain(el, [f1, f2, np.tile([30.0, 40.0, -20.0], (n * n, 1))])
 assert k == 1 and share[1] > 0.4 > share[0], share
+# only plain textures on the plain reference's layout take part: a mesh whose vertices at the reference's spots carry
+# the same UV0 (EVE's other tone), not one laid out otherwise (a plain skin of a similar tone matches half the texels)
+Pq = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [5, 5, 5.0]]); uq = np.array([[0.1, 0.1], [0.2, 0.1], [0.1, 0.2], [0.2, 0.2], [0.9, 0.9]])
+assert sb.same_layout(dict(P=Pq, uv=uq), dict(P=Pq[:4] + 1e-4, uv=uq[:4]))
+assert not sb.same_layout(dict(P=Pq, uv=uq), dict(P=Pq[:4], uv=uq[:4][::-1]))
+assert not sb.same_layout(dict(P=Pq, uv=uq), dict(P=Pq[:4] + 3.0, uv=uq[:4]))   # no spot in common
 
 # 10. normal seam field: the shading normal written back into a frame that is not square decodes to the turned one
 rng = np.random.default_rng(2); Nn = S.unit(rng.normal(size=(50, 3))); Tn = S.unit(Nn + rng.normal(size=(50, 3)) * 0.8); ww = np.where(rng.random(50) < 0.5, -1.0, 1.0)
