@@ -38,7 +38,8 @@ Two spots stand at least 190 m apart, more than two 80 m leashes.
   pay (a Night Operation run or its shop), the kill waits and is paid once the ledger takes it.
 - A kill by anything else pays nothing. The zone waits 30 s before it asks again.
 - Zones run in single play only. They wait during sbo off, photo mode and a raid. A Coop session that begins with a
-  boss up ends it with no pay, as a map load does. sbo off and a fault of the native part despawn the boss.
+  boss up ends it with no pay, as a map load does. sbo off despawns the boss. A fault of the native part despawns it
+  too, except a fault in SB's own code during the raid job: that boss stays to the game.
 
 ## Files
 
