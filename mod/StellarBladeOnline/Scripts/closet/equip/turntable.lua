@@ -3,21 +3,18 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Weapons page's turntable (Schizo 8 Dec 2026: "weapon selection is an absolute mess", the weapon on her back socket
 -- out of frame or sideways, each mod's own pivot and axis). While the page shows, the studio sword stands between the
--- camera and EVE: its mesh bounds' centre on the camera's look axis (FRAC of the way to her middle), its longest side
--- upright and FILL of the view's height there, turning SPEED degrees a second. It stays attached to her
+-- camera and EVE: its mesh bounds' centre on the line from the camera to her middle (FRAC of the way), its longest side
+-- upright and sized to FILL of her height as seen from there, turning SPEED degrees a second. It stays attached to her
 -- (world setters each tick, so her idle sway does not carry it); off the page its relative place goes back as read.
 -- Game check of 8 Dec 2026: the studio sword itself never moved: something writes Mesh_Weapon's place each frame (it
 -- read back at her thigh a second later; taking it off its socket or making it Movable changed nothing). So SB's
 -- sword is hidden on the page and a component of ours, drawing the same mesh and materials, turns instead; off the
 -- page ours goes and SB's shows again.
--- Game check (test-all, 9 Dec 2026): a second after the page opened SB's UIStudio_Accessory_Start sequence moved the
--- camera to her head (relative -645 to -130 cm, 'camera: probe weapons open +1 s'); the sword, put toward her middle
--- and sized for her whole body, fell below that frame and overfilled it. So it is framed in the camera's own view: on
--- its look axis, FRAC of the way to her middle, its longest side FILL of the view's height there (shot's tanv).
 local Turntable={}
 Turntable.FRAC=0.55 -- Of the way from the camera to her middle: in front of her, so she never hides it.
 Turntable.MID=95 -- cm above her body component's place (her feet): her middle.
-Turntable.FILL=0.8 -- Of the view's height the weapon's longest side spans.
+Turntable.HEIGHT=170 -- cm, EVE's height: the weapon looks FILL of it.
+Turntable.FILL=0.8
 Turntable.SPEED=40 -- degrees a second.
 
 -- v turned by the rotator rot, as FRotationMatrix does (degrees; Pitch about Y, Yaw about Z, Roll about X).
@@ -31,20 +28,20 @@ function Turntable.rotate(v,rot)
 end
 
 -- The world place, rotation and scale that put bounds b (mesh space: Origin, BoxExtent) upright and centred on spot,
--- turned yaw degrees about the vertical, its longest side size cm.
-function Turntable.place(b,spot,yaw,size)
+-- turned yaw degrees about the vertical.
+function Turntable.place(b,spot,yaw)
     local e=b.BoxExtent
     local long=math.max(e.X,e.Y,e.Z)
     local rot={Pitch=0,Yaw=yaw,Roll=0}
     if long==e.X and e.X>e.Z then rot.Pitch=90 elseif long==e.Y and e.Y>e.Z then rot.Roll=90 end
-    local s=long>0 and size/(2*long) or 1
+    local s=long>0 and Turntable.FILL*Turntable.HEIGHT*Turntable.FRAC/(2*long) or 1
     local o=Turntable.rotate({X=b.Origin.X*s,Y=b.Origin.Y*s,Z=b.Origin.Z*s},rot)
     return {X=spot.X-o.X,Y=spot.Y-o.Y,Z=spot.Z-o.Z},rot,s
 end
 
 -- o: sword (fn -> the studio sword component or nil), stand (fn(sword) -> a new component of ours drawing its mesh
 -- and materials), dress (fn(sword, ours): its mesh and materials on ours again), key (fn(sword) -> its mesh's path),
--- drop (fn(ours): destroyed), shot (fn -> closet/equip/camera.lua's shot: at, look, tanv, rot), body (fn
+-- drop (fn(ours): destroyed), shot (fn -> closet/equip/camera.lua's shot: at, rot), body (fn
 -- -> her body component's world place or nil), bounds (fn(mesh) -> its FBoxSphereBounds: Origin, BoxExtent), clock
 -- (default os.clock), log.
 function Turntable.new(o)
@@ -92,13 +89,11 @@ function Turntable.new(o)
             local b=o.bounds(c.SkeletalMesh)
             if not b then return tell('bounds','no bounds read on the sword mesh') end
             start=start or clock()
-            local a=cam.at
-            local f={X=cam.look.X-a.X,Y=cam.look.Y-a.Y,Z=cam.look.Z-a.Z}
-            local n=math.sqrt(f.X^2+f.Y^2+f.Z^2)
-            local d=Turntable.FRAC*math.sqrt((her.X-a.X)^2+(her.Y-a.Y)^2+(her.Z+Turntable.MID-a.Z)^2)
-            local spot={X=a.X+f.X/n*d,Y=a.Y+f.Y/n*d,Z=a.Z+f.Z/n*d}
+            local F=Turntable.FRAC
+            local spot={X=cam.at.X+(her.X-cam.at.X)*F,Y=cam.at.Y+(her.Y-cam.at.Y)*F,
+                Z=cam.at.Z+(her.Z+Turntable.MID-cam.at.Z)*F}
             local yaw=((cam.rot and cam.rot.Yaw or 0)+(clock()-start)*Turntable.SPEED)
-            local l,rot,s=Turntable.place(b,spot,yaw,Turntable.FILL*2*d*cam.tanv)
+            local l,rot,s=Turntable.place(b,spot,yaw)
             kept.ours:K2_SetWorldLocationAndRotation(l,rot,false,{},false)
             kept.ours:SetWorldScale3D({X=s,Y=s,Z=s})
             tell('placed',('%s put at %s (extent %s, scale %.2f), camera %s, her %s'):format(tostring(key),v3(l),
