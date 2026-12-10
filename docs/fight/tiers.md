@@ -3,7 +3,8 @@
 World tiers raise the open world's enemies by Survival Protocol's (SP's) world tier lines and pay their kills in Beta
 Seeds. The module is `fight.tiers`. SP is a separate mod: SBO reads its `sbo-catalogue.txt` at run time and holds no
 SP file. Without SP's SBO mode the module opens no file of its own, shows no row and sends the native part
-`tiers off` only.
+`tiers off` only. A guest of a Coop session is the exception: her game runs the host's group with no journal of its
+own.
 
 Its lines go to `UE4SS.log` as `[SBO][WT]`. It has not been tested in game. The native job that raises the
 enemies and watches their deaths is `native/src/fight/tiers/tiers_game.inc`. It runs on SB's logic thread as the
@@ -13,19 +14,24 @@ are in `native/src/fight/tiers/tiers.h`, which makes no game call.
 ## When it is on
 
 World tiers are on by default on every coop save, solo and in a Coop session. `sbo tiers off` turns them off for this
-save. They stay off while:
+save. In a Coop session the host decides for every player: his game sends its state on the mode word `tiers` while a
+guest is linked, at each change and every 5 s. The line is `off`, or `on <seed>` then `;<n> <hp> <atk> <e1> <e2> <e3>`
+per line his game runs. A guest's game runs his group in place of her save's setting and her SP lines, so the same
+enemy gets the same tier and the same raise on every PC. It waits off until his line comes and refuses that word from
+any other member. They stay off while:
 
-- SP is not installed or has no world tier lines;
+- SP is not installed or has no world tier lines (on the host, or solo: a guest runs the host's lines);
 - Night Operation's run is on, its shop screen is open or an SP trip is on;
 - a race is armed;
-- EVE is not on a coop save.
+- EVE is not on a coop save (Online plays no world tiers);
+- on a guest, the host's line says off or has not come yet.
 
 The native part also holds new rolls by itself outside a Public zone (SB's zone row type is not `Zone_Public`), in a
 theater scene, in photo mode, in a net mode other than 0 and during a map load. It skips an actor SB keeps inactive
 (FSBActor +0x26a8 is 0), such as a story boss parked before its zone event. That actor rolls once SB wakes it. A
-parked boss does not hold back the Monsters of its spawn row's zone. Each actor rolls once per life: one still in the
-map after a warp, a camp rest or a respawn keeps its tier and is never raised twice. The first census in play after a
-load forgets the actors it did not find. A kept one among them leaves with no pay.
+parked boss does not hold back the Monsters of its spawn row's zone. Under one group each actor rolls once per life:
+one still in the map after a warp, a camp rest or a respawn keeps its tier and is never raised twice. The first census
+in play after a load forgets the actors it did not find. A kept one among them leaves with no pay.
 
 ## The roll
 
@@ -51,15 +57,50 @@ A tier enemy gets its tier's raise on top of [enemy scaling](scaling.md)'s playe
 
 The HP and attack come from SP's world lines (`online/modes/sp/legacy/spmenu.lua` writes them in `sbo-catalogue.txt`).
 SP's boss lines go on by the same steps: +25 % HP and +10 % attack a tier, so boss tier 6 is +150 % HP and +60 %
-attack. A boss's MaxHP raise stays off until game test 6.
+attack on paper. The HP of the boss lines is not used yet. A boss's MaxHP raise stays off until game test 6 (G3)
+shows that SB's boss triggers set at a percent of HP still fire on a raised MaxHP. Until then a boss gets its line's
+attack raise only: boss tiers 4 to 6 are +40/50/60 % attack with no HP raise.
 
-In a Coop session both games roll a spawn the same way: Lua sends `tiers seed <n>`, n from the host's id, and the
-native part draws each spawn's k-th roll from the seed, the spawn row id, the spawn index and k. Solo sends seed 0
-and the native part rolls from its own generator.
+Every roll is drawn from the seed Lua sends (`tiers seed <n>`), the spawn row id and the spawn index only. Nothing a
+game counts by itself goes in. Solo the seed comes from the native part's run (the time the game started), so the
+rolls change at each game launch. The host keeps that seed in a Coop session and sends it to every guest with his
+lines. A spawn keeps its tier for as long as the group stays.
 
-Lua sends the native part its lines one a pass: `tiers off`, `tiers seed <n>`, one `tiers set <n> <hp> <atk> <e1> <e2>
-<e3>` per SP line (1 to 6 for the tier enemies, 7 to 12 for the boss lines up to SP's highest open tier), then
-`tiers on`.
+Whether an enemy may roll is not in the seed. A Monster in the zone of a live active boss does not roll. Each game
+takes that add as seen at its first census. Under one group it does not roll again while it lives, even after the boss
+dies. A game that first sees the add after the boss died rolls it by the seed. So a guest who joins after a boss fight
+can raise an add that the host's game left plain. Each save also has its own story state: a boss may be dead on one PC
+and alive on another. Every game gives an add the same tier only when the boss state was the same on each game at its
+first census.
+
+A new group rolls every enemy again. A new seed and new lines each count as a new group. `near` alone does not. The
+next census moves the raise of each enemy raised under the group before in place, through SB's ApplyStat as the raise
+made it. Each rate goes from what it holds straight to its value before the raise times the new line's factor. An
+enemy that rolls no tier gets back the rates it had before the raise. The same tier at the same line changes nothing.
+HP gets the MaxHP gained only, so a hurt enemy keeps the HP it lost. A lower MaxHP holds HP at most it: the job never
+writes HP down, because a drop of HP runs SB's on-hit effects. A raise that [enemy scaling](scaling.md) made after the
+tier raise stays: only the tier's factor comes out. An enemy in pending death keeps its raise, so its kill pays at its
+tier. Outside a boss's zone an enemy's tier and raise then come from the group and its spawn key alone, whatever each
+game rolled or raised before. A guest's enemies raised under her own seed and lines before she joined get the host's
+tier once his line comes. They get hers again when she leaves. A line's effects would stay on an enemy (SBO has no
+removal call for them yet). SP's lines carry none. A game keeps every raised enemy still in its map, with no cap: a cap
+would fill by each game's own history and leave a spawn plain on one game while another raises it.
+
+`tiers off` stops the job. No enemy rolls and the kill watch stops. Every raise stays, so the same group sent again
+after it changes nothing. The Night Operation shop screen, a race or an SP trip turns the tiers off for a while, on
+the host for every guest too. A hurt enemy comes out of it with the HP and MaxHP it had. During an off, an enemy
+raised before it stays raised on each game that raised it. A game that first sees that spawn during the off leaves it
+plain until the tiers are on again. On a guest, a race, Night Operation or an SP trip on her game turns only her game
+off.
+
+`sbo tiers force` is refused in a Coop session: the other games would roll that spawn by the seed. A force asked
+before the session and not used yet is dropped: while the game is the host or a guest of a Coop session, its group
+carries `tiers force 0` after the seed.
+
+Lua sends the native part its lines one a pass: `tiers seed <n>`, which starts a group, one `tiers set <n> <hp> <atk>
+<e1> <e2> <e3>` per SP line (1 to 6 for the tier enemies, 7 to 12 for the boss lines up to SP's highest open tier), then
+`tiers on`, which hands the whole group to the job. A group sent again while on (a new seed, a tier SP opened) leaves
+no time off: the job keeps the last group until the new one is whole. `tiers off` stops the job at once.
 
 ## Colours
 
@@ -75,8 +116,11 @@ at 1.8 times the colour and its `EmissiveColor` set to the colour. Any other cla
 
 - Held (map load, net mode, zone, theater, photo mode) and a status read with no tiers line: no engine call. Painted
   enemies keep their colour.
-- Off, `sbo tiers off`, a Coop session, a race, Night Operation, an SP trip, a fault and sbo off: the saved
-  materials go back at once. The stat raise stays on those actors until they leave the map. The colour does not.
+- Off, `sbo tiers off`, the host's off in a Coop session, a race, Night Operation and an SP trip: the saved materials
+  go back at once. The stat raise stays (see [The roll](#the-roll)). The colour comes back once the tiers are on
+  again.
+- A fault and sbo off: the saved materials go back at once. The stat raise stays on those actors until they leave the
+  map. The colour does not.
 - A raised enemy that dies or despawns gets its saved materials back 8 s after it leaves the list. SB pools bodies,
   so a body that comes back plain must not look raised. An actor that no longer exists is forgotten with no call.
 - A slot 0 that is no longer the painted instance (SB set its own material) is painted again. A mesh at another
@@ -90,10 +134,14 @@ A class with no `EmissiveColor` parameter keeps its look. That has not been chec
 ## Pay
 
 A kill pays once. The first kill of a spawn pays in full: the seeds of the table above, a boss `10 x n` for boss tier
-`n`. Later kills of the same spawn pay under a cap of 50 seeds an hour. A tier enemy that dies with our EVE as its last
-player, or within 50 m of her, is her kill. In a Coop session each player near the kill gets the full seeds in their
-own game: the enemies are already harder by the player count. The open kills are paid every 30 s as one ledger line `pay wt-<n>` in
-SP's ledger for this save (see [Survival Protocol](../online/modes/sp.md)). `sbo tiers pay` pays them now.
+`n`. Later kills of the same spawn pay under a cap of 50 seeds an hour. A spawn keeps its tier for the whole game launch
+(the seed comes from the game launch, the host's in a Coop session), so a tier spawn comes back at the same tier at each
+respawn until the game restarts. Solo, a tier enemy is her kill only when it dies with our EVE as its last player (she
+hit it or it targeted her). A death by an ally, another enemy or a fall pays nothing. While the pair of a Coop session
+is linked, Lua sends `tiers seed <n> near`: a tier enemy that dies within 50 m of her is her kill too, so each player
+near the kill gets the full seeds in their own game. The enemies are already harder by the player count. The open kills
+are paid every 30 s as one ledger line `pay wt-<n>` in SP's ledger for this save (see [Survival
+Protocol](../online/modes/sp.md)). `sbo tiers pay` pays them now.
 
 The journal is `sbo-tiers-<steamid>-<index>.txt` in `Mods\StellarBladeOnline`. It holds the setting, the kills not paid
 yet, the first kills and the cap's lines of the last hour.
@@ -113,8 +161,14 @@ setting over, says why the tiers are off or held, or pays now.
 ## Tests
 
 `tests/lua/fight/tiers/`: `pay_test` (the journal, first kills, the cap, the batches), `tiers_test` (on and off, the
-lines one a pass, the kill intake, the `tc=` list handed to paint), `paint_test` (the colour per tier, 4 paints a
-pass, held, off, the 8 s restore, the slot-0 repaint, a mesh made again), `commands_test`, `ui/page_test`, `wiring_test` and `off_test`.
-`tests/native/fight/tiers/tiers_test.cpp` checks the native rules: the 25 % roll and the six tiers' odds, the same
-tier on both games for one seed, a missing tier line, the raise that multiplies with the player count, the 50 m kill. `tests/native/fight/tiers/beat_test.cpp` checks the
-job's arm, its beat, the stale and doubled runs and its latch.
+lines one a pass with no `tiers off` before a group, the seed of each game launch, `near` while the pair is linked,
+the host's line in a Coop session and a guest's game running it, the kill intake, the `tc=` list handed to paint),
+`paint_test` (the colour per tier, 4 paints a pass, held, off, the 8 s restore, the slot-0 repaint, a mesh made
+again), `commands_test`, `ui/page_test`, `wiring_test` and `off_test`. `tests/native/fight/tiers/tiers_test.cpp`
+checks the native rules: the 25 % roll and the six tiers' odds, the same tier on every game for one seed whatever
+each game rolled before, a new seed and new lines moving each raise in place to the stats of a fresh raise, a hurt
+enemy keeping the HP it lost through an off and new lines, a dying enemy keeping its tier for its pay, a guest with a
+solo history ending with the host's tiers and stats, the float adds that land a rate on its target, no cap on the
+raised enemies, the staged group, a missing tier line, a boss's attack raise with its MaxHP raise off, the raise that
+multiplies with the player count, the 50 m kill while the pair is linked and none solo.
+`tests/native/fight/tiers/beat_test.cpp` checks the job's arm, its beat, the stale and doubled runs and its latch.

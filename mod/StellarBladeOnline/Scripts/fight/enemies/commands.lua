@@ -97,7 +97,7 @@ function Fight.new(o)
             if (sub=='on' or sub=='replay') and settings.kill_credit=='fought' then line=line..' fought' end
             if sub=='on' or sub=='record' then
                 -- fight.scaling raises every enemy by the player count once the pair links: 100 here, no double scaling.
-                -- Without scaling in online play (the play rule scaling_online off), 100 too.
+                -- Without scaling outside an SP run (the play rule scaling_online off, the default), 100 too.
                 local raised=o.scaling_on and o.scaling_on() or not settings.scaling_online
                 line=line..string.format(' scale %d %d',raised and 100 or math.floor(settings.enemy_hp_scale*100+0.5),
                     raised and 100 or math.floor(settings.enemy_balance_scale*100+0.5))

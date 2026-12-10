@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // World tiers' decisions on the build machine: the spawn row read from fake memory, the roll's odds over a fixed seed,
-// who rolls and who is skipped, the boss swap, one raise per GUID, the line checks and reset, the kill watch and the
-// kill ring. Neutral numbers.
+// who rolls and who is skipped, the boss swap, one raise per GUID, the line checks and reset, a new group moving each
+// raise in place, a hurt enemy keeping the HP it lost, two games with other histories ending with the same tiers and
+// stats, the kill watch and the kill ring. Neutral numbers.
 #include "fight/tiers/tiers.h"
 
 #include <cassert>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <limits>
@@ -46,12 +48,27 @@ Line line(float hp, float atk, std::array<int32_t, 3> e = {}) {
   return l;
 }
 
+Group armed_group(uint32_t seed = 0) {
+  Group g;
+  g.start(seed, false);
+  g.add(1, line(0.5f, 0.25f, {11, 0, 12}));
+  g.add(2, line(1, 0.5f));
+  g.add(3, line(2, 1));
+  g.add(7, line(1, 1, {13, 0, 0})); // boss tier 1
+  return g;
+}
+// Tiers 1-6 at the same line: every roll above 0 is raised.
+Group six(uint32_t seed, float hp = 1, float atk = 1) {
+  Group g;
+  g.start(seed, false);
+  for (int n = 1; n <= 6; ++n)
+    g.add(n, line(hp, atk));
+  return g;
+}
+
 Tiers armed() {
   Tiers t;
-  t.set(1, line(0.5f, 0.25f, {11, 0, 12}));
-  t.set(2, line(1, 0.5f));
-  t.set(3, line(2, 1));
-  t.set(7, line(1, 1, {13, 0, 0})); // boss tier 1
+  t.run(armed_group());
   return t;
 }
 
@@ -75,6 +92,45 @@ struct Map {
     return i == at.end() ? Seen{} : i->second;
   }
 };
+
+// A game's stats as SB holds them: ApplyStat adds each delta to the stat in float (0x141a64f60's ADDSS). A MaxHP rate
+// change makes MaxHP again as (1 + rate) x MaxHPValue and holds HP at most it, cut to a whole number (SetStat
+// 0x141a68770). An HP delta adds to HP up to MaxHP. census() hands it its deltas.
+struct Game {
+  std::map<uint32_t, Stats> at;
+  std::map<uint32_t, float> hp;
+  Stats base;
+  Stats operator()(uint32_t guid) {
+    if (!at.count(guid))
+      at[guid] = base, hp[guid] = max_hp(guid);
+    return at[guid];
+  }
+  float max_hp(uint32_t guid) { return std::trunc((1 + at[guid].max_hp_rate) * at[guid].max_hp_value); }
+  void apply(const std::vector<Raise> &out) {
+    for (const Raise &r : out)
+      for (const Raise::Stat &x : r.stats) {
+        (*this)(r.guid);
+        Stats &s = at[r.guid];
+        float &h = hp[r.guid];
+        if (x.id == kStatMaxHpRate)
+          s.max_hp_rate = s.max_hp_rate + x.delta, h = std::trunc(std::fmin(h, max_hp(r.guid)));
+        else if (x.id == kStatAttackRate)
+          s.attack_rate = s.attack_rate + x.delta;
+        else if (x.id == kStatHp)
+          h = std::trunc(std::fmin(h + std::trunc(x.delta), max_hp(r.guid)));
+      }
+  }
+  // One census, its deltas made.
+  std::vector<Raise> turn(Tiers &t, const std::vector<Actor> &actors) {
+    const auto out = t.census(actors, true, [&](uint32_t g) { return (*this)(g); });
+    apply(out);
+    return out;
+  }
+};
+
+bool same(const Stats &a, const Stats &b) {
+  return a.max_hp_value == b.max_hp_value && a.max_hp_rate == b.max_hp_rate && a.attack_rate == b.attack_rate;
+}
 
 bool ends_with(const std::string &s, const std::string &end) {
   return s.size() >= end.size() && s.compare(s.size() - end.size(), end.size(), end) == 0;
@@ -105,37 +161,243 @@ int main() {
     for (int t = 1; t <= 6; ++t)
       assert(n[t] * 1000 > hits * (want[t] - want[t] / 10) && n[t] * 1000 < hits * (want[t] + want[t] / 10));
   }
-  { // session_roll: one seed gives a spawn's k-th roll the same tier on both games; the roll count moves per spawn
-    // key, so a respawn rolls fresh; another seed rolls otherwise; over many spawns the odds hold.
-    Tiers a = armed(), b = armed();
-    for (uint8_t t = 4; t <= 6; ++t)
-      a.set(t, line(1, 1)), b.set(t, line(1, 1));
-    a.seed(42), b.seed(42);
-    int hits = 0, differ = 0;
+  { // same_roll: one seed gives a spawn the same tier on every game, whatever each game rolled before: a game that
+    // rolled the spawn under another seed first (a host who played solo, a guest who joins late), and a respawn on one
+    // game only. Another seed rolls otherwise; over many spawns the odds hold.
+    Tiers a, b;
+    Group none;
+    none.start(7, false);
+    a.run(none);
+    std::vector<Actor> before; // a's history under another seed, with no line yet: every actor seen, none kept
+    for (uint32_t g = 1; g <= 4000; ++g)
+      before.push_back(monster(g));
+    assert(a.census(before, true, hp100).empty() && a.seen() == 4000);
+    a.run(six(42)), b.run(six(42));
+    int hits = 0;
     for (uint32_t g = 1; g <= 4000; ++g) {
-      Actor x = monster(g); // spawn id g, index 0 on both games under other GUIDs
+      Actor x = monster(g); // the same spawn key on both games under other GUIDs
       Actor y = monster(g + 100000);
       y.spawn_id = x.spawn_id;
+      if (g % 2) { // a respawn on a's game only: rolled, died and left the kept list, back alive
+        Actor dead = x;
+        dead.life = 3;
+        a.census({x}, true, hp100), a.census({dead}, true, hp100);
+        Map m;
+        m.at[g] = {true, 3, 0};
+        a.watch(kEve, false, kNoPlace, m);
+      }
       const auto ra = a.census({x}, true, hp100), rb = b.census({y}, true, hp100);
       assert(ra.size() == rb.size() && (ra.empty() || ra[0].tier == rb[0].tier));
-      hits += int(ra.size());
-      a.forget_absent({}), b.forget_absent({}); // under kMaxKept
+      hits += int(rb.size());
+      a.forget_absent({}), b.forget_absent({}); // each spawn leaves the map
     }
     assert(hits > 900 && hits < 1100);
-    Tiers c = armed();
-    for (uint8_t t = 4; t <= 6; ++t)
-      c.set(t, line(1, 1));
-    c.seed(43);
-    Tiers d = armed();
-    for (uint8_t t = 4; t <= 6; ++t)
-      d.set(t, line(1, 1));
-    d.seed(42);
+    Tiers c, d;
+    c.run(six(43)), d.run(six(42));
+    int differ = 0;
     for (uint32_t g = 1; g <= 400; ++g) {
       differ += int(c.census({monster(g)}, true, hp100).size() != d.census({monster(g)}, true, hp100).size());
       c.forget_absent({}), d.forget_absent({});
     }
     assert(differ > 0);
-    assert(session_rng(42, 5, 0, 0).s != session_rng(42, 5, 0, 1).s); // a respawn's roll is another draw
+  }
+  { // retier: a new seed rolls every actor again. A kept one's raise moves in place to its new line, or back to the
+    // rates before the raise exactly when it rolls none. Each actor ends with the stats of a game that never rolled
+    // under the old seed. The same group again, or nearby alone, changes nothing.
+    Game f;
+    f.base.max_hp_value = 120, f.base.max_hp_rate = 0.35f, f.base.attack_rate = 0.1f;
+    Tiers t;
+    t.run(six(1, 2, 0.65f));
+    std::vector<Actor> v;
+    for (uint32_t g = 1; g <= 60; ++g)
+      v.push_back(monster(g));
+    f.turn(t, v);
+    const size_t kept = t.kept();
+    assert(kept > 5 && t.seen() == 60);
+    for (const Mark &m : t.view().marks)
+      assert(f(m.guid).max_hp_rate > 0.35f && f(m.guid).attack_rate > 0.1f);
+    t.run(six(1, 2, 0.65f));
+    Group near = six(1, 2, 0.65f);
+    near.nearby = true;
+    t.run(near);
+    assert(f.turn(t, v).empty() && t.kept() == kept && t.seen() == 60);
+    t.run(six(2, 2, 0.65f));
+    assert(t.seen() == 0 && t.needs_row(monster(1)));
+    f.turn(t, v);
+    Game fresh;
+    fresh.base = f.base;
+    Tiers u;
+    u.run(six(2, 2, 0.65f));
+    fresh.turn(u, v);
+    assert(t.kept() == u.kept() && t.seen() == 60);
+    for (uint32_t g = 1; g <= 60; ++g)
+      assert(same(f(g), fresh(g)));
+  }
+  { // retier_lines: new lines (the host's after her own) move each raise in place to its new line, at the stats a
+    // fresh raise gives. `tiers off` only stops the job: the same group taken again after it makes no raise again.
+    Game f;
+    f.base.max_hp_value = 100;
+    Tiers t;
+    t.run(six(3));
+    std::vector<Actor> v;
+    for (uint32_t g = 1; g <= 40; ++g)
+      v.push_back(monster(g));
+    f.turn(t, v);
+    const size_t kept = t.kept();
+    t.run(six(3, 0.5f, 0.25f));
+    f.turn(t, v);
+    assert(t.kept() == kept);
+    for (const Mark &m : t.view().marks)
+      assert(f(m.guid).max_hp_rate == 0.5f && f(m.guid).attack_rate == 0.25f);
+    t.run(six(3, 0.5f, 0.25f));
+    assert(f.turn(t, v).empty() && t.kept() == kept);
+  }
+  { // hurt: a hurt raised enemy keeps the HP it lost. On again after an off (the Night Operation shop, a race or an SP
+    // trip sends off for a while) with the same group changes nothing. New lines move MaxHP in place: a higher one adds
+    // only its gain to HP, a lower one holds HP at most it. A tier that goes away holds HP at most the plain MaxHP.
+    Game f;
+    f.base.max_hp_value = 1000;
+    Tiers t;
+    t.run(six(1, 4, 1));
+    std::vector<Actor> v;
+    for (uint32_t g = 1; g <= 40; ++g)
+      v.push_back(monster(g));
+    f.turn(t, v);
+    const uint32_t g = t.view().marks.at(0).guid;
+    assert(f.max_hp(g) == 5000 && f.hp[g] == 5000);
+    f.hp[g] = 2000;
+    t.run(six(1, 4, 1));
+    assert(f.turn(t, v).empty() && f.max_hp(g) == 5000 && f.hp[g] == 2000);
+    t.run(six(1, 5, 1));
+    f.turn(t, v);
+    assert(f.max_hp(g) == 6000 && f.hp[g] == 3000);
+    t.run(six(1, 1.5f, 1));
+    f.turn(t, v);
+    assert(f.max_hp(g) == 2500 && f.hp[g] == 2500);
+    f.hp[g] = 1200;
+    t.run(six(1, 3, 1));
+    f.turn(t, v);
+    assert(f.max_hp(g) == 4000 && f.hp[g] == 2700);
+    Group none;
+    none.start(1, false);
+    t.run(none);
+    f.turn(t, v);
+    assert(f.max_hp(g) == 1000 && f.hp[g] == 1000 && t.kept() == 0 && same(f(g), f.base));
+  }
+  { // dying: a kept actor in pending death when a new group comes keeps its raise and its tier. watch() then takes its
+    // death and pays it at that tier.
+    Game f;
+    f.base.max_hp_value = 100;
+    Tiers t;
+    t.run(six(5));
+    t.force(4);
+    Actor a = monster(1);
+    f.turn(t, {a});
+    assert(t.kept() == 1);
+    Group none;
+    none.start(5, false);
+    t.run(none);
+    a.pending = true;
+    assert(f.turn(t, {a}).empty() && t.kept() == 1 && t.seen() == 0);
+    Map m;
+    m.at[1] = {true, 3, kEve};
+    t.watch(kEve, false, kNoPlace, m);
+    assert(t.kills() == 1 && t.kept() == 0 && t.ring_words() == " tk=1.4.0.1001.2");
+  }
+  { // new_actor: after a new group, another FSBActor under a kept GUID is a new actor. Its kept entry ends with no
+    // pay. It rolls from its own plain stats: the old raise moves nothing on it.
+    Game f;
+    f.base.max_hp_value = 100, f.base.max_hp_rate = 0.35f;
+    Tiers t;
+    t.run(six(8));
+    t.force(6);
+    Actor a = monster(1);
+    a.fsb = 0x1000;
+    f.turn(t, {a});
+    assert(t.kept() == 1 && f(1).max_hp_rate > 0.35f);
+    f.at.erase(1); // SB made another actor under GUID 1, at its plain stats
+    a.fsb = 0x2000;
+    Group none;
+    none.start(8, false);
+    t.run(none);
+    assert(f.turn(t, {a}).empty() && t.kept() == 0 && same(f(1), f.base));
+  }
+  { // two_games: a guest who played solo under her own seed and lines (a force used, kills, a force left) joins the
+    // host's group. Her game rolls again and moves every raise of her own in place: each spawn alive on both games
+    // ends with the same tier and the same stats as on the host's game, which never had her history.
+    Game fa, fb;
+    fa.base.max_hp_value = fb.base.max_hp_value = 200;
+    fa.base.max_hp_rate = fb.base.max_hp_rate = 0.35f; // fight.scaling's raise made before, on both games
+    Tiers a, b;
+    a.run(six(99, 3, 1));
+    std::vector<Actor> va, vb;
+    for (uint32_t g = 1; g <= 80; ++g) {
+      va.push_back(monster(g));
+      Actor y = monster(g + 100000); // the same spawn key on the host's game under another GUID
+      y.spawn_id = va.back().spawn_id;
+      vb.push_back(y);
+    }
+    a.force(6);
+    fa.turn(a, va);
+    Map m;
+    std::map<uint32_t, bool> killed;
+    for (const Mark &k : a.view().marks) {
+      killed[k.guid] = k.guid % 3 == 0; // her kills leave the kept list
+      m.at[k.guid] = {true, killed[k.guid] ? 3 : 1, kEve};
+    }
+    a.watch(kEve, false, kNoPlace, m);
+    for (Actor &x : va)
+      if (killed[x.guid])
+        x.life = 3; // dead on her game only
+    a.force(5);     // a solo force not used yet
+    assert(a.kept() > 0 && a.kills() > 0);
+    const Group host = armed_group(42);
+    a.run(host), a.force(0); // what tiers.lua sends in a Coop session
+    b.run(host), b.force(0);
+    fa.turn(a, va);
+    fb.turn(b, vb);
+    std::map<uint32_t, Mark> ta, tb;
+    for (const Mark &k : a.view().marks)
+      ta[k.guid] = k;
+    for (const Mark &k : b.view().marks)
+      tb[k.guid - 100000] = k;
+    assert(!ta.empty());
+    for (uint32_t g = 1; g <= 80; ++g) {
+      if (killed[g])
+        continue;
+      assert(ta.count(g) == tb.count(g));
+      assert(!ta.count(g) || (ta[g].tier == tb[g].tier && ta[g].boss == tb[g].boss));
+      assert(same(fa(g), fb(g + 100000)));
+    }
+  }
+  { // steps: SB's float adds land a rate exactly on its target (a rate of 3.05 cannot reach 0.35 in one add), never
+    // below it on the way, down or up. base_of: the rate before the raise while SB holds the raised value. With a
+    // raise made after ours (fight.scaling's), only our factor comes out and the later raise stays. retier: no delta
+    // for the same line, a rate that is not a number left as it is.
+    const auto add = [](float r, const std::vector<float> &ds, float floor) {
+      for (const float d : ds)
+        r = r + d, assert(r >= floor);
+      return r;
+    };
+    for (const float before : {0.f, 1e-9f, 0.1f, 0.35f, 1.7f, 3.3f})
+      for (const float rate : {0.25f, 0.5f, 0.65f, 1.f, 2.f, 4.f, 10.f}) {
+        const float now = before + (1 + before) * rate;
+        const Moved m{true, before, now, rate};
+        assert(base_of(now, m) == before);
+        const auto down = steps(now, before), up = steps(before, now);
+        assert(!down.empty() && down.size() <= 4 && add(now, down, before) == before);
+        assert(!up.empty() && up.size() <= 4 && add(before, up, now) == now);
+        const float later = now + (1 + now) * 0.35f; // scaling's 1.35 after ours
+        const float want = (1 + later) / (1 + rate) - 1;
+        assert(base_of(later, m) == want && std::fabs(want - ((1 + before) * 1.35f - 1)) < 1e-5f);
+        assert(add(later, steps(later, want), want) == want);
+      }
+    assert(steps(0.2f, 0.2f).empty() && base_of(0.7f, Moved{}) == 0.7f);
+    Moved hp{true, 0, 2, 2}, atk{true, 0, 1, 1};
+    Stats s;
+    s.max_hp_value = 100, s.max_hp_rate = 2, s.attack_rate = std::numeric_limits<float>::quiet_NaN();
+    const Line l = line(2, 1);
+    assert(retier(&l, s, true, hp, atk).stats.empty() && hp.on && hp.after == 2 && atk.on && atk.after == 1);
   }
   { // fallback: a tier with no line comes out at the highest line below it (an older SP sends tiers 1-3 only).
     Tiers t = armed();
@@ -153,10 +415,11 @@ int main() {
     const Raise r = raise_of(line(1, 0.5f), s, true);
     assert(r.stats[0].delta == 1.35f && r.stats[1].delta == 270 && r.stats[2].delta == 0.55f);
   }
-  { // near_kill: a kept actor that dies within 50 m of our EVE pays her though another player landed the last hit;
-    // farther, or with EVE's place unread, it leaves with no pay.
+  { // near_kill: with nearby on (the pair is linked), a kept actor that dies within 50 m of our EVE pays her though
+    // another player landed the last hit; farther, or with EVE's place unread, it leaves with no pay.
     const float eve[3] = {0, 0, 0};
     Tiers t = armed();
+    t.nearby(true);
     t.force(1);
     t.census({monster(1)}, true, hp100);
     t.force(1);
@@ -171,6 +434,20 @@ int main() {
     m.at[3] = {true, 3, 99, true, {10, 0, 0}};
     t.watch(kEve, false, eve, m);
     assert(t.kills() == 1);
+  }
+  { // solo_kill: nearby off (solo), a kept actor that dies 1 m from our EVE with another last player (an ally, another
+    // enemy, a fall) leaves with no pay; one with our EVE as the last player pays.
+    const float eve[3] = {0, 0, 0};
+    Tiers t = armed();
+    t.force(1);
+    t.census({monster(1)}, true, hp100);
+    t.force(1);
+    t.census({monster(2)}, true, hp100);
+    Map m;
+    m.at[1] = {true, 3, 99, true, {100, 0, 0}};
+    m.at[2] = {true, 3, kEve, true, {100, 0, 0}};
+    t.watch(kEve, true, eve, m);
+    assert(t.kills() == 1 && t.kept() == 0);
   }
   { // raise_of: rate, HP by the MaxHP gained, attack rate, effects without id 0; hp off leaves the first two out.
     const Raise r = raise_of(line(0.5f, 0.25f, {11, 0, 12}), hp_of(200), true);
@@ -203,9 +480,10 @@ int main() {
     const auto out = t.census({c}, true, hp100);
     assert(out.size() == 1 && out[0].guid == 1 && t.kept() == 1 && t.raised() == 3);
   }
-  { // forced: force 2 gives the next eligible Monster tier 2 once; the ones after roll about 5 %.
-    Tiers t = armed();
-    t.rng.s = 1;
+  { // forced: force 2 gives the next eligible Monster tier 2 once; the ones after roll about 25 % (the old 128 cap
+    // held this count under 128).
+    Tiers t;
+    t.run(armed_group(1));
     t.force(2);
     auto out = t.census({monster(1)}, true, hp100);
     assert(out.size() == 1 && out[0].guid == 1 && out[0].tier == 2 && !out[0].boss);
@@ -215,7 +493,7 @@ int main() {
     int raised = 0;
     for (uint32_t g = 2; g < 2002; ++g)
       raised += int(t.census({monster(g)}, true, hp100).size());
-    assert(raised > 50 && raised < 150);
+    assert(raised > 400 && raised < 600);
   }
   { // once_per_guid: a raised actor is never raised again while it lives, even forced.
     Tiers t = armed();
@@ -328,14 +606,15 @@ int main() {
     assert(t.census({monster(1)}, true, hp100).empty());
     assert(t.kept() == 1 && t.raised() == 1);
   }
-  { // reset_lines: dropped lines no longer count; a boss gets the highest boss line set after the reset.
+  { // new_lines: a group's lines replace the last ones whole; a boss gets the highest boss line of the new group.
     Tiers t = armed();
     t.set(9, line(3, 3)); // boss tier 3
-    t.reset_lines();
-    t.set(7, line(1, 1));
+    Group g;
+    g.add(7, line(1, 1));
+    t.run(g);
     const auto out = t.census({boss(1, 9)}, true, hp100);
     assert(out.size() == 1 && out[0].boss && out[0].tier == 1);
-    t.reset_lines();
+    t.run(Group());
     assert(t.census({boss(2, 9)}, true, hp100).empty());
   }
   { // force_boss_waits: force boss with no boss line raises nothing and stays for the next Monster.
@@ -395,16 +674,34 @@ int main() {
     const std::string w = t.ring_words();
     assert(w.rfind(" tk=5.1.0.1005.2;", 0) == 0 && ends_with(w, ";20.1.0.1020.2"));
   }
-  { // full: 128 kept actors refuse a new raise and count it; a map change (none of them in the first whole walk after
-    // it) clears seen and kept.
-    Tiers t = armed();
-    for (uint32_t g = 1; g <= kMaxKept + 2; ++g) {
+  { // no_cap: a game that already keeps 300 raised actors still raises the next spawn as a game that keeps none: how
+    // many a game keeps never changes a roll. A map change (none of them in the first whole walk after it) clears seen
+    // and kept.
+    Tiers t = armed(), fresh = armed();
+    for (uint32_t g = 1; g <= 300; ++g) {
       t.force(1);
       t.census({monster(g)}, true, hp100);
     }
-    assert(t.kept() == kMaxKept && t.full() == 2 && t.raised() == kMaxKept);
+    assert(t.kept() == 300 && t.raised() == 300);
+    std::vector<Actor> more;
+    for (uint32_t g = 301; g <= 700; ++g)
+      more.push_back(monster(g));
+    const auto ra = t.census(more, true, hp100), rb = fresh.census(more, true, hp100);
+    assert(ra.size() == rb.size() && ra.size() > 60);
+    for (size_t i = 0; i < ra.size(); ++i)
+      assert(ra[i].guid == rb[i].guid && ra[i].tier == rb[i].tier);
+    assert(t.kept() == 300 + ra.size());
     t.forget_absent({});
     assert(t.kept() == 0 && t.seen() == 0);
+  }
+  { // group: seed starts a group with no line, a set adds one by Tiers::set()'s rule, a new start drops them.
+    Group g;
+    assert(g.add(1, line(1, 1)) && g.add(12, line(2, 1)) && !g.add(13, line(1, 1)) && !g.add(2, line(11, 1)));
+    assert(g.lines[0].set && g.lines[11].set && g.lines[11].hp == 2 && !g.lines[1].set);
+    g.start(9, true);
+    assert(g.seed == 9 && g.nearby && !g.lines[0].set && !g.lines[11].set);
+    g.start(9, false);
+    assert(!g.nearby);
   }
   { // set: n outside 1-12 is refused.
     Tiers t;
@@ -428,14 +725,14 @@ int main() {
   { // The status line: the state, why, the run, the counts and the ring as tiers.lua parses them.
     Tiers t = armed();
     assert(status_line("off", "none", 5, t.view(), {}) ==
-           "tiers=off why=none run=5 seen=0 raised=0 kept=0 full=0 tk=- tw=- tc=-");
+           "tiers=off why=none run=5 seen=0 raised=0 kept=0 tk=- tw=- tc=-");
     t.force(2);
     t.census({monster(1)}, true, hp100);
     Map m;
     m.at[1] = {true, 3, kEve};
     t.watch(kEve, false, kNoPlace, m);
     assert(status_line("held", hold_word(Hold::zone), 9, t.view(), {{2, false, 0xab}}) ==
-           "tiers=held why=zone run=9 seen=1 raised=1 kept=0 full=0 tk=1.2.0.1001.2 tw=- tc=2.0.ab");
+           "tiers=held why=zone run=9 seen=1 raised=1 kept=0 tk=1.2.0.1001.2 tw=- tc=2.0.ab");
     assert(std::string(hold_word(Hold::none)) == "none" && std::string(hold_word(Hold::photo)) == "photo");
   }
   { // line_of: millionths to rates, the ids as given; a line of 10 passes set(), above it does not.
