@@ -587,11 +587,12 @@ function Dress.plan(choices,fits,mode,toggles,character)
 end
 
 -- "fit:Slot,Slot.Key fit2" -> choices, or nil and why. A fit word is Fits.word's: %XX gives the byte back. A slot word
--- is Fits.word_of's: Slot, or Slot.Key for a sidecar piece of several in its slot.
+-- is Fits.word_of's: Slot, or Slot.Key for a sidecar piece of several in its slot. A Key holds the characters
+-- closet/cns_import.lua's sidecar check lets in (A-Z a-z 0-9 _ -).
 function Dress.parse(words)
     local choices={}
     for _,word in ipairs(words) do
-        local fit,slots=word:match('^([%w_%.%-%%]+):([%w,%.]+)$')
+        local fit,slots=word:match('^([%w_%.%-%%]+):([%w,%._%-]+)$')
         if fit then
             local list={}
             for slot in slots:gmatch('[^,]+') do list[#list+1]=slot end
