@@ -766,6 +766,38 @@ return run('page_model', {
         Fits.BY_ID, Fits.PACKS = by_id, packs
         ok(good, why)
     end,
+    -- Review of PR 65 (F9): the grid is read twice a tick. With a base body worn, no shape.lua row and no Body piece it
+    -- ran model.options of the body at each read. The body's controls are kept until the catalogue changes.
+    the_grid_reads_the_body_options_once_a_catalogue = function()
+        local by_id, packs, rev = Fits.BY_ID, Fits.PACKS, Fits.REV
+        Fits.BY_ID = {}
+        local bare = {Outfit = 'Apron', Pack = 'A', Origin = 'custom', Slot = 'FullOutfit', Mesh = '/Game/A',
+            Whole = true, Body = 'apron', Role = 'body', Base = true, Pieces = {}, Variants = {{Name = 'One'}, {Name = 'Two'}},
+            Controls = {}}
+        Fits.PACKS = {bare = bare}
+        local good, why = pcall(function()
+            local options = {variant = function() return 1 end, get = function() return 0 end,
+                range = function() return 0, 1, 0.05 end, choice = function() return 'pack' end}
+            local model = Model.new({slots = Slots, fits = Fits, installed = function() return true end})
+            local n = 0
+            local opts = model.options
+            model.options = function(...) n = n + 1; return opts(...) end
+            local pm = PageModel.new({model = model, options = options, words = function() return T.en end,
+                shape = {rows = function() return {} end, get = function() return 0 end},
+                dress = {choices = function() return {{fit = 'bare', slots = {'BaseBody'}}} end,
+                    plan = function() return {body = {fit = 'bare'}} end},
+                studio = {show = function() return true end}, presets = {list = function() return {} end}})
+            pm.grid()
+            n = 0
+            for _ = 1, 100 do pm.grid() end
+            eq(n, 0, 'no options read while nothing changed')
+            bare.Controls = {ScalarControls = {{DisplayName = 'Oil', ParamName = 'Oil', MaterialIndex = 0, Value = 0}}}
+            Fits.REV = Fits.REV + 1
+            eq(pm.can_shape(), true, 'read again once the catalogue changed')
+        end)
+        Fits.BY_ID, Fits.PACKS, Fits.REV = by_id, packs, rev
+        ok(good, why)
+    end,
     -- Hair parts: the Parts section reads 'Parts' (closet.options.parts), its rows toggle each part.
     a_hair_parts_section_is_named_parts = function()
         OPTIONS.hp = {{header = 'HP'}, {section = 'Parts', toggles = {1}},
