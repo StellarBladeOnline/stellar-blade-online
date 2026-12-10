@@ -421,7 +421,10 @@ public:
   // gives an actor's stats for the raise.
   template <class StatsOf> std::vector<Raise> census(const std::vector<Actor> &actors, bool rolling, StatsOf stats_of) {
     std::vector<Raise> out;
-    std::vector<uint64_t> boss_zones; // zones of a live active boss's spawn row: that arena's adds never roll
+    // Zones of a live active boss's spawn row: that arena's adds do not roll. An add first seen there is taken as seen,
+    // so it does not roll again while it lives. A game that first sees it after the boss died rolls it: this rule
+    // depends on each game's first sight and story state, unlike the seed roll.
+    std::vector<uint64_t> boss_zones;
     for (const Actor &a : actors)
       if (a.type == kTypeBoss && alive(a.life) && a.active && a.row.found)
         boss_zones.push_back(a.row.zone);

@@ -66,6 +66,13 @@ game counts by itself goes in. Solo the seed comes from the native part's run (t
 rolls change at each game launch. The host keeps that seed in a Coop session and sends it to every guest with his
 lines. A spawn keeps its tier for as long as the group stays.
 
+Whether an enemy may roll is not in the seed. A Monster in the zone of a live active boss does not roll. Each game
+takes that add as seen at its first census. Under one group it does not roll again while it lives, even after the boss
+dies. A game that first sees the add after the boss died rolls it by the seed. So a guest who joins after a boss fight
+can raise an add that the host's game left plain. Each save also has its own story state: a boss may be dead on one PC
+and alive on another. Every game gives an add the same tier only when the boss state was the same on each game at its
+first census.
+
 A new group rolls every enemy again. A new seed and new lines each count as a new group. `near` alone does not. The
 next census moves the raise of each enemy raised under the group before in place, through SB's ApplyStat as the raise
 made it. Each rate goes from what it holds straight to its value before the raise times the new line's factor. An
@@ -73,11 +80,11 @@ enemy that rolls no tier gets back the rates it had before the raise. The same t
 HP gets the MaxHP gained only, so a hurt enemy keeps the HP it lost. A lower MaxHP holds HP at most it: the job never
 writes HP down, because a drop of HP runs SB's on-hit effects. A raise that [enemy scaling](scaling.md) made after the
 tier raise stays: only the tier's factor comes out. An enemy in pending death keeps its raise, so its kill pays at its
-tier. So an enemy's tier and raise come from the group and its spawn key alone, whatever each game rolled or raised
-before. A guest's enemies raised under her own seed and lines before she joined get the host's tier once his line
-comes. They get hers again when she leaves. A line's effects would stay on an enemy (SBO has no removal call for them
-yet). SP's lines carry none. A game keeps every raised enemy still in its map, with no cap: a cap would fill by each
-game's own history and leave a spawn plain on one game while another raises it.
+tier. Outside a boss's zone an enemy's tier and raise then come from the group and its spawn key alone, whatever each
+game rolled or raised before. A guest's enemies raised under her own seed and lines before she joined get the host's
+tier once his line comes. They get hers again when she leaves. A line's effects would stay on an enemy (SBO has no
+removal call for them yet). SP's lines carry none. A game keeps every raised enemy still in its map, with no cap: a cap
+would fill by each game's own history and leave a spawn plain on one game while another raises it.
 
 `tiers off` stops the job. No enemy rolls and the kill watch stops. Every raise stays, so the same group sent again
 after it changes nothing. The Night Operation shop screen, a race or an SP trip turns the tiers off for a while, on
