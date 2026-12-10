@@ -16,7 +16,7 @@
 // 0x146f83ac8 (FUN_14093e0f0) and 0x146f84580 (FUN_140943210). Its readers:
 // - FUN_14268e610(actor, tag, custom): ASBCharacter's sender. FindFunction 0x142b7a500 (actor, the FName 0x146f6cd68),
 //   then the actor's ProcessEvent (vtable +0x218) with the parms {tag, custom}, two FNames at +0 and +8. Its callers
-//   FUN_14244c460, FUN_14244c560 and FUN_1422caea0.
+//   FUN_14244c460, FUN_14244c560, FUN_1422caea0 and FUN_141c34760 (its call at 0x141c35c36).
 // - FUN_14245b240(unused, actor, &tag, &custom): the show data's sender (FUN_14245b120 and FUN_14c84a980 call it after
 //   their show action's checks). Null actor: 0. An ASBCharacter (FUN_14201e590, the IsA test on FUN_141ff4cc0's class):
 //   FindFunction of the FName 0x146f6cd68 and ProcessEvent as above, 1. Else an SBZoneEnvActor (class getter
