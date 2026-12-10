@@ -3,12 +3,14 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Copies Survival Protocol's Splitter burst (SurvivalProtocol, here online/modes/sp/legacy/main.lua: taSplit). Schizo
 -- decided the port (2026-12-10); it falls under the SBO License.
--- fight/tiers/split.lua: a fallen Splitter's two Swarmers. SP spawned them from its own spawn rows (RL_SPLIT_*, kind 0)
--- at its arenas' spawn point and moved them to the body. Here the player controller's create request spawns SB's own
--- character DED_M_ClriketA_01 (CharacterTable ID 15003001, SP's split character) at the body, cheat on and key 0, as
--- core/enemy.lua does: no spawn row, no spawn point, no zone storage, nothing saved. On build 26123051 the request
--- (0x1423bdd20) queues a job on SB's local logic queue (0x141af4b70); the bodies show later. SP's warning effect and
--- sound are not ported.
+-- fight/tiers/split.lua: a fallen Splitter's two bodies. SP spawned them from its own spawn rows (RL_SPLIT_*, kind 0)
+-- at its arenas' spawn point, moved them to the body and gave them tier 1. Here the player controller's create request
+-- spawns SB's own character DED_M_ClriketA_01 (CharacterTable ID 15003001, SP's split character) at the body, cheat on
+-- and key 0, as core/enemy.lua does: no spawn row, no spawn point, no zone storage, nothing saved. The key becomes the
+-- body's EventSpawnId (0x1423bdd20 stores it at the job's +0x3c, 0x141b0a990 hands it to 0x141ad24d0,
+-- CreateClientActor 0x141ba7f60 writes it at +0x61c), so world tiers never roll these bodies: they stay plain. On build
+-- 26123051 the request (0x1423bdd20) queues a job on SB's local logic queue (0x141af4b70); the bodies show later. SP's
+-- warning effect and sound are not ported.
 local U=require('core.unreal')
 local Split={ID=15003001,NAME='DED_M_ClriketA_01',APART_CM=100}
 -- One body: the one call, for Split.ID only.
