@@ -1239,6 +1239,20 @@ assert(again.loaded==true and #again_logs==3,'carried at the second start: '..ta
     assert(#got==Host.SHOW_LINES and got[Host.SHOW_LINES][1]==Host.SHOW_LINES,'k7: '..#got..' events in one frame')
     s.frame()
     assert(#got==Host.SHOW_LINES+6 and got[#got][1]==Host.SHOW_LINES+6 and #pending==0,'k7: the rest at the next frame')
+    -- A map load: the lines still queued are dropped before SP's map pre-hook runs (it counts the load, rlLoadCount),
+    -- so an old map's address never reaches SP after it. A line queued after the load does.
+    local pre,left=#maps+1,nil
+    s.env.RegisterLoadMapPreHook(function() left=#pending end)
+    got={}
+    queue('SP_MobAlive 4242 None\n','SP_MobDead 4343 None\n')
+    maps[pre]()
+    assert(left==0 and #pending==0,'k7: '..tostring(left)..' bytes of the old map kept at the map load')
+    local told_load=false
+    for _,l in ipairs(s_logs) do told_load=told_load or l:find('2 show events of the old map dropped',1,true)~=nil end
+    assert(told_load,'k7: the drop at the map load is not logged: '..table.concat(s_logs,' | '))
+    queue('SP_MobAlive 4444 None\n')
+    s.frame()
+    assert(#got==1 and got[1][1]==4444,'k7: '..#got..' events after the map load')
     -- Without sbo_sp_show (an older DLL): said once, frame() runs.
     local none_folder=mods('RoguelikeMode : 0')
     local none,none_logs=start(none_folder)

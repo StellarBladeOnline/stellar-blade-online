@@ -567,13 +567,15 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   `legacy: SP's NotifyShowEvent hooks are not handed to UE4SS`. The native part replaces SB's two senders of the event
   (0x14245b240 for the show data, 0x14268e610 for ASBCharacter) while SBO is on. Each replacement queues SP's five
   events (`SP_WavePhase`, `SP_MobAlive`, `SP_MobDead`, `SP_TachyDown`, `SP_TachyUp`) with the actor's address and the
-  custom name, then makes SB's own calls. Each frame the host reads up to `Host.SHOW_LINES` (64) events from the
-  queue through `sbo_sp_show` and hands each to `rlShowDispatch`, as UE4SS did. It sees every SP event of every class,
-  where UE4SS called only the hook of the class's own function. SP's boss trace (`RL_FLAGS.bosstrace`) sees SP's five
-  events only. `sbo-status.txt` gets `spshow=<in|waiting|off|refused|fault> queued=<n> dropped=<n>`. `UE4SS.log`
-  gets `spshow: SB's NotifyShowEvent senders ... hooked` and a line for a refusal, a fault or events dropped on a full
-  queue (256). The senders go in and back only at a frame with no SB logic task in flight. They go back at `sbo off`
-  and after a fault.
+  custom name, then makes SB's own calls. Each frame the host reads up to `Host.SHOW_LINES` (64) events from the queue
+  through `sbo_sp_show` and hands each to `rlShowDispatch`, as UE4SS did. It sees every SP event of every class, where
+  UE4SS called only the hook of the class's own function. Each of SP's map pre-hooks first drops the events still
+  queued (`legacy: <n> show events of the old map dropped at the map load`): SP's pre-hook counts the load, so an old
+  map's actor address read after it would pass as one of the new map's. SP's boss trace (`RL_FLAGS.bosstrace`) sees
+  SP's five events only. `sbo-status.txt` gets `spshow=<in|waiting|off|refused|fault> queued=<n> dropped=<n>`.
+  `UE4SS.log` gets `spshow: SB's NotifyShowEvent senders ... hooked` and a line for a refusal, a fault or events
+  dropped on a full queue (256). The senders go in and back only at a frame with no SB logic task in flight. They go
+  back at `sbo off` and after a fault.
 - SP's PERF line counts the host's own work as `host keys` (SP's key binds read), `host poll` (SP's new-object
   watches listed) and `host shows` (SP's show events read and handled). A host frame of 100 ms or more logs `legacy: slow frame` with the time of the keys, the poll and
   SP's loop and the Lua heap before and after that frame. That line comes at most once in 10 s. The next frame logs
