@@ -1695,9 +1695,11 @@ function EquipPage.new(o)
         local id=row and row.weapon and row.id or o.weapon.worn()
         if id~=pace.wielded then pace.wielded=id; o.studio_weapon.pick(id) end
         o.studio_weapon.tick()
-        if o.studio_weapon.show and (on or pace.sword_shown) then
-            pace.sword_shown=on or nil
-            o.studio_weapon.show(on)
+        -- With the turntable ours shows and SB's stays hidden: show(true) unhid it (test-all 9 Dec: a second copy fell).
+        local vis=on and not o.turntable
+        if o.studio_weapon.show and (vis or pace.sword_shown) then
+            pace.sword_shown=vis or nil
+            o.studio_weapon.show(vis)
         end
         -- Schizo 8 Dec 2026 (the turntable): on the page the sword turns in front of her (closet/equip/turntable.lua).
         if o.turntable then o.turntable.tick(on) end
