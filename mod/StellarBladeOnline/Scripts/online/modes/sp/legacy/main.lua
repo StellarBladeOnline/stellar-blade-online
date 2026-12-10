@@ -6633,7 +6633,11 @@ function rlBossRescue(c, why)
         try(function() return c.bCharacterHiddenInGame end) and "hidden" or "shown", d0))
 end
 rlBrGen, rlBrSeen = -1, {}
+-- (SBO perf) the watchers that only work in a run (this one, boss idle, zombie, hold, wave watchdog, stall guard, Omega
+-- zone, inactive rescue, boss trace) tick forever. With no run on and their run state already reset, a tick now only
+-- reschedules itself: their game-thread half would return at once. About 26 callbacks a second with no run before.
 function rlBossRescueWatch()
+    if not rlRunActive and rlBrGen == rlLoopStartGen and rlBrNote then ExecuteWithDelay(1000, rlBossRescueWatch) return end   -- (SBO perf) no run, state reset: no game-thread hop
     ExecuteInGameThread(function() safe("boss rescue watch", function()
         if rlBrGen ~= rlLoopStartGen then rlBrGen, rlBrSeen = rlLoopStartGen, {}; rlBossRescueN = {}; rlBrNote = {} end
         rlBrNote = rlBrNote or {}
@@ -6722,6 +6726,7 @@ function rlBiMarkFought(c, e, w)
     if a and try(function() return c:IsRunningSkill() end) == true then rlBiEverSkill[a] = true end
 end
 function rlBossIdleWatch()
+    if not rlRunActive and rlBiGen == rlLoopStartGen then ExecuteWithDelay(1000, rlBossIdleWatch) return end   -- (SBO perf) no run, state reset: no game-thread hop
     ExecuteInGameThread(function() safe("boss idle watch", function()
         if rlBiGen ~= rlLoopStartGen then rlBiResetRun() end   -- (lua487) one reset for every run flag
         if (AUTOTEST and not AT_PHASE) or (RL_FLAGS and RL_FLAGS.nobossidle) then return end   -- (lua434) phase test runs it too
@@ -10141,6 +10146,7 @@ ExecuteWithDelay(9000, rlFastKick)
 -- (lua338) HOLD WATCH: a normal wave with no new wave for 75 s+ says what holds it; after 90 s, bodies that never went into battle are retired
 rlHwWave, rlHwLogAt, rlHwRel = -1, -100, -1
 function rlHoldWatch()
+    if not rlRunActive and rlHwWave == -1 then ExecuteWithDelay(5000, rlHoldWatch) return end   -- (SBO perf) no run, state reset: no game-thread hop
     ExecuteInGameThread(function() safe("hold watch", function()
         if not (rlRunActive and not rlRunOver and rlDifficulty and not rlVictory) then rlHwWave = -1; return end
         if rlLoopsHold and rlLoopsHold() then return end
@@ -10194,6 +10200,7 @@ ExecuteWithDelay(12000, rlHoldWatch)
 RL_ZOMBIE_S = RL_ZOMBIE_S or 6
 rlZombieIdle, rlZombieN, rlZombieGen = {}, 0, -1
 function rlZombieWatch()
+    if not rlRunActive and rlZombieGen == rlLoopStartGen then ExecuteWithDelay(1000, rlZombieWatch) return end   -- (SBO perf) no run, state reset: no game-thread hop
     ExecuteInGameThread(function() safe("zombie watch", function()
         if rlZombieGen ~= rlLoopStartGen then rlZombieIdle, rlZombieGen = {}, rlLoopStartGen end
         if RL_FLAGS and RL_FLAGS.nozombie then return end
@@ -10246,6 +10253,7 @@ ExecuteWithDelay(13000, rlZombieWatch)
 local wdWave, wdT0, wdTries = -1, 0, 0
 wdStragAt = nil
 local function rlWaveWatch()
+    if not rlRunActive and wdWave == -1 then ExecuteWithDelay(3000, rlWaveWatch) return end   -- (SBO perf) no run, state reset: no game-thread hop
     ExecuteInGameThread(function() safe("wave watchdog", function()
         if not (rlRunActive and not rlRunOver and rlDifficulty) then wdWave = -1; return end   -- (lua237) auto-test runs it too (stragglers only)
         if rlLoopsHold and rlLoopsHold() then return end          -- (lua279) paused / just unpaused
@@ -12130,6 +12138,7 @@ function rlRescueTick()
     end
 end
 function rlRescuePump()
+    if not rlRunActive and RL_RESCUE == nil then ExecuteWithDelay(500,rlRescuePump) return end   -- (SBO perf) no run, state reset: no game-thread hop
     ExecuteInGameThread(function() safe("inactive rescue",rlRescueTick) end)
     ExecuteWithDelay(500,rlRescuePump)
 end
@@ -12330,6 +12339,7 @@ rlMoveActor = function(c, loc, yaw, tag, ...)
     return rlTestMoveOrig(c, loc, yaw, tag, ...)
 end
 function rlTestBossTrace()
+    if not rlTestOn() then ExecuteWithDelay(1000, rlTestBossTrace) return end   -- (SBO perf) trace off: no game-thread hop
     ExecuteInGameThread(function() safe("boss trace", function()
         if not rlTestOn() then return end
         local pawn = getPawn(); local e = pawn and try(function() return pawn:K2_GetActorLocation() end)
@@ -12413,6 +12423,7 @@ function rlStallBodies(anyTag)
     return out
 end
 function rlStallTick()
+    if not rlRunActive and RL_STALL.w == -1 then ExecuteWithDelay(1000, rlStallTick) return end   -- (SBO perf) no run, state reset: no game-thread hop
     ExecuteInGameThread(function() safe("stall guard", function()
         local S = RL_STALL
         if not (RL_NATIVE_PHASES and rlRunActive and not rlRunOver and not rlVictory) or rlATOld() then S.w = -1; return end
@@ -12666,6 +12677,7 @@ end
 -- 20 m from the arena centre for 2 s is moved (warp shimmer, never dragged) to a spot 9 m from the centre on Eve's side.
 RL_NKZONE = { far = {} }
 function rlNkZoneTick()
+    if not rlRunActive and next(RL_NKZONE.far) == nil then ExecuteWithDelay(1000, rlNkZoneTick) return end   -- (SBO perf) no run, state reset: no game-thread hop
     ExecuteInGameThread(function() safe("omega zone", function()
         local Z = RL_NKZONE
         if not (rlArena and rlArena.key == "nk" and rlRunActive and not rlRunOver and not rlVictory) or rlATOld() then Z.far = {}; return end
