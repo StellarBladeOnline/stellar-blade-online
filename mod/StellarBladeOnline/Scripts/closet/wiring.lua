@@ -1182,6 +1182,8 @@ equip=function(M,Ui)
         drop=function(ours)
             if require('core.unreal').valid(ours) then ours:K2_DestroyComponent(ours) end
         end,
+        valid=require('core.unreal').valid,
+        full=function(x) local U=require('core.unreal'); return U.text(x:GetFullName()) end,
         log=equip.log})
     M.closet_equip=require('closet.equip.page').new({search=require('closet.equip.search').new({log=log,
             hint=function() local h=(words().equip or {}).hints; return h and h.search_box or 'Search' end}),

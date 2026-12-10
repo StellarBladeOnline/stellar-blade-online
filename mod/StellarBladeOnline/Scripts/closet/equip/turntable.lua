@@ -41,7 +41,7 @@ end
 
 -- o: sword (fn -> the studio sword component or nil), stand (fn(sword) -> a new component of ours drawing its mesh
 -- and materials), dress (fn(sword, ours): its mesh and materials on ours again), key (fn(sword) -> its mesh's path),
--- drop (fn(ours): destroyed), shot (fn -> closet/equip/camera.lua's shot: at, rot), body (fn
+-- drop (fn(ours): destroyed), valid (fn(x) -> x while it lives, else nil), full (fn(x) -> its full name), shot (fn -> closet/equip/camera.lua's shot: at, rot), body (fn
 -- -> her body component's world place or nil), bounds (fn(mesh) -> its FBoxSphereBounds: Origin, BoxExtent), clock
 -- (default os.clock), log. where (fn(component) -> a line on its place and state; optional): said once a weapon, a
 -- second after it stood, for ours and SB's sword (test-all 9 Dec: a second copy fell from high up on some weapons).
@@ -57,17 +57,30 @@ function Turntable.new(o)
     local told={}
     local function tell(key,line) if not told[key] then told[key]=true; o.log('turntable: '..line) end end
     local function v3(v) return v and ('%.0f,%.0f,%.0f'):format(v.X or 0,v.Y or 0,v.Z or 0) or '?' end
+    -- x still the object kept under name: valid and the same full name (a freed object's place taken by another
+    -- reads another name).
+    local function live(x,name)
+        if not o.valid(x) then return false end
+        local read,now=pcall(o.full,x)
+        return read and now==name
+    end
+    -- Review of PR 65 (F5): the studio goes with its level (a map change after the menu closed on this page). A kept
+    -- component that no longer lives is dropped from kept with no engine call.
     local function back()
         if not kept then return end
         local k=kept
         kept,start=nil,nil
-        pcall(o.drop,k.ours)
+        if live(k.ours,k.ours_name) then pcall(o.drop,k.ours) end
+        if not live(k.c,k.name) then return end
         local ran,why=pcall(function() k.c:SetHiddenInGame(false,true) end)
         if not ran then fail(why) end
     end
     -- on: a sword of ours turns in front of her, SB's hidden; off: ours gone, SB's shown again (once).
     function self.tick(on)
-        if not on then told={}; return back() end
+        if not on then
+            if next(told) then told={} end -- No new table a tick off the page.
+            return back()
+        end
         local c=o.sword()
         if kept and not rawequal(kept.c,c) then back() end -- Another studio's sword.
         if not c then return end
@@ -81,7 +94,7 @@ function Turntable.new(o)
             if not kept then
                 local ours=o.stand(c)
                 if not ours then return tell('stand','no component of ours made') end
-                kept={c=c,ours=ours,key=key,since=clock()}
+                kept={c=c,ours=ours,key=key,since=clock(),name=o.full(c),ours_name=o.full(ours)}
                 c:SetHiddenInGame(true,true)
             elseif kept.key~=key then -- Another weapon picked: its mesh and materials on ours.
                 o.dress(c,kept.ours)

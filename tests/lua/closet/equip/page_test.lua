@@ -2172,7 +2172,7 @@ return run('page', {
             drop = function() dropped = dropped + 1 end, key = function(c) return c.SkeletalMesh.path end,
             shot = function() return {at = {X = 0, Y = 0, Z = 0}} end, body = function() return {X = 1, Y = 0, Z = 0} end,
             bounds = function() return {Origin = {X = 0, Y = 0, Z = 0}, BoxExtent = {X = 1, Y = 1, Z = 50}} end,
-            log = function() end})
+            valid = function(x) return x end, full = tostring, log = function() end})
         local p = on_button({}, 'weapons', {weapon = weapons({SPEAR}), studio_weapon = SW, turntable = TT})
         p.pad('select')
         p.tick(); p.tick(); p.tick()
@@ -2202,7 +2202,7 @@ return run('page', {
             key = function(c) return c.SkeletalMesh.path end,
             shot = function() return {at = {X = 0, Y = 0, Z = 0}} end, body = function() return {X = 1, Y = 0, Z = 0} end,
             bounds = function() return {Origin = {X = 0, Y = 0, Z = 0}, BoxExtent = {X = 1, Y = 1, Z = 50}} end,
-            log = function() end})
+            valid = function(x) return x end, full = tostring, log = function() end})
         local p = on_button({}, 'weapons', {weapon = weapons({SPEAR}), studio_weapon = SW, turntable = TT})
         p.pad('select')
         p.tick(); p.tick()
