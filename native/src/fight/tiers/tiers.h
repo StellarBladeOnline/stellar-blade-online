@@ -28,6 +28,11 @@
 //   MaxHP, which stat 1 (HP) then gets too. Stat 28, PhysicAttackRate, derives stat 26. 0x141c78870 truncates 1, 2, 3,
 //   26 and 27 but not 4 or 28, so the raise goes through the rates.
 // - ApplyEffect 0x141ad1af0 returns null at once for effect id 0: id 0 means no call.
+// - Giving a raise back (undo()): ApplyStat stores a rate stat as its value plus the delta in float (0x141a64f60's
+//   default case: ADDSS, no floor for stats 4 and 28), then SetStat makes MaxHP again as (1 + stat 4) x stat 3
+//   (0x141a687ca) and holds HP at most MaxHP (0x141a6893e), cut to a whole number (0x141a6895a). A rate set back
+//   to its value before the raise gives an unhurt actor its old MaxHP and HP. HP is never written down: for a drop of
+//   stat 1 ApplyStat runs SB's on-hit effect pass (0x141bb5900 with 7, called from 0x141ba9960).
 #pragma once
 
 #include <algorithm>
@@ -36,7 +41,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
-#include <iterator>
+#include <limits>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -99,6 +104,7 @@ struct Line {
   bool set = false;
   float hp = 0, atk = 0;
   std::array<int32_t, 3> effects{};
+  bool operator==(const Line &o) const { return set == o.set && hp == o.hp && atk == o.atk && effects == o.effects; }
 };
 
 // What the job does to one actor: the stat deltas in order, then the effects (never id 0).
@@ -138,6 +144,40 @@ inline Raise raise_of(const Line &l, const Stats &s, bool hp_on) {
       r.effects.push_back(id);
   return r;
 }
+
+// A rate stat a raise moved (id 0: none): its value before, the delta made and the line's rate.
+struct Moved {
+  int id = 0;
+  float before = 0, delta = 0, rate = 0;
+};
+
+// The deltas, in order, that give a raise back on a rate that reads now. While nothing moved the rate since, SB holds
+// before + delta and the rate goes back to before exactly. Else the raise's factor (1 + rate) comes out of what is
+// there, so a raise made after ours (fight.scaling's) stays. SB adds each delta in float: a large rate cannot land on a
+// small one in one add, so a second add takes the rest, exactly once the two are close. No add lands below the target:
+// SB holds HP at most MaxHP, so a MaxHP below the final one would keep HP down. None: nothing to give back (the raise
+// never landed, or the rate is not a number).
+inline std::vector<float> back(float now, const Moved &m) {
+  std::vector<float> out;
+  if (!std::isfinite(now) || now == m.before)
+    return out;
+  const float target = now == m.before + m.delta ? m.before : (1 + now) / (1 + m.rate) - 1;
+  for (int i = 0; i < 4 && now != target; ++i) {
+    float d = target - now;
+    for (int j = 0; j < 4 && now + d < target; ++j)
+      d = std::nextafter(d, std::numeric_limits<float>::infinity());
+    out.push_back(d);
+    now = now + d;
+  }
+  return out;
+}
+
+// What undo() needs of a kept actor now: in the logic actor map, its life state and its stats.
+struct Now {
+  bool present = false;
+  int32_t life = 0;
+  Stats stats;
+};
 
 // A deterministic generator (xorshift32): spawn_rng() seeds one per roll.
 struct Rng {
@@ -316,6 +356,8 @@ struct Seen {
   float at[3] = {};
 };
 
+struct Group;
+
 class Tiers {
 public:
   bool boss_hp = false; // the boss MaxHP raise: off until game test 6 shows percent HP triggers (G3)
@@ -331,21 +373,16 @@ public:
     lines_[size_t(n - 1)].set = true;
     return true;
   }
-  // Drops every line: Lua sends this before each full group of `tiers set`, so a tier SP no longer marks open stops.
-  void reset_lines() { lines_ = {}; }
   void force(uint8_t f) { force_ = f <= kForceBoss ? f : kForceNone; }
   // `tiers seed <n> near` (the pair of a Coop session is linked): a death within kNearCm of our EVE pays her too.
   // Off (solo), only a death with our EVE as the last player pays. Named nearby: `near` is a Windows macro.
   void nearby(bool on) { nearby_ = on; }
-  // `tiers seed <n>`: each spawn rolls from spawn_rng(n, its key). On a change the actors seen but not kept are
-  // forgotten, so they roll again under the new seed. A raise already made stays.
-  void seed(uint32_t s) {
-    if (s == seed_)
-      return;
-    seed_ = s;
-    for (auto i = seen_.begin(); i != seen_.end();)
-      i = kept(i->first) ? std::next(i) : seen_.erase(i);
-  }
+  // The group the job runs: `tiers on` hands one over, `tiers off` runs none (on false). Each spawn rolls from
+  // spawn_rng(its seed, the spawn key). A change of on, the seed or the lines rolls every actor again, so a tier and
+  // its raise come from the group alone, whatever this game rolled or raised before (a guest's own seed before she
+  // joined, the host's line after it, her own again when she leaves, an off): the actors seen are forgotten and each
+  // kept one gives its raise back first (undo(), before the next census). nearby alone changes no tier.
+  void run(const Group &g, bool on);
   // The first census in play after a load: the actors it did not find left the map, so they no longer count and a
   // kept one leaves with no pay. One still there (a warp, a camp rest or a respawn that kept it) keeps its tier: it is
   // never raised twice. Only after a walk of the whole map: a cut census would drop actors it did not reach.
@@ -416,9 +453,17 @@ public:
         ++full_;
         continue;
       }
-      Raise r = raise_of(l, stats_of(a.guid), !boss || boss_hp);
+      const Stats was = stats_of(a.guid);
+      Raise r = raise_of(l, was, !boss || boss_hp);
       r.guid = a.guid, r.tier = tier, r.boss = boss;
-      kept_.push_back({a.guid, tier, boss, a.spawn_id, a.spawn_index, false, {}});
+      Kept k{a.guid, tier, boss, a.spawn_id, a.spawn_index, false, {}, false, {}};
+      size_t m = 0;
+      for (const Raise::Stat &x : r.stats) // what undo() gives back: the two rates (HP follows MaxHP in SetStat)
+        if (x.id == kStatMaxHpRate)
+          k.moved[m++] = {x.id, was.max_hp_rate, x.delta, l.hp};
+        else if (x.id == kStatAttackRate)
+          k.moved[m++] = {x.id, was.attack_rate, x.delta, l.atk};
+      kept_.push_back(k);
       ++raised_;
       out.push_back(std::move(r));
     }
@@ -446,6 +491,34 @@ public:
       }
       kept_.erase(kept_.begin() + std::ptrdiff_t(i));
     }
+  }
+
+  // The raises run() takes back: for each kept actor it marked, the deltas that put each rate the raise moved back
+  // (back()), for the job to make through ApplyStat in order as it made the raise. now_of(guid) reads the actor. One
+  // gone or no longer in the map leaves with nothing to give back. The job calls it after watch(), which pays a death
+  // first, and before census(), which rolls the actor again under the new group.
+  // shortcut: a line's effects stay on the actor (no removal call read in Ghidra). SP's world lines carry none
+  // (spmenu.lua writes "-"). Read SB's effect removal before SP sends any.
+  template <class NowOf> std::vector<Raise> undo(NowOf now_of) {
+    std::vector<Raise> out;
+    for (auto k = kept_.begin(); k != kept_.end();) {
+      if (!k->stale) {
+        ++k;
+        continue;
+      }
+      const Now n = now_of(k->guid);
+      if (n.present && !gone(n.life)) {
+        Raise r;
+        r.guid = k->guid, r.tier = k->tier, r.boss = k->boss;
+        for (const Moved &m : k->moved)
+          if (m.id)
+            for (const float d : back(m.id == kStatMaxHpRate ? n.stats.max_hp_rate : n.stats.attack_rate, m))
+              r.stats.push_back({m.id, d});
+        out.push_back(std::move(r));
+      }
+      k = kept_.erase(k);
+    }
+    return out;
   }
 
   // Whether census() needs this actor's spawn row: a boss each time (its zone holds adds back), else one not seen yet
@@ -485,6 +558,8 @@ private:
     uint32_t spawn_id, spawn_index;
     bool placed;
     float at[3];
+    bool stale;                  // raised under a group run() replaced: undo() gives it back
+    std::array<Moved, 2> moved; // the rates its raise moved
   };
   static bool close_to(const float a[3], const float b[3]) {
     const float dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2];
@@ -521,7 +596,7 @@ private:
   uint32_t seq_ = 0, raised_ = 0, full_ = 0;
   uint8_t force_ = kForceNone;
   uint32_t seed_ = 0;
-  bool nearby_ = false;
+  bool nearby_ = false, on_ = false;
 };
 
 // One group from Lua as the worker stages it: `tiers seed` starts one with no line (nearby: `tiers seed <n> near`,
@@ -542,5 +617,16 @@ struct Group {
     return true;
   }
 };
+
+inline void Tiers::run(const Group &g, bool on) {
+  nearby_ = g.nearby;
+  if (on == on_ && (!on || (g.seed == seed_ && g.lines == lines_)))
+    return;
+  on_ = on, seed_ = g.seed;
+  lines_ = on ? g.lines : decltype(lines_){};
+  seen_.clear();
+  for (Kept &k : kept_)
+    k.stale = true;
+}
 
 } // namespace sbo::fight::tiers
