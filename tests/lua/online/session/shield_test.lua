@@ -4,7 +4,7 @@
 -- online/session/shield.lua over fake state: in a Coop session our EVE cannot be hurt while an SB menu is held with the
 -- world running on (no_pause). It can be hurt again when the menu closes, at sbo off, when the Coop session ends and
 -- during an SP run (SP's own shields). A map change's new EVE is not written and the old one, gone, is left alone. A
--- tick with no EVE keeps the shield, another EVE while the old one lives gives the old one its value back, and the lift
+-- tick with no EVE keeps the shield. Another EVE while the old one lives gives the old one its value back. The lift
 -- writes back the value read before the shield. Solo, a match lobby or Online write nothing.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Shield=require('online.session.shield')
