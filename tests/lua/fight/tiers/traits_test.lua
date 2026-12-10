@@ -3,8 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/tiers/traits.lua: each trait behind its own switch (set, state), the ones that move an enemy off in a Coop
 -- session; frenzy: a tier 1 enemy that leaves the list (it fell) speeds up the other tier 1 enemies within 20 m for
--- 6 s, at most once a second, then gives them their tier's speed back; stop() ends every frenzy. Fakes with neutral
--- names.
+-- 6 s, at most once a second, then gives them their tier's speed back; stop() ends every frenzy; split bursts only on a
+-- death the native part reports. Fakes with neutral names.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Traits=require('fight.tiers.traits')
 
@@ -223,24 +223,27 @@ for _,case in ipairs({'off','coop','nohurt','boss'}) do
     for _=1,6 do tr.tick({a3,a5}) t=t+1 end
     assert(#fired==0,case)
 end
--- split: a tier 4 enemy that falls (listed, then not, its actor still there) bursts one time in five, facing EVE
+-- split: a tier 4 enemy that dies (it leaves the list as the native part's td= gives its address a new death number,
+-- its actor still there) bursts one time in five, facing EVE
 tr=new()
 tr.set('split',true)
 eve=actor(99,0)
 local sp=actor(50,500)
-tr.tick({rec(sp,4,true)})
+tr.tick({rec(sp,4,true)},{})
 rnd=0.1
-tr.tick({rec(sp,4,false)})
+tr.tick({rec(sp,4,false)},{{seq=1,addr=50}})
 assert(#bursts==1 and bursts[1].at.X==500 and bursts[1].yaw==180,tostring(bursts[1] and bursts[1].yaw))
 assert(logs[#logs]=='world tiers: split: a tier 4 enemy burst into two',logs[#logs])
 -- the other four in five: no burst, said
 local sp2=actor(51,300)
 rnd=0.5
-tr.tick({rec(sp2,4,true)})
-tr.tick({rec(sp2,4,false)})
+tr.tick({rec(sp2,4,true)},{{seq=1,addr=50}})
+tr.tick({rec(sp2,4,false)},{{seq=1,addr=50},{seq=2,addr=51}})
 assert(#bursts==1 and logs[#logs]=='world tiers: split: a tier 4 enemy fell without splitting',logs[#logs])
--- an actor gone (left out of sight), off, in a Coop session, a boss: no burst
-for _,case in ipairs({'gone','off','coop','boss'}) do
+-- no burst: an actor gone (left out of sight), off, in a Coop session, a boss; one that left the list with no death
+-- (SB pooled or despawned it, or a new group took its tier); a death read before it left (the first tick after a stop
+-- takes the deaths listed then as old); a death of another enemy
+for _,case in ipairs({'gone','off','coop','boss','nodeath','old','other'}) do
     tr=new()
     tr.set('split',case~='off')
     coop=case=='coop'
@@ -248,10 +251,21 @@ for _,case in ipairs({'gone','off','coop','boss'}) do
     local a=actor(52,300)
     local r=rec(a,4,true)
     r.boss=case=='boss'
-    tr.tick({r})
+    local died={{seq=1,addr=52}}
+    tr.tick({r},case=='old' and died or {})
     a.gone=case=='gone'
     r=rec(a,4,false) r.boss=case=='boss'
-    tr.tick({r})
+    tr.tick({r},case=='nodeath' and {} or case=='other' and {{seq=1,addr=99}} or died)
     assert(#bursts==0,case)
 end
+-- stop() forgets the deaths read: a death listed before it is old at the next tick
+tr=new()
+tr.set('split',true)
+rnd=0.1
+local sp3=actor(53,300)
+tr.tick({rec(sp3,4,true)},{})
+tr.stop()
+tr.tick({rec(sp3,4,true)},{{seq=1,addr=53}})
+tr.tick({rec(sp3,4,false)},{{seq=1,addr=53}})
+assert(#bursts==0)
 print('traits_test ok')

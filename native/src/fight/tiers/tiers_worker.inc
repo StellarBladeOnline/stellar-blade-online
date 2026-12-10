@@ -72,10 +72,12 @@ std::string tiers_status() {
     std::lock_guard<std::mutex> lock(tiers_view_m);
     v = tiers_view;
   }
-  std::vector<fight::tiers::Paint> paint; // The last list, also while latched: tiers.lua reads it only while on.
+  std::vector<fight::tiers::Paint> paint; // The last lists, also while latched: tiers.lua reads them only while on.
+  std::vector<fight::tiers::Died> died;
   {
-    std::lock_guard<std::mutex> lock(tiers_paint_m);
+    std::lock_guard<std::mutex> lock(tiers_paint_m); // One lock: a death leaves tc= as it comes into td=.
     paint = tiers_paint;
+    died = tiers_died;
   }
   const Hold h = Hold(tiers_hold.load());
   const char *state = tiers_faulted || tiers_beat.latched() ? "faulted"
@@ -88,7 +90,7 @@ std::string tiers_status() {
                     : blocked              ? "off"
                     : !tiers_on            ? "none"
                                            : fight::tiers::hold_word(h);
-  return fight::tiers::status_line(state, why, run, v, paint);
+  return fight::tiers::status_line(state, why, run, v, paint, died);
 }
 
 } // namespace sbo::pose

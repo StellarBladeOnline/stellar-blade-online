@@ -174,12 +174,16 @@ spawn bodies the other game does not have.
 | `blink` | 6 Revenant | Every 5-8 s (the first after 3-7 s) it appears 2.6 m behind EVE, up to 70 cm to a side, facing her. Floor tentacles (`CH_M_NA_14_*`) stay put | off until a game test | off: each game would move its copy behind its own EVE |
 | `stomp` | 3 Brute | Every 6-9 s with EVE within 7 m it stomps. EVE within 3.5 m loses 5 % of her HP | off until a game test | off: each game would measure its own copy |
 | `quake` | 5 Juggernaut | Every 9-12 s with EVE within 12 m it starts a quake that lands 1.2 s later. EVE within 5 m of it then loses 10 % of her HP. An enemy that fell before it lands does nothing | off until a game test | off: each game would measure its own copy |
-| `split` | 4 Splitter | One fall in five bursts into two Swarmers at the body, 1 m apart, facing EVE. They get their tier as any spawn does | off until a game test | off: the other game would not have the two bodies |
+| `split` | 4 Splitter | One death in five bursts into two Swarmers at the body, 1 m apart, facing EVE. They get their tier as any spawn does | off until a game test | off: the other game would not have the two bodies |
 
 A tier 1 enemy falls when it leaves the colour list while its actor is still there. An enemy whose actor is gone left
-out of sight and starts no frenzy. The traits act only while the native part is on and the game is not paused. A hold
-(a cutscene, photo mode, a load, net mode, a zone that is not Public), a pause, a status with no tiers line, off, a
-fault and sbo off stop them: every frenzy ends, a quake under way does not land and every trait timer starts again.
+out of sight and starts no frenzy. A tier 4 enemy splits only on a death the native part saw: its kill watch found the
+kept actor's life state at 3 (Dead), whoever killed it. The status line lists each such death with the character's
+address from the look before as `td=<number>.<hex address>;...`, the newest 16. An enemy that leaves the list alive
+does not split: SB pooled or despawned it, or a new group took its tier. The traits act only while the native part
+is on and the game is not paused. A hold (a cutscene, photo mode, a load, net mode, a zone that is not Public), a
+pause, a status with no tiers line, off, a fault and sbo off stop them: every frenzy ends, a quake under way does not
+land and every trait timer starts again.
 
 The stomp and the quake hurt EVE through two rows of SBO's own: `SBOTier_Hurt05` and `SBOTier_Hurt10` in
 EventActorEffectTable, copies of SP's `RL_HZ_E_Hurt05` and `RL_HZ_E_Hurt10`. Both copy SB's shipped row

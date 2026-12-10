@@ -299,6 +299,10 @@ struct View {
   float eve_at[3] = {}, eve_rot[3] = {};
   size_t elig = 0;   // the seen actors that were eligible Monsters when taken (status line elig=)
   size_t tiered = 0; // those of them that got a tier (tiered=): over the same set as elig, so tiered/elig is the rate
+  // The kept actors watch() saw dead (life 3), paid or not: their count. dead[q % kRingSize] holds the GUID of death
+  // q (from 0).
+  uint32_t deaths = 0;
+  std::array<uint32_t, kRingSize> dead{};
 };
 
 // One spot as EVE sees it: metres away (3D), metres above her (negative below) and the clock hour from her facing
@@ -374,14 +378,61 @@ inline std::string paint_words(const std::vector<Paint> &p) {
   return any ? s : s + '-';
 }
 
+// A kept actor's death with the character a look found for it: fight/tiers/traits.lua's split bursts only on one.
+// seq: the death's number, from 1 (View::deaths).
+struct Died {
+  uint32_t seq = 0;
+  uint64_t character = 0;
+};
+
+// " td=<seq>.<hex address>;..." (" td=-" with none), oldest first. Hex as in tc=.
+inline std::string dead_words(const std::vector<Died> &d) {
+  std::string s = " td=";
+  for (size_t i = 0; i < d.size(); ++i) {
+    char hex[17];
+    std::snprintf(hex, sizeof hex, "%llx", static_cast<unsigned long long>(d[i].character));
+    s += (i ? ";" : "") + std::to_string(d[i].seq) + '.' + hex;
+  }
+  return d.empty() ? s + '-' : s;
+}
+
+// The game thread's side of the deaths (tiers_game.inc's tiers_paint_look). Each look hands over the view's deaths
+// and the characters it found for the marks. A new death gets the character the look before found for its actor: the
+// address paint.lua coloured. A death of an actor no look found is left out. The newest kRingSize stay.
+class Deaths {
+public:
+  void look(uint32_t deaths, const std::array<uint32_t, kRingSize> &dead, const std::vector<Mark> &marks,
+            const std::vector<Paint> &found) {
+    for (uint32_t q = std::max(seen_, deaths > kRingSize ? deaths - uint32_t(kRingSize) : 0); q < deaths; ++q)
+      for (const auto &l : last_)
+        if (l.first == dead[q % kRingSize]) {
+          list_.push_back({q + 1, l.second});
+          if (list_.size() > kRingSize)
+            list_.erase(list_.begin());
+          break;
+        }
+    seen_ = deaths;
+    last_.clear();
+    for (size_t i = 0; i < marks.size() && i < found.size(); ++i)
+      if (found[i].character)
+        last_.push_back({marks[i].guid, found[i].character});
+  }
+  const std::vector<Died> &list() const { return list_; }
+
+private:
+  uint32_t seen_ = 0;
+  std::vector<std::pair<uint32_t, uint64_t>> last_; // the last look's GUIDs and characters
+  std::vector<Died> list_;
+};
+
 // sbo-status.txt's tiers line (fight/tiers/tiers.lua reads it): tiers=<on|off|held|faulted> why=<word> run=<this
-// DLL's run> seen=<n> raised=<n> kept=<n> tk=<ring> tw=<ways> tc=<characters>.
+// DLL's run> seen=<n> raised=<n> kept=<n> tk=<ring> tw=<ways> tc=<characters> td=<deaths>.
 inline std::string status_line(const char *state, const char *why, uint64_t run, const View &v,
-                               const std::vector<Paint> &paint) {
+                               const std::vector<Paint> &paint, const std::vector<Died> &died) {
   return std::string("tiers=") + state + " why=" + why + " run=" + std::to_string(run) +
          " seen=" + std::to_string(v.seen) + " elig=" + std::to_string(v.elig) + " tiered=" + std::to_string(v.tiered) +
          " raised=" + std::to_string(v.raised) + " kept=" + std::to_string(v.kept) +
-         ring_words(v) + way_words(v) + paint_words(paint);
+         ring_words(v) + way_words(v) + paint_words(paint) + dead_words(died);
 }
 
 // A `tiers set` line as link/protocol.h parsed it: rates in millionths, effect ids.
@@ -556,6 +607,7 @@ public:
   // The kill watch over the kept actors, each turn. look(guid) gives what the map holds of it. Life 3 with our EVE as
   // the last player, or with nearby() on within kNearCm of her (eve_at, when eve_placed: in a Coop session the partner
   // may land the last hit), is a kill; any other life 3, 4 or 5, or an actor gone from the map leaves with no pay.
+  // Every life 3 is a death of the view (View::deaths), paid or not.
   template <class Look> void watch(uint32_t eve, bool eve_placed, const float eve_at[3], Look look) {
     for (size_t i = 0; i < kept_.size();) {
       const Seen s = look(kept_[i].guid);
@@ -567,6 +619,8 @@ public:
       }
       const float *at = s.placed ? s.at : kept_[i].placed ? kept_[i].at : nullptr;
       const bool ours = (eve != 0 && s.last_player == eve) || (nearby_ && eve_placed && at && close_to(eve_at, at));
+      if (s.present && s.life == 3)
+        dead_[deaths_++ % kRingSize] = kept_[i].guid;
       if (s.present && s.life == 3 && ours) {
         const Kept &k = kept_[i];
         ring_[seq_ % kRingSize] = {seq_ + 1, k.tier, k.boss, k.spawn_id, k.spawn_index};
@@ -584,7 +638,7 @@ public:
     return s == seen_.end() || s->second.gone || s->second.fsb != a.fsb;
   }
   View view() const {
-    View v{seen_.size(), kept_.size(), raised_, seq_, ring_, {}, {}, false, {}, {}, 0, 0};
+    View v{seen_.size(), kept_.size(), raised_, seq_, ring_, {}, {}, false, {}, {}, 0, 0, deaths_, dead_};
     for (const auto &s : seen_)
       v.elig += s.second.elig ? 1 : 0, v.tiered += s.second.tiered ? 1 : 0;
     for (const Kept &k : kept_) {
@@ -642,7 +696,8 @@ private:
   std::unordered_map<uint32_t, Taken> seen_; // GUID: its FSBActor and whether it was seen dead
   std::vector<Kept> kept_;
   std::array<Kill, kRingSize> ring_{};
-  uint32_t seq_ = 0, raised_ = 0;
+  std::array<uint32_t, kRingSize> dead_{}; // the GUIDs of the newest deaths (View::dead)
+  uint32_t seq_ = 0, raised_ = 0, deaths_ = 0;
   uint8_t force_ = kForceNone;
   uint32_t seed_ = 0;
   bool nearby_ = false;
