@@ -157,8 +157,9 @@ if M.settings then
     -- The navigation keys the Equipment page takes, each with its word there. Its favourite is G, SB's own Favorite key
     -- (its hint reads 'G Favorite'); F is SB's sort key on the Nano Suit list and stays SB's there. In the Hair Salon
     -- F is Colour & options (the same UI_FaceButton_Top action as Y / refresh on a pad), so Right can move the grid.
-    -- Z steps Mix and Match's region back (C, the camera's key, steps it on: page.key); on an AZERTY keyboard W (the
-    -- same place, as lobby_key reads it). Schizo 5 Dec 2026: Q and E are SB's own top tabs, never the page's.
+    -- Z steps Mix and Match's region back, wrapping (no key steps it on: C is the camera's; a pad's LT and RT step both
+    -- ways); on an AZERTY keyboard W (the same place, as lobby_key reads it). Schizo 5 Dec 2026: Q and E are SB's own
+    -- top tabs, never the page's.
     -- Z and W wait for the game thread: kit.azerty() may read the game's language, an engine call (review of PR 65).
     local EQUIP={UP_ARROW='up',DOWN_ARROW='down',LEFT_ARROW='left',RIGHT_ARROW='right',SPACE='select',G='fav',
         Z='sub',W='sub'}
