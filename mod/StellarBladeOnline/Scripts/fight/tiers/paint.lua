@@ -101,7 +101,8 @@ function Paint.new(o)
             r.mid=m and U.address(m)
         end)
         found[address]=nil
-        if o.body and U.valid(actor) then pcall(o.body.apply,actor,mark.tier,mark.boss) end
+        -- Only with a record: restore() gives the speed and size back with the look it saved.
+        if o.body and records[address] and U.valid(actor) then pcall(o.body.apply,actor,mark.tier,mark.boss) end
         if ok then
             local class=class_of(actor)
             if not shown[class] then
