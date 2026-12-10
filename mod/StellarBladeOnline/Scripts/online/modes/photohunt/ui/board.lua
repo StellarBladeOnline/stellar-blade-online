@@ -127,7 +127,7 @@ function Board.new(o)
     end
     local function draw(cur,now,playing,result)
         local kit=hud.kit
-        local away=kit.paused()
+        local away=kit.paused() or kit.menu_held() -- (an SB menu held while the world runs on: no_pause)
         local card,res=kit.view('photohunt'),kit.view('photohunt_result')
         kit.show('photohunt',playing and not away and not (o.title and o.title()))
         kit.show('photohunt_result',result and not away)

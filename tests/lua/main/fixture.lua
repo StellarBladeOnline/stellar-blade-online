@@ -383,6 +383,8 @@ package.loaded['core.link']={new=function() return fake_link end,parse_settings=
 package.loaded['core.link'].solo=Link.solo -- The real rule: which zone types are solo areas.
 -- The play rules (main/rules.lua): the real ones, from a case's text in solo and Coop.
 package.loaded['core.link'].PLAY_RULES=Link.PLAY_RULES
+package.loaded['core.link'].HOST_RULES=Link.HOST_RULES
+package.loaded['core.link'].ALL_RULES=Link.ALL_RULES
 package.loaded['core.link'].read_play_rules=Link.read_play_rules
 package.loaded['core.link'].play_rules=Link.play_rules
 said,said_en,notice_ticks,notice_result,notice_stops={},{},0,nil,0 -- said_en: the English given with each.
@@ -1101,7 +1103,7 @@ package.loaded['ui.kit.kit']={kit=function(opts)
         end,scale=said_kit('scale'),
         sounds=said_kit('sounds'),sound=function(name) kit_sounds[#kit_sounds+1]=name end,
         paused=function(always) return kit_paused and (always==true or not kit_off) end,
-        menu_held=function() return kit_held and not kit_off end,
+        menu_held=function(always) return kit_held and (always==true or not kit_off) end,
         language=function()
             language_reads=language_reads+1
             if not kit_off then kit_language_seen=kit_language end

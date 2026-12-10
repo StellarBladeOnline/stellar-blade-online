@@ -1038,9 +1038,9 @@ function Ui.kit(opts)
     end
     -- Whether one of the game's menus is up while the world runs on in a Coop session (no_pause: opts.held, the native
     -- status's nopause_held). Never part of paused(): timers and runs go on. Only gates that need "a game menu is up"
-    -- read it. false when off or unread.
-    function self.menu_held()
-        return not off and opts.held~=nil and opts.held()==true
+    -- read it. false when unread. Off, false too, unless always, as paused(always): it reads no engine object.
+    function self.menu_held(always)
+        return (always or not off) and opts.held~=nil and opts.held()==true
     end
     -- The game's text culture ('fr-FR'...; ui/text.lua picks the words), or nil when unread. Once off, the last one
     -- read with no engine call: the notices that fall back to the line above EVE keep the game's language.

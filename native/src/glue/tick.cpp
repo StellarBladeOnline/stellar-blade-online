@@ -291,11 +291,13 @@
 // values back. A second fault stops it with the slots still ours while an option is forced.
 //
 // SB's own pauses in a Coop session (online/session/nopause.h): while a peer is linked, a save is loaded and Lua's
-// nopause is on, sbo_tick puts a detour on SB's pause-tag function (FUN_1422b07b0) with a trampoline for its first 15
-// bytes. The detour swallows the add of every tag but StellarCoopFreeze, PhotoMode, LoadingBarrierVolumeBlock and
-// Movie, so SB's menus do not stop the world; removes always reach SB. The swallowed tags make the status line's
+// nopause is on, sbo_tick puts a detour on SB's pause-tag function (FUN_1422b07b0) the way Windows hot-patches: a jump
+// in the int3 bytes before it, then one 2-byte swap of its first instruction. The detour swallows the add of every tag
+// but StellarCoopFreeze, PhotoMode, LoadingBarrierVolumeBlock, Movie and the Boss Challenge's and NIKKE stage's pause
+// popups, so SB's menus do not stop the world; removes always reach SB. The swallowed tags make the status line's
 // nopause_held=1. The detour's own step runs under its latch; SB's function never runs inside it. The original bytes go
-// back when the link ends, Lua asks nopause off, sbo off or a fault. Bytes that are not the pinned build's refuse it.
+// back when the link ends, Lua asks nopause off or sbo off, once no swallowed menu is held. A fault takes them back at
+// once. Bytes that are not the pinned build's refuse it.
 //
 // The closet (closet/): sbo_padbits, sbo_levels, sbo_keys, sbo_nav, sbo_navpress (sbo_navdrop forgets its counts)
 // and sbo_wheel hand Lua the pads' last poll, the keys held (GetAsyncKeyState), the Up and Down arrow presses and the
@@ -430,6 +432,7 @@
 #include "game/shortcut_load.h"
 #include "game/slot.h"
 #include "game/story/engine.h"
+#include "story/together/hold.h"
 #include "game/objects/engine.h"
 
 #include "glue/tick/pose_game_shared.inc"
@@ -447,6 +450,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "glue/tick/freeze_game_shared.inc"
 #include "online/photo/freeze_game.inc"
 #include "online/session/options_game.inc"
+#include "glue/tick/nopause_game_shared.inc"
 #include "online/session/nopause_game.inc" // After freeze_game_shared.inc: its freeze_name and MakeName.
 #include "online/lobby/hud_game.inc" // After freeze_game_shared.inc: its MakeName.
 // After pose_game_shared.inc (clock_us): the shared clock the sky and weather parts read.
