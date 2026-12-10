@@ -44,7 +44,9 @@
 # MIC (parent = that MI, the family's values, the baked textures, the family's subsurface profile), per baked texture
 # its game path and the settings of the EVE texture it replaces, the MIs left out and why, per group the Lua map
 # EVE MI -> MIC. A runtime parameter the EVE chain sets outside the family values and the suit's own features is set to
-# the family's value. An MI whose master lacks one of the names set is left out.
+# the family's value. An MI whose master lacks one of the names set is left out, unless MASTERS names that master's
+# parameters: MA_HumanSkin_Ver01 (BakedNormal, DMSE, the stocking mask kept), MA_Skin_NPC (Specular and SSS_Intensity
+# as her ratio to EVE's plain skin, ORSS alpha at the suit's level) and MA_Skin_Masking (no ORSS or NC_E).
 # Self-check, exit 1 on a failure: every covered texel has a rule; landmarks land within 0.01 cm; navel and nipples
 # found again in the baked colour within 0.3 cm of EVE's; per region the baked mean within dE2000 0.5 of her source;
 # on every suit with the neck ring, at each ring vertex and for each row of the group: colour (dE2000 p50 0.42, max
@@ -63,7 +65,19 @@ PAINT, PLAIN_CM, CLOSE_PX = (4.0, 6.0), 2.0, 2
 LIM = dict(de_p50=0.42, de_max=1.55, deg=6.09, mask=0.01, landmark=0.01, refind=0.3, region=0.5)
 INHERIT = ('ML_STK_', 'MASK_Stocking', 'SkinCutMask', 'CutMaskHarden', 'Emissive', 'Blood', 'isPcChar', 'CustomBloodOffset',
            'UseCustomBloodOffset', 'TintMask', 'Cosmetic')   # the suit's own features: kept from the EVE MI (TintMask follows its texture layout)
-TEXPARAMS = ('BaseColor', 'BaseNormal', 'MicroNormal', 'NC_E Mask', 'ORSS Mask')
+TEXPARAMS = ('BaseColor', 'BaseNormal', 'MicroNormal', 'NC_E Mask', 'ORSS Mask')   # the roles, named as MA_Skin_EVE names them
+# Skin masters of EVE MIs whose names differ from MA_Skin_EVE's (runtime lists from pak data, read twice): the parameter
+# that takes a role (None: the master has no such map), the suit's own parameters kept, values set, values carried as
+# her value over EVE's plain skin's times the suit's (ratio: a name her material has on MA_Skin_EVE only) and an ORSS
+# alpha the master reads at the suit's own level (orss_a). A name the EVE MI sets outside all of these fails the run.
+MASTERS = {
+    'MA_HumanSkin_Ver01': dict(roles={'BaseNormal': 'BakedNormal', 'NC_E Mask': 'DMSE'}, inherit=('MaskTexture', 'ColorEmissive'),
+                               values={'FlattenNormal': 0.0}),   # 0: the drawn normal is the map the seam check reads
+    'MA_Skin_NPC': dict(inherit=('DirtMask', 'DirtOffset', 'BloodOffset', 'TileX (S)', 'TileY (S)', 'CavityMapPower'),
+                        ratio={'Specular': 'BaseSpecularValue', 'SSS_Intensity': 'BaseSSS'}, orss_a=True),
+    'MA_Skin_Masking': dict(roles={'ORSS Mask': None, 'NC_E Mask': None}, inherit=(   # roughness and specular from its own maps
+        'BaseRoughness', 'Specular', 'Mask', 'AO_SSS', 'SSAO Coefficient', 'PoreHeight', 'PoreTilling', 'HeightMask', 'MaskDirection',
+        'RoughEdge', 'RoughnessContrast'))}
 LOG = []
 def log(*a):
     s = ' '.join(str(x) for x in a); print(s, flush=True); LOG.append(s)
@@ -912,23 +926,38 @@ class Bake:
             famp[g] = names | set(TEXPARAMS)
         setnames = set().union(*famp.values()); units = collections.OrderedDict()
         cnt = collections.Counter(mi_name(e['path']) for e in s.plan['mis']); s._dup = {k for k, v in cnt.items() if v > 1}
+        er = s.plan.get('eve_ref'); ref = next((x['path'] for x in s.plan['mis'] if er and [er['glb'], er['slot']] in [list(q) for q in x['meshes']]), None)
+        s.refv = s.pak.resolved(ref)[:2] if ref else None   # EVE's plain skin (the reference body's MI): the base of a ratio
         for e in s.plan['mis']:
             path = e['path']
             try: v, mp, ch = s.pak.resolved(path)
             except ValueError as x: s.skip(path, str(x)); continue
-            miss = sorted(n for n in setnames if n not in mp)
-            if miss: s.skip(path, f'its master {mi_name(ch[-1]["Package"])} has no {miss}'); continue
-            # a runtime parameter the EVE chain sets that the group values leave alone, outside the features that stay
-            # the suit's own (stockings, skin cut, glow, blood): the MIC sets it to what her material reads there
-            reset = {n: v[n][0] for n in v if n in mp and n not in setnames and not n.startswith(INHERIT)}
-            if reset: log(f'{mi_name(path)}: also set to her material\'s values: {sorted(reset)}')
-            tex = {k: (v[k][1] if k in v else mp[k][1]) for k in TEXPARAMS}
+            spec = MASTERS.get(mi_name(ch[-1]['Package'])); roles = dict({k: k for k in TEXPARAMS}, **(spec or {}).get('roles', {}))
+            ratio = {}
+            if spec is None:
+                miss = sorted(n for n in setnames if n not in mp)
+                if miss: s.skip(path, f'its master {mi_name(ch[-1]["Package"])} has no {miss}'); continue
+                # a runtime parameter the EVE chain sets that the group values leave alone, outside the features that stay
+                # the suit's own (stockings, skin cut, glow, blood): the MIC sets it to what her material reads there
+                reset = {n: v[n][0] for n in v if n in mp and n not in setnames and not n.startswith(INHERIT)}
+                if reset: log(f'{mi_name(path)}: also set to her material\'s values: {sorted(reset)}')
+            else:
+                mine = {n for n in setnames - set(TEXPARAMS) if n in mp} | {n for n in roles.values() if n} | set(spec.get('values', {})) | set(spec.get('ratio', {}))
+                free = sorted(n for n in v if n in mp and n not in mine and not n.startswith(INHERIT) and n not in spec.get('inherit', ()))
+                if free: s.fail(f'{path}: {mi_name(ch[-1]["Package"])} has no rule for {free}'); s.skip(path, f'no rule for {free}'); continue
+                lost = sorted(n for n in setnames - set(TEXPARAMS) if n not in mp)
+                if lost: log(f'{mi_name(path)}: her values with no place in {mi_name(ch[-1]["Package"])}: {lost}')
+                for t, src in spec.get('ratio', {}).items():
+                    if s.refv is None or src not in s.refv[0] and src not in s.refv[1]: s.fail(f'{path}: no value {src} of EVE\'s plain skin for {t}'); continue
+                    ratio[t] = (src, (v[t] if t in v else mp[t])[1], (s.refv[0][src] if src in s.refv[0] else s.refv[1][src])[1])
+                reset = {}
+            tex = {k: (v[n][1] if n in v else mp[n][1]) for k in TEXPARAMS for n in [roles[k]] if n}
             glow = v.get('EmissivePower', ('S', 0.0))[1] > 0
             u = units.setdefault(tex['BaseColor'], dict(base=tex['BaseColor'], mis=[], meshes=[], plain=e['plain'], plain_ref=e.get('plain_ref')))
             if u['plain'] != e['plain']: s.fail(f'{path}: plain flag differs from the other MIs on {mi_name(tex["BaseColor"])}')
             if ch[0]['Package'] != path: log(f'{path}: its package is {ch[0]["Package"]}; the MIC parent and the Lua key take the package')
             u['mis'].append(dict(path=ch[0]['Package'], tex=tex, glow=glow, master=ch[-1]['Package'], chain=[o['Package'] for o in ch], meshes=e['meshes'],
-                                 reset=reset, mp=mp))
+                                 reset=reset, mp=mp, roles=roles, ratio=ratio, values=dict((spec or {}).get('values', {})), orss_a=bool((spec or {}).get('orss_a'))))
             for gl in e['meshes']:
                 if tuple(gl) not in map(tuple, u['meshes']): u['meshes'].append(list(gl))
         s.plains = {b: u['meshes'][0] for b, u in units.items() if u['plain']}   # EVE's plain skin tones: a suit's paint is found against the one it matches
@@ -1115,7 +1144,7 @@ class Bake:
         if (ok & ~near).any(): log(f'   {g}: {int((ok & ~near).sum())} ring vertices sit on texels another mesh owns elsewhere: not pinned '
                                    f'({sorted({o["ms"][i]["glb"].rsplit("/", 1)[1] for i in V["mesh"][rv][ok & ~near]})})')
         ok &= near; rv_ok = rv[ok]; luv_r = L.at(vt[rv_ok], vb[rv_ok], L.uv)
-        mesh_of = lambda srcs: np.isin(V['mesh'][rv_ok], [i for i, x in enumerate(o['ms']) for m in u['mis'] if m['tex'][srcs[0]] == srcs[1]
+        mesh_of = lambda srcs: np.isin(V['mesh'][rv_ok], [i for i, x in enumerate(o['ms']) for m in u['mis'] if m['tex'].get(srcs[0]) == srcs[1]
                                                           and [x['glb'], x['slot']] in [list(q) for q in m['meshes']]])
         # the band's own values at each ring vertex's spot (where her UV seam splits a spot: the band vertex on the side
         # the suit vertex's match lies), mean over the group's rows: every suit at a spot gets the same
@@ -1126,7 +1155,7 @@ class Bake:
         # ORSS, NC_E and normal: per EVE source texture among the unit's MIs
         dz = zs(s.dx_orss); fz = zs(fam['orss'])
         for kind, key in (('ORSS', 'ORSS Mask'), ('NCE', 'NC_E Mask'), ('N', 'BaseNormal')):
-            srcs = sorted({(m['tex'][key], m['glow'] if kind == 'NCE' else False) for m in u['mis']}, key=str)
+            srcs = sorted({(m['tex'][key], m['glow'] if kind == 'NCE' else False) for m in u['mis'] if key in m['tex']}, key=str)   # a master without the map: none
             for src, glow in srcs:
                 tag = (kind, src, glow); multi = len(srcs) > 1
                 if kind == 'ORSS':
@@ -1134,8 +1163,12 @@ class Bake:
                     lo = np.c_[e_t[:, :1], o['orss_l'][:, 1:]]
                     lo[zt[hz], :1] = ((1 - wz) * e_t[zt, :1] + wz * fz[:, :1])[hz]; lo[zt[hz], 1:] = ((1 - wz) * dz[:, 1:] + wz * fz[:, 1:])[hz]
                     if o['fill'] is not None: lo = wl[:, None] * lo + (1 - wl[:, None]) * s.orss_fill(o, eo, e_t)
+                    oa = o.setdefault('orss_a', {})
+                    if src not in oa: oa[src] = s.orss_scale(u, src, e_t)
+                    ka = oa[src]; sa = np.array([1, 1, 1, ka], np.float32)
+                    if ka != 1.0: lo = lo * sa   # her alpha at the suit's level (the band's at the ring too)
                     val = (1 - a[:, None]) * lo + a[:, None] * e_t; k = mesh_of(('ORSS Mask', src))
-                    tex_out[tag] = s.write(o, g, 'ORSS', src, val, 8, multi=multi, pins=(V['uv'][rv_ok][k], band_at('orss')[k], 'linear'))
+                    tex_out[tag] = s.write(o, g, 'ORSS', src, val, 8, multi=multi, pins=(V['uv'][rv_ok][k], band_at('orss')[k] * sa if ka != 1.0 else band_at('orss')[k], 'linear'))
                 elif kind == 'NCE':
                     e_t = bilinear(decode(image(s.pak.png(src), cache=False), s.pak.texinfo(src)['srgb']), o['tuv']) if src else np.zeros((n, 4), np.float32)
                     if fam['nce'] is None and not (a > 0).any() and not glow: tex_out[tag] = None; continue
@@ -1156,6 +1189,21 @@ class Bake:
         for k in [k for k in _IM if k != s.pak.png(u['base'])]: _IM.pop(k)   # the EVE maps of this group
         s.man['units'][o['name']].setdefault('groups', {})[g] = res
         log(f'   {g}: {time.time() - t0:.0f} s'); return tex_out
+
+    def orss_scale(s, u, src, e_t):
+        """The factor on her ORSS alpha for an ORSS source of the unit: 1, or on a master that reads the alpha at its own
+        level (MA_Skin_NPC: EVE's suits about 0.23 where her plain skin on MA_Skin_EVE has 0.44) the suit's median over
+        the covered texels against the plain skin's median at the reference body's vertices."""
+        on = {m['orss_a'] for m in u['mis'] if m['tex'].get('ORSS Mask') == src}
+        if on != {True}:
+            if True in on: s.fail(f'{u["name"]}: {mi_name(src)} serves MIs whose masters read its alpha differently')
+            return 1.0
+        if 'orss_ref' not in s.__dict__:
+            rt = (s.refv[0].get('ORSS Mask') or s.refv[1]['ORSS Mask'])[1]; im = decode(image(s.pak.png(rt), cache=False), s.pak.texinfo(rt)['srgb'])
+            s.orss_ref = float(np.median(bilinear(im, s.eref['m']['uv'])[:, 3]))
+        k = float(np.median(e_t[:, 3])) / s.orss_ref
+        log(f'   ORSS {mi_name(src)}: alpha median {np.median(e_t[:, 3]):.4f} against EVE\'s plain skin {s.orss_ref:.4f}: her alpha times {k:.4f}')
+        return k
 
     def orss_fill(s, o, eo, e_t):
         """ORSS of the holes: EVE's R, its G, B and A moved to her mean and spread around each hole (as the colour)."""
@@ -1285,15 +1333,20 @@ class Bake:
         for m in u['mis']:
             nm = mi_name(m['path']); suffix = ('_' + m['path'].split('/')[-3]) if nm in s._dup else ''
             mic = f'{s.plan["dest"]}/MI_SBO_{g}_{nm}{suffix}'
-            tex = {'BaseColor': tex_out['A'], 'BaseNormal': tex_out[('N', m['tex']['BaseNormal'], False)],
-                   'ORSS Mask': tex_out[('ORSS', m['tex']['ORSS Mask'], False)], 'MicroNormal': Gd['tex']['MicroNormal']}
-            nce = tex_out[('NCE', m['tex']['NC_E Mask'], m['glow'])]
-            tex['NC_E Mask'] = nce if nce else Gd['tex'].get('NC_E Mask') or mp['NC_E Mask'][1]
+            tex = {'BaseColor': tex_out['A']}   # by role, then named as the suit's master names them
+            if 'BaseNormal' in m['tex']: tex['BaseNormal'] = tex_out[('N', m['tex']['BaseNormal'], False)]
+            if 'ORSS Mask' in m['tex']: tex['ORSS Mask'] = tex_out[('ORSS', m['tex']['ORSS Mask'], False)]
+            tex['MicroNormal'] = Gd['tex']['MicroNormal']
+            if 'NC_E Mask' in m['tex']:
+                nce = tex_out[('NCE', m['tex']['NC_E Mask'], m['glow'])]
+                tex['NC_E Mask'] = nce if nce else Gd['tex'].get('NC_E Mask') or mp['NC_E Mask'][1]
+            sc = {k: v[1] for k, v in Gd['vals'].items() if v[0] == 'S' and k in mp and k in m['mp']}; sc.update(m['values'])
+            for t, (src, suit, ref) in m['ratio'].items(): sc[t] = suit * (Gd['vals'][src][1] if src in Gd['vals'] else mp[src][1]) / ref
             e = dict(mic=mic, object=objpath(mic), parent=m['path'], parent_object=objpath(m['path']), parent_master=m['master'],
-                     chain=m['chain'], family_mi=Gd['G']['mi'], rows=[r['name'] for r in Gd['rows']], glow=m['glow'],
-                     scalars={k: v[1] for k, v in sorted(Gd['vals'].items()) if v[0] == 'S' and k in mp},
-                     vectors={k: v[1] for k, v in sorted(Gd['vals'].items()) if v[0] == 'V' and k in mp},
-                     textures=tex, association='GlobalParameter', index=-1, profile=Gd['profile'], override_profile=True, reset={})
+                     chain=m['chain'], family_mi=Gd['G']['mi'], rows=[r['name'] for r in Gd['rows']], glow=m['glow'], scalars=dict(sorted(sc.items())),
+                     vectors={k: v[1] for k, v in sorted(Gd['vals'].items()) if v[0] == 'V' and k in mp and k in m['mp']},
+                     textures={m['roles'][k]: x for k, x in tex.items()}, association='GlobalParameter', index=-1, profile=Gd['profile'], override_profile=True, reset={})
+            if any(k != x for k, x in m['roles'].items()): e['roles'] = {k: x for k, x in m['roles'].items() if x}   # role to parameter name
             for k, kind in sorted(m['reset'].items()):   # her chain's value, else the master default (hers, then the suit's)
                 val = Gd['vals'][k][1] if k in Gd['vals'] else (mp[k][1] if k in mp else m['mp'][k][1])
                 e[{'S': 'scalars', 'V': 'vectors', 'T': 'textures'}[kind]][k] = val; e['reset'][k] = val
@@ -1310,14 +1363,20 @@ class Bake:
         # the seam with each row's band, per suit with the ring: each suit ring vertex against the band vertices of its
         # spot (her UV seams split 3 spots: the nearest one counts) and against SB's own seam (EVE's face on that suit)
         res['seam'] = {}; rv_all = rv; Ae = image(s.pak.png(u['base']), cache=False)
+        if not len(rv_all): log(f'   seam {g}: no suit of {o["name"]} meets the band ring, no seam')
         for m in u['mis']:
             mids = [i for i, x in enumerate(o['ms']) if [x['glb'], x['slot']] in [list(q) for q in m['meshes']]]
-            Ni = img(tex_out[('N', m['tex']['BaseNormal'], False)]); Oi = img(tex_out[('ORSS', m['tex']['ORSS Mask'], False)])
-            ng = tex_out[('NCE', m['tex']['NC_E Mask'], m['glow'])]; Ei = img(ng) if ng else None; En = image(s.pak.png(m['tex']['BaseNormal']), cache=False)
+            if not len(rv_all): continue
+            # a map the suit's master lacks (MA_Skin_Masking: ORSS, NC_E) has no seam to keep; an alpha at the suit's level
+            # is compared at that level
+            Ni = img(tex_out[('N', m['tex']['BaseNormal'], False)]); Oi = img(tex_out[('ORSS', m['tex']['ORSS Mask'], False)]) if 'ORSS Mask' in m['tex'] else None
+            ng = tex_out[('NCE', m['tex']['NC_E Mask'], m['glow'])] if 'NC_E Mask' in m['tex'] else None; Ei = img(ng) if ng else None
+            En = image(s.pak.png(m['tex']['BaseNormal']), cache=False); sa = np.array([1, 1, 1, o.get('orss_a', {}).get(m['tex'].get('ORSS Mask'), 1.0)])
             for i in mids:
                 k = V['mesh'][rv_all] == i; vv, ss_ = rv_all[k], sp[k]
                 if not len(vv): continue
-                uv = V['uv'][vv]; c = lab(bilinear(A, uv)[:, :3]); orss = bilinear(Oi, uv); nce = bilinear(Ei, uv) if Ei is not None else np.zeros((len(vv), 4))
+                uv = V['uv'][vv]; c = lab(bilinear(A, uv)[:, :3]); nce = bilinear(Ei, uv) if Ei is not None else np.zeros((len(vv), 4))
+                orss = bilinear(Oi, uv) if Oi is not None else None
                 sh = shading(V['NL'][vv], V['TL'][vv], V['w'][vv], uv, Ni); nn = 3 if m['glow'] else 4
                 line = dict(spots=int(len(set(ss_.tolist()))), vertices=int(len(vv)))
                 if s.face is not None:   # SB's own: EVE's face on this suit with EVE's maps
@@ -1330,8 +1389,8 @@ class Bake:
                 lim_deg = max(LIM['deg'], line.get('own_deg_max', 0.0))
                 for r in Gd['rows']:
                     dE = np.array([de2000(c[j][None], lab(r['tgv'][q]['col'])).min() for j, q in enumerate(ss_)])
-                    dO = np.array([np.abs(orss[j][None] - r['tgv'][q]['orss']).max(1).min() for j, q in enumerate(ss_)])
-                    dN = np.array([np.abs(nce[j][None, :nn] - r['tgv'][q]['nce'][:, :nn]).max(1).min() for j, q in enumerate(ss_)])
+                    dO = np.array([np.abs(orss[j][None] - r['tgv'][q]['orss'] * sa).max(1).min() if orss is not None else 0.0 for j, q in enumerate(ss_)])
+                    dN = np.array([np.abs(nce[j][None, :nn] - r['tgv'][q]['nce'][:, :nn]).max(1).min() if 'NC_E Mask' in m['tex'] else 0.0 for j, q in enumerate(ss_)])
                     an = np.array([S.angle(sh[j][None], r['tgv'][q]['sh']).min() for j, q in enumerate(ss_)])
                     ln = dict(line, dE_p50=float(np.median(dE)), dE_max=float(dE.max()), orss_max=float(dO.max()), nce_max=float(dN.max()),
                               deg_p50=float(np.median(an)), deg_max=float(an.max()), deg_limit=lim_deg)

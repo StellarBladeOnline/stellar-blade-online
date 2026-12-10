@@ -15,7 +15,8 @@ wide light paint, a stocking's weave and paint where only the plain texel at the
 with the plain tone it matches among the plain skins of its layout. The normal
 seam field writes a shading normal back into a tangent frame that is not square. The ring pin makes the bilinear sample
 at a ring vertex equal its target. An EVE MI whose master lacks a name the group sets is left out. A MIC sets only names
-of its master's runtime list. A base colour keeps EVE's alpha where EVE's texture is DXT5. Raster, dilation, the UV turn
+of its master's runtime list. MA_HumanSkin_Ver01, MA_Skin_NPC and MA_Skin_Masking take her values in their own names,
+by ratio where a name is missing, and a name they cannot place fails. A base colour keeps EVE's alpha where EVE's texture is DXT5. Raster, dilation, the UV turn
 sign and CIEDE2000 are checked too.
 Run: python3 -I tests/tools/skinbake_test.py"""
 import importlib.util
@@ -284,6 +285,69 @@ assert set(e2['scalars']) | set(e2['vectors']) | set(e2['textures']) <= set(name
 assert e2['scalars'] == {'BaseSSS': 0.5, 'SpecularContrast': 0.7} and e2['vectors'] == {'BaseTint': [1.1, 0.97, 0.8, 0]}, e2   # EdgeCutting dropped, EmissivePower inherited
 assert e2['parent'] == '/Game/E/MI_Good' and e2['textures']['NC_E Mask'] == '/Game/T/T_Black_Linear' and e2['textures']['MicroNormal'] == '/Game/T/skin_n', e2
 assert bk2.man['lua']['lily'] == {'/Game/E/MI_Good.MI_Good': '/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_MI_Good.MI_SBO_lily_MI_Good'}
+
+# 17b. the other skin masters take her values in their own names. MA_HumanSkin_Ver01: her normal map in BakedNormal, her
+# NC_E in DMSE, FlattenNormal 0, the stocking mask kept. MA_Skin_NPC: Specular and SSS_Intensity as the suit's value
+# times her value over EVE's plain skin's, her ORSS alpha at the suit's level. MA_Skin_Masking: no ORSS or NC_E, its
+# pore tiling kept. A name such an MI sets that the table does not cover fails the run.
+import os
+from PIL import Image
+def tx_(p):
+    return {'Package': p, 'Type': 'Texture2D', 'SizeX': 4, 'SizeY': 4, 'PixelFormat': 'PF_DXT5', 'Mips': [{}], 'Properties': {'SRGB': False}}
+TE = {k: '/Game/T/EVE_' + k.replace(' ', '') for k in sb.TEXPARAMS}
+objs = [{'Package': '/Game/M/MA_Skin_EVE', 'Type': 'Material', 'Properties': mp_(
+            {'BaseSSS': 1.0, 'BaseSpecularValue': 0.4, 'GlobalRoughness': 0.5, 'EdgeSSS': 1.0}, {'BaseTint': (1, 1, 1, 0)}, dict(TE, **{'NC_E Mask': '/Game/T/T_Black_Linear'}))},
+        {'Package': '/Game/M/MA_HumanSkin_Ver01', 'Type': 'Material', 'Properties': mp_(
+            {'BaseSSS': 1.0, 'BaseSpecularValue': 0.4, 'GlobalRoughness': 0.5, 'EdgeSSS': 1.0, 'FlattenNormal': 0.0, 'ML_STK_StockingPower': 1.0, 'SpecularContrast': 0.0},
+            {'BaseTint': (1, 1, 1, 0)}, {'BaseColor': '/Game/T/Gray', 'BakedNormal': '/Game/T/Flat_N', 'DMSE': '/Game/T/T_Black_Linear',
+                                         'MaskTexture': '/Game/T/T_Black_Linear', 'MicroNormal': '/Game/T/Micro', 'ORSS Mask': '/Game/T/T_Black_Linear'})},
+        {'Package': '/Game/M/MA_Skin_NPC', 'Type': 'Material', 'Properties': mp_(
+            {'GlobalRoughness': 0.5, 'Specular': 0.43, 'SSS_Intensity': 1.0, 'DirtOffset': 0.0}, {'BaseTint': (1, 1, 1, 0)}, TE)},
+        {'Package': '/Game/M/MA_Skin_Masking', 'Type': 'Material', 'Properties': mp_(
+            {'BaseSSS': 1.0, 'BaseSpecularValue': 0.4, 'EdgeSSS': 1.0, 'PoreTilling': 1.0}, {'BaseTint': (1, 1, 1, 0)},
+            {'BaseColor': '/Game/T/Gray', 'BaseNormal': '/Game/T/Flat_N', 'MicroNormal': '/Game/T/Micro', 'Mask': '/Game/T/T_Black_Linear',
+             'Specular': '/Game/T/S', 'BaseRoughness': '/Game/T/C'})},
+        mi_('/Game/L/MI_Lily', '/Game/M/MA_Skin_EVE', [('BaseSSS', 0.5), ('BaseSpecularValue', 1.0), ('GlobalRoughness', 0.87), ('EdgeSSS', 0.7)],
+            [('BaseTint', (1.1, 0.97, 0.8, 0))], [('MicroNormal', '/Game/T/skin_n')]),
+        mi_('/Game/E/MI_Ref', '/Game/M/MA_Skin_EVE', [('BaseSSS', 1.04), ('BaseSpecularValue', 0.8)], [], [('BaseColor', '/Game/T/Ref_A'), ('ORSS Mask', '/Game/T/Ref_ORSS')]),
+        mi_('/Game/E/MI_47', '/Game/M/MA_HumanSkin_Ver01', [('BaseSSS', 1.07), ('FlattenNormal', 0.56), ('ML_STK_StockingPower', 0.8)], [],
+            [('BaseColor', '/Game/T/47_A'), ('BakedNormal', '/Game/T/47_N'), ('DMSE', '/Game/T/Mask01'), ('MaskTexture', '/Game/T/47_STK'), ('ORSS Mask', '/Game/T/47_ORSS')]),
+        mi_('/Game/E/MI_47x', '/Game/M/MA_HumanSkin_Ver01', [('SpecularContrast', 0.3)], [], [('BaseColor', '/Game/T/47x_A')]),
+        mi_('/Game/E/MI_27', '/Game/M/MA_Skin_NPC', [('Specular', 1.2), ('GlobalRoughness', 0.92)], [], [('BaseColor', '/Game/T/27_A'), ('ORSS Mask', '/Game/T/27_ORSS')]),
+        mi_('/Game/E/MI_Inner', '/Game/M/MA_Skin_Masking', [('PoreTilling', 0.0), ('BaseSpecularValue', 0.78)], [],
+            [('BaseColor', '/Game/T/Inner_A'), ('Mask', '/Game/T/ORM'), ('Specular', '/Game/T/ORM'), ('BaseRoughness', '/Game/T/ORM')]),
+        tx_('/Game/T/Ref_ORSS')]
+jd = tempfile.mkdtemp(); json.dump(objs, open(jd + '/o.json', 'w'))
+os.makedirs(jd + '/SB/Content/T'); ra = np.full((4, 4, 4), 200, np.uint8); ra[..., 3] = 102; Image.fromarray(ra, 'RGBA').save(jd + '/SB/Content/T/Ref_ORSS.png')
+bk4 = sb.Bake.__new__(sb.Bake); bk4.pak = sb.Pak([jd], jd); bk4.man = dict(skipped=[], mics={}, lua={}); bk4.fails = []
+bk4.plan = dict(dest='/Game/S', eve_ref=dict(glb='ref.glb', slot='Skin'), mis=[dict(path='/Game/E/' + n, meshes=[[n + '.glb', 'skin']], plain=False)
+                                                                            for n in ('MI_47', 'MI_47x', 'MI_27', 'MI_Inner')] + [dict(path='/Game/E/MI_Ref', meshes=[['ref.glb', 'Skin']], plain=True)])
+Gd4 = dict(master='/Game/M/MA_Skin_EVE', vals=sb.Pak.values(bk4.pak.get('/Game/L/MI_Lily')), tex={'MicroNormal': '/Game/T/skin_n'}, G=dict(mi='/Game/L/MI_Lily'),
+           rows=[dict(name='Artemis')], profile='/Game/L/Profile')
+bk4.G = {'lily': Gd4}; us4 = bk4.units()
+assert [x['mi'] for x in bk4.man['skipped']] == ['/Game/E/MI_47x'] and len(bk4.fails) == 1 and 'SpecularContrast' in bk4.fails[0], (bk4.man['skipped'], bk4.fails)
+mis4 = {m['path'].rsplit('/', 1)[1]: (u, m) for u in us4.values() for m in u['mis']}
+assert mis4['MI_47'][1]['tex'] == {'BaseColor': '/Game/T/47_A', 'BaseNormal': '/Game/T/47_N', 'MicroNormal': '/Game/T/Micro', 'NC_E Mask': '/Game/T/Mask01',
+                                   'ORSS Mask': '/Game/T/47_ORSS'}, mis4['MI_47'][1]['tex']
+assert set(mis4['MI_Inner'][1]['tex']) == {'BaseColor', 'BaseNormal', 'MicroNormal'}, mis4['MI_Inner'][1]['tex']
+class TO(dict):   # every baked map named after its role and source
+    def __missing__(s, k): return '/Game/S/T_' + '_'.join(str(x) for x in k)
+for n, (u4, m4) in mis4.items():
+    if n != 'MI_Ref': bk4.mics(dict(u4, mis=[m4]), {}, 'lily', Gd4, TO(A='/Game/S/T_A'))
+e47, e27, ein = (bk4.man['mics']['/Game/E/' + n]['lily'] for n in ('MI_47', 'MI_27', 'MI_Inner'))
+for n, e in (('MA_HumanSkin_Ver01', e47), ('MA_Skin_NPC', e27), ('MA_Skin_Masking', ein)):
+    assert set(e['scalars']) | set(e['vectors']) | set(e['textures']) <= set(sb.Pak.master_params(bk4.pak.get('/Game/M/' + n, 'Material'))), (n, e)
+assert e47['textures'] == {'BaseColor': '/Game/S/T_A', 'BakedNormal': '/Game/S/T_N_/Game/T/47_N_False', 'ORSS Mask': '/Game/S/T_ORSS_/Game/T/47_ORSS_False',
+                           'MicroNormal': '/Game/T/skin_n', 'DMSE': '/Game/S/T_NCE_/Game/T/Mask01_False'}, e47['textures']   # MaskTexture: the suit's stockings
+assert e47['scalars'] == {'BaseSSS': 0.5, 'BaseSpecularValue': 1.0, 'EdgeSSS': 0.7, 'FlattenNormal': 0.0, 'GlobalRoughness': 0.87}, e47['scalars']
+assert e47['roles'] == {'BaseColor': 'BaseColor', 'BaseNormal': 'BakedNormal', 'MicroNormal': 'MicroNormal', 'NC_E Mask': 'DMSE', 'ORSS Mask': 'ORSS Mask'}
+assert set(e27['scalars']) == {'GlobalRoughness', 'Specular', 'SSS_Intensity'} and abs(e27['scalars']['Specular'] - 1.2 * 1.0 / 0.8) < 1e-9 \
+    and abs(e27['scalars']['SSS_Intensity'] - 1.0 * 0.5 / 1.04) < 1e-9 and 'roles' not in e27, e27
+assert set(ein['textures']) == {'BaseColor', 'BaseNormal', 'MicroNormal'} and ein['scalars'] == {'BaseSSS': 0.5, 'BaseSpecularValue': 1.0, 'EdgeSSS': 0.7}, ein
+bk4.eref = dict(m=dict(uv=np.array([[0.1, 0.1], [0.6, 0.6], [0.9, 0.3]])))
+et = np.zeros((5, 4), np.float32); et[:, 3] = [0.2, 0.25, 0.21, 0.9, 0.22]
+k27 = bk4.orss_scale(mis4['MI_27'][0], '/Game/T/27_ORSS', et); k47 = bk4.orss_scale(mis4['MI_47'][0], '/Game/T/47_ORSS', et)
+assert abs(k27 - 0.22 / (102 / 255)) < 1e-6 and k47 == 1.0 and len(bk4.fails) == 1, (k27, k47, bk4.fails)
 
 # 18. a base colour whose EVE texture is DXT5 keeps EVE's alpha texel for texel (a masked suit's skin cut) and is cooked
 # DXT5; one whose EVE texture is DXT1 stays RGB and DXT1
