@@ -80,4 +80,15 @@ local f=actor(0x50)
 f.CharacterMovement=nil
 assert(b.apply(f,2,false)==true and f.CustomTimeDilation==1.08)
 
+-- speed(actor, mul): another speed from the saved base (frenzy: 1.30 x 1.35, held at 1.6); nil gives the tier's back; an
+-- actor never applied: no call
+local h=actor(0x60)
+b.apply(h,1,false)
+assert(b.speed(h,1.30*1.35)==true)
+assert(near(h.CustomTimeDilation,1.08) and near(h.CharacterMovement.MaxWalkSpeed,600*1.6/1.08))
+b.speed(h,nil)
+assert(near(h.CharacterMovement.MaxWalkSpeed,600*1.30/1.08) and h.scale==0.80)
+b.speed(h,9)
+assert(near(h.CharacterMovement.MaxWalkSpeed,600*1.6/1.08),'capped at 1.6')
+assert(b.speed(actor(0x61),1.5)==false)
 print('body_test ok')
