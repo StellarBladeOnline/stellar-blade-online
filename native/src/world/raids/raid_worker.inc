@@ -36,11 +36,14 @@ std::string ask_raid(const sbo::Request &request) {
   return "raid spawn: asked, char " + std::to_string(s.char_id) + " tier " + std::to_string(s.tier);
 }
 
-// sbo-status.txt's raid line (world/raids/raid.h's status_line); off after sbo off and off the pinned build.
+// sbo-status.txt's raid line (world/raids/raid.h's status_line), then ch=<hex>: the boss's ASBCharacter from
+// raid_game.inc's raid_look (0 with none), for world/raids/zones/paint.lua; off after sbo off and off the pinned build.
 std::string raid_status() {
   std::lock_guard<std::mutex> lock(raid_m);
   raid_sync();
-  return raid_core.status_line() + " latch=" + raid_beat.why();
+  char ch[24];
+  std::snprintf(ch, sizeof ch, " ch=%llx", static_cast<unsigned long long>(raid_character.load()));
+  return raid_core.status_line() + ch + " latch=" + raid_beat.why();
 }
 
 } // namespace sbo::pose

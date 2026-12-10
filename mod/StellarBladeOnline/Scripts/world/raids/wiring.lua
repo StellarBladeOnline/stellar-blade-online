@@ -7,7 +7,8 @@
 -- main/pass.lua ticks M.raid every 250 ms and asks M.raid_kiosk.hint for the menu's hint. main/keys.lua and
 -- main/input.lua ask M.raid_kiosk.press before they open the normal menu. The page (ui/page.lua, export raid_page) is a
 -- page on the SBO menu's Modes tab while SP has raid lines. sbo raid is commands.lua's. The open-world raid zones
--- (zones/flow.lua) tick right after M.raid, under its fault guard.
+-- (zones/flow.lua) tick right after M.raid, under its fault guard, then the raid boss's colour (zones/paint.lua, its
+-- mark from the raid line's ch= through zones/look.lua; sbo off gives the boss its own look back).
 return {
 uses={'online.modes.sp','online.group'},
 exports={'raid','raid_page','raid_kiosk'},
@@ -76,10 +77,17 @@ local zones=require('world.raids.zones.flow').new({
     title=require('world.raids.zones.title')(os.clock,log),
     tell=tell,log=log,clock=os.clock,unix=os.time,
 })
+local U=require('core.unreal')
+local paint=require('world.raids.zones.paint').new({U=U,
+    ctx=function() local pc=U.controller() return pc and pc.Pawn end,clock=os.clock,log=log})
+local look=require('world.raids.zones.look')
 local raid_tick=M.raid.tick
 M.raid.tick=function()
     raid_tick()
     zones.tick()
+    if M.off then return paint.stop() end
+    local marks=look(M.link and M.link.status())
+    if marks then paint.tick('on',marks) end
 end
 M.raid_page=require('world.raids.ui.page').new({
     installed=installed,
