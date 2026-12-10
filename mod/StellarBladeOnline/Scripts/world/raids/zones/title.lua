@@ -3,8 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world.raids' copy of fight.bosses' boss bar name (fight/bosses/enemy.lua's boss_name): the live TextBlock SB writes
 -- the boss's name in once a boss binds (TextBlock_BossName under /Engine/Transient), looked for again at most every
--- LOOK s while none is held, set to the raid zone boss's title when it shows another text. A read that fails forgets the
--- blocks and never raises. Game thread only.
+-- LOOK s while none is held, set to the raid zone boss's title when it shows another text. A read that fails forgets
+-- the blocks and never raises. Game thread only.
 local U=require('core.unreal')
 local valid,text=U.valid,U.text
 local BOSS_TEXT,LOOK,LIVE='TextBlock_BossName',10,'/Engine/Transient'

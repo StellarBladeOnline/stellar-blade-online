@@ -218,7 +218,8 @@ bool raid_plain(uint64_t from, void *out, size_t n) {
 // The game thread finds the boss's character every kRaidLookMs through SB's two read-only lookups by GUID, as
 // game/pilot.h's find_character makes them: FSBActorManager::FindActor 0x141aae0d0 (glue/tick/pilot_game_shared.inc's
 // kFindFsb), then the registry's character map by the FSBActor's FGuid (+0x4a4) 0x14201d4e0 (kFindCharacter; 0 when
-// pending kill or not an ASBCharacter). Never while a logic task runs: that task may grow both maps (pilot::logic_busy).
+// pending kill or not an ASBCharacter). Never while a logic task runs: that task may grow both maps
+// (pilot::logic_busy).
 using RaidCharacterOf = void *(*)(void *map, const int32_t *guid); // 0x14201d4e0: (character map, int32 guid[4])
 struct RaidFindCharacter {
   uint64_t fsb(uint64_t manager, uint32_t guid) {

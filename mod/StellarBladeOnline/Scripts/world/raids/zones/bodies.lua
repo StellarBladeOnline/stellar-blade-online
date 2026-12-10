@@ -4,7 +4,7 @@
 -- world/raids/zones/bodies.lua: the 22 raid zone bosses. Each: key, home (the raid tier it fits best, 1-6; Scarlet
 -- none: the same small weight at every tier, draw.lua's FLAT), rows (its CharacterTable rows {name, ID}: two for a pair
 -- fight) and names (its title at raid tier 1-6). The rows are Survival Protocol's (online/modes/sp/rows/list.lua's
--- CharacterTable batch), so SP's tuning of each boss carries over, except three of the game's own rows: the Royal
+-- CharacterTable batch), so SP's tuning of each boss carries over, except two of the game's own rows: the Royal
 -- Guard (WLA_M_RoyalGuardFemale_01, SP's Royal Guard Pair) and Mann's Boss Challenge row (CHAL_XION_M_Mann_01). Their
 -- IDs are those of the game's CharacterTable of build 26123051 (exported for SP's data build).
 -- The first row is the one spawned (zones/flow.lua), so it must have ActorType 4 (CharacterTable +0x41c): SB's HUD
@@ -46,8 +46,8 @@ B.LIST={
         names={'Feral Corrupter Swarm','Stormlink Corrupter Pair','Blood-Twin Corrupters','Nightmare Corrupter Twins',
             'Gilded Corrupter Twins','Revenant Corrupter Legion'}},
     {key='karakuri',home=3,rows={{'RL_B_Marionette_001',985040116}},
-        names={'Spring-Coiled Karakuri','Tempest Karakuri','Bloodgear Karakuri','Void Puppet Karakuri','Shogun Karakuri',
-            'Deus Ex Karakuri'}},
+        names={'Spring-Coiled Karakuri','Tempest Karakuri','Bloodgear Karakuri','Void Puppet Karakuri',
+            'Shogun Karakuri','Deus Ex Karakuri'}},
     {key='democrawler',home=3,rows={{'RL_B_Crawler_001',985040115}},
         names={'Acid-Leg Democrawler','Arc-Charged Democrawler','Siege-Red Democrawler','Abyssal Democrawler',
             'Overlord Democrawler','Doomsday Democrawler'}},
