@@ -7,7 +7,8 @@
 -- so a kill within 50 m of EVE pays her too: solo only her own kill pays), which starts a group, one
 -- `tiers set <n> <hp> <atk> <e1> <e2> <e3>` per SP world line (1-6 the tier enemies, 7-12 the boss lines up to SP's
 -- highest open tier), then `tiers on`, which hands the whole group to the job: a group sent again while on leaves no
--- time off. Off: `tiers off`, which drops the native part's lines. In a Coop session the host decides: he sends his
+-- time off. Off: `tiers off`, which stops the native job. The raises made stay, so the same group sent again changes
+-- nothing. In a Coop session the host decides: he sends his
 -- on or off, seed and lines on mode word tiers. A guest's game runs that group in place of her own. The native part
 -- holds new rolls by itself (net mode, zone, theater, photo mode, map load) and says so in its status line: held.
 -- It takes the kill events of that line into this save's journal (pay.lua) by run id and seq. It pays the open ones

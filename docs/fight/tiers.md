@@ -66,18 +66,25 @@ game counts by itself goes in. Solo the seed comes from the native part's run (t
 rolls change at each game launch. The host keeps that seed in a Coop session and sends it to every guest with his
 lines. A spawn keeps its tier for as long as the group stays.
 
-A new group gives every raise back and rolls every enemy again. A new seed, new lines and off each count as a new
-group. `near` alone does not. The job first sets each raised enemy's MaxHP rate and attack rate back to their values
-before the raise, through SB's ApplyStat as the raise made them. SB then lowers MaxHP and holds HP at most MaxHP, so an
-unhurt enemy is back at its old HP. A hurt one keeps its HP up to the lower MaxHP: the job never writes HP down,
-because a drop of HP runs SB's on-hit effects. A raise that [enemy scaling](scaling.md) made after the tier raise
-stays: only the tier's factor comes out. Then every enemy rolls under the new group. So an enemy's tier and raise come
-from the group and its spawn key alone, whatever each game rolled or raised before. A guest's enemies raised under her
-own seed and lines before she joined get the host's tier once his line comes. They get hers again when she leaves. A
-race, Night Operation or an SP trip on her game turns only her game off: her enemies are plain until it ends, then
-roll again under the host's group. A line's effects would stay on an enemy (SBO has no removal call for them yet). SP's
-lines carry none. A game keeps every raised enemy still in its map, with no cap: a cap would fill by each game's own
-history and leave a spawn plain on one game while another raises it.
+A new group rolls every enemy again. A new seed and new lines each count as a new group. `near` alone does not. The
+next census moves the raise of each enemy raised under the group before in place, through SB's ApplyStat as the raise
+made it. Each rate goes from what it holds straight to its value before the raise times the new line's factor. An
+enemy that rolls no tier gets back the rates it had before the raise. The same tier at the same line changes nothing.
+HP gets the MaxHP gained only, so a hurt enemy keeps the HP it lost. A lower MaxHP holds HP at most it: the job never
+writes HP down, because a drop of HP runs SB's on-hit effects. A raise that [enemy scaling](scaling.md) made after the
+tier raise stays: only the tier's factor comes out. An enemy in pending death keeps its raise, so its kill pays at its
+tier. So an enemy's tier and raise come from the group and its spawn key alone, whatever each game rolled or raised
+before. A guest's enemies raised under her own seed and lines before she joined get the host's tier once his line
+comes. They get hers again when she leaves. A line's effects would stay on an enemy (SBO has no removal call for them
+yet). SP's lines carry none. A game keeps every raised enemy still in its map, with no cap: a cap would fill by each
+game's own history and leave a spawn plain on one game while another raises it.
+
+`tiers off` stops the job. No enemy rolls and the kill watch stops. Every raise stays, so the same group sent again
+after it changes nothing. The Night Operation shop screen, a race or an SP trip turns the tiers off for a while, on
+the host for every guest too. A hurt enemy comes out of it with the HP and MaxHP it had. During an off, an enemy
+raised before it stays raised on each game that raised it. A game that first sees that spawn during the off leaves it
+plain until the tiers are on again. On a guest, a race, Night Operation or an SP trip on her game turns only her game
+off.
 
 `sbo tiers force` is refused in a Coop session: the other games would roll that spawn by the seed. A force asked
 before the session and not used yet is dropped: while the game is the host or a guest of a Coop session, its group
@@ -86,8 +93,7 @@ carries `tiers force 0` after the seed.
 Lua sends the native part its lines one a pass: `tiers seed <n>`, which starts a group, one `tiers set <n> <hp> <atk>
 <e1> <e2> <e3>` per SP line (1 to 6 for the tier enemies, 7 to 12 for the boss lines up to SP's highest open tier), then
 `tiers on`, which hands the whole group to the job. A group sent again while on (a new seed, a tier SP opened) leaves
-no time off: the job keeps the last group until the new one is whole. `tiers off` turns them off at once. The job then
-runs until it gave each raise back.
+no time off: the job keeps the last group until the new one is whole. `tiers off` stops the job at once.
 
 ## Colours
 
@@ -104,7 +110,8 @@ at 1.8 times the colour and its `EmissiveColor` set to the colour. Any other cla
 - Held (map load, net mode, zone, theater, photo mode) and a status read with no tiers line: no engine call. Painted
   enemies keep their colour.
 - Off, `sbo tiers off`, the host's off in a Coop session, a race, Night Operation and an SP trip: the saved materials
-  go back at once. The job gives each stat raise back (see [The roll](#the-roll)).
+  go back at once. The stat raise stays (see [The roll](#the-roll)). The colour comes back once the tiers are on
+  again.
 - A fault and sbo off: the saved materials go back at once. The stat raise stays on those actors until they leave the
   map. The colour does not.
 - A raised enemy that dies or despawns gets its saved materials back 8 s after it leaves the list. SB pools bodies,
@@ -152,8 +159,9 @@ the host's line in a Coop session and a guest's game running it, the kill intake
 `paint_test` (the colour per tier, 4 paints a pass, held, off, the 8 s restore, the slot-0 repaint, a mesh made
 again), `commands_test`, `ui/page_test`, `wiring_test` and `off_test`. `tests/native/fight/tiers/tiers_test.cpp`
 checks the native rules: the 25 % roll and the six tiers' odds, the same tier on every game for one seed whatever
-each game rolled before, a new seed, new lines and off giving each raise back with the rates exactly as before, a guest
-with a solo history ending with the host's tiers and stats, the float adds that land a rate back, no cap on the
+each game rolled before, a new seed and new lines moving each raise in place to the stats of a fresh raise, a hurt
+enemy keeping the HP it lost through an off and new lines, a dying enemy keeping its tier for its pay, a guest with a
+solo history ending with the host's tiers and stats, the float adds that land a rate on its target, no cap on the
 raised enemies, the staged group, a missing tier line, a boss's attack raise with its MaxHP raise off, the raise that
 multiplies with the player count, the 50 m kill while the pair is linked and none solo.
 `tests/native/fight/tiers/beat_test.cpp` checks the job's arm, its beat, the stale and doubled runs and its latch.
