@@ -127,6 +127,9 @@ if RL_ONELOOP then
         RL_TQ_NEXT = 0
     end
     RL_TQ_SLOW_MS = 16
+    -- (SBO perf) a frame runs due callbacks until they took this many ms; the rest stay queued for the next frame. SP's
+    -- 1 s watchers start on whole seconds and came due in one frame: 100-124 ms frames in runs (perf audit 12-08).
+    RL_TQ_BUDGET_MS = 4
     RL_HEAP_TAG_KB = 4
     local spareDue, spareKeep = {}, {}
     -- (SBO perf) each callback's tag for the heap growth sum (rlHeapBy), made once a function, only once it grew the heap
@@ -150,7 +153,12 @@ if RL_ONELOOP then
         spareKeep, RL_TQ = RL_TQ, keep
         if #due > 1 then table.sort(due, byDue) end
         RL_TQ_STATS.pumps = RL_TQ_STATS.pumps + 1
-        for _, it in ipairs(due) do
+        for i, it in ipairs(due) do
+            if i > 1 and (clock() - t0) * 1000 >= RL_TQ_BUDGET_MS then
+                -- they keep their due time and seq, so the next frame runs them in the same order
+                for j = i, #due do RL_TQ[#RL_TQ + 1] = due[j] end
+                break
+            end
             local c0, h0 = clock(), collectgarbage("count")
             it[2]()
             RL_TQ_STATS.ran = RL_TQ_STATS.ran + 1
