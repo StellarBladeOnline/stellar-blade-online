@@ -13,6 +13,8 @@ local body={speed=function(a,mul) speeds[a.address]=mul or false return true end
 local function actor(address,x)
     return {address=address,at={X=x,Y=0,Z=0},K2_GetActorLocation=function(self) return self.at end,
         IsRunningSkill=function(self) return self.skill==true end,IsBattle=function(self) return self.battle==true end,
+        GetActorForwardVector=function() return {X=1,Y=0,Z=0} end,
+        GetClass=function(self) return {GetFName=function() return {ToString=function() return self.class or 'X_C' end} end} end,
         K2_TeleportTo=function(self,to,rot) self.at,self.yaw=to,rot.Yaw self.moves=(self.moves or 0)+1 return true end}
 end
 local U={valid=function(o) return o~=nil and o.gone~=true and o or nil end,address=function(o) return o.address end}
@@ -24,18 +26,18 @@ local function new()
 end
 local function rec(a,tier,listed) return {address=a.address,actor=a,tier=tier,boss=false,listed=listed} end
 
--- the switches: frenzy on by default; dash off until a game test; an unknown name refused
+-- the switches: frenzy on by default; dash and blink off until a game test; an unknown name refused
 local tr=new()
-assert(tr.on('frenzy') and not tr.on('dash'))
+assert(tr.on('frenzy') and not tr.on('dash') and not tr.on('blink'))
 assert(tr.set('frenzy',false)==true and not tr.on('frenzy'))
 assert(tr.set('x',true)==false)
-assert(tr.state()=='traits: frenzy off, dash off')
+assert(tr.state()=='traits: frenzy off, dash off, blink off')
 tr.set('frenzy',true)
 tr.set('dash',true)
 -- in a Coop session frenzy holds (it moves no enemy); dash stays off whatever its switch
 coop=true
 assert(tr.on('frenzy') and not tr.on('dash'))
-assert(tr.state()=='traits: frenzy on, dash on (off in a Coop session)',tr.state())
+assert(tr.state()=='traits: frenzy on, dash on (off in a Coop session), blink off',tr.state())
 
 -- frenzy: c falls (leaves the list); a (5 m) speeds up, b (30 m) and d (tier 2) do not
 tr=new()
@@ -128,5 +130,33 @@ for _,case in ipairs({'off','coop','boss','tier','left','noeve'}) do
     rr.boss=case=='boss'
     for _=1,3 do tr.tick({rr}) t=t+5 end
     assert(r.moves==nil,case)
+end
+-- blink: a tier 6 enemy; its first blink 3-7 s later (random 0.5: 5 s), then every 5-8 s (6.5 s): 2.6 m behind EVE
+-- (she faces +X), across by (0.5-0.5)*140 = 0, at its own height, facing her
+tr=new()
+tr.set('blink',true)
+eve=actor(99,0)
+local v=actor(60,3000)
+v.at.Z=40
+tr.tick({rec(v,6,true)})
+t=t+4.9 tr.tick({rec(v,6,true)})
+assert(v.moves==nil)
+t=t+0.2 tr.tick({rec(v,6,true)})
+assert(v.moves==1 and v.at.X==-260 and v.at.Y==0 and v.at.Z==40 and v.yaw==0)
+assert(logs[#logs]=='world tiers: blink: a tier 6 enemy behind EVE')
+t=t+6.4 tr.tick({rec(v,6,true)})
+assert(v.moves==1)
+t=t+0.2 tr.tick({rec(v,6,true)})
+assert(v.moves==2)
+-- a floor tentacle never blinks; neither does a blink that is off, in a Coop session or without EVE
+for _,case in ipairs({'tentacle','off','coop','noeve'}) do
+    tr=new()
+    tr.set('blink',case~='off')
+    coop=case=='coop'
+    eve=case~='noeve' and actor(99,0) or nil
+    local w=actor(61,3000)
+    if case=='tentacle' then w.class='CH_M_NA_14_Tentacle_C' end
+    for _=1,4 do tr.tick({rec(w,6,true)}) t=t+5 end
+    assert(w.moves==nil,case)
 end
 print('traits_test ok')
