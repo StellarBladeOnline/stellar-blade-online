@@ -1162,6 +1162,10 @@ end)()
     key('LEFT_MOUSE_BUTTON'); key('RIGHT_MOUSE_BUTTON')
     assert(table.concat(ce.clicks,' ')=='left right',table.concat(ce.clicks,' '))
     ce.shown,pt.navs=false,{}
+    -- Review of PR 65: LT and RT are the Equipment page's only. Not shown, they reach no other screen (the pause tab's
+    -- Online page here).
+    pad(16,17)
+    assert(#pt.navs==0,'LT and RT went on: '..table.concat(pt.navs,' '))
     pad(5); key('RETURN'); key('ESCAPE')
     assert(#ce.pads==4 and #ce.keys==5 and table.concat(pt.navs,' ')=='select select back','Not shown: the old routes')
     pt.page=false
