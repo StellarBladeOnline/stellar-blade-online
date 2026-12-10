@@ -17,7 +17,7 @@ local log=function(m) print('[SBO][WT] '..tostring(m)..'\n') end
 local world=require('main.loader').view(M,'sp_world')
 local U=require('core.unreal')
 -- The colours of the raised enemies (paint.lua), in EVE's world.
-local paint=require('fight.tiers.paint').new({U=U,
+local paint=require('fight.tiers.paint').new({U=U,body=require('fight.tiers.body').new({U=U}),
     ctx=function() local pc=U.controller() return pc and pc.Pawn end,clock=os.clock,log=log})
 local Tiers=require('fight.tiers.tiers')
 M.tiers=Tiers.new({

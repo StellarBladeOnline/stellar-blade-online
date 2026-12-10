@@ -127,6 +127,31 @@ first paint it saves each slot's material. A class with a body tint (8 classes, 
 at 3 times the colour. Every class gets `EmissiveColor` set to the colour and `EmissivePower` 20. SP uses 1.8 and 4,
 with no glow power on a body tint class: too faint to see a tier enemy in daylight (Schizo, 2026-12-09). SB turns each slot into a dynamic material instance on the first call.
 
+## Speed and size
+
+Each tier enemy also gets its SP tier's speed and size (Schizo, 2026-12-10). `fight/tiers/body.lua` is a copy of SP's
+code. `paint.lua` applies them with the colour and gives them back with the look: off, a fault, sbo off, and 8 s after
+the enemy left the list (its death, a lower tier of none, a map change).
+
+| Tier | SP name | Speed | Size |
+|---|---|---|---|
+| 1 | Swarmer | 1.30 | 0.80 |
+| 2 | Rusher | 1.55 | 1.00 |
+| 3 | Brute | 1.45 | 1.35 |
+| 4 | Splitter | 1.65 | 1.15 |
+| 5 | Juggernaut | 1.40 | 1.60 |
+| 6 | Revenant | 1.60 | 1.20 |
+
+- The speed goes through the enemy's own `CustomTimeDilation` up to 1.08 and the rest through its movement
+  (`MaxWalkSpeed`, `MaxAcceleration`, the yaw of `RotationRate`). A faster animation would wait at SB's hit frames,
+  which run on world time. Tier 6 takes its whole speed as dilation, as SP's erratic Revenant. No enemy runs past 1.6.
+- Only the enemy's own dilation changes, never the world's, and never below the value it had. Nothing slows.
+- An enemy that grows is lifted by its capsule's half height times the growth plus 5 cm, so its feet stay above the
+  ground. It shrinks in place.
+- A boss keeps its own speed and size. Its arena and its fight's triggers are SB's.
+- A later tier on the same enemy starts from its saved values, not from the tier before.
+- In a Coop session each game applies them to its own copy of the enemy. Both games give a spawn the same tier.
+
 A raised actor whose character SB's lookup does not find gets no address in `tc=`. With `tc=-` the paint makes no
 call and writes no line. The first colour of a class writes `world tiers: <class> coloured (tier <n>, <path>)`, the path `base tint and glow` or `glow`. A scan that
 matches none of the listed addresses writes `paint: a scan of ... matched none`, once a minute at most.

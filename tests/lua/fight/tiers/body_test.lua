@@ -1,0 +1,83 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- fight/tiers/body.lua: each tier's speed and size (SP's table), the time dilation held at 1.08 with the rest in
+-- movement (tier 6 at full dilation), never above 1.6, never below 1; the lift when the body grows; the base values
+-- saved once and given back by reset(); a boss keeps its own speed and size; a tier change moves from the saved base,
+-- never from the last tier's values. A fake actor with neutral names.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
+local Body=require('fight.tiers.body')
+
+local calls
+local function actor(address)
+    local cm={MaxWalkSpeed=600,MaxAcceleration=2000,RotationRate={Pitch=0,Yaw=360,Roll=0}}
+    local a={address=address,CustomTimeDilation=1.0,CharacterMovement=cm,scale=1.0,at={X=0,Y=0,Z=100}}
+    a.CapsuleComponent={GetScaledCapsuleHalfHeight=function() return 90*a.scale end}
+    function a:GetActorScale3D() return {X=self.scale,Y=self.scale,Z=self.scale} end
+    function a:SetActorScale3D(v) calls[#calls+1]={'scale',v.X} self.scale=v.X end
+    function a:K2_GetActorLocation() return {X=self.at.X,Y=self.at.Y,Z=self.at.Z} end
+    function a:K2_GetActorRotation() return {Pitch=0,Yaw=45,Roll=0} end
+    function a:K2_TeleportTo(l,r) calls[#calls+1]={'teleport',l.Z,r.Yaw} self.at=l return true end
+    return a
+end
+local U={valid=function(o) return o end,address=function(o) return o.address end}
+local function near(a,b) return math.abs(a-b)<1e-6 end
+
+-- the table: SP's six tiers
+assert(#Body.TIERS==6)
+local want={{1.30,0.80},{1.55,1.00},{1.45,1.35},{1.65,1.15},{1.40,1.60},{1.60,1.20}}
+for t,w in ipairs(want) do assert(Body.TIERS[t].speed==w[1] and Body.TIERS[t].scale==w[2],t) end
+
+-- tier 3: dilation 1.08, movement x 1.45/1.08, size 1.35 lifted by the half height x 0.35 + 5
+calls={}
+local b=Body.new({U=U})
+local a=actor(0x10)
+b.apply(a,3,false)
+assert(near(a.CustomTimeDilation,1.08))
+local k=1.45/1.08
+assert(near(a.CharacterMovement.MaxWalkSpeed,600*k) and near(a.CharacterMovement.MaxAcceleration,2000*k))
+assert(near(a.CharacterMovement.RotationRate.Yaw,360*k) and a.CharacterMovement.RotationRate.Pitch==0)
+assert(a.scale==1.35 and calls[2][1]=='teleport' and near(calls[2][2],100+90*0.35+5) and calls[2][3]==45)
+-- the same tier again: no call
+calls={}
+b.apply(a,3,false)
+assert(#calls==0 and a.scale==1.35)
+-- tier 1 after tier 3: from the saved base, not from tier 3's values; it shrinks with no lift
+b.apply(a,1,false)
+assert(near(a.CharacterMovement.MaxWalkSpeed,600*1.30/1.08) and a.scale==0.80)
+assert(#calls==1 and calls[1][1]=='scale')
+-- reset: every base value back
+b.reset(a)
+assert(a.CustomTimeDilation==1.0 and a.scale==1.0 and a.CharacterMovement.MaxWalkSpeed==600)
+assert(a.CharacterMovement.MaxAcceleration==2000 and a.CharacterMovement.RotationRate.Yaw==360)
+-- a reset of an actor never applied: no call
+calls={}
+b.reset(actor(0x11))
+assert(#calls==0)
+
+-- tier 6 (erratic): the full speed as dilation, the movement untouched
+local c=actor(0x20)
+b.apply(c,6,false)
+assert(near(c.CustomTimeDilation,1.60) and c.CharacterMovement.MaxWalkSpeed==600 and c.scale==1.20)
+
+-- a boss keeps its own speed and size (its fight's triggers and arena are SB's)
+calls={}
+local d=actor(0x30)
+b.apply(d,5,true)
+assert(#calls==0 and d.CustomTimeDilation==1.0 and d.scale==1.0 and d.CharacterMovement.MaxWalkSpeed==600)
+
+-- never slower than SB's own: a base dilation above the tier's stays; the cap is 1.6
+local e=actor(0x40)
+e.CustomTimeDilation=1.2
+b.apply(e,1,false)
+assert(e.CustomTimeDilation==1.2)
+b.reset(e)
+assert(e.CustomTimeDilation==1.2)
+assert(Body.DIL_MAX==1.6 and Body.DIL_SMOOTH==1.08)
+
+-- a call that raises (a freed component): apply returns false and logs nothing here; the rest still holds
+local f=actor(0x50)
+f.CharacterMovement=nil
+assert(b.apply(f,2,false)==true and f.CustomTimeDilation==1.08)
+
+print('body_test ok')
