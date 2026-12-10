@@ -34,16 +34,19 @@ function rlCbTag(fn, kind)
     local f = tostring(i.short_src or i.source or "?"):match("([^/\\]+)$") or "?"
     return string.format("%s %s:%s", kind or "cb", (f:gsub("%.lua$", "")), tostring(i.linedefined or "?"))
 end
-function rlCbIn(tag) if rlCrumbAll and rlCrumb then rlCrumb("> " .. tag) end end
-function rlCbOut() if rlCrumbAll and rlCrumb then rlCrumb("<") end end
+-- (SBO perf) crumbs only while SP's run is on: outside runs they were 117 flushed writes and about 15 KB of garbage a
+-- second. rlCbIn returns true when it wrote: rlCbOut(on) closes only what was opened.
+function rlCbIn(tag) if rlCrumbAll and rlRunActive and rlCrumb then rlCrumb("> " .. tag) return true end end
+function rlCbOut(on) if on then rlCrumb("<") end end
 function rlGuard(fn, where)
     if type(fn) ~= "function" then return fn end
     -- (SBO perf) the tag is read only when crumbs are on: debug.getinfo for every timer made garbage each frame
     local tag
     return function(...)
-        if rlCrumbAll then tag = tag or rlCbTag(fn, where == "game thread" and "gt" or "tm"); rlCbIn(tag) end
+        local on = rlCrumbAll and rlRunActive
+        if on then tag = tag or rlCbTag(fn, where == "game thread" and "gt" or "tm"); on = rlCbIn(tag) end
         local ok, err = pcall(fn, ...)
-        if rlCrumbAll then rlCbOut() end
+        rlCbOut(on)
         if not ok then
             RL_CB_ERRS = RL_CB_ERRS + 1
             if RL_CB_ERRS <= 60 then pcall(print, string.format("%s [RoguelikeMode] CALLBACK ERROR (%s): %s\n", os.date("%H:%M:%S"), where or "timer", tostring(err))) end
@@ -55,9 +58,9 @@ end
 function rlCrumbWrap(fn, tag)
     if type(fn) ~= "function" then return fn end
     return function(...)
-        rlCbIn(tag)
+        local on = rlCbIn(tag)
         local r = table.pack(pcall(fn, ...))
-        rlCbOut()
+        rlCbOut(on)
         if not r[1] then error(r[2], 0) end
         return table.unpack(r, 2, r.n)
     end
@@ -481,7 +484,7 @@ local function safe(label, fn)
     if RL_FLAGS and RL_FLAGS.trace and rlRunActive and not rlRunOver and safeDepth == 0 and not RL_TRACE_QUIET[label] then   -- (lua160) beta builds too; (lua492) debugflag trace only
         print(string.format("%.3f [RoguelikeMode] RUNTRACE %s\n", t0, label))
     end
-    if rlCrumbAll and safeDepth == 0 and not RL_TRACE_QUIET[label] and rlCrumb then rlCrumb(". " .. label) end   -- (lua314)
+    if rlCrumbAll and rlRunActive and safeDepth == 0 and not RL_TRACE_QUIET[label] and rlCrumb then rlCrumb(". " .. label) end   -- (lua314)
     safeDepth = safeDepth + 1
     local ok, err = pcall(fn)
     safeDepth = safeDepth - 1
@@ -580,6 +583,7 @@ end
 RL_CRUMB_N = 0
 RL_CRUMB_ROT = 40000       -- (lua314) lines per file (was 4000: with crumbs everywhere that was well under a minute)
 rlCrumbAll = true          -- (lua314) crumbs on every map; debugflags 'nocrumbs' (all off) / 'lesscrumbs' (run crumbs only) - see below
+                           -- (SBO perf) the callback and block crumbs it turns on are written only while a run is on (rlCbIn)
 function rlCrumb(tag)
     if RL_FLAGS and RL_FLAGS.nocrumbs then return end
     if not RL_CRUMB_F then
