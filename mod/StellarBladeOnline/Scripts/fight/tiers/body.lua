@@ -15,9 +15,9 @@
 -- first apply and a later tier starts from them.
 -- The game's parts are reflection names UE4SS resolves (SB-Win64-Shipping.exe, build 26123051, strings): AActor
 -- CustomTimeDilation 0x1459acbc0, SetActorScale3D 0x1464d1370, GetActorScale3D 0x1464d16d0, K2_TeleportTo
--- 0x1464d10e8, K2_GetActorLocation 0x1464d1560; ACharacter CharacterMovement 0x1463dea80, CapsuleComponent
--- 0x145cff9a8; UCharacterMovementComponent MaxWalkSpeed 0x146516fd8, MaxAcceleration 0x146516f70, RotationRate
--- 0x145fbfd90; UCapsuleComponent GetScaledCapsuleHalfHeight 0x146510968.
+-- 0x1464d10e8, K2_GetActorLocation 0x1464d1560, K2_GetActorRotation 0x1464d1578; ACharacter CharacterMovement
+-- 0x1463dea80, CapsuleComponent 0x145cff9a8; UCharacterMovementComponent MaxWalkSpeed 0x146516fd8, MaxAcceleration
+-- 0x146516f70, RotationRate 0x145fbfd90; UCapsuleComponent GetScaledCapsuleHalfHeight 0x146510968.
 local Body={
     -- SP's six tiers: 1 Swarmer, 2 Rusher, 3 Brute, 4 Splitter, 5 Juggernaut, 6 Revenant.
     TIERS={{speed=1.30,scale=0.80},{speed=1.55,scale=1.00},{speed=1.45,scale=1.35},{speed=1.65,scale=1.15},
@@ -68,6 +68,22 @@ function Body.new(o)
             end
         end)
     end
+    -- The dilation and movement for speed mul from the saved base, held at DIL_MAX.
+    local function run(actor,b,mul,erratic)
+        mul=math.min(Body.DIL_MAX,mul)
+        local dil=erratic and mul or math.min(mul,Body.DIL_SMOOTH)
+        pcall(function() actor.CustomTimeDilation=math.max(b.dil or 1.0,dil) end)
+        move(actor,b,mul/dil)
+    end
+    -- Another speed on an actor that holds its tier (a trait's: frenzy); nil gives the tier's speed back. False for an
+    -- actor never applied.
+    function self.speed(actor,mul)
+        local b=base[U.address(actor)]
+        if not (b and b.tier) then return false end
+        local T=Body.TIERS[b.tier]
+        run(actor,b,mul or T.speed,T.erratic)
+        return true
+    end
     -- Tier t's speed and size on actor; a boss keeps its own. True once it holds the tier.
     function self.apply(actor,t,boss)
         local T=Body.TIERS[t]
@@ -78,10 +94,7 @@ function Body.new(o)
         if not b then b=save(actor) base[address]=b end
         local was=b.tier and Body.TIERS[b.tier].scale*(b.scale or 1) or (b.scale or 1)
         b.tier=t
-        local mul=math.min(Body.DIL_MAX,T.speed)
-        local dil=T.erratic and mul or math.min(mul,Body.DIL_SMOOTH)
-        pcall(function() actor.CustomTimeDilation=math.max(b.dil or 1.0,dil) end)
-        move(actor,b,mul/dil)
+        run(actor,b,T.speed,T.erratic)
         size(actor,was,T.scale*(b.scale or 1))
         return true
     end

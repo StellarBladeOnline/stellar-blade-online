@@ -17,8 +17,13 @@ local log=function(m) print('[SBO][WT] '..tostring(m)..'\n') end
 local world=require('main.loader').view(M,'sp_world')
 local U=require('core.unreal')
 -- The colours of the raised enemies (paint.lua), in EVE's world.
-local paint=require('fight.tiers.paint').new({U=U,body=require('fight.tiers.body').new({U=U}),
+local body=require('fight.tiers.body').new({U=U})
+local paint=require('fight.tiers.paint').new({U=U,body=body,
     ctx=function() local pc=U.controller() return pc and pc.Pawn end,clock=os.clock,log=log})
+-- The tier traits (traits.lua): off in a Coop session for those that move an enemy.
+local traits=require('fight.tiers.traits').new({U=U,body=body,clock=os.clock,log=log,random=math.random,
+    coop=function() local m=M.link and M.link.mode() return m=='host' or m=='guest' end,
+    eve=function() local pc=U.controller() return pc and U.valid(pc.Pawn) end})
 local Tiers=require('fight.tiers.tiers')
 M.tiers=Tiers.new({
     status=function() return M.link and M.link.status() end,
@@ -52,10 +57,11 @@ M.tiers=Tiers.new({
     clock=os.clock,
     now=os.time,
     paint=paint,
+    traits=traits,
 })
 M.tiers.installed=function() return world.installed()==true end
 M.tiers_page=require('fight.tiers.ui.page').new({installed=M.tiers.installed,state=M.tiers.state,set=M.tiers.set,
     pay=M.tiers.pay})
-return require('fight.tiers.commands').new({tiers=M.tiers})
+return require('fight.tiers.commands').new({tiers=M.tiers,traits=traits})
 end,
 }

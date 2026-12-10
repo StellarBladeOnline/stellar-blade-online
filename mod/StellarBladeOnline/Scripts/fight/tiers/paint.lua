@@ -89,7 +89,7 @@ function Paint.new(o)
                 r={actor=actor,saved=saved,count=count,mesh_at=mesh_at}
                 records[address]=r
             end
-            r.mesh,r.tier=mesh,mark.tier
+            r.mesh,r.tier,r.boss=mesh,mark.tier,mark.boss==true
             local col={X=colour[1],Y=colour[2],Z=colour[3]}
             if HAS_BASE_TINT[class_of(actor)] then
                 local b=BASE_TINT_BOOST
@@ -207,6 +207,16 @@ function Paint.new(o)
     end
     -- sbo off: every look back.
     function self.stop() restore_all() end
+    -- The painted enemies for traits.lua: {address, actor, tier, boss, listed} each, listed false once it left the list
+    -- (its look comes back 8 s later).
+    function self.records()
+        local out={}
+        for address,r in pairs(records) do
+            out[#out+1]={address=address,actor=r.actor,tier=r.tier,boss=r.boss==true,listed=r.left_at==nil}
+        end
+        table.sort(out,function(x,y) return x.address<y.address end)
+        return out
+    end
     return self
 end
 

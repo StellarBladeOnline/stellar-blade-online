@@ -110,8 +110,8 @@ end
 -- files (core/link.lua's read, write, remove, rename); folder (the mod's); optional for a Coop session: pair() true
 -- while the pair is linked, host() the session's host's SteamID (nil outside one), send(text) mode word tiers's line
 -- out (true when asked), take() its lines in ({from, text} each); tell(build) a notice from the text table
--- (its tiers words); log(m); clock() in seconds; now() unix time; paint (optional: paint.lua's tick(state, list) and
--- stop()).
+-- (its tiers words); log(m); clock() in seconds; now() unix time; paint (optional: paint.lua's tick(state, list),
+-- stop() and records()); traits (optional: traits.lua's tick(records) and stop(), ticked after paint).
 function Tiers.new(o)
     local self={}
     local pay,pay_name -- This save's journal, made again when the save changes.
@@ -297,6 +297,9 @@ function Tiers.new(o)
         native=parse(o.status())
         if o.paint then
             if o.off() then o.paint.stop() else o.paint.tick(native and native.state,native and native.paint or {}) end
+            if o.traits then
+                if o.off() then o.traits.stop() else o.traits.tick(o.paint.records()) end
+            end
         end
         -- Without SP no journal is opened or written: the native part gets tiers off and nothing more, except on a
         -- guest of a Coop session, whose game runs the host's group with no journal (her kills are not paid).
