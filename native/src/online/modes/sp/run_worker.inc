@@ -5,6 +5,7 @@
 // sbo sp start and sbo sp back, the worker's side (online/modes/sp/run.h): Lua's three requests, the log lines of
 // the game thread's answers and the sprun status line. The SP clerk's choice list (online/modes/sp/xion/clerk.h): its
 // on and off, their log lines and the spclerk status line. SP's text keys (online/modes/sp/text.h): their log lines.
+// SP's show events (online/modes/sp/show.h): their log lines and the spshow status line.
 
 namespace sbo::pose {
 
@@ -60,6 +61,36 @@ void sptext_pass() {
   for (size_t t = 0; t < sptext::kTableCount; ++t)
     if (const uint32_t w = sptext_words[t]; w != sptext_logged[t])
       sptext_logged[t] = w, say(sptext::line(t, w));
+}
+spshow::State spshow_logged = spshow::State::waiting; // SP's show events: the hooks' last state said.
+uint64_t spshow_dropped_logged = 0;
+// Each worker pass: SP's show events (online/modes/sp/show_game.inc), a line for each change of the hooks' state, the
+// fault with its place, and the events dropped on a full queue.
+void spshow_pass() {
+  const spshow::State s = spshow_state();
+  if (s != spshow_logged) {
+    spshow_logged = s;
+    char text[300];
+    if (s == spshow::State::fault)
+      std::snprintf(text, sizeof text,
+                    "spshow: fault 0x%08llx at %s reading 0x%llx: SP's show events stop until the game restarts",
+                    static_cast<unsigned long long>(spshow_fault_code.load()), fault_where(spshow_fault_rva).c_str(),
+                    static_cast<unsigned long long>(spshow_fault_address.load()));
+    else if (s == spshow::State::in)
+      std::snprintf(text, sizeof text, "spshow: SB's NotifyShowEvent senders 0x%llx and 0x%llx hooked",
+                    static_cast<unsigned long long>(spshow::kSend),
+                    static_cast<unsigned long long>(spshow::kCharacterSend));
+    else if (s == spshow::State::refused)
+      std::snprintf(text, sizeof text,
+                    "spshow: refused, the senders' first bytes are not the pinned build's: SP's show events stay off");
+    else
+      std::snprintf(text, sizeof text, "spshow: %s", spshow::state_word(s));
+    say(text);
+  }
+  if (const uint64_t d = spshow_queue.dropped(); d != spshow_dropped_logged) {
+    spshow_dropped_logged = d;
+    say("spshow: " + std::to_string(d) + " events dropped on a full queue (Lua did not drain it)");
+  }
 }
 uint32_t sprun_count = 0;  // The requests answered or handed over, the worker's.
 uint32_t sprun_logged = 0; // The last answer said.
@@ -126,6 +157,7 @@ std::string ask_sprun(const sbo::Request &request) {
 void sprun_pass() {
   spclerk_pass();
   sptext_pass();
+  spshow_pass();
   if (sprun_faulted) {
     if (std::exchange(sprun_fault_logged, true))
       return;
@@ -154,7 +186,7 @@ void sprun_pass() {
 }
 
 // sbo-status.txt's sprun line (online/modes/sp/run.h's status_line), then the spclerk line
-// (online/modes/sp/xion/clerk.h's status_line).
+// (online/modes/sp/xion/clerk.h's status_line), then the spshow line (online/modes/sp/show.h's status_line).
 std::string sprun_status() {
   sprun::Snap s;
   sprun::Steps t;
@@ -164,7 +196,8 @@ std::string sprun_status() {
   }
   return sprun::status_line(sprun_done, sprun_faulted, sprun_faulted ? fault_where(sprun_fault_rva) : std::string(), s,
                             t) +
-         "\n" + spclerk::status_line(spclerk::kClerk, spclerk_read());
+         "\n" + spclerk::status_line(spclerk::kClerk, spclerk_read()) + "\n" +
+         spshow::status_line(spshow_state(), spshow_queue.pushed(), spshow_queue.dropped());
 }
 
 } // namespace sbo::pose
