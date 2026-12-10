@@ -30,9 +30,10 @@ function Tiers.seed_of(id)
     return h==0 and 1 or h
 end
 
--- The status line's tiers field: {state, why, run, seen, elig, tiered, raised, kept, events, ways, paint}, or nil with none.
--- ways: the nearest raised enemies from tw=, nearest first, {tier, boss, metres, up, hour} (hour 12 ahead of EVE, 3
--- right). paint: the kept actors' characters from tc=, {tier, boss, addr} (paint.lua colours them).
+-- The status line's tiers field: {state, why, run, seen, elig, tiered, raised, kept, events, ways, paint, died}, or nil
+-- with none. ways: the nearest raised enemies from tw=, nearest first, {tier, boss, metres, up, hour} (hour 12 ahead of
+-- EVE, 3 right). paint: the kept actors' characters from tc=, {tier, boss, addr} (paint.lua colours them). died: the
+-- kept actors that died with their characters from td=, {seq, addr} (traits.lua's split).
 local function parse(status)
     local line=('\n'..(status or '')):match('\ntiers=([^\r\n]*)')
     if not line then return nil end
@@ -49,6 +50,10 @@ local function parse(status)
     s.paint={}
     for t,b,h in (s.tc or ''):gmatch('(%d+)%.(%d)%.(%x+)') do
         s.paint[#s.paint+1]={tier=tonumber(t),boss=b=='1',addr=math.tointeger(tonumber(h,16))}
+    end
+    s.died={}
+    for q,h in (s.td or ''):gmatch('(%d+)%.(%x+)') do
+        s.died[#s.died+1]={seq=math.tointeger(tonumber(q)),addr=math.tointeger(tonumber(h,16))}
     end
     return s
 end
@@ -111,7 +116,7 @@ end
 -- while the pair is linked, host() the session's host's SteamID (nil outside one), send(text) mode word tiers's line
 -- out (true when asked), take() its lines in ({from, text} each); tell(build) a notice from the text table
 -- (its tiers words); log(m); clock() in seconds; now() unix time; paint (optional: paint.lua's tick(state, list),
--- stop() and records()); traits (optional: traits.lua's tick(records) and stop(), ticked after paint); paused
+-- stop() and records()); traits (optional: traits.lua's tick(records, died) and stop(), ticked after paint); paused
 -- (optional: true while the game is paused).
 function Tiers.new(o)
     local self={}
@@ -302,7 +307,7 @@ function Tiers.new(o)
             -- another zone or net mode), paused, off or faulted, they stop (a frenzy ends, a quake under way drops).
             if o.traits then
                 if o.off() or not native or native.state~='on' or o.paused and o.paused() then o.traits.stop()
-                else o.traits.tick(o.paint.records()) end
+                else o.traits.tick(o.paint.records(),native.died) end
             end
         end
         -- Without SP no journal is opened or written: the native part gets tiers off and nothing more, except on a

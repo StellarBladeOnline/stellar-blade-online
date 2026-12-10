@@ -4,7 +4,7 @@
 // World tiers' decisions on the build machine: the spawn row read from fake memory, the roll's odds over a fixed seed,
 // who rolls and who is skipped, the boss swap, one raise per GUID, the line checks and reset, a new group moving each
 // raise in place, a hurt enemy keeping the HP it lost, two games with other histories ending with the same tiers and
-// stats, the kill watch and the kill ring. Neutral numbers.
+// stats, the kill watch, the kill ring and the deaths for the split. Neutral numbers.
 #include "fight/tiers/tiers.h"
 
 #include <cassert>
@@ -28,12 +28,12 @@ std::vector<uint8_t> row_block(size_t count_at = 0, int32_t count = 0) {
   return b;
 }
 
-// x: its place on one axis, in cm (FSBActor +0x4cc).
+// x: its spawn place on one axis, in cm (logic actor +0x624).
 Actor monster(uint32_t guid, float x = 0) {
   Actor a;
   a.guid = guid, a.life = 1, a.active = true, a.type = kTypeMonster, a.spawn_id = 1000 + guid, a.spawn_index = 2;
   a.row = row_of(row_block().data());
-  a.placed = true, a.at[0] = x;
+  a.spawned = true, a.spawn_at[0] = x;
   return a;
 }
 
@@ -535,10 +535,33 @@ int main() {
     dead.life = 3;
     t.force(1);
     assert(t.census({dead, monster(6, 100)}, true, hp100).size() == 1);
-    Actor lost = monster(7, 100); // a Monster with no place read is not near the boss
-    lost.placed = false;
+    Actor lost = monster(7, 100); // a Monster with no spawn place is not near the boss
+    lost.spawned = false;
     t.force(1);
     assert(t.census({boss(1, 0), lost}, true, hp100).size() == 1);
+  }
+  { // spawn_place: the hold-back reads spawn places (logic actor +0x624), which every game reads alike for one spawn
+    // key, so a boss that walked or an add that ran on one game holds back the same adds there. SB's constructor and
+    // resets leave (0, 0, FLT_MAX) there: no place, so such a boss holds back nothing.
+    const float unset[3] = {0, 0, std::numeric_limits<float>::max()};
+    const float nan[3] = {0, std::numeric_limits<float>::quiet_NaN(), 0};
+    const float zero[3] = {0, 0, 0}, here[3] = {120.5f, -3000, 87};
+    assert(!spawn_set(unset) && !spawn_set(nan) && spawn_set(zero) && spawn_set(here));
+    const auto held = [](const std::vector<Actor> &v) { // the add (GUID 2) forced to tier 1: empty while held
+      Tiers t;
+      t.set(1, line(1, 1));
+      t.force(1);
+      return t.census(v, true, hp100).empty();
+    };
+    Actor b = boss(1, 0), add = monster(2, 4900); // the add spawned 49 m from the boss's spawn place
+    assert(held({b, add}));
+    add.spawn_at[1] = 1500; // 51.2 m: it rolls
+    assert(!held({b, add}));
+    b.spawn_at[1] = 1500; // the boss spawned 15 m on: 49 m again
+    assert(held({b, add}));
+    std::copy(unset, unset + 3, b.spawn_at);
+    b.spawned = spawn_set(b.spawn_at);
+    assert(!held({b, add}));
   }
   { // elig: the seen actors that were eligible Monsters when taken: not a boss, a scripted row or an add near a boss.
     Tiers t;
@@ -769,15 +792,15 @@ int main() {
   }
   { // The status line: the state, why, the run, the counts and the ring as tiers.lua parses them.
     Tiers t = armed();
-    assert(status_line("off", "none", 5, t.view(), {}) ==
-           "tiers=off why=none run=5 seen=0 elig=0 tiered=0 raised=0 kept=0 tk=- tw=- tc=-");
+    assert(status_line("off", "none", 5, t.view(), {}, {}) ==
+           "tiers=off why=none run=5 seen=0 elig=0 tiered=0 raised=0 kept=0 tk=- tw=- tc=- td=-");
     t.force(2);
     t.census({monster(1)}, true, hp100);
     Map m;
     m.at[1] = {true, 3, kEve};
     t.watch(kEve, false, kNoPlace, m);
-    assert(status_line("held", hold_word(Hold::zone), 9, t.view(), {{2, false, 0xab}}) ==
-           "tiers=held why=zone run=9 seen=1 elig=1 tiered=1 raised=1 kept=0 tk=1.2.0.1001.2 tw=- tc=2.0.ab");
+    assert(status_line("held", hold_word(Hold::zone), 9, t.view(), {{2, false, 0xab}}, {{1, 0xcd}}) ==
+           "tiers=held why=zone run=9 seen=1 elig=1 tiered=1 raised=1 kept=0 tk=1.2.0.1001.2 tw=- tc=2.0.ab td=1.cd");
     assert(std::string(hold_word(Hold::none)) == "none" && std::string(hold_word(Hold::photo)) == "photo");
   }
   { // line_of: millionths to rates, the ids as given; a line of 10 passes set(), above it does not.
@@ -856,6 +879,57 @@ int main() {
     assert(paint_words({{1, false, 0x1a2b3c}, {2, true, 0}}) == " tc=1.0.1a2b3c");
     assert(paint_words({{1, false, 0x1a2b3c}, {3, true, 0x7ff6aa00}}) == " tc=1.0.1a2b3c;3.1.7ff6aa00");
     assert(paint_words({}) == " tc=-" && paint_words({{2, true, 0}}) == " tc=-");
+  }
+  { // deaths: every kept actor watch() sees dead (life 3) counts, paid or not. A despawn, a destroy or an actor gone
+    // from the map does not. The view numbers them and holds the newest kRingSize GUIDs.
+    Tiers t = armed();
+    std::vector<Actor> v;
+    for (uint32_t g = 1; g <= 5; ++g) {
+      t.force(1);
+      v.push_back(monster(g));
+      t.census(v, true, hp100);
+    }
+    assert(t.kept() == 5 && t.view().deaths == 0);
+    Map m;
+    m.at[1] = {true, 3, kEve}; // our kill
+    m.at[2] = {true, 3, 0};    // died, no player
+    m.at[3] = {true, 4, kEve}; // despawn
+    m.at[4] = {true, 5, kEve}; // destroy
+    t.watch(kEve, false, kNoPlace, m); // 5 is gone from the map
+    const View w = t.view();
+    assert(t.kept() == 0 && t.kills() == 1 && w.deaths == 2 && w.dead[0] == 1 && w.dead[1] == 2);
+    Tiers r = armed();
+    for (uint32_t g = 1; g <= 20; ++g) {
+      r.force(1);
+      r.census({monster(g)}, true, hp100);
+      Map d;
+      d.at[g] = {true, 3, 0};
+      r.watch(kEve, false, kNoPlace, d);
+    }
+    assert(r.view().deaths == 20 && r.view().dead[19 % kRingSize] == 20 && r.view().dead[4 % kRingSize] == 5);
+  }
+  { // td=: a death gets the character the look before found for its actor, once. One no look found is left out (Lua
+    // has no colour record of it). The newest kRingSize stay, oldest first.
+    Deaths d;
+    std::array<uint32_t, kRingSize> dead{};
+    d.look(0, dead, {{1, 4, false}, {2, 4, false}, {3, 1, false}}, {{4, false, 0xa1}, {4, false, 0}, {1, false, 0xc3}});
+    assert(dead_words(d.list()) == " td=-");
+    dead[0] = 1, dead[1] = 2, dead[2] = 9;
+    d.look(3, dead, {{3, 1, false}}, {{1, false, 0xc3}});
+    assert(dead_words(d.list()) == " td=1.a1"); // 2 had no character, 9 was never found
+    d.look(3, dead, {{3, 1, false}}, {{1, false, 0xc3}});
+    assert(dead_words(d.list()) == " td=1.a1");
+    dead[3] = 3;
+    d.look(4, dead, {}, {});
+    assert(dead_words(d.list()) == " td=1.a1;4.c3");
+    Deaths ring;
+    for (uint32_t q = 1; q <= 20; ++q) {
+      dead[(q - 1) % kRingSize] = q;
+      ring.look(q - 1, dead, {{q, 4, false}}, {{4, false, 0x100 + q}});
+      ring.look(q, dead, {}, {});
+    }
+    const std::string w = dead_words(ring.list());
+    assert(ring.list().size() == kRingSize && w.rfind(" td=5.105;", 0) == 0 && ends_with(w, ";20.114"));
   }
   std::puts("tiers_test ok");
   return 0;

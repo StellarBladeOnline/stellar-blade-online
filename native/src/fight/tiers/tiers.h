@@ -22,8 +22,18 @@
 //   0x145e045b8, 0x145e046a8); SB's code reads +0x88 and +0x98 at 0x141a68440 and +0x140 at 0x141a6a440.
 //   EventOnSpawning +0x60 (0x145e04588) is not counted. The row's Zone is no arena: the open world's zones span whole
 //   areas (the 1.5.0 table: Zone_WLA_10 holds 209 Monster rows, its bosses among them), so a live boss's zone held
-//   back nearly every Wasteland add. A boss holds back the Monsters within kArenaCm of it instead.
-// - FSBActor +0x4cc: its location (cm), which FUN_14227d070 (from 0x141a52120) passes on as the game actor's place.
+//   back nearly every Wasteland add. A boss holds back the Monsters spawned within kArenaCm of its spawn place instead.
+// - Logic actor +0x624: its spawn place (FVector, cm). CreateClientActor 0x141ba7f60 stores the location it is called
+//   with there at 0x141ba8756 and 0x141ba8760, next to EventSpawnId (0x141ba8738) and SpawnIndex (0x141ba874b). The
+//   constructor 0x141b9f7c0 (0x141b9fc08, 0x141b9fc10) and the resets 0x141ba0280 and 0x141ba08b0 set it to (0, 0,
+//   FLT_MAX). A spawn row's location is its spawn point's place: the zone spawn 0x141ad2fa0 calls 0x1422925c0 at
+//   0x141ad3a49 with the row's SpawnPointName (+0x14, or a name its spawn entry holds at +0x60) and the entry's
+//   SpawnIndex (+0x28). 0x1425ba630 finds the point by name, 0x14258eb60 reads its place (its component at +0x178,
+//   that component's +0x200) and its formation slot (+0x300). An entry whose +0x1c is 3 or 4 takes the place it holds
+//   at +0x34 instead (0x141ad3a5d). A spawn point is level data, so every game reads the same place for one spawn
+//   key, unless SB gave that entry another point or a place of its own. A summon (0x141bd1ed0 calls 0x141ad24d0 at
+//   0x141bd394f with EventSpawnId 0) gets the place its summon kind picks, an actor's place among them: it never
+//   rolls. A summoned boss holds back by that place.
 // - FSBActor +0x26a8: active. SetActiveActor 0x141a51c60 writes it. Spawn 0x141caa350 calls it with 0 at 0x141caaeee
 //   when the spawn row's bSpawnToActive (+0x4a) is 0; ZoneEvent_ActorActive's handler 0x141ca4980 sets it later. An
 //   inactive actor gets no logic tick (0x141acfda0), no AI (0x141a67e80) and no hit (0x141c73660): a parked story boss.
@@ -58,6 +68,7 @@ constexpr size_t kRowRead = 0x144;
 constexpr size_t kRowCounts[] = {0x78, 0x88, 0x98, 0x140}; // EventOnDead, EventOnBattle, EventFirstTimeOnBattle, Cond.
 constexpr uint8_t kTypeMonster = 3, kTypeBoss = 4;
 constexpr size_t kActive = 0x26a8; // FSBActor +0x26a8, SetActiveActor 0x141a51c60's flag (see above)
+constexpr size_t kSpawnPlace = 0x624; // logic actor +0x624, its spawn place: CreateClientActor 0x141ba7f60 (above)
 constexpr uint8_t kZonePublic = 1; // ZoneTable row +0x25, ESBZoneType Zone_Public (enumerators 0x145e29730).
 constexpr int kStatHp = 1, kStatMaxHpRate = 4, kStatAttackRate = 28;
 constexpr size_t kRingSize = 16, kSpots = 4;   // kSpots: the nearest kept actors on the status line
@@ -66,7 +77,7 @@ constexpr uint32_t kChancePerMille = 250;        // 25 % of the eligible Monster
 constexpr uint32_t kWeights[kTiers] = {400, 250, 150, 100, 60, 40}; // tiers 1-6 out of 1000 (Schizo, 2026-12-09)
 constexpr uint8_t kForceNone = 0, kForceBoss = 7; // tiers force <0-7>: 1-6 a tier, 7 the boss line
 constexpr float kNearCm = 5000.f;                 // linked pair: a kept actor's death within 50 m of our EVE pays her
-constexpr float kArenaCm = 5000.f; // a live active boss holds back the Monsters within 50 m of it (its fight's adds)
+constexpr float kArenaCm = 5000.f; // a live active boss holds back the Monsters spawned within 50 m of its spawn place
 
 struct Row {
   bool found = false;
@@ -99,9 +110,15 @@ struct Actor {
   uint32_t spawn_id = 0, spawn_index = 0;  // la +0x61c, +0x620
   Row row;                                 // its spawn row; read only when spawn_id is not 0
   uint64_t fsb = 0;                        // la +0x60, its FSBActor's address: with the GUID, one actor's life
-  bool placed = false;                     // at read
-  float at[3] = {};                        // FSBActor +0x4cc, cm
+  bool spawned = false;                    // spawn_at holds a place (spawn_set())
+  float spawn_at[3] = {};                  // la +0x624, its spawn place, cm
 };
+
+// Whether a logic actor's +0x624 holds a spawn place: SB's constructor and resets leave z at FLT_MAX.
+inline bool spawn_set(const float p[3]) {
+  return std::isfinite(p[0]) && std::isfinite(p[1]) && std::isfinite(p[2]) &&
+         p[2] != std::numeric_limits<float>::max();
+}
 
 // One `tiers set` line: n 1-6 the tier enemies, 7-12 the boss tiers 1-6. Rates 0 to 10; effect ids, 0 for none.
 struct Line {
@@ -282,6 +299,10 @@ struct View {
   float eve_at[3] = {}, eve_rot[3] = {};
   size_t elig = 0;   // the seen actors that were eligible Monsters when taken (status line elig=)
   size_t tiered = 0; // those of them that got a tier (tiered=): over the same set as elig, so tiered/elig is the rate
+  // The kept actors watch() saw dead (life 3), paid or not: their count. dead[q % kRingSize] holds the GUID of death
+  // q (from 0).
+  uint32_t deaths = 0;
+  std::array<uint32_t, kRingSize> dead{};
 };
 
 // One spot as EVE sees it: metres away (3D), metres above her (negative below) and the clock hour from her facing
@@ -357,14 +378,61 @@ inline std::string paint_words(const std::vector<Paint> &p) {
   return any ? s : s + '-';
 }
 
+// A kept actor's death with the character a look found for it: fight/tiers/traits.lua's split bursts only on one.
+// seq: the death's number, from 1 (View::deaths).
+struct Died {
+  uint32_t seq = 0;
+  uint64_t character = 0;
+};
+
+// " td=<seq>.<hex address>;..." (" td=-" with none), oldest first. Hex as in tc=.
+inline std::string dead_words(const std::vector<Died> &d) {
+  std::string s = " td=";
+  for (size_t i = 0; i < d.size(); ++i) {
+    char hex[17];
+    std::snprintf(hex, sizeof hex, "%llx", static_cast<unsigned long long>(d[i].character));
+    s += (i ? ";" : "") + std::to_string(d[i].seq) + '.' + hex;
+  }
+  return d.empty() ? s + '-' : s;
+}
+
+// The game thread's side of the deaths (tiers_game.inc's tiers_paint_look). Each look hands over the view's deaths
+// and the characters it found for the marks. A new death gets the character the look before found for its actor: the
+// address paint.lua coloured. A death of an actor no look found is left out. The newest kRingSize stay.
+class Deaths {
+public:
+  void look(uint32_t deaths, const std::array<uint32_t, kRingSize> &dead, const std::vector<Mark> &marks,
+            const std::vector<Paint> &found) {
+    for (uint32_t q = std::max(seen_, deaths > kRingSize ? deaths - uint32_t(kRingSize) : 0); q < deaths; ++q)
+      for (const auto &l : last_)
+        if (l.first == dead[q % kRingSize]) {
+          list_.push_back({q + 1, l.second});
+          if (list_.size() > kRingSize)
+            list_.erase(list_.begin());
+          break;
+        }
+    seen_ = deaths;
+    last_.clear();
+    for (size_t i = 0; i < marks.size() && i < found.size(); ++i)
+      if (found[i].character)
+        last_.push_back({marks[i].guid, found[i].character});
+  }
+  const std::vector<Died> &list() const { return list_; }
+
+private:
+  uint32_t seen_ = 0;
+  std::vector<std::pair<uint32_t, uint64_t>> last_; // the last look's GUIDs and characters
+  std::vector<Died> list_;
+};
+
 // sbo-status.txt's tiers line (fight/tiers/tiers.lua reads it): tiers=<on|off|held|faulted> why=<word> run=<this
-// DLL's run> seen=<n> raised=<n> kept=<n> tk=<ring> tw=<ways> tc=<characters>.
+// DLL's run> seen=<n> raised=<n> kept=<n> tk=<ring> tw=<ways> tc=<characters> td=<deaths>.
 inline std::string status_line(const char *state, const char *why, uint64_t run, const View &v,
-                               const std::vector<Paint> &paint) {
+                               const std::vector<Paint> &paint, const std::vector<Died> &died) {
   return std::string("tiers=") + state + " why=" + why + " run=" + std::to_string(run) +
          " seen=" + std::to_string(v.seen) + " elig=" + std::to_string(v.elig) + " tiered=" + std::to_string(v.tiered) +
          " raised=" + std::to_string(v.raised) + " kept=" + std::to_string(v.kept) +
-         ring_words(v) + way_words(v) + paint_words(paint);
+         ring_words(v) + way_words(v) + paint_words(paint) + dead_words(died);
 }
 
 // A `tiers set` line as link/protocol.h parsed it: rates in millionths, effect ids.
@@ -428,18 +496,20 @@ public:
   // gives an actor's stats for the raise.
   template <class StatsOf> std::vector<Raise> census(const std::vector<Actor> &actors, bool rolling, StatsOf stats_of) {
     std::vector<Raise> out;
-    // Places of the live active bosses: the Monsters within kArenaCm of one (its fight's adds) do not roll. An add
-    // first seen there is taken as seen, so it does not roll again while it lives. A game that first sees it after the
-    // boss died rolls it: this rule depends on each game's first sight and story state, unlike the seed roll.
+    // Spawn places of the live active bosses: the Monsters spawned within kArenaCm of one (its fight's adds) do not
+    // roll. Spawn places, not live ones: every game reads the same spawn place for one spawn key, so an add is held on
+    // each game alike wherever the boss and the add walked. An add first seen there is taken as seen, so it does not
+    // roll again while it lives. A game that first sees it after the boss died rolls it: this rule depends on each
+    // game's first sight and story state, unlike the seed roll.
     std::vector<const Actor *> arenas;
     for (const Actor &a : actors)
-      if (a.type == kTypeBoss && alive(a.life) && a.active && a.placed)
+      if (a.type == kTypeBoss && alive(a.life) && a.active && a.spawned)
         arenas.push_back(&a);
     const auto in_arena = [&](const Actor &a) {
-      if (!a.placed)
+      if (!a.spawned)
         return false;
       for (const Actor *b : arenas)
-        if (within(a.at, b->at, kArenaCm))
+        if (within(a.spawn_at, b->spawn_at, kArenaCm))
           return true;
       return false;
     };
@@ -537,6 +607,7 @@ public:
   // The kill watch over the kept actors, each turn. look(guid) gives what the map holds of it. Life 3 with our EVE as
   // the last player, or with nearby() on within kNearCm of her (eve_at, when eve_placed: in a Coop session the partner
   // may land the last hit), is a kill; any other life 3, 4 or 5, or an actor gone from the map leaves with no pay.
+  // Every life 3 is a death of the view (View::deaths), paid or not.
   template <class Look> void watch(uint32_t eve, bool eve_placed, const float eve_at[3], Look look) {
     for (size_t i = 0; i < kept_.size();) {
       const Seen s = look(kept_[i].guid);
@@ -548,6 +619,8 @@ public:
       }
       const float *at = s.placed ? s.at : kept_[i].placed ? kept_[i].at : nullptr;
       const bool ours = (eve != 0 && s.last_player == eve) || (nearby_ && eve_placed && at && close_to(eve_at, at));
+      if (s.present && s.life == 3)
+        dead_[deaths_++ % kRingSize] = kept_[i].guid;
       if (s.present && s.life == 3 && ours) {
         const Kept &k = kept_[i];
         ring_[seq_ % kRingSize] = {seq_ + 1, k.tier, k.boss, k.spawn_id, k.spawn_index};
@@ -559,13 +632,13 @@ public:
 
   // Whether census() needs this actor's spawn row: one not seen yet or seen dead (a pooled body back alive rolls again)
   // or another FSBActor under that GUID (a new actor). Rows of the others are never read; a boss holds its arena by
-  // its place.
+  // its spawn place.
   bool needs_row(const Actor &a) const {
     const auto s = seen_.find(a.guid);
     return s == seen_.end() || s->second.gone || s->second.fsb != a.fsb;
   }
   View view() const {
-    View v{seen_.size(), kept_.size(), raised_, seq_, ring_, {}, {}, false, {}, {}, 0, 0};
+    View v{seen_.size(), kept_.size(), raised_, seq_, ring_, {}, {}, false, {}, {}, 0, 0, deaths_, dead_};
     for (const auto &s : seen_)
       v.elig += s.second.elig ? 1 : 0, v.tiered += s.second.tiered ? 1 : 0;
     for (const Kept &k : kept_) {
@@ -623,7 +696,8 @@ private:
   std::unordered_map<uint32_t, Taken> seen_; // GUID: its FSBActor and whether it was seen dead
   std::vector<Kept> kept_;
   std::array<Kill, kRingSize> ring_{};
-  uint32_t seq_ = 0, raised_ = 0;
+  std::array<uint32_t, kRingSize> dead_{}; // the GUIDs of the newest deaths (View::dead)
+  uint32_t seq_ = 0, raised_ = 0, deaths_ = 0;
   uint8_t force_ = kForceNone;
   uint32_t seed_ = 0;
   bool nearby_ = false;

@@ -46,14 +46,44 @@ assert(ok==false and why=='no such hurt' and #calls==2)
 names.SBOTier_Hurt05=nil
 ok,why=h.fire('stomp')
 assert(ok==false and why=='SBOTier_Hurt05 is not a name yet' and #calls==2)
--- At the title on the coop save files: one request naming EventActorEffectTable only; on your own saves none.
+-- At the title on the coop save files with SP installed: one request naming EventActorEffectTable only; on your own
+-- saves none. Without SP (world tiers never run) none either: the native request queue's 8 lines stay for the others.
 local asked={}
-local h3=Hurt.new({log=function() end,status=function() return 'traits=off\n' end,
+local sp=false
+local h3=Hurt.new({log=function() end,status=function() return 'traits=off\n' end,installed=function() return sp end,
+    ask=function(l) asked[#asked+1]=l return true,'asked' end})
+h3.title(true,true)
+assert(#asked==0,'without SP')
+h3=Hurt.new({log=function() end,status=function() return 'traits=off\n' end,installed=function() return true end,
     ask=function(l) asked[#asked+1]=l return true,'asked' end})
 h3.title(true,false)
 assert(#asked==0)
 h3.title(true,true)
 assert(#asked==1 and asked[1]=='traits rows EventActorEffectTable=0x5a000',tostring(asked[1]))
+-- Rows that read back other than written (here the table finds no row): no hurt this game run, said once.
+do
+    local said,line={},'traits=off\n'
+    local h4=Hurt.new({log=function(m) said[#said+1]=m end,status=function() return line end,
+        installed=function() return true end,ask=function() return true,'asked' end})
+    h4.title(true,true)
+    line='traits=rows added=2/2 char=0/0 skills=0/0 stance=0/0\n'
+    local WRONG='tier traits: rows read back other than written: no stomp and no quake'
+    local function wrong()
+        local n=0
+        for _,m in ipairs(said) do if m==WRONG then n=n+1 end end
+        return n
+    end
+    local t0=os.clock()
+    while wrong()==0 and os.clock()-t0<5 do h4.tick() end
+    assert(wrong()==1 and not h4.ready(),table.concat(said,' | '))
+    local why=false
+    for _,m in ipairs(said) do why=why or m:find('SBOTier_Hurt05 is not in EventActorEffectTable',1,true)~=nil end
+    assert(why,table.concat(said,' | '))
+    h4.tick()
+    h4.tick()
+    assert(wrong()==1)
+    assert(not h4.ready(),'the read-back verdict stays')
+end
 -- A refusal that stays: no hurt this game run.
 local h2=Hurt.new({log=function() end,status=function() return 'traits=refused why=id row=1\n' end,
     ask=function() return true end})

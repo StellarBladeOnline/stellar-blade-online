@@ -65,11 +65,11 @@ bool tiers_read(uint64_t la, uint32_t guid, fight::tiers::Actor &a, uint64_t &fs
   a.type = at<uint8_t>(fsb + fight::kActorType);
   a.active = at<uint8_t>(fsb + fight::tiers::kActive) != 0; // FSBActor +0x26a8, SetActiveActor 0x141a51c60's flag
   a.player = at<uint8_t>(fsb + fight::kPlayer) != 0;
-  // FSBActor +0x4cc: its location (cm), which FUN_14227d070 (from 0x141a52120) passes on as the game actor's place. A
-  // live boss holds back the Monsters near it.
+  // Logic actor +0x624: its spawn place (cm), which CreateClientActor 0x141ba7f60 stores at 0x141ba8756 (fight/tiers/
+  // tiers.h). A live boss holds back the Monsters spawned near its spawn place.
   for (int k = 0; k < 3; ++k)
-    a.at[k] = at<float>(fsb + fight::kLocation + 4 * size_t(k));
-  a.placed = true;
+    a.spawn_at[k] = at<float>(la + fight::tiers::kSpawnPlace + 4 * size_t(k));
+  a.spawned = fight::tiers::spawn_set(a.spawn_at);
   return true;
 }
 // Stats 3, 4 and 28 at FSBActor +0x118 + 4t (SetStat 0x141a68770 stores stat t there, 0x141a6879b).
@@ -244,7 +244,8 @@ void tiers_job_simulate(void *self) {
 }
 const JobVtable kTiersJobVtable = {fight::job_release, tiers_job_simulate, fight::job_nothing};
 
-// ---- The colours: each kept actor's ASBCharacter for fight/tiers/paint.lua (status line tc=) ----
+// ---- The colours: each kept actor's ASBCharacter for fight/tiers/paint.lua (status line tc=). Also the character of
+// each kept actor that died, for fight/tiers/traits.lua's split (td=, fight/tiers/tiers.h's Deaths) ----
 // The game thread finds each kept actor's character every kTiersPaintMs through SB's two read-only lookups by GUID, as
 // game/pilot.h's find_character makes them: FSBActorManager::FindActor 0x141aae0d0 (glue/tick/pilot_game_shared.inc's
 // kFindFsb; it logs (so allocates) only when its two maps disagree), then the registry's character map by the
@@ -266,6 +267,10 @@ std::mutex tiers_paint_m;                    // The game thread writes, the work
 std::vector<fight::tiers::Paint> tiers_paint; // Under tiers_paint_m.
 uint64_t tiers_paint_next = 0;                // The game thread's.
 std::vector<fight::tiers::Mark> tiers_marks;  // The game thread's copy of the view's marks.
+uint32_t tiers_deaths_n = 0;                  // The game thread's copy of the view's deaths and dead.
+std::array<uint32_t, fight::tiers::kRingSize> tiers_dead{};
+fight::tiers::Deaths tiers_deaths;            // The game thread's.
+std::vector<fight::tiers::Died> tiers_died;   // Under tiers_paint_m.
 // Once per kTiersPaintMs while on and not loading: the character of each kept actor. A busy view or a logic task in
 // flight: a later frame tries again.
 __declspec(noinline) void tiers_paint_look() {
@@ -275,6 +280,7 @@ __declspec(noinline) void tiers_paint_look() {
   if (!tiers_view_m.try_lock())
     return;
   tiers_marks = tiers_view.marks;
+  tiers_deaths_n = tiers_view.deaths, tiers_dead = tiers_view.dead;
   tiers_view_m.unlock();
   auto read = [](uint64_t a, void *out, size_t size) {
     std::memcpy(out, reinterpret_cast<const void *>(a), size);
@@ -291,8 +297,10 @@ __declspec(noinline) void tiers_paint_look() {
     uint64_t fsb = 0, root = 0;
     found.push_back({m.tier, m.boss, pilot::find_character(f, read, objects, s, m.guid, fsb, root)});
   }
+  tiers_deaths.look(tiers_deaths_n, tiers_dead, tiers_marks, found);
   std::lock_guard<std::mutex> lock(tiers_paint_m);
   tiers_paint = std::move(found);
+  tiers_died = tiers_deaths.list();
 }
 
 // A plain read for game/types.h's photo_mode and world_paused: a fault is the latch's.

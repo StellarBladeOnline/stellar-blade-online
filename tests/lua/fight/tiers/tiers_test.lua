@@ -74,7 +74,7 @@ local function world(status)
         now=function() return s.now end,
         paint={tick=function(state,list) s.painted[#s.painted+1]={state=state,list=list} end,
             stop=function() s.stops=s.stops+1 end,records=function() return {{address=1,tier=1}} end},
-        traits={tick=function(r) s.traited=(s.traited or 0)+1 s.records=r end,
+        traits={tick=function(r,d) s.traited=(s.traited or 0)+1 s.records,s.died=r,d end,
             stop=function() s.trait_stops=(s.trait_stops or 0)+1 end},
     })
     return s
@@ -581,6 +581,18 @@ for _,case in ipairs({'photo','theater','load','paused','faulted','off'}) do
 end
 s.status=ON
 s.tiers.tick()
-assert(s.traited==2,'on again: ticked')
+assert(s.traited==2 and #s.died==0,'on again: ticked')
+-- td=: the deaths of kept actors with their characters, handed to the traits after paint's records
+s.status=SLOT..'tiers=on why=none run=5 seen=0 raised=0 kept=0 tk=- tw=- tc=- td=3.1a2b3c;4.ff\n'
+s.tiers.tick()
+assert(s.traited==3 and #s.died==2 and s.died[1].seq==3 and s.died[1].addr==0x1a2b3c and s.died[2].seq==4
+    and s.died[2].addr==0xff)
+-- the native part off or no tiers line: the traits stop too
+for _,status in ipairs({SLOT..'tiers=off why=none run=5 seen=0 raised=0 kept=0 tk=-\n',SLOT}) do
+    s.status=status
+    local n,stops=s.traited,s.trait_stops
+    s.tiers.tick()
+    assert(s.traited==n and s.trait_stops==stops+1,status)
+end
 
 print('ok')

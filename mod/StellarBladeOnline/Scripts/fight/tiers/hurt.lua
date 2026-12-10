@@ -4,8 +4,9 @@
 -- Copies Survival Protocol's hurt events (SurvivalProtocol, here online/modes/sp/legacy/main.lua: runZoneEvent of
 -- RL_HZ_E_Hurt05 and RL_HZ_E_Hurt10, kind 2). Schizo decided the port (2026-12-10); it falls under the SBO License.
 -- fight/tiers/hurt.lua: the tier traits' rows (rows.lua, the native part's traits batch) and the one zone event that
--- fires them. The rows are asked at the title on the coop save files (core/enemy.lua's title_batch, from
--- main/pass.lua) and read back; they stay for the game run. fire(word) puts the stomp's (5 % of EVE's HP) or the
+-- fires them. The rows are asked at the title on the coop save files while Survival Protocol is installed (world
+-- tiers never run without it; core/enemy.lua's title_batch, from main/pass.lua) and read back; they stay for the game
+-- run. fire(word) puts the stomp's (5 % of EVE's HP) or the
 -- quake's (10 %) effect on EVE through SBBlueprintLibrary's CreateSBZoneEvent of kind 2 (ZoneEvent_AttachActorEffect:
 -- RunEvent 0x141ca5a10's case 2, 0x141c9e690, finds the EventActorEffectTable row by the name and puts its effect on
 -- its target, here the player; build 26123051, see traits_rows.h). Never called here: a zone event of another kind or
@@ -26,7 +27,8 @@ local function zone_event(kind,name)
     U.find('/Script/SB.Default__SBBlueprintLibrary'):CreateSBZoneEvent(kind,find_name(name))
 end
 
--- o: log, status() the native status text, ask(line) its request (ok, message).
+-- o: log, status() the native status text, ask(line) its request (ok, message), installed() true while Survival
+-- Protocol is installed.
 function Hurt.new(o)
     local log,status=o.log,o.status
     local e=Enemy.new({log=log,ask=o.ask,status=status},
@@ -43,8 +45,9 @@ function Hurt.new(o)
         end
     end
     local title,title_stop=e.title_batch(function()
+        if not o.installed() then return nil end
         asking=true
-        return 'the coop save files'
+        return 'the coop save files and Survival Protocol installed'
     end,'the next visit of the title',function(fine)
         asking=false
         if fine then verdict=true return end

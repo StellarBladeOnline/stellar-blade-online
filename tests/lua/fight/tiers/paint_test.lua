@@ -289,6 +289,13 @@ do
     for _=1,40 do t=t+0.25 p.tick('on',{}) end
     assert(#seen>=1 and seen[1][1]=='forget' and seen[1][2]==0xa1)
     for _,x in ipairs(seen) do assert(x[1]~='reset') end
+    -- a paint that fails before its record (no materials read): no speed or size either, since no restore would come
+    local m=actor(0xc1,'X_C')
+    rawset(m,'mesh',nil)
+    actors={m}
+    seen={}
+    t=t+2 p.tick('on',{{tier=4,boss=false,addr=0xc1}})
+    assert(#seen==0 and logs[#logs]:find('X_C not coloured',1,true),logs[#logs])
 end
 -- records(): each painted enemy with its tier, boss and whether it is still listed
 p=new()
