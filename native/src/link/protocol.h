@@ -328,6 +328,9 @@ constexpr uint32_t kMaxVital = 10'000'000; // game/fight/sync.h's kMaxStat.
 constexpr uint32_t kMaxZoneType = 6;
 // A zone of one player: online play pauses toward a member who stands in one (TrainningRoom to Nikke).
 inline bool solo_zone(uint32_t type) { return type >= 2 && type <= kMaxZoneType; }
+// SBO's own zone rows (world/maps/sboxion, online/lobby's halls, online/entry/map) copy a type-5 Boss Challenge row
+// and write type 5 again as a guard, so solo_zone() holds in them too. Their aliases all start with Zone_SBO_.
+inline bool sbo_zone(std::string_view alias) { return alias.substr(0, 9) == "Zone_SBO_"; }
 // The type as the vit line carries it: 0 above kMaxZoneType, so a value this build does not know never makes our vit
 // lines invalid on every peer.
 constexpr uint32_t wire_zone(uint32_t type) { return type <= kMaxZoneType ? type : 0; }

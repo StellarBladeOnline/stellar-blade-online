@@ -241,10 +241,10 @@ do
     assert(sk.CoolTime==0.11,'the shipped cool time back: '..tostring(sk.CoolTime))
 end
 
--- 6. The input mask is lifted while the game is paused and put back at the first frame after it. SB's KeyMapping
---    option saves the player input's mappings (0x14222dec0 through 0x1423d04d0 on 26123051), which
---    ForceRebuildKeymaps (0x144664bb0) copies from the input settings: a save in the pause menu must not see a masked
---    key (67baef65).
+-- 6. The input mask is lifted while the game is paused or an SB menu is held with the world running (no_pause). It is
+--    put back at the first frame after it. SB's KeyMapping option saves the player input's mappings (0x14222dec0
+--    through 0x1423d04d0 on 26123051), which ForceRebuildKeymaps (0x144664bb0) copies from the input settings: a save
+--    in the pause menu must not see a masked key (67baef65).
 do
     local w=Fake.new(); w.install()
     local keys=w.keys()
@@ -259,6 +259,19 @@ do
     w.paused=false
     frames(gun,1)
     assert(w.keys()==masked,'masked again: '..w.keys())
+    toggle(gun,false)
+    assert(w.keys()==keys)
+    -- An SB menu held while the world runs on (no_pause: env.held): not paused, the keys back all the same.
+    local held=false
+    gun=GunMode.new({log=function() end,held=function() return held end})
+    toggle(gun,true)
+    assert(w.keys()==masked,'masked while the rifle is out')
+    held=true
+    frames(gun,2)
+    assert(w.keys()==keys,'the keys back while a menu is held: '..w.keys())
+    held=false
+    frames(gun,1)
+    assert(w.keys()==masked,'masked again after the held menu: '..w.keys())
     toggle(gun,false)
     assert(w.keys()==keys)
 end

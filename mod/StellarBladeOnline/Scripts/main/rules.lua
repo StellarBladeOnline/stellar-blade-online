@@ -1,12 +1,15 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The play rules in effect (core/link.lua's Link.PLAY_RULES), put in the settings table at load and each 250 ms pass
--- (main/pass.lua). Their source, first that holds (her decisions of 2026-12-05):
+-- The play rules in effect (core/link.lua's Link.ALL_RULES: the server's PLAY_RULES and the HOST_RULES it has no rule
+-- for yet), put in the settings table at load and each 250 ms pass (main/pass.lua). Their source, first that holds
+-- (her decisions of 2026-12-05):
 -- 1. Online (online() true: main/base.lua's M.online): the SBO server's (online.entry's entry_rules: GET /v1/rules, its
---    last good answer), else the fixed defaults. sbo-settings.txt and any host's line count for nothing there.
+--    last good answer), else the fixed defaults; a rule the answer lacks keeps its fixed default. sbo-settings.txt and
+--    any host's line count for nothing there.
 -- 2. On a guest of a Coop session: her host's rules, from his newest line on mode word rules. A rules line from any
---    other member is refused, logged once a sender.
+--    other member is refused, logged once a sender. Until his first line comes (or when his line is too long to
+--    send), her own lines hold, except Link.HOST_RULES: they keep their fixed defaults, never her own value.
 -- 3. The player's own: sbo-settings.txt's lines, read again from the file each time they come back. The SBO menu
 --    changes them in the settings table at once while they hold.
 -- Each change of the source is logged with every value. In solo and Coop the host sends the rules he applies on mode
@@ -19,7 +22,7 @@ local Rules={WORD='rules',EVERY=5,MAX=480} -- MAX: the link's message holds 512 
 -- The settings' play rules as values for Link.play_rules: fight_chars' list as its line (auto when empty).
 local function values_of(s)
     local v={}
-    for _,name in ipairs(Link.PLAY_RULES) do
+    for _,name in ipairs(Link.ALL_RULES) do
         local x=s[name]
         if type(x)=='table' then x=#x>0 and table.concat(x,' ') or 'auto' end
         v[name]=x
@@ -37,6 +40,7 @@ function Rules.new(o)
     local host=nil -- On a guest: {from=, version=, values=} from her host's newest good line.
     local told,told_at=nil,0 -- On the host: the last line sent and when.
     local refused,long={},nil -- Senders refused (logged once each); the line too long (logged once).
+    local fixed=Link.play_rules({}).settings -- Every rule at its fixed default.
     local function hear(mode,h)
         for _,m in ipairs(o.link.take_mode(Rules.WORD) or {}) do
             local version,text=tostring(m.text):match('^(%d+) (.+)$')
@@ -64,10 +68,20 @@ function Rules.new(o)
         elseif host then src,from=host,'Coop: the host of the Coop session'
         end
         if not (online or host) then
-            if applied~=from then -- Back to her own: the file's lines, which the menu may have changed meanwhile.
+            -- A guest of a Coop session before her host's line: the host's rules the server has none for keep their
+            -- fixed defaults, each pass, over her file and her menu.
+            local waiting=mode=='guest' and h~=nil
+            if waiting then from='sbo-settings.txt, '..table.concat(Link.HOST_RULES,' ')
+                ..' at the fixed default (Coop: no line from the host yet)' end
+            local fresh=applied~=from
+            local own
+            if fresh then -- Back to her own: the file's lines, which the menu may have changed meanwhile.
                 applied=from
-                local own=o.own()
-                if own then for _,name in ipairs(Link.PLAY_RULES) do o.settings[name]=own[name] end end
+                own=o.own()
+                if own then for _,name in ipairs(Link.ALL_RULES) do o.settings[name]=own[name] end end
+            end
+            if waiting then for _,name in ipairs(Link.HOST_RULES) do o.settings[name]=fixed[name] end end
+            if fresh then
                 local rules,notes=Link.play_rules(values_of(o.settings))
                 o.log('rules: '..from..(own and '' or ', the file unread, the values held')..': '..rules.text)
                 for _,note in ipairs(notes) do o.log(note) end

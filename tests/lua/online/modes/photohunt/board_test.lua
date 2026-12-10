@@ -96,6 +96,7 @@ function kit.view(gname) return not kit.is_off and kit.groups[gname] and kit.gro
 function kit.show(gname,on) kit.shown[gname]=on==true end
 function kit.off() return kit.is_off end
 function kit.paused() return kit.away end
+function kit.menu_held() return kit.held==true end
 function kit.language() return kit.lang end
 local theme={text='text',grey='grey',teal='teal',warn='warn',panel='panel'}
 local settings={ui_language='game'}
@@ -138,6 +139,11 @@ assert(#told==2 and told[1]=='You took Cat 4.' and told[2]=='ABCDEFGHIJKLMNOP...
 kit.away=true; board.tick()
 assert(not kit.shown.photohunt and not kit.shown.photohunt_result)
 kit.away=false; board.tick()
+assert(kit.shown.photohunt)
+-- So does an SB menu held while the world runs on (no_pause).
+kit.held=true; board.tick()
+assert(not kit.shown.photohunt and not kit.shown.photohunt_result)
+kit.held=false; board.tick()
 assert(kit.shown.photohunt)
 -- The shot words: queued while the selfie mode is open, the strongest a target, said when it closes; none for a
 -- target the round does not have or an unknown word. A later selfie session queues again.

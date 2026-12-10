@@ -1244,7 +1244,8 @@ function Run.new(o)
             return
         end
         local running=r~=nil and r.s.phase~='result'
-        local away=(running or panel~=nil) and kit.paused()
+        -- (an SB menu held while the world runs on, no_pause, hides them too)
+        local away=(running or panel~=nil) and (kit.paused() or kit.menu_held())
         local card,res=kit.view('night'),kit.view('night_result')
         local result=panel~=nil and not running and not away and res~=nil
         kit.show('night',running and not away)

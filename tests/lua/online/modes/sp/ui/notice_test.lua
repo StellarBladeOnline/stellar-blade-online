@@ -3,12 +3,14 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/ui/notice.lua over a fake kit and fake state: the open line in a solo run while hosting unlinked, its
 -- count of the session's max_players (4 when the setting is missing). No line while idle. Nothing when linked, in a menu,
--- in photo mode (no world HUD), in a cutscene (game paused), as a guest or with no link. Nothing after a HUD error.
+-- in a menu held while the world runs on (no_pause), in photo mode (no world HUD), in a cutscene (game paused), as a
+-- guest or with no link. Nothing after a HUD error.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Notice=require('online.modes.sp.ui.notice')
 
 local function fake(settings)
-    local f={mode='host',linked=false,installed=true,off=false,phase='run',world=true,paused=false,shown={},groups={}}
+    local f={mode='host',linked=false,installed=true,off=false,phase='run',world=true,paused=false,held=false,shown={},
+        groups={}}
     local kit={}
     function kit.add(name,place,build)
         local b={text=function() return {set=function(t) f.line=t end,color=function() end} end}
@@ -18,6 +20,7 @@ local function fake(settings)
     function kit.view(name) return f.groups[name] and f.view or nil end
     function kit.show(name,on) f.shown[name]=on end
     function kit.paused() return f.paused end
+    function kit.menu_held() return f.held end
     function kit.language() return 'en' end
     function kit.off() return false end
     f.notice=Notice.new({
@@ -58,6 +61,7 @@ end
 hidden(function(g) g.linked=true end)
 hidden(function(g) g.linked=true; g.phase='idle' end)
 hidden(function(g) g.paused=true end)  -- menu or cutscene: the game is paused
+hidden(function(g) g.held=true end)  -- a menu held while the world runs on (no_pause)
 hidden(function(g) g.world=false end)  -- title screen or own photo mode
 hidden(function(g) g.mode='guest' end)
 hidden(function(g) g.mode='none' end)

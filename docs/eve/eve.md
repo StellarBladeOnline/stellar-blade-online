@@ -226,7 +226,11 @@ writes nothing, logs why and says `sbo fly refused: ...` on screen. The level fl
 hook`) and stays until `sbo off` (`level flight off (sbo off): 2 of 2 slots hold the game's input pass again`); in
 between it does nothing while `sbo fly` is off. If another mod already changed
 those slots, it logs `level flight refused: ...` and leaves them alone: the space bar then starts no flight, and R2
-flies only while held. A fault in the hook takes the hook out for the rest of the run and says so on screen.
+flies only while held. SBO's own [`no_pause`](../players/playing-with-a-friend.md#menus-do-not-pause) hooks the same
+two slots the first time it acts in a game run (another player linked with you). From then on the first `sbo fly on`
+gets that refusal for the rest of the run. Turn `sbo fly on` before your first link of the run, or start the game
+again. When the level flight's hook went in first, the `no_pause` hook calls it and both work. A fault in the hook
+takes the hook out for the rest of the run and says so on screen.
 
 Debug flight and Slow motion are also switches on the SBO menu's EVE's cut moves page
 ([Test tools](../players/interface.md#test-tools)). Each shows On once the native part took its `on` in this Lua load.

@@ -103,7 +103,7 @@ function Board.new(o)
     local function hide() for _,g in ipairs(GROUPS) do hud.kit.show(g,false) end end
     local function draw(cur,s,now,playing,result)
         local kit=hud.kit
-        local away=kit.paused()
+        local away=kit.paused() or kit.menu_held() -- (an SB menu held while the world runs on: no_pause)
         local card,board,res=kit.view('scoreattack'),kit.view('scoreattack_board'),kit.view('scoreattack_result')
         kit.show('scoreattack',playing and not away)
         kit.show('scoreattack_board',playing and not away)

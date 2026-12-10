@@ -70,7 +70,8 @@ M.bike=Ride.new({sound=sound,clip=kept,log=function(m) print('[SBO][BK] '..tostr
         ask=function(line) return M.ask(line)() end,status=function() return M.link.status() end,name=M.fname,
         paused=M.logic_paused}),
     settings=M.settings,
-    paused=function() return M.kit~=nil and M.kit.paused(true) end,photo=M.photo_state,
+    -- (an SB menu held while the world runs on, no_pause, refuses the mount as a pause does)
+    paused=function() return M.kit~=nil and (M.kit.paused(true) or M.kit.menu_held(true)) end,photo=M.photo_state,
     frozen=function() return M.link~=nil and M.link.paused() end,life=function() return M.link and M.link.life() end,
     armed=function() return M.race.armed() end,
     busy=function()

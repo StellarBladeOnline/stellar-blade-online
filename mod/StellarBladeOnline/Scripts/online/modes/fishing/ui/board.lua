@@ -87,7 +87,7 @@ function Board.new(o)
     end
     local function draw(cur,now,playing,result)
         local kit=hud.kit
-        local away=kit.paused()
+        local away=kit.paused() or kit.menu_held() -- (an SB menu held while the world runs on: no_pause)
         local corner,res=kit.view('fishing'),kit.view('fishing_result')
         kit.show('fishing',playing and not away and not (o.title and o.title()))
         kit.show('fishing_result',result and not away)
