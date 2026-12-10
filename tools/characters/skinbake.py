@@ -37,7 +37,8 @@
 # colour, ORSS and NC_E blend to the family's own maps by w. The normal turns by w times the rotation that takes the
 # suits' shading normal onto the band's (mean of the group's rows) at the ring. Paint fades out by w.
 # Output per EVE texture and group, at the EVE texture's size: T_SBO_<group>_<base colour>_<A|N|ORSS|NCE>.png (normal
-# 16-bit), islands dilated by 16 texels, the rest filled by pull-push; and manifest.json: per EVE skin MI and group the
+# 16-bit; a base colour keeps EVE's alpha where EVE's texture is DXT5), islands dilated by 16 texels, the rest filled
+# by pull-push; and manifest.json: per EVE skin MI and group the
 # MIC (parent = that MI, the family's values, the baked textures, the family's subsurface profile), per baked texture
 # its game path and the settings of the EVE texture it replaces, the MIs left out and why, per group the Lua map
 # EVE MI -> MIC. A runtime parameter the EVE chain sets outside the family values and the suit's own features is set to
@@ -1255,6 +1256,10 @@ class Bake:
             img, left = pin(img, *pins)
             if left > 2e-3: s.fail(f'{o["name"]} {g} {kind}: a ring vertex stays {left:.4f} off its target after the pin')
         if img.shape[0] != size: s.fail(f'{o["name"]} {kind}: written at {img.shape[0]}, the EVE texture is {size}')
+        if kind == 'A' and info and info['format'] == 'PF_DXT5':   # a masked suit cuts its skin with this alpha (CH_P_EVE_55, 61)
+            ea = image(s.pak.png(src), cache=False)[..., 3:]
+            if ea.shape[:2] != img.shape[:2]: s.fail(f'{o["name"]} A: EVE\'s alpha is {ea.shape[0]}, the map {img.shape[0]}')
+            else: img = np.concatenate([img[..., :3], ea], 2)
         asset = f'T_SBO_{g}_{o["name"]}_{kind}' + (f'_{mi_name(src)}' if multi and src else '')
         path = os.path.join(s.out, asset + '.png'); save_png(path, img, bits)
         sha = hashlib.sha256(open(path, 'rb').read()).hexdigest(); same = s.__dict__.setdefault('_sha', {}).get(sha)
@@ -1262,7 +1267,7 @@ class Bake:
             os.remove(path); s.man['textures'][same]['groups'].append(g); return same
         rec = dict(file=path, kind=kind, group=g, groups=[g], unit=o['name'], source=src, size=[int(img.shape[1]), int(img.shape[0])], sha256=sha)
         base = info or s.pak.texinfo(s.man['units'][o['name']]['base'])
-        rec.update(format={'A': 'PF_DXT1', 'N': 'PF_BC5', 'ORSS': 'PF_DXT5', 'NCE': 'PF_DXT5'}[kind], srgb=kind == 'A',
+        rec.update(format='PF_DXT5' if img.shape[2] == 4 and kind == 'A' else {'A': 'PF_DXT1', 'N': 'PF_BC5', 'ORSS': 'PF_DXT5', 'NCE': 'PF_DXT5'}[kind], srgb=kind == 'A',
                    compression='TC_Normalmap' if kind == 'N' else 'TC_Default', lod_group=base['lod_group'],
                    mips=int(np.log2(img.shape[0])) + 1, source_settings=info)
         gp = s.plan['dest'] + '/' + asset; s.man['textures'][gp] = rec; s._sha[sha] = gp

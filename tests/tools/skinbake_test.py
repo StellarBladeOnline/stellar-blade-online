@@ -14,7 +14,8 @@ wide light paint, a stocking's weave and paint where only the plain texel at the
 with the plain tone it matches among the plain skins of its layout. The normal
 seam field writes a shading normal back into a tangent frame that is not square. The ring pin makes the bilinear sample
 at a ring vertex equal its target. An EVE MI whose master lacks a name the group sets is left out. A MIC sets only names
-of its master's runtime list. Raster, dilation, the UV turn sign and CIEDE2000 are checked too.
+of its master's runtime list. A base colour keeps EVE's alpha where EVE's texture is DXT5. Raster, dilation, the UV turn
+sign and CIEDE2000 are checked too.
 Run: python3 -I tests/tools/skinbake_test.py"""
 import importlib.util
 import sys
@@ -269,6 +270,22 @@ assert set(e2['scalars']) | set(e2['vectors']) | set(e2['textures']) <= set(name
 assert e2['scalars'] == {'BaseSSS': 0.5, 'SpecularContrast': 0.7} and e2['vectors'] == {'BaseTint': [1.1, 0.97, 0.8, 0]}, e2   # EdgeCutting dropped, EmissivePower inherited
 assert e2['parent'] == '/Game/E/MI_Good' and e2['textures']['NC_E Mask'] == '/Game/T/T_Black_Linear' and e2['textures']['MicroNormal'] == '/Game/T/skin_n', e2
 assert bk2.man['lua']['lily'] == {'/Game/E/MI_Good.MI_Good': '/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_MI_Good.MI_SBO_lily_MI_Good'}
+
+# 18. a base colour whose EVE texture is DXT5 keeps EVE's alpha texel for texel (a masked suit's skin cut) and is cooked
+# DXT5; one whose EVE texture is DXT1 stays RGB and DXT1
+from PIL import Image
+td = tempfile.mkdtemp(); ea = np.full((8, 8, 4), 90, np.uint8); ea[..., 3] = 255; ea[2:5, 3:6, 3] = 40
+Image.fromarray(ea, 'RGBA').save(td + '/eve.png')
+class Pak3:
+    def texinfo(s, p): return dict(size=[8, 8], format='PF_DXT5' if 'Cut' in p else 'PF_DXT1', mips=4, srgb=True, compression='TC_Default', lod_group='TEXTUREGROUP_Character')
+    def png(s, p): return td + '/eve.png'
+bk3 = sb.Bake.__new__(sb.Bake); bk3.pak = Pak3(); bk3.out = td; bk3.fails = []; bk3.plan = dict(dest='/Game/S'); bk3.man = dict(textures={}, units={})
+val = np.random.default_rng(3).random((8, 8, 3)).astype(np.float32); o3 = dict(SZ=8, name='U')
+for src, fmt in (('/Game/E/T_Cut_A', 'PF_DXT5'), ('/Game/E/T_Plain_A', 'PF_DXT1')):
+    o3['name'] = src.rsplit('/', 1)[1]; gp = bk3.write(o3, 'lily', 'A', src, val, 8, srgb_tex=True, full=True); rec = bk3.man['textures'][gp]
+    got = np.asarray(Image.open(rec['file'])); assert rec['format'] == fmt and not bk3.fails, (rec['format'], bk3.fails)
+    assert np.array_equal(got[..., :3], np.round(val * 255).astype(np.uint8)), src
+    assert (got.shape[2] == 4 and np.array_equal(got[..., 3], ea[..., 3])) if fmt == 'PF_DXT5' else got.shape[2] == 3, (src, got.shape)
 
 # 14. CIEDE2000 (Sharma, Wu, Dalal pairs 1, 7, 17)
 A_ = np.array([[50, 2.6772, -79.7751], [50, 0, 0], [22.7233, 20.0904, -46.6940]]); B_ = np.array([[50, 0, -82.7485], [50, -1, 2], [23.0331, 14.9730, -42.5619]])
