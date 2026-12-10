@@ -121,6 +121,13 @@ w7.clock=31; w7.f.tick(); assert(#w7.asks==3)
 local w8=world(); walk(w8,0); w8.f.tick()
 w8.mode=nil; w8.f.tick()
 assert(w8.asks[#w8.asks]=='raid drop' and w8.f.state().phase=='idle')
+-- no EVE read for a pass (me() nil): the boss stays up with its HP, nothing asked
+local w9=world(); walk(w9,0); w9.f.tick()
+w9.status='raid=up why=none tier=1 guid=13'; w9.f.tick()
+local me9=w9.me
+w9.me=nil; w9.f.tick()
+assert(#w9.asks==1 and w9.f.state().phase=='up',w9.asks[#w9.asks])
+w9.me=me9; w9.f.tick(); assert(#w9.asks==1 and w9.f.state().phase=='up')
 -- status lists every zone
 assert(select(2,w.f.status():gsub('\n',''))==1)
 
