@@ -120,7 +120,8 @@ function Model.new(o)
     local function need_of(e, family, base)
         local need = e.fit.Body or 'eve'
         if need ~= family then return need end
-        if not e.fit.Role or stock_suit(e.fit.Mesh) then
+        -- The Base body's own pieces always fit it, whatever its mesh (Repacked Horsen is a repacked CH_P_EVE_09).
+        if not e.fit.Role or (e.id ~= base and stock_suit(e.fit.Mesh)) then
             local b = Fits.get(base)
             if b and b.Base then return b.Outfit end
         end

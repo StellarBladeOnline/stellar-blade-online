@@ -316,6 +316,11 @@ return run('page_model', {
             '/Game/CNSRepacked/10cd44424b348104/DLC_2/Art/Character/PC/CH_P_EVE_Nikke_06/CH_P_EVE_Nikke_06.CH_P_EVE_Nikke_06')
         Fits.PACKS.mi = part('Minervha Cammy', '/Game/Art/Character/PC/Minervha/Cammy/Minervha_Cammy.Minervha_Cammy')
         Fits.PACKS.lupa = part('Lupa', '/Game/Moonling/Art/Character/PC/CH_P_EVE_Lupa_01/CH_P_EVE_Lupa_01.CH_P_EVE_Lupa_01')
+        -- A Base body that is itself a repacked suit mesh (shipped compat sidecar: Repacked Horsen, CH_P_EVE_09).
+        Fits.PACKS.hr = suit('Repacked Horsen',
+            '/Game/CNSRepacked/f2e1960b2ec3c99d/Art/Character/PC/CH_P_EVE_09/CH_P_EVE_09.CH_P_EVE_09',
+            {Body = 'eve', Role = 'body', Base = true, Hide = {1}, Skin = {[1] = {'TorsoUpper'}},
+                Pieces = {{Slot = 'Chest', Name = 'Heels'}}})
         local worn = {{fit = 'ay', slots = {'BaseBody'}}}
         local good, why = pcall(function()
             local model = Model.new({slots = Slots, fits = Fits, installed = function() return true end})
@@ -329,6 +334,9 @@ return run('page_model', {
             end
             ok(row_of(pm.region_rows('torso'), 'Chest:mi'), 'a pack mesh under /Game/Art/Character/PC/ on a Base body')
             ok(row_of(pm.region_rows('torso'), 'Chest:lupa'), 'a pack mesh in its own CH_P_EVE folder on a Base body')
+            worn = {{fit = 'hr', slots = {'BaseBody'}}}
+            ok(row_of(pm.region_rows('torso'), 'Chest:hr'), 'a Base body own piece, though its mesh is a repacked suit')
+            eq(row_of(pm.region_rows('torso'), 'Chest:rp'), nil, 'another repacked suit part on it: not listed')
             worn = {{fit = 'mp', slots = {'Chest'}}}
             ok(row_of(pm.region_rows('torso'), 'Chest:bs'), 'no base body: the stock suit part is listed')
         end)
