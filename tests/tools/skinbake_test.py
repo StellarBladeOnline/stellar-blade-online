@@ -16,7 +16,7 @@ with the plain tone it matches among the plain skins of its layout. The normal
 seam field writes a shading normal back into a tangent frame that is not square. The ring pin makes the bilinear sample
 at a ring vertex equal its target. An EVE MI whose master lacks a name the group sets is left out. A MIC sets only names
 of its master's runtime list. MA_HumanSkin_Ver01, MA_Skin_NPC and MA_Skin_Masking take her values in their own names,
-by ratio where a name is missing, and a name they cannot place fails. A base colour keeps EVE's alpha where EVE's texture is DXT5. Raster, dilation, the UV turn
+by ratio where a name is missing. A name they cannot place fails. A base colour keeps EVE's alpha where EVE's texture is DXT5. Raster, dilation, the UV turn
 sign and CIEDE2000 are checked too.
 Run: python3 -I tests/tools/skinbake_test.py"""
 import importlib.util
