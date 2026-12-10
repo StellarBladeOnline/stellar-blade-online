@@ -11,7 +11,8 @@ must give the ring the band's own spot on her body and fade out over 3 cm. The l
 her own within 0.01 cm and leave skin past 12 cm alone. Its 3D move comes before the match. The hole fill re-tones EVE's texel to her skin (her mean and
 spread) and keeps EVE's detail. The paint mask finds painted stripes and leaves out a smooth tone change. The normal
 seam field writes a shading normal back into a tangent frame that is not square. The ring pin makes the bilinear sample
-at a ring vertex equal its target. Raster, dilation, the UV turn sign and CIEDE2000 are checked too.
+at a ring vertex equal its target. An EVE MI whose master lacks a name the group sets is left out. A MIC sets only names
+of its master's runtime list. Raster, dilation, the UV turn sign and CIEDE2000 are checked too.
 Run: python3 -I tests/tools/skinbake_test.py"""
 import importlib.util
 import sys
@@ -181,6 +182,44 @@ SZp = 16; Pp = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 50.0], [1, 0, 5
 own = np.full(SZp * SZp, -1, np.int32); own[5 * SZp + 5] = 0; own[5 * SZp + 6] = 0; own[10 * SZp + 10] = 1
 uvp = np.array([[6 / SZp, 6 / SZp], [10.6 / SZp, 10.6 / SZp]]); Xp = np.array([[0.2, 0.2, 0], [0.2, 0.2, 0]])
 assert sb.pin_owned(own, SZp, Fp, Pp, uvp, Xp).tolist() == [True, False]
+
+# 17. the MICs: an EVE MI whose master lacks a name the group sets is left out; a kept one gets a MIC that sets only
+# names of its master's runtime list, the group's values, its own features inherited, other EVE values reset to the
+# master's default and the master's NC_E texture when the group has none
+import json, tempfile
+G_ = 'EMaterialParameterAssociation::GlobalParameter'
+def mp_(scal, vec, tex):
+    return {'CachedExpressionData': {'Parameters': {
+        'RuntimeEntries': {'ParameterInfos': [{'Name': k} for k in scal]}, 'ScalarValues': list(scal.values()),
+        'RuntimeEntries[1]': {'ParameterInfos': [{'Name': k} for k in vec]}, 'VectorValues': [dict(zip('RGBA', v)) for v in vec.values()],
+        'RuntimeEntries[2]': {'ParameterInfos': [{'Name': k} for k in tex]}, 'TextureValues': [{'ObjectPath': p + '.x'} for p in tex.values()]}}}
+def mi_(pkg, parent, scal=(), vec=(), tex=()):
+    pv = lambda k, v: {'ParameterInfo': {'Name': k, 'Association': G_, 'Index': -1}, 'ParameterValue': v}
+    return {'Package': pkg, 'Type': 'MaterialInstanceConstant', 'Properties': {'Parent': {'ObjectPath': parent + '.x'},
+            'ScalarParameterValues': [pv(k, v) for k, v in scal], 'VectorParameterValues': [pv(k, dict(zip('RGBA', v))) for k, v in vec],
+            'TextureParameterValues': [pv(k, {'ObjectPath': p + '.x'}) for k, p in tex]}}
+TX = {k: '/Game/T/' + k.replace(' ', '') for k in sb.TEXPARAMS}
+full = mp_({'BaseSSS': 0.0, 'EmissivePower': 0.0, 'SpecularContrast': 0.7}, {'BaseTint': (1, 1, 1, 1)}, dict(TX, **{'NC_E Mask': '/Game/T/T_Black_Linear'}))
+lack = mp_({'EmissivePower': 0.0}, {'BaseTint': (1, 1, 1, 1)}, TX)   # no BaseSSS
+objs = [{'Package': '/Game/M/MA_Full', 'Type': 'Material', 'Properties': full}, {'Package': '/Game/M/MA_Lack', 'Type': 'Material', 'Properties': lack},
+        mi_('/Game/L/MI_Lily', '/Game/M/MA_Full', [('BaseSSS', 0.5), ('EdgeCutting', 0.0)], [('BaseTint', (1.1, 0.97, 0.8, 0))], [('MicroNormal', '/Game/T/skin_n')]),
+        mi_('/Game/E/MI_Good', '/Game/M/MA_Full', [('BaseSSS', 0.2), ('EmissivePower', 3.0), ('SpecularContrast', 0.1)], [], [('BaseColor', '/Game/T/EVE_A')]),
+        mi_('/Game/E/MI_Bad', '/Game/M/MA_Lack', [('EmissivePower', 1.0)], [], [('BaseColor', '/Game/T/EVE_A')])]
+jd = tempfile.mkdtemp(); json.dump(objs, open(jd + '/o.json', 'w'))
+bk2 = sb.Bake.__new__(sb.Bake); bk2.pak = sb.Pak([jd], jd); bk2.man = dict(skipped=[], mics={}, lua={}); bk2.fails = []
+bk2.plan = dict(dest='/Game/Art/Character/SBO/Lily/Skin', mis=[dict(path=p, meshes=[['x.glb', 'skin']], plain=True) for p in ('/Game/E/MI_Good', '/Game/E/MI_Bad')])
+lv = sb.Pak.values(bk2.pak.get('/Game/L/MI_Lily'))
+Gd2 = dict(master='/Game/M/MA_Full', vals=lv, tex={'MicroNormal': '/Game/T/skin_n'}, G=dict(mi='/Game/L/MI_Lily'), rows=[dict(name='Artemis')], profile='/Game/L/Profile')
+bk2.G = {'lily': Gd2}; us = bk2.units()
+assert [x['mi'] for x in bk2.man['skipped']] == ['/Game/E/MI_Bad'] and 'BaseSSS' in bk2.man['skipped'][0]['reason'], bk2.man['skipped']
+u2 = next(iter(us.values())); assert [m['path'] for m in u2['mis']] == ['/Game/E/MI_Good'] and u2['mis'][0]['reset'] == {'SpecularContrast': 'S'}
+bk2.mics(u2, {}, 'lily', Gd2, {'A': '/Game/S/T_A', ('N', TX['BaseNormal'], False): '/Game/S/T_N', ('ORSS', TX['ORSS Mask'], False): '/Game/S/T_ORSS',
+                                ('NCE', '/Game/T/T_Black_Linear', True): None})
+e2 = bk2.man['mics']['/Game/E/MI_Good']['lily']; names = sb.Pak.master_params(bk2.pak.get('/Game/M/MA_Full', 'Material'))
+assert set(e2['scalars']) | set(e2['vectors']) | set(e2['textures']) <= set(names), e2
+assert e2['scalars'] == {'BaseSSS': 0.5, 'SpecularContrast': 0.7} and e2['vectors'] == {'BaseTint': [1.1, 0.97, 0.8, 0]}, e2   # EdgeCutting dropped, EmissivePower inherited
+assert e2['parent'] == '/Game/E/MI_Good' and e2['textures']['NC_E Mask'] == '/Game/T/T_Black_Linear' and e2['textures']['MicroNormal'] == '/Game/T/skin_n', e2
+assert bk2.man['lua']['lily'] == {'/Game/E/MI_Good.MI_Good': '/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_MI_Good.MI_SBO_lily_MI_Good'}
 
 # 14. CIEDE2000 (Sharma, Wu, Dalal pairs 1, 7, 17)
 A_ = np.array([[50, 2.6772, -79.7751], [50, 0, 0], [22.7233, 20.0904, -46.6940]]); B_ = np.array([[50, 0, -82.7485], [50, -1, 2], [23.0331, 14.9730, -42.5619]])
