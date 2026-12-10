@@ -17,9 +17,10 @@
 # front and back, both wrists, both hands' fingers, both ankles, both feet from above, pelvis front low and back low.
 # A second row of the group (Rainy with Shower, OffDuty with DayOff) gets the two neck views and its band seams.
 # Flags, counted on triangles some view shows:
-#   EVE tone   a skin slot triangle whose shown colour is EVE's texel (dE2000 under 1) where EVE's texel looks like
-#              skin (under 6 from the slot's EVE median) and is not her tone (over 2 from the median of her rows' own
-#              skin). A census skin slot (class a) with no Lua key: all of it.
+#   EVE tone   a skin slot triangle whose shown colour is EVE's texel (dE2000 under 1) where EVE's texel is skin and
+#              is not her tone (over 2 from the median of her rows' own skin). Skin: every texel of a plain EVE skin (the
+#              plan's plain MIs, which skinbake bakes whole), on a painted MI the texels under 6 from the slot's EVE
+#              median. A census skin slot (class a) with no Lua key: all of it.
 #   painted    a cloth triangle the census classes as painted skin (b, sb) whose shown colour is still EVE's texel.
 #   streaks    texels of a baked base colour whose detail runs one way (structure tensor coherence of L* minus its
 #              blur over 0.8) where EVE's texture has no such grain (under 0.6), dense over 60 % of the 65 texel square
@@ -55,10 +56,19 @@ USAGE = ('usage: skincheck.py --plan <plan.json> --bake <folder> --tri <census t
 class InputError(Exception): pass
 
 # ---- rules ----
-def evetone(bl, el, her):
+def skin_like(el, plain=False):
+    """EVE's texels (Lab) that are her skin: all of a plain EVE skin (skinbake keeps no paint there, so the bake must
+    replace every texel), else those under 6 from the slot's median, which keeps EVE's paint out. On a painted MI her
+    darker skin (knuckles, toes) is out too: a check of it needs skinbake's per-texel paint map."""
+    return np.ones(len(el), bool) if plain else K.de2000(el, np.median(el, 0)[None]) < EVE_TONE['skin']
+def evetone(bl, el, her, plain=False):
     """Triangles (Lab of the shown colour bl and of EVE's texel el) that show EVE's skin where it is not her tone."""
-    return ((K.de2000(bl, el) < EVE_TONE['same']) & (K.de2000(el, np.median(el, 0)[None]) < EVE_TONE['skin'])
-            & (K.de2000(el, np.asarray(her)[None]) > EVE_TONE['her']))
+    return (K.de2000(bl, el) < EVE_TONE['same']) & skin_like(el, plain) & (K.de2000(el, np.asarray(her)[None]) > EVE_TONE['her'])
+def skin_slot(p, sn, her):
+    """A baked skin slot's EVE-tone triangles among the seen ones (sn) and its seen skin area in cm2."""
+    cuv = p['uv'][p['F']].mean(1); el = lab_at(p['eve'], cuv, p['eve_tint'])
+    fl = evetone(lab_at(p['base'], cuv, p['tint']), el, her, p['plain']) & sn
+    return fl, round(sum(tri_patches(p['P'], p['F'], sn & skin_like(el, p['plain']))), 2)
 def close_pairs(P, tol):
     """Index pairs (i < j) of points within tol, by a hash grid of cell tol."""
     q = np.floor(P / tol).astype(np.int64); h = lambda a: (a[:, 0] * 73856093) ^ (a[:, 1] * 19349663) ^ (a[:, 2] * 83492791)
@@ -228,6 +238,7 @@ class Check:
             bf, _ = border_seams(fixed, range(len(fixed)))
             s.rows.append(dict(name=r['name'], W=body['W'], fixed=fixed, views=views_of(body['W'], neck_only=bool(s.rows)), band_face=bf.get('band | face')))
         s.her = np.median(np.concatenate(her), 0)   # her rows' own skin tone: what EVE's skin is compared with
+        s.plains = {e['path'] for e in plan['mis'] if e.get('plain')}   # EVE's plain skin MIs: skinbake bakes them whole
         s.matjson = collections.defaultdict(list)
         for root in (plan['export'] if isinstance(plan['export'], list) else [plan['export']]):
             for f in sorted(glob.glob(os.path.join(root, '**', 'Materials', '*.json'), recursive=True)): s.matjson[os.path.basename(f)[:-5].lower()].append(f)
@@ -296,7 +307,7 @@ class Check:
             e = mic_for(s.lua, s.mics, mesh, mat) if mat else None
             if sl in mi_of: fe, et = s.eve_skin(mi_of[sl])
             else: fe, et = s.cloth_file(js), np.ones(3)
-            p = dict(name=sl, m=m, cls=cls, w=K.winding_w(m['P'], m['N'], m['uv'], m['F'])[0], eve_file=fe, eve_tint=et,
+            p = dict(name=sl, m=m, cls=cls, w=K.winding_w(m['P'], m['N'], m['uv'], m['F'])[0], eve_file=fe, eve_tint=et, plain=mi_of.get(sl) in s.plains,
                      eve=s.lin(fe) if fe else np.full((2, 2, 3), 0.08, np.float32), normal=None)
             if e is not None:
                 fb = s.tex_file(e['textures']['BaseColor']); fmt = s.man['textures'].get(e['textures']['BaseColor'], {}).get('format')
@@ -343,9 +354,8 @@ class Check:
             if k in ('band', 'face'): continue
             info = dict(kind=k, tris=len(p['F']), seen_tris=int(sn.sum()), seen_cm2=round(sum(tri_patches(p['P'], p['F'], sn)), 2))
             if k == 'skin_baked':
-                cuv = p['uv'][p['F']].mean(1); el = lab_at(p['eve'], cuv, p['eve_tint']); fl = evetone(lab_at(p['base'], cuv, p['tint']), el, s.her) & sn
-                flag[i][fl] = 1; info['mic'] = p['mic']; count('evetone', info, tri_patches(p['P'], p['F'], fl))
-                info['skin_seen_cm2'] = round(sum(tri_patches(p['P'], p['F'], sn & (K.de2000(el, np.median(el, 0)[None]) < EVE_TONE['skin']))), 2)
+                fl, skin_cm2 = skin_slot(p, sn, s.her); flag[i][fl] = 1; info.update(mic=p['mic'], plain=p['plain'])
+                count('evetone', info, tri_patches(p['P'], p['F'], fl)); info['skin_seen_cm2'] = skin_cm2
                 share, pt, (ry, rx) = s.stripe_flags(p, sn); flag[i][(share > 0) & (flag[i] == 0)] = 3; count('streaks', info, pt)
                 if p['dxt5']:   # the bake writes at EVE's texture size: the raster of one is the other's
                     fl_, cut = alpha_flips(K.image(p['eve_file'])[ry, rx, 3], K.image(p['base_file'])[ry, rx, 3]); info.update(alpha_flips=fl_, alpha_cut_texels=cut)

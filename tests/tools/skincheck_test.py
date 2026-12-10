@@ -4,7 +4,8 @@
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/characters/skincheck.py's rules on made-up data. EVE tone: a patch of EVE's texels inside her skin is flagged.
 A slot that is all EVE's skin (the control) is flagged whole: a rule that takes the tone from the slot itself misses it.
-EVE's paint is not her skin. Cracks: two vertices on one spot of EVE that part on her joints are a crack. A gap her pose
+On a plain EVE skin MI the control is whole with her darker knuckles and toes. On a painted MI EVE's paint is not her
+skin. The seen skin area of a slot counts what is skin. Cracks: two vertices on one spot of EVE that part on her joints are a crack. A gap her pose
 opens between two parts is none. Streaks: a block of streaks the bake has is flagged. A single crease line of her
 skin, a smooth tone change, a weave EVE's texture has too and plain pores are not. Without the density rule the crease
 would be flagged. Seams: a colour step and a 7 degree tilt of the normal at a material border go over SB's limit, a
@@ -36,6 +37,22 @@ fl = sc.evetone(bl, el, her)
 assert (fl == patch).all(), f'EVE tone flags {np.nonzero(fl != patch)[0][:10]} off the patch'
 ctl = sc.evetone(el, el, her)   # the control: the slot shows EVE's own skin
 assert ctl[~paint].all() and not ctl[paint].any(), 'the control is not flagged whole'
+# a plain EVE skin (the plan's plain MIs, baked whole): her darker knuckles and toes, over 6 from the median, are skin too
+knuckle = (np.arange(n) >= 300) & (np.arange(n) < 340); el2 = el.copy(); el2[knuckle] = K.lab(eve_lin * [0.55, 0.42, 0.40])
+assert (K.de2000(el2[knuckle], np.median(el2, 0)[None]) > sc.EVE_TONE['skin']).all(), 'the test needs knuckles off the median'
+assert sc.evetone(el2, el2, her, plain=True).all(), 'the control of a plain EVE skin is not flagged whole'
+assert not sc.evetone(el2, el2, her)[knuckle].any(), 'a painted MI keeps rule 2: only texels near its median are skin'
+# skin_slot on a made-up slot, one triangle of 0.5 cm2 per texel of an 8 x 8 texture (all three corners on the texel)
+k8 = np.arange(64); cen = np.stack([(k8 % 8 + 0.5) / 8, (k8 // 8 + 0.5) / 8], 1)
+Ps = np.concatenate([[[3 * k, 0, 0], [3 * k + 1, 0, 0], [3 * k, 1, 0]] for k in k8]).astype(float); Fs = np.arange(192).reshape(64, 3)
+ev = np.tile(eve_lin.astype(np.float32), (64, 1)); ev[48:56] = eve_lin * [0.55, 0.42, 0.40]; ev[56:] = [0.05, 0.05, 0.06]   # knuckles, paint
+bk = np.tile(her_lin.astype(np.float32), (64, 1)); bk[40:64] = ev[40:64]   # the bake left EVE's skin on 40..55, kept her paint 56..63
+slot = dict(P=Ps, F=Fs, uv=np.repeat(cen, 3, 0), eve=ev.reshape(8, 8, 3), base=bk.reshape(8, 8, 3), eve_tint=np.ones(3), tint=np.ones(3))
+seen = k8 % 16 != 15   # 4 triangles no view shows: 15, 31, 47, 63
+fl, cm2 = sc.skin_slot(dict(slot, plain=True), seen, her)
+assert (fl == ((k8 >= 40) & seen)).all() and cm2 == 0.5 * seen.sum(), (np.nonzero(fl)[0], cm2)   # a plain MI has no paint: all of it is skin
+fl, cm2 = sc.skin_slot(dict(slot, plain=False), seen, her)
+assert (fl == ((k8 >= 40) & (k8 < 48) & seen)).all() and cm2 == 0.5 * seen[:48].sum(), (np.nonzero(fl)[0], cm2)
 
 # 2. cracks: a vertex split on EVE parts on her; two parts her pose moves apart do not count
 P0 = np.array([[0, 0, 0], [0, 0, 0.004], [1, 0, 0], [1, 0, 0], [10, 0, 0], [14, 0, 0]], float)
