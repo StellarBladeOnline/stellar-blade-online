@@ -295,7 +295,8 @@ __declspec(noinline) void raid_frame() {
   if (fight::Job *j = raid_beat.arm(go, turn, paused, task, clock_us() / 1000))
     game_function<SendJob>(kSendJob)(nullptr, j, 0);
 }
-// Each frame on the pinned build before sbo off until the latch.
+// Each frame on the pinned build until the latch, while sbo off has not come or raid_wants holds: after sbo off until
+// the job's last run despawned our bosses.
 void raid_tick() {
   if (!std::exchange(raid_inited, true))
     raid_beat.init(&kRaidJobVtable);
