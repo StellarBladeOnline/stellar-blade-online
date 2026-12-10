@@ -286,6 +286,38 @@ return run('page_model', {
         Fits.BY_ID, Fits.PACKS = by_id, packs
         ok(good, why)
     end,
+    -- Game check of 9 Dec 2026: on Ayane's base body nearly every torso piece looked broken; 21 of its 22 were Shift
+    -- Up's own suit meshes (/Game/Art/Character/PC/) listed through CNS packs. Those suits carry only the skin they
+    -- show, so over a Base body's whole skin they clip: on a Base body they are not listed, on her own body they are.
+    stock_suit_parts_are_not_listed_on_a_base_body = function()
+        local by_id, packs = Fits.BY_ID, Fits.PACKS
+        local function suit(name, mesh, closet)
+            local fit = {Outfit = name, Pack = 'P', Origin = 'custom', Slot = 'FullOutfit', Mesh = mesh, Whole = true}
+            for k, v in pairs(closet) do fit[k] = v end
+            return fit
+        end
+        Fits.BY_ID = {}
+        Fits.PACKS = {
+            ay = suit('Ayane', '/Game/OutfitMods/A/A.A', {Body = 'eve', Role = 'body', Base = true, Hide = {1},
+                Skin = {[1] = {'TorsoUpper'}}, Pieces = {}}),
+            bs = suit('Orca Techie', '/Game/Art/Character/PC/CH_P_EVE_15/CH_P_EVE_15_V02.CH_P_EVE_15_V02',
+                {Body = 'eve', Role = 'parts', Hide = {0}, Pieces = {{Slot = 'Chest', Name = 'Upper'}}}),
+            mp = suit('Cammy', '/Game/OutfitMods/C/C.C', {Body = 'eve', Role = 'parts', Hide = {0},
+                Pieces = {{Slot = 'Chest', Name = 'Top'}}})}
+        local worn = {{fit = 'ay', slots = {'BaseBody'}}}
+        local good, why = pcall(function()
+            local model = Model.new({slots = Slots, fits = Fits, installed = function() return true end})
+            local pm = PageModel.new({model = model, words = function() return T.en end,
+                dress = {choices = function() return worn end}, studio = {show = function() return true end},
+                presets = {list = function() return {} end}})
+            ok(row_of(pm.region_rows('torso'), 'Chest:mp'), 'a pack part on a Base body')
+            eq(row_of(pm.region_rows('torso'), 'Chest:bs'), nil, 'a stock suit part on a Base body: not listed')
+            worn = {{fit = 'mp', slots = {'Chest'}}}
+            ok(row_of(pm.region_rows('torso'), 'Chest:bs'), 'no base body: the stock suit part is listed')
+        end)
+        Fits.BY_ID, Fits.PACKS = by_id, packs
+        ok(good, why)
+    end,
     -- A subcategory with no piece (its slots' None rows only) is not offered, nor a region with nothing to wear: in
     -- Slots.MENUS order. A region with no subs has none.
     empty_subs_are_hidden = function()
