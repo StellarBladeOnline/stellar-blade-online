@@ -155,21 +155,30 @@ the enemy left the list (its death, a lower tier of none, a map change).
 ## Traits
 
 `fight/tiers/traits.lua` is a copy of SP's tier abilities. Each trait has its own switch, `sbo tiers trait <name>
-<on|off>`, held for this game launch. `sbo tiers trait` shows them. A trait that moves an enemy is off in a Coop
-session whatever its switch: each game would move its copy toward its own EVE.
+<on|off>`, held for this game launch. `sbo tiers trait` shows them. Dash, blink, stomp and quake are off in a Coop
+session whatever their switch: each game would move or measure its own copy of the enemy against its own EVE, so the
+games would not agree.
 
 | Trait | Tier | What it does | Default | Coop session |
 |---|---|---|---|---|
 | `frenzy` | 1 Swarmer | When one falls, the other tier 1 enemies within 20 m run 35 % faster for 6 s (at most 1.6), at most once a second | on | on: each game speeds up its own copies |
 | `dash` | 2 Rusher | Every 8-12 s, from 10-30 m out, it jumps up to 9 m toward EVE (never closer than 2.5 m). Not while it fights or runs a skill: then it tries again 2 s later | off until a game test | off: each game would move its copy toward its own EVE |
 | `blink` | 6 Revenant | Every 5-8 s (the first after 3-7 s) it appears 2.6 m behind EVE, up to 70 cm to a side, facing her. Floor tentacles (`CH_M_NA_14_*`) stay put | off until a game test | off: each game would move its copy behind its own EVE |
+| `stomp` | 3 Brute | Every 6-9 s with EVE within 7 m it stomps. EVE within 3.5 m loses 5 % of her HP | off until a game test | off: each game would measure its own copy |
+| `quake` | 5 Juggernaut | Every 9-12 s with EVE within 12 m it starts a quake that lands 1.2 s later. EVE within 5 m of it then loses 10 % of her HP. An enemy that fell before it lands does nothing | off until a game test | off: each game would measure its own copy |
 
 A tier 1 enemy falls when it leaves the colour list while its actor is still there. An enemy whose actor is gone left
 out of sight and starts no frenzy. Off, a fault and sbo off end every frenzy.
 
-Not ported: Brute's stomp (tier 3) and Juggernaut's quake (tier 5) hurt EVE through SP's zone event rows
-`RL_HZ_E_Hurt05` and `RL_HZ_E_Hurt10`. Splitter (tier 4) bursts into Swarmers from SP's `RL_SPLIT_*` spawn rows in SP's
-arenas. Those rows are in SP's pak only, so the open world has none of them.
+The stomp and the quake hurt EVE through two rows of SBO's own: `SBOTier_Hurt05` and `SBOTier_Hurt10` in
+EventActorEffectTable, copies of SP's `RL_HZ_E_Hurt05` and `RL_HZ_E_Hurt10`. Both copy SB's shipped row
+`AYL_01_E_ActorEff_009` and name SB's effect rows `HPPercentRateDamage5` and `HPPercentRateDamage10`, so they need no
+pak. The native part adds them as the `traits` rows batch (`native/src/fight/tiers/traits_rows.h`). `fight/tiers/hurt.lua`
+asks for them at the title on the coop save files and reads them back. It then fires them through `CreateSBZoneEvent`
+of kind 2, the only zone event it may fire. Without the rows the stomp and the quake log `not fired`. SP's warning
+effect, dust, camera shake and sound are not ported.
+
+Not ported: Splitter (tier 4) bursts into Swarmers from SP's `RL_SPLIT_*` spawn rows in SP's arenas.
 
 A raised actor whose character SB's lookup does not find gets no address in `tc=`. With `tc=-` the paint makes no
 call and writes no line. The first colour of a class writes `world tiers: <class> coloured (tier <n>, <path>)`, the path `base tint and glow` or `glow`. A scan that

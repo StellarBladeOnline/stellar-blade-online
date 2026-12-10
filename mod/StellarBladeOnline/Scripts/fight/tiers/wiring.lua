@@ -9,7 +9,7 @@
 -- export tiers_page) is a page on the SBO menu's Modes tab while SP is installed. sbo tiers is commands.lua's.
 return {
 uses={'online.modes.sp','online.modes.race'},
-exports={'tiers','tiers_page'},
+exports={'tiers','tiers_page','tiers_hurt'},
 new=function(M)
 local print=M.print
 local log=function(m) print('[SBO][WT] '..tostring(m)..'\n') end
@@ -20,8 +20,13 @@ local U=require('core.unreal')
 local body=require('fight.tiers.body').new({U=U})
 local paint=require('fight.tiers.paint').new({U=U,body=body,
     ctx=function() local pc=U.controller() return pc and pc.Pawn end,clock=os.clock,log=log})
--- The tier traits (traits.lua): off in a Coop session for those that move an enemy.
+-- The tier traits' rows and their hurt on EVE (hurt.lua): asked at the title on the coop save files (main/pass.lua:
+-- tiers_hurt.title), read back and ticked at each pass (tiers_hurt.tick, also after sbo off).
+M.tiers_hurt=M.link and require('fight.tiers.hurt').new({log=log,status=function() return M.link.status() end,
+    ask=function(line) return M.ask(line)() end})
+-- The tier traits (traits.lua): off in a Coop session for those that move or measure an enemy against EVE.
 local traits=require('fight.tiers.traits').new({U=U,body=body,clock=os.clock,log=log,random=math.random,
+    hurt=M.tiers_hurt or nil,
     coop=function() local m=M.link and M.link.mode() return m=='host' or m=='guest' end,
     eve=function() local pc=U.controller() return pc and U.valid(pc.Pawn) end})
 local Tiers=require('fight.tiers.tiers')

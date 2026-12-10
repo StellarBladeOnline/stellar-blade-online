@@ -12,16 +12,19 @@
 --     it fights or runs a skill. Off by default until a game test.
 --   blink (tier 6, Revenant): every 5-8 s it appears 2.6 m behind EVE, facing her (K2_TeleportTo). Floor tentacles
 --     (CH_M_NA_14_*) stay put. Off by default until a game test.
+--   stomp (tier 3, Brute): every 6-9 s with EVE within 7 m it stomps; EVE within 3.5 m loses 5 % of her HP.
+--   quake (tier 5, Juggernaut): every 9-12 s with EVE within 12 m it starts a quake that lands 1.2 s later; EVE
+--     within 5 m of it then loses 10 % of her HP. Both hurt through hurt.lua's rows (SP's RL_HZ_E_Hurt05 and
+--     RL_HZ_E_Hurt10, copied). SP's warning effect, dust and sound are not ported. Off by default until a game test.
 -- The game's parts are reflection names UE4SS resolves (SB-Win64-Shipping.exe, build 26123051, strings): AActor
 -- K2_GetActorLocation 0x1464d1560, K2_TeleportTo 0x1464d10e8, GetActorForwardVector 0x1464d16e0; ASBCharacter IsRunningSkill 0x145d96650, IsBattle
 -- 0x145d96e38.
--- A trait that moves an enemy is off in a Coop session, whatever its switch: each game would move its copy toward its
--- own EVE. Not ported: Brute's stomp and Juggernaut's quake hurt EVE through SP's zone event rows (RL_HZ_E_Hurt05 and
--- 10) and Splitter spawns SP's RL_SPLIT rows in SP's arenas. Those rows are in SP's pak only.
+-- dash, blink, stomp and quake are off in a Coop session, whatever their switch: each game would move or measure its
+-- own copy of the enemy against its own EVE, so the games would not agree.
 local Traits={
-    NAMES={'frenzy','dash','blink'},
-    DEFAULT={frenzy=true,dash=false,blink=false},
-    MOVES={dash=true,blink=true},        -- traits that move an enemy: off in a Coop session
+    NAMES={'frenzy','dash','blink','stomp','quake'},
+    DEFAULT={frenzy=true,dash=false,blink=false,stomp=false,quake=false},
+    SOLO={dash=true,blink=true,stomp=true,quake=true}, -- off in a Coop session
     DASH_MIN_M=10,            -- the Rusher dashes only from 10-30 m out
     DASH_MAX_M=30,
     DASH_STEP_M=9,            -- at most 9 m, never closer than 2.5 m
@@ -31,6 +34,13 @@ local Traits={
     BLINK_GAP={5,8},          -- seconds between two blinks
     BLINK_BACK_CM=260,        -- behind EVE
     BLINK_SIDE_CM=140,        -- spread across, -70 to 70 cm
+    STOMP_M=7,                -- the Brute stomps with EVE this close
+    STOMP_HIT_M=3.5,          -- and hurts her this close
+    STOMP_GAP={6,9},
+    QUAKE_M=12,               -- the Juggernaut starts a quake with EVE this close
+    QUAKE_HIT_M=5,            -- and hurts her this close when it lands
+    QUAKE_WAIT_S=1.2,         -- from its start to its landing
+    QUAKE_GAP={9,12},
     FRENZY_M=20,              -- metres
     FRENZY_MUL=1.35,
     FRENZY_S=6,
@@ -39,7 +49,7 @@ local Traits={
 }
 
 -- o: {U=core.unreal, body (body.lua's), clock() seconds, coop() true in a Coop session, eve() EVE's pawn or nil,
--- random() in [0, 1), log(m)}.
+-- random() in [0, 1), log(m), hurt (hurt.lua's: fire(word) true or false and why; nil: no stomp and no quake)}.
 function Traits.new(o)
     local U=o.U
     local self={}
@@ -48,11 +58,12 @@ function Traits.new(o)
     local listed={}  -- by address: listed at the last tick
     local frenzy={}  -- by address: {actor, till}
     local frenzy_at=-math.huge
-    local due={}     -- by address: when its next move may come (dash)
+    local due={}     -- by address: when its next move may come (dash, blink, stomp, quake)
+    local quakes={}  -- by address: {actor, at}: a quake started, landing at at
 
     function self.on(name)
         if not switch[name] then return false end
-        return not (Traits.MOVES[name] and o.coop())
+        return not (Traits.SOLO[name] and o.coop())
     end
     function self.set(name,on)
         if switch[name]==nil then return false,'Use: sbo tiers trait <'..table.concat(Traits.NAMES,'|')..'> <on|off>' end
@@ -63,7 +74,7 @@ function Traits.new(o)
         local parts={}
         for _,name in ipairs(Traits.NAMES) do
             local word=switch[name] and 'on' or 'off'
-            if switch[name] and Traits.MOVES[name] and o.coop() then word=word..' (off in a Coop session)' end
+            if switch[name] and Traits.SOLO[name] and o.coop() then word=word..' (off in a Coop session)' end
             parts[#parts+1]=name..' '..word
         end
         return 'traits: '..table.concat(parts,', ')
@@ -150,6 +161,50 @@ function Traits.new(o)
         if ok and moved then o.log('world tiers: blink: a tier 6 enemy behind EVE') end
     end
 
+    local function gap(g) return g[1]+o.random()*(g[2]-g[1]) end
+    local function hurt(word,why)
+        local ok,said=o.hurt.fire(word)
+        o.log('world tiers: '..word..': '..why..(ok and '' or ' (not fired: '..tostring(said)..')'))
+    end
+    -- EVE's distance in metres from actor, or nil.
+    local function eve_m(actor)
+        local eve=o.eve()
+        local l,e=at(actor),eve and at(eve)
+        return l and e and metres(l,e) or nil
+    end
+    local function stomp(r,now)
+        local d=due[r.address]
+        if not d then due[r.address]=now+1.5+o.random()*2.5 return end
+        if now<d then return end
+        local m=eve_m(r.actor)
+        if not m or m>=Traits.STOMP_M then due[r.address]=now+1 return end
+        due[r.address]=now+gap(Traits.STOMP_GAP)
+        if m<Traits.STOMP_HIT_M then hurt('stomp',('a tier 3 enemy stomped %.1f m from EVE'):format(m)) end
+    end
+    local function quake(r,now)
+        local d=due[r.address]
+        if not d then due[r.address]=now+1.5+o.random()*2.5 return end
+        if now<d or quakes[r.address] then return end
+        local m=eve_m(r.actor)
+        if not m or m>=Traits.QUAKE_M then due[r.address]=now+1 return end
+        due[r.address]=now+gap(Traits.QUAKE_GAP)
+        quakes[r.address]={actor=r.actor,at=now+Traits.QUAKE_WAIT_S}
+    end
+    -- A quake lands when due, if its enemy is still listed and there; one whose enemy fell or left does nothing.
+    local function land(now)
+        for address,q in pairs(quakes) do
+            if now>=q.at then
+                quakes[address]=nil
+                if listed[address] and U.valid(q.actor) and self.on('quake') then
+                    local m=eve_m(q.actor)
+                    if m and m<Traits.QUAKE_HIT_M then
+                        hurt('quake',('a tier 5 enemy quaked %.1f m from EVE'):format(m))
+                    end
+                end
+            end
+        end
+    end
+
     -- records: paint.lua's, {address, actor, tier, boss, listed} each.
     function self.tick(records)
         local now=o.clock()
@@ -165,16 +220,19 @@ function Traits.new(o)
             listed[r.address]=r.listed or nil
             if not r.boss and r.listed and U.valid(r.actor) then
                 if r.tier==2 and self.on('dash') then dash(r,now)
+                elseif r.tier==3 and o.hurt and self.on('stomp') then stomp(r,now)
+                elseif r.tier==5 and o.hurt and self.on('quake') then quake(r,now)
                 elseif r.tier==6 and self.on('blink') then blink(r,now) end
             end
         end
         for address in pairs(listed) do if not seen[address] then listed[address]=nil end end
         for address in pairs(due) do if not listed[address] then due[address]=nil end end
+        land(now)
     end
     -- sbo off, tiers off, a fault: every frenzy ends.
     function self.stop()
         for address in pairs(frenzy) do end_frenzy(address) end
-        listed,due={},{}
+        listed,due,quakes={},{},{}
     end
     return self
 end
