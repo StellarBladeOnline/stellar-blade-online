@@ -16,6 +16,8 @@ for _,b in ipairs(Bodies.LIST) do
     for _,n in ipairs(b.names) do assert(type(n)=='string' and #n>0,b.key) end
     assert(#b.rows>=1 and #b.rows<=2,b.key)
     for _,r in ipairs(b.rows) do assert(type(r[1])=='string' and math.type(r[2])=='integer',b.key) end
+    -- The spawned row gets SB's boss bar only with ActorType 4: RL_B_DblGrubDash_001 (985040113) has 3.
+    assert(b.rows[1][2]~=985040113,b.key..': the first row has no boss bar')
     if b.home then homes[b.home]=(homes[b.home] or 0)+1 end
 end
 for t=1,6 do assert(homes[t],'no boss at home on tier '..t) end
