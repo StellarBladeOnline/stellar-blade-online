@@ -303,11 +303,16 @@ def main(a):
     if man.get('mics'): skins(man, base, check_dir, retoc, utoc, arg); finish()
     assets = [man['dest'].replace('/Game/', 'SB/Content/', 1) + '/' + p['asset'] for p in man['parts'].values()]
     skels = sorted({p.get('skeleton', man['skeleton']) for p in man['parts'].values()})
-    # avatar: the render vertices and morph deltas of each rebuilt mesh with morphs and of its game source mesh
-    sources = [p['source'].split('/export/', 1)[1][:-4] for p in man['parts'].values() if p.get('shape_keys') and '/export/' in p['source']]
-    for mode, more in (('json', [x.replace('/Game/', 'SB/Content/', 1) for x in skels]), ('export', []), ('avatar', sources)):
-        r = subprocess.run(base + [mode] + assets + more, capture_output=True, text=True)
-        print(r.stdout.strip()[-2000:]); check(r.returncode == 0, f'eve-extract {mode} exit {r.returncode}')
+    # export and avatar take one call per mesh: one call for the 15 meshes of Lily's rows runs out of memory under an 8 GB
+    # cap (eve-extract's OutOfMemoryException on her faces). avatar: the render vertices and morph deltas of each rebuilt
+    # mesh with morphs and of its game source mesh
+    calls = [('json', assets + [x.replace('/Game/', 'SB/Content/', 1) for x in skels])]
+    for p, asset in zip(man['parts'].values(), assets):
+        calls.append(('export', [asset]))
+        if p.get('shape_keys') and '/export/' in p['source']: calls.append(('avatar', [asset, p['source'].split('/export/', 1)[1][:-4]]))
+    for mode, items in calls:
+        r = subprocess.run(base + [mode] + items, capture_output=True, text=True)
+        print(r.stdout.strip()[-2000:]); check(r.returncode == 0, f'eve-extract {mode} {items[0].rsplit("/", 1)[1]} exit {r.returncode}')
 
     for key, part in man['parts'].items():
         sk = part.get('skeleton', man['skeleton']); bones = {b['name']: b for b in part.get('bones', man['bones'])}
