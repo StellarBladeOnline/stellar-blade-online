@@ -23,7 +23,8 @@ using RaidNewActor = void *(*)(void *logic, int32_t chr, const float *at, const 
                                uint32_t player_id, uint32_t id, uint8_t index, uint64_t row_field, uint8_t, uint8_t,
                                const void *extra, uint8_t, uint8_t flag, uint64_t);
 using RaidDespawn = void (*)(void *sender, uint32_t turn, uint32_t guid);
-bool raid_raised = false; // Under raid_m: the boss up has had its raise.
+constexpr float kRaidPairApart = 300; // cm between a pair's two bosses at the spawn
+bool raid_raised[raids::Raid::kBodies] = {}; // Under raid_m: each boss up has had its raise.
 raids::Raid raid_core; // Under raid_m: raid_worker.inc asks and drops, the job turns and watches.
 raids::Beat raid_beat;
 std::mutex raid_m;                                 // raid_core (raid_worker.inc's): the worker locks, the job tries.
@@ -35,8 +36,8 @@ std::atomic<uint8_t> raid_zone_type{0};
 std::atomic<int32_t> raid_respawn{0};
 std::atomic<uint32_t> raid_eve{0};
 bool raid_inited = false; // The game thread's: the ring's vtable set.
-std::atomic<uint32_t> raid_boss{0};      // The job's: the GUID of the boss up, else 0.
-std::atomic<uint64_t> raid_character{0}; // The game thread's raid_look: the boss's ASBCharacter, else 0.
+std::atomic<uint32_t> raid_boss[raids::Raid::kBodies] = {};      // The job's: each boss up's GUID, else 0.
+std::atomic<uint64_t> raid_character[raids::Raid::kBodies] = {}; // The game thread's raid_look: its ASBCharacter.
 
 raids::Env raid_env() {
   raids::Env e;
@@ -83,30 +84,41 @@ void raid_turn(uint64_t logic, uint32_t turn) {
   switch (raid_core.turn(e)) {
   case raids::Do::spawn: {
     const raids::Spawn &s = raid_core.spawn();
-    const float where[3] = {s.x, s.y, s.z}, rot[3] = {0, s.yaw, 0}; // pitch, yaw, roll
-    const uint64_t la = reinterpret_cast<uintptr_t>(game_function<RaidNewActor>(kNewActor)(
-        reinterpret_cast<void *>(logic), s.char_id, where, rot, 0, 0, s.spawn_id, uint8_t(s.spawn_index), 0, 0, 1,
-        nullptr, 0, 0, 0));
-    uint32_t guid = 0;
-    if (game::plausible(la))
-      guid = at<uint32_t>(la + fight::kGuid);
-    raid_raised = false; // the raise waits for the first watch that reads stat 3
-    raid_core.spawned(guid);
+    const float rot[3] = {0, s.yaw, 0}; // pitch, yaw, roll
+    // The first boss on the spot; a pair's second kRaidPairApart cm to the side of the first's facing.
+    const float side = (s.yaw + 90.0f) * 3.14159265f / 180.0f;
+    const float where[2][3] = {{s.x, s.y, s.z},
+                               {s.x + kRaidPairApart * std::cos(side), s.y + kRaidPairApart * std::sin(side), s.z}};
+    const int32_t chars[2] = {s.char_id, s.char2};
+    uint32_t guid[2] = {};
+    for (int i = 0; i < 2; ++i) {
+      if (i == 1 && (!s.char2 || !guid[0]))
+        break;
+      const uint64_t la = reinterpret_cast<uintptr_t>(game_function<RaidNewActor>(kNewActor)(
+          reinterpret_cast<void *>(logic), chars[i], where[i], rot, 0, 0, s.spawn_id, uint8_t(s.spawn_index), 0, 0,
+          1, nullptr, 0, 0, 0));
+      if (game::plausible(la))
+        guid[i] = at<uint32_t>(la + fight::kGuid);
+      raid_raised[i] = false; // the raise waits for the first watch that reads stat 3
+    }
+    raid_core.spawned(guid[0], guid[1]);
     break;
   }
   case raids::Do::watch: {
-    raids::Seen seen;
-    uint64_t la = 0, fsb = 0;
-    if (raid_find(logic, raid_core.guid(), la, fsb)) {
-      seen.found = true;
-      seen.life = at<int32_t>(fsb + fight::kLife);                                    // FSBActor +0x2600
+    raids::Seen seen[raids::Raid::kBodies];
+    for (int i = 0; i < raids::Raid::kBodies; ++i) {
+      uint64_t la = 0, fsb = 0;
+      if (!raid_core.guid(i) || raid_core.down(i) || !raid_find(logic, raid_core.guid(i), la, fsb))
+        continue;
+      seen[i].found = true;
+      seen[i].life = at<int32_t>(fsb + fight::kLife);                                 // FSBActor +0x2600
       const float max_hp_value = at<float>(fsb + fight::kStatBase + 4 * size_t(raids::kStatMaxHpValue)); // +0x124
-      if (!raid_raised && max_hp_value > 0) {
+      if (!raid_raised[i] && max_hp_value > 0) {
         raid_raise(la, raid_core.spawn(), max_hp_value);
-        raid_raised = true;
+        raid_raised[i] = true;
       }
-      seen.hp = int32_t(at<float>(fsb + fight::kStatBase + 4 * size_t(raids::kStatHp))); // stat 1, HP
-      seen.last_player = at<uint32_t>(la + fight::kLastPlayer);                       // logic actor +0x638
+      seen[i].hp = int32_t(at<float>(fsb + fight::kStatBase + 4 * size_t(raids::kStatHp))); // stat 1, HP
+      seen[i].last_player = at<uint32_t>(la + fight::kLastPlayer);                    // logic actor +0x638
     }
     raid_core.watch(seen, e);
     break;
@@ -114,7 +126,8 @@ void raid_turn(uint64_t logic, uint32_t turn) {
   case raids::Do::none:
     break;
   }
-  raid_boss = raid_core.state() == raids::State::up ? raid_core.guid() : 0;
+  for (int i = 0; i < raids::Raid::kBodies; ++i)
+    raid_boss[i] = raid_core.state() == raids::State::up && !raid_core.down(i) ? raid_core.guid(i) : 0;
 }
 
 __declspec(noinline) void raid_simulate_body(fight::Job &job) {
@@ -174,24 +187,30 @@ struct RaidFindCharacter {
 };
 constexpr uint64_t kRaidLookMs = 250;
 uint64_t raid_look_next = 0; // The game thread's.
-// Once per kRaidLookMs while not loading: the character of the boss up, 0 with none. A logic task in flight: a later
+// Once per kRaidLookMs while not loading: the character of each boss up, 0 with none. A logic task in flight: a later
 // frame tries again.
 __declspec(noinline) void raid_look() {
-  const uint32_t guid = raid_boss;
-  if (!guid) {
-    raid_character = 0;
-    return;
+  uint32_t guid[raids::Raid::kBodies];
+  bool any = false;
+  for (int i = 0; i < raids::Raid::kBodies; ++i) {
+    guid[i] = raid_boss[i];
+    if (!guid[i])
+      raid_character[i] = 0;
+    any = any || guid[i];
   }
   const uint64_t now = clock_us() / 1000;
-  if (now < raid_look_next)
+  if (!any || now < raid_look_next)
     return;
   pilot::Globals s;
   if (pilot::logic_busy(raid_plain, base) || !pilot::globals(raid_plain, base, s))
     return;
   raid_look_next = now + kRaidLookMs;
   RaidFindCharacter f;
-  uint64_t fsb = 0, root = 0;
-  raid_character = pilot::find_character(f, raid_plain, objects, s, guid, fsb, root);
+  for (int i = 0; i < raids::Raid::kBodies; ++i) {
+    uint64_t fsb = 0, root = 0;
+    if (guid[i])
+      raid_character[i] = pilot::find_character(f, raid_plain, objects, s, guid[i], fsb, root);
+  }
 }
 
 // The game thread's frame: the guards raid.h's turn reads, then the arm while a boss is wanted.
@@ -209,7 +228,8 @@ __declspec(noinline) void raid_frame() {
     ++raid_epoch;
   raid_loading = load;
   if (load) {
-    raid_character = 0;
+    for (auto &c : raid_character)
+      c = 0;
     raid_beat.arm(false, 0, false, 0, 0);
     return;
   }
