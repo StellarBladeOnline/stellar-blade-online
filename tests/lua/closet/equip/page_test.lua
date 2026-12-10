@@ -2124,7 +2124,7 @@ return run('page', {
             valid = function(x) return x ~= nil end, store = function() return nil end,
             save = function() end, log = function() end, words = function() return T.en end})
         local turns = {}
-        local TT = {tick = function(on) turns[#turns + 1] = on end}
+        local TT = {tick = function(on) turns[#turns + 1] = on end, turning = function() return false end}
         local p = on_button({}, 'weapons', {weapon = weapons({SPEAR}), studio_weapon = SW, turntable = TT})
         p.pad('select')
         p.tick()
@@ -2135,8 +2135,10 @@ return run('page', {
     end,
     -- Test-all, 9 Dec 2026: a second copy of the weapon fell to the ground while ours turned. The turntable hid SB's
     -- studio sword, the next tick's show(true) unhid it (IsVisible reads bHiddenInGame): SB's stays hidden on the page.
+    -- Off it SB's is hidden as before the turntable (7 Dec: "off it, the pick and hidden"), though it was visible on
+    -- entry (the log's first tick said no "shown") and the turntable's back() unhides it.
     the_turning_page_keeps_sbs_sword_hidden = function()
-        local sword = {vis = false, hidden = false, SkeletalMesh = {path = 'x'}}
+        local sword = {vis = true, hidden = false, SkeletalMesh = {path = 'x'}}
         function sword:SetSkeletalMesh(m) self.SkeletalMesh = m end
         function sword:IsVisible() return self.vis and not self.hidden end
         function sword:SetVisibility(v) self.vis = v end
@@ -2166,7 +2168,35 @@ return run('page', {
         p.pad('back')
         p.tick()
         eq(dropped, 1, 'ours gone off the page')
-        eq(sword:IsVisible(), false, "SB's menu sword as SB left it")
+        eq(sword:IsVisible(), false, "SB's menu sword hidden off the page")
+    end,
+    -- Review of 215d2d418: with the turntable unable to stand ours, SB's sword shows on the page as before it.
+    sbs_sword_shows_when_the_turntable_cannot_stand_ours = function()
+        local sword = {vis = false, hidden = false, SkeletalMesh = {path = 'x'}}
+        function sword:SetSkeletalMesh(m) self.SkeletalMesh = m end
+        function sword:IsVisible() return self.vis and not self.hidden end
+        function sword:SetVisibility(v) self.vis = v end
+        function sword:SetHiddenInGame(h) self.hidden = h end
+        local actor = {Mesh_Weapon = sword}
+        local SW = require('closet.weapon').new({any = true, items = function() return {} end,
+            usable = function(path) return {path = path, Skeleton = {}} end,
+            pawn = function() return actor end, components = function(a) return {a.Mesh_Weapon} end,
+            mesh_path = function(c) return c.SkeletalMesh and c.SkeletalMesh.path end,
+            valid = function(x) return x ~= nil end, store = function() return nil end,
+            save = function() end, log = function() end, words = function() return T.en end})
+        local TT = require('closet.equip.turntable').new({sword = SW.sword,
+            stand = function() return nil end, dress = function() end, drop = function() end,
+            key = function(c) return c.SkeletalMesh.path end,
+            shot = function() return {at = {X = 0, Y = 0, Z = 0}} end, body = function() return {X = 1, Y = 0, Z = 0} end,
+            bounds = function() return {Origin = {X = 0, Y = 0, Z = 0}, BoxExtent = {X = 1, Y = 1, Z = 50}} end,
+            log = function() end})
+        local p = on_button({}, 'weapons', {weapon = weapons({SPEAR}), studio_weapon = SW, turntable = TT})
+        p.pad('select')
+        p.tick(); p.tick()
+        eq(sword:IsVisible(), true, "SB's sword shows: no copy of ours")
+        p.pad('back')
+        p.tick()
+        eq(sword:IsVisible(), false, 'hidden off the page')
     end,
     -- Review of b4548f6d6: under the Favorites sort a category step went on to empty lists. It goes to the next
     -- category with a favourite; with none, the same one. Base Body with no favourite body: the Default sort.

@@ -9,7 +9,7 @@
 -- Game check of 8 Dec 2026: the studio sword itself never moved: something writes Mesh_Weapon's place each frame (it
 -- read back at her thigh a second later; taking it off its socket or making it Movable changed nothing). So SB's
 -- sword is hidden on the page and a component of ours, drawing the same mesh and materials, turns instead; off the
--- page ours goes and SB's shows again.
+-- page ours goes and SB's is unhidden (closet/equip/page.lua hides it off the page, and shows it if ours cannot stand).
 local Turntable={}
 Turntable.FRAC=0.55 -- Of the way from the camera to her middle: in front of her, so she never hides it.
 Turntable.MID=95 -- cm above her body component's place (her feet): her middle.
@@ -43,7 +43,8 @@ end
 -- and materials), dress (fn(sword, ours): its mesh and materials on ours again), key (fn(sword) -> its mesh's path),
 -- drop (fn(ours): destroyed), shot (fn -> closet/equip/camera.lua's shot: at, rot), body (fn
 -- -> her body component's world place or nil), bounds (fn(mesh) -> its FBoxSphereBounds: Origin, BoxExtent), clock
--- (default os.clock), log.
+-- (default os.clock), log. where (fn(component) -> a line on its place and state; optional): said once a weapon, a
+-- second after it stood, for ours and SB's sword (test-all 9 Dec: a second copy fell from high up on some weapons).
 function Turntable.new(o)
     local self={}
     local clock=o.clock or os.clock
@@ -80,11 +81,11 @@ function Turntable.new(o)
             if not kept then
                 local ours=o.stand(c)
                 if not ours then return tell('stand','no component of ours made') end
-                kept={c=c,ours=ours,key=key}
+                kept={c=c,ours=ours,key=key,since=clock()}
                 c:SetHiddenInGame(true,true)
             elseif kept.key~=key then -- Another weapon picked: its mesh and materials on ours.
                 o.dress(c,kept.ours)
-                kept.key=key
+                kept.key,kept.since=key,clock()
             end
             local b=o.bounds(c.SkeletalMesh)
             if not b then return tell('bounds','no bounds read on the sword mesh') end
@@ -98,13 +99,17 @@ function Turntable.new(o)
             kept.ours:SetWorldScale3D({X=s,Y=s,Z=s})
             tell('placed',('%s put at %s (extent %s, scale %.2f), camera %s, her %s'):format(tostring(key),v3(l),
                 v3(b.BoxExtent),s,v3(cam.at),v3(her)))
-            if clock()-start>1 and o.where then
-                local ran2,at=pcall(o.where,kept.ours)
-                if ran2 then tell('later',('a second later ours is at %s'):format(v3(at))) end
+            local later='later '..tostring(key)
+            if o.where and not told[later] and clock()-kept.since>1 then
+                local function at(x) local ran2,line=pcall(o.where,x); return ran2 and tostring(line) or '?' end
+                tell(later,("a second after %s stood: ours %s; SB's sword %s"):format(tostring(key),at(kept.ours),
+                    at(c)))
             end
         end)
         if not ran then fail(why) end
     end
+    -- true while a component of ours turns in SB's sword's place (SB's hidden by us).
+    function self.turning() return kept~=nil end
     return self
 end
 
