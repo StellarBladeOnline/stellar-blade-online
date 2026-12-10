@@ -79,17 +79,27 @@ function Selftest.new(o)
         if not ok then return say('FAIL',name,'raised '..U.why(r)) end
         say(r==true and 'PASS' or r=='skip' and 'SKIP' or 'FAIL',name,why)
     end
-    local function pick(list) return #list>0 and list[math.random(#list)] or nil end
+    -- Review of PR 65: a generator of its own (an LCG), seeded per run. math.randomseed reseeded the one every module
+    -- shares (online/modes/sp/legacy/host.lua keeps it for the same reason). The same seed gives the same cases.
+    local state=0
+    local function random(m,n)
+        state=(state*1103515245+12345)%2147483648
+        local x=state/2147483648
+        if not m then return x end
+        if not n then m,n=1,m end
+        return m+math.floor(x*(n-m+1))
+    end
+    local function pick(list) return #list>0 and list[random(#list)] or nil end
     -- Cases: n random mixes, each suit in turn (all), or one suit.
     local function cases(word,n)
         local suits,hairs,heads=Selftest.lists(Fits.PACKS)
         local out={}
         local function case(body)
-            local c={body=body,hair=math.random()<0.6 and pick(hairs) or nil,
-                head=math.random()<0.4 and pick(heads) or nil,role=Colour.ROLES[math.random(3)],
-                swatch=SWATCHES[math.random(#SWATCHES)]}
+            local c={body=body,hair=random()<0.6 and pick(hairs) or nil,
+                head=random()<0.4 and pick(heads) or nil,role=Colour.ROLES[random(3)],
+                swatch=SWATCHES[random(#SWATCHES)]}
             local t=Selftest.toggles(Fits.PACKS[body])
-            if #t>0 and math.random()<0.7 then c.toggle=t[math.random(#t)] end
+            if #t>0 and random()<0.7 then c.toggle=t[random(#t)] end
             return c
         end
         if word=='all' then for _,id in ipairs(suits) do out[#out+1]=case(id) end
@@ -318,8 +328,8 @@ function Selftest.new(o)
             c.shaped=true
             local rows=shape.rows() or {}
             if #rows>0 then
-                c.morph=rows[math.random(#rows)]
-                c.value=10*math.random(3,9)
+                c.morph=rows[random(#rows)]
+                c.value=10*random(3,9)
                 shape.set(c.morph,c.value)
                 r.at=clock()
                 return 'settle'
@@ -414,7 +424,7 @@ function Selftest.new(o)
         local seed=os.time()
         if word=='seed' then seed,word=tonumber(a) or seed,nil end
         if a=='seed' then seed=tonumber(b) or seed end
-        math.randomseed(seed)
+        state=(math.tointeger(seed) or 0)%2147483648
         run={n={},seed=seed,started=clock(),saved=snapshot()}
         if word=='presets' then
             local two=cases(nil,2)
