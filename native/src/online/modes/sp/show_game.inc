@@ -2,16 +2,18 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// Survival Protocol's show events (online/modes/sp/show.h): SB's two senders of NotifyShowEvent replaced while SBO is
-// on, their SP events queued on whatever thread SB sends them from, and the queue drained by sbo_sp_show on the game
-// thread for SP's Lua (online/modes/sp/legacy/host.lua).
+// Survival Protocol's show events (online/modes/sp/show.h): SB's two senders of NotifyShowEvent replaced while SP's
+// host asks for them (show.h's Ask: sbo_sp_show at each of its frames), their SP events queued on whatever thread SB
+// sends them from, and the queue drained by sbo_sp_show on the game thread for SP's Lua
+// (online/modes/sp/legacy/host.lua).
 //
 // The replacements make SB's own calls, in its order, with the same arguments: FindFunction, then the actor's
 // ProcessEvent, or SBZoneEnvActor's sender. Only the queueing is SBO's, under its own SEH latch: its first fault stops
 // the queueing for the game's run and the replacements go on forwarding until the bytes go back. The bytes are written
 // and given back on the game thread while no SB logic task is in flight (lion_gate), so SB's logic thread is not inside
-// a sender then. They go in once the build is the pinned one and before sbo off. They go back at sbo off and after the
-// latch's fault. Map changes, cutscenes and photo mode change nothing here: the senders only run as SB calls them. An
+// a sender then. They go in on the pinned build while SP's host asks, before sbo off. They go back once it stopped
+// asking (show.h's kAskFrames frames: the SP module off, SP's scripts not loaded), at sbo off and after the latch's
+// fault. Map changes, cutscenes and photo mode change nothing here: the senders only run as SB calls them. An
 // actor address in a queued event can be stale after a map change: SP's Lua compares it with the bodies it holds and
 // never reads it.
 
@@ -21,6 +23,7 @@ std::atomic<bool> spshow_patched{false}, spshow_refused{false}, spshow_faulted{f
 std::atomic<uint64_t> spshow_fault_code{0}, spshow_fault_rva{0}, spshow_fault_address{0};
 spshow::Queue spshow_queue; // SB's threads push, the game thread takes.
 spshow::Pipe spshow_pipe;   // The game thread's.
+spshow::Ask spshow_ask;     // sbo_sp_show asks, spshow_tick counts sbo_tick's frames since.
 
 // The FName at FName pool reads (pilot::fname), plain reads: the pool's blocks are never freed.
 __declspec(noinline) bool spshow_text(uint64_t name, char *out, size_t cap, size_t &n) {
@@ -147,9 +150,10 @@ __declspec(noinline) void spshow_swap(bool in) {
     spshow_queue.clear();
   }
 }
-// Each frame on the pinned build: the senders in while SBO is on, back after sbo off or the latch's fault.
+// Each frame on the pinned build: the senders in while SP's host asks, back once it stopped, after sbo off or after the
+// latch's fault.
 void spshow_tick() {
-  const bool want = !blocked && !spshow_faulted && !spshow_refused;
+  const bool want = spshow_ask.frame() && !blocked && !spshow_faulted && !spshow_refused;
   if (want == spshow_patched)
     return;
   __try {
@@ -158,16 +162,19 @@ void spshow_tick() {
     spshow_faulted = true;
   }
 }
-// sbo_sp_show's answer (show.h's Pipe): the next byte of the waiting events' lines, 0 when none waits.
+// sbo_sp_show's answer (show.h's Pipe): the next byte of the waiting events' lines, 0 when none waits. Each call is
+// SP's host's ask for the senders.
 int spshow_read() {
+  spshow_ask.asked();
   return spshow_pipe.next([](spshow::Event &e) { return spshow_queue.take(e); });
 }
 spshow::State spshow_state() {
-  return spshow_faulted   ? spshow::State::fault
-         : spshow_refused ? spshow::State::refused
-         : spshow_patched ? spshow::State::in
-         : blocked        ? spshow::State::off
-                          : spshow::State::waiting;
+  return spshow_faulted         ? spshow::State::fault
+         : spshow_refused       ? spshow::State::refused
+         : spshow_patched       ? spshow::State::in
+         : blocked              ? spshow::State::off
+         : !spshow_ask.asking() ? spshow::State::idle
+                                : spshow::State::waiting;
 }
 } // namespace
 } // namespace sbo::pose

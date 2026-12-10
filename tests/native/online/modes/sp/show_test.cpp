@@ -3,7 +3,8 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // SP's show events (online/modes/sp/show.h) on the build machine: the five SP tags and nothing else, the custom text
 // kept or "None", the queue (order, a full queue drops and counts, clear), the line Lua reads and the byte pipe that
-// hands it over (each byte of each line, then 0), threads pushing while one takes, the status line and the hook bytes.
+// hands it over (each byte of each line, then 0), threads pushing while one takes, SP's ask for the senders, the status
+// line and the hook bytes.
 #include "online/modes/sp/show.h"
 
 #include <cassert>
@@ -129,11 +130,32 @@ int main() {
       assert(last[t] == kEach - 1);
   }
 
+  // SP's ask: none at the start; after an ask the senders are wanted for kAskFrames of sbo_tick's frames, then not
+  // until the next ask. The count never wraps back into an ask.
+  {
+    Ask a;
+    assert(!a.asking() && !a.frame() && !a.asking());
+    a.asked();
+    assert(a.asking());
+    for (uint32_t i = 0; i < kAskFrames; ++i)
+      assert(a.frame() && a.asking());
+    assert(!a.frame() && !a.asking());
+    for (int i = 0; i < 100000; ++i)
+      assert(!a.frame());
+    a.asked();
+    assert(a.frame());
+    // Asked at each frame (SP's host runs): wanted at every frame.
+    for (int i = 0; i < 1000; ++i) {
+      a.asked();
+      assert(a.frame());
+    }
+  }
+
   // The status line.
   assert(status_line(State::in, 12, 0) == "spshow=in queued=12 dropped=0");
   assert(status_line(State::fault, 0, 3) == "spshow=fault queued=0 dropped=3");
   assert(std::string(state_word(State::waiting)) == "waiting" && std::string(state_word(State::off)) == "off" &&
-         std::string(state_word(State::refused)) == "refused");
+         std::string(state_word(State::refused)) == "refused" && std::string(state_word(State::idle)) == "idle");
 
   // The hooks: 12 bytes replaced, every whole instruction of them compared. The pipe's byte range fits Lua's
   // argument count.
