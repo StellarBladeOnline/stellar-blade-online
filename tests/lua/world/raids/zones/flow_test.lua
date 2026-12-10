@@ -9,7 +9,7 @@ local MAP='/game/art/bg/worldmap/e05_greatdesert_p/e05_greatdesert_p'
 
 local function world()
     local w={clock=0,unix=1765300000,status='raid=idle why=none tier=0',asks={},told={},ledger={},logs={},
-        me={map=MAP,at={X=0,Y=0,Z=0}},mode='none',photo=nil,busy=false,titles={}}
+        me={map=MAP,at={X=0,Y=0,Z=0}},mode='none',online=false,photo=nil,busy=false,titles={}}
     w.o={
         sp={keys=function(prefix)
                 local out={}
@@ -24,6 +24,7 @@ local function world()
         me=function() return w.me end,status=function() return w.status end,
         ask=function(line) w.asks[#w.asks+1]=line; return true end,
         off=function() return false end,slot=function() return true end,mode=function() return w.mode end,
+        online=function() return w.online end,
         blocked=function() return w.photo end,busy=function() return w.busy end,seed=function() return 42 end,
         title=function(n) w.titles[#w.titles+1]=n end,
         tell=function(id,...) w.told[#w.told+1]={id,...} end,log=function(m) w.logs[#w.logs+1]=m end,
@@ -161,6 +162,21 @@ w11.status='raid=up why=none tier=1 guid=15'; w11.f.tick()
 w11.status='raid=killed why=none tier=1 guid=15 hp=0 killer=0'; w11.f.tick()
 w11.clock=10; w11.f.tick(); assert(#w11.asks==1,#w11.asks)
 w11.clock=31; w11.f.tick(); assert(#w11.asks==2)
+-- Online (a realm joined on a coop save, D5: Online pays from the server wallet): no zone asks; a boss asked or up
+-- when Online begins goes with no pay, as when a Coop session begins
+local w12=world(); walk(w12,0); w12.online=true
+w12.f.tick(); w12.f.tick()
+assert(#w12.asks==0 and w12.f.state().phase=='idle',w12.asks[1])
+w12.online=false; w12.f.tick(); assert(#w12.asks==1)
+w12.status='raid=up why=none tier=1 guid=16'; w12.f.tick()
+w12.online=true; w12.f.tick()
+assert(w12.asks[#w12.asks]=='raid drop' and w12.f.state().phase=='idle',w12.asks[#w12.asks])
+w12.status='raid=killed why=none tier=1 guid=16 hp=0 killer=1'; w12.f.tick()
+assert(#w12.ledger==0 and #w12.asks==2)
+-- the test boss of sbo raid try (a staff word in Online, never paid) stays in Online
+local w13=world(); walk(w13,500000); w13.online=true
+assert(w13.f.try('mann',6)); w13.status='raid=up why=none tier=6 guid=17'; w13.f.tick(); w13.f.tick()
+assert(w13.f.state().phase=='up' and #w13.asks==1)
 -- status lists every zone
 assert(select(2,w.f.status():gsub('\n',''))==1)
 

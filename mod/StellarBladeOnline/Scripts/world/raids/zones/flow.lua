@@ -6,9 +6,9 @@
 -- zone's kill count, so the same boss until it is killed) is asked of the native part (raid spawn, as raid.lua asks
 -- it) at the spot. EVE farther than LEASH m or off the map: raid drop, the boss goes and comes back whole at the next
 -- visit. A kill by EVE pays 40 or 10 x tier (rules.lua) through SP's ledger under raidz<zone>t<tier>@<day>#<unix>;
--- the zone rests REST s from that time. No entry price. Single play only (no Coop or Online session), never during
--- sbo off, photo mode or a raid of raid.lua, and only on a coop save with SP installed. A refused spawn, or a boss
--- ended by a map load or EVE's death, waits RETRY s.
+-- the zone rests REST s from that time. No entry price. Single play only (no Coop session, never in Online: D5 pays
+-- Online from the server wallet), never during sbo off, photo mode or a raid of raid.lua, and only on a coop save with
+-- SP installed. A refused spawn, or a boss ended by a map load or EVE's death, waits RETRY s.
 local Bodies=require('world.raids.zones.bodies')
 local Draw=require('world.raids.zones.draw')
 local List=require('world.raids.zones.list')
@@ -61,12 +61,12 @@ function F.kills(lines,id,d)
 end
 
 -- o: sp (online.modes.sp's sp_raid: keys, pay), me() EVE's {map, at={X,Y,Z}} or nil, status() the native status
--- text, ask(line) a native request (ok and why), off() true after sbo off, slot() ok or false off a coop save, mode()
--- none, host, guest or nil, blocked() why in photo mode or nil, busy() true while raid.lua's raid is under way, seed()
--- this save's whole-number seed or nil, title(name) puts the boss bar's name (once a TITLE s while up), words() the
--- screen's ui/text/ table for that name (M.words; English when absent; logs and console replies stay English),
--- tell(id, ...) a notice (near; paid amount total), log(m), clock() s, unix() the unix time, zones (tests only; default
--- List.LIST).
+-- text, ask(line) a native request (ok and why), off() true after sbo off, online() true in Online (main/base.lua's
+-- M.online), slot() ok or false off a coop save, mode() none, host, guest or nil, blocked() why in photo mode or nil,
+-- busy() true while raid.lua's raid is under way, seed() this save's whole-number seed or nil, title(name) puts the
+-- boss bar's name (once a TITLE s while up), words() the screen's ui/text/ table for that name (M.words; English when
+-- absent; logs and console replies stay English), tell(id, ...) a notice (near; paid amount total), log(m), clock() s,
+-- unix() the unix time, zones (tests only; default List.LIST).
 function F.new(o)
     local self={}
     local t={phase='idle'} -- phase: idle, spawn, up, pay. Then zone, key (body), tier, before, due, kill (unix).
@@ -101,7 +101,7 @@ function F.new(o)
 
     local steps={}
     function steps.idle()
-        if o.off() or not o.slot() or o.mode()~='none' or o.blocked() or o.busy() then return end
+        if o.off() or o.online() or not o.slot() or o.mode()~='none' or o.blocked() or o.busy() then return end
         local me=o.me()
         local z,key,tier=pick(me,o.unix())
         if not z then
@@ -245,12 +245,17 @@ function F.new(o)
         return table.concat(out,'\n')
     end
     function self.tick()
-        -- A Coop session began (or the link mode is no longer none) with a boss asked or up: the boss goes with no
-        -- pay on this PC, as at a map load. The shared fight never mirrors it (no EventSpawn id).
-        if (t.phase=='spawn' or t.phase=='up') and o.mode()~='none' then
-            o.ask('raid drop')
-            wait[t.zone.id]=o.clock()+F.RETRY
-            return idle('the link mode is '..tostring(o.mode())..': the boss goes, nothing paid')
+        -- A Coop session began (or the link mode is no longer none) or Online began with a boss asked or up: the boss
+        -- goes with no pay on this PC, as at a map load. The shared fight never mirrors it (no EventSpawn id). The test
+        -- boss of sbo raid try (a staff word in Online) pays nothing: Online leaves it.
+        if t.phase=='spawn' or t.phase=='up' then
+            local why=o.mode()~='none' and 'the link mode is '..tostring(o.mode())
+                or not t.test and o.online() and 'Online began'
+            if why then
+                o.ask('raid drop')
+                wait[t.zone.id]=o.clock()+F.RETRY
+                return idle(why..': the boss goes, nothing paid')
+            end
         end
         local step=steps[t.phase]
         if step then step() end
