@@ -1,8 +1,8 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- world.raids' copy of fight/tiers/paint.lua (enemy-tiers branch), with its test: the log lines say raid zone; a
--- restore waits for slot 0 to be ours and the first paint of a class logs its material parameters.
+-- world.raids' copy of fight/tiers/paint.lua (enemy-tiers branch, c7484258f), with its test: the log lines say raid
+-- zone; a restore waits for slot 0 to be ours and the first paint of a class logs its material parameters.
 -- Copies Survival Protocol's tier tint (SurvivalProtocol ue4ss_RoguelikeMode/Scripts/main.lua lua491: TIERS colours,
 -- BASE_TINT/GLOW_*, BASE_TINT_BOOST, hasBaseTint and applyTier's tint block). Schizo allowed the copy; it falls under
 -- the SBO License.
@@ -10,8 +10,10 @@
 -- (main/pass.lua's loop). The native part finds the boss's ASBCharacter on the game thread and lists its address in
 -- the raid status line's ch= (native/src/world/raids/raid_game.inc); zones/look.lua makes the list. This file matches
 -- those addresses against the SBCharacter actors of EVE's world (core/unreal.lua's actors_of, one scan a second at
--- most) and colours them as SP does: raid tier n gets SP's TIERS[n] colour. A class with a body tint gets the tint x
--- 1.8 and the glow colour; any other class the glow colour at glow power 4. SB makes each slot a
+-- most) and colours them as SP does: raid tier n gets SP's TIERS[n] colour. A class with a body tint gets the tint x 3,
+-- the glow colour and glow power 20; any other class the glow colour at glow power 20. SP uses x 1.8 and power 4 (and
+-- no power on a body tint class): too faint to see in daylight (Schizo, 2026-12-09). The first colour of a class logs
+-- its path (base tint and glow, or glow). SB makes each slot a
 -- MaterialInstanceDynamic on the first call. The slot materials are saved before the first paint: off, faulted or
 -- stop() (sbo off) set them back at once, an actor that left the list gets them back 8 s later (its death dissolve
 -- done; SB pools bodies). Held and no state make no call. UE4SS gives a new object for each property read, so a mesh
@@ -34,8 +36,8 @@ local Paint={
     RESTORE_AFTER=8,  -- seconds after an actor left the list
     SLOW_MS=8,        -- a pass slower than this is logged, once a minute at most
 }
-local BASE_TINT,GLOW_COLOR,GLOW_PARAM,GLOW_POWER='Base Color Tint','EmissiveColor','EmissivePower',4.0
-local BASE_TINT_BOOST=1.8
+local BASE_TINT,GLOW_COLOR,GLOW_PARAM,GLOW_POWER='Base Color Tint','EmissiveColor','EmissivePower',20.0
+local BASE_TINT_BOOST=3.0
 local HAS_BASE_TINT={
     CH_M_NA_03_BP_C=true,CH_M_NA_03_Var01_BP_C=true,CH_M_NA_03_Var02_BP_C=true,CH_M_NA_07_02_Blueprint_C=true,
     CH_M_NA_09_Blueprint_C=true,CH_M_NA_29_Blueprint_C=true,CH_M_NA_29_Var1_Blueprint_C=true,
@@ -132,11 +134,9 @@ function Paint.new(o)
             if HAS_BASE_TINT[class_of(actor)] then
                 local b=BASE_TINT_BOOST
                 mesh:SetVectorParameterValueOnMaterials(FName(BASE_TINT),{X=col.X*b,Y=col.Y*b,Z=col.Z*b})
-                mesh:SetVectorParameterValueOnMaterials(FName(GLOW_COLOR),col)
-            else
-                mesh:SetVectorParameterValueOnMaterials(FName(GLOW_COLOR),col)
-                mesh:SetScalarParameterValueOnMaterials(FName(GLOW_PARAM),GLOW_POWER)
             end
+            mesh:SetVectorParameterValueOnMaterials(FName(GLOW_COLOR),col)
+            mesh:SetScalarParameterValueOnMaterials(FName(GLOW_PARAM),GLOW_POWER)
             local m=U.valid(mesh:GetMaterial(0))
             r.mid=m and U.address(m)
         end)
@@ -145,7 +145,8 @@ function Paint.new(o)
             local class=class_of(actor)
             if not shown[class] then
                 shown[class]=true
-                o.log('raid zone: '..class..' coloured (tier '..mark.tier..')')
+                o.log('raid zone: '..class..' coloured (tier '..mark.tier..', '
+                    ..(HAS_BASE_TINT[class] and 'base tint and glow' or 'glow')..')')
             end
             return
         end
