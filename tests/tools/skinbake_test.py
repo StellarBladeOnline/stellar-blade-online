@@ -16,7 +16,8 @@ with the plain tone it matches among the plain skins of its layout. The normal
 seam field writes a shading normal back into a tangent frame that is not square. The ring pin makes the bilinear sample
 at a ring vertex equal its target. An EVE MI whose master lacks a name the group sets is left out. A MIC sets only names
 of its master's runtime list. MA_HumanSkin_Ver01, MA_Skin_NPC and MA_Skin_Masking take her values in their own names,
-by ratio where a name is missing. A name they cannot place fails. A base colour keeps EVE's alpha where EVE's texture is DXT5. Raster, dilation, the UV turn
+by ratio where a name is missing. A name they cannot place fails. Where a master reads the ORSS alpha at the suit's
+level, the factor reaches the written map, the ring pins and the seam check. A base colour keeps EVE's alpha where EVE's texture is DXT5. Raster, dilation, the UV turn
 sign and CIEDE2000 are checked too.
 Run: python3 -I tests/tools/skinbake_test.py"""
 import importlib.util
@@ -348,6 +349,44 @@ bk4.eref = dict(m=dict(uv=np.array([[0.1, 0.1], [0.6, 0.6], [0.9, 0.3]])))
 et = np.zeros((5, 4), np.float32); et[:, 3] = [0.2, 0.25, 0.21, 0.9, 0.22]
 k27 = bk4.orss_scale(mis4['MI_27'][0], '/Game/T/27_ORSS', et); k47 = bk4.orss_scale(mis4['MI_47'][0], '/Game/T/47_ORSS', et)
 assert abs(k27 - 0.22 / (102 / 255)) < 1e-6 and k47 == 1.0 and len(bk4.fails) == 1, (k27, k47, bk4.fails)
+
+# 17c. that factor reaches the ORSS map bake_group() writes, the ring pins and the seam check: EVE's tube baked for one
+# group whose band ring is the tube's top. Her ORSS alpha 0.8 times 0.5 is 0.4 on the map; the band's 0.6 times 0.5 is
+# 0.3 at the ring; the seam check compares at that level (ORSS 0 off)
+s5, t5, b5 = sb.correspond(L, EP, EN); ty5, tx5, tf5, tb5 = sb.raster(EUV, EF, SZ); n5 = len(ty5)
+V5 = dict(PL=EP, NL=EN, TL=S.unit(np.stack([-EP[:, 1], EP[:, 0], np.zeros(len(EP))], 1)), w=np.ones(len(EP)), uv=EUV, mesh=np.zeros(len(EP), int), R=np.zeros(len(EP), int))
+luv5, tst5, J5, _ = sb.texel_map(L, V5, EF, tf5, tb5, s5, t5, b5, 1, SZ, lambda X, NX: sb.correspond(L, X, NX))
+o5 = dict(name='U', SZ=SZ, V=V5, F=EF, ty=ty5.astype(np.int32), tx=tx5.astype(np.int32), tf=tf5.astype(np.int32), tb=tb5, vst=s5, vt=t5, vb=b5,
+          luv=luv5, J=J5, tst=tst5, wl=np.ones(n5, np.float32), fill=None, alpha=np.zeros(n5, np.float32), lily=np.tile(np.float32([0.4, 0.3, 0.25]), (n5, 1)),
+          orss_l=np.tile(np.float32([0.5, 0.6, 0.7, 0.8]), (n5, 1)), eve_col=np.tile(np.float32([0.5, 0.35, 0.3]), (n5, 1)),
+          tuv=np.stack([(tx5 + 0.5) / SZ, (ty5 + 0.5) / SZ], 1).astype(np.float32), ms=[dict(glb='x/e.glb', slot='skin')], orss_a={'/Game/T/E_ORSS': 0.5})
+top5 = EP[np.isclose(EP[:, 2], 138.0)][:-1]; _, tt5, bb5 = sb.correspond(L, top5, S.unit(top5 * [1, 1, 0])); nr5 = len(top5)
+row5 = dict(name='R', m=dict(uv=np.zeros((nr5, 2))), spots=[[i] for i in range(nr5)],
+            tgv={i: dict(col=np.array([[0.4, 0.3, 0.25]]), orss=np.array([[0.5, 0.6, 0.7, 0.6]]), nce=np.zeros((1, 4)), sh=EN[np.isclose(EP[:, 2], 138.0)][i][None])
+                 for i in range(nr5)})
+her5 = np.ones((32, 32, 4), np.float32) * [0.5, 0.6, 0.7, 0.8]
+Gd5 = dict(fam=dict(base=np.full((32, 32, 3), [0.4, 0.3, 0.25], np.float32), orss=her5, nce=None), ring=top5, off=np.zeros_like(top5),
+           tgt=dict(p=L.at(tt5, bb5, L.P)), rows=[row5])
+td5 = tempfile.mkdtemp()
+for nm, v in (('E_A', [0.7, 0.6, 0.55, 1]), ('E_ORSS', [0.3, 0.4, 0.5, 0.2]), ('E_N', [0.5, 0.5, 1, 1])):
+    sb.save_png(f'{td5}/{nm}.png', np.full((SZ, SZ, 4), v, np.float32))
+class Pak5:
+    def png(s, p): return f'{td5}/{p.rsplit("/", 1)[1]}.png'
+    def texinfo(s, p): return dict(size=[SZ, SZ], format='PF_DXT1', mips=8, srgb=p.endswith('_A'), compression='TC_Default', lod_group='TEXTUREGROUP_World')
+bk5 = sb.Bake.__new__(sb.Bake); bk5.pak = Pak5(); bk5.out = td5; bk5.fails = []; bk5.L = L; bk5.warp = None; bk5.ss = 1; bk5.face = None
+bk5.dx_base = Gd5['fam']['base']; bk5.dx_orss = her5; bk5.G = {'lily': Gd5}; bk5.plan = dict(dest='/Game/S', eve_ref=dict(glb='ref.glb', slot='Skin'))
+bk5.man = dict(textures={}, units={'U': {}}); bk5.mics = lambda *x: None
+bk5.normal = lambda o, g, src, *x: bk5.write(o, g, 'N', src, np.tile(np.float32([0.5, 0.5, 1.0]), (len(o['ty']), 1)), 8)
+u5 = dict(base='/Game/T/E_A', meshes=[['x/e.glb', 'skin']], mis=[dict(path='/Game/E/MI_X', tex={'BaseColor': '/Game/T/E_A', 'BaseNormal': '/Game/T/E_N', 'ORSS Mask': '/Game/T/E_ORSS'},
+                                         glow=False, meshes=[['x/e.glb', 'skin']], orss_a=True)])
+to5 = bk5.bake_group(u5, o5, 'lily')
+om5 = sb.image(bk5.man['textures'][to5[('ORSS', '/Game/T/E_ORSS', False)]]['file'], cache=False)
+far5 = np.einsum('nk,nkd->nd', tb5, EP[EF[tf5]])[:, 2] < 130   # past the seam zone
+assert np.abs(om5[ty5[far5], tx5[far5], 3] - 0.4).max() < 1.5 / 255, np.unique(np.round(om5[ty5[far5], tx5[far5], 3] * 255))
+rv5, _ = bk5.ring_vertices(o5, top5); assert len(rv5) == nr5 + 1, len(rv5)
+assert np.abs(sb.bilinear(om5, EUV[rv5])[:, 3] - 0.3).max() < 0.01, sb.bilinear(om5, EUV[rv5])[:, 3]
+sm5 = bk5.man['units']['U']['groups']['lily']['seam']; assert list(sm5) == ['e MI_X R'] and sm5['e MI_X R']['orss_max'] < 0.01, sm5
+assert bk5.fails == ['U lily: 1508 texels have no match and no fill'], bk5.fails   # her tube's band cut all around, no fill here
 
 # 18. a base colour whose EVE texture is DXT5 keeps EVE's alpha texel for texel (a masked suit's skin cut) and is cooked
 # DXT5; one whose EVE texture is DXT1 stays RGB and DXT1
