@@ -30,7 +30,7 @@ function Tiers.seed_of(id)
     return h==0 and 1 or h
 end
 
--- The status line's tiers field: {state, why, run, seen, raised, kept, events, ways, paint}, or nil with none.
+-- The status line's tiers field: {state, why, run, seen, elig, raised, kept, events, ways, paint}, or nil with none.
 -- ways: the nearest raised enemies from tw=, nearest first, {tier, boss, metres, up, hour} (hour 12 ahead of EVE, 3
 -- right). paint: the kept actors' characters from tc=, {tier, boss, addr} (paint.lua colours them).
 local function parse(status)
@@ -359,8 +359,8 @@ function Tiers.new(o)
         local p=journal()
         local word=n.state or 'off'
         if word=='held' then word=word..' '..tostring(n.why) end
-        local text=string.format('tiers: %s save %s, seen %s raised %s kills %d, respawn seeds %d/%d this hour',word,
-            p and p.on() and 'on' or 'off',n.seen or 0,n.raised or 0,n.kills or 0,p and p.used() or 0,Pay.CAP)
+        local text=string.format('tiers: %s save %s, seen %s eligible %s raised %s kills %d, respawn seeds %d/%d this hour',
+            word,p and p.on() and 'on' or 'off',n.seen or 0,n.elig or 0,n.raised or 0,n.kills or 0,p and p.used() or 0,Pay.CAP)
         for i,w in ipairs(n.ways or {}) do
             local up=w.up>0 and ', '..w.up..' m up' or w.up<0 and ', '..-w.up..' m down' or ''
             text=text..(i==1 and '; nearest raised: ' or '; ')..(w.boss and 'boss ' or '')..'tier '..w.tier..' '..
