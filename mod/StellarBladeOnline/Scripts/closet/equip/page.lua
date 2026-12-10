@@ -1689,6 +1689,7 @@ function EquipPage.new(o)
     -- the player's pick, handed once a change, and wears it each tick while the page shows.
     -- Schizo 7 Dec 2026 ("need to find a way to actually see a preview of Eve's weapon change"): on the Weapons page
     -- the hovered row's weapon goes on her and her sword shows (SB's menu model hides it); off it, the pick and hidden.
+    -- With the turntable a copy of ours shows in its place and hers stays hidden; hers shows if ours cannot stand.
     function pace.wield()
         local e=stack[#stack]
         local on=e~=nil and e.region=='weapons'
@@ -1696,12 +1697,15 @@ function EquipPage.new(o)
         local id=row and row.weapon and row.id or o.weapon.worn()
         if id~=pace.wielded then pace.wielded=id; o.studio_weapon.pick(id) end
         o.studio_weapon.tick()
-        if o.studio_weapon.show and (on or pace.sword_shown) then
-            pace.sword_shown=on or nil
-            o.studio_weapon.show(on)
-        end
         -- Schizo 8 Dec 2026 (the turntable): on the page the sword turns in front of her (closet/equip/turntable.lua).
         if o.turntable then o.turntable.tick(on) end
+        -- SB's sword shows on the page only while no copy of ours turns in its place (test-all 9 Dec: show(true) unhid
+        -- it beside ours, a second copy); off the page it is hidden after the turntable's back() unhid it.
+        local vis=on and not (o.turntable and o.turntable.turning())
+        if o.studio_weapon.show and (on or pace.sword_shown) then
+            pace.sword_shown=on or nil
+            o.studio_weapon.show(vis)
+        end
     end
     -- The Mix and Match grid (Schizo 7 Dec 2026, region grid): the Body tile's entry while no region list shows
     -- (wiring's buttons build page_model.grid's tiles while true).
