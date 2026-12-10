@@ -34,16 +34,19 @@ function rlCbTag(fn, kind)
     local f = tostring(i.short_src or i.source or "?"):match("([^/\\]+)$") or "?"
     return string.format("%s %s:%s", kind or "cb", (f:gsub("%.lua$", "")), tostring(i.linedefined or "?"))
 end
-function rlCbIn(tag) if rlCrumbAll and rlCrumb then rlCrumb("> " .. tag) end end
-function rlCbOut() if rlCrumbAll and rlCrumb then rlCrumb("<") end end
+-- (SBO perf) crumbs only while SP's run is on: outside runs they were 117 flushed writes and about 15 KB of garbage a
+-- second. rlCbIn returns true when it wrote: rlCbOut(on) closes only what was opened.
+function rlCbIn(tag) if rlCrumbAll and rlRunActive and rlCrumb then rlCrumb("> " .. tag) return true end end
+function rlCbOut(on) if on then rlCrumb("<") end end
 function rlGuard(fn, where)
     if type(fn) ~= "function" then return fn end
     -- (SBO perf) the tag is read only when crumbs are on: debug.getinfo for every timer made garbage each frame
     local tag
     return function(...)
-        if rlCrumbAll then tag = tag or rlCbTag(fn, where == "game thread" and "gt" or "tm"); rlCbIn(tag) end
+        local on = rlCrumbAll and rlRunActive
+        if on then tag = tag or rlCbTag(fn, where == "game thread" and "gt" or "tm"); on = rlCbIn(tag) end
         local ok, err = pcall(fn, ...)
-        if rlCrumbAll then rlCbOut() end
+        rlCbOut(on)
         if not ok then
             RL_CB_ERRS = RL_CB_ERRS + 1
             if RL_CB_ERRS <= 60 then pcall(print, string.format("%s [RoguelikeMode] CALLBACK ERROR (%s): %s\n", os.date("%H:%M:%S"), where or "timer", tostring(err))) end
@@ -55,9 +58,9 @@ end
 function rlCrumbWrap(fn, tag)
     if type(fn) ~= "function" then return fn end
     return function(...)
-        rlCbIn(tag)
+        local on = rlCbIn(tag)
         local r = table.pack(pcall(fn, ...))
-        rlCbOut()
+        rlCbOut(on)
         if not r[1] then error(r[2], 0) end
         return table.unpack(r, 2, r.n)
     end
@@ -127,6 +130,9 @@ if RL_ONELOOP then
         RL_TQ_NEXT = 0
     end
     RL_TQ_SLOW_MS = 16
+    -- (SBO perf) a frame runs due callbacks until they took this many ms; the rest stay queued for the next frame. SP's
+    -- 1 s watchers start on whole seconds and came due in one frame: 100-124 ms frames in runs (perf audit 12-08).
+    RL_TQ_BUDGET_MS = 4
     RL_HEAP_TAG_KB = 4
     local spareDue, spareKeep = {}, {}
     -- (SBO perf) each callback's tag for the heap growth sum (rlHeapBy), made once a function, only once it grew the heap
@@ -150,7 +156,12 @@ if RL_ONELOOP then
         spareKeep, RL_TQ = RL_TQ, keep
         if #due > 1 then table.sort(due, byDue) end
         RL_TQ_STATS.pumps = RL_TQ_STATS.pumps + 1
-        for _, it in ipairs(due) do
+        for i, it in ipairs(due) do
+            if i > 1 and (clock() - t0) * 1000 >= RL_TQ_BUDGET_MS then
+                -- they keep their due time and seq, so the next frame runs them in the same order
+                for j = i, #due do RL_TQ[#RL_TQ + 1] = due[j] end
+                break
+            end
             local c0, h0 = clock(), collectgarbage("count")
             it[2]()
             RL_TQ_STATS.ran = RL_TQ_STATS.ran + 1
@@ -473,7 +484,7 @@ local function safe(label, fn)
     if RL_FLAGS and RL_FLAGS.trace and rlRunActive and not rlRunOver and safeDepth == 0 and not RL_TRACE_QUIET[label] then   -- (lua160) beta builds too; (lua492) debugflag trace only
         print(string.format("%.3f [RoguelikeMode] RUNTRACE %s\n", t0, label))
     end
-    if rlCrumbAll and safeDepth == 0 and not RL_TRACE_QUIET[label] and rlCrumb then rlCrumb(". " .. label) end   -- (lua314)
+    if rlCrumbAll and rlRunActive and safeDepth == 0 and not RL_TRACE_QUIET[label] and rlCrumb then rlCrumb(". " .. label) end   -- (lua314)
     safeDepth = safeDepth + 1
     local ok, err = pcall(fn)
     safeDepth = safeDepth - 1
@@ -572,6 +583,7 @@ end
 RL_CRUMB_N = 0
 RL_CRUMB_ROT = 40000       -- (lua314) lines per file (was 4000: with crumbs everywhere that was well under a minute)
 rlCrumbAll = true          -- (lua314) crumbs on every map; debugflags 'nocrumbs' (all off) / 'lesscrumbs' (run crumbs only) - see below
+                           -- (SBO perf) the callback and block crumbs it turns on are written only while a run is on (rlCbIn)
 function rlCrumb(tag)
     if RL_FLAGS and RL_FLAGS.nocrumbs then return end
     if not RL_CRUMB_F then
@@ -6624,7 +6636,11 @@ function rlBossRescue(c, why)
         try(function() return c.bCharacterHiddenInGame end) and "hidden" or "shown", d0))
 end
 rlBrGen, rlBrSeen = -1, {}
+-- (SBO perf) the watchers that only work in a run (this one, boss idle, zombie, hold, wave watchdog, stall guard, Omega
+-- zone, inactive rescue, boss trace) tick forever. With no run on and their run state already reset, a tick now only
+-- reschedules itself: their game-thread half would return at once. About 26 callbacks a second with no run before.
 function rlBossRescueWatch()
+    if not rlRunActive and rlBrGen == rlLoopStartGen and rlBrNote then ExecuteWithDelay(1000, rlBossRescueWatch) return end   -- (SBO perf) no run, state reset: no game-thread hop
     ExecuteInGameThread(function() safe("boss rescue watch", function()
         if rlBrGen ~= rlLoopStartGen then rlBrGen, rlBrSeen = rlLoopStartGen, {}; rlBossRescueN = {}; rlBrNote = {} end
         rlBrNote = rlBrNote or {}
@@ -6713,6 +6729,7 @@ function rlBiMarkFought(c, e, w)
     if a and try(function() return c:IsRunningSkill() end) == true then rlBiEverSkill[a] = true end
 end
 function rlBossIdleWatch()
+    if not rlRunActive and rlBiGen == rlLoopStartGen then ExecuteWithDelay(1000, rlBossIdleWatch) return end   -- (SBO perf) no run, state reset: no game-thread hop
     ExecuteInGameThread(function() safe("boss idle watch", function()
         if rlBiGen ~= rlLoopStartGen then rlBiResetRun() end   -- (lua487) one reset for every run flag
         if (AUTOTEST and not AT_PHASE) or (RL_FLAGS and RL_FLAGS.nobossidle) then return end   -- (lua434) phase test runs it too
@@ -9689,6 +9706,7 @@ RL_TITLE_SHOWN_AT = 0
 -- map changes), reads only our cached button, sleeps while the menu is being re-applied or Boss Challenge is open
 local function watchEntryMouse(gen)
     if not TITLE_MOUSE_WATCH then return end
+    if rlSlotIsSbo() then return end   -- (SBO perf) the slot is SBO's: setupTitleEntry caches no rlEntryButton, nothing to watch
     -- (lua248) one poll for every way into our title entry (no hooks):
     --  * mouse: hovered, pressed, then released while still hovered (as before)
     --  * pad / keyboard: our entry has the focus (any of the focus signals below) and either its button reports a
@@ -10132,6 +10150,7 @@ ExecuteWithDelay(9000, rlFastKick)
 -- (lua338) HOLD WATCH: a normal wave with no new wave for 75 s+ says what holds it; after 90 s, bodies that never went into battle are retired
 rlHwWave, rlHwLogAt, rlHwRel = -1, -100, -1
 function rlHoldWatch()
+    if not rlRunActive and rlHwWave == -1 then ExecuteWithDelay(5000, rlHoldWatch) return end   -- (SBO perf) no run, state reset: no game-thread hop
     ExecuteInGameThread(function() safe("hold watch", function()
         if not (rlRunActive and not rlRunOver and rlDifficulty and not rlVictory) then rlHwWave = -1; return end
         if rlLoopsHold and rlLoopsHold() then return end
@@ -10185,6 +10204,7 @@ ExecuteWithDelay(12000, rlHoldWatch)
 RL_ZOMBIE_S = RL_ZOMBIE_S or 6
 rlZombieIdle, rlZombieN, rlZombieGen = {}, 0, -1
 function rlZombieWatch()
+    if not rlRunActive and rlZombieGen == rlLoopStartGen then ExecuteWithDelay(1000, rlZombieWatch) return end   -- (SBO perf) no run, state reset: no game-thread hop
     ExecuteInGameThread(function() safe("zombie watch", function()
         if rlZombieGen ~= rlLoopStartGen then rlZombieIdle, rlZombieGen = {}, rlLoopStartGen end
         if RL_FLAGS and RL_FLAGS.nozombie then return end
@@ -10237,6 +10257,7 @@ ExecuteWithDelay(13000, rlZombieWatch)
 local wdWave, wdT0, wdTries = -1, 0, 0
 wdStragAt = nil
 local function rlWaveWatch()
+    if not rlRunActive and wdWave == -1 then ExecuteWithDelay(3000, rlWaveWatch) return end   -- (SBO perf) no run, state reset: no game-thread hop
     ExecuteInGameThread(function() safe("wave watchdog", function()
         if not (rlRunActive and not rlRunOver and rlDifficulty) then wdWave = -1; return end   -- (lua237) auto-test runs it too (stragglers only)
         if rlLoopsHold and rlLoopsHold() then return end          -- (lua279) paused / just unpaused
@@ -12121,6 +12142,7 @@ function rlRescueTick()
     end
 end
 function rlRescuePump()
+    if not rlRunActive and RL_RESCUE == nil then ExecuteWithDelay(500,rlRescuePump) return end   -- (SBO perf) no run, state reset: no game-thread hop
     ExecuteInGameThread(function() safe("inactive rescue",rlRescueTick) end)
     ExecuteWithDelay(500,rlRescuePump)
 end
@@ -12321,6 +12343,7 @@ rlMoveActor = function(c, loc, yaw, tag, ...)
     return rlTestMoveOrig(c, loc, yaw, tag, ...)
 end
 function rlTestBossTrace()
+    if not rlTestOn() then ExecuteWithDelay(1000, rlTestBossTrace) return end   -- (SBO perf) trace off: no game-thread hop
     ExecuteInGameThread(function() safe("boss trace", function()
         if not rlTestOn() then return end
         local pawn = getPawn(); local e = pawn and try(function() return pawn:K2_GetActorLocation() end)
@@ -12404,6 +12427,7 @@ function rlStallBodies(anyTag)
     return out
 end
 function rlStallTick()
+    if not rlRunActive and RL_STALL.w == -1 then ExecuteWithDelay(1000, rlStallTick) return end   -- (SBO perf) no run, state reset: no game-thread hop
     ExecuteInGameThread(function() safe("stall guard", function()
         local S = RL_STALL
         if not (RL_NATIVE_PHASES and rlRunActive and not rlRunOver and not rlVictory) or rlATOld() then S.w = -1; return end
@@ -12657,6 +12681,7 @@ end
 -- 20 m from the arena centre for 2 s is moved (warp shimmer, never dragged) to a spot 9 m from the centre on Eve's side.
 RL_NKZONE = { far = {} }
 function rlNkZoneTick()
+    if not rlRunActive and next(RL_NKZONE.far) == nil then ExecuteWithDelay(1000, rlNkZoneTick) return end   -- (SBO perf) no run, state reset: no game-thread hop
     ExecuteInGameThread(function() safe("omega zone", function()
         local Z = RL_NKZONE
         if not (rlArena and rlArena.key == "nk" and rlRunActive and not rlRunOver and not rlVictory) or rlATOld() then Z.far = {}; return end

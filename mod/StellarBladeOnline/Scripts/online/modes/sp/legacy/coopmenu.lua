@@ -548,8 +548,19 @@ function M.init(L)
         if r and phase and rlCoop and rlCoop.role() == "host" and rlCoop.linked() then rlCoop.mark(t, a) end
         return r
     end
+    -- (SBO perf) inside SBO with no partner linked, no run, SP's menu down and no popup or lock up, the step runs at most
+    -- once in IDLE_STEP_S: sbonet.lua reads the link file at most once a second then anyway. Each step made about 1.5 KB
+    -- of garbage (6 KB a second on the title). The other ticks only reschedule.
+    local IDLE_STEP_S, stepAt = 1, -100
     local function tick()
+        local st = rlCoop.status
+        if sbo and os.clock() - stepAt < IDLE_STEP_S and not (st and st.linked) and not inRun() and not menuUp()
+            and not rlCoopPop and not lock.on then
+            ExecuteWithDelay(C.TICK_MS, tick)
+            return
+        end
         ExecuteInGameThread(function()
+            stepAt = os.clock()
             safe("coop", function()
                 C.step(rlCoop, env)
                 if rlCoopBossKeys and not (rlCoop.role() == "guest" and rlCoop.linked()) then rlCoopBossKeys = nil end
