@@ -1502,16 +1502,29 @@ return run('page', {
             p.pad('select') eq(R.opens[#R.opens], 'torso', 'out of the camera mode: Select opens')
         end)
     end,
-    -- Schizo 7 Dec 2026 (region grid): LT and RT (Z), C and the old Region hint step no region; C is the camera's.
-    triggers_and_c_no_longer_step_regions = function()
+    -- Game check of 9 Dec 2026 (test-all): LT and RT (Z: sub_left) step the list's region over the grid's filled
+    -- tiles, wrapping; never in the camera mode (LT pans). C and the old Region hint step no region; C is the camera's.
+    triggers_step_the_region_c_does_not = function()
         with_more(function()
             local c = fake_cam()
             local p, s, _, _, _, B, R = on_button({}, 'mix', {cam = c})
+            s.pm.grid = function()
+                return {{id = 'base', empty = false}, {id = 'torso', empty = false}, {id = 'hips', empty = true},
+                    {id = 'arms', empty = false}}
+            end
             p.pad('select')
             B.focus_id = 'torso'; p.pad('select')
+            eq(p.pad('sub_right'), true) eq(R.opens[#R.opens], 'arms', 'RT: the next filled region, Hips skipped')
+            eq(p.pad('sub_right'), true) eq(R.opens[#R.opens], 'base', 'RT wraps')
+            eq(p.pad('sub_left'), true) eq(R.opens[#R.opens], 'arms', 'LT wraps back')
+            eq(p.key('sub_left'), true) eq(R.opens[#R.opens], 'torso', 'Z: the previous region')
+            eq(p.showing_grid(), false, 'still on a list')
+            p.pad('back') eq(B.focuses[#B.focuses], 'torso', 'back: the grid on the region stepped to')
+            p.pad('select')
             local n = #R.opens
-            eq(p.pad('sub_left'), true) eq(p.pad('sub_right'), true) eq(p.key('sub_left'), true)
-            eq(#R.opens, n, 'no region step') eq(R.opens[n], 'torso')
+            c.on = true; s.held = 0; p.tick()
+            p.pad('sub_right') eq(#R.opens, n, 'camera mode: LT and RT step nothing')
+            c.on = false; s.held = 0; p.tick()
             p.key('cam_mode') eq(#R.opens, n, 'C: no region step') eq(c.toggles, 1, 'C: the camera mode')
             p.key('cam_mode')
             s.now = s.now + 1; p.tick() eq(has_hint(s, 'tab'), false, 'no Region hint')
@@ -2124,7 +2137,7 @@ return run('page', {
             valid = function(x) return x ~= nil end, store = function() return nil end,
             save = function() end, log = function() end, words = function() return T.en end})
         local turns = {}
-        local TT = {tick = function(on) turns[#turns + 1] = on end}
+        local TT = {tick = function(on) turns[#turns + 1] = on end, turning = function() return false end}
         local p = on_button({}, 'weapons', {weapon = weapons({SPEAR}), studio_weapon = SW, turntable = TT})
         p.pad('select')
         p.tick()
@@ -2132,6 +2145,71 @@ return run('page', {
         p.pad('back')
         p.tick()
         eq(turns[#turns], false, 'back off the page')
+    end,
+    -- Test-all, 9 Dec 2026: a second copy of the weapon fell to the ground while ours turned. The turntable hid SB's
+    -- studio sword, the next tick's show(true) unhid it (IsVisible reads bHiddenInGame): SB's stays hidden on the page.
+    -- Off it SB's is hidden as before the turntable (7 Dec: "off it, the pick and hidden"), though it was visible on
+    -- entry (the log's first tick said no "shown") and the turntable's back() unhides it.
+    the_turning_page_keeps_sbs_sword_hidden = function()
+        local sword = {vis = true, hidden = false, SkeletalMesh = {path = 'x'}}
+        function sword:SetSkeletalMesh(m) self.SkeletalMesh = m end
+        function sword:IsVisible() return self.vis and not self.hidden end
+        function sword:SetVisibility(v) self.vis = v end
+        function sword:SetHiddenInGame(h) self.hidden = h end
+        local actor = {Mesh_Weapon = sword}
+        local SW = require('closet.weapon').new({any = true, items = function() return {} end,
+            usable = function(path) return {path = path, Skeleton = {}} end,
+            pawn = function() return actor end, components = function(a) return {a.Mesh_Weapon} end,
+            mesh_path = function(c) return c.SkeletalMesh and c.SkeletalMesh.path end,
+            valid = function(x) return x ~= nil end, store = function() return nil end,
+            save = function() end, log = function() end, words = function() return T.en end})
+        local made, dropped = 0, 0
+        local ours = {}
+        function ours:K2_SetWorldLocationAndRotation() end
+        function ours:SetWorldScale3D() end
+        local TT = require('closet.equip.turntable').new({sword = SW.sword,
+            stand = function() made = made + 1; return ours end, dress = function() end,
+            drop = function() dropped = dropped + 1 end, key = function(c) return c.SkeletalMesh.path end,
+            shot = function() return {at = {X = 0, Y = 0, Z = 0}} end, body = function() return {X = 1, Y = 0, Z = 0} end,
+            bounds = function() return {Origin = {X = 0, Y = 0, Z = 0}, BoxExtent = {X = 1, Y = 1, Z = 50}} end,
+            log = function() end})
+        local p = on_button({}, 'weapons', {weapon = weapons({SPEAR}), studio_weapon = SW, turntable = TT})
+        p.pad('select')
+        p.tick(); p.tick(); p.tick()
+        eq(made, 1, 'one copy of ours')
+        eq(sword:IsVisible(), false, "SB's sword stays hidden while ours turns")
+        p.pad('back')
+        p.tick()
+        eq(dropped, 1, 'ours gone off the page')
+        eq(sword:IsVisible(), false, "SB's menu sword hidden off the page")
+    end,
+    -- Review of 215d2d418: with the turntable unable to stand ours, SB's sword shows on the page as before it.
+    sbs_sword_shows_when_the_turntable_cannot_stand_ours = function()
+        local sword = {vis = false, hidden = false, SkeletalMesh = {path = 'x'}}
+        function sword:SetSkeletalMesh(m) self.SkeletalMesh = m end
+        function sword:IsVisible() return self.vis and not self.hidden end
+        function sword:SetVisibility(v) self.vis = v end
+        function sword:SetHiddenInGame(h) self.hidden = h end
+        local actor = {Mesh_Weapon = sword}
+        local SW = require('closet.weapon').new({any = true, items = function() return {} end,
+            usable = function(path) return {path = path, Skeleton = {}} end,
+            pawn = function() return actor end, components = function(a) return {a.Mesh_Weapon} end,
+            mesh_path = function(c) return c.SkeletalMesh and c.SkeletalMesh.path end,
+            valid = function(x) return x ~= nil end, store = function() return nil end,
+            save = function() end, log = function() end, words = function() return T.en end})
+        local TT = require('closet.equip.turntable').new({sword = SW.sword,
+            stand = function() return nil end, dress = function() end, drop = function() end,
+            key = function(c) return c.SkeletalMesh.path end,
+            shot = function() return {at = {X = 0, Y = 0, Z = 0}} end, body = function() return {X = 1, Y = 0, Z = 0} end,
+            bounds = function() return {Origin = {X = 0, Y = 0, Z = 0}, BoxExtent = {X = 1, Y = 1, Z = 50}} end,
+            log = function() end})
+        local p = on_button({}, 'weapons', {weapon = weapons({SPEAR}), studio_weapon = SW, turntable = TT})
+        p.pad('select')
+        p.tick(); p.tick()
+        eq(sword:IsVisible(), true, "SB's sword shows: no copy of ours")
+        p.pad('back')
+        p.tick()
+        eq(sword:IsVisible(), false, 'hidden off the page')
     end,
     -- Review of b4548f6d6: under the Favorites sort a category step went on to empty lists. It goes to the next
     -- category with a favourite; with none, the same one. Base Body with no favourite body: the Default sort.
@@ -2249,9 +2327,9 @@ return run('page', {
         Fits.PACKS = packs
         if not good then error(why, 0) end
     end,
-    -- Task 9e (Schizo's screenshot of 5 Dec 2026), region grid (Schizo 7 Dec 2026): LT and RT step nothing from the
+    -- Task 9e (Schizo's screenshot of 5 Dec 2026), region grid (Schizo 7 Dec 2026): LT and RT step the region from the
     -- body list, no Region hint there; back (B, Escape, a right click) from the body list is the grid.
-    a_body_list_steps_no_region_and_goes_back = function()
+    a_body_list_steps_by_lt_rt_and_goes_back = function()
         local packs = Fits.PACKS
         local function body(name, pack)
             local f = suit(name)
@@ -2272,9 +2350,9 @@ return run('page', {
             s.pad_dev = true
             p.pad('select') grid_to(p, s, 'base') eq(R.opens[#R.opens], 'base')
             p.tick() eq(has_hint(s, 'tab'), false, 'no Region hint on the body list')
-            local n = #R.opens
-            eq(p.pad('sub_right'), true) eq(#R.opens, n, 'RT from the body list: nothing')
-            eq(p.pad('sub_left'), true) eq(#R.opens, n, 'LT from the body list: nothing') eq(R.sub, nil)
+            -- Game check of 9 Dec 2026: LT and RT step out of the body list too (Base Body is a grid tile).
+            eq(p.pad('sub_right'), true) ok(R.opens[#R.opens] ~= 'base', 'RT from the body list: the next region')
+            eq(p.pad('sub_left'), true) eq(R.opens[#R.opens], 'base', 'LT: the body list again') eq(R.sub, nil)
             for _, how in ipairs({'pad', 'key', 'click'}) do
                 if how == 'pad' then p.pad('back') elseif how == 'key' then p.key('back') else p.click('right') end
                 eq(R.up, false, how .. ': the list closed') eq(p.showing_grid(), true, how .. ': the grid')

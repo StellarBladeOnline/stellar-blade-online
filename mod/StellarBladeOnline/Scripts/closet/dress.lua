@@ -330,6 +330,35 @@ local function current_materials(c,dynamic)
     end
     return table.concat(out,',')
 end
+-- Game check 9 Dec 2026 (19:58:27): "Repacked _Black Kunoichi - skimpier" showed no textures, though its pak's mesh,
+-- instances and textures resolve to each other on SB's master MA_CH_P_EVE_16 (read offline). A CNSRepacked mesh's
+-- slots as worn ('<slot> <material> < <parent>... [<texture parameter>=<texture>|none, ...]'), said once a mesh a Lua
+-- load, worn as the body or an added part. shortcut: CNSRepacked meshes only, the one case seen; widen it if another
+-- pack shows no textures.
+local materials_said={}
+local function say_materials(c,path,log)
+    if materials_said[path] or not path:find('^/Game/CNSRepacked/') then return end
+    materials_said[path]=true
+    local out={}
+    for i=0,(c:GetNumMaterials() or 0)-1 do
+        local m=valid(c:GetMaterial(i))
+        local words,tex={tostring(i)..' '..(m and path_of(m) or 'none')},{}
+        for _=1,6 do
+            if not m then break end
+            pcall(function()
+                each(m.TextureParameterValues,function(_,v)
+                    tex[#tex+1]=tostring(text(U.value_of(v.ParameterInfo).Name))..'='..
+                        (valid(v.ParameterValue) and path_of(valid(v.ParameterValue)) or 'none')
+                end)
+            end)
+            local ok,p=pcall(function() return valid(m.Parent) end)
+            m=ok and p or nil
+            if m then words[#words+1]='< '..(path_of(m) or '?') end
+        end
+        out[#out+1]=table.concat(words,' ')..' ['..table.concat(tex,', ')..']'
+    end
+    log('dress: materials of '..path..' (once): '..table.concat(out,'; '))
+end
 
 -- The body rules of Dress.plan: auto (the switch below), shoes (the Shoes' outfit, else the first), first (the first
 -- choice). A fit id with Skin forces that body. On 26 Nov 2026 the rule was not tried in game yet.
@@ -985,6 +1014,7 @@ function Dress.new(o)
             lap('variant')
             show_only(body,count,plan.body.show)
             state.count=count
+            pcall(say_materials,body,plan.body.mesh,log) -- A raise never stops the wear.
             lap('show')
             for i,a in ipairs(o.parts~=false and plan.added or {}) do
                 local c=valid(eve:AddComponentByClass(StaticFindObject(SKINNED),true,
@@ -1002,6 +1032,7 @@ function Dress.new(o)
                 wear_variant(c,a.whole)
                 a.show=shows_of(a,n)
                 show_only(c,n,a.show)
+                pcall(say_materials,c,a.mesh,log) -- With its sidecar a repacked suit wears as parts.
                 state.added[i]={mesh=a.mesh,c=c,count=n,show=a.show}
             end
             applied=applied+1

@@ -33,6 +33,7 @@ local function rig(opts)
         bounds = function(m) return m.bounds end,
         clock = function() return r.now end,
         log = function(m) r.log[#r.log + 1] = m end,
+        where = opts.where,
     })
     return r
 end
@@ -100,6 +101,38 @@ run('turntable', {
         function r.o:K2_SetWorldLocationAndRotation() error('boom') end
         r.t.tick(true); r.t.tick(true)
         eq(#r.log, 1, 'one line') assert(r.log[1]:find('boom'), r.log[1])
+    end,
+    -- closet/equip/page.lua shows SB's sword only while turning() is false.
+    turning_while_ours_stands = function()
+        local r = rig()
+        eq(r.t.turning(), false, 'before')
+        r.t.tick(true)
+        eq(r.t.turning(), true, 'ours stands')
+        r.t.tick(false)
+        eq(r.t.turning(), false, 'off the page')
+    end,
+    -- Test-all, 9 Dec 2026 (a second copy fell on some weapons): a second after each weapon stood, one line on ours and
+    -- SB's sword, read once a weapon, not each tick.
+    each_weapon_says_where_its_copies_are_once = function()
+        local reads = 0
+        local r = rig({where = function(c) reads = reads + 1; return c.name or 'sb' end})
+        r.o.name = 'ours'
+        local function lines()
+            local n = 0
+            for _, l in ipairs(r.log) do if l:find('a second after', 1, true) then n = n + 1 end end
+            return n
+        end
+        r.t.tick(true)
+        eq(lines(), 0, 'not before a second')
+        r.now = 1.5
+        r.t.tick(true); r.t.tick(true)
+        eq(lines(), 1, 'once') eq(reads, 2, 'read once each')
+        assert(r.log[#r.log]:find("A stood: ours ours; SB's sword sb", 1, true), r.log[#r.log])
+        r.key = 'B'
+        r.t.tick(true)
+        r.now = 3
+        r.t.tick(true)
+        eq(lines(), 2, 'again for another weapon')
     end,
     no_sword_or_camera_does_nothing = function()
         local r = rig()

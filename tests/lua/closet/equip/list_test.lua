@@ -1556,6 +1556,49 @@ return run('list', {
         List.clock = clock
         if not good then error(why, 0) end
     end,
+    -- Game check (test-all, 9 Dec): the idle 1111-row Nano Suit list under a closet page was filled again each
+    -- 1.3 s ('our rows moved (1105 in the list, 1111 kept)'). SB's blank padding keeps the item count while our
+    -- fill adds its chunks, so the hidden list's rested split kept the mine of a read before the fill's last chunks;
+    -- the fill's end reads the items again: the list then reads intact, no refill.
+    a_padded_hidden_list_is_intact_after_its_fill = function()
+        local clock, t, pass, chunk = List.clock, 0, 0, List.CHUNK
+        List.clock, List.CHUNK = function() return t end, 6
+        local good, why = pcall(function()
+            F.reset()
+            local items = sb(4, 8)
+            for _ = 1, 40 do items[#items + 1] = F.blank() end
+            local p = F.page({items = items, focused = 4})
+            local lv = p.lv
+            local function pad(n) -- SBListViewWidget's change of its items: others first, blanks after.
+                local others, blanks = {}, {}
+                for _, x in ipairs(lv.items) do
+                    if x:GetClass() == F.EMPTY then blanks[#blanks + 1] = x else others[#others + 1] = x end
+                end
+                for _ = 1, n do if #blanks > 0 then table.remove(blanks) end end
+                for _ = 1, -n do blanks[#blanks + 1] = F.blank() end
+                for _, x in ipairs(blanks) do others[#others + 1] = x end
+                lv.items = others
+            end
+            local add, remove = lv.AddItem, lv.RemoveItem
+            function lv:AddItem(x) add(self, x); pad(1) end
+            function lv:RemoveItem(x) remove(self, x); pad(-1) end
+            local hide = false -- The list opens, then a closet page shows over it.
+            local l, spy = make(p, {n = 30, hiding = function() return hide end, pass = function() return pass end})
+            pass = 1 l.tick(true)
+            hide = true
+            for _ = 1, 40 do pass, t = pass + 1, t + 0.1; l.tick(true) end
+            eq(ours(lv), 30, 'our rows once')
+            eq(#spy.rows, 1, 'listed once')
+            for _, m in ipairs(spy.logs) do ok(not m:find('filled again', 1, true), m) end
+            -- Idle after it: no fill, the items rest (at most one read a List.AGAIN s).
+            local get, calls, removes = lv.GetListItems, 0, F.count('RemoveItem')
+            lv.GetListItems = function(...) calls = calls + 1; return get(...) end
+            for _ = 1, 30 do pass, t = pass + 1, t + 0.1; l.tick(true) end
+            ok(calls <= 1, calls .. ' item reads in 3 s idle') eq(F.count('RemoveItem'), removes, 'nothing taken out')
+        end)
+        List.clock, List.CHUNK = clock, chunk
+        if not good then error(why, 0) end
+    end,
     -- Review: a split asks each item's class through UE4SS's IsA itself (pcall(x.IsA, x, empty)), with
     -- no closure made an item.
     a_split_asks_is_a_with_no_closure = function()
