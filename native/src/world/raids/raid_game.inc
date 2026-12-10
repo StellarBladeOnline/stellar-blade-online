@@ -10,8 +10,9 @@
 // FindActor of our GUID each turn. A despawn: SB's despawn job, as fight.enemies' unmake sends it. SB's functions are
 // glue/tick/fight_game_shared.inc's, called only from inside our job, as the fight's job calls them. The "world" of
 // raid.h is a map-load count: a load after the ask refuses the spawn or ends the boss. Both threads run under this
-// part's latch: the first fault ends raid bosses for the run. After sbo off the job ends at its next turn and a live
-// boss stays to the game.
+// part's latch: the first fault ends raid bosses for the run. After sbo off or a latch the job's next run is its last:
+// it despawns the live bosses (raid.h's finish) and pushes no more. A fault in the job despawns them in its handler
+// when the fault was in this DLL, as fight's lift_after_fault does.
 
 namespace sbo::pose {
 namespace {
@@ -28,6 +29,7 @@ bool raid_raised[raids::Raid::kBodies] = {}; // Under raid_m: each boss up has h
 raids::Raid raid_core; // Under raid_m: raid_worker.inc asks and drops, the job turns and watches.
 raids::Beat raid_beat;
 std::mutex raid_m;                                 // raid_core (raid_worker.inc's): the worker locks, the job tries.
+bool raid_held = false; // The logic thread's: the job holds raid_m (a fault there would leave it locked).
 std::atomic<bool> raid_faulted{false}, raid_wants{false};
 std::atomic<uint64_t> raid_fault_code{0}, raid_fault_rva{0}, raid_fault_address{0};
 std::atomic<uint32_t> raid_epoch{0};                // Moved at each map load the game thread sees.
@@ -73,13 +75,24 @@ void raid_raise(uint64_t la, const raids::Spawn &s, float max_hp_value) {
                                          0, 0, 0, 0, 1);
 }
 
+// SB's despawn job for our GUID g when FindActor still has it.
+void raid_despawn(uint64_t logic, uint32_t turn, uint32_t g) {
+  uint64_t la = 0, fsb = 0, sender = at<uint64_t>(base + (fight::kJobSender - game::kImageBase));
+  if (raid_find(logic, g, la, fsb) && game::plausible(sender)) // FUN_141b08a30(sender, turn, guid)
+    game_function<RaidDespawn>(kDespawn)(reinterpret_cast<void *>(sender), turn, g);
+}
+
+// The last run's work under raid_m (sbo off when off, else a latch): raid.h's finish, each live boss despawned now.
+void raid_finish(bool off, uint64_t logic, uint32_t turn) {
+  raid_core.finish(off, [&](uint32_t g) { raid_despawn(logic, turn, g); });
+  for (auto &b : raid_boss)
+    b = 0;
+}
+
 // One turn's work under raid_m: a despawn owed, then raid.h's turn.
 void raid_turn(uint64_t logic, uint32_t turn) {
-  if (const uint32_t g = raid_core.take_despawn()) {
-    uint64_t la = 0, fsb = 0, sender = at<uint64_t>(base + (fight::kJobSender - game::kImageBase));
-    if (raid_find(logic, g, la, fsb) && game::plausible(sender)) // FUN_141b08a30(sender, turn, guid)
-      game_function<RaidDespawn>(kDespawn)(reinterpret_cast<void *>(sender), turn, g);
-  }
+  if (const uint32_t g = raid_core.take_despawn())
+    raid_despawn(logic, turn, g);
   const raids::Env e = raid_env();
   switch (raid_core.turn(e)) {
   case raids::Do::spawn: {
@@ -140,25 +153,57 @@ __declspec(noinline) void raid_simulate_body(fight::Job &job) {
   const uint32_t turn = at<uint32_t>(logic + fight::kTurn);
   if (!raid_beat.fresh(job, turn))
     return;
-  if (blocked || raid_beat.latched() || !game::plausible(net) || at<int32_t>(net + fight::kNetMode) != 0)
+  if (!game::plausible(net) || at<int32_t>(net + fight::kNetMode) != 0)
     return;
+  const bool off = blocked, last = off || raid_beat.latched(); // sbo off or a latch: this run is the last.
   raid_beat.worked(job, turn, clock_us() / 1000);
   bool more = true;
   if (raid_m.try_lock()) { // Busy: the worker holds it for a moment; the next turn runs.
-    raid_turn(logic, turn);
-    const raids::State st = raid_core.state();
-    more = st == raids::State::asked || st == raids::State::up || raid_core.owes();
+    raid_held = true;
+    if (last) {
+      raid_finish(off, logic, turn);
+      more = false;
+    } else {
+      raid_turn(logic, turn);
+      const raids::State st = raid_core.state();
+      more = st == raids::State::asked || st == raids::State::up || raid_core.owes();
+    }
     raid_wants = more;
+    raid_held = false;
     raid_m.unlock();
   }
-  if (more && !raid_beat.latched())
+  if (more && (last || !raid_beat.latched())) // A last run that found raid_m busy tries again next turn.
     game_function<SendJob>(kSendJob)(nullptr, &job, 0); // Pushed from inside a drain: it lands on turn + 1.
+}
+// After a fault in the job, still on the logic thread: raid_m back when the fault came under it. The live bosses
+// despawn once when the fault was in this DLL (one of our reads, so the game's state is whole); they stay when it was
+// in the game's code, or when a fault comes here too.
+__declspec(noinline) void raid_finish_body() {
+  const uint64_t logic = at<uint64_t>(base + (game::kGlobalsBlock - game::kImageBase) + fight::kLogicAt);
+  if (game::plausible(logic))
+    raid_finish(false, logic, at<uint32_t>(logic + fight::kTurn));
+}
+void raid_finish_guarded() {
+  __try {
+    raid_finish_body();
+  } __except (passed_on(GetExceptionCode()) ? EXCEPTION_CONTINUE_SEARCH : EXCEPTION_EXECUTE_HANDLER) {
+  }
+}
+void raid_after_fault() {
+  if (!std::exchange(raid_held, false))
+    raid_m.lock();
+  if (fault_in_dll(raid_fault_rva))
+    raid_finish_guarded();
+  raid_core.finish(false, [](uint32_t) {}); // Latched; what was not sent stays to the game, owed by no later run.
+  raid_wants = false;
+  raid_m.unlock();
 }
 void raid_job_simulate(void *self) {
   __try {
     raid_simulate_body(*static_cast<fight::Job *>(self));
   } __except (fault_filter(GetExceptionInformation(), raid_fault_code, raid_fault_rva, raid_fault_address)) {
     raid_beat.latch("fault");
+    raid_after_fault();
     raid_faulted = true;
   }
 }
@@ -173,7 +218,8 @@ bool raid_plain(uint64_t from, void *out, size_t n) {
 // The game thread finds the boss's character every kRaidLookMs through SB's two read-only lookups by GUID, as
 // game/pilot.h's find_character makes them: FSBActorManager::FindActor 0x141aae0d0 (glue/tick/pilot_game_shared.inc's
 // kFindFsb), then the registry's character map by the FSBActor's FGuid (+0x4a4) 0x14201d4e0 (kFindCharacter; 0 when
-// pending kill or not an ASBCharacter). Never while a logic task runs: that task may grow both maps (pilot::logic_busy).
+// pending kill or not an ASBCharacter). Never while a logic task runs: that task may grow both maps
+// (pilot::logic_busy).
 using RaidCharacterOf = void *(*)(void *map, const int32_t *guid); // 0x14201d4e0: (character map, int32 guid[4])
 struct RaidFindCharacter {
   uint64_t fsb(uint64_t manager, uint32_t guid) {
@@ -242,14 +288,15 @@ __declspec(noinline) void raid_frame() {
   raid_respawn = at<int32_t>(world + travel::kRespawn);       // world +0x1c4
   raid_eve = at<uint32_t>(client + slot::kPlayerGuid);         // client +0x58
   const int32_t mode = at<int32_t>(net + fight::kNetMode);
-  const bool go = raid_wants && mode == 0 && !blocked;
+  const bool go = raid_wants && mode == 0; // After sbo off too, until the job's last run despawned our bosses.
   const uint32_t turn = go ? at<uint32_t>(logic + fight::kTurn) : 0;
   const uint64_t task = go ? at<uint64_t>(logic + fight::kTask) : 0;
   const bool paused = go && fight::world_paused(base, raid_plain);
   if (fight::Job *j = raid_beat.arm(go, turn, paused, task, clock_us() / 1000))
     game_function<SendJob>(kSendJob)(nullptr, j, 0);
 }
-// Each frame on the pinned build before sbo off until the latch.
+// Each frame on the pinned build until the latch, while sbo off has not come or raid_wants holds: after sbo off until
+// the job's last run despawned our bosses.
 void raid_tick() {
   if (!std::exchange(raid_inited, true))
     raid_beat.init(&kRaidJobVtable);

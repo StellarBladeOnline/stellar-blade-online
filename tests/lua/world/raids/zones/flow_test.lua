@@ -9,7 +9,7 @@ local MAP='/game/art/bg/worldmap/e05_greatdesert_p/e05_greatdesert_p'
 
 local function world()
     local w={clock=0,unix=1765300000,status='raid=idle why=none tier=0',asks={},told={},ledger={},logs={},
-        me={map=MAP,at={X=0,Y=0,Z=0}},mode='none',photo=nil,busy=false,titles={}}
+        me={map=MAP,at={X=0,Y=0,Z=0}},mode='none',online=false,photo=nil,busy=false,titles={}}
     w.o={
         sp={keys=function(prefix)
                 local out={}
@@ -24,6 +24,7 @@ local function world()
         me=function() return w.me end,status=function() return w.status end,
         ask=function(line) w.asks[#w.asks+1]=line; return true end,
         off=function() return false end,slot=function() return true end,mode=function() return w.mode end,
+        online=function() return w.online end,
         blocked=function() return w.photo end,busy=function() return w.busy end,seed=function() return 42 end,
         title=function(n) w.titles[#w.titles+1]=n end,
         tell=function(id,...) w.told[#w.told+1]={id,...} end,log=function(m) w.logs[#w.logs+1]=m end,
@@ -59,7 +60,8 @@ local st=w.f.state()
 assert(st.phase=='spawn' and st.zone=='G6' and Bodies.of(st.key).rows[1][2]==math.tointeger(tonumber(char)))
 assert(w.asks[1]:match(' '..F.HP[st.tier]..' '..F.ATK[st.tier]..'$') or Bodies.of(st.key).rows[2])
 -- a pair fight's second row is the eleventh field; one boss has ten
-assert(F.spawn_line({rows={{'a',11},{'b',12}}},2,{1,2,3},90)=='raid spawn 2 11 0 0 1 2 3 90 '..F.HP[2]..' '..F.ATK[2]..' 12')
+assert(F.spawn_line({rows={{'a',11},{'b',12}}},2,{1,2,3},90)
+    =='raid spawn 2 11 0 0 1 2 3 90 '..F.HP[2]..' '..F.ATK[2]..' 12')
 assert(F.spawn_line({rows={{'a',11}}},2,{1,2,3},90)=='raid spawn 2 11 0 0 1 2 3 90 '..F.HP[2]..' '..F.ATK[2])
 -- the same save draws the same boss again (same seed, no kill yet)
 local w2=world(); walk(w2,1000); w2.f.tick(); assert(w2.asks[1]==w.asks[1])
@@ -67,6 +69,11 @@ local w2=world(); walk(w2,1000); w2.f.tick(); assert(w2.asks[1]==w.asks[1])
 w.status='raid=up why=none tier='..st.tier..' guid=7'
 w.f.tick(); assert(w.f.state().phase=='up' and w.told[1][1]=='near')
 w.f.tick(); assert(w.titles[1]==Bodies.name(st.key,st.tier))
+-- the boss bar's title in the screen's language (words()), the log in English
+local T=require('ui.text')
+w.o.words=function() return T.de end
+w.clock=w.clock+1; w.f.tick(); assert(w.titles[2]==Bodies.name(st.key,st.tier,T.de) and w.titles[2]~=w.titles[1])
+w.o.words=nil
 -- EVE past 80 m: raid drop, back to idle; the boss comes back at the next visit
 walk(w,8100); w.f.tick()
 assert(w.asks[#w.asks]=='raid drop' and w.f.state().phase=='idle')
@@ -107,6 +114,69 @@ w5.status='raid=gone why=world tier=1 guid=11'; w5.f.tick()
 assert(w5.f.state().phase=='idle')
 w5.clock=10; w5.f.tick(); assert(#w5.asks==1,#w5.asks)
 w5.clock=31; w5.f.tick(); assert(#w5.asks==2)
+-- a Coop session begins with the boss up: raid drop, nothing paid, the zone waits 30 s as after a map load
+local w7=world(); walk(w7,0); w7.f.tick()
+w7.status='raid=up why=none tier=1 guid=12'; w7.f.tick()
+w7.mode='host'; w7.f.tick()
+assert(w7.asks[#w7.asks]=='raid drop' and w7.f.state().phase=='idle',w7.asks[#w7.asks])
+w7.status='raid=killed why=none tier=1 guid=12 hp=0 killer=1'; w7.f.tick()
+assert(#w7.ledger==0)
+w7.mode='none'; w7.status='raid=gone why=drop tier=1 guid=12'
+w7.clock=10; w7.f.tick(); assert(#w7.asks==2,#w7.asks)
+w7.clock=31; w7.f.tick(); assert(#w7.asks==3)
+-- the same while the spawn is asked; a nil mode (no native link) counts as not single play
+local w8=world(); walk(w8,0); w8.f.tick()
+w8.mode=nil; w8.f.tick()
+assert(w8.asks[#w8.asks]=='raid drop' and w8.f.state().phase=='idle')
+-- no EVE read for a pass (me() nil): the boss stays up with its HP, nothing asked
+local w9=world(); walk(w9,0); w9.f.tick()
+w9.status='raid=up why=none tier=1 guid=13'; w9.f.tick()
+local me9=w9.me
+w9.me=nil; w9.f.tick()
+assert(#w9.asks==1 and w9.f.state().phase=='up',w9.asks[#w9.asks])
+w9.me=me9; w9.f.tick(); assert(#w9.asks==1 and w9.f.state().phase=='up')
+-- SP's ledger refuses the pay (a Night Operation run, its shop, a line pending): the kill waits in phase pay, no
+-- respawn of the same boss, the pay is tried each pass under the kill's key and lands once the ledger takes it
+local w10=world(); walk(w10,0); w10.f.tick()
+local refuse='a run is on'
+local pay10=w10.o.sp.pay
+w10.o.sp.pay=function(key,amount) if refuse then return nil,refuse end return pay10(key,amount) end
+w10.status='raid=up why=none tier=1 guid=14'; w10.f.tick()
+w10.status='raid=killed why=none tier=1 guid=14 hp=0 killer=1'; w10.f.tick()
+local st10=w10.f.state()
+assert(st10.phase=='pay' and #w10.ledger==0)
+local kill10=w10.unix
+w10.unix=w10.unix+5; w10.clock=w10.clock+5; w10.f.tick(); w10.f.tick()
+assert(w10.f.state().phase=='pay' and #w10.asks==1,#w10.asks)
+-- sbo raid try off and sbo raid try keep the unpaid kill: both refuse, say it waits for its pay, ask nothing
+local off10,why10=w10.f.try('off')
+assert(not off10 and why10:find('waits for its pay') and w10.f.state().phase=='pay' and #w10.asks==1,why10)
+local try10,tw10=w10.f.try('raven',2)
+assert(not try10 and tw10:find('waits for its pay') and not tw10:find('try off') and #w10.asks==1,tw10)
+refuse=nil; w10.f.tick()
+assert(w10.f.state().phase=='idle' and #w10.ledger==1 and w10.ledger[1].key==F.key('G6',st10.tier,kill10))
+w10.f.tick(); assert(#w10.asks==1,'the zone rests after the paid kill')
+-- a kill not by EVE: the same boss is not asked again for 30 s
+local w11=world(); walk(w11,0); w11.f.tick()
+w11.status='raid=up why=none tier=1 guid=15'; w11.f.tick()
+w11.status='raid=killed why=none tier=1 guid=15 hp=0 killer=0'; w11.f.tick()
+w11.clock=10; w11.f.tick(); assert(#w11.asks==1,#w11.asks)
+w11.clock=31; w11.f.tick(); assert(#w11.asks==2)
+-- Online (a realm joined on a coop save, D5: Online pays from the server wallet): no zone asks; a boss asked or up
+-- when Online begins goes with no pay, as when a Coop session begins
+local w12=world(); walk(w12,0); w12.online=true
+w12.f.tick(); w12.f.tick()
+assert(#w12.asks==0 and w12.f.state().phase=='idle',w12.asks[1])
+w12.online=false; w12.f.tick(); assert(#w12.asks==1)
+w12.status='raid=up why=none tier=1 guid=16'; w12.f.tick()
+w12.online=true; w12.f.tick()
+assert(w12.asks[#w12.asks]=='raid drop' and w12.f.state().phase=='idle',w12.asks[#w12.asks])
+w12.status='raid=killed why=none tier=1 guid=16 hp=0 killer=1'; w12.f.tick()
+assert(#w12.ledger==0 and #w12.asks==2)
+-- the test boss of sbo raid try (a staff word in Online, never paid) stays in Online
+local w13=world(); walk(w13,500000); w13.online=true
+assert(w13.f.try('mann',6)); w13.status='raid=up why=none tier=6 guid=17'; w13.f.tick(); w13.f.tick()
+assert(w13.f.state().phase=='up' and #w13.asks==1)
 -- status lists every zone
 assert(select(2,w.f.status():gsub('\n',''))==1)
 
@@ -121,5 +191,10 @@ assert(#w5.ledger==0 and w5.f.state().phase=='idle')
 assert(w5.f.try('raven',2)); assert(w5.f.try('off')); assert(w5.asks[#w5.asks]=='raid drop')
 assert(not w5.f.try('off'))
 w5.me.map='/game/lobby/lobby'; assert(not w5.f.try('raven',2))
+-- off a coop save (the player's own SB save): try refuses with the slot's why, nothing asked
+local w6=world(); walk(w6,500000)
+w6.o.slot=function() return false,'sbo raid runs only on a coop save' end
+local ok6,m6=w6.f.try('scarlet',6)
+assert(not ok6 and m6=='sbo raid runs only on a coop save' and #w6.asks==0,tostring(m6))
 
 print('flow_test ok')

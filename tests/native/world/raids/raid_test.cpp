@@ -3,12 +3,13 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Raid bosses' native decisions on the build machine: the request parse and its bounds, the spawn guards in order, the
 // states, the death rule, the killer match, EVE's death and the map change, drop, sbo off, the fault latch, the
-// despawn asked once and the status line. Neutral numbers.
+// despawn asked once, the job's last run and the status line. Neutral numbers.
 #include "world/raids/raid.h"
 
 #include <cassert>
 #include <cstdio>
 #include <string>
+#include <vector>
 
 using namespace sbo::raids;
 
@@ -258,6 +259,41 @@ int main() {
     assert(!r.ask_spawn(spawn_of("1 4100 0 0 0 0 0 0 0 0"), kWorld));
     assert(r.state() == State::fault && r.turn(env()) == Do::none);
     assert(has(r.status_line(), "raid=fault"));
+  }
+
+  { // The job's last run after sbo off or a latch: each live boss despawns in that run, a pair's two at once, and
+    // the core ends off or faulted. A boss already dead is not sent; a second finish sends nothing.
+    constexpr uint32_t kSecond = 901;
+    for (const bool off : {true, false}) {
+      Raid r;
+      assert(r.ask_spawn(spawn_of("2 4100 0 0 0 0 0 0 1 0 4101"), kWorld) && r.turn(env()) == Do::spawn);
+      r.spawned(kBoss, kSecond);
+      std::vector<uint32_t> sent;
+      r.finish(off, [&](uint32_t g) { sent.push_back(g); });
+      assert((sent == std::vector<uint32_t>{kBoss, kSecond}) && !r.owes());
+      assert(r.state() == (off ? State::off : State::fault));
+      r.finish(off, [&](uint32_t g) { sent.push_back(g); });
+      assert(sent.size() == 2);
+    }
+    Raid w = up(); // The worker's set_off came first: the job's finish still sends what it owes.
+    w.set_off(true);
+    std::vector<uint32_t> sent;
+    w.finish(true, [&](uint32_t g) { sent.push_back(g); });
+    assert((sent == std::vector<uint32_t>{kBoss}));
+    Raid d;
+    assert(d.ask_spawn(spawn_of("2 4100 0 0 0 0 0 0 1 0 4101"), kWorld) && d.turn(env()) == Do::spawn);
+    d.spawned(kBoss, kSecond);
+    Seen one_dead[2] = {alive(), alive()};
+    one_dead[0].life = kLifeDead;
+    d.watch(one_dead, env());
+    sent.clear();
+    d.finish(false, [&](uint32_t g) { sent.push_back(g); });
+    assert((sent == std::vector<uint32_t>{kSecond}));
+    Raid a; // Asked, not spawned: nothing to send.
+    assert(a.ask_spawn(spawn_of("1 4100 0 0 0 0 0 0 0 0"), kWorld));
+    sent.clear();
+    a.finish(true, [&](uint32_t g) { sent.push_back(g); });
+    assert(sent.empty() && a.state() == State::off);
   }
 
   { // refuse: an asked spawn refused before any read keeps the asked tier; a raid not asked is left alone.

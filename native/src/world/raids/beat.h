@@ -6,7 +6,7 @@
 // The game thread arms one job of a ring of 8 when the last arm has not run for 500 ms and the logic turn moved. The
 // job pushes itself again from inside SB's drain each turn, where it lands on the next turn. A push that never runs
 // stays in SB's queue until a Logic Reset: a ring's worth of them latches the part (why noturn). A bumped generation
-// makes every older entry stale, whichever object it holds. tests/native/fight/tiers/beat_test.cpp checks the original.
+// makes every older entry stale, whichever object it holds. tests/native/world/raids/beat_test.cpp checks this copy.
 #pragma once
 
 #include <atomic>

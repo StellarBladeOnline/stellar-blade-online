@@ -240,6 +240,17 @@ public:
     set(State::fault, why_);
   }
 
+  // The job's last run (raid_game.inc), after sbo off (off) or a latch: the core ends as set_off or fault does and
+  // send(guid) despawns each live boss it owes at once, a pair's two in that run, since no turn follows.
+  template <class Send> void finish(bool off, Send &&send) {
+    if (off)
+      set_off(true);
+    else
+      fault();
+    while (const uint32_t g = take_despawn())
+      send(g);
+  }
+
   // A GUID the job sends to the despawn job, once each; 0 for none. The job tries FindActor first.
   uint32_t take_despawn() {
     for (uint32_t &g : despawn_)

@@ -6,9 +6,9 @@
 -- zone's kill count, so the same boss until it is killed) is asked of the native part (raid spawn, as raid.lua asks
 -- it) at the spot. EVE farther than LEASH m or off the map: raid drop, the boss goes and comes back whole at the next
 -- visit. A kill by EVE pays 40 or 10 x tier (rules.lua) through SP's ledger under raidz<zone>t<tier>@<day>#<unix>;
--- the zone rests REST s from that time. No entry price. Single play only (no Coop or Online session), never during
--- sbo off, photo mode or a raid of raid.lua, and only on a coop save with SP installed. A refused spawn, or a boss
--- ended by a map load or EVE's death, waits RETRY s.
+-- the zone rests REST s from that time. No entry price. Single play only (no Coop session, never in Online: D5 pays
+-- Online from the server wallet), never during sbo off, photo mode or a raid of raid.lua, and only on a coop save with
+-- SP installed. A refused spawn, or a boss ended by a map load or EVE's death, waits RETRY s.
 local Bodies=require('world.raids.zones.bodies')
 local Draw=require('world.raids.zones.draw')
 local List=require('world.raids.zones.list')
@@ -61,13 +61,15 @@ function F.kills(lines,id,d)
 end
 
 -- o: sp (online.modes.sp's sp_raid: keys, pay), me() EVE's {map, at={X,Y,Z}} or nil, status() the native status
--- text, ask(line) a native request (ok and why), off() true after sbo off, slot() ok or false off a coop save, mode()
--- none, host, guest or nil, blocked() why in photo mode or nil, busy() true while raid.lua's raid is under way, seed()
--- this save's whole-number seed or nil, title(name) puts the boss bar's name (once a TITLE s while up), tell(id, ...)
--- a notice (near; paid amount total), log(m), clock() s, unix() the unix time, zones (tests only; default List.LIST).
+-- text, ask(line) a native request (ok and why), off() true after sbo off, online() true in Online (main/base.lua's
+-- M.online), slot() ok or false off a coop save, mode() none, host, guest or nil, blocked() why in photo mode or nil,
+-- busy() true while raid.lua's raid is under way, seed() this save's whole-number seed or nil, title(name) puts the
+-- boss bar's name (once a TITLE s while up), words() the screen's ui/text/ table for that name (M.words; English when
+-- absent; logs and console replies stay English), tell(id, ...) a notice (near; paid amount total), log(m), clock() s,
+-- unix() the unix time, zones (tests only; default List.LIST).
 function F.new(o)
     local self={}
-    local t={phase='idle'} -- phase: idle, spawn, up. Then zone, key (body), tier, before, due.
+    local t={phase='idle'} -- phase: idle, spawn, up, pay. Then zone, key (body), tier, before, due, kill (unix).
     local wait={}          -- zone id -> clock time before which a refused zone is not asked again
     local said=nil
     local function note(m) if m~=said then said=m; o.log(m) end end
@@ -99,7 +101,7 @@ function F.new(o)
 
     local steps={}
     function steps.idle()
-        if o.off() or not o.slot() or o.mode()~='none' or o.blocked() or o.busy() then return end
+        if o.off() or o.online() or not o.slot() or o.mode()~='none' or o.blocked() or o.busy() then return end
         local me=o.me()
         local z,key,tier=pick(me,o.unix())
         if not z then
@@ -138,52 +140,62 @@ function F.new(o)
         local s=parse(o.status())
         if s and s.state=='killed' then
             if t.test then return idle('test boss killed: nothing paid') end
-            if s.killer~='1' then return idle('killed, not by EVE: nothing paid') end
-            return self.pay(t.zone.id,t.tier,o.unix())
+            if s.killer~='1' then
+                wait[t.zone.id]=o.clock()+F.RETRY -- Not the same boss again at once.
+                return idle('killed, not by EVE: nothing paid')
+            end
+            t.phase,t.kill='pay',o.unix()
+            return steps.pay()
         end
         if s and s.state~='up' and s.state~='asked' then
             -- A map load or EVE's death: a warp away reads the old spot a while, so the zone waits as a refusal does.
             if t.zone then wait[t.zone.id]=o.clock()+F.RETRY end
             return idle(s.state..' '..tostring(s.why))
         end
-        if o.off() or not near(t.zone,o.me(),Z.LEASH) then
+        -- No EVE read this pass (core/where.lua's world() failed): unknown, not gone, so the boss keeps its HP.
+        local me=o.me()
+        if o.off() or me and not near(t.zone,me,Z.LEASH) then
             o.ask('raid drop')
             return idle('EVE left the zone: the boss goes')
         end
         local now=o.clock()
         if now>=t.next then
             t.next=now+F.TITLE
-            o.title(Bodies.name(t.key,t.tier))
+            o.title(Bodies.name(t.key,t.tier,o.words and o.words()))
         end
     end
 
     -- Pays a kill of zone id at raid tier at unix: the first of that zone on that day pays FIRST x tier. A key paid
-    -- already pays nothing again (the ledger's). True once paid.
+    -- already pays nothing again (the ledger's). True once paid; false and why while SP's ledger refuses.
     function self.pay(id,tier,unix)
         local key=F.key(id,tier,unix)
         local lines,kw=o.sp.keys('raidz')
-        if not lines then
-            idle('kill not paid: '..tostring(kw))
-            return false
-        end
+        if not lines then return false,kw end
         local _,_,today=F.kills(lines,id,os.date('%Y-%m-%d',unix))
         local amount=Z.reward(tier,not today)
         local total,why=o.sp.pay(key,amount)
-        if not total then
-            idle('kill not paid: '..tostring(why))
-            return false
-        end
+        if not total then return false,why end
         if why==nil then o.tell('paid',amount,total) end
         o.log('raid zone: '..key..' paid '..amount)
-        idle(nil)
         return true
+    end
+    -- The kill waits here until SP's ledger takes it (a Night Operation run or its shop, a line still pending), tried
+    -- each pass under the kill's own key, as raid.lua's steps.pay. No zone spawns meanwhile.
+    function steps.pay()
+        local paid,why=self.pay(t.zone.id,t.tier,t.kill)
+        if paid then return idle(nil) end
+        note('raid zone '..t.zone.id..': kill not paid yet: '..tostring(why))
     end
 
     -- sbo raid try <body> <tier> (a test tool): that body at that raid tier 10 m east of EVE, on her map, with no zone,
-    -- rest or pay; it goes past LEASH m as a zone's does. sbo raid try off drops it. True and what, or false and why.
+    -- rest or pay; it goes past LEASH m as a zone's does. Only on a coop save, as the zones (main/lock.lua refuses it
+    -- in Online). sbo raid try off drops it. A zone kill that waits for its pay stays: both refuse until it is paid.
+    -- True and what, or false and why.
     function self.try(key,tier)
+        local unpaid='a zone kill waits for its pay: it is paid once SP\'s ledger takes it'
         if key=='off' then
             if t.phase=='idle' then return false,'no raid zone boss is up' end
+            if t.phase=='pay' then return false,unpaid..'. Nothing to drop' end
             o.ask('raid drop')
             idle('dropped by sbo raid try off')
             return true,'raid drop asked'
@@ -196,7 +208,10 @@ function F.new(o)
         end
         if not n or n<1 or n>6 then return false,'the tier is 1 to 6' end
         if o.off() then return false,'SBO is off until the game restarts' end
+        local coop,why=o.slot()
+        if not coop then return false,why end
         if o.mode()~='none' then return false,'raid zones are single play' end
+        if t.phase=='pay' then return false,unpaid..'. Try again then' end
         if t.phase~='idle' then return false,'a raid zone boss is '..t.phase..': sbo raid try off first' end
         local me=o.me()
         local world
@@ -230,6 +245,18 @@ function F.new(o)
         return table.concat(out,'\n')
     end
     function self.tick()
+        -- A Coop session began (or the link mode is no longer none) or Online began with a boss asked or up: the boss
+        -- goes with no pay on this PC, as at a map load. The shared fight never mirrors it (no EventSpawn id). The test
+        -- boss of sbo raid try (a staff word in Online) pays nothing: Online leaves it.
+        if t.phase=='spawn' or t.phase=='up' then
+            local why=o.mode()~='none' and 'the link mode is '..tostring(o.mode())
+                or not t.test and o.online() and 'Online began'
+            if why then
+                o.ask('raid drop')
+                wait[t.zone.id]=o.clock()+F.RETRY
+                return idle(why..': the boss goes, nothing paid')
+            end
+        end
         local step=steps[t.phase]
         if step then step() end
     end

@@ -1,8 +1,8 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- world/raids/commands.lua: sbo raid [status|list|go <tier>|leave|spot] over a fake flow, a fake sp_raid and a fake
--- EVE. Raid names and places are made up.
+-- world/raids/commands.lua: sbo raid [status|list|go <tier>|leave|spot|zones|try <boss> <tier>|try off] over a fake
+-- flow, a fake sp_raid and a fake EVE. Raid names and places are made up.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Commands=require('world.raids.commands')
 
