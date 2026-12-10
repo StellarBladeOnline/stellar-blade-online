@@ -20,6 +20,14 @@ local F={ANSWER=10,RETRY=30,TITLE=1}
 F.HP={2,3,4.5,6,8,10}
 F.ATK={0.3,0.5,0.7,0.9,1.2,1.5}
 
+-- The raid spawn request for body b at tier: its first row on the spot, the tier's rates and, for a pair fight, its
+-- second row as the eleventh field (the native part spawns it beside the first; the kill counts once both are dead).
+function F.spawn_line(b,tier,at,yaw)
+    local line={'raid spawn',tier,b.rows[1][2],0,0,at[1],at[2],at[3],yaw,F.HP[tier],F.ATK[tier]}
+    if b.rows[2] then line[#line+1]=b.rows[2][2] end
+    return table.concat(line,' ')
+end
+
 -- The native raid line as fields (raid.lua's parse), or nil.
 local function parse(status)
     local line=('\n'..(status or '')):match('\n(raid=[^\r\n]*)')
@@ -100,8 +108,7 @@ function F.new(o)
         end
         local b,s=Bodies.of(key),parse(o.status())
         local at=z.at
-        local ok,why=o.ask(table.concat({'raid spawn',tier,b.rows[1][2],0,0,at[1],at[2],at[3],z.yaw or 0,
-            F.HP[tier],F.ATK[tier]},' '))
+        local ok,why=o.ask(F.spawn_line(b,tier,at,z.yaw or 0))
         if not ok then
             wait[z.id]=o.clock()+F.RETRY
             return note('raid zone '..z.id..': '..tostring(why))
@@ -197,7 +204,7 @@ function F.new(o)
         if not world then return false,'EVE is not on a story map' end
         local at={math.floor(me.at.X+1000),math.floor(me.at.Y),math.floor(me.at.Z)}
         local s=parse(o.status())
-        local ok,why=o.ask(table.concat({'raid spawn',n,b.rows[1][2],0,0,at[1],at[2],at[3],0,F.HP[n],F.ATK[n]},' '))
+        local ok,why=o.ask(F.spawn_line(b,n,at,0))
         if not ok then return false,tostring(why) end
         t={phase='spawn',zone={id='try',world=world,at=at},key=key,tier=n,test=true,before=s and s.line,
             due=o.clock()+F.ANSWER}

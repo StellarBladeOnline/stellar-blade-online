@@ -2210,14 +2210,17 @@ int main() {
                           "scaling set 2 1 1 1", "scaling set 2 1 1 1 1 1", "scaling set 2 -1 1 1 1",
                           "scaling set 2 1e1 1 1 1", "scaling set 2  1 1 1 1", "scaling set x 1 1 1 1"})
     assert(parse_request(bad).command != Command::scaling);
-  // Raid bosses (world/raids/raid.h): drop and spawn with its ten fields as text, each 1 to 24 digits, dots or minus
-  // signs; raid.h's parse_spawn reads their values.
+  // Raid bosses (world/raids/raid.h): drop and spawn with its ten fields as text (eleven for a pair), each 1 to 24
+  // digits, dots or minus signs; raid.h's parse_spawn reads their values.
   assert(parse_request("raid drop").command == Command::raid && parse_request("raid drop").raid == 2);
   const Request rs = parse_request("raid spawn 2 5004001 41 0 -1250.5 300 12.25 90 1.5 0.5");
   assert(rs.command == Command::raid && rs.raid == 1 && rs.text == "2 5004001 41 0 -1250.5 300 12.25 90 1.5 0.5");
+  const Request pair = parse_request("raid spawn 2 5004001 0 0 1 2 3 90 1.5 0.5 5004002");
+  assert(pair.command == Command::raid && pair.raid == 1 && pair.text == "2 5004001 0 0 1 2 3 90 1.5 0.5 5004002");
   for (const std::string &bad :
        {std::string("raid"), std::string("raid drop 1"), std::string("raid status"), std::string("raid spawn"),
-        std::string("raid spawn 1 2 3 4 5 6 7 8 9"), std::string("raid spawn 1 2 3 4 5 6 7 8 9 10 11"),
+        std::string("raid spawn 1 2 3 4 5 6 7 8 9"), std::string("raid spawn 1 2 3 4 5 6 7 8 9 10 11 12"),
+        std::string("raid spawn 1 2 3 4 5 6 7 8 9 10 1x"),
         std::string("raid spawn 1 2 3 4 5 6 7 8 9 1e3"), std::string("raid spawn 1 2 3 4 5 6 7 8  9 10"),
         std::string("raid spawn 1 2 3 4 5 6 7 8 9 ") + std::string(25, '1')})
     assert(parse_request(bad).command != Command::raid);
