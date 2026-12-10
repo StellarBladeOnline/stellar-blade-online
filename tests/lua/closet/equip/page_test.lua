@@ -1502,16 +1502,29 @@ return run('page', {
             p.pad('select') eq(R.opens[#R.opens], 'torso', 'out of the camera mode: Select opens')
         end)
     end,
-    -- Schizo 7 Dec 2026 (region grid): LT and RT (Z), C and the old Region hint step no region; C is the camera's.
-    triggers_and_c_no_longer_step_regions = function()
+    -- Game check of 9 Dec 2026 (test-all): LT and RT (Z: sub_left) step the list's region over the grid's filled
+    -- tiles, wrapping; never in the camera mode (LT pans). C and the old Region hint step no region; C is the camera's.
+    triggers_step_the_region_c_does_not = function()
         with_more(function()
             local c = fake_cam()
             local p, s, _, _, _, B, R = on_button({}, 'mix', {cam = c})
+            s.pm.grid = function()
+                return {{id = 'base', empty = false}, {id = 'torso', empty = false}, {id = 'hips', empty = true},
+                    {id = 'arms', empty = false}}
+            end
             p.pad('select')
             B.focus_id = 'torso'; p.pad('select')
+            eq(p.pad('sub_right'), true) eq(R.opens[#R.opens], 'arms', 'RT: the next filled region, Hips skipped')
+            eq(p.pad('sub_right'), true) eq(R.opens[#R.opens], 'base', 'RT wraps')
+            eq(p.pad('sub_left'), true) eq(R.opens[#R.opens], 'arms', 'LT wraps back')
+            eq(p.key('sub_left'), true) eq(R.opens[#R.opens], 'torso', 'Z: the previous region')
+            eq(p.showing_grid(), false, 'still on a list')
+            p.pad('back') eq(B.focuses[#B.focuses], 'torso', 'back: the grid on the region stepped to')
+            p.pad('select')
             local n = #R.opens
-            eq(p.pad('sub_left'), true) eq(p.pad('sub_right'), true) eq(p.key('sub_left'), true)
-            eq(#R.opens, n, 'no region step') eq(R.opens[n], 'torso')
+            c.on = true; s.held = 0; p.tick()
+            p.pad('sub_right') eq(#R.opens, n, 'camera mode: LT and RT step nothing')
+            c.on = false; s.held = 0; p.tick()
             p.key('cam_mode') eq(#R.opens, n, 'C: no region step') eq(c.toggles, 1, 'C: the camera mode')
             p.key('cam_mode')
             s.now = s.now + 1; p.tick() eq(has_hint(s, 'tab'), false, 'no Region hint')
@@ -2249,9 +2262,9 @@ return run('page', {
         Fits.PACKS = packs
         if not good then error(why, 0) end
     end,
-    -- Task 9e (Schizo's screenshot of 5 Dec 2026), region grid (Schizo 7 Dec 2026): LT and RT step nothing from the
+    -- Task 9e (Schizo's screenshot of 5 Dec 2026), region grid (Schizo 7 Dec 2026): LT and RT step the region from the
     -- body list, no Region hint there; back (B, Escape, a right click) from the body list is the grid.
-    a_body_list_steps_no_region_and_goes_back = function()
+    a_body_list_steps_by_lt_rt_and_goes_back = function()
         local packs = Fits.PACKS
         local function body(name, pack)
             local f = suit(name)
@@ -2272,9 +2285,9 @@ return run('page', {
             s.pad_dev = true
             p.pad('select') grid_to(p, s, 'base') eq(R.opens[#R.opens], 'base')
             p.tick() eq(has_hint(s, 'tab'), false, 'no Region hint on the body list')
-            local n = #R.opens
-            eq(p.pad('sub_right'), true) eq(#R.opens, n, 'RT from the body list: nothing')
-            eq(p.pad('sub_left'), true) eq(#R.opens, n, 'LT from the body list: nothing') eq(R.sub, nil)
+            -- Game check of 9 Dec 2026: LT and RT step out of the body list too (Base Body is a grid tile).
+            eq(p.pad('sub_right'), true) ok(R.opens[#R.opens] ~= 'base', 'RT from the body list: the next region')
+            eq(p.pad('sub_left'), true) eq(R.opens[#R.opens], 'base', 'LT: the body list again') eq(R.sub, nil)
             for _, how in ipairs({'pad', 'key', 'click'}) do
                 if how == 'pad' then p.pad('back') elseif how == 'key' then p.key('back') else p.click('right') end
                 eq(R.up, false, how .. ': the list closed') eq(p.showing_grid(), true, how .. ': the grid')
