@@ -2037,7 +2037,12 @@ function EquipPage.new(o)
     function pace.search_tick(now)
         local s=pace.search
         if not s or not (s.typing() or s.query()~='') then return end
-        if on_region()~='custom' then s.clear(); return end -- The list left: no filter on its next open.
+        if on_region()~='custom' then -- The list left: no filter on its next open.
+            s.clear()
+            -- A page over the Custom list (Colour & options): back reopens every row, as the box shows no filter.
+            for _,e in ipairs(stack) do if e.region=='custom' and e.all then e.rows=e.all end end
+            return
+        end
         local q=s.tick(now)
         if q then pace.search_apply(q); s.focus() end -- The refill gave the list the focus.
     end
