@@ -984,9 +984,14 @@ class Bake:
         r = np.round(V['uv'][F] * 1e6).astype(np.int64); key = np.sort(r[..., 0] * 1000000000 + r[..., 1], 1)
         _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
         cen = V['PL'][F].mean(1); clash = int((np.linalg.norm(cen - cen[first][inv], axis=1) > 0.5).sum())
+        # a mirrored layout (CH_P_EVE_47's legs, feet and lower back) gives a left and a right triangle of one mesh one UV
+        # place: her skin of the kept one shows on both sides
+        k0 = first[inv]; tw = (k0 != np.arange(nf)) & (V['mesh'][F[:, 0]] == V['mesh'][F[k0, 0]]) & (np.linalg.norm(cen - cen[k0], axis=1) >= 1.0)
         F = F[np.sort(first)]
         log(f'== {name}: {len(u["mis"])} MIs, {len(ms)} meshes, {len(V["PL"])} vertices, {nf} triangles, {len(F)} places in UV '
             f'({clash} triangles of a later mesh sit 0.5 cm or more from the first at the same UV); w = -1 on {int((V["w"] < 0).sum())} vertices')
+        if tw.any(): log(f'   {int(tw.sum())} triangles share a UV place with a triangle of their own mesh 1 cm or more away (a mirrored layout); '
+                         f'the one kept lies on the side y < 0 for {int((cen[k0[tw], 1] < 0).sum())}, y >= 0 for {int((cen[k0[tw], 1] >= 0).sum())}')
         # vertex correspondence, cached by landed place and normal
         key = np.c_[np.round(V['PL'], 3), np.round(V['NL'], 2)]; uk, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel()
         first = np.zeros(len(uk), np.int64); first[inv[::-1]] = np.arange(len(inv))[::-1]
