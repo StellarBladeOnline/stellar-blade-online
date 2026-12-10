@@ -63,8 +63,10 @@ end
 -- o: sp (online.modes.sp's sp_raid: keys, pay), me() EVE's {map, at={X,Y,Z}} or nil, status() the native status
 -- text, ask(line) a native request (ok and why), off() true after sbo off, slot() ok or false off a coop save, mode()
 -- none, host, guest or nil, blocked() why in photo mode or nil, busy() true while raid.lua's raid is under way, seed()
--- this save's whole-number seed or nil, title(name) puts the boss bar's name (once a TITLE s while up), tell(id, ...)
--- a notice (near; paid amount total), log(m), clock() s, unix() the unix time, zones (tests only; default List.LIST).
+-- this save's whole-number seed or nil, title(name) puts the boss bar's name (once a TITLE s while up), words() the
+-- screen's ui/text/ table for that name (M.words; English when absent; logs and console replies stay English),
+-- tell(id, ...) a notice (near; paid amount total), log(m), clock() s, unix() the unix time, zones (tests only; default
+-- List.LIST).
 function F.new(o)
     local self={}
     local t={phase='idle'} -- phase: idle, spawn, up, pay. Then zone, key (body), tier, before, due, kill (unix).
@@ -159,7 +161,7 @@ function F.new(o)
         local now=o.clock()
         if now>=t.next then
             t.next=now+F.TITLE
-            o.title(Bodies.name(t.key,t.tier))
+            o.title(Bodies.name(t.key,t.tier,o.words and o.words()))
         end
     end
 
