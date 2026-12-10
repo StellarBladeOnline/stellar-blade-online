@@ -12,7 +12,7 @@ EVE's texture has too and plain pores are not. Without the density rule the crea
 texels of a UV island's border do not count. Blocks that touch at a corner are one patch. Seams: a colour step and a 7
 degree tilt of the normal at a material border go over SB's limit, a 5 degree tilt does not. A UV seam step EVE's
 texture lacks is over, one EVE has is not. Painted skin left EVE's, alpha flips, streak patches, the Lua map lookup and
-the object paths are checked too. A patch of 1 cm2 fails a suit and main then exits 1, one of 0.99 cm2 exits 0. Bad
+the object paths and the normal map's parameter name are checked too. A patch of 1 cm2 fails a suit and main then exits 1, one of 0.99 cm2 exits 0. Bad
 input exits 2, a plan, manifest or suit that lacks a key too.
 Run: python3 -I tests/tools/skincheck_test.py"""
 import importlib.util
@@ -28,6 +28,8 @@ spec = importlib.util.spec_from_file_location('skincheck', ROOT / 'tools/charact
 sc = importlib.util.module_from_spec(spec); spec.loader.exec_module(sc)
 K, S = sc.K, sc.S
 rng = np.random.default_rng(7)
+# a MIC on MA_HumanSkin_Ver01 names its normal map BakedNormal (skinbake.py's roles); the others BaseNormal
+assert sc.normal_key({'roles': {'BaseNormal': 'BakedNormal'}}) == 'BakedNormal' and sc.normal_key({'textures': {}}) == 'BaseNormal'
 
 # 1. EVE tone: her tone, EVE's skin 6 to 7 dE2000 away, a stocking EVE paints
 her_lin = np.array([0.55, 0.36, 0.27]); eve_lin = np.array([0.62, 0.45, 0.38]); her = K.lab(her_lin)

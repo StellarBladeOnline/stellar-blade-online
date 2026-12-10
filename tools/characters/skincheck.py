@@ -193,6 +193,9 @@ def mic_for(lua, mics, mesh_obj, mat_obj):
     if v is None: return None
     if v not in mics: raise InputError(f'Lua value {v} names no MIC of the manifest')
     return mics[v]
+def normal_key(e):
+    """The MIC's normal map parameter: its master's name for the role (BakedNormal on MA_HumanSkin_Ver01)."""
+    return e.get('roles', {}).get('BaseNormal', 'BaseNormal')
 
 # ---- views ----
 def view(fw, up, c, w):
@@ -300,7 +303,7 @@ class Check:
         mesh = game_path(glb); out = set()
         for sl, mi in s.mi_of(glb).items():
             e = mic_for(s.lua, s.mics, mesh, K.objpath(mi))
-            if e: out |= {s.tex_file(e['textures'][k]) for k in ('BaseColor', 'BaseNormal') if k in e['textures']} | {s.eve_skin(mi)[0]}
+            if e: out |= {s.tex_file(e['textures'][k]) for k in ('BaseColor', normal_key(e)) if k in e['textures']} | {s.eve_skin(mi)[0]}
         return out
 
     def suit(s, glb):
@@ -327,7 +330,7 @@ class Check:
                 fb = s.tex_file(e['textures']['BaseColor']); fmt = s.man['textures'].get(e['textures']['BaseColor'], {}).get('format')
                 p.update(kind='skin_baked' if sl in mi_of else 'cloth', mic=e['mic'], base_file=fb, base=s.lin(fb), dxt5=fmt == 'PF_DXT5',
                          tint=np.array(e.get('vectors', {}).get('BaseTint', [1, 1, 1])[:3]))
-                if 'BaseNormal' in e['textures']: p['normal'] = K.image(s.tex_file(e['textures']['BaseNormal']))
+                if normal_key(e) in e['textures']: p['normal'] = K.image(s.tex_file(e['textures'][normal_key(e)]))
                 if s.control and p['kind'] == 'skin_baked': p.update(base=p['eve'], base_file=fe, tint=et, dxt5=False)
             else:   # EVE's own material: a census skin slot (in the plan or class a) is EVE's skin left whole
                 p.update(kind='skin_eve' if sl in mi_of or (cls == 'a').mean() > 0.5 else 'cloth', base=p['eve'], tint=et)
