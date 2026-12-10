@@ -234,17 +234,25 @@ under it).
 After a won run (`ended=clear`, or `ended=host` with `final=1` for a guest whose host won) SP's own menu opens by
 itself in the arena as PROTOCOL COMPLETE, before SBO sends EVE home. It is drawn with Stellar Blade's widgets like the
 rest of SP's menu. Its rows: the tier and its name, Waves survived (`<waves> / 20`), Beta Seeds earned (`+<n>`, the
-payout's own figure from `economy/rules.lua`) and Return to Stellar Blade Online. The detail pane reads
+payout's own figure from `economy/rules.lua`), Now open (the tiers the run's clear opened, only when it opened one)
+and Return to Stellar Blade Online. The detail pane reads
 `New in the shop: <name> (<price> Beta Seeds), …` for each reward the shop sells now that it did not sell at the start
-of the run, counting the run's seeds. With none the line is empty. A raid shows "Raid boss defeated" and only the tier
-and Return rows. The status line counts the seconds to the way back.
+of the run, counting the run's seeds. With none the line is empty. A raid shows "Raid boss defeated" and only the tier,
+Now open (when the raid opened a tier) and Return rows. The status line counts the seconds to the way back.
 
 Select (A or Cross on a pad, Enter on a keyboard) or a mouse click anywhere confirms. Back, the menu key and the tabs
 do nothing there. Without a confirm the way back goes 30 s after the result. The screen opens with the menu's own
 guards: a pause closes it and it opens again after. A cutscene or a missing game world that lasts over 3 s skips the
 screen. Eve goes home. `sbo sp back`, the game leaving the run and
 `sbo off` end it as before. Host and guest each see their own screen and leave on their own confirm. After a Lua
-reload mid-run the screen has no shop line.
+reload mid-run the screen has no shop line and no Now open row.
+
+Now open compares SP's tiers at the run's start (`run/run.lua` keeps the list) with SP's catalogue after the result
+(`economy.opened`). When no win screen came on screen before the way back (skipped, refused until the 30 s or no
+summary), the way back says each of those tiers in its own notice: `Survival Protocol: <name> is now open.` A won run
+that opened no tier gets `Survival Protocol: protocol complete.` in its place (`ended=clear` says won also when the
+summary could not be read). A lost run gets no notice. SP's own PROTOCOL COMPLETE splash, which named the tiers in a
+run outside SBO, does not show in an SBO run.
 
 ### The native part's words
 
@@ -322,6 +330,14 @@ mid-swing does not land its hit. Each shield (pause, boss entrance, arena load-i
 EVE becomes hurtable only when no shield is on (`rlShieldEnd`): the shield that ends last puts damage back. A pause
 inside a boss entrance shield or the load-in shield ends without making EVE hurtable while that shield is on. A run
 that ends in the pause menu puts damage back at once unless another shield is on. A solo pause changes nothing.
+
+An SB menu can also stay open while the world runs on (`no_pause`: the kit's `menu_held`, handed to SP's scripts as
+`legacy/host.lua`'s `menu_held`). SP treats it as a pause for the shield and its HUD: EVE is unhurtable while the menu
+is held and for 2 s after it closes. SP's HUD, the hazard banner and the hazard overlays are hidden while it is held.
+The hazards and the tier abilities run on. While the shield is on SP sends EVE none of its `RL_HZ_E_` rows (hurt,
+stun, slow) from a hazard, a tier ability or a modifier: nobody has shown that `bCanBeDamaged` stops them. The
+enemies' rows (`RL_HZ_M_Stun`) still go. The stuck-enemy, wave and win clocks shift only after a real pause. Without
+`menu_held` in the kit nothing changes.
 
 `sbo off` stops SP's timers, so a shield would never reach its own end. SP's relay tick calls `legacy/host.lua`'s
 `halt()` while SBO is off. It ends every SP shield that is on (pause, boss entrance, arena load-in, phase test) and
@@ -795,6 +811,8 @@ lines not sent, the per-pass cap, the `link=` line, the host's `spstart` and the
 `zSBO_SPConditions_P` file among them), the way out of SBO
 Xion, the order of the request and `sprun start`, the result and the way back, the request's removal and a Lua
 reload mid-run. It also checks the hold after a won run: the confirm, the 30 s timeout and the trip's ends during it.
+With no win screen shown it checks the notice of the opened tiers, the won notice when none opened and no notice
+after a lost run.
 `tests/lua/online/modes/sp/ui/page_test.lua` checks the page's rows and selects.
 `tests/lua/online/modes/sp/ui/menu_test.lua` checks SP's menu and its win screen.
 `tests/lua/online/modes/sp/xion/spots_test.lua` checks the spots with made-up places (in the test file only).
@@ -824,7 +842,9 @@ after the menu closes, no write in a solo pause, a boss entrance shield in the g
 It checks a pause inside a boss entrance shield and inside the load-in shield: EVE stays unhurtable until that
 shield's own end.
 It also checks `halt()` at `sbo off` inside the pause grace and inside a boss entrance shield. It checks that a hook
-of SP that fires while the module is off ends the pause shield.
+of SP that fires while the module is off ends the pause shield. With an SB menu held while the world runs on it
+checks the shield and SP's HUD. A hazard started while the menu is held keeps its banner and overlay collapsed and
+sends EVE no `RL_HZ_E_` row until the grace ends.
 `tests/lua/online/modes/sp/legacy/mod_chips_test.lua` checks the modifier chips' boxes on a fake canvas against the
 partner card, the feed and chat, the hazard banner, the roster, the counter, EVE's HP and the game's skill point
 gauge. It checks that every

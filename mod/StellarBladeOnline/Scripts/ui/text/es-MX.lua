@@ -708,7 +708,9 @@ return {
         refused_busy='El menú de Survival Protocol no se abre mientras otra pantalla tiene el control.',
         won_title='PROTOCOLO COMPLETADO',won_raid='Jefe de incursión derrotado',won_waves='Oleadas superadas',
         won_seeds='Beta Seeds ganadas',won_back='Volver a Stellar Blade Online',won_go='Volver',
-        won_new='Nuevo en la tienda: %s',won_timer='Vuelta a Stellar Blade Online en %d s'},
+        won_new='Nuevo en la tienda: %s',
+        won_open='Ahora abierto',won_opened='Survival Protocol: el nivel %s ya está abierto.',won_done='Survival Protocol: protocolo completado.',
+        won_timer='Vuelta a Stellar Blade Online en %d s'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
     sp={notice={open='Host SP · abierto para unirse (%d/%d)'},start={pair_only='Survival Protocol admite 2 jugadores por ahora'}},
     splegacy={tag='EVE  //  SIMULACIÓN DE COMBATE  //  %s',beta='%s  //  BETA',

@@ -818,7 +818,9 @@ return {
     -- hint at SP's two spots in SBO Xion (online/modes/sp/xion/spots.lua). open_menu: the page's first row. From title
     -- on: SP's own menu (online/modes/sp/ui/menu.lua): its title and subtitle, its four tabs, its rows and values, the
     -- hint bar's verbs, the rows that say why a tab is empty, its refusals to open.
-    -- won_: its win screen after a won run (title, raid subtitle, rows, the Return hint, the shop line, the countdown).
+    -- won_: its win screen after a won run (title, raid subtitle, rows, the tiers it opened, the Return hint, the shop
+    -- line, the countdown). won_opened: the notice of a tier it opened when no win screen showed (one notice a tier).
+    -- won_done: the notice of a won run that opened no tier when no win screen showed.
     spmenu={jukebox='Jukebox',jukebox_why='Unlocks when you own every Survival Protocol reward. It plays every track anywhere.',
         runs='Runs',shop='Shop',open='Open',locked='Locked',
         locked_why='This tier is locked: clear the one before it in Survival Protocol.',back='Leave the run',
@@ -843,7 +845,9 @@ return {
         refused_busy='The Survival Protocol menu does not open while another screen holds the input.',
         won_title='PROTOCOL COMPLETE',won_raid='Raid boss defeated',won_waves='Waves survived',
         won_seeds='Beta Seeds earned',won_back='Return to Stellar Blade Online',won_go='Return',
-        won_new='New in the shop: %s',won_timer='Back to Stellar Blade Online in %d s'},
+        won_new='New in the shop: %s',
+        won_open='Now open',won_opened='Survival Protocol: %s is now open.',won_done='Survival Protocol: protocol complete.',
+        won_timer='Back to Stellar Blade Online in %d s'},
     -- World tiers (fight/tiers/tiers.lua): the page's rows (fight/tiers/ui/page.lua): this save's setting and its
     -- notes, the state, the open kills' seeds; the name of the module and of its page; paid, a batch of kills paid
     -- (the seeds, the new total, SP's name of the best kill); cap, the hourly cap of respawned enemies' seeds reached.

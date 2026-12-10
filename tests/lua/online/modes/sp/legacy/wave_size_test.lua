@@ -106,7 +106,7 @@ assert(capped,'the cap is logged')
 env.rlWaveBodies={} for i=1,20 do env.rlWaveBodies[i]=body{} end
 fresh()
 assert(env.rlWaveExtras(4)==0,'a full arena gets no extras')
--- wave 1's live bodies carried into wave 2 do not count toward the cap: each game has its own number of them, and the
+-- wave 1's live bodies carried into wave 2 do not count toward the cap: each game has its own number of them. The
 -- extras rule (both games alike) is never cut by them. 6 counted + 8 carried: all 9 extras come.
 env.rlWaveBodies={} for i=1,14 do env.rlWaveBodies[i]=body{} end
 env.rlWaveCarryN=8

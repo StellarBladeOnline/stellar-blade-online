@@ -2365,6 +2365,14 @@ local function runZoneEvent(zeType, alias)
         if rlZeSuppressed <= 5 or rlZeSuppressed % 50 == 0 then log("zone event " .. tostring(alias) .. " suppressed (quiesced) #" .. rlZeSuppressed) end
         return false
     end
+    -- (sp-coop-fixes) while the pause shield is on (linked: the pause menu or an SB menu held while the world runs on,
+    -- plus 2 s after) Eve gets no RL_HZ_E_ row (hurt, stun, slow) from SP's hazards, tier abilities or modifiers. Nobody
+    -- has shown that bCanBeDamaged stops these rows, so they are not sent. RL_HZ_M_Stun on the enemies still goes.
+    if rlPauseShield and type(alias) == "string" and alias:find("^RL_HZ_E_") then
+        rlZeShielded = (rlZeShielded or 0) + 1
+        if rlZeShielded <= 5 or rlZeShielded % 50 == 0 then log("zone event " .. alias .. " not sent: the pause shield is on #" .. rlZeShielded) end
+        return false
+    end
     local k = tostring(zeType) .. ":" .. tostring(alias)
     rlZeCount[k] = (rlZeCount[k] or 0) + 1; rlZeLastAt = os.clock()
     if not RL_ZONE.allowed(zeType, alias) then   -- (SBO port) a refused kind or row: one log line per kind and row
@@ -5603,9 +5611,17 @@ function rlPauseWatch()
             if gen ~= pauseGen or not rlRunActive then return end
             local p = getPawn()
             local paused = p and try(function() return GSo:IsGamePaused(p) end) == true or false
+            -- (sp-coop-fixes) an SB menu held while the world runs on (no_pause: host.lua's RL_SBO_MENU_HELD) shields Eve
+            -- and hides the HUD as a pause does. The world runs, so the hazards, the tier abilities and the clocks don't wait.
+            -- The hazard banner and overlays step aside (hz.setHeld). runZoneEvent sends Eve no RL_HZ_E_ row while shielded.
+            local held = not paused and type(RL_SBO_MENU_HELD) == "function" and try(RL_SBO_MENU_HELD) == true or false
+            if (paused or held) ~= (rlPauseAway == true) then
+                if paused or held then rlPauseShieldOn(held and "an SB menu is held" or "the pause menu is open") else rlPauseShieldOff() end
+            end
+            rlPauseAway = paused or held
             if paused ~= (rlGamePausedNow == true) then   -- (lua279) pause / unpause: fresh live list, loops hold 1.5 s after
                 if rlForceLiveRefresh then rlForceLiveRefresh() end
-                if paused then rlPausedAt = os.clock(); rlPauseShieldOn() else rlPauseShieldOff() end
+                if paused then rlPausedAt = os.clock() end
                 if not paused then
                     rlUnpausedAt = os.clock(); rlDeathWidgetStale = true
                     rlPauseSeq = (rlPauseSeq or 0) + 1   -- (lua280 B4-b) the wave watchdog restarts its empty-arena clock on its next pass
@@ -5628,8 +5644,9 @@ function rlPauseWatch()
                 end
             end
             rlGamePausedNow = paused                   -- (lua129) tier abilities wait while paused
-            if ann and ann.setPaused then ann.setPaused(paused) end
+            if ann and ann.setPaused then ann.setPaused(paused or held) end
             if hz and hz.setPaused then hz.setPaused(paused) end
+            if hz and hz.setHeld then hz.setHeld(held) end
             ExecuteWithDelay(250, tick)
         end)
     end
@@ -6334,11 +6351,8 @@ function rlRunFailed(why, hint, ended, won)   -- (online) ended: the result's wo
     rlSboResult(ended or "fail", w0, rlRefilled, won)   -- (lua486) SBO mode: the run's result (rlRefilled = the sub-boss is down)
     if rlDifficulty and not won and not AUTOTEST and rlStateRunEnd then rlStateRunEnd("loss", w0) end     -- (lua282)
     if ann then ann.hide() end
-    if won then
-        -- An SBO run: SBO's results screen (ui/menu.lua's won page) says it; the splash only drew over it.
-        if ann and rlSboRun ~= true then ann.splash("PROTOCOL COMPLETE", hint, { 1.0, 0.85, 0.25 }, 4.5) end
-        return
-    end
+    -- won comes only from rlDownEnd, an SBO run: SBO's win screen (ui/menu.lua's won page) says it, no splash.
+    if won then return end
     if ann then ExecuteWithDelay(900, function() ExecuteInGameThread(function() safe("fail line", function() ann.say("@fail") end) end) end) end
     ExecuteWithDelay(1200, function() ExecuteInGameThread(function() safe("run over splash", function()
         if ann and ann.failScreen then
@@ -6371,7 +6385,7 @@ end
 function rlDownEnd(why, ended, won)   -- (a global: main.lua has 200 locals)
     if not (rlSboRun and rlRunActive and not rlRunOver) then return end
     rlDown, rlDownAsk = nil, nil
-    rlRunFailed(why, won and "The host cleared the last wave - returning to Stellar Blade Online" or "Returning to Stellar Blade Online", ended, won)
+    rlRunFailed(why, "Returning to Stellar Blade Online", ended, won)
 end
 function rlAllDown() rlDownEnd("all players down") end
 -- won: the host's line said win (coop v12). It is the team's win: a down or bled-out guest in the run gets it too.
@@ -12849,6 +12863,7 @@ end
 -- PAUSE SHIELD (decision 2026-12-07): with a friend linked, the pause menu pauses only this game while the friend
 -- plays on. The player in the pause menu can't be hurt, as under the boss entrance shield (AActor.bCanBeDamaged,
 -- written by name). It stays on RL_PAUSE_GRACE_S after the menu closes: enemies frozen mid-swing don't land the hit.
+-- An SB menu held while the world runs on (no_pause, rlPauseWatch's held) shields the same way.
 -- Each shield keeps its own end (its own generation: rlPauseGen, rlEntranceGen). Solo: no change.
 RL_PAUSE_GRACE_S = 2
 -- (sp-coop-fixes) one rule for every shield's end: Eve becomes hurtable only when no shield is on (pause, boss
@@ -12858,12 +12873,12 @@ function rlShieldEnd()
     pcall(function() local p = getPawn(); if valid(p) then p.bCanBeDamaged = true end end)
     return true
 end
-function rlPauseShieldOn()
+function rlPauseShieldOn(what)
     if not (rlCoop and rlCoop.linked and rlCoop.linked()) then return end
     rlPauseGen = (rlPauseGen or 0) + 1
     rlPauseShield = true
     pcall(function() local p = getPawn(); if valid(p) then p.bCanBeDamaged = false end end)
-    log("PAUSE SHIELD: Eve can't be hurt while the pause menu is open (linked)")
+    log("PAUSE SHIELD: Eve can't be hurt while " .. tostring(what or "the pause menu is open") .. " (linked)")
 end
 function rlPauseShieldClear(why)
     if not rlPauseShield then return end
@@ -12876,7 +12891,7 @@ function rlPauseShieldOff()
     rlPauseGen = (rlPauseGen or 0) + 1
     local g = rlPauseGen
     ExecuteWithDelay(RL_PAUSE_GRACE_S * 1000, function() ExecuteInGameThread(function()
-        if g ~= rlPauseGen or rlGamePausedNow then return end   -- a newer pause or rlShieldsOff owns its end
+        if g ~= rlPauseGen or rlPauseAway then return end   -- a newer pause, a held menu or rlShieldsOff owns its end
         rlPauseShieldClear(RL_PAUSE_GRACE_S .. " s after the pause menu closed")
     end) end)
 end
