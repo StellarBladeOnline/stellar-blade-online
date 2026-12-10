@@ -229,11 +229,14 @@ if M.settings then
         end)
     end
     -- / on the Equipment page: the Nano Suit search (closet/equip/search.lua); typed into the box while it types.
-    if Key.OEM_TWO then
-        bind('OEM_TWO',nil,function()
-            if M.closet_equip.shown() then ExecuteInGameThread(function() M.closet_equip.key('search') end) end
-        end)
+    -- Review of PR 65: '/' is VK_OEM_2 on US and UK QWERTY (on French AZERTY that key prints '/' too). On German,
+    -- Swiss, Nordic, Spanish, Italian and Portuguese layouts '/' is Shift+7: both open the search, so the hint's '/'
+    -- is the key the player types. A layout that puts '/' elsewhere (Czech, Hungarian) has the hint's click.
+    local function search()
+        if M.closet_equip.shown() then ExecuteInGameThread(function() M.closet_equip.key('search') end) end
     end
+    if Key.OEM_TWO then bind('OEM_TWO',nil,search) end
+    bind('SEVEN','SHIFT',search)
     bind('ESCAPE',nil,function()
         if M.closet_equip.shown() then ExecuteInGameThread(function() M.closet_equip.key('back') end)
         elseif M.pause_tab.page_shown() then ExecuteInGameThread(function() M.pause_tab.nav('back',os.clock()) end)

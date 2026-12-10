@@ -1155,6 +1155,11 @@ end)()
     -- Review of PR 65: kit.azerty() may read the game's language (an engine call): never on UE4SS's key thread.
     assert(azerty_off_game_thread==nil,'kit.azerty() called on the key thread')
     table.remove(ce.keys)
+    -- Review of PR 65: the search opens on '/' as the layout types it: VK_OEM_2 (US, UK) or Shift+7 (German, Nordic,
+    -- Spanish, Italian).
+    key('OEM_TWO'); key('SEVEN','SHIFT')
+    assert(table.concat(ce.keys,' ',6)=='search search',table.concat(ce.keys,' '))
+    table.remove(ce.keys); table.remove(ce.keys)
     pt.navs={}
     link_uidev=nil
     key('D')
