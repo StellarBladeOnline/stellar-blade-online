@@ -9703,6 +9703,7 @@ RL_TITLE_SHOWN_AT = 0
 -- map changes), reads only our cached button, sleeps while the menu is being re-applied or Boss Challenge is open
 local function watchEntryMouse(gen)
     if not TITLE_MOUSE_WATCH then return end
+    if rlSlotIsSbo() then return end   -- (SBO perf) the slot is SBO's: setupTitleEntry caches no rlEntryButton, nothing to watch
     -- (lua248) one poll for every way into our title entry (no hooks):
     --  * mouse: hovered, pressed, then released while still hovered (as before)
     --  * pad / keyboard: our entry has the focus (any of the focus signals below) and either its button reports a
