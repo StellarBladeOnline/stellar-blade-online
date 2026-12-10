@@ -2183,6 +2183,40 @@ return run('page', {
         eq(dropped, 1, 'ours gone off the page')
         eq(sword:IsVisible(), false, "SB's menu sword hidden off the page")
     end,
+    -- Review of PR 65 (F8): off the Weapons page the studio weapon and the turntable tick once after it, not each frame
+    -- of every Equipment screen (a mesh path read and a new table a frame).
+    the_studio_weapon_ticks_only_on_the_weapons_page = function()
+        local BLOOD = require('closet.weapon').BLOOD_EDGE
+        local sword = {vis = false, SkeletalMesh = {path = BLOOD}}
+        function sword:SetSkeletalMesh(m) self.SkeletalMesh = m end
+        function sword:IsVisible() return self.vis end
+        function sword:SetVisibility(v) self.vis = v end
+        function sword:SetHiddenInGame() end
+        local actor = {Mesh_Weapon = sword}
+        local reads = 0
+        local SW = require('closet.weapon').new({any = true, items = function() return {} end,
+            usable = function(path) return {path = path, Skeleton = {}} end,
+            pawn = function() return actor end, components = function(a) return {a.Mesh_Weapon} end,
+            mesh_path = function(c) reads = reads + 1; return c.SkeletalMesh and c.SkeletalMesh.path end,
+            valid = function(x) return x ~= nil end, store = function() return nil end,
+            save = function() end, log = function() end, words = function() return T.en end})
+        local turns = {}
+        local TT = {tick = function(on) turns[#turns + 1] = on end, turning = function() return false end,
+            stop = function() end}
+        local p = on_button({}, 'weapons', {weapon = weapons({SPEAR}), studio_weapon = SW, turntable = TT})
+        reads, turns = 0, {}
+        for _ = 1, 100 do p.tick() end
+        eq(reads, 0, 'no mesh path read off the page') eq(#turns, 0, 'no turntable tick off the page')
+        p.pad('select')
+        p.tick()
+        ok(reads > 0, 'read on the page') eq(turns[#turns], true)
+        p.pad('back')
+        p.tick()
+        eq(turns[#turns], false, 'once on leaving it')
+        reads, turns = 0, {}
+        for _ = 1, 100 do p.tick() end
+        eq(reads, 0, 'none after') eq(#turns, 0)
+    end,
     -- Review of PR 65 (F4): the pause menu closed (or another tab) or sbo off while the Weapons page showed left our
     -- copy on SB's studio and SB's sword hidden in game. forget and stop take ours off and show SB's again.
     forget_and_stop_take_the_turning_copy_off = function()
