@@ -14,23 +14,21 @@ bool tiers_fault_logged = false;
 // "tiers on", "tiers off", "tiers set <1-12> ...", "tiers force <0-7>", "tiers seed <n>" and "tiers seed <n> near"
 // (link/protocol.h's Request::tiers 1 to 6).
 // tiers.lua sends a group at each change: seed (which starts it in tiers_next), up to 12 sets, then on, which hands the
-// whole group to the job. So a group sent again while on never leaves the job off or with part of its lines. Off drops
-// every line at once and gives each raise back. Refused off the pinned build, after sbo off and after the latch.
-// Returns the line for the log, or an empty one for an accepted on, off, set or seed.
+// whole group to the job. So a group sent again while on never leaves the job off or with part of its lines. Off stops
+// the job: the raises made stay, so the same group sent again changes nothing. Refused off the pinned build, after sbo
+// off and after the latch. Returns the line for the log, or an empty one for an accepted on, off, set or seed.
 std::string ask_tiers(const sbo::Request &request) {
   if (!game_pinned || blocked || tiers_faulted || tiers_beat.latched())
     return std::string("tiers: refused ") + (blocked ? "after sbo off" : !game_pinned ? "off the pinned build" : "after its fault");
   std::lock_guard<std::mutex> lock(tiers_m);
   switch (request.tiers) {
   case 1:
-    tiers_want.group = tiers_next, tiers_want.on = true;
+    tiers_want.group = tiers_next;
     ++tiers_want.seq;
     tiers_on = true;
     return {};
-  case 2: // The job runs on until it gave each raise back (tiers_undo_due).
-    tiers_on = false, tiers_undo_due = true;
-    tiers_want.on = false;
-    ++tiers_want.seq;
+  case 2:
+    tiers_on = false;
     return {};
   case 3: // The core's own rule; link/protocol.h's bounds already hold it.
     if (!tiers_next.add(int(request.number), fight::tiers::line_of(request.rate, request.effects)))

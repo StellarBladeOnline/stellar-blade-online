@@ -10,9 +10,10 @@ namespace {
 // hold each frame (a map load, the net mode, the zone's type, a cutscene, photo mode) and arms the job by
 // fight/tiers/beat.h's rule. The job runs once per logic turn, pushing itself again from inside SB's drain as the
 // fight's job does: a census every fight::kCensusTurns turns (new rolls only while nothing holds them), the kill
-// watch every turn. Both threads run under this part's latch: the first fault ends world tiers for the run. A new
-// group, an off included, gives each raise back (Tiers::run and undo) before the next census. After a fault or sbo off
-// the raises already made stay on their actors until these leave the map. After sbo off the job ends at its next turn.
+// watch every turn. Both threads run under this part's latch: the first fault ends world tiers for the run. Off ends
+// the job: the raises already made stay on their actors, so the same group sent again changes nothing. A new group
+// moves each kept raise to its new line at the next census (Tiers::run, retier()). After a fault or sbo off the raises
+// already made stay on their actors until these leave the map. After sbo off the job ends at its next turn.
 // SB's functions, called only from inside the job and as the fight's job calls them (glue/tick/fight_game_shared.inc):
 // FindActor, the EventSpawnTable row by EventSpawnId, ApplyStat (stat, 0, delta, 0, no cause, 0, 0, 0, no notify,
 // ignore NoDamage) and the effect call with the actor as its own caster. The game thread calls SB's zone row of the
@@ -21,7 +22,6 @@ fight::tiers::Tiers tiers_core; // The logic thread's.
 fight::tiers::Beat tiers_beat;
 char tiers_map_said[200] = {}; // The refused actor map's values, written once before the latch; tiers_pass says them.
 std::atomic<bool> tiers_faulted{false}, tiers_on{false};
-std::atomic<bool> tiers_undo_due{false}; // `tiers off` came: the job runs on until each raise is given back.
 std::atomic<uint64_t> tiers_fault_code{0}, tiers_fault_rva{0}, tiers_fault_address{0};
 std::atomic<uint8_t> tiers_hold{uint8_t(fight::tiers::Hold::load)}; // The game thread's last read.
 std::atomic<uint32_t> tiers_epoch{0};                               // Moved at each map load the game thread sees.
@@ -29,7 +29,6 @@ std::atomic<uint32_t> tiers_eve{0};                                 // Our EVE's
 // Lua's lines, under tiers_m: the worker's copy, numbered so the job takes each change once.
 struct TiersWant {
   uint32_t seq = 0;
-  bool on = false;           // `tiers on` (true) or `tiers off` came last
   fight::tiers::Group group; // the last group `tiers on` handed over: its seed, nearby and lines
   uint8_t force = 0;
   bool forced = false;
@@ -143,27 +142,6 @@ void tiers_census(uint64_t logic, bool rolling) {
       game_function<ApplyEffect>(kApplyEffect)(reinterpret_cast<void *>(logic), la, la, id, kZero, 0, nullptr);
   }
 }
-// The raises Tiers::run took back: each kept actor it marked found again by SB's lookup, its rates read, then each
-// delta made through ApplyStat as the raise made it. SetStat brings MaxHP and HP along (tiers.h), so HP is not written.
-void tiers_undo(uint64_t logic) {
-  std::vector<std::pair<uint32_t, uint64_t>> las; // Each actor read: its GUID and logic actor.
-  const auto out = tiers_core.undo([&](uint32_t guid) {
-    fight::tiers::Now n;
-    fight::tiers::Actor a;
-    uint64_t fsb = 0;
-    const uint64_t la = reinterpret_cast<uintptr_t>(
-        game_function<FindActor>(kFindActor)(reinterpret_cast<void *>(logic), int32_t(guid)));
-    if (la && tiers_read(la, guid, a, fsb))
-      n.present = true, n.life = a.life, n.stats = tiers_stats(fsb), las.push_back({guid, la});
-    return n;
-  });
-  for (const fight::tiers::Raise &r : out)
-    for (const auto &[guid, la] : las)
-      if (guid == r.guid)
-        for (const fight::tiers::Raise::Stat &s : r.stats)
-          game_function<ApplyStat>(kApplyStat)(reinterpret_cast<void *>(la), s.id, 0, s.delta, 0, nullptr, 0, 0, 0, 0,
-                                               1);
-}
 // The kill watch: each kept actor found again by SB's lookup.
 void tiers_eve_place(uint64_t logic, fight::tiers::View &v);
 // v: this turn's view with our EVE's place (tiers_eve_place): a kill within 50 m of her pays.
@@ -211,10 +189,8 @@ __declspec(noinline) void tiers_simulate_body(fight::Job &job) {
   const uint32_t turn = at<uint32_t>(logic + fight::kTurn);
   if (!tiers_beat.fresh(job, turn))
     return;
-  // Off with no raise left to give back, sbo off or latched: no push, so the job ends. A net mode other than 0: no
-  // call; the arm comes back at 0.
-  const bool on = tiers_on;
-  if ((!on && !tiers_undo_due) || blocked || tiers_beat.latched() || !game::plausible(net) ||
+  // Off, sbo off or latched: no push, so the job ends. A net mode other than 0: no call; the arm comes back at 0.
+  if (!tiers_on || blocked || tiers_beat.latched() || !game::plausible(net) ||
       at<int32_t>(net + fight::kNetMode) != 0)
     return;
   const uint64_t now = clock_us() / 1000;
@@ -222,7 +198,7 @@ __declspec(noinline) void tiers_simulate_body(fight::Job &job) {
   if (tiers_m.try_lock()) {
     if (tiers_want.seq != tiers_seq) {
       tiers_seq = tiers_want.seq;
-      tiers_core.run(tiers_want.group, tiers_want.on);
+      tiers_core.run(tiers_want.group);
       if (std::exchange(tiers_want.forced, false))
         tiers_core.force(tiers_want.force);
     }
@@ -235,10 +211,9 @@ __declspec(noinline) void tiers_simulate_body(fight::Job &job) {
   }
   fight::tiers::View eve;
   tiers_eve_place(logic, eve);
-  tiers_watch(logic, eve); // Before the undo, so a death in this turn still pays.
-  tiers_undo(logic);       // Before the census, which rolls those actors again under the new group.
-  if (on && (tiers_census_turn == fight::kNever || turn < tiers_census_turn ||
-             turn - tiers_census_turn >= fight::kCensusTurns)) {
+  tiers_watch(logic, eve); // Before the census, so a death in this turn pays at the tier it had.
+  if (tiers_census_turn == fight::kNever || turn < tiers_census_turn ||
+      turn - tiers_census_turn >= fight::kCensusTurns) {
     tiers_census_turn = turn;
     tiers_census(logic, tiers_hold == uint8_t(fight::tiers::Hold::none));
   }
@@ -250,9 +225,7 @@ __declspec(noinline) void tiers_simulate_body(fight::Job &job) {
     tiers_view = std::move(v);
     tiers_view_m.unlock();
   }
-  if (!on && tiers_core.kept() == 0) // Off and every raise given back: the job ends.
-    tiers_undo_due = false;
-  else if (!tiers_beat.latched())
+  if (!tiers_beat.latched())
     game_function<SendJob>(kSendJob)(nullptr, &job, 0); // Pushed from inside a drain: it lands on turn + 1.
 }
 // Slot 1, which SB's drain calls with the job on its logic thread. The first fault ends world tiers for the run.
@@ -323,7 +296,7 @@ bool tiers_plain(uint64_t from, void *out, size_t n) {
   return true;
 }
 // The game thread's frame: the map load (also while off, so the actors that left the map meanwhile are forgotten), then
-// while on or a raise is still to give back after off the rest of the hold, EVE's GUID and the arm.
+// while on the rest of the hold, EVE's GUID and the arm.
 __declspec(noinline) void tiers_frame(bool on) {
   using fight::tiers::Hold;
   const uint64_t block = base + (game::kGlobalsBlock - game::kImageBase);
@@ -369,7 +342,7 @@ void tiers_tick() {
   if (!std::exchange(tiers_inited, true))
     tiers_beat.init(&kTiersJobVtable);
   __try {
-    tiers_frame(tiers_on || tiers_undo_due);
+    tiers_frame(tiers_on);
   } __except (fault_filter(GetExceptionInformation(), tiers_fault_code, tiers_fault_rva, tiers_fault_address)) {
     tiers_beat.latch("fault");
     tiers_faulted = true;
