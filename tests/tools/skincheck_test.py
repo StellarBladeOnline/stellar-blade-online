@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+# SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+"""tools/characters/skincheck.py's rules on made-up data. EVE tone: a patch of EVE's texels inside her skin is flagged.
+A slot that is all EVE's skin (the control) is flagged whole: a rule that takes the tone from the slot itself misses it.
+EVE's paint is not her skin. Cracks: two vertices on one spot of EVE that part on her joints are a crack. A gap her pose
+opens between two parts is none. Streaks: a block of streaks the bake has is flagged. A single crease line of her
+skin, a smooth tone change, a weave EVE's texture has too and plain pores are not. Without the density rule the crease
+would be flagged. Seams: a colour step and a 7 degree tilt of the normal at a material border go over SB's limit, a
+5 degree tilt does not. A UV seam step EVE's texture lacks is over, one EVE has is not. Painted skin left EVE's, alpha
+flips, streak patches, the Lua map lookup and the object paths are checked too. Bad input exits 2.
+Run: python3 -I tests/tools/skincheck_test.py"""
+import importlib.util
+import os
+import sys
+import tempfile
+from pathlib import Path
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.argv = [sys.argv[0]]
+spec = importlib.util.spec_from_file_location('skincheck', ROOT / 'tools/characters/skincheck.py')
+sc = importlib.util.module_from_spec(spec); spec.loader.exec_module(sc)
+K, S = sc.K, sc.S
+rng = np.random.default_rng(7)
+
+# 1. EVE tone: her tone, EVE's skin 6 to 7 dE2000 away, a stocking EVE paints
+her_lin = np.array([0.55, 0.36, 0.27]); eve_lin = np.array([0.62, 0.45, 0.38]); her = K.lab(her_lin)
+n = 400; el = K.lab(eve_lin * (1 + 0.01 * rng.standard_normal((n, 3))))
+paint = np.arange(n) >= 360; el[paint] = K.lab(np.array([0.05, 0.05, 0.06]))   # EVE's black stocking texels
+bl = K.lab(her_lin * (1 + 0.01 * rng.standard_normal((n, 3)))); patch = (np.arange(n) >= 100) & (np.arange(n) < 140); bl[patch] = el[patch]
+bl[paint] = el[paint]   # the bake keeps EVE's paint
+assert K.de2000(K.lab(eve_lin), her) > 2, 'the test needs EVE\'s tone off hers'
+fl = sc.evetone(bl, el, her)
+assert (fl == patch).all(), f'EVE tone flags {np.nonzero(fl != patch)[0][:10]} off the patch'
+ctl = sc.evetone(el, el, her)   # the control: the slot shows EVE's own skin
+assert ctl[~paint].all() and not ctl[paint].any(), 'the control is not flagged whole'
+
+# 2. cracks: a vertex split on EVE parts on her; two parts her pose moves apart do not count
+P0 = np.array([[0, 0, 0], [0, 0, 0.004], [1, 0, 0], [1, 0, 0], [10, 0, 0], [14, 0, 0]], float)
+P1 = P0 + np.array([[0, 0, 0], [0.2, 0, 0], [0, 0, 0], [0.05, 0, 0], [0, 0, 0], [3, 0, 0]])
+pr, sep = sc.cracks(P0, P1)
+assert [tuple(x) for x in pr] == [(0, 1), (2, 3)] and (sep > sc.CRACK[1]).tolist() == [True, False], (pr, sep)
+assert len(sc.cracks(np.zeros((0, 3)), np.zeros((0, 3)))[0]) == 0
+
+# 3. streaks on a 256 texture: pores everywhere, the bake's streak block, a crease, a smooth dome, a weave EVE has too
+def pores(seed):
+    r = np.random.default_rng(seed).standard_normal((256, 256, 1)).astype(np.float32); b = K.blur(r, 1.0)[..., 0]; return 60 + b / b.std()   # pores of 1 L* unit
+Le, Lb = pores(1), pores(2)
+cols = np.random.default_rng(3).standard_normal(256).astype(np.float32) * 3
+Lb[20:120, 20:120] += cols[None, 20:120]   # streaks: constant down each column
+Lb[180:183, 20:236] -= 6   # one crease line of her skin
+yy, xx = np.mgrid[0:110, 0:110] * np.pi / 109; Lb[140:250, 140:250] = 60 + 8 * np.sin(xx) * np.sin(yy)   # a smooth tone dome, no pores
+for L in (Lb, Le): L[140:240, 20:120] += cols[None, 20:120]   # a weave in both textures
+st = sc.stripes(Lb, Le)
+assert st[40:100, 40:100].mean() > 0.9, f'streak block flagged at {st[40:100, 40:100].mean():.2f}'
+out = np.ones_like(st); out[:140, :140] = False
+assert not st[out].any(), f'{int(st[out].sum())} texels flagged off the streak block'
+old = dict(sc.STRIPE); sc.STRIPE['rho'] = 0
+assert sc.stripes(Lb, Le)[178:185, 30:226].any(), 'without the density rule the crease is not flagged: the test cannot fail'
+sc.STRIPE.update(old)
+cm = np.zeros((64, 64), np.float32); cm[2:6, 2:6] = 0.25; cm[40:44, 40:42] = 0.5
+assert sc.block_patches(cm, 8) == [4.0, 4.0] and sc.block_patches(cm, 64) == [8.0], (sc.block_patches(cm, 8), sc.block_patches(cm, 64))
+assert sc.boxcount(np.ones((5, 5), bool), 1)[0, 0] == 4 and sc.boxcount(np.ones((5, 5), bool), 1)[2, 2] == 9
+
+# 4. seams at a material border: two tubes meeting on a ring
+def tube(z0, z1, rows=5, n=24, v0=0.0):
+    a = 2 * np.pi * np.arange(n) / n; zs = np.linspace(z0, z1, rows)
+    P = np.array([[5 * np.cos(t), 5 * np.sin(t), z] for z in zs for t in a]); N = S.unit(P * [1, 1, 0])
+    T = S.unit(np.stack([-P[:, 1], P[:, 0], np.zeros(len(P))], 1))
+    F = [[i * n + k, i * n + (k + 1) % n, (i + 1) * n + (k + 1) % n] for i in range(rows - 1) for k in range(n)]
+    F += [[i * n + k, (i + 1) * n + (k + 1) % n, (i + 1) * n + k] for i in range(rows - 1) for k in range(n)]
+    uv = np.array([[0.05 + 0.9 * k / n, v0 + 0.4 * i / rows] for i in range(rows) for k in range(n)])
+    return P, np.array(F), uv, N, T
+def flat(rgb): im = np.zeros((4, 4, 3), np.float32); im[:] = rgb; return im
+def nmap(x): im = np.zeros((4, 4, 4), np.float32); im[..., 0] = (x + 1) / 2; im[..., 1] = 0.5; im[..., 3] = 1; return im
+def part(name, z0, z1, base, normal=None, v0=0.0):
+    P, F, uv, N, T = tube(z0, z1, v0=v0); return dict(name=name, P=P, F=F, uv=uv, N=N, T=T, w=np.ones(len(P)), base=base, normal=normal, tint=np.ones(3))
+skin = flat(K.lin(np.array([0.8, 0.6, 0.5])))
+a, b = part('a', 0, 10, skin), part('b', 10, 20, skin, v0=0.5)
+res, bad = sc.border_seams([a, b], [0, 1]); r = res['a | b']
+assert r['n'] == 24 and r['over'] == 0 and r['dE_max'] < 1e-6 and len(bad) == 0, r
+res, _ = sc.border_seams([a, part('b', 10, 20, flat(K.lin(np.array([0.85, 0.6, 0.5]))))], [0, 1]); assert res['a | b']['over'] == 24, res
+res, _ = sc.border_seams([a, part('b', 10, 20, skin, nmap(np.sin(np.radians(7))))], [0, 1]); assert res['a | b']['over'] == 24, res
+res, _ = sc.border_seams([a, part('b', 10, 20, skin, nmap(np.sin(np.radians(5))))], [0, 1]); assert res['a | b']['over'] == 0, res
+res, _ = sc.border_seams([dict(a, name='band'), dict(b, name='face')], [0, 1], skip=[('face', 'band')]); assert res == {}, res
+# UV seams inside a baked slot: one tube cut along u = 0, its ring seam a step the bake has and EVE's texture lacks
+P, F, uv, N, T = tube(0, 10); dup = np.arange(0, len(P), 24); P2 = np.concatenate([P, P[dup]]); uv2 = np.concatenate([uv, uv[dup] + [0.9, 0]])
+F2 = F.copy(); last = (F % 24 == 0) & (np.roll(F, 1, 1) % 24 == 23) | (F % 24 == 0) & (np.roll(F, -1, 1) % 24 == 23)
+F2[last] = len(P) + F[last] // 24
+img = np.zeros((64, 64, 3), np.float32); img[:] = K.lin(np.array([0.8, 0.6, 0.5])); img[:, 60:] = K.lin(np.array([0.9, 0.6, 0.5]))
+p = dict(P=P2, F=F2, uv=uv2, base=img, eve=np.repeat(np.repeat(flat(K.lin(np.array([0.8, 0.6, 0.5]))), 16, 0), 16, 1))
+info, pts = sc.uv_seams(p); assert info['n'] == 5 and info['over'] == 5 and len(pts) == 5, info
+info, _ = sc.uv_seams(dict(p, eve=img)); assert info['over'] == 0, info
+
+# 5. painted skin left EVE's, alpha flips
+uvs = np.array([[0.125, 0.125], [0.875, 0.875]]); eve = np.zeros((4, 4, 3), np.float32); eve[:2] = 0.3; eve[2:] = 0.6
+assert sc.left_eve(eve, eve, uvs).all() and not sc.left_eve(eve * 0.8, eve, uvs).any()
+mixed = eve.copy(); mixed[2:] = 0.5; assert list(sc.left_eve(mixed, eve, uvs)) == [True, False]
+assert sc.alpha_flips(np.array([1, 1, 0, 0, 0.]), np.array([1, 0, 0, 0, 1.])) == (2, 3)
+
+# 6. the Lua map: mesh and material key first, then the material; a value with no MIC is an input error
+mics = {'/G/M1.M1': 'm1', '/G/M2.M2': 'm2'}; lua = {'/G/S.S|/G/A.A': '/G/M1.M1', '/G/A.A': '/G/M2.M2', '/G/B.B': '/G/X.X'}
+assert sc.mic_for(lua, mics, '/G/S.S', '/G/A.A') == 'm1' and sc.mic_for(lua, mics, '/G/T.T', '/G/A.A') == 'm2'
+assert sc.mic_for(lua, mics, '/G/S.S', '/G/C.C') is None
+try: sc.mic_for(lua, mics, '/G/S.S', '/G/B.B'); raise AssertionError('a Lua value without its MIC passed')
+except sc.InputError: pass
+assert sc.game_path('/x/export/SB/Content/Art/Character/PC/CH_P_EVE_63/CH_P_EVE_63.glb') == '/Game/Art/Character/PC/CH_P_EVE_63/CH_P_EVE_63.CH_P_EVE_63'
+assert sc.game_path('/x/y/z.glb') is None
+
+# 7. input errors exit 2
+with tempfile.TemporaryDirectory() as d:
+    assert sc.main(['--plan', os.path.join(d, 'none.json'), '--bake', d, '--tri', d, '--out', d, '--group', 'lily', '--suits', 'a.glb']) == 2
+    assert sc.main(['--plan', os.path.join(d, 'none.json'), '--bake', d, '--tri', d, '--out', d, '--group', 'lily']) == 2
+print('skincheck_test ok')
