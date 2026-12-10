@@ -207,7 +207,8 @@ matches none of the listed addresses writes `paint: a scan of ... matched none`,
 - A slot 0 that is no longer the painted instance (SB set its own material) is painted again. A mesh at another
   address (streaming made it again) is painted again with its own materials saved. UE4SS gives a new object at each
   property read, so the mesh is compared by address. 4 enemies are checked a pass.
-- An engine error is logged once per class. That actor stays unpainted until it leaves the list.
+- An engine error is logged once per class. That actor stays unpainted until it leaves the list. A paint that fails
+  before it saved the materials gives the actor no speed or size either: nothing would give them back.
 - A pass slower than 8 ms is logged as `paint: slow pass`, at most once a minute.
 
 A class with no `EmissiveColor` parameter keeps its look. That has not been checked in game.
