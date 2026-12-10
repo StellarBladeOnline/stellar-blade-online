@@ -36,6 +36,9 @@ Clean-room rules for this code (`mod/StellarBladeOnline/Scripts/closet/cns_impor
    code page, so it cannot open a path with letters outside ASCII, such as an accented letter. For such a pack the
    DLL first writes a copy, `sbo-cns-pack-<n>.json`, in the mod folder, then ends the pack's line with a tab and that
    name. The catalogue reads that pack from its copy. The pack keeps its own path in the catalogue and the log.
+   The list also names each `.closet.json` sidecar under `~mods`. A pack with no sidecar beside it reads one in a
+   folder whose name differs only by Vortex's load order prefix (`BGD-` for `BFU-`): Vortex deploys a pack again under
+   a new prefix and leaves a sidecar it did not install in the old folder.
 2. The catalogue reads that list in steps from the first closet tick (the title screen), 4 ms of reading a frame,
    so it is done before the pause menu opens. A page that opens first and a wear read it whole at once.
    `sbo closet rescan` reads every pack again, none taken from the last read or the index. The restore of a kept look

@@ -692,7 +692,8 @@ The Lua tests are in `tests/lua/closet/`. All but `off_test.lua` and `closet_tes
   `FitMeshType`, the variants, `UserConfigs`, the piece hints, bad entries, `CnsImport.should_read` and the merge of
   packs by `UniqueFitID`.
 - `packs_test.lua` runs the pack catalogue: the DLL's `sbo-cns-packs.txt`, the read of each pack, the stamp cache,
-  the log said once and the catalogue by `UniqueFitID`.
+  the log said once and the catalogue by `UniqueFitID`; a sidecar beside its pack, one Vortex left in the folder of
+  an older load order prefix, and the closet's own.
 - `dress_test.lua` runs `sbo closet wear` over fake UE4SS objects: the plan, the mix on EVE, her own look kept and
   given back, the watchdog, the body rule, the copy of the ghost's resolve and skeleton guard; the refusals.
 - `colour_test.lua` runs the colour layer on a fake dress and fake components: every slot's role, the swatches, a
