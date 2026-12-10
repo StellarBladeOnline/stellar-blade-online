@@ -992,7 +992,7 @@ class Bake:
         _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
         cen = V['PL'][F].mean(1); clash = int((np.linalg.norm(cen - cen[first][inv], axis=1) > 0.5).sum())
         # a mirrored layout (CH_P_EVE_47's legs, feet and lower back) gives a left and a right triangle of one mesh one UV
-        # place: her skin of the kept one shows on both sides
+        # place: her skin of the kept one shows on both sides (the kept one lies left at some places, right at others)
         k0 = first[inv]; tw = (k0 != np.arange(nf)) & (V['mesh'][F[:, 0]] == V['mesh'][F[k0, 0]]) & (np.linalg.norm(cen - cen[k0], axis=1) >= 1.0)
         F = F[np.sort(first)]
         log(f'== {name}: {len(u["mis"])} MIs, {len(ms)} meshes, {len(V["PL"])} vertices, {nf} triangles, {len(F)} places in UV '
