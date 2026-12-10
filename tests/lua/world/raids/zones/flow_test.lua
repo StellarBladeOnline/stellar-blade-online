@@ -128,6 +128,28 @@ local me9=w9.me
 w9.me=nil; w9.f.tick()
 assert(#w9.asks==1 and w9.f.state().phase=='up',w9.asks[#w9.asks])
 w9.me=me9; w9.f.tick(); assert(#w9.asks==1 and w9.f.state().phase=='up')
+-- SP's ledger refuses the pay (a Night Operation run, its shop, a line pending): the kill waits in phase pay, no
+-- respawn of the same boss, the pay is tried each pass under the kill's key and lands once the ledger takes it
+local w10=world(); walk(w10,0); w10.f.tick()
+local refuse='a run is on'
+local pay10=w10.o.sp.pay
+w10.o.sp.pay=function(key,amount) if refuse then return nil,refuse end return pay10(key,amount) end
+w10.status='raid=up why=none tier=1 guid=14'; w10.f.tick()
+w10.status='raid=killed why=none tier=1 guid=14 hp=0 killer=1'; w10.f.tick()
+local st10=w10.f.state()
+assert(st10.phase=='pay' and #w10.ledger==0)
+local kill10=w10.unix
+w10.unix=w10.unix+5; w10.clock=w10.clock+5; w10.f.tick(); w10.f.tick()
+assert(w10.f.state().phase=='pay' and #w10.asks==1,#w10.asks)
+refuse=nil; w10.f.tick()
+assert(w10.f.state().phase=='idle' and #w10.ledger==1 and w10.ledger[1].key==F.key('G6',st10.tier,kill10))
+w10.f.tick(); assert(#w10.asks==1,'the zone rests after the paid kill')
+-- a kill not by EVE: the same boss is not asked again for 30 s
+local w11=world(); walk(w11,0); w11.f.tick()
+w11.status='raid=up why=none tier=1 guid=15'; w11.f.tick()
+w11.status='raid=killed why=none tier=1 guid=15 hp=0 killer=0'; w11.f.tick()
+w11.clock=10; w11.f.tick(); assert(#w11.asks==1,#w11.asks)
+w11.clock=31; w11.f.tick(); assert(#w11.asks==2)
 -- status lists every zone
 assert(select(2,w.f.status():gsub('\n',''))==1)
 
