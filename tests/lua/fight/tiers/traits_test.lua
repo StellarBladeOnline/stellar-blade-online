@@ -11,27 +11,31 @@ local Traits=require('fight.tiers.traits')
 local speeds -- by address: the last speed asked (false: the tier's)
 local body={speed=function(a,mul) speeds[a.address]=mul or false return true end}
 local function actor(address,x)
-    return {address=address,at={X=x,Y=0,Z=0},K2_GetActorLocation=function(self) return self.at end}
+    return {address=address,at={X=x,Y=0,Z=0},K2_GetActorLocation=function(self) return self.at end,
+        IsRunningSkill=function(self) return self.skill==true end,IsBattle=function(self) return self.battle==true end,
+        K2_TeleportTo=function(self,to,rot) self.at,self.yaw=to,rot.Yaw self.moves=(self.moves or 0)+1 return true end}
 end
 local U={valid=function(o) return o~=nil and o.gone~=true and o or nil end,address=function(o) return o.address end}
-local t,coop,logs
+local t,coop,logs,eve
 local function new()
-    speeds,t,coop,logs={},100,false,{}
+    speeds,t,coop,logs,eve={},100,false,{},nil
     return Traits.new({U=U,body=body,clock=function() return t end,coop=function() return coop end,
-        eve=function() return nil end,random=function() return 0.5 end,log=function(m) logs[#logs+1]=m end})
+        eve=function() return eve end,random=function() return 0.5 end,log=function(m) logs[#logs+1]=m end})
 end
 local function rec(a,tier,listed) return {address=a.address,actor=a,tier=tier,boss=false,listed=listed} end
 
--- the switches: frenzy on by default; an unknown name refused
+-- the switches: frenzy on by default; dash off until a game test; an unknown name refused
 local tr=new()
-assert(tr.on('frenzy'))
+assert(tr.on('frenzy') and not tr.on('dash'))
 assert(tr.set('frenzy',false)==true and not tr.on('frenzy'))
 assert(tr.set('x',true)==false)
-assert(tr.state()=='traits: frenzy off')
+assert(tr.state()=='traits: frenzy off, dash off')
 tr.set('frenzy',true)
--- frenzy holds in a Coop session: it moves no enemy
+tr.set('dash',true)
+-- in a Coop session frenzy holds (it moves no enemy); dash stays off whatever its switch
 coop=true
-assert(tr.on('frenzy') and tr.state()=='traits: frenzy on')
+assert(tr.on('frenzy') and not tr.on('dash'))
+assert(tr.state()=='traits: frenzy on, dash on (off in a Coop session)',tr.state())
 
 -- frenzy: c falls (leaves the list); a (5 m) speeds up, b (30 m) and d (tier 2) do not
 tr=new()
@@ -80,4 +84,49 @@ speeds={}
 tr.stop()
 assert(speeds[1]==false)
 
+-- dash: a tier 2 enemy 20 m from EVE; the first tick only sets its first try 1.5-4 s later (random 0.5: 2.75 s)
+tr=new()
+tr.set('dash',true)
+eve=actor(99,0)
+local r2=actor(20,2000)
+tr.tick({rec(r2,2,true)})
+assert(r2.moves==nil)
+t=t+2.7 tr.tick({rec(r2,2,true)})
+assert(r2.moves==nil)
+-- due: 9 m toward EVE, 20 cm up, facing her
+t=t+0.1 tr.tick({rec(r2,2,true)})
+assert(r2.moves==1 and r2.at.X==1100 and r2.at.Z==20 and math.abs(r2.yaw-180)<1e-9,tostring(r2.at.X))
+assert(logs[#logs]=='world tiers: dash: a tier 2 enemy 9 m closer')
+-- the next comes 8-12 s later (random 0.5: 10 s); now 11 m out: 8.5 m, never closer than 2.5 m
+t=t+9.9 tr.tick({rec(r2,2,true)})
+assert(r2.moves==1)
+t=t+0.2 tr.tick({rec(r2,2,true)})
+assert(r2.moves==2 and math.abs(r2.at.X-250)<1e-6)
+-- 2.5 m out (under 10 m): no dash, another look 1 s later
+t=t+11 tr.tick({rec(r2,2,true)})
+assert(r2.moves==2)
+-- fighting or running a skill: refused, another try 2 s later
+local r3=actor(21,2000)
+r3.battle=true
+tr.tick({rec(r3,2,true)})
+t=t+5 tr.tick({rec(r3,2,true)})
+assert(r3.moves==nil)
+r3.battle=nil r3.skill=true
+t=t+2.1 tr.tick({rec(r3,2,true)})
+assert(r3.moves==nil)
+r3.skill=nil
+t=t+2.1 tr.tick({rec(r3,2,true)})
+assert(r3.moves==1)
+-- no dash: off, in a Coop session, a boss, another tier, an enemy that left the list, no EVE
+for _,case in ipairs({'off','coop','boss','tier','left','noeve'}) do
+    tr=new()
+    tr.set('dash',case~='off')
+    coop=case=='coop'
+    eve=case~='noeve' and actor(99,0) or nil
+    local r=actor(30,2000)
+    local rr=rec(r,case=='tier' and 3 or 2,case~='left')
+    rr.boss=case=='boss'
+    for _=1,3 do tr.tick({rr}) t=t+5 end
+    assert(r.moves==nil,case)
+end
 print('traits_test ok')
