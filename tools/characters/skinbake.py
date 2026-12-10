@@ -11,7 +11,7 @@
 #
 # The plan names her row bodies (glb, UE cm), her full skin textures, her groups (rows whose neck bands meet a suit alike,
 # each with its family MI and its bands as FBX), the eve-extract json folders (MIs, masters, textures), the export roots
-# of the textures, the EVE skin MIs with the meshes and slots that wear them, and per MI the plain EVE skin of its layout.
+# of the textures, the EVE skin MIs with the meshes and slots that wear them. Each MI names the plain EVE skin of its layout.
 # Correspondence: the EVE skin is landed on her joints as the stage master-poses a suit (a bone her body lacks follows its
 # parent with its own ref local). Then the closest point of the union of her rows' skin slots: normals within 72
 # degrees, same side when abs(y) > 2 cm, within 4 cm. A closest point on an open edge of her skin is no match. An edge
@@ -1281,7 +1281,7 @@ class Bake:
                     if bad: fails.append(f'seam {o["ms"][i]["glb"].rsplit("/", 1)[1][:-4]} / {r["name"]}')
         Ni = Oi = Ei = En = Ae = None
         ty, tx = o['ty'], o['tx']; sub = np.random.default_rng(0).permutation(len(ty))[:500000]; out = A[ty[sub], tx[sub], :3]
-        # paint kept: painted texels are EVE's, the others the skin, and the paint found again on the output
+        # paint kept: painted texels are EVE's, the others the skin. The paint is found again on the output
         nz = np.ones(len(a), bool); nz[zt[wz[:, 0] > 0]] = False; a, pre, nz = a[sub], pre[sub], nz[sub]   # half a million texels at most
         ev = lab(o['eve_col'][sub]); ol = lab(out); pl = lab(np.clip(pre, 0, 1))
         p1 = (a >= 0.99) & nz; p0 = (a <= 0.01) & nz
