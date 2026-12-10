@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/legacy/main.lua: SP's title entry poll (watchEntryMouse) does not start while the title menu's slot is
--- SBO's (rlSlotIsSbo): SP has no entry there to watch, and the poll ticked every 400 ms on the title for nothing.
+-- SBO's (rlSlotIsSbo): SP has no entry there to watch. The poll ticked every 400 ms on the title for nothing.
 -- main.lua runs only in game, so this test loads the poll from the source with fakes.
 local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
 local s=f:read('a')
