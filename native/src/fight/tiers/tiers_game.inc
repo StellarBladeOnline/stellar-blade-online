@@ -65,11 +65,11 @@ bool tiers_read(uint64_t la, uint32_t guid, fight::tiers::Actor &a, uint64_t &fs
   a.type = at<uint8_t>(fsb + fight::kActorType);
   a.active = at<uint8_t>(fsb + fight::tiers::kActive) != 0; // FSBActor +0x26a8, SetActiveActor 0x141a51c60's flag
   a.player = at<uint8_t>(fsb + fight::kPlayer) != 0;
-  // FSBActor +0x4cc: its location (cm), which FUN_14227d070 (from 0x141a52120) passes on as the game actor's place. A
-  // live boss holds back the Monsters near it.
+  // Logic actor +0x624: its spawn place (cm), which CreateClientActor 0x141ba7f60 stores at 0x141ba8756 (fight/tiers/
+  // tiers.h). A live boss holds back the Monsters spawned near its spawn place.
   for (int k = 0; k < 3; ++k)
-    a.at[k] = at<float>(fsb + fight::kLocation + 4 * size_t(k));
-  a.placed = true;
+    a.spawn_at[k] = at<float>(la + fight::tiers::kSpawnPlace + 4 * size_t(k));
+  a.spawned = fight::tiers::spawn_set(a.spawn_at);
   return true;
 }
 // Stats 3, 4 and 28 at FSBActor +0x118 + 4t (SetStat 0x141a68770 stores stat t there, 0x141a6879b).
