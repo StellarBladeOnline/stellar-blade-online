@@ -162,6 +162,7 @@ session whatever its switch: each game would move its copy toward its own EVE.
 |---|---|---|---|---|
 | `frenzy` | 1 Swarmer | When one falls, the other tier 1 enemies within 20 m run 35 % faster for 6 s (at most 1.6), at most once a second | on | on: each game speeds up its own copies |
 | `dash` | 2 Rusher | Every 8-12 s, from 10-30 m out, it jumps up to 9 m toward EVE (never closer than 2.5 m). Not while it fights or runs a skill: then it tries again 2 s later | off until a game test | off: each game would move its copy toward its own EVE |
+| `blink` | 6 Revenant | Every 5-8 s (the first after 3-7 s) it appears 2.6 m behind EVE, up to 70 cm to a side, facing her. Floor tentacles (`CH_M_NA_14_*`) stay put | off until a game test | off: each game would move its copy behind its own EVE |
 
 A tier 1 enemy falls when it leaves the colour list while its actor is still there. An enemy whose actor is gone left
 out of sight and starts no frenzy. Off, a fault and sbo off end every frenzy.

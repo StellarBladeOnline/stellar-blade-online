@@ -10,21 +10,27 @@
 --     default. In a Coop session each game speeds up its own copies; both games give a spawn the same tier.
 --   dash (tier 2, Rusher): every 8-12 s, from 10-30 m out, it jumps up to 9 m toward EVE (K2_TeleportTo), never while
 --     it fights or runs a skill. Off by default until a game test.
+--   blink (tier 6, Revenant): every 5-8 s it appears 2.6 m behind EVE, facing her (K2_TeleportTo). Floor tentacles
+--     (CH_M_NA_14_*) stay put. Off by default until a game test.
 -- The game's parts are reflection names UE4SS resolves (SB-Win64-Shipping.exe, build 26123051, strings): AActor
--- K2_GetActorLocation 0x1464d1560, K2_TeleportTo 0x1464d10e8; ASBCharacter IsRunningSkill 0x145d96650, IsBattle
+-- K2_GetActorLocation 0x1464d1560, K2_TeleportTo 0x1464d10e8, GetActorForwardVector 0x1464d16e0; ASBCharacter IsRunningSkill 0x145d96650, IsBattle
 -- 0x145d96e38.
 -- A trait that moves an enemy is off in a Coop session, whatever its switch: each game would move its copy toward its
 -- own EVE. Not ported: Brute's stomp and Juggernaut's quake hurt EVE through SP's zone event rows (RL_HZ_E_Hurt05 and
 -- 10) and Splitter spawns SP's RL_SPLIT rows in SP's arenas. Those rows are in SP's pak only.
 local Traits={
-    NAMES={'frenzy','dash'},
-    DEFAULT={frenzy=true,dash=false},
-    MOVES={dash=true},        -- traits that move an enemy: off in a Coop session
+    NAMES={'frenzy','dash','blink'},
+    DEFAULT={frenzy=true,dash=false,blink=false},
+    MOVES={dash=true,blink=true},        -- traits that move an enemy: off in a Coop session
     DASH_MIN_M=10,            -- the Rusher dashes only from 10-30 m out
     DASH_MAX_M=30,
     DASH_STEP_M=9,            -- at most 9 m, never closer than 2.5 m
     DASH_GAP={8,12},          -- seconds to the next dash after a move
     DASH_RETRY_S=2,           -- after a refusal (it fights or runs a skill)
+    BLINK_FIRST={3,7},        -- seconds to the Revenant's first blink
+    BLINK_GAP={5,8},          -- seconds between two blinks
+    BLINK_BACK_CM=260,        -- behind EVE
+    BLINK_SIDE_CM=140,        -- spread across, -70 to 70 cm
     FRENZY_M=20,              -- metres
     FRENZY_MUL=1.35,
     FRENZY_S=6,
@@ -121,6 +127,29 @@ function Traits.new(o)
         end
     end
 
+    local function blink(r,now)
+        local d=due[r.address]
+        if not d then
+            local ok,name=pcall(function() return r.actor:GetClass():GetFName():ToString() end)
+            if ok and tostring(name):find('^CH_M_NA_14_') then due[r.address]=math.huge return end
+            due[r.address]=now+Traits.BLINK_FIRST[1]+o.random()*(Traits.BLINK_FIRST[2]-Traits.BLINK_FIRST[1])
+            return
+        end
+        local eve=o.eve()
+        if now<d or not eve then return end
+        due[r.address]=now+Traits.BLINK_GAP[1]+o.random()*(Traits.BLINK_GAP[2]-Traits.BLINK_GAP[1])
+        local l,e=at(r.actor),at(eve)
+        local okf,f=pcall(function() return eve:GetActorForwardVector() end)
+        if not (l and e and okf and f) then return end
+        local side=(o.random()-0.5)*Traits.BLINK_SIDE_CM
+        local back=Traits.BLINK_BACK_CM
+        local to={X=e.X-f.X*back-f.Y*side,Y=e.Y-f.Y*back+f.X*side,Z=l.Z}
+        local ok,moved=pcall(function()
+            return r.actor:K2_TeleportTo(to,{Pitch=0.0,Yaw=math.deg(math.atan(e.Y-to.Y,e.X-to.X)),Roll=0.0})
+        end)
+        if ok and moved then o.log('world tiers: blink: a tier 6 enemy behind EVE') end
+    end
+
     -- records: paint.lua's, {address, actor, tier, boss, listed} each.
     function self.tick(records)
         local now=o.clock()
@@ -134,7 +163,10 @@ function Traits.new(o)
                 pcall(fell,r.actor,records)
             end
             listed[r.address]=r.listed or nil
-            if r.tier==2 and not r.boss and r.listed and self.on('dash') and U.valid(r.actor) then dash(r,now) end
+            if not r.boss and r.listed and U.valid(r.actor) then
+                if r.tier==2 and self.on('dash') then dash(r,now)
+                elseif r.tier==6 and self.on('blink') then blink(r,now) end
+            end
         end
         for address in pairs(listed) do if not seen[address] then listed[address]=nil end end
         for address in pairs(due) do if not listed[address] then due[address]=nil end end
