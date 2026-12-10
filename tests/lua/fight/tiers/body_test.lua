@@ -4,7 +4,8 @@
 -- fight/tiers/body.lua: each tier's speed and size (SP's table), the time dilation held at 1.08 with the rest in
 -- movement (tier 6 at full dilation), never above 1.6, never below 1; the lift when the body grows; the base values
 -- saved once and given back by reset(); a boss keeps its own speed and size; a tier change moves from the saved base,
--- never from the last tier's values. A fake actor with neutral names.
+-- never from the last tier's values; SB's own time scale on the actor (its slow stays, a reset never writes over it).
+-- A fake actor with neutral names.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Body=require('fight.tiers.body')
 
@@ -91,4 +92,34 @@ assert(near(h.CharacterMovement.MaxWalkSpeed,600*1.30/1.08) and h.scale==0.80)
 b.speed(h,9)
 assert(near(h.CharacterMovement.MaxWalkSpeed,600*1.6/1.08),'capped at 1.6')
 assert(b.speed(actor(0x61),1.5)==false)
+
+-- SB's own time scale (FSBChangeTimeScale writes the character's dilation): an actor SB slows keeps SB's slow, a reset
+-- gives SB's value back only while the actor still holds ours, a float read back counts as ours
+local s=actor(0x70)
+s.CustomTimeDilation=0.3 -- SB slows it before its tier comes
+b.apply(s,3,false)
+assert(s.CustomTimeDilation==0.3 and near(s.CharacterMovement.MaxWalkSpeed,600*1.45/1.08))
+s.CustomTimeDilation=1.0 -- SB's slow ends
+b.reset(s)
+assert(s.CustomTimeDilation==1.0,'never the slow saved at apply')
+local w=actor(0x71)
+b.apply(w,3,false)
+w.CustomTimeDilation=0.25 -- SB slows it after its tier came
+b.reset(w)
+assert(w.CustomTimeDilation==0.25,'SB\'s slow stays')
+local f2=actor(0x72)
+b.apply(f2,3,false)
+f2.CustomTimeDilation=1.0800000429153442 -- 1.08 as the float SB stores
+b.reset(f2)
+assert(f2.CustomTimeDilation==1.0)
+-- frenzy after SB's slow ended: the tier's dilation comes back from SB's value
+local g=actor(0x73)
+g.CustomTimeDilation=0.5
+b.apply(g,1,false)
+assert(g.CustomTimeDilation==0.5)
+g.CustomTimeDilation=1.0
+b.speed(g,nil)
+assert(near(g.CustomTimeDilation,1.08))
+b.reset(g)
+assert(g.CustomTimeDilation==1.0)
 print('body_test ok')
