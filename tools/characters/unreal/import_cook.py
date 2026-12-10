@@ -29,7 +29,7 @@
 #
 # A skin manifest (skinbake.py's, with "mics" and "textures") needs --masters: the eve-extract json of each master
 # material its EVE skin MIs chain to, read from the game's paks. Each baked PNG becomes a Texture2D with the settings of
-# the EVE texture it replaces (size, pixel format, sRGB, compression, LOD group) and full mips. Each MIC is made at its
+# the EVE texture it replaces (size, pixel format, sRGB, compression, LOD group, LOD bias) and full mips. Each MIC is made at its
 # path with the EVE MI's game path as parent and only parameter values: the manifest's scalars, vectors and textures as
 # global parameters (index -1), the profile with bOverrideSubsurfaceProfile. It sets no static parameter and no base
 # property override, so it has no permutation of its own and draws with its parent's shaders. Stand-ins, never cooked:
@@ -130,7 +130,7 @@ def skin_plan(mans, masters, files=True):
             if files and sha256_file(t['file']) != t['sha256']: raise ValueError(path + ': the PNG does not hash as the manifest says')
             if files and fmt == 'PF_DXT5' and not has_alpha(t['file']): raise ValueError(path + ': every alpha is 255, Unreal would cook DXT1')
             tex[path] = {'path': path, 'file': t['file'], 'format': fmt, 'size': [w, h], 'srgb': bool(t['srgb']), 'compression': t['compression'],
-                         'lod_group': t['lod_group'], 'no_alpha': fmt == 'PF_DXT1'}
+                         'lod_group': t['lod_group'], 'lod_bias': int(t.get('lod_bias', 0)), 'no_alpha': fmt == 'PF_DXT1'}
     info = {}
     for man in mans:
         for eve, groups in man['mics'].items():
@@ -371,7 +371,7 @@ def import_skins(plan, log):
         if not isinstance(tex, unreal.Texture2D): raise Exception('import failed: ' + t['path'])
         # set after the import: the factory keeps its loader's compression and may take a map for a normal map
         want = {'srgb': t['srgb'], 'compression_settings': enum(unreal.TextureCompressionSettings, t['compression']),
-                'lod_group': enum(unreal.TextureGroup, t['lod_group']), 'compression_no_alpha': t['no_alpha'],
+                'lod_group': enum(unreal.TextureGroup, t['lod_group']), 'lod_bias': t['lod_bias'], 'compression_no_alpha': t['no_alpha'],
                 'mip_gen_settings': unreal.TextureMipGenSettings.TMGS_FROM_TEXTURE_GROUP}
         for k, v in want.items():
             if tex.get_editor_property(k) != v: tex.set_editor_property(k, v)
@@ -379,7 +379,7 @@ def import_skins(plan, log):
         size = [tex.blueprint_get_size_x(), tex.blueprint_get_size_y()]
         if bad or size != t['size']: raise Exception('%s: settings %s, size %s (expected %s)' % (t['path'], bad, size, t['size']))
         eal.save_loaded_asset(tex, only_if_is_dirty=False)
-        log('map', t['path'], t['format'], 'x'.join(map(str, size)), 'sRGB' if t['srgb'] else 'linear', t['compression'], t['lod_group'],
+        log('map', t['path'], t['format'], 'x'.join(map(str, size)), 'sRGB' if t['srgb'] else 'linear', t['compression'], t['lod_group'], 'LOD bias %d' % t['lod_bias'],
             '%d s' % (time.time() - t0), 'MemAvailable %.1f GB' % avail_gb())
         unload([tex])
     # 4 the MICs: parent and values only

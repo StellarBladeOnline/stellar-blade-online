@@ -25,7 +25,7 @@
 # override, exactly the manifest's values as global parameters (1e-6), only names of the master's runtime list, the
 # master's referenced textures as CachedReferencedTextures (another order is a note), an export bundle under 32 KB (a
 # MIC with a permutation of its own is over 70 KB in SB, ours without one about 10 KB). Per map: size, pixel format, every mip from the first, sRGB,
-# compression and LOD group. A base colour of a DXT5 EVE texture must be DXT5 (its alpha is a masked suit's skin cut). Each package's flags and imports, ours included (an import of SBO's folder must be in our
+# compression, LOD group and LOD bias. A base colour of a DXT5 EVE texture must be DXT5 (its alpha is a masked suit's skin cut). Each package's flags and imports, ours included (an import of SBO's folder must be in our
 # container). The texels are not decoded here.
 # Exit 1 on any failure.
 import os, sys, json, struct, subprocess, tempfile, re, collections
@@ -242,15 +242,16 @@ def check_mic(js, e, master, bundle):
 
 def check_texture(js, t):
     """Failures of a cooked Texture2D's eve-extract json against its manifest entry: size, pixel format, every mip in
-    the package from the first, sRGB, compression and LOD group (absent keys are Unreal's defaults)."""
+    the package from the first, sRGB, compression, LOD group and LOD bias (absent keys are Unreal's defaults)."""
     o = [x for x in js if x.get('Type') == 'Texture2D']
     if len(o) != 1: return ['%d Texture2D exports' % len(o)]
     o = o[0]; P = o.get('Properties', {}); fails = []
     got = {'size': [o.get('SizeX'), o.get('SizeY')], 'format': o.get('PixelFormat'), 'mips': len(o.get('Mips', [])),
            'first mip': o.get('FirstMipToSerialize', 0), 'srgb': bool(P.get('SRGB', True)),
-           'compression': enum_value(P.get('CompressionSettings'), 'TC_Default'), 'lod_group': enum_value(P.get('LODGroup'), 'TEXTUREGROUP_World')}
+           'compression': enum_value(P.get('CompressionSettings'), 'TC_Default'), 'lod_group': enum_value(P.get('LODGroup'), 'TEXTUREGROUP_World'),
+           'lod_bias': P.get('LODBias', 0)}
     want = {'size': list(t['size']), 'format': t['format'], 'mips': t['mips'], 'first mip': 0, 'srgb': bool(t['srgb']),
-            'compression': t['compression'], 'lod_group': t['lod_group']}
+            'compression': t['compression'], 'lod_group': t['lod_group'], 'lod_bias': t.get('lod_bias', 0)}
     fails = ['%s %s (expected %s)' % (k, got[k], want[k]) for k in want if got[k] != want[k]]
     if t.get('kind') == 'A' and (t.get('source_settings') or {}).get('format') == 'PF_DXT5' and got['format'] != 'PF_DXT5':
         fails.append('format %s for a DXT5 EVE base colour: its alpha (a masked suit\'s skin cut) is gone' % got['format'])

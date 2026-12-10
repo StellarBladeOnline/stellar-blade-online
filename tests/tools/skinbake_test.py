@@ -398,7 +398,7 @@ for nm, v in (('E_A', [0.7, 0.6, 0.55, 1]), ('E_ORSS', [0.3, 0.4, 0.5, 0.2]), ('
     sb.save_png(f'{td5}/{nm}.png', np.full((SZ, SZ, 4), v, np.float32))
 class Pak5:
     def png(s, p): return f'{td5}/{p.rsplit("/", 1)[1]}.png'
-    def texinfo(s, p): return dict(size=[SZ, SZ], format='PF_DXT1', mips=8, srgb=p.endswith('_A'), compression='TC_Default', lod_group='TEXTUREGROUP_World')
+    def texinfo(s, p): return dict(size=[SZ, SZ], format='PF_DXT1', mips=8, srgb=p.endswith('_A'), compression='TC_Default', lod_group='TEXTUREGROUP_World', lod_bias=0)
 bk5 = sb.Bake.__new__(sb.Bake); bk5.pak = Pak5(); bk5.out = td5; bk5.fails = []; bk5.L = L; bk5.warp = None; bk5.ss = 1; bk5.face = None
 bk5.dx_base = Gd5['fam']['base']; bk5.dx_orss = her5; bk5.G = {'lily': Gd5}; bk5.plan = dict(dest='/Game/S', eve_ref=dict(glb='ref.glb', slot='Skin'))
 bk5.man = dict(textures={}, units={'U': {}}); bk5.mics = lambda *x: None
@@ -415,20 +415,25 @@ sm5 = bk5.man['units']['U']['groups']['lily']['seam']; assert list(sm5) == ['e M
 assert bk5.fails == ['U lily: 1508 texels have no match and no fill'], bk5.fails   # her tube's band cut all around, no fill here
 
 # 18. a base colour whose EVE texture is DXT5 keeps EVE's alpha texel for texel (a masked suit's skin cut) and is cooked
-# DXT5; one whose EVE texture is DXT1 stays RGB and DXT1
+# DXT5; one whose EVE texture is DXT1 stays RGB and DXT1. Each map keeps its EVE texture's LOD bias (the inner suit's
+# hands and CH_P_EVE_19 have 1)
 from PIL import Image
 td = tempfile.mkdtemp(); ea = np.full((8, 8, 4), 90, np.uint8); ea[..., 3] = 255; ea[2:5, 3:6, 3] = 40
 Image.fromarray(ea, 'RGBA').save(td + '/eve.png')
 class Pak3:
-    def texinfo(s, p): return dict(size=[8, 8], format='PF_DXT5' if 'Cut' in p else 'PF_DXT1', mips=4, srgb=True, compression='TC_Default', lod_group='TEXTUREGROUP_Character')
+    def texinfo(s, p): return dict(size=[8, 8], format='PF_DXT5' if 'Cut' in p else 'PF_DXT1', mips=4, srgb=True, compression='TC_Default',
+                                   lod_group='TEXTUREGROUP_Character', lod_bias=int('Cut' in p))
     def png(s, p): return td + '/eve.png'
 bk3 = sb.Bake.__new__(sb.Bake); bk3.pak = Pak3(); bk3.out = td; bk3.fails = []; bk3.plan = dict(dest='/Game/S'); bk3.man = dict(textures={}, units={})
 val = np.random.default_rng(3).random((8, 8, 3)).astype(np.float32); o3 = dict(SZ=8, name='U')
 for src, fmt in (('/Game/E/T_Cut_A', 'PF_DXT5'), ('/Game/E/T_Plain_A', 'PF_DXT1')):
     o3['name'] = src.rsplit('/', 1)[1]; gp = bk3.write(o3, 'lily', 'A', src, val, 8, srgb_tex=True, full=True); rec = bk3.man['textures'][gp]
     got = np.asarray(Image.open(rec['file'])); assert rec['format'] == fmt and not bk3.fails, (rec['format'], bk3.fails)
+    assert rec['lod_bias'] == (fmt == 'PF_DXT5'), rec
     assert np.array_equal(got[..., :3], np.round(val * 255).astype(np.uint8)), src
     assert (got.shape[2] == 4 and np.array_equal(got[..., 3], ea[..., 3])) if fmt == 'PF_DXT5' else got.shape[2] == 3, (src, got.shape)
+jd3 = tempfile.mkdtemp(); json.dump([dict(tx_('/Game/T/Biased'), Properties={'LODBias': 1}), tx_('/Game/T/Plain')], open(jd3 + '/t.json', 'w'))
+assert [sb.Pak([jd3], jd3).texinfo('/Game/T/' + n)['lod_bias'] for n in ('Biased', 'Plain')] == [1, 0]
 
 # 14. CIEDE2000 (Sharma, Wu, Dalal pairs 1, 7, 17)
 A_ = np.array([[50, 2.6772, -79.7751], [50, 0, 0], [22.7233, 20.0904, -46.6940]]); B_ = np.array([[50, 0, -82.7485], [50, -1, 2], [23.0331, 14.9730, -42.5619]])

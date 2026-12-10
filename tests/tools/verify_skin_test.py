@@ -7,7 +7,7 @@ package. A MIC as skinbake.py's manifest wants it passes. Each broken copy fails
 parameters, inline shader maps, a base property override, a PhysMaterial, another parent, a profile without its
 override, a value off by more than 1e-6, a name missing or added, a layer parameter, a name outside the master's runtime
 list, a referenced texture missing, an export bundle of a permuted MI's size or none at all. A referenced texture list
-in another order is only a note. A map passes with Unreal's defaults for absent keys and fails on each setting. A base colour of a DXT5 EVE texture
+in another order is only a note. A map passes with Unreal's defaults for absent keys and fails on each setting, its LOD bias too. A base colour of a DXT5 EVE texture
 fails when it is not DXT5. An
 import of SBO's folder is found in our container and nowhere else.
 Run: python3 -I tests/tools/verify_skin_test.py"""
@@ -85,9 +85,11 @@ for what, change in (('DXT1', lambda o: o.update(PixelFormat='PF_DXT1')), ('size
                      ('mips', lambda o: o.update(Mips=[{}] * 12)), ('first mip', lambda o: o.update(FirstMipToSerialize=1)),
                      ('sRGB by default', lambda o: o['Properties'].pop('SRGB')),
                      ('compression', lambda o: o['Properties'].update(CompressionSettings='TextureCompressionSettings::TC_Normalmap')),
-                     ('LOD group by default', lambda o: o['Properties'].pop('LODGroup'))):
+                     ('LOD group by default', lambda o: o['Properties'].pop('LODGroup')), ('LOD bias', lambda o: o['Properties'].update(LODBias=1))):
     j = copy.deepcopy(tj); change(j[0])
     assert v.check_texture(j, tex), what + ' passed'
+j = copy.deepcopy(tj); j[0]['Properties']['LODBias'] = 1; assert v.check_texture(j, dict(tex, lod_bias=1)) == [], 'the LOD bias of the manifest failed'
+assert v.check_texture(tj, dict(tex, lod_bias=1)), 'a map without the LOD bias of the manifest passed'
 # a base colour cooked DXT1 for a DXT5 EVE texture (a masked suit's skin cut) fails, even when the manifest says DXT1
 a1 = dict(tex, kind='A', srgb=True, format='PF_DXT1', source_settings={'format': 'PF_DXT5'})
 j = copy.deepcopy(tj); j[0].update(PixelFormat='PF_DXT1'); j[0]['Properties']['SRGB'] = True

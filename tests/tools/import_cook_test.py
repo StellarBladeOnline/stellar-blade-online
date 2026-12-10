@@ -4,7 +4,7 @@
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/characters/unreal/import_cook.py, the driver's plan without Unreal: a mesh manifest and a skin manifest (two
 EVE skin MIs, one in a DLC folder, two groups each, three baked maps) with a made-up master. The plan must list the
-maps with their settings, the stand-ins (game textures of the MICs and of the master in its order, the profile, the
+maps with their settings (the LOD bias too), the stand-ins (game textures of the MICs and of the master in its order, the profile, the
 master, each EVE MI under it), the never-cook folders (every stand-in's, none holding a cook folder) and one cook folder
 for the Lily folder and its Skin sub-folder. Each broken copy must stop the plan: a parameter that is not global, a name
 outside the master's runtime list, a master without json, a DXT5 map whose alpha is all 255 (Unreal would cook DXT1),
@@ -46,7 +46,7 @@ def mic(eve, group, maps):
 
 A, N, O = SKIN + 'T_SBO_lily_X_A', SKIN + 'T_SBO_lily_X_N', SKIN + 'T_SBO_lily_X_ORSS'
 skin = {'textures': {A: tex('a', 'A', 'PF_DXT1', True, 'TC_Default', 'RGB', (200, 150, 120)),
-                     N: tex('n', 'N', 'PF_BC5', False, 'TC_Normalmap', 'RGB', (128, 128, 255)),
+                     N: dict(tex('n', 'N', 'PF_BC5', False, 'TC_Normalmap', 'RGB', (128, 128, 255)), lod_bias=1),
                      O: tex('o', 'ORSS', 'PF_DXT5', False, 'TC_Default', 'RGBA', (255, 124, 158, 164))},
         'mics': {eve: {g: mic(eve, g, {'BaseColor': A, 'BaseNormal': N, 'ORSS Mask': O, 'MicroNormal': '/Game/Art/Materials/HEad/skin_n'})
                        for g in ('lily', 'lily_stargazer')} for eve in EVE}}
@@ -66,6 +66,7 @@ assert list(masters) == [MASTER], masters
 plan = ic.skin_plan([skin], masters)
 t = {x['path']: x for x in plan['textures']}
 assert t[A]['no_alpha'] and not t[O]['no_alpha'] and not t[N]['no_alpha'], t
+assert (t[N]['lod_bias'], t[A]['lod_bias']) == (1, 0), t   # the EVE texture's LOD bias; a manifest without one: 0
 assert (t[N]['compression'], t[N]['srgb'], t[O]['srgb'], t[A]['srgb']) == ('TC_Normalmap', False, False, True), t
 assert plan['game_textures'] == sorted(REFS + ['/Game/Art/Materials/HEad/skin_n']), plan['game_textures']
 assert plan['profiles'] == [PROFILE]

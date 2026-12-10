@@ -698,7 +698,7 @@ class Pak:
         p = o.get('Properties') or {}
         return dict(size=[o.get('SizeX'), o.get('SizeY')], format=o.get('PixelFormat'), mips=len(o.get('Mips', [])),
                     srgb=bool(p.get('SRGB', True)), compression=str(p.get('CompressionSettings', 'TextureCompressionSettings::TC_Default')).split('::')[-1],
-                    lod_group=str(p.get('LODGroup', 'TextureGroup::TEXTUREGROUP_World')).split('::')[-1])
+                    lod_group=str(p.get('LODGroup', 'TextureGroup::TEXTUREGROUP_World')).split('::')[-1], lod_bias=int(p.get('LODBias', 0)))
 
 def shading(N, T, w, uv, im):
     return S.shading(N, T, w, uv, im)
@@ -1340,7 +1340,7 @@ class Bake:
         rec = dict(file=path, kind=kind, group=g, groups=[g], unit=o['name'], source=src, size=[int(img.shape[1]), int(img.shape[0])], sha256=sha)
         base = info or s.pak.texinfo(s.man['units'][o['name']]['base'])
         rec.update(format='PF_DXT5' if img.shape[2] == 4 and kind == 'A' else {'A': 'PF_DXT1', 'N': 'PF_BC5', 'ORSS': 'PF_DXT5', 'NCE': 'PF_DXT5'}[kind], srgb=kind == 'A',
-                   compression='TC_Normalmap' if kind == 'N' else 'TC_Default', lod_group=base['lod_group'],
+                   compression='TC_Normalmap' if kind == 'N' else 'TC_Default', lod_group=base['lod_group'], lod_bias=base['lod_bias'],
                    mips=int(np.log2(img.shape[0])) + 1, source_settings=info)
         gp = s.plan['dest'] + '/' + asset; s.man['textures'][gp] = rec; s._sha[sha] = gp
         return gp
