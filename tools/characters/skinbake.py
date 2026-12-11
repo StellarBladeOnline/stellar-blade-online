@@ -28,6 +28,15 @@
 # Points with no match at all (feet, ankles, buttocks, groin): --fill eve (her decision) re-tones EVE's own texel to her
 # skin, per hole (1 cm cells joined) a Lab transfer of mean and spread fitted on the 3 cm around it, feathered over those
 # 3 cm. --fill spread gives each hole vertex the baked skin of the nearest matched vertex, linear over the triangle.
+# Extra sources (plan lily.extra: glb and slot of meshes on her UV layout, geometry only, none of their textures is read):
+# landed on her joints, then pinned on her rows. A vertex whose UV falls on her rows takes her point at that UV. The others
+# move by the Gaussian mean (1.5 cm) of those offsets, faded out over 6 cm. Their pelvis and buttock skin off her rows' UV
+# joins her surface (before the mirror). The one with feet is posed per layout onto EVE's feet as landed (the mesh with the
+# most foot skin): foot flex, toe flex, length, width and yaw, blended by its Foot and Toe0 weights, fitted on the two-way
+# gap capped at 4 cm. Then each of its toe islands moves so its tip meets EVE's (tips: vertices farther from the ankle than
+# all within 4 rings, 5 per foot). EVE's foot skin with no match on her surface is matched on it by the near rule. A foot
+# fails its check (each EVE toe tip on the toe island of its rank within 0.5 cm, EVE toe area over island area 0.6 to 1.7,
+# turned triangles under 4 % of the foot and 12 % of the toes, match p95 under 2 cm): it keeps --fill eve.
 # Base colour: her full skin CH_NPC_01_DX_Skin_A. ORSS (linear): R is EVE's occlusion, G and B hers through the sRGB
 # curve, A hers as stored. NC_E: the family's own mask (none: black) with A from EVE's mask on an MI that glows.
 # Normal: EVE's map. Paint: texels of the EVE base colour that differ from the plain EVE skin of the layout (in the plain
@@ -519,6 +528,127 @@ def correspond(L, X, NX, warp=None, zone=None):
             d3, t3, b3 = L.closest((Q + move)[mv], L.FN[t[has][mv]], side=False)
             k = d3 < MAXD; sel = has[mv][k]; t[sel] = t3[k]; b[sel] = b3[k]
     return st, t, b
+def near(L, X, NX):
+    """The near rule on one surface, without the mirror: status (1 or 0), triangle (-1 for none) and barycentric."""
+    d, t, b = L.closest(X, NX); ok = (d < MAXD) & ~L.on_boundary(t, b); return ok.astype(np.int8), np.where(ok, t, -1), b
+
+# ---- extra sources on her UV layout (geometry only): the anchor on her rows, a foot posed onto EVE's ----
+EXTRA_REGIONS = ('belly front', 'belly back', 'thigh')   # the skin an extra source adds to her surface: pelvis and buttocks
+ANCHOR = (1024, 1.5, 6.0)   # her rows' UV raster (texels), sigma and fade-out reach (cm) of the move of the vertices off her rows
+FOOT = dict(tip=0.5, ratio=(0.6, 1.7), turned_foot=0.04, turned_toe=0.12, p95=2.0)   # the per-foot check (cm, shares)
+def anchor(P, uv, HP, Huv, HF, size=ANCHOR[0], sigma=ANCHOR[1], reach=ANCHOR[2]):
+    """A landed source with her UV layout pinned on her rows (HP, Huv, HF): a vertex whose UV falls on her rows' UV takes
+    her point at that UV. The others move by the Gaussian mean of those offsets, faded out over reach cm. The moved
+    points, the pinned mask and a function that tells which UVs fall on her rows."""
+    ty, tx, tf, _ = raster(Huv, HF, size); tri = np.full((size, size), -1, np.int64); tri[ty, tx] = tf
+    cell = lambda q: tri[np.clip((q[:, 1] % 1 * size).astype(int), 0, size - 1), np.clip((q[:, 0] % 1 * size).astype(int), 0, size - 1)]
+    ti = cell(uv); pin = np.nonzero(ti >= 0)[0]; free = np.nonzero(ti < 0)[0]; mv = np.zeros_like(P)
+    if len(pin):
+        a, b, c = (Huv[HF[ti[pin], i]] for i in range(3)); q = uv[pin] % 1
+        dd = (b[:, 1] - c[:, 1]) * (a[:, 0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (a[:, 1] - c[:, 1]); dd = np.where(np.abs(dd) < 1e-14, 1e-14, dd)
+        l1 = ((b[:, 1] - c[:, 1]) * (q[:, 0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (q[:, 1] - c[:, 1])) / dd
+        l2 = ((c[:, 1] - a[:, 1]) * (q[:, 0] - c[:, 0]) + (a[:, 0] - c[:, 0]) * (q[:, 1] - c[:, 1])) / dd
+        f = HF[ti[pin]]; mv[pin] = l1[:, None] * HP[f[:, 0]] + l2[:, None] * HP[f[:, 1]] + (1 - l1 - l2)[:, None] * HP[f[:, 2]] - P[pin]
+        for c0 in range(0, len(free), 500):
+            fi = free[c0:c0 + 500]; d2 = ((P[fi][:, None] - P[pin][None]) ** 2).sum(-1); w = np.exp(-d2 / (2 * sigma * sigma))
+            fade = smooth(1 - np.sqrt(d2.min(1)) / reach); mv[fi] = fade[:, None] * (w @ mv[pin]) / np.maximum(w.sum(1, keepdims=True), 1e-12)
+    return P + mv, ti >= 0, lambda q: cell(q) >= 0
+def rot(axis, deg):
+    """Rotation about a unit axis (degrees)."""
+    a = np.radians(deg); K = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
+    return np.eye(3) + np.sin(a) * K + (1 - np.cos(a)) * K @ K
+def foot_axes(cF, cT):
+    """Along the foot (ankle to toe joint), across it (level) and along it level."""
+    return S.unit(cT - cF), S.unit(np.cross(cT - cF, [0, 0, 1.0])), S.unit((cT - cF) * [1, 1, 0])
+def foot_pose(P, wF, wT, cF, cT, p):
+    """P posed by p = (foot flex, toe flex, length, width, yaw): the foot turned about the axis across it at the ankle cF
+    and scaled from there along and across, the toes turned about that axis at the toe joint cT, all turned about the
+    vertical at the ankle (degrees). Blended by the Foot and Toe0 weights wF and wT: the rest stays."""
+    tf, tt, sl, sw, yw = p; ax, lat, _ = foot_axes(cF, cT)
+    M = rot(np.array([0, 0, 1.0]), yw) @ rot(lat, tf) @ (np.eye(3) + (sl - 1) * np.outer(ax, ax) + (sw - 1) * np.outer(lat, lat))
+    PF = (P - cF) @ M.T + cF; PT = ((P - cT) @ rot(lat, tt).T + cT - cF) @ M.T + cF
+    return P * (1 - wF - wT)[:, None] + wF[:, None] * PF + wT[:, None] * PT
+def fit_foot(P, wF, wT, cF, cT, X, n=700, seed=7):
+    """The pose (foot_pose) that takes P (a source foot's points) onto X (EVE's foot points), by the two-way mean gap
+    capped at 4 cm: a grid on foot flex, toe flex and length over n points of each, then on all points a walk on those
+    three, a grid on width and yaw and a walk on all five (the gap of n points leaves the yaw 8 degrees loose). Each walk
+    takes the best neighbour until none is better, at two step sizes. The pose and the gap as landed and as posed."""
+    def cost(p, P=P, wF=wF, wT=wT, X=X):
+        V = foot_pose(P, wF, wT, cF, cT, (tuple(p) + (1.0, 0.0))[:5]); D = np.sqrt(np.maximum((V * V).sum(1)[:, None] + (X * X).sum(1)[None] - 2 * V @ X.T, 0))
+        return 0.5 * (np.minimum(D.min(1), 4).mean() + np.minimum(D.min(0), 4).mean())
+    def best(cands, f=cost): return cands[int(np.argmin([f(c) for c in cands]))]
+    rng = np.random.default_rng(seed); ks = rng.permutation(len(P))[:n]; es = rng.permutation(len(X))[:n]
+    b = best([(a, t, l) for a in range(-45, 46, 5) for t in range(-80, 81, 5) for l in np.arange(0.75, 1.201, 0.05)],
+             lambda p: cost(p, P[ks], wF[ks], wT[ks], X[es]))
+    def walk(b, st, k):   # the best of the (2k + 1)^n points around b, again until b stays the best
+        for _ in range(50):
+            nb = best([b] + [tuple(x + (o - k) * s_ for x, o, s_ in zip(b, off, st)) for off in np.ndindex(*(2 * k + 1,) * len(b))])
+            if nb == b: break
+            b = nb
+        return b
+    for st in ((2.0, 2.0, 0.02), (0.5, 0.5, 0.005)): b = walk(b, st, 3)
+    b = best([b + (sw, yw) for sw in np.arange(0.8, 1.251, 0.05) for yw in np.arange(-20, 20.1, 2.5)])
+    for st in ((1.0, 1.0, 0.01, 0.02, 1.0), (0.5, 0.5, 0.005, 0.01, 0.5)): b = walk(b, st, 1)
+    return tuple(float(x) for x in b), cost((0, 0, 1.0)), cost(b)
+def vnormals(P, F, ref):
+    """Vertex normals of the triangles F, turned the way the normals ref point on most of their vertices."""
+    fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); N = np.zeros_like(P); np.add.at(N, F.ravel(), np.repeat(fn, 3, 0))
+    N = S.unit(N); v = np.unique(F); return N if (N[v] * ref[v]).sum() >= 0 else -N
+def toe_tips(P, F, cand, cF, lat, rings=4):
+    """Toe tips: of the triangles with all corners in cand (corners welded), the vertices farther from the ankle cF than
+    every vertex within rings rings of them, ordered across the foot (lat). EVE's and Kaya's feet give 5 each."""
+    pid = weld(P); Fk = F[cand[F].all(1)]; nb = collections.defaultdict(set); rep = {}
+    for a, b, c in pid[Fk]: nb[a] |= {b, c}; nb[b] |= {a, c}; nb[c] |= {a, b}
+    for v in np.unique(Fk): rep.setdefault(pid[v], v)
+    far = {w: np.linalg.norm(P[rep[w]] - cF) for w in nb}; out = []
+    for w in nb:
+        ring, fr = {w}, {w}
+        for _ in range(rings): fr = set().union(*(nb[x] for x in fr)) - ring; ring |= fr
+        if all(far[w] > far[x] for x in ring if x != w): out.append(rep[w])
+    return sorted(out, key=lambda i: P[i] @ lat)
+def move_toes(P, isl, kt, et, cT):
+    """Each toe island of the posed foot P (isl: island per vertex) moved so its tip kt meets EVE's tip et (points),
+    ramped by smoothstep from the island's point nearest the toe joint cT to its tip. A vertex on the spot of a moved one
+    (the foot island's side of a toe seam) moves with it, so the seam does not tear."""
+    pid = weld(P); mv = np.zeros((pid.max() + 1, 3))
+    for k, e in zip(kt, et):
+        iv = np.nonzero(isl == isl[k])[0]; dv = np.linalg.norm(P[iv] - cT, axis=1); d0 = dv.min()
+        mv[pid[iv]] = smooth((dv - d0) / max(np.linalg.norm(P[k] - cT) - d0, 1e-6))[:, None] * (e - P[k])
+    return P + mv[pid]
+def wpct(x, q, w):
+    """The q-th percentile of x weighted by w."""
+    if not len(x): return float('nan')
+    o = np.argsort(x); c = np.cumsum(np.asarray(w, float)[o]); return float(np.asarray(x)[o][min(np.searchsorted(c, q / 100 * c[-1]), len(x) - 1)])
+def foot_check(K, kt, X, NX, Fe, foot, toe, va, et):
+    """The per-foot check (FOOT) of EVE's foot skin (triangles Fe; per vertex: foot and toe flags, area, toe tips et)
+    matched on a posed source foot K by the near rule (its toe tips kt): each EVE toe tip on the toe island of the source
+    tip of its rank, within FOOT['tip'] cm of it, on 5 islands; per toe island EVE's toe skin on it over its area within
+    FOOT['ratio']; turned triangles (corners on one island, their UV turn against the source triangle's) under
+    FOOT['turned_foot'] of the foot and FOOT['turned_toe'] of the toes; match p95 under FOOT['p95'] cm. The measures, ok
+    and why not."""
+    ev = np.unique(Fe); st, t, b = near(K, X[ev], NX[ev]); ok = st > 0; m = ev[ok]
+    kis = np.full(len(K.P), -1); kis[K.F.ravel()] = np.repeat(K.island, 3)
+    isl = np.full(len(X), -1); isl[m] = K.island[t[ok]]; tv = np.full(len(X), -1); tv[m] = t[ok]; duv = np.zeros((len(X), 2)); duv[m] = K.at(t[ok], b[ok], K.uv)
+    d = np.linalg.norm(K.at(t[ok], b[ok], K.P) - X[m], axis=1); why = []
+    area = lambda P, F: 0.5 * np.linalg.norm(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), axis=1)
+    tips = [dict(own_island=bool(isl[e] == kis[k]), cm=float(np.linalg.norm(X[e] - K.P[k]))) for k, e in zip(kt, et)]
+    if len(kt) != 5 or len(et) != 5 or len({kis[k] for k in kt}) != 5: why.append(f'toe tips: EVE {len(et)}, source {len(kt)} on {len({kis[k] for k in kt})} islands')
+    elif not all(x['own_island'] and x['cm'] <= FOOT['tip'] for x in tips): why.append('a toe tip off its own island')
+    ratio = [float(va[toe & (isl == kis[k])].sum() / max(area(K.P, K.F[K.island == kis[k]]).sum(), 1e-9)) for k in kt]
+    if not all(FOOT['ratio'][0] <= r <= FOOT['ratio'][1] for r in ratio): why.append('toe island area ratio')
+    Fo = Fe[(isl[Fe] >= 0).all(1) & (isl[Fe] == isl[Fe][:, :1]).all(1)]; ns = NX[Fo].sum(1)
+    turn2 = lambda e1, e2, u1, u2: np.sign(u1[:, 0] * u2[:, 1] - u1[:, 1] * u2[:, 0]) * np.sign((np.cross(e1, e2) * ns).sum(1))
+    fs = K.F[tv[Fo[:, 0]]]; ar = area(X, Fo)
+    sE = turn2(X[Fo[:, 1]] - X[Fo[:, 0]], X[Fo[:, 2]] - X[Fo[:, 0]], duv[Fo[:, 1]] - duv[Fo[:, 0]], duv[Fo[:, 2]] - duv[Fo[:, 0]])
+    sK = turn2(K.P[fs[:, 1]] - K.P[fs[:, 0]], K.P[fs[:, 2]] - K.P[fs[:, 0]], K.uv[fs[:, 1]] - K.uv[fs[:, 0]], K.uv[fs[:, 2]] - K.uv[fs[:, 0]])
+    turned = {}
+    for name, sel in (('foot', foot[Fo].all(1)), ('toe', toe[Fo].all(1))):
+        g = sel & (ar > 1e-6); turned[name] = float(ar[g & (sE != sK)].sum() / max(ar[g].sum(), 1e-9))
+        if turned[name] >= FOOT[f'turned_{name}']: why.append(f'turned triangles on the {name}')
+    p95 = wpct(d, 95, va[m])
+    if not p95 < FOOT['p95']: why.append('match p95')
+    return dict(tips=tips, ratio=ratio, turned_foot=turned['foot'], turned_toe=turned['toe'], p95=p95,
+                matched=float(va[m].sum() / max(va[ev].sum(), 1e-9)), ok=not why, why=why)
 
 # ---- UV rasterization ----
 def raster(uv, F, size, chunk=20000, depth=None, wrap=True):
@@ -806,7 +936,7 @@ class Bake:
     def __init__(s, plan, out, fill='eve', ss=4):
         s.plan, s.out, s.fill, s.ss = plan, out, fill, ss; os.makedirs(out, exist_ok=True)
         s.pak = Pak(plan['json'], plan['export']); s.fails = []; s.cache = {}; s.man = dict(mics={}, textures={}, skipped=[], lua={}, groups={}, units={})
-        t0 = time.time(); s._lily(); s._landmarks(); s._groups(); s._wsign(); s._eveface(); _IM.clear(); log(f'setup {time.time() - t0:.0f} s')
+        t0 = time.time(); s._lily(); s._landmarks(); s._extra(); s._groups(); s._wsign(); s._eveface(); _IM.clear(); log(f'setup {time.time() - t0:.0f} s')
     def fail(s, msg): log('FAIL', msg); s.fails.append(msg)
 
     def _lily(s):
@@ -823,7 +953,7 @@ class Bake:
                 if k not in seen: seen.add(k); keep.append(i)
             P.append(b['P']); N.append(b['N']); uv.append(b['uv']); F.append(b['F'][keep] + off); off += len(b['P']); rw.append(np.full(len(keep), len(rw)))
             R.append(regions(b['P'], b['names'], b['w'], b['W']))
-        s.L = Surface(np.concatenate(P), np.concatenate(N), np.concatenate(uv), np.concatenate(F), holes=HOLE_CM, rows=np.concatenate(rw))
+        s._rows = tuple(map(np.concatenate, (P, N, uv, F, rw))); s.L = Surface(*s._rows[:4], holes=HOLE_CM, rows=s._rows[4])
         R = np.concatenate(R); n0 = len(R)
         if len(s.L.P) > n0: R = np.r_[R, R[[np.linalg.norm(s.L.P[:n0] - p, axis=1).argmin() for p in s.L.P[n0:]]]]
         s.LR = R
@@ -856,6 +986,29 @@ class Bake:
                 f'after the warp on her skin {r:.4f} cm')
         if (res > LIM['landmark']).any(): s.fail(f'landmarks off after the warp: {res.max():.4f} cm')
         s.eref = dict(m=m, PL=PL, NL=NL, R=R, EL=EL, labe=labe)
+
+    def _extra(s):
+        """The plan's extra sources (lily.extra: glb and slot of meshes on her UV layout, geometry only, none of their
+        textures is read), after the landmarks: each landed on her joints and anchored on her rows. Its triangles off her
+        rows' UV in EXTRA_REGIONS (pelvis and buttocks) join her surface. One with feet keeps them for feet()."""
+        s.foot = None; ex = s.plan['lily'].get('extra') or []
+        if not ex: return
+        HP, HN, Huv, HF, HR = s._rows; P, N, uv, F, R = [HP], [HN], [Huv], [HF], [HR]; off = len(HP)
+        for i, e in enumerate(ex):
+            m = glb_slots(e['glb'], {e['slot'].lower()})
+            if m is None: s.fail(f'{e["glb"]}: no slot {e["slot"]}'); continue
+            PL, NL, _, Wl = land(m, s.WL); PA, pin, on_rows = anchor(PL, m['uv'], HP, Huv, HF)
+            f = m['F'][~on_rows(m['uv'][m['F']].mean(1)) & np.isin(regions(PA, m['names'], m['w'], Wl)[m['F']], EXTRA_REGIONS).all(1)]
+            v, inv = np.unique(f, return_inverse=True); P.append(PA[v]); N.append(NL[v]); uv.append(m['uv'][v])
+            F.append(inv.reshape(-1, 3) + off); R.append(np.full(len(f), 10 + i)); off += len(v)
+            ar = 0.5 * np.linalg.norm(np.cross(PA[f[:, 1]] - PA[f[:, 0]], PA[f[:, 2]] - PA[f[:, 0]]), axis=1).sum()
+            log(f'extra source {mi_name(e["glb"])[:-4]} {e["slot"]}: {int(pin.sum())} of {len(PL)} vertices pinned on her rows '
+                f'(offset p50 {np.median(np.linalg.norm(PA - PL, axis=1)[pin]):.2f} cm), {len(f)} triangles off her rows join her surface '
+                f'({ar:.0f} cm2)' + ('; its feet serve the foot pose' if e.get('feet') else ''))
+            if e.get('feet'): s.foot = dict(P=PA, N=NL, uv=m['uv'], F=m['F'], names=m['names'], w=m['w'])
+        s.L = Surface(*map(np.concatenate, (P, N, uv, F)), holes=HOLE_CM, rows=np.concatenate(R))
+        log(f'her skin with the extra sources: {s.L.nF0} triangles, {s.L.patched} holes closed, {int(s.L.BE.sum())} open edges, '
+            f'{len(np.unique(s.L.island))} UV islands')
 
     def _groups(s):
         s.G = {}; L = s.L; fams = {}
@@ -984,7 +1137,8 @@ class Bake:
             if m is None: s.fail(f'{name}: no slot {slot} in {glb}'); continue
             PL, NL, TL, Wl = land(m, s.WL); w, _ = winding_w(m['P'], m['N'], m['uv'], m['F'])
             for k, x in (('PL', PL), ('NL', NL), ('TL', TL), ('w', w * s.WSIGN), ('uv', m['uv']), ('Pb', m['P']), ('Nb', m['N']),
-                         ('mesh', np.full(len(PL), len(ms))), ('R', regions(PL, m['names'], m['w'], Wl))): V[k].append(x)
+                         ('mesh', np.full(len(PL), len(ms))), ('R', regions(PL, m['names'], m['w'], Wl)),
+                         ('toe', np.char.find(m['names'][np.arange(len(PL)), m['w'].argmax(1)].astype(str), 'Toe') >= 0)): V[k].append(x)
             F.append(m['F'] + off); ms.append(dict(glb=glb, slot=slot, off=off, n=len(PL))); off += len(PL)
         V = {k: np.concatenate(x) for k, x in V.items()}; F = np.concatenate(F); nf = len(F)
         # one triangle per place in the UV square: the meshes repeat the same skin (the first one wins a conflict)
@@ -994,7 +1148,7 @@ class Bake:
         # a mirrored layout (CH_P_EVE_47's legs, feet and lower back) gives a left and a right triangle of one mesh one UV
         # place: her skin of the kept one shows on both sides (the kept one lies left at some places, right at others)
         k0 = first[inv]; tw = (k0 != np.arange(nf)) & (V['mesh'][F[:, 0]] == V['mesh'][F[k0, 0]]) & (np.linalg.norm(cen - cen[k0], axis=1) >= 1.0)
-        F = F[np.sort(first)]
+        Fall = F; F = F[np.sort(first)]
         log(f'== {name}: {len(u["mis"])} MIs, {len(ms)} meshes, {len(V["PL"])} vertices, {nf} triangles, {len(F)} places in UV '
             f'({clash} triangles of a later mesh sit 0.5 cm or more from the first at the same UV); w = -1 on {int((V["w"] < 0).sum())} vertices')
         if tw.any(): log(f'   {int(tw.sum())} triangles share a UV place with a triangle of their own mesh 1 cm or more away (a mirrored layout); '
@@ -1012,26 +1166,39 @@ class Bake:
         A = image(pak.png(u['base'])); SZ = A.shape[0]; eve_col = None
         ty, tx, tf, tb = raster(V['uv'], F, SZ); n = len(ty); ty, tx, tf = ty.astype(np.int32), tx.astype(np.int32), tf.astype(np.int32)
         fb = lambda X, NX: correspond(L, X, NX, s.warp)
-        luv, tst, J, good = texel_map(L, V, F, tf, tb, vst, vt, vb, s.ss, SZ, fb)
+        luv, tst, J, good = texel_map(L, V, F, tf, tb, vst, vt, vb, s.ss, SZ, fb); ts = dict(TSTAT)
         patched_v = vt >= L.nF0; tpat = np.where(good[tf], patched_v[F[tf]].any(1), False)
-        cov = dict(texels=n, matched=int((tst == 1).sum()), mirror=int((tst == 2).sum()), none=int((tst == 0).sum()),
-                   patched=int(tpat.sum()), by_corners=TSTAT['linear'], across_her_uv_seams=TSTAT['seam'], own_match=TSTAT['own'],
-                   nearest_corner=TSTAT['nearest_corner'])
-        log(f'   texels at {SZ}: {n} covered: matched {cov["matched"]}, mirror {cov["mirror"]}, none {cov["none"]} (fill {s.fill}), '
-            f'on her closed holes {cov["patched"]}; from the corners {TSTAT["linear"]}, across her UV seams {TSTAT["seam"]}, own match '
-            f'{TSTAT["own"]} ({TSTAT["nearest_corner"]} of them off her open edge: the nearest corner\'s); {time.time() - t0:.0f} s')
+        # feet: EVE's foot skin with no match on her surface takes the extra source's foot posed onto this layout's (status 3)
+        vsm = vst.copy(); vuv = np.zeros((len(vst), 2)); h = vst > 0; vuv[h] = L.at(vt[h], vb[h], L.uv); K, frep = s.feet(V, Fall, vst)
+        if K is not None:
+            fs = np.zeros(len(vst), np.int8); ft = np.full(len(vst), -1); fbc = np.zeros((len(vst), 3)); nv = np.nonzero(vst == 0)[0]
+            fs[nv], ft[nv], fbc[nv] = near(K, V['PL'][nv], V['NL'][nv]); h = fs > 0; vsm[h] = 3; vuv[h] = K.at(ft[h], fbc[h], K.uv)
+            sel = np.nonzero((tst == 0) & (fs[F[tf]] > 0).any(1))[0]
+            l2, s2, J2, _ = texel_map(K, V, F, tf[sel], tb[sel], fs, ft, fbc, s.ss, SZ, lambda X, NX: near(K, X, NX))
+            k = sel[s2 > 0]; tst[k] = 3; luv[k] = l2[s2 > 0]; J[k] = J2[s2 > 0]
+        lost = np.nonzero((tst == 0) & (vsm[F[tf]] > 0).all(1))[0]   # corners matched on two surfaces: the nearest corner's
+        if len(lost): c_ = F[tf[lost]][np.arange(len(lost)), tb[lost].argmax(1)]; tst[lost] = vsm[c_]; luv[lost] = vuv[c_]; J[lost] = 0
+        cov = dict(texels=n, matched=int((tst == 1).sum()), mirror=int((tst == 2).sum()), feet=int((tst == 3).sum()), none=int((tst == 0).sum()),
+                   patched=int(tpat.sum()), by_corners=ts['linear'], across_her_uv_seams=ts['seam'], own_match=ts['own'],
+                   nearest_corner=ts['nearest_corner'] + len(lost))
+        ex = np.nonzero((vsm == 3) | ((vst > 0) & (L.frow[np.maximum(vt, 0)] >= 10)))[0]   # matched on an extra source
+        cov.update(extra_vertices=int(len(ex)), extra_dark=int((lab(bilinear(s.dx_base, vuv[ex]))[:, 0] < 30).sum()) if len(ex) else 0)
+        log(f'   texels at {SZ}: {n} covered: matched {cov["matched"]}, mirror {cov["mirror"]}, feet {cov["feet"]}, none {cov["none"]} (fill {s.fill}), '
+            f'on her closed holes {cov["patched"]}; from the corners {ts["linear"]}, across her UV seams {ts["seam"]}, own match '
+            f'{ts["own"]} ({cov["nearest_corner"]} of them off her open edge: the nearest corner\'s); vertices matched on an extra source '
+            f'{cov["extra_vertices"]}, {cov["extra_dark"]} of them on her paint under L* 30; {time.time() - t0:.0f} s')
         has = tst > 0; lily_only = np.zeros((n, 3), np.float32); orss_l = np.zeros((n, 4), np.float32)
         lily_only[has] = sample_ss(s.dx_base, luv[has], J[has], s.ss); orss_l[has] = sample_ss(s.dx_orss, luv[has], J[has], s.ss)
         log(f'   sampled her maps ({s.ss} x {s.ss} per texel); {time.time() - t0:.0f} s')
         eve_col = lin(A[ty, tx, :3]); tuv = np.stack([(tx + 0.5) / SZ, (ty + 0.5) / SZ], 1).astype(np.float32); luv = luv.astype(np.float32)
         # holes: EVE's texel re-toned (fill eve) or her baked skin spread (fill spread)
-        wl, fill, hd = s.holes(V, F, vst, vt, vb, tf, tb, tst, eve_col, A, n)
+        wl, fill, hd = s.holes(V, F, vsm, vuv, tf, tb, tst, eve_col, A, n)
         # paint
         alpha = s.paint(u, V, F, tf, tb, ty, tx, SZ, eve_col)
         out = dict(name=name, SZ=SZ, ty=ty, tx=tx, tf=tf, tb=tb, V=V, F=F, ms=ms, vst=vst, vt=vt, vb=vb, luv=luv, J=J, tst=tst,
                    wl=wl, fill=fill, hd=hd, alpha=alpha, eve_col=eve_col, tuv=tuv, cov=cov, lily=lily_only, orss_l=orss_l)
         s.man['units'][name] = dict(base=u['base'], meshes=u['meshes'], coverage=cov, mis=[m['path'] for m in u['mis']], uv_clash=clash,
-                                    paint_texels=int((alpha > 0.5).sum()), fill=s.fill)
+                                    paint_texels=int((alpha > 0.5).sum()), fill=s.fill, feet=frep)
         # no skin of this texture within the seam zone: the groups of one family bake the same maps, bake them once
         ring0 = next(iter(s.G.values()))['ring']; out['zone'] = bool((Zone(ring0, np.zeros_like(ring0), np.zeros_like(ring0)).w(V['PL']) > 0).any())
         done = {}
@@ -1045,10 +1212,48 @@ class Bake:
             done[fk] = (g, s.bake_group(u, out, g)); _IM.pop(s.pak.png(u['base']), None)
         log(f'   {name} done in {time.time() - t0:.0f} s'); _IM.clear()
 
-    def holes(s, V, F, vst, vt, vb, tf, tb, tst, eve_col, A, n):
+    def feet(s, V, F, vst):
+        """The extra source's foot posed onto each foot of this layout where EVE's skin has no match on her surface:
+        fit_foot on its Foot and Toe0 weights against EVE's foot and ankle skin (as landed) of the unit's mesh with the
+        most skin on that foot (F: every mesh's own triangles), its toe islands moved tip to tip, then foot_check. The
+        feet that pass as one surface (None: none) and the report per foot. A foot that fails keeps --fill eve (her
+        decision)."""
+        k = getattr(s, 'foot', None); fits = s.__dict__.setdefault('_fits', {}); rep = {}; parts = []
+        if k is None: return None, rep
+        P = V['PL']
+        for side in ('L', 'R'):
+            cF, cT = s.WL[f'Bip001-{side}-Foot'][:3, 3], s.WL[f'Bip001-{side}-Toe0'][:3, 3]; _, lat, axh = foot_axes(cF, cT)
+            ev = (np.sign(P[:, 1]) == np.sign(cF[1])) & ((V['R'] == 'foot') | (P[:, 2] < cF[2] + 6))
+            if not (ev & (vst == 0)).any() or not (ev & (V['R'] == 'foot')).any(): continue
+            F1 = F[V['mesh'][F[:, 0]] == np.bincount(V['mesh'][ev & (V['R'] == 'foot')]).argmax()]   # one mesh, the most foot: the suits land feet apart
+            used = np.zeros(len(P), bool); used[F1.ravel()] = True; ev &= used; va = np.zeros(len(P))
+            np.add.at(va, F1.ravel(), np.repeat(0.5 * np.linalg.norm(np.cross(P[F1[:, 1]] - P[F1[:, 0]], P[F1[:, 2]] - P[F1[:, 0]]), axis=1) / 3, 3))
+            wF, wT = ((k['w'] * (k['names'] == f'Bip001-{side}-{b}')).sum(1) for b in ('Foot', 'Toe0')); Q = k['P'][k['F']]
+            Ff = k['F'][((wF + wT)[k['F']] > 0.01).any(1) | ((Q[:, :, 2].max(1) < cF[2] + 6) & (np.sign(Q[:, :, 1].mean(1)) == np.sign(cF[1])))]
+            kv = np.unique(Ff); ei = np.nonzero(ev)[0]; key = (side, hashlib.sha1(np.round(P[ei], 2).tobytes()).hexdigest())
+            if key not in fits:   # the suits of one bind body land one foot: fitted once
+                ks = kv[(wF + wT)[kv] > 0.2]; fits[key] = fit_foot(k['P'][ks], wF[ks], wT[ks], cF, cT, P[ei])
+            p, gap0, gap = fits[key]; Vr = foot_pose(k['P'], wF, wT, cF, cT, p); K0 = Surface(Vr, vnormals(Vr, Ff, k['N']), k['uv'], Ff)
+            isl = np.full(len(Vr), -1); isl[K0.F.ravel()] = np.repeat(K0.island, 3); Fe = F1[ev[F1].all(1)]
+            et = toe_tips(P, Fe, ev & V['toe'] & ((P - cT) @ axh > 0), cF, lat); kt = toe_tips(Vr, Ff, (wT > 0.5) & ((Vr - cT) @ axh > 0), cF, lat)
+            Vt = move_toes(Vr, isl, kt, P[et], cT) if len(kt) == len(et) == 5 else Vr; K = Surface(Vt, vnormals(Vt, Ff, k['N']), k['uv'], Ff)
+            c = foot_check(K, kt, P, V['NL'], Fe, (V['R'] == 'foot') & ~V['toe'], V['toe'], va, et)
+            rep[side] = dict(pose=dict(zip(('foot_flex', 'toe_flex', 'length', 'width', 'yaw'), p)), gap_landed=gap0, gap_posed=gap,
+                             toe_moves=[float(np.linalg.norm(P[e] - Vr[t])) for t, e in zip(kt, et)] if Vt is not Vr else [], **c)
+            log(f'   foot {side}: foot flex {p[0]:+.1f}, toe flex {p[1]:+.1f} deg, length x{p[2]:.3f}, width x{p[3]:.3f}, yaw {p[4]:+.1f} deg; '
+                f'gap {gap0:.2f} -> {gap:.2f} cm; toes moved {", ".join(f"{x:.2f}" for x in rep[side]["toe_moves"]) or "no"} cm; tips on their own '
+                f'island {sum(x["own_island"] for x in c["tips"])} of {len(et)}, area ratios {", ".join(f"{x:.2f}" for x in c["ratio"])}; turned foot '
+                f'{100 * c["turned_foot"]:.1f} %, toes {100 * c["turned_toe"]:.1f} %; match p95 {c["p95"]:.2f} cm, {100 * c["matched"]:.1f} % matched: '
+                + ('kept' if c['ok'] else f'fails ({", ".join(c["why"])}): --fill eve'))
+            if c['ok']: parts.append((Vt, K.N, Ff))
+        if not parts: return None, rep
+        n = len(k['P']); return Surface(np.concatenate([x[0] for x in parts]), np.concatenate([x[1] for x in parts]), np.concatenate([k['uv']] * len(parts)),
+                                        np.concatenate([x[2] + i * n for i, x in enumerate(parts)])), rep
+    def holes(s, V, F, vst, vuv, tf, tb, tst, eve_col, A, n):
         """Blend weight of her skin per texel (0 in a hole, smoothstep over the 3 cm around it) and the colour of the
         holes: EVE's texel re-toned per hole (fill eve) or her nearest baked skin in 3D (fill spread). Also the data the
-        ORSS fill needs (the vertices around each hole and the hole of each texel)."""
+        ORSS fill needs (the vertices around each hole and the hole of each texel). vst: status per vertex (0 a hole),
+        vuv: her UV per matched vertex."""
         none = vst == 0; wl = np.where(tst > 0, 1.0, 0.0).astype(np.float32)
         if not none.any(): return wl, None, None
         pid = weld(V['PL'], 0.01); Pu = np.zeros((pid.max() + 1, 3)); Pu[pid] = V['PL']; nu = np.zeros(pid.max() + 1, bool); nu[pid[none]] = True
@@ -1065,12 +1270,12 @@ class Bake:
         dv, cv = du[pid], cu[pid]
         c = F[tf]; dt = (tb * dv[c]).sum(1); wl = np.where(tst > 0, smooth(dt / BAND), 0.0).astype(np.float32)
         ct = cv[c[np.arange(len(c)), dv[c].argmin(1)]]
-        band = (vst > 0) & (dv <= BAND); luv_v = s.L.at(vt[band], vb[band], s.L.uv)
+        band = (vst > 0) & (dv <= BAND); luv_v = vuv[band]
         hd = dict(band=band, luv=luv_v, cv=cv, ct=ct, holes=np.unique(cv[none]))
         need = np.nonzero(wl < 1)[0]; fill = np.zeros((n, 3), np.float32)
         if s.fill == 'spread':   # her baked skin of the nearest matched vertex in 3D, linear over the triangle
             src = np.nonzero(vst > 0)[0]; vc = np.zeros((len(V['PL']), 3), np.float32)
-            vc[src] = bilinear(s.dx_base, s.L.at(vt[src], vb[src], s.L.uv)); nn = np.nonzero(none)[0]
+            vc[src] = bilinear(s.dx_base, vuv[src]); nn = np.nonzero(none)[0]
             for c0 in range(0, len(nn), 1000):
                 d = np.linalg.norm(V['PL'][nn[c0:c0 + 1000], None] - V['PL'][src][None], axis=2); vc[nn[c0:c0 + 1000]] = vc[src[d.argmin(1)]]
             fill[need] = (tb[need][:, :, None] * vc[c[need]]).sum(1); return wl, fill, hd

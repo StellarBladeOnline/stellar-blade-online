@@ -17,7 +17,7 @@ seam field writes a shading normal back into a tangent frame that is not square.
 at a ring vertex equal its target. An EVE MI whose master lacks a name the group sets is left out. A MIC sets only names
 of its master's runtime list. MA_HumanSkin_Ver01, MA_Skin_NPC and MA_Skin_Masking take her values in their own names,
 by ratio where a name is missing. A name they cannot place fails. Where a master reads the ORSS alpha at the suit's
-level, the factor reaches the written map, the ring pins and the seam check. A base colour keeps EVE's alpha where EVE's texture is DXT5. Raster, dilation, the UV turn
+level, the factor reaches the written map, the ring pins and the seam check. A base colour keeps EVE's alpha where EVE's texture is DXT5. An extra source is pinned on her rows (its vertices past them follow within 6 cm). Only its pelvis and buttock skin off her rows joins her surface. The foot pose fit finds known numbers again. The toe check fails toes shifted by one. The toe move keeps the toe seam whole. Raster, dilation, the UV turn
 sign and CIEDE2000 are checked too.
 Run: python3 -I tests/tools/skinbake_test.py"""
 import importlib.util
@@ -144,12 +144,13 @@ her = np.full((256, 256, 3), [0.55, 0.35, 0.28], np.float32) + rng.normal(0, 0.0
 A = np.ones((SZ, SZ, 4), np.float32); A[..., :3] = sb.srgb(np.array([0.7, 0.55, 0.5], np.float32)) + rng.normal(0, 0.004, (SZ, SZ, 3)).astype(np.float32)
 ey, ex = ty[inring][:20], tx[inring][:20]; A[ey, ex, :3] = sb.srgb(np.array([0.35, 0.27, 0.25], np.float32))   # a dark detail in the hole
 eve_col = sb.lin(A[ty, tx, :3])
-wl, fill, hd = bk.holes(V, EF, st, t, b, tf, tb, tst, eve_col, A, len(ty))
+vuv = L.at(t, b, L.uv)   # her UV per matched vertex
+wl, fill, hd = bk.holes(V, EF, st, vuv, tf, tb, tst, eve_col, A, len(ty))
 assert (wl[inring] == 0).all() and (wl[clear & (z > 112)] == 1).all(), 'blend weight of the hole wrong'
 herlab = sb.lab(her.reshape(-1, 3)).mean(0); fl = sb.lab(fill[inring]); dark = np.isin(np.arange(len(ty))[inring], np.nonzero(inring)[0][:20])
 assert sb.de2000(fl[~dark].mean(0), herlab) < 1.0, f'hole tone {fl[~dark].mean(0)} against hers {herlab}'
 assert fl[dark][:, 0].mean() < fl[~dark][:, 0].mean() - 5, 'the dark detail of EVE\'s texel was lost'
-bk.fill = 'spread'; wl2, fill2, _ = bk.holes(V, EF, st, t, b, tf, tb, tst, eve_col, A, len(ty))
+bk.fill = 'spread'; wl2, fill2, _ = bk.holes(V, EF, st, vuv, tf, tb, tst, eve_col, A, len(ty))
 assert sb.de2000(sb.lab(fill2[inring]).mean(0), herlab) < 2.0 and np.abs(fill2[inring] - fill2[inring].mean(0)).max() < 0.1, 'spread fill is not her skin'
 
 # 9. paint: stripes found, a smooth tone change left out
@@ -434,6 +435,81 @@ for src, fmt in (('/Game/E/T_Cut_A', 'PF_DXT5'), ('/Game/E/T_Plain_A', 'PF_DXT1'
     assert (got.shape[2] == 4 and np.array_equal(got[..., 3], ea[..., 3])) if fmt == 'PF_DXT5' else got.shape[2] == 3, (src, got.shape)
 jd3 = tempfile.mkdtemp(); json.dump([dict(tx_('/Game/T/Biased'), Properties={'LODBias': 1}), tx_('/Game/T/Plain')], open(jd3 + '/t.json', 'w'))
 assert [sb.Pak([jd3], jd3).texinfo('/Game/T/' + n)['lod_bias'] for n in ('Biased', 'Plain')] == [1, 0]
+
+# 19. the anchor: a source on her layout landed 0.7 cm off her rows. Its vertices on her rows' UV take her point there,
+# the ones past her rows' edge move by the pinned offsets, faded out over 6 cm, the ones farther stay
+def sheet(xs, ys, z):
+    """A grid sheet at height z, UV = x / 20, y / 20."""
+    P = np.array([[x, y, z] for x in xs for y in ys]); m = len(ys); i = np.arange((len(xs) - 1) * m).reshape(len(xs) - 1, m)[:, :-1].ravel()
+    return P, np.tile([0, 0, 1.0], (len(P), 1)), P[:, :2] / 20, np.r_[np.c_[i, i + m, i + m + 1], np.c_[i, i + m + 1, i + 1]]
+Hh = sheet(np.arange(0, 10.01, 0.5), np.arange(0, 10.01, 0.5), 0.0)   # her rows: x and y from 0 to 10 cm
+Ps, Ns, uvs, Fs = sheet(np.arange(0.25, 20, 0.5), np.arange(0.25, 10, 0.5), 0.7)
+PA, pinned, on_rows = sb.anchor(Ps, uvs, Hh[0], Hh[2], Hh[3])
+x_ = Ps[:, 0]
+assert (pinned == (x_ < 10)).all(), 'pinned vertices are not the ones on her rows\' UV'
+assert np.abs(PA[pinned] - Ps[pinned] * [1, 1, 0]).max() < 1e-9, 'a pinned vertex is off her point at its UV'
+assert np.abs(PA[x_ > 16] - Ps[x_ > 16]).max() < 1e-9, 'a vertex over 6 cm past her rows moved'
+assert np.abs(PA[np.isclose(x_, 10.25), 2] - 0.7 * (1 - sb.smooth(1 - 0.5 / 6))).max() < 1e-6, PA[np.isclose(x_, 10.25), 2]
+assert (on_rows(uvs[Fs].mean(1)) == (Ps[Fs][:, :, 0].mean(1) < 10)).all(), 'off her rows\' UV misread'
+
+# 19b. Bake._extra: of an extra source's triangles off her rows' UV only the pelvis and buttocks (EXTRA_REGIONS) join her
+# surface, anchored (an arm there does not: her right forearm keeps its mirror twin)
+bx = sb.Bake.__new__(sb.Bake); bx.plan = dict(lily=dict(extra=[dict(glb='/x/kaya.glb', slot='Skin', feet=True)])); bx.WL = {}; bx.fails = []
+bx._rows = (*Hh, np.zeros(len(Hh[3]), int))
+names_ = np.array([['b'] * 4] * len(Ps)); w_ = np.tile([1.0, 0, 0, 0], (len(Ps), 1))
+saved = sb.glb_slots, sb.land, sb.regions
+sb.glb_slots = lambda p, sl: dict(P=Ps, N=Ns, T=Ns, uv=uvs, F=Fs, names=names_, w=w_, W={}, loc={}) if sl == {'skin'} else None
+sb.land = lambda m, WL: (m['P'], m['N'], m['T'], {})
+sb.regions = lambda P, n, w, W: np.where(P[:, 0] < 15, 'thigh', 'forearm')
+try: bx._extra()
+finally: sb.glb_slots, sb.land, sb.regions = saved
+new = bx.L.F[len(Hh[3]):bx.L.nF0]; want = (Ps[Fs][:, :, 0].mean(1) >= 10) & (Ps[Fs][:, :, 0].max(1) < 15)
+assert len(new) == want.sum() and np.abs(bx.L.P[new] - PA[Fs[want]]).max() < 1e-9, 'extra skin: not the pelvis triangles off her rows, anchored'
+assert bx.foot is not None and np.abs(bx.foot['P'] - PA).max() < 1e-9 and not bx.fails, 'the source with feet is not kept, anchored, for the foot pose'
+
+# 20. the foot pose fit: a made-up flat foot (ankle cF, toe joint cT, the forefoot bent to one side, thin toes, a calf
+# part that stays) posed by known numbers is found again from the landed foot
+cF, cT = np.array([0, 0, 10.0]), np.array([10.0, 0, 2.0]); rng = np.random.default_rng(5); ax_, lat_, _ = sb.foot_axes(cF, cT)
+s_ = rng.uniform(-0.3, 1.4, 500); ang = rng.uniform(0, 2 * np.pi, 500); rad = np.where(s_ < 0, 3.0, np.where(s_ <= 1, 3.0 - 1.5 * s_, 0.6))
+Pf = cF + np.outer(s_, cT - cF) + np.outer(1.5 * s_ ** 2 + rad * np.cos(ang), lat_) + np.outer(0.4 * rad * np.sin(ang), np.cross(ax_, lat_))
+Pf = np.r_[Pf, np.c_[rng.uniform(-2, 2, 100), rng.uniform(-2, 2, 100), rng.uniform(12, 18, 100)]]
+wT_ = np.r_[sb.smooth((s_ - 0.95) / 0.1), np.zeros(100)]; wF_ = np.r_[np.where(s_ >= 0, 1.0, sb.smooth(1 + s_ / 0.3)), np.zeros(100)] - wT_
+ptrue = (-12.5, 30.0, 1.1, 0.95, 7.5); Xf = sb.foot_pose(Pf, wF_, wT_, cF, cT, ptrue)
+assert np.abs(Xf[-100:] - Pf[-100:]).max() < 1e-9, 'the pose moved skin without Foot or Toe0 weight'
+pf, g0, g1 = sb.fit_foot(Pf, wF_, wT_, cF, cT, Xf, n=300)
+assert g0 > 0.5 and g1 < 0.01 and np.abs(np.subtract(pf, ptrue)).max() < 0.01, (pf, ptrue, g0, g1)
+
+# 21. the toe check and the toe move. The source foot: a sheet with 5 toe strips, each its own UV island, their bases
+# welded to the sheet. EVE's foot: the same a little smaller and 0.05 cm above. Each EVE tip lands on its own toe island;
+# toes shifted by one fail the check, so does a foot with 4 tips.
+def foot_mesh(sx, sy, tx_, half, z):
+    P, uv, F = [], [], []
+    def grid(xs, ys, u0, v0):
+        n0 = len(P); m = len(ys); P.extend([[x, y, z] for x in xs for y in ys]); uv.extend([[u0 + 0.01 * x, v0 + 0.01 * y] for x in xs for y in ys])
+        i = np.arange((len(xs) - 1) * m).reshape(len(xs) - 1, m)[:, :-1].ravel() + n0; F.extend(np.r_[np.c_[i, i + m, i + m + 1], np.c_[i, i + m + 1, i + 1]].tolist())
+    grid(sx, sy, 0.1, 0.1)
+    for i in range(5): grid(tx_, np.array([2 * i - half, 2 * i, 2 * i + half]), 0.3 + 0.12 * i, 0.6)
+    P = np.array(P); return P, np.tile([0, 0, 1.0], (len(P), 1)), np.array(uv), np.array(F)
+Pt, Nt, uvt, Ft = foot_mesh(np.arange(-6, 0.01, 0.5), np.arange(-1.2, 9.21, 0.4), np.arange(0, 3.01, 0.25), 0.4, 0.0); Kt = sb.Surface(Pt, Nt, uvt, Ft)
+Pe, Ne, _, Fe_ = foot_mesh(np.arange(-5.5, 0.01, 0.5), np.arange(-1, 9.01, 0.5), np.linspace(0, 2.95, 11), 0.35, 0.05)
+cFt, latt = np.array([-10.0, 4.3, 5.0]), np.array([0, 1.0, 0]); toe_t = Pt[:, 0] > 0; toe_e = Pe[:, 0] > 0
+tips = sb.toe_tips(Pt, Ft, toe_t, cFt, latt); etips = sb.toe_tips(Pe, Fe_, toe_e, cFt, latt)
+assert len(tips) == 5 and np.allclose(Pt[tips][:, 0], 3) and np.allclose(Pt[tips][:, 1], [-0.4, 1.6, 3.6, 6.4, 8.4]), Pt[tips]
+assert len(etips) == 5 and np.allclose(Pe[etips][:, 1], [-0.35, 1.65, 3.65, 6.35, 8.35]), Pe[etips]
+fa_ = 0.5 * np.linalg.norm(np.cross(Pe[Fe_[:, 1]] - Pe[Fe_[:, 0]], Pe[Fe_[:, 2]] - Pe[Fe_[:, 0]]), axis=1); vae = np.zeros(len(Pe)); np.add.at(vae, Fe_.ravel(), np.repeat(fa_ / 3, 3))
+good_ = sb.foot_check(Kt, tips, Pe, Ne, Fe_, ~toe_e, toe_e, vae, etips)
+assert good_['ok'] and all(t['own_island'] and t['cm'] < 0.2 for t in good_['tips']) and good_['p95'] < 0.06 and good_['turned_toe'] == 0, good_
+assert all(0.75 < r < 0.9 for r in good_['ratio']), good_['ratio']
+shifted = sb.foot_check(Kt, tips, Pe, Ne, Fe_, ~toe_e, toe_e, vae, etips[1:] + etips[:1])
+assert not shifted['ok'] and 'a toe tip off its own island' in shifted['why'], shifted
+four = sb.foot_check(Kt, tips[:4], Pe, Ne, Fe_, ~toe_e, toe_e, vae, etips[:4])
+assert not four['ok'] and four['why'][0].startswith('toe tips'), four
+# the move: each toe island's tip goes onto EVE's, its base stays, the sheet's copies of its welded vertices go with it
+islt = np.full(len(Pt), -1); islt[Kt.F.ravel()] = np.repeat(Kt.island, 3); cTt = np.array([0, 4.3, 0])
+et_ = Pt[tips] + [0.6, 0.2, 0.3]; Pm = sb.move_toes(Pt, islt, tips, et_, cTt)
+assert np.abs(Pm[tips] - et_).max() < 1e-9, 'a toe tip is not on EVE\'s'
+pid_ = sb.weld(Pt); assert all(np.abs(Pm[pid_ == w] - Pm[pid_ == w][0]).max() < 1e-12 for w in np.unique(pid_)), 'the toe seam tore'
+assert np.abs(Pm[Pt[:, 0] < -0.01] - Pt[Pt[:, 0] < -0.01]).max() < 1e-12, 'the move reached the foot past the toe seam'
 
 # 14. CIEDE2000 (Sharma, Wu, Dalal pairs 1, 7, 17)
 A_ = np.array([[50, 2.6772, -79.7751], [50, 0, 0], [22.7233, 20.0904, -46.6940]]); B_ = np.array([[50, 0, -82.7485], [50, -1, 2], [23.0331, 14.9730, -42.5619]])
