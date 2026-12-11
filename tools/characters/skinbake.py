@@ -32,9 +32,11 @@
 # read): landed on her joints, then pinned on her rows. A vertex whose UV falls on her rows takes her point at that UV.
 # The others move by the Gaussian mean (1.5 cm) of those offsets, faded out over 6 cm. Their pelvis and buttock skin off
 # her rows' UV joins her surface (before the mirror), not where her base colour is paint under L* 30 (her crotch). No
-# fan closes a gap it leaves. A match on it reaches under 3 cm (farther, her texels stretch into streaks). The one with
-# feet is posed per layout onto EVE's feet as landed (the mesh with the most foot skin): foot flex, toe flex, length,
-# width and yaw, blended by its Foot and Toe0 weights, fitted on the two-way gap capped at 4 cm. Then each of its toe
+# fan closes a gap it leaves. A match on it, or on her rows within 4 cm of it, follows the vertex normals: the point
+# whose normal line passes through EVE's (closest points pile up on the folds of its coarse triangles and where it meets
+# her rows: her texels stretch into streaks). The one with feet is posed per layout onto EVE's feet as landed (the mesh
+# with the most foot skin): foot flex, toe flex, length, width and yaw, blended by its Foot and Toe0 weights, fitted on
+# the two-way gap capped at 4 cm. Then each of its toe
 # islands moves so its tip meets EVE's (tips: vertices farther from the ankle than all within 4 rings, 5 per foot).
 # EVE's foot skin with no match on her surface is matched on it by the near rule. A foot fails its check (each EVE toe
 # tip on the toe island of its rank within 0.5 cm, EVE toe area over island area 0.6 to 1.7, turned triangles under 4 %
@@ -511,22 +513,46 @@ class Warp:
 
 # ---- correspondence ----
 MIRROR = np.array([1.0, -1.0, 1.0])
-def far_extra(L, d, t):
-    """A closest point on an extra source's skin (row 10 and up) EXTRA_REACH cm or more away: no match. On CH_P_EVE_63's
-    buttocks the map onto Kaya's skin stretches her texels 3.5 to 1 there (under 3 cm: 1.5 to 1), which the check flags
-    as streaks."""
-    return (L.frow[np.maximum(t, 0)] >= 10) & (d >= EXTRA_REACH)
+NORMAL_STEPS, NORMAL_TOL = 40, 0.05   # steps and the residual (cm) of the match along an extra source's normals
+EXTRA_NEAR = 4.0   # cm: her rows' skin this close to an extra source's follows the normals too
+def follows_normals(L):
+    """Per triangle of her surface: an extra source's skin, or her rows' skin within EXTRA_NEAR cm of it (where the two
+    meet they fold, so the closest points pile up on her rows' last edge). Kept on L."""
+    if getattr(L, '_follow', None) is None:
+        ex = L.frow >= 10; xv = L.P[np.unique(L.F[ex])]; dv = np.full(len(L.P), np.inf)
+        for c0 in range(0, len(L.P) if len(xv) else 0, 4000): dv[c0:c0 + 4000] = np.linalg.norm(L.P[c0:c0 + 4000, None] - xv[None], axis=2).min(1)
+        L._follow = ex | ((dv[L.F] < EXTRA_NEAR).any(1) & (L.frow >= 0))
+    return L._follow
+def along_normals(L, X, t, b):
+    """For points X whose closest point (t, b) lies on an extra source's skin or near it: the point of her surface whose
+    interpolated vertex normal line passes through X. Each step moves the point by the part of X minus it that lies
+    across its normal, then puts it back on her surface; a step that does not shrink that part is halved. Kaya's skin is
+    coarse: its triangles fold by about 22 degrees. Skin 3 to 4 cm off it has its closest points piled on the folds, so
+    her texels stretch into streaks (CH_P_EVE_63's lower back). Along the normals the points spread evenly. A point
+    that does not settle within NORMAL_TOL cm keeps its closest point."""
+    def across(X, t1, b1): q = L.at(t1, b1, L.P); n = S.unit(L.at(t1, b1, L.N)); r = X - q; return q, r - (r * n).sum(1)[:, None] * n
+    t1, b1 = t.copy(), b.copy(); q, r = across(X, t1, b1); res = np.linalg.norm(r, axis=1); a = np.ones(len(X))
+    for _ in range(NORMAL_STEPS):   # a step that does not lower the residual is halved (normals that turn fast)
+        go = np.nonzero(res > NORMAL_TOL / 10)[0]
+        if not len(go): break
+        d, t2, b2 = L.closest(q[go] + a[go, None] * r[go], L.FN[t1[go]], side=False, maxd=2.0, reach=1)
+        q2, r2 = across(X[go], np.maximum(t2, 0), b2); res2 = np.where(np.isfinite(d), np.linalg.norm(r2, axis=1), np.inf); ok = res2 < res[go]
+        k = go[ok]; t1[k], b1[k], q[k], r[k], res[k] = t2[ok], b2[ok], q2[ok], r2[ok], res2[ok]; a[go[~ok]] *= 0.5
+    bad = res > NORMAL_TOL; t1[bad], b1[bad] = t[bad], b[bad]
+    return t1, b1
 def correspond(L, X, NX, warp=None, zone=None):
     """Per point: status (1 matched on her surface, 2 by its mirror twin, 0 none), her triangle and barycentric after the
-    warp (and the seam zone's move when given). A warp with a pre warp first moves the points in 3D."""
+    warp (and the seam zone's move when given). A warp with a pre warp first moves the points in 3D. A match on an extra
+    source's skin or near it (follows_normals) follows the vertex normals (along_normals)."""
     X0 = X   # the seam zone is measured on EVE's skin as landed
     if warp is not None and getattr(warp, 'pre', None) is not None: X = X + warp.pre(X)
-    d, t, b = L.closest(X, NX); ok = (d < MAXD) & ~L.on_boundary(t, b) & ~far_extra(L, d, t); st = np.where(ok, 1, 0)
+    d, t, b = L.closest(X, NX); ok = (d < MAXD) & ~L.on_boundary(t, b); st = np.where(ok, 1, 0)
     miss = np.nonzero(~ok)[0]
     if len(miss):
-        d2, t2, b2 = L.closest(X[miss] * MIRROR, NX[miss] * MIRROR); ok2 = (d2 < MAXD) & ~L.on_boundary(t2, b2) & ~far_extra(L, d2, t2)
+        d2, t2, b2 = L.closest(X[miss] * MIRROR, NX[miss] * MIRROR); ok2 = (d2 < MAXD) & ~L.on_boundary(t2, b2)
         m = miss[ok2]; st[m] = 2; t[m] = t2[ok2]; b[m] = b2[ok2]
-    t = np.where(st > 0, t, -1)
+    t = np.where(st > 0, t, -1); ex = np.nonzero((st > 0) & follows_normals(L)[np.maximum(t, 0)])[0]
+    if len(ex): t[ex], b[ex] = along_normals(L, np.where((st[ex] == 2)[:, None], X[ex] * MIRROR, X[ex]), t[ex], b[ex])
     for f in (warp, zone):   # the warp's move, put back on her surface; then the seam zone's move from there
         if f is None: continue
         has = np.nonzero(st > 0)[0]; Q = L.at(t[has], b[has], L.P); move = f(Q) if f is warp else f.move(X0[has], Q)
@@ -541,7 +567,6 @@ def near(L, X, NX):
 
 # ---- extra sources on her UV layout (geometry only): the anchor on her rows, a foot posed onto EVE's ----
 EXTRA_REGIONS = ('belly front', 'belly back', 'thigh')   # the skin an extra source adds to her surface: pelvis and buttocks
-EXTRA_REACH = 3.0   # cm: the farthest match on an extra source's skin (far_extra)
 EXTRA_DARK = 30.0   # L*: a triangle of an extra source over her paint darker than this (her crotch) does not join her surface
 ANCHOR = (1024, 1.5, 6.0)   # her rows' UV raster (texels), sigma and fade-out reach (cm) of the move of the vertices off her rows
 FOOT = dict(tip=0.5, ratio=(0.6, 1.7), turned_foot=0.04, turned_toe=0.12, p95=2.0)   # the per-foot check (cm, shares)

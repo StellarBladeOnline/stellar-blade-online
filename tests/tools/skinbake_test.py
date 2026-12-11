@@ -17,7 +17,7 @@ seam field writes a shading normal back into a tangent frame that is not square.
 at a ring vertex equal its target. An EVE MI whose master lacks a name the group sets is left out. A MIC sets only names
 of its master's runtime list. MA_HumanSkin_Ver01, MA_Skin_NPC and MA_Skin_Masking take her values in their own names,
 by ratio where a name is missing. A name they cannot place fails. Where a master reads the ORSS alpha at the suit's
-level, the factor reaches the written map, the ring pins and the seam check. A base colour keeps EVE's alpha where EVE's texture is DXT5. An extra source is pinned on her rows (its vertices past them follow within 6 cm). Only its pelvis and buttock skin off her rows joins her surface. The foot pose fit finds known numbers again. The toe check fails toes shifted by one. The toe move keeps the toe seam whole. Raster, dilation, the UV turn
+level, the factor reaches the written map, the ring pins and the seam check. A base colour keeps EVE's alpha where EVE's texture is DXT5. An extra source is pinned on her rows (its vertices past them follow within 6 cm). Only its pelvis and buttock skin off her rows joins her surface. A match on it, or on her rows next to it, follows the vertex normals, directly and by the mirror. The foot pose fit finds known numbers again. The toe check fails toes shifted by one. The toe move keeps the toe seam whole. Raster, dilation, the UV turn
 sign and CIEDE2000 are checked too.
 Run: python3 -I tests/tools/skinbake_test.py"""
 import importlib.util
@@ -473,12 +473,50 @@ assert bx.L.patched == 1 and len(bx.L.F) - bx.L.nF0 == 4 and np.abs(bx.L.P[bx.L.
 want = (Ps[Fs][:, :, 0].mean(1) >= 10) & (Ps[Fs][:, :, 0].max(1) < 15) & ~box(cuv[:, 0], cuv[:, 1]); assert box(cuv[:, 0], cuv[:, 1]).sum() == 8
 assert len(new) == want.sum() and np.abs(bx.L.P[new] - PA[Fs[want]]).max() < 1e-9, 'extra skin: not the pelvis triangles off her rows, anchored'
 assert bx.foot is not None and np.abs(bx.foot['P'] - PA).max() < 1e-9 and not bx.fails, 'the source with feet is not kept, anchored, for the foot pose'
-# a match on the extra skin reaches under 3 cm (farther, the map stretches her texels into streaks); on her rows 4 cm
+# a match on the extra skin reaches 4 cm as on her rows (her buttocks and lower back take her texels from 3 to 4 cm away)
 up_ = np.array([0, 0, 1.0]); zx = bx.L.closest(np.array([[11.25, 7.25, 0.0]]), None, side=False)
 sx = bx.L.at(zx[1], zx[2], bx.L.P)[0]; assert bx.L.frow[zx[1][0]] == 10, 'the probe spot is not on the extra skin'
-s_e, _, _ = sb.correspond(bx.L, np.array([sx + [0, 0, 2.9], sx + [0, 0, 3.1]]), np.tile(up_, (2, 1)))
+s_e, _, _ = sb.correspond(bx.L, np.array([sx + [0, 0, 2.9], sx + [0, 0, 3.6]]), np.tile(up_, (2, 1)))
 s_r, _, _ = sb.correspond(bx.L, np.array([[5.25, 5.25, 3.5]]), up_[None])
-assert list(s_e) == [1, 0] and s_r[0] == 1, (s_e, s_r)
+assert list(s_e) == [1, 1] and s_r[0] == 1, (s_e, s_r)
+
+# 19c. a match on an extra source's skin follows its vertex normals. The source is coarse: an octagon prism (radius 5,
+# radial vertex normals, 45 degree folds) 15 cm off the mid plane. EVE's skin 3.2 to 3.6 cm off it, on its side and on
+# the other (by the mirror twin). The closest points pile up on the folds (her texels stretch into streaks). Along the
+# normals each point keeps its angle round the prism. A point the normals do not settle (a fold with hard normals)
+# keeps its closest point.
+Pq, Nq, uvq, Fq = tube(8, 100, 120, 5, lambda a, z: (0.1 + 0.8 * a / (2 * np.pi), 0.1 + 0.04 * (z - 100)))
+Lq = sb.Surface(Pq + [0, 15, 0], Nq, uvq, Fq, rows=np.full(len(Fq), 10))
+th = np.radians(np.linspace(30, 150, 241)); Xq = np.c_[8.2 * np.cos(th), 15 + 8.2 * np.sin(th), np.full(len(th), 110.0)]; NXq = np.c_[np.cos(th), np.sin(th), 0 * th]
+for sign_, want_st in ((1, 1), (-1, 2)):
+    sq, tq, bq = sb.correspond(Lq, Xq * [1, sign_, 1], NXq * [1, sign_, 1]); Qq = Lq.at(tq, bq, Lq.P) - [0, 15, 0]
+    err = np.abs(np.degrees(np.arctan2(Qq[:, 1], Qq[:, 0]) - th))
+    assert (sq == want_st).all() and err.max() < 0.2, (want_st, np.unique(sq), err.max())
+dq, tq0, bq0 = Lq.closest(Xq, NXq); Qq0 = Lq.at(tq0, bq0, Lq.P) - [0, 15, 0]
+assert np.abs(np.degrees(np.arctan2(Qq0[:, 1], Qq0[:, 0]) - th)).max() > 5, 'the closest points do not pile up: the test cannot fail'
+Ph = np.array([[0, 0, 0], [4, 0, 0], [0, 4, 0], [4, 4, 0], [0, 0, 0], [0, 4, 0], [-3, 0, -3], [-3, 4, -3.0]]) + [0, 10, 0]
+Nh = np.array([[0, 0, 1.0]] * 4 + [S.unit(np.array([-1, 0, 1.0]))] * 4); Fh = np.array([[0, 1, 3], [0, 3, 2], [4, 5, 7], [4, 7, 6]])
+Lh = sb.Surface(Ph, Nh, Ph[:, :2] / 10, Fh, rows=np.full(4, 10)); xh = np.array([[-0.8, 12.0, 2.0]]); nh = S.unit(np.array([[-0.3, 0, 1.0]]))
+sh, th_, bh = sb.correspond(Lh, xh, nh); dh, th0, bh0 = Lh.closest(xh, nh)
+assert sh[0] == 1 and th_[0] == th0[0] and np.abs(bh - bh0).max() < 1e-12, (sh, th_, th0, bh, bh0)
+# nor does a point whose normal line falls past the skin's edge: the steps stop at the edge, the closest point stays
+Pk = np.array([[x, y, 0.0] for x in (0, 2, 4) for y in (10, 14)]); Fk = np.array([[0, 2, 3], [0, 3, 1], [2, 4, 5], [2, 5, 3]])
+Lk = sb.Surface(Pk, np.tile(S.unit(np.array([0.5, 0, 0.87])), (6, 1)), Pk[:, :2] / 10, Fk, rows=np.full(4, 10)); xk = np.array([[0.5, 12.0, 3.0]])
+sk, tk, bk_ = sb.correspond(Lk, xk, np.array([[0, 0, 1.0]])); qk = Lk.at(tk, bk_, Lk.P)
+assert sk[0] == 1 and np.abs(qk - [0.5, 12, 0]).max() < 1e-9, (sk, qk)
+# her rows' skin within 4 cm of the extra skin follows the normals too: where the two meet they fold. Her rows: a fine
+# sheet to x = 0, the extra skin a coarse one bent down 45 degrees from there (on her rows' edge, normals half way).
+# EVE's skin 3 cm above the fold: the closest points pile up on her rows' last edge, along the normals they spread.
+xs_ = np.arange(0, 4.01, 0.25); Pj = np.array([[x, y, 0.0] for x in xs_ for y in (0, 4.0)]); Fj = []
+for i in range(len(xs_) - 1): Fj += [[2 * i, 2 * i + 2, 2 * i + 3], [2 * i, 2 * i + 3, 2 * i + 1]]
+Nj = np.tile([0, 0, 1.0], (len(Pj), 1)); Nj[:2] = S.unit(np.array([-0.38, 0, 0.92])); n0 = len(Pj)
+Pj = np.r_[Pj, [[0, 0, 0], [0, 4, 0], [-3, 0, -3], [-3, 4, -3.0]]]; Nj = np.r_[Nj, [S.unit(np.array([-0.38, 0, 0.92]))] * 2 + [S.unit(np.array([-1, 0, 1.0]))] * 2]
+Fj = np.r_[Fj, [[n0, n0 + 2, n0 + 3], [n0, n0 + 3, n0 + 1]]]; Lj = sb.Surface(Pj + [0, 10, 0], Nj, Pj[:, :2] / 10 + [0.5, 0], Fj, rows=np.r_[np.zeros(len(Fj) - 2, int), 10, 10])
+xj = np.c_[np.linspace(-1.5, 1.5, 61), np.full(61, 12.0), np.full(61, 3.0)]; nj = np.tile(S.unit(np.array([-0.2, 0, 1.0])), (61, 1))
+sj, tj, bj = sb.correspond(Lj, xj, nj); qj = Lj.at(tj, bj, Lj.P)
+_, tj0, bj0 = Lj.closest(xj, nj); qj0 = Lj.at(tj0, bj0, Lj.P); gap = lambda q: np.diff(np.where(q[:, 0] < 0, q[:, 0] * np.sqrt(2), q[:, 0]))   # steps along the skin
+assert (sj == 1).all() and gap(qj).min() > 0.002, (np.unique(sj), gap(qj).min())
+assert gap(qj0).min() < 1e-6, 'the closest points do not pile up on her rows\' edge: the test cannot fail'
 
 # 20. the foot pose fit: a made-up flat foot (ankle cF, toe joint cT, the forefoot bent to one side, thin toes, a calf
 # part that stays) posed by known numbers is found again from the landed foot
