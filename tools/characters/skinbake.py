@@ -1644,7 +1644,7 @@ class Bake:
         own = []
         if s.face is not None:
             sbo = np.array([S.angle(se[j][None], s.face['sh'][sp[j]][None])[0] if sp[j] in s.face['sh'] else 0.0 for j in range(len(rv))])
-            own = [i for i in sorted(set(mesh[far].tolist())) if sbo[mesh == i].max() > LIM['deg']]
+            own = sorted((i for i in set(mesh[far].tolist()) if sbo[mesh == i].max() > LIM['deg']), key=lambda i: os.path.basename(o['ms'][i]['glb']))   # the plain mesh before its TypeB copies: an equal map takes its name
         sel = ~np.isin(mesh, own); rot, conf = agree(sel)
         out_meshes = sorted({o['ms'][i]['glb'].rsplit('/', 1)[1] for i in mesh[sel & ~conf]})
         if out_meshes:   # a suit left out: the ring turn moves toward its own just enough (alternating projections)
@@ -1735,7 +1735,7 @@ class Bake:
             mine = [(i, x) for (n, i), x in sorted((own or {}).items()) if n == m['tex'].get('BaseNormal')
                     and [o['ms'][i]['glb'], o['ms'][i]['slot']] in [list(q) for q in m['meshes']]]
             for x in sorted({x for _, x in mine}):
-                ids = [i for i, y in mine if y == x]; meshes = [game_path(o['ms'][i]['glb']) for i in ids]
+                ids = sorted((i for i, y in mine if y == x), key=lambda i: os.path.basename(o['ms'][i]['glb'])); meshes = [game_path(o['ms'][i]['glb']) for i in ids]
                 if None in meshes: s.fail(f'{nm} {g}: a mesh with its own normal map has no game path: {[o["ms"][i]["glb"] for i in ids]}'); continue
                 own_mic = f'{mic}_{os.path.basename(o["ms"][ids[0]]["glb"])[:-4]}'
                 s.man['mics'][m['path']][f'{g}|{os.path.basename(o["ms"][ids[0]]["glb"])[:-4]}'] = dict(

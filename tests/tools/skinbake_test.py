@@ -314,9 +314,9 @@ assert e2['scalars'] == {'BaseSSS': 0.5, 'SpecularContrast': 0.7} and e2['vector
 assert e2['parent'] == '/Game/E/MI_Good' and e2['textures']['NC_E Mask'] == '/Game/T/T_Black_Linear' and e2['textures']['MicroNormal'] == '/Game/T/skin_n', e2
 assert bk2.man['lua']['lily'] == {'/Game/E/MI_Good.MI_Good': '/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_MI_Good.MI_SBO_lily_MI_Good'}
 # her decision 4: meshes with a normal map of their own wear a MIC of their own, the same but its BaseNormal, keyed by
-# mesh and EVE MI in the Lua map. Two meshes whose own maps came out equal (a TypeB copy) share it; the plain key stays
-# the shared MIC's. A mesh with no own map and a source the MI does not read get none.
-gl2 = [f'/x/SB/Content/Art/Character/PC/CH_X/{n}.glb' for n in ('CH_X', 'CH_X_TypeB', 'CH_Y')]
+# mesh and EVE MI in the Lua map. Two meshes whose own maps came out equal (a TypeB copy) share it, named after the
+# plain mesh; the plain key stays the shared MIC's. A mesh with no own map and a source the MI does not read get none.
+gl2 = [f'/x/SB/Content/Art/Character/PC/CH_X/{n}.glb' for n in ('CH_X_TypeB', 'CH_X', 'CH_Y')]
 o2 = dict(ms=[dict(glb=x, slot='skin') for x in gl2]); u2m = dict(u2, mis=[dict(u2['mis'][0], meshes=[[x, 'skin'] for x in gl2])])
 bk2.man = dict(skipped=[], mics={}, lua={})
 bk2.mics(u2m, o2, 'lily', Gd2, {'A': '/Game/S/T_A', ('N', TX['BaseNormal'], False): '/Game/S/T_N', ('ORSS', TX['ORSS Mask'], False): '/Game/S/T_ORSS',
