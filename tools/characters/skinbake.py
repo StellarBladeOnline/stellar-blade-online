@@ -31,13 +31,13 @@
 # Extra sources (plan lily.extra: glb and slot of meshes on her UV layout, geometry only, none of their textures is
 # read): landed on her joints, then pinned on her rows. A vertex whose UV falls on her rows takes her point at that UV.
 # The others move by the Gaussian mean (1.5 cm) of those offsets, faded out over 6 cm. Their pelvis and buttock skin off
-# her rows' UV joins her surface (before the mirror), not where her base colour is paint under L* 30 (her crotch). The
-# one with feet is posed per layout onto EVE's feet as landed (the mesh with the most foot skin): foot flex, toe flex,
-# length, width and yaw, blended by its Foot and Toe0 weights, fitted on the two-way gap capped at 4 cm. Then each of
-# its toe islands moves so its tip meets EVE's (tips: vertices farther from the ankle than all within 4 rings, 5 per
-# foot). EVE's foot skin with no match on her surface is matched on it by the near rule. A foot fails its check (each
-# EVE toe tip on the toe island of its rank within 0.5 cm, EVE toe area over island area 0.6 to 1.7, turned triangles
-# under 4 % of the foot and 12 % of the toes, match p95 under 2 cm): it keeps --fill eve.
+# her rows' UV joins her surface (before the mirror), not where her base colour is paint under L* 30 (her crotch). No
+# fan closes a gap it leaves. The one with feet is posed per layout onto EVE's feet as landed (the mesh with the most
+# foot skin): foot flex, toe flex, length, width and yaw, blended by its Foot and Toe0 weights, fitted on the two-way
+# gap capped at 4 cm. Then each of its toe islands moves so its tip meets EVE's (tips: vertices farther from the ankle
+# than all within 4 rings, 5 per foot). EVE's foot skin with no match on her surface is matched on it by the near rule.
+# A foot fails its check (each EVE toe tip on the toe island of its rank within 0.5 cm, EVE toe area over island area
+# 0.6 to 1.7, turned triangles under 4 % of the foot and 12 % of the toes, match p95 under 2 cm): it keeps --fill eve.
 # Base colour: her full skin CH_NPC_01_DX_Skin_A. ORSS (linear): R is EVE's occlusion, G and B hers through the sRGB
 # curve, A hers as stored. NC_E: the family's own mask (none: black) with A from EVE's mask on an MI that glows.
 # Normal: EVE's map. Paint: texels of the EVE base colour that differ from the plain EVE skin of the layout (in the plain
@@ -955,7 +955,7 @@ class Bake:
                 if k not in seen: seen.add(k); keep.append(i)
             P.append(b['P']); N.append(b['N']); uv.append(b['uv']); F.append(b['F'][keep] + off); off += len(b['P']); rw.append(np.full(len(keep), len(rw)))
             R.append(regions(b['P'], b['names'], b['w'], b['W']))
-        s._rows = tuple(map(np.concatenate, (P, N, uv, F, rw))); s.L = Surface(*s._rows[:4], holes=HOLE_CM, rows=s._rows[4])
+        s.L = Surface(np.concatenate(P), np.concatenate(N), np.concatenate(uv), np.concatenate(F), holes=HOLE_CM, rows=np.concatenate(rw))
         R = np.concatenate(R); n0 = len(R)
         if len(s.L.P) > n0: R = np.r_[R, R[[np.linalg.norm(s.L.P[:n0] - p, axis=1).argmin() for p in s.L.P[n0:]]]]
         s.LR = R
@@ -993,10 +993,12 @@ class Bake:
         """The plan's extra sources (lily.extra: glb and slot of meshes on her UV layout, geometry only, none of their
         textures is read), after the landmarks: each landed on her joints and anchored on her rows. Its triangles off her
         rows' UV in EXTRA_REGIONS (pelvis and buttocks) join her surface, except those over her dark crotch paint (any
-        texel of her base colour under L* EXTRA_DARK). One with feet keeps them for feet()."""
+        texel of her base colour under L* EXTRA_DARK). Her rows' hole fans stay; a gap the extra skin leaves gets none
+        (a fan over the left-out crotch would read its paint). One with feet keeps them for feet()."""
         s.foot = None; ex = s.plan['lily'].get('extra') or []
         if not ex: return
-        HP, HN, Huv, HF, HR = s._rows; P, N, uv, F, R = [HP], [HN], [Huv], [HF], [HR]; off = len(HP)
+        L0 = s.L; HP, Huv, HF = L0.P, L0.uv, L0.F[:L0.nF0]; fans = L0.F[L0.nF0:]
+        P, N, uv, F, R = [L0.P], [L0.N], [L0.uv], [HF], [L0.frow[:L0.nF0]]; off = len(L0.P)
         for i, e in enumerate(ex):
             m = glb_slots(e['glb'], {e['slot'].lower()})
             if m is None: s.fail(f'{e["glb"]}: no slot {e["slot"]}'); continue
@@ -1011,7 +1013,8 @@ class Bake:
                 f'(offset p50 {np.median(np.linalg.norm(PA - PL, axis=1)[pin]):.2f} cm), {len(f)} triangles off her rows join her surface '
                 f'({ar:.0f} cm2; {int(dark.sum())} more lie on her paint under L* {EXTRA_DARK:.0f}, left out)' + ('; its feet serve the foot pose' if e.get('feet') else ''))
             if e.get('feet'): s.foot = dict(P=PA, N=NL, uv=m['uv'], F=m['F'], names=m['names'], w=m['w'])
-        s.L = Surface(*map(np.concatenate, (P, N, uv, F)), holes=HOLE_CM, rows=np.concatenate(R))
+        s.L = Surface(*map(np.concatenate, (P, N, uv, F + [fans])), rows=np.concatenate(R + [np.full(len(fans), -1)]))
+        s.L.nF0 -= len(fans); s.L.patched, s.L.hole_centres = L0.patched, L0.hole_centres   # the fans last, as Surface puts them
         log(f'her skin with the extra sources: {s.L.nF0} triangles, {s.L.patched} holes closed, {int(s.L.BE.sum())} open edges, '
             f'{len(np.unique(s.L.island))} UV islands')
 
