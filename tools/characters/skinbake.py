@@ -40,7 +40,9 @@
 # islands moves so its tip meets EVE's (tips: vertices farther from the ankle than all within 4 rings, 5 per foot).
 # EVE's foot skin with no match on her surface is matched on it by the near rule. A foot fails its check (each EVE toe
 # tip on the toe island of its rank within 0.5 cm, EVE toe area over island area 0.6 to 1.7, turned triangles under 4 %
-# of the foot and 12 % of the toes, match p95 under 2 cm): it keeps --fill eve.
+# of the foot and 12 % of the toes, match p95 under 2 cm): it keeps --fill eve. Where the posed foot's UV islands meet
+# inside one EVE island (the toe bases) her texels jump: her maps there cross fade with their mirror image across the
+# border over 32 texels at 4096, zero on the UV seams of the texture's meshes and rising over 4 texels.
 # Base colour: her full skin CH_NPC_01_DX_Skin_A. ORSS (linear): R is EVE's occlusion, G and B hers through the sRGB
 # curve, A hers as stored. NC_E: the family's own mask (none: black) with A from EVE's mask on an MI that glows.
 # Normal: EVE's map. Paint: texels of the EVE base colour that differ from the plain EVE skin of the layout (in the plain
@@ -768,6 +770,65 @@ def sample_ss(im, luv, J, ss, chunk=500000):
         out[c0:c0 + chunk] = acc / len(off)
     return out
 
+ISLAND_FADE = 32   # texels at 4096: half width of the cross fade across the posed foot's UV island borders (1.2 cm on EVE's feet)
+EDGE_KEEP = 4   # texels: the cross fade fades in from the EVE island's edge (its UV seam keeps the colours both sides read)
+def uv_islands(uv, F):
+    """The UV island of each triangle (triangles joined where they share a UV corner)."""
+    uid = np.unique(np.round(uv / 1e-5).astype(np.int64), axis=0, return_inverse=True)[1].ravel(); return components(len(F), _face_pairs(uid[F]))
+def island_at(K, q, size=2048):
+    """The UV island of surface K at each UV q (-1 off its triangles), by a raster of its UV."""
+    ry, rx, rf, _ = raster(K.uv, K.F, size); m = np.full((size, size), -1); m[ry, rx] = K.island[rf]
+    q = np.clip((np.asarray(q) % 1 * size).astype(int), 0, size - 1); return m[q[:, 1], q[:, 0]]
+def nearest_of(mask, w, inside):
+    """For each texel of inside the row and column of the nearest texel of mask (-1 none) and the squared distance (inf
+    none), propagated over w rings through inside only: each ring keeps, of its 8 neighbours' nearest, the one nearest
+    to it."""
+    h, wd = mask.shape; Y, X = np.mgrid[0:h, 0:wd]; NY = np.where(mask, Y, -1); NX = np.where(mask, X, -1)
+    D = np.where(mask, 0.0, np.inf).astype(np.float32)
+    for _ in range(w):
+        for dy, dx in ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)):
+            t = (slice(max(dy, 0), h + min(dy, 0)), slice(max(dx, 0), wd + min(dx, 0))); f = (slice(max(-dy, 0), h + min(-dy, 0)), slice(max(-dx, 0), wd + min(-dx, 0)))
+            cy, cx = NY[f], NX[f]; d = np.where((cy >= 0) & inside[t], (Y[t] - cy) ** 2 + (X[t] - cx) ** 2, np.inf).astype(np.float32); k = d < D[t]
+            NY[t] = np.where(k, cy, NY[t]); NX[t] = np.where(k, cx, NX[t]); D[t] = np.where(k, d, D[t])
+    return NY, NX, D
+def seam_texels(V, F, SZ):
+    """Texels (SZ x SZ mask) on the UV seams of a unit's meshes (V: bind places Pb, uv and mesh per vertex; F their
+    triangles): the UV edges whose two ends each share their mesh's bind spot with a vertex of another UV."""
+    spot = np.unique(np.c_[V['mesh'], np.round(V['Pb'] / 0.001)].astype(np.int64), axis=0, return_inverse=True)[1].ravel()
+    pair = np.unique(np.c_[spot, np.round(V['uv'] / 1e-5).astype(np.int64)], axis=0); seam_v = np.bincount(pair[:, 0], minlength=spot.max() + 1)[spot] > 1
+    E = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); E = E[seam_v[E].all(1)]; out = np.zeros((SZ, SZ), bool)
+    if not len(E): return out
+    a, d = V['uv'][E[:, 0]] * SZ, (V['uv'][E[:, 1]] - V['uv'][E[:, 0]]) * SZ; n = np.ceil(np.abs(d).max(1)).astype(int) + 1
+    i = np.repeat(np.arange(len(E)), n); t = (np.arange(n.sum()) - np.repeat(np.cumsum(n) - n, n)) / np.maximum(n[i] - 1, 1)
+    q = np.floor(a[i] + t[:, None] * d[i]).astype(np.int64) % SZ; out[q[:, 1], q[:, 0]] = True
+    return out
+def blend_islands(ty, tx, lab_, eisl, maps, w, seam=None):
+    """Texels (ty, tx) on one or more EVE UV islands (eisl) that read the islands lab_ of a source: where two source
+    islands meet her texels jump (the toe bases of the posed foot), so each map (rows per texel) is cross faded with its
+    mirror image across the nearest texel of another source island of the same EVE island, sought through its texels
+    (not across a gap between two toes). Where the mirror image is not on another island (a ragged border), with that
+    nearest texel. Half and half at the border, faded out over w texels and in from the EVE island's edge and from
+    the texels on a mesh's UV seam (seam, per texel) over EDGE_KEEP texels: both sides of a UV seam keep what they read.
+    The maps blended."""
+    src = np.full(len(ty), -1); a = np.zeros(len(ty), np.float32)
+    for e in np.unique(eisl):
+        ke = np.nonzero(eisl == e)[0]; y0, x0 = ty[ke].min() - w - 1, tx[ke].min() - w - 1; h, wd = ty[ke].max() + w + 2 - y0, tx[ke].max() + w + 2 - x0
+        yy, xx = ty[ke] - y0, tx[ke] - x0; gi = np.full((h, wd), -1); gi[yy, xx] = ke; gl = np.full((h, wd), -2); gl[yy, xx] = lab_[ke]
+        sg = np.zeros((h, wd), bool)
+        if seam is not None: sg[yy, xx] = seam[ke]
+        edge = smooth((np.sqrt(nearest_of((gl == -2) | sg, EDGE_KEEP + 1, np.ones((h, wd), bool))[2]) - 1) / EDGE_KEEP)   # 0 on a UV seam
+        for i in np.unique(lab_[ke]):
+            o = np.nonzero(lab_[ke] == i)[0]; foreign = (gl != i) & (gl > -2)
+            if not foreign.any(): continue
+            NY, NX, D = nearest_of(foreign, w, gl > -2); jy, jx, r = NY[yy[o], xx[o]], NX[yy[o], xx[o]], np.sqrt(D[yy[o], xx[o]])
+            ry, rx = 2 * jy - yy[o], 2 * jx - xx[o]   # the mirror image across that texel, else that texel (a ragged border)
+            near_ = (jy >= 0) & (r < w); ok = near_ & (ry >= 0) & (ry < h) & (rx >= 0) & (rx < wd); ry, rx = np.where(ok, ry, 0), np.where(ok, rx, 0)
+            k = gi[ry, rx]; ok &= (k >= 0) & (gl[ry, rx] != i); k = np.where(ok, k, gi[np.where(near_, jy, 0), np.where(near_, jx, 0)]); ok = near_ & (k >= 0)
+            src[ke[o[ok]]] = k[ok]; a[ke[o[ok]]] = 0.5 * (1 - smooth(r[ok] / w)) * edge[yy[o[ok]], xx[o[ok]]]
+    m = np.nonzero(src >= 0)[0]; out = []
+    for M in maps: M2 = M.copy(); M2[m] = (1 - a[m, None]) * M[m] + a[m, None] * M[src[m]]; out.append(M2)
+    return out
+
 # ---- the band ring and the seam zone of a group ----
 class Zone:
     """Within ZONE cm of the band's lower ring: the move of a match (offset at the point's angle times w) and the turn
@@ -1208,7 +1269,7 @@ class Bake:
         fb = lambda X, NX: correspond(L, X, NX, s.warp)
         luv, tst, J, good = texel_map(L, V, F, tf, tb, vst, vt, vb, s.ss, SZ, fb); ts = dict(TSTAT)
         patched_v = vt >= L.nF0; tpat = np.where(good[tf], patched_v[F[tf]].any(1), False)
-        vsm, vuv, frep, nlost = s.feet_texels(V, F, Fall, tf, tb, vst, vt, vb, tst, luv, J, SZ)
+        vsm, vuv, frep, nlost, fisl = s.feet_texels(V, F, Fall, tf, tb, vst, vt, vb, tst, luv, J, SZ)
         cov = dict(texels=n, matched=int((tst == 1).sum()), mirror=int((tst == 2).sum()), feet=int((tst == 3).sum()), none=int((tst == 0).sum()),
                    patched=int(tpat.sum()), by_corners=ts['linear'], across_her_uv_seams=ts['seam'], own_match=ts['own'],
                    nearest_corner=ts['nearest_corner'] + nlost)
@@ -1218,8 +1279,7 @@ class Bake:
             f'on her closed holes {cov["patched"]}; from the corners {ts["linear"]}, across her UV seams {ts["seam"]}, own match '
             f'{ts["own"]} ({cov["nearest_corner"]} of them off her open edge: the nearest corner\'s); vertices matched on an extra source '
             f'{cov["extra_vertices"]}, {cov["extra_dark"]} of them on her paint under L* 30; {time.time() - t0:.0f} s')
-        has = tst > 0; lily_only = np.zeros((n, 3), np.float32); orss_l = np.zeros((n, 4), np.float32)
-        lily_only[has] = sample_ss(s.dx_base, luv[has], J[has], s.ss); orss_l[has] = sample_ss(s.dx_orss, luv[has], J[has], s.ss)
+        lily_only, orss_l = s.her_maps(ty, tx, tst, luv, J, fisl, uv_islands(V['uv'], F)[tf], SZ, seam_texels(V, Fall, SZ)[ty, tx] if (tst == 3).any() else None)
         log(f'   sampled her maps ({s.ss} x {s.ss} per texel); {time.time() - t0:.0f} s')
         eve_col = lin(A[ty, tx, :3]); tuv = np.stack([(tx + 0.5) / SZ, (ty + 0.5) / SZ], 1).astype(np.float32); luv = luv.astype(np.float32)
         # holes: EVE's texel re-toned (fill eve) or her baked skin spread (fill spread)
@@ -1247,7 +1307,8 @@ class Bake:
         """Status 3: EVE's foot skin with no match on her surface takes the extra source's foot posed onto this layout's
         (feet(), on every mesh's own triangles Fall), per vertex and per texel by the near rule. Then a texel left without
         a match whose corners all have one (on her surface or on the foot) takes its nearest corner's. tst, luv and J
-        change in place. Per vertex the status and her UV, the feet report and the count of those texels."""
+        change in place. Per vertex the status and her UV, the feet report, the count of those texels and per texel the
+        foot's UV island (-1 off the foot)."""
         L = s.L; vsm = vst.copy(); vuv = np.zeros((len(vst), 2)); h = vst > 0; vuv[h] = L.at(vt[h], vb[h], L.uv); K, frep = s.feet(V, Fall, vst)
         if K is not None:
             fs = np.zeros(len(vst), np.int8); ft = np.full(len(vst), -1); fbc = np.zeros((len(vst), 3)); nv = np.nonzero(vst == 0)[0]
@@ -1257,7 +1318,19 @@ class Bake:
             k = sel[s2 > 0]; tst[k] = 3; luv[k] = l2[s2 > 0]; J[k] = J2[s2 > 0]
         lost = np.nonzero((tst == 0) & (vsm[F[tf]] > 0).all(1))[0]   # corners matched on two surfaces: the nearest corner's
         if len(lost): c_ = F[tf[lost]][np.arange(len(lost)), tb[lost].argmax(1)]; tst[lost] = vsm[c_]; luv[lost] = vuv[c_]; J[lost] = 0
-        return vsm, vuv, frep, len(lost)
+        fisl = np.full(len(tst), -1); k3 = np.nonzero(tst == 3)[0]
+        if len(k3): fisl[k3] = island_at(K, luv[k3])
+        return vsm, vuv, frep, len(lost), fisl
+    def her_maps(s, ty, tx, tst, luv, J, fisl, eisl, SZ, seam=None):
+        """Her base colour and ORSS sampled per texel with a match. On the posed foot (status 3) both are cross faded
+        across the borders of its UV islands (fisl, per texel; eisl: EVE's own UV island; seam: the texel lies on a UV
+        seam of one of the unit's meshes) over ISLAND_FADE texels at 4096 (blend_islands): her toe islands meet her foot
+        island there with a jump."""
+        n = len(tst); has = tst > 0; lily = np.zeros((n, 3), np.float32); orss = np.zeros((n, 4), np.float32)
+        lily[has] = sample_ss(s.dx_base, luv[has], J[has], s.ss); orss[has] = sample_ss(s.dx_orss, luv[has], J[has], s.ss)
+        k = np.nonzero(tst == 3)[0]
+        if len(k): lily[k], orss[k] = blend_islands(ty[k], tx[k], fisl[k], eisl[k], [lily[k], orss[k]], max(2, round(ISLAND_FADE * SZ / 4096)), None if seam is None else seam[k])
+        return lily, orss
     def feet(s, V, F, vst):
         """The extra source's foot posed onto each foot of this layout where EVE's skin has no match on her surface:
         fit_foot on its Foot and Toe0 weights against EVE's foot and ankle skin (as landed) of the unit's mesh with the

@@ -17,7 +17,7 @@ seam field writes a shading normal back into a tangent frame that is not square.
 at a ring vertex equal its target. An EVE MI whose master lacks a name the group sets is left out. A MIC sets only names
 of its master's runtime list. MA_HumanSkin_Ver01, MA_Skin_NPC and MA_Skin_Masking take her values in their own names,
 by ratio where a name is missing. A name they cannot place fails. Where a master reads the ORSS alpha at the suit's
-level, the factor reaches the written map, the ring pins and the seam check. A base colour keeps EVE's alpha where EVE's texture is DXT5. An extra source is pinned on her rows (its vertices past them follow within 6 cm). Only its pelvis and buttock skin off her rows joins her surface. A match on it, or on her rows next to it, follows the vertex normals, directly and by the mirror. The foot pose fit finds known numbers again. The toe check fails toes shifted by one. Each other rule of it fails a foot alone. A dimple on a toe is no tip. The toe move keeps the toe seam whole. Bake.feet keeps only the feet that pass. EVE's skin with no match takes the posed foot; a texel between her rows and the foot takes its nearest corner's. Raster, dilation, the UV turn
+level, the factor reaches the written map, the ring pins and the seam check. A base colour keeps EVE's alpha where EVE's texture is DXT5. An extra source is pinned on her rows (its vertices past them follow within 6 cm). Only its pelvis and buttock skin off her rows joins her surface. A match on it, or on her rows next to it, follows the vertex normals, directly and by the mirror. The foot pose fit finds known numbers again. The toe check fails toes shifted by one. Each other rule of it fails a foot alone. A dimple on a toe is no tip. The toe move keeps the toe seam whole. Bake.feet keeps only the feet that pass. EVE's skin with no match takes the posed foot; a texel between her rows and the foot takes its nearest corner's. Her maps on the posed foot cross fade across its UV island borders inside one EVE island. Raster, dilation, the UV turn
 sign and CIEDE2000 are checked too.
 Run: python3 -I tests/tools/skinbake_test.py"""
 import importlib.util
@@ -605,11 +605,63 @@ Vg = dict(PL=Pg, NL=np.tile([0, 0, 1.0], (len(Pg), 1)), uv=Pg[:, :2] / 25 + 0.1)
 vs_, vt_, vb_ = sb.correspond(bt.L, Pg, Vg['NL']); assert ((vs_ == 1) == (Pg[:, 0] < 10)).all(), vs_
 ty_, tx_, tf_, tb_ = sb.raster(Vg['uv'], Fg, 512); lu_, ts_, J_, _ = sb.texel_map(bt.L, Vg, Fg, tf_, tb_, vs_, vt_, vb_, 1, 512, lambda X, NX: sb.correspond(bt.L, X, NX))
 Xt = (tb_[:, :, None] * Pg[Fg[tf_]]).sum(1); assert ((ts_ == 0) == (Xt[:, 0] > 10)).all(), 'her rows do not end at x = 10'
-vsm_, vuv_, _, nlost_ = bt.feet_texels(Vg, Fg, Fg, tf_, tb_, vs_, vt_, vb_, ts_, lu_, J_, 512)
+vsm_, vuv_, _, nlost_, fisl_ = bt.feet_texels(Vg, Fg, Fg, tf_, tb_, vs_, vt_, vb_, ts_, lu_, J_, 512)
 onk = Xt[:, 0] > 10.8; gapk = (Xt[:, 0] > 10.02) & (Xt[:, 0] < 10.48)
 assert (vsm_[Pg[:, 0] > 10] == 3).all() and (ts_[onk] == 3).all() and np.abs(lu_[onk] - (Xt[onk, :2] / 20 + [0, 0.5])).max() < 1e-6, 'the foot texels'
 kc = Fg[tf_[gapk]][np.arange(gapk.sum()), tb_[gapk].argmax(1)]
 assert gapk.sum() > 20 and nlost_ >= gapk.sum() and (ts_[gapk] == vsm_[kc]).all() and np.allclose(lu_[gapk], vuv_[kc]) and set(ts_[gapk]) == {1, 3}, 'the gap texels'
+assert (fisl_[ts_ == 3] == Kf2.island[0]).all() and (fisl_[ts_ != 3] == -1).all(), 'the foot island of a texel'
+
+# 24. her maps on the posed foot cross fade across its UV island borders (her texels jump there: the toe bases). A strip
+# of 80 x 30 texels of one EVE island reads two islands of the foot: x under 40 a dark one, the rest a light one. Her
+# colour meets half way at the border and stays itself past the fade and on the strip's edge row (EVE's UV seam, read
+# by both its sides). Status 1 texels are not touched. Neither are texels of another EVE island beside it.
+SZ_ = 4096; yy_, xx_ = np.meshgrid(np.arange(30), np.arange(80), indexing='ij'); tyb, txb = (yy_.ravel() + 10), (xx_.ravel() + 10)
+fl_ = np.where(txb < 50, 0, 1); dxi = np.zeros((64, 64, 3), np.float32); dxi[:, :32] = 0.1; dxi[:, 32:] = 0.5
+lb = np.where((fl_ == 0)[:, None], [0.25, 0.5], [0.75, 0.5]); bh_ = sb.Bake.__new__(sb.Bake); bh_.dx_base = dxi; bh_.dx_orss = np.repeat(dxi[..., :1], 4, 2); bh_.ss = 1
+for st_ in (3, 1):
+    lily_, orss_ = bh_.her_maps(tyb, txb, np.full(len(tyb), st_, np.int8), lb, np.zeros((len(tyb), 2, 2)), fl_, np.zeros(len(tyb), int), SZ_)
+    b0 = lily_[(txb == 49) & (tyb == 25), 0][0]; b1 = lily_[(txb == 50) & (tyb == 25), 0][0]
+    if st_ == 3:
+        w_ = sb.ISLAND_FADE * SZ_ // 4096
+        assert abs(b0 - b1) < 0.03 and abs(b0 - 0.3) < 0.03 and abs(orss_[(txb == 49) & (tyb == 25), 0][0] - b0) < 1e-6, (b0, b1)
+        assert lily_[(txb == 44) & (tyb == 14), 0][0] > 0.2, 'four rows from the edge: not cross faded'   # the nearest other island, not the empty texels
+        assert np.isclose(lily_[(txb == 49) & (tyb == 10), 0][0], 0.1), 'the edge row (EVE\'s UV seam) is cross faded'
+        a13 = 0.5 * (1 - sb.smooth(13 / w_)); v13 = (1 - a13) * 0.1 + a13 * 0.5   # 13 texels in
+        assert abs(lily_[(txb == 37) & (tyb == 25), 0][0] - v13) < 0.005, 'the fade is no smoothstep over the width'
+        assert np.allclose(lily_[np.abs(txb - 49.5) > w_ + 1, 0], np.where(txb < 50, 0.1, 0.5)[np.abs(txb - 49.5) > w_ + 1]), 'the fade reaches too far'
+    else: assert np.isclose(b0, 0.1) and np.isclose(b1, 0.5), 'status 1 texels were cross faded'
+# a UV seam of one of the unit's meshes along x = 49 inside the EVE island: both its sides keep what they read there
+lily_, _ = bh_.her_maps(tyb, txb, np.full(len(tyb), 3, np.int8), lb, np.zeros((len(tyb), 2, 2)), fl_, np.zeros(len(tyb), int), SZ_, txb == 49)
+at_ = lambda x: lily_[(txb == x) & (tyb == 25), 0][0]
+assert np.isclose(at_(49), 0.1) and np.isclose(at_(50), 0.5) and 0.1 < at_(44) < 0.3, ('the cross fade reaches a mesh\'s UV seam', at_(49), at_(50), at_(44))
+# seam_texels: a strip of two quads cut in UV at x = 1 (its middle vertices twice, on two UV islands): the texels on
+# the two UV edges of the cut, none elsewhere
+Ps_ = np.array([[0, 0, 0], [0, 1, 0], [1, 0, 0], [1, 1, 0], [1, 0, 0], [1, 1, 0], [2, 0, 0], [2, 1, 0.0]])
+uvs_ = np.array([[0.1, 0.1], [0.1, 0.3], [0.3, 0.1], [0.3, 0.3], [0.5, 0.1], [0.5, 0.3], [0.7, 0.1], [0.7, 0.3]])
+Fs_ = np.array([[0, 2, 3], [0, 3, 1], [4, 6, 7], [4, 7, 5]]); sm = sb.seam_texels(dict(Pb=Ps_, uv=uvs_, mesh=np.zeros(8, int)), Fs_, 100)
+ys_, xs_ = np.nonzero(sm); assert set(xs_.tolist()) == {30, 50} and ys_.min() == 10 and ys_.max() == 30, (sorted(set(xs_.tolist())), ys_.min(), ys_.max())
+# two toes side by side in one EVE island, 5 empty texels between them: no cross fade across the gap
+sg = (txb < 45) | (txb >= 50); lily_, _ = bh_.her_maps(tyb[sg], txb[sg], np.full(sg.sum(), 3, np.int8), lb[sg], np.zeros((sg.sum(), 2, 2)), fl_[sg], np.zeros(sg.sum(), int), SZ_)
+assert np.isclose(lily_[(txb[sg] == 43) & (tyb[sg] == 25), 0][0], 0.1), 'cross faded across a gap'
+# the other side is read at the mirror image: the light island grows lighter away from the border (x = 40 reads x = 60)
+dxg = dxi.copy(); dxg[:, 32:] = (0.5 + 0.4 * np.arange(32) / 32)[None, :, None]; bh_.dx_base = dxg
+lg = np.where((fl_ == 0)[:, None], [0.25, 0.5], np.c_[0.5 + 0.005 * (txb - 50), np.full(len(txb), 0.5)])
+lily_, _ = bh_.her_maps(tyb, txb, np.full(len(tyb), 3, np.int8), lg, np.zeros((len(tyb), 2, 2)), fl_, np.zeros(len(tyb), int), SZ_)
+a10 = 0.5 * (1 - sb.smooth(10 / w_)); c60 = sb.bilinear(dxg, lg[(txb == 60) & (tyb == 25)])[0, 0]
+assert abs(lily_[(txb == 40) & (tyb == 25), 0][0] - ((1 - a10) * 0.1 + a10 * c60)) < 0.003, 'the other side is not read at the mirror image'
+bh_.dx_base = dxi
+# a ragged border: a texel of the light island alone in the dark one (x = 30). Its dark neighbour two texels off has its
+# mirror image on the dark island: it takes that light texel instead
+fr = fl_.copy(); fr[(txb == 30) & (tyb == 25)] = 1; lr = np.where((fr == 0)[:, None], [0.25, 0.5], [0.75, 0.5])
+lily_, _ = bh_.her_maps(tyb, txb, np.full(len(tyb), 3, np.int8), lr, np.zeros((len(tyb), 2, 2)), fr, np.zeros(len(tyb), int), SZ_)
+assert lily_[(txb == 28) & (tyb == 25), 0][0] > 0.2, 'a ragged border is not cross faded'
+# EVE's island ends at x = 55, a third foot island (0.9) starts at x = 70: the nearest other foot island is sought in
+# the texel's own EVE island (x = 58)
+fl3 = np.digitize(txb, [50, 70]); bh_.dx_base = np.repeat([[[0.1] * 3, [0.5] * 3, [0.9] * 3]], 64, 0).repeat(21, 1)[:, :63].astype(np.float32)
+lily_, _ = bh_.her_maps(tyb, txb, np.full(len(tyb), 3, np.int8), np.c_[(fl3 + 0.5) / 3, np.full(len(tyb), 0.5)], np.zeros((len(tyb), 2, 2)), fl3, (txb >= 55).astype(int), SZ_)
+at_ = lambda x: lily_[(txb == x) & (tyb == 25), 0][0]
+assert at_(48) > 0.2 and at_(58) > 0.55, ('the other island of its own EVE island', at_(48), at_(58))
 
 # 14. CIEDE2000 (Sharma, Wu, Dalal pairs 1, 7, 17)
 A_ = np.array([[50, 2.6772, -79.7751], [50, 0, 0], [22.7233, 20.0904, -46.6940]]); B_ = np.array([[50, 0, -82.7485], [50, -1, 2], [23.0331, 14.9730, -42.5619]])
