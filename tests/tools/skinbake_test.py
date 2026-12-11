@@ -453,8 +453,11 @@ assert np.abs(PA[np.isclose(x_, 10.25), 2] - 0.7 * (1 - sb.smooth(1 - 0.5 / 6)))
 assert (on_rows(uvs[Fs].mean(1)) == (Ps[Fs][:, :, 0].mean(1) < 10)).all(), 'off her rows\' UV misread'
 
 # 19b. Bake._extra: of an extra source's triangles off her rows' UV only the pelvis and buttocks (EXTRA_REGIONS) join her
-# surface, anchored (an arm there does not: her right forearm keeps its mirror twin)
+# surface, anchored (an arm there does not: her right forearm keeps its mirror twin). A triangle over her paint darker
+# than L* 30 (her crotch) does not join either.
 bx = sb.Bake.__new__(sb.Bake); bx.plan = dict(lily=dict(extra=[dict(glb='/x/kaya.glb', slot='Skin', feet=True)])); bx.WL = {}; bx.fails = []
+cu = (np.arange(256) + 0.5) / 256; box = lambda u, v: (u > 0.6125) & (u < 0.6625) & (v > 0.2125) & (v < 0.2625)   # 2 x 2 grid cells of the source
+bx.dx_base = np.full((256, 256, 3), 0.4, np.float32); bx.dx_base[box(cu[None, :], cu[:, None])] = 0.002
 bx._rows = (*Hh, np.zeros(len(Hh[3]), int))
 names_ = np.array([['b'] * 4] * len(Ps)); w_ = np.tile([1.0, 0, 0, 0], (len(Ps), 1))
 saved = sb.glb_slots, sb.land, sb.regions
@@ -463,7 +466,8 @@ sb.land = lambda m, WL: (m['P'], m['N'], m['T'], {})
 sb.regions = lambda P, n, w, W: np.where(P[:, 0] < 15, 'thigh', 'forearm')
 try: bx._extra()
 finally: sb.glb_slots, sb.land, sb.regions = saved
-new = bx.L.F[len(Hh[3]):bx.L.nF0]; want = (Ps[Fs][:, :, 0].mean(1) >= 10) & (Ps[Fs][:, :, 0].max(1) < 15)
+new = bx.L.F[len(Hh[3]):bx.L.nF0]; cuv = uvs[Fs].mean(1)
+want = (Ps[Fs][:, :, 0].mean(1) >= 10) & (Ps[Fs][:, :, 0].max(1) < 15) & ~box(cuv[:, 0], cuv[:, 1]); assert box(cuv[:, 0], cuv[:, 1]).sum() == 8
 assert len(new) == want.sum() and np.abs(bx.L.P[new] - PA[Fs[want]]).max() < 1e-9, 'extra skin: not the pelvis triangles off her rows, anchored'
 assert bx.foot is not None and np.abs(bx.foot['P'] - PA).max() < 1e-9 and not bx.fails, 'the source with feet is not kept, anchored, for the foot pose'
 
