@@ -140,6 +140,10 @@ try: sc.mic_for(lua, mics, '/G/S.S', '/G/B.B'); raise AssertionError('a Lua valu
 except sc.InputError: pass
 assert sc.game_path('/x/export/SB/Content/Art/Character/PC/CH_P_EVE_63/CH_P_EVE_63.glb') == '/Game/Art/Character/PC/CH_P_EVE_63/CH_P_EVE_63.CH_P_EVE_63'
 assert sc.game_path('/x/y/z.glb') is None
+# a mesh with a normal map of its own wears a MIC skinbake.py keys '<group>|<mesh>' under the EVE MI: its group's map holds it
+man6 = dict(mics={'/G/A': {'lily': dict(object='/G/M1.M1'), 'lily|CH_S': dict(object='/G/M3.M3'), 'lily_yorha': dict(object='/G/M2.M2'),
+                           'lily_yorha|CH_S': dict(object='/G/M4.M4')}})
+assert sorted(sc.group_mics(man6, 'lily')) == ['/G/M1.M1', '/G/M3.M3'] and sorted(sc.group_mics(man6, 'lily_yorha')) == ['/G/M2.M2', '/G/M4.M4']
 # 6b. a MIC on MA_HumanSkin_Ver01 sets its normal map as BakedNormal: the suit draws that map and the cache keeps it
 with tempfile.TemporaryDirectory() as d:
     fA, fN, fE = (os.path.join(d, n + '.png') for n in ('a', 'n', 'e'))

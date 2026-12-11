@@ -182,11 +182,10 @@ def uv_seams(p):
                 eve_dE_max=round(float(dv.max()), 2), over=int(over.sum())), p['P'][pr[over, 0]]
 
 # ---- Lua map and paths ----
-def game_path(f):
-    """Object path (/Game/...Pkg.Obj) of a file exported under SB/Content, None elsewhere."""
-    f = f.replace(os.sep, '/'); i = f.find('/SB/Content/')
-    if i < 0: return None
-    p = '/Game/' + f[i + 12:].rsplit('.', 1)[0]; return p + '.' + p.rsplit('/', 1)[1]
+game_path = K.game_path   # a mesh's Lua key as skinbake.py writes it
+def group_mics(man, group):
+    """The manifest's MICs of a group by object path: the plain ones (key group) and the per-mesh ones ('group|mesh')."""
+    return {e['object']: e for per in man['mics'].values() for g, e in per.items() if g.split('|')[0] == group}
 def mic_for(lua, mics, mesh_obj, mat_obj):
     """The MIC entry the Lua map gives a slot ('mesh|material' first, then the material), None without a key."""
     v = lua.get(f'{mesh_obj}|{mat_obj}') or lua.get(mat_obj)
@@ -238,7 +237,7 @@ class Check:
         if not os.path.isdir(tri): raise InputError(f'no census tri folder {tri}')
         s.plan, s.man, s.tri, s.g, s.control = plan, man, tri, group, control
         s.pak = K.Pak(plan['json'], plan['export']); G = plan['groups'][group]; s.G = G; s.lua = man['lua'][group]
-        s.mics = {e['object']: e for per in man['mics'].values() for g, e in per.items() if g == group}
+        s.mics = group_mics(man, group)
         fam = K.Pak.values(s.pak.get(G['mi'], 'MaterialInstanceConstant')); tint = np.array(fam['BaseTint'][1][:3]) if 'BaseTint' in fam else np.ones(3)
         fb = s.pak.png(fam['BaseColor'][1]); base = K.lin(K.image(fb)[..., :3]); her = []; s.rows = []
         for r in G['rows']:
