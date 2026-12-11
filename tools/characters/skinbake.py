@@ -1208,19 +1208,10 @@ class Bake:
         fb = lambda X, NX: correspond(L, X, NX, s.warp)
         luv, tst, J, good = texel_map(L, V, F, tf, tb, vst, vt, vb, s.ss, SZ, fb); ts = dict(TSTAT)
         patched_v = vt >= L.nF0; tpat = np.where(good[tf], patched_v[F[tf]].any(1), False)
-        # feet: EVE's foot skin with no match on her surface takes the extra source's foot posed onto this layout's (status 3)
-        vsm = vst.copy(); vuv = np.zeros((len(vst), 2)); h = vst > 0; vuv[h] = L.at(vt[h], vb[h], L.uv); K, frep = s.feet(V, Fall, vst)
-        if K is not None:
-            fs = np.zeros(len(vst), np.int8); ft = np.full(len(vst), -1); fbc = np.zeros((len(vst), 3)); nv = np.nonzero(vst == 0)[0]
-            fs[nv], ft[nv], fbc[nv] = near(K, V['PL'][nv], V['NL'][nv]); h = fs > 0; vsm[h] = 3; vuv[h] = K.at(ft[h], fbc[h], K.uv)
-            sel = np.nonzero((tst == 0) & (fs[F[tf]] > 0).any(1))[0]
-            l2, s2, J2, _ = texel_map(K, V, F, tf[sel], tb[sel], fs, ft, fbc, s.ss, SZ, lambda X, NX: near(K, X, NX))
-            k = sel[s2 > 0]; tst[k] = 3; luv[k] = l2[s2 > 0]; J[k] = J2[s2 > 0]
-        lost = np.nonzero((tst == 0) & (vsm[F[tf]] > 0).all(1))[0]   # corners matched on two surfaces: the nearest corner's
-        if len(lost): c_ = F[tf[lost]][np.arange(len(lost)), tb[lost].argmax(1)]; tst[lost] = vsm[c_]; luv[lost] = vuv[c_]; J[lost] = 0
+        vsm, vuv, frep, nlost = s.feet_texels(V, F, Fall, tf, tb, vst, vt, vb, tst, luv, J, SZ)
         cov = dict(texels=n, matched=int((tst == 1).sum()), mirror=int((tst == 2).sum()), feet=int((tst == 3).sum()), none=int((tst == 0).sum()),
                    patched=int(tpat.sum()), by_corners=ts['linear'], across_her_uv_seams=ts['seam'], own_match=ts['own'],
-                   nearest_corner=ts['nearest_corner'] + len(lost))
+                   nearest_corner=ts['nearest_corner'] + nlost)
         ex = np.nonzero((vsm == 3) | ((vst > 0) & (L.frow[np.maximum(vt, 0)] >= 10)))[0]   # matched on an extra source
         cov.update(extra_vertices=int(len(ex)), extra_dark=int((lab(bilinear(s.dx_base, vuv[ex]))[:, 0] < 30).sum()) if len(ex) else 0)
         log(f'   texels at {SZ}: {n} covered: matched {cov["matched"]}, mirror {cov["mirror"]}, feet {cov["feet"]}, none {cov["none"]} (fill {s.fill}), '
@@ -1252,6 +1243,21 @@ class Bake:
             done[fk] = (g, s.bake_group(u, out, g)); _IM.pop(s.pak.png(u['base']), None)
         log(f'   {name} done in {time.time() - t0:.0f} s'); _IM.clear()
 
+    def feet_texels(s, V, F, Fall, tf, tb, vst, vt, vb, tst, luv, J, SZ):
+        """Status 3: EVE's foot skin with no match on her surface takes the extra source's foot posed onto this layout's
+        (feet(), on every mesh's own triangles Fall), per vertex and per texel by the near rule. Then a texel left without
+        a match whose corners all have one (on her surface or on the foot) takes its nearest corner's. tst, luv and J
+        change in place. Per vertex the status and her UV, the feet report and the count of those texels."""
+        L = s.L; vsm = vst.copy(); vuv = np.zeros((len(vst), 2)); h = vst > 0; vuv[h] = L.at(vt[h], vb[h], L.uv); K, frep = s.feet(V, Fall, vst)
+        if K is not None:
+            fs = np.zeros(len(vst), np.int8); ft = np.full(len(vst), -1); fbc = np.zeros((len(vst), 3)); nv = np.nonzero(vst == 0)[0]
+            fs[nv], ft[nv], fbc[nv] = near(K, V['PL'][nv], V['NL'][nv]); h = fs > 0; vsm[h] = 3; vuv[h] = K.at(ft[h], fbc[h], K.uv)
+            sel = np.nonzero((tst == 0) & (fs[F[tf]] > 0).any(1))[0]
+            l2, s2, J2, _ = texel_map(K, V, F, tf[sel], tb[sel], fs, ft, fbc, s.ss, SZ, lambda X, NX: near(K, X, NX))
+            k = sel[s2 > 0]; tst[k] = 3; luv[k] = l2[s2 > 0]; J[k] = J2[s2 > 0]
+        lost = np.nonzero((tst == 0) & (vsm[F[tf]] > 0).all(1))[0]   # corners matched on two surfaces: the nearest corner's
+        if len(lost): c_ = F[tf[lost]][np.arange(len(lost)), tb[lost].argmax(1)]; tst[lost] = vsm[c_]; luv[lost] = vuv[c_]; J[lost] = 0
+        return vsm, vuv, frep, len(lost)
     def feet(s, V, F, vst):
         """The extra source's foot posed onto each foot of this layout where EVE's skin has no match on her surface:
         fit_foot on its Foot and Toe0 weights against EVE's foot and ankle skin (as landed) of the unit's mesh with the

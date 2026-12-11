@@ -17,7 +17,7 @@ seam field writes a shading normal back into a tangent frame that is not square.
 at a ring vertex equal its target. An EVE MI whose master lacks a name the group sets is left out. A MIC sets only names
 of its master's runtime list. MA_HumanSkin_Ver01, MA_Skin_NPC and MA_Skin_Masking take her values in their own names,
 by ratio where a name is missing. A name they cannot place fails. Where a master reads the ORSS alpha at the suit's
-level, the factor reaches the written map, the ring pins and the seam check. A base colour keeps EVE's alpha where EVE's texture is DXT5. An extra source is pinned on her rows (its vertices past them follow within 6 cm). Only its pelvis and buttock skin off her rows joins her surface. A match on it, or on her rows next to it, follows the vertex normals, directly and by the mirror. The foot pose fit finds known numbers again. The toe check fails toes shifted by one. The toe move keeps the toe seam whole. Raster, dilation, the UV turn
+level, the factor reaches the written map, the ring pins and the seam check. A base colour keeps EVE's alpha where EVE's texture is DXT5. An extra source is pinned on her rows (its vertices past them follow within 6 cm). Only its pelvis and buttock skin off her rows joins her surface. A match on it, or on her rows next to it, follows the vertex normals, directly and by the mirror. The foot pose fit finds known numbers again. The toe check fails toes shifted by one. Each other rule of it fails a foot alone. A dimple on a toe is no tip. The toe move keeps the toe seam whole. Bake.feet keeps only the feet that pass. EVE's skin with no match takes the posed foot; a texel between her rows and the foot takes its nearest corner's. Raster, dilation, the UV turn
 sign and CIEDE2000 are checked too.
 Run: python3 -I tests/tools/skinbake_test.py"""
 import importlib.util
@@ -561,6 +561,55 @@ et_ = Pt[tips] + [0.6, 0.2, 0.3]; Pm = sb.move_toes(Pt, islt, tips, et_, cTt)
 assert np.abs(Pm[tips] - et_).max() < 1e-9, 'a toe tip is not on EVE\'s'
 pid_ = sb.weld(Pt); assert all(np.abs(Pm[pid_ == w] - Pm[pid_ == w][0]).max() < 1e-12 for w in np.unique(pid_)), 'the toe seam tore'
 assert np.abs(Pm[Pt[:, 0] < -0.01] - Pt[Pt[:, 0] < -0.01]).max() < 1e-12, 'the move reached the foot past the toe seam'
+# each other rule of the check fails a foot alone: EVE's toes 2.5 times their area, EVE's foot sheet 2.5 cm off the
+# source's, the source's sheet ridged under EVE's (its closest points pile up on the ridges: the triangles there turn)
+alone = lambda c, why: c['why'] == [why] and not c['ok']
+c_ = sb.foot_check(Kt, tips, Pe, Ne, Fe_, ~toe_e, toe_e, vae * np.where(toe_e, 2.5, 1.0), etips); assert alone(c_, 'toe island area ratio'), c_
+Pp = Pe.copy(); Pp[~toe_e, 2] += 2.5; c_ = sb.foot_check(Kt, tips, Pp, Ne, Fe_, ~toe_e, toe_e, vae, etips); assert alone(c_, 'match p95'), c_
+Pr_ = Pt.copy(); Pr_[(Pt[:, 0] < -0.01) & np.isclose((Pt[:, 0] * 2) % 2, 1), 2] = 0.4; Kr = sb.Surface(Pr_, Nt, uvt, Ft)
+Pf_, Nf_, _, Ff_ = foot_mesh(np.arange(-5.5, 0.01, 0.1), np.arange(-1, 9.01, 0.5), np.linspace(0, 2.95, 11), 0.35, 0.05); toe_f = Pf_[:, 0] > 0
+Pf_[~toe_f, 2] = 0.6; fa_ = 0.5 * np.linalg.norm(np.cross(Pf_[Ff_[:, 1]] - Pf_[Ff_[:, 0]], Pf_[Ff_[:, 2]] - Pf_[Ff_[:, 0]]), axis=1)
+vaf = np.zeros(len(Pf_)); np.add.at(vaf, Ff_.ravel(), np.repeat(fa_ / 3, 3)); etf = sb.toe_tips(Pf_, Ff_, toe_f, cFt, latt)
+c_ = sb.foot_check(Kr, tips, Pf_, Nf_, Ff_, ~toe_f, toe_f, vaf, etf); assert alone(c_, 'turned triangles on the foot'), c_
+# toe tips look 4 rings round: a dimple on a toe (a vertex farther from the ankle than the 1 ring round it) is no tip
+Pd_ = Pt.copy(); Pd_[np.isclose(Pt[:, 0], 1.0) & np.isclose(Pt[:, 1], 4.0), 2] = -0.6
+assert sb.toe_tips(Pd_, Ft, toe_t, cFt, latt) == tips, sb.toe_tips(Pd_, Ft, toe_t, cFt, latt)
+
+# 22. Bake.feet keeps only the feet that pass the check (her decision 2: a failing foot keeps --fill eve). The source: a
+# sheet under each of EVE's feet (Foot weights), the pose fit stood in by none, the check by one that fails the right foot.
+bf = sb.Bake.__new__(sb.Bake); bf.WL = {f'Bip001-{s}-{b}': np.eye(4) for s in 'LR' for b in ('Foot', 'Toe0')}
+for s, y in (('L', -10.0), ('R', 10.0)): bf.WL[f'Bip001-{s}-Foot'][:3, 3] = [0, y, 8]; bf.WL[f'Bip001-{s}-Toe0'][:3, 3] = [8, y, 2]
+Ps1 = sheet(np.arange(0, 6.01, 1.0), np.arange(-2, 2.01, 1.0), 2.0); n1 = len(Ps1[0])
+bf.foot = dict(P=np.r_[Ps1[0] + [0, -10, 0], Ps1[0] + [0, 10, 0]], N=np.r_[Ps1[1], Ps1[1]], uv=np.r_[Ps1[2], Ps1[2] + [0.5, 0]], F=np.r_[Ps1[3], Ps1[3] + n1],
+               names=np.array([['Bip001-L-Foot'] * 4] * n1 + [['Bip001-R-Foot'] * 4] * n1), w=np.tile([1.0, 0, 0, 0], (2 * n1, 1)))
+Pv = np.r_[Ps1[0] + [0.5, -10, 0.05], Ps1[0] + [0.5, 10, 0.05]]
+Vf = dict(PL=Pv, NL=np.tile([0, 0, 1.0], (2 * n1, 1)), R=np.full(2 * n1, 'foot'), toe=np.zeros(2 * n1, bool), mesh=np.zeros(2 * n1, int))
+saved = sb.fit_foot, sb.foot_check
+sb.fit_foot = lambda *a, **k: ((0.0, 0.0, 1.0, 1.0, 0.0), 1.0, 0.5)
+sb.foot_check = lambda K, kt, X, NX, Fe, *a: dict(tips=[], ratio=[], turned_foot=0.0, turned_toe=0.0, p95=0.1, matched=1.0,
+                                                 ok=bool(X[Fe][:, :, 1].mean() < 0), why=[] if X[Fe][:, :, 1].mean() < 0 else ['match p95'])
+try: Kf, rep = bf.feet(Vf, np.r_[Ps1[3], Ps1[3] + n1], np.zeros(2 * n1, int))
+finally: sb.fit_foot, sb.foot_check = saved
+assert rep['L']['ok'] and not rep['R']['ok'], rep
+assert Kf is not None and len(Kf.P) == len(bf.foot['P']) and (Kf.P[Kf.F][:, :, 1] < 0).all(), 'a foot that fails its check is kept'
+
+# 23. Bake.feet_texels: EVE's skin with no match on her surface (her rows end at x = 10) takes the posed foot (it starts
+# at 10.5) per texel, at the foot's UV (status 3). A texel in the gap between them whose corners matched one on each
+# takes its nearest corner's status and UV.
+Lr = sheet(np.arange(0, 10.01, 0.5), np.arange(0, 10.01, 0.5), 0.0); Kk = sheet(np.arange(10.5, 20.01, 0.5), np.arange(0, 10.01, 0.5), 0.0)
+bt = sb.Bake.__new__(sb.Bake); bt.L = sb.Surface(*Lr); bt.ss = 1; Kf2 = sb.Surface(Kk[0], Kk[1], Kk[2] + [0, 0.5], Kk[3])
+bt.feet = lambda V, F, vst: (Kf2, {'L': {}})
+xe = np.r_[np.arange(0.5, 9.6, 1.0), np.arange(10.8, 19.9, 1.0)]; Pg = np.array([[x, y, 0.05] for x in xe for y in np.arange(3.0, 9.01, 1.0)]); mg = 7
+ig = np.arange((len(xe) - 1) * mg).reshape(len(xe) - 1, mg)[:, :-1].ravel(); Fg = np.r_[np.c_[ig, ig + mg, ig + mg + 1], np.c_[ig, ig + mg + 1, ig + 1]]
+Vg = dict(PL=Pg, NL=np.tile([0, 0, 1.0], (len(Pg), 1)), uv=Pg[:, :2] / 25 + 0.1)
+vs_, vt_, vb_ = sb.correspond(bt.L, Pg, Vg['NL']); assert ((vs_ == 1) == (Pg[:, 0] < 10)).all(), vs_
+ty_, tx_, tf_, tb_ = sb.raster(Vg['uv'], Fg, 512); lu_, ts_, J_, _ = sb.texel_map(bt.L, Vg, Fg, tf_, tb_, vs_, vt_, vb_, 1, 512, lambda X, NX: sb.correspond(bt.L, X, NX))
+Xt = (tb_[:, :, None] * Pg[Fg[tf_]]).sum(1); assert ((ts_ == 0) == (Xt[:, 0] > 10)).all(), 'her rows do not end at x = 10'
+vsm_, vuv_, _, nlost_ = bt.feet_texels(Vg, Fg, Fg, tf_, tb_, vs_, vt_, vb_, ts_, lu_, J_, 512)
+onk = Xt[:, 0] > 10.8; gapk = (Xt[:, 0] > 10.02) & (Xt[:, 0] < 10.48)
+assert (vsm_[Pg[:, 0] > 10] == 3).all() and (ts_[onk] == 3).all() and np.abs(lu_[onk] - (Xt[onk, :2] / 20 + [0, 0.5])).max() < 1e-6, 'the foot texels'
+kc = Fg[tf_[gapk]][np.arange(gapk.sum()), tb_[gapk].argmax(1)]
+assert gapk.sum() > 20 and nlost_ >= gapk.sum() and (ts_[gapk] == vsm_[kc]).all() and np.allclose(lu_[gapk], vuv_[kc]) and set(ts_[gapk]) == {1, 3}, 'the gap texels'
 
 # 14. CIEDE2000 (Sharma, Wu, Dalal pairs 1, 7, 17)
 A_ = np.array([[50, 2.6772, -79.7751], [50, 0, 0], [22.7233, 20.0904, -46.6940]]); B_ = np.array([[50, 0, -82.7485], [50, -1, 2], [23.0331, 14.9730, -42.5619]])
