@@ -14,7 +14,8 @@ spread) and keeps EVE's detail. The paint mask finds painted stripes and leaves 
 wide light paint, a stocking's weave and paint where only the plain texel at the same UV is known. It compares a suit
 with the plain tone it matches among the plain skins of its layout. A skin painted on its own layout in a tone no plain skin has is baked whole. The normal
 seam field writes a shading normal back into a tangent frame that is not square. The ring pin makes the bilinear sample
-at a ring vertex equal its target. An EVE MI whose master lacks a name the group sets is left out. A MIC sets only names
+at a ring vertex equal its target. A ring vertex on its island's border is pinned too. A suit whose ring normals no texel
+serves with the other suit's within 6.09 degrees gets a normal map of its own and a MIC keyed by mesh. An EVE MI whose master lacks a name the group sets is left out. A MIC sets only names
 of its master's runtime list. MA_HumanSkin_Ver01, MA_Skin_NPC and MA_Skin_Masking take her values in their own names,
 by ratio where a name is missing. A name they cannot place fails. Where a master reads the ORSS alpha at the suit's
 level, the factor reaches the written map, the ring pins and the seam check. A base colour keeps EVE's alpha where EVE's texture is DXT5. An extra source is pinned on her rows (its vertices past them follow within 6 cm). Only its pelvis and buttock skin off her rows joins her surface. A match on it, or on her rows next to it, follows the vertex normals, directly and by the mirror. The foot pose fit finds known numbers again. The toe check fails toes shifted by one. Each other rule of it fails a foot alone. A dimple on a toe is no tip. The toe move keeps the toe seam whole. Bake.feet keeps only the feet that pass. EVE's skin with no match takes the posed foot; a texel between her rows and the foot takes its nearest corner's. Her maps on the posed foot cross fade across its UV island borders inside one EVE island. Raster, dilation, the UV turn
@@ -312,6 +313,23 @@ assert set(e2['scalars']) | set(e2['vectors']) | set(e2['textures']) <= set(name
 assert e2['scalars'] == {'BaseSSS': 0.5, 'SpecularContrast': 0.7} and e2['vectors'] == {'BaseTint': [1.1, 0.97, 0.8, 0]}, e2   # EdgeCutting dropped, EmissivePower inherited
 assert e2['parent'] == '/Game/E/MI_Good' and e2['textures']['NC_E Mask'] == '/Game/T/T_Black_Linear' and e2['textures']['MicroNormal'] == '/Game/T/skin_n', e2
 assert bk2.man['lua']['lily'] == {'/Game/E/MI_Good.MI_Good': '/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_MI_Good.MI_SBO_lily_MI_Good'}
+# her decision 4: meshes with a normal map of their own wear a MIC of their own, the same but its BaseNormal, keyed by
+# mesh and EVE MI in the Lua map. Two meshes whose own maps came out equal (a TypeB copy) share it; the plain key stays
+# the shared MIC's. A mesh with no own map and a source the MI does not read get none.
+gl2 = [f'/x/SB/Content/Art/Character/PC/CH_X/{n}.glb' for n in ('CH_X', 'CH_X_TypeB', 'CH_Y')]
+o2 = dict(ms=[dict(glb=x, slot='skin') for x in gl2]); u2m = dict(u2, mis=[dict(u2['mis'][0], meshes=[[x, 'skin'] for x in gl2])])
+bk2.man = dict(skipped=[], mics={}, lua={})
+bk2.mics(u2m, o2, 'lily', Gd2, {'A': '/Game/S/T_A', ('N', TX['BaseNormal'], False): '/Game/S/T_N', ('ORSS', TX['ORSS Mask'], False): '/Game/S/T_ORSS',
+                                 ('NCE', '/Game/T/T_Black_Linear', True): None},
+         {(TX['BaseNormal'], 0): '/Game/S/T_N_CH_X', (TX['BaseNormal'], 1): '/Game/S/T_N_CH_X', ('/Game/T/Other_N', 2): '/Game/S/T_N_CH_Y'})
+per2 = bk2.man['mics']['/Game/E/MI_Good']; assert sorted(per2) == ['lily', 'lily|CH_X'], sorted(per2)
+eo2 = per2['lily|CH_X']; mic2 = '/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_MI_Good_CH_X'
+assert eo2['mic'] == mic2 and eo2['object'] == mic2 + '.MI_SBO_lily_MI_Good_CH_X' and eo2['parent'] == '/Game/E/MI_Good', eo2
+assert eo2['textures'] == dict(per2['lily']['textures'], BaseNormal='/Game/S/T_N_CH_X') and per2['lily']['textures']['BaseNormal'] == '/Game/S/T_N', eo2
+assert {k: v for k, v in eo2.items() if k not in ('mic', 'object', 'textures', 'meshes')} == {k: v for k, v in per2['lily'].items() if k not in ('mic', 'object', 'textures')}
+mo2 = ['/Game/Art/Character/PC/CH_X/CH_X.CH_X', '/Game/Art/Character/PC/CH_X/CH_X_TypeB.CH_X_TypeB']; assert eo2['meshes'] == mo2, eo2['meshes']
+assert bk2.man['lua']['lily'] == {'/Game/E/MI_Good.MI_Good': per2['lily']['object'], mo2[0] + '|/Game/E/MI_Good.MI_Good': eo2['object'],
+                                  mo2[1] + '|/Game/E/MI_Good.MI_Good': eo2['object']}, bk2.man['lua']['lily']
 
 # 17b. the other skin masters take her values in their own names. MA_HumanSkin_Ver01: her normal map in BakedNormal, her
 # NC_E in DMSE, FlattenNormal 0, the stocking mask kept. MA_Skin_NPC: Specular and SSS_Intensity as the suit's value
@@ -406,7 +424,7 @@ class Pak5:
 bk5 = sb.Bake.__new__(sb.Bake); bk5.pak = Pak5(); bk5.out = td5; bk5.fails = []; bk5.L = L; bk5.warp = None; bk5.ss = 1; bk5.face = None
 bk5.dx_base = Gd5['fam']['base']; bk5.dx_orss = her5; bk5.G = {'lily': Gd5}; bk5.plan = dict(dest='/Game/S', eve_ref=dict(glb='ref.glb', slot='Skin'))
 bk5.man = dict(textures={}, units={'U': {}}); bk5.mics = lambda *x: None
-bk5.normal = lambda o, g, src, *x: bk5.write(o, g, 'N', src, np.tile(np.float32([0.5, 0.5, 1.0]), (len(o['ty']), 1)), 8)
+bk5.normal = lambda o, g, src, *x: (bk5.write(o, g, 'N', src, np.tile(np.float32([0.5, 0.5, 1.0]), (len(o['ty']), 1)), 8), {})
 u5 = dict(base='/Game/T/E_A', meshes=[['x/e.glb', 'skin']], mis=[dict(path='/Game/E/MI_X', tex={'BaseColor': '/Game/T/E_A', 'BaseNormal': '/Game/T/E_N', 'ORSS Mask': '/Game/T/E_ORSS'},
                                          glow=False, meshes=[['x/e.glb', 'skin']], orss_a=True)])
 to5 = bk5.bake_group(u5, o5, 'lily')
@@ -417,6 +435,35 @@ rv5, _ = bk5.ring_vertices(o5, top5); assert len(rv5) == nr5 + 1, len(rv5)
 assert np.abs(sb.bilinear(om5, EUV[rv5])[:, 3] - 0.3).max() < 0.01, sb.bilinear(om5, EUV[rv5])[:, 3]
 sm5 = bk5.man['units']['U']['groups']['lily']['seam']; assert list(sm5) == ['e MI_X R'] and sm5['e MI_X R']['orss_max'] < 0.01, sm5
 assert bk5.fails == ['U lily: 1508 texels have no match and no fill'], bk5.fails   # her tube's band cut all around, no fill here
+
+# 17d. her decision 4, the neck ring: a second suit on EVE's tube, the same skin and UVs, whose normals turn 12 degrees
+# up within 4 cm of the ring (CH_P_EVE_11's neck). No texel serves both within 6.09 degrees. SB draws it 12 degrees off
+# EVE's face there: it gets a normal map of its own, the shared one with its own ring turn and pins in the zone. Both
+# suits end within 6.09 degrees, the check's only limit: SB's own seam no longer raises it. On the shared map the second
+# suit would stay 12 degrees off; the old hold at its own seam less 0.25 left it at 6.16 under a limit of 12.
+up6 = EP[:, 2] > 134.0; N6 = EN.copy(); N6[up6] = S.unit(np.cos(deg(12)) * EN[up6] + np.sin(deg(12)) * np.array([0, 0, 1.0])); n6 = len(EP)
+V6 = {k: np.r_[v, v] for k, v in V5.items()}; V6['NL'] = np.r_[EN, N6]; V6['mesh'] = np.repeat([0, 1], n6)
+gl6 = [f'x/SB/Content/A/{n}.glb' for n in ('e0', 'e1')]
+o6 = dict(o5, V=V6, Fall=np.r_[EF, EF + n6], vst=np.r_[s5, s5], vt=np.r_[t5, t5], vb=np.r_[b5, b5], ms=[dict(glb=x, slot='skin') for x in gl6])
+for k in ('owner', 'dil'): o6.pop(k, None)
+ring6 = EN[np.isclose(EP[:, 2], 138.0)][:-1]
+Gd6 = dict(Gd5, tgt=dict(Gd5['tgt'], sh=ring6), rows=[dict(row5, tg=dict(sh=ring6))])
+td6 = tempfile.mkdtemp()
+for nm in ('E_A', 'E_ORSS', 'E_N'): os.symlink(f'{td5}/{nm}.png', f'{td6}/{nm}.png')
+bk6 = sb.Bake.__new__(sb.Bake); bk6.__dict__.update({k: v for k, v in bk5.__dict__.items() if k not in ('normal', '_sha')})
+bk6.out = td6; bk6.fails = []; bk6.G = {'lily': Gd6}; bk6.man = dict(textures={}, units={'U': {}}); bk6.mics = lambda *x: None
+bk6.face = dict(sh={i: ring6[i] for i in range(len(ring6))}, col={i: np.array([0.4, 0.3, 0.25]) for i in range(len(ring6))})   # EVE's face: suit e0's shading
+u6 = dict(u5, meshes=[[x, 'skin'] for x in gl6], mis=[dict(u5['mis'][0], meshes=[[x, 'skin'] for x in gl6])])
+to6 = bk6.bake_group(u6, o6, 'lily'); res6 = bk6.man['units']['U']['groups']['lily']; sm6 = res6['seam']
+assert set(sm6) == {'e0 MI_X R', 'e1 MI_X R'} and all(x['deg_limit'] == sb.LIM['deg'] for x in sm6.values()), sm6
+assert sm6['e1 MI_X R']['own_deg_max'] > 11.9 and all(x['deg_max'] < 1.0 for x in sm6.values()), {k: (x['deg_max'], x.get('own_deg_max')) for k, x in sm6.items()}
+assert bk6.fails == ['U lily: 1508 texels have no match and no fill'], bk6.fails
+gs6, go6 = to6[('N', '/Game/T/E_N', False)], res6['maps']['N_/Game/T/E_N_e1']; assert go6.endswith('T_SBO_lily_U_N_e1') and gs6 != go6, (gs6, go6)
+ns6, no6 = (sb.image(bk6.man['textures'][x]['file'], cache=False) for x in (gs6, go6)); rv6, _ = bk6.ring_vertices(o6, Gd6['ring']); r1 = rv6[V6['mesh'][rv6] == 1]
+on_shared = S.angle(sb.shading(V6['NL'][r1], V6['TL'][r1], V6['w'][r1], V6['uv'][r1], ns6), S.unit(V6['PL'][r1] * [1, 1, 0]))
+assert on_shared.min() > 10, on_shared.min()   # one texel cannot serve both
+zone6 = np.einsum('nk,nkd->nd', tb5, EP[EF[tf5]])[:, 2] < 134.0   # past the zone the two maps are one
+assert np.array_equal(ns6[ty5[zone6], tx5[zone6]], no6[ty5[zone6], tx5[zone6]]) and not np.array_equal(ns6, no6)
 
 # 18. a base colour whose EVE texture is DXT5 keeps EVE's alpha texel for texel (a masked suit's skin cut) and is cooked
 # DXT5; one whose EVE texture is DXT1 stays RGB and DXT1. Each map keeps its EVE texture's LOD bias (the inner suit's

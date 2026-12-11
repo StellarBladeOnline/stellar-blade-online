@@ -54,21 +54,29 @@
 # Seam field, per group: within 3 cm of the neck band's lower ring each match moves by the band ring's offset (the band
 # ring vertex's own spot on her body minus the ring's match) at its angle times w = 1 - smoothstep(d / 3 cm). Base
 # colour, ORSS and NC_E blend to the family's own maps by w. The normal turns by w times the rotation that takes the
-# suits' shading normal onto the band's (mean of the group's rows) at the ring. Paint fades out by w.
+# suits' shading normal onto the band's (mean of the group's rows) at the ring. Paint fades out by w. The suits' ring
+# vertices are pinned to the band's values. A ring vertex on its island's border (texels no triangle owns) is pinned too.
+# A suit that SB itself draws past 6.09 degrees at the ring (EVE's face on it) whose ring texels the agreeing suits
+# cannot share within 6.09 - 0.25 degrees gets a normal map of its own (her decision 4: CH_P_EVE_07, 11, 26, 40): the
+# shared one with its own ring turn and pins in the zone. The other suits are held within 6.09 - 0.25 on the shared map.
 # Output per EVE texture and group, at the EVE texture's size: T_SBO_<group>_<base colour>_<A|N|ORSS|NCE>.png (normal
-# 16-bit; a base colour keeps EVE's alpha where EVE's texture is DXT5), islands dilated by 16 texels, the rest filled
-# by pull-push; and manifest.json: per EVE skin MI and group the
+# 16-bit, a suit's own normal map with its mesh name added; a base colour keeps EVE's alpha where EVE's texture is
+# DXT5), islands dilated by 16 texels, the rest filled by pull-push; and manifest.json: per EVE skin MI and group the
 # MIC (parent = that MI, the family's values, the baked textures, the family's subsurface profile), per baked texture
 # its game path and the settings of the EVE texture it replaces, the MIs left out and why, per group the Lua map
-# EVE MI -> MIC. A runtime parameter the EVE chain sets outside the family values and the suit's own features is set to
-# the family's value. An MI whose master lacks one of the names set is left out, unless MASTERS names that master's
-# parameters: MA_HumanSkin_Ver01 (BakedNormal, DMSE, the stocking mask kept), MA_Skin_NPC (Specular and SSS_Intensity
-# as her ratio to EVE's plain skin, ORSS alpha at the suit's level) and MA_Skin_Masking (no ORSS or NC_E).
+# EVE MI -> MIC. A mesh with a normal map of its own gets its own MIC per EVE MI it wears (the same but that map, under
+# the key '<group>|<mesh>' of the EVE MI) and the Lua key '<mesh object path>|<EVE MI object path>'. TypeB copies whose
+# own maps came out equal share one. A runtime parameter the EVE chain sets outside the family values and the suit's
+# own features is set to the family's value. An MI whose master lacks one of the names set is left out, unless MASTERS
+# names that master's parameters: MA_HumanSkin_Ver01 (BakedNormal, DMSE, the stocking mask kept), MA_Skin_NPC (Specular
+# and SSS_Intensity as her ratio to EVE's plain skin, ORSS alpha at the suit's level) and MA_Skin_Masking (no ORSS or
+# NC_E).
 # Self-check, exit 1 on a failure: every covered texel has a rule; landmarks land within 0.01 cm; navel and nipples
 # found again in the baked colour within 0.3 cm of EVE's; per region the baked mean within dE2000 0.5 of her source;
 # on every suit with the neck ring, at each ring vertex and for each row of the group: colour (dE2000 p50 0.42, max
-# 1.55), ORSS and NC_E (0.01) and shading normal (6.09 degrees) within SB's own face to suit seam; paint kept. A group
-# whose rows' bands differ at the ring cannot pass: split it in the plan.
+# 1.55), ORSS and NC_E (0.01) within SB's own face to suit seam, the shading normal within 6.09 degrees (SB's own
+# seam on that suit is logged only); paint kept. A group whose rows' bands differ at the ring cannot pass: split it in
+# the plan.
 import sys, os, json, glob, time, collections, importlib.util, hashlib
 import numpy as np
 
@@ -1027,6 +1035,11 @@ def decode(im, srgb_flag):
     return out
 def mi_name(path): return path.rsplit('/', 1)[1]
 def objpath(path): return path + '.' + mi_name(path)
+def game_path(f):
+    """Object path (/Game/...Pkg.Obj) of a file exported under SB/Content, None elsewhere: a suit mesh's Lua key."""
+    f = f.replace(os.sep, '/'); i = f.find('/SB/Content/')
+    if i < 0: return None
+    p = '/Game/' + f[i + 12:].rsplit('.', 1)[0]; return p + '.' + p.rsplit('/', 1)[1]
 class Bake:
     def __init__(s, plan, out, fill='eve', ss=4):
         s.plan, s.out, s.fill, s.ss = plan, out, fill, ss; os.makedirs(out, exist_ok=True)
@@ -1286,7 +1299,7 @@ class Bake:
         wl, fill, hd = s.holes(V, F, vsm, vuv, tf, tb, tst, eve_col, A, n)
         # paint
         alpha = s.paint(u, V, F, tf, tb, ty, tx, SZ, eve_col)
-        out = dict(name=name, SZ=SZ, ty=ty, tx=tx, tf=tf, tb=tb, V=V, F=F, ms=ms, vst=vst, vt=vt, vb=vb, luv=luv, J=J, tst=tst,
+        out = dict(name=name, SZ=SZ, ty=ty, tx=tx, tf=tf, tb=tb, V=V, F=F, Fall=Fall, ms=ms, vst=vst, vt=vt, vb=vb, luv=luv, J=J, tst=tst,
                    wl=wl, fill=fill, hd=hd, alpha=alpha, eve_col=eve_col, tuv=tuv, cov=cov, lily=lily_only, orss_l=orss_l)
         s.man['units'][name] = dict(base=u['base'], meshes=u['meshes'], coverage=cov, mis=[m['path'] for m in u['mis']], uv_clash=clash,
                                     paint_texels=int((alpha > 0.5).sum()), fill=s.fill, feet=frep)
@@ -1473,7 +1486,7 @@ class Bake:
         pre = wl[:, None] * lily + ((1 - wl[:, None]) * o['fill'] if o['fill'] is not None else 0)
         col = (1 - a[:, None]) * pre + a[:, None] * o['eve_col']
         res = dict(group=g, unit=o['name'], maps={}, zone_texels=int(len(zt)), zone_vertices=int(len(zv)))
-        tex_out = {}; rings = (rv0, sp0); rv = rv0
+        tex_out = {}; nown = {}; rings = (rv0, sp0); rv = rv0
         # the ring vertices of the suits: each pinned to the family's maps at its own spot of her body (the band's)
         ok = vst[rv] > 0; res['ring_vertices'] = int(len(rv)); res['ring_unmatched'] = int((~ok).sum())
         if (~ok).any(): s.fail(f'{o["name"]} {g}: {int((~ok).sum())} ring vertices without a match on her skin')
@@ -1522,11 +1535,13 @@ class Bake:
                     k = mesh_of(('NC_E Mask', src)); tn = band_at('nce')[k]
                     tex_out[tag] = s.write(o, g, 'NCE', src, val, 8, multi=multi, pins=(V['uv'][rv_ok][k], tn[:, :3] if glow else tn, 'linear'))
                 else:
-                    k = mesh_of(('BaseNormal', src)); tex_out[tag] = s.normal(o, g, src, Gd, zf, (rv_ok[k], rings[1][ok][k]), multi, off)
+                    k = mesh_of(('BaseNormal', src)); tex_out[tag], om = s.normal(o, g, src, Gd, zf, (rv_ok[k], rings[1][ok][k]), multi, off)
+                    nown.update({(src, i): x for i, x in om.items()})
         res['maps'] = {('_'.join(str(x) for x in k) if isinstance(k, tuple) else k): v for k, v in tex_out.items()}
-        s.checks(u, o, g, Gd, tex_out, rings, a, pre, wz, zt, res)
-        s.mics(u, o, g, Gd, tex_out)
-        for gp in tex_out.values():   # the written maps the checks read back
+        res['maps'].update({f'N_{src}_{os.path.basename(o["ms"][i]["glb"])[:-4]}': x for (src, i), x in nown.items()})
+        s.checks(u, o, g, Gd, tex_out, rings, a, pre, wz, zt, res, nown)
+        s.mics(u, o, g, Gd, tex_out, nown)
+        for gp in list(tex_out.values()) + list(nown.values()):   # the written maps the checks read back
             if gp in s.man['textures']: _IM.pop(s.man['textures'][gp]['file'], None)
         for k in [k for k in _IM if k != s.pak.png(u['base'])]: _IM.pop(k)   # the EVE maps of this group
         s.man['units'][o['name']].setdefault('groups', {})[g] = res
@@ -1568,78 +1583,96 @@ class Bake:
 
     def normal(s, o, g, src, Gd, zf, rings, multi, off):
         """EVE's normal map with the seam field: in the zone each texel's shading normal turns by w times the rotation
-        that takes the suits' shading normal onto the band's at the ring (mean over the unit's suits, by angle)."""
+        that takes the suits' shading normal onto the band's at the ring (mean over the unit's suits, by angle). Her
+        decision 4: a suit that SB itself draws past 6.09 degrees at the ring (EVE's face on it) and whose ring texels
+        the agreeing suits cannot share within 6.09 - 0.25 gets a map of its own, the shared map with its own ring turn
+        and pins in the zone (CH_P_EVE_07, 11, 26, 40). Every other suit is held within 6.09 - 0.25 on the shared map.
+        Returns the shared map and the own map of each such mesh (by its index in o['ms'])."""
         En = image(s.pak.png(src), cache=False); SN = En.shape[0]; V, F = o['V'], o['F']; ring = Gd['ring']; rv, sp = rings
-        rot = np.zeros((len(ring), 3)); conf = np.zeros(len(rv), bool)
-        if not len(rv): return src   # no suit of this texture meets the band: EVE's own map
+        if not len(rv): return src, {}   # no suit of this texture meets the band: EVE's own map
+        mesh = V['mesh'][rv]; lim = LIM['deg'] - 0.25
         se = shading(V['NL'][rv], V['TL'][rv], V['w'][rv], V['uv'][rv], En); r = S.turn(se, Gd['tgt']['sh'][sp])
-        for i in range(len(ring)):   # trimmed mean: a suit whose ring turns 4 degrees off the others' is left to its own
-            k = np.nonzero(sp == i)[0]
-            if not len(k): continue
-            keep = np.ones(len(k), bool)
-            for _ in range(3):
-                m_ = r[k][keep].mean(0); keep = np.degrees(np.linalg.norm(r[k] - m_, axis=1)) < 4.0
-                if not keep.any(): keep = np.ones(len(k), bool); break
-            rot[i] = r[k][keep].mean(0); conf[k[keep]] = True
-        out_meshes = sorted({o['ms'][i]['glb'].rsplit('/', 1)[1] for i in V['mesh'][rv][~conf]})
-        if out_meshes and s.face is not None:
-            # a suit left out may not end up worse than SB's own seam there (EVE's face on it, its largest step, or
-            # 6.09 degrees): the ring turn then moves toward its own just enough (alternating projections)
-            own = np.array([S.angle(se[j][None], s.face['sh'][sp[j]][None])[0] if sp[j] in s.face['sh'] else 0.0 for j in range(len(rv))])
-            lim = np.zeros(len(rv))
-            for mi_ in set(V['mesh'][rv].tolist()):
-                q = V['mesh'][rv] == mi_; lim[q] = max(LIM['deg'], own[q].max()) - 0.25
-            rr = np.concatenate([S.turn(se, rw['tg']['sh'][sp]) for rw in Gd['rows']]); ll = np.tile(lim, len(Gd['rows'])); ss = np.tile(sp, len(Gd['rows']))
-            for i in range(len(ring)):   # every row of the group counts
-                k = np.nonzero(ss == i)[0]
-                for _ in range(40):
-                    err = np.degrees(np.linalg.norm(rr[k] - rot[i], axis=1)) - ll[k]
-                    if err.max() <= 0: break
-                    j = k[err.argmax()]; d = rot[i] - rr[j]; rot[i] = rr[j] + d * np.radians(ll[j]) / np.linalg.norm(d)
-        if out_meshes: log(f'   {g} normal {mi_name(src)}: ring turned for the suits that agree; held within their own seam: {out_meshes}')
-        zone = Zone(ring, off, rot); zfi = np.nonzero(zf)[0]
-        ry, rx, rf, rb = raster(V['uv'], F[zfi], SN); c = F[zfi[rf]]
-        X = (rb[:, :, None] * V['PL'][c]).sum(1); wzz = zone.w(X); k = wzz > 0; ry, rx, c, rb, X = ry[k], rx[k], c[k], rb[k], X[k]
-        Nn = (rb[:, :, None] * V['NL'][c]).sum(1); Tn = (rb[:, :, None] * V['TL'][c]).sum(1); ww = np.where((rb * V['w'][c]).sum(1) < 0, -1.0, 1.0)
-        te = En[ry, rx]; x = te[:, 0] * 2 - 1; y = te[:, 1] * 2 - 1; t_e = np.stack([x, y, np.sqrt(np.clip(1 - x * x - y * y, 0, 1))], 1)
-        Minv, M = frame_inv(Nn, Tn, ww); s_e = S.unit(np.einsum('nij,nj->ni', M, t_e))
-        tp = S.unit(np.einsum('nij,nj->ni', Minv, S.rotate(s_e, zone.turn(X)))); tp[:, 2] = np.maximum(tp[:, 2], 0); tp = S.unit(tp)
-        img = En[..., :3].copy(); img[ry, rx] = encode_n(tp)
+        Mi, _ = frame_inv(V['NL'][rv], V['TL'][rv], V['w'][rv]); want = lambda sh: S.unit(np.einsum('nij,nj->ni', Mi, sh))
+        tm = want(Gd['tgt']['sh'][sp]); tr = [want(rw['tg']['sh'][sp]) for rw in Gd['rows']]   # the texel each ring vertex wants (group, rows)
+        px = V['uv'][rv] * SN; cl = components(len(rv), [(i, j) for i in range(len(rv)) for j in np.nonzero(np.abs(px[i + 1:] - px[i]).max(1) < 0.75)[0] + i + 1])
+        def agree(sel):   # trimmed mean: a suit whose ring turns 4 degrees off the others' is left to its own
+            rot = np.zeros((len(ring), 3)); conf = np.zeros(len(rv), bool)
+            for i in range(len(ring)):
+                k = np.nonzero((sp == i) & sel)[0]
+                if not len(k): continue
+                keep = np.ones(len(k), bool)
+                for _ in range(3):
+                    m_ = r[k][keep].mean(0); keep = np.degrees(np.linalg.norm(r[k] - m_, axis=1)) < 4.0
+                    if not keep.any(): keep = np.ones(len(k), bool); break
+                rot[i] = r[k][keep].mean(0); conf[k[keep]] = True
+            return rot, conf
+        def target(k, kc):   # the pin of the ring vertices k (one UV): kc's mean wanted texel, moved the least toward any vertex and row of k past the limit
+            t = S.unit(tm[kc].sum(0)); cand = np.concatenate([x[k] for x in tr]); a_ = np.radians(lim)
+            for _ in range(40):
+                a = np.arccos(np.clip(cand @ t, -1, 1)) - a_
+                if a.max() <= 0: break
+                j = a.argmax(); d = t - cand[j]; t = S.unit(cand[j] + d * a_ / max(np.arccos(np.clip(cand[j] @ t, -1, 1)), 1e-9))
+            return t
+        def pins(sel, conf):   # per UV (the suits' copies within 0.75 texel) the target of the vertices in sel
+            pu, pt = [], []
+            for c0 in np.unique(cl[sel]):
+                k = np.nonzero((cl == c0) & sel)[0]; kc = k[conf[k]] if conf[k].any() else k; pu.append(V['uv'][rv][k[0]]); pt.append(target(k, kc))
+            return np.array(pu).reshape(-1, 2), encode_n(np.array(pt).reshape(-1, 3))[:, :2], 'linear'
         if SN == o['SZ']: cy, cx = o['ty'], o['tx']
         else: cy, cx, _, _ = raster(V['uv'], F, SN)
-        cov = np.zeros((SN, SN), bool); cov[cy, cx] = True; zm = np.zeros((SN, SN), bool); zm[ry, rx] = True
-        for _ in range(DIL): zm |= np.roll(zm, 1, 0) | np.roll(zm, -1, 0) | np.roll(zm, 1, 1) | np.roll(zm, -1, 1)
-        gut = zm & ~cov
-        if gut.any():
-            if ('raster', SN) not in o.setdefault('dil', {}): o['dil'][('raster', SN)] = dil_index(cov)
-            dil = dilate_with(img, cov, o['dil'][('raster', SN)]); img[gut] = dil[gut]
-        turned = S.angle(t_e, tp); log(f'   {g} normal {mi_name(src)}: {len(ry)} texels in the zone, turned up to {turned.max():.2f} deg; ring rotation up to {np.degrees(np.linalg.norm(rot, axis=1)).max():.2f} deg')
-        # the ring vertices pinned: per UV (the suits' copies within 0.75 texel) the mean of the agreeing suits' wanted
-        # texel, then moved the least toward any suit (and row) left past its own seam
-        Mi, _ = frame_inv(V['NL'][rv], V['TL'][rv], V['w'][rv]); want = lambda sh: S.unit(np.einsum('nij,nj->ni', Mi, sh))
-        tm = want(Gd['tgt']['sh'][sp]); tr = [want(rw['tg']['sh'][sp]) for rw in Gd['rows']]
-        lim = np.full(len(rv), np.radians(LIM['deg'] - 0.25))
-        if s.face is not None:
-            se0 = shading(V['NL'][rv], V['TL'][rv], V['w'][rv], V['uv'][rv], En)
-            own = np.array([S.angle(se0[j][None], s.face['sh'][sp[j]][None])[0] if sp[j] in s.face['sh'] else 0.0 for j in range(len(rv))])
-            for mi_ in set(V['mesh'][rv].tolist()):
-                q = V['mesh'][rv] == mi_; lim[q] = np.radians(max(LIM['deg'], own[q].max()) - 0.25)
-        px = V['uv'][rv] * SN; cl = components(len(rv), [(i, j) for i in range(len(rv)) for j in np.nonzero(np.abs(px[i + 1:] - px[i]).max(1) < 0.75)[0] + i + 1])
-        pu, pt = [], []
+        cov = np.zeros((SN, SN), bool); cov[cy, cx] = True
+        def turn(img, tris, rot):   # the texels of tris in the zone turned from EVE's (and copied into the 16 texel gutter off the unit's islands)
+            zone = Zone(ring, off, rot); ry, rx, rf, rb = raster(V['uv'], tris, SN); c = tris[rf]
+            X = (rb[:, :, None] * V['PL'][c]).sum(1); k = zone.w(X) > 0; ry, rx, c, rb, X = ry[k], rx[k], c[k], rb[k], X[k]
+            if not len(ry): return 0, 0.0
+            Nn = (rb[:, :, None] * V['NL'][c]).sum(1); Tn = (rb[:, :, None] * V['TL'][c]).sum(1); ww = np.where((rb * V['w'][c]).sum(1) < 0, -1.0, 1.0)
+            te = En[ry, rx]; x = te[:, 0] * 2 - 1; y = te[:, 1] * 2 - 1; t_e = np.stack([x, y, np.sqrt(np.clip(1 - x * x - y * y, 0, 1))], 1)
+            Minv, M = frame_inv(Nn, Tn, ww); s_e = S.unit(np.einsum('nij,nj->ni', M, t_e))
+            tp = S.unit(np.einsum('nij,nj->ni', Minv, S.rotate(s_e, zone.turn(X)))); tp[:, 2] = np.maximum(tp[:, 2], 0); tp = S.unit(tp)
+            img[ry, rx] = encode_n(tp); zm = np.zeros((SN, SN), bool); zm[ry, rx] = True
+            for _ in range(DIL): zm |= np.roll(zm, 1, 0) | np.roll(zm, -1, 0) | np.roll(zm, 1, 1) | np.roll(zm, -1, 1)
+            gut = zm & ~cov
+            if gut.any():   # within the dilation's 16 texels: each copies its covered texel, as write()'s dilation does
+                if ('raster', SN) not in o.setdefault('dil', {}): o['dil'][('raster', SN)] = dil_index(cov)
+                f = img.reshape(-1, 3); f[np.flatnonzero(gut)] = f[o['dil'][('raster', SN)][0][gut]]
+            return len(ry), float(S.angle(t_e, tp).max())
+        # her decision 4: which suits get a map of their own
+        _, conf = agree(np.ones(len(rv), bool)); far = np.zeros(len(rv), bool)
         for c0 in np.unique(cl):
-            k = np.nonzero(cl == c0)[0]; kc = k[conf[k]] if conf[k].any() else k; t = S.unit(tm[kc].sum(0))
-            cand = np.concatenate([x[k] for x in tr]); cl_ = np.tile(lim[k], len(tr))
-            for _ in range(40):
-                a = np.arccos(np.clip(cand @ t, -1, 1)) - cl_
-                if a.max() <= 0: break
-                j = a.argmax(); d = t - cand[j]; t = S.unit(cand[j] + d * cl_[j] / max(np.arccos(np.clip(cand[j] @ t, -1, 1)), 1e-9))
-            pu.append(V['uv'][rv][k[0]]); pt.append(t)
-        return s.write(o, g, 'N', src, img, 16, multi=multi, full=True, pins=(np.array(pu), encode_n(np.array(pt))[:, :2], 'linear'))
+            k = np.nonzero(cl == c0)[0]; t = S.unit(tm[k[conf[k]] if conf[k].any() else k].sum(0))
+            far[k] = np.max([np.arccos(np.clip(x[k] @ t, -1, 1)) for x in tr], 0) > np.radians(lim)
+        own = []
+        if s.face is not None:
+            sbo = np.array([S.angle(se[j][None], s.face['sh'][sp[j]][None])[0] if sp[j] in s.face['sh'] else 0.0 for j in range(len(rv))])
+            own = [i for i in sorted(set(mesh[far].tolist())) if sbo[mesh == i].max() > LIM['deg']]
+        sel = ~np.isin(mesh, own); rot, conf = agree(sel)
+        out_meshes = sorted({o['ms'][i]['glb'].rsplit('/', 1)[1] for i in mesh[sel & ~conf]})
+        if out_meshes:   # a suit left out: the ring turn moves toward its own just enough (alternating projections)
+            rr = np.concatenate([S.turn(se, rw['tg']['sh'][sp]) for rw in Gd['rows']]); ss = np.tile(np.where(sel, sp, -1), len(Gd['rows']))
+            for i in range(len(ring)):   # every row of the group counts
+                k = np.nonzero(ss == i)[0]
+                for _ in range(40 if len(k) else 0):
+                    err = np.degrees(np.linalg.norm(rr[k] - rot[i], axis=1)) - lim
+                    if err.max() <= 0: break
+                    j = k[err.argmax()]; d = rot[i] - rr[j]; rot[i] = rr[j] + d * np.radians(lim) / np.linalg.norm(d)
+            log(f'   {g} normal {mi_name(src)}: ring turned for the suits that agree; held within {lim:.2f} deg: {out_meshes}')
+        img = En[..., :3].copy(); nz, tmax = turn(img, F[np.nonzero(zf)[0]], rot); base = img.copy()
+        log(f'   {g} normal {mi_name(src)}: {nz} texels in the zone, turned up to {tmax:.2f} deg; ring rotation up to {np.degrees(np.linalg.norm(rot, axis=1)).max():.2f} deg')
+        gp = s.write(o, g, 'N', src, img, 16, multi=multi, full=True, pins=pins(sel, conf)); img = None
+        Fall = o.get('Fall', F); fm = V['mesh'][Fall[:, 0]]; wv = Zone(ring, off, rot).w(V['PL']) if own else None; maps = {}
+        for i in own:   # the shared map with this mesh's own ring turn and pins in the zone
+            ri, ci = agree(mesh == i); roti = np.where(np.isin(np.arange(len(ring)), sp[mesh == i])[:, None], ri, rot)
+            tris = Fall[fm == i]; tris = tris[(wv[tris] > 0).any(1)]; im = base.copy(); nz, tmax = turn(im, tris, roti)
+            nm = os.path.basename(o['ms'][i]['glb'])[:-4]
+            maps[i] = s.write(o, g, 'N', src, im, 16, multi=multi, full=True, pins=pins(mesh == i, ci), own=nm); im = None
+            log(f'   {g} normal {mi_name(src)} of {nm} alone: {nz} texels in the zone, turned up to {tmax:.2f} deg: {maps[i].rsplit("/", 1)[1]}')
+        return gp, maps
 
-    def write(s, o, g, kind, src, val, bits, srgb_tex=False, multi=False, full=False, pins=None):
+    def write(s, o, g, kind, src, val, bits, srgb_tex=False, multi=False, full=False, pins=None, own=''):
         """Writes one baked map at the size of the EVE texture it replaces (islands dilated, the rest pulled in) and
         records it in the manifest. val: per covered texel at the unit's size, or (full) the whole image at its own size.
-        pins: (UVs, targets, space) of the ring vertices, pinned last (pin())."""
+        pins: (UVs, targets, space) of the ring vertices, pinned last (pin()). own: the mesh a normal map of its own
+        serves (its name ends the asset's)."""
         info = s.pak.texinfo(src) if src else None; size = info['size'][0] if info else o['SZ']; SZ = o['SZ']
         if size < 1024: size = min(1024, SZ)   # the EVE MI reads a small global texture there (T_Black_Linear): the design's 1024
         if full: img = val
@@ -1656,11 +1689,11 @@ class Bake:
             ea = image(s.pak.png(src), cache=False)[..., 3:]
             if ea.shape[:2] != img.shape[:2]: s.fail(f'{o["name"]} A: EVE\'s alpha is {ea.shape[0]}, the map {img.shape[0]}')
             else: img = np.concatenate([img[..., :3], ea], 2)
-        asset = f'T_SBO_{g}_{o["name"]}_{kind}' + (f'_{mi_name(src)}' if multi and src else '')
+        asset = f'T_SBO_{g}_{o["name"]}_{kind}' + (f'_{mi_name(src)}' if multi and src else '') + (f'_{own}' if own else '')
         path = os.path.join(s.out, asset + '.png'); save_png(path, img, bits)
         sha = hashlib.sha256(open(path, 'rb').read()).hexdigest(); same = s.__dict__.setdefault('_sha', {}).get(sha)
-        if same:   # another group baked the same map (no seam zone on this texture): one texture for both
-            os.remove(path); s.man['textures'][same]['groups'].append(g); return same
+        if same:   # another group (no seam zone on this texture) or mesh (a TypeB copy) baked the same map: one texture for both
+            os.remove(path); gs = s.man['textures'][same]['groups']; gs += [g] if g not in gs else []; return same
         rec = dict(file=path, kind=kind, group=g, groups=[g], unit=o['name'], source=src, size=[int(img.shape[1]), int(img.shape[0])], sha256=sha)
         base = info or s.pak.texinfo(s.man['units'][o['name']]['base'])
         rec.update(format='PF_DXT5' if img.shape[2] == 4 and kind == 'A' else {'A': 'PF_DXT1', 'N': 'PF_BC5', 'ORSS': 'PF_DXT5', 'NCE': 'PF_DXT5'}[kind], srgb=kind == 'A',
@@ -1669,8 +1702,11 @@ class Bake:
         gp = s.plan['dest'] + '/' + asset; s.man['textures'][gp] = rec; s._sha[sha] = gp
         return gp
 
-    def mics(s, u, o, g, Gd, tex_out):
-        """Manifest entries: one MIC per EVE skin MI of the unit for this group."""
+    def mics(s, u, o, g, Gd, tex_out, own=None):
+        """Manifest entries: one MIC per EVE skin MI of the unit for this group. A mesh with a normal map of its own
+        (own: (normal source, mesh index) -> map) gets its own MIC per EVE MI it wears with that source: the same but its
+        BaseNormal, keyed '<group>|<mesh>' under the EVE MI and '<mesh object path>|<EVE MI object path>' in the Lua map.
+        Meshes whose own maps came out equal (a TypeB copy) share one."""
         mp = Pak.master_params(s.pak.get(Gd['master'], 'Material'))
         for m in u['mis']:
             nm = mi_name(m['path']); suffix = ('_' + m['path'].split('/')[-3]) if nm in s._dup else ''
@@ -1696,16 +1732,26 @@ class Bake:
                 e[{'S': 'scalars', 'V': 'vectors', 'T': 'textures'}[kind]][k] = val; e['reset'][k] = val
             s.man['mics'].setdefault(m['path'], {})[g] = e
             s.man['lua'].setdefault(g, {})[objpath(m['path'])] = objpath(mic)
+            mine = [(i, x) for (n, i), x in sorted((own or {}).items()) if n == m['tex'].get('BaseNormal')
+                    and [o['ms'][i]['glb'], o['ms'][i]['slot']] in [list(q) for q in m['meshes']]]
+            for x in sorted({x for _, x in mine}):
+                ids = [i for i, y in mine if y == x]; meshes = [game_path(o['ms'][i]['glb']) for i in ids]
+                if None in meshes: s.fail(f'{nm} {g}: a mesh with its own normal map has no game path: {[o["ms"][i]["glb"] for i in ids]}'); continue
+                own_mic = f'{mic}_{os.path.basename(o["ms"][ids[0]]["glb"])[:-4]}'
+                s.man['mics'][m['path']][f'{g}|{os.path.basename(o["ms"][ids[0]]["glb"])[:-4]}'] = dict(
+                    e, mic=own_mic, object=objpath(own_mic), meshes=meshes, textures=dict(e['textures'], **{m['roles']['BaseNormal']: x}))
+                for p in meshes: s.man['lua'][g][f'{p}|{objpath(m["path"])}'] = objpath(own_mic)
 
     # ---- self-checks of one unit and group, on the files as written ----
-    def checks(s, u, o, g, Gd, tex_out, rings, a, pre, wz, zt, res):
-        V = o['V']; rv, sp = rings; fails = []
+    def checks(s, u, o, g, Gd, tex_out, rings, a, pre, wz, zt, res, own=None):
+        V = o['V']; rv, sp = rings; fails = []; omaps = own or {}
         def img(gp, dec=None):
             f = s.man['textures'][gp]['file'] if gp in s.man['textures'] else s.pak.png(gp); im = image(f, cache=False)
             return np.c_[lin(im[..., :3].reshape(-1, 3)), im[..., 3:].reshape(-1, 1)].reshape(im.shape) if dec == 'srgb' else im
         A = img(tex_out['A'], 'srgb')
         # the seam with each row's band, per suit with the ring: each suit ring vertex against the band vertices of its
-        # spot (her UV seams split 3 spots: the nearest one counts) and against SB's own seam (EVE's face on that suit)
+        # spot (her UV seams split 3 spots: the nearest one counts), on the suit's own normal map when it has one. SB's own
+        # seam (EVE's face on that suit) is logged only: every suit must stay within 6.09 degrees (her decision 4)
         res['seam'] = {}; rv_all = rv; Ae = image(s.pak.png(u['base']), cache=False)
         if not len(rv_all): log(f'   seam {g}: no suit of {o["name"]} meets the band ring, no seam')
         for m in u['mis']:
@@ -1721,7 +1767,7 @@ class Bake:
                 if not len(vv): continue
                 uv = V['uv'][vv]; c = lab(bilinear(A, uv)[:, :3]); nce = bilinear(Ei, uv) if Ei is not None else np.zeros((len(vv), 4))
                 orss = bilinear(Oi, uv) if Oi is not None else None
-                sh = shading(V['NL'][vv], V['TL'][vv], V['w'][vv], uv, Ni); nn = 3 if m['glow'] else 4
+                on = omaps.get((m['tex']['BaseNormal'], i)); sh = shading(V['NL'][vv], V['TL'][vv], V['w'][vv], uv, img(on) if on else Ni); nn = 3 if m['glow'] else 4
                 line = dict(spots=int(len(set(ss_.tolist()))), vertices=int(len(vv)))
                 if s.face is not None:   # SB's own: EVE's face on this suit with EVE's maps
                     fk = np.array([j in s.face['col'] for j in ss_])
@@ -1730,7 +1776,7 @@ class Bake:
                         own = S.angle(es, np.array([s.face['sh'][j] for j in ss_[fk]]))
                         ode = de2000(lab(lin(bilinear(Ae, uv[fk])[:, :3])), lab(np.array([s.face['col'][j] for j in ss_[fk]])))
                         line.update(own_deg_p50=float(np.median(own)), own_deg_max=float(own.max()), own_dE_p50=float(np.median(ode)), own_dE_max=float(ode.max()))
-                lim_deg = max(LIM['deg'], line.get('own_deg_max', 0.0))
+                lim_deg = LIM['deg']
                 for r in Gd['rows']:
                     dE = np.array([de2000(c[j][None], lab(r['tgv'][q]['col'])).min() for j, q in enumerate(ss_)])
                     dO = np.array([np.abs(orss[j][None] - r['tgv'][q]['orss'] * sa).max(1).min() if orss is not None else 0.0 for j, q in enumerate(ss_)])
