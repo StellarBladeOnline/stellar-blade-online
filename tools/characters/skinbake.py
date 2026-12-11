@@ -955,14 +955,14 @@ def pin(img, uv, target, space='linear', passes=32):
     return img, float(left)
 def pin_owned(owner, SZ, F, PL, uv, X, reach=2.0):
     """Per UV (of a point X): the 2 x 2 texels a pin there moves belong to triangles within reach cm of X (owner: the
-    triangle of each texel, -1 for none), at least one of them. Two meshes laid out differently on one texture fail it."""
-    x0 = np.floor((uv % 1.0) * SZ - 0.5).astype(np.int64); near = np.ones(len(uv), bool); some = np.zeros(len(uv), bool)
+    triangle of each texel, -1 for none) or to none (a ring vertex on its island's border: its texels are the
+    dilation). Two meshes laid out differently on one texture fail it."""
+    x0 = np.floor((uv % 1.0) * SZ - 0.5).astype(np.int64); near = np.ones(len(uv), bool)
     for dy in (0, 1):
         for dx in (0, 1):
             fo = owner[((x0[:, 1] + dy) % SZ) * SZ + (x0[:, 0] + dx) % SZ]
-            cl = np.linalg.norm(PL[F[np.maximum(fo, 0)]].mean(1) - X, axis=1) < reach
-            near &= (fo < 0) | cl; some |= (fo >= 0) & cl
-    return near & some
+            near &= (fo < 0) | (np.linalg.norm(PL[F[np.maximum(fo, 0)]].mean(1) - X, axis=1) < reach)
+    return near
 def close(m, r):
     """Binary closing of the (SZ, SZ) mask m by a square of 2r + 1 texels, wrapped: gaps narrower than that inside it fill."""
     def grow(x, op):

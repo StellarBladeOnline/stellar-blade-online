@@ -271,6 +271,9 @@ SZp = 16; Pp = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 50.0], [1, 0, 5
 own = np.full(SZp * SZp, -1, np.int32); own[5 * SZp + 5] = 0; own[5 * SZp + 6] = 0; own[10 * SZp + 10] = 1
 uvp = np.array([[6 / SZp, 6 / SZp], [10.6 / SZp, 10.6 / SZp]]); Xp = np.array([[0.2, 0.2, 0], [0.2, 0.2, 0]])
 assert sb.pin_owned(own, SZp, Fp, Pp, uvp, Xp).tolist() == [True, False]
+# a ring vertex on its island's border whose 2 x 2 texels no triangle owns (spot 7 of V02_F1 and V02_F2) is pinned too:
+# its texels are the dilation, read by its bilinear sample
+assert sb.pin_owned(own, SZp, Fp, Pp, np.array([[2.6 / SZp, 2.6 / SZp]]), Xp[:1]).tolist() == [True]
 
 # 17. the MICs: an EVE MI whose master lacks a name the group sets is left out; a kept one gets a MIC that sets only
 # names of its master's runtime list, the group's values, its own features inherited, other EVE values reset to the
