@@ -32,12 +32,13 @@
 # read): landed on her joints, then pinned on her rows. A vertex whose UV falls on her rows takes her point at that UV.
 # The others move by the Gaussian mean (1.5 cm) of those offsets, faded out over 6 cm. Their pelvis and buttock skin off
 # her rows' UV joins her surface (before the mirror), not where her base colour is paint under L* 30 (her crotch). No
-# fan closes a gap it leaves. The one with feet is posed per layout onto EVE's feet as landed (the mesh with the most
-# foot skin): foot flex, toe flex, length, width and yaw, blended by its Foot and Toe0 weights, fitted on the two-way
-# gap capped at 4 cm. Then each of its toe islands moves so its tip meets EVE's (tips: vertices farther from the ankle
-# than all within 4 rings, 5 per foot). EVE's foot skin with no match on her surface is matched on it by the near rule.
-# A foot fails its check (each EVE toe tip on the toe island of its rank within 0.5 cm, EVE toe area over island area
-# 0.6 to 1.7, turned triangles under 4 % of the foot and 12 % of the toes, match p95 under 2 cm): it keeps --fill eve.
+# fan closes a gap it leaves. A match on it reaches under 3 cm (farther, her texels stretch into streaks). The one with
+# feet is posed per layout onto EVE's feet as landed (the mesh with the most foot skin): foot flex, toe flex, length,
+# width and yaw, blended by its Foot and Toe0 weights, fitted on the two-way gap capped at 4 cm. Then each of its toe
+# islands moves so its tip meets EVE's (tips: vertices farther from the ankle than all within 4 rings, 5 per foot).
+# EVE's foot skin with no match on her surface is matched on it by the near rule. A foot fails its check (each EVE toe
+# tip on the toe island of its rank within 0.5 cm, EVE toe area over island area 0.6 to 1.7, turned triangles under 4 %
+# of the foot and 12 % of the toes, match p95 under 2 cm): it keeps --fill eve.
 # Base colour: her full skin CH_NPC_01_DX_Skin_A. ORSS (linear): R is EVE's occlusion, G and B hers through the sRGB
 # curve, A hers as stored. NC_E: the family's own mask (none: black) with A from EVE's mask on an MI that glows.
 # Normal: EVE's map. Paint: texels of the EVE base colour that differ from the plain EVE skin of the layout (in the plain
@@ -510,15 +511,20 @@ class Warp:
 
 # ---- correspondence ----
 MIRROR = np.array([1.0, -1.0, 1.0])
+def far_extra(L, d, t):
+    """A closest point on an extra source's skin (row 10 and up) EXTRA_REACH cm or more away: no match. On CH_P_EVE_63's
+    buttocks the map onto Kaya's skin stretches her texels 3.5 to 1 there (under 3 cm: 1.5 to 1), which the check flags
+    as streaks."""
+    return (L.frow[np.maximum(t, 0)] >= 10) & (d >= EXTRA_REACH)
 def correspond(L, X, NX, warp=None, zone=None):
     """Per point: status (1 matched on her surface, 2 by its mirror twin, 0 none), her triangle and barycentric after the
     warp (and the seam zone's move when given). A warp with a pre warp first moves the points in 3D."""
     X0 = X   # the seam zone is measured on EVE's skin as landed
     if warp is not None and getattr(warp, 'pre', None) is not None: X = X + warp.pre(X)
-    d, t, b = L.closest(X, NX); ok = (d < MAXD) & ~L.on_boundary(t, b); st = np.where(ok, 1, 0)
+    d, t, b = L.closest(X, NX); ok = (d < MAXD) & ~L.on_boundary(t, b) & ~far_extra(L, d, t); st = np.where(ok, 1, 0)
     miss = np.nonzero(~ok)[0]
     if len(miss):
-        d2, t2, b2 = L.closest(X[miss] * MIRROR, NX[miss] * MIRROR); ok2 = (d2 < MAXD) & ~L.on_boundary(t2, b2)
+        d2, t2, b2 = L.closest(X[miss] * MIRROR, NX[miss] * MIRROR); ok2 = (d2 < MAXD) & ~L.on_boundary(t2, b2) & ~far_extra(L, d2, t2)
         m = miss[ok2]; st[m] = 2; t[m] = t2[ok2]; b[m] = b2[ok2]
     t = np.where(st > 0, t, -1)
     for f in (warp, zone):   # the warp's move, put back on her surface; then the seam zone's move from there
@@ -535,6 +541,7 @@ def near(L, X, NX):
 
 # ---- extra sources on her UV layout (geometry only): the anchor on her rows, a foot posed onto EVE's ----
 EXTRA_REGIONS = ('belly front', 'belly back', 'thigh')   # the skin an extra source adds to her surface: pelvis and buttocks
+EXTRA_REACH = 3.0   # cm: the farthest match on an extra source's skin (far_extra)
 EXTRA_DARK = 30.0   # L*: a triangle of an extra source over her paint darker than this (her crotch) does not join her surface
 ANCHOR = (1024, 1.5, 6.0)   # her rows' UV raster (texels), sigma and fade-out reach (cm) of the move of the vertices off her rows
 FOOT = dict(tip=0.5, ratio=(0.6, 1.7), turned_foot=0.04, turned_toe=0.12, p95=2.0)   # the per-foot check (cm, shares)

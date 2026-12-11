@@ -473,6 +473,12 @@ assert bx.L.patched == 1 and len(bx.L.F) - bx.L.nF0 == 4 and np.abs(bx.L.P[bx.L.
 want = (Ps[Fs][:, :, 0].mean(1) >= 10) & (Ps[Fs][:, :, 0].max(1) < 15) & ~box(cuv[:, 0], cuv[:, 1]); assert box(cuv[:, 0], cuv[:, 1]).sum() == 8
 assert len(new) == want.sum() and np.abs(bx.L.P[new] - PA[Fs[want]]).max() < 1e-9, 'extra skin: not the pelvis triangles off her rows, anchored'
 assert bx.foot is not None and np.abs(bx.foot['P'] - PA).max() < 1e-9 and not bx.fails, 'the source with feet is not kept, anchored, for the foot pose'
+# a match on the extra skin reaches under 3 cm (farther, the map stretches her texels into streaks); on her rows 4 cm
+up_ = np.array([0, 0, 1.0]); zx = bx.L.closest(np.array([[11.25, 7.25, 0.0]]), None, side=False)
+sx = bx.L.at(zx[1], zx[2], bx.L.P)[0]; assert bx.L.frow[zx[1][0]] == 10, 'the probe spot is not on the extra skin'
+s_e, _, _ = sb.correspond(bx.L, np.array([sx + [0, 0, 2.9], sx + [0, 0, 3.1]]), np.tile(up_, (2, 1)))
+s_r, _, _ = sb.correspond(bx.L, np.array([[5.25, 5.25, 3.5]]), up_[None])
+assert list(s_e) == [1, 0] and s_r[0] == 1, (s_e, s_r)
 
 # 20. the foot pose fit: a made-up flat foot (ankle cF, toe joint cT, the forefoot bent to one side, thin toes, a calf
 # part that stays) posed by known numbers is found again from the landed foot
