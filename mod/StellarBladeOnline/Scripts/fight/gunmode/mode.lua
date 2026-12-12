@@ -9,7 +9,7 @@
 -- How: each shot is the NIKKE shot skill, started by a zone event through SB's own rows (fight/gunmode/data.lua), its
 -- bullet sent to the crosshair's point (fight/gunmode/aim.lua). While the rifle is out the sword's attacks and the drone's
 -- aim on the fire and zoom keys are masked in memory (lifted while the game is paused, where SB's key options can save
--- the mappings; put back when it goes away).
+-- the mappings; lifted while EVE is down, for the death screen's keys; put back when it goes away).
 -- Gun mode is a module of its own: it reads its own sbo-settings.txt lines and uses nothing of the rest of the mod;
 -- fight/gunmode/wiring.lua builds and starts it. All of it runs on the game thread, from main/frame.lua's
 -- LoopInGameThreadWithDelay loop (every frame): no LoopAsync, ExecuteWithDelay, key bind or NotifyOnNewObject, whose
@@ -1118,7 +1118,14 @@ function GunMode.new(env)
                 release_hold('the drone aim ended')
             end
         end
-        if (s.on or s.aim_hold) and not s.mask then -- (masked again at the first frame after a pause)
+        -- EVE down (env.fallen, read four times a second): the mask lifted, so the death screen hears its keys. Triangle
+        -- revives her there and is a reload key here. Masked again once her life reads alive.
+        if (s.on or s.aim_hold) and now-(s.fallen_at or 0)>=0.25 then
+            s.fallen_at=now
+            s.fallen=env.fallen~=nil and env.fallen()==true
+            if s.fallen and s.mask then pcall(s.mask); s.mask=nil end
+        end
+        if (s.on or s.aim_hold) and not s.mask and not s.fallen then -- (masked again at the first frame after a pause)
             local ok,err=pcall(function() s.mask=mask() end)
             if not ok then
                 if s.on then disable('the input mask failed ('..tostring(err)..')')
@@ -1131,7 +1138,7 @@ function GunMode.new(env)
         -- the player's reload: a press of a reload key while the rifle is out (rising edge)
         local rk=false
         if s.on then for _,k in ipairs(cfg.reload_keys or {}) do if down(k) then rk=true end end end
-        if rk and not s.reload_held and s.on and not s.morph then pcall(ammo.manual,now) end
+        if rk and not s.reload_held and s.on and not s.morph and not s.fallen then pcall(ammo.manual,now) end
         s.reload_held=rk
         if inp.key then self.toggle(set.key) elseif inp.toggle then self.toggle('D-pad Right') end
         if s.notice_off and now-s.notice_at>=3 then pcall(s.notice_off); s.notice_off=nil end
@@ -1772,6 +1779,7 @@ function GunMode.new(env)
     function self.shots() return s.shot_n,s.shot_clip end
     self.toggle_now=function() self.toggle('command') end
     self.state=s
+    self.ammo=ammo
     return self
 end
 

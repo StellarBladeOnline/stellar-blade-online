@@ -3,8 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Gun mode and SB's NIKKE behaviour, over a fake UE4SS (fake.lua) on the rifle layer's path: the NIKKE shot's cover
 -- animation emptied while the rifle is out; SB's refill, its cover stance at 0 rounds and its own reload held off
--- while the rifle is out, back 3 s of play after it; the input mask lifted while the game is paused; an off during
--- the game's aim holding its key and SB's rows until that aim ends; the game's states that keep the rifle away; the
+-- while the rifle is out, back 3 s of play after it; the input mask lifted while the game is paused or EVE is down; an
+-- off during the game's aim holding its key and SB's rows until that aim ends; the game's states that keep the rifle away; the
 -- comeback after an interaction. The cases are state_test's of 5492c007 fitted to luke's gun mode. The cases of
 -- features that did not come back with it are left out, as are the sbo-gun.txt checks: no journal is kept.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -15,10 +15,10 @@ local GunMode=require('fight.gunmode.mode')
 local clock=100
 os.clock=function() return clock end
 -- settings: sbo-settings.txt's text, read through env.read_all as fight/gunmode/mode.lua reads it.
-local function new(settings)
+local function new(settings,fallen)
     local logs={}
     local gun=GunMode.new({log=function(m) logs[#logs+1]=m end,folder=settings and 'Test',
-        read_all=function() return settings end})
+        read_all=function() return settings end,fallen=fallen})
     return gun,logs
 end
 local function frames(gun,n) for _=1,n do clock=clock+1/60; gun.tick() end end
@@ -259,6 +259,40 @@ do
     w.paused=false
     frames(gun,1)
     assert(w.keys()==masked,'masked again: '..w.keys())
+    toggle(gun,false)
+    assert(w.keys()==keys)
+end
+
+-- 6b. EVE down with the rifle out: the mask is lifted, so the death screen hears its keys. Triangle revives there and
+--     is the rifle's reload key. The press that revives her does not reload, also while it is still held as she gets up. The
+--     first reads of her life alive again mask the keys. A press after that reloads.
+do
+    local w=Fake.new(); w.install()
+    local keys,down=w.keys(),false
+    local gun=new(nil,function() return down end)
+    toggle(gun,true)
+    local masked,reloads=w.keys(),0
+    gun.ammo.manual=function() reloads=reloads+1 end
+    frames(gun,60)
+    assert(w.keys()==masked,'masked while she stands')
+    for _=1,2 do
+        down=true
+        frames(gun,20)
+        assert(w.keys()==keys,'the keys back while she is down: '..w.keys())
+        assert(gun.state.on,'the rifle stays out')
+        w.down.Gamepad_FaceButton_Top=true
+        frames(gun,5)
+        down=false
+        frames(gun,20)
+        assert(w.keys()==masked,'masked again once she is up: '..w.keys())
+        assert(reloads==0,'the press that revived her does not reload')
+        w.down.Gamepad_FaceButton_Top=nil
+        frames(gun,5)
+    end
+    w.down.Gamepad_FaceButton_Top=true
+    frames(gun,2)
+    assert(reloads==1,'a press after it reloads: '..reloads)
+    w.down.Gamepad_FaceButton_Top=nil
     toggle(gun,false)
     assert(w.keys()==keys)
 end

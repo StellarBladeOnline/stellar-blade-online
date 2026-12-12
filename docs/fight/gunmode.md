@@ -128,8 +128,8 @@ rifle changes:
 
 With the rifle out and no button held, EVE moves as usual with the rifle at low ready (luke77's rifle carry on the
 posed stance). The sword's attacks are off until the rifle is put away. Their keys come back while the game is paused,
-so the game's key options never save them off. The first frame after the pause masks them again. When the keys go
-back, gun mode finds each mapping again by its action name: sbo fly may have moved the mappings in memory meanwhile.
+so the game's key options never save them off. The first frame after the pause masks them again. They
+also come back while EVE is down: the death screen's revive key is Triangle on a pad. When the keys go back, gun mode finds each mapping again by its action name: sbo fly may have moved the mappings in memory meanwhile.
 
 A new map, a death or a camp warp puts the rifle away. The hidden drone shows again, her facing goes back and the
 arrival's cube goes, once the new EVE is there. A drone part whose path no longer names it is left alone: after a
