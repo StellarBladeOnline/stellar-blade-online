@@ -136,6 +136,13 @@ int main() {
       assert(!dead(life));
   }
 
+  { // A dead body's timer: Tachy's 134.5 s comes down to 10 s. The other raid bosses' (1 to 10 s) stay, as does a
+    // negative one (SB leaves that body).
+    assert(body_time(134.5f) == 10 && body_time(10.5f) == 10);
+    for (const float t : {10.0f, 6.5f, 1.0f, 0.0f, -1.0f})
+      assert(body_time(t) == t);
+  }
+
   { // A death with EVE's GUID at +0x638: killed killer=1.
     Raid r = up();
     Seen s = alive();
@@ -143,7 +150,7 @@ int main() {
     r.watch(s, env());
     assert(r.state() == State::killed && r.killer());
     assert(r.status_line() == "raid=killed why=none tier=2 guid=900 hp=0 killer=1 by=77 world=5 guid2=0");
-    assert(r.turn(env()) == Do::none && r.take_despawn() == 0); // the body stays; the level removes it
+    assert(r.turn(env()) == Do::none && r.take_despawn() == 0); // the body stays; SB's timer removes it
   }
 
   { // A death with another GUID, or with 0 for both: killed killer=0.
