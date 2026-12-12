@@ -227,7 +227,8 @@ function Fake.new()
     for _,m in ipairs({{'AttackLight','LeftMouseButton'},{'AttackLight','Gamepad_RightTrigger'},
             {'AttackStrong','RightMouseButton'},{'SpecialCommand1','Gamepad_LeftTrigger'},
             {'Item_UseBullet','RightMouseButton'},{'TPSMode','LeftControl'},{'TPSMode','Gamepad_LeftTrigger'},
-            {'TPSFire','LeftMouseButton'},{'Jump','SpaceBar'}}) do
+            {'TPSFire','LeftMouseButton'},{'Jump','SpaceBar'},
+            {'UI_FaceButton_Top','Gamepad_FaceButton_Top'}}) do
         w.mappings[#w.mappings+1]={ActionName=name(m[1]),Key={KeyName=name(m[2])}}
     end
     w.settings=object('InputSettings /Script/Engine.Default__InputSettings',{rebuilds=0})

@@ -4,7 +4,8 @@
 -- Gun mode notices a new controller on the game thread, over a fake UE4SS (fake.lua with its wrappers): neither its
 -- wiring nor its start registers a NotifyOnNewObject (its callback runs Lua on the thread that builds the object). The
 -- tick resets gun mode once for a controller at a new address. The first controller and the same one again do not
--- reset it. A lost controller is looked for once a second at most.
+-- reset it. A lost controller is looked for once a second at most. The wiring's fallen() reads EVE's life state off the
+-- native status line.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Fake=dofile('tests/lua/fight/gunmode/fake.lua')
 -- The laser sight needs Niagara's objects, which the fake lacks: here a laser that draws nothing.
@@ -24,7 +25,11 @@ RegisterHook=function() end
 
 -- 1. The wiring builds and starts gun mode with no NotifyOnNewObject.
 local M={off_modules={},print=function() end,tell=function() end,run=function() end}
+local Mode,env=require('fight.gunmode.mode'),nil
+local new=Mode.new
+Mode.new=function(e) env=e; return new(e) end
 require('fight.gunmode.wiring').new(M)
+Mode.new=new
 local gun=M.gun
 assert(notified==0,'no NotifyOnNewObject: '..notified)
 
@@ -73,6 +78,19 @@ frames(gun,61)
 assert(resets==3,'a controller at the old address resets gun mode: '..resets)
 frames(gun,300)
 assert(resets==3,'once for it: '..resets)
+
+-- 6. fallen(): the engine line's bike_life= 2 (Coma) or 3 (Dead). Any other life, no word, no line or no link: false.
+assert(env.fallen()==false,'no link: not down')
+local text
+M.link={status=function() return text end}
+for value,want in pairs({['2']=true,['3']=true,['1']=false,['6']=false,['23']=false}) do
+    text='tiers=on\nengine=on me=234 bike_life='..value..' race_hold=0\nraid=idle'
+    assert(env.fallen()==want,'life '..value)
+end
+for _,t in ipairs({'engine=on me=234 bike=ready','other=on bike_life=2',false}) do
+    text=t or nil
+    assert(env.fallen()==false,'not down: '..tostring(t))
+end
 
 restore()
 print('gunmode controller: ok')
