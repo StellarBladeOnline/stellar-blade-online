@@ -17,6 +17,9 @@
 //   set when the boss targeted EVE or her hit landed (game/types.h's kLastPlayer): EVE engaged it, not only hit last.
 // - World +0x1c4 is the camp process type (ESBInteractCamp at 0x145e2b1a0: 0 Interact, 1 InteractWithResetZone,
 //   2 OnlyResetZone). 0x141ca7040 sets it to 1 at rest. 2 is a respawn request (read in game, game/travel.h).
+// - Logic actor +0x324 (float) is a dead body's time left in s. The logic death 0x141baf820 sets it from the
+//   CharacterTable row's DespawnTimeAfterDeath (+0x2a0) once the life reads 3. The logic actor's tick 0x141ba1810
+//   counts it down and calls the despawn 0x141b08a30 below 0. A negative one is left alone: that body stays.
 #pragma once
 
 #include <cmath>
@@ -38,6 +41,11 @@ constexpr int kStatHp = 1, kStatMaxHpValue = 3, kStatMaxHpRate = 4, kStatAttackR
 
 // The death rule: 4 (Despawn) and 5 (Destroy) also follow a plain despawn, so they are not a kill.
 inline bool dead(int32_t life) { return life == kLifeDead; }
+
+constexpr size_t kBodyTime = 0x324; // logic actor: a dead body's time left
+constexpr float kMaxBody = 10;      // s: the longest of the raid bosses' rows, Tachy's 134.5 left out
+// The time left a raid boss's dead body gets: SB's, kMaxBody at most.
+inline float body_time(float left) { return left > kMaxBody ? kMaxBody : left; }
 
 // `raid spawn <tier> <char> <spawn id> <index> <x> <y> <z> <yaw> <hp> <atk> [<char 2>]`, the words after `raid spawn`.
 // char 2: a pair fight's second CharacterTable row, spawned beside the first; 0 or absent for one boss.
