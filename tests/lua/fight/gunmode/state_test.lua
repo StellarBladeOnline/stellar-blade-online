@@ -293,6 +293,10 @@ do
         frames(gun,20)
         assert(w.keys()==keys,'the keys back while she is down: '..w.keys())
         assert(gun.state.on,'the rifle stays out')
+        down=nil -- refused status reads: she stays down
+        frames(gun,20)
+        assert(w.keys()==keys,'a refused read keeps the keys back: '..w.keys())
+        down=true
         w.down.Gamepad_FaceButton_Top=true
         frames(gun,5)
         down=false
