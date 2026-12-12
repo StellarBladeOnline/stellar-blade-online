@@ -10,7 +10,7 @@ package.loaded.UEHelpers = {GetPlayer = function() return nil end}
 package.loaded['closet.fits'] = {get = function(id)
     return ({['p.hair'] = {Slot = 'Hair'}, ['p.ear'] = {Slot = 'EarringL'}, ['c.suit'] = {Slot = 'FullOutfit'},
         ['p.face'] = {Slot = 'Face', Origin = 'custom'}, ['SB.glass'] = {Slot = 'Glasses', Origin = 'original'}})[id]
-end}
+end, base = function(word) return (word:match('^[^.]*')) end}
 local Icons = require('closet.equip.icons')
 require('closet.thumbs').prepare = function() end -- No folder made on disk by these tests.
 
@@ -110,6 +110,8 @@ return run('icons', {
         icons.row({id = 'slot:Eyes', header = true, slot = 'Eyes'})
         icons.row({id = 'none:Eyes', none = true, slot = 'Eyes'})
         eq(#seen, 1, 'one glyph import') ok(seen[1]:find('eyes.png$'), seen[1])
+        icons.row({id = 'none:Cape', none = true, slot = 'Cape.static'})
+        ok(seen[2] and seen[2]:find('cape.png$'), 'a keyed word takes its slot glyph: ' .. tostring(seen[2]))
         local pic = tex('/Engine/Transient.Framed')
         local icons2 = make({folder = 'M', exists = function(f) return f:find('framed', 1, true) ~= nil end,
             textures = setmetatable({}, {__index = function(_, f) if f:find('framed', 1, true) then return pic end end})})

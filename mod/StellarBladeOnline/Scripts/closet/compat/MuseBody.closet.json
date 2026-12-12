@@ -1,0 +1,41 @@
+{
+ "Format": 1,
+ "Entries": {
+  "MuseBody_muse_body": {
+   "Body": "muse",
+   "Role": "body",
+   "Base": true,
+   "Skin": {
+    "0": [
+     "HeadNeck",
+     "TorsoUpper",
+     "TorsoLower",
+     "Pelvis",
+     "ArmUpper",
+     "Forearm",
+     "Hand",
+     "Thigh",
+     "Calf",
+     "Foot"
+    ]
+   },
+   "Pieces": [
+    {
+     "Slot": "Shoes",
+     "Name": "Sandal Heels",
+     "Materials": [
+      1
+     ]
+    }
+   ],
+   "Expect": {
+    "Sections": 2,
+    "Materials": [
+     "MI_Basebody_V02_F2",
+     "MI_CH_P_EVE_43"
+    ]
+   },
+   "Primary": true
+  }
+ }
+}

@@ -1,0 +1,297 @@
+{
+ "Format": 1,
+ "Entries": {
+  "MuseCatsuit_muse_catsuit": {
+   "Body": "muse",
+   "Role": "parts",
+   "Hide": [
+    1
+   ],
+   "Pieces": [
+    {
+     "Slot": "SkinSuit",
+     "Covers": [
+      "HeadNeck",
+      "TorsoUpper",
+      "TorsoLower",
+      "Pelvis",
+      "ArmUpper",
+      "Forearm",
+      "Hand",
+      "Thigh",
+      "Calf",
+      "Foot"
+     ],
+     "Name": "Latex Catsuit with Cutout Trims",
+     "Materials": [
+      2,
+      0,
+      14,
+      27
+     ]
+    },
+    {
+     "Slot": "Collar",
+     "Name": "Gorget",
+     "Materials": [
+      3,
+      18
+     ]
+    },
+    {
+     "Slot": "Outerwear",
+     "Name": "Pauldrons",
+     "Materials": [
+      4,
+      19
+     ]
+    },
+    {
+     "Slot": "ChestHardware",
+     "Name": "Spine Rail",
+     "Materials": [
+      5,
+      20
+     ]
+    },
+    {
+     "Slot": "Armbands",
+     "Name": "Rerebraces",
+     "Materials": [
+      17,
+      26
+     ]
+    },
+    {
+     "Slot": "BraceletL",
+     "Name": "Left Bracer",
+     "Materials": [
+      15,
+      29
+     ]
+    },
+    {
+     "Slot": "BraceletR",
+     "Name": "Right Forearm Guard",
+     "Materials": [
+      6,
+      30
+     ]
+    },
+    {
+     "Slot": "Gloves",
+     "Name": "Gauntlets",
+     "Materials": [
+      7,
+      21,
+      8,
+      22
+     ]
+    },
+    {
+     "Slot": "Belt",
+     "Name": "Belt and Power Module",
+     "Materials": [
+      9,
+      23
+     ]
+    },
+    {
+     "Slot": "Pants",
+     "Name": "Hip Shields",
+     "Materials": [
+      10,
+      24
+     ]
+    },
+    {
+     "Slot": "ClitPiercing",
+     "Key": "hex",
+     "Name": "Crotch Guard: Hex Shield",
+     "Materials": [
+      33,
+      34
+     ]
+    },
+    {
+     "Slot": "ClitPiercing",
+     "Key": "chevron",
+     "Off": true,
+     "Name": "Crotch Guard: Chevron Crest",
+     "Materials": [
+      35,
+      36
+     ]
+    },
+    {
+     "Slot": "ClitPiercing",
+     "Key": "diamond",
+     "Off": true,
+     "Name": "Crotch Guard: Diamond Frame",
+     "Materials": [
+      37,
+      38
+     ]
+    },
+    {
+     "Slot": "ThighStraps",
+     "Name": "Thigh Plates",
+     "Materials": [
+      11,
+      31
+     ]
+    },
+    {
+     "Slot": "Legs",
+     "Name": "Knee Guards",
+     "Materials": [
+      12,
+      32
+     ]
+    },
+    {
+     "Slot": "AnkletL",
+     "Occupies": [
+      "AnkletR"
+     ],
+     "Name": "Shin Guards",
+     "Materials": [
+      16,
+      28
+     ]
+    },
+    {
+     "Slot": "Shoes",
+     "Name": "Stiletto Sock Boots",
+     "Materials": [
+      13,
+      25
+     ]
+    },
+    {
+     "Slot": "NippleL",
+     "Key": "reactor",
+     "Occupies": [
+      "NippleR"
+     ],
+     "Name": "Reactor",
+     "Materials": [
+      39,
+      40
+     ]
+    },
+    {
+     "Slot": "NippleL",
+     "Key": "wingblade",
+     "Occupies": [
+      "NippleR"
+     ],
+     "Off": true,
+     "Name": "Wingblade",
+     "Materials": [
+      41,
+      42
+     ]
+    },
+    {
+     "Slot": "NippleL",
+     "Key": "crown",
+     "Occupies": [
+      "NippleR"
+     ],
+     "Off": true,
+     "Name": "Crown",
+     "Materials": [
+      43,
+      44
+     ]
+    },
+    {
+     "Slot": "Navel",
+     "Key": "core",
+     "Name": "Core Pendant",
+     "Materials": [
+      45,
+      46
+     ]
+    },
+    {
+     "Slot": "Navel",
+     "Key": "sunburst",
+     "Off": true,
+     "Name": "Sunburst",
+     "Materials": [
+      47,
+      48
+     ]
+    },
+    {
+     "Slot": "Navel",
+     "Key": "chevron",
+     "Off": true,
+     "Name": "Chevron Cascade",
+     "Materials": [
+      49,
+      50
+     ]
+    }
+   ],
+   "Expect": {
+    "Sections": 51,
+    "Materials": [
+     "MI_Basebody_V02_F2",
+     "MI_CH_P_EVE_43",
+     "M_muse_latex",
+     "M_hex_collar",
+     "M_hex_shoulders",
+     "M_hex_spine",
+     "M_hex_arms",
+     "M_hex_gauntlet",
+     "M_hex_hand_r",
+     "M_hex_belt",
+     "M_hex_hips",
+     "M_hex_thighs",
+     "M_hex_knees",
+     "M_hex_boots",
+     "M_hex_trims",
+     "M_hex_bracer",
+     "M_hex_shins",
+     "M_hex_uparms",
+     "M_hex_collar_led",
+     "M_hex_shoulders_led",
+     "M_hex_spine_led",
+     "M_hex_gauntlet_led",
+     "M_hex_hand_r_led",
+     "M_hex_belt_led",
+     "M_hex_hips_led",
+     "M_hex_boots_led",
+     "M_hex_uparms_led",
+     "M_hex_trims_led",
+     "M_hex_shins_led",
+     "M_hex_bracer_led",
+     "M_hex_arms_led",
+     "M_hex_thighs_led",
+     "M_hex_knees_led",
+     "M_hex_pc_C1",
+     "M_hex_pc_C1_led",
+     "M_hex_pc_C2",
+     "M_hex_pc_C2_led",
+     "M_hex_pc_C3",
+     "M_hex_pc_C3_led",
+     "M_hex_pn_N1",
+     "M_hex_pn_N1_led",
+     "M_hex_pn_N2",
+     "M_hex_pn_N2_led",
+     "M_hex_pn_N3",
+     "M_hex_pn_N3_led",
+     "M_hex_pv_V1",
+     "M_hex_pv_V1_led",
+     "M_hex_pv_V2",
+     "M_hex_pv_V2_led",
+     "M_hex_pv_V3",
+     "M_hex_pv_V3_led"
+    ]
+   }
+  }
+ }
+}

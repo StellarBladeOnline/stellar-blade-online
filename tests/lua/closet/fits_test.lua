@@ -89,6 +89,117 @@ local tests = {
             {'Hair', 'custom', '/Game/A.A_C', '/Game/P.P', '/Game/Q.Q'}, 'the head fields')
         same(fit.Pieces, {{Slot = 'Hair', Name = 'Pack h'}}, 'one piece in its slot')
     end,
+    -- A pack's sidecar (closet/cns_import.lua's item.Closet) gives the fit its skin, pieces and body family.
+    a_sidecar_gives_skin_pieces_and_family = function()
+        local closet = {Body = 'peakform', Role = 'parts', Hide = {6, 8}, Skin = {[0] = {'TorsoUpper'}},
+            Pieces = {{Slot = 'Chest', Name = 'Top', Materials = {37, 6, 32, 8}}, {Slot = 'Cape', Key = 'cloth',
+                Name = 'Cape (cloth)', Materials = {9}}}}
+        local fit = Fits.pack(item('bq', {Closet = closet}), 1)
+        same({fit.Body, fit.Role}, {'peakform', 'parts'}) same(fit.Hide, {6, 8}) eq(fit.Skin, closet.Skin)
+        same(fit.Pieces[1].Materials, {37, 32}, 'Hide indexes dropped from pieces')
+        same(fit.Pieces[2], closet.Pieces[2]) same(closet.Pieces[1].Materials, {37, 6, 32, 8}, 'the item untouched')
+        local head = Fits.pack(item('face', {Slot = 'Face', Closet = {Body = 'peakform', Role = 'head',
+            Pieces = {{Slot = 'BrowPiercing', Name = 'Brow', Materials = {13}}}}}), 1)
+        same(head.Pieces, {{Slot = 'Face', Name = 'Pack face'}, {Slot = 'BrowPiercing', Name = 'Brow',
+            Materials = {13}}}, 'a head keeps its own piece, then the sidecar pieces')
+        eq(head.Role, 'head')
+        eq(Fits.pack(item('plain'), 1).Body, nil, 'no sidecar: no family')
+    end,
+    -- Ruling 17 of the mix and match plan: a sidecar's Variants give variant n its own Skin, Hide and Pieces; its
+    -- Variant pin is the fit worn as parts or as the picked base body (Fits.pinned), whatever Fits.CHOSEN says.
+    a_pinned_variant_is_the_fit_worn_as_parts = function()
+        local closet = {Body = 'horsen', Role = 'body', Variant = 2, Skin = {[0] = {'TorsoUpper'}},
+            MorphAlias = {Boobs_Body = {'Boobs_Outfit'}},
+            Pieces = {{Slot = 'Chest', Name = 'Top', Materials = {3}, OnlyOn = {'bq'}}},
+            Variants = {[2] = {Skin = {[1] = {'TorsoUpper'}}, Hide = {6},
+                Pieces = {{Slot = 'Chest', Name = 'Top B', Materials = {4, 6}}}}}}
+        local one, two = Fits.pack(item('bq', {Closet = closet}), 1), Fits.pack(item('bq', {Closet = closet}), 2)
+        same(one.Skin, {[0] = {'TorsoUpper'}}) eq(one.Pieces[1].Name, 'Top') same(one.Pieces[1].OnlyOn, {'bq'})
+        eq(one.Pin, 2) same(one.MorphAlias, {Boobs_Body = {'Boobs_Outfit'}})
+        same(two.Skin, {[1] = {'TorsoUpper'}}, "variant 2's Skin") same(two.Hide, {6})
+        same(two.Pieces[1].Materials, {4}, "variant 2's pieces, its Hide dropped")
+        Fits.use({bq = item('bq', {Closet = closet})})
+        local good, why = pcall(function()
+            eq(Fits.get('bq').Variant, 1, 'worn whole: the chosen variant')
+            local pinned = Fits.pinned('bq')
+            eq(pinned.Variant, 2) eq(pinned.Mesh, '/Game/P/V2.V2') eq(pinned.Pieces[1].Name, 'Top B')
+            eq(Fits.pinned('bq'), pinned, 'made once')
+            eq(Fits.piece_in(Fits.pinned('bq'), 'Chest').Name, 'Top B')
+            Fits.choose('bq', 2)
+            eq(Fits.pinned('bq'), Fits.get('bq'), 'the chosen variant is the pin: the fit itself')
+            eq(Fits.pinned('nope'), nil)
+            local plain = {Mesh = '/Game/X.X'}
+            eq(Fits.pinned('x', function() return plain end), plain, 'no pin: the fit')
+        end)
+        Fits.use(nil) Fits.CHOSEN = {}
+        ok(good, why)
+    end,
+    -- Ruling 22: Expect is the mesh a sidecar entry was made for, per variant it names (the pin, else variant 1, and
+    -- each of its Variants). A mesh that differs drops the sidecar: the fit is made again as with none.
+    expect_is_the_named_variants_and_a_changed_mesh_drops_the_sidecar = function()
+        local closet = {Body = 'horsen', Role = 'body', Primary = true, Skin = {[0] = {'TorsoUpper'}},
+            Expect = {Sections = 2, Materials = {'Skin', 'Heels'}},
+            Pieces = {{Slot = 'Shoes', Name = 'Heels', Materials = {1}}}}
+        local one, two = Fits.pack(item('h', {Closet = closet}), 1), Fits.pack(item('h', {Closet = closet}), 2)
+        eq(one.Primary, true) same(one.Expect, {Sections = 2, Materials = {'Skin', 'Heels'}})
+        eq(two.Expect, nil, 'variant 2 is not named: nothing to check')
+        closet.Variants = {[2] = {Expect = {Materials = {'Skin'}}}}
+        same(Fits.pack(item('h', {Closet = closet}), 2).Expect, {Materials = {'Skin'}}, "variant 2's own")
+        eq(Fits.mismatch(one.Expect, {'Skin', 'Heels'}), nil, 'the same mesh')
+        ok(Fits.mismatch(one.Expect, {'Skin', 'Heels', 'Bag'}):find('3 material slots', 1, true), 'a slot more')
+        ok(Fits.mismatch(one.Expect, {'Skin', 'Boots'}):find('Boots', 1, true), 'a slot renamed')
+        eq(Fits.mismatch(nil, {'X'}), nil, 'no Expect')
+        -- FNames compare without case: the game's slot name can differ in case from the dump (task 9e).
+        eq(Fits.mismatch(one.Expect, {'skin', 'HEELS'}), nil, 'case is not a change')
+        -- Schizo 8 Dec 2026 (tools/skinsplit.py): a base body whose one skin slot was split per region has the Expect's
+        -- slots, then a copy of the skin slot a region, named <skin slot>_<9000 + the region's place in Slots.REGIONS>.
+        local all = {'HeadNeck', 'TorsoUpper', 'TorsoLower', 'Pelvis', 'ArmUpper', 'Forearm', 'Hand', 'Thigh', 'Calf', 'Foot'}
+        local skin = {[0] = all}
+        same(Fits.split(skin, one.Expect, {'Skin', 'Heels', 'Skin_9002', 'skin_9003'}),
+            {[0] = {'HeadNeck', 'TorsoUpper', 'ArmUpper', 'Forearm', 'Hand', 'Thigh', 'Calf', 'Foot'},
+                [2] = {'TorsoLower'}, [3] = {'Pelvis'}}, 'each split region its own slot, the rest on the skin slot')
+        eq(Fits.split(skin, one.Expect, {'Skin', 'Heels'}), nil, 'not split')
+        eq(Fits.split(skin, one.Expect, {'Skin', 'Boots', 'Skin_9002'}), nil, 'another mesh')
+        eq(Fits.split(skin, one.Expect, {'Skin', 'Heels', 'Bag'}), nil, 'a slot more that is no split')
+        eq(Fits.split(skin, one.Expect, {'Skin', 'Heels', 'Heels_9002'}), nil, 'a copy of a slot that is no skin')
+        eq(Fits.split(skin, one.Expect, {'Skin', 'Heels', 'Skin_9002', 'Skin_9002'}), nil, 'a region twice')
+        eq(Fits.split(skin, one.Expect, {'Skin', 'Heels', 'Skin_9010'}), nil, 'no such region')
+        Fits.use({h = item('h', {Closet = closet})})
+        local good, why = pcall(function()
+            eq(Fits.get('h').Role, 'body')
+            Fits.drop('h')
+            local f = Fits.get('h')
+            eq(f.Role, nil) eq(f.Skin, nil) same(f.Pieces, {}) eq(f.Expect, nil)
+            Fits.use({h = item('h', {Closet = closet})})
+            eq(Fits.get('h').Role, nil, 'still dropped after a scan')
+        end)
+        Fits.use(nil) Fits.DROPPED = {}
+        ok(good, why)
+    end,
+    a_hand_map_wins_over_a_sidecar = function()
+        local fit = Fits.pack(item('AiK_CH27_14595', {Closet = {Body = 'peakform', Role = 'parts', Hide = {1},
+            Pieces = {{Slot = 'Chest', Name = 'X', Materials = {1}}}}}), 1)
+        eq(fit.Pieces, Fits.BY_ID.AiK_CH27_14595.Pieces) eq(fit.Body, nil) eq(fit.Hide, nil)
+    end,
+    piece_finds_by_key = function()
+        local it = item('bq', {Closet = {Body = 'peakform', Role = 'parts', Pieces = {
+            {Slot = 'Cape', Key = 'cloth', Name = 'Cape (cloth)', Materials = {9}},
+            {Slot = 'Cape', Key = 'static', Name = 'Cape (static)', Materials = {0}},
+            {Slot = 'Chest', Name = 'Top', Materials = {3}}}}})
+        Fits.use({bq = it})
+        local good, why = pcall(function()
+            eq(Fits.piece('bq', 'Cape.static').Name, 'Cape (static)')
+            eq(Fits.piece('bq', 'Cape').Name, 'Cape (cloth)', 'no Key: the first in the slot')
+            eq(Fits.piece('bq', 'Chest').Name, 'Top') eq(Fits.piece('bq', 'Cape.nope'), nil)
+            eq(Fits.piece('bq', 'Chest.x'), nil, 'a Key the piece has not')
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
+    word_of_and_base = function()
+        eq(Fits.word_of({Slot = 'Cape', Key = 'static'}), 'Cape.static') eq(Fits.word_of({Slot = 'Chest'}), 'Chest')
+        eq(Fits.base('Cape.static'), 'Cape') eq(Fits.base('Chest'), 'Chest')
+    end,
     a_stock_variant_brings_its_own_controls = function()
         local own = {MaterialToggles = {}, VectorControls = {{DisplayName = 'Root colour'}}}
         local it = item('SB.Hair_001', {Slot = 'Hair', Origin = 'original'})
@@ -230,5 +341,10 @@ tests.use_in_steps_makes_the_same_fits = function()
     local packs = Fits.PACKS
     ok(again(1) and Fits.PACKS ~= packs, 'a budget of 1 s: all in one call')
     Fits.use(nil)
+end
+tests.raw_name_keys_read_as_words = function()
+    -- Selftest of 8 Dec 2026: SB.BS_OneMillion_01 showed BS_OneMillion_01_Name.
+    eq(Fits.plain_name('Item_BS_1_Name'), '1') eq(Fits.plain_name('BS_OneMillion_01_Name'), 'OneMillion 01')
+    eq(Fits.plain_name('Godfather'), 'Godfather')
 end
 run('fits_test', tests)

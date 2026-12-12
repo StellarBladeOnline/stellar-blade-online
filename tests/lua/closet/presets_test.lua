@@ -72,6 +72,26 @@ local function has(log, text)
 end
 
 run('presets', {
+    -- A look with a picked base body and keyed pieces (closet/fits.lua's Fits.word_of: Slot.Key) is saved as its words
+    -- and read back the same across Lua loads.
+    a_look_with_a_base_body_and_keys_round_trips = function()
+        with_suit(function()
+            local pf, bq = suit('pf'), suit('bq')
+            pf.Closet = {Body = 'peakform', Role = 'body', Skin = {[0] = {'TorsoUpper'}},
+                Pieces = {{Slot = 'NippleL', Key = 'hoops', Name = 'Hoops', Materials = {18}}}}
+            bq.Closet = {Body = 'peakform', Role = 'parts', Pieces = {
+                {Slot = 'Cape', Key = 'cloth', Name = 'Cape (cloth)', Materials = {9}},
+                {Slot = 'Cape', Key = 'static', Name = 'Cape (static)', Materials = {0}}}}
+            Fits.use({pf = pf, bq = bq})
+            local r = rig()
+            local look = {{fit = 'pf', slots = {'BaseBody', 'NippleL.hoops'}}, {fit = 'bq', slots = {'Cape.static'}}}
+            r.choices = look
+            eq(r.p.save(), 1)
+            ok(r.pstore.file:find('1 look pf:BaseBody,NippleL.hoops bq:Cape.static', 1, true), r.pstore.file)
+            local again = r.new()
+            same(again.choices(1), look, 'read back') eq(again.list()[1].gone, false, 'not gone')
+        end)
+    end,
     -- The whole look: the suit and a hair, their variants and values, the global colours and the shape.
     save_is_a_snapshot_and_wear_puts_every_layer_back = function()
         with_suit(function()

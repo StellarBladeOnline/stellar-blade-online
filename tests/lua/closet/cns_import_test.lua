@@ -14,6 +14,19 @@ local function one(json)
     return out.items[1], out
 end
 
+-- A pack of two outfits and its sidecar, shaped on OutfitGenerator's FitBase.closet.json and StageFighter.closet.json
+-- (build fb49, bq10) with fewer pieces.
+local PACK = '[{"UniqueFitID":"FitBase_fitbase","OutfitPaths":["/Game/M/A.A"]},' ..
+    '{"UniqueFitID":"StageFighter_sf_fighter","OutfitPaths":["/Game/M/B.B"]}]'
+local SIDECAR = [=[{"Format":1,"Entries":{
+  "FitBase_fitbase":{"Body":"peakform","Role":"body","Skin":{"0":["HeadNeck","TorsoUpper"],"3":["TorsoUpper"]},
+    "Pieces":[{"Slot":"NippleL","Key":"hoops","Sub":"piercings","Occupies":["NippleR"],"Off":true,"Name":"Hoops",
+      "Materials":[18]},{"Slot":"DecalChest","Off":true,"Name":"Chest Decal","Materials":[10]}]},
+  "StageFighter_sf_fighter":{"Body":"peakform","Role":"parts","Hide":[6,8],
+    "Pieces":[{"Slot":"Cape","Key":"cloth","Name":"Cape (cloth)","Materials":[9,10]},
+      {"Slot":"Cape","Key":"static","Off":true,"Name":"Cape (static)","Materials":[0,1]}]}}}]=]
+local function pack_items() return CnsImport.parse(PACK, 'pack').items end
+
 local tests={
     body_becomes_full_outfit = function()
         local item = one([=[[{"UniqueFitID":"me.suit","DisplayName":"Suit","Description":"d","FitMeshType":"Body",
@@ -176,6 +189,134 @@ local tests={
         same(CnsImport.merge(into, a.items, 'a.json'), {}, 'nothing repeats yet')
         same(CnsImport.merge(into, b.items, 'b.json'), {'b.json: UniqueFitID x repeats a.json, ignored'}, 'flagged')
         eq(into.x.DisplayName, 'A', 'first kept') eq(into.x.File, 'a.json') eq(into.y.File, 'b.json')
+    end,
+    sidecar_merges_by_unique_fit_id = function()
+        local items = pack_items()
+        same(CnsImport.sidecar(SIDECAR, 'side', items), {}, 'no line')
+        local body, parts = items[1].Closet, items[2].Closet
+        same({body.Body, body.Role}, {'peakform', 'body'})
+        same(body.Skin[0], {'HeadNeck', 'TorsoUpper'}, 'Skin by integer index') same(body.Skin[3], {'TorsoUpper'})
+        eq(body.Skin['0'], nil, 'no string key')
+        local hoops = body.Pieces[1]
+        same({hoops.Slot, hoops.Key, hoops.Sub, hoops.Name, hoops.Off},
+            {'NippleL', 'hoops', 'piercings', 'Hoops', true})
+        same(hoops.Occupies, {'NippleR'}) same(hoops.Materials, {18})
+        eq(math.type(hoops.Materials[1]), 'integer', 'Materials are integers')
+        eq(#body.Pieces, 2) eq(body.Pieces[2].Key, nil, 'a lone piece has no Key')
+        same({parts.Body, parts.Role}, {'peakform', 'parts'}) same(parts.Hide, {6, 8})
+        eq(math.type(parts.Hide[1]), 'integer') eq(parts.Skin, nil, 'no Skin')
+        same({parts.Pieces[1].Key, parts.Pieces[2].Key}, {'cloth', 'static'})
+    end,
+    sidecar_with_another_format_is_ignored = function()
+        local items = pack_items()
+        local lines = CnsImport.sidecar((SIDECAR:gsub('"Format":1', '"Format":2')), 'side', items)
+        eq(items[1].Closet, nil) eq(items[2].Closet, nil)
+        eq(#lines, 1, 'one line') ok(lines[1]:find('format', 1, true), lines[1])
+        eq(#CnsImport.sidecar('{"Entries":{}}', 'side', items), 1, 'no Format')
+    end,
+    sidecar_drops_bad_parts = function()
+        local items = pack_items()
+        local lines = CnsImport.sidecar([=[{"Format":1,"Entries":{
+          "FitBase_fitbase":{"Body":"peakform","Role":"body"},
+          "Nobody_here":{"Body":"peakform","Role":"parts","Pieces":[]},
+          "StageFighter_sf_fighter":{"Body":"peakform","Role":"parts","Pieces":[
+            {"Slot":"NoSuchSlot","Name":"X","Materials":[1]},
+            {"Slot":"Cape","Key":"cloth","Name":"Cape (cloth)","Materials":[-1,9]},
+            {"Slot":"Cape","Key":"cloth","Name":"Again","Materials":[2]},
+            {"Slot":"Chest","Name":"Top","Materials":[37]}]}}}]=], 'side', items)
+        eq(items[1].Closet, nil, 'a body entry with no Skin is dropped')
+        local pieces = items[2].Closet.Pieces
+        eq(#pieces, 2, 'the good pieces kept') same(pieces[1].Materials, {9}, 'index -1 dropped')
+        eq(pieces[1].Name, 'Cape (cloth)', 'the first of a repeated Key') eq(pieces[2].Slot, 'Chest')
+        eq(#lines, 5, table.concat(lines, ' | '))
+        for _, line in ipairs(lines) do ok(line:match('^side: [^:]+: .+'), line) end
+        for _, word in ipairs({'Nobody_here', 'NoSuchSlot', '-1', 'cloth', 'Skin'}) do
+            ok(table.concat(lines, ' | '):find(word, 1, true), word)
+        end
+    end,
+    -- A Skin key is a plain decimal material index: 0x1, 3.0, 1e0 or a padded number is dropped with a line.
+    sidecar_skin_keys_are_plain_indexes = function()
+        local items = pack_items()
+        local lines = CnsImport.sidecar([=[{"Format":1,"Entries":{"FitBase_fitbase":{"Body":"peakform",
+          "Role":"body","Skin":{"0":["HeadNeck"],"0x1":["Hand"],"3.0":["Foot"],"1e0":["Calf"]," 2":["Thigh"]}}}}]=],
+            'side', items)
+        same(items[1].Closet.Skin, {[0] = {'HeadNeck'}}, 'only the plain index')
+        eq(#lines, 4, table.concat(lines, ' | '))
+    end,
+    -- Rulings 17, 18 and 20 of the mix and match plan: a Variant pin (1-based, the pack's variant order), per-variant
+    -- Skin, Hide and Pieces (Variants), a piece's OnlyOn base bodies and a body's MorphAlias.
+    sidecar_reads_variant_pin_only_on_and_morph_alias = function()
+        local items = CnsImport.parse('[{"UniqueFitID":"Ayane","OutfitPaths":["/Game/M/A.A","/Game/M/B.B"]}]',
+            'pack').items
+        same(CnsImport.sidecar([=[{"Format":1,"Entries":{"Ayane":{"Body":"horsen","Role":"body","Variant":2,
+          "Skin":{"43":["TorsoUpper"]},"MorphAlias":{"Boobs_Body":["Boobs_Outfit","Boobs_Extra"]},
+          "Pieces":[{"Slot":"Cape","Name":"Skirt","Materials":[3],"OnlyOn":["Ayane"]}],
+          "Variants":{"2":{"Skin":{"40":["TorsoUpper"]},"Hide":[1],
+            "Pieces":[{"Slot":"Cape","Name":"Skirt B","Materials":[4],"OnlyOn":["Ayane"]}]}}}}}]=], 'side', items),
+            {}, 'no line')
+        local closet = items[1].Closet
+        eq(closet.Variant, 2) eq(math.type(closet.Variant), 'integer')
+        same(closet.MorphAlias, {Boobs_Body = {'Boobs_Outfit', 'Boobs_Extra'}})
+        same(closet.Pieces[1].OnlyOn, {'Ayane'})
+        local two = closet.Variants[2]
+        same(two.Skin, {[40] = {'TorsoUpper'}}) same(two.Hide, {1})
+        eq(two.Pieces[1].Name, 'Skirt B') same(two.Pieces[1].OnlyOn, {'Ayane'})
+    end,
+    sidecar_drops_a_bad_pin_alias_or_only_on = function()
+        local items = CnsImport.parse('[{"UniqueFitID":"Ayane","OutfitPaths":["/Game/M/A.A","/Game/M/B.B"]}]',
+            'pack').items
+        local lines = CnsImport.sidecar([=[{"Format":1,"Entries":{"Ayane":{"Body":"horsen","Role":"parts",
+          "Variant":3,"MorphAlias":{"Boobs_Body":["Boobs_Outfit",4],"Hips":"x"},
+          "Pieces":[{"Slot":"Cape","Name":"Skirt","Materials":[3],"OnlyOn":["Ayane",""]},
+            {"Slot":"Chest","Name":"Top","Materials":[5],"OnlyOn":"Ayane"}],
+          "Variants":{"9":{"Hide":[1]},"x":{"Hide":[1]},"1":[1]}}}}]=], 'side', items)
+        local closet = items[1].Closet
+        eq(closet.Variant, nil, 'variant 3 of 2 dropped')
+        same(closet.MorphAlias, {Boobs_Body = {'Boobs_Outfit'}}, 'the bad names dropped')
+        same(closet.Pieces[1].OnlyOn, {'Ayane'}, 'an empty id dropped')
+        eq(#closet.Pieces, 1, 'a piece whose OnlyOn is not a list is dropped')
+        same(closet.Variants, {}, 'no good variant')
+        eq(#lines, 8, table.concat(lines, ' | '))
+        for _, line in ipairs(lines) do ok(line:match('^side: [^:]+: .+'), line) end
+        for _, v in ipairs({'"Variant":0', '"Variant":"2"', '"Variant":1.5'}) do
+            local again = CnsImport.parse('[{"UniqueFitID":"Ayane","OutfitPaths":["/Game/M/A.A"]}]', 'pack').items
+            eq(#CnsImport.sidecar(('{"Format":1,"Entries":{"Ayane":{"Role":"parts",%s}}}'):format(v), 'side', again),
+                1, v)
+            eq(again[1].Closet.Variant, nil, v)
+        end
+    end,
+    sidecar_reads_primary_and_expect = function()
+        local items = CnsImport.parse('[{"UniqueFitID":"Ayane","OutfitPaths":["/Game/M/A.A","/Game/M/B.B"]}]',
+            'pack').items
+        same(CnsImport.sidecar([=[{"Format":1,"Entries":{"Ayane":{"Body":"horsen","Role":"body","Primary":true,"Base":true,
+          "Skin":{"0":["TorsoUpper"]},"Expect":{"Sections":2,"Materials":["Skin","Heels"]},
+          "Variants":{"2":{"Expect":{"Sections":3,"Materials":["Skin","Heels",""]}}}}}}]=], 'side', items),
+            {}, 'no line')
+        local closet = items[1].Closet
+        eq(closet.Primary, true) eq(closet.Base, true, 'listed under Base Body')
+        same(closet.Expect, {Sections = 2, Materials = {'Skin', 'Heels'}})
+        eq(math.type(closet.Expect.Sections), 'integer')
+        same(closet.Variants[2].Expect, {Sections = 3, Materials = {'Skin', 'Heels', ''}})
+    end,
+    sidecar_drops_a_bad_expect_or_primary = function()
+        local items = CnsImport.parse('[{"UniqueFitID":"Ayane","OutfitPaths":["/Game/M/A.A"]}]', 'pack').items
+        local lines = CnsImport.sidecar([=[{"Format":1,"Entries":{"Ayane":{"Role":"parts","Primary":"yes","Base":1,
+          "Expect":{"Sections":-1,"Materials":["Skin",3]}}}}]=], 'side', items)
+        local closet = items[1].Closet
+        eq(closet.Primary, nil, 'a Primary that is not true') eq(closet.Base, nil, 'a Base that is not true')
+        same(closet.Expect, {Materials = {'Skin'}}, 'a bad count and a bad name dropped')
+        eq(#lines, 4, table.concat(lines, ' | '))
+        local again = CnsImport.parse('[{"UniqueFitID":"Ayane","OutfitPaths":["/Game/M/A.A"]}]', 'pack').items
+        eq(#CnsImport.sidecar('{"Format":1,"Entries":{"Ayane":{"Role":"parts","Expect":[1]}}}', 'side', again), 1)
+        eq(again[1].Closet.Expect, nil, 'an Expect that is not an object')
+    end,
+    sidecar_not_an_object_is_ignored = function()
+        local items = pack_items()
+        for _, text in ipairs({'[1,2]', 'x', '', '{"Format":1,"Entries":[1]}'}) do
+            local good, lines = pcall(CnsImport.sidecar, text, 'side', items)
+            ok(good, text) eq(#lines, 1, text)
+            eq(items[1].Closet, nil, text) eq(items[2].Closet, nil, text)
+        end
     end,
 }
 

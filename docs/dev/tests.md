@@ -2013,7 +2013,9 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   no event 14, the tap from the next press once it is on; pad chat: D-pad Left pressed while LB was held at the last
   step making event 15 once a press after its left (closet on or off), that hold making no event 13 at 0.3 s and no
   event 14 at its release, the next D-pad Left alone the wheel's again, LB pressed after D-pad Left or in the same step
-  no event 15, from `PadKeys` too;
+  no event 15, from `PadKeys` too; LT and RT (Mix and Match's region): each pull at `kPadTriggerPress` or past it one
+  event 16 or 17, none while held, a new press only after a release under `kPadTriggerRelease`, a pull between the two
+  no change, no pad forgetting both;
   X, L3 and R3 in the buttons from XInput's slots and `PadKeys`; the triggers from XInput's first pad and from
   `PadKeys` (0 to 1 as 0 to 255, clamped, the one pulled furthest, `clear()`);
 - `closet_keys_test`: the closet's reads as the DLL hands them to Lua (`closet/keys.h`): the camera's held keys as
@@ -2044,8 +2046,9 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   pinned offsets;
 - `closet_packs_test`: the CNS pack list for `closet/packs.lua` (`closet/packs.h`, `sbo-cns-packs.txt`): only CNS
   packs, `<size> <time> <path>` in decimal, sorted by path, the path's spaces and `\` kept, empty text without packs,
-  256 lines at most; a path with letters outside ASCII ending in a tab and its copy's name (`sbo-cns-pack-<n>.json`,
-  numbered from 1 in list order), an ASCII path with none, a path with a tab or a line end left out;
+  4096 lines at most; a path with letters outside ASCII ending in a tab and its copy's name (`sbo-cns-pack-<n>.json`,
+  numbered from 1 in list order), an ASCII path with none, a path with a tab or a line end left out; the `.closet.json`
+  sidecars under `~mods` after the packs, in ASCII only, 4096 at most;
 - `ui_pause_tab_test`: the Online tab's decision on the GameMenu logic's input (RB on the highest enabled tab and LB on
   the lowest, while the game's tab lock is off, open it; any other tab, action or lock passes the action on to the game;
   a tab list the game never builds passes too; a press and its release within 500 ms open once, on any tab, so the
@@ -2431,10 +2434,15 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   them, `install_test.py` and `save_guard_test.py` print a `not tested` line for each check they skip. Paths keep the
   separators of the machine that runs it;
 - `closet_icons_test.py`: Stellar Closet's glyphs. Each SVG in `tools/closet_icons/svg/` has its PNG in
-  `mod/StellarBladeOnline/Scripts/closet/ui/icons/` and each PNG has its SVG (54 of them). A PNG is 8-bit RGBA at the
-  size `render.py` gives it: 64 px for a small glyph, 256 px for a tile glyph. An SVG has the 256 viewBox, the stroke
-  width of its kind (16 small, 8 tile), round caps and joins and no text. It reads the PNG header with `struct`, so it
-  needs no Pillow;
+  `assets/sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/closet/ui/icons/` and each PNG has its SVG (63
+  of them). A PNG is 8-bit RGBA at the size `render.py` gives it: 64 px for a small glyph, 256 px for a tile glyph. An
+  SVG has the 256 viewBox, the stroke width of its kind (16 small, 8 tile; the Wardrobe tiles 4 for the dashed frame
+  and 6 for the figure), round caps and joins and no text. It reads the PNG header with `struct`, so it needs no
+  Pillow;
+- `skinsplit_test.py`: `tools/skinsplit.py` over a small made-up cooked mesh package laid out as Haley_Bunny's. The skin
+  section's triangles go into one section per region of their bones, each with a copy of the skin slot named
+  `<slot>_<9000 + region>`. The other section and every byte after the index buffer stay as they were. The export's
+  size grows by what was added. A mesh with two LODs is refused;
 - `new_module_test.py`: `tools/new_module.py` on a copy of the trees it edits, in a temporary folder. Each refusal
   exits with 2 and changes nothing. `--dry-run` changes nothing either. Then it makes a Lua module
   (`world/nm_lanterns`) and a native one in a nested category (`online/modes/nm_duel`) and checks every file and

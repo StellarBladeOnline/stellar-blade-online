@@ -55,6 +55,53 @@ local function check(at, ws, bar, what)
 end
 
 return run('hints', {
+    -- The Mix and Match page's region hint (LT, RT) and category hint (D-pad Left, Right): their actions are ours and each glyph gets
+    -- SB's PlayStation texture on a pad with no PlayStation glyphs, as the other pad hints.
+    the_trigger_and_dpad_actions_have_ps_glyphs = function()
+        local acts = {'UI_LeftTrigger', 'UI_RightTrigger', 'UI_DPad_Left', 'UI_DPad_Right'}
+        for _, a in ipairs(acts) do eq(Hints.ACTIONS[a], true, a) end
+        F.reset()
+        local p = F.page({})
+        local function glyph(path)
+            return F.obj('Texture2D', {GetFullName = function() return 'Texture2D ' .. path end})
+        end
+        local made = F.paths[Parts.CLASS.hint].make
+        F.paths[Parts.CLASS.hint].make = function()
+            local w = made()
+            local root, img, img2 = F.panel('Overlay'), F.panel('Image_a'), F.panel('Image_b')
+            for _, i in ipairs({img, img2}) do
+                i.Brush = {ResourceObject = glyph('/Game/Art/UI/Texture/Interaction/XBOX_Item/KeyIcon_XboxOne_LB')}
+                function i:SetBrushFromTexture(t) self.tex = t end
+                root:AddChild(i)
+            end
+            w.WidgetTree = F.obj('WidgetTree', {RootWidget = root})
+            w.icon_ps, w.icon_ps_2 = img, img2
+            function w:SetResourceAction(a) self.icon = a; self.InputAction1 = a end
+            function w:SetResourceAction2(a) self.icon2 = a end
+            return w
+        end
+        local KEYS = {UI_DPad_Left = 'Gamepad_DPad_Left', UI_DPad_Right = 'Gamepad_DPad_Right',
+            UI_LeftTrigger = 'Gamepad_LeftTrigger', UI_RightTrigger = 'Gamepad_RightTrigger'}
+        local DS = '/Game/Art/UI/Texture/Interaction/DualSense/KeyIcon_DualSense_'
+        local tex = {}
+        local h = Hints.new({master = function() return p.master end, controller = function() return PC end,
+            sb_bar = function() return 0 end, ps = function() return false end, log = function() end,
+            key_texture = function() return nil end, hold = function() end, pad_key = function(a) return KEYS[a] end,
+            ps_path = function(k) return DS .. k end,
+            ps_texture = function(path) tex[path] = tex[path] or glyph(path); return tex[path] end})
+        local good, why = pcall(function()
+            h.show({{'Region', 'UI_LeftTrigger', 'UI_RightTrigger', id = 'tab'},
+                {'Category', 'UI_DPad_Left', 'UI_DPad_Right', id = 'sub'}})
+            local k = p.root.children
+            for i, pair in ipairs({{'LeftTrigger', 'RightTrigger'}, {'DPad_Left', 'DPad_Right'}}) do
+                ok(k[i].icon_ps.tex == tex[DS .. 'Gamepad_' .. pair[1]], pair[1])
+                ok(k[i].icon_ps_2.tex == tex[DS .. 'Gamepad_' .. pair[2]], pair[2])
+                eq(k[i].clickable, true, 'clickable')
+            end
+        end)
+        F.paths[Parts.CLASS.hint].make = made
+        ok(good, why)
+    end,
     -- Schizo 3 Dec 2026 ('I just want the button icons to reflect the PlayStation button symbols'): while SB reads a
     -- pad with no PlayStation glyphs (o.ps false) each pad hint keeps its label and actions and gets SB's own
     -- PlayStation texture on its glyph Images: its InputAction1 (SB's UI action), that action's Gamepad_ key
@@ -329,6 +376,21 @@ return run('hints', {
         kids[2].hover = true eq(h.hovered(), 'colour')
         h.show(nil) eq(h.hovered(), nil, 'gone with the line')
     end,
+    -- Game check of a8ce90d99: IsHovered never read true on the Body page's Camera/Lighting hint. With the pointer, a
+    -- hint with an id inside its place (its x, y, width, one ROW high) is hovered.
+    a_hint_is_hovered_by_the_pointer_place = function()
+        local h, p = make()
+        h.show({{'C  Camera', 'None'}, {'Right arrow  Colour & options', 'None', id = 'colour'}})
+        local at = p.root.children[2].slot.SetPosition_v
+        local x, y = at.X, at.Y
+        eq(h.hovered(x + 5, y + 5), 'colour', 'inside its place')
+        eq(h.hovered(x - 5, y + 5), nil, 'left of it')
+        eq(h.hovered(x + 5, y + Hints.ROW + 1), nil, 'under it')
+        local c = p.root.children[1].slot.SetPosition_v
+        eq(h.hovered(c.X + 5, c.Y + 5), nil, 'a hint without an id')
+        eq(h.hovered(), nil, 'no pointer: IsHovered only')
+        h.show(nil) eq(h.hovered(x + 5, y + 5), nil, 'gone with the line')
+    end,
     a_long_label_keeps_its_neighbour_clear = function()
         local list = {{'C  Leave', 'None'}, {'Shift+I J K L  Pan/Height', 'None'}}
         local at = Hints.layout(list)
@@ -550,6 +612,67 @@ return run('hints', {
     -- inside the shown SizeBox_1; icon_ps_3 holds a key texture too but its SizeBox_3 is collapsed. Only an Image
     -- whose boxes are all drawn counts. With the icon on it the label stands alone. One dump a Lua load names our
     -- hint's widgets and SB's 'View Stats' hint's.
+    -- Review of task 9b: the Region keys (Z C) and the Category keys (Left Right) were two hints each, which a long
+    -- line split across rows. One hint carries both keys (key, key2), as a pad hint carries two glyphs: it is two key
+    -- icons wide, so the layout keeps the pair together on one row (ru, the Mix and Match page's keyboard line).
+    two_keys_are_one_hint_in_the_layout = function()
+        local T = require('ui.text.ru').closet.equip
+        local h = T.hints
+        local width = function(x) return Hints.width(x, x.key ~= nil) end
+        local tab = 'Область' -- ru's old Region hint word: a long one.
+        local region = {tab, 'None', key = 'Z', key2 = 'C', id = 'tab'}
+        local category = {h.sub, 'None', key = 'Left', key2 = 'Right', id = 'sub'}
+        eq(Hints.width(region, true), Hints.PAD + 2 * Hints.GLYPH + utf8.len(tab) * Hints.COLUMN, 'two key icons wide')
+        eq(Hints.width(region, false), Hints.PAD + utf8.len('Z C  ' .. tab) * Hints.COLUMN, 'both keys as text')
+        local line = {{h.sort:format(T.sorts.custom), 'None'}, region, category, {h.camera, 'None', key = 'C'},
+            {h.colour, 'None', key = 'Right', short = h.colour_short}, {h.fav, 'None', key = 'G'},
+            {h.preview, 'None', key = 'P'}}
+        local at = Hints.layout(line, {width = width, bar = 0})
+        ok(at.rows >= 2, 'a long line: ' .. at.rows .. ' rows')
+        for i, x in ipairs(line) do
+            if x.key2 then
+                local a = at[i]
+                ok(a.x >= Hints.LEFT and a.x + width(x) <= Hints.RIGHT, x[1] .. ': both keys on one row')
+                eq(a.label, x[1])
+            end
+        end
+    end,
+    -- The second key's icon goes on SB's icon_ps_2 Image (the pad's second glyph), its box shown; no icon: both keys
+    -- as text before the label.
+    a_hint_draws_two_key_icons = function()
+        F.reset()
+        local p = F.page({})
+        local KEY_Z, KEY_C = F.obj('KeyIcon_KeyBoard_Z'), F.obj('KeyIcon_KeyBoard_C')
+        local function tree(w, res)
+            local root, box1, box2 = F.panel('Overlay'), F.panel('SizeBox_1'), F.panel('SizeBox_2')
+            box2.vis = 1 -- Collapsed: SB's second glyph off for the action 'None'.
+            local img, img2 = F.panel('Image_ps'), F.panel('Image_ps_2')
+            img.Brush = {ResourceObject = res or F.obj('btn_ps_00')}
+            img2.Brush = {ResourceObject = F.obj('btn_ps_00')}
+            function img:SetBrushFromTexture(t) self.tex = t end
+            function img2:SetBrushFromTexture(t) self.tex = t end
+            box1:AddChild(img) box2:AddChild(img2) root:AddChild(box1) root:AddChild(box2)
+            w.WidgetTree = F.obj('WidgetTree', {RootWidget = root})
+            w.key_img, w.icon_ps_2 = img, img2
+        end
+        local sb = F.panel('WB_Common_IndicatorBtnDefault')
+        local KEY_R = F.obj('KeyIcon_KeyBoard_R')
+        KEY_R.GetFullName = function() return 'Texture2D /Game/Art/UI/Texture/Interaction/PC/KeyIcon_KeyBoard_R' end
+        tree(sb, KEY_R)
+        local made = F.paths[Parts.CLASS.hint].make
+        F.paths[Parts.CLASS.hint].make = function() local w = made() tree(w) return w end
+        local icons = {Z = KEY_Z, C = KEY_C}
+        local h = Hints.new({master = function() return p.master end, controller = function() return PC end,
+            sb_hints = function() return {sb} end, log = function() end,
+            key_texture = function(k) return icons[k] end})
+        h.show({{'Region', 'None', key = 'Z', key2 = 'C', id = 'tab'}})
+        local w = p.root.children[1]
+        eq(w.text, 'Region', 'the icons show the keys') ok(w.key_img.tex == KEY_Z, 'Z on icon_ps')
+        ok(w.icon_ps_2.tex == KEY_C, 'C on icon_ps_2') ok(w.icon_ps_2.parent.vis ~= 1, 'its box shown')
+        h.show({{'Category', 'None', key = 'Left', key2 = 'Right', id = 'sub'}})
+        eq(p.root.children[1].text, 'Left Right  Category', 'no icons: both keys as text')
+        F.paths[Parts.CLASS.hint].make = made
+    end,
     a_key_hint_draws_sbs_key_icon = function()
         F.reset()
         local p = F.page({})

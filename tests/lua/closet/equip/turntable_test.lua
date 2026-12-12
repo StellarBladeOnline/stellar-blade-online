@@ -1,0 +1,175 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- The Weapons page's turntable (closet/equip/turntable.lua) over fakes: the studio sword stands between the camera and
+-- EVE, its longest side upright and sized to her height whatever its pivot or size, turning with the clock; off the page
+-- its place on her back goes back as it was.
+local run = dofile('tests/lua/closet/run.lua')
+local Turntable = require('closet.equip.turntable')
+
+local function near(a, b, what) assert(math.abs(a - b) < 1e-6, ('%s: %s ~= %s'):format(what, tostring(a), tostring(b))) end
+local function vec_near(a, b, what) near(a.X, b.X, what .. ' X'); near(a.Y, b.Y, what .. ' Y'); near(a.Z, b.Z, what .. ' Z') end
+
+local function rig(opts)
+    opts = opts or {}
+    local r = {log = {}, now = 0, made = 0, dropped = 0, dressed = 0, key = 'A'}
+    r.mesh = {bounds = opts.bounds or {Origin = {X = 0, Y = 0, Z = 50}, BoxExtent = {X = 5, Y = 10, Z = 50}}}
+    -- SB's studio sword: only hidden and shown again.
+    r.c = {SkeletalMesh = r.mesh, calls = {}}
+    function r.c:SetHiddenInGame(h) self.calls[#self.calls + 1] = h and 'hide' or 'show' end
+    -- Ours: placed each tick.
+    local o = {}
+    function o:K2_SetWorldLocationAndRotation(l, rot) self.world = {l = l, rot = rot} end
+    function o:SetWorldScale3D(s) self.scale = s end
+    r.o = o
+    r.t = Turntable.new({
+        sword = function() return r.c end,
+        stand = function(c) r.made = r.made + 1; return r.o end,
+        dress = function(c, ours) r.dressed = r.dressed + 1 end,
+        drop = function(ours) r.dropped = r.dropped + 1 end,
+        key = function(c) return r.key end,
+        shot = function() return {at = {X = 0, Y = 0, Z = 100}, rot = {Pitch = 0, Yaw = 0, Roll = 0}} end,
+        body = function() return {X = 400, Y = 0, Z = 0} end,
+        bounds = function(m) return m.bounds end,
+        clock = function() return r.now end,
+        log = function(m) r.log[#r.log + 1] = m end,
+        where = opts.where,
+        -- A freed component: freed set; another object in its place: another full name.
+        valid = function(x) return x and not x.freed and x or nil end,
+        full = function(x) return x.full end,
+    })
+    return r
+end
+
+run('turntable', {
+    rotate_follows_unreal_rotators = function()
+        vec_near(Turntable.rotate({X = 1, Y = 0, Z = 0}, {Pitch = 0, Yaw = 90, Roll = 0}), {X = 0, Y = 1, Z = 0}, 'yaw')
+        vec_near(Turntable.rotate({X = 1, Y = 0, Z = 0}, {Pitch = 90, Yaw = 0, Roll = 0}), {X = 0, Y = 0, Z = 1}, 'pitch')
+        vec_near(Turntable.rotate({X = 0, Y = 1, Z = 0}, {Pitch = 0, Yaw = 0, Roll = 90}), {X = 0, Y = 0, Z = -1}, 'roll')
+    end,
+    -- The bounds' centre lands on the spot between the camera and her middle, whatever the mesh's pivot.
+    the_weapon_stands_centred_between_camera_and_her = function()
+        local r = rig()
+        r.t.tick(true)
+        local p = r.o.world
+        local s = r.o.scale.X
+        local centre = Turntable.rotate({X = 0, Y = 0, Z = 50 * s}, p.rot)
+        local mid = {X = 400 * Turntable.FRAC, Y = 0, Z = 100 + (Turntable.MID - 100) * Turntable.FRAC}
+        vec_near({X = p.l.X + centre.X, Y = p.l.Y + centre.Y, Z = p.l.Z + centre.Z}, mid, 'centre')
+        near(s, Turntable.FILL * Turntable.HEIGHT * Turntable.FRAC / 100, 'its longest side sized to her height')
+        eq(r.o.scale.X, r.o.scale.Y) eq(r.o.scale.Y, r.o.scale.Z)
+    end,
+    -- In game (8 Dec 2026): something wrote SB's studio sword's place each frame (at her thigh a second later). Ours
+    -- turns, made once; SB's hidden; another weapon re-dresses ours.
+    ours_turns_and_sbs_is_hidden = function()
+        local r = rig()
+        r.t.tick(true) r.t.tick(true)
+        eq(r.made, 1, 'made once') same(r.c.calls, {'hide'}) eq(r.dressed, 0)
+        r.key = 'B'
+        r.t.tick(true)
+        eq(r.dressed, 1, 'another weapon: ours dressed again') eq(r.made, 1)
+    end,
+    -- A blade modelled along X or Y stands upright too.
+    the_longest_side_stands_upright = function()
+        for _, case in ipairs({{X = 60, Y = 4, Z = 2}, {X = 3, Y = 70, Z = 2}, {X = 3, Y = 2, Z = 80}}) do
+            local r = rig({bounds = {Origin = {X = 0, Y = 0, Z = 0}, BoxExtent = case}})
+            r.t.tick(true)
+            local long = case.X > case.Y and case.X > case.Z and {X = 1, Y = 0, Z = 0}
+                or case.Y > case.Z and {X = 0, Y = 1, Z = 0} or {X = 0, Y = 0, Z = 1}
+            local up = Turntable.rotate(long, r.o.world.rot)
+            near(math.abs(up.Z), 1, 'upright')
+        end
+    end,
+    it_turns_with_the_clock = function()
+        local r = rig()
+        r.t.tick(true)
+        local y0 = r.o.world.rot.Yaw
+        r.now = 2
+        r.t.tick(true)
+        near(r.o.world.rot.Yaw - y0, 2 * Turntable.SPEED, 'turned')
+    end,
+    off_the_page_ours_goes_once = function()
+        local r = rig()
+        r.t.tick(false)
+        eq(r.dropped, 0, 'nothing before it turned')
+        r.t.tick(true)
+        r.t.tick(false)
+        r.t.tick(false)
+        eq(r.dropped, 1, 'ours gone once') same(r.c.calls, {'hide', 'show'})
+        r.t.tick(true)
+        eq(r.made, 2, 'made again on the next open')
+    end,
+    an_engine_error_is_said_once = function()
+        local r = rig()
+        function r.o:K2_SetWorldLocationAndRotation() error('boom') end
+        r.t.tick(true); r.t.tick(true)
+        eq(#r.log, 1, 'one line') assert(r.log[1]:find('boom'), r.log[1])
+    end,
+    -- closet/equip/page.lua shows SB's sword only while turning() is false.
+    turning_while_ours_stands = function()
+        local r = rig()
+        eq(r.t.turning(), false, 'before')
+        r.t.tick(true)
+        eq(r.t.turning(), true, 'ours stands')
+        r.t.tick(false)
+        eq(r.t.turning(), false, 'off the page')
+    end,
+    -- Test-all, 9 Dec 2026 (a second copy fell on some weapons): a second after each weapon stood, one line on ours and
+    -- SB's sword, read once a weapon, not each tick.
+    each_weapon_says_where_its_copies_are_once = function()
+        local reads = 0
+        local r = rig({where = function(c) reads = reads + 1; return c.name or 'sb' end})
+        r.o.name = 'ours'
+        local function lines()
+            local n = 0
+            for _, l in ipairs(r.log) do if l:find('a second after', 1, true) then n = n + 1 end end
+            return n
+        end
+        r.t.tick(true)
+        eq(lines(), 0, 'not before a second')
+        r.now = 1.5
+        r.t.tick(true); r.t.tick(true)
+        eq(lines(), 1, 'once') eq(reads, 2, 'read once each')
+        assert(r.log[#r.log]:find("A stood: ours ours; SB's sword sb", 1, true), r.log[#r.log])
+        r.key = 'B'
+        r.t.tick(true)
+        r.now = 3
+        r.t.tick(true)
+        eq(lines(), 2, 'again for another weapon')
+    end,
+    -- Review of PR 65 (F5): the menu closed on the Weapons page, then a map change freed the studio. The next tick
+    -- off the page (or a new studio's sword on it) calls nothing on the old studio's sword or on ours.
+    a_freed_studio_is_never_called = function()
+        local r = rig()
+        r.c.full, r.o.full = 'SB sword', 'ours'
+        r.t.tick(true)
+        r.c.freed, r.o.freed = true, true
+        r.t.tick(false)
+        same(r.c.calls, {'hide'}, "no call on SB's freed sword") eq(r.dropped, 0, 'no drop of a freed copy')
+        eq(r.t.turning(), false, 'kept dropped')
+        -- Another object in the old sword's place: another full name, no call either.
+        local r2 = rig()
+        r2.c.full, r2.o.full = 'SB sword', 'ours'
+        r2.t.tick(true)
+        r2.c.full, r2.o.full = 'something else', 'something else'
+        r2.t.tick(false)
+        same(r2.c.calls, {'hide'}) eq(r2.dropped, 0)
+        -- A new studio's sword while the old one is freed: ours made again on it, the old one left alone.
+        local r3 = rig()
+        r3.t.tick(true)
+        local old = r3.c
+        old.freed, r3.o.freed = true, true
+        r3.c = {SkeletalMesh = r3.mesh, calls = {}}
+        function r3.c:SetHiddenInGame(h) self.calls[#self.calls + 1] = h and 'hide' or 'show' end
+        r3.o = {K2_SetWorldLocationAndRotation = r3.o.K2_SetWorldLocationAndRotation, SetWorldScale3D = r3.o.SetWorldScale3D}
+        r3.t.tick(true)
+        same(old.calls, {'hide'}, 'the old sword not called') eq(r3.dropped, 0) eq(r3.made, 2)
+        same(r3.c.calls, {'hide'}, 'the new sword hidden')
+    end,
+    no_sword_or_camera_does_nothing = function()
+        local r = rig()
+        r.c = nil
+        r.t.tick(true)
+        eq(#r.log, 0)
+    end,
+})

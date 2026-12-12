@@ -1,0 +1,52 @@
+{
+ "Format": 1,
+ "Entries": {
+  "ViessaAssasin_P": {
+   "Body": "p_series",
+   "Role": "parts",
+   "Hide": [
+    0
+   ],
+   "Pieces": [
+    {
+     "Slot": "Chest",
+     "Occupies": [
+      "Sleeves",
+      "Gloves"
+     ],
+     "Name": "Upper Outfit",
+     "Materials": [
+      1
+     ]
+    },
+    {
+     "Slot": "Pants",
+     "Occupies": [
+      "Legs",
+      "Shoes"
+     ],
+     "Covers": [
+      "Foot"
+     ],
+     "OnlyOn": [
+      "NellDreamRascal_P",
+      "HarrisOffshore_P",
+      "Haley_Bunny_P"
+     ],
+     "Name": "Lower Outfit and Boots",
+     "Materials": [
+      2
+     ]
+    }
+   ],
+   "Expect": {
+    "Sections": 3,
+    "Materials": [
+     "MI_EVE_Costume_Temp_Inner",
+     "Ass_partA",
+     "Ass_partB"
+    ]
+   }
+  }
+ }
+}

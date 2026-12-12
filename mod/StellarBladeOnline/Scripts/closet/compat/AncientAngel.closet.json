@@ -1,0 +1,51 @@
+{
+ "Format": 1,
+ "Entries": {
+  "AncientAngel719_P": {
+   "Body": "p_series",
+   "Role": "parts",
+   "Hide": [
+    1,
+    2
+   ],
+   "Pieces": [
+    {
+     "Slot": "Chest",
+     "Occupies": [
+      "Pants",
+      "Legs"
+     ],
+     "OnlyOn": [
+      "NellDreamRascal_P",
+      "HarrisOffshore_P",
+      "Haley_Bunny_P"
+     ],
+     "Name": "Angel Outfit",
+     "Covers": [
+      "Thigh",
+      "Calf"
+     ],
+     "Materials": [
+      0
+     ]
+    },
+    {
+     "Slot": "Headwear",
+     "Name": "Headpiece",
+     "Materials": [
+      3
+     ]
+    }
+   ],
+   "Expect": {
+    "Sections": 4,
+    "Materials": [
+     "AngelA",
+     "AngelB",
+     "MI_EVE_Costume_Temp_Inner",
+     "AngelHead"
+    ]
+   }
+  }
+ }
+}

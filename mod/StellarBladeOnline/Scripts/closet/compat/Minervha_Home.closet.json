@@ -1,0 +1,63 @@
+{
+ "Format": 1,
+ "Entries": {
+  "Minervha_Home_520": {
+   "Body": "eve",
+   "Role": "parts",
+   "Hide": [
+    0
+   ],
+   "Pieces": [
+    {
+     "Slot": "Chest",
+     "Occupies": [
+      "Sleeves"
+     ],
+     "Name": "Top",
+     "Materials": [
+      1
+     ]
+    },
+    {
+     "Slot": "Pants",
+     "Name": "Skirt",
+     "Materials": [
+      2
+     ]
+    },
+    {
+     "Slot": "Legs",
+     "Name": "Socks",
+     "Materials": [
+      3
+     ]
+    },
+    {
+     "Slot": "UndergarmentBottom",
+     "Name": "Panties",
+     "Materials": [
+      4
+     ]
+    },
+    {
+     "Slot": "Shoes",
+     "Name": "High Heels",
+     "Materials": [
+      5
+     ]
+    }
+   ],
+   "Expect": {
+    "Sections": 6,
+    "Materials": [
+     "MI_Basebody_V02_F2",
+     "Body-1",
+     "Skirt_Waist-1",
+     "M_MHomePanties",
+     "M_MHomeOutfit_001",
+     "MI_CH_P_EVE_40_Shoes"
+    ]
+   }
+  }
+ }
+}

@@ -279,4 +279,170 @@ function CnsImport.parse(text_in, source)
     return out
 end
 
+CnsImport.SIDECAR_FORMAT = 1
+CnsImport.ROLES = {body = true, parts = true, head = true}
+
+local function object(v) return type(v) == 'table' and v ~= Json.null and not (is_array(v) and #v > 0) end
+
+-- The integers >= 0 of a list; each other value is dropped with a line (bad: where, why).
+local function indexes(v, where, bad)
+    local out = {}
+    if not is_array(v) then bad(where, 'not a list') return out end
+    for _, i in ipairs(v) do
+        local n = type(i) == 'number' and math.tointeger(i)
+        if n and n >= 0 then out[#out + 1] = n else bad(where, 'bad index ' .. tostring(i) .. ' dropped') end
+    end
+    return out
+end
+
+-- The strings of a list that known accepts; each other value is dropped with a line.
+local function known_words(v, known, where, bad)
+    local out = {}
+    for _, w in ipairs(is_array(v) and v or {}) do
+        if type(w) == 'string' and known(w) then out[#out + 1] = w
+        else bad(where, 'unknown ' .. tostring(w) .. ' dropped') end
+    end
+    return out
+end
+local function is_region(w) return Slots.IS_REGION[w] == true end
+
+-- A sidecar entry's Skin ({[index] = {regions}} or nil), Hide (indexes or nil) and Pieces (where: its place).
+local function parts_of(entry, where, bad)
+    local skin
+    if object(entry.Skin) then
+        skin = {}
+        for k, regions in pairs(entry.Skin) do
+            -- A plain decimal index only: tonumber also reads 0x1, 3.0, 1e0 and padded numbers.
+            local n = type(k) == 'string' and k:match('^%d+$') and math.tointeger(tonumber(k))
+            if n and n >= 0 then skin[n] = known_words(regions, is_region, where .. '.Skin.' .. k, bad)
+            else bad(where .. '.Skin', 'bad index ' .. tostring(k) .. ' dropped') end
+        end
+    end
+    local pieces, keys = {}, {}
+    for n, p in ipairs(is_array(entry.Pieces) and entry.Pieces or {}) do
+        local at = ('%s.Pieces[%d]'):format(where, n)
+        local slot = object(p) and text(p.Slot)
+        local key = slot and p.Key
+        if not slot or not Slots.known(slot) then
+            bad(at, 'unknown slot ' .. tostring(slot) .. ', dropped')
+        elseif key ~= nil and not (type(key) == 'string' and key:match('^[%w_%-]+$')) then
+            bad(at, 'bad Key ' .. tostring(key) .. ', dropped') -- a save word holds it after a dot
+        elseif key and keys[slot .. '.' .. key] then
+            bad(at, ('Key %s repeats in %s, dropped'):format(key, slot))
+        elseif p.OnlyOn ~= nil and not is_array(p.OnlyOn) then
+            bad(at, 'OnlyOn is not a list, dropped')
+        else
+            if key then keys[slot .. '.' .. key] = true end
+            pieces[#pieces + 1] = {Slot = slot, Key = key, Sub = text(p.Sub), Name = text(p.Name) or slot,
+                Materials = indexes(p.Materials, at .. '.Materials', bad), Off = p.Off == true or nil,
+                Occupies = p.Occupies and known_words(p.Occupies, Slots.known, at .. '.Occupies', bad),
+                Covers = p.Covers and known_words(p.Covers, is_region, at .. '.Covers', bad),
+                OnlyOn = p.OnlyOn and known_words(p.OnlyOn, function(w) return w ~= '' end, at .. '.OnlyOn', bad)}
+        end
+    end
+    return skin, entry.Hide and indexes(entry.Hide, where .. '.Hide', bad), pieces
+end
+
+-- A sidecar entry's or variant's Expect (Ruling 22: the mesh its sidecar was made for): {Sections = a count,
+-- Materials = {slot names in order}}, either one dropped alone when bad; nil when absent or not an object.
+local function expect_of(entry, where, bad)
+    local e = entry.Expect
+    if e == nil then return nil end
+    if not object(e) then bad(where .. '.Expect', 'not an object, dropped') return nil end
+    local n = type(e.Sections) == 'number' and math.tointeger(e.Sections)
+    if e.Sections ~= nil and not (n and n >= 0) then
+        bad(where .. '.Expect.Sections', 'not a count, dropped')
+        n = nil
+    end
+    local names
+    if e.Materials ~= nil and not is_array(e.Materials) then bad(where .. '.Expect.Materials', 'not a list, dropped')
+    elseif e.Materials ~= nil then
+        names = known_words(e.Materials, function() return true end, where .. '.Expect.Materials', bad)
+    end
+    return {Sections = n or nil, Materials = names}
+end
+
+-- A pack's sidecar (<stem>.closet.json, the OutfitGenerator closet step's, or closet/compat's for a pack whose folder
+-- has none): what each outfit offers to mix and match.
+-- Its Entries are merged by UniqueFitID into items (parse's): item.Closet = {Body, Role, Skin = {[index] = {regions}},
+-- Hide = {indexes}, Pieces = {fit pieces with Key, Sub and OnlyOn = {base body UniqueFitIDs}}, Variant = the variant
+-- worn as parts or as the picked base body (1-based, at most the item's count), Variants = {[n] = {Skin, Hide,
+-- Pieces, Expect}}: what variant n wears instead, MorphAlias = {[base morph] = {names it also writes on parts}},
+-- Primary = true for its family's main base body, Base = true for a base body the Base Body list shows (the closet's
+-- own compat sidecars mark theirs; Schizo 7 Dec 2026: a few bodies, not every pack's Role body), Expect = {Sections, Materials = {slot names}}: the mesh of the
+-- variant worn as parts it was made for} (Rulings 17, 18, 20 and 22 of the mix and match plan). A file that is not an object of Format 1 changes nothing.
+-- A bad entry, piece, index, pin, variant or name is dropped alone. Each drop gives one 'source: where: why' line; it
+-- never raises.
+function CnsImport.sidecar(text_in, source, items)
+    local lines = {}
+    local function bad(where, why) lines[#lines + 1] = ('%s: %s: %s'):format(source, where, why) end
+    local doc, problem = Json.decode(text_in)
+    if doc == nil then bad('json', tostring(problem)) return lines end
+    if not object(doc) then bad('json', 'not an object') return lines end
+    if doc.Format ~= CnsImport.SIDECAR_FORMAT then
+        bad('Format', ('format %s is not %d, file ignored'):format(tostring(doc.Format), CnsImport.SIDECAR_FORMAT))
+        return lines
+    end
+    if not object(doc.Entries) then bad('Entries', 'not an object') return lines end
+    local by_id = {}
+    for _, item in ipairs(items) do by_id[item.UniqueFitID] = item end
+    for id, entry in pairs(doc.Entries) do
+        local where = tostring(id)
+        local item = by_id[id]
+        if not item then
+            bad(where, 'no outfit with this UniqueFitID, dropped')
+        elseif not object(entry) then
+            bad(where, 'not an object, dropped')
+        elseif not CnsImport.ROLES[entry.Role] then
+            bad(where, 'unknown Role ' .. tostring(entry.Role) .. ', dropped')
+        elseif entry.Role == 'body' and not object(entry.Skin) then
+            bad(where, 'a body with no Skin, dropped')
+        else
+            local count = #(item.Variants or {})
+            local function variant(v)
+                local n = type(v) == 'number' and math.tointeger(v)
+                return n and n >= 1 and n <= count and n or nil
+            end
+            local pin = entry.Variant ~= nil and variant(entry.Variant)
+            if entry.Variant ~= nil and not pin then
+                bad(where .. '.Variant', ('no variant %s of %d, dropped'):format(tostring(entry.Variant), count))
+            end
+            local variants
+            if entry.Variants ~= nil then
+                variants = {}
+                if not object(entry.Variants) then bad(where .. '.Variants', 'not an object, dropped') end
+                for k, v in pairs(object(entry.Variants) and entry.Variants or {}) do
+                    local n = type(k) == 'string' and k:match('^%d+$') and variant(math.tointeger(tonumber(k)))
+                    if not n then bad(where .. '.Variants', ('no variant %s of %d, dropped'):format(tostring(k), count))
+                    elseif not object(v) then bad(where .. '.Variants.' .. k, 'not an object, dropped')
+                    else
+                        local skin, hide, pieces = parts_of(v, where .. '.Variants.' .. k, bad)
+                        variants[n] = {Skin = skin, Hide = hide, Pieces = v.Pieces ~= nil and pieces or nil,
+                            Expect = expect_of(v, where .. '.Variants.' .. k, bad)}
+                    end
+                end
+            end
+            local alias
+            if entry.MorphAlias ~= nil then
+                alias = {}
+                if not object(entry.MorphAlias) then bad(where .. '.MorphAlias', 'not an object, dropped') end
+                for name, list in pairs(object(entry.MorphAlias) and entry.MorphAlias or {}) do
+                    if not is_array(list) then bad(where .. '.MorphAlias.' .. name, 'not a list, dropped')
+                    else
+                        alias[name] = known_words(list, function(w) return w ~= '' end,
+                            where .. '.MorphAlias.' .. name, bad)
+                    end
+                end
+            end
+            if entry.Primary ~= nil and entry.Primary ~= true then bad(where .. '.Primary', 'not true, dropped') end
+            if entry.Base ~= nil and entry.Base ~= true then bad(where .. '.Base', 'not true, dropped') end
+            local skin, hide, pieces = parts_of(entry, where, bad)
+            item.Closet = {Body = text(entry.Body), Role = entry.Role, Skin = skin, Hide = hide, Pieces = pieces,
+                Variant = pin or nil, Variants = variants, MorphAlias = alias, Primary = entry.Primary == true or nil,
+                Base = entry.Base == true or nil, Expect = expect_of(entry, where, bad)}
+        end
+    end
+    return lines
+end
+
 return CnsImport

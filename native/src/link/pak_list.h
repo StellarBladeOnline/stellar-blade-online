@@ -45,7 +45,7 @@ struct PakMod {
 constexpr size_t kMaxMods = 256, kMaxModName = 100;
 // CNS packs read at start, at most, and the bytes read of each; the assets they declare kept, at most, and the bytes
 // of a path (game/table.h's kMaxPath) and of an outfit's name (its kMaxWord).
-constexpr size_t kMaxCnsPacks = 256, kMaxCnsBytes = 1 << 20, kMaxCnsAssets = 8192, kMaxCnsPath = 255, kMaxCnsFit = 64;
+constexpr size_t kMaxCnsPacks = 4096, kMaxCnsBytes = 1 << 20, kMaxCnsAssets = 8192, kMaxCnsPath = 255, kMaxCnsFit = 64;
 
 namespace paks_detail {
 inline std::string lower(std::string text) {
