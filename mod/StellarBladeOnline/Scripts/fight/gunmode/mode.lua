@@ -1122,7 +1122,8 @@ function GunMode.new(env)
         -- revives her there and is a reload key here. Masked again once her life reads alive.
         if (s.on or s.aim_hold) and now-(s.fallen_at or 0)>=0.25 then
             s.fallen_at=now
-            s.fallen=env.fallen~=nil and env.fallen()==true
+            local fallen=env.fallen and env.fallen()
+            if fallen~=nil then s.fallen=fallen end -- (nil: the status was not readable, the last answer stays)
             if s.fallen and s.mask then pcall(s.mask); s.mask=nil end
         end
         if (s.on or s.aim_hold) and not s.mask and not s.fallen then -- (masked again at the first frame after a pause)
