@@ -303,8 +303,8 @@ assert(#bursts==2 and logs[#logs]=='world tiers: split: a tier 4 enemy burst int
     logs[#logs])
 split.n,split.why=nil,nil
 -- no burst: an actor gone (left out of sight), off, in a Coop session, a boss; one that left the list with no death
--- (SB pooled or despawned it, or a new group took its tier); a death read before it left (the first tick after a stop
--- takes the deaths listed then as old); a death of another enemy
+-- (SB pooled or despawned it, or a new group took its tier); a death read before it left (at the first
+-- tick after a stop no enemy was listed before, so no death starts a split); a death of another enemy
 for _,case in ipairs({'gone','off','coop','boss','nodeath','old','other'}) do
     tr=new()
     tr.set('split',case~='off')
@@ -320,7 +320,7 @@ for _,case in ipairs({'gone','off','coop','boss','nodeath','old','other'}) do
     tr.tick({r},case=='nodeath' and {} or case=='other' and {{seq=1,addr=99}} or died)
     assert(#bursts==0,case)
 end
--- stop() forgets the deaths read: a death listed before it is old at the next tick
+-- stop() forgets which enemies were listed: a death read at the next tick starts no split then or later
 tr=new()
 tr.set('split',true)
 rnd=0.1

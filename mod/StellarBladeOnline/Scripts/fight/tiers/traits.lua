@@ -77,7 +77,7 @@ function Traits.new(o)
     local due={}     -- by address: when its next move may come (dash, blink, stomp, quake)
     local quakes={}  -- by address: {actor, at}: a quake started, landing at at
     local still={}   -- by address: {X, Y, Z, t}: where its stomp or quake looks found it since t
-    local taken      -- the newest death number read from td=; nil: none read since the last stop
+    local taken=0    -- the newest death number read from td=
 
     function self.on(name)
         if not switch[name] then return false end
@@ -267,14 +267,14 @@ function Traits.new(o)
     end
 
     -- The addresses of died ({seq, addr} each, tiers.lua's td=) that died since the last tick. The first tick after a
-    -- stop takes the deaths listed then as old.
+    -- stop gives every death still listed there. None starts a trait: `listed` is empty then.
     local function new_deaths(died)
         local out,top={},taken
         for _,d in ipairs(died or {}) do
-            if taken and d.seq>taken then out[d.addr]=true end
-            if not top or d.seq>top then top=d.seq end
+            if d.seq>taken then out[d.addr]=true end
+            if d.seq>top then top=d.seq end
         end
-        taken=top or 0
+        taken=top
         return out
     end
 
@@ -312,7 +312,7 @@ function Traits.new(o)
     -- sbo off, tiers off, a fault: every frenzy ends.
     function self.stop()
         for address in pairs(frenzy) do end_frenzy(address) end
-        listed,due,quakes,still,taken={},{},{},{},nil
+        listed,due,quakes,still,taken={},{},{},{},0
     end
     return self
 end
