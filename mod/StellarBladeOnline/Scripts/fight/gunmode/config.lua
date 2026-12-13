@@ -65,6 +65,16 @@ Config.DEFAULTS={
     -- out; a press throws the rest of the magazine away and loads a full one (fight/gunmode/ammo.lua manual). B is free in
     -- the game's own bindings (11-20 log: R throws grenades; B, N, O, Y and 5-0 are unbound).
     reload_keys={'B','Gamepad_FaceButton_Top'},
+    -- The skills on L1 and R1 with Triangle keep their key. With one of skill_mods held, Triangle is no reload.
+    keep_actions={'BetaSkill2','BurstSkill2'},
+    skill_mods={'Gamepad_LeftShoulder','Gamepad_RightShoulder'},
+    -- While EVE guards, or plays a skill of R1 and a face button, the rifle folds away (stow_out, s) and her sword
+    -- shows. Once the key is up and her move has ended (at most stow_max later) it unfolds again (stow_in). The keys of
+    -- the game's Guard action count; guard_keys are for an input settings read that finds none.
+    stow_out=0.12, stow_in=0.2, stow_max=3,
+    guard_action='Guard', guard_keys={'Gamepad_LeftShoulder','E','ThumbMouseButton'},
+    burst_key='Gamepad_RightShoulder',
+    face_keys={'Gamepad_FaceButton_Top','Gamepad_FaceButton_Left','Gamepad_FaceButton_Right','Gamepad_FaceButton_Bottom'},
     -- gun_fire=native (a test): firing mode is the game's own aim (TPSMode on its own keys, Ctrl / LT, and TPSFire,
     -- LMB / RT: the drone's shot), with its strafing movement, camera and reticle; only the sword is masked.
     native_mask_on_keys={'AttackLight','AttackStrong','SpecialCommand1','SpecialCommand2','Item_UseBullet'},
@@ -86,6 +96,9 @@ Config.DEFAULTS={
     -- there): her other mesh components wearing her body's own mesh (Ultra Violence's blood layer, outfit overlays)
     -- and any whose mesh name has one of these (the sword). Coop partners still see them.
     hide_names={'Sword','CH_W_'},
+    -- The body sockets the game attaches her sword to, drawn and sheathed (characters/wear.lua's, measured in game on
+    -- 2026-12-07; lower case): a sword of any mesh name is hidden too (a pick of the Closet's Weapons tab).
+    sword_sockets={['weapon']=true,['sc_swordingpoint']=true},
     -- Head parts copied with the posed body: none. They follow her body through its leader pose and hold no pose of
     -- their own, and copying a pose from one crashed the game.
     copy_names={},

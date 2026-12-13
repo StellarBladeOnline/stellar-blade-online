@@ -125,11 +125,21 @@ rifle changes:
 | LMB | RT | In firing mode: full auto. Without RMB / LT: hip fire ([Firing mode](#firing-mode)) |
 | Space | A | In firing mode: jump, still firing |
 | B | Triangle | Reload: the magazine is topped up from the spares |
+| E (held) | L1 (held) | Guard: the sword replaces the rifle until the guard ends |
+| The game's own keys | L1 or R1 with a face button | The Beta and Burst skills, with the sword |
 
 With the rifle out and no button held, EVE moves as usual with the rifle at low ready (luke77's rifle carry on the
 posed stance). The sword's attacks are off until the rifle is put away. Their keys come back while the game is paused,
 so the game's key options never save them off. The first frame after the pause masks them again. They
 also come back while EVE is down: the death screen's revive key is Triangle on a pad. When the keys go back, gun mode finds each mapping again by its action name: sbo fly may have moved the mappings in memory meanwhile.
+
+While EVE guards, or plays a skill of R1 and a face button, the rifle folds away in 0.12 s and her sword shows
+(`stow_out` and its neighbours in `fight/gunmode/config.lua`). The game's weapon fold effect covers the swap. The rifle
+comes back once the key is up and her move has ended, at most 3 s later. Aiming keeps the rifle. No shot and no reload
+starts meanwhile. Triangle with L1 or R1 held is a skill, not a reload.
+
+With the rifle out her sword is hidden from the player's own camera. Gun mode finds it by its mesh name or by the body
+socket it hangs on, so a weapon picked in the Closet is hidden too.
 
 A new map, a death or a camp warp puts the rifle away. The hidden drone shows again, her facing goes back and the
 arrival's cube goes, once the new EVE is there. A drone part whose path no longer names it is left alone: after a
