@@ -456,7 +456,7 @@ using RaidNewStage = int32_t *(*)(void *registry, int32_t *out, uint8_t release_
 using RaidAddShow = int32_t (*)(void *registry, const int32_t *handle, const FStringArg *show, uint8_t as_given,
                                 float rate, float delay, uint8_t step_gate, uint8_t b4d);
 using RaidSetMainActor = void (*)(void *registry, const int32_t *handle, const void *actor_guid);
-using RaidSetHidden = void (*)(void *component, uint8_t hidden, uint8_t propagation);
+using RaidHideCharacter = void (*)(void *character, uint8_t hide, uint8_t);
 // The show on the body of fsb. Null when it plays, else why not.
 const char *raid_cover_play(const pilot::Globals &s, uint64_t fsb) {
   for (const char *path : raids::kCoverAssets)
@@ -493,13 +493,13 @@ __declspec(noinline) void raid_cover_step(uint64_t now) {
     raid_covers[i] = next; // Before the calls: a fault in them is not met again.
     RaidFindCharacter f;
     uint64_t fsb = 0, root = 0;
-    const bool found = pilot::find_character(f, raid_plain, objects, s, guid, fsb, root) != 0;
+    const uint64_t ch = pilot::find_character(f, raid_plain, objects, s, guid, fsb, root);
     if (todo == raids::Cover::hide) {
-      if (found && game::plausible(root))
-        game_function<RaidSetHidden>(raids::kSetHidden)(reinterpret_cast<void *>(root), 1, raids::kHideChildren);
+      if (ch)
+        game_function<RaidHideCharacter>(raids::kHideCharacter)(reinterpret_cast<void *>(ch), 1, 0);
       continue;
     }
-    const char *why = found ? raid_cover_play(s, fsb) : "its character is gone";
+    const char *why = ch ? raid_cover_play(s, fsb) : "its character is gone";
     if (!why)
       raid_covers[i].began(now);
     char line[160];

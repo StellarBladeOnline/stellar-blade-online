@@ -72,6 +72,10 @@ local game=f:read('a')
 f:close()
 local loading=game:match('void raid_frame%(%) {.-\n  if %(load%) {(.-)\n  }')
 assert(loading and loading:find('for %(auto &%w+ : raid_fallen%)%s+%w+ = 0;'),'raid_fallen outlives a map load')
+-- her body is hidden as a character, which SB undoes when it takes her from its pool again, not by its components,
+-- whose hidden flags the pool keeps
+assert(source:find('kHideCharacter = 0x142044220',1,true) and not source:find('0x14410e1a0',1,true))
+assert(game:find('raids::kHideCharacter)(reinterpret_cast<void *>(ch), 1, 0)',1,true),'the hide is no character hide')
 
 -- 12 zones, 6 per map, max tiers 2 to 6, a tier-6 zone only in the Great Desert
 assert(#List.LIST==12 and #List.of_world('WasteLandA')==6 and #List.of_world('WasteLandB')==6)

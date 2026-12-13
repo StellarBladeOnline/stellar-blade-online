@@ -65,12 +65,14 @@ inline float body_time(float left, int32_t char_id) {
 // - FUN_14228ab60(registry, handle, FString *show, 0, rate 1, delay 0, 1, 0): adds the show. 0 puts the show's path
 //   under /Game/Art/Show/. The answer is its slot, -1 when the show is not found.
 // - FUN_14228a790(registry, handle, FSBActor +0x4a4): the actor it plays on.
-// kCoverMs later the body is hidden with FUN_14410e1a0(scene component, hidden, propagation), the body of SB's
-// SetHiddenInGame (exec 0x14490b100). Propagation 2 takes every child with it. The show's particles have no follow
-// flag: they stay at the spot. All on the game thread only.
+// kCoverMs later the body is hidden with FUN_142044220(ASBCharacter *, byte hide, byte), as SB's shows hide a character
+// (FUN_142434590). It sets the character's +0x3042, which keeps it hidden, and AActor::bHidden (+0x58, bit 0x20). The
+// last byte counts only for a show again. SB pools its characters (FUN_142405a40). Taking one from the pool again
+// (FUN_142121f40) clears +0x3042 through FUN_142121710, then bHidden through the vtable's +0x338 (0x142043d70): the next
+// Tachy is in sight. It does not clear a component's own hidden flag. The show's particles have no follow flag: they
+// stay at the spot. All on the game thread only.
 constexpr uint64_t kNewHandle = 0x14228a1b0, kAddShow = 0x14228ab60, kSetMainActor = 0x14228a790,
-                   kSetHidden = 0x14410e1a0;
-constexpr uint8_t kHideChildren = 2; // EComponentHiddenPropagation's last
+                   kHideCharacter = 0x142044220;
 constexpr char16_t kCoverShow[] = u"Despawn/M_Common_WarpLarge";
 // Loaded ahead with her class (raid warm, zones/bodies.lua's B.EXTRA). One not in memory: no cover, for AddShow would
 // load it in the frame.
