@@ -2296,6 +2296,41 @@ return run('page', {
             eq(sword.hidden, false, how .. ": SB's sword no longer hidden in game")
         end
     end,
+    -- Issue 120: SB's studio sword, hidden before the Weapons page, stayed shown after stop and forget: shown by the
+    -- page with no copy of ours standing, or no longer hidden by the turntable once ours was off.
+    forget_and_stop_hide_sbs_sword_again = function()
+        for _, how in ipairs({'stop', 'forget'}) do
+            for _, stands in ipairs({false, true}) do
+                local case = how .. (stands and ', ours turning' or ', no copy of ours')
+                local sword = {vis = stands, hidden = stands, SkeletalMesh = {path = 'x'}}
+                function sword:SetSkeletalMesh(m) self.SkeletalMesh = m end
+                function sword:IsVisible() return self.vis and not self.hidden end
+                function sword:SetVisibility(v) self.vis = v end
+                function sword:SetHiddenInGame(h) self.hidden = h end
+                local actor = {Mesh_Weapon = sword}
+                local SW = require('closet.weapon').new({any = true, items = function() return {} end,
+                    usable = function(path) return {path = path, Skeleton = {}} end,
+                    pawn = function() return actor end, components = function(a) return {a.Mesh_Weapon} end,
+                    mesh_path = function(c) return c.SkeletalMesh and c.SkeletalMesh.path end,
+                    valid = function(x) return x ~= nil end, store = function() return nil end,
+                    save = function() end, log = function() end, words = function() return T.en end})
+                local ours = {K2_SetWorldLocationAndRotation = function() end, SetWorldScale3D = function() end}
+                local TT = require('closet.equip.turntable').new({sword = SW.sword,
+                    stand = function() return stands and ours or nil end, dress = function() end, drop = function() end,
+                    key = function(c) return c.SkeletalMesh.path end,
+                    shot = function() return {at = {X = 0, Y = 0, Z = 0}} end,
+                    body = function() return {X = 1, Y = 0, Z = 0} end,
+                    bounds = function() return {Origin = {X = 0, Y = 0, Z = 0}, BoxExtent = {X = 1, Y = 1, Z = 50}} end,
+                    valid = function(x) return x end, full = tostring, log = function() end})
+                local p = on_button({}, 'weapons', {weapon = weapons({SPEAR}), studio_weapon = SW, turntable = TT})
+                p.pad('select')
+                p.tick(); p.tick()
+                eq(TT.turning(), stands, case) eq(sword:IsVisible(), not stands, case .. ': on the page')
+                p[how]()
+                eq(sword:IsVisible(), false, case .. ": SB's sword hidden again")
+            end
+        end
+    end,
     -- Review of 215d2d418: with the turntable unable to stand ours, SB's sword shows on the page as before it.
     sbs_sword_shows_when_the_turntable_cannot_stand_ours = function()
         local sword = {vis = false, hidden = false, SkeletalMesh = {path = 'x'}}

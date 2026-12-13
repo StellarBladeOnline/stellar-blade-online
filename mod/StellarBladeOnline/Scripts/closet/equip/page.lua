@@ -1747,6 +1747,12 @@ function EquipPage.new(o)
         end
         if row and row.weapon then row.line=pace.weapon_failed(id) end
         o.studio_weapon.tick()
+        -- Issue 120: SB's sword as it was before the page showed or hid it, for forget and stop (pace.sword_back).
+        if not on then pace.sword_was=nil
+        elseif pace.sword_was==nil then
+            local read,vis=pcall(function() return o.studio_weapon.sword():IsVisible() end)
+            if read then pace.sword_was=vis end
+        end
         local shown=on and not pace.wield_bad
         -- Schizo 8 Dec 2026 (the turntable): on the page the sword turns in front of her (closet/equip/turntable.lua).
         if o.turntable then o.turntable.tick(shown) end
@@ -1757,6 +1763,12 @@ function EquipPage.new(o)
             pace.sword_shown=on or nil
             o.studio_weapon.show(vis)
         end
+    end
+    -- SB's sword hidden again where the Weapons page closes with no tick after it, once our copy is off (the turntable's
+    -- stop unhides SB's).
+    function pace.sword_back()
+        if pace.sword_was==false then o.studio_weapon.show(false) end
+        pace.sword_was=nil
     end
     -- The Mix and Match grid (Schizo 7 Dec 2026, region grid): the Body tile's entry while no region list shows
     -- (wiring's buttons build page_model.grid's tiles while true).
@@ -4282,6 +4294,8 @@ function EquipPage.new(o)
             local fine,err=pcall(o.turntable.stop)
             if not fine then log('equip: turntable stop: '..tostring(err)) end
         end
+        local fine,err=pcall(pace.sword_back)
+        if not fine then log('equip: studio sword: '..tostring(err)) end
         studio.forget()
     end
     -- sbo off: our rows and tiles out of SB's widgets, SB's look back on the studio; one that raises skips nothing.
@@ -4302,6 +4316,7 @@ function EquipPage.new(o)
         local parts={{'hints',hints},{'camera',cam},{'region list',region},{'buttons',buttons},{'list',list},
             {'salon',salon},
             {'turntable',o.turntable or {stop=function() end}}, -- Our copy off the studio, SB's sword shown again.
+            {'studio sword',{stop=pace.sword_back}},
             {'studio weapon',o.studio_weapon or {stop=function() end}},{'studio',studio}} -- SB's sword back first.
         for _,p in ipairs(parts) do
             local ok,e=pcall(p[2].stop)
