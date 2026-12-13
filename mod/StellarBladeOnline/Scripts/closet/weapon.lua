@@ -25,6 +25,7 @@ Weapon.RESCAN=1 -- s between two looks for a sword that was not found on the sam
 -- first valid component listed is the sword whatever it holds, as SB's menu model's Mesh_Weapon holds none, and Blood
 -- Edge is put on it when nothing is picked). unread (fn -> how many packs the last read could not open,
 -- closet/packs.lua's unread; default none): a pick not found while one is unread may be in it, so its line is kept.
+-- loading (fn(path) -> true while an async load brings the pick's mesh in; default never): the sword waits for it.
 function Weapon.new(o)
     local self={}
     local pick -- {fit=, v=}, or nil for Blood Edge.
@@ -146,6 +147,7 @@ function Weapon.new(o)
             return give_back(c)
         end
         if o.mesh_path(c)==path then return true end
+        if o.loading and o.loading(path) then return true end -- Worn at a later tick.
         local m,why=o.usable(path)
         if not m then once(path,why); return false,why end
         c:SetSkeletalMesh(m,true)
@@ -209,7 +211,7 @@ function Weapon.new(o)
     -- The sword component, or nil (the studio's turntable places it: closet/equip/turntable.lua).
     function self.sword() return find() end
 
-    -- sbo off: SB's own sword back when ours is on. The pick and its line are kept: sbo on and the next load wear it.
+    -- sbo off: SB's own sword back when ours is on. The pick and its line are kept: the next game start wears it.
     function self.stop()
         local c=ours and find()
         if c then return give_back(c) end

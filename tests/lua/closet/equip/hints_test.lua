@@ -808,6 +808,62 @@ return run('hints', {
         h.show({{'Camera', 'None', key = 'C'}, {'Save', 'None', key = 'N'}})
         same(asked, {'N'}, 'the miss looked up at the first show, the others held')
     end,
+    -- Issue 161: the pad glyphs of our hints loaded on the game thread at the first show. pad_paths gives their texture
+    -- paths for an async load, preload_pad holds one a call: the first show then loads none. A texture the load did not
+    -- bring is loaded at the first show, as before. Without SB's table in memory pad_paths reads and loads nothing.
+    pad_glyphs_are_preloaded_so_the_first_show_loads_none = function()
+        F.reset()
+        local p = F.page({})
+        local find, load, made = StaticFindObject, LoadAsset, F.paths[Parts.CLASS.hint].make
+        local DS = '/Game/Art/UI/Texture/Interaction/DualSense/KeyIcon_DualSense_'
+        local KEYS = {UI_FaceButton_Bottom = 'Gamepad_FaceButton_Bottom', UI_FaceButton_Right = 'Gamepad_FaceButton_Right',
+            UI_FaceButton_Top = 'Gamepad_FaceButton_Top'}
+        local mem, loads, held, reads, logs = {}, {}, {}, 0, {}
+        local function tex(path)
+            mem[path] = F.obj('Texture2D', {GetFullName = function() return 'Texture2D ' .. path end})
+        end
+        F.paths[Parts.CLASS.hint].make = function()
+            local w = made()
+            local root, img = F.panel('Overlay'), F.panel('Image_ps')
+            img.Brush = {ResourceObject = F.obj('Texture2D', {GetFullName = function()
+                return 'Texture2D /Game/Art/UI/Texture/Interaction/XBOX_Item/KeyIcon_XboxOne_A' end})}
+            function img:SetBrushFromTexture(t) self.tex = t end
+            root:AddChild(img)
+            w.WidgetTree = F.obj('WidgetTree', {RootWidget = root})
+            w.glyph, w.icon_ps = img, img
+            function w:SetResourceAction(a)
+                self.InputAction1 = ({Positive = 'UI_FaceButton_Bottom', Negative = 'UI_FaceButton_Right'})[a] or a
+            end
+            return w
+        end
+        StaticFindObject = function(path) return mem[path] or find(path) end
+        LoadAsset = function(path) loads[#loads + 1] = path; tex(path) end
+        local good, why = pcall(function()
+            local h = Hints.new({master = function() return p.master end, controller = function() return PC end,
+                sb_bar = function() return 0 end, ps = function() return false end, clock = function() return 0 end,
+                key_texture = function() return nil end, hold = function(t) held[#held + 1] = t end,
+                log = function(m) logs[#logs + 1] = m end, pad_key = function(a) return KEYS[a] end,
+                ps_path = function(k) reads = reads + 1; return DS .. k end})
+            same(h.pad_paths(), {}, "SB's table not in memory: no path") eq(reads, 0, 'and no read of it')
+            mem[Hints.KEY_IMAGES] = F.obj('UIKeyImageAssetTable')
+            same(h.pad_paths(), {DS .. 'Gamepad_FaceButton_Bottom', DS .. 'Gamepad_FaceButton_Right',
+                DS .. 'Gamepad_FaceButton_Top'}, "each action's texture, Positive and Negative by their UI action")
+            tex(DS .. 'Gamepad_FaceButton_Bottom'); tex(DS .. 'Gamepad_FaceButton_Right') -- The async load; no Triangle.
+            local calls = 1
+            while h.preload_pad(function(path) return mem[path] end) do calls = calls + 1 end
+            eq(calls, 3, 'one a call') eq(#held, 2, 'each texture in memory held') eq(#loads, 0, 'no load')
+            eq(logs[#logs], 'equip hints: PlayStation glyphs preloaded: 2 of 3, one a frame')
+            h.show({{'Select', 'Positive'}, {'Leave', 'Negative'}})
+            local k = p.root.children
+            ok(k[1].glyph.tex == held[1] and k[2].glyph.tex == held[2], 'both drawn')
+            eq(#loads, 0, 'the first show loads none')
+            h.show({{'Apply', 'UI_FaceButton_Top'}})
+            same(loads, {DS .. 'Gamepad_FaceButton_Top'}, 'the miss loaded at its first show')
+            eq(h.preload_pad(function() end), false, 'done')
+        end)
+        StaticFindObject, LoadAsset, F.paths[Parts.CLASS.hint].make = find, load, made
+        if not good then error(why, 0) end
+    end,
     -- (per-frame garbage): the same line shown again builds no signature string; a changed one is drawn.
     the_same_line_again_builds_no_string = function()
         local h, p = make()

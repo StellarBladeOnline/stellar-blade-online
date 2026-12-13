@@ -411,7 +411,13 @@ local function make(w, real, opts)
             hovered = function() return s.hint_hover end}), pad_device = function() return s.pad_dev end,
         -- The Earring list's custom rows: s.ear_ids (the CNS earrings installed), none by default.
         custom_rows = function(kind)
-            if kind ~= 'earring' then return {row('custom:x'), row('custom:y')} end
+            if kind ~= 'earring' then
+                local rows = {row('custom:x'), row('custom:y')}
+                for _, r in ipairs(rows) do -- s.worn_marks: the worn mark, as closet/equip/rows.lua gives it.
+                    for _, c in ipairs(s.worn) do if s.worn_marks and c.fit == r.fit then r.worn = true end end
+                end
+                return rows
+            end
             local out = {}
             for i, id in ipairs(s.ear_ids or {}) do out[i] = row(id) end
             return out
@@ -2294,6 +2300,41 @@ return run('page', {
             p[how]()
             eq(dropped, 1, how .. ': ours gone') eq(TT.turning(), false)
             eq(sword.hidden, false, how .. ": SB's sword no longer hidden in game")
+        end
+    end,
+    -- Issue 120: SB's studio sword, hidden before the Weapons page, stayed shown after stop and forget: shown by the
+    -- page with no copy of ours standing, or no longer hidden by the turntable once ours was off.
+    forget_and_stop_hide_sbs_sword_again = function()
+        for _, how in ipairs({'stop', 'forget'}) do
+            for _, stands in ipairs({false, true}) do
+                local case = how .. (stands and ', ours turning' or ', no copy of ours')
+                local sword = {vis = stands, hidden = stands, SkeletalMesh = {path = 'x'}}
+                function sword:SetSkeletalMesh(m) self.SkeletalMesh = m end
+                function sword:IsVisible() return self.vis and not self.hidden end
+                function sword:SetVisibility(v) self.vis = v end
+                function sword:SetHiddenInGame(h) self.hidden = h end
+                local actor = {Mesh_Weapon = sword}
+                local SW = require('closet.weapon').new({any = true, items = function() return {} end,
+                    usable = function(path) return {path = path, Skeleton = {}} end,
+                    pawn = function() return actor end, components = function(a) return {a.Mesh_Weapon} end,
+                    mesh_path = function(c) return c.SkeletalMesh and c.SkeletalMesh.path end,
+                    valid = function(x) return x ~= nil end, store = function() return nil end,
+                    save = function() end, log = function() end, words = function() return T.en end})
+                local ours = {K2_SetWorldLocationAndRotation = function() end, SetWorldScale3D = function() end}
+                local TT = require('closet.equip.turntable').new({sword = SW.sword,
+                    stand = function() return stands and ours or nil end, dress = function() end, drop = function() end,
+                    key = function(c) return c.SkeletalMesh.path end,
+                    shot = function() return {at = {X = 0, Y = 0, Z = 0}} end,
+                    body = function() return {X = 1, Y = 0, Z = 0} end,
+                    bounds = function() return {Origin = {X = 0, Y = 0, Z = 0}, BoxExtent = {X = 1, Y = 1, Z = 50}} end,
+                    valid = function(x) return x end, full = tostring, log = function() end})
+                local p = on_button({}, 'weapons', {weapon = weapons({SPEAR}), studio_weapon = SW, turntable = TT})
+                p.pad('select')
+                p.tick(); p.tick()
+                eq(TT.turning(), stands, case) eq(sword:IsVisible(), not stands, case .. ': on the page')
+                p[how]()
+                eq(sword:IsVisible(), false, case .. ": SB's sword hidden again")
+            end
         end
     end,
     -- Review of 215d2d418: with the turntable unable to stand ours, SB's sword shows on the page as before it.
@@ -7521,6 +7562,57 @@ return run('page', {
         L.sort = 1; s.now = s.now + 0.1; p.tick()
         grid_then(p, s, L, 'suit')
         eq(p.sort(), nil, "SB's By Name chosen last: no Custom")
+    end,
+    -- Issue 124: with a custom outfit worn the Nano Suit list opened on its first row (Skin Suit), since SB's list has
+    -- no row for a pack suit. It opens on the Custom list on the worn row, again after another list (which drops the
+    -- sort kept), until the player sorts the list; the next menu opening starts again.
+    the_suit_list_opens_on_the_worn_custom_outfit = function()
+        local function open(p, s, L, kind)
+            L.kind = nil; s.now = s.now + 0.1; p.tick()
+            L.sort = 0; L.kind = kind or 'suit'; s.now = s.now + 0.1; p.tick()
+        end
+        local p, s, L, _, _, _, R = make({})
+        s.worn_marks = true
+        s.worn = {{fit = 'y'}}
+        open(p, s, L)
+        eq(p.sort(), 'custom', 'the first open') same(R.opens, {'custom'}) eq(R.at, 'custom:y', 'on the worn row')
+        eq(s.tops[#s.tops], true)
+        eq(count(s.logs, "equip: closet sort at the list's open: custom (a custom outfit is worn)"), 1)
+        -- Back, the Earring list, then the Nano Suit list again, nothing sorted.
+        s.close_answer = 'asked'
+        eq(p.key('back'), true)
+        open(p, s, L, 'earring') eq(p.sort(), nil, 'not on the Earring list')
+        open(p, s, L)
+        eq(p.sort(), 'custom', 'again after another list') same(R.opens, {'custom', 'custom'}) eq(R.at, 'custom:y')
+        -- Stock, then SB's own sort: kept at the list's next open in this menu.
+        s.now = s.now + EquipPage.TOP_SETTLE + 0.01; p.tick()
+        s.top_n = 1; s.now = s.now + EquipPage.TOP_SETTLE + 0.01; p.tick() eq(p.sort(), 'stock')
+        s.top_n = 1; s.now = s.now + EquipPage.TOP_SETTLE + 0.01; p.tick() eq(p.sort(), nil)
+        open(p, s, L)
+        eq(p.sort(), nil, "SB's own sort stays") same(R.opens, {'custom', 'custom'})
+        -- The menu closed and opened again.
+        s.page = 0; s.now = s.now + 0.1; p.tick()
+        s.page = 1
+        open(p, s, L)
+        eq(p.sort(), 'custom', 'the next menu opening')
+        -- SB's By Name chosen before the custom outfit was put on: that sort stays too.
+        p, s, L = make({})
+        s.worn_marks = true
+        open(p, s, L)
+        eq(p.sort(), nil, "no custom outfit worn: SB's own sort")
+        L.sort = 1; s.now = s.now + 0.1; p.tick()
+        s.worn = {{fit = 'y'}}
+        open(p, s, L)
+        eq(p.sort(), nil, "SB's By Name stays")
+        -- A worn suit with no Custom row (a game suit the player does not own), and the Earring list.
+        p, s, L, _, _, _, R = make({})
+        s.worn_marks = true
+        s.worn = {{fit = 'SB.CH_P_EVE_02'}}
+        open(p, s, L)
+        eq(p.sort(), nil, 'not a custom outfit')
+        s.worn = {{fit = 'y'}}
+        open(p, s, L, 'earring')
+        same(R.opens, {}, 'not on the Earring list')
     end,
     -- Between two list reads our tiles' focus is read only on a frame input may have moved it (a pad
     -- word, a key, a held key or pad bit, EquipPage.SENSE s after); with none, at the next list read (TICK).
