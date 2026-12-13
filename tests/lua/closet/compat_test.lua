@@ -94,6 +94,22 @@ local tests={
         for _, id in ipairs({'Minervha_SBikini_519', 'Minervha_Kaine_508', 'Minervha_Home_520', 'Minervha_Cammy_515',
             'Minervha_ChunLiBahting_521'}) do eq(family[id], 'minervha', id) end
     end,
+    -- The seven P-series bodies are one body from the thigh up and differ in heel pose. Base Body lists Haley (Harris
+    -- and Nell have the same skin) and Serena (Sharen's is the same; Mantis and Psylocke differ only below the knee).
+    the_p_series_lists_one_base_body_per_shape = function()
+        local base = {}
+        for _, path in ipairs(files()) do
+            local text = read(path)
+            local items = stub_items(Json.decode(text))
+            CnsImport.sidecar(text, path, items)
+            for _, item in ipairs(items) do
+                local c = item.Closet
+                if c.Body == 'p_series' and c.Base then base[#base + 1] = item.UniqueFitID end
+            end
+        end
+        table.sort(base)
+        same(base, {'Haley_Bunny_P', 'SerenaSwimsuit_P'})
+    end,
     -- Task 4: the Ayane pieces that fit only her body sit on it alone; EmaFrost's Leg Gems fit no listed body.
     ayane_pieces_sit_on_ayane_only_and_emafrost_leg_gems_are_left_out = function()
         local function load(name)
