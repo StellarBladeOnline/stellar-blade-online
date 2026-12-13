@@ -78,7 +78,8 @@ end
 local class=object({},{})
 local function drone(x,fields)
     local d={x=x,lightAddByVol=0,radiusAddByVol=0,AdaptiveLightPower=0.15,LightPower=20,
-        SpotLight_OriginLocation={X=0,Y=0,Z=1},SpotLight_OffsetLocation={X=3.5,Y=0,Z=0},SpotLight=component(true),FX_Lensflare=component(true)}
+        SpotLight_OriginLocation={X=0,Y=0,Z=1},SpotLight_OffsetLocation={X=3.5,Y=0,Z=0},
+        SpotLight=component(true),FX_Lensflare=component(true)}
     for k,v in pairs(fields or {}) do d[k]=v end
     return object(d,{K2_GetActorLocation=function(me) return {X=me.x,Y=0,Z=0} end,GetClass=function() return class end})
 end

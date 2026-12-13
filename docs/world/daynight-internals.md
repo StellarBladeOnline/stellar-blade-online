@@ -412,14 +412,15 @@ actor tick (`0x141A59970`) calls the same setter each frame with the map's `Dron
 tick writes 0 again. That wins only if the drone ticks after EVE, which has not been checked in game yet.
 
 The profile and the cone are read off the light as it comes on and given back as it goes out. After a Lua reload those
-values are gone: `Capped2`, 30 and 40, and a haze of 1 take their place. Matrix XIII sets its own cone on the same light, also while it
-shines. The next 250 ms pass then puts the wide cone back and keeps Matrix XIII's for later. As the light goes out it
-gets SB's own intensity (`AdaptiveLightPower * 375 + LightPower`, the drone's two fields) before its profile. The
-Blueprint writes none in photo mode, so `sbo off` there leaves SB's light and not darkness.
+values are gone: `Capped2`, 30 and 40, and a haze of 1 take their place. Matrix XIII sets its own cone on the same
+light, also while it shines. The next 250 ms pass then puts the wide cone back and keeps Matrix XIII's for later. As the
+light goes out it gets SB's own intensity (`AdaptiveLightPower * 375 + LightPower`, the drone's two fields) before its
+profile. The Blueprint writes none in photo mode, so `sbo off` there leaves SB's light and not darkness.
 
 Under water the Blueprint keeps `f` at about 3 (`MinUWLightPower`), so SB's own light reaches about 1100. The tick also
-sets `f * 6000` there. The formula above overwrites it in the same tick, except in photo mode. The
-300000 is not tuned in game yet: `sbo daynight light <n>` tries another value, from 1 to 2000000, until a Lua reload.
+sets `f * 6000` there. The formula above overwrites it in the same tick, except in photo mode. A photo under water at
+night is therefore dark: the light has that `f * 6000`, about 18000, with its profile off. The 300000 is not tuned in
+game yet: `sbo daynight light <n>` tries another value, from 1 to 2000000, until a Lua reload.
 
 - The light follows the sun: 0 at 0 degrees, full at -4 degrees, where the moon takes over. Each change fades over 2 s
   at most. It shines only while the sky is SBO's, so a map with a fixed light keeps SB's drone light.
