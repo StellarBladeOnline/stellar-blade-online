@@ -159,12 +159,16 @@ int main() {
       assert(!dead(life));
   }
 
-  { // A dead body's timer: Tachy's 134.5 s comes down to 0.6 s, a shorter one of hers stays. The other raid bosses'
-    // (1 to 10 s) stay, a longer one comes down to 10 s. A negative one stays (SB leaves that body).
-    assert(body_time(134.5f, kTachy) == 0.6f && body_time(0.2f, kTachy) == 0.2f && body_time(-1, kTachy) == -1);
-    assert(body_time(134.5f, 4100) == 10 && body_time(10.5f, 4100) == 10);
-    for (const float t : {10.0f, 6.5f, 1.0f, 0.0f, -1.0f})
-      assert(body_time(t, 4100) == t);
+  { // A dead body's timer: Tachy's 134.5 s comes down to 1.8 s, to 0.6 s after a fault of her cover. A shorter one of
+    // hers stays. The other raid bosses' (1 to 10 s) stay, a longer one comes down to 10 s. A negative one stays (SB
+    // leaves that body).
+    assert(body_time(134.5f, kTachy, true) == 1.8f && body_time(134.5f, kTachy, false) == 0.6f);
+    assert(body_time(0.2f, kTachy, true) == 0.2f && body_time(-1, kTachy, true) == -1);
+    for (const bool covers : {true, false}) {
+      assert(body_time(134.5f, 4100, covers) == 10 && body_time(10.5f, 4100, covers) == 10);
+      for (const float t : {10.0f, 6.5f, 1.0f, 0.0f, -1.0f})
+        assert(body_time(t, 4100, covers) == t);
+    }
   }
 
   { // A death with EVE's GUID at +0x638: killed killer=1.
@@ -424,22 +428,36 @@ int main() {
     assert(g.frame(9000, 1390) == 0);
     assert(g.frame(11390, 1390) == 2390 && g.frame(11500, 1390) == 110 && g.frame(11600, 1390) == 0);
   }
-  { // the cover of Tachy's death: once per body, her hide once kCoverMs after the show began, none when it did not
+  { // the cover of Tachy's death: she goes down, kFallMs later the warp, kCoverMs later her hide, each once per body
     using C = Cover;
     assert(covered(kTachy) && !covered(985040106));
     C c;
-    assert(c.step(0, 100) == C::none && c.step(7, 100) == C::play);
-    assert(c.step(7, 101) == C::none); // not begun: the show was refused
-    assert(c.step(7, 100 + kCoverMs) == C::none);
-    assert(c.step(8, 1000) == C::play);
-    c.began(1000);
-    assert(c.step(8, 1000 + kCoverMs - 1) == C::none && c.step(8, 1000 + kCoverMs) == C::hide);
-    assert(c.step(8, 5000) == C::none);
-    assert(c.step(0, 5001) == C::none && c.step(9, 5002) == C::play); // the next raid's
-    assert(kCoverMs < uint64_t(kTachyBody * 1000)); // hidden before SB removes her
-    c.began(6000);
-    assert(c.step(0, 6001) == C::none && c.step(9, 6000 + kCoverMs) != C::hide); // dropped (a map load): no late hide
+    assert(c.step(0, 100) == C::none && c.step(7, 1000) == C::fall);
+    assert(c.step(7, 1001) == C::fall); // not made yet (a logic task in flight): asked again
+    c.made(true, 1010);
+    assert(c.step(7, 1010 + kFallMs - 1) == C::none && c.step(7, 1010 + kFallMs) == C::warp);
+    c.made(true, 3000);
+    assert(c.step(7, 3000 + kCoverMs - 1) == C::none && c.step(7, 3000 + kCoverMs) == C::hide);
+    c.made(true, 3200);
+    assert(c.step(7, 9000) == C::none && c.step(0, 9001) == C::none);
+    // She cannot go down: the warp in that frame. No warp: hidden in that frame, so she never stands there.
+    assert(c.step(8, 10000) == C::fall);
+    c.made(false, 10000);
+    assert(c.step(8, 10000) == C::warp);
+    c.made(false, 10000);
+    assert(c.step(8, 10000) == C::hide);
+    c.made(true, 10000);
+    assert(c.step(8, 10000) == C::none);
+    // Dropped in the middle (a map load): no late step. The next body starts with its fall.
+    assert(c.step(9, 11000) == C::fall);
+    c.made(true, 11000);
+    assert(c.step(0, 11001) == C::none && c.step(0, 11000 + kFallMs) == C::none);
+    assert(c.step(9, 20000) == C::fall);
+    // Hidden before SB removes her, and her body goes before the fall's show (2 s) lets go of its last pose.
+    assert(kFallMs + kCoverMs < uint64_t(kTachyBody * 1000) && kTachyBody < 2);
     for (const char *p : kCoverAssets)
+      assert(sbo::keep::path_ok(p));
+    for (const char *p : kFallAssets)
       assert(sbo::keep::path_ok(p));
   }
 

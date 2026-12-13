@@ -42,10 +42,13 @@ Two spots stand at least 190 m apart, so EVE leaves one zone's 100 m leash befor
 - A kill by EVE pays 40 x tier for the first kill of that zone on a day, else 10 x tier, under
   `raidz<zone>t<tier>@<day>#<unix>`. There is no entry price. The zone then rests 900 s. While SP's ledger refuses the
   pay (a Night Operation run or its shop), the kill waits and is paid once the ledger takes it.
-- A dead boss's body goes after the time its row gives, 10 s at most. Tachy's goes after 0.6 s: her
-  row gives 134.5 s and she has no death animation. SB's large monster warp (`Despawn/M_Common_WarpLarge`) plays over
-  her at once and 0.15 s later her body is hidden. It loads ahead with her class. If it is not in memory or does not
-  start, she stays in sight for the 0.6 s. `raid boss <guid> dead` in the log says which.
+- A dead boss's body goes after the time its row gives, 10 s at most. Tachy's goes after 1.8 s: her
+  row gives 134.5 s and she has no death animation. She goes down with her own knockdown animation, which SB's show
+  `Condition/Result_State_KnockDown_S_Bw_Boss` plays. 1.2 s later SB's large monster warp
+  (`Despawn/M_Common_WarpLarge`) plays over her. 0.15 s after it her body is hidden. Both shows load ahead with her
+  class. If she cannot go down, the warp plays at once. If the warp cannot play, her body is hidden at once. After a
+  fault in these steps her body is hidden and a later one goes after 0.6 s. `raid boss <guid> dead` in the log has one
+  line per step: `she goes down`, `warp over its body`, `hidden`, each with the reason when it was not played.
 - A kill by anything else pays nothing. The zone waits 30 s before it asks again.
 - Zones run in single play only. They wait in Online (Online pays from the server wallet), during sbo off, photo mode
   and a raid. A Coop session or Online that begins with a boss up ends it with no pay, as a map load does. sbo off

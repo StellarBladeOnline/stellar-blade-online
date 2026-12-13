@@ -69,11 +69,14 @@ B.CLASS={
     RL_B_Scarlet_001='/Game/DLC_2/Art/Character/Monster/CH_M_NA_961/Blueprints/CH_M_NA_961_Blueprint',
 }
 -- What raid warm loads besides for a body: for Tachy SB's large monster warp, its particles and its sound, which cover
--- her body at her death (native/src/world/raids/raid.h's kCoverAssets).
+-- her body at her death (native/src/world/raids/raid.h's kCoverAssets), then the show and the animation with which she
+-- goes down before it (kFallAssets).
 B.EXTRA={tachy={
     '/Game/Art/Show/Despawn/M_Common_WarpLarge.M_Common_WarpLarge',
     '/Game/Art/FX/Char/Monster/Common/Warp/NS_monsterWarp_Large.NS_monsterWarp_Large',
     '/Game/Sound/Skill/Common/M_Warp_L_Cue.M_Warp_L_Cue',
+    '/Game/Art/Show/Condition/Result_State_KnockDown_S_Bw_Boss.Result_State_KnockDown_S_Bw_Boss',
+    '/Game/Art/Character/Monster/CH_M_NA_21/Animation/Result_State_KnockDown_S_Fw.Result_State_KnockDown_S_Fw',
 }}
 B.BY={}
 for _,b in ipairs(B.LIST) do B.BY[b.key]=b end
