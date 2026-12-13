@@ -38,9 +38,9 @@ function Partner.new(o)
             return false,'Use: sbo look [cloth|dyes|effects|drone|sounds|faces on|off]'
         end
         look[feature]=state=='on'
-        puppet.rebuild('look')
+        local removed=puppet.rebuild('look')
         return true,named..' '..state..' until the mod reloads (game start or Ctrl+R; sbo-settings.txt unchanged); '
-            ..'the ghost is built again.'
+            ..'the ghost is built again.'..(removed and ' '..removed or '')
     end
     -- sbo record and sbo replay: on (with the ghost on, which publishes her capture) or off.
     for _,name in ipairs({'record','replay'}) do

@@ -353,7 +353,8 @@ bool write_puppet(Drawn &ghost) {
       refused(ghost, -2, Io::gone);
   }
   stamp = stamp >= 1e6f ? 2.f : stamp + 1.f;
-  if (write_mailbox(objects, d.mailbox, d.mailbox_class, d.puppet[0], ghost.draw_root, fx_stamp, stamp) != Io::ok) {
+  if (write_mailbox(objects, d.mailbox, d.mailbox_class, d.puppet[0], ghost.draw_root, effects_on ? fx_stamp : -1.f,
+                    stamp) != Io::ok) { // -1: effects faulted, Lua stops the ones playing.
     all = false;
     refused(ghost, -1, Io::gone);
   }

@@ -1484,7 +1484,8 @@ function Puppet.new(link,capture,say,name_tag,look,words,sentinel,solo,slot)
     -- Each time it shows, its cloth starts again from the pose it shows in, never stretched from where it was. While it
     -- shows, the root moves without the teleport flag: the flag reaches a cloth part through the attachment and clears
     -- its inertia, so the strands would hang and never trail. Hidden, or a step over TELEPORT, it teleports. A new
-    -- effects stamp in the mailbox is a slot box just written: only then are the boxes read. Our photo mode's veils
+    -- effects stamp in the mailbox is a slot box just written: only then are the boxes read. A stamp of -1 is a fault in
+    -- the native effects: the instances playing are stopped and no box is read again. Our photo mode's veils
     -- (self.photo) keep the ghost or its tag out of the shot, as her stay in a solo area keeps the ghost out.
     function self.place()
         local g=ghost
@@ -1566,7 +1567,8 @@ function Puppet.new(link,capture,say,name_tag,look,words,sentinel,solo,slot)
             end
             if g.slots and s.X~=g.fx_stamp then
                 g.fx_stamp=s.X
-                local shown,fx_why=pcall(show_effects,g) -- Its own pcall: a failure stops effects, never the ghost.
+                local shown,fx_why=false,'the native part stopped them' -- Its stamp is -1 after a fault there.
+                if s.X>=0 then shown,fx_why=pcall(show_effects,g) end -- A failure stops effects, never the ghost.
                 if not shown then
                     for _,slot in ipairs(g.slots) do -- None left looping.
                         pcall(function() local fx=valid(slot.fx); if fx then fx:Deactivate() end end)

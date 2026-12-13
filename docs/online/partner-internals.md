@@ -310,7 +310,8 @@ refused` counts reads and writes (a refusal of either). Not tested in game yet.
 
 Effects fill the pose's six slots, and the native part writes the drawn slots into six boxes beside the mailbox, from
 which Lua starts and moves the effects. Effects have their own fault latch, so a fault there turns effects off for the
-run and the ghost stays. See [Ghost](partner.md#looks).
+run and the ghost stays. The mailbox then gets -1 as its effects stamp. Lua stops the effects still playing on the
+ghost and says `Effects off on this ghost: the native part stopped them` once. See [Ghost](partner.md#looks).
 
 Indexes 1 to 19 are `Capture.EFFECTS`, which both sides compile in. After each new EVE the capture looks the 19 up in
 memory, one each 250 ms. A path it did not find is not looked up again on that map. A listed system that loads later on

@@ -1508,6 +1508,28 @@ box.RelativeScale3D.X=14
 box.RelativeScale3D.Z=40
 assert(ghost.place()==nil and box_reads==0 and actor.hidden==false,'No box read again')
 spawn_fails=false
+-- A fault in the native part: it writes -1 for the effects stamp and no box any more. Each playing instance is stopped,
+-- said once, no box read; the ghost goes on.
+do
+    ghost.rebuild('look')
+    build()
+    actor=spawned[#spawned]
+    box=actor.mailbox
+    clock=clock+1
+    slot(1,1,0,1)
+    slot(2,2,0,1)
+    box.RelativeScale3D.X,box.RelativeScale3D.Z=2,41
+    assert(ghost.place()==nil and actor.hidden==false)
+    local first,second=spawns[#spawns-1].fx,spawns[#spawns].fx
+    assert(#spawns==18 and not first.stopped and not second.stopped,'Two looping: '..#spawns)
+    box_reads=0
+    box.RelativeScale3D.X=-1
+    ok,message=ghost.place()
+    assert(first.stopped and second.stopped,'None left looping')
+    assert(ok==false and message=='Effects off on this ghost: the native part stopped them',tostring(message))
+    box.RelativeScale3D.Z=42
+    assert(ghost.place()==nil and box_reads==0 and actor.hidden==false,'Said once, no box read')
+end
 
 -- Systems named by path (the table's fx lines): one of the game's FX folders and one mod_assets() names (a mod both
 -- players have) are loaded in the build, a step each; another mod's is never looked up. A slot naming one starts it as
