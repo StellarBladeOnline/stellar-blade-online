@@ -260,7 +260,8 @@ yet, the first kills and the cap's lines of the last hour.
 | `sbo tiers trait` / `sbo tiers trait <name> <on\|off>` | The tier traits' switches, for this game launch |
 
 The World tiers page on the SBO menu's Modes tab shows the setting, the state and the open seeds. Select turns the
-setting over, says why the tiers are off or held, or pays now.
+setting over, says why the tiers are off or held, or pays now. The reasons are in the menu's language
+(`ui/text/`, `tiers.why_...`). One from Survival Protocol and a file error show in English, as in the log.
 
 ## Tests
 

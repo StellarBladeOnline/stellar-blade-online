@@ -6,7 +6,13 @@
 -- save's setting (Select turns it over), the state (on, held or off; Select says why) and the seeds of the open kills
 -- (Select pays them now).
 -- Words: the tiers table of ui/text/.
-local Page={}
+-- WHY: the words for a reason (tiers.lua's and its wiring's English, which the log and the console keep) or a hold word
+-- (native/src/fight/tiers/tiers.h). A reason not listed (Survival Protocol's own, a file error) shows as it is.
+local Page={WHY={load='why_load',net='why_net',zone='why_zone',theater='why_theater',photo='why_photo',
+    ['off on this save']='why_off',['waiting for the line of the host of the Coop session']='why_wait',
+    ['off on the host of the Coop session']='why_host',['world tiers run on a coop save only']='why_save',
+    ['not a coop save']='why_save',['the Steam link is not ready yet']='why_steam',['a race is on']='why_race'}}
+local function words(t,why) return t[Page.WHY[why]] or why end
 -- o: installed() (true with SP's SBO mode), state() (fight/tiers/tiers.lua's: want, why, native, held, save, open),
 -- set(on) and pay() (its own: ok and why).
 function Page.new(o)
@@ -18,17 +24,17 @@ function Page.new(o)
         return {
             {id='save',label=t.save,value=s.save and t.on or t.off,select=function()
                 local ok,why=o.set(not s.save)
-                if not ok then return false,why end
+                if not ok then return false,words(t,why) end
                 return true,s.save and t.now_off or t.now_on
             end},
             {id='state',label=t.state,value=state,select=function()
-                if s.native=='held' then return false,s.held end
+                if s.native=='held' then return false,words(t,s.held) end
                 if s.native=='on' then return true,t.active end
-                return false,s.why
+                return false,words(t,s.why)
             end},
             {id='pay',label=t.pay,value=t.seeds:format(s.open or 0),select=function()
                 local paid,why=o.pay()
-                if not paid then return false,why end
+                if not paid then return false,words(t,why) end
                 return true,t.seeds:format(paid)
             end},
         }
