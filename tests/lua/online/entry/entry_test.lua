@@ -270,7 +270,7 @@ do
     assert(opened==2 and presses==0,'The flow open: its clicks are dropped')
     busy=false
     click()
-    assert(opened==2 and presses==0,'The click that closed the flow does not open it again')
+    assert(opened==2 and presses==0,'A click made just before the flow closed does not open it again')
     click()
     assert(opened==3)
     button.vis=1

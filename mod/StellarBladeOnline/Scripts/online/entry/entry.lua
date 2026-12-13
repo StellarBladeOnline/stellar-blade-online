@@ -113,7 +113,7 @@ function Entry.new(o)
     end
     -- The left clicks since the last pass: an accept when ShortCut shows under the mouse. Read at every title pass, so
     -- the presses made before ShortCut shows or while the flow is open are dropped. So are those the first pass after
-    -- its close reads: the click that closed it can be one of them.
+    -- its close reads: a click made while it was still open can be one of them.
     local function clicks_pass()
         if not o.clicks then return end
         local busy=o.busy~=nil and o.busy()==true
