@@ -40,6 +40,12 @@ s.members={{id='9',slot=0,linked=true}}; s.maps={[0]='/game/e04'}
 s.mine=nil; assert(shared()==true,'our map unknown dropped the last one')
 s.maps[0]='/game/e07'; assert(shared()==false)
 
+-- f2. Our map never read yet and hers not known either: not shared, the two unknowns are no match. A fresh answer, as
+-- the one above keeps the last map it read.
+local fresh=Nopause.shared({online=function() return false end,mode=function() return 'host' end,
+    members=function() return {{id='9',slot=0,linked=true}} end,her_map=function() end,my_map=function() end})
+assert(fresh()==false,'two unknown maps count as one')
+
 -- g. Online: on as before, whatever the maps (the rule holds, the server decides later).
 s.online=true; assert(shared()==true,'Online')
 s.members={}; assert(shared()==true,'Online with no member')

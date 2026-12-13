@@ -292,7 +292,8 @@ photohunt=on
 # another player linked with you stands on your map: its pause menu, the weapon and ammo selection, the inventory,
 # the map, shops and popups. SBO's photo sync pause and cutscene wait still pause the world. So do the game's photo
 # mode, its loading waits, its full-screen videos and the areas it plays alone. Solo play pauses as before. The host
-# of a Coop session decides it for every player. In Online it is on.
+# of a Coop session decides it for every player. In Online it is on and acts only while another
+# player is linked with you.
 no_pause=on
 ]]
 -- The looks are comments only in the file above: an old file and a new one both follow the code's default here. A file
