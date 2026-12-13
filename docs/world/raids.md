@@ -24,11 +24,14 @@ ledger spent.
 (WasteLandB). Each zone has a max tier from 2 to 6 (`zones/list.lua`). Every spot was read in game with `sbo raid spot`.
 Two spots stand at least 190 m apart, so EVE leaves one zone's 100 m leash before she is within 90 m of another spot.
 
-- EVE within 160 m of a zone's spot: the zone asks the native part to load its boss's blueprint class ahead (`raid
-  warm`, `B.CLASS` in `zones/bodies.lua`) with SB's async loader. The native part holds the classes of one boss at a
-  time. They are let go once EVE is farther than 160 m from every spot or a Coop session or Online begins.
+- EVE within 160 m of a zone's spot: the zone asks the native part to load ahead its boss's blueprint class and the
+  warp it arrives under (`raid warm`, `B.CLASS` and `B.WARP` in `zones/bodies.lua`) with SB's async loader. The native
+  part holds the classes of one boss at a time. They are let go once EVE is farther than 160 m from every spot or a
+  Coop session or Online begins.
 - EVE within 90 m of a zone's spot: the zone asks the native part for its boss (`raid spawn`, as a raid does). The
-  native part sets the boss's draw distance to 120 m. SB draws an actor with no EventSpawn row up to 50 m only. A spawn
+  native part sets the boss's draw distance to 120 m. SB draws an actor with no EventSpawn row up to 50 m only, so the
+  boss is out of sight until then. SB's large monster warp (`Despawn/M_Common_WarpLarge`) plays at its place first and
+  the draw distance follows 0.15 s later. If the warp is not in memory or does not start, it follows at once. A spawn
   refused because EVE stands in another of SB's zones is asked again after 2 s. The spawn waits until the load
   answers. EVE within 60 m ends that wait.
 - The boss comes from 22 bodies (`zones/bodies.lua`) at a raid tier (`zones/draw.lua`). The zone's max tier has 40 %,
@@ -42,19 +45,25 @@ Two spots stand at least 190 m apart, so EVE leaves one zone's 100 m leash befor
 - A kill by EVE pays 40 x tier for the first kill of that zone on a day, else 10 x tier, under
   `raidz<zone>t<tier>@<day>#<unix>`. There is no entry price. The zone then rests 900 s. While SP's ledger refuses the
   pay (a Night Operation run or its shop), the kill waits and is paid once the ledger takes it.
-- A dead boss's body goes after the time its row gives, 10 s at most. Tachy's goes after 0.6 s: her
-  row gives 134.5 s and she has no death animation. SB's large monster warp (`Despawn/M_Common_WarpLarge`) plays over
-  her at once and 0.15 s later her body is hidden. It loads ahead with her class. If it is not in memory or does not
-  start, she stays in sight for the 0.6 s. `raid boss <guid> dead` in the log says which.
+- A dead boss's body goes after the time its row gives, 10 s at most. Tachy's goes after 1.8 s: her
+  row gives 134.5 s and she has no death animation. She goes down with her own knockdown animation, which SB's show
+  `Condition/Result_State_KnockDown_S_Bw_Boss` plays. 1.2 s later SB's large monster warp
+  (`Despawn/M_Common_WarpLarge`) plays over her. 0.15 s after it her body is hidden. Both shows load ahead with her
+  class. If she cannot go down, the warp plays at once. It also plays at once when the knockdown is not on her body
+  0.1 s after it began or goes from it later. If the warp cannot play, her body is hidden at once. These times stand
+  still in a pause and in photo mode. After a fault in these steps her body is hidden and a later one goes after 0.6 s.
+  `raid boss <guid> dead` in the log has one line per step: `she goes down`, `warp over its body`, `hidden`, each with
+  the reason when it was not played. `its fall does not play` comes when the knockdown is not on her body.
 - A kill by anything else pays nothing. The zone waits 30 s before it asks again.
 - Zones run in single play only. They wait in Online (Online pays from the server wallet), during sbo off, photo mode
   and a raid. A Coop session or Online that begins with a boss up ends it with no pay, as a map load does. sbo off
   despawns the boss. A fault of the native part despawns it too, except a fault in SB's own code during the raid job:
   that boss stays to the game.
 
-`sbo-link.log` gets two lines per boss. `raid boss <guid> seen` has EVE's distance, the draw distance before and after,
-SB's default and the boss's height. `raid boss <guid> ground` has its height 3 s later. A drop of more than 300 cm
-means the ground was not loaded at the spot.
+`sbo-link.log` gets three lines per boss. `raid boss <guid> arrives` says that the warp plays, or why not.
+`raid boss <guid> seen` has EVE's distance, the draw distance before and after, SB's default and the boss's height.
+`raid boss <guid> ground` has its height 3 s later. A drop of more than 300 cm means the ground was not loaded at the
+spot.
 
 `raid warm: <n> of <n> in memory after <ms> ms` comes once per load. `raid gap <ms> ms` names each frame gap over 50 ms
 in the 10 s after a spawn. It has the time since the spawn and since the boss's character was found, the boss's battle

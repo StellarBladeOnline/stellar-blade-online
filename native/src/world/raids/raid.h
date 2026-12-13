@@ -50,14 +50,16 @@ constexpr float kMaxBody = 10;      // s: the longest of the raid bosses' rows, 
 // Tachy's CharacterTable row (RL_B_Tachy_001, world/raids/zones/bodies.lua). Her death show M_Tachy_Dead has no
 // animation and her row names no despawn show, so her body would stand in a T-pose until it goes.
 constexpr int32_t kTachy = 985040110;
-constexpr float kTachyBody = 0.6f; // s
-// The time left a raid boss's dead body gets: SB's, kMaxBody at most, kTachyBody for Tachy.
-inline float body_time(float left, int32_t char_id) {
-  const float most = char_id == kTachy ? kTachyBody : kMaxBody;
+constexpr float kTachyBody = 1.8f; // s: her fall and the warp below, before the fall's show ends (2 s)
+constexpr float kTachyBare = 0.6f; // s: with no cover, after a fault in it
+// The time left a raid boss's dead body gets: SB's, kMaxBody at most, less for Tachy. covers: her cover still works.
+inline float body_time(float left, int32_t char_id, bool covers) {
+  const float most = char_id != kTachy ? kMaxBody : covers ? kTachyBody : kTachyBare;
   return left > most ? most : left;
 }
 
-// What covers Tachy's body for those 0.6 s: M_Common_WarpLarge, the despawn show SB plays for other large monsters.
+// What Tachy's body does in that time: she goes down with a show of her own animation, then goes away under
+// M_Common_WarpLarge, the despawn show SB plays for other large monsters.
 // FUN_141ab0810 plays a row's despawn show with these calls, in this order, on the registry 0x1470373c8:
 // - FUN_14228a1b0(registry, out handle, byte): a new stage and its handle, all 0 with no stage. The byte goes to the
 //   stage's +0xa6. With 1 the show tick FUN_1425bdf30 drops the stage once its shows ended. SB passes 0 and keeps the
@@ -74,31 +76,71 @@ inline float body_time(float left, int32_t char_id) {
 constexpr uint64_t kNewHandle = 0x14228a1b0, kAddShow = 0x14228ab60, kSetMainActor = 0x14228a790,
                    kHideCharacter = 0x142044220;
 constexpr char16_t kCoverShow[] = u"Despawn/M_Common_WarpLarge";
-// Loaded ahead with her class (raid warm, zones/bodies.lua's B.EXTRA). One not in memory: no cover, for AddShow would
-// load it in the frame.
+// Loaded ahead with every boss's class (raid warm, zones/bodies.lua's B.WARP), the fall's assets with hers (B.EXTRA).
+// One not in memory: that show is not played, for AddShow would load it in the frame.
 constexpr const char *kCoverAssets[] = {
     "/Game/Art/Show/Despawn/M_Common_WarpLarge.M_Common_WarpLarge",
     "/Game/Art/FX/Char/Monster/Common/Warp/NS_monsterWarp_Large.NS_monsterWarp_Large",
     "/Game/Sound/Skill/Common/M_Warp_L_Cue.M_Warp_L_Cue"};
 constexpr uint64_t kCoverMs = 150; // The show's own length (EndTime 0.15 s).
+
+// The fall: the show SB's effect KnockDownBackward_Boss plays to knock a boss down. Its one key is an animation key
+// (2 s, it holds the last pose) with bUseCharacterCustomAnim and CustomAnim KnockDown_Start_Front. For such a key
+// FUN_142439300 takes the path from the character's own list, TArray<FString> at ASBCharacter +0x1318 (count +0x1320),
+// at the key's ESBCharacterCustomAnim. FUN_142276b20 fills it, called from FUN_141a77b10 with 0x28 for
+// KnockDown_Start_Front (the enum's 40). The show is played only where that entry is kFallPath: with an empty entry
+// FUN_1420b7800 plays nothing and she would stand there. Her pelvis is at 13 cm after 0.53 s and lies still from
+// 0.93 s on (the animation's bone keys in the game's pak).
+constexpr char16_t kFallShow[] = u"Condition/Result_State_KnockDown_S_Bw_Boss";
+constexpr char16_t kFallPath[] = u"Animation/Result_State_KnockDown_S_Fw"; // under her folder, as the list has it
+constexpr const char *kFallAssets[] = {
+    "/Game/Art/Show/Condition/Result_State_KnockDown_S_Bw_Boss.Result_State_KnockDown_S_Bw_Boss",
+    "/Game/Art/Character/Monster/CH_M_NA_21/Animation/Result_State_KnockDown_S_Fw.Result_State_KnockDown_S_Fw"};
+constexpr size_t kCustomAnims = 0x1318; // ASBCharacter: the list's data, its count at +8
+constexpr int32_t kKnockDownFront = 0x28;
+constexpr uint64_t kFallMs = 1200; // from the fall to the warp
+// Whether it plays: FUN_1420b7800 refuses it without a word where the slot holds a play of a higher priority. So each
+// frame until the warp one of her custom animation slots (game/anim.h, 0x70 bytes each in FUN_1420b2d70) has to hold
+// the fall's name, be playing and have a weight: UpdateCustomAnimWeight FUN_1420ab760 writes 0 where the slot's node
+// does not play. The key has no blend in and holds its end, so the weight is there from the start to the warp.
+constexpr size_t kSlotBytes = 0x70;
+constexpr uint64_t kFallSeenMs = 100; // the time its show gets to start it
+
 inline bool covered(int32_t char_id) { return char_id == kTachy; }
-// The game thread's steps for one body: the show once, the hide once kCoverMs after it began (began()). A show that
-// did not begin hides nothing: the body stays in sight until SB removes it.
+// The game thread's steps for one body: the fall, kFallMs later the warp, kCoverMs later the hide, each once. A step
+// that could not be played gives way to the next in the same frame, so she never stands there. Times are Clock's.
 struct Cover {
-  enum Do : uint8_t { none, play, hide };
+  enum Do : uint8_t { none, fall, warp, hide };
   uint32_t guid = 0;
-  uint64_t since = 0; // 0: nothing to hide
+  Do next = none;
+  uint64_t due = 0;                           // when next is
   Do step(uint32_t fallen, uint64_t now_ms) { // fallen: the dead body's GUID, 0 for none
-    if (fallen != guid) {
-      guid = fallen, since = 0;
-      return fallen ? play : none;
-    }
-    if (!since || now_ms < since + kCoverMs)
-      return none;
-    since = 0;
-    return hide;
+    if (fallen != guid)
+      guid = fallen, next = fallen ? fall : none, due = 0;
+    return now_ms >= due ? next : none;
   }
-  void began(uint64_t now_ms) { since = now_ms; }
+  // The step of step() was made. played: its show is on the body.
+  void made(bool played, uint64_t now_ms) {
+    due = played ? now_ms + (next == fall ? kFallMs : kCoverMs) : 0;
+    next = next == fall ? warp : next == warp ? hide : none;
+  }
+  // Asked each frame between the fall and the warp: true once when the fall is not on her body. The warp is due then.
+  bool lost(bool plays, uint64_t now_ms) {
+    if (next != warp || plays || now_ms >= due || now_ms + kFallMs < due + kFallSeenMs)
+      return false;
+    due = now_ms;
+    return true;
+  }
+};
+// The ms of the world: it stands still in a pause and in photo mode, as her fall and her body's time do.
+struct Clock {
+  uint64_t last = 0, held = 0;
+  uint64_t at(uint64_t now_ms, bool still) { // each frame
+    if (still && last)
+      held += now_ms - last;
+    last = now_ms;
+    return now_ms - held;
+  }
 };
 
 // SB's draw distance of one actor. FUN_141a86890(FSBActor *, float cm) stores it at FSBActor +0x5c0, then writes the
@@ -108,6 +150,10 @@ struct Cover {
 constexpr uint64_t kSetDrawDistance = 0x141a86890, kDefaultDraw = 0x146d3241c;
 constexpr size_t kFsbDraw = 0x5c0, kCharacterDraw = 0xb8;
 constexpr float kDrawCm = 12000;    // Past the zones' 100 m leash (world/raids/zones/rules.lua).
+// A boss comes into sight under the same warp. Until kSetDrawDistance is called at its first look, SB's default keeps a
+// boss 90 m away out of sight: the warp plays there first and the call follows kArriveMs later. Its particles do not
+// hang on the boss's draw distance: their key's player FUN_14245cdb0 and the spawn in it FUN_14245bc20 test none.
+constexpr uint64_t kArriveMs = 150;
 constexpr uint64_t kGroundMs = 3000; // The second read of a boss's height, for the log.
 
 // The game thread's looks at one boss (raid_game.inc's raid_look): what is done once per boss. A new Look once it goes.
@@ -115,13 +161,21 @@ struct Look {
   uint32_t guid = 0;
   uint64_t since = 0;
   float z = 0; // the boss's height at the first look
-  bool grounded = false;
+  bool grounded = false, drawn = false;
+  uint64_t draw_at = 0; // when its draw distance is due
   // The first look that has guid's character.
   bool first(uint32_t g, uint64_t now_ms) {
     if (!g || g == guid)
       return false;
-    guid = g, since = now_ms, grounded = false;
+    guid = g, since = draw_at = now_ms, grounded = drawn = false;
     return true;
+  }
+  void arrive(uint64_t now_ms) { draw_at = now_ms + kArriveMs; } // The warp plays at its place.
+  // Once, when its draw distance is due.
+  bool draw(uint32_t g, uint64_t now_ms) {
+    if (!g || g != guid || drawn || now_ms < draw_at)
+      return false;
+    return drawn = true;
   }
   // Once, kGroundMs after it.
   bool ground(uint32_t g, uint64_t now_ms) {
@@ -134,7 +188,7 @@ struct Look {
 // raid warm: the boss's blueprint classes loaded ahead of its spawn by SB's async loader (raid_game.inc's
 // raid_warm_step). NewActor's character otherwise loads them on the game thread in one frame. The state for Lua: failed
 // when a path is not in memory after the load, so the spawn loads it as before.
-constexpr int kMaxWarm = 5;
+constexpr int kMaxWarm = 6;
 constexpr uint64_t kWarmPollMs = 250;
 enum class Warm : uint8_t { none, loading, ready, failed };
 // The words after `raid warm`: "off" (no path) or 1 to kMaxWarm object paths as the keep takes them.

@@ -237,7 +237,7 @@ v3.o.status=function() return (status3():gsub('raid_warm=ready .*','raid_warm=re
 walk(v3,8900); v3.f.tick(); v3.f.tick(); assert(#v3.asks==0 and #v3.warms==1)
 walk(v3,5900); v3.f.tick(); assert(#v3.asks==1)
 -- nor is one of a body whose first class is the same: the Corrupter's, a class of the Corrupter Pair
-assert(Bodies.warm('corrupter')==Bodies.warm('corrupter_pack'):match('%S+'))
+assert(Bodies.warm('corrupter'):match('%S+')==Bodies.warm('corrupter_pack'):match('%S+'))
 for _,stale in ipairs({'ready','failed'}) do
     local v10=world(); walk(v10,500000)
     local status10=v10.o.status

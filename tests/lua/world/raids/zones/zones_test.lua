@@ -40,38 +40,45 @@ for _,b in ipairs(Bodies.LIST) do
 end
 for t=1,6 do assert(homes[t],'no boss at home on tier '..t) end
 assert(Bodies.of('scarlet').home==nil and Bodies.of('providence').home==6 and Bodies.of('mann').home==6)
--- native/src/world/raids/raid.h's kTachy: her dead body goes after 0.6 s
+-- native/src/world/raids/raid.h's kTachy: her dead body goes down, then under the warp
 assert(Bodies.of('tachy').rows[1][2]==985040110)
 assert(Bodies.name('mann',6)=='Last Guard Mann' and Bodies.name('belial',1)=='Thornblade Belial')
 assert(Bodies.name('nope',1)==nil and Bodies.name('raven',7)==nil)
 
--- each row's blueprint class, as raid.h's parse_warm takes it: object paths of core/keep.lua's kind, 5 a body at most
+-- each row's blueprint class, as raid.h's parse_warm takes it: object paths of core/keep.lua's kind, 6 a body at most
 -- and, with "raid warm ", inside the native part's 2048 bytes. A pair of one row names its class once.
 local Keep=require('core.keep')
 local classes={}
 for _,b in ipairs(Bodies.LIST) do
     local n,line=0,Bodies.warm(b.key)
     for p in line:gmatch('%S+') do n=n+1; classes[p]=true; assert(Keep.path_ok(p) and #p<=192,p) end
-    assert(n>=1 and n<=5 and #line<2000,b.key)
+    assert(n>=1 and n<=6 and #line<2000,b.key)
 end
+-- every body's load has the warp it arrives under, after its classes
+local warp=' '..table.concat(Bodies.WARP,' ')
+assert(#Bodies.WARP==3)
+for _,b in ipairs(Bodies.LIST) do assert(Bodies.warm(b.key):find(warp,1,true),b.key) end
 assert(Bodies.warm('royal_guards')
-    =='/Game/Art/Character/NPC/CH_NPC_Rael/Blueprints/CH_NPC_Rael_Blueprint.CH_NPC_Rael_Blueprint_C')
-assert(select(2,Bodies.warm('corrupter_pack'):gsub('%S+',''))==2)
+    =='/Game/Art/Character/NPC/CH_NPC_Rael/Blueprints/CH_NPC_Rael_Blueprint.CH_NPC_Rael_Blueprint_C'..warp)
+assert(select(2,Bodies.warm('corrupter_pack'):gsub('%S+',''))==5)
 assert(classes['/Game/Art/Character/Monster/CH_M_NA_46/BluePrints/CH_M_NA_46_Var01_BluePrint.CH_M_NA_46_Var01_BluePrint_C'])
--- Tachy's load has the show that covers her death too, the paths of raid.h's kCoverAssets
+-- Tachy's load has the two shows of her death too, the paths of raid.h's kCoverAssets and kFallAssets
 local cover={}
 for p in Bodies.warm('tachy'):gmatch('%S+') do cover[#cover+1]=p end
-assert(#cover==4 and cover[1]:match('CH_M_NA_21_Blueprint_C$'))
+assert(#cover==6 and cover[1]:match('CH_M_NA_21_Blueprint_C$'))
 local f=assert(io.open('native/src/world/raids/raid.h','rb'))
 local source=f:read('a')
 f:close()
-for i=2,4 do assert(source:find('"'..cover[i]..'"',1,true),cover[i]) end
+for i=2,6 do assert(source:find('"'..cover[i]..'"',1,true),cover[i]) end
 -- a map load drops a dead body still to cover: raid_game.inc's raid_frame clears raid_fallen while it loads
 f=assert(io.open('native/src/world/raids/raid_game.inc','rb'))
 local game=f:read('a')
 f:close()
 local loading=game:match('void raid_frame%(%) {.-\n  if %(load%) {(.-)\n  }')
 assert(loading and loading:find('for %(auto &%w+ : raid_fallen%)%s+%w+ = 0;'),'raid_fallen outlives a map load')
+-- the next boss's spawn leaves it alone: it may come while Tachy still goes down, as after sbo raid try tachy
+local spawning=game:match('case raids::Do::spawn: {(.-)\n  case raids::Do::watch')
+assert(spawning and not spawning:find('raid_fallen',1,true),'a spawn drops the cover of the last dead body')
 -- her body is hidden as a character, which SB undoes when it takes her from its pool again, not by its components,
 -- whose hidden flags the pool keeps
 assert(source:find('kHideCharacter = 0x142044220',1,true) and not source:find('0x14410e1a0',1,true))

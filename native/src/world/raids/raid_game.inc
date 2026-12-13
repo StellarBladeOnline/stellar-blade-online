@@ -42,8 +42,9 @@ std::atomic<uint32_t> raid_boss[raids::Raid::kBodies] = {};      // The job's: e
 std::atomic<uint64_t> raid_character[raids::Raid::kBodies] = {}; // The game thread's raid_look: its ASBCharacter.
 raids::Look raid_looks[raids::Raid::kBodies]; // The game thread's.
 std::atomic<uint32_t> raid_fallen[raids::Raid::kBodies] = {}; // The job's: each dead body to cover (raid.h), else 0.
-raids::Cover raid_covers[raids::Raid::kBodies];               // The game thread's.
-bool raid_cover_faulted = false;                              // Likewise: no cover for the run.
+raids::Cover raid_covers[raids::Raid::kBodies];               // The game thread's,
+raids::Clock raid_cover_clock;                                // and their time.
+std::atomic<bool> raid_cover_faulted{false};                  // The game thread's: no cover for the run.
 std::mutex raid_said_m;
 std::vector<std::string> raid_said; // Under raid_said_m: raid_look's lines, which raid_worker.inc's raid_status logs.
 std::atomic<uint64_t> raid_spawn_ms{0}; // The job's: when it last called NewActor, for the frame gaps told.
@@ -127,7 +128,6 @@ void raid_turn(uint64_t logic, uint32_t turn) {
       if (game::plausible(la))
         guid[i] = at<uint32_t>(la + fight::kGuid);
       raid_raised[i] = false; // the raise waits for the first watch that reads stat 3
-      raid_fallen[i] = 0;
     }
     raid_core.spawned(guid[0], guid[1]);
     break;
@@ -150,7 +150,7 @@ void raid_turn(uint64_t logic, uint32_t turn) {
       if (raids::dead(seen[i].life)) { // once: a boss down is not read again
         const int32_t char_id = i ? raid_core.spawn().char2 : raid_core.spawn().char_id;
         *reinterpret_cast<float *>(la + raids::kBodyTime) =
-            raids::body_time(at<float>(la + raids::kBodyTime), char_id);
+            raids::body_time(at<float>(la + raids::kBodyTime), char_id, !raid_cover_faulted);
         if (raids::covered(char_id))
           raid_fallen[i] = raid_core.guid(i);
       }
@@ -259,14 +259,65 @@ __declspec(noinline) void raid_say(const char *line) {
   std::lock_guard<std::mutex> lock(raid_said_m);
   raid_said.push_back(line);
 }
-// A boss's character ch was found, with its FSBActor and root component: at the first look its draw distance is set and
-// logged, with EVE's distance (-1: EVE not found); kGroundMs later its height again, which shows a fall through ground
-// not loaded yet.
-void raid_seen(raids::Look &l, uint32_t guid, uint64_t now, uint64_t ch, uint64_t fsb, uint64_t root, uint64_t eve) {
+// ---- The shows on a boss (raid.h's kCoverShow and kFallShow) ----
+using RaidNewStage = int32_t *(*)(void *registry, int32_t *out, uint8_t release_when_done);
+using RaidAddShow = int32_t (*)(void *registry, const int32_t *handle, const FStringArg *show, uint8_t as_given,
+                                float rate, float delay, uint8_t step_gate, uint8_t b4d);
+using RaidSetMainActor = void (*)(void *registry, const int32_t *handle, const void *actor_guid);
+// A show on the actor of fsb. Null when it plays, else why not.
+template <size_t C, size_t N>
+const char *raid_show_play(const pilot::Globals &s, uint64_t fsb, const char16_t (&name)[C],
+                           const char *const (&assets)[N]) {
+  for (const char *path : assets)
+    if (!bike_find(path))
+      return "the show is not in memory";
+  if (!s.shows)
+    return "no show manager";
+  void *reg = reinterpret_cast<void *>(s.reg);
+  int32_t handle[4] = {};
+  game_function<RaidNewStage>(raids::kNewHandle)(reg, handle, 1);
+  if (!(handle[0] || handle[1] || handle[2] || handle[3]))
+    return "no stage";
+  const FStringArg show{name, int32_t(C), int32_t(C)}; // C: with its NUL.
+  if (game_function<RaidAddShow>(raids::kAddShow)(reg, handle, &show, 0, 1.0f, 0.0f, 1, 0) < 0)
+    return "the show is not found";
+  game_function<RaidSetMainActor>(raids::kSetMainActor)(reg, handle,
+                                                        reinterpret_cast<const void *>(fsb + pilot::kFsbGuid));
+  return nullptr;
+}
+// The warp at the place of a boss that comes into sight (raid.h's kArriveMs). Null when it plays, else why not. Its own
+// latch: after a fault bosses come into sight without it.
+bool raid_arrive_faulted = false; // The game thread's.
+__declspec(noinline) const char *raid_arrive_play(const pilot::Globals &s, uint64_t fsb) {
+  return raid_show_play(s, fsb, raids::kCoverShow, raids::kCoverAssets);
+}
+const char *raid_arrive(const pilot::Globals &s, uint64_t fsb) {
+  if (raid_arrive_faulted)
+    return "a fault before";
+  __try {
+    return raid_arrive_play(s, fsb);
+  } __except (passed_on(GetExceptionCode()) ? EXCEPTION_CONTINUE_SEARCH : EXCEPTION_EXECUTE_HANDLER) {
+    raid_arrive_faulted = true;
+    return "a fault, off until the game restarts";
+  }
+}
+// A boss's character ch was found, with its FSBActor and root component: at the first look the warp plays at its
+// place, then its draw distance is set and logged, with EVE's distance (-1: EVE not found). kGroundMs later its height
+// again, which shows a fall through ground not loaded yet.
+void raid_seen(const pilot::Globals &s, raids::Look &l, uint32_t guid, uint64_t now, uint64_t ch, uint64_t fsb,
+               uint64_t root, uint64_t eve) {
   const auto place = reinterpret_cast<const float *>(root + pose::kWorldTransform + 0x10); // its world translation
   char line[240];
   if (l.first(guid, now)) {
     l.z = place[2];
+    const char *why = raid_arrive(s, fsb);
+    if (!why)
+      l.arrive(now);
+    std::snprintf(line, sizeof line, "raid boss %u arrives: %s%s", guid, why ? "no warp, " : "warp at its place",
+                  why ? why : "");
+    raid_say(line);
+  }
+  if (l.draw(guid, now)) {
     const float before = at<float>(fsb + raids::kFsbDraw);
     float metres = -1;
     if (game::plausible(eve)) {
@@ -446,66 +497,100 @@ __declspec(noinline) void raid_look() {
     uint64_t fsb = 0, root = 0;
     if (guid[i])
       raid_character[i] = pilot::find_character(f, raid_plain, objects, s, guid[i], fsb, root);
-    if (guid[i] && raid_character[i])
-      raid_seen(raid_looks[i], guid[i], now, raid_character[i], fsb, root, f.fsb(s.manager, raid_eve));
+    if (guid[i] && raid_character[i]) {
+      raid_seen(s, raid_looks[i], guid[i], now, raid_character[i], fsb, root, f.fsb(s.manager, raid_eve));
+      if (!raid_looks[i].drawn) // Under its warp: the next look when its draw distance is due.
+        raid_look_next = std::min(raid_look_next, raid_looks[i].draw_at);
+    }
   }
 }
 
 // ---- The cover of a dead body (raid.h's Cover) ----
-using RaidNewStage = int32_t *(*)(void *registry, int32_t *out, uint8_t release_when_done);
-using RaidAddShow = int32_t (*)(void *registry, const int32_t *handle, const FStringArg *show, uint8_t as_given,
-                                float rate, float delay, uint8_t step_gate, uint8_t b4d);
-using RaidSetMainActor = void (*)(void *registry, const int32_t *handle, const void *actor_guid);
 using RaidHideCharacter = void (*)(void *character, uint8_t hide, uint8_t);
-// The show on the body of fsb. Null when it plays, else why not.
-const char *raid_cover_play(const pilot::Globals &s, uint64_t fsb) {
-  for (const char *path : raids::kCoverAssets)
-    if (!bike_find(path))
-      return "the show is not in memory";
-  if (!s.shows)
-    return "no show manager";
-  void *reg = reinterpret_cast<void *>(s.reg);
-  int32_t handle[4] = {};
-  game_function<RaidNewStage>(raids::kNewHandle)(reg, handle, 1);
-  if (!(handle[0] || handle[1] || handle[2] || handle[3]))
-    return "no stage";
-  constexpr int32_t kChars = int32_t(std::size(raids::kCoverShow)); // With its NUL.
-  const FStringArg show{raids::kCoverShow, kChars, kChars};
-  if (game_function<RaidAddShow>(raids::kAddShow)(reg, handle, &show, 0, 1.0f, 0.0f, 1, 0) < 0)
-    return "the show is not found";
-  game_function<RaidSetMainActor>(raids::kSetMainActor)(reg, handle,
-                                                        reinterpret_cast<const void *>(fsb + pilot::kFsbGuid));
-  return nullptr;
+// Tachy's fall on her body ch (raid.h's kFallShow). Null when it plays, else why not.
+const char *raid_fall_play(const pilot::Globals &s, uint64_t ch, uint64_t fsb) {
+  const uint64_t list = at<uint64_t>(ch + raids::kCustomAnims);
+  if (!game::plausible(list) || at<int32_t>(ch + raids::kCustomAnims + 8) <= raids::kKnockDownFront)
+    return "no list of her animations";
+  const auto &anim = *reinterpret_cast<const FStringArg *>(list + sizeof(FStringArg) * raids::kKnockDownFront);
+  if (anim.num != int32_t(std::size(raids::kFallPath)) || !game::plausible(reinterpret_cast<uintptr_t>(anim.data)) ||
+      std::memcmp(anim.data, raids::kFallPath, sizeof raids::kFallPath) != 0)
+    return "her knockdown animation is another one";
+  return raid_show_play(s, fsb, raids::kFallShow, raids::kFallAssets);
+}
+// The fall is on her body ch (raid.h's kFallSeenMs).
+bool raid_fall_plays(uint64_t ch) {
+  const uint64_t clip = bike_find(raids::kFallAssets[1]), slots = at<uint64_t>(ch + anim::kSlots);
+  if (!clip || !game::plausible(slots))
+    return false;
+  const uint64_t name = at<uint64_t>(clip + pilot::kObjectName);
+  for (int32_t k = 0, n = at<int32_t>(ch + anim::kSlotCount); k < n; ++k) {
+    const uint64_t slot = slots + raids::kSlotBytes * size_t(k);
+    if (at<uint8_t>(slot + anim::kSlotPlaying) && at<uint64_t>(slot + anim::kSlotName) == name &&
+        at<float>(slot + anim::kSlotWeight) > 0)
+      return true;
+  }
+  return false;
+}
+void raid_hide(uint64_t ch) {
+  game_function<RaidHideCharacter>(raids::kHideCharacter)(reinterpret_cast<void *>(ch), 1, 0);
 }
 // Each frame not loading a map while a body waits for a step. A logic task in flight: the next frame tries again.
 __declspec(noinline) void raid_cover_step(uint64_t now) {
   for (int i = 0; i < raids::Raid::kBodies; ++i) {
+    using C = raids::Cover;
+    C &c = raid_covers[i];
     const uint32_t guid = raid_fallen[i];
-    raids::Cover next = raid_covers[i];
-    const raids::Cover::Do todo = next.step(guid, now);
-    if (todo == raids::Cover::none) {
-      raid_covers[i] = next;
-      continue;
-    }
     pilot::Globals s;
-    if (pilot::logic_busy(raid_plain, base) || !pilot::globals(raid_plain, base, s))
+    if ((c.step(guid, now) == C::none && c.next != C::warp) || pilot::logic_busy(raid_plain, base) ||
+        !pilot::globals(raid_plain, base, s))
       continue;
-    raid_covers[i] = next; // Before the calls: a fault in them is not met again.
     RaidFindCharacter f;
     uint64_t fsb = 0, root = 0;
     const uint64_t ch = pilot::find_character(f, raid_plain, objects, s, guid, fsb, root);
-    if (todo == raids::Cover::hide) {
-      if (ch)
-        game_function<RaidHideCharacter>(raids::kHideCharacter)(reinterpret_cast<void *>(ch), 1, 0);
+    char line[160];
+    if (!ch) { // SB removed her body, or its character is not made.
+      c.next = C::none;
+      std::snprintf(line, sizeof line, "raid boss %u dead: its character is gone", guid);
+      raid_say(line);
       continue;
     }
-    const char *why = ch ? raid_cover_play(s, fsb) : "its character is gone";
-    if (!why)
-      raid_covers[i].began(now);
-    char line[160];
-    std::snprintf(line, sizeof line, "raid boss %u dead: %s%s", guid,
-                  why ? "no warp over its body, " : "warp over its body", why ? why : "");
-    raid_say(line);
+    if (c.next == C::warp && c.lost(raid_fall_plays(ch), now)) {
+      std::snprintf(line, sizeof line, "raid boss %u dead: its fall does not play", guid);
+      raid_say(line);
+    }
+    for (C::Do todo; (todo = c.step(guid, now)) != C::none;) { // A step not played: the next one in this frame.
+      const char *why = nullptr;
+      if (todo == C::fall)
+        why = raid_fall_play(s, ch, fsb);
+      else if (todo == C::warp)
+        why = raid_show_play(s, fsb, raids::kCoverShow, raids::kCoverAssets);
+      else
+        raid_hide(ch);
+      c.made(!why, now);
+      const char *what = todo == C::fall ? "she goes down" : todo == C::warp ? "warp over its body" : "hidden";
+      std::snprintf(line, sizeof line, "raid boss %u dead: %s%s%s", guid, what, why ? " not played, " : "",
+                    why ? why : "");
+      raid_say(line);
+    }
+  }
+}
+// After a fault in a step: each dead body hidden at once, so none stands there until SB removes it.
+__declspec(noinline) void raid_cover_hide() {
+  pilot::Globals s;
+  if (pilot::logic_busy(raid_plain, base) || !pilot::globals(raid_plain, base, s))
+    return;
+  for (const auto &guid : raid_fallen) {
+    RaidFindCharacter f;
+    uint64_t fsb = 0, root = 0;
+    if (const uint64_t ch = guid ? pilot::find_character(f, raid_plain, objects, s, guid, fsb, root) : 0)
+      raid_hide(ch);
+  }
+}
+void raid_cover_hide_guarded() {
+  __try {
+    raid_cover_hide();
+  } __except (passed_on(GetExceptionCode()) ? EXCEPTION_CONTINUE_SEARCH : EXCEPTION_EXECUTE_HANDLER) {
   }
 }
 void raid_cover_tick(uint64_t now) {
@@ -515,7 +600,8 @@ void raid_cover_tick(uint64_t now) {
     raid_cover_step(now);
   } __except (passed_on(GetExceptionCode()) ? EXCEPTION_CONTINUE_SEARCH : EXCEPTION_EXECUTE_HANDLER) {
     raid_cover_faulted = true;
-    raid_say("raid cover: a fault, off until the game restarts; a dead body goes as before");
+    raid_cover_hide_guarded();
+    raid_say("raid cover: a fault, off until the game restarts; the next body goes after 0.6 s");
   }
 }
 
@@ -548,7 +634,7 @@ __declspec(noinline) void raid_frame() {
     raid_gap(ms, now);
   raid_warm_tick(now);
   raid_look();
-  raid_cover_tick(now);
+  raid_cover_tick(raid_cover_clock.at(now, raid_photo || fight::world_paused(base, raid_plain)));
   const uint64_t zone = at<uint64_t>(client + lobby::kZone); // A copy, as 0x141ce8050 passes its local.
   const uint8_t *row = game_function<const uint8_t *(*)(const uint64_t *)>(lobby::kCurrentZoneRow)(&zone);
   raid_zone_type = row ? row[lobby::kZoneType] : 0;          // ZoneTable row +0x25, ESBZoneType
