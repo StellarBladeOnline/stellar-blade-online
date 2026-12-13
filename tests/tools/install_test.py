@@ -350,7 +350,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'closet/equip/studio', 'closet/equip/rows', 'closet/equip/list', 'closet/equip/icons',
                               'closet/equip/salon', 'closet/equip/page', 'closet/equip/page_model',
                               'closet/equip/mirror', 'closet/equip/search', 'closet/equip/turntable', 'closet/selftest',
-                              'closet/tone', 'closet/weapon',
+                              'closet/tone', 'closet/weapon', 'closet/light',
                               'closet/equip/buttons', 'closet/equip/region_list', 'closet/equip/detail',
                               'closet/equip/camera', 'closet/equip/hints', 'closet/equip/names', 'closet/equip/comrades',
                               'closet/equip/frame_guide', 'closet/equip/layout', 'closet/equip/sb_tile',
