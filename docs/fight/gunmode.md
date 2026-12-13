@@ -59,15 +59,11 @@ rifle changes:
   them until 1 s after the last one.
 - `SkillCommandTable`: the NIKKE fire commands take the burst shot's command type, which checks no equipped round.
   With `gun_fire=native` (the default) every drone fire command starts the NIKKE shot too, also in a jump.
-- `SkillTable`: the NIKKE shot's cool time. It is the rate of fire (0.045 s), the reload's wait during a reload and 999
-  once every magazine is spent or while an off waits for the game's aim to end ([Firing mode](#firing-mode)). SB keeps
-  its own copy of the cool time from each shot's start and counts that copy down. It refuses a shot while the row's cool
-  time and that copy are both above 0. So the rifle out, the end of a reload and a refill of the magazines write 0. One
-  cool time and at least 4 frames after the first round (the game's aim or gun mode's own) the row holds the rate of
-  fire again. The 4 frames cover a slow frame or 30 fps, where SB's first start can come after one cool time. Without
-  the 0, every magazine fired dry with the trigger held left SB a copy of 999. The next rifle out then fired no SB round
-  and no shot sound for up to 999 s, while gun mode's flash, recoil and count went on. A reload's wait copied the same
-  way held SB's rounds back for a moment after a reload with the trigger held through it.
+- `SkillTable`: the NIKKE shot's cool time, 0.045 s (the rate of fire). During a reload, once every magazine is spent
+  and while an off waits for the game's aim to end ([Firing mode](#firing-mode)) the shot is locked: its row needs the
+  skill `SBO_GunMode`, which EVE never learns, so SB refuses it. A long cool time is no lock. SB keeps its own copy of
+  the cool time from each shot's start and counts it down, so a 999 written at the last round stayed there. Aimed
+  rounds of the next magazines then hurt nothing for up to 999 s, while gun mode's flash, recoil and count went on.
 - `SkillTable`, `SkillCommandTable` and `SkillPriorityTable`: her plain strong attacks are refused while the rifle is
   out, so `AttackStrong` can keep its keys for the takedowns ([Keys](#keys)). The skills of `Data.STRONG` in
   `fight/gunmode/data.lua` get `SBO_GunMode` as their `AcquisitionSkillAlias`. SB reads that field at each command and
@@ -217,7 +213,7 @@ A reload in firing mode keeps her aimed. Only her arms and hands move: the rifle
 magazine.
 
 When the rifle goes away while the game's aim is still on (G in firing mode, a cutscene), the aim stays on RMB and
-the trigger fires nothing until the aim ends: the NIKKE shot's cool time reads 999. The game's aim drops for a frame on
+the trigger fires nothing until the aim ends: the NIKKE shot is locked. The game's aim drops for a frame on
 each shot while RMB / LT is held. An off on such a frame counts as an off in the aim. Letting RMB / LT go ends it. The
 keys and SB's rows then go back with the line `drone aim hold over`. A rifle out, a new map and `sbo off` end it too.
 

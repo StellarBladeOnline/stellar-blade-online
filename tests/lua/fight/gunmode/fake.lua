@@ -60,7 +60,7 @@ local function rows()
         EventActorEffectTable={Nikke_01_E_ActorEff_015={ActorEffectAlias=name('Test_Cover_Effect')}},
         EffectTable={M_Scarlet_CounterLinkStart={ActionValue1='Test_Effect_Skill'}},
         -- (AcquisitionSkillAlias: the skill tree entry a skill needs, an FName at +0x17c of the row)
-        SkillTable={P_Eve_GunNikke_ShootSlug1_1={CoolTime=0.11},
+        SkillTable={P_Eve_GunNikke_ShootSlug1_1={CoolTime=0.11,AcquisitionSkillAlias=name('None')},
             P_Eve_Sword_Normal_StrongAttack1_1={AcquisitionSkillAlias=name('None')},
             P_Eve_Sword_Normal_DashAttack1_1={AcquisitionSkillAlias=name('DashAttack1')},
             P_Eve_Sword_Normal_DashAttack2_1={AcquisitionSkillAlias=name('DashAttack2')},

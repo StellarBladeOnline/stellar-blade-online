@@ -285,26 +285,27 @@ do
     assert(r.ConditionActive_ItemCount==60,'back: '..tostring(r.ConditionActive_ItemCount))
 end
 
--- 5. The rifle out writes 0 to the NIKKE shot's cool time, so SB's copy of a longer one (999 from an earlier rifle out
---    fired dry, a reload's wait) refuses no round. One cool time and Ammo.OPEN_FRAMES frames after the first round the
---    row holds the rate of fire. The off puts the shipped value back (4f755c24, 7f3932fe).
+-- 5. The NIKKE shot's row while the rifle is out: the rate of fire as its cool time, no lock. Every magazine fired dry:
+--    the lock, the cool time unchanged, so SB stores no long one. The rifle out again: no lock. The off gives both back.
 do
     local w=Fake.new(); w.install()
     local sk=w.tables.SkillTable.P_Eve_GunNikke_ShootSlug1_1
-    local gun=new()
-    toggle(gun,true)
-    assert(sk.CoolTime==0,'the rifle out writes 0: '..tostring(sk.CoolTime))
-    w.pawn.bTPSMode,w.down.RightMouseButton=true,true
-    frames(gun,30)
-    assert(sk.CoolTime==0,'0 until the first round: '..tostring(sk.CoolTime))
-    w.down.LeftMouseButton=true
-    frames(gun,30)
     local rate=require('fight.gunmode.config').DEFAULTS.fire_interval
-    assert(sk.CoolTime==rate,'the rate of fire after the first round: '..tostring(sk.CoolTime))
-    w.down.LeftMouseButton=nil
-    w.pawn.bTPSMode,w.down.RightMouseButton=false,nil
+    local function at(lock,why)
+        assert(sk.CoolTime==rate and sk.AcquisitionSkillAlias:ToString()==lock,
+            why..': '..tostring(sk.CoolTime)..' '..sk.AcquisitionSkillAlias:ToString())
+    end
+    local gun=new()
+    toggle(gun,true); at('None','the rifle out')
+    w.pawn.bTPSMode,w.down.RightMouseButton,w.down.LeftMouseButton=true,true,true
+    gun.ammo.left,gun.ammo.reserve=3,0
+    frames(gun,60); at('SBO_GunMode','fired dry')
+    w.down.LeftMouseButton=nil; w.pawn.bTPSMode,w.down.RightMouseButton=false,nil; frames(gun,40)
     toggle(gun,false)
-    assert(sk.CoolTime==0.11,'the shipped cool time back: '..tostring(sk.CoolTime))
+    assert(sk.CoolTime==0.11 and sk.AcquisitionSkillAlias:ToString()=='None' and #w.changed()==0,
+        'the shipped row back: '..table.concat(w.changed(),'; '))
+    clock=clock+1; toggle(gun,true); at('None','the rifle out again')
+    toggle(gun,false)
 end
 
 -- 6. The input mask is lifted while the game is paused and put back at the first frame after it. SB's KeyMapping
@@ -368,29 +369,29 @@ do
 end
 
 -- 7. An off while the game's aim is on (gun_fire=native) holds the aim key on RMB and SB's rows taken, with the NIKKE
---    shot's cool time at 999 (no round), until the aim ends: letting RMB go reaches the game's TPSMode release. Then
+--    shot locked (no round), until the aim ends: letting RMB go reaches the game's TPSMode release. Then
 --    everything goes back. A new controller in between puts it all back too (0970580e, e9badecf).
 do
     local w=Fake.new(); w.install()
     local keys=w.keys()
     local gun,logs=new()
-    local cool=w.tables.SkillTable.P_Eve_GunNikke_ShootSlug1_1
+    local shot=w.tables.SkillTable.P_Eve_GunNikke_ShootSlug1_1
     local function aim_off()
         toggle(gun,true); frames(gun,40)
         w.down.RightMouseButton=true; w.pawn.bTPSMode=true; frames(gun,5)
         toggle(gun,false)
     end
     aim_off()
-    assert(cool.CoolTime==999 and #w.changed()>0,'rows held, no round: '..tostring(cool.CoolTime))
+    assert(shot.AcquisitionSkillAlias:ToString()=='SBO_GunMode' and #w.changed()>0,'rows held, no round: '..shot.AcquisitionSkillAlias:ToString())
     assert(w.keys():find('TPSMode=RightMouseButton',1,true) and said(logs,'wait for its end'),w.keys())
     frames(gun,30)
-    assert(not gun.state.on and cool.CoolTime==999,'held while the aim lasts')
+    assert(not gun.state.on and shot.AcquisitionSkillAlias:ToString()=='SBO_GunMode','held while the aim lasts')
     clock=clock+1; gun.toggle_now()
     assert(not gun.state.on and said(logs,'not now: release the drone aim first'),'no rifle while the aim lasts')
     -- The aim drops for a few frames with RMB still down (a shot's skill, a jump): the hold lasts until RMB is up too.
     -- Put back then, TPSMode would go to Ctrl under the held RMB again.
     w.pawn.bTPSMode=false; frames(gun,3); w.pawn.bTPSMode=true; frames(gun,2)
-    assert(w.keys():find('TPSMode=RightMouseButton',1,true) and cool.CoolTime==999,'held through a drop: '..w.keys())
+    assert(w.keys():find('TPSMode=RightMouseButton',1,true) and shot.AcquisitionSkillAlias:ToString()=='SBO_GunMode','held through a drop: '..w.keys())
     w.down.RightMouseButton=nil; w.pawn.bTPSMode=false
     frames(gun,1)
     assert(#w.changed()==0 and w.keys()==keys and said(logs,'drone aim hold over (the drone aim ended)'),
@@ -420,9 +421,9 @@ do
     local w=Fake.new(); w.install()
     local keys=w.keys()
     local gun=new()
-    local cool=w.tables.SkillTable.P_Eve_GunNikke_ShootSlug1_1
+    local shot=w.tables.SkillTable.P_Eve_GunNikke_ShootSlug1_1
     local Morph=require('fight.gunmode.morph')
-    local function held() return w.keys():find('TPSMode=RightMouseButton',1,true)~=nil and cool.CoolTime==999 end
+    local function held() return w.keys():find('TPSMode=RightMouseButton',1,true)~=nil and shot.AcquisitionSkillAlias:ToString()=='SBO_GunMode' end
     toggle(gun,true); frames(gun,40)
     w.down.RightMouseButton,w.pawn.bTPSMode=true,true; frames(gun,5)
     clock=clock+1; gun.toggle_now()
@@ -432,7 +433,7 @@ do
         w.pawn.bTPSMode=not (m and clock+1/60-m.t0>=Morph.OUT) -- its last frame drops bTPSMode
         frames(gun,1)
     end
-    assert(gun.state.aim_hold and held(),'held at an off on a drop frame: '..w.keys()..', cool time '..cool.CoolTime)
+    assert(gun.state.aim_hold and held(),'held at an off on a drop frame: '..w.keys()..', lock '..shot.AcquisitionSkillAlias:ToString())
     w.pawn.bTPSMode=true; frames(gun,5)
     assert(held(),'held in the aim: '..w.keys())
     w.down.RightMouseButton,w.pawn.bTPSMode=nil,false; frames(gun,1)
@@ -442,7 +443,7 @@ do
     w.down.Gamepad_LeftTrigger,w.pawn.bTPSMode=true,true; frames(gun,5)
     toggle(gun,false)
     w.pawn.bTPSMode=false; frames(gun,1); w.pawn.bTPSMode=true; frames(gun,3)
-    assert(gun.state.aim_hold and cool.CoolTime==999,'held through a drop with LT down, cool time '..cool.CoolTime)
+    assert(gun.state.aim_hold and shot.AcquisitionSkillAlias:ToString()=='SBO_GunMode','held through a drop with LT down, lock '..shot.AcquisitionSkillAlias:ToString())
     w.down.Gamepad_LeftTrigger,w.pawn.bTPSMode=nil,false; frames(gun,1)
     assert(not gun.state.aim_hold and #w.changed()==0,'back at the LT release: '..table.concat(w.changed(),'; '))
 end

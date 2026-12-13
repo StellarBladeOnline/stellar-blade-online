@@ -236,10 +236,8 @@ function GunMode.new(env)
         if g.valid(p) then return p end
     end
     if set.fire_key then Input.FIRE[#Input.FIRE+1]=set.fire_key end
-    -- cool=0: the rifle out clears SB's own copy of a longer cool time (an earlier rifle out fired dry, a reload's
-    -- wait). The first round puts the rate of fire back (fight/gunmode/ammo.lua open, 4f755c24).
     local aim,data=Aim.new(g),Data.new(g,set.native,{speed=cfg.native_speed,upper=set.upper and 'P_Eve_GunNikke' or nil,
-        cool=0,bs=set.bs})
+        cool=cfg.fire_interval,bs=set.bs})
     -- The rifle: with the animation pak, fight/gunmode/rifle.lua (the rifle in her real hand; the pak's rifle animations play on
     -- her real body); without it, Luke's posed stance (fight/gunmode/stance.lua).
     local posed=Stance.new(Laser,set.trace and g.log or nil)
@@ -300,7 +298,7 @@ function GunMode.new(env)
     end
     -- No D-pad slot widget for now: the runtime widget never drew. As nothing held it, the engine could free it
     -- while its text was still being set every frame (a likely cause of the crashes in one play session).
-    local ammo=Ammo.new(g,cfg,function(v) data.cool(v) end,on_reload,nil)
+    local ammo=Ammo.new(g,cfg,function(on) data.lock(on) end,on_reload,nil)
 
     local function fire_row(row)
         local ok,err=pcall(zone_event,ATTACH_ACTOR_EFFECT,row)
@@ -812,7 +810,7 @@ function GunMode.new(env)
         g.log('drone aim hold over ('..why..')')
     end
     -- An off while the game's aim runs (gun_fire=native) holds the input mask and SB's rows until that aim ends with
-    -- the aim key up, with no round to fire (the NIKKE shot's cool time 999, as with an empty magazine). The aim key
+    -- the aim key up, with no round to fire (the NIKKE shot locked, as with an empty magazine). The aim key
     -- stays on RMB, so letting it go ends the aim: SB binds TPSMode's press and release (0x1420473b0 hands both to
     -- 0x14209f660, command key 0x2b). Put back under a held RMB, the key moved to Ctrl, the release never came and the
     -- plain drone aim stayed on, firing (0970580e). An off on a frame where the aim dropped with its key held
@@ -822,7 +820,7 @@ function GunMode.new(env)
         local p=g.pawn()
         local hold=s.native_taken==true and p~=nil and (aim_on(p) or aim_dropped(os.clock()))
         put_away(hold)
-        if hold then s.aim_hold=true; pcall(data.cool,999)
+        if hold then s.aim_hold=true; pcall(data.lock,true)
         elseif s.native_taken then pcall(data.put_back); s.native_taken=false; aim.row=nil end
         g.log('off ('..why..'), '..s.shots..' shots'
             ..(hold and '; the drone aim is on: its key and SB\'s rows wait for its end' or ''))

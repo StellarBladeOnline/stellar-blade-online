@@ -94,7 +94,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   (within `gun_spread` degrees of the reticle point, the edge at that angle, 0 for none, the setting from 0 to 10, both
   writes of a round's destination in `mode.lua` going through it), the rifle's magazine
   (a round per cool time, the reload when empty, none when lowered part-spent, the HUD count, no round once the spares
-  are spent, a refill, cool time 0 at a reload's end and at a refill, then the rate of fire after the first round), the
+  are spent, a refill, the lock on the shot during a reload and with no round left), the
   reticle's round slot (looked for at an aim's end, not in it; written on each frame of an aim's first 0.25 s, kept
   by its path: no write to another object at a freed address) and the one zone event gun mode may fire. That event is kind 2 on the shot's row. Every other kind
   or row is refused. `mode.lua` calls `CreateSBZoneEvent` once, inside the guarded `zone_event`. `fire_row` reaches it
@@ -135,10 +135,11 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   counted. A rifle out during that time keeps the shipped values. It stays held while that rifle out lasts past the
   old hold's end. `sbo off` puts them back at once, also part way
   through the 3 s. A missing row or a field that cannot be written is logged and the rifle still comes out. The rifle
-  out writes cool time 0. The rate of fire follows the first round. The off gives the shipped cool time back. The
+  out writes the rate of fire as the shot's cool time. With every magazine fired dry the shot is locked and its cool
+  time stays. The next rifle out has no lock. The off gives the shipped cool time and skill back. The
   input mask is lifted while the game is paused and put back at the first frame after it. It is lifted while EVE is
   down too. The press that revives her does not reload. An off during the game's
-  aim holds the aim key on RMB and SB's rows with cool time 999 until that aim ends with the aim key and LT up, also
+  aim holds the aim key on RMB and SB's rows with the shot locked until that aim ends with the aim key and LT up, also
   when the off comes on a frame the aim dropped; a new controller and `sbo off` end the hold. The rifle does not
   come out in a cutscene or an interaction. Out, either puts it away with a comeback. The game's hold of her
   movement, a jump, a swim and the other movement modes (0 on a hall seat) keep it out. A refused comeback after an interaction is tried again 2, 4 and 8 s later, then
@@ -158,11 +159,10 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   nothing written into the old one. The muzzle flash's asset collected between two rounds is found again by its path
   or loaded again, never spawned through a kept reference another object now sits behind;
 - `fight/gunmode/stock_test` runs the free magazines (`fight/gunmode/ammo.lua`) against a fake of SB's NIKKE shot
-  that copies the cool time at each start and refuses a start while the row and the copy are both above 0. After a
-  reload held through, SB's first round comes within 2 frames of its end. After every magazine was fired dry (SB
-  holding 999) a refill lets SB fire again at about 10 rounds a second. A slow frame of 0.12 s after the press still
-  lets SB's late start through (`Ammo.OPEN_FRAMES`). At the rifle out `sync()` writes nothing over the take's 0. The
-  first round, the game's or gun mode's own, puts the rate of fire back;
+  that copies the cool time at each start and refuses a start while that copy is above 0 or while the shot is locked.
+  No round leaves during a reload or after every magazine was fired dry. SB keeps no cool time above the rate of
+  fire. After a reload and after a refill SB fires about 10 rounds a second, also when its first start comes 1, 8 or
+  30 frames after the press;
 - `fight/gunmode/v4_rules_test` covers the layer clip choice (hip fire raises the rifle, a ground move carries it,
   the flip keeps the aim), the aimed reload on the aim's pose, the aim bridge through a dodge, her body tilt, the aim
   clip by rifle pitch, the recoil, the hip-fire turn, the comeback after an interaction, the chest turn's ease back (a

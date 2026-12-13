@@ -264,13 +264,14 @@ function Data.new(g,native,opts)
                 saved[#saved+1]={fire,'ActionValue1',was}
                 fire.ActionValue1=Data.FIRE_SKILL
             end
-            -- The NIKKE shot's cool time: opts.cool at the rifle out (fight/gunmode/mode.lua gives 0, which
-            -- fight/gunmode/ammo.lua turns into the rate of fire at the first round: 4f755c24).
+            -- The NIKKE shot's cool time: opts.cool, the rate of fire. Its row is kept for lock below.
             if self.opts.cool then
                 local sk=row(tbl('SkillTable'),Data.FIRE_SKILL)
                 saved[#saved+1]={sk,'CoolTime',sk.CoolTime}
                 sk.CoolTime=self.opts.cool
-                self.cool_row=sk
+                self.shot_needs=text(sk.AcquisitionSkillAlias)
+                saved[#saved+1]={sk,'AcquisitionSkillAlias',FName(self.shot_needs)}
+                self.shot_row=sk
             end
             local cmd=tbl('SkillCommandTable')
             local kind=row(cmd,Data.BURST_COMMAND).CommandActionType
@@ -531,16 +532,23 @@ function Data.new(g,native,opts)
         return true
     end
 
-    -- The shot's cool time now (the rate of fire, or a reload's wait); put back with the rest at put_back().
-    function self.cool(v)
-        if self.saved and self.cool_row then self.cool_row.CoolTime=v end
+    -- on: SB refuses the NIKKE shot (STRONG_LOCK as the skill it needs, see above); off: as shipped. A refused shot
+    -- stores nothing. No long cool time in its place: FSBSkillStart::Execute (0x141b17900) calls 0x141d2f750, which
+    -- copies the row's CoolTime (+0x124) into the skill component's map at +0x80 at each start (0x141d2fe7b).
+    -- 0x141d2e4c0 counts that copy down by the frame time (0x141d2e623) and never reads the row. 0x141d2cce0 refuses a
+    -- start while the row's CoolTime and the copy are both above 0 (0x141d2d5ed). A 999 copied at the last round then
+    -- refused the aimed rounds of the next magazines for up to 999 s (2026-11-21 and 2026-12-13 tests).
+    function self.lock(on)
+        if self.saved and self.shot_row then
+            self.shot_row.AcquisitionSkillAlias=FName(on and Data.STRONG_LOCK or self.shot_needs)
+        end
     end
 
     -- SB's held NIKKE fields (Data.HOLD) go back Data.REFILL_HOLD s of play later (tick below), the rest at once. now:
     -- those at once too (sbo off: no tick runs after it).
     function self.put_back(now)
         loud()
-        self.cool_row=nil
+        self.shot_row=nil
         local saved=self.saved
         self.saved=nil
         if self.refill then
