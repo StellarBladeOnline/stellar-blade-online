@@ -123,8 +123,8 @@ function Entry.new(o)
         if not ok or n==nil then
             if not no_clicks_said then
                 no_clicks_said=true
-                log('entry: no left click count (the closet module off or an older DLL): a click on Online does nothing'
-                    ..(ok and '' or ': '..tostring(n)))
+                log('entry: no left click count (the game window is not in front, the closet module is off or the '
+                    ..'DLL is older): a click on Online does nothing until there is one'..(ok and '' or ': '..tostring(n)))
             end
             return
         end

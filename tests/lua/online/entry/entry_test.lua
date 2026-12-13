@@ -283,7 +283,7 @@ do
     title=true
     button.hovered=false
 end
--- No count (the closet module off): said once, nothing else.
+-- No count (the window behind another, the closet module off): said once with each cause, nothing else.
 do
     local l6,n6={},0
     local g=Entry.new({log=function(l) l6[#l6+1]=l end,engine=E,hook=function() end,
@@ -292,7 +292,7 @@ do
         accept=function() n6=n6+1; return true end,clicks=function() return nil end})
     for _=1,20 do g.tick() end
     local c=0
-    for _,l in ipairs(l6) do if l:find('entry: no left click count',1,true) then c=c+1 end end
+    for _,l in ipairs(l6) do if l:find('entry: no left click count (the game window is not in front,',1,true) then c=c+1 end end
     assert(c==1 and n6==0,table.concat(l6,'|'))
 end
 
