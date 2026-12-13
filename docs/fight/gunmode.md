@@ -78,8 +78,8 @@ rifle changes:
   `strong attacks not refused` and masks `AttackStrong`.
 - `SkillActiveStepTable`: the shot's `Hit1` step gets `UsableNonTargetProjectileTargetType` 2 (NonTarget). As shipped
   it is 0 (MainTarget). SB then makes no projectile for a skill with no target and no target location, which is how a
-  hip shot starts. Those shots had their sound and flash. They hit nothing. Aimed fire has a location, so SB makes its projectile.
-  `UE4SS.log` has the line
+  hip shot starts. Those shots had their sound and flash. They hit nothing. Aimed fire has a location, so SB makes its
+  projectile. `UE4SS.log` has the line
   `data: P_Eve_GunNikke_ShootSlug1_1_Hit1 UsableNonTargetProjectileTargetType 0 -> 2` at each rifle out.
 - The sword's draw and fold shows (`Data.FOLD_FX`, no table rows): their ten particle keys have `bEnable` off while the
   rifle is out. SB folds and draws the sword by itself when a battle starts or ends and when an aim ends in a battle.

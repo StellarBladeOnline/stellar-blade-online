@@ -126,7 +126,7 @@ Data.SHOT_KEY=Data.SHOT_SHOW..':SBShowAnimKey_1'
 -- The particle keys of SB's shows that draw and fold the sword (the base pak's). SB plays these shows by itself
 -- (0x141a7f390): drawn when a battle starts and when an aim ends in a battle, folded when the battle ends. The keys
 -- spawn their own systems (NS_A_Weapon_FastDraw_01, _Fold_02, _Fold_NonPonyTail, _Electric_01), so hiding the sword's
--- mesh does not hide them. The forced fold's shows have no particle key. A show's bEnable (a bool at 0x52 of
+-- mesh does not hide them. The forced fold's shows have no particle key. A key's bEnable (a bool at 0x52 of
 -- USBShowKey: params 0x145eea470, setter 0x142768d30) is read at each play: 0x14246c1c0 skips a key with it off.
 Data.FOLD_FX={}
 for _,e in ipairs({{'Eve_UnFoldSword',0},{'Eve_UnFoldSword_Fusion',0},{'Eve_FastUnFoldSword',0},
