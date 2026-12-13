@@ -101,11 +101,25 @@ JOBS = int(os.environ.get('STELLAR_JOBS') or 0) or max(1, len(getattr(os, 'sched
 # Native tests built and run a second time with these defines: each checks a compile-time option of the DLL both ways.
 TWICE = {'online/auth/endpoint_test.cpp': ('-DSBO_AUTH_LOCAL',), 'link/proof_test.cpp': ('-DSBO_AUTH_LOCAL',),
          'link/match_test.cpp': ('-DSBO_AUTH_LOCAL',)}
+CXX = 'clang++' if sys.platform == 'win32' else 'c++'  # The host compiler of the native tests.
+# Tests that cannot pass on Windows as they are written (Linux headers, paths or commands, a deeper stack). run_tests
+# names them there and runs the others.
+LINUX_ONLY = ('tests/lua/core/link_test.lua',
+              *(f'tests/tools/{name}_test.py' for name in (
+                  'cns_coop_saves', 'new_module', 'online_items', 'port_signatures', 'realm_tables', 'row_copies',
+                  'sbo_lobby_rows', 'teamshop_rows', 'ue4ss_build', 'ue4ss')),
+              *(f'tests/native/{name}_test.cpp' for name in (
+                  'fight/enemies/engine', 'game/fight/sync', 'game/objects/sync', 'game/partner/engine', 'game/pilot',
+                  'game/shortcut_load', 'game/twins', 'link/core', 'online/modes/nightop/guard_text',
+                  'online/saves/shell')))
 # Bytes only the DLL of the local sign-in test build holds: its load line and its host (online/auth/login.h).
 LOCAL_MARKS = (b'LOCAL TEST BUILD', b'127.0.0.1')
 
 
 def running_game():
+    if sys.platform == 'win32':
+        return 'SB-Win64' in subprocess.run(['tasklist', '/NH', '/FI', 'IMAGENAME eq SB-Win64*'], capture_output=True,
+                                            text=True, check=True).stdout
     for path in Path('/proc').glob('[0-9]*/comm'):
         try:
             if path.read_text().strip().startswith('SB-Win64'): return True
@@ -163,8 +177,8 @@ def side_by_side(tasks, jobs=None):
 
 def built_key(test, flags, compiler):
     """What a built native test depends on, as one hash: the compiler, its flags and the bytes of the test and of
-    every file it includes (c++ -MM). None when that list cannot be had: the test is then built again."""
-    listed = subprocess.run(['c++', *flags, '-MM', str(test)], cwd=ROOT, capture_output=True)
+    every file it includes (CXX -MM). None when that list cannot be had: the test is then built again."""
+    listed = subprocess.run([CXX, *flags, '-MM', str(test)], cwd=ROOT, capture_output=True)
     if listed is None or listed.returncode: return None
     files = listed.stdout.decode().replace('\\\n', ' ').split(':', 1)[-1].split()
     key = hashlib.sha256(repr((compiler, flags)).encode())
@@ -181,7 +195,7 @@ def native_test(test, checks, compiler, defines=()):
     flags = ['-std=c++17', '-Wall', '-Wextra', '-Werror', *checks, *defines, '-I', str(ROOT / 'native/src')]
     key, kept, out = built_key(test, flags, compiler), exe.with_name(exe.name + '.key'), b''
     if not (key and exe.is_file() and kept.is_file() and kept.read_text() == key):
-        out = step(['c++', *flags, test, '-o', exe])
+        out = step([CXX, *flags, test, '-o', exe])
         if key: kept.write_text(key)
     return out + step([exe])
 
@@ -191,7 +205,7 @@ def sanitizers():
     flags = ['-g', '-fsanitize=address,undefined', '-fno-sanitize-recover=all']
     exe = ROOT / 'build/host/sanitizer-probe'
     exe.parent.mkdir(parents=True, exist_ok=True)
-    built = subprocess.run(['c++', *flags, '-x', 'c++', '-', '-o', exe], input=b'int main() {}\n', capture_output=True)
+    built = subprocess.run([CXX, *flags, '-x', 'c++', '-', '-o', exe], input=b'int main() {}\n', capture_output=True)
     if built.returncode == 0 and subprocess.run([exe], capture_output=True).returncode == 0: return flags
     print('Sanitizers: off (this c++ cannot build or run them)', flush=True)
     return []
@@ -565,6 +579,39 @@ def write_zip(path, files, changelog_text, when, paks=None):
             archive.writestr(entry, pak.read_bytes())
 
 
+def run_tests():
+    """Every test of the repository. On Windows, all but LINUX_ONLY."""
+    def tests(pattern):
+        found = sorted((ROOT / 'tests').glob(pattern))
+        if sys.platform != 'win32': return found
+        left = [path for path in found if path.relative_to(ROOT).as_posix() in LINUX_ONLY]
+        for path in left: print(f'Not run on Windows: {path.relative_to(ROOT).as_posix()}', flush=True)
+        return [path for path in found if path not in left]
+
+    # The game embeds Lua 5.4.
+    side_by_side([lambda t=t: step(['lua5.4', t.relative_to(ROOT)]) for t in tests('lua/**/*_test.lua')])
+    checks = sanitizers()
+    side_by_side([lambda t=t: step([sys.executable, t]) for t in tests('tools/*_test.py')])
+    told = subprocess.run([CXX, '--version'], capture_output=True)
+    compiler = told.stdout.decode() if told is not None else ''
+    # Platform-free native code, run on this machine.
+    builds = [(t, ()) for t in tests('native/**/*_test.cpp')]
+    builds += [(ROOT / 'tests/native' / t, defines) for t, defines in TWICE.items()]
+    side_by_side([lambda t=t, d=d: native_test(t, checks, compiler, d) for t, d in builds])
+
+
+def build_dll(ver, local=False):
+    """The path of the DLL, configured and built with this version in it."""
+    # Its own folder with the option always given: a release build never reuses a CMake cache that holds ON.
+    build = ROOT / ('build/windows-auth-local' if local else 'build/windows')
+    subprocess.run(['cmake', '-S', ROOT / 'native', '-B', build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
+                    f'-DCMAKE_TOOLCHAIN_FILE={TOOLCHAIN}', f'-DSBO_VERSION={ver}',
+                    f'-DSBO_AUTH_LOCAL={"ON" if local else "OFF"}'],
+                   check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(['cmake', '--build', build], check=True)
+    return build / 'StellarBladeOnline.dll'
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--game', type=Path, default=GAME, help='Stellar Blade folder (default: %(default)s)')
@@ -660,28 +707,11 @@ def main(argv=None):
         sp_pak = sp_pak_sources(args.sp_pak)
     if args.ue4ss:  # Also before: an unknown build or a refused zip stops it in a second.
         ue4ss_files = ue4ss.package(win64 / 'SB-Win64-Shipping.exe')
-    # The game embeds Lua 5.4.
-    side_by_side([lambda t=t: step(['lua5.4', t.relative_to(ROOT)])
-                  for t in sorted((ROOT / 'tests/lua').rglob('*_test.lua'))])
-    checks = sanitizers()
-    side_by_side([lambda t=t: step([sys.executable, t]) for t in sorted((ROOT / 'tests/tools').glob('*_test.py'))])
-    told = subprocess.run(['c++', '--version'], capture_output=True)
-    compiler = told.stdout.decode() if told is not None else ''
-    # Platform-free native code, run on this machine.
-    builds = [(t, ()) for t in sorted((ROOT / 'tests/native').rglob('*_test.cpp'))]
-    builds += [(ROOT / 'tests/native' / t, defines) for t, defines in TWICE.items()]
-    side_by_side([lambda t=t, d=d: native_test(t, checks, compiler, d) for t, d in builds])
+    run_tests()
     ver = version()
     print(f'Version: {ver}', flush=True)
     if args.auth_local: print('Local test build: the SBO sign-in goes to http://127.0.0.1:8787', flush=True)
-    # Its own folder with the option always given: a release build never reuses a CMake cache that holds ON.
-    build = ROOT / ('build/windows-auth-local' if args.auth_local else 'build/windows')
-    subprocess.run(['cmake', '-S', ROOT / 'native', '-B', build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
-                    f'-DCMAKE_TOOLCHAIN_FILE={TOOLCHAIN}', f'-DSBO_VERSION={ver}',
-                    f'-DSBO_AUTH_LOCAL={"ON" if args.auth_local else "OFF"}'],
-                   check=True, stdout=subprocess.DEVNULL)
-    subprocess.run(['cmake', '--build', build], check=True)
-    files = package(ver, build / 'StellarBladeOnline.dll', args.auth_local)
+    files = package(ver, build_dll(ver, args.auth_local), args.auth_local)
     if args.zip:
         path = ROOT / f'build/StellarBladeOnline-{ver}.zip' if args.zip is True else Path(args.zip)
         when = int(git('log', '-1', '--format=%ct'))

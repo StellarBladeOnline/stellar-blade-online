@@ -112,6 +112,7 @@ left. The pages still name build 24463856 where a fact was read on that build, s
 
 | Page | What it covers |
 | --- | --- |
+| [Test releases](dev/test-releases.md) | The same test build on every tester's PC: installing one, cutting one |
 | [Building](dev/building.md) | Toolchain, `tools/install.py`, `tools/wine_smoke.py`, the reproducible build, releases, repository layout |
 | [Structure](dev/structure.md) | How the code is organised into modules and the rules that keep them apart |
 | [Migration](dev/migration.md) | Where each file of the two November 2026 restructures went, for forks |

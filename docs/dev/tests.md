@@ -2399,6 +2399,11 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   `auth_local` or `SBO_AUTH_LOCAL`, in any case. It first runs on a planted tree with a bad file and a good one;
 - `release_test.py`: `tools/release.py`'s build, upload and publish steps and its refusals, with git, gh and
   `tools/install.py` faked. The build runs `install.py --zip` alone: the zip takes its paks from `assets/sbo`;
+- `test_release_test.py`: `tools/test_release.py` with git, gh, the tests and the build faked, on a game folder made in
+  the test. The cut: its refusals, the dry run that sends nothing, the tag, the draft release, the notes and the check
+  of the uploaded zip. The install: its refusals, the dry run, the backup, the stale files, the player's files that
+  stay, the paks of another build that it names, and a damaged or wrong zip that changes nothing. Also
+  `nexus-upload.yml`'s `v*` condition and the files that `LINUX_ONLY` of `tools/install.py` names;
 - `assets_test.py`: the paks of `assets/` against `assets/manifest.json`. Every pak has its line and no line lacks
   its file. A pulled pak matches its sha256 and size; a Git LFS pointer names the same oid and size. Every listed
   path is under `assets/sbo/SB/` or `assets/sp/SB/`, has a version and goes through Git LFS. `RoguelikeMode_P` is
