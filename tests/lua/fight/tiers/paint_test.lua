@@ -365,7 +365,10 @@ a.mesh=mesh('mesh161',3)
 a.mesh.slots[0],a.mesh.slots[1],a.mesh.slots[2]=own,words,fur
 actors={a}
 p.tick('on',{{tier=1,boss=false,addr=0xa1}})
-assert(find('scalar','mesh161','EmissivePower')==20 and next(own.set)==nil)
+assert(find('scalar','mesh161','EmissivePower')==20 )
+local upper=own.set['Base Color Tint'] -- beside a placeholder slot: the body tint too, its glow kept
+assert(upper and near({X=upper.R,Y=upper.G,Z=upper.B},0.3,3.0,0.45) and own.set.EmissivePower==nil
+    and own.set.EmissiveColor==nil)
 assert(next(fur.set)==nil and not null_named)
 local dark,tint=words.set.EmissiveColor,words.set['Base Color Tint']
 assert(words.set.EmissivePower==0 and dark.R==0 and dark.G==0 and dark.B==0)
