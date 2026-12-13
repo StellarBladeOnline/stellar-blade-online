@@ -298,7 +298,8 @@ do
     local seen={}
     local body={apply=function(x,t,boss) seen[#seen+1]={'apply',x.address,t,boss} end,
         reset=function(x) seen[#seen+1]={'reset',x.address} end,
-        forget=function(addr) seen[#seen+1]={'forget',addr} end}
+        forget=function(addr) seen[#seen+1]={'forget',addr} end,
+        hold=function(x) seen[#seen+1]={'hold',x.address} end}
     calls,actors,scans,t,logs={},{},0,100,{}
     p=Paint.new({U=U,ctx=function() return 'pawn' end,clock=function() return t end,log=function(m) logs[#logs+1]=m end,
         body=body})
@@ -308,6 +309,10 @@ do
     local applied={}
     for _,x in ipairs(seen) do if x[1]=='apply' then applied[x[2]]=x end end
     assert(applied[0xa1][3]==4 and applied[0xa1][4]==false and applied[0xb1][3]==2 and applied[0xb1][4]==true)
+    -- the look at each listed record holds its tier's speed; one that left the list is not held
+    seen={}
+    t=t+0.25 p.tick('on',{{tier=4,boss=false,addr=0xa1}})
+    assert(#seen==1 and seen[1][1]=='hold' and seen[1][2]==0xa1,#seen)
     seen={}
     p.tick('off',{})
     local n=0
@@ -315,7 +320,7 @@ do
     assert(n==2,#seen)
     -- painted again, then the actor is freed: forgotten with no reset
     t=t+2 p.tick('on',{{tier=4,boss=false,addr=0xa1}})
-    assert(seen[#seen][1]=='apply')
+    assert(seen[#seen-1][1]=='apply' and seen[#seen][1]=='hold')
     a.gone=true
     seen={}
     for _=1,40 do t=t+0.25 p.tick('on',{}) end

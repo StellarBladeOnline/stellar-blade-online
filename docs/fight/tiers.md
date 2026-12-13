@@ -156,8 +156,8 @@ the enemy left the list (its death, no tier any more, a map change).
 - Only the enemy's own dilation changes, never the world's, and never below the value it had. Nothing slows.
 - SB sets an enemy's dilation itself through its time scale command (`FSBChangeTimeScale::Execute`, 0x141b1e390).
   While SB slows the enemy, its tier leaves the dilation alone. A look given back resets the dilation only while the
-  enemy still holds the tier's: a value SB set since stays. After SB changed it, the enemy keeps SB's value. Only a
-  frenzy or another tier sets the tier's dilation again.
+  enemy still holds the tier's: a value SB set since stays. Once SB's slow ends, `paint.lua`'s look at the enemy sets
+  the tier's speed again. It looks at 4 enemies a pass (250 ms), so with many of them this takes a second or more.
 - An enemy that grows is lifted by its capsule's half height times the growth plus 5 cm, so its feet stay above the
   ground. It shrinks in place.
 - A boss keeps its own speed and size. Its arena and its fight's triggers are SB's.

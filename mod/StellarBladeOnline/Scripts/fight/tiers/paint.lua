@@ -50,7 +50,7 @@ local HAS_BASE_TINT={
     CH_M_NA_43_Blueprint_C=true}
 
 -- o: {U=core.unreal, ctx() a world context (EVE's pawn) or nil, clock() seconds, log(m), body (optional: body.lua's,
--- the tier's speed and size, set with the colour and given back with the look)}.
+-- the tier's speed and size, set with the colour, held at each look and given back with the look)}.
 function Paint.new(o)
     local U=o.U
     local self={}
@@ -169,11 +169,12 @@ function Paint.new(o)
         end
     end
     -- The slot-0 check of one record: an actor gone is forgotten with no call; another mesh, or a slot 0 that is not
-    -- our instance (SB set its own material), is painted again.
+    -- our instance (SB set its own material), is painted again. A listed actor's tier speed is held too.
     local function check(address,mark)
         local r=records[address]
         if not U.valid(r.actor) then return forget(address) end
         if failed[address] or not mark then return end
+        if o.body then pcall(o.body.hold,r.actor) end
         local ok,again=pcall(function()
             local mesh=U.valid(r.actor.Mesh)
             local m=mesh and U.valid(mesh:GetMaterial(0))
