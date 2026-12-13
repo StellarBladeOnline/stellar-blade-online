@@ -76,8 +76,8 @@ inline float body_time(float left, int32_t char_id, bool covers) {
 constexpr uint64_t kNewHandle = 0x14228a1b0, kAddShow = 0x14228ab60, kSetMainActor = 0x14228a790,
                    kHideCharacter = 0x142044220;
 constexpr char16_t kCoverShow[] = u"Despawn/M_Common_WarpLarge";
-// Loaded ahead with her class (raid warm, zones/bodies.lua's B.EXTRA). One not in memory: no cover, for AddShow would
-// load it in the frame. The same for the fall's assets.
+// Loaded ahead with every boss's class (raid warm, zones/bodies.lua's B.WARP), the fall's assets with hers (B.EXTRA).
+// One not in memory: that show is not played, for AddShow would load it in the frame.
 constexpr const char *kCoverAssets[] = {
     "/Game/Art/Show/Despawn/M_Common_WarpLarge.M_Common_WarpLarge",
     "/Game/Art/FX/Char/Monster/Common/Warp/NS_monsterWarp_Large.NS_monsterWarp_Large",
@@ -127,6 +127,10 @@ struct Cover {
 constexpr uint64_t kSetDrawDistance = 0x141a86890, kDefaultDraw = 0x146d3241c;
 constexpr size_t kFsbDraw = 0x5c0, kCharacterDraw = 0xb8;
 constexpr float kDrawCm = 12000;    // Past the zones' 100 m leash (world/raids/zones/rules.lua).
+// A boss comes into sight under the same warp. Until kSetDrawDistance is called at its first look, SB's default keeps a
+// boss 90 m away out of sight: the warp plays there first and the call follows kArriveMs later. Its particles do not
+// hang on the boss's draw distance: their key's player FUN_14245cdb0 and the spawn in it FUN_14245bc20 test none.
+constexpr uint64_t kArriveMs = 150;
 constexpr uint64_t kGroundMs = 3000; // The second read of a boss's height, for the log.
 
 // The game thread's looks at one boss (raid_game.inc's raid_look): what is done once per boss. A new Look once it goes.
@@ -134,13 +138,21 @@ struct Look {
   uint32_t guid = 0;
   uint64_t since = 0;
   float z = 0; // the boss's height at the first look
-  bool grounded = false;
+  bool grounded = false, drawn = false;
+  uint64_t draw_at = 0; // when its draw distance is due
   // The first look that has guid's character.
   bool first(uint32_t g, uint64_t now_ms) {
     if (!g || g == guid)
       return false;
-    guid = g, since = now_ms, grounded = false;
+    guid = g, since = draw_at = now_ms, grounded = drawn = false;
     return true;
+  }
+  void arrive(uint64_t now_ms) { draw_at = now_ms + kArriveMs; } // The warp plays at its place.
+  // Once, when its draw distance is due.
+  bool draw(uint32_t g, uint64_t now_ms) {
+    if (!g || g != guid || drawn || now_ms < draw_at)
+      return false;
+    return drawn = true;
   }
   // Once, kGroundMs after it.
   bool ground(uint32_t g, uint64_t now_ms) {

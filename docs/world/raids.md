@@ -24,11 +24,14 @@ ledger spent.
 (WasteLandB). Each zone has a max tier from 2 to 6 (`zones/list.lua`). Every spot was read in game with `sbo raid spot`.
 Two spots stand at least 190 m apart, so EVE leaves one zone's 100 m leash before she is within 90 m of another spot.
 
-- EVE within 160 m of a zone's spot: the zone asks the native part to load its boss's blueprint class ahead (`raid
-  warm`, `B.CLASS` in `zones/bodies.lua`) with SB's async loader. The native part holds the classes of one boss at a
-  time. They are let go once EVE is farther than 160 m from every spot or a Coop session or Online begins.
+- EVE within 160 m of a zone's spot: the zone asks the native part to load ahead its boss's blueprint class and the
+  warp it arrives under (`raid warm`, `B.CLASS` and `B.WARP` in `zones/bodies.lua`) with SB's async loader. The native
+  part holds the classes of one boss at a time. They are let go once EVE is farther than 160 m from every spot or a
+  Coop session or Online begins.
 - EVE within 90 m of a zone's spot: the zone asks the native part for its boss (`raid spawn`, as a raid does). The
-  native part sets the boss's draw distance to 120 m. SB draws an actor with no EventSpawn row up to 50 m only. A spawn
+  native part sets the boss's draw distance to 120 m. SB draws an actor with no EventSpawn row up to 50 m only, so the
+  boss is out of sight until then. SB's large monster warp (`Despawn/M_Common_WarpLarge`) plays at its place first and
+  the draw distance follows 0.15 s later. If the warp is not in memory or does not start, it follows at once. A spawn
   refused because EVE stands in another of SB's zones is asked again after 2 s. The spawn waits until the load
   answers. EVE within 60 m ends that wait.
 - The boss comes from 22 bodies (`zones/bodies.lua`) at a raid tier (`zones/draw.lua`). The zone's max tier has 40 %,
@@ -55,9 +58,10 @@ Two spots stand at least 190 m apart, so EVE leaves one zone's 100 m leash befor
   despawns the boss. A fault of the native part despawns it too, except a fault in SB's own code during the raid job:
   that boss stays to the game.
 
-`sbo-link.log` gets two lines per boss. `raid boss <guid> seen` has EVE's distance, the draw distance before and after,
-SB's default and the boss's height. `raid boss <guid> ground` has its height 3 s later. A drop of more than 300 cm
-means the ground was not loaded at the spot.
+`sbo-link.log` gets three lines per boss. `raid boss <guid> arrives` says that the warp plays, or why not.
+`raid boss <guid> seen` has EVE's distance, the draw distance before and after, SB's default and the boss's height.
+`raid boss <guid> ground` has its height 3 s later. A drop of more than 300 cm means the ground was not loaded at the
+spot.
 
 `raid warm: <n> of <n> in memory after <ms> ms` comes once per load. `raid gap <ms> ms` names each frame gap over 50 ms
 in the 10 s after a spawn. It has the time since the spawn and since the boss's character was found, the boss's battle

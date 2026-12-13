@@ -54,9 +54,13 @@ for _,b in ipairs(Bodies.LIST) do
     for p in line:gmatch('%S+') do n=n+1; classes[p]=true; assert(Keep.path_ok(p) and #p<=192,p) end
     assert(n>=1 and n<=6 and #line<2000,b.key)
 end
+-- every body's load has the warp it arrives under, after its classes
+local warp=' '..table.concat(Bodies.WARP,' ')
+assert(#Bodies.WARP==3)
+for _,b in ipairs(Bodies.LIST) do assert(Bodies.warm(b.key):find(warp,1,true),b.key) end
 assert(Bodies.warm('royal_guards')
-    =='/Game/Art/Character/NPC/CH_NPC_Rael/Blueprints/CH_NPC_Rael_Blueprint.CH_NPC_Rael_Blueprint_C')
-assert(select(2,Bodies.warm('corrupter_pack'):gsub('%S+',''))==2)
+    =='/Game/Art/Character/NPC/CH_NPC_Rael/Blueprints/CH_NPC_Rael_Blueprint.CH_NPC_Rael_Blueprint_C'..warp)
+assert(select(2,Bodies.warm('corrupter_pack'):gsub('%S+',''))==5)
 assert(classes['/Game/Art/Character/Monster/CH_M_NA_46/BluePrints/CH_M_NA_46_Var01_BluePrint.CH_M_NA_46_Var01_BluePrint_C'])
 -- Tachy's load has the two shows of her death too, the paths of raid.h's kCoverAssets and kFallAssets
 local cover={}

@@ -259,14 +259,65 @@ __declspec(noinline) void raid_say(const char *line) {
   std::lock_guard<std::mutex> lock(raid_said_m);
   raid_said.push_back(line);
 }
-// A boss's character ch was found, with its FSBActor and root component: at the first look its draw distance is set and
-// logged, with EVE's distance (-1: EVE not found); kGroundMs later its height again, which shows a fall through ground
-// not loaded yet.
-void raid_seen(raids::Look &l, uint32_t guid, uint64_t now, uint64_t ch, uint64_t fsb, uint64_t root, uint64_t eve) {
+// ---- The shows on a boss (raid.h's kCoverShow and kFallShow) ----
+using RaidNewStage = int32_t *(*)(void *registry, int32_t *out, uint8_t release_when_done);
+using RaidAddShow = int32_t (*)(void *registry, const int32_t *handle, const FStringArg *show, uint8_t as_given,
+                                float rate, float delay, uint8_t step_gate, uint8_t b4d);
+using RaidSetMainActor = void (*)(void *registry, const int32_t *handle, const void *actor_guid);
+// A show on the actor of fsb. Null when it plays, else why not.
+template <size_t C, size_t N>
+const char *raid_show_play(const pilot::Globals &s, uint64_t fsb, const char16_t (&name)[C],
+                           const char *const (&assets)[N]) {
+  for (const char *path : assets)
+    if (!bike_find(path))
+      return "the show is not in memory";
+  if (!s.shows)
+    return "no show manager";
+  void *reg = reinterpret_cast<void *>(s.reg);
+  int32_t handle[4] = {};
+  game_function<RaidNewStage>(raids::kNewHandle)(reg, handle, 1);
+  if (!(handle[0] || handle[1] || handle[2] || handle[3]))
+    return "no stage";
+  const FStringArg show{name, int32_t(C), int32_t(C)}; // C: with its NUL.
+  if (game_function<RaidAddShow>(raids::kAddShow)(reg, handle, &show, 0, 1.0f, 0.0f, 1, 0) < 0)
+    return "the show is not found";
+  game_function<RaidSetMainActor>(raids::kSetMainActor)(reg, handle,
+                                                        reinterpret_cast<const void *>(fsb + pilot::kFsbGuid));
+  return nullptr;
+}
+// The warp at the place of a boss that comes into sight (raid.h's kArriveMs). Null when it plays, else why not. Its own
+// latch: after a fault bosses come into sight without it.
+bool raid_arrive_faulted = false; // The game thread's.
+__declspec(noinline) const char *raid_arrive_play(const pilot::Globals &s, uint64_t fsb) {
+  return raid_show_play(s, fsb, raids::kCoverShow, raids::kCoverAssets);
+}
+const char *raid_arrive(const pilot::Globals &s, uint64_t fsb) {
+  if (raid_arrive_faulted)
+    return "a fault before";
+  __try {
+    return raid_arrive_play(s, fsb);
+  } __except (passed_on(GetExceptionCode()) ? EXCEPTION_CONTINUE_SEARCH : EXCEPTION_EXECUTE_HANDLER) {
+    raid_arrive_faulted = true;
+    return "a fault, off until the game restarts";
+  }
+}
+// A boss's character ch was found, with its FSBActor and root component: at the first look the warp plays at its
+// place, then its draw distance is set and logged, with EVE's distance (-1: EVE not found). kGroundMs later its height
+// again, which shows a fall through ground not loaded yet.
+void raid_seen(const pilot::Globals &s, raids::Look &l, uint32_t guid, uint64_t now, uint64_t ch, uint64_t fsb,
+               uint64_t root, uint64_t eve) {
   const auto place = reinterpret_cast<const float *>(root + pose::kWorldTransform + 0x10); // its world translation
   char line[240];
   if (l.first(guid, now)) {
     l.z = place[2];
+    const char *why = raid_arrive(s, fsb);
+    if (!why)
+      l.arrive(now);
+    std::snprintf(line, sizeof line, "raid boss %u arrives: %s%s", guid, why ? "no warp, " : "warp at its place",
+                  why ? why : "");
+    raid_say(line);
+  }
+  if (l.draw(guid, now)) {
     const float before = at<float>(fsb + raids::kFsbDraw);
     float metres = -1;
     if (game::plausible(eve)) {
@@ -446,38 +497,16 @@ __declspec(noinline) void raid_look() {
     uint64_t fsb = 0, root = 0;
     if (guid[i])
       raid_character[i] = pilot::find_character(f, raid_plain, objects, s, guid[i], fsb, root);
-    if (guid[i] && raid_character[i])
-      raid_seen(raid_looks[i], guid[i], now, raid_character[i], fsb, root, f.fsb(s.manager, raid_eve));
+    if (guid[i] && raid_character[i]) {
+      raid_seen(s, raid_looks[i], guid[i], now, raid_character[i], fsb, root, f.fsb(s.manager, raid_eve));
+      if (!raid_looks[i].drawn) // Under its warp: the next look when its draw distance is due.
+        raid_look_next = std::min(raid_look_next, raid_looks[i].draw_at);
+    }
   }
 }
 
 // ---- The cover of a dead body (raid.h's Cover) ----
-using RaidNewStage = int32_t *(*)(void *registry, int32_t *out, uint8_t release_when_done);
-using RaidAddShow = int32_t (*)(void *registry, const int32_t *handle, const FStringArg *show, uint8_t as_given,
-                                float rate, float delay, uint8_t step_gate, uint8_t b4d);
-using RaidSetMainActor = void (*)(void *registry, const int32_t *handle, const void *actor_guid);
 using RaidHideCharacter = void (*)(void *character, uint8_t hide, uint8_t);
-// A show on the actor of fsb. Null when it plays, else why not.
-template <size_t C, size_t N>
-const char *raid_show_play(const pilot::Globals &s, uint64_t fsb, const char16_t (&name)[C],
-                           const char *const (&assets)[N]) {
-  for (const char *path : assets)
-    if (!bike_find(path))
-      return "the show is not in memory";
-  if (!s.shows)
-    return "no show manager";
-  void *reg = reinterpret_cast<void *>(s.reg);
-  int32_t handle[4] = {};
-  game_function<RaidNewStage>(raids::kNewHandle)(reg, handle, 1);
-  if (!(handle[0] || handle[1] || handle[2] || handle[3]))
-    return "no stage";
-  const FStringArg show{name, int32_t(C), int32_t(C)}; // C: with its NUL.
-  if (game_function<RaidAddShow>(raids::kAddShow)(reg, handle, &show, 0, 1.0f, 0.0f, 1, 0) < 0)
-    return "the show is not found";
-  game_function<RaidSetMainActor>(raids::kSetMainActor)(reg, handle,
-                                                        reinterpret_cast<const void *>(fsb + pilot::kFsbGuid));
-  return nullptr;
-}
 // Tachy's fall on her body ch (raid.h's kFallShow). Null when it plays, else why not.
 const char *raid_fall_play(const pilot::Globals &s, uint64_t ch, uint64_t fsb) {
   const uint64_t list = at<uint64_t>(ch + raids::kCustomAnims);

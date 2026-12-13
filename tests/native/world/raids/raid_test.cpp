@@ -128,6 +128,16 @@ int main() {
     assert(l.first(kBoss, 1000) && !l.first(kBoss, 1250));
     assert(!l.ground(kBoss, 1000 + kGroundMs - 1) && l.ground(kBoss, 1000 + kGroundMs) && !l.ground(kBoss, 9000));
     assert(l.first(901, 10000) && !l.ground(901, 10250) && l.ground(901, 10000 + kGroundMs));
+    // Its draw distance: once, at the first look with no warp, else kArriveMs after the warp began.
+    Look d;
+    assert(!d.draw(kBoss, 1000));
+    assert(d.first(kBoss, 1000) && !d.draw(0, 1000) && !d.draw(901, 1000));
+    assert(d.draw(kBoss, 1000) && !d.draw(kBoss, 9000));
+    assert(d.first(901, 2000));
+    d.arrive(2000);
+    assert(!d.draw(901, 2000) && !d.draw(901, 2000 + kArriveMs - 1) && d.draw(901, 2000 + kArriveMs));
+    assert(!d.draw(901, 9000) && d.ground(901, 2000 + kGroundMs));
+    assert(d.first(kBoss, 10000) && d.draw(kBoss, 10000)); // no warp for the next one: the wait is not its own
     l = Look{}; // the boss went: the same GUID counted again after a map load is a new boss
     assert(l.first(901, 20000));
   }
