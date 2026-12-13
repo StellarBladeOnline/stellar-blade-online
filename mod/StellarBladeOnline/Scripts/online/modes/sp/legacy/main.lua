@@ -2742,18 +2742,14 @@ local dumpedClass, dumpedFuncs = {}, false
 -- (SBO) the tier colour on the material slots (rlTintNew), called by applyTier and resetLook below. It copies
 -- closet/colour.lua's dynamic instance code: CreateDynamicMaterialInstance with the slot's own material and
 -- FName('None'), each value read once before its first write, SetMaterial with the material from before.
--- The tint used to write every material slot of the mesh: 'Base Color Tint' at the colour x 1.8 for the classes with a
--- body tint, 'EmissiveColor' with 'EmissivePower' 4 for the others. Players saw text-like marks light up on the skin.
--- Now the tint writes one parameter on the slots that carry it, with each channel at 1.0 at most:
---   a class with a body tint (hasBaseTint above): 'Base Color Tint' on each slot whose value is not (0,0,0,1) (the
---     answer for a parameter the material lacks), blended RL_TINT.MIX of the way from its value toward the colour;
---   any other class: 'EmissiveColor' on each slot whose glow is on (not black), the colour times that glow's
---     brightness (its largest channel, 1.0 at most). 'EmissivePower' is never written.
--- Which slots carry the parameter is learnt on the first body of a class. One 'TINT MAT' line per slot then gives the
--- slot index, its slot name, its material, the value read and whether it is coloured. The other slots of that class
--- get their own material back at once and are never touched again.
--- Each slot's material is saved before the first write. reset() writes the values from before back and puts each
--- saved material back, so a pooled body comes back plain.
+-- The colours are world tiers' (a copy of fight/tiers/paint.lua's, Schizo, 2026-12-13): every slot of the mesh
+--   gets the glow colour at glow power 20. A class with a body tint (hasBaseTint above) also gets the colour x 3;
+--   a slot whose material has no glow mask of its own samples its master's placeholder DefaultTexture_RGB, a picture of
+--     words: the text-like marks players saw on the skin. It gets no glow and the colour x 3 as body tint.
+-- A slot that already held an instance of the game's keeps its own glow power: only the two colours are written there.
+-- The first body of a class logs one TINT line. Each slot's material is saved before the first write. reset() writes
+-- the values from before back on a game's instance and puts each saved material back, so a pooled body comes back plain.
+-- A dead body keeps its colour: only resetLook, as SP uses the body again, calls reset().
 -- Test switches (words in SP's tintflags.txt, or debugflags.txt outside SBO), each logged once:
 --   tintoff       no colour at all.
 --   tintold       the old writes on every slot (x 1.8 body tint, glow colour, glow power 4).
@@ -2776,10 +2772,12 @@ local dumpedClass, dumpedFuncs = {}, false
 --   UMaterialInstanceDynamic.K2_GetVectorParameterValue(FName) -> FLinearColor: native entry 0x1465e0f80 (name
 --     0x1465dd478, exec 0x144883460): its own value, else its parent's, else (0,0,0,1).
 --   UMaterialInstanceDynamic.SetVectorParameterValue(FName, FLinearColor): native entry 0x1465e0ff0 (name 0x146578140,
---     exec 0x144883770).
+--     exec 0x144883770). SetScalarParameterValue(FName, float): native entry 0x1465e0fb0, exec 0x144884430.
+--   UMaterialInstanceDynamic.K2_GetTextureParameterValue(FName): native entry 0x1465e0f60, exec 0x144883ac0: the
+--     instance's own texture, else its parent's, else null (fight/tiers/paint.lua's reading).
 -- The parameter names and the classes with a body tint are SP's, from the game's material data (hasBaseTint above).
 RL_TINT = {
-    MIX = 0.85,     -- share of the way from a slot's own body tint toward the tier colour
+    BOOST = 3.0, GLOW_POWER = 20.0, MASK = "Emissive", PLACEHOLDER = "DefaultTexture_RGB",
     BASE = "Base Color Tint", GLOW = "EmissiveColor", POWER = "EmissivePower",
     OLD_POWER = 4.0, OLD_BOOST = 1.8,
     SWITCHES = { "tintoff", "tintold", "tintnoboost", "tintnoglow", "tintbaseonly", "tintglowonly" },
@@ -2790,10 +2788,8 @@ function rlTintNew(o)
     local Tint, U = RL_TINT, o.U
     local self = {}
     local records = {}  -- by actor address: {mesh, mesh_at, slots = {[index] = {original, mid, was = {name = value}}}}
-    local plans = {}    -- by class: {{index, param}} the slots coloured
+    local shown = {}    -- classes whose TINT line was logged
     local told = false
-    local function clamp(v) return math.max(0, math.min(1, v)) end
-    local function words(c) return string.format("%.2f,%.2f,%.2f", c.R or 0, c.G or 0, c.B or 0) end
     local function flags()
         local f = o.flags and o.flags() or {}
         if not told then
@@ -2842,44 +2838,29 @@ function rlTintNew(o)
         end
         return v
     end
-    local function value(param, was, col)
-        if param == Tint.BASE then
-            return { R = clamp(was.R + (col[1] - was.R) * Tint.MIX), G = clamp(was.G + (col[2] - was.G) * Tint.MIX),
-                B = clamp(was.B + (col[3] - was.B) * Tint.MIX), A = was.A }
-        end
-        local k = math.min(1, math.max(was.R, was.G, was.B))
-        return { R = clamp(col[1] * k), G = clamp(col[2] * k), B = clamp(col[3] * k), A = was.A }
+    -- no glow mask of its own on the slot's material (a null texture: a material with no such parameter)
+    local function placeholder(mid)
+        local ok, name = pcall(function()
+            local t = U.valid(mid:K2_GetTextureParameterValue(o.FName(Tint.MASK)))
+            return t and t:GetFName():ToString()
+        end)
+        return ok and name == Tint.PLACEHOLDER
     end
-    local function carries(param, v)
-        if param == Tint.BASE then return not (v.R == 0 and v.G == 0 and v.B == 0 and v.A == 1) end
-        return math.max(v.R, v.G, v.B) > 0
-    end
-    -- the first body of a class: every slot read, one TINT MAT line each, the slots that do not carry the parameter
-    -- given their material back
-    local function learn(r, cls, param)
-        local names = {}
-        pcall(function() U.each(r.mesh:GetMaterialSlotNames(), function(i, n) names[i - 1] = U.text(n) end) end)
-        local plan = {}
-        local n = r.mesh:GetNumMaterials()
-        for i = 0, n - 1 do
-            local ok, line = pcall(function()
-                local s = instance(r, i)
-                if not s then return string.format("TINT MAT %s [%d/%d] slot=%s no material", cls, i, n, names[i] or "?") end
-                local v = read(s, param)
-                local on = carries(param, v)
-                if on then
-                    plan[#plan + 1] = { index = i, param = param }
-                else
-                    r.mesh:SetMaterial(i, s.original)
-                    r.slots[i] = nil
-                end
-                return string.format("TINT MAT %s [%d/%d] slot=%s mat=%s %s=%s %s", cls, i, n, names[i] or "?",
-                    tostring(U.text(s.original:GetFName())), param, words(v), on and "coloured" or "left alone")
-            end)
-            o.log(ok and line or string.format("TINT MAT %s [%d/%d] not read: %s", cls, i, n, tostring(line)))
+    -- one slot; true when it is a placeholder slot
+    local function colour(s, base, col)
+        local mid, b = s.mid, Tint.BOOST
+        -- shortcut: the glow power of the game's own instance is not read, so it is not written; read it in Ghidra
+        -- (K2_GetScalarParameterValue) if such a slot looks too faint.
+        local own = U.address(mid) == U.address(s.original)
+        if own then read(s, Tint.BASE); read(s, Tint.GLOW) end
+        local bare = placeholder(mid)
+        if base or bare then
+            mid:SetVectorParameterValue(o.FName(Tint.BASE), { R = col[1] * b, G = col[2] * b, B = col[3] * b, A = 1 })
         end
-        plans[cls] = plan
-        return plan
+        mid:SetVectorParameterValue(o.FName(Tint.GLOW), bare and { R = 0, G = 0, B = 0, A = 0 }
+            or { R = col[1], G = col[2], B = col[3], A = 1 })
+        if not own then mid:SetScalarParameterValue(o.FName(Tint.POWER), bare and 0.0 or Tint.GLOW_POWER) end
+        return bare
     end
     local function old(r, cls, col, f)
         for i = 0, r.mesh:GetNumMaterials() - 1 do save(r, i) end
@@ -2907,11 +2888,14 @@ function rlTintNew(o)
         if f.tintoff then return end
         local r = record(c)
         if f.tintold or f.tintnoboost or f.tintnoglow or f.tintbaseonly or f.tintglowonly then return old(r, cls, col, f) end
-        local param = o.base_classes[cls] and Tint.BASE or Tint.GLOW
-        local plan = plans[cls] or learn(r, cls, param)
-        for _, p in ipairs(plan) do
-            local s = instance(r, p.index)
-            if s then s.mid:SetVectorParameterValue(o.FName(p.param), value(p.param, read(s, p.param), col)) end
+        local base, bare = o.base_classes[cls] == true, 0
+        for i = 0, r.mesh:GetNumMaterials() - 1 do
+            local s = instance(r, i)
+            if s and colour(s, base, col) then bare = bare + 1 end
+        end
+        if not shown[cls] then
+            shown[cls] = true
+            o.log(string.format("TINT %s: %s, placeholder slots tinted: %d", cls, base and "base tint and glow" or "glow", bare))
         end
     end
     -- the values from before and each saved material back; the record forgotten
@@ -3023,8 +3007,7 @@ local function applyTier(c, t, maxScale, maxSpeed)
         end)
     end
     safe("tier tint", function()
-        -- (SBO) rlTintNew above: 'Base Color Tint' (or the glow colour) on the slots that carry it, channels at 1.0 at
-        -- most, no glow power; the old every-slot writes (x 1.8 body tint, glow power 4) lit text-like marks on the skin
+        -- (SBO) rlTintNew above: world tiers' colours, no glow on a slot with no glow mask of its own
         if not (c and c:IsValid()) then return end
         rlCrumb("tint " .. className(c))
         if rlTint then rlTint.apply(c, className(c), T.color) end
