@@ -10,6 +10,7 @@
 -- read back at her thigh a second later; taking it off its socket or making it Movable changed nothing). So SB's
 -- sword is hidden on the page and a component of ours, drawing the same mesh and materials, turns instead; off the
 -- page ours goes and SB's is unhidden (closet/equip/page.lua hides it off the page, and shows it if ours cannot stand).
+local U=require('core.unreal')
 local Turntable={}
 Turntable.FRAC=0.55 -- Of the way from the camera to her middle: in front of her, so she never hides it.
 Turntable.MID=95 -- cm above her body component's place (her feet): her middle.
@@ -37,6 +38,25 @@ function Turntable.place(b,spot,yaw)
     local s=long>0 and Turntable.FILL*Turntable.HEIGHT*Turntable.FRAC/(2*long) or 1
     local o=Turntable.rotate({X=b.Origin.X*s,Y=b.Origin.Y*s,Z=b.Origin.Z*s},rot)
     return {X=spot.X-o.X,Y=spot.Y-o.Y,Z=spot.Z-o.Z},rot,s
+end
+
+-- SB's blade edge material: Masked, OpacityMaskClipValue 0.3333 and the scalar Opacity 0 [R the cooked asset], so none of
+-- its pixels is drawn. Three packs (Red Queen, Yamato, Cybernetic Sword) draw their whole sword with their copy of it.
+Turntable.EDGE='CH_W_Sword_02_Blade_Edge'
+-- The materials of SB's sword c on ours, a blade edge as an instance of ours with Opacity 1. stock: SB's own Blood Edge,
+-- its materials as they are. UFunction tables read in Ghidra, build 26123051: GetMaterial 0x14662af60, SetMaterial
+-- 0x14662b380, CreateDynamicMaterialInstance 0x14662ae80, SetScalarParameterValue 0x1465e0fb0.
+function Turntable.materials(c,ours,stock,log)
+    for i=0,c:GetNumMaterials()-1 do
+        local m=c:GetMaterial(i)
+        ours:SetMaterial(i,m)
+        if not stock and U.valid(m) and U.text(m:GetFName())==Turntable.EDGE then
+            local ran,why=pcall(function()
+                ours:CreateDynamicMaterialInstance(i,m,FName('None')):SetScalarParameterValue(FName('Opacity'),1)
+            end)
+            if not ran then log('turntable: blade edge of slot '..i..' not shown: '..tostring(why)) end
+        end
+    end
 end
 
 -- o: sword (fn -> the studio sword component or nil), stand (fn(sword) -> a new component of ours drawing its mesh

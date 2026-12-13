@@ -10,6 +10,16 @@ local Turntable = require('closet.equip.turntable')
 local function near(a, b, what) assert(math.abs(a - b) < 1e-6, ('%s: %s ~= %s'):format(what, tostring(a), tostring(b))) end
 local function vec_near(a, b, what) near(a.X, b.X, what .. ' X'); near(a.Y, b.Y, what .. ' Y'); near(a.Z, b.Z, what .. ' Z') end
 
+-- A UObject fake named name: core/unreal.lua's valid takes it.
+local function obj(name, fields)
+    local x = fields or {}
+    x.type, x.IsValid = function() return 'UObject' end, function() return true end
+    x.GetFName = function() return name end
+    x.GetFullName = function() return 'Class ' .. name end
+    return x
+end
+FName = function(s) return s end
+
 local function rig(opts)
     opts = opts or {}
     local r = {log = {}, now = 0, made = 0, dropped = 0, dressed = 0, key = 'A'}
@@ -165,6 +175,41 @@ run('turntable', {
         r3.t.tick(true)
         same(old.calls, {'hide'}, 'the old sword not called') eq(r3.dropped, 0) eq(r3.made, 2)
         same(r3.c.calls, {'hide'}, 'the new sword hidden')
+    end,
+    -- Playtest of 11 Dec 2026: Red Queen, Yamato and Cybernetic Sword draw their whole sword with a copy of SB's blade
+    -- edge material, whose Opacity is 0: they stood and showed nothing. Our copy gets an instance with Opacity 1.
+    a_blade_edge_is_opaque_on_our_copy = function()
+        local body, edge = obj('CH_W_Sword_02_Blade_Body'), obj('CH_W_Sword_02_Blade_Edge')
+        local c = {slots = {[0] = body, [1] = edge}}
+        function c:GetNumMaterials() return #self.slots + 1 end
+        function c:GetMaterial(i) return self.slots[i] end
+        local ours = {slots = {}, made = {}}
+        function ours:SetMaterial(i, m) self.slots[i] = m end
+        function ours:CreateDynamicMaterialInstance(i, m)
+            local d = obj('MID_' .. i, {parent = m, scalars = {}})
+            function d:SetScalarParameterValue(n, v) self.scalars[n] = v end
+            self.made[#self.made + 1], self.slots[i] = i, d
+            return d
+        end
+        local logs = {}
+        local function say(m) logs[#logs + 1] = m end
+        Turntable.materials(c, ours, false, say)
+        eq(ours.slots[0], body, 'another material as it is') same(ours.made, {1}, 'one instance, on the edge')
+        eq(ours.slots[1].parent, edge) same(ours.slots[1].scalars, {Opacity = 1})
+        eq(edge.scalars, nil, "SB's material not written")
+        c.slots = {[0] = obj('CH_W_Sword_Fusion_1')} -- Another weapon, then the first again.
+        Turntable.materials(c, ours, false, say)
+        eq(ours.slots[0], c.slots[0]) eq(#ours.made, 1)
+        c.slots = {[0] = body, [1] = edge}
+        Turntable.materials(c, ours, false, say)
+        same(ours.made, {1, 1}, 'made again') same(ours.slots[1].scalars, {Opacity = 1})
+        -- Blood Edge keeps its look.
+        Turntable.materials(c, ours, true, say)
+        eq(ours.slots[1], edge, "SB's own sword: its materials as they are") eq(#ours.made, 2)
+        -- An instance that cannot be made leaves the material and says why: the weapon stands.
+        function ours:CreateDynamicMaterialInstance() error('no instance') end
+        Turntable.materials(c, ours, false, say)
+        eq(ours.slots[1], edge) eq(#logs, 1) assert(logs[1]:find('no instance'), logs[1])
     end,
     no_sword_or_camera_does_nothing = function()
         local r = rig()

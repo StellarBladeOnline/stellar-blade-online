@@ -1131,7 +1131,12 @@ equip=function(M,Ui)
     equip.page_model=pm -- Read by the buttons' grid callback.
     -- The Weapons page's turntable (Schizo 8 Dec 2026): the studio sword turns in front of her, placed from its mesh's
     -- bounds (USkeletalMesh.GetBounds, BlueprintCallable [UE source]) and her body's place.
-    equip.turntable=require('closet.equip.turntable').new({sword=equip.studio_weapon.sword,
+    local Turntable=require('closet.equip.turntable')
+    local function sword_path(c) return require('closet.dress').path_of(c.SkeletalMesh) end
+    local function materials(c,ours)
+        Turntable.materials(c,ours,sword_path(c)==require('closet.weapon').BLOOD_EDGE,equip.log)
+    end
+    equip.turntable=Turntable.new({sword=equip.studio_weapon.sword,
         shot=function() return cam.shot() end,
         body=function()
             local b=cam.body()
@@ -1157,7 +1162,7 @@ equip=function(M,Ui)
                     return p and U.text(p:GetFullName()) or 'none'
                 end))
         end,
-        key=function(c) return require('closet.dress').path_of(c.SkeletalMesh) end,
+        key=sword_path,
         -- Ours: a SkeletalMeshComponent on the studio actor (deferred, then FinishAddComponent: attached to its root,
         -- as closet/equip/camera.lua's lights), no collision, no AnimBP (its reference pose: SB's studio sword AnimBP
         -- folded the blade).
@@ -1172,12 +1177,12 @@ equip=function(M,Ui)
             a:FinishAddComponent(ours,false,id)
             pcall(function() ours:SetCollisionEnabled(0) end)
             ours:SetSkeletalMesh(c.SkeletalMesh,true)
-            for i=0,c:GetNumMaterials()-1 do ours:SetMaterial(i,c:GetMaterial(i)) end
+            materials(c,ours)
             return ours
         end,
         dress=function(c,ours)
             ours:SetSkeletalMesh(c.SkeletalMesh,true)
-            for i=0,c:GetNumMaterials()-1 do ours:SetMaterial(i,c:GetMaterial(i)) end
+            materials(c,ours)
         end,
         drop=function(ours)
             if require('core.unreal').valid(ours) then ours:K2_DestroyComponent(ours) end
