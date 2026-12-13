@@ -2708,6 +2708,19 @@ do
     assert(actor.hidden==false,'Back at the next stamp')
     ghost.toggle()
 end
+-- At join her vitals come before her first table: no map yet, so no solo line. Her table names her map: then the line.
+do
+    ghost=new(nil,nil,nil,nil,function() return true end)
+    ghost.toggle()
+    local _,text=ghost.tick()
+    assert(text==nil,'No table yet: '..tostring(text))
+    send(965,her_parts())
+    _,text=ghost.tick()
+    assert(text=='Ghost hidden: she is in a solo area.',tostring(text))
+    _,text=ghost.tick()
+    assert(text~='Ghost hidden: she is in a solo area.','Said once a stay')
+    ghost.toggle()
+end
 -- SBO Xion: its zone row is of type 5 for SB's arrival rules, a solo area's type. Both players on its map see each
 -- other.
 do

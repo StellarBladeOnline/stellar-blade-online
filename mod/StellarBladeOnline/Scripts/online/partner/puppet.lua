@@ -315,7 +315,8 @@ function Puppet.new(link,capture,say,name_tag,look,words,sentinel,solo,slot)
     local failed,tries=nil,0 -- After a failure: when her table may be built again (os.clock; math.huge: not by itself).
     local said_pair -- The map pair last said on screen: a new table on it (an outfit, a new EVE) says nothing.
     local solo_said -- Her stay in a solo area is said: until she leaves it.
-    local function alone() return solo and solo() and not (remote and remote.map==SBO_XION) end
+    -- Not before her first table: her map is unknown, and SBO Xion's zone has a solo area's type.
+    local function alone() return solo and solo() and remote~=nil and remote.map~=SBO_XION end
     local mods_said -- The generation whose parts from mods not shown were said on screen.
     -- Meshes and materials by class and path, for one EVE; false: none this Lua load (a missing DLC stays missing).
     local cache={}
