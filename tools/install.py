@@ -107,7 +107,7 @@ CXX = 'clang++' if sys.platform == 'win32' else 'c++'  # The host compiler of th
 # runs the others.
 LINUX_ONLY = ('tests/lua/core/link_test.lua',
               *(f'tests/tools/{name}_test.py' for name in (
-                  'cns_coop_saves', 'new_module', 'online_items', 'port_signatures', 'realm_tables', 'row_copies',
+                  'cns_coop_saves', 'online_items', 'port_signatures', 'realm_tables', 'row_copies',
                   'sbo_lobby_rows', 'teamshop_rows', 'ue4ss_build', 'ue4ss')),
               *(f'tests/native/{name}_test.cpp' for name in (
                   'fight/enemies/engine', 'game/fight/sync', 'game/objects/sync', 'game/partner/engine', 'game/pilot',
