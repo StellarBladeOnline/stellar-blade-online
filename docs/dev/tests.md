@@ -655,7 +655,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   light shown again while gun mode hides the drone, a Lua reload at night, the looks for a missing drone, a drone gone
   with its world, an EVE gone while the drone lives, a raised read logged once with all given back, no look during a
   cutscene, a look that walked once a minute, a drone left 30 m behind, the test brightness and the wide beam: on only while the light
-  shines, above the drone where the player looks, SB's own beam back at each end with no flash.
+  shines, above the drone where the player looks, SB's own beam back at each end with no flash. Matrix XIII's cone is
+  given back after ours. `sbo off` in photo mode leaves SB's intensity.
 - `world/daynight/daynight_test` covers `world/daynight/daynight.lua` over a fake engine: one request per change, the
   map read once per EVE, the setting, each rule's case (Xion's story night read every 2 s), the command's words, a fixed
   map and the title, the status with an older DLL (no request loop), `sbo off`, a refused ask and the third-party

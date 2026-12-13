@@ -390,8 +390,8 @@ writes the two added fields. No cooked asset of SB calls it, so both rest at 0. 
 | --- | --- | --- |
 | `lightAddByVol` | 300000 | 0 |
 | `radiusAddByVol` | 1500 | 0 |
-| Light profile (`IESTexture`) | none | `Capped2` |
-| Cone, inner and outer | 45 and 80 degrees | 30 and 40 |
+| Light profile (`IESTexture`) | none | what it had: `Capped2` |
+| Cone, inner and outer | 45 and 80 degrees | what it had: 30 and 40, or Matrix XIII's 36 and 48 |
 | Place | 3 m above the drone and 2.5 m ahead, 25 degrees down, turned where the player looks | the drone's lens |
 
 The profile is why more power alone lit only a patch. `Capped2` multiplies the light by 50.48 and masks it by angle:
@@ -399,6 +399,12 @@ half is gone 5 degrees off the centre, 91 % at 20 degrees and 99.7 % at 30 (its 
 it and from higher up the ground gets an even light. `SetIESTexture` (native exec `0x144840e90`) writes `+0x330`,
 `SetInnerConeAngle` (`0x144956720`) `+0x408` and `SetOuterConeAngle` (`0x144956610`) `+0x40C`. SB's Blueprint writes
 none of the three. It writes the light's place only when the drone's mesh or its gun changes.
+
+The profile and the cone are read off the light as it comes on and given back as it goes out. After a Lua reload those
+values are gone: `Capped2`, 30 and 40 take their place. Matrix XIII sets its own cone on the same light, also while it
+shines. The next 250 ms pass then puts the wide cone back and keeps Matrix XIII's for later. As the light goes out it
+gets SB's own intensity (`AdaptiveLightPower * 375 + LightPower`, the drone's two fields) before its profile. The
+Blueprint writes none in photo mode, so `sbo off` there leaves SB's light and not darkness.
 
 Under water the Blueprint keeps `f` at about 3 (`MinUWLightPower`), so SB's own light reaches about 1100. The tick also
 sets `f * 6000` there. The formula above overwrites it in the same tick, except in photo mode. The

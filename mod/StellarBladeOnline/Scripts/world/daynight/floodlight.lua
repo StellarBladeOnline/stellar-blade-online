@@ -29,7 +29,7 @@ local Floodlight={
     INNER=45,OUTER=80, -- Degrees from the beam's centre: full to the first, dark at the second.
     ABOVE=300,AHEAD=250,PITCH=-25, -- cm from the drone, and degrees.
 }
--- SB's own beam: the component's template in CH_Drone_BP_C.
+-- SB's own beam, for what an earlier Lua load left on: the component's template in CH_Drone_BP_C.
 local MASK,INNER,OUTER='/Game/Art/BG/Common/Light/Capped2.Capped2',30,40
 local NO_TURN={Pitch=0,Yaw=0,Roll=0}
 local FADE=2 -- s from dark to full.
@@ -41,7 +41,7 @@ function Floodlight.new(o)
     local self={}
     local power=Floodlight.POWER
     local d=nil -- The drone: {actor, light, flare, class (its address), beam, shadow, shown (what we
-    -- changed on the light)}.
+    -- changed on the light), mask, inner, outer (what the light had before our beam)}.
     local level,goal=0,0 -- The light now and where it fades to, 0 to 1.
     local at=nil -- The clock at the last frame of a fade.
     local hold=false -- Photo mode or a frozen world: nothing is written.
@@ -78,27 +78,37 @@ function Floodlight.new(o)
         level=math.min(1,best.lightAddByVol/power)
         if best.lightAddByVol>power then write() end -- That load's sbo daynight light.
         d.beam=d.light.OuterConeAngle==Floodlight.OUTER
-        d.shadow=level>0 and d.light.CastShadows==false
+        d.shadow=(level>0 or d.beam) and d.light.CastShadows==false
         d.shown=d.flare.bHiddenInGame==true and d.light.bHiddenInGame==false
     end
     -- What goes with the light, on or off: its beam, its shadow, and gun mode's hiding.
     local function beam(on)
-        if on==d.beam then return end
         local l=d.light
         if on then
-            d.beam=true
-            l:SetIESTexture(nil)
-            l:SetInnerConeAngle(Floodlight.INNER)
-            l:SetOuterConeAngle(Floodlight.OUTER)
+            if not d.beam then
+                d.mask,d.beam=l.IESTexture,true
+                l:SetIESTexture(nil)
+            end
+            -- Not our cone: SB's, or the one Matrix XIII gives this light, also while ours shines. Back after ours.
+            if l.OuterConeAngle~=Floodlight.OUTER then
+                d.inner,d.outer=l.InnerConeAngle,l.OuterConeAngle
+                l:SetInnerConeAngle(Floodlight.INNER)
+                l:SetOuterConeAngle(Floodlight.OUTER)
+            end
             return
         end
-        l:SetIntensity(0) -- The mask is 50 times our light: no flash before the Blueprint's next tick writes SB's.
-        l:SetInnerConeAngle(INNER)
-        l:SetIESTexture(U.find(MASK))
+        if not d.beam then return end
+        -- The mask is 50 times our light: SB's intensity first, as its Blueprint's tick writes it, so that nothing
+        -- flashes before that tick. In photo mode the tick writes none.
+        l:SetIntensity(d.actor.AdaptiveLightPower*375+d.actor.LightPower)
         -- Back on the lens, where the Blueprint puts it.
         local from,by=d.actor.SpotLight_OriginLocation,d.actor.SpotLight_OffsetLocation
         l:K2_SetRelativeLocationAndRotation({X=from.X+by.X,Y=from.Y+by.Y,Z=from.Z+by.Z},NO_TURN,false,{},true)
-        l:SetOuterConeAngle(OUTER) -- Last: what a later Lua load knows our beam by.
+        l:SetIESTexture(U.valid(d.mask) or U.find(MASK))
+        if l.OuterConeAngle==Floodlight.OUTER then -- Else Matrix XIII has just given SB's back.
+            l:SetInnerConeAngle(d.inner or INNER)
+            l:SetOuterConeAngle(d.outer or OUTER) -- Last: what a later Lua load knows our beam by.
+        end
         d.beam=false
     end
     local function aim()

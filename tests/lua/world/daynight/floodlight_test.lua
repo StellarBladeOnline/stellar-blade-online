@@ -4,9 +4,13 @@
 -- world/daynight/floodlight.lua over a fake drone: the light fades in and out over two seconds through the two fields
 -- the drone's Blueprint adds; a cutscene and sbo off end it at once; photo mode writes nothing; its shadow is off only
 -- while it shines; gun mode's hidden light shows again and is hidden again after; a new EVE, a Lua reload and a drone
--- gone are met without a write on a dead object and without taking our own value for SB's.
+-- gone are met without a write on a dead object and without taking our own value for SB's. Matrix XIII's cone is kept
+-- for after ours, and what the light had is given back with no look for the mask.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Floodlight=require('world.daynight.floodlight')
+local U=require('core.unreal')
+local find,finds=U.find,0
+U.find=function(path) finds=finds+1; return find(path) end
 
 local function near(a,b) return math.abs(a-b)<1e-3*math.max(1,math.abs(b)) end
 local next_at=0x1000
@@ -33,6 +37,7 @@ local function object(fields,methods)
             rawset(me,'writes',rawget(me,'writes')+1)
         end})
 end
+local SB=0.15*375+20 -- The intensity CH_Drone_BP_C writes for the fake drone's two fields, with nothing added.
 -- SB's own beam: the mask of Capped2, the cone of 30 and 40 degrees, the place on the drone's lens.
 local MASK=object({},{})
 StaticFindObject=function(path)
@@ -47,7 +52,8 @@ local function component(shadows)
         SetIntensity=function(me,v) rawset(me,'Intensity',v) end,
         SetIESTexture=function(me,v)
             -- The mask makes the light 50 times as strong: never over the intensity we added, for one frame even.
-            assert(v==nil or me.Intensity==0,'a flash')
+            assert(v==nil or near(me.Intensity,SB),'a flash')
+            assert(v==nil or me.at==nil or me.at=='lens 3.5 0 1','the mask before the place')
             rawset(me,'IESTexture',v)
         end,
         K2_SetWorldLocationAndRotation=function(me,at,turn,sweep,_,teleport)
@@ -64,7 +70,7 @@ local function component(shadows)
 end
 local class=object({},{})
 local function drone(x,fields)
-    local d={x=x,lightAddByVol=0,radiusAddByVol=0,SpotLight_OriginLocation={X=0,Y=0,Z=1},
+    local d={x=x,lightAddByVol=0,radiusAddByVol=0,AdaptiveLightPower=0.15,LightPower=20,SpotLight_OriginLocation={X=0,Y=0,Z=1},
         SpotLight_OffsetLocation={X=3.5,Y=0,Z=0},SpotLight=component(true),FX_Lensflare=component(true)}
     for k,v in pairs(fields or {}) do d[k]=v end
     return object(d,{K2_GetActorLocation=function(me) return {X=me.x,Y=0,Z=0} end,GetClass=function() return class end})
@@ -318,9 +324,13 @@ assert(shipped(mine)); cut=false
 pass(light,{goal=1}); frames(light,3); light.forget()
 assert(shipped(mine))
 -- A Lua reload at night, then dawn: the next load gives SB's beam back.
+-- The mask in hand died with that load: it is looked up by its path then only.
 pass(light,{goal=1}); frames(light,3); assert(wide(mine))
+finds=0
 light=world({mine}); pass(light,{goal=0}); frames(light,3); pass(light,{goal=0})
-assert(shipped(mine))
+assert(shipped(mine) and finds==1,finds)
+pass(light,{goal=1}); frames(light,3); light.stop(eve)
+assert(shipped(mine) and finds==1,finds)
 -- No controller for a moment: the light stays where it was.
 pass(light,{goal=1}); frames(light,3); view=nil; moves=mine.SpotLight.moves; frames(light,0.1)
 assert(mine.SpotLight.moves==moves and light.status()~='drone light left alone')
@@ -328,4 +338,39 @@ view={Pitch=0,Yaw=0,Roll=0}
 -- A raise gives it back too.
 cut='raises'; pass(light,{goal=1})
 assert(shipped(mine))
+cut=false
+
+-- 14. Matrix XIII gives the light a cone of 36 and 48 degrees. On it before ours, it is back after ours.
+local function cone(d,inner,outer)
+    d.SpotLight:SetInnerConeAngle(inner); d.SpotLight:SetOuterConeAngle(outer)
+end
+local function coned(d,inner,outer)
+    return d.SpotLight.IESTexture==MASK and d.SpotLight.InnerConeAngle==inner and d.SpotLight.OuterConeAngle==outer
+end
+mine=drone(0); light=world({mine}); cone(mine,36,48)
+pass(light,{goal=1}); frames(light,3)
+assert(wide(mine))
+light.stop(eve)
+assert(coned(mine,36,48))
+-- Set while ours shines: ours is back at the next pass, and theirs after.
+mine=drone(0); light=world({mine})
+pass(light,{goal=1}); frames(light,3); cone(mine,36,48); pass(light,{goal=1})
+assert(wide(mine))
+light.stop(eve)
+assert(coned(mine,36,48))
+-- sbo off with that module first: the cone it has just given back stays.
+pass(light,{goal=1}); frames(light,3); cone(mine,30,40); light.stop(eve)
+assert(coned(mine,30,40))
+
+-- 15. sbo off in photo mode: the Blueprint writes no intensity there, so the light gets SB's and not darkness.
+mine=drone(0); light=world({mine})
+pass(light,{goal=1}); frames(light,3); pass(light,{goal=1,hold=true}); light.stop(eve)
+assert(near(mine.SpotLight.Intensity,SB))
+
+-- 16. A reload in the first 250 ms of the night: the shadow is off with the beam, and no light was added yet.
+mine=drone(0); light=world({mine})
+pass(light,{goal=1})
+assert(mine.lightAddByVol==0 and wide(mine) and mine.SpotLight.CastShadows==false)
+light=world({mine}); pass(light,{goal=0})
+assert(mine.SpotLight.CastShadows==true and shipped(mine))
 print('floodlight: PASS')
