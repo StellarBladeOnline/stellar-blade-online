@@ -948,8 +948,29 @@ local function read_pawn()
     local pc=require('core.unreal').controller()
     return pc and require('core.unreal').valid(pc:K2_GetPawn())
 end
+-- Measured in game (issue 115: 'weapon 1170.0' in a 1179 ms pass at a world's start, Dress.usable's LoadAsset of the
+-- kept Red Queen): a mesh of her weapon that is not in memory is asked async through look_preload, once a pawn and
+-- path. True while that load runs. A mesh not in after its wait goes to Dress.LATE: a later tick wears it once it is
+-- in. No find that can tell or no route for the load: worn at once, as before.
+local weapon_load -- {pawn, path, step}: the last load asked; step nil once it ended.
+local function weapon_loading(path)
+    local l=weapon_load
+    if not (l and l.pawn==weapon_pawn and l.path==path) then
+        local read,pc=pcall(require('core.unreal').controller)
+        if not (read and pc) then return false end
+        local x,told=stock_find(path,pc)
+        if x or not told then return false end
+        l={pawn=weapon_pawn,path=path,step=look_preload({path},'closet weapon')}
+        weapon_load=l
+    end
+    if not l.step then return false end
+    local fine,done=pcall(l.step)
+    if not fine then log('closet weapon: the async load stopped ('..tostring(done)..')') end
+    if not fine or done then l.step=nil end
+    return l.step~=nil
+end
 local weapon=require('closet.weapon').new({
-    items=function() return M.closet_packs.catalogue() end,usable=Dress.usable,
+    items=function() return M.closet_packs.catalogue() end,usable=Dress.usable,loading=weapon_loading,
     -- The catalogue read: a boot read with no pack list (boot_why) is not, so the kept line waits for the read again.
     ready=function() return (ready or packs_ready) and not boot_why end,
     unread=function() return M.closet_packs.unread() end,

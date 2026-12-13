@@ -50,7 +50,7 @@ local function rig(opts)
         mesh_path = function(c) return c.SkeletalMesh and c.SkeletalMesh.path end,
         valid = function(x) return x ~= nil and x.alive ~= false end,
         store = function() r.reads = r.reads + 1; return r.line end,
-        ready = opts.ready, clock = function() return r.now end, unread = opts.unread,
+        ready = opts.ready, clock = function() return r.now end, unread = opts.unread, loading = opts.loading,
         save = function(line) r.saved[#r.saved + 1] = line or 'nil'; r.line = line end,
         log = function(m) r.log[#r.log + 1] = m end,
         name = function(x) return x.name or '?' end, quiet = opts.quiet, missed = opts.missed,
@@ -73,6 +73,23 @@ local tests = {
         same(rows[3], {id = 'weapon:spear:1', fit = 'spear', v = 1, text = 'Spear - Dia Elias · Closed',
             icon = '/Game/Mods/Dia/T_Spear'}, 'variant row')
         eq(r.w.worn(), 'weapon:stock', 'Blood Edge worn at first')
+    end,
+    -- Issue 115: the kept Red Queen loaded on the game thread at the world's start held a pass for 1170 ms. While the
+    -- pick's mesh loads async (o.loading) nothing is set or loaded, also in the tick the kept line settles in.
+    a_kept_pick_waits_for_its_async_load = function()
+        local busy, asked, settled = true, {}, false
+        local r = rig({line = 'weapon spear 2', ready = function() return settled end,
+            loading = function(path) asked[#asked + 1] = path; return busy end})
+        r.w.restore()
+        settled = true -- The catalogue's read ends: this tick settles the line, then applies it.
+        r.w.tick()
+        eq(r.w.worn(), 'weapon:spear:2', 'the pick settled')
+        same(asked, {SPEAR_OP}, 'its mesh asked')
+        same(r.loads, {}, 'no load on the game thread')
+        eq(r.sword.SkeletalMesh.path, BLOOD, 'Blood Edge stays on')
+        busy = false
+        r.w.tick()
+        eq(r.sword.SkeletalMesh.path, SPEAR_OP, 'worn once it is in')
     end,
     a_rows_mesh_is_told_without_a_load = function()
         local r = rig()

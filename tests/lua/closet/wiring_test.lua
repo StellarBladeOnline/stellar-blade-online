@@ -1603,6 +1603,60 @@ local tests = {
         U.controller, U.object_at, package.loaded['closet.equip.page'] = saved[1], saved[2], saved[3]
         ok(good, why)
     end,
+    -- Issue 115 (a pass of 1179 ms at a world's start, the kept Red Queen's LoadAsset in it): the kept weapon's mesh
+    -- not in memory is asked async once, and worn once it is in. Dress.usable, which loads, is not called before.
+    the_kept_weapon_loads_async_before_it_is_worn = function()
+        local U = require('core.unreal')
+        package.loaded['closet.head.stock'] = nil
+        local Real = require('closet.head.stock')
+        local saved = {U.controller, U.object_at}
+        local stock, studio = package.loaded['closet.head.stock'], package.loaded['closet.equip.studio']
+        local function obj(t)
+            t.type, t.IsValid = function() return 'UObject' end, function() return true end
+            return t
+        end
+        local sets, asked, mem = {}, {}, {}
+        local sword = obj({SkeletalMesh = obj({path = require('closet.weapon').BLOOD_EDGE, Skeleton = obj({})})})
+        sword.SetSkeletalMesh = function(self, m) sets[#sets + 1] = m.path; self.SkeletalMesh = obj(m) end
+        mem['/Script/Engine.SkeletalMeshComponent'] = obj({})
+        local pawn = obj({K2_GetComponentsByClass = function() return {sword} end, GetAddress = function() return 1 end})
+        local pc = {K2_GetPawn = function() return pawn end}
+        U.controller = function() return pc end
+        U.object_at = function(p, ctx) if ctx == pc then return mem[p], true end end
+        package.loaded['closet.head.stock'] = {loc_key = function() end, env = function() return {} end,
+            steps = function() return function() return true, {} end, {steps = 1, units = 1, slowest = 0} end,
+            preload = Real.preload}
+        package.loaded['closet.equip.studio'] = {done_loading = function() return true end,
+            load_async = function(p) asked[#asked + 1] = p end,
+            late = function() return false end,
+            new = function()
+                local function none() end
+                return {tick = none, stop = none, show = function() return true end, forget = none, lily_worn = none,
+                    comrade_worn = function(k) return k .. '.fit' end}
+            end}
+        local link = {store = function(name)
+            return {load = function() return name == 'sbo-closet-weapon.txt' and 'weapon X 1' or nil end,
+                save = function() end, clear = function() end}
+        end}
+        local good, why = pcall(function()
+            local M, _, logged, given = wire({}, {['closet.head.stock'] = true, ['closet.equip.studio'] = true},
+                {link = link})
+            given.catalogue = {X = {UniqueFitID = 'X', Slot = 'Weapon', DisplayName = 'Red Queen',
+                Variants = {{Mesh = '/Game/Q.Q'}}}}
+            given.step_done = true
+            M.closet.restore()
+            for _ = 1, 8 do M.closet.tick() end
+            same(asked, {'/Game/Q.Q'}, 'the mesh asked async, once')
+            eq(given.usable, nil, 'no load on the game thread') same(sets, {}, 'Blood Edge stays on')
+            mem['/Game/Q.Q'] = obj({})
+            for _ = 1, 2 do M.closet.tick() end
+            same(sets, {'/Game/Q.Q'}, 'worn once it is in')
+            same(logged, {}, 'no part raised')
+        end)
+        U.controller, U.object_at = table.unpack(saved)
+        package.loaded['closet.head.stock'], package.loaded['closet.equip.studio'] = stock, studio
+        ok(good, why)
+    end,
     -- A weapon tick that raises is logged under its own guard and the rest of the pass goes on.
     a_weapon_tick_that_raises_never_breaks_the_pass = function()
         local real = package.loaded['closet.weapon']
