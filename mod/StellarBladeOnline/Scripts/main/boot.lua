@@ -4,6 +4,10 @@
 -- The boot: the native part's DLL and its entry points, the Steam link, the settings and a new session token.
 return function(M)
 local print,log=M.print,M.log
+-- The Lua GC's step multiplier: 4, not Lua's 100. At 100 one 250 ms pass ran most of a collection: 70 to 181 ms, about
+-- every 20 s in play (2026-12-13). In a Lua 5.4 model of SBO's heap (62 MB live, 125 MB at the start of a collection) a
+-- collection ends within 0.6 MB of new allocations at 100 and 13 MB at 4, which is 4 s at the 3 MB/s of play.
+collectgarbage('incremental',0,4) -- 0 keeps the pause.
 -- UEHelpers' player controller checked at each call (core/unreal.lua keep_controller): a stale one hid the world.
 do
     local ok,UE=pcall(require,'UEHelpers')

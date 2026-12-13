@@ -222,6 +222,14 @@ notices to show, chat lines in and out, Night Operation's run, the race's sessio
 focus watchdog, the menu's rows and status line, the phone booth scan, the chat's feed, your friend's card, the capture,
 the remote table and the day and night cycle's request and sky.
 
+`main/boot.lua` sets the pace of the Lua garbage collector: step multiplier 4 in place of Lua's 100, with Lua's pause of
+200. The collector works each time Lua allocates. In the solo session of 13 December 2026 the heap grew by 3 MB a second
+from about 65 MB to 130 MB, then a collection brought it down again about every 20 s. At 100 most of that work landed in
+one 250 ms pass. `UE4SS.log` showed it as a pass of 70 to 181 ms, with another module among the slowest calls each time.
+The heap fell across all 25 slow passes that have a heap reading before and after them. At 4 a collection is spread over
+about 4 s of play. In a Lua 5.4 model with the same heap and allocation rate the longest pass went from 112-177 ms to
+20-39 ms. The heap's peak rose by about a tenth. The new pace has no game test yet.
+
 The [coop line](../players/interface.md#coop-line) opens at the camp phone booths that the levels place, actors of two
 classes: `Env_Camp_TeleportMachine_C` (the booth of every full camp, and Xion's five booths) and
 `Env_Camp_TeleportMachine_Standalone_C` (the warp phones). In the Wasteland they stream in and out with distance, so

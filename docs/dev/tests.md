@@ -700,6 +700,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
 - `main/idle_test` counts the FindAllOf and StaticFindObject calls of the two loops (`main/frame.lua`, `main/pass.lua`)
   over one idle minute, each case from a fresh Lua load: 4 and 5 in a world with the UI up, 0 and 2 at the title, all in
   the first second;
+- `main/gc_pace_test` checks the garbage collector's pace that `main/boot.lua` sets: from Lua's own defaults, one
+  collection takes at least a twentieth of the heap in new allocations (counted in collector steps, not in time);
 - `main/collide_test` covers the ghost's collision through `main/pass.lua`: as `collide` says, never solid during an SBO
   session. The state's `collide` follows the same rule (`collide=0` stops the enemy contact);
 - `main/rules_test` covers `main/rules.lua`: in solo the file's values (a menu change kept, a server answer ignored),
