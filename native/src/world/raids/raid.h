@@ -44,8 +44,15 @@ inline bool dead(int32_t life) { return life == kLifeDead; }
 
 constexpr size_t kBodyTime = 0x324; // logic actor: a dead body's time left
 constexpr float kMaxBody = 10;      // s: the longest of the raid bosses' rows, Tachy's 134.5 left out
-// The time left a raid boss's dead body gets: SB's, kMaxBody at most.
-inline float body_time(float left) { return left > kMaxBody ? kMaxBody : left; }
+// Tachy's CharacterTable row (RL_B_Tachy_001, world/raids/zones/bodies.lua). Her death show M_Tachy_Dead has no
+// animation and her row names no despawn show, so her body would stand in a T-pose until it goes.
+constexpr int32_t kTachy = 985040110;
+constexpr float kTachyBody = 0.6f; // s
+// The time left a raid boss's dead body gets: SB's, kMaxBody at most, kTachyBody for Tachy.
+inline float body_time(float left, int32_t char_id) {
+  const float most = char_id == kTachy ? kTachyBody : kMaxBody;
+  return left > most ? most : left;
+}
 
 // SB's draw distance of one actor. FUN_141a86890(FSBActor *, float cm) stores it at FSBActor +0x5c0, then writes the
 // character's +0xb8 (its DrawDistance) and marks its meshes for a new render state: the game thread only.

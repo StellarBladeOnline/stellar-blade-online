@@ -136,7 +136,8 @@ void raid_turn(uint64_t logic, uint32_t turn) {
       seen[i].hp = int32_t(at<float>(fsb + fight::kStatBase + 4 * size_t(raids::kStatHp))); // stat 1, HP
       seen[i].last_player = at<uint32_t>(la + fight::kLastPlayer);                    // logic actor +0x638
       if (raids::dead(seen[i].life)) // once: a boss down is not read again
-        *reinterpret_cast<float *>(la + raids::kBodyTime) = raids::body_time(at<float>(la + raids::kBodyTime));
+        *reinterpret_cast<float *>(la + raids::kBodyTime) = raids::body_time(
+            at<float>(la + raids::kBodyTime), i ? raid_core.spawn().char2 : raid_core.spawn().char_id);
     }
     raid_core.watch(seen, e);
     break;

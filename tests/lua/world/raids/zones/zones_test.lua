@@ -40,6 +40,8 @@ for _,b in ipairs(Bodies.LIST) do
 end
 for t=1,6 do assert(homes[t],'no boss at home on tier '..t) end
 assert(Bodies.of('scarlet').home==nil and Bodies.of('providence').home==6 and Bodies.of('mann').home==6)
+-- native/src/world/raids/raid.h's kTachy: her dead body goes after 0.6 s
+assert(Bodies.of('tachy').rows[1][2]==985040110)
 assert(Bodies.name('mann',6)=='Last Guard Mann' and Bodies.name('belial',1)=='Thornblade Belial')
 assert(Bodies.name('nope',1)==nil and Bodies.name('raven',7)==nil)
 

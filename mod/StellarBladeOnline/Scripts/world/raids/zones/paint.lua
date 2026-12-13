@@ -69,8 +69,8 @@ function Paint.new(o)
     end
     local function restore(address,r)
         -- The mesh too: streaming may have dropped it (a call on a freed component is not caught by pcall). Only
-        -- while slot 0 is still our instance: SB swaps a dead boss's slots for its death materials (Tachy's
-        -- MI_DeadMaterial_Tachy_1-4), and setting the saved ones back would undo her fade. Not in fight/tiers.
+        -- while slot 0 is still our instance: a death show can swap the slots for death materials, and setting the
+        -- saved ones back would undo its fade. Tachy's raid death swaps none. Not in fight/tiers.
         if U.valid(r.actor) and U.valid(r.mesh) then
             local ok,ours=pcall(function()
                 local m=U.valid(r.mesh:GetMaterial(0))
@@ -114,7 +114,9 @@ function Paint.new(o)
     -- A slot whose material has no glow mask of its own samples its master's placeholder, the words "CHMask NoneAlpha /
     -- RED Channel / GREEN Channel / Blue Channel": no glow there, the body tint instead. True for such a slot.
     local function plain(m,col)
-        local ok,mask=pcall(function() return m:K2_GetTextureParameterValue(FName('Emissive')):GetFName():ToString() end)
+        local ok,mask=pcall(function()
+            return m:K2_GetTextureParameterValue(FName('Emissive')):GetFName():ToString()
+        end)
         if not ok or mask~='DefaultTexture_RGB' then return false end
         local b=BASE_TINT_BOOST
         m:SetScalarParameterValue(FName(GLOW_PARAM),0.0)

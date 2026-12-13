@@ -159,11 +159,12 @@ int main() {
       assert(!dead(life));
   }
 
-  { // A dead body's timer: Tachy's 134.5 s comes down to 10 s. The other raid bosses' (1 to 10 s) stay, as does a
-    // negative one (SB leaves that body).
-    assert(body_time(134.5f) == 10 && body_time(10.5f) == 10);
+  { // A dead body's timer: Tachy's 134.5 s comes down to 0.6 s, a shorter one of hers stays. The other raid bosses'
+    // (1 to 10 s) stay, a longer one comes down to 10 s. A negative one stays (SB leaves that body).
+    assert(body_time(134.5f, kTachy) == 0.6f && body_time(0.2f, kTachy) == 0.2f && body_time(-1, kTachy) == -1);
+    assert(body_time(134.5f, 4100) == 10 && body_time(10.5f, 4100) == 10);
     for (const float t : {10.0f, 6.5f, 1.0f, 0.0f, -1.0f})
-      assert(body_time(t) == t);
+      assert(body_time(t, 4100) == t);
   }
 
   { // A death with EVE's GUID at +0x638: killed killer=1.
