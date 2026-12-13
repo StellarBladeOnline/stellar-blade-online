@@ -11,8 +11,10 @@
 -- does: tier n gets SP's TIERS[n] colour, a boss its tier's. A class with a body tint gets the tint x 3, the glow
 -- colour and glow power 20; any other class the glow colour at glow power 20. SP uses x 1.8 and power 4 (and no power
 -- on a body tint class): too faint to see a tier enemy in daylight (Schizo, 2026-12-09). The first colour of a class
--- logs its path (base tint and glow, or glow). SB makes each slot a MaterialInstanceDynamic on the first
--- call. The slot materials are saved before the first paint: off, faulted or stop() (sbo off) set them back at once,
+-- logs its path (base tint and glow, or glow) and its number of placeholder slots. A placeholder slot has no glow mask
+-- of its own: it gets the tint x 3 and no glow, whatever its class.
+-- SB makes each slot a MaterialInstanceDynamic on the first call. The slot materials are saved before the
+-- first paint: off, faulted or stop() (sbo off) set them back at once,
 -- an actor that left the list gets them back 8 s later (its death dissolve done; SB pools bodies). Held and a status
 -- with no tiers state (a refused read) make no call. UE4SS gives a new object for each property read, so a mesh is
 -- known by its address.
@@ -25,6 +27,11 @@
 --     0x1440df740, the same walk.
 --   UPrimitiveComponent.GetNumMaterials: native entry 0x14662af80. GetMaterial(int32): native entry 0x14662af60.
 --     SetMaterial(int32, Material): native entry 0x14662b380.
+--   UMaterialInstanceDynamic.K2_GetTextureParameterValue(FName): native entry 0x1465e0f60, exec 0x144883ac0: the
+--     instance's own texture, else its parent's (vtable +0x3e8: UMaterialInstance 0x144309a20, the same walk;
+--     UMaterial 0x1442fcb00, the master's default), else null.
+--   UMaterialInstanceDynamic.SetScalarParameterValue(FName, float): native entry 0x1465e0fb0, exec 0x144884430.
+--     SetVectorParameterValue(FName, FLinearColor): native entry 0x1465e0ff0, exec 0x144883770.
 -- The parameter names and the classes with a body tint are SP's, from the game's material data.
 local Paint={
     -- tiers 1-6 (SP's green, blue, red, purple, gold, omega orange); bosses alike
@@ -81,10 +88,26 @@ function Paint.new(o)
         for address,r in pairs(records) do restore(address,r) end
         found,failed={},{}
     end
+    -- A slot whose material has no glow mask of its own samples its master's placeholder, the words "CHMask NoneAlpha /
+    -- RED Channel / GREEN Channel / Blue Channel": no glow there, the body tint instead. True for such a slot.
+    local function plain(m,col)
+        local ok,mask=pcall(function()
+            -- A null texture (a slot with no such parameter) has no name to read.
+            local texture=U.valid(m:K2_GetTextureParameterValue(FName('Emissive')))
+            return texture and texture:GetFName():ToString()
+        end)
+        if not ok or mask~='DefaultTexture_RGB' then return false end
+        local b=BASE_TINT_BOOST
+        m:SetScalarParameterValue(FName(GLOW_PARAM),0.0)
+        m:SetVectorParameterValue(FName(GLOW_COLOR),{R=0,G=0,B=0,A=0})
+        m:SetVectorParameterValue(FName(BASE_TINT),{R=col.X*b,G=col.Y*b,B=col.Z*b,A=1})
+        return true
+    end
     -- SP's tint block on one actor; the slot materials saved first when there is no record yet.
     local function paint(address,actor,mark)
         local colour=Paint.COLOURS[mark.tier]
         if not colour then return end
+        local tinted=0
         local ok,e=pcall(function()
             local mesh=assert(U.valid(actor.Mesh),'no mesh')
             local mesh_at=U.address(mesh)
@@ -105,6 +128,9 @@ function Paint.new(o)
             end
             mesh:SetVectorParameterValueOnMaterials(FName(GLOW_COLOR),col)
             mesh:SetScalarParameterValueOnMaterials(FName(GLOW_PARAM),GLOW_POWER)
+            for i=0,r.count-1 do
+                if plain(U.valid(mesh:GetMaterial(i)),col) then tinted=tinted+1 end
+            end
             local m=U.valid(mesh:GetMaterial(0))
             r.mid=m and U.address(m)
         end)
@@ -116,7 +142,8 @@ function Paint.new(o)
             if not shown[class] then
                 shown[class]=true
                 o.log('world tiers: '..class..' coloured (tier '..mark.tier..', '
-                    ..(HAS_BASE_TINT[class] and 'base tint and glow' or 'glow')..')')
+                    ..(HAS_BASE_TINT[class] and 'base tint and glow' or 'glow')
+                    ..(tinted>0 and ', placeholder slots tinted: '..tinted or '')..')')
             end
             return
         end
