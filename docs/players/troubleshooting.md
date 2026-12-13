@@ -194,7 +194,8 @@ For the host:
 Only the body and the hair have a base-suit fallback. One of them falls back when your PC cannot load its mesh (a DLC
 you do not own, a mod you lack), when its path is outside the game's character folders and none of your CNS packs
 declares it, or when its bones differ. Any other part whose mesh has other bones is drawn on that mesh, its bones
-matched by name; one that cannot be loaded is left out, with the parts that follow it. The `Ghost ... built` line in
+matched by name. It is left out when no bone name matches (the line then says `(0 of <n> bones follow), left out`) or
+when its mesh cannot be loaded, with the parts that follow it. The `Ghost ... built` line in
 `UE4SS.log` counts the parts on the base suit and those left out, and gives each one's reason, such as `missing` or
 `not declared by your CNS packs or a mod you both have`. `sbo basesuit` may also be on: run it again to go back.
 
