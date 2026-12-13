@@ -88,15 +88,16 @@ function F.new(o)
             and Z.metres({me.at.X,me.at.Y,me.at.Z},z.at)<=r
     end
 
-    -- Asks the native part to load body key's classes, once. True once it answered for them, loaded or not.
+    -- Asks the native part to load body key's classes, once. True once it answered for them, loaded or not. Its line
+    -- names every path: two bodies can share the first.
     local function warm(key)
         local line=Bodies.warm(key)
         if warmed~=line then
             if not o.ask('raid warm '..line) then return false end
             warmed=line
         end
-        local state,first=('\n'..(o.status() or '')):match('\nraid_warm=(%a+) (%S+)')
-        return first==line:match('%S+') and (state=='ready' or state=='failed')
+        local state,paths=('\n'..(o.status() or '')):match('\nraid_warm=(%a+) ([^\r\n]*)')
+        return paths==line and (state=='ready' or state=='failed')
     end
     local function cool()
         if warmed and o.ask('raid warm off') then warmed=nil end

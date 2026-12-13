@@ -26,7 +26,7 @@ local function world()
         status=function()
             local last=w.warms[#w.warms]
             if not last then return w.status end
-            return w.status..'\nraid_warm='..(last=='off' and 'none -' or w.warm..' '..last:match('%S+'))
+            return w.status..'\nraid_warm='..(last=='off' and 'none -' or w.warm..' '..last)
         end,
         ask=function(line)
             local paths=line:match('^raid warm (.+)')
@@ -233,9 +233,19 @@ assert(v.warms[1]==Bodies.warm(v.f.state().key))
 local v2=world(); v2.warm='failed'; walk(v2,8900); v2.f.tick(); assert(#v2.asks==1)
 -- a raid_warm line of another body is no answer
 local v3=world(); local status3=v3.o.status
-v3.o.status=function() return (status3():gsub('raid_warm=ready %S+','raid_warm=ready /Game/A/B.B_C')) end
+v3.o.status=function() return (status3():gsub('raid_warm=ready .*','raid_warm=ready /Game/A/B.B_C')) end
 walk(v3,8900); v3.f.tick(); v3.f.tick(); assert(#v3.asks==0 and #v3.warms==1)
 walk(v3,5900); v3.f.tick(); assert(#v3.asks==1)
+-- nor is one of a body whose first class is the same: the Corrupter's, a class of the Corrupter Pair
+assert(Bodies.warm('corrupter')==Bodies.warm('corrupter_pack'):match('%S+'))
+for _,stale in ipairs({'ready','failed'}) do
+    local v10=world(); walk(v10,500000)
+    local status10=v10.o.status
+    v10.o.status=function() return (status10():gsub('raid_warm=.*','raid_warm='..stale..' '..Bodies.warm('corrupter'))) end
+    assert(v10.f.try('corrupter_pack',2)); v10.f.tick()
+    assert(#v10.warms==1 and #v10.asks==0 and v10.f.state().phase=='warm')
+    v10.o.status=status10; v10.f.tick(); assert(#v10.asks==1)
+end
 -- EVE past 160 m of every zone lets the classes go, once; so does a Coop session
 walk(v2,0); v2.status='raid=up why=none tier=1 guid=1'; v2.f.tick()
 walk(v2,50000); v2.f.tick(); assert(v2.asks[2]=='raid drop' and #v2.warms==1)

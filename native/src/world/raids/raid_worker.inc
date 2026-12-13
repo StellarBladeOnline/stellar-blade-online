@@ -16,7 +16,7 @@ void raid_sync() {
   if (raid_faulted && raid_core.state() != raids::State::fault)
     raid_core.fault();
 }
-std::string raid_warm_first; // The worker's: the last raid warm's first path, for the status line.
+std::vector<std::string> raid_warm_asked; // The worker's: the last raid warm's paths, for the status line.
 } // namespace
 
 // "raid spawn <ten fields>" (Request::raid 1, the fields in Request::text), "raid drop" (2) and "raid warm" (3, its
@@ -28,7 +28,7 @@ std::string ask_raid(const sbo::Request &request) {
       return "raid warm: refused, not off or 1 to " + std::to_string(raids::kMaxWarm) + " object paths";
     const bool off = blocked || !game_pinned || raid_faulted || raid_warm_faulted; // No game thread takes it.
     std::lock_guard<std::mutex> lock(raid_warm_m);
-    raid_warm_first = paths.empty() ? "" : paths[0];
+    raid_warm_asked = paths;
     raid_warm_state = paths.empty() ? raids::Warm::none : off ? raids::Warm::failed : raids::Warm::loading;
     raid_warm_ask = std::move(paths);
     raid_warm_new = true;
@@ -73,7 +73,7 @@ std::string raid_status() {
   std::snprintf(ch, sizeof ch, " ch=%llx,%llx", static_cast<unsigned long long>(raid_character[0].load()),
                 static_cast<unsigned long long>(raid_character[1].load()));
   return raid_core.status_line() + ch + " latch=" + raid_beat.why() + "\n" +
-         raids::warm_line(warm, raid_warm_first);
+         raids::warm_line(warm, raid_warm_asked);
 }
 
 } // namespace sbo::pose

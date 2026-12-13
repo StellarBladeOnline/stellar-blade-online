@@ -410,8 +410,9 @@ int main() {
       many += " /Game/A/B.B";
     assert(parse_warm(many, p) && int(p.size()) == kMaxWarm);
     assert(!parse_warm(many + " /Game/A/B.B", p));
-    assert(warm_line(Warm::ready, one) == "raid_warm=ready " + one);
-    assert(warm_line(Warm::none, "") == "raid_warm=none -");
+    assert(warm_line(Warm::ready, {one}) == "raid_warm=ready " + one);
+    assert(warm_line(Warm::failed, {one, "/Game/A/B.B"}) == "raid_warm=failed " + one + " /Game/A/B.B");
+    assert(warm_line(Warm::none, {}) == "raid_warm=none -");
   }
   { // the frame gaps told: over 50 ms, in a frame that began at most 10 s after the spawn
     Gaps g;

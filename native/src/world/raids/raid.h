@@ -150,10 +150,13 @@ inline bool parse_warm(const std::string &text, std::vector<std::string> &paths)
       return false;
   return !paths.empty() && paths.size() <= size_t(kMaxWarm);
 }
-// sbo-status.txt's raid_warm=<state> <first path or ->, the line after raid=.
-inline std::string warm_line(Warm s, const std::string &first) {
+// sbo-status.txt's raid_warm=<state> <every path asked, separated by spaces, or ->, the line after raid=.
+inline std::string warm_line(Warm s, const std::vector<std::string> &paths) {
   static const char *const w[] = {"none", "loading", "ready", "failed"};
-  return std::string("raid_warm=") + w[int(s)] + " " + (first.empty() ? "-" : first);
+  std::string line = std::string("raid_warm=") + w[int(s)] + (paths.empty() ? " -" : "");
+  for (const std::string &p : paths)
+    line += " " + p;
+  return line;
 }
 
 // The frame gaps the log tells around a boss's spawn: over kGapMs, in a frame that began at most kGapAfterMs after it.
