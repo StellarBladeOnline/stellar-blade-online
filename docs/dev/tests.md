@@ -71,7 +71,7 @@ The Lua tests (`vehicles/bike/`: `commands`, `drive`, `drive_model`, `fetch`, `m
 `world/objects/`: `off`, `wiring`; `world/teamshop/`: `off`, `shop`; `world/xionlift/`: `lift`, `off`, `spot`, `wiring`,
 `xionlift`;
 `fight/gunmode/`: `aimrot`, `clip`, `cost`, `dpad`, `engine`, `g1_gates`, `guard`, `gunshot`, `helpers`, `ik_pin`, `input_memo`,
-`laser`, `morph`, `nikke`, `off`, `release`, `rifle_frame`, `state`, `stock`, `stop`, `texts`, `v4_rules`)
+`laser`, `morph`, `nikke`, `off`, `release`, `rifle_frame`, `standin`, `state`, `stock`, `stop`, `texts`, `v4_rules`)
 run the scripts, with fake UE4SS objects for those that call the engine. In the capture test, any write to the fake EVE
 fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stubbed for `main.lua`. Each module's
 `off_test` runs `main/isolation.lua` with its name.
@@ -174,6 +174,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   nothing new, off, an older DLL);
 - `fight/gunmode/guard_test` covers her sword beside the rifle: guards, potions, takedowns, Beta and Burst skills and the
   follow-ups of a perfect dodge or parry, over a fake of the native clip read and once more without it;
+- `fight/gunmode/standin_test` covers the drone that floats beside EVE in the game's aim: its place by the camera, the
+  same path at any frame rate, the swap with her own drone, a new skin, a drone SB hides and one that cannot be made;
 - `fight/gunmode/gunshot_test` covers the `gunshot` export online.mmo reads: a round of the game's own aim, a shot of
   gun mode's own fire and a reload each raise the count by 1 and name their clip. The count stays across rifle outs;
 - `fight/gunmode/aimrot_test`, `ik_pin_test`, `morph_test`, `rifle_frame_test`, `laser_test`, `input_memo_test` and

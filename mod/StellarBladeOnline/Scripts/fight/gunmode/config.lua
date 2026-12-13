@@ -94,6 +94,10 @@ Config.DEFAULTS={
     aim_from='LeftControl',aim_to='RightMouseButton', -- The game's keyboard aim key, moved while the rifle is out.
     native_torso=0, -- In the game's aim: how much her spine takes the NIKKE pose (fight/gunmode/stance.lua; off: the arms
                     -- are placed along the camera instead, and her head stays the real one's).
+    -- The drone that floats beside her in the game's aim (fight/gunmode/standin.lua): its place, right, ahead and up
+    -- from her middle (cm, by the camera; the aim's camera is behind her right shoulder), how fast it goes there (a
+    -- second) and the longest way back to her own drone (s).
+    drone_at={-75,10,55}, drone_rate=5, drone_back=0.6,
     start_min_forward=25, -- The shot starts at the rifle's muzzle only when it is this far ahead of her (cm),
     start_fallback={X=45,Y=22,Z=55}, -- else here: forward, right, up from her centre (her right shoulder).
     follow_names={}, -- Parts made to follow the posed copy: none (her face moved off her head that way).

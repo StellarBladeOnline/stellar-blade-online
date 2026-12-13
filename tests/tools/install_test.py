@@ -229,7 +229,7 @@ with tempfile.TemporaryDirectory() as tmp:
                                                                      'facts', 'g0', 'g1', 'g1_gates', 'ik', 'input',
                                                                      'laser', 'mode', 'morph', 'nikke',
                                                                      'overlay', 'probe', 'release_check', 'rifle',
-                                                                     'rows', 'stance', 'ui/dpad')),
+                                                                     'rows', 'stance', 'standin', 'ui/dpad')),
                               'core/keybind', 'core/link',
                               'core/mask', 'core/pak_gate', 'core/settings_file',
                               'core/unreal', 'core/ue4ss_settings', 'eve/chainspin', 'cutmenus/devmenu',

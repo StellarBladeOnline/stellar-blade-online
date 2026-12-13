@@ -186,6 +186,13 @@ down after the dodge began: a player who holds RMB to aim through a perfect dodg
 With the rifle out her sword is hidden from the player's own camera. Gun mode finds it by its mesh name or by the body
 socket it hangs on, so a weapon picked in the Closet is hidden too.
 
+Her drone flies on beside her with the rifle out. The game's aim puts it on her arm, where it would sit on the rifle:
+gun mode hides it there and shows a second one that floats at her left (`fight/gunmode/standin.lua`). That one wears
+the same mesh and plays `Drone_Idle`. It starts where her drone flew last and goes back to it after the aim, so the two
+swap at one place. It has no light and no collision. It can pass through a wall. Its place is `drone_at` in
+`fight/gunmode/config.lua` (cm to the right, ahead and up, by the camera). When it cannot be made, `UE4SS.log` says
+`drone: none floats in the aim` once and the aim has no drone.
+
 A new map, a death or a camp warp puts the rifle away. The hidden drone shows again, her facing goes back and the
 arrival's cube goes, once the new EVE is there. A drone part whose path no longer names it is left alone: after a
 map load another object can sit at its address. The next rifle out starts clean on her.

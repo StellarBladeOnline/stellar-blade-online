@@ -200,6 +200,8 @@ do
     local _,part=w.drone()
     local gun=new()
     clock=clock+1; gun.toggle_now()
+    w.pawn.bTPSMode=true
+    for _=1,60 do clock=clock+1/60; gun.tick() end
     assert(gun.state.on and part.bHiddenInGame==true,'the drone hidden')
     w.new_pawn(); gun.new_controller(w.pc)
     part.full='SkeletalMeshComponent Test.Other_Actor.Part'

@@ -594,9 +594,15 @@ function GunMode.new(env)
         s.followed={}
     end
 
-    -- The drone (it fires the shots in the game's aim) hidden while the rifle is out: its mesh components
-    -- bHiddenInGame, as race/doro.lua hides it; put back as they were. It is looked for when the rifle comes out and
-    -- again only when the one held goes.
+    -- The game's own aim is on: its drone aim (bTPSMode, a byte at SBCharacter+0x1528: its SetBit 0x142691e80 on
+    -- 26123051) or a TPS mode other than the drone's (TPSModeType at +0x1531, ESBTPSModeType: 0 Default, 1 MiniGame,
+    -- 2 Nikke; enumerators at 0x145e2e370) (0970580e).
+    local function aim_on(p) return g.try(function() return p.TPSModeType~=0 or p.bTPSMode==true end)==true end
+
+    -- Her drone flies on with the rifle out. The game's aim puts it on her arm, as the gun that fires the shots: there
+    -- it is hidden (its components' bHiddenInGame, which CH_Drone_BP_C never writes, as race/doro.lua hides it) and
+    -- another one floats beside her (fight/gunmode/standin.lua). It is looked for when the rifle comes out and again
+    -- only when the one held goes.
     local DRONE='CH_Drone_BP_C'
     -- The drones in her world: the drone's class by its path (GunMode.DRONE_CLASS), then the engine's class hash
     -- (core/unreal.lua's class_at, then actors_of: GetAllActorsOfClass, exec 0x144773110 on 26123051, lists them
@@ -611,8 +617,9 @@ function GunMode.new(env)
         if ok2 and type(list)=='table' then return list end
         return g.try(function() return FindAllOf(DRONE) end) or {}
     end
-    local function hide_drone(p)
+    local function find_drone(p)
         if s.drone and g.valid(s.drone.actor) then return end
+        s.drone=nil
         -- with no drone near, look again only every 5 s (each walk was a stutter)
         local t=os.clock(); if t-(s.drone_look or -99)<5 then return end; s.drone_look=t
         local best,best_d
@@ -634,40 +641,55 @@ function GunMode.new(env)
             end
         end
         if not best then return end
-        -- every scene component, not only its meshes: its light, glows and effects go with it (11-20: the light stayed)
+        s.drone={actor=best}
+        s.drone_keep={actor=best,name=g.try(function() return best:GetFullName() end)}
+        g.log('drone: found ('..#all..' drones)')
+    end
+    local function drone_off()
+        -- every scene component, not only its meshes: its light, glows and effects go with it (11-20: the light stayed).
+        -- Not their visibility: the Blueprint writes that as the drone goes on her arm and off it.
         local cls=g.cdo('/Script/Engine.SceneComponent')
         local parts={}
-        local list=g.try(function() return best:K2_GetComponentsByClass(cls) end)
+        local list=g.try(function() return s.drone.actor:K2_GetComponentsByClass(cls) end)
         local function each(fn)
             if type(list)=='table' and rawget(list,'ForEach')==nil then for _,c in ipairs(list) do fn(c) end
             elseif list then pcall(function() list:ForEach(function(_,e) fn(e) end) end) end
         end
         each(function(c)
             if not g.valid(c) then local ok,v=pcall(function() return c:get() end); if ok then c=v end end
-            if g.valid(c) then
-                local was_hidden=g.try(function() return c.bHiddenInGame end)==true
-                local was_visible=g.try(function() return c:IsVisible() end)~=false
-                if (not was_hidden or was_visible) and pcall(function() c:SetHiddenInGame(true,false); c:SetVisibility(false,false) end) then
-                    parts[#parts+1]={c=c,at=g.path(c),hidden=was_hidden,visible=was_visible}
-                end
-            end
+            if g.valid(c) and g.try(function() return c.bHiddenInGame end)~=true
+                and pcall(function() c:SetHiddenInGame(true,false) end) then parts[#parts+1]={c=c,at=g.path(c)} end
         end)
-        s.drone={actor=best,parts=parts}
-        s.drone_keep={actor=best,name=g.try(function() return best:GetFullName() end)}
-        g.log('drone: '..#parts..' parts hidden ('..#all..' drones)')
+        s.drone.parts=parts
+        if not s.drone_logged then s.drone_logged=true; g.log('drone: on her arm, '..#parts..' parts hidden') end
     end
     -- Each part back only while its path still names it (e.at): a new controller's deferred reset comes after a map
     -- load, where the old drone's parts are usually gone. Another component at a freed address passes IsValid.
-    local function show_drone()
-        if s.drone then
-            for _,e in ipairs(s.drone.parts) do
-                local c=e.c
-                if e.at~=nil and g.path(c)==e.at then
-                    pcall(function() c:SetHiddenInGame(e.hidden,false); c:SetVisibility(e.visible,false) end)
-                end
-            end
+    local function drone_on()
+        for _,e in ipairs(s.drone.parts) do
+            local c=e.c
+            if e.at~=nil and g.path(c)==e.at then pcall(function() c:SetHiddenInGame(false,false) end) end
         end
+        s.drone.parts=nil
+    end
+    local standin=require('fight.gunmode.standin').new(g,cfg)
+    local function show_drone()
+        standin.stop()
+        if s.drone and s.drone.parts then drone_on() end
         s.drone=nil; s.drone_look=nil
+    end
+    -- Each frame with the rifle out. On her arm: the game's aim, or the gun the Blueprint says it is (IsRailGun, set
+    -- and cleared by its gun events). bHidden: SB hides the whole drone (the Blueprint's isDronHide).
+    local function drone_frame(p,now)
+        local d=s.drone
+        if not d then return end
+        if not g.valid(d.actor) then s.drone=nil; standin.stop(); return end
+        local docked=aim_on(p) or g.get(d.actor,'IsRailGun')==true
+        if not docked and not d.parts and not standin.shown and now-(s.drone_at or -9)<0.1 then return end
+        s.drone_at=now
+        local hide=standin.frame(d.actor,p,docked,g.get(d.actor,'bHidden')==true,
+            s.cam_rot and s.cam_rot.Yaw or 0,now)
+        if hide and not d.parts then drone_off() elseif not hide and d.parts then drone_on() end
     end
 
     -- Firing mode's pose between shots: the NIKKE shot's own animation (its montage, learnt from the first shot
@@ -800,10 +822,6 @@ function GunMode.new(env)
         local pc=g.pc()
         if pc then pcall(fov,pc,false) end
     end
-    -- The game's own aim is on: its drone aim (bTPSMode, a byte at SBCharacter+0x1528: its SetBit 0x142691e80 on
-    -- 26123051) or a TPS mode other than the drone's (TPSModeType at +0x1531, ESBTPSModeType: 0 Default, 1 MiniGame,
-    -- 2 Nikke; enumerators at 0x145e2e370) (0970580e).
-    local function aim_on(p) return g.try(function() return p.TPSModeType~=0 or p.bTPSMode==true end)==true end
     -- The game's aim dropped for a moment with its key still held: bTPSMode seen in the last 0.4 s with the aim key or
     -- LT down (the tick's s.aim_seen and s.key_held, gun_fire=native). It drops for a frame on each shot's skill and
     -- through a jump while the key is held (8a4981b4).
@@ -974,7 +992,7 @@ function GunMode.new(env)
         pcall(hide_others,p,true)
         s.hide_at=os.clock()
         if set.native then s.native_taken=true end
-        if cfg.hide_drone~=false then pcall(hide_drone,p) end -- (the game's aim puts the drone on her arm: hidden, light and all)
+        pcall(find_drone,p)
         pcall(ammo.sync)
         -- the arrival: a cube in her hand turns into the rifle (fight/gunmode/morph.lua); the tick runs it
         if cfg.morph~=false and s.layer then s.morph={dir='in',t0=os.clock()}; pcall(cube_make,p); pcall(single.morph,0,0) end
@@ -1775,10 +1793,11 @@ function GunMode.new(env)
             end
         end
         if s.prof then s.prof('layer_play') end
+        pcall(drone_frame,p,now)
         if now-s.hide_at>=1.0 and not s.stow then -- (her sword shows while she guards)
             s.hide_at=now
             pcall(hide_others,p,false)
-            if cfg.hide_drone~=false then pcall(hide_drone,p) end
+            pcall(find_drone,p)
         end
         if s.prof then s.prof('hide') end
         if set.native and set.upper then pcall(hold_pose,p,inp.fire) end

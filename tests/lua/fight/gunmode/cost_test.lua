@@ -219,7 +219,8 @@ do
     assert(n==2,n..' laser assets')
 end
 
--- 7. A drone near EVE is hidden at the rifle out and held: no look while it lives. The rifle out again finds the same
+-- 7. A drone near EVE is found at the rifle out and held: no look while it lives. It is hidden only while the game's
+--    aim has it on her arm. The rifle out again finds the same
 --    drone with no list of every drone (e9b6f439), unless that drone is now 3000 or more from her (1cad571f). A drone
 --    that goes is looked for again.
 do
@@ -239,13 +240,20 @@ do
     local gun=quiet()
     frames(gun,1)
     out(gun)
-    assert(p1.bHiddenInGame==true,'the drone is hidden')
     frames(gun,60*30)
+    assert(p1.bHiddenInGame==false,'the drone flies on')
+    w.pawn.bTPSMode=true; frames(gun,10)
+    assert(p1.bHiddenInGame==true,'on her arm: hidden')
+    w.pawn.bTPSMode=false; frames(gun,60)
+    assert(p1.bHiddenInGame==false,'the aim over: shown')
+    d1.IsRailGun=true; frames(gun,10)
+    assert(p1.bHiddenInGame==true,'still her gun: hidden')
     assert(count(w,'CH_Drone_BP_C')==1,count(w,'CH_Drone_BP_C')..' drone walks while it lives')
     clock=clock+1; gun.toggle_now(); frames(gun,120) -- (the departure's morph)
     assert(not gun.state.on and p1.bHiddenInGame==false,'the rifle away, the drone shown')
     out(gun); frames(gun,60)
     assert(p1.bHiddenInGame==true,'the drone hidden again')
+    d1.IsRailGun=nil
     assert(count(w,'CH_Drone_BP_C')==1,count(w,'CH_Drone_BP_C')..' drone walks after the rifle came out again')
     clock=clock+1; gun.toggle_now(); frames(gun,120)
     d1.K2_GetActorLocation=function() return {X=9000,Y=0,Z=0} end
@@ -253,7 +261,8 @@ do
     w.drones={d1,d2}
     out(gun); frames(gun,60)
     assert(count(w,'CH_Drone_BP_C')==2,count(w,'CH_Drone_BP_C')..' drone walks with the kept drone far away')
-    assert(p2.bHiddenInGame==true,'the near drone hidden')
+    w.pawn.bTPSMode=true; frames(gun,10)
+    assert(p2.bHiddenInGame==true and p1.bHiddenInGame==false,'the near drone hidden')
     d2.dead=true; w.drones={}
     frames(gun,60*6)
     assert(count(w,'CH_Drone_BP_C')>=3,'a drone that went is looked for again')
@@ -261,7 +270,8 @@ end
 
 -- 8. The drone's class by its path (GunMode.DRONE_CLASS, in the base paks of 26123051, 235542ea): the rifle out lists
 --    the drones through the engine's class hash (core/unreal.lua's class_at and actors_of) with no FindAllOf walk
---    (36 ms at the first F4 of the 2026-11-21 test), as does a rifle out on a new map. Each drone is hidden.
+--    (36 ms at the first F4 of the 2026-11-21 test), as does a rifle out on a new map. Each drone is hidden
+--    in the aim.
 do
     local U=require('core.unreal')
     local w=world()
@@ -278,15 +288,16 @@ do
     local gun=quiet()
     frames(gun,1)
     out(gun)
-    frames(gun,60)
+    w.pawn.bTPSMode=true; frames(gun,60)
     assert(count(w,'CH_Drone_BP_C')==0,count(w,'CH_Drone_BP_C')..' drone walks at the first rifle out')
     assert(hashed==1 and part.bHiddenInGame==true,'the drone listed by the class hash and hidden')
+    w.pawn.bTPSMode=false
     gun.new_controller(w.pc) -- a new map: its own drone, the old one gone
     frames(gun,5*60)
     d.dead=true; w.drones={}
     local _,part2=w.drone()
     out(gun)
-    frames(gun,60)
+    w.pawn.bTPSMode=true; frames(gun,60)
     assert(count(w,'CH_Drone_BP_C')==0,count(w,'CH_Drone_BP_C')..' drone walks after a new map')
     assert(hashed==2 and part2.bHiddenInGame==true,'the new drone listed by the class hash and hidden')
     U.class_at,U.actors_of=class_at,actors_of
