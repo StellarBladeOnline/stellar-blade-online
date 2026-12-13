@@ -4,8 +4,9 @@
 -- world/daynight/floodlight.lua over a fake drone: the light fades in and out over two seconds through the two fields
 -- the drone's Blueprint adds; a cutscene and sbo off end it at once; photo mode writes nothing; its shadow is off only
 -- while it shines; gun mode's hidden light shows again and is hidden again after; a new EVE, a Lua reload and a drone
--- gone are met without a write on a dead object and without taking our own value for SB's. Its
--- beam is aimed again after the drone's own tick. Matrix XIII's cone is kept for after ours, and what the light had is given back with no look for the mask.
+-- gone are met without a write on a dead object and without taking our own value for SB's. Its beam is aimed again after
+-- the drone's own tick and adds no haze. Matrix XIII's cone is kept for after ours. What the light had is given back
+-- with no look for the mask.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Floodlight=require('world.daynight.floodlight')
 local U=require('core.unreal')
@@ -51,9 +52,10 @@ StaticFindObject=function(path)
 end
 local function component(shadows)
     return object({bHiddenInGame=false,bVisible=true,CastShadows=shadows,shadow_writes=0,InnerConeAngle=30,
-        OuterConeAngle=40,IESTexture=MASK,at=nil,turn=nil,moves=0},{
+        OuterConeAngle=40,IESTexture=MASK,VolumetricScatteringIntensity=0.7,at=nil,turn=nil,moves=0},{
         SetInnerConeAngle=function(me,v) rawset(me,'InnerConeAngle',v) end,
         SetOuterConeAngle=function(me,v) rawset(me,'OuterConeAngle',v) end,
+        SetVolumetricScatteringIntensity=function(me,v) rawset(me,'VolumetricScatteringIntensity',v) end,
         SetIntensity=function(me,v) rawset(me,'Intensity',v) end,
         SetIESTexture=function(me,v)
             -- The mask makes the light 50 times as strong: never over the intensity we added, for one frame even.
@@ -75,8 +77,8 @@ local function component(shadows)
 end
 local class=object({},{})
 local function drone(x,fields)
-    local d={x=x,lightAddByVol=0,radiusAddByVol=0,AdaptiveLightPower=0.15,LightPower=20,SpotLight_OriginLocation={X=0,Y=0,Z=1},
-        SpotLight_OffsetLocation={X=3.5,Y=0,Z=0},SpotLight=component(true),FX_Lensflare=component(true)}
+    local d={x=x,lightAddByVol=0,radiusAddByVol=0,AdaptiveLightPower=0.15,LightPower=20,
+        SpotLight_OriginLocation={X=0,Y=0,Z=1},SpotLight_OffsetLocation={X=3.5,Y=0,Z=0},SpotLight=component(true),FX_Lensflare=component(true)}
     for k,v in pairs(fields or {}) do d[k]=v end
     return object(d,{K2_GetActorLocation=function(me) return {X=me.x,Y=0,Z=0} end,GetClass=function() return class end})
 end
@@ -415,4 +417,19 @@ said=0
 for _,m in ipairs(printed) do if m:find('no such function',1,true) then said=said+1 end end
 assert(said==1 and wide(mine) and near(mine.lightAddByVol,POWER),table.concat(printed,'\n'))
 hook_raises=false
+
+-- 18. The light adds no haze to the fog. EVE's tick writes the map's value each frame: 0 again after the drone's tick.
+-- What it had is back with SB's beam, the engine's own 1 after a Lua reload.
+hooks={}; mine=drone(100); light=world({mine}); l=mine.SpotLight
+pass(light,{goal=1}); frames(light,3)
+assert(l.VolumetricScatteringIntensity==0)
+l:SetVolumetricScatteringIntensity(0.4); tick(friends)
+assert(l.VolumetricScatteringIntensity==0.4)
+tick(mine)
+assert(l.VolumetricScatteringIntensity==0)
+light.stop(eve)
+assert(l.VolumetricScatteringIntensity==0.7)
+pass(light,{goal=1}); frames(light,3)
+light=world({mine}); light.stop(eve)
+assert(l.VolumetricScatteringIntensity==1 and shipped(mine))
 print('floodlight: PASS')

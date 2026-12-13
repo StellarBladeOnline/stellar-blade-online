@@ -392,6 +392,7 @@ writes the two added fields. No cooked asset of SB calls it, so both rest at 0. 
 | `radiusAddByVol` | 1500 | 0 |
 | Light profile (`IESTexture`) | none | what it had: `Capped2` |
 | Cone, inner and outer | 45 and 80 degrees | what it had: 30 and 40, or Matrix XIII's 36 and 48 |
+| Haze in the fog (`VolumetricScatteringIntensity`) | 0 | what it had, then the map's |
 | Place | 3 m above the drone, 25 degrees down, turned where the player looks | the drone's lens |
 
 The profile is why more power alone lit only a patch. `Capped2` multiplies the light by 50.48 and masks it by angle:
@@ -403,8 +404,15 @@ only when the drone's mesh, its gun or the bullet changes. Its tick runs after L
 `CH_Drone_BP_C:ReceiveTick` aims the light again before that frame is drawn. The hook is registered once per Lua load,
 the first time the light comes on.
 
+The wide light would fill the height fog with its own glow, so its haze is off while it shines.
+`SetVolumetricScatteringIntensity` (its name at `0x1465BC438`, native exec `0x144841F10`, setter `0x1440D7B00`) writes
+`+0x288` of the light component; the engine's constructor (`0x1440D72E0`) puts 1 there. One write is not enough: EVE's
+actor tick (`0x141A59970`) calls the same setter each frame with the map's `DroneLightVolumetricScatteringIntensit`
+(`+0x54` of SB's env setting, SB's own spelling) for the light the drone keeps at `+0x3854`. The hook on the drone's
+tick writes 0 again. That wins only if the drone ticks after EVE, which has not been checked in game yet.
+
 The profile and the cone are read off the light as it comes on and given back as it goes out. After a Lua reload those
-values are gone: `Capped2`, 30 and 40 take their place. Matrix XIII sets its own cone on the same light, also while it
+values are gone: `Capped2`, 30 and 40, and a haze of 1 take their place. Matrix XIII sets its own cone on the same light, also while it
 shines. The next 250 ms pass then puts the wide cone back and keeps Matrix XIII's for later. As the light goes out it
 gets SB's own intensity (`AdaptiveLightPower * 375 + LightPower`, the drone's two fields) before its profile. The
 Blueprint writes none in photo mode, so `sbo off` there leaves SB's light and not darkness.

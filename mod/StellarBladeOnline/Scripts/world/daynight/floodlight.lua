@@ -16,6 +16,8 @@
 -- right above the drone, turned where the player looks, for an even light on the ground, on a wall close ahead and on
 -- EVE's back. The Blueprint writes the light's place only with its mesh, its gun and the bullet, the turn, the cone and
 -- the mask never. Its tick runs after our frame: a post hook on it aims the light again before that frame is drawn.
+-- It adds no haze while it shines: SetVolumetricScatteringIntensity (native exec 0x144841f10, its setter 0x1440d7b00)
+-- writes +0x288. EVE's actor tick writes the map's value there each frame, so the hook writes 0 again after it.
 -- Its shadow is off while it shines (SetCastShadows, native exec 0x144843870, bit 2 of the flags at +0x27C): the drone
 -- flies behind EVE, so hers would lie across the lit ground.
 -- Gun mode (fight/gunmode/mode.lua) hides every component of the drone with bHiddenInGame, which SB's Blueprint never
@@ -30,10 +32,11 @@ local Floodlight={
     INNER=45,OUTER=80, -- Degrees from the beam's centre: full to the first, dark at the second.
     ABOVE=300,PITCH=-25, -- cm over the drone, and degrees.
 }
--- The drone's tick, hooked once a Lua load with the first beam: RegisterHook's lookup is long for a class not in memory.
+-- The drone's tick, hooked once a Lua load with the first beam: RegisterHook is slow for a class not in memory.
 local HOOK='/Game/Art/Character/NPC/CH_NPC_Drone/Blueprints/CH_Drone_BP.CH_Drone_BP_C:ReceiveTick'
 -- SB's own beam, for what an earlier Lua load left on: the component's template in CH_Drone_BP_C.
 local MASK,INNER,OUTER='/Game/Art/BG/Common/Light/Capped2.Capped2',30,40
+local HAZE=1 -- ULightComponentBase's constructor 0x1440d72e0.
 local NO_TURN={Pitch=0,Yaw=0,Roll=0}
 local FADE=2 -- s from dark to full.
 local NEAR=30 -- m: a drone farther from EVE is not hers.
@@ -44,7 +47,7 @@ function Floodlight.new(o)
     local self={}
     local power=Floodlight.POWER
     local d=nil -- The drone: {actor, at (its address), light, flare, class (its address), beam, shadow, shown (what
-    -- we changed on the light), mask, inner, outer (what the light had before our beam)}.
+    -- we changed on the light), mask, haze, inner, outer (what the light had before our beam)}.
     local level,goal=0,0 -- The light now and where it fades to, 0 to 1.
     local at=nil -- The clock at the last frame of a fade.
     local hold=false -- Photo mode or a frozen world: nothing is written.
@@ -90,8 +93,9 @@ function Floodlight.new(o)
         local l=d.light
         if on then
             if not d.beam then
-                d.mask,d.beam=l.IESTexture,true
+                d.mask,d.haze,d.beam=l.IESTexture,l.VolumetricScatteringIntensity,true
                 l:SetIESTexture(nil)
+                l:SetVolumetricScatteringIntensity(0)
             end
             -- Not our cone: SB's, or the one Matrix XIII gives this light, also while ours shines. Back after ours.
             if l.OuterConeAngle~=Floodlight.OUTER then
@@ -108,6 +112,7 @@ function Floodlight.new(o)
         -- Back on the lens, where the Blueprint puts it.
         local from,by=d.actor.SpotLight_OriginLocation,d.actor.SpotLight_OffsetLocation
         l:K2_SetRelativeLocationAndRotation({X=from.X+by.X,Y=from.Y+by.Y,Z=from.Z+by.Z},NO_TURN,false,{},true)
+        l:SetVolumetricScatteringIntensity(d.haze or HAZE)
         l:SetIESTexture(U.valid(d.mask) or U.find(MASK))
         if l.OuterConeAngle==Floodlight.OUTER then -- Else Matrix XIII has just given SB's back.
             l:SetInnerConeAngle(d.inner or INNER)
@@ -163,7 +168,9 @@ function Floodlight.new(o)
     end
 
     local function follow(ctx)
-        if U.address(ctx)==d.at and U.valid(d.light) then aim() end
+        if U.address(ctx)~=d.at or not U.valid(d.light) then return end
+        aim()
+        if d.light.VolumetricScatteringIntensity~=0 then d.light:SetVolumetricScatteringIntensity(0) end
     end
     -- After each tick of any CH_Drone_BP_C.
     local function ticked(ctx)
