@@ -356,4 +356,12 @@ do
         end
     end
 end
+-- 16. A skill key tapped while the rifle arrives: the sword once the arrival is over.
+do
+    local w,gun,sword=world()
+    gun.toggle_now(); frames(gun,60); assert(not gun.state.on)
+    gun.toggle_now(); frames(gun,3); assert(gun.state.morph)
+    w.down.F4=true; frames(gun,5); w.down.F4=nil; w.pawn.skill=true; frames(gun,60)
+    assert(not gun.state.morph and sword.bOwnerNoSee==false,'the sword plays the skill')
+end
 print('guard_test ok')

@@ -1267,7 +1267,7 @@ function GunMode.new(env)
         -- for its start goes on (it can start after the move before it). Keys down in the game's aim do not count until
         -- they are up: its stance has no such skill (SB fills her commands from the stance's row alone, 0x141a61e50), so
         -- L1 or R1 with Circle is a dodge there.
-        local skill=s.on and not s.morph and not s.fallen
+        local skill=s.on and not s.fallen
             and (any_down(s.skill_keys) or any_down(cfg.skill_mods) and any_down(cfg.face_keys))
         s.skill_aimed=skill and (s.skill_aimed or aim_on(g.pawn()))
         if skill and not s.skill_aimed then
