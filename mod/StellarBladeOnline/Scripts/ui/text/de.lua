@@ -43,7 +43,7 @@ return {
         photo_pause='Fotomodus-Pause (experimentell)',menu='SBO-Menü',hangup='Auflegen',status_overlay='Statuszeile',
         race_key='Renn-Checkpoint setzen',
         bike='Motorrad',bike_key='Motorrad besteigen oder verlassen',bike_pose='Fahrpose (Test)',
-        gun_mode='Gewehrmodus',gun_key='Gewehr ziehen oder wegstecken',daynight='Tag und Nacht',weather='Wetter',daynight_dark='Dunkelheit der Nacht',
+        gun_mode='Gewehrmodus',gun_key='Gewehr ziehen oder wegstecken',daynight='Tag und Nacht',weather='Wetter',daynight_dark='Dunkelheit der Nacht',drone_light='Drohnenlicht bei Nacht',
         pause_tab='Online-Tab im Pausenmenü',
         hide_popups='Popups online ausblenden',
         spectate='Freund zuschauen, wenn ich falle',

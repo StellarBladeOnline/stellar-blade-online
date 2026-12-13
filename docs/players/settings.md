@@ -216,6 +216,8 @@ status_overlay=compact
 daynight=on
 # Night darkness: 0 (light nights) to 100 (dark nights), 50 by default.
 daynight_dark=50
+# Drone light: on or off, on by default. On, EVE's drone lights the way at night, on this PC only.
+drone_light=on
 # Weather: on or off, on by default. On, each region has its own weather from the same clock, the same for every
 # player. Off keeps the sky clear in solo only: in a Coop session, a match or the realm the weather stays on.
 weather=on
@@ -336,6 +338,7 @@ no_pause=on
 | `status_overlay` | `off`, `compact` or `detailed`: the [status strip](interface.md#status-strip-above-the-card) above the card | `compact` |
 | `daynight` | `on` or `off`: the [day and night cycle](../world/daynight-internals.md). On, the sun moves on the open maps and SBO's own maps by one clock that every player shares: one real hour is one game day and the night runs from about :52 to :12 past each hour (UTC). Off gives each map Stellar Blade's own fixed light, in solo only: a Coop session, a match or the realm keeps the cycle on, with one notice when it starts. The Terrace hall gets a day of its own with the cycle on. Settings tab, Display, Day and night; it applies at once | `on` |
 | `daynight_dark` | `0` to `100`: how dark the night of the [day and night cycle](../world/daynight-internals.md) is on this PC: 0 gives light nights, 100 dark ones. It never turns the night off, so it also counts in a Coop session. Settings tab, Display, Night darkness, in steps of 10; it applies at once | `50` |
+| `drone_light` | `on` or `off`: at night in the [day and night cycle](../world/daynight-internals.md), EVE's drone lights the ground ahead of it, up to 15 m. It comes on at dusk and goes out at dawn. The night itself stays as dark. Settings tab, Display, Drone light at night; it applies at once | `on` |
 | `weather` | `on` or `off`: the [weather](../world/weather.md). On, each region has its own weather from the shared clock, the same for every player. Off keeps the sky clear, in solo only: a Coop session, a match or the realm keeps it on, with one notice when it starts. Settings tab, Display, Weather; it applies at once | `on` |
 | `shortcut_load` | `on` or `off`: lets `sbo shortcut load` write a [cut developer save](../cutmenus/menus.md#loading-one-sbo-shortcut-load) as coop slot 5; it can unlock Steam achievements; no menu row | `on` |
 | `pvp_spike` | `on` or `off`: lets `sbo pvp on` start the [PvP test](../online/lobby.md#the-pvp-test) with your friend: a stand-in enemy at their ghost takes your hits for their game, down to 1 HP; needs `shared_enemies=off`; no menu row | `on` |

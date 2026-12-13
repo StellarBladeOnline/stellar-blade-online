@@ -1,0 +1,189 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- The drone's floodlight at night (tests/lua/world/daynight/floodlight_test.lua): SB's own spot light on EVE's drone,
+-- made stronger, so the night keeps its sky, moon and exposure. No light is added. CH_Drone_BP_C's tick (its bytecode
+-- read in the paks of build 26123051) sets that light each frame, out of photo mode, to DroneLightIntensity * 375 +
+-- lightAddByVol + LightPower, and its reach to min(that factor * 1500 + radiusAddByVol, 1500) cm. SB's factor follows the
+-- scene's luminance (EVE's actor tick 0x141a59970: 1.0 at 0.01 and under, 0.15 at 0.06 and over). Only the Blueprint's
+-- event LightAdd writes the two added fields and no cooked asset of SB calls it, so they rest at 0: we write them, and 0
+-- again after.
+-- The light is unitless (ULocalLightComponent's IntensityUnits 0, read by the brightness function 0x144141a20).
+-- Its shadow is off while it shines (SetCastShadows, native exec 0x144843870, bit 2 of the flags at +0x27C): the drone
+-- flies behind EVE, so hers would lie across the lit ground.
+-- Gun mode (fight/gunmode/mode.lua) hides every component of the drone with bHiddenInGame, which SB's Blueprint never
+-- writes: the lens flare's says the parts are hidden. The light alone is shown meanwhile, and hidden again after.
+-- o: log, drones() -> the CH_Drone_BP_C actors of EVE's world and true when every object was walked for them,
+-- cutscene() -> true while one plays, clock (os.clock).
+local U=require('core.unreal')
+local Floodlight={
+    POWER=3000, -- Added to the drone light's intensity. SB's own reaches 375 here and about 1100 under water.
+    REACH=1500, -- cm, the Blueprint's own cap.
+    MOST=12000, -- The most sbo daynight light takes.
+}
+local FADE=2 -- s from dark to full.
+local NEAR=30 -- m: a drone farther from EVE is not hers.
+local LOOK_EVERY=20 -- Passes of 250 ms between looks for a drone while there is none (5 s).
+local WALK_EVERY=240 -- The same after a look that walked every object, a long frame (60 s).
+
+function Floodlight.new(o)
+    local self={}
+    local power=Floodlight.POWER
+    local d=nil -- The drone: {actor, light, flare, class (its address), shadow, shown (what we changed on the light)}.
+    local level,goal=0,0 -- The light now and where it fades to, 0 to 1.
+    local at=nil -- The clock at the last frame of a fade.
+    local hold=false -- Photo mode or a frozen world: nothing is written.
+    local wait=0 -- Passes to the next look for the drone.
+    local owed=true -- One look even with no light asked: an earlier Lua load may have left its light on.
+    local dead=false -- A read or a write raised in this world: all given back, nothing more done in it.
+
+    -- The drone held, while it is still that actor: a freed address may hold another object.
+    local function held()
+        local ok=d and U.valid(d.actor) and U.address(d.actor:GetClass())==d.class and U.valid(d.light)
+            and U.valid(d.flare)
+        if not ok then d=nil end
+        return d
+    end
+    local function write()
+        d.actor.lightAddByVol=power*level
+        d.actor.radiusAddByVol=Floodlight.REACH*level
+    end
+    local function look(her)
+        local best,best_m=nil,NEAR
+        local here=her:K2_GetActorLocation()
+        local drones,walked=o.drones()
+        if walked then wait=WALK_EVERY-1 end
+        for _,a in ipairs(drones) do
+            if U.valid(a) then
+                local m=U.metres(a:K2_GetActorLocation(),here)
+                if m<best_m then best,best_m=a,m end
+            end
+        end
+        if not best then return end
+        d={actor=best,light=assert(U.valid(best.SpotLight),'the drone has no SpotLight'),
+            flare=assert(U.valid(best.FX_Lensflare),'the drone has no FX_Lensflare'),class=U.address(best:GetClass())}
+        -- A light already on is an earlier load's: it goes on from there, with its shadow and gun mode's hiding owed.
+        level=math.min(1,best.lightAddByVol/power)
+        if best.lightAddByVol>power then write() end -- That load's sbo daynight light.
+        d.shadow=level>0 and d.light.CastShadows==false
+        d.shown=d.flare.bHiddenInGame==true and d.light.bHiddenInGame==false
+    end
+    -- What goes with the light, on or off: its shadow, and gun mode's hiding.
+    local function shadow(on)
+        if on and d.light.CastShadows==true then
+            d.light:SetCastShadows(false)
+            d.shadow=true
+        elseif not on and d.shadow then
+            d.light:SetCastShadows(true)
+            d.shadow=false
+        end
+    end
+    local function hiding(on)
+        local hidden=d.flare.bHiddenInGame==true
+        if on and hidden and d.light.bHiddenInGame==true then
+            d.light:SetHiddenInGame(false,false)
+            d.light:SetVisibility(true,false)
+            d.shown=true
+        elseif not on and hidden and d.shown then
+            d.light:SetHiddenInGame(true,false)
+            d.light:SetVisibility(false,false)
+        end
+        if not on or not hidden then d.shown=false end
+    end
+    local function parts(on) shadow(on); hiding(on) end
+    local function dark()
+        goal=0
+        if level>0 then level=0; write() end
+        parts(false)
+    end
+    local function try(f,...)
+        if dead then return end
+        local ok,e=pcall(f,...)
+        if ok then return end
+        level,goal=0,0
+        local sure,there=pcall(held)
+        if sure and there then -- Each alone: one of them may be what raised.
+            pcall(write); pcall(shadow,false); pcall(hiding,false)
+        end
+        d,dead=nil,true
+        o.log('daynight: drone light: '..U.why(e)..'; given back, left alone in this world')
+    end
+
+    -- A new EVE, none, or a new world: a drone that still lives gets SB's light back, a dead one no write.
+    function self.forget()
+        try(function() if held() then dark() end end)
+        d,level,goal,at,hold,wait,owed,dead=nil,0,0,nil,false,0,true,false
+    end
+    -- Every 250 ms. t: goal (0 to 1), her (EVE or nil), hold (photo mode, a frozen world).
+    function self.pass(t)
+        hold=t.hold==true
+        if hold or not t.her then return end
+        try(function()
+            if not held() then
+                level=0
+                goal=0
+                if t.goal<=0 and not owed then return end
+                if wait>0 then wait=wait-1; return end
+                if o.cutscene() then return end -- It may hold a drone of its own.
+                wait,owed=LOOK_EVERY-1,false
+                look(t.her)
+                if not d then return end
+            end
+            if t.goal>0 or level>0 then
+                if o.cutscene() then return dark() end
+                if U.metres(d.actor:K2_GetActorLocation(),t.her:K2_GetActorLocation())>NEAR then
+                    dark()
+                    d,wait=nil,0
+                    return
+                end
+            end
+            goal=t.goal
+            parts(goal>0 or level>0)
+        end)
+    end
+    -- Gun mode hides the light with the drone in the frame the rifle comes out: waiting for the pass would blink it.
+    local function lit()
+        if U.valid(d.light) and d.light.bHiddenInGame==true and held() then hiding(true) end
+    end
+    -- Every frame: the light kept shown while it shines, and a step of the fade.
+    function self.frame()
+        if hold or not d then at=nil; return end
+        if level>0 then try(lit) end
+        if not d or level==goal then at=nil; return end
+        local now=o.clock()
+        local step=(now-(at or now))/FADE
+        at=now
+        if step<=0 then return end
+        level=level<goal and math.min(goal,level+step) or math.max(goal,level-step)
+        try(function()
+            if not held() then return end
+            write()
+            if level==0 then parts(false) end -- Before a Lua reload can lose what is owed.
+        end)
+    end
+    -- sbo off: SB's light in this call.
+    function self.stop(her)
+        hold=false
+        try(function()
+            if not held() and owed and her then owed=false; look(her) end
+            if d then dark() end
+        end)
+    end
+    -- sbo daynight light <n>: the intensity added, until a Lua reload. ok and the line to show.
+    function self.power(text)
+        local n=type(text)=='string' and text:match('^%d+$') and tonumber(text)
+        if not n or n<1 or n>Floodlight.MOST then
+            return false,'sbo daynight light: a whole number from 1 to '..Floodlight.MOST
+        end
+        power=n
+        if level>0 and not hold then try(function() if held() then write() end end) end
+        return true,'daynight: the drone light adds '..n..' until a Lua reload'
+    end
+    function self.status()
+        if dead then return 'drone light left alone' end
+        if level==0 and goal==0 then return 'drone light off' end
+        return string.format('drone light %d %%, %d',math.floor(level*100+0.5),power)
+    end
+    return self
+end
+return Floodlight

@@ -39,7 +39,7 @@ return {
         follow_host='호스트 따라가기',follow_key='호스트에게 이동',
         photo_pause='포토 모드 일시 정지 (실험)',menu='SBO 메뉴',hangup='전화 끊기',status_overlay='상태 표시줄',race_key='레이스 체크포인트 설치',
         bike='바이크',bike_key='바이크 타기/내리기',bike_pose='탑승 포즈(테스트)',
-        gun_mode='소총 모드',gun_key='소총 꺼내기/넣기',daynight='낮과 밤',weather='날씨',daynight_dark='밤의 어둡기',
+        gun_mode='소총 모드',gun_key='소총 꺼내기/넣기',daynight='낮과 밤',weather='날씨',daynight_dark='밤의 어둡기',drone_light='밤의 드론 조명',
         pause_tab='일시 정지 메뉴의 온라인 탭',
         hide_popups='온라인 중 팝업 숨기기',
         spectate='쓰러지면 친구 관전',

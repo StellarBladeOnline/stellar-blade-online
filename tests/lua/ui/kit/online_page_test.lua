@@ -1195,7 +1195,7 @@ do
     for _=1,40 do if pane()=='Xion' then break end page.nav('down',0) end
     assert(pane()=='Xion' and d2.props.Text_Desc.props.text=='Rain 14:05 to 14:40\nStorm 15:10 to 15:30',pane())
     page.nav('up',0)
-    assert(pane()==w.row.daynight_dark,'Right after Sky\'s last row: '..tostring(pane()))
+    assert(pane()==w.row.drone_light,'Right after Sky\'s last row: '..tostring(pane()))
     page.nav('down',0); page.nav('select',1)
     assert(sounds[#sounds]=='refuse' and pane()=='Xion','Select does nothing')
     ff.make=function() return nil end

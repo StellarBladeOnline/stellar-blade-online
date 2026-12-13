@@ -145,6 +145,7 @@ M.OPTIONS={
     -- At once: world/daynight/daynight.lua sends it with each cycle ask. It never removes the night or the weather, so
     -- it counts in a Coop session too.
     range('daynight_dark',0,100,10,50),
+    toggle('drone_light','on'), -- At once: world/daynight/floodlight.lua is asked every 250 ms.
     {head='chat'},
     toggle('chat','on'),
 }

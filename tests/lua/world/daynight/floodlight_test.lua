@@ -1,0 +1,262 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- world/daynight/floodlight.lua over a fake drone: the light fades in and out over two seconds through the two fields
+-- the drone's Blueprint adds; a cutscene and sbo off end it at once; photo mode writes nothing; its shadow is off only
+-- while it shines; gun mode's hidden light shows again and is hidden again after; a new EVE, a Lua reload and a drone
+-- gone are met without a write on a dead object and without taking our own value for SB's.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
+local Floodlight=require('world.daynight.floodlight')
+
+local function near(a,b) return math.abs(a-b)<1e-3*math.max(1,math.abs(b)) end
+local next_at=0x1000
+-- A fake engine object: its reflected fields are the table's own, its methods come from the second table.
+local function object(fields,methods)
+    next_at=next_at+0x100
+    local at=next_at
+    fields.alive,fields.writes=true,0
+    local store={}
+    for _,k in ipairs({'lightAddByVol','radiusAddByVol'}) do store[k],fields[k]=fields[k],nil end
+    return setmetatable(fields,{
+        __index=function(me,k)
+            if k=='type' then return function() return 'UObject' end end
+            if k=='IsValid' then return function() return rawget(me,'alive') end end
+            if k=='GetAddress' then return function() return at end end
+            assert(rawget(me,'alive'),'read of '..tostring(k)..' on a dead object')
+            if store[k]~=nil then return store[k] end
+            return methods[k]
+        end,
+        __newindex=function(me,k,v)
+            assert(rawget(me,'alive'),'write of '..tostring(k)..' on a dead object')
+            assert(store[k]~=nil,'no field '..tostring(k))
+            store[k]=v
+            rawset(me,'writes',rawget(me,'writes')+1)
+        end})
+end
+local function component(shadows)
+    return object({bHiddenInGame=false,bVisible=true,CastShadows=shadows,shadow_writes=0},{
+        SetHiddenInGame=function(me,v,children) assert(children==false); rawset(me,'bHiddenInGame',v) end,
+        SetVisibility=function(me,v,children) assert(children==false); rawset(me,'bVisible',v) end,
+        SetCastShadows=function(me,v) rawset(me,'CastShadows',v); rawset(me,'shadow_writes',me.shadow_writes+1) end})
+end
+local class=object({},{})
+local function drone(x,fields)
+    local d={x=x,lightAddByVol=0,radiusAddByVol=0,SpotLight=component(true),FX_Lensflare=component(true)}
+    for k,v in pairs(fields or {}) do d[k]=v end
+    return object(d,{K2_GetActorLocation=function(me) return {X=me.x,Y=0,Z=0} end,GetClass=function() return class end})
+end
+local eve=object({},{K2_GetActorLocation=function() return {X=0,Y=0,Z=0} end})
+local printed,now,looks,all,cut,cut_reads,walked
+local function world(list)
+    printed,now,looks,all,cut,cut_reads,walked={},100,0,list,false,0,false
+    return Floodlight.new({log=function(m) printed[#printed+1]=m end,clock=function() return now end,
+        cutscene=function() cut_reads=cut_reads+1; assert(cut~='raises','no EVE'); return cut end,
+        drones=function() looks=looks+1; return all,walked end})
+end
+local function frames(light,seconds)
+    for _=1,math.floor(seconds*50+0.5) do now=now+0.02; light.frame() end
+end
+local function pass(light,t) t.her=eve; light.pass(t) end
+local POWER,REACH=Floodlight.POWER,Floodlight.REACH
+
+-- 1. Dusk: the nearest drone within 30 m of EVE, faded in over two seconds, then not written again.
+local far,mine=drone(2900),drone(150)
+local light=world({far,mine})
+pass(light,{goal=1})
+assert(mine.lightAddByVol==0,'the light must not pop')
+frames(light,1)
+assert(mine.lightAddByVol>POWER*0.4 and mine.lightAddByVol<POWER*0.6,mine.lightAddByVol)
+frames(light,1.2)
+assert(near(mine.lightAddByVol,POWER) and near(mine.radiusAddByVol,REACH))
+assert(far.writes==0 and far.SpotLight.shadow_writes==0)
+assert(mine.SpotLight.CastShadows==false and mine.SpotLight.shadow_writes==1)
+local writes=mine.writes
+for _=1,40 do pass(light,{goal=1}); frames(light,0.25) end
+assert(mine.writes==writes and looks==1,'a steady light must cost no write and no look')
+
+-- 2. Dawn: faded out, SB's values and shadow back.
+pass(light,{goal=0}); frames(light,1)
+assert(mine.lightAddByVol>0)
+frames(light,1.2); pass(light,{goal=0})
+assert(mine.lightAddByVol==0 and mine.radiusAddByVol==0 and mine.SpotLight.CastShadows==true)
+
+-- 3. A cutscene ends it in that pass; it fades in again after.
+pass(light,{goal=1}); frames(light,3)
+cut=true; pass(light,{goal=1})
+assert(mine.lightAddByVol==0 and mine.radiusAddByVol==0 and mine.SpotLight.CastShadows==true)
+frames(light,1)
+assert(mine.lightAddByVol==0)
+cut=false; pass(light,{goal=1})
+assert(mine.lightAddByVol==0)
+frames(light,3)
+assert(near(mine.lightAddByVol,POWER))
+
+-- 4. Photo mode: no write, in a fade too, whatever is asked meanwhile.
+pass(light,{goal=0}); frames(light,1)
+local kept=mine.lightAddByVol
+assert(kept>0 and kept<POWER)
+pass(light,{goal=0,hold=true}); frames(light,5)
+assert(mine.lightAddByVol==kept and mine.SpotLight.CastShadows==false)
+pass(light,{goal=1}); frames(light,3)
+assert(near(mine.lightAddByVol,POWER))
+
+-- 5. sbo off: gone in that call; a second one writes nothing.
+light.stop(eve)
+assert(mine.lightAddByVol==0 and mine.radiusAddByVol==0 and mine.SpotLight.CastShadows==true)
+writes=mine.writes
+light.stop(eve); frames(light,1)
+assert(mine.writes==writes)
+
+-- 6. Gun mode hides every part of the drone: the light alone shows again at night, and is hidden again at dawn.
+local function gun(d,hidden)
+    for _,c in ipairs({d.SpotLight,d.FX_Lensflare}) do c:SetHiddenInGame(hidden,false); c:SetVisibility(not hidden,false) end
+end
+mine=drone(0); light=world({mine})
+pass(light,{goal=1}); frames(light,3)
+gun(mine,true); pass(light,{goal=1})
+assert(mine.SpotLight.bHiddenInGame==false and mine.SpotLight.bVisible==true)
+assert(mine.FX_Lensflare.bHiddenInGame==true and mine.FX_Lensflare.bVisible==false)
+pass(light,{goal=0}); frames(light,3); pass(light,{goal=0})
+assert(mine.SpotLight.bHiddenInGame==true and mine.SpotLight.bVisible==false)
+-- The rifle away by day: gun mode's own restore is left alone.
+gun(mine,false); pass(light,{goal=0})
+assert(mine.SpotLight.bHiddenInGame==false and mine.SpotLight.bVisible==true)
+-- The rifle away at night, then dawn: the light is not hidden.
+pass(light,{goal=1}); frames(light,3); gun(mine,true); pass(light,{goal=1}); gun(mine,false); pass(light,{goal=1})
+pass(light,{goal=0}); frames(light,3); pass(light,{goal=0})
+assert(mine.SpotLight.bHiddenInGame==false and mine.SpotLight.bVisible==true)
+-- sbo off with the rifle out: hidden again as gun mode left it.
+pass(light,{goal=1}); gun(mine,true); pass(light,{goal=1}); light.stop(eve)
+assert(mine.SpotLight.bHiddenInGame==true)
+
+-- The rifle out at night: the light is back in the next frame, not at the next pass. Not in photo mode, nor by day.
+mine=drone(0); light=world({mine})
+pass(light,{goal=1}); frames(light,3); gun(mine,true); frames(light,0.02)
+assert(mine.SpotLight.bHiddenInGame==false and mine.SpotLight.bVisible==true and near(mine.lightAddByVol,POWER))
+gun(mine,false); pass(light,{goal=1,hold=true}); gun(mine,true); frames(light,0.02)
+assert(mine.SpotLight.bHiddenInGame==true)
+gun(mine,false); pass(light,{goal=0}); frames(light,3); gun(mine,true); frames(light,0.02)
+assert(mine.SpotLight.bHiddenInGame==true)
+
+-- 7. A Lua reload at night: the next load goes on from the light it finds, and its shadow comes back at dawn.
+mine=drone(0,{lightAddByVol=POWER,radiusAddByVol=REACH,SpotLight=component(false)})
+light=world({mine})
+pass(light,{goal=1}); frames(light,1)
+assert(near(mine.lightAddByVol,POWER) and mine.writes==0)
+pass(light,{goal=0}); frames(light,3); pass(light,{goal=0})
+assert(mine.lightAddByVol==0 and mine.SpotLight.CastShadows==true)
+-- By day, or with the setting off, what an earlier load left goes out too: one look a load.
+mine=drone(0,{lightAddByVol=POWER,radiusAddByVol=REACH,SpotLight=component(false)})
+light=world({mine})
+pass(light,{goal=0}); frames(light,3); pass(light,{goal=0})
+assert(mine.lightAddByVol==0 and mine.SpotLight.CastShadows==true and looks==1)
+-- A reload just after the fade ends finds nothing owed: the last frame of the fade gave the shadow back.
+mine=drone(0); light=world({mine})
+pass(light,{goal=1}); frames(light,3); pass(light,{goal=0}); frames(light,3)
+assert(mine.lightAddByVol==0 and mine.SpotLight.CastShadows==true)
+-- A reload with the rifle out: the light shown alone is hidden again at dawn.
+mine=drone(0); light=world({mine})
+pass(light,{goal=1}); frames(light,3); gun(mine,true); pass(light,{goal=1})
+light=world({mine})
+pass(light,{goal=0}); frames(light,3)
+assert(mine.lightAddByVol==0 and mine.SpotLight.bHiddenInGame==true and mine.SpotLight.bVisible==false)
+-- The test brightness of an earlier load does not outlive it.
+mine=drone(0,{lightAddByVol=12000,radiusAddByVol=REACH,SpotLight=component(false)})
+light=world({mine})
+pass(light,{goal=1}); frames(light,1)
+assert(near(mine.lightAddByVol,POWER))
+-- A shadow SB itself turned off stays off.
+mine=drone(0,{SpotLight=component(false)})
+light=world({mine})
+pass(light,{goal=1}); frames(light,3); pass(light,{goal=0}); frames(light,3); pass(light,{goal=0})
+assert(mine.SpotLight.CastShadows==false and mine.SpotLight.shadow_writes==0)
+
+-- 8. No drone yet: looked for every 5 s, not each pass; by day, after the load's one look, never.
+light=world({})
+for _=1,40 do pass(light,{goal=1}) end
+assert(looks==2,looks)
+mine=drone(0); all={mine}
+for _=1,20 do pass(light,{goal=1}) end
+frames(light,3)
+assert(near(mine.lightAddByVol,POWER))
+light=world({})
+for _=1,100 do pass(light,{goal=0}) end
+assert(looks==1 and cut_reads==1,'a day pass after that look must read nothing')
+
+-- A look that walked every object is made once a minute, as it is a long frame.
+light=world({}); walked=true
+for _=1,480 do pass(light,{goal=1}) end
+assert(looks==2,looks)
+
+-- 9. The drone dies with its world (its address may hold another object): no call on it, the next one lit.
+mine=drone(0); light=world({mine})
+pass(light,{goal=1}); frames(light,1)
+rawset(mine,'alive',false); frames(light,1)
+light.forget()
+local after=drone(0); all={after}
+pass(light,{goal=1}); frames(light,3)
+assert(near(after.lightAddByVol,POWER))
+-- EVE gone or new while the drone lives: SB's light at once, as no pass may come before sbo off.
+gun(after,true); pass(light,{goal=1})
+assert(after.SpotLight.bHiddenInGame==false)
+light.forget()
+assert(after.lightAddByVol==0 and after.radiusAddByVol==0 and after.SpotLight.CastShadows==true)
+assert(after.SpotLight.bHiddenInGame==true)
+gun(after,false); pass(light,{goal=1}); frames(light,3)
+assert(near(after.lightAddByVol,POWER))
+-- Another actor at the address: let go without a write.
+rawset(after,'alive',true)
+local other=object({},{})
+getmetatable(after).__index=(function(was)
+    return function(me,k) if k=='GetClass' then return function() return other end end return was(me,k) end
+end)(getmetatable(after).__index)
+writes=after.writes
+pass(light,{goal=0}); frames(light,3)
+assert(after.writes==writes)
+
+-- 10. A read that raises is logged once and the light left alone in this world.
+mine=drone(0,{FX_Lensflare=false}); light=world({mine})
+for _=1,60 do pass(light,{goal=1}); frames(light,0.1) end
+local said=0
+for _,m in ipairs(printed) do if m:find('left alone in this world',1,true) then said=said+1 end end
+assert(said==1,table.concat(printed,'\n'))
+-- One raise on a lit drone gives back all that was written, then and not at sbo off only: the fields, the shadow and
+-- gun mode's hiding.
+mine=drone(0); light=world({mine})
+pass(light,{goal=1}); frames(light,3); gun(mine,true); pass(light,{goal=1})
+assert(near(mine.lightAddByVol,POWER) and mine.SpotLight.bHiddenInGame==false)
+cut='raises'; pass(light,{goal=1})
+assert(mine.lightAddByVol==0 and mine.radiusAddByVol==0 and mine.SpotLight.CastShadows==true)
+assert(mine.SpotLight.bHiddenInGame==true and light.status()=='drone light left alone')
+-- The shadow's own call raises: the rest is given back all the same.
+mine=drone(0); light=world({mine})
+pass(light,{goal=1}); frames(light,3); gun(mine,true); pass(light,{goal=1})
+rawset(mine.SpotLight,'SetCastShadows',function() error('no such call') end)
+light.stop(eve)
+assert(mine.lightAddByVol==0 and mine.radiusAddByVol==0 and mine.SpotLight.bHiddenInGame==true)
+
+-- 11. A cutscene may bring a drone of its own: EVE's is looked for only after it. One held that is left more than 30 m
+-- behind gets SB's light back, and the one beside her is taken.
+local scene=drone(50)
+mine=drone(300); light=world({scene,mine}); cut=true
+for _=1,30 do pass(light,{goal=1}) end
+assert(looks==0)
+cut,all=false,{mine}
+pass(light,{goal=1}); frames(light,3)
+assert(near(mine.lightAddByVol,POWER) and scene.writes==0)
+local beside=drone(100)
+all={mine,beside}; rawset(mine,'x',20000)
+for _=1,2 do pass(light,{goal=1}) end
+frames(light,3)
+assert(mine.lightAddByVol==0 and mine.radiusAddByVol==0 and mine.SpotLight.CastShadows==true)
+assert(near(beside.lightAddByVol,POWER))
+
+-- 12. The brightness of sbo daynight light <n>, at once on a lit drone, and the status words.
+mine=drone(0); light=world({mine})
+assert(light.status()=='drone light off')
+pass(light,{goal=1})
+assert(light.power('x')==false and light.power('-1')==false and light.power('20000')==false)
+frames(light,3)
+assert(light.power('1200')==true)
+assert(near(mine.lightAddByVol,1200) and light.status()=='drone light 100 %, 1200')
+print('floodlight: PASS')

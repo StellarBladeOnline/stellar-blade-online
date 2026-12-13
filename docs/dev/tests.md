@@ -62,7 +62,7 @@ The Lua tests (`vehicles/bike/`: `commands`, `drive`, `drive_model`, `fetch`, `m
 `spmenu_shop`, `title`, `words`;
 `online/saves/`: `off`, `saves`; `online/session/`: `booth`, `chat`, `commands`, `join`, `nopause`,
 `off`, `shield`, `wiring_cycle`, `wiring_dlc`, `wiring_nopause`, `wiring_shield`; `online/session/chat/`: `keys`, `quick`; `online/session/ui/`: `create`, `create_model`, `sessions`, `sessions_model`;
-`world/daynight/`: `daynight`, `off`, `rule`, `wiring`; `world/weather/`: `aurora`, `clouds`, `commands`,
+`world/daynight/`: `daynight`, `floodlight`, `off`, `rule`, `wiring`; `world/weather/`: `aurora`, `clouds`, `commands`,
 `engine_fog`, `off`, `rain`, `rule`, `sand`, `storm`, `toxic`, `toxic_look`, `weather`, `wet`, `wind`, `wiring`;
 `story/together/`: `off`, `snapshot`, `wiring`, `wiring_dump`;
 `ui/`: `text`; `ui/kit/`: `friend_picker`, `guide`, `hub`, `hub_help`, `hub_model`, `hub_online`, `hub_settings`,
@@ -552,10 +552,11 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   after the ride's pass and cleared at `sbo off`;
 - `world/daynight/wiring_test` covers the day and night cycle's wiring (`world/daynight/wiring.lua`) through `main.lua`
   with a fake `world/daynight/daynight.lua`: what it is built with (the native asks and status, the `daynight` setting
-  (no cutscene or screen read), photo mode, Night Operation, the SBO lobby in Xion's training room only, the third-party
+  (no cutscene or screen read for the cycle), photo mode, Night Operation, the SBO lobby in Xion's training room only, the third-party
   plugin's path, `sbo-sky.txt`, the world's address, no streaming level asked with no EVE, the star material wanted
   by the keep, `stars_ready()` false until it settled, then found in the keep with no lookup or load) and its 250 ms
-  pass with `sbo off`. It also covers `sbo daynight` with each word and its usage line for the rest.
+  pass with `sbo off`. It also covers `sbo daynight` with each word and its usage line for the rest, the drone light's
+  call each frame, its cutscene read and its drone list.
   `main/menu_test` covers the Day and night row: On by default, a change saved at once with no request. It covers the
   Online tab in the pause menu row too: On by default, a change saved at once, the next 250 ms pass asking
   `pausetab off` or `pausetab on`. The Hide popups online row: On by default, the load's first 250 ms pass asking
@@ -653,6 +654,11 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   Operation's midnight), the `sky=` line read into numbers (none from an older DLL), the command's hour (`24`, `-1`,
   `abc`, an empty word, `13,5`, `1e9`, `0x10`, `inf` and `nan` refused with the accepted range), the sky dressing and
   the star fade for an elevation, a SkyCreator's time, the real minutes to the night and the third-party plugin's path;
+- `world/daynight/floodlight_test` covers `world/daynight/floodlight.lua` over a fake drone: the fade in and out, no
+  write on a steady light, the end at a cutscene and at `sbo off`, no write in photo mode, the shadow off and back, the
+  light shown again while gun mode hides the drone, a Lua reload at night, the looks for a missing drone, a drone gone
+  with its world, an EVE gone while the drone lives, a raised read logged once with all given back, no look during a
+  cutscene, a look that walked once a minute, a drone left 30 m behind and the test brightness.
 - `world/daynight/daynight_test` covers `world/daynight/daynight.lua` over a fake engine: one request per change, the
   map read once per EVE, the setting, each rule's case (Xion's story night read every 2 s), the command's words, a fixed
   map and the title, the status with an older DLL (no request loop), `sbo off`, a refused ask and the third-party
