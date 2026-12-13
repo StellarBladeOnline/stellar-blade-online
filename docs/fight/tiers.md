@@ -128,8 +128,11 @@ GUID and never runs them while a logic task runs. It lists the addresses in the 
 `tc=<tier>.<boss>.<hex address>;...`. `fight/tiers/paint.lua` is a copy of SP's tint code. It finds those addresses
 among the SBCharacter actors of EVE's world, at most one scan a second. It paints at most 4 actors a pass. Before the
 first paint it saves each slot's material. A class with a body tint (8 classes, SP's list) gets its `Base Color Tint`
-at 3 times the colour. Every class gets `EmissiveColor` set to the colour and `EmissivePower` 20. SP uses 1.8 and 4,
-with no glow power on a body tint class: too faint to see a tier enemy in daylight (Schizo, 2026-12-09). SB turns each slot into a dynamic material instance on the first call.
+at 3 times the colour. Every class gets `EmissiveColor` set to the colour and `EmissivePower` 20. A slot
+with no glow mask of its own has SB's placeholder texture `DefaultTexture_RGB` as its `Emissive`, which shows the
+words "RED Channel" when it glows. Such a slot gets no glow and `Base Color Tint` at 3 times the colour. SP uses 1.8
+and 4, with no glow power on a body tint class: too faint to see a tier enemy in daylight (Schizo, 2026-12-09).
+SB turns each slot into a dynamic material instance on the first call.
 
 ## Speed and size
 
