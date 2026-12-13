@@ -397,7 +397,8 @@ writes the two added fields. No cooked asset of SB calls it, so both rest at 0. 
 The profile is why more power alone lit only a patch. `Capped2` multiplies the light by 50.48 and masks it by angle:
 half is gone 5 degrees off the centre, 91 % at 20 degrees and 99.7 % at 30 (its 256 texels, read in the paks). Without
 it and from higher up the ground gets an even light. `SetIESTexture` (native exec `0x144840e90`) writes `+0x330`,
-`SetInnerConeAngle` (`0x144956720`) `+0x408` and `SetOuterConeAngle` (`0x144956610`) `+0x40C`. SB's Blueprint writes
+`SetInnerConeAngle` (`0x1449569F0`) `+0x408` and `SetOuterConeAngle` (`0x1449568F0`) `+0x40C`. Both are in the spot
+light component's function table at `0x14667C018`. SB's Blueprint writes
 none of the three. It writes the light's place only when the drone's mesh or its gun changes.
 
 The profile and the cone are read off the light as it comes on and given back as it goes out. After a Lua reload those

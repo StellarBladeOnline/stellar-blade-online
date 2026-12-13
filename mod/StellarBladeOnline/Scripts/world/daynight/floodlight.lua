@@ -12,7 +12,7 @@
 -- SB masks that light with the light profile Capped2 (+0x330): half its brightness is gone 5 degrees off the centre and
 -- nearly all past 25 (its 256 texels, read in the paks), so no power and no cone lights more than a patch. While it
 -- shines the mask is off (SetIESTexture, native exec 0x144840e90), which also takes the profile's factor of 50.48 away,
--- and the cone is wide (SetInnerConeAngle 0x144956720 writes +0x408, SetOuterConeAngle 0x144956610 +0x40C). It hangs
+-- and the cone is wide (SetInnerConeAngle 0x1449569f0 writes +0x408, SetOuterConeAngle 0x1449568f0 +0x40C). It hangs
 -- above the drone and ahead of it, where the player looks, for an even light on the ground. The Blueprint writes the
 -- light's place only with its mesh and its gun, the turn, the cone and the mask never.
 -- Its shadow is off while it shines (SetCastShadows, native exec 0x144843870, bit 2 of the flags at +0x27C): the drone
