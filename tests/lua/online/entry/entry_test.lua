@@ -227,8 +227,8 @@ do
 end
 
 -- Left clicks (o.clicks, read each title pass): an accept only with ShortCut shown under the mouse, at the title, the
--- flow not open; presses at other times are dropped; a click and a PressAccept less than SAME s apart are one accept
--- (either order); a click elsewhere is said once a visit; no count is said once a load.
+-- flow not open nor closed since the last pass; presses at other times are dropped; a click and a PressAccept less than
+-- SAME s apart are one accept (either order); a click elsewhere is said once a visit; no count is said once a load.
 do
     local l5,h5,opened,now,busy,title,presses={},{},0,10,false,true,0
     env.raise,env.ready=nil,true
@@ -269,8 +269,8 @@ do
     click()
     assert(opened==2 and presses==0,'The flow open: its clicks are dropped')
     busy=false
-    g.tick()
-    assert(opened==2,'Not kept for after the flow')
+    click()
+    assert(opened==2 and presses==0,'The click that closed the flow does not open it again')
     click()
     assert(opened==3)
     button.vis=1
