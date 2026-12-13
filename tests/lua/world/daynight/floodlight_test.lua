@@ -167,6 +167,14 @@ light.forget()
 local after=drone(0); all={after}
 pass(light,{goal=1}); frames(light,3)
 assert(near(after.lightAddByVol,POWER))
+-- EVE gone or new while the drone lives: SB's light at once, as no pass may come before sbo off.
+gun(after,true); pass(light,{goal=1})
+assert(after.SpotLight.bHiddenInGame==false)
+light.forget()
+assert(after.lightAddByVol==0 and after.radiusAddByVol==0 and after.SpotLight.CastShadows==true)
+assert(after.SpotLight.bHiddenInGame==true)
+gun(after,false); pass(light,{goal=1}); frames(light,3)
+assert(near(after.lightAddByVol,POWER))
 -- Another actor at the address: let go without a write.
 rawset(after,'alive',true)
 local other=object({},{})

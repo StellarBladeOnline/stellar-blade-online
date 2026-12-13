@@ -58,7 +58,7 @@ function Floodlight.new(o)
         if not best then return end
         d={actor=best,light=assert(U.valid(best.SpotLight),'the drone has no SpotLight'),
             flare=assert(U.valid(best.FX_Lensflare),'the drone has no FX_Lensflare'),class=U.address(best:GetClass())}
-        -- A light already on is an earlier load's or the last EVE's: it goes on from there, with its shadow owed.
+        -- A light already on is an earlier load's: it goes on from there, with its shadow owed.
         level=math.min(1,best.lightAddByVol/power)
         d.shadow=level>0 and d.light.CastShadows==false
     end
@@ -103,8 +103,9 @@ function Floodlight.new(o)
         o.log('daynight: drone light: '..U.why(e)..'; given back, left alone in this world')
     end
 
-    -- A new EVE or world: the old drone may have died with it, so nothing is written on it.
+    -- A new EVE, none, or a new world: a drone that still lives gets SB's light back, a dead one no write.
     function self.forget()
+        try(function() if held() then dark() end end)
         d,level,goal,at,hold,wait,owed,dead=nil,0,0,nil,false,0,true,false
     end
     -- Every 250 ms. t: goal (0 to 1), her (EVE or nil), hold (photo mode, a frozen world).
