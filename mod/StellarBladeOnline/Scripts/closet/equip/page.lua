@@ -1699,6 +1699,17 @@ function EquipPage.new(o)
         region.open(e.region,region_rows(e.region),menu(),sb_view(),row.id,nil)
         return true
     end
+    -- Whether the studio may take the weapon id now. Measured in game (passes of 121 and 138 ms): its mesh loaded on the
+    -- game thread. The worn one is in memory on EVE's sword. Another one is asked async (studio.warm) once the cursor
+    -- rested on it, and taken once it is in; the showcase stays as it is meanwhile. An outfit's warm goes first: the
+    -- studio warms one thing at a time.
+    function pace.wield_ready(id)
+        if id==o.weapon.worn() or not (studio.warm and studio.warmed) or studio.warmed(id) then return true end
+        if pace.wield_id~=id then pace.wield_id,pace.wield_at=id,clock() end
+        if pace.due or pace.warm or clock()-pace.wield_at<EquipPage.HOVER_WEAR then return false end
+        local fine,done=pcall(studio.warm,id,{Mesh=o.studio_weapon.mesh(id)})
+        return not fine or done
+    end
     -- The studio EVE's sword (o.studio_weapon, its own closet/weapon.lua on the studio's Mesh_Weapon, no store) takes
     -- the player's pick, handed once a change, and wears it each tick while the page shows.
     -- Schizo 7 Dec 2026 ("need to find a way to actually see a preview of Eve's weapon change"): on the Weapons page
@@ -1715,7 +1726,7 @@ function EquipPage.new(o)
         local id=row and row.weapon and row.id or o.weapon.worn()
         -- Playtest of 11 Dec 2026: a weapon that failed to load left the one before it turning. A refused pick empties
         -- the showcase (ours off, SB's sword hidden) and says so on its row until the next pick.
-        if id~=pace.wielded then
+        if id~=pace.wielded and pace.wield_ready(id) then
             pace.wielded=id
             pace.wield_bad=o.studio_weapon.pick(id)==false or nil
             pace.weapon_bad[id]=pace.wield_bad
@@ -2447,10 +2458,11 @@ function EquipPage.new(o)
     -- (pace.due_step), the frame after the one that found every asset in wears (go), on the page or list it was asked
     -- on (where). The last Select wins. true: the wear waits. One line a Lua load.
     function pace.where() return stack[#stack] or cur and cur.kind or nil end
-    function pace.cold(fit,go)
+    -- record: studio.warm's, for a weapon.
+    function pace.cold(fit,go,record)
         pace.due=nil
         if not (fit and studio.warm and studio.warmed) or studio.warmed(fit) then return false end
-        pace.due={fit=fit,go=go,where=pace.where()}
+        pace.due={fit=fit,go=go,where=pace.where(),record=record}
         if not pace.cold_said then
             pace.cold_said=true
             log('equip: a Select or a click on a row whose assets are not in memory asks them first, worn at a '..
@@ -2462,7 +2474,7 @@ function EquipPage.new(o)
         local d=pace.due
         if d.where~=pace.where() then pace.due=nil; return end -- Another page or list: no wear.
         if d.ready then pace.due=nil; return d.go() end
-        local fine,done=pcall(studio.warm,d.fit)
+        local fine,done=pcall(studio.warm,d.fit,d.record)
         if not fine or done then d.ready=true end
     end
     -- Select on the region page's row under the cursor (at: a click's row): a piece or None worn, the Shape row
@@ -2471,7 +2483,11 @@ function EquipPage.new(o)
         local row=at or region.selected()
         if not row or row.header then return true end
         pace.due=nil -- The last Select wins.
-        if row.weapon then return pace.weapon_pick(row) end
+        if row.weapon then
+            if not warm and row.id~=o.weapon.worn() and pace.cold(row.id,function() return region_select(row,true) end,
+                studio.warm and {Mesh=o.weapon.mesh(row.id)}) then return true end
+            return pace.weapon_pick(row)
+        end
         if row.action=='shape' then return open(function() pm.open_shape() end) end
         if row.action=='save' then -- Save current look: saved, then its name page over the Presets list.
             local n,why=o.presets.save(nil)

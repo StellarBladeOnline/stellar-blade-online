@@ -2352,6 +2352,50 @@ return run('page', {
         p.pad('back'); p.tick()
         eq(Z.shown(), nil, 'off the page')
     end,
+    -- Measured in game (passes of 121 and 138 ms): the hovered weapon's mesh loaded on the game thread. A row rested on
+    -- asks it async first (studio.warm, one step a frame), the weapon before it turning meanwhile; a row passed asks
+    -- nothing. Select on a row whose mesh is not in waits for it the same way.
+    a_weapon_row_loads_its_mesh_before_it_shows = function()
+        EquipPage.HOVER_WEAR = HOVER_WEAR
+        local good, why = pcall(function()
+            local Z, W = showcase(), weapons({SPEAR, SABER})
+            W.mesh = Z.SW.mesh
+            local p, s, _, _, ST, _, R = on_button({}, 'weapons', {weapon = W, studio_weapon = Z.SW, turntable = Z.TT})
+            local warms, now_in, warmed = {}, false, nil
+            function ST.warm(id, f)
+                warms[#warms + 1] = id .. ' ' .. f.Mesh
+                warmed = now_in and id or nil
+                return now_in
+            end
+            function ST.warmed(id) return warmed == id end
+            s.now = 1; p.pad('select'); p.tick()
+            local BLOOD = require('closet.weapon').BLOOD_EDGE
+            eq(Z.shown(), BLOOD, 'the worn one at once') same(warms, {}, 'in memory: on EVE')
+            Z.picks = {}
+            R.sel = R.rows[3]; s.now = 1.01; p.tick() -- Passed.
+            R.sel = R.rows[2]; s.now = 1.05; p.tick()
+            s.now = 1.05 + HOVER_WEAR - 0.01; p.tick()
+            same(warms, {}, 'not rested: nothing asked')
+            s.now = 1.05 + HOVER_WEAR + 0.01; p.tick(); p.tick()
+            same(warms, {'weapon:spear:1 /Game/Spear.Spear', 'weapon:spear:1 /Game/Spear.Spear'}, 'asked, then polled')
+            eq(Z.shown(), BLOOD, 'the one before it meanwhile') same(Z.picks, {}, 'no mesh asked on the game thread')
+            now_in = true; p.tick()
+            eq(Z.shown(), '/Game/Spear.Spear', 'in: shown') eq(#warms, 3)
+            p.tick(); eq(#warms, 3, 'nothing more asked')
+            -- Select on a row not in yet.
+            now_in, EquipPage.TICK = false, 0.1
+            s.now = 2; p.tick()
+            R.sel = R.rows[3]
+            p.pad('select')
+            same(W.picks, {}, 'the pick waits')
+            s.now = 2.01; p.tick(); same(W.picks, {})
+            now_in = true
+            for i = 2, 4 do s.now = 2 + i / 100; p.tick() end
+            same(W.picks, {'weapon:saber:1'}, 'worn once in')
+        end)
+        EquipPage.HOVER_WEAR, EquipPage.TICK = 0, 0
+        if not good then error(why, 0) end
+    end,
     -- Select on it: the worn mark stays on the old weapon and the row says why, after the rows are made again too.
     select_on_a_weapon_that_fails_says_so_on_its_row = function()
         local failed = T.en.closet.equip.weapon_failed

@@ -929,10 +929,11 @@ function Studio.new(o)
         route_asked[p]=clock()
         return true
     end
-    function self.warm(fit)
+    -- record: what fit names when it is no fit of Fits (a Weapons row: {Mesh=}).
+    function self.warm(fit,record)
         if fit~=warm_fit then
             warm_fit,warm_paths,warm_i,async=fit,{},1,nil
-            local f=(o.fits or Fits).get(fit)
+            local f=record or (o.fits or Fits).get(fit)
             local added={}
             -- A path in Dress.GONE is never asked again. One in Dress.LATE is (a slow one, or one freed since)
             -- with no wait for it (Studio.late).

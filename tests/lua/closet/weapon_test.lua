@@ -74,6 +74,12 @@ local tests = {
             icon = '/Game/Mods/Dia/T_Spear'}, 'variant row')
         eq(r.w.worn(), 'weapon:stock', 'Blood Edge worn at first')
     end,
+    a_rows_mesh_is_told_without_a_load = function()
+        local r = rig()
+        eq(r.w.mesh('weapon:spear:2'), SPEAR_OP) eq(r.w.mesh('weapon:stock'), BLOOD)
+        eq(r.w.mesh('weapon:gone:1'), nil) eq(r.w.mesh('weapon:spear:9'), nil)
+        eq(#r.loads, 0)
+    end,
     pick_saves_the_line_and_wears_it_on_the_sword = function()
         local r = rig()
         ok(r.w.pick('weapon:spear:2'))
