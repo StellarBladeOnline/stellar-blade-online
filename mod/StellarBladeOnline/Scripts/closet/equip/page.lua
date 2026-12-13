@@ -2035,7 +2035,9 @@ function EquipPage.new(o)
     function pace.search_word(word)
         local s=pace.search
         if word=='enter' then pace.search_apply(s.commit())
-        elseif word=='back' then s.clear(); pace.search_apply('') end
+        elseif word=='back' then s.clear(); pace.search_apply('')
+        -- Schizo 12 Dec 2026: after a search the Right arrow of the Colour & options hint did nothing until Esc.
+        elseif word=='right' and pace.can_colour() then s.commit(); pace.colour() end
         return true
     end
     function pace.search_tick(now)
@@ -2259,6 +2261,20 @@ function EquipPage.new(o)
         local x,y=pace.pointer()
         local A=RegionList.AT
         return x~=nil and y~=nil and not (x>=A.x and x<A.x+A.w and y>=A.y and y<A.y+A.h)
+    end
+    -- The Colour & options or Shape page is on top: the view turns there too (cam.look; Schizo 12 Dec 2026: a right
+    -- drag over her went back a menu).
+    function pace.look_page()
+        local e=stack[#stack]
+        if not e or e.region or e.grid or framing then return false end
+        local kind=pm.kind and pm.kind()
+        return kind=='outfit' or kind=='shape'
+    end
+    -- The mouse read and right of the page's rows (EquipPage.AT): over her. No mouse read: false.
+    function pace.off_page()
+        local x=pace.pointer()
+        local A=EquipPage.AT.rows
+        return x~=nil and x>A.x+A.w+A.shift
     end
     local function cam_where()
         if framing or region_view() or self.showing_grid() then return nil end
@@ -2854,6 +2870,7 @@ function EquipPage.new(o)
         -- Base-game suit rows (SB's own, our stock row) open the Global colours; custom ones their page; action rows none.
         return (cur.kind=='suit' or Comrades.is(cur.kind)) and (cur.row==nil or cur.row.display or has_options(cur.row))
     end
+    pace.colour,pace.can_colour=colour,can_colour -- For pace.search_word, above them.
     -- Our row or tile under the pad's and keys' cursor: the selection only (a cheap read, every frame).
     -- Measured in game (f_send 0.5 KB a pass on the idle Drone list): with no input for EquipPage.SENSE s the
     -- list keeps its last read of the selection (closet/equip/list.lua selected).
@@ -3235,7 +3252,8 @@ function EquipPage.new(o)
         if self.showing_grid() then return pace.grid_click(button,px,py) end
         if on_region() then
             if button=='right' then
-                if region_view() and off_list() then return true end -- Over EVE: the camera's right drag turns.
+                -- Over EVE: the camera's right drag turns.
+                if (region_view() or custom_only()) and off_list() then return true end
                 return back()
             end
             if button=='left' and region_view() and off_list() then return true end -- Over EVE: the left drag pans.
@@ -3306,7 +3324,7 @@ function EquipPage.new(o)
             return colour()
         end
         if #stack>0 then
-            if button=='right' then return back() end
+            if button=='right' then return pace.look_page() and pace.off_page() or back() end
             if clicks_counted then return true end -- left_clicks presses it (the pass).
             return page_click()
         end
@@ -3737,10 +3755,17 @@ function EquipPage.new(o)
                 cam_at=t
                 sync(true) -- L3 toggles the mode in cam.tick.
             else
-                cam_at=nil
                 if cam_on then leave() end
-                sticks(false)
-                if cam.keep then cam.keep() end
+                local look=cam.look~=nil and pace.look_page()
+                sticks(look)
+                if look then
+                    local now=clock()
+                    cam.look(cam_at and now-cam_at or 0)
+                    cam_at=now
+                else
+                    cam_at=nil
+                    if cam.keep then cam.keep() end
+                end
                 if l==1 and l3==0 then refused() end
             end
             l3=l

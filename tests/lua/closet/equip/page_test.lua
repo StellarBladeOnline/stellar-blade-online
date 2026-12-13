@@ -3553,6 +3553,45 @@ return run('page', {
         s.top_n = 1; s.now = s.now + EquipPage.TOP_SETTLE + 0.01; p.tick()
         eq(p.sort(), 'stock') p.tick() eq(S.query, '', 'leaving Custom drops the filter')
     end,
+    -- Schizo 12 Dec 2026: with the search box still typing, the Right arrow opens Colour & options on the selected row.
+    the_right_arrow_opens_options_while_the_search_types = function()
+        local S = {typing = false, commits = 0}
+        local search = {open = function() S.typing = true; return true end, tick = function() end,
+            typing = function() return S.typing end, query = function() return '' end,
+            commit = function() S.typing, S.commits = false, S.commits + 1; return '' end,
+            clear = function() S.typing = false end, focus = function() end, forget = function() end,
+            stop = function() end}
+        local p, s, L = make({}, nil, {search = search})
+        L.sort = 0; L.sb(); p.tick()
+        p.key('search') p.tick()
+        s.R.sel = nil
+        eq(p.key('right'), true) eq(#s.opens, 0, 'no row: nothing opens') eq(S.typing, true, 'still typing')
+        s.R.sel = {id = 'custom:y', fit = 'y', slot = 'FullOutfit'}; p.tick()
+        eq(p.key('right'), true) eq(#s.opens, 1, 'the page opened') eq(opened(s)[2], 'y')
+        eq(S.typing, false) eq(S.commits, 1)
+    end,
+    -- Schizo 12 Dec 2026: a right drag over her on the Colour & options page went back a menu.
+    a_right_drag_turns_the_view_on_the_options_page = function()
+        local looks = 0
+        local cam = fake_cam()
+        cam.look = function() looks = looks + 1 end
+        local p, s, L = make({}, nil, {cam = cam})
+        s.pm.kind = function() return 'outfit' end
+        L.on('custom:x'); p.tick() eq(looks, 0, 'no page')
+        p.key('right') p.tick() ok(looks > 0, 'the view ticks') eq(s.sticks[#s.sticks], true, "SB's stick paused")
+        local A = EquipPage.AT.rows
+        s.mouse = {A.x + A.w + A.shift + 200, 900}; p.tick()
+        eq(p.click('right'), true) eq(p.showing(), true, 'over her: the page stays')
+        s.mouse = {A.x + 50, 900}; p.tick()
+        eq(p.click('right'), true) eq(p.showing(), false, 'on the rows: back')
+    end,
+    a_right_drag_over_her_keeps_the_custom_list = function()
+        local p, s, L = make({})
+        L.sort = 0; L.sb(); p.tick() L.sort = 1; p.tick() L.sort = 0; p.tick()
+        eq(p.sort(), 'custom')
+        s.mouse = {2600, 900}; p.tick()
+        eq(p.click('right'), true) eq(p.sort(), 'custom', 'over her: the list stays') eq(p.showing(), true)
+    end,
     -- Review of PR 65 (F2): the Colour & options page over a filtered Custom list cleared the box. Back reopened the
     -- filtered rows with no filter shown. Every row comes back, as the empty box says.
     a_page_over_the_filtered_custom_list_drops_its_filter = function()
