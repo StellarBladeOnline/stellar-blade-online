@@ -111,7 +111,9 @@ function Screen.new(o)
     local function give(who)
         if holder==who then return end
         holder=who
-        kit.input(true,who)
+        -- With the mouse cursor and the retake: SB takes the input back when the player returns from another window. The
+        -- focus watchdog (ui/kit) would close the flow 1 s later.
+        kit.input(true,who,true,true)
     end
     local function show_group(name,want)
         if on[name]==want then return end
