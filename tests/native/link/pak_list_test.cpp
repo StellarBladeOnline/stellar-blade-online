@@ -168,6 +168,26 @@ int main() {
   assert(d.missing.empty() && d.other.empty() && d.extra.empty());
   d = compare_mods({}, hers);
   assert(d.missing.size() == 3 && d.other.empty() && d.extra.empty());
+  // CNS 2.x's own container (CNS 3.0 has none): never compared, hers, ours or in another version. The digest leaves its
+  // files out too, so the two hashes agree. The log still names it and mods() still lists it for the ghosts' textures.
+  for (const char *name : {"logicmods/dekcns_p", "logicmods/dekcns_p/dekcns_p", "dekcns_p"}) {
+    d = compare_mods({}, {{name, 1}});
+    assert(d.missing.empty() && d.other.empty() && d.extra.empty());
+    d = compare_mods({{name, 1}}, {});
+    assert(d.missing.empty() && d.other.empty() && d.extra.empty());
+    d = compare_mods({{name, 1}}, {{name, 2}});
+    assert(d.missing.empty() && d.other.empty() && d.extra.empty());
+  }
+  d = compare_mods({}, {{"~mods/my_dekcns_p", 1}, {"~mods/dekcns_p_eyes", 1}});
+  assert(d.missing.size() == 2);
+  const std::vector<PakFile> plain = {{"~mods\\Lily_Hair_P.pak", 1024}};
+  std::vector<PakFile> cns2 = plain;
+  for (const char *path : {"LogicMods\\DekCNS_P.pak", "LogicMods\\DekCNS_P.ucas", "LogicMods\\DekCNS_P.utoc"})
+    cns2.push_back({path, 5000});
+  assert(digest(cns2).hash == digest(plain).hash && digest(cns2).count == 1);
+  assert(digest(cns2).names == "logicmods/dekcns_p.pak (not compared), ~mods/lily_hair_p.pak");
+  assert(sbo::mods(cns2).size() == 2 && sbo::mods(cns2)[0].name == "logicmods/dekcns_p");
+
   // A list for the status: the count, then the first names that fit, separated by commas.
   assert(mods_list({}, 400) == "0" && mods_list({"a"}, 400) == "1 a" &&
          mods_list({"ab", "cd", "ef"}, 400) == "3 ab,cd,ef");

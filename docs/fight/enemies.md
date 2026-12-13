@@ -194,7 +194,8 @@ shows when a check of the game's memory turned it off for the run. These notices
 
 When your friend's game loads other `.pak` mods than yours, a notice says so once a session. The mod compares the
 `.pak`, `.ucas` and `.utoc` files beside the base game's in `SB/Content/Paks` and its folders (`~mods`, `LogicMods`),
-by name and size; `sbo-link.log` lists yours at its start. With the names of your friend's mods (their `mod_names=on`,
+by name and size; `sbo-link.log` lists yours at its start. CNS 2.x's own `DekCNS_P` files are left out, since CNS 3.0
+has none there. With the names of your friend's mods (their `mod_names=on`,
 the default), it names those they use and you lack, and those you both have in another version, up to two file names
 each, then `(+n)` for the others:
 
