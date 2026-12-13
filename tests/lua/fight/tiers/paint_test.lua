@@ -182,6 +182,23 @@ t=t+8
 p.tick('on',{})
 assert(count('set')==2 and a.Mesh.slots[0]==first0)
 
+-- a dead one keeps its look while its body lies there (tb=), however long; the 8 s start once the body is gone
+p=new()
+a=actor(0xa1,'X_C')
+first0=a.Mesh.slots[0]
+actors={a}
+p.tick('on',one)
+calls={}
+for _=1,60 do t=t+1 p.tick('on',{},{[0xa1]=true}) end
+assert(count('set')==0,'the body keeps its colour')
+assert(p.records()[1].listed==false,'a body is not a listed enemy')
+t=t+7.5
+p.tick('on',{},{})
+assert(count('set')==0)
+t=t+0.5
+p.tick('on',{},{})
+assert(count('set')==2 and a.Mesh.slots[0]==first0)
+
 -- a dead boss whose slots SB swapped for its death materials (Tachy's MI_DeadMaterial_Tachy_1-4) before the 8 s
 -- restore: slot 0 is no longer our instance, so the saved ones are not set back (her fade stays)
 p=new()
@@ -348,7 +365,10 @@ a.mesh=mesh('mesh161',3)
 a.mesh.slots[0],a.mesh.slots[1],a.mesh.slots[2]=own,words,fur
 actors={a}
 p.tick('on',{{tier=1,boss=false,addr=0xa1}})
-assert(find('scalar','mesh161','EmissivePower')==20 and next(own.set)==nil)
+assert(find('scalar','mesh161','EmissivePower')==20 )
+local upper=own.set['Base Color Tint'] -- beside a placeholder slot: the body tint too, its glow kept
+assert(upper and near({X=upper.R,Y=upper.G,Z=upper.B},0.3,3.0,0.45) and own.set.EmissivePower==nil
+    and own.set.EmissiveColor==nil)
 assert(next(fur.set)==nil and not null_named)
 local dark,tint=words.set.EmissiveColor,words.set['Base Color Tint']
 assert(words.set.EmissivePower==0 and dark.R==0 and dark.G==0 and dark.B==0)

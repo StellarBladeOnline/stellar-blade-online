@@ -130,7 +130,8 @@ among the SBCharacter actors of EVE's world, at most one scan a second. It paint
 first paint it saves each slot's material. A class with a body tint (8 classes, SP's list) gets its `Base Color Tint`
 at 3 times the colour. Every class gets `EmissiveColor` set to the colour and `EmissivePower` 20. A slot
 with no glow mask of its own has SB's placeholder texture `DefaultTexture_RGB` as its `Emissive`, which shows the
-words "RED Channel" when it glows. Such a slot gets no glow and `Base Color Tint` at 3 times the colour. SP uses 1.8
+words "RED Channel" when it glows. Such a slot gets no glow and `Base Color Tint` at 3 times the colour. On
+a body with such a slot, each slot with a mask of its own gets that body tint beside its glow. SP used 1.8
 and 4, with no glow power on a body tint class: too faint to see a tier enemy in daylight (Schizo, 2026-12-09).
 SB turns each slot into a dynamic material instance on the first call.
 
@@ -221,7 +222,9 @@ matches none of the listed addresses writes `paint: a scan of ... matched none`,
   again.
 - A fault and sbo off: the saved materials go back at once. The stat raise stays on those actors until they leave the
   map. The colour does not.
-- A raised enemy that dies or despawns gets its saved materials back 8 s after it leaves the list. SB pools bodies,
+- A raised enemy that dies keeps its colour and size while its body lies there. The status line lists those bodies as
+  `tb=<hex address>;...`. Its saved materials go back 8 s after the body is gone. One that despawns alive gets them
+  back 8 s after it leaves the list. SB pools bodies,
   so a body that comes back plain must not look raised. An actor that no longer exists is forgotten with no call.
 - A slot 0 that is no longer the painted instance (SB set its own material) is painted again. A mesh at another
   address (streaming made it again) is painted again with its own materials saved. UE4SS gives a new object at each

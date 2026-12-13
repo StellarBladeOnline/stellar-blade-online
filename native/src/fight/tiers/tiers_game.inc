@@ -245,7 +245,8 @@ void tiers_job_simulate(void *self) {
 const JobVtable kTiersJobVtable = {fight::job_release, tiers_job_simulate, fight::job_nothing};
 
 // ---- The colours: each kept actor's ASBCharacter for fight/tiers/paint.lua (status line tc=). Also the character of
-// each kept actor that died, for fight/tiers/traits.lua's split (td=, fight/tiers/tiers.h's Deaths) ----
+// each kept actor that died, for fight/tiers/traits.lua's split (td=, fight/tiers/tiers.h's Deaths), and those whose
+// body still lies there, whose look paint.lua keeps (tb=) ----
 // The game thread finds each kept actor's character every kTiersPaintMs through SB's two read-only lookups by GUID, as
 // game/pilot.h's find_character makes them: FSBActorManager::FindActor 0x141aae0d0 (glue/tick/pilot_game_shared.inc's
 // kFindFsb; it logs (so allocates) only when its two maps disagree), then the registry's character map by the
@@ -271,6 +272,7 @@ uint32_t tiers_deaths_n = 0;                  // The game thread's copy of the v
 std::array<uint32_t, fight::tiers::kRingSize> tiers_dead{};
 fight::tiers::Deaths tiers_deaths;            // The game thread's.
 std::vector<fight::tiers::Died> tiers_died;   // Under tiers_paint_m.
+std::vector<fight::tiers::Body> tiers_bodies; // Under tiers_paint_m.
 // Once per kTiersPaintMs while on and not loading: the character of each kept actor. A busy view or a logic task in
 // flight: a later frame tries again.
 __declspec(noinline) void tiers_paint_look() {
@@ -298,9 +300,14 @@ __declspec(noinline) void tiers_paint_look() {
     found.push_back({m.tier, m.boss, pilot::find_character(f, read, objects, s, m.guid, fsb, root)});
   }
   tiers_deaths.look(tiers_deaths_n, tiers_dead, tiers_marks, found);
+  tiers_deaths.keep_bodies([&](uint32_t guid) {
+    uint64_t fsb = 0, root = 0;
+    return pilot::find_character(f, read, objects, s, guid, fsb, root);
+  });
   std::lock_guard<std::mutex> lock(tiers_paint_m);
   tiers_paint = std::move(found);
   tiers_died = tiers_deaths.list();
+  tiers_bodies = tiers_deaths.bodies();
 }
 
 // A plain read for game/types.h's photo_mode and world_paused: a fault is the latch's.
@@ -327,6 +334,9 @@ __declspec(noinline) void tiers_frame(bool on) {
     tiers_hold = uint8_t(load ? Hold::load : Hold::none);
     std::lock_guard<std::mutex> lock(tiers_paint_m); // A load or off: no colour list.
     tiers_paint.clear();
+    if (load)
+      tiers_deaths.clear_bodies();
+    tiers_bodies.clear();
     tiers_beat.arm(false, 0, false, 0, 0); // Forget the last arm: the next on arms at once.
     return;
   }

@@ -72,7 +72,7 @@ local function world(status)
         paused=function() return s.paused==true end,
         clock=function() return s.t end,
         now=function() return s.now end,
-        paint={tick=function(state,list) s.painted[#s.painted+1]={state=state,list=list} end,
+        paint={tick=function(state,list,bodies) s.painted[#s.painted+1]={state=state,list=list,bodies=bodies} end,
             stop=function() s.stops=s.stops+1 end,records=function() return {{address=1,tier=1}} end},
         traits={tick=function(r,d) s.traited=(s.traited or 0)+1 s.records,s.died=r,d end,
             stop=function() s.trait_stops=(s.trait_stops or 0)+1 end},
@@ -587,6 +587,11 @@ s.status=SLOT..'tiers=on why=none run=5 seen=0 raised=0 kept=0 tk=- tw=- tc=- td
 s.tiers.tick()
 assert(s.traited==3 and #s.died==2 and s.died[1].seq==3 and s.died[1].addr==0x1a2b3c and s.died[2].seq==4
     and s.died[2].addr==0xff)
+-- tb=: the dead actors whose body still lies there go to paint as a set of addresses
+s.status=SLOT..'tiers=on why=none run=5 seen=0 raised=0 kept=0 tk=- tw=- tc=- td=3.1a2b3c tb=1a2b3c;ff\n'
+s.tiers.tick()
+got=s.painted[#s.painted].bodies
+assert(got[0x1a2b3c] and got[0xff] and not got[3])
 -- the native part off or no tiers line: the traits stop too
 for _,status in ipairs({SLOT..'tiers=off why=none run=5 seen=0 raised=0 kept=0 tk=-\n',SLOT}) do
     s.status=status
