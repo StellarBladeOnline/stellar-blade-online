@@ -280,15 +280,19 @@ do
     assert(gun.state.stow==nil)
 end
 -- 12. A burst or beta skill: the sword until the skill ends, longer than stow_max (P_Eve_Sword_Burst_MassiveAttack1_1
---     plays 5.43 s of steps in SkillActiveStepTable), with the aim key held too, on the pad and on the keyboard's own
---     skill keys. It can start late while the keys are held. Keys with no skill behind them keep the rifle in the aim.
+--     plays 5.43 s of steps in SkillActiveStepTable), with the aim key held too (the game's aim off, as after a jump
+--     or a dodge), on the pad and on the keyboard's own skill keys. It can start late while the keys are held. Keys
+--     with no skill behind them keep the rifle in the aim.
 do
     local R='Gamepad_FaceButton_Right'
     for _,c in ipairs({{R1,R},{L1,R},{'F4'},{'One'}}) do
         for _,aim in ipairs({false,true}) do
             local w,gun,sword=world()
             local why=table.concat(c,' + ')..(aim and ', aiming' or '')
-            if aim then w.down.Gamepad_LeftTrigger,w.pawn.bTPSMode=true,true; frames(gun,10) end
+            if aim then
+                w.down.Gamepad_LeftTrigger,w.pawn.bTPSMode=true,true; frames(gun,10)
+                w.pawn.bTPSMode=false; frames(gun,2)
+            end
             for _,k in ipairs(c) do w.down[k]=true end
             frames(gun,30)
             if aim then assert(sword.bOwnerNoSee==true,why..': no skill, the rifle stays') end
@@ -308,9 +312,31 @@ end
 do
     local w,gun,sword=world()
     w.down.Gamepad_LeftTrigger,w.down.Gamepad_RightTrigger,w.pawn.bTPSMode=true,true,true; frames(gun,10)
+    w.pawn.bTPSMode=false; frames(gun,2)
     w.down[R1],w.down.Gamepad_FaceButton_Right=true,true
     for i=1,60 do w.pawn.skill=i%5>0; frames(gun,1); assert(sword.bOwnerNoSee==true,'the rifle fires on') end
     w.pawn.skill,w.montage=true,montage('Burst'); frames(gun,30)
     assert(sword.bOwnerNoSee==false and w.scale==0,'the burst plays with the sword')
+end
+-- 14. In the game's aim L1 or R1 with Circle is a dodge: its stance has no beta or burst command. The rifle stays
+--     through the dodge, which drops the aim, also when the press lands on the frame a shot drops it. The next press
+--     out of the aim counts again.
+do
+    local R='Gamepad_FaceButton_Right'
+    for _,k in ipairs({L1,R1}) do
+        for _,drop in ipairs({false,true}) do
+            local w,gun,sword=world()
+            w.down.Gamepad_LeftTrigger,w.pawn.bTPSMode=true,true; frames(gun,10)
+            w.down[k]=true; frames(gun,5)
+            w.pawn.bTPSMode=not drop; w.down[R]=true; frames(gun,1)
+            w.pawn.bTPSMode=true; frames(gun,2)
+            w.pawn.skill,w.montage=true,montage('Evade'); frames(gun,2)
+            w.pawn.bTPSMode=false
+            for _=1,100 do frames(gun,1); assert(sword.bOwnerNoSee==true,k..': a dodge out of the aim keeps the rifle') end
+            w.down[R]=nil; w.pawn.skill,w.montage=false,nil; frames(gun,10)
+            w.down[R]=true; frames(gun,2); w.pawn.skill=true; frames(gun,20)
+            assert(sword.bOwnerNoSee==false,k..': the next press is a skill')
+        end
+    end
 end
 print('guard_test ok')

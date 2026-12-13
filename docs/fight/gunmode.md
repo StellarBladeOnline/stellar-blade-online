@@ -151,10 +151,12 @@ While EVE guards, the rifle folds away in 0.12 s and her sword shows (`stow_out`
 `fight/gunmode/config.lua`). The game's weapon fold effect covers the swap. The rifle comes back once the key is up and
 her move has ended, at most 3 s later. Aiming keeps the rifle. No shot and no reload starts meanwhile.
 
-A Beta or Burst skill shows the sword until the skill ends (`IsRunningSkill`), aiming or not. The longest,
-`P_Eve_Sword_Burst_MassiveAttack1_1`, plays for 5.4 s. Gun mode looks for the skill after L1 or R1 with a face button and after the
-keyboard's own keys of `BetaSkill1` to `BetaSkill4` and `BurstSkill1` to `BurstSkill4`. A press the game refuses keeps
-the rifle in the aim. Triangle with L1 or R1 held is a skill, not a reload.
+A Beta or Burst skill shows the sword until the skill ends (`IsRunningSkill`), with the aim key held or not.
+`P_Eve_Sword_Burst_MassiveAttack1_1` plays for 5.4 s. Gun mode looks for the skill after L1 or R1 with a face button and
+after the keyboard's own keys of `BetaSkill1` to `BetaSkill4` and `BurstSkill1` to `BurstSkill4`. A press in the game's aim
+keeps the rifle: there L1 or R1 with Circle is a dodge. After any other press the game refuses, a dodge or a parry within
+that time shows the sword. Pad skill buttons moved in the key options are not read. Triangle with L1 or R1 held is a
+skill, not a reload.
 
 The rifle folds away the same way while EVE drinks a potion, so the game's own drinking animation shows. The game plays
 it as a blend space override with no montage. Gun mode reads `IsOverriddenBlendSpacePlayerActive` for it. The aim key

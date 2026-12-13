@@ -1093,20 +1093,20 @@ function GunMode.new(env)
     -- takedown (on). Not the rifle's own shot (firing). Not in the game's aim, whose stance has no such move.
     -- SB's UseSkill (0x141ba3600) ends a skill it may cancel (0x141bfed30) and starts the next in the same call: the
     -- byte reads true throughout, so a new montage counts as a new skill too.
-    -- skill: the press was one of a beta or burst skill, which also plays out of the game's aim and while she fires
-    -- (a new montage only: the rifle's shots are skills with none).
-    -- shortcut: a dodge that starts or changes its montage within strong_wait of the press counts as a takedown (the
-    -- sword shows through it, no reload), until a read of the skill's name is found.
+    -- skill: the press was one of a beta or burst skill, which also plays while she fires (a new
+    -- montage only: the rifle's shots are skills with none).
+    -- shortcut: a dodge or a parry that starts or changes its montage within the wait of a press SB refused counts as
+    -- the takedown or the skill (the sword shows through it, no reload), until a read of the skill's name is found.
     local function strong_move(p,now,firing)
         local t=s.strong
         local run=p~=nil and skill_runs(p)
         if t.on then
             if not run or now-t.at>=cfg.strong_max then s.strong=nil end
         elseif run and (not t.was and not firing or s.montage~=nil and s.montage~=t.montage)
-            and (t.skill or not firing and not aim_on(p)) then
+            and (t.skill or not firing) and not aim_on(p) then
             t.on=true
             g.log('input: a '..(t.skill and 'beta or burst skill' or 'takedown')..', the sword until it ends')
-        elseif not p or not t.skill and aim_on(p) or now-t.at>=cfg.strong_wait then
+        elseif not p or aim_on(p) or now-t.at>=cfg.strong_wait then
             s.strong=nil
             if t.reload and not s.stow and not s.morph then pcall(ammo.manual,now) end
         end
@@ -1264,9 +1264,13 @@ function GunMode.new(env)
             elseif not s.stow then pcall(ammo.manual,now) end
         end
         -- A beta or burst skill: L1 or R1 with a face button, or the keyboard's own key. While the keys are down the wait
-        -- for its start goes on (it can start after the move before it).
-        if s.on and not s.morph and not s.fallen
-            and (any_down(s.skill_keys) or any_down(cfg.skill_mods) and any_down(cfg.face_keys)) then
+        -- for its start goes on (it can start after the move before it). Keys down in the game's aim do not count until
+        -- they are up: its stance has no such skill (SB fills her commands from the stance's row alone, 0x141a61e50), so
+        -- L1 or R1 with Circle is a dodge there.
+        local skill=s.on and not s.morph and not s.fallen
+            and (any_down(s.skill_keys) or any_down(cfg.skill_mods) and any_down(cfg.face_keys))
+        s.skill_aimed=skill and (s.skill_aimed or aim_on(g.pawn()))
+        if skill and not s.skill_aimed then
             local t=s.strong
             if not (t and t.skill) and not (t and t.on) then
                 s.strong={at=now,was=s.skill_was,montage=s.montage,skill=true}
