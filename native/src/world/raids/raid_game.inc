@@ -127,7 +127,6 @@ void raid_turn(uint64_t logic, uint32_t turn) {
       if (game::plausible(la))
         guid[i] = at<uint32_t>(la + fight::kGuid);
       raid_raised[i] = false; // the raise waits for the first watch that reads stat 3
-      raid_fallen[i] = 0;
     }
     raid_core.spawned(guid[0], guid[1]);
     break;

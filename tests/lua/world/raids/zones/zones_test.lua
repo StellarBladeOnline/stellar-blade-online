@@ -76,6 +76,9 @@ local game=f:read('a')
 f:close()
 local loading=game:match('void raid_frame%(%) {.-\n  if %(load%) {(.-)\n  }')
 assert(loading and loading:find('for %(auto &%w+ : raid_fallen%)%s+%w+ = 0;'),'raid_fallen outlives a map load')
+-- the next boss's spawn leaves it alone: it may come while Tachy still goes down, as after sbo raid try tachy
+local spawning=game:match('case raids::Do::spawn: {(.-)\n  case raids::Do::watch')
+assert(spawning and not spawning:find('raid_fallen',1,true),'a spawn drops the cover of the last dead body')
 -- her body is hidden as a character, which SB undoes when it takes her from its pool again, not by its components,
 -- whose hidden flags the pool keeps
 assert(source:find('kHideCharacter = 0x142044220',1,true) and not source:find('0x14410e1a0',1,true))
