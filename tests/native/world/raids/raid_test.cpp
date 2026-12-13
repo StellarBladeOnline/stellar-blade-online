@@ -473,7 +473,7 @@ int main() {
     c.made(true, 11000);
     assert(c.step(0, 11001) == C::none && c.step(0, 11000 + kFallMs) == C::none);
     assert(c.step(9, 20000) == C::fall);
-    // Hidden before SB removes her, and her body goes before the fall's show (2 s) lets go of its last pose.
+    // Hidden before SB removes her. Her body goes before the fall's show (2 s) lets go of its last pose.
     assert(kFallMs + kCoverMs < uint64_t(kTachyBody * 1000) && kTachyBody < 2);
     for (const char *p : kCoverAssets)
       assert(sbo::keep::path_ok(p));

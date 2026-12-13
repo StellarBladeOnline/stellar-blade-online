@@ -124,7 +124,7 @@ struct Cover {
     due = played ? now_ms + (next == fall ? kFallMs : kCoverMs) : 0;
     next = next == fall ? warp : next == warp ? hide : none;
   }
-  // Asked each frame between the fall and the warp: true once when the fall is not on her body, and the warp is due.
+  // Asked each frame between the fall and the warp: true once when the fall is not on her body. The warp is due then.
   bool lost(bool plays, uint64_t now_ms) {
     if (next != warp || plays || now_ms >= due || now_ms + kFallMs < due + kFallSeenMs)
       return false;
