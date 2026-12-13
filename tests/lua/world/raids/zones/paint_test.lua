@@ -324,7 +324,10 @@ a.mesh=mesh('mesh161',3)
 a.mesh.slots[0],a.mesh.slots[1],a.mesh.slots[2]=own,words,fur
 actors={a}
 p.tick('on',one)
-assert(next(own.set)==nil and next(fur.set)==nil and not null_named)
+assert(next(fur.set)==nil and not null_named)
+local upper=own.set['Base Color Tint'] -- beside a placeholder slot: the body tint too, its glow kept
+assert(upper and near({X=upper.R,Y=upper.G,Z=upper.B},0.3,3.0,0.45) and own.set.EmissivePower==nil
+    and own.set.EmissiveColor==nil)
 assert(words.set.EmissivePower==0 and words.set.EmissiveColor.G==0)
 assert(math.abs(words.set['Base Color Tint'].G-3)<1e-6)
 assert(logs[1]=='raid zone: CH_M_NA_39_Blueprint_C coloured (tier 1, glow, placeholder slots tinted: 1)',logs[1])
