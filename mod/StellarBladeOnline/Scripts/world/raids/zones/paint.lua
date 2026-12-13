@@ -115,7 +115,9 @@ function Paint.new(o)
     -- RED Channel / GREEN Channel / Blue Channel": no glow there, the body tint instead. True for such a slot.
     local function plain(m,col)
         local ok,mask=pcall(function()
-            return m:K2_GetTextureParameterValue(FName('Emissive')):GetFName():ToString()
+            -- A null texture (a slot with no such parameter) has no name to read.
+            local texture=U.valid(m:K2_GetTextureParameterValue(FName('Emissive')))
+            return texture and texture:GetFName():ToString()
         end)
         if not ok or mask~='DefaultTexture_RGB' then return false end
         local b=BASE_TINT_BOOST

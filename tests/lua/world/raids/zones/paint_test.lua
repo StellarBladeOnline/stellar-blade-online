@@ -300,25 +300,31 @@ assert(logs[2]=='raid zone: CH_M_NA_21_Blueprint_C coloured (tier 1, glow)' and 
 p.tick('on',{{tier=3,boss=false,addr=0xa1}})
 assert(#logs==2)
 
--- a slot on the placeholder mask: no glow, the body tint; a slot with its own mask keeps the glow
+-- a slot on the placeholder mask: no glow, the body tint; a slot with its own mask keeps the glow; a slot with no mask
+-- is left alone (a null texture is never asked for its name)
 p=new()
 a=actor(0xa1,'CH_M_NA_39_Blueprint_C')
+local null_named=false
 local function masked(mask)
-    local m=material(mask)
+    local m=material(mask or 'fur')
     m.mid,m.set=true,{}
     function m:K2_GetTextureParameterValue(n)
         assert(n=='Emissive')
-        return {GetFName=function() return {ToString=function() return mask end} end}
+        return {gone=not mask,GetFName=function()
+            null_named=null_named or not mask
+            return {ToString=function() return mask or 'None' end}
+        end}
     end
     function m:SetScalarParameterValue(n,v) self.set[n]=v end
     function m:SetVectorParameterValue(n,v) self.set[n]=v end
     return m
 end
-local own,words=masked('CH_M_39_Upper_Mask01'),masked('DefaultTexture_RGB')
-a.mesh.slots[0],a.mesh.slots[1]=own,words
+local own,words,fur=masked('CH_M_39_Upper_Mask01'),masked('DefaultTexture_RGB'),masked(nil)
+a.mesh=mesh('mesh161',3)
+a.mesh.slots[0],a.mesh.slots[1],a.mesh.slots[2]=own,words,fur
 actors={a}
 p.tick('on',one)
-assert(next(own.set)==nil)
+assert(next(own.set)==nil and next(fur.set)==nil and not null_named)
 assert(words.set.EmissivePower==0 and words.set.EmissiveColor.G==0)
 assert(math.abs(words.set['Base Color Tint'].G-3)<1e-6)
 assert(logs[1]=='raid zone: CH_M_NA_39_Blueprint_C coloured (tier 1, glow, placeholder slots tinted: 1)',logs[1])
