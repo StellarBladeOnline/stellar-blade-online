@@ -33,23 +33,49 @@ local function object(fields,methods)
             rawset(me,'writes',rawget(me,'writes')+1)
         end})
 end
+-- SB's own beam: the mask of Capped2, the cone of 30 and 40 degrees, the place on the drone's lens.
+local MASK=object({},{})
+StaticFindObject=function(path)
+    assert(path=='/Game/Art/BG/Common/Light/Capped2.Capped2',path)
+    return MASK
+end
 local function component(shadows)
-    return object({bHiddenInGame=false,bVisible=true,CastShadows=shadows,shadow_writes=0},{
+    return object({bHiddenInGame=false,bVisible=true,CastShadows=shadows,shadow_writes=0,InnerConeAngle=30,
+        OuterConeAngle=40,IESTexture=MASK,at=nil,turn=nil,moves=0},{
+        SetInnerConeAngle=function(me,v) rawset(me,'InnerConeAngle',v) end,
+        SetOuterConeAngle=function(me,v) rawset(me,'OuterConeAngle',v) end,
+        SetIntensity=function(me,v) rawset(me,'Intensity',v) end,
+        SetIESTexture=function(me,v)
+            -- The mask makes the light 50 times as strong: never over the intensity we added, for one frame even.
+            assert(v==nil or me.Intensity==0,'a flash')
+            rawset(me,'IESTexture',v)
+        end,
+        K2_SetWorldLocationAndRotation=function(me,at,turn,sweep,_,teleport)
+            assert(sweep==false and teleport==true)
+            rawset(me,'at',at); rawset(me,'turn',turn); rawset(me,'moves',me.moves+1)
+        end,
+        K2_SetRelativeLocationAndRotation=function(me,at,turn,sweep,_,teleport)
+            assert(sweep==false and teleport==true and turn.Pitch==0 and turn.Yaw==0 and turn.Roll==0)
+            rawset(me,'at','lens '..at.X..' '..at.Y..' '..at.Z); rawset(me,'turn',nil)
+        end,
         SetHiddenInGame=function(me,v,children) assert(children==false); rawset(me,'bHiddenInGame',v) end,
         SetVisibility=function(me,v,children) assert(children==false); rawset(me,'bVisible',v) end,
         SetCastShadows=function(me,v) rawset(me,'CastShadows',v); rawset(me,'shadow_writes',me.shadow_writes+1) end})
 end
 local class=object({},{})
 local function drone(x,fields)
-    local d={x=x,lightAddByVol=0,radiusAddByVol=0,SpotLight=component(true),FX_Lensflare=component(true)}
+    local d={x=x,lightAddByVol=0,radiusAddByVol=0,SpotLight_OriginLocation={X=0,Y=0,Z=1},
+        SpotLight_OffsetLocation={X=3.5,Y=0,Z=0},SpotLight=component(true),FX_Lensflare=component(true)}
     for k,v in pairs(fields or {}) do d[k]=v end
     return object(d,{K2_GetActorLocation=function(me) return {X=me.x,Y=0,Z=0} end,GetClass=function() return class end})
 end
 local eve=object({},{K2_GetActorLocation=function() return {X=0,Y=0,Z=0} end})
 local printed,now,looks,all,cut,cut_reads,walked
+local view={Pitch=5,Yaw=90,Roll=0}
 local function world(list)
     printed,now,looks,all,cut,cut_reads,walked={},100,0,list,false,0,false
     return Floodlight.new({log=function(m) printed[#printed+1]=m end,clock=function() return now end,
+        view=function() return view end,
         cutscene=function() cut_reads=cut_reads+1; assert(cut~='raises','no EVE'); return cut end,
         drones=function() looks=looks+1; return all,walked end})
 end
@@ -161,7 +187,7 @@ light=world({mine})
 pass(light,{goal=0}); frames(light,3)
 assert(mine.lightAddByVol==0 and mine.SpotLight.bHiddenInGame==true and mine.SpotLight.bVisible==false)
 -- The test brightness of an earlier load does not outlive it.
-mine=drone(0,{lightAddByVol=12000,radiusAddByVol=REACH,SpotLight=component(false)})
+mine=drone(0,{lightAddByVol=POWER*2,radiusAddByVol=REACH,SpotLight=component(false)})
 light=world({mine})
 pass(light,{goal=1}); frames(light,1)
 assert(near(mine.lightAddByVol,POWER))
@@ -255,8 +281,51 @@ assert(near(beside.lightAddByVol,POWER))
 mine=drone(0); light=world({mine})
 assert(light.status()=='drone light off')
 pass(light,{goal=1})
-assert(light.power('x')==false and light.power('-1')==false and light.power('20000')==false)
+assert(light.power('x')==false and light.power('-1')==false and light.power('3000000')==false)
 frames(light,3)
 assert(light.power('1200')==true)
 assert(near(mine.lightAddByVol,1200) and light.status()=='drone light 100 %, 1200')
+
+-- 13. A wide beam: no mask, a wide cone, above the drone and ahead where the player looks, each frame while it shines.
+-- SB's own beam again with each way the light ends.
+local function wide(d)
+    local l=d.SpotLight
+    return l.IESTexture==nil and l.OuterConeAngle==Floodlight.OUTER and l.InnerConeAngle==Floodlight.INNER
+end
+local function shipped(d)
+    local l=d.SpotLight
+    return l.IESTexture==MASK and l.OuterConeAngle==40 and l.InnerConeAngle==30 and (l.at==nil or l.at=='lens 3.5 0 1')
+end
+mine=drone(100); light=world({mine})
+pass(light,{goal=0}); frames(light,1)
+assert(shipped(mine) and mine.SpotLight.moves==0,'nothing moves by day')
+pass(light,{goal=1}); frames(light,3)
+assert(wide(mine))
+local l=mine.SpotLight
+assert(near(l.at.X+1,101) and near(l.at.Y,Floodlight.AHEAD) and near(l.at.Z,Floodlight.ABOVE))
+assert(l.turn.Yaw==90 and l.turn.Pitch==Floodlight.PITCH and l.turn.Roll==0)
+view={Pitch=0,Yaw=180,Roll=0}; frames(light,0.02)
+assert(near(l.at.X,100-Floodlight.AHEAD) and l.turn.Yaw==180)
+local moves=l.moves
+pass(light,{goal=1,hold=true}); frames(light,1)
+assert(l.moves==moves,'photo mode moves nothing')
+pass(light,{goal=0}); frames(light,3); pass(light,{goal=0})
+assert(shipped(mine) and mine.SpotLight.at=='lens 3.5 0 1')
+pass(light,{goal=1}); frames(light,3); light.stop(eve)
+assert(shipped(mine))
+pass(light,{goal=1}); frames(light,3); cut=true; pass(light,{goal=1})
+assert(shipped(mine)); cut=false
+pass(light,{goal=1}); frames(light,3); light.forget()
+assert(shipped(mine))
+-- A Lua reload at night, then dawn: the next load gives SB's beam back.
+pass(light,{goal=1}); frames(light,3); assert(wide(mine))
+light=world({mine}); pass(light,{goal=0}); frames(light,3); pass(light,{goal=0})
+assert(shipped(mine))
+-- No controller for a moment: the light stays where it was.
+pass(light,{goal=1}); frames(light,3); view=nil; moves=mine.SpotLight.moves; frames(light,0.1)
+assert(mine.SpotLight.moves==moves and light.status()~='drone light left alone')
+view={Pitch=0,Yaw=0,Roll=0}
+-- A raise gives it back too.
+cut='raises'; pass(light,{goal=1})
+assert(shipped(mine))
 print('floodlight: PASS')

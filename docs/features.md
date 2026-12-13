@@ -145,7 +145,7 @@ taken back.
   they open or close. The NIKKE boss arena and the story places keep their fixed light. The Terrace hall gets a day: its
   night lamps go out and its fog takes a day sky. `daynight=off` (Options, Display) gives each map Stellar Blade's own fixed light in solo play.
   At night EVE's drone lights the way up to 15 m ahead of it; `drone_light=off` (Options, Display) keeps Stellar Blade's
-  own faint drone light. This light has not run in game yet.
+  own faint drone light. Its wide beam has not run in game yet.
   `sbo daynight hour <h>` pins an hour for tests. The light moves to a new hour over 2 seconds when photo mode closes,
   when Night Operation starts or ends and when `sbo daynight hour` changes the hour. It ran in game on 2026-11-18 on
   v0.11.0-277-gd9bb23bf. Keeping the cycle's light through talks, cutscenes, menus and choice boxes came after that
