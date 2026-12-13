@@ -1613,7 +1613,8 @@ local tests = {
         ok(good, why)
     end,
     -- Issue 115 (a pass of 1179 ms at a world's start, the kept Red Queen's LoadAsset in it): the kept weapon's mesh
-    -- not in memory is asked async once, and worn once it is in. Dress.usable, which loads, is not called before.
+    -- not in memory is asked async once, and worn once it is in. Dress.usable, which loads, is not called before, also
+    -- with the mesh not in 3 s on (the map's own loads come first at a world's start) or found but still loading.
     the_kept_weapon_loads_async_before_it_is_worn = function()
         local U = require('core.unreal')
         package.loaded['closet.head.stock'] = nil
@@ -1635,7 +1636,8 @@ local tests = {
         package.loaded['closet.head.stock'] = {loc_key = function() end, env = function() return {} end,
             steps = function() return function() return true, {} end, {steps = 1, units = 1, slowest = 0} end,
             preload = Real.preload}
-        package.loaded['closet.equip.studio'] = {done_loading = function() return true end,
+        package.loaded['closet.equip.studio'] = {SLOW_WAIT = 5,
+            done_loading = function(x) return not x.loading end,
             load_async = function(p) asked[#asked + 1] = p end,
             late = function() return false end,
             new = function()
@@ -1643,6 +1645,8 @@ local tests = {
                 return {tick = none, stop = none, show = function() return true end, forget = none, lily_worn = none,
                     comrade_worn = function(k) return k .. '.fit' end}
             end}
+        local clock, ahead = os.clock, 0
+        os.clock = function() return clock() + ahead end
         local link = {store = function(name)
             return {load = function() return name == 'sbo-closet-weapon.txt' and 'weapon X 1' or nil end,
                 save = function() end, clear = function() end}
@@ -1657,11 +1661,19 @@ local tests = {
             for _ = 1, 8 do M.closet.tick() end
             same(asked, {'/Game/Q.Q'}, 'the mesh asked async, once')
             eq(given.usable, nil, 'no load on the game thread') same(sets, {}, 'Blood Edge stays on')
-            mem['/Game/Q.Q'] = obj({})
+            ahead = 3
+            for _ = 1, 8 do M.closet.tick() end
+            eq(given.usable, nil, 'not in 3 s on: no load on the game thread') same(sets, {})
+            mem['/Game/Q.Q'] = obj({loading = true})
+            ahead = 6
+            for _ = 1, 8 do M.closet.tick() end
+            eq(given.usable, nil, 'found, still loading after its wait: no load on the game thread') same(sets, {})
+            mem['/Game/Q.Q'].loading = nil
             for _ = 1, 2 do M.closet.tick() end
             same(sets, {'/Game/Q.Q'}, 'worn once it is in')
             same(logged, {}, 'no part raised')
         end)
+        os.clock = clock
         U.controller, U.object_at = table.unpack(saved)
         package.loaded['closet.head.stock'], package.loaded['closet.equip.studio'] = stock, studio
         ok(good, why)

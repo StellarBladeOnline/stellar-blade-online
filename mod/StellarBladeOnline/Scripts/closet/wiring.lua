@@ -747,7 +747,8 @@ local RESTORE_WAIT,RESTORE_UUID=1.5,1000000
 -- The dress's mix again asks through it too (what: 'closet mix again'). Each ask of the Lua load takes
 -- a UUID of its own: an action of an earlier call may still wait in a paused world.
 local uuid=RESTORE_UUID
-function look_preload(paths,what,again)
+-- wait: s before the poll gives up (default RESTORE_WAIT).
+function look_preload(paths,what,again,wait)
     if not (Stock.preload and Studio.load_async and Studio.done_loading) then return nil end
     local U=require('core.unreal')
     local pc=U.controller()
@@ -775,7 +776,7 @@ function look_preload(paths,what,again)
             if again and took<RESTORE_WAIT and require('closet.dress').LATE[p] then return false end
             return Studio.late(p,took,find)
         end,
-        clock=os.clock,budget=STOCK_BUDGET,wait=RESTORE_WAIT,log=log})
+        clock=os.clock,budget=STOCK_BUDGET,wait=wait or RESTORE_WAIT,log=log})
 end
 local ready=false -- The catalogue was merged into Fits at least once this Lua load.
 -- The packs alone were merged into Fits (the boot read's 'packs' phase), before the stock: a kept look with no stock
@@ -965,24 +966,29 @@ local function read_pawn()
 end
 -- Measured in game (issue 115: 'weapon 1170.0' in a 1179 ms pass at a world's start, Dress.usable's LoadAsset of the
 -- kept Red Queen): a mesh of her weapon that is not in memory is asked async through look_preload, once a pawn and
--- path. True while that load runs. A mesh not in after its wait goes to Dress.LATE: a later tick wears it once it is
--- in. No find that can tell or no route for the load: worn at once, as before.
+-- path. True while that load runs (Studio.SLOW_WAIT s at most) and while the mesh is found but not loaded through: a
+-- find gives it before its load ends, when Dress.usable's LoadAsset would end that load on the game thread. A mesh not
+-- in memory after its wait goes to Dress.LATE: a later tick wears it once it is in. No find that can tell or no route
+-- for the load: worn at once, as before.
 local weapon_load -- {pawn, path, step}: the last load asked; step nil once it ended.
 local function weapon_loading(path)
+    local read,pc=pcall(require('core.unreal').controller)
+    if not (read and pc) then return false end
+    local x,told=stock_find(path,pc)
+    if not told then return false end
     local l=weapon_load
-    if not (l and l.pawn==weapon_pawn and l.path==path) then
-        local read,pc=pcall(require('core.unreal').controller)
-        if not (read and pc) then return false end
-        local x,told=stock_find(path,pc)
-        if x or not told then return false end
-        l={pawn=weapon_pawn,path=path,step=look_preload({path},'closet weapon')}
+    if not x and not (l and l.pawn==weapon_pawn and l.path==path) then
+        l={pawn=weapon_pawn,path=path,step=look_preload({path},'closet weapon',nil,Studio.SLOW_WAIT)}
         weapon_load=l
     end
-    if not l.step then return false end
-    local fine,done=pcall(l.step)
-    if not fine then log('closet weapon: the async load stopped ('..tostring(done)..')') end
-    if not fine or done then l.step=nil end
-    return l.step~=nil
+    if l and l.path==path and l.step then
+        local fine,done=pcall(l.step)
+        if not fine then log('closet weapon: the async load stopped ('..tostring(done)..')') end
+        if not fine or done then l.step=nil end
+        if l.step then return true end
+    end
+    local fine,done=pcall(Studio.done_loading,x)
+    return x~=nil and fine and done==false
 end
 local weapon=require('closet.weapon').new({
     items=function() return M.closet_packs.catalogue() end,usable=Dress.usable,loading=weapon_loading,
