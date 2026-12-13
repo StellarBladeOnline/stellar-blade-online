@@ -16,7 +16,7 @@ A draft starts no workflow. `nexus-upload.yml` also skips every tag that does no
 
 ## Install one
 
-You need Python 3, the [GitHub CLI](https://cli.github.com) signed in (`gh auth login`) with write access to this
+You need Python 3.11 or newer, the [GitHub CLI](https://cli.github.com) signed in (`gh auth login`) with write access to this
 repository, and SBO's UE4SS in the game (see [INSTALL.md](../../INSTALL.md)). Close the game first.
 
 ```
@@ -49,4 +49,4 @@ The notes name the commit and the open pull requests in it. The Linux toolchain 
 `C:\Program Files\LLVM` and Lua 5.4 on the PATH. On Windows the tests in `LINUX_ONLY` of `tools/install.py` do not run:
 it prints their names.
 
-If the upload fails, the tag is already pushed. Run the cut again: it makes the next tag of that day.
+If the push or the upload fails, run the cut again: it makes the next free tag of that day.
