@@ -70,8 +70,8 @@ The Lua tests (`vehicles/bike/`: `commands`, `drive`, `drive_model`, `fetch`, `m
 `pause_tab`, `rows`, `shop_model`, `wheel`; `ui/text/`: `culture`;
 `world/objects/`: `off`, `wiring`; `world/teamshop/`: `off`, `shop`; `world/xionlift/`: `lift`, `off`, `spot`, `wiring`,
 `xionlift`;
-`fight/gunmode/`: `aimrot`, `cost`, `dpad`, `engine`, `g1_gates`, `gunshot`, `helpers`, `ik_pin`, `input_memo`, `laser`, `morph`,
-`nikke`, `off`, `release`, `rifle_frame`, `state`, `stock`, `stop`, `texts`, `v4_rules`)
+`fight/gunmode/`: `aimrot`, `clip`, `cost`, `dpad`, `engine`, `g1_gates`, `guard`, `gunshot`, `helpers`, `ik_pin`, `input_memo`,
+`laser`, `morph`, `nikke`, `off`, `release`, `rifle_frame`, `state`, `stock`, `stop`, `texts`, `v4_rules`)
 run the scripts, with fake UE4SS objects for those that call the engine. In the capture test, any write to the fake EVE
 fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stubbed for `main.lua`. Each module's
 `off_test` runs `main/isolation.lua` with its name.
@@ -169,6 +169,11 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   clip by rifle pitch, the recoil, the hip-fire turn, the comeback after an interaction, the chest turn's ease back (a
   zero turn given back as the same table) and gun mode's own shots, one round each. The player's reload keeps the
   magazine's rounds and tops it up from the spares;
+- `fight/gunmode/clip_test` covers `fight/gunmode/clip.lua`: the clip names of the game's shows that are a sword move and
+  those that are not (dodges, dashes, guards, the rifle's own), the read of `sbo_gun_clip` over a fake DLL (a new text,
+  nothing new, off, an older DLL);
+- `fight/gunmode/guard_test` covers her sword beside the rifle: guards, potions, takedowns, Beta and Burst skills and the
+  follow-ups of a perfect dodge or parry, over a fake of the native clip read and once more without it;
 - `fight/gunmode/gunshot_test` covers the `gunshot` export online.mmo reads: a round of the game's own aim, a shot of
   gun mode's own fire and a reload each raise the count by 1 and name their clip. The count stays across rifle outs;
 - `fight/gunmode/aimrot_test`, `ik_pin_test`, `morph_test`, `rifle_frame_test`, `laser_test`, `input_memo_test` and
@@ -2046,6 +2051,8 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   the hash pointer or the inline hash, an empty map), the text Lua reads (`<type>=<row>:<variation>`, `-` for no item
   or a None name, `?` for a name that does not read, `none` with no EVE), the stream of one character a call and the
   pinned offsets;
+- `fight_gunmode_clip_test`: the clips EVE plays now (`fight/gunmode/clip.h`) over a fake memory: the names of the slots
+  that play, `-` with none, no EVE or a name that does not read, and the stream Lua reads one character a call;
 - `closet_packs_test`: the CNS pack list for `closet/packs.lua` (`closet/packs.h`, `sbo-cns-packs.txt`): only CNS
   packs, `<size> <time> <path>` in decimal, sorted by path, the path's spaces and `\` kept, empty text without packs,
   256 lines at most; a path with letters outside ASCII ending in a tab and its copy's name (`sbo-cns-pack-<n>.json`,

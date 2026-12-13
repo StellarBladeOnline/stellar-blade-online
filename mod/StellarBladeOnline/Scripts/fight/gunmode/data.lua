@@ -85,7 +85,8 @@ end
 -- copies them when a stance starts (FUN_141d2a7f0).
 -- The skills of every row whose Command is AttackStrong and whose skill needs no target (SkillTable's
 -- bCheckTargetExists): the takedowns (BackStab, LinkAttack, FinishLinkAttack, Air_DropAttack, DashAttack2) need one
--- and are not here. DashAttack1_1, 3_1 and 4_1 are her dash attacks, which the dash commands reach through the
+-- and are not here. The follow-ups of a perfect dodge or parry are in Data.FOLLOW. JustEvade_DashAttack1_1 stays
+-- refused: it starts when a tapped key comes up, which is the reload. DashAttack1_1, 3_1 and 4_1 are her dash attacks, which the dash commands reach through the
 -- SkillPriorityTable row STRONG_DASH.
 Data.STRONG_LOCK='SBO_GunMode'
 Data.STRONG_DASH,Data.STRONG_DASH_TARGETED='P_Eve_Sword_Normal_DashAttack1_1','P_Eve_Sword_Normal_DashAttack2_1'
@@ -97,13 +98,23 @@ for prefix,names in pairs({
         'FinishAttack2_1','FinishAttack3_1','FinishAttack3_4','FinishAttack3_4_Ex','FinishAttack4_1',
         'FinishAttack4_1_Ex','DashAttack1_1','DashAttack1_2','DashAttack1_2_Ex','DashAttack3_1','DashAttack4_1',
         'DashAttackCombo1_1','DashAttackCombo1_1_Ex'},
-    P_Eve_Sword_={'JustEvade_DashAttack1_1','JustEvade_StrongAttack1_1','JustParry_LightAttackCombo1_1',
-        'JustParry_StrongAttack1_1','Air_GuardBreakAttack1_1','Air_GuardBreakAttack1_1_Ex'},
+    P_Eve_Sword_={'JustEvade_DashAttack1_1','Air_GuardBreakAttack1_1','Air_GuardBreakAttack1_1_Ex'},
 }) do for _,n in ipairs(names) do Data.STRONG[#Data.STRONG+1]=prefix..n end end
 for _,prefix in ipairs({'P_Eve_Tachy_','P_Eve_Fusion_'}) do
     for _,n in ipairs({'Normal_StrongAttack1_1','Normal_StrongAttack2_1','Normal_StrongAttack3_1',
-            'Normal_DashAttack1_1','Normal_DashAttackCombo1_1','Air_StrongAttack1_1','JustEvade_StrongAttack1_1',
-            'JustParry_LightAttackCombo1_1','JustParry_StrongAttack1_1'}) do Data.STRONG[#Data.STRONG+1]=prefix..n end
+            'Normal_DashAttack1_1','Normal_DashAttackCombo1_1','Air_StrongAttack1_1'}) do
+        Data.STRONG[#Data.STRONG+1]=prefix..n
+    end
+end
+-- Her strong follow-ups of a perfect dodge or parry: AttackStrong held for 0.25 s (HoldDuration), up to 1.5 s after it
+-- (InputDuration), and the one after the light follow-up of a parry. As shipped, so they play. Refused (self.follow)
+-- while the key was already down when the dodge or the parry began: RMB aims too, so a player who aims through a
+-- perfect dodge would strike instead.
+Data.FOLLOW={}
+for _,prefix in ipairs({'P_Eve_Sword_','P_Eve_Tachy_','P_Eve_Fusion_'}) do
+    for _,n in ipairs({'JustEvade_StrongAttack1_1','JustParry_StrongAttack1_1','JustParry_LightAttackCombo1_1'}) do
+        Data.FOLLOW[#Data.FOLLOW+1]=prefix..n
+    end
 end
 -- The block stance's strong attack starts a skill that its light attack and its Beta and Burst commands start too. Its
 -- command is pointed at a refused skill instead: its SkillAlias (an FName at +0x18) is read live as well (0x141d2cd72).
@@ -488,9 +499,18 @@ function Data.new(g,native,opts)
     -- input mask, so a pause's skill menus read the shipped rows. True while they are refused. False when a row does
     -- not take the change: nothing stays changed and the caller masks AttackStrong instead. A missing row has no
     -- skill to refuse.
+    -- name's field in table t set to value, as it was added to list for undo. Raises when the row does not take it.
+    local function keep(list,t,name,field,value)
+        local r=g.try(function() return t:FindRow(name) end)
+        if not r then return end
+        list[#list+1]={r,field,FName(text(r[field]))}
+        r[field]=FName(value)
+        assert(text(r[field])==value,name..' '..field..' reads '..text(r[field]))
+    end
     function self.gate(on)
         local list=self.gated
         if not on then
+            self.follow(false)
             self.gated=nil
             if list then undo(list) end
             return false
@@ -498,13 +518,7 @@ function Data.new(g,native,opts)
         if list then return true end
         list={}
         local ok,err=pcall(function()
-            local function hold(t,name,field,value)
-                local r=g.try(function() return t:FindRow(name) end)
-                if not r then return end
-                list[#list+1]={r,field,FName(text(r[field]))}
-                r[field]=FName(value)
-                assert(text(r[field])==value,name..' '..field..' reads '..text(r[field]))
-            end
+            local function hold(...) keep(list,...) end
             local skills=tbl('SkillTable')
             for _,n in ipairs(Data.STRONG) do hold(skills,n,'AcquisitionSkillAlias',Data.STRONG_LOCK) end
             assert(#list>0,'none of the rows is there')
@@ -532,6 +546,20 @@ function Data.new(g,native,opts)
         end
         self.gated=list
         return true
+    end
+    -- Her strong follow-ups refused (on) or as shipped (Data.FOLLOW). Only while gate holds the others.
+    function self.follow(on)
+        on=on and self.gated~=nil
+        if on==(self.followed~=nil) then return end
+        local list=self.followed or {}
+        if on then
+            self.followed=list
+            local ok,err=pcall(function()
+                local skills=tbl('SkillTable')
+                for _,n in ipairs(Data.FOLLOW) do keep(list,skills,n,'AcquisitionSkillAlias',Data.STRONG_LOCK) end
+            end)
+            if not ok then g.log('data: strong follow-ups not refused ('..tostring(err)..')') end
+        else self.followed=nil; undo(list) end
     end
 
     -- on: SB refuses the NIKKE shot (STRONG_LOCK as the skill it needs, see above); off: as shipped. A refused shot

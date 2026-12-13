@@ -69,6 +69,8 @@ rifle changes:
   out, so `AttackStrong` can keep its keys for the takedowns ([Keys](#keys)). The skills of `Data.STRONG` in
   `fight/gunmode/data.lua` get `SBO_GunMode` as their `AcquisitionSkillAlias`. SB reads that field at each command and
   refuses a skill whose entry EVE has not learnt. `SkillPriorityTable` is only read, for the names of her dash attacks.
+  The strong follow-ups of a perfect dodge or parry (`Data.FOLLOW`) stay as shipped. They are refused only while the key
+  was down before the dodge ([Keys](#keys)).
   The command row `P_Eve_BlockSword_Normal_StrongAttack1_1` starts one of the refused skills. The takedowns' rows stay
   as shipped. All of it goes back with the keys: in a pause, with EVE down and with the rifle away. `UE4SS.log` has the
   line `strong attack rows refused` with the dash attacks it read. When a row does not take the change, gun mode logs
@@ -151,27 +153,35 @@ While EVE guards, the rifle folds away in 0.12 s and her sword shows (`stow_out`
 `fight/gunmode/config.lua`). The game's weapon fold effect covers the swap. The rifle comes back once the key is up and
 her move has ended, at most 3 s later. Aiming keeps the rifle. No shot and no reload starts meanwhile.
 
-A Beta or Burst skill shows the sword until the skill ends (`IsRunningSkill`), with the aim key held or not.
-`P_Eve_Sword_Burst_MassiveAttack1_1` plays for 5.4 s. Gun mode looks for the skill after L1 or R1 with a face button and
-after the keyboard's own keys of `BetaSkill1` to `BetaSkill4` and `BurstSkill1` to `BurstSkill4`. The skill can start up
-to 0.6 s after the keys are up (`skill_wait`), as SB keeps a press made during another move. A press in the game's aim
-keeps the rifle: there L1 or R1 with Circle is a dodge. After any other press the game refuses, a dodge or a parry within
-that time shows the sword. Pad skill buttons moved in the key options are not read. Triangle with L1 or R1 held is a
-skill, not a reload.
+While EVE plays a sword move, her sword replaces the rifle until the move ends: a takedown, a Beta or Burst skill or a
+follow-up of a perfect dodge or parry. Gun mode knows the move by the name of her clip. SB plays her moves in animation
+slots of its own, never as a montage. The native part reads those slots each frame (`sbo_gun_clip`,
+`native/src/fight/gunmode/clip.h`) and `fight/gunmode/clip.lua` holds the names that are a sword move. So it does not
+matter which key started the move, how long it took to start or which move it replaced. The sword goes when the clip or
+the skill (`IsRunningSkill`) ends, after 20 s at the latest (`strong_max`). `UE4SS.log` has the clip's name on a line
+`input: P_Eve_Sword_..., the sword until it ends`. Triangle with L1 or R1 held is a skill, not a reload.
+
+When the native part cannot tell the clips (an older DLL, or after its fault), `UE4SS.log` says `her clips are not read`
+once. Gun mode then goes by the keys and `IsRunningSkill`: a skill that starts within 0.25 s of an `AttackStrong` press
+(`strong_wait`) or within 0.6 s of a Beta or Burst press (`skill_wait`), while no other skill runs. A press in the game's
+aim keeps the rifle: there L1 or R1 with Circle is a dodge. Pad skill buttons moved in the key options are not read.
 
 The rifle folds away the same way while EVE drinks a potion, so the game's own drinking animation shows. The game plays
-it as a blend space override with no montage. Gun mode reads `IsOverriddenBlendSpacePlayerActive` for it. The aim key
+it as a blend space override. Gun mode reads `IsOverriddenBlendSpacePlayerActive` for it. The aim key
 waits until the drink ends. The game itself refuses a potion while she aims. Grenades keep the rifle out.
 
 `AttackStrong` stays on Triangle and RMB while the rifle is out, so the game can show the key of a takedown prompt. The
 moves that need a target start with it: `BackStab` (the Ambush), `LinkAttack`, `FinishLinkAttack`, `Air_DropAttack` and
-`DashAttack2`. Her plain strong attacks are refused ([SkillTable](#what-gun-mode-changes-in-the-games-data)). A press of Triangle out of firing mode waits
-0.25 s (`strong_wait`). When a skill of hers starts in that time (`IsRunningSkill`), the sword replaces the rifle until
-that skill ends and the press reloads nothing. Else the rifle reloads then. In firing mode Triangle reloads at once. The
-game's aim stance has no takedown. A takedown can also replace a move that still runs, such as a dodge, a parry or the
-takedown before it. Gun mode sees that by the change of her montage. A press while her sword still shows reloads nothing.
-Gun mode cannot tell a dodge that starts or changes its montage in those 0.25 s from a takedown: the sword shows through
-the dodge and the reload needs another press. A pause does not count toward the time limits of the sword.
+`DashAttack2`. Her plain strong attacks are refused ([SkillTable](#what-gun-mode-changes-in-the-games-data)). A press of
+Triangle out of firing mode waits 0.25 s (`strong_wait`). When a sword move starts in that time the press reloads
+nothing. Else the rifle reloads then. In firing mode Triangle reloads at once. The game's aim stance has no takedown. A press
+while her sword still shows reloads nothing. A pause does not count toward the time limits of the sword.
+
+The follow-ups of a perfect dodge and a perfect parry work with the rifle out. On a pad Square held plays the light one
+and Triangle held the strong one. On the keyboard RMB held plays the strong one. LMB fires, so the light one has no key
+there. The game starts them after a hold of 0.25 s. For 1.5 s after a dodge or a parry (`follow_time`) the reload
+therefore waits up to 0.45 s while the key stays down (`follow_wait`). A tap of Triangle still reloads. The key must go
+down after the dodge began: a player who holds RMB to aim through a perfect dodge keeps aiming.
 
 With the rifle out her sword is hidden from the player's own camera. Gun mode finds it by its mesh name or by the body
 socket it hangs on, so a weapon picked in the Closet is hidden too.

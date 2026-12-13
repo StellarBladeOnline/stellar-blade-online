@@ -17,6 +17,7 @@
 -- on the thread that builds the object, the async loading thread included. Every step is wrapped, so an error in gun
 -- mode never reaches the rest of the mod.
 local Config=require('fight.gunmode.config')
+local Clip=require('fight.gunmode.clip')
 local Aim=require('fight.gunmode.aim')
 local Input=require('fight.gunmode.input')
 local Stance=require('fight.gunmode.stance')
@@ -268,6 +269,7 @@ function GunMode.new(env)
     local self={}
     local s={hidden={},followed={},on=false,pause=0,next_shot=0,shots=0,zoom=0,zoom_held=false,target=nil,cam=nil,mask=nil,
         toggle_at=-1,hooked=false,errors=0,shot_n=0,shot_clip=nil}
+    local read_clip=Clip.reader(env.folder,g.log)
     -- The gunshot export's counter: +1 at each shot or reload, never reset (s.shots resets at each rifle out).
     local function counted(clip) s.shot_n,s.shot_clip=s.shot_n+1,clip end
 
@@ -1088,34 +1090,50 @@ function GunMode.new(env)
     -- SBCharacter's IsRunningSkill: its byte at +0xcdc (exec 0x142688680 on 26123051), which 0x142277990 sets at each
     -- skill's start and clears at its end.
     local function skill_runs(p) return g.try(function() return p:IsRunningSkill() end)==true end
-    -- After a press of an AttackStrong key (s.strong: at; was, a skill ran before it; montage, the one then; reload, the
-    -- key reloads too). Her plain strong attacks are refused, so a skill that starts within cfg.strong_wait is a
-    -- takedown (on). Not the rifle's own shot (firing). Not in the game's aim, whose stance has no such move.
-    -- SB's UseSkill (0x141ba3600) ends a skill it may cancel (0x141bfed30) and starts the next in the same call: the
-    -- byte reads true throughout, so a new montage counts as a new skill too.
-    -- skill: the press was one of a beta or burst skill (cfg.skill_wait), which also plays while she fires (a new
-    -- montage only: the rifle's shots are skills with none).
-    -- shortcut: a dodge or a parry that starts or changes its montage within the wait of a press SB refused counts as
-    -- the takedown or the skill (the sword shows through it, no reload), until a read of the skill's name is found.
+    -- Her sword moves while the rifle is out (s.strong, on while one plays): a takedown, a beta or burst skill, a
+    -- follow-up of a dodge or a parry. s.clip names the clips she plays (fight/gunmode/clip.lua): a sword move is one by
+    -- its name, whatever key started it and whatever move it replaced. It ends with the clip or with the skill
+    -- (IsRunningSkill), as SB holds some clips at their end. s.stuck: a clip that outlived cfg.strong_max, no
+    -- move any more until it changes.
+    -- s.strong before that: a press of an AttackStrong key waits cfg.strong_wait (cfg.follow_wait while the key stays
+    -- down after a dodge or a parry: follow_key) for its move to start. Else it reloads (reload: the key is a reload key
+    -- too). In the game's aim, whose stance has no such move, it reloads at once.
+    -- Without her clips (s.clip nil) the move is told by IsRunningSkill: a skill that starts in the wait of a press, not
+    -- while she fires, whose rounds are skills too. was: a skill ran before the press. skill: the press was one of a
+    -- beta or burst skill (cfg.skill_wait).
+    -- shortcut: that way a move that takes the place of a running skill is missed (the byte reads true throughout: SB's
+    -- UseSkill 0x141ba3600 ends the one and starts the next in the same call), until her clips are read.
     local function strong_move(p,now,firing)
         local t=s.strong
-        local run=p~=nil and skill_runs(p)
-        if t.on then
-            if not run or now-t.at>=cfg.strong_max then s.strong=nil end
-        elseif run and (not t.was and not firing or s.montage~=nil and s.montage~=t.montage)
-            and (t.skill or not firing) and not aim_on(p) then
-            t.on=true
-            g.log('input: a '..(t.skill and 'beta or burst skill' or 'takedown')..', the sword until it ends')
-        elseif not p or aim_on(p) or now-t.at>=(t.skill and cfg.skill_wait or cfg.strong_wait) then
-            s.strong=nil
-            if t.reload and not s.stow and not s.morph then pcall(ammo.manual,now) end
+        local name=s.clip
+        local on
+        if name then
+            if not Clip.sword(name) then s.stuck=nil elseif s.stuck~=name then on=p~=nil and skill_runs(p) end
+        else
+            local run=p~=nil and skill_runs(p)
+            if t then
+                on=run and (t.on or not t.was and not firing and not aim_on(p))
+                t.was=t.was and run
+            end
         end
-        t.was=t.was and run
+        if t and t.on then
+            if on and now-t.at>=cfg.strong_max then s.stuck=name; on=false end
+            if not on then s.strong=nil end
+        elseif on then
+            s.strong={at=now,on=true}
+            g.log('input: '..(name or (t.skill and 'a beta or burst skill' or 'a takedown'))..', the sword until it ends')
+        elseif t then
+            local wait=t.skill and cfg.skill_wait or t.follow and any_down(s.strong_keys) and cfg.follow_wait or cfg.strong_wait
+            if not p or aim_on(p) or now-t.at>=wait then
+                s.strong=nil
+                if t.reload and not s.stow and not s.morph then pcall(ammo.manual,now) end
+            end
+        end
     end
 
     -- SBCharacter's IsOverriddenBlendSpacePlayerActive: its byte at +0x2930 (exec 0x142686d90 on 26123051), which
     -- 0x142435590 sets when a show's blend space key starts and 0x142435e30 clears at its end. Only the shows of a
-    -- potion and of the burst stimpack have such a key: she drinks. No montage plays then.
+    -- potion and of the burst stimpack have such a key: she drinks.
     local function drinks(p) return g.try(function() return p:IsOverriddenBlendSpacePlayerActive() end)==true end
 
     -- Her sword in place of the rifle while she guards, drinks, plays a burst skill or a takedown (cfg.stow_out and its
@@ -1148,8 +1166,8 @@ function GunMode.new(env)
             st={k=0,at=now,held=now}; s.stow=st
         end
         if held then st.held=now end
-        -- (the montage is read ten times a second: the first 0.1 s after the key waits for that read)
-        local out=held or not aiming and (now-st.held<0.1 or s.montage~=nil and now-st.held<cfg.stow_max)
+        -- (0.1 s after the key for the next move's clip to start)
+        local out=held or not aiming and (now-st.held<0.1 or Clip.guard(s.clip) and now-st.held<cfg.stow_max)
         if out~=(st.out==true) then st.out=out; stow_swap(p,out) end
         local dt=math.min(now-st.at,0.1); st.at=now
         st.k=out and math.min(1,st.k+dt/cfg.stow_out) or math.max(0,st.k-dt/cfg.stow_in)
@@ -1252,6 +1270,14 @@ function GunMode.new(env)
         -- the player's reload: a press of a reload key while the rifle is out (rising edge). One that is an AttackStrong
         -- key too waits until the press has started a takedown or not (strong_move). While her sword still shows (a guard
         -- or a takedown just ended) a press can start a takedown but reloads nothing.
+        -- s.clip: the clips she plays now, nil without the native part. A dodge or a parry that starts with an AttackStrong
+        -- key down (RMB held to aim) has no strong follow-up until the key is up (data.follow).
+        local clip=s.on and read_clip() or nil
+        if clip~=s.clip and Clip.dodge(clip) and not Clip.dodge(s.clip) then s.follow_off=any_down(s.strong_keys) end
+        if Clip.dodge(clip) then s.dodge_at=now end
+        s.clip=clip
+        if s.follow_off and not any_down(s.strong_keys) then s.follow_off=false end
+        if s.mask then data.follow(s.follow_off==true) end
         local rk=false
         if s.on then for _,k in ipairs(cfg.reload_keys or {}) do if down(k) then rk=true end end end
         local sk=s.on and any_down(s.strong_keys)
@@ -1259,25 +1285,25 @@ function GunMode.new(env)
         s.reload_held,s.strong_held=rk,sk
         if (reload or strong) and s.on and not s.morph and not s.fallen
             and not (s.strong and s.strong.on) and not any_down(cfg.skill_mods) then
-            if strong then s.strong={at=now,was=s.skill_was,montage=s.montage,
+            if strong then s.strong={at=now,was=s.skill_was,follow=now-(s.dodge_at or -9)<cfg.follow_time,
                 reload=not s.stow and (reload or s.strong~=nil and s.strong.reload)}
             elseif not s.stow then pcall(ammo.manual,now) end
         end
-        -- A beta or burst skill: L1 or R1 with a face button, or the keyboard's own key. While the keys are down the wait
+        -- A beta or burst skill without her clips (strong_move): L1 or R1 with a face button, or the keyboard's own key. While the keys are down the wait
         -- for its start goes on (it can start after the move before it). Keys down in the game's aim do not count until
         -- they are up: its stance has no such skill (SB fills her commands from the stance's row alone, 0x141a61e50), so
         -- L1 or R1 with Circle is a dodge there.
-        local skill=s.on and not s.fallen
+        local skill=s.on and not s.clip and not s.fallen
             and (any_down(s.skill_keys) or any_down(cfg.skill_mods) and any_down(cfg.face_keys))
         s.skill_aimed=skill and (s.skill_aimed or aim_on(g.pawn()))
         if skill and not s.skill_aimed then
             local t=s.strong
             if not (t and t.skill) and not (t and t.on) then
-                s.strong={at=now,was=s.skill_was,montage=s.montage,skill=true}
+                s.strong={at=now,was=s.skill_was,skill=true}
             elseif not t.on then t.at=now end
         end
         -- (the skill of a round lasts 0.07 s of steps: P_Eve_GunNikke_ShootSlug1_1 in SkillActiveStepTable)
-        if s.strong then strong_move(g.pawn(),now,inp.fire or now-(s.kick_at or -1)<0.15) end
+        if s.strong or s.clip then strong_move(g.pawn(),now,inp.fire or now-(s.kick_at or -1)<0.15) end
         if inp.key then self.toggle(set.key) elseif inp.toggle then self.toggle('D-pad Right') end
         if s.notice_off and now-s.notice_at>=3 then pcall(s.notice_off); s.notice_off=nil end
         if set.facts then
@@ -1459,7 +1485,6 @@ function GunMode.new(env)
                 s.move=nm and (nm:find('[Ee]vade') or nm:find('[Dd]odge') or nm:find('[Aa]void') or nm:find('[Hh]it')
                     or nm:find('[Dd]amage') or nm:find('[Dd]own') or nm:find('[Kk]nock') or nm:find('[Ss]tun') or nm:find('[Rr]oll')
                     or nm:find('[Ff]lip') or nm:find('[Dd]ash') or nm:find('[Pp]arry') or nm:find('[Gg]uard') or nm:find('[Ss]lide')) and nm or nil
-                s.montage=nm
                 if set.trace and nm~=s.last_montage then s.last_montage=nm; g.log('layer: montage '..tostring(nm)..(s.move and ' (layer steps aside)' or '')) end
             end
             -- a move keeps the rifle held (the carry follows her body through it) instead of handing her arms back
