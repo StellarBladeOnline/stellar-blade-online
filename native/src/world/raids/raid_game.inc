@@ -536,6 +536,9 @@ __declspec(noinline) void raid_frame() {
   if (load) {
     for (auto &c : raid_character)
       c = 0;
+    // A GUID may come back on the next map. 0 also ends the body's Cover at its next step.
+    for (auto &g : raid_fallen)
+      g = 0;
     raid_gaps.stop();
     raid_beat.arm(false, 0, false, 0, 0);
     return;

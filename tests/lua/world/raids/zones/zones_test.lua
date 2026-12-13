@@ -66,6 +66,12 @@ local f=assert(io.open('native/src/world/raids/raid.h','rb'))
 local source=f:read('a')
 f:close()
 for i=2,4 do assert(source:find('"'..cover[i]..'"',1,true),cover[i]) end
+-- a map load drops a dead body still to cover: raid_game.inc's raid_frame clears raid_fallen while it loads
+f=assert(io.open('native/src/world/raids/raid_game.inc','rb'))
+local game=f:read('a')
+f:close()
+local loading=game:match('void raid_frame%(%) {.-\n  if %(load%) {(.-)\n  }')
+assert(loading and loading:find('for %(auto &%w+ : raid_fallen%)%s+%w+ = 0;'),'raid_fallen outlives a map load')
 
 -- 12 zones, 6 per map, max tiers 2 to 6, a tier-6 zone only in the Great Desert
 assert(#List.LIST==12 and #List.of_world('WasteLandA')==6 and #List.of_world('WasteLandB')==6)

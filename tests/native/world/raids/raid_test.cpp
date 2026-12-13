@@ -437,6 +437,8 @@ int main() {
     assert(c.step(8, 5000) == C::none);
     assert(c.step(0, 5001) == C::none && c.step(9, 5002) == C::play); // the next raid's
     assert(kCoverMs < uint64_t(kTachyBody * 1000)); // hidden before SB removes her
+    c.began(6000);
+    assert(c.step(0, 6001) == C::none && c.step(9, 6000 + kCoverMs) != C::hide); // dropped (a map load): no late hide
     for (const char *p : kCoverAssets)
       assert(sbo::keep::path_ok(p));
   }
