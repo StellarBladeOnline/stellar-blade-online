@@ -25,7 +25,10 @@ concurrency:
 
 jobs:
   upload:
-    if: github.repository == 'StellarBladeOnline/stellar-blade-online'
+    # Version tags only: a test release (tools/test_release.py, tags test-*) never goes to Nexus.
+    if: >-
+      github.repository == 'StellarBladeOnline/stellar-blade-online' &&
+      startsWith(github.event.release.tag_name || inputs.tag, 'v')
     environment: release # The key lives there: collaborators with write access cannot read it without an approval.
     runs-on: ubuntu-latest
     steps:
