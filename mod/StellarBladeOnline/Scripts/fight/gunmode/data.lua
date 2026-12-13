@@ -10,11 +10,12 @@
 --   the NIKKE shot. Its ActionValue1 is an FString: an FName written there crashed the game (11-17).
 -- * SkillCommandTable: the NIKKE fire commands ShootSlug1_1 and _2 take the burst shot's command type
 --   (RangedFireSkill: no check of the equipped bullet), as an older gun mode pak did.
--- * SkillActiveStepTable: the shot's Hit1 step takes its Cast1 step's type (fires its projectile, spends no round).
+-- * SkillActiveStepTable: the shot's Hit1 step makes its projectile with no target and no location too (Data.HIT_STEP).
 -- * Native fire (fight/gunmode/mode.lua's firing mode on the game's own aim): the drone's normal fire commands
 --   (P_Eve_Gun_Shoot*, every round's) start the NIKKE shot skill instead of the drone's, with the burst's command type
 --   (no round spent) and no "not while jumping" check (bJumping takes bWallRun's None). The NIKKE shot's show plays
---   no animation (Data.SHOT_KEY), the one field changed outside the tables.
+--   no animation (Data.SHOT_KEY).
+-- * Outside the tables: that anim key and the particle keys of the shows that draw and fold the sword (Data.FOLD_FX).
 -- Neither Survival Protocol's pak nor any gun mode pak is needed.
 local Data={}
 
@@ -107,7 +108,13 @@ end
 -- The block stance's strong attack starts a skill that its light attack and its Beta and Burst commands start too. Its
 -- command is pointed at a refused skill instead: its SkillAlias (an FName at +0x18) is read live as well (0x141d2cd72).
 Data.STRONG_BLOCK={'P_Eve_BlockSword_Normal_StrongAttack1_1','P_Eve_Sword_Normal_StrongAttack1_1'}
-Data.HIT_STEP,Data.CAST_STEP='P_Eve_GunNikke_ShootSlug1_1_Hit1','P_Eve_GunNikke_ShootSlug1_1_Cast1'
+-- The shot's step with the projectile. Its UsableNonTargetProjectileTargetType is a byte at +0x174 (property params
+-- 0x145df4238 on 26123051; enum entries from 0x145e26940: MainTarget 0, OnePerTarget 1, NonTarget 2). It ships
+-- MainTarget. The step start (0x141bf72d0) then makes no projectile for a skill with no target whose target location is
+-- 0,0,0 (the test at 0x141bf82b8). An effect's UseSkill (0x141bc8d40, case 0x45) starts the skill that way, so no hip
+-- shot and no jump shot hit anything. Aimed fire goes through SB's fire command, which gives a location.
+Data.HIT_STEP='P_Eve_GunNikke_ShootSlug1_1_Hit1'
+Data.NON_TARGET=2
 -- The show of the Hit1 step (its ShowPath CH_P_EVE_01/Skill/P_Eve_GunNikke_ShootSlug1, under /Game/Art/Show/) and its
 -- one anim key. In 26123051's base pak the key plays
 -- /Game/DLC_2/Art/Character/PC/CH_P_EVE_01/Animation/P_Eve_GunNikke_Shoot on her whole body for 0.47 s: the NIKKE
@@ -116,6 +123,19 @@ Data.HIT_STEP,Data.CAST_STEP='P_Eve_GunNikke_ShootSlug1_1_Hit1','P_Eve_GunNikke_
 -- shipped (84f3554b).
 Data.SHOT_SHOW='/Game/Art/Show/CH_P_EVE_01/Skill/P_Eve_GunNikke_ShootSlug1.P_Eve_GunNikke_ShootSlug1'
 Data.SHOT_KEY=Data.SHOT_SHOW..':SBShowAnimKey_1'
+-- The particle keys of SB's shows that draw and fold the sword (the base pak's). SB plays these shows by itself
+-- (0x141a7f390): drawn when a battle starts and when an aim ends in a battle, folded when the battle ends. The keys
+-- spawn their own systems (NS_A_Weapon_FastDraw_01, _Fold_02, _Fold_NonPonyTail, _Electric_01), so hiding the sword's
+-- mesh does not hide them. The forced fold's shows have no particle key. A show's bEnable (a bool at 0x52 of
+-- USBShowKey: params 0x145eea470, setter 0x142768d30) is read at each play: 0x14246c1c0 skips a key with it off.
+Data.FOLD_FX={}
+for _,e in ipairs({{'Eve_UnFoldSword',0},{'Eve_UnFoldSword_Fusion',0},{'Eve_FastUnFoldSword',0},
+        {'Eve_FastUnFoldSword_Fusion',0},{'Eve_FoldSword',1},{'Eve_FoldSword_Fusion',1},
+        {'Eve_UnFoldSword_NonTail',0,'NonPonyTail/'},{'Eve_FastUnFoldSword_NonTail',0,'NonPonyTail/'},
+        {'Eve_FoldSword_NonTail',0,'NonPonyTail/'},{'Eve_FoldSword_NonTail',1,'NonPonyTail/'}}) do
+    local show='/Game/Art/Show/Weapon/Eve/'..(e[3] or '')..e[1]..'.'..e[1]
+    Data.FOLD_FX[#Data.FOLD_FX+1]={show=show,key=show..':SBShowParticleKey_'..e[2]}
+end
 
 -- The row name for logical name k ('GunOn', 'Fire', ...), or nil.
 function Data.row(k)
@@ -172,6 +192,32 @@ function Data.new(g,native,opts)
         if sh and g.path(sh[1])==Data.SHOT_KEY and pcall(function() sh[1].AnimResourcePath=sh[2] end) then
             g.log('data: NIKKE shot show\'s animation back')
         end
+    end
+
+    -- The sword's particles off (on=false, at each rifle out) or as shipped (true, with the rifle away), in both fire
+    -- modes. self.fold has each changed key's path and its shipped value. The key is found by its path each time: one
+    -- the engine collected is not written to. One loaded again is as shipped until the next rifle out.
+    function self.fold_fx(on)
+        local list=self.fold or {}
+        if on then
+            self.fold=nil
+            for _,e in ipairs(list) do pcall(function() g.loaded(e[1]).bEnable=e[2] end) end
+            if #list>0 then g.log('data: '..#list..' sword particle keys back') end
+            return
+        end
+        local have={}
+        for _,e in ipairs(list) do have[e[1]]=true end
+        for _,f in ipairs(Data.FOLD_FX) do
+            local ok,err=pcall(function()
+                assert(g.asset(f.show),'the show does not load')
+                local key=assert(g.loaded(f.key),'the key is not in it')
+                if not have[f.key] then list[#list+1]={f.key,key.bEnable} end
+                key.bEnable=false
+            end)
+            if not ok then g.log('data: '..f.key..' not changed ('..tostring(err)..'): its particles play') end
+        end
+        self.fold=list
+        g.log('data: '..#list..' sword particle keys off')
     end
 
     function self.take()
@@ -390,11 +436,13 @@ function Data.new(g,native,opts)
             nr.StartTargetRelativeAxisType=dr.DestTargetRelativeAxisType
             local step=g.try(function() return tbl('SkillActiveStepTable') end)
             local hit=step and g.try(function() return step:FindRow(Data.HIT_STEP) end)
-            local cast=step and g.try(function() return step:FindRow(Data.CAST_STEP) end)
-            if hit and cast then
-                saved[#saved+1]={hit,'StepType',hit.StepType}
-                hit.StepType=cast.StepType
-            end
+            local field='UsableNonTargetProjectileTargetType'
+            local was=hit and g.try(function() return hit[field] end)
+            if type(was)=='number' then
+                saved[#saved+1]={hit,field,was}
+                hit[field]=Data.NON_TARGET
+                g.log(('data: %s %s %s -> %d'):format(Data.HIT_STEP,field,tostring(was),Data.NON_TARGET))
+            else g.log('data: '..Data.HIT_STEP..' '..field..' not found: hip fire hits nothing') end
             -- No free rounds from SB's own NIKKE reload, no NIKKE cover stance and no NIKKE reload of SB's own while
             -- the rifle is out (Data.HOLD), in both fire modes. ReloadCompleted's Action1 is an ESBEffectAction byte at
             -- +0x2fc of the row (property params 0x145df9618 on 26123051, enum params 0x146d33c30): EffectAction_None

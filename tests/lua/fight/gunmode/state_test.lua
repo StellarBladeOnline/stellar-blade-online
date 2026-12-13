@@ -66,6 +66,72 @@ do
     end
 end
 
+-- 1b. No sword particles while the rifle is out, in both fire modes: the particle keys of SB's shows that draw and fold
+--     the sword have bEnable off, their sound keys stay on. They are back with the rifle away, at a new world reached
+--     with the rifle out and at sbo off. Keys loaded again while the rifle is out are switched off at the next rifle
+--     out. A show that is missing is named in the log and the rifle comes out.
+do
+    for _,settings in ipairs({false,'gun_fire=own\n'}) do
+        local how=settings or 'native: '
+        local w=Fake.new(); w.install()
+        local gun,logs=new(settings or nil)
+        local on,all=w.fold_on()
+        assert(on==10 and all==10,how..'ten keys on as shipped: '..on..' of '..all)
+        toggle(gun,true)
+        assert(w.fold_on()==0,how..w.fold_on()..' sword particle keys on with the rifle out')
+        for at,k in pairs(w.fold_sounds) do assert(k.bEnable==true,how..at..' is off') end
+        assert(said(logs,'10 sword particle keys off'),how..'the log counts the keys')
+        toggle(gun,false)
+        assert(w.fold_on()==10,how..w.fold_on()..' keys on with the rifle away')
+        -- collected and loaded again while the rifle is out: the dead keys are not written
+        toggle(gun,true)
+        local old=w.fold_keys
+        w.fold_shows()
+        toggle(gun,false)
+        for at,k in pairs(old) do assert(k.bEnable==false,how..'a collected key was written: '..at) end
+        assert(w.fold_on()==10,how..'the keys loaded again are as shipped')
+        toggle(gun,true)
+        assert(w.fold_on()==0,how..'the keys loaded again are off at the next rifle out')
+        -- a new world with the rifle out: no rifle away runs there
+        gun.new_controller(w.pc); clock=clock+5; frames(gun,10)
+        assert(not gun.state.on and w.fold_on()==10,how..w.fold_on()..' keys on in a new world')
+        toggle(gun,true)
+        gun.stop('sbo off')
+        assert(w.fold_on()==10,how..w.fold_on()..' keys on after sbo off')
+    end
+    local w=Fake.new(); w.install()
+    local gone=Fake.FOLD[1].show
+    w.paths[gone]=nil; w.paths[gone..':SBShowParticleKey_0']=nil
+    local gun,logs=new()
+    toggle(gun,true)
+    assert(said(logs,'9 sword particle keys off') and said(logs,gone),'the log names the show that is missing')
+    toggle(gun,false)
+end
+
+-- 1c. A hip shot makes a projectile: the NIKKE shot's Hit1 step has UsableNonTargetProjectileTargetType 2 (NonTarget)
+--     while the rifle is out. The shipped 0 (MainTarget) makes none for a skill with no target and no location, which
+--     is how the effect starts it. StepType is no field of the row and is not written.
+do
+    for _,settings in ipairs({false,'gun_fire=own\n'}) do
+        local w=Fake.new(); w.install()
+        local hit=w.tables.SkillActiveStepTable.P_Eve_GunNikke_ShootSlug1_1_Hit1
+        local gun,logs=new(settings or nil)
+        toggle(gun,true)
+        assert(hit.UsableNonTargetProjectileTargetType==2,
+            'projectile target type '..tostring(hit.UsableNonTargetProjectileTargetType)..' with the rifle out')
+        assert(hit.StepType==nil and hit.Type==6,'the step\'s other fields stay as shipped')
+        assert(said(logs,'UsableNonTargetProjectileTargetType 0 -> 2'),'the log has the value read')
+        toggle(gun,false)
+        gun.new_controller(w.pc); clock=clock+5; frames(gun,10)
+        assert(hit.UsableNonTargetProjectileTargetType==0 and #w.changed()==0,table.concat(w.changed(),'; '))
+    end
+    local w=Fake.new(); w.install()
+    w.tables.SkillActiveStepTable.P_Eve_GunNikke_ShootSlug1_1_Hit1=nil
+    local gun,logs=new()
+    toggle(gun,true)
+    assert(said(logs,'hip fire hits nothing'),'the log says so when the step cannot be changed')
+end
+
 -- 2. SB's own NIKKE reload adds no rounds to her bag while the rifle is out, in both fire modes: EffectTable
 --    P_Eve_GunNikke_ReloadCompleted's Action1 (ItemRefill, 22 here as a test value) is 0 (None). It goes back 3 s of
 --    play after SB's other rows: after the off (native fire) or after a new world. Without the row the rifle still

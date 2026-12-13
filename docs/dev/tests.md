@@ -127,7 +127,9 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   once in 5 s;
 - `fight/gunmode/state_test` covers SB's NIKKE behaviour that gun mode holds off, over `fight/gunmode/fake.lua`. With
   native fire the NIKKE shot's show has an empty anim key while the rifle is out, back at the rifle away, with no
-  write to a show the engine collected. Own fire and `gun_upper=nikke` keep it. `P_Eve_GunNikke_ReloadCompleted`'s
+  write to a show the engine collected. Own fire and `gun_upper=nikke` keep it. The ten particle keys of the sword's
+  draw and fold shows are off while the rifle is out, back with it away, in a new world and at `sbo off`. The shot's
+  `Hit1` step has projectile target type 2 while the rifle is out. `P_Eve_GunNikke_ReloadCompleted`'s
   `Action1` reads 0, `P_Eve_GunNikke_BulletZero`'s `ConditionActive_ItemCount` -1 and `P_Eve_GunNikke_Reload`'s 0
   while the rifle is out, in both fire modes. They go back 3 s of play after the off or after a new world, a pause not
   counted. A rifle out during that time keeps the shipped values. It stays held while that rifle out lasts past the
