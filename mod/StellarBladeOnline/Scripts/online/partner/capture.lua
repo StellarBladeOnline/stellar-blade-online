@@ -270,6 +270,10 @@ function Capture.new(publish,looks,assets,private,drone)
     local tints,turn={},0 -- A part's values as last read, by its address; the part this look reads.
     local fx -- The effect read's layout: nil until effects are first on, false when it could not be found (this load).
     local systems,scan,effects_were={},nil,false -- Capture.EFFECTS found, by index; the next index the scan looks up.
+    -- The indexes whose lookup found nothing on this map: a new EVE there does not look them up again.
+    -- shortcut: a listed system that loads later on the same map is not sent, until a map change or sbo look effects
+    -- off and on; look them all up again at a new EVE when players miss one.
+    local missed,missed_map={},nil
     -- The systems named by path for this EVE ({path=, system=}, index #Capture.EFFECTS + n), and their paths; why the
     -- read of her playing systems failed, until said (then false).
     local named,named_at,named_unread={},{},nil
@@ -290,14 +294,15 @@ function Capture.new(publish,looks,assets,private,drone)
     -- (the loopback's offset) comes from the actor's.
     function self.yaw_delta() return yaw_delta end
     -- One step of the scan: a system found before that is still itself is kept, then one path is looked up (about 4 ms
-    -- each). Never LoadAsset: a system that is not in memory cannot be playing on her.
+    -- each). Never LoadAsset: a system that is not in memory cannot be playing on her. A missed path is skipped.
     local function scan_step()
         while scan do
             local k=scan
             scan=k<#Capture.EFFECTS and k+1 or nil
             local system=valid(systems[k])
-            if not (system and system:GetFullName():match('^%S+ (.+)$')==Capture.EFFECTS[k]) then
+            if not missed[k] and not (system and system:GetFullName():match('^%S+ (.+)$')==Capture.EFFECTS[k]) then
                 systems[k]=valid(StaticFindObject(Capture.EFFECTS[k]))
+                missed[k]=not systems[k]
                 return
             end
         end
@@ -666,6 +671,8 @@ function Capture.new(publish,looks,assets,private,drone)
         if at~=seen then -- A new EVE: the old addresses mean nothing, and the old world's systems may be freed.
             seen,since,scan,systems,named,named_at,morph_names=at,os.clock(),1,{},{},{},{}
             withdraw()
+            local map=U.map_of(eve)
+            if map~=missed_map then missed,missed_map={},map end
         end
         if looks.effects and fx==nil then
             local ok,layout=pcall(effect_layout)
@@ -673,7 +680,7 @@ function Capture.new(publish,looks,assets,private,drone)
             if not ok then return false,'Effects not captured: '..tostring(layout) end
         end
         local effects=looks.effects and fx or nil
-        if effects and not effects_were then scan=1 end
+        if effects and not effects_were then scan,missed=1,{} end
         effects_were=effects~=nil
         if effects then scan_step() end
         if os.clock()-since<2 or os.clock()<next_look or effects and scan then return end -- Never half a scan.

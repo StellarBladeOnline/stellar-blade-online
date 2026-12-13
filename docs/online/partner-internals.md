@@ -310,7 +310,11 @@ Effects fill the pose's six slots, and the native part writes the drawn slots in
 which Lua starts and moves the effects. Effects have their own fault latch, so a fault there turns effects off for the
 run and the ghost stays. See [Ghost](partner.md#looks).
 
-Indexes 1 to 19 are `Capture.EFFECTS`, which both sides compile in. Once a second the capture also reads the
+Indexes 1 to 19 are `Capture.EFFECTS`, which both sides compile in. After each new EVE the capture looks the 19 up in
+memory, one each 250 ms. A path it did not find is not looked up again on that map. A listed system that loads later on
+the same map is therefore not sent until a map change, or until `sbo look effects off` and `sbo look effects on`.
+
+Once a second the capture also reads the
 NiagaraComponents attached directly to her leader parts (the ones the native read walks, 256 children a part at most)
 that are active, and each one's `Asset`. A system outside the list gets the next index from 20 when its path is in the
 game's FX folders (`/Game/Art/FX/...`, `/Game/DLC_<n>/Art/FX/...`, the character folders' name rule) or among your CNS

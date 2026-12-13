@@ -378,19 +378,33 @@ lines=string.format('effects 0x%x 0x5d8\neffect 1 0x%x\neffect 5 0x%x\neffect 19
     systems[E[1]].GetAddress(),systems[E[5]].GetAddress(),systems[E[19]].GetAddress())
 assert(#scanned==18 and published[3]:sub(-#lines)==lines,
     'Each system found and still itself is not looked up again; a collected one is, and its new object published')
--- A new EVE (travel, a load): a new scan that looks every system up again and never reads one found before, not even
--- by IsValid (freed with the old world, or another object at its address, passes it).
-for _,k in ipairs({1,5,19}) do systems[E[k]].IsValid=function() error('a system of the old world was read') end end
-systems[E[1]],systems[E[5]],systems[E[19]]=system(E[1]),system(E[5]),nil
-player=eve_of('EVE8',{body,hair})
-scanned={}
-for _=1,20 do
-    ok,message=step(0.25)
-    for _,path in ipairs(looked_up()) do scanned[#scanned+1]=path end
-    if message then break end
+-- A new EVE (a respawn, travel, a load): a new scan that never reads a system found before, not even by IsValid (freed
+-- with the old world, or another object at its address, passes it). On the same map the paths that were not in memory
+-- are left alone: only the ones found before are looked up again.
+local function rescan(name,nineteen)
+    for _,k in ipairs({1,5,19}) do
+        systems[E[k]].IsValid=function() error('a system of the old world was read') end
+        systems[E[k]]=(k~=19 or nineteen) and system(E[k]) or nil
+    end
+    player=eve_of(name,{body,hair})
+    scanned={}
+    for _=1,20 do
+        ok,message=step(0.25)
+        for _,path in ipairs(looked_up()) do scanned[#scanned+1]=path end
+        if message then break end
+    end
 end
-assert(ok and message:find('^Capture 100004: .*; effects: 2 of 19 found$'),tostring(message))
+rescan('EVE7b',true)
+assert(ok and message:find('^Capture 100004: .*; effects: 3 of 19 found$'),tostring(message))
+assert(table.concat(scanned,' ')==table.concat({E[1],E[5],E[19]},' '),
+    'On the same map a missed path is not looked up again: '..#scanned..' lookups')
+-- On another map every system is looked up again: the new map may have loaded one, or have dropped one (the 19th).
+local same_map=world
+world=world_named('World /Game/Art/BG/WorldMap/Level_P/E05.E05')
+rescan('EVE8')
+assert(ok and message:find('^Capture 100005: .*; effects: 2 of 19 found$'),tostring(message))
 assert(#scanned==19,'Every system looked up again')
+world=same_map
 assert(published[#published]:find(string.format('\neffect 1 0x%x\neffect 5 0x%x\n$',systems[E[1]].GetAddress(),
     systems[E[5]].GetAddress())),'The new ones')
 -- Systems playing on her leaders that the list lacks: one of the game's FX folders, or a mod's asset both players have
