@@ -398,8 +398,10 @@ The profile is why more power alone lit only a patch. `Capped2` multiplies the l
 half is gone 5 degrees off the centre, 91 % at 20 degrees and 99.7 % at 30 (its 256 texels, read in the paks). Without
 it and from higher up the ground gets an even light. `SetIESTexture` (native exec `0x144840e90`) writes `+0x330`,
 `SetInnerConeAngle` (`0x1449569F0`) `+0x408` and `SetOuterConeAngle` (`0x1449568F0`) `+0x40C`. Both are in the spot
-light component's function table at `0x14667C018`. SB's Blueprint writes
-none of the three. It writes the light's place only when the drone's mesh or its gun changes.
+light component's function table at `0x14667C018`. SB's Blueprint writes none of the three. It writes the light's place
+only when the drone's mesh, its gun or the bullet changes. Its tick runs after Lua's frame, so a post hook on
+`CH_Drone_BP_C:ReceiveTick` aims the light again before that frame is drawn. The hook is registered once per Lua load,
+the first time the light comes on.
 
 The profile and the cone are read off the light as it comes on and given back as it goes out. After a Lua reload those
 values are gone: `Capped2`, 30 and 40 take their place. Matrix XIII sets its own cone on the same light, also while it
@@ -445,7 +447,7 @@ SBO searches nothing on a timer.
 | Lua, Spire 4 and Xion | one `IsLevelVisible` read per sky sublevel (5 and 1); a dome lookup that hits and a class-hash list only when a sublevel came or went | every 2 s while live |
 | Lua, each world entry | up to 5 streaming level reads, up to 4 dome lookups by path that hit, one class-hash list, the kept star material on star-layer maps (one synchronous load with the keep off) | once per world |
 | Lua, the drone light | a few reads on the held drone while it shines; with no drone, one class-hash list. In a Lua load where the class hash or the class's path could not be proven, that list walks every object instead (25 to 80 ms, one long frame) | 4 passes a second; a list every 5 s, a walk every 60 s |
-| Lua, each frame | while the drone's light shines, a check of the held drone, the player's view, the drone's place and one call that moves the light; two field writes while it fades; by day one compare | the whole night; a fade is 2 s at a cutscene's end or a setting change, and a short step after each pass while the sun is between 0 and -4 degrees |
+| Lua, each frame | while the drone's light shines, a check of the held drone, the player's view, the drone's place and one call that moves the light, then the last three again after the drone's tick; two field writes while it fades; by day one compare, and one more in the tick of each drone once the hook is in | the whole night; a fade is 2 s at a cutscene's end or a setting change, and a short step after each pass while the sun is between 0 and -4 degrees |
 | GPU | no new light, shadow or effect; the drone's light reaches up to 15 m at night, with its shadow off; a hidden dome is one draw less; the star layer is one sphere at night | |
 
 The keep (`glue/tick/keep_game.inc`) brings the star material in through SB's async loader, the call the bike's preload

@@ -4,8 +4,8 @@
 -- world/daynight/floodlight.lua over a fake drone: the light fades in and out over two seconds through the two fields
 -- the drone's Blueprint adds; a cutscene and sbo off end it at once; photo mode writes nothing; its shadow is off only
 -- while it shines; gun mode's hidden light shows again and is hidden again after; a new EVE, a Lua reload and a drone
--- gone are met without a write on a dead object and without taking our own value for SB's. Matrix XIII's cone is kept
--- for after ours, and what the light had is given back with no look for the mask.
+-- gone are met without a write on a dead object and without taking our own value for SB's. Its
+-- beam is aimed again after the drone's own tick. Matrix XIII's cone is kept for after ours, and what the light had is given back with no look for the mask.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Floodlight=require('world.daynight.floodlight')
 local U=require('core.unreal')
@@ -36,6 +36,11 @@ local function object(fields,methods)
             store[k]=v
             rawset(me,'writes',rawget(me,'writes')+1)
         end})
+end
+local hooks,hook_raises={},false
+RegisterHook=function(path,f)
+    if hook_raises then error('no such function') end
+    hooks[#hooks+1]={path=path,f=f}
 end
 local SB=0.15*375+20 -- The intensity CH_Drone_BP_C writes for the fake drone's two fields, with nothing added.
 -- SB's own beam: the mask of Capped2, the cone of 30 and 40 degrees, the place on the drone's lens.
@@ -374,4 +379,40 @@ pass(light,{goal=1})
 assert(mine.lightAddByVol==0 and wide(mine) and mine.SpotLight.CastShadows==false)
 light=world({mine}); pass(light,{goal=0})
 assert(mine.SpotLight.CastShadows==true and shipped(mine))
+
+-- 17. The drone's own tick runs after our frame and puts the light back beside EVE's hand as its gun goes up or down: a
+-- post hook on it, registered once a load, aims the light again in that frame.
+local function tick(d)
+    for _,h in ipairs(hooks) do
+        h.f({type=function() return 'RemoteUnrealParam' end,get=function() return d end})
+    end
+end
+hooks={}; mine=drone(100); light=world({mine})
+pass(light,{goal=0}); frames(light,1)
+assert(#hooks==0,'no hook before the first night')
+for _=1,2 do pass(light,{goal=1}); frames(light,3); pass(light,{goal=0}); frames(light,3) end
+pass(light,{goal=1}); frames(light,3)
+assert(#hooks==1 and hooks[1].path:find('CH_Drone_BP_C:ReceiveTick',1,true))
+l=mine.SpotLight
+rawset(l,'at','the gun'); tick(mine)
+assert(l.at~='the gun' and near(l.at.X,100) and near(l.at.Z,Floodlight.ABOVE))
+-- Another drone, photo mode, the day, sbo off and a dead light: nothing.
+local friends=drone(50)
+moves=l.moves; tick(friends)
+assert(l.moves==moves and friends.SpotLight.moves==0)
+pass(light,{goal=1,hold=true}); tick(mine)
+assert(l.moves==moves)
+pass(light,{goal=0}); frames(light,3); moves=l.moves; tick(mine)
+assert(l.moves==moves and shipped(mine))
+pass(light,{goal=1}); frames(light,3); light.stop(eve); moves=l.moves; tick(mine)
+assert(l.moves==moves and shipped(mine))
+pass(light,{goal=1}); frames(light,3); rawset(l,'alive',false); tick(mine)
+assert(light.status()~='drone light left alone')
+-- No hook: said once, and the light shines all the same.
+hooks,hook_raises={},true; mine=drone(100); light=world({mine})
+for _=1,2 do pass(light,{goal=0}); frames(light,3); pass(light,{goal=1}); frames(light,3) end
+said=0
+for _,m in ipairs(printed) do if m:find('no such function',1,true) then said=said+1 end end
+assert(said==1 and wide(mine) and near(mine.lightAddByVol,POWER),table.concat(printed,'\n'))
+hook_raises=false
 print('floodlight: PASS')

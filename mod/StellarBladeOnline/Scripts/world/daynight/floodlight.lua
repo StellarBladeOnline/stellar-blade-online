@@ -14,8 +14,8 @@
 -- shines the mask is off (SetIESTexture, native exec 0x144840e90), which also takes the profile's factor of 50.48 away,
 -- and the cone is wide (SetInnerConeAngle 0x1449569f0 writes +0x408, SetOuterConeAngle 0x1449568f0 +0x40C). It hangs
 -- right above the drone, turned where the player looks, for an even light on the ground, on a wall close ahead and on
--- EVE's back. The Blueprint writes the
--- light's place only with its mesh and its gun, the turn, the cone and the mask never.
+-- EVE's back. The Blueprint writes the light's place only with its mesh, its gun and the bullet, the turn, the cone and
+-- the mask never. Its tick runs after our frame: a post hook on it aims the light again before that frame is drawn.
 -- Its shadow is off while it shines (SetCastShadows, native exec 0x144843870, bit 2 of the flags at +0x27C): the drone
 -- flies behind EVE, so hers would lie across the lit ground.
 -- Gun mode (fight/gunmode/mode.lua) hides every component of the drone with bHiddenInGame, which SB's Blueprint never
@@ -30,6 +30,8 @@ local Floodlight={
     INNER=45,OUTER=80, -- Degrees from the beam's centre: full to the first, dark at the second.
     ABOVE=300,PITCH=-25, -- cm over the drone, and degrees.
 }
+-- The drone's tick, hooked once a Lua load with the first beam: RegisterHook's lookup is long for a class not in memory.
+local HOOK='/Game/Art/Character/NPC/CH_NPC_Drone/Blueprints/CH_Drone_BP.CH_Drone_BP_C:ReceiveTick'
 -- SB's own beam, for what an earlier Lua load left on: the component's template in CH_Drone_BP_C.
 local MASK,INNER,OUTER='/Game/Art/BG/Common/Light/Capped2.Capped2',30,40
 local NO_TURN={Pitch=0,Yaw=0,Roll=0}
@@ -41,13 +43,14 @@ local WALK_EVERY=240 -- The same after a look that walked every object, a long f
 function Floodlight.new(o)
     local self={}
     local power=Floodlight.POWER
-    local d=nil -- The drone: {actor, light, flare, class (its address), beam, shadow, shown (what we
-    -- changed on the light), mask, inner, outer (what the light had before our beam)}.
+    local d=nil -- The drone: {actor, at (its address), light, flare, class (its address), beam, shadow, shown (what
+    -- we changed on the light), mask, inner, outer (what the light had before our beam)}.
     local level,goal=0,0 -- The light now and where it fades to, 0 to 1.
     local at=nil -- The clock at the last frame of a fade.
     local hold=false -- Photo mode or a frozen world: nothing is written.
     local wait=0 -- Passes to the next look for the drone.
     local owed=true -- One look even with no light asked: an earlier Lua load may have left its light on.
+    local hooked=false -- The hook on the drone's tick was tried in this Lua load.
     local dead=false -- A read or a write raised in this world: all given back, nothing more done in it.
 
     -- The drone held, while it is still that actor: a freed address may hold another object.
@@ -73,7 +76,7 @@ function Floodlight.new(o)
             end
         end
         if not best then return end
-        d={actor=best,light=assert(U.valid(best.SpotLight),'the drone has no SpotLight'),
+        d={actor=best,at=U.address(best),light=assert(U.valid(best.SpotLight),'the drone has no SpotLight'),
             flare=assert(U.valid(best.FX_Lensflare),'the drone has no FX_Lensflare'),class=U.address(best:GetClass())}
         -- A light already on is an earlier load's: it goes on from there, with its shadow and gun mode's hiding owed.
         level=math.min(1,best.lightAddByVol/power)
@@ -159,6 +162,20 @@ function Floodlight.new(o)
         o.log('daynight: drone light: '..U.why(e)..'; given back, left alone in this world')
     end
 
+    local function follow(ctx)
+        if U.address(ctx)==d.at and U.valid(d.light) then aim() end
+    end
+    -- After each tick of any CH_Drone_BP_C.
+    local function ticked(ctx)
+        if d and d.beam and not hold then try(follow,ctx) end
+    end
+    local function hook()
+        if hooked or not (d and d.beam) then return end
+        hooked=true
+        local ok,e=pcall(RegisterHook,HOOK,ticked)
+        if not ok then o.log('daynight: drone light: no hook on its tick: '..U.why(e)) end
+    end
+
     -- A new EVE, none, or a new world: a drone that still lives gets SB's light back, a dead one no write.
     function self.forget()
         try(function() if held() then dark() end end)
@@ -189,6 +206,7 @@ function Floodlight.new(o)
             end
             goal=t.goal
             parts(goal>0 or level>0)
+            hook()
         end)
     end
     -- Gun mode hides the light with the drone in the frame the rifle comes out: waiting for the pass would blink it.
