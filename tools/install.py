@@ -34,6 +34,7 @@ import concurrent.futures
 import hashlib
 import json
 import os
+import posixpath
 import re
 import shutil
 import subprocess
@@ -548,11 +549,14 @@ ZIP_DIR = f'SB/Binaries/Win64/ue4ss/Mods/{NAME}'  # The zip holds the game's own
 def write_zip(path, files, changelog_text, when, paks=None):
     """The same files, text and commit time give the same bytes: every entry gets the commit's time and one mode, in
     sorted names (writestr with a bare name would stamp the current time). paks ({path under the game folder: file},
-    assets/sbo's) go after the mod's entries at those paths; SHA256SUMS.txt lists the mod's files only."""
+    assets/sbo's) go after the mod's entries at those paths. SHA256SUMS.txt lists the mod's files, then the paks with
+    their paths from the mod folder."""
     files = {**{rel: data for rel, data in files.items() if rel != ART},
              **{name: (ROOT / name).read_bytes() for name in DOCS}, 'CHANGELOG.md': changelog_text.encode()}
-    files['SHA256SUMS.txt'] = ''.join(f'{hashlib.sha256(data).hexdigest()}  {rel}\n'
-                                      for rel, data in sorted(files.items())).encode()
+    sums = [(hashlib.sha256(data).hexdigest(), rel) for rel, data in sorted(files.items())]
+    sums += [(hashlib.sha256(pak.read_bytes()).hexdigest(), posixpath.relpath(rel, ZIP_DIR))
+             for rel, pak in sorted((paks or {}).items())]
+    files['SHA256SUMS.txt'] = ''.join(f'{digest}  {rel}\n' for digest, rel in sums).encode()
     path.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(path, 'w') as archive:
         for rel, data in sorted(files.items()):
