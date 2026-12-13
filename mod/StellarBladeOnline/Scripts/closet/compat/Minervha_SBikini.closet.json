@@ -2,7 +2,7 @@
  "Format": 1,
  "Entries": {
   "Minervha_SBikini_519": {
-   "Body": "eve",
+   "Body": "minervha",
    "Role": "body",
    "Base": true,
    "Skin": {
@@ -47,7 +47,8 @@
      "MI_MSBikini",
      "MI_CH_P_EVE_39_Lower"
     ]
-   }
+   },
+   "Primary": true
   }
  }
 }

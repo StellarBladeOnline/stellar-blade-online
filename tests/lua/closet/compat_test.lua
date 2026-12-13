@@ -75,6 +75,25 @@ local tests={
         end
         for family in pairs(bodies) do ok(primary[family], family .. ' has no Primary') end
     end,
+    -- The Hex model: a base body is offered only parts built for it. eve is also the family of every sidecar no body
+    -- matched, so a base body in it is offered all of them.
+    a_base_body_is_never_in_the_eve_family = function()
+        local family = {}
+        for _, path in ipairs(files()) do
+            local text = read(path)
+            local items = stub_items(Json.decode(text))
+            CnsImport.sidecar(text, path, items)
+            for _, item in ipairs(items) do
+                local c = item.Closet
+                family[item.UniqueFitID] = c.Body or 'eve'
+                if c.Base then ok((c.Body or 'eve') ~= 'eve', item.UniqueFitID .. ' is a base body of family eve') end
+            end
+        end
+        for _, id in ipairs({'Repacked Horsen Eve Nude Original Proportions', 'Inokentych_EVE_Ayane_Phantom_Butterfly',
+            'latex_catsuit', 'Grokbot_ProjectionSkin'}) do eq(family[id], 'horsen', id) end
+        for _, id in ipairs({'Minervha_SBikini_519', 'Minervha_Kaine_508', 'Minervha_Home_520', 'Minervha_Cammy_515',
+            'Minervha_ChunLiBahting_521'}) do eq(family[id], 'minervha', id) end
+    end,
     -- Task 4: the Ayane pieces that fit only her body sit on it alone; EmaFrost's Leg Gems fit no listed body.
     ayane_pieces_sit_on_ayane_only_and_emafrost_leg_gems_are_left_out = function()
         local function load(name)

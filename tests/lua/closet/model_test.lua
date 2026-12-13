@@ -398,6 +398,24 @@ local tests = {
             eq(m.tiles('Chest')[4].unavailable, nil, 'no choices given: none marked')
         end)
     end,
+    -- The Hex model: over a Base body a sidecar part of its own family is available, one of eve (the family of every
+    -- sidecar no body matched) is not.
+    a_base_body_is_offered_only_parts_built_for_it = function()
+        local function top(family)
+            return {Body = family, Role = 'parts', Pieces = {{Slot = 'Chest', Name = 'Top', Materials = {1}}}}
+        end
+        Fits.use({hb = sidecar_item('hb', {Body = 'horsen', Role = 'body', Base = true, Skin = PF_SKIN}),
+            et = sidecar_item('et', top('eve')), ht = sidecar_item('ht', top('horsen'))})
+        local good, why = pcall(function()
+            local need = {}
+            for _, t in ipairs(new().tiles('Chest', {{fit = 'hb', slots = {'BaseBody'}}})) do
+                if t.fit then need[t.fit] = t.unavailable or 'fits' end
+            end
+            eq(need.et, 'eve') eq(need.ht, 'fits')
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
     -- Ruling 18 of the mix and match plan: a piece with OnlyOn is unavailable on another base body, named by the
     -- outfit of the first base body it lists ("Needs body: <base name>"). Ruling 17: the tiles list the pieces of the
     -- pinned variant, the one worn as parts.
