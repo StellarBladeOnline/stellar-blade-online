@@ -1104,9 +1104,14 @@ function GunMode.new(env)
         t.was=t.was and run
     end
 
-    -- Her sword in place of the rifle while she guards, plays a burst skill or a takedown (cfg.stow_out and its
+    -- SBCharacter's IsOverriddenBlendSpacePlayerActive: its byte at +0x2930 (exec 0x142686d90 on 26123051), which
+    -- 0x142435590 sets when a show's blend space key starts and 0x142435e30 clears at its end. Only the shows of a
+    -- potion and of the burst stimpack have such a key: she drinks. No montage plays then.
+    local function drinks(p) return g.try(function() return p:IsOverriddenBlendSpacePlayerActive() end)==true end
+
+    -- Her sword in place of the rifle while she guards, drinks, plays a burst skill or a takedown (cfg.stow_out and its
     -- neighbours): the rifle's scale, the arms' IK and the layer's weight follow s.stow.k (0 the rifle, 1 the sword) and
-    -- cfg.morph_fx covers each swap. Aiming keeps the rifle, except in a takedown. True while the rifle is
+    -- cfg.morph_fx covers each swap. Aiming keeps the rifle, except in a takedown or a drink. True while the rifle is
     -- not fully back.
     local function stow_swap(p,sword)
         for _,e in pairs(s.hidden) do
@@ -1122,9 +1127,12 @@ function GunMode.new(env)
     local function stow(p,now)
         local st=s.stow
         if s.morph or not single.morph then return false end
-        local takedown=s.strong~=nil and s.strong.on==true
-        local aiming=not takedown and (s.zoom_held or s.key_held) -- (RMB starts a takedown too and may stay down)
-        local held=takedown
+        local drinking=drinks(p)
+        if drinking and not s.drinking then g.log('input: a potion, the rifle folds away until it ends') end
+        s.drinking=drinking
+        local move=drinking or s.strong~=nil and s.strong.on==true
+        local aiming=not move and (s.zoom_held or s.key_held) -- (RMB starts a takedown too and may stay down)
+        local held=move
             or not aiming and (any_down(s.guard_keys) or (down(cfg.burst_key) and any_down(cfg.face_keys)))
         if not st then
             if not held then return false end

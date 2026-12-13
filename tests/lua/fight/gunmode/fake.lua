@@ -211,6 +211,7 @@ function Fake.new()
         local p=named(object('BP_Eve_C Test.Eve_'..w.made,{TPSModeType=0,bTPSMode=false,comps={},cutscene=false,
             talk=false,held=false,bEnableInteractionBlock=false,skill=false}))
         function p.IsRunningSkill(o) return o.skill end
+        function p.IsOverriddenBlendSpacePlayerActive(o) return o.drinks==true end
         function p.ActiveCustomMovingStanceData(o,data) o.stance=data end
         function p.DeactiveCustomMovingStanceData(o) o.stance=nil end
         function p.IsActiveCustomMovingStanceData(o) return o.stance~=nil end

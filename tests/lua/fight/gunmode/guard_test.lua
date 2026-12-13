@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The sword beside the rifle, over fake.lua: a sword of any mesh name hidden by its socket while the rifle is out; the
--- sword shown and the rifle folded away while EVE guards or holds R1 with a face button, until the move ends; no shot and
+-- sword shown and the rifle folded away while EVE guards, drinks or holds R1 with a face button, until the move ends; no shot and
 -- no reload meanwhile; aiming keeps the rifle; a put-away press ends it. Triangle's skills (BetaSkill2, BurstSkill2)
 -- keep their key, and Triangle with L1 or R1 held reloads nothing. AttackStrong keeps its keys too: her plain strong
 -- attacks are refused through their rows, a takedown plays with the sword and its press reloads nothing.
@@ -262,5 +262,20 @@ do
     assert(sword.bOwnerNoSee==false and w.scale==0,"the guard's end goes on after the pause")
     frames(gun,60); w.paused=true; frames(gun,2); w.paused=false; frames(gun,100)
     assert(sword.bOwnerNoSee==true and w.scale==1,'the time between two pauses counts')
+end
+-- 11. A potion: SB plays it as a blend space override and no montage. The sword state until it ends, the aim key or not;
+--     no shot meanwhile. The rifle back once it ends.
+do
+    local w,gun,sword=world()
+    w.pawn.drinks=true; frames(gun,20)
+    assert(sword.bOwnerNoSee==false and w.scale==0 and IK.fade==0 and w.pawn.Mesh.pp.AimExactAlpha==0,'she drinks')
+    w.down.Gamepad_LeftTrigger=true; frames(gun,20)
+    assert(sword.bOwnerNoSee==false and w.scale==0,'the aim key waits for the drink')
+    w.down.LeftMouseButton=true; local left=gun.ammo.left; frames(gun,20)
+    assert(gun.ammo.left==left,'no shot while she drinks')
+    w.down.Gamepad_LeftTrigger,w.down.LeftMouseButton=nil,nil
+    w.pawn.drinks=false; frames(gun,40)
+    assert(sword.bOwnerNoSee==true and w.scale==1 and IK.fade==1 and w.pawn.Mesh.pp.AimExactAlpha==1,'the rifle is back')
+    assert(gun.state.stow==nil)
 end
 print('guard_test ok')

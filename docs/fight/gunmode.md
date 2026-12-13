@@ -147,6 +147,10 @@ While EVE guards, or plays a skill of R1 and a face button, the rifle folds away
 comes back once the key is up and her move has ended, at most 3 s later. Aiming keeps the rifle. No shot and no reload
 starts meanwhile. Triangle with L1 or R1 held is a skill, not a reload.
 
+The rifle folds away the same way while EVE drinks a potion, so the game's own drinking animation shows. The game plays
+it as a blend space override with no montage. Gun mode reads `IsOverriddenBlendSpacePlayerActive` for it. The aim key
+waits until the drink ends. The game itself refuses a potion while she aims. Grenades keep the rifle out.
+
 `AttackStrong` stays on Triangle and RMB while the rifle is out, so the game can show the key of a takedown prompt. The
 moves that need a target start with it: `BackStab` (the Ambush), `LinkAttack`, `FinishLinkAttack`, `Air_DropAttack` and
 `DashAttack2`. Her plain strong attacks are refused ([SkillTable](#what-gun-mode-changes-in-the-games-data)). A press of Triangle out of firing mode waits

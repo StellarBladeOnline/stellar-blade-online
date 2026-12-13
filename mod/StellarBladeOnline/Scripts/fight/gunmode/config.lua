@@ -74,7 +74,7 @@ Config.DEFAULTS={
     -- reload starts then. The longest wait of these commands is 0.03 s (HoldDuration of the LinkAttack rows).
     -- strong_max (s): above the longest takedown (LinkAttack1_1 on Mann, 18.4 s of steps in SkillActiveStepTable).
     strong_action='AttackStrong', strong_wait=0.25, strong_max=20,
-    -- While EVE guards, or plays a skill of R1 and a face button, the rifle folds away (stow_out, s) and her sword
+    -- While EVE guards, drinks a potion or plays a skill of R1 and a face button, the rifle folds away (stow_out, s) and her sword
     -- shows. Once the key is up and her move has ended (at most stow_max later) it unfolds again (stow_in). The keys of
     -- the game's Guard action count; guard_keys are for an input settings read that finds none.
     stow_out=0.12, stow_in=0.2, stow_max=3,
