@@ -15,7 +15,8 @@
 -- of its own: it gets the tint x 3 and no glow, whatever its class.
 -- SB makes each slot a MaterialInstanceDynamic on the first call. The slot materials are saved before the
 -- first paint: off, faulted or stop() (sbo off) set them back at once,
--- an actor that left the list gets them back 8 s later (its death dissolve done; SB pools bodies). Held and a status
+-- an actor that left the list gets them back 8 s later (SB pools bodies). While a dead one's body still lies there
+-- (the status line's tb=) it keeps its look. The 8 s start once the body is gone. Held and a status
 -- with no tiers state (a refused read) make no call. UE4SS gives a new object for each property read, so a mesh is
 -- known by its address.
 -- The game's parts, read in Ghidra (SB-Win64-Shipping.exe, build 26123051):
@@ -38,7 +39,7 @@ local Paint={
     COLOURS={{0.10,1.00,0.15},{0.10,0.35,1.00},{1.00,0.05,0.05},{0.70,0.05,1.00},{1.00,0.70,0.05},{1.00,0.38,0.00}},
     PER_PASS=4,       -- paints a pass; also slot-0 checks a pass
     SCAN=1,           -- seconds between two actor scans
-    RESTORE_AFTER=8,  -- seconds after an actor left the list
+    RESTORE_AFTER=8,  -- seconds after an actor left the list, or its body went
     SLOW_MS=8,        -- a pass slower than this is logged, once a minute at most
 }
 local BASE_TINT,GLOW_COLOR,GLOW_PARAM,GLOW_POWER='Base Color Tint','EmissiveColor','EmissivePower',20.0
@@ -168,7 +169,7 @@ function Paint.new(o)
         if ok and again then paint(address,r.actor,mark) end
     end
 
-    local function pass(state,list)
+    local function pass(state,list,bodies)
         if state=='off' or state=='faulted' then return restore_all() end
         if state~='on' then return end -- held, or no tiers state this pass
         local now=o.clock()
@@ -177,7 +178,7 @@ function Paint.new(o)
         for address in pairs(failed) do if not listed[address] then failed[address]=nil end end
         for address,r in pairs(records) do
             if listed[address] then r.left_at=nil
-            elseif not r.left_at then r.left_at=now
+            elseif not r.left_at or bodies[address] then r.left_at=now
             elseif now-r.left_at>=Paint.RESTORE_AFTER then restore(address,r) end
         end
         -- Wanted: listed, not failed, with no record or a record of another tier.
@@ -232,9 +233,10 @@ function Paint.new(o)
     end
 
     -- state: the native status word (on, held, off, faulted or nil); list: {{tier, boss, addr}} from tc=.
-    function self.tick(state,list)
+    -- bodies: {[addr]=true} from tb=.
+    function self.tick(state,list,bodies)
         local started=os.clock()
-        pass(state,list or {})
+        pass(state,list or {},bodies or {})
         local ms=(os.clock()-started)*1000
         if ms>Paint.SLOW_MS and o.clock()-slow_at>=60 then
             slow_at=o.clock()

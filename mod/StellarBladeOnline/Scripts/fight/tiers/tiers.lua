@@ -30,10 +30,12 @@ function Tiers.seed_of(id)
     return h==0 and 1 or h
 end
 
--- The status line's tiers field: {state, why, run, seen, elig, tiered, raised, kept, events, ways, paint, died}, or nil
+-- The status line's tiers field: {state, why, run, seen, elig, tiered, raised, kept, events, ways, paint, died,
+-- bodies}, or nil
 -- with none. ways: the nearest raised enemies from tw=, nearest first, {tier, boss, metres, up, hour} (hour 12 ahead of
 -- EVE, 3 right). paint: the kept actors' characters from tc=, {tier, boss, addr} (paint.lua colours them). died: the
--- kept actors that died with their characters from td=, {seq, addr} (traits.lua's split).
+-- kept actors that died with their characters from td=, {seq, addr} (traits.lua's split). bodies: {[addr]=true}
+-- from tb=, the dead kept actors whose body still lies there (paint.lua keeps their look).
 local function parse(status)
     local line=('\n'..(status or '')):match('\ntiers=([^\r\n]*)')
     if not line then return nil end
@@ -55,6 +57,8 @@ local function parse(status)
     for q,h in (s.td or ''):gmatch('(%d+)%.(%x+)') do
         s.died[#s.died+1]={seq=math.tointeger(tonumber(q)),addr=math.tointeger(tonumber(h,16))}
     end
+    s.bodies={}
+    for h in (s.tb or ''):gmatch('%x+') do s.bodies[math.tointeger(tonumber(h,16))]=true end
     return s
 end
 
@@ -115,7 +119,7 @@ end
 -- files (core/link.lua's read, write, remove, rename); folder (the mod's); optional for a Coop session: pair() true
 -- while the pair is linked, host() the session's host's SteamID (nil outside one), send(text) mode word tiers's line
 -- out (true when asked), take() its lines in ({from, text} each); tell(build) a notice from the text table
--- (its tiers words); log(m); clock() in seconds; now() unix time; paint (optional: paint.lua's tick(state, list),
+-- (its tiers words); log(m); clock() in seconds; now() unix time; paint (optional: paint.lua's tick(state, list, bodies),
 -- stop() and records()); traits (optional: traits.lua's tick(records, died) and stop(), ticked after paint); paused
 -- (optional: true while the game is paused).
 function Tiers.new(o)
@@ -302,7 +306,8 @@ function Tiers.new(o)
     function self.tick()
         native=parse(o.status())
         if o.paint then
-            if o.off() then o.paint.stop() else o.paint.tick(native and native.state,native and native.paint or {}) end
+            if o.off() then o.paint.stop() else o.paint.tick(native and native.state,native and native.paint or {},
+                native and native.bodies) end
             -- The traits act only while the native part is on and the game runs: held (a load, a cutscene, photo mode,
             -- another zone or net mode), paused, off or faulted, they stop (a frenzy ends, a quake under way drops).
             if o.traits then

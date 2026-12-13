@@ -792,15 +792,15 @@ int main() {
   }
   { // The status line: the state, why, the run, the counts and the ring as tiers.lua parses them.
     Tiers t = armed();
-    assert(status_line("off", "none", 5, t.view(), {}, {}) ==
-           "tiers=off why=none run=5 seen=0 elig=0 tiered=0 raised=0 kept=0 tk=- tw=- tc=- td=-");
+    assert(status_line("off", "none", 5, t.view(), {}, {}, {}) ==
+           "tiers=off why=none run=5 seen=0 elig=0 tiered=0 raised=0 kept=0 tk=- tw=- tc=- td=- tb=-");
     t.force(2);
     t.census({monster(1)}, true, hp100);
     Map m;
     m.at[1] = {true, 3, kEve};
     t.watch(kEve, false, kNoPlace, m);
-    assert(status_line("held", hold_word(Hold::zone), 9, t.view(), {{2, false, 0xab}}, {{1, 0xcd}}) ==
-           "tiers=held why=zone run=9 seen=1 elig=1 tiered=1 raised=1 kept=0 tk=1.2.0.1001.2 tw=- tc=2.0.ab td=1.cd");
+    assert(status_line("held", hold_word(Hold::zone), 9, t.view(), {{2, false, 0xab}}, {{1, 0xcd}}, {{7, 0xcd}}) ==
+           "tiers=held why=zone run=9 seen=1 elig=1 tiered=1 raised=1 kept=0 tk=1.2.0.1001.2 tw=- tc=2.0.ab td=1.cd tb=cd");
     assert(std::string(hold_word(Hold::none)) == "none" && std::string(hold_word(Hold::photo)) == "photo");
   }
   { // line_of: millionths to rates, the ids as given; a line of 10 passes set(), above it does not.
@@ -922,6 +922,16 @@ int main() {
     dead[3] = 3;
     d.look(4, dead, {}, {});
     assert(dead_words(d.list()) == " td=1.a1;4.c3");
+    // tb=: a dead actor's body stays listed while its GUID gives the same character, then goes. A load clears them.
+    assert(body_words(d.bodies()) == " tb=a1;c3");
+    uint64_t lying = 0xa1;
+    d.keep_bodies([&](uint32_t guid) { return guid == 1 ? lying : uint64_t(0xc3); });
+    assert(body_words(d.bodies()) == " tb=a1;c3");
+    lying = 0xe5; // the GUID's character is another one now
+    d.keep_bodies([&](uint32_t guid) { return guid == 1 ? lying : uint64_t(0xc3); });
+    assert(body_words(d.bodies()) == " tb=c3" && dead_words(d.list()) == " td=1.a1;4.c3");
+    d.clear_bodies();
+    assert(body_words(d.bodies()) == " tb=-");
     Deaths ring;
     for (uint32_t q = 1; q <= 20; ++q) {
       dead[(q - 1) % kRingSize] = q;

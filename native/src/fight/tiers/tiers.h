@@ -396,6 +396,23 @@ inline std::string dead_words(const std::vector<Died> &d) {
   return d.empty() ? s + '-' : s;
 }
 
+// A dead kept actor whose body still lies there: fight/tiers/paint.lua keeps its look.
+struct Body {
+  uint32_t guid = 0;
+  uint64_t character = 0;
+};
+
+// " tb=<hex address>;..." (" tb=-" with none), oldest first. Hex as in tc=.
+inline std::string body_words(const std::vector<Body> &b) {
+  std::string s = " tb=";
+  for (size_t i = 0; i < b.size(); ++i) {
+    char hex[17];
+    std::snprintf(hex, sizeof hex, "%llx", static_cast<unsigned long long>(b[i].character));
+    s += (i ? ";" : "") + std::string(hex);
+  }
+  return b.empty() ? s + '-' : s;
+}
+
 // The game thread's side of the deaths (tiers_game.inc's tiers_paint_look). Each look hands over the view's deaths
 // and the characters it found for the marks. A new death gets the character the look before found for its actor: the
 // address paint.lua coloured. A death of an actor no look found is left out. The newest kRingSize stay.
@@ -409,6 +426,9 @@ public:
           list_.push_back({q + 1, l.second});
           if (list_.size() > kRingSize)
             list_.erase(list_.begin());
+          bodies_.push_back({l.first, l.second});
+          if (bodies_.size() > kMaxBodies)
+            bodies_.erase(bodies_.begin());
           break;
         }
     seen_ = deaths;
@@ -418,21 +438,33 @@ public:
         last_.push_back({marks[i].guid, found[i].character});
   }
   const std::vector<Died> &list() const { return list_; }
+  // Drops each body whose GUID no longer gives the same character. character_of(guid): its ASBCharacter, 0 for none.
+  template <class Find> void keep_bodies(Find character_of) {
+    bodies_.erase(std::remove_if(bodies_.begin(), bodies_.end(),
+                                 [&](const Body &b) { return character_of(b.guid) != b.character; }),
+                  bodies_.end());
+  }
+  void clear_bodies() { bodies_.clear(); } // A map load: GUIDs start again.
+  const std::vector<Body> &bodies() const { return bodies_; }
+  static constexpr size_t kMaxBodies = 64;
 
 private:
   uint32_t seen_ = 0;
   std::vector<std::pair<uint32_t, uint64_t>> last_; // the last look's GUIDs and characters
   std::vector<Died> list_;
+  std::vector<Body> bodies_;
 };
 
 // sbo-status.txt's tiers line (fight/tiers/tiers.lua reads it): tiers=<on|off|held|faulted> why=<word> run=<this
-// DLL's run> seen=<n> raised=<n> kept=<n> tk=<ring> tw=<ways> tc=<characters> td=<deaths>.
+// DLL's run> seen=<n> raised=<n> kept=<n> tk=<ring> tw=<ways> tc=<characters> td=<deaths>
+// tb=<bodies>.
 inline std::string status_line(const char *state, const char *why, uint64_t run, const View &v,
-                               const std::vector<Paint> &paint, const std::vector<Died> &died) {
+                               const std::vector<Paint> &paint, const std::vector<Died> &died,
+                               const std::vector<Body> &bodies) {
   return std::string("tiers=") + state + " why=" + why + " run=" + std::to_string(run) +
          " seen=" + std::to_string(v.seen) + " elig=" + std::to_string(v.elig) + " tiered=" + std::to_string(v.tiered) +
          " raised=" + std::to_string(v.raised) + " kept=" + std::to_string(v.kept) +
-         ring_words(v) + way_words(v) + paint_words(paint) + dead_words(died);
+         ring_words(v) + way_words(v) + paint_words(paint) + dead_words(died) + body_words(bodies);
 }
 
 // A `tiers set` line as link/protocol.h parsed it: rates in millionths, effect ids.
