@@ -75,6 +75,8 @@ Hints.GLYPHS='/Game/Art/UI/Texture/Interaction/'
 Hints.ACTIONS={Positive=true,Negative=true,UI_FaceButton_Top=true,UI_FaceButton_Left=true,UI_LeftThumbstick=true,
     UI_RightThumbstick=true,UI_LeftTrigger=true,UI_SpecialLeft=true,UI_DPad_Left=true,UI_DPad_Right=true,
     UI_LeftShoulder=true,UI_RightShoulder=true,UI_RightTrigger=true}
+-- The UI action SB gives a hint for these two (its InputAction1, probe 11 above); the others are UI actions themselves.
+Hints.UI_ACTION={Positive='UI_FaceButton_Bottom',Negative='UI_FaceButton_Right'}
 -- A table AssetPath as UE4SS reads it (Texture2D'/Game/...') to its object path; nil for none.
 function Hints.asset_path(s)
     s=tostring(s or '')
@@ -416,6 +418,11 @@ function Hints.new(o)
     -- Each UI action's PlayStation texture {o, full}, or false: none (found once an action, held as the key icons
     -- are: the freed brush resource).
     local glyphs,glyphs_menu={},nil -- glyphs_menu: the pause menu's full name its misses were asked in.
+    local function keep_glyph(a,key,p,t,find)
+        glyphs[a]={o=t,full=full(t)}
+        pcall(hold,t,find)
+        log('equip hints: PlayStation glyph of '..a..': '..key..' '..p)
+    end
     local function ps_glyph(a)
         local c=glyphs[a]
         if c and not (U.valid(c.o) and full(c.o)==c.full) then c=nil end
@@ -423,15 +430,13 @@ function Hints.new(o)
             local key=pad_key(a)
             local p=key and ps_path(key)
             local t=p and U.valid(ps_texture(p))
-            c=t and {o=t,full=full(t)} or false
-            glyphs[a]=c
-            if t then
-                pcall(hold,t)
-                log('equip hints: PlayStation glyph of '..a..': '..key..' '..p)
+            if t then keep_glyph(a,key,p,t)
             else
+                glyphs[a]=false
                 once('equip hints: no PlayStation glyph for '..a..' (pad key '..tostring(key)..', texture '
                     ..tostring(p)..'): its glyph stays SB\'s')
             end
+            c=glyphs[a]
         end
         return c and c.o or nil
     end
@@ -583,6 +588,37 @@ function Hints.new(o)
         local out={}
         for i,k in ipairs(Hints.KEYS) do out[i]=Hints.key_path(k) end
         return out
+    end
+    -- The PlayStation textures of our pad hints' actions (Hints.ACTIONS), for closet/wiring.lua's async load, read
+    -- once SB's table is in memory: none before, since Hints.ps_path would load it on the game thread.
+    local pads,next_pad,pads_n=nil,1,0 -- {a=UI action, key=, p=texture path}, by action.
+    function self.pad_paths()
+        if not pads and find(Hints.KEY_IMAGES) then
+            pads={}
+            for a in pairs(Hints.ACTIONS) do
+                a=Hints.UI_ACTION[a] or a
+                local key=pad_key(a)
+                local p=key and ps_path(key)
+                if p then pads[#pads+1]={a=a,key=key,p=p} end
+            end
+            table.sort(pads,function(x,y) return x.a<y.a end)
+        end
+        local out={}
+        for i,x in ipairs(pads or {}) do out[i]=x.p end
+        return out
+    end
+    -- One of them found through find and held a call, as preload_next does. One find does not give is left for the
+    -- first show, which loads it as before. true while some remain; one line at the end.
+    function self.preload_pad(find)
+        local x=pads and pads[next_pad]
+        if not x then return false end
+        next_pad=next_pad+1
+        local t=not glyphs[x.a] and U.valid(find(x.p))
+        if t then keep_glyph(x.a,x.key,x.p,t,find) end
+        if glyphs[x.a] then pads_n=pads_n+1 end
+        if pads[next_pad] then return true end
+        log(('equip hints: PlayStation glyphs preloaded: %d of %d, one a frame'):format(pads_n,#pads))
+        return false
     end
     -- The line's signature as a number (a string of the whole line was built every frame): ver goes up
     -- when a hint's label, glyphs, id or keys differ from the last call's line, kept flat in prev (6 values a hint).

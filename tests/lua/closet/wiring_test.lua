@@ -752,7 +752,8 @@ local tests = {
     -- with a LoadAsset on a miss): the hints' key icons load in a world once the catalogue is in, asked async with EVE
     -- as world context, then held one a pass, each found through object_at's soft path (the Image class too). Nothing
     -- at the title or in a world without EVE. No StaticFindObject, no LoadAsset (about 55 ms in a
-    -- world is a frame over 16 ms in play).
+    -- world is a frame over 16 ms in play). Issue 161: then SB's key image table and the pad glyphs' PlayStation
+    -- textures it names, the same way.
     the_key_icons_load_async_in_a_world_and_are_held_through_the_soft_path = function()
         local U, Hints = require('core.unreal'), require('closet.equip.hints')
         package.loaded['closet.head.stock'] = nil
@@ -769,6 +770,12 @@ local tests = {
         local pc = {K2_GetPawn = function() return pawn end}
         local IMAGE = obj('Class /Script/UMG.Image')
         mem['/Script/UMG.Image'] = IMAGE
+        mem[Hints.INPUT] = obj('InputSettings', {ActionMappings = {
+            {ActionName = 'UI_FaceButton_Bottom', Key = {KeyName = 'Gamepad_FaceButton_Bottom'}},
+            {ActionName = 'UI_SpecialLeft', Key = {KeyName = 'Gamepad_Special_Left'}}}})
+        local DS = '/Game/Art/UI/Texture/Interaction/DualSense/KeyIcon_DualSense_'
+        local rows = {Default_PS5_Gamepad_FaceButton_Bottom = {AssetPath = "Texture2D'" .. DS .. "Bottom.Bottom'"},
+            Default_PS5_Gamepad_Special_Left = {AssetPath = "Texture2D'" .. DS .. "Left.Left'"}}
         U.controller = function() return pc end
         U.object_at = function(p, ctx) if ctx == pc then return mem[p], true end end -- The soft path, proven.
         StaticFindObject = function() walks = walks + 1 end
@@ -794,7 +801,8 @@ local tests = {
             load_async = function(p, a) -- Loaded at once, EVE the world context.
                 ok(a == pawn, 'EVE as world context')
                 asked[#asked + 1] = p
-                mem[p] = obj('Texture2D ' .. p)
+                mem[p] = obj('Texture2D ' .. p, p == Hints.KEY_IMAGES
+                    and {FindRow = function(_, k) return rows[k] end} or nil)
             end,
             new = function()
                 local function none() end
@@ -812,12 +820,13 @@ local tests = {
             for _ = 1, 5 do M.closet.tick() end
             eq(#calls, 0, 'no EVE: nothing') eq(#asked, 0, 'no EVE: no ask')
             pawn = obj('EVE')
-            for _ = 1, 30 do M.closet.tick() end
-            eq(#asked, #Hints.KEYS, 'each key icon asked async')
+            for _ = 1, 40 do M.closet.tick() end
+            eq(#asked, #Hints.KEYS + 3, 'each key icon asked async, then the table and its pad glyphs')
             eq(asked[1], Hints.key_path(Hints.KEYS[1]))
+            same({table.unpack(asked, #Hints.KEYS + 1)}, {Hints.KEY_IMAGES, DS .. 'Bottom.Bottom', DS .. 'Left.Left'})
             eq(#calls, #Hints.KEYS, 'then one held a pass')
             for _, f in ipairs(calls) do eq(type(f), 'function', 'found through the find given') end
-            eq(#built, #Hints.KEYS, 'each held') ok(built[1] == IMAGE, 'the Image class through the soft path')
+            eq(#built, #Hints.KEYS + 2, 'each held, the pad glyphs too') ok(built[1] == IMAGE, 'the Image class through the soft path')
             eq(walks, 0, 'no StaticFindObject') eq(loads, 0, 'no LoadAsset')
             local said = false
             for _, l in ipairs(given.printed or {}) do

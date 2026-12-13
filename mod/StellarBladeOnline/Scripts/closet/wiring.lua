@@ -790,17 +790,32 @@ local keys_left=true -- Key icons of the hints still to preload (closet/equip/hi
 -- context and callback target, polled STOCK_BUDGET s a pass), then held one a pass, each found through object_at's
 -- soft path. No StaticFindObject, no LoadAsset on the game thread. No EVE yet: they wait. One the load did not bring
 -- is left for the first show, which loads it as before.
-local key_step,key_held=nil,false -- This world's async load of the key icons; true once it ended.
+-- Issue 161 (the pad glyphs' table and textures loaded at the first show): then SB's key image table, then the pad
+-- glyphs' PlayStation textures it names, each part asked and held the same way.
+local KEY_PARTS={
+    {what='closet key icons',paths=function() return equip.hints.key_paths() end,
+        hold=function(find) return equip.hints.preload_next(find) end},
+    {what='closet pad glyph table',paths=function() return {require('closet.equip.hints').KEY_IMAGES} end,
+        hold=function() return false end}, -- SB's own table: only read for the paths.
+    {what='closet pad glyphs',paths=function() return equip.hints.pad_paths() end,
+        hold=function(find) return equip.hints.preload_pad(find) end}}
+local key_part=1
+local key_step,key_held=nil,false -- This world's async load of that part; true once it ended.
 local function key_find(p) return (stock_find(p,step_pc)) end
 local function keys_tick()
-    if key_held then return with_pc(equip.hints.preload_next,key_find) end
+    local part=KEY_PARTS[key_part]
+    if key_held then
+        if with_pc(part.hold,key_find) then return true end
+        key_part,key_step,key_held=key_part+1,nil,false
+        return KEY_PARTS[key_part]~=nil
+    end
     if not key_step then
-        key_step=look_preload(equip.hints.key_paths(),'closet key icons')
+        key_step=look_preload(part.paths(),part.what)
         if not key_step then return true end
     end
     local fine,done=pcall(key_step)
     if fine and not done then return true end
-    if not fine then log('closet key icons: the async load stopped ('..tostring(done)..'): held as found') end
+    if not fine then log(part.what..': the async load stopped ('..tostring(done)..'): held as found') end
     key_held=true
     return true
 end
