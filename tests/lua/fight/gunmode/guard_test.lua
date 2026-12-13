@@ -1,0 +1,281 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- The sword beside the rifle, over fake.lua: a sword of any mesh name hidden by its socket while the rifle is out; the
+-- sword shown and the rifle folded away while EVE guards, drinks or holds R1 with a face button, until the move ends; no shot and
+-- no reload meanwhile; aiming keeps the rifle; a put-away press ends it. Triangle's skills (BetaSkill2, BurstSkill2)
+-- keep their key, and Triangle with L1 or R1 held reloads nothing. AttackStrong keeps its keys too: her plain strong
+-- attacks are refused through their rows, a takedown plays with the sword and its press reloads nothing.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
+local Fake=dofile('tests/lua/fight/gunmode/fake.lua')
+package.loaded['fight.gunmode.laser']=function() return function() end,function() end end
+local GunMode=require('fight.gunmode.mode')
+local IK=require('fight.gunmode.ik')
+local clock=100
+os.clock=function() return clock end
+local function frames(gun,n) for _=1,n do clock=clock+1/60; gun.tick() end end
+local TOP,L1,R1='Gamepad_FaceButton_Top','Gamepad_LeftShoulder','Gamepad_RightShoulder'
+
+local function world()
+    local w=Fake.new()
+    for _,m in ipairs({{'BetaSkill2',TOP},{'BurstSkill2',TOP},{'AttackStrong',TOP},{'Guard',L1},{'Guard','E'}}) do
+        w.mappings[#w.mappings+1]={ActionName=Fake.name(m[1]),Key={KeyName=Fake.name(m[2])}}
+    end
+    w.install()
+    -- a sword whose mesh name says nothing (a pick of the Weapons tab), on the body's drawn-sword socket
+    local function part(path,socket)
+        local c=w.component(w.pawn)
+        c.SkeletalMesh=w.find(Fake.BODY)
+        c.SkeletalMesh=setmetatable({GetFullName=function() return 'SkeletalMesh '..path end},{__index=w.rifle})
+        function c.GetAttachParent() return w.pawn.Mesh end
+        function c.GetAttachSocketName() return Fake.name(socket) end
+        return c
+    end
+    local sword,other=part('/Game/Test/Pick.Pick','weapon'),part('/Game/Test/Pouch.Pouch','Pouch')
+    local logs={}
+    local gun=GunMode.new({log=function(m) logs[#logs+1]=m end})
+    clock=clock+1
+    gun.toggle_now()
+    frames(gun,90)
+    assert(gun.state.on and not gun.state.morph,'the rifle is out: '..table.concat(logs,' | '))
+    local rifle=w.rifles()[1]
+    function rifle.K2_SetRelativeTransform(_,t) w.scale=t.Scale3D.X end
+    function w.pawn.Mesh.GetAnimInstance()
+        return {GetCurrentActiveMontage=function() return w.montage end,Montage_IsPlaying=function() return true end}
+    end
+    frames(gun,1)
+    return w,gun,sword,other,logs
+end
+local function montage(text)
+    return {IsValid=function() return true end,GetFName=function() return Fake.name(text) end}
+end
+
+-- 1. The sword of any name is hidden by its socket; a part on another socket is not. Both as they were at the end.
+do
+    local w,gun,sword,other=world()
+    assert(sword.bOwnerNoSee==true,'the sword is hidden beside the rifle')
+    assert(other.bOwnerNoSee==false,'a part on another socket stays')
+    gun.toggle_now(); frames(gun,60)
+    assert(not gun.state.on and sword.bOwnerNoSee==false,'the sword is back')
+end
+
+-- 2. Guarding: the sword shown, the rifle and the layer's hold folded away; back once the key is up and the move ended.
+do
+    local w,gun,sword=world()
+    assert(w.scale==1 and IK.fade==1)
+    w.down[L1]=true
+    frames(gun,30)
+    assert(sword.bOwnerNoSee==false and w.scale==0 and IK.fade==0 and w.pawn.Mesh.pp.AimExactAlpha==0,'the sword guards')
+    frames(gun,120)
+    assert(sword.bOwnerNoSee==false and w.scale==0,'the hide pass leaves the sword while she guards')
+    w.down[L1]=nil; w.montage=montage('P_Eve_Sword_Normal_Guard1_E')
+    frames(gun,30)
+    assert(sword.bOwnerNoSee==false and w.scale==0,"the guard's end plays with the sword")
+    w.montage=nil
+    frames(gun,40)
+    assert(sword.bOwnerNoSee==true and w.scale==1 and IK.fade==1 and w.pawn.Mesh.pp.AimExactAlpha==1,'the rifle is back')
+    assert(gun.state.stow==nil)
+end
+
+-- 3. A montage that never ends brings the rifle back all the same. The keyboard's guard key and R1 with a face button
+--    swap too; R1 alone and a guard key while she aims do not.
+do
+    local w,gun,sword=world()
+    w.down.E=true; frames(gun,20); assert(sword.bOwnerNoSee==false,'E guards')
+    w.down.E=nil; w.montage=montage('Idle'); frames(gun,60*6)
+    assert(sword.bOwnerNoSee==true and w.scale==1,'the wait has an end')
+    w.montage=nil
+    w.down[R1]=true; frames(gun,20); assert(sword.bOwnerNoSee==true,'R1 alone')
+    w.down[TOP]=true; frames(gun,20); assert(sword.bOwnerNoSee==false,'a burst skill')
+    w.down[R1],w.down[TOP]=nil,nil; frames(gun,40); assert(sword.bOwnerNoSee==true)
+    w.down.Gamepad_LeftTrigger,w.down[L1]=true,true; w.pawn.bTPSMode=true
+    frames(gun,20); assert(sword.bOwnerNoSee==true,'aiming keeps the rifle')
+end
+
+local function presses(gun,fn)
+    local ammo=gun.ammo
+    local n,real=0,ammo.manual
+    ammo.manual=function(...) n=n+1; return real(...) end
+    fn(); ammo.manual=real
+    return n
+end
+
+-- 4. Triangle: its skills and AttackStrong keep the key, other actions do not. A press reloads, with L1 or R1 held it
+--    does not (nor when the shoulder goes up first).
+do
+    local w,gun=world()
+    local keys=w.keys()
+    assert(keys:find('BetaSkill2='..TOP,1,true) and keys:find('BurstSkill2='..TOP,1,true),keys)
+    assert(keys:find('AttackStrong='..TOP,1,true) and keys:find('AttackStrong=RightMouseButton',1,true),keys)
+    assert(not keys:find('AttackStrong=None',1,true) and keys:find('UI_FaceButton_Top=None',1,true),
+        keys)
+    for _,k in ipairs({L1,R1}) do
+        assert(presses(gun,function()
+            w.down[k]=true; frames(gun,10); w.down[TOP]=true; frames(gun,10); w.down[k]=nil; frames(gun,60)
+            w.down[TOP]=nil; frames(gun,10)
+        end)==0,k..' with Triangle is a skill, no reload')
+    end
+    assert(presses(gun,function() w.down[TOP]=true; frames(gun,5); w.down[TOP]=nil; frames(gun,20) end)==1,
+        'Triangle reloads')
+    w.pawn.bTPSMode=true; frames(gun,5)
+    assert(presses(gun,function() w.down[TOP]=true; frames(gun,1) end)==1,'while she aims it reloads at once')
+end
+
+-- 5. The gun mode key while she guards puts the rifle away at once, all as it was. A new controller too.
+do
+    local w,gun,sword=world()
+    w.down[L1]=true; frames(gun,20)
+    gun.toggle_now(); frames(gun,1)
+    assert(not gun.state.on and gun.state.stow==nil and sword.bOwnerNoSee==false and IK.fade==1)
+    w,gun,sword=world()
+    w.down[L1]=true; frames(gun,20)
+    gun.new_controller(w.pc); frames(gun,300) -- (the reset waits 4 s)
+    assert(gun.state.stow==nil and IK.fade==1)
+end
+-- 6. The rows behind AttackStrong: every plain strong attack refused while its key is bound, the takedowns as shipped.
+--    All back in a pause, with EVE down, with the rifle away, at a new controller and at sbo off.
+do
+    local w,gun,_,_,logs=world()
+    local sk,block=w.tables.SkillTable,w.tables.SkillCommandTable.P_Eve_BlockSword_Normal_StrongAttack1_1
+    local function alias(n) return sk[n].AcquisitionSkillAlias:ToString() end
+    local function held(want,why)
+        for _,n in ipairs({'P_Eve_Sword_Normal_StrongAttack1_1','P_Eve_Sword_Normal_DashAttack1_1',
+                'P_Eve_Sword_Normal_DashAttack9_1','P_Eve_Tachy_JustEvade_StrongAttack1_1'}) do
+            assert((alias(n)=='SBO_GunMode')==want,why..': '..n..' '..alias(n))
+        end
+        assert((block.SkillAlias:ToString()=='P_Eve_Sword_Normal_StrongAttack1_1')==want,why..': block sword')
+        assert(alias('P_Eve_Sword_Normal_BackStab1_1')=='BackStab1' and alias('P_Eve_Sword_Normal_LinkAttack1_1')=='None'
+            and alias('P_Eve_Sword_Normal_DashAttack2_1')=='DashAttack2'
+            and alias('P_Eve_BlockSword_Normal_Attack1_1')=='None',why..': the takedowns and the block attack stay')
+    end
+    held(true,'rifle out')
+    w.paused=true; frames(gun,2); held(false,'paused')
+    w.paused=false; frames(gun,2); held(true,'after the pause')
+    gun.toggle_now(); frames(gun,60); held(false,'rifle away')
+    gun.tick(); clock=clock+4; frames(gun,2)
+    assert(#w.changed()==0,table.concat(w.changed(),'; '))
+    w,gun=world(); sk,block=w.tables.SkillTable,w.tables.SkillCommandTable.P_Eve_BlockSword_Normal_StrongAttack1_1
+    gun.new_controller(w.pc); held(false,'a new controller')
+    w,gun=world(); sk,block=w.tables.SkillTable,w.tables.SkillCommandTable.P_Eve_BlockSword_Normal_StrongAttack1_1
+    gun.stop(); held(false,'sbo off')
+    assert(#w.changed()==0,table.concat(w.changed(),'; '))
+end
+
+-- 7. The rows refuse the change: AttackStrong is masked, nothing stays written, Triangle reloads at once.
+do
+    local real=Fake.new
+    Fake.new=function()
+        local w=real()
+        w.tables.SkillTable.P_Eve_Sword_Normal_DashAttack1_1=setmetatable({},{
+            __index={AcquisitionSkillAlias=Fake.name('DashAttack1')},__newindex=function() error('refused') end})
+        return w
+    end
+    local w,gun=world()
+    Fake.new=real
+    assert(gun.state.on and not w.keys():find('AttackStrong='..TOP,1,true),w.keys())
+    assert(w.tables.SkillTable.P_Eve_Sword_Normal_StrongAttack1_1.AcquisitionSkillAlias:ToString()=='None')
+    assert(presses(gun,function() w.down[TOP]=true; frames(gun,1) end)==1)
+end
+
+-- 8. A takedown (a skill that starts on a Triangle or RMB press): the sword until the skill ends, longer than
+--    stow_max and with the aim key held; no reload. A skill that ran before the press (a dodge), the rifle's shot and
+--    the game's aim are no takedown.
+do
+    for _,k in ipairs({TOP,'RightMouseButton'}) do
+        local w,gun,sword=world()
+        assert(presses(gun,function()
+            w.down[k]=true; frames(gun,4); w.pawn.skill=true; frames(gun,60*5)
+            assert(sword.bOwnerNoSee==false and w.scale==0,k..': the sword plays the takedown')
+            w.down[k]=nil; frames(gun,5); w.down[TOP]=true; frames(gun,5); w.down[TOP]=nil
+            w.pawn.skill=false; frames(gun,40)
+        end)==0,k..': no reload')
+        assert(sword.bOwnerNoSee==true and w.scale==1 and gun.state.strong==nil,k..': the rifle is back')
+    end
+    local w,gun,sword=world()
+    w.pawn.skill=true; frames(gun,10)
+    assert(presses(gun,function() w.down[TOP]=true; frames(gun,30) end)==1 and sword.bOwnerNoSee==true,'a dodge')
+    w,gun,sword=world()
+    w.down.LeftMouseButton=true; frames(gun,10)
+    w.down[TOP]=true; frames(gun,2); w.pawn.skill=true; frames(gun,30)
+    assert(sword.bOwnerNoSee==true,"the rifle's own shot")
+    w,gun,sword=world()
+    w.down.RightMouseButton=true; frames(gun,2); w.pawn.bTPSMode=true; frames(gun,2); w.pawn.skill=true
+    frames(gun,30); assert(sword.bOwnerNoSee==true,'RMB aims')
+    w,gun,sword=world()
+    w.down[TOP]=true; frames(gun,3); w.pawn.skill=true; frames(gun,10); gun.toggle_now(); frames(gun,1)
+    assert(not gun.state.on and gun.state.strong==nil and sword.bOwnerNoSee==false,'put away in a takedown')
+end
+
+-- 9. A takedown out of a running skill, which SB ends and replaces in one go: IsRunningSkill never reads false, only the
+--    montage changes. From a dodge, from a guard that was let go (longer than stow_max) and from the takedown before it.
+do
+    local function plays(gun,sword,w,why)
+        for _=1,8 do
+            frames(gun,60)
+            assert(sword.bOwnerNoSee==false and w.scale==0,why..': the sword plays the takedown')
+        end
+        w.pawn.skill,w.montage=false,nil; frames(gun,40)
+        assert(sword.bOwnerNoSee==true and w.scale==1 and gun.state.strong==nil,why..': the rifle is back')
+    end
+    local w,gun,sword=world()
+    w.pawn.skill,w.montage=true,montage('Dodge'); frames(gun,10)
+    assert(presses(gun,function()
+        w.down[TOP]=true; frames(gun,3); w.down[TOP]=nil; w.montage=montage('Link'); frames(gun,10)
+        plays(gun,sword,w,'a dodge')
+    end)==0,'a dodge: no reload')
+    w,gun,sword=world()
+    assert(presses(gun,function()
+        w.down[L1]=true; w.pawn.skill,w.montage=true,montage('Guard'); frames(gun,20); w.down[L1]=nil; frames(gun,10)
+        w.down[TOP]=true; frames(gun,3); w.down[TOP]=nil; w.montage=montage('Link'); frames(gun,10)
+        plays(gun,sword,w,'a guard')
+        w.down[TOP]=true; frames(gun,3); w.down[TOP]=nil; w.pawn.skill,w.montage=true,montage('Link2'); frames(gun,60)
+        w.pawn.skill,w.montage=false,nil; frames(gun,3)
+        assert(gun.state.stow~=nil,'the rifle still unfolds')
+        w.down[TOP]=true; frames(gun,3); w.down[TOP]=nil; w.pawn.skill,w.montage=true,montage('Link3'); frames(gun,10)
+        plays(gun,sword,w,'a takedown before it')
+    end)==0,'a guard: no reload')
+    -- A press while the rifle unfolds after a guard, with no takedown: still no reload.
+    w,gun,sword=world()
+    assert(presses(gun,function()
+        w.down[L1]=true; frames(gun,20); w.down[L1]=nil; frames(gun,10); assert(gun.state.stow)
+        w.down[TOP]=true; frames(gun,40)
+    end)==0 and gun.state.stow==nil,'the rifle unfolds')
+    -- The trigger let go just before the press: the skill of the last round is no takedown, Triangle reloads.
+    w,gun,sword=world()
+    frames(gun,10)
+    assert(presses(gun,function()
+        gun.state.kick_at=clock; w.pawn.skill=true
+        w.down[TOP]=true; frames(gun,5); assert(sword.bOwnerNoSee==true)
+        w.pawn.skill=false; frames(gun,30)
+    end)==1 and sword.bOwnerNoSee==true,'the last round')
+end
+
+-- 10. A pause counts toward neither strong_max nor stow_max.
+do
+    local w,gun,sword=world()
+    w.down[TOP]=true; frames(gun,3); w.down[TOP]=nil; w.pawn.skill=true; frames(gun,30)
+    w.paused=true; frames(gun,60*25); w.paused=false; frames(gun,30)
+    assert(sword.bOwnerNoSee==false and w.scale==0,'the takedown goes on after the pause')
+    w,gun,sword=world()
+    w.down[L1]=true; frames(gun,20); w.down[L1]=nil; w.montage=montage('Guard_E'); frames(gun,10)
+    w.paused=true; frames(gun,60*5); w.paused=false; frames(gun,30)
+    assert(sword.bOwnerNoSee==false and w.scale==0,"the guard's end goes on after the pause")
+    frames(gun,60); w.paused=true; frames(gun,2); w.paused=false; frames(gun,100)
+    assert(sword.bOwnerNoSee==true and w.scale==1,'the time between two pauses counts')
+end
+-- 11. A potion: SB plays it as a blend space override and no montage. The sword state until it ends, the aim key or not;
+--     no shot meanwhile. The rifle back once it ends.
+do
+    local w,gun,sword=world()
+    w.pawn.drinks=true; frames(gun,20)
+    assert(sword.bOwnerNoSee==false and w.scale==0 and IK.fade==0 and w.pawn.Mesh.pp.AimExactAlpha==0,'she drinks')
+    w.down.Gamepad_LeftTrigger=true; frames(gun,20)
+    assert(sword.bOwnerNoSee==false and w.scale==0,'the aim key waits for the drink')
+    w.down.LeftMouseButton=true; local left=gun.ammo.left; frames(gun,20)
+    assert(gun.ammo.left==left,'no shot while she drinks')
+    w.down.Gamepad_LeftTrigger,w.down.LeftMouseButton=nil,nil
+    w.pawn.drinks=false; frames(gun,40)
+    assert(sword.bOwnerNoSee==true and w.scale==1 and IK.fade==1 and w.pawn.Mesh.pp.AimExactAlpha==1,'the rifle is back')
+    assert(gun.state.stow==nil)
+end
+print('guard_test ok')

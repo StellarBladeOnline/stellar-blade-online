@@ -337,20 +337,28 @@ function GunMode.new(env)
     -- The input mask, as Luke's maskAim makes it: cfg.mask_on_keys on cfg.mask_keys plus cfg.mask_actions on any key,
     -- set to key None and the keymaps rebuilt; restore() puts each one back. Axis mappings on those keys are only
     -- logged (the first time) so a later build can mask them if the game reads one.
-    local function mask()
+    -- strong: cfg.strong_action keeps its keys (s.strong_keys), as her plain strong attacks are refused (mask below).
+    local function mask_keys(strong)
         local settings=StaticFindObject(SETTINGS)
         assert(g.valid(settings),'input settings unavailable')
         local masked_key,on_keys,masked_name={},{},{}
         local reload_key={} -- every action on these keys is masked while the rifle is out (they reload it)
         for _,k in ipairs(cfg.reload_keys or {}) do reload_key[k]=true end
         for _,k in ipairs(cfg.mask_keys) do masked_key[k]=true end
+        local keep,guard={},{} -- keep: the actions that are never masked; guard: the keys of the game's Guard action
+        for _,n in ipairs(cfg.keep_actions) do keep[n]=true end
+        if strong then keep[cfg.strong_action]=true end
+        s.strong_keys={}
         for _,n in ipairs(set.native and cfg.native_mask_on_keys or cfg.mask_on_keys) do on_keys[n]=true end
         if not set.native then for _,n in ipairs(cfg.mask_actions) do masked_name[n]=true end end
         local saved,names,rows={},{},{} -- rows: the mappings to mask, written in this call only (keys_back)
         settings.ActionMappings:ForEach(function(at,wrapped)
             local row=wrapped:get()
             local name,key=row.ActionName:ToString(),row.Key.KeyName:ToString()
-            if key~='None' and ((masked_key[key] and on_keys[name]) or masked_name[name] or reload_key[key]) then
+            if key~='None' and name==cfg.guard_action then guard[#guard+1]=key end
+            if strong and key~='None' and name==cfg.strong_action then s.strong_keys[#s.strong_keys+1]=key end
+            if key~='None' and not keep[name]
+                and ((masked_key[key] and on_keys[name]) or masked_name[name] or reload_key[key]) then
                 saved[#saved+1]={key=key,name=name,at=at}
                 rows[#saved]=row
                 names[#names+1]=name..'('..key..')'
@@ -361,6 +369,7 @@ function GunMode.new(env)
             end
         end)
         assert(#saved<=64,'unexpected action mappings: '..#saved)
+        s.guard_keys=#guard>0 and guard or cfg.guard_keys
         if not s.axes_logged then
             s.axes_logged=true
             local axes={}
@@ -400,6 +409,12 @@ function GunMode.new(env)
         if not ok then restore(); error(err) end
         g.log('input: masked '..table.concat(names,' '))
         return restore
+    end
+    -- The mask and the refusal of her plain strong attacks (data.gate) come and go together.
+    local function mask()
+        local ok,restore=pcall(mask_keys,data.gate(true))
+        if not ok then data.gate(false); error(restore,0) end
+        return function() data.gate(false); restore() end
     end
 
     -- The point under the screen centre: the camera's line traced (visibility and camera channels, EVE ignored), or
@@ -519,9 +534,14 @@ function GunMode.new(env)
                     mesh=g.try(function() return c.StaticMesh:GetFullName() end)
                 end
                 local hide=mesh~=nil and mesh==body and not stance.single
+                local sword=mesh~=nil and g.try(function()
+                    return c:GetAttachParent():GetAddress()==src:GetAddress()
+                        and cfg.sword_sockets[c:GetAttachSocketName():ToString():lower()]
+                end)==true
+                if sword then hide=true end
                 local short=mesh and mesh:match('[^%.]+$') -- The asset's own name: its path named the hairpin's folder.
                 for _,n in ipairs(cfg.hide_names) do
-                    if short and short:find(n,1,true) then hide=true end
+                    if short and short:find(n,1,true) then hide,sword=true,true end
                 end
                 local follow=false
                 if not hide and short and g.valid(skel) and g.try(function() return c:IsA(skel) end) then
@@ -548,7 +568,7 @@ function GunMode.new(env)
                 end
                 if hide then
                     local was=g.try(function() return c.bOwnerNoSee end)
-                    if pcall(function() c:SetOwnerNoSee(true) end) then s.hidden[addr]={c=c,was=was==true} end
+                    if pcall(function() c:SetOwnerNoSee(true) end) then s.hidden[addr]={c=c,was=was==true,sword=sword} end
                 end
             end
         end
@@ -751,7 +771,7 @@ function GunMode.new(env)
     -- What the rifle out changes, put back; also the parts a start took before it failed (67ea7e8c). SB's rows are the
     -- callers'. hold: the input mask stays (disable, SB's aim still on).
     local function put_away(hold)
-        s.morph=nil; cube_drop(); require('fight.gunmode.ik').fade=1
+        s.morph,s.stow,s.strong=nil,nil,nil; cube_drop(); require('fight.gunmode.ik').fade=1
         if single.morph then pcall(single.morph,nil) end
         s.on=false
         pcall(stance.stop)
@@ -991,7 +1011,8 @@ function GunMode.new(env)
         if s.on then
             -- a press (key, D-pad, command) plays the departure first; anything else (reload, faults) goes at once
             local press=why==set.key or why=='D-pad Right' or why=='command'
-            if press and cfg.morph~=false and s.layer then
+            -- (the rifle already folded away while she guards: no departure to play)
+            if press and cfg.morph~=false and s.layer and not s.stow then
                 if not (s.morph and s.morph.dir=='out') then
                     s.morph={dir='out',t0=now,why=why}; local p=g.pawn(); if p then pcall(cube_make,p) end
                 end
@@ -1056,6 +1077,84 @@ function GunMode.new(env)
     local function held() return env.held~=nil and env.held()==true end
     local PELVIS,SPINE1 -- FName('Bip001-Pelvis') and FName('Bip001-Spine1'), made once (the flip test while falling)
 
+    local function any_down(list)
+        for _,k in ipairs(list or {}) do if down(k) then return true end end
+        return false
+    end
+
+    -- SBCharacter's IsRunningSkill: its byte at +0xcdc (exec 0x142688680 on 26123051), which 0x142277990 sets at each
+    -- skill's start and clears at its end.
+    local function skill_runs(p) return g.try(function() return p:IsRunningSkill() end)==true end
+    -- After a press of an AttackStrong key (s.strong: at; was, a skill ran before it; montage, the one then; reload, the
+    -- key reloads too). Her plain strong attacks are refused, so a skill that starts within cfg.strong_wait is a
+    -- takedown (on). Not the rifle's own shot (firing). Not in the game's aim, whose stance has no such move.
+    -- SB's UseSkill (0x141ba3600) ends a skill it may cancel (0x141bfed30) and starts the next in the same call: the
+    -- byte reads true throughout, so a new montage counts as a new skill too.
+    -- shortcut: a dodge that starts or changes its montage within strong_wait of the press counts as a takedown (the
+    -- sword shows through it, no reload), until a read of the skill's name is found.
+    local function strong_move(p,now,firing)
+        local t=s.strong
+        local run=p~=nil and skill_runs(p)
+        if t.on then
+            if not run or now-t.at>=cfg.strong_max then s.strong=nil end
+        elseif run and (not t.was or s.montage~=nil and s.montage~=t.montage) and not firing and not aim_on(p) then
+            t.on=true
+            g.log('input: a takedown, the sword until it ends')
+        elseif not p or aim_on(p) or now-t.at>=cfg.strong_wait then
+            s.strong=nil
+            if t.reload and not s.stow and not s.morph then pcall(ammo.manual,now) end
+        end
+        t.was=t.was and run
+    end
+
+    -- SBCharacter's IsOverriddenBlendSpacePlayerActive: its byte at +0x2930 (exec 0x142686d90 on 26123051), which
+    -- 0x142435590 sets when a show's blend space key starts and 0x142435e30 clears at its end. Only the shows of a
+    -- potion and of the burst stimpack have such a key: she drinks. No montage plays then.
+    local function drinks(p) return g.try(function() return p:IsOverriddenBlendSpacePlayerActive() end)==true end
+
+    -- Her sword in place of the rifle while she guards, drinks, plays a burst skill or a takedown (cfg.stow_out and its
+    -- neighbours): the rifle's scale, the arms' IK and the layer's weight follow s.stow.k (0 the rifle, 1 the sword) and
+    -- cfg.morph_fx covers each swap. Aiming keeps the rifle, except in a takedown or a drink. True while the rifle is
+    -- not fully back.
+    local function stow_swap(p,sword)
+        for _,e in pairs(s.hidden) do
+            if e.sword and g.valid(e.c) then pcall(function() e.c:SetOwnerNoSee(not sword or e.was) end) end
+        end
+        pcall(function() -- on her hand: the rifle's scale is near 0 on the way back and would shrink it
+            s.flash_lib=s.flash_lib or StaticFindObject('/Script/Niagara.Default__NiagaraFunctionLibrary')
+            local fx=g.asset(cfg.morph_fx)
+            if g.valid(fx) then s.flash_lib:SpawnSystemAttached(fx,p.Mesh,FName('Bip001-R-Hand'),{X=0,Y=0,Z=0},
+                {Pitch=0,Yaw=0,Roll=0},2,true,true,0,false) end
+        end)
+    end
+    local function stow(p,now)
+        local st=s.stow
+        if s.morph or not single.morph then return false end
+        local drinking=drinks(p)
+        if drinking and not s.drinking then g.log('input: a potion, the rifle folds away until it ends') end
+        s.drinking=drinking
+        local move=drinking or s.strong~=nil and s.strong.on==true
+        local aiming=not move and (s.zoom_held or s.key_held) -- (RMB starts a takedown too and may stay down)
+        local held=move
+            or not aiming and (any_down(s.guard_keys) or (down(cfg.burst_key) and any_down(cfg.face_keys)))
+        if not st then
+            if not held then return false end
+            st={k=0,at=now,held=now}; s.stow=st
+        end
+        if held then st.held=now end
+        -- (the montage is read ten times a second: the first 0.1 s after the key waits for that read)
+        local out=held or not aiming and (now-st.held<0.1 or s.montage~=nil and now-st.held<cfg.stow_max)
+        if out~=(st.out==true) then st.out=out; stow_swap(p,out) end
+        local dt=math.min(now-st.at,0.1); st.at=now
+        st.k=out and math.min(1,st.k+dt/cfg.stow_out) or math.max(0,st.k-dt/cfg.stow_in)
+        local f=1-st.k; f=f*f*(3-2*f)
+        local done=not out and st.k==0
+        if done then s.stow=nil; pcall(single.morph,nil) else pcall(single.morph,f,0) end
+        require('fight.gunmode.ik').fade=f
+        pcall(function() p.Mesh:GetPostProcessInstance().AimExactAlpha=f end)
+        return not done
+    end
+
     local function tick()
         local now=os.clock()
         -- A new controller (map load, death, camp warp) is noticed here, on the game thread: g.pc() looks for one only
@@ -1099,6 +1198,10 @@ function GunMode.new(env)
         -- (no_pause) shows the same options: it lifts the mask the same way.
         if okp and pz or held() then
             if s.mask then pcall(s.mask); s.mask=nil end
+            -- (a takedown's and the sword's time limits stand still too)
+            local dt=now-(s.paused_at or now); s.paused_at=now
+            if s.strong then s.strong.at=s.strong.at+dt end
+            if s.stow then s.stow.at,s.stow.held=s.stow.at+dt,s.stow.held+dt end
             -- (dev only, gun_g1=on) the fixed views once per photo mode, to check the pose holds in it
             if set.g1 and s.on and g.valid(s.rifle) then
                 local photo=g.try(function() return g.cdo('/Script/SB.Default__SBAutomationBlueprintFunctionLibrary'):IsPhotoMode() end)==true
@@ -1113,6 +1216,7 @@ function GunMode.new(env)
             end
             return
         end
+        s.paused_at=nil
         dn_pc,dn_frame=pc,dn_frame+1
         -- disable's hold ends once the game's aim is off with the aim key and LT up: bTPSMode drops for a frame on a
         -- shot's skill and through a jump while either is held (e9badecf)
@@ -1140,11 +1244,22 @@ function GunMode.new(env)
         end
         if s.prof then s.prof('head') end
         local inp=Input.read(keys,down,now,cfg,set.key,inp_buf)
-        -- the player's reload: a press of a reload key while the rifle is out (rising edge)
+        -- the player's reload: a press of a reload key while the rifle is out (rising edge). One that is an AttackStrong
+        -- key too waits until the press has started a takedown or not (strong_move). While her sword still shows (a guard
+        -- or a takedown just ended) a press can start a takedown but reloads nothing.
         local rk=false
         if s.on then for _,k in ipairs(cfg.reload_keys or {}) do if down(k) then rk=true end end end
-        if rk and not s.reload_held and s.on and not s.morph and not s.fallen then pcall(ammo.manual,now) end
-        s.reload_held=rk
+        local sk=s.on and any_down(s.strong_keys)
+        local reload,strong=rk and not s.reload_held,sk and not s.strong_held
+        s.reload_held,s.strong_held=rk,sk
+        if (reload or strong) and s.on and not s.morph and not s.fallen
+            and not (s.strong and s.strong.on) and not any_down(cfg.skill_mods) then
+            if strong then s.strong={at=now,was=s.skill_was,montage=s.montage,
+                reload=not s.stow and (reload or s.strong~=nil and s.strong.reload)}
+            elseif not s.stow then pcall(ammo.manual,now) end
+        end
+        -- (the skill of a round lasts 0.07 s of steps: P_Eve_GunNikke_ShootSlug1_1 in SkillActiveStepTable)
+        if s.strong then strong_move(g.pawn(),now,inp.fire or now-(s.kick_at or -1)<0.15) end
         if inp.key then self.toggle(set.key) elseif inp.toggle then self.toggle('D-pad Right') end
         if s.notice_off and now-s.notice_at>=3 then pcall(s.notice_off); s.notice_off=nil end
         if set.facts then
@@ -1172,6 +1287,7 @@ function GunMode.new(env)
             local p0=g.pawn()
             s.is_held=p0~=nil and g.try(function() return p0:IsAttachedToLevelSequenceWithoutPlayable()==true
                 or p0:IsRunningInteraction()==true or p0.bEnableInteractionBlock==true end)==true
+            s.skill_was=s.on and p0~=nil and skill_runs(p0) -- (for the next press of an AttackStrong key: strong_move)
             if s.on and s.is_held then
                 -- (no comeback after a put-away press whose departure an interaction cut short: 29e92c98)
                 s.resume,s.free_at,s.resume_n=not (s.morph and s.morph.dir=='out'),nil,nil
@@ -1262,7 +1378,7 @@ function GunMode.new(env)
             -- cfg.hip_aligned degrees, measured this frame or the last (gunmode's chest loop); the flip shoots along the bore
             local aligned=s.flip or ((s.bore_err or 180)<(cfg.hip_aligned or 10) and now-(s.bore_at or 0)<0.1)
             local before,own_n=ammo.left,s.shot_n
-            if not tps and inp.fire and aligned and not s.morph and ammo.left>0 and not ammo.reload_until then pcall(shoot,p,now) end
+            if not tps and inp.fire and aligned and not s.morph and not s.stow and ammo.left>0 and not ammo.reload_until then pcall(shoot,p,now) end
             if s.prof then s.prof('native') end
             -- the timer counts the game's own rounds (its aim); gun mode's own shots count themselves (shoot -> ammo.spend)
             local ok_a,err_a=pcall(ammo.tick,s.zoom_held or inp.fire,inp.fire and tps,now)
@@ -1325,12 +1441,14 @@ function GunMode.new(env)
                 s.move=nm and (nm:find('[Ee]vade') or nm:find('[Dd]odge') or nm:find('[Aa]void') or nm:find('[Hh]it')
                     or nm:find('[Dd]amage') or nm:find('[Dd]own') or nm:find('[Kk]nock') or nm:find('[Ss]tun') or nm:find('[Rr]oll')
                     or nm:find('[Ff]lip') or nm:find('[Dd]ash') or nm:find('[Pp]arry') or nm:find('[Gg]uard') or nm:find('[Ss]lide')) and nm or nil
+                s.montage=nm
                 if set.trace and nm~=s.last_montage then s.last_montage=nm; g.log('layer: montage '..tostring(nm)..(s.move and ' (layer steps aside)' or '')) end
             end
             -- a move keeps the rifle held (the carry follows her body through it) instead of handing her arms back
             local falling0
             if set.native then falling0=falling_n else falling0=g.try(function() return p.CharacterMovement:IsFalling() end)==true end
             local want=GunMode.want(s.reload_until,s.zoom_held,inp.fire,s.move,falling0)
+            if stow(p,now) then want='carry' end
             if s.morph then
                 local m=Morph.at(s.morph.dir,now-s.morph.t0)
                 pcall(single.morph,m.rifle,m.spin)
@@ -1614,7 +1732,7 @@ function GunMode.new(env)
             end
         end
         if s.prof then s.prof('layer_play') end
-        if now-s.hide_at>=1.0 then
+        if now-s.hide_at>=1.0 and not s.stow then -- (her sword shows while she guards)
             s.hide_at=now
             pcall(hide_others,p,false)
             if cfg.hide_drone~=false then pcall(hide_drone,p) end
@@ -1698,7 +1816,7 @@ function GunMode.new(env)
         -- The old pawn's state goes with it (67ea7e8c L3): the next start begins clean on the new one. Its drone parts,
         -- her facing and the morph's cube go back at the deferred reset (show_back). The comeback after an interaction
         -- ends here: a new map is no place to bring the rifle back (29e92c98).
-        s.drone_keep,s.flash_fx,s.pose_m,s.pose_on,s.morph=nil,nil,nil,nil,nil
+        s.drone_keep,s.flash_fx,s.pose_m,s.pose_on,s.morph,s.stow,s.strong=nil,nil,nil,nil,nil,nil,nil
         s.ovr,s.ovr_row=false,nil
         s.resume,s.free_at,s.resume_n=false,nil,nil
     end

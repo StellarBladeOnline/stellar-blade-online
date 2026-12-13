@@ -68,6 +68,14 @@ rifle changes:
   the 0, every magazine fired dry with the trigger held left SB a copy of 999. The next rifle out then fired no SB round
   and no shot sound for up to 999 s, while gun mode's flash, recoil and count went on. A reload's wait copied the same
   way held SB's rounds back for a moment after a reload with the trigger held through it.
+- `SkillTable`, `SkillCommandTable` and `SkillPriorityTable`: her plain strong attacks are refused while the rifle is
+  out, so `AttackStrong` can keep its keys for the takedowns ([Keys](#keys)). The skills of `Data.STRONG` in
+  `fight/gunmode/data.lua` get `SBO_GunMode` as their `AcquisitionSkillAlias`. SB reads that field at each command and
+  refuses a skill whose entry EVE has not learnt. `SkillPriorityTable` is only read, for the names of her dash attacks.
+  The command row `P_Eve_BlockSword_Normal_StrongAttack1_1` starts one of the refused skills. The takedowns' rows stay
+  as shipped. All of it goes back with the keys: in a pause, with EVE down and with the rifle away. `UE4SS.log` has the
+  line `strong attack rows refused` with the dash attacks it read. When a row does not take the change, gun mode logs
+  `strong attacks not refused` and masks `AttackStrong`.
 - `SkillActiveStepTable`: the shot's `Hit1` step takes the `Type` of its `Cast1` step. It fires its projectile and
   spends no round.
 - `EffectTable` `P_Eve_GunNikke_ReloadCompleted`: SB's own NIKKE reload adds no rounds to her bag, in both fire
@@ -125,11 +133,36 @@ rifle changes:
 | LMB | RT | In firing mode: full auto. Without RMB / LT: hip fire ([Firing mode](#firing-mode)) |
 | Space | A | In firing mode: jump, still firing |
 | B | Triangle | Reload: the magazine is topped up from the spares |
+| E (held) | L1 (held) | Guard: the sword replaces the rifle until the guard ends |
+| The game's own keys | L1 or R1 with a face button | The Beta and Burst skills, with the sword |
+| RMB, or the game's own strong attack key | Triangle | Near a target that allows it: the Ambush and the other takedowns, with the sword |
 
 With the rifle out and no button held, EVE moves as usual with the rifle at low ready (luke77's rifle carry on the
 posed stance). The sword's attacks are off until the rifle is put away. Their keys come back while the game is paused,
 so the game's key options never save them off. The first frame after the pause masks them again. They
 also come back while EVE is down: the death screen's revive key is Triangle on a pad. When the keys go back, gun mode finds each mapping again by its action name: sbo fly may have moved the mappings in memory meanwhile.
+
+While EVE guards, or plays a skill of R1 and a face button, the rifle folds away in 0.12 s and her sword shows
+(`stow_out` and its neighbours in `fight/gunmode/config.lua`). The game's weapon fold effect covers the swap. The rifle
+comes back once the key is up and her move has ended, at most 3 s later. Aiming keeps the rifle. No shot and no reload
+starts meanwhile. Triangle with L1 or R1 held is a skill, not a reload.
+
+The rifle folds away the same way while EVE drinks a potion, so the game's own drinking animation shows. The game plays
+it as a blend space override with no montage. Gun mode reads `IsOverriddenBlendSpacePlayerActive` for it. The aim key
+waits until the drink ends. The game itself refuses a potion while she aims. Grenades keep the rifle out.
+
+`AttackStrong` stays on Triangle and RMB while the rifle is out, so the game can show the key of a takedown prompt. The
+moves that need a target start with it: `BackStab` (the Ambush), `LinkAttack`, `FinishLinkAttack`, `Air_DropAttack` and
+`DashAttack2`. Her plain strong attacks are refused ([SkillTable](#what-gun-mode-changes-in-the-games-data)). A press of Triangle out of firing mode waits
+0.25 s (`strong_wait`). When a skill of hers starts in that time (`IsRunningSkill`), the sword replaces the rifle until
+that skill ends and the press reloads nothing. Else the rifle reloads then. In firing mode Triangle reloads at once. The
+game's aim stance has no takedown. A takedown can also replace a move that still runs, such as a dodge, a parry or the
+takedown before it. Gun mode sees that by the change of her montage. A press while her sword still shows reloads nothing.
+Gun mode cannot tell a dodge that starts or changes its montage in those 0.25 s from a takedown: the sword shows through
+the dodge and the reload needs another press. A pause does not count toward the time limits of the sword.
+
+With the rifle out her sword is hidden from the player's own camera. Gun mode finds it by its mesh name or by the body
+socket it hangs on, so a weapon picked in the Closet is hidden too.
 
 A new map, a death or a camp warp puts the rifle away. The hidden drone shows again, her facing goes back and the
 arrival's cube goes, once the new EVE is there. A drone part whose path no longer names it is left alone: after a
