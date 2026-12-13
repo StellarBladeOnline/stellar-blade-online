@@ -112,14 +112,16 @@ function Paint.new(o)
         found,failed={},{}
     end
     -- A slot whose material has no glow mask of its own samples its master's placeholder, the words "CHMask NoneAlpha /
-    -- RED Channel / GREEN Channel / Blue Channel": no glow there, the body tint instead. True for such a slot.
+    -- RED Channel / GREEN Channel / Blue Channel": no glow there, the body tint instead. True for such a slot, false for one with a mask
+    -- of its own, nil for a material with no such parameter.
     local function plain(m,col)
         local ok,mask=pcall(function()
             -- A null texture (a slot with no such parameter) has no name to read.
             local texture=U.valid(m:K2_GetTextureParameterValue(FName('Emissive')))
             return texture and texture:GetFName():ToString()
         end)
-        if not ok or mask~='DefaultTexture_RGB' then return false end
+        if not ok or not mask then return nil end
+        if mask~='DefaultTexture_RGB' then return false end
         local b=BASE_TINT_BOOST
         m:SetScalarParameterValue(FName(GLOW_PARAM),0.0)
         m:SetVectorParameterValue(FName(GLOW_COLOR),{R=0,G=0,B=0,A=0})
@@ -159,8 +161,19 @@ function Paint.new(o)
             end
             mesh:SetVectorParameterValueOnMaterials(FName(GLOW_COLOR),col)
             mesh:SetScalarParameterValueOnMaterials(FName(GLOW_PARAM),GLOW_POWER)
+            local own={} -- slots with a glow mask of their own
             for i=0,r.count-1 do
-                if plain(U.valid(mesh:GetMaterial(i)),col) then plains=plains+1 end
+                local slot=U.valid(mesh:GetMaterial(i))
+                local p=plain(slot,col)
+                if p then plains=plains+1 elseif p==false then own[#own+1]=slot end
+            end
+            -- Beside a body-tinted slot those would glow at their mask alone: Abaddon (CH_M_NA_39) was green from the
+            -- hips down with his own colours above. They get the body tint too.
+            if plains>0 then
+                local b=BASE_TINT_BOOST
+                for _,slot in ipairs(own) do
+                    slot:SetVectorParameterValue(FName(BASE_TINT),{R=col.X*b,G=col.Y*b,B=col.Z*b,A=1})
+                end
             end
             local m=U.valid(mesh:GetMaterial(0))
             r.mid=m and U.address(m)
