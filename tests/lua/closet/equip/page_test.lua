@@ -20,6 +20,8 @@ local Slots = require('closet.slots')
 local Model = require('closet.ui.model')
 local Rows = require('closet.equip.rows')
 local EquipPage = require('closet.equip.page')
+-- The turntable's weapon stands at the first tick here: its wait for a still view is turntable_test.lua's.
+require('closet.equip.turntable').WAIT = 0
 EquipPage.TICK = 0 -- Every test tick reads the list.
 local WARM = EquipPage.WARM
 EquipPage.WARM = 0 -- Every test tick runs every part (a_first_show_takes_one_part_a_frame checks the spread).
@@ -6616,26 +6618,27 @@ return run('page', {
         q.pad('back'); B.focus_id = 'head'; q.tick(); q.pad('select')
         q.forget('test') same(c.frames, {true, false, true, false}, 'forget puts it back')
     end,
-    -- Focus on our Presets tile on the top screen frames her whole body (cam.top_view), once a focus change; the Head
-    -- tile does not. The Presets page's open frames it again after SB's list open (its camera set FUN_141dbeed0
+    -- Focus on a tile of ours on the top screen frames her whole body (cam.top_view), once a focus change. The Presets
+    -- page's open frames it again after SB's list open (its camera set FUN_141dbeed0
     -- snaps to a slot's close-up); back on the tile after the Presets page frames it again.
     presets_tile_focus_frames_her_whole_body = function()
         local c = fake_cam()
         c.tops, c.released, c.probes = 0, 0, {}
         function c.top_view(v) if v == false then c.released = c.released + 1 else c.tops = c.tops + 1 end end
         function c.probe(tag) c.probes[#c.probes + 1] = tag end
-        local p, _, _, _, _, B = on_button({}, 'presets', {cam = c})
+        local p, s, _, _, _, B = on_button({}, 'presets', {cam = c})
         eq(c.tops, 1, 'focused: the top view') p.tick() eq(c.tops, 1, 'once a focus change')
-        B.focus_id = 'head'; p.tick() eq(c.tops, 1, 'the Head tile: no top view')
-        eq(c.released, 1, "the Head tile: the top view's hold released")
-        B.focus_id = 'presets'; p.tick() eq(c.tops, 2, 'back on Presets')
-        p.pad('select') eq(c.tops, 3, 'the Presets page frames her whole body at its open')
+        B.focus_id = 'head'; p.tick() eq(c.tops, 2, 'the Head tile too') eq(c.released, 0, 'the hold kept')
+        B.focus_id = nil; p.tick() eq(c.released, 1, "SB's tile: the top view's hold released")
+        B.focus_id = 'presets'; p.tick() eq(c.tops, 3, 'back on Presets')
+        p.pad('select') eq(c.tops, 4, 'the Presets page frames her whole body at its open')
         same(c.probes, {'presets open'}, 'the open probes the studio')
-        p.tick() eq(c.tops, 3, 'once an open') eq(c.released, 1, 'the page open: the hold kept')
-        p.pad('back') p.tick() eq(c.tops, 4, 'the grid on the Presets tile again') eq(c.released, 1, 'still held')
-        B.focus_id = 'head'; p.tick() p.pad('select') eq(c.released, 3, 'the Head tile and its page release it')
+        p.tick() eq(c.tops, 4, 'once an open') eq(c.released, 1, 'the page open: the hold kept')
+        p.pad('back') p.tick() eq(c.tops, 5, 'the grid on the Presets tile again') eq(c.released, 1, 'still held')
+        B.focus_id = 'head'; p.tick() p.pad('select') eq(c.released, 2, 'the Head page releases it')
         -- Final check of 298db9a2: SB's own tile (no id of ours) releases it too, so SB's slot close-up stays SB's.
         p.pad('back') B.focus_id = 'presets'; p.tick() local held = c.released
+        p.tick() s.now = s.now + EquipPage.SETTLE + 1 -- The grid settled after the close.
         B.focus_id = nil; p.tick() eq(c.released, held + 1, "SB's tile: the top view's hold released")
         -- The key and the mouse open the page the same way (a click opens it with no focus change).
         for _, how in ipairs({'key', 'click'}) do
@@ -6643,7 +6646,7 @@ return run('page', {
             d.tops, d.probes = 0, {}
             function d.top_view(v) if v ~= false then d.tops = d.tops + 1 end end
             function d.probe(tag) d.probes[#d.probes + 1] = tag end
-            local q, s, _, _, _, QB = on_button({}, 'head', {cam = d})
+            local q, s, _, _, _, QB = on_button({}, nil, {cam = d})
             if how == 'key' then
                 QB.focus_id = 'presets'; q.tick()
                 eq(d.tops, 1, how .. ': the tile') eq(q.key('select'), true)
@@ -6661,6 +6664,101 @@ return run('page', {
                 same(d.probes, {'presets open', 'presets refill'}, 'click: the open and the refill probe the studio')
             end
         end
+    end,
+    -- Schizo's recording of 13 Dec 2026: backing out of the Weapons page released the whole-body hold as the focus came
+    -- back to its tile, so SB's close sequence cut to a close-up. The tile keeps the hold as the Presets tile does.
+    weapons_tile_keeps_her_whole_body = function()
+        for _, how in ipairs({'pad', 'key'}) do
+            local c = fake_cam()
+            local held = false
+            local let = 0
+            function c.top_view(v) held = v ~= false; if not held then let = let + 1 end end
+            local p, s, _, _, _, B = on_button({}, 'weapons', {cam = c, weapon = weapons({SPEAR})})
+            s.W.set.GetClass = function() return F.obj('X', {GetFullName = function()
+                return 'WidgetBlueprintGeneratedClass /Game/UI/WB_Equip_Set.WB_Equip_Set_C' end}) end
+            eq(held, true, how .. ': focused')
+            for _ = 1, 2 do
+                p[how]('select') p.tick() eq(held, true, how .. ': open')
+                s.hooks['/Game/UI/WB_Equip_Set.WB_Equip_Set_C:EventNotification'](nil,
+                    {get = function() return {ToString = function() return 'InvenOpen' end} end})
+                eq(held, true, how .. ": SB's open under our page: kept")
+                p[how]('back') for _ = 1, 5 do p.tick() end
+                eq(held, true, how .. ': backed out')
+            end
+            eq(let, 0, how .. ': never released between')
+            -- SB opens its own list from a click on its tile with no focus change read yet: SB's camera at once.
+            local hook = s.hooks['/Game/UI/WB_Equip_Set.WB_Equip_Set_C:EventNotification']
+            local function sb(name) hook(nil, {get = function() return {ToString = function() return name end} end}) end
+            sb('InvenClose') eq(held, true, how .. ": SB's close: kept")
+            sb('InvenOpen') eq(held, false, how .. ": SB's own open: released")
+        end
+    end,
+    -- Review of ec70bf83e: the same cut was left on the Mix and Match grid and the Head page. Their close took the framing
+    -- off, so SB had its close sequence back. The whole-body hold is taken in the close's own call and lasts until the
+    -- focus is back on the tile. A focus that lands on SB's tile instead releases it.
+    mix_and_head_close_keeps_her_whole_body = function()
+        with_more(function()
+            for _, tile in ipairs({'mix', 'head'}) do
+                for _, how in ipairs({'pad', 'key'}) do
+                    local at = tile .. ' ' .. how
+                    local c = fake_cam()
+                    local held, calls = nil, {}
+                    function c.top_view(v) held = v ~= false; calls[#calls + 1] = held and 'hold' or 'let' end
+                    function c.frame(v) held = v == 'base'; calls[#calls + 1] = 'frame ' .. tostring(v) end
+                    local p, s, _, _, _, B = on_button({}, tile, {cam = c})
+                    eq(held, true, at .. ': focused')
+                    p[how]('select')
+                    B.focus_id = nil p.tick() -- The keys' focus before our tile takes it back.
+                    calls = {}
+                    p[how]('back') eq(p.showing(), false, at)
+                    same(calls, {'frame false', 'hold'}, at .. ': held in the same call')
+                    p.tick() p.tick() eq(held, true, at .. ': held while the grid settles')
+                    B.focus_id = tile; p.tick() eq(held, true, at .. ': the focus back')
+                    B.focus_id = nil; p.tick() eq(held, true, at .. ": SB's close took the focus: still held")
+                    for _, v in ipairs(calls) do ok(v ~= 'let', at .. ': never released between') end
+                    B.focus_id = nil; s.now = s.now + EquipPage.SETTLE + 1; p.tick() p.tick()
+                    eq(held, false, at .. ": SB's tile: released")
+                    -- The focus never comes back to our tile: a click ends the settle.
+                    B.focus_id = tile; p.tick() p[how]('select') B.focus_id = nil p.tick()
+                    function B.built() return false end
+                    p[how]('back') p.tick() eq(held, true, at .. ': waits')
+                    s.now = s.now + 1; p.click('left') p.tick() eq(held, false, at .. ': not left held')
+                end
+            end
+        end)
+    end,
+    -- The page code turned itself off over a Mix and Match list: the same hold at that close, until the next focus read decides.
+    an_off_page_over_the_mix_page_holds_her_whole_body = function()
+        with_more(function()
+            for _, at in ipairs({'mix', 'SB'}) do
+                local c = fake_cam()
+                local held = nil
+                function c.top_view(v) held = v ~= false end
+                function c.frame() held = false end
+                local p, s, _, _, _, B = on_button({}, 'mix', {cam = c})
+                all_fit(s)
+                p.pad('select') grid_to(p, s, 'base') s.now = s.now + 1; p.tick()
+                eq(p.key('colour'), true) eq(opened(s)[1], 'open_shape', 'a page over it')
+                s.K.off = true
+                p.pad('down') eq(p.showing(), false) eq(held, true, at .. ': held at the close')
+                B.focus_id = at == 'mix' and 'mix' or nil
+                p.tick() eq(held, at == 'mix', at .. ': the focus decides')
+            end
+        end)
+    end,
+    -- SB opened its own list under the Head page: that list's camera is SB's at our close.
+    head_close_over_sbs_own_list_takes_no_hold = function()
+        local c = fake_cam()
+        local held = false
+        function c.top_view(v) held = v ~= false end
+        function c.frame() held = false end
+        local p, s = on_button({}, 'head', {cam = c})
+        s.W.set.GetClass = function() return F.obj('X', {GetFullName = function()
+            return 'WidgetBlueprintGeneratedClass /Game/UI/WB_Equip_Set.WB_Equip_Set_C' end}) end
+        p.pad('select')
+        s.hooks['/Game/UI/WB_Equip_Set.WB_Equip_Set_C:EventNotification'](nil,
+            {get = function() return {ToString = function() return 'InvenOpen' end} end})
+        p.tick() p.pad('back') eq(p.showing(), false) eq(held, false, "SB's list: no hold of ours")
     end,
     -- Each row change on the Head page logs the studio (cam.probe with the row's id); other pages do not.
     head_page_probes_the_studio_on_a_row_change = function()

@@ -109,6 +109,7 @@ The files in `mod/StellarBladeOnline/Scripts/closet/head/` make the head pieces.
 | --- | --- |
 | `head/stock.lua` | The stock hairs and ponytails: the game's three tables read live as pack-shaped items, their salon colours and colour controls |
 | `head/cut.lua` | The two cut hairs (Nyaaa, Mecha Rabbit), their paths read in the game's asset data |
+| `light.lua` | The light channels, shadow and custom depth of an added mesh, copied from her body. On the engine's default channel it draws black in SB's menu studio |
 | `head/wear.lua` | The dress's head part: the Hair and Ponytail fits on EVE's own head components, the ponytail rule, field 6 of `sbo-closet.txt`, its own watchdog |
 | `head/made.lua` | The components the closet makes for Glasses, Headwear and Mask: made, put on the head socket or master-posed to her body, destroyed, an earlier Lua load's swept |
 
@@ -387,6 +388,13 @@ Out of camera mode the game's own rotate and zoom on the right stick keep workin
 studio's live values. Pan and height move the studio's camera carrier (the components tagged `Spline_Root`) up to
 40 cm either way from where it stood when camera mode started. A reset puts zoom and yaw back to 0 and the carrier
 back there, then nudges the zoom for 0.1 s so the studio camera moves back. Leaving the page puts the carrier back.
+
+The closet's own tiles (Presets, Head, Mix and Match, Weapons), the Presets and Weapons pages and the Mix and Match grid
+hold her whole body in view. The Head page and each Mix and Match region frame their part of her. Closing a page goes
+back to the whole body. The game plays a camera sequence of its own when its list frame opens or closes. While one of
+these views holds, the studio's `SequenceResourceDataAsset` is the empty default of its class, so no sequence starts.
+The game's asset goes back when the view is released: a tile of the game, the game's own list, the menu closed or
+`sbo off`. The turning weapon of the Weapons page shows once the camera is still, after 1 s at most.
 
 ### Preview lighting
 

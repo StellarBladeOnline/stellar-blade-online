@@ -158,10 +158,10 @@
 --     SB's Exterior grid and its lists (SB's studio damps zoom and yaw only on a list [research]; pan and lights work
 --     on both), and on a region page alone (Schizo 1 Dec 2026): there the mouse off our list moves it as on the top
 --     screen (a right press over EVE turns, not back), the right stick turns and LT and RT zoom (cam.tick's view, SB's
---     right stick paused), its hints show, and the Head page zooms in on her head at its open (cam.frame), the zoom
---     from before back at its close. There it ticks each frame and takes the camera words of the keys (cam_*,
---     light_*). Elsewhere those words and L3 do nothing and log once ('camera: not on a closet page' on a page over a
---     region page, once a page open). On a region page a pack piece (a slot and a fit) opens its Colour and options
+--     right stick paused), its hints show, and the Head page zooms in on her head at its open (cam.frame), the
+--     framing off at its close, her whole body held (pace.unframe). There it ticks each frame and takes the camera
+--     words of the keys (cam_*, light_*). Elsewhere those words and L3 do nothing and log once ('camera: not on a
+--     closet page' on a page over a region page, once a page open). On a region page a pack piece (a slot and a fit) opens its Colour and options
 --     page by D-pad Right, the Right arrow and a click on its hint, as on SB's list. A region page of pieces sorts
 --     Default or Favorites (F, Triangle, a click on its 'Sort:' hint; its name in SB's sort label); G, R3 or a click
 --     on its hint marks the piece under the cursor a favourite (presets.fav, the Nano Suit list's), SB's favourite
@@ -910,6 +910,9 @@ function EquipPage.new(o)
                 if sending or off then return end
                 local fine,name=pcall(function() return text:get():ToString() end)
                 if fine and (name=='InvenOpen' or name=='InvenClose') then sb_event=name end
+                -- SB opens its own list (a click on its tile, no focus change read yet): our whole-body hold lets SB's
+                -- camera sequences back before SB plays one (closet/equip/camera.lua's SEQ).
+                if fine and name=='InvenOpen' and #stack==0 and cam.top_view then cam.top_view(false) end
             end)
         end)
         frame_watch=ok or tostring(err)
@@ -1583,6 +1586,14 @@ function EquipPage.new(o)
         if #rows==0 and e.sort then e.sort,e.sort_at=nil,nil; rows=region_rows(e.region,nil,e.sub) end
         return region.open(e.region,rows,menu(),sb_view(),pace.worn_at(rows),region_label(e),e.sub,true)
     end
+    -- The grid's or the Head page's framing off at its close, her whole body held in the same call: SB plays its close
+    -- sequence after our InvenClose returned (review of ec70bf83e: the same close-up cut as on the Weapons page). Not
+    -- over a list SB opened itself under the page: that camera is SB's.
+    function pace.unframe(e)
+        if not (e.region=='head' or e.mix) then return end
+        if cam.frame then cam.frame(false) end
+        if e.sb~='InvenOpen' and cam.top_view then cam.top_view() end
+    end
     -- One level back: the entry's own hidden widgets back; the page under it again, or the page closed (hold 0, our
     -- rows filled again, the selection back on the row that opened it).
     local function back()
@@ -1596,7 +1607,8 @@ function EquipPage.new(o)
         put_back(e)
         if #stack==0 then
             ended(e,true)
-            if (e.region=='head' or e.mix) and cam.frame then cam.frame(false) end -- The framing from before the page.
+            pace.unframe(e)
+            focus.id=false -- The next focus read takes or releases the hold, SB's tile (nil) too.
             if e.region=='custom' then -- Back on the Custom sort: SB's own list close, else SB's list as SB sorted it.
                 local got,no=nil,'no list_close'
                 if o.list_close then got,no=o.list_close() end
@@ -1649,10 +1661,11 @@ function EquipPage.new(o)
             local e=table.remove(stack)
             popped(e,'the online page turned off')
             if e.region then region.close() end
-            -- Review of b4548f6d6: the framing from before the page, as back and drop give it.
-            if (e.region=='head' or e.mix) and cam.frame then pcall(cam.frame,false) end
+            -- Review of b4548f6d6: the framing off, as back and drop do.
+            pcall(pace.unframe,e)
             put_back(e)
         end
+        focus.id=false -- As back.
         ended(root)
     end
     -- A region's page: the first entry (SB's list hidden), our region list with its rows (default
@@ -1913,7 +1926,7 @@ function EquipPage.new(o)
         stack[#stack+1]=e
         if grid then sb_event=nil; e.frame=true; pcall(sb_frame,true,id) end -- SB's events from before ours dropped.
         self.hold(1)
-        -- The Head page frames her head (Schizo 1 Dec 2026); its close puts the zoom from before back.
+        -- The Head page frames her head (Schizo 1 Dec 2026); its close takes the framing off.
         if tile and cam.frame then cam.frame(true) end
         -- Game check of 4 Dec 2026: the Presets page opened on a slot's close-up. SB's list camera set FUN_141dbeed0
         -- writes TargetSplineProgress and LastSplineProgress (+0x810, +0x814) to 0 or 1 by the slot and re-poses at
@@ -3844,11 +3857,16 @@ function EquipPage.new(o)
             end
             sense.f=f
             if f~=focus.id then
-                focus={id=f}
-                -- SB's camera stays on its last tile's close-up there (closet/equip/camera.lua's TOP).
-                if f=='presets' and not sb_list_shown() and cam.top_view then cam.top_view()
-                -- Another tile focused, ours or SB's (f nil on the grid): SB's own slot camera there (camera.lua's
-                -- TOP_HOLD released).
+                focus.id=f
+                -- SB's camera stays on its last tile's close-up on a tile of ours (closet/equip/camera.lua's TOP). Each
+                -- one holds her whole body (recording of 13 Dec 2026: back from the Weapons page the hold ended as the
+                -- focus came back here, so SB's close sequence cut to a close-up).
+                if f and not sb_list_shown() and cam.top_view then cam.top_view()
+                -- No focus while the grid settles after a page (st, close_due): our tile takes it back, so the hold
+                -- stays and the next read decides.
+                elseif not f and (st or pace.close_due) then focus.id=false
+                -- SB's tile focused (f nil on the grid) or SB's list: SB's own camera there (camera.lua's TOP_HOLD
+                -- released).
                 elseif (f or #stack==0) and cam.top_view then cam.top_view(false) end
                 -- Focused after a left click that found no button (Slate's focus came after the click's read).
                 if f and clicked and clock()-clicked<=EquipPage.CLICK_FOCUS then

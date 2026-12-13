@@ -17,6 +17,9 @@ Turntable.MID=95 -- cm above her body component's place (her feet): her middle.
 Turntable.HEIGHT=170 -- cm, EVE's height: the weapon looks FILL of it.
 Turntable.FILL=0.8
 Turntable.SPEED=40 -- degrees a second.
+-- The weapon stands once the camera read within STILL cm of the last tick's place (recording of 13 Dec 2026: placed from a
+-- camera that moved in the same frame it showed far to her left). It waits WAIT s at most, so a held turn never hides it.
+Turntable.STILL,Turntable.WAIT=0.5,1
 
 -- Our own lights on the weapon: at, cm from its middle toward the camera, to the right and up as the camera sees it;
 -- cd, candelas. SB's only studio lights on lighting channel 0, our copy's channel, are three fixed SpotLight_Item_*
@@ -108,6 +111,8 @@ function Turntable.new(o)
     -- {c, ours, key, lights}: SB's sword, the component that turns in its place, the mesh it draws, our lights on it.
     local kept
     local start -- The clock at the turn's start.
+    -- {since, at, done}: the page's start, the camera's last place, the view still (done), until ours stands.
+    local wait
     local said=false
     local function fail(why)
         if not said then said=true; o.log('turntable: '..tostring(why)) end
@@ -156,6 +161,7 @@ function Turntable.new(o)
     function self.tick(on)
         if not on then
             if next(told) then told={} end -- No new table a tick off the page.
+            wait=nil
             return back()
         end
         local c=o.sword()
@@ -169,11 +175,18 @@ function Turntable.new(o)
             end
             local key=o.key(c)
             if not kept then
+                wait=wait or {since=clock()}
+                local was=wait.at
+                wait.at=cam.at
+                wait.done=wait.done or clock()-wait.since>=Turntable.WAIT or was~=nil and math.abs(was.X-cam.at.X)
+                    +math.abs(was.Y-cam.at.Y)+math.abs(was.Z-cam.at.Z)<=Turntable.STILL
+                if not wait.done then return end
                 local ours=o.stand(c)
                 if not ours then return tell('stand','no component of ours made') end
                 kept={c=c,ours=ours,key=key,since=clock(),name=o.full(c),ours_name=o.full(ours),lights={}}
                 c:SetHiddenInGame(true,true)
                 make_lights()
+                wait=nil
             elseif kept.key~=key then -- Another weapon picked: its mesh and materials on ours.
                 o.dress(c,kept.ours)
                 kept.key,kept.since=key,clock()
@@ -202,8 +215,8 @@ function Turntable.new(o)
         end)
         if not ran then fail(why) end
     end
-    -- true while a component of ours turns in SB's sword's place (SB's hidden by us).
-    function self.turning() return kept~=nil end
+    -- true while a component of ours turns in SB's sword's place (SB's hidden by us) or waits for a still view.
+    function self.turning() return kept~=nil or wait~=nil and not wait.done end
     -- The pause menu closed or on another tab, or sbo off (closet/equip/page.lua forget and stop; review of PR 65, F4):
     -- ours gone, SB's shown again, as off the page.
     function self.stop() return self.tick(false) end
