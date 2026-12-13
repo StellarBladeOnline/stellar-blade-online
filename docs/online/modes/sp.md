@@ -342,7 +342,7 @@ enemies' rows (`RL_HZ_M_Stun`) still go. The stuck-enemy, wave and win clocks sh
 `sbo off` stops SP's timers, so a shield would never reach its own end. SP's relay tick calls `legacy/host.lua`'s
 `halt()` while SBO is off. It ends every SP shield that is on (pause, boss entrance, arena load-in, phase test) and
 puts damage back (`SHIELDS OFF (sbo off)` in `UE4SS.log`). With no shield on it writes nothing. A shield end still
-pending does nothing after `sbo on`.
+pending does nothing.
 
 SP also stops when the loader turns this module off (`off_modules['online.modes.sp']`, set when its wiring raises).
 The loader then sets every export to its stub, the relay tick too. It calls no off hook of the module. So
