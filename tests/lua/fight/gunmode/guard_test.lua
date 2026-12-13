@@ -285,8 +285,21 @@ do
     w,gun,sword=world()
     plays(w,LINK); frames(gun,60); w.pawn.skill=false; frames(gun,40)
     assert(sword.bOwnerNoSee==true and w.scale==1,'a held clip')
+    -- Fired meanwhile: each round is a skill of its own, the held clip no new move.
+    for _,aims in ipairs({false,true}) do
+        w,gun,sword=world()
+        plays(w,LINK); frames(gun,60); w.pawn.skill=false; frames(gun,40)
+        if aims then w.pawn.bTPSMode=true; w.down.Gamepad_LeftTrigger=true; frames(gun,10) end
+        w.down[aims and 'Gamepad_RightTrigger' or 'LeftMouseButton']=true
+        for i=1,300 do
+            frames(gun,1); w.pawn.skill=i%12<6
+            assert(sword.bOwnerNoSee==true and w.scale==1,'a round over a held clip')
+        end
+    end
+    w,gun,sword=world()
     plays(w,LINK); frames(gun,60*19); assert(sword.bOwnerNoSee==false)
     frames(gun,60*3); assert(sword.bOwnerNoSee==true and w.scale==1,'strong_max')
+    plays(w); frames(gun,3); plays(w,LINK); frames(gun,20); assert(sword.bOwnerNoSee==false,'played again: a move again')
     plays(w,LINK..'_2'); frames(gun,20); assert(sword.bOwnerNoSee==false,'the next clip is a move again')
 end
 

@@ -85,6 +85,14 @@ do
     run(60,false); made[2].actor.dead=true; run(2,true)
     assert(#made==3)
 end
+-- It goes while it shows (a new map): no write to it, hers stays hidden, a new one next.
+do
+    local _,run=new()
+    run(5,false); run(5,true); made[1].actor.dead=true
+    local n=#moves
+    assert(run(1,true)==true and #moves==n)
+    run(1,true); assert(#made==2)
+end
 -- It cannot be made: said once, hers hides in the aim as before.
 do
     local _,run=new()
