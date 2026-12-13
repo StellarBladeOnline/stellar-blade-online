@@ -899,6 +899,26 @@ assert(ok and spawned[#spawned].parts[2].mesh==meshes[FACE],tostring(message))
 for _,path in ipairs(loads) do assert(path~=NIER,'A missing DLC stays missing after off and on') end
 player=eve
 
+-- A leader with no fallback whose mesh here shares no bone name with hers (a mod on one PC replaced it): it would stand
+-- in its reference pose for good, so it is left out. One shared bone keeps it, as the blade on two bones above.
+do
+    local PIN='/Game/Art/Character/PC/CH_ACC/CH_ACC_HairPin.CH_ACC_HairPin'
+    mesh(PIN,{'Band_01','Band_02','Band_03'})
+    local pinned=her_parts()
+    pinned[7]={name='ACC_HairPin',parent=0,socket='SC_HairACC',path=PIN,names={'Clip','Clip_02'},
+        place='0 0 0 1 0 0 0 1 1 1'}
+    send(602,pinned)
+    ok,message=build()
+    assert(ok and message:find('; ACC_HairPin: '..PIN:gsub('%p','%%%0')..' has 3 bones, not 2, drawn as '
+        ..PIN:gsub('%p','%%%0')..' %(0 of 3 bones follow%), left out'),message)
+    assert(message:find('^Ghost 602 built: 6 parts %(3 leaders%), .*, 1 left out'),message)
+    local pins=0
+    for _,p in ipairs(spawned[#spawned].parts) do
+        if p.mesh==meshes[PIN] then pins=pins+1; assert(p.destroyed,'No frozen pin') end
+    end
+    assert(pins==2,'Added on its own mesh, then by bone name')
+end
+
 -- A built part whose parent part was left out hangs on part 0, at its socket.
 local charmed=her_parts({blade='/Game/Art/Character/Weapon/Gone/Gone.Gone'}) -- Missing, and no fallback.
 charmed[7]={name='Charm',parent=4,socket='SC_Tip',path=BLADE,names={'Root'},place='0 0 0 1 2 0 0 1 1 1'}

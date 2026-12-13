@@ -232,7 +232,9 @@ A part falls back to the base suit when the path rule refuses its path, when you
 when your PC cannot load the mesh (a DLC you do not own, a mod you lack), or when a leader's mesh has other bones than
 the table's. The body falls back to `CH_P_EVE_08` and the hair to `EVE_HR_01`, and each of the fallback's bones follows
 her bone with the same name. Another leader whose mesh has other bones is drawn on that mesh the same way, so a head
-replacer you lack still shows the original head. A part with no fallback is left out, with the parts that follow it.
+replacer you lack still shows the original head. When none of its bones has her bone's name, that leader is left out,
+as nothing would move it. The build line then says `(0 of <n> bones follow), left out`. A part with no fallback is left
+out, with the parts that follow it.
 `sbo basesuit` forces the base suit for the body and hair.
 
 When a part with a mod tag ends up on a fallback or left out, the ghost names the tags once per generation, on screen

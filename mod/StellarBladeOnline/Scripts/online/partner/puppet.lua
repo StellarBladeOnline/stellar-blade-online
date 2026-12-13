@@ -796,6 +796,11 @@ function Puppet.new(link,capture,say,name_tag,look,words,sentinel,solo,slot)
             end
             notes[#notes+1]=string.format('%s: %s %s, drawn as %s (%d of %d bones follow)',part.name,part.path or '-',why,
                 base,follow,#remap)
+            if follow==0 and not based and part.i>0 then -- It would stand in its reference pose for good.
+                notes[#notes]=notes[#notes]..', left out'
+                target:K2_DestroyComponent(actor)
+                return left_out(part)
+            end
             keep(part,target,mesh,based,remap)
         end
         -- One part's step: the table's mesh, then its dyes a step each; else its fallback's (a step of its own when the
