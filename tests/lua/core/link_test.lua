@@ -2040,7 +2040,8 @@ assert(real.write(scratch,'menu_key=F5\n')==true and real.read(scratch)=='menu_k
 assert(real.read(scratch,4)=='menu' and real.read(scratch,64)=='menu_key=F5\n','A read with a limit')
 assert(real.write(scratch,'') and real.read(scratch,4)=='' and real.read(scratch)=='','An empty file reads empty')
 os.remove(scratch)
-local full=io.open('/dev/full','wb')
+-- On Windows /dev/full is a plain file, which takes every write: no full disk to test there.
+local full=package.config:sub(1,1)=='/' and io.open('/dev/full','wb')
 if full then
     full:close()
     assert(real.write('/dev/full','menu_key=F5\n')==false,'A full disk was reported as written')
