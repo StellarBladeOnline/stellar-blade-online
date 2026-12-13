@@ -40,6 +40,9 @@ std::atomic<uint32_t> raid_eve{0};
 bool raid_inited = false; // The game thread's: the ring's vtable set.
 std::atomic<uint32_t> raid_boss[raids::Raid::kBodies] = {};      // The job's: each boss up's GUID, else 0.
 std::atomic<uint64_t> raid_character[raids::Raid::kBodies] = {}; // The game thread's raid_look: its ASBCharacter.
+raids::Look raid_looks[raids::Raid::kBodies]; // The game thread's.
+std::mutex raid_said_m;
+std::vector<std::string> raid_said; // Under raid_said_m: raid_look's lines, which raid_worker.inc's raid_status logs.
 
 raids::Env raid_env() {
   raids::Env e;
@@ -233,17 +236,50 @@ struct RaidFindCharacter {
         game_function<RaidCharacterOf>(kFindCharacter)(reinterpret_cast<void *>(map), guid));
   }
 };
+using RaidSetDraw = void (*)(void *fsb, float cm); // raid.h's kSetDrawDistance
+// No read of the game while the lock is held: a fault would leave it locked.
+__declspec(noinline) void raid_say(const char *line) {
+  std::lock_guard<std::mutex> lock(raid_said_m);
+  raid_said.push_back(line);
+}
+// A boss's character ch was found, with its FSBActor and root component: at the first look its draw distance is set and
+// logged, with EVE's distance (-1: EVE not found); kGroundMs later its height again, which shows a fall through ground
+// not loaded yet.
+void raid_seen(raids::Look &l, uint32_t guid, uint64_t now, uint64_t ch, uint64_t fsb, uint64_t root, uint64_t eve) {
+  const auto place = reinterpret_cast<const float *>(root + pose::kWorldTransform + 0x10); // its world translation
+  char line[240];
+  if (l.first(guid, now)) {
+    l.z = place[2];
+    const float before = at<float>(fsb + raids::kFsbDraw);
+    float metres = -1;
+    if (game::plausible(eve)) {
+      const auto e = reinterpret_cast<const float *>(eve + fight::kLocation); // FSBActor +0x4cc
+      metres = std::sqrt((place[0] - e[0]) * (place[0] - e[0]) + (place[1] - e[1]) * (place[1] - e[1]) +
+                         (place[2] - e[2]) * (place[2] - e[2])) / 100;
+    }
+    game_function<RaidSetDraw>(raids::kSetDrawDistance)(reinterpret_cast<void *>(fsb), raids::kDrawCm);
+    std::snprintf(line, sizeof line,
+                  "raid boss %u seen: %.0f m from EVE, draw %.0f to %.0f cm (its character %.0f, SB's default %.0f), "
+                  "height %.0f",
+                  guid, metres, before, at<float>(fsb + raids::kFsbDraw), at<float>(ch + raids::kCharacterDraw),
+                  at<float>(base + (raids::kDefaultDraw - game::kImageBase)), l.z);
+    raid_say(line);
+  } else if (l.ground(guid, now)) {
+    std::snprintf(line, sizeof line, "raid boss %u ground: height %.0f 3 s after %.0f", guid, place[2], l.z);
+    raid_say(line);
+  }
+}
 constexpr uint64_t kRaidLookMs = 250;
 uint64_t raid_look_next = 0; // The game thread's.
-// Once per kRaidLookMs while not loading: the character of each boss up, 0 with none. A logic task in flight: a later
-// frame tries again.
+// Once per kRaidLookMs while not loading: the character of each boss up, 0 with none, and raid_seen's once-per-boss
+// work. A logic task in flight: a later frame tries again.
 __declspec(noinline) void raid_look() {
   uint32_t guid[raids::Raid::kBodies];
   bool any = false;
   for (int i = 0; i < raids::Raid::kBodies; ++i) {
     guid[i] = raid_boss[i];
     if (!guid[i])
-      raid_character[i] = 0;
+      raid_character[i] = 0, raid_looks[i] = raids::Look{};
     any = any || guid[i];
   }
   const uint64_t now = clock_us() / 1000;
@@ -258,6 +294,8 @@ __declspec(noinline) void raid_look() {
     uint64_t fsb = 0, root = 0;
     if (guid[i])
       raid_character[i] = pilot::find_character(f, raid_plain, objects, s, guid[i], fsb, root);
+    if (guid[i] && raid_character[i])
+      raid_seen(raid_looks[i], guid[i], now, raid_character[i], fsb, root, f.fsb(s.manager, raid_eve));
   }
 }
 

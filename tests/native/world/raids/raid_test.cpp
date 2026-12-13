@@ -82,7 +82,7 @@ int main() {
   { // A fresh raid is idle, asks nothing of the job and prints its line.
     Raid r;
     assert(r.state() == State::idle && r.turn(env()) == Do::none && r.take_despawn() == 0);
-    assert(r.status_line() == "raid=idle why=none tier=0 guid=0 hp=0 killer=0 by=0 world=0 guid2=0");
+    assert(r.status_line() == "raid=idle why=none tier=0 guid=0 hp=0 killer=0 by=0 world=0 guid2=0 asks=0");
   }
 
   { // The guards, in order: theater, photo, EVE respawning, another world, a zone not Public.
@@ -109,6 +109,29 @@ int main() {
     }
   }
 
+  { // The same spawn refused twice for the same reason gives two lines: Lua tells the second answer from the first.
+    Raid r;
+    Env e = env();
+    e.zone_type = 5;
+    std::string line[2];
+    for (std::string &l : line) {
+      assert(r.ask_spawn(spawn_of("1 4100 0 0 0 0 0 0 0 0"), kWorld) && r.turn(e) == Do::none);
+      l = r.status_line();
+    }
+    assert(has(line[0], "raid=refused why=zone") && has(line[1], "raid=refused why=zone") && line[0] != line[1]);
+  }
+
+  { // The looks at a boss: the first once per GUID, the ground check once 3 s later, both again for the next GUID.
+    static_assert(kDrawCm > 10000, "a boss is drawn past the zones' 100 m leash");
+    Look l;
+    assert(!l.first(0, 100) && !l.ground(0, 9000));
+    assert(l.first(kBoss, 1000) && !l.first(kBoss, 1250));
+    assert(!l.ground(kBoss, 1000 + kGroundMs - 1) && l.ground(kBoss, 1000 + kGroundMs) && !l.ground(kBoss, 9000));
+    assert(l.first(901, 10000) && !l.ground(901, 10250) && l.ground(901, 10000 + kGroundMs));
+    l = Look{}; // the boss went: the same GUID counted again after a map load is a new boss
+    assert(l.first(901, 20000));
+  }
+
   { // A null NewActor: refused why=nospawn, no GUID kept.
     Raid r;
     assert(r.ask_spawn(spawn_of("1 0 0 0 0 0 0 0 0 0"), kWorld));
@@ -124,7 +147,7 @@ int main() {
     assert(r.turn(env()) == Do::watch);
     r.watch(alive(), env());
     assert(r.state() == State::up);
-    assert(r.status_line() == "raid=up why=none tier=2 guid=900 hp=5000 killer=0 by=0 world=5 guid2=0");
+    assert(r.status_line() == "raid=up why=none tier=2 guid=900 hp=5000 killer=0 by=0 world=5 guid2=0 asks=1");
     // A second spawn while ours is alive is refused and leaves the watch on.
     assert(!r.ask_spawn(spawn_of("3 4100 0 0 0 0 0 0 0 0"), kWorld));
     assert(r.state() == State::up && r.guid() == kBoss && r.turn(env()) == Do::watch);
@@ -149,7 +172,7 @@ int main() {
     s.life = 3, s.hp = 0, s.last_player = kEve;
     r.watch(s, env());
     assert(r.state() == State::killed && r.killer());
-    assert(r.status_line() == "raid=killed why=none tier=2 guid=900 hp=0 killer=1 by=77 world=5 guid2=0");
+    assert(r.status_line() == "raid=killed why=none tier=2 guid=900 hp=0 killer=1 by=77 world=5 guid2=0 asks=1");
     assert(r.turn(env()) == Do::none && r.take_despawn() == 0); // the body stays; SB's timer removes it
   }
 
@@ -251,7 +274,7 @@ int main() {
     Raid r = up();
     r.set_off(true);
     assert(r.state() == State::off && r.take_despawn() == kBoss && r.take_despawn() == 0);
-    assert(r.status_line() == "raid=off why=none tier=0 guid=0 hp=0 killer=0 by=0 world=0 guid2=0");
+    assert(r.status_line() == "raid=off why=none tier=0 guid=0 hp=0 killer=0 by=0 world=0 guid2=0 asks=0");
     assert(!r.ask_spawn(spawn_of("1 4100 0 0 0 0 0 0 0 0"), kWorld) && r.turn(env()) == Do::none);
     r.set_off(false);
     assert(r.state() == State::idle && r.ask_spawn(spawn_of("1 4100 0 0 0 0 0 0 0 0"), kWorld));

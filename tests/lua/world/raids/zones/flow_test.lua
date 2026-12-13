@@ -51,8 +51,9 @@ w.mode='host'; w.f.tick(); w.mode='none'
 w.photo='photo mode is on'; w.f.tick(); w.photo=nil
 w.busy=true; w.f.tick(); w.busy=false
 assert(#w.asks==0)
--- within 40 m: raid spawn with the drawn body's first row, the spot, the yaw and the tier's rates
-w.f.tick()
+-- past 90 m: nothing. Within: raid spawn with the drawn body's first row, the spot, the yaw and the tier's rates
+walk(w,9100); w.f.tick(); assert(#w.asks==0)
+walk(w,8900); w.f.tick()
 assert(#w.asks==1,#w.asks)
 local tier_s,char=w.asks[1]:match('^raid spawn (%d) (%d+) 0 0 0 0 0 90 ')
 assert(tier_s and char,w.asks[1])
@@ -74,8 +75,9 @@ local T=require('ui.text')
 w.o.words=function() return T.de end
 w.clock=w.clock+1; w.f.tick(); assert(w.titles[2]==Bodies.name(st.key,st.tier,T.de) and w.titles[2]~=w.titles[1])
 w.o.words=nil
--- EVE past 80 m: raid drop, back to idle; the boss comes back at the next visit
-walk(w,8100); w.f.tick()
+-- EVE past 100 m: raid drop, back to idle; the boss comes back at the next visit
+walk(w,9900); w.f.tick(); assert(w.f.state().phase=='up')
+walk(w,10100); w.f.tick()
 assert(w.asks[#w.asks]=='raid drop' and w.f.state().phase=='idle')
 walk(w,0); w.status='raid=gone why=drop tier=1'; w.f.tick()
 assert(w.asks[#w.asks]==w.asks[1])
@@ -104,6 +106,16 @@ w3.status='raid=refused why=nospot tier=1'; w3.f.tick()
 assert(w3.f.state().phase=='idle')
 w3.clock=10; w3.f.tick(); assert(#w3.asks==1)
 w3.clock=31; w3.f.tick(); assert(#w3.asks==2)
+-- refused because EVE stands in another of SB's zones (90 m out she can be): asked again after 2 s. The second
+-- refusal differs from the first by the native line's asks= only.
+local wz=world(); walk(wz,8900); wz.f.tick()
+wz.status='raid=refused why=zone tier=1 asks=1'; wz.f.tick()
+assert(wz.f.state().phase=='idle')
+wz.clock=1; wz.f.tick(); assert(#wz.asks==1)
+wz.clock=2.1; wz.f.tick(); assert(#wz.asks==2,#wz.asks)
+wz.status='raid=refused why=zone tier=1 asks=2'; wz.f.tick()
+assert(wz.f.state().phase=='idle')
+wz.clock=4.2; wz.f.tick(); assert(#wz.asks==3)
 -- no answer in 10 s: raid drop
 local w4=world(); walk(w4,0); w4.f.tick(); w4.clock=11; w4.f.tick()
 assert(w4.asks[2]=='raid drop' and w4.f.state().phase=='idle')

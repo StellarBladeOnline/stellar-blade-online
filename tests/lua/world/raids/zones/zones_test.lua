@@ -49,8 +49,9 @@ for _,z in ipairs(List.LIST) do
     assert(z.max>=2 and z.max<=6)
     if z.max==6 then assert(z.world=='WasteLandB') end
 end
--- every spot is read in game; spots stand APART m from each other, more than two leashes
-assert(Z.APART>2*Z.LEASH)
+-- every spot is read in game; spots stand APART m from each other. EVE leaves one zone's leash before she enters
+-- another's core
+assert(Z.CORE+Z.LEASH<=Z.APART and Z.CORE<Z.LEASH)
 for _,z in ipairs(List.LIST) do assert(z.at and #z.at==3,z.id) end
 for i,a in ipairs(List.LIST) do for j,b in ipairs(List.LIST) do
     if i<j and a.at and b.at and a.world==b.world then assert(Z.metres(a.at,b.at)>=Z.APART,a.id..' '..b.id) end
@@ -59,7 +60,7 @@ end end
 -- pay: 40 x tier first kill of the zone that day, 10 x tier after; no pay for a bad tier
 assert(Z.reward(1,true)==40 and Z.reward(6,true)==240 and Z.reward(3,false)==30)
 assert(Z.reward(0,true)==nil and Z.reward(7,false)==nil and Z.reward(2.5,true)==nil)
-assert(Z.REST==900 and Z.CORE==40 and Z.LEASH==80)
+assert(Z.REST==900 and Z.CORE==90 and Z.LEASH==100)
 assert(math.abs(Z.metres({0,0,0},{3000,4000,999})-50)<1e-9)
 
 -- tier weights

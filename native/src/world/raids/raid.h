@@ -47,6 +47,36 @@ constexpr float kMaxBody = 10;      // s: the longest of the raid bosses' rows, 
 // The time left a raid boss's dead body gets: SB's, kMaxBody at most.
 inline float body_time(float left) { return left > kMaxBody ? kMaxBody : left; }
 
+// SB's draw distance of one actor. FUN_141a86890(FSBActor *, float cm) stores it at FSBActor +0x5c0, then writes the
+// character's +0xb8 (its DrawDistance) and marks its meshes for a new render state: the game thread only.
+// FUN_141a6a150 calls it with the EventSpawn row's +0x4c. Our bosses have no row, so +0x5c0 stays 0 and FUN_141a868e0
+// takes the global 0x146d3241c instead (FUN_141aac720 fills it from SB's config, 5000 cm by default).
+constexpr uint64_t kSetDrawDistance = 0x141a86890, kDefaultDraw = 0x146d3241c;
+constexpr size_t kFsbDraw = 0x5c0, kCharacterDraw = 0xb8;
+constexpr float kDrawCm = 12000;    // Past the zones' 100 m leash (world/raids/zones/rules.lua).
+constexpr uint64_t kGroundMs = 3000; // The second read of a boss's height, for the log.
+
+// The game thread's looks at one boss (raid_game.inc's raid_look): what is done once per boss. A new Look once it goes.
+struct Look {
+  uint32_t guid = 0;
+  uint64_t since = 0;
+  float z = 0; // the boss's height at the first look
+  bool grounded = false;
+  // The first look that has guid's character.
+  bool first(uint32_t g, uint64_t now_ms) {
+    if (!g || g == guid)
+      return false;
+    guid = g, since = now_ms, grounded = false;
+    return true;
+  }
+  // Once, kGroundMs after it.
+  bool ground(uint32_t g, uint64_t now_ms) {
+    if (!g || g != guid || grounded || now_ms < since + kGroundMs)
+      return false;
+    return grounded = true;
+  }
+};
+
 // `raid spawn <tier> <char> <spawn id> <index> <x> <y> <z> <yaw> <hp> <atk> [<char 2>]`, the words after `raid spawn`.
 // char 2: a pair fight's second CharacterTable row, spawned beside the first; 0 or absent for one boss.
 struct Spawn {
@@ -140,6 +170,7 @@ public:
     if (state_ == State::off || state_ == State::fault || state_ == State::asked || state_ == State::up)
       return false;
     spawn_ = s, world_ = world, hp_ = 0, by_ = 0, killer_ = false;
+    ++asks_;
     clear_bodies();
     set(State::asked, Why::none);
     return true;
@@ -277,12 +308,13 @@ public:
   const Spawn &spawn() const { return spawn_; }
 
   // raid=<state> why=<word> tier=<t> guid=<n> hp=<n> killer=<0|1> by=<guid> world=<fname index> guid2=<n>
-  // hp: the bosses alive, summed. guid2: a pair's second boss, 0 for one boss.
+  // asks=<n>. hp: the bosses alive, summed. guid2: a pair's second boss, 0 for one boss. asks: the spawns taken, so
+  // Lua tells a refusal from the same one before it.
   std::string status_line() const {
     return std::string("raid=") + state_word(state_) + " why=" + why_word(why_) + " tier=" +
            std::to_string(spawn_.tier) + " guid=" + std::to_string(guid_[0]) + " hp=" + std::to_string(hp_) +
            " killer=" + (killer_ ? "1" : "0") + " by=" + std::to_string(by_) + " world=" + std::to_string(world_) +
-           " guid2=" + std::to_string(guid_[1]);
+           " guid2=" + std::to_string(guid_[1]) + " asks=" + std::to_string(asks_);
   }
 
 private:
@@ -310,7 +342,7 @@ private:
   State state_ = State::idle;
   Why why_ = Why::none;
   Spawn spawn_;
-  uint32_t world_ = 0, by_ = 0;
+  uint32_t world_ = 0, by_ = 0, asks_ = 0;
   uint32_t guid_[kBodies] = {}, despawn_[kBodies] = {};
   bool down_[kBodies] = {};
   int32_t hp_ = 0;

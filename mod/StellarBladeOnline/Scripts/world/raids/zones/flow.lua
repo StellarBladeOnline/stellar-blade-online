@@ -8,13 +8,14 @@
 -- visit. A kill by EVE pays 40 or 10 x tier (rules.lua) through SP's ledger under raidz<zone>t<tier>@<day>#<unix>;
 -- the zone rests REST s from that time. No entry price. Single play only (no Coop session, never in Online: D5 pays
 -- Online from the server wallet), never during sbo off, photo mode or a raid of raid.lua, and only on a coop save with
--- SP installed. A refused spawn, or a boss ended by a map load or EVE's death, waits RETRY s.
+-- SP installed. A refused spawn, or a boss ended by a map load or EVE's death, waits RETRY s. A spawn refused because
+-- EVE stands in another of SB's zones (why zone) waits ZONE s only: CORE m out she can be past the spot's border.
 local Bodies=require('world.raids.zones.bodies')
 local Draw=require('world.raids.zones.draw')
 local List=require('world.raids.zones.list')
 local Z=require('world.raids.zones.rules')
 local WORLDS=require('core.worlds')
-local F={ANSWER=10,RETRY=30,TITLE=1}
+local F={ANSWER=10,RETRY=30,ZONE=2,TITLE=1}
 -- The raid stats added on top of the body's own per raid tier (stat 4 MaxHP rate, stat 28 attack rate), as the raid
 -- zone proposal's table (revision 2) sets them. raid spawn takes rates from 0 to 50.
 F.HP={2,3,4.5,6,8,10}
@@ -126,7 +127,7 @@ function F.new(o)
                 return o.tell('near')
             end
             if s.state=='refused' or s.state=='fault' or s.state=='off' or s.state=='gone' then
-                wait[t.zone.id]=o.clock()+F.RETRY
+                wait[t.zone.id]=o.clock()+(s.why=='zone' and F.ZONE or F.RETRY)
                 return idle(s.state..' '..tostring(s.why))
             end
         end

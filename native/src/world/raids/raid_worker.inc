@@ -38,7 +38,15 @@ std::string ask_raid(const sbo::Request &request) {
 
 // sbo-status.txt's raid line (world/raids/raid.h's status_line), then ch=<hex>,<hex>: each boss's ASBCharacter from
 // raid_game.inc's raid_look (0 with none), for world/raids/zones/paint.lua; off after sbo off and off the pinned build.
+// Each worker pass asks for it, so raid_look's lines go to the log here.
 std::string raid_status() {
+  std::vector<std::string> lines;
+  {
+    std::lock_guard<std::mutex> lock(raid_said_m);
+    lines.swap(raid_said);
+  }
+  for (const std::string &line : lines)
+    say(line);
   std::lock_guard<std::mutex> lock(raid_m);
   raid_sync();
   char ch[48];
