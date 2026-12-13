@@ -5,16 +5,19 @@
 -- zone's spot (list.lua, on its map) whose rest is over: the zone's boss (draw.lua, seeded by this save and the
 -- zone's kill count, so the same boss until it is killed) is asked of the native part (raid spawn, as raid.lua asks
 -- it) at the spot. EVE farther than LEASH m or off the map: raid drop, the boss goes and comes back whole at the next
--- visit. A kill by EVE pays 40 or 10 x tier (rules.lua) through SP's ledger under raidz<zone>t<tier>@<day>#<unix>;
+-- visit. From WARM m on the native part loads the boss's blueprint class ahead (raid warm), so the spawn does not load
+-- it in one frame; the spawn waits for that unless EVE is within CLOSE m.
+-- A kill by EVE pays 40 or 10 x tier (rules.lua) through SP's ledger under raidz<zone>t<tier>@<day>#<unix>;
 -- the zone rests REST s from that time. No entry price. Single play only (no Coop session, never in Online: D5 pays
 -- Online from the server wallet), never during sbo off, photo mode or a raid of raid.lua, and only on a coop save with
--- SP installed. A refused spawn, or a boss ended by a map load or EVE's death, waits RETRY s.
+-- SP installed. A refused spawn, or a boss ended by a map load or EVE's death, waits RETRY s. A spawn refused because
+-- EVE stands in another of SB's zones (why zone) waits ZONE s only: CORE m out she can be past the spot's border.
 local Bodies=require('world.raids.zones.bodies')
 local Draw=require('world.raids.zones.draw')
 local List=require('world.raids.zones.list')
 local Z=require('world.raids.zones.rules')
 local WORLDS=require('core.worlds')
-local F={ANSWER=10,RETRY=30,TITLE=1}
+local F={ANSWER=10,RETRY=30,ZONE=2,TITLE=1,LOOK=1,LOAD=5}
 -- The raid stats added on top of the body's own per raid tier (stat 4 MaxHP rate, stat 28 attack rate), as the raid
 -- zone proposal's table (revision 2) sets them. raid spawn takes rates from 0 to 50.
 F.HP={2,3,4.5,6,8,10}
@@ -69,9 +72,12 @@ end
 -- unix() the unix time, zones (tests only; default List.LIST).
 function F.new(o)
     local self={}
-    local t={phase='idle'} -- phase: idle, spawn, up, pay. Then zone, key (body), tier, before, due, kill (unix).
+    -- phase: idle, warm (sbo raid try's load), spawn, up, pay. Then zone, key (body), tier, before, due, kill (unix).
+    local t={phase='idle'}
     local wait={}          -- zone id -> clock time before which a refused zone is not asked again
     local said=nil
+    local warmed=nil       -- the paths of the last raid warm, nil once let go
+    local look=0           -- the clock time of the next look at a zone EVE is not within CORE m of
     local function note(m) if m~=said then said=m; o.log(m) end end
     local function idle(why)
         if why then o.log('raid zone '..(t.zone and t.zone.id or '-')..': '..why) end
@@ -82,32 +88,64 @@ function F.new(o)
             and Z.metres({me.at.X,me.at.Y,me.at.Z},z.at)<=r
     end
 
-    -- The zone EVE stands in and its boss, or nil and why not.
-    local function pick(me,now)
+    -- Asks the native part to load body key's classes, once. True once it answered for them, loaded or not. Its line
+    -- names every path: two bodies can share the first.
+    local function warm(key)
+        local line=Bodies.warm(key)
+        if warmed~=line then
+            if not o.ask('raid warm '..line) then return false end
+            warmed=line
+        end
+        local state,paths=('\n'..(o.status() or '')):match('\nraid_warm=(%a+) ([^\r\n]*)')
+        return paths==line and (state=='ready' or state=='failed')
+    end
+    local function cool()
+        if warmed and o.ask('raid warm off') then warmed=nil end
+    end
+
+    -- The nearest zone within WARM m of EVE and the metres to it, or nil.
+    local function nearest(me)
+        local best,m
         for _,z in ipairs(o.zones or List.LIST) do
-            if near(z,me,Z.CORE) then
-                if (wait[z.id] or 0)>o.clock() then return nil end
-                local lines,kw=o.sp.keys('raidz')
-                if not lines then return nil,kw end
-                local n,last=F.kills(lines,z.id)
-                if last and now-last<Z.REST then return nil end
-                local seed=o.seed()
-                if not seed then return nil,'no seed for this save' end
-                local key,tier=Draw.draw(z,Draw.seed(seed,z.id,n))
-                return z,key,tier
+            if near(z,me,Z.WARM) then
+                local d=Z.metres({me.at.X,me.at.Y,me.at.Z},z.at)
+                if not m or d<m then best,m=z,d end
             end
         end
+        return best,m
+    end
+    -- The boss zone z has now, or nil and why not.
+    local function pick(z,now)
+        if (wait[z.id] or 0)>o.clock() then return nil end
+        local lines,kw=o.sp.keys('raidz')
+        if not lines then return nil,kw end
+        local n,last=F.kills(lines,z.id)
+        if last and now-last<Z.REST then return nil end
+        local seed=o.seed()
+        if not seed then return nil,'no seed for this save' end
+        return Draw.draw(z,Draw.seed(seed,z.id,n))
     end
 
     local steps={}
     function steps.idle()
-        if o.off() or o.online() or not o.slot() or o.mode()~='none' or o.blocked() or o.busy() then return end
+        if o.off() then return end
+        if o.online() or not o.slot() or o.mode()~='none' then return cool() end
+        if o.blocked() or o.busy() then return end
         local me=o.me()
-        local z,key,tier=pick(me,o.unix())
-        if not z then
-            if key then note('raid zone: '..key) end
+        if not me then return end
+        local z,metres=nearest(me)
+        if not z then return cool() end
+        if metres>Z.CORE then
+            if o.clock()<look then return end
+            look=o.clock()+F.LOOK
+        end
+        local key,tier=pick(z,o.unix())
+        if not key then
+            if tier then note('raid zone: '..tier) end
             return
         end
+        local ready=warm(key)
+        if metres>Z.CORE or metres>Z.CLOSE and not ready then return end
         local b,s=Bodies.of(key),parse(o.status())
         local at=z.at
         local ok,why=o.ask(F.spawn_line(b,tier,at,z.yaw or 0))
@@ -118,6 +156,16 @@ function F.new(o)
         o.log(string.format('raid zone %s: %s, tier %d asked',z.id,Bodies.name(key,tier),tier))
         t={phase='spawn',zone=z,key=key,tier=tier,before=s and s.line,due=o.clock()+F.ANSWER}
     end
+    -- sbo raid try: the spawn once the body's classes answered, LOAD s after the ask at most.
+    function steps.warm()
+        if not warm(t.key) and o.clock()<t.due then return end
+        local b,s,at=Bodies.of(t.key),parse(o.status()),t.zone.at
+        local ok,why=o.ask(F.spawn_line(b,t.tier,at,0))
+        if not ok then return idle(tostring(why)) end
+        o.log(string.format('raid zone try: %s (%d), tier %d asked at %d %d %d',Bodies.name(t.key,t.tier),b.rows[1][2],
+            t.tier,at[1],at[2],at[3]))
+        t.phase,t.before,t.due='spawn',s and s.line,o.clock()+F.ANSWER
+    end
     function steps.spawn()
         local s=parse(o.status())
         if s and s.line~=t.before then
@@ -126,7 +174,7 @@ function F.new(o)
                 return o.tell('near')
             end
             if s.state=='refused' or s.state=='fault' or s.state=='off' or s.state=='gone' then
-                wait[t.zone.id]=o.clock()+F.RETRY
+                wait[t.zone.id]=o.clock()+(s.why=='zone' and F.ZONE or F.RETRY)
                 return idle(s.state..' '..tostring(s.why))
             end
         end
@@ -218,13 +266,8 @@ function F.new(o)
         for w,map in pairs(WORLDS) do if me and map==me.map then world=w end end
         if not world then return false,'EVE is not on a story map' end
         local at={math.floor(me.at.X+1000),math.floor(me.at.Y),math.floor(me.at.Z)}
-        local s=parse(o.status())
-        local ok,why=o.ask(F.spawn_line(b,n,at,0))
-        if not ok then return false,tostring(why) end
-        t={phase='spawn',zone={id='try',world=world,at=at},key=key,tier=n,test=true,before=s and s.line,
-            due=o.clock()+F.ANSWER}
-        o.log(string.format('raid zone try: %s (%d), tier %d asked at %d %d %d',Bodies.name(key,n),b.rows[1][2],n,
-            at[1],at[2],at[3]))
+        t={phase='warm',zone={id='try',world=world,at=at},key=key,tier=n,test=true,due=o.clock()+F.LOAD}
+        steps.warm()
         return true,'asked: '..Bodies.name(key,n)
     end
 
@@ -248,7 +291,7 @@ function F.new(o)
         -- A Coop session began (or the link mode is no longer none) or Online began with a boss asked or up: the boss
         -- goes with no pay on this PC, as at a map load. The shared fight never mirrors it (no EventSpawn id). The test
         -- boss of sbo raid try (a staff word in Online) pays nothing: Online leaves it.
-        if t.phase=='spawn' or t.phase=='up' then
+        if t.phase=='warm' or t.phase=='spawn' or t.phase=='up' then
             local why=o.mode()~='none' and 'the link mode is '..tostring(o.mode())
                 or not t.test and o.online() and 'Online began'
             if why then

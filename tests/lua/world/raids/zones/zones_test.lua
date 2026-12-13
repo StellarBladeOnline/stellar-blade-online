@@ -40,8 +40,42 @@ for _,b in ipairs(Bodies.LIST) do
 end
 for t=1,6 do assert(homes[t],'no boss at home on tier '..t) end
 assert(Bodies.of('scarlet').home==nil and Bodies.of('providence').home==6 and Bodies.of('mann').home==6)
+-- native/src/world/raids/raid.h's kTachy: her dead body goes after 0.6 s
+assert(Bodies.of('tachy').rows[1][2]==985040110)
 assert(Bodies.name('mann',6)=='Last Guard Mann' and Bodies.name('belial',1)=='Thornblade Belial')
 assert(Bodies.name('nope',1)==nil and Bodies.name('raven',7)==nil)
+
+-- each row's blueprint class, as raid.h's parse_warm takes it: object paths of core/keep.lua's kind, 5 a body at most
+-- and, with "raid warm ", inside the native part's 2048 bytes. A pair of one row names its class once.
+local Keep=require('core.keep')
+local classes={}
+for _,b in ipairs(Bodies.LIST) do
+    local n,line=0,Bodies.warm(b.key)
+    for p in line:gmatch('%S+') do n=n+1; classes[p]=true; assert(Keep.path_ok(p) and #p<=192,p) end
+    assert(n>=1 and n<=5 and #line<2000,b.key)
+end
+assert(Bodies.warm('royal_guards')
+    =='/Game/Art/Character/NPC/CH_NPC_Rael/Blueprints/CH_NPC_Rael_Blueprint.CH_NPC_Rael_Blueprint_C')
+assert(select(2,Bodies.warm('corrupter_pack'):gsub('%S+',''))==2)
+assert(classes['/Game/Art/Character/Monster/CH_M_NA_46/BluePrints/CH_M_NA_46_Var01_BluePrint.CH_M_NA_46_Var01_BluePrint_C'])
+-- Tachy's load has the show that covers her death too, the paths of raid.h's kCoverAssets
+local cover={}
+for p in Bodies.warm('tachy'):gmatch('%S+') do cover[#cover+1]=p end
+assert(#cover==4 and cover[1]:match('CH_M_NA_21_Blueprint_C$'))
+local f=assert(io.open('native/src/world/raids/raid.h','rb'))
+local source=f:read('a')
+f:close()
+for i=2,4 do assert(source:find('"'..cover[i]..'"',1,true),cover[i]) end
+-- a map load drops a dead body still to cover: raid_game.inc's raid_frame clears raid_fallen while it loads
+f=assert(io.open('native/src/world/raids/raid_game.inc','rb'))
+local game=f:read('a')
+f:close()
+local loading=game:match('void raid_frame%(%) {.-\n  if %(load%) {(.-)\n  }')
+assert(loading and loading:find('for %(auto &%w+ : raid_fallen%)%s+%w+ = 0;'),'raid_fallen outlives a map load')
+-- her body is hidden as a character, which SB undoes when it takes her from its pool again, not by its components,
+-- whose hidden flags the pool keeps
+assert(source:find('kHideCharacter = 0x142044220',1,true) and not source:find('0x14410e1a0',1,true))
+assert(game:find('raids::kHideCharacter)(reinterpret_cast<void *>(ch), 1, 0)',1,true),'the hide is no character hide')
 
 -- 12 zones, 6 per map, max tiers 2 to 6, a tier-6 zone only in the Great Desert
 assert(#List.LIST==12 and #List.of_world('WasteLandA')==6 and #List.of_world('WasteLandB')==6)
@@ -49,8 +83,9 @@ for _,z in ipairs(List.LIST) do
     assert(z.max>=2 and z.max<=6)
     if z.max==6 then assert(z.world=='WasteLandB') end
 end
--- every spot is read in game; spots stand APART m from each other, more than two leashes
-assert(Z.APART>2*Z.LEASH)
+-- every spot is read in game; spots stand APART m from each other. EVE leaves one zone's leash before she enters
+-- another's core
+assert(Z.CORE+Z.LEASH<=Z.APART and Z.CORE<Z.LEASH)
 for _,z in ipairs(List.LIST) do assert(z.at and #z.at==3,z.id) end
 for i,a in ipairs(List.LIST) do for j,b in ipairs(List.LIST) do
     if i<j and a.at and b.at and a.world==b.world then assert(Z.metres(a.at,b.at)>=Z.APART,a.id..' '..b.id) end
@@ -59,7 +94,8 @@ end end
 -- pay: 40 x tier first kill of the zone that day, 10 x tier after; no pay for a bad tier
 assert(Z.reward(1,true)==40 and Z.reward(6,true)==240 and Z.reward(3,false)==30)
 assert(Z.reward(0,true)==nil and Z.reward(7,false)==nil and Z.reward(2.5,true)==nil)
-assert(Z.REST==900 and Z.CORE==40 and Z.LEASH==80)
+assert(Z.REST==900 and Z.CORE==90 and Z.LEASH==100)
+assert(Z.WARM==160 and Z.CLOSE==60)
 assert(math.abs(Z.metres({0,0,0},{3000,4000,999})-50)<1e-9)
 
 -- tier weights

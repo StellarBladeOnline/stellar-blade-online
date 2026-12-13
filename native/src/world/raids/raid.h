@@ -22,12 +22,15 @@
 //   counts it down and calls the despawn 0x141b08a30 below 0. A negative one is left alone: that body stays.
 #pragma once
 
+#include "game/keep.h" // path_ok
+
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <sstream>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace sbo::raids {
 
@@ -44,8 +47,132 @@ inline bool dead(int32_t life) { return life == kLifeDead; }
 
 constexpr size_t kBodyTime = 0x324; // logic actor: a dead body's time left
 constexpr float kMaxBody = 10;      // s: the longest of the raid bosses' rows, Tachy's 134.5 left out
-// The time left a raid boss's dead body gets: SB's, kMaxBody at most.
-inline float body_time(float left) { return left > kMaxBody ? kMaxBody : left; }
+// Tachy's CharacterTable row (RL_B_Tachy_001, world/raids/zones/bodies.lua). Her death show M_Tachy_Dead has no
+// animation and her row names no despawn show, so her body would stand in a T-pose until it goes.
+constexpr int32_t kTachy = 985040110;
+constexpr float kTachyBody = 0.6f; // s
+// The time left a raid boss's dead body gets: SB's, kMaxBody at most, kTachyBody for Tachy.
+inline float body_time(float left, int32_t char_id) {
+  const float most = char_id == kTachy ? kTachyBody : kMaxBody;
+  return left > most ? most : left;
+}
+
+// What covers Tachy's body for those 0.6 s: M_Common_WarpLarge, the despawn show SB plays for other large monsters.
+// FUN_141ab0810 plays a row's despawn show with these calls, in this order, on the registry 0x1470373c8:
+// - FUN_14228a1b0(registry, out handle, byte): a new stage and its handle, all 0 with no stage. The byte goes to the
+//   stage's +0xa6. With 1 the show tick FUN_1425bdf30 drops the stage once its shows ended. SB passes 0 and keeps the
+//   handle in the actor; we keep none, so we pass 1.
+// - FUN_14228ab60(registry, handle, FString *show, 0, rate 1, delay 0, 1, 0): adds the show. 0 puts the show's path
+//   under /Game/Art/Show/. The answer is its slot, -1 when the show is not found.
+// - FUN_14228a790(registry, handle, FSBActor +0x4a4): the actor it plays on.
+// kCoverMs later the body is hidden with FUN_142044220(ASBCharacter *, byte hide, byte), as SB's shows hide a character
+// (FUN_142434590). It sets the character's +0x3042, which keeps it hidden, and AActor::bHidden (+0x58, bit 0x20). The
+// last byte counts only for a show again. SB pools its characters (FUN_142405a40). Taking one from the pool again
+// (FUN_142121f40) clears +0x3042 through FUN_142121710, then bHidden through the vtable's +0x338 (0x142043d70): the next
+// Tachy is in sight. It does not clear a component's own hidden flag. The show's particles have no follow flag: they
+// stay at the spot. All on the game thread only.
+constexpr uint64_t kNewHandle = 0x14228a1b0, kAddShow = 0x14228ab60, kSetMainActor = 0x14228a790,
+                   kHideCharacter = 0x142044220;
+constexpr char16_t kCoverShow[] = u"Despawn/M_Common_WarpLarge";
+// Loaded ahead with her class (raid warm, zones/bodies.lua's B.EXTRA). One not in memory: no cover, for AddShow would
+// load it in the frame.
+constexpr const char *kCoverAssets[] = {
+    "/Game/Art/Show/Despawn/M_Common_WarpLarge.M_Common_WarpLarge",
+    "/Game/Art/FX/Char/Monster/Common/Warp/NS_monsterWarp_Large.NS_monsterWarp_Large",
+    "/Game/Sound/Skill/Common/M_Warp_L_Cue.M_Warp_L_Cue"};
+constexpr uint64_t kCoverMs = 150; // The show's own length (EndTime 0.15 s).
+inline bool covered(int32_t char_id) { return char_id == kTachy; }
+// The game thread's steps for one body: the show once, the hide once kCoverMs after it began (began()). A show that
+// did not begin hides nothing: the body stays in sight until SB removes it.
+struct Cover {
+  enum Do : uint8_t { none, play, hide };
+  uint32_t guid = 0;
+  uint64_t since = 0; // 0: nothing to hide
+  Do step(uint32_t fallen, uint64_t now_ms) { // fallen: the dead body's GUID, 0 for none
+    if (fallen != guid) {
+      guid = fallen, since = 0;
+      return fallen ? play : none;
+    }
+    if (!since || now_ms < since + kCoverMs)
+      return none;
+    since = 0;
+    return hide;
+  }
+  void began(uint64_t now_ms) { since = now_ms; }
+};
+
+// SB's draw distance of one actor. FUN_141a86890(FSBActor *, float cm) stores it at FSBActor +0x5c0, then writes the
+// character's +0xb8 (its DrawDistance) and marks its meshes for a new render state: the game thread only.
+// FUN_141a6a150 calls it with the EventSpawn row's +0x4c. Our bosses have no row, so +0x5c0 stays 0 and FUN_141a868e0
+// takes the global 0x146d3241c instead (FUN_141aac720 fills it from SB's config, 5000 cm by default).
+constexpr uint64_t kSetDrawDistance = 0x141a86890, kDefaultDraw = 0x146d3241c;
+constexpr size_t kFsbDraw = 0x5c0, kCharacterDraw = 0xb8;
+constexpr float kDrawCm = 12000;    // Past the zones' 100 m leash (world/raids/zones/rules.lua).
+constexpr uint64_t kGroundMs = 3000; // The second read of a boss's height, for the log.
+
+// The game thread's looks at one boss (raid_game.inc's raid_look): what is done once per boss. A new Look once it goes.
+struct Look {
+  uint32_t guid = 0;
+  uint64_t since = 0;
+  float z = 0; // the boss's height at the first look
+  bool grounded = false;
+  // The first look that has guid's character.
+  bool first(uint32_t g, uint64_t now_ms) {
+    if (!g || g == guid)
+      return false;
+    guid = g, since = now_ms, grounded = false;
+    return true;
+  }
+  // Once, kGroundMs after it.
+  bool ground(uint32_t g, uint64_t now_ms) {
+    if (!g || g != guid || grounded || now_ms < since + kGroundMs)
+      return false;
+    return grounded = true;
+  }
+};
+
+// raid warm: the boss's blueprint classes loaded ahead of its spawn by SB's async loader (raid_game.inc's
+// raid_warm_step). NewActor's character otherwise loads them on the game thread in one frame. The state for Lua: failed
+// when a path is not in memory after the load, so the spawn loads it as before.
+constexpr int kMaxWarm = 5;
+constexpr uint64_t kWarmPollMs = 250;
+enum class Warm : uint8_t { none, loading, ready, failed };
+// The words after `raid warm`: "off" (no path) or 1 to kMaxWarm object paths as the keep takes them.
+inline bool parse_warm(const std::string &text, std::vector<std::string> &paths) {
+  paths.clear();
+  std::istringstream in(text);
+  for (std::string w; in >> w;)
+    paths.push_back(w);
+  if (paths.size() == 1 && paths[0] == "off") {
+    paths.clear();
+    return true;
+  }
+  for (const std::string &p : paths)
+    if (!keep::path_ok(p))
+      return false;
+  return !paths.empty() && paths.size() <= size_t(kMaxWarm);
+}
+// sbo-status.txt's raid_warm=<state> <every path asked, separated by spaces, or ->, the line after raid=.
+inline std::string warm_line(Warm s, const std::vector<std::string> &paths) {
+  static const char *const w[] = {"none", "loading", "ready", "failed"};
+  std::string line = std::string("raid_warm=") + w[int(s)] + (paths.empty() ? " -" : "");
+  for (const std::string &p : paths)
+    line += " " + p;
+  return line;
+}
+
+// The frame gaps the log tells around a boss's spawn: over kGapMs, in a frame that began at most kGapAfterMs after it.
+constexpr uint64_t kGapMs = 50, kGapAfterMs = 10000;
+struct Gaps {
+  uint64_t last = 0;
+  // This frame's gap in ms when it is one to tell, else 0. spawn: the time of the last spawn, 0 for none.
+  uint64_t frame(uint64_t now_ms, uint64_t spawn) {
+    const uint64_t from = last ? last : now_ms;
+    last = now_ms;
+    return spawn && now_ms >= spawn && now_ms - from > kGapMs && from <= spawn + kGapAfterMs ? now_ms - from : 0;
+  }
+  void stop() { last = 0; } // A map load: its frames are no hitch.
+};
 
 // `raid spawn <tier> <char> <spawn id> <index> <x> <y> <z> <yaw> <hp> <atk> [<char 2>]`, the words after `raid spawn`.
 // char 2: a pair fight's second CharacterTable row, spawned beside the first; 0 or absent for one boss.
@@ -140,6 +267,7 @@ public:
     if (state_ == State::off || state_ == State::fault || state_ == State::asked || state_ == State::up)
       return false;
     spawn_ = s, world_ = world, hp_ = 0, by_ = 0, killer_ = false;
+    ++asks_;
     clear_bodies();
     set(State::asked, Why::none);
     return true;
@@ -277,12 +405,13 @@ public:
   const Spawn &spawn() const { return spawn_; }
 
   // raid=<state> why=<word> tier=<t> guid=<n> hp=<n> killer=<0|1> by=<guid> world=<fname index> guid2=<n>
-  // hp: the bosses alive, summed. guid2: a pair's second boss, 0 for one boss.
+  // asks=<n>. hp: the bosses alive, summed. guid2: a pair's second boss, 0 for one boss. asks: the spawns taken, so
+  // Lua tells a refusal from the same one before it.
   std::string status_line() const {
     return std::string("raid=") + state_word(state_) + " why=" + why_word(why_) + " tier=" +
            std::to_string(spawn_.tier) + " guid=" + std::to_string(guid_[0]) + " hp=" + std::to_string(hp_) +
            " killer=" + (killer_ ? "1" : "0") + " by=" + std::to_string(by_) + " world=" + std::to_string(world_) +
-           " guid2=" + std::to_string(guid_[1]);
+           " guid2=" + std::to_string(guid_[1]) + " asks=" + std::to_string(asks_);
   }
 
 private:
@@ -310,7 +439,7 @@ private:
   State state_ = State::idle;
   Why why_ = Why::none;
   Spawn spawn_;
-  uint32_t world_ = 0, by_ = 0;
+  uint32_t world_ = 0, by_ = 0, asks_ = 0;
   uint32_t guid_[kBodies] = {}, despawn_[kBodies] = {};
   bool down_[kBodies] = {};
   int32_t hp_ = 0;

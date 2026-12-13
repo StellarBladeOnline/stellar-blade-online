@@ -308,7 +308,7 @@ std::string ask_tiers(const sbo::Request &request);
 // thread. Refused off the pinned build, after sbo off and after its latch. Returns the line for the log.
 std::string ask_scaling(const sbo::Request &request);
 // Worker thread, raid bosses (world/raids/raid.h): Lua's raid spawn (refused with why nospot until a raid spot is
-// read in game) and raid drop. Returns the line for the log.
+// read in game), raid drop and raid warm. Returns the line for the log.
 std::string ask_raid(const sbo::Request &request);
 // Worker: sbo-status.txt's shared quests lines (game/quests/engine.h's Worker::status), then the signalquest line
 // (story/quests/own.h's status_line, on the pinned build until sbo off), each ending in a line break.

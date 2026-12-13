@@ -82,7 +82,7 @@ int main() {
   { // A fresh raid is idle, asks nothing of the job and prints its line.
     Raid r;
     assert(r.state() == State::idle && r.turn(env()) == Do::none && r.take_despawn() == 0);
-    assert(r.status_line() == "raid=idle why=none tier=0 guid=0 hp=0 killer=0 by=0 world=0 guid2=0");
+    assert(r.status_line() == "raid=idle why=none tier=0 guid=0 hp=0 killer=0 by=0 world=0 guid2=0 asks=0");
   }
 
   { // The guards, in order: theater, photo, EVE respawning, another world, a zone not Public.
@@ -109,6 +109,29 @@ int main() {
     }
   }
 
+  { // The same spawn refused twice for the same reason gives two lines: Lua tells the second answer from the first.
+    Raid r;
+    Env e = env();
+    e.zone_type = 5;
+    std::string line[2];
+    for (std::string &l : line) {
+      assert(r.ask_spawn(spawn_of("1 4100 0 0 0 0 0 0 0 0"), kWorld) && r.turn(e) == Do::none);
+      l = r.status_line();
+    }
+    assert(has(line[0], "raid=refused why=zone") && has(line[1], "raid=refused why=zone") && line[0] != line[1]);
+  }
+
+  { // The looks at a boss: the first once per GUID, the ground check once 3 s later, both again for the next GUID.
+    static_assert(kDrawCm > 10000, "a boss is drawn past the zones' 100 m leash");
+    Look l;
+    assert(!l.first(0, 100) && !l.ground(0, 9000));
+    assert(l.first(kBoss, 1000) && !l.first(kBoss, 1250));
+    assert(!l.ground(kBoss, 1000 + kGroundMs - 1) && l.ground(kBoss, 1000 + kGroundMs) && !l.ground(kBoss, 9000));
+    assert(l.first(901, 10000) && !l.ground(901, 10250) && l.ground(901, 10000 + kGroundMs));
+    l = Look{}; // the boss went: the same GUID counted again after a map load is a new boss
+    assert(l.first(901, 20000));
+  }
+
   { // A null NewActor: refused why=nospawn, no GUID kept.
     Raid r;
     assert(r.ask_spawn(spawn_of("1 0 0 0 0 0 0 0 0 0"), kWorld));
@@ -124,7 +147,7 @@ int main() {
     assert(r.turn(env()) == Do::watch);
     r.watch(alive(), env());
     assert(r.state() == State::up);
-    assert(r.status_line() == "raid=up why=none tier=2 guid=900 hp=5000 killer=0 by=0 world=5 guid2=0");
+    assert(r.status_line() == "raid=up why=none tier=2 guid=900 hp=5000 killer=0 by=0 world=5 guid2=0 asks=1");
     // A second spawn while ours is alive is refused and leaves the watch on.
     assert(!r.ask_spawn(spawn_of("3 4100 0 0 0 0 0 0 0 0"), kWorld));
     assert(r.state() == State::up && r.guid() == kBoss && r.turn(env()) == Do::watch);
@@ -136,11 +159,12 @@ int main() {
       assert(!dead(life));
   }
 
-  { // A dead body's timer: Tachy's 134.5 s comes down to 10 s. The other raid bosses' (1 to 10 s) stay, as does a
-    // negative one (SB leaves that body).
-    assert(body_time(134.5f) == 10 && body_time(10.5f) == 10);
+  { // A dead body's timer: Tachy's 134.5 s comes down to 0.6 s, a shorter one of hers stays. The other raid bosses'
+    // (1 to 10 s) stay, a longer one comes down to 10 s. A negative one stays (SB leaves that body).
+    assert(body_time(134.5f, kTachy) == 0.6f && body_time(0.2f, kTachy) == 0.2f && body_time(-1, kTachy) == -1);
+    assert(body_time(134.5f, 4100) == 10 && body_time(10.5f, 4100) == 10);
     for (const float t : {10.0f, 6.5f, 1.0f, 0.0f, -1.0f})
-      assert(body_time(t) == t);
+      assert(body_time(t, 4100) == t);
   }
 
   { // A death with EVE's GUID at +0x638: killed killer=1.
@@ -149,7 +173,7 @@ int main() {
     s.life = 3, s.hp = 0, s.last_player = kEve;
     r.watch(s, env());
     assert(r.state() == State::killed && r.killer());
-    assert(r.status_line() == "raid=killed why=none tier=2 guid=900 hp=0 killer=1 by=77 world=5 guid2=0");
+    assert(r.status_line() == "raid=killed why=none tier=2 guid=900 hp=0 killer=1 by=77 world=5 guid2=0 asks=1");
     assert(r.turn(env()) == Do::none && r.take_despawn() == 0); // the body stays; SB's timer removes it
   }
 
@@ -251,7 +275,7 @@ int main() {
     Raid r = up();
     r.set_off(true);
     assert(r.state() == State::off && r.take_despawn() == kBoss && r.take_despawn() == 0);
-    assert(r.status_line() == "raid=off why=none tier=0 guid=0 hp=0 killer=0 by=0 world=0 guid2=0");
+    assert(r.status_line() == "raid=off why=none tier=0 guid=0 hp=0 killer=0 by=0 world=0 guid2=0 asks=0");
     assert(!r.ask_spawn(spawn_of("1 4100 0 0 0 0 0 0 0 0"), kWorld) && r.turn(env()) == Do::none);
     r.set_off(false);
     assert(r.state() == State::idle && r.ask_spawn(spawn_of("1 4100 0 0 0 0 0 0 0 0"), kWorld));
@@ -371,6 +395,52 @@ int main() {
     assert(n.ask_spawn(spawn_of("2 4100 0 0 0 0 0 0 1 0 4101"), kWorld) && n.turn(env()) == Do::spawn);
     n.spawned(0, kSecond);
     assert(n.state() == State::refused && n.why() == Why::nospawn && n.take_despawn() == kSecond);
+  }
+
+  { // raid warm: 1 to kMaxWarm object paths, or off for none
+    std::vector<std::string> p;
+    const std::string one =
+        "/Game/Art/Character/Monster/CH_M_NA_21/BluePrints/CH_M_NA_21_Blueprint.CH_M_NA_21_Blueprint_C";
+    assert(parse_warm(one, p) && p.size() == 1 && p[0] == one);
+    assert(parse_warm(one + " /Game/A/B.B", p) && p.size() == 2 && p[1] == "/Game/A/B.B");
+    assert(parse_warm("off", p) && p.empty());
+    assert(!parse_warm("", p) && !parse_warm("off /Game/A/B.B", p) && !parse_warm("/Game/A/B", p));
+    std::string many;
+    for (int i = 0; i < kMaxWarm; ++i)
+      many += " /Game/A/B.B";
+    assert(parse_warm(many, p) && int(p.size()) == kMaxWarm);
+    assert(!parse_warm(many + " /Game/A/B.B", p));
+    assert(warm_line(Warm::ready, {one}) == "raid_warm=ready " + one);
+    assert(warm_line(Warm::failed, {one, "/Game/A/B.B"}) == "raid_warm=failed " + one + " /Game/A/B.B");
+    assert(warm_line(Warm::none, {}) == "raid_warm=none -");
+  }
+  { // the frame gaps told: over 50 ms, in a frame that began at most 10 s after the spawn
+    Gaps g;
+    assert(g.frame(1000, 0) == 0 && g.frame(1200, 0) == 0);      // no spawn yet
+    assert(g.frame(1210, 1205) == 0 && g.frame(1260, 1205) == 0); // 10 and 50 ms
+    assert(g.frame(1311, 1205) == 51);
+    assert(g.frame(1400, 1390) == 89);                            // the spawn came inside the frame
+    g.stop();                                                     // a map load: its frames are not told
+    assert(g.frame(9000, 1390) == 0);
+    assert(g.frame(11390, 1390) == 2390 && g.frame(11500, 1390) == 110 && g.frame(11600, 1390) == 0);
+  }
+  { // the cover of Tachy's death: once per body, her hide once kCoverMs after the show began, none when it did not
+    using C = Cover;
+    assert(covered(kTachy) && !covered(985040106));
+    C c;
+    assert(c.step(0, 100) == C::none && c.step(7, 100) == C::play);
+    assert(c.step(7, 101) == C::none); // not begun: the show was refused
+    assert(c.step(7, 100 + kCoverMs) == C::none);
+    assert(c.step(8, 1000) == C::play);
+    c.began(1000);
+    assert(c.step(8, 1000 + kCoverMs - 1) == C::none && c.step(8, 1000 + kCoverMs) == C::hide);
+    assert(c.step(8, 5000) == C::none);
+    assert(c.step(0, 5001) == C::none && c.step(9, 5002) == C::play); // the next raid's
+    assert(kCoverMs < uint64_t(kTachyBody * 1000)); // hidden before SB removes her
+    c.began(6000);
+    assert(c.step(0, 6001) == C::none && c.step(9, 6000 + kCoverMs) != C::hide); // dropped (a map load): no late hide
+    for (const char *p : kCoverAssets)
+      assert(sbo::keep::path_ok(p));
   }
 
   std::puts("raid_test: ok");
