@@ -292,7 +292,7 @@ frames(light,3)
 assert(light.power('1200')==true)
 assert(near(mine.lightAddByVol,1200) and light.status()=='drone light 100 %, 1200')
 
--- 13. A wide beam: no mask, a wide cone, above the drone and ahead where the player looks, each frame while it shines.
+-- 13. A wide beam: no mask, a wide cone, above the drone, turned where the player looks, each frame while it shines.
 -- SB's own beam again with each way the light ends.
 local function wide(d)
     local l=d.SpotLight
@@ -308,10 +308,11 @@ assert(shipped(mine) and mine.SpotLight.moves==0,'nothing moves by day')
 pass(light,{goal=1}); frames(light,3)
 assert(wide(mine))
 local l=mine.SpotLight
-assert(near(l.at.X+1,101) and near(l.at.Y,Floodlight.AHEAD) and near(l.at.Z,Floodlight.ABOVE))
+-- Right above the drone, so a wall close ahead of it is lit too.
+assert(near(l.at.X,100) and l.at.Y==0 and near(l.at.Z,Floodlight.ABOVE))
 assert(l.turn.Yaw==90 and l.turn.Pitch==Floodlight.PITCH and l.turn.Roll==0)
 view={Pitch=0,Yaw=180,Roll=0}; frames(light,0.02)
-assert(near(l.at.X,100-Floodlight.AHEAD) and l.turn.Yaw==180)
+assert(near(l.at.X,100) and l.turn.Yaw==180)
 local moves=l.moves
 pass(light,{goal=1,hold=true}); frames(light,1)
 assert(l.moves==moves,'photo mode moves nothing')

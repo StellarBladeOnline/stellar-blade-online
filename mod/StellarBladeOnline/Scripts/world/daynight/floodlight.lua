@@ -13,7 +13,8 @@
 -- nearly all past 25 (its 256 texels, read in the paks), so no power and no cone lights more than a patch. While it
 -- shines the mask is off (SetIESTexture, native exec 0x144840e90), which also takes the profile's factor of 50.48 away,
 -- and the cone is wide (SetInnerConeAngle 0x1449569f0 writes +0x408, SetOuterConeAngle 0x1449568f0 +0x40C). It hangs
--- above the drone and ahead of it, where the player looks, for an even light on the ground. The Blueprint writes the
+-- right above the drone, turned where the player looks, for an even light on the ground, on a wall close ahead and on
+-- EVE's back. The Blueprint writes the
 -- light's place only with its mesh and its gun, the turn, the cone and the mask never.
 -- Its shadow is off while it shines (SetCastShadows, native exec 0x144843870, bit 2 of the flags at +0x27C): the drone
 -- flies behind EVE, so hers would lie across the lit ground.
@@ -27,7 +28,7 @@ local Floodlight={
     REACH=1500, -- cm, the Blueprint's own cap.
     MOST=2000000, -- The most sbo daynight light takes.
     INNER=45,OUTER=80, -- Degrees from the beam's centre: full to the first, dark at the second.
-    ABOVE=300,AHEAD=250,PITCH=-25, -- cm from the drone, and degrees.
+    ABOVE=300,PITCH=-25, -- cm over the drone, and degrees.
 }
 -- SB's own beam, for what an earlier Lua load left on: the component's template in CH_Drone_BP_C.
 local MASK,INNER,OUTER='/Game/Art/BG/Common/Light/Capped2.Capped2',30,40
@@ -114,10 +115,9 @@ function Floodlight.new(o)
     local function aim()
         local look_to=o.view()
         if not look_to then return end
-        local yaw,at=look_to.Yaw,d.actor:K2_GetActorLocation()
-        local r=math.rad(yaw)
-        d.light:K2_SetWorldLocationAndRotation({X=at.X+math.cos(r)*Floodlight.AHEAD,Y=at.Y+math.sin(r)*Floodlight.AHEAD,
-            Z=at.Z+Floodlight.ABOVE},{Pitch=Floodlight.PITCH,Yaw=yaw,Roll=0},false,{},true)
+        local at=d.actor:K2_GetActorLocation()
+        d.light:K2_SetWorldLocationAndRotation({X=at.X,Y=at.Y,Z=at.Z+Floodlight.ABOVE},
+            {Pitch=Floodlight.PITCH,Yaw=look_to.Yaw,Roll=0},false,{},true)
     end
     local function shadow(on)
         if on and d.light.CastShadows==true then

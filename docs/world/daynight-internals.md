@@ -392,7 +392,7 @@ writes the two added fields. No cooked asset of SB calls it, so both rest at 0. 
 | `radiusAddByVol` | 1500 | 0 |
 | Light profile (`IESTexture`) | none | what it had: `Capped2` |
 | Cone, inner and outer | 45 and 80 degrees | what it had: 30 and 40, or Matrix XIII's 36 and 48 |
-| Place | 3 m above the drone and 2.5 m ahead, 25 degrees down, turned where the player looks | the drone's lens |
+| Place | 3 m above the drone, 25 degrees down, turned where the player looks | the drone's lens |
 
 The profile is why more power alone lit only a patch. `Capped2` multiplies the light by 50.48 and masks it by angle:
 half is gone 5 degrees off the centre, 91 % at 20 degrees and 99.7 % at 30 (its 256 texels, read in the paks). Without
