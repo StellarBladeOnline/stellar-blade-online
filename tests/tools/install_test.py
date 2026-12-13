@@ -979,7 +979,7 @@ with tempfile.TemporaryDirectory() as tmp:
             configure = [c for c in calls if c[:2] == ['cmake', '-S']]
             assert len(configure) == 1 and configure[0][configure[0].index('-B') + 1] == str(install.ROOT / folder)
             assert [a for a in configure[0] if 'AUTH_LOCAL' in a] == [f'-DSBO_AUTH_LOCAL={value}'], configure
-            built = [c for c in calls if c[0] == 'c++' and '-o' in c and Path(c[c.index('-o') - 1]) == endpoint]
+            built = [c for c in calls if c[0] == install.CXX and '-o' in c and Path(c[c.index('-o') - 1]) == endpoint]
             assert sorted(('-DSBO_AUTH_LOCAL' in c, c[-1].endswith('_SBO_AUTH_LOCAL')) for c in built) == [
                 (False, False), (True, True)], built
     finally: install.subprocess, install.sanitizers, install.version, install.package = saved
