@@ -339,4 +339,21 @@ do
         end
     end
 end
+-- 15. A short tap in a dodge: SB keeps the command for 0.5 s (NextCommandUsableTime) and the skill takes the dodge's
+--     place up to then. The sword for all of it.
+do
+    for _,c in ipairs({{R1,'Gamepad_FaceButton_Right'},{'F4'}}) do
+        for _,late in ipairs({3,18,24,30}) do
+            local w,gun,sword=world()
+            w.pawn.skill,w.montage=true,montage('Evade'); frames(gun,10)
+            for _,k in ipairs(c) do w.down[k]=true end
+            frames(gun,5)
+            for _,k in ipairs(c) do w.down[k]=nil end
+            frames(gun,late); w.montage=montage('Burst'); frames(gun,20)
+            for _=1,300 do frames(gun,1); assert(sword.bOwnerNoSee==false,table.concat(c,' + ')..', '..late..' frames late') end
+            w.pawn.skill,w.montage=false,nil; frames(gun,40)
+            assert(sword.bOwnerNoSee==true and gun.state.strong==nil,'the rifle is back')
+        end
+    end
+end
 print('guard_test ok')

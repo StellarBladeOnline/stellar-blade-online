@@ -1093,7 +1093,7 @@ function GunMode.new(env)
     -- takedown (on). Not the rifle's own shot (firing). Not in the game's aim, whose stance has no such move.
     -- SB's UseSkill (0x141ba3600) ends a skill it may cancel (0x141bfed30) and starts the next in the same call: the
     -- byte reads true throughout, so a new montage counts as a new skill too.
-    -- skill: the press was one of a beta or burst skill, which also plays while she fires (a new
+    -- skill: the press was one of a beta or burst skill (cfg.skill_wait), which also plays while she fires (a new
     -- montage only: the rifle's shots are skills with none).
     -- shortcut: a dodge or a parry that starts or changes its montage within the wait of a press SB refused counts as
     -- the takedown or the skill (the sword shows through it, no reload), until a read of the skill's name is found.
@@ -1106,7 +1106,7 @@ function GunMode.new(env)
             and (t.skill or not firing) and not aim_on(p) then
             t.on=true
             g.log('input: a '..(t.skill and 'beta or burst skill' or 'takedown')..', the sword until it ends')
-        elseif not p or aim_on(p) or now-t.at>=cfg.strong_wait then
+        elseif not p or aim_on(p) or now-t.at>=(t.skill and cfg.skill_wait or cfg.strong_wait) then
             s.strong=nil
             if t.reload and not s.stow and not s.morph then pcall(ammo.manual,now) end
         end

@@ -153,7 +153,8 @@ her move has ended, at most 3 s later. Aiming keeps the rifle. No shot and no re
 
 A Beta or Burst skill shows the sword until the skill ends (`IsRunningSkill`), with the aim key held or not.
 `P_Eve_Sword_Burst_MassiveAttack1_1` plays for 5.4 s. Gun mode looks for the skill after L1 or R1 with a face button and
-after the keyboard's own keys of `BetaSkill1` to `BetaSkill4` and `BurstSkill1` to `BurstSkill4`. A press in the game's aim
+after the keyboard's own keys of `BetaSkill1` to `BetaSkill4` and `BurstSkill1` to `BurstSkill4`. The skill can start up
+to 0.6 s after the keys are up (`skill_wait`), as SB keeps a press made during another move. A press in the game's aim
 keeps the rifle: there L1 or R1 with Circle is a dodge. After any other press the game refuses, a dodge or a parry within
 that time shows the sword. Pad skill buttons moved in the key options are not read. Triangle with L1 or R1 held is a
 skill, not a reload.
