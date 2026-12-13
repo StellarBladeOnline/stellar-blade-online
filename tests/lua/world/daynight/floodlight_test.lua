@@ -129,6 +129,15 @@ assert(mine.SpotLight.bHiddenInGame==false and mine.SpotLight.bVisible==true)
 pass(light,{goal=1}); gun(mine,true); pass(light,{goal=1}); light.stop(eve)
 assert(mine.SpotLight.bHiddenInGame==true)
 
+-- The rifle out at night: the light is back in the next frame, not at the next pass. Not in photo mode, nor by day.
+mine=drone(0); light=world({mine})
+pass(light,{goal=1}); frames(light,3); gun(mine,true); frames(light,0.02)
+assert(mine.SpotLight.bHiddenInGame==false and mine.SpotLight.bVisible==true and near(mine.lightAddByVol,POWER))
+gun(mine,false); pass(light,{goal=1,hold=true}); gun(mine,true); frames(light,0.02)
+assert(mine.SpotLight.bHiddenInGame==true)
+gun(mine,false); pass(light,{goal=0}); frames(light,3); gun(mine,true); frames(light,0.02)
+assert(mine.SpotLight.bHiddenInGame==true)
+
 -- 7. A Lua reload at night: the next load goes on from the light it finds, and its shadow comes back at dawn.
 mine=drone(0,{lightAddByVol=POWER,radiusAddByVol=REACH,SpotLight=component(false)})
 light=world({mine})

@@ -401,7 +401,7 @@ another one, from 1 to 12000, until a Lua reload.
 - Its shadow is off while it shines (`SetCastShadows`, native exec `0x144843870`) and comes back with SB's values. The
   drone flies behind EVE, so her shadow would lie across the lit ground.
 - Gun mode hides every component of the drone with `bHiddenInGame`, which SB's Blueprint never writes. While its lens
-  flare is hidden this way the light alone is shown again. It is hidden again at dawn.
+  flare is hidden this way the light alone is shown again, in the next frame. It is hidden again at dawn.
 - The drone is the `CH_Drone_BP_C` actor nearest to EVE within 30 m, found by the class hash. It is not looked for
   during a cutscene, which may hold another one. A drone left more than 30 m behind gets SB's light back and the search
   starts again. With no drone in the story yet, or while SB hides the whole drone actor, there is no light.
@@ -426,7 +426,7 @@ SBO searches nothing on a timer.
 | Lua, Spire 4 and Xion | one `IsLevelVisible` read per sky sublevel (5 and 1); a dome lookup that hits and a class-hash list only when a sublevel came or went | every 2 s while live |
 | Lua, each world entry | up to 5 streaming level reads, up to 4 dome lookups by path that hit, one class-hash list, the kept star material on star-layer maps (one synchronous load with the keep off) | once per world |
 | Lua, the drone light | a few reads on the held drone while it shines; with no drone, one class-hash list | 4 passes a second; a list every 5 s |
-| Lua, each frame | two field writes while the drone light fades, else one compare | 2 s at a cutscene's end or a setting change |
+| Lua, each frame | one read of the drone's light while it shines; two field writes while it fades; by day one compare | the whole night; a fade is 2 s at a cutscene's end or a setting change, and a short step after each pass while the sun is between 0 and -4 degrees |
 | GPU | no new light, shadow or effect; the drone's light reaches up to 15 m at night, with its shadow off; a hidden dome is one draw less; the star layer is one sphere at night | |
 
 The keep (`glue/tick/keep_game.inc`) brings the star material in through SB's async loader, the call the bike's preload

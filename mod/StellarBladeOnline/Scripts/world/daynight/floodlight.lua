@@ -137,9 +137,15 @@ function Floodlight.new(o)
             parts(goal>0 or level>0)
         end)
     end
-    -- Every frame: a step of the fade, else nothing.
+    -- Gun mode hides the light with the drone in the frame the rifle comes out: waiting for the pass would blink it.
+    local function lit()
+        if U.valid(d.light) and d.light.bHiddenInGame==true and held() then hiding(true) end
+    end
+    -- Every frame: the light kept shown while it shines, and a step of the fade.
     function self.frame()
-        if hold or not d or level==goal then at=nil; return end
+        if hold or not d then at=nil; return end
+        if level>0 then try(lit) end
+        if not d or level==goal then at=nil; return end
         local now=o.clock()
         local step=(now-(at or now))/FADE
         at=now
