@@ -50,7 +50,7 @@ local printed,now,looks,all,cut,cut_reads
 local function world(list)
     printed,now,looks,all,cut,cut_reads={},100,0,list,false,0
     return Floodlight.new({log=function(m) printed[#printed+1]=m end,clock=function() return now end,
-        cutscene=function() cut_reads=cut_reads+1; return cut end,
+        cutscene=function() cut_reads=cut_reads+1; assert(cut~='raises','no EVE'); return cut end,
         drones=function() looks=looks+1; return all end})
 end
 local function frames(light,seconds)
@@ -183,6 +183,20 @@ for _=1,60 do pass(light,{goal=1}); frames(light,0.1) end
 local said=0
 for _,m in ipairs(printed) do if m:find('left alone in this world',1,true) then said=said+1 end end
 assert(said==1,table.concat(printed,'\n'))
+-- One raise on a lit drone gives back all that was written, then and not at sbo off only: the fields, the shadow and
+-- gun mode's hiding.
+mine=drone(0); light=world({mine})
+pass(light,{goal=1}); frames(light,3); gun(mine,true); pass(light,{goal=1})
+assert(near(mine.lightAddByVol,POWER) and mine.SpotLight.bHiddenInGame==false)
+cut='raises'; pass(light,{goal=1})
+assert(mine.lightAddByVol==0 and mine.radiusAddByVol==0 and mine.SpotLight.CastShadows==true)
+assert(mine.SpotLight.bHiddenInGame==true and light.status()=='drone light left alone')
+-- The shadow's own call raises: the rest is given back all the same.
+mine=drone(0); light=world({mine})
+pass(light,{goal=1}); frames(light,3); gun(mine,true); pass(light,{goal=1})
+rawset(mine.SpotLight,'SetCastShadows',function() error('no such call') end)
+light.stop(eve)
+assert(mine.lightAddByVol==0 and mine.radiusAddByVol==0 and mine.SpotLight.bHiddenInGame==true)
 
 -- 11. The brightness of sbo daynight light <n>, at once on a lit drone, and the status words.
 mine=drone(0); light=world({mine})

@@ -33,7 +33,7 @@ function Floodlight.new(o)
     local hold=false -- Photo mode or a frozen world: nothing is written.
     local wait=0 -- Passes to the next look for the drone.
     local owed=true -- One look even with no light asked: an earlier Lua load may have left its light on.
-    local dead=false -- A read or a write raised in this world.
+    local dead=false -- A read or a write raised in this world: all given back, nothing more done in it.
 
     -- The drone held, while it is still that actor: a freed address may hold another object.
     local function held()
@@ -63,7 +63,7 @@ function Floodlight.new(o)
         d.shadow=level>0 and d.light.CastShadows==false
     end
     -- What goes with the light, on or off: its shadow, and gun mode's hiding.
-    local function parts(on)
+    local function shadow(on)
         if on and d.light.CastShadows==true then
             d.light:SetCastShadows(false)
             d.shadow=true
@@ -71,6 +71,8 @@ function Floodlight.new(o)
             d.light:SetCastShadows(true)
             d.shadow=false
         end
+    end
+    local function hiding(on)
         local hidden=d.flare.bHiddenInGame==true
         if on and hidden and d.light.bHiddenInGame==true then
             d.light:SetHiddenInGame(false,false)
@@ -82,6 +84,7 @@ function Floodlight.new(o)
         end
         if not on or not hidden then d.shown=false end
     end
+    local function parts(on) shadow(on); hiding(on) end
     local function dark()
         goal=0
         if level>0 then level=0; write() end
@@ -90,10 +93,14 @@ function Floodlight.new(o)
     local function try(f,...)
         if dead then return end
         local ok,e=pcall(f,...)
-        if not ok then
-            d,dead=nil,true
-            o.log('daynight: drone light: '..U.why(e)..'; left alone in this world')
+        if ok then return end
+        level,goal=0,0
+        local sure,there=pcall(held)
+        if sure and there then -- Each alone: one of them may be what raised.
+            pcall(write); pcall(shadow,false); pcall(hiding,false)
         end
+        d,dead=nil,true
+        o.log('daynight: drone light: '..U.why(e)..'; given back, left alone in this world')
     end
 
     -- A new EVE or world: the old drone may have died with it, so nothing is written on it.
