@@ -2,7 +2,8 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The tier traits' rows (fight/tiers/rows.lua) against native/src/fight/tiers/traits_rows.h's kTraitsRecipe and
--- kTraitsPatches: names, donor, IDs, each patched field's kind and value, no field more; the stomp and quake names.
+-- kTraitsPatches: names, donor, IDs, each patched field's kind and value, then the donor's shape and no field more; the
+-- stomp and quake names.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local R=require('fight.tiers.rows')
 local f=assert(io.open('native/src/fight/tiers/traits_rows.h'))
@@ -13,6 +14,9 @@ for at,kind,text,field in assert(src:match('constexpr Patch kTraitsPatches%[%] =
     :gmatch('{(0x%x+), Kind::(%w+), 0, "([^"]*)"},%s*// (%w+)') do
     patches[#patches+1]={at=tonumber(at),kind=kind,text=text,field=field}
 end
+-- The donor's fields no patch writes, after the patched ones.
+local SHAPE={{'ToTarget','e',0},{'EventorType','e',0},{'EventCondition','n','None'},{'EventConditionGroup','n','None'},
+    {'ToCaster','e',0}}
 local n=0
 for t,name,donor,id,first,count in assert(src:match('constexpr Row kTraitsRecipe%[%] = {\n(.-)\n};'))
     :gmatch('{Table::(%a+), "([%w_]+)", "([%w_]+)", (%d+)u?,%s*(%d+),%s*(%d+)}') do
@@ -20,7 +24,11 @@ for t,name,donor,id,first,count in assert(src:match('constexpr Row kTraitsRecipe
     local r=assert(R.ROWS[n],'Lua lacks '..name)
     assert(t=='aeffect' and r[1]=='EventActorEffectTable' and r[2]==name and r[3]==tonumber(id),name)
     assert(donor=='AYL_01_E_ActorEff_009',name..': the donor')
-    assert(#r[4]==tonumber(count),name..': '..#r[4]..' checks, '..count..' patches')
+    assert(#r[4]==tonumber(count)+#SHAPE,name..': '..#r[4]..' checks, '..count..' patches')
+    for i,s in ipairs(SHAPE) do
+        local c=r[4][tonumber(count)+i]
+        assert(c[1]==s[1] and c[2]==s[2] and c[3]==s[3] and not c[4],name..': '..s[1])
+    end
     for p=tonumber(first)+1,tonumber(first)+tonumber(count) do
         local pt=patches[p]
         local c=r[4][1]
