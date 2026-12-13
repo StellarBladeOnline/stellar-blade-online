@@ -2390,8 +2390,10 @@ return run('page', {
             same(W.picks, {}, 'the pick waits')
             s.now = 2.01; p.tick(); same(W.picks, {})
             now_in = true
+            R.sel = R.rows[2] -- The cursor moves on while the mesh loads.
             for i = 2, 4 do s.now = 2 + i / 100; p.tick() end
             same(W.picks, {'weapon:saber:1'}, 'worn once in')
+            eq(R.at, 'weapon:spear:1', 'the list again on the row under the cursor now')
         end)
         EquipPage.HOVER_WEAR, EquipPage.TICK = 0, 0
         if not good then error(why, 0) end

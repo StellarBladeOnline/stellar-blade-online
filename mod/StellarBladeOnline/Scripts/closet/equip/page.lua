@@ -1687,7 +1687,8 @@ function EquipPage.new(o)
     end
     -- Select on a Weapons row: o.weapon wears it (in play; the studio's in pace.wield), the list again on that row with
     -- the worn mark moved. A refused pick (a mesh that fails usable) says why.
-    function pace.weapon_pick(row)
+    -- late: the mesh was waited for, so the cursor may be on another row by now; it stays there.
+    function pace.weapon_pick(row,late)
         local good,why=o.weapon.pick(row.id)
         if not good then
             log('equip: '..tostring(row.id)..' not worn: '..tostring(why))
@@ -1696,7 +1697,7 @@ function EquipPage.new(o)
             pace.weapon_bad[row.id],pace.wielded=nil,nil
         end
         local e=stack[#stack]
-        region.open(e.region,region_rows(e.region),menu(),sb_view(),row.id,nil)
+        region.open(e.region,region_rows(e.region),menu(),sb_view(),(late and region.selected() or row).id,nil)
         return true
     end
     -- Whether the studio may take the weapon id now. Measured in game (passes of 121 and 138 ms): its mesh loaded on the
@@ -2486,7 +2487,7 @@ function EquipPage.new(o)
         if row.weapon then
             if not warm and row.id~=o.weapon.worn() and pace.cold(row.id,function() return region_select(row,true) end,
                 studio.warm and {Mesh=o.weapon.mesh(row.id)}) then return true end
-            return pace.weapon_pick(row)
+            return pace.weapon_pick(row,warm)
         end
         if row.action=='shape' then return open(function() pm.open_shape() end) end
         if row.action=='save' then -- Save current look: saved, then its name page over the Presets list.
