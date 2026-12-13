@@ -116,7 +116,7 @@ int main() {
   assert(ask(s, 1064 + Stream::kGapMs, "-") == "=");
   assert(ask(s, 1065 + 2 * Stream::kGapMs, "-") == "-");
   // A caller that stopped inside a text gets the next one from its start.
-  const auto fill = [](char *out, size_t) { return std::strlen(std::strcpy(out, "Half")); };
+  const auto fill = [](char *out, size_t) { std::memcpy(out, "Half", 5); return size_t(4); };
   assert(s.next(5000, fill) == 1 + 'H');
   assert(ask(s, 6000, "Whole") == "Whole");
   std::puts("clip_test ok");
