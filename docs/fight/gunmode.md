@@ -146,10 +146,14 @@ posed stance). The sword's attacks are off until the rifle is put away. Their ke
 so the game's key options never save them off. The first frame after the pause masks them again. They
 also come back while EVE is down: the death screen's revive key is Triangle on a pad. When the keys go back, gun mode finds each mapping again by its action name: sbo fly may have moved the mappings in memory meanwhile.
 
-While EVE guards, or plays a skill of R1 and a face button, the rifle folds away in 0.12 s and her sword shows
-(`stow_out` and its neighbours in `fight/gunmode/config.lua`). The game's weapon fold effect covers the swap. The rifle
-comes back once the key is up and her move has ended, at most 3 s later. Aiming keeps the rifle. No shot and no reload
-starts meanwhile. Triangle with L1 or R1 held is a skill, not a reload.
+While EVE guards, the rifle folds away in 0.12 s and her sword shows (`stow_out` and its neighbours in
+`fight/gunmode/config.lua`). The game's weapon fold effect covers the swap. The rifle comes back once the key is up and
+her move has ended, at most 3 s later. Aiming keeps the rifle. No shot and no reload starts meanwhile.
+
+A Beta or Burst skill shows the sword until the skill ends (`IsRunningSkill`), aiming or not. The longest,
+`P_Eve_Sword_Burst_MassiveAttack1_1`, plays for 5.4 s. Gun mode looks for the skill after L1 or R1 with a face button and after the
+keyboard's own keys of `BetaSkill1` to `BetaSkill4` and `BurstSkill1` to `BurstSkill4`. A press the game refuses keeps
+the rifle in the aim. Triangle with L1 or R1 held is a skill, not a reload.
 
 The rifle folds away the same way while EVE drinks a potion, so the game's own drinking animation shows. The game plays
 it as a blend space override with no montage. Gun mode reads `IsOverriddenBlendSpacePlayerActive` for it. The aim key

@@ -350,12 +350,15 @@ function GunMode.new(env)
         s.strong_keys={}
         for _,n in ipairs(set.native and cfg.native_mask_on_keys or cfg.mask_on_keys) do on_keys[n]=true end
         if not set.native then for _,n in ipairs(cfg.mask_actions) do masked_name[n]=true end end
+        local skill={} -- skill: the keyboard's own keys of her beta and burst skills
         local saved,names,rows={},{},{} -- rows: the mappings to mask, written in this call only (keys_back)
         settings.ActionMappings:ForEach(function(at,wrapped)
             local row=wrapped:get()
             local name,key=row.ActionName:ToString(),row.Key.KeyName:ToString()
             if key~='None' and name==cfg.guard_action then guard[#guard+1]=key end
             if strong and key~='None' and name==cfg.strong_action then s.strong_keys[#s.strong_keys+1]=key end
+            if key~='None' and not key:find('Gamepad',1,true)
+                and (name:find('^BetaSkill%d$') or name:find('^BurstSkill%d$')) then skill[#skill+1]=key end
             if key~='None' and not keep[name]
                 and ((masked_key[key] and on_keys[name]) or masked_name[name] or reload_key[key]) then
                 saved[#saved+1]={key=key,name=name,at=at}
@@ -369,6 +372,7 @@ function GunMode.new(env)
         end)
         assert(#saved<=64,'unexpected action mappings: '..#saved)
         s.guard_keys=#guard>0 and guard or cfg.guard_keys
+        s.skill_keys=skill
         if not s.axes_logged then
             s.axes_logged=true
             local axes={}
@@ -1089,6 +1093,8 @@ function GunMode.new(env)
     -- takedown (on). Not the rifle's own shot (firing). Not in the game's aim, whose stance has no such move.
     -- SB's UseSkill (0x141ba3600) ends a skill it may cancel (0x141bfed30) and starts the next in the same call: the
     -- byte reads true throughout, so a new montage counts as a new skill too.
+    -- skill: the press was one of a beta or burst skill, which also plays out of the game's aim and while she fires
+    -- (a new montage only: the rifle's shots are skills with none).
     -- shortcut: a dodge that starts or changes its montage within strong_wait of the press counts as a takedown (the
     -- sword shows through it, no reload), until a read of the skill's name is found.
     local function strong_move(p,now,firing)
@@ -1096,10 +1102,11 @@ function GunMode.new(env)
         local run=p~=nil and skill_runs(p)
         if t.on then
             if not run or now-t.at>=cfg.strong_max then s.strong=nil end
-        elseif run and (not t.was or s.montage~=nil and s.montage~=t.montage) and not firing and not aim_on(p) then
+        elseif run and (not t.was and not firing or s.montage~=nil and s.montage~=t.montage)
+            and (t.skill or not firing and not aim_on(p)) then
             t.on=true
-            g.log('input: a takedown, the sword until it ends')
-        elseif not p or aim_on(p) or now-t.at>=cfg.strong_wait then
+            g.log('input: a '..(t.skill and 'beta or burst skill' or 'takedown')..', the sword until it ends')
+        elseif not p or not t.skill and aim_on(p) or now-t.at>=cfg.strong_wait then
             s.strong=nil
             if t.reload and not s.stow and not s.morph then pcall(ammo.manual,now) end
         end
@@ -1113,7 +1120,7 @@ function GunMode.new(env)
 
     -- Her sword in place of the rifle while she guards, drinks, plays a burst skill or a takedown (cfg.stow_out and its
     -- neighbours): the rifle's scale, the arms' IK and the layer's weight follow s.stow.k (0 the rifle, 1 the sword) and
-    -- cfg.morph_fx covers each swap. Aiming keeps the rifle, except in a takedown or a drink. True while the rifle is
+    -- cfg.morph_fx covers each swap. Aiming keeps the rifle, except in a takedown, a skill or a drink. True while the rifle is
     -- not fully back.
     local function stow_swap(p,sword)
         for _,e in pairs(s.hidden) do
@@ -1255,6 +1262,15 @@ function GunMode.new(env)
             if strong then s.strong={at=now,was=s.skill_was,montage=s.montage,
                 reload=not s.stow and (reload or s.strong~=nil and s.strong.reload)}
             elseif not s.stow then pcall(ammo.manual,now) end
+        end
+        -- A beta or burst skill: L1 or R1 with a face button, or the keyboard's own key. While the keys are down the wait
+        -- for its start goes on (it can start after the move before it).
+        if s.on and not s.morph and not s.fallen
+            and (any_down(s.skill_keys) or any_down(cfg.skill_mods) and any_down(cfg.face_keys)) then
+            local t=s.strong
+            if not (t and t.skill) and not (t and t.on) then
+                s.strong={at=now,was=s.skill_was,montage=s.montage,skill=true}
+            elseif not t.on then t.at=now end
         end
         -- (the skill of a round lasts 0.07 s of steps: P_Eve_GunNikke_ShootSlug1_1 in SkillActiveStepTable)
         if s.strong then strong_move(g.pawn(),now,inp.fire or now-(s.kick_at or -1)<0.15) end

@@ -18,7 +18,8 @@ local TOP,L1,R1='Gamepad_FaceButton_Top','Gamepad_LeftShoulder','Gamepad_RightSh
 
 local function world()
     local w=Fake.new()
-    for _,m in ipairs({{'BetaSkill2',TOP},{'BurstSkill2',TOP},{'AttackStrong',TOP},{'Guard',L1},{'Guard','E'}}) do
+    for _,m in ipairs({{'BetaSkill2',TOP},{'BurstSkill2',TOP},{'AttackStrong',TOP},{'Guard',L1},{'Guard','E'},
+            {'BurstSkill4','Gamepad_FaceButton_Right'},{'BurstSkill4','F4'},{'BetaSkill1','One'}}) do
         w.mappings[#w.mappings+1]={ActionName=Fake.name(m[1]),Key={KeyName=Fake.name(m[2])}}
     end
     w.install()
@@ -277,5 +278,39 @@ do
     w.pawn.drinks=false; frames(gun,40)
     assert(sword.bOwnerNoSee==true and w.scale==1 and IK.fade==1 and w.pawn.Mesh.pp.AimExactAlpha==1,'the rifle is back')
     assert(gun.state.stow==nil)
+end
+-- 12. A burst or beta skill: the sword until the skill ends, longer than stow_max (P_Eve_Sword_Burst_MassiveAttack1_1
+--     plays 5.43 s of steps in SkillActiveStepTable), with the aim key held too, on the pad and on the keyboard's own
+--     skill keys. It can start late while the keys are held. Keys with no skill behind them keep the rifle in the aim.
+do
+    local R='Gamepad_FaceButton_Right'
+    for _,c in ipairs({{R1,R},{L1,R},{'F4'},{'One'}}) do
+        for _,aim in ipairs({false,true}) do
+            local w,gun,sword=world()
+            local why=table.concat(c,' + ')..(aim and ', aiming' or '')
+            if aim then w.down.Gamepad_LeftTrigger,w.pawn.bTPSMode=true,true; frames(gun,10) end
+            for _,k in ipairs(c) do w.down[k]=true end
+            frames(gun,30)
+            if aim then assert(sword.bOwnerNoSee==true,why..': no skill, the rifle stays') end
+            w.pawn.skill=true; frames(gun,5)
+            for _,k in ipairs(c) do w.down[k]=nil end
+            for _=1,11 do
+                frames(gun,30)
+                assert(sword.bOwnerNoSee==false and w.scale==0,why..': the sword plays the skill')
+            end
+            w.pawn.skill=false; frames(gun,40)
+            assert(sword.bOwnerNoSee==true and w.scale==1 and gun.state.strong==nil,why..': the rifle is back')
+        end
+    end
+end
+-- 13. Those keys while she fires: the rifle's own shots are no skill of hers (no burst energy, SB refuses it), a new
+--     montage is one.
+do
+    local w,gun,sword=world()
+    w.down.Gamepad_LeftTrigger,w.down.Gamepad_RightTrigger,w.pawn.bTPSMode=true,true,true; frames(gun,10)
+    w.down[R1],w.down.Gamepad_FaceButton_Right=true,true
+    for i=1,60 do w.pawn.skill=i%5>0; frames(gun,1); assert(sword.bOwnerNoSee==true,'the rifle fires on') end
+    w.pawn.skill,w.montage=true,montage('Burst'); frames(gun,30)
+    assert(sword.bOwnerNoSee==false and w.scale==0,'the burst plays with the sword')
 end
 print('guard_test ok')
