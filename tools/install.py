@@ -184,7 +184,7 @@ def built_key(test, flags, compiler):
     every file it includes (CXX -MM). None when that list cannot be had: the test is then built again."""
     listed = subprocess.run([CXX, *flags, '-MM', str(test)], cwd=ROOT, capture_output=True)
     if listed is None or listed.returncode: return None
-    files = listed.stdout.decode().replace('\\\n', ' ').split(':', 1)[-1].split()
+    files = listed.stdout.decode().replace('\r', '').replace('\\\n', ' ').split(':', 1)[-1].split()
     key = hashlib.sha256(repr((compiler, flags)).encode())
     for name in sorted(files):
         key.update(name.encode() + b'\0' + (ROOT / name).read_bytes())
