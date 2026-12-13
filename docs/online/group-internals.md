@@ -470,7 +470,8 @@ A zone of one player is a zone whose ZoneTable type is 2 to 6. The game's ESBZon
   guest asks no cutscene pause while the host or she stands in one.
 - `online/partner/puppet.lua` hides the ghost of a member whose vitals read a solo type, the slot-0 puppet and the
   ghosts of `online/partner/ghosts.lua` alike. A member of our Survival Protocol run (below) keeps her ghost
-  (`Ghosts.solo()`). `UE4SS.log` says `Ghost hidden: she is in a solo area.` once a stay.
+  (`Ghosts.solo()`). `UE4SS.log` says `Ghost hidden: she is in a solo area.` once a stay,
+  never before her first table: her map is not known until then.
 - `glue/steam.cpp` checks `Link::solo_pair()` each pass: our type, or the pair's last vit line's type, is a solo
   area. Story together and the shared fight then read the pair as unlinked, as on another map: the pair's `SBS` and
   fight lines are dropped and ours are not sent. A stay ends the shared fight (floors and scaling restored). A return

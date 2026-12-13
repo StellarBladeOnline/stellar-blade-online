@@ -179,7 +179,10 @@ pose still arrives before it is needed:
 - Between two poses the pose is interpolated. Past the newest one it is extrapolated by at most half an interval.
   After 3 s without a pose the old ones are dropped, so the ghost never slides across the gap.
 
-Poses that belong to no table, or to a table the ghost is not built on yet, are counted as foreign and not drawn.
+Poses that belong to no table, or to a table the ghost is not built on yet, are counted as foreign and not drawn. The
+60 s `stream` line splits that count by reason: no ghost for the slot (no table came, or Lua has not built its ghost),
+another table (the pose's generation is not the one the ghost is built on), no session (the native part has no table at
+all, hers or ours).
 
 ## 5. The ghost, built from the table
 
@@ -232,7 +235,9 @@ A part falls back to the base suit when the path rule refuses its path, when you
 when your PC cannot load the mesh (a DLC you do not own, a mod you lack), or when a leader's mesh has other bones than
 the table's. The body falls back to `CH_P_EVE_08` and the hair to `EVE_HR_01`, and each of the fallback's bones follows
 her bone with the same name. Another leader whose mesh has other bones is drawn on that mesh the same way, so a head
-replacer you lack still shows the original head. A part with no fallback is left out, with the parts that follow it.
+replacer you lack still shows the original head. When none of its bones has her bone's name, that leader is left out,
+as nothing would move it. The build line then says `(0 of <n> bones follow), left out`. A part with no fallback is left
+out, with the parts that follow it.
 `sbo basesuit` forces the base suit for the body and hair.
 
 When a part with a mod tag ends up on a fallback or left out, the ghost names the tags once per generation, on screen
@@ -308,9 +313,14 @@ refused` counts reads and writes (a refusal of either). Not tested in game yet.
 
 Effects fill the pose's six slots, and the native part writes the drawn slots into six boxes beside the mailbox, from
 which Lua starts and moves the effects. Effects have their own fault latch, so a fault there turns effects off for the
-run and the ghost stays. See [Ghost](partner.md#looks).
+run and the ghost stays. The mailbox then gets -1 as its effects stamp. Lua stops the effects still playing on the
+ghost and says `Effects off on this ghost: the native part stopped them` once. See [Ghost](partner.md#looks).
 
-Indexes 1 to 19 are `Capture.EFFECTS`, which both sides compile in. Once a second the capture also reads the
+Indexes 1 to 19 are `Capture.EFFECTS`, which both sides compile in. After each new EVE the capture looks the 19 up in
+memory, one each 250 ms. A path it did not find is not looked up again on that map. A listed system that loads later on
+the same map is therefore not sent until a map change, or until `sbo look effects off` and `sbo look effects on`.
+
+Once a second the capture also reads the
 NiagaraComponents attached directly to her leader parts (the ones the native read walks, 256 children a part at most)
 that are active, and each one's `Asset`. A system outside the list gets the next index from 20 when its path is in the
 game's FX folders (`/Game/Art/FX/...`, `/Game/DLC_<n>/Art/FX/...`, the character folders' name rule) or among your CNS

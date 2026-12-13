@@ -85,7 +85,8 @@ A replacer mod puts its files at the path of a game asset, under `/Game/Art/Char
 `/Game/DLC_<n>/Art/Character/`. Your game loads its own file at that path: the mod's version if you have the same mod,
 the original if you do not. A leader part (one with bones of its own) whose mesh here has other bones than theirs is
 drawn on your mesh with each of its bones following theirs of the same name. A head replacer you lack still shows a
-head that way: the original head, moved by the bones the two share.
+head that way: the original head, moved by the bones the two share. An accessory or a weapon whose mesh here shares no
+bone name with theirs is left out, as it would stay frozen.
 
 An added-asset mod puts new assets in a folder of its own. CNS outfits use `/Game/OutfitMods/<name>/`, and `HD-ATOOL_P`
 uses `/Game/Mods/HD-ATOOL_P/`. Your game looks up a mesh, a material or a ponytail collision asset from such a folder

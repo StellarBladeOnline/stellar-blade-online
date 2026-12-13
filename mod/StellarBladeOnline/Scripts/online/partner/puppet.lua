@@ -315,7 +315,8 @@ function Puppet.new(link,capture,say,name_tag,look,words,sentinel,solo,slot)
     local failed,tries=nil,0 -- After a failure: when her table may be built again (os.clock; math.huge: not by itself).
     local said_pair -- The map pair last said on screen: a new table on it (an outfit, a new EVE) says nothing.
     local solo_said -- Her stay in a solo area is said: until she leaves it.
-    local function alone() return solo and solo() and not (remote and remote.map==SBO_XION) end
+    -- Not before her first table: her map is unknown, and SBO Xion's zone has a solo area's type.
+    local function alone() return solo and solo() and remote~=nil and remote.map~=SBO_XION end
     local mods_said -- The generation whose parts from mods not shown were said on screen.
     -- Meshes and materials by class and path, for one EVE; false: none this Lua load (a missing DLC stays missing).
     local cache={}
@@ -795,6 +796,11 @@ function Puppet.new(link,capture,say,name_tag,look,words,sentinel,solo,slot)
             end
             notes[#notes+1]=string.format('%s: %s %s, drawn as %s (%d of %d bones follow)',part.name,part.path or '-',why,
                 base,follow,#remap)
+            if follow==0 and not based and part.i>0 then -- It would stand in its reference pose for good.
+                notes[#notes]=notes[#notes]..', left out'
+                target:K2_DestroyComponent(actor)
+                return left_out(part)
+            end
             keep(part,target,mesh,based,remap)
         end
         -- One part's step: the table's mesh, then its dyes a step each; else its fallback's (a step of its own when the
@@ -1478,7 +1484,8 @@ function Puppet.new(link,capture,say,name_tag,look,words,sentinel,solo,slot)
     -- Each time it shows, its cloth starts again from the pose it shows in, never stretched from where it was. While it
     -- shows, the root moves without the teleport flag: the flag reaches a cloth part through the attachment and clears
     -- its inertia, so the strands would hang and never trail. Hidden, or a step over TELEPORT, it teleports. A new
-    -- effects stamp in the mailbox is a slot box just written: only then are the boxes read. Our photo mode's veils
+    -- effects stamp in the mailbox is a slot box just written: only then are the boxes read. A stamp of -1 is a fault in
+    -- the native effects: the instances playing are stopped and no box is read again. Our photo mode's veils
     -- (self.photo) keep the ghost or its tag out of the shot, as her stay in a solo area keeps the ghost out.
     function self.place()
         local g=ghost
@@ -1560,7 +1567,8 @@ function Puppet.new(link,capture,say,name_tag,look,words,sentinel,solo,slot)
             end
             if g.slots and s.X~=g.fx_stamp then
                 g.fx_stamp=s.X
-                local shown,fx_why=pcall(show_effects,g) -- Its own pcall: a failure stops effects, never the ghost.
+                local shown,fx_why=false,'the native part stopped them' -- Its stamp is -1 after a fault there.
+                if s.X>=0 then shown,fx_why=pcall(show_effects,g) end -- A failure stops effects, never the ghost.
                 if not shown then
                     for _,slot in ipairs(g.slots) do -- None left looping.
                         pcall(function() local fx=valid(slot.fx); if fx then fx:Deactivate() end end)

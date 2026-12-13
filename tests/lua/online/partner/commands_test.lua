@@ -35,6 +35,13 @@ for _,name in ipairs({'cloth','dyes','effects'}) do
     assert(select(2,run(name..' off')):find('^'..word..' off until the mod reloads') and look[name]==false,name)
 end
 assert(#rebuilds==6 and rebuilds[6]=='look')
+-- What the rebuild did (the ghost removed) ends the answer; with no ghost there is nothing to add, as above.
+local plain_rebuild=puppet.rebuild
+puppet.rebuild=function() return 'Ghost 7 removed (look).' end
+assert(select(2,run('effects off')):find('the ghost is built again. Ghost 7 removed (look).',1,true),
+    select(2,run('effects off')))
+puppet.rebuild=plain_rebuild
+assert(select(2,run('effects off')):find('the ghost is built again%.$'))
 -- sbo bench: ghosts and its words reach the bench, off alone ends it, no word gives its status, anything else the
 -- usage. Without the native part there is no bench.
 local Bench=require('online.partner.bench')
