@@ -70,8 +70,8 @@ The Lua tests (`vehicles/bike/`: `commands`, `drive`, `drive_model`, `fetch`, `m
 `pause_tab`, `rows`, `shop_model`, `wheel`; `ui/text/`: `culture`;
 `world/objects/`: `off`, `wiring`; `world/teamshop/`: `off`, `shop`; `world/xionlift/`: `lift`, `off`, `spot`, `wiring`,
 `xionlift`;
-`fight/gunmode/`: `aimrot`, `cost`, `dpad`, `engine`, `g1_gates`, `gunshot`, `helpers`, `ik_pin`, `input_memo`, `laser`, `morph`,
-`nikke`, `off`, `release`, `rifle_frame`, `state`, `stock`, `stop`, `texts`, `v4_rules`)
+`fight/gunmode/`: `aimrot`, `clip`, `cost`, `dpad`, `engine`, `g1_gates`, `guard`, `gunshot`, `helpers`, `ik_pin`, `input_memo`,
+`laser`, `morph`, `nikke`, `off`, `release`, `rifle_frame`, `standin`, `state`, `stock`, `stop`, `texts`, `v4_rules`)
 run the scripts, with fake UE4SS objects for those that call the engine. In the capture test, any write to the fake EVE
 fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stubbed for `main.lua`. Each module's
 `off_test` runs `main/isolation.lua` with its name.
@@ -94,7 +94,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   (within `gun_spread` degrees of the reticle point, the edge at that angle, 0 for none, the setting from 0 to 10, both
   writes of a round's destination in `mode.lua` going through it), the rifle's magazine
   (a round per cool time, the reload when empty, none when lowered part-spent, the HUD count, no round once the spares
-  are spent, a refill, cool time 0 at a reload's end and at a refill, then the rate of fire after the first round), the
+  are spent, a refill, the lock on the shot during a reload and with no round left), the
   reticle's round slot (looked for at an aim's end, not in it; written on each frame of an aim's first 0.25 s, kept
   by its path: no write to another object at a freed address) and the one zone event gun mode may fire. That event is kind 2 on the shot's row. Every other kind
   or row is refused. `mode.lua` calls `CreateSBZoneEvent` once, inside the guarded `zone_event`. `fire_row` reaches it
@@ -135,11 +135,12 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   counted. A rifle out during that time keeps the shipped values. It stays held while that rifle out lasts past the
   old hold's end. `sbo off` puts them back at once, also part way
   through the 3 s. A missing row or a field that cannot be written is logged and the rifle still comes out. The rifle
-  out writes cool time 0. The rate of fire follows the first round. The off gives the shipped cool time back. The
+  out writes the rate of fire as the shot's cool time. With every magazine fired dry the shot is locked and its cool
+  time stays. The next rifle out has no lock. The off gives the shipped cool time and skill back. The
   input mask is lifted while the game is paused or an SB menu is held with the world running (`no_pause`). It is put
   back at the first frame after it. It is lifted while EVE is down too. The press that revives her does not
   reload. An off during the game's
-  aim holds the aim key on RMB and SB's rows with cool time 999 until that aim ends with the aim key and LT up, also
+  aim holds the aim key on RMB and SB's rows with the shot locked until that aim ends with the aim key and LT up, also
   when the off comes on a frame the aim dropped; a new controller and `sbo off` end the hold. The rifle does not
   come out in a cutscene or an interaction. Out, either puts it away with a comeback. The game's hold of her
   movement, a jump, a swim and the other movement modes (0 on a hall seat) keep it out. A refused comeback after an interaction is tried again 2, 4 and 8 s later, then
@@ -159,16 +160,23 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   nothing written into the old one. The muzzle flash's asset collected between two rounds is found again by its path
   or loaded again, never spawned through a kept reference another object now sits behind;
 - `fight/gunmode/stock_test` runs the free magazines (`fight/gunmode/ammo.lua`) against a fake of SB's NIKKE shot
-  that copies the cool time at each start and refuses a start while the row and the copy are both above 0. After a
-  reload held through, SB's first round comes within 2 frames of its end. After every magazine was fired dry (SB
-  holding 999) a refill lets SB fire again at about 10 rounds a second. A slow frame of 0.12 s after the press still
-  lets SB's late start through (`Ammo.OPEN_FRAMES`). At the rifle out `sync()` writes nothing over the take's 0. The
-  first round, the game's or gun mode's own, puts the rate of fire back;
+  that copies the cool time at each start and refuses a start while that copy is above 0 or while the shot is locked.
+  No round leaves during a reload or after every magazine was fired dry. The last round, aimed or gun mode's own, can
+  still start 2 frames late. SB keeps no cool time above the rate of
+  fire. After a reload and after a refill SB fires about 10 rounds a second, also when its first start comes 1, 8 or
+  30 frames after the press;
 - `fight/gunmode/v4_rules_test` covers the layer clip choice (hip fire raises the rifle, a ground move carries it,
   the flip keeps the aim), the aimed reload on the aim's pose, the aim bridge through a dodge, her body tilt, the aim
   clip by rifle pitch, the recoil, the hip-fire turn, the comeback after an interaction, the chest turn's ease back (a
   zero turn given back as the same table) and gun mode's own shots, one round each. The player's reload keeps the
   magazine's rounds and tops it up from the spares;
+- `fight/gunmode/clip_test` covers `fight/gunmode/clip.lua`: the clip names of the game's shows that are a sword move and
+  those that are not (dodges, dashes, guards, the rifle's own), the read of `sbo_gun_clip` over a fake DLL (a new text,
+  nothing new, off, an older DLL);
+- `fight/gunmode/guard_test` covers her sword beside the rifle: guards, potions, takedowns, Beta and Burst skills and the
+  follow-ups of a perfect dodge or parry, over a fake of the native clip read and once more without it;
+- `fight/gunmode/standin_test` covers the drone that floats beside EVE in the game's aim: its place by the camera, the
+  same path at any frame rate, the swap with her own drone, a new skin, a drone SB hides and one that cannot be made;
 - `fight/gunmode/gunshot_test` covers the `gunshot` export online.mmo reads: a round of the game's own aim, a shot of
   gun mode's own fire and a reload each raise the count by 1 and name their clip. The count stays across rifle outs;
 - `fight/gunmode/aimrot_test`, `ik_pin_test`, `morph_test`, `rifle_frame_test`, `laser_test`, `input_memo_test` and
@@ -2059,6 +2067,8 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   the hash pointer or the inline hash, an empty map), the text Lua reads (`<type>=<row>:<variation>`, `-` for no item
   or a None name, `?` for a name that does not read, `none` with no EVE), the stream of one character a call and the
   pinned offsets;
+- `fight_gunmode_clip_test`: the clips EVE plays now (`fight/gunmode/clip.h`) over a fake memory: the names of the slots
+  that play, `-` with none, no EVE or a name that does not read, and the stream Lua reads one character a call;
 - `closet_packs_test`: the CNS pack list for `closet/packs.lua` (`closet/packs.h`, `sbo-cns-packs.txt`): only CNS
   packs, `<size> <time> <path>` in decimal, sorted by path, the path's spaces and `\` kept, empty text without packs,
   4096 lines at most; a path with letters outside ASCII ending in a tab and its copy's name (`sbo-cns-pack-<n>.json`,
