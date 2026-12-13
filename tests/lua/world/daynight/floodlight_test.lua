@@ -46,12 +46,12 @@ local function drone(x,fields)
     return object(d,{K2_GetActorLocation=function(me) return {X=me.x,Y=0,Z=0} end,GetClass=function() return class end})
 end
 local eve=object({},{K2_GetActorLocation=function() return {X=0,Y=0,Z=0} end})
-local printed,now,looks,all,cut,cut_reads
+local printed,now,looks,all,cut,cut_reads,walked
 local function world(list)
-    printed,now,looks,all,cut,cut_reads={},100,0,list,false,0
+    printed,now,looks,all,cut,cut_reads,walked={},100,0,list,false,0,false
     return Floodlight.new({log=function(m) printed[#printed+1]=m end,clock=function() return now end,
         cutscene=function() cut_reads=cut_reads+1; assert(cut~='raises','no EVE'); return cut end,
-        drones=function() looks=looks+1; return all end})
+        drones=function() looks=looks+1; return all,walked end})
 end
 local function frames(light,seconds)
     for _=1,math.floor(seconds*50+0.5) do now=now+0.02; light.frame() end
@@ -182,6 +182,11 @@ assert(near(mine.lightAddByVol,POWER))
 light=world({})
 for _=1,100 do pass(light,{goal=0}) end
 assert(looks==1 and cut_reads==1,'a day pass after that look must read nothing')
+
+-- A look that walked every object is made once a minute, as it is a long frame.
+light=world({}); walked=true
+for _=1,480 do pass(light,{goal=1}) end
+assert(looks==2,looks)
 
 -- 9. The drone dies with its world (its address may hold another object): no call on it, the next one lit.
 mine=drone(0); light=world({mine})

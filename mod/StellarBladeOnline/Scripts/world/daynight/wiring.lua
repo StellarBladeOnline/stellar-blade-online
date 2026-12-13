@@ -24,13 +24,17 @@ local weather=require('main.loader').get(M,'world.weather','weather')
 local realm=require('main.loader').get(M,'online.mmo','realm')
 local match_hour=require('main.loader').get(M,'online.lobby','match_hour')
 -- The drone's floodlight (world/daynight/floodlight.lua): EVE's drone by its class path, then the engine's class hash
--- (core/unreal.lua's class_at and actors_of), never a walk.
+-- (core/unreal.lua's class_at and actors_of). When either cannot be proven in this Lua load it walks every object:
+-- the second result says so.
 local DRONE='/Game/Art/Character/NPC/CH_NPC_Drone/BluePrints/CH_Drone_BP.CH_Drone_BP_C'
 local floodlight=require('world.daynight.floodlight').new({log=log,clock=os.clock,
     drones=function()
         local pc=U.controller()
-        local cls=pc and U.class_at(DRONE,pc)
-        return cls and (U.actors_of(cls,'CH_Drone_BP_C',pc)) or {}
+        if not pc then return {},false end
+        local cls,found=U.class_at(DRONE,pc)
+        local list,listed={},'class hash'
+        if cls then list,listed=U.actors_of(cls,'CH_Drone_BP_C',pc) end
+        return list,found~='soft path' or listed~='class hash'
     end,
     -- world.daynight's copy of main/ui.lua's cutscene(): the native part's theater state, or EVE held by a level
     -- sequence; read in the floodlight's pcall. SB names its talks' sequences Subtitle_: EVE walks in some (Lily's),

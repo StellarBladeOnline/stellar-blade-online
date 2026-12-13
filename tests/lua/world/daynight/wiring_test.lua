@@ -53,12 +53,15 @@ do
     status_text=before..'theater=Subtitle_POD_ArriveDED_01_566E\n'; assert(flood.cutscene()==false)
     held=true; assert(flood.cutscene()==true); held=false
     UE.GetPlayer=nil; status_text=before
-    local class,path=nil,nil
+    local class,path,by_path,by_class=nil,nil,'soft path','class hash'
     U.controller=function() return eve end
-    U.class_at=function(p) path=p; return class,'soft path' end
-    U.actors_of=function(c,name) assert(c==class and name=='CH_Drone_BP_C'); return {'drone'},'hash' end
+    U.class_at=function(p) path=p; return class,by_path end
+    U.actors_of=function(c,name) assert(c==class and name=='CH_Drone_BP_C'); return {'drone'},by_class end
     assert(#flood.drones()==0 and path:find('/CH_Drone_BP.CH_Drone_BP_C',1,true))
-    class={}; assert(flood.drones()[1]=='drone')
+    assert(select(2,flood.drones())==false)
+    by_path='walk (no pawn)'; assert(select(2,flood.drones())==true,'A lookup by name walks'); by_path='soft path'
+    class={}; assert(flood.drones()[1]=='drone' and select(2,flood.drones())==false)
+    by_class='walk'; assert(select(2,flood.drones())==true)
     U.class_at,U.actors_of,U.controller,U.her=class_at,actors_of,controller,her
 end
 -- The keep (core/keep.lua): the star material wanted, stars_ready() false until the keep settled; then find() gives

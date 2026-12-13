@@ -13,7 +13,8 @@
 -- flies behind EVE, so hers would lie across the lit ground.
 -- Gun mode (fight/gunmode/mode.lua) hides every component of the drone with bHiddenInGame, which SB's Blueprint never
 -- writes: the lens flare's says the parts are hidden. The light alone is shown meanwhile, and hidden again after.
--- o: log, drones() -> the CH_Drone_BP_C actors of EVE's world, cutscene() -> true while one plays, clock (os.clock).
+-- o: log, drones() -> the CH_Drone_BP_C actors of EVE's world and true when every object was walked for them,
+-- cutscene() -> true while one plays, clock (os.clock).
 local U=require('core.unreal')
 local Floodlight={
     POWER=3000, -- Added to the drone light's intensity. SB's own reaches 375 here and 6000 under water.
@@ -23,6 +24,7 @@ local Floodlight={
 local FADE=2 -- s from dark to full.
 local NEAR=30 -- m: a drone farther from EVE is not hers.
 local LOOK_EVERY=20 -- Passes of 250 ms between looks for a drone while there is none (5 s).
+local WALK_EVERY=240 -- The same after a look that walked every object, a long frame (60 s).
 
 function Floodlight.new(o)
     local self={}
@@ -49,7 +51,9 @@ function Floodlight.new(o)
     local function look(her)
         local best,best_m=nil,NEAR
         local here=her:K2_GetActorLocation()
-        for _,a in ipairs(o.drones()) do
+        local drones,walked=o.drones()
+        if walked then wait=WALK_EVERY-1 end
+        for _,a in ipairs(drones) do
             if U.valid(a) then
                 local m=U.metres(a:K2_GetActorLocation(),here)
                 if m<best_m then best,best_m=a,m end

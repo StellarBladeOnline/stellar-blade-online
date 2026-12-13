@@ -427,7 +427,7 @@ SBO searches nothing on a timer.
 | Lua, every 2 s while live | one reflected read per dome it hid (1 to 4) | |
 | Lua, Spire 4 and Xion | one `IsLevelVisible` read per sky sublevel (5 and 1); a dome lookup that hits and a class-hash list only when a sublevel came or went | every 2 s while live |
 | Lua, each world entry | up to 5 streaming level reads, up to 4 dome lookups by path that hit, one class-hash list, the kept star material on star-layer maps (one synchronous load with the keep off) | once per world |
-| Lua, the drone light | a few reads on the held drone while it shines; with no drone, one class-hash list | 4 passes a second; a list every 5 s |
+| Lua, the drone light | a few reads on the held drone while it shines; with no drone, one class-hash list. In a Lua load where the class hash or the class's path could not be proven, that list walks every object instead (25 to 80 ms, one long frame) | 4 passes a second; a list every 5 s, a walk every 60 s |
 | Lua, each frame | one read of the drone's light while it shines; two field writes while it fades; by day one compare | the whole night; a fade is 2 s at a cutscene's end or a setting change, and a short step after each pass while the sun is between 0 and -4 degrees |
 | GPU | no new light, shadow or effect; the drone's light reaches up to 15 m at night, with its shadow off; a hidden dome is one draw less; the star layer is one sphere at night | |
 
