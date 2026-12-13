@@ -333,6 +333,14 @@ do
     seen={}
     t=t+2 p.tick('on',{{tier=4,boss=false,addr=0xc1}})
     assert(#seen==0 and logs[#logs]:find('X_C not coloured',1,true),logs[#logs])
+    -- a paint that fails after its record: it has its tier's speed, so each look holds it
+    m=actor(0xd1,'Z_C')
+    m.mesh.SetScalarParameterValueOnMaterials=function() error('no such parameter') end
+    actors={m}
+    seen={}
+    for _=1,2 do t=t+2 p.tick('on',{{tier=4,boss=false,addr=0xd1}}) end
+    assert(logs[#logs]:find('Z_C not coloured',1,true),logs[#logs])
+    assert(#seen==3 and seen[1][1]=='apply' and seen[2][1]=='hold' and seen[3][1]=='hold',#seen)
 end
 -- records(): each painted enemy with its tier, boss and whether it is still listed
 p=new()

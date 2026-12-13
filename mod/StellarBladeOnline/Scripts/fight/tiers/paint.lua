@@ -169,12 +169,14 @@ function Paint.new(o)
         end
     end
     -- The slot-0 check of one record: an actor gone is forgotten with no call; another mesh, or a slot 0 that is not
-    -- our instance (SB set its own material), is painted again. A listed actor's tier speed is held too.
+    -- our instance (SB set its own material), is painted again. A listed actor's tier speed is held too, also when its
+    -- paint failed.
     local function check(address,mark)
         local r=records[address]
         if not U.valid(r.actor) then return forget(address) end
-        if failed[address] or not mark then return end
+        if not mark then return end
         if o.body then pcall(o.body.hold,r.actor) end
+        if failed[address] then return end
         local ok,again=pcall(function()
             local mesh=U.valid(r.actor.Mesh)
             local m=mesh and U.valid(mesh:GetMaterial(0))
