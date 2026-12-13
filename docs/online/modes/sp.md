@@ -736,7 +736,8 @@ own materials back, so a recycled body comes back plain.
   colour with `EmissivePower` 20. A class with a body tint (`hasBaseTint`, 8 classes) also gets `Base Color Tint` at
   the colour x 3.
 - A slot whose `Emissive` texture is `DefaultTexture_RGB` has no glow mask of its own. That texture is a picture of
-  words. The slot gets `Base Color Tint` at the colour x 3 and no glow.
+  words. The slot gets `Base Color Tint` at the colour x 3 and no glow. On a body with such a slot, each slot with a
+  mask of its own gets that body tint beside its glow.
 - A slot that already held an instance of the game's keeps its own `EmissivePower`.
 - A dead body keeps its colour until SP uses that body again.
 - Each slot gets its own dynamic material instance. Its material and each value are saved before the first write.

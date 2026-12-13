@@ -112,8 +112,11 @@ do
     t.apply(c,'CH_GLOW',RED)
     for i=1,2 do
         local v=c.Mesh.slots[i].values
-        assert(near(v.EmissiveColor,1,0.05,0.05) and v.EmissivePower==20 and v['Base Color Tint']==nil)
+        assert(near(v.EmissiveColor,1,0.05,0.05) and v.EmissivePower==20)
     end
+    -- beside a placeholder slot the slot with its own mask gets the body tint too; one with no mask does not
+    assert(near(c.Mesh.slots[1].values['Base Color Tint'],3,0.15,0.15),'the masked slot')
+    assert(c.Mesh.slots[2].values['Base Color Tint']==nil,'the slot with no mask')
     local v=c.Mesh.slots[3].values
     assert(near(v['Base Color Tint'],3,0.15,0.15) and v.EmissivePower==0)
     assert(logs[1]=='TINT CH_GLOW: glow, placeholder slots tinted: 1',logs[1])

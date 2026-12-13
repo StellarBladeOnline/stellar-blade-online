@@ -2838,13 +2838,14 @@ function rlTintNew(o)
         end
         return v
     end
-    -- no glow mask of its own on the slot's material (a null texture: a material with no such parameter)
+    -- true: no glow mask of its own on the slot's material; false: a mask of its own; nil: no such parameter
     local function placeholder(mid)
         local ok, name = pcall(function()
             local t = U.valid(mid:K2_GetTextureParameterValue(o.FName(Tint.MASK)))
             return t and t:GetFName():ToString()
         end)
-        return ok and name == Tint.PLACEHOLDER
+        if not (ok and name) then return nil end
+        return name == Tint.PLACEHOLDER
     end
     -- one slot; true when it is a placeholder slot
     local function colour(s, base, col)
@@ -2888,10 +2889,19 @@ function rlTintNew(o)
         if f.tintoff then return end
         local r = record(c)
         if f.tintold or f.tintnoboost or f.tintnoglow or f.tintbaseonly or f.tintglowonly then return old(r, cls, col, f) end
-        local base, bare = o.base_classes[cls] == true, 0
+        local base, bare, own = o.base_classes[cls] == true, 0, {}
         for i = 0, r.mesh:GetNumMaterials() - 1 do
             local s = instance(r, i)
-            if s and colour(s, base, col) then bare = bare + 1 end
+            local p = s and colour(s, base, col)
+            if p then bare = bare + 1 elseif p == false then own[#own + 1] = s.mid end
+        end
+        -- beside a body-tinted slot a slot with a mask of its own gets the body tint too (Abaddon was green from the hips
+        -- down with his own colours above)
+        if bare > 0 then
+            local b = Tint.BOOST
+            for _, mid in ipairs(own) do
+                mid:SetVectorParameterValue(o.FName(Tint.BASE), { R = col[1] * b, G = col[2] * b, B = col[3] * b, A = 1 })
+            end
         end
         if not shown[cls] then
             shown[cls] = true
