@@ -5,7 +5,7 @@
 -- world/raids/zones/paint.lua: the colour per tier (bosses as their tier), the body tint of the listed classes, the
 -- glow of every class, 4 paints a pass, one actor scan a second, held makes no call, off and stop() give the saved
 -- materials back, the 8 s restore after an actor leaves the list (none once SB swapped slot 0), the parameter log, the
--- slot-0 repaint and the invalid actor forgotten. A fake U with actors, meshes, materials and a call log; neutral
+-- slot-0 repaint, the placeholder glow slots and the invalid actor forgotten. A fake U with actors, meshes, materials and a call log; neutral
 -- names. As UE4SS, each read of an actor's Mesh gives a new object for the same component (its address is the same); a
 -- status with no tiers state makes no call; a mesh made again is saved anew.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -299,5 +299,28 @@ assert(logs[1]=='raid zone: CH_M_NA_21_Blueprint_C parameters: vector Body Color
 assert(logs[2]=='raid zone: CH_M_NA_21_Blueprint_C coloured (tier 1, glow)' and #logs==2,logs[2])
 p.tick('on',{{tier=3,boss=false,addr=0xa1}})
 assert(#logs==2)
+
+-- a slot on the placeholder mask: no glow, the body tint; a slot with its own mask keeps the glow
+p=new()
+a=actor(0xa1,'CH_M_NA_39_Blueprint_C')
+local function masked(mask)
+    local m=material(mask)
+    m.mid,m.set=true,{}
+    function m:K2_GetTextureParameterValue(n)
+        assert(n=='Emissive')
+        return {GetFName=function() return {ToString=function() return mask end} end}
+    end
+    function m:SetScalarParameterValue(n,v) self.set[n]=v end
+    function m:SetVectorParameterValue(n,v) self.set[n]=v end
+    return m
+end
+local own,words=masked('CH_M_39_Upper_Mask01'),masked('DefaultTexture_RGB')
+a.mesh.slots[0],a.mesh.slots[1]=own,words
+actors={a}
+p.tick('on',one)
+assert(next(own.set)==nil)
+assert(words.set.EmissivePower==0 and words.set.EmissiveColor.G==0)
+assert(math.abs(words.set['Base Color Tint'].G-3)<1e-6)
+assert(logs[1]=='raid zone: CH_M_NA_39_Blueprint_C coloured (tier 1, glow, placeholder slots tinted: 1)',logs[1])
 
 print('paint_test ok')
