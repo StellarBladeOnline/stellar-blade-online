@@ -43,7 +43,9 @@ Two spots stand at least 190 m apart, so EVE leaves one zone's 100 m leash befor
   `raidz<zone>t<tier>@<day>#<unix>`. There is no entry price. The zone then rests 900 s. While SP's ledger refuses the
   pay (a Night Operation run or its shop), the kill waits and is paid once the ledger takes it.
 - A dead boss's body goes after the time its row gives, 10 s at most. Tachy's goes after 0.6 s: her
-  row gives 134.5 s and she has no death animation.
+  row gives 134.5 s and she has no death animation. SB's large monster warp (`Despawn/M_Common_WarpLarge`) plays over
+  her at once and 0.15 s later her body is hidden. It loads ahead with her class. If it is not in memory or does not
+  start, she stays in sight for the 0.6 s. `raid boss <guid> dead` in the log says which.
 - A kill by anything else pays nothing. The zone waits 30 s before it asks again.
 - Zones run in single play only. They wait in Online (Online pays from the server wallet), during sbo off, photo mode
   and a raid. A Coop session or Online that begins with a boss up ends it with no pay, as a map load does. sbo off

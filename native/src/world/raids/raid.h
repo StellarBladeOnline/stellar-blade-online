@@ -57,6 +57,48 @@ inline float body_time(float left, int32_t char_id) {
   return left > most ? most : left;
 }
 
+// What covers Tachy's body for those 0.6 s: M_Common_WarpLarge, the despawn show SB plays for other large monsters.
+// FUN_141ab0810 plays a row's despawn show with these calls, in this order, on the registry 0x1470373c8:
+// - FUN_14228a1b0(registry, out handle, byte): a new stage and its handle, all 0 with no stage. The byte goes to the
+//   stage's +0xa6. With 1 the show tick FUN_1425bdf30 drops the stage once its shows ended. SB passes 0 and keeps the
+//   handle in the actor; we keep none, so we pass 1.
+// - FUN_14228ab60(registry, handle, FString *show, 0, rate 1, delay 0, 1, 0): adds the show. 0 puts the show's path
+//   under /Game/Art/Show/. The answer is its slot, -1 when the show is not found.
+// - FUN_14228a790(registry, handle, FSBActor +0x4a4): the actor it plays on.
+// kCoverMs later the body is hidden with FUN_14410e1a0(scene component, hidden, propagation), the body of SB's
+// SetHiddenInGame (exec 0x14490b100). Propagation 2 takes every child with it. The show's particles have no follow
+// flag: they stay at the spot. All on the game thread only.
+constexpr uint64_t kNewHandle = 0x14228a1b0, kAddShow = 0x14228ab60, kSetMainActor = 0x14228a790,
+                   kSetHidden = 0x14410e1a0;
+constexpr uint8_t kHideChildren = 2; // EComponentHiddenPropagation's last
+constexpr char16_t kCoverShow[] = u"Despawn/M_Common_WarpLarge";
+// Loaded ahead with her class (raid warm, zones/bodies.lua's B.EXTRA). One not in memory: no cover, for AddShow would
+// load it in the frame.
+constexpr const char *kCoverAssets[] = {
+    "/Game/Art/Show/Despawn/M_Common_WarpLarge.M_Common_WarpLarge",
+    "/Game/Art/FX/Char/Monster/Common/Warp/NS_monsterWarp_Large.NS_monsterWarp_Large",
+    "/Game/Sound/Skill/Common/M_Warp_L_Cue.M_Warp_L_Cue"};
+constexpr uint64_t kCoverMs = 150; // The show's own length (EndTime 0.15 s).
+inline bool covered(int32_t char_id) { return char_id == kTachy; }
+// The game thread's steps for one body: the show once, the hide once kCoverMs after it began (began()). A show that
+// did not begin hides nothing: the body stays in sight until SB removes it.
+struct Cover {
+  enum Do : uint8_t { none, play, hide };
+  uint32_t guid = 0;
+  uint64_t since = 0; // 0: nothing to hide
+  Do step(uint32_t fallen, uint64_t now_ms) { // fallen: the dead body's GUID, 0 for none
+    if (fallen != guid) {
+      guid = fallen, since = 0;
+      return fallen ? play : none;
+    }
+    if (!since || now_ms < since + kCoverMs)
+      return none;
+    since = 0;
+    return hide;
+  }
+  void began(uint64_t now_ms) { since = now_ms; }
+};
+
 // SB's draw distance of one actor. FUN_141a86890(FSBActor *, float cm) stores it at FSBActor +0x5c0, then writes the
 // character's +0xb8 (its DrawDistance) and marks its meshes for a new render state: the game thread only.
 // FUN_141a6a150 calls it with the EventSpawn row's +0x4c. Our bosses have no row, so +0x5c0 stays 0 and FUN_141a868e0

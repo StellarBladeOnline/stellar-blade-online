@@ -68,12 +68,20 @@ B.CLASS={
     CHAL_XION_M_Mann_01='CH_M_NA_901/Blueprints/CH_M_NA_901_Blueprint',
     RL_B_Scarlet_001='/Game/DLC_2/Art/Character/Monster/CH_M_NA_961/Blueprints/CH_M_NA_961_Blueprint',
 }
+-- What raid warm loads besides for a body: for Tachy SB's large monster warp, its particles and its sound, which cover
+-- her body at her death (native/src/world/raids/raid.h's kCoverAssets).
+B.EXTRA={tachy={
+    '/Game/Art/Show/Despawn/M_Common_WarpLarge.M_Common_WarpLarge',
+    '/Game/Art/FX/Char/Monster/Common/Warp/NS_monsterWarp_Large.NS_monsterWarp_Large',
+    '/Game/Sound/Skill/Common/M_Warp_L_Cue.M_Warp_L_Cue',
+}}
 B.BY={}
 for _,b in ipairs(B.LIST) do B.BY[b.key]=b end
 
 -- The body of that key, or nil.
 function B.of(key) return B.BY[key] end
--- The object paths raid warm loads for it, separated by spaces: the class of each of its rows, once each.
+-- The object paths raid warm loads for it, separated by spaces: the class of each of its rows, once each,
+-- then its B.EXTRA.
 function B.warm(key)
     local out,seen={},{}
     for _,r in ipairs(B.BY[key].rows) do
@@ -84,6 +92,7 @@ function B.warm(key)
             out[#out+1]=path..'.'..path:match('[^/]+$')..'_C'
         end
     end
+    for _,path in ipairs(B.EXTRA[key] or {}) do out[#out+1]=path end
     return table.concat(out,' ')
 end
 -- Its title at raid tier t (1-6) in words (a ui/text/ table, M.words()'s; English when nil), or nil.

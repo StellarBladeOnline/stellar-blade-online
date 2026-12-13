@@ -41,6 +41,9 @@ bool raid_inited = false; // The game thread's: the ring's vtable set.
 std::atomic<uint32_t> raid_boss[raids::Raid::kBodies] = {};      // The job's: each boss up's GUID, else 0.
 std::atomic<uint64_t> raid_character[raids::Raid::kBodies] = {}; // The game thread's raid_look: its ASBCharacter.
 raids::Look raid_looks[raids::Raid::kBodies]; // The game thread's.
+std::atomic<uint32_t> raid_fallen[raids::Raid::kBodies] = {}; // The job's: each dead body to cover (raid.h), else 0.
+raids::Cover raid_covers[raids::Raid::kBodies];               // The game thread's.
+bool raid_cover_faulted = false;                              // Likewise: no cover for the run.
 std::mutex raid_said_m;
 std::vector<std::string> raid_said; // Under raid_said_m: raid_look's lines, which raid_worker.inc's raid_status logs.
 std::atomic<uint64_t> raid_spawn_ms{0}; // The job's: when it last called NewActor, for the frame gaps told.
@@ -124,6 +127,7 @@ void raid_turn(uint64_t logic, uint32_t turn) {
       if (game::plausible(la))
         guid[i] = at<uint32_t>(la + fight::kGuid);
       raid_raised[i] = false; // the raise waits for the first watch that reads stat 3
+      raid_fallen[i] = 0;
     }
     raid_core.spawned(guid[0], guid[1]);
     break;
@@ -143,9 +147,13 @@ void raid_turn(uint64_t logic, uint32_t turn) {
       }
       seen[i].hp = int32_t(at<float>(fsb + fight::kStatBase + 4 * size_t(raids::kStatHp))); // stat 1, HP
       seen[i].last_player = at<uint32_t>(la + fight::kLastPlayer);                    // logic actor +0x638
-      if (raids::dead(seen[i].life)) // once: a boss down is not read again
-        *reinterpret_cast<float *>(la + raids::kBodyTime) = raids::body_time(
-            at<float>(la + raids::kBodyTime), i ? raid_core.spawn().char2 : raid_core.spawn().char_id);
+      if (raids::dead(seen[i].life)) { // once: a boss down is not read again
+        const int32_t char_id = i ? raid_core.spawn().char2 : raid_core.spawn().char_id;
+        *reinterpret_cast<float *>(la + raids::kBodyTime) =
+            raids::body_time(at<float>(la + raids::kBodyTime), char_id);
+        if (raids::covered(char_id))
+          raid_fallen[i] = raid_core.guid(i);
+      }
     }
     raid_core.watch(seen, e);
     break;
@@ -443,6 +451,74 @@ __declspec(noinline) void raid_look() {
   }
 }
 
+// ---- The cover of a dead body (raid.h's Cover) ----
+using RaidNewStage = int32_t *(*)(void *registry, int32_t *out, uint8_t release_when_done);
+using RaidAddShow = int32_t (*)(void *registry, const int32_t *handle, const FStringArg *show, uint8_t as_given,
+                                float rate, float delay, uint8_t step_gate, uint8_t b4d);
+using RaidSetMainActor = void (*)(void *registry, const int32_t *handle, const void *actor_guid);
+using RaidSetHidden = void (*)(void *component, uint8_t hidden, uint8_t propagation);
+// The show on the body of fsb. Null when it plays, else why not.
+const char *raid_cover_play(const pilot::Globals &s, uint64_t fsb) {
+  for (const char *path : raids::kCoverAssets)
+    if (!bike_find(path))
+      return "the show is not in memory";
+  if (!s.shows)
+    return "no show manager";
+  void *reg = reinterpret_cast<void *>(s.reg);
+  int32_t handle[4] = {};
+  game_function<RaidNewStage>(raids::kNewHandle)(reg, handle, 1);
+  if (!(handle[0] || handle[1] || handle[2] || handle[3]))
+    return "no stage";
+  constexpr int32_t kChars = int32_t(std::size(raids::kCoverShow)); // With its NUL.
+  const FStringArg show{raids::kCoverShow, kChars, kChars};
+  if (game_function<RaidAddShow>(raids::kAddShow)(reg, handle, &show, 0, 1.0f, 0.0f, 1, 0) < 0)
+    return "the show is not found";
+  game_function<RaidSetMainActor>(raids::kSetMainActor)(reg, handle,
+                                                        reinterpret_cast<const void *>(fsb + pilot::kFsbGuid));
+  return nullptr;
+}
+// Each frame not loading a map while a body waits for a step. A logic task in flight: the next frame tries again.
+__declspec(noinline) void raid_cover_step(uint64_t now) {
+  for (int i = 0; i < raids::Raid::kBodies; ++i) {
+    const uint32_t guid = raid_fallen[i];
+    raids::Cover next = raid_covers[i];
+    const raids::Cover::Do todo = next.step(guid, now);
+    if (todo == raids::Cover::none) {
+      raid_covers[i] = next;
+      continue;
+    }
+    pilot::Globals s;
+    if (pilot::logic_busy(raid_plain, base) || !pilot::globals(raid_plain, base, s))
+      continue;
+    raid_covers[i] = next; // Before the calls: a fault in them is not met again.
+    RaidFindCharacter f;
+    uint64_t fsb = 0, root = 0;
+    const bool found = pilot::find_character(f, raid_plain, objects, s, guid, fsb, root) != 0;
+    if (todo == raids::Cover::hide) {
+      if (found && game::plausible(root))
+        game_function<RaidSetHidden>(raids::kSetHidden)(reinterpret_cast<void *>(root), 1, raids::kHideChildren);
+      continue;
+    }
+    const char *why = found ? raid_cover_play(s, fsb) : "its character is gone";
+    if (!why)
+      raid_covers[i].began(now);
+    char line[160];
+    std::snprintf(line, sizeof line, "raid boss %u dead: %s%s", guid,
+                  why ? "no warp over its body, " : "warp over its body", why ? why : "");
+    raid_say(line);
+  }
+}
+void raid_cover_tick(uint64_t now) {
+  if (raid_cover_faulted)
+    return;
+  __try {
+    raid_cover_step(now);
+  } __except (passed_on(GetExceptionCode()) ? EXCEPTION_CONTINUE_SEARCH : EXCEPTION_EXECUTE_HANDLER) {
+    raid_cover_faulted = true;
+    raid_say("raid cover: a fault, off until the game restarts; a dead body goes as before");
+  }
+}
+
 // The game thread's frame: the guards raid.h's turn reads, then the arm while a boss is wanted.
 __declspec(noinline) void raid_frame() {
   const uint64_t block = base + (game::kGlobalsBlock - game::kImageBase);
@@ -469,6 +545,7 @@ __declspec(noinline) void raid_frame() {
     raid_gap(ms, now);
   raid_warm_tick(now);
   raid_look();
+  raid_cover_tick(now);
   const uint64_t zone = at<uint64_t>(client + lobby::kZone); // A copy, as 0x141ce8050 passes its local.
   const uint8_t *row = game_function<const uint8_t *(*)(const uint64_t *)>(lobby::kCurrentZoneRow)(&zone);
   raid_zone_type = row ? row[lobby::kZoneType] : 0;          // ZoneTable row +0x25, ESBZoneType

@@ -423,6 +423,22 @@ int main() {
     assert(g.frame(9000, 1390) == 0);
     assert(g.frame(11390, 1390) == 2390 && g.frame(11500, 1390) == 110 && g.frame(11600, 1390) == 0);
   }
+  { // the cover of Tachy's death: once per body, her hide once kCoverMs after the show began, none when it did not
+    using C = Cover;
+    assert(covered(kTachy) && !covered(985040106));
+    C c;
+    assert(c.step(0, 100) == C::none && c.step(7, 100) == C::play);
+    assert(c.step(7, 101) == C::none); // not begun: the show was refused
+    assert(c.step(7, 100 + kCoverMs) == C::none);
+    assert(c.step(8, 1000) == C::play);
+    c.began(1000);
+    assert(c.step(8, 1000 + kCoverMs - 1) == C::none && c.step(8, 1000 + kCoverMs) == C::hide);
+    assert(c.step(8, 5000) == C::none);
+    assert(c.step(0, 5001) == C::none && c.step(9, 5002) == C::play); // the next raid's
+    assert(kCoverMs < uint64_t(kTachyBody * 1000)); // hidden before SB removes her
+    for (const char *p : kCoverAssets)
+      assert(sbo::keep::path_ok(p));
+  }
 
   std::puts("raid_test: ok");
   return 0;

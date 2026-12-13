@@ -58,6 +58,14 @@ assert(Bodies.warm('royal_guards')
     =='/Game/Art/Character/NPC/CH_NPC_Rael/Blueprints/CH_NPC_Rael_Blueprint.CH_NPC_Rael_Blueprint_C')
 assert(select(2,Bodies.warm('corrupter_pack'):gsub('%S+',''))==2)
 assert(classes['/Game/Art/Character/Monster/CH_M_NA_46/BluePrints/CH_M_NA_46_Var01_BluePrint.CH_M_NA_46_Var01_BluePrint_C'])
+-- Tachy's load has the show that covers her death too, the paths of raid.h's kCoverAssets
+local cover={}
+for p in Bodies.warm('tachy'):gmatch('%S+') do cover[#cover+1]=p end
+assert(#cover==4 and cover[1]:match('CH_M_NA_21_Blueprint_C$'))
+local f=assert(io.open('native/src/world/raids/raid.h','rb'))
+local source=f:read('a')
+f:close()
+for i=2,4 do assert(source:find('"'..cover[i]..'"',1,true),cover[i]) end
 
 -- 12 zones, 6 per map, max tiers 2 to 6, a tier-6 zone only in the Great Desert
 assert(#List.LIST==12 and #List.of_world('WasteLandA')==6 and #List.of_world('WasteLandB')==6)
