@@ -23,7 +23,24 @@ local weather=require('main.loader').get(M,'world.weather','weather')
 -- The SBO shared world's joined flag (online/mmo/mmo.lua's state()): the realm counts as not solo.
 local realm=require('main.loader').get(M,'online.mmo','realm')
 local match_hour=require('main.loader').get(M,'online.lobby','match_hour')
-M.daynight=require('world.daynight.daynight').new({log=log,ask=function(line) return M.ask(line)() end,
+-- The drone's floodlight (world/daynight/floodlight.lua): EVE's drone by its class path, then the engine's class hash
+-- (core/unreal.lua's class_at and actors_of), never a walk.
+local DRONE='/Game/Art/Character/NPC/CH_NPC_Drone/BluePrints/CH_Drone_BP.CH_Drone_BP_C'
+local floodlight=require('world.daynight.floodlight').new({log=log,clock=os.clock,
+    drones=function()
+        local pc=U.controller()
+        local cls=pc and U.class_at(DRONE,pc)
+        return cls and (U.actors_of(cls,'CH_Drone_BP_C',pc)) or {}
+    end,
+    -- world.daynight's copy of main/ui.lua's cutscene(): the native part's theater state, or EVE held by a level
+    -- sequence; read in the floodlight's pcall.
+    cutscene=function()
+        local theater=((M.link and M.link.status()) or ''):match('theater=(%S+)')
+        if theater and theater~='none' and theater~='fault' then return true end
+        local eve=U.her(U.valid(require('UEHelpers').GetPlayer()))
+        return eve~=nil and eve:IsAttachedToLevelSequenceWithoutPlayable()==true
+    end})
+M.daynight=require('world.daynight.daynight').new({log=log,floodlight=floodlight,ask=function(line) return M.ask(line)() end,
     status=function() return M.link and M.link.status() end,settings=M.settings,
     store=M.link and M.link.store('sbo-sky.txt'),
     her=function() return U.her(U.valid(require('UEHelpers').GetPlayer())) end,address=U.address,map_of=U.map_of,

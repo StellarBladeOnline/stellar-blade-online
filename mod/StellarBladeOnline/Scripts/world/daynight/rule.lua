@@ -174,6 +174,9 @@ function Rule.star_fade(el)
     return math.max(0,math.min(1,(Rule.NIGHT_DOME_AT-el)/(Rule.NIGHT_DOME_AT-Rule.STARS_AT)))
 end
 
+-- How far the drone's floodlight is on: 0 while the sun is up, 1 from where the moon takes over (-4) down.
+function Rule.floodlight(el) return math.max(0,math.min(1,el/Rule.NIGHT_DOME_AT)) end
+
 -- Our hour on a SkyCreator whose own day runs from rise to set: our 04:00 to 20:00 onto its rise to set, our night onto
 -- the rest, so its stars and moon turn with our sun.
 function Rule.creator_time(hour,rise,set)

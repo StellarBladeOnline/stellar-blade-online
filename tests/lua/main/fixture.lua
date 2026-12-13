@@ -790,11 +790,12 @@ package.loaded['vehicles.bike.others']={new=function(o)
         clear=function(why) bo.cleared=why end}
 end}
 -- The day/night cycle (world/daynight/daynight.lua; world/daynight/daynight_test tests it): what new got (o), each 250
--- ms pass's off, sbo daynight's words.
+-- ms pass's off, each frame, sbo daynight's words.
 dn={}
 package.loaded['world.daynight.daynight']={new=function(o)
     dn.o=o
     return {slow=function(off) dn.slows[#dn.slows+1]=off end,status=function() return 'daynight: test' end,
+        frame=function() dn.frames=(dn.frames or 0)+1 end,
         command=function(word,arg) dn.words[#dn.words+1]={word,arg}; return true,'dn '..word end}
 end}
 -- The weather (world/weather/weather.lua; world/weather/weather_test tests it): what new got (o), each 250 ms pass's

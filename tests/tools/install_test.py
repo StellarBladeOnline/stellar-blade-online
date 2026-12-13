@@ -284,7 +284,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/mmo/bodies/looks', 'online/mmo/bodies/frame',
                               'online/mmo/acts/items',
                               'online/lobby/arrival', 'online/lobby/sbo_maps', 'online/group/travel',
-                              'world/daynight/daynight', 'world/daynight/lamps', 'world/daynight/rule',
+                              'world/daynight/daynight', 'world/daynight/floodlight', 'world/daynight/lamps', 'world/daynight/rule',
                               'world/weather/weather', 'world/weather/rule', 'world/weather/rain/rain', 'world/weather/air/engine_fog',
                               'world/weather/storm/storm', 'world/weather/rain/wet', 'world/weather/air/wind',
                               'world/weather/air/clouds', 'world/weather/air/sand', 'world/weather/air/toxic_look', 'world/weather/toxic/toxic', 'world/weather/ui/notice',

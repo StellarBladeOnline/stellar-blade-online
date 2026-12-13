@@ -14,7 +14,8 @@
 -- solo() -> no Coop session, match or realm (daynight=off and sbo daynight off count only then; absent: solo),
 -- match_hour() -> a private match's pinned minute or nil (online.lobby's; absent: none),
 -- weather() -> the weather flag and region index the cycle's ask carries (world/weather's sky_bits), nothing while
--- that module is off. A cycle or hour ask ends with <dark> <wx> <region> when one differs from 50, 0, 127 (the values
+-- that module is off, floodlight (world/daynight/floodlight.lua: the drone's light, asked each pass for the light of
+-- the sun's elevation). A cycle or hour ask ends with <dark> <wx> <region> when one differs from 50, 0, 127 (the values
 -- the native part reads for a line without them).
 -- The sky dressing, from the status line's sun while the native part's light is ours: the painted domes of a real-sky
 -- map hidden; SBO's star layer (a StaticMeshComponent tagged SBO_Stars on the first dome's actor, the dome's
@@ -673,6 +674,7 @@ function Daynight.new(o)
                 if w then dress(w.row,false,nil,story) end
                 asked=nil -- Asked once more whatever came before: the native part may have missed it.
                 send('sky off','sbo off')
+                o.floodlight.stop(o.her())
             end
             star_now=0
             return
@@ -686,6 +688,7 @@ function Daynight.new(o)
             flag,flag_wait,story,w,lone=nil,0,false,nil,nil -- Looked up again: the old world's parts died with it.
             world_at,twins_wait,twins_told,twins_looks=found and math.tointeger(place) or nil,0,false,0
             twins_clear=twins_sent
+            o.floodlight.forget()
         end
         local row=Rule.row(map)
         local n=row and row.cycle=='on' and Rule.native(o.status()) or nil -- Its zone type before the decision.
@@ -715,13 +718,18 @@ function Daynight.new(o)
             twins_sent,twins_clear=false,false
             o.log('daynight: night twins dropped')
         end
+        local live=false
         if row and row.cycle=='on' then
-            local live=line~='sky off' and n~=nil and LIVE[n.state]==true and n.el~=nil and n.h~=nil
+            live=line~='sky off' and n~=nil and LIVE[n.state]==true and n.el~=nil and n.h~=nil
             dress(row,live,n,why=='Xion story night')
             if live then twins(row) end
             star_now=live and Rule.star_fade(n.el) or 0
         else leftover=false; star_now=0 end
+        o.floodlight.pass({goal=live and o.settings.drone_light==true and Rule.floodlight(n.el) or 0,her=her,
+            hold=s.photo==true or s.frozen==true})
     end
+    -- Every frame: the drone light's fade.
+    function self.frame() o.floodlight.frame() end
 
     -- The reason of the last decision (clock, pinned, photo mode, ...), nil before the first pass.
     function self.reason() return why end
@@ -760,11 +768,12 @@ function Daynight.new(o)
                 tostring(n.state),minute//60,minute%60,n.el or 0,n.n or 0,n.lit or 0,
                 left>0 and 'night in '..left..' min' or 'night now')
         end
+        parts[#parts+1]=o.floodlight.status()
         return table.concat(parts,'; ')
     end
 
     -- sbo daynight on (the clock again, a pinned hour cleared), off (SB's light) or hour <h> (pinned): until another
-    -- word or a Lua reload, never saved. ok and the line to show.
+    -- word or a Lua reload, never saved; light <n>, the drone light's brightness. ok and the line to show.
     function self.command(word,arg)
         local setting=o.settings~=nil and o.settings.daynight==true
         if word=='on' then
@@ -787,8 +796,9 @@ function Daynight.new(o)
             test,pinned=nil,m
             return true,string.format('daynight: the hour stays at %02d:%02d until sbo daynight on, off or a Lua '
                 ..'reload',m//60,m%60)
+        elseif word=='light' then return o.floodlight.power(arg)
         end
-        return false,'daynight: on, off or hour <h>'
+        return false,'daynight: on, off, hour <h> or light <n>'
     end
     return self
 end

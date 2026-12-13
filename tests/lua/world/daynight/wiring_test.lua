@@ -5,8 +5,11 @@
 -- tests the module): what it is built with (the native asks and status, the setting, SB's state it reads, the plugin's
 -- path, the star material from the keep), its 250 ms pass with sbo off, sbo daynight and its words.
 dofile('tests/lua/main/fixture.lua')
-local USE='[SBO] STOP: Use: sbo daynight [on | off | status | hour <h>]\n'
+local USE='[SBO] STOP: Use: sbo daynight [on | off | status | hour <h> | light <n>]\n'
 settings_text,status_text,in_world='',plain,true
+local Floodlight,flood=require('world.daynight.floodlight'),nil -- What the drone's floodlight is built with.
+local made=Floodlight.new
+Floodlight.new=function(f) flood=f; return made(f) end
 load_main(true)
 local o=dn.o
 assert(o.settings.daynight==true and o.status()==status_text and o.store=='store sbo-sky.txt')
@@ -18,6 +21,7 @@ assert(o.ask('sky off') and asked[#asked]=='sky off')
 assert(o.cps=='mod/StellarBladeOnline\\..\\..\\..\\CPS\\Plugins\\activate_day_night_cycle.cps',o.cps)
 -- SB's state it reads: photo mode, Night Operation, the lobby in Xion's training room only.
 assert(o.cutscene==nil and o.screen==nil)
+assert(type(o.floodlight.pass)=='function' and o.floodlight.status()=='drone light off')
 assert(o.photo()=='0' and o.night()==false and o.lobby()==false)
 photo_mode,nr.running=true,true
 assert(o.photo()=='1' and o.night()==true)
@@ -30,6 +34,29 @@ fake_link.hour=function() return nil end
 sb.target={key='xion'}; assert(o.lobby()==true)
 sb.target={key='hotel'}; assert(o.lobby()==false,'A hall lobby has its own row')
 sb.target=nil
+-- The floodlight's cutscene: the status line's theater, or EVE held by a level sequence. Its drones: none, with no
+-- lookup by name, while the class is not in memory.
+do
+    local before,held=status_text,false
+    local eve={type=function() return 'UObject' end,IsValid=function() return true end,IsA=function() return true end,
+        IsAttachedToLevelSequenceWithoutPlayable=function() return held end}
+    local UE,U=package.loaded.UEHelpers,require('core.unreal')
+    local class_at,actors_of,controller,her=U.class_at,U.actors_of,U.controller,U.her
+    U.her=function(p) return p end
+    UE.GetPlayer=function() return eve end
+    assert(flood.cutscene()==false)
+    held=true; assert(flood.cutscene()==true)
+    held=false; status_text=before..'theater=play\n'; assert(flood.cutscene()==true)
+    status_text=before..'theater=none\n'; assert(flood.cutscene()==false)
+    UE.GetPlayer=nil; status_text=before
+    local class,path=nil,nil
+    U.controller=function() return eve end
+    U.class_at=function(p) path=p; return class,'soft path' end
+    U.actors_of=function(c,name) assert(c==class and name=='CH_Drone_BP_C'); return {'drone'},'hash' end
+    assert(#flood.drones()==0 and path:find('/CH_Drone_BP.CH_Drone_BP_C',1,true))
+    class={}; assert(flood.drones()[1]=='drone')
+    U.class_at,U.actors_of,U.controller,U.her=class_at,actors_of,controller,her
+end
 -- The keep (core/keep.lua): the star material wanted, stars_ready() false until the keep settled; then find() gives
 -- the keep's object with no lookup and load() loads nothing.
 do
@@ -47,6 +74,9 @@ do
 end
 -- Each 250 ms pass, with sbo off as it stands.
 quarter(); assert(dn.slows[#dn.slows]==false)
+-- The drone light's fade, each frame.
+local framed=dn.frames or 0
+loops[1].f(); assert(dn.frames==framed+1)
 -- sbo daynight: alone or status, on, off, hour <h>; anything else is its usage line.
 sbo('daynight'); assert(last()=='[SBO] OK: daynight: test\n',last())
 sbo('daynight','status'); assert(last()=='[SBO] OK: daynight: test\n',last())
@@ -54,10 +84,12 @@ sbo('daynight','hour','13.5')
 assert(dn.words[1][1]=='hour' and dn.words[1][2]=='13.5' and last()=='[SBO] OK: dn hour\n')
 sbo('daynight','off'); sbo('daynight','on')
 assert(dn.words[2][1]=='off' and dn.words[3][1]=='on' and #dn.words==3)
-for _,bad in ipairs({{'hour'},{'on','x'},{'status','x'},{'sometimes'},{'hour','3','x'}}) do
+for _,bad in ipairs({{'hour'},{'on','x'},{'status','x'},{'sometimes'},{'hour','3','x'},{'light'}}) do
     sbo('daynight',table.unpack(bad))
     assert(last()==USE and #dn.words==3,last())
 end
+sbo('daynight','light','900')
+assert(dn.words[4][1]=='light' and dn.words[4][2]=='900' and last()=='[SBO] OK: dn light\n')
 -- The SBO shared world (online/mmo): its joined flag in the status reads as not solo once its pass read it.
 local was=status_text
 assert(o.solo()==true)
