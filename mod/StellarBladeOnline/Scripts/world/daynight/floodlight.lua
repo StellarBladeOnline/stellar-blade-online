@@ -9,18 +9,35 @@
 -- event LightAdd writes the two added fields and no cooked asset of SB calls it, so they rest at 0: we write them, and 0
 -- again after.
 -- The light is unitless (ULocalLightComponent's IntensityUnits 0, read by the brightness function 0x144141a20).
+-- SB masks that light with the light profile Capped2 (+0x330): half its brightness is gone 5 degrees off the centre and
+-- nearly all past 25 (its 256 texels, read in the paks), so no power and no cone lights more than a patch. While it
+-- shines the mask is off (SetIESTexture, native exec 0x144840e90), which also takes the profile's factor of 50.48 away,
+-- and the cone is wide (SetInnerConeAngle 0x1449569f0 writes +0x408, SetOuterConeAngle 0x1449568f0 +0x40C). It hangs
+-- right above the drone, turned where the player looks, for an even light on the ground, on a wall close ahead and on
+-- EVE's back. The Blueprint writes the light's place only with its mesh, its gun and the bullet, the turn, the cone and
+-- the mask never. Its tick runs after our frame: a post hook on it aims the light again before that frame is drawn.
+-- It adds no haze while it shines: SetVolumetricScatteringIntensity (native exec 0x144841f10, its setter 0x1440d7b00)
+-- writes +0x288. EVE's actor tick writes the map's value there each frame, so the hook writes 0 again after it.
 -- Its shadow is off while it shines (SetCastShadows, native exec 0x144843870, bit 2 of the flags at +0x27C): the drone
 -- flies behind EVE, so hers would lie across the lit ground.
 -- Gun mode (fight/gunmode/mode.lua) hides every component of the drone with bHiddenInGame, which SB's Blueprint never
 -- writes: the lens flare's says the parts are hidden. The light alone is shown meanwhile, and hidden again after.
 -- o: log, drones() -> the CH_Drone_BP_C actors of EVE's world and true when every object was walked for them,
--- cutscene() -> true while one plays, clock (os.clock).
+-- view() -> where the player looks, a rotation, or nil, cutscene() -> true while one plays, clock (os.clock).
 local U=require('core.unreal')
 local Floodlight={
-    POWER=3000, -- Added to the drone light's intensity. SB's own reaches 375 here and about 1100 under water.
+    POWER=300000, -- Added to the drone light's intensity. SB's own reaches 375 here and about 1100 under water.
     REACH=1500, -- cm, the Blueprint's own cap.
-    MOST=12000, -- The most sbo daynight light takes.
+    MOST=2000000, -- The most sbo daynight light takes.
+    INNER=45,OUTER=80, -- Degrees from the beam's centre: full to the first, dark at the second.
+    ABOVE=300,PITCH=-25, -- cm over the drone, and degrees.
 }
+-- The drone's tick, hooked once a Lua load with the first beam: RegisterHook is slow for a class not in memory.
+local HOOK='/Game/Art/Character/NPC/CH_NPC_Drone/Blueprints/CH_Drone_BP.CH_Drone_BP_C:ReceiveTick'
+-- SB's own beam, for what an earlier Lua load left on: the component's template in CH_Drone_BP_C.
+local MASK,INNER,OUTER='/Game/Art/BG/Common/Light/Capped2.Capped2',30,40
+local HAZE=1 -- ULightComponentBase's constructor 0x1440d72e0.
+local NO_TURN={Pitch=0,Yaw=0,Roll=0}
 local FADE=2 -- s from dark to full.
 local NEAR=30 -- m: a drone farther from EVE is not hers.
 local LOOK_EVERY=20 -- Passes of 250 ms between looks for a drone while there is none (5 s).
@@ -29,12 +46,14 @@ local WALK_EVERY=240 -- The same after a look that walked every object, a long f
 function Floodlight.new(o)
     local self={}
     local power=Floodlight.POWER
-    local d=nil -- The drone: {actor, light, flare, class (its address), shadow, shown (what we changed on the light)}.
+    local d=nil -- The drone: {actor, at (its address), light, flare, class (its address), beam, shadow, shown (what
+    -- we changed on the light), mask, haze, inner, outer (what the light had before our beam)}.
     local level,goal=0,0 -- The light now and where it fades to, 0 to 1.
     local at=nil -- The clock at the last frame of a fade.
     local hold=false -- Photo mode or a frozen world: nothing is written.
     local wait=0 -- Passes to the next look for the drone.
     local owed=true -- One look even with no light asked: an earlier Lua load may have left its light on.
+    local hooked=false -- The hook on the drone's tick was tried in this Lua load.
     local dead=false -- A read or a write raised in this world: all given back, nothing more done in it.
 
     -- The drone held, while it is still that actor: a freed address may hold another object.
@@ -60,15 +79,54 @@ function Floodlight.new(o)
             end
         end
         if not best then return end
-        d={actor=best,light=assert(U.valid(best.SpotLight),'the drone has no SpotLight'),
+        d={actor=best,at=U.address(best),light=assert(U.valid(best.SpotLight),'the drone has no SpotLight'),
             flare=assert(U.valid(best.FX_Lensflare),'the drone has no FX_Lensflare'),class=U.address(best:GetClass())}
         -- A light already on is an earlier load's: it goes on from there, with its shadow and gun mode's hiding owed.
         level=math.min(1,best.lightAddByVol/power)
         if best.lightAddByVol>power then write() end -- That load's sbo daynight light.
-        d.shadow=level>0 and d.light.CastShadows==false
+        d.beam=d.light.OuterConeAngle==Floodlight.OUTER
+        d.shadow=(level>0 or d.beam) and d.light.CastShadows==false
         d.shown=d.flare.bHiddenInGame==true and d.light.bHiddenInGame==false
     end
-    -- What goes with the light, on or off: its shadow, and gun mode's hiding.
+    -- What goes with the light, on or off: its beam, its shadow, and gun mode's hiding.
+    local function beam(on)
+        local l=d.light
+        if on then
+            if not d.beam then
+                d.mask,d.haze,d.beam=l.IESTexture,l.VolumetricScatteringIntensity,true
+                l:SetIESTexture(nil)
+                l:SetVolumetricScatteringIntensity(0)
+            end
+            -- Not our cone: SB's, or the one Matrix XIII gives this light, also while ours shines. Back after ours.
+            if l.OuterConeAngle~=Floodlight.OUTER then
+                d.inner,d.outer=l.InnerConeAngle,l.OuterConeAngle
+                l:SetInnerConeAngle(Floodlight.INNER)
+                l:SetOuterConeAngle(Floodlight.OUTER)
+            end
+            return
+        end
+        if not d.beam then return end
+        -- The mask is 50 times our light: SB's intensity first, as its Blueprint's tick writes it, so that nothing
+        -- flashes before that tick. In photo mode the tick writes none.
+        l:SetIntensity(d.actor.AdaptiveLightPower*375+d.actor.LightPower)
+        -- Back on the lens, where the Blueprint puts it.
+        local from,by=d.actor.SpotLight_OriginLocation,d.actor.SpotLight_OffsetLocation
+        l:K2_SetRelativeLocationAndRotation({X=from.X+by.X,Y=from.Y+by.Y,Z=from.Z+by.Z},NO_TURN,false,{},true)
+        l:SetVolumetricScatteringIntensity(d.haze or HAZE)
+        l:SetIESTexture(U.valid(d.mask) or U.find(MASK))
+        if l.OuterConeAngle==Floodlight.OUTER then -- Else Matrix XIII has just given SB's back.
+            l:SetInnerConeAngle(d.inner or INNER)
+            l:SetOuterConeAngle(d.outer or OUTER) -- Last: what a later Lua load knows our beam by.
+        end
+        d.beam=false
+    end
+    local function aim()
+        local look_to=o.view()
+        if not look_to then return end
+        local at=d.actor:K2_GetActorLocation()
+        d.light:K2_SetWorldLocationAndRotation({X=at.X,Y=at.Y,Z=at.Z+Floodlight.ABOVE},
+            {Pitch=Floodlight.PITCH,Yaw=look_to.Yaw,Roll=0},false,{},true)
+    end
     local function shadow(on)
         if on and d.light.CastShadows==true then
             d.light:SetCastShadows(false)
@@ -90,7 +148,7 @@ function Floodlight.new(o)
         end
         if not on or not hidden then d.shown=false end
     end
-    local function parts(on) shadow(on); hiding(on) end
+    local function parts(on) beam(on); shadow(on); hiding(on) end
     local function dark()
         goal=0
         if level>0 then level=0; write() end
@@ -103,10 +161,26 @@ function Floodlight.new(o)
         level,goal=0,0
         local sure,there=pcall(held)
         if sure and there then -- Each alone: one of them may be what raised.
-            pcall(write); pcall(shadow,false); pcall(hiding,false)
+            pcall(write); pcall(beam,false); pcall(shadow,false); pcall(hiding,false)
         end
         d,dead=nil,true
         o.log('daynight: drone light: '..U.why(e)..'; given back, left alone in this world')
+    end
+
+    local function follow(ctx)
+        if U.address(ctx)~=d.at or not U.valid(d.light) then return end
+        aim()
+        if d.light.VolumetricScatteringIntensity~=0 then d.light:SetVolumetricScatteringIntensity(0) end
+    end
+    -- After each tick of any CH_Drone_BP_C.
+    local function ticked(ctx)
+        if d and d.beam and not hold then try(follow,ctx) end
+    end
+    local function hook()
+        if hooked or not (d and d.beam) then return end
+        hooked=true
+        local ok,e=pcall(RegisterHook,HOOK,ticked)
+        if not ok then o.log('daynight: drone light: no hook on its tick: '..U.why(e)) end
     end
 
     -- A new EVE, none, or a new world: a drone that still lives gets SB's light back, a dead one no write.
@@ -139,13 +213,16 @@ function Floodlight.new(o)
             end
             goal=t.goal
             parts(goal>0 or level>0)
+            hook()
         end)
     end
     -- Gun mode hides the light with the drone in the frame the rifle comes out: waiting for the pass would blink it.
     local function lit()
-        if U.valid(d.light) and d.light.bHiddenInGame==true and held() then hiding(true) end
+        if not held() then return end
+        if d.light.bHiddenInGame==true then hiding(true) end
+        if d.beam then aim() end
     end
-    -- Every frame: the light kept shown while it shines, and a step of the fade.
+    -- Every frame: the light kept shown and aimed while it shines, and a step of the fade.
     function self.frame()
         if hold or not d then at=nil; return end
         if level>0 then try(lit) end

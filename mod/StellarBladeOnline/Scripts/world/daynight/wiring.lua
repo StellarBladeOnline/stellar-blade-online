@@ -28,6 +28,10 @@ local match_hour=require('main.loader').get(M,'online.lobby','match_hour')
 -- the second result says so.
 local DRONE='/Game/Art/Character/NPC/CH_NPC_Drone/BluePrints/CH_Drone_BP.CH_Drone_BP_C'
 local floodlight=require('world.daynight.floodlight').new({log=log,clock=os.clock,
+    view=function()
+        local pc=U.controller()
+        return pc and pc:GetControlRotation()
+    end,
     drones=function()
         local pc=U.controller()
         if not pc then return {},false end
