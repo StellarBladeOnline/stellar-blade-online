@@ -22,12 +22,15 @@
 //   counts it down and calls the despawn 0x141b08a30 below 0. A negative one is left alone: that body stays.
 #pragma once
 
+#include "game/keep.h" // path_ok
+
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <sstream>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace sbo::raids {
 
@@ -82,6 +85,46 @@ struct Look {
       return false;
     return grounded = true;
   }
+};
+
+// raid warm: the boss's blueprint classes loaded ahead of its spawn by SB's async loader (raid_game.inc's
+// raid_warm_step). NewActor's character otherwise loads them on the game thread in one frame. The state for Lua: failed
+// when a path is not in memory after the load, so the spawn loads it as before.
+constexpr int kMaxWarm = 5;
+constexpr uint64_t kWarmPollMs = 250;
+enum class Warm : uint8_t { none, loading, ready, failed };
+// The words after `raid warm`: "off" (no path) or 1 to kMaxWarm object paths as the keep takes them.
+inline bool parse_warm(const std::string &text, std::vector<std::string> &paths) {
+  paths.clear();
+  std::istringstream in(text);
+  for (std::string w; in >> w;)
+    paths.push_back(w);
+  if (paths.size() == 1 && paths[0] == "off") {
+    paths.clear();
+    return true;
+  }
+  for (const std::string &p : paths)
+    if (!keep::path_ok(p))
+      return false;
+  return !paths.empty() && paths.size() <= size_t(kMaxWarm);
+}
+// sbo-status.txt's raid_warm=<state> <first path or ->, the line after raid=.
+inline std::string warm_line(Warm s, const std::string &first) {
+  static const char *const w[] = {"none", "loading", "ready", "failed"};
+  return std::string("raid_warm=") + w[int(s)] + " " + (first.empty() ? "-" : first);
+}
+
+// The frame gaps the log tells around a boss's spawn: over kGapMs, in a frame that began at most kGapAfterMs after it.
+constexpr uint64_t kGapMs = 50, kGapAfterMs = 10000;
+struct Gaps {
+  uint64_t last = 0;
+  // This frame's gap in ms when it is one to tell, else 0. spawn: the time of the last spawn, 0 for none.
+  uint64_t frame(uint64_t now_ms, uint64_t spawn) {
+    const uint64_t from = last ? last : now_ms;
+    last = now_ms;
+    return spawn && now_ms >= spawn && now_ms - from > kGapMs && from <= spawn + kGapAfterMs ? now_ms - from : 0;
+  }
+  void stop() { last = 0; } // A map load: its frames are no hitch.
 };
 
 // `raid spawn <tier> <char> <spawn id> <index> <x> <y> <z> <yaw> <hp> <atk> [<char 2>]`, the words after `raid spawn`.

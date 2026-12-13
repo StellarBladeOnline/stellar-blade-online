@@ -9,7 +9,8 @@ local MAP='/game/art/bg/worldmap/e05_greatdesert_p/e05_greatdesert_p'
 
 local function world()
     local w={clock=0,unix=1765300000,status='raid=idle why=none tier=0',asks={},told={},ledger={},logs={},
-        me={map=MAP,at={X=0,Y=0,Z=0}},mode='none',online=false,photo=nil,busy=false,titles={}}
+        me={map=MAP,at={X=0,Y=0,Z=0}},mode='none',online=false,photo=nil,busy=false,titles={},
+        warms={},warm='ready'} -- warm: what the native part's raid_warm= line says of the last raid warm
     w.o={
         sp={keys=function(prefix)
                 local out={}
@@ -21,8 +22,17 @@ local function world()
                 w.ledger[#w.ledger+1]={kind='pay',key=key,amount=amount,state='done'}
                 return 500+amount
             end},
-        me=function() return w.me end,status=function() return w.status end,
-        ask=function(line) w.asks[#w.asks+1]=line; return true end,
+        me=function() return w.me end,
+        status=function()
+            local last=w.warms[#w.warms]
+            if not last then return w.status end
+            return w.status..'\nraid_warm='..(last=='off' and 'none -' or w.warm..' '..last:match('%S+'))
+        end,
+        ask=function(line)
+            local paths=line:match('^raid warm (.+)')
+            if paths then w.warms[#w.warms+1]=paths else w.asks[#w.asks+1]=line end
+            return true
+        end,
         off=function() return false end,slot=function() return true end,mode=function() return w.mode end,
         online=function() return w.online end,
         blocked=function() return w.photo end,busy=function() return w.busy end,seed=function() return 42 end,
@@ -208,5 +218,51 @@ local w6=world(); walk(w6,500000)
 w6.o.slot=function() return false,'sbo raid runs only on a coop save' end
 local ok6,m6=w6.f.try('scarlet',6)
 assert(not ok6 and m6=='sbo raid runs only on a coop save' and #w6.asks==0,tostring(m6))
+
+-- The drawn body's classes load ahead (raid warm): asked once from 160 m on, nothing spawned there. Within 90 m the
+-- spawn waits for the answer, within 60 m it does not.
+local v=world(); v.warm='loading'
+walk(v,17000); v.f.tick(); assert(#v.warms==0 and #v.asks==0)
+walk(v,15000); v.clock=2; v.f.tick(); v.clock=4; v.f.tick()
+assert(#v.warms==1 and #v.asks==0,#v.warms)
+assert(v.warms[1]:match('^/Game/%S+_C'),v.warms[1])
+walk(v,8900); v.f.tick(); v.f.tick(); assert(#v.asks==0 and #v.warms==1)
+v.warm='ready'; v.f.tick(); assert(#v.asks==1 and v.f.state().phase=='spawn')
+assert(v.warms[1]==Bodies.warm(v.f.state().key))
+-- a failed load spawns as before: SB loads the class at the spawn
+local v2=world(); v2.warm='failed'; walk(v2,8900); v2.f.tick(); assert(#v2.asks==1)
+-- a raid_warm line of another body is no answer
+local v3=world(); local status3=v3.o.status
+v3.o.status=function() return (status3():gsub('raid_warm=ready %S+','raid_warm=ready /Game/A/B.B_C')) end
+walk(v3,8900); v3.f.tick(); v3.f.tick(); assert(#v3.asks==0 and #v3.warms==1)
+walk(v3,5900); v3.f.tick(); assert(#v3.asks==1)
+-- EVE past 160 m of every zone lets the classes go, once; so does a Coop session
+walk(v2,0); v2.status='raid=up why=none tier=1 guid=1'; v2.f.tick()
+walk(v2,50000); v2.f.tick(); assert(v2.asks[2]=='raid drop' and #v2.warms==1)
+v2.status='raid=gone why=drop tier=1'; v2.clock=40; v2.f.tick(); v2.clock=42; v2.f.tick()
+assert(#v2.warms==2 and v2.warms[2]=='off')
+local v4=world(); walk(v4,15000); v4.f.tick(); v4.mode='host'; v4.f.tick(); v4.f.tick()
+assert(#v4.warms==2 and v4.warms[2]=='off')
+-- a link that refuses the ask: asked again
+local v5=world(); local ask5=v5.o.ask
+v5.o.ask=function() return false,'busy' end
+walk(v5,15000); v5.f.tick(); v5.o.ask=ask5; v5.clock=2; v5.f.tick(); assert(#v5.warms==1)
+-- a resting zone: no load, and the classes of the dead boss stay until EVE leaves
+local v6=world(); walk(v6,0); v6.f.tick(); v6.status='raid=up why=none tier=1 guid=1'; v6.f.tick()
+v6.status='raid=killed why=none tier=1 guid=1 hp=0 killer=1'; v6.f.tick(); v6.clock=5; v6.f.tick(); v6.f.tick()
+assert(#v6.ledger==1 and #v6.warms==1 and #v6.asks==1)
+-- sbo raid try: the load first, the spawn once it answers or after 5 s
+local v7=world(); v7.warm='loading'; walk(v7,500000)
+assert(v7.f.try('raven',2)); v7.f.tick()
+assert(#v7.warms==1 and #v7.asks==0 and v7.f.state().phase=='warm')
+assert(not v7.f.try('raven',2))
+v7.warm='ready'; v7.f.tick(); assert(v7.asks[1]:match('^raid spawn 2 985040119 ') and v7.f.state().phase=='spawn')
+local v8=world(); v8.warm='loading'; walk(v8,500000)
+assert(v8.f.try('raven',2)); v8.clock=4.9; v8.f.tick(); assert(#v8.asks==0)
+v8.clock=5; v8.f.tick(); assert(#v8.asks==1)
+-- dropped while it loads, or a Coop session begins: no spawn
+local v9=world(); v9.warm='loading'; walk(v9,500000)
+assert(v9.f.try('raven',2) and v9.f.try('off') and v9.f.state().phase=='idle')
+v9.f.try('raven',2); v9.mode='host'; v9.f.tick(); assert(v9.f.state().phase=='idle')
 
 print('flow_test ok')

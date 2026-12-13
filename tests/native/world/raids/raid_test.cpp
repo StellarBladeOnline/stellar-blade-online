@@ -397,6 +397,33 @@ int main() {
     assert(n.state() == State::refused && n.why() == Why::nospawn && n.take_despawn() == kSecond);
   }
 
+  { // raid warm: 1 to kMaxWarm object paths, or off for none
+    std::vector<std::string> p;
+    const std::string one =
+        "/Game/Art/Character/Monster/CH_M_NA_21/BluePrints/CH_M_NA_21_Blueprint.CH_M_NA_21_Blueprint_C";
+    assert(parse_warm(one, p) && p.size() == 1 && p[0] == one);
+    assert(parse_warm(one + " /Game/A/B.B", p) && p.size() == 2 && p[1] == "/Game/A/B.B");
+    assert(parse_warm("off", p) && p.empty());
+    assert(!parse_warm("", p) && !parse_warm("off /Game/A/B.B", p) && !parse_warm("/Game/A/B", p));
+    std::string many;
+    for (int i = 0; i < kMaxWarm; ++i)
+      many += " /Game/A/B.B";
+    assert(parse_warm(many, p) && int(p.size()) == kMaxWarm);
+    assert(!parse_warm(many + " /Game/A/B.B", p));
+    assert(warm_line(Warm::ready, one) == "raid_warm=ready " + one);
+    assert(warm_line(Warm::none, "") == "raid_warm=none -");
+  }
+  { // the frame gaps told: over 50 ms, in a frame that began at most 10 s after the spawn
+    Gaps g;
+    assert(g.frame(1000, 0) == 0 && g.frame(1200, 0) == 0);      // no spawn yet
+    assert(g.frame(1210, 1205) == 0 && g.frame(1260, 1205) == 0); // 10 and 50 ms
+    assert(g.frame(1311, 1205) == 51);
+    assert(g.frame(1400, 1390) == 89);                            // the spawn came inside the frame
+    g.stop();                                                     // a map load: its frames are not told
+    assert(g.frame(9000, 1390) == 0);
+    assert(g.frame(11390, 1390) == 2390 && g.frame(11500, 1390) == 110 && g.frame(11600, 1390) == 0);
+  }
+
   std::puts("raid_test: ok");
   return 0;
 }

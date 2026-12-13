@@ -45,6 +45,20 @@ assert(Bodies.of('tachy').rows[1][2]==985040110)
 assert(Bodies.name('mann',6)=='Last Guard Mann' and Bodies.name('belial',1)=='Thornblade Belial')
 assert(Bodies.name('nope',1)==nil and Bodies.name('raven',7)==nil)
 
+-- each row's blueprint class, as raid.h's parse_warm takes it: object paths of core/keep.lua's kind, 5 a body at most
+-- and, with "raid warm ", inside the native part's 2048 bytes. A pair of one row names its class once.
+local Keep=require('core.keep')
+local classes={}
+for _,b in ipairs(Bodies.LIST) do
+    local n,line=0,Bodies.warm(b.key)
+    for p in line:gmatch('%S+') do n=n+1; classes[p]=true; assert(Keep.path_ok(p) and #p<=192,p) end
+    assert(n>=1 and n<=5 and #line<2000,b.key)
+end
+assert(Bodies.warm('royal_guards')
+    =='/Game/Art/Character/NPC/CH_NPC_Rael/Blueprints/CH_NPC_Rael_Blueprint.CH_NPC_Rael_Blueprint_C')
+assert(select(2,Bodies.warm('corrupter_pack'):gsub('%S+',''))==2)
+assert(classes['/Game/Art/Character/Monster/CH_M_NA_46/BluePrints/CH_M_NA_46_Var01_BluePrint.CH_M_NA_46_Var01_BluePrint_C'])
+
 -- 12 zones, 6 per map, max tiers 2 to 6, a tier-6 zone only in the Great Desert
 assert(#List.LIST==12 and #List.of_world('WasteLandA')==6 and #List.of_world('WasteLandB')==6)
 for _,z in ipairs(List.LIST) do
@@ -63,6 +77,7 @@ end end
 assert(Z.reward(1,true)==40 and Z.reward(6,true)==240 and Z.reward(3,false)==30)
 assert(Z.reward(0,true)==nil and Z.reward(7,false)==nil and Z.reward(2.5,true)==nil)
 assert(Z.REST==900 and Z.CORE==90 and Z.LEASH==100)
+assert(Z.WARM==160 and Z.CLOSE==60)
 assert(math.abs(Z.metres({0,0,0},{3000,4000,999})-50)<1e-9)
 
 -- tier weights

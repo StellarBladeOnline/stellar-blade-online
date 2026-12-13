@@ -43,6 +43,13 @@ std::atomic<uint64_t> raid_character[raids::Raid::kBodies] = {}; // The game thr
 raids::Look raid_looks[raids::Raid::kBodies]; // The game thread's.
 std::mutex raid_said_m;
 std::vector<std::string> raid_said; // Under raid_said_m: raid_look's lines, which raid_worker.inc's raid_status logs.
+std::atomic<uint64_t> raid_spawn_ms{0}; // The job's: when it last called NewActor, for the frame gaps told.
+raids::Gaps raid_gaps;                  // The game thread's.
+std::mutex raid_warm_m;
+std::vector<std::string> raid_warm_ask; // Under raid_warm_m: the worker's newest raid warm, none for off,
+bool raid_warm_new = false;             // not taken by the game thread yet,
+raids::Warm raid_warm_state = raids::Warm::none; // and what Lua is told.
+std::atomic<bool> raid_warm_faulted{false};
 
 raids::Env raid_env() {
   raids::Env e;
@@ -107,6 +114,7 @@ void raid_turn(uint64_t logic, uint32_t turn) {
                                {s.x + kRaidPairApart * std::cos(side), s.y + kRaidPairApart * std::sin(side), s.z}};
     const int32_t chars[2] = {s.char_id, s.char2};
     uint32_t guid[2] = {};
+    raid_spawn_ms = clock_us() / 1000;
     for (int i = 0; i < 2; ++i) {
       if (i == 1 && (!s.char2 || !guid[0]))
         break;
@@ -270,6 +278,141 @@ void raid_seen(raids::Look &l, uint32_t guid, uint64_t now, uint64_t ch, uint64_
     raid_say(line);
   }
 }
+// ---- raid warm: the boss's blueprint classes loaded ahead (raid.h) ----
+// One request at a time, as glue/tick/keep_game.inc asks SB's streamable manager. The keep holds its handles for the
+// run; a boss's are let go when Lua says off or asks for another boss, so they do not add up. The handle's release is
+// world.raids' copy of vehicles/bike/bike_game.inc's bike_release. Its own latch: after a fault the raid spawns
+// without it. sbo off keeps the last handle until the game ends.
+using RaidControllerCall = void (*)(uintptr_t controller);
+using RaidControllerDelete = void (*)(uintptr_t controller, uint32_t flags);
+// The game thread's: the paths asked, their handle {object, reference controller}, whether it still loads, the time of
+// the ask and of the next look.
+std::vector<std::string> raid_warm_paths;
+uintptr_t raid_warm_handle[2] = {};
+bool raid_warm_loads = false;
+uint64_t raid_warm_since = 0, raid_warm_next = 0;
+
+// No read of the game under raid_warm_m: a fault would leave it locked.
+bool raid_warm_take() {
+  std::lock_guard<std::mutex> lock(raid_warm_m);
+  if (!raid_warm_new)
+    return false;
+  raid_warm_new = false;
+  raid_warm_paths.swap(raid_warm_ask);
+  return true;
+}
+__declspec(noinline) void raid_warm_tell(raids::Warm s) {
+  std::lock_guard<std::mutex> lock(raid_warm_m);
+  if (!raid_warm_new) // A newer ask: its own state stands.
+    raid_warm_state = s;
+}
+// The TSharedPtr's end, as SB drops one inside 0x1445c5440 and 0x1445c2af0: the strong count (controller +8) down, at
+// 0 DestroyObject (its vtable's first), then the weak count (+0xc) down, at 0 the deleting destructor (the second).
+void raid_warm_release() {
+  const uintptr_t ctrl = raid_warm_handle[1];
+  raid_warm_handle[0] = raid_warm_handle[1] = 0;
+  raid_warm_loads = false;
+  if (!ctrl)
+    return;
+  const uintptr_t vtable = at<uintptr_t>(ctrl);
+  if (_InterlockedDecrement(reinterpret_cast<volatile long *>(ctrl + bike::kStrong)) != 0)
+    return;
+  reinterpret_cast<RaidControllerCall>(at<uintptr_t>(vtable))(ctrl);
+  if (_InterlockedDecrement(reinterpret_cast<volatile long *>(ctrl + bike::kWeak)) == 0)
+    reinterpret_cast<RaidControllerDelete>(at<uintptr_t>(vtable + 8))(ctrl, 1);
+}
+// One request for raid_warm_paths: the array from GMalloc, handed to SB with the call. False with no handle.
+bool raid_warm_request() {
+  const uintptr_t engine = at<uintptr_t>(base + (bike::kEngineAt - game::kImageBase));
+  const uintptr_t manager = game::plausible(engine) ? at<uintptr_t>(engine + bike::kAssetManager) : 0;
+  const uintptr_t gmalloc = at<uintptr_t>(base + (kGMalloc - game::kImageBase));
+  if (!game::plausible(manager) || !game::plausible(gmalloc))
+    return false;
+  const size_t count = raid_warm_paths.size();
+  auto *paths = static_cast<SoftPath *>(reinterpret_cast<Malloc>(at<uintptr_t>(at<uintptr_t>(gmalloc) + kMallocSlot))(
+      reinterpret_cast<void *>(gmalloc), count * sizeof(SoftPath), 0));
+  if (!paths)
+    return false;
+  for (size_t k = 0; k < count; ++k)
+    paths[k] = SoftPath{bike_name(raid_warm_paths[k].c_str(), 1), {}};
+  PathsArg array{paths, int32_t(count), int32_t(count)};
+  uint64_t delegate[2] = {};
+  FStringArg debug_name{};
+  game_function<RequestAsyncLoad>(bike::kRequestAsyncLoad)(manager + bike::kStreamable, raid_warm_handle, &array,
+                                                           delegate, bike::kPriority, 0, 0, &debug_name);
+  return raid_warm_handle[0] && raid_warm_handle[1];
+}
+// Each frame not loading a map: a new ask takes the place of the last one; a request under way is read every
+// kWarmPollMs. The loaded flag comes for a path that did not load too, so each is then looked for in memory.
+__declspec(noinline) void raid_warm_step(uint64_t now) {
+  if (raid_warm_take()) {
+    raid_warm_release();
+    if (raid_warm_paths.empty())
+      return raid_warm_tell(raids::Warm::none);
+    if (!raid_warm_request()) {
+      raid_warm_release();
+      return raid_warm_tell(raids::Warm::failed);
+    }
+    raid_warm_loads = true, raid_warm_since = now, raid_warm_next = now;
+  }
+  if (!raid_warm_loads || now < raid_warm_next)
+    return;
+  raid_warm_next = now + raids::kWarmPollMs;
+  const bool canceled = at<uint8_t>(raid_warm_handle[0] + bike::kCanceled);
+  if (!canceled && !at<uint8_t>(raid_warm_handle[0] + bike::kLoaded))
+    return;
+  raid_warm_loads = false;
+  size_t in = 0;
+  for (const std::string &p : raid_warm_paths)
+    in += bike_find(p.c_str()) != 0;
+  raid_warm_tell(!canceled && in == raid_warm_paths.size() ? raids::Warm::ready : raids::Warm::failed);
+  char line[320];
+  std::snprintf(line, sizeof line, "raid warm: %zu of %zu in memory after %llu ms%s: %s", in, raid_warm_paths.size(),
+                static_cast<unsigned long long>(now - raid_warm_since), canceled ? " (canceled)" : "",
+                raid_warm_paths[0].c_str());
+  raid_say(line);
+}
+void raid_warm_tick(uint64_t now) {
+  if (raid_warm_faulted)
+    return;
+  __try {
+    raid_warm_step(now);
+  } __except (passed_on(GetExceptionCode()) ? EXCEPTION_CONTINUE_SEARCH : EXCEPTION_EXECUTE_HANDLER) {
+    raid_warm_faulted = true;
+    raid_warm_tell(raids::Warm::failed);
+    raid_say("raid warm: a fault, off until the game restarts; bosses spawn without it");
+  }
+}
+
+// ---- The frame gaps around a spawn (raid.h's Gaps) ----
+// One line per gap: its ms, the ms since NewActor and since the boss's character was found, then the first boss's
+// battle mode (FSBActor +0xb58), its AI's target (+0x9b8, an FSBActor) and the metres between EVE and it. The last
+// three only with no logic task in flight, as raid_look reads.
+__declspec(noinline) void raid_gap(uint64_t ms, uint64_t now) {
+  char line[240], seen[32] = "not yet", boss[96] = "not read";
+  if (raid_looks[0].guid && raid_looks[0].guid == raid_boss[0])
+    std::snprintf(seen, sizeof seen, "%llu ms ago", static_cast<unsigned long long>(now - raid_looks[0].since));
+  pilot::Globals s;
+  if (!pilot::logic_busy(raid_plain, base) && pilot::globals(raid_plain, base, s) && raid_boss[0]) {
+    RaidFindCharacter f;
+    const uint64_t fsb = f.fsb(s.manager, raid_boss[0]), eve = f.fsb(s.manager, raid_eve);
+    if (game::plausible(fsb) && game::plausible(eve)) {
+      const uint64_t target = at<uint64_t>(fsb + pilot::kAiTarget);
+      float d2 = 0;
+      for (int k = 0; k < 3; ++k) {
+        const float d = at<float>(fsb + fight::kLocation + 4 * size_t(k)) -
+                        at<float>(eve + fight::kLocation + 4 * size_t(k)); // FSBActor +0x4cc
+        d2 += d * d;
+      }
+      std::snprintf(boss, sizeof boss, "battle %d, target %s, %.0f m from EVE", at<uint8_t>(fsb + fight::kBattleFlag),
+                    !target ? "none" : target == eve ? "EVE" : "other", std::sqrt(d2) / 100);
+    }
+  }
+  std::snprintf(line, sizeof line, "raid gap %llu ms: %llu ms after the spawn, character seen %s, %s",
+                static_cast<unsigned long long>(ms), static_cast<unsigned long long>(now - raid_spawn_ms), seen, boss);
+  raid_say(line);
+}
+
 constexpr uint64_t kRaidLookMs = 250;
 uint64_t raid_look_next = 0; // The game thread's.
 // Once per kRaidLookMs while not loading: the character of each boss up, 0 with none, and raid_seen's once-per-boss
@@ -317,9 +460,14 @@ __declspec(noinline) void raid_frame() {
   if (load) {
     for (auto &c : raid_character)
       c = 0;
+    raid_gaps.stop();
     raid_beat.arm(false, 0, false, 0, 0);
     return;
   }
+  const uint64_t now = clock_us() / 1000;
+  if (const uint64_t ms = raid_gaps.frame(now, raid_spawn_ms))
+    raid_gap(ms, now);
+  raid_warm_tick(now);
   raid_look();
   const uint64_t zone = at<uint64_t>(client + lobby::kZone); // A copy, as 0x141ce8050 passes its local.
   const uint8_t *row = game_function<const uint8_t *(*)(const uint64_t *)>(lobby::kCurrentZoneRow)(&zone);

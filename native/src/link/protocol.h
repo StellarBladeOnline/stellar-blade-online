@@ -1182,7 +1182,8 @@ inline std::string masked(std::string_view text) {
 // (online/modes/sp/xion/clerk.h) "spclerk on" and "spclerk off" (Command::sprun 5 and 6). For world tiers
 // (fight/tiers/tiers.h) "tiers on", "tiers off", "tiers set <1-6> <hp> <atk> <e1> <e2> <e3>" (rates 0 to 10 as
 // millionths() reads them, EffectTable ids 0 to 2^31-1) and the test word "tiers force <0-4>". For raid bosses
-// (world/raids/raid.h) "raid spawn" with its ten fields (eleven for a pair) and "raid drop". For Enemy scaling
+// (world/raids/raid.h) "raid spawn" with its ten fields (eleven for a pair), "raid drop" and "raid warm" with object
+// paths or off. For Enemy scaling
 // (fight/scaling/scaling.h) "scaling set <n 1-4> <hp> <balance> <attack> <boss>" (scales 1 to 10 as millionths()
 // reads them) and "scaling off".
 enum class Command {
@@ -1377,7 +1378,7 @@ struct Request {
   std::array<int32_t, 3> effects{}; // tiers set: the EffectTable ids, 0 for none.
   uint8_t scaling = 0;              // scaling: 1 set (number: the players), 2 off.
   std::array<uint32_t, 4> scales{}; // scaling set: hp, balance, attack and boss hp in millionths.
-  uint8_t raid = 0;             // raid: 1 spawn (text: its ten or eleven fields), 2 drop.
+  uint8_t raid = 0;             // raid: 1 spawn (text: its ten or eleven fields), 2 drop, 3 warm (text: its words).
   uint32_t ask = 0;             // items, fishbook, photohunt: Lua's number for its answer.
   RealmAsk realm = RealmAsk::off; // realm: what.
   uint32_t map_hash = 0;          // realm map: the hash. realm look and realm mirror: the look. realm at uses at.
@@ -1916,6 +1917,8 @@ inline Request parse_request(std::string text) {
       r.command = Command::scaling, r.scaling = 1, r.number = static_cast<uint32_t>(n);
   } else if (text == "raid drop") {
     r.command = Command::raid, r.raid = 2;
+  } else if (text.rfind("raid warm ", 0) == 0) { // raid.h's parse_warm checks the words.
+    r.command = Command::raid, r.raid = 3, r.text = text.substr(10);
   } else if (text.rfind("raid spawn ", 0) == 0) {
     std::string w[11]; // ten fields, or eleven with a pair's second CharacterTable row
     const int n = split(text.substr(11), w, 10, nullptr) ? 10 : split(text.substr(11), w, 11, nullptr) ? 11 : 0;

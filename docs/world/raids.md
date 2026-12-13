@@ -24,9 +24,13 @@ ledger spent.
 (WasteLandB). Each zone has a max tier from 2 to 6 (`zones/list.lua`). Every spot was read in game with `sbo raid spot`.
 Two spots stand at least 190 m apart, so EVE leaves one zone's 100 m leash before she is within 90 m of another spot.
 
+- EVE within 160 m of a zone's spot: the zone asks the native part to load its boss's blueprint class ahead (`raid
+  warm`, `B.CLASS` in `zones/bodies.lua`) with SB's async loader. The native part holds the classes of one boss at a
+  time. They are let go once EVE is farther than 160 m from every spot or a Coop session or Online begins.
 - EVE within 90 m of a zone's spot: the zone asks the native part for its boss (`raid spawn`, as a raid does). The
   native part sets the boss's draw distance to 120 m. SB draws an actor with no EventSpawn row up to 50 m only. A spawn
-  refused because EVE stands in another of SB's zones is asked again after 2 s.
+  refused because EVE stands in another of SB's zones is asked again after 2 s. The spawn waits until the load
+  answers. EVE within 60 m ends that wait.
 - The boss comes from 22 bodies (`zones/bodies.lua`) at a raid tier (`zones/draw.lua`). The zone's max tier has 40 %,
   one below has 35 %, and the lower tiers share 25 %. A body is likelier near its home tier. Scarlet has the same
   small weight at every tier. The draw is seeded by the save and the zone's kill count, so a zone keeps its boss
@@ -50,6 +54,10 @@ Two spots stand at least 190 m apart, so EVE leaves one zone's 100 m leash befor
 SB's default and the boss's height. `raid boss <guid> ground` has its height 3 s later. A drop of more than 300 cm
 means the ground was not loaded at the spot.
 
+`raid warm: <n> of <n> in memory after <ms> ms` comes once per load. `raid gap <ms> ms` names each frame gap over 50 ms
+in the 10 s after a spawn. It has the time since the spawn and since the boss's character was found, the boss's battle
+mode and target and its distance from EVE.
+
 ## Files
 
 The money goes through SP's ledger for this save (see [Survival Protocol](../online/modes/sp.md)) under the keys
@@ -67,7 +75,7 @@ is written through a `.tmp` and a rename. A Lua reload finishes that step with t
 | `sbo raid leave` | Ends an open-world raid, with no refund |
 | `sbo raid spot` | EVE's map and place, for filling `spots.lua` and `zones/list.lua` |
 | `sbo raid zones` | One line per raid zone: its map, max tier, kills and state |
-| `sbo raid try <boss> <tier>` | Test tool: that raid zone boss 10 m east of EVE, never paid; an unknown boss name lists the bosses. Coop save only, refused in Online |
+| `sbo raid try <boss> <tier>` | Test tool: that raid zone boss 10 m east of EVE, never paid. It loads the boss's class first, for 5 s at most. An unknown boss name lists the bosses. Coop save only, refused in Online |
 | `sbo raid try off` | Drops the test boss. A zone kill that waits for its pay stays: `try` and `try off` refuse until it is paid |
 
 The Raid bosses page on the SBO menu's Modes tab lists one row per raid. Select asks, a second Select within 3 s

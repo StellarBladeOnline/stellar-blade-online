@@ -2203,8 +2203,13 @@ int main() {
   assert(rs.command == Command::raid && rs.raid == 1 && rs.text == "2 5004001 41 0 -1250.5 300 12.25 90 1.5 0.5");
   const Request pair = parse_request("raid spawn 2 5004001 0 0 1 2 3 90 1.5 0.5 5004002");
   assert(pair.command == Command::raid && pair.raid == 1 && pair.text == "2 5004001 0 0 1 2 3 90 1.5 0.5 5004002");
+  // raid warm: the object paths as text, checked by raid.h's parse_warm; off for none.
+  const Request warm = parse_request("raid warm /Game/A/B.B_C /Game/C/D.D\r\n");
+  assert(warm.command == Command::raid && warm.raid == 3 && warm.text == "/Game/A/B.B_C /Game/C/D.D");
+  assert(parse_request("raid warm off").raid == 3 && parse_request("raid warm off").text == "off");
   for (const std::string &bad :
        {std::string("raid"), std::string("raid drop 1"), std::string("raid status"), std::string("raid spawn"),
+        std::string("raid warm"),
         std::string("raid spawn 1 2 3 4 5 6 7 8 9"), std::string("raid spawn 1 2 3 4 5 6 7 8 9 10 11 12"),
         std::string("raid spawn 1 2 3 4 5 6 7 8 9 10 1x"),
         std::string("raid spawn 1 2 3 4 5 6 7 8 9 1e3"), std::string("raid spawn 1 2 3 4 5 6 7 8  9 10"),
