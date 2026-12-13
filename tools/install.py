@@ -597,8 +597,9 @@ def run_tests():
         for path in left: print(f'Not run on Windows: {path.relative_to(ROOT).as_posix()}', flush=True)
         return [path for path in found if path not in left]
 
-    # The game embeds Lua 5.4.
-    side_by_side([lambda t=t: step(['lua5.4', t.relative_to(ROOT)]) for t in tests('lua/**/*_test.lua')])
+    # The game embeds Lua 5.4. which: Windows takes the .4 for an extension and would not look for lua5.4.exe.
+    lua = shutil.which('lua5.4') or 'lua5.4'
+    side_by_side([lambda t=t: step([lua, t.relative_to(ROOT)]) for t in tests('lua/**/*_test.lua')])
     checks = sanitizers()
     side_by_side([lambda t=t: step([sys.executable, t]) for t in tests('tools/*_test.py')])
     told = subprocess.run([CXX, '--version'], capture_output=True)
