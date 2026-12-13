@@ -1177,8 +1177,14 @@ return run('camera', {
         cam.top_view() cam.tick(0.016, false, false, true)
         eq(a.SequenceResourceDataAsset, SEQS, "SB's list shows: back")
         cam.tick(0.016, true) eq(a.SequenceResourceDataAsset, NO_SEQS, 'the list gone, the hold kept: out again')
-        cam.frame(true) eq(a.SequenceResourceDataAsset, SEQS, 'the Head framing: back')
-        cam.frame(false) cam.top_view() eq(a.SequenceResourceDataAsset, NO_SEQS)
+        -- Review of ec70bf83e: our InvenOpen and InvenClose run under a Head or region framing too.
+        for _, at in ipairs({true, 'torso', 'base'}) do
+            cam.top_view(false) eq(a.SequenceResourceDataAsset, SEQS)
+            cam.frame(at) eq(a.SequenceResourceDataAsset, NO_SEQS, tostring(at) .. ' framed: out in the same call')
+            cam.tick(0.016, false, true) eq(a.SequenceResourceDataAsset, NO_SEQS, tostring(at) .. ': still out')
+            cam.frame(false) eq(a.SequenceResourceDataAsset, SEQS, tostring(at) .. ': the framing off: back')
+        end
+        cam.top_view() eq(a.SequenceResourceDataAsset, NO_SEQS)
         cam.stop() eq(a.SequenceResourceDataAsset, SEQS, 'stop: back')
         local n = 0
         for _, l in ipairs(s.logs) do if l:find("SB's studio sequences kept out", 1, true) then n = n + 1 end end

@@ -148,7 +148,7 @@ Cam.DRAG=8 -- Layout units a left press moves before it pans: a shorter press st
 -- Degrees a second the right stick at full turns the view: in the camera mode and on a region page (tick's view).
 -- shortcut: a starting value, not SB's own rate; tune at the game check.
 Cam.TURN=90
--- TargetSplineProgress the Head page frames her head at (its open; its close puts the zoom from before back): the
+-- TargetSplineProgress the Head page frames her head at (its open; its close takes the framing off): the
 -- 0.85 of the spline (game check 1 Dec 2026: 0.6 frames her upper body, its end, 1, is an extreme close-up, the face then sits behind the list and
 -- the detail text) [V camera.lua facts: TargetSplineProgress clamped 0..1, the zoom in is up]. shortcut: a value seen
 -- in game, to tune; frame() logs the camera's place.
@@ -242,10 +242,10 @@ Cam.TOP_HOLD=0.5
 -- InvenOpen and for an End one at our InvenClose, by its last slot. The equip logic FUN_141db38a0 ('PlaySequence', call
 -- at 0x141db42e6) plays it through FUN_1424bed50, which looks the tag up in the studio's SequenceResourceDataAsset
 -- (+0x598, map count +0x38 against +0x64) and plays nothing with an empty map [V Ghidra 26123051]. So while the
--- whole-body view holds, that property is NO_SEQS, the empty default object of its class: no sequence starts and the
--- camera has one writer. Never nil: a sequence that finishes reads the asset with no null check (FUN_1424bfaa0). SB's
--- asset goes back with SB's views: the hold released, another framing, SB's list (listing), stop(). The studio's class
--- default names it too, so it stays in memory meanwhile [R the cooked BP_Studio_GameMenu]. SEQS is its path, for a
+-- whole-body view or a framing (frame) holds, that property is NO_SEQS, the empty default object of its class: no
+-- sequence starts and the camera has one writer. Never nil: a sequence that finishes reads the asset with no null
+-- check (FUN_1424bfaa0). SB's asset goes back with SB's views: the hold released, the framing off, SB's list
+-- (listing), stop(). The studio's class default names it too, so it stays in memory meanwhile [R the cooked BP_Studio_GameMenu]. SEQS is its path, for a
 -- studio an earlier Lua load left without it. Her pose does not come from these sequences: their tracks write the
 -- CineCamera, the one on her Mesh_Body is off in each [R the cooked UIStudio_* sequences].
 -- The fallback, if the property does not take: a move off the held view stops SB's sequences by StopAllLevelSequence
@@ -834,7 +834,7 @@ function Cam.new(o)
     local function apply(base)
         local s=studio()
         if not s then return end
-        if top_hold and framed==nil and not listing and not base then keep_seqs(s) else let_seqs() end
+        if (top_hold or framed~=nil) and not listing and not base then keep_seqs(s) else let_seqs() end
         local ran,why=pcall(apply_writes,s,base)
         carrier,lit,dyaw,dzoom,zero,top=false,false,0,0,false,false
         if not ran then fail(why) end

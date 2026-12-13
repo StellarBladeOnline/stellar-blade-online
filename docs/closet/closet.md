@@ -389,11 +389,12 @@ studio's live values. Pan and height move the studio's camera carrier (the compo
 40 cm either way from where it stood when camera mode started. A reset puts zoom and yaw back to 0 and the carrier
 back there, then nudges the zoom for 0.1 s so the studio camera moves back. Leaving the page puts the carrier back.
 
-The Weapons and Presets tiles, their pages and the Mix and Match grid hold her whole body in view. The game plays a
-camera sequence of its own when its list frame opens or closes. While the view holds, the studio's
-`SequenceResourceDataAsset` is the empty default of its class, so no sequence starts. The game's asset goes back when
-the view is released: another tile, the game's own list, a framed page, the menu closed or `sbo off`. The turning weapon
-of the Weapons page shows once the camera is still, after 1 s at most.
+The closet's own tiles (Presets, Head, Mix and Match, Weapons), the Presets and Weapons pages and the Mix and Match grid
+hold her whole body in view. The Head page and each Mix and Match region frame their part of her. Closing a page goes
+back to the whole body. The game plays a camera sequence of its own when its list frame opens or closes. While one of
+these views holds, the studio's `SequenceResourceDataAsset` is the empty default of its class, so no sequence starts.
+The game's asset goes back when the view is released: a tile of the game, the game's own list, the menu closed or
+`sbo off`. The turning weapon of the Weapons page shows once the camera is still, after 1 s at most.
 
 ### Preview lighting
 
