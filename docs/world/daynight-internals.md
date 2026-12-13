@@ -391,8 +391,9 @@ writes the two added fields. No cooked asset of SB calls it, so both rest at 0. 
 | `lightAddByVol` | 3000 | 0 |
 | `radiusAddByVol` | 1500 | 0 |
 
-SB's own light reaches 6000 under water. The 3000 is a first value, not tuned in game: `sbo daynight light <n>` tries
-another one, from 1 to 12000, until a Lua reload.
+Under water the Blueprint keeps `f` at about 3 (`MinUWLightPower`), so SB's own light reaches about 1100. The tick also
+sets `f * 6000` there. The formula above overwrites it in the same tick, except in photo mode. The 3000 is a first
+value, not tuned in game: `sbo daynight light <n>` tries another one, from 1 to 12000, until a Lua reload.
 
 - The light follows the sun: 0 at 0 degrees, full at -4 degrees, where the moon takes over. Each change fades over 2 s
   at most. It shines only while the sky is SBO's, so a map with a fixed light keeps SB's drone light.

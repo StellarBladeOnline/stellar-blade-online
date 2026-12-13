@@ -17,7 +17,7 @@
 -- cutscene() -> true while one plays, clock (os.clock).
 local U=require('core.unreal')
 local Floodlight={
-    POWER=3000, -- Added to the drone light's intensity. SB's own reaches 375 here and 6000 under water.
+    POWER=3000, -- Added to the drone light's intensity. SB's own reaches 375 here and about 1100 under water.
     REACH=1500, -- cm, the Blueprint's own cap.
     MOST=12000, -- The most sbo daynight light takes.
 }
