@@ -33,10 +33,11 @@ local floodlight=require('world.daynight.floodlight').new({log=log,clock=os.cloc
         return cls and (U.actors_of(cls,'CH_Drone_BP_C',pc)) or {}
     end,
     -- world.daynight's copy of main/ui.lua's cutscene(): the native part's theater state, or EVE held by a level
-    -- sequence; read in the floodlight's pcall.
+    -- sequence; read in the floodlight's pcall. SB names its talks' sequences Subtitle_: EVE walks in some (Lily's),
+    -- so a talk counts only while it holds her.
     cutscene=function()
         local theater=((M.link and M.link.status()) or ''):match('theater=(%S+)')
-        if theater and theater~='none' and theater~='fault' then return true end
+        if theater and theater~='none' and theater~='fault' and not theater:find('^Subtitle_') then return true end
         local eve=U.her(U.valid(require('UEHelpers').GetPlayer()))
         return eve~=nil and eve:IsAttachedToLevelSequenceWithoutPlayable()==true
     end})

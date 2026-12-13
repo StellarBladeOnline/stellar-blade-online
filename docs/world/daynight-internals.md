@@ -397,7 +397,9 @@ another one, from 1 to 12000, until a Lua reload.
 - The light follows the sun: 0 at 0 degrees, full at -4 degrees, where the moon takes over. Each change fades over 2 s
   at most. It shines only while the sky is SBO's, so a map with a fixed light keeps SB's drone light.
 - A cutscene (the status's `theater=`, or EVE held by a level sequence) and `sbo off` end it at once. So does EVE's
-  pawn going away or changing while the drone lives. Photo mode and a frozen world hold it as it is.
+  pawn going away or changing while the drone lives. Photo mode and a frozen world hold it as it is. A talk (a theater
+  whose sequence is named `Subtitle_...`, Lily's among them) keeps the light unless a level sequence holds EVE: she can
+  walk in some of them.
 - Its shadow is off while it shines (`SetCastShadows`, native exec `0x144843870`) and comes back with SB's values. The
   drone flies behind EVE, so her shadow would lie across the lit ground.
 - Gun mode hides every component of the drone with `bHiddenInGame`, which SB's Blueprint never writes. While its lens

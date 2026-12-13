@@ -48,6 +48,10 @@ do
     held=true; assert(flood.cutscene()==true)
     held=false; status_text=before..'theater=play\n'; assert(flood.cutscene()==true)
     status_text=before..'theater=none\n'; assert(flood.cutscene()==false)
+    status_text=before..'theater=-\n'; assert(flood.cutscene()==true,'A theater whose name is not read')
+    -- A talk EVE walks in (Lily's) is no cutscene; one that holds her is.
+    status_text=before..'theater=Subtitle_POD_ArriveDED_01_566E\n'; assert(flood.cutscene()==false)
+    held=true; assert(flood.cutscene()==true); held=false
     UE.GetPlayer=nil; status_text=before
     local class,path=nil,nil
     U.controller=function() return eve end
