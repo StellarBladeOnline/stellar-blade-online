@@ -270,6 +270,8 @@ function Data.new(g,native,opts)
                 saved[#saved+1]={sk,'CoolTime',sk.CoolTime}
                 sk.CoolTime=self.opts.cool
                 self.shot_needs=text(sk.AcquisitionSkillAlias)
+                -- (a Lua reload with the shot locked left our lock there: no skill needed, else no round until a restart)
+                if self.shot_needs==Data.STRONG_LOCK then self.shot_needs='None' end
                 saved[#saved+1]={sk,'AcquisitionSkillAlias',FName(self.shot_needs)}
                 self.shot_row=sk
             end

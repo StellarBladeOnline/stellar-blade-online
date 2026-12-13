@@ -306,6 +306,11 @@ do
         'the shipped row back: '..table.concat(w.changed(),'; '))
     clock=clock+1; toggle(gun,true); at('None','the rifle out again')
     toggle(gun,false)
+    -- A Lua reload (Ctrl+R) while the shot is locked leaves the lock in the row: the next load frees the shot.
+    sk.AcquisitionSkillAlias=Fake.name('SBO_GunMode')
+    gun=new(); clock=clock+1
+    toggle(gun,true); at('None','out over a locked row')
+    toggle(gun,false); assert(sk.AcquisitionSkillAlias:ToString()=='None','away over a locked row')
 end
 
 -- 6. The input mask is lifted while the game is paused and put back at the first frame after it. SB's KeyMapping
