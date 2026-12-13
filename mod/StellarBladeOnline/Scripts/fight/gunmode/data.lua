@@ -76,6 +76,37 @@ for _,kind in ipairs({'Slug1','Missile1','Railgun1','Railgun2','Railgun3','Railg
         'ExplosiveSlug1','SlugFail1','ScatterSlugFail1','ShockSlugFail1','ExplosiveSlugFail1'}) do
     for _,n in ipairs({'_1','_2'}) do Data.DRONE_COMMANDS[#Data.DRONE_COMMANDS+1]='P_Eve_Gun_Shoot'..kind..n end
 end
+-- Her plain strong attacks, refused while gun mode keeps AttackStrong bound (gate below). SB reads the skill's live
+-- SkillTable row each time it tests a command (FUN_141d2cce0 on 26123051). It refuses the command when the row's
+-- AcquisitionSkillAlias (an FName at +0x17c, read at 0x141d2d82b) is not None and is not in the set of skills she has
+-- learnt (at +0x58 of the object at her actor's +0x2668, searched by 0x140f38b80 at 0x141d2d85f). STRONG_LOCK is no
+-- AcquisitionSkillTable row, so that set never has it. The condition fields of SkillCommandTable are no use here: SB
+-- copies them when a stance starts (FUN_141d2a7f0).
+-- The skills of every row whose Command is AttackStrong and whose skill needs no target (SkillTable's
+-- bCheckTargetExists): the takedowns (BackStab, LinkAttack, FinishLinkAttack, Air_DropAttack, DashAttack2) need one
+-- and are not here. DashAttack1_1, 3_1 and 4_1 are her dash attacks, which the dash commands reach through the
+-- SkillPriorityTable row STRONG_DASH.
+Data.STRONG_LOCK='SBO_GunMode'
+Data.STRONG_DASH,Data.STRONG_DASH_TARGETED='P_Eve_Sword_Normal_DashAttack1_1','P_Eve_Sword_Normal_DashAttack2_1'
+Data.STRONG={}
+for prefix,names in pairs({
+    P_Eve_Sword_Normal_={'StrongAttack1_1','StrongAttack2_1','StrongAttack3_1','StrongAttack5_1','StrongAttack5_1_Ex',
+        'StrongAttack6_1','StrongAttack6_1_Ex','StrongAttack7_1','StrongAttack7_1_Ex','StrongAttack8_1',
+        'StrongAttack8_1_Ex','StrongAttack9_1','StrongAttack10_1','StrongAttack10_1_Ex','FinishAttack1_1',
+        'FinishAttack2_1','FinishAttack3_1','FinishAttack3_4','FinishAttack3_4_Ex','FinishAttack4_1',
+        'FinishAttack4_1_Ex','DashAttack1_1','DashAttack1_2','DashAttack1_2_Ex','DashAttack3_1','DashAttack4_1',
+        'DashAttackCombo1_1','DashAttackCombo1_1_Ex'},
+    P_Eve_Sword_={'JustEvade_DashAttack1_1','JustEvade_StrongAttack1_1','JustParry_LightAttackCombo1_1',
+        'JustParry_StrongAttack1_1','Air_GuardBreakAttack1_1','Air_GuardBreakAttack1_1_Ex'},
+}) do for _,n in ipairs(names) do Data.STRONG[#Data.STRONG+1]=prefix..n end end
+for _,prefix in ipairs({'P_Eve_Tachy_','P_Eve_Fusion_'}) do
+    for _,n in ipairs({'Normal_StrongAttack1_1','Normal_StrongAttack2_1','Normal_StrongAttack3_1',
+            'Normal_DashAttack1_1','Normal_DashAttackCombo1_1','Air_StrongAttack1_1','JustEvade_StrongAttack1_1',
+            'JustParry_LightAttackCombo1_1','JustParry_StrongAttack1_1'}) do Data.STRONG[#Data.STRONG+1]=prefix..n end
+end
+-- The block stance's strong attack starts a skill that its light attack and its Beta and Burst commands start too. Its
+-- command is pointed at a refused skill instead: its SkillAlias (an FName at +0x18) is read live as well (0x141d2cd72).
+Data.STRONG_BLOCK={'P_Eve_BlockSword_Normal_StrongAttack1_1','P_Eve_Sword_Normal_StrongAttack1_1'}
 Data.HIT_STEP,Data.CAST_STEP='P_Eve_GunNikke_ShootSlug1_1_Hit1','P_Eve_GunNikke_ShootSlug1_1_Cast1'
 -- The show of the Hit1 step (its ShowPath CH_P_EVE_01/Skill/P_Eve_GunNikke_ShootSlug1, under /Game/Art/Show/) and its
 -- one anim key. In 26123051's base pak the key plays
@@ -399,6 +430,56 @@ function Data.new(g,native,opts)
         self.saved,self.refill,self.late=saved,refill,nil
         quiet()
         g.log('data: '..#saved..' fields of SB\'s rows taken for gun mode')
+        return true
+    end
+
+    -- Her plain strong attacks refused (on) or as shipped again (Data.STRONG). fight/gunmode/mode.lua calls it with its
+    -- input mask, so a pause's skill menus read the shipped rows. True while they are refused. False when a row does
+    -- not take the change: nothing stays changed and the caller masks AttackStrong instead. A missing row has no
+    -- skill to refuse.
+    function self.gate(on)
+        local list=self.gated
+        if not on then
+            self.gated=nil
+            if list then undo(list) end
+            return false
+        end
+        if list then return true end
+        list={}
+        local ok,err=pcall(function()
+            local function hold(t,name,field,value)
+                local r=g.try(function() return t:FindRow(name) end)
+                if not r then return end
+                list[#list+1]={r,field,FName(text(r[field]))}
+                r[field]=FName(value)
+                assert(text(r[field])==value,name..' '..field..' reads '..text(r[field]))
+            end
+            local skills=tbl('SkillTable')
+            for _,n in ipairs(Data.STRONG) do hold(skills,n,'AcquisitionSkillAlias',Data.STRONG_LOCK) end
+            assert(#list>0,'none of the rows is there')
+            local known,dash={[Data.STRONG_DASH_TARGETED]=true},{}
+            for _,n in ipairs(Data.STRONG) do known[n]=true end
+            local read,why=pcall(function()
+                row(tbl('SkillPriorityTable'),Data.STRONG_DASH).SkillAliasArray:ForEach(function(_,v)
+                    dash[#dash+1]=text(v:get())
+                end)
+            end)
+            for _,n in ipairs(dash) do
+                if not known[n] then hold(skills,n,'AcquisitionSkillAlias',Data.STRONG_LOCK) end
+            end
+            hold(tbl('SkillCommandTable'),Data.STRONG_BLOCK[1],'SkillAlias',Data.STRONG_BLOCK[2])
+            if not self.gate_logged then
+                self.gate_logged=true
+                g.log(('data: %d strong attack rows refused, dash attacks: %s'):format(#list,
+                    read and table.concat(dash,' ') or 'not read ('..tostring(why)..')'))
+            end
+        end)
+        if not ok then
+            undo(list)
+            g.log('data: strong attacks not refused ('..tostring(err)..'): AttackStrong is masked')
+            return false
+        end
+        self.gated=list
         return true
     end
 

@@ -50,13 +50,28 @@ local function rows()
     return {
         EventActorEffectTable={Nikke_01_E_ActorEff_015={ActorEffectAlias=name('Test_Cover_Effect')}},
         EffectTable={M_Scarlet_CounterLinkStart={ActionValue1='Test_Effect_Skill'}},
-        SkillTable={P_Eve_GunNikke_ShootSlug1_1={CoolTime=0.11}},
+        -- (AcquisitionSkillAlias: the skill tree entry a skill needs, an FName at +0x17c of the row)
+        SkillTable={P_Eve_GunNikke_ShootSlug1_1={CoolTime=0.11},
+            P_Eve_Sword_Normal_StrongAttack1_1={AcquisitionSkillAlias=name('None')},
+            P_Eve_Sword_Normal_DashAttack1_1={AcquisitionSkillAlias=name('DashAttack1')},
+            P_Eve_Sword_Normal_DashAttack2_1={AcquisitionSkillAlias=name('DashAttack2')},
+            P_Eve_Sword_Normal_DashAttack9_1={AcquisitionSkillAlias=name('Test_Dash')},
+            P_Eve_Tachy_JustEvade_StrongAttack1_1={AcquisitionSkillAlias=name('Test_Tachy')},
+            P_Eve_BlockSword_Normal_Attack1_1={AcquisitionSkillAlias=name('None')},
+            P_Eve_Sword_Normal_LinkAttack1_1={AcquisitionSkillAlias=name('None')},
+            P_Eve_Sword_Normal_BackStab1_1={AcquisitionSkillAlias=name('BackStab1')}},
+        SkillPriorityTable={P_Eve_Sword_Normal_DashAttack1_1={SkillAliasArray={ForEach=function(_,f)
+            for i,n in ipairs({'P_Eve_Sword_Normal_DashAttack2_1','P_Eve_Sword_Normal_DashAttack9_1'}) do
+                f(i,{get=function() return name(n) end})
+            end
+        end}}},
         SkillCommandTable={P_Eve_GunNikke_ShootSlug2_1={CommandActionType=7},
             P_Eve_GunNikke_ShootSlug1_1={CommandActionType=3},P_Eve_GunNikke_ShootSlug1_2={CommandActionType=3},
             P_Eve_Gun_ShootSlug1_1={SkillAlias=name('P_Eve_Gun_ShootSlug1_1'),CommandActionType=1,bJumping=2,
                 bWallRun=0},
             P_Eve_Gun_ShootSlug1_2={SkillAlias=name('P_Eve_Gun_ShootSlug1_2'),CommandActionType=2,bJumping=2,
-                bWallRun=0}},
+                bWallRun=0},
+            P_Eve_BlockSword_Normal_StrongAttack1_1={SkillAlias=name('P_Eve_BlockSword_Normal_Attack1_1')}},
         CharacterStanceTable={P_Eve_Gun={WalkSpeed=200,RunSpeed=400.5,JoggingRunSpeed=300,LockOnWalkSpeed=150,
                 LockOnRunSpeed=250,Condition_Jumping=4,
                 -- The drone aim's raise and dismiss shows as the base pak's CharacterStanceTable ships them (26123051).
@@ -194,7 +209,8 @@ function Fake.new()
         -- mode (EMovementMode, 1: walking) and her custom moving stance (w.pawn.stance: the data while it is on).
         w.made=w.made+1
         local p=named(object('BP_Eve_C Test.Eve_'..w.made,{TPSModeType=0,bTPSMode=false,comps={},cutscene=false,
-            talk=false,held=false,bEnableInteractionBlock=false}))
+            talk=false,held=false,bEnableInteractionBlock=false,skill=false}))
+        function p.IsRunningSkill(o) return o.skill end
         function p.ActiveCustomMovingStanceData(o,data) o.stance=data end
         function p.DeactiveCustomMovingStanceData(o) o.stance=nil end
         function p.IsActiveCustomMovingStanceData(o) return o.stance~=nil end
