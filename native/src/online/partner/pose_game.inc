@@ -109,11 +109,13 @@ std::atomic<uint64_t> window_ticks{0}, window_us{0}, window_max_us{0}, window_ma
 // The stream's, the same way (the worker's own among them).
 std::atomic<uint64_t> window_sent{0}, window_sent_bytes{0}, window_clamped{0}, window_capture_refused{0},
     window_line_lost{0}, window_inbox_full{0}, window_tables_in{0}, window_tables_refused{0}, window_rejected{0},
-    window_foreign{0}, window_malformed{0}, window_poses{0}, window_stale{0}, window_missing{0}, window_stalls{0},
+    window_malformed{0}, window_poses{0}, window_stale{0}, window_missing{0}, window_stalls{0},
     window_steps{0}, window_drawn{0}, window_extrapolated{0}, window_drawn_written{0}, window_drawn_refused{0},
     window_keyframes{0}, window_deltas{0}, window_delta_bytes{0}, window_held{0}, window_keyless{0};
+// The foreign poses by reason: no ghost built for the slot, of a table the ghost is not built on, no Live at all.
+std::atomic<uint64_t> window_no_ghost{0}, window_other_table{0}, window_no_session{0};
 std::atomic<uint64_t> window_fx_started{0}, window_fx_over{0}, window_fx_unlisted{0}, window_fx_written{0};
-std::atomic<int64_t> window_lag_us{0}, window_behind_us{0};
+std::atomic<int64_t> window_over_us{0}, window_behind_us{0};
 std::atomic<const char *> last_reject{"none"}; // decode_pose's reason.
 // The ghost bench's game thread half, online/partner/bench_game.inc's (after this part): game_tick hands it each
 // frame's new list, gap, own time and her Live.
@@ -424,7 +426,7 @@ void stream(uint64_t now_us) {
     const Message &in = game_inbox[i];
     Drawn *ghost = live.remotes[in.slot].get(); // The worker's slots are below kMaxRemote.
     if (!ghost || !ghost->drawn()) { // No ghost for the slot's remote table yet, or no remote table.
-      ++window_foreign;
+      ++window_no_ghost;
       continue;
     }
     Playback::Frame &f = ghost->playback.scratch();
@@ -432,7 +434,7 @@ void stream(uint64_t now_us) {
     if (const char *why = ghost->decoder.decode(ghost->remote, in.data.data(), in.size, h, f.root, f.bones.data(), f.fx,
                                                 f.free, f.events, f.morphs.data())) {
       if (!std::strcmp(why, "generation")) { // Of a table the ghost is not built on (yet): an outfit in flight.
-        ++window_foreign;
+        ++window_other_table;
       } else if (!std::strcmp(why, "key")) { // A delta whose keyframe was lost, or came before this Live.
         ++window_keyless;
       } else {
@@ -477,7 +479,7 @@ void stream(uint64_t now_us) {
     window_steps += s.steps;
     window_drawn += s.drawn;
     window_extrapolated += s.extrapolated;
-    window_lag_us += int64_t(s.lag_ms * 1000);
+    window_over_us += int64_t(s.over_ms * 1000);
     window_behind_us += int64_t(s.behind_ms * 1000);
   }
 }
@@ -546,7 +548,7 @@ void game_tick() {
   if (session)
     stream(micros_now(now));
   else
-    window_foreign += game_inbox_count; // No table at all: nothing to decode them with.
+    window_no_session += game_inbox_count; // No table at all: nothing to decode them with.
   if (session)
     bench_stream(*session); // After the members' ghosts.
   game_inbox_count = 0;

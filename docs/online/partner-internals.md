@@ -179,7 +179,10 @@ pose still arrives before it is needed:
 - Between two poses the pose is interpolated. Past the newest one it is extrapolated by at most half an interval.
   After 3 s without a pose the old ones are dropped, so the ghost never slides across the gap.
 
-Poses that belong to no table, or to a table the ghost is not built on yet, are counted as foreign and not drawn.
+Poses that belong to no table, or to a table the ghost is not built on yet, are counted as foreign and not drawn. The
+60 s `stream` line splits that count by reason: no ghost for the slot (no table came, or Lua has not built its ghost),
+another table (the pose's generation is not the one the ghost is built on), no session (the native part has no table at
+all, hers or ours).
 
 ## 5. The ghost, built from the table
 

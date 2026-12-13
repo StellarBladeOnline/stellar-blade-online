@@ -933,12 +933,15 @@ Every 60 s, `sbo-link.log` gets these lines for diagnosing performance problems:
   the gaps over 100 ms.
 - `stream, last 60 s: ...`, while poses flow: poses sent (count, rate, the highest cap among the members as
   `link cap <n>`, size, KB/s; keyframes, deltas and their mean size, and frames held back by the 192 KiB/s byte budget),
-  tables in and refused, poses received, foreign (of no table, or of one the ghost is not built on yet), malformed and
-  rejected, keyless (deltas whose keyframe was lost), losses, stalls, the one-way delay, and poses drawn and written.
-  Between two PCs the one-way delay includes the offset between their clocks, so the value means nothing there. At 60
-  poses a second a lost keyframe leaves a gap of about 270 ms, so it also counts as one stall, and the deltas dropped
-  with it count as both keyless and missing. In a match lobby the deltas a sender skips for your cap also count as
-  missing, because the playback counts each gap in the sequence numbers as lost.
+  tables in and refused, poses received, foreign, malformed and rejected, keyless (deltas whose keyframe was lost),
+  losses, stalls, the delay over the fastest pose, and poses drawn and written. Foreign poses are not drawn. The line
+  gives the count for each reason: `no ghost for the slot` (no table came, or its ghost is not built yet), `of another
+  table` (the ghost is built on another one, as just after an outfit change) and `no session` (no table at all).
+  `<n> ms over the fastest pose` is the mean extra delay of a pose against the fastest one lately, so it shows the
+  jitter. The delay itself cannot be read between two PCs, whose clocks differ. At 60 poses a second a lost
+  keyframe leaves a gap of about 270 ms, so it also counts as one stall. The deltas dropped with it count as both
+  keyless and missing. In a match lobby the deltas a sender skips for your cap also count as missing, because
+  the playback counts each gap in the sequence numbers as lost.
 - `<name>, last 60 s: ...`, per linked friend: channel 1 traffic, drops, failed sends with the last Steam result (25
   means its send buffer is full), ping RTT and loss, and Steam's view of the session.
 - `link, last 60 s: <p> passes, <f> full receive batches (16 messages)`: the link's passes (one every 5 ms while

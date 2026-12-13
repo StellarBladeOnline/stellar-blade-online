@@ -370,6 +370,27 @@ int main() {
   assert(a.behind_ms > 20 && a.behind_ms < 100);
   assert(a.stats.extrapolated * 20 < a.stats.drawn); // Under 5 %: the jitter spread keeps late poses ahead of her.
 
+  // Two PCs: the sender's clock runs 20,000 s ahead of ours, so arrival minus publication says nothing. over_ms, against
+  // the fastest pose, still reads the jitter: 90 to 150 ms on the line, so about 30 ms over the 90.
+  {
+    Playback playback;
+    playback.reset(0);
+    std::mt19937 rng(71);
+    uint64_t arrival = 0;
+    for (uint32_t n = 0; n < 1200; ++n) {
+      const uint64_t captured = uint64_t(n) * 50'000;
+      arrival = std::max(arrival + 1, captured + 90'000 + rng() % 60'001); // In order, as the line keeps it.
+      playback.scratch().sequence = n + 1;
+      playback.scratch().publication = captured + 20'000'000'000;
+      assert(playback.accept(arrival));
+    }
+    const Playback::Stats two = playback.take();
+    assert(two.poses == 1200 && two.lag_ms / double(two.poses) < -19'000'000);
+    const double over = two.over_ms / double(two.poses);
+    std::printf("  a clock 20,000 s ahead: %.1f ms over the fastest pose\n", over);
+    assert(over > 20 && over < 35);
+  }
+
   // T3 step 2: 100/30/2 (about 10 % of poses with 5 segments; 8 % with the 4 before the event slots): no gap above
   // 250 ms in 10 minutes. A lost pose leaves a 100 ms hole that the half-interval extrapolation cannot always cover:
   // tracking drops to 98 % (97.9 % measured with 5 segments).

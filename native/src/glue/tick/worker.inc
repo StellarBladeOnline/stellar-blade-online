@@ -924,7 +924,8 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
              clamped = window_clamped.exchange(0), capture_refused = window_capture_refused.exchange(0),
              line_lost = window_line_lost.exchange(0), inbox_full = window_inbox_full.exchange(0),
              tables_in = window_tables_in.exchange(0), tables_refused = window_tables_refused.exchange(0),
-             rejected = window_rejected.exchange(0), foreign = window_foreign.exchange(0),
+             rejected = window_rejected.exchange(0), no_ghost = window_no_ghost.exchange(0),
+             other_table = window_other_table.exchange(0), no_session = window_no_session.exchange(0),
              malformed = window_malformed.exchange(0), poses = window_poses.exchange(0),
              stale = window_stale.exchange(0), missing = window_missing.exchange(0), stalls = window_stalls.exchange(0),
              steps = window_steps.exchange(0), drawn = window_drawn.exchange(0),
@@ -932,7 +933,7 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
              drawn_refused = window_drawn_refused.exchange(0), keyframes = window_keyframes.exchange(0),
              deltas = window_deltas.exchange(0), delta_bytes = window_delta_bytes.exchange(0),
              held = window_held.exchange(0), keyless = window_keyless.exchange(0);
-    int64_t lag_us = window_lag_us.exchange(0), behind_us = window_behind_us.exchange(0);
+    int64_t over_us = window_over_us.exchange(0), behind_us = window_behind_us.exchange(0);
     uint64_t fx_started = window_fx_started.exchange(0), fx_over = window_fx_over.exchange(0),
              fx_unlisted = window_fx_unlisted.exchange(0), fx_written = window_fx_written.exchange(0);
     const uint64_t mark = window_sound_mark.exchange(0), owner = window_sound_owner.exchange(0),
@@ -977,14 +978,16 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
                     static_cast<unsigned long long>(f50), static_cast<unsigned long long>(f95),
                     static_cast<unsigned long long>(f99));
       event(line);
-      if (sent || capture_refused || tables_in || poses || rejected || foreign || malformed || drawn || keyless) {
+      if (sent || capture_refused || tables_in || poses || rejected || no_ghost || other_table || no_session ||
+          malformed || drawn || keyless) {
         std::snprintf(line, sizeof line,
                       "stream, last 60 s: %llu sent (%.1f a second, link cap %u, %llu bytes each, %.1f KB/s, %llu "
                       "values cut, %llu reads refused; %llu keyframes, %llu deltas of %llu bytes each, %llu frames "
                       "held for the byte budget), %llu lost on the line, %llu over the inbox; tables: %llu in, %llu refused; "
-                      "poses: %llu received, %llu foreign, %llu malformed, %llu rejected (last: %s), %llu keyless, "
-                      "%llu stale, %llu missing, %llu stalls, %llu clock steps, one way %.1f ms; %llu drawn, %llu past "
-                      "the newest pose, %.1f ms behind it; %llu written, %llu not written (last: %s)",
+                      "poses: %llu received, %llu foreign (%llu no ghost for the slot, %llu of another table, %llu no "
+                      "session), %llu malformed, %llu rejected (last: %s), %llu keyless, %llu stale, %llu missing, "
+                      "%llu stalls, %llu clock steps, %.1f ms over the fastest pose; %llu drawn, %llu past the newest "
+                      "pose, %.1f ms behind it; %llu written, %llu not written (last: %s)",
                       static_cast<unsigned long long>(sent), sent / 60.0, unsigned(link_cap),
                       static_cast<unsigned long long>(sent ? sent_bytes / sent : 0), sent_bytes / 60.0 / 1024,
                       static_cast<unsigned long long>(clamped), static_cast<unsigned long long>(capture_refused),
@@ -993,12 +996,15 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
                       static_cast<unsigned long long>(held),
                       static_cast<unsigned long long>(line_lost), static_cast<unsigned long long>(inbox_full),
                       static_cast<unsigned long long>(tables_in), static_cast<unsigned long long>(tables_refused),
-                      static_cast<unsigned long long>(poses), static_cast<unsigned long long>(foreign),
+                      static_cast<unsigned long long>(poses),
+                      static_cast<unsigned long long>(no_ghost + other_table + no_session),
+                      static_cast<unsigned long long>(no_ghost), static_cast<unsigned long long>(other_table),
+                      static_cast<unsigned long long>(no_session),
                       static_cast<unsigned long long>(malformed), static_cast<unsigned long long>(rejected),
                       last_reject.load(), static_cast<unsigned long long>(keyless),
                       static_cast<unsigned long long>(stale),
                       static_cast<unsigned long long>(missing), static_cast<unsigned long long>(stalls),
-                      static_cast<unsigned long long>(steps), poses ? lag_us / 1000.0 / double(poses) : 0.0,
+                      static_cast<unsigned long long>(steps), poses ? over_us / 1000.0 / double(poses) : 0.0,
                       static_cast<unsigned long long>(drawn), static_cast<unsigned long long>(extrapolated),
                       drawn ? behind_us / 1000.0 / double(drawn) : 0.0, static_cast<unsigned long long>(drawn_written),
                       static_cast<unsigned long long>(drawn_refused), describe(static_cast<Io>(last_refusal.load())));
