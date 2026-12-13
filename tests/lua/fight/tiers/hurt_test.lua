@@ -84,6 +84,34 @@ do
     assert(wrong()==1)
     assert(not h4.ready(),'the read-back verdict stays')
 end
+-- A row whose donor SB changed (another target, a condition): the alias reads back right, the rest does not. No hurt
+-- this game run. The rows of the donor's shape read back fine.
+for _,case in ipairs({{},{'ToTarget',1},{'EventorType',2},{'EventCondition','Some_Condition'},
+    {'EventConditionGroup','Some_Group'},{'ToCaster',1}}) do
+    local said,line={},'traits=off\n'
+    names.SBOTier_Hurt05=7
+    local find_row=aeffect.FindRow
+    aeffect.FindRow=function(_,name)
+        local r={ID=name=='SBOTier_Hurt05' and 9100001 or 9100002,
+            ActorEffectAlias=name=='SBOTier_Hurt05' and 'HPPercentRateDamage5' or 'HPPercentRateDamage10',
+            ToTarget=0,EventorType=0,EventCondition='None',EventConditionGroup='None',ToCaster=0}
+        if case[1] then r[case[1]]=case[2] end
+        return r
+    end
+    local h5=Hurt.new({log=function(m) said[#said+1]=m end,status=function() return line end,
+        installed=function() return true end,ask=function() return true,'asked' end})
+    h5.title(true,true)
+    line='traits=rows added=2/2 char=0/0 skills=0/0 stance=0/0\n'
+    local function wrong()
+        return table.concat(said,'\n'):find('tier traits: rows read back other than written',1,true)
+    end
+    local t0=os.clock()
+    while not (h5.ready() or wrong()) and os.clock()-t0<5 do h5.tick() end
+    assert((wrong()~=nil)==(case[1]~=nil) and h5.ready()==(case[1]==nil),
+        (case[1] or 'as written')..': '..table.concat(said,' | '))
+    assert(h5.fire('stomp')==(case[1]==nil),case[1])
+    aeffect.FindRow=find_row
+end
 -- A refusal that stays: no hurt this game run.
 local h2=Hurt.new({log=function() end,status=function() return 'traits=refused why=id row=1\n' end,
     ask=function() return true end})

@@ -16,7 +16,8 @@
 -- SB sets an actor's dilation too: FSBChangeTimeScale::Execute 0x141b1e390 stores a time scale in FSBActor +0x27c4
 -- (0x141b1e4bc) and in the character's CustomTimeDilation (AActor +0xb0, params 0x1464ca5c8) at 0x141b1e50e, only when
 -- the scale changes. So the dilation the actor holds is SB's own unless it still holds ours. While SB slows the actor
--- (below 1) the tier leaves the dilation alone. A reset gives SB's value back only while the actor still holds ours.
+-- (below 1) the tier leaves the dilation alone. paint.lua calls hold() at its look at a listed actor: once SB's slow
+-- ended, the tier's speed is set again. A reset gives SB's value back only while the actor still holds ours.
 -- The game's parts are reflection names UE4SS resolves (SB-Win64-Shipping.exe, build 26123051, strings): AActor
 -- CustomTimeDilation 0x1459acbc0, SetActorScale3D 0x1464d1370, GetActorScale3D 0x1464d16d0, K2_TeleportTo
 -- 0x1464d10e8, K2_GetActorLocation 0x1464d1560, K2_GetActorRotation 0x1464d1578; ACharacter CharacterMovement
@@ -35,7 +36,8 @@ local Body={
 function Body.new(o)
     local U=o.U
     local self={}
-    local base={} -- by address: {dil (SB's own), set (the dilation we wrote or nil), walk, acc, rot, scale, tier}
+    local base={} -- by address: {dil (SB's own), set (the dilation we wrote or nil), walk, acc, rot, scale, tier,
+    -- mul (a trait's speed, nil: the tier's)}
     local function movement(actor)
         local ok,m=pcall(function() return U.valid(actor.CharacterMovement) end)
         return ok and m or nil
@@ -75,10 +77,11 @@ function Body.new(o)
     local function ours(actor,b)
         return b.set~=nil and math.abs(actor.CustomTimeDilation-b.set)<1e-4
     end
-    -- The dilation and movement for speed mul from the saved base, held at DIL_MAX.
-    local function run(actor,b,mul,erratic)
-        mul=math.min(Body.DIL_MAX,mul)
-        local dil=erratic and mul or math.min(mul,Body.DIL_SMOOTH)
+    -- The dilation and movement for the actor's speed (a trait's or its tier's) from the saved base, held at DIL_MAX.
+    local function run(actor,b)
+        local T=Body.TIERS[b.tier]
+        local mul=math.min(Body.DIL_MAX,b.mul or T.speed)
+        local dil=T.erratic and mul or math.min(mul,Body.DIL_SMOOTH)
         pcall(function()
             if not ours(actor,b) then b.dil=actor.CustomTimeDilation end
             if b.dil<1 then b.set=nil return end -- SB slows it: its time scale stays
@@ -92,9 +95,15 @@ function Body.new(o)
     function self.speed(actor,mul)
         local b=base[U.address(actor)]
         if not (b and b.tier) then return false end
-        local T=Body.TIERS[b.tier]
-        run(actor,b,mul or T.speed,T.erratic)
+        b.mul=mul
+        run(actor,b)
         return true
+    end
+    -- The actor's speed again once SB wrote its own dilation over ours and its slow ended.
+    function self.hold(actor)
+        local b=base[U.address(actor)]
+        if not (b and b.tier) or ours(actor,b) or actor.CustomTimeDilation<1 then return end
+        run(actor,b)
     end
     -- Tier t's speed and size on actor; a boss keeps its own. True once it holds the tier.
     function self.apply(actor,t,boss)
@@ -105,8 +114,8 @@ function Body.new(o)
         if b and b.tier==t then return true end
         if not b then b=save(actor) base[address]=b end
         local was=b.tier and Body.TIERS[b.tier].scale*(b.scale or 1) or (b.scale or 1)
-        b.tier=t
-        run(actor,b,T.speed,T.erratic)
+        b.tier,b.mul=t,nil
+        run(actor,b)
         size(actor,was,T.scale*(b.scale or 1))
         return true
     end

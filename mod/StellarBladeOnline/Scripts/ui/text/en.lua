@@ -853,6 +853,7 @@ return {
     -- World tiers (fight/tiers/tiers.lua): the page's rows (fight/tiers/ui/page.lua): this save's setting and its
     -- notes, the state, the open kills' seeds; the name of the module and of its page; paid, a batch of kills paid
     -- (the seeds, the new total, SP's name of the best kill); cap, the hourly cap of respawned enemies' seeds reached.
+    -- why_...: why the state is held or off, or why a row refuses (page.lua's WHY).
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers. start.pair_only:
     -- sbo sp start's refusal while the host has 2 or more guests linked (online/modes/sp/coop.lua).
     sp={notice={open='SP host · open to join (%d/%d)'},start={pair_only='Survival Protocol takes 2 players for now'}},
@@ -887,7 +888,12 @@ return {
         now_on='World tiers are on for this save.',
         now_off='World tiers are off for this save.',
         title='World tiers',paid='World tiers: +%d Beta Seeds, %d in all (%s).',
-        cap='World tiers: the Beta Seeds cap of this hour is reached. Respawned enemies pay again next hour.'},
+        cap='World tiers: the Beta Seeds cap of this hour is reached. Respawned enemies pay again next hour.',
+        why_load='On hold while the map loads.',why_net='On hold while the map runs as a network game.',
+        why_zone='On hold in this area.',why_theater='On hold during a cutscene.',why_photo='On hold in photo mode.',
+        why_off='World tiers are off for this save.',why_wait='Waiting for the host of the Coop session.',
+        why_host='World tiers are off in the host\'s game.',why_save='World tiers run on a coop save only.',
+        why_steam='The Steam link is not ready yet.',why_race='World tiers are off during a race.'},
     -- Raid bosses (world/raids/raid.lua): near, the boss is up; paid, its kill paid; refund, the warp's price paid
     -- back (the seeds, the new total). The page (world/raids/ui/page.lua): its title (also the kiosk's hint in SBO
     -- Xion), its headings, a raid's row and state, the Leave the raid and Online rows, the confirm notes and why a

@@ -34,8 +34,8 @@ end
 -- bodies}, or nil
 -- with none. ways: the nearest raised enemies from tw=, nearest first, {tier, boss, metres, up, hour} (hour 12 ahead of
 -- EVE, 3 right). paint: the kept actors' characters from tc=, {tier, boss, addr} (paint.lua colours them). died: the
--- kept actors that died with their characters from td=, {seq, addr} (traits.lua's split). bodies: {[addr]=true}
--- from tb=, the dead kept actors whose body still lies there (paint.lua keeps their look).
+-- kept actors that died with their characters from td=, {seq, addr} (traits.lua's frenzy and split). bodies:
+-- {[addr]=true} from tb=, the dead kept actors whose body still lies there (paint.lua keeps their look).
 local function parse(status)
     local line=('\n'..(status or '')):match('\ntiers=([^\r\n]*)')
     if not line then return nil end

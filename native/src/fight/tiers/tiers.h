@@ -378,8 +378,8 @@ inline std::string paint_words(const std::vector<Paint> &p) {
   return any ? s : s + '-';
 }
 
-// A kept actor's death with the character a look found for it: fight/tiers/traits.lua's split bursts only on one.
-// seq: the death's number, from 1 (View::deaths).
+// A kept actor's death with the character a look found for it: fight/tiers/traits.lua's frenzy and split start
+// only on one. seq: the death's number, from 1 (View::deaths).
 struct Died {
   uint32_t seq = 0;
   uint64_t character = 0;

@@ -122,4 +122,37 @@ b.speed(g,nil)
 assert(near(g.CustomTimeDilation,1.08))
 b.reset(g)
 assert(g.CustomTimeDilation==1.0)
+-- hold(actor), paint.lua's look at a listed enemy: nothing while SB slows it, the tier's dilation back once SB wrote
+-- its own value (a perfect dodge's slow on a tier 6 enemy)
+local i=actor(0x74)
+b.apply(i,6,false)
+i.CustomTimeDilation=0.1
+b.hold(i)
+assert(i.CustomTimeDilation==0.1,'SB\'s slow stays')
+i.CustomTimeDilation=1.0
+b.hold(i)
+assert(near(i.CustomTimeDilation,1.6),'the tier\'s speed comes back')
+-- a frenzy keeps its own speed through a hold; its end gives the tier's back
+b.apply(i,1,false)
+b.speed(i,1.30*1.35)
+i.CustomTimeDilation=1.0
+b.hold(i)
+assert(near(i.CustomTimeDilation,1.08) and near(i.CharacterMovement.MaxWalkSpeed,600*1.6/1.08))
+b.speed(i,nil)
+i.CustomTimeDilation=1.0
+b.hold(i)
+assert(near(i.CustomTimeDilation,1.08) and near(i.CharacterMovement.MaxWalkSpeed,600*1.30/1.08))
+-- a new tier ends the frenzy's speed
+b.speed(i,1.30*1.35)
+b.apply(i,2,false)
+i.CustomTimeDilation=1.0
+b.hold(i)
+assert(near(i.CharacterMovement.MaxWalkSpeed,600*1.55/1.08))
+-- after a reset, and on a boss: nothing
+b.reset(i)
+b.hold(i)
+assert(i.CustomTimeDilation==1.0 and i.CharacterMovement.MaxWalkSpeed==600)
+b.apply(d,5,true)
+b.hold(d)
+assert(d.CustomTimeDilation==1.0)
 print('body_test ok')

@@ -156,8 +156,8 @@ the enemy left the list (its death, no tier any more, a map change).
 - Only the enemy's own dilation changes, never the world's, and never below the value it had. Nothing slows.
 - SB sets an enemy's dilation itself through its time scale command (`FSBChangeTimeScale::Execute`, 0x141b1e390).
   While SB slows the enemy, its tier leaves the dilation alone. A look given back resets the dilation only while the
-  enemy still holds the tier's: a value SB set since stays. After SB changed it, the enemy keeps SB's value. Only a
-  frenzy or another tier sets the tier's dilation again.
+  enemy still holds the tier's: a value SB set since stays. Once SB's slow ends, `paint.lua`'s look at the enemy sets
+  the tier's speed again. It looks at 4 enemies a pass (250 ms), so with many of them this takes a second or more.
 - An enemy that grows is lifted by its capsule's half height times the growth plus 5 cm, so its feet stay above the
   ground. It shrinks in place.
 - A boss keeps its own speed and size. Its arena and its fight's triggers are SB's.
@@ -180,22 +180,23 @@ spawn bodies the other game does not have.
 | `quake` | 5 Juggernaut | Every 9-12 s with EVE within 12 m it starts a quake that lands 1.2 s later. EVE within 5 m of it then loses 10 % of her HP. An enemy that fell before it lands does nothing | off until a game test | off: each game would measure its own copy |
 | `split` | 4 Splitter | One death in five bursts into two plain `DED_M_ClriketA_01` at the body, 1 m apart, facing EVE. They get no tier | off until a game test | off: the other game would not have the two bodies |
 
-A tier 1 enemy falls when it leaves the colour list while its actor is still there. An enemy whose actor is gone left
-out of sight and starts no frenzy. A tier 4 enemy splits only on a death the native part saw: its kill watch found the
-kept actor's life state at 3 (Dead), whoever killed it. The status line lists each such death with the character's
-address from the look before as `td=<number>.<hex address>;...`, the newest 16. An enemy that leaves the list alive
-does not split: SB pooled or despawned it, or a new group took its tier. The traits act only while the native part
-is on and the game is not paused. A hold (a cutscene, photo mode, a load, net mode, a zone that is not Public), a
-pause, a status with no tiers line, off, a fault and sbo off stop them: every frenzy ends, a quake under way does not
-land and every trait timer starts again.
+A frenzy and a split start only on a death the native part saw: its kill watch found the kept actor's life state at 3
+(Dead), whoever killed it. The status line lists each such death with the character's address from the look before as
+`td=<number>.<hex address>;...`, the newest 16. An enemy that leaves the list alive starts neither: SB pooled or
+despawned it, or a new group took its tier. An enemy whose actor is gone left out of sight and starts neither. The
+traits act only while the native part is on and the game is not paused. A hold (a cutscene, photo mode, a load, net
+mode, a zone that is not Public), a pause, a status with no tiers line, off, a fault and sbo off stop them: every frenzy
+ends, a quake under way does not land and every trait timer starts again.
 
 The stomp and the quake hurt EVE through two rows of SBO's own: `SBOTier_Hurt05` and `SBOTier_Hurt10` in
 EventActorEffectTable, copies of SP's `RL_HZ_E_Hurt05` and `RL_HZ_E_Hurt10`. Both copy SB's shipped row
 `AYL_01_E_ActorEff_009` and name SB's effect rows `HPPercentRateDamage5` and `HPPercentRateDamage10`, so they need no
 pak. The native part adds them as the `traits` rows batch (`native/src/fight/tiers/traits_rows.h`). `fight/tiers/hurt.lua`
 asks for them at the title on the coop save files and reads them back, only while SP is installed: world tiers never
-run without it. It then fires them through `CreateSBZoneEvent` of kind 2, the only zone event it may fire. Without
-the rows the stomp and the quake log `not fired`. SP's warning effect, dust, camera shake and sound are not ported.
+run without it. The read-back also covers the donor's target, eventor, conditions and caster, so an SB update that
+changes the donor row turns both off. It then fires them through `CreateSBZoneEvent` of kind 2, the only zone event it
+may fire. Without the rows the stomp and the quake log `not fired`. SP's warning effect, dust, camera shake and sound
+are not ported.
 
 The stomp's and the quake's distances are measured across. Both need the enemy in battle (SB's `IsBattle`, its battle
 mode) and EVE's feet within 2 m of the enemy's feet, up or down. The feet are the bottoms of their capsules, so a big
@@ -261,7 +262,8 @@ yet, the first kills and the cap's lines of the last hour.
 | `sbo tiers trait` / `sbo tiers trait <name> <on\|off>` | The tier traits' switches, for this game launch |
 
 The World tiers page on the SBO menu's Modes tab shows the setting, the state and the open seeds. Select turns the
-setting over, says why the tiers are off or held, or pays now.
+setting over, says why the tiers are off or held, or pays now. The reasons are in the menu's language
+(`ui/text/`, `tiers.why_...`). One from Survival Protocol and a file error show in English, as in the log.
 
 ## Tests
 
