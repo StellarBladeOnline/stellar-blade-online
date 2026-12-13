@@ -109,6 +109,7 @@ The files in `mod/StellarBladeOnline/Scripts/closet/head/` make the head pieces.
 | --- | --- |
 | `head/stock.lua` | The stock hairs and ponytails: the game's three tables read live as pack-shaped items, their salon colours and colour controls |
 | `head/cut.lua` | The two cut hairs (Nyaaa, Mecha Rabbit), their paths read in the game's asset data |
+| `light.lua` | The light channels, shadow and custom depth of an added mesh, copied from her body. On the engine's default channel it draws black in SB's menu studio |
 | `head/wear.lua` | The dress's head part: the Hair and Ponytail fits on EVE's own head components, the ponytail rule, field 6 of `sbo-closet.txt`, its own watchdog |
 | `head/made.lua` | The components the closet makes for Glasses, Headwear and Mask: made, put on the head socket or master-posed to her body, destroyed, an earlier Lua load's swept |
 

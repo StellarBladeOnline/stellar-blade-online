@@ -12,7 +12,8 @@
 --     its skin cannot hide a region another outfit's piece covers; then the look's outfit whose skin hides the most.
 --     The switch is computed at each wear: sbo-closet.txt keeps the picks only.
 --   - Each other outfit goes on one added SkeletalMeshComponent, attached to the body and following its pose
---     (SetMasterPoseComponent), with no collision. It shows its chosen pieces only. So the friend's ghost pays one
+--     (SetMasterPoseComponent), with no collision and her body's light channels (closet/light.lua). It shows its
+--     chosen pieces only. So the friend's ghost pays one
 --     part per extra outfit, however many of its pieces are worn.
 --   - A skin slot whose every region a worn piece covers (a piece's Covers) is hidden too. Fingernails and Toenails
 --     pieces are hidden under a piece of another outfit that covers the hands or feet.
@@ -40,6 +41,7 @@
 local UE=require('UEHelpers')
 local U=require('core.unreal')
 local Fits=require('closet.fits')
+local Light=require('closet.light')
 local Slots=require('closet.slots')
 local valid,each,text=U.valid,U.each,U.text
 local Dress={}
@@ -336,6 +338,7 @@ end
 -- load, worn as the body or an added part. shortcut: CNSRepacked meshes only, the one case seen; widen it if another
 -- pack shows no textures.
 local materials_said={}
+local light_said=nil -- The last line of an added mesh's lighting: logged when it changes.
 local function say_materials(c,path,log)
     if materials_said[path] or not path:find('^/Game/CNSRepacked/') then return end
     materials_said[path]=true
@@ -1030,6 +1033,11 @@ function Dress.new(o)
                 c:K2_AttachToComponent(body,FName('None'),2,2,2,true)
                 c:SetSkeletalMesh(added_meshes[i],true)
                 c:SetMasterPoseComponent(body,true)
+                local lit,words=pcall(Light.look,c,body) -- As her body: else black in the menu studio.
+                if light_said~=tostring(words) then
+                    light_said=tostring(words)
+                    log('dress: added mesh '..(lit and '' or 'not lit as her body: ')..light_said)
+                end
                 pcall(function() c.bUseBoundsFromMasterPoseComponent=true end) -- No culling pop.
                 local _,n=own_materials(added_meshes[i])
                 wear_variant(c,a.whole)

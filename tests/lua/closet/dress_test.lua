@@ -64,6 +64,16 @@ local function component(path, owner)
     function c:SetCollisionEnabled(n) self.collision = n end
     function c:K2_AttachToComponent(parent) self.parent = parent end
     function c:SetMasterPoseComponent(leader) self.leader = leader end
+    -- The engine's defaults on a new component; SetLightingChannels sets channels 0 to 2 only.
+    c.LightingChannels = {bChannel0 = true, bChannel1 = false, bChannel2 = false, bChannel3 = false}
+    c.CastShadow, c.bRenderCustomDepth, c.CustomDepthStencilValue = true, false, 0
+    function c:SetLightingChannels(a, b, d)
+        local l = self.LightingChannels
+        l.bChannel0, l.bChannel1, l.bChannel2 = a, b, d
+    end
+    function c:SetCastShadow(x) self.CastShadow = x end
+    function c:SetRenderCustomDepth(x) self.bRenderCustomDepth = x end
+    function c:SetCustomDepthStencilValue(x) self.CustomDepthStencilValue = x end
     function c:SetHiddenInGame(h) self.hidden_in_game = h end
     function c:K2_DestroyComponent() self.alive = false; self.owner:forget(self) end
     return c
@@ -1445,6 +1455,28 @@ local tests = {
         assert(w.d.wear({{fit = 'AiK_CH27_14595', slots = {'Chest'}}, {fit = 'AiK_CH46_xSH_14462',
             slots = {'Shoes'}}}))
         eq(fields(w.file)[5], 'AiK_CH27_14595:Chest AiK_CH46_xSH_14462:Shoes')
+    end,
+    -- Game test of 2026-12-13: pieces of a second outfit drew black in the menu, on the engine's default channel.
+    an_added_mesh_is_lit_as_her_body = function()
+        local w = world()
+        w.eve.Mesh.LightingChannels = {bChannel0 = true, bChannel1 = true, bChannel2 = false, bChannel3 = true}
+        assert(w.d.wear({{fit = 'AiK_CH27_14595', slots = {'Chest'}}, {fit = 'AiK_CH46_xSH_14462',
+            slots = {'Shoes'}}}))
+        local l = w.eve.comps[2].LightingChannels
+        ok(l.bChannel0 and l.bChannel1 and not l.bChannel2 and l.bChannel3, "the body's channels 0, 1 and 3")
+    end,
+    a_raise_of_the_lighting_never_stops_the_wear = function()
+        local w = world()
+        w.eve.Mesh.CustomDepthStencilValue = {} -- Not a number: 0.
+        local add = w.eve.AddComponentByClass
+        w.eve.AddComponentByClass = function(...)
+            local c = add(...)
+            c.SetLightingChannels = function() error('no light') end
+            return c
+        end
+        ok(w.d.wear({{fit = 'AiK_CH27_14595', slots = {'Chest'}}, {fit = 'AiK_CH46_xSH_14462', slots = {'Shoes'}}}))
+        eq(#w.eve.comps, 2, 'the mesh is on')
+        eq(count_of(w, 'no light'), 1, 'the failure is logged')
     end,
     wear_then_off = function()
         local w = world()
