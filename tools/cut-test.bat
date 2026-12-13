@@ -19,7 +19,11 @@ set "LUA="
 for /f "delims=" %%i in ('where lua5.4 2^>nul ^|^| where lua 2^>nul') do if not defined LUA set "LUA=%%i"
 if not defined LUA (echo No Lua 5.4 on the PATH& goto failed)
 copy /y "%LUA%" "%HOST%\lua5.4.exe" >nul || goto failed
-set "PATH=%HOST%;%ProgramFiles%\LLVM\bin;%CMAKE%\CMake\bin;%CMAKE%\Ninja;%PATH%"
+rem Some tests list files with Unix's find. Git for Windows has it; Windows has another find.
+set "UNIX="
+for /f "delims=" %%i in ('git --exec-path') do set "UNIX=%%~fi\..\..\..\usr\bin"
+if not exist "%UNIX%\find.exe" (echo No Git for Windows on the PATH& goto failed)
+set "PATH=%HOST%;%UNIX%;%ProgramFiles%\LLVM\bin;%CMAKE%\CMake\bin;%CMAKE%\Ninja;%PATH%"
 set "STELLAR_WINDOWS_TOOLCHAIN=%~dp0windows-clang-cl.cmake"
 py -3 "%~dp0test_release.py" cut %*
 set CODE=%ERRORLEVEL%
