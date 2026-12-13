@@ -78,8 +78,8 @@
 --     its sort step FUN_141dcda10; its refill FUN_141dc9810 keeps it when the slot's modes have it, else takes the
 --     slot's first mode (0x141dca2f0-0x141dca307) [V Ghidra 1 Dec 2026]. The same here: one closet sort kept with its
 --     list kind over SB's grid; a list of another kind drops it (that list has no Custom or Stock).
---     With a custom outfit worn and no sort kept, the Nano Suit list's first open in a menu opening shows the Custom
---     list (SB's has no row for a pack suit). The Custom list opens on the worn row.
+--     With a custom outfit worn and no sort kept, the Nano Suit list opens on the Custom list (SB's has no row for a
+--     pack suit) until the player sorts it in this menu opening. The Custom list opens on the worn row.
 --     The Custom list closing (Stock, back) gives SB's list the focus again. Each sort step and each closed page entry
 --     logs its cause once a Lua load ('closet sort step from ...', 'page entry <id> closed: <cause>').
 --   The closet's pages (closet/equip/page_model.lua on one ui/kit/online_page.lua page in the master, rows in SB's list
@@ -2071,7 +2071,6 @@ function EquipPage.new(o)
             if not open_custom() then return end
         else list.refresh() end
         sort=k.sort
-        if k.worn then pace.suit_sorted=true end
         top(true)
     end
     -- The Nano Suit search (Schizo 8 Dec 2026, closet/equip/search.lua o.search): '/' or a click on its hint on the
@@ -2289,7 +2288,7 @@ function EquipPage.new(o)
             texts_at=inven_texts()
             keep_texts(texts_at,v)
             -- Issue 124: SB's Nano Suit list has no row for a pack suit, so with one worn it opened on Skin Suit. It
-            -- opens on the Custom list then, on the worn row: once a menu opening, never after the player sorted it.
+            -- opens on the Custom list then, on the worn row, never after the player sorted it in this menu opening.
             if kind=='suit' and not (kept or sort or pace.suit_sorted) and next(worn())
                 and pace.worn_at(o.custom_rows and o.custom_rows('suit')) then
                 kept={kind='suit',sort='custom',away=true,worn=true}

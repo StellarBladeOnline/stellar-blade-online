@@ -7564,8 +7564,8 @@ return run('page', {
         eq(p.sort(), nil, "SB's By Name chosen last: no Custom")
     end,
     -- Issue 124: with a custom outfit worn the Nano Suit list opened on its first row (Skin Suit), since SB's list has
-    -- no row for a pack suit. Its first open in a menu opening shows the Custom list on the worn row. A player who
-    -- sorts the list keeps the sort chosen; the next menu opening starts again.
+    -- no row for a pack suit. It opens on the Custom list on the worn row, again after another list (which drops the
+    -- sort kept), until the player sorts the list; the next menu opening starts again.
     the_suit_list_opens_on_the_worn_custom_outfit = function()
         local function open(p, s, L, kind)
             L.kind = nil; s.now = s.now + 0.1; p.tick()
@@ -7578,11 +7578,18 @@ return run('page', {
         eq(p.sort(), 'custom', 'the first open') same(R.opens, {'custom'}) eq(R.at, 'custom:y', 'on the worn row')
         eq(s.tops[#s.tops], true)
         eq(count(s.logs, "equip: closet sort at the list's open: custom (a custom outfit is worn)"), 1)
+        -- Back, the Earring list, then the Nano Suit list again, nothing sorted.
+        s.close_answer = 'asked'
+        eq(p.key('back'), true)
+        open(p, s, L, 'earring') eq(p.sort(), nil, 'not on the Earring list')
+        open(p, s, L)
+        eq(p.sort(), 'custom', 'again after another list') same(R.opens, {'custom', 'custom'}) eq(R.at, 'custom:y')
         -- Stock, then SB's own sort: kept at the list's next open in this menu.
+        s.now = s.now + EquipPage.TOP_SETTLE + 0.01; p.tick()
         s.top_n = 1; s.now = s.now + EquipPage.TOP_SETTLE + 0.01; p.tick() eq(p.sort(), 'stock')
         s.top_n = 1; s.now = s.now + EquipPage.TOP_SETTLE + 0.01; p.tick() eq(p.sort(), nil)
         open(p, s, L)
-        eq(p.sort(), nil, "SB's own sort stays") same(R.opens, {'custom'})
+        eq(p.sort(), nil, "SB's own sort stays") same(R.opens, {'custom', 'custom'})
         -- The menu closed and opened again.
         s.page = 0; s.now = s.now + 0.1; p.tick()
         s.page = 1

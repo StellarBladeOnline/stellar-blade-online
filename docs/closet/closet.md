@@ -201,8 +201,8 @@ custom outfit as a favourite or takes the mark off. A click on its Favorite hint
 sort key on the Nano Suit list.
 
 With a custom suit worn, the Nano Suit list opens on the Custom sort with the cursor on the worn suit. The game's list
-has no row for a pack suit. It opens this way once each time the pause menu opens. After the player changes the list's
-sort, the sort chosen stays until the menu closes. The Custom sort always opens on the worn suit when one is worn.
+has no row for a pack suit. After the player changes the list's sort, it no longer opens this way until the pause menu
+closes. The Custom sort always opens on the worn suit when one is worn.
 
 The Colour key (D-pad Right on a pad, the Right arrow on the keyboard) opens a page for the row under the cursor: the
 Colour and options page on an outfit of ours, Global colours alone on a game suit, a preset's page on a preset. The
