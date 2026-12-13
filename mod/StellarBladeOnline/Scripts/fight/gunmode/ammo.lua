@@ -13,6 +13,9 @@
 -- (fight/gunmode/data.lua lock): the trigger fires nothing until there are rounds again. Never by a long cool time: SB
 -- keeps its own copy of one from a shot's start and refused the next magazine's rounds with it.
 local Ammo={}
+-- frames from the last round to the lock: SB can start that round 1 to 2 frames after gun mode counts it (7f3932fe). Its
+-- UseSkill (0x141ba3600) tests the lock too, for a hip round as well. The cost is at most one more SB round.
+Ammo.LOCK_FRAMES=3
 Ammo.SLOT='WB_Tps_Bullet3'
 Ammo.NAME_TEXT,Ammo.COUNT_TEXT='TextBlock_bullet_name','TextBlock_ItemCount'
 -- s from the aim's start during which the slot's text is written each frame: the game writes its own round's name
@@ -38,6 +41,8 @@ function Ammo.new(g,cfg,lock,on_reload,dpad)
     on_reload=on_reload or function() end
     local ui={} -- name, count: the slot's text blocks; saved: their own text and colour.
     local was_aiming=false
+    local lock_in=nil -- frames until the lock, while one is on its way
+    local function set_lock(on) lock_in=nil; pcall(lock,on) end
 
     -- The slot's text blocks while they are the ones found: IsValid each frame, their paths every 0.25 s and before
     -- a restore. A map change frees them. Another object can then sit at a freed address and pass IsValid (f60b4d27).
@@ -130,7 +135,7 @@ function Ammo.new(g,cfg,lock,on_reload,dpad)
         self.reload_until=now+cfg.reload_time
         self.reload_from=self.left
         self.reload_to=math.min(cfg.mag_size,self.left+self.reserve)
-        pcall(lock,true) -- No round until the magazine is in.
+        lock_in=Ammo.LOCK_FRAMES -- No round until the magazine is in.
         local ok,err=pcall(on_reload,true,cfg.reload_time)
         if not ok then g.log('ammo: reload animation: '..tostring(err)) end
         g.log(('ammo: reload (%s), %d in the magazine, %d spare'):format(why,math.floor(self.left),self.reserve))
@@ -145,6 +150,10 @@ function Ammo.new(g,cfg,lock,on_reload,dpad)
         local dt=now-(self.last or now)
         self.last=now
         if dt>0 and dt<0.2 then self.dt=self.dt+(dt-self.dt)*0.1 end
+        if lock_in then
+            lock_in=lock_in-1
+            if lock_in<=0 then set_lock(true) end
+        end
         if self.reload_until then
             local k=1-(self.reload_until-now)/cfg.reload_time
             -- The count jumps when the magazine goes in (two thirds of the way), as the NIKKE squad's does.
@@ -156,7 +165,7 @@ function Ammo.new(g,cfg,lock,on_reload,dpad)
             if now>=self.reload_until then
                 self.reload_until,self.loaded=nil,false
                 pcall(on_reload,false)
-                pcall(lock,false) -- (a reload always loads a round: start_reload needs spares)
+                set_lock(false) -- (a reload always loads a round: start_reload needs spares)
             end
         elseif aiming and firing and self.left>0 then
             if not self.held then -- The press: one round at once.
@@ -174,7 +183,7 @@ function Ammo.new(g,cfg,lock,on_reload,dpad)
             if self.left<=0 then
                 self.left=0
                 if self.reserve>0 then start_reload(now,'empty')
-                else pcall(lock,true); g.log('ammo: out of rounds') end
+                else lock_in=Ammo.LOCK_FRAMES; g.log('ammo: out of rounds') end
             end
         else
             if not firing then self.held=false end
@@ -199,7 +208,7 @@ function Ammo.new(g,cfg,lock,on_reload,dpad)
         self.left=self.left-1
         if self.left<=0 then
             self.left=0
-            if self.reserve>0 then start_reload(now,'empty') else pcall(lock,true); g.log('ammo: out of rounds') end
+            if self.reserve>0 then start_reload(now,'empty') else lock_in=Ammo.LOCK_FRAMES; g.log('ammo: out of rounds') end
         end
         show()
         return true
@@ -209,14 +218,14 @@ function Ammo.new(g,cfg,lock,on_reload,dpad)
     -- looked for at the next tick.
     function self.sync()
         ui.look=true
-        pcall(lock,self.left<=0 and self.reserve<=0)
+        set_lock(self.left<=0 and self.reserve<=0)
     end
 
     -- Full magazines again (a new world).
     function self.refill()
         self.left,self.reserve=cfg.mag_size,cfg.mag_size*cfg.spare_mags
         if self.reload_until then self.reload_until,self.loaded=nil,false; pcall(on_reload,false) end
-        pcall(lock,false)
+        set_lock(false)
     end
 
     -- The rifle put away: the game's slot back, the shot free if a round is left. The rounds stay as they are.
@@ -228,7 +237,7 @@ function Ammo.new(g,cfg,lock,on_reload,dpad)
             self.reload_until,self.loaded=nil,false
             pcall(on_reload,false)
         end
-        if self.left>0 or self.reserve>0 then pcall(lock,false) end
+        set_lock(self.left<=0 and self.reserve<=0)
         self.held,self.lowered=false,nil
     end
 

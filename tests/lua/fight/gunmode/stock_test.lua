@@ -56,6 +56,7 @@ for _,sb_first in ipairs({true,false}) do
     a.sync()
     local sb={starts=0,stored=0}
     for _=1,600 do if a.reload_until then break end; sb_fire(a,sb,1,true,sb_first) end
+    sb_fire(a,sb,Ammo.LOCK_FRAMES,true,sb_first)
     assert(locked,how..': locked while reloading')
     local starts=sb.starts
     for _=1,600 do if not a.reload_until then break end; sb_fire(a,sb,1,true,sb_first) end
@@ -72,12 +73,13 @@ end
 
 -- 2. Every magazine fired dry with the trigger held: no round after it, SB keeps no long cool time. After a refill SB
 --    fires at the rate of fire, also when its first start comes late: she was hit or dodged as the trigger went down
---    (2026-12-13 test: aimed rounds hit nothing until a hip shot).
+--    (2026-12-13 test: aimed rounds hit nothing. Why a hip shot cured it is not explained: it stores no cool time).
 local function dry(sb_first,how)
     local a=new()
     a.sync()
     local sb={starts=0,stored=0}
     for _=1,6000 do if a.left<=0 and a.reserve<=0 then break end; sb_fire(a,sb,1,true,sb_first) end
+    sb_fire(a,sb,Ammo.LOCK_FRAMES,true,sb_first)
     local starts=sb.starts
     sb_fire(a,sb,60,true,sb_first)
     assert(locked and sb.starts==starts and sb.stored<=CFG.fire_interval,how..': dry, stored '..sb.stored)
@@ -102,11 +104,29 @@ end
 -- 3. Put away in a reload and with every round spent: the first unlocks, the second stays locked until a refill.
 do
     local a=new()
-    a.left=1; assert(a.spend(clock) and a.reload_until and locked,'the last round starts the reload')
+    local function wait() for _=1,Ammo.LOCK_FRAMES do clock=clock+1/60; a.tick(false,false,clock) end end
+    a.left=1; assert(a.spend(clock) and a.reload_until); wait(); assert(locked,'the last round starts the reload')
     a.stop(); assert(not locked and a.left==CFG.mag_size,'put away mid-reload')
-    a.left,a.reserve=1,0; assert(a.spend(clock) and locked,'the last round of all')
+    a.left,a.reserve=1,0; assert(a.spend(clock)); wait(); assert(locked,'the last round of all')
     a.stop(); assert(locked,'still no round')
     a.refill(); assert(not locked)
+    a.left,a.reserve=1,0; a.spend(clock); a.refill(); wait(); assert(not locked,'a refill drops a lock on its way')
+end
+
+-- 4. The last round, aimed (one tap) and gun mode's own (spend): the shot is still free 2 frames later, when SB may
+--    start it, and locked soon after. With spares (a reload) and without.
+for _,reserve in ipairs({0,CFG.mag_size}) do
+    for _,own in ipairs({false,true}) do
+        local a=new()
+        local how=(own and 'own' or 'aimed')..', '..reserve..' spare'
+        a.left,a.reserve=1,reserve
+        if own then a.spend(clock) else a.tick(true,true,clock) end
+        assert(a.left==0,how)
+        for i=1,6 do
+            assert(locked==(i>3),how..': '..(i-1)..' frames after the last round')
+            clock=clock+1/60; a.tick(not own,false,clock)
+        end
+    end
 end
 
 print('fight/gunmode/stock_test: ok')

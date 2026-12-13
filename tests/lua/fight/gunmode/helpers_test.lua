@@ -99,14 +99,15 @@ do
     local t=0
     local function run(n,aim,fire) for _=1,n do a.tick(aim,fire,t); t=t+1/60 end end
     run(31,true,true)
-    assert(a.left<1 and a.reload_until and reloads[1]==true and locks[1]==true)
+    assert(a.left<1 and a.reload_until and reloads[1]==true)
     run(62,true,false)
-    assert(a.left==10 and a.reserve==10 and not a.reload_until and reloads[2]==false and locks[2]==false,
+    assert(a.left==10 and a.reserve==10 and not a.reload_until and reloads[2]==false and locks[1]==true and locks[2]==false,
         'the reload ends unlocked: '..tostring(locks[2]))
     run(31,true,true)
     run(62,true,false)
     assert(a.left==10 and a.reserve==0)
     run(31,true,true)
+    run(Ammo.LOCK_FRAMES,true,false)
     assert(a.left==0 and a.reserve==0 and locks[#locks]==true)
     a.refill()
     assert(a.left==10 and a.reserve==20 and locks[#locks]==false,'the refill unlocks')

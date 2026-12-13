@@ -61,8 +61,9 @@ rifle changes:
   With `gun_fire=native` (the default) every drone fire command starts the NIKKE shot too, also in a jump.
 - `SkillTable`: the NIKKE shot's cool time, 0.045 s (the rate of fire). During a reload, once every magazine is spent
   and while an off waits for the game's aim to end ([Firing mode](#firing-mode)) the shot is locked: its row needs the
-  skill `SBO_GunMode`, which EVE never learns, so SB refuses it. A long cool time is no lock. SB keeps its own copy of
-  the cool time from each shot's start and counts it down, so a 999 written at the last round stayed there. Aimed
+  skill `SBO_GunMode`, which EVE never learns, so SB refuses it. The lock goes on 3 frames after the last round
+  (`Ammo.LOCK_FRAMES`), as SB can start that round a frame or two after gun mode counts it.
+  A long cool time is no lock. SB keeps its own copy of the cool time from each shot's start and counts it down, so a 999 written at the last round stayed there. Aimed
   rounds of the next magazines then hurt nothing for up to 999 s, while gun mode's flash, recoil and count went on.
 - `SkillTable`, `SkillCommandTable` and `SkillPriorityTable`: her plain strong attacks are refused while the rifle is
   out, so `AttackStrong` can keep its keys for the takedowns ([Keys](#keys)). The skills of `Data.STRONG` in

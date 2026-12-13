@@ -160,7 +160,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   or loaded again, never spawned through a kept reference another object now sits behind;
 - `fight/gunmode/stock_test` runs the free magazines (`fight/gunmode/ammo.lua`) against a fake of SB's NIKKE shot
   that copies the cool time at each start and refuses a start while that copy is above 0 or while the shot is locked.
-  No round leaves during a reload or after every magazine was fired dry. SB keeps no cool time above the rate of
+  No round leaves during a reload or after every magazine was fired dry. The last round, aimed or gun mode's own, can
+  still start 2 frames late. SB keeps no cool time above the rate of
   fire. After a reload and after a refill SB fires about 10 rounds a second, also when its first start comes 1, 8 or
   30 frames after the press;
 - `fight/gunmode/v4_rules_test` covers the layer clip choice (hip fire raises the rifle, a ground move carries it,
