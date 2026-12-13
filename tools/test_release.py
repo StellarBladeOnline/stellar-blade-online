@@ -26,9 +26,10 @@ import install  # noqa: E402
 REPO = 'StellarBladeOnline/stellar-blade-online'
 BRANCH = 'test-all'
 WORK = install.ROOT / 'build/test-releases'  # The zips, built or downloaded: on disk, git-ignored.
-GAME = Path(r'C:\Program Files (x86)\Steam\steamapps\common\StellarBlade') if sys.platform == 'win32' else install.GAME
+STEAM = Path(r'C:\Program Files (x86)\Steam\steamapps\common\StellarBlade')
+GAME = STEAM if sys.platform == 'win32' else install.GAME
 TAG = re.compile(r'test-\d{4}-\d\d-\d\d(-\d+)?')
-OURS = re.compile(r'(zSBO_|zMXIII_P|SurvivalProtocol|RoguelikeMode_P).*\.(pak|ucas|utoc)')  # SBO's and SP's paks.
+OURS = re.compile(r'(zSBO_|zMXIII_P|zNGMSpike_P|SurvivalProtocol|RoguelikeMode_P).*\.(pak|ucas|utoc)')  # SBO's and SP's paks.
 
 
 def run(*args):
@@ -104,8 +105,8 @@ def cut(args):
     create = ['gh', 'release', 'create', tag, path, '--draft', '--prerelease', '--verify-tag', '--title',
               f'Test build {tag[5:]}', '--notes-file', text, '-R', REPO]
     if args.dry_run: return print(f'Dry run: would push the tag {tag}, then run: {" ".join(map(str, create))}')
-    run('git', 'tag', '-a', tag, commit, '-m', f'Test build of {BRANCH}')
-    run('git', 'push', 'origin', f'refs/tags/{tag}')
+    # No local tag first: when another tester took the name meanwhile, only this push fails and the next cut goes on.
+    run('git', 'push', 'origin', f'{commit}:refs/tags/{tag}')
     print(f'Pushed the tag {tag}. Uploading the zip.', flush=True)
     run(*create)
     asset = releases().get(tag, (None, None))[1]
@@ -139,7 +140,8 @@ def install_zip(tag, path, game, dry_run):
     if unpacked.exists(): shutil.rmtree(unpacked)
     with zipfile.ZipFile(path) as archive:
         names = archive.namelist()
-        if bad := [name for name in names if not name.startswith('SB/') or '..' in name.split('/')]:
+        if bad := [name for name in names if not name.startswith('SB/') or ':' in name
+                   or {'', '..'} & set(name.split('/'))]:
             sys.exit(f'{path} is no test release: it holds {bad[0]}')
         files = {name[len(root):]: archive.read(name) for name in names
                  if name.startswith(root) and not name.startswith(f'{root}{install.SP_FOLDER}/')}

@@ -106,24 +106,26 @@ JOBS = int(os.environ.get('STELLAR_JOBS') or 0) or max(1, len(getattr(os, 'sched
 TWICE = {'online/auth/endpoint_test.cpp': ('-DSBO_AUTH_LOCAL',), 'link/proof_test.cpp': ('-DSBO_AUTH_LOCAL',),
          'link/match_test.cpp': ('-DSBO_AUTH_LOCAL',)}
 CXX = 'clang++' if sys.platform == 'win32' else 'c++'  # The host compiler of the native tests.
-# Tests that cannot pass on Windows as they are written (Linux headers, paths or commands, a deeper stack). run_tests
-# names them there and runs the others.
+# Tests that cannot pass on Windows as they are written (Linux headers, paths or commands, a deeper stack), or
+# only sometimes: bodies/table needs its reader thread to get a turn between two writes. run_tests names them there and
+# runs the others.
 LINUX_ONLY = ('tests/lua/core/link_test.lua',
               *(f'tests/tools/{name}_test.py' for name in (
                   'cns_coop_saves', 'new_module', 'online_items', 'port_signatures', 'realm_tables', 'row_copies',
                   'sbo_lobby_rows', 'teamshop_rows', 'ue4ss_build', 'ue4ss')),
               *(f'tests/native/{name}_test.cpp' for name in (
                   'fight/enemies/engine', 'game/fight/sync', 'game/objects/sync', 'game/partner/engine', 'game/pilot',
-                  'game/shortcut_load', 'game/twins', 'link/core', 'online/modes/nightop/guard_text',
-                  'online/saves/shell')))
+                  'game/shortcut_load', 'game/twins', 'link/core', 'online/mmo/bodies/table',
+                  'online/modes/nightop/guard_text', 'online/saves/shell')))
 # Bytes only the DLL of the local sign-in test build holds: its load line and its host (online/auth/login.h).
 LOCAL_MARKS = (b'LOCAL TEST BUILD', b'127.0.0.1')
 
 
 def running_game():
     if sys.platform == 'win32':
-        return 'SB-Win64' in subprocess.run(['tasklist', '/NH', '/FI', 'IMAGENAME eq SB-Win64*'], capture_output=True,
-                                            text=True, check=True).stdout
+        # Bytes: its "no tasks" line is in the language and code page of this Windows.
+        return b'SB-Win64' in subprocess.run(['tasklist', '/NH', '/FI', 'IMAGENAME eq SB-Win64*'],
+                                             capture_output=True, check=True).stdout
     for path in Path('/proc').glob('[0-9]*/comm'):
         try:
             if path.read_text().strip().startswith('SB-Win64'): return True
@@ -184,7 +186,8 @@ def built_key(test, flags, compiler):
     every file it includes (CXX -MM). None when that list cannot be had: the test is then built again."""
     listed = subprocess.run([CXX, *flags, '-MM', str(test)], cwd=ROOT, capture_output=True)
     if listed is None or listed.returncode: return None
-    files = listed.stdout.decode().replace('\r', '').replace('\\\n', ' ').split(':', 1)[-1].split()
+    text = listed.stdout.decode().replace('\r', '').replace('\\\n', ' ').split(':', 1)[-1]
+    files = [name.replace('\\ ', ' ') for name in re.split(r'(?<!\\)\s+', text.strip())]  # "\ ": a space in a path.
     key = hashlib.sha256(repr((compiler, flags)).encode())
     for name in sorted(files):
         key.update(name.encode() + b'\0' + (ROOT / name).read_bytes())
@@ -314,7 +317,7 @@ def move_old(target, dry_run):
     missing, the whole folder backed up and removed, mods.txt's line for it renamed to NAME (mods.txt backed up first).
     Both folders must never load together. A link is left alone and reported: it may be a checkout."""
     old, listed = target.parent / OLD_NAME, target.parent / 'mods.txt'
-    text = listed.read_text(encoding='utf-8', newline='') if listed.is_file() else ''
+    text = listed.read_bytes().decode('utf-8') if listed.is_file() else ''
     fixed = renamed_line(text)
     if old.is_symlink():
         print(f'{old} is a link, left alone: remove it by hand, UE4SS would load both')
