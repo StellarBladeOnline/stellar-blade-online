@@ -210,7 +210,8 @@ bodies tier 1. SP's `RL_SPLIT_*` spawn rows are not needed: they spawned at SP's
 effect and sound are not ported.
 
 A raised actor whose character SB's lookup does not find gets no address in `tc=`. With `tc=-` the paint makes no
-call and writes no line. The first colour of a class writes `world tiers: <class> coloured (tier <n>, <path>)`, the path `base tint and glow` or `glow`. A scan that
+call and writes no line. The first colour of a class writes `world tiers: <class> coloured (tier <n>, <path>)`, the path `base tint and glow` or `glow`.
+With placeholder slots the line ends with `, placeholder slots tinted: <count>`. A scan that
 matches none of the listed addresses writes `paint: a scan of ... matched none`, once a minute at most.
 
 - Held (map load, net mode, zone, theater, photo mode) and a status read with no tiers line: no engine call. Painted
