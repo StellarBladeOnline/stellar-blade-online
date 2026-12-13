@@ -73,7 +73,8 @@ end
 
 -- 2. Every magazine fired dry with the trigger held: no round after it, SB keeps no long cool time. After a refill SB
 --    fires at the rate of fire, also when its first start comes late: she was hit or dodged as the trigger went down
---    (2026-12-13 test: aimed rounds hit nothing. Why a hip shot cured it is not explained: it stores no cool time).
+--    (2026-12-13 test: aimed rounds hit nothing). A hip shot cured it there. That is not explained, as it stores no cool
+--    time.
 local function dry(sb_first,how)
     local a=new()
     a.sync()
@@ -114,7 +115,7 @@ do
 end
 
 -- 4. The last round, aimed (one tap) and gun mode's own (spend): the shot is still free 2 frames later, when SB may
---    start it, and locked soon after. With spares (a reload) and without.
+--    start it. One frame later it is locked. With spares (a reload) and without.
 for _,reserve in ipairs({0,CFG.mag_size}) do
     for _,own in ipairs({false,true}) do
         local a=new()
