@@ -76,8 +76,16 @@ rifle changes:
   as shipped. All of it goes back with the keys: in a pause, with EVE down and with the rifle away. `UE4SS.log` has the
   line `strong attack rows refused` with the dash attacks it read. When a row does not take the change, gun mode logs
   `strong attacks not refused` and masks `AttackStrong`.
-- `SkillActiveStepTable`: the shot's `Hit1` step takes the `Type` of its `Cast1` step. It fires its projectile and
-  spends no round.
+- `SkillActiveStepTable`: the shot's `Hit1` step gets `UsableNonTargetProjectileTargetType` 2 (NonTarget). As shipped
+  it is 0 (MainTarget). SB then makes no projectile for a skill with no target and no target location, which is how a
+  hip shot starts. Those shots had their sound and flash. They hit nothing. Aimed fire has a location, so SB makes its
+  projectile. `UE4SS.log` has the line
+  `data: P_Eve_GunNikke_ShootSlug1_1_Hit1 UsableNonTargetProjectileTargetType 0 -> 2` at each rifle out.
+- The sword's draw and fold shows (`Data.FOLD_FX`, no table rows): their ten particle keys have `bEnable` off while the
+  rifle is out. SB folds and draws the sword by itself when a battle starts or ends and when an aim ends in a battle.
+  Gun mode hides the sword's mesh. Its particles are systems of their own, so they showed. The shows' sounds stay. The
+  keys go back with the rifle away, in a new world and at `sbo off`. `UE4SS.log` has the lines
+  `data: 10 sword particle keys off` and `data: 10 sword particle keys back`.
 - `EffectTable` `P_Eve_GunNikke_ReloadCompleted`: SB's own NIKKE reload adds no rounds to her bag, in both fire
   modes. As shipped, its `Action1` adds 60 `Bullet_Nikke` about 1 s after the last NIKKE shot while EVE carries fewer
   than 60. While the rifle is out the action is `EffectAction_None`. Gun mode's free magazines do not use

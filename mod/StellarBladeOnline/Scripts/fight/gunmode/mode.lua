@@ -263,6 +263,8 @@ function GunMode.new(env)
         for _,b in ipairs(Overlay.BASES) do want[#want+1]=b end
         -- (after a collection the aim start loaded the laser's system: e0038fcc)
         for _,l in ipairs(LASER) do want[#want+1]=l end
+        -- (the sword's shows: the same objects from a rifle out to its rifle away)
+        for _,f in ipairs(Data.FOLD_FX) do want[#want+1]=f.show end
         Keep.want(want)
     end
     local keys=Input.state()
@@ -790,6 +792,7 @@ function GunMode.new(env)
         s.ovr_row=nil
         show_others()
         show_drone()
+        pcall(data.fold_fx,true)
         pcall(ammo.stop)
         local pc=g.pc()
         if pc then pcall(fov,pc,false) end
@@ -864,6 +867,7 @@ function GunMode.new(env)
             give_all_back()
             g.log('off: SB\'s rows could not be taken (see above)'); return
         end
+        pcall(data.fold_fx,false) -- (put_away gives them back)
         aim.setup()
         local ok,err=pcall(function() s.mask=mask() end)
         if not ok then give_all_back(); g.log('off: the input mask failed ('..tostring(err)..')'); return end
@@ -1166,7 +1170,7 @@ function GunMode.new(env)
         if s.stop_stance then s.stop_stance=false; pcall(stance.stop) end
         -- (a new controller's: the old pawn's drone parts, her facing and the morph's cube too, 67ea7e8c L3)
         if s.show_back then
-            s.show_back=false; show_others(); show_drone(); unface()
+            s.show_back=false; show_others(); show_drone(); unface(); pcall(data.fold_fx,true)
             cube_drop(); require('fight.gunmode.ik').fade=1; if single.morph then pcall(single.morph,nil) end
         end
         if s.ammo_reset then s.ammo_reset=false; pcall(ammo.stop); pcall(ammo.refill) end
