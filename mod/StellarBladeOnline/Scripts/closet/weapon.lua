@@ -211,7 +211,7 @@ function Weapon.new(o)
     -- The sword component, or nil (the studio's turntable places it: closet/equip/turntable.lua).
     function self.sword() return find() end
 
-    -- sbo off: SB's own sword back when ours is on. The pick and its line are kept: sbo on and the next load wear it.
+    -- sbo off: SB's own sword back when ours is on. The pick and its line are kept: the next game start wears it.
     function self.stop()
         local c=ours and find()
         if c then return give_back(c) end
