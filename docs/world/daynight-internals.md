@@ -402,8 +402,9 @@ another one, from 1 to 12000, until a Lua reload.
   drone flies behind EVE, so her shadow would lie across the lit ground.
 - Gun mode hides every component of the drone with `bHiddenInGame`, which SB's Blueprint never writes. While its lens
   flare is hidden this way the light alone is shown again. It is hidden again at dawn.
-- The drone is the `CH_Drone_BP_C` actor nearest to EVE within 30 m, found by the class hash. With no drone in the
-  story yet, or while SB hides the whole drone actor, there is no light.
+- The drone is the `CH_Drone_BP_C` actor nearest to EVE within 30 m, found by the class hash. It is not looked for
+  during a cutscene, which may hold another one. A drone left more than 30 m behind gets SB's light back and the search
+  starts again. With no drone in the story yet, or while SB hides the whole drone actor, there is no light.
 - It is this PC's setting. The friend's copy of the drone gets the light's intensity with the pose as before, capped at
   508, so it shows a fainter light with no new message.
 

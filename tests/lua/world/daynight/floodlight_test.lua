@@ -41,9 +41,9 @@ local function component(shadows)
 end
 local class=object({},{})
 local function drone(x,fields)
-    local d={lightAddByVol=0,radiusAddByVol=0,SpotLight=component(true),FX_Lensflare=component(true)}
+    local d={x=x,lightAddByVol=0,radiusAddByVol=0,SpotLight=component(true),FX_Lensflare=component(true)}
     for k,v in pairs(fields or {}) do d[k]=v end
-    return object(d,{K2_GetActorLocation=function() return {X=x,Y=0,Z=0} end,GetClass=function() return class end})
+    return object(d,{K2_GetActorLocation=function(me) return {X=me.x,Y=0,Z=0} end,GetClass=function() return class end})
 end
 local eve=object({},{K2_GetActorLocation=function() return {X=0,Y=0,Z=0} end})
 local printed,now,looks,all,cut,cut_reads
@@ -157,7 +157,7 @@ frames(light,3)
 assert(near(mine.lightAddByVol,POWER))
 light=world({})
 for _=1,100 do pass(light,{goal=0}) end
-assert(looks==1 and cut_reads==0,'a day pass must read nothing')
+assert(looks==1 and cut_reads==1,'a day pass after that look must read nothing')
 
 -- 9. The drone dies with its world (its address may hold another object): no call on it, the next one lit.
 mine=drone(0); light=world({mine})
@@ -198,7 +198,23 @@ rawset(mine.SpotLight,'SetCastShadows',function() error('no such call') end)
 light.stop(eve)
 assert(mine.lightAddByVol==0 and mine.radiusAddByVol==0 and mine.SpotLight.bHiddenInGame==true)
 
--- 11. The brightness of sbo daynight light <n>, at once on a lit drone, and the status words.
+-- 11. A cutscene may bring a drone of its own: EVE's is looked for only after it. One held that is left more than 30 m
+-- behind gets SB's light back, and the one beside her is taken.
+local scene=drone(50)
+mine=drone(300); light=world({scene,mine}); cut=true
+for _=1,30 do pass(light,{goal=1}) end
+assert(looks==0)
+cut,all=false,{mine}
+pass(light,{goal=1}); frames(light,3)
+assert(near(mine.lightAddByVol,POWER) and scene.writes==0)
+local beside=drone(100)
+all={mine,beside}; rawset(mine,'x',20000)
+for _=1,2 do pass(light,{goal=1}) end
+frames(light,3)
+assert(mine.lightAddByVol==0 and mine.radiusAddByVol==0 and mine.SpotLight.CastShadows==true)
+assert(near(beside.lightAddByVol,POWER))
+
+-- 12. The brightness of sbo daynight light <n>, at once on a lit drone, and the status words.
 mine=drone(0); light=world({mine})
 assert(light.status()=='drone light off')
 pass(light,{goal=1})

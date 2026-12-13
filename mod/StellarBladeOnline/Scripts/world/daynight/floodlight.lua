@@ -116,13 +116,20 @@ function Floodlight.new(o)
                 level=0
                 goal=0
                 if t.goal<=0 and not owed then return end
-                wait=wait-1
-                if wait>=0 then return end
+                if wait>0 then wait=wait-1; return end
+                if o.cutscene() then return end -- It may hold a drone of its own.
                 wait,owed=LOOK_EVERY-1,false
                 look(t.her)
                 if not d then return end
             end
-            if (t.goal>0 or level>0) and o.cutscene() then return dark() end
+            if t.goal>0 or level>0 then
+                if o.cutscene() then return dark() end
+                if U.metres(d.actor:K2_GetActorLocation(),t.her:K2_GetActorLocation())>NEAR then
+                    dark()
+                    d,wait=nil,0
+                    return
+                end
+            end
             goal=t.goal
             parts(goal>0 or level>0)
         end)
