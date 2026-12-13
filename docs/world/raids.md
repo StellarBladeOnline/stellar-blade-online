@@ -49,9 +49,11 @@ Two spots stand at least 190 m apart, so EVE leaves one zone's 100 m leash befor
   row gives 134.5 s and she has no death animation. She goes down with her own knockdown animation, which SB's show
   `Condition/Result_State_KnockDown_S_Bw_Boss` plays. 1.2 s later SB's large monster warp
   (`Despawn/M_Common_WarpLarge`) plays over her. 0.15 s after it her body is hidden. Both shows load ahead with her
-  class. If she cannot go down, the warp plays at once. If the warp cannot play, her body is hidden at once. After a
-  fault in these steps her body is hidden and a later one goes after 0.6 s. `raid boss <guid> dead` in the log has one
-  line per step: `she goes down`, `warp over its body`, `hidden`, each with the reason when it was not played.
+  class. If she cannot go down, the warp plays at once. It also plays at once when the knockdown is not on her body
+  0.1 s after it began or goes from it later. If the warp cannot play, her body is hidden at once. These times stand
+  still in a pause and in photo mode. After a fault in these steps her body is hidden and a later one goes after 0.6 s.
+  `raid boss <guid> dead` in the log has one line per step: `she goes down`, `warp over its body`, `hidden`, each with
+  the reason when it was not played. `its fall does not play` comes when the knockdown is not on her body.
 - A kill by anything else pays nothing. The zone waits 30 s before it asks again.
 - Zones run in single play only. They wait in Online (Online pays from the server wallet), during sbo off, photo mode
   and a raid. A Coop session or Online that begins with a boss up ends it with no pay, as a map load does. sbo off

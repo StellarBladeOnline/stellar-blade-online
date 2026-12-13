@@ -458,6 +458,16 @@ int main() {
     assert(c.step(8, 10000) == C::hide);
     c.made(true, 10000);
     assert(c.step(8, 10000) == C::none);
+    // Her fall is not on her body kFallSeenMs after it began, or goes from it later: the warp then, not at kFallMs.
+    C f;
+    assert(f.step(5, 1000) == C::fall);
+    f.made(true, 1000);
+    assert(!f.lost(false, 1000 + kFallSeenMs - 1) && !f.lost(true, 1000 + kFallSeenMs));
+    assert(f.step(5, 1000 + kFallSeenMs) == C::none);
+    assert(f.lost(false, 1500) && f.step(5, 1500) == C::warp && !f.lost(false, 1500)); // told once
+    f.made(true, 1500);
+    assert(!f.lost(false, 1500 + kCoverMs - 1) && f.step(5, 1500 + kCoverMs - 1) == C::none); // the warp's time stays
+    assert(f.step(5, 1500 + kCoverMs) == C::hide);
     // Dropped in the middle (a map load): no late step. The next body starts with its fall.
     assert(c.step(9, 11000) == C::fall);
     c.made(true, 11000);
@@ -469,6 +479,14 @@ int main() {
       assert(sbo::keep::path_ok(p));
     for (const char *p : kFallAssets)
       assert(sbo::keep::path_ok(p));
+  }
+  { // the cover's clock stands still while the world does
+    Clock k;
+    assert(k.at(1000, false) == 1000 && k.at(1016, false) == 1016);
+    assert(k.at(1032, true) == 1016 && k.at(61032, true) == 1016); // a minute in photo mode
+    assert(k.at(61048, false) == 1032);
+    Clock p;
+    assert(p.at(5000, true) == 5000 && p.at(5016, true) == 5000); // its first frame in a pause
   }
 
   std::puts("raid_test: ok");

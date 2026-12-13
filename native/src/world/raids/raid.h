@@ -99,10 +99,16 @@ constexpr const char *kFallAssets[] = {
 constexpr size_t kCustomAnims = 0x1318; // ASBCharacter: the list's data, its count at +8
 constexpr int32_t kKnockDownFront = 0x28;
 constexpr uint64_t kFallMs = 1200; // from the fall to the warp
+// Whether it plays: FUN_1420b7800 refuses it without a word where the slot holds a play of a higher priority. So each
+// frame until the warp one of her custom animation slots (game/anim.h, 0x70 bytes each in FUN_1420b2d70) has to hold
+// the fall's name, be playing and have a weight: UpdateCustomAnimWeight FUN_1420ab760 writes 0 where the slot's node
+// does not play. The key has no blend in and holds its end, so the weight is there from the start to the warp.
+constexpr size_t kSlotBytes = 0x70;
+constexpr uint64_t kFallSeenMs = 100; // the time its show gets to start it
 
 inline bool covered(int32_t char_id) { return char_id == kTachy; }
 // The game thread's steps for one body: the fall, kFallMs later the warp, kCoverMs later the hide, each once. A step
-// that could not be played gives way to the next in the same frame, so she never stands there.
+// that could not be played gives way to the next in the same frame, so she never stands there. Times are Clock's.
 struct Cover {
   enum Do : uint8_t { none, fall, warp, hide };
   uint32_t guid = 0;
@@ -117,6 +123,23 @@ struct Cover {
   void made(bool played, uint64_t now_ms) {
     due = played ? now_ms + (next == fall ? kFallMs : kCoverMs) : 0;
     next = next == fall ? warp : next == warp ? hide : none;
+  }
+  // Asked each frame between the fall and the warp: true once when the fall is not on her body, and the warp is due.
+  bool lost(bool plays, uint64_t now_ms) {
+    if (next != warp || plays || now_ms >= due || now_ms + kFallMs < due + kFallSeenMs)
+      return false;
+    due = now_ms;
+    return true;
+  }
+};
+// The ms of the world: it stands still in a pause and in photo mode, as her fall and her body's time do.
+struct Clock {
+  uint64_t last = 0, held = 0;
+  uint64_t at(uint64_t now_ms, bool still) { // each frame
+    if (still && last)
+      held += now_ms - last;
+    last = now_ms;
+    return now_ms - held;
   }
 };
 

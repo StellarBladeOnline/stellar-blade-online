@@ -42,7 +42,8 @@ std::atomic<uint32_t> raid_boss[raids::Raid::kBodies] = {};      // The job's: e
 std::atomic<uint64_t> raid_character[raids::Raid::kBodies] = {}; // The game thread's raid_look: its ASBCharacter.
 raids::Look raid_looks[raids::Raid::kBodies]; // The game thread's.
 std::atomic<uint32_t> raid_fallen[raids::Raid::kBodies] = {}; // The job's: each dead body to cover (raid.h), else 0.
-raids::Cover raid_covers[raids::Raid::kBodies];               // The game thread's.
+raids::Cover raid_covers[raids::Raid::kBodies];               // The game thread's,
+raids::Clock raid_cover_clock;                                // and their time.
 std::atomic<bool> raid_cover_faulted{false};                  // The game thread's: no cover for the run.
 std::mutex raid_said_m;
 std::vector<std::string> raid_said; // Under raid_said_m: raid_look's lines, which raid_worker.inc's raid_status logs.
@@ -517,6 +518,20 @@ const char *raid_fall_play(const pilot::Globals &s, uint64_t ch, uint64_t fsb) {
     return "her knockdown animation is another one";
   return raid_show_play(s, fsb, raids::kFallShow, raids::kFallAssets);
 }
+// The fall is on her body ch (raid.h's kFallSeenMs).
+bool raid_fall_plays(uint64_t ch) {
+  const uint64_t clip = bike_find(raids::kFallAssets[1]), slots = at<uint64_t>(ch + anim::kSlots);
+  if (!clip || !game::plausible(slots))
+    return false;
+  const uint64_t name = at<uint64_t>(clip + pilot::kObjectName);
+  for (int32_t k = 0, n = at<int32_t>(ch + anim::kSlotCount); k < n; ++k) {
+    const uint64_t slot = slots + raids::kSlotBytes * size_t(k);
+    if (at<uint8_t>(slot + anim::kSlotPlaying) && at<uint64_t>(slot + anim::kSlotName) == name &&
+        at<float>(slot + anim::kSlotWeight) > 0)
+      return true;
+  }
+  return false;
+}
 void raid_hide(uint64_t ch) {
   game_function<RaidHideCharacter>(raids::kHideCharacter)(reinterpret_cast<void *>(ch), 1, 0);
 }
@@ -527,7 +542,8 @@ __declspec(noinline) void raid_cover_step(uint64_t now) {
     C &c = raid_covers[i];
     const uint32_t guid = raid_fallen[i];
     pilot::Globals s;
-    if (c.step(guid, now) == C::none || pilot::logic_busy(raid_plain, base) || !pilot::globals(raid_plain, base, s))
+    if ((c.step(guid, now) == C::none && c.next != C::warp) || pilot::logic_busy(raid_plain, base) ||
+        !pilot::globals(raid_plain, base, s))
       continue;
     RaidFindCharacter f;
     uint64_t fsb = 0, root = 0;
@@ -538,6 +554,10 @@ __declspec(noinline) void raid_cover_step(uint64_t now) {
       std::snprintf(line, sizeof line, "raid boss %u dead: its character is gone", guid);
       raid_say(line);
       continue;
+    }
+    if (c.next == C::warp && c.lost(raid_fall_plays(ch), now)) {
+      std::snprintf(line, sizeof line, "raid boss %u dead: its fall does not play", guid);
+      raid_say(line);
     }
     for (C::Do todo; (todo = c.step(guid, now)) != C::none;) { // A step not played: the next one in this frame.
       const char *why = nullptr;
@@ -614,7 +634,7 @@ __declspec(noinline) void raid_frame() {
     raid_gap(ms, now);
   raid_warm_tick(now);
   raid_look();
-  raid_cover_tick(now);
+  raid_cover_tick(raid_cover_clock.at(now, raid_photo || fight::world_paused(base, raid_plain)));
   const uint64_t zone = at<uint64_t>(client + lobby::kZone); // A copy, as 0x141ce8050 passes its local.
   const uint8_t *row = game_function<const uint8_t *(*)(const uint64_t *)>(lobby::kCurrentZoneRow)(&zone);
   raid_zone_type = row ? row[lobby::kZoneType] : 0;          // ZoneTable row +0x25, ESBZoneType
