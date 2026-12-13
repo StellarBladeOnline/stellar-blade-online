@@ -60,6 +60,7 @@ function Floodlight.new(o)
             flare=assert(U.valid(best.FX_Lensflare),'the drone has no FX_Lensflare'),class=U.address(best:GetClass())}
         -- A light already on is an earlier load's: it goes on from there, with its shadow and gun mode's hiding owed.
         level=math.min(1,best.lightAddByVol/power)
+        if best.lightAddByVol>power then write() end -- That load's sbo daynight light.
         d.shadow=level>0 and d.light.CastShadows==false
         d.shown=d.flare.bHiddenInGame==true and d.light.bHiddenInGame==false
     end

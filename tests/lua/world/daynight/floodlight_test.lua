@@ -151,6 +151,11 @@ pass(light,{goal=1}); frames(light,3); gun(mine,true); pass(light,{goal=1})
 light=world({mine})
 pass(light,{goal=0}); frames(light,3)
 assert(mine.lightAddByVol==0 and mine.SpotLight.bHiddenInGame==true and mine.SpotLight.bVisible==false)
+-- The test brightness of an earlier load does not outlive it.
+mine=drone(0,{lightAddByVol=12000,radiusAddByVol=REACH,SpotLight=component(false)})
+light=world({mine})
+pass(light,{goal=1}); frames(light,1)
+assert(near(mine.lightAddByVol,POWER))
 -- A shadow SB itself turned off stays off.
 mine=drone(0,{SpotLight=component(false)})
 light=world({mine})
