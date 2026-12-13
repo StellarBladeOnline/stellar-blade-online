@@ -14,13 +14,14 @@ for _,n in ipairs({'P_Eve_Sword_Normal_LinkAttack1','P_Eve_Sword_Normal_LinkAtta
         'P_Eve_Sword_Burst_MeleeCombatBuff1','P_Eve_Sword_Burst_SpinAttack1','P_Eve_Sword_SlotNormal_ChainStab',
         'P_Eve_Sword_SlotNormal_ShieldBreak2_S','P_Eve_Sword_SuitNormal_MassiveAttack_E','P_Eve_Sword_StanceBurst_JumpAttack2_1',
         'Proto_Sword_Thrust','Sword_Thrust_Combo','Sword_Finish_Attack_3_Root','Proto_Sword_Strongattack_01_Root',
+        'P_Eve_Tachy_Skill_ChainStab1','P_Eve_TachyWing_Skill_SwordAura1','P_Eve_Tachy_Normal_StrongAttack1',
         'Proto_Guard_End P_Eve_Sword_Normal_LinkAttack1'}) do
     assert(Clip.sword(n),n)
 end
 for _,n in ipairs({'-','','Proto_Lockon_Evade2_Forward','Proto_Lockon_Sword_Just_Evade1_Forward_3','P_Eve_Sword_Normal_Evade1_T',
         'P_Eve_Sword_Evade_Evade1_T','P_Eve_Sword_Swim_Dash','Proto_Guard_Parry','P_Eve_Sword_Normal_JustParryLeft',
         'P_Eve_GunNikke_Shoot','P_Eve_GunNikke_evade_L','P_Eve_Gun_ShootNormal1','EVE_ItemUse_Grenade_P',
-        'P_Eve_Peaceful_Idle01','Getup_Forward','Weapon_Start_BS'}) do
+        'P_Eve_Tachy_Normal_Guard1_S','P_Eve_Tachy_S','P_Eve_Peaceful_Idle01','Getup_Forward','Weapon_Start_BS'}) do
     assert(not Clip.sword(n),n)
 end
 assert(not Clip.sword(nil) and not Clip.guard(nil) and not Clip.dodge(nil))

@@ -12,7 +12,7 @@
 #include <cstdint>
 #include <cstring>
 
-#include "game/anim.h"   // kSlots, kSlotCount, kSlotWeight, kSlotPlaying, kSlotName
+#include "game/anim.h"   // kSlots, kSlotCount, kSlotPlaying, kSlotName
 #include "game/memory.h" // plausible
 #include "game/pilot.h"  // fname
 

@@ -8,13 +8,13 @@ local Clip={}
 
 -- An attack of hers with the sword, by the clip names in the base pak's shows of CH_P_EVE_01 (26123051): the takedowns
 -- (LinkAttack, BackStab, LinkDropAttack, SkullJuggernaut_Finish), the follow-ups of a perfect dodge or parry
--- (JustEvade_, JustParry_), the beta and burst skills (Beta_, Burst_, SlotNormal_, SuitNormal_) and the plain ones. No
--- dodge (Proto_Lockon_Sword_Just_Evade1_Forward, P_Eve_Sword_Normal_Evade1_T), dash or guard.
-local ATTACKS={'ttack','Stab','Thrust','_Beta_','_Burst_','_SlotNormal_','_SuitNormal_'}
+-- (JustEvade_, JustParry_), Tachy mode's (_Skill_), the beta and burst skills (Beta_, Burst_, SlotNormal_,
+-- SuitNormal_) and the plain ones. No dodge (Proto_Lockon_Sword_Just_Evade1_Forward, P_Eve_Sword_Normal_Evade1_T), dash or guard.
+local ATTACKS={'ttack','Stab','Thrust','_Beta_','_Burst_','_SlotNormal_','_SuitNormal_','_Skill_'}
 function Clip.sword(text)
     for name in (text or ''):gmatch('%S+') do
         if name:find('Juggernaut_Finish',1,true) then return true end
-        if name:find('Sword',1,true) then
+        if name:find('Sword',1,true) or name:find('_Tachy',1,true) then
             for _,w in ipairs(ATTACKS) do if name:find(w,1,true) then return true end end
         end
     end

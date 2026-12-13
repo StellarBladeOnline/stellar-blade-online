@@ -18,6 +18,7 @@
 -- mode never reaches the rest of the mod.
 local Config=require('fight.gunmode.config')
 local Clip=require('fight.gunmode.clip')
+local Standin=require('fight.gunmode.standin')
 local Aim=require('fight.gunmode.aim')
 local Input=require('fight.gunmode.input')
 local Stance=require('fight.gunmode.stance')
@@ -256,7 +257,7 @@ function GunMode.new(env)
     if set.on then
         local want={Overlay.CLASS,Overlay.CLIPS.carry,Overlay.CLIPS.aim,Overlay.CLIPS.aimup,Overlay.CLIPS.aimdown,
             CAMMOD,cfg.cube_mesh,cfg.muzzle_fx,cfg.morph_fx,Rifle.WEAPON,turn_clip('P_Eve_Gun_RotateLw'),
-            turn_clip('P_Eve_Gun_RotateRw'),Data.SHOT_SHOW}
+            turn_clip('P_Eve_Gun_RotateRw'),Data.SHOT_SHOW,Standin.CLIP}
         for _,e in ipairs(cfg.reload_sounds) do want[#want+1]=e[1] end
         for _,b in ipairs(Overlay.BASES) do want[#want+1]=b end
         -- (after a collection the aim start loaded the laser's system: e0038fcc)
@@ -672,7 +673,7 @@ function GunMode.new(env)
         end
         s.drone.parts=nil
     end
-    local standin=require('fight.gunmode.standin').new(g,cfg)
+    local standin=Standin.new(g,cfg)
     local function show_drone()
         standin.stop()
         if s.drone and s.drone.parts then drone_on() end
@@ -1111,7 +1112,8 @@ function GunMode.new(env)
     -- Her sword moves while the rifle is out (s.strong, on while one plays): a takedown, a beta or burst skill, a
     -- follow-up of a dodge or a parry. s.clip names the clips she plays (fight/gunmode/clip.lua): a sword move is one by
     -- its name, whatever key started it and whatever move it replaced. It ends with the clip or with the skill
-    -- (IsRunningSkill), as SB holds some clips at their end. s.stuck: a clip that outlived cfg.strong_max, no
+    -- (IsRunningSkill), as SB holds some clips at their end. s.done: the clip of the move that ended. While she fires it
+    -- starts no move again: her rounds are skills too. s.stuck: a clip that outlived cfg.strong_max, no
     -- move any more until it changes.
     -- s.strong before that: a press of an AttackStrong key waits cfg.strong_wait (cfg.follow_wait while the key stays
     -- down after a dodge or a parry: follow_key) for its move to start. Else it reloads (reload: the key is a reload key
@@ -1126,7 +1128,8 @@ function GunMode.new(env)
         local name=s.clip
         local on
         if name then
-            if not Clip.sword(name) then s.stuck=nil elseif s.stuck~=name then on=p~=nil and skill_runs(p) end
+            if not Clip.sword(name) then s.stuck,s.done=nil,nil
+            elseif s.stuck~=name and not (firing and s.done==name) then on=p~=nil and skill_runs(p) end
         else
             local run=p~=nil and skill_runs(p)
             if t then
@@ -1136,7 +1139,7 @@ function GunMode.new(env)
         end
         if t and t.on then
             if on and now-t.at>=cfg.strong_max then s.stuck=name; on=false end
-            if not on then s.strong=nil end
+            if not on then s.strong,s.done=nil,name end
         elseif on then
             s.strong={at=now,on=true}
             g.log('input: '..(name or (t.skill and 'a beta or burst skill' or 'a takedown'))..', the sword until it ends')

@@ -11,7 +11,8 @@ local Actors=require('core.actors')
 local Standin={}
 
 Standin.CLIP='/Game/Art/Character/NPC/CH_NPC_Drone/Animation/Drone_Idle.Drone_Idle'
-Standin.LIFE=10 -- s: the actor's own life span, given again every second. One a Lua reload leaves behind goes by itself.
+-- s: the actor's own life span, given again every second. One a Lua reload leaves behind goes by itself.
+Standin.LIFE=10
 
 -- Where it floats: at (right, ahead, up; cm) from her place, turned by the camera's yaw.
 function Standin.place(her,yaw,at)
@@ -33,7 +34,7 @@ function Standin.new(g,cfg)
     local free -- Her drone's place and yaw when it flew last.
     local at,yaw -- Ours now.
     local prev,life,back -- Clocks: the last frame, the last life span, the way back's start.
-    local failed -- The look that could not be made: said once, not tried again.
+    local failed -- The look that could not be made: said once, not tried again until the next rifle out.
 
     local function drop()
         if d then pcall(Actors.remove,d) end
@@ -118,7 +119,7 @@ function Standin.new(g,cfg)
         return docked
     end
     -- The rifle goes away, a new controller or map.
-    function self.stop() drop(); free,prev,back,life,self.dead=nil,nil,nil,nil,nil end
+    function self.stop() drop(); free,prev,back,life,failed,self.dead=nil,nil,nil,nil,nil,nil end
     return self
 end
 

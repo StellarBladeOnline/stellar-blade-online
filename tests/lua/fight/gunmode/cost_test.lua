@@ -268,6 +268,23 @@ do
     assert(count(w,'CH_Drone_BP_C')>=3,'a drone that went is looked for again')
 end
 
+-- 7b. The floating drone (fight/gunmode/standin.lua) is told when the aim has hers on her arm and when SB hides hers.
+do
+    local Standin=require('fight.gunmode.standin')
+    local make,told=Standin.new,nil
+    Standin.new=function()
+        return {shown=false,stop=function() end,frame=function(_,_,docked,gone) told={docked,gone}; return docked end}
+    end
+    local w=world()
+    local d=w.drone()
+    local gun=quiet()
+    frames(gun,1); out(gun); frames(gun,60)
+    assert(told[1]==false and told[2]==false)
+    w.pawn.bTPSMode=true; frames(gun,2); assert(told[1]==true and told[2]==false)
+    d.bHidden=true; frames(gun,2); assert(told[1]==true and told[2]==true,'SB hides the drone')
+    Standin.new=make
+end
+
 -- 8. The drone's class by its path (GunMode.DRONE_CLASS, in the base paks of 26123051, 235542ea): the rifle out lists
 --    the drones through the engine's class hash (core/unreal.lua's class_at and actors_of) with no FindAllOf walk
 --    (36 ms at the first F4 of the 2026-11-21 test), as does a rifle out on a new map. Each drone is hidden
@@ -316,7 +333,7 @@ do
     Keep.want=want
     local clip='/Game/Art/Character/PC/CH_P_EVE_01/Animation/%s.%s'
     for _,p in ipairs({Rifle.WEAPON,clip:format('P_Eve_Gun_RotateLw','P_Eve_Gun_RotateLw'),
-            clip:format('P_Eve_Gun_RotateRw','P_Eve_Gun_RotateRw')}) do
+            clip:format('P_Eve_Gun_RotateRw','P_Eve_Gun_RotateRw'),require('fight.gunmode.standin').CLIP}) do
         assert(wanted[p],'the keep does not hold '..tostring(p))
     end
     assert(Fake.RIFLE==Rifle.WEAPON,'the fake\'s rifle is the rifle\'s mesh')
