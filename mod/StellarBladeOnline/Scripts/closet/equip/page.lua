@@ -1664,26 +1664,52 @@ function EquipPage.new(o)
     end
     -- The Weapons page's rows (closet/weapon.lua's rows): Blood Edge (the weapon glyph), then each CNS weapon variant
     -- (its pack picture, a display row's), the worn one marked. No fit: no studio outfit wear, no Colour & options.
+    -- pace.weapon_bad: the ids whose mesh failed to load, said in SB's detail panel under the row's name (List.line);
+    -- another catalogue asks them again.
+    pace.weapon_bad={}
+    function pace.weapon_failed(id)
+        if not pace.weapon_bad[id] then return nil end
+        local eq=((o.words and o.words() or EMPTY).closet or EMPTY).equip
+        return eq and eq.weapon_failed
+    end
     function pace.weapon_rows()
         local worn_id,out=o.weapon.worn(),{}
-        pace.weapon_items=o.weapon.items and o.weapon.items()
+        local items=o.weapon.items and o.weapon.items()
+        if items~=pace.weapon_items then pace.weapon_items,pace.weapon_bad,pace.wielded=items,{},nil end
         for i,r in ipairs(o.weapon.rows()) do
             -- Game check of d28f0bd2b: weapon packs name SB's Nano Suit icon (/Game/Art/UI/...) or '' as their
             -- OutfitImage; their rows drew a suit or an empty frame. Those take the weapon glyph.
             local icon=type(r.icon)=='string' and r.icon~='' and not r.icon:find('^/Game/Art/UI/') and r.icon or nil
             out[i]={id=r.id,text=r.text,icon=icon,display=icon and true or nil,glyph=not icon and 'weapon' or nil,
-                weapon=true,worn=r.id==worn_id or nil}
+                weapon=true,worn=r.id==worn_id or nil,line=pace.weapon_failed(r.id)}
         end
         return out
     end
     -- Select on a Weapons row: o.weapon wears it (in play; the studio's in pace.wield), the list again on that row with
     -- the worn mark moved. A refused pick (a mesh that fails usable) says why.
-    function pace.weapon_pick(row)
+    -- late: the mesh was waited for, so the cursor may be on another row by now; it stays there.
+    function pace.weapon_pick(row,late)
         local good,why=o.weapon.pick(row.id)
-        if not good then log('equip: '..tostring(row.id)..' not worn: '..tostring(why)) end
+        if not good then
+            log('equip: '..tostring(row.id)..' not worn: '..tostring(why))
+            pace.weapon_bad[row.id]=true
+        elseif pace.weapon_bad[row.id] then -- It loads now: the showcase asks it again.
+            pace.weapon_bad[row.id],pace.wielded=nil,nil
+        end
         local e=stack[#stack]
-        region.open(e.region,region_rows(e.region),menu(),sb_view(),row.id,nil)
+        region.open(e.region,region_rows(e.region),menu(),sb_view(),(late and region.selected() or row).id,nil)
         return true
+    end
+    -- Whether the studio may take the weapon id now. Measured in game (passes of 121 and 138 ms): its mesh loaded on the
+    -- game thread. The worn one is in memory on EVE's sword. Another one is asked async (studio.warm) once the cursor
+    -- rested on it, and taken once it is in; the showcase stays as it is meanwhile. An outfit's warm goes first: the
+    -- studio warms one thing at a time.
+    function pace.wield_ready(id)
+        if id==o.weapon.worn() or not (studio.warm and studio.warmed) or studio.warmed(id) then return true end
+        if pace.wield_id~=id then pace.wield_id,pace.wield_at=id,clock() end
+        if pace.due or pace.warm or clock()-pace.wield_at<EquipPage.HOVER_WEAR then return false end
+        local fine,done=pcall(studio.warm,id,{Mesh=o.studio_weapon.mesh(id)})
+        return not fine or done
     end
     -- The studio EVE's sword (o.studio_weapon, its own closet/weapon.lua on the studio's Mesh_Weapon, no store) takes
     -- the player's pick, handed once a change, and wears it each tick while the page shows.
@@ -1699,13 +1725,21 @@ function EquipPage.new(o)
         pace.wield_on=on or nil
         local row=on and region.seen() -- The row the tick read (region pages keep no cur).
         local id=row and row.weapon and row.id or o.weapon.worn()
-        if id~=pace.wielded then pace.wielded=id; o.studio_weapon.pick(id) end
+        -- Playtest of 11 Dec 2026: a weapon that failed to load left the one before it turning. A refused pick empties
+        -- the showcase (ours off, SB's sword hidden) and says so on its row until the next pick.
+        if id~=pace.wielded and pace.wield_ready(id) then
+            pace.wielded=id
+            pace.wield_bad=o.studio_weapon.pick(id)==false or nil
+            pace.weapon_bad[id]=pace.wield_bad
+        end
+        if row and row.weapon then row.line=pace.weapon_failed(id) end
         o.studio_weapon.tick()
+        local shown=on and not pace.wield_bad
         -- Schizo 8 Dec 2026 (the turntable): on the page the sword turns in front of her (closet/equip/turntable.lua).
-        if o.turntable then o.turntable.tick(on) end
+        if o.turntable then o.turntable.tick(shown) end
         -- SB's sword shows on the page only while no copy of ours turns in its place (test-all 9 Dec: show(true) unhid
         -- it beside ours, a second copy); off the page it is hidden after the turntable's back() unhid it.
-        local vis=on and not (o.turntable and o.turntable.turning())
+        local vis=shown and not (o.turntable and o.turntable.turning())
         if o.studio_weapon.show and (on or pace.sword_shown) then
             pace.sword_shown=on or nil
             o.studio_weapon.show(vis)
@@ -2035,7 +2069,9 @@ function EquipPage.new(o)
     function pace.search_word(word)
         local s=pace.search
         if word=='enter' then pace.search_apply(s.commit())
-        elseif word=='back' then s.clear(); pace.search_apply('') end
+        elseif word=='back' then s.clear(); pace.search_apply('')
+        -- Schizo 12 Dec 2026: after a search the Right arrow of the Colour & options hint did nothing until Esc.
+        elseif word=='right' and pace.can_colour() then s.commit(); pace.colour() end
         return true
     end
     function pace.search_tick(now)
@@ -2260,6 +2296,20 @@ function EquipPage.new(o)
         local A=RegionList.AT
         return x~=nil and y~=nil and not (x>=A.x and x<A.x+A.w and y>=A.y and y<A.y+A.h)
     end
+    -- The Colour & options or Shape page is on top: the view turns there too (cam.look; Schizo 12 Dec 2026: a right
+    -- drag over her went back a menu).
+    function pace.look_page()
+        local e=stack[#stack]
+        if not e or e.region or e.grid or framing then return false end
+        local kind=pm.kind and pm.kind()
+        return kind=='outfit' or kind=='shape'
+    end
+    -- The mouse read and right of the page's rows (EquipPage.AT): over her. No mouse read: false.
+    function pace.off_page()
+        local x=pace.pointer()
+        local A=EquipPage.AT.rows
+        return x~=nil and x>A.x+A.w+A.shift
+    end
     local function cam_where()
         if framing or region_view() or self.showing_grid() then return nil end
         if stack[1] and stack[1].region and not custom_only() then return 'camera: not on a closet page' end
@@ -2409,10 +2459,11 @@ function EquipPage.new(o)
     -- (pace.due_step), the frame after the one that found every asset in wears (go), on the page or list it was asked
     -- on (where). The last Select wins. true: the wear waits. One line a Lua load.
     function pace.where() return stack[#stack] or cur and cur.kind or nil end
-    function pace.cold(fit,go)
+    -- record: studio.warm's, for a weapon.
+    function pace.cold(fit,go,record)
         pace.due=nil
         if not (fit and studio.warm and studio.warmed) or studio.warmed(fit) then return false end
-        pace.due={fit=fit,go=go,where=pace.where()}
+        pace.due={fit=fit,go=go,where=pace.where(),record=record}
         if not pace.cold_said then
             pace.cold_said=true
             log('equip: a Select or a click on a row whose assets are not in memory asks them first, worn at a '..
@@ -2424,7 +2475,7 @@ function EquipPage.new(o)
         local d=pace.due
         if d.where~=pace.where() then pace.due=nil; return end -- Another page or list: no wear.
         if d.ready then pace.due=nil; return d.go() end
-        local fine,done=pcall(studio.warm,d.fit)
+        local fine,done=pcall(studio.warm,d.fit,d.record)
         if not fine or done then d.ready=true end
     end
     -- Select on the region page's row under the cursor (at: a click's row): a piece or None worn, the Shape row
@@ -2433,7 +2484,11 @@ function EquipPage.new(o)
         local row=at or region.selected()
         if not row or row.header then return true end
         pace.due=nil -- The last Select wins.
-        if row.weapon then return pace.weapon_pick(row) end
+        if row.weapon then
+            if not warm and row.id~=o.weapon.worn() and pace.cold(row.id,function() return region_select(row,true) end,
+                studio.warm and {Mesh=o.weapon.mesh(row.id)}) then return true end
+            return pace.weapon_pick(row,warm)
+        end
         if row.action=='shape' then return open(function() pm.open_shape() end) end
         if row.action=='save' then -- Save current look: saved, then its name page over the Presets list.
             local n,why=o.presets.save(nil)
@@ -2854,6 +2909,7 @@ function EquipPage.new(o)
         -- Base-game suit rows (SB's own, our stock row) open the Global colours; custom ones their page; action rows none.
         return (cur.kind=='suit' or Comrades.is(cur.kind)) and (cur.row==nil or cur.row.display or has_options(cur.row))
     end
+    pace.colour,pace.can_colour=colour,can_colour -- For pace.search_word, above them.
     -- Our row or tile under the pad's and keys' cursor: the selection only (a cheap read, every frame).
     -- Measured in game (f_send 0.5 KB a pass on the idle Drone list): with no input for EquipPage.SENSE s the
     -- list keeps its last read of the selection (closet/equip/list.lua selected).
@@ -3235,7 +3291,8 @@ function EquipPage.new(o)
         if self.showing_grid() then return pace.grid_click(button,px,py) end
         if on_region() then
             if button=='right' then
-                if region_view() and off_list() then return true end -- Over EVE: the camera's right drag turns.
+                -- Over EVE: the camera's right drag turns.
+                if (region_view() or custom_only()) and off_list() then return true end
                 return back()
             end
             if button=='left' and region_view() and off_list() then return true end -- Over EVE: the left drag pans.
@@ -3306,7 +3363,7 @@ function EquipPage.new(o)
             return colour()
         end
         if #stack>0 then
-            if button=='right' then return back() end
+            if button=='right' then return pace.look_page() and pace.off_page() or back() end
             if clicks_counted then return true end -- left_clicks presses it (the pass).
             return page_click()
         end
@@ -3737,10 +3794,17 @@ function EquipPage.new(o)
                 cam_at=t
                 sync(true) -- L3 toggles the mode in cam.tick.
             else
-                cam_at=nil
                 if cam_on then leave() end
-                sticks(false)
-                if cam.keep then cam.keep() end
+                local look=cam.look~=nil and pace.look_page()
+                sticks(look)
+                if look then
+                    local now=clock()
+                    cam.look(cam_at and now-cam_at or 0)
+                    cam_at=now
+                else
+                    cam_at=nil
+                    if cam.keep then cam.keep() end
+                end
                 if l==1 and l3==0 then refused() end
             end
             l3=l

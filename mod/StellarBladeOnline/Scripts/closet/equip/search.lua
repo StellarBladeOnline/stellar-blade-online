@@ -38,10 +38,10 @@ function Search.new(o)
         local root=assert(U.valid(tree.RootWidget),'its WidgetTree has no root widget')
         local w=assert(U.valid(StaticConstructObject(U.find('/Script/UMG.EditableTextBox'),tree)),'no text box made')
         pcall(function() w.ClearKeyboardFocusOnCommit=false; w.RevertTextOnEscape=false end)
-        pcall(function() -- White on dark glass, as the kit's chat box; refused: Slate's own box.
+        pcall(function() -- White on opaque dark: SB's list title showed through the typed text. Refused: Slate's own box.
             local style=U.value_of(w.WidgetStyle)
             U.value_of(style.Font).Size=34
-            for k,c in pairs({BackgroundColor={R=0.02,G=0.03,B=0.05,A=0.85},ForegroundColor={R=1,G=1,B=1,A=1}}) do
+            for k,c in pairs({BackgroundColor={R=0.02,G=0.03,B=0.05,A=1},ForegroundColor={R=1,G=1,B=1,A=1}}) do
                 local slate=U.value_of(style[k])
                 slate.ColorUseRule=0
                 local v=U.value_of(slate.SpecifiedColor)

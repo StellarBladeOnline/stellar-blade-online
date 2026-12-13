@@ -519,6 +519,7 @@ return {
             no_base='Ingen basekrop',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='Våben',blood_edge='Blood Edge',
+            weapon_failed='Dette våben blev ikke indlæst: dets pakke mangler måske en fil. UE4SS.log siger hvorfor.',
             tiles={title='Garderobe',presets='Gem og indlæs hele EVEs udseende.',head='Skift EVEs ansigt, øjne, piercinger og tilbehør på enhver krop.',weapons='Vælg EVEs sværd: Blood Edge eller et installeret våbenmod.',mix='Bær enkelte dele fra forskellige outfits sammen. I beta.'},
             hints={search='Søg',search_box='Søg i outfits',sub='Kategori',colour='Farve og indstillinger',colour_short='Tilpas',camera='Kamera/lys',pan='Panorer/højde',light='Lys',bright='Lysstyrke',reset='Nulstil',leave='Forlad',sort='Sortering: %s',
                 zoom='Zoom',rotate='Drej',bright_hold='Hold + udløsere: Lysstyrke',move='Flyt lys',

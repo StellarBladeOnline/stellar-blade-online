@@ -580,6 +580,48 @@ end
 local SPEAR = {id = 'weapon:spear:1', fit = 'spear', v = 1, text = 'Spear - Dia Elias · Closed',
     icon = '/Game/Mods/Dia/T_Spear'}
 
+local SABER = {id = 'weapon:saber:1', fit = 'saber', v = 1, text = 'Lightsaber'}
+-- The studio's sword under the real closet/weapon.lua and turntable.lua: Z.shown() is the mesh path a player sees, ours
+-- or SB's. Z.bad: mesh paths that fail usable (the saber's). Z.picks: the meshes asked of usable.
+local function showcase()
+    local Z = {bad = {['/Game/Saber.Saber'] = true}, picks = {}}
+    local sword = {vis = false, hidden = false}
+    function sword:SetSkeletalMesh(m) self.SkeletalMesh = m end
+    function sword:IsVisible() return self.vis and not self.hidden end
+    function sword:SetVisibility(v) self.vis = v end
+    function sword:SetHiddenInGame(h) self.hidden = h end
+    local actor = {Mesh_Weapon = sword}
+    local function item(fit, mesh)
+        return {UniqueFitID = fit, Slot = 'Weapon', DisplayName = fit, Variants = {{Mesh = mesh, Name = ''}}}
+    end
+    local items = {spear = item('spear', '/Game/Spear.Spear'), saber = item('saber', '/Game/Saber.Saber')}
+    Z.SW = require('closet.weapon').new({any = true, items = function() return items end,
+        usable = function(path)
+            Z.picks[#Z.picks + 1] = path
+            if Z.bad[path] then return nil, path .. ' has no skeleton' end
+            return {path = path, Skeleton = {}}
+        end,
+        pawn = function() return actor end, components = function(a) return {a.Mesh_Weapon} end,
+        mesh_path = function(c) return c.SkeletalMesh and c.SkeletalMesh.path end,
+        valid = function(x) return x ~= nil end, store = function() return nil end,
+        save = function() end, log = function() end, words = function() return T.en end})
+    local ours
+    Z.TT = require('closet.equip.turntable').new({sword = Z.SW.sword,
+        stand = function(c)
+            ours = {path = c.SkeletalMesh.path}
+            function ours:K2_SetWorldLocationAndRotation() end
+            function ours:SetWorldScale3D() end
+            return ours
+        end,
+        dress = function(c, x) x.path = c.SkeletalMesh.path end, drop = function() ours = nil end,
+        key = function(c) return c.SkeletalMesh.path end,
+        shot = function() return {at = {X = 0, Y = 0, Z = 0}} end, body = function() return {X = 1, Y = 0, Z = 0} end,
+        bounds = function() return {Origin = {X = 0, Y = 0, Z = 0}, BoxExtent = {X = 1, Y = 1, Z = 50}} end,
+        valid = function(x) return x end, full = tostring, log = function() end})
+    function Z.shown() return ours and ours.path or sword:IsVisible() and sword.SkeletalMesh.path or nil end
+    return Z
+end
+
 -- A page on the Exterior grid (no list kind) with our button id focused.
 local function on_button(w, id, opts)
     local p, s, L, S, ST, B, R = make(w, nil, opts)
@@ -2280,6 +2322,98 @@ return run('page', {
         p.tick()
         eq(sword:IsVisible(), false, 'hidden off the page')
     end,
+    -- Playtest of 11 Dec 2026: on a weapon that fails to load the showcase kept turning the weapon before it. It is
+    -- empty there and the row says so; the weapon before it, picked again, stands again.
+    a_weapon_that_fails_to_load_empties_the_showcase = function()
+        local failed = T.en.closet.equip.weapon_failed
+        ok(type(failed) == 'string' and failed ~= '', 'its text')
+        local Z, W = showcase(), weapons({SPEAR, SABER})
+        local p, _, _, _, _, _, R = on_button({}, 'weapons', {weapon = W, studio_weapon = Z.SW, turntable = Z.TT})
+        p.pad('select')
+        R.sel = R.rows[2]; p.tick(); p.tick()
+        eq(Z.shown(), '/Game/Spear.Spear') eq(R.sel.line, nil)
+        R.sel = R.rows[3]; p.tick()
+        eq(Z.shown(), nil, 'empty: neither ours nor SB\'s sword') eq(R.sel.line, failed, 'said on its row')
+        p.tick()
+        eq(Z.shown(), nil, 'and stays empty')
+        R.sel = R.rows[2]; p.tick()
+        eq(Z.shown(), '/Game/Spear.Spear', 'the same weapon stands again') eq(R.sel.line, nil)
+        -- The catalogue read again on the bad row: its new row says it still.
+        R.sel = R.rows[3]; p.tick()
+        W.cat = {}
+        p.tick()
+        R.sel = R.rows[3]; p.tick()
+        eq(R.sel.line, failed, 'the row made again says it') eq(Z.shown(), nil)
+        -- A pack mended since: the next hover shows it and takes the line off.
+        Z.bad = {}
+        R.sel = R.rows[2]; p.tick()
+        R.sel = R.rows[3]; p.tick()
+        eq(Z.shown(), '/Game/Saber.Saber') eq(R.sel.line, nil)
+        p.pad('back'); p.tick()
+        eq(Z.shown(), nil, 'off the page')
+    end,
+    -- Measured in game (passes of 121 and 138 ms): the hovered weapon's mesh loaded on the game thread. A row rested on
+    -- asks it async first (studio.warm, one step a frame), the weapon before it turning meanwhile; a row passed asks
+    -- nothing. Select on a row whose mesh is not in waits for it the same way.
+    a_weapon_row_loads_its_mesh_before_it_shows = function()
+        EquipPage.HOVER_WEAR = HOVER_WEAR
+        local good, why = pcall(function()
+            local Z, W = showcase(), weapons({SPEAR, SABER})
+            W.mesh = Z.SW.mesh
+            local p, s, _, _, ST, _, R = on_button({}, 'weapons', {weapon = W, studio_weapon = Z.SW, turntable = Z.TT})
+            local warms, now_in, warmed = {}, false, nil
+            function ST.warm(id, f)
+                warms[#warms + 1] = id .. ' ' .. f.Mesh
+                warmed = now_in and id or nil
+                return now_in
+            end
+            function ST.warmed(id) return warmed == id end
+            s.now = 1; p.pad('select'); p.tick()
+            local BLOOD = require('closet.weapon').BLOOD_EDGE
+            eq(Z.shown(), BLOOD, 'the worn one at once') same(warms, {}, 'in memory: on EVE')
+            Z.picks = {}
+            R.sel = R.rows[3]; s.now = 1.01; p.tick() -- Passed.
+            R.sel = R.rows[2]; s.now = 1.05; p.tick()
+            s.now = 1.05 + HOVER_WEAR - 0.01; p.tick()
+            same(warms, {}, 'not rested: nothing asked')
+            s.now = 1.05 + HOVER_WEAR + 0.01; p.tick(); p.tick()
+            same(warms, {'weapon:spear:1 /Game/Spear.Spear', 'weapon:spear:1 /Game/Spear.Spear'}, 'asked, then polled')
+            eq(Z.shown(), BLOOD, 'the one before it meanwhile') same(Z.picks, {}, 'no mesh asked on the game thread')
+            now_in = true; p.tick()
+            eq(Z.shown(), '/Game/Spear.Spear', 'in: shown') eq(#warms, 3)
+            p.tick(); eq(#warms, 3, 'nothing more asked')
+            -- Select on a row not in yet.
+            now_in, EquipPage.TICK = false, 0.1
+            s.now = 2; p.tick()
+            R.sel = R.rows[3]
+            p.pad('select')
+            same(W.picks, {}, 'the pick waits')
+            s.now = 2.01; p.tick(); same(W.picks, {})
+            now_in = true
+            R.sel = R.rows[2] -- The cursor moves on while the mesh loads.
+            for i = 2, 4 do s.now = 2 + i / 100; p.tick() end
+            same(W.picks, {'weapon:saber:1'}, 'worn once in')
+            eq(R.at, 'weapon:spear:1', 'the list again on the row under the cursor now')
+        end)
+        EquipPage.HOVER_WEAR, EquipPage.TICK = 0, 0
+        if not good then error(why, 0) end
+    end,
+    -- Select on it: the worn mark stays on the old weapon and the row says why, after the rows are made again too.
+    select_on_a_weapon_that_fails_says_so_on_its_row = function()
+        local failed = T.en.closet.equip.weapon_failed
+        local W = weapons({SABER})
+        local pick = W.pick
+        function W.pick() return false, 'no skeleton' end
+        local p, _, _, _, _, _, R = on_button({}, 'weapons', {weapon = W})
+        p.pad('select')
+        R.sel = R.rows[2]
+        p.pad('select')
+        ok(failed) eq(R.rows[2].line, failed) eq(R.rows[2].worn, nil) eq(R.rows[1].line, nil) eq(R.rows[1].worn, true)
+        W.pick = pick
+        R.sel = R.rows[2]
+        p.pad('select')
+        eq(R.rows[2].line, nil, 'worn at a later Select: no line') eq(R.rows[2].worn, true)
+    end,
     -- Review of b4548f6d6: under the Favorites sort a category step went on to empty lists. It goes to the next
     -- category with a favourite; with none, the same one. Base Body with no favourite body: the Default sort.
     favourites_steps_skip_empty_categories = function()
@@ -3552,6 +3686,45 @@ return run('page', {
         eq(p.key('enter'), true)
         s.top_n = 1; s.now = s.now + EquipPage.TOP_SETTLE + 0.01; p.tick()
         eq(p.sort(), 'stock') p.tick() eq(S.query, '', 'leaving Custom drops the filter')
+    end,
+    -- Schizo 12 Dec 2026: with the search box still typing, the Right arrow opens Colour & options on the selected row.
+    the_right_arrow_opens_options_while_the_search_types = function()
+        local S = {typing = false, commits = 0}
+        local search = {open = function() S.typing = true; return true end, tick = function() end,
+            typing = function() return S.typing end, query = function() return '' end,
+            commit = function() S.typing, S.commits = false, S.commits + 1; return '' end,
+            clear = function() S.typing = false end, focus = function() end, forget = function() end,
+            stop = function() end}
+        local p, s, L = make({}, nil, {search = search})
+        L.sort = 0; L.sb(); p.tick()
+        p.key('search') p.tick()
+        s.R.sel = nil
+        eq(p.key('right'), true) eq(#s.opens, 0, 'no row: nothing opens') eq(S.typing, true, 'still typing')
+        s.R.sel = {id = 'custom:y', fit = 'y', slot = 'FullOutfit'}; p.tick()
+        eq(p.key('right'), true) eq(#s.opens, 1, 'the page opened') eq(opened(s)[2], 'y')
+        eq(S.typing, false) eq(S.commits, 1)
+    end,
+    -- Schizo 12 Dec 2026: a right drag over her on the Colour & options page went back a menu.
+    a_right_drag_turns_the_view_on_the_options_page = function()
+        local looks = 0
+        local cam = fake_cam()
+        cam.look = function() looks = looks + 1 end
+        local p, s, L = make({}, nil, {cam = cam})
+        s.pm.kind = function() return 'outfit' end
+        L.on('custom:x'); p.tick() eq(looks, 0, 'no page')
+        p.key('right') p.tick() ok(looks > 0, 'the view ticks') eq(s.sticks[#s.sticks], true, "SB's stick paused")
+        local A = EquipPage.AT.rows
+        s.mouse = {A.x + A.w + A.shift + 200, 900}; p.tick()
+        eq(p.click('right'), true) eq(p.showing(), true, 'over her: the page stays')
+        s.mouse = {A.x + 50, 900}; p.tick()
+        eq(p.click('right'), true) eq(p.showing(), false, 'on the rows: back')
+    end,
+    a_right_drag_over_her_keeps_the_custom_list = function()
+        local p, s, L = make({})
+        L.sort = 0; L.sb(); p.tick() L.sort = 1; p.tick() L.sort = 0; p.tick()
+        eq(p.sort(), 'custom')
+        s.mouse = {2600, 900}; p.tick()
+        eq(p.click('right'), true) eq(p.sort(), 'custom', 'over her: the list stays') eq(p.showing(), true)
     end,
     -- Review of PR 65 (F2): the Colour & options page over a filtered Custom list cleared the box. Back reopened the
     -- filtered rows with no filter shown. Every row comes back, as the empty box says.

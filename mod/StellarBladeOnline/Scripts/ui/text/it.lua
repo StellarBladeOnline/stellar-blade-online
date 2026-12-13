@@ -536,6 +536,7 @@ return {
             no_base='Nessun corpo base',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='Armi',blood_edge='Blood Edge',
+            weapon_failed='Questa arma non è stata caricata: nel suo pacchetto potrebbe mancare un file. UE4SS.log spiega perché.',
             tiles={title='Guardaroba',presets="Salva e carica l'intero aspetto di EVE.",head='Cambia viso, occhi, piercing e accessori di EVE su qualsiasi corpo.',weapons='Scegli la spada di EVE: Blood Edge o una mod di arma installata.',mix='Combina pezzi di outfit diversi. In beta.'},
             hints={search='Cerca',search_box='Cerca outfit',sub='Categoria',colour='Colore e opzioni',colour_short='Personalizza',camera='Telecamera/Illuminazione',pan='Sposta/Altezza',light='Luce',bright='Luminosità',reset='Ripristina',leave='Esci',sort='Ordine: %s',
                 zoom='Zoom',rotate='Ruota',bright_hold='Tieni + grilletti: Luminosità',move='Sposta luce',

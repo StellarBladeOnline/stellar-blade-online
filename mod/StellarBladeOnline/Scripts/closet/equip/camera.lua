@@ -964,6 +964,22 @@ function Cam.new(o)
         listing=false -- Our pages and the Hair Salon: no SB list.
         apply()
     end
+    -- keep(), and the view turned on the Colour & options and Shape pages (closet/equip/page.lua): a right drag and the
+    -- right stick's X turn, its Y zooms (up in). The page has the left button, the left stick, the keys and the wheel.
+    function self.look(dt)
+        if not loaded then load() end
+        listing=false
+        dt=clamp(tonumber(dt) or 0,0,0.1)
+        nudge_t=nudge_t-dt
+        local sx,sy=0,0
+        if o.pad_levels then sx,sy=o.pad_levels() end
+        local x,y
+        if held(o.held_keys and o.held_keys() or 0,1) and o.pointer then x,y=o.pointer() end
+        local dx=x and px and x-px or 0
+        px,py=x,y
+        turn(dx*Cam.MOUSE+dead(sx)*Cam.TURN*dt,dead(sy)*Cam.ZRATE*dt)
+        apply()
+    end
     function self.mode() return on end
     function self.wheel() return wheel_n end
     function self.toggle() set_mode(not on); return on end

@@ -517,7 +517,7 @@ function PageModel.new(o)
             local f = not tile.none and Fits.get(tile.fit)
             -- Schizo 7 Dec 2026 ("Why are there TONS of base bodies? I thought there were only supposed to be a few"):
             -- any outfit with its own skin has the BaseBody slot, and about 280 packs' sidecars say Role body. Only a
-            -- sidecar's Base body (the closet's compat sidecars mark 13) is listed, and the worn one.
+            -- sidecar's Base body (the closet's compat sidecars mark 8) is listed, and the worn one.
             if f and (f.Base or tile.fit == on) and select(2, parts(tile.fit)) > 0 then
                 rows[#rows + 1], count[tile.fit] = tile, parts(tile.fit)
             end

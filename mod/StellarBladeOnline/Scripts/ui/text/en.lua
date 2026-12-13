@@ -637,8 +637,10 @@ return {
             hidden_one='1 part hidden',grid_title='Mix and Match',
             -- Base Body's first row: the base body off, the look worn on EVE's own body.
             no_base='No base body',
-            -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
+            -- The Weapons page (closet/equip/page.lua): its title, its first row (SB's own sword) and the line
+            -- of a weapon whose mesh did not load.
             weapons_title='Weapons',blood_edge='Blood Edge',
+            weapon_failed='This weapon did not load: its pack may be missing a file. UE4SS.log says why.',
             -- Our four tiles (Presets, Head, Body, Weapons) on the Equipment grid in SB's detail panel (closet/equip/
             -- page.lua): the line under each tile (mix: the Body tile's, the Mix and Match page; weapons: the Weapons
             -- tile's, its page of Blood Edge and the installed weapon mods); title a section title above them (closet/equip/buttons.lua), shown by

@@ -4,7 +4,6 @@
   "PsylockeSwimsuit_P": {
    "Body": "p_series",
    "Role": "body",
-   "Base": true,
    "Variant": 2,
    "Skin": {
     "0": [

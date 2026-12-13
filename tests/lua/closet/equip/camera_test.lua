@@ -569,6 +569,20 @@ return run('camera', {
         s.at = {100 + Cam.DRAG + 50, 100}; cam.tick(0.016, top)
         ok(pan(s) ~= 0, 'top: a left drag pans')
     end,
+    -- Schizo 12 Dec 2026: the view turns on the Colour & options page. Its left button, wheel and left stick are the
+    -- page's own.
+    look_turns_by_a_right_drag_and_the_right_stick = function()
+        local cam, s = make()
+        s.keys = 1; s.at = {2400, 900}; cam.look(0.1) near(yaw(s), 0, 'the press alone turns nothing')
+        s.at = {2500, 900}; cam.look(0.1) near(yaw(s), 100 * Cam.MOUSE, 'a right drag')
+        s.keys = 0; s.at = {3000, 900}; cam.look(0.1) near(yaw(s), 100 * Cam.MOUSE, 'let go')
+        s.keys = 1; cam.look(0.1) near(yaw(s), 100 * Cam.MOUSE, 'a new press starts where the pointer is')
+        s.keys = 512; s.at = {3200, 900}; cam.look(0.1) s.wheel = 3; cam.look(0.1)
+        near(yaw(s), 100 * Cam.MOUSE) near(zoom(s), 0) eq(s.wheel, 3, 'the wheel is not read')
+        s.keys, s.levels = 0, {1, 1, 0, 0, 1, 1}; cam.look(0.1)
+        near(yaw(s), 100 * Cam.MOUSE + Cam.TURN * 0.1, 'the stick turns') near(zoom(s), Cam.ZRATE * 0.1, 'and zooms')
+        eq(cam.mode(), false)
+    end,
     -- SB moved the studio itself (its Rotate and Zoom, its list): our steps go from the live values.
     steps_go_from_the_live_values = function()
         local cam, s = make()

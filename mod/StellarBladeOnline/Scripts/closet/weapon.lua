@@ -83,6 +83,14 @@ function Weapon.new(o)
 
     function self.worn() return pick and ('weapon:%s:%d'):format(pick.fit,pick.v) or Weapon.STOCK end
 
+    -- The mesh path of the row id, or nil (its pack gone): what a pick of it wears (closet/equip/page.lua warms it).
+    function self.mesh(id)
+        if id==Weapon.STOCK then return Weapon.BLOOD_EDGE end
+        local fit,v=tostring(id):match('^weapon:(.+):(%d+)$')
+        local x=fit and variant(fit,tonumber(v))
+        return x and x.Mesh
+    end
+
     -- The sword component: the kept one while valid and on the same pawn (after a world load the old one lingers
     -- until GC), else the pawn's component wearing Blood Edge, our last mesh or the pick's (a Lua reload with it
     -- still on: that mesh is ours). Blood Edge's mesh object is kept the first time it is seen.
