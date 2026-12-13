@@ -20,6 +20,8 @@ local Slots = require('closet.slots')
 local Model = require('closet.ui.model')
 local Rows = require('closet.equip.rows')
 local EquipPage = require('closet.equip.page')
+-- The turntable's weapon stands at the first tick here: its wait for a still view is turntable_test.lua's.
+require('closet.equip.turntable').WAIT = 0
 EquipPage.TICK = 0 -- Every test tick reads the list.
 local WARM = EquipPage.WARM
 EquipPage.WARM = 0 -- Every test tick runs every part (a_first_show_takes_one_part_a_frame checks the spread).
@@ -6660,6 +6662,31 @@ return run('page', {
                 eq(d.tops, 2, 'click: the refill after the open, framed again') q.tick() eq(d.tops, 2, 'once a refill')
                 same(d.probes, {'presets open', 'presets refill'}, 'click: the open and the refill probe the studio')
             end
+        end
+    end,
+    -- Schizo's recording of 13 Dec 2026: backing out of the Weapons page released the whole-body hold as the focus came
+    -- back to its tile, so SB's close sequence cut to a close-up. The tile keeps the hold as the Presets tile does.
+    weapons_tile_keeps_her_whole_body = function()
+        for _, how in ipairs({'pad', 'key'}) do
+            local c = fake_cam()
+            local held = false
+            local let = 0
+            function c.top_view(v) held = v ~= false; if not held then let = let + 1 end end
+            local p, s, _, _, _, B = on_button({}, 'weapons', {cam = c, weapon = weapons({SPEAR})})
+            s.W.set.GetClass = function() return F.obj('X', {GetFullName = function()
+                return 'WidgetBlueprintGeneratedClass /Game/UI/WB_Equip_Set.WB_Equip_Set_C' end}) end
+            eq(held, true, how .. ': focused')
+            for _ = 1, 2 do
+                p[how]('select') p.tick() eq(held, true, how .. ': open')
+                p[how]('back') for _ = 1, 5 do p.tick() end
+                eq(held, true, how .. ': backed out')
+            end
+            eq(let, 0, how .. ': never released between')
+            -- SB opens its own list from a click on its tile with no focus change read yet: SB's camera at once.
+            local hook = s.hooks['/Game/UI/WB_Equip_Set.WB_Equip_Set_C:EventNotification']
+            local function sb(name) hook(nil, {get = function() return {ToString = function() return name end} end}) end
+            sb('InvenClose') eq(held, true, how .. ": SB's close: kept")
+            sb('InvenOpen') eq(held, false, how .. ": SB's own open: released")
         end
     end,
     -- Each row change on the Head page logs the studio (cam.probe with the row's id); other pages do not.

@@ -910,6 +910,9 @@ function EquipPage.new(o)
                 if sending or off then return end
                 local fine,name=pcall(function() return text:get():ToString() end)
                 if fine and (name=='InvenOpen' or name=='InvenClose') then sb_event=name end
+                -- SB opens its own list (a click on its tile, no focus change read yet): our whole-body hold lets SB's
+                -- camera sequences back before SB plays one (closet/equip/camera.lua's SEQ).
+                if fine and name=='InvenOpen' and #stack==0 and cam.top_view then cam.top_view(false) end
             end)
         end)
         frame_watch=ok or tostring(err)
@@ -3846,7 +3849,9 @@ function EquipPage.new(o)
             if f~=focus.id then
                 focus={id=f}
                 -- SB's camera stays on its last tile's close-up there (closet/equip/camera.lua's TOP).
-                if f=='presets' and not sb_list_shown() and cam.top_view then cam.top_view()
+                -- The Weapons tile too (recording of 13 Dec 2026: back from its page the hold ended as the focus came back
+                -- here, so SB's close sequence cut to a close-up).
+                if (f=='presets' or f=='weapons') and not sb_list_shown() and cam.top_view then cam.top_view()
                 -- Another tile focused, ours or SB's (f nil on the grid): SB's own slot camera there (camera.lua's
                 -- TOP_HOLD released).
                 elseif (f or #stack==0) and cam.top_view then cam.top_view(false) end

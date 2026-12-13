@@ -20,8 +20,11 @@ Cam.REGIONS.head = {Cam.HEAD, 0}
 local SCENE, RECT, CINE = {name = 'SceneComponent'}, {name = 'RectLightComponent'}, {name = 'CineCameraComponent'}
 local POINT, MATH, SPOT = {name = 'PointLightComponent'}, {name = 'KismetMathLibrary'}, {name = 'SpotLightComponent'}
 local SPLINE = {name = 'SplineComponent'}
+-- SB's studio sequence asset and its class's empty default (Cam.NO_SEQS).
+local SEQS, NO_SEQS = {name = 'UIStudioData_Seq_New'}, {name = 'Default__SBStudioSequenceDataAsset'}
 function MATH:MakeTransform(l, r, sc) return {l = l, r = r, s = sc} end
-for _, c in ipairs({SCENE, RECT, CINE, POINT, MATH, SPOT, SPLINE}) do
+for _, c in ipairs({SCENE, RECT, CINE, POINT, MATH, SPOT, SPLINE, SEQS, NO_SEQS}) do
+    c.GetFullName = function() return 'Object ' .. c.name end
     c.type = function() return 'UObject' end
     c.IsValid = function() return true end
 end
@@ -33,6 +36,8 @@ StaticFindObject = function(path)
     if path == Cam.MATH then return MATH end
     if path == Cam.SPOT then return SPOT end
     if path == Cam.SPLINE_CLASS then return SPLINE end
+    if path == Cam.NO_SEQS then return NO_SEQS end
+    if path == Cam.SEQS then return SEQS end
 end
 FName = function(s) return s end
 
@@ -65,6 +70,10 @@ end
 -- The studio as the probe log read it.
 local function studio()
     local a = obj('BP_Studio_GameMenu_2', {TargetSplineProgress = 0, TargetCameraRotationYaw = 0})
+    -- SB's studio sequences: playing (one runs), all_stops (SB's own stop of them all, a natural finish's sync left out).
+    a.SequenceResourceDataAsset, a.playing, a.all_stops = SEQS, false, 0
+    function a:IsPlayingAnyLevelSequence() return self.playing end
+    function a:StopAllLevelSequence() self.all_stops = self.all_stops + 1; self.playing = false end
     a.roots = {root('Spline_Root', 559), root('Ch_Light_Root', 559)}
     a.lights = {light('CH_Hair_RectLight', 15, {255, 255, 255}), light('Hair_RectLight_Right', 10, {255, 255, 255}),
         light('Hair_Rim_RectLight_Left', 5, {255, 222, 199}), light('Hair_Rim_RectLight_Right', 5, {255, 222, 199}),
@@ -1148,25 +1157,67 @@ return run('camera', {
         cam.tick(0.016, true) cam.tick(0.016, true)
         near(a.LastSplineProgress, a.TargetSplineProgress, 'framed: no hold')
     end,
-    -- Game check (test-all, 9 Dec 2026, log 19:54:46-47): a second after the Weapons page opened SB's
-    -- UIStudio_Accessory_Start sequence played and its camera sat on her head (relative -645 to -130 cm); the page
-    -- stayed on that close-up. A sequence that plays writes the camera at each evaluation, so the hold's re-pose alone
-    -- does not last. The held whole-body view stops SB's playing studio sequence when the camera moves off it (one
-    -- line and a probe a hold), then goes back at TOP once still; no other sequence is touched.
+    -- Schizo's recording of 13 Dec 2026 (log 06:33:00 to 06:33:25): our InvenOpen and InvenClose on the Weapons page made
+    -- SB play UIStudio_Object_Start_NoBlend and its End. They write the CineCamera each frame, our holds put it back each
+    -- frame: the view swapped between a close-up and her whole body. While the whole-body view holds, the studio has
+    -- no sequence to find (its asset is the class's empty default); SB's own comes back with SB's views.
+    the_whole_body_view_keeps_sbs_sequences_out = function()
+        local cam, s = make()
+        local a = s.actor
+        a.playing = true
+        cam.tick(0.016, true)
+        eq(a.SequenceResourceDataAsset, SEQS, 'no hold: SB has its sequences') eq(a.all_stops, 0)
+        cam.top_view()
+        eq(a.SequenceResourceDataAsset, NO_SEQS, 'out in the same call, before SB reads our open')
+        eq(a.all_stops, 1, "a sequence that ran stopped by SB's own stop")
+        cam.tick(0.016, true) cam.top_view() cam.tick(0.016, true)
+        eq(a.SequenceResourceDataAsset, NO_SEQS, 'still out') eq(a.all_stops, 1, 'stopped once')
+        cam.top_view(false)
+        eq(a.SequenceResourceDataAsset, SEQS, 'released: back at once')
+        cam.top_view() cam.tick(0.016, false, false, true)
+        eq(a.SequenceResourceDataAsset, SEQS, "SB's list shows: back")
+        cam.tick(0.016, true) eq(a.SequenceResourceDataAsset, NO_SEQS, 'the list gone, the hold kept: out again')
+        cam.frame(true) eq(a.SequenceResourceDataAsset, SEQS, 'the Head framing: back')
+        cam.frame(false) cam.top_view() eq(a.SequenceResourceDataAsset, NO_SEQS)
+        cam.stop() eq(a.SequenceResourceDataAsset, SEQS, 'stop: back')
+        local n = 0
+        for _, l in ipairs(s.logs) do if l:find("SB's studio sequences kept out", 1, true) then n = n + 1 end end
+        eq(n, 1, 'one line a Lua load')
+    end,
+    -- A studio that went (a map change) gets no write; the new one's sequences go out and come back on it. A Lua load that
+    -- finds the empty asset on the studio puts SB's back by its path.
+    sbs_sequences_go_back_on_their_own_studio = function()
+        local cam, s = make()
+        local old = s.actor
+        cam.top_view()
+        old.IsValid = function() return false end
+        s.actor = studio()
+        s.actor.GetFullName = function() return 'Class BP_Studio_GameMenu_3' end
+        cam.tick(0.016, true)
+        eq(old.SequenceResourceDataAsset, NO_SEQS, 'the gone studio not written')
+        eq(s.actor.SequenceResourceDataAsset, NO_SEQS, "the new studio's out")
+        cam.top_view(false) eq(s.actor.SequenceResourceDataAsset, SEQS, 'and back')
+        local cam2, s2 = make()
+        s2.actor.SequenceResourceDataAsset = NO_SEQS
+        cam2.top_view() cam2.top_view(false)
+        eq(s2.actor.SequenceResourceDataAsset, SEQS, 'left out by an earlier Lua load: back by path')
+    end,
+    -- The fallback, when the studio refuses the asset: a sequence that moves the held view is stopped by SB's own stop
+    -- (UIStudio_Accessory_Start stopped through its player left the camera on its finish spline, a close-up: log of
+    -- 13 Dec 2026, 06:27:42). One line and a probe a hold. A sequence that starts after the first moved pass goes too.
     top_view_stops_sbs_studio_sequence = function()
         local cam, s = make()
         local a = s.actor
+        a.SequenceResourceDataAsset = nil
         local function seq(name)
-            local p = obj('SequencePlayer', {playing = true, stops = 0})
+            local p = obj('SequencePlayer')
             p.Sequence = obj(name)
             p.Sequence.GetFullName = function() return 'LevelSequence /Game/' .. name .. '.' .. name end
-            function p:IsPlaying() return self.playing end
-            function p:Stop() self.stops = self.stops + 1; self.playing = false end
-            return obj('LevelSequenceActor', {SequencePlayer = p}), p
+            function p:IsPlaying() return a.playing end
+            return obj('LevelSequenceActor', {SequencePlayer = p})
         end
-        local acc, accp = seq('GameDesign/Level/Studio/LevelSeq/New/UIStudio_Accessory_Start')
-        local other, otherp = seq('Cinematics/Some_Cutscene')
-        local pose, posep = seq('GameDesign/Level/Studio/LevelSeq/New/UIStudio_Idle_Loop') -- another studio one
+        local object = seq('GameDesign/Level/Studio/LevelSeq/New/UIStudio_Object_Start_NoBlend')
+        local other = seq('Cinematics/Some_Cutscene')
         local LSA = {name = 'LevelSequenceActor', type = function() return 'UObject' end,
             IsValid = function() return true end}
         local find = StaticFindObject
@@ -1174,41 +1225,58 @@ return run('camera', {
             if path == '/Script/LevelSequence.LevelSequenceActor' then return LSA end
             return find(path)
         end
-        FindAllOf = function(name) if name == 'LevelSequenceActor' then return {acc, other, pose} end return {} end
+        FindAllOf = function(name) if name == 'LevelSequenceActor' then return {object, other} end return {} end
         a.camera.RelativeLocation = {X = -645, Y = 40, Z = 525}
         a.camera.RelativeRotation = {Pitch = -3, Yaw = -8, Roll = 0}
         cam.top_view()
         a.LastSplineProgress = Cam.TOP cam.tick(0.016, true) cam.tick(0.016, true)
-        eq(accp.stops, 0, 'still: no stop')
-        a.camera.RelativeLocation = {X = -130, Y = 47, Z = 557} -- SB's sequence: her head.
-        cam.tick(0.016, true)
-        eq(accp.stops, 1, "SB's studio sequence stopped")
-        eq(otherp.stops, 0, 'another sequence kept')
-        eq(posep.stops, 0, "SB's other studio sequences kept (they may pose her)")
+        a.camera.RelativeLocation = {X = -294, Y = 24, Z = 581} -- Its first place, before it reads as playing.
+        cam.tick(0.016, true) eq(a.all_stops, 0, 'none plays: no stop')
+        a.playing = true
+        a.camera.RelativeLocation = {X = -130, Y = 47, Z = 557}
+        cam.tick(0.016, true) eq(a.all_stops, 1, "SB's studio sequence stopped")
         cam.tick(0.016, true)
         near(a.LastSplineProgress, Cam.TOP + Cam.NUDGE_BY, 're-posed at TOP once settled')
         local function lines()
             local n = 0
-            for _, l in ipairs(s.logs) do if l:find('UIStudio_Accessory_Start stopped', 1, true) then n = n + 1 end end
+            for _, l in ipairs(s.logs) do
+                if l:find('UIStudio_Object_Start_NoBlend stopped', 1, true) then n = n + 1 end
+                assert(not l:find('Some_Cutscene stopped', 1, true), 'only studio sequences named')
+            end
             return n
         end
         eq(lines(), 1, 'one line')
-        -- SB plays it again on the same page: stopped again, no second line until the next hold.
-        a.LastSplineProgress = Cam.TOP accp.playing = true
+        a.LastSplineProgress = Cam.TOP a.playing = true
         cam.tick(0.016, true) cam.tick(0.016, true)
         a.camera.RelativeLocation = {X = -645, Y = 40, Z = 525}
         cam.tick(0.016, true)
-        eq(accp.stops, 2, 'stopped again') eq(lines(), 1, 'one line a hold')
+        eq(a.all_stops, 2, 'stopped again') eq(lines(), 1, 'one line a hold')
         for _ = 1, 11 do cam.tick(0.1, true) end
         local probed = false
         for _, l in ipairs(s.logs) do if l:find('camera: probe top hold', 1, true) then probed = true end end
         eq(probed, true, 'the probe a second after the stop')
-        cam.top_view() a.LastSplineProgress = Cam.TOP accp.playing = true
-        cam.tick(0.016, true) cam.tick(0.016, true)
-        a.camera.RelativeLocation = {X = -130, Y = 47, Z = 557}
-        cam.tick(0.016, true)
-        eq(lines(), 2, 'a line for the next hold')
         StaticFindObject, FindAllOf = find, nil
+    end,
+    -- The same recording: with a kept yaw the glide wrote the yaw on each moved pass while the hold owned the view, so
+    -- the view swapped each frame. The hold alone answers, once the camera is still.
+    the_held_view_has_one_writer = function()
+        local cam, s = make()
+        local a = s.actor
+        a.LastCameraRotationYaw, a.TargetSplineProgress, a.LastSplineProgress = 0, 0, 0
+        a.camera.RelativeLocation = {X = -540, Y = 360, Z = 525}
+        a.camera.RelativeRotation = {Pitch = -3, Yaw = -40, Roll = 0}
+        cam.toggle() cam.word('cam_right') cam.toggle()
+        a.LastCameraRotationYaw = yaw(s)
+        cam.top_view() a.LastSplineProgress = Cam.TOP
+        cam.tick(0.016, true) cam.tick(0.016, true)
+        for i = 1, 5 do
+            a.camera.RelativeRotation = {Pitch = -3, Yaw = -40 + i, Roll = 0}
+            cam.tick(0.016, true)
+            near(a.LastCameraRotationYaw, yaw(s), 'moving: the yaw not written')
+            near(a.LastSplineProgress, Cam.TOP, 'moving: the progress not written')
+        end
+        cam.tick(0.016, true)
+        near(a.LastSplineProgress, Cam.TOP + Cam.NUDGE_BY, 'still: one re-pose')
     end,
     head_framing_names_the_spline_until_reached = function()
         local cam, s = make()

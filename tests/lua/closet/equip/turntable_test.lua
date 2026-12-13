@@ -6,6 +6,9 @@
 -- its place on her back goes back as it was.
 local run = dofile('tests/lua/closet/run.lua')
 local Turntable = require('closet.equip.turntable')
+-- The tests below stand the weapon at the first tick; it_waits_for_a_still_view on the real wait.
+local WAIT = Turntable.WAIT
+Turntable.WAIT = 0
 
 local function near(a, b, what) assert(math.abs(a - b) < 1e-6, ('%s: %s ~= %s'):format(what, tostring(a), tostring(b))) end
 local function vec_near(a, b, what) near(a.X, b.X, what .. ' X'); near(a.Y, b.Y, what .. ' Y'); near(a.Z, b.Z, what .. ' Z') end
@@ -40,7 +43,7 @@ local function rig(opts)
             if ours ~= r.o then ours.drops = (ours.drops or 0) + 1 else r.dropped = r.dropped + 1 end
         end,
         key = function(c) return r.key end,
-        shot = function() return {at = {X = 0, Y = 0, Z = 100}, rot = {Pitch = 0, Yaw = r.yaw or 0, Roll = 0}} end,
+        shot = function() return {at = r.cam or {X = 0, Y = 0, Z = 100}, rot = {Pitch = 0, Yaw = r.yaw or 0, Roll = 0}} end,
         body = function() return r.her or {X = 400, Y = 0, Z = 0} end,
         light = opts.light and function(c, def) return opts.light(r, c, def) end,
         bounds = function(m) return m.bounds end,
@@ -129,6 +132,29 @@ run('turntable', {
         function r.o:K2_SetWorldLocationAndRotation() error('boom') end
         r.t.tick(true); r.t.tick(true)
         eq(#r.log, 1, 'one line') assert(r.log[1]:find('boom'), r.log[1])
+    end,
+    -- Schizo's recording of 13 Dec 2026: the weapon was placed from a camera that moved in the same frame, far to her left
+    -- or out of frame. Ours stands once the camera reads the same in two ticks, after WAIT s at most. SB's sword stays
+    -- hidden meanwhile (turning).
+    it_waits_for_a_still_view = function()
+        Turntable.WAIT = WAIT
+        local ran, err = pcall(function()
+            local r = rig()
+            r.cam = {X = 240, Y = 0, Z = 100} r.t.tick(true)
+            eq(r.made, 0, 'the first tick: not yet') eq(r.t.turning(), true, "SB's sword kept hidden")
+            r.cam = {X = 0, Y = 0, Z = 100} r.now = 0.02 r.t.tick(true) eq(r.made, 0, 'moved: not yet')
+            r.now = 0.04 r.t.tick(true) eq(r.made, 1, 'still: it stands')
+            r.cam = {X = 50, Y = 0, Z = 100} r.now = 0.06 r.t.tick(true)
+            eq(r.made, 1) near(r.o.world.l.X + 0, 50 + 350 * Turntable.FRAC, 'a turned view: it follows at once')
+            r.t.tick(false) eq(r.t.turning(), false, 'off the page')
+            r.now = 5 r.t.tick(true) eq(r.made, 1, 'opened again: it waits again')
+            r.t.tick(false) eq(r.t.turning(), false, 'left while it waited')
+            -- A view that never rests (a held stick): it stands after WAIT.
+            for i = 1, 3 do r.cam = {X = 10 * i, Y = 0, Z = 100} r.now = 10 + i * 0.1 r.t.tick(true) end
+            eq(r.made, 1) r.cam = {X = 90, Y = 0, Z = 100} r.now = 10.2 + WAIT r.t.tick(true) eq(r.made, 2, 'after WAIT')
+        end)
+        Turntable.WAIT = 0
+        if not ran then error(err, 0) end
     end,
     -- closet/equip/page.lua shows SB's sword only while turning() is false.
     turning_while_ours_stands = function()

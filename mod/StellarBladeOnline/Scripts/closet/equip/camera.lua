@@ -236,12 +236,25 @@ Cam.TOP_HOLD=0.5
 -- her head (relative -645 to -130 cm); the page stayed on that close-up, the weapon hard to see. The Base page's open
 -- (the same sends, 19:51:04) gave the same close-up a second later. A playing LevelSequence writes the CineCamera at
 -- each of its evaluations, so the hold's re-pose (SB's spline) does not last while it plays (as SB's suit list camera
--- swapped with the hold each frame: no_hold_while_sb_list_shows). So while the whole-body view holds, a move off it
--- stops each playing LevelSequenceActor whose sequence's full name holds SEQ (only the accessory close-up the log
--- names: SB's other studio sequences may pose her), then the hold goes back at TOP once still. Our holds stand down in SB's own lists (listing), so SB's list sequences play there.
--- shortcut: what starts the sequence (SB's frame event or its slot camera) is not read; the hold's line names what it
--- stopped and 'camera: probe top hold +1 s' shows whether her whole body came back.
-Cam.SEQ,Cam.SEQ_ACTOR='/UIStudio_Accessory_','/Script/LevelSequence.LevelSequenceActor'
+-- swapped with the hold each frame: no_hold_while_sb_list_shows).
+-- Schizo's recording of 13 Dec 2026 (log 06:33:00 to 06:33:25): UIStudio_Object_Start_NoBlend did the same at the open
+-- of the Weapons page, its close cut to a close-up too. SB's Equipment Blueprint asks for a Start sequence at our
+-- InvenOpen and for an End one at our InvenClose, by its last slot. The equip logic FUN_141db38a0 ('PlaySequence', call
+-- at 0x141db42e6) plays it through FUN_1424bed50, which looks the tag up in the studio's SequenceResourceDataAsset
+-- (+0x598, map count +0x38 against +0x64) and plays nothing with an empty map [V Ghidra 26123051]. So while the
+-- whole-body view holds, that property is NO_SEQS, the empty default object of its class: no sequence starts and the
+-- camera has one writer. Never nil: a sequence that finishes reads the asset with no null check (FUN_1424bfaa0). SB's
+-- asset goes back with SB's views: the hold released, another framing, SB's list (listing), stop(). The studio's class
+-- default names it too, so it stays in memory meanwhile [R the cooked BP_Studio_GameMenu]. SEQS is its path, for a
+-- studio an earlier Lua load left without it. Her pose does not come from these sequences: their tracks write the
+-- CineCamera, the one on her Mesh_Body is off in each [R the cooked UIStudio_* sequences].
+-- The fallback, if the property does not take: a move off the held view stops SB's sequences by StopAllLevelSequence
+-- (exec 0x1427be5c0, body FUN_1424bf5c0). It marks them stopped (observer +0x48), so FUN_1424bfaa0 does not put the
+-- camera on the sequence's finish spline (Accessory_Start's is a close-up), as the player's own Stop() did. The line
+-- names the playing sequences whose full name holds SEQ.
+Cam.NO_SEQS='/Script/SB.Default__SBStudioSequenceDataAsset'
+Cam.SEQS='/Game/GameDesign/Level/Studio/UIStudioData_Seq_New.UIStudioData_Seq_New'
+Cam.SEQ,Cam.SEQ_ACTOR='/UIStudio_','/Script/LevelSequence.LevelSequenceActor'
 Cam.REACH_N=300 -- applies (frames) a framing may take before one 'not reached' line names the values.
 -- s after a Head page row's probe line (probe) that the second line reads the studio again: SB's damping has moved it.
 Cam.PROBE_T=1
@@ -323,6 +336,8 @@ function Cam.new(o)
     -- SB moved it since; top_said: its line said (one a Lua load).
     local top_hold,top_at,top_moved,top_said=false,nil,false,false
     local seq_said=false -- Cam.SEQ's line said (one a hold: top_view()).
+    -- Cam.SEQ's note: {a, full, asset} while SB's sequence asset is off the studio a; its line said; it failed.
+    local seqs_out,seqs_said,no_seqs_out=nil,false,false
     -- SB's list shows (tick's list): SB's list owns the camera, so no hold puts ours back (Schizo 6 Dec 2026, a screen
     -- recording: our top view held from the Presets tile into SB's suit list, the view swapped each frame between SB's
     -- list close-up and our whole-body view). The hold reads the camera afresh after the list.
@@ -359,21 +374,55 @@ function Cam.new(o)
     -- A trigger level pressed (was: pressed at the last tick: released only under RELEASE).
     local function pressed(was,v) v=tonumber(v) or 0; if was then return v>=Cam.RELEASE end return v>Cam.PRESS end
     local function fail(why) if not said then said=true; log('camera: '..tostring(why)) end end
-    -- Cam.SEQ's note: SB's playing studio sequences stopped (ctx: the studio actor); the first stop of a hold logs
+    -- Cam.SEQ's note: SB's sequence asset back on the studio it was taken from, while that lives.
+    local function let_seqs()
+        local q=seqs_out
+        if not q then return end
+        seqs_out=nil
+        local ran,why=pcall(function()
+            if U.valid(q.a) and full(q.a)==q.full then q.a.SequenceResourceDataAsset=q.asset end
+        end)
+        if not ran then fail(why) end
+    end
+    -- And out of the studio s, a sequence that plays stopped first. Not tried again in this Lua load once it failed.
+    local function keep_seqs(s)
+        if no_seqs_out or seqs_out and seqs_out.full==s.full then return end
+        let_seqs() -- Another studio's.
+        local ran,why=pcall(function()
+            local a,none=s.a,U.find(Cam.NO_SEQS)
+            local asset=assert(U.valid(a.SequenceResourceDataAsset),'no asset on the studio')
+            if full(asset)==full(none) then asset=U.find(Cam.SEQS) end
+            if a:IsPlayingAnyLevelSequence()==true then a:StopAllLevelSequence() end
+            seqs_out={a=a,full=s.full,asset=asset}
+            a.SequenceResourceDataAsset=none
+            local now=U.valid(a.SequenceResourceDataAsset)
+            assert(now and full(now)==full(none),'the property did not take')
+            if not seqs_said then
+                seqs_said=true
+                log(("camera: SB's studio sequences kept out of our whole-body view: %s off the studio until it ends "..
+                    '(one line a Lua load)'):format(full(asset)))
+            end
+        end)
+        if not ran then
+            no_seqs_out=true
+            let_seqs()
+            log("camera: SB's studio sequences not kept out of our whole-body view: "..tostring(why))
+        end
+    end
+    -- The fallback: SB's playing studio sequences stopped (ctx: the studio actor); the first stop of a hold logs
     -- them and the probe a PROBE_T s later.
     local function stop_seqs(ctx)
         local ran,err=pcall(function()
+            if ctx:IsPlayingAnyLevelSequence()~=true then return end
             local names={}
             for _,x in ipairs((U.actors_of(U.find(Cam.SEQ_ACTOR),'LevelSequenceActor',ctx))) do
                 local p=U.valid(x.SequencePlayer)
                 local q=p and U.valid(p.Sequence)
                 local name=q and full(q) or ''
-                if name:find(Cam.SEQ,1,true) and p:IsPlaying()==true then
-                    p:Stop()
-                    names[#names+1]=name
-                end
+                if name:find(Cam.SEQ,1,true) and p:IsPlaying()==true then names[#names+1]=name end
             end
-            if #names>0 and not seq_said then
+            ctx:StopAllLevelSequence()
+            if not seq_said then
                 seq_said=true
                 log(("camera: SB's studio sequence moved our held view: %s stopped (one line a hold)")
                     :format(table.concat(names,', ')))
@@ -624,10 +673,12 @@ function Cam.new(o)
                         'load)'):format(kept))
                 end
             end
-            -- SB's camera glide (Cam.GLIDE's note): the camera back on the spline at the kept yaw.
+            -- SB's camera glide (Cam.GLIDE's note): the camera back on the spline at the kept yaw. Not while the top view
+            -- holds: the hold below answers once the camera is still, one writer (recording of 13 Dec 2026: the view
+            -- swapped each frame).
             local gy=nil
-            if kept and not base and not restore and not zero and dyaw==0 and dzoom==0 and not carrier and not back
-                and not nudged and a.TargetCameraRotationYaw==kept
+            if kept and not (top_hold and framed==nil and not listing) and not base and not restore and not zero
+                and dyaw==0 and dzoom==0 and not carrier and not back and not nudged and a.TargetCameraRotationYaw==kept
                 and math.abs(a.LastCameraRotationYaw-kept)<=0.001
                 and math.abs(a.TargetSplineProgress-(a.LastSplineProgress or a.TargetSplineProgress))<=0.001 then
                 local c=cine(s)
@@ -662,7 +713,7 @@ function Cam.new(o)
                         if w and (math.abs(l.X-w.X)+math.abs(l.Y-w.Y)+math.abs(l.Z-w.Z)>Cam.TOP_HOLD
                             or math.abs(r.Pitch-w.Pitch)+math.abs(r.Yaw-w.Yaw)+math.abs(r.Roll-w.Roll)>Cam.GLIDE
                             or math.abs(fov-w.fov)>Cam.GLIDE) then
-                            if framed==nil and not top_moved then stop_seqs(s.a) end
+                            if framed==nil then stop_seqs(s.a) end
                             top_moved=true
                             top_at={X=l.X,Y=l.Y,Z=l.Z,Pitch=r.Pitch,Yaw=r.Yaw,Roll=r.Roll,fov=fov}
                         elseif w and top_moved then
@@ -783,6 +834,7 @@ function Cam.new(o)
     local function apply(base)
         local s=studio()
         if not s then return end
+        if top_hold and framed==nil and not listing and not base then keep_seqs(s) else let_seqs() end
         local ran,why=pcall(apply_writes,s,base)
         carrier,lit,dyaw,dzoom,zero,top=false,false,0,0,false,false
         if not ran then fail(why) end
@@ -1092,7 +1144,11 @@ function Cam.new(o)
     -- Her whole body on the top screen (Cam.TOP), as a zoom step reaches it; nothing while the Head page frames. It
     -- holds after it is reached (Cam.TOP_HOLD) until top_view(false).
     function self.top_view(v)
-        if v==false then top_hold,top_at,top_moved=false,nil,false; return end
+        if v==false then
+            top_hold,top_at,top_moved=false,nil,false
+            let_seqs() -- At once: SB's list may open in this frame.
+            return
+        end
         if not loaded then load() end
         top,top_hold,top_at,top_moved,seq_said=true,true,nil,false,false
         apply()
@@ -1186,6 +1242,7 @@ function Cam.new(o)
         framed,framed_at,hold,want,kept,before=nil,nil,nil,nil,nil,nil -- No Head page framing or kept yaw over SB's views after the page stops.
         carrier_said,probe_t=false,nil
         top_hold,top_at,top_moved=false,nil,false
+        let_seqs()
         at=nil -- Read again next time: SB's values are back.
         px,py=nil,nil
     end
