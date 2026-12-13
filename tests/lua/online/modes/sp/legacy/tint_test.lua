@@ -1,8 +1,8 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- online/modes/sp/legacy/main.lua's rlTintNew: the tier colour goes only on the slots that carry the parameter, with
--- each channel at 1.0 at most and no glow power. reset() gives a pooled body its materials back. The test switches each
+-- online/modes/sp/legacy/main.lua's rlTintNew: world tiers' colours on every slot (body tint x 3, glow power 20), no
+-- glow on a placeholder slot. reset() gives a pooled body its materials back. The test switches each
 -- turn one old write off. main.lua runs only in game, so this test loads RL_TINT and rlTintNew from the source. Fake
 -- meshes, materials and instances stand in for the game's.
 local src=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
@@ -34,6 +34,11 @@ local function instance_of(parent)
         return v and {R=v.R,G=v.G,B=v.B,A=v.A} or {R=0,G=0,B=0,A=1}
     end
     function mid:SetVectorParameterValue(n,v) self.values[n]=v end
+    function mid:SetScalarParameterValue(n,v) self.values[n]=v end
+    function mid:K2_GetTextureParameterValue(n)
+        local t=n=='Emissive' and self.parent.mask
+        return t and {GetFName=function() return {ToString=function() return t end} end} or nil
+    end
     function mid:GetFName() return 'MID_'..self.parent.name end
     return mid
 end
@@ -76,44 +81,45 @@ local function make(f)
         flags=function() return f end,base_classes={CH_BODY=true}})
     return t,logs
 end
-local function max_channel(v) return math.max(v.R,v.G,v.B) end
+local function near(v,r,g,b) return math.abs(v.R-r)<1e-9 and math.abs(v.G-g)<1e-9 and math.abs(v.B-b)<1e-9 end
 
--- A body-tint class: only the slot with 'Base Color Tint' gets a colour, blended toward red, every channel <= 1.
+-- A body-tint class: the colour x 3 as body tint and the glow at power 20. A slot with no glow mask of its own (the
+-- placeholder texture of words): the body tint x 3 and no glow.
 do
-    local skin=material('M_Skin',{['Base Color Tint']=WHITE,EmissiveColor={R=0.5,G=0.5,B=0.5,A=1}})
-    local marks=material('M_Marks',{EmissiveColor={R=1,G=1,B=1,A=1}})
+    local skin=material('M_Skin',{['Base Color Tint']=WHITE})
+    skin.mask='T_Own_Mask'
+    local marks=material('M_Marks',{EmissiveColor=WHITE})
+    marks.mask='DefaultTexture_RGB'
     local c=enemy({skin,marks},{'Body','Glyphs'})
     local t,logs=make({})
     t.apply(c,'CH_BODY',RED)
-    local s0,s1=c.Mesh.slots[1],c.Mesh.slots[2]
-    assert(s0.dynamic and s1==marks,'only the skin slot is an instance')
-    local v=s0.values['Base Color Tint']
-    assert(v and max_channel(v)<=1 and v.R>0.9 and v.G<0.3 and v.A==1,'blended toward red, under 1.0')
-    assert(s0.values.EmissiveColor==nil,'no glow write on a body-tint class')
-    assert(#c.Mesh.wide==0 and #c.Mesh.scalar==0,'no every-slot write, no glow power')
-    assert(#logs==2 and logs[1]:find('TINT MAT CH_BODY [0/2] slot=Body mat=M_Skin',1,true) and logs[1]:find('coloured')
-        and logs[2]:find('slot=Glyphs mat=M_Marks',1,true) and logs[2]:find('left alone'),'one MAT line a slot')
-    -- reset: the pooled body has its own materials back.
+    local a,b=c.Mesh.slots[1].values,c.Mesh.slots[2].values
+    assert(near(a['Base Color Tint'],3,0.15,0.15) and near(a.EmissiveColor,1,0.05,0.05) and a.EmissivePower==20)
+    assert(near(b['Base Color Tint'],3,0.15,0.15) and near(b.EmissiveColor,0,0,0) and b.EmissivePower==0)
+    assert(#logs==1 and logs[1]=='TINT CH_BODY: base tint and glow, placeholder slots tinted: 1',logs[1])
     t.reset(c)
     assert(c.Mesh.slots[1]==skin and c.Mesh.slots[2]==marks,'materials back after reset')
-    -- A second body of the class: no MAT line again, only the planned slot made.
-    local c2=enemy({material('M_Skin',skin.params),material('M_Marks',marks.params)},{'Body','Glyphs'})
-    t.apply(c2,'CH_BODY',RED)
-    assert(#logs==2,'the class is learnt once')
-    assert(c2.Mesh.made==1 and not c2.Mesh.slots[2].dynamic,'second body: only slot 0 made an instance')
+    t.apply(c,'CH_BODY',RED)
+    assert(#logs==1,'one line a class')
 end
 
--- A glow class: 'EmissiveColor' only where the glow is on, times its brightness, never 'EmissivePower'.
+-- A glow class: the glow at power 20, no body tint but on its placeholder slots.
 do
-    local body=material('M_Body',{EmissiveColor={R=0.4,G=0.2,B=0.1,A=1}})
-    local dark=material('M_Dark',{EmissiveColor={R=0,G=0,B=0,A=1}})
-    local c=enemy({body,dark},{'Body','Eyes'})
-    local t=make({})
+    local body,none,marks=material('M_Body'),material('M_None'),material('M_Marks')
+    body.mask,marks.mask='T_Own_Mask','DefaultTexture_RGB'
+    local c=enemy({body,none,marks},{})
+    local t,logs=make({})
     t.apply(c,'CH_GLOW',RED)
-    local v=c.Mesh.slots[1].values.EmissiveColor
-    assert(v and math.abs(v.R-0.4)<1e-9 and max_channel(v)<=0.4,'colour times the glow brightness')
-    assert(c.Mesh.slots[2]==dark,'a slot whose glow is off is left alone')
-    assert(#c.Mesh.scalar==0,'no EmissivePower')
+    for i=1,2 do
+        local v=c.Mesh.slots[i].values
+        assert(near(v.EmissiveColor,1,0.05,0.05) and v.EmissivePower==20)
+    end
+    -- beside a placeholder slot the slot with its own mask gets the body tint too; one with no mask does not
+    assert(near(c.Mesh.slots[1].values['Base Color Tint'],3,0.15,0.15),'the masked slot')
+    assert(c.Mesh.slots[2].values['Base Color Tint']==nil,'the slot with no mask')
+    local v=c.Mesh.slots[3].values
+    assert(near(v['Base Color Tint'],3,0.15,0.15) and v.EmissivePower==0)
+    assert(logs[1]=='TINT CH_GLOW: glow, placeholder slots tinted: 1',logs[1])
 end
 
 -- A game instance already on the slot: reset writes the values from before back onto it.
@@ -122,7 +128,8 @@ do
     local c=enemy({mid},{'Body'})
     local t=make({})
     t.apply(c,'CH_BODY',RED)
-    assert(c.Mesh.slots[1]==mid and mid.values['Base Color Tint'].G<0.3,'the existing instance is coloured')
+    assert(c.Mesh.slots[1]==mid and mid.values['Base Color Tint'].G<0.3 and mid.values.EmissivePower==nil,
+        'the existing instance is coloured, its glow power left alone')
     t.reset(c)
     assert(mid.values['Base Color Tint'].G==1,'its value from before is back')
 end

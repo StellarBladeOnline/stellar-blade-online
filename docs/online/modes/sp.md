@@ -741,21 +741,26 @@ and shows it only once it stands at its gate or ring point, inside the arrival p
 `rlTintNew` in `legacy/main.lua` colours a tiered enemy. `applyTier` calls it. `resetLook` gives a pooled body its
 own materials back, so a recycled body comes back plain.
 
-- A class with a body tint (`hasBaseTint`, 8 classes) gets `Base Color Tint` on each slot that carries it. The value
-  moves 85% of the way from the slot's own tint toward the tier colour. Each channel stays at 1.0 or less.
-- Any other class gets `EmissiveColor` on each slot whose glow is on: the tier colour times that glow's brightness,
-  1.0 at most. `EmissivePower` is never written.
+- The colours are those of world tiers ([tiers.md](../../fight/tiers.md)). Every slot gets `EmissiveColor` at the tier
+  colour with `EmissivePower` 20. A class with a body tint (`hasBaseTint`, 8 classes) also gets `Base Color Tint` at
+  the colour x 3.
+- A slot whose `Emissive` texture is `DefaultTexture_RGB` has no glow mask of its own. That texture is a picture of
+  words. The slot gets `Base Color Tint` at the colour x 3 and no glow. On a body with such a slot, each slot with a
+  mask of its own gets that body tint beside its glow.
+- A slot that already held an instance of the game's keeps its own `EmissivePower`.
+- A dead body keeps its colour until SP uses that body again.
 - Each slot gets its own dynamic material instance. Its material and each value are saved before the first write.
 - The records go by body address. SP writes to a saved instance only while the body's mesh has the saved address and
   the slot still holds that instance. A body at a reused address is left alone. A map change drops every record.
-- The first body of a class logs one `TINT MAT <class> [slot/slots] slot=<slot name> mat=<material> <param>=<r,g,b>`
-  line per slot, with `coloured` or `left alone`. The slots left alone keep their own material for that class.
+- The first body of a class logs one line: `TINT <class>: base tint and glow, placeholder slots tinted: <count>`, or
+  `glow` for a class with no body tint.
 
 The old tint wrote every slot: the body tint at the colour x 1.8, or the glow colour with `EmissivePower` 4. Players
-saw text-like marks on the skin. Test switches bring back one old write at a time. Put the words on the first line of
-`tintflags.txt` in SP's folder (`Mods\StellarBladeOnline\SurvivalProtocol`). SBO reads only the words that start
-with `tint` there. Outside SBO, SP's `debugflags.txt` takes them too. The tint needs SBO's `core.unreal`. Outside SBO
-the log says `TINT off: core.unreal not loaded` and no enemy is coloured. Each switch on logs `TINT switch <word> is on`.
+saw text-like marks on the skin: the glow of the placeholder texture. Test switches bring back one old write at a
+time. Put the words on the first line of `tintflags.txt` in SP's folder (`Mods\StellarBladeOnline\SurvivalProtocol`).
+SBO reads only the words that start with `tint` there. Outside SBO, SP's `debugflags.txt` takes them too. The tint
+needs SBO's `core.unreal`. Outside SBO the log says `TINT off: core.unreal not loaded` and no enemy is coloured. Each
+switch on logs `TINT switch <word> is on`.
 
 | Switch | What it does |
 |---|---|
@@ -882,5 +887,5 @@ gauge. It checks that every
 modifier of `legacy/generated.lua` has its short lines and fits its plate and that the chips hide.
 `tests/lua/online/modes/sp/legacy/sbo_test.lua` checks that `legacy/sbo.lua` finds SBO's folder from SP's folder in
 both layouts: `Mods\RoguelikeMode` beside `Mods\StellarBladeOnline` and `Mods\StellarBladeOnline\SurvivalProtocol`.
-`tests/lua/online/modes/sp/legacy/tint_test.lua` checks the tier colour: only the slots that carry the parameter,
-channels at 1.0 at most, no `EmissivePower`, the materials back at a reset and each test switch.
+`tests/lua/online/modes/sp/legacy/tint_test.lua` checks the tier colour: the body tint x 3, the glow at power 20, no glow
+on a placeholder slot, the materials back at a reset and each test switch.
