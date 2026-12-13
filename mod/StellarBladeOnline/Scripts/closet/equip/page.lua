@@ -78,6 +78,8 @@
 --     its sort step FUN_141dcda10; its refill FUN_141dc9810 keeps it when the slot's modes have it, else takes the
 --     slot's first mode (0x141dca2f0-0x141dca307) [V Ghidra 1 Dec 2026]. The same here: one closet sort kept with its
 --     list kind over SB's grid; a list of another kind drops it (that list has no Custom or Stock).
+--     With a custom outfit worn and no sort kept, the Nano Suit list's first open in a menu opening shows the Custom
+--     list (SB's has no row for a pack suit). The Custom list opens on the worn row.
 --     The Custom list closing (Stock, back) gives SB's list the focus again. Each sort step and each closed page entry
 --     logs its cause once a Lua load ('closet sort step from ...', 'page entry <id> closed: <cause>').
 --   The closet's pages (closet/equip/page_model.lua on one ui/kit/online_page.lua page in the master, rows in SB's list
@@ -1928,7 +1930,7 @@ function EquipPage.new(o)
         cam_said=nil -- The camera's refusal is logged again on this page.
         -- Our list stands in for SB's ListView (closet/equip/region_list.lua INTO, TITLE).
         rows=rows or region_rows(id,nil,sub)
-        local at=(tile or id=='weapons') and pace.worn_at(rows) or nil
+        local at=(tile or id=='weapons' or id=='custom') and pace.worn_at(rows) or nil
         if not region.open(id,rows,m,sb_view(m),at,region_label(e),sub) then
             put_back(e)
             shown_sig=nil
@@ -2041,6 +2043,7 @@ function EquipPage.new(o)
     -- cause: what stepped it (logged once a cause, with the sort it left).
     local function sort_step(cause)
         kept=nil -- A sort chosen on the list: the one kept from before is old.
+        if sort_kind=='suit' then pace.suit_sorted=true end
         why('step '..tostring(sort)..' '..cause,("closet sort step from %s: %s"):format(sort or "SB's",cause))
         if sort==nil then
             if not open_custom() then return end
@@ -2062,11 +2065,13 @@ function EquipPage.new(o)
     local function sort_again()
         local k=kept
         kept=nil
-        log(("equip: closet sort back at the list's open: %s (kept since the list closed)"):format(k.sort))
+        log(("equip: closet sort %s: %s (%s)"):format(k.worn and "at the list's open" or "back at the list's open",k.sort,
+            k.worn and 'a custom outfit is worn' or 'kept since the list closed'))
         if k.sort=='custom' then
             if not open_custom() then return end
         else list.refresh() end
         sort=k.sort
+        if k.worn then pace.suit_sorted=true end
         top(true)
     end
     -- The Nano Suit search (Schizo 8 Dec 2026, closet/equip/search.lua o.search): '/' or a click on its hint on the
@@ -2283,11 +2288,18 @@ function EquipPage.new(o)
             sort_last,sort_seen,texts_by=v,{[v]=true},{}
             texts_at=inven_texts()
             keep_texts(texts_at,v)
+            -- Issue 124: SB's Nano Suit list has no row for a pack suit, so with one worn it opened on Skin Suit. It
+            -- opens on the Custom list then, on the worn row: once a menu opening, never after the player sorted it.
+            if kind=='suit' and not (kept or sort or pace.suit_sorted) and next(worn())
+                and pace.worn_at(o.custom_rows and o.custom_rows('suit')) then
+                kept={kind='suit',sort='custom',away=true,worn=true}
+            end
             if kept and kept.away and not sort then sort_again() end
             return
         end
         if v==sort_last then return end
         kept=nil -- SB sorted its list: that sort is the one to keep now.
+        if sort_kind=='suit' then pace.suit_sorted=true end
         local was=sort_last
         sort_last=v
         if not sort then learn_label(v) end
@@ -4261,7 +4273,7 @@ function EquipPage.new(o)
         reselect,asked,release_at=nil,0,-math.huge
         pace.pend,pace.warm,pace.hv,pace.due,pace.mslots=nil,nil,nil,nil,nil
         cam_on,l3,cam_said,cam_at=false,nil,nil,nil
-        sort,sort_last,sort_seen,sort_kind=nil,nil,{},nil
+        sort,sort_last,sort_seen,sort_kind,pace.suit_sorted=nil,nil,{},nil,nil
         pcall(label_show,nil) -- SB's sort label back while it lives.
         if pace.search then pcall(pace.search.clear) end
         texts_at,hint_wait,sb_click,clicks_read,clicked,click_at=nil,nil,nil,false,nil,nil

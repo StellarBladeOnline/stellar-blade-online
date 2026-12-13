@@ -411,7 +411,13 @@ local function make(w, real, opts)
             hovered = function() return s.hint_hover end}), pad_device = function() return s.pad_dev end,
         -- The Earring list's custom rows: s.ear_ids (the CNS earrings installed), none by default.
         custom_rows = function(kind)
-            if kind ~= 'earring' then return {row('custom:x'), row('custom:y')} end
+            if kind ~= 'earring' then
+                local rows = {row('custom:x'), row('custom:y')}
+                for _, r in ipairs(rows) do -- s.worn_marks: the worn mark, as closet/equip/rows.lua gives it.
+                    for _, c in ipairs(s.worn) do if s.worn_marks and c.fit == r.fit then r.worn = true end end
+                end
+                return rows
+            end
             local out = {}
             for i, id in ipairs(s.ear_ids or {}) do out[i] = row(id) end
             return out
@@ -7556,6 +7562,50 @@ return run('page', {
         L.sort = 1; s.now = s.now + 0.1; p.tick()
         grid_then(p, s, L, 'suit')
         eq(p.sort(), nil, "SB's By Name chosen last: no Custom")
+    end,
+    -- Issue 124: with a custom outfit worn the Nano Suit list opened on its first row (Skin Suit), since SB's list has
+    -- no row for a pack suit. Its first open in a menu opening shows the Custom list on the worn row. A player who
+    -- sorts the list keeps the sort chosen; the next menu opening starts again.
+    the_suit_list_opens_on_the_worn_custom_outfit = function()
+        local function open(p, s, L, kind)
+            L.kind = nil; s.now = s.now + 0.1; p.tick()
+            L.sort = 0; L.kind = kind or 'suit'; s.now = s.now + 0.1; p.tick()
+        end
+        local p, s, L, _, _, _, R = make({})
+        s.worn_marks = true
+        s.worn = {{fit = 'y'}}
+        open(p, s, L)
+        eq(p.sort(), 'custom', 'the first open') same(R.opens, {'custom'}) eq(R.at, 'custom:y', 'on the worn row')
+        eq(s.tops[#s.tops], true)
+        eq(count(s.logs, "equip: closet sort at the list's open: custom (a custom outfit is worn)"), 1)
+        -- Stock, then SB's own sort: kept at the list's next open in this menu.
+        s.top_n = 1; s.now = s.now + EquipPage.TOP_SETTLE + 0.01; p.tick() eq(p.sort(), 'stock')
+        s.top_n = 1; s.now = s.now + EquipPage.TOP_SETTLE + 0.01; p.tick() eq(p.sort(), nil)
+        open(p, s, L)
+        eq(p.sort(), nil, "SB's own sort stays") same(R.opens, {'custom'})
+        -- The menu closed and opened again.
+        s.page = 0; s.now = s.now + 0.1; p.tick()
+        s.page = 1
+        open(p, s, L)
+        eq(p.sort(), 'custom', 'the next menu opening')
+        -- SB's By Name chosen before the custom outfit was put on: that sort stays too.
+        p, s, L = make({})
+        s.worn_marks = true
+        open(p, s, L)
+        eq(p.sort(), nil, "no custom outfit worn: SB's own sort")
+        L.sort = 1; s.now = s.now + 0.1; p.tick()
+        s.worn = {{fit = 'y'}}
+        open(p, s, L)
+        eq(p.sort(), nil, "SB's By Name stays")
+        -- A worn suit with no Custom row (a game suit the player does not own), and the Earring list.
+        p, s, L, _, _, _, R = make({})
+        s.worn_marks = true
+        s.worn = {{fit = 'SB.CH_P_EVE_02'}}
+        open(p, s, L)
+        eq(p.sort(), nil, 'not a custom outfit')
+        s.worn = {{fit = 'y'}}
+        open(p, s, L, 'earring')
+        same(R.opens, {}, 'not on the Earring list')
     end,
     -- Between two list reads our tiles' focus is read only on a frame input may have moved it (a pad
     -- word, a key, a held key or pad bit, EquipPage.SENSE s after); with none, at the next list read (TICK).
