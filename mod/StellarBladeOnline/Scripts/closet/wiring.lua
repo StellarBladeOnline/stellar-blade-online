@@ -1180,6 +1180,7 @@ equip=function(M,Ui)
             materials(c,ours)
             return ours
         end,
+        light=Turntable.light,
         dress=function(c,ours)
             ours:SetSkeletalMesh(c.SkeletalMesh,true)
             materials(c,ours)

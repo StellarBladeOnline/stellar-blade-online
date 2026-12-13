@@ -36,10 +36,13 @@ local function rig(opts)
         sword = function() return r.c end,
         stand = function(c) r.made = r.made + 1; return r.o end,
         dress = function(c, ours) r.dressed = r.dressed + 1 end,
-        drop = function(ours) r.dropped = r.dropped + 1 end,
+        drop = function(ours)
+            if ours ~= r.o then ours.drops = (ours.drops or 0) + 1 else r.dropped = r.dropped + 1 end
+        end,
         key = function(c) return r.key end,
-        shot = function() return {at = {X = 0, Y = 0, Z = 100}, rot = {Pitch = 0, Yaw = 0, Roll = 0}} end,
-        body = function() return {X = 400, Y = 0, Z = 0} end,
+        shot = function() return {at = {X = 0, Y = 0, Z = 100}, rot = {Pitch = 0, Yaw = r.yaw or 0, Roll = 0}} end,
+        body = function() return r.her or {X = 400, Y = 0, Z = 0} end,
+        light = opts.light and function(c, def) return opts.light(r, c, def) end,
         bounds = function(m) return m.bounds end,
         clock = function() return r.now end,
         log = function(m) r.log[#r.log + 1] = m end,
@@ -49,6 +52,18 @@ local function rig(opts)
         full = function(x) return x.full end,
     })
     return r
+end
+
+-- A rig whose lights are fakes: each place counted and kept, each drop counted.
+local function lit()
+    local lights = {}
+    local r = rig({light = function()
+        local l = {full = 'light ' .. #lights + 1, places = 0}
+        function l:K2_SetWorldLocationAndRotation(at) self.at, self.places = at, self.places + 1 end
+        lights[#lights + 1] = l
+        return l
+    end})
+    return r, lights
 end
 
 run('turntable', {
@@ -210,6 +225,93 @@ run('turntable', {
         function ours:CreateDynamicMaterialInstance() error('no instance') end
         Turntable.materials(c, ours, false, say)
         eq(ours.slots[1], edge) eq(#logs, 1) assert(logs[1]:find('no instance'), logs[1])
+    end,
+    -- Playtest of 11 Dec 2026: weapons black or lit from one side. SB's channel-0 studio lights stay where they are and
+    -- miss the turntable once the view turns. Two lights of ours stay on the camera's side of the weapon.
+    two_lights_stay_on_the_cameras_side = function()
+        local r, lights = lit()
+        r.t.tick(true); r.t.tick(true)
+        eq(#lights, 2, 'made once') eq(#lights, #Turntable.LIGHTS)
+        local F = Turntable.FRAC
+        local spot = {X = 400 * F, Y = 0, Z = 100 + (Turntable.MID - 100) * F}
+        for i, l in ipairs(lights) do
+            local a = Turntable.LIGHTS[i].at
+            vec_near(l.at, {X = spot.X - a[1], Y = a[2], Z = spot.Z + a[3]}, 'yaw 0, light ' .. i)
+            assert(l.at.X < spot.X, 'nearer the camera than the weapon')
+        end
+        r.yaw, r.her = 90, {X = 0, Y = 400, Z = 0} -- The view turned a quarter: she is along +Y, right is -X.
+        r.t.tick(true)
+        for i, l in ipairs(lights) do
+            local a = Turntable.LIGHTS[i].at
+            vec_near(l.at, {X = -a[2], Y = spot.X - a[1], Z = spot.Z + a[3]}, 'yaw 90, light ' .. i)
+        end
+        eq(#lights, 2, 'the same two')
+    end,
+    the_lights_go_with_ours = function()
+        for _, how in ipairs({'off', 'stop', 'studio'}) do
+            local r, lights = lit()
+            r.t.tick(true)
+            if how == 'off' then r.t.tick(false); r.t.tick(false)
+            elseif how == 'stop' then r.t.stop(); r.t.stop()
+            else
+                local old = r.c
+                r.c = {SkeletalMesh = r.mesh, calls = {}, SetHiddenInGame = old.SetHiddenInGame}
+                r.t.tick(true)
+                eq(#lights, 4, 'made again on the new studio') eq(lights[3].drops, nil)
+            end
+            eq(lights[1].drops, 1, how) eq(lights[2].drops, 1, how)
+        end
+        -- The studio freed with its level: no call on a freed light.
+        local r, lights = lit()
+        r.t.tick(true)
+        local placed = lights[1].places
+        lights[1].freed = true
+        r.t.tick(true)
+        eq(lights[1].places, placed, 'a freed light is not placed')
+        r.t.tick(false)
+        eq(lights[1].drops, nil) eq(lights[2].drops, 1)
+    end,
+    the_weapon_turns_without_its_lights = function()
+        for _, light in ipairs({function() return nil end, function() error('no light') end}) do
+            local r = rig({light = light})
+            r.t.tick(true); r.t.tick(true)
+            eq(r.made, 1, 'stands once') eq(r.t.turning(), true) assert(r.o.world, 'placed')
+            local n = 0
+            for _, l in ipairs(r.log) do if l:find('light', 1, true) then n = n + 1 end end
+            eq(n, 1, 'said once: ' .. table.concat(r.log, ' | '))
+            r.t.tick(false)
+            eq(r.dropped, 1)
+        end
+    end,
+    -- The light itself over a fake studio actor: a PointLightComponent set up as closet/equip/camera.lua's, its radius
+    -- too short for her. One that fails half made is taken off.
+    a_light_is_made_on_the_studio_actor = function()
+        local U = require('core.unreal')
+        local find = U.find
+        U.find = function(p) return p:find('KismetMath') and {MakeTransform = function() return 'id' end} or p end
+        local calls, l = {}, obj('PointLight')
+        for _, n in ipairs({'SetMobility', 'SetIntensityUnits', 'SetIntensity', 'SetSourceRadius', 'SetCastShadows',
+            'SetAttenuationRadius'}) do
+            l[n] = function(_, v) calls[#calls + 1] = n .. ' ' .. tostring(v) end
+        end
+        function l:K2_DestroyComponent() calls[#calls + 1] = 'destroyed' end
+        local actor = obj('Studio')
+        function actor:AddComponentByClass(c) calls[#calls + 1] = c; return l end
+        function actor:FinishAddComponent() calls[#calls + 1] = 'finish' end
+        local sword = {GetOwner = function() return actor end}
+        local ran, why = pcall(function()
+            eq(Turntable.light(sword, {cd = 40}), l)
+            same(calls, {'/Script/Engine.PointLightComponent', 'SetMobility 2', 'SetIntensityUnits 1',
+                'SetIntensity 40', 'SetSourceRadius 20', 'SetCastShadows false', 'finish', 'SetAttenuationRadius 250'})
+            calls = {}
+            function l:SetIntensity() error('no setter') end
+            local good, e = pcall(Turntable.light, sword, {cd = 40})
+            eq(good, false) assert(tostring(e):find('no setter'), e)
+            eq(calls[#calls], 'destroyed', 'nothing left on the studio')
+            eq(Turntable.light({GetOwner = function() end}, {cd = 40}), nil, 'no studio actor')
+        end)
+        U.find = find
+        assert(ran, why)
     end,
     no_sword_or_camera_does_nothing = function()
         local r = rig()

@@ -18,6 +18,14 @@ Turntable.HEIGHT=170 -- cm, EVE's height: the weapon looks FILL of it.
 Turntable.FILL=0.8
 Turntable.SPEED=40 -- degrees a second.
 
+-- Our own lights on the weapon: at, cm from its middle toward the camera, to the right and up as the camera sees it;
+-- cd, candelas. SB's only studio lights on lighting channel 0, our copy's channel, are three fixed SpotLight_Item_*
+-- spots [R the cooked BP_Studio_GameMenu]. They light this place at the unturned view and miss it once the view turns
+-- (playtest of 11 Dec 2026: weapons black or lit from one side). REACH, cm: her middle is farther than that from both
+-- at the whole-body view.
+Turntable.LIGHTS={{at={90,-70,60},cd=40},{at={80,80,-10},cd=15}}
+Turntable.REACH=250
+
 -- v turned by the rotator rot, as FRotationMatrix does (degrees; Pitch about Y, Yaw about Z, Roll about X).
 function Turntable.rotate(v,rot)
     local p,y,r=math.rad(rot.Pitch or 0),math.rad(rot.Yaw or 0),math.rad(rot.Roll or 0)
@@ -59,8 +67,37 @@ function Turntable.materials(c,ours,stock,log)
     end
 end
 
+-- One of LIGHTS (def) made on the studio actor of SB's sword c, or nil with no actor; one that fails half made is taken
+-- off. As closet/equip/camera.lua's lights: deferred, Movable before the setters, finished on the actor's root.
+-- UFunction params read in Ghidra, build 26123051: AddComponentByClass 0x146e19150, FinishAddComponent 0x146e193d0,
+-- SetMobility 0x146e68870, SetIntensityUnits 0x146e53700, SetIntensity 0x146e52ca0, SetSourceRadius 0x146e62140,
+-- SetCastShadows 0x146e53350, SetAttenuationRadius 0x146e536b0, K2_DestroyComponent 0x146e1be50.
+function Turntable.light(c,def)
+    local a=U.valid(c:GetOwner())
+    if not a then return nil end
+    local id=U.find('/Script/Engine.Default__KismetMathLibrary'):MakeTransform({X=0,Y=0,Z=0},{Pitch=0,Yaw=0,Roll=0},
+        {X=1,Y=1,Z=1})
+    local l=U.valid(a:AddComponentByClass(U.find('/Script/Engine.PointLightComponent'),false,id,true))
+    if not l then return nil end
+    local ran,why=pcall(function()
+        l:SetMobility(2) -- Movable.
+        l:SetIntensityUnits(1) -- Candelas.
+        l:SetIntensity(def.cd)
+        l:SetSourceRadius(20)
+        l:SetCastShadows(false)
+        a:FinishAddComponent(l,false,id)
+        l:SetAttenuationRadius(Turntable.REACH) -- Movable and registered.
+    end)
+    if not ran then
+        pcall(function() l:K2_DestroyComponent(l) end)
+        error(why,0)
+    end
+    return l
+end
+
 -- o: sword (fn -> the studio sword component or nil), stand (fn(sword) -> a new component of ours drawing its mesh
--- and materials), dress (fn(sword, ours): its mesh and materials on ours again), key (fn(sword) -> its mesh's path),
+-- and materials), light (fn(sword, def) -> a light of ours, def one of LIGHTS; optional),
+-- dress (fn(sword, ours): its mesh and materials on ours again), key (fn(sword) -> its mesh's path),
 -- drop (fn(ours): destroyed), valid (fn(x) -> x while it lives, else nil), full (fn(x) -> its full name), shot (fn -> closet/equip/camera.lua's shot: at, rot), body (fn
 -- -> her body component's world place or nil), bounds (fn(mesh) -> its FBoxSphereBounds: Origin, BoxExtent), clock
 -- (default os.clock), log. where (fn(component) -> a line on its place and state; optional): said once a weapon, a
@@ -68,7 +105,8 @@ end
 function Turntable.new(o)
     local self={}
     local clock=o.clock or os.clock
-    local kept -- {c, ours, key}: SB's sword, the component that turns in its place, the mesh it draws.
+    -- {c, ours, key, lights}: SB's sword, the component that turns in its place, the mesh it draws, our lights on it.
+    local kept
     local start -- The clock at the turn's start.
     local said=false
     local function fail(why)
@@ -91,9 +129,28 @@ function Turntable.new(o)
         local k=kept
         kept,start=nil,nil
         if live(k.ours,k.ours_name) then pcall(o.drop,k.ours) end
+        for _,l in ipairs(k.lights) do if live(l.c,l.name) then pcall(o.drop,l.c) end end
         if not live(k.c,k.name) then return end
         local ran,why=pcall(function() k.c:SetHiddenInGame(false,true) end)
         if not ran then fail(why) end
+    end
+    -- Our lights made once with ours. The weapon stands without one that cannot be made.
+    local function make_lights()
+        for _,def in ipairs(o.light and Turntable.LIGHTS or {}) do
+            local ran,l=pcall(o.light,kept.c,def)
+            if ran and l then kept.lights[#kept.lights+1]={c=l,name=o.full(l),at=def.at}
+            else tell('light','a light not made: '..tostring(not ran and l or 'no component')) end
+        end
+    end
+    -- Each light at its place from spot, the weapon's middle, for a camera looking along yaw.
+    local function place_lights(spot,yaw)
+        for _,l in ipairs(kept.lights) do
+            if o.valid(l.c) then
+                local d=Turntable.rotate({X=-l.at[1],Y=l.at[2],Z=l.at[3]},{Yaw=yaw})
+                l.c:K2_SetWorldLocationAndRotation({X=spot.X+d.X,Y=spot.Y+d.Y,Z=spot.Z+d.Z},{Pitch=0,Yaw=0,Roll=0},
+                    false,{},false)
+            end
+        end
     end
     -- on: a sword of ours turns in front of her, SB's hidden; off: ours gone, SB's shown again (once).
     function self.tick(on)
@@ -114,8 +171,9 @@ function Turntable.new(o)
             if not kept then
                 local ours=o.stand(c)
                 if not ours then return tell('stand','no component of ours made') end
-                kept={c=c,ours=ours,key=key,since=clock(),name=o.full(c),ours_name=o.full(ours)}
+                kept={c=c,ours=ours,key=key,since=clock(),name=o.full(c),ours_name=o.full(ours),lights={}}
                 c:SetHiddenInGame(true,true)
+                make_lights()
             elseif kept.key~=key then -- Another weapon picked: its mesh and materials on ours.
                 o.dress(c,kept.ours)
                 kept.key,kept.since=key,clock()
@@ -126,17 +184,20 @@ function Turntable.new(o)
             local F=Turntable.FRAC
             local spot={X=cam.at.X+(her.X-cam.at.X)*F,Y=cam.at.Y+(her.Y-cam.at.Y)*F,
                 Z=cam.at.Z+(her.Z+Turntable.MID-cam.at.Z)*F}
-            local yaw=((cam.rot and cam.rot.Yaw or 0)+(clock()-start)*Turntable.SPEED)
+            local view=cam.rot and cam.rot.Yaw or 0
+            local yaw=view+(clock()-start)*Turntable.SPEED
             local l,rot,s=Turntable.place(b,spot,yaw)
             kept.ours:K2_SetWorldLocationAndRotation(l,rot,false,{},false)
             kept.ours:SetWorldScale3D({X=s,Y=s,Z=s})
+            local lit,dark=pcall(place_lights,spot,view)
+            if not lit then tell('light place','a light not placed: '..tostring(dark)) end
             tell('placed',('%s put at %s (extent %s, scale %.2f), camera %s, her %s'):format(tostring(key),v3(l),
                 v3(b.BoxExtent),s,v3(cam.at),v3(her)))
             local later='later '..tostring(key)
             if o.where and not told[later] and clock()-kept.since>1 then
                 local function at(x) local ran2,line=pcall(o.where,x); return ran2 and tostring(line) or '?' end
-                tell(later,("a second after %s stood: ours %s; SB's sword %s"):format(tostring(key),at(kept.ours),
-                    at(c)))
+                tell(later,("a second after %s stood: ours %s; SB's sword %s; %d lights of ours around %s"):format(
+                    tostring(key),at(kept.ours),at(c),#kept.lights,v3(spot)))
             end
         end)
         if not ran then fail(why) end
