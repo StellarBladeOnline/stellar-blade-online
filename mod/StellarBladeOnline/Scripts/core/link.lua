@@ -254,6 +254,8 @@ status_overlay=compact
 daynight=on
 # Night darkness: 0 (light nights) to 100 (dark nights), 50 by default.
 daynight_dark=50
+# Drone light: on or off, on by default. On, EVE's drone lights the way at night, on this PC only.
+drone_light=on
 # Weather: on or off, on by default. On, each region has its own weather from the same clock, the same for every
 # player. Off keeps the sky clear in solo only: in a Coop session, a match or the realm the weather stays on.
 weather=on
@@ -306,7 +308,8 @@ local DEFAULTS={menu_key='F5',host_key='none',status_key='F6',leave_key='F8',rac
     status_overlay='compact',who_can_join='public',friends_ask='off',max_players='4',auto_coop_save='ask',
     shared_quests='on',
     quest_deny='',revive='on',cutscene_wait='on',follow_host='ask',follow_key='F7',collide='on',mod_names='on',shortcut_load='on',
-    pvp_spike='on',sbo_lobby='on',shared_world='on',shared_story='on',daynight='on',daynight_dark='50',weather='on',
+    pvp_spike='on',sbo_lobby='on',shared_world='on',shared_story='on',daynight='on',daynight_dark='50',
+    drone_light='on',weather='on',
     pause_tab='on',hide_popups='on',
     gun_mode='on',gun_key='F4',scoreattack='on',fishing='on',race_match='on',emote_key='F2',emote_pad='dpad_left',
     photohunt='on',closet_key='F1',scaling_sp='on',scaling_online='off'}
@@ -322,7 +325,7 @@ local SWITCHES={name_tag=true,shared_enemies=true,same_place=true,same_spawns=tr
     photo_ghost=true,photo_name_tag=true,ui_sounds=true,chat=true,partner_bar=true,partner_arrow=true,partner_card=true,
     card_details=true,shared_quests=true,revive=true,cutscene_wait=true,collide=true,mod_names=true,shortcut_load=true,
     pvp_spike=true,sbo_lobby=true,shared_world=true,shared_story=true,friends_ask=true,bike=true,daynight=true,weather=true,
-    pause_tab=true,hide_popups=true,gun_mode=true,scoreattack=true,fishing=true,race_match=true,
+    drone_light=true,pause_tab=true,hide_popups=true,gun_mode=true,scoreattack=true,fishing=true,race_match=true,
     photohunt=true,spectate=true,scaling_sp=true,scaling_online=true}
 -- The play rules: what changes play for every player, decided by the SBO server (GET /v1/rules, main/rules.lua), never
 -- by sbo-settings.txt. Each one's fixed default above (DEFAULTS) holds while no server answered. scaling_sp and

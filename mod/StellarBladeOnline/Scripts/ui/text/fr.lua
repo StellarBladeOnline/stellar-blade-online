@@ -40,7 +40,7 @@ return {
         follow_host="Suivre l'hôte",follow_key="Rejoindre l'hôte",menu='Menu SBO',hangup='Raccrocher',
         status_overlay="Ligne d'état",race_key='Poser un point de contrôle',
         bike='Moto',bike_key='Monter ou descendre de la moto',bike_pose='Pose sur la moto (test)',
-        gun_mode='Mode fusil',gun_key='Sortir ou ranger le fusil',daynight='Jour et nuit',weather='Météo',daynight_dark='Obscurité de la nuit',
+        gun_mode='Mode fusil',gun_key='Sortir ou ranger le fusil',daynight='Jour et nuit',weather='Météo',daynight_dark='Obscurité de la nuit',drone_light='Lumière du drone la nuit',
         pause_tab='Onglet En ligne du menu pause',
         hide_popups='Masquer les popups en ligne',
         spectate='Regarder un ami quand je tombe',

@@ -398,6 +398,12 @@ key('RETURN')
 assert(settings_text:find('\ndaynight=off\n',1,true) and select(2,focus())=='Off' and #asked==day_asks
     and logged('menu: daynight=off saved in sbo-settings.txt'))
 key('RETURN'); assert(settings_text:find('\ndaynight=on\n',1,true) and select(2,focus())=='On')
+-- Drone light at night: likewise; the module reads the same settings table at its next pass.
+to('Drone light at night'); assert(select(2,focus())=='On' and dn.o.settings.drone_light==true)
+key('RETURN')
+assert(settings_text:find('\ndrone_light=off\n',1,true) and select(2,focus())=='Off' and dn.o.settings.drone_light==false
+    and #asked==day_asks)
+key('RETURN'); assert(settings_text:find('\ndrone_light=on\n',1,true) and dn.o.settings.drone_light==true)
 -- The Online tab: On by default; a change is saved at once and the next 250 ms pass asks the native part pausetab off
 -- or on (ui/kit/pause_tab.lua's slow; the fixture's stand-in asks as it does).
 to('Online tab in the pause menu'); assert(select(2,focus())=='On')

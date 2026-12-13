@@ -673,7 +673,8 @@ assert(#notes==1 and notes[1]=="settings: line 1: 'maybe' is not allowed for day
 -- after daynight in a new file; the darkness a whole number from 0 to 100, a bad value keeps 50 with a line.
 assert(Link.parse_settings('').weather==true and Link.parse_settings(Link.DEFAULT).weather==true)
 assert(Link.parse_settings('').daynight_dark==50 and Link.parse_settings(Link.DEFAULT).daynight_dark==50)
-assert(Link.DEFAULT:find('\ndaynight=on\n# Night darkness[^\n]*\ndaynight_dark=50\n# Weather: on or off, on by '
+assert(Link.DEFAULT:find('\ndaynight=on\n# Night darkness[^\n]*\ndaynight_dark=50\n# Drone light: on or off, on by '
+    ..'default.[^\n]*\ndrone_light=on\n# Weather: on or off, on by '
     ..'default.[^\n]*\n[^\n]*\nweather=on\n'))
 assert(Link.parse_settings('weather=OFF').weather==false and Link.parse_settings('daynight_dark=0').daynight_dark==0)
 assert(Link.parse_settings('daynight_dark=100').daynight_dark==100)
@@ -681,6 +682,10 @@ for _,bad in ipairs({'101','-1','5.5','dark',''}) do
     s,notes=Link.parse_settings('daynight_dark='..bad)
     assert(s.daynight_dark==50 and #notes==1,bad)
 end
+-- drone_light (world/daynight/floodlight.lua): on by default, a bad value keeps it on with a line.
+assert(Link.parse_settings('').drone_light==true and Link.parse_settings('drone_light=OFF').drone_light==false)
+s,notes=Link.parse_settings('drone_light=maybe')
+assert(s.drone_light==true and #notes==1)
 -- The pause menu's Online tab: on by default, last in a new file, its comment right after sbo_lobby.
 assert(Link.parse_settings('').pause_tab==true and Link.parse_settings('pause_tab=OFF').pause_tab==false
     and Link.DEFAULT:find('\nsbo_lobby=on\n# Online tab: on or off, on by default.',1,true)

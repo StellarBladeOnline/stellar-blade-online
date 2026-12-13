@@ -40,7 +40,7 @@ return {
         photo_pause='Kuvaustilan tauko (kokeellinen)',menu='SBO-valikko',hangup='Lopeta puhelu',
         status_overlay='Tilarivi',race_key='Aseta kilvan rastipiste',
         bike='Moottoripyörä',bike_key='Nouse pyörän kyytiin tai pois',bike_pose='Ajoasento (testi)',
-        gun_mode='Kivääritila',gun_key='Ota kivääri esiin tai pane pois',daynight='Päivä ja yö',weather='Sää',daynight_dark='Yön pimeys',
+        gun_mode='Kivääritila',gun_key='Ota kivääri esiin tai pane pois',daynight='Päivä ja yö',weather='Sää',daynight_dark='Yön pimeys',drone_light='Dronen valo yöllä',
         pause_tab='Online-välilehti taukovalikossa',
         hide_popups='Piilota ponnahdusikkunat verkossa',
         spectate='Katso ystävää, kun kaadun',
