@@ -58,9 +58,10 @@ function Floodlight.new(o)
         if not best then return end
         d={actor=best,light=assert(U.valid(best.SpotLight),'the drone has no SpotLight'),
             flare=assert(U.valid(best.FX_Lensflare),'the drone has no FX_Lensflare'),class=U.address(best:GetClass())}
-        -- A light already on is an earlier load's: it goes on from there, with its shadow owed.
+        -- A light already on is an earlier load's: it goes on from there, with its shadow and gun mode's hiding owed.
         level=math.min(1,best.lightAddByVol/power)
         d.shadow=level>0 and d.light.CastShadows==false
+        d.shown=d.flare.bHiddenInGame==true and d.light.bHiddenInGame==false
     end
     -- What goes with the light, on or off: its shadow, and gun mode's hiding.
     local function shadow(on)
@@ -143,7 +144,11 @@ function Floodlight.new(o)
         at=now
         if step<=0 then return end
         level=level<goal and math.min(goal,level+step) or math.max(goal,level-step)
-        try(function() if held() then write() end end)
+        try(function()
+            if not held() then return end
+            write()
+            if level==0 then parts(false) end -- Before a Lua reload can lose what is owed.
+        end)
     end
     -- sbo off: SB's light in this call.
     function self.stop(her)

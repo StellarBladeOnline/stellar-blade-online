@@ -141,6 +141,16 @@ mine=drone(0,{lightAddByVol=POWER,radiusAddByVol=REACH,SpotLight=component(false
 light=world({mine})
 pass(light,{goal=0}); frames(light,3); pass(light,{goal=0})
 assert(mine.lightAddByVol==0 and mine.SpotLight.CastShadows==true and looks==1)
+-- A reload just after the fade ends finds nothing owed: the last frame of the fade gave the shadow back.
+mine=drone(0); light=world({mine})
+pass(light,{goal=1}); frames(light,3); pass(light,{goal=0}); frames(light,3)
+assert(mine.lightAddByVol==0 and mine.SpotLight.CastShadows==true)
+-- A reload with the rifle out: the light shown alone is hidden again at dawn.
+mine=drone(0); light=world({mine})
+pass(light,{goal=1}); frames(light,3); gun(mine,true); pass(light,{goal=1})
+light=world({mine})
+pass(light,{goal=0}); frames(light,3)
+assert(mine.lightAddByVol==0 and mine.SpotLight.bHiddenInGame==true and mine.SpotLight.bVisible==false)
 -- A shadow SB itself turned off stays off.
 mine=drone(0,{SpotLight=component(false)})
 light=world({mine})
