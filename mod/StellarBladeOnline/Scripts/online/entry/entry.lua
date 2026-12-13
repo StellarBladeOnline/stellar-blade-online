@@ -16,11 +16,11 @@
 -- - once a title visit, the menu looked up once a second (TRIES at most) until ShortCut shows, since SB may have run
 --   RefreshMenuItem before the hooks were on.
 -- - the left mouse button's presses since the last pass (o.clicks): while ShortCut shows under the mouse and the
---   Online flow is not open, one or more is an accept. Presses made at other times are dropped. SB binds the click of
---   the Button_Action child of 11 lobby slots in 0x141ef3420 (to 0x141eeee40, which sends PressAccept to the UI
---   manager's current widget), never ShortCut's, so a click on it reaches no EventNotification. An accept by click and
---   one by PressAccept less than SAME s apart are one accept: the second is dropped with a line. Without a count (nil)
---   it says so once a Lua load.
+--   Online flow is not open, one or more is an accept. Presses made at other times are dropped, the first pass after
+--   the flow's close included. SB binds the click of the Button_Action child of 11 lobby slots in 0x141ef3420 (to
+--   0x141eeee40, which sends PressAccept to the UI manager's current widget), never ShortCut's, so a click on it
+--   reaches no EventNotification. An accept by click and one by PressAccept less than SAME s apart are one accept: the
+--   second is dropped with a line. Without a count (nil) it says so once a Lua load.
 -- Leaving the title logs the visit's counts. Away from the title nothing is touched. In SBO Xion (a type-5 zone, where
 -- SB builds EVE again from the newest save of its list) it logs the native part's newestsave= status line once a
 -- stay. stop (sbo off) collapses ShortCut again if it shows it. The hooks stay registered: each asks off() first.
@@ -43,6 +43,7 @@ function Entry.new(o)
     local walks=0 -- The class looks this Lua load that walked every object and missed: TRIES at most.
     local at_title,visit,passes,classes_said,found,tries=false,0,0,false,false,0
     local touched=nil -- The ShortCut slot shown, until the visit ends.
+    local was_busy=false -- The Online flow was open at the last click pass.
     local counts={}
     local stay_said,stay_waits,stopped=false,0,false
     local clock=o.clock or os.clock
@@ -111,20 +112,24 @@ function Entry.new(o)
         end)
     end
     -- The left clicks since the last pass: an accept when ShortCut shows under the mouse. Read at every title pass, so
-    -- the presses made before ShortCut shows or while the flow is open are dropped.
+    -- the presses made before ShortCut shows or while the flow is open are dropped. So are those the first pass after
+    -- its close reads: a click made while it was still open can be one of them.
     local function clicks_pass()
         if not o.clicks then return end
+        local busy=o.busy~=nil and o.busy()==true
+        local closing=was_busy
+        was_busy=busy
         local ok,n=pcall(o.clicks)
         if not ok or n==nil then
             if not no_clicks_said then
                 no_clicks_said=true
-                log('entry: no left click count (the closet module off or an older DLL): a click on Online does nothing'
-                    ..(ok and '' or ': '..tostring(n)))
+                log('entry: no left click count (the game window is not in front, the closet module is off or the '
+                    ..'DLL is older): a click on Online does nothing until there is one'..(ok and '' or ': '..tostring(n)))
             end
             return
         end
         local b=touched
-        if n<1 or not b or o.busy and o.busy() then return end
+        if n<1 or not b or busy or closing then return end
         guard('click',function()
             if not (E.object(b) and E.shown(b)) then return end
             if E.hovered(b) then

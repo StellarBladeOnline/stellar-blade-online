@@ -245,7 +245,9 @@ function Travel.new(o)
         return linked==true
     end
     -- Whether the travel's target holds: the host for the follow (target nil, a guest), else member target linked.
+    -- Never in a match lobby: the native part refuses camps? and spot? there.
     local function linked(target)
+        if link.match() then return false end
         if not target then return guest() end
         local mode,m=link.mode(),link.member(target)
         return (mode=='host' or mode=='guest') and m~=nil and m.linked==true

@@ -89,6 +89,7 @@ function Lobby.new(o)
     local ask,leaving=nil,nil
     local timer,counting=nil,nil -- The countdown part; Model.count's state.
     local room_on,back_at,hover,hover_at=false,nil,false,0
+    local hover_x,hover_y=nil,nil -- The pointer's place at the last look.
     local P=Parts.new(kit,log,'lobby')
     local call,make,sync,look,broken=P.call,P.make,P.sync,P.look,P.broken
     for _,kind in ipairs(ORDER) do kit.warm_part(ASSET[kind]) end
@@ -630,6 +631,11 @@ function Lobby.new(o)
         if counting and timer then write_time(now) end
         if screen and not ask and now>=hover_at then
             hover_at=now+HOVER
+            -- A resting pointer looks at nothing: the keys and a new row count change the row under it without the
+            -- mouse moving. With no pointer read (nil) the hover is compared at each look.
+            local x,y=kit.pointer()
+            if hover~=false and x and x==hover_x and y==hover_y then return end
+            hover_x,hover_y=x,y
             local i,id=under()
             local key=i or id
             local moved=hover~=false and key~=hover

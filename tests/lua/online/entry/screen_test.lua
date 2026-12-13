@@ -17,6 +17,7 @@ local T=require('ui.text')
 local Chat=require('core.line')
 
 local calls,built,holder,inputting,moved={},{},nil,false,{}
+local retakes={} -- By group: its take asked for the mouse cursor and for a retake.
 local field_text=''
 local kit={}
 function kit.add(name,place,build)
@@ -62,10 +63,11 @@ local shown={}
 function kit.show(name,on) shown[name]=on end
 function kit.move(name,_,y) moved[name]=y end
 function kit.sound(name) calls[#calls+1]='sound '..name end
-function kit.input(on,who)
+function kit.input(on,who,mouse,again)
     if on then
         if inputting and holder==who then return end
         holder,inputting=who,true
+        retakes[who]=mouse==true and again==true
         calls[#calls+1]='input true '..who
     elseif inputting and holder==who then
         inputting=false
@@ -123,6 +125,7 @@ assert(flow.view().cursor==cursor and flow.view().kind==kind and #calls==0,
 whole=true
 s.tick()
 assert(calls[#calls]=='input true entry')
+assert(retakes.entry,'The list keeps the input when SB takes it back (an alt-tab)')
 -- The list: the loading screen gone, the list shown in French.
 assert(not black and shown.entry and shown.entry_note and not shown.entry_text and not s.typing())
 assert(not shown.entry_shade,'No shade over the stage')
@@ -178,6 +181,7 @@ answer(200,{slots={{slot=1,character={id='c1',name='Lin',model='lily',level=12,x
 s.tick()
 s.nav('delete')
 assert(shown.entry_text and s.typing() and calls[#calls]=='input true entry_text' and fv.field.h=='Lin')
+assert(retakes.entry_text,'So does the text box')
 assert(v.title.s=='Supprimer Lin' and nv.text.s==w.delete_about:format('Lin') and v.enter2[1].s=='Supprimer')
 field_text='Lim'
 s.nav('select')

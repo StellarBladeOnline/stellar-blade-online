@@ -812,8 +812,9 @@ Following the host is for the guest, on a coop save, with `follow_host` not `off
   (`the native part refused: <why>`), or the warp never started 10 s after the game took the call (`refused:stuck`).
   After a warp that never started, the travel stays off on that map until you change map. A fault turns the travel off
   until the game restarts (`travel off: fault ...` in `sbo-link.log`).
-- No notice at all: `follow_host=off`, `follow_key=none` (use `sbo travel host`), you are the host, your own save is
-  loaded, or the host is within 150 m of you on your map. Press F7 and read the `travel refused:` line.
+- No notice at all: `follow_host=off`, `follow_key=none` (use `sbo travel host`), you are the host, you are in a
+  match lobby (`not a guest in a session`), your own save is loaded, or the host is within 150 m of you on your map.
+  Press F7 and read the `travel refused:` line.
 - A second F7 within 2.5 s is refused in the log only (`one request to the host each 2.5 s`).
 - F7 within 5 m of the host is refused in the log only (`the host is within 5 m`). With his ghost hidden or not yet
   placed, the log says `the host's place on this map is unknown`.
