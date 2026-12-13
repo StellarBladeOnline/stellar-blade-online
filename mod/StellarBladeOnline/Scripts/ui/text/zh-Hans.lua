@@ -427,6 +427,7 @@ return {
             no_base='无基础身体',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='武器',blood_edge='Blood Edge',
+            weapon_failed='此武器未能加载：其包可能缺少文件。原因见 UE4SS.log。',
             tiles={title='衣橱',presets='保存并读取 EVE 的完整造型。',head='在任何身体上更换 EVE 的脸部、眼睛、穿孔和配饰。',weapons='选择 EVE 的剑：Blood Edge 或已安装的武器模组。',mix='把不同服装的单件搭配在一起。测试版。'},
             hints={search='搜索',search_box='搜索服装',sub='类别',colour='颜色和选项',colour_short='自定义',camera='相机/灯光',pan='平移/高度',light='灯光',bright='亮度',reset='重置',leave='退出',sort='排序：%s',
                 zoom='缩放',rotate='旋转',bright_hold='按住＋扳机键：亮度',move='移动灯光',

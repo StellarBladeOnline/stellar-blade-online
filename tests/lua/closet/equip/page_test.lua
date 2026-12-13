@@ -580,6 +580,48 @@ end
 local SPEAR = {id = 'weapon:spear:1', fit = 'spear', v = 1, text = 'Spear - Dia Elias · Closed',
     icon = '/Game/Mods/Dia/T_Spear'}
 
+local SABER = {id = 'weapon:saber:1', fit = 'saber', v = 1, text = 'Lightsaber'}
+-- The studio's sword under the real closet/weapon.lua and turntable.lua: Z.shown() is the mesh path a player sees, ours
+-- or SB's. Z.bad: mesh paths that fail usable (the saber's). Z.picks: the meshes asked of usable.
+local function showcase()
+    local Z = {bad = {['/Game/Saber.Saber'] = true}, picks = {}}
+    local sword = {vis = false, hidden = false}
+    function sword:SetSkeletalMesh(m) self.SkeletalMesh = m end
+    function sword:IsVisible() return self.vis and not self.hidden end
+    function sword:SetVisibility(v) self.vis = v end
+    function sword:SetHiddenInGame(h) self.hidden = h end
+    local actor = {Mesh_Weapon = sword}
+    local function item(fit, mesh)
+        return {UniqueFitID = fit, Slot = 'Weapon', DisplayName = fit, Variants = {{Mesh = mesh, Name = ''}}}
+    end
+    local items = {spear = item('spear', '/Game/Spear.Spear'), saber = item('saber', '/Game/Saber.Saber')}
+    Z.SW = require('closet.weapon').new({any = true, items = function() return items end,
+        usable = function(path)
+            Z.picks[#Z.picks + 1] = path
+            if Z.bad[path] then return nil, path .. ' has no skeleton' end
+            return {path = path, Skeleton = {}}
+        end,
+        pawn = function() return actor end, components = function(a) return {a.Mesh_Weapon} end,
+        mesh_path = function(c) return c.SkeletalMesh and c.SkeletalMesh.path end,
+        valid = function(x) return x ~= nil end, store = function() return nil end,
+        save = function() end, log = function() end, words = function() return T.en end})
+    local ours
+    Z.TT = require('closet.equip.turntable').new({sword = Z.SW.sword,
+        stand = function(c)
+            ours = {path = c.SkeletalMesh.path}
+            function ours:K2_SetWorldLocationAndRotation() end
+            function ours:SetWorldScale3D() end
+            return ours
+        end,
+        dress = function(c, x) x.path = c.SkeletalMesh.path end, drop = function() ours = nil end,
+        key = function(c) return c.SkeletalMesh.path end,
+        shot = function() return {at = {X = 0, Y = 0, Z = 0}} end, body = function() return {X = 1, Y = 0, Z = 0} end,
+        bounds = function() return {Origin = {X = 0, Y = 0, Z = 0}, BoxExtent = {X = 1, Y = 1, Z = 50}} end,
+        valid = function(x) return x end, full = tostring, log = function() end})
+    function Z.shown() return ours and ours.path or sword:IsVisible() and sword.SkeletalMesh.path or nil end
+    return Z
+end
+
 -- A page on the Exterior grid (no list kind) with our button id focused.
 local function on_button(w, id, opts)
     local p, s, L, S, ST, B, R = make(w, nil, opts)
@@ -2279,6 +2321,52 @@ return run('page', {
         p.pad('back')
         p.tick()
         eq(sword:IsVisible(), false, 'hidden off the page')
+    end,
+    -- Playtest of 11 Dec 2026: on a weapon that fails to load the showcase kept turning the weapon before it. It is
+    -- empty there and the row says so; the weapon before it, picked again, stands again.
+    a_weapon_that_fails_to_load_empties_the_showcase = function()
+        local failed = T.en.closet.equip.weapon_failed
+        ok(type(failed) == 'string' and failed ~= '', 'its text')
+        local Z, W = showcase(), weapons({SPEAR, SABER})
+        local p, _, _, _, _, _, R = on_button({}, 'weapons', {weapon = W, studio_weapon = Z.SW, turntable = Z.TT})
+        p.pad('select')
+        R.sel = R.rows[2]; p.tick(); p.tick()
+        eq(Z.shown(), '/Game/Spear.Spear') eq(R.sel.line, nil)
+        R.sel = R.rows[3]; p.tick()
+        eq(Z.shown(), nil, 'empty: neither ours nor SB\'s sword') eq(R.sel.line, failed, 'said on its row')
+        p.tick()
+        eq(Z.shown(), nil, 'and stays empty')
+        R.sel = R.rows[2]; p.tick()
+        eq(Z.shown(), '/Game/Spear.Spear', 'the same weapon stands again') eq(R.sel.line, nil)
+        -- The catalogue read again on the bad row: its new row says it still.
+        R.sel = R.rows[3]; p.tick()
+        W.cat = {}
+        p.tick()
+        R.sel = R.rows[3]; p.tick()
+        eq(R.sel.line, failed, 'the row made again says it') eq(Z.shown(), nil)
+        -- A pack mended since: the next hover shows it and takes the line off.
+        Z.bad = {}
+        R.sel = R.rows[2]; p.tick()
+        R.sel = R.rows[3]; p.tick()
+        eq(Z.shown(), '/Game/Saber.Saber') eq(R.sel.line, nil)
+        p.pad('back'); p.tick()
+        eq(Z.shown(), nil, 'off the page')
+    end,
+    -- Select on it: the worn mark stays on the old weapon and the row says why, after the rows are made again too.
+    select_on_a_weapon_that_fails_says_so_on_its_row = function()
+        local failed = T.en.closet.equip.weapon_failed
+        local W = weapons({SABER})
+        local pick = W.pick
+        function W.pick() return false, 'no skeleton' end
+        local p, _, _, _, _, _, R = on_button({}, 'weapons', {weapon = W})
+        p.pad('select')
+        R.sel = R.rows[2]
+        p.pad('select')
+        ok(failed) eq(R.rows[2].line, failed) eq(R.rows[2].worn, nil) eq(R.rows[1].line, nil) eq(R.rows[1].worn, true)
+        W.pick = pick
+        R.sel = R.rows[2]
+        p.pad('select')
+        eq(R.rows[2].line, nil, 'worn at a later Select: no line') eq(R.rows[2].worn, true)
     end,
     -- Review of b4548f6d6: under the Favorites sort a category step went on to empty lists. It goes to the next
     -- category with a favourite; with none, the same one. Base Body with no favourite body: the Default sort.

@@ -1664,15 +1664,24 @@ function EquipPage.new(o)
     end
     -- The Weapons page's rows (closet/weapon.lua's rows): Blood Edge (the weapon glyph), then each CNS weapon variant
     -- (its pack picture, a display row's), the worn one marked. No fit: no studio outfit wear, no Colour & options.
+    -- pace.weapon_bad: the ids whose mesh failed to load, said in SB's detail panel under the row's name (List.line);
+    -- another catalogue asks them again.
+    pace.weapon_bad={}
+    function pace.weapon_failed(id)
+        if not pace.weapon_bad[id] then return nil end
+        local eq=((o.words and o.words() or EMPTY).closet or EMPTY).equip
+        return eq and eq.weapon_failed
+    end
     function pace.weapon_rows()
         local worn_id,out=o.weapon.worn(),{}
-        pace.weapon_items=o.weapon.items and o.weapon.items()
+        local items=o.weapon.items and o.weapon.items()
+        if items~=pace.weapon_items then pace.weapon_items,pace.weapon_bad,pace.wielded=items,{},nil end
         for i,r in ipairs(o.weapon.rows()) do
             -- Game check of d28f0bd2b: weapon packs name SB's Nano Suit icon (/Game/Art/UI/...) or '' as their
             -- OutfitImage; their rows drew a suit or an empty frame. Those take the weapon glyph.
             local icon=type(r.icon)=='string' and r.icon~='' and not r.icon:find('^/Game/Art/UI/') and r.icon or nil
             out[i]={id=r.id,text=r.text,icon=icon,display=icon and true or nil,glyph=not icon and 'weapon' or nil,
-                weapon=true,worn=r.id==worn_id or nil}
+                weapon=true,worn=r.id==worn_id or nil,line=pace.weapon_failed(r.id)}
         end
         return out
     end
@@ -1680,7 +1689,12 @@ function EquipPage.new(o)
     -- the worn mark moved. A refused pick (a mesh that fails usable) says why.
     function pace.weapon_pick(row)
         local good,why=o.weapon.pick(row.id)
-        if not good then log('equip: '..tostring(row.id)..' not worn: '..tostring(why)) end
+        if not good then
+            log('equip: '..tostring(row.id)..' not worn: '..tostring(why))
+            pace.weapon_bad[row.id]=true
+        elseif pace.weapon_bad[row.id] then -- It loads now: the showcase asks it again.
+            pace.weapon_bad[row.id],pace.wielded=nil,nil
+        end
         local e=stack[#stack]
         region.open(e.region,region_rows(e.region),menu(),sb_view(),row.id,nil)
         return true
@@ -1699,13 +1713,21 @@ function EquipPage.new(o)
         pace.wield_on=on or nil
         local row=on and region.seen() -- The row the tick read (region pages keep no cur).
         local id=row and row.weapon and row.id or o.weapon.worn()
-        if id~=pace.wielded then pace.wielded=id; o.studio_weapon.pick(id) end
+        -- Playtest of 11 Dec 2026: a weapon that failed to load left the one before it turning. A refused pick empties
+        -- the showcase (ours off, SB's sword hidden) and says so on its row until the next pick.
+        if id~=pace.wielded then
+            pace.wielded=id
+            pace.wield_bad=o.studio_weapon.pick(id)==false or nil
+            pace.weapon_bad[id]=pace.wield_bad
+        end
+        if row and row.weapon then row.line=pace.weapon_failed(id) end
         o.studio_weapon.tick()
+        local shown=on and not pace.wield_bad
         -- Schizo 8 Dec 2026 (the turntable): on the page the sword turns in front of her (closet/equip/turntable.lua).
-        if o.turntable then o.turntable.tick(on) end
+        if o.turntable then o.turntable.tick(shown) end
         -- SB's sword shows on the page only while no copy of ours turns in its place (test-all 9 Dec: show(true) unhid
         -- it beside ours, a second copy); off the page it is hidden after the turntable's back() unhid it.
-        local vis=on and not (o.turntable and o.turntable.turning())
+        local vis=shown and not (o.turntable and o.turntable.turning())
         if o.studio_weapon.show and (on or pace.sword_shown) then
             pace.sword_shown=on or nil
             o.studio_weapon.show(vis)
