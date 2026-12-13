@@ -205,4 +205,62 @@ do
     w.down[TOP]=true; frames(gun,3); w.pawn.skill=true; frames(gun,10); gun.toggle_now(); frames(gun,1)
     assert(not gun.state.on and gun.state.strong==nil and sword.bOwnerNoSee==false,'put away in a takedown')
 end
+
+-- 9. A takedown out of a running skill, which SB ends and replaces in one go: IsRunningSkill never reads false, only the
+--    montage changes. From a dodge, from a guard that was let go (longer than stow_max) and from the takedown before it.
+do
+    local function plays(gun,sword,w,why)
+        for _=1,8 do
+            frames(gun,60)
+            assert(sword.bOwnerNoSee==false and w.scale==0,why..': the sword plays the takedown')
+        end
+        w.pawn.skill,w.montage=false,nil; frames(gun,40)
+        assert(sword.bOwnerNoSee==true and w.scale==1 and gun.state.strong==nil,why..': the rifle is back')
+    end
+    local w,gun,sword=world()
+    w.pawn.skill,w.montage=true,montage('Dodge'); frames(gun,10)
+    assert(presses(gun,function()
+        w.down[TOP]=true; frames(gun,3); w.down[TOP]=nil; w.montage=montage('Link'); frames(gun,10)
+        plays(gun,sword,w,'a dodge')
+    end)==0,'a dodge: no reload')
+    w,gun,sword=world()
+    assert(presses(gun,function()
+        w.down[L1]=true; w.pawn.skill,w.montage=true,montage('Guard'); frames(gun,20); w.down[L1]=nil; frames(gun,10)
+        w.down[TOP]=true; frames(gun,3); w.down[TOP]=nil; w.montage=montage('Link'); frames(gun,10)
+        plays(gun,sword,w,'a guard')
+        w.down[TOP]=true; frames(gun,3); w.down[TOP]=nil; w.pawn.skill,w.montage=true,montage('Link2'); frames(gun,60)
+        w.pawn.skill,w.montage=false,nil; frames(gun,3)
+        assert(gun.state.stow~=nil,'the rifle still unfolds')
+        w.down[TOP]=true; frames(gun,3); w.down[TOP]=nil; w.pawn.skill,w.montage=true,montage('Link3'); frames(gun,10)
+        plays(gun,sword,w,'a takedown before it')
+    end)==0,'a guard: no reload')
+    -- A press while the rifle unfolds after a guard, with no takedown: still no reload.
+    w,gun,sword=world()
+    assert(presses(gun,function()
+        w.down[L1]=true; frames(gun,20); w.down[L1]=nil; frames(gun,10); assert(gun.state.stow)
+        w.down[TOP]=true; frames(gun,40)
+    end)==0 and gun.state.stow==nil,'the rifle unfolds')
+    -- The trigger let go just before the press: the skill of the last round is no takedown, Triangle reloads.
+    w,gun,sword=world()
+    frames(gun,10)
+    assert(presses(gun,function()
+        gun.state.kick_at=clock; w.pawn.skill=true
+        w.down[TOP]=true; frames(gun,5); assert(sword.bOwnerNoSee==true)
+        w.pawn.skill=false; frames(gun,30)
+    end)==1 and sword.bOwnerNoSee==true,'the last round')
+end
+
+-- 10. A pause counts toward neither strong_max nor stow_max.
+do
+    local w,gun,sword=world()
+    w.down[TOP]=true; frames(gun,3); w.down[TOP]=nil; w.pawn.skill=true; frames(gun,30)
+    w.paused=true; frames(gun,60*25); w.paused=false; frames(gun,30)
+    assert(sword.bOwnerNoSee==false and w.scale==0,'the takedown goes on after the pause')
+    w,gun,sword=world()
+    w.down[L1]=true; frames(gun,20); w.down[L1]=nil; w.montage=montage('Guard_E'); frames(gun,10)
+    w.paused=true; frames(gun,60*5); w.paused=false; frames(gun,30)
+    assert(sword.bOwnerNoSee==false and w.scale==0,"the guard's end goes on after the pause")
+    frames(gun,60); w.paused=true; frames(gun,2); w.paused=false; frames(gun,100)
+    assert(sword.bOwnerNoSee==true and w.scale==1,'the time between two pauses counts')
+end
 print('guard_test ok')

@@ -152,8 +152,10 @@ moves that need a target start with it: `BackStab` (the Ambush), `LinkAttack`, `
 `DashAttack2`. Her plain strong attacks are refused ([SkillTable](#what-gun-mode-changes-in-the-games-data)). A press of Triangle out of firing mode waits
 0.25 s (`strong_wait`). When a skill of hers starts in that time (`IsRunningSkill`), the sword replaces the rifle until
 that skill ends and the press reloads nothing. Else the rifle reloads then. In firing mode Triangle reloads at once. The
-game's aim stance has no takedown. Gun mode cannot tell a dodge that starts in those 0.25 s from a takedown: the sword
-shows through the dodge and the reload needs another press.
+game's aim stance has no takedown. A takedown can also replace a move that still runs, such as a dodge, a parry or the
+takedown before it. Gun mode sees that by the change of her montage. A press while her sword still shows reloads nothing.
+Gun mode cannot tell a dodge that starts or changes its montage in those 0.25 s from a takedown: the sword shows through
+the dodge and the reload needs another press. A pause does not count toward the time limits of the sword.
 
 With the rifle out her sword is hidden from the player's own camera. Gun mode finds it by its mesh name or by the body
 socket it hangs on, so a weapon picked in the Closet is hidden too.

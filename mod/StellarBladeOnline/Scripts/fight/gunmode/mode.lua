@@ -1082,17 +1082,19 @@ function GunMode.new(env)
     -- SBCharacter's IsRunningSkill: its byte at +0xcdc (exec 0x142688680 on 26123051), which 0x142277990 sets at each
     -- skill's start and clears at its end.
     local function skill_runs(p) return g.try(function() return p:IsRunningSkill() end)==true end
-    -- After a press of an AttackStrong key (s.strong: at; was, a skill ran before it; reload, the key reloads too). Her
-    -- plain strong attacks are refused, so a skill that starts within cfg.strong_wait is a takedown (on). Not the
-    -- rifle's own shot (firing). Not in the game's aim, whose stance has no such move.
-    -- shortcut: a dodge within strong_wait of the press counts as one (the sword shows through it, no reload), until a
-    -- read of the skill's name is found.
+    -- After a press of an AttackStrong key (s.strong: at; was, a skill ran before it; montage, the one then; reload, the
+    -- key reloads too). Her plain strong attacks are refused, so a skill that starts within cfg.strong_wait is a
+    -- takedown (on). Not the rifle's own shot (firing). Not in the game's aim, whose stance has no such move.
+    -- SB's UseSkill (0x141ba3600) ends a skill it may cancel (0x141bfed30) and starts the next in the same call: the
+    -- byte reads true throughout, so a new montage counts as a new skill too.
+    -- shortcut: a dodge that starts or changes its montage within strong_wait of the press counts as a takedown (the
+    -- sword shows through it, no reload), until a read of the skill's name is found.
     local function strong_move(p,now,firing)
         local t=s.strong
         local run=p~=nil and skill_runs(p)
         if t.on then
             if not run or now-t.at>=cfg.strong_max then s.strong=nil end
-        elseif run and not t.was and not firing and not aim_on(p) then
+        elseif run and (not t.was or s.montage~=nil and s.montage~=t.montage) and not firing and not aim_on(p) then
             t.on=true
             g.log('input: a takedown, the sword until it ends')
         elseif not p or aim_on(p) or now-t.at>=cfg.strong_wait then
@@ -1184,6 +1186,10 @@ function GunMode.new(env)
         -- settings: a masked key would be saved as the player's own (67baef65).
         if okp and pz then
             if s.mask then pcall(s.mask); s.mask=nil end
+            -- (a takedown's and the sword's time limits stand still too)
+            local dt=now-(s.paused_at or now); s.paused_at=now
+            if s.strong then s.strong.at=s.strong.at+dt end
+            if s.stow then s.stow.at,s.stow.held=s.stow.at+dt,s.stow.held+dt end
             -- (dev only, gun_g1=on) the fixed views once per photo mode, to check the pose holds in it
             if set.g1 and s.on and g.valid(s.rifle) then
                 local photo=g.try(function() return g.cdo('/Script/SB.Default__SBAutomationBlueprintFunctionLibrary'):IsPhotoMode() end)==true
@@ -1198,6 +1204,7 @@ function GunMode.new(env)
             end
             return
         end
+        s.paused_at=nil
         dn_pc,dn_frame=pc,dn_frame+1
         -- disable's hold ends once the game's aim is off with the aim key and LT up: bTPSMode drops for a frame on a
         -- shot's skill and through a jump while either is held (e9badecf)
@@ -1226,18 +1233,21 @@ function GunMode.new(env)
         if s.prof then s.prof('head') end
         local inp=Input.read(keys,down,now,cfg,set.key,inp_buf)
         -- the player's reload: a press of a reload key while the rifle is out (rising edge). One that is an AttackStrong
-        -- key too waits until the press has started a takedown or not (strong_move).
+        -- key too waits until the press has started a takedown or not (strong_move). While her sword still shows (a guard
+        -- or a takedown just ended) a press can start a takedown but reloads nothing.
         local rk=false
         if s.on then for _,k in ipairs(cfg.reload_keys or {}) do if down(k) then rk=true end end end
         local sk=s.on and any_down(s.strong_keys)
         local reload,strong=rk and not s.reload_held,sk and not s.strong_held
         s.reload_held,s.strong_held=rk,sk
-        if (reload or strong) and s.on and not s.morph and not s.stow and not s.fallen
+        if (reload or strong) and s.on and not s.morph and not s.fallen
             and not (s.strong and s.strong.on) and not any_down(cfg.skill_mods) then
-            if strong then s.strong={at=now,was=s.skill_was,reload=reload or s.strong~=nil and s.strong.reload}
-            else pcall(ammo.manual,now) end
+            if strong then s.strong={at=now,was=s.skill_was,montage=s.montage,
+                reload=not s.stow and (reload or s.strong~=nil and s.strong.reload)}
+            elseif not s.stow then pcall(ammo.manual,now) end
         end
-        if s.strong then strong_move(g.pawn(),now,inp.fire) end
+        -- (the skill of a round lasts 0.07 s of steps: P_Eve_GunNikke_ShootSlug1_1 in SkillActiveStepTable)
+        if s.strong then strong_move(g.pawn(),now,inp.fire or now-(s.kick_at or -1)<0.15) end
         if inp.key then self.toggle(set.key) elseif inp.toggle then self.toggle('D-pad Right') end
         if s.notice_off and now-s.notice_at>=3 then pcall(s.notice_off); s.notice_off=nil end
         if set.facts then
