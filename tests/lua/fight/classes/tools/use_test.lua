@@ -5,18 +5,21 @@
 -- asks nothing and starts no cooldown; the row and the time of the tier band; sbo class band and ready refused, and a
 -- fixed band without effect, while a friend is linked; another class refused while a tool cools down. Another
 -- save, with a class or without one, has no cooldown.
+-- With nodes: the rows of each class's full tree in order, none twice and no loop; two charges; seconds off another
+-- tool; a tool started by another one; the later casts, on the enemy locked on to then, dropped with EVE down, at
+-- another save, by sbo class ready and where the tools are off.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Use=require('fight.classes.tools.use')
 local now=0
-local cooldown=require('fight.classes.tools.cooldown').new({clock=function() return now end,
-    paused=function() return false end})
-local PC={}
 local g={key='7-1',id='vitalist',rows=true,tier=0,guid=228,enemy=true}
+local cooldown=require('fight.classes.tools.cooldown').new({clock=function() return now end,
+    paused=function() return g.paused==true end})
+local PC={}
 local applied,logs,scans={},{},{}
 local u=Use.new({state=function()
         if g.off then return nil,g.off end
         return g.id,nil,g.key
-    end,cooldown=cooldown,
+    end,cooldown=cooldown,taken=function(class) assert(class==g.id); return g.taken end,
     rows=function() return g.rows end,barred=function() return g.barred end,
     target=function() if g.target_raises then error('no world') end if g.guid then return g.guid,PC end return nil,'x' end,
     enemy=function(m) scans[#scans+1]=m; if g.enemy_raises then error('unread') end return g.enemy end,
@@ -25,10 +28,11 @@ local u=Use.new({state=function()
     apply=function(pc,guid,row)
         if g.apply_raises then error('refused') end
         assert(pc==PC and guid==228)
+        if g.fail then g.fail(row) end
         applied[#applied+1]=row
     end,
     log=function(m) logs[#logs+1]=m end})
-local function wait(s) for _=1,s do now=now+1; cooldown.tick() end end
+local function wait(s) for _=1,s do now=now+1; u.tick() end end
 local function refused(i,why,n)
     local before,left=#applied,cooldown.longest()
     local ok,no,seconds=u.use(i)
@@ -99,4 +103,100 @@ assert(u.ready()==false and u.fix(2)==false and u.cooling()==at)
 assert(u.band()==3 and select(2,u.band())==false)
 g.linked=nil
 assert(u.fix(nil)==true and u.band()==3)
+
+-- The full tree of each class: what one use of each tool asks at once, then later (@ its second).
+g.key,g.id,g.tier,g.lock,g.linked='tree','vitalist',0,nil,nil
+local FULL={4,4,4}
+local function asks(i,seconds) -- The rows tool i asks, in order.
+    local from,at=#applied,now
+    assert(u.use(i)==true)
+    local out=table.concat(applied,' ',from+1)
+    for _=1,seconds*4 do
+        from=#applied
+        now=now+0.25; u.tick()
+        for k=from+1,#applied do out=out..' '..applied[k]..('@%g'):format(now-at) end
+    end
+    return out
+end
+g.taken=FULL
+for _,c in ipairs({{'vitalist','9101111 9101102 9101103 9101112','9101117'},
+        {'overseer','8000117 9101102 9101096 9101124','9101124 9101032'},
+        {'exoguard','9101132 9101044 9101022@10','9101134 9101102 9101032'},
+        {'mechanist','9101141 9101102 9101101','9101142 9101143 9101096 9101103'},
+        {'descender','9101154 9101157 9101158','9101157 9101101 9101157@2'},
+        {'lancer','9101164 9101167 9101101 9101103','9101167 9101167@2'},
+        {'tachyon','9101172 9101096','9101176 9101102 9101172'},
+        {'splicer','9101071 9101103','9101184 9101102','9101094 9101101 9101051'}}) do
+    g.id=c[1]
+    for i=1,#c-1 do
+        u.ready()
+        local got=asks(i,15)
+        assert(got==c[i+1],c[1]..' '..i..': '..got)
+    end
+end
+-- the band below for Deep stasis and Long slow
+g.id='splicer'
+for tier,rows in pairs({[3]='9101071 9101094',[5]='9101072 9101095'}) do
+    g.tier=tier; u.ready(); assert(u.use(1)); wait(1); assert(u.use(3))
+    assert(applied[#applied-4]..' '..applied[#applied-2]==rows,tier)
+end
+g.tier=0
+-- the enemy locked on to: the tool's own row, a tool started with it, the Scanner's mark of Weak field
+g.lock=15
+u.ready(); assert(asks(1,0)=='9101074 9101103'); wait(1); assert(asks(3,0)=='9101094 9101101 9101055')
+g.id='lancer'; u.ready(); assert(asks(1,0)=='9101192 9101194 9101101 9101103')
+-- a later cast takes the one she is locked on to then
+g.lock=nil; u.ready(); assert(u.use(2)); g.lock=40; wait(2); assert(applied[#applied]==9101194)
+g.lock=nil
+-- a tool started with another: no cooldown of its own, not ready while it runs, left out while it runs already
+u.ready(); assert(asks(1,0)=='9101164 9101167 9101101 9101103'); refused(2,'wait',2)
+wait(2); assert(u.left('long_shot')==0 and cooldown.owed('long_shot')==0)
+u.ready(); assert(u.use(2)); wait(1); assert(asks(1,0)=='9101164 9101101 9101103')
+g.id='overseer'; u.ready(); assert(asks(2,0)=='9101124 9101032'); wait(1)
+assert(asks(1,0)=='8000117 9101102 9101096','one sentry at a time')
+-- two charges, not while the first one runs. The cooldown goes on: the third waits for what is owed past one
+g.id='exoguard'; u.ready()
+assert(select(3,u.left('brace'))==2 and u.use(2) and select(3,u.left('brace'))==1)
+wait(9); refused(2,'wait',2); wait(2); assert(u.left('brace')==0 and u.use(2)==true)
+assert(select(3,u.left('brace'))==0 and u.cooling()==61)
+wait(11); refused(2,'wait',14); wait(14); assert(u.use(2)==true)
+-- seconds off the other tool, never under 0; Second wind makes both heal pulses ready
+g.id='vitalist'; u.ready(); assert(u.use(2)); wait(1); assert(cooldown.owed('second_wind')==219)
+assert(u.use(1) and cooldown.owed('second_wind')==209); wait(2); assert(u.use(1))
+assert(cooldown.owed('second_wind')==197 and select(3,u.left('heal_pulse'))==0)
+for _=1,25 do wait(8); if u.left('heal_pulse')==0 then assert(u.use(1)) end end
+wait(2); assert(u.use(2)==true and cooldown.owed('heal_pulse')==0 and select(3,u.left('heal_pulse'))==2)
+-- two later casts of one tool with both its charges: each waits until the last start is 1.5 s old
+g.id='lancer'; u.ready()
+local from,at,seen=#applied,now,{}
+assert(u.use(2))
+for i=1,28 do
+    now=now+0.25; u.tick()
+    if i==7 then assert(u.use(2)) end
+    for k=from+1,#applied do seen[#seen+1]=now-at; assert(applied[k]==9101167) end
+    from=#applied
+end
+assert(table.concat(seen,' ')=='0.25 1.75 3.25 4.75',table.concat(seen,' '))
+-- the later casts are dropped: EVE down, no read of her, the tools off, another save, sbo class ready. Not while paused
+g.id='exoguard'
+local function drops(what,set,back)
+    u.ready(); assert(u.use(1)); wait(5)
+    local n=#applied
+    set(); wait(1); back()
+    wait(8); assert(#applied==n,what)
+end
+drops('down',function() g.guid=nil end,function() g.guid=228 end)
+drops('unread',function() g.target_raises=true end,function() g.target_raises=nil end)
+drops('barred',function() g.barred='bike' end,function() g.barred=nil end)
+drops('off',function() g.off='online' end,function() g.off=nil end)
+drops('save',function() g.key='tree2' end,function() g.key='tree' end)
+drops('ready',function() u.ready() end,function() end)
+u.ready(); assert(u.use(1)); wait(5); g.paused=true; wait(30)
+assert(applied[#applied]==9101044); g.paused=nil; wait(5); assert(applied[#applied]==9101022)
+-- a row that is not asked is logged; the tool was used all the same
+g.id='mechanist'; u.ready(); logs={}
+local apply_fails=0
+g.fail=function(row) if row==9101102 then apply_fails=apply_fails+1 error('refused') end end
+assert(asks(1,0)=='9101141 9101101' and apply_fails==1 and cooldown.owed('beta_battery')==48)
+assert(logs[2]:find('also: row 9101102 not asked',1,true),logs[2])
 print('classes use_test ok')

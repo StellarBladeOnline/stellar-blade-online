@@ -6,9 +6,10 @@
 -- of every branch costs n points and needs node n-1. Node 3 also needs escalation tier 2, node 4 tier 4 (TIER).
 -- A node: id (its name's key, two words at most), then what it changes by tool id:
 --   cooldown  seconds added to the tool's cooldown
---   row, active, near  in place of classes.lua's, with the same meaning
+--   row, lock, active, near  in place of classes.lua's, with the same meaning
 --   charges   uses the tool can hold
---   also      a row asked with the tool, after seconds later (nil: at once)
+--   also      a row asked with the tool, or {row=, after= seconds later, lock= its row on the locked enemy
+--             within near=}
 --   start     a tool of the same class started with it: its row as the player has it, none of its other effects
 --   again     the tool's own row asked again that many seconds later
 --   off       {tool id = seconds its cooldown loses}, math.huge for ready at once
@@ -32,7 +33,7 @@ local R={ -- The tables and IDs of the nodes' own rows by name, without SBOClass
 }
 local E=R.EffectTable
 -- Rows of classes.lua's tools that another class's node asks too.
-local FILL,BARRIER,SHOCKWAVE,SCAN,SLOW=9101022,9101032,9101044,9101051,9101096
+local FILL,BARRIER,SHOCKWAVE,SCAN,SCAN_LOCK,SLOW=9101022,9101032,9101044,9101051,9101055,9101096
 return {ROWS=R,TIER={[3]=2,[4]=4},LIST={
     vitalist={
         {tool='heal_pulse',
@@ -71,7 +72,7 @@ return {ROWS=R,TIER={[3]=2,[4]=4},LIST={
             {id='quick_shield',shield_boost={cooldown=-5}},
             {id='long_shield',shield_boost={row=E.ShieldUp2,active=20}},
             {id='thick_shield',shield_boost={row=E.ShieldUp3}},
-            {id='second_fill',shield_boost={also=FILL,after=10}}},
+            {id='second_fill',shield_boost={also={row=FILL,after=10}}}},
         {tool='brace',
             {id='quick_brace',brace={cooldown=-4}},
             {id='long_brace',brace={row=E.Brace2,active=10}},
@@ -117,13 +118,13 @@ return {ROWS=R,TIER={[3]=2,[4]=4},LIST={
     lancer={
         {tool='scanner',
             {id='quick_scan',scanner={cooldown=-4}},
-            {id='long_mark',scanner={row=E.Scan2,active=14}},
-            {id='deep_mark',scanner={row=E.Scan3}},
+            {id='long_mark',scanner={row=E.Scan2,lock=E.Scan2Lock,active=14}},
+            {id='deep_mark',scanner={row=E.Scan3,lock=E.Scan3Lock}},
             {id='marked_shot',scanner={start='long_shot'}}},
         {tool='long_shot',
             {id='quick_reload',long_shot={cooldown=-4}},
-            {id='heavy_shot',long_shot={row=E.Shot2}},
-            {id='short_breath',long_shot={row=E.Shot3,active=0.4}},
+            {id='heavy_shot',long_shot={row=E.Shot2,lock=E.Shot2Lock}},
+            {id='short_breath',long_shot={row=E.Shot3,lock=E.Shot3Lock,active=0.4}},
             {id='double_shot',long_shot={again=2}}},
         {
             {id='shot_feed',long_shot={off={scanner=5}}},
@@ -150,7 +151,7 @@ return {ROWS=R,TIER={[3]=2,[4]=4},LIST={
         {tool='stasis',
             {id='quick_stasis',stasis={cooldown=-5}},
             {id='beta_drain',stasis={also=E.BetaSome}},
-            {id='deep_stasis',stasis={row={9101071,9101071,9101072},active={4,4,3}}},
+            {id='deep_stasis',stasis={row={9101071,9101071,9101072},lock={9101074,9101074,9101075},active={4,4,3}}},
             {id='twin_stasis',stasis={charges=2}}},
         {tool='shield_breaker',
             {id='quick_breaker',shield_breaker={cooldown=-3}},
@@ -161,5 +162,5 @@ return {ROWS=R,TIER={[3]=2,[4]=4},LIST={
             {id='quick_slow',slow_field={cooldown=-5}},
             {id='life_field',slow_field={also=E.HealSome}},
             {id='long_slow',slow_field={row={9101094,9101094,9101095},active={8,8,6}}},
-            {id='weak_field',slow_field={also=SCAN}}}},
+            {id='weak_field',slow_field={also={row=SCAN,lock=SCAN_LOCK,near=15}}}}},
 }}

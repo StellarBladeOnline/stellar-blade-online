@@ -3,8 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/progress/nodes.lua and tree.lua: 8 classes x 3 branches x 4 nodes with 96 names of two words at most;
 -- the 50 rows; each tool after each node of its own branch and with the full tree; each node changes its own class's
--- tools; every mix of 0 to 4 nodes gives a tool whose rows exist and whose cooldown keeps 75 %; why a node cannot be
--- taken.
+-- tools; every mix of 0 to 4 nodes gives a tool whose rows exist, each with its row on the locked enemy where the
+-- batch has one, and whose cooldown keeps 75 %; why a node cannot be taken.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Classes=require('fight.classes.classes')
 local Nodes=require('fight.classes.progress.nodes')
@@ -24,7 +24,7 @@ end
 assert(count.EffectTable==49 and count.TargetFilterTable==1)
 
 -- The nodes.
-local FIELDS={cooldown=true,row=true,active=true,near=true,charges=true,also=true,after=true,start=true,again=true,
+local FIELDS={cooldown=true,row=true,lock=true,active=true,near=true,charges=true,also=true,start=true,again=true,
     off=true}
 local names,n,asked={},0,{}
 for id,branches in pairs(Nodes.LIST) do
@@ -47,7 +47,9 @@ for id,branches in pairs(Nodes.LIST) do
                     for field in pairs(e) do assert(FIELDS[field],node.id..': '..field) end
                     for other in pairs(e.off or {}) do assert(tools[other] and other~=tool,node.id) end
                     assert(e.start==nil or tools[e.start] and e.start~=tool,node.id)
-                    asked[e.row or false],asked[e.also or false]=true,true
+                    local also=e.also
+                    if type(also)=='table' then also=also.row end
+                    asked[e.row or false],asked[e.lock or false],asked[also or false]=true,true,true
                 end
             end
             assert(changes>0,node.id..' changes nothing')
@@ -57,8 +59,7 @@ end
 assert(n==96)
 -- Every row of the list is asked by a node, or only serves another row.
 for _,name in ipairs({'SecondWindHeal3','SecondWindHeal4','SentryHit3','RicochetArea3','ShockHit2','Mark2','Mark3',
-        'ShotHit2','SurgeHeal4','BreakerHit2','BreakerBoss2',
-        'Scan2Lock','Scan3Lock','Shot2Lock','Shot3Lock'}) do -- The locked rows: no node names them yet.
+        'ShotHit2','SurgeHeal4','BreakerHit2','BreakerBoss2'}) do
     local id=Nodes.ROWS.EffectTable[name]
     assert(not asked[id],name); asked[id]=true
 end
@@ -77,7 +78,8 @@ local function line(class,taken,i)
     table.sort(off)
     for _,s in ipairs(off) do out[#out+1]=s end
     for _,a in ipairs(t.also) do
-        out[#out+1]='+'..list(a.row)..(a.after and '@'..a.after or '')..(a.tool and '='..a.tool..'/'..a.active or '')
+        out[#out+1]='+'..list(a.row)..(a.after and '@'..a.after or '')
+            ..(a.tool and a.tool~=t.id and '='..a.tool..'/'..a.active or '')
     end
     return table.concat(out,' ')
 end
@@ -172,17 +174,32 @@ for class,steps in pairs(BOTH) do
         end
     end
 end
+-- The row on the enemy EVE is locked on to of each row that has one (rows/list.lua's names).
+local lock_of={}
+do
+    local by={}
+    for _,r in ipairs(require('fight.classes.rows.list').ROWS) do by[r[2]]=r[3] end
+    for name,id in pairs(by) do lock_of[id]=by[name..'Lock'] end
+end
+local function locks(t,at) -- t's lock (a tool's or an also's) is the one of its row, with its range.
+    if type(t.row)=='table' then
+        for k,row in ipairs(t.row) do assert((t.lock or {})[k]==lock_of[row],at) end
+    else assert(t.lock==lock_of[t.row],at..': the locked row of '..t.row) end
+    assert(t.lock==nil or t.near,at)
+end
 -- Every mix: rows that exist, no cooldown under 75 % of the first, ready again only after it ended, at most one more
--- charge. Nothing in classes.lua changed.
+-- charge, no row asked with two tools. Nothing in classes.lua changed.
 local lowest=1
 for _,class in ipairs(Classes.LIST) do
     for m=0,124 do
+        local with={}
         for i,base in ipairs(class.tools) do
             local taken={m//25,m//5%5,m%5}
             local t=Tree.tool(class.id,taken,i)
             local at=t.id..' '..table.concat(taken,'.')
             assert(t.cooldown>=0.75*base.cooldown and t.cooldown<=base.cooldown,at)
             lowest=math.min(lowest,t.cooldown/base.cooldown)
+            locks(t,at)
             assert(type(t.row)==type(base.row) and type(t.active)==type(base.active),at)
             for k,row in ipairs(type(t.row)=='table' and t.row or {t.row}) do
                 assert(ids[row] and t.cooldown>(type(t.active)=='table' and t.active[k] or t.active),at)
@@ -190,7 +207,13 @@ for _,class in ipairs(Classes.LIST) do
             assert(t.charges==1 or t.charges==2,at)
             for _,a in ipairs(t.also) do
                 assert(math.type(a.row)=='integer' and ids[a.row] and a.off==nil and a.also==nil,at)
-                assert((a.tool==nil)==(a.active==nil) and a.tool~=t.id,at)
+                assert((a.tool==nil)==(a.active==nil),at)
+                locks(a,at)
+                if a.tool==t.id then assert(a.after and a.row==t.row and a.active==t.active,at) -- Asked again.
+                else -- The tool's own wait keeps two starts of the row apart (tools/cooldown.lua), so it has the one.
+                    assert(not with[a.row],at)
+                    with[a.row]=true
+                end
             end
         end
     end

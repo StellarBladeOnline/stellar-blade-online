@@ -12,30 +12,33 @@ local function place(class,id)
     for i,t in ipairs(Classes.BY[class].tools) do if t.id==id then return i end end
 end
 
--- Tool i of the class now, nil when there is none: id, row, cooldown, active and near as in classes.lua, charges (the
--- uses it can hold), off {tool id = seconds its cooldown loses}, also (what is asked with it, in order): {row=,
--- after=seconds later or nil, tool= and active= where it is a tool of the class, left out while that one runs}.
--- With no nodes it is classes.lua's tool.
+-- Tool i of the class now, nil when there is none: id, row, lock, cooldown, active and near as in classes.lua, charges
+-- (the uses it can hold), off {tool id = seconds its cooldown loses}, also (what is asked with it, in order): {row=,
+-- lock= and near= as a tool's, after=seconds later or nil, tool= and active= where it is the row of a tool of the
+-- class, itself included}. With no nodes it is classes.lua's tool.
 function Tree.tool(class,taken,i)
     local t=Classes.BY[class].tools[i]
     if not t then return nil end
-    local a={id=t.id,row=t.row,cooldown=t.cooldown,active=t.active,near=t.near,charges=1,off={},also={}}
+    local a={id=t.id,row=t.row,lock=t.lock,cooldown=t.cooldown,active=t.active,near=t.near,charges=1,off={},also={}}
     local again=nil
     for b,branch in ipairs(Nodes.LIST[class]) do
         for n=1,taken and taken[b] or 0 do
             local e=branch[n][t.id] or {}
             a.cooldown=a.cooldown+(e.cooldown or 0)
-            a.row,a.active,a.near=e.row or a.row,e.active or a.active,e.near or a.near
+            a.row,a.lock=e.row or a.row,e.lock or a.lock
+            a.active,a.near=e.active or a.active,e.near or a.near
             a.charges,again=e.charges or a.charges,e.again or again
             for id,s in pairs(e.off or {}) do a.off[id]=s end
-            if e.also then a.also[#a.also+1]={row=e.also,after=e.after} end
+            if e.also then a.also[#a.also+1]=type(e.also)=='table' and e.also or {row=e.also} end
             if e.start then
                 local o=Tree.tool(class,taken,place(class,e.start))
-                a.also[#a.also+1]={row=o.row,tool=o.id,active=o.active}
+                a.also[#a.also+1]={row=o.row,lock=o.lock,near=o.near,tool=o.id,active=o.active}
             end
         end
     end
-    if again then a.also[#a.also+1]={row=a.row,after=again} end
+    if again then
+        a.also[#a.also+1]={row=a.row,lock=a.lock,near=a.near,tool=a.id,active=a.active,after=again}
+    end
     return a
 end
 

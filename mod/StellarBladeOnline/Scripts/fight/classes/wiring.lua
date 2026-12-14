@@ -73,6 +73,7 @@ end
 local button
 local cooldown=require('fight.classes.tools.cooldown').new({clock=os.clock,paused=M.logic_paused})
 use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=cooldown,log=log,
+    taken=function() end, -- No node yet: no file holds them.
     rows=function() return M.class_rows.ready()==true end,
     barred=function()
         local match=M.link.match() -- Score attack, the Doro races and the PvP modes: one match lobby each.
@@ -125,7 +126,7 @@ button=require('fight.classes.wheel.button').new({native=function(name)
 local wheel=require('fight.classes.ui.wheel').new({wheel=function() return M.wheel end,words=M.words,left=use.left,
     log=log,off=off,use=function(i) return M.classes.use(i) end,grenades=button.grenades,grenade=button.grenade})
 function M.classes.tick()
-    cooldown.tick()
+    use.tick()
     wheel.tick()
     button.tick()
 end
