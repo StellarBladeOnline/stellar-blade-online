@@ -383,11 +383,13 @@ function Tiers.new(o)
             held=native and native.state=='held' and native.why or nil,save=p and p.on() or false,
             open=p and p.open() or 0}
     end
-    -- The highest tier among the raised enemies within metres of EVE, 0 with none (one at the escalation tier alone is
-    -- not named): of the 4 nearest, the ones the native
-    -- part names (kSpots). For fight.classes.
+    -- The escalation tier the enemies have at least, 0 with none: the host's on a guest. 0 too while no group runs and
+    -- after a fault of the native part. For story.escalation.
+    function self.base() return native and native.state~='faulted' and want.base or 0 end
+    -- The highest tier of the enemies within metres of EVE: at least base(), or a higher one among the 4 nearest raised
+    -- ones that the native part names (kSpots). For fight.classes.
     function self.near(metres)
-        local top=0
+        local top=self.base()
         for _,w in ipairs(native and native.ways or {}) do
             if w.metres<=metres and w.tier>top then top=w.tier end
         end

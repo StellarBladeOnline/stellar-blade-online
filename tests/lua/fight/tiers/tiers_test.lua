@@ -508,27 +508,46 @@ do
     e.open=0 -- SP has no tier open
     e.base=1
     tick(e)
-    assert(asks(e)==base_group('1',5,nil,nil,1) and e.tiers.state().want=='on')
+    assert(asks(e)==base_group('1',5,nil,nil,1) and e.tiers.state().want=='on' and e.tiers.base()==1)
     assert(e.tiers.line():find('^tiers: off save on, escalation tier 1, seen '),e.tiers.line())
     e.base,e.open=2,1
     tick(e)
     assert(asks(e)==base_group('2',5,nil,nil,2))
     tick(e)
     assert(asks(e)=='') -- the same group: nothing sent
+    -- near: at least the base, which tw= does not name; a higher tier that it names
+    local on=e.status
+    for tw,tier in pairs({['-']=2,['1.0.12.0.3']=2,['3.0.12.0.3']=3}) do
+        e.status=SLOT..'tiers=on why=none run=5 seen=3 raised=2 kept=2 tk=- tw='..tw..'\n'
+        tick(e)
+        assert(e.tiers.near(30)==tier,tw)
+    end
+    -- base(): also while the native part holds. None once it faulted or is not there
+    for word,tier in pairs({held=2,faulted=0}) do
+        e.status=SLOT..'tiers='..word..' why=zone run=5 seen=0 raised=0 kept=0 tk=-\n'
+        tick(e)
+        assert(e.tiers.base()==tier and e.tiers.near(30)==tier,word)
+    end
+    e.status=SLOT
+    tick(e)
+    assert(e.tiers.base()==0)
+    e.status=on
+    tick(e)
+    asks(e)
     assert(e.tiers.set(false)) -- the save's world tiers off: the base alone
     tick(e)
     assert(asks(e)==base_group('2 only',5,nil,nil,2))
     assert(e.tiers.state().want=='on' and e.tiers.state().save==false)
     e.busy='trip' -- what stops world tiers stops the base too
     tick(e)
-    assert(asks(e)=='tiers off' and e.tiers.state().why=='trip')
+    assert(asks(e)=='tiers off' and e.tiers.state().why=='trip' and e.tiers.base()==0)
     e.busy=nil
     tick(e)
     assert(asks(e)==base_group('2 only',5,nil,nil,2))
     e.base=nil -- closed again (another save): as before
     tick(e)
     assert(asks(e)=='tiers off' and e.tiers.state().why=='off on this save')
-    assert(not e.tiers.line():find('escalation',1,true),e.tiers.line())
+    assert(not e.tiers.line():find('escalation',1,true) and e.tiers.base()==0 and e.tiers.near(30)==0,e.tiers.line())
     -- a Coop session: the host's tier is on his line. A guest's own tier counts for nothing.
     local HOST='76561198000000001'
     local h,g=world(),world('slot=coop index=1\nmod=x steamid=43\ntiers=off why=none run=9 seen=0 raised=0 kept=0 tk=-\n')
@@ -538,9 +557,11 @@ do
     tick(h)
     assert(asks(h)==base_group('1',5,true,true,1))
     assert(h.sent[1]==('on %d base 1;1 0.5 0.25 0 0 0;2 1 0.5 7 0 0;3 2 1 7 8 9;7 0.5 0.5 0 0 0'):format(seed),h.sent[1])
+    tick(g)
+    assert(asks(g)=='tiers off' and g.tiers.base()==0,'his line has not come')
     g.inbox={{from=HOST,text=h.sent[1]}}
     tick(g)
-    assert(asks(g)==base_group('1',5,true,true,1))
+    assert(asks(g)==base_group('1',5,true,true,1) and g.tiers.base()==1 and h.tiers.base()==1)
     assert(g.tiers.line():find('escalation tier 1,',1,true),g.tiers.line())
     assert(h.tiers.set(false))
     tick(h)
@@ -557,7 +578,7 @@ do
     -- a line with no base (an older host, or one whose Escalation is closed): none
     g.inbox={{from=HOST,text=('on %d;1 0.5 0.25 0 0 0;2 1 0.5 7 0 0;3 2 1 7 8 9;7 0.5 0.5 0 0 0;8 1 1 5 0 0'):format(seed)}}
     tick(g)
-    assert(asks(g)==group_for(5,true,true))
+    assert(asks(g)==group_for(5,true,true) and g.tiers.base()==0)
 end
 
 -- force: 1-6 and boss
