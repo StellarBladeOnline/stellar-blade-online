@@ -727,7 +727,7 @@ return {
             early_wind='早い息吹',long_wind='長い息吹',strong_wind='強い息吹',hard_return='堅い復帰',
             field_medic='野戦衛生兵',fresh_start='再出発',beta_pulse='ベータパルス',after_glow='残光',
             quick_field='速い領域',shield_field='盾の領域',still_field='静かな領域',twin_field='二重の領域',
-            quick_sentry='速射セントリー',long_sentry='長時間セントリー',heavy_sentry='重セントリー',rapid_sentry='連射セントリー',
+            quick_sentry='速いセントリー',long_sentry='長時間セントリー',heavy_sentry='重セントリー',rapid_sentry='連射セントリー',
             shared_watch='共同監視',safe_post='安全な拠点',guard_post='守りの拠点',full_post='完全な拠点',
             quick_shield='速いシールド',long_shield='長いシールド',thick_shield='厚いシールド',second_fill='二度目の充填',
             quick_brace='速い姿勢',long_brace='長い姿勢',firm_brace='堅い姿勢',twin_brace='二重の姿勢',

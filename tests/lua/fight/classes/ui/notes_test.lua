@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/ui/notes.lua: one sentence for each of the 96 nodes in every language with no word left over, and its
 -- numbers: those of progress/nodes.lua as they stand there, the others as the node's table rows have them
--- (rows/list.lua).
+-- (rows/list.lua). Its kind is the one those rows call for.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
 local Notes=require('fight.classes.ui.notes')
@@ -148,6 +148,34 @@ for id,e in pairs(node) do
         end
         same(id,want)
     end
+end
+
+-- The kind of each sentence: the says word its table row calls for, by the first row of numbers above. A node that
+-- starts a tool says so: "if it is not running" for one that lasts, the tool's name in the sentence.
+local KIND={ShieldSome='shield',BetaSome='beta',HealSome='heal',SlowC='starts_for',HealPulse2='heals',
+    SecondWindHeal3='heals',Brace='after_heal',AfterGlow='later_heal',SentryHit3='hits',SentryHit='hits',
+    ShockHit2='hits',ShotHit2='hits',Sentry4='every',Barrier='shots',ShieldUp3='max_shield',Brace3='cuts',
+    Battery2='gives',Cover='cuts_too',Area900='reaches',Mark3='marks',Mark='marks_too',Shot3='sooner',
+    Counter3='window',Surge3='attack',SurgeHeal4='melee',BreakerHit2='breaks'}
+local words={hot_blood='attack_too',second_fill='refill',deep_stasis='tiers',long_slow='tiers',stun_breaker='stuns',
+    ram='starts'}
+for id,list in pairs(numbers) do words[id]=assert(KIND[list[1][1]],list[1][1]) end
+local names_tool={ram='shockwave',still_field='slow_field',slow_cover='slow_field',time_slip='slow_field'}
+for id,e in pairs(node) do
+    local parts,m=0,nil
+    for _,c in ipairs(Classes.BY[at[id][1]].tools) do if e[c.id] then parts,m=parts+1,m or e[c.id] end end
+    if m.start then
+        words[id],names_tool[id]=tool(at[id][1],m.start).active>1 and 'starts_idle' or 'starts',m.start
+    elseif not words[id] then
+        local _,s=next(m.off or {})
+        words[id]=m.cooldown and (parts>1 and 'cooldowns' or 'cooldown') or m.charges and 'charges'
+            or m.again and 'again' or s and (parts>1 and 'off_both' or s==math.huge and 'at_once' or 'off') or m.active and 'lasts'
+    end
+    local said_by
+    local spy=setmetatable({},{__index=function(_,k) said_by=k return t.says[k] end})
+    local says=Notes.of(setmetatable({says=spy},{__index=t}),table.unpack(at[id]))
+    assert(said_by==words[id],id..': says '..said_by..', not '..tostring(words[id]))
+    assert(not names_tool[id] or says:find('starts '..t.tools[names_tool[id]],1,true),says)
 end
 
 -- The sentence of each kind as the page shows it.

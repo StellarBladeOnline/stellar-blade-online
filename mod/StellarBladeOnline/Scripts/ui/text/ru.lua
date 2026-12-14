@@ -849,7 +849,7 @@ return {
             after_shock='Вторая волна',
             shock_feed='Подпитка волны',blood_shock='Кровавая волна',hot_blood='Горячая кровь',
             twin_shock='Двойная волна',
-            quick_scan='Быстрый скан',long_mark='Долгая метка',deep_mark='Глубокая метка',marked_shot='Меткий выстрел',
+            quick_scan='Быстрый скан',long_mark='Долгая метка',deep_mark='Глубокая метка',marked_shot='Выстрел по метке',
             quick_reload='Быстрая перезарядка',heavy_shot='Тяжёлый выстрел',short_breath='Короткий вдох',
             double_shot='Двойной выстрел',
             shot_feed='Подпитка выстрела',calm_breath='Спокойный вдох',beta_scope='Бета-прицел',

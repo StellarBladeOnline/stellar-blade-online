@@ -6,8 +6,8 @@
 -- test-tool page that has a title (o.pages). A page row opens the page: its rows run select (and step on left and
 -- right) and show the note they answer; its headings (head=true) show as headers that the focus skips. A list longer
 -- than SLOTS rows scrolls with the focus. Back closes an open page, with no page open it closes the menu. The mouse: a
--- click presses the hovered row, and each HOVER s a row the mouse moved onto takes the focus. A click does not scroll the
--- list: a second one in place presses the same row.
+-- click presses the hovered row, and each HOVER s a row the mouse moved onto takes the focus. A click does not scroll
+-- the list: a second one in place presses the same row.
 -- o: {rows=ui/kit/rows.lua's, words=function() -> ui/text words, guide_words=function() -> ui/text/guide words,
 -- actions=main's {act, away}, pages=function() -> the pages ({title=function(words) -> text or nil,
 -- rows=function(words) -> {{id=, label=, value=, select=function() -> ok, note, step=function(dir) -> ok, note}}}),
