@@ -1449,9 +1449,9 @@ local function sb_dress(s,mesh,mats)
 end
 local OUR='/Game/Art/Character/SBO/Lily/SBO_Lily_Skin_Test.SBO_Lily_Skin_Test'
 local SKIN_LINE="stage: lily's skin on CH_P_EVE_03_Body: slot 1 MI_CH_P_EVE_08_Skin as SBO_Lily_Skin_Test"
-local function lily_skin()
+local function lily_skin(map)
     w,f,s=fit_world()
-    LILY.skin={[SKIN_MAT]=OUR}
+    LILY.skin=map or {[SKIN_MAT]=OUR}
     w.worn='lily'
     w.cb(s)
     c,band=s.added[1],s.added[2]
@@ -1544,6 +1544,24 @@ for _,mesh in ipairs({NEW_BODY,NEW_HAIR}) do
 end
 assert(path(c)==NEW_HAIR and c.OverrideMaterials[2].Parent==eve_skin,'The suit fitted with SB skin')
 assert(times(w,'stage: the skin of lily left off: refused')==1,'Said once')
+-- A key '<suit mesh>|<material>' (a suit with a neck ring normal map of its own) wins over the material's own key on
+-- that mesh only. Another suit wearing the same EVE skin takes the material's key. The fit mode line counts both forms.
+local OUR_03='/Game/Art/Character/SBO/Lily/SBO_Lily_Skin_Test_03.SBO_Lily_Skin_Test_03'
+cloth,eve_skin=lily_skin({[SKIN_MAT]=OUR,[NEW_BODY..'|'..SKIN_MAT]=OUR_03})
+assert(logged(w,"stage: fit mode on for lily, her own suit CH_P_EVE_08, lit as her body: channels 1000 (the body's),"
+    ..' shadow 1, custom depth 0 stencil 0, neck band SBO_Lily_Artemis_Neck, her skin on 1 EVE skin material and 1'
+    ..' suit mesh key'),w.log[#w.log])
+for _,mesh in ipairs({NEW_BODY,NEW_HAIR,NEW_BODY}) do
+    sb_dress(s,mesh,{cloth,eve_skin})
+    f.frame()
+    local want=mesh==NEW_BODY and OUR_03 or OUR
+    assert(path(c)==mesh and c.OverrideMaterials[2]==w.memory[want] and c.OverrideMaterials[1].Parent==cloth,
+        mesh..': '..tostring(c.OverrideMaterials[2] and c.OverrideMaterials[2].path))
+end
+assert(times(w,"stage: lily's skin on CH_P_EVE_03_Body: slot 1 MI_CH_P_EVE_08_Skin as SBO_Lily_Skin_Test_03")==2,
+    w.log[#w.log])
+assert(logged(w,"stage: lily's skin on CH_P_EVE_Hair_Seperate_002: slot 1 MI_CH_P_EVE_08_Skin as SBO_Lily_Skin_Test"),
+    w.log[#w.log])
 LILY.skin=nil
 -- A row with no skin reads no slot.
 w,f,s=fit_world()

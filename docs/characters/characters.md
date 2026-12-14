@@ -86,14 +86,17 @@ A row can also carry its own skin for EVE's suits (`skin` in `characters/roster.
 materials, a material of the row's cooked for that suit's UV layout in SBO's pak. While a suit of EVE's or a Stellar
 Closet row is on her, each material slot of that suit that wears one of those EVE skin materials gets the row's
 material. The game's dress wraps each slot in a dynamic instance, so the slot's material counts through its parent.
-The other slots keep the suit's own materials and the colour picked on the Colour & options page. The step runs after
-the suit moves onto her, after a Stellar Closet row goes on and at each tick, since a colour makes new instances. It
-reads the slots only when the suit's mesh or its material overrides changed and writes only a slot that changed. Her
-own outfit, leaving the list and `sbo character off` leave none of it behind. A suit kept on her while the worn row
-changes loses the skin of the row before. Lily's seven rows have skin for EVE's 56 skin materials, from
-`characters/skins.lua`: one map per group of rows whose neck bands meet a suit alike (Shower shares Rainy's, DayOff
-OffDuty's). `tools/characters/skinbake.py` bakes the maps and writes that file. Five of EVE's skin materials keep EVE's
-skin: their masters lack parameters her values use.
+A key can also name a suit mesh: `<suit mesh>|<EVE skin material>`, both object paths. On that mesh it wins over the
+material's own key. A suit with a neck ring normal map of its own gets its own material this way. `Roster.skin_on`
+splits a map by mesh once, so the step builds no string per slot. The other slots keep the suit's own materials and
+the colour picked on the Colour & options page. The step runs after the suit moves onto her, after a Stellar Closet row
+goes on and at each tick, since a colour makes new instances. It reads the slots only when the suit's mesh or its
+material overrides changed and writes only a slot that changed. Her own outfit, leaving the list and
+`sbo character off` leave none of it behind. A suit kept on her while the worn row changes loses the skin of the row
+before. Lily's seven rows have skin for EVE's 56 skin materials, from `characters/skins.lua`: one map per group of
+rows whose neck bands meet a suit alike (Shower shares Rainy's, DayOff OffDuty's). `tools/characters/skinbake.py`
+bakes the maps and writes that file. Five of EVE's skin materials keep EVE's skin: their masters lack parameters her
+values use.
 
 A colour from the Colour & options page shows on the previewed suit only when that suit has as many material slots as
 the character's body. Otherwise the suit keeps the colour it had. Hazel's head is part of her body mesh, so she keeps
@@ -286,7 +289,8 @@ Log lines in `UE4SS.log` start with `[SBO][CH]`:
 - `stage eve: not dressed again: <answer>`
 - `stage: the native part stopped while the stage was entered: open and close the game menu to leave it`
 - `stage: fit mode on for <id>, her own suit <mesh>`, with `, in <mesh>` when an equipped suit stays on her,
-  `, neck band <mesh>` for a row with a neck band and `, her skin on <n> EVE skin materials` for a row with skin
+  `, neck band <mesh>` for a row with a neck band and `, her skin on <n> EVE skin materials` for a row with skin,
+  followed by ` and <n> suit mesh keys` when its map names suit meshes
 - `stage: fit mode not on for <id>: <reason>`
 - `stage: <mesh> fitted on <id> (move <ms> ms; <n> frames, <ms> ms after SB's write)`: the move's time, then how
   long the character stood on the bones of SB's mesh. `read by the poll` in place of the frames when the

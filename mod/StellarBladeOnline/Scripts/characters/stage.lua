@@ -96,8 +96,10 @@
 -- this PC leaves fit mode on without it.
 -- The row's own skin (her decision, 2026-12-09). EVE's suits draw her skin with EVE's skin materials on their own UV
 -- layout. A row with skin (characters/roster.lua) maps each such material to one of the row's, cooked for that layout
--- in SBO's pak. While the follower shows an SB suit or a closet look, skin(f) puts the row's material on each slot
--- whose material is a key, after the move, after the closet's write and at each tick (SB's colour step makes new
+-- in SBO's pak. A key '<suit mesh>|<material>' maps it on that mesh only and wins over the material's own key there:
+-- a suit with a neck ring normal map of its own gets its own material (her decision 4, 2026-12-10). While the
+-- follower shows an SB suit or a closet look, skin(f) puts the row's material on each slot whose material is a key on
+-- its mesh, after the move, after the closet's write and at each tick (SB's colour step makes new
 -- instances). SB's stage dress gives each slot a dynamic instance of the slot's material (vtable +0x5a0 at 0x1424c23b8,
 -- its answer not used; FUN_1424c12e0 calls none of the setters' bodies 0x14430d370, 0x14430d4a0, 0x14430e910). The
 -- studio Blueprint's ApplyMeshInfo, fired after it, is pak data not read. The colour step swaps whole materials. So a
@@ -480,7 +482,8 @@ function Stage.new(o)
         log('stage: the neck band of '..f.id..' left off: '..U.why(why))
     end
     -- The row's own skin on the follower of fit mode f while it shows an SB suit or a closet look: each slot whose
-    -- material as an asset (asset_of) is a key of the row's skin gets the row's material (SetMaterial). The other
+    -- material as an asset (asset_of) is a key of the row's skin on that mesh (Roster.skin_on: the key
+    -- '<mesh>|<material>' first, then the material alone) gets the row's material (SetMaterial). The other
     -- slots keep what SB or the closet put, colours included. It reads the slots only when the follower's mesh or
     -- overrides changed since its last step (skin_key, addresses only), so it writes only a slot that changed. A
     -- material missing on this PC leaves its slots as they are, said once a fit mode. A write that fails leaves the
@@ -490,12 +493,14 @@ function Stage.new(o)
         local c=f.skin and (f.kind=='suit' or f.kind=='look') and f.c and valid(f.c)
         local m=c and valid(c.SkeletalMesh)
         if not m or U.address(m)..'|'..sig(c)==f.skin_key then return end
-        local done={}
+        local done,mesh={}
         local ok,why=pcall(function()
+            mesh=path_of(m)
+            local on=Roster.skin_on(f.skin,mesh)
             for i=0,(tonumber(c:GetNumMaterials()) or 0)-1 do
                 local from=asset_of(valid(c:GetMaterial(i)))
                 from=from and path_of(from)
-                local to=from and f.skin[from]
+                local to=from and on[from]
                 local mat=to and not f.skin_lost[to] and Wear.load(to)
                 if mat then
                     c:SetMaterial(i,mat)
@@ -507,7 +512,7 @@ function Stage.new(o)
             end
         end)
         f.skin_key=U.address(m)..'|'..sig(c)
-        if #done>0 then log('stage: '..f.id.."'s skin on "..name_of(path_of(m))..': '..table.concat(done,', ')) end
+        if #done>0 then log('stage: '..f.id.."'s skin on "..name_of(mesh)..': '..table.concat(done,', ')) end
         if ok then return end
         f.skin=nil
         log('stage: the skin of '..f.id..' left off: '..U.why(why))
@@ -599,9 +604,11 @@ function Stage.new(o)
             end)
             if made then neck(f) else log('stage: no neck band on '..want..': '..U.why(lost)) end
         end
-        local keys=0
-        for _ in pairs(row.skin or {}) do keys=keys+1 end
-        if keys>0 then
+        local keys,mesh_keys=0,0 -- The row's skin keys: an EVE skin material, or '<suit mesh>|<material>'.
+        for k in pairs(row.skin or {}) do
+            if k:find('|',1,true) then mesh_keys=mesh_keys+1 else keys=keys+1 end
+        end
+        if keys+mesh_keys>0 then
             f.skin,f.skin_lost=row.skin,{}
             skin(f) -- An equipped suit kept on the follower.
         end
@@ -609,7 +616,9 @@ function Stage.new(o)
         pcall(function() lit=', lit as her body: '..Fit.look(f.c,p.body) end)
         log('stage: fit mode on for '..want..', her own suit '..(own and name_of(own) or 'unknown')
             ..(f.kind=='suit' and ', in '..name_of(f.mesh) or '')..lit..(f.n and ', neck band '..name_of(f.neck) or '')
-            ..(keys>0 and string.format(', her skin on %d EVE skin material%s',keys,keys==1 and '' or 's') or ''))
+            ..(keys+mesh_keys>0 and string.format(', her skin on %d EVE skin material%s',keys,keys==1 and '' or 's')
+                ..(mesh_keys>0 and string.format(' and %d suit mesh key%s',mesh_keys,mesh_keys==1 and '' or 's')
+                    or '') or ''))
     end
     -- SB's write m (at its address at) on MeshBody b moved: kept takes it (SB's record holds it now). Her own suit
     -- gives the follower c the row's own outfit; any other suit goes on c with SB's material objects. Then b gets the
