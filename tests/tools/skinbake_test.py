@@ -432,6 +432,11 @@ om5 = sb.image(bk5.man['textures'][to5[('ORSS', '/Game/T/E_ORSS', False)]]['file
 far5 = np.einsum('nk,nkd->nd', tb5, EP[EF[tf5]])[:, 2] < 130   # past the seam zone
 assert np.abs(om5[ty5[far5], tx5[far5], 3] - 0.4).max() < 1.5 / 255, np.unique(np.round(om5[ty5[far5], tx5[far5], 3] * 255))
 rv5, _ = bk5.ring_vertices(o5, top5); assert len(rv5) == nr5 + 1, len(rv5)
+# a suit vertex a fraction of a mm off the band ring meets it all the same (CH_P_EVE_07's neck has two at 0.012 and
+# 0.048 cm, 11 to 13 degrees off in skincheck.py, which pairs a seam's vertices within 0.05 cm): it is a ring vertex.
+# One 0.3 cm off is not
+Pr = np.r_[top5[:2], top5[2:3] + [0, 0, 0.012], top5[3:4] + [0.03, 0, 0.036], top5[4:5] + [0, 0, 0.3]]
+rvr, spr_ = bk5.ring_vertices(dict(V=dict(PL=Pr)), top5); assert rvr.tolist() == [0, 1, 2, 3] and spr_.tolist() == [0, 1, 2, 3], (rvr, spr_)
 assert np.abs(sb.bilinear(om5, EUV[rv5])[:, 3] - 0.3).max() < 0.01, sb.bilinear(om5, EUV[rv5])[:, 3]
 sm5 = bk5.man['units']['U']['groups']['lily']['seam']; assert list(sm5) == ['e MI_X R'] and sm5['e MI_X R']['orss_max'] < 0.01, sm5
 assert bk5.fails == ['U lily: 1508 texels have no match and no fill'], bk5.fails   # her tube's band cut all around, no fill here

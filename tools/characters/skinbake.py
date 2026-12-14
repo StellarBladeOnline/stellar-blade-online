@@ -55,7 +55,8 @@
 # ring vertex's own spot on her body minus the ring's match) at its angle times w = 1 - smoothstep(d / 3 cm). Base
 # colour, ORSS and NC_E blend to the family's own maps by w. The normal turns by w times the rotation that takes the
 # suits' shading normal onto the band's (mean of the group's rows) at the ring. Paint fades out by w. The suits' ring
-# vertices are pinned to the band's values. A ring vertex on its island's border (texels no triangle owns) is pinned too.
+# vertices (within 0.05 cm of the ring) are pinned to the band's values. A ring vertex on its island's border (texels
+# no triangle owns) is pinned too.
 # A suit that SB itself draws past 6.09 degrees at the ring (EVE's face on it) whose ring texels the agreeing suits
 # cannot share within 6.09 - 0.25 degrees gets a normal map of its own (her decision 4: CH_P_EVE_07, 11, 26, 40): the
 # shared one with its own ring turn and pins in the zone. The other suits are held within 6.09 - 0.25 on the shared map.
@@ -93,6 +94,7 @@ NF = S.NF
 MAXD, COSN, SIDE_Y, CELL = 4.0, np.cos(np.radians(72)), 2.0, 2.0
 HOLE_CM, SIGMA, CUT, ZONE, BAND, DIL, TONE_PX, COVER_CM = 16.0, 5.0, 12.0, 3.0, 3.0, 16, 64, 0.5
 NCE_SIZE = 1024   # px: an NC_E map that holds only her family's mask (hers is 512 px, only B non-zero)
+RING_CM = 0.05   # a suit vertex this near the band's lower ring meets it (skincheck.py pairs a seam's vertices within 0.05 cm)
 HOLE_NORMAL = 0.5   # mean vertex normal length of a loop that is a hole (her nipples 0.86; her right wrist's open end 0.02)
 PAINT, PLAIN_CM, CLOSE_PX = (4.0, 6.0), 2.0, 2
 OWN_SKIN = (0.01, 0.05)   # a skin of its own: share of texels within dE2000 4 of a plain tone, share of the same UV at the plain reference's spots
@@ -1618,10 +1620,10 @@ class Bake:
         return np.clip(out, 0, 1)
 
     def ring_vertices(s, o, ring):
-        """The unit's skin vertices on the band ring (within 0.01 cm as landed) and the spot of each."""
+        """The unit's skin vertices on the band ring (within RING_CM as landed) and the spot of each."""
         V = o['V']; near = np.nonzero(np.linalg.norm(V['PL'] - ring.mean(0), axis=1) < 20)[0]
         if not len(near): return np.zeros(0, int), np.zeros(0, int)
-        d = np.linalg.norm(V['PL'][near][:, None] - ring[None], axis=2); k = d.min(1) < 0.01
+        d = np.linalg.norm(V['PL'][near][:, None] - ring[None], axis=2); k = d.min(1) < RING_CM
         return near[k], d.argmin(1)[k]
 
     def normal(s, o, g, src, Gd, zf, rings, multi, off):
