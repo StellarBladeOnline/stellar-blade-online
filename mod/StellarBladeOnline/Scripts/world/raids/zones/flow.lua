@@ -272,7 +272,7 @@ function F.new(o)
     end
 
     function self.state() return {phase=t.phase,zone=t.zone and t.zone.id,tier=t.tier,key=t.key} end
-    -- sbo raid zones: one line per zone: its id, map, max tier, place or none yet, and its state now.
+    -- sbo raid zones: one line per zone: its id, map, max tier (fixed: always that tier), place or none yet, its state.
     function self.status()
         local out={}
         local lines=o.sp.keys('raidz')
@@ -283,7 +283,8 @@ function F.new(o)
                 or (t.zone==z and t.phase..' '..Bodies.name(t.key,t.tier))
                 or (last and now-last<Z.REST and string.format('rests %d s',Z.REST-(now-last)))
                 or 'ready'
-            out[#out+1]=string.format('zone %s %s max %d kills %d: %s',z.id,z.world,z.max,n,state)
+            out[#out+1]=string.format('zone %s %s max %d%s kills %d: %s',z.id,z.world,z.max,z.fixed and ' fixed' or '',
+                n,state)
         end
         return table.concat(out,'\n')
     end

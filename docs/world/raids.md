@@ -21,8 +21,15 @@ ledger spent.
 ## Raid zones
 
 `zones/` holds 12 open-world raid zones: W1 to W6 in the Wasteland (WasteLandA) and G1 to G6 in the Great Desert
-(WasteLandB). Each zone has a max tier from 2 to 6 (`zones/list.lua`). Every spot was read in game with `sbo raid spot`.
-Two spots stand at least 190 m apart, so EVE leaves one zone's 100 m leash before she is within 90 m of another spot.
+(WasteLandB). Each zone has a max tier from 1 to 6 (`zones/list.lua`). Six of them are known zones, marked `fixed=true`:
+their boss always comes at the max tier. The other six draw a tier up to their max. Every spot was read in game with
+`sbo raid spot`. Two spots stand at least 190 m apart, so EVE leaves one zone's 100 m leash before she is within 90 m of
+another spot.
+
+| Map | Known zones (tier) | Zones that draw (max tier) |
+| --- | --- | --- |
+| Wasteland | W3 (1), W1 (3), W4 (5) | W5 (3), W6 (4), W2 (4) |
+| Great Desert | G4 (3), G1 (4), G2 (5) | G5 (5), G6 (6), G3 (6) |
 
 - EVE within 160 m of a zone's spot: the zone asks the native part to load ahead its boss's blueprint class and the
   warp it arrives under (`raid warm`, `B.CLASS` and `B.WARP` in `zones/bodies.lua`) with SB's async loader. The native
@@ -34,10 +41,10 @@ Two spots stand at least 190 m apart, so EVE leaves one zone's 100 m leash befor
   the draw distance follows 0.15 s later. If the warp is not in memory or does not start, it follows at once. A spawn
   refused because EVE stands in another of SB's zones is asked again after 2 s. The spawn waits until the load
   answers. EVE within 60 m ends that wait.
-- The boss comes from 22 bodies (`zones/bodies.lua`) at a raid tier (`zones/draw.lua`). The zone's max tier has 40 %,
-  one below has 35 %, and the lower tiers share 25 %. A body is likelier near its home tier. Scarlet has the same
-  small weight at every tier. The draw is seeded by the save and the zone's kill count, so a zone keeps its boss
-  until it is killed.
+- The boss comes from 22 bodies (`zones/bodies.lua`) at a raid tier (`zones/draw.lua`). In a known zone the tier is its
+  max. In the others the max tier has 40 %, one below has 35 %. The lower tiers share 25 %. A body is likelier near its
+  home tier. Scarlet has the same small weight at every tier. The draw is seeded by the save and the zone's kill count,
+  so a zone keeps its boss until it is killed.
 - The raid tier adds 2 to 10 to the MaxHP rate and 0.3 to 1.5 to the attack rate.
 - SB's boss bar shows the boss's title at that tier in the game's language (`raid_bosses` in every `ui/text/` file).
   The SB names in a title stay in Latin letters.
@@ -85,7 +92,7 @@ is written through a `.tmp` and a rename. A Lua reload finishes that step with t
 | `sbo raid go <tier>` | Starts a raid of that tier, with no confirm |
 | `sbo raid leave` | Ends an open-world raid, with no refund |
 | `sbo raid spot` | EVE's map and place, for filling `spots.lua` and `zones/list.lua` |
-| `sbo raid zones` | One line per raid zone: its map, max tier, kills and state |
+| `sbo raid zones` | One line per raid zone: its map, max tier (`fixed` after it for a known zone), kills and state |
 | `sbo raid try <boss> <tier>` | Test tool: that raid zone boss 10 m east of EVE, never paid. It loads the boss's class first, for 5 s at most. An unknown boss name lists the bosses. Coop save only, refused in Online |
 | `sbo raid try off` | Drops the test boss. A zone kill that waits for its pay stays: `try` and `try off` refuse until it is paid |
 
