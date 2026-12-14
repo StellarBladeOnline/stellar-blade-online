@@ -12,7 +12,8 @@ Streaks: a block of streaks the bake has is flagged. A single crease line of her
 EVE's texture has too and plain pores are not. Without the density rule the crease would be flagged. Streaks within 12
 texels of a UV island's border do not count. Blocks that touch at a corner are one patch. Seams: a colour step and a 7
 degree tilt of the normal at a material border go over SB's limit, a 5 degree tilt does not. A UV seam step EVE's
-texture lacks is over, one EVE has is not. Painted skin left EVE's, alpha flips, streak patches, the Lua map lookup and
+texture lacks is over, one EVE has is not. A tone step at a border between the bake's sources is flagged along it, one EVE
+has too, a ramp or EVE's paint are not. Painted skin left EVE's, alpha flips, streak patches, the Lua map lookup and
 the object paths are checked too. A suit draws and keeps cached the normal map its MIC sets under its master's name. A patch of 1 cm2 fails a suit and main then exits 1, one of 0.99 cm2 exits 0. Bad
 input exits 2, a plan, manifest or suit that lacks a key too, a plan or manifest that is no JSON object too.
 Run: python3 -I tests/tools/skincheck_test.py"""
@@ -151,6 +152,21 @@ assert sc.left_eve(eve, eve, uvs).all() and not sc.left_eve(eve * 0.8, eve, uvs)
 mixed = eve.copy(); mixed[2:] = 0.5; assert list(sc.left_eve(mixed, eve, uvs)) == [True, False]
 assert sc.alpha_flips(np.array([1, 1, 0, 0, 0.]), np.array([1, 0, 0, 0, 1.])) == (2, 3)
 
+# 5b. tone steps at the borders between a bake's sources (skinbake's source map): a 16 x 16 cm slot on a 1024 texture,
+# her surface on the left half, the mirror twin on the right (CH_P_EVE_63's right forearm). A step of 3 L* at the
+# border is flagged along all of it (16 cm). The same step in EVE's texture, a ramp of 0.2 L* per texel across the
+# border, EVE's paint (share 1) or a slot no view shows are not.
+uvs5 = np.array([[0, 0], [1, 0], [1, 1], [0, 1.0]]); P5 = np.c_[uvs5 * 16, np.zeros(4)]; F5 = np.array([[0, 1, 2], [0, 2, 3]])
+X5 = np.arange(1024)[None, :].repeat(1024, 0); src5 = np.where(X5 < 512, 1, 2); L5 = lambda Ls: K.unlab(np.stack([Ls, np.full_like(Ls, 15.0), np.full_like(Ls, 18.0)], -1).reshape(-1, 3)).reshape(1024, 1024, 3)
+flat5 = L5(np.full((1024, 1024), 60.0)); step5 = L5(np.where(X5 < 512, 60.0, 63.0)); ramp5 = L5(60 + 0.2 * np.clip(X5 - 512, -15, 15))
+ft, pt5, si = sc.step_flags(step5, flat5, src5, uvs5, F5, P5, np.ones(2, bool))
+assert ft.all() and len(pt5) == 1 and abs(pt5[0] - 16) < 0.5 and si['step_over'] >= 1000 and si['step_dE_max'] > 2, (ft, pt5, si)
+for what, args in (('EVE has it too', (step5, step5, src5, uvs5, F5, P5, np.ones(2, bool))), ('a ramp', (ramp5, flat5, src5, uvs5, F5, P5, np.ones(2, bool))),
+                   ('EVE\'s paint', (step5, flat5, src5, uvs5, F5, P5, np.ones(2, bool), (X5 >= 512).astype(np.float32))),
+                   ('unseen', (step5, flat5, src5, uvs5, F5, P5, np.zeros(2, bool)))):
+    ft, pt5, si = sc.step_flags(*args); assert not ft.any() and pt5 == [] and si['step_over'] == 0, (what, si)
+assert sc.step_flags(step5, flat5, np.ones((1024, 1024), int), uvs5, F5, P5, np.ones(2, bool))[2]['step_border_texels'] == 0, 'one source has no border'
+
 # 6. the Lua map: mesh and material key first, then the material; a value with no MIC is an input error
 mics = {'/G/M1.M1': 'm1', '/G/M2.M2': 'm2'}; lua = {'/G/S.S|/G/A.A': '/G/M1.M1', '/G/A.A': '/G/M2.M2', '/G/B.B': '/G/X.X'}
 assert sc.mic_for(lua, mics, '/G/S.S', '/G/A.A') == 'm1' and sc.mic_for(lua, mics, '/G/T.T', '/G/A.A') == 'm2'
@@ -165,17 +181,17 @@ man6 = dict(mics={'/G/A': {'lily': dict(object='/G/M1.M1'), 'lily|CH_S': dict(ob
 assert sorted(sc.group_mics(man6, 'lily')) == ['/G/M1.M1', '/G/M3.M3'] and sorted(sc.group_mics(man6, 'lily_yorha')) == ['/G/M2.M2', '/G/M4.M4']
 # 6b. a MIC on MA_HumanSkin_Ver01 sets its normal map as BakedNormal: the suit draws that map and the cache keeps it
 with tempfile.TemporaryDirectory() as d:
-    fA, fN, fE, fP = (os.path.join(d, n + '.png') for n in ('a', 'n', 'e', 'p'))
-    for f, v in ((fA, 0.6), (fN, 0.3), (fE, 0.7), (fP, 1.0)): K.save_png(f, np.full((4, 4, 3), v, np.float32))
+    fA, fN, fE, fP, fS = (os.path.join(d, n + '.png') for n in ('a', 'n', 'e', 'p', 's'))
+    for f, v in ((fA, 0.6), (fN, 0.3), (fE, 0.7), (fP, 1.0), (fS, 2 / 255)): K.save_png(f, np.full((4, 4, 3), v, np.float32))
     glb = os.path.join(d, 'SB', 'Content', 'C', 'CH_47.glb'); os.makedirs(os.path.dirname(glb)); open(glb, 'w').close()
     P, F, uv, N, T = tube(0, 10); np.savez(os.path.join(d, 'CH_47.npz'), cls=np.full(len(F), 'a'))
     e = dict(mic='/Game/S/MI_47', object='/Game/S/MI_47.MI_47', textures={'BaseColor': '/Game/S/T_A', 'BakedNormal': '/Game/S/T_N'},
              roles={'BaseNormal': 'BakedNormal'})
     c = sc.Check.__new__(sc.Check); c.plan = dict(mis=[dict(path='/Game/E/MI_47', meshes=[[glb, 'Skin47']])]); c.plains = set(); c.control = False
     c.lua = {'/Game/E/MI_47.MI_47': e['object']}; c.mics = {e['object']: e}; c.tri = d; c.cache = {}
-    c.man = dict(textures={'/Game/S/T_A': dict(file=fA, unit='U47'), '/Game/S/T_N': dict(file=fN)}, units={'U47': dict(paint_map=fP)})
+    c.man = dict(textures={'/Game/S/T_A': dict(file=fA, unit='U47'), '/Game/S/T_N': dict(file=fN)}, units={'U47': dict(paint_map=fP, source_map=fS)})
     c.eve_skin = lambda mi: (fE, np.ones(3))
-    assert c.texset(glb) == {fA, fN, fE, fP}, c.texset(glb)   # skinbake's paint map of the base colour's unit is kept too
+    assert c.texset(glb) == {fA, fN, fE, fP, fS}, c.texset(glb)   # skinbake's paint and source maps of the base colour's unit are kept too
     real = sc.NF.read_glb, sc.K.glb_slots
     sc.NF.read_glb = lambda p: ({'materials': [{'name': 'Skin47'}], 'meshes': [{'primitives': [{'material': 0, 'indices': 0}]}], 'accessors': [{'count': 3 * len(F)}]},)
     sc.K.glb_slots = lambda p, sl: dict(P=P, N=N, uv=uv, F=F) if sl == {'skin47'} else None
@@ -183,6 +199,7 @@ with tempfile.TemporaryDirectory() as d:
     finally: sc.NF.read_glb, sc.K.glb_slots = real
     assert len(parts) == 1 and parts[0]['kind'] == 'skin_baked' and parts[0]['normal'] is not None and np.allclose(parts[0]['normal'][..., :3], 0.3, atol=0.01), parts
     assert parts[0]['paint'] is not None and np.allclose(parts[0]['paint'], 1.0), 'the slot does not read its unit\'s paint map'
+    assert (parts[0]['source'] == 2).all(), 'the slot does not read its unit\'s source map'
     # 6c. the plan's plain MIs reach the slots: Check() reads them from the plan, suit() marks a slot that wears one (its
     # control is then whole). The pak, her row's body, band and views are stood in for.
     class PakStub:

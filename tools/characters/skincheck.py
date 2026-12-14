@@ -26,6 +26,11 @@
 #   streaks    texels of a baked base colour whose detail runs one way (structure tensor coherence of L* minus its
 #              blur over 0.8) where EVE's texture has no such grain (under 0.6), dense over 60 % of the 65 texel square
 #              around them (a single crease line of her skin is not), 12 texels inside the slot's own UV islands.
+#   steps      a baked slot's tone across the borders between its sources (skinbake's source map: the fill, her
+#              surface, the mirror twin, each island of the posed foot), away from EVE's paint: the means of each
+#              source's texels of the UV island within 16 texels at 4096 differ by over dE2000 1.55 and by over EVE's
+#              own difference there plus 1 (the faint line above her right wrist where her mirrored left forearm meets
+#              her right wrist).
 #   seams      skin to skin at material borders (vertices of two parts within 0.05 cm): dE2000 of base x tint and the
 #              shading normal angle against SB's own face to suit seam (max 1.55, 6.09 degrees). UV seams inside a
 #              baked slot against EVE's own texture on the same seam plus 1. The band to face seam does not change
@@ -33,9 +38,9 @@
 #   cracks     vertices that share a spot on EVE (0.01 cm) and part by over 0.1 cm on her joints. A gap between two
 #              parts that her pose opens (her arm and hip) is no crack.
 #   alpha      a DXT5 base colour's texels cut (alpha under 0.5) where EVE's are not, or the other way.
-# A suit fails on an EVE tone, painted or streak patch of 1 cm2 or more, a seam over its limit, a crack, alpha flips
-# over 0.01 % of the cut texels. Per suit and group: <suit>__<group>.json and a sheet <suit>__<group>.png (magenta EVE
-# tone, orange painted skin left EVE's, green streaks, red seam spots over the limit, cyan cracks). Per group
+# A suit fails on an EVE tone, painted or streak patch of 1 cm2 or more, a tone step line of 1 cm or more, a seam over
+# its limit, a crack, alpha flips over 0.01 % of the cut texels. Per suit and group: <suit>__<group>.json and a sheet <suit>__<group>.png (magenta EVE
+# tone, orange painted skin left EVE's, green streaks, yellow tone steps, red seam spots over the limit, cyan cracks). Per group
 # check__<group>.tsv, the suits sorted by flagged area. Exit 0 clean, 1 a flag over its limit, 2 an input error (a
 # missing glb, census triangles, MIC texture or key of the plan, manifest or glb, a plan or manifest that is no JSON
 # object, a Lua value that names no MIC of the manifest). With --meshes a census mesh that has no glb in the plan's export roots is listed as "no game file".
@@ -52,6 +57,7 @@ PATCH_CM2 = 1.0
 CRACK = (0.01, 0.1)   # cm: together on EVE, apart on her
 ALPHA_SHARE = 1e-4
 BLOCK = 16   # texels per block of the streak patches
+STEP = dict(r=16, n=12, eve=1.0, cm=1.0)   # texels at 4096 around a source border, samples per side, dE2000 over EVE's own, line length
 USAGE = ('usage: skincheck.py --plan <plan.json> --bake <folder> --tri <census tri folder> --out <folder> --group <g> '
          '(--suits <glb>... | --meshes <census meshes.txt>) [--size 384] [--control-eve]')
 class InputError(Exception): pass
@@ -130,6 +136,42 @@ def stripe_flags(st, P, F, uv, seen):
     cm = np.zeros(st.shape, np.float32); cm[ry[f], rx[f]] = (A[rf] / nt[rf])[f]
     share = np.bincount(rf[f], minlength=len(F)) / np.maximum(nt, 1)
     return share, block_patches(cm), (ry, rx)
+def source_steps(col, eve, src, isl, r):
+    """The tone across the borders between the sources of a bake (skinbake's source map src: the fill, her surface, the
+    mirror twin, each island of the posed foot): at each texel next to one of another source in the same UV island
+    (isl, -1 off the slot), the mean of each source's texels of that island within r texels, on the bake (col) and on
+    EVE's texture (eve). Rows y, x, the two sources; per row the dE2000 between the two means on each texture and the
+    count of texels each side."""
+    out = []
+    for dy, dx in ((0, 1), (1, 0)):
+        a_ = (slice(0, isl.shape[0] - dy), slice(0, isl.shape[1] - dx)); b_ = (slice(dy, None), slice(dx, None))
+        m = (isl[a_] >= 0) & (isl[a_] == isl[b_]) & (src[a_] != src[b_]); y, x = np.nonzero(m); out.append(np.c_[y, x, src[a_][m], src[b_][m]])
+    B = np.concatenate(out).astype(np.int64); res = np.zeros((len(B), 2), np.float32); ns = np.zeros((len(B), 2), np.int64)
+    d = np.arange(-r, r + 1, max(1, r // 8)); oy, ox = (q.ravel() for q in np.meshgrid(d, d, indexing='ij')); k = oy * oy + ox * ox <= r * r; oy, ox = oy[k], ox[k]
+    h, w = isl.shape
+    for c0 in range(0, len(B), 2048):
+        b = B[c0:c0 + 2048]; Y = np.clip(b[:, :1] + oy, 0, h - 1); X = np.clip(b[:, 1:2] + ox, 0, w - 1)
+        same = isl[Y, X] == isl[b[:, 0], b[:, 1]][:, None]; S = src[Y, X]; m1 = same & (S == b[:, 2:3]); m2 = same & (S == b[:, 3:4])
+        n1, n2 = m1.sum(1), m2.sum(1); ns[c0:c0 + len(b)] = np.c_[n1, n2]
+        for j, im in enumerate((col, eve)):
+            C = im[Y, X][..., :3].astype(np.float64); c1 = (C * m1[..., None]).sum(1) / np.maximum(n1, 1)[:, None]; c2 = (C * m2[..., None]).sum(1) / np.maximum(n2, 1)[:, None]
+            res[c0:c0 + len(b), j] = K.de2000(K.lab(c1), K.lab(c2))
+    return B, res, ns
+def step_flags(col, eve, src, uv, F, P, seen, paint=None):
+    """Tone steps of a baked slot (its texture col against EVE's eve, skinbake's source map src and paint map, the slot's
+    UV, triangles, places and seen triangles): a border texel whose two sides differ by over SB's seam limit (dE2000
+    1.55) and by over EVE's own difference there plus 1, on a seen triangle, away from EVE's paint. Per triangle whether
+    it holds one, the lengths (cm) of the patches of such texels and a summary."""
+    SZ = col.shape[0]; r = max(2, round(STEP['r'] * SZ / 4096)); ry, rx, rf, _ = K.raster(uv, F, SZ)
+    isl = np.full((SZ, SZ), -1, np.int64); isl[ry, rx] = K.uv_islands(uv, F)[rf]; tri = np.full((SZ, SZ), -1, np.int64); tri[ry, rx] = rf
+    if paint is not None: isl[paint >= 0.5] = -1
+    B, res, ns = source_steps(col, eve, src, isl, r); t = tri[B[:, 0], B[:, 1]]
+    over = (ns.min(1) >= STEP['n']) & (res[:, 0] > np.maximum(LIM['de_max'], res[:, 1] + STEP['eve'])) & seen[t]
+    A = 0.5 * np.linalg.norm(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), axis=1); nt = np.bincount(rf, minlength=len(F))
+    cm = np.zeros((SZ, SZ), np.float32); cm[B[over, 0], B[over, 1]] = np.sqrt(A / np.maximum(nt, 1))[t[over]]
+    pt = block_patches(cm)
+    return np.bincount(t[over], minlength=len(F)) > 0, pt, dict(step_border_texels=len(B), step_over=int(over.sum()), step_cm=round(sum(pt), 2),
+                                                                step_largest_cm=round(pt[0], 2) if pt else 0.0, step_dE_max=round(float(res[over, 0].max()), 2) if over.any() else 0.0)
 def patch_fails(largest):
     """The fail lines of the largest EVE tone, painted and streak patches (cm2) of a suit: 1 cm2 or more fails."""
     return [f'{what} patch {largest[kind]:.2f} cm2' for kind, what in (('evetone', 'EVE tone'), ('painted', "painted skin left EVE's"), ('streaks', 'bake streaks'))
@@ -291,6 +333,12 @@ class Check:
             if k not in files: del K._IM[k]
         for k in list(s.cache):
             if not set(k[1:]) <= files: del s.cache[k]
+    def source_file(s, e):
+        """skinbake's source map of the unit whose base colour a skin MIC sets, None without one."""
+        unit = s.man['textures'].get(e['textures'].get(color_key(e)), {}).get('unit')
+        f = s.man.get('units', {}).get(unit, {}).get('source_map')
+        if f and not os.path.exists(f): raise InputError(f'no source map {f} of {unit}')
+        return f
     def paint_file(s, e):
         """skinbake's paint map (share per texel) of the unit whose base colour a skin MIC sets, None without one."""
         unit = s.man['textures'].get(e['textures'].get(color_key(e)), {}).get('unit')
@@ -324,7 +372,7 @@ class Check:
         mesh = game_path(glb); out = set()
         for sl, mi in s.mi_of(glb).items():
             e = mic_for(s.lua, s.mics, mesh, K.objpath(mi))
-            if e: out |= {s.tex_file(e['textures'][k]) for k in (color_key(e), normal_key(e)) if k in e['textures']} | {s.eve_skin(mi)[0]} | ({s.paint_file(e)} - {None})
+            if e: out |= {s.tex_file(e['textures'][k]) for k in (color_key(e), normal_key(e)) if k in e['textures']} | {s.eve_skin(mi)[0]} | ({s.paint_file(e), s.source_file(e)} - {None})
         return out
 
     def suit(s, glb):
@@ -353,6 +401,7 @@ class Check:
                          tint=np.array(e.get('vectors', {}).get('BaseTint', [1, 1, 1])[:3]))
                 if normal_key(e) in e['textures']: p['normal'] = K.image(s.tex_file(e['textures'][normal_key(e)]))
                 if p['kind'] == 'skin_baked' and s.paint_file(e): p['paint'] = K.image(s.paint_file(e))
+                if p['kind'] == 'skin_baked' and s.source_file(e): p['source'] = np.round(K.image(s.source_file(e))[..., 0] * 255).astype(np.int64)
                 if s.control and p['kind'] == 'skin_baked': p.update(base=p['eve'], base_file=fe, tint=et, dxt5=False)
             else:   # EVE's own material: a census skin slot (in the plan or class a) is EVE's skin left whole
                 p.update(kind='skin_eve' if sl in mi_of or (cls == 'a').mean() > 0.5 else 'cloth', base=p['eve'], tint=et)
@@ -371,7 +420,8 @@ class Check:
         for _, (_, pid, fid, _) in shots:
             for i in range(len(parts)): seen[i][np.unique(fid[pid == i])] = True
         R = dict(suit=os.path.basename(glb)[:-4], group=s.g, rows=[r['name'] for r in s.rows], control=s.control, parts={}, seams={}, fails=[])
-        flag = [np.zeros(len(p['F']), np.int8) for p in parts]   # 1 EVE tone, 2 painted skin left EVE's, 3 streaks
+        flag = [np.zeros(len(p['F']), np.int8) for p in parts]   # 1 EVE tone, 2 painted skin left EVE's, 3 streaks, 4 tone steps
+        steps = []
         area = dict(evetone=0.0, painted=0.0, streaks=0.0); largest = dict(evetone=0.0, painted=0.0, streaks=0.0)
         def count(kind, info, pt):
             info[kind + '_cm2'] = round(sum(pt), 2); info[kind + '_largest_cm2'] = round(pt[0], 2) if pt else 0.0; info[kind + '_patches'] = len(pt)
@@ -385,6 +435,10 @@ class Check:
                 info.update(mic=p['mic'], plain=p['plain'], skin_rule='plain' if p['plain'] else 'paint map' if p.get('paint') is not None else 'median')
                 count('evetone', info, tri_patches(p['P'], p['F'], fl)); info['skin_seen_cm2'] = skin_cm2
                 share, pt, (ry, rx) = stripe_flags(s.stripe_mask(p['base_file'], p['eve_file']), p['P'], p['F'], p['uv'], sn); flag[i][(share > 0) & (flag[i] == 0)] = 3; count('streaks', info, pt)
+                if p.get('source') is not None and p['source'].shape == p['base'].shape[:2] == p['eve'].shape[:2]:
+                    ft, lp, si = step_flags(p['base'] * p['tint'], p['eve'] * p['eve_tint'], p['source'], p['uv'], p['F'], p['P'], sn,
+                                            None if p.get('paint') is None else p['paint'][..., 0])
+                    flag[i][ft & (flag[i] == 0)] = 4; info.update(si); steps += lp
                 if p['dxt5']:   # the bake writes at EVE's texture size: the raster of one is the other's
                     fl_, cut = alpha_flips(K.image(p['eve_file'])[ry, rx, 3], K.image(p['base_file'])[ry, rx, 3]); info.update(alpha_flips=fl_, alpha_cut_texels=cut)
                     if fl_ > ALPHA_SHARE * max(cut, 1): R['fails'].append(f"{p['name']}: {fl_} alpha flips")
@@ -398,6 +452,8 @@ class Check:
                 count('painted', info, tri_patches(p['P'], p['F'], fl))
             R['parts'][p['name']] = info
         R['fails'] += patch_fails(largest)
+        if steps and max(steps) >= STEP['cm']: R['fails'].append(f'tone step {max(steps):.2f} cm')
+        R['step_largest_cm'] = round(max(steps), 2) if steps else 0.0
         skin = [i for i, p in enumerate(parts) if p['kind'] in ('band', 'face', 'skin_baked', 'skin_eve')]
         R['seams'], bad = border_seams(parts, skin, skip=[('band', 'face')]); bad = [bad]
         for i in skin:
@@ -430,7 +486,7 @@ class Check:
                 sel = pid == i
                 if not sel.any(): continue
                 fv = np.zeros(sel.shape, np.int8); fv[sel] = flag[i][fid[sel]]
-                for code, rgb in ((1, (1, 0, 1)), (2, (1, 0.5, 0)), (3, (0.1, 1, 0.1))): o[fv == code] = 0.45 * o[fv == code] + 0.55 * np.array(rgb)
+                for code, rgb in ((1, (1, 0, 1)), (2, (1, 0.5, 0)), (3, (0.1, 1, 0.1)), (4, (1, 1, 0))): o[fv == code] = 0.45 * o[fv == code] + 0.55 * np.array(rgb)
         rt, up, fw, c, wcm = v
         for P, rgb in ((pts, (1, 0, 0)), (crk, (0, 1, 1))):
             if not len(P): continue
@@ -443,7 +499,7 @@ class Check:
         from PIL import Image, ImageDraw
         cols = 8; rows_ = (len(tiles) + cols - 1) // cols; im = Image.new('RGB', (cols * size, rows_ * size + 22), (20, 20, 24)); d = ImageDraw.Draw(im)
         d.text((6, 4), f"{R['suit']} / {s.g} ({', '.join(R['rows'])}){' control: EVE skin' if s.control else ''}: magenta EVE tone, orange painted skin "
-                       f"left EVE's, green streaks, red seam over SB's limit, cyan crack", fill=(230, 230, 230))
+                       f"left EVE's, green streaks, yellow tone steps, red seam over SB's limit, cyan crack", fill=(230, 230, 230))
         for k, (n, a) in enumerate(tiles):
             im.paste(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), ((k % cols) * size, 22 + (k // cols) * size))
             d.text(((k % cols) * size + 4, 24 + (k // cols) * size), n, fill=(255, 255, 255))
@@ -493,11 +549,11 @@ def main(A):
         rows.append(dict(suit=name, status='flagged' if R['fails'] else 'clean', **{k: R[k] for k in ('flagged_cm2', 'largest_patch_cm2', 'seams_over', 'fails')},
                          evetone_cm2=round(sum(p.get('evetone_cm2', 0) for p in R['parts'].values()), 2),
                          painted_cm2=round(sum(p.get('painted_cm2', 0) for p in R['parts'].values()), 2),
-                         streaks_cm2=round(sum(p.get('streaks_cm2', 0) for p in R['parts'].values()), 2), cracks=R['cracks']['over'],
+                         streaks_cm2=round(sum(p.get('streaks_cm2', 0) for p in R['parts'].values()), 2), steps_cm=R.get('step_largest_cm', 0.0), cracks=R['cracks']['over'],
                          alpha_flips=sum(p.get('alpha_flips', 0) for p in R['parts'].values())))
         if R['fails']: code = max(code, 1)
         print(json.dumps(dict(suit=name, group=g, fails=R['fails'], flagged_cm2=R['flagged_cm2'], seconds=R['seconds'])), flush=True)
-    cols = ('suit', 'status', 'flagged_cm2', 'largest_patch_cm2', 'evetone_cm2', 'painted_cm2', 'streaks_cm2', 'seams_over', 'cracks', 'alpha_flips', 'fails')
+    cols = ('suit', 'status', 'flagged_cm2', 'largest_patch_cm2', 'evetone_cm2', 'painted_cm2', 'streaks_cm2', 'steps_cm', 'seams_over', 'cracks', 'alpha_flips', 'fails')
     rows.sort(key=lambda r: (-r.get('flagged_cm2', 0), -r.get('seams_over', 0), r['suit']))
     with open(os.path.join(out, f"check__{g}{'__control' if c.control else ''}.tsv"), 'w') as f:
         f.write('\t'.join(cols) + '\n')
