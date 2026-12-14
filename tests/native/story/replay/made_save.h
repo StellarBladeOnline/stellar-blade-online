@@ -88,8 +88,10 @@ const std::string kOldItems =
 // The New Game+ snapshot of an earlier playthrough names a key item.
 const std::string kSnapshot = raw("NewGamePlusBaseData", "SBSaveGameData_NewGamePlusBaseInfo",
                                   name_prop("ItemAlias", "EQ_DED_Item_CraneAccessKey") + kNone);
-const std::string kQuests =
-    names_map("DataMap_SBQuest", "StructProperty", 1, fs("Quest") + name_prop("Q", "Quest_Epic_02") + kNone);
+std::string quests(const std::string &held) {
+  return names_map("DataMap_SBQuest", "StructProperty", 1, fs("Quest") + name_prop("Q", held) + kNone);
+}
+const std::string kQuests = quests("Quest_Epic_02");
 const std::string kZones =
     names_map("DataMap_SBEnv", "StructProperty", 1, fs("Env") + name_prop("ItemAlias", "EQ_Item_IED") + kNone);
 const std::string kFlags = raw("SBAchievement", "SBSaveGameData_Achievement",

@@ -178,7 +178,8 @@ the title while the game uses your own saves, and removes the mark once that cop
 slot 4 without a copy and copies your save there. After a load of the shortcut save that means a restart first, since
 `sbo saves main` is refused once a coop save has been loaded. With no `StellarBladeSave04.sav` the refresh refuses, and
 the old copy is only in `SBOBackups`. A shortcut load that fails before its rename leaves slot 4 as it was,
-and removes a mark it wrote there.
+with the mark it had or none. A refresh or a shortcut load also leaves slot 4 alone when the file changed after its
+backup, for example through Steam Cloud. Ask again then.
 
 To go on with a coop character alone, without the mod, use `sbo saves export N M` at the title: N is the coop
 copy, M the slot of yours it goes to, both from 0 to 4. It works while the game uses your own saves or the coop
@@ -193,6 +194,10 @@ copies, and switches neither. As with a refresh, the first time it only says wha
   that `sbo shortcut load` writes (a shortcut save not played since), or it names one of their items with no row in
   the released game's item table (`BS_Defender`, `Gear_NarrowVision_Rare`, `DesignPattern_Blue_Suit`,
   `DesignPattern_Sailor_Jean`, `DesignPattern_Black_Leather_bikini`), anywhere in the save;
+- refuses it, before it writes anything, when its quests (`DataMap_SBQuest`) do not name `Quest_Epic_01`, the story's
+  first quest. The game keeps that name once the quest is done. A [replay save](../story/replay.md) never has it, with
+  or without its mark. Neither have the developer saves but `G03 1`. A game you have just begun has it once the
+  prologue's first quest started;
 - refuses it, before it writes anything, while it holds what the game without the mod does not know: one of the mod's
   items (`HP2Burst_Potion`, the Burst Stimpack; `Buff_HP2MP`, the Beta Stimpack; `Bullet_Shock`, the Shock Bolt;
   `Money_NightOperation`, the Beta Seed) in the inventory, in a pickup left in the world or on a quick slot; Shock
@@ -246,8 +251,9 @@ a new game in that slot before any pass copied your save there, the export refus
 from it.
 
 The mark belongs to slot 4's file, not to the progress in it. Without the mark, the export knows a played shortcut save
-only by the five items above, and the saves from `B07`, `F02 1`, `G03 1` and `G03 2` hold none of them. The export
-takes a save that came from one of those in these cases, so do not export it:
+only by the five items above and by the missing `Quest_Epic_01`. The save from `G03 1` holds that quest and none of the
+items. A New Game+ started from any of them gets the quest. The export takes such a save in these cases, so do not
+export it:
 
 - a New Game+ started from the shortcut save into another coop slot (the game asks which slot to overwrite, see
   [Recovery](#recovery)), which has no mark;

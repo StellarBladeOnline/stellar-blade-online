@@ -1297,6 +1297,63 @@ int main() {
     passes(ps, p, pg);
     p.fail_write.clear();
     assert(slurp(p.dir / twin_name(4)) == built && fs::exists(p.dir / shortcut_name(4)));
+    // That mark keeps its text when another plant's write, rename or read fails. While the copy may still be the old
+    // one the mark says so, so a crash there never names the old save as the new one.
+    const auto marked4 = [&p] { return slurp(p.dir / shortcut_name(4)); };
+    for (std::string *fail : {&p.fail_write, &p.fail_rename}) {
+      *fail = fail == &p.fail_write ? twin_name(4) + kTemp : twin_name(4);
+      std::string during;
+      p.on_write = [&](const std::string &name) {
+        if (name == twin_name(4) + kTemp)
+          during = marked4();
+      };
+      ps.plant(&p, pg, 4, save("a replay"), "replay eidos7");
+      passes(ps, p, pg);
+      fail->clear();
+      p.on_write = nullptr;
+      assert(ps.status().rfind("convert=error:slot 4's copy could not ", 0) == 0);
+      assert(during == "replay eidos7 (not written yet)\n");
+      assert(slurp(p.dir / twin_name(4)) == built && marked4() == "shortcut F02 1\n");
+    }
+    // The copy is written and the mark cannot be finished: not ready, and the mark keeps saying so.
+    int marks = 0;
+    p.on_write = [&](const std::string &name) {
+      if (name == shortcut_name(4) + kTemp && ++marks == 2)
+        p.fail_write = name;
+    };
+    ps.plant(&p, pg, 4, built, "shortcut F02 1");
+    passes(ps, p, pg);
+    p.fail_write.clear();
+    p.on_write = nullptr;
+    assert(ps.status().find("could not be finished: ask for it again") != std::string::npos);
+    assert(slurp(p.dir / twin_name(4)) == built && marked4() == "shortcut F02 1 (not written yet)\n");
+    ps.plant(&p, pg, 4, built, "shortcut F02 1");
+    passes(ps, p, pg);
+    assert(ps.status() == "convert=done" && marked4() == "shortcut F02 1\n");
+    // A copy written by someone else after its backup stays, and so does its mark: a plant and a refresh, with the file
+    // changed, and a slot that was empty filled.
+    for (int n : {4, 1}) {
+      const std::string newer = save("from Steam Cloud, newer than the backup");
+      fs::remove(p.dir / twin_name(1));
+      ps.plant(&p, pg, n, save("a replay"), "replay eidos7");
+      if (n == 4) // Its backup.
+        ps.pass(&p, pg, false);
+      spill(p.dir / twin_name(n), newer);
+      passes(ps, p, pg);
+      assert(ps.status() == "convert=error:slot " + std::to_string(n) +
+                                "'s copy changed during the conversion, so it was not replaced");
+      assert(slurp(p.dir / twin_name(n)) == newer && marked4() == "shortcut F02 1\n" &&
+             !fs::exists(p.dir / shortcut_name(1)));
+    }
+    pg.name = Saves::main;
+    ps.ask(SavesAsk::refresh, &p, pg, 4);
+    ps.pass(&p, pg, false);
+    spill(p.dir / twin_name(4), save("newer again"));
+    passes(ps, p, pg);
+    assert(ps.status().find("changed during the conversion") != std::string::npos &&
+           slurp(p.dir / twin_name(4)) == save("newer again") && marked4() == "shortcut F02 1\n");
+    pg.name = Saves::coop;
+    spill(p.dir / twin_name(4), built);
     // A second plant asked of the pass's own Convert while one runs is refused, and the running one writes its bytes.
     {
       Convert two;

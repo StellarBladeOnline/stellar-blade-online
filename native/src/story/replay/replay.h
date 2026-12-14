@@ -201,7 +201,8 @@ inline bool edit_items(const std::string &b, const Tag &map, Edits &edits, Done 
             if (!next)
               return false;
             std::vector<std::string> names;
-            shortcut::element_items(b, at, next, names);
+            if (!shortcut::element_items(b, at, next, names))
+              return false;
             const auto hit = std::find_if(names.begin(), names.end(), key_item);
             if (hit != names.end()) {
               done.items.push_back(*hit);

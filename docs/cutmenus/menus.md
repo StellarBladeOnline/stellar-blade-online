@@ -76,9 +76,10 @@ What else to know:
   refuses the shortcut save, played or not, while that file is there, and only `sbo saves refresh 4` (or any copy of
   your own save into that slot) removes it. Without that file, the export still refuses a shortcut save you have not
   played, by its CRC-32, and one that holds `BS_Defender`, `Gear_NarrowVision_Rare`, `DesignPattern_Blue_Suit`,
-  `DesignPattern_Sailor_Jean` or `DesignPattern_Black_Leather_bikini`. A played save from `B07`, `F02 1`, `G03 1` or
-  `G03 2` holds none of them, so the export takes it without that file, and takes a New Game+ you started from it in
-  another coop slot: do not export those ([players/saves.md](../players/saves.md#coop-saves) lists the cases).
+  `DesignPattern_Sailor_Jean` or `DesignPattern_Black_Leather_bikini`, and one whose quests do not name
+  `Quest_Epic_01`. A played save from `G03 1` passes both, so the export takes it without that file, and takes a New
+  Game+ you started from `B07`, `F02 1`, `G03 1` or `G03 2` in another coop slot: do not export those
+  ([players/saves.md](../players/saves.md#coop-saves) lists the cases).
 - The coop saves count the new slot 5 as played in coop, so no automatic copy replaces it.
 - Load Game lists the slots as they were when the title screen appeared, so the fifth slot may still show the old
   save's details. The game reads the file when you pick it. A slot that was empty then may not be offered: load

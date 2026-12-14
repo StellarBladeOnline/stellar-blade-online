@@ -90,6 +90,18 @@ int main() {
   assert(lying[count] == 4);
   lying[count] = 5; // ItemOtaineSet says one name more than it holds.
   assert(word(wrap(lying)) == "items");
+  // ItemInstances nested as no game writes them: a few are read, thousands are refused and never overflow the stack.
+  const auto nested = [](int deep) {
+    std::string e = name_prop("ItemAlias", "EQ_Item_IED") + kNone;
+    for (int i = 0; i < deep; ++i)
+      e = raw("ItemInstance", "SBItemInstance", e) + kNone;
+    return kOldActors + kOldStrings + items({e}, {});
+  };
+  for (int deep : {0, 1, 4}) {
+    std::string read;
+    assert(!rp::build(wrap(gvas(nested(deep))), read, done) && done.items.size() == 1);
+  }
+  assert(word_of(nested(5)) == "items" && word_of(nested(8000)) == "items");
   // A key item named elsewhere: worn, and in a pickup left in the world, whatever the case. A longer name is another
   // item.
   assert(word_of(good + name_prop("ItemAlias", "eq_item_ied")) == "named");

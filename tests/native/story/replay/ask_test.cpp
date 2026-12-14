@@ -32,6 +32,7 @@ struct Folder {
   fs_::path dir, backups;
   std::vector<std::string> touched;
   std::map<std::string, int> reads;
+  std::string fail; // A write of that name fails, as on a full disk.
   Stat stat(const std::string &name) {
     std::error_code e;
     const fs_::path p = dir / name;
@@ -52,6 +53,8 @@ struct Folder {
   }
   bool write(const std::string &name, const std::string &bytes) {
     touched.push_back(name);
+    if (name == fail)
+      return false;
     spill(dir / name, bytes);
     return true;
   }
@@ -85,11 +88,12 @@ struct Folder {
 struct Game {
   Saves name = Saves::coop;
   bool loaded = false;
+  int late = -1; // From this many reads of load_mode() on, the player has chosen Load Game.
   Saves saves() const { return name; }
   std::string why() const { return {}; }
   bool world() const { return loaded; }
   bool title() const { return !loaded; }
-  int load_mode() const { return 0; }
+  int load_mode() { return late < 0 || late-- > 0 ? 0 : (late = 0, 2); }
   int reloading() const { return 0; }
   std::string swap(bool) { return "no switch here"; }
 };
@@ -180,6 +184,65 @@ int main() {
   saves.pass(&f, game, false);
   maker.follow(saves.status());
   assert(std::string(maker.word()) == "refused");
+
+  game.loaded = false;
+
+  // Load Game chosen while the save was read and built: refused, though the pass before ended well.
+  maker.ask(saves, &f, game, 1, false);
+  while (saves.status().rfind("convert=busy", 0) == 0)
+    saves.pass(&f, game, false);
+  maker.follow(saves.status());
+  assert(std::string(maker.word()) == "ready");
+  game.late = 1;
+  const std::string late = maker.ask(saves, &f, game, 1, false);
+  assert(has(late, "; replay load refused: Continue or Load Game was chosen") && saves.status() == "convert=done");
+  maker.follow(saves.status());
+  assert(std::string(maker.word()) == "refused");
+  game.late = -1;
+
+  // A replay save that cannot be written leaves the old save's own mark. A shortcut save never counts as a replay.
+  const auto plant = [&](const std::string &bytes, const std::string &what) {
+    saves.plant(&f, game, 4, bytes, what);
+    while (saves.status().rfind("convert=busy", 0) == 0)
+      saves.pass(&f, game, false);
+    return saves.status();
+  };
+  const auto replays = [&] {
+    rp::Maker fresh;
+    return fresh.in_play(&f, true);
+  };
+  assert(plant(own, "shortcut F02 1") == "convert=done" && !replays());
+  f.fail = twin_name(4) + ".coop-tmp";
+  maker.ask(saves, &f, game, 1, false);
+  while (saves.status().rfind("convert=busy", 0) == 0)
+    saves.pass(&f, game, false);
+  assert(saves.status() == "convert=error:slot 4's copy could not be written" && slurp(f.dir / twin_name(4)) == own);
+  assert(slurp(f.dir / shortcut_name(4)) == "shortcut F02 1\n" && !replays());
+  // The reverse: the replay save stays one after a shortcut load that failed.
+  f.fail.clear();
+  assert(plant(expected, rp::kWhat) == "convert=done" && replays());
+  f.fail = twin_name(4) + ".coop-tmp";
+  assert(plant(own, "shortcut F02 1") != "convert=done" && slurp(f.dir / twin_name(4)) == expected && replays());
+  f.fail.clear();
+
+  // The export without the mark, as on another PC: the replay save has no story, played or not. The source has one once
+  // its quests name the first.
+  fs_::remove(f.dir / shortcut_name(4));
+  const auto exported = [&] {
+    saves.ask(sbo::SavesAsk::export_, &f, game, 4, 0);
+    while (saves.status().rfind("convert=busy", 0) == 0)
+      saves.pass(&f, game, false);
+    return saves.status();
+  };
+  assert(has(exported(), "its quests do not name Quest_Epic_01") && slurp(f.dir / main_name(0)) == own);
+  spill(f.dir / twin_name(4), kSource);
+  assert(has(exported(), "its quests do not name Quest_Epic_01") && slurp(f.dir / main_name(0)) == own);
+  const std::string whole = wrap(gvas(kStart + quests("Quest_Epic_01")));
+  spill(f.dir / twin_name(4), whole);
+  assert(exported() == "convert=done" && slurp(f.dir / main_name(0)) == whole);
+  spill(f.dir / twin_name(4), wrap(gvas(quests("Quest_Epic_02") + name_prop("UIStorage", "Quest_Epic_01"))));
+  assert(has(exported(), "its quests do not name Quest_Epic_01") && slurp(f.dir / main_name(0)) == whole);
+  assert(plant(expected, rp::kWhat) == "convert=done");
 
   // The mark: read once for each load, only the replay's own text counts.
   f.reads.clear();

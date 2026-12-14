@@ -44,8 +44,8 @@ public:
       return no(twins::twin_name(slot) + ": " + why->text);
     const std::string line = built_line(done, built.size());
     const std::string plant = saves.plant(fs, game, kSlot, std::move(built), kWhat);
-    made_ = Made::busy;
-    follow(saves.status());
+    if (!saves.status().rfind("convert=busy", 0)) // Else plant() refused it: the title was left since the first check.
+      made_ = Made::busy;
     return line + "; " + plant;
   }
   // Every worker pass, after the coop saves' own: the plant's end, from Switch::status().
@@ -53,7 +53,8 @@ public:
     if (made_ == Made::busy && status.rfind("convert=busy", 0))
       made_ = status == "convert=done" ? Made::ready : Made::refused;
   }
-  // Whether the save in play is a replay save: here, the mark beside coop slot 5. playing: the game plays that slot of
+  // Whether the save in play is a replay save: here, the mark beside coop slot 5 with the plant's whole name, which it
+  // gets once the replay save is in that slot (twins::kUnfinished until then). playing: the game plays that slot of
   // the coop saves. The mark is read once for each load.
   template <class Fs> bool in_play(Fs *fs, bool playing) {
     if (!playing || !fs)

@@ -14,11 +14,12 @@
 // folder of the backups' folder. A plant (sbo shortcut load, game/shortcut_load.h) writes a save the mod built as one
 // slot's copy the same way, while the game uses the copies, and gives it no manifest line, so it counts as played; it
 // leaves a mark beside that copy (StellarCoopShortcut0N.txt), which only a later copy of the player's own save there
-// removes.
+// removes. Until the planted save has replaced the copy, the mark says so (kUnfinished), and a plant that fails puts
+// the old mark back.
 // An export (saves export N M) goes the other way: coop slot N's copy, read and checked as a copy's source is, and
-// refused while it holds what the game without the mod does not know (mod_only) or is a developer save a plant wrote
-// (its mark, or developer()), replaces the player's StellarBladeSave0M.sav after a backup of that save; the bytes are
-// never changed, the manifest is left as it is.
+// refused while it holds what the game without the mod does not know (mod_only), is a save a plant wrote (its mark, or
+// developer()) or lacks the story's first quest (no_story), replaces the player's StellarBladeSave0M.sav after a backup
+// of that save; the bytes are never changed, the manifest is left as it is.
 // Whenever there is no manifest (the first conversion, or one removed since), every StellarBlade*.sav of the account is
 // copied into a new folder of %LOCALAPPDATA%\SB\Saved\SBOBackups, outside the synced folder, and read back,
 // before any copy is written; the manifest is written as soon as that backup is whole, so a pass stopped after it
@@ -70,9 +71,11 @@ inline std::string main_name(int n) { return "StellarBladeSave0" + std::to_strin
 inline std::string twin_name(int n) { return "StellarBladeCoop0" + std::to_string(n) + ".sav"; }
 // The shared quests' record beside coop slot n: a .txt, which Steam Cloud never syncs.
 inline std::string quests_name(int n) { return "StellarCoopQuests0" + std::to_string(n) + ".txt"; }
-// A plant's mark beside coop slot n: the copy there is a developer save sbo shortcut load wrote, played since or not.
-// A .txt too.
+// A plant's mark beside coop slot n: the copy there is a save sbo shortcut load or sbo replay eidos7 wrote, played
+// since or not. Its text is the plant's name. A .txt too.
 inline std::string shortcut_name(int n) { return "StellarCoopShortcut0" + std::to_string(n) + ".txt"; }
+// What follows that name while the copy may still be the old one: such a mark refuses an export and says no more.
+constexpr char kUnfinished[] = " (not written yet)";
 // The SBO session record beside coop slot n (game/sbo_record.h): a .bin, which Steam Cloud never syncs either.
 inline std::string sidecar_name(int n) { return "StellarCoopSBO0" + std::to_string(n) + ".bin"; }
 
@@ -440,6 +443,27 @@ inline std::string developer(const std::string &b) {
   return {};
 }
 
+// Why a checked save (game_save) holds no story from its start, or empty: its quests (the DataMap_SBQuest MapProperty)
+// do not name Quest_Epic_01. The game keeps a finished quest there, so each of the user's 24 saves names it, in the
+// prologue and in New Game+ too. A replay save starts with no quests, and the mod asks for Quest_Epic_02 only
+// (story/replay/quest.h).
+// Only that property counts: UIStorage and the New Game+ snapshot, which a replay save keeps, name quests too. Bytes
+// that name no SBSaveGame class are no save of the game's, so nothing is said of them.
+inline std::string no_story(const std::string &b) {
+  if (b.find(fstring("/Script/SB.SBSaveGame")) == std::string::npos)
+    return {};
+  const std::string head = fstring("DataMap_SBQuest") + fstring("MapProperty");
+  if (const size_t at = b.find(head); at != std::string::npos && at + head.size() + 8 <= b.size()) {
+    int32_t size = 0; // The value's, after the key's and the value's type names. Those add less than 64 bytes.
+    std::memcpy(&size, b.data() + at + head.size(), 4);
+    const size_t first = b.find(fstring("Quest_Epic_01"), at);
+    if (size > 0 && first != std::string::npos && first < at + head.size() + 64 + size_t(size))
+      return {};
+  }
+  return "its quests do not name Quest_Epic_01, the story's first, so it is a replay save, a developer save or a game "
+         "just begun";
+}
+
 // The manifest: per slot, the copy's stat after its rename and the stat of the save it came from.
 struct Line {
   bool present = false;
@@ -613,7 +637,8 @@ public:
   bool whole() const { return only_ < 0; }    // Every slot, not a refresh's, a plant's or an export's one.
   bool exporting() const { return to_ >= 0; } // The pass is an export's.
   bool planting() const { return planting_; } // The last pass was a plant.
-  std::string planted() const { return what_.substr(0, what_.find(' ')); } // "shortcut" or "replay": who planted.
+  std::string planted() const { return first_word(what_); } // "shortcut" or "replay": who planted.
+  static std::string first_word(const std::string &what) { return what.substr(0, what.find(' ')); }
   int slot() const { return only_; }          // A refresh's or a plant's slot, an export's coop slot, or -1.
   const std::string &error() const { return error_; }
   // "idle" before any pass, "busy <done>/<jobs>", "done" (ready) or "error:<why>".
@@ -721,6 +746,9 @@ private:
       return stop(fs, "the backup stopped: " + name + " " + why);
     if (!backup_name(name) || !fs.backup_write(name, bytes) || !fs.backup_read(name, back, kMaxSave) || back != bytes)
       return stop(fs, "the backup of " + name + " could not be written");
+    for (int n = 0; n < kSlots; ++n)
+      if (name == twin_name(n))
+        plan_.twin[n] = stat; // copy() replaces what was backed up and nothing newer.
     if (jobs_[next_].kind == Job::backup)
       return {};
     if (to_ >= 0) { // An export leaves the manifest as it is.
@@ -756,20 +784,27 @@ public:
 
 private:
   // One copy: the player's save read whole and checked (a plant's bytes instead, which the game's check must pass too,
-  // after its mark), then written beside the copy, renamed over it and read back. A failure leaves the copy as it was,
-  // except one that reads back different: removed. A copy of the player's save removes a plant's mark.
+  // after its mark), then written beside the copy, renamed over it and read back. A copy that is not the one backed up,
+  // or planned, stays (Steam Cloud or a session's repair wrote it since). A failure leaves the copy and its mark as
+  // they were, except a copy that reads back different: removed. A copy of the player's save removes a plant's mark.
   template <class Fs> std::string copy(Fs &fs, int n) {
     const std::string slot = "slot " + std::to_string(n) + "'s ", twin = twin_name(n), temp = twin + kTemp,
                       mark = shortcut_name(n);
     const bool marked = fs.stat(mark).exists; // By an earlier plant.
-    std::string bytes;
+    std::string bytes, old_mark;
     Stat before;
+    const Stat now = fs.stat(twin), &was = plan_.twin[n];
+    if (now.exists != was.exists || (now.exists && !same(now, was)))
+      return fail(n, slot + "copy changed during the conversion, so it was not replaced");
     if (planting_) {
       bytes.swap(planted_);
       if (!game_save(bytes))
         return fail(n, what_ + " fails the game's own check, so it was not written");
-      // The mark first: a stop before the rename leaves the old copy marked at worst, never a developer save unmarked.
-      if (!put(fs, mark, what_ + "\n"))
+      if (marked && !fs.read(mark, old_mark, kMaxManifest))
+        return fail(n, slot + "mark " + mark + " could not be read, so " + what_ + " was not written");
+      // The mark first: a crash before the rename leaves the old copy with an unfinished mark at worst, never a
+      // planted save unmarked or another save marked as this one.
+      if (!put(fs, mark, what_ + kUnfinished + "\n"))
         return fail(n, slot + "mark " + mark + " could not be written, so " + what_ + " was not written");
     } else if (const std::string why = read_whole(fs, main_name(n), bytes, before, true); !why.empty()) {
       return fail(n, slot + "save " + why + ", so it was not copied");
@@ -778,6 +813,8 @@ private:
       remove(fs, temp);
       if (planting_ && !marked)
         remove(fs, mark);
+      else if (planting_)
+        put(fs, mark, old_mark); // A failure leaves the unfinished one.
     };
     if (!write(fs, temp, bytes)) {
       undo();
@@ -795,8 +832,11 @@ private:
       return fail(n, slot + "copy read back different, so it was removed");
     }
     present_[n] = true;
-    if (!planting_ && marked) // The developer save is gone from that slot.
+    if (!planting_ && marked) // The planted save is gone from that slot.
       remove(fs, mark);
+    if (planting_ && !put(fs, mark, what_ + "\n"))
+      return fail(n, slot + "copy is now " + what_ + ", but its mark " + mark +
+                         " could not be finished: ask for it again");
     lines_[n] = planting_ ? Line() : Line{true, fs.stat(twin), before}; // A plant has none: it counts as played.
     ++copied_;
     // Its line now, so a stop before the manifest job leaves it untouched, not played. lines_ holds the old line of
@@ -827,6 +867,8 @@ private:
     if (const std::string why = developer(bytes); !why.empty())
       return stop(fs, twin + " was not exported: " + why + ", and the developer's progress and cut items would land "
                                                            "in your own save");
+    if (const std::string why = no_story(bytes); !why.empty())
+      return stop(fs, twin + " was not exported: " + why + ": it would replace the story progress of your own save");
     if (const std::string why = mod_only(bytes); !why.empty())
       return stop(fs, twin + " was not exported: it holds what the game without the mod does not know, " + why);
     if (!write) {
@@ -951,7 +993,7 @@ public:
   template <class Fs, class Game>
   std::string plant(Fs *fs, Game &game, int n, std::string bytes, const std::string &what) {
     if (std::string why = plant_refusal(fs, game); !why.empty())
-      return "shortcut load refused: " + why;
+      return Convert::first_word(what) + " load refused: " + why;
     at_ = slot::Saves::coop;
     asked_ = false;
     return convert_.plant(*fs, n, std::move(bytes), what);
