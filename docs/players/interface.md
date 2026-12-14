@@ -10,7 +10,8 @@ right. Its tabs are Online, Shop, Modes, Settings and Help, in that order. The S
 module on. The Modes tab lists the pages of [Lily's guide](../online/tour.md), the [classes](../fight/classes.md),
 [Survival Protocol](../online/modes/sp.md), [World tiers](../fight/tiers.md), [Escalation](../story/escalation.md) and
 [Raid bosses](../world/raids.md). The last four need SP's SBO mode. Raid bosses' also needs a raid line of SP. The
-classes' page shows on a coop save only. With no page to list, the tab is not in the strip. At SP's
+classes' page shows on a coop save only, the class tree's under it once a class is chosen. With no page to list, the
+tab is not in the strip. At SP's
 cabinet and vending kiosk in SBO Xion, F5 or View held opens the Modes tab on SP's page. Stellar Closet has a row on the
 Online tab, no tab: it opens the pause menu's [Equipment page](#equipment-page).
 The [Online page](#pause-menu) of the game's pause menu stays as it was.

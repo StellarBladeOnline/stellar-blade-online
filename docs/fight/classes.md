@@ -8,7 +8,7 @@ the class progress have not run in the game.
 ## What players see
 
 The SBO menu's Modes tab has a row "Class" on a coop save, alone or in a Coop session. Its page lists the classes in
-four pairs, then "No class". The chosen one says "Chosen".
+four pairs, then "No class". Each class shows its level. The chosen one says "Chosen" with it.
 
 - Select (A, Enter or a click) chooses the class. The detail line says what its tools do.
 - Left or right (D-pad, stick or arrow keys) names the tools of the class under the cursor. It chooses nothing.
@@ -24,13 +24,26 @@ four pairs, then "No class". The chosen one says "Chosen".
 | Balanced | Tachyon | Counter window 30 s, Surge 60 s |
 | Balanced | Beta Splicer | Stasis 45 s, Shield breaker 30 s, Slow field 50 s |
 
-The player's own saves and Online have no class: the page has no row there. `sbo class` then says why.
+Under it the tab has a row "Class tree" once a class is chosen. Its page has the class's level and free points, its
+XP, its three branches with their four [nodes](#the-nodes) and "Reset points".
+
+- Left or right says what the node under the cursor does.
+- Select says the same with the node's cost, or with why it cannot be taken. A second Select within 10 s takes it. A
+  node's value is "Taken", its cost or the Escalation tier it still needs.
+- Reset points gives every point of the class back at no cost, on a second Select within 3 s. It is refused in a fight
+  and while a tool cools down.
+- While the progress file cannot be read, the page has one row that says so. Select says why.
+
+The player's own saves and Online have no class: the pages have no row there. `sbo class` then says why.
 
 | Command | What it does |
 |---|---|
-| `sbo class`, `sbo class status` | logs the class of this save, each tool with the seconds until it is ready and the seconds it still runs, whether the tools' rows are in, what the held grenade button does and the tier band |
+| `sbo class`, `sbo class status` | logs the class of this save, each tool with its cooldown, `x2` while it holds two charges, the seconds until it is ready and the seconds it still runs, whether the tools' rows are in, what the held grenade button does and the tier band |
 | `sbo class pick <class\|none>` | chooses as the page does: `vitalist`, `overseer`, `exoguard`, `mechanist`, `descender`, `lancer`, `tachyon`, `splicer` |
 | `sbo class tool <1-3>` | uses that tool of the class |
+| `sbo class tree` | logs the class's level, its XP, its free points, the nodes taken in each branch and what the next one needs |
+| `sbo class take <1-3>` | takes the next node of that branch, asked once |
+| `sbo class reset` | gives the points of the class back, asked once |
 | `sbo class wheel` | a test word: opens the class wheel with no button held |
 | `sbo class ready` | a test word: every tool is ready again |
 | `sbo class band <a\|b\|c\|auto>` | a test word: fixes the tier band until `auto` or a Lua reload |
@@ -42,8 +55,8 @@ locks the settings](../players/settings.md#online-locks-the-settings)).
 
 Hold the grenade button to open the wheel. It is the player's own button of the game's key settings, on the pad or the
 keyboard. A short tap throws the grenade as before. The wheel shows the class's name in its centre. Its first page,
-Tools, has the tools of the class, each with "ready" or the seconds left. The seconds move while it is open. The next
-page, Grenades, has the grenades EVE carries with their counts. The one chosen there is the one the next tap throws. The
+Tools, has the tools of the class, each with "ready" or the seconds left. A tool that holds two charges has "x2" after
+its name. The seconds move while it is open. The next page, Grenades, has the grenades EVE carries with their counts. The one chosen there is the one the next tap throws. The
 game runs on, alone and in a Coop session.
 
 | Input | Keyboard and mouse | Controller |
@@ -70,7 +83,9 @@ screen says it and the button is the game's for 2 s.
 |---|---|
 | `fight/classes/classes.lua` | the classes and their tools, data only: the EffectTable row of each tool, its cooldown, how long it runs, the range within which it needs an enemy |
 | `fight/classes/choice.lua` | the class of one save: its file, its state, the choice and why it is refused |
-| `fight/classes/ui/page.lua` | the page |
+| `fight/classes/ui/page.lua` | the class page |
+| `fight/classes/ui/tree_page.lua` | the class tree page: its rows, the second Select, the words of a refusal |
+| `fight/classes/ui/notes.lua` | what each node does, in one sentence of the player's language |
 | `fight/classes/ui/wheel.lua` | the class wheel's pages on the kit's wheel (`ui/kit/wheel.lua`) and what a choice does |
 | `fight/classes/commands.lua` | `sbo class` |
 | `fight/classes/tools/cooldown.lua` | the seconds each tool owes and those its effect runs |
@@ -83,7 +98,7 @@ screen says it and the button is the game's for 2 s.
 | `fight/classes/rows/rows.lua` | asks for the rows at the title and reads them back |
 | `fight/classes/wheel/button.lua` | the grenade button: asks the native part for it, polls the hold each frame, reads the grenades and the locked enemy's distance |
 | `fight/classes/wheel/keys.lua` | the player's buttons of the grenade action, read from the game's input settings |
-| `fight/classes/wiring.lua` | the save's key, the two files, where the tools are off, what the tools read of other modules, the exports `classes`, `classes_page` and `class_rows` |
+| `fight/classes/wiring.lua` | the save's key, the two files, where the tools are off, what the tools read of other modules, the exports `classes`, `classes_page`, `class_tree_page` and `class_rows` |
 | `native/src/fight/classes/classes_rows.h` | the rows: the `classes` batch |
 | `native/src/fight/classes/wheel/hold.h` | the detour's bytes, the game's checks it repeats and the hold from the ask to the release |
 | `native/src/fight/classes/wheel/grenade.h` | the list of the grenades carried and the guard of a choice |
@@ -135,7 +150,7 @@ c.
 
 Each class has a level from 1 to 30 on each coop save. Level n takes 30 x n x n XP after level n-1. A level gives one
 point. The points buy nodes in the class's three branches of four. Node n costs n points and needs the node before it.
-Node 3 also needs escalation tier 2, node 4 tier 4. No page shows this yet, so nodes cannot be taken in the game.
+Node 3 also needs escalation tier 2, node 4 tier 4.
 
 | Where the XP comes from | XP |
 |---|---|
@@ -182,6 +197,39 @@ one cooldown. Nodes can change its row, time, range and cooldown. They can also 
 
 A tool's effect starts again only after it ended plus 0.5 s, 1.5 s after its last start at least. The game refuses a
 second Brace, Barrier, Sentry or Long shot while one runs. Two counter windows would add up.
+
+### The nodes
+
+The branch of both tools holds nodes that join the two. Beta Splicer has three tools, so each branch is one tool's. The
+sentences are those of the class tree page. `ui/notes.lua` takes seconds and charges from `nodes.lua`. It holds the
+numbers of the table rows itself. `ui/notes_test.lua` compares them with `rows/list.lua`.
+
+| Class | Branch | Node 1 | Node 2 | Node 3 | Node 4 |
+|---|---|---|---|---|---|
+| Vitalist | Heal pulse | **Quick pulse.** Heal pulse is ready 5 s sooner. | **Deep pulse.** Heal pulse heals 45% of max HP, not 35%. | **Shield pulse.** Heal pulse also fills 40% of the shield. | **Twin pulse.** Heal pulse holds two charges. |
+| Vitalist | Second wind | **Early wind.** Second wind is ready 20 s sooner. | **Long wind.** Second wind lasts 120 s, not 90 s. | **Strong wind.** Second wind heals 60% of max HP, not 45%. | **Hard return.** Second wind cuts damage by 35% for 8 s after its heal. |
+| Vitalist | Both tools | **Field medic.** Heal pulse makes Second wind ready 10 s sooner. | **Fresh start.** Second wind makes Heal pulse ready at once. | **Beta pulse.** Heal pulse also gives 100 Beta. | **After glow.** Heal pulse heals another 15% of max HP after 5 s. |
+| Overseer | Mending field | **Quick field.** Mending field is ready 6 s sooner. | **Shield field.** Mending field also fills 40% of the shield. | **Still field.** Mending field also starts Slow field for 4 s. | **Twin field.** Mending field holds two charges. |
+| Overseer | Sentry | **Quick sentry.** Sentry is ready 5 s sooner. | **Long sentry.** Sentry lasts 16 s, not 12 s. | **Heavy sentry.** Sentry deals 70% of your attack, not 50%. | **Rapid sentry.** Sentry hits every 700 ms, not every 1000 ms. |
+| Overseer | Both tools | **Shared watch.** Sentry makes Mending field ready 8 s sooner. | **Safe post.** Mending field makes Sentry ready 8 s sooner. | **Guard post.** Sentry also cuts damage from shots by 30% for 10 s. | **Full post.** Mending field also starts Sentry if it is not running. |
+| Exoguard | Shield boost | **Quick shield.** Shield boost is ready 5 s sooner. | **Long shield.** Shield boost lasts 20 s, not 15 s. | **Thick shield.** Shield boost raises max shield by 75%, not 50%. | **Second fill.** Shield boost fills the shield again after 10 s. |
+| Exoguard | Brace | **Quick brace.** Brace is ready 4 s sooner. | **Long brace.** Brace lasts 10 s, not 8 s. | **Firm brace.** Brace cuts damage by 45%, not 35%. | **Twin brace.** Brace holds two charges. |
+| Exoguard | Both tools | **Shield brace.** Brace also fills 40% of the shield. | **Linked plates.** Each tool makes the other ready 6 s sooner. | **Shot plates.** Brace also cuts damage from shots by 30% for 10 s. | **Ram.** Shield boost also starts Shockwave. |
+| Mechanist | Beta battery | **Quick battery.** Beta battery is ready 6 s sooner. | **Big battery.** Beta battery gives 400 Beta, not 300. | **Warm battery.** Beta battery also fills 40% of the shield. | **Twin battery.** Beta battery holds two charges. |
+| Mechanist | Barrier | **Quick barrier.** Barrier is ready 5 s sooner. | **Long barrier.** Barrier lasts 14 s, not 10 s. | **Thick cover.** Barrier also cuts all damage by 15% for 14 s. | **Slow cover.** Barrier also starts Slow field for 4 s. |
+| Mechanist | Both tools | **Charged cover.** Barrier also gives 100 Beta. | **Linked tools.** Each tool makes the other ready 6 s sooner. | **Salvage.** Beta battery also heals 10% of max HP. | **Spare parts.** Both tools are ready 6 s sooner. |
+| Descender | Ricochet | **Quick ricochet.** Ricochet is ready 4 s sooner. | **Long ricochet.** Ricochet lasts 14 s, not 10 s. | **Hard ricochet.** Ricochet deals 50% of your attack, not 35%. | **Opening shock.** Ricochet also starts Shockwave. |
+| Descender | Shockwave | **Quick shock.** Shockwave is ready 3 s sooner. | **Strong shock.** Shockwave deals 260% of your attack, not 200%. | **Wide shock.** Shockwave reaches 9 m, not 6 m. | **After shock.** Shockwave strikes again after 2 s. |
+| Descender | Both tools | **Shock feed.** Shockwave makes Ricochet ready 5 s sooner. | **Blood shock.** Shockwave also heals 10% of max HP. | **Hot blood.** Ricochet also raises attack by 10% for 10 s. | **Twin shock.** Shockwave holds two charges. |
+| Lancer | Scanner | **Quick scan.** Scanner is ready 4 s sooner. | **Long mark.** Scanner lasts 14 s, not 10 s. | **Deep mark.** Scanner: the marked enemy takes 35% more damage, not 25%. | **Marked shot.** Scanner also starts Long shot. |
+| Lancer | Long shot | **Quick reload.** Long shot is ready 4 s sooner. | **Heavy shot.** Long shot deals 400% of your attack, not 300%. | **Short breath.** Long shot hits after 400 ms, not 1000 ms. | **Double shot.** Long shot strikes again after 2 s. |
+| Lancer | Both tools | **Shot feed.** Long shot makes Scanner ready 5 s sooner. | **Calm breath.** Scanner also heals 10% of max HP. | **Beta scope.** Scanner also gives 100 Beta. | **Spare round.** Long shot holds two charges. |
+| Tachyon | Counter window | **Quick counter.** Counter window is ready 3 s sooner. | **Long counter.** Counter window lasts 11 s, not 8 s. | **Wide counter.** Counter window makes the perfect window 140 ms longer, not 100 ms. | **Time slip.** Counter window also starts Slow field for 4 s. |
+| Tachyon | Surge | **Quick surge.** Surge is ready 6 s sooner. | **Long surge.** Surge lasts 13 s, not 10 s. | **Strong surge.** Surge raises attack by 25%, not 15%. | **Deep surge.** Surge: each melee hit heals 2% of max HP. |
+| Tachyon | Both tools | **Surge feed.** Counter window makes Surge ready 6 s sooner. | **Surge guard.** Surge also fills 40% of the shield. | **Double time.** Surge also starts Counter window if it is not running. | **Twin surge.** Surge holds two charges. |
+| Beta Splicer | Stasis | **Quick stasis.** Stasis is ready 5 s sooner. | **Beta drain.** Stasis also gives 100 Beta. | **Deep stasis.** Stasis lasts up to 1 s longer against enemies of tier 3 and up. | **Twin stasis.** Stasis holds two charges. |
+| Beta Splicer | Shield breaker | **Quick breaker.** Shield breaker is ready 3 s sooner. | **Deep breaker.** Shield breaker breaks 45% of a shield, 25% of a boss's. | **Stun breaker.** Shield breaker also stuns. | **Leech breaker.** Shield breaker also fills 40% of the shield. |
+| Beta Splicer | Slow field | **Quick slow.** Slow field is ready 5 s sooner. | **Life field.** Slow field also heals 10% of max HP. | **Long slow.** Slow field lasts up to 2 s longer against enemies of tier 3 and up. | **Weak field.** Slow field also marks an enemy: it takes 25% more damage for 10 s. |
 
 ## The wheel opened
 
@@ -268,7 +316,9 @@ Five facts of the game set their numbers:
 ## Tests
 
 `tests/lua/fight/classes/`: `classes_test.lua` (the data and its words), `choice_test.lua` (the file, the refusals),
-`ui/page_test.lua` (the page in the SBO menu's tab), `ui/wheel_test.lua` (the wheel's pages, its seconds, a choice, the
+`ui/page_test.lua` (the page in the SBO menu's tab), `ui/tree_page_test.lua` (the tree page there: a node by two
+Selects and by two clicks, each refusal, the reset), `ui/notes_test.lua` (the sentence of each node in every language
+and its numbers against the rows), `ui/wheel_test.lua` (the wheel's pages, its seconds, a choice, the
 grenades' rows), `commands_test.lua` (`sbo class`), `tools/cooldown_test.lua` (the
 seconds on a fake clock: a pause, a map load, the gap between two tools, two charges), `tools/use_test.lua` (each
 refusal, the band's row, the test words, every class's full tree, the later casts), `tools/plain_test.lua` (with no
