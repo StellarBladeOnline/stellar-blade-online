@@ -1515,7 +1515,8 @@ class Bake:
         if (ok & ~near).any(): log(f'   {g}: {int((ok & ~near).sum())} ring vertices sit on texels another mesh owns elsewhere: not pinned '
                                    f'({sorted({o["ms"][i]["glb"].rsplit("/", 1)[1] for i in V["mesh"][rv][ok & ~near]})})')
         ok &= near; rv_ok = rv[ok]; luv_r = L.at(vt[rv_ok], vb[rv_ok], L.uv)
-        mesh_of = lambda srcs: np.isin(V['mesh'][rv_ok], [i for i, x in enumerate(o['ms']) for m in u['mis'] if m['tex'].get(srcs[0]) == srcs[1]
+        ms = o['ms']   # not o itself: Z lives in o, a reference back would keep the unit's arrays after its bake
+        mesh_of = lambda srcs: np.isin(V['mesh'][rv_ok], [i for i, x in enumerate(ms) for m in u['mis'] if m['tex'].get(srcs[0]) == srcs[1]
                                                           and [x['glb'], x['slot']] in [list(q) for q in m['meshes']]])
         # the band's own values at each ring vertex's spot (where her UV seam splits a spot: the band vertex on the side
         # the suit vertex's match lies), mean over the group's rows: every suit at a spot gets the same

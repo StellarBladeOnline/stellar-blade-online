@@ -437,6 +437,12 @@ rv5, _ = bk5.ring_vertices(o5, top5); assert len(rv5) == nr5 + 1, len(rv5)
 # One 0.3 cm off is not
 Pr = np.r_[top5[:2], top5[2:3] + [0, 0, 0.012], top5[3:4] + [0.03, 0, 0.036], top5[4:5] + [0, 0, 0.3]]
 rvr, spr_ = bk5.ring_vertices(dict(V=dict(PL=Pr)), top5); assert rvr.tolist() == [0, 1, 2, 3] and spr_.tolist() == [0, 1, 2, 3], (rvr, spr_)
+# a unit's arrays (1 to 2 GB at 4096) go when its bake ends: the seam zone cached in the unit holds no reference back to
+# it. A cycle kept V02_F1's alive into V02_F2's bake, which ran out of the 8 GB address space
+import gc, weakref
+class _Mark: pass
+gc.disable(); oz = {k: v for k, v in o5.items() if k not in ('zones', 'orss_maps')}; oz['mark'] = _Mark(); wm = weakref.ref(oz['mark'])
+bk5.zone(u5, oz, 'lily'); assert 'lily' in oz['zones']; del oz; kept = wm() is not None; gc.enable(); assert not kept, 'the seam zone keeps the unit alive'
 assert np.abs(sb.bilinear(om5, EUV[rv5])[:, 3] - 0.3).max() < 0.01, sb.bilinear(om5, EUV[rv5])[:, 3]
 sm5 = bk5.man['units']['U']['groups']['lily']['seam']; assert list(sm5) == ['e MI_X R'] and sm5['e MI_X R']['orss_max'] < 0.01, sm5
 assert bk5.fails == ['U lily: 1508 texels have no match and no fill'], bk5.fails   # her tube's band cut all around, no fill here
