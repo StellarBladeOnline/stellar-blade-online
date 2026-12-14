@@ -22,7 +22,9 @@
 # A skin manifest (skinbake.py's, with "mics" and "textures") is read back from the pak the same way, with each master
 # its MICs chain to read from the game's paks in the same run. Per MIC: no static permutation flag, no static
 # parameter, no inline shader map, no base property override, no PhysMaterial, its parent, its profile with the
-# override, exactly the manifest's values as global parameters (1e-6), only names of the master's runtime list, each
+# override (a cloth MIC of skinbake.py's cloth mode only where its entry has one), exactly the manifest's values as
+# global parameters (1e-6; a cloth MIC's base colour under the entry's ParameterInfo, a layer one among the cached layer
+# parameters of its cloth MI read from the game's paks), only names of the master's runtime list, each
 # role the master has set under its name (skinbake.py's table: BakedNormal and DMSE on MA_HumanSkin_Ver01), none of the
 # suit's own features (stockings, skin cut, glow, blood, MaskTexture), the
 # master's referenced textures as CachedReferencedTextures (another order is a note), an export bundle under 32 KB (a
@@ -199,12 +201,15 @@ def master_facts(mat):
 # 2026-12-10): each property carries its tag and name.
 BUNDLE_MAX = 32768
 
-def check_mic(js, e, master, bundle):
+def check_mic(js, e, master, bundle, cloth_mi=None):
     """(failures, notes) of a cooked MIC's eve-extract json against its manifest entry (skinbake.py's), its master's json
     and its export bundle size. The MIC must have no permutation of its own: no static permutation flag, no static
     parameter, no base property override. It must hold exactly the manifest's values as global parameters, its parent
     and its profile with the override, only names of the master's runtime list, each role of its master set under the
-    master's name, none of the suit's own features and the master's referenced textures."""
+    master's name, none of the suit's own features and the master's referenced textures. A cloth MIC (skinbake.py's
+    cloth mode) holds each texture under the manifest's ParameterInfo: a layer parameter must be among the cached layer
+    parameters of cloth_mi, its cloth MI's json. It has the profile override only where its entry has one and sets the
+    roles its entry names."""
     fails, notes = [], []
     o = [x for x in js if x.get('Type') == 'MaterialInstanceConstant']
     if len(o) != 1: return ['%d MaterialInstanceConstant exports' % len(o)], notes
@@ -218,24 +223,32 @@ def check_mic(js, e, master, bundle):
     parent = package((P.get('Parent') or {}).get('ObjectPath', '/none.none'))
     if parent != e['parent']: fails.append('parent %s (expected %s)' % (parent, e['parent']))
     prof = package((P.get('SubsurfaceProfile') or {}).get('ObjectPath', '/none.none'))
-    if not P.get('bOverrideSubsurfaceProfile') or prof != e['profile']: fails.append('profile %s, override %s' % (prof, P.get('bOverrideSubsurfaceProfile')))
+    if e.get('override_profile', True) and (not P.get('bOverrideSubsurfaceProfile') or prof != e['profile']) or \
+       not e.get('override_profile', True) and P.get('bOverrideSubsurfaceProfile'):
+        fails.append('profile %s, override %s (expected %s, %s)' % (prof, P.get('bOverrideSubsurfaceProfile'), e['profile'], e.get('override_profile', True)))
     refs, names = master_facts(master)
+    tp = {p['name']: (p['association'], p['index']) for p in e.get('params', [])}   # a cloth MIC's ParameterInfo per texture
+    layer = {(p['Name'], enum_value(p.get('Association'), 'GlobalParameter'), p.get('Index', -1)) for p in
+             ((cloth_mi or {}).get('Properties', {}).get('CachedLayerParameters') or {}).get('RuntimeEntries[2]', {}).get('ParameterInfos', [])}
     got = {}
     for kind, key in (('scalars', 'ScalarParameterValues'), ('vectors', 'VectorParameterValues'), ('textures', 'TextureParameterValues')):
         vals = {}
         for v in P.get(key) or []:
-            pi = v['ParameterInfo']
-            if (enum_value(pi.get('Association'), 'GlobalParameter'), pi.get('Index', -1)) != ('GlobalParameter', -1):
-                fails.append('%s %s is not a global parameter' % (kind, pi['Name'])); continue
+            pi = v['ParameterInfo']; a = (enum_value(pi.get('Association'), 'GlobalParameter'), pi.get('Index', -1))
+            want = tp.get(pi['Name'], ('GlobalParameter', -1)) if kind == 'textures' else ('GlobalParameter', -1)
+            if a != want: fails.append('%s %s is %s %d (expected %s %d)' % (kind, pi['Name'], a[0], a[1], want[0], want[1])); continue
+            if a[0] != 'GlobalParameter' and (pi['Name'],) + a not in layer:
+                fails.append('%s %s %s %d is not among the layer parameters of its cloth MI' % (kind, pi['Name'], a[0], a[1]))
             x = v['ParameterValue']
             vals[pi['Name']] = [x['R'], x['G'], x['B'], x['A']] if kind == 'vectors' else package(x['ObjectPath']) if kind == 'textures' and x else x
         got[kind] = vals
         if set(vals) != set(e[kind]): fails.append('%s names %s (expected %s)' % (kind, sorted(vals), sorted(e[kind])))
-        outside = sorted(set(vals) - names[kind])
+        outside = sorted(n for n in vals if n not in names[kind] and (kind != 'textures' or tp.get(n, ('GlobalParameter',))[0] == 'GlobalParameter'))
         if outside: fails.append('%s %s not in the master\'s runtime list' % (kind, outside))
     # per master (skinbake.py's MASTERS): each role the master has is set under its name; no feature the suit keeps is set
     spec = SB.MASTERS.get(master.get('Package', '').rsplit('/', 1)[-1], {}); roles = dict({k: k for k in SB.TEXPARAMS}, **spec.get('roles', {}))
-    unset = sorted(n for n in roles.values() if n and n in names['textures'] and n not in got['textures'])
+    if e.get('kind') == 'cloth': unset = sorted(n for n in e['roles'].values() if n not in got['textures'])   # a layer one too
+    else: unset = sorted(n for n in roles.values() if n and n in names['textures'] and n not in got['textures'])
     if unset: fails.append('roles %s of the master not set' % unset)
     kept = sorted(n for vals in got.values() for n in vals if n.startswith(SB.INHERIT) or n in spec.get('inherit', ()))
     if kept: fails.append('%s set: the suit\'s own features' % kept)
@@ -273,7 +286,8 @@ def skins(man, base, check_dir, retoc, utoc, arg):
     """The MICs and maps of a skin manifest (skinbake.py's) read back from the pak."""
     mics = [e for g in man['mics'].values() for e in g.values()]; tex = man['textures']
     masters = sorted({e['parent_master'] for e in mics})
-    pks = [e['mic'] for e in mics] + sorted(tex) + masters
+    layered = sorted({e['parent'] for e in mics if any(p['association'] != 'GlobalParameter' for p in e.get('params', []))})   # Raven's cloth MI
+    pks = [e['mic'] for e in mics] + sorted(tex) + masters + layered
     for i in range(0, len(pks), 40):   # one eve-extract call per 40 packages: one call for all runs out of memory
         r = subprocess.run(base + ['json'] + [p.replace('/Game/', 'SB/Content/', 1) for p in pks[i:i + 40]], capture_output=True, text=True)
         check(r.returncode == 0, f'eve-extract json of packages {i + 1} to {min(i + 40, len(pks))}: exit {r.returncode}')
@@ -285,7 +299,8 @@ def skins(man, base, check_dir, retoc, utoc, arg):
     script, files = script_objects(retoc, arg('--paks')), {l.strip().lower() for l in open(arg('--pak-index'))}
     M = {m: [x for x in read(m) if x.get('Type') == 'Material'][0] for m in masters}
     for e in mics:
-        fails, notes = check_mic(read(e['mic']), e, M[e['parent_master']], bundle.get(e['mic'].replace('/Game/', '', 1) + '.uasset'))
+        par = [x for x in read(e['parent']) if x.get('Type') == 'MaterialInstanceConstant'][0] if e['parent'] in layered else None
+        fails, notes = check_mic(read(e['mic']), e, M[e['parent_master']], bundle.get(e['mic'].replace('/Game/', '', 1) + '.uasset'), par)
         for n in notes: print('note', e['mic'], n)
         check(not fails, f'12: {e["mic"]} parent {e["parent"]}, values, profile, no permutation: ' + ('; '.join(fails) or 'ok'))
     for p, t in sorted(tex.items()):
