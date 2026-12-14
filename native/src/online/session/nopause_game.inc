@@ -7,8 +7,8 @@
 // the game thread's patch tick and the fault latch. nopause_worker.inc sets nopause_want and logs.
 //
 // The patch (online/session/nopause.h): the 8 int3 bytes before the function get a jmp rel32 to the relay, then one
-// locked 2-byte compare-and-swap turns its push rsi into a jmp short to them. The relay and the trampoline sit in one
-// block VirtualAlloc'd once near the game's image (rel32 reach) and never freed. The patch is written and taken out
+// locked 2-byte compare-and-swap turns its push rsi into a jmp short to them. The relay sits in int3 bytes between two
+// other functions. The trampoline has a block VirtualAlloc'd once and never freed. The patch is written and taken out
 // only here, on the game thread between frames. A call from another thread at that moment runs the old or the new two
 // bytes of the entry, never a mix. Bytes that are not the pinned build's refuse it for the run.
 //
@@ -33,7 +33,7 @@ std::atomic<bool> nopause_overwritten{false}; // At a restore the entry was not 
 std::atomic<uint64_t> nopause_fault_code{0}, nopause_fault_rva{0}, nopause_fault_address{0};
 // The game thread's.
 sbo::nopause::Shadow nopause_shadow;
-uint8_t *nopause_relay = nullptr, *nopause_tramp = nullptr; // The relay at the block's start, the trampoline in it.
+uint8_t *nopause_tramp = nullptr;
 // The allowed names: [0] freeze_name, read live at each call; then nopause.h's kMadeTexts, made once with FName's
 // MakeWithNumber (kMakeName 0x14293dde0, find_type 1: add; SB makes each the same way, number 0 as FUN_142953420 gives
 // for a name without a number suffix).
@@ -108,7 +108,7 @@ template <size_t I> void nopause_input(void *pc, float dt, bool paused) {
     nopause_faulted = true;
   }
 }
-// Bytes into the pad, which no thread runs.
+// Bytes into the pad or the relay, which no thread runs.
 bool nopause_write(uintptr_t to, const uint8_t *bytes, size_t n) {
   DWORD old = 0;
   if (!VirtualProtect(reinterpret_cast<void *>(to), n, PAGE_EXECUTE_READWRITE, &old))
@@ -130,32 +130,7 @@ bool nopause_swap_entry(uintptr_t at, uint16_t from, uint16_t to, uint16_t &held
   FlushInstructionCache(GetCurrentProcess(), reinterpret_cast<void *>(at), 2);
   return true;
 }
-// A block of size bytes within rel32 reach below at, as MinHook finds one: the first free region walking down from at
-// region by region, no lower than 2 GB below it. Null when none takes it.
-uint8_t *nopause_near(uintptr_t at, size_t size) {
-  SYSTEM_INFO info{};
-  GetSystemInfo(&info);
-  const uintptr_t grain = info.dwAllocationGranularity, reach = 0x7fff0000;
-  const uintptr_t lowest = at > reach + grain ? at - reach : grain;
-  for (uintptr_t p = (at & ~(grain - 1)) - grain; p >= lowest;) {
-    MEMORY_BASIC_INFORMATION region{};
-    if (!VirtualQuery(reinterpret_cast<void *>(p), &region, sizeof region))
-      return nullptr;
-    if (region.State == MEM_FREE) {
-      if (void *got = VirtualAlloc(reinterpret_cast<void *>(p), size, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE))
-        return static_cast<uint8_t *>(got);
-      p -= grain;
-    } else {
-      const uintptr_t below = reinterpret_cast<uintptr_t>(region.AllocationBase);
-      if (below < lowest + grain)
-        return nullptr;
-      p = (below & ~(grain - 1)) - grain;
-    }
-  }
-  return nullptr;
-}
-// Before the first write: the names, then the block with the relay and the trampoline. False refuses the patch for
-// the run.
+// Before the first write: the names, then the trampoline, anywhere in memory. False refuses the patch for the run.
 __declspec(noinline) bool nopause_ready() {
   namespace np = sbo::nopause; // Qualified: sbo::pose has names of its own (pick_game.inc's kSlotCount).
   if (!nopause_named) {
@@ -167,18 +142,16 @@ __declspec(noinline) bool nopause_ready() {
     game_function<MakeName>(kMakeName)(&nopause_menu_name, &menu, 1, 0);
     nopause_named = true;
   }
-  if (!nopause_relay) {
-    uint8_t *at = nopause_near(base + (np::kPad - game::kImageBase), np::kBlockSize);
-    uint8_t probe[np::kRel32Size];
-    if (!at || !np::rel32(probe, base + (np::kPad - game::kImageBase), reinterpret_cast<uintptr_t>(at)))
+  if (!nopause_tramp) {
+    auto *at =
+        static_cast<uint8_t *>(VirtualAlloc(nullptr, np::kTrampolineSize, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
+    if (!at)
       return false;
-    np::jump(at, reinterpret_cast<uintptr_t>(&nopause_detour));
-    np::trampoline(at + np::kTrampolineAt, base + (np::kResume - game::kImageBase));
+    np::trampoline(at, base + (np::kResume - game::kImageBase));
     DWORD old = 0;
-    VirtualProtect(at, np::kBlockSize, PAGE_EXECUTE_READ, &old);
-    FlushInstructionCache(GetCurrentProcess(), at, np::kBlockSize);
-    nopause_relay = at;
-    nopause_tramp = at + np::kTrampolineAt;
+    VirtualProtect(at, np::kTrampolineSize, PAGE_EXECUTE_READ, &old);
+    FlushInstructionCache(GetCurrentProcess(), at, np::kTrampolineSize);
+    nopause_tramp = at;
   }
   return true;
 }
@@ -195,7 +168,8 @@ void nopause_tick() {
                                   nopause_shadow.held());
   if (act == np::Patch::keep)
     return;
-  const uintptr_t to = base + (np::kPauseTag - game::kImageBase), pad = base + (np::kPad - game::kImageBase);
+  const uintptr_t to = base + (np::kPauseTag - game::kImageBase), pad = base + (np::kPad - game::kImageBase),
+                  relay = base + (np::kRelay - game::kImageBase);
   uint16_t held = 0;
   if (act == np::Patch::restore) {
     if (!nopause_swap_entry(to, np::kHop, np::kEntry, held))
@@ -209,19 +183,22 @@ void nopause_tick() {
     nopause_held = false;
     return;
   }
-  uint8_t hop[np::kRel32Size] = {};
+  uint8_t hop[np::kRel32Size] = {}, far_jump[np::kJumpSize];
+  np::jump(far_jump, reinterpret_cast<uintptr_t>(&nopause_detour));
   bool ready = false;
   __try {
     ready = std::memcmp(reinterpret_cast<const void *>(to), np::kPrologue, np::kPrologueSize) == 0 &&
-            nopause_ready() && np::rel32(hop, pad, reinterpret_cast<uintptr_t>(nopause_relay)) &&
-            np::pad_ready(reinterpret_cast<const uint8_t *>(pad), hop);
+            np::rel32(hop, pad, relay) &&
+            np::padding_ready(reinterpret_cast<const uint8_t *>(pad), np::kPadSize, hop, np::kRel32Size) &&
+            np::padding_ready(reinterpret_cast<const uint8_t *>(relay), np::kJumpSize, far_jump, np::kJumpSize) &&
+            nopause_ready();
   } __except (fault_filter(GetExceptionInformation(), nopause_fault_code, nopause_fault_rva, nopause_fault_address)) {
     nopause_faulted = true;
     return;
   }
   nopause_thread = GetCurrentThreadId(); // sbo_tick runs on the game thread.
-  if (ready && nopause_write(pad, hop, np::kRel32Size) && nopause_swap_entry(to, np::kEntry, np::kHop, held) &&
-      held == np::kEntry)
+  if (ready && nopause_write(relay, far_jump, np::kJumpSize) && nopause_write(pad, hop, np::kRel32Size) &&
+      nopause_swap_entry(to, np::kEntry, np::kHop, held) && held == np::kEntry)
     nopause_patched = true;
   else
     nopause_refused = true;

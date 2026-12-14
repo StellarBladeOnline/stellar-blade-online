@@ -190,8 +190,20 @@ int main() {
   trampoline(t, 0x1422b07b2);
   const uint8_t back[12] = {0x48, 0xb8, 0xb2, 0x07, 0x2b, 0x42, 0x01, 0x00, 0x00, 0x00, 0xff, 0xe0};
   assert(kTrampolineSize == 14 && t[0] == 0x40 && t[1] == 0x56 && std::memcmp(t + 2, back, 12) == 0);
-  assert(kTrampolineAt >= kJumpSize && kBlockSize == kTrampolineAt + kTrampolineSize);
-  // The pad's jmp rel32: to a block below or above within 2 GB, refused past it.
+  // The relay, inside the 15 int3 bytes 0x1422afac1 to 0x1422afacf: free, ours, or anything else (refused).
+  {
+    uint8_t r[kRel32Size], relay[kJumpSize];
+    assert(kRelay > 0x1422afac0 && kRelay + kJumpSize == 0x1422afad0 && rel32(r, kPad, kRelay));
+    std::memset(relay, 0xcc, kJumpSize);
+    assert(padding_ready(relay, kJumpSize, j, kJumpSize));
+    relay[11] = 0x40;
+    assert(!padding_ready(relay, kJumpSize, j, kJumpSize));
+    std::memcpy(relay, j, kJumpSize);
+    assert(padding_ready(relay, kJumpSize, j, kJumpSize));
+    relay[2] ^= 1; // Another detour's jump.
+    assert(!padding_ready(relay, kJumpSize, j, kJumpSize));
+  }
+  // The pad's jmp rel32: to a place below or above within 2 GB, refused past it.
   {
     uint8_t r[kRel32Size];
     assert(rel32(r, kPad, kPad - 0x10000000) && r[0] == 0xe9);
@@ -203,19 +215,19 @@ int main() {
     // The pad: free (8 int3), ours (our jump then int3), or anything else (refused).
     uint8_t pad[kPadSize];
     std::memset(pad, 0xcc, kPadSize);
-    assert(pad_ready(pad, r));
+    assert(padding_ready(pad, kPadSize, r, kRel32Size));
     std::memcpy(pad, r, kRel32Size);
-    assert(pad_ready(pad, r));
+    assert(padding_ready(pad, kPadSize, r, kRel32Size));
     pad[kRel32Size] = 0x90;
-    assert(!pad_ready(pad, r));
+    assert(!padding_ready(pad, kPadSize, r, kRel32Size));
     std::memset(pad, 0xcc, kPadSize);
     pad[7] = 0x00;
-    assert(!pad_ready(pad, r));
+    assert(!padding_ready(pad, kPadSize, r, kRel32Size));
     uint8_t other[kRel32Size];
     assert(rel32(other, kPad, kPad - 0x20000000));
     std::memset(pad, 0xcc, kPadSize);
     std::memcpy(pad, other, kRel32Size);
-    assert(!pad_ready(pad, r));
+    assert(!padding_ready(pad, kPadSize, r, kRel32Size));
   }
 
   std::puts("nopause_test: ok");
