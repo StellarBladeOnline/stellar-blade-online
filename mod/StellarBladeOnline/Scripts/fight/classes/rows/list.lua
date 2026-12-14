@@ -13,16 +13,16 @@ local function row(tab,name,id,checks)
 end
 local function filter(...) return row('TargetFilterTable',...) end
 local function effect(...) return row('EffectTable',...) end
--- The second wind's end: HP at 6 % or less, then its heal.
+-- The second wind's end: HP at 6 % or less, then its heal, whose row's name it takes.
 local WIND_END='{"checkActorStat":"ActorStatType_HP","checkActorStatCompare":"LessOrEqual",'
-    ..'"CheckActorStatMaxRatePercent":true,"checkActorStatValue":6,"chainEffectAlias":"SBOClass_SecondWindHeal",'
+    ..'"CheckActorStatMaxRatePercent":true,"checkActorStatValue":6,"chainEffectAlias":"%s",'
     ..'"execChainEffect":true}'
 -- The barrier's end: shots take nothing from EVE any more. Above that they would heal her.
 local BARRIER_END='{"checkActorStat":"ActorStatType_RangeAttackDamageReductionRate","checkActorStatCompare":'
     ..'"GreaterOrEqual","checkActorStatValue":1}'
--- The mark's end: the enemy takes 85 % less damage or better (0.6 with the mark's own -0.25 in it).
+-- The mark's end: the enemy takes 85 % less damage or better (0.6 with the mark's own -0.25 in it, 0.5 with -0.35).
 local MARK_END='{"checkActorStat":"ActorStatType_FinalHPDamageReduceRate","checkActorStatCompare":"GreaterOrEqual",'
-    ..'"checkActorStatValue":0.6}'
+    ..'"checkActorStatValue":%s}'
 -- The slow field: enemies at half speed.
 local SLOW_AREA='{"TargetFilterAlias":"Enemy_3DCircle","FadeInTime":0.2,"FadeOutTime":0.2,"TimeScaleValue":-50,'
     ..'"bApplyProjectile":false,"bApplyWorldObject":false}'
@@ -32,10 +32,12 @@ L.ROWS={
     filter('One4000',9101903,{{'FarDistance','f',4000}}),
     filter('Lock1500',9101904,{{'TargetType','e',9}}),
     filter('Lock4000',9101905,{{'TargetType','e',9}}),
+    filter('Area900',9101906,{{'FarDistance','f',900}}),
     effect('HealPulse',9101001,{{'CalculationValue','f',35},{'ExpansionFromAcquisitionAlias1','n','None'},
         {'ExpansionType1','e',0},{'ExpansionValue1','s',''}}),
     effect('SecondWind',9101002,{{'StatType','e',107},{'StatCalculationType','e',4},{'CalculationValue','f',5},
-        {'bStatRestore','b',1},{'LifeType','e',2},{'LifeTime','f',90},{'ConditionEnd1','s',WIND_END}}),
+        {'bStatRestore','b',1},{'LifeType','e',2},{'LifeTime','f',90},
+        {'ConditionEnd1','s',WIND_END:format('SBOClass_SecondWindHeal')}}),
     effect('SecondWindHeal',9101003,{{'CalculationValue','f',45}}),
     effect('Sentry',9101011,{{'LifeTime','f',12},{'LoopIntervalTime','f',1},
         {'LoopTargetFilterAlias','n','SBOClass_One1500'},{'LoopTargetEffectAliasArray','N','SBOClass_SentryHit'},
@@ -63,7 +65,7 @@ L.ROWS={
     effect('Scan',9101051,{{'ActiveTargetFilterAlias','n','SBOClass_One1500'},
         {'ActiveTargetEffectAliasArray','N','SBOClass_Mark'}}),
     effect('Mark',9101052,{{'StatType','e',71},{'StatCalculationType','e',7},{'CalculationValue','f',-25},
-        {'bStatRestore','b',1},{'LifeTime','f',10},{'ConditionEnd1','s',MARK_END}}),
+        {'bStatRestore','b',1},{'LifeTime','f',10},{'ConditionEnd1','s',MARK_END:format('0.6')}}),
     effect('LongShot',9101053,{{'StartDelayTime','f',1},{'ActiveTargetFilterAlias','n','SBOClass_One4000'},
         {'ActiveTargetEffectAliasArray','N','SBOClass_LongShotHit'}}),
     effect('LongShotHit',9101054,{{'CalculationValue','f',-3}}),
@@ -106,5 +108,57 @@ L.ROWS={
         {'bIgnoreTimeScale','b',1}}),
     effect('SlowB',9101095,{{'LifeTime','f',6}}),
     effect('SlowC',9101096,{{'LifeTime','f',4}}),
+    -- The class trees' rows (fight/classes/progress/nodes.lua).
+    effect('HealSome',9101101,{{'CalculationValue','f',10}}),
+    effect('ShieldSome',9101102,{{'CalculationValue','f',40}}),
+    effect('BetaSome',9101103,{{'CalculationValue','f',100}}),
+    effect('HealPulse2',9101111,{{'CalculationValue','f',45}}),
+    effect('AfterGlow',9101112,{{'CalculationValue','f',15},{'StartDelayTime','f',5}}),
+    effect('SecondWind2',9101113,{{'LifeTime','f',120}}),
+    effect('SecondWindHeal3',9101114,{{'CalculationValue','f',60}}),
+    effect('SecondWind3',9101115,{{'ConditionEnd1','s',WIND_END:format('SBOClass_SecondWindHeal3')}}),
+    effect('SecondWindHeal4',9101116,{{'ActiveTargetEffectAliasArray','N','SBOClass_Brace'}}),
+    effect('SecondWind4',9101117,{{'ConditionEnd1','s',WIND_END:format('SBOClass_SecondWindHeal4')}}),
+    effect('Sentry2',9101121,{{'LifeTime','f',16}}),
+    effect('SentryHit3',9101122,{{'CalculationValue','f',-0.7}}),
+    effect('Sentry3',9101123,{{'LoopTargetEffectAliasArray','N','SBOClass_SentryHit3'}}),
+    effect('Sentry4',9101124,{{'LoopIntervalTime','f',0.7}}),
+    effect('ShieldUp2',9101131,{{'LifeTime','f',20}}),
+    effect('ShieldUp3',9101132,{{'CalculationValue','f',0.75}}),
+    effect('Brace2',9101133,{{'LifeTime','f',10}}),
+    effect('Brace3',9101134,{{'CalculationValue','f',45}}),
+    effect('Battery2',9101141,{{'CalculationValue','f',400}}),
+    effect('Barrier2',9101142,{{'LifeTime','f',14}}),
+    effect('Cover',9101143,{{'Flag','n','SBOClass_Cover'},{'CalculationValue','f',15},{'LifeTime','f',14}}),
+    effect('Ricochet2',9101151,{{'LifeTime','f',14}}),
+    effect('RicochetArea3',9101153,{{'ActiveTargetEffectAliasArray','N','SBOClass_SentryHit'}}),
+    effect('Ricochet3',9101154,{{'ConditionChainSelfEffectAliasArray','N','SBOClass_RicochetArea3'}}),
+    effect('ShockHit2',9101155,{{'CalculationValue','f',-2.6}}),
+    effect('Shock2',9101156,{{'ActiveTargetEffectAliasArray','N','SBOClass_ShockHit2|HitStun'}}),
+    effect('Shock3',9101157,{{'ActiveTargetFilterAlias','n','SBOClass_Area900'}}),
+    effect('AttackUp',9101158,{
+        {'CalculationValue','f',0.1},{'ActiveShowPath','s',''},{'ConditionChainSelfEffectAliasArray','N',''}}),
+    effect('Mark2',9101161,{{'LifeTime','f',14}}),
+    effect('Scan2',9101162,{{'ActiveTargetEffectAliasArray','N','SBOClass_Mark2'}}),
+    effect('Mark3',9101163,{{'CalculationValue','f',-35},{'ConditionEnd1','s',MARK_END:format('0.5')}}),
+    effect('Scan3',9101164,{{'ActiveTargetEffectAliasArray','N','SBOClass_Mark3'}}),
+    effect('ShotHit2',9101165,{{'CalculationValue','f',-4}}),
+    effect('Shot2',9101166,{{'ActiveTargetEffectAliasArray','N','SBOClass_ShotHit2'}}),
+    effect('Shot3',9101167,{{'StartDelayTime','f',0.4}}),
+    effect('Counter2',9101171,{{'LifeTime','f',11}}),
+    effect('Counter3',9101172,{{'CalculationValue','f',0.14}}),
+    effect('Surge2',9101173,{{'LifeTime','f',13}}),
+    effect('Surge3',9101174,{{'CalculationValue','f',0.25}}),
+    effect('SurgeHeal4',9101175,{{'CalculationValue','f',2}}),
+    effect('Surge4',9101176,{{'ConditionChainSelfEffectAliasArray','N','SBOClass_SurgeHeal4'}}),
+    effect('BreakerHit2',9101181,{{'CalculationValue','f',-45}}),
+    effect('BreakerBoss2',9101182,{{'CalculationValue','f',-25}}),
+    effect('Breaker2',9101183,{{'ActiveTargetEffectAliasArray','N','SBOClass_BreakerHit2|SBOClass_BreakerBoss2'}}),
+    effect('Breaker3',9101184,{
+        {'ActiveTargetEffectAliasArray','N','SBOClass_BreakerHit2|SBOClass_BreakerBoss2|HitStun'}}),
+    effect('Scan2Lock',9101191,{{'ActiveTargetFilterAlias','n','SBOClass_Lock1500'}}),
+    effect('Scan3Lock',9101192,{{'ActiveTargetFilterAlias','n','SBOClass_Lock1500'}}),
+    effect('Shot2Lock',9101193,{{'ActiveTargetFilterAlias','n','SBOClass_Lock4000'}}),
+    effect('Shot3Lock',9101194,{{'ActiveTargetFilterAlias','n','SBOClass_Lock4000'}}),
 }
 return L

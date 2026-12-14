@@ -25,8 +25,10 @@ local R={ -- The tables and IDs of the nodes' own rows by name, without SBOClass
         AttackUp=9101158,
         Mark2=9101161,Scan2=9101162,Mark3=9101163,Scan3=9101164,ShotHit2=9101165,Shot2=9101166,Shot3=9101167,
         Counter2=9101171,Counter3=9101172,Surge2=9101173,Surge3=9101174,SurgeHeal4=9101175,Surge4=9101176,
-        BreakerHit2=9101181,BreakerBoss2=9101182,Breaker2=9101183,Breaker3=9101184},
-    TargetFilterTable={Area900=9101904},
+        BreakerHit2=9101181,BreakerBoss2=9101182,Breaker2=9101183,Breaker3=9101184,
+        -- Scan2, Scan3, Shot2 and Shot3 on the enemy EVE is locked on to (classes.lua's lock).
+        Scan2Lock=9101191,Scan3Lock=9101192,Shot2Lock=9101193,Shot3Lock=9101194},
+    TargetFilterTable={Area900=9101906},
 }
 local E=R.EffectTable
 -- Rows of classes.lua's tools that another class's node asks too.

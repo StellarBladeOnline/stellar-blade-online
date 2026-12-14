@@ -158,10 +158,12 @@ then selects it as the game's wheel does.
 
 ## The tools' rows
 
-A tool is one EffectTable row put on EVE. The `classes` batch adds 45 EffectTable rows (IDs 9101001 to 9101096) and 5
-TargetFilterTable rows (9101901 to 9101905) through SB's own AddRow, as every batch of `native/src/rows/rows.h`. It
-needs no pak and no Survival Protocol. Mending field uses SB's own `Item_Heal_Grenade` (8000117). The keep
-(`core/keep.lua`) loads what its effects show ahead: the first field of a session gave a 280 ms frame in the game test.
+A tool is one EffectTable row put on EVE. The `classes` batch adds 94 EffectTable rows (IDs 9101001 to 9101194) and 6
+TargetFilterTable rows (9101901 to 9101906) through SB's own AddRow, as every batch of `native/src/rows/rows.h`. The
+tools below use the first 45 and 5. The others, 9101101 to 9101194 and 9101906, are for the class trees
+(`fight/classes/progress/nodes.lua`). No tool asks for them yet. The batch needs no pak and no Survival Protocol.
+Mending field uses SB's own `Item_Heal_Grenade` (8000117). The keep (`core/keep.lua`) loads what its effects show ahead:
+the first field of a session gave a 280 ms frame in the game test.
 
 `main/pass.lua` asks for the batch at the title on the coop save files, once a game run, never after `sbo off`.
 `rows.lua` then reads every written field back. `M.class_rows.ready()` is true once all of them read back as written. A
@@ -219,7 +221,8 @@ wheel by mouse, by pad and by the held grenade button, and when the rows are ask
 can hold the wheel), `rows/list_test.lua` (the Lua list against the
 native rows and the tools' times), `rows/rows_test.lua` (the ask at the title, the read-back, each refusal) and
 `off_test.lua` (a failure at load turns this module off alone). `tests/native/fight/classes/classes_rows_test.cpp`
-builds each row as the game would hold it and checks its numbers and that nothing of the copied row is left.
+builds each row as the game would hold it and checks its numbers and that nothing of the copied row is left. Each row
+of the class trees must be its tool's row with the listed fields changed and no other.
 `tests/native/rows/rows_test.cpp` runs the whole batch. `tests/native/fight/classes/wheel/` has `hold_test.cpp` (the
 patch's bytes, each check, the hold), `grenade_test.cpp` (the status line, the guard of a choice) and `lock_test.cpp`
 (the distance).

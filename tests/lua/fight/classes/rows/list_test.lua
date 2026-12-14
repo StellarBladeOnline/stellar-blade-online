@@ -3,7 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The class tools' rows (fight/classes/rows/list.lua) against native/src/fight/classes/classes_rows.h's kClassesRecipe
 -- and kClassesPatches: table, name and ID of each row, then the field, kind and value of each patch, in order. Every
--- SBO row fight/classes/classes.lua names is one of them, lasting as long as the class page says.
+-- SBO row fight/classes/classes.lua names is one of them, lasting as long as the class page says. The same for the rows
+-- and times of the class trees (progress/nodes.lua), whose replaced scanner and long shot each have a locked row.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local L=require('fight.classes.rows.list')
 local f=assert(io.open('native/src/fight/classes/classes_rows.h'))
@@ -47,7 +48,7 @@ for t,name,_,id,first,count in assert(src:match('constexpr Row kClassesRecipe%[%
         assert(same,name..' '..c[1]..': '..tostring(c[3])..', the header '..tostring(p.value))
     end
 end
-assert(n==50 and #L.ROWS==n and used==#patches,n..' rows, '..used..' patches')
+assert(n==100 and #L.ROWS==n and used==#patches,n..' rows, '..used..' patches')
 
 -- A tool's row. Its life is the time classes.lua gives, where the tool's row itself runs that long.
 local function life(id)
@@ -71,4 +72,45 @@ for _,class in ipairs(require('fight.classes.classes').LIST) do
     end
 end
 assert(seen==25,seen..' tool rows')
+
+-- The trees' rows: the list has each under its name, table and ID. A node's new time is its row's, the mark's for the
+-- scanner and the wait for the long shot.
+local Nodes=require('fight.classes.progress.nodes')
+local names={}
+for _,r in ipairs(L.ROWS) do names[r[2]]=r end
+local own=0
+for tab,rows in pairs(Nodes.ROWS) do
+    for name,id in pairs(rows) do
+        local r=assert(names['SBOClass_'..name],name)
+        assert(r[1]==tab and r[3]==id,name)
+        own=own+1
+    end
+end
+assert(own==50,own..' rows of the trees')
+local function check(id,field)
+    for _,c in ipairs(by_id[id][4]) do if c[1]==field then return c[3] end end
+end
+local timed=0
+for _,branches in pairs(Nodes.LIST) do
+    for _,branch in ipairs(branches) do
+        for _,node in ipairs(branch) do
+            for tool,e in pairs(node) do
+                if type(e)=='table' and type(e.row)=='number' then
+                    if tool=='scanner' or tool=='long_shot' then
+                        local lock=assert(names[by_id[e.row][2]..'Lock'],node.id..': no locked row')
+                        assert(check(lock[3],'ActiveTargetFilterAlias')==
+                            (tool=='scanner' and 'SBOClass_Lock1500' or 'SBOClass_Lock4000'),node.id)
+                    end
+                    if e.active then
+                        timed=timed+1
+                        local s=tool=='scanner' and life(names[check(e.row,'ActiveTargetEffectAliasArray')][3])
+                            or tool=='long_shot' and check(e.row,'StartDelayTime') or life(e.row)
+                        assert(s==e.active,node.id..': '..tostring(s)..' s, not '..e.active)
+                    end
+                end
+            end
+        end
+    end
+end
+assert(timed==10,timed..' times')
 print('classes rows list_test ok')

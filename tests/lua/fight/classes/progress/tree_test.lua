@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/progress/nodes.lua and tree.lua: 8 classes x 3 branches x 4 nodes with 96 names of two words at most;
--- the 46 rows; each tool after each node of its own branch and with the full tree; each node changes its own class's
+-- the 50 rows; each tool after each node of its own branch and with the full tree; each node changes its own class's
 -- tools; every mix of 0 to 4 nodes gives a tool whose rows exist and whose cooldown keeps 75 %; why a node cannot be
 -- taken.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -10,18 +10,18 @@ local Classes=require('fight.classes.classes')
 local Nodes=require('fight.classes.progress.nodes')
 local Tree=require('fight.classes.progress.tree')
 
--- The rows: 46, one of them a filter, each ID once. One that rows/list.lua has already has the same name and table.
+-- The rows: 50, one of them a filter, each ID once. rows/list.lua has them all, with the same name and table.
 local ids,listed,count={[8000117]=true},{},{EffectTable=0,TargetFilterTable=0}
 for _,r in ipairs(require('fight.classes.rows.list').ROWS) do ids[r[3]],listed[r[3]]=true,r[1]..' '..r[2] end
 local own={}
 for tab,rows in pairs(Nodes.ROWS) do
     for name,id in pairs(rows) do
-        assert(not own[id] and (id>=9101101 and id<=9101184 or id==9101904),name)
-        assert(listed[id]==nil or listed[id]==tab..' SBOClass_'..name,name)
+        assert(not own[id] and (id>=9101101 and id<=9101194 or id==9101906),name)
+        assert(listed[id]==tab..' SBOClass_'..name,name)
         own[id],ids[id],count[tab]=name,true,count[tab]+1
     end
 end
-assert(count.EffectTable==45 and count.TargetFilterTable==1)
+assert(count.EffectTable==49 and count.TargetFilterTable==1)
 
 -- The nodes.
 local FIELDS={cooldown=true,row=true,active=true,near=true,charges=true,also=true,after=true,start=true,again=true,
@@ -57,11 +57,12 @@ end
 assert(n==96)
 -- Every row of the list is asked by a node, or only serves another row.
 for _,name in ipairs({'SecondWindHeal3','SecondWindHeal4','SentryHit3','RicochetArea3','ShockHit2','Mark2','Mark3',
-        'ShotHit2','SurgeHeal4','BreakerHit2','BreakerBoss2'}) do
+        'ShotHit2','SurgeHeal4','BreakerHit2','BreakerBoss2',
+        'Scan2Lock','Scan3Lock','Shot2Lock','Shot3Lock'}) do -- The locked rows: no node names them yet.
     local id=Nodes.ROWS.EffectTable[name]
     assert(not asked[id],name); asked[id]=true
 end
-for id,name in pairs(own) do assert(asked[id] or id==9101904,name..': no node asks it') end
+for id,name in pairs(own) do assert(asked[id] or id==9101906,name..': no node asks it') end
 
 -- A tool in one line: id row cooldown/active, near, charges, what it takes off, what it asks with it.
 local function list(v) return type(v)=='table' and table.concat(v,',') or tostring(v) end
