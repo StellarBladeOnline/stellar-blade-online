@@ -561,9 +561,10 @@ def along_normals(L, X, t, b):
     """For points X whose closest point (t, b) lies on an extra source's skin or near it: the point of her surface whose
     interpolated vertex normal line passes through X. Each step moves the point by the part of X minus it that lies
     across its normal, then puts it back on her surface; a step that does not shrink that part is halved. Kaya's skin is
-    coarse: its triangles fold by about 22 degrees. Skin 3 to 4 cm off it has its closest points piled on the folds, so
-    her texels stretch into streaks (CH_P_EVE_63's lower back). Along the normals the points spread evenly. A point
-    that does not settle within NORMAL_TOL cm keeps its closest point."""
+    coarse: neighbouring triangles fold by 10 degrees at the median, 28 at p90 (V02_F1's landed Kaya). Skin 3 to 4 cm
+    off it has its closest points piled on the folds, so her texels stretch into streaks (CH_P_EVE_63's lower back).
+    Along the normals the points spread evenly. A point that does not settle within NORMAL_TOL cm keeps its closest
+    point."""
     def across(X, t1, b1): q = L.at(t1, b1, L.P); n = S.unit(L.at(t1, b1, L.N)); r = X - q; return q, r - (r * n).sum(1)[:, None] * n
     t1, b1 = t.copy(), b.copy(); q, r = across(X, t1, b1); res = np.linalg.norm(r, axis=1); a = np.ones(len(X))
     for _ in range(NORMAL_STEPS):   # a step that does not lower the residual is halved (normals that turn fast)
