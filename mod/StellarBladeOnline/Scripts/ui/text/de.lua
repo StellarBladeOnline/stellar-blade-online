@@ -815,6 +815,7 @@ return {
         why_link='Die Steam-Verbindung ist noch nicht bereit.',
         why_write='Die Klasse wurde nicht gespeichert. Versuch es erneut.',
         why_cooling='Noch nicht: Die Werkzeuge deiner Klasse sind in %d s wieder bereit.',
+        why_fight='Nicht während eines Kampfes.',
         why_class='Du hast noch keine Klasse. Wähle eine im SBO-Menü.',
         why_rows='Die Klassenwerkzeuge wurden nicht geladen. UE4SS.log nennt den Grund.',
         why_eve='EVE kann gerade kein Werkzeug benutzen.',

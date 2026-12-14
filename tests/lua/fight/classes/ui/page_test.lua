@@ -75,5 +75,5 @@ for key in pairs(t) do
     local why=key:match('^why_(%a+)$')
     if why then n=n+1; assert(given[why],key..': nobody gives it') end
 end
-assert(n==13,n..' reasons')
+assert(n==14,n..' reasons')
 print('classes page_test ok')

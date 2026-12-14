@@ -635,6 +635,7 @@ return {
         why_link='Steam连接尚未就绪。',
         why_write='职业未能保存。请重试。',
         why_cooling='现在不行：职业工具将在%d秒后就绪。',
+        why_fight='战斗中无法进行。',
         why_class='你还没有职业。请在SBO菜单中选择。',
         why_rows='职业工具未能加载。原因见UE4SS.log。',
         why_eve='EVE现在无法使用工具。',

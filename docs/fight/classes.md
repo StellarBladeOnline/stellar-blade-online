@@ -57,8 +57,9 @@ The choice is one line, `v1 class=<class|none>`, in `sbo-class-<SteamID>-<coop i
 missing file, another version or an unknown class means no class. The file is read once when the save changes.
 
 `M.classes.state()` gives the class's word, or nil. Off a coop save, in Online, before the Steam link and after `sbo
-off` it gives nil and why. On a coop save its third answer is the save's key. `M.classes.pick(id)` gives true, or false and why. A choice is refused while a tool of the
-class cools down, with the seconds left.
+off` it gives nil and why. On a coop save its third answer is the save's key. `M.classes.pick(id)` gives true, or
+false and why. A choice is refused while a tool of the class cools down, with the seconds left. It is also refused while
+an enemy within 30 m fights EVE.
 
 ## A tool used
 
@@ -78,8 +79,9 @@ Then `core/effect.lua` puts one row on EVE and the cooldown starts. The tools ru
 among world tiers' enemies, in Survival Protocol and in Night Operation.
 
 `main/pass.lua` runs `M.classes.tick` every 250 ms. It takes the time of the pass off each tool's seconds while the game
-is not paused. A pass that comes late, as after a map load, counts as 1 s. There is no world clock in it, so a new map
-changes nothing. The cooldowns are not saved. A Lua reload or another save makes every tool ready.
+is not paused. A shop or a dialogue choice counts as a pause, since the shared pause read takes the game's mouse cursor
+for one. The cooldowns stand still there while a tool's effect runs on. A pass that comes late, as after a map load,
+counts as 1 s. There is no world clock in it, so a new map changes nothing. The cooldowns are not saved. A Lua reload or another save makes every tool ready.
 
 Stasis and the slow field have a row for each tier band: a for tiers 0 to 2, b for 3 and 4, c for 5 and 6. The band comes
 from the highest of three tiers: world tiers' enemies within 30 m (`M.tiers.near(30)`, among the 4 nearest), the raid

@@ -13,7 +13,7 @@ end
 function Choice.text(id) return 'v1 class='..(id or 'none')..'\n' end
 
 -- o: save() the save's key (its own file), or nil and why while classes are off; read(key) and write(key, text) that
--- file; cooling() the seconds until every tool of the class is ready, or nil.
+-- file; cooling() the seconds until every tool of the class is ready, or nil; fighting() whether an enemy near EVE fights.
 function Choice.new(o)
     local self={}
     local key,id=nil,nil -- The save's key and its class.
@@ -35,6 +35,7 @@ function Choice.new(o)
         if want==id then return true end
         local left=o.cooling()
         if left then return false,'cooling',math.ceil(left) end
+        if o.fighting() then return false,'fight' end
         if not o.write(k,Choice.text(want)) then return false,'write' end
         id=want
         return true

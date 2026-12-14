@@ -29,18 +29,24 @@ local function save()
 end
 local function file(key) return 'sbo-class-'..key..'.txt' end
 local log=function(m) M.print('[SBO][CL] '..tostring(m)..'\n') end
+local Player,Effect=require('core.player'),require('core.effect')
+local FIGHT=3000 -- cm: an engaged enemy that near is a fight (the SBO menu's, main/ui.lua).
 local use
 M.classes=require('fight.classes.choice').new({
     save=save,
     read=function(key) return (M.link.read_file(file(key))) end,
     write=function(key,text) return M.link.write_file(file(key),text) end,
     cooling=function() return use.cooling() end,
+    -- Read at a choice only. An EVE who cannot be read bars nothing.
+    fighting=function()
+        local read,yes=pcall(function() return Player.engaged(Player.her(),FIGHT) end)
+        return read and yes==true
+    end,
 })
 local Page=require('fight.classes.ui.page')
 M.classes_page=Page.new(M.classes)
 M.class_rows=M.link and require('fight.classes.rows.rows').new({log=log,
     status=function() return M.link.status() end,ask=function(line) return M.ask(line)() end}) or nil
-local Player,Effect=require('core.player'),require('core.effect')
 local NEAR=30 -- Metres within which an enemy of world tiers sets the band.
 local BODY=3  -- Metres added to a tool's range: SB measures to an enemy's side (TargetFilterRadius, 2.91 m at most).
 -- The native status text. The tools read the link only past state(), which needs it.

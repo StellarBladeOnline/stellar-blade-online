@@ -814,6 +814,7 @@ return {
         why_link='Il collegamento a Steam non è ancora pronto.',
         why_write='La classe non è stata salvata. Riprova.',
         why_cooling='Non ora: gli strumenti della tua classe sono pronti tra %d s.',
+        why_fight='Non durante un combattimento.',
         why_class='Non hai ancora una classe. Scegline una nel menu SBO.',
         why_rows='Gli strumenti di classe non sono stati caricati. Il motivo è in UE4SS.log.',
         why_eve='EVE non può usare uno strumento ora.',

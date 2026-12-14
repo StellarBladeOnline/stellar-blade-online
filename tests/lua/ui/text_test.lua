@@ -812,8 +812,8 @@ for name in pairs(CULTURES) do
     for k,text in pairs(c.pairs) do fits(name..'.classes.pairs.'..k,text,LABEL) end
     fits(name..'.classes.chosen',c.chosen,VALUE)
     for k,text in pairs(c.notes) do fits(name..'.classes.notes.'..k,text,78) end
-    for _,k in ipairs({'note_none','why_save','why_online','why_link','why_write','why_cooling','why_class','why_rows',
-            'why_eve','why_mode','why_rifle','why_bike','why_enemy','why_wait'}) do
+    for _,k in ipairs({'note_none','why_save','why_online','why_link','why_write','why_cooling','why_fight','why_class',
+            'why_rows','why_eve','why_mode','why_rifle','why_bike','why_enemy','why_wait'}) do
         fits(name..'.classes.'..k,c[k]:format(240),78)
     end
     for k,text in pairs(c.names) do fits(name..'.classes.names.'..k,text,13) end

@@ -794,6 +794,7 @@ return {
         why_link='Steam bağlantısı henüz hazır değil.',
         why_write='Sınıf kaydedilmedi. Yeniden dene.',
         why_cooling='Şimdi olmaz: sınıfının araçları %d sn sonra hazır.',
+        why_fight='Çatışma sırasında olmaz.',
         why_class='Henüz bir sınıfın yok. SBO menüsünden birini seç.',
         why_rows='Sınıf araçları yüklenmedi. Nedeni UE4SS.log içinde.',
         why_eve='EVE şu an araç kullanamaz.',

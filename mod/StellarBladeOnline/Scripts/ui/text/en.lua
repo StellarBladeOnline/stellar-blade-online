@@ -922,8 +922,8 @@ return {
         why_steam='The Steam link is not ready yet.',why_race='World tiers are off during a race.'},
     -- The classes (fight/classes/). The class page's words (fight/classes/ui/page.lua): title, its row on the Modes
     -- tab; pairs, its headings; names, the classes; tools, the tools' names; notes, what a class's tools do, in one
-    -- line; note_none, the same line for No class. why_...: why no class can be chosen now (fight/classes/choice.lua);
-    -- cooling takes the seconds left.
+    -- line; note_none, the same line for No class. why_...: why no class can be chosen (fight/classes/choice.lua) or why
+    -- a tool is refused (fight/classes/tools/use.lua, wiring.lua); cooling and wait take the seconds left.
     classes={title='Class',none='No class',chosen='Chosen',
         note_none="Without a class, the grenade wheel is the game's own.",
         pairs={healing='Healing',defense='Defense',attack='Attack',balanced='Balanced'},
@@ -950,6 +950,7 @@ return {
         why_link='The Steam link is not ready yet.',
         why_write='The class was not saved. Try again.',
         why_cooling='Not now: the tools of your class are ready again in %d s.',
+        why_fight='Not during a fight.',
         why_class='You have no class yet. Choose one in the SBO menu.',
         why_rows='The class tools did not load. UE4SS.log says why.',
         why_eve='EVE cannot use a tool right now.',

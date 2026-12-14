@@ -2,7 +2,8 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/tools/cooldown.lua: the seconds left of each tool, by its id: until it is ready again and until its
--- effect ends. The 250 ms pass takes them down while the game is not paused. No world clock: a new map starts that one
+-- effect ends. The 250 ms pass takes them down while the game is not paused (main/base.lua's logic_paused: a shop or a
+-- dialogue choice, which shows the game's cursor, counts as a pause too). No world clock: a new map starts that one
 -- again. Nothing is saved, so a Lua reload makes every tool ready.
 local Cooldown={
     GAP=1,  -- Seconds between any two tools.

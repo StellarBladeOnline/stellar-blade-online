@@ -634,6 +634,7 @@ return {
         why_link='Steam連線尚未就緒。',
         why_write='職業未能儲存。請重試。',
         why_cooling='現在不行：職業工具將在%d秒後就緒。',
+        why_fight='戰鬥中無法進行。',
         why_class='你還沒有職業。請在SBO選單中選擇。',
         why_rows='職業工具未能載入。原因請見UE4SS.log。',
         why_eve='EVE現在無法使用工具。',

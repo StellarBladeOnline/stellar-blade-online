@@ -810,6 +810,7 @@ return {
         why_link='La conexión con Steam aún no está lista.',
         why_write='La clase no se guardó. Inténtalo otra vez.',
         why_cooling='Ahora no: las herramientas de tu clase estarán listas en %d s.',
+        why_fight='No durante un combate.',
         why_class='Aún no tienes clase. Elige una en el menú SBO.',
         why_rows='Las herramientas de clase no se cargaron. UE4SS.log dice por qué.',
         why_eve='EVE no puede usar una herramienta ahora.',

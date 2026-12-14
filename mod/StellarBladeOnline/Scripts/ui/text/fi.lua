@@ -796,6 +796,7 @@ return {
         why_link='Steam-yhteys ei ole vielä valmis.',
         why_write='Luokkaa ei tallennettu. Yritä uudelleen.',
         why_cooling='Ei vielä: luokkasi työkalut ovat valmiina %d s:n päästä.',
+        why_fight='Ei taistelun aikana.',
         why_class='Sinulla ei ole vielä luokkaa. Valitse se SBO-valikosta.',
         why_rows='Luokan työkaluja ei ladattu. UE4SS.log kertoo syyn.',
         why_eve='EVE ei voi käyttää työkalua nyt.',

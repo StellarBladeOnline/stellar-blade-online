@@ -794,6 +794,7 @@ return {
         why_link='De Steam-verbinding is nog niet klaar.',
         why_write='De klasse is niet opgeslagen. Probeer het opnieuw.',
         why_cooling='Nu niet: de hulpmiddelen van je klasse zijn over %d s weer klaar.',
+        why_fight='Niet tijdens een gevecht.',
         why_class='Je hebt nog geen klasse. Kies er een in het SBO-menu.',
         why_rows='De hulpmiddelen zijn niet geladen. UE4SS.log zegt waarom.',
         why_eve='EVE kan nu geen hulpmiddel gebruiken.',

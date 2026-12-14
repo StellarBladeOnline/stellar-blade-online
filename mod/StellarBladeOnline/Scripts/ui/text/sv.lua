@@ -776,6 +776,7 @@ return {
         why_link='Steam-anslutningen är inte redo än.',
         why_write='Klassen sparades inte. Försök igen.',
         why_cooling='Inte nu: din klass verktyg är klara igen om %d s.',
+        why_fight='Inte under en strid.',
         why_class='Du har ingen klass än. Välj en i SBO-menyn.',
         why_rows='Klassens verktyg lästes inte in. UE4SS.log säger varför.',
         why_eve='EVE kan inte använda ett verktyg nu.',

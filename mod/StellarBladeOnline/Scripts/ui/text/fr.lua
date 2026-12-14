@@ -814,6 +814,7 @@ return {
         why_link='Le lien Steam n\'est pas encore prêt.',
         why_write="La classe n'a pas été enregistrée. Réessaie.",
         why_cooling='Pas maintenant : les outils de ta classe sont prêts dans %d s.',
+        why_fight='Pas pendant un combat.',
         why_class="Tu n'as pas encore de classe. Choisis-en une dans le menu SBO.",
         why_rows="Les outils de classe n'ont pas été chargés. UE4SS.log dit pourquoi.",
         why_eve="EVE ne peut pas utiliser d'outil maintenant.",

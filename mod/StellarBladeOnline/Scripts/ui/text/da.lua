@@ -781,6 +781,7 @@ return {
         why_link='Steam-forbindelsen er ikke klar endnu.',
         why_write='Klassen blev ikke gemt. Prøv igen.',
         why_cooling='Ikke nu: din klasses værktøjer er klar igen om %d s.',
+        why_fight='Ikke under en kamp.',
         why_class='Du har ingen klasse endnu. Vælg en i SBO-menuen.',
         why_rows='Klassens værktøjer blev ikke indlæst. UE4SS.log forklarer hvorfor.',
         why_eve='EVE kan ikke bruge et værktøj lige nu.',

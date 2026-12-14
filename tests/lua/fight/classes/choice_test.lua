@@ -2,8 +2,8 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/choice.lua: the file's line parsed and written; a bad line gives no class; each save has its own class,
--- read again when the save changes; a choice refused off a save of ours, while the tools cool down and when the file
--- is not written, with the old class kept.
+-- read again when the save changes; a choice refused off a save of ours, while the tools cool down, in a fight and
+-- when the file is not written, with the old class kept.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Choice=require('fight.classes.choice')
 assert(Choice.text('vitalist')=='v1 class=vitalist\n' and Choice.text(nil)=='v1 class=none\n')
@@ -14,10 +14,11 @@ for _,bad in ipairs({'','v1 class=none\n','v1 class=wizard\n','v2 class=vitalist
 end
 assert(Choice.parse(nil)==nil)
 local files,key,why,left,full,reads={},'7-1',nil,nil,false,0
+local fight,looks=false,0
 local c=Choice.new({save=function() return key,why end,
     read=function(k) reads=reads+1; return files[k] end,
     write=function(k,text) if full then return false end files[k]=text; return true end,
-    cooling=function() return left end})
+    cooling=function() return left end,fighting=function() looks=looks+1; return fight end})
 local id,no=c.state()
 assert(id==nil and no==nil,'no file: no class')
 assert(c.pick('vitalist')==true and files['7-1']=='v1 class=vitalist\n' and c.state()=='vitalist')
@@ -34,6 +35,12 @@ ok,no,n=c.pick('lancer')
 assert(ok==false and no=='cooling' and n==13 and c.state()=='vitalist' and files['7-1']=='v1 class=vitalist\n')
 assert(select(2,c.pick(nil))=='cooling' and c.pick('vitalist')==true)
 left=nil
+-- in a fight: refused; only a choice that would change something looks for one
+fight,looks=true,0
+assert(c.state()=='vitalist' and c.pick('vitalist')==true and looks==0)
+ok,no=c.pick('lancer')
+assert(ok==false and no=='fight' and looks==1 and c.state()=='vitalist' and files['7-1']=='v1 class=vitalist\n')
+fight=false
 -- not written: the old class stays
 full=true
 ok,no=c.pick('lancer')

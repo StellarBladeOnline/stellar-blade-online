@@ -123,6 +123,14 @@ kit_paused=false
 no('wait',2,28)
 assert(M.run('class','ready')==true and M.classes.pick('lancer')==true)
 enemy_near=false; no('enemy'); enemy_near=true
+-- no other class in a fight within 30 m, from the console or the page; an EVE who cannot be read bars nothing
+Player.engaged=function(_,cm) assert(cm==3000); return true end
+local ran,words=M.run('class','pick','vitalist')
+assert(ran==false and words:find(W.classes.why_fight,1,true) and M.classes.state()=='lancer',words)
+Player.engaged=function() error('unread') end
+assert(M.classes.pick('vitalist')==true)
+Player.engaged=function() return false end
+assert(M.classes.pick('lancer')==true)
 -- another coop save: the cooldowns of this one do not hold back a first class there
 assert(M.classes.use(1)==true and select(2,M.run('class')):find('Scanner 35 s: ready in 35 s',1,true))
 status=COOP:gsub('index=2','index=4')..READY
