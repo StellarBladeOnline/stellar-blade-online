@@ -50,7 +50,8 @@ function HubView.body(o)
             rows[i],list[i],side[i]=b.row(ROW_X,y,1640),b.row(ROW_X,y,400),b.row(600,y,1450)
         end
         return {rows=rows,list=list,side=side,note=b.text(ROW_X,1760,'','name',nil,nil,{wrap=1640}),
-            status=b.text(ROW_X,1820,'','hint'),hints=b.hints(112,HINT_Y,HINT_STEP,{{'move',''},{'enter',''},{'escape',''}})}
+            -- Below a note of three lines, above the key hints.
+            status=b.text(ROW_X,1915,'','hint'),hints=b.hints(112,HINT_Y,HINT_STEP,{{'move',''},{'enter',''},{'escape',''}})}
     end)
 end
 
