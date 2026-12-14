@@ -1,0 +1,287 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- fight/classes/ui/steps_page.lua in the SBO menu's tab (ui/kit/hub_help.lua) over the real store.lua on fake files:
+-- no title without a class; the rows and their values; a skill unfolds and folds under the focus, one at a time; one
+-- Select buys one step or opens a skill, by the menu's words (pad and keyboard give the same ones) or by click; each
+-- refusal says why; a second click on rows that moved buys nothing; a file that cannot be read is one row. What each
+-- kind of node says, its delays as the rows have them. Every refusal has its words.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
+local StepsPage=require('fight.classes.ui.steps_page')
+local Nodes=require('fight.classes.progress.skill_nodes')
+local Skills=require('fight.classes.burst.skills')
+local T=require('ui.text')
+local W=T.en
+local t=W.classes
+local x=t.steps
+local HEAD='v2 day=2026-12-14 got=0 used=0 missions=1.0 last=-\n'
+local class,tier,now,file,held,full,writes=nil,nil,0,nil,false,false,0
+local store
+local function new(text)
+    file=text
+    store=require('fight.classes.progress.store').new({save=function() return 'a' end,
+        read=function() if held then return nil,true end return file end,
+        write=function(_,s) if full then return false end writes=writes+1 file=s return true end,
+        keep=function() return true end,tier=function() return tier end,day=function() return '2026-12-14' end,
+        clock=function() return now end,say=function() end,log=function() end})
+end
+new(HEAD)
+local words=W
+local now_store=setmetatable({},{__index=function(_,k) return store[k] end}) -- The page keeps it over each new().
+local function page()
+    return StepsPage.new({state=function() return class end,store=now_store,tier=function() return tier end,
+        clock=function() return now end})
+end
+local p=page()
+assert(p.title(W)==nil and #p.rows(W)==0)
+class='vitalist'
+assert(p.title(W)=='Class tree')
+local function rows()
+    local out={}
+    for _,r in ipairs(p.rows(W)) do out[#out+1]=r.label..'|'..r.value end
+    return table.concat(out,'\n')
+end
+-- a new file: the first two skills are open, the third has its price
+local FOLDED='Class XP|0 / 25000\nHeal pulse|0 / 59\nVital strike|0 / 59\nSecond wind|Open: 1000 XP'
+assert(rows()==FOLDED,rows())
+-- in the tab
+local drawn,hovered={},nil
+local tab=require('ui.kit.hub_help').new({id='modes',plain=true,words=function() return words end,
+    rows={draw=function(specs,focus,detail,status) drawn={specs=specs,focus=focus,detail=detail,status=status} end,
+        hovered=function() return hovered end,drop=function() end},
+    pages=function() return {p} end,close=function() end,log=function() end})
+local function nav(word) now=now+1; tab.nav(word); tab.draw() end -- 1 s between two presses.
+local function lit() return drawn.specs[drawn.focus] end
+local function go(label)
+    for _=1,20 do
+        if lit().label==label then return end
+        nav('down')
+    end
+    error('no row '..label)
+end
+local function enter() tab.enter(p); tab.draw() end
+enter()
+assert(lit().label=='Class XP' and drawn.status=='Class tree')
+local HOW='Raid bosses, Survival Protocol, world tiers, story missions and skills used in a fight give XP. '
+nav('select'); assert(drawn.detail==HOW..'At most 2000 XP a day, missions not counted.',drawn.detail)
+-- Select unfolds a skill under the focus and folds it again. The tiers of a closed Escalation stand on its nodes
+go('Heal pulse'); nav('select')
+assert(lit().label=='Heal pulse' and rows()==FOLDED:gsub('Vital','Tier 1: cooldown|Escalation tier 1\n'
+    ..'Tier 2: healing|Escalation tier 2\nTier 3: shield|Escalation tier 3\nTier 4: healing|Escalation tier 4\n'
+    ..'Tier 5: charges|Escalation tier 5\nMastery: healing|Escalation tier 6\nVital'),rows())
+nav('select'); assert(lit().label=='Heal pulse' and rows()==FOLDED)
+nav('select'); go('Vital strike'); nav('select') -- One skill at a time: the rows above the focus go.
+assert(lit().label=='Vital strike' and #drawn.specs==10 and drawn.focus==3 and writes==0)
+go('Tier 5: cost'); nav('left')
+assert(drawn.detail=='Vital strike costs 450 Burst, not 600. Buy all steps of the node before it first.',drawn.detail)
+-- one press, one step. Left and right buy nothing
+tier=1; new(HEAD..'vitalist earned=1200 xp=1200\n'); enter()
+go('Heal pulse'); nav('select'); go('Tier 1: cooldown')
+assert(lit().value=='0 / 10, 500 XP')
+local DOES='Heal pulse is ready 3 s sooner. '
+for _,word in ipairs({'left','right'}) do
+    nav(word); assert(drawn.detail==DOES..'Now 12 s, next step 11.7 s. 500 XP.' and writes==0,drawn.detail)
+end
+nav('select')
+assert(drawn.detail==DOES..'Now 11.7 s, next step 11.4 s. 500 XP.' and writes==1,drawn.detail)
+assert(file==HEAD..'vitalist earned=1200 xp=700 heal_pulse=1.0.0.0.0.0\n' and lit().value=='1 / 10, 500 XP',file)
+for i,s in ipairs(drawn.specs) do if s.label=='Tier 1: cooldown' then hovered=i end end
+nav('click'); hovered=nil
+assert(writes==2 and lit().value=='2 / 10, 500 XP' and rows():find('^Class XP|200 / 25000\nHeal pulse|2 / 59\n'))
+-- each refusal, in words
+local function refused(label,why)
+    go(label); nav('select')
+    assert(drawn.detail:sub(-#why)==why,label..': '..tostring(drawn.detail))
+    assert(writes==2)
+end
+assert(drawn.detail==DOES..'Now 11.4 s, next step 11.1 s. XP missing: 300.',drawn.detail)
+refused('Tier 1: cooldown','Now 11.4 s, next step 11.1 s. XP missing: 300.')
+refused('Tier 2: healing','Heal pulse heals 45% of max HP, not 35%. Buy all steps of the node before it first.')
+refused('Second wind','XP missing: 800.')
+assert(lit().value=='Open: 1000 XP')
+new(HEAD..'vitalist earned=90000 xp=90000 heal_pulse=10.3.0.0.0.0\n')
+refused('Tier 2: healing','It needs Escalation tier 2.'); assert(lit().value=='Escalation tier 2')
+tier=false -- The tier cannot be told: the steps and the price, why not at Select.
+refused('Tier 2: healing','Escalation cannot be read right now.'); assert(lit().value=='3 / 10, 500 XP')
+go('Class XP'); nav('select'); assert(lit().value=='90000 / 25000')
+new(HEAD..'vitalist earned=9 xp=9\n'); nav('select')
+assert(drawn.detail==HOW..'Escalation cannot be read right now.' and lit().value=='9 / 25000',drawn.detail)
+tier=6; nav('select'); assert(drawn.detail:find('At most 8000 XP a day',1,true) and lit().value=='9')
+new(HEAD..'vitalist earned=90000 xp=90000 heal_pulse=10.3.0.0.0.0\n'); nav('select')
+assert(drawn.detail:find('8000',1,true) and lit().value=='90000')
+tier=2; nav('select')
+assert(drawn.detail=='This class holds 25000 XP, the most it can until Escalation tier 6. What is over it is lost.')
+go('Heal pulse'); go('Tier 2: healing'); full=true; nav('select')
+assert(drawn.detail==x.why_write and lit().value=='3 / 10, 500 XP' and writes==2,drawn.detail)
+go('Second wind'); nav('select'); assert(drawn.detail==x.why_write and writes==2)
+full=false; nav('right'); assert(drawn.detail=='Open: 1000 XP' and writes==2)
+nav('select') -- A closed skill opens, then unfolds. A passive's nodes open at the tiers 2, 4 and 6.
+assert(drawn.detail=='Second wind is open.' and lit().value=='0 / 29' and writes==3)
+nav('select'); go('Tier 2: healing'); go('Mastery: cooldown'); assert(lit().value=='Escalation tier 6')
+-- a node whose last step does not exist yet, a full one and one that sells nothing
+local function note(id,bought,node)
+    for c in pairs(Skills.OF) do for _,s in ipairs(Skills.list(c)) do if s==id then class=c end end end
+    new(HEAD..class..' earned=1 xp=99999 '..id..'='..bought..'\n')
+    local alone=page()
+    local function find(at) for _,r in ipairs(alone.rows(W)) do if r.id==at then return r end end end
+    find(id).select()
+    local r=find(id..'_'..node)
+    return select(2,r.step(1)),r.label..'|'..r.value
+end
+tier=6
+local function says(id,bought,node,want,value)
+    local text,row=note(id,bought,node)
+    assert(text==want,id..' '..node..': '..text)
+    assert(not value or row==value,row)
+end
+says('heal_pulse','10.10.10.10.10.0',6,
+    'Heal pulse heals 100% of max HP, not 45%. Now 49.05%, next step 55.05%. 3000 XP. Its last step comes later.','Mastery: healing|0 / 9, 3000 XP')
+says('heal_pulse','10.10.10.10.10.9',6,'Heal pulse heals 100% of max HP, not 45%. Its last step comes later.',
+    'Mastery: healing|9 / 9')
+says('heal_pulse','10.0.0.0.0.0',1,DOES..'All steps are bought.','Tier 1: cooldown|10 / 10')
+says('heal_pulse','10.10.10.10.3.0',5,
+    'Each step makes Heal pulse 1% stronger. The last one: Heal pulse holds two charges. 1600 XP.',
+    'Tier 5: charges|3 / 10, 1600 XP')
+says('surge','10.10.10.10.10.0',6,'This node comes with a later version of SBO.','Mastery: damage|Later')
+says('counter_window','10.10.10.0.0.0',4,
+    'Each step makes Counter window 1% stronger. 800 XP. Its last step comes later.','Tier 4: time|0 / 9, 800 XP')
+says('counter_window','10.10.10.9.0.0',6,
+    'Each step makes Counter window 1% stronger. 3000 XP. Its last step comes later.','Mastery: time|0 / 9, 3000 XP')
+-- what the nodes say: the sentence, then now and next
+for _,c in ipairs({
+    {'heal_pulse','10.10.10.0.0.0',4,'Heal pulse heals another 15% of max HP after 5 s. Now 0%, next step 1.5%.'},
+    {'vital_strike','10.10.10.0.0.0',4,'Vital strike deals 750% of your attack, not 600%. Now 600%, next step 615%.'},
+    {'mending_field','10.10.0.0.0.0',3,'Mending field reaches 6 m, not 4 m. Now 4 m, next step 4.2 m.'},
+    {'mending_field','10.10.10.0.0.0',4,
+        'Mending field also cuts the damage you take inside by 10%. Now 0%, next step 1%.'},
+    {'mending_field','10.10.10.10.9.0',6,
+        'Mending field heals 7.5% of max HP each second, not 5%. Buy all steps of the node before it first. '
+        ..'Its last step comes later.'},
+    {'sentry','10.10.10.0.0.0',4,'Sentry hits every 700 ms, not every 1000 ms. Now 1 s, next step 0.97 s.'},
+    {'sentry','10.10.10.10.0.0',5,'Each step makes Sentry 1% stronger. The last one: Sentry: two at the same time.'},
+    {'shield_boost','10.10.10.0.0.0',4,'Shield boost fills the shield again after 8 s. Now 0%, next step 10%.'},
+    {'shield_boost','10.10.10.10.10.0',6,
+        'Shield boost also fills 5% of the shield each second. Now 0%, next step 0.5%.'},
+    {'brace','10.10.10.10.10.0',6,'Brace also raises attack by 20% for 10 s. Now 0%, next step 2%. 3000 XP. '
+        ..'Its last step comes later.'},
+    {'barrier','10.10.0.0.0.0',3,'Barrier also cuts all damage by 15% for 14 s. Now 0%, next step 1.5%.'},
+    {'barrier','10.10.10.10.0.0',5,
+        'Each step makes Barrier 1% stronger. The last one: Barrier also slows enemies around it by 30%.'},
+    {'beta_battery','10.10.0.0.0.0',3,'Beta battery also heals 10% of max HP. Now 0%, next step 1%.'},
+    {'beta_battery','10.0.0.0.0.0',2,'Beta battery gives 400 Beta, not 300. Now 300, next step 310.'},
+    {'shockwave','10.10.10.0.0.0',4,'Shockwave strikes again after 2 s. Now 0%, next step 60%.'},
+    {'ricochet','10.10.10.10.0.0',5,'Ricochet: each melee hit heals 0.5% of max HP. Now 0%, next step 0.05%.'},
+    {'scanner','10.10.0.0.0.0',3,'Scanner: the marked enemy takes 35% more damage, not 26%. Now 26%, next step 26.9%.'},
+    {'scanner','10.10.10.0.0.0',4,
+        'Each step makes Scanner 1% stronger. The last one: Scanner also affects a second enemy.'},
+    {'long_shot','10.10.0.0.0.0',3,'Long shot hits after 400 ms, not 1000 ms. Now 1 s, next step 0.94 s.'},
+    {'counter_window','10.10.0.0.0.0',3,
+        'Counter window makes the perfect window 140 ms longer, not 100 ms. Now 0.1 s, next step 0.104 s.'},
+    {'surge','10.10.0.0.0.0',3,'Surge raises attack by 25%, not 15%. Now 15%, next step 16%.'},
+    {'stasis','10.0.0.0.0.0',2,'Stasis also gives 100 Beta. Now 0, next step 10.'},
+    {'stasis','10.10.2.0.0.0',3,
+        'Stasis lasts up to 1 s longer against enemies of tier 3 and up. Now +0.2 s, next step +0.3 s.'},
+    {'shield_breaker','10.0.0.0.0.0',2,
+        "Shield breaker breaks 45% of a shield, 25% of a boss's. Now 35%, next step 36%."},
+    {'shield_breaker','10.10.0.0.0.0',3,'Shield breaker also stuns. Now 0.1 s, next step 0.24 s.'},
+    {'slow_field','10.10.0.0.0.0',3,
+        'Slow field lasts up to 2 s longer against enemies of tier 3 and up. Now +0 s, next step +0.2 s.'},
+    {'slow_field','10.10.10.0.0.0',5,'Slow field reaches 13.5 m, not 9 m. Now 9 m, next step 9.45 m.'},
+    {'second_wind','10.0.0',2,'Second wind is ready 60 s sooner. Now 240 s, next step 234 s.'}}) do
+    local text=note(c[1],c[2],c[3])
+    assert(text:sub(1,#c[4])==c[4],c[1]..' '..c[3]..': '..text)
+end
+-- every step of every node that raises a number shows another number
+for id,e in pairs(Nodes) do for i,node in ipairs(e.nodes) do
+    for step=0,node.to and (node.sold or 10)-1 or -1 do
+        local list={}
+        for n,other in ipairs(e.nodes) do list[n]=n<i and (other.sold or 10) or n==i and step or 0 end
+        local said=note(id,table.concat(list,'.'),i)
+        local from,to=said:match('Now (.-), next step (.-)%. ')
+        assert(from and from~=to,id..' '..i..': '..said)
+    end
+end end
+-- the delays and the slow of those sentences are the rows'
+local row={}
+for _,r in ipairs(require('fight.classes.rows.list').ROWS) do
+    for _,c in ipairs(r[4]) do row[r[2]..'.'..c[1]]=c[3] end
+end
+assert(row['SBOClass_AfterGlow.StartDelayTime']==5 and row['SBOClass_ShieldAgain.StartDelayTime']==8
+    and row['SBOClass_ShockAgain.StartDelayTime']==2
+    and row['SBOClass_BarrierSlow.ActionValue1']:find('"TimeScaleValue":-30',1,true))
+-- the double click of a still mouse: rows move when a skill folds, so the second one within 0.5 s buys nothing
+class,tier='vitalist',6
+local FILE=HEAD..'vitalist earned=400000 xp=400000 heal_pulse=10.10.10.10.0.0 vital_strike=10.10.10.10.0.0\n'
+new(FILE); enter(); writes=0
+go('Heal pulse'); nav('select'); go('Vital strike')
+hovered=drawn.focus
+local function click(after) now=now+after; tab.tick(after); tab.draw(); tab.nav('click'); tab.draw() end
+click(1); assert(lit().label=='Vital strike' and drawn.specs[hovered].label~='Vital strike','the rows moved')
+click(0.2); assert(writes==0 and file==FILE,'the second click of a double click')
+click(0.6); assert(writes<=1)
+-- every slot, wherever the list stands and whether the hover scrolled it first: the second click buys a step of the
+-- node that the first one bought, or nothing
+local steps=0
+for _,skill in ipairs({'heal_pulse','vital_strike','second_wind'}) do for start=1,10 do
+    for _,hover in ipairs({false,true}) do for slot=1,11 do
+        new(skill=='second_wind' and FILE:gsub('\n$',' second_wind=0.0.0\n') or FILE)
+        p=page()
+        for _,r in ipairs(p.rows(W)) do if r.id==skill then r.select() end end
+        now,hovered=now+10,nil
+        tab.enter(p,function(r) return r.id==p.rows(W)[math.min(start,#p.rows(W))].id end); tab.draw()
+        hovered=slot
+        if hover then tab.tick(0.2); tab.draw() end
+        local under=drawn.specs[slot]
+        if under then
+            tab.nav('click'); tab.draw()
+            local once=file
+            click(0.2)
+            local node=under.label:find(': ',1,true)
+            if node then assert(drawn.specs[slot].label==under.label,'the row moved away from the mouse') end
+            assert(node or file==once,under.label..': its second click bought')
+            if file~=once then steps=steps+1 end
+        end
+    end end
+end end
+assert(steps>0)
+-- a file that does not read: one row with why, nothing written
+writes=0
+for state,set in pairs({broken=function() new('what') end,held=function() held=true new(nil) end}) do
+    set(); enter()
+    assert(#drawn.specs==1 and lit().label=='Class progress cannot be read')
+    nav('select'); assert(drawn.detail==x['why_'..state] and writes==0,state)
+    held=false
+end
+-- the same at a press on a node when the file goes while the page stands
+new(HEAD..'vitalist earned=99 xp=9999\n')
+p.rows(W)[2].select(); now=now+1
+for _,r in ipairs(p.rows(W)) do if r.id=='heal_pulse_1' then
+    store.state=function() return 'held' end
+    store.of=function() end
+    store.buy=function() return false,'held' end
+    local ok,text=r.select(); assert(ok==false and text==x.why_held,text)
+end end
+-- no space after a Chinese or Japanese full stop, one after any other; the player's language
+new(HEAD); words,tier=T.ja,nil
+local _,text=p.rows(T.ja)[1].select()
+assert(text==T.ja.classes.steps.how..T.ja.classes.steps.daily:format(2000),text)
+_,text=p.rows(T.de)[1].select(); assert(text:find('%. %u'),text)
+-- every reason store.lua and steps.lua give has its words. The page never asks for a skill of another class and knows
+-- an open skill, a full and a later node itself
+local function source(path)
+    local h=assert(io.open('mod/StellarBladeOnline/Scripts/fight/classes/progress/'..path,'rb'))
+    local s=h:read('a'); h:close()
+    return s
+end
+local given,n={broken=true,held=true},0
+for why in (source('store.lua')..source('steps.lua')):gmatch("return [^\n]-'(%a+)'") do given[why]=true end
+for _,why in ipairs({'before','tier','unread','xp','closed','write','broken','held'}) do
+    assert(given[why] and x['why_'..why] and StepsPage.why(t,why,7)~=why,why..': no words')
+end
+for k in pairs(x) do
+    local why=k:match('^why_(%a+)$')
+    if why then n=n+1; assert(given[why],k..': nobody gives it') end
+end
+assert(n==9,n..' reasons')
+assert(StepsPage.why(t,'sbo off is active')=='sbo off is active')
+print('classes steps_page_test ok')

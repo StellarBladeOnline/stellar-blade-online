@@ -906,6 +906,64 @@ for name in pairs(CULTURES) do
             end
         end
     end
+    -- The class tree page over the nodes in 10 steps (fight/classes/ui/steps_page.lua): its row labels, its values and
+    -- notes, in two lines of 78 columns: no step, all but the last and all of each node, with the XP and without, with
+    -- the tier, closed and unread, without the nodes before. Then a skill that opens, a file that cannot be read, the
+    -- refusal of a closed skill and the notice of enough XP for a step.
+    local y=c.steps
+    local at={xp=0,tier=6,state='open'}
+    local page=require('fight.classes.ui.steps_page').new({state=function() return at.class end,
+        tier=function() return at.tier end,clock=function() at.now=(at.now or 0)+1 return at.now end,
+        store={of=function() if at.state=='open' then return {xp=at.xp,skills=at.skills} end end,
+            state=function() return at.state end,open_price=function() return 3000 end,
+            buy=function() return true end}})
+    local function row(r,where)
+        fits(name..'.classes.steps, label of '..r.id,r.label,LABEL)
+        fits(name..'.classes.steps, value of '..r.id,r.value,VALUE)
+        if r.step then note('steps, '..where..' '..r.id,select(2,r.step(1))) end
+    end
+    local Nodes=require('fight.classes.progress.skill_nodes')
+    for _,class in ipairs(require('fight.classes.classes').LIST) do
+        at.class,at.skills=class.id,{}
+        for _,state in ipairs({{nil,0},{false,0},{nil,25000},{6,25000}}) do
+            at.tier,at.xp=state[1],state[2]
+            for _,r in ipairs(page.rows(w)) do row(r,'a closed skill, '..at.xp..' XP:') end
+        end
+        for _,id in ipairs(require('fight.classes.burst.skills').list(class.id)) do
+            local nodes=Nodes[id].nodes
+            -- The note of node i with that many steps of it, after nodes with every step or with none.
+            local function say(i,steps,none,tier,xp)
+                at.tier,at.xp,at.skills[id]=tier,xp,{}
+                for n,node in ipairs(nodes) do
+                    at.skills[id][n]=n<i and not none and (node.sold or 10) or n==i and steps or 0
+                end
+                local seen
+                for _,r in ipairs(page.rows(w)) do
+                    if r.id==id..'_'..i then seen=true row(r,steps..' steps:') end
+                end
+                assert(seen,id..'_'..i..' is not listed')
+            end
+            at.skills={[id]={0,0,0,0,0,0}}
+            for _,r in ipairs(page.rows(w)) do if r.id==id then r.select() end end
+            for i,node in ipairs(nodes) do
+                local sold=node.sold or 10
+                say(i,0,true,6,0)
+                for _,steps in ipairs(sold==0 and {0} or {0,sold-1,sold}) do
+                    say(i,steps,false,6,0)
+                    say(i,steps,false,6,99999)
+                    say(i,steps,false,nil,0)
+                    say(i,steps,false,false,0)
+                end
+            end
+            note('steps.opened',y.opened:format(c.tools[id]))
+        end
+    end
+    fits(name..'.classes.steps.title',page.title(w),LABEL)
+    fits(name..'.classes.steps.steps',y.steps:format(10,10,12000),VALUE)
+    for _,state in ipairs({'broken','held'}) do at.state=state row(page.rows(w)[1],state) end
+    note('steps.why_write',y.why_write)
+    fits(name..'.classes.steps.why_closed',y.why_closed,78)
+    assert(Chat.clean(y.enough)==y.enough and not y.enough:find('%',1,true),name..'.classes.steps.enough')
     -- The notices of a class's new level and of a full day (fight/classes/wiring.lua), shown as they are.
     for k,text in pairs(c.names) do
         local said=c.new_level:format(text,30,30)
