@@ -2087,10 +2087,15 @@ function EquipPage.new(o)
         if m then s.open(m) end
         return true
     end
+    -- The rows of the Custom list's entry e under the text q; nil on another entry.
+    function pace.search_rows(e,q)
+        if not (e and e.region=='custom' and e.all) then return nil end
+        e.rows=(Rows.match or require('closet.equip.rows').match)(e.all,q)
+        return e.rows
+    end
     function pace.search_apply(q)
         local e=stack[#stack]
-        if not (e and e.region=='custom' and e.all) then return end
-        e.rows=(Rows.match or require('closet.equip.rows').match)(e.all,q)
+        if not pace.search_rows(e,q) then return end
         local seen=region.seen and region.seen()
         region.open(e.region,e.rows,menu(),sb_view(),seen and seen.id or nil,region_label(e))
         log(("equip: search '%s': %d of %d rows"):format(q,#e.rows,#e.all))
@@ -2100,7 +2105,12 @@ function EquipPage.new(o)
         if word=='enter' then pace.search_apply(s.commit())
         elseif word=='back' then s.clear(); pace.search_apply('')
         -- Schizo 12 Dec 2026: after a search the Right arrow of the Colour & options hint did nothing until Esc.
-        elseif word=='right' and pace.can_colour() then s.commit(); pace.colour() end
+        elseif word=='right' and pace.can_colour() then
+            -- Review of PR 65: the text not settled yet stayed in the box with the list unfiltered. The page opens
+            -- first: a refill could drop the row under the cursor. No page opened: the list fills again, as at Enter.
+            local q,e=s.commit(),stack[#stack]
+            if pace.colour() then pace.search_rows(e,q) else pace.search_apply(q) end
+        end
         return true
     end
     function pace.search_tick(now)
