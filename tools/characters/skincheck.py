@@ -292,10 +292,13 @@ class Check:
         """The exported json of a material slot, the one under the suit's own folder first."""
         fs = s.matjson.get(name.lower(), []); here = [f for f in fs if f.startswith(os.path.dirname(glb) + os.sep)]
         return (here or fs or [None])[0]
-    def cloth_file(s, js):
+    def cloth_file(s, js, e=None):
+        """EVE's base colour file of a cloth slot: the cloth texture a cloth MIC (e) replaces, else its material json's
+        base colour (the material's own parameter before the PM_ preview keys: PM_Diffuse is often a fabric tile)."""
+        if e is not None and e.get('kind') == 'cloth': return s.pak.png(s.man['units'][e['unit']]['base'])
         if js:
             t = json.load(open(js, encoding='utf-8')).get('Textures') or {}
-            for k in ('BaseColor', 'PM_Diffuse', 'Diffuse', 'Basecolor', 'Base Color', 'Albedo'):
+            for k in ('BaseColor', 'Basecolor', 'Base Color', 'PM_Diffuse', 'Diffuse', 'Albedo'):
                 if t.get(k):
                     try: return s.pak.png(t[k]['ObjectPath'].rsplit('.', 1)[0])
                     except ValueError: pass
@@ -325,7 +328,7 @@ class Check:
             js = None if sl in mi_of else s.mat_json(name, glb); mat = K.objpath(mi_of[sl]) if sl in mi_of else game_path(js) if js else None
             e = mic_for(s.lua, s.mics, mesh, mat) if mat else None
             if sl in mi_of: fe, et = s.eve_skin(mi_of[sl])
-            else: fe, et = s.cloth_file(js), np.ones(3)
+            else: fe, et = s.cloth_file(js, e), np.ones(3)
             p = dict(name=sl, m=m, cls=cls, w=K.winding_w(m['P'], m['N'], m['uv'], m['F'])[0], eve_file=fe, eve_tint=et, plain=mi_of.get(sl) in s.plains,
                      eve=s.lin(fe) if fe else np.full((2, 2, 3), 0.08, np.float32), normal=None)
             if e is not None:

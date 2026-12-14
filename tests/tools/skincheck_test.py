@@ -32,6 +32,12 @@ rng = np.random.default_rng(7)
 assert sc.normal_key({'roles': {'BaseNormal': 'BakedNormal'}}) == 'BakedNormal' and sc.normal_key({'textures': {}}) == 'BaseNormal'
 # a cloth MIC names its base colour as its cloth master does (Basecolor on most of them); a skin MIC BaseColor
 assert sc.color_key({'roles': {'BaseColor': 'Basecolor'}}) == 'Basecolor' and sc.color_key({'roles': {'BaseNormal': 'BakedNormal'}}) == 'BaseColor'
+# EVE's texel of a cloth slot: the cloth texture its cloth MIC replaces, else the material's base colour before the PM_
+# preview keys (MI_CH_P_EVE_25_Upper's PM_Diffuse is a fabric tile): the painted skin check compares the right map
+import json
+cj = os.path.join(tempfile.mkdtemp(), 'MI_C.json'); json.dump({'Textures': {'PM_Diffuse': {'ObjectPath': '/Game/G/Fabric_A.0'}, 'Basecolor': {'ObjectPath': '/Game/C/Cloth_A.0'}}}, open(cj, 'w'))
+cc = sc.Check.__new__(sc.Check); cc.pak = type('P', (), {'png': staticmethod(lambda p: p + '.png')})(); cc.man = {'units': {'Cloth_D': {'kind': 'cloth', 'base': '/Game/C/Cloth_D'}}}
+assert cc.cloth_file(cj) == '/Game/C/Cloth_A.png' and cc.cloth_file(cj, {'kind': 'cloth', 'unit': 'Cloth_D'}) == '/Game/C/Cloth_D.png' and cc.cloth_file(None) is None
 
 # 1. EVE tone: her tone, EVE's skin 6 to 7 dE2000 away, a stocking EVE paints
 her_lin = np.array([0.55, 0.36, 0.27]); eve_lin = np.array([0.62, 0.45, 0.38]); her = K.lab(her_lin)
