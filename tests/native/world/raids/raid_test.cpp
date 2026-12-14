@@ -514,6 +514,14 @@ int main() {
     assert(!row(scarlet, 203687, 203688, 1018440)); // phase 2 begun, the floor before it not gone yet
     on = {};
     assert(row(scarlet, 50921, 50922, 1018440) == 5961992); // she never got to phase 2
+    constexpr int32_t unidentified = 985040118;
+    on = {5042001}; // the Unidentified Naytiba in phase 2, at that phase's floor
+    assert(row(unidentified, 462671, 462672, 1156680) == 5042002);
+    assert(!row(unidentified, 781269, 462672, 1156680));
+    on = {5042003}; // in its flight: the floor is 41 %
+    assert(!row(unidentified, 474238, 474239, 1156680));
+    on = {5042001, 5042002};
+    assert(!row(unidentified, 462671, 462672, 1156680));
     on = {kImmortal, 5901018};
     assert(row(mann, 1, 0, 1313640) == kImmortalEnd && row(45050001, 1, 0, 900000) == kImmortalEnd);
     assert(!row(mann, 2, 0, 1313640) && !row(mann, 0, 0, 1313640));

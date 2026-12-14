@@ -61,8 +61,8 @@ inline float body_time(float left, int32_t char_id, bool covers) {
   return left > most ? most : left;
 }
 
-// Four raid bosses cannot die alone: a MinimumHP row holds their HP, and what ends it is the story's, which a raid has
-// not. The watch puts the game's own row on such a boss while its HP is at its floor (stat 107 of game/types.h):
+// Five raid bosses need help at a floor. Four of them cannot die alone: a MinimumHP row holds their HP, and what ends
+// it is the story's, which a raid has not. The watch puts the game's own row on such a boss while its HP is at its floor (stat 107 of game/types.h):
 // - Providence (RL_B_ExoSuit_001): the last steps of its M_ExoSuit_AreaExplosion put MinimumHP_30p on it. Only the
 //   stance M_ExoSuit_Phase3 ends that row, and it starts below 30 %: FUN_141a66760 (check 2, UnderRate) asks for HP
 //   (FSBActor +0x11c) / MaxHP (+0x120) strictly under 30 x 0.01 (0x14674f354). The story plays a scene there
@@ -73,6 +73,9 @@ inline float body_time(float left, int32_t char_id, bool covers) {
 //   Her phase 2 puts MinimumHP_5p, which no row ends: the story plays her last scene there.
 // - Mann (CHAL_XION_M_Mann_01): M_Mann_PhaseChange starts his phase 2, whose skill M_Mann_PhaseChange ends his last
 //   floor. An event puts it (Xion_Boss_Mann_E_ActorEff_006).
+// - The Unidentified Naytiba (RL_B_RavenBeast_001): at the 40 % floor of its phase 2 its own skill
+//   M_RavenBeast_PhaseChange3 starts phase 3 and moves EVE to a place of the story arena (M_RavenBeast_PhaseChange3_Move4). In a raid she falls
+//   to her death there. So the row of phase 3 comes first. Its stance ends the floor.
 // Mann and the two Royal Guards stand at 1 HP after that: their rows carry Passive_Immortal, whose end is the story's
 // as well. Passive_Immortal_Dispel ends it, as EVE's backstab does: the next hit kills.
 // The others end their floors with their own skills. IDs: EffectTable and CharacterTable of build 26123051.
@@ -91,6 +94,7 @@ constexpr Phase kPhases[] = {
     {985040122, 5961992, 5961001, 0, 1}, // then: M_Scarlet_Phase2
     {985040122, kFloorDispel, 0, 5961001, 0.055f},
     {205901000, 5901018, 0, 0, 1},
+    {985040118, 5042002, 5042002, 5042001, 0.405f}, // M_RavenBeast_Phase2 to M_RavenBeast_Phase3
 };
 constexpr uint64_t kHeldMs = 1000; // between two of them, should SB refuse one
 // The row to put on a boss at its floor or at 1 HP, 0 for none. runs(id): that effect row runs on it.
