@@ -68,7 +68,10 @@ rifle changes:
 - `SkillTable`, `SkillCommandTable` and `SkillPriorityTable`: her plain strong attacks are refused while the rifle is
   out, so `AttackStrong` can keep its keys for the takedowns ([Keys](#keys)). The skills of `Data.STRONG` in
   `fight/gunmode/data.lua` get `SBO_GunMode` as their `AcquisitionSkillAlias`. SB reads that field at each command and
-  refuses a skill whose entry EVE has not learnt. `SkillPriorityTable` is only read, for the names of her dash attacks.
+  refuses a skill whose entry EVE has not learnt. A row whose shipped value is not `None` gets `SBO_GunMode:<value>`.
+  After a Lua reload (Ctrl+R) with the rifle out, the next rifle reads the shipped value back from that lock. The
+  block row below cannot carry its value this way: after such a reload it stays changed until the game restarts.
+  `UE4SS.log` says so. `SkillPriorityTable` is only read, for the names of her dash attacks.
   The strong follow-ups of a perfect dodge or parry (`Data.FOLLOW`) stay as shipped. They are refused only while the key
   was down before the dodge ([Keys](#keys)).
   The command row `P_Eve_BlockSword_Normal_StrongAttack1_1` starts one of the refused skills. The takedowns' rows stay

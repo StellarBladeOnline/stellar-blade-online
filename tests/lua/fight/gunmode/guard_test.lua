@@ -164,7 +164,7 @@ do
         for _,n in ipairs({'P_Eve_Sword_Normal_StrongAttack1_1','P_Eve_Sword_Normal_DashAttack1_1',
                 'P_Eve_Sword_Normal_DashAttack9_1','P_Eve_Tachy_Normal_StrongAttack1_1',
                 'P_Eve_Sword_JustEvade_DashAttack1_1'}) do
-            assert((alias(n)=='SBO_GunMode')==want,why..': '..n..' '..alias(n))
+            assert((alias(n):find('^SBO_GunMode')~=nil)==want,why..': '..n..' '..alias(n))
         end
         assert((block.SkillAlias:ToString()=='P_Eve_Sword_Normal_StrongAttack1_1')==want,why..': block sword')
         assert(alias('P_Eve_Sword_Normal_BackStab1_1')=='BackStab1' and alias('P_Eve_Sword_Normal_LinkAttack1_1')=='None'
@@ -182,6 +182,31 @@ do
     w,gun=world(); sk,block=w.tables.SkillTable,w.tables.SkillCommandTable.P_Eve_BlockSword_Normal_StrongAttack1_1
     gun.stop(); held(false,'sbo off')
     assert(#w.changed()==0,table.concat(w.changed(),'; '))
+end
+-- 6b. A Lua reload (Ctrl+R) with the rifle out: the old state is gone with no unload, its locks stay in the rows. The
+--     new state's rifle takes each shipped value back from its lock, so the rifle away gives the rows as shipped. The
+--     block row's redirect holds no shipped value: it stays until a restart, with one line.
+do
+    local w=world()
+    local sk=w.tables.SkillTable
+    local function alias(n) return sk[n].AcquisitionSkillAlias:ToString() end
+    assert(alias('P_Eve_Sword_Normal_DashAttack1_1')=='SBO_GunMode:DashAttack1'
+        and alias('P_Eve_Sword_Normal_StrongAttack1_1')=='SBO_GunMode')
+    local logs={}
+    local gun=GunMode.new({log=function(m) logs[#logs+1]=m end,folder='X',read_all=function() end})
+    clock=clock+1
+    gun.toggle_now(); frames(gun,90)
+    assert(gun.state.on,'the rifle is out again')
+    assert(alias('P_Eve_Sword_Normal_DashAttack1_1')=='SBO_GunMode:DashAttack1','locked once, not twice')
+    gun.toggle_now(); frames(gun,60)
+    for n,v in pairs({P_Eve_Sword_Normal_StrongAttack1_1='None',P_Eve_Sword_Normal_DashAttack1_1='DashAttack1',
+            P_Eve_Sword_Normal_DashAttack9_1='Test_Dash',P_Eve_Tachy_Normal_StrongAttack1_1='Test_Tachy'}) do
+        assert(alias(n)==v,'as shipped after the reload: '..n..' '..alias(n))
+    end
+    assert(sk.P_Eve_GunNikke_ShootSlug1_1.AcquisitionSkillAlias:ToString()=='None','the shot as shipped')
+    local said=0
+    for _,m in ipairs(logs) do if m:find('from before a Lua reload',1,true) then said=said+1 end end
+    assert(said==1,'one line for the block row: '..table.concat(logs,' | '))
 end
 
 -- 7. The rows refuse the change: AttackStrong is masked, nothing stays written, Triangle reloads at once.
@@ -446,11 +471,11 @@ do
     assert(presses(gun,function() w.down[TOP]=true; frames(gun,40) end)==1,'a hold with no follow-up reloads')
     w,gun,sword=world()
     w.down.RightMouseButton=true; frames(gun,10); assert(row(w)=='JustEvadeStrongAttack1')
-    plays(w,DODGE); frames(gun,10); assert(row(w)=='SBO_GunMode','aimed through the dodge')
+    plays(w,DODGE); frames(gun,10); assert(row(w)=='SBO_GunMode:JustEvadeStrongAttack1','aimed through the dodge')
     w.paused=true; frames(gun,2); assert(row(w)=='JustEvadeStrongAttack1','paused')
-    w.paused=false; frames(gun,2); assert(row(w)=='SBO_GunMode','after the pause')
+    w.paused=false; frames(gun,2); assert(row(w)=='SBO_GunMode:JustEvadeStrongAttack1','after the pause')
     w.down.RightMouseButton=nil; frames(gun,2); assert(row(w)=='JustEvadeStrongAttack1','the key is up')
-    w.down.RightMouseButton=true; plays(w); frames(gun,2); plays(w,DODGE); frames(gun,2); assert(row(w)=='SBO_GunMode')
+    w.down.RightMouseButton=true; plays(w); frames(gun,2); plays(w,DODGE); frames(gun,2); assert(row(w)=='SBO_GunMode:JustEvadeStrongAttack1')
     gun.toggle_now(); frames(gun,60); assert(row(w)=='JustEvadeStrongAttack1','rifle away')
 end
 print('guard_test ok')
