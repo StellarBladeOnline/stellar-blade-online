@@ -410,9 +410,9 @@ in_world=false
 -- The emote wheel (eve/ui/wheel.lua on ui/kit/wheel.lua): emote_key (F2) opens it in a world with nothing open; while
 -- it is open the F-keys, Enter and the navigation keys do nothing but Q (A on AZERTY) and E (its pages), Esc
 -- (cancel) and the mouse buttons (a left click plays, a right click is the next page); the release of F2 plays the
--- slot pointed at through sbo emote. D-pad Left held (the native part's 13) opens it with emote_pad=dpad_left; LB, RB, A and B are
--- its own then; the rest is dropped. EVE busy: not opened, said. emote_key=none and emote_pad=off turn each off;
--- after sbo off, F2 is refused as a command is. An older DLL without the reads: refused, said once a press.
+-- slot pointed at through sbo emote. D-pad Left held (the native part's 13) opens it with emote_pad=dpad_left; LB, RB,
+-- A and B are its own then; the rest is dropped. EVE busy: not opened, said. emote_key=none and emote_pad=off turn
+-- each off; after sbo off, F2 is refused as a command is. An older DLL without the reads: refused, said once a press.
 ;(function()
     local function pad(...) for _,e in ipairs({...}) do pd.q[#pd.q+1]=e end; loops[1].f() end
     local function frame() loops[1].f() end
