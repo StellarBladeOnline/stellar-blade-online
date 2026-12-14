@@ -50,10 +50,20 @@ assert(t.beaten(6,'g7')==6)
 -- off a coop save: nothing
 key=nil; assert(t.tier()==nil and t.beaten(6,'x')==nil and t.state()=='nosave')
 ok,why=t.open(); assert(not ok and why=='nosave')
--- a file that does not parse or cannot be read: closed and kept
+-- a file that does not parse: closed, kept and not read again
 files.c='v1 tier=9 last=-\n'; key='c'; finished=true; pass(); pass(3)
 ok,why=t.open(); assert(t.state()=='broken' and not ok and why=='broken' and t.beaten(1,'k')==nil)
 assert(files.c=='v1 tier=9 last=-\n' and logs[#logs]:find('save c',1,true))
-key=nil; pass(); unread=true; key='a'; pass(); pass(3); assert(t.state()=='broken' and not t.open())
-assert(files.a=='v1 tier=6 last=g6\n')
+files.c='v1 tier=5 last=-\n'; pass(5); assert(t.state()=='broken' and t.tier()==nil)
+-- a file that cannot be read now (another program holds it): closed and kept, a kill waits, one log line; read again
+-- once a second until it opens
+key=nil; pass(); unread=true; key='a'; n=#logs; pass(); pass(3); assert(t.state()=='broken' and not t.open())
+assert(t.tier()==nil and t.beaten(6,'h')==false and #logs==n+1 and files.a=='v1 tier=6 last=g6\n')
+files.a='v1 tier=2 last=-\n'; unread=false; pass(1); assert(t.tier()==2 and t.beaten(6,'h')==3)
+-- or is gone: closed as without a file
+key=nil; pass(); unread=true; key='d'; pass(); assert(t.beaten(1,'k')==false); unread=false; pass(1)
+assert(t.beaten(1,'k')==nil and t.state()=='wait'); pass(3); assert(t.state()=='ready')
+-- or opens and does not parse: never read again
+key=nil; pass(); unread=true; key='c'; pass(); unread=false; files.c='v1 ti'; pass(1)
+assert(t.state()=='broken' and t.beaten(1,'k')==nil); files.c='v1 tier=5 last=-\n'; pass(5); assert(t.tier()==nil)
 print('escalation_tier_test ok')

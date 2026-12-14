@@ -56,6 +56,7 @@ files['sbo-escalation-7656-3.txt.tmp']='v1 tier=2 last=-\n'
 status='slot=coop index=3 marker=none saves=coop\n'; assert(E.tier()==2)
 files['sbo-escalation-7656-4.txt.tmp']='v1 ti'
 status='slot=coop index=4 marker=none saves=coop\n'; assert(E.state()=='wait')
--- a file there that cannot be read: kept
+-- a file there that cannot be read: kept, then read a second later
 code=13; status='slot=coop index=2 marker=none saves=coop\n'; assert(E.state()=='broken'); code=nil
+clock=clock+1; assert(E.tier()==4)
 io.stdout:write('story.escalation wiring_test ok\n')

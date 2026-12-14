@@ -4,8 +4,9 @@
 -- story/escalation/tier.lua: the escalation tier of one coop save, 0 to 6. Closed until the player opens it, which
 -- takes a finished story. There is no way back. A kill of a raid boss above the tier raises it by one (beaten()).
 -- The file (o.read, o.write) is one line: v1 tier=<0-6> last=<key of the kill that raised it|->. No file: closed. A
--- file that does not parse or cannot be read: closed and never written over, so a player's progress is not lost.
-local Tier={TOP=6,STOOD=3} -- STOOD: s the same story answer stands before it counts (a load keeps the last save's).
+-- file that does not parse or cannot be read: closed and never written over, so a player's progress is not lost. One
+-- that cannot be read (another program holds it) is read again every AGAIN s and a kill waits for it meanwhile.
+local Tier={TOP=6,STOOD=3,AGAIN=1} -- STOOD: s the same story answer stands before it counts (a load keeps the last's).
 
 -- The file's line: {tier, last}, or nil.
 function Tier.parse(text)
@@ -21,17 +22,22 @@ function Tier.text(s) return string.format('v1 tier=%d last=%s\n',s.tier,s.last 
 function Tier.new(o)
     local self={}
     local key,s,broken=nil,nil,false -- The save's key, its {tier, last} (nil: closed), a file we must not touch.
+    local again=nil -- When the file that cannot be read is read again.
     local answer,since=nil,0 -- finished()'s answer and since when it stands.
     local unwritten=false -- The failed write was logged.
     local function load()
         local k=o.save()
-        if k==key then return end
-        key,s,broken,answer=k,nil,false,nil
+        if k==key and not (again and o.clock()>=again) then return end
+        if k~=key then key,s,broken,answer,again=k,nil,false,nil,nil end
         if not k then return end
         local text,unread=o.read(k)
         s=Tier.parse(text)
+        again=text==nil and unread and o.clock()+Tier.AGAIN or nil
+        local was=broken
         broken=not s and (text~=nil or unread==true)
-        if broken then o.log('the file of save '..k..' does not parse or cannot be read: closed, the file stays') end
+        if broken and not was then
+            o.log('the file of save '..k..' does not parse or cannot be read: closed, the file stays')
+        end
     end
     local function put(new)
         if o.write(key,Tier.text(new)) then s,unwritten=new,false return true end
@@ -68,9 +74,10 @@ function Tier.new(o)
         return true
     end
     -- A kill by EVE of a raid boss of boss tier b under kill key k: the tier after it, nil while closed, false when the
-    -- raise was not written (the caller tries again). The same key never raises twice.
+    -- file cannot be read now or the raise was not written (the caller tries again). The same key never raises twice.
     function self.beaten(b,k)
         load()
+        if again then return false end
         if not s then return nil end
         if k~=s.last and b>s.tier then
             if not put({tier=s.tier+1,last=k}) then return false end

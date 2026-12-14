@@ -52,14 +52,15 @@ v1 tier=2 last=raidzW1t3@2026-12-13#1765650000
 
 `last` is the ledger key of the kill that raised the tier last, or `-`. The same key never raises it twice, so a kill whose
 pay is tried again raises it once. The file is written beside itself and renamed. No file means closed. A file that does
-not parse or cannot be read also means closed. It is then never written over and the log says so once.
+not parse or cannot be read also means closed. It is then never written over and the log says so once. A file that another
+program holds is read again every second. A kill waits until it can be read.
 
 ## For other modules
 
 | Export | Gives |
 |---|---|
 | `M.escalation.tier()` | 0 to 6. nil while closed, off a coop save, in Online and after `sbo off` |
-| `M.escalation.beaten(tier, key)` | The tier after a kill of a boss of that tier. nil while closed, false when the raise was not written |
+| `M.escalation.beaten(tier, key)` | The tier after a kill of a boss of that tier. nil while closed, false when the file cannot be read now or the raise was not written: call it again |
 | `M.escalation.tick()` | The runtime's 250 ms tick |
 | `M.escalation_page` | The page |
 
