@@ -5,6 +5,7 @@
 -- asks nothing and starts no cooldown; the row and the time of the tier band; sbo class band and ready refused, and a
 -- fixed band without effect, while a friend is linked; another class refused while a tool cools down. Another
 -- save, with a class or without one, has no cooldown.
+-- A Burst button's use: the same rows with its own seconds, no wait and no enemy check, what the wheel then holds.
 -- With nodes: the rows of each class's full tree in order, none twice and no loop; two charges; seconds off another
 -- tool; a tool started by another one; the later casts, on the enemy locked on to then, dropped with EVE down, at
 -- another save, by sbo class ready and where the tools are off.
@@ -103,6 +104,78 @@ assert(u.ready()==false and u.fix(2)==false and u.cooling()==at)
 assert(u.band()==3 and select(2,u.band())==false)
 g.linked=nil
 assert(u.fix(nil)==true and u.band()==3)
+
+-- a Burst button started the skill: its row once, its own seconds on the shared clock. That clock holds the button,
+-- whoever started the skill
+local function burst(id,seconds,rows)
+    local from=#applied
+    assert(u.burst(id,seconds)==true)
+    assert(table.concat(applied,' ',from+1)==rows,id..': '..table.concat(applied,' ',from+1))
+end
+g.key,g.id,g.tier='burst','vitalist',0
+assert(u.cooling()==nil and u.held('heal_pulse')==false)
+burst('heal_pulse',12,'9101001')
+assert(u.cooling()==12 and u.held('heal_pulse')==true)
+refused(1,'wait',12)
+assert(u.held('second_wind')==false,'the second between two tools holds none')
+wait(12); assert(u.cooling()==nil and u.use(1)==true and u.held('heal_pulse')==true)
+wait(44); assert(u.held('heal_pulse')==true)
+wait(1); assert(u.held('heal_pulse')==false)
+-- pressed again before the clock ended: it starts anew, nothing adds up. After a wheel's use its longer one stays
+burst('heal_pulse',12,'9101001'); wait(9); burst('heal_pulse',12,'9101001'); assert(u.cooling()==12)
+u.ready(); assert(u.use(1)); burst('heal_pulse',12,'9101001'); assert(u.cooling()==45 and u.held('heal_pulse')==true)
+-- Vital Strike: the game does it all
+u.ready(); burst('vital_strike',8,'')
+assert(u.cooling()==8 and u.held('vital_strike')==true and u.active('vital_strike')==0)
+-- refused: no row and no clock
+local function no_burst(id,why)
+    local from=#applied
+    local ok,no=u.burst(id,8)
+    assert(ok==false and no==why and #applied==from and u.cooling()==nil,id..' '..tostring(no))
+end
+u.ready()
+for _,id in ipairs({'heal_pulse','vital_strike'}) do
+    g.guid=nil; no_burst(id,'eve'); g.guid=228
+    g.target_raises=true; no_burst(id,'eve'); g.target_raises=nil
+    g.barred='rifle'; no_burst(id,'rifle'); g.barred=nil
+    g.rows=false; no_burst(id,'rows'); g.rows=true
+end
+g.apply_raises=true; no_burst('heal_pulse','eve'); g.apply_raises=nil
+-- no enemy near: the game took the Burst, so the row is asked
+g.id,g.enemy='descender',false
+local looks=#scans
+u.ready(); burst('shockwave',8,'9101044'); assert(#scans==looks); g.enemy=true
+-- the tier band and the enemy locked on to
+g.id,g.tier,g.lock='splicer',3,15
+u.ready(); burst('stasis',15,'9101075'); assert(u.active('stasis')==3 and select(2,cooldown.left('stasis'))==3)
+-- a guard can make the game forget the button's own cooldown: the clock holds it for the whole time
+u.ready(); burst('slow_field',18,'9101095'); wait(3); assert(u.held('slow_field')==true)
+wait(14); assert(u.held('slow_field')==true); wait(1); assert(u.held('slow_field')==false)
+g.id,g.tier,g.lock='vitalist',0,nil
+-- the nodes: rows, times and casts count, cooldowns and charges do not
+g.taken={4,4,4}
+u.ready(); burst('heal_pulse',12,'9101111 9101102 9101103 9101112')
+assert(u.cooling()==12 and cooldown.owed('second_wind')==0)
+wait(1); assert(u.use(2)==true); u.ready()
+assert(u.use(2)==true); wait(1); burst('heal_pulse',12,'9101111 9101102 9101103 9101112')
+assert(cooldown.owed('second_wind')==219,'a button takes no second off the other tool')
+g.id='exoguard'; u.ready(); assert(u.active('shield_boost')==20 and u.active('brace')==10)
+burst('shield_boost',20.5,'9101132 9101044'); wait(9); assert(applied[#applied]==9101044)
+wait(1); assert(applied[#applied]==9101022,'the later cast')
+-- a skill a node started runs: held, as the one the button started
+g.id='overseer'; u.ready()
+burst('sentry',16.5,'9101124 9101032'); assert(u.held('sentry')==true); wait(17)
+assert(u.held('sentry')==false)
+burst('mending_field',15.5,'8000117 9101102 9101096 9101124')
+assert(u.held('sentry')==true and u.held('mending_field')==true)
+wait(16); assert(u.held('sentry')==true and u.held('mending_field')==false); wait(1); assert(u.held('sentry')==false)
+-- its own second cast does not hold it past the cooldown
+g.id='descender'; u.ready(); burst('shockwave',8,'9101157 9101101'); wait(2)
+assert(applied[#applied]==9101157); wait(6); assert(u.held('shockwave')==false)
+-- another save: nothing held
+g.id='vitalist'; u.ready(); assert(u.use(1) and u.held('heal_pulse')==true)
+g.key='burst2'; assert(u.held('heal_pulse')==false)
+g.taken=nil
 
 -- The full tree of each class: what one use of each tool asks at once, then later (@ its second).
 g.key,g.id,g.tier,g.lock,g.linked='tree','vitalist',0,nil,nil

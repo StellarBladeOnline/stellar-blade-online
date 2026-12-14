@@ -420,6 +420,7 @@
 #include "fight/tiers/beat.h"
 #include "fight/tiers/tiers.h"
 #include "fight/scaling/scaling.h"
+#include "fight/classes/burst/burst.h"
 #include "fight/classes/wheel/grenade.h"
 #include "fight/classes/wheel/hold.h"
 #include "fight/classes/wheel/lock.h"
@@ -612,6 +613,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "ui/pad_worker.inc" // After pad_game.inc: its hooks and pad_keys.
 #include "closet/wheel_game.inc"
 #include "fight/classes/wheel_game.inc" // After pad_game.inc: its pad, pad_focus and game_in_front.
+#include "fight/classes/burst/burst_game.inc" // After wheel_game.inc: its tool_world and tool_eve.
 #include "fight/classes/wheel_worker.inc"
 
 
@@ -649,6 +651,9 @@ extern "C" __declspec(dllexport) int sbo_tool(void *) noexcept {
 // The metres to the enemy EVE is locked on to, rounded up (fight/classes/wheel/lock.h; Lua passes 60): 0 for none, for a
 // dead one and for one farther than 60 m. Read on the game thread when a tool is used, under the class wheel's latch.
 extern "C" __declspec(dllexport) int sbo_tool_lock(void *) noexcept { return sbo::pose::tool_lock(); }
+// The Burst buttons (fight/classes/burst/burst.h; Lua passes 4 each frame while one of them is the class's): 1 to 4 once
+// when the skill on that button started, else 0. Reads the game on the game thread under its own latch.
+extern "C" __declspec(dllexport) int sbo_tool_burst(void *) noexcept { return sbo::pose::burst_poll(); }
 
 // The emote wheel's reads while it is open, each in lua_CFunction's shape with the Lua state ignored, its answer the
 // result count of the arguments Lua passes. They read the pads' last poll (sbo_pad's) and the keyboard, never the

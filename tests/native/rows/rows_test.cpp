@@ -47,8 +47,9 @@
 // the zone row.
 // The tier traits' batch (fight/tiers/traits_rows.h, written by hand): two EventActorEffectTable rows copying one
 // shipped row, each with its own HPPercentRateDamage effect; a whole run; a taken ID stops it after the first row.
-// The class tools' batch (fight/classes/classes_rows.h, written by hand): 6 TargetFilterTable rows, then 94 EffectTable
-// rows, some copying a row added before them; a whole run; a taken ID stops it after the filters.
+// The class tools' batch (fight/classes/classes_rows.h, written by hand): 6 TargetFilterTable rows, 95 EffectTable rows,
+// then the Burst skills' hit result, 4 steps and 5 skills, some copying a row added before them; a whole run; a taken ID
+// stops it after the filters.
 // The gap rule's batch (world/raids/gap_rows.h, written by hand): six EffectTable rows copying one shipped row; a whole
 // run; a taken ID stops it at that row.
 #include "rows/rows.h"
@@ -1745,28 +1746,36 @@ int main() {
     assert(describe(kTraits, b) == "traits rows refused SBOTier_Hurt10: ID 9100002 taken; 1/2 added");
   }
   {
-    // classes_rows_build: the class tools' batch adds its 6 filters first, then its 94 effects. Some copy a row this
-    // batch put in before them.
+    // classes_rows_build: the class tools' batch adds its 6 filters first, then its 95 effects, then the Burst
+    // skills' hit result, 4 steps and 5 skills. Some copy a row this batch put in before them.
     Game g;
     Builder cb(kClasses);
     const Answer a = cb.run(g, kBase, g.tables, g.block);
-    assert(a.state == State::rows && a.why == Why::none && a.added == kClassesRows && kClassesRows == 100 &&
-           g.adds.size() == 100 && g.puts.empty());
+    assert(a.state == State::rows && a.why == Why::none && a.added == kClassesRows && kClassesRows == 111 &&
+           g.adds.size() == 111 && g.puts.empty());
     verify(g, cb, kClasses, 0);
     for (size_t i = 0; i < g.adds.size(); ++i)
-      assert(g.adds[i].table == size_t(i < 6 ? Table::filter : Table::effect));
+      assert(g.adds[i].table == size_t(i < 6     ? Table::filter
+                                       : i < 101 ? Table::effect
+                                       : i < 102 ? Table::result
+                                       : i < 106 ? Table::step
+                                                 : Table::skill));
     assert(g.id_name(g.tables[size_t(Table::filter)], 9101901) == g.name("SBOClass_Area600") &&
            g.id_name(g.tables[size_t(Table::effect)], 9101001) == g.name("SBOClass_HealPulse") &&
            g.id_name(g.tables[size_t(Table::effect)], 9101096) == g.name("SBOClass_SlowC") &&
-           g.id_name(g.tables[size_t(Table::effect)], 9101194) == g.name("SBOClass_Shot3Lock"));
-    assert(describe(kClasses, a) == "classes rows: 100/100 added through SB's AddRow 0x1441815b0, 0 refused");
+           g.id_name(g.tables[size_t(Table::effect)], 9101194) == g.name("SBOClass_Shot3Lock") &&
+           g.id_name(g.tables[size_t(Table::result)], 9102201) == g.name("SBOClass_VitalHit") &&
+           g.id_name(g.tables[size_t(Table::step)], 9102101) == g.name("SBOClass_BurstCast") &&
+           g.id_name(g.tables[size_t(Table::skill)], 9102001) == g.name("SBOClass_Burst1") &&
+           g.id_name(g.tables[size_t(Table::skill)], 9102005) == g.name("SBOClass_VitalStrike"));
+    assert(describe(kClasses, a) == "classes rows: 111/111 added through SB's AddRow 0x1441815b0, 0 refused");
     // classes_refuses_taken_id: an ID a later SB update takes stops the batch before any effect goes in.
     Game h;
     h.ids[{h.tables[size_t(Table::effect)], 9101001u}] = h.name("Other");
     Builder hb(kClasses);
     const Answer b = hb.run(h, kBase, h.tables, h.block);
     assert(b.state == State::refused && b.why == Why::id && b.row == 6 && b.added == 6 && h.adds.size() == 6);
-    assert(describe(kClasses, b) == "classes rows refused SBOClass_HealPulse: ID 9101001 taken; 6/100 added");
+    assert(describe(kClasses, b) == "classes rows refused SBOClass_HealPulse: ID 9101001 taken; 6/111 added");
   }
   {
     // raidgap_rows_build: the gap rule's batch adds its six rows, each a copy of one shipped row.

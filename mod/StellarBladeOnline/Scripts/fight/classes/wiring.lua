@@ -22,6 +22,9 @@
 -- The grenade button held opens it too (wheel/button.lua): classes.tick asks the native part for the button where the
 -- tools are on, main/frame.lua runs classes.frame each frame. With no class or with SBO's UI off the button is the
 -- game's.
+-- The game's four Burst buttons start the class's skills where the tools are on (burst/): classes.tick puts them there
+-- or puts EVE's own back, classes.frame asks the native part for a start. class_rows.tick puts EVE's own back after
+-- sbo off, since main/pass.lua runs no classes.tick then.
 return {
 uses={'fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp','story.escalation',
     'world.raids'},
@@ -113,6 +116,13 @@ local function away(text)
     local read,held=pcall(function() return Player.her():IsAttachedToLevelSequenceWithoutPlayable()==true end)
     return read and held
 end
+-- EVE's GUID and her controller, or nil while she cannot use a tool.
+local function target()
+    local text=status()
+    if away(text) then return nil end
+    return Effect.target(text)
+end
+local function linked() return M.link~=nil and M.link.others()>0 end
 local button
 local cooldown=require('fight.classes.tools.cooldown').new({clock=os.clock,paused=M.logic_paused})
 use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=cooldown,log=log,
@@ -125,11 +135,7 @@ use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=coold
         if M.gun.out()==true then return 'rifle' end
         if M.riding()==true then return 'bike' end
     end,
-    target=function()
-        local text=status()
-        if away(text) then return nil end
-        return Effect.target(text)
-    end,
+    target=target,
     enemy=function(metres) return Player.enemy(Player.her(),(metres+BODY)*100) end,
     locked=function(metres) return button.locked(metres) end, -- From side to side already: no BODY.
     tier=function()
@@ -137,7 +143,7 @@ use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=coold
         if M.sp_party.in_run()==true then tier=math.max(tier,M.sp_party.tier() or 6) end -- Unread: the shortest.
         return tier
     end,
-    linked=function() return M.link~=nil and M.link.others()>0 end,
+    linked=linked,
     apply=Effect.apply})
 -- Why no tool may be used where EVE is, or nil and the class.
 local function off()
@@ -159,23 +165,70 @@ local function named(alias)
     end
     return of[alias] or nil
 end
-button=require('fight.classes.wheel.button').new({native=function(name)
-        if not (M.link and M.folder) then return nil,'no native part' end
-        return package.loadlib(M.folder..'\\StellarBladeOnline.dll',name)
-    end,
+local function native(name)
+    if not (M.link and M.folder) then return nil,'no native part' end
+    return package.loadlib(M.folder..'\\StellarBladeOnline.dll',name)
+end
+button=require('fight.classes.wheel.button').new({native=native,
     ask=function(line) return M.ask(line)() end,status=function() return M.link and status() or '' end,off=off,
     page=function() return (M.pause_page()) end,open=function(device,held) return M.classes.open(device,held) end,
     named=named,clock=os.clock,log=log})
 local wheel=require('fight.classes.ui.wheel').new({wheel=function() return M.wheel end,words=M.words,left=use.left,
     log=log,off=off,use=function(i) return M.classes.use(i) end,grenades=button.grenades,grenade=button.grenade,
     hint=button.hint})
+-- The Burst buttons.
+local Skills=require('fight.classes.burst.skills')
+local slots=require('fight.classes.burst.slots').new({held=use.held,active=use.active,clock=os.clock,log=log})
+local watch=require('fight.classes.burst.watch').new({native=native,status=status,id=slots.id,
+    start=function(id,seconds)
+        local ok,why=use.burst(id,seconds)
+        if ok then xp.used() end
+        return ok,why
+    end,
+    eve=target,apply=Effect.apply,clock=os.clock,log=log})
+-- By button: the skill sbo class burst put there, for one class of one save.
+local tried,tried_of={},nil
+local function chosen()
+    local id,why,key=M.classes.state()
+    local of=key and key..' '..tostring(id)
+    if of and of~=tried_of then tried,tried_of={},of end
+    return id,why
+end
+-- The skill of each button: none where no tool may be used or no start would be seen.
+local function wanted()
+    chosen()
+    local off,id=use.off()
+    if off or not watch.ready() then return {} end
+    local own,list=linked() and {} or tried,{}
+    for i in ipairs(Skills.BUTTONS) do list[i]=own[i] or Skills.OF[id][i] end
+    return list
+end
+-- No button can be ours before our rows are in the tables, by this Lua load or an earlier one. Nothing is looked up
+-- until then: a table that is not in memory costs 25 to 35 ms a look (core/unreal.lua).
+local rows_in=false
+local function point(want)
+    rows_in=rows_in or status():find('\nclasses=rows ',1,true)~=nil
+    if rows_in then slots.tick(want) end
+end
+if M.class_rows then
+    local tick=M.class_rows.tick
+    function M.class_rows.tick(off)
+        if off then point({}) end
+        tick(off)
+    end
+end
 function M.classes.tick()
     use.tick()
+    point(wanted())
+    watch.tick()
     wheel.tick()
     button.tick()
     xp.tick()
 end
-M.classes.frame=button.frame
+function M.classes.frame()
+    button.frame()
+    watch.frame()
+end
 function M.classes.open(device,held)
     local ok,why=wheel.open(device,held)
     if not ok then M.tell(function(w) return Page.why(w.classes,why) end) end
@@ -183,12 +236,29 @@ function M.classes.open(device,held)
 end
 function M.classes.use(i)
     local ok,why,n=use.use(i)
-    if ok then xp.used() else M.tell(function(w) return Page.why(w.classes,why,n) end) end
+    if ok then
+        xp.used()
+        point(wanted()) -- Its Burst button refuses from now on, not from the next pass.
+    else M.tell(function(w) return Page.why(w.classes,why,n) end) end
     return ok,why,n
 end
 return require('fight.classes.commands').new({state=M.classes.state,pick=M.classes.pick,use=M.classes.use,
     open=function() return M.classes.open('key') end,left=use.left,progress=progress,
     band=use.band,fix=use.fix,ready=use.ready,button=button.line,
+    burst={line=function() return slots.line()..' ('..watch.line()..')' end,
+        put=function(i,id)
+            if linked() then return false end
+            local now,why=chosen()
+            if not now then return false,why or 'class' end
+            tried[i]=id
+            return true
+        end,
+        fill=function()
+            if linked() then return false end
+            local why=use.off()
+            if why then return false,why end
+            return watch.fill()
+        end},
     rows=function() return M.class_rows~=nil and M.class_rows.ready()==true end})
 end,
 }

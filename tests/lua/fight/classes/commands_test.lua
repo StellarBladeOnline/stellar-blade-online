@@ -2,8 +2,8 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/commands.lua: sbo class over a fake choice and fake tools: the status line with the cooldowns of
--- the nodes taken and x2, pick, tool, wheel, the test words ready and band. tree, take and reset over the real
--- progress/progress.lua on a fake file.
+-- the nodes taken and x2 and the Burst buttons, pick, tool, wheel, the test words ready, band and burst. tree, take and
+-- reset over the real progress/progress.lua on a fake file.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local now,off,refuse,picks=nil,nil,nil,0
 local used,left,rows,band,linked={},{},true,nil,nil
@@ -14,7 +14,10 @@ local progress=require('fight.classes.progress.progress').new({save=function() r
     read=function() if held then return nil,true end return file end,write=function(_,text) file=text return true end,
     tier=function() return tier end,cooling=function() end,fighting=function() return fight end,
     day=function() return '2026-12-14' end,clock=os.clock,say=function() end,log=function() end})
-local READY='class: vitalist (Heal pulse 45 s: ready; Second wind 240 s: ready), rows in, grenade button: opens, band a'
+local READY='class: vitalist (Heal pulse 45 s: ready; Second wind 240 s: ready), rows in, '
+    ..'grenade button: opens, Burst buttons: 1 own, band a'
+local OWN=', Burst buttons: 1 own'
+local puts,fills,barred={},0,nil
 local c=require('fight.classes.commands').new({
     state=function() if off then return nil,off end return now end,
     pick=function(id) picks=picks+1; if refuse then return false,refuse,9 end now=id; return true end,
@@ -24,9 +27,16 @@ local c=require('fight.classes.commands').new({
     rows=function() return rows end,button=function() return 'opens' end,band=function() return band or 1,band~=nil end,
     fix=function(b) if linked then return false end band=b; return true end,
     ready=function() if linked then return false end left={}; return true end,
+    burst={line=function() return '1 own' end,
+        put=function(i,id)
+            if linked or barred then return false,barred end
+            puts[#puts+1]=i..' '..tostring(id)
+            return true
+        end,
+        fill=function() if linked or barred then return false,barred end fills=fills+1; return true end},
 })
 local ok,said=c.class()
-assert(ok and said=='class: none',said)
+assert(ok and said=='class: none'..OWN,said)
 ok,said=c.class('pick','vitalist')
 assert(ok and said==READY,said)
 ok,said=c.class('status')
@@ -35,10 +45,10 @@ assert(ok and said==READY,said)
 left,rows={heal_pulse={12.2,0},second_wind={230,79.5}},false
 ok,said=c.class()
 assert(ok and said=='class: vitalist (Heal pulse 45 s: ready in 13 s; Second wind 240 s: ready in 230 s, runs 80 s '
-    ..'more), rows not in, grenade button: opens, band a',said)
+    ..'more), rows not in, grenade button: opens, Burst buttons: 1 own, band a',said)
 rows=true
 ok,said=c.class('ready')
-assert(ok and said==READY,said)
+assert(ok and said==READY..". The game's own cooldown of a Burst button runs on",said)
 for i,word in ipairs({'a','b','c'}) do
     ok,said=c.class('band',word)
     assert(ok and band==i and said:find('band '..word..' (fixed)',1,true),said)
@@ -46,11 +56,30 @@ end
 ok,said=c.class('band','auto')
 assert(ok and band==nil and said==READY,said)
 linked=true
-for _,w in ipairs({{'ready'},{'band','a'},{'band','auto'}}) do
-    ok,said=c.class(w[1],w[2])
+for _,w in ipairs({{'ready'},{'band','a'},{'band','auto'},{'burst','1','surge'},{'burst','fill'}}) do
+    ok,said=c.class(w[1],w[2],w[3])
     assert(ok==false and said=='sbo class '..w[1]..' is a test word: not with a friend linked' and band==nil,said)
 end
 linked=nil
+-- a skill on a Burst button, the class's own again, the gauge filled
+ok,said=c.class('burst','1','vital_strike')
+assert(ok and said=='class burst: button 1 gets vital_strike',said)
+ok,said=c.class('burst','4','surge')
+assert(ok and said=='class burst: button 4 gets surge',said)
+ok,said=c.class('burst','4','auto')
+assert(ok and said=='class burst: button 4 gets the skill of the class',said)
+assert(table.concat(puts,', ')=='1 vital_strike, 4 surge, 4 nil')
+ok,said=c.class('burst','fill')
+assert(ok and fills==1 and said=='class burst: 2400 Burst asked, it comes in 3.5 s',said)
+for why,text in pairs({class='You have no class yet. Choose one in the SBO menu.',
+        rifle=require('ui.text').en.classes.why_rifle}) do
+    barred=why
+    for _,w in ipairs({{'1','surge'},{'fill'}}) do
+        ok,said=c.class('burst',w[1],w[2])
+        assert(ok==false and said==text and #puts==3 and fills==1,said)
+    end
+end
+barred=nil
 -- a tool
 ok,said=c.class('tool','2')
 assert(ok and said=='class tool: Second wind' and #used==1 and used[1]==2,said)
@@ -134,18 +163,21 @@ ok,said=c.class('pick','none')
 assert(ok==false and said=='Not now: the tools of your class are ready again in 9 s.' and now=='vitalist',said)
 refuse=nil
 ok,said=c.class('pick','none')
-assert(ok and said=='class: none' and now==nil)
+assert(ok and said=='class: none'..OWN and now==nil)
 off='save'
 ok,said=c.class()
-assert(ok and said=='class: none (Classes work on a coop save only.)',said)
+assert(ok and said=='class: none (Classes work on a coop save only.)'..OWN,said)
 picks=0
 for _,bad in ipairs({{'x'},{'pick'},{'pick','wizard'},{'pick','Vitalist'},{'pick','vitalist','x'},{'status','x'},{'tool'},
         {'tool','0'},{'tool','4'},{'tool','1','x'},{'tree','1'},{'take'},{'take','0'},{'take','4'},{'take','a'},
-        {'take','1','x'},{'reset','1'},{'ready','x'},{'wheel','1'},{'band'},{'band','d'},{'band','a','x'}}) do
-    ok,said=c.class(bad[1],bad[2],bad[3])
+        {'take','1','x'},{'reset','1'},{'ready','x'},{'wheel','1'},{'band'},{'band','d'},{'band','a','x'},
+        {'burst'},{'burst','1'},{'burst','0','surge'},{'burst','5','surge'},{'burst','1.0','surge'},
+        {'burst','1','second_wind'},{'burst','1','Surge'},{'burst','fill','x'},{'burst','1','surge','x'}}) do
+    ok,said=c.class(table.unpack(bad))
     assert(ok==false and said=='Use: sbo class [status|pick '
         ..'<vitalist|overseer|exoguard|mechanist|descender|lancer|tachyon|splicer|none>'
-        ..'|tool <1-3>|tree|take <1-3>|reset|wheel|ready|band <a|b|c|auto>]',said)
+        ..'|tool <1-3>|tree|take <1-3>|reset|wheel|ready|band <a|b|c|auto>'
+        ..'|burst <1-4> <skill|auto>|burst fill]',said)
 end
-assert(picks==0 and #used==3)
+assert(picks==0 and #used==3 and #puts==3 and fills==1)
 print('classes commands_test ok')

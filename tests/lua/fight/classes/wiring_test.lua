@@ -19,6 +19,8 @@
 -- Survival Protocol and from tools in a fight, under escalation's tier. No read or write in a frame. A damaged file is
 -- never written over. Survival Protocol or escalation off: no tool changes and nothing is lost.
 -- The class tree page on the Modes tab under the class page and sbo class tree, take and reset: the file they write.
+-- The four Burst buttons (burst/): the class's skills on them, a start, the gauge opened, sbo class burst, EVE's own
+-- again wherever the tools are off, after sbo off and with an older native part.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
 local W=require('ui.text').en
@@ -153,7 +155,8 @@ assert(M.classes.state()==nil and M.classes.pick('lancer')==true and M.classes.u
 status=COOP..READY -- The first save again, read by sbo class alone.
 assert(select(2,M.run('class')):find('Scanner 35 s: ready;',1,true))
 assert(select(2,M.run('class')):find('^class: lancer %(Scanner 35 s: ready; Long shot 35 s: ready%), rows in, '
-    .."grenade button: the game's %(not read yet%), band a$"))
+    .."grenade button: the game's %(not read yet%), Burst buttons: 1 own, 2 own, 3 own, 4 own %(no burst line yet%), "
+    ..'band a$'))
 -- where the tools are off
 local function swap(of,name,value,key)
     local was=of[name]
@@ -534,6 +537,141 @@ end
 status=COOP..READY
 files[FILE]=nil
 files['sbo-class-7656-2.txt']='v1 class=lancer\n'
+-- The Burst buttons (burst/) over fake tables: the class's skills on them, their start, the gauge, EVE's own four back.
+-- The rows line of the native part says that ours are in the tables.
+local Skills=require('fight.classes.burst.skills')
+local BURST='burst=%d/1600 open=%d cool=0.0,0.0,0.0,0.0\n'
+local IN='classes=rows added=111/111 asks=1 spawns=0\n'
+local real_find=StaticFindObject
+local commands,slot_skills={},{}
+for _,b in ipairs(Skills.BUTTONS) do commands[b.command]={SkillAlias=b.skill,SkillPriorityAlias=b.priority} end
+for _,n in ipairs({'Burst1','Burst2','Burst3','Burst4','VitalStrike'}) do
+    slot_skills['SBOClass_'..n]={CoolTime=1.0,UseEnergyAmount=600.0}
+end
+local function data(rows)
+    return {type=function() return 'UObject' end,IsValid=function() return true end,
+        FindRow=function(_,row) return rows[row] end}
+end
+local tables={SkillCommandTable=data(commands),SkillTable=data(slot_skills)}
+local looks=0
+StaticFindObject=function(path)
+    local t=path:match('^/Game/Local/Data/(%w+)%.')
+    if not t then return real_find(path) end
+    looks=looks+1
+    return tables[t]
+end
+local function points(want) -- The four buttons, - for EVE's own as shipped.
+    local out={}
+    for i,b in ipairs(Skills.BUTTONS) do
+        local row=commands[b.command]
+        local own=row.SkillAlias==b.skill and row.SkillPriorityAlias==b.priority
+        out[i]=own and '-' or row.SkillPriorityAlias=='None' and row.SkillAlias:gsub('SBOClass_','') or '?'
+    end
+    out=table.concat(out,' ')
+    assert(out==want,out..' not '..want)
+end
+local function buttons(class)
+    files['sbo-class-7656-2.txt']=class and 'v1 class='..class..'\n' or nil
+    files[FILE],ledger=nil,{}
+    status=COOP..READY..IN..BURST:format(1600,1)
+    begin()
+end
+-- before the rows are in the tables nothing is looked for. No class: the four as shipped, no poll
+buttons('vitalist')
+status=COOP..READY..BURST:format(1600,1)
+quarter(); points('- - - -'); assert(looks==0)
+buttons(nil)
+quarter(); frame(); points('- - - -'); assert(ct.burst_polls==0)
+assert(select(2,M.run('class')):find('Burst buttons: 1 own, 2 own, 3 own, 4 own (burst=1600/1600 open=1',1,true))
+assert(M.classes.pick('vitalist')==true)
+quarter(); points('Burst1 VitalStrike - -')
+assert(slot_skills.SBOClass_Burst1.CoolTime==12 and slot_skills.SBOClass_VitalStrike.UseEnergyAmount==600)
+-- a start: Heal Pulse gets its row, Vital Strike needs none, EVE's own nothing. Each gives its XP in a fight
+Player.engaged=function() return true end
+local first=#asks
+ct.burst={2}; frame(); assert(ct.burst_polls==1 and #asks==first)
+ct.burst={1}; frame(); assert(#asks==first+1 and asks[#asks]=='228 SBApplyEffectMe 9101001')
+ct.burst={3}; frame(); ct.burst={4}; frame(); frame(); assert(#asks==first+1)
+Player.engaged=function() return false end
+seconds(40); holds(4,'-','vitalist xp=4 tree=0.0.0\n')
+-- one clock: the button waits for it too, the wheel waits for the button, the button for the wheel, at once
+ct.burst={1}; frame(); no('wait',1,12)
+quarter(); assert(slot_skills.SBOClass_Burst1.UseEnergyAmount==1000000,'locked after its own use')
+seconds(12); assert(slot_skills.SBOClass_Burst1.UseEnergyAmount==500)
+ct.burst={1}; frame()
+assert(select(2,M.run('class','ready')) and M.classes.use(1)==true)
+assert(slot_skills.SBOClass_Burst1.UseEnergyAmount==1000000,'locked with the use')
+M.run('class','ready'); quarter(); assert(slot_skills.SBOClass_Burst1.UseEnergyAmount==500)
+-- a closed gauge: the game's own row opens it, every 2 s until it is open, not in a cutscene
+local function opened()
+    local n=0
+    for i=first+1,#asks do if asks[i]=='228 SBApplyEffectMe 8000404' then n=n+1 end end
+    return n
+end
+assert(opened()==0)
+local closed=COOP..READY..IN..BURST:format(0,0)
+status=closed:gsub('\n',' theater=LS_Boss_Intro\n',3); seconds(3); assert(opened()==0)
+status=closed; quarter(); assert(opened()==1)
+seconds(1); assert(opened()==1)
+seconds(1); assert(opened()==2)
+status=COOP..READY..IN..BURST:format(0,1); seconds(6); assert(opened()==2)
+-- a start while EVE is down: the Burst is gone, one line, no effect
+local before=#asks
+status=closed:gsub('bike_life=1','bike_life=3'); ct.burst={1}; frame()
+assert(#asks==before and table.concat(printed,'|'):find('heal_pulse took its Burst and did not start: eve',1,true))
+status=COOP..READY..IN..BURST:format(1600,1)
+-- the test words: any built skill on a button, gone at auto, another class or another save
+assert(M.run('class','burst','3','ricochet')==true)
+quarter(); points('Burst1 VitalStrike Burst3 -')
+before=#asks; ct.burst={3}; frame(); assert(asks[#asks]=='228 SBApplyEffectMe 9101041' and #asks==before+1)
+M.run('class','ready')
+M.run('class','burst','1','vital_strike'); quarter(); points('VitalStrike VitalStrike Burst3 -')
+M.run('class','burst','1','auto'); quarter(); points('Burst1 VitalStrike Burst3 -')
+friend_linked=true; quarter(); points('Burst1 VitalStrike - -')
+assert(M.run('class','burst','4','surge')==false and M.run('class','burst','fill')==false)
+friend_linked=false; quarter(); points('Burst1 VitalStrike Burst3 -')
+assert(M.classes.pick('lancer')); quarter(); points('Burst1 Burst2 - -')
+assert(M.classes.pick('vitalist')); quarter(); points('Burst1 VitalStrike - -')
+M.run('class','burst','3','ricochet'); quarter(); points('Burst1 VitalStrike Burst3 -')
+local here=status
+files['sbo-class-7656-4.txt']='v1 class=vitalist\n'
+status=here:gsub('index=2','index=4'); quarter(); points('Burst1 VitalStrike - -')
+status=here; quarter(); points('Burst1 VitalStrike - -')
+before=#asks
+assert(M.run('class','burst','fill')==true and asks[#asks]=='228 SBApplyEffectMe 8000407' and #asks==before+1)
+-- EVE's own four where the tools are off, within one pass, and the class's again after it
+local function off_and_on(what,off,on)
+    off(); quarter(); points('- - - -')
+    local polls=ct.burst_polls
+    frame(); assert(ct.burst_polls==polls,what)
+    on(); quarter(); points('Burst1 VitalStrike - -')
+end
+local out=M.gun.out
+off_and_on('the rifle',function() M.gun.out=function() return true end end,function() M.gun.out=out end)
+off_and_on('a match',function() link_match={state='playing',mode='ffa'} end,function() link_match=nil end)
+off_and_on('another save',function() status=here:gsub('slot=coop','slot=main') end,function() status=here end)
+off_and_on('a save with no class',function() status=here:gsub('index=2','index=5') end,function() status=here end)
+off_and_on('a fault',function() status=here:gsub('burst=[^\n]*','burst=fault') end,function() status=here end)
+off_and_on('no class',function() assert(M.classes.pick(nil)) end,function() assert(M.classes.pick('vitalist')) end)
+-- sbo off: all four back in the next pass. A write that fails then is tried again
+M.off=true; quarter(); points('- - - -'); M.off=false
+quarter(); points('Burst1 VitalStrike - -')
+local find_row=tables.SkillCommandTable.FindRow
+tables.SkillCommandTable.FindRow=function() end
+M.off=true; quarter(); points('Burst1 VitalStrike - -')
+tables.SkillCommandTable.FindRow=find_row
+for _=1,8 do quarter() end
+points('- - - -'); M.off=false
+-- a Lua reload with the buttons ours, then sbo off
+quarter(); points('Burst1 VitalStrike - -')
+load(true); M.off=true; quarter(); points('- - - -'); M.off=false
+-- an older native part: no button is ever pointed
+ct.missing=true
+buttons('vitalist'); seconds(3); points('- - - -'); ct.missing=false
+assert(select(2,M.run('class')):find('4 own (no native part)',1,true))
+StaticFindObject=real_find
+files['sbo-class-7656-2.txt'],files['sbo-class-7656-4.txt'],files[FILE]='v1 class=lancer\n',nil,nil
+status=COOP..READY
 -- after sbo off nothing is asked and the cooldowns stand still
 load(true)
 M.class_rows.ready=function() return true end

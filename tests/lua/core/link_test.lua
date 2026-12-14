@@ -1651,6 +1651,17 @@ for _,line in ipairs(fresh.changes()) do assert(not line:find('^sky='),'sky= sta
 files[STATUS]=HEAD..'friend=1 0 Kaanta\nwx=on r=xion k=rain a=0.512 w=0.000 m=0.000 au=0 bolt=0,0,0 src=pc cal=1\n'
     ..'wxf=now=1763380000;xion:rain:1763380920:1763381370\n'
 for _,line in ipairs(fresh.changes()) do assert(not line:find('^wx'),'wx= and wxf= stay out of the log') end
+-- The Burst line of the classes: a cooldown moves it 10 times a second. Its fault and its off are logged.
+for _,value in ipairs({'600/1600 open=1 cool=11.9,0.0,-,-','-'}) do
+    files[STATUS]=HEAD..'friend=1 0 Kaanta\nburst='..value..'\n'
+    for _,line in ipairs(fresh.changes()) do assert(not line:find('^burst='),'burst='..value..' stays out of the log') end
+end
+for _,value in ipairs({'fault','off'}) do
+    files[STATUS]=HEAD..'friend=1 0 Kaanta\nburst='..value..'\n'
+    local said=false
+    for _,line in ipairs(fresh.changes()) do said=said or line=='burst='..value end
+    assert(said,'burst='..value..' is logged')
+end
 -- sbo lion's line, sbo gardener fight's, sbo tendril fight's, the Shock Bolt's and sbo mxiii's too: their spawns=
 -- moves with every enemy that spawns or goes; fight/bosses/enemy.lua and core/enemy.lua log what they read.
 files[STATUS]=HEAD..'friend=1 0 Kaanta\nlion=rows added=78/78 asks=1 spawns=7 char=2/2 skills=15/15 stance=1/1\n'

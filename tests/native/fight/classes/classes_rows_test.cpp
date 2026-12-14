@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The class tools' rows (fight/classes/classes_rows.h) as the game would hold them: each row starts with what its
-// shipped template holds in the game's EffectTable or TargetFilterTable (build 26123051), or with the finished row it
+// shipped template holds in the game's table (build 26123051), or with the finished row it
 // copies, then takes its patches. Checked on the result: IDs and names free and unique, every template and every row a
 // row starts known, nothing of a template's own job left (flag, end chain, end condition, potion upgrade, show, delay,
 // death kind), no effect without an end, none in a save, no slowing of the whole world, the stats that come
 // back, the damage and barrier bounds, the stasis lives on the slowed clock, the bands of control, the slow field, what
-// each row of the class trees changes of the row it copies.
+// each row of the class trees changes of the row it copies. For the Burst skills: the two chains of steps, no upgrade,
+// tag or acquisition of EVE's left, the blow's rate, its heal, no row that writes a cooldown or a cost.
 #include "fight/classes/classes_rows.h"
 
 #include <algorithm>
@@ -18,6 +19,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <vector>
 
 using namespace sbo::lion;
 
@@ -31,7 +33,14 @@ enum Field : uint16_t {
   state1 = 0x2c8, action1 = 0x2fc, action_value1 = 0x300, end1 = 0x3a0, save = 0x3f1, ignore_time = 0x400,
   dead_type = 0x404, hit_chain = 0x418, at_place = 0x438, upgrade = 0x48c, upgrade_type = 0x494, upgrade_value = 0x498,
   // TargetFilterTable's:
-  target = 0x14, many = 0x15, far = 0x24
+  target = 0x14, many = 0x15, far = 0x24,
+  // SkillTable's:
+  tags = 0x58, first_step = 0x100, cool_time = 0x124, cost = 0x130, hurt = 0x140, shield_hurt = 0x144,
+  acquire = 0x17c, upgrade1 = 0x18c, upgrade1_type = 0x194, upgrade1_value = 0x198,
+  // SkillActiveStepTable's:
+  step_type = 0x14, duration = 0x18, next_step = 0x34, step_result = 0xcc, start_self = 0x110,
+  // SkillResultTable's:
+  self_effects = 0x18, target_effects = 0x28, hit_effects = 0x38
 };
 struct Value {
   float f = 0;
@@ -79,6 +88,42 @@ const std::map<std::string, Fields> kShipped = {
       {life_type, 2}, {life, 0.1f}, {filter, "Self"}}},
     {"TestTimeSlow", {{overlap, 2}, {life_type, 2}, {life, 50}, {action1, 11}, {action_value1, "all"},
       {at_place, 1}}},
+    // SkillTable. Its two rows have no second upgrade.
+    {"P_Eve_Sword_Burst_MeleeCombatBuff1_1", {{tags, "BurstSkill"},
+      {first_step, "P_Eve_Sword_Burst_MeleeCombatBuff1_1_Cast1"}, {cool_time, 1}, {cost, 600}, {hurt, 3},
+      {shield_hurt, 3}, {acquire, "MeleeAttackBuff1"}}},
+    {"P_Eve_Sword_Burst_FinishAttack1_1", {{tags, "BurstSkill"},
+      {first_step, "P_Eve_Sword_Burst_FinishAttack1_1_Cast1"}, {cool_time, 1}, {cost, 600}, {hurt, 8},
+      {shield_hurt, 8}, {acquire, "BurstFinishAttack1"}, {upgrade1, "BurstFinishAttack1Upgrade3_1"},
+      {upgrade1_type, 4}, {upgrade1_value, "20"}}},
+    // SkillActiveStepTable. FinishAttack's Cast2 and Finish1 are no template: they end our chain as they are.
+    {"P_Eve_Sword_Burst_MeleeCombatBuff1_1_Cast1", {{duration, 0.2f},
+      {next_step, "P_Eve_Sword_Burst_MeleeCombatBuff1_1_Hit1"},
+      {start_self, "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}, "
+       "{\"Alias\":\"AddHitDefense_BNSkill\", \"CalculationValue\":2, \"Time\":0.7}, "
+       "{\"Alias\":\"Check_LinkIgnore_Step\"}]"}}},
+    {"P_Eve_Sword_Burst_MeleeCombatBuff1_1_Finish1", {{duration, 1.3f},
+      {start_self, "[{\"Alias\":\"UseSkill_Step\", \"Time\":0.3}, {\"Alias\":\"BlockMove_Step\", \"Time\":0.3}, "
+       "{\"Alias\":\"BlockSkill_Step\", \"Time\":0.3}, {\"Alias\":\"P_Eve_MeleeCombatBuff_FX\", \"Time\":10}, "
+       "{\"Alias\":\"P_Eve_MeleeCombatBuff_PhysicAttackPower\"}, "
+       "{\"Alias\":\"P_Eve_MeleeCombatBuff_AttackSpeed\"}]"}}},
+    {"P_Eve_Sword_Burst_FinishAttack1_1_Cast1", {{duration, 0.85f},
+      {next_step, "P_Eve_Sword_Burst_FinishAttack1_1_Hit1"},
+      {start_self, "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}, "
+       "{\"Alias\":\"BlockHuddleUpAction_Skill\"}, {\"Alias\":\"AddHitDefense_BNSkill\", \"CalculationValue\":2, "
+       "\"Time\":1}, {\"Alias\":\"Check_LinkIgnore_Step\"}]"}}},
+    {"P_Eve_Sword_Burst_FinishAttack1_1_Hit1", {{step_type, 1}, {duration, 0.15f},
+      {next_step, "P_Eve_Sword_Burst_FinishAttack1_1_Cast2"}, {step_result, "P_Eve_Sword_Burst_FinishAttack1_1_Hit1"},
+      {start_self, "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}, "
+       "{\"Alias\":\"Check_LinkIgnore_Step\"}]"}}},
+    {"P_Eve_Sword_Burst_FinishAttack1_1_Cast2", {{duration, 0.9f},
+      {next_step, "P_Eve_Sword_Burst_FinishAttack1_1_Finish1"},
+      {start_self, "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}]"}}},
+    {"P_Eve_Sword_Burst_FinishAttack1_1_Finish1", {{duration, 1}}},
+    // SkillResultTable (a step has the same name).
+    {"P_Eve_Sword_Burst_MeleeCombatBuff1_1_Hit1", {
+      {target_effects, "[{\"Alias\":\"DisableDeadSkill_Lurker\"}, {\"Alias\":\"SkillDamage_Eve\"}]"},
+      {hit_effects, "[{\"Alias\":\"HitStun\", \"Time\":1}]"}}},
 };
 
 std::map<std::string, Fields> build() {
@@ -132,8 +177,21 @@ int main() {
   const auto rows = build();
   const auto row = [&](const std::string &name) -> const Fields & { return rows.at("SBOClass_" + name); };
 
-  // IDs and names: 6 filters, then the effects in ID order, every one unique and every patch of one row.
-  assert(kClassesRows == 100 && !std::strcmp(kClasses.word, "classes"));
+  // IDs and names: 6 filters, then the 94 effects of the tools and trees in ID order, then the Burst skills' 11 rows,
+  // every one unique and every patch of one row.
+  assert(kClassesRows == 111 && !std::strcmp(kClasses.word, "classes"));
+  const struct {
+    Table table;
+    const char *name;
+    uint32_t id;
+  } burst[] = {{Table::effect, "VitalHeal", 9101195},  {Table::result, "VitalHit", 9102201},
+               {Table::step, "BurstCast", 9102101},    {Table::step, "BurstFinish", 9102102},
+               {Table::step, "VitalCast", 9102103},    {Table::step, "VitalBlow", 9102104},
+               {Table::skill, "Burst1", 9102001},      {Table::skill, "Burst2", 9102002},
+               {Table::skill, "Burst3", 9102003},      {Table::skill, "Burst4", 9102004},
+               {Table::skill, "VitalStrike", 9102005}};
+  constexpr size_t kTools = 100; // The rows before them.
+  assert(sizeof burst / sizeof burst[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
   std::set<uint32_t> ids;
   uint32_t last = 9101000;
@@ -146,7 +204,12 @@ int main() {
       assert(filters++ == i && r.id == 9101900 + filters);
       continue;
     }
-    assert(r.table == Table::effect && r.id > last && r.id < 9101200);
+    if (i >= kTools) {
+      const auto &b = burst[i - kTools];
+      assert(r.table == b.table && r.name == std::string("SBOClass_") + b.name && r.id == b.id);
+      continue;
+    }
+    assert(r.table == Table::effect && r.id > last && r.id < 9101195);
     last = r.id;
   }
   assert(filters == 6 && patches == sizeof kClassesPatches / sizeof kClassesPatches[0]);
@@ -161,6 +224,8 @@ int main() {
                                        "Mark2",      "Mark3",       "Barrier",     "Barrier2"};
   std::map<std::string, float> reduce;
   for (size_t i = filters; i < kClassesRows; ++i) {
+    if (kClassesRecipe[i].table != Table::effect)
+      continue;
     const std::string name = kClassesRecipe[i].name;
     const Fields &f = rows.at(name);
     for (const Field at : {children, loop_children, hit_chain})
@@ -373,6 +438,51 @@ int main() {
   }
   // A heal row's filter is EVE herself, so the hard return's brace lands on her.
   assert(text(row("SecondWindHeal4"), filter) == "Self" && text(row("Brace"), filter) == "Self");
+
+  // The Burst skills. Their steps from the first to the end, shipped ones at the end included.
+  const auto step = [&](const std::string &name) -> const Fields & {
+    return rows.count(name) ? rows.at(name) : kShipped.at(name);
+  };
+  const auto chain_of = [&](const char *skill) {
+    std::vector<std::string> out;
+    for (std::string at = text(row(skill), first_step); !at.empty(); at = text(step(at), next_step)) {
+      out.push_back(at);
+      assert(out.size() < 10);
+    }
+    return out;
+  };
+  for (const char *name : {"Burst1", "Burst2", "Burst3", "Burst4", "VitalStrike"}) {
+    const Fields &f = row(name);
+    // None of EVE's own: no achievement counts it, she need not have learned it, no upgrade of hers changes it.
+    assert(text(f, tags).empty() && text(f, acquire).empty() && text(f, upgrade1).empty() &&
+           num(f, upgrade1_type) == 0 && text(f, upgrade1_value).empty());
+    // The template's cooldown and cost: Lua writes both before it points a button and no read-back checks them.
+    assert(num(f, cool_time) == 1 && num(f, cost) == 600);
+  }
+  // A slot skill is the cast and its end: no blow, none of the template's three buffs, EVE held for about 1 s.
+  for (const char *name : {"Burst1", "Burst2", "Burst3", "Burst4"}) {
+    assert((chain_of(name) == std::vector<std::string>{"SBOClass_BurstCast", "SBOClass_BurstFinish"}));
+    for (const std::string &at : chain_of(name))
+      assert(num(step(at), step_type) == 0 && text(step(at), step_result).empty());
+  }
+  assert(near(num(row("BurstCast"), duration), 0.7f));
+  assert(text(row("BurstFinish"), start_self) ==
+         "[{\"Alias\":\"UseSkill_Step\", \"Time\":0.3}, {\"Alias\":\"BlockMove_Step\", \"Time\":0.3}, "
+         "{\"Alias\":\"BlockSkill_Step\", \"Time\":0.3}]");
+  // Vital Strike: one blow of 600 % whose hit heals EVE 15 % of her max HP, once for all the enemies it hits.
+  assert((chain_of("VitalStrike") == std::vector<std::string>{"SBOClass_VitalCast", "SBOClass_VitalBlow",
+                                                              "P_Eve_Sword_Burst_FinishAttack1_1_Cast2",
+                                                              "P_Eve_Sword_Burst_FinishAttack1_1_Finish1"}));
+  for (const std::string &at : chain_of("VitalStrike"))
+    assert((num(step(at), step_type) == 1) == (at == "SBOClass_VitalBlow") &&
+           text(step(at), step_result) == (at == "SBOClass_VitalBlow" ? "SBOClass_VitalHit" : ""));
+  assert(num(row("VitalStrike"), hurt) == 6 && num(row("VitalStrike"), shield_hurt) == 6);
+  assert(text(row("VitalHit"), self_effects) == "[{\"Alias\":\"SBOClass_VitalHeal\"}]" &&
+         text(row("VitalHit"), target_effects).find("SBOClass_") == std::string::npos &&
+         text(row("VitalHit"), hit_effects).find("P_Eve_SkillTree") == std::string::npos);
+  const Fields &heal = row("VitalHeal");
+  assert(num(heal, stat_type) == 1 && num(heal, calc) == 12 && num(heal, value) == 15 && num(heal, overlap) == 2 &&
+         text(heal, filter) == "Self" && text(heal, show).empty());
   std::puts("classes_rows_test ok");
   return 0;
 }

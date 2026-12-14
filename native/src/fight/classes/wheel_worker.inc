@@ -29,6 +29,7 @@ std::string ask_tool(const sbo::Request &request) {
 
 // Each worker pass: a line for each change the game thread made, the refusal and the fault said once.
 void tool_pass() {
+  burst_pass();
   static bool patched_logged = false, refused_logged = false, fault_logged = false;
   if (const bool p = tool_patched; p != patched_logged) {
     patched_logged = p;

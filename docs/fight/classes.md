@@ -5,6 +5,7 @@ the grenade button opens their wheel in place of the game's grenade wheel. The c
 worked in a game test on 14 December 2026 (6b891ef76). The wheel, the grenade button on a keyboard and the rows for a
 locked enemy worked in a second one that day (1d21fd7ae). The levels, the class tree and its nodes worked in a third one
 that day (c1c0d3a33 and later). It used a test file with every class at level 30. No pad and no Coop session were tried.
+The class skills on the [Burst buttons](#the-burst-buttons) have not run in the game yet.
 
 ## What players see
 
@@ -39,17 +40,19 @@ The player's own saves and Online have no class: the pages have no row there. `s
 
 | Command | What it does |
 |---|---|
-| `sbo class`, `sbo class status` | logs the class of this save, each tool with its cooldown, `x2` while it holds two charges, the seconds until it is ready and the seconds it still runs, whether the tools' rows are in, what the held grenade button does and the tier band |
+| `sbo class`, `sbo class status` | logs the class of this save, each tool with its cooldown, `x2` while it holds two charges, the seconds until it is ready and the seconds it still runs, whether the tools' rows are in, what the held grenade button does, the four [Burst buttons](#the-burst-buttons) and the tier band. A button shows `own` for EVE's own skill, else the class skill with its Burst and its cooldown, and `locked while it cools down` after a use from the wheel or a button. The native part's `burst=` line follows |
 | `sbo class pick <class\|none>` | chooses as the page does: `vitalist`, `overseer`, `exoguard`, `mechanist`, `descender`, `lancer`, `tachyon`, `splicer` |
 | `sbo class tool <1-3>` | uses that tool of the class |
 | `sbo class tree` | logs the class's level, its XP, its free points, the nodes taken in each branch and what the next one needs |
 | `sbo class take <1-3>` | takes the next node of that branch, asked once |
 | `sbo class reset` | gives the points of the class back, asked once |
 | `sbo class wheel` | a test word: opens the class wheel with no button held |
-| `sbo class ready` | a test word: every tool is ready again |
+| `sbo class ready` | a test word: every tool is ready again. The game's own cooldown of a Burst button runs on |
 | `sbo class band <a\|b\|c\|auto>` | a test word: fixes the tier band until `auto` or a Lua reload |
+| `sbo class burst <1-4> <skill\|auto>` | a test word: puts a skill of any class on that Burst button until `auto`, another class, another save or a Lua reload. The skills are those of [the table](#the-burst-buttons) |
+| `sbo class burst fill` | a test word: gives 2,400 Burst once through the game's own effect row, which waits 3.5 s |
 
-`ready` and `band` are refused with a friend linked. Online refuses every use of `sbo class` but `status` ([Online
+`ready`, `band` and `burst` are refused with a friend linked. Online refuses every use of `sbo class` but `status` ([Online
 locks the settings](../players/settings.md#online-locks-the-settings)).
 
 ## The class wheel
@@ -78,6 +81,54 @@ cannot hold SBO's wheel: one of the wheel's own (Q, E, A, the left or right mous
 pad trigger, or a key with Shift, Ctrl or Alt. `sbo class` then says so. When SBO's wheel could not open, the
 screen says it and the button is the game's for 2 s.
 
+## The Burst buttons
+
+With a class chosen, the game's own four Burst skill buttons start skills of the class, on the keyboard and on the pad.
+The game takes the Burst and holds the cooldown. EVE keeps her own skill on every other button. All four are her
+own again within 250 ms with no class, after `sbo off` and wherever the tools are off (see [A tool
+used](#a-tool-used)).
+
+| Class | Button 1 | Button 2 | Button 3 |
+|---|---|---|---|
+| Vitalist | `heal_pulse` 500 Burst, 12 s | `vital_strike` 600, 8 s | her own |
+| Overseer | `mending_field` 600, 15.5 s | `sentry` 500, 12.5 s | her own |
+| Exoguard | `shield_boost` 500, 18 s | `brace` 400, 15 s | her own |
+| Mechanist | `barrier` 500, 15 s | `beta_battery` 500, 20 s | her own |
+| Descender | `shockwave` 500, 8 s | `ricochet` 500, 18 s | her own |
+| Lancer | `scanner` 400, 15 s | `long_shot` 600, 10 s | her own |
+| Tachyon | `counter_window` 300, 15 s | `surge` 600, 20 s | her own |
+| Beta Splicer | `stasis` 500, 15 s | `shield_breaker` 500, 10 s | `slow_field` 600, 18 s |
+
+Button 4 is always her own. Second wind is on the wheel only. A skill does what the tool of the same name does, with
+the nodes the player took. The nodes' cooldowns, charges and seconds off another tool count on the wheel only. A
+cooldown is never shorter than the effect runs plus 0.5 s, so a node that makes the effect longer can raise it. Vital
+strike is new: one heavy blow of 600 % that heals 15 % of max HP when it hits.
+
+- A button takes the Burst with no enemy near, as EVE's own Burst skills do. The wheel refuses there.
+- Both ways share one clock. After a press the wheel says how long the tool cools down. After a press or a use from the
+  wheel the button refuses and takes nothing until that cooldown ends and the effect is over.
+- Where the story has not opened the Burst gauge yet, a class opens it. It stays open until the next load, also with no
+  class.
+- A use in a fight gives the XP of a tool used.
+
+`burst/slots.lua` writes the live rows. In SkillCommandTable the button's row gets `SkillAlias` = `SBOClass_Burst<n>` or
+`SBOClass_VitalStrike` and `SkillPriorityAlias` = None. The skill's own SkillTable row gets `CoolTime` and
+`UseEnergyAmount` before. While the skill cools down on the shared clock the amount is 1,000,000, which the game
+refuses. The game's own cooldown is not enough: it can lose track when EVE's stance starts anew, as after a guard. A look
+every 2 s repairs the rows. A command row that another mod changed is left alone, with one log line.
+
+`SBOClass_Burst1` to `4` are an animation with no blow. The effect comes from Lua. The native part
+(`native/src/fight/classes/burst/burst.h`) reads the four cooldowns through SB's own `FUN_141a511d0` each frame while
+Lua polls `sbo_tool_burst`. A start is a jump of a cooldown to nearly its whole `CoolTime`. `burst/watch.lua` then calls
+`use.burst`, which puts the tool's row on EVE. If the skill cannot start by then, as when EVE went down in that moment,
+the Burst is gone and one log line says why. The status file's line
+`burst=<gauge>/<max> open=<0|1> cool=<a>,<b>,<c>,<d>` has the gauge and the four cooldowns in seconds, `-` for a command
+that gives none. It is `burst=-` while nothing polls, `burst=fault` after a fault and `burst=off` after `sbo off`. After
+a fault every button is EVE's own until the game restarts. The wheel works on.
+
+While one button is the class's and that line says `open=0`, Lua puts SB's row `Eve_ModeOpen_Burst_Eff` (8000404) on
+EVE, every 2 s at most and not while she is down or in a cutscene.
+
 ## How it works
 
 | File | Job |
@@ -91,6 +142,9 @@ screen says it and the button is the game's for 2 s.
 | `fight/classes/commands.lua` | `sbo class` |
 | `fight/classes/tools/cooldown.lua` | the seconds each tool owes and those its effect runs |
 | `fight/classes/tools/use.lua` | a tool used: the checks, the tier band, the effect put on EVE, what the nodes add to it |
+| `fight/classes/burst/skills.lua` | the skill of each Burst button by class, its Burst and its cooldown, the four command rows as shipped, data only |
+| `fight/classes/burst/slots.lua` | the four Burst buttons pointed at the class's skills and put back |
+| `fight/classes/burst/watch.lua` | the start of a skill on a Burst button, the closed gauge opened |
 | `fight/classes/progress/progress.lua` | the XP and the nodes of one save: the curve, the caps, the file |
 | `fight/classes/progress/xp.lua` | the XP read from the Beta Seeds ledger and from tools |
 | `fight/classes/progress/nodes.lua` | the 96 nodes, data only |
@@ -105,6 +159,7 @@ screen says it and the button is the game's for 2 s.
 | `native/src/fight/classes/wheel/grenade.h` | the list of the grenades carried and the guard of a choice |
 | `native/src/fight/classes/wheel/lock.h` | the distance to the enemy EVE is locked on to |
 | `native/src/fight/classes/wheel_game.inc`, `wheel_worker.inc` | the game thread's and the worker's side of the three |
+| `native/src/fight/classes/burst/burst.h`, `burst_game.inc` | the start of a Burst skill, the gauge, the `burst=` line |
 
 The choice is one line, `v1 class=<class|none>`, in `sbo-class-<SteamID>-<coop index>.txt` in the mod's folder. A
 missing file, another version or an unknown class means no class. The file is read once when the save changes.
@@ -270,6 +325,9 @@ A tool is one EffectTable row put on EVE. The `classes` batch adds 94 EffectTabl
 TargetFilterTable rows (9101901 to 9101906) through SB's own AddRow, as every batch of `native/src/rows/rows.h`. The
 tools below use the first 45 and 5. The others, 9101101 to 9101194 and 9101906, are for the class trees
 (`fight/classes/progress/nodes.lua`). The batch needs no pak and no Survival Protocol.
+It also adds 11 rows for the class skills on the [Burst buttons](#the-burst-buttons): 5 in SkillTable (9102001 to
+9102005), 4 in SkillActiveStepTable (9102101 to 9102104), one in SkillResultTable (9102201) and one in EffectTable
+(9101195).
 Mending field uses SB's own `Item_Heal_Grenade` (8000117). The keep (`core/keep.lua`) loads what its effects show ahead:
 the first field of a session gave a 280 ms frame in the game test.
 
@@ -323,13 +381,15 @@ Five facts of the game set their numbers:
 `ui/page_test.lua` (the page in the SBO menu's tab), `ui/tree_page_test.lua` (the tree page there: a node by two
 Selects and by two clicks, each refusal, the reset), `ui/notes_test.lua` (the sentence of each node in every language
 and its numbers against the rows), `ui/wheel_test.lua` (the wheel's pages, its seconds, a choice, the
-grenades' rows), `commands_test.lua` (`sbo class`), `tools/cooldown_test.lua` (the
+grenades' rows), `commands_test.lua` (`sbo class`), `burst/skills_test.lua`, `burst/slots_test.lua` and `burst/watch_test.lua` (the
+table of the Burst buttons; the live rows written, repaired and put back; the poll, a start and the gauge),
+`tools/cooldown_test.lua` (the
 seconds on a fake clock: a pause, a map load, the gap between two tools, two charges), `tools/use_test.lua` (each
 refusal, the band's row, the test words, every class's full tree, the later casts), `tools/plain_test.lua` (with no
 node each tool is the one of the game test, over 40,000 random steps), `progress/progress_test.lua`,
 `progress/xp_test.lua` and `progress/tree_test.lua` (the curve, the caps and the file; each ledger line; each node and
 every mix of them), `wiring_test.lua` (the save's key, the progress file, the refusals, where the tools are off, the
-band, the wheel by mouse, by pad and by the held grenade button, and when the rows are asked, through `main.lua`),
+band, the wheel by mouse, by pad and by the held grenade button, the Burst buttons and when the rows are asked, through `main.lua`),
 `wheel/button_test.lua` (the requests, the hold, the grenades, the locked enemy), `wheel/keys_test.lua` (which buttons
 can hold the wheel), `rows/list_test.lua` (the Lua list against the
 native rows and the tools' times), `rows/rows_test.lua` (the ask at the title, the read-back, each refusal) and
@@ -338,4 +398,5 @@ builds each row as the game would hold it and checks its numbers and that nothin
 of the class trees must be its tool's row with the listed fields changed and no other.
 `tests/native/rows/rows_test.cpp` runs the whole batch. `tests/native/fight/classes/wheel/` has `hold_test.cpp` (the
 patch's bytes, each check, the hold), `grenade_test.cpp` (the status line, the guard of a choice) and `lock_test.cpp`
-(the distance).
+(the distance). `tests/native/fight/classes/burst/burst_test.cpp` checks when a cooldown is a start and the `burst=`
+line.
