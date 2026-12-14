@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The shared enemies' wiring (fight/enemies/): the reload kill switches, the notices, the menu rows' asks and spectate.
 return {
-uses={'online.partner','fight.scaling'},
+uses={'online.partner','fight.scaling','story.escalation'},
 exports={'fight_notices','pilot_notices','fight_asks','spectate'},
 new=function(M)
 local print,log=M.print,M.log
@@ -296,6 +296,7 @@ return require('fight.enemies.commands').new({ask=M.ask,sbo_slot=M.sbo_slot,
     -- fight.scaling is loaded (its export not nil): the shared fight runs only while the pair is linked, when it raises
     -- the enemies. Its state now is not read: a fight on sent before the link would keep the host's percents.
     scaling_on=function() return require('main.loader').get(M,'fight.scaling','scaling_on')()~=nil end,
+    tier=function() return M.escalation.tier() end,
     link=M.link,native_tick=M.native_tick,settings=M.settings})
 end,
 }

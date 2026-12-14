@@ -174,11 +174,14 @@ load_main(true)
 status_text=COOP
 sbo('fight','on'); assert(asked[#asked]=='fight on fought scale 123 101',asked[#asked])
 -- no_pair_scale_online: the play rule scaling_online off (its fixed default; decision F5) sends 100 for both scales and
--- the bosses' HP: no scaling in normal online play.
+-- the bosses' HP: no scaling in normal online play. A save with a difficulty tier scales, so it sends them.
 settings_text='shared_enemies=on\nscaling_online=off\nenemy_hp_scale=1.5\nbosses=on\nboss_hp_scale=3\n'
 load_main(true)
 status_text=COOP
+M.escalation={tier=function() end}
 sbo('fight','on'); assert(asked[#asked]=='fight on scale 100 100 bosses 100',asked[#asked])
+M.escalation={tier=function() return 1 end}
+sbo('fight','on'); assert(asked[#asked]=='fight on scale 150 115 bosses 300',asked[#asked])
 -- same_place=on goes with the modes that can host (on, record) as "place" after the scaling, before the ids; the
 -- guest takes the host's, so replay and probe never carry it. sbo fight pilot on then runs.
 settings_text='shared_enemies=on\nsame_place=on\nfight_chars=15011001 2\n'

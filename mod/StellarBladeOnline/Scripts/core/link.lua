@@ -147,7 +147,7 @@ same_spawns=on
 # Alpha Naytibas, Elites, quest and event enemies, and the enemies a save records get none.
 enemy_extra=0
 # Enemy scaling by the player count, the host's for both games: on or off. scaling_sp in a Survival Protocol run,
-# scaling_online in the rest of play. Off, the enemies stay as one player meets them.
+# scaling_online in the rest of play. A coop save with a difficulty tier scales there with scaling_online=off too.
 scaling_sp=on
 scaling_online=off
 # Spawn filter, experimental, yours, used when you are the guest and the host has same_spawns=on: on or off, on by
@@ -337,7 +337,8 @@ local SWITCHES={name_tag=true,shared_enemies=true,same_place=true,same_spawns=tr
 -- The play rules: what changes play for every player, decided by the SBO server (GET /v1/rules, main/rules.lua), never
 -- by sbo-settings.txt. Each one's fixed default above (DEFAULTS) holds while no server answered. scaling_sp and
 -- scaling_online: enemy scaling by the player count (fight/scaling/) in a Survival Protocol run and in the rest of
--- online play, SP runs only by default (decision F5: no scaling in normal online play).
+-- play, SP runs only by default (decision F5: no scaling in normal online play). A save with a difficulty tier scales
+-- there whatever scaling_online says.
 Link.PLAY_RULES={'shared_enemies','fight_chars','guest_kills','kill_credit','enemy_hp_scale','enemy_balance_scale',
     'enemy_damage_scale','boss_hp_scale','same_place','aggro','same_spawns','enemy_extra','bosses','boss_finish',
     'hit_reactions','stagger_resist','revive','pvp_spike','scaling_sp','scaling_online'}

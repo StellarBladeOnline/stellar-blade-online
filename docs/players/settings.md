@@ -109,7 +109,7 @@ same_spawns=on
 # Alpha Naytibas, Elites, quest and event enemies, and the enemies a save records get none.
 enemy_extra=0
 # Enemy scaling by the player count, the host's for both games: on or off. scaling_sp in a Survival Protocol run,
-# scaling_online in the rest of play. Off, the enemies stay as one player meets them.
+# scaling_online in the rest of play. A coop save with a difficulty tier scales there with scaling_online=off too.
 scaling_sp=on
 scaling_online=off
 # Spawn filter, experimental, yours, used when you are the guest and the host has same_spawns=on: on or off, on by
@@ -305,7 +305,7 @@ no_pause=on
 | `same_spawns` | `on` or `off`: [same spawns](../fight/enemies.md#same-spawns-experimental), experimental; the host's value counts for both games | `on` |
 | `enemy_extra` | `0` to `3`: [extra enemies](../fight/enemies.md#extra-enemies-experimental) for each common enemy, experimental, with same spawns only; the host's value counts for both games | `0` |
 | `scaling_sp` | `on` or `off`: [enemy scaling](../fight/scaling.md) by the player count in a Survival Protocol run; the host's value counts for both games; no menu row | `on` |
-| `scaling_online` | `on` or `off`: enemy scaling by the player count out of a Survival Protocol run, with the two-player scales of shared enemies (`enemy_hp_scale`, `enemy_balance_scale`, `boss_hp_scale`). Turned on, it applies to every enemy in the map within a moment. Turned off, it raises no new enemy: an enemy raised before keeps its raise until it leaves the map. The host's value counts for both games. Settings tab, Combat, Scale enemies to players (host's) | `off` |
+| `scaling_online` | `on` or `off`: enemy scaling by the player count out of a Survival Protocol run. It decides only on a save with no [difficulty tier](../fight/tiers.md#the-difficulty-tier): one with a tier always scales. It scales with the two-player scales of shared enemies (`enemy_hp_scale`, `enemy_balance_scale`, `boss_hp_scale`). Turned on, it applies to every enemy in the map within a moment. Turned off, it raises no new enemy: an enemy raised before keeps its raise until it leaves the map. The host's value counts for both games. Settings tab, Combat, Scale enemies to players (host's) | `off` |
 | `spawn_filter` | `on` or `off`: the [spawn filter](../fight/enemies.md#spawn-filter-experimental), experimental; your own, used when you are the guest; no menu row | `on` |
 | `bosses` | `on` or `off`: [shared bosses](../fight/enemies.md#shared-bosses-experimental), experimental; the host's value counts for both games | `on` |
 | `boss_hp_scale` | `1.0` to `4.0`: the host's multiplier for a shared boss's maximum HP, used in both games | `2.0` |
@@ -425,9 +425,9 @@ The play rules are the settings that change play for every player: `shared_enemi
   has no `no_pause` rule yet: it stays `on` there. Your `sbo-settings.txt` lines and any host's line count for nothing
   there.
 
-The fixed defaults are the defaults of the table above, the same as the SBO server's: `enemy_damage_scale` is `1.0`,
-so enemies deal the game's own damage. Enemy scaling by the player count runs in Survival Protocol runs only by default
-(`scaling_sp=on`, `scaling_online=off`).
+The fixed defaults are the defaults of the table above, the same as the SBO server's: `enemy_damage_scale` is `1.0`, so
+enemies deal the game's own damage. Enemy scaling by the player count runs by default in Survival Protocol runs and on
+the saves with a difficulty tier (`scaling_sp=on`, `scaling_online=off`). Online has no difficulty tiers yet.
 
 Each change of the source logs one line with every value, for example
 `[SBO] rules: Online: the SBO server, version 3: shared_enemies=on;fight_chars=auto;...` or
