@@ -58,7 +58,8 @@ Lua sends `tiers base <n>` in the group after the seed, or `tiers base <n> only`
 Without an open Escalation it sends neither. Another tier is a new group: the raises move in place (see
 [The roll](#the-roll)). In a Coop session the host's tier counts for every player. His line then starts with
 `on <seed> base <n>` or `on <seed> base <n> only`. A line without it means no escalation tier. A guest on an older SBO
-does not read a line with a base. Her game keeps the last line it read, or stays off.
+does not read a line with a base. Her game keeps the last line it read, or stays off. From this version on a guest's
+`UE4SS.log` says once that the host's line does not read.
 
 It has not been tested in game.
 
