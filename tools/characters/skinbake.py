@@ -2136,13 +2136,13 @@ class Bake:
 
     def cloth_sheet(s, cu, A, img, ty, tx, SZ, ok, grown, skin, rep, g):
         """The mask review sheet of a cloth texture: the texture, its skin mask (magenta: replaced; cyan: grown colour
-        mask an MI's own mask left out; darker: no EVE skin within 3 cm) and the result for group g."""
+        mask an MI's own mask left out; dark blue: no EVE skin within 3 cm) and the result for group g."""
         from PIL import Image, ImageDraw
         P = min(1024, SZ); k = SZ // P; pool = lambda a: a.reshape(P, k, P, k, -1).mean((1, 3))
         def grid(sel): gr = np.zeros((SZ, SZ), bool); gr[ty[sel], tx[sel]] = True; return gr.reshape(P, k, P, k).any((1, 3))
         tex = pool(A[..., :3]); on, gw, sk = grid(ok), grid(grown), grid(skin)
-        mid = tex * 0.6 * (0.6 + 0.4 * on[..., None]); mid[gw & ~sk] = [0, 1, 1]; mid[sk] = [1, 0, 1]
-        lines = [f'{cu["name"]}: texture | skin mask (magenta replaced, cyan grown colour mask left out, darker no EVE skin within 3 cm) | result ({g})']
+        mid = np.where(on[..., None], tex * 0.6, tex * 0.3 + [0, 0, 0.3]); mid[gw & ~sk] = [0, 1, 1]; mid[sk] = [1, 0, 1]
+        lines = [f'{cu["name"]}: texture | skin mask (magenta replaced, cyan grown colour mask left out, dark blue no EVE skin within 3 cm) | result ({g})']
         lines += [f'{mi_name(p)}: {x["source"]}' + (f' ({x["mask"]}, holds {100 * x["holds"]:.1f} % of the grown skin)' if 'mask' in x else '') for p, x in rep.items()]
         im = Image.new('RGB', (3 * P, P + 14 * len(lines) + 8), (20, 20, 24)); d = ImageDraw.Draw(im)
         for j, a in enumerate((tex, mid, pool(img))): im.paste(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), (j * P, 14 * len(lines) + 8))
