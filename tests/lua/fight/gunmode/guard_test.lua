@@ -4,7 +4,7 @@
 -- The sword beside the rifle, over fake.lua: a sword of any mesh name hidden by its socket while the rifle is out; the
 -- sword shown and the rifle folded away while EVE guards, drinks or holds R1 with a face button, until the move ends; no shot and
 -- no reload meanwhile; aiming keeps the rifle; a put-away press ends it. Triangle's skills (BetaSkill2, BurstSkill2)
--- keep their key, and Triangle with L1 or R1 held reloads nothing. AttackStrong keeps its keys too: her plain strong
+-- keep their key. Triangle with L1 or R1 held reloads nothing. AttackStrong keeps its keys too: her plain strong
 -- attacks are refused through their rows, a takedown plays with the sword and its press reloads nothing.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Fake=dofile('tests/lua/fight/gunmode/fake.lua')
@@ -418,7 +418,7 @@ do
         end
     end
 end
--- 15. A short tap in a dodge: SB keeps the command for 0.5 s (NextCommandUsableTime) and the skill takes the dodge's
+-- 15. A short tap in a dodge: SB keeps the command for a while (config.lua's skill_wait) and the skill takes the dodge's
 --     place up to then. The sword for all of it.
 do
     for _,c in ipairs({{R1,'Gamepad_FaceButton_Right'},{'F4'}}) do
@@ -477,5 +477,21 @@ do
     w.down.RightMouseButton=nil; frames(gun,2); assert(row(w)=='JustEvadeStrongAttack1','the key is up')
     w.down.RightMouseButton=true; plays(w); frames(gun,2); plays(w,DODGE); frames(gun,2); assert(row(w)=='SBO_GunMode:JustEvadeStrongAttack1')
     gun.toggle_now(); frames(gun,60); assert(row(w)=='JustEvadeStrongAttack1','rifle away')
+end
+-- 18. Without her clips a press counts a skill of the frame before it, whenever that skill started: a dodge is no
+--     takedown and the press reloads. A takedown that starts on the frame of the press is one.
+for n=1,12 do
+    local w,gun,sword=world(true)
+    frames(gun,n); plays(w,DODGE); frames(gun,1)
+    assert(presses(gun,function()
+        w.down[TOP]=true
+        for _=1,40 do frames(gun,1); assert(sword.bOwnerNoSee==true,'a dodge one frame before the press, '..n) end
+    end)==1,'the press reloads')
+    w,gun,sword=world(true)
+    frames(gun,n)
+    assert(presses(gun,function()
+        w.down[TOP]=true; plays(w,LINK); frames(gun,20)
+        assert(sword.bOwnerNoSee==false,'a takedown on the frame of the press, '..n)
+    end)==0,'no reload')
 end
 print('guard_test ok')

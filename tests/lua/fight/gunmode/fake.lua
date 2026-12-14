@@ -294,7 +294,7 @@ function Fake.new()
         end
     end
     w.fold_shows()
-    -- How many of those keys are on, and how many there are.
+    -- How many of those keys are on. Then how many there are.
     function w.fold_on()
         local on,all=0,0
         for _,k in pairs(w.fold_keys) do all=all+1; if k.bEnable==true then on=on+1 end end
