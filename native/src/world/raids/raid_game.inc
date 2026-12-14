@@ -162,9 +162,11 @@ __declspec(noinline) void raid_floor(uint64_t logic, uint64_t la, uint32_t guid)
 // each kHeldMs.
 __declspec(noinline) void raid_phase(int i, uint64_t logic, uint64_t la, uint64_t fsb) {
   static uint64_t last[raids::Raid::kBodies] = {}; // the job's
+  static raids::Orbs orbs;                         // the job's
+  const int32_t char_id = i ? raid_core.spawn().char2 : raid_core.spawn().char_id;
   const auto stat = [&](int n) { return at<float>(fsb + fight::kStatBase + 4 * size_t(n)); };
   const float hp = stat(raids::kStatHp), floor = at<float>(fsb + fight::kMinimumHp);
-  if (hp > 1 && !(floor > 0 && hp <= floor))
+  if (char_id != raids::kOrbBoss && hp > 1 && !(floor > 0 && hp <= floor))
     return;
   const uint64_t now = clock_us() / 1000;
   if (last[i] && now - last[i] < raids::kHeldMs)
@@ -172,13 +174,17 @@ __declspec(noinline) void raid_phase(int i, uint64_t logic, uint64_t la, uint64_
   int32_t ids[fight::kMaxEffects], n = 0;
   if (!raid_effects(la, [&](int32_t id) { ids[n++] = id; }))
     return;
-  const int32_t row =
-      raids::phase_row(i ? raid_core.spawn().char2 : raid_core.spawn().char_id, hp, floor, stat(raids::kStatMaxHp),
-                       [&](int32_t id) { return std::find(ids, ids + n, id) != ids + n; });
+  const auto runs = [&](int32_t id) { return std::find(ids, ids + n, id) != ids + n; };
+  const bool missed = char_id == raids::kOrbBoss &&
+                      orbs.missed(runs(raids::kOrbsOut), reinterpret_cast<const float *>(fsb + fight::kLocation));
+  const int32_t row = missed ? raids::kOrbsShot : raids::phase_row(char_id, hp, floor, stat(raids::kStatMaxHp), runs);
   if (!row)
     return;
   last[i] = now;
-  raid_put(logic, la, raid_core.guid(i), row, hp <= 1 ? "held at 1 HP" : "held at its floor");
+  raid_put(logic, la, raid_core.guid(i), row,
+           missed    ? "away from its orbs"
+           : hp <= 1 ? "held at 1 HP"
+                     : "held at its floor");
 }
 
 // The last run's work under raid_m (sbo off when off, else a latch): raid.h's finish, each live boss despawned now.

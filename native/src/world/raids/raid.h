@@ -105,6 +105,27 @@ template <class Runs> int32_t phase_row(int32_t char_id, float hp, float floor, 
       return p.put;
   return 0;
 }
+// The Unidentified Naytiba (RL_B_RavenBeast_001) flies off once in each of its phases 2 and 3 (its skill
+// M_RavenBeast_FlyRoutine1) and fires three orbs at the place it stands on. Its stance takes no damage in that time.
+// All three shot down: M_RavenBeast_FlyRoutine1_Dispel ends the stance and it falls, stunned. All three landed on it:
+// its kill strike. In a raid it flies to its story arena and zones/home.lua puts it back, where no orb lands. So it
+// gets the row of three orbs shot down.
+// IDs: CharacterTable and EffectTable of build 26123051. EffectCombinationTable 500020 and 500021 count the orbs.
+constexpr int32_t kOrbBoss = 985040118;
+constexpr int32_t kOrbsOut = 5042226;  // M_RavenBeast_FlyRoutine1FX: on from the shot to the stance's end
+constexpr int32_t kOrbsShot = 5042229; // M_RavenBeast_FlyRoutine1_Dispel
+constexpr float kOrbsMissCm = 2000;    // from the place it fired at
+struct Orbs {
+  bool out = false;
+  float at[2] = {};
+  // Each turn. running: kOrbsOut is on it. pos: its place now. True while its orbs cannot reach it.
+  bool missed(bool running, const float *pos) {
+    if (running && !out)
+      at[0] = pos[0], at[1] = pos[1];
+    out = running;
+    return out && std::hypot(pos[0] - at[0], pos[1] - at[1]) > kOrbsMissCm;
+  }
+};
 // MinimumHP_95p to MinimumHP_0.5p: each holds a percentage of the MaxHP its boss has when the row starts.
 // SB puts a boss's first one on at its spawn, before the raid's raise, so it goes on once more after the raise.
 constexpr int32_t kFirstFloor = 1001300, kLastFloor = 1001322;

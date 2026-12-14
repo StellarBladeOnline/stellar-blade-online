@@ -521,6 +521,14 @@ int main() {
     assert(!row(mann, 1, 0, 1313640)); // not immortal: the next hit kills
     assert(floor_row(1001300) && floor_row(1001322) && !floor_row(kFloorDispel) && !floor_row(1001299));
   }
+  { // the RavenBeast's orbs fly to the place it fired them at: put back far from it, it waits for them for good
+    Orbs o;
+    const float arena[2] = {-10351, 12922}, near[2] = {-10351, 12022}, spot[2] = {14249, 12922};
+    assert(!o.missed(false, arena) && !o.missed(false, spot)); // no orbs out: it may go where it wants
+    assert(!o.missed(true, arena) && !o.missed(true, arena) && !o.missed(true, near));
+    assert(o.missed(true, spot) && o.missed(true, spot)); // again each turn until the row ends
+    assert(!o.missed(false, spot) && !o.missed(true, spot)); // the next time, fired at the spot itself
+  }
   { // a fight's two log lines: the numbers at the raise, then the last ones with the seconds
     Fight f;
     assert(f.over("killed", 500) == ""); // no first line: no last one
