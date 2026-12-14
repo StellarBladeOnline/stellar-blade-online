@@ -62,12 +62,15 @@ local function installed()
     local list=sp.list()
     return type(list)=='table' and #list>0
 end
+-- SP installed: its ledger pays the open-world zones, which need no raid line.
+local function zoned() return type(sp.list())=='table' end
 -- The gap rule's rows (zones/gap_rows.lua): asked at the title, ticked with M.raid. Then the rows on EVE
 -- (zones/gap.lua), through core/effect.lua's one call. Only once the native part's raidgap batch is in EffectTable and
 -- read back as written: no unknown ID is ever asked.
-local gap_rows=require('world.raids.zones.gap_rows').new({log=log,installed=installed,
+local gap_rows=require('world.raids.zones.gap_rows').new({log=log,installed=zoned,
     status=function() return M.link and M.link.status() end,ask=function(line) return M.ask(line)() end})
 M.raid.title=gap_rows.title
+M.raid.zoned=zoned
 local Effect=require('core.effect')
 local unsaid=nil
 local function apply(rows)

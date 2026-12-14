@@ -16,8 +16,10 @@ Loader.run=function(state,list)
 end
 -- The gap rule's rows (zones/gap_rows.lua, which has its own test): in and read back once rows_in is true.
 local rows_in,row_ticks=false,0
+local zoned
 package.loaded['world.raids.zones.gap_rows']={new=function(o)
-    assert(o.installed()==false,'no raid line: no rows asked')
+    assert(o.installed()==false,'no SP: no rows asked')
+    zoned=o.installed
     return {title='the rows\' title',tick=function(off) assert(not off) row_ticks=row_ticks+1 end,
         ready=function() return rows_in end}
 end}
@@ -36,6 +38,13 @@ assert(type(M.commands.raid)=='function','sbo raid is not a word')
 assert(M.raid_page.title({raids={title='Raid bosses'}})==nil and M.raid_kiosk.hint()==nil)
 M.raid.tick()
 assert(M.raid.state().phase=='idle' and row_ticks>0)
+-- SP without a raid line still pays the open-world zones: their gap rows are asked, the arena page stays away
+do
+    local was=M.sp_raid
+    M.sp_raid={list=function() return {} end}
+    assert(zoned()==true and M.raid.zoned()==true and M.raid_page.title({raids={title='Raid bosses'}})==nil)
+    M.sp_raid=was
+end
 -- main/pass.lua hands the rows the title and whether the save files are the coop ones.
 local titles={}
 M.raid.title=function(shown,coop) titles[#titles+1]={shown,coop} end

@@ -32,8 +32,8 @@ Rows.ROWS=Enemy.rows(Rows.LIST)
 -- rows/rows.h's refusals of a gate that stayed shut (busy, net, unread): the title asks again, so nothing is decided.
 local SHUT={busy=true,net=true,unread=true}
 
--- o: log, status() the native status text, ask(line) its request (ok, message), installed() true while SP has a raid
--- line.
+-- o: log, status() the native status text, ask(line) its request (ok, message), installed() true while SP is
+-- installed.
 function Rows.new(o)
     local log,status=o.log,o.status
     local e=Enemy.new({log=log,ask=o.ask,status=status},

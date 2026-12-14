@@ -5,7 +5,7 @@
 -- tab (ui/page.lua, export escalation_page) and sbo escalation. The runtime ticks M.escalation every 250 ms.
 -- world.raids reads M.escalation.tier() and calls beaten() at a kill; both give nil while escalation is closed, off a
 -- coop save, in Online and after sbo off, so nothing changes there.
--- The page shows only while the Raid bosses page does: without SP's raid lines there is no raid boss to escalate.
+-- The page shows only with SP installed (M.raid.zoned): without its ledger no raid zone has a boss to escalate.
 -- One file a save, sbo-escalation-<SteamID>-<coop index>.txt.
 -- The story is finished when the New Game+ count is above 0 (link.cycles()) or the achievement Nest_Ending is completed
 -- (the native status line ending=0|1, native/src/story/escalation/ending.h; no line: not read).
@@ -55,9 +55,9 @@ local tier=Tier.new({
     clock=os.clock,log=log,
 })
 M.escalation=tier
-local raids=require('main.loader').view(M,'raid_page')
+local raids=require('main.loader').view(M,'raid')
 M.escalation_page=require('story.escalation.ui.page').new({tier=tier,clock=os.clock,
-    hidden=function(w) return hidden() or raids.title(w)==nil end})
+    hidden=function(w) return hidden() or raids.zoned()~=true end})
 return require('story.escalation.commands').new({tier=tier,reads=function()
     local count,ending=reads()
     return 'New Game+ count '..(count or 'not read')..', ending '..(ending or 'not read')

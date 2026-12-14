@@ -92,7 +92,7 @@ is up.
 The rows are SBO's own in EffectTable (IDs 9103001 to 9103006, the native part's `raidgap` batch). Each lasts 4 s and
 gives its stat back at its end. The zone puts them on again every 2 s while the boss is up. It does not in photo mode
 or a pause. The rows then end by themselves. `zones/gap_rows.lua` asks for the batch at the title on the coop save
-files while SP has a raid line. It reads the rows back. A row that reads back other than written turns the rule off
+files while SP is installed. It reads the rows back. A row that reads back other than written turns the rule off
 for that game run. No row goes on EVE before that; the log says once why not. Each stat has its own flag, since the
 game ends a running effect when another one with the same flag starts. The rule also covers `sbo raid try`. Whether it
 applies is fixed when the boss is asked: a boss that came while Escalation was closed keeps its fight after the player
