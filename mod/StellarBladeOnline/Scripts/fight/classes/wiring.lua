@@ -76,7 +76,7 @@ function M.classes.use(i)
     return ok,why,n
 end
 return require('fight.classes.commands').new({state=M.classes.state,pick=M.classes.pick,use=M.classes.use,
-    left=cooldown.left,band=use.band,fix=use.fix,ready=use.ready,
+    left=use.left,band=use.band,fix=use.fix,ready=use.ready,
     rows=function() return M.class_rows~=nil and M.class_rows.ready()==true end})
 end,
 }

@@ -22,11 +22,11 @@ function Choice.new(o)
         if k~=key then key,id=k,k and Choice.parse(o.read(k)) or nil end
         return k,why
     end
-    -- The class's id, or nil: with why while classes are off here, without it when none is chosen.
+    -- The class's id, or nil: with why while classes are off here, without it when none is chosen. Then the save's key.
     function self.state()
         local k,why=load()
         if not k then return nil,why end
-        return id
+        return id,nil,k
     end
     -- want: a class's id, nil for none. true, or false, why and the seconds left for why cooling.
     function self.pick(want)

@@ -22,6 +22,7 @@ local id,no=c.state()
 assert(id==nil and no==nil,'no file: no class')
 assert(c.pick('vitalist')==true and files['7-1']=='v1 class=vitalist\n' and c.state()=='vitalist')
 assert(reads==1,'the file is read once a save')
+assert(select(3,c.state())=='7-1')
 -- another save has a class of its own
 key,files['7-2']='7-2','v1 class=lancer\n'
 assert(c.state()=='lancer')

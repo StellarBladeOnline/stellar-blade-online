@@ -3,17 +3,20 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/tools/use.lua over a fake game: one apply on EVE with the tool's row, then its cooldown; each refusal
 -- asks nothing and starts no cooldown; the row and the time of the tier band; sbo class band and ready refused, and a
--- fixed band without effect, while a friend is linked; another class refused while a tool cools down and its tools
--- ready on another save.
+-- fixed band without effect, while a friend is linked; another class refused while a tool cools down. Another
+-- save, with a class or without one, has no cooldown.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Use=require('fight.classes.tools.use')
 local now=0
 local cooldown=require('fight.classes.tools.cooldown').new({clock=function() return now end,
     paused=function() return false end})
 local PC={}
-local g={id='vitalist',rows=true,tier=0,guid=228,enemy=true}
+local g={key='7-1',id='vitalist',rows=true,tier=0,guid=228,enemy=true}
 local applied,logs,scans={},{},{}
-local u=Use.new({state=function() return g.id,g.off end,cooldown=cooldown,
+local u=Use.new({state=function()
+        if g.off then return nil,g.off end
+        return g.id,nil,g.key
+    end,cooldown=cooldown,
     rows=function() return g.rows end,barred=function() return g.barred end,
     target=function() if g.target_raises then error('no world') end if g.guid then return g.guid,PC end return nil,'x' end,
     enemy=function(m) scans[#scans+1]=m; if g.enemy_raises then error('unread') end return g.enemy end,
@@ -51,10 +54,14 @@ wait(1)
 assert(u.use(2)==true and applied[2]==9101002)
 local left,runs=cooldown.left('second_wind')
 assert(left==240 and runs==90 and u.cooling()==240)
--- another save's class: its tools are ready; back on the title the cooldowns stay
-g.id=nil; assert(u.cooling()==240)
-g.id='vitalist'; assert(u.cooling()==240)
-g.id='overseer'; assert(u.cooling()==nil)
+-- back on the title the cooldowns stay; another save starts ready, with no class yet or with the same one
+g.off='save'; assert(u.cooling()==240)
+g.off=nil; assert(u.cooling()==240 and u.left('second_wind')==240)
+g.key,g.id='7-2',nil; assert(u.cooling()==nil)
+g.key,g.id='7-1','vitalist'; wait(1); assert(u.use(1)==true and u.cooling()==45)
+applied[3]=nil
+g.key='7-3'; assert(u.left('heal_pulse')==0 and u.cooling()==nil)
+g.id='overseer'
 -- a tool that needs an enemy
 g.enemy=false; refused(2,'enemy'); assert(#scans==1 and scans[1]==15)
 assert(u.use(1)==true and applied[3]==8000117 and #scans==1,'the field needs no enemy')

@@ -14,12 +14,12 @@ local Use={BANDS={'a','b','c'}}
 function Use.new(o)
     local self={}
     local fixed=nil -- sbo class band's, or nil.
-    local class=nil -- The last class seen: another save's class starts with its tools ready.
+    local save=nil -- The last save seen: another one starts with its tools ready.
     local function now()
-        local id,why=o.state()
-        if id and id~=class then
-            if class then o.cooldown.reset() end
-            class=id
+        local id,why,key=o.state()
+        if key and key~=save then
+            if save then o.cooldown.reset() end
+            save=key
         end
         return id,why
     end
@@ -39,6 +39,10 @@ function Use.new(o)
         if o.linked() then return false end
         o.cooldown.reset()
         return true
+    end
+    function self.left(id) -- cooldown.lua's, of this save.
+        now()
+        return o.cooldown.left(id)
     end
     -- The seconds until every tool of the class is ready, or nil: choice.lua refuses another class meanwhile.
     function self.cooling()

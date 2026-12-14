@@ -123,6 +123,12 @@ kit_paused=false
 no('wait',2,28)
 assert(M.run('class','ready')==true and M.classes.pick('lancer')==true)
 enemy_near=false; no('enemy'); enemy_near=true
+-- another coop save: the cooldowns of this one do not hold back a first class there
+assert(M.classes.use(1)==true and select(2,M.run('class')):find('Scanner 35 s: ready in 35 s',1,true))
+status=COOP:gsub('index=2','index=4')..READY
+assert(M.classes.state()==nil and M.classes.pick('lancer')==true and M.classes.use(1)==true)
+status=COOP..READY -- The first save again, read by sbo class alone.
+assert(select(2,M.run('class')):find('Scanner 35 s: ready;',1,true))
 assert(select(2,M.run('class')):find('^class: lancer %(Scanner 35 s: ready; Long shot 35 s: ready%), rows in, band a$'))
 -- where the tools are off
 local function swap(of,name,value,key)

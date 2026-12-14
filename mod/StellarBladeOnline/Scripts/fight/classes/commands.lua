@@ -7,7 +7,7 @@
 -- ready ends the cooldowns, band fixes the tier band (auto: the tiers' again). The console speaks English: the words of
 -- en.
 -- o: state() and pick(id) (choice.lua's); use(i), band(), fix(band) and ready() (tools/use.lua's); left(id)
--- (tools/cooldown.lua's); rows() whether the tools' rows are in.
+-- (tools/use.lua's); rows() whether the tools' rows are in.
 local Classes=require('fight.classes.classes')
 local Page=require('fight.classes.ui.page')
 local Use=require('fight.classes.tools.use')
