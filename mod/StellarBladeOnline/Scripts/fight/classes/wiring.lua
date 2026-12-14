@@ -35,6 +35,7 @@ local function file(key) return 'sbo-class-'..key..'.txt' end
 local U=require('core.unreal')
 local log=function(m) M.print('[SBO][CL] '..tostring(m)..'\n') end
 local Player,Effect=require('core.player'),require('core.effect')
+local Classes=require('fight.classes.classes')
 local FIGHT=3000 -- cm: an engaged enemy that near is a fight (the SBO menu's, main/ui.lua).
 local use
 M.classes=require('fight.classes.choice').new({
@@ -50,6 +51,8 @@ M.classes=require('fight.classes.choice').new({
 })
 local Page=require('fight.classes.ui.page')
 M.classes_page=Page.new(M.classes)
+-- The Mending field's shows, loaded off the frame: its first use of a session gave a 280 ms frame (classes.lua).
+if M.link then require('core.keep').want(Classes.SHOWS) end
 M.class_rows=M.link and require('fight.classes.rows.rows').new({log=log,
     status=function() return M.link.status() end,ask=function(line) return M.ask(line)() end}) or nil
 local NEAR=30 -- Metres within which an enemy of world tiers sets the band.

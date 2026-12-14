@@ -37,4 +37,17 @@ local Classes={LIST={
         {id='slow_field',row={9101094,9101095,9101096},cooldown=50,active={8,6,4},near=9}}},
 },BY={}}
 for _,c in ipairs(Classes.LIST) do Classes.BY[c.id]=c end
+-- What the Mending field's effects (8000117 and the ones it starts) show: their shows and every asset those name. The
+-- game loads a show at its first use. The field's loop starts about 1 s after the field is set up, as the first frame
+-- gap of a session did. wiring.lua keeps them loaded (core/keep.lua). Read in the game's paks, build 26123051.
+Classes.SHOWS={}
+for folder,list in pairs({
+    ['Art/Show/Item/']={'P_Item_Heal_Setup','P_Item_Heal_Idle','P_Item_Heal_Effect'},
+    ['Art/FX/Enviroment/Interactive/Item/Grenade/HealGrenade/']={'NS_D_ItemSet_HealGrenade_01',
+        'NS_D_ItemSet_HealGrenade_02','NS_D_HealGrenade_CoreLoop','NS_D_HealGrenade_Loop','NS_D_HealGrenade_Healing'},
+    ['Sound/World/SE/Item/']={'SE_Item_HealGrenade_Idle_1_Cue','SE_Item_HealGrenade_Idle_Loop_1_Cue'},
+    ['Sound/Character/SE/Common/']={'PC_Heal_effect_Cue'},
+    ['Art/Item/Item_HealGrenade/']={'Item_HealGrenade_Setup','Item_HealGrenade_Anim'}}) do
+    for _,name in ipairs(list) do Classes.SHOWS[#Classes.SHOWS+1]='/Game/'..folder..name..'.'..name end
+end
 return Classes

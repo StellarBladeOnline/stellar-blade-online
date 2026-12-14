@@ -13,7 +13,7 @@
 -- The class wheel through main.lua on the kit's real wheel: sbo class wheel and classes.open, a tool chosen by mouse
 -- and by pad, the seconds on it, closed with the rifle out or EVE down, each refusal said.
 -- The grenade button held (wheel/button.lua): asked of the native part only where the tools are on, it opens the wheel
--- and its release uses the slot pointed at; the grenades page; the locked enemy's row.
+-- and its release uses the slot pointed at; the grenades page; the locked enemy's row; the Mending field's shows kept.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
 local W=require('ui.text').en
@@ -36,6 +36,11 @@ assert(M.classes~=Loader.STUB and M.classes_page~=Loader.STUB and type(M.command
 assert(M.classes.state()==nil and M.classes_page.title(W)=='Class')
 assert(M.run('class','pick','lancer')==true and M.classes.state()=='lancer')
 assert(files['sbo-class-7656-2.txt']=='v1 class=lancer\n')
+-- the Mending field's shows are kept loaded
+local Keep,shows=require('core.keep'),require('fight.classes.classes').SHOWS
+assert(#shows==13)
+for _,p in ipairs(shows) do assert(Keep.path_ok(p) and Keep.wanted(p),p) end
+assert(not table.concat(printed,'|'):find('paths kept already',1,true),'The keep has room for them')
 -- the page stands on the Modes tab
 local modes
 for _,tab in ipairs(M.hub_tabs()) do if tab.id=='modes' then modes=tab end end

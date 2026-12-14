@@ -158,7 +158,8 @@ then selects it as the game's wheel does.
 
 A tool is one EffectTable row put on EVE. The `classes` batch adds 45 EffectTable rows (IDs 9101001 to 9101096) and 5
 TargetFilterTable rows (9101901 to 9101905) through SB's own AddRow, as every batch of `native/src/rows/rows.h`. It
-needs no pak and no Survival Protocol. Mending field uses SB's own `Item_Heal_Grenade` (8000117).
+needs no pak and no Survival Protocol. Mending field uses SB's own `Item_Heal_Grenade` (8000117). The keep
+(`core/keep.lua`) loads what its effects show ahead: the first field of a session gave a 280 ms frame in the game test.
 
 `main/pass.lua` asks for the batch at the title on the coop save files, once a game run, never after `sbo off`.
 `rows.lua` then reads every written field back. `M.class_rows.ready()` is true once all of them read back as written. A
