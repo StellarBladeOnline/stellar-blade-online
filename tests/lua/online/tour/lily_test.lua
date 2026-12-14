@@ -1,17 +1,22 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- online/tour/lily.lua with a fake game: one part a pass, the body near her place only, gone on leaving, at sbo off and
+-- online/tour/lily.lua with a fake game: her parts one after the other, the body near her place only, gone on leaving, at sbo off and
 -- on a new map, a missing pak said once with the spot still working, the last load's body swept, the spot's reach.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Lily=require('online.tour.lily')
 local A=Lily.AT
 local f
 local function fake(kept)
-    f={logs={},loads=0,made=0,alive=0,claims=0,opened=0,kept=kept,shown=true,
+    f={logs={},mem={},loads=0,made=0,alive=0,claims=0,opened=0,kept=kept,shown=true,
         me={map=Lily.MAP,at={X=A.X,Y=A.Y,Z=A.Z}}}
     f.lily=Lily.new({me=function() return f.me end,
-        game={load=function(p) f.loads=f.loads+1; if p.key~=f.missing then return {p.key} end end,
+        game={load=function(p) -- Each part takes one pass to load.
+                if p.key==f.missing then return nil end
+                if f.mem[p.key] then return {p.key} end
+                f.loads=f.loads+1; f.mem[p.key]=true
+                return false
+            end,
             spawn=function(got,_,yaw)
                 if f.raise then error('no actor',0) end
                 assert(got.body and got.face and got.hair and got.hair_anim and got.stand)
@@ -30,7 +35,7 @@ local function passes(n) for _=1,n do f.lily.tick() end end
 local N=#Lily.PARTS
 
 fake('Actor old')
-passes(1); assert(f.swept=='Actor old' and f.loads==1,'one part a pass')
+passes(1); assert(f.swept=='Actor old' and f.loads==1,'one part at a time')
 passes(N-1); assert(f.made==0); passes(1)
 assert(f.made==1 and f.kept=='Actor 1' and f.claims==1 and f.yaw==A.yaw-90)
 passes(20); assert(f.made==1 and f.loads==N)

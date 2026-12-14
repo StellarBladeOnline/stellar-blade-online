@@ -397,7 +397,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/entry/map/map', 'online/entry/place', 'online/entry/rules',
                               'online/entry/shell',
                               'online/entry/title/engine', 'online/entry/title/stage', 'online/entry/ui/screen',
-                              'online/tour/body', 'online/tour/chain', 'online/tour/commands', 'online/tour/lily',
+                              'online/tour/body', 'online/tour/chain', 'online/tour/commands', 'online/tour/lily', 'online/tour/load',
                               'online/tour/quests', 'online/tour/ui/page',
                               *(f'{module}/wiring' for module in ('online/partner', 'online/modes/nightop',
                                                                   'fight/bosses', 'online/group',
