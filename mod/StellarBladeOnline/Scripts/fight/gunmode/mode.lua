@@ -1306,6 +1306,9 @@ function GunMode.new(env)
         end
         -- (the skill of a round lasts 0.07 s of steps: P_Eve_GunNikke_ShootSlug1_1 in SkillActiveStepTable)
         if s.strong or s.clip then strong_move(g.pawn(),now,inp.fire or now-(s.kick_at or -1)<0.15) end
+        -- was of the next press (strong_move), read each frame without her clips: a read at the press itself cannot tell a
+        -- dodge from a takedown that started on that frame.
+        s.skill_was=s.on and not s.clip and skill_runs(g.pawn())
         if inp.key then self.toggle(set.key) elseif inp.toggle then self.toggle('D-pad Right') end
         if s.notice_off and now-s.notice_at>=3 then pcall(s.notice_off); s.notice_off=nil end
         if set.facts then
@@ -1333,7 +1336,6 @@ function GunMode.new(env)
             local p0=g.pawn()
             s.is_held=p0~=nil and g.try(function() return p0:IsAttachedToLevelSequenceWithoutPlayable()==true
                 or p0:IsRunningInteraction()==true or p0.bEnableInteractionBlock==true end)==true
-            s.skill_was=s.on and p0~=nil and skill_runs(p0) -- (for the next press of an AttackStrong key: strong_move)
             if s.on and s.is_held then
                 -- (no comeback after a put-away press whose departure an interaction cut short: 29e92c98)
                 s.resume,s.free_at,s.resume_n=not (s.morph and s.morph.dir=='out'),nil,nil

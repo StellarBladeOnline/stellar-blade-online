@@ -478,4 +478,20 @@ do
     w.down.RightMouseButton=true; plays(w); frames(gun,2); plays(w,DODGE); frames(gun,2); assert(row(w)=='SBO_GunMode:JustEvadeStrongAttack1')
     gun.toggle_now(); frames(gun,60); assert(row(w)=='JustEvadeStrongAttack1','rifle away')
 end
+-- 15. Without her clips a press counts a skill of the frame before it, whenever that skill started: a dodge is no
+--     takedown and the press reloads. A takedown that starts on the frame of the press is one.
+for n=1,12 do
+    local w,gun,sword=world(true)
+    frames(gun,n); plays(w,DODGE); frames(gun,1)
+    assert(presses(gun,function()
+        w.down[TOP]=true
+        for _=1,40 do frames(gun,1); assert(sword.bOwnerNoSee==true,'a dodge one frame before the press, '..n) end
+    end)==1,'the press reloads')
+    w,gun,sword=world(true)
+    frames(gun,n)
+    assert(presses(gun,function()
+        w.down[TOP]=true; plays(w,LINK); frames(gun,20)
+        assert(sword.bOwnerNoSee==false,'a takedown on the frame of the press, '..n)
+    end)==0,'no reload')
+end
 print('guard_test ok')
