@@ -6,7 +6,8 @@
 -- that is done, or on any of them after a skip, plays it again. What to do shows in the detail line.
 local Page={}
 local CONFIRM=3 -- s for the second Select of Skip.
--- o: chain (chain.lua's), clock() in seconds, off() true after sbo off.
+-- o: chain (chain.lua's), key(id) the name of the key a quest's words speak of (nil: they name none), clock() in
+-- seconds, off() true after sbo off.
 function Page.new(o)
     local self={}
     local asked=-math.huge
@@ -20,7 +21,8 @@ function Page.new(o)
                 return select()
             end}
         end
-        local function how(id) return function() return true,t.quests[id].how end end
+        local function words(id) return t.quests[id].how:format(o.key(id) or '') end
+        local function how(id) return function() return true,words(id) end end
         if v.at then
             rows[#rows+1]={id='h_now',head=true,label=t.now}
             add('now',t.quests[v.at].name,'',how(v.at))
@@ -29,7 +31,7 @@ function Page.new(o)
             add('start',v.state=='new' and t.start or t.resume,'',function()
                 o.chain.start()
                 local at=(o.chain.view() or {}).at
-                return true,at and t.quests[at].how
+                return true,at and words(at)
             end)
         end
         if v.state=='new' or v.state=='on' then
@@ -45,10 +47,10 @@ function Page.new(o)
         for _,q in ipairs(v.quests) do
             local open=q.done or v.state~='on'
             add('quest_'..q.id,t.quests[q.id].name,q.done and t.done or '',function()
-                if q.id==v.at then return true,t.quests[q.id].how end
+                if q.id==v.at then return true,words(q.id) end
                 if not open then return true,t.later end
                 o.chain.replay(q.id)
-                return true,t.quests[q.id].how
+                return true,words(q.id)
             end)
         end
         return rows

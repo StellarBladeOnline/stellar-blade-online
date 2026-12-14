@@ -24,7 +24,7 @@ M.tell=function(f) said[#said+1]=f(W) end
 local shown={}
 M.character_creator={is_open=function() return shown.character end}
 M.closet_equip={shown=function() return shown.closet end}
-M.gun={out=function() return shown.gun end}
+M.gun={out=function() return shown.gun end,key=function() return 'G' end}
 local function play(id) shown[id]=true; M.tour.tick(); shown[id]=nil; M.tour.tick() end
 M.tour.tick(); assert(M.tour_page.title(W)==nil,'the player\'s own save has no guide')
 status='slot=coop index=2 marker=none saves=coop\n'
@@ -33,6 +33,13 @@ for _,r in ipairs(M.tour_page.rows(W)) do if r.id=='start' then r.select() end e
 assert(said[1]=='Lily: '..W.tour.quests.character.say,said[1])
 play('character'); play('closet')
 assert(files['sbo-tour-7656-2.txt']:find('at=wheel done=character,closet',1,true),files['sbo-tour-7656-2.txt'])
+-- the words name her own key
+for _,r in ipairs(M.tour_page.rows(W)) do
+    if r.id=='now' then
+        local _,how=r.select()
+        assert(how=='Hold F1, or hold D-pad Right on a controller.',how)
+    end
+end
 -- each quest has a system and a signal: no error on any of them
 M.sp_tour={installed=function() return true end,pay=function(n) return 65 end}
 M.chat={active=function() return true end}

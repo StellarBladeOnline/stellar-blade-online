@@ -14,7 +14,7 @@ local function fake(kept)
         game={load=function(p) f.loads=f.loads+1; if p.key~=f.missing then return {p.key} end end,
             spawn=function(got,_,yaw)
                 if f.raise then error('no actor',0) end
-                assert(got.body and got.face and got.neck and got.hair and got.hair_anim and got.stand)
+                assert(got.body and got.face and got.hair and got.hair_anim and got.stand)
                 f.made,f.alive,f.yaw=f.made+1,f.alive+1,yaw
                 return {path='Actor '..f.made}
             end,

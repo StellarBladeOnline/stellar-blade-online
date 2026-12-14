@@ -14,18 +14,19 @@
 local Lily={NEAR=4000,FAR=5000,TALK=250,WHO='online.tour'}
 -- SBO Xion's map. Copy of world.maps.sboxion's D.MAP (world/maps/sboxion/data.lua).
 Lily.MAP='/game/sbo_world/xion_p'
--- shortcut: 4 m ahead of D.ARRIVALS.city along its yaw, turned back to it, at EVE's capsule centre there; not stood on
--- in game yet. sbo tour here puts her where EVE stands and logs the line to put here.
-Lily.AT={X=-8542.2,Y=7522.3,Z=225.0,yaw=-53.4}
+-- The open street 9 m from the city arrival (world/maps/sboxion/data.lua's D.ARRIVALS.city), turned to it: EVE's capsule
+-- centre, read there in game on 13 December 2026. sbo tour here puts her where EVE stands and logs the line to put here.
+Lily.AT={X=-8405.7,Y=6289.5,Z=187.5,yaw=83.6}
 Lily.DOWN=90 -- cm from EVE's capsule centre to the floor, until her own mesh's offset is read (game().down).
 Lily.MESH_YAW=-90 -- A skeletal mesh of SB faces its +Y (world/maps/sboxion/npcs/npcs.lua).
 local DIR='/Game/Art/Character/SBO/Lily/SBO_Lily_'
 local function ours(name) return DIR..name..'.SBO_Lily_'..name end
--- Copy of characters/roster.lua's row lily (body, face, neck, hair, its socket and its place) and of
+-- Copy of characters/roster.lua's row lily (body, face, hair, its socket and its place; its
+-- neck band is for EVE's suits only) and of
 -- online/mmo/bodies/bodies.lua's LOCO, the blend space whose input 0 is EVE standing.
 Lily.PARTS={
     {key='body',path=ours('Artemis_Body')},{key='face',path=ours('Artemis_Face')},
-    {key='neck',path=ours('Artemis_Neck')},{key='hair',path=ours('Hair')},
+    {key='hair',path=ours('Hair')},
     {key='hair_anim',class=true,path='/Game/Art/Character/PC/00_HR/EVE_HR_05/EVE_HR_05_AnimBP.EVE_HR_05_AnimBP_C'},
     {key='stand',asset=true,
         path='/Game/Art/Character/PC/CH_P_EVE_01/Animation/IdleRun_BS_Peaceful.IdleRun_BS_Peaceful'},
