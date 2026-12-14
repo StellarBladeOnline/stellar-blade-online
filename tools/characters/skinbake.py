@@ -808,10 +808,19 @@ EDGE_KEEP = 4   # texels: the cross fade fades in from the EVE island's edge (it
 def uv_islands(uv, F):
     """The UV island of each triangle (triangles joined where they share a UV corner)."""
     uid = np.unique(np.round(uv / 1e-5).astype(np.int64), axis=0, return_inverse=True)[1].ravel(); return components(len(F), _face_pairs(uid[F]))
-def island_at(K, q, size=2048):
-    """The UV island of surface K at each UV q (-1 off its triangles), by a raster of its UV."""
+ISLAND_REACH = 16   # texels at 2048: a UV off the foot's raster takes the nearest rastered island this near (V02_F1: all within 14.3)
+def island_at(K, q, size=2048, reach=ISLAND_REACH):
+    """The UV island of surface K at each UV q, by a raster of its UV. A q off its triangles (a texel's UV blended across
+    a concave border, a thin triangle no texel centre falls in) takes the island of the nearest rastered texel within
+    reach texels; past that -1."""
     ry, rx, rf, _ = raster(K.uv, K.F, size); m = np.full((size, size), -1); m[ry, rx] = K.island[rf]
-    q = np.clip((np.asarray(q) % 1 * size).astype(int), 0, size - 1); return m[q[:, 1], q[:, 0]]
+    q = np.clip((np.asarray(q) % 1 * size).astype(int), 0, size - 1); out = m[q[:, 1], q[:, 0]]; miss = np.nonzero(out < 0)[0]
+    d = np.arange(-reach, reach + 1); oy, ox = (a.ravel() for a in np.meshgrid(d, d, indexing='ij')); r2 = oy * oy + ox * ox
+    o = np.argsort(r2, kind='stable'); o = o[r2[o] <= reach * reach]; oy, ox = oy[o], ox[o]   # nearest offsets first
+    for c0 in range(0, len(miss), 4096):
+        k = miss[c0:c0 + 4096]; lab_ = m[(q[k, 1, None] + oy) % size, (q[k, 0, None] + ox) % size]; hit = lab_ >= 0
+        out[k] = np.where(hit.any(1), lab_[np.arange(len(k)), hit.argmax(1)], -1)
+    return out
 def nearest_of(mask, w, inside):
     """For each texel of inside the row and column of the nearest texel of mask (-1 none) and the squared distance (inf
     none), propagated over w rings through inside only: each ring keeps, of its 8 neighbours' nearest, the one nearest

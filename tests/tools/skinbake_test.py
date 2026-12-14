@@ -771,6 +771,15 @@ assert gapk.sum() > 20 and nlost_ >= gapk.sum() and (ts_[gapk] == vsm_[kc]).all(
 ia_, ib_ = Kf2.island[0], Kf2.island[-1]; assert ia_ != ib_, 'the test needs two foot islands'
 assert (fisl_[(ts_ == 3) & ~toe] == ia_).all() and (fisl_[onk & toe] == ib_).all() and (fisl_[ts_ != 3] == -1).all(), 'the foot island of a texel'
 
+# 23b. island_at: a UV off the foot's raster (a texel's UV blended across a concave border, a thin triangle no texel
+# centre falls in) takes the island of the nearest rastered texel within 16 texels at 2048 (V02_F1: 4166 of 645215 foot
+# texels off the raster, all within 14.3 texels), not an island of its own (-1). Past 16 texels it stays -1.
+K23 = sb.Surface(np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [3, 0, 0], [4, 0, 0], [3, 1, 0.0]]), np.tile([0, 0, 1.0], (6, 1)),
+                 np.array([[0.1, 0.1], [0.2, 0.1], [0.1, 0.2], [0.3, 0.1], [0.4, 0.1], [0.3, 0.2]]), np.array([[0, 1, 2], [3, 4, 5]]))
+assert K23.island[0] != K23.island[1], 'the test needs two islands'
+q23 = np.array([[0.15, 0.12], [0.2, 0.1 + 0.2 / 2048], [0.19 + 8 * np.sqrt(2) / 2048, 0.11], [0.3 - 3 / 2048, 0.11], [0.25, 0.15], [0.6, 0.6]])
+assert sb.island_at(K23, q23).tolist() == [K23.island[0], K23.island[0], K23.island[0], K23.island[1], -1, -1], sb.island_at(K23, q23)
+
 # 24. her maps on the posed foot cross fade across its UV island borders (her texels jump there: the toe bases). A strip
 # of 80 x 30 texels of one EVE island reads two islands of the foot: x under 40 a dark one, the rest a light one. Her
 # colour meets half way at the border and stays itself past the fade and on the strip's edge row (EVE's UV seam, read
