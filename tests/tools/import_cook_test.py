@@ -7,9 +7,11 @@ EVE skin MIs, one in a DLC folder, two groups each, three baked maps) with a mad
 maps with their settings (the LOD bias too), the stand-ins (game textures of the MICs and of the master in its order, the profile, the
 master, each EVE MI under it), the never-cook folders (every stand-in's, none holding a cook folder) and one cook folder
 for the Lily folder and its Skin sub-folder. A master's one null texture keeps its place in the stand-in's list. Two
-cloth MICs (skinbake.py's cloth mode) set her profile only where their cloth MI overrides one. Each broken copy must stop
-the plan: a master with two null textures, a parameter that is not global, a skin MIC without her profile, a cloth MIC
-whose profile and override disagree, a name
+cloth MICs (skinbake.py's cloth mode) set her profile only where their cloth MI overrides one. A third sets Raven's base
+colour as the layer parameter its cloth MI's json lists. Each broken copy must stop the plan: a master with two null
+textures, a parameter of a skin MIC that is not global, a skin MIC without her profile, a cloth MIC whose profile and
+override disagree, a layer parameter its cloth MI's json lacks or without that json, a global cloth parameter with an
+index, a cloth texture without exactly one ParameterInfo, a name
 outside the master's runtime list, a master without json, a DXT5 map whose alpha is all 255 (Unreal would cook DXT1),
 a PNG that does not hash as the manifest says, a size the PNG does not have, a format SB's skin maps do not use, a
 texture under SBO's folder that is no baked map, a map no MIC uses, a parent other than the EVE MI. A never-cook folder
@@ -118,9 +120,26 @@ got = {m['parent']: (m['override_profile'], m['profile']) for m in cp['mics']}
 assert got == {CLOTH[0]: (False, ''), CLOTH[1]: (True, PROFILE)}, got
 assert cp['profiles'] == [PROFILE], cp['profiles']   # no empty profile stand-in
 assert all(m['override_profile'] for m in plan['mics']), plan['mics']
+assert {m['parent']: m['params'] for m in cp['mics']} == {mi: {'BaseColor': ['GlobalParameter', -1]} for mi in CLOTH}, cp['mics']
+assert all(m['params'] == {k: ['GlobalParameter', -1] for k in m['textures']} for m in plan['mics']), plan['mics']
+# Raven's cloth MI reads its base colour as a layer parameter (Basecolor, layer 0). The master's runtime list lacks it:
+# the cloth MI's own json lists it among its cached layer parameters.
+RAVEN = '/Game/Art/Character/PC/CH_P_EVE_11/Materials/MI_CH_NPC_Raven_01_Suit01'
+(WORK / 'masters2').mkdir(); json.dump([ma], open(WORK / 'masters2' / 'MA_Skin_EVE.json', 'w'))
+json.dump([{'Type': 'MaterialInstanceConstant', 'Name': 'MI_CH_NPC_Raven_01_Suit01', 'Package': RAVEN, 'Properties': {
+    'CachedLayerParameters': {'RuntimeEntries[2]': {'ParameterInfos': [
+        {'Name': 'Basecolor', 'Association': 'EMaterialParameterAssociation::LayerParameter', 'Index': 0}]}}}}],
+    open(WORK / 'masters2' / 'MI_CH_NPC_Raven_01_Suit01.json', 'w'))
+masters2 = ic.load_masters(str(WORK / 'masters2'))
+assert sorted(masters2) == sorted([MASTER, RAVEN]), list(masters2)
+raven = copy.deepcopy(cloth); raven['mics'][RAVEN] = {'lily': dict(cloth_mic(RAVEN, False), textures={'Basecolor': C},
+    association='LayerParameter', index=0, params=[{'name': 'Basecolor', 'association': 'LayerParameter', 'index': 0}])}
+rp = ic.skin_plan([raven], masters2)
+assert {m['parent']: m['params'] for m in rp['mics']}[RAVEN] == {'Basecolor': ['LayerParameter', 0]}, rp['mics']
+assert [x['path'] for x in rp['parents']] == sorted(CLOTH + [RAVEN]) and [x['path'] for x in rp['masters']] == [MASTER], rp
 
-def broken(what, change, text, base=skin):
-    s, m = copy.deepcopy(base), copy.deepcopy(masters)
+def broken(what, change, text, base=skin, ms=masters):
+    s, m = copy.deepcopy(base), copy.deepcopy(ms)
     change(s, m)
     try: ic.skin_plan([s], m)
     except ValueError as e:
@@ -133,6 +152,16 @@ broken('a skin MIC without her profile', lambda s, m: first(s).update(override_p
 cfirst = lambda s: s['mics'][CLOTH[0]]['lily']
 broken('a cloth profile without its override', lambda s, m: cfirst(s).update(profile=PROFILE), 'a profile needs its override', cloth)
 broken('a cloth override without a profile', lambda s, m: s['mics'][CLOTH[1]]['lily'].update(profile=''), 'a profile needs its override', cloth)
+rfirst = lambda s: s['mics'][RAVEN]['lily']
+broken('a layer parameter its cloth MI lacks', lambda s, m: rfirst(s)['params'][0].update(index=1), 'not among the layer parameters', raven, masters2)
+broken('a layer parameter without the cloth MI json', lambda s, m: m.pop(RAVEN), 'no json with the cached layer parameters', raven, masters2)
+broken('a cloth MI json as master', lambda s, m: rfirst(s).update(parent_master=RAVEN), 'no json for its master', raven, masters2)
+broken('a global cloth parameter with an index', lambda s, m: cfirst(s)['params'][0].update(index=0), 'BaseColor GlobalParameter index 0', cloth)
+broken('a cloth texture without its ParameterInfo', lambda s, m: cfirst(s)['params'][0].update(name='Basecolor'), 'one ParameterInfo per texture', cloth)
+broken('a cloth texture with two ParameterInfos', lambda s, m: cfirst(s)['params'].append(dict(cfirst(s)['params'][0], association='LayerParameter', index=0)),
+       'one ParameterInfo per texture', cloth)
+broken('a layer parameter on a skin MIC', lambda s, m: first(s).update(params=[{'name': 'BaseColor', 'association': 'LayerParameter', 'index': 0}]),
+       'only global parameters', skin)
 broken('a name outside the runtime list', lambda s, m: first(s)['scalars'].update(EdgeCutting=0.0), 'not in the runtime list')
 broken('a master without json', lambda s, m: m.clear(), 'no json for its master')
 broken('a parent other than the EVE MI', lambda s, m: first(s).update(parent=EVE[1]), 'manifest key')
