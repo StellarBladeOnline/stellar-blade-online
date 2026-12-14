@@ -140,6 +140,22 @@ run(s,2); assert(c.over[3].v.EmissiveColor.B==4); s.tick(nil); assert(c.over[3].
 local fixed=material(false)
 c.over[4]=fixed; run(s,2); assert(lit(c.over[4],2)); s.tick(nil); assert(c.over[4]==fixed)
 
+-- a Lua reload with the glow on a weapon of five slots: the instances an earlier load made past SB's three are ours.
+-- They go at Off and at the swap to the next weapon, whose own material is drawn then
+for _,off in ipairs({true,false}) do
+    c=component(saber,5); c.over[3],c.over[4]=nil,nil
+    run(new(c),2); local left=c.over[3]
+    s=new(c); run(s,2); assert(left and c.over[3]==left and lit(left,2))
+    if off then s.tick(nil)
+    else
+        local other=mesh('/Game/Other.Other')
+        other.own={[3]=material(false),[4]=material(false)}
+        c.SkeletalMesh=other; run(s,2); assert(c.over[3].Parent==other.own[3] and lit(c.over[3],2))
+        s.tick(nil)
+    end
+    assert(c.over[3]==nil and c.over[4]==nil and dark(c.over[0]) and c.over[0].dynamic)
+end
+
 -- the world left: the component is gone, no call on it
 c=component(blood,3); s=new(c); run(s,5)
 c.gone,pawn=true,nil; calls=0; s.tick(nil); assert(calls==0)

@@ -17,8 +17,9 @@
 -- The raid glow wins over a closet weapon's own glow while a colour is picked. Off gives the weapon its own back.
 -- The closet's mesh swap and SB's reset of the sword change the mesh or the instances: the next pass sees it, gives
 -- back what is still worn and writes again.
--- Known limit: after a Lua reload with the glow on, the values read are ours. Blood Edge's are known (off). A closet
--- weapon's own colour then comes back only once SB sets the sword again (an equipment change or a map load).
+-- After a Lua reload with the glow on, the values read are ours. Blood Edge's are known (off). An instance past SB's
+-- three slots counts as ours and goes: the mesh's own material shows again. Known limit: a glow colour of its own in
+-- one of SB's three instances comes back only once SB sets the sword again (an equipment change or a map load).
 -- The engine's calls, read in Ghidra (SB-Win64-Shipping.exe, build 26123051), native entries: GetNumMaterials
 -- 0x14662af80, GetMaterial 0x14662af60, SetMaterial 0x14662b380, CreateDynamicMaterialInstance 0x14662ae80,
 -- K2_GetScalarParameterValue 0x1465e0f40, K2_GetVectorParameterValue 0x1465e0f80, SetScalarParameterValue 0x1465e0fb0,
@@ -26,6 +27,7 @@
 local COLOURS=require('world.raids.zones.paint').COLOURS
 local Sword={
     POWER=20,   -- Emissive_Intensity. Not seen in the game yet.
+    SB_SLOTS=3, -- the slots of Blood Edge's mesh: SB has an instance in each
     PER_PASS=2, -- slots written in a pass
     SLOW_MS=8,  -- a pass slower than this is logged, once a minute at most
     MISSING=10, -- seconds without a sword on EVE before one log line
@@ -90,7 +92,10 @@ function Sword.new(o)
         s.at=U.address(m)
         if s.made then w.slots[slot]=s end -- A raise in the reads takes it off too.
         s.colour,s.power=vector(m,COLOUR),m:K2_GetScalarParameterValue(FName(POWER))
-        if ours(s.colour,s.power) then s.colour,s.power={R=0,G=0,B=0,A=1},0 end
+        if ours(s.colour,s.power) then
+            s.colour,s.power={R=0,G=0,B=0,A=1},0
+            s.made=s.made or slot>=Sword.SB_SLOTS
+        end
         local own=m:K2_GetScalarParameterValue(FName(OWN_POWER))>0 and vector(m,OWN_COLOUR)
         local bright=own and math.max(own.R,own.G,own.B) or 0
         if bright>0 then s.own=own end

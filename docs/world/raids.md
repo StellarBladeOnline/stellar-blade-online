@@ -166,8 +166,9 @@ every 250 ms while a colour is picked and makes no engine call while the pick is
   The next pass writes the glow again.
 - The values from before come back when the pick is Off, on `sbo off`, when the save is left, in Online and after a fault.
   After a fault the glow stays away until the sword or the pick changes. `UE4SS.log` says why once.
-- After a Lua reload with the glow on, a closet weapon's own glow colour comes back only once the game sets the sword
-  again (an equipment change or a map load). Blood Edge comes back at once.
+- After a Lua reload with the glow on, Blood Edge and the slots a closet weapon has past the third come back at once. A
+  closet weapon's own glow colour in one of the first three slots comes back only once the game sets the sword again (an
+  equipment change or a map load).
 
 The glow works on a coop save only, alone or in a Coop session. Online has no rows and no glow. In a Coop session each
 player sees the glow of their own sword only: the ghost's capture leaves these values out
