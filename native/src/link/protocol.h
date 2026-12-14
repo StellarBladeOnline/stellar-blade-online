@@ -1184,8 +1184,8 @@ inline std::string masked(std::string_view text) {
 // (online/modes/sp/xion/clerk.h) "spclerk on" and "spclerk off" (Command::sprun 5 and 6). For world tiers
 // (fight/tiers/tiers.h) "tiers on", "tiers off", "tiers set <1-12> <hp> <atk> <e1> <e2> <e3>" (rates 0 to 10 as
 // millionths() reads them, EffectTable ids 0 to 2^31-1), "tiers seed <0 to 2^32-1>" with an optional " near" (the
-// pair is linked: a kill within 50 m pays), "tiers base <0-6>" (the escalation tier every enemy has at least), "tiers
-// base <1-6> only" (that tier alone, no enemy rolls) and the test word "tiers force <0-7>". For raid bosses
+// pair is linked: a kill within 50 m pays), "tiers base <0-6>" (the difficulty tier the rolls and raises follow),
+// "tiers base <1-6> only" (that tier alone, no enemy rolls) and the test word "tiers force <0-7>". For raid bosses
 // (world/raids/raid.h) "raid spawn" with its ten fields and "raid drop". For Enemy scaling (fight/scaling/scaling.h)
 // "scaling set <n 1-4> <hp> <balance> <attack> <boss>" (scales 1 to 10 as millionths() reads them) and "scaling off".
 enum class Command {
@@ -1376,7 +1376,7 @@ struct Request {
                                 // 5 spclerk on, 6 spclerk off.
   std::string stage;            // sprun start: the stage word.
   uint8_t tiers = 0;            // tiers: 1 on, 2 off, 3 set (number: the line), 4 force (number: 0-7), 5 seed, 6 seed
-                                // near (number: the seed), 7 base, 8 base only (number: the escalation tier).
+                                // near (number: the seed), 7 base, 8 base only (number: the difficulty tier).
   std::array<uint32_t, 2> rate{}; // tiers set: hp and atk in millionths.
   std::array<int32_t, 3> effects{}; // tiers set: the EffectTable ids, 0 for none.
   uint8_t scaling = 0;              // scaling: 1 set (number: the players), 2 off.

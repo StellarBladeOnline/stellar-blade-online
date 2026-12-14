@@ -15,7 +15,7 @@ local LINES={
 local SLOT='slot=coop index=2\nmod=x steamid=42\n'
 
 -- A world with: s.status (the status text), s.mode, s.off, s.open (SP's highest open tier), s.busy (sp_world's why),
--- s.run (another module's run why), s.base (the save's escalation tier, nil while closed), s.lines
+-- s.run (another module's run why), s.base (the save's difficulty tier, nil with none), s.lines
 -- (false: none; a table: these lines), s.tiers_list (SP's tier lines),
 -- s.fail (a path whose read fails with code 5); asks in s.asks; notices in s.told; files in s.files.
 local function world(status)
@@ -496,7 +496,7 @@ do
     assert(#h.sent==sent)
 end
 
--- The escalation tier of the save: `tiers base <n>` after the seed. The boss lines go up to it only, also those of
+-- The difficulty tier of the save: `tiers base <n>` after the seed. The boss lines go up to it only, also those of
 -- tiers SP has not opened. With the save's world tiers off the group runs with the base alone (only).
 do
     local function base_group(base,run,near,session,bosses)
@@ -509,7 +509,7 @@ do
     e.base=1
     tick(e)
     assert(asks(e)==base_group('1',5,nil,nil,1) and e.tiers.state().want=='on' and e.tiers.base()==1)
-    assert(e.tiers.line():find('^tiers: off save on, escalation tier 1, seen '),e.tiers.line())
+    assert(e.tiers.line():find('^tiers: off save on, difficulty tier 1, seen '),e.tiers.line())
     e.base,e.open=2,1
     tick(e)
     assert(asks(e)==base_group('2',5,nil,nil,2))
@@ -538,10 +538,10 @@ do
     e.busy=nil
     tick(e)
     assert(asks(e)==base_group('2 only',5,nil,nil,2))
-    e.base=nil -- closed again (another save): as before
+    e.base=nil -- no difficulty tier any more (another save): as before
     tick(e)
     assert(asks(e)=='tiers off' and e.tiers.state().why=='off on this save')
-    assert(not e.tiers.line():find('escalation',1,true) and e.tiers.base()==0,e.tiers.line())
+    assert(not e.tiers.line():find('difficulty',1,true) and e.tiers.base()==0,e.tiers.line())
     -- a Coop session: the host's tier is on his line. A guest's own tier counts for nothing.
     local HOST='76561198000000001'
     local h,g=world(),world('slot=coop index=1\nmod=x steamid=43\ntiers=off why=none run=9 seen=0 raised=0 kept=0 tk=-\n')
@@ -556,7 +556,7 @@ do
     g.inbox={{from=HOST,text=h.sent[1]}}
     tick(g)
     assert(asks(g)==base_group('1',5,true,true,1) and g.tiers.base()==1 and h.tiers.base()==1)
-    assert(g.tiers.line():find('escalation tier 1,',1,true),g.tiers.line())
+    assert(g.tiers.line():find('difficulty tier 1,',1,true),g.tiers.line())
     assert(h.tiers.set(false))
     tick(h)
     assert(asks(h)==base_group('1 only',5,true,true,1) and h.sent[2]:find('^on %d+ base 1 only;1 0%.5 '),h.sent[2])
@@ -569,7 +569,7 @@ do
         tick(g)
         assert(asks(g)=='',bad)
     end
-    -- a line with no base (an older host, or one whose Escalation is closed): none
+    -- a line with no base (an older host, or one with no difficulty tier): none
     g.inbox={{from=HOST,text=('on %d;1 0.5 0.25 0 0 0;2 1 0.5 7 0 0;3 2 1 7 8 9;7 0.5 0.5 0 0 0;8 1 1 5 0 0'):format(seed)}}
     tick(g)
     assert(asks(g)==group_for(5,true,true) and g.tiers.base()==0)

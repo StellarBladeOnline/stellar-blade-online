@@ -36,7 +36,7 @@ saves_info={saves='main'}
 quarter()
 assert(titles[#titles][1]==true and titles[#titles][2]==false)
 at_title,saves_info=false,{}
--- the save's escalation tier is the group's base; nothing while it is closed
+-- the save's difficulty tier is the group's base; nothing while there is none
 M.sp_world={installed=function() return true end,busy=function() end,tiers=function() return {} end,
     lines=function() return {tiers={},bosses={}} end}
 M.link.status=function() return 'mod=x steamid=76561198000000000\nslot=coop index=1\n' end
@@ -44,8 +44,8 @@ M.link.mode=function() return 'none' end
 local tier=2
 M.escalation={tier=function() return tier end}
 M.tiers.tick()
-assert(M.tiers.line():find(', escalation tier 2,',1,true),M.tiers.line())
+assert(M.tiers.line():find(', difficulty tier 2,',1,true),M.tiers.line())
 tier=nil
 M.tiers.tick()
-assert(not M.tiers.line():find('escalation',1,true),M.tiers.line())
+assert(not M.tiers.line():find('difficulty',1,true),M.tiers.line())
 io.stdout:write('fight.tiers wiring_test ok\n')

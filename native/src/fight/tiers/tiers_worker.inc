@@ -13,7 +13,7 @@ bool tiers_fault_logged = false;
 
 // "tiers on", "tiers off", "tiers set <1-12> ...", "tiers force <0-7>", "tiers seed <n>", "tiers seed <n> near",
 // "tiers base <0-6>" and "tiers base <1-6> only" (link/protocol.h's Request::tiers 1 to 8).
-// tiers.lua sends a group at each change: seed (which starts it in tiers_next), base while this save has an escalation
+// tiers.lua sends a group at each change: seed (which starts it in tiers_next), base while this save has a difficulty
 // tier, up to 12 sets, then on, which hands the
 // whole group to the job. So a group sent again while on never leaves the job off or with part of its lines. Off stops
 // the job: the raises made stay, so the same group sent again changes nothing. Refused off the pinned build, after sbo

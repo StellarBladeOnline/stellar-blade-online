@@ -2176,7 +2176,7 @@ int main() {
   assert(parse_request("tiers force 0").tiers == 4 && parse_request("tiers force 7").number == 7);
   assert(parse_request("tiers seed 0").tiers == 5 && parse_request("tiers seed 4294967295").number == 4294967295u);
   assert(parse_request("tiers seed 9 near").tiers == 6 && parse_request("tiers seed 9 near").number == 9);
-  // The escalation tier under every enemy, with an optional only: no enemy rolls.
+  // The difficulty tier, with an optional only: no enemy rolls.
   assert(parse_request("tiers base 0").tiers == 7 && parse_request("tiers base 6").number == 6);
   assert(parse_request("tiers base 3 only").tiers == 8 && parse_request("tiers base 3 only").number == 3);
   uint32_t mil = 0;

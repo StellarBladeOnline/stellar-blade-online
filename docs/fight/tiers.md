@@ -14,12 +14,12 @@ are in `native/src/fight/tiers/tiers.h`, which makes no game call.
 ## When it is on
 
 World tiers are on by default on every coop save, solo and in a Coop session. `sbo tiers off` turns them off for this
-save. An open [Escalation](#the-escalation-tier) still applies its tier then. In a Coop session the host decides for
+save. The save's [difficulty tier](#the-difficulty-tier) still applies then. In a Coop session the host decides for
 every player: his game sends its state on the mode word `tiers` while a guest is linked, at each change and every 5 s.
-The line is `off`, or `on <seed>` then `;<n> <hp> <atk> <e1> <e2> <e3>` per line his game runs. While his Escalation is
-open the line also has [its tier](#the-escalation-tier). A guest's game runs his group in place of her save's setting
-and her SP lines, so the same enemy gets the same tier and the same raise on every PC. It waits off until his line comes
-and refuses that word from any other member. They stay off while:
+The line is `off`, or `on <seed>` then `;<n> <hp> <atk> <e1> <e2> <e3>` per line his game runs. While his save has a
+difficulty tier the line also has [it](#the-difficulty-tier). A guest's game runs his group in place of her save's
+setting and her SP lines, so the same enemy gets the same tier and the same raise on every PC. It waits off until his
+line comes and refuses that word from any other member. They stay off while:
 
 - SP is not installed or has no world tier lines (on the host, or solo: a guest runs the host's lines);
 - Night Operation's run is on, its shop screen is open or an SP trip is on;
@@ -34,44 +34,64 @@ parked boss does not hold back the Monsters near it. Under one group each actor 
 one still in the map after a warp, a camp rest or a respawn keeps its tier and is never raised twice. The first census
 in play after a load forgets the actors it did not find. A kept one among them leaves with no pay.
 
-## The escalation tier
+## The difficulty tier
 
-While [Escalation](../story/escalation.md) is open on a save, every enemy that can roll has at least its tier. The
-module reads it from `M.escalation.tier()`. With Escalation at tier 3:
+A coop save has a difficulty tier, 1 Dawn to 6 Extinction. [Its page](../story/escalation.md) says how it rises. This
+module reads it from `M.escalation.tier()`. The chance to roll a tier and the odds follow it: see [The roll](#the-roll).
+From Dusk (2) on it also raises the enemies that roll nothing and the bosses:
 
-| Enemy | Gets |
-| --- | --- |
-| Rolls no tier, 1 or 2 | The line of tier 3 |
-| Rolls 3 to 6 | Its own tier, as without Escalation |
-| A boss | The boss line of tier 3, whatever tier SP has opened |
-| A scripted spawn, an add near a live boss, a summon | Nothing, as without Escalation |
+| Enemy | On Dawn | On a later tier, here Eclipse (3) |
+| --- | --- | --- |
+| Rolls no tier | The game's own stats | The line of tier 3 |
+| Rolls 1 or 2 | The line of the tier it rolled | Its own tier, with the line of tier 3 |
+| Rolls 3 to 6 | The line of the tier it rolled | Its own tier, with that tier's line |
+| A boss | The game's own stats | The boss line of tier 3, whatever tier SP has opened |
+| A scripted spawn, an add near a live boss, a summon | Nothing | Nothing |
 
-A raise by the escalation tier alone is plain. It has SP's HP and attack of that tier and nothing more: no colour, no
+An enemy that rolls a tier keeps that tier's colour, speed, size, trait and pay at every difficulty tier. Its HP and
+attack are those of the higher line of the two. The player count multiplies every row of the table, the first and the
+last too: see [enemy scaling](scaling.md).
+
+A raise by the difficulty tier alone is plain. It has SP's HP and attack of that tier and nothing more: no colour, no
 speed, no size, no trait, no Beta Seeds. It is in none of the status line's lists (`tk=`, `tw=`, `tc=`, `td=`, `tb=`)
-and not in `tiered=`. `raised=` counts it. Every boss is plain while Escalation is open. An enemy that rolls the
-escalation tier itself or a higher one is a tier enemy as before: it shows its colour and pays.
+and not in `tiered=`. `raised=` counts it. Every boss raise is plain while the save has a difficulty tier.
 
-The escalation tier also applies with `sbo tiers off`. Then no enemy rolls. The rest of the list above still turns it
-off: no SP, a race, Night Operation, an SP trip. The holds of the native part count too.
+The difficulty tier also applies with `sbo tiers off`. Then no enemy rolls: on Dawn nothing is raised, from Dusk on
+every enemy has the plain raise. The rest of the list above still turns it off: no SP, a race, Night Operation, an SP
+trip. The holds of the native part count too.
 
 Lua sends `tiers base <n>` in the group after the seed, or `tiers base <n> only` while the save's world tiers are off.
-Without an open Escalation it sends neither. Another tier is a new group: the raises move in place (see
-[The roll](#the-roll)). In a Coop session the host's tier counts for every player. His line then starts with
-`on <seed> base <n>` or `on <seed> base <n> only`. A line without it means no escalation tier. A guest on an older SBO
-does not read a line with a base. Her game keeps the last line it read, or stays off. From this version on a guest's
-`UE4SS.log` says once that the host's line does not read.
+Dawn is sent too, as `tiers base 1`. Without a difficulty tier it sends neither. Another tier is a new group: the raises
+move in place (see [The roll](#the-roll)). `M.tiers.base()` gives the tier of the group that runs, 1 on Dawn and 0 with
+no group. `story.escalation` counts a mission only while it is at or above the save's tier.
+
+In a Coop session the host's tier counts for every player. His line then starts with `on <seed> base <n>` or `on <seed>
+base <n> only`. A line without it means no difficulty tier. A guest on an older SBO does not read a line with a base.
+Her game keeps the last line it read, or stays off. From this version on a guest's `UE4SS.log` says once that the host's
+line does not read. Both games need the same version: one from before the odds followed the tier rolls other tiers.
 
 It has not been tested in game.
 
 ## The roll
 
 Each eligible normal enemy (a Monster whose spawn row has no story event, spawned more than 50 m from a live boss's
-spawn place) rolls once per life (Schizo, 2026-12-09):
+spawn place) rolls once per life. The chance and the odds rise with the [difficulty tier](#the-difficulty-tier), at any
+player count. The odds are in percent of the enemies that roll a tier:
 
-- 25 % come out as a tier enemy, at any player count.
-- Of those, the tier is 1 to 6 at 40/25/15/10/6/4 %. Of all eligible enemies that is 10, 6.25, 3.75, 2.5, 1.5 and 1 %.
+| Difficulty tier | Chance | 1 Swarmer | 2 Rusher | 3 Brute | 4 Splitter | 5 Juggernaut | 6 Revenant |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 Dawn | 10 % | 70 | 20 | 7 | 2 | 0.8 | 0.2 |
+| 2 Dusk | 15 % | 50 | 27 | 13 | 6.5 | 2.5 | 1 |
+| 3 Eclipse | 20 % | 35 | 27 | 20 | 11 | 5 | 2 |
+| 4 Abyss | 25 % | 23 | 24 | 23 | 17 | 9 | 4 |
+| 5 Void | 30 % | 15 | 19 | 22 | 21 | 15 | 8 |
+| 6 Extinction | 40 % | 8 | 13 | 19 | 23 | 22 | 15 |
+| None known | 25 % | 40 | 25 | 15 | 10 | 6 | 4 |
+
+- Under one seed a spawn never gets a lower tier at a higher difficulty tier.
 - A tier SP sends no line for (an older SP sends tiers 1 to 3 only) comes out at the highest tier below it that has one.
-- A story boss comes out at the highest SP tier open (1 to 6), or at the escalation tier while there is one.
+- A story boss comes out at the difficulty tier from Dusk on and gets no raise on Dawn. With no difficulty tier it comes
+  out at the highest SP tier open (1 to 6).
 
 A spawn row with any EventOnDead, EventOnBattle, EventFirstTimeOnBattle or ConditionsTrigger entry is scripted: a
 quest, a gate or an area change hangs on that enemy, so it never rolls. In the game's 1.5.0 EventSpawnTable that is 28
@@ -82,10 +102,10 @@ holds 209 Monster rows), so one living open-world boss left most of the Wastelan
 
 The status line's `elig=` counts the seen actors that were eligible when first seen. `seen=` counts every logic actor,
 NPCs and bosses too. `tiered=` counts the eligible ones that got a tier, over the same actors as `elig=`, so
-`tiered/elig` is the rate: about 25 %. `raised=` is not: it counts every raise since the game started, bosses too, an
-actor that left the map too and a pooled body raised again when it comes back alive. Over the 436 Wasteland Monster
-rows that can roll (464 less the 28 scripted ones), one seed's rate has a spread of about 2 points (one standard
-deviation). Nine seeds in ten give 21.5 to 29 %. The mean over 300 seeds is 25 %. `sbo tiers` shows all four.
+`tiered/elig` is the rate: about the chance of the table. `raised=` is not: it counts every raise since the game
+started, bosses too, an actor that left the map too and a pooled body raised again when it comes back alive. Over the
+436 Wasteland Monster rows that can roll (464 less the 28 scripted ones), one seed's rate has a spread of 1.4 points on
+Dawn to 2.3 on Extinction (one standard deviation). `sbo tiers` shows all four.
 
 A tier enemy gets its tier's raise on top of [enemy scaling](scaling.md)'s player-count raise. Each rate grows by
 (1 + its rate now) x the tier's rate, so the two multiply whichever comes first.
@@ -120,7 +140,7 @@ the add after the boss died rolls it by the seed. So a guest who joins after a b
 host's game left plain. Each save also has its own story state: a boss may be dead on one PC and alive on another. Every
 game gives an add the same tier only when the boss was alive and active on each game at its first census, or on none.
 
-A new group rolls every enemy again. A new seed, new lines and another escalation tier each count as a new group. `near`
+A new group rolls every enemy again. A new seed, new lines and another difficulty tier each count as a new group. `near`
 alone does not. The next census moves the raise of each enemy raised under the group before in place, through SB's
 ApplyStat as the raise made it. Each rate goes from what it holds straight to its value before the raise times the new
 line's factor. An enemy that rolls no tier gets back the rates it had before the raise. The same tier at the same line
@@ -144,11 +164,11 @@ off.
 before the session and not used yet is dropped: while the game is the host or a guest of a Coop session, its group
 carries `tiers force 0` after the seed.
 
-Lua sends the native part its lines one a pass: `tiers seed <n>`, which starts a group, `tiers base <n>` while
-Escalation is open, one `tiers set <n> <hp> <atk> <e1> <e2> <e3>` per SP line (1 to 6 for the tier enemies, 7 to 12 for
-the boss lines up to SP's highest open tier or up to the escalation tier), then `tiers on`, which hands the whole group
-to the job. A group sent again while on (a new seed, a tier SP opened) leaves no time off: the job keeps the last group
-until the new one is whole. `tiers off` stops the job at once.
+Lua sends the native part its lines one a pass: `tiers seed <n>`, which starts a group, `tiers base <n>` while the save
+has a difficulty tier, one `tiers set <n> <hp> <atk> <e1> <e2> <e3>` per SP line (1 to 6 for the tier enemies, 7 to 12
+for the boss lines up to SP's highest open tier or up to the difficulty tier), then `tiers on`, which hands the whole
+group to the job. A group sent again while on (a new seed, a tier SP opened) leaves no time off: the job keeps the last
+group until the new one is whole. `tiers off` stops the job at once.
 
 ## Colours
 
@@ -301,14 +321,15 @@ setting over, says why the tiers are off or held, or pays now. The reasons are i
 
 `tests/lua/fight/tiers/`: `pay_test` (the journal, first kills, the cap, the batches), `tiers_test` (on and off, the
 lines one a pass with no `tiers off` before a group, the seed of each game launch, `near` while the pair is linked, the
-host's line in a Coop session and a guest's game running it, the escalation tier with world tiers on and off, the kill
+host's line in a Coop session and a guest's game running it, the difficulty tier with world tiers on and off, the kill
 intake, the `tc=` list handed to paint), `paint_test` (the colour per tier, 4 paints a pass, held, off, the 8 s restore,
 the slot-0 repaint, a mesh made again), `commands_test`, `ui/page_test`, `wiring_test` and `off_test`.
-`tests/native/fight/tiers/tiers_test.cpp` checks the native rules: the 25 % roll and the six tiers' odds, the same tier
-on every game for one seed whatever each game rolled before, a new seed and new lines moving each raise in place to the
-stats of a fresh raise, a hurt enemy keeping the HP it lost through an off and new lines, a dying enemy keeping its tier
-for its pay, a guest with a solo history ending with the host's tiers and stats, the float adds that land a rate on its
-target, no cap on the raised enemies, the staged group, a missing tier line, the escalation tier under every roll and
-its plain raises, a boss's attack raise with its MaxHP raise off, the raise that multiplies with the player count, the
-boss hold-back by spawn places, the 50 m kill while the pair is linked and none solo.
+`tests/native/fight/tiers/tiers_test.cpp` checks the native rules: the chance and the odds of each difficulty tier, no
+lower tier at a higher one, the same tier on every game for one seed whatever each game rolled before, a new seed and
+new lines moving each raise in place to the stats of a fresh raise, a hurt enemy keeping the HP it lost through an off
+and new lines, a dying enemy keeping its tier for its pay, a guest with a solo history ending with the host's tiers and
+stats, the float adds that land a rate on its target, no cap on the raised enemies, the staged group, a missing tier
+line, the difficulty tier's plain raises, a rolled tier kept with the higher line, Dawn with no plain raise and no boss
+raise, a boss's attack raise with its MaxHP raise off, the raise that multiplies with the player count, the boss
+hold-back by spawn places, the 50 m kill while the pair is linked and none solo.
 `tests/native/fight/tiers/beat_test.cpp` checks the job's arm, its beat, the stale and doubled runs and its latch.
