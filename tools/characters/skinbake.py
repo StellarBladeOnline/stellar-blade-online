@@ -85,6 +85,20 @@
 # suit is logged only); paint kept. A group whose rows' bands differ at the ring cannot pass: split it in the plan. The
 # shared ORSS against each group's band at the ring is reported per group (max). A unit over 0.01 goes on the
 # manifest's doubtful list for her game test. It fails nothing.
+# Cloth (plan 'cloth'; phase C, her decisions 5 to 9): skin painted inside a cloth base colour texture takes her skin
+# too, after the plain units (their bake is its colour). Per cloth texture its slots are landed on her joints and each
+# texel gets its plain EVE skin match (CH_P_EVE_63's V02 skin within 3 cm, in the plain tone the texture matches best).
+# The skin mask, per MI: its own mask (plan: texture parameter, channel, above or below 0.5) when it holds 95 % of the
+# grown colour mask on its slots, else the grown colour mask. Seeds: no paint by the paint test above, raw dE2000 under
+# 10. Growth at 1024 through neighbours under dE2000 2 whose hue stays within 20 degrees and chroma over half of the
+# seeds'. Texels with a match only, gaps of 2 texels at 4096 closed, hidden skin included. Colour: the group's plain bake
+# at the match times T = blur(cloth) / blur(EVE plain) (8 texels at 4096, clamped 0.25 to 4; a second pass reads only
+# the texels the first weighs as skin), blended in by the 4 to 6 ramp of dE2000(cloth, plain x T). Base colour only.
+# Written at the cloth texture's size and settings with the cloth's bytes outside the change (its DXT5 alpha too); one
+# map for every group when theirs come out equal. One MIC per cloth MI with changed skin and group: parent the cloth MI,
+# its base colour parameters by exact ParameterInfo (a layer parameter too), her profile where the MI overrides one. Its
+# Lua key is the cloth MI's object path. A mask review sheet per texture in <out>/masks. Self-check: the cloth bytes
+# outside the change, per region the map over T within dE2000 0.5 of her plain bake.
 import sys, os, json, glob, time, collections, importlib.util, hashlib
 import numpy as np
 
@@ -924,7 +938,7 @@ class Pak:
     def master_params(o):
         p = o['Properties']['CachedExpressionData']['Parameters']; out = {}
         for key, kind, vk in (('RuntimeEntries', 'S', 'ScalarValues'), ('RuntimeEntries[1]', 'V', 'VectorValues'), ('RuntimeEntries[2]', 'T', 'TextureValues')):
-            for info, val in zip(p[key]['ParameterInfos'], p.get(vk) or []):
+            for info, val in zip(p.get(key, {}).get('ParameterInfos', []), p.get(vk) or []):   # a layered master (MA_CH_M_NA_53_Costume) lists textures only
                 if isinstance(val, dict) and 'ObjectPath' in val: val = val['ObjectPath'].rsplit('.', 1)[0]
                 elif isinstance(val, dict) and 'R' in val: val = [val['R'], val['G'], val['B'], val['A']]
                 out[info['Name']] = (kind, val)
@@ -1036,6 +1050,70 @@ def paint_alpha(el, pl, ok, ty, tx, SZ, plu=None, stats=None):
         grid[:] = False; grid[ty, tx] = alpha >= 0.5; alpha = np.where(close(grid, r)[ty, tx], 1.0, alpha).astype(np.float32)
         keep = ok & (alpha < 0.5) & (raw < PAINT[1])   # never a texel that reads as skin only once the field is taken out: it would grow into the paint
     return np.where(alpha > 0.98, 1.0, np.where(alpha < 0.02, 0.0, alpha)).astype(np.float32)   # no skin left in dark paint
+
+# ---- painted skin in cloth textures (lane c2 of phase C, her decisions 5 to 9) ----
+# near: cm to CH_P_EVE_63's V02 skin (the census's reach); raw: the seeds' dE2000 bound as stored; grid: texels of the
+# growth; step: dE2000 between two neighbours the growth crosses; hue (degrees) and chroma (share of the seeds' median):
+# its gate; hold: share of the grown skin an MI's own mask must hold to be used; tone_px: Gaussian of the tone field,
+# texels at 4096; clamp: its bounds
+CLOTH = dict(near=3.0, raw=10.0, grid=1024, step=2.0, hue=20.0, chroma=0.5, hold=0.95, tone_px=8, clamp=(0.25, 4.0))
+def grow_skin(L, seed, on, step=CLOTH['step'], hue=CLOTH['hue'], chroma=CLOTH['chroma']):
+    """Cloth skin painted in a tone drifted away from EVE's plain skin (a stocking's darker base, redder skin for a cloth
+    shader): from the seed texels through 4-neighbours whose colours differ by dE2000 under step, on texels of on whose
+    hue lies within hue degrees of the seeds' median and whose chroma is at least chroma times theirs (grey, black and
+    white cloth stay out). L: Lab per texel (G, G, 3). The grown mask and the number of steps it took."""
+    sd = seed & on
+    if not sd.any(): return sd, 0
+    C = np.hypot(L[..., 1], L[..., 2]); H = np.degrees(np.arctan2(L[..., 2], L[..., 1]))
+    gate = on & (np.abs((H - np.median(H[sd]) + 180) % 360 - 180) < hue) & (C >= chroma * np.median(C[sd]))
+    er = np.zeros(gate.shape, bool); ed = np.zeros(gate.shape, bool)   # the edge from (y, x) to its right and its lower neighbour
+    er[:, :-1] = (de2000(L[:, :-1].reshape(-1, 3), L[:, 1:].reshape(-1, 3)).reshape(er[:, :-1].shape) < step) & gate[:, :-1] & gate[:, 1:]
+    ed[:-1] = (de2000(L[:-1].reshape(-1, 3), L[1:].reshape(-1, 3)).reshape(ed[:-1].shape) < step) & gate[:-1] & gate[1:]
+    g = sd & gate; it = 0
+    while True:
+        n = g.copy(); n[:, 1:] |= g[:, :-1] & er[:, :-1]; n[:, :-1] |= g[:, 1:] & er[:, :-1]; n[1:] |= g[:-1] & ed[:-1]; n[:-1] |= g[1:] & ed[:-1]; it += 1
+        if (n == g).all(): return g, it
+        g = n
+def pick_mask(grown, own, cm2, hold=CLOTH['hold']):
+    """An MI's own skin mask (its SSP, shading model or layer mask) serves when it holds hold or more of the grown colour
+    mask on its slots (by area): it draws the edges as the costume's shader does and reaches skin no colour seed found
+    (Raven's arms). The share it holds."""
+    g = cm2[grown].sum(); share = float(cm2[grown & own].sum() / g) if g > 0 else 0.0
+    return share >= hold, share
+def tone_field(cloth, plain, ty, tx, SZ, px=CLOTH['tone_px'], clamp=CLOTH['clamp']):
+    """Her decision 6: cloth skin keeps the tone offset it has on EVE. T = blur(cloth) / blur(EVE plain at the match),
+    linear RGB per channel, a Gaussian of px texels at 4096 over the masked texels (ty, tx), clamped. The weight of the
+    change: 1 - smoothstep((dE2000(cloth, plain x T) - 4) / 2), phase B's paint ramp on the tone-corrected difference, so
+    print edges and the anti-aliased fringe keep the cloth. Two passes: the second field reads only the texels the first
+    weighs as skin (a dark print inside the mask would pull the skin beside it off its tone and leave it EVE's). T and
+    the weight per texel."""
+    sig = px * SZ / 4096; img = np.zeros((SZ, SZ, 3), np.float32)
+    def field(keep):
+        mk = np.zeros((SZ, SZ), bool); mk[ty[keep], tx[keep]] = True; img[:] = 0; img[ty[keep], tx[keep]] = cloth[keep]; bc = blur(img, sig, mk)[ty, tx]
+        img[:] = 0; img[ty[keep], tx[keep]] = plain[keep]; bp = blur(img, sig, mk)[ty, tx]; reach = blur(mk.astype(np.float32)[..., None], sig)[ty, tx, 0]
+        T = np.clip(bc / np.maximum(bp, 1e-6), *clamp).astype(np.float32); dE = np.zeros(len(ty), np.float32)
+        for c0 in range(0, len(ty), 1000000): dE[c0:c0 + 1000000] = de2000(lab(cloth[c0:c0 + 1000000]), lab(plain[c0:c0 + 1000000] * T[c0:c0 + 1000000]))
+        return T, (1 - smooth((dE - PAINT[0]) / (PAINT[1] - PAINT[0]))).astype(np.float32), reach > 1e-3
+    T1, w1, _ = field(np.ones(len(ty), bool)); T2, w2, got = field(w1 >= 0.5)
+    return np.where(got[:, None], T2, T1), np.where(got, w2, w1)
+def cloth_params(pak, path, texture):
+    """The parameters through which a cloth MI reads a base colour texture, by exact ParameterInfo (name, association,
+    index): those its chain sets to it (child first), else the master's global texture parameters whose default it is
+    (MI_CH_EVE_01_UV01 sets none). Also whether the chain overrides the subsurface profile (01_Body_Layered,
+    06_Stocking)."""
+    ch = pak.chain(path); seen, out = set(), []
+    for o in ch[:-1]:
+        for x in (o.get('Properties') or {}).get('TextureParameterValues') or []:
+            i = x['ParameterInfo']; k = (i['Name'], i['Association'].split('::')[-1], i.get('Index', -1)); v = x.get('ParameterValue')
+            if k in seen: continue
+            seen.add(k)
+            if v and v['ObjectPath'].rsplit('.', 1)[0] == texture: out.append(k)
+    if not out:
+        p = ch[-1]['Properties']['CachedExpressionData']['Parameters']
+        for info, val in zip(p.get('RuntimeEntries[2]', {}).get('ParameterInfos', []), p.get('TextureValues') or []):
+            k = (info['Name'], str(info.get('Association', 'GlobalParameter')).split('::')[-1], info.get('Index', -1))
+            if k[1] == 'GlobalParameter' and k not in seen and isinstance(val, dict) and val.get('ObjectPath', '').rsplit('.', 1)[0] == texture: out.append(k)
+    return out, any((o.get('Properties') or {}).get('bOverrideSubsurfaceProfile') for o in ch[:-1])
 
 # ---- the bake ----
 def decode(im, srgb_flag):
@@ -1884,6 +1962,193 @@ class Bake:
         for f in fails: s.fail(f'{o["name"]} {g}: {f}')
         res['fails'] = fails
 
+    # ---- painted skin in cloth textures (lane c2 of phase C, her decisions 5 to 9) ----
+    def cloth_units(s):
+        """The plan's cloth base colour textures (plan 'cloth': texture, its MIs with the meshes and slots that wear them
+        and the MI's own skin mask if it has one: texture parameter, channel, above or below 0.5). Per MI its chain, the
+        base colour parameters (cloth_params) and the mask texture."""
+        out = []
+        for e in s.plan.get('cloth') or []:
+            mis = []
+            for m in e['mis']:
+                try: ch = s.pak.chain(m['path']); params, ssp = cloth_params(s.pak, m['path'], e['texture'])
+                except (ValueError, KeyError) as x: s.fail(f'{mi_name(e["texture"])}: {m["path"]}: {x}'); continue
+                if not params: s.fail(f'{m["path"]}: no parameter of its chain or master reads {mi_name(e["texture"])}'); continue
+                mask = None
+                if m.get('mask'):
+                    v, mp, _ = s.pak.resolved(m['path']); p = m['mask']['param']; t = (v.get(p) or mp.get(p) or (None, None))[1]
+                    if not t: s.fail(f'{m["path"]}: no mask texture {p}'); continue
+                    mask = dict(m['mask'], texture=t)
+                mis.append(dict(path=ch[0]['Package'], master=ch[-1]['Package'], chain=[o['Package'] for o in ch], meshes=m['meshes'], params=params, ssp=ssp, mask=mask))
+            if mis: out.append(dict(base=e['texture'], name=mi_name(e['texture']), mis=mis))
+        return out
+
+    def route_b(s, png, g):
+        """Her skin on EVE's plain layout as this run baked it for group g (the plain unit whose base colour is png):
+        the written file, None when the run did not bake that unit."""
+        for u in s.man['units'].values():
+            if u.get('kind') != 'cloth' and s.pak.png(u['base']) == png:
+                gp = u.get('groups', {}).get(g, {}).get('maps', {}).get('A')
+                return s.man['textures'][gp]['file'] if gp in s.man['textures'] else None
+        return None
+
+    def bake_cloth(s, cu):
+        """One cloth base colour texture. Its slots are rastered and landed on her joints. Each covered texel gets its
+        plain EVE skin match (CH_P_EVE_63's V02 skin within 3 cm, in the plain tone the texture matches best); a texel
+        without one stays the cloth's. The skin mask: per MI its own mask when it holds 95 % of the grown colour mask on
+        the MI's slots, else the grown colour mask (seeds: skinbake's paint test inverted, raw dE2000 under 10; grown at
+        1024 through neighbours under dE2000 2 with the hue and chroma gate); only texels with a match, 2 px gaps at 4096
+        closed; skin hidden under other cloth included (her decision 9). Her colour by route B: the group's bake of the
+        plain layout read at the match, times the tone field T (her decisions 5 and 6), blended in by the ramp on the
+        tone-corrected difference. Only the base colour changes: the cloth's ORM, masks and normal stay. Outside the
+        changed texels the map is the cloth texture byte for byte, its DXT5 alpha too. The groups share one map when
+        their maps come out equal (no skin of the texture in a seam zone)."""
+        t0 = time.time(); name = cu['name']; pak = s.pak; C = CLOTH; er = s.plan['eve_ref']
+        V = collections.defaultdict(list); F = []; fmi = []; off = 0
+        for i, m in enumerate(cu['mis']):
+            for glb, slot in m['meshes']:
+                mm = glb_slots(glb, {slot.lower()})
+                if mm is None: s.fail(f'{name}: no slot {slot} in {glb}'); continue
+                PL, NL, _, Wl = land(mm, s.WL)
+                for k, x in (('PL', PL), ('NL', NL), ('uv', mm['uv']), ('Pb', mm['P']), ('R', regions(PL, mm['names'], mm['w'], Wl))): V[k].append(x)
+                F.append(mm['F'] + off); fmi.append(np.full(len(mm['F']), i)); off += len(PL)
+        if not F: return
+        V = {k: np.concatenate(x) for k, x in V.items()}; F = np.concatenate(F); fmi = np.concatenate(fmi)
+        r = np.round(V['uv'][F] * 1e6).astype(np.int64); key = np.sort(r[..., 0] * 1000000000 + r[..., 1], 1)
+        Fk = F[np.sort(np.unique(key, axis=0, return_index=True)[1])]   # one triangle per place in the UV square
+        A = image(pak.png(cu['base']), cache=False); SZ = A.shape[0]
+        ty, tx, tf, tb = raster(V['uv'], Fk, SZ); n = len(ty); ty, tx, tf = ty.astype(np.int32), tx.astype(np.int32), tf.astype(np.int32)
+        a3 = 0.5 * np.linalg.norm(np.cross(V['Pb'][Fk[:, 1]] - V['Pb'][Fk[:, 0]], V['Pb'][Fk[:, 2]] - V['Pb'][Fk[:, 0]]), axis=1)
+        du = V['uv'][Fk[:, 1:]] - V['uv'][Fk[:, :1]]; cm2 = (a3 / np.maximum(0.5 * np.abs(du[:, 0, 0] * du[:, 1, 1] - du[:, 0, 1] * du[:, 1, 0]) * SZ * SZ, 1e-9))[tf]
+        cov = []   # the texels each MI's slots cover (MIs on one texture can share UV places)
+        for i in range(len(cu['mis'])):
+            gr = np.zeros((SZ, SZ), bool); y_, x_, _, _ = raster(V['uv'], F[fmi == i], SZ); gr[y_, x_] = True; cov.append(gr[ty, tx]); gr = None
+        log(f'== {name} (cloth): {len(cu["mis"])} MIs, {len(V["PL"])} vertices, {len(F)} triangles, {len(Fk)} places in UV; {n} texels at {SZ}')
+        # the plain EVE skin match within 3 cm and the plain tone the texture paints over
+        if 'cloth_ref' not in s.__dict__:
+            m = glb_slots(er['glb'], {er['slot'].lower()}); PL, NL, _, _ = land(m, s.WL); s.cloth_ref = (Surface(PL, NL, m['uv'], m['F']), [er['base']])
+            for b_, (glb, slot) in sorted(getattr(s, 'plains', {}).items()):
+                p = pak.png(b_)
+                if p != er['base'] and same_layout(m, glb_slots(glb, {slot.lower()})): s.cloth_ref[1].append(p)
+        R, pngs = s.cloth_ref
+        def fb(X, NX): d, t, b = R.closest(X, NX, maxd=C['near']); return np.where(d < C['near'], 1, 0), t, b
+        st, t, b = fb(V['PL'], V['NL']); puv, pst, _, _ = texel_map(R, dict(PL=V['PL'], NL=V['NL'], uv=V['uv']), Fk, tf, tb, st, t, b, 1, SZ, fb)
+        ok = pst > 0; pst = None; el = lab(lin(A[ty, tx, :3])); ki = np.nonzero(ok)[0]; ki = ki[np.random.default_rng(0).permutation(len(ki))[:200000]]
+        best, share = best_plain(el[ki], [lab(lin(bilinear(image(p, cache=False), puv[ki])[:, :3])) for p in pngs]); png = pngs[best]
+        plain = lin(bilinear(image(png, cache=False), puv)[:, :3]); pl = lab(plain)
+        # seeds: skinbake's paint test inverted (reads as the plain skin once its smooth tone change is out), raw dE2000 under 10
+        pa = paint_alpha(el, pl, ok, ty, tx, SZ); raw = np.full(n, np.inf, np.float32)
+        for c0 in range(0, n, 1000000): raw[c0:c0 + 1000000] = de2000(el[c0:c0 + 1000000], pl[c0:c0 + 1000000])
+        seeds = ok & (pa < 0.5) & (raw < C['raw']); pa = raw = el = pl = None
+        Gs = min(C['grid'], SZ); k = SZ // Gs; sg = np.zeros((Gs, Gs), bool); og = np.zeros((Gs, Gs), bool)
+        sg[ty[seeds] // k, tx[seeds] // k] = True; og[ty[ok] // k, tx[ok] // k] = True
+        grown_g, steps = grow_skin(lab(lin(A[..., :3].reshape(Gs, k, Gs, k, 3).mean((1, 3)))), sg, og); grown = grown_g[ty // k, tx // k] & ok
+        # per MI: its own mask when it holds 95 % of the grown skin on its slots, else the grown skin
+        uvt = np.stack([(tx + 0.5) / SZ, (ty + 0.5) / SZ], 1).astype(np.float32); skin = np.zeros(n, bool); rep = {}
+        for i, m in enumerate(cu['mis']):
+            c = cov[i]; use = grown & c; rp = dict(source='grown colour mask', grown_cm2=round(float(cm2[use].sum()), 1))
+            if m['mask']:
+                own = np.zeros(n, bool); v = bilinear(image(pak.png(m['mask']['texture']), cache=False), uvt[c])[:, 'RGBA'.index(m['mask']['channel'])]
+                own[c] = (v > 0.5) if m['mask'].get('above', True) else (v < 0.5); own &= ok; take, held = pick_mask(use, own, cm2)
+                rp.update(mask=f'{m["mask"]["param"]} {mi_name(m["mask"]["texture"])} {m["mask"]["channel"]} {">" if m["mask"].get("above", True) else "<"} 0.5',
+                          holds=round(held, 4), own_cm2=round(float(cm2[own].sum()), 1))
+                if take: use = own; rp['source'] = 'its own mask'
+            skin |= use; rep[m['path']] = rp
+        gr = np.zeros((SZ, SZ), bool); gr[ty[skin], tx[skin]] = True
+        skin = close(gr, max(1, int(round(CLOSE_PX * SZ / 4096))))[ty, tx] & ok; gr = None
+        log(f'   plain tone {mi_name(png)[:-4]} ({", ".join(f"{mi_name(p)[:-4]} {100 * x:.1f} %" for p, x in zip(pngs, share))} within dE2000 4); '
+            f'{int(ok.sum())} texels within {C["near"]} cm of EVE skin, {int(seeds.sum())} seeds, grown {int(grown.sum())} in {steps} steps, skin {int(skin.sum())} '
+            f'({cm2[skin].sum():.0f} cm2); ' + '; '.join(f'{mi_name(p)}: {x["source"]}' + (f' ({x["mask"]} holds {100 * x["holds"]:.1f} %)' if 'mask' in x else '') for p, x in rep.items()))
+        # her colour: route B times the tone field, per group
+        ks = np.nonzero(skin)[0]; cl = lin(A[ty[ks], tx[ks], :3]); pk = plain[ks]; T, w = tone_field(cl, pk, ty[ks], tx[ks], SZ); ch = w > 0
+        if not ch.any(): log(f'   {name}: no painted skin to change, left out'); s.man['skipped'].append(dict(mi=cu['base'], reason='no painted skin found')); return
+        outs, lbs = {}, {}
+        for g in s.G:
+            f = s.route_b(png, g)
+            if f is None: s.fail(f'{name}: route B needs {mi_name(png)[:-4]} baked for {g} in this run'); return
+            lbs[g] = lin(bilinear(image(f, cache=False), puv[ks])[:, :3])
+            outs[g] = np.round(srgb((1 - w[:, None]) * cl + w[:, None] * lbs[g] * T) * 255).astype(np.uint8)
+        g0 = next(iter(s.G)); shared = all(np.array_equal(outs[g][ch], outs[g0][ch]) for g in s.G)
+        o = dict(name=name, SZ=SZ); s.man['units'][name] = dict(kind='cloth', base=cu['base'], mis=[m['path'] for m in cu['mis']],
+            meshes=[gs for m in cu['mis'] for gs in m['meshes']], plain=png, masks=rep, shared=shared, groups={},
+            coverage=dict(texels=n, near=int(ok.sum()), seeds=int(seeds.sum()), grown=int(grown.sum()), growth_steps=steps, skin=int(skin.sum()),
+                          skin_cm2=round(float(cm2[skin].sum()), 1), changed=int(ch.sum())),
+            tone=dict(p50=np.median(T, 0).round(3).tolist() if len(T) else [], low=int((T <= C['clamp'][0]).any(1).sum()), high=int((T >= C['clamp'][1]).any(1).sum())))
+        maps = {}
+        for g in ([None] if shared else list(s.G)):
+            img = A[..., :3].copy(); img[ty[ks[ch]], tx[ks[ch]]] = outs[g or g0][ch] / 255.0
+            gp = s.write(o, g, 'A', cu['base'], img, 8, srgb_tex=True, full=True)
+            if g is None: maps = {x: gp for x in s.G}
+            else: maps[g] = gp
+            if g in (None, g0): s.cloth_sheet(cu, A, img, ty, tx, SZ, ok, grown, skin, rep, g0)
+            img = None
+        s.cloth_checks(o, A, ty, tx, ks, w, T, lbs, maps, V['R'][Fk[tf[ks], tb[ks].argmax(1)]])
+        on = [bool((cov[i][ks[ch]]).any()) for i in range(len(cu['mis']))]
+        s.cloth_mics(cu, maps, on)
+        log(f'   {name}: {int(ch.sum())} texels changed, tone field p50 {s.man["units"][name]["tone"]["p50"]}, '
+            + ('one map for every group' if shared else 'a map per group (skin in a seam zone)') + f'; {time.time() - t0:.0f} s')
+        _IM.clear()
+
+    def cloth_checks(s, o, A, ty, tx, ks, w, T, lbs, maps, reg):
+        """Self-check on the files as written: outside the changed texels the cloth texture byte for byte (RGB and the
+        DXT5 alpha); where the change has its full weight, per body region the mean of the map over T within dE2000 0.5
+        of her plain bake (route B) there."""
+        SZ = o['SZ']; res = {}; k = np.nonzero(w > 0)[0]; k1 = np.nonzero(w >= 0.999)[0]
+        orig = np.round(A * 255).astype(np.uint8); chg = np.zeros((SZ, SZ), bool); chg[ty[ks[k]], tx[ks[k]]] = True
+        for g, gp in maps.items():
+            if gp in res: continue
+            got = np.round(image(s.man['textures'][gp]['file'], cache=False) * 255).astype(np.uint8); fails = []
+            if got.shape != orig.shape: fails.append(f'written {got.shape[:2]}, the cloth texture is {orig.shape[:2]}')
+            else:
+                if not np.array_equal(got[..., :3][~chg], orig[..., :3][~chg]): fails.append(f'{int((got[..., :3] != orig[..., :3]).any(2)[~chg].sum())} texels outside the skin changed')
+                if s.man['textures'][gp]['format'] == 'PF_DXT5' and not np.array_equal(got[..., 3], orig[..., 3]): fails.append('the DXT5 alpha changed')
+            worst = 0.0
+            if len(k1) and got.shape == orig.shape:
+                q_ = lin(got[ty[ks[k1]], tx[ks[k1]], :3] / 255.0) / T[k1]
+                for rg in np.unique(reg[k1]):
+                    q = reg[k1] == rg
+                    if q.sum() >= 50: worst = max(worst, float(de2000(lab(q_[q].mean(0)), lab(lbs[g][k1][q].mean(0)))))
+            if worst > LIM['region']: fails.append(f'region mean off by {worst:.2f}')
+            res[gp] = dict(worst_region_dE=round(worst, 3), fails=fails)
+            log(f'   check {mi_name(gp)}: ' + ('; '.join(fails) if fails else 'outside the skin the cloth texture byte for byte')
+                + f'; per region the map over T against her plain bake: worst dE2000 {worst:.3f}')
+            for x in fails: s.fail(f'{o["name"]} {mi_name(gp)}: {x}')
+        s.man['units'][o['name']]['checks'] = res
+
+    def cloth_mics(s, cu, maps, on):
+        """One MIC per cloth MI with skin changed on its slots and per group, parent the cloth MI: its base colour
+        parameters by exact ParameterInfo set to the baked map, the group's subsurface profile where the MI overrides one
+        (01_Body_Layered, 06_Stocking, 06_Stocking_Temp01). Nothing else: her skin values are MA_Skin_EVE names the cloth
+        masters lack. The Lua key is the cloth MI's object path."""
+        for m, has in zip(cu['mis'], on):
+            nm = mi_name(m['path'])
+            if not has: log(f'   {nm}: no skin changed on its slots, no MIC'); continue
+            for g, Gd in s.G.items():
+                mic = f'{s.plan["dest"]}/MI_SBO_{g}_{nm}'
+                e = dict(mic=mic, object=objpath(mic), parent=m['path'], parent_object=objpath(m['path']), parent_master=m['master'], chain=m['chain'],
+                         kind='cloth', unit=cu['name'], family_mi=Gd['G']['mi'], rows=[r['name'] for r in Gd['rows']], glow=False, scalars={}, vectors={},
+                         textures={p[0]: maps[g] for p in m['params']}, params=[dict(name=p[0], association=p[1], index=p[2]) for p in m['params']],
+                         association=m['params'][0][1], index=m['params'][0][2], profile=Gd['profile'] if m['ssp'] else '', override_profile=bool(m['ssp']),
+                         reset={}, roles={'BaseColor': m['params'][0][0]})
+                s.man['mics'].setdefault(m['path'], {})[g] = e; s.man['lua'].setdefault(g, {})[objpath(m['path'])] = objpath(mic)
+            log(f'   {nm}: MICs on {mi_name(m["master"])}, base colour ' + ', '.join(f'{p[0]} ({p[1]} {p[2]})' for p in m['params'])
+                + (', her subsurface profile' if m['ssp'] else ''))
+
+    def cloth_sheet(s, cu, A, img, ty, tx, SZ, ok, grown, skin, rep, g):
+        """The mask review sheet of a cloth texture: the texture, its skin mask (magenta: replaced; cyan: grown colour
+        mask an MI's own mask left out; darker: no EVE skin within 3 cm) and the result for group g."""
+        from PIL import Image, ImageDraw
+        P = min(1024, SZ); k = SZ // P; pool = lambda a: a.reshape(P, k, P, k, -1).mean((1, 3))
+        def grid(sel): gr = np.zeros((SZ, SZ), bool); gr[ty[sel], tx[sel]] = True; return gr.reshape(P, k, P, k).any((1, 3))
+        tex = pool(A[..., :3]); on, gw, sk = grid(ok), grid(grown), grid(skin)
+        mid = tex * 0.6 * (0.6 + 0.4 * on[..., None]); mid[gw & ~sk] = [0, 1, 1]; mid[sk] = [1, 0, 1]
+        lines = [f'{cu["name"]}: texture | skin mask (magenta replaced, cyan grown colour mask left out, darker no EVE skin within 3 cm) | result ({g})']
+        lines += [f'{mi_name(p)}: {x["source"]}' + (f' ({x["mask"]}, holds {100 * x["holds"]:.1f} % of the grown skin)' if 'mask' in x else '') for p, x in rep.items()]
+        im = Image.new('RGB', (3 * P, P + 14 * len(lines) + 8), (20, 20, 24)); d = ImageDraw.Draw(im)
+        for j, a in enumerate((tex, mid, pool(img))): im.paste(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), (j * P, 14 * len(lines) + 8))
+        for j, t in enumerate(lines): d.text((6, 4 + 14 * j), t, fill=(230, 230, 230))
+        os.makedirs(os.path.join(s.out, 'masks'), exist_ok=True); im.save(os.path.join(s.out, 'masks', f'{cu["name"]}-mask.png'))
+
 # ---- contact sheet: suits worn on her body with the baked maps, her band and her face ----
 def render(parts, view, size, light):
     """Orthographic render, nearest first. parts: dicts of P (UE cm), F, uv, N, T, w, base (linear RGB image),
@@ -1964,6 +2229,9 @@ def main(A):
     for u in units.values():
         if only and mi_name(u['base']) not in only and u['name'] not in only: continue
         b.bake_unit(u)
+    for cu in b.cloth_units():   # after the plain units: their bake is the cloth's route B
+        if only and cu['name'] not in only: continue
+        b.bake_cloth(cu)
     b.man.update(fill=fill, ss=ss, plan=os.path.abspath(arg('--plan')), limits=LIM, fails=b.fails, only=only,
                  landmarks=dict(keys=b.lm['keys'], her=b.lm['her'].tolist()),
                  groups={g: dict(family_mi=Gd['G']['mi'], rows=[r['name'] for r in Gd['rows']], profile=Gd['profile']) for g, Gd in b.G.items()})
