@@ -1207,6 +1207,10 @@ return run('camera', {
         s2.actor.SequenceResourceDataAsset = NO_SEQS
         cam2.top_view() cam2.top_view(false)
         eq(s2.actor.SequenceResourceDataAsset, SEQS, 'left out by an earlier Lua load: back by path')
+        local cam3, s3 = make()
+        s3.actor.SequenceResourceDataAsset = NO_SEQS
+        cam3.tick(0.016, true)
+        eq(s3.actor.SequenceResourceDataAsset, SEQS, 'back at the first read, with no hold in this Lua load')
     end,
     -- The fallback, when the studio refuses the asset: a sequence that moves the held view is stopped by SB's own stop
     -- (UIStudio_Accessory_Start stopped through its player left the camera on its finish spline, a close-up: log of
