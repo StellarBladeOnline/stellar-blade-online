@@ -12,6 +12,10 @@
 //     when it has one, its size at +0xa0; the bucket is ID & (size - 1). An element is 0x28 bytes, its ID at +0, the
 //     next element's index in its bucket at +0x20, -1 at the end.
 // A torn read while the game changes the set ends in unread, never in a loop. No Windows types.
+// For the caller: the FSBActor owns the container (made in FUN_141a692b0, let go in FUN_141a59970). So the way to it is
+// walked again at each read and its pointer is never kept. After a load FUN_141cf1620 fills the set through one message
+// an entry. A read before that gives 0 on a finished save, so a 0 is never final: story/escalation/tier.lua waits until
+// an answer stood for 3 s and takes a later one. No FSBActor, byte or container: no ending= line.
 #pragma once
 
 #include <cstddef>

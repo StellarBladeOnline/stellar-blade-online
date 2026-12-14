@@ -39,6 +39,11 @@ One of two reads is enough:
 `native/src/story/escalation/ending.h` looks the achievement up in the set at EVE's FSBActor +0x2670, as the game's
 `FUN_141a340c0` does. It only reads memory. The status line is `ending=0` or `ending=1`. No line means not read.
 
+A kill of a raid boss cannot complete `Nest_Ending`. Only `Nest_Elder_KillCharacter` and `Nest_Providence_KillCharacter`
+complete it. They need a kill of `NST_M_ElderPhase2_01` or `NST_M_ExoSuit_01`. The game's death function
+(`FUN_141baf820`) compares that text with the dead character's CharacterTable row name. Survival Protocol's rows
+`RL_B_Elder_001` and `RL_B_ExoSuit_001` share only the Type text, which it does not read.
+
 Both reads keep the last save's answer for a moment after a load. An answer counts once it stood for 3 s in the world on
 the same save.
 

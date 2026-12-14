@@ -5,6 +5,10 @@
 -- effect rows on her: one tier above, she takes x1.5 and deals 0.25 of her attack rate less; two or more, she takes x6
 -- and deals 0.5 less. The rows are our own in EffectTable (the native part's raidgap batch), each 4 s long with its
 -- stat given back at its end. So zones/flow.lua puts them on again every 2 s and nothing has to take them off. Pure.
+-- The three rows of a gap go on one after the other, so the native rows need one Flag a stat: SBO_RaidGapTake,
+-- SBO_RaidGapMelee and SBO_RaidGapRange, each shared by that stat's row of ONE and of FAR. An effect that starts with
+-- Overlap Change ends every other running effect of the same row ID or the same Flag (FUN_141ba7560, build 26123051:
+-- row +0x10 and +0x14). One Flag for all would leave the last row only.
 local Gap={
     -- FinalHPDamageReduceRate (stat 71), PhysicAttackPowerRate (stat 28), RangeAttackPowerRate (stat 31).
     ONE={9103001,9103002,9103003}, -- SBORaid_Take1, SBORaid_Melee1, SBORaid_Range1
