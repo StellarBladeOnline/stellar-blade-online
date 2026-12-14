@@ -14,7 +14,15 @@ Loader.run=function(state,list)
     if not there then list[#list+1]='story.escalation' end
     return run(state,list)
 end
+-- The gap rule's rows (zones/gap_rows.lua, which has its own test): in and read back once rows_in is true.
+local rows_in,row_ticks=false,0
+package.loaded['world.raids.zones.gap_rows']={new=function(o)
+    assert(o.installed()==false,'no raid line: no rows asked')
+    return {title='the rows\' title',tick=function(off) assert(not off) row_ticks=row_ticks+1 end,
+        ready=function() return rows_in end}
+end}
 load_main(true)
+assert(M.raid.title=='the rows\' title')
 local escalation=M.escalation
 assert(not M.off_modules['world.raids'],'world.raids is off')
 assert(M.raid~=Loader.STUB and M.raid_page~=Loader.STUB and M.raid_kiosk~=Loader.STUB)
@@ -27,7 +35,17 @@ end
 assert(type(M.commands.raid)=='function','sbo raid is not a word')
 assert(M.raid_page.title({raids={title='Raid bosses'}})==nil and M.raid_kiosk.hint()==nil)
 M.raid.tick()
-assert(M.raid.state().phase=='idle')
+assert(M.raid.state().phase=='idle' and row_ticks>0)
+-- main/pass.lua hands the rows the title and whether the save files are the coop ones.
+local titles={}
+M.raid.title=function(shown,coop) titles[#titles+1]={shown,coop} end
+at_title,saves_info=true,{saves='coop'}
+quarter()
+assert(#titles==1 and titles[1][1]==true and titles[1][2]==true)
+saves_info={saves='main'}
+quarter()
+assert(#titles==2 and titles[2][1]==true and titles[2][2]==false)
+at_title,saves_info=false,{}
 -- tier: the tier of the boss that is up on the native raid line, whichever flow asked for it; nil else
 assert(M.raid.tier()==nil)
 local was=status_text
@@ -36,8 +54,8 @@ assert(M.raid.tier()==5)
 status_text=was..'raid=killed why=none tier=5 guid=9 hp=0 killer=1 by=1 world=1 guid2=0 asks=1\n'
 assert(M.raid.tier()==nil)
 status_text=was
--- the gap rule through core/effect.lua: the test boss two tiers above EVE. No row is asked before the native part says
--- the raidgap batch is in, none without EVE's GUID, then the three rows of that gap; nothing while closed
+-- the gap rule through core/effect.lua: the test boss two tiers above EVE. No row is asked before
+-- the raidgap batch is in and read back, none without EVE's GUID, then the three rows of that gap; nothing while closed
 local Effect,asked=require('core.effect'),{}
 local target='no EVE in the world'
 Effect.target=function() if target then return nil,target end return 77,'pc' end
@@ -59,19 +77,19 @@ local function pass(line) status='slot=coop index=1 marker=none saves=coop\n'..l
 for _=1,3 do pass('raid=asked why=none tier=3') end
 pass('raid=up why=none tier=3 guid=5'); pass('raid=up why=none tier=3 guid=5')
 assert(words[1]=='near' and words[2]=='gap2' and #asked==0,table.concat(words,' '))
-pass('raid=up why=none tier=3 guid=5\nraidgap=rows asks=1'); assert(#asked==0)
+rows_in=true; pass('raid=up why=none tier=3 guid=5'); assert(#asked==0)
 target=nil
-pass('raid=up why=none tier=3 guid=5\nraidgap=rows asks=1')
+pass('raid=up why=none tier=3 guid=5')
 assert(table.concat(asked,',')=='pc 77 9103004,pc 77 9103005,pc 77 9103006',table.concat(asked,','))
-tier=nil; pass('raid=up why=none tier=3 guid=5\nraidgap=rows asks=1'); assert(#asked==3)
+tier=nil; pass('raid=up why=none tier=3 guid=5'); assert(#asked==3)
 M.commands.raid('try','off')
 -- a pause puts no row on her
 tier=1; assert(M.commands.raid('try','raven','3'))
 for _=1,3 do pass('raid=asked why=none tier=3') end
-pass('raid=up why=none tier=3 guid=6'); pass('raid=up why=none tier=3 guid=6\nraidgap=rows asks=1')
+pass('raid=up why=none tier=3 guid=6'); pass('raid=up why=none tier=3 guid=6')
 local n=#asked; assert(n>3)
 M.kit.paused=function(any) return any==true end
-pass('raid=up why=none tier=3 guid=6\nraidgap=rows asks=1'); assert(#asked==n)
+pass('raid=up why=none tier=3 guid=6'); assert(#asked==n)
 M.kit.paused=function() return false end; M.commands.raid('try','off')
 -- one kill of a zone with the real tier: M.escalation.beaten gets the boss's tier and the kill's key, then SP's ledger
 -- pays by the tier after it

@@ -389,7 +389,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'world/raids/kiosk', 'world/raids/raid', 'world/raids/rules', 'world/raids/spots',
                               'world/raids/ui/page',
                               'world/raids/zones/blink', 'world/raids/zones/bodies', 'world/raids/zones/draw',
-                              'world/raids/zones/flow', 'world/raids/zones/gap',
+                              'world/raids/zones/flow', 'world/raids/zones/gap', 'world/raids/zones/gap_rows',
                               'world/raids/zones/list', 'world/raids/zones/look', 'world/raids/zones/paint',
                               'world/raids/zones/rules', 'world/raids/zones/title',
                               'fight/scaling/commands', 'fight/scaling/scaling',

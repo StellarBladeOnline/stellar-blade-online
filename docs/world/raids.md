@@ -89,11 +89,14 @@ is up.
 | 1 | x1.5 | -0.25 |
 | 2 or more | x6 | -0.5 |
 
-The rows are SBO's own in EffectTable (IDs 9103001 to 9103006, the native part's `raidgap` batch). Each lasts 4 s and gives
-its stat back at its end. The zone puts them on again every 2 s while the boss is up. It does not in photo mode or a pause.
-The rows then end by themselves. No row is asked before the status says `raidgap=rows`; the log says once why not. The rule
-also covers `sbo raid try`. Whether it applies is fixed when the boss is asked: a boss that came while Escalation was
-closed keeps its fight after the player opens it.
+The rows are SBO's own in EffectTable (IDs 9103001 to 9103006, the native part's `raidgap` batch). Each lasts 4 s and
+gives its stat back at its end. The zone puts them on again every 2 s while the boss is up. It does not in photo mode
+or a pause. The rows then end by themselves. `zones/gap_rows.lua` asks for the batch at the title on the coop save
+files while SP has a raid line. It reads the rows back. A row that reads back other than written turns the rule off
+for that game run. No row goes on EVE before that; the log says once why not. Each stat has its own flag, since the
+game ends a running effect when another one with the same flag starts. The rule also covers `sbo raid try`. Whether it
+applies is fixed when the boss is asked: a boss that came while Escalation was closed keeps its fight after the player
+opens it.
 
 The rows act on EVE's own stats. So x1.5 and x6 apply to every loss of HP while the boss is up: other enemies, falls,
 hazards and her own items that cost HP. Her shield takes no more than before.
@@ -152,4 +155,5 @@ starts it. During a raid the page starts with Leave the raid and Online. Online 
 (the flow, the refunds, a reload), `kiosk_test`, `spots_test`, `commands_test`, `ui/page_test`, `wiring_test` and
 `off_test`. `zones/zones_test` checks the bodies, zones, draw odds and pay. `zones/flow_test` checks the zone flow
 with Escalation closed and open. `zones/gap_test` checks the gap rule's rows and `zones/blink_test` the god spot's blink.
-`tests/native/world/raids/raid_test.cpp` checks the native raid states.
+`zones/gap_rows_test` compares the Lua list of those rows with the native one and checks the ask at the title.
+`tests/native/world/raids/raid_test.cpp` checks the native raid states and `gap_rows_test.cpp` the native rows.

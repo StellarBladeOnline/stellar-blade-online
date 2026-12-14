@@ -1149,10 +1149,10 @@ inline std::string masked(std::string_view text) {
 // (world/maps/sboxion/sboxion.lua) "sboxion rows ..." and for Survival Protocol (online/modes/sp/rows/rows.lua) "sp1
 // rows ..." to "sp7 rows ..." and for the Online map (online/entry/map/map.lua) "onlinemap rows ..." and for the tier
 // traits (fight/tiers/hurt.lua) "traits rows ..." and for the class tools (fight/classes/rows/rows.lua) "classes rows
-// ..." (that batch of
+// ..." and for the raid zones' gap rule (world/raids/zones/gap_rows.lua) "raidgap rows ..." (that batch of
 // online/lobby/halls_rows.h, world/teamshop/teamshop_rows.h, fight/gunmode/nikke_rows.h or
 // world/maps/sboxion/sboxion_rows.h or online/modes/sp/sp_rows.h or online/entry/map/map_rows.h or
-// fight/tiers/traits_rows.h or fight/classes/classes_rows.h for SB's AddRow,
+// fight/tiers/traits_rows.h or fight/classes/classes_rows.h or world/raids/gap_rows.h for SB's AddRow,
 // rows/rows_game.inc: one word for each table the batch writes, 1 to 45 of the kLionTables, in any order, each once,
 // its address in 1 to 16 hex digits and plausible; a table left out stays 0, and a batch that writes it refuses it as
 // no UDataTable; Request::batch says which). Lua finds the tables by their fixed paths, so no console argument reaches
@@ -1223,14 +1223,14 @@ constexpr const char *kShortcutMaps[4] = {"B07", "F02", "G03", "Matrix_XI"};
 // kTendril, kBolt, kMxiii, kShop, kSignal, kMxspawn, kMxenv, kMxupper, kMxmiddle, kMxlower, kMxnames, kMxlily,
 // kMxrecords, kHalls, kTeamshop, kNikke, kSboxion, then Survival Protocol's kSp1 to kSp7 of
 // online/modes/sp/sp_rows.h, then the Online map's kOnlinemap of online/entry/map/map_rows.h, then the tier traits'
-// kTraits of fight/tiers/traits_rows.h, then the class tools' kClasses of fight/classes/classes_rows.h), in
-// Request::batch's order.
-constexpr size_t kRowWordCount = 29;
+// kTraits of fight/tiers/traits_rows.h, then the class tools' kClasses of fight/classes/classes_rows.h, then the
+// gap rule's kRaidgap of world/raids/gap_rows.h), in Request::batch's order.
+constexpr size_t kRowWordCount = 30;
 constexpr const char *kRowWords[kRowWordCount] = {"lion",   "gardener", "tendril", "bolt",    "mxiii",    "shop",
                                                   "signal", "mxspawn",  "mxenv",   "mxupper", "mxmiddle", "mxlower",
                                                   "mxnames", "mxlily", "mxrecords", "halls", "teamshop",
                                                   "nikke",  "sboxion", "sp1", "sp2", "sp3", "sp4", "sp5",
-                                                  "sp6",    "sp7", "onlinemap", "traits", "classes"};
+                                                  "sp6",    "sp7", "onlinemap", "traits", "classes", "raidgap"};
 // The tables the rows of every batch go into (rows/rows.h's Table, in this order), as their assets are named.
 constexpr size_t kLionTableCount = 45;
 constexpr const char *kLionTables[kLionTableCount] = {

@@ -244,6 +244,8 @@ if M.link then
             M.guarded('tiers',M.tiers_hurt.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
             -- The class tools' rows likewise, so a class tool on a coop save finds its row.
             M.guarded('classes',M.class_rows.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
+            -- The raid zones' gap rows likewise, so a boss above EVE's escalation tier finds them.
+            M.guarded('raid',M.raid.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
             -- SBO Xion's rows likewise (its test pak only), so sbo xion's warp finds its zone.
             M.guarded('sboxion',M.sboxion.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
             -- Her marker carries her name: the ghost's tag is its fallback.

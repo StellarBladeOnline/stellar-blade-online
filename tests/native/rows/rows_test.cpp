@@ -49,6 +49,8 @@
 // shipped row, each with its own HPPercentRateDamage effect; a whole run; a taken ID stops it after the first row.
 // The class tools' batch (fight/classes/classes_rows.h, written by hand): 3 TargetFilterTable rows, then 40 EffectTable
 // rows, some copying a row added before them; a whole run; a taken ID stops it after the filters.
+// The gap rule's batch (world/raids/gap_rows.h, written by hand): six EffectTable rows copying one shipped row; a whole
+// run; a taken ID stops it at that row.
 #include "rows/rows.h"
 #include "fight/bosses/lion_rows.h"
 #include "eve/bolt_rows.h"
@@ -63,6 +65,7 @@
 #include "online/entry/map/map_rows.h"
 #include "fight/tiers/traits_rows.h"
 #include "fight/classes/classes_rows.h"
+#include "world/raids/gap_rows.h"
 
 #include <algorithm>
 #include <cassert>
@@ -212,6 +215,7 @@ struct Game {
     donor_rows(kOnlinemap);
     donor_rows(kTraits);
     donor_rows(kClasses);
+    donor_rows(kRaidgap);
   }
   uint64_t vtable_at = 0;
 
@@ -1762,6 +1766,28 @@ int main() {
     const Answer b = hb.run(h, kBase, h.tables, h.block);
     assert(b.state == State::refused && b.why == Why::id && b.row == 3 && b.added == 3 && h.adds.size() == 3);
     assert(describe(kClasses, b) == "classes rows refused SBOClass_HealPulse: ID 9101001 taken; 3/43 added");
+  }
+  {
+    // raidgap_rows_build: the gap rule's batch adds its six rows, each a copy of one shipped row.
+    Game g;
+    Builder rb(kRaidgap);
+    const Answer a = rb.run(g, kBase, g.tables, g.block);
+    assert(a.state == State::rows && a.why == Why::none && a.added == kRaidgapRows && kRaidgapRows == 6 &&
+           g.adds.size() == 6 && g.puts.empty());
+    verify(g, rb, kRaidgap, 0);
+    const uint64_t effects = g.tables[size_t(Table::effect)];
+    const char *const kFlags[3] = {"SBO_RaidGapTake", "SBO_RaidGapMelee", "SBO_RaidGapRange"};
+    for (size_t i = 0; i < 6; ++i)
+      assert(g.adds[i].table == size_t(Table::effect) && g.id_name(effects, uint32_t(9103001 + i)) == g.adds[i].name &&
+             Game::field<uint64_t>(g.adds[i], 0x14) == g.name(kFlags[i % 3]));
+    assert(describe(kRaidgap, a) == "raidgap rows: 6/6 added through SB's AddRow 0x1441815b0, 0 refused");
+    // raidgap_refuses_taken_id: an ID a later SB update takes stops the batch there.
+    Game h;
+    h.ids[{h.tables[size_t(Table::effect)], 9103004u}] = h.name("Other");
+    Builder hb(kRaidgap);
+    const Answer b = hb.run(h, kBase, h.tables, h.block);
+    assert(b.state == State::refused && b.why == Why::id && b.row == 3 && b.added == 3 && h.adds.size() == 3);
+    assert(describe(kRaidgap, b) == "raidgap rows refused SBORaid_Take2: ID 9103004 taken; 3/6 added");
   }
   {
     // template_free_rows: a row with no template starts from InitializeStruct alone (no copy), its patches over the

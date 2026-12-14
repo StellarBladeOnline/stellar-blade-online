@@ -62,16 +62,18 @@ local function installed()
     local list=sp.list()
     return type(list)=='table' and #list>0
 end
--- The gap rule's rows on EVE (zones/gap.lua), through core/effect.lua's one call. Only once the native part says its
--- raidgap batch is in EffectTable: no unknown ID is ever asked.
-local Effect,Enemy=require('core.effect'),require('core.enemy')
+-- The gap rule's rows (zones/gap_rows.lua): asked at the title, ticked with M.raid. Then the rows on EVE
+-- (zones/gap.lua), through core/effect.lua's one call. Only once the native part's raidgap batch is in EffectTable and
+-- read back as written: no unknown ID is ever asked.
+local gap_rows=require('world.raids.zones.gap_rows').new({log=log,installed=installed,
+    status=function() return M.link and M.link.status() end,ask=function(line) return M.ask(line)() end})
+M.raid.title=gap_rows.title
+local Effect=require('core.effect')
 local unsaid=nil
 local function apply(rows)
-    local status=M.link and M.link.status()
-    local batch=Enemy.parse(status,'raidgap')
     local why='the raidgap rows are not in'
-    if batch and batch.state=='rows' then
-        local guid,pc=Effect.target(status)
+    if gap_rows.ready() then
+        local guid,pc=Effect.target(M.link and M.link.status())
         if guid then
             for _,id in ipairs(rows) do Effect.apply(pc,guid,id) end
             unsaid=nil
@@ -115,6 +117,7 @@ local look=require('world.raids.zones.look')
 local raid_tick=M.raid.tick
 M.raid.tick=function()
     raid_tick()
+    gap_rows.tick(M.off)
     zones.tick()
     if M.off then return paint.stop() end
     local marks=look(M.link and M.link.status())
