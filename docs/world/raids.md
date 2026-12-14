@@ -4,7 +4,10 @@ Raid bosses are Survival Protocol's (SP's) raid lines, fought for Beta Seeds. Th
 separate mod: the bosses' names and stats come from its `sbo-catalogue.txt` at run time. Without SP's raid lines the
 page has no raid, the kiosk shows no hint and the flow writes nothing.
 
-Its lines go to `UE4SS.log` as `[SBO][RAID]`. It has not been tested in game.
+Its lines go to `UE4SS.log` as `[SBO][RAID]`. On 14 December 2026 raid zones were
+fought alone in the game and three test bosses of `sbo raid try` were killed (b4125cbc0): see
+[Bosses the story ends](#bosses-the-story-ends). A raid with its 10 Beta Seeds warp (`sbo raid go`) has not been tested
+in game.
 
 ## A raid
 
@@ -76,10 +79,34 @@ spot.
 in the 10 s after a spawn. It has the time since the spawn and since the boss's character was found, the boss's battle
 mode and target and its distance from EVE.
 
+## Bosses the story ends
+
+Some of SB's bosses cannot die alone. An effect row holds their HP at a floor or at 1 HP. The row's end is the story's,
+which a raid has not. The native part puts SB's own row on such a boss (`kPhases` and `phase_row` in
+`native/src/world/raids/raid.h`), at most once a second per boss.
+
+| Boss | Held at | What the native part puts on it | In game, tier 1 |
+| --- | --- | --- | --- |
+| Providence | 30 % | `MinimumHP_Dispel` | Killed |
+| Raven | 60 % | `M_Raven_PhaseChange`, which starts her phase 2 | Killed |
+| Scarlet | her floor, then 5 % in phase 2 | `M_Scarlet_PhaseChangeStart`, then `MinimumHP_Dispel` | Phase 2 came. The end at 5 % is not tested |
+| Mann | his floor, then 1 HP | `M_Mann_PhaseChange`, then `Passive_Immortal_Dispel` | Phase 3 came. The end at 1 HP is not tested |
+| The two Royal Guards | 1 HP | `Passive_Immortal_Dispel` | Not tested |
+
+- SB puts a boss's first floor on at its spawn, as a percentage of the MaxHP it has then. The native part puts the same
+  row on once more after the raid's raise, so the percentage is one of the raised MaxHP.
+- The Elder Naytiba's phase change flies it to a place of its story arena, 824 m away on the Wasteland. A boss more than
+  150 m from its spot for 5 s is put back (`zones/home.lua`). The Elder was killed in game after three such returns.
+- Providence's area explosion kills EVE within 100 m unless she shoots its orbs down first. That is SB's own attack.
+- `sbo-link.log` has a line for each row: `raid boss <guid> held at its floor: effect <row> put`, `held at 1 HP` or
+  `floor after the raise`. `refused` comes in place of `put` when SB does not take it. `UE4SS.log` has
+  `raid zone: the boss strayed <n> m` for a return.
+
 ## Escalation
 
 With [Escalation](../story/escalation.md) open on a save, the zones read the player's tier (`M.escalation.tier()`). While
-it is closed they run as described above. It has not been tested in game.
+it is closed they run as described above. The gap rule, a zone kill that raised the tier and the god spot W6 worked in a
+game test alone on 14 December 2026 (8dcb960df). The god spot's enrage after 900 s was not waited for.
 
 **The gap rule.** A boss above the player's tier puts effect rows on EVE (`zones/gap.lua`). A notice says it when the boss
 is up.
@@ -135,8 +162,8 @@ pauses.
 ## Sword glow
 
 A raid boss kill unlocks a reward nothing else gives: a glow on EVE's sword in the colour of the boss's raid tier. It is
-looks only. It changes no stat and costs no Beta Seeds. The module's `glow/` folder holds it. It has not been tested in
-game.
+looks only. It changes no stat and costs no Beta Seeds. The module's `glow/` folder holds it. Picking a colour and the
+glow on the sword worked in a game test on 14 December 2026. The unlock notice and a Lua reload were not tried.
 
 | Tier | 1 | 2 | 3 | 4 | 5 | 6 (the god tier) |
 | --- | --- | --- | --- | --- | --- | --- |

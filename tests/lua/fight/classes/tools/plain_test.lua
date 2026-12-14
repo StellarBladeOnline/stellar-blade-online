@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- With no node taken each tool is the one that passed the game test of 14 December 2026 (71af20850). Plain below is
+-- With no node taken each tool is the one that passed the game test of 14 December 2026 (6b891ef76). Plain below is
 -- that tool in one place: one row from classes.lua, one cooldown, 1 s between two tools. use.lua and cooldown.lua run
 -- beside it through the same 40,000 random steps: uses, passes, late passes, pauses, enemies, locks, tiers, classes,
 -- saves, sbo class ready. Every answer, row, log line and second must be the same.
