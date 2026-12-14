@@ -1,7 +1,8 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// fight.classes' copy of online/session/nopause.h's way to write a detour (jump, trampoline, rel32, pad_ready, patch).
+// fight.classes' copy of online/session/nopause.h's way to write a detour (jump, trampoline, pad_ready, patch). Its pad
+// holds the whole jump, so it needs no relay.
 // The grenade button held (Ghidra, build 26123051): SB's HUD opens its grenade wheel through FUN_141e34d00,
 // void(hud, int kind). The HUD's tick FUN_141e31990 calls it with kind 2 once the button was held long enough. The slot
 // widget's way FUN_141e6f830 calls it too. wheel_game.inc puts a detour on its entry while a class is chosen. The
@@ -10,7 +11,6 @@
 // the call on to SB. This part has no Windows call. tests/native/fight/classes/wheel/hold_test.cpp checks it.
 #pragma once
 
-#include <climits>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -25,18 +25,16 @@ constexpr size_t kHeadSize = 32;
 constexpr uint8_t kHead[kHeadSize] = {0x48, 0x89, 0x5c, 0x24, 0x08, 0x48, 0x89, 0x6c, 0x24, 0x10, 0x48,
                                       0x89, 0x74, 0x24, 0x18, 0x4c, 0x89, 0x74, 0x24, 0x20, 0x41, 0x57,
                                       0x48, 0x83, 0xec, 0x30, 0x44, 0x8b, 0xfa, 0x48, 0x8b, 0xe9};
-// The 8 bytes before it, 0x141e34cf8 to 0x141e34cff: int3 padding (cc), 13 bytes of it.
-constexpr uint64_t kOpenPad = kOpen - 8;
-constexpr size_t kOpenPadSize = 8;
-// The patch: the pad gets "jmp rel32" to the relay while no thread runs it. One locked 2-byte compare-and-swap then
-// turns the entry's first two bytes (48 89) into "jmp short kOpenPad" (eb f6, from 0x141e34d02 back 10 bytes). The
+// The 12 bytes before it, 0x141e34cf4 to 0x141e34cff: int3 padding (cc), 13 bytes of it. Nothing refers to them.
+constexpr size_t kFarJump = 12;
+constexpr uint64_t kOpenPad = kOpen - kFarJump;
+// The patch: the pad gets the far jump to the detour while no thread runs it. One locked 2-byte compare-and-swap then
+// turns the entry's first two bytes (48 89) into "jmp short kOpenPad" (eb f2, from 0x141e34d02 back 14 bytes). The
 // restore swaps them back. The pad's jump stays.
-constexpr uint16_t kOpenEntry = 0x8948, kOpenHop = 0xf6eb; // 48 89 and eb f6 as little-endian 16-bit values.
-constexpr size_t kPadJump = 5;
+constexpr uint16_t kOpenEntry = 0x8948, kOpenHop = 0xf2eb; // 48 89 and eb f2 as little-endian 16-bit values.
 // The first instruction has 5 bytes. The trampoline runs all 5, then jumps to the next one at kOpen + 5.
-constexpr size_t kMoved = 5, kFarJump = 12, kOpenTramp = kMoved + kFarJump;
+constexpr size_t kMoved = 5, kOpenTramp = kMoved + kFarJump;
 constexpr uint64_t kOpenResume = kOpen + kMoved;
-constexpr size_t kOpenTrampAt = 16, kOpenBlock = kOpenTrampAt + kOpenTramp; // The relay at 0.
 // mov rax, imm64; jmp rax.
 inline void jump(uint8_t *out, uint64_t target) {
   const uint8_t head[2] = {0x48, 0xb8}, tail[2] = {0xff, 0xe0};
@@ -48,54 +46,12 @@ inline void trampoline(uint8_t *out, uint64_t resume) {
   std::memcpy(out, kHead, kMoved);
   jump(out + kMoved, resume);
 }
-// The pad's "jmp rel32" at from to to, false when to is out of rel32 reach.
-inline bool rel32(uint8_t *out, uint64_t from, uint64_t to) {
-  const int64_t delta = static_cast<int64_t>(to - (from + kPadJump));
-  if (delta < INT32_MIN || delta > INT32_MAX)
-    return false;
-  const int32_t d = static_cast<int32_t>(delta);
-  out[0] = 0xe9;
-  std::memcpy(out + 1, &d, 4);
-  return true;
-}
-// The pad before a write: 8 int3 bytes, or our jump (mine) from an earlier write in this run with int3 after it.
+// The pad before a write: int3 bytes alone, or our jump (mine) from an earlier write in this run.
 inline bool pad_ready(const uint8_t *at, const uint8_t *mine) {
-  bool free = true, ours = std::memcmp(at, mine, kPadJump) == 0;
-  for (size_t i = 0; i < kOpenPadSize; ++i) {
+  bool free = true;
+  for (size_t i = 0; i < kFarJump; ++i)
     free = free && at[i] == 0xcc;
-    ours = ours && (i < kPadJump || at[i] == 0xcc);
-  }
-  return free || ours;
-}
-// A block for the relay within rel32 reach of at: the nearest free one below it, else the nearest one above it. A game
-// that ran a while can have none left on one side. look(address, region) reads the pages about an address, false when
-// it cannot. take(address) allocates there, null when it cannot. grain: what a block's address is a multiple of.
-constexpr uint64_t kReach = 0x7fff0000;
-struct Region {
-  uint64_t first = 0, end = 0; // The first byte of its whole allocation, the end of its pages.
-  bool free = false;
-};
-template <class Look, class Take> uint8_t *near_block(uint64_t at, uint64_t grain, Look look, Take take) {
-  const uint64_t home = at & ~(grain - 1), lowest = at > kReach + grain ? at - kReach : grain;
-  Region r;
-  for (uint64_t p = home - grain; p >= lowest && look(p, r);) {
-    if (r.free) {
-      if (uint8_t *got = take(p))
-        return got;
-      p -= grain;
-    } else if (r.first < lowest + grain) {
-      break;
-    } else {
-      p = (r.first & ~(grain - 1)) - grain;
-    }
-  }
-  for (uint64_t p = home + grain; p + grain <= at + kReach && look(p, r);) {
-    if (r.free)
-      if (uint8_t *got = take(p))
-        return got;
-    p = r.free || r.end <= p ? p + grain : (r.end + grain - 1) & ~(grain - 1);
-  }
-  return nullptr;
+  return free || std::memcmp(at, mine, kFarJump) == 0;
 }
 // What the game thread does with the patch this frame: in while Lua asks it, out after sbo off, a fault or a refusal.
 enum class Patch : uint8_t { keep, write, restore };

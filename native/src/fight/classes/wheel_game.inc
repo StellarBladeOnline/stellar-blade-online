@@ -26,7 +26,7 @@ std::string tool_items;
 int32_t tool_selected = -1;
 // The game thread's alone.
 sbo::class_wheel::Hold tool_hold;
-uint8_t *tool_relay = nullptr, *tool_tramp = nullptr;
+uint8_t *tool_tramp = nullptr;
 DWORD tool_thread = 0;
 uint64_t tool_next = 0;
 constexpr uint64_t kToolMs = 250; // The grenades are read this often.
@@ -133,42 +133,20 @@ bool tool_swap_entry(uintptr_t at, uint16_t from, uint16_t to, uint16_t &held) {
   FlushInstructionCache(GetCurrentProcess(), reinterpret_cast<void *>(at), 2);
   return true;
 }
-// A block of size bytes within rel32 reach of at (wheel/hold.h's near_block), or null.
-uint8_t *tool_near(uintptr_t at, size_t size) {
-  SYSTEM_INFO info{};
-  GetSystemInfo(&info);
-  return sbo::class_wheel::near_block(
-      at, info.dwAllocationGranularity,
-      [](uint64_t p, sbo::class_wheel::Region &r) {
-        MEMORY_BASIC_INFORMATION m{};
-        if (!VirtualQuery(reinterpret_cast<void *>(p), &m, sizeof m))
-          return false;
-        r.free = m.State == MEM_FREE;
-        r.first = reinterpret_cast<uintptr_t>(r.free ? m.BaseAddress : m.AllocationBase);
-        r.end = reinterpret_cast<uintptr_t>(m.BaseAddress) + m.RegionSize;
-        return true;
-      },
-      [size](uint64_t p) {
-        return static_cast<uint8_t *>(
-            VirtualAlloc(reinterpret_cast<void *>(p), size, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
-      });
-}
-// Before the first write: the block with the relay and the trampoline. False refuses the patch for the run.
-__declspec(noinline) bool tool_ready(uintptr_t pad_at) {
+// Before the first write: the trampoline, anywhere in memory. False refuses the patch for the run.
+bool tool_ready() {
   namespace cw = sbo::class_wheel;
-  if (tool_relay)
+  if (tool_tramp)
     return true;
-  uint8_t *block = tool_near(pad_at, cw::kOpenBlock);
-  uint8_t probe[cw::kPadJump];
-  if (!block || !cw::rel32(probe, pad_at, reinterpret_cast<uintptr_t>(block)))
+  auto *block =
+      static_cast<uint8_t *>(VirtualAlloc(nullptr, cw::kOpenTramp, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
+  if (!block)
     return false;
-  cw::jump(block, reinterpret_cast<uintptr_t>(&tool_detour));
-  cw::trampoline(block + cw::kOpenTrampAt, base + (cw::kOpenResume - game::kImageBase));
+  cw::trampoline(block, base + (cw::kOpenResume - game::kImageBase));
   DWORD old = 0;
-  VirtualProtect(block, cw::kOpenBlock, PAGE_EXECUTE_READ, &old);
-  FlushInstructionCache(GetCurrentProcess(), block, cw::kOpenBlock);
-  tool_relay = block;
-  tool_tramp = block + cw::kOpenTrampAt;
+  VirtualProtect(block, cw::kOpenTramp, PAGE_EXECUTE_READ, &old);
+  FlushInstructionCache(GetCurrentProcess(), block, cw::kOpenTramp);
+  tool_tramp = block;
   return true;
 }
 // The detour in while Lua asks it with a button, out after sbo off, a tool off or a fault. Bytes that are not the
@@ -176,10 +154,6 @@ __declspec(noinline) bool tool_ready(uintptr_t pad_at) {
 void tool_patch_tick() {
   namespace cw = sbo::class_wheel;
   const bool want = tool_on && (tool_pad || tool_keys[0] || tool_keys[1]);
-  // The block is taken on the first frame, with no class chosen too: later the game may have left none in reach.
-  static bool tried = false;
-  if (!std::exchange(tried, true) && !blocked)
-    tool_ready(base + (cw::kOpenPad - game::kImageBase));
   const cw::Patch act = cw::patch(want, blocked, tool_faulted, tool_refused, tool_patched);
   if (act == cw::Patch::keep)
     return;
@@ -192,19 +166,19 @@ void tool_patch_tick() {
     tool_patched = false;
     return;
   }
-  uint8_t hop[cw::kPadJump] = {};
+  uint8_t far_jump[cw::kFarJump];
+  cw::jump(far_jump, reinterpret_cast<uintptr_t>(&tool_detour));
   bool ready = false;
   __try {
-    ready = std::memcmp(reinterpret_cast<const void *>(to), cw::kHead, cw::kHeadSize) == 0 && tool_ready(pad_at) &&
-            cw::rel32(hop, pad_at, reinterpret_cast<uintptr_t>(tool_relay)) &&
-            cw::pad_ready(reinterpret_cast<const uint8_t *>(pad_at), hop);
+    ready = std::memcmp(reinterpret_cast<const void *>(to), cw::kHead, cw::kHeadSize) == 0 &&
+            cw::pad_ready(reinterpret_cast<const uint8_t *>(pad_at), far_jump) && tool_ready();
   } __except (fault_filter(GetExceptionInformation(), tool_fault_code, tool_fault_rva, tool_fault_address)) {
     tool_faulted = true;
     return;
   }
   tool_thread = GetCurrentThreadId(); // sbo_tick runs on the game thread.
-  if (ready && tool_write(pad_at, hop, cw::kPadJump) && tool_swap_entry(to, cw::kOpenEntry, cw::kOpenHop, held) &&
-      held == cw::kOpenEntry)
+  if (ready && tool_write(pad_at, far_jump, cw::kFarJump) &&
+      tool_swap_entry(to, cw::kOpenEntry, cw::kOpenHop, held) && held == cw::kOpenEntry)
     tool_patched = true;
   else
     tool_refused = true;
