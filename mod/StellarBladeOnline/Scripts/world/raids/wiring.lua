@@ -77,11 +77,12 @@ local function apply(rows)
         if guid then
             for _,id in ipairs(rows) do Effect.apply(pc,guid,id) end
             unsaid=nil
-            return
+            return true
         end
         why=pc
     end
     if why~=unsaid then unsaid=why log('raid zone: no gap rule: '..why) end
+    return false,'no gap rows on EVE: '..why
 end
 -- The god spot boss's blink and the boss's colour, made below.
 local blink,paint
@@ -143,6 +144,6 @@ M.raid_kiosk=require('world.raids.kiosk').new({
 })
 return require('world.raids.commands').new({status=M.raid.status,list=function() return sp.list() end,
     keys=function(prefix) return sp.keys(prefix) end,go=M.raid.go,leave=M.raid.leave,me=me,unix=os.time,
-    zones=zones.status,try=zones.try})
+    zones=zones.status,try=zones.try,gap=zones.gap})
 end,
 }

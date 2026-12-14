@@ -144,6 +144,7 @@ is written through a `.tmp` and a rename. A Lua reload finishes that step with t
 | `sbo raid spot` | EVE's map and place, for filling `spots.lua` and `zones/list.lua` |
 | `sbo raid zones` | One line per raid zone: its map, max tier (`fixed` after it for a known zone, `god spot` for a god spot while Escalation is open), kills and state |
 | `sbo raid try <boss> <tier>` | Test tool: that raid zone boss 10 m east of EVE, never paid. It loads the boss's class first, for 5 s at most. An unknown boss name lists the bosses. Coop save only, refused in Online |
+| `sbo raid gap <0\|1\|2\|auto>` | Test tool: that gap's rows on EVE every 2 s in place of the gap rule and of a god spot's enrage, while a raid boss is up and for 30 s without one. 0 puts none on her. `auto` ends it. Escalation may be closed. Coop save only, refused in Online and in a Coop session |
 | `sbo raid try off` | Drops the test boss. A zone kill that waits for its pay stays: `try` and `try off` refuse until it is paid |
 
 The Raid bosses page on the SBO menu's Modes tab lists one row per raid. Select asks, a second Select within 3 s

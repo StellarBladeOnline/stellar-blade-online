@@ -319,6 +319,39 @@ end
 g=up(nil,6); g.o.tier,g.o.apply,g.o.say,g.o.paused=nil,nil,nil,nil; run(g,10)
 assert(g.f.state().phase=='up')
 
+-- sbo raid gap: that gap's rows every 2 s in place of the rule, with escalation closed too and with no boss for 30 s.
+local function rows_of(x,from)
+    local ids={}
+    for i=from+1,#x.rows do ids[#ids+1]=x.rows[i][2]==Gap.ONE and '1' or x.rows[i][2]==Gap.FAR and '2' or '?' end
+    return table.concat(ids)
+end
+local c=world(); walk(c,500000)
+assert(c.f.gap('1') and rows_of(c,0)=='1'); run(c,29); assert(rows_of(c,0)==('1'):rep(15),rows_of(c,0))
+run(c,10); assert(#c.rows==15 and c.logs[#c.logs]=='raid gap 1 ended: no raid boss is up',c.logs[#c.logs])
+-- with a boss up it goes on, for 30 s after it too; not in photo mode or a pause
+c=up(nil,3); c.f.gap('2'); run(c,100); assert(rows_of(c,0)==('2'):rep(51),#c.rows)
+c.photo='photo mode is on'; run(c,6); c.photo=nil; c.paused=true; run(c,6); c.paused=false; assert(#c.rows==51)
+c.f.try('off'); c.status='raid=gone why=drop tier=3'; run(c,60); assert(#c.rows==51+15,#c.rows)
+-- in place of the rule: gap 1 under a boss of gap two, no rows with 0, the rule again with auto
+c=up(0,6); c.f.gap('1'); run(c,6); assert(rows_of(c,0)=='1111',rows_of(c,0))
+c.f.gap('0'); run(c,40); assert(#c.rows==4)
+local n4=#c.rows; assert(c.f.gap('auto')); run(c,4); assert(rows_of(c,n4)=='22',rows_of(c,n4))
+-- asked in a pause: the rows come after it
+c=world(); walk(c,500000); c.paused=true; assert(c.f.gap('1') and #c.rows==0)
+c.paused=false; run(c,1); assert(#c.rows==1)
+-- refused in Online, with a friend linked, off a coop save and after sbo off; each ends it too. auto is never refused
+for what,set in pairs({Online=function(x) x.online=true end,linked=function(x) x.mode='host' end,
+        ['no coop save']=function(x) x.o.slot=function() return false,'no coop save' end end,
+        ['is off']=function(x) x.o.off=function() return true end end}) do
+    c=world(); walk(c,500000); assert(c.f.gap('1')); set(c); run(c,6)
+    assert(#c.rows==1 and c.logs[#c.logs]:find(what,1,true),what)
+    local fine,no=c.f.gap('2'); assert(not fine and no:find(what,1,true) and #c.rows==1,tostring(no))
+    assert(c.f.gap('auto'))
+end
+-- the rows are not in: said at once, nothing goes on
+c=world(); walk(c,500000); c.o.apply=function() return false,'no gap rows on EVE: not in' end
+local fine,no=c.f.gap('1'); assert(not fine and no=='no gap rows on EVE: not in')
+
 -- A kill with escalation open: the tier rises first, then the kill pays by the new tier, the day's cap from the
 -- ledger's own lines (every zone's, not a dropped line's, not another day's, not SP's raids).
 local day=os.date('%Y-%m-%d',1765300000)

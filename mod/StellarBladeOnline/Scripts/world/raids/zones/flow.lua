@@ -26,7 +26,7 @@ local Gap=require('world.raids.zones.gap')
 local List=require('world.raids.zones.list')
 local Z=require('world.raids.zones.rules')
 local WORLDS=require('core.worlds')
-local F={ANSWER=10,RETRY=30,ZONE=2,TITLE=1,LOOK=1,LOAD=5,GAP=2}
+local F={ANSWER=10,RETRY=30,ZONE=2,TITLE=1,LOOK=1,LOAD=5,GAP=2,TEST=30}
 -- The raid stats added on top of the body's own per raid tier (stat 4 MaxHP rate, stat 28 attack rate), as the raid
 -- zone proposal's table (revision 2) sets them. raid spawn takes rates from 0 to 50.
 F.HP={2,3,4.5,6,8,10}
@@ -87,16 +87,16 @@ function F.paid(lines,d,own)
     return sum
 end
 
--- o: sp (online.modes.sp's sp_raid: keys, pay), me() EVE's {map, at={X,Y,Z}} or nil, status() the native status
--- text, ask(line) a native request (ok and why), off() true after sbo off, online() true in Online (main/base.lua's
+-- o: sp (online.modes.sp's sp_raid: keys, pay), me() EVE's {map, at={X,Y,Z}} or nil, status() the native status text,
+-- ask(line) a native request (ok and why), off() true after sbo off, online() true in Online (main/base.lua's
 -- M.online), slot() ok or false off a coop save, mode() none, host, guest or nil, blocked() why in photo mode or nil,
 -- busy() true while raid.lua's raid is under way, seed() this save's whole-number seed or nil, title(name) puts the
 -- boss bar's name (once a TITLE s while up), words() the screen's ui/text/ table for that name (M.words; English when
 -- absent; logs and console replies stay English), tell(id, ...) a notice (near; paid amount total), log(m), clock() s,
 -- unix() the unix time, zones (tests only; default List.LIST). Escalation's, each may be missing: tier() EVE's
 -- escalation tier, nil while it is closed; beaten(tier, key) that tier after a kill, nil while closed, false when the
--- raise was not written; apply(ids) puts those effect rows on EVE; say(key) a notice; paused() true
--- while the game stands still; blink() ticks the god spot boss's blink (blink.lua).
+-- raise was not written; apply(ids) puts those effect rows on EVE, false and why when it cannot; say(key) a notice;
+-- paused() true while the game stands still; blink() ticks the god spot boss's blink (blink.lua).
 function F.new(o)
     local self={}
     -- phase: idle, warm (sbo raid try's load), spawn, up, pay. Then zone, key (body), tier, before, due, kill (unix),
@@ -107,6 +107,7 @@ function F.new(o)
     local said=nil
     local warmed=nil       -- the paths of the last raid warm, nil once let go
     local look=0           -- the clock time of the next look at a zone EVE is not within CORE m of
+    local test=nil         -- sbo raid gap: {word, rows (nil for 0), due, press} in place of the rule, nil for auto
     local function note(m) if m~=said then said=m; o.log(m) end end
     local function idle(why)
         if why then o.log('raid zone '..(t.zone and t.zone.id or '-')..': '..why) end
@@ -226,11 +227,12 @@ function F.new(o)
             idle('no answer')
         end
     end
+    local function still() return o.blocked() or o.paused and o.paused() end
     -- The gap rule's rows on EVE, every GAP s. A god spot: its clock, its notices, its blink and its enrage.
     local function press(now)
         local passed=now-(t.seen or now)
         t.seen=now
-        if not t.open or o.blocked() or o.paused and o.paused() then return end
+        if not t.open or still() then return end
         if t.god then
             local before=t.fought or 0
             t.fought=before+passed
@@ -241,7 +243,7 @@ function F.new(o)
             end
             o.blink()
         end
-        if now<(t.press or 0) then return end
+        if test or now<(t.press or 0) then return end
         local rows
         if t.god then rows=t.fought>=F.GOD.ENRAGE and Gap.FAR or nil else rows=Gap.of(t.tier,own()) end
         if not rows then return end
@@ -349,6 +351,49 @@ function F.new(o)
         return true,'asked: '..Bodies.name(key,n)
     end
 
+    -- sbo raid gap <0|1|2|auto> (a tester's word): that gap's rows on EVE every GAP s in place of the gap rule and of
+    -- the enrage, for any raid boss that is up on the native raid line, with escalation closed too. 0: no rows. It
+    -- ends with auto, TEST s after the last boss that was up (or after the word), or when shut() has a reason. True
+    -- and what, or false and why.
+    local GAPS={['0']={},['1']={rows=Gap.ONE},['2']={rows=Gap.FAR}}
+    local function shut()
+        if o.off() then return 'SBO is off until the game restarts' end
+        if o.online() then return 'sbo raid gap is refused in Online' end
+        if o.mode()~='none' then return 'sbo raid gap is refused while a Coop session or a friend is linked' end
+        local coop,why=o.slot()
+        if not coop then return why or 'no coop save is loaded' end
+    end
+    function self.gap(word)
+        if word=='auto' then
+            test=nil
+            return true,'the gap rule decides again'
+        end
+        local why=shut()
+        if why then return false,why end
+        local now,rows=o.clock(),GAPS[word].rows
+        local held=still()
+        if rows and not held then
+            local fine,no=o.apply(rows)
+            if fine==false then return false,no end
+        end
+        test={word=word,rows=rows,due=now+F.TEST,press=held and now or now+F.GAP}
+        return true,string.format('gap %s: %s until %d s pass with no raid boss up',word,
+            rows and 'its rows go on EVE every '..F.GAP..' s' or 'no rows on EVE',F.TEST)
+    end
+    local function tested()
+        if not test then return end
+        local now,s,why=o.clock(),parse(o.status()),shut()
+        if s and s.state=='up' then test.due=now+F.TEST end
+        if why or now>=test.due then
+            o.log('raid gap '..test.word..' ended: '..(why or 'no raid boss is up'))
+            test=nil
+            return
+        end
+        if not test.rows or now<test.press or still() then return end
+        test.press=now+F.GAP
+        o.apply(test.rows)
+    end
+
     function self.state() return {phase=t.phase,zone=t.zone and t.zone.id,tier=t.tier,key=t.key} end
     -- sbo raid zones: one line per zone: its id, map, max tier (fixed or god spot: always that tier), place or none yet,
     -- its state.
@@ -370,6 +415,7 @@ function F.new(o)
         return table.concat(out,'\n')
     end
     function self.tick()
+        tested()
         -- A Coop session began (or the link mode is no longer none) or Online began with a boss asked or up: the boss
         -- goes with no pay on this PC, as at a map load. The shared fight never mirrors it (no EventSpawn id). The test
         -- boss of sbo raid try (a staff word in Online) pays nothing: Online leaves it.
