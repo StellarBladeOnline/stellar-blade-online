@@ -2,27 +2,39 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Written by hand. mod/.../fight/classes/rows/list.lua lists the same rows for the read-back.
-// The class tools' batch (kClassesRecipe): 6 TargetFilterTable rows, then 94 EffectTable rows. The tools of
-// fight/classes/classes.lua need the first 45 (9101001 to 9101096). The other 49 (9101101 to 9101194) and Area900 are
-// the class trees': fight/classes/progress/nodes.lua puts them in place of a tool's row or starts them with it. A tool
-// is one row put on EVE (core/effect.lua). She is the caster of every row it starts, so the damage counts as hers.
-// Overseer's mending field is SB's own Item_Heal_Grenade 8000117 and has no row here. The batch needs no pak and
-// nothing of Survival Protocol.
+// The class tools' batch (kClassesRecipe): 6 TargetFilterTable rows, then 94 EffectTable rows, then the 11 rows of the
+// Burst skills. The tools of fight/classes/classes.lua need the first 45 effects (9101001 to 9101096). The other 49
+// (9101101 to 9101194) and Area900 are the class trees': fight/classes/progress/nodes.lua puts them in place of a
+// tool's row or starts them with it. A tool is one row put on EVE (core/effect.lua). She is the caster of every row it
+// starts, so the damage counts as hers. Overseer's mending field is SB's own Item_Heal_Grenade 8000117 and has no row
+// here. The batch needs no pak and nothing of Survival Protocol.
+//
+// The Burst skills' rows: an effect (9101195), a hit result (9102201), 4 steps (9102101 to 9102104) and 5 skills
+// (9102001 to 9102005). SBOClass_Burst1 to 4 are one skill each for the four Burst buttons: the cast of EVE's own
+// MeleeCombatBuff and its end, with no blow and no buff. The class tool's effect is not in them. SBOClass_VitalStrike
+// is her FinishAttack at 600 % without her upgrades. Its blow takes MeleeCombatBuff's hit result, since FinishAttack's
+// carries two of those. VitalHit heals EVE through VitalHeal, which is Unique: a blow into five enemies heals once. A
+// miss heals nothing, as 0x141c00f80 (a hit result applied) returns at once with no target. FinishAttack's own last
+// two steps end the chain. No row here writes a skill's CoolTime (+0x124) or UseEnergyAmount (+0x130): both are for
+// Lua to write into the live rows, so the read-back does not check them.
 //
 // Every template is a shipped row of build 26123051 or a row added earlier in this batch. What a shipped template
 // holds for its own job is written over: flags, shows, delays, end conditions, end chains, its potion upgrade. The
 // comment behind each patch names its field. No row writes bEnableSave (+0x3f1, 0 in every template), so none goes into a
 // save. A stat a row changes for a time comes back at its end (bStatRestore +0x192).
-// IDs 9101001 to 9101199 and 9101901 to 9101906 are free in both tables. An SB update that takes one refuses the batch
-// (Why::id).
+// IDs 9101001 to 9101199 and 9101901 to 9101906 are free in both tables, 9102001 to 9102299 in the other three. An SB
+// update that takes one refuses the batch (Why::id).
 //
 // Offsets read in Ghidra on build 26123051 from the property params: SBEffectTableProperty (FStructParams 0x146db3b10,
-// 0x588 bytes) and SBSkillTargetFilterTableProperty (0x146db3b60, 0xb8 bytes). Enum values read there too:
+// 0x588 bytes), SBSkillTargetFilterTableProperty (0x146db3b60, 0xb8 bytes), SBSkillTableProperty (0x146db3c50, 0x308
+// bytes), SBSkillActiveStepTableProperty (0x146db3c00, 0x390 bytes) and SBSkillResultTableProperty (0x146db2530, 0x4b0
+// bytes). Enum values read there too:
 // - stats (ESBActorStatType): MaxShieldRate 10, BetaGauge 14, PhysicAttackPowerRate 28, RangeAttackDamageReductionRate
 //   56, FinalHPDamageReduceRate 71, TimeScale 104, MinimumHP 107, AdditiveJustActionTime 119;
 // - calculation (ESBEffectCalculationType): Static 0, MaxHPRate 4, StaticPercent 7, HealMaxHPRate 12;
 // - ActorState1 (ESBActorState, its entry at 0x145e27490): DisableTimeScale 36;
-// - Overlap: Change 1, Unique 2 (a second one is refused while the first runs). LifeType: IndependentTime 2.
+// - Overlap: Change 1, Unique 2 (a second one is refused while the first runs). LifeType: IndependentTime 2;
+// - ExpansionType1 (ESBSkillExpansionType, its entry at 0x145e2d120): JustActionTime 0, as in a row with no upgrade.
 //
 // How SB runs them (read on the same build):
 // - 0x141bc8d40 starts an effect: the targets of ActiveTargetFilterAlias get the rows of ActiveTargetEffectAliasArray
@@ -369,6 +381,47 @@ constexpr Patch kClassesPatches[] = {
     {0x1b8, Kind::name, 0, "SBOClass_Lock4000"}, // ActiveTargetFilterAlias
     // SBOClass_Shot3Lock
     {0x1b8, Kind::name, 0, "SBOClass_Lock4000"}, // ActiveTargetFilterAlias
+    // The Burst skills' rows.
+    // SBOClass_VitalHeal
+    {0x174, Kind::f32, 15.0f, nullptr}, // CalculationValue
+    // SBOClass_VitalHit
+    {0x018, Kind::string, 0, "[{\"Alias\":\"SBOClass_VitalHeal\"}]"}, // ResultSelfCommonEffect
+    // SBOClass_BurstCast
+    {0x018, Kind::f32, 0.7f, nullptr},              // Duration
+    {0x034, Kind::name, 0, "SBOClass_BurstFinish"}, // NextStepAlias
+    // SBOClass_BurstFinish
+    {0x110, Kind::string, 0,
+     "[{\"Alias\":\"UseSkill_Step\", \"Time\":0.3}, {\"Alias\":\"BlockMove_Step\", \"Time\":0.3}, "
+     "{\"Alias\":\"BlockSkill_Step\", \"Time\":0.3}]"}, // StartSelfEffect
+    // SBOClass_VitalCast
+    {0x034, Kind::name, 0, "SBOClass_VitalBlow"}, // NextStepAlias
+    // SBOClass_VitalBlow
+    {0x0cc, Kind::name, 0, "SBOClass_VitalHit"}, // SkillResultAlias
+    // SBOClass_Burst1
+    {0x058, Kind::names, 0, ""},                  // AchievementTags
+    {0x100, Kind::name, 0, "SBOClass_BurstCast"}, // FirstSkillActiveAlias
+    {0x17c, Kind::name, 0, "None"},               // AcquisitionSkillAlias
+    // SBOClass_Burst2
+    {0x058, Kind::names, 0, ""},                  // AchievementTags
+    {0x100, Kind::name, 0, "SBOClass_BurstCast"}, // FirstSkillActiveAlias
+    {0x17c, Kind::name, 0, "None"},               // AcquisitionSkillAlias
+    // SBOClass_Burst3
+    {0x058, Kind::names, 0, ""},                  // AchievementTags
+    {0x100, Kind::name, 0, "SBOClass_BurstCast"}, // FirstSkillActiveAlias
+    {0x17c, Kind::name, 0, "None"},               // AcquisitionSkillAlias
+    // SBOClass_Burst4
+    {0x058, Kind::names, 0, ""},                  // AchievementTags
+    {0x100, Kind::name, 0, "SBOClass_BurstCast"}, // FirstSkillActiveAlias
+    {0x17c, Kind::name, 0, "None"},               // AcquisitionSkillAlias
+    // SBOClass_VitalStrike
+    {0x058, Kind::names, 0, ""},                  // AchievementTags
+    {0x100, Kind::name, 0, "SBOClass_VitalCast"}, // FirstSkillActiveAlias
+    {0x17c, Kind::name, 0, "None"},               // AcquisitionSkillAlias
+    {0x140, Kind::f32, 6.0f, nullptr},            // AttackDamageRate
+    {0x144, Kind::f32, 6.0f, nullptr},            // ShieldAttackDamageRate
+    {0x18c, Kind::name, 0, "None"},               // ExpansionFromAcquisitionAlias1
+    {0x194, Kind::u8, 0, nullptr},                // ExpansionType1
+    {0x198, Kind::string, 0, ""},                 // ExpansionValue1
 };
 constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
@@ -471,6 +524,17 @@ constexpr Row kClassesRecipe[] = {
     {Table::effect, "SBOClass_Scan3Lock", "SBOClass_Scan3", 9101192u, 176, 1},
     {Table::effect, "SBOClass_Shot2Lock", "SBOClass_Shot2", 9101193u, 177, 1},
     {Table::effect, "SBOClass_Shot3Lock", "SBOClass_Shot3", 9101194u, 178, 1},
+    {Table::effect, "SBOClass_VitalHeal", "SBOClass_SurgeHeal", 9101195u, 179, 1},
+    {Table::result, "SBOClass_VitalHit", "P_Eve_Sword_Burst_MeleeCombatBuff1_1_Hit1", 9102201u, 180, 1},
+    {Table::step, "SBOClass_BurstCast", "P_Eve_Sword_Burst_MeleeCombatBuff1_1_Cast1", 9102101u, 181, 2},
+    {Table::step, "SBOClass_BurstFinish", "P_Eve_Sword_Burst_MeleeCombatBuff1_1_Finish1", 9102102u, 183, 1},
+    {Table::step, "SBOClass_VitalCast", "P_Eve_Sword_Burst_FinishAttack1_1_Cast1", 9102103u, 184, 1},
+    {Table::step, "SBOClass_VitalBlow", "P_Eve_Sword_Burst_FinishAttack1_1_Hit1", 9102104u, 185, 1},
+    {Table::skill, "SBOClass_Burst1", "P_Eve_Sword_Burst_MeleeCombatBuff1_1", 9102001u, 186, 3},
+    {Table::skill, "SBOClass_Burst2", "P_Eve_Sword_Burst_MeleeCombatBuff1_1", 9102002u, 189, 3},
+    {Table::skill, "SBOClass_Burst3", "P_Eve_Sword_Burst_MeleeCombatBuff1_1", 9102003u, 192, 3},
+    {Table::skill, "SBOClass_Burst4", "P_Eve_Sword_Burst_MeleeCombatBuff1_1", 9102004u, 195, 3},
+    {Table::skill, "SBOClass_VitalStrike", "P_Eve_Sword_Burst_FinishAttack1_1", 9102005u, 198, 8},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

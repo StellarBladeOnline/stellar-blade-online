@@ -76,9 +76,10 @@ static_assert(sizeof kJobs / sizeof kJobs[0] == kRowWordCount, "a job for each r
 // of its call stays clear of what the others use. The gate reads SB's globals; every row is built in the one lion_block
 // through SB's FName table, CopyScriptStruct and GMalloc; AddRow writes tables several batches write (rows/rows.h's
 // recipes: ItemTable for the lion, bolt, shop and teamshop batches; ShopTable and ShopItemTable for the shop, teamshop
-// and nikke ones; WorldTable and ZoneTable for the halls, sboxion and onlinemap ones; SkillTable for the lion, gardener, tendril
-// and bolt ones; SkillResultTable for the lion, tendril and bolt ones; CharacterTable, CharacterStanceTable,
-// SkillCommandTable and SkillActiveStepTable for the three Naytibas'; EffectTable for the
+// and nikke ones; WorldTable and ZoneTable for the halls, sboxion and onlinemap ones; SkillTable for the lion,
+// gardener, tendril, bolt and classes ones; SkillResultTable for the lion, tendril, bolt and classes ones; CharacterTable,
+// CharacterStanceTable and SkillCommandTable for the three Naytibas'; SkillActiveStepTable for theirs and the classes
+// one; EffectTable for the
 // lion, classes, raidgap and Survival Protocol ones; TargetFilterTable for the lion, tendril and classes ones; and four
 // more for
 // the lion and tendril ones); and the read-back runs SB's lookups over those same tables and its registry. Only ProjectileTable (bolt),

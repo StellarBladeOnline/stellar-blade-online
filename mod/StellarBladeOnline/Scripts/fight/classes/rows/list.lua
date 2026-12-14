@@ -13,6 +13,14 @@ local function row(tab,name,id,checks)
 end
 local function filter(...) return row('TargetFilterTable',...) end
 local function effect(...) return row('EffectTable',...) end
+local function step(...) return row('SkillActiveStepTable',...) end
+-- A Burst skill of EVE's made ours: its first step, no achievement, nothing she has to learn first. Its CoolTime and
+-- UseEnergyAmount are not checked: they are for Lua to write into the live row.
+local function skill(name,id,first,more)
+    local checks={{'AchievementTags','N',''},{'FirstSkillActiveAlias','n',first},{'AcquisitionSkillAlias','n','None'}}
+    for _,c in ipairs(more or {}) do checks[#checks+1]=c end
+    return row('SkillTable',name,id,checks)
+end
 -- The second wind's end: HP at 6 % or less, then its heal, whose row's name it takes.
 local WIND_END='{"checkActorStat":"ActorStatType_HP","checkActorStatCompare":"LessOrEqual",'
     ..'"CheckActorStatMaxRatePercent":true,"checkActorStatValue":6,"chainEffectAlias":"%s",'
@@ -160,5 +168,19 @@ L.ROWS={
     effect('Scan3Lock',9101192,{{'ActiveTargetFilterAlias','n','SBOClass_Lock1500'}}),
     effect('Shot2Lock',9101193,{{'ActiveTargetFilterAlias','n','SBOClass_Lock4000'}}),
     effect('Shot3Lock',9101194,{{'ActiveTargetFilterAlias','n','SBOClass_Lock4000'}}),
+    -- The Burst skills' rows.
+    effect('VitalHeal',9101195,{{'CalculationValue','f',15}}),
+    row('SkillResultTable','VitalHit',9102201,{{'ResultSelfCommonEffect','s','[{"Alias":"SBOClass_VitalHeal"}]'}}),
+    step('BurstCast',9102101,{{'Duration','f',0.7},{'NextStepAlias','n','SBOClass_BurstFinish'}}),
+    step('BurstFinish',9102102,{{'StartSelfEffect','s','[{"Alias":"UseSkill_Step", "Time":0.3}, '
+        ..'{"Alias":"BlockMove_Step", "Time":0.3}, {"Alias":"BlockSkill_Step", "Time":0.3}]'}}),
+    step('VitalCast',9102103,{{'NextStepAlias','n','SBOClass_VitalBlow'}}),
+    step('VitalBlow',9102104,{{'SkillResultAlias','n','SBOClass_VitalHit'}}),
+    skill('Burst1',9102001,'SBOClass_BurstCast'),
+    skill('Burst2',9102002,'SBOClass_BurstCast'),
+    skill('Burst3',9102003,'SBOClass_BurstCast'),
+    skill('Burst4',9102004,'SBOClass_BurstCast'),
+    skill('VitalStrike',9102005,'SBOClass_VitalCast',{{'AttackDamageRate','f',6},{'ShieldAttackDamageRate','f',6},
+        {'ExpansionFromAcquisitionAlias1','n','None'},{'ExpansionType1','e',0},{'ExpansionValue1','s',''}}),
 }
 return L

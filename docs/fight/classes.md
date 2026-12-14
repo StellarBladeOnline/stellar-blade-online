@@ -270,6 +270,9 @@ A tool is one EffectTable row put on EVE. The `classes` batch adds 94 EffectTabl
 TargetFilterTable rows (9101901 to 9101906) through SB's own AddRow, as every batch of `native/src/rows/rows.h`. The
 tools below use the first 45 and 5. The others, 9101101 to 9101194 and 9101906, are for the class trees
 (`fight/classes/progress/nodes.lua`). The batch needs no pak and no Survival Protocol.
+It also adds 11 rows for class skills on the Burst buttons, which nothing starts yet: 5 in SkillTable (9102001 to
+9102005), 4 in SkillActiveStepTable (9102101 to 9102104), one in SkillResultTable (9102201) and one in EffectTable
+(9101195).
 Mending field uses SB's own `Item_Heal_Grenade` (8000117). The keep (`core/keep.lua`) loads what its effects show ahead:
 the first field of a session gave a 280 ms frame in the game test.
 
