@@ -15,7 +15,8 @@ local function new()
     return Tier.new({save=function() return key,replay end,
         read=function(k) if unread then return nil,true end return files[k] end,
         write=write,keep=function(k,text) return write(k..'.old',text) end,
-        finished=function() return finished end,cycle=function() return count end,low=function(tier) return base<tier end,missions=function() return reads end,clock=function() return now end,
+        finished=function() return finished end,cycle=function() return count end,
+        low=function(tier) return base<tier end,missions=function() return reads end,clock=function() return now end,
         say=function(...) said[#said+1]=table.concat({...},' ') end,log=function(m) logs[#logs+1]=m end})
 end
 local t=new()

@@ -39,7 +39,8 @@ end
 -- o: save() the save's key (its own file), nil off a coop save, in Online and after sbo off, then true in a replay
 -- save; read(key) that file's text, or nil and true when it is there and cannot be read; write(key, text) true once on
 -- disk; keep(key, text) the same for the v1 file beside it; finished() whether the story is finished, nil when not
--- read; cycle() the New Game+ count, nil when not read; low(tier) whether the enemies fight below that tier; missions() the 14 reads as one text, nil when not read; say(id, ...) a notice; clock() in seconds; log(m).
+-- read; cycle() the New Game+ count, nil when not read; low(tier) whether the enemies fight below that tier; missions()
+-- the 14 reads as one text, nil when not read; say(id, ...) a notice; clock() in seconds; log(m).
 function Tier.new(o)
     local self={}
     local replay=false -- A replay save of save key is loaded, not that save itself.
