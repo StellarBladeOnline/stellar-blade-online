@@ -1631,6 +1631,10 @@ function GunMode.new(env)
             local ok_i,err_i=true,nil
             if s.prof then s.prof('layer_misc') end
             s.ik.want=want -- the v4 pin follows the layer clip (aim, carry, reload)
+            s.ik.run=mode_ik=='carry' and g.try(function()
+                local v=p:GetVelocity()
+                return require('fight.gunmode.ik').run(math.sqrt(v.X*v.X+v.Y*v.Y))
+            end) or 0
             s.ik.reload_k=(want=='reload' and s.reload_until) and 1-(s.reload_until-now)/(s.reload_len or 1) or nil
             single.no_laser=want=='reload'
             if not s.g1_hold then ok_i,err_i=pcall(s.ik.tick,pc,p,s.rifle,mode_ik,ppi) end -- g1's AimRot test freezes the IK writes
