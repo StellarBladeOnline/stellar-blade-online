@@ -10,8 +10,20 @@ and no Coop session were tried. All 17 class skills on the [Burst buttons](#the-
 that day (2bfe3b863), on a keyboard alone. A button whose skill had just been changed with `sbo class burst` did
 nothing on the first press in 6 of about 130 tries. It worked seconds later. The cause is not known. It took no Burst.
 37 presses with no change all worked. The game's Burst buttons on screen show no icon for a class skill where EVE has
-not bought her own skill of that button. The XP, the steps, the class tree page and the new Mending field have not run
-in the game yet.
+not bought her own skill of that button.
+
+A fifth test that day (cded08f66), alone on keyboard and mouse, covered the XP, the steps, the class tree page and the
+Mending field:
+
+- The field heals 5 % of max HP a second. Two charges, the recast of Sentry, Barrier and Shield boost, two sentries, two
+  marks, two enemies in Stasis and the stun of Shield breaker do what the [nodes](#the-nodes) say. Vital strike with its
+  tier 3 node fills 15 % of the shield once on several enemies.
+- Keyboard and mouse buy steps. A node stays closed until the one before it is full and its tier is open. The steps stay
+  after a reload of the Lua part. The missions pay once. XP over 25,000 is lost.
+- The longest frame gap in the minute of the purchases was 46 ms.
+
+Not tried: a pad, a Coop session, the slow of Barrier at tier 5, Scanner on a raid boss at a phase change, a story
+mission finished in play.
 
 ## What players see
 
