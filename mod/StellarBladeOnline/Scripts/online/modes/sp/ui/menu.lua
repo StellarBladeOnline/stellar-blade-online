@@ -435,6 +435,8 @@ function Menu.new(o)
     end
 
     function self.is_open() return open end
+    -- Open on that tab (a Menu.TABS id).
+    function self.on(id) return open and Menu.TABS[tab]==id end
     -- tab: a tab id or number (default: the last one); pick: a tier to focus. true, or false, why (English), the
     -- player's words.
     function self.open(want,pick)

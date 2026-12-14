@@ -106,6 +106,7 @@ if M.link then
         M.guarded('tiers',M.tiers.tick)
         M.guarded('tiers',M.tiers_hurt.tick,M.off) -- The tier traits' rows: their wait and read-back.
         M.guarded('raid',M.raid.tick)
+        M.guarded('tour',M.tour.tick) -- Lily's guide: after sbo off too, her body leaves.
         -- Enemy scaling (fight/scaling/scaling.lua), after SP's relay: it reads its party export. It asks nothing after
         -- sbo off.
         M.guarded('scaling',M.scaling.tick)

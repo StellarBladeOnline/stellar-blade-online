@@ -213,10 +213,10 @@ function Economy.new(o)
     -- already bought), so a retry counts as done. A line still pending after settle() gives nil and try again. A
     -- dropped line no longer blocks the key. Else nil or false and why (Ledger.UNWRITTEN third, true on a file
     -- error).
-    local function raid_step(kind,least)
+    local function step(prefix,kind,least)
         return guard(function(key,amount)
-            if type(key)~='string' or #key>80 or not key:match('^raid[%w@#%-]+$') then
-                return nil,'the key is raid followed by letters, digits, @, # or -'
+            if type(key)~='string' or #key>80 or not key:match('^'..prefix..'[%w@#%-]+$') then
+                return nil,'the key is '..prefix..' followed by letters, digits, @, # or -'
             end
             if math.type(amount)~='integer' or amount<least then
                 return nil,'the amount is a whole number of '..least..' or more'
@@ -248,8 +248,12 @@ function Economy.new(o)
             return nil,why,mark
         end)
     end
-    self.raid_pay=raid_step('pay',0)
-    self.raid_spend=raid_step('spend',1)
+    self.raid_pay=step('raid','pay',0)
+    self.raid_spend=step('raid','spend',1)
+    -- Lily's gift (online.tour): one ledger pay line, key tour-lily, so once on this coop save. raid_pay's returns: the
+    -- new total, and already paid when the line was there.
+    local tour=step('tour','pay',1)
+    self.tour_pay=function(amount) return tour('tour-lily',amount) end
     -- This save's ledger lines whose key starts with prefix (plain text), any state: {kind, key, amount, state} each.
     -- Or false and why (true third on a file error).
     self.ledger_keys=guard(function(prefix)

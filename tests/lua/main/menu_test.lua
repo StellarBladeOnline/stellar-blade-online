@@ -1083,7 +1083,8 @@ end)()
     key('F5'); assert(tabs():find('Online*',1,true),tabs()); key('F5'); clock=clock+1
     bt.me.at.X=1000; disk.files[CATALOGUE]=nil; clock=clock+2.5; quarter()
     assert(not kit_shown.line_hint,'Without SP: no hint')
-    key('F5'); assert(tabs()=='Online*|Shop|Settings|Help',tabs()); key('F5')
+    -- Lily's guide keeps the Modes tab on this coop save (steamid=7), alone there without SP.
+    key('F5'); assert(tabs()=='Online*|Shop|Modes|Settings|Help',tabs()); key('F5')
     -- The raid kiosk, after SP's spots: where they give no hint, its own shows and its press is taken.
     local kiosk={hint=function() return {say=function() return 'Raid kiosk' end} end,presses=0}
     function kiosk.press() kiosk.presses=kiosk.presses+1; return true end
