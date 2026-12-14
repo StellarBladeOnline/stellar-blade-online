@@ -169,7 +169,8 @@ for id,e in pairs(node) do
     elseif not words[id] then
         local _,s=next(m.off or {})
         words[id]=m.cooldown and (parts>1 and 'cooldowns' or 'cooldown') or m.charges and 'charges'
-            or m.again and 'again' or s and (parts>1 and 'off_both' or s==math.huge and 'at_once' or 'off') or m.active and 'lasts'
+            or m.again and 'again'
+            or s and (parts>1 and 'off_both' or s==math.huge and 'at_once' or 'off') or m.active and 'lasts'
     end
     local said_by
     local spy=setmetatable({},{__index=function(_,k) said_by=k return t.says[k] end})

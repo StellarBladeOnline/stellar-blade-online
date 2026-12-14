@@ -37,7 +37,8 @@ local function rows()
 end
 -- no file: level 1 with a point; escalation closed, its tiers on the late nodes
 local LATE='Escalation tier 2\n%s|Escalation tier 4\n'
-local FRESH='Vitalist, level 1|Points: 1\nClass XP|0 / 120\nReset points|\nHeal pulse|head\nQuick pulse|Cost: 1\nDeep pulse|Cost: 2\n'
+local FRESH='Vitalist, level 1|Points: 1\nClass XP|0 / 120\nReset points|\nHeal pulse|head\nQuick pulse|Cost: 1\n'
+    ..'Deep pulse|Cost: 2\n'
     ..'Shield pulse|'..LATE:format('Twin pulse')..'Second wind|head\nEarly wind|Cost: 1\nLong wind|Cost: 2\n'
     ..'Strong wind|'..LATE:format('Hard return')..'Both tools|head\nField medic|Cost: 1\nFresh start|Cost: 2\n'
     ..'Beta pulse|'..LATE:format('After glow'):sub(1,-2)
@@ -113,8 +114,8 @@ nav('click'); assert(lit().value=='Taken' and writes==3 and file:find('tree=3.0.
 hovered=1 -- A heading under the mouse takes nothing.
 for i,s in ipairs(drawn.specs) do if s.kind=='header' then hovered=i end end
 nav('click'); assert(lit().label=='Field medic' and writes==3)
--- two clicks of a still mouse on any slot, wherever the list stands and whether the hover scrolled it first: they act on
--- the row that is there. Only the Reset row gives the points back
+-- two clicks of a still mouse on any slot, wherever the list stands and whether the hover scrolled it first: they act
+-- on the row that is there. Only the Reset row gives the points back
 local kept,count=file,writes
 for start=1,18 do for _,hover in ipairs({false,true}) do for slot=1,11 do
     file=HEAD..'vitalist xp=283620 tree=1.1.1\n'; new(); tier=6

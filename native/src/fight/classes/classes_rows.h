@@ -36,8 +36,8 @@
 //   one EVE is locked on to (0 with no lock), after the same distance, state and wall tests as TargetType Enemy. The
 //   ...Lock rows are the scanner, the long shot and the stasis on that enemy. wheel/lock.h says when they are used.
 //   Each tree row that replaces the scanner's or the long shot's has one too.
-// - 0x141bcd290 works out a stat's value. FinalHPDamageReduceRate takes its rate off the damage, held between -5 and 1:
-//   the mark's -25 % adds a quarter. SB adds all rows of that stat up (0x141a64f60) and holds a boss at 90 to 100 %
+// - 0x141bcd290 picks an effect's targets and works out what its row takes from or adds to a stat of theirs. The target's
+//   FinalHPDamageReduceRate takes its rate off HP damage, held between -5 and 1: the mark's -25 % adds a quarter. SB adds all rows of that stat up (0x141a64f60) and holds a boss at 90 to 100 %
 //   while nothing may hurt it (the Raven Beast's and the Elder's flights, a phase change). The mark would let a quarter
 //   through, so it ends once the stat reads 0.6 with its own -0.25 in it. Mark3 takes -0.35 and ends at 0.5: the same
 //   85 % of the enemy's own.
