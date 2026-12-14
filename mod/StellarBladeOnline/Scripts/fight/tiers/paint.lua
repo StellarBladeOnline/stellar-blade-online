@@ -111,6 +111,7 @@ function Paint.new(o)
         local colour=Paint.COLOURS[mark.tier]
         if not colour then return end
         local tinted=0
+        local rec -- the record once it holds this pass's mesh
         local ok,e=pcall(function()
             local mesh=assert(U.valid(actor.Mesh),'no mesh')
             local mesh_at=U.address(mesh)
@@ -124,6 +125,7 @@ function Paint.new(o)
                 records[address]=r
             end
             r.mesh,r.tier,r.boss=mesh,mark.tier,mark.boss==true
+            rec=r
             local col={X=colour[1],Y=colour[2],Z=colour[3]}
             if HAS_BASE_TINT[class_of(actor)] then
                 local b=BASE_TINT_BOOST
@@ -145,9 +147,15 @@ function Paint.new(o)
                     slot:SetVectorParameterValue(FName(BASE_TINT),{R=col.X*b,G=col.Y*b,B=col.Z*b,A=1})
                 end
             end
-            local m=U.valid(mesh:GetMaterial(0))
-            r.mid=m and U.address(m)
         end)
+        -- Slot 0 is read after a raise too: an OnMaterials call before it already made the slots our instances, and
+        -- restore() gives the saved materials back only while slot 0 is ours.
+        if rec then
+            pcall(function()
+                local m=U.valid(rec.mesh:GetMaterial(0))
+                rec.mid=m and U.address(m)
+            end)
+        end
         found[address]=nil
         -- Only with a record: restore() gives the speed and size back with the look it saved.
         if o.body and records[address] and U.valid(actor) then pcall(o.body.apply,actor,mark.tier,mark.boss) end

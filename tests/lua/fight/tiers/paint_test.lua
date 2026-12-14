@@ -254,6 +254,17 @@ one={{tier=1,boss=false,addr=0xa1}}
 for _=1,8 do t=t+1.25 p.tick('on',one) end
 assert(#logs==1 and logs[1]:find('Y_C',1,true),logs[1])
 
+-- an engine error after the glow colour made the slots instances: off still gives the saved materials back
+p=new()
+a=actor(0xa1,'Y_C')
+first0,first1=a.Mesh.slots[0],a.Mesh.slots[1]
+a.mesh.SetScalarParameterValueOnMaterials=function() error('no such parameter') end
+actors={a}
+p.tick('on',{{tier=1,boss=false,addr=0xa1}})
+assert(a.Mesh.slots[0].mid,'the glow colour made instances')
+p.tick('off',{})
+assert(a.Mesh.slots[0]==first0 and a.Mesh.slots[1]==first1,'the saved materials back after a failed paint')
+
 -- a mesh made again: painted again, its own materials saved; stop() gives those back and leaves the old mesh alone
 p=new()
 a=actor(0xa1,'X_C')
