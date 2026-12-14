@@ -41,6 +41,9 @@ constexpr float kMaxRate = 50;       // catalogue hp and atk rates: 0 to 50
 // FSBActor stats (fight/tiers/tiers.h reads the same): 1 HP; 4 MaxHPRate, MaxHP = (1 + stat 4) x stat 3 (SetStat
 // 0x141a68770), and HP gains the raise too; 28 PhysicAttackRate, which derives stat 26.
 constexpr int kStatHp = 1, kStatMaxHpValue = 3, kStatMaxHpRate = 4, kStatAttackRate = 28;
+// Read for the fight's log lines: 2 MaxHP (FSBActor +0x120) and 26 PhysicAttackPower (+0x180), which is
+// (1 + stat 28) x stat 27. SetStat 0x141a68770 writes both.
+constexpr int kStatMaxHp = 2, kStatAttack = 26;
 
 // The death rule: 4 (Despawn) and 5 (Destroy) also follow a plain despawn, so they are not a kill.
 inline bool dead(int32_t life) { return life == kLifeDead; }
@@ -309,6 +312,38 @@ struct Seen {
   int32_t life = 0;         // FSBActor +0x2600
   int32_t hp = 0;           // stat 1
   uint32_t last_player = 0; // logic actor +0x638
+};
+
+// The log's two lines of one boss's fight: once it is up with its raise in its stats, and once it ends.
+struct Fight {
+  uint32_t guid = 0; // the boss the first line told of, 0 for none
+  uint64_t since = 0;
+  float max_hp = 0, attack = 0, eve = 0; // stats 2 and 26 and EVE's stat 2 at the last read; 0: not read
+  // One turn's read of the boss alive. The first line, or "".
+  std::string up(uint32_t g, int tier, float hp, float atk, float eve_hp, uint64_t now_ms) {
+    const bool first = g != guid;
+    if (first)
+      since = now_ms, eve = 0;
+    guid = g, max_hp = hp, attack = atk;
+    if (eve_hp > 0)
+      eve = eve_hp; // A turn that does not find her keeps the last one.
+    return first ? "raid boss " + std::to_string(g) + " up: raid tier " + std::to_string(tier) + ", " + numbers() : "";
+  }
+  // The boss the first line told of is over (how: killed, or gone and why). The last line, or "" without a first.
+  std::string over(const std::string &how, uint64_t now_ms) {
+    if (!guid)
+      return "";
+    const std::string line = "raid boss " + std::to_string(guid) + " " + how + " after " +
+                             std::to_string((now_ms - since) / 1000) + " s: " + numbers();
+    guid = 0;
+    return line;
+  }
+
+private:
+  static std::string whole(float v) { return v > 0 ? std::to_string(std::llround(v)) : "unread"; }
+  std::string numbers() const {
+    return "MaxHP " + whole(max_hp) + ", attack " + whole(attack) + " (stat 26), EVE's MaxHP " + whole(eve);
+  }
 };
 
 class Raid {

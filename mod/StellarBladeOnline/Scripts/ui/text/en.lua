@@ -184,7 +184,8 @@ return {
         ['online.auth']='SBO sign-in',['online.mmo']='Shared world',['online.staff']='Staff tools',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='World tiers',['world.raids']='Raid bosses',
         ['fight.scaling']='Enemy scaling',
-        ['online.entry']='Online entry',['online.tour']="Lily's guide",['fight.classes']='Classes'},
+        ['online.entry']='Online entry',['online.tour']="Lily's guide",['fight.classes']='Classes',
+        ['story.escalation']='Escalation'},
     -- The shared enemies' notices (main.lua): on, off, stopped, and what keeps sbo fight on from sharing (%s: her
     -- name). The title question's buttons are saves.convert and saves.play.
     fight={on='Shared enemies on: %d enemies linked.',one='Shared enemies on: 1 enemy linked.',
@@ -963,6 +964,21 @@ return {
     -- back (the seeds, the new total). The page (world/raids/ui/page.lua): its title (also the kiosk's hint in SBO
     -- Xion), its headings, a raid's row and state, the Leave the raid and Online rows, the confirm notes and why a
     -- row refuses.
+    -- The Escalation page (story/escalation/ui/page.lua) and the notice of a raised tier.
+    escalation={title='Escalation',no_save='Load a coop save first',wait='This save is being read',
+        unfinished='Finish the story first',
+        unfinished_why='Finish the story on this save to open Escalation. Any ending counts.',
+        broken='The Escalation file is damaged',
+        broken_why='The Escalation file of this save cannot be read. It stays as it is. Repair or remove it, then load the save again.',
+        open='Open Escalation',
+        confirm='Raid bosses above your tier hit much harder. Kills pay by your tier. There is no way back. Select again within 3 s to open it.',
+        opened='Escalation is open. You start at tier 0.',
+        unwritten='Not opened: the Escalation file could not be written.',tier='Escalation tier %d of 6',
+        next='Next: beat a tier %d raid boss',next_god='Next: beat the boss of a god spot',
+        top='You reached the highest tier',
+        how='A raid zone boss above your tier raises it by one. One tier above you is extremely hard. Two or more: one hit can kill.',
+        how_god='A god spot always has a tier 6 boss. There is one in the Wasteland and one in the Great Desert.',
+        raised='Escalation: you are tier %d now.'},
     raids={near='Raid: the boss is here.',
         paid='Raid boss down: +%d Beta Seeds, %d in all.',
         refund='Raid: the warp price is paid back: +%d Beta Seeds, %d in all.',
@@ -973,7 +989,10 @@ return {
         confirm='Select again within 3 s to warp for %d Beta Seeds.',
         confirm_leave='Select again within 3 s to leave the raid.',
         locked_why='This raid is locked: clear its tier in Survival Protocol first.',
-        down_why='This boss is back in %d:%02d.'},
+        down_why='This boss is back in %d:%02d.',
+        gap1='One tier above you: extremely hard.',gap2='Far above you: one hit can kill.',
+        enrage_soon='The boss is enraged in 60 s.',enrage='The boss is enraged: one hit can kill.',
+        capped='Raid boss down. You have earned all raid Beta Seeds of today.'},
     -- The raid zone bosses' titles on SB's boss bar (world/raids/zones/bodies.lua's keys), at raid tier 1 to 6. The SB
     -- names in them stay in Latin letters, as SB's English writes them.
     raid_bosses={

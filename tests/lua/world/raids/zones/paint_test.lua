@@ -93,6 +93,12 @@ assert(#logs==1 and logs[1]=='raid zone: CH_M_NA_03_BP_C coloured (tier 1, base 
 calls={}
 for _=1,8 do t=t+0.25 p.tick('on',{{tier=1,boss=false,addr=0xa1}}) end
 assert(count('vector')==0 and count('scalar')==0)
+-- actors(): the listed ones it found, for the god spot's blink; none once the actor is gone or left the list
+local seen=p.actors()
+assert(#seen==1 and seen[1].address==0xa1 and seen[1].actor==a)
+a.gone=true; assert(#p.actors()==0); a.gone=nil
+p.tick('on',{}); assert(#p.actors()==0 and a.mesh.slots[0].mid,'off the list, its colour not given back yet')
+p.tick('on',{{tier=1,boss=false,addr=0xa1}}); assert(#p.actors()==1)
 -- a status with no tiers state (a refused read): no call, the colour stays
 calls={}
 p.tick(nil,{})
@@ -223,6 +229,16 @@ actors={a}
 one={{tier=1,boss=false,addr=0xa1}}
 for _=1,8 do t=t+1.25 p.tick('on',one) end
 assert(#logs==1 and logs[1]:find('Y_C',1,true),logs[1])
+-- actors() has it all the same: the god spot's boss blinks without its colour too. So with no mesh at the first scan
+assert(#p.actors()==1 and p.actors()[1].actor==a)
+p.tick('on',{}); assert(#p.actors()==0)
+p=new()
+a=actor(0xa1,'Z_C')
+actors={a}
+a.mesh.gone=true; p.tick('on',one); a.mesh.gone=nil
+t=t+0.25; p.tick('on',one)
+assert(#logs==1 and logs[1]:find('no mesh',1,true) and #p.actors()==1 and p.actors()[1].actor==a,logs[1])
+a.gone=true; assert(#p.actors()==0)
 
 -- a mesh made again: painted again, its own materials saved; stop() gives those back and leaves the old mesh alone
 p=new()

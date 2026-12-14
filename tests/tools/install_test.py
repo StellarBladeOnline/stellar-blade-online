@@ -388,7 +388,8 @@ with tempfile.TemporaryDirectory() as tmp:
                               'world/raids/clock', 'world/raids/commands',
                               'world/raids/kiosk', 'world/raids/raid', 'world/raids/rules', 'world/raids/spots',
                               'world/raids/ui/page',
-                              'world/raids/zones/bodies', 'world/raids/zones/draw', 'world/raids/zones/flow',
+                              'world/raids/zones/blink', 'world/raids/zones/bodies', 'world/raids/zones/draw',
+                              'world/raids/zones/flow', 'world/raids/zones/gap', 'world/raids/zones/gap_rows',
                               'world/raids/zones/list', 'world/raids/zones/look', 'world/raids/zones/paint',
                               'world/raids/zones/rules', 'world/raids/zones/title',
                               'fight/scaling/commands', 'fight/scaling/scaling',
@@ -402,6 +403,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'fight/classes/choice', 'fight/classes/classes', 'fight/classes/commands',
                               'fight/classes/rows/list', 'fight/classes/rows/rows',
                               'fight/classes/tools/cooldown', 'fight/classes/tools/use', 'fight/classes/ui/page',
+                              'story/escalation/commands', 'story/escalation/tier', 'story/escalation/ui/page',
                               *(f'{module}/wiring' for module in ('online/partner', 'online/modes/nightop',
                                                                   'fight/bosses', 'online/group',
                                                                    'online/modes/race', 'eve', 'story/scenes',
@@ -417,7 +419,7 @@ with tempfile.TemporaryDirectory() as tmp:
                                                                    'world/xionlift', 'online/auth', 'online/mmo',
                                                                    'online/staff', 'online/entry', 'online/modes/sp',
                                                                    'fight/tiers', 'world/raids', 'fight/scaling',
-                                                                   'online/tour', 'fight/classes')),
+                                                                   'online/tour', 'fight/classes', 'story/escalation')),
                               'version'))}
     assert set(files) == shipped - docs, sorted(files)
     assert not [rel for rel in files
