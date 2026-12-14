@@ -218,6 +218,28 @@ int main() {
     assert(!pad_ready(pad, r));
   }
 
+  // A block near the image: the nearest free one below, above it when the memory below is full, none out of reach.
+  {
+    const uint64_t pad = 0x141e34cf8, grain = 0x10000;
+    uint64_t hole = 0, held = 0; // The one free 64 KB block, and a free one nobody can take.
+    const auto look = [&](uint64_t p, Region &r) {
+      r.free = p == hole || p == held;
+      r.first = r.free ? p : p < 0x140000000 ? (p & ~0xfffffull) : p < 0x156000000 ? 0x140000000 : (p & ~0xfffffull);
+      r.end = r.free ? p + grain : p < 0x140000000 || p >= 0x156000000 ? (p & ~(grain - 1)) + 0x1800 : 0x156000000;
+      return true;
+    };
+    const auto take = [&](uint64_t p) { return p == hole ? reinterpret_cast<uint8_t *>(p) : nullptr; };
+    const auto found = [&](uint64_t at) {
+      hole = at;
+      return reinterpret_cast<uint64_t>(near_block(pad, grain, look, take));
+    };
+    uint8_t jmp[16];
+    for (const uint64_t at : {0x13fff0000ull, 0x126cf0000ull, 0x1818b0000ull, 0x1bfcf0000ull})
+      assert(found(at) == at && rel32(jmp, pad, at));
+    held = 0x13fff0000;
+    assert(found(0x13ffe0000) == 0x13ffe0000 && found(0x1818b0000) == 0x1818b0000);
+    assert(!found(0xc0000000) && !found(0x1c2000000) && !found(0));
+  }
   std::puts("nopause_test: ok");
   return 0;
 }

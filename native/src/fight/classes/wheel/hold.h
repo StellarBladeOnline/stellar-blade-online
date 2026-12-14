@@ -67,6 +67,36 @@ inline bool pad_ready(const uint8_t *at, const uint8_t *mine) {
   }
   return free || ours;
 }
+// A block for the relay within rel32 reach of at: the nearest free one below it, else the nearest one above it. A game
+// that ran a while can have none left on one side. look(address, region) reads the pages about an address, false when
+// it cannot. take(address) allocates there, null when it cannot. grain: what a block's address is a multiple of.
+constexpr uint64_t kReach = 0x7fff0000;
+struct Region {
+  uint64_t first = 0, end = 0; // The first byte of its whole allocation, the end of its pages.
+  bool free = false;
+};
+template <class Look, class Take> uint8_t *near_block(uint64_t at, uint64_t grain, Look look, Take take) {
+  const uint64_t home = at & ~(grain - 1), lowest = at > kReach + grain ? at - kReach : grain;
+  Region r;
+  for (uint64_t p = home - grain; p >= lowest && look(p, r);) {
+    if (r.free) {
+      if (uint8_t *got = take(p))
+        return got;
+      p -= grain;
+    } else if (r.first < lowest + grain) {
+      break;
+    } else {
+      p = (r.first & ~(grain - 1)) - grain;
+    }
+  }
+  for (uint64_t p = home + grain; p + grain <= at + kReach && look(p, r);) {
+    if (r.free)
+      if (uint8_t *got = take(p))
+        return got;
+    p = r.free || r.end <= p ? p + grain : (r.end + grain - 1) & ~(grain - 1);
+  }
+  return nullptr;
+}
 // What the game thread does with the patch this frame: in while Lua asks it, out after sbo off, a fault or a refusal.
 enum class Patch : uint8_t { keep, write, restore };
 inline Patch patch(bool want, bool blocked, bool faulted, bool refused, bool patched) {
