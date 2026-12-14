@@ -6,7 +6,8 @@
 EVE skin MIs, one in a DLC folder, two groups each, three baked maps) with a made-up master. The plan must list the
 maps with their settings (the LOD bias too), the stand-ins (game textures of the MICs and of the master in its order, the profile, the
 master, each EVE MI under it), the never-cook folders (every stand-in's, none holding a cook folder) and one cook folder
-for the Lily folder and its Skin sub-folder. Each broken copy must stop the plan: a parameter that is not global, a name
+for the Lily folder and its Skin sub-folder. A master's one null texture keeps its place in the stand-in's list. Each
+broken copy must stop the plan: a master with two null textures, a parameter that is not global, a name
 outside the master's runtime list, a master without json, a DXT5 map whose alpha is all 255 (Unreal would cook DXT1),
 a PNG that does not hash as the manifest says, a size the PNG does not have, a format SB's skin maps do not use, a
 texture under SBO's folder that is no baked map, a map no MIC uses, a parent other than the EVE MI. A never-cook folder
@@ -88,6 +89,15 @@ ic.check_never(never, roots)
 for bad in (['/Game/Art/Character'], ['/Game/Art/Character/SBO/Lily/Skin']):
     try: ic.check_never(bad, roots); raise AssertionError('a never-cook folder overlapping %s passed' % bad)
     except ValueError: pass
+def nulled(n):   # n null entries in the master's referenced textures (MA_CH_P_EVE_10 has one, its 10th)
+    m = copy.deepcopy(masters); m[MASTER]['Properties']['CachedExpressionData']['ReferencedTextures'][1:1] = [None] * n
+    return m
+p = ic.skin_plan([skin], nulled(1))
+assert p['masters'][0]['refs'] == REFS[:1] + [None] + REFS[1:], p['masters'][0]['refs']   # the stand-in's empty sample in its place
+assert p['game_textures'] == plan['game_textures'], p['game_textures']
+ic.check_never(ic.never_cook(parts, p), roots)
+try: ic.skin_plan([skin], nulled(2)); raise AssertionError('a master with two null textures passed')
+except ValueError as e: assert 'more than one null texture' in str(e), str(e)
 want = ic.expected_cooked([mesh, skin])
 assert want['/Game/Art/Character/SBO/Lily/SBO_Lily_Artemis_Neck'] is True and want[A] is False and len(want) == 1 + 3 + 4, want
 

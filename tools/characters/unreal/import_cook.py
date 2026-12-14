@@ -33,13 +33,14 @@
 # path with the EVE MI's game path as parent and only parameter values: the manifest's scalars, vectors and textures as
 # global parameters (index -1), the profile with bOverrideSubsurfaceProfile. It sets no static parameter and no base
 # property override, so it has no permutation of its own and draws with its parent's shaders. Stand-ins, never cooked:
-# each master (a Material with a texture sample of each texture the master references, in the master's order, so a MIC
-# carries the game's CachedReferencedTextures; its shading model and usage flags), each EVE MI (a plain MIC under its
-# master's stand-in; one there already must have that parent or none), each game texture a MIC or a master names and
-# the profile. Before the editor runs the driver checks the plan: every name a MIC sets is in its master's runtime
-# parameter list, every parameter is global, every map's PNG has the manifest's hash and size, a DXT5 map has alpha
-# below 255 (Unreal picks DXT1 otherwise), each format is one SB uses for that kind of map, each texture a MIC names under
-# SBO's folder is a baked map. It writes the plan as skin_plan.json into the work folder.
+# each master (a Material with a texture sample of each texture the master references, in the master's order, an empty
+# one at its null if it has one, so a MIC carries the game's CachedReferencedTextures; its shading model and usage
+# flags), each EVE MI (a plain MIC under its master's stand-in; one there already must have that parent or none), each
+# game texture a MIC or a master names and the profile. Before the editor runs the driver checks the plan: every name a
+# MIC sets is in its master's runtime parameter list, every parameter is global, every map's PNG has the manifest's hash
+# and size, a DXT5 map has alpha below 255 (Unreal picks DXT1 otherwise), each format is one SB uses for that kind of
+# map, each texture a MIC names under SBO's folder is a baked map. It writes the plan as skin_plan.json into the work
+# folder.
 import os, sys, json, time, signal, shutil, subprocess, struct, hashlib, math
 
 try:
@@ -105,8 +106,9 @@ def master_info(mat):
     """A master's referenced texture packages in order, its runtime parameter names per kind, shading model and usage flags."""
     P = mat['Properties']; ce = P['CachedExpressionData']
     names = {k: {p['Name'] for p in ce['Parameters'].get(key, {}).get('ParameterInfos', [])} for k, key in RUNTIME.items()}
-    refs = [package(t['ObjectPath']) for t in ce['ReferencedTextures'] if t]
-    if len(refs) != len(ce['ReferencedTextures']): raise ValueError(mat['Package'] + ' references a null texture')
+    refs = [package(t['ObjectPath']) if t else None for t in ce['ReferencedTextures']]
+    # a null is a texture sample without texture (MA_CH_P_EVE_10's 10th): the list adds it once (AddUnique), so one at most
+    if refs.count(None) > 1: raise ValueError(mat['Package'] + ' references more than one null texture')
     usage = {k: bool(v) for k, v in P.items() if k.startswith('bUsedWith')}
     return {'refs': refs, 'names': names, 'shading_model': P.get('ShadingModel', 'EMaterialShadingModel::MSM_DefaultLit').split('::')[-1],
             'blend_mode': P.get('BlendMode', 'EBlendMode::BLEND_Opaque').split('::')[-1], 'two_sided': bool(P.get('TwoSided', False)),
@@ -159,7 +161,7 @@ def skin_plan(mans, masters, files=True):
                                   'textures': e['textures'], 'profile': e['profile']}
     unused = sorted(set(tex) - set(used))
     if unused: raise ValueError('maps no MIC uses: %s' % unused[:5])
-    for m in info: ext.update(info[m]['refs'])
+    for m in info: ext.update(r for r in info[m]['refs'] if r)
     return {'textures': [tex[k] for k in sorted(tex)], 'game_textures': sorted(ext), 'profiles': sorted(profiles),
             'masters': [dict(path=k, **{x: v for x, v in info[k].items() if x != 'names'}) for k in sorted(info)],
             'parents': [{'path': k, 'master': parents[k]} for k in sorted(parents)], 'mics': [mics[k] for k in sorted(mics)]}
@@ -340,7 +342,7 @@ def import_skins(plan, log):
             mat.set_editor_property(''.join('_' + c.lower() if c.isupper() else c for c in k[1:]).lstrip('_'), v)
         for i, p in enumerate(m['refs']):
             e = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSample, -600, 240 * i)
-            e.set_editor_property('texture', unreal.load_asset(p))
+            if p: e.set_editor_property('texture', unreal.load_asset(p))   # none: the master's null, an empty sample in its place
         mel.recompile_material(mat); eal.save_loaded_asset(mat, only_if_is_dirty=False)
         log('stand-in master', m['path'], len(m['refs']), 'texture samples')
     for p in plan['parents']:
