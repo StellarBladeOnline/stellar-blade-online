@@ -866,6 +866,16 @@ def _blend_region(ty, tx, lab_, seam, w):
         k = gi[ry, rx]; ok &= (k >= 0) & (gl[ry, rx] != i); k = np.where(ok, k, gi[np.where(near_, jy, 0), np.where(near_, jx, 0)]); ok = near_ & (k >= 0)
         src[o[ok]] = k[ok]; a[o[ok]] = 0.5 * (1 - smooth(r[ok] / w)) * edge[yy[o[ok]], xx[o[ok]]]
     return src, a
+def uv_places(V, F):
+    """One triangle per place in the UV square (the meshes repeat the same skin): the triangle kept per place and the
+    place of each triangle. The first mesh wins a place. In one mesh a mirrored layout gives a left and a right triangle
+    one place (CH_P_EVE_47's legs, feet and lower back): the one whose UV keeps EVE's turn (w = 1, the side the texture
+    is drawn for) wins, then the lower y. Her skin of that side then shows on both as SB draws them, with no switch
+    from one of her legs to the other."""
+    r = np.round(V['uv'][F] * 1e6).astype(np.int64); key = np.sort(r[..., 0] * 1000000000 + r[..., 1], 1)
+    o = np.lexsort((np.arange(len(F)), V['PL'][F][:, :, 1].mean(1), V['w'][F].sum(1) <= 0, V['mesh'][F[:, 0]]))
+    _, fo, io = np.unique(key[o], axis=0, return_index=True, return_inverse=True); inv = np.empty(len(F), np.int64); inv[o] = io.ravel()
+    return o[fo], inv
 def blend_islands(ty, tx, lab_, eisl, maps, w, seam=None, tile=256):
     """Texels (ty, tx) on one or more EVE UV islands (eisl) that read the islands lab_ of a source: where two source
     islands meet her texels jump (the toe bases of the posed foot), so each map (rows per texel) is cross faded with its
@@ -1374,18 +1384,14 @@ class Bake:
                          ('toe', np.char.find(m['names'][np.arange(len(PL)), m['w'].argmax(1)].astype(str), 'Toe') >= 0)): V[k].append(x)
             F.append(m['F'] + off); ms.append(dict(glb=glb, slot=slot, off=off, n=len(PL))); off += len(PL)
         V = {k: np.concatenate(x) for k, x in V.items()}; F = np.concatenate(F); nf = len(F)
-        # one triangle per place in the UV square: the meshes repeat the same skin (the first one wins a conflict)
-        r = np.round(V['uv'][F] * 1e6).astype(np.int64); key = np.sort(r[..., 0] * 1000000000 + r[..., 1], 1)
-        _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
-        cen = V['PL'][F].mean(1); clash = int((np.linalg.norm(cen - cen[first][inv], axis=1) > 0.5).sum())
-        # a mirrored layout (CH_P_EVE_47's legs, feet and lower back) gives a left and a right triangle of one mesh one UV
-        # place: her skin of the kept one shows on both sides (the kept one lies left at some places, right at others)
+        first, inv = uv_places(V, F); cen = V['PL'][F].mean(1); clash = int((np.linalg.norm(cen - cen[first][inv], axis=1) > 0.5).sum())
         k0 = first[inv]; tw = (k0 != np.arange(nf)) & (V['mesh'][F[:, 0]] == V['mesh'][F[k0, 0]]) & (np.linalg.norm(cen - cen[k0], axis=1) >= 1.0)
         Fall = F; F = F[np.sort(first)]
         log(f'== {name}: {len(u["mis"])} MIs, {len(ms)} meshes, {len(V["PL"])} vertices, {nf} triangles, {len(F)} places in UV '
             f'({clash} triangles of a later mesh sit 0.5 cm or more from the first at the same UV); w = -1 on {int((V["w"] < 0).sum())} vertices')
         if tw.any(): log(f'   {int(tw.sum())} triangles share a UV place with a triangle of their own mesh 1 cm or more away (a mirrored layout); '
-                         f'the one kept lies on the side y < 0 for {int((cen[k0[tw], 1] < 0).sum())}, y >= 0 for {int((cen[k0[tw], 1] >= 0).sum())}')
+                         f'the one kept lies on the side y < 0 for {int((cen[k0[tw], 1] < 0).sum())}, y >= 0 for {int((cen[k0[tw], 1] >= 0).sum())}; '
+                         f'its UV keeps EVE\'s turn (w = 1) for {int((V["w"][F[k0[tw]]].sum(1) > 0).sum())}')
         # vertex correspondence, cached by landed place and normal
         key = np.c_[np.round(V['PL'], 3), np.round(V['NL'], 2)]; uk, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel()
         first = np.zeros(len(uk), np.int64); first[inv[::-1]] = np.arange(len(inv))[::-1]
