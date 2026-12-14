@@ -102,20 +102,20 @@ walk(w,10100); w.f.tick()
 assert(w.asks[#w.asks]=='raid drop' and w.f.state().phase=='idle')
 walk(w,0); w.status='raid=gone why=drop tier=1'; w.f.tick()
 assert(w.asks[#w.asks]==w.asks[1])
--- a kill by EVE pays 40 x tier, the first of that zone today
+-- a kill by EVE pays 5 x tier, the first of that zone today
 w.status='raid=up why=none tier=1 guid=8'; w.f.tick()
 w.status='raid=killed why=none tier=1 guid=8 hp=0 killer=1'; w.f.tick()
-assert(#w.ledger==1 and w.ledger[1].amount==40*st.tier and w.told[#w.told][1]=='paid')
+assert(#w.ledger==1 and w.ledger[1].amount==5*st.tier and w.told[#w.told][1]=='paid')
 assert(w.f.state().phase=='idle')
 -- the zone rests 900 s: nothing asked, then a new draw (the kill count moved the seed)
 local n=#w.asks
 w.clock=w.clock+100; w.unix=w.unix+899; w.f.tick(); assert(#w.asks==n)
 w.unix=w.unix+1; w.f.tick(); assert(#w.asks==n+1)
--- a second kill that day pays 10 x tier
+-- a second kill that day pays 2 x tier
 local t2=w.f.state().tier
 w.status='raid=up why=none tier=1 guid=9'; w.f.tick()
 w.status='raid=killed why=none tier=1 guid=9 hp=0 killer=1'; w.f.tick()
-assert(w.ledger[2].amount==10*t2)
+assert(w.ledger[2].amount==2*t2)
 -- a kill not by EVE pays nothing
 w.unix=w.unix+1000; w.f.tick()
 w.status='raid=up why=none tier=1 guid=10'; w.f.tick()
@@ -358,13 +358,13 @@ local day=os.date('%Y-%m-%d',1765300000)
 local function kill(h,tier) return h.f.pay('G6',tier,h.unix) end
 local h=world(); h.tier=1
 assert(kill(h,3)==true and h.tier==2 and #h.kills==1 and h.kills[1][3]==0,'the raise comes before the pay')
-assert(h.ledger[1].key==F.key('G6',3,h.unix) and h.kills[1][2]==h.ledger[1].key and h.ledger[1].amount==80)
-h.unix=h.unix+900; kill(h,2); assert(h.ledger[2].amount==20 and h.tier==2) -- the zone's later kill
-h.ledger[#h.ledger+1]={kind='pay',key='raidzW1t3@'..day..'#1765299000',amount=50,state='done'}
+assert(h.ledger[1].key==F.key('G6',3,h.unix) and h.kills[1][2]==h.ledger[1].key and h.ledger[1].amount==10)
+h.unix=h.unix+900; kill(h,2); assert(h.ledger[2].amount==4 and h.tier==2) -- the zone's later kill
+h.ledger[#h.ledger+1]={kind='pay',key='raidzW1t3@'..day..'#1765299000',amount=181,state='done'}
 h.ledger[#h.ledger+1]={kind='pay',key='raidzW2t3@'..day..'#1765299001',amount=500,state='dropped'}
 h.ledger[#h.ledger+1]={kind='pay',key='raidzW2t3@2025-01-01#1735700000',amount=500,state='done'}
 h.ledger[#h.ledger+1]={kind='pay',key='raid6@'..day..'#1765299002',amount=150,state='done'}
-assert(h.f.pay('G3',2,h.unix)==true and h.ledger[#h.ledger].amount==50,h.ledger[#h.ledger].amount) -- 80 cut at 200
+assert(h.f.pay('G3',2,h.unix)==true and h.ledger[#h.ledger].amount==5,h.ledger[#h.ledger].amount) -- 10 cut at 200
 local lines=#h.ledger
 assert(h.f.pay('G5',2,h.unix)==true and #h.ledger==lines+1 and h.ledger[lines+1].amount==0,'the kill is written at 0')
 assert(h.words[#h.words]=='capped' and h.told[#h.told][1]=='paid' and #h.words==1)
@@ -374,7 +374,7 @@ k.status='raid=up why=none tier=1 guid=1'; k.f.tick(); k.unwritten=true
 k.status='raid=killed why=none tier=1 guid=1 hp=0 killer=1'; k.f.tick(); k.f.tick()
 assert(k.f.state().phase=='pay' and #k.ledger==0 and k.tier==0)
 k.unwritten=nil; k.f.tick(); k.f.tick()
-assert(k.f.state().phase=='idle' and #k.ledger==1 and k.tier==1 and k.ledger[1].amount==40)
+assert(k.f.state().phase=='idle' and #k.ledger==1 and k.tier==1 and k.ledger[1].amount==5)
 -- the kill stays with its save: loaded again later, it raises and pays there, never on the save loaded in between. That
 -- save's zones run meanwhile.
 k=world(); k.tier=2; walk(k,0); k.f.tick()
@@ -395,26 +395,26 @@ k.status='raid=up why=none tier=3 guid=1'; k.f.tick(); k.unwritten=true
 k.status='raid=killed why=none tier=3 guid=1 hp=0 killer=1'; k.f.tick()
 k.unwritten,k.tier=nil,nil; k.f.tick(); k.f.tick()
 assert(k.f.state().phase=='pay' and #k.ledger==0,k.ledger[1] and k.ledger[1].amount)
-k.tier=2; k.f.tick(); assert(#k.ledger==1 and k.tier==3 and k.ledger[1].amount==120)
+k.tier=2; k.f.tick(); assert(#k.ledger==1 and k.tier==3 and k.ledger[1].amount==15)
 -- open at the spawn, then the save's story read as unfinished: the kill pays the closed rate and the zones go on
 k=world(); k.tier=2; k.o.zones={{id='W3',world='WasteLandB',max=3,fixed=true,at={0,0,0}}}; walk(k,0); k.f.tick()
 k.status='raid=up why=none tier=3 guid=1'; k.f.tick(); k.tier=nil; k.o.beaten=function() return nil,true end
 k.status='raid=killed why=none tier=3 guid=1 hp=0 killer=1'; k.f.tick()
-assert(k.f.state().phase=='idle' and #k.ledger==1 and k.ledger[1].amount==120,k.f.state().phase)
+assert(k.f.state().phase=='idle' and #k.ledger==1 and k.ledger[1].amount==15,k.f.state().phase)
 -- a retry with its own line in the ledger already: that line is not counted against the cap
-k=world(); k.tier=1; assert(k.f.pay('G6',1,k.unix)); k.ledger[2]={key='raidzW1t1@'..day..'#1',amount=60,state='done'}
+k=world(); k.tier=1; assert(k.f.pay('G6',1,k.unix)); k.ledger[2]={key='raidzW1t1@'..day..'#1',amount=97,state='done'}
 local asked; k.o.sp.pay=function(_,amount) asked=amount return 500,'already paid' end
-assert(k.f.pay('G6',1,k.unix) and asked==10,asked) -- of the cap of 100 the other zone took 60
+assert(k.f.pay('G6',1,k.unix) and asked==3,asked) -- of the cap of 100 the other zone took 97
 -- SP's ledger refuses: the raise stands, the retry raises no second time
 local q=world(); q.tier=1; local pay=q.o.sp.pay; q.o.sp.pay=function() return nil,'a run is on' end
 assert(q.f.pay('G6',5,q.unix)==false and q.tier==2); q.o.sp.pay=pay
-assert(q.f.pay('G6',5,q.unix)==true and q.tier==2 and q.ledger[1].amount==80)
+assert(q.f.pay('G6',5,q.unix)==true and q.tier==2 and q.ledger[1].amount==10)
 -- the test boss raises and pays nothing
 g=up(1,6); g.status='raid=killed why=none tier=6 guid=1 hp=0 killer=1'; g.f.tick()
 assert(#g.kills==0 and #g.ledger==0 and g.tier==1)
--- closed: 40 and 10 x the boss's tier, with no cap
+-- closed: 5 and 2 x the boss's tier, with no cap
 local c=world()
-for i=1,6 do assert(c.f.pay('G6',6,c.unix+i)); assert(c.ledger[i].amount==(i==1 and 240 or 60)) end
+for i=1,6 do assert(c.f.pay('G6',6,c.unix+i)); assert(c.ledger[i].amount==(i==1 and 30 or 12)) end
 
 -- A god spot with escalation open: raid tier 6 always, MaxHP rate 21, no gap rows and no gap notice, a blink tick each
 -- pass; the notice at 840 s and the enrage at 900 s of play, then the rows of a gap of two every 2 s.

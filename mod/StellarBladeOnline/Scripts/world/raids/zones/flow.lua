@@ -7,7 +7,7 @@
 -- it) at the spot. EVE farther than LEASH m or off the map: raid drop, the boss goes and comes back whole at the next
 -- visit. From WARM m on the native part loads the boss's blueprint class ahead (raid warm), so the spawn does not load
 -- it in one frame; the spawn waits for that unless EVE is within CLOSE m.
--- A kill by EVE pays 40 or 10 x tier (rules.lua) through SP's ledger under raidz<zone>t<tier>@<day>#<unix>;
+-- A kill by EVE pays 5 or 2 x tier (rules.lua) through SP's ledger under raidz<zone>t<tier>@<day>#<unix>;
 -- the zone rests REST s from that time. No entry price. Single play only (no Coop session, never in Online: D5 pays
 -- Online from the server wallet), never during sbo off, photo mode or a raid of raid.lua, and only on a coop save with
 -- SP installed. A refused spawn, or a boss ended by a map load or EVE's death, waits RETRY s. A spawn refused because
