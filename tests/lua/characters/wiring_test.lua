@@ -337,9 +337,21 @@ Mc.hud_shown=true
 answer.enter=4 -- No menu stage in this map (Ending_P).
 run()
 assert(not C.is_open() and told[2]==t.no_stage,tostring(told[2]))
+-- SB still leaves the stage as its menu closes: asked again at each tick, a notice after 3 s only.
+local clock,now=os.clock,os.clock()
+os.clock=function() return now end
 answer.enter=3
 run()
+assert(not C.is_open() and #told==2,'busy: no notice yet')
+answer.enter=1; now=now+0.25; Mc.characters.tick()
+assert(C.is_open() and #told==2,'open once SB left the stage')
+C.stop(); Mc.characters.tick()
+assert(not C.is_open(),'asked no more once open')
+answer.enter=3
+run(); now=now+3; Mc.characters.tick()
 assert(not C.is_open() and told[3]==t.busy,tostring(told[3]))
+Mc.characters.tick(); assert(#told==3,'one notice')
+os.clock=clock
 answer.enter=1
 U.her,Player.engaged,package.loaded.UEHelpers.GetPlayer=her,engaged_of,player_of
 print('characters_wiring_test ok')
