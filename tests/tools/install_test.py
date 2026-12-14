@@ -401,6 +401,8 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/tour/body', 'online/tour/chain', 'online/tour/commands', 'online/tour/lily', 'online/tour/load',
                               'online/tour/quests', 'online/tour/ui/page',
                               'fight/classes/choice', 'fight/classes/classes', 'fight/classes/commands',
+                              'fight/classes/progress/nodes', 'fight/classes/progress/progress',
+                              'fight/classes/progress/tree', 'fight/classes/progress/xp',
                               'fight/classes/rows/list', 'fight/classes/rows/rows',
                               'fight/classes/tools/cooldown', 'fight/classes/tools/use', 'fight/classes/ui/page',
                               'fight/classes/ui/wheel', 'fight/classes/wheel/button', 'fight/classes/wheel/keys',
