@@ -66,4 +66,11 @@ assert(t.beaten(1,'k')==nil and t.state()=='wait'); pass(3); assert(t.state()=='
 -- or opens and does not parse: never read again
 key=nil; pass(); unread=true; key='c'; pass(); unread=false; files.c='v1 ti'; pass(1)
 assert(t.state()=='broken' and t.beaten(1,'k')==nil); files.c='v1 tier=5 last=-\n'; pass(5); assert(t.tier()==nil)
+-- a new game in the slot of an open save: closed once the story reads unfinished for 3 s, the file kept; a kill begun
+-- before that ends as a closed one's. Not read or false for a moment (a load): open as the file says
+files.e='v1 tier=4 last=-\n'; key=nil; pass(); key='e'; finished=nil; pass(); pass(5); assert(t.tier()==4)
+finished=false; pass(); pass(2.9); assert(t.tier()==4 and t.state()=='open'); pass(0.1)
+assert(t.tier()==nil and t.state()=='unfinished' and not t.open())
+local after,closed=t.beaten(6,'n'); assert(after==nil and closed==true and files.e=='v1 tier=4 last=-\n')
+finished=true; pass(); assert(t.tier()==4 and t.beaten(6,'n')==5)
 print('escalation_tier_test ok')

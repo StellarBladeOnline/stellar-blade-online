@@ -61,12 +61,16 @@ pay is tried again raises it once. The file is written beside itself and renamed
 not parse or cannot be read also means closed. It is then never written over and the log says so once. A file that another
 program holds is read again every second. A kill waits until it can be read.
 
+The key is the slot, not the save in it. A new game in a slot that had an open Escalation finds the old file. While its
+story reads unfinished for 3 s, Escalation is closed there and the file stays. Once that save's story is finished, it
+is open at the file's tier. Delete the file to start at 0.
+
 ## For other modules
 
 | Export | Gives |
 |---|---|
 | `M.escalation.tier()` | 0 to 6. nil while closed, off a coop save, in Online and after `sbo off` |
-| `M.escalation.beaten(tier, key)` | The tier after a kill of a boss of that tier. nil while closed, false when the file cannot be read now or the raise was not written: call it again |
+| `M.escalation.beaten(tier, key)` | The tier after a kill of a boss of that tier. nil while closed, nil and true on a save whose story is not finished, false when the file cannot be read now or the raise was not written: call it again |
 | `M.escalation.tick()` | The runtime's 250 ms tick |
 | `M.escalation_page` | The page |
 

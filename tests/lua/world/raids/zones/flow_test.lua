@@ -396,6 +396,11 @@ k.status='raid=killed why=none tier=3 guid=1 hp=0 killer=1'; k.f.tick()
 k.unwritten,k.tier=nil,nil; k.f.tick(); k.f.tick()
 assert(k.f.state().phase=='pay' and #k.ledger==0,k.ledger[1] and k.ledger[1].amount)
 k.tier=2; k.f.tick(); assert(#k.ledger==1 and k.tier==3 and k.ledger[1].amount==120)
+-- open at the spawn, then the save's story read as unfinished: the kill pays the closed rate and the zones go on
+k=world(); k.tier=2; k.o.zones={{id='W3',world='WasteLandB',max=3,fixed=true,at={0,0,0}}}; walk(k,0); k.f.tick()
+k.status='raid=up why=none tier=3 guid=1'; k.f.tick(); k.tier=nil; k.o.beaten=function() return nil,true end
+k.status='raid=killed why=none tier=3 guid=1 hp=0 killer=1'; k.f.tick()
+assert(k.f.state().phase=='idle' and #k.ledger==1 and k.ledger[1].amount==120,k.f.state().phase)
 -- a retry with its own line in the ledger already: that line is not counted against the cap
 k=world(); k.tier=1; assert(k.f.pay('G6',1,k.unix)); k.ledger[2]={key='raidzW1t1@'..day..'#1',amount=60,state='done'}
 local asked; k.o.sp.pay=function(_,amount) asked=amount return 500,'already paid' end
