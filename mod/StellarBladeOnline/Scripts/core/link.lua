@@ -1129,6 +1129,8 @@ function Link.new(folder,fs)
             -- The engine line's items= carries the ask's number, new at each read: gun mode reads its rounds once a
             -- second while the rifle is out. The line is logged when anything else in it changes, the count included.
             local key=line:find('^engine=') and line:gsub(' items=%d+ ',' items=# ',1) or line
+            -- The world tiers' tw= holds the metres to each raised enemy: it moves with every step.
+            if line:find('^tiers=') then key=line:gsub(' tw=%S+',' tw=#',1) end
             now[key]=true
             if not seen[key] and not line:find('^peer=') and not line:find('^member=') and not line:find('^fight=')
                 and not line:find('^mate=') and not line:find('^vit=')

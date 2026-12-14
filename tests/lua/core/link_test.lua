@@ -62,6 +62,13 @@ lines=link.changes()
 assert(#lines==2 and lines[1]=='role=host lobby=7' and lines[2]=='last=hosting lobby 7')
 files[STATUS]='steamid=1 relay=100\nrole=none lobby=0\nlast=Steam ready\n'
 assert(#link.changes()==2,'A line seen before, then gone, is new again')
+files[STATUS]='tiers=on seen=2 tw=1.0.68.1.12 tc=-\n'
+assert(#link.changes()==1)
+files[STATUS]='tiers=on seen=2 tw=1.0.67.1.12 tc=-\n'
+assert(#link.changes()==0,'The metres to a raised enemy alone are no new line')
+files[STATUS]='tiers=on seen=3 tw=1.0.67.1.12 tc=-\n'
+lines=link.changes()
+assert(#lines==1 and lines[1]=='tiers=on seen=3 tw=1.0.67.1.12 tc=-','Any other change logs the whole line')
 files[STATUS]='steamid=1 relay=100\nrole=host lobby=7\npeer=2 name=Bob rtt_ms=40\nfight=on mode=on sim_us=12/40\n'
     ..'last=#3 Bob is in the lobby\n'
 lines=link.changes()
