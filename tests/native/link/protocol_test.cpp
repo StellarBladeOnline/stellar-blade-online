@@ -2206,6 +2206,16 @@ int main() {
         std::string("tiers set 1  0 0 0 0 0"),
         std::string("tiers force"), std::string("tiers force boss"), std::string("tiers go")})
     assert(parse_request(bad).command != Command::tiers);
+  // The class wheel (fight/classes/wheel/hold.h): "tool on <pad bits> <key> <key>", "tool off", "tool grenade <0-31>".
+  const Request wt = parse_request("tool on 65535 82 255");
+  assert(wt.command == Command::tool && wt.tool == 1 && wt.tool_pad == 65535 && wt.tool_keys[0] == 82 &&
+         wt.tool_keys[1] == 255);
+  assert(parse_request("tool on 0 0 0").tool == 1 && parse_request("tool off\r\n").tool == 2);
+  assert(parse_request("tool grenade 31").tool == 3 && parse_request("tool grenade 31").number == 31);
+  for (const char *bad : {"tool", "tool on", "tool on 1 2", "tool on 1 2 3 4", "tool on 65536 0 0", "tool on 1 256 0",
+                          "tool on 1 0 256", "tool on -1 0 0", "tool off 1", "tool grenade", "tool grenade 32",
+                          "tool grenade x"})
+    assert(parse_request(bad).command != Command::tool);
   // parse_scaling_set_and_off: Enemy scaling (fight/scaling/scaling.h). "scaling set <n 1-4> <hp> <bal> <atk> <boss>"
   // takes scales 1 to 10 in millionths. "scaling off" takes no word.
   const Request sl = parse_request("scaling set 2 1.35 1.15 1.1 2");
