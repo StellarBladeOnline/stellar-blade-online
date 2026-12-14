@@ -858,6 +858,13 @@ return {
         gap1='Un livello sopra di te: durissimo.',gap2='Molto sopra di te: un colpo può uccidere.',
         enrage_soon='Il boss si infuria tra 60 s.',enrage='Il boss è infuriato: un colpo può uccidere.',
         capped='Boss del raid sconfitto. Hai già ottenuto tutti i Beta Seeds dei raid di oggi.'},
+    -- The raid tier glow of EVE's sword (world/raids/glow/) on the raid page.
+    raid_glow={title='Bagliore della spada',off='Disattivato',chosen='Scelto',
+        colours={'Verde','Blu','Rosso','Viola','Oro','Arancione'},
+        locked_why='Sconfiggi un boss dei raid di livello %d per sbloccare questo bagliore.',
+        note='La tua spada brilla di questo colore. Lo vedi solo tu.',
+        write='Il bagliore non è stato salvato. Riprova.',
+        new='Nuovo bagliore della spada: livello %d (%s). Sceglilo nella pagina Boss dei raid.'},
     -- The raid zone bosses' titles on SB's boss bar (world/raids/zones/bodies.lua's keys), at raid tier 1 to 6. The SB
     -- names in them stay in Latin letters, as SB's English writes them.
     raid_bosses={

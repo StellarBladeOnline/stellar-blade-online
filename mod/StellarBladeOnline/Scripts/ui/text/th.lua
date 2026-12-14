@@ -790,6 +790,13 @@ return {
         gap1='สูงกว่าคุณหนึ่งระดับ: ยากมาก',gap2='สูงกว่าคุณมาก: อาจตายในครั้งเดียว',
         enrage_soon='บอสจะคลุ้มคลั่งในอีก 60 วินาที',enrage='บอสคลุ้มคลั่งแล้ว: อาจตายในครั้งเดียว',
         capped='ล้มบอสเรดได้ วันนี้คุณได้ Beta Seeds จากเรดครบแล้ว'},
+    -- The raid tier glow of EVE's sword (world/raids/glow/) on the raid page.
+    raid_glow={title='แสงของดาบ',off='ปิด',chosen='เลือกแล้ว',
+        colours={'เขียว','น้ำเงิน','แดง','ม่วง','ทอง','ส้ม'},
+        locked_why='ล้มบอสเรดระดับ %d เพื่อปลดล็อกแสงนี้',
+        note='ดาบของคุณเรืองแสงสีนี้ มีแค่คุณที่เห็น',
+        write='บันทึกแสงไม่สำเร็จ ลองอีกครั้ง',
+        new='แสงดาบใหม่: ระดับ %d (%s) เลือกได้ในหน้าบอสเรด'},
     -- The raid zone bosses' titles on SB's boss bar (world/raids/zones/bodies.lua's keys), at raid tier 1 to 6. The SB
     -- names in them stay in Latin letters, as SB's English writes them.
     raid_bosses={

@@ -809,6 +809,17 @@ for name in pairs(CULTURES) do
     for _,k in ipairs({'gap1','gap2','enrage_soon','enrage','capped'}) do
         assert(type(r[k])=='string' and not r[k]:find('%',1,true),name..'.raids.'..k..': missing or with a %')
     end
+    -- The sword glow (world/raids/glow/): its heading, rows and values on that page, its notes, its notice.
+    local g=w.raid_glow
+    assert(#g.colours==6,name..'.raid_glow.colours: 6 tiers')
+    for i,colour in ipairs(g.colours) do
+        fits(name..'.raid_glow.colours.'..i,r.tier:format(i,colour),LABEL)
+        local new=g.new:format(i,colour)
+        assert(Chat.clean(new)==new,name..'.raid_glow.new: over 200 bytes or a control')
+    end
+    for _,k in ipairs({'title','off'}) do fits(name..'.raid_glow.'..k,g[k],LABEL) end
+    fits(name..'.raid_glow.chosen',g.chosen,VALUE)
+    for _,k in ipairs({'locked_why','note','write'}) do fits(name..'.raid_glow.'..k,g[k]:format(6),78) end
     -- The Escalation page (story/escalation/ui/page.lua): its title and row labels with a one-digit tier, its notes
     -- within two lines of 78 columns, the notice of a raised tier.
     local e=w.escalation

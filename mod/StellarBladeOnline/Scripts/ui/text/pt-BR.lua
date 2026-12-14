@@ -849,6 +849,13 @@ return {
         gap1='Um nível acima de você: extremamente difícil.',gap2='Muito acima de você: um golpe pode matar.',
         enrage_soon='O chefe fica enfurecido em 60 s.',enrage='O chefe está enfurecido: um golpe pode matar.',
         capped='Chefe de raide derrotado. Você já ganhou todas as Beta Seeds de raide de hoje.'},
+    -- The raid tier glow of EVE's sword (world/raids/glow/) on the raid page.
+    raid_glow={title='Brilho da espada',off='Desativado',chosen='Escolhido',
+        colours={'Verde','Azul','Vermelho','Roxo','Dourado','Laranja'},
+        locked_why='Derrote um chefe de raide de nível %d para desbloquear este brilho.',
+        note='Sua espada brilha nesta cor. Só você vê.',
+        write='O brilho não foi salvo. Tente de novo.',
+        new='Novo brilho da espada: nível %d (%s). Escolha-o na página Chefes de raide.'},
     -- The raid zone bosses' titles on SB's boss bar (world/raids/zones/bodies.lua's keys), at raid tier 1 to 6. The SB
     -- names in them stay in Latin letters, as SB's English writes them.
     raid_bosses={

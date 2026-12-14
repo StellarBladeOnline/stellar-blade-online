@@ -667,6 +667,13 @@ return {
         locked_why='此團戰已鎖定：請先在Survival Protocol中通關其層級。',down_why='此首領將在%d:%02d後重生。',
         gap1='比你高一級：極其困難。',gap2='遠高於你：一擊即可致命。',enrage_soon='首領將在60秒後狂暴。',enrage='首領已狂暴：一擊即可致命。',
         capped='已擊敗團隊首領。你已獲得今天全部的團戰Beta Seeds。'},
+    -- The raid tier glow of EVE's sword (world/raids/glow/) on the raid page.
+    raid_glow={title='劍的光輝',off='關',chosen='已選擇',
+        colours={'綠色','藍色','紅色','紫色','金色','橙色'},
+        locked_why='擊敗層級%d的團隊首領即可解鎖此光輝。',
+        note='你的劍會發出此顏色的光。只有你能看到。',
+        write='光輝未能儲存。請重試。',
+        new='新的劍之光輝：層級%d（%s）。可在「團隊首領」頁面選擇。'},
     -- The raid zone bosses' titles on SB's boss bar (world/raids/zones/bodies.lua's keys), at raid tier 1 to 6. The SB
     -- names in them stay in Latin letters, as SB's English writes them.
     raid_bosses={

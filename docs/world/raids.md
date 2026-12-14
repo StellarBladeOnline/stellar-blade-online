@@ -132,6 +132,47 @@ The first comes when the boss is up with its raised stats. The last comes when i
 between the two. Both have the boss's MaxHP, its attack (stat 26) and EVE's MaxHP. The seconds include photo mode and
 pauses.
 
+## Sword glow
+
+A raid boss kill unlocks a reward nothing else gives: a glow on EVE's sword in the colour of the boss's raid tier. It is
+looks only. It changes no stat and costs no Beta Seeds. The module's `glow/` folder holds it. It has not been tested in
+game.
+
+| Tier | 1 | 2 | 3 | 4 | 5 | 6 (the god tier) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Colour | Green | Blue | Red | Purple | Gold | Orange |
+
+**Unlocking.** A kill of tier N unlocks glow N on that coop save, in SP's arena or in a raid zone. Lower tiers stay
+locked until a boss of their own tier falls. The lock is read from SP's ledger, the one record of the kills. These count
+too: a kill above the player's tier (at the boss's tier), a kill that paid 0 because the day's seeds were earned and a
+kill from before the glow existed. A kill by anything but EVE and the test boss of `sbo raid try` do not count. A zone
+kill whose pay still waits when the game closes is lost with its seeds, so it unlocks nothing. The first kill of a tier
+shows a notice that names the tier and the page.
+
+**Choosing.** The rows are at the end of the Raid bosses page, outside a raid: Off, then one row per tier. Select picks at
+once. A locked row says which kill unlocks it. The default is Off. The pick is kept per Steam account and save slot in
+`sbo-raid-glow-<steamid>-<index>.txt` in `Mods\StellarBladeOnline` (`v1 glow=<0-6>`), written through a `.tmp` and a
+rename. A missing or bad file reads as Off. The player's save is never touched. Delete the file to go back to Off.
+
+**On the sword.** `glow/sword.lua` finds the sword through `WeaponComponent` of EVE's Blueprint, with no scan. It looks
+every 250 ms while a colour is picked and makes no engine call while the pick is Off. It writes two slots a pass.
+
+- Blood Edge glows on the strips of its glow mask, not on the whole blade. They are the parts SB heats after a perfect
+  parry. Its material takes `Emissive_Color` and `Emissive_Intensity`, which are black and 0 by default.
+- A closet weapon with a glow of its own takes the raid colour at its own brightness: its `EmissiveColor` is written only
+  where its `EmissivePower` is above 0. The raid glow wins while a colour is picked, because the player picked it. Off
+  gives the weapon its own glow back. A closet weapon whose material has none of these parameters does not glow.
+- A weapon picked in the closet, an equipment change or a map load gives the sword another mesh or new material instances.
+  The next pass writes the glow again.
+- The values from before come back when the pick is Off, on `sbo off`, when the save is left, in Online and after a fault.
+  After a fault the glow stays away until the sword or the pick changes. `UE4SS.log` says why once.
+- After a Lua reload with the glow on, a closet weapon's own glow colour comes back only once the game sets the sword
+  again (an equipment change or a map load). Blood Edge comes back at once.
+
+The glow works on a coop save only, alone or in a Coop session. Online has no rows and no glow. In a Coop session each
+player sees the glow of their own sword only: the ghost's capture leaves these values out
+(`raid_glow.names`, read by `online.partner`). The sword in the game's equipment menu is another model and has no glow.
+
 ## Files
 
 The money goes through SP's ledger for this save (see [Survival Protocol](../online/modes/sp.md)) under the keys
@@ -155,6 +196,7 @@ is written through a `.tmp` and a rename. A Lua reload finishes that step with t
 
 The Raid bosses page on the SBO menu's Modes tab lists one row per raid. Select asks, a second Select within 3 s
 starts it. During a raid the page starts with Leave the raid and Online. Online switches to the SBO menu's Online tab.
+The [sword glow](#sword-glow) rows come last.
 
 ## Tests
 
@@ -162,5 +204,7 @@ starts it. During a raid the page starts with Leave the raid and Online. Online 
 (the flow, the refunds, a reload), `kiosk_test`, `spots_test`, `commands_test`, `ui/page_test`, `wiring_test` and
 `off_test`. `zones/zones_test` checks the bodies, zones, draw odds and pay. `zones/flow_test` checks the zone flow
 with Escalation closed and open. `zones/gap_test` checks the gap rule's rows and `zones/blink_test` the god spot's blink.
+`glow/glow_test` checks the sword glow's unlocks, pick and notice. `glow/sword_test` checks what is written to the sword,
+given back and left alone.
 `zones/gap_rows_test` compares the Lua list of those rows with the native one and checks the ask at the title.
 `tests/native/world/raids/raid_test.cpp` checks the native raid states and `gap_rows_test.cpp` the native rows.

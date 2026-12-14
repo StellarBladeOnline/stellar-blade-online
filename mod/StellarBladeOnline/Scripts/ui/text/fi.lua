@@ -840,6 +840,13 @@ return {
         gap1='Yksi taso yläpuolellasi: erittäin vaikea.',gap2='Kaukana yläpuolellasi: yksi isku voi tappaa.',
         enrage_soon='Pomo raivostuu 60 s:n kuluttua.',enrage='Pomo on raivoissaan: yksi isku voi tappaa.',
         capped='Raid-pomo kaatui. Olet ansainnut kaikki päivän raid-Beta Seedsit.'},
+    -- The raid tier glow of EVE's sword (world/raids/glow/) on the raid page.
+    raid_glow={title='Miekan hehku',off='Pois',chosen='Valittu',
+        colours={'Vihreä','Sininen','Punainen','Violetti','Kulta','Oranssi'},
+        locked_why='Kaada tason %d raid-pomo, niin tämä hehku avautuu.',
+        note='Miekkasi hehkuu tässä värissä. Vain sinä näet sen.',
+        write='Hehkua ei tallennettu. Yritä uudelleen.',
+        new='Uusi miekan hehku: taso %d (%s). Valitse se Raid-pomot-sivulla.'},
     -- The raid zone bosses' titles on SB's boss bar (world/raids/zones/bodies.lua's keys), at raid tier 1 to 6. The SB
     -- names in them stay in Latin letters, as SB's English writes them.
     raid_bosses={

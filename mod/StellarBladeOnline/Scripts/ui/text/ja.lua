@@ -732,6 +732,13 @@ return {
         locked_why='このレイドはロック中：先にSurvival Protocolでそのティアをクリア。',down_why='このボスは%d:%02d後に復活。',
         gap1='1つ上のティア：極めて困難です。',gap2='はるか格上：一撃で倒されることがあります。',enrage_soon='60秒後にボスが激怒します。',
         enrage='ボスが激怒：一撃で倒されることがあります。',capped='レイドボス撃破。本日のレイドのBeta Seedsはすべて獲得済みです。'},
+    -- The raid tier glow of EVE's sword (world/raids/glow/) on the raid page.
+    raid_glow={title='剣の輝き',off='オフ',chosen='選択中',
+        colours={'緑','青','赤','紫','金','オレンジ'},
+        locked_why='ティア%dのレイドボスを倒すと、この輝きが解放されます。',
+        note='剣がこの色に輝きます。見えるのは自分だけです。',
+        write='輝きを保存できませんでした。もう一度お試しください。',
+        new='新しい剣の輝き：ティア%d（%s）。レイドボスのページで選べます。'},
     -- The raid zone bosses' titles on SB's boss bar (world/raids/zones/bodies.lua's keys), at raid tier 1 to 6. The SB
     -- names in them stay in Latin letters, as SB's English writes them.
     raid_bosses={

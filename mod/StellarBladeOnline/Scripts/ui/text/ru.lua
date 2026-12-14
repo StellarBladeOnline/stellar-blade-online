@@ -834,6 +834,13 @@ return {
         gap1='На уровень выше вас: крайне трудно.',gap2='Намного выше вас: один удар может убить.',
         enrage_soon='Босс придёт в ярость через 60 с.',enrage='Босс в ярости: один удар может убить.',
         capped='Рейдовый босс повержен. Вы получили все рейдовые Beta Seeds за сегодня.'},
+    -- The raid tier glow of EVE's sword (world/raids/glow/) on the raid page.
+    raid_glow={title='Свечение меча',off='Выкл.',chosen='Выбрано',
+        colours={'Зелёный','Синий','Красный','Фиолетовый','Золотой','Оранжевый'},
+        locked_why='Убейте рейдового босса уровня %d, чтобы открыть это свечение.',
+        note='Ваш меч светится этим цветом. Это видите только вы.',
+        write='Свечение не сохранено. Попробуйте ещё раз.',
+        new='Новое свечение меча: уровень %d (%s). Выберите его на странице «Рейдовые боссы».'},
     -- The raid zone bosses' titles on SB's boss bar (world/raids/zones/bodies.lua's keys), at raid tier 1 to 6. The SB
     -- names in them stay in Latin letters, as SB's English writes them.
     raid_bosses={

@@ -832,6 +832,13 @@ return {
         gap1='Jeden poziom nad tobą: skrajnie trudno.',gap2='Daleko nad tobą: jeden cios może zabić.',
         enrage_soon='Boss wpadnie w szał za 60 s.',enrage='Boss wpadł w szał: jeden cios może zabić.',
         capped='Boss rajdu pokonany. Masz już wszystkie dzisiejsze Beta Seeds z rajdów.'},
+    -- The raid tier glow of EVE's sword (world/raids/glow/) on the raid page.
+    raid_glow={title='Blask miecza',off='Wył.',chosen='Wybrany',
+        colours={'Zielony','Niebieski','Czerwony','Fioletowy','Złoty','Pomarańczowy'},
+        locked_why='Pokonaj bossa rajdu poziomu %d, aby odblokować ten blask.',
+        note='Twój miecz świeci tym kolorem. Widzisz to tylko ty.',
+        write='Blask nie został zapisany. Spróbuj ponownie.',
+        new='Nowy blask miecza: poziom %d (%s). Wybierz go na stronie Bossowie rajdów.'},
     -- The raid zone bosses' titles on SB's boss bar (world/raids/zones/bodies.lua's keys), at raid tier 1 to 6. The SB
     -- names in them stay in Latin letters, as SB's English writes them.
     raid_bosses={

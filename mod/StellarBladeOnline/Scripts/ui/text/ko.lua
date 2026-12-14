@@ -731,6 +731,13 @@ return {
         locked_why='잠긴 레이드입니다. 먼저 Survival Protocol에서 해당 티어를 클리어하세요.',down_why='이 보스는 %d:%02d 후 돌아옵니다.',
         gap1='한 티어 위: 극도로 어렵습니다.',gap2='훨씬 위의 상대: 한 방에 죽을 수 있습니다.',enrage_soon='60초 후 보스가 격노합니다.',
         enrage='보스가 격노했습니다. 한 방에 죽을 수 있습니다.',capped='레이드 보스 처치. 오늘의 레이드 Beta Seeds를 모두 받았습니다.'},
+    -- The raid tier glow of EVE's sword (world/raids/glow/) on the raid page.
+    raid_glow={title='검의 빛',off='끄기',chosen='선택됨',
+        colours={'초록','파랑','빨강','보라','금색','주황'},
+        locked_why='티어 %d 레이드 보스를 처치하면 이 빛이 해금됩니다.',
+        note='검이 이 색으로 빛납니다. 나에게만 보입니다.',
+        write='빛을 저장하지 못했습니다. 다시 시도하세요.',
+        new='새로운 검의 빛: 티어 %d (%s). 레이드 보스 페이지에서 선택하세요.'},
     -- The raid zone bosses' titles on SB's boss bar (world/raids/zones/bodies.lua's keys), at raid tier 1 to 6. The SB
     -- names in them stay in Latin letters, as SB's English writes them.
     raid_bosses={

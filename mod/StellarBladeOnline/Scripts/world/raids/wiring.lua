@@ -8,12 +8,13 @@
 -- main/input.lua ask M.raid_kiosk.press before they open the normal menu. The page (ui/page.lua, export raid_page) is a
 -- page on the SBO menu's Modes tab while SP has raid lines. sbo raid is commands.lua's. The open-world raid zones
 -- (zones/flow.lua) tick right after M.raid, under its fault guard, then the raid boss's colour (zones/paint.lua, its
--- mark from the raid line's ch= through zones/look.lua; sbo off gives the boss its own look back).
+-- mark from the raid line's ch= through zones/look.lua; sbo off gives the boss its own look back). The glow of EVE's
+-- sword for a raid tier beaten (glow/) ticks after them. Its export raid_glow gives online.partner the values it wrote.
 -- story.escalation's tier and its raise at a kill are read through M.escalation. Without that module, or while
 -- escalation is closed, both are nil and the zones run as they do without it.
 return {
 uses={'online.modes.sp','online.group','story.escalation','fight.classes'},
-exports={'raid','raid_page','raid_kiosk'},
+exports={'raid','raid_page','raid_kiosk','raid_glow'},
 new=function(M)
 local print=M.print
 local log=function(m) print('[SBO][RAID] '..tostring(m)..'\n') end
@@ -31,8 +32,40 @@ local function tell(id,...)
     local args=table.pack(...)
     M.tell(function(t) return t.raids[WORD[id]]:format(table.unpack(args,1,args.n)) end)
 end
+-- The glow of EVE's sword (glow/glow.lua), on a coop save only.
+local U=require('core.unreal')
+local function glow_file(key) return 'sbo-raid-glow-'..key..'.txt' end
+M.raid_glow=require('world.raids.glow.sword').new({U=U,clock=os.clock,log=log,
+    pawn=function() local pc=U.controller() return pc and U.valid(pc.Pawn) end})
+local Glow=require('world.raids.glow.glow')
+local glow=Glow.new({
+    save=function()
+        if M.off then return nil,M.OFF end
+        if M.online() then return nil,'the sword glow is off in Online' end
+        if not M.slot_line() then return nil,Glow.UNREAD end
+        local ok,why=M.sbo_slot('the sword glow')
+        if not ok then return nil,why end
+        local id,index=ids()
+        if not id or not index then return nil,Glow.UNREAD end
+        return id..'-'..index
+    end,
+    read=function(key) return (M.link.read_file(glow_file(key))) end,
+    write=function(key,text) return M.link.write_file(glow_file(key),text)==true end,
+    keys=function() return sp.keys('raid') end,
+    sword=M.raid_glow,log=log,
+    tell=function(tier) M.tell(function(t) return t.raid_glow.new:format(tier,t.raid_glow.colours[tier]) end) end,
+})
+-- SP's raid view for both flows: a kill line the ledger took now is shown to the glow too. A fault there stops no pay.
+local paying=setmetatable({pay=function(key,amount)
+    local total,why,mark=sp.pay(key,amount)
+    if total and why==nil then
+        local fine,e=pcall(glow.paid,key)
+        if not fine then log('glow: '..key..': '..tostring(e)) end
+    end
+    return total,why,mark
+end},{__index=sp})
 M.raid=require('world.raids.raid').new({
-    sp=sp,
+    sp=paying,
     travel=function(world,x,y,z) return M.travel.spot(world,x,y,z) end,
     me=me,
     status=function() return M.link and M.link.status() end,
@@ -89,7 +122,7 @@ end
 local blink,paint
 -- The raid zones: single play on a coop save, never in Online; seeded by this save's SteamID and coop index.
 local zones=require('world.raids.zones.flow').new({
-    sp=sp,me=me,
+    sp=paying,me=me,
     status=function() return M.link and M.link.status() end,
     ask=function(line) return M.ask(line)() end,
     off=function() return M.off end,
@@ -110,7 +143,6 @@ local zones=require('world.raids.zones.flow').new({
     paused=function() return M.kit~=nil and M.kit.paused(true) end,
     blink=function() blink.tick(paint.actors()) end,
 })
-local U=require('core.unreal')
 paint=require('world.raids.zones.paint').new({U=U,
     ctx=function() local pc=U.controller() return pc and pc.Pawn end,clock=os.clock,log=log})
 blink=require('world.raids.zones.blink').new({U=U,clock=os.clock,random=math.random,log=log,
@@ -121,6 +153,7 @@ M.raid.tick=function()
     raid_tick()
     gap_rows.tick(M.off)
     zones.tick()
+    glow.tick()
     if M.off then return paint.stop() end
     local marks=look(M.link and M.link.status())
     if marks then paint.tick('on',marks) end
@@ -135,7 +168,7 @@ M.raid_page=require('world.raids.ui.page').new({
         local ok,why,shown,en=M.menu.open('online')
         if why then M.report(ok,why); M.say(shown or why,en) end
     end,
-    clock=os.clock,unix=os.time,log=log,
+    clock=os.clock,unix=os.time,log=log,glow=glow,
 })
 M.raid_kiosk=require('world.raids.kiosk').new({
     me=me,

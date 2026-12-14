@@ -859,6 +859,13 @@ return {
         gap2='Bien au-dessus de vous : un seul coup peut tuer.',enrage_soon='Le boss devient enragé dans 60 s.',
         enrage='Le boss est enragé : un seul coup peut tuer.',
         capped='Boss de raid vaincu. Vous avez gagné tous les Beta Seeds de raid du jour.'},
+    -- The raid tier glow of EVE's sword (world/raids/glow/) on the raid page.
+    raid_glow={title="Lueur de l'épée",off='Aucune',chosen='Choisie',
+        colours={'Vert','Bleu','Rouge','Violet','Or','Orange'},
+        locked_why='Vainquez un boss de raid de palier %d pour débloquer cette lueur.',
+        note='Votre épée luit de cette couleur. Vous seul la voyez.',
+        write="La lueur n'a pas été enregistrée. Réessayez.",
+        new="Nouvelle lueur d'épée : palier %d (%s). Choisissez-la sur la page Boss de raid."},
     -- The raid zone bosses' titles on SB's boss bar (world/raids/zones/bodies.lua's keys), at raid tier 1 to 6. The SB
     -- names in them stay in Latin letters, as SB's English writes them.
     raid_bosses={
