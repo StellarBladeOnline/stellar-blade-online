@@ -38,12 +38,12 @@
 # shaders. Stand-ins, never cooked: each master (a Material with a texture sample of each texture the master
 # references, in the master's order, an empty one at its null if it has one, so a MIC carries the game's
 # CachedReferencedTextures; its shading model and usage flags), each EVE or cloth MI (a plain MIC under its master's
-# stand-in; one there already must have that parent or none), each game texture a MIC or a master names and the
-# profile. Before the editor runs the driver checks the plan: every name a MIC sets is in its master's runtime parameter
-# list (a layer parameter in its cloth MI's cached layer parameters), every parameter of a skin MIC is global, every
-# map's PNG has the manifest's hash and size, a DXT5 map has alpha below 255 (Unreal picks DXT1 otherwise), each format
-# is one SB uses for that kind of map, each texture a MIC names under SBO's folder is a baked map. It writes the plan as
-# skin_plan.json into the work folder.
+# stand-in; one there already must have that parent or none), each game texture a MIC or a master names (one of the
+# engine's, under /Engine, is the engine's own) and the profile. Before the editor runs the driver checks the plan:
+# every name a MIC sets is in its master's runtime parameter list (a layer parameter in its cloth MI's cached layer
+# parameters), every parameter of a skin MIC is global, every map's PNG has the manifest's hash and size, a DXT5 map
+# has alpha below 255 (Unreal picks DXT1 otherwise), each format is one SB uses for that kind of map, each texture a MIC
+# names under SBO's folder is a baked map. It writes the plan as skin_plan.json into the work folder.
 import os, sys, json, time, signal, shutil, subprocess, struct, hashlib, math
 
 try:
@@ -184,7 +184,8 @@ def skin_plan(mans, masters, files=True):
     unused = sorted(set(tex) - set(used))
     if unused: raise ValueError('maps no MIC uses: %s' % unused[:5])
     for m in info: ext.update(r for r in info[m]['refs'] if r)
-    return {'textures': [tex[k] for k in sorted(tex)], 'game_textures': sorted(ext), 'profiles': sorted(profiles),
+    eng = sorted(x for x in ext if x.startswith('/Engine/'))   # in every 4.26 install: loaded, no stand-in
+    return {'textures': [tex[k] for k in sorted(tex)], 'game_textures': sorted(ext - set(eng)), 'engine_textures': eng, 'profiles': sorted(profiles),
             'masters': [dict(path=k, **{x: v for x, v in info[k].items() if x != 'names'}) for k in sorted(info)],
             'parents': [{'path': k, 'master': parents[k]} for k in sorted(parents)], 'mics': [mics[k] for k in sorted(mics)]}
 
@@ -208,7 +209,7 @@ def never_cook(parts, plan):
     stand |= {m.rsplit('/', 1)[0] for _, _, part in parts for _, m in part['slots']}
     stand |= {part['post_process_anim'].rsplit('/', 1)[0] for _, _, part in parts if part.get('post_process_anim')}
     if plan:
-        stand |= {p.rsplit('/', 1)[0] for p in plan['game_textures'] + plan['profiles']}
+        stand |= {p.rsplit('/', 1)[0] for p in plan['game_textures'] + plan['engine_textures'] + plan['profiles']}
         stand |= {x['path'].rsplit('/', 1)[0] for x in plan['masters'] + plan['parents']}
     never = list(NEVER)
     for f in sorted(stand):
@@ -343,6 +344,8 @@ def import_skins(plan, log):
     for p in [m['path'] for m in plan['mics']] + [t['path'] for t in plan['textures']]:
         if eal.does_asset_exist(p): eal.delete_asset(p)
     # 2 stand-ins at game paths, never cooked
+    for p in plan['engine_textures']:   # does_asset_exist says no for them and a stand-in there is not made
+        if not isinstance(unreal.load_asset(p), unreal.Texture2D): raise Exception(p + ' is not a Texture2D of the engine')
     for p in plan['game_textures']:
         if eal.does_asset_exist(p):
             if not isinstance(unreal.load_asset(p), unreal.Texture2D): raise Exception(p + ' is there and is not a Texture2D')
@@ -463,7 +466,7 @@ def driver():
             plan = skin_plan(skins, load_masters(arg('--masters')))
             planf = os.path.join(work, 'skin_plan.json'); json.dump(plan, open(planf, 'w'), indent=1)
             print('skin plan:', len(plan['textures']), 'maps,', len(plan['mics']), 'MICs,', len(plan['parents']), 'EVE MIs,',
-                  len(plan['masters']), 'masters,', len(plan['game_textures']), 'game textures,', planf)
+                  len(plan['masters']), 'masters,', len(plan['game_textures']), 'game textures,', len(plan['engine_textures']), 'engine textures,', planf)
         never, roots = never_cook(parts, plan), cook_roots(mans)
         check_never(never, roots)
     except ValueError as e:
