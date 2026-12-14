@@ -31,7 +31,8 @@ These looks have not been tested in game yet. Back up your saves before you play
   part has its mesh's own colours, except a part on a mod's mesh, which takes its materials either way (see
   [Mods and CNS outfits](#mods-and-cns-outfits)). Both players need `dyes=on` for a colour on one of the game's own
   meshes, such as a CNS eye colour on the base face: the sender to send it, the viewer to show it. The same goes for
-  the material slots a part hides (CNS toggles).
+  the material slots a part hides (CNS toggles). The [raid tier glow](../world/raids.md#sword-glow) on her sword is
+  never sent: only its own player sees it.
 - `effects`: her attack and skill effects. The native part reads which Niagara systems are playing on her parts, at
   most 6 at a time, into six effect slots of each pose. A slot holds an index: one of 19 known effects of EVE's own,
   or one of up to 45 more that her capture names by path. Her capture gives a system such a name when it plays on one

@@ -297,10 +297,11 @@ fake_link.mode_line=function(word,text) fake_link.modes[#fake_link.modes+1]=word
 native_ok=nil
 captured,remoted={},nil
 -- capture_leave_out and capture_pose_source: what main.lua gave the capture's leave_out (the bike's idle_part) and
--- pose_source (the bike's).
+-- pose_source (the bike's). capture_leave_values: its leave_values (the raid bosses' sword glow).
 fake_capture={tick=function(on) captured[#captured+1]=on; return true,'Capture 7: 3 parts' end,
     yaw_delta=function() return 0 end,leave_out=function(f) capture_leave_out=f end,
-    pose_source=function(f) capture_pose_source=f end}
+    pose_source=function(f) capture_pose_source=f end,
+    leave_values=function(f) capture_leave_values=f end}
 capture_look=nil
 -- SP's own scripts (online/modes/sp/legacy/host.lua) stay unloaded in these whole-mod tests, as before SP's folder
 -- moved into SBO's (PR 41): loaded, they would make SurvivalProtocol in the checkout, write SP's crumbs files there and

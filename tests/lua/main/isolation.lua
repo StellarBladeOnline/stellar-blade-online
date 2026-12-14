@@ -218,6 +218,7 @@ return function(name)
         assert(capture_leave_out(0x100)==0x203,'With bike off, the capture leaves out the bike part on EVE')
         assert(capture_leave_out(0x999)==nil,'Another EVE: nothing left out')
         assert(capture_pose_source and capture_pose_source(0x100)==nil,'With bike off, no rig: no pose source')
+        assert(capture_leave_values and capture_leave_values(0x100)==nil,'No sword glow: every value goes')
         package.preload[wiring],package.loaded[wiring]=nil,real
         StaticFindObject,UE.GetPlayer=find,nil
     end
