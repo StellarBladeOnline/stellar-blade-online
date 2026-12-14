@@ -776,6 +776,8 @@ return {
             lancer='Märker en fiende, som tar mer skada. Ett skott på långt håll.',
             tachyon='Lättare perfekt parering och undvikning. Svall: mer anfall, slag läker.',
             splicer='Bromsar en fiende till en tiondel. Bryter sköldarna runt dig.'},
+        field_dressing='Första förband',
+        dressed='Första förbandet läker dig i %d s. Klart igen om %d s.',
         why_save='Klasser fungerar bara på en coop-sparfil.',
         why_online='Klasser är avstängda i Online.',
         why_link='Steam-anslutningen är inte redo än.',

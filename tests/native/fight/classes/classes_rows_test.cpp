@@ -215,8 +215,8 @@ int main() {
   const auto row = [&](const std::string &name) -> const Fields & { return rows.at("SBOClass_" + name); };
 
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
-  // 11 rows, then the only CharacterTable row. Every one unique and every patch of one row.
-  assert(kClassesRows == 103 && !std::strcmp(kClasses.word, "classes"));
+  // 11 rows, then the only CharacterTable row, then Field dressing's two effects. Every one unique and every patch of one row.
+  assert(kClassesRows == 105 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -226,7 +226,8 @@ int main() {
                {Table::step, "VitalCast", 9102103},    {Table::step, "VitalBlow", 9102104},
                {Table::skill, "Burst1", 9102001},      {Table::skill, "Burst2", 9102002},
                {Table::skill, "Burst3", 9102003},      {Table::skill, "Burst4", 9102004},
-               {Table::skill, "VitalStrike", 9102005}, {Table::character, "Field", 9102301}};
+               {Table::skill, "VitalStrike", 9102005}, {Table::character, "Field", 9102301},
+               {Table::effect, "Dressing", 9101234},   {Table::effect, "DressingHeal", 9101235}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -566,6 +567,20 @@ int main() {
   for (size_t at = hit.find(alias); at != std::string::npos; at = hit.find(alias, at + 1)) {
     const size_t from = at + alias.size();
     assert(num(rows.at(hit.substr(from, hit.find('"', from) - from)), overlap) == 2);
+  }
+  // Field dressing: a loop on EVE of three heals of 10 % in 3 s. SB ends a life before it counts the loop of that tick
+  // (0x141bc5780), so the life must outlast the third heal, late frames included. A fourth never comes.
+  const Fields &dressing = row("Dressing"), &drip = row("DressingHeal");
+  assert(near(num(dressing, life), 3.5f) && num(dressing, loop) == 1 && text(dressing, loop_filter) == "Self" &&
+         text(dressing, loop_children) == "SBOClass_DressingHeal" && text(dressing, flag).empty() &&
+         num(dressing, stat_type) == 0 && num(dressing, overlap) == 1);
+  assert(num(drip, stat_type) == 1 && num(drip, calc) == 12 && num(drip, value) == 10 && text(drip, filter) == "Self");
+  for (const float frame : {1 / 240.0f, 1 / 60.0f, 1 / 30.0f, 1 / 8.0f}) {
+    int heals = 0;
+    for (float at = 0, since = 0; (at += frame) < num(dressing, life);)
+      if ((since += frame) >= num(dressing, loop))
+        ++heals, since = 0;
+    assert(heals * num(drip, value) == 30);
   }
   const Fields &heal = row("VitalHeal");
   assert(num(heal, stat_type) == 1 && num(heal, calc) == 12 && num(heal, value) == 15 && num(heal, overlap) == 2 &&

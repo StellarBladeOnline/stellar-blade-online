@@ -789,6 +789,8 @@ return {
             lancer='Oznacza wroga, który otrzymuje więcej obrażeń. Jeden strzał z daleka.',
             tachyon='Łatwiejsze idealne parowanie i unik. Przypływ: silniejszy atak, ciosy leczą.',
             splicer='Spowalnia wroga do jednej dziesiątej. Łamie tarcze wokół ciebie.'},
+        field_dressing='Opatrunek',
+        dressed='Opatrunek leczy cię przez %d s. Będzie znów gotowy za %d s.',
         why_save='Klasy działają tylko na zapisie coop.',
         why_online='W trybie Online klasy są wyłączone.',
         why_link='Połączenie ze Steam nie jest jeszcze gotowe.',

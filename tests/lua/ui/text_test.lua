@@ -942,6 +942,11 @@ for name in pairs(CULTURES) do
     assert(Chat.clean(y.enough)==y.enough and not y.enough:find('%',1,true),name..'.classes.steps.enough')
     -- The notice of a full day (fight/classes/wiring.lua), shown as it is.
     assert(not c.day_full:find('%',1,true) and Chat.clean(c.day_full)==c.day_full,name..'.classes.day_full')
+    -- Field dressing's notice as fight/classes/wiring.lua builds it.
+    local dressed=c.dressed:format(3,180)
+    assert(dressed:find('3',1,true) and dressed:find('180',1,true) and not dressed:find('%',1,true)
+        and Chat.clean(dressed)==dressed,name..'.classes.dressed')
+    fits(name..'.classes.dressed',dressed,78)
     fits(name..'.classes.page_tools',c.page_tools,13)
     fits(name..'.classes.page_grenades',c.page_grenades..' 2',13)
     fits(name..'.classes.release',c.release,20)

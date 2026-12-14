@@ -794,6 +794,8 @@ return {
             lancer='Markeert een vijand, die meer schade krijgt. Eén schot van heel ver.',
             tachyon='Perfect pareren en ontwijken is makkelijker. Opleving: klappen genezen je.',
             splicer='Vertraagt een vijand tot een tiende. Breekt de schilden om je heen.'},
+        field_dressing='Noodverband',
+        dressed='Het noodverband geneest je %d s lang. Over %d s weer klaar.',
         why_save='Klassen werken alleen op een coopsave.',
         why_online='Klassen staan uit in Online.',
         why_link='De Steam-verbinding is nog niet klaar.',

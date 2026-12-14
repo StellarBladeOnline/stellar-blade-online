@@ -16,6 +16,9 @@ std::atomic<int32_t> burst_gauge{0}, burst_most{0};
 std::atomic<bool> burst_open{false};
 std::atomic<float> burst_left[sbo::class_burst::kButtons] = {};
 std::atomic<uint64_t> burst_read_at{0};
+// EVE's HP and max HP as of the status line's last read, both 0 when it failed.
+std::atomic<uint32_t> burst_hp{0}, burst_hp_most{0};
+std::atomic<uint64_t> burst_health_next{0};
 // The game thread's alone.
 sbo::class_burst::Starts burst_starts;
 uint64_t burst_names[sbo::class_burst::kButtons] = {}; // The command rows' FNames, 0 until the game has them.
@@ -65,7 +68,9 @@ void burst_pass() {
   say(text);
 }
 
-// sbo-status.txt's burst line (burst.h's line), off after sbo off too.
+// sbo-status.txt's burst line (burst.h's line), off after sbo off too. While it is on EVE's HP follow, with no poll too:
+// fight::vitals' read of our FSBActor (ReadProcessMemory, which fails instead of faulting) at most every 250 ms, as gun
+// mode's copy of it (fight/gunmode/life_worker.inc).
 std::string burst_status() {
   namespace cb = sbo::class_burst;
   const cb::State state = !game_pinned || blocked ? cb::State::off : burst_faulted ? cb::State::fault : cb::State::on;
@@ -74,6 +79,13 @@ std::string burst_status() {
   shown.gauge = burst_gauge, shown.most = burst_most, shown.open = burst_open;
   for (size_t i = 0; i < cb::kButtons; ++i)
     shown.left[i] = burst_left[i];
-  return cb::line(state, read_at ? now - read_at : UINT64_MAX, shown);
+  if (state == cb::State::on && now >= burst_health_next) {
+    sbo::Vitals v{};
+    const bool read = fight::vitals(base, rpm, v);
+    burst_hp = read ? v[sbo::vital::hp] : 0, burst_hp_most = read ? v[sbo::vital::max_hp] : 0;
+    burst_health_next = now + 250;
+  }
+  return cb::line(state, read_at ? now - read_at : UINT64_MAX, shown) +
+         (state == cb::State::on ? cb::health(burst_hp, burst_hp_most) : std::string());
 }
 } // namespace sbo::pose

@@ -14,10 +14,11 @@ function Page.why(t,why,n)
     local text=t['why_'..why]
     return text and text:format(n) or why
 end
--- The names of a class's skills, in t.
+-- The names of a class's skills, then its self-heal, in t.
 function Page.tools(t,class)
     local names={}
     for i,id in ipairs(Skills.list(class.id)) do names[i]=t.tools[id] end
+    if Classes.dresses(class.id) then names[#names+1]=t.field_dressing end
     return table.concat(names,', ')
 end
 -- o: state() and pick(id) (choice.lua's).

@@ -957,6 +957,10 @@ return {
             lancer='Marks an enemy to take more damage. One long shot from afar.',
             tachyon='Easier perfect parry and dodge. Surge: more attack, melee hits heal you.',
             splicer='Slows one enemy to a tenth of its speed. Breaks the shields around you.'},
+        -- The self-heal that every class but the Vitalist has (fight/classes/tools/dressing.lua). dressed: the notice
+        -- when it starts, the seconds it heals and those until it is ready again.
+        field_dressing='Field dressing',
+        dressed='Field dressing heals you for %d s. It is ready again in %d s.',
         why_save='Classes work on a coop save only.',
         why_online='Classes are off in Online.',
         why_link='The Steam link is not ready yet.',

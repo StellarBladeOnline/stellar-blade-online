@@ -406,7 +406,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'fight/classes/progress/skill_nodes', 'fight/classes/progress/steps',
                               'fight/classes/progress/store', 'fight/classes/progress/xp',
                               'fight/classes/rows/list', 'fight/classes/rows/live', 'fight/classes/rows/rows',
-                              'fight/classes/tools/cooldown', 'fight/classes/tools/use',
+                              'fight/classes/tools/cooldown', 'fight/classes/tools/dressing', 'fight/classes/tools/use',
                               'fight/classes/ui/page', 'fight/classes/ui/steps_page', 'fight/classes/ui/wheel',
                               'fight/classes/wheel/button', 'fight/classes/wheel/keys',
                               'story/escalation/commands', 'story/escalation/missions', 'story/escalation/tier',

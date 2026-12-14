@@ -781,6 +781,8 @@ return {
             lancer='Mærker en fjende, som tager mere skade. Et enkelt skud på lang afstand.',
             tachyon='Lettere perfekt parade og undvigelse. Fremstød: mere angreb, slag helbreder.',
             splicer='Bremser en fjende til en tiendedel. Bryder skjoldene omkring dig.'},
+        field_dressing='Nødforbinding',
+        dressed='Nødforbindingen helbreder dig i %d s. Klar igen om %d s.',
         why_save='Klasser virker kun på et coop-gem.',
         why_online='Klasser er slået fra i Online.',
         why_link='Steam-forbindelsen er ikke klar endnu.',

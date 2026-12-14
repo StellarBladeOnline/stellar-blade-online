@@ -19,6 +19,7 @@ local READY='class: vitalist (Heal pulse 45 s: ready; Second wind: closed), rows
     ..'grenade button: opens, Burst buttons: 1 own, band a'
 local OWN=', Burst buttons: 1 own'
 local puts,fills,barred={},0,nil
+local dressing={0,0}
 local c=require('fight.classes.commands').new({
     state=function() if off then return nil,off end return now end,
     pick=function(id) picks=picks+1; if refuse then return false,refuse,9 end now=id; return true end,
@@ -34,6 +35,7 @@ local c=require('fight.classes.commands').new({
     rows=function() return rows end,button=function() return 'opens' end,band=function() return band or 1,band~=nil end,
     fix=function(b) if linked then return false end band=b; return true end,
     ready=function() if linked then return false end left={}; return true end,
+    dressing=function() return table.unpack(dressing) end,
     burst={line=function() return '1 own' end,
         put=function(i,id)
             if linked or barred then return false,barred end
@@ -54,6 +56,12 @@ left,rows={heal_pulse={12.2,0},second_wind={170,79.5}},false
 ok,said=c.class()
 assert(ok and said=='class: vitalist (Heal pulse 45 s: ready in 13 s; Second wind 180 s: ready in 170 s, runs 80 s '
     ..'more), rows not in, grenade button: opens, Burst buttons: 1 own, band a',said)
+-- Field dressing, which the Vitalist has not
+now,rows,dressing='lancer',true,{178.2,1.2}
+ok,said=c.class()
+assert(ok and said:find('; Long shot 35 s: ready; Field dressing 180 s: ready in 179 s, runs 2 s more), rows in, ',1,true),
+    said)
+now,dressing='vitalist',{0,0}
 rows,tried=true,{}
 ok,said=c.class('ready')
 assert(ok and said==READY..". The game's own cooldown of a Burst button runs on",said)

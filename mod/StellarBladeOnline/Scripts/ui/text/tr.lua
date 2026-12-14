@@ -794,6 +794,8 @@ return {
             lancer='Bir düşmanı işaretler, daha çok hasar alır. Uzaktan tek atış.',
             tachyon='Kusursuz savuşturma ve kaçınma kolaylaşır. Atılım: vuruşların iyileştirir.',
             splicer='Bir düşmanı onda bir hıza yavaşlatır. Çevrendeki kalkanları kırar.'},
+        field_dressing='Saha sargısı',
+        dressed='Saha sargısı seni %d sn iyileştirir. %d sn sonra yeniden hazır.',
         why_save='Sınıflar yalnızca coop kayıtta çalışır.',
         why_online="Online'da sınıflar kapalıdır.",
         why_link='Steam bağlantısı henüz hazır değil.',

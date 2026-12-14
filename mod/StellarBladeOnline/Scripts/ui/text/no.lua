@@ -782,6 +782,8 @@ return {
             lancer='Merker en fiende, som tar mer skade. Ett skudd på langt hold.',
             tachyon='Lettere perfekt parade og unnvikelse. Framstøt: mer angrep, slag helbreder.',
             splicer='Bremser en fiende til en tidel. Bryter skjoldene rundt deg.'},
+        field_dressing='Feltbandasje',
+        dressed='Feltbandasjen helbreder deg i %d s. Klar igjen om %d s.',
         why_save='Klasser virker bare på en coop-lagring.',
         why_online='Klasser er av i Online.',
         why_link='Steam-tilkoblingen er ikke klar ennå.',

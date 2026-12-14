@@ -21,7 +21,8 @@
 -- escalation off: no skill changes and nothing is lost. A replay save has the files of its real save.
 -- The class tree page on the Modes tab under the class page and sbo class tree, take and try: a step bought is in the
 -- live row (rows/live.lua) with the next pass, a tried one is not while a friend is linked.
--- The four Burst buttons (burst/): the class's skills on them, a start, the gauge opened, sbo class burst, EVE's own
+-- Field dressing (tools/dressing.lua): under 30 % HP by itself, its notice, its wait over a class change and another save.
+-- A class has its own skills alone. The four Burst buttons (burst/): the class's skills on them, a start, the gauge opened, sbo class burst, EVE's own
 -- again wherever the tools are off, after sbo off and with an older native part.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
@@ -156,8 +157,8 @@ status=COOP:gsub('index=2','index=4')..READY
 assert(M.classes.state()==nil and M.classes.pick('lancer')==true and M.classes.use(1)==true)
 status=COOP..READY -- The first save again, read by sbo class alone.
 assert(select(2,M.run('class')):find('Scanner 35 s: ready;',1,true))
-assert(select(2,M.run('class')):find('^class: lancer %(Scanner 35 s: ready; Long shot 35 s: ready%), rows in, '
-    .."grenade button: the game's %(not read yet%), Burst buttons: 1 own, 2 own, 3 own, 4 own %(no burst line yet%), "
+assert(select(2,M.run('class')):find('^class: lancer %(Scanner 35 s: ready; Long shot 35 s: ready; '
+    ..'Field dressing 180 s: ready%), rows in, '.."grenade button: the game's %(not read yet%), Burst buttons: 1 own, 2 own, 3 own, 4 own %(no burst line yet%), "
     ..'band a$'))
 -- where the tools are off
 local function swap(of,name,value,key)
@@ -614,7 +615,7 @@ files['sbo-class-7656-2.txt']='v1 class=lancer\n'
 -- The Burst buttons (burst/) over the fake tables: the class's skills on them, their start, the gauge, EVE's own four
 -- back. The rows line of the native part says that ours are in the tables.
 local BURST='burst=%d/1600 open=%d cool=0.0,0.0,0.0,0.0\n'
-local IN='classes=rows added=103/103 asks=1 spawns=0\n'
+local IN='classes=rows added=105/105 asks=1 spawns=0\n'
 local function points(want) -- The four buttons, - for EVE's own as shipped.
     local out={}
     for i,b in ipairs(Skills.BUTTONS) do
@@ -671,6 +672,24 @@ ct.burst={1}; frame(); seconds(3); assert(slot_skills.SBOClass_Burst1.UseEnergyA
 buttons('splicer'); quarter(); points('Burst1 Burst2 - -')
 files[FILE]=file(0,0,'1.0','-','splicer earned=1000 xp=1000\n'); begin(); quarter(); points('Burst1 Burst2 - -')
 assert(M.run('class','take','slow_field')); quarter(); points('Burst1 Burst2 Burst3 -')
+buttons('vitalist'); quarter(); first=#asks
+-- no class has a skill of another on its buttons or its wheel, and Second wind opens for the Vitalist alone
+for _,c in ipairs(require('fight.classes.classes').LIST) do
+    files['sbo-class-7656-2.txt'],files[FILE]='v1 class='..c.id..'\n',
+        file(0,0,'1.0','-',c.id..' earned=9000 xp=9000\n')
+    begin()
+    local opened,told=M.run('class','take','second_wind')
+    assert(opened==(c.id=='vitalist') and (opened or told=='class '..c.id..' has no skill second_wind'),told)
+    if c.id=='splicer' then assert(M.run('class','take','slow_field')) end
+    quarter()
+    local line,own=select(2,M.run('class')),Skills.OF[c.id]
+    for i in ipairs(Skills.BUTTONS) do assert(line:find(' '..i..' '..(own[i] or 'own'),1,true),line) end
+    for i=1,4 do
+        M.run('class','ready')
+        local from,used=#asks,M.classes.use(i)
+        assert(used==(c.tools[i]~=nil) and (#asks>from)==used,c.id..' '..i)
+    end
+end
 buttons('vitalist'); quarter(); first=#asks
 -- a closed gauge: the game's own row opens it, every 2 s until it is open, not in a cutscene
 local function opened()
@@ -735,6 +754,28 @@ points('- - - -'); M.off=false
 -- a Lua reload with the buttons ours, then sbo off
 quarter(); points('Burst1 VitalStrike - -')
 load(true); M.off=true; quarter(); points('- - - -'); M.off=false
+-- Field dressing
+buttons('lancer'); quarter()
+local function dressed() local n=0 for _,a in ipairs(asks) do if a:find(' 9101234$') then n=n+1 end end return n end
+local function with_hp(n) status=COOP..READY..IN..'burst=- hp='..n..'/1000\n' end
+local had,notice=dressed(),W.classes.dressed:format(3,180)
+with_hp(300); quarter(); assert(dressed()==had)
+with_hp(299)
+local photo=M.photo_state
+M.photo_state=function() return '1' end; quarter(); assert(dressed()==had,'in photo mode'); M.photo_state=photo
+status=status:gsub('\n',' theater=LS_Boss_Intro\n',3); quarter(); assert(dressed()==had,'in a cutscene')
+with_hp(299); quarter(); assert(dressed()==had+1 and told(notice)==1)
+assert(select(2,M.run('class')):find('; Field dressing 180 s: ready in 180 s, runs 3 s more), rows in',1,true))
+-- it holds no tool and no class change back. The other class and another save find the same wait
+assert(M.classes.use(1)==true and select(2,M.run('class')):find('Field dressing 180 s: ready in 180 s',1,true))
+quarter(); M.run('class','ready'); quarter(); assert(dressed()==had+2)
+assert(M.classes.pick('tachyon')==true); seconds(100); assert(dressed()==had+2)
+assert(select(2,M.run('class')):find('Field dressing 180 s: ready in 80 s',1,true))
+files['sbo-class-7656-4.txt']='v1 class=tachyon\n'
+status=status:gsub('index=2','index=4'); assert(M.classes.pick('lancer')); quarter(); assert(dressed()==had+2)
+with_hp(299); assert(M.classes.pick('vitalist')); seconds(90); assert(dressed()==had+2)
+assert(not select(2,M.run('class')):find('Field dressing',1,true))
+assert(M.classes.pick('exoguard')); quarter(); assert(dressed()==had+3)
 -- an older native part: no button is ever pointed
 ct.missing=true
 buttons('vitalist'); seconds(3); points('- - - -'); ct.missing=false

@@ -27,6 +27,7 @@
 -- The game's four Burst buttons start the class's open skills where the tools are on (burst/): classes.tick puts them
 -- there or puts EVE's own back, classes.frame asks the native part for a start. class_rows.tick puts EVE's own back
 -- after sbo off, since main/pass.lua runs no classes.tick then.
+-- classes.tick also starts Field dressing, the self-heal of every class but the Vitalist (tools/dressing.lua).
 return {
 uses={'fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp','story.escalation',
     'story.replay','world.raids'},
@@ -164,6 +165,14 @@ use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=coold
     end,
     linked=linked,
     apply=Effect.apply})
+-- Field dressing starts by itself where a tool may be used. Its cooldown outlives a change of the class or the save.
+local dressed=require('fight.classes.tools.cooldown').new({clock=os.clock,paused=M.logic_paused})
+local dressing=require('fight.classes.tools.dressing').new({off=use.off,cooldown=dressed,status=status,target=target,
+    photo=function() return M.photo_state()~='0' end,apply=Effect.apply,log=log,
+    say=function()
+        local d=Classes.DRESSING
+        M.tell(function(w) return w.classes.dressed:format(d.active,d.cooldown) end)
+    end})
 -- Why no tool may be used where EVE is, or nil and the class.
 local function off()
     local why,id=use.off()
@@ -257,6 +266,7 @@ if M.class_rows then
 end
 function M.classes.tick()
     use.tick()
+    if M.link then dressing.tick() end
     write_steps()
     point(wanted())
     watch.tick()
@@ -290,7 +300,12 @@ return require('fight.classes.commands').new({state=M.classes.state,pick=M.class
         tried_steps[id][node]=steps
         return true
     end,
-    band=use.band,fix=use.fix,ready=use.ready,button=button.line,
+    band=use.band,fix=use.fix,button=button.line,dressing=dressing.left,
+    ready=function()
+        if not use.ready() then return false end
+        dressed.reset()
+        return true
+    end,
     burst={line=function() return slots.line()..' ('..watch.line()..')' end,
         put=function(i,id)
             if linked() then return false end

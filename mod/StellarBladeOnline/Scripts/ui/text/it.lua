@@ -815,6 +815,8 @@ return {
             lancer='Marca un nemico, che subisce più danni. Un tiro da molto lontano.',
             tachyon='Parata e schivata perfette più facili. Impeto: più attacco, i colpi curano.',
             splicer='Rallenta un nemico a un decimo. Spezza gli scudi attorno a te.'},
+        field_dressing='Medicazione',
+        dressed='La medicazione ti cura per %d s. Di nuovo pronta tra %d s.',
         why_save='Le classi funzionano solo su un salvataggio coop.',
         why_online='Le classi sono disattivate in Online.',
         why_link='Il collegamento a Steam non è ancora pronto.',

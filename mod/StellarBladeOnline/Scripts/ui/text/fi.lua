@@ -796,6 +796,8 @@ return {
             lancer='Merkitsee vihollisen, joka ottaa enemmän vahinkoa. Yksi laukaus kaukaa.',
             tachyon='Helpompi täydellinen torjunta ja väistö. Ryöppy: iskusi parantavat sinua.',
             splicer='Hidastaa vihollisen kymmenesosaan. Murtaa kilvet ympäriltäsi.'},
+        field_dressing='Kenttäside',
+        dressed='Kenttäside parantaa sinua %d s. Valmis taas %d s:n päästä.',
         why_save='Luokat toimivat vain coop-tallennuksessa.',
         why_online='Luokat ovat pois käytöstä Onlinessa.',
         why_link='Steam-yhteys ei ole vielä valmis.',

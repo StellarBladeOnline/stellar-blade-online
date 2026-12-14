@@ -815,6 +815,8 @@ return {
             lancer='Markiert einen Gegner: Er nimmt mehr Schaden. Ein Schuss aus der Ferne.',
             tachyon='Perfekte Parade und Ausweichen leichter. Woge: mehr Angriff, Treffer heilen.',
             splicer='Bremst einen Gegner auf ein Zehntel. Bricht die Schilde um dich.'},
+        field_dressing='Feldverband',
+        dressed='Feldverband heilt dich %d s lang. In %d s wieder bereit.',
         why_save='Klassen gehen nur mit einem Koop-Spielstand.',
         why_online='In Online sind Klassen aus.',
         why_link='Die Steam-Verbindung ist noch nicht bereit.',

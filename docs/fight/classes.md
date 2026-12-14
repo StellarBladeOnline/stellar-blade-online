@@ -22,8 +22,8 @@ Mending field:
   after a reload of the Lua part. The missions pay once. XP over 25,000 is lost.
 - The longest frame gap in the minute of the purchases was 46 ms.
 
-Not tried: a pad, a Coop session, the slow of Barrier at tier 5, Scanner on a raid boss at a phase change, a story
-mission finished in play.
+Not tried: Field dressing, a pad, a Coop session, the slow of Barrier at tier 5, Scanner on a raid boss at a phase
+change, a story mission finished in play.
 
 ## What players see
 
@@ -31,7 +31,8 @@ The SBO menu's Modes tab has a row "Class" on a coop save, alone or in a Coop se
 four pairs, then "No class". The chosen one says "Chosen".
 
 - Select (A, Enter or a click) chooses the class. The detail line says what its skills do.
-- Left or right (D-pad, stick or arrow keys) names the skills of the class under the cursor. It chooses nothing.
+- Left or right (D-pad, stick or arrow keys) names the skills of the class under the cursor, then Field dressing for
+  each class but the Vitalist. It chooses nothing.
 
 | Pair | Class | Skills, with their cooldown on the wheel |
 |---|---|---|
@@ -46,6 +47,10 @@ four pairs, then "No class". The chosen one says "Chosen".
 
 The first two skills of a class are open from the start. Second wind and Slow field are closed until the player opens
 them with XP.
+
+Every class but the Vitalist also has [Field dressing](#field-dressing), a heal that starts by itself at low HP. A skill
+belongs to one class. No other class can open it, improve it or use it. Second wind is the Vitalist's alone. Only the
+test words `burst` and `try` below go past that. Neither reaches Second wind for another class: it has no button.
 
 Under it the tab has a row "Class tree" once a class is chosen. Its page has these rows:
 
@@ -67,13 +72,13 @@ The player's own saves and Online have no class: the pages have no row there. `s
 
 | Command | What it does |
 |---|---|
-| `sbo class`, `sbo class status` | logs the class of this save, each tool of the wheel with its cooldown, the seconds until it is ready and the seconds it still runs, or `closed`. Then whether the rows are in, what the held grenade button does, the four [Burst buttons](#the-burst-buttons) and the tier band. A button shows `own` for EVE's own skill, else the class skill with its Burst, its cooldown with the steps bought, the charges left and `locked` while it may not start. The native part's `burst=` line follows |
+| `sbo class`, `sbo class status` | logs the class of this save, each tool of the wheel with its cooldown, the seconds until it is ready and the seconds it still runs, or `closed`. Field dressing follows in the same form for a class that has it. Then whether the rows are in, what the held grenade button does, the four [Burst buttons](#the-burst-buttons) and the tier band. A button shows `own` for EVE's own skill, else the class skill with its Burst, its cooldown with the steps bought, the charges left and `locked` while it may not start. The native part's `burst=` line follows |
 | `sbo class pick <class\|none>` | chooses as the page does: `vitalist`, `overseer`, `exoguard`, `mechanist`, `descender`, `lancer`, `tachyon`, `splicer` |
 | `sbo class tool <1-3>` | uses that tool of the class, as the wheel does |
 | `sbo class tree` | logs the class's XP and its skills with the steps of each node, as `Heal pulse 10.10.4.0.0.0` |
 | `sbo class take <skill> [1-6]` | buys the next step of that node, as the page does. Without a node it opens the skill |
 | `sbo class wheel` | a test word: opens the class wheel with no button held |
-| `sbo class ready` | a test word: every tool is ready again. The game's own cooldown of a Burst button runs on |
+| `sbo class ready` | a test word: every tool and Field dressing are ready again. The game's own cooldown of a Burst button runs on |
 | `sbo class band <a\|b\|c\|auto>` | a test word: fixes the tier band until `auto` or a Lua reload |
 | `sbo class burst <1-4> <skill\|auto>` | a test word: puts a skill of any class on that Burst button until `auto`, another class, another save or a Lua reload. The skills are those of [the table](#the-burst-buttons). A closed one starts with no step |
 | `sbo class burst fill` | a test word: gives 2,400 Burst once through the game's own effect row, which waits 3.5 s |
@@ -112,6 +117,25 @@ is off (`sbo ui off` or a fault) or its wheel did not load, until the mod reload
 cannot hold SBO's wheel: one of the wheel's own (Q, E, A, the left or right mouse button, LB, RB, A or B on the pad), a
 pad trigger, or a key with Shift, Ctrl or Alt. `sbo class` then says so. When SBO's wheel could not open, the
 screen says it and the button is the game's for 2 s.
+
+## Field dressing
+
+Every class but the Vitalist heals itself when it goes badly. While EVE lives with less than 30 % of her max HP, Field
+dressing gives back 10 % of max HP after 1, 2 and 3 s, 30 % in all. It is ready again 180 s after its start. A notice
+says so each time. It has no button, costs no XP and has no nodes. It does not stop a deadly hit. It ends if EVE goes
+down.
+
+- It runs where the tools run (see [A tool used](#a-tool-used)): on a coop save with a class chosen, alone or in a Coop
+  session. A race, a match lobby, PvP, the SBO lobby, SBO's rifle out and the bike stop it, as they stop the tools. So
+  do a cutscene and photo mode.
+- Its 180 s run on the clock of the tools' cooldowns. They stand still while the game is paused. They go on after a
+  change of the class or of the save, so neither makes it ready sooner. A Lua reload does.
+- It holds no tool and no change of the class back while it cools down.
+
+`tools/dressing.lua` looks every 250 ms. It takes EVE's HP from the native status, where the `burst=` line ends in
+`hp=<HP>/<max HP>`. The native part reads them every 250 ms with the read that the partner card uses (`fight::vitals`),
+also while no Burst button is the class's. The word is missing while there is no EVE, after `sbo off` and after a fault
+of the Burst part. Field dressing does not start then.
 
 ## The Burst buttons
 
@@ -160,7 +184,8 @@ Lua polls `sbo_tool_burst`. A start is a jump of a cooldown to nearly its whole 
 `use.burst`, which puts the tool's row on EVE. If the skill cannot start by then, as when EVE went down in that moment,
 the Burst is gone and one log line says why. The status file's line
 `burst=<gauge>/<max> open=<0|1> cool=<a>,<b>,<c>,<d>` has the gauge and the four cooldowns in seconds, `-` for a command
-that gives none. It is `burst=-` while nothing polls, `burst=fault` after a fault and `burst=off` after `sbo off`. After
+that gives none. EVE's HP follow as `hp=<HP>/<max HP>`, for [Field dressing](#field-dressing). It is `burst=-` with the HP
+while nothing polls, `burst=fault` after a fault and `burst=off` after `sbo off`. After
 a fault every button is EVE's own until the game restarts. The wheel works on.
 
 While one button is the class's and that line says `open=0`, Lua puts SB's row `Eve_ModeOpen_Burst_Eff` (8000404) on
@@ -178,6 +203,7 @@ EVE, every 2 s at most and not while she is down or in a cutscene.
 | `fight/classes/commands.lua` | `sbo class` |
 | `fight/classes/tools/cooldown.lua` | the seconds each skill owes, those its effect runs and those until it may start again |
 | `fight/classes/tools/use.lua` | a skill used from the wheel or a button: the checks, the tier band, the effect put on EVE, the charges |
+| `fight/classes/tools/dressing.lua` | Field dressing: when it starts by itself, its cooldown |
 | `fight/classes/burst/skills.lua` | the skill of each Burst button by class, the skills with no button, the four command rows as shipped, data only |
 | `fight/classes/burst/slots.lua` | the four Burst buttons pointed at the class's skills and put back |
 | `fight/classes/burst/watch.lua` | the start of a skill on a Burst button, the closed gauge opened |
@@ -433,13 +459,13 @@ then selects it as the game's wheel does.
 
 ## The skills' rows
 
-A skill is one EffectTable row put on EVE. The `classes` batch adds 103 rows through SB's own AddRow, as every batch of
+A skill is one EffectTable row put on EVE. The `classes` batch adds 105 rows through SB's own AddRow, as every batch of
 `native/src/rows/rows.h`. It needs no pak and no Survival Protocol.
 
 | Table | Rows | IDs |
 |---|---|---|
 | TargetFilterTable | 11 | 9101901 to 9101905, 9101911 to 9101916 |
-| EffectTable | 81 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal |
+| EffectTable | 83 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing |
 | SkillResultTable | 1 | 9102201 |
 | SkillActiveStepTable | 4 | 9102101 to 9102104 |
 | SkillTable | 5 | 9102001 to 9102005 |
@@ -476,6 +502,7 @@ gives the addresses that show how SB runs them.
 | Stasis | `SBOClass_StasisA`, `B`, `C` | the nearest enemy within 15 m at a tenth of its speed |
 | Shield breaker | `SBOClass_Breaker` | 35 % of the shield of enemies within 6 m, 20 % of a boss's |
 | Slow field | `SBOClass_SlowA`, `B`, `C` | 8, 6 or 4 s: enemies in the field where EVE stood at half speed |
+| Field dressing | `SBOClass_Dressing` | `SBOClass_DressingHeal` gives 10 % of max HP after 1, 2 and 3 s |
 
 The rows 9101201 to 9101233 are for the nodes and the Mending field. A shield, a heal or a damage cut that a node adds
 holds 0 until that node has a step. `StrikeShield`, `RicochetHeal` and `FieldCover` start from another row, so they run before
@@ -488,6 +515,8 @@ What sets these numbers:
   1.1 and 0.8 s on a boss. The row holds the state `DisableTimeScale`, so a slow field or EVE's own slow does not
   stretch these times. The first one or two frames still run at full speed, so the short ones lose some of their time,
   more at 30 fps than at 60. That loss is not measured yet. An enemy in a phase change is left alone.
+- Field dressing's row lives 3.5 s. SB ends a life before it looks at the loop of that tick, so a life of 3 s would lose
+  the third heal. The half second is enough down to 6 frames a second.
 - A slow field would slow its own clock too. `bIgnoreTimeScale` keeps its time. It leaves projectiles alone, since SB
   would slow EVE's own with them.
 - SB adds the scanner's mark to the enemy's own damage reduction. In a flight or a phase change a boss has 90 to 100 %
@@ -512,6 +541,7 @@ What sets these numbers:
 | `classes_test.lua` | the classes, the tools and their words |
 | `choice_test.lua` | the file of the choice, the refusals |
 | `commands_test.lua` | `sbo class` |
+| `own_test.lua` | a skill is its own class's alone: opened, improved, used and read from the file. Second wind is the Vitalist's |
 | `burst/skills_test.lua` | the skill of each button with its Burst and cooldown |
 | `burst/slots_test.lua` | the live rows written, repaired and put back, the 3 s of a skill with two charges |
 | `burst/watch_test.lua` | the poll, a start, the gauge |
@@ -522,13 +552,14 @@ What sets these numbers:
 | `rows/live_test.lua` | the numbers written once, at most 20 rows a pass, a row that cannot be found |
 | `rows/rows_test.lua` | the ask at the title, the read-back, each refusal |
 | `tools/cooldown_test.lua` | the seconds on a fake clock: a pause, a map load, the gap between two tools, the 3 s between two starts, a skill that renews itself |
+| `tools/dressing_test.lua` | Field dressing: the 30 %, the 180 s over a change of the class, a pause, each case in which it does not start |
 | `tools/plain_test.lua` | with no step each tool has the row, the time and the cooldown of `classes.lua`, over 40,000 random steps |
 | `tools/use_test.lua` | each refusal, the band's row, the test words, a button's use with two charges, the rows the steps add |
 | `ui/page_test.lua` | the class page in the SBO menu's tab |
 | `ui/steps_page_test.lua` | the class tree page there over the real `store.lua`: a step by Select and by click, each refusal, the second click on rows that moved |
 | `ui/wheel_test.lua` | the wheel's pages, its seconds, a choice, the grenades' rows |
 | `wheel/button_test.lua`, `wheel/keys_test.lua` | the requests, the hold, the grenades, the locked enemy; which buttons can hold the wheel |
-| `wiring_test.lua` | through `main.lua`: the save's key and a replay save's, the progress file, where the tools are off, the band, the wheel by mouse, by pad and by the held grenade button, the Burst buttons, a step bought that reaches its row, when the rows are asked |
+| `wiring_test.lua` | through `main.lua`: the save's key and a replay save's, the progress file, where the tools are off, the band, the wheel by mouse, by pad and by the held grenade button, the Burst buttons, a step bought that reaches its row, the buttons and the wheel of each class, Field dressing, when the rows are asked |
 | `off_test.lua` | a failure at load turns this module off alone |
 
 `tests/lua/ui/text_test.lua` checks that the labels, values and notes of the class tree page fit in every language.
@@ -537,4 +568,4 @@ What sets these numbers:
 that nothing of the copied row is left. `tests/native/rows/rows_test.cpp` runs the whole batch.
 `tests/native/fight/classes/wheel/` has `hold_test.cpp` (the patch's bytes, each check, the hold), `grenade_test.cpp`
 (the status line, the guard of a choice) and `lock_test.cpp` (the distance).
-`tests/native/fight/classes/burst/burst_test.cpp` checks when a cooldown is a start and the `burst=` line.
+`tests/native/fight/classes/burst/burst_test.cpp` checks when a cooldown is a start, the `burst=` line and its HP.

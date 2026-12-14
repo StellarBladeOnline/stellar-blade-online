@@ -99,4 +99,8 @@ inline std::string line(State state, uint64_t age, const Shown &s) {
   }
   return text;
 }
+// " hp=<HP>/<max HP>" behind that line for Field dressing (fight/classes/tools/dressing.lua), empty with no max HP.
+inline std::string health(uint32_t hp, uint32_t most) {
+  return most ? " hp=" + std::to_string(hp) + "/" + std::to_string(most) : std::string();
+}
 } // namespace sbo::class_burst

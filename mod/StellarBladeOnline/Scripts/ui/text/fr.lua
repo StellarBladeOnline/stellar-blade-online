@@ -815,6 +815,8 @@ return {
             lancer='Marque un ennemi, qui subit plus de dégâts. Un tir de très loin.',
             tachyon='Parades et esquives parfaites plus faciles. Déferlante : attaque et soin.',
             splicer='Ralentit un ennemi à un dixième. Brise les boucliers autour de toi.'},
+        field_dressing='Pansement',
+        dressed='Le pansement te soigne pendant %d s. Prêt de nouveau dans %d s.',
         why_save='Les classes ne marchent que sur une sauvegarde coop.',
         why_online='Les classes sont coupées dans Online.',
         why_link='Le lien Steam n\'est pas encore prêt.',

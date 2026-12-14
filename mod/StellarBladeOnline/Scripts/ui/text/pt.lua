@@ -807,6 +807,8 @@ return {
             lancer='Marca um inimigo, que sofre mais dano. Um tiro de muito longe.',
             tachyon='Aparo e esquiva perfeitos mais fáceis. Ímpeto: mais ataque, golpes curam.',
             splicer='Abranda um inimigo para um décimo. Quebra os escudos à tua volta.'},
+        field_dressing='Penso',
+        dressed='O penso cura-te durante %d s. Fica pronto de novo em %d s.',
         why_save='As classes só funcionam num jogo guardado coop.',
         why_online='As classes estão desligadas em Online.',
         why_link='A ligação ao Steam ainda não está pronta.',

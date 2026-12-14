@@ -3,21 +3,22 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/commands.lua: sbo class [status|pick <class|none>|tool <1-3>|tree|take <skill> [1-6]|try <skill>
 -- <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>|burst <1-4> <skill|auto>|burst fill]. status: the class of this
--- save, its tools with the wheel's cooldowns and the seconds left, whether their rows are in, what the held grenade
--- button does, the four Burst buttons (each skill's Burst, its cooldown with its steps, the charges left and the lock)
--- with the native part's burst line and the tier band. pick: as the class page does (ui/page.lua). tool: as the wheel
--- does. tree: the class's XP, its skills and the steps of each node. take: opens that skill, or buys one step of that
--- node, as the class tree page does (ui/steps_page.lua). wheel: opens the class wheel with no button held. Test words,
--- refused with a friend linked: ready ends the cooldowns, band fixes the tier band (auto: the tiers' again), burst puts
--- any class's skill on a Burst button (auto: the class's own again) or fills the Burst gauge, try gives a node of a
--- skill that many steps until the mod reloads: they cost nothing, are not saved and the page does not show them. The
--- console speaks English: the words of en.
+-- save, its tools with the wheel's cooldowns and the seconds left, then Field dressing likewise, whether their rows are
+-- in, what the held grenade button does, the four Burst buttons (each skill's Burst, its cooldown with its steps, the
+-- charges left and the lock) with the native part's burst line and the tier band. pick: as the class page does
+-- (ui/page.lua). tool: as the wheel does. tree: the class's XP, its skills and the steps of each node. take: opens that
+-- skill, or buys one step of that node, as the class tree page does (ui/steps_page.lua). wheel: opens the class wheel
+-- with no button held. Test words, refused with a friend linked: ready ends the cooldowns, band fixes the tier band
+-- (auto: the tiers' again), burst puts any class's skill on a Burst button (auto: the class's own again) or fills the
+-- Burst gauge, try gives a node of a skill that many steps until the mod reloads: they cost nothing, are not saved and
+-- the page does not show them. The console speaks English: the words of en.
 -- o: state() and pick(id) (choice.lua's); use(i), left(id), band(), fix(band) and ready() (tools/use.lua's); store
 -- (progress/store.lua's); bought(id) the steps of a skill with those tried, nil while it is closed; try(id, node,
 -- steps) those steps (no id: none any more), false while a friend is linked; button() what the held grenade button does
 -- (wheel/button.lua's); burst: line() the four buttons, put(i, id) a skill on button i (nil: the class's own) and
 -- fill() the gauge, both true, or false and why, with no why while a friend is linked; rows() whether the tools' rows
--- are in; open() opens the class wheel, true or false and why.
+-- are in; open() opens the class wheel, true or false and why; dressing() the seconds until Field dressing may start
+-- again and those it still runs (tools/dressing.lua's left).
 local Classes=require('fight.classes.classes')
 local Page=require('fight.classes.ui.page')
 local StepsPage=require('fight.classes.ui.steps_page')
@@ -48,14 +49,16 @@ function Commands.new(o)
         local burst=', Burst buttons: '..o.burst.line()
         if not id then return 'class: none'..(why and ' ('..Page.why(t,why)..')' or '')..burst end
         local tools={}
+        local function wait(name,cooldown,left,runs)
+            return ('%s %g s: '):format(name,cooldown)..(left>0 and 'ready in '..math.ceil(left)..' s' or 'ready')
+                ..(runs>0 and ', runs '..math.ceil(runs)..' s more' or '')
+        end
         for i,tool in ipairs(Classes.BY[id].tools) do
             local name,bought=t.tools[tool.id],o.bought(tool.id)
-            if bought then
-                local left,runs=o.left(tool.id)
-                tools[i]=('%s %g s: '):format(name,Steps.tool(tool.id,bought).cooldown)
-                    ..(left>0 and 'ready in '..math.ceil(left)..' s' or 'ready')
-                    ..(runs>0 and ', runs '..math.ceil(runs)..' s more' or '')
-            else tools[i]=name..': closed' end
+            tools[i]=bought and wait(name,Steps.tool(tool.id,bought).cooldown,o.left(tool.id)) or name..': closed'
+        end
+        if Classes.dresses(id) then
+            tools[#tools+1]=wait(t.field_dressing,Classes.DRESSING.cooldown,o.dressing())
         end
         local band,fixed=o.band()
         return 'class: '..id..' ('..table.concat(tools,'; ')..'), rows '..(o.rows() and 'in' or 'not in')

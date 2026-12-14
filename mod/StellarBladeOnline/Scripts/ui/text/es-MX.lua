@@ -810,6 +810,8 @@ return {
             lancer='Marca a un enemigo, que recibe más daño. Un tiro desde muy lejos.',
             tachyon='Bloqueo y esquiva perfectos más fáciles. Oleada: más ataque, golpes curan.',
             splicer='Frena a un enemigo a una décima parte. Rompe los escudos a tu alrededor.'},
+        field_dressing='Vendaje',
+        dressed='El vendaje te cura durante %d s. Estará listo de nuevo en %d s.',
         why_save='Las clases solo funcionan en una partida coop.',
         why_online='Las clases están desactivadas en Online.',
         why_link='La conexión con Steam aún no está lista.',

@@ -806,6 +806,8 @@ return {
             lancer='Marca um inimigo, que sofre mais dano. Um tiro de muito longe.',
             tachyon='Aparo e esquiva perfeitos mais fáceis. Ímpeto: mais ataque, golpes curam.',
             splicer='Desacelera um inimigo a um décimo. Quebra os escudos ao seu redor.'},
+        field_dressing='Curativo',
+        dressed='O curativo cura você por %d s. Fica pronto de novo em %d s.',
         why_save='As classes só funcionam em um jogo salvo coop.',
         why_online='As classes estão desligadas no Online.',
         why_link='A conexão com o Steam ainda não está pronta.',
