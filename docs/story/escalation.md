@@ -48,6 +48,25 @@ complete it. They need a kill of `NST_M_ElderPhase2_01` or `NST_M_ExoSuit_01`. T
 Both reads keep the last save's answer for a moment after a load. An answer counts once it stood for 3 s in the world on
 the same save.
 
+## The story missions
+
+The status line `missions=<14 digits>` says how far each story mission is on the loaded coop save. Places 1 to 13 are the
+main quests `Quest_Epic_01` to `Quest_Epic_13` (QuestTable IDs 14 to 26). Place 14 is the story's end, the same read as
+`ending=`.
+
+| Digit | Meaning |
+|---|---|
+| `0` | Not held |
+| `1` | Held and not done |
+| `2` | Done: the quest is complete or its reward is taken (ESBQuestState 3 or 4). For place 14: the story is finished |
+
+`missions=-` means not read: no coop save is loaded, EVE is not in the world, `ending=` has no answer or the quests cannot
+be read. There is no line after `sbo off`, on another build of the game and after a fault in this read. The fault is
+logged once.
+
+The game clears the quests while a save loads and then puts them back. So fourteen zeros do not prove that no mission was
+started. After a load the line may still show the last save's answer for a second. No Lua part reads the line yet.
+
 ## The file
 
 `sbo-escalation-<SteamID>-<coop index>.txt` beside the mod's other files, one line:
@@ -85,6 +104,8 @@ is open at the file's tier. Delete the file to start at 0.
 | `story/escalation/wiring.lua` | The save's key, the two reads, the file |
 | `native/src/story/escalation/ending.h` | The achievement's lookup |
 | `native/src/story/escalation/ending_game.inc` | The way to EVE's set once a second on the game thread, the status line `ending=` |
+| `native/src/story/escalation/missions.h` | The main quests' states in the quest unit, the line's text |
+| `native/src/story/escalation/missions_game.inc` | That read once a second on the game thread, the status line `missions=` |
 
 `tests/lua/story/escalation/`: `tier_test`, `ui/page_test`, `commands_test`, `wiring_test` and `off_test`.
-`tests/native/story/escalation/ending_test.cpp` runs the lookup over a fake memory image.
+`tests/native/story/escalation/ending_test.cpp` and `missions_test.cpp` run the two reads over a fake memory image.
