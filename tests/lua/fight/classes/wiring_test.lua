@@ -15,6 +15,10 @@
 -- The grenade button held (wheel/button.lua): asked of the native part only where the tools are on, it opens the wheel
 -- and its release uses the slot pointed at; the grenades page with the game's names; the game's own button while SBO's
 -- UI is off or its wheel did not build; the locked enemy's row; the Mending field's shows kept.
+-- The progress file of a save (fight/classes/progress/): its nodes change the tools, its XP comes from the ledger of
+-- Survival Protocol and from tools in a fight, under escalation's tier. No read or write in a frame. A damaged file is
+-- never written over. Survival Protocol or escalation off: no tool changes and nothing is lost.
+-- The class tree page on the Modes tab under the class page and sbo class tree, take and reset: the file they write.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
 local W=require('ui.text').en
@@ -33,8 +37,9 @@ end
 local COOP='mod=x steamid=7656\nslot=coop index=2 marker=none saves=coop\n'
 status=COOP
 load(true)
-assert(M.classes~=Loader.STUB and M.classes_page~=Loader.STUB and type(M.commands.class)=='function')
-assert(M.classes.state()==nil and M.classes_page.title(W)=='Class')
+assert(M.classes~=Loader.STUB and M.classes_page~=Loader.STUB and M.class_tree_page~=Loader.STUB
+    and type(M.commands.class)=='function')
+assert(M.classes.state()==nil and M.classes_page.title(W)=='Class' and M.class_tree_page.title(W)==nil)
 assert(M.run('class','pick','lancer')==true and M.classes.state()=='lancer')
 assert(files['sbo-class-7656-2.txt']=='v1 class=lancer\n')
 -- the Mending field's shows are kept loaded
@@ -45,7 +50,7 @@ assert(not table.concat(printed,'|'):find('paths kept already',1,true),'The keep
 -- the page stands on the Modes tab
 local modes
 for _,tab in ipairs(M.hub_tabs()) do if tab.id=='modes' then modes=tab end end
-assert(modes.title(W)==W.hub.tabs.modes)
+assert(modes.title(W)==W.hub.tabs.modes and M.class_tree_page.title(W)=='Class tree')
 -- another coop save, then the first again after a Lua reload
 status=COOP:gsub('index=2','index=0')
 assert(M.classes.state()==nil and M.run('class','pick','tachyon')==true)
@@ -57,7 +62,7 @@ assert(M.classes.state()=='lancer')
 local function refused(why,text)
     local id,no=M.classes.state()
     assert(id==nil and no==why,tostring(no))
-    assert(M.classes_page.title(W)==nil)
+    assert(M.classes_page.title(W)==nil and M.class_tree_page.title(W)==nil)
     local ok,no2=M.classes.pick('vitalist')
     assert(ok==false and no2==why)
     local ran,said=M.run('class','pick','vitalist')
@@ -353,6 +358,182 @@ kit_ready=true
 M.run('class','ready')
 for _,x in ipairs({'race','sbo','gun','bike','tiers','raid','sp_party'}) do M[x]=Loader.STUB end
 assert(M.classes.use(1)==true); band('a')
+-- The progress file. No file: every class at level 1. The first read of the ledger takes its newest line
+local FILE='sbo-class-progress-7656-2.txt'
+assert(files['sbo-class-7656-2.txt']=='v1 class=lancer\n')
+local ledger,esc={{kind='pay',key='wt-1',amount=50,state='done'}},{state='ready'}
+local reads,writes,prefix=0,0,nil
+local function begin()
+    load(true)
+    M.class_rows.ready=function() return true end
+    M.sp_raid.keys=function(p) reads,prefix=reads+1,p; return ledger end
+    M.escalation.state=function() return esc.state end
+    M.escalation.tier=function() return esc.state=='open' and esc.tier or nil end
+    for _,name in ipairs({'read_file','write_file'}) do
+        local real=M.link[name]
+        M.link[name]=function(n,text)
+            if n:find('progress',1,true) then
+                if text then writes=writes+1 else reads=reads+1 end
+            end
+            return real(n,text)
+        end
+    end
+end
+local function seconds(n) for _=1,n*4 do quarter() end end
+local function day_line() return 'v1 day='..os.date('%Y-%m-%d')..' got=%d last=%s\n' end
+local function holds(got,last,rest)
+    local want=day_line():format(got,last)..(rest or '')
+    assert(files[FILE]==want,tostring(files[FILE])..' not '..want)
+end
+local function told(text) -- How often it was said.
+    local n=0
+    for _,s in ipairs(said) do if s==text then n=n+1 end end
+    return n
+end
+begin()
+files[FILE]=nil
+quarter(); assert(prefix=='','every line of the ledger'); holds(0,'pay:wt-1')
+-- a line counts once, within 10 s; closed escalation: level 3 at most. A new level is said in the menu's words
+reads,writes=0,0
+ledger[2]={kind='pay',key='raidzW1t3@2026-12-14#1',amount=60,state='done'}
+for _=1,100 do loops[1].f() end
+assert(reads==0 and writes==0,'a frame reads and writes nothing')
+seconds(10); holds(100,'pay:raidzW1t3@2026-12-14#1','lancer xp=100 tree=0.0.0\n')
+assert(reads==1 and writes==1,reads..' '..writes)
+ledger[3]={kind='pay',key='wt-2',amount=2,state='done'}
+seconds(20); holds(120,'pay:wt-2','lancer xp=120 tree=0.0.0\n')
+assert(told('Lancer: level 2. Points to spend: 2.')==1)
+ledger[4]={kind='pay',key='wt-3',amount=90,state='done'}
+seconds(10); holds(390,'pay:wt-3','lancer xp=390 tree=0.0.0\n')
+-- a tool in a fight gives 2, out of one nothing; written with the next line or 30 s after the last write
+esc={state='open',tier=6}
+Player.engaged=function() return true end
+assert(M.classes.use(1)); Player.engaged=function() return false end
+seconds(2); assert(M.classes.use(2))
+-- a tool refused in the fight gives nothing
+Player.engaged=function() return true end
+for _=1,3 do assert(M.classes.use(1)==false) end
+Player.engaged=function() return false end
+seconds(40)
+holds(392,'pay:wt-3','lancer xp=392 tree=0.0.0\n')
+-- escalation's file does not read or its save is not there yet: the lines wait for its tier
+for _,state in ipairs({'broken','nosave'}) do
+    esc.state=state
+    ledger[#ledger+1]={kind='pay',key='raid5@2026-12-14#'..state,amount=60,state='done'}
+    local was=files[FILE]
+    seconds(20); assert(files[FILE]==was,state)
+    esc.state='open'; seconds(10); assert(files[FILE]~=was,state)
+end
+holds(1392,'pay:raid5@2026-12-14#nosave','lancer xp=1392 tree=0.0.0\n')
+-- the XP of a day is full: one notice
+esc.tier=0
+files[FILE]=day_line():format(1990,'pay:wt-9')..'lancer xp=0 tree=0.0.0\n'
+begin(); esc.tier=0
+ledger={{kind='pay',key='wt-9',amount=1,state='done'},{kind='pay',key='wt-10',amount=5,state='done'}}
+quarter(); holds(2000,'pay:wt-10','lancer xp=10 tree=0.0.0\n')
+seconds(20); assert(told(W.classes.day_full)==1)
+-- its nodes change the tools: Quick scan, Shot feed, Calm breath. The cooldown of the tree, the locked enemy's row
+ledger={}
+files[FILE]=day_line():format(0,'-')..'lancer xp=86070 tree=3.0.2\n'
+begin(); M.run('class','ready')
+local first=#asks
+ct.lock=15; assert(M.classes.use(1)==true)
+assert(#asks==first+2 and asks[first+1]=='228 SBApplyEffectMe 9101192' and asks[first+2]=='228 SBApplyEffectMe 9101101')
+no('wait',1,31)
+ct.lock=0
+-- the tree page and the command take the nodes, the class page shows the level. Escalation's tier opens the late ones
+files[FILE]=day_line():format(0,'-')..'lancer xp=86070 tree=2.0.0\n'
+esc={state='broken',tier=2}
+begin(); writes=0
+local function spot(page,id) for _,row in ipairs(page.rows(W)) do if row.id==id then return row end end end
+assert(spot(M.classes_page,'lancer').value=='Chosen, level 20' and spot(M.classes_page,'tachyon').value=='Level 1')
+assert(M.class_tree_page.title(W)=='Class tree' and spot(M.class_tree_page,'long_mark').value=='Taken')
+local ok,note=spot(M.class_tree_page,'deep_mark').select()
+assert(ok==false and note:sub(-#W.classes.tree.why_unread)==W.classes.tree.why_unread,note)
+esc.state='open'
+ok,note=spot(M.class_tree_page,'deep_mark').select()
+assert(ok and note:find('Select again to take it. Cost: 3.',1,true) and writes==0,note)
+ok,note=spot(M.class_tree_page,'deep_mark').select()
+assert(ok and note=='Deep mark taken. Points left: 14.' and writes==1,note)
+holds(0,'-','lancer xp=86070 tree=3.0.0\n')
+local ran,line=M.run('class','take','2')
+assert(ran and line:find('2 Long shot: Quick reload, next Heavy shot (Cost: 2); ',1,true),line)
+holds(0,'-','lancer xp=86070 tree=3.1.0\n')
+ran,line=M.run('class','take','1')
+assert(ran==false and line=='It needs Escalation tier 4.',line)
+ran,line=M.run('class')
+assert(ran and line:find('Scanner 31 s: ready; Long shot 31 s: ready',1,true),line)
+Player.engaged=function() return true end
+ran,line=M.run('class','reset')
+assert(ran==false and line==W.classes.why_fight,line)
+Player.engaged=function() return false end
+M.run('class','ready')
+assert(M.run('class','reset')); holds(0,'-','lancer xp=86070 tree=0.0.0\n')
+esc={state='open',tier=0}
+-- the Modes tab lists it: it opens on its level
+local opened
+for _,tab in ipairs(M.hub_tabs()) do
+    if tab.id=='modes' then tab.enter(M.class_tree_page,function(row) opened=row.id; return true end); tab.enter() end
+end
+assert(opened=='level','the tree page is not on the Modes tab')
+-- the later cast runs with the passes
+files[FILE]=day_line():format(0,'-')..'descender xp=283620 tree=0.4.0\n'
+files['sbo-class-7656-2.txt']='v1 class=descender\n'
+begin()
+first=#asks; assert(M.classes.use(2)==true and #asks==first+1); quarter(); assert(#asks==first+1)
+seconds(2); assert(#asks==first+2 and asks[#asks]=='228 SBApplyEffectMe 9101157')
+-- a write that stopped before its rename: the whole text beside it counts. An empty one is no file. A cut one is all
+-- that is left of the progress: the tools without nodes, nothing written over it
+files[FILE..'.tmp'],files[FILE]=files[FILE],nil
+begin(); first=#asks; assert(M.classes.use(2) and asks[#asks]=='228 SBApplyEffectMe 9101157' and #asks==first+1)
+files[FILE..'.tmp']='v1 day=2026-12-1'
+ledger={{kind='pay',key='wt-1',amount=5,state='done'}}
+begin(); writes=0; assert(M.classes.use(2) and asks[#asks]=='228 SBApplyEffectMe 9101044')
+seconds(12); assert(writes==0 and select(2,M.run('class','tree'))=='class progress: broken')
+files[FILE..'.tmp'],ledger='',{}
+begin(); writes=0; seconds(12); assert(writes==1 and files[FILE])
+files[FILE..'.tmp']=nil
+-- a file another program holds: no nodes, nothing written, read again a second later. The text beside it likewise
+files[FILE]=day_line():format(0,'-')..'descender xp=283620 tree=0.4.0\n'
+for _,held in ipairs({FILE,FILE..'.tmp'}) do
+    begin()
+    local real,kept=M.link.read_file,files[FILE]
+    if held~=FILE then files[FILE..'.tmp'],files[FILE]=files[FILE],nil end
+    M.link.read_file=function(n)
+        if n==held then return nil,'locked',13 end
+        return real(n),'none',files[n]==nil and 2 or nil
+    end
+    writes=0; seconds(12); assert(writes==0)
+    assert(M.classes.use(2) and asks[#asks]=='228 SBApplyEffectMe 9101044',held)
+    M.link.read_file=real; seconds(1); M.run('class','ready')
+    assert(M.classes.use(2) and asks[#asks]=='228 SBApplyEffectMe 9101157',held)
+    files[FILE],files[FILE..'.tmp']=kept,nil
+end
+-- a damaged file: the tools without nodes, the file the same byte for byte, its ledger lines not lost
+local damaged=day_line():format(0,'-')..'descender xp=283620 tree=0.9.0\n'
+files[FILE]=damaged
+begin(); ledger={{kind='pay',key='wt-1',amount=5,state='done'}}
+Player.engaged=function() return true end
+writes=0; assert(M.classes.use(2) and asks[#asks]=='228 SBApplyEffectMe 9101044'); seconds(60)
+assert(files[FILE]==damaged and writes==0)
+Player.engaged=function() return false end
+-- Survival Protocol off: tools give their XP all the same. Escalation off: nothing counts, the lines wait
+files[FILE]=day_line():format(0,'pay:wt-0')
+begin(); M.sp_raid=Loader.STUB
+Player.engaged=function() return true end
+assert(M.classes.use(2)); seconds(40); holds(2,'pay:wt-0','descender xp=2 tree=0.0.0\n')
+begin(); M.escalation=Loader.STUB; ledger={{kind='pay',key='wt-0',amount=5,state='done'},
+    {kind='pay',key='wt-1',amount=5,state='done'}}
+assert(M.classes.use(2)); seconds(40); holds(2,'pay:wt-0','descender xp=2 tree=0.0.0\n')
+Player.engaged=function() return false end
+-- the player's own save and Online: no read, no write
+for _,line in ipairs({'slot=main index=2 marker=none saves=main\n','slot=online index=0 marker=none saves=online\n'}) do
+    status='mod=x steamid=7656\n'..line
+    begin(); reads,writes=0,0; seconds(40); assert(reads==0 and writes==0,line)
+end
+status=COOP..READY
+files[FILE]=nil
+files['sbo-class-7656-2.txt']='v1 class=lancer\n'
 -- after sbo off nothing is asked and the cooldowns stand still
 load(true)
 M.class_rows.ready=function() return true end

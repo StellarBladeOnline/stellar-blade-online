@@ -4,10 +4,15 @@
 -- fight/classes/tools/use.lua: a class tool used: the checks, the row of its tier band, one Effect.apply on EVE, then
 -- its cooldown. A refusal asks nothing of the game and starts no cooldown. Its reason is a why_ word of ui/text/'s
 -- classes table, or a sentence shown as it is.
+-- The nodes the player took change the tool (progress/tree.lua). Then more rows may follow the first: at once, or some
+-- seconds later from a list that tick() takes down. They start no cooldown and nothing more. With no node a use is
+-- one row.
 -- Control lasts shorter on high tiers: band 1 for tiers 0 to 2, 2 for 3 and 4, 3 for 5 and 6 (classes.lua's {a, b, c}).
 local Classes=require('fight.classes.classes')
+local Tree=require('fight.classes.progress.tree')
 local Use={BANDS={'a','b','c'}}
--- o: state() (choice.lua's); cooldown (cooldown.lua's); rows() whether the tools' rows are in; barred() the why_ word
+-- o: state() (choice.lua's); taken(class) the nodes taken in its three branches, nil for none (progress.lua's);
+-- cooldown (cooldown.lua's); rows() whether the tools' rows are in; barred() the why_ word
 -- while the tools are off where EVE is (mode, rifle, bike), or nil; target() EVE's GUID and her controller, or nil
 -- while she cannot use one; enemy(metres) whether an enemy is that near; locked(metres) whether the enemy she is locked
 -- on to is; tier() the highest tier about EVE, 0 to 6;
@@ -16,10 +21,15 @@ function Use.new(o)
     local self={}
     local fixed=nil -- sbo class band's, or nil.
     local save=nil -- The last save seen: another one starts with its tools ready.
+    local later={} -- The casts that come later: {left=seconds, cast=one of Tree.tool's also}.
+    local function reset()
+        o.cooldown.reset()
+        later={}
+    end
     local function now()
         local id,why,key=o.state()
         if key and key~=save then
-            if save then o.cooldown.reset() end
+            if save then reset() end
             save=key
         end
         return id,why
@@ -38,14 +48,24 @@ function Use.new(o)
     end
     function self.ready()
         if o.linked() then return false end
-        o.cooldown.reset()
+        reset()
         return true
     end
-    function self.left(id) -- cooldown.lua's, of this save.
-        now()
+    local function wait(t) return o.cooldown.left(t.id,(t.charges-1)*t.cooldown) end
+    -- A tool's seconds until it can be used and those its effect still runs, then the charges it holds now.
+    function self.left(id)
+        local class=now()
+        for i,t in ipairs(class and Classes.BY[class].tools or {}) do
+            if t.id==id then
+                t=Tree.tool(class,o.taken(class),i)
+                local left,runs=wait(t)
+                return left,runs,math.max(0,t.charges-math.ceil(o.cooldown.owed(id)/t.cooldown))
+            end
+        end
         return o.cooldown.left(id)
     end
-    -- The seconds until every tool of the class is ready, or nil: choice.lua refuses another class meanwhile.
+    -- The seconds until every tool of the class owes nothing and has ended, or nil: choice.lua refuses another class
+    -- meanwhile.
     function self.cooling()
         now()
         local left=o.cooldown.longest()
@@ -59,13 +79,44 @@ function Use.new(o)
         local why=o.barred()
         return why,not why and id or nil
     end
+    -- One row put on EVE: t's (a tool's or an also's) for the band. True and its time, or false.
+    local function ask(name,pc,guid,t,band)
+        -- The enemy she is locked on to first. A lock that cannot be read or is too far takes the nearest one.
+        local seen,locked=pcall(function() return t.lock~=nil and o.locked(t.near)==true end)
+        local row,active=seen and locked and t.lock or t.row,t.active
+        if type(row)=='table' then row,active=row[band],active[band] end
+        local ok,e=pcall(o.apply,pc,guid,row)
+        o.log(name..': row '..row..(ok and ' asked, band '..Use.BANDS[band] or ' not asked: '..tostring(e)))
+        return ok,active
+    end
+    -- One of a tool's also. False while it is the row of a tool that is busy (cooldown.lua): nothing is asked then.
+    local function cast(pc,guid,a,band)
+        if a.tool and o.cooldown.busy(a.tool) then return false end
+        local ok,active=ask(a.tool or 'also',pc,guid,a,band)
+        if ok and a.tool then o.cooldown.run(a.tool,active) end
+        return true
+    end
+    -- Each 250 ms pass: the cooldowns, then the later casts. One whose tool is busy waits for its end. All are
+    -- dropped where no tool may be used and while EVE cannot use one.
+    function self.tick()
+        local by=o.cooldown.tick(later[1]~=nil)
+        if not later[1] then return end
+        local read,guid,pc=pcall(function() if not self.off() then return o.target() end end)
+        if not (read and guid) then later={} return end
+        local rest={}
+        for _,l in ipairs(later) do
+            l.left=l.left-by
+            if l.left>0 or not cast(pc,guid,l.cast,self.band()) then rest[#rest+1]=l end
+        end
+        later=rest
+    end
     -- Tool i of the class: true, or false, why and the seconds left for why wait.
     function self.use(i)
         local off,id=self.off()
         if off then return false,off end
-        local tool=Classes.BY[id].tools[i]
+        local tool=Tree.tool(id,o.taken(id),i)
         if not tool then return false,'class' end
-        local left=o.cooldown.left(tool.id)
+        local left=wait(tool)
         if left>0 then return false,'wait',math.ceil(left) end
         local read,guid,pc=pcall(o.target)
         if not (read and guid) then return false,'eve' end
@@ -73,17 +124,15 @@ function Use.new(o)
         local fine,near=pcall(function() return tool.near==nil or o.enemy(tool.near) end)
         if fine and not near then return false,'enemy' end
         local band=self.band()
-        -- The enemy she is locked on to first. A lock that cannot be read or is too far takes the nearest one.
-        local seen,locked=pcall(function() return tool.lock~=nil and o.locked(tool.near)==true end)
-        local row,active=seen and locked and tool.lock or tool.row,tool.active
-        if type(row)=='table' then row,active=row[band],active[band] end
-        local ok,e=pcall(o.apply,pc,guid,row)
-        if not ok then
-            o.log(tool.id..': row '..row..' not asked: '..tostring(e))
-            return false,'eve'
-        end
+        local ok,active=ask(tool.id,pc,guid,tool,band)
+        if not ok then return false,'eve' end
         o.cooldown.start(tool.id,tool.cooldown,active)
-        o.log(tool.id..': row '..row..' asked, band '..Use.BANDS[band])
+        for other,s in pairs(tool.off) do o.cooldown.off(other,s) end
+        for _,a in ipairs(tool.also) do
+            if a.after then later[#later+1]={left=a.after,cast=a}
+            -- A started tool with no lasting effect (1 s at most) waits for its turn. One that still runs is left out.
+            elseif not cast(pc,guid,a,band) and a.active<=1 then later[#later+1]={left=0,cast=a} end
+        end
         return true
     end
     return self

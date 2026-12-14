@@ -6,7 +6,8 @@
 -- test-tool page that has a title (o.pages). A page row opens the page: its rows run select (and step on left and
 -- right) and show the note they answer; its headings (head=true) show as headers that the focus skips. A list longer
 -- than SLOTS rows scrolls with the focus. Back closes an open page, with no page open it closes the menu. The mouse: a
--- click presses the hovered row, and each HOVER s a row the mouse moved onto takes the focus.
+-- click presses the hovered row, and each HOVER s a row the mouse moved onto takes the focus. A click does not scroll
+-- the list: a second one in place presses the same row.
 -- o: {rows=ui/kit/rows.lua's, words=function() -> ui/text words, guide_words=function() -> ui/text/guide words,
 -- actions=main's {act, away}, pages=function() -> the pages ({title=function(words) -> text or nil,
 -- rows=function(words) -> {{id=, label=, value=, select=function() -> ok, note, step=function(dir) -> ok, note}}}),
@@ -25,6 +26,7 @@ function HubHelp.new(o)
     local page,focus,note,back=nil,1,nil,1 -- page: the open page; back: the list's focus to return to.
     local hover,acc,active=false,0,false
     local top=0 -- The rows above the first slot.
+    local still=false -- The last word was a click on a row: no scroll while the focus is in view.
     -- The rows now: the open page's, else guide and report (not plain) and the titled pages; the focus kept inside
     -- them.
     local function list()
@@ -53,7 +55,7 @@ function HubHelp.new(o)
     -- p: a page to open as Select on its row opens it (a module's spot); pick: the focus on its first row pick is true
     -- for. A page not listed: the list.
     function tab.enter(p,pick)
-        page,focus,note,back,hover,acc,top=nil,1,nil,1,false,0,0
+        page,focus,note,back,hover,acc,top,still=nil,1,nil,1,false,0,0,false
         for i,r in ipairs(p and list() or {}) do
             if r.page==p then page,back=p,i; break end
         end
@@ -67,7 +69,9 @@ function HubHelp.new(o)
         local all,specs,n=list(),{},HubHelp.SLOTS
         -- Scrolled to keep the focused row and the ones above and below it in view (ui/kit/menu.lua's rule).
         top=math.max(0,math.min(top,#all-n))
-        if focus<=top+1 then top=math.max(0,focus-2) elseif focus>=top+n then top=math.min(#all-n,focus-n+1) end
+        local edge=still and 0 or 1
+        if focus<=top+edge then top=math.max(0,focus-2)
+        elseif focus>top+n-edge then top=math.min(#all-n,focus-n+1) end
         for i=1,n do
             local r=all[top+i]
             if r then
@@ -94,9 +98,10 @@ function HubHelp.new(o)
         elseif word~='select' then return
         elseif r.id=='guide' then o.close(); o.actions.away('guide')
         elseif r.id=='report' then note=select(2,o.actions.act('report'))
-        else page,back,focus=r.page,focus,1 end
+        else page,back,focus,still=r.page,focus,1,false end
     end
     function tab.nav(word)
+        if word~='click' then still=false end
         if word=='back' then
             sound('back')
             if not page then return 'close' end
@@ -114,7 +119,11 @@ function HubHelp.new(o)
             press(word)
         elseif word=='click' then
             local slot=o.rows.hovered()
-            if slot and row(slot) then focus=top+slot; sound('select'); press('select') end
+            if slot and row(slot) then
+                focus,still,hover=top+slot,true,slot -- hover: the next tick() sees a mouse at rest.
+                sound('select')
+                press('select')
+            end
         end
     end
     function tab.tick(dt)
@@ -126,7 +135,7 @@ function HubHelp.new(o)
         local moved=hover~=false and slot~=hover
         hover=slot
         if moved and slot and row(slot) then
-            focus,note=top+slot,nil
+            focus,note,still=top+slot,nil,false
             sound('move')
             tab.draw()
         end

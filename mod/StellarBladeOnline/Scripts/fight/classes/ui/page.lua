@@ -4,7 +4,7 @@
 -- fight/classes/ui/page.lua: the class page (export classes_page), a page on the SBO menu's Modes tab
 -- (ui/kit/hub_help.lua says its shape). No title while classes are off here (the player's own save, Online): no row
 -- then. One row a class under its pair's heading, then No class. Select chooses: the detail line says what the class's
--- tools do, or why not. Left and right name its tools and choose nothing.
+-- tools do, or why not. Left and right name its tools and choose nothing. The value is the class's level.
 -- Words: the classes table of ui/text/.
 local Classes=require('fight.classes.classes')
 local Page={}
@@ -19,7 +19,7 @@ function Page.tools(t,class)
     for i,tool in ipairs(class.tools) do names[i]=t.tools[tool.id] end
     return table.concat(names,', ')
 end
--- o: state() and pick(id) (choice.lua's).
+-- o: state() and pick(id) (choice.lua's); level(id) a class's level, nil while its progress cannot be read.
 function Page.new(o)
     local self={}
     function self.title(w)
@@ -29,7 +29,9 @@ function Page.new(o)
     function self.rows(w)
         local t,now,rows,pair=w.classes,o.state(),{},nil
         local function add(id,label,note,step)
-            rows[#rows+1]={id=id or 'none',label=label,value=id==now and t.chosen or '',step=step,select=function()
+            local level=id and o.level(id)
+            local value=id==now and (level and t.chosen_level or t.chosen) or level and t.level or ''
+            rows[#rows+1]={id=id or 'none',label=label,value=value:format(level),step=step,select=function()
                 local ok,why,n=o.pick(id)
                 if not ok then return false,Page.why(t,why,n) end
                 return true,note

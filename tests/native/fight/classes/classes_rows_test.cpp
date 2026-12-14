@@ -6,7 +6,8 @@
 // copies, then takes its patches. Checked on the result: IDs and names free and unique, every template and every row a
 // row starts known, nothing of a template's own job left (flag, end chain, end condition, potion upgrade, show, delay,
 // death kind), no effect without an end, none in a save, no slowing of the whole world, the stats that come
-// back, the damage and barrier bounds, the stasis lives on the slowed clock, the bands of control, the slow field.
+// back, the damage and barrier bounds, the stasis lives on the slowed clock, the bands of control, the slow field, what
+// each row of the class trees changes of the row it copies.
 #include "fight/classes/classes_rows.h"
 
 #include <algorithm>
@@ -131,8 +132,8 @@ int main() {
   const auto rows = build();
   const auto row = [&](const std::string &name) -> const Fields & { return rows.at("SBOClass_" + name); };
 
-  // IDs and names: 5 filters, then the effects in ID order, every one unique and every patch of one row.
-  assert(kClassesRows == 50 && !std::strcmp(kClasses.word, "classes"));
+  // IDs and names: 6 filters, then the effects in ID order, every one unique and every patch of one row.
+  assert(kClassesRows == 100 && !std::strcmp(kClasses.word, "classes"));
   size_t filters = 0, patches = 0;
   std::set<uint32_t> ids;
   uint32_t last = 9101000;
@@ -145,14 +146,20 @@ int main() {
       assert(filters++ == i && r.id == 9101900 + filters);
       continue;
     }
-    assert(r.table == Table::effect && r.id > last && r.id < 9101100);
+    assert(r.table == Table::effect && r.id > last && r.id < 9101200);
     last = r.id;
   }
-  assert(filters == 5 && patches == sizeof kClassesPatches / sizeof kClassesPatches[0]);
+  assert(filters == 6 && patches == sizeof kClassesPatches / sizeof kClassesPatches[0]);
 
   // The rows a row may start and the filters it may name: ours, or these shipped ones.
   const std::set<std::string> effects_ok = {"HitStun"}, filters_ok = {"Self"};
-  float reduce = 0;
+  // Those that wait, those that end early, EVE's damage reduction by Flag (the rows of one Flag never run together).
+  const std::map<std::string, float> waits = {
+      {"ShieldFill", 0.1f}, {"ShieldSome", 0.1f}, {"LongShot", 1},  {"LongShotLock", 1}, {"Shot2", 1},
+      {"Shot2Lock", 1},     {"Shot3", 0.4f},      {"Shot3Lock", 0.4f}, {"AfterGlow", 5}};
+  const std::set<std::string> early = {"SecondWind", "SecondWind2", "SecondWind3", "SecondWind4", "Mark",
+                                       "Mark2",      "Mark3",       "Barrier",     "Barrier2"};
+  std::map<std::string, float> reduce;
   for (size_t i = filters; i < kClassesRows; ++i) {
     const std::string name = kClassesRecipe[i].name;
     const Fields &f = rows.at(name);
@@ -167,14 +174,13 @@ int main() {
            text(f, upgrade_value).empty() && num(f, upgrade_type) == 0 && text(f, dead_type).empty());
     assert(num(f, keep_show) == 0 && num(f, save) == 0);
     const std::string own = text(f, flag), effect = text(f, show);
-    assert(own.empty() || own == "SBOClass_Brace" || own == "SBOClass_Stasis");
+    assert(own.empty() || own == "SBOClass_Brace" || own == "SBOClass_Cover" || own == "SBOClass_Stasis");
     assert(effect.empty() || effect == "Item/P_Item_Potion_Common" || effect.rfind("CH_P_EVE_01/Skill/", 0) == 0);
-    const float wait = num(f, delay);
-    assert(name.rfind("SBOClass_LongShot", 0) == 0 && name != "SBOClass_LongShotHit" ? wait == 1 : name == "SBOClass_ShieldFill" ? near(wait, 0.1f) : wait == 0);
-    assert(text(f, end1).empty() ==
-           (name != "SBOClass_SecondWind" && name != "SBOClass_Mark" && name != "SBOClass_Barrier"));
+    const auto wait = waits.find(name.substr(9));
+    assert(near(num(f, delay), wait == waits.end() ? 0 : wait->second));
+    assert(text(f, end1).empty() == (early.count(name.substr(9)) == 0));
     // Each ends by itself, on an independent time. No row slows the whole world (action 2, TimeScale).
-    assert(num(f, life_type) == 2 && num(f, life) >= 0 && num(f, life) <= 90);
+    assert(num(f, life_type) == 2 && num(f, life) >= 0 && num(f, life) <= 120);
     assert(num(f, action1) == 0 || (num(f, action1) == 11 && num(f, at_place) == 1));
     // A stat changed for a time comes back. HP, shield and Beta are spent or gained, never restored.
     const float s = num(f, stat_type);
@@ -182,10 +188,13 @@ int main() {
     if (s == 1 || s == 7 || s == 14)
       assert(num(f, restore) == 0);
     if (s == 71 && num(f, value) > 0)
-      reduce += num(f, value) / 100;
+      reduce[own] = std::max(reduce[own], num(f, value) / 100);
   }
-  // EVE's damage reduction stays under all of it.
-  assert(near(reduce, 0.35f) && reduce < 1);
+  // EVE's damage reduction stays under all of it: the best brace and Mechanist's cover, were both to run.
+  float all = 0;
+  for (const auto &[own, most] : reduce)
+    all += most;
+  assert(reduce.size() == 2 && near(reduce["SBOClass_Brace"], 0.45f) && near(all, 0.6f) && all < 1);
   // The barrier: above 1 with her own rows a shot would heal her. It stays under that with the best gears and
   // exospines (Gear_RangeAttackDamageReductionRate_3_MK2, Gear_MeleeRangeDamageReductionRate_3_MK2_Range,
   // P_Protector_Survive1_MK2_2, P_Protector_Recovery2_MK2_Effect_RangeDmgReduce). With the three
@@ -200,10 +209,12 @@ int main() {
   assert(num(row("Mark"), stat_type) == 71 && num(row("Mark"), value) == -25 && text(row("Mark"), filter) == "Self");
   // It ends at once on an enemy that shipped rows hold at 90 % or more (FinalHPDamageReduceRate090_*, 100_*,
   // M_Common_PhaseChangeReady) and stays on one at 70 % (M_Maelstrom) or less.
-  const std::string mark = text(row("Mark"), end1);
-  assert(mark.find("\"checkActorStat\":\"ActorStatType_FinalHPDamageReduceRate\"") != std::string::npos);
-  for (const float shipped : {90.0f, 99.0f, 100.0f, 70.0f, 30.0f, 0.0f})
-    assert(ends(mark, (shipped + num(row("Mark"), value)) / 100) == (shipped >= 90));
+  for (const char *name : {"Mark", "Mark2", "Mark3"}) {
+    const std::string mark = text(row(name), end1);
+    assert(mark.find("\"checkActorStat\":\"ActorStatType_FinalHPDamageReduceRate\"") != std::string::npos);
+    for (const float shipped : {90.0f, 99.0f, 100.0f, 70.0f, 30.0f, 0.0f})
+      assert(ends(mark, (shipped + num(row(name), value)) / 100) == (shipped >= 90));
+  }
 
   // The second wind: EVE's HP stops at 5 %, at 6 % or less it ends in its heal.
   const std::string wind = text(row("SecondWind"), end1);
@@ -263,7 +274,9 @@ int main() {
     const char *nearest, *lock, *filter;
   } locks[] = {{"Scan", "ScanLock", "Lock1500"}, {"LongShot", "LongShotLock", "Lock4000"},
                {"StasisA", "StasisALock", "Lock1500"}, {"StasisB", "StasisBLock", "Lock1500"},
-               {"StasisC", "StasisCLock", "Lock1500"}, {"One1500", "Lock1500", nullptr},
+               {"StasisC", "StasisCLock", "Lock1500"}, {"Scan2", "Scan2Lock", "Lock1500"},
+               {"Scan3", "Scan3Lock", "Lock1500"},     {"Shot2", "Shot2Lock", "Lock4000"},
+               {"Shot3", "Shot3Lock", "Lock4000"},     {"One1500", "Lock1500", nullptr},
                {"One4000", "Lock4000", nullptr}};
   for (const auto &l : locks) {
     Fields same = row(l.nearest);
@@ -280,12 +293,86 @@ int main() {
   const struct {
     const char *name;
     float times;
-  } hits[] = {{"SentryHit", 0.5f}, {"RicochetHit", 0.35f}, {"ShockwaveHit", 2}, {"LongShotHit", 3}};
+  } hits[] = {{"SentryHit", 0.5f}, {"RicochetHit", 0.35f}, {"ShockwaveHit", 2}, {"LongShotHit", 3},
+              {"SentryHit3", 0.7f}, {"ShockHit2", 2.6f},    {"ShotHit2", 4}};
   for (const auto &h : hits)
     assert(num(row(h.name), stat_type) == 1 && num(row(h.name), calc) == 1 && near(num(row(h.name), value), -h.times));
   // The sentry: 12 s, one hit a second, a hit's filter of one enemy, and its end ends no grenade.
   assert(num(row("Sentry"), life) == 12 && num(row("Sentry"), loop) == 1 && num(row("Sentry"), ignore_time) == 0 &&
          text(row("Sentry"), loop_filter) == "SBOClass_One1500");
+
+  // The class trees' rows: each is a tool's row with these fields changed and no other.
+  const auto wind_to = [&](std::string heal) {
+    std::string out = wind;
+    const std::string from = "SBOClass_SecondWindHeal";
+    return out.replace(out.find(from), from.size(), "SBOClass_" + heal);
+  };
+  const std::string wind3 = wind_to("SecondWindHeal3"), wind4 = wind_to("SecondWindHeal4");
+  std::string mark3 = text(row("Mark"), end1);
+  mark3.replace(mark3.find("0.6"), 3, "0.5");
+  const struct {
+    const char *name, *tool;
+    Fields changed;
+  } tree[] = {
+      {"HealSome", "HealPulse", {{value, 10}}},
+      {"ShieldSome", "ShieldFill", {{value, 40}}},
+      {"BetaSome", "Battery", {{value, 100}}},
+      {"HealPulse2", "HealPulse", {{value, 45}}},
+      {"AfterGlow", "HealPulse", {{value, 15}, {delay, 5}}},
+      {"SecondWind2", "SecondWind", {{life, 120}}},
+      {"SecondWindHeal3", "SecondWindHeal", {{value, 60}}},
+      {"SecondWind3", "SecondWind", {{life, 120}, {end1, wind3.c_str()}}},
+      {"SecondWindHeal4", "SecondWindHeal", {{value, 60}, {children, "SBOClass_Brace"}}},
+      {"SecondWind4", "SecondWind", {{life, 120}, {end1, wind4.c_str()}}},
+      {"Sentry2", "Sentry", {{life, 16}}},
+      {"SentryHit3", "SentryHit", {{value, -0.7f}}},
+      {"Sentry3", "Sentry", {{life, 16}, {loop_children, "SBOClass_SentryHit3"}}},
+      {"Sentry4", "Sentry", {{life, 16}, {loop_children, "SBOClass_SentryHit3"}, {loop, 0.7f}}},
+      {"ShieldUp2", "ShieldUp", {{life, 20}}},
+      {"ShieldUp3", "ShieldUp", {{life, 20}, {value, 0.75f}}},
+      {"Brace2", "Brace", {{life, 10}}},
+      {"Brace3", "Brace", {{life, 10}, {value, 45}}},
+      {"Battery2", "Battery", {{value, 400}}},
+      {"Barrier2", "Barrier", {{life, 14}}},
+      {"Cover", "Brace", {{flag, "SBOClass_Cover"}, {value, 15}, {life, 14}}},
+      {"Ricochet2", "Ricochet", {{life, 14}}},
+      {"RicochetArea3", "RicochetArea", {{children, "SBOClass_SentryHit"}}},
+      {"Ricochet3", "Ricochet", {{life, 14}, {hit_chain, "SBOClass_RicochetArea3"}}},
+      {"ShockHit2", "ShockwaveHit", {{value, -2.6f}}},
+      {"Shock2", "Shockwave", {{children, "SBOClass_ShockHit2|HitStun"}}},
+      {"Shock3", "Shockwave", {{children, "SBOClass_ShockHit2|HitStun"}, {filter, "SBOClass_Area900"}}},
+      {"AttackUp", "Surge", {{value, 0.1f}, {hit_chain, ""}, {show, ""}}}, // The ricochet shows the same already.
+      {"Mark2", "Mark", {{life, 14}}},
+      {"Scan2", "Scan", {{children, "SBOClass_Mark2"}}},
+      {"Mark3", "Mark", {{life, 14}, {value, -35}, {end1, mark3.c_str()}}},
+      {"Scan3", "Scan", {{children, "SBOClass_Mark3"}}},
+      {"ShotHit2", "LongShotHit", {{value, -4}}},
+      {"Shot2", "LongShot", {{children, "SBOClass_ShotHit2"}}},
+      {"Shot3", "LongShot", {{children, "SBOClass_ShotHit2"}, {delay, 0.4f}}},
+      {"Counter2", "Counter", {{life, 11}}},
+      {"Counter3", "Counter", {{life, 11}, {value, 0.14f}}},
+      {"Surge2", "Surge", {{life, 13}}},
+      {"Surge3", "Surge", {{life, 13}, {value, 0.25f}}},
+      {"SurgeHeal4", "SurgeHeal", {{value, 2}}},
+      {"Surge4", "Surge", {{life, 13}, {value, 0.25f}, {hit_chain, "SBOClass_SurgeHeal4"}}},
+      {"BreakerHit2", "BreakerHit", {{value, -45}}},
+      {"BreakerBoss2", "BreakerBoss", {{value, -25}}},
+      {"Breaker2", "Breaker", {{children, "SBOClass_BreakerHit2|SBOClass_BreakerBoss2"}}},
+      {"Breaker3", "Breaker", {{children, "SBOClass_BreakerHit2|SBOClass_BreakerBoss2|HitStun"}}},
+      {"Area900", "Area600", {{far, 900}}},
+  };
+  assert(sizeof tree / sizeof tree[0] == 46); // With the 4 ...Lock rows above: all 50.
+  for (const auto &t : tree) {
+    Fields want = row(t.tool);
+    for (const auto &[at, v] : t.changed)
+      want[at] = v;
+    const Fields &f = row(t.name);
+    assert(f.size() == want.size());
+    for (const auto &[at, v] : want)
+      assert(num(f, Field(at)) == v.f && text(f, Field(at)) == v.s);
+  }
+  // A heal row's filter is EVE herself, so the hard return's brace lands on her.
+  assert(text(row("SecondWindHeal4"), filter) == "Self" && text(row("Brace"), filter) == "Self");
   std::puts("classes_rows_test ok");
   return 0;
 }

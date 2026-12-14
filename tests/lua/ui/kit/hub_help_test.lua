@@ -81,6 +81,15 @@ for _=1,5 do help3.nav('up') end
 help3.draw(); assert(got.s[1].label=='R4' and got.f==2,'R5: the row above it shown')
 hover=3; help3.nav('click'); help3.draw(); assert(got.f==3 and got.s[3].label=='R6','a click: the row drawn there')
 assert(got.st=='','no version given: an empty status line')
+-- A click scrolls nothing, the row pressed stays under the mouse for a second one. Only a row the mouse moved onto or a
+-- key scrolls again.
+hover=11; help3.nav('click'); help3.draw()
+assert(got.f==11 and got.s[11].label=='R14','the last slot')
+help3.tick(H.HOVER); help3.draw(); help3.draw(); assert(got.f==11 and got.s[11].label=='R14','the mouse rests')
+hover=1; help3.nav('click'); help3.draw(); assert(got.f==1 and got.s[1].label=='R4','the first slot')
+hover=2; help3.tick(H.HOVER); hover=11; help3.tick(H.HOVER); help3.draw()
+assert(got.f==10 and got.s[11].label=='R15','the mouse moved there: one more row')
+help3.nav('click'); help3.nav('down'); help3.draw(); assert(got.s[1].label=='R1' and got.f==1,'a key')
 
 -- The mod's version (o.version, main.lua's VERSION) on the status line, as the old F5 panel showed it.
 local help4=H.new{rows=rows,words=function() return T.en end,guide_words=function() return G.en end,actions=actions,

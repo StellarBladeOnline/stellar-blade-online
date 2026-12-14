@@ -857,9 +857,45 @@ for name in pairs(CULTURES) do
     -- A slot of the 3-piece ring is 520 units wide and the centre 480 (Bold 40: 20 columns a line, two lines).
     for k,text in pairs(c.tools) do
         fits(name..'.classes.tools.'..k,text..' 240',30)
-        fits(name..'.classes.ready: '..k,c.ready:format(text),40)
+        fits(name..'.classes.ready: '..k,c.ready:format(text..' x2'),40) -- x2: the tool holds two charges.
         fits(name..'.classes.left: '..k,c.left:format(text,240),40)
     end
+    -- The class's level on its row (VALUE). The class tree page (fight/classes/ui/tree_page.lua): row labels and
+    -- headings, values, notes. A note of the page is two lines of 78 columns at most (ui/kit/hub_view.lua: the status
+    -- line stands below three): what a node does with its price or with why it cannot be taken is one note.
+    local x=c.tree
+    for _,k in ipairs({'level','chosen_level'}) do fits(name..'.classes.'..k,c[k]:format(30),VALUE) end
+    for _,k in ipairs({'title','xp','both','reset','unread'}) do fits(name..'.classes.tree.'..k,x[k],LABEL) end
+    for k,text in pairs(c.names) do fits(name..'.classes.tree.head: '..k,x.head:format(text,30),LABEL) end
+    for _,k in ipairs({'points','top','taken','cost','tier'}) do
+        fits(name..'.classes.tree.'..k,x[k]:format(30),VALUE)
+    end
+    local function note(at,text)
+        local lines=Chat.wrap(text,78)
+        assert(columns(text)<=156 and #lines<=2,name..'.classes.'..at..': '..#lines..' lines: '..text)
+    end
+    for _,k in ipairs({'how','how_xp','confirm','confirm_reset','done_reset','free','why_before','why_tier',
+            'why_points','why_unread','why_write','why_broken','why_held'}) do note('tree.'..k,x[k]:format(30)) end
+    for k,text in pairs(c.nodes) do
+        fits(name..'.classes.nodes.'..k,text,LABEL)
+        assert(not text:find('%',1,true),name..'.classes.nodes.'..k..': a %')
+        note('tree.took: '..k,x.took:format(text,30))
+    end
+    local ends={x.confirm:format(4),x.why_before,x.why_tier:format(4),x.why_points:format(4),x.why_unread}
+    for id,tree in pairs(require('fight.classes.progress.nodes').LIST) do
+        for b=1,3 do
+            for n=1,4 do
+                local does=require('fight.classes.ui.notes').of(c,id,b,n)
+                for _,e in ipairs(ends) do note('says of '..tree[b][n].id,does..' '..e) end
+            end
+        end
+    end
+    -- The notices of a class's new level and of a full day (fight/classes/wiring.lua), shown as they are.
+    for k,text in pairs(c.names) do
+        local said=c.new_level:format(text,30,30)
+        assert(specs(c.new_level)=='%s %d %d' and Chat.clean(said)==said,name..'.classes.new_level: '..k)
+    end
+    assert(not c.day_full:find('%',1,true) and Chat.clean(c.day_full)==c.day_full,name..'.classes.day_full')
     fits(name..'.classes.page_tools',c.page_tools,13)
     fits(name..'.classes.page_grenades',c.page_grenades..' 2',13)
     fits(name..'.classes.release',c.release,20)

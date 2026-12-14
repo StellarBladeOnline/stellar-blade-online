@@ -5,12 +5,17 @@
 -- classes_page, on the SBO menu's Modes tab) or with sbo class pick. Classes work on a coop save, alone or in a Coop
 -- session, never on the player's own saves or in Online: the SBO server decides there.
 -- The choice is one file a coop save, sbo-class-<SteamID>-<coop index>.txt. classes (choice.lua) answers state() for
--- the other modules. The tools have their data (classes.lua) and their table rows (rows/rows.lua, export class_rows,
--- with the native link only: main/pass.lua asks them at the title and ticks them).
+-- the other modules. The XP and the nodes of its classes are a second file, sbo-class-progress-<SteamID>-<coop
+-- index>.txt (progress/progress.lua). XP comes from Survival Protocol's Beta Seeds ledger and from tools used in a
+-- fight (progress/xp.lua). Escalation's tier caps the level and opens the late nodes. The class tree page
+-- (ui/tree_page.lua, export class_tree_page, under the class page) and sbo class take the nodes.
+-- The tools have their data (classes.lua) and their table rows (rows/rows.lua, export class_rows, with the native link
+-- only: main/pass.lua asks them at the title and ticks them).
 -- classes.use(i) uses tool i of the class (tools/use.lua) and says a refusal on screen. main/pass.lua runs
--- classes.tick for the cooldowns (tools/cooldown.lua) while SBO is on. The tools are off in a race, a match lobby, the
--- SBO lobby and the PvP test, with SBO's rifle out and on the bike. They run in raids, world tiers, Survival Protocol
--- and Night Operation. The tier band is the highest of world tiers', the raid boss's and the Survival Protocol run's.
+-- classes.tick for the cooldowns (tools/cooldown.lua), the later casts and the XP while SBO is on. The tools are off in
+-- a race, a match lobby, the SBO lobby and the PvP test, with SBO's rifle out and on the bike. They run in raids,
+-- world tiers, Survival Protocol and Night Operation. The tier band is the highest of world tiers', the raid boss's
+-- and the Survival Protocol run's.
 -- A module of these that is off answers nothing, so it bars nothing and has no tier.
 -- classes.open(device, held) opens the class wheel (ui/wheel.lua) and says a refusal on screen. It refuses and closes
 -- where the tools are off, while EVE is down and in a cutscene. Whether a wheel is up: M.wheel.is_open().
@@ -18,8 +23,9 @@
 -- tools are on, main/frame.lua runs classes.frame each frame. With no class or with SBO's UI off the button is the
 -- game's.
 return {
-uses={'fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp','world.raids'},
-exports={'classes','classes_page','class_rows'},
+uses={'fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp','story.escalation',
+    'world.raids'},
+exports={'classes','classes_page','class_tree_page','class_rows'},
 new=function(M)
 -- This save's key: the SteamID and the coop index; nil and why where classes are off.
 local function save()
@@ -39,19 +45,56 @@ local Player,Effect=require('core.player'),require('core.effect')
 local Classes=require('fight.classes.classes')
 local FIGHT=3000 -- cm: an engaged enemy that near is a fight (the SBO menu's, main/ui.lua).
 local use
+-- An EVE who cannot be read bars nothing.
+local function fighting()
+    local read,yes=pcall(function() return Player.engaged(Player.her(),FIGHT) end)
+    return read and yes==true
+end
+local function cooling() return use.cooling() end
 M.classes=require('fight.classes.choice').new({
     save=save,
     read=function(key) return (M.link.read_file(file(key))) end,
     write=function(key,text) return M.link.write_file(file(key),text) end,
-    cooling=function() return use.cooling() end,
-    -- Read at a choice only. An EVE who cannot be read bars nothing.
-    fighting=function()
-        local read,yes=pcall(function() return Player.engaged(Player.her(),FIGHT) end)
-        return read and yes==true
+    cooling=cooling,fighting=fighting, -- Read at a choice only.
+})
+-- Escalation's tier, 0 to 6: nil while it is closed, false while it cannot be told (its file does not read, its save is
+-- not there yet, its module is off). The ledger's lines wait then, so no XP is lost under a lower cap.
+local function tier()
+    local state=M.escalation.state()
+    if state==nil or state=='broken' or state=='nosave' then return false end
+    return M.escalation.tier()
+end
+local Progress=require('fight.classes.progress.progress')
+local function progress_file(key) return 'sbo-class-progress-'..key..'.txt' end
+local progress=Progress.new({
+    save=save,tier=tier,cooling=cooling,fighting=fighting,clock=os.clock,log=log,
+    day=function() return os.date('%Y-%m-%d') end,
+    read=function(key) -- fight.classes' copy of story/escalation/wiring.lua's read.
+        local name=progress_file(key)
+        local text,_,code=M.link.read_file(name)
+        if text then return text end
+        if code and code~=2 then return nil,true end -- 2: there is none.
+        -- A write that stopped between its remove and its rename (core/link.lua's put) left the only copy here. Cut
+        -- short it is a damaged file, which is never written over. Empty it holds nothing to keep.
+        local beside,_,held=M.link.read_file(name..'.tmp')
+        if not beside and held and held~=2 then return nil,true end
+        return beside~='' and beside or nil
+    end,
+    write=function(key,text) return M.link.write_file(progress_file(key),text)==true end,
+    say=function(id,class,level,points)
+        M.tell(function(w)
+            local t=w.classes
+            return id=='level' and t.new_level:format(t.names[class],level,points) or t.day_full
+        end)
     end,
 })
+local xp=require('fight.classes.progress.xp').new({progress=progress,tier=tier,fighting=fighting,clock=os.clock,log=log,
+    class=function() return (M.classes.state()) end,ledger=function() return M.sp_raid.keys('') end})
 local Page=require('fight.classes.ui.page')
-M.classes_page=Page.new(M.classes)
+M.classes_page=Page.new({state=M.classes.state,pick=M.classes.pick,
+    level=function(id) return (progress.of(id) or {}).level end})
+M.class_tree_page=require('fight.classes.ui.tree_page').new({state=M.classes.state,progress=progress,tier=tier,
+    clock=os.clock})
 -- The Mending field's shows, loaded off the frame: its first use of a session gave a 280 ms frame (classes.lua).
 if M.link then require('core.keep').want(Classes.SHOWS) end
 M.class_rows=M.link and require('fight.classes.rows.rows').new({log=log,
@@ -73,6 +116,7 @@ end
 local button
 local cooldown=require('fight.classes.tools.cooldown').new({clock=os.clock,paused=M.logic_paused})
 use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=cooldown,log=log,
+    taken=function(class) return (progress.of(class) or {}).tree end,
     rows=function() return M.class_rows.ready()==true end,
     barred=function()
         local match=M.link.match() -- Score attack, the Doro races and the PvP modes: one match lobby each.
@@ -126,9 +170,10 @@ local wheel=require('fight.classes.ui.wheel').new({wheel=function() return M.whe
     log=log,off=off,use=function(i) return M.classes.use(i) end,grenades=button.grenades,grenade=button.grenade,
     hint=button.hint})
 function M.classes.tick()
-    cooldown.tick()
+    use.tick()
     wheel.tick()
     button.tick()
+    xp.tick()
 end
 M.classes.frame=button.frame
 function M.classes.open(device,held)
@@ -138,11 +183,12 @@ function M.classes.open(device,held)
 end
 function M.classes.use(i)
     local ok,why,n=use.use(i)
-    if not ok then M.tell(function(w) return Page.why(w.classes,why,n) end) end
+    if ok then xp.used() else M.tell(function(w) return Page.why(w.classes,why,n) end) end
     return ok,why,n
 end
 return require('fight.classes.commands').new({state=M.classes.state,pick=M.classes.pick,use=M.classes.use,
-    open=function() return M.classes.open('key') end,left=use.left,band=use.band,fix=use.fix,ready=use.ready,
-    button=button.line,rows=function() return M.class_rows~=nil and M.class_rows.ready()==true end})
+    open=function() return M.classes.open('key') end,left=use.left,progress=progress,
+    band=use.band,fix=use.fix,ready=use.ready,button=button.line,
+    rows=function() return M.class_rows~=nil and M.class_rows.ready()==true end})
 end,
 }
