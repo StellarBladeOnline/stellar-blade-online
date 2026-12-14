@@ -1,0 +1,63 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- The wiring of Escalation (story/escalation/): the tier of one coop save (tier.lua), its page on the SBO menu's Modes
+-- tab (ui/page.lua, export escalation_page) and sbo escalation. The runtime ticks M.escalation every 250 ms.
+-- world.raids reads M.escalation.tier() and calls beaten() at a kill; both give nil while escalation is closed, off a
+-- coop save, in Online and after sbo off, so nothing changes there.
+-- One file a save, sbo-escalation-<SteamID>-<coop index>.txt.
+-- The story is finished when the New Game+ count is above 0 (link.cycles()) or the achievement Nest_Ending is completed
+-- (the native status line ending=0|1, native/src/story/escalation/ending.h; no line: not read).
+return {
+uses={},
+exports={'escalation','escalation_page'},
+new=function(M)
+local log=function(m) M.print('[SBO][ESC] '..tostring(m)..'\n') end
+local Tier=require('story.escalation.tier')
+local me=require('core.where').me
+local function status() return '\n'..(M.link and M.link.status() or '') end
+local function hidden() return M.off==true or M.online()==true end
+-- This save's key: the SteamID and the coop index.
+local function key()
+    if hidden() or not M.sbo_slot('sbo escalation') then return nil end
+    local id,index=status():match('\nmod=[^\r\n]* steamid=([1-9]%d*)'),(M.slot_line() or ''):match('^slot=coop index=(%d+)')
+    return id and index and id..'-'..index or nil
+end
+local function file(k) return 'sbo-escalation-'..k..'.txt' end
+-- The New Game+ count and the achievement, each nil when not read.
+local function reads()
+    local mine=M.link and M.link.cycles()
+    return mine and mine.count,status():match('\nending=([01])')
+end
+local tier=Tier.new({
+    save=key,
+    read=function(k)
+        local text,_,code=M.link.read_file(file(k))
+        if text then return text end
+        if code and code~=2 then return nil,true end -- 2: there is none.
+        -- A write that stopped between its remove and its rename (core/link.lua's put) left the whole text here.
+        local beside=M.link.read_file(file(k)..'.tmp')
+        return Tier.parse(beside) and beside or nil
+    end,
+    write=function(k,text) return M.link.write_file(file(k),text)==true end,
+    finished=function()
+        if not me() then return nil end
+        local count,ending=reads()
+        if (count or 0)>0 or ending=='1' then return true end
+        if count and ending then return false end
+        return nil
+    end,
+    say=function(id,...)
+        local a=table.pack(...)
+        M.tell(function(w) return w.escalation[id]:format(table.unpack(a,1,a.n)) end)
+    end,
+    clock=os.clock,log=log,
+})
+M.escalation=tier
+M.escalation_page=require('story.escalation.ui.page').new({tier=tier,hidden=hidden,clock=os.clock})
+return require('story.escalation.commands').new({tier=tier,reads=function()
+    local count,ending=reads()
+    return 'New Game+ count '..(count or 'not read')..', ending '..(ending or 'not read')
+end})
+end,
+}
