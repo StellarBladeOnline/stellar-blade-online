@@ -2,11 +2,11 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/raids/commands.lua: sbo raid [status|list|go <tier>|leave|spot|zones|try <boss> <tier>|try off
--- |gap <0|1|2|auto>]. status: the flow's state and the native status words, then each tier's state. list: one line per SP
--- raid. go <tier>: as the page's row, with no confirm. leave: as the page's Leave the raid. spot: EVE's map and place
--- now, for filling spots.lua and zones/list.lua. zones: one line per open-world raid zone (zones/flow.lua's status).
--- try <boss> <tier> and try off: zones/flow.lua's test spawn of any raid zone boss beside EVE. gap: that file's test
--- of the gap rule's rows on EVE.
+-- |gap <0|1|2|auto>]. status: the flow's state and the native status words, then each tier's state. list: one line per
+-- SP raid. go <tier>: as the page's row, with no confirm. leave: as the page's Leave the raid. spot: EVE's map and
+-- place now, for filling spots.lua and zones/list.lua. zones: one line per open-world raid zone (zones/flow.lua's
+-- status). try <boss> <tier> and try off: zones/flow.lua's test spawn of any raid zone boss beside EVE. gap: that
+-- file's test of the gap rule's rows on EVE.
 local Clock=require('world.raids.clock')
 local Spots=require('world.raids.spots')
 local Commands={}

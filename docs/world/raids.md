@@ -126,6 +126,11 @@ there. The boss has its own values (`F.GOD` in `zones/flow.lua`):
 - 900 s after it is up it is enraged: EVE gets the rows of a gap of two until the fight ends. A notice comes 60 s before
   and at the time. Photo mode and a pause stop the clock.
 
+**The fight's log lines.** The native part writes two lines per raid boss to `sbo-link.log`, for tuning the numbers above.
+The first comes when the boss is up with its raised stats. The last comes when it is killed or gone, with the seconds
+between the two. Both have the boss's MaxHP, its attack (stat 26) and EVE's MaxHP. The seconds include photo mode and
+pauses.
+
 ## Files
 
 The money goes through SP's ledger for this save (see [Survival Protocol](../online/modes/sp.md)) under the keys

@@ -26,6 +26,7 @@ using RaidNewActor = void *(*)(void *logic, int32_t chr, const float *at, const 
 using RaidDespawn = void (*)(void *sender, uint32_t turn, uint32_t guid);
 constexpr float kRaidPairApart = 300; // cm between a pair's two bosses at the spawn
 bool raid_raised[raids::Raid::kBodies] = {}; // Under raid_m: each boss up has had its raise.
+raids::Fight raid_fights[raids::Raid::kBodies]; // Under raid_m: each boss's two log lines.
 raids::Raid raid_core; // Under raid_m: raid_worker.inc asks and drops, the job turns and watches.
 raids::Beat raid_beat;
 std::mutex raid_m;                                 // raid_core (raid_worker.inc's): the worker locks, the job tries.
@@ -96,11 +97,42 @@ void raid_despawn(uint64_t logic, uint32_t turn, uint32_t g) {
     game_function<RaidDespawn>(kDespawn)(reinterpret_cast<void *>(sender), turn, g);
 }
 
+void raid_say(const char *line); // below
+// EVE's MaxHP for the log, 0 while she is not found.
+float raid_eve_max_hp(uint64_t logic, uint32_t eve) {
+  uint64_t la = 0, fsb = 0;
+  return eve && raid_find(logic, eve, la, fsb) ? at<float>(fsb + fight::kStatBase + 4 * size_t(raids::kStatMaxHp)) : 0;
+}
+// The last line of each fight that is over: killed, or gone and why. A boss the raid no longer names (sbo off, or a new
+// spawn asked right after a drop) was dropped. No read of the game.
+__declspec(noinline) void raid_tell_over() {
+  for (int i = 0; i < raids::Raid::kBodies; ++i) {
+    const raids::State s = raid_core.state();
+    const bool named = raid_core.guid(i) == raid_fights[i].guid;
+    if (named && s == raids::State::up && !raid_core.down(i))
+      continue;
+    const std::string how = !named                                                   ? "gone (drop)"
+                            : s == raids::State::up || s == raids::State::killed ? "killed"
+                            : std::string(raids::state_word(s)) + " (" + raids::why_word(raid_core.why()) + ")";
+    const std::string line = raid_fights[i].over(how, clock_us() / 1000);
+    if (!line.empty())
+      raid_say(line.c_str());
+  }
+}
+// One turn's read of boss i for its fight's lines.
+__declspec(noinline) void raid_tell_up(int i, float max_hp, float attack, float eve) {
+  const std::string line =
+      raid_fights[i].up(raid_core.guid(i), raid_core.spawn().tier, max_hp, attack, eve, clock_us() / 1000);
+  if (!line.empty())
+    raid_say(line.c_str());
+}
+
 // The last run's work under raid_m (sbo off when off, else a latch): raid.h's finish, each live boss despawned now.
 void raid_finish(bool off, uint64_t logic, uint32_t turn) {
   raid_core.finish(off, [&](uint32_t g) { raid_despawn(logic, turn, g); });
   for (auto &b : raid_boss)
     b = 0;
+  raid_tell_over();
 }
 
 // One turn's work under raid_m: a despawn owed, then raid.h's turn.
@@ -134,6 +166,7 @@ void raid_turn(uint64_t logic, uint32_t turn) {
   }
   case raids::Do::watch: {
     raids::Seen seen[raids::Raid::kBodies];
+    const float eve = raid_eve_max_hp(logic, e.eve);
     for (int i = 0; i < raids::Raid::kBodies; ++i) {
       uint64_t la = 0, fsb = 0;
       if (!raid_core.guid(i) || raid_core.down(i) || !raid_find(logic, raid_core.guid(i), la, fsb))
@@ -144,6 +177,9 @@ void raid_turn(uint64_t logic, uint32_t turn) {
       if (!raid_raised[i] && max_hp_value > 0) {
         raid_raise(la, raid_core.spawn(), max_hp_value);
         raid_raised[i] = true;
+      } else if (raid_raised[i] && !raids::dead(seen[i].life)) { // From the turn after the raise on.
+        raid_tell_up(i, at<float>(fsb + fight::kStatBase + 4 * size_t(raids::kStatMaxHp)), // +0x120
+                     at<float>(fsb + fight::kStatBase + 4 * size_t(raids::kStatAttack)), eve); // +0x180
       }
       seen[i].hp = int32_t(at<float>(fsb + fight::kStatBase + 4 * size_t(raids::kStatHp))); // stat 1, HP
       seen[i].last_player = at<uint32_t>(la + fight::kLastPlayer);                    // logic actor +0x638
@@ -163,6 +199,7 @@ void raid_turn(uint64_t logic, uint32_t turn) {
   }
   for (int i = 0; i < raids::Raid::kBodies; ++i)
     raid_boss[i] = raid_core.state() == raids::State::up && !raid_core.down(i) ? raid_core.guid(i) : 0;
+  raid_tell_over();
 }
 
 __declspec(noinline) void raid_simulate_body(fight::Job &job) {

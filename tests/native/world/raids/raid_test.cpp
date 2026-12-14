@@ -488,6 +488,19 @@ int main() {
     Clock p;
     assert(p.at(5000, true) == 5000 && p.at(5016, true) == 5000); // its first frame in a pause
   }
+  { // a fight's two log lines: the numbers at the raise, then the last ones with the seconds
+    Fight f;
+    assert(f.over("killed", 500) == ""); // no first line: no last one
+    assert(f.up(7, 3, 5500.4f, 320, 0, 1000) ==
+           "raid boss 7 up: raid tier 3, MaxHP 5500, attack 320 (stat 26), EVE's MaxHP unread");
+    assert(f.up(7, 3, 5500, 320, 4200, 1016) == "" && f.up(7, 3, 5500, 400, 0, 1032) == "");
+    assert(f.over("killed", 85999) ==
+           "raid boss 7 killed after 84 s: MaxHP 5500, attack 400 (stat 26), EVE's MaxHP 4200");
+    assert(f.over("killed", 86000) == ""); // once
+    assert(f.up(8, 1, 10, 1, 0, 90000).find("raid boss 8 up: raid tier 1, ") == 0); // the next boss: EVE read anew
+    assert(f.over("gone (drop)", 90500) ==
+           "raid boss 8 gone (drop) after 0 s: MaxHP 10, attack 1 (stat 26), EVE's MaxHP unread");
+  }
 
   std::puts("raid_test: ok");
   return 0;
