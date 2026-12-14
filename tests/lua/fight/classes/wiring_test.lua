@@ -541,7 +541,7 @@ files['sbo-class-7656-2.txt']='v1 class=lancer\n'
 -- The rows line of the native part says that ours are in the tables.
 local Skills=require('fight.classes.burst.skills')
 local BURST='burst=%d/1600 open=%d cool=0.0,0.0,0.0,0.0\n'
-local IN='classes=rows added=111/111 asks=1 spawns=0\n'
+local IN='classes=rows added=151/151 asks=1 spawns=0\n'
 local real_find=StaticFindObject
 local commands,slot_skills={},{}
 for _,b in ipairs(Skills.BUTTONS) do commands[b.command]={SkillAlias=b.skill,SkillPriorityAlias=b.priority} end
