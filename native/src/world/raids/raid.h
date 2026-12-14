@@ -70,29 +70,39 @@ inline float body_time(float left, int32_t char_id, bool covers) {
 // - Raven (RL_B_Raven_001): M_Raven_PhaseChange starts her phase 2, whose stance ends the floor. A scene puts it.
 // - Scarlet (RL_B_Scarlet_001): M_Scarlet_PhaseChangeStart opens the skills that end in her phase 2. An event puts it
 //   (NK_Boss_Scarlet_E_ActorEff_003). It lasts 90 s, so it comes again should she not get through them in that time.
+//   Her phase 2 puts MinimumHP_5p, which no row ends: the story plays her last scene there.
 // - Mann (CHAL_XION_M_Mann_01): M_Mann_PhaseChange starts his phase 2, whose skill M_Mann_PhaseChange ends his last
 //   floor. An event puts it (Xion_Boss_Mann_E_ActorEff_006).
+// Mann and the two Royal Guards stand at 1 HP after that: their rows carry Passive_Immortal, whose end is the story's
+// as well. Passive_Immortal_Dispel ends it, as EVE's backstab does: the next hit kills.
 // The others end their floors with their own skills. IDs: EffectTable and CharacterTable of build 26123051.
 struct Phase {
   int32_t char_id, put; // put: the row, not put again while it runs
   int32_t then;         // the row of the phase it leads to: none is put once this one runs. 0: none
+  int32_t in;           // the row of the phase it is for: none is put before. 0: any
   float most;           // of MaxHP: no higher floor is ended
 };
 constexpr int32_t kFloorDispel = 1001323; // MinimumHP_Dispel: ends every row with the flag MinimumHP
+constexpr int32_t kImmortal = 2001100;    // Passive_Immortal: no hit takes it below 1 HP
+constexpr int32_t kImmortalEnd = 2001104; // Passive_Immortal_Dispel
 constexpr Phase kPhases[] = {
-    {985040120, kFloorDispel, 0, 0.305f}, // over its last floor (30 %), under the one before (31 %)
-    {985040119, 5053001, 0, 1},
-    {985040122, 5961992, 5961001, 1}, // then: M_Scarlet_Phase2
-    {205901000, 5901018, 0, 1},
+    {985040120, kFloorDispel, 0, 0, 0.305f}, // over its last floor (30 %), under the one before (31 %)
+    {985040119, 5053001, 0, 0, 1},
+    {985040122, 5961992, 5961001, 0, 1}, // then: M_Scarlet_Phase2
+    {985040122, kFloorDispel, 0, 5961001, 0.055f},
+    {205901000, 5901018, 0, 0, 1},
 };
 constexpr uint64_t kHeldMs = 1000; // between two of them, should SB refuse one
-// The row to put on a boss at its floor, 0 for none. runs(id): that effect row runs on it.
+// The row to put on a boss at its floor or at 1 HP, 0 for none. runs(id): that effect row runs on it.
 template <class Runs> int32_t phase_row(int32_t char_id, float hp, float floor, float max_hp, Runs &&runs) {
+  if (hp > 0 && hp <= 1 && runs(kImmortal))
+    return kImmortalEnd;
   if (!(hp > 0 && floor > 0 && hp <= floor))
     return 0;
   for (const Phase &p : kPhases)
-    if (p.char_id == char_id)
-      return floor <= max_hp * p.most && !runs(p.put) && !(p.then && runs(p.then)) ? p.put : 0;
+    if (p.char_id == char_id && floor <= max_hp * p.most && !runs(p.put) && !(p.then && runs(p.then)) &&
+        (!p.in || runs(p.in)))
+      return p.put;
   return 0;
 }
 // MinimumHP_95p to MinimumHP_0.5p: each holds a percentage of the MaxHP its boss has when the row starts.

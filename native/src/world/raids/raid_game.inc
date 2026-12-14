@@ -158,12 +158,13 @@ __declspec(noinline) void raid_floor(uint64_t logic, uint64_t la, uint32_t guid)
   if (raid_effects(la, [&](int32_t id) { row = raids::floor_row(id) ? id : row; }) && row)
     raid_put(logic, la, guid, row, "floor after the raise");
 }
-// A boss at a floor that only the story ends (raid.h's kPhases): the row that takes it on, at most one each kHeldMs.
+// A boss at a floor or at 1 HP that only the story ends (raid.h's phase_row): the row that takes it on, at most one
+// each kHeldMs.
 __declspec(noinline) void raid_phase(int i, uint64_t logic, uint64_t la, uint64_t fsb) {
   static uint64_t last[raids::Raid::kBodies] = {}; // the job's
   const auto stat = [&](int n) { return at<float>(fsb + fight::kStatBase + 4 * size_t(n)); };
   const float hp = stat(raids::kStatHp), floor = at<float>(fsb + fight::kMinimumHp);
-  if (!(floor > 0 && hp <= floor))
+  if (hp > 1 && !(floor > 0 && hp <= floor))
     return;
   const uint64_t now = clock_us() / 1000;
   if (last[i] && now - last[i] < raids::kHeldMs)
@@ -177,7 +178,7 @@ __declspec(noinline) void raid_phase(int i, uint64_t logic, uint64_t la, uint64_
   if (!row)
     return;
   last[i] = now;
-  raid_put(logic, la, raid_core.guid(i), row, "held at its floor");
+  raid_put(logic, la, raid_core.guid(i), row, hp <= 1 ? "held at 1 HP" : "held at its floor");
 }
 
 // The last run's work under raid_m (sbo off when off, else a latch): raid.h's finish, each live boss despawned now.

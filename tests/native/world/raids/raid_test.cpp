@@ -510,7 +510,15 @@ int main() {
     assert(!row(raven, 247967, 247968, 1239840) && !row(mann, 328410, 328410, 1313640) &&
            !row(scarlet, 203687, 203688, 1018440));
     on = {5961001}; // Scarlet in phase 2, at that phase's floor
-    assert(!row(scarlet, 50000, 50922, 1018440));
+    assert(row(scarlet, 50921, 50922, 1018440) == kFloorDispel);
+    assert(!row(scarlet, 203687, 203688, 1018440)); // phase 2 begun, the floor before it not gone yet
+    on = {};
+    assert(row(scarlet, 50921, 50922, 1018440) == 5961992); // she never got to phase 2
+    on = {kImmortal, 5901018};
+    assert(row(mann, 1, 0, 1313640) == kImmortalEnd && row(45050001, 1, 0, 900000) == kImmortalEnd);
+    assert(!row(mann, 2, 0, 1313640) && !row(mann, 0, 0, 1313640));
+    on = {5901018};
+    assert(!row(mann, 1, 0, 1313640)); // not immortal: the next hit kills
     assert(floor_row(1001300) && floor_row(1001322) && !floor_row(kFloorDispel) && !floor_row(1001299));
   }
   { // a fight's two log lines: the numbers at the raise, then the last ones with the seconds
