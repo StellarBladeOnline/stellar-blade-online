@@ -145,8 +145,8 @@ rifle changes:
 | RMB, or the game's own strong attack key | Triangle | Near a target that allows it: the Ambush and the other takedowns, with the sword |
 
 With the rifle out and no button held, EVE moves as usual with the rifle at low ready (luke77's rifle carry on the
-posed stance). From a walk to a run the rifle is lifted 12 cm and its muzzle comes up 45 degrees (`pin_run` in
-`fight/gunmode/ik.lua`). It hangs from her chest, which leans over her rising legs. The sword's attacks are off until the rifle is put away. Their keys come back while the game is paused,
+posed stance). From a walk to a run the rifle is lifted 14 cm and its muzzle comes up 30 degrees (`pin_run` in
+`fight/gunmode/ik.lua`). It hangs from her chest, which leans over her rising legs. Her left elbow stays low while the muzzle comes up. The sword's attacks are off until the rifle is put away. Their keys come back while the game is paused,
 so the game's key options never save them off. The first frame after the pause masks them again. They
 also come back while EVE is down: the death screen's revive key is Triangle on a pad. When the keys go back, gun mode finds each mapping again by its action name: sbo fly may have moved the mappings in memory meanwhile.
 
