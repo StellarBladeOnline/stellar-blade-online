@@ -383,6 +383,9 @@ function Tiers.new(o)
             held=native and native.state=='held' and native.why or nil,save=p and p.on() or false,
             open=p and p.open() or 0}
     end
+    -- The escalation tier the enemies have at least, 0 with none: the host's on a guest. 0 too while no group runs and
+    -- after a fault of the native part. For story.escalation.
+    function self.base() return native and native.state~='faulted' and want.base or 0 end
     -- sbo tiers' line, then the way to the nearest raised enemies: "tier 1 40 m at 12 o'clock, 5 m up".
     function self.line()
         local n=native or {}
