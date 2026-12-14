@@ -36,8 +36,8 @@
 # over 0.01 % of the cut texels. Per suit and group: <suit>__<group>.json and a sheet <suit>__<group>.png (magenta EVE
 # tone, orange painted skin left EVE's, green streaks, red seam spots over the limit, cyan cracks). Per group
 # check__<group>.tsv, the suits sorted by flagged area. Exit 0 clean, 1 a flag over its limit, 2 an input error (a
-# missing glb, census triangles, MIC texture or key of the plan, manifest or glb, a Lua value that names no MIC of the
-# manifest). With --meshes a census mesh that has no glb in the plan's export roots is listed as "no game file".
+# missing glb, census triangles, MIC texture or key of the plan, manifest or glb, a plan or manifest that is no JSON
+# object, a Lua value that names no MIC of the manifest). With --meshes a census mesh that has no glb in the plan's export roots is listed as "no game file".
 import sys, os, json, time, glob, collections, importlib.util
 import numpy as np
 
@@ -457,6 +457,8 @@ def main(A):
     g = arg('--group'); out = arg('--out'); size = int(arg('--size', 384)); t0 = time.time()
     try:
         plan = json.load(open(arg('--plan'))); man = json.load(open(os.path.join(arg('--bake'), 'manifest.json')))
+        for what, o in (('plan', plan), ('manifest', man)):
+            if not isinstance(o, dict): raise InputError(f'the {what} is no JSON object')
         suits = suit_list(A, plan); c = Check(plan, man, arg('--tri'), g, '--control-eve' in A)
     except (InputError, OSError, ValueError, KeyError) as e:
         print(f'input error: {why(e)}', file=sys.stderr); return 2
