@@ -3,13 +3,14 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The wiring of Escalation (story/escalation/): the tier of one coop save (tier.lua), its page on the SBO menu's Modes
 -- tab (ui/page.lua, export escalation_page) and sbo escalation. The runtime ticks M.escalation every 250 ms.
--- world.raids reads M.escalation.tier() and calls beaten() at a kill; both give nil while escalation is closed, off a
--- coop save, in Online and after sbo off, so nothing changes there.
+-- world.raids and fight.classes read M.escalation.tier(). It gives nil while escalation is closed, off a coop save, in
+-- Online and after sbo off, so nothing changes there.
 -- The page shows only while world.raids is on and SP with its SBO mode is installed (online.modes.sp's answer). It needs
 -- no raid line of SP, as the Raid bosses page does: the raid zones have their own bosses.
--- One file a save, sbo-escalation-<SteamID>-<coop index>.txt.
+-- One file a save, sbo-escalation-<SteamID>-<coop index>.txt. A v1 file is kept beside it as <the same>.old.txt.
 -- The story is finished when the New Game+ count is above 0 (link.cycles()) or the achievement Nest_Ending is completed
 -- (the native status line ending=0|1, native/src/story/escalation/ending.h; no line: not read).
+-- The story missions are the status line missions=<14 digits or -> (native/src/story/escalation/missions.h).
 return {
 uses={'world.raids','online.modes.sp'},
 exports={'escalation','escalation_page'},
@@ -31,6 +32,7 @@ local function reads()
     local mine=M.link and M.link.cycles()
     return mine and mine.count,status():match('\nending=([01])')
 end
+local PLACES='\nmissions=('..('[012]'):rep(14)..')'
 local tier=Tier.new({
     save=key,
     read=function(k)
@@ -43,6 +45,8 @@ local tier=Tier.new({
         return Tier.parse(beside) and beside or nil
     end,
     write=function(k,text) return M.link.write_file(file(k),text)==true end,
+    keep=function(k,text) return M.link.write_file(file(k..'.old'),text)==true end, -- .old.txt: an install keeps sbo-*.txt
+    missions=function() return (M.link.status() or ''):match(PLACES) end,
     finished=function()
         if not me() then return nil end
         local count,ending=reads()
@@ -62,7 +66,8 @@ M.escalation_page=require('story.escalation.ui.page').new({tier=tier,clock=os.cl
     hidden=function() return hidden() or not (raids() and sp.installed()==true) end})
 return require('story.escalation.commands').new({tier=tier,reads=function()
     local count,ending=reads()
-    return 'New Game+ count '..(count or 'not read')..', ending '..(ending or 'not read')
+    return 'New Game+ count '..(count or 'not read')..', ending '..(ending or 'not read')..', '
+        ..(status():match('\n(missions=[^\r\n]*)') or 'missions not read')
 end})
 end,
 }

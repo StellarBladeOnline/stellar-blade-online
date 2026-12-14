@@ -1,8 +1,10 @@
 # Escalation
 
-Module `story.escalation`. A player who finished the story can open Escalation on a coop save. Raid zone bosses then
-count as above, at or below the player's own tier. The tier goes from 0 to 6. Nothing changes on a save where it was not
-opened. A game test alone on 14 December 2026 (8dcb960df) passed. No Coop session was tried.
+Module `story.escalation`. A player who finished the story can open Escalation on a coop save. It opens at tier 1 and goes
+to tier 6. The next tier opens once all 14 story missions were done at the current one. Raid zone bosses count as above, at
+or below that tier. Nothing changes on a save where it was not opened. The page, the opening and the gap rule passed a game
+test alone on 14 December 2026 (8dcb960df). The rise by story missions is not tested in the game yet. No Coop session was
+tried.
 
 ## What players see
 
@@ -14,18 +16,39 @@ The page Escalation on the SBO menu's Modes tab:
 | The save is not read yet (3 s after a load) | This save is being read |
 | The story is not finished | Finish the story first |
 | The story is finished | Open Escalation. The first Select says what changes, a second one within 3 s opens it |
-| Open | The tier, then the next step |
+| Open | The tier, then how many of the 14 missions are done there |
 
 The page shows only while the module `world.raids` is on and Survival Protocol with its SBO mode is installed. It needs
 no raid line of Survival Protocol, so it also shows while the Raid bosses page has no title. Online has no Escalation
 page. There is no way back once it is open.
 
-A kill of a raid zone boss above the player's tier raises the tier by one. The boss's tier does not matter: at tier 1 a
-tier 5 boss gives tier 2. Tier 6 needs the boss of a god spot. Survival Protocol's arena raids do not count. What the tier
-changes in a fight and in the pay is in [Raid bosses](../world/raids.md#escalation).
+No raid boss raises the tier. What the tier changes in a raid zone's fight and in its pay is in
+[Raid bosses](../world/raids.md#escalation).
 
-`sbo escalation` logs the state, the tier and the two reads below. `sbo escalation open` opens it without the confirm. No
-command sets a tier.
+`sbo escalation` logs the state, the tier, the 14 missions with their state and the raw reads below. `sbo escalation open`
+opens it without the confirm. No command sets a tier.
+
+## How the tier rises
+
+A mission counts at a tier once it was seen not done there first and then done, on the same save. So a mission that was
+done already when the tier opened counts only after New Game+ started it again. The order does not matter and one New Game+
+run does not have to hold them all. Each mission has one of three states:
+
+| State | Meaning |
+|---|---|
+| `open` | Not seen not done yet at this tier |
+| `fresh` | Seen not done at this tier: it counts once it is done |
+| `done` | Done at this tier |
+
+A notice says each mission done and the count. With all 14 done the next tier opens by itself and every mission is `open`
+again. At tier 6 the list stays full.
+
+A read counts once the same 14 digits stood for 3 s and place 1 (`Quest_Epic_01`) is not `0`. The game clears the quests
+while a save loads, so a read without the first quest proves nothing. Another save starts the 3 s anew. The missions done
+are written before the tier rises, so a game closed in between raises it after the next load.
+
+Place 14, the story's end, is read in the world like the others. New Game+ clears it. So when no notice came after the
+ending, load that save once before you start New Game+ on it.
 
 ## When the story counts as finished
 
@@ -65,32 +88,35 @@ be read. There is no line after `sbo off`, on another build of the game and afte
 logged once.
 
 The game clears the quests while a save loads and then puts them back. So fourteen zeros do not prove that no mission was
-started. After a load the line may still show the last save's answer for a second. No Lua part reads the line yet.
+started. After a load the line may still show the last save's answer for a second.
 
 ## The file
 
 `sbo-escalation-<SteamID>-<coop index>.txt` beside the mod's other files, one line:
 
 ```
-v1 tier=2 last=raidzW1t3@2026-12-13#1765650000
+v2 tier=2 fresh=11111111111111 done=11000000000000
 ```
 
-`last` is the ledger key of the kill that raised the tier last, or `-`. The same key never raises it twice, so a kill whose
-pay is tried again raises it once. The file is written beside itself and renamed. No file means closed. A file that does
-not parse or cannot be read also means closed. It is then never written over and the log says so once. A file that another
-program holds is read again every second. A kill waits until it can be read.
+`fresh` and `done` have one digit for each mission, the first mission first. The file is written beside itself and renamed.
+A write that failed is tried again every 250 ms and the log says so once. No file means closed. A file that does not parse
+or cannot be read also means closed. It is then never written over and the log says so once. A file that another program
+holds is read again every second.
+
+A file that starts with `v1` is from the time when raid bosses raised the tier. Escalation is open there at tier 1. The old
+file is kept beside the new one as `sbo-escalation-<SteamID>-<coop index>.old.txt` and the log says so once.
 
 The key is the slot, not the save in it. A new game in a slot that had an open Escalation finds the old file. While its
 story reads unfinished for 3 s, Escalation is closed there and the file stays. Once that save's story is finished, it
-is open at the file's tier. Delete the file to start at 0.
+is open at the file's tier. Delete the file to close it.
 
 ## For other modules
 
 | Export | Gives |
 |---|---|
-| `M.escalation.tier()` | 0 to 6. nil while closed, off a coop save, in Online and after `sbo off` |
+| `M.escalation.tier()` | 1 to 6. nil while closed, off a coop save, in Online and after `sbo off` |
 | `M.escalation.state()` | `nosave`, `open`, `broken`, `ready`, `unfinished` or `wait` |
-| `M.escalation.beaten(tier, key)` | The tier after a kill of a boss of that tier. nil while closed, nil and true on a save whose story is not finished, false when the file cannot be read now or the raise was not written: call it again |
+| `M.escalation.missions()` | The 14 missions at this tier, each `open`, `fresh` or `done`. nil while closed |
 | `M.escalation.tick()` | The runtime's 250 ms tick |
 | `M.escalation_page` | The page |
 
@@ -99,13 +125,14 @@ is open at the file's tier. Delete the file to start at 0.
 | File | Job |
 |---|---|
 | `story/escalation/tier.lua` | The tier of one save, its file, the raise |
+| `story/escalation/missions.lua` | What a read of the missions changes at a tier |
 | `story/escalation/ui/page.lua` | The page |
 | `story/escalation/commands.lua` | `sbo escalation` |
-| `story/escalation/wiring.lua` | The save's key, the two reads, the file |
+| `story/escalation/wiring.lua` | The save's key, the reads, the file |
 | `native/src/story/escalation/ending.h` | The achievement's lookup |
 | `native/src/story/escalation/ending_game.inc` | The way to EVE's set once a second on the game thread, the status line `ending=` |
 | `native/src/story/escalation/missions.h` | The main quests' states in the quest unit, the line's text |
 | `native/src/story/escalation/missions_game.inc` | That read once a second on the game thread, the status line `missions=` |
 
-`tests/lua/story/escalation/`: `tier_test`, `ui/page_test`, `commands_test`, `wiring_test` and `off_test`.
+`tests/lua/story/escalation/`: `tier_test`, `missions_test`, `ui/page_test`, `commands_test`, `wiring_test` and `off_test`.
 `tests/native/story/escalation/ending_test.cpp` and `missions_test.cpp` run the two reads over a fake memory image.

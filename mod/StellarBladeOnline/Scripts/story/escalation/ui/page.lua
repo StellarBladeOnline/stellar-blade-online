@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- story/escalation/ui/page.lua: the Escalation page (export escalation_page) on the SBO menu's Modes tab. Closed: one
 -- row, why it cannot be opened yet or Open Escalation (a second Select within CONFIRM s opens it). Opened: the tier and
--- the next step. Words: the escalation table of ui/text/.
+-- the missions done there. Words: the escalation table of ui/text/.
 local Page={}
 local CONFIRM=3
 -- The label and the detail line of each state that only says why.
@@ -30,11 +30,11 @@ function Page.new(o)
                 return false,WHY[no] and t[WHY[no][2]] or t.unwritten
             end}}
         end
-        -- The only tier 6 bosses stand at the god spots (world/raids/zones/list.lua).
-        local step,how=t.next:format(n+1),t.how
-        if n>=6 then step=t.top elseif n==5 then step,how=t.next_god,t.how_god end
-        local function say() return true,how end
-        return {{id='tier',label=t.tier:format(n),value='',select=say},{id='next',label=step,value='',select=say}}
+        local done=0
+        for _,now in ipairs(o.tier.missions() or {}) do if now=='done' then done=done+1 end end
+        local function say() return true,n<6 and t.how or t.top end
+        return {{id='tier',label=t.tier:format(n),value='',select=say},
+            {id='done',label=n==6 and done==14 and t.top or t.done:format(done),value='',select=say}}
     end
     return self
 end

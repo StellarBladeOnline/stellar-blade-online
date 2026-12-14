@@ -1,0 +1,40 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- story/escalation/missions.lua: the story missions of one escalation tier. A mission is done at a tier when it was
+-- seen not done there first (fresh) and done after that. New Game+ starts each one again, so any order counts. A state
+-- s is {tier, fresh, done}, the last two one digit a mission: 1 to 13 are the main quests, 14 the story's end
+-- (native/src/story/escalation/missions.h). Pure.
+local Missions={COUNT=14}
+Missions.NONE=('0'):rep(Missions.COUNT)
+local ALL=('1'):rep(Missions.COUNT)
+local function mark(list,i) return list:sub(1,i-1)..'1'..list:sub(i+1) end
+
+-- One read of the missions (0 not held, 1 not done, 2 done; nil: not read): the state after it, nil when nothing
+-- changes, then whether all are done. Without the story's first quest the read counts for nothing: the game clears the
+-- quests while a save loads.
+function Missions.step(s,reads)
+    local fresh,done=s.fresh,s.done
+    if reads and reads:sub(1,1)~='0' then
+        for i=1,Missions.COUNT do
+            local seen=fresh:sub(i,i)=='1'
+            if reads:sub(i,i)~='2' then
+                if not seen then fresh=mark(fresh,i) end
+            elseif seen and done:sub(i,i)=='0' then
+                done=mark(done,i)
+            end
+        end
+    end
+    local changed=fresh~=s.fresh or done~=s.done
+    return changed and {tier=s.tier,fresh=fresh,done=done} or nil,done==ALL
+end
+function Missions.count(s) return select(2,s.done:gsub('1','')) end
+-- Each mission as open (not seen not done yet at this tier), fresh or done.
+function Missions.list(s)
+    local out={}
+    for i=1,Missions.COUNT do
+        out[i]=s.done:sub(i,i)=='1' and 'done' or s.fresh:sub(i,i)=='1' and 'fresh' or 'open'
+    end
+    return out
+end
+return Missions
