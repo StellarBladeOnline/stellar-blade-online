@@ -443,6 +443,14 @@ import gc, weakref
 class _Mark: pass
 gc.disable(); oz = {k: v for k, v in o5.items() if k not in ('zones', 'orss_maps')}; oz['mark'] = _Mark(); wm = weakref.ref(oz['mark'])
 bk5.zone(u5, oz, 'lily'); assert 'lily' in oz['zones']; del oz; kept = wm() is not None; gc.enable(); assert not kept, 'the seam zone keeps the unit alive'
+# where her UV seam splits a spot (two band vertices at one place, her texture differing across it: 1.7 to 2.3 dE2000
+# at CH_P_EVE_31's and 40's ring), the ring vertices there are pinned to the mean of both copies: the suit meets each
+# within half her own step. The side of the match picked one copy, both copies of the suit took the same one
+two5 = dict(row5, m=dict(uv=np.zeros((nr5 + 1, 2))), spots=[[0, nr5]] + [[i] for i in range(1, nr5)],
+            tgv={**row5['tgv'], 0: dict(row5['tgv'][0], col=np.array([[0.4, 0.3, 0.25], [0.5, 0.4, 0.35]]), orss=np.array([[0.5, 0.6, 0.7, 0.6], [0.5, 0.6, 0.7, 0.2]]))})
+bk5.G = {'lily': dict(Gd5, rows=[two5])}; Zt = bk5.zone(u5, {k: v for k, v in o5.items() if k not in ('zones', 'orss_maps')}, 'lily'); bk5.G = {'lily': Gd5}
+s0 = Zt['rings'][1][Zt['ok']] == 0; c0, a0 = Zt['band_at']('col')[s0], Zt['band_at']('orss')[s0][:, 3]
+assert s0.any() and np.allclose(c0, [0.45, 0.35, 0.3]) and np.allclose(a0, 0.4) and np.allclose(Zt['band_at']('col')[~s0], [0.4, 0.3, 0.25]), (c0, a0)
 assert np.abs(sb.bilinear(om5, EUV[rv5])[:, 3] - 0.3).max() < 0.01, sb.bilinear(om5, EUV[rv5])[:, 3]
 sm5 = bk5.man['units']['U']['groups']['lily']['seam']; assert list(sm5) == ['e MI_X R'] and sm5['e MI_X R']['orss_max'] < 0.01, sm5
 assert bk5.fails == ['U lily: 1508 texels have no match and no fill'], bk5.fails   # her tube's band cut all around, no fill here

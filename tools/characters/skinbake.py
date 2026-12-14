@@ -55,8 +55,8 @@
 # ring vertex's own spot on her body minus the ring's match) at its angle times w = 1 - smoothstep(d / 3 cm). Base
 # colour, ORSS and NC_E blend to the family's own maps by w. The normal turns by w times the rotation that takes the
 # suits' shading normal onto the band's (mean of the group's rows) at the ring. Paint fades out by w. The suits' ring
-# vertices (within 0.05 cm of the ring) are pinned to the band's values. A ring vertex on its island's border (texels
-# no triangle owns) is pinned too.
+# vertices (within 0.05 cm of the ring) are pinned to the band's values (where her UV seam splits a spot, the mean of
+# her two band vertices there). A ring vertex on its island's border (texels no triangle owns) is pinned too.
 # A suit that SB itself draws past 6.09 degrees at the ring (EVE's face on it) whose ring texels the agreeing suits
 # cannot share within 6.09 - 0.25 degrees gets a normal map of its own (her decision 4: CH_P_EVE_07, 11, 26, 40): the
 # shared one with its own ring turn and pins in the zone. The other suits are held within 6.09 - 0.25 on the shared map.
@@ -1514,14 +1514,15 @@ class Bake:
         res['ring_not_pinned'] = int((ok & ~near).sum())
         if (ok & ~near).any(): log(f'   {g}: {int((ok & ~near).sum())} ring vertices sit on texels another mesh owns elsewhere: not pinned '
                                    f'({sorted({o["ms"][i]["glb"].rsplit("/", 1)[1] for i in V["mesh"][rv][ok & ~near]})})')
-        ok &= near; rv_ok = rv[ok]; luv_r = L.at(vt[rv_ok], vb[rv_ok], L.uv)
+        ok &= near; rv_ok = rv[ok]
         ms = o['ms']   # not o itself: Z lives in o, a reference back would keep the unit's arrays after its bake
         mesh_of = lambda srcs: np.isin(V['mesh'][rv_ok], [i for i, x in enumerate(ms) for m in u['mis'] if m['tex'].get(srcs[0]) == srcs[1]
                                                           and [x['glb'], x['slot']] in [list(q) for q in m['meshes']]])
-        # the band's own values at each ring vertex's spot (where her UV seam splits a spot: the band vertex on the side
-        # the suit vertex's match lies), mean over the group's rows: every suit at a spot gets the same
-        spr = sp0[ok]; bv = [int(np.abs(Gd['rows'][0]['m']['uv'][Gd['rows'][0]['spots'][i]] - luv_r[j]).max(1).argmin()) for j, i in enumerate(spr)]
-        band_at = lambda key: (np.array([np.mean([rw['tgv'][i][key][k] for rw in Gd['rows']], 0) for i, k in zip(spr, bv)]) if len(spr)
+        # the band's own values at each ring vertex's spot, mean over the group's rows: every suit at a spot gets the same.
+        # Where her UV seam splits a spot (two band vertices at one place, her texture differing across the seam) the mean
+        # of both: the suit meets each within half her own step
+        spr = sp0[ok]
+        band_at = lambda key: (np.array([np.mean([rw['tgv'][i][key].mean(0) for rw in Gd['rows']], 0) for i in spr]) if len(spr)
                                else np.zeros((0, {'col': 3, 'orss': 4, 'nce': 4}[key])))
         Z = o['zones'][g] = dict(off=off, zf=zf, zt=zt, wz=wz, hz=hz, zs=zs, rings=(rv0, sp0), ok=ok, rv_ok=rv_ok, mesh_of=mesh_of, band_at=band_at, res=res)
         return Z
