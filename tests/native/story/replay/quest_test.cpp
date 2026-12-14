@@ -77,8 +77,11 @@ int main() {
     assert(rp::unit(g, kBase).held == Held::none);
     g = game({14, 15});
     assert(rp::unit(g, kBase).held == Held::held);
+    assert(rp::unit(g, kBase).first);
     g.put<uint32_t>(kUnit + kMapBits, 1); // A free slot keeps its old key.
-    assert(rp::unit(g, kBase).held == Held::none);
+    assert(rp::unit(g, kBase).held == Held::none && rp::unit(g, kBase).first);
+    g.put<uint32_t>(kUnit + kMapBits, 2);
+    assert(rp::unit(g, kBase).held == Held::held && !rp::unit(g, kBase).first);
   }
   { // Unread. The unit's getter is not called on SB's logic thread or before the world and the manager exist.
     for (uint64_t global : {kWorldGlobal, kManagerGlobal}) {
@@ -114,7 +117,7 @@ int main() {
 
   assert(rp::in_area("Zone_DED10") && rp::in_area("Zone_DED30") && !rp::in_area("Zone_SD_10") && !rp::in_area(""));
 
-  const rp::Now good{true, true, true, false, false, Held::none};
+  const rp::Now good{true, true, true, false, false, Held::none, false, false};
   // Every 250 ms from `from` on, n passes: the pass that asked, or -1.
   const auto passes = [](rp::Asker &a, const rp::Now &n, uint64_t from, int count) {
     int asked = -1;
@@ -151,6 +154,28 @@ int main() {
                            : n.held == Held::held ? rp::Quest::held
                                                   : rp::Quest::wait));
     }
+  }
+  { // The story's first quest is held: another save beside the old mark. Never asked, and not a replay save.
+    rp::Asker a;
+    rp::Now other = good, unread = good;
+    other.first = true, unread.held = Held::unread;
+    assert(passes(a, unread, 0, 10) == -1 && !a.replay());
+    assert(passes(a, other, 2500, 40) == -1 && a.state() == rp::Quest::other && !a.replay());
+    assert(passes(a, unread, 12500, 4) == -1 && a.state() == rp::Quest::other && !a.replay());
+    rp::Asker b; // A new game before its first quest counts as one until then.
+    assert(passes(b, good, 0, 3) == -1 && b.replay() && passes(b, unread, 750, 1) == -1 && b.replay());
+    assert(passes(b, other, 1000, 40) == -1 && !b.replay());
+    rp::Now out = good;
+    out.save = false;
+    passes(b, good, 11000, 1);
+    assert(b.replay() && passes(b, out, 11250, 1) == -1 && !b.replay());
+  }
+  { // In a session: read, never asked. A second after its end it is.
+    rp::Asker a;
+    rp::Now session = good;
+    session.session = true;
+    assert(passes(a, session, 0, 40) == -1 && a.replay() && a.state() == rp::Quest::wait);
+    assert(passes(a, good, 10000, 5) == 4);
   }
   { // A scene within the second starts the second again.
     rp::Asker a;

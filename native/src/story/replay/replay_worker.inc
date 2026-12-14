@@ -7,7 +7,12 @@
 
 namespace sbo::pose {
 
-void replay_allow(bool alone) { replay_allowed = alone ? GetTickCount64() : 0; }
+void replay_allow(bool loaded, bool session) {
+  replay_session = session;
+  replay_allowed = loaded ? GetTickCount64() : 0;
+}
+
+bool replay_read() { return replay_faulted || (replay_word & kReplayRead); }
 
 std::vector<std::string> replay_pass() {
   static uint32_t said = 0;
@@ -21,7 +26,7 @@ std::vector<std::string> replay_pass() {
                   static_cast<unsigned long long>(replay_fault_address.load()));
     lines.push_back(text);
   }
-  const uint32_t word = replay_word;
+  const uint32_t word = replay_word & ~kReplayRead;
   if (word != said) {
     said = word;
     lines.push_back(std::string("replay save: Quest_Epic_02 ") + replay::kQuestWords[word & 0xff] + ", asks " +
@@ -31,7 +36,7 @@ std::vector<std::string> replay_pass() {
 }
 
 std::string replay_status() {
-  const uint32_t word = replay_word;
+  const uint32_t word = replay_word & ~kReplayRead;
   return std::string("quest=") + (replay_faulted ? "fault" : blocked ? "off" : replay::kQuestWords[word & 0xff]) +
          " asks=" + std::to_string(word >> 8);
 }

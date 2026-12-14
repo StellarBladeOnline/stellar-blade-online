@@ -663,6 +663,7 @@ for line in pairs(native) do
     for _,text in pairs(en) do found=found or text==line end
     assert(found,'T.en.join_refused lacks "'..line..'"')
 end
+assert(src:match('kAloneNotice%[%] = "([^"]*)"')==T.en.story_replay.alone,'link/core.h: kAloneNotice')
 local head,tail=en.other:match('^(.*)%%d(.*)$')
 assert(body:find('return "'..head..'" + std::to_string(response) + "'..tail..'";',1,true),'link/core.h: other')
 for name,w in pairs(T) do
@@ -820,12 +821,15 @@ for name in pairs(CULTURES) do
     end
     for _,k in ipairs({'tier','next','raised'}) do assert(specs(e[k])=='%d',name..'.escalation.'..k..': one %d') end
     assert(Chat.clean(e.raised:format(6))==e.raised:format(6),name..'.escalation.raised: over 200 bytes or a control')
-    -- sbo replay eidos7's two notices (story/replay/commands.lua), shown as they are.
-    for _,k in ipairs({'again','asked'}) do
-        local r=w.story_replay[k]
+    -- sbo replay eidos7's two notices (story/replay/commands.lua), shown as they are. alone comes from the native part
+    -- in English (link/core.h's kAloneNotice) and is shown in the menu's language.
+    for _,k in ipairs({'again','asked','alone'}) do
+        local r=assert(rawget(w.story_replay,k),name..'.story_replay.'..k..': missing')
         assert(Chat.clean(r)==r and not r:find('%',1,true),name..'.story_replay.'..k..': over 200 bytes, a control or a %')
-        assert(r:find('5',1,true) and (k~='again' or r:find('10',1,true)),name..'.story_replay.'..k..': the slot and the time')
+        assert(k=='alone' or r:find('5',1,true) and (k~='again' or r:find('10',1,true)),
+            name..'.story_replay.'..k..': the slot and the time')
     end
+    assert(T.join_refused(T.en.story_replay.alone)(w)==w.story_replay.alone,name..'.story_replay.alone')
     -- The class page (fight/classes/ui/page.lua): row labels and headings, the value of the chosen class, the notes
     -- and refusals, the tools of a class named in one line. On the class wheel (ui/kit/wheel.lua) a class's name is a
     -- page's tab (13 columns) and a tool's name with its seconds a slot's (30 columns).

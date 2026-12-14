@@ -7,8 +7,11 @@
 
 namespace sbo::pose {
 namespace {
-std::atomic<uint64_t> replay_allowed{0}; // When the worker last said a replay save is played alone; 0: it is not.
-std::atomic<uint32_t> replay_word{0};    // For the worker: quest.h's state, and the asks made in this run << 8.
+std::atomic<uint64_t> replay_allowed{0}; // When the worker last said a replay save is loaded; 0: it is not.
+std::atomic<bool> replay_session{false}; // The worker's: a session is open, so nothing is asked.
+// For the worker: quest.h's state, kReplayRead once Asker::replay() holds, and the asks made in this run << 8.
+std::atomic<uint32_t> replay_word{0};
+constexpr uint32_t kReplayRead = 0x80;
 std::atomic<bool> replay_faulted{false};
 std::atomic<uint64_t> replay_fault_code{0}, replay_fault_rva{0}, replay_fault_address{0};
 // The game thread's.
@@ -35,7 +38,7 @@ __declspec(noinline) void replay_body(bool save, uint64_t now_ms) {
   ReplayGame g;
   replay::Now n;
   replay::Unit unit;
-  n.save = save;
+  n.save = save, n.session = replay_session;
   const uintptr_t client = save ? at<uintptr_t>(base + (travel::kClientAt - game::kImageBase)) : 0;
   n.playing = game::plausible(client) && at<int32_t>(client + travel::kFlow) == travel::kInGame &&
               at<int32_t>(client + travel::kPhase) == travel::kPlaying;
@@ -44,7 +47,7 @@ __declspec(noinline) void replay_body(bool save, uint64_t now_ms) {
     if (lion_gate(mode) != lion::Why::none) // A logic task in flight: the next pass looks again, nothing is forgotten.
       return;
     unit = replay::unit(g, base);
-    n.held = unit.held;
+    n.held = unit.held, n.first = unit.first;
     // A scene, or a theater read that faulted and so cannot say. A menu or photo mode pauses the world; a menu held
     // while the world runs on (nopause_held) counts too.
     n.scene = theater_was.plays || theater_faulted;
@@ -62,7 +65,7 @@ __declspec(noinline) void replay_body(bool save, uint64_t now_ms) {
     ++replay_asks;
     replay_asker.answered(g.acquire(unit.manager, unit.owner, replay::kQuest));
   }
-  replay_word = uint32_t(replay_asker.state()) | replay_asks << 8;
+  replay_word = uint32_t(replay_asker.state()) | (replay_asker.replay() ? kReplayRead : 0) | replay_asks << 8;
 }
 // Each frame: a pass every 250 ms. A word of the worker over a second old (stuck in a file or Steam call) may speak of
 // a save no longer loaded, so it counts as none.

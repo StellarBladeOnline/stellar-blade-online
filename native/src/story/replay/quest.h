@@ -5,9 +5,10 @@
 //
 // When the replay save asks the game for the main quest of Eidos 7. The save has no quests (replay.h), so the game
 // puts none back at the load. The game thread acquires Quest_Epic_02 once these hold: EVE stands in the area on coop
-// slot 5, the replay's mark is beside the save, no scene plays, nothing pauses the world, the quest unit does not hold
-// the quest. It uses the acquire by ID that a quest zone event makes (FUN_141c5e170): the ID's row name, then the
-// unit's acquire, which refuses an ID already held. A finished quest stays in the unit, so it counts as held.
+// slot 5, the replay's mark is beside the save, no scene plays, nothing pauses the world, the quest unit holds neither
+// this quest nor the story's first. It uses the acquire by ID that a quest zone event makes (FUN_141c5e170): the ID's
+// row name, then the unit's acquire, which refuses an ID already held. A finished quest stays in the unit, so it counts
+// as held.
 //
 // One ask for each stay in the world: a load or the title ends the stay. The game clears the unit at a load and fills
 // it from the save (FUN_141c5c400), so a death before the first save needs a second ask.
@@ -26,6 +27,7 @@
 namespace sbo::replay {
 
 constexpr uint32_t kQuest = 15;                                          // Quest_Epic_02's ID in QuestTable.
+constexpr uint32_t kFirst = 14; // Quest_Epic_01's, the story's first: a replay save never holds it.
 constexpr uint64_t kUnitOf = 0x141c5fad0, kAcquireById = 0x141c5e170;    // The local player's unit; the acquire.
 constexpr uint64_t kSettleMs = 1000; // How long all conditions must hold first: a scene may start after the load.
 
@@ -33,6 +35,7 @@ constexpr uint64_t kSettleMs = 1000; // How long all conditions must hold first:
 enum class Held : uint8_t { unread, none, held };
 struct Unit {
   Held held = Held::unread;
+  bool first = false;   // Quest_Epic_01 is held, finished or not.
   uint64_t manager = 0; // For the acquire, with held none only.
   uint32_t owner = 0;
 };
@@ -65,7 +68,7 @@ template <class Game> Unit unit(Game &g, uint64_t base) {
     std::memcpy(words, u + quest::kMapBits, 16);
   else if (nwords && !g.read(heap, words, 4 * nwords))
     return r;
-  bool found = false;
+  bool found = false, first = false;
   for (int32_t s = 0; s < slots; ++s) {
     if (!(words[s / 32] >> (s % 32) & 1)) // A free slot keeps its old key.
       continue;
@@ -73,24 +76,27 @@ template <class Game> Unit unit(Game &g, uint64_t base) {
     if (!get(data + quest::kElement * uint64_t(s), key))
       return r;
     found |= key == int32_t(kQuest);
+    first |= key == int32_t(kFirst);
   }
-  r.held = found ? Held::held : Held::none, r.manager = manager, r.owner = owner;
+  r.held = found ? Held::held : Held::none, r.first = first, r.manager = manager, r.owner = owner;
   return r;
 }
 
-// Whether a zone is one of Eidos 7's (Zone_DED10 to Zone_DED40). The mark stays beside slot 5 when the player starts a
-// new game there, so the zone decides.
+// Whether a zone is one of Eidos 7's (Zone_DED10 to Zone_DED40).
 inline bool in_area(std::string_view zone) { return zone.rfind("Zone_DED", 0) == 0; }
 
-// What a pass sees. save: the worker says a replay save is loaded and no session is open. playing: the client is in
-// game and plays.
+// What a pass sees. save: the worker says a replay save is loaded. session: one is open. playing: the client is in
+// game and plays. first: the save holds Quest_Epic_01, so it is another save with the mark left beside it: a new game
+// in slot 5, or a save put there by hand.
 struct Now {
   bool save = false, playing = false, area = false, scene = false, paused = false;
   Held held = Held::unread;
+  bool first = false, session = false;
 };
-// off: no replay save in play. wait: not asked yet. asked: the game took it. refused: the game said no.
-enum class Quest : uint8_t { off, wait, asked, held, refused };
-constexpr const char *kQuestWords[] = {"off", "wait", "asked", "held", "refused"};
+// off: no replay save in play. wait: not asked yet. asked: the game took it. refused: the game said no. other: not a
+// replay save after all (Now::first), never asked.
+enum class Quest : uint8_t { off, wait, asked, held, refused, other };
+constexpr const char *kQuestWords[] = {"off", "wait", "asked", "held", "refused", "other"};
 class Asker {
 public:
   // One pass; true: acquire the quest now, then answered().
@@ -99,11 +105,17 @@ public:
       *this = Asker();
       return false;
     }
+    if (n.held != Held::unread)
+      replay_ = !n.first;
+    if (n.first) {
+      state_ = Quest::other, settling_ = false;
+      return false;
+    }
     if (n.held == Held::held)
       state_ = Quest::held;
-    else if (!asked_)
+    else if (!asked_ && (n.held == Held::none || state_ != Quest::other))
       state_ = Quest::wait;
-    if (asked_ || !n.area || n.scene || n.paused || n.held != Held::none) {
+    if (asked_ || n.session || !n.area || n.scene || n.paused || n.held != Held::none) {
       settling_ = false;
       return false;
     }
@@ -113,9 +125,11 @@ public:
   }
   void answered(bool taken) { state_ = taken ? Quest::asked : Quest::refused; }
   Quest state() const { return state_; }
+  // Whether the quests of the save in play were read and are a replay save's.
+  bool replay() const { return replay_; }
 
 private:
-  bool asked_ = false, settling_ = false;
+  bool asked_ = false, settling_ = false, replay_ = false;
   uint64_t since_ = 0;
   Quest state_ = Quest::off;
 };

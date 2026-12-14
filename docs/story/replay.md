@@ -11,12 +11,25 @@ player's own EVE. The tests pass. Nothing of it has run in the game yet.
 3. `sbo replay eidos7` without a number shows `replay=ready` once the save is written.
 4. Choose Load Game, then slot 5. Play it alone.
 
-The save the replay starts from is only read. What was in coop slot 5 (`StellarBladeCoop04.sav`) goes to a new folder of
-`SBOBackups` first. To put a copy of your own save back in slot 5, use `sbo saves refresh 4`
-([Coop saves](../players/saves.md#coop-saves)). Nothing played in the replay save goes back to another save:
-`sbo saves export` refuses slot 5 while the mark below is there.
+Load Game lists the slots as they were when the title screen appeared, so slot 5 may still show the old save's details.
+The game reads the file when you pick it. If slot 5 was empty then, it may not be offered. Load another save and quit to
+the title. The list shows it after that.
 
-It is refused:
+The save the replay starts from is only read. What was in coop slot 5 (`StellarBladeCoop04.sav`) goes to a new folder of
+`SBOBackups` first. Only a copy by hand from there brings that coop save back, with the game closed.
+`sbo saves refresh 4` does something else: it puts a copy of your own fifth save (`StellarBladeSave04.sav`) in slot 5,
+after a backup of the replay save ([Coop saves](../players/saves.md#coop-saves)). It is refused while the game uses the
+coop saves. Once a coop save was loaded, that means a restart first. Without a fifth save of your own it is refused too.
+
+Nothing played in the replay save goes back to another save. `sbo saves export` refuses slot 5 while the mark below is
+there. It also refuses any save whose quests do not name `Quest_Epic_01`, the story's first quest. A replay save starts
+with no quest and the mod asks for `Quest_Epic_02` only, so it does not name that one.
+
+Steam Cloud copies `StellarBladeCoop04.sav` to your other PCs. It does not copy the mark. On such a PC, or with the mark
+deleted, the export still refuses the replay save. The quest below is not asked for there and a session is not refused,
+so do not host or join with it. Make the replay save again on that PC.
+
+The command is refused:
 
 | When | Why |
 |---|---|
@@ -27,8 +40,9 @@ It is refused:
 | A save is loaded, or a copy pass runs | The same rule as for every other coop save write |
 | The source does not read as a save of the game | Nothing is written |
 
-**Do not host or join with the replay save loaded.** Nothing refuses that yet. The quest below is not asked for while a
-session is open.
+While the replay save is loaded, no session opens: Host, Join, a match search and an accepted invite are refused with
+one notice. A session that is open when the replay save loads ends, as `sbo leave` ends it. Load another save to play
+together again.
 
 ## What the replay save holds
 
@@ -50,8 +64,12 @@ beaten, so a kill can complete an achievement as on a first run.
 The save holds no quest, so the game starts with none. On coop slot 5, with the mark's text `replay eidos7`, the game
 thread looks every 250 ms. It acquires `Quest_Epic_02` (ID 15) through the function the game's own zone events use. It
 does so once these held for a second: EVE plays in a zone of Eidos 7, no scene plays, no menu or photo mode pauses the
-world, the quest is not held. It asks once for each stay in the world. A load or the title ends a stay. `sbo off` and a
-fault in this part end it until the game restarts.
+world, no session is open, the quest is not held. It asks once for each stay in the world. A load or the title ends a
+stay. `sbo off` and a fault in this part end it until the game restarts.
+
+A save that holds `Quest_Epic_01` (ID 14), finished or not, is not a replay save, whatever the mark says. A new game
+started in slot 5 is the usual case, since the mark stays beside it. The quest is not asked for there (`quest=other`)
+and sessions work. Before such a game has its first quest, it still counts as the replay save.
 
 Not known before a test in the game: whether the opening scene plays, whether the quest counts its steps when the scene
 ran first, whether a boss stays beaten after a reload.
@@ -59,11 +77,13 @@ ran first, whether a boss stays beaten after a reload.
 ## Files and lines
 
 `StellarCoopShortcut04.txt` beside the saves is the mark of coop slot 5. It holds `replay eidos7` for a replay save and
-`shortcut <map> <n>` for a save of `sbo shortcut load`.
+`shortcut <map> <n>` for a save of `sbo shortcut load`. While the new save is being written, ` (not written yet)`
+follows that text. A crash or a full disk then never turns the old save into a replay save. A write that fails puts the
+old text back.
 
-The status line in `sbo-status.txt`: `replay=<none|busy|ready|refused> quest=<off|wait|asked|held|refused|fault>
-asks=<n>`. `replay` is the last request's end. `quest` is the quest's state on the replay save in play. `asks` counts the
-asks of this run of the game. `sbo-link.log` has each step and the reason of a refusal.
+The status line in `sbo-status.txt`: `replay=<none|busy|ready|refused> quest=<off|wait|asked|held|refused|other|fault>
+asks=<n>`. `replay` is the last request's end. `quest` is the quest's state on the replay save in play. `asks` counts
+the asks of this run of the game. `sbo-link.log` has each step and the reason of a refusal.
 
 | File | Job |
 |---|---|

@@ -725,6 +725,7 @@ const sbo::pose::QuestFiles quest_files{
 sbo::online_shell::Request online_request;
 // The replay save is for one player: no lobby of ours or hers, no linked friend, no loopback ghost.
 bool replay_session() { return link && (link->lobby() || link->chatting()); }
+bool replay_alone = false; // A replay save is in play: the link opens, joins and keeps no session (Link::alone()).
 struct GameView {
   sbo::slot::Saves saves() { return saves_state; }
   std::string why() { return sbo::pose::saves_why(); }
@@ -1437,11 +1438,12 @@ bool step() {
     if (uint64_t now = GetTickCount64(); now >= next_slot) {
       next_slot = now + 250;
       slot_index = sbo::pose::loaded_slot();
-      // The replay save's quest (story/replay/quest.h): only while it is played alone.
+      // The replay save's quest (story/replay/quest.h), and the link's word that it is played alone.
       const bool slot5 = slot_index == sbo::replay::kSlot && saves_state == sbo::slot::Saves::coop &&
                          sbo::pose::lua_state().world && !switched_off;
       const bool replayed = replay_maker.in_play(account.get(), slot5);
-      sbo::pose::replay_allow(replayed && !replay_session());
+      sbo::pose::replay_allow(replayed, replay_session());
+      replay_alone = replayed && sbo::pose::replay_read();
       const sbo::slot::Saves was = saves_state;
       saves_state = sbo::pose::saves();
       if (saves_state != was) { // Each change once, with why it reads off or ? (an entry that moved latches it: H6).
@@ -1487,6 +1489,7 @@ bool step() {
     watch_saves(GetTickCount64(), loaded ? link->me() : 0);
     if (loaded) { // Before ready(): a +connect_lobby there is held until a world loads.
       link->world(sbo::pose::lua_state().world);
+      link->alone(replay_alone);
       // Ours as Lua last wrote it; photo_sync=both is sent as notice while this game cannot pause. cut: the guest's Lua
       // asks for the pause during the host's cutscene.
       const sbo::State lua = sbo::pose::lua_state();
