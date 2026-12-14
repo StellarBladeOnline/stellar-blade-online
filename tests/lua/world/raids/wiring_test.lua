@@ -15,13 +15,19 @@ Loader.run=function(state,list)
     return run(state,list)
 end
 -- The gap rule's rows (zones/gap_rows.lua, which has its own test): in and read back once rows_in is true.
-local rows_in,row_ticks,rows_by=false,0,nil
+local rows_in,row_ticks,rows_by,rows_raise=false,0,nil,false
 local GapRows=require('world.raids.zones.gap_rows')
 package.loaded['world.raids.zones.gap_rows']={new=function(o)
     rows_by=o
-    return {title='the rows\' title',tick=function(off) assert(not off==not M.off) row_ticks=row_ticks+1 end,
-        ready=function() return rows_in end}
+    return {title='the rows\' title',tick=function(off)
+        if rows_raise then error('no rows today') end
+        assert(not off==not M.off) row_ticks=row_ticks+1
+    end,ready=function() return rows_in end}
 end}
+-- What the raid flow (raid.lua, which has its own test) pays through.
+local Raid,raid_sp=require('world.raids.raid'),nil
+local raid_new=Raid.new
+Raid.new=function(o) raid_sp=o.sp return raid_new(o) end
 load_main(true)
 assert(M.raid.title=='the rows\' title')
 local escalation=M.escalation
@@ -175,9 +181,33 @@ M.link.status=function() return nil end
 M.raid.tick(); assert(values.Emissive_Intensity==20 and writes==6,'A missed status read is no save left')
 M.link.status=status_was
 M.off=true; pass(LINE); assert(values.Emissive_Intensity==0); M.off=false
+-- another save's status: no pick there, so her sword is given back
+pass(LINE); assert(values.Emissive_Intensity==20)
+status=SAVE..'slot=main index=1 marker=none saves=main\n'..LINE; M.raid.tick()
+assert(values.Emissive_Intensity==0 and not glow_row(0),'A save that is no coop save has no glow')
+-- a fault of the gap rows at each pass: sbo off still gives the sword back
+pass(LINE); assert(values.Emissive_Intensity==20)
+M.off,rows_raise=true,true
+assert(not pcall(pass,LINE) and values.Emissive_Intensity==0)
+M.off,rows_raise=false,false
 pass(LINE); assert(glow_row(0).select()==true); pass(LINE); assert(values.Emissive_Intensity==0)
 local last=writes; pass(LINE); assert(writes==last)
 V.controller,V.find,FName,M.sp_raid.list=controller_was,find_was,name_was,sp_list
+-- the raid flow's kills: one notice for the first of a tier; none when the ledger had the line already; one when the
+-- ledger's last write failed and the retry says already paid, none after it
+local pay_was,ledger_was,answer=M.sp_raid.pay,ledger,nil
+M.sp_raid.pay=function(key) ledger={{kind='pay',key=key,amount=5,state='done'}} return table.unpack(answer,1,2) end
+local function notices(key,total,why)
+    said,answer={},{total,why}
+    raid_sp.pay(key,5)
+    return #said
+end
+local KILL='raid3@2027-01-15#'
+assert(notices(KILL..1,50)==1 and said[1]=='glow 3 C3')
+assert(notices(KILL..1,50,'already paid')==0 and notices(KILL..2,50,'already paid')==0)
+assert(notices(KILL..3,nil,'ledger not written')==0 and notices(KILL..3,50,'already paid')==1)
+assert(notices(KILL..3,50,'already paid')==0)
+M.sp_raid.pay,ledger=pay_was,ledger_was
 -- one god spot: its boss (the raid line's ch=) is put behind EVE
 local function actor(class,x)
     local a={type=function() return 'UObject' end,IsValid=function() return true end,GetAddress=function() return x end,
