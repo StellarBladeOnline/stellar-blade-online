@@ -1,0 +1,77 @@
+# Escalation
+
+Module `story.escalation`. A player who finished the story can open Escalation on a coop save. Raid zone bosses then
+count as above, at or below the player's own tier. The tier goes from 0 to 6. Nothing changes on a save where it was not
+opened. The tests pass. Nothing of it has run in the game yet.
+
+The module is not registered in `main.lua` yet. The effect rows of the gap rule and the native status line `ending=` are
+not there either. Until then no player can open it.
+
+## What players see
+
+The page Escalation on the SBO menu's Modes tab:
+
+| State | Row |
+|---|---|
+| No coop save loaded | Load a coop save first |
+| The save is not read yet (3 s after a load) | This save is being read |
+| The story is not finished | Finish the story first |
+| The story is finished | Open Escalation. The first Select says what changes, a second one within 3 s opens it |
+| Open | The tier, then the next step |
+
+Online has no Escalation page. There is no way back once it is open.
+
+A kill of a raid zone boss above the player's tier raises the tier by one. The boss's tier does not matter: at tier 1 a
+tier 5 boss gives tier 2. Tier 6 needs the boss of a god spot. Survival Protocol's arena raids do not count. What the tier
+changes in a fight and in the pay is in [Raid bosses](../world/raids.md#escalation).
+
+`sbo escalation` logs the state, the tier and the two reads below. `sbo escalation open` opens it without the confirm. No
+command sets a tier.
+
+## When the story counts as finished
+
+One of two reads is enough:
+
+- The New Game+ count is above 0 (the status line `mycycle=`, through `link.cycles()`).
+- The achievement `Nest_Ending` (AchievementTable ID 10144) is completed. Every ending completes it. The game tests the
+  same two facts before it offers New Game+.
+
+`native/src/story/escalation/ending.h` looks the achievement up in the set at EVE's FSBActor +0x2670, as the game's
+`FUN_141a340c0` does. It only reads memory. The status line is `ending=0` or `ending=1`. No line means not read.
+
+Both reads keep the last save's answer for a moment after a load. An answer counts once it stood for 3 s in the world on
+the same save.
+
+## The file
+
+`sbo-escalation-<SteamID>-<coop index>.txt` beside the mod's other files, one line:
+
+```
+v1 tier=2 last=raidzW1t3@2026-12-13#1765650000
+```
+
+`last` is the ledger key of the kill that raised the tier last, or `-`. The same key never raises it twice, so a kill whose
+pay is tried again raises it once. The file is written beside itself and renamed. No file means closed. A file that does
+not parse or cannot be read also means closed. It is then never written over and the log says so once.
+
+## For other modules
+
+| Export | Gives |
+|---|---|
+| `M.escalation.tier()` | 0 to 6. nil while closed, off a coop save, in Online and after `sbo off` |
+| `M.escalation.beaten(tier, key)` | The tier after a kill of a boss of that tier. nil while closed, false when the raise was not written |
+| `M.escalation.tick()` | The runtime's 250 ms tick |
+| `M.escalation_page` | The page |
+
+## Files and tests
+
+| File | Job |
+|---|---|
+| `story/escalation/tier.lua` | The tier of one save, its file, the raise |
+| `story/escalation/ui/page.lua` | The page |
+| `story/escalation/commands.lua` | `sbo escalation` |
+| `story/escalation/wiring.lua` | The save's key, the two reads, the file |
+| `native/src/story/escalation/ending.h` | The achievement's lookup |
+
+`tests/lua/story/escalation/`: `tier_test`, `ui/page_test`, `commands_test`, `wiring_test` and `off_test`.
+`tests/native/story/escalation/ending_test.cpp` runs the lookup over a fake memory image.

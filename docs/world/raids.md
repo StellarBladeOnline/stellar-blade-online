@@ -76,6 +76,45 @@ spot.
 in the 10 s after a spawn. It has the time since the spawn and since the boss's character was found, the boss's battle
 mode and target and its distance from EVE.
 
+## Escalation
+
+With [Escalation](../story/escalation.md) open on a save, the zones read the player's tier (`M.escalation.tier()`). While
+it is closed they run as described above. It has not been tested in game.
+
+**The gap rule.** A boss above the player's tier puts effect rows on EVE (`zones/gap.lua`). A notice says it when the boss
+is up.
+
+| Gap | EVE takes | EVE's melee and ranged attack rate |
+| --- | --- | --- |
+| 1 | x1.5 | -0.25 |
+| 2 or more | x6 | -0.5 |
+
+The rows are SBO's own in EffectTable (IDs 9103001 to 9103006, the native part's `raidgap` batch). Each lasts 4 s and gives
+its stat back at its end. The zone puts them on again every 2 s while the boss is up. It does not in photo mode or a pause.
+The rows then end by themselves. No row is asked before the status says `raidgap=rows`; the log says once why not. The rule
+also covers `sbo raid try`.
+
+**The tier and the pay.** A kill first raises the tier, then pays. A kill whose raise could not be written waits and is
+tried again, as a kill whose pay is refused. The pay tier is the lower of the boss's and the player's.
+
+| Boss | Pay |
+| --- | --- |
+| At or above the player's tier | 40 x pay tier for the zone's first kill of the day, else 10 x |
+| One tier below | 50 % of it |
+| Two or more below | 20 % of it |
+
+All zones together pay 100 x the player's tier a day at most. The last kill pays what is left. A later kill pays 0: its
+key is still written, the zone rests and a notice says why. The day's sum comes from the `raidz` keys of SP's ledger.
+
+**God spots.** Each map has one: W6 in the Wasteland and G3 in the Great Desert (`god=true` in `zones/list.lua`). Its boss
+always comes at raid tier 6. G6 rolls tier 5 at most, so no other zone has a tier 6 boss. The gap rule does not apply
+there. The boss has its own values (`F.GOD` in `zones/flow.lua`):
+
+- Its MaxHP rate is 21 in place of 10. That is x22 in place of x11, as if it took half the damage.
+- It appears 2.6 m behind EVE every 5 to 8 s (`zones/blink.lua`).
+- 900 s after it is up it is enraged: EVE gets the rows of a gap of two until the fight ends. A notice comes 60 s before
+  and at the time. Photo mode and a pause stop the clock.
+
 ## Files
 
 The money goes through SP's ledger for this save (see [Survival Protocol](../online/modes/sp.md)) under the keys
@@ -92,7 +131,7 @@ is written through a `.tmp` and a rename. A Lua reload finishes that step with t
 | `sbo raid go <tier>` | Starts a raid of that tier, with no confirm |
 | `sbo raid leave` | Ends an open-world raid, with no refund |
 | `sbo raid spot` | EVE's map and place, for filling `spots.lua` and `zones/list.lua` |
-| `sbo raid zones` | One line per raid zone: its map, max tier (`fixed` after it for a known zone), kills and state |
+| `sbo raid zones` | One line per raid zone: its map, max tier (`fixed` after it for a known zone, `god spot` for a god spot while Escalation is open), kills and state |
 | `sbo raid try <boss> <tier>` | Test tool: that raid zone boss 10 m east of EVE, never paid. It loads the boss's class first, for 5 s at most. An unknown boss name lists the bosses. Coop save only, refused in Online |
 | `sbo raid try off` | Drops the test boss. A zone kill that waits for its pay stays: `try` and `try off` refuse until it is paid |
 
@@ -103,5 +142,6 @@ starts it. During a raid the page starts with Leave the raid and Online. Online 
 
 `tests/lua/world/raids/`: `rules_test`, `clock_test` (the keys, the respawn, the first kill of a day), `raid_test`
 (the flow, the refunds, a reload), `kiosk_test`, `spots_test`, `commands_test`, `ui/page_test`, `wiring_test` and
-`off_test`. `zones/zones_test` checks the bodies, zones, draw odds and pay. `zones/flow_test` checks the zone flow.
+`off_test`. `zones/zones_test` checks the bodies, zones, draw odds and pay. `zones/flow_test` checks the zone flow
+with Escalation closed and open. `zones/gap_test` checks the gap rule's rows and `zones/blink_test` the god spot's blink.
 `tests/native/world/raids/raid_test.cpp` checks the native raid states.
