@@ -742,9 +742,12 @@ assert Kf is not None and len(Kf.P) == len(bf.foot['P']) and (Kf.P[Kf.F][:, :, 1
 
 # 23. Bake.feet_texels: EVE's skin with no match on her surface (her rows end at x = 10) takes the posed foot (it starts
 # at 10.5) per texel, at the foot's UV (status 3). A texel in the gap between them whose corners matched one on each
-# takes its nearest corner's status and UV.
-Lr = sheet(np.arange(0, 10.01, 0.5), np.arange(0, 10.01, 0.5), 0.0); Kk = sheet(np.arange(10.5, 20.01, 0.5), np.arange(0, 10.01, 0.5), 0.0)
-bt = sb.Bake.__new__(sb.Bake); bt.L = sb.Surface(*Lr); bt.ss = 1; Kf2 = sb.Surface(Kk[0], Kk[1], Kk[2] + [0, 0.5], Kk[3])
+# takes its nearest corner's status and UV. The foot has two UV islands (a toe past x = 15, laid elsewhere in her UV):
+# each texel gets the island its UV falls on.
+Lr = sheet(np.arange(0, 10.01, 0.5), np.arange(0, 10.01, 0.5), 0.0); Ka = sheet(np.arange(10.5, 15.01, 0.5), np.arange(0, 10.01, 0.5), 0.0)
+Kb = sheet(np.arange(15.0, 20.01, 0.5), np.arange(0, 10.01, 0.5), 0.0); KUV = ([0, 0.5], [-0.7, 0.5])   # her UV = place / 20 plus these
+bt = sb.Bake.__new__(sb.Bake); bt.L = sb.Surface(*Lr); bt.ss = 1
+Kf2 = sb.Surface(np.r_[Ka[0], Kb[0]], np.r_[Ka[1], Kb[1]], np.r_[Ka[2] + KUV[0], Kb[2] + KUV[1]], np.r_[Ka[3], Kb[3] + len(Ka[0])])
 bt.feet = lambda V, F, vst: (Kf2, {'L': {}})
 xe = np.r_[np.arange(0.5, 9.6, 1.0), np.arange(10.8, 19.9, 1.0)]; Pg = np.array([[x, y, 0.05] for x in xe for y in np.arange(3.0, 9.01, 1.0)]); mg = 7
 ig = np.arange((len(xe) - 1) * mg).reshape(len(xe) - 1, mg)[:, :-1].ravel(); Fg = np.r_[np.c_[ig, ig + mg, ig + mg + 1], np.c_[ig, ig + mg + 1, ig + 1]]
@@ -753,11 +756,13 @@ vs_, vt_, vb_ = sb.correspond(bt.L, Pg, Vg['NL']); assert ((vs_ == 1) == (Pg[:, 
 ty_, tx_, tf_, tb_ = sb.raster(Vg['uv'], Fg, 512); lu_, ts_, J_, _ = sb.texel_map(bt.L, Vg, Fg, tf_, tb_, vs_, vt_, vb_, 1, 512, lambda X, NX: sb.correspond(bt.L, X, NX))
 Xt = (tb_[:, :, None] * Pg[Fg[tf_]]).sum(1); assert ((ts_ == 0) == (Xt[:, 0] > 10)).all(), 'her rows do not end at x = 10'
 vsm_, vuv_, _, nlost_, fisl_ = bt.feet_texels(Vg, Fg, Fg, tf_, tb_, vs_, vt_, vb_, ts_, lu_, J_, 512)
-onk = Xt[:, 0] > 10.8; gapk = (Xt[:, 0] > 10.02) & (Xt[:, 0] < 10.48)
-assert (vsm_[Pg[:, 0] > 10] == 3).all() and (ts_[onk] == 3).all() and np.abs(lu_[onk] - (Xt[onk, :2] / 20 + [0, 0.5])).max() < 1e-6, 'the foot texels'
+onk = (Xt[:, 0] > 10.8) & (np.abs(Xt[:, 0] - 15) > 0.05); gapk = (Xt[:, 0] > 10.02) & (Xt[:, 0] < 10.48); toe = Xt[:, 0] > 15
+assert (vsm_[Pg[:, 0] > 10] == 3).all() and (ts_[onk] == 3).all(), 'the foot texels'
+assert np.abs(lu_[onk] - (Xt[onk, :2] / 20 + np.where(toe[onk, None], KUV[1], KUV[0]))).max() < 1e-6, 'the foot texels\' UV'
 kc = Fg[tf_[gapk]][np.arange(gapk.sum()), tb_[gapk].argmax(1)]
 assert gapk.sum() > 20 and nlost_ >= gapk.sum() and (ts_[gapk] == vsm_[kc]).all() and np.allclose(lu_[gapk], vuv_[kc]) and set(ts_[gapk]) == {1, 3}, 'the gap texels'
-assert (fisl_[ts_ == 3] == Kf2.island[0]).all() and (fisl_[ts_ != 3] == -1).all(), 'the foot island of a texel'
+ia_, ib_ = Kf2.island[0], Kf2.island[-1]; assert ia_ != ib_, 'the test needs two foot islands'
+assert (fisl_[(ts_ == 3) & ~toe] == ia_).all() and (fisl_[onk & toe] == ib_).all() and (fisl_[ts_ != 3] == -1).all(), 'the foot island of a texel'
 
 # 24. her maps on the posed foot cross fade across its UV island borders (her texels jump there: the toe bases). A strip
 # of 80 x 30 texels of one EVE island reads two islands of the foot: x under 40 a dark one, the rest a light one. Her
