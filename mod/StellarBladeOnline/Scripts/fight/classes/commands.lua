@@ -1,26 +1,28 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- fight/classes/commands.lua: sbo class [status|pick <class|none>|tool <1-3>|tree|take <1-3>|reset|wheel|ready|band
--- <a|b|c|auto>|burst <1-4> <skill|auto>|burst fill]. status: the class of this save, its tools with their cooldowns, x2
--- while one holds two charges, and the seconds left, whether their rows are in, what the held grenade button does, the
--- four Burst buttons with the native part's burst line and the tier band. pick: as the class page does (ui/page.lua).
--- tool: as the wheel does. tree: the class's level, its XP and points, the nodes taken and the next one of each branch.
--- take: the next node of that branch. reset: all points back. These two as the class tree page does
--- (ui/tree_page.lua), asked once. wheel: opens the class wheel with no button held. Test words, refused with a
--- friend linked: ready ends the cooldowns, band fixes the tier band (auto: the tiers' again), burst puts any class's
--- skill on a Burst button (auto: the class's own again) or fills the Burst gauge. The console speaks English: the words
--- of en.
--- o: state() and pick(id) (choice.lua's); use(i), band(), fix(band) and ready() (tools/use.lua's); left(id)
--- (tools/use.lua's); progress (progress/progress.lua's); button() what the held grenade button does
+-- fight/classes/commands.lua: sbo class [status|pick <class|none>|tool <1-3>|tree|take <skill> [1-6]|try <skill>
+-- <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>|burst <1-4> <skill|auto>|burst fill]. status: the class of this
+-- save, its tools with the wheel's cooldowns and the seconds left, whether their rows are in, what the held grenade
+-- button does, the four Burst buttons (each skill's Burst, its cooldown with its steps, the charges left and the lock)
+-- with the native part's burst line and the tier band. pick: as the class page does (ui/page.lua). tool: as the wheel
+-- does. tree: the class's XP, its skills and the steps of each node. take: opens that skill, or buys one step of that
+-- node, as the class tree page does (ui/steps_page.lua). wheel: opens the class wheel with no button held. Test words,
+-- refused with a friend linked: ready ends the cooldowns, band fixes the tier band (auto: the tiers' again), burst puts
+-- any class's skill on a Burst button (auto: the class's own again) or fills the Burst gauge, try gives a node of a
+-- skill that many steps until the mod reloads: they cost nothing, are not saved and the page does not show them. The
+-- console speaks English: the words of en.
+-- o: state() and pick(id) (choice.lua's); use(i), left(id), band(), fix(band) and ready() (tools/use.lua's); store
+-- (progress/store.lua's); bought(id) the steps of a skill with those tried, nil while it is closed; try(id, node,
+-- steps) those steps (no id: none any more), false while a friend is linked; button() what the held grenade button does
 -- (wheel/button.lua's); burst: line() the four buttons, put(i, id) a skill on button i (nil: the class's own) and
 -- fill() the gauge, both true, or false and why, with no why while a friend is linked; rows() whether the tools' rows
 -- are in; open() opens the class wheel, true or false and why.
 local Classes=require('fight.classes.classes')
 local Page=require('fight.classes.ui.page')
-local TreePage=require('fight.classes.ui.tree_page')
-local Nodes=require('fight.classes.progress.nodes')
-local Tree=require('fight.classes.progress.tree')
+local StepsPage=require('fight.classes.ui.steps_page')
+local Nodes=require('fight.classes.progress.skill_nodes')
+local Steps=require('fight.classes.progress.steps')
 local Use=require('fight.classes.tools.use')
 local Skills=require('fight.classes.burst.skills')
 local t=require('ui.text').en.classes
@@ -28,45 +30,54 @@ local NOT_LINKED='sbo class %s is a test word: not with a friend linked'
 local Commands={}
 local ids={}
 for i,c in ipairs(Classes.LIST) do ids[i]=c.id end
-local USE='Use: sbo class [status|pick <'..table.concat(ids,'|')..'|none>|tool <1-3>|tree|take <1-3>'
-    ..'|reset|wheel|ready|band <a|b|c|auto>|burst <1-4> <skill|auto>|burst fill]'
+local USE='Use: sbo class [status|pick <'..table.concat(ids,'|')..'|none>|tool <1-3>|tree'
+    ..'|take <skill> [1-6]|try <skill> <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>'
+    ..'|burst <1-4> <skill|auto>|burst fill]'
 local BAND={auto=0,a=1,b=2,c=3}
 local BURST={auto=true} -- What may go on a Burst button.
 for _,list in pairs(Skills.OF) do for _,id in ipairs(list) do BURST[id]=true end end
+-- A whole number from least to most written without a sign or a point, else nil.
+local function whole(text,least,most)
+    local n=(text or ''):match('^%d+$') and math.tointeger(tonumber(text))
+    return n and n>=least and n<=most and n or nil
+end
 function Commands.new(o)
     local self={}
     local function line()
         local id,why=o.state()
         local burst=', Burst buttons: '..o.burst.line()
         if not id then return 'class: none'..(why and ' ('..Page.why(t,why)..')' or '')..burst end
-        local tools,taken={},(o.progress.of(id) or {}).tree
+        local tools={}
         for i,tool in ipairs(Classes.BY[id].tools) do
-            local left,runs,charges=o.left(tool.id)
-            tools[i]=t.tools[tool.id]..(charges==2 and ' x2 ' or ' ')..Tree.tool(id,taken,i).cooldown..' s: '
-                ..(left>0 and 'ready in '..math.ceil(left)..' s' or 'ready')
-                ..(runs>0 and ', runs '..math.ceil(runs)..' s more' or '')
+            local name,bought=t.tools[tool.id],o.bought(tool.id)
+            if bought then
+                local left,runs=o.left(tool.id)
+                tools[i]=('%s %g s: '):format(name,Steps.tool(tool.id,bought).cooldown)
+                    ..(left>0 and 'ready in '..math.ceil(left)..' s' or 'ready')
+                    ..(runs>0 and ', runs '..math.ceil(runs)..' s more' or '')
+            else tools[i]=name..': closed' end
         end
         local band,fixed=o.band()
         return 'class: '..id..' ('..table.concat(tools,'; ')..'), rows '..(o.rows() and 'in' or 'not in')
             ..', grenade button: '..o.button()..burst..', band '..Use.BANDS[band]..(fixed and ' (fixed)' or '')
     end
-    local function tree(id)
-        local p=o.progress.of(id)
-        if not p then return false,'class progress: '..o.progress.state() end
-        local out={}
-        for b,branch in ipairs(Nodes.LIST[id]) do
-            local names={}
-            for n=1,p.tree[b] do names[n]=t.nodes[branch[n].id] end
-            local node=branch[p.tree[b]+1]
-            if node then
-                local why,n=o.progress.why(id,b,p.tree[b]+1)
-                names[#names+1]='next '..t.nodes[node.id]..' ('..(why and TreePage.why(t,why,n)
-                    or t.tree.cost:format(p.tree[b]+1))..')'
-            end
-            out[b]=b..' '..(t.tools[branch.tool] or t.tree.both)..': '..table.concat(names,', ')
+    local function tree(class)
+        local p=o.store.of(class)
+        if not p then return false,'class progress: '..o.store.state() end
+        local out={'class tree: '..class..', XP '..p.xp}
+        for _,id in ipairs(Skills.list(class)) do
+            local bought=p.skills[id]
+            out[#out+1]=t.tools[id]..(bought and ' '..table.concat(bought,'.')
+                or ': '..t.steps.open:format(o.store.open_price(id)))
         end
-        return true,'class tree: '..id..' level '..p.level..', XP '..p.xp..', points '..p.points..'; '
-            ..table.concat(out,'; ')
+        return true,table.concat(out,'; ')
+    end
+    local function take(class,id,node)
+        local ok,why,n=o.store.buy(class,id,node)
+        if ok then return tree(class) end
+        if why=='class' then return false,'class '..class..' has no skill '..id end
+        if why=='open' then return false,t.steps.opened:format(t.tools[id]) end
+        return false,why=='full' and t.steps.all or StepsPage.why(t,why,n)
     end
     self.class=function(sub,name,extra,more)
         if sub=='burst' and more==nil then
@@ -79,25 +90,33 @@ function Commands.new(o)
             return true,i and 'class burst: button '..i..' gets '..(extra=='auto' and 'the skill of the class' or extra)
                 or 'class burst: 2400 Burst asked, it comes in 3.5 s'
         end
+        if sub=='take' or sub=='try' then
+            local off=sub=='try' and name=='off' and extra==nil
+            local nodes,node,n=Nodes[name or ''],whole(extra,1,6),sub=='try' and whole(more,0,Steps.STEPS)
+            local fine=nodes and (sub=='try' and node and n or sub=='take' and more==nil and (node or extra==nil))
+            if not (off or fine) then return false,USE end
+            if node and not nodes.nodes[node] then return false,t.tools[name]..' has '..#nodes.nodes..' nodes' end
+            if sub=='take' then
+                local class,why=o.state()
+                if not class then return false,Page.why(t,why or 'class') end
+                return take(class,name,node)
+            end
+            if not o.try(not off and name or nil,node,n) then return false,NOT_LINKED:format(sub) end
+            return true,off and 'class try: off' or ('class try: %s %d steps of node %d. They cost nothing and are not '
+                ..'saved. sbo class try off ends it'):format(t.tools[name],n,node)
+        end
         if extra~=nil then return false,USE end
         if sub==nil or sub=='status' and name==nil then return true,line() end
         if sub=='tool' and (name=='1' or name=='2' or name=='3') then
             local id,i=o.state(),math.tointeger(tonumber(name))
             if id and not Classes.BY[id].tools[i] then return false,'class '..id..' has no tool '..i end
             local ok,why,n=o.use(i)
-            if not ok then return false,Page.why(t,why,n) end
+            if not ok then return false,StepsPage.why(t,why,n) end
             return true,'class tool: '..t.tools[Classes.BY[id].tools[i].id]
         end
-        if (sub=='tree' or sub=='reset') and name==nil or sub=='take' and (name=='1' or name=='2' or name=='3') then
-            local id,off=o.state()
-            if not id then return false,Page.why(t,off or 'class') end
-            if sub~='tree' then
-                local b,p=math.tointeger(tonumber(name)),o.progress.of(id)
-                if b and p and p.tree[b]==4 then return false,'branch '..b..' is full' end
-                local ok,why,n
-                if b then ok,why,n=o.progress.take(id,b,p and p.tree[b]+1) else ok,why,n=o.progress.reset(id) end
-                if not ok then return false,TreePage.why(t,why,n) end
-            end
+        if sub=='tree' and name==nil then
+            local id,why=o.state()
+            if not id then return false,Page.why(t,why or 'class') end
             return tree(id)
         end
         if sub=='wheel' and name==nil then

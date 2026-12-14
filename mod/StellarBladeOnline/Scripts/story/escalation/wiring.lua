@@ -3,8 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The wiring of Escalation (story/escalation/): the tier of one coop save (tier.lua), its page on the SBO menu's Modes
 -- tab (ui/page.lua, export escalation_page) and sbo escalation. The runtime ticks M.escalation every 250 ms.
--- world.raids and fight.classes read M.escalation.tier(). It gives nil while escalation is closed, off a coop save, in
--- Online and after sbo off, so nothing changes there.
+-- world.raids and fight.classes read M.escalation.tier(), fight.classes missions() too. Both give nil while escalation
+-- is closed, off a coop save, in Online and after sbo off, so nothing changes there.
 -- The page shows only while world.raids is on and SP with its SBO mode is installed (online.modes.sp's answer). It needs
 -- no raid line of SP, as the Raid bosses page does: the raid zones have their own bosses.
 -- One file a save, sbo-escalation-<SteamID>-<coop index>.txt. A v1 file is kept beside it as <the same>.old.txt.

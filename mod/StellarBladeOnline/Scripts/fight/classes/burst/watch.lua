@@ -12,9 +12,8 @@ local Watch={
 }
 local FOUR={0,0,0,0} -- As many arguments as the export hands back at most.
 -- o: native(name) a DLL export, or nil and why; status() the native status text, '\n' first; id(i) the skill on button
--- i and the CoolTime written, nil for EVE's own (slots.lua's); start(id, seconds) that skill's effect: true, or false
--- and why; eve() her GUID and her controller, or nil while she cannot use a skill; apply(pc, guid, row); clock()
--- seconds; log(text).
+-- i, nil for EVE's own (slots.lua's); start(id) that skill's effect: true, or false and why; eve() her GUID and her
+-- controller, or nil while she cannot use a skill; apply(pc, guid, row); clock() seconds; log(text).
 function Watch.new(o)
     local self={}
     local poll,poll_why=o.native('sbo_tool_burst')
@@ -34,10 +33,9 @@ function Watch.new(o)
     function self.frame()
         if not (poll and ours()) then return end
         local i=select('#',poll(table.unpack(FOUR)))
-        local id,seconds
-        if i>0 then id,seconds=o.id(i) end
+        local id=i>0 and o.id(i)
         if not id then return end
-        local ok,why=o.start(id,seconds)
+        local ok,why=o.start(id)
         if not ok then
             o.log(('Burst button %d: %s took its Burst and did not start: %s'):format(i,id,tostring(why)))
         end

@@ -873,44 +873,74 @@ for name in pairs(CULTURES) do
     -- A slot of the 3-piece ring is 520 units wide and the centre 480 (Bold 40: 20 columns a line, two lines).
     for k,text in pairs(c.tools) do
         fits(name..'.classes.tools.'..k,text..' 240',30)
-        fits(name..'.classes.ready: '..k,c.ready:format(text..' x2'),40) -- x2: the tool holds two charges.
+        fits(name..'.classes.ready: '..k,c.ready:format(text),40)
         fits(name..'.classes.left: '..k,c.left:format(text,240),40)
     end
-    -- The class's level on its row (VALUE). The class tree page (fight/classes/ui/tree_page.lua): row labels and
-    -- headings, values, notes. A note of the page is two lines of 78 columns at most (ui/kit/hub_view.lua: the status
-    -- line stands below three): what a node does with its price or with why it cannot be taken is one note.
-    local x=c.tree
-    for _,k in ipairs({'level','chosen_level'}) do fits(name..'.classes.'..k,c[k]:format(30),VALUE) end
-    for _,k in ipairs({'title','xp','both','reset','unread'}) do fits(name..'.classes.tree.'..k,x[k],LABEL) end
-    for k,text in pairs(c.names) do fits(name..'.classes.tree.head: '..k,x.head:format(text,30),LABEL) end
-    for _,k in ipairs({'points','top','taken','cost','tier'}) do
-        fits(name..'.classes.tree.'..k,x[k]:format(30),VALUE)
-    end
+    -- A note of the class tree page is two lines of 78 columns at most (ui/kit/hub_view.lua: the status line stands
+    -- below three).
     local function note(at,text)
         local lines=Chat.wrap(text,78)
         assert(columns(text)<=156 and #lines<=2,name..'.classes.'..at..': '..#lines..' lines: '..text)
     end
-    for _,k in ipairs({'how','how_xp','confirm','confirm_reset','done_reset','free','why_before','why_tier',
-            'why_points','why_unread','why_write','why_broken','why_held'}) do note('tree.'..k,x[k]:format(30)) end
-    for k,text in pairs(c.nodes) do
-        fits(name..'.classes.nodes.'..k,text,LABEL)
-        assert(not text:find('%',1,true),name..'.classes.nodes.'..k..': a %')
-        note('tree.took: '..k,x.took:format(text,30))
+    -- The class tree page over the nodes in 10 steps (fight/classes/ui/steps_page.lua): its row labels, its values and
+    -- notes, in two lines of 78 columns: no step, all but the last and all of each node, with the XP and without, with
+    -- the tier, closed and unread, without the nodes before. Then a skill that opens, a file that cannot be read, the
+    -- refusal of a closed skill and the notice of enough XP for a step.
+    local y=c.steps
+    local at={xp=0,tier=6,state='open'}
+    local page=require('fight.classes.ui.steps_page').new({state=function() return at.class end,
+        tier=function() return at.tier end,clock=function() at.now=(at.now or 0)+1 return at.now end,
+        store={of=function() if at.state=='open' then return {xp=at.xp,skills=at.skills} end end,
+            state=function() return at.state end,open_price=function() return 3000 end,
+            buy=function() return true end}})
+    local function row(r,where)
+        fits(name..'.classes.steps, label of '..r.id,r.label,LABEL)
+        fits(name..'.classes.steps, value of '..r.id,r.value,VALUE)
+        if r.step then note('steps, '..where..' '..r.id,select(2,r.step(1))) end
     end
-    local ends={x.confirm:format(4),x.why_before,x.why_tier:format(4),x.why_points:format(4),x.why_unread}
-    for id,tree in pairs(require('fight.classes.progress.nodes').LIST) do
-        for b=1,3 do
-            for n=1,4 do
-                local does=require('fight.classes.ui.notes').of(c,id,b,n)
-                for _,e in ipairs(ends) do note('says of '..tree[b][n].id,does..' '..e) end
+    local Nodes=require('fight.classes.progress.skill_nodes')
+    for _,class in ipairs(require('fight.classes.classes').LIST) do
+        at.class,at.skills=class.id,{}
+        for _,state in ipairs({{nil,0},{false,0},{nil,25000},{6,25000}}) do
+            at.tier,at.xp=state[1],state[2]
+            for _,r in ipairs(page.rows(w)) do row(r,'a closed skill, '..at.xp..' XP:') end
+        end
+        for _,id in ipairs(require('fight.classes.burst.skills').list(class.id)) do
+            local nodes=Nodes[id].nodes
+            -- The note of node i with that many steps of it, after nodes with every step or with none.
+            local function say(i,steps,none,tier,xp)
+                at.tier,at.xp,at.skills[id]=tier,xp,{}
+                for n,node in ipairs(nodes) do
+                    at.skills[id][n]=n<i and not none and (node.sold or 10) or n==i and steps or 0
+                end
+                local seen
+                for _,r in ipairs(page.rows(w)) do
+                    if r.id==id..'_'..i then seen=true row(r,steps..' steps:') end
+                end
+                assert(seen,id..'_'..i..' is not listed')
             end
+            at.skills={[id]={0,0,0,0,0,0}}
+            for _,r in ipairs(page.rows(w)) do if r.id==id then r.select() end end
+            for i,node in ipairs(nodes) do
+                local sold=node.sold or 10
+                say(i,0,true,6,0)
+                for _,steps in ipairs(sold==0 and {0} or {0,sold-1,sold}) do
+                    say(i,steps,false,6,0)
+                    say(i,steps,false,6,99999)
+                    say(i,steps,false,nil,0)
+                    say(i,steps,false,false,0)
+                end
+            end
+            note('steps.opened',y.opened:format(c.tools[id]))
         end
     end
-    -- The notices of a class's new level and of a full day (fight/classes/wiring.lua), shown as they are.
-    for k,text in pairs(c.names) do
-        local said=c.new_level:format(text,30,30)
-        assert(specs(c.new_level)=='%s %d %d' and Chat.clean(said)==said,name..'.classes.new_level: '..k)
-    end
+    fits(name..'.classes.steps.title',page.title(w),LABEL)
+    fits(name..'.classes.steps.steps',y.steps:format(10,10,12000),VALUE)
+    for _,state in ipairs({'broken','held'}) do at.state=state row(page.rows(w)[1],state) end
+    note('steps.why_write',y.why_write)
+    fits(name..'.classes.steps.why_closed',y.why_closed,78)
+    assert(Chat.clean(y.enough)==y.enough and not y.enough:find('%',1,true),name..'.classes.steps.enough')
+    -- The notice of a full day (fight/classes/wiring.lua), shown as it is.
     assert(not c.day_full:find('%',1,true) and Chat.clean(c.day_full)==c.day_full,name..'.classes.day_full')
     fits(name..'.classes.page_tools',c.page_tools,13)
     fits(name..'.classes.page_grenades',c.page_grenades..' 2',13)

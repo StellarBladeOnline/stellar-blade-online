@@ -1,12 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- fight/classes/burst/skills.lua: the class skills on the Burst buttons with their cost and cooldown, each one a tool of
--- its own class or Vital Strike, none twice; the buttons' command rows in the order the native part reports them;
+-- fight/classes/burst/skills.lua: the class skills on the Burst buttons with their cost and cooldown, each one a tool
+-- of its own class or Vital Strike, none twice; the buttons' command rows in the order the native part reports them;
 -- those rows' names as SB makes them.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Skills=require('fight.classes.burst.skills')
 local Classes=require('fight.classes.classes')
+local Nodes=require('fight.classes.progress.skill_nodes')
 local WANT={
     vitalist='heal_pulse 500 12, vital_strike 600 8',
     overseer='mending_field 600 15, sentry 500 12',
@@ -24,8 +25,7 @@ for _,c in ipairs(Classes.LIST) do
     for _,id in ipairs(Skills.OF[c.id]) do
         assert(tools[id] and not seen[id],c.id..' '..id)
         seen[id]=true
-        local cost,cooldown=Skills.values(id)
-        got[#got+1]=('%s %d %d'):format(id,cost,cooldown)
+        got[#got+1]=('%s %d %d'):format(id,Nodes[id].cost,Nodes[id].cooldown)
     end
     assert(table.concat(got,', ')==WANT[c.id],c.id..': '..table.concat(got,', '))
 end

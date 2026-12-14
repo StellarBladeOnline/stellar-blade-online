@@ -3,17 +3,18 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/classes.lua: the 8 classes in 4 pairs and their 17 tools, data only. A class: id (the word of the file
 -- and of sbo class pick), pair (its heading on the class page), tools. A tool: id (its name in the classes words of
--- ui/text/), row (its EffectTable row; {a, b, c} where control lasts shorter on high tiers: one row a tier band),
--- cooldown in seconds, active (how long it runs in seconds, 0 for an instant one; {a, b, c} with the rows, on a normal
--- enemy), near (it needs an enemy within that many metres; nil: it needs none), lock (its row, or its three, on the
--- enemy EVE is locked on to, used while that one is within near; row takes the nearest).
--- The rows 91010.. are SBO's own. 8000117 is the game's Item_Heal_Grenade.
+-- ui/text/), row (its EffectTable row, SBO's own; {a, b, c} where control lasts shorter on high tiers: one row a tier
+-- band), cooldown in seconds, active (how long it runs in seconds, 0 for an instant one; {a, b, c} with the rows, on a
+-- normal enemy), near (it needs an enemy within that many metres; nil: it needs none), lock (its row, or its three, on
+-- the enemy EVE is locked on to, used while that one is within near; row takes the nearest). The numbers are those
+-- before any step (progress/steps.lua). cooldown is the wheel's.
+-- The mending field is an actor of its own. Its row on EVE ends at once, so it is an instant tool.
 local Classes={LIST={
     {id='vitalist',pair='healing',tools={
         {id='heal_pulse',row=9101001,cooldown=45,active=0},
         {id='second_wind',row=9101002,cooldown=240,active=90}}},
     {id='overseer',pair='healing',tools={
-        {id='mending_field',row=8000117,cooldown=60,active=15},
+        {id='mending_field',row=9101203,cooldown=60,active=0},
         {id='sentry',row=9101011,cooldown=45,active=12,near=15}}},
     {id='exoguard',pair='defense',tools={
         {id='shield_boost',row=9101021,cooldown=45,active=15},
@@ -37,7 +38,7 @@ local Classes={LIST={
         {id='slow_field',row={9101094,9101095,9101096},cooldown=50,active={8,6,4},near=9}}},
 },BY={}}
 for _,c in ipairs(Classes.LIST) do Classes.BY[c.id]=c end
--- What the Mending field's effects (8000117 and the ones it starts) show: their shows and every asset those name. The
+-- What the Mending field's effects (9101203 and the ones it starts) show: their shows and every asset those name. The
 -- game loads a show at its first use. The field's loop starts about 1 s after the field is set up, as the first frame
 -- gap of a session did. wiring.lua keeps them loaded (core/keep.lua). Read in the game's paks, build 26123051.
 Classes.SHOWS={}
