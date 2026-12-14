@@ -82,8 +82,8 @@ It reads no other pack format.
 
 ## How it works
 
-The files in `mod/StellarBladeOnline/Scripts/closet/` are pure Lua, except `dress.lua`, `thumbs.lua`, `colour.lua` and
-`shape.lua`, which make engine calls.
+The files in `mod/StellarBladeOnline/Scripts/closet/` are pure Lua, except `dress.lua`, `thumbs.lua`, `colour.lua`,
+`shape.lua` and `light.lua`, which make engine calls.
 
 | File | Holds |
 | --- | --- |
@@ -98,6 +98,7 @@ The files in `mod/StellarBladeOnline/Scripts/closet/` are pure Lua, except `dres
 | `thumbs.lua` | `sbo closet thumbs`: the capture rig (one picture a frame) and the picture cache's folders, files and stamps |
 | `colour.lua` | `sbo closet colour`: the palette, each slot's role, the swatches and the dynamic material instances on the worn pieces |
 | `shape.lua` | `sbo closet shape`: the morph names of the worn meshes, the Shape page's rows and the morph values on EVE's body and the added pieces |
+| `light.lua` | The light channels, shadow and custom depth of an added mesh, copied from her body. On the engine's default channel it draws black in SB's menu studio |
 | `options.lua` | `sbo closet option`: each pack outfit's variant and, per variant, its piece toggles, colours, finishes, numbers and shape keys, kept in `sbo-closet-options.txt`; those values on the worn outfit |
 | `presets.lua` | `sbo closet preset` and `sbo closet favourite`: the presets and the favourite outfits, kept in `sbo-closet-presets.txt` |
 | `suits.lua` | The game's own suits: the NanoSuit rows `head/stock.lua` reads, as Full outfit items under Original. A `_VarN` colour version is a variant of its base suit |
@@ -109,7 +110,6 @@ The files in `mod/StellarBladeOnline/Scripts/closet/head/` make the head pieces.
 | --- | --- |
 | `head/stock.lua` | The stock hairs and ponytails: the game's three tables read live as pack-shaped items, their salon colours and colour controls |
 | `head/cut.lua` | The two cut hairs (Nyaaa, Mecha Rabbit), their paths read in the game's asset data |
-| `light.lua` | The light channels, shadow and custom depth of an added mesh, copied from her body. On the engine's default channel it draws black in SB's menu studio |
 | `head/wear.lua` | The dress's head part: the Hair and Ponytail fits on EVE's own head components, the ponytail rule, field 6 of `sbo-closet.txt`, its own watchdog |
 | `head/made.lua` | The components the closet makes for Glasses, Headwear and Mask: made, put on the head socket or master-posed to her body, destroyed, an earlier Lua load's swept |
 
