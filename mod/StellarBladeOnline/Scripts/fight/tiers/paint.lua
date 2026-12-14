@@ -72,7 +72,7 @@ function Paint.new(o)
     local function restore(address,r)
         -- The mesh too: streaming may have dropped it (a call on a freed component is not caught by pcall). Only
         -- while slot 0 is still our instance: SB swaps a dead boss's slots for its death materials (Tachy's
-        -- MI_DeadMaterial_Tachy_1-4), and setting the saved ones back would undo her fade.
+        -- MI_DeadMaterial_Tachy_1-4). Setting the saved ones back would undo her fade.
         if U.valid(r.actor) and U.valid(r.mesh) then
             local ok,ours=pcall(function()
                 local m=U.valid(r.mesh:GetMaterial(0))
