@@ -18,7 +18,7 @@ at a ring vertex equal its target. A ring vertex on its island's border is pinne
 serves with the other suit's within 6.09 degrees gets a normal map of its own and a MIC keyed by mesh. An EVE MI whose master lacks a name the group sets is left out. A MIC sets only names
 of its master's runtime list. MA_HumanSkin_Ver01, MA_Skin_NPC and MA_Skin_Masking take her values in their own names,
 by ratio where a name is missing. A name they cannot place fails. Where a master reads the ORSS alpha at the suit's
-level, the factor reaches the written map, the ring pins and the seam check. A base colour keeps EVE's alpha where EVE's texture is DXT5. An extra source is pinned on her rows (its vertices past them follow within 6 cm). Only its pelvis and buttock skin off her rows joins her surface. A match on it, or on her rows next to it, follows the vertex normals, directly and by the mirror. The foot pose fit finds known numbers again. The toe check fails toes shifted by one. Each other rule of it fails a foot alone. A dimple on a toe is no tip. The toe move keeps the toe seam whole. Bake.feet keeps only the feet that pass. EVE's skin with no match takes the posed foot; a texel between her rows and the foot takes its nearest corner's. Her maps on the posed foot cross fade across its UV island borders inside one EVE island. Raster, dilation, the UV turn
+level, the factor reaches the written map, the ring pins and the seam check. The ORSS is one map for every group. Its ring is pinned to the mean of the groups' band values. Each group's ring error on it is reported and puts the unit on the doubtful list. A base colour keeps EVE's alpha where EVE's texture is DXT5. An extra source is pinned on her rows (its vertices past them follow within 6 cm). Only its pelvis and buttock skin off her rows joins her surface. A match on it, or on her rows next to it, follows the vertex normals, directly and by the mirror. The foot pose fit finds known numbers again. The toe check fails toes shifted by one. Each other rule of it fails a foot alone. A dimple on a toe is no tip. The toe move keeps the toe seam whole. Bake.feet keeps only the feet that pass. EVE's skin with no match takes the posed foot; a texel between her rows and the foot takes its nearest corner's. Her maps on the posed foot cross fade across its UV island borders inside one EVE island. Raster, dilation, the UV turn
 sign and CIEDE2000 are checked too.
 Run: python3 -I tests/tools/skinbake_test.py"""
 import importlib.util
@@ -445,7 +445,7 @@ up6 = EP[:, 2] > 134.0; N6 = EN.copy(); N6[up6] = S.unit(np.cos(deg(12)) * EN[up
 V6 = {k: np.r_[v, v] for k, v in V5.items()}; V6['NL'] = np.r_[EN, N6]; V6['mesh'] = np.repeat([0, 1], n6)
 gl6 = [f'x/SB/Content/A/{n}.glb' for n in ('e0', 'e1')]
 o6 = dict(o5, V=V6, Fall=np.r_[EF, EF + n6], vst=np.r_[s5, s5], vt=np.r_[t5, t5], vb=np.r_[b5, b5], ms=[dict(glb=x, slot='skin') for x in gl6])
-for k in ('owner', 'dil'): o6.pop(k, None)
+for k in ('owner', 'dil', 'zones', 'orss_maps'): o6.pop(k, None)   # o5's caches of its own bake
 ring6 = EN[np.isclose(EP[:, 2], 138.0)][:-1]
 Gd6 = dict(Gd5, tgt=dict(Gd5['tgt'], sh=ring6), rows=[dict(row5, tg=dict(sh=ring6))])
 td6 = tempfile.mkdtemp()
@@ -464,6 +464,35 @@ on_shared = S.angle(sb.shading(V6['NL'][r1], V6['TL'][r1], V6['w'][r1], V6['uv']
 assert on_shared.min() > 10, on_shared.min()   # one texel cannot serve both
 zone6 = np.einsum('nk,nkd->nd', tb5, EP[EF[tf5]])[:, 2] < 134.0   # past the zone the two maps are one
 assert np.array_equal(ns6[ty5[zone6], tx5[zone6]], no6[ty5[zone6], tx5[zone6]]) and not np.array_equal(ns6, no6)
+
+# 17e. her decision of 2026-12-14: one ORSS per unit and source for every group. A second group on EVE's tube whose
+# band and family ORSS alpha are 0.68 (the first group's 0.6 and 0.8): both groups' MICs take one map, named without a
+# group, its manifest entry naming both. Its ring is pinned to the mean of the groups' targets (0.5 x 0.6 and 0.5 x
+# 0.68: 0.32). Each group's ring error against it (0.02) is reported and puts the unit on the doubtful list. It fails
+# nothing. Past the zone the groups' maps were one: the shared map keeps it (0.4)
+her7 = np.ones((32, 32, 4), np.float32) * [0.5, 0.6, 0.7, 0.68]
+row7 = dict(row5, name='R2', tgv={i: dict(x, orss=np.array([[0.5, 0.6, 0.7, 0.68]])) for i, x in row5['tgv'].items()})
+td7 = tempfile.mkdtemp()
+for nm in ('E_A', 'E_ORSS', 'E_N'): os.symlink(f'{td5}/{nm}.png', f'{td7}/{nm}.png')
+bk7 = sb.Bake.__new__(sb.Bake); bk7.__dict__.update({k: v for k, v in bk5.__dict__.items() if k not in ('normal', '_sha')})
+bk7.out = td7; bk7.fails = []; bk7.G = {'lily': Gd5, 'two': dict(Gd5, fam=dict(Gd5['fam'], orss=her7), rows=[row7])}
+bk7.man = dict(textures={}, units={'U': {}}); mic7 = {}; bk7.mics = lambda u, o, g, Gd, t, own=None: mic7.__setitem__(g, t)
+bk7.normal = lambda o, g, src, *x: (bk7.write(o, g, 'N', src, np.tile(np.float32([0.5, 0.5, 1.0]), (len(o['ty']), 1)), 8), {})
+o7 = {k: v for k, v in o5.items() if k not in ('owner', 'dil', 'zones', 'orss_maps')}
+for g in bk7.G: bk7.bake_group(u5, o7, g)
+bk7.orss_doubtful('U'); tag7 = ('ORSS', '/Game/T/E_ORSS', False)
+orss7 = [gp for gp, r in bk7.man['textures'].items() if r['kind'] == 'ORSS']
+assert len(orss7) == 1 and orss7[0] == '/Game/S/T_SBO_U_ORSS' and bk7.man['textures'][orss7[0]]['groups'] == ['lily', 'two'], \
+    {gp: r['groups'] for gp, r in bk7.man['textures'].items()}
+assert mic7['lily'][tag7] == mic7['two'][tag7] == orss7[0], mic7
+om7 = sb.image(bk7.man['textures'][orss7[0]]['file'], cache=False)
+assert np.abs(sb.bilinear(om7, EUV[rv5])[:, 3] - 0.32).max() < 0.01, sb.bilinear(om7, EUV[rv5])[:, 3]
+assert np.abs(om7[ty5[far5], tx5[far5], 3] - 0.4).max() < 1.5 / 255, np.unique(np.round(om7[ty5[far5], tx5[far5], 3] * 255))
+gr7 = bk7.man['units']['U']['groups']; e7 = {g: gr7[g]['orss_ring_max'] for g in bk7.G}
+assert all(0.012 < x < 0.03 for x in e7.values()) and [list(gr7[g]['seam']) for g in bk7.G] == [['e MI_X R'], ['e MI_X R2']], e7
+assert bk7.fails == [f'U {g}: 1508 texels have no match and no fill' for g in bk7.G], bk7.fails
+assert bk7.man['doubtful'] == [dict(unit='U', check='shared ORSS against each group\'s band at the neck ring', limit=0.01, groups=e7)], bk7.man.get('doubtful')
+bk5.orss_doubtful('U'); assert 'doubtful' not in bk5.man, bk5.man['doubtful']   # one group: its own map, no error
 
 # 18. a base colour whose EVE texture is DXT5 keeps EVE's alpha texel for texel (a masked suit's skin cut) and is cooked
 # DXT5; one whose EVE texture is DXT1 stays RGB and DXT1. Each map keeps its EVE texture's LOD bias (the inner suit's

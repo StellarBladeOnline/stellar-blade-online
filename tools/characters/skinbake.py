@@ -59,11 +59,15 @@
 # A suit that SB itself draws past 6.09 degrees at the ring (EVE's face on it) whose ring texels the agreeing suits
 # cannot share within 6.09 - 0.25 degrees gets a normal map of its own (her decision 4: CH_P_EVE_07, 11, 26, 40): the
 # shared one with its own ring turn and pins in the zone. The other suits are held within 6.09 - 0.25 on the shared map.
-# Output per EVE texture and group, at the EVE texture's size: T_SBO_<group>_<base colour>_<A|N|ORSS|NCE>.png (normal
+# Output per EVE texture and group, at the EVE texture's size: T_SBO_<group>_<base colour>_<A|N|NCE>.png (normal
 # 16-bit, a suit's own normal map with its mesh name added; a base colour keeps EVE's alpha where EVE's texture is
-# DXT5), islands dilated by 16 texels, the rest filled by pull-push; and manifest.json: per EVE skin MI and group the
-# MIC (parent = that MI, the family's values, the baked textures, the family's subsurface profile), per baked texture
-# its game path and the settings of the EVE texture it replaces, the MIs left out and why, per group the Lua map
+# DXT5). The ORSS is one map per EVE texture and ORSS source for every group, T_SBO_<base colour>_ORSS.png (her decision
+# of 2026-12-14: the groups' maps differ only at the neck ring, by 10/255 at most). It is the mean of the groups' maps.
+# Its ring is pinned to the mean of their band values. Islands dilated by 16 texels, the rest filled by pull-push; and
+# manifest.json: per EVE skin
+# MI and group the MIC (parent = that MI, the family's values, the baked textures, the family's subsurface profile), per
+# baked texture its game path, the groups that use it and the settings of the EVE texture it replaces, the MIs left
+# out and why, per group the Lua map
 # EVE MI -> MIC. A mesh with a normal map of its own gets its own MIC per EVE MI it wears (the same but that map, under
 # the key '<group>|<mesh>' of the EVE MI) and the Lua key '<mesh object path>|<EVE MI object path>'. TypeB copies whose
 # own maps came out equal share one. A runtime parameter the EVE chain sets outside the family values and the suit's
@@ -74,9 +78,10 @@
 # Self-check, exit 1 on a failure: every covered texel has a rule; landmarks land within 0.01 cm; navel and nipples
 # found again in the baked colour within 0.3 cm of EVE's; per region the baked mean within dE2000 0.5 of her source;
 # on every suit with the neck ring, at each ring vertex and for each row of the group: colour (dE2000 p50 0.42, max
-# 1.55), ORSS and NC_E (0.01) within SB's own face to suit seam, the shading normal within 6.09 degrees (SB's own
-# seam on that suit is logged only); paint kept. A group whose rows' bands differ at the ring cannot pass: split it in
-# the plan.
+# 1.55), NC_E (0.01) within SB's own face to suit seam, the shading normal within 6.09 degrees (SB's own seam on that
+# suit is logged only); paint kept. A group whose rows' bands differ at the ring cannot pass: split it in the plan. The
+# shared ORSS against each group's band at the ring is reported per group (max). A unit over 0.01 goes on the
+# manifest's doubtful list for her game test. It fails nothing.
 import sys, os, json, glob, time, collections, importlib.util, hashlib
 import numpy as np
 
@@ -1043,7 +1048,7 @@ def game_path(f):
 class Bake:
     def __init__(s, plan, out, fill='eve', ss=4):
         s.plan, s.out, s.fill, s.ss = plan, out, fill, ss; os.makedirs(out, exist_ok=True)
-        s.pak = Pak(plan['json'], plan['export']); s.fails = []; s.cache = {}; s.man = dict(mics={}, textures={}, skipped=[], lua={}, groups={}, units={})
+        s.pak = Pak(plan['json'], plan['export']); s.fails = []; s.cache = {}; s.man = dict(mics={}, textures={}, skipped=[], lua={}, groups={}, units={}, doubtful=[])
         t0 = time.time(); s._lily(); s._landmarks(); s._extra(); s._groups(); s._wsign(); s._eveface(); _IM.clear(); log(f'setup {time.time() - t0:.0f} s')
     def fail(s, msg): log('FAIL', msg); s.fails.append(msg)
 
@@ -1310,11 +1315,19 @@ class Bake:
             fk = s.G[g]['G']['mi']
             if not out['zone'] and fk in done:
                 g0, tex_out = done[fk]; s.mics(u, out, g, s.G[g], tex_out)
-                for gp in set(v for v in tex_out.values() if v in s.man['textures']): s.man['textures'][gp]['groups'].append(g)
+                for gp in set(v for v in tex_out.values() if v in s.man['textures'] and g not in s.man['textures'][v]['groups']): s.man['textures'][gp]['groups'].append(g)
                 s.man['units'][name]['groups'][g] = dict(s.man['units'][name]['groups'][g0], group=g, same_as=g0)
                 log(f'   {g}: no seam zone on this texture, the maps of {g0}'); continue
             done[fk] = (g, s.bake_group(u, out, g)); _IM.pop(s.pak.png(u['base']), None)
-        log(f'   {name} done in {time.time() - t0:.0f} s'); _IM.clear()
+        s.orss_doubtful(name); log(f'   {name} done in {time.time() - t0:.0f} s'); _IM.clear()
+
+    def orss_doubtful(s, name):
+        """Her decision of 2026-12-14: the shared ORSS map at the neck ring against each group's band, the max per group.
+        A unit over the mask limit (0.01) goes on the doubtful list for her game test. It fails nothing."""
+        e = {g: float(r.get('orss_ring_max', 0.0)) for g, r in s.man['units'][name].get('groups', {}).items()}
+        if not e or max(e.values()) <= LIM['mask']: return
+        s.man.setdefault('doubtful', []).append(dict(unit=name, check='shared ORSS against each group\'s band at the neck ring', limit=LIM['mask'], groups=e))
+        log(f'   doubtful: {name}: the shared ORSS at the ring against each group\'s band, max ' + ', '.join(f'{g} {v:.4f}' for g, v in e.items()))
 
     def feet_texels(s, V, F, Fall, tf, tb, vst, vt, vb, tst, luv, J, SZ):
         """Status 3: EVE's foot skin with no match on her surface takes the extra source's foot posed onto this layout's
@@ -1465,9 +1478,13 @@ class Bake:
         return alpha
 
     # ---- one base colour texture for one group ----
-    def bake_group(s, u, o, g):
-        Gd = s.G[g]; fam = Gd['fam']; V, F, SZ, L = o['V'], o['F'], o['SZ'], s.L; t0 = time.time(); ring = Gd['ring']
-        ty, tx, tf, tb, n = o['ty'], o['tx'], o['tf'], o['tb'], len(o['ty'])
+    def zone(s, u, o, g):
+        """The group's seam zone on the unit, worked out once per group (the shared ORSS reads every group's): the
+        matches moved toward the band ring's own spots on her body, the zone texels with their matches and weights, the
+        ring vertices that get pinned and the band's values at each of them."""
+        Z = o.setdefault('zones', {}).get(g)
+        if Z is not None: return Z
+        Gd = s.G[g]; V, F, SZ, L = o['V'], o['F'], o['SZ'], s.L; ring = Gd['ring']; tf, tb = o['tf'], o['tb']
         # the seam zone: matches moved toward the band ring's own spots on her body. The offset at a spot is taken from
         # this texture's own ring vertices (their warped matches), so each lands on the band's spot exactly
         rv0, sp0 = s.ring_vertices(o, ring); off = Gd['off'].copy(); ok0 = o['vst'][rv0] > 0
@@ -1479,14 +1496,8 @@ class Bake:
         zf = (zwv[F] > 0).any(1); zt = np.nonzero(zf[tf])[0]
         luv_z, st_z, J_z, _ = texel_map(L, V, F, tf[zt], tb[zt], vst, vt, vb, s.ss, SZ, lambda X, NX: correspond(L, X, NX, s.warp, zone0))
         XT = (tb[zt][:, :, None] * V['PL'][F[tf[zt]]]).sum(1); wz = zone0.w(XT).astype(np.float32)[:, None]; hz = st_z > 0
-        wl = o['wl']; a = o['alpha'].copy(); a[zt] *= 1 - wz[:, 0]
         def zs(im): r = np.zeros((len(zt), im.shape[2]), np.float32); r[hz] = sample_ss(im, luv_z[hz], J_z[hz], s.ss); return r
-        # base colour
-        lily = o['lily'].copy(); lily[zt[hz]] = ((1 - wz) * zs(s.dx_base) + wz * zs(fam['base']))[hz]
-        pre = wl[:, None] * lily + ((1 - wl[:, None]) * o['fill'] if o['fill'] is not None else 0)
-        col = (1 - a[:, None]) * pre + a[:, None] * o['eve_col']
-        res = dict(group=g, unit=o['name'], maps={}, zone_texels=int(len(zt)), zone_vertices=int(len(zv)))
-        tex_out = {}; nown = {}; rings = (rv0, sp0); rv = rv0
+        res = dict(zone_texels=int(len(zt)), zone_vertices=int(len(zv))); rv = rv0
         # the ring vertices of the suits: each pinned to the family's maps at its own spot of her body (the band's)
         ok = vst[rv] > 0; res['ring_vertices'] = int(len(rv)); res['ring_unmatched'] = int((~ok).sum())
         if (~ok).any(): s.fail(f'{o["name"]} {g}: {int((~ok).sum())} ring vertices without a match on her skin')
@@ -1506,24 +1517,28 @@ class Bake:
         spr = sp0[ok]; bv = [int(np.abs(Gd['rows'][0]['m']['uv'][Gd['rows'][0]['spots'][i]] - luv_r[j]).max(1).argmin()) for j, i in enumerate(spr)]
         band_at = lambda key: (np.array([np.mean([rw['tgv'][i][key][k] for rw in Gd['rows']], 0) for i, k in zip(spr, bv)]) if len(spr)
                                else np.zeros((0, {'col': 3, 'orss': 4, 'nce': 4}[key])))
+        Z = o['zones'][g] = dict(off=off, zf=zf, zt=zt, wz=wz, hz=hz, zs=zs, rings=(rv0, sp0), ok=ok, rv_ok=rv_ok, mesh_of=mesh_of, band_at=band_at, res=res)
+        return Z
+
+    def bake_group(s, u, o, g):
+        Gd = s.G[g]; fam = Gd['fam']; V, F, SZ, L = o['V'], o['F'], o['SZ'], s.L; t0 = time.time()
+        ty, tx, tf, tb, n = o['ty'], o['tx'], o['tf'], o['tb'], len(o['ty'])
+        Z = s.zone(u, o, g); zf, zt, wz, hz, zs, off, rings, ok, rv_ok = (Z[k] for k in ('zf', 'zt', 'wz', 'hz', 'zs', 'off', 'rings', 'ok', 'rv_ok'))
+        mesh_of, band_at = Z['mesh_of'], Z['band_at']
+        wl = o['wl']; a = o['alpha'].copy(); a[zt] *= 1 - wz[:, 0]
+        # base colour
+        lily = o['lily'].copy(); lily[zt[hz]] = ((1 - wz) * zs(s.dx_base) + wz * zs(fam['base']))[hz]
+        pre = wl[:, None] * lily + ((1 - wl[:, None]) * o['fill'] if o['fill'] is not None else 0)
+        col = (1 - a[:, None]) * pre + a[:, None] * o['eve_col']
+        res = dict(group=g, unit=o['name'], maps={}, **Z['res'])
+        tex_out = {}; nown = {}
         tex_out['A'] = s.write(o, g, 'A', u['base'], srgb(col), 8, srgb_tex=True, pins=(V['uv'][rv_ok], band_at('col'), 'srgb'))
         # ORSS, NC_E and normal: per EVE source texture among the unit's MIs
-        dz = zs(s.dx_orss); fz = zs(fam['orss'])
         for kind, key in (('ORSS', 'ORSS Mask'), ('NCE', 'NC_E Mask'), ('N', 'BaseNormal')):
             srcs = sorted({(m['tex'][key], m['glow'] if kind == 'NCE' else False) for m in u['mis'] if key in m['tex']}, key=str)   # a master without the map: none
             for src, glow in srcs:
                 tag = (kind, src, glow); multi = len(srcs) > 1
-                if kind == 'ORSS':
-                    eo = decode(image(s.pak.png(src), cache=False), s.pak.texinfo(src)['srgb']); e_t = bilinear(eo, o['tuv'])
-                    lo = np.c_[e_t[:, :1], o['orss_l'][:, 1:]]
-                    lo[zt[hz], :1] = ((1 - wz) * e_t[zt, :1] + wz * fz[:, :1])[hz]; lo[zt[hz], 1:] = ((1 - wz) * dz[:, 1:] + wz * fz[:, 1:])[hz]
-                    if o['fill'] is not None: lo = wl[:, None] * lo + (1 - wl[:, None]) * s.orss_fill(o, eo, e_t)
-                    oa = o.setdefault('orss_a', {})
-                    if src not in oa: oa[src] = s.orss_scale(u, src, e_t)
-                    ka = oa[src]; sa = np.array([1, 1, 1, ka], np.float32)
-                    if ka != 1.0: lo = lo * sa   # her alpha at the suit's level (the band's at the ring too)
-                    val = (1 - a[:, None]) * lo + a[:, None] * e_t; k = mesh_of(('ORSS Mask', src))
-                    tex_out[tag] = s.write(o, g, 'ORSS', src, val, 8, multi=multi, pins=(V['uv'][rv_ok][k], band_at('orss')[k] * sa if ka != 1.0 else band_at('orss')[k], 'linear'))
+                if kind == 'ORSS': tex_out[tag] = s.orss(u, o, src, multi)   # one map for every group
                 elif kind == 'NCE':
                     e_t = bilinear(decode(image(s.pak.png(src), cache=False), s.pak.texinfo(src)['srgb']), o['tuv']) if src else np.zeros((n, 4), np.float32)
                     if fam['nce'] is None and not (a > 0).any() and not glow: tex_out[tag] = None; continue
@@ -1546,6 +1561,28 @@ class Bake:
         for k in [k for k in _IM if k != s.pak.png(u['base'])]: _IM.pop(k)   # the EVE maps of this group
         s.man['units'][o['name']].setdefault('groups', {})[g] = res
         log(f'   {g}: {time.time() - t0:.0f} s'); return tex_out
+
+    def orss(s, u, o, src, multi):
+        """The unit's ORSS map of one source, one for every group (her decision of 2026-12-14): the groups' maps differ
+        only in the seam zone (by 10/255 at most), so the map is their mean and its ring is pinned to the mean of their
+        band values (pin() takes the mean of the targets at one UV). checks() reports each group's ring error on it."""
+        done = o.setdefault('orss_maps', {})
+        if src in done: return done[src]
+        eo = decode(image(s.pak.png(src), cache=False), s.pak.texinfo(src)['srgb']); e_t = bilinear(eo, o['tuv'])
+        fill = s.orss_fill(o, eo, e_t) if o['fill'] is not None else None; eo = None
+        oa = o.setdefault('orss_a', {})
+        if src not in oa: oa[src] = s.orss_scale(u, src, e_t)
+        ka = oa[src]; sa = np.array([1, 1, 1, ka], np.float32); val = 0; pu, pt = [], []
+        for g in s.G:
+            Z = s.zone(u, o, g); zt, hz, wz, zs = Z['zt'], Z['hz'], Z['wz'], Z['zs']; dz = zs(s.dx_orss); fz = zs(s.G[g]['fam']['orss'])
+            lo = np.c_[e_t[:, :1], o['orss_l'][:, 1:]]
+            lo[zt[hz], :1] = ((1 - wz) * e_t[zt, :1] + wz * fz[:, :1])[hz]; lo[zt[hz], 1:] = ((1 - wz) * dz[:, 1:] + wz * fz[:, 1:])[hz]
+            if fill is not None: lo = o['wl'][:, None] * lo + (1 - o['wl'][:, None]) * fill
+            if ka != 1.0: lo = lo * sa   # her alpha at the suit's level (the band's at the ring too)
+            a = o['alpha'].copy(); a[zt] *= 1 - wz[:, 0]; val = val + (1 - a[:, None]) * lo + a[:, None] * e_t
+            k = Z['mesh_of'](('ORSS Mask', src)); pu.append(o['V']['uv'][Z['rv_ok']][k]); pt.append(Z['band_at']('orss')[k] * (sa if ka != 1.0 else 1))
+        done[src] = s.write(o, None, 'ORSS', src, val / len(s.G), 8, multi=multi, pins=(np.concatenate(pu), np.concatenate(pt), 'linear'))
+        return done[src]
 
     def orss_scale(s, u, src, e_t):
         """The factor on her ORSS alpha for an ORSS source of the unit: 1, or on a master that reads the alpha at its own
@@ -1670,10 +1707,10 @@ class Bake:
 
     def write(s, o, g, kind, src, val, bits, srgb_tex=False, multi=False, full=False, pins=None, own=''):
         """Writes one baked map at the size of the EVE texture it replaces (islands dilated, the rest pulled in) and
-        records it in the manifest. val: per covered texel at the unit's size, or (full) the whole image at its own size.
-        pins: (UVs, targets, space) of the ring vertices, pinned last (pin()). own: the mesh a normal map of its own
-        serves (its name ends the asset's)."""
-        info = s.pak.texinfo(src) if src else None; size = info['size'][0] if info else o['SZ']; SZ = o['SZ']
+        records it in the manifest. g: its group; None for a map every group shares (its name has no group). val: per
+        covered texel at the unit's size, or (full) the whole image at its own size. pins: (UVs, targets, space) of the
+        ring vertices, pinned last (pin()). own: the mesh a normal map of its own serves (its name ends the asset's)."""
+        info = s.pak.texinfo(src) if src else None; size = info['size'][0] if info else o['SZ']; SZ = o['SZ']; gs_ = [g] if g else list(s.G)
         if size < 1024: size = min(1024, SZ)   # the EVE MI reads a small global texture there (T_Black_Linear): the design's 1024
         if full: img = val
         else:
@@ -1683,18 +1720,18 @@ class Bake:
             img = dilate_with(img, cov, o['dil'][('box', size)])
         if pins is not None and len(pins[0]):
             img, left = pin(img, *pins)
-            if left > 2e-3: s.fail(f'{o["name"]} {g} {kind}: a ring vertex stays {left:.4f} off its target after the pin')
+            if left > 2e-3: s.fail(f'{o["name"]} {g or "shared"} {kind}: a ring vertex stays {left:.4f} off its target after the pin')
         if img.shape[0] != size: s.fail(f'{o["name"]} {kind}: written at {img.shape[0]}, the EVE texture is {size}')
         if kind == 'A' and info and info['format'] == 'PF_DXT5':   # a masked suit cuts its skin with this alpha (CH_P_EVE_55, 61)
             ea = image(s.pak.png(src), cache=False)[..., 3:]
             if ea.shape[:2] != img.shape[:2]: s.fail(f'{o["name"]} A: EVE\'s alpha is {ea.shape[0]}, the map {img.shape[0]}')
             else: img = np.concatenate([img[..., :3], ea], 2)
-        asset = f'T_SBO_{g}_{o["name"]}_{kind}' + (f'_{mi_name(src)}' if multi and src else '') + (f'_{own}' if own else '')
+        asset = f'T_SBO_{g + "_" if g else ""}{o["name"]}_{kind}' + (f'_{mi_name(src)}' if multi and src else '') + (f'_{own}' if own else '')
         path = os.path.join(s.out, asset + '.png'); save_png(path, img, bits)
         sha = hashlib.sha256(open(path, 'rb').read()).hexdigest(); same = s.__dict__.setdefault('_sha', {}).get(sha)
         if same:   # another group (no seam zone on this texture) or mesh (a TypeB copy) baked the same map: one texture for both
-            os.remove(path); gs = s.man['textures'][same]['groups']; gs += [g] if g not in gs else []; return same
-        rec = dict(file=path, kind=kind, group=g, groups=[g], unit=o['name'], source=src, size=[int(img.shape[1]), int(img.shape[0])], sha256=sha)
+            os.remove(path); gs = s.man['textures'][same]['groups']; gs += [x for x in gs_ if x not in gs]; return same
+        rec = dict(file=path, kind=kind, group=g, groups=gs_, unit=o['name'], source=src, size=[int(img.shape[1]), int(img.shape[0])], sha256=sha)
         base = info or s.pak.texinfo(s.man['units'][o['name']]['base'])
         rec.update(format='PF_DXT5' if img.shape[2] == 4 and kind == 'A' else {'A': 'PF_DXT1', 'N': 'PF_BC5', 'ORSS': 'PF_DXT5', 'NCE': 'PF_DXT5'}[kind], srgb=kind == 'A',
                    compression='TC_Normalmap' if kind == 'N' else 'TC_Default', lod_group=base['lod_group'], lod_bias=base['lod_bias'],
@@ -1785,12 +1822,14 @@ class Bake:
                     ln = dict(line, dE_p50=float(np.median(dE)), dE_max=float(dE.max()), orss_max=float(dO.max()), nce_max=float(dN.max()),
                               deg_p50=float(np.median(an)), deg_max=float(an.max()), deg_limit=lim_deg)
                     res['seam'][f'{o["ms"][i]["glb"].rsplit("/", 1)[1][:-4]} {mi_name(m["path"])} {r["name"]}'] = ln
-                    bad = (ln['dE_p50'] > LIM['de_p50'] or ln['dE_max'] > LIM['de_max'] or ln['orss_max'] > LIM['mask'] or ln['nce_max'] > LIM['mask']
-                           or ln['deg_max'] > lim_deg)
+                    # the ORSS is one map for every group: its ring error is reported (orss_doubtful()), it fails nothing
+                    res['orss_ring_max'] = max(res.get('orss_ring_max', 0.0), ln['orss_max'])
+                    bad = (ln['dE_p50'] > LIM['de_p50'] or ln['dE_max'] > LIM['de_max'] or ln['nce_max'] > LIM['mask'] or ln['deg_max'] > lim_deg)
                     log(f'   seam {g} {o["ms"][i]["glb"].rsplit("/", 1)[1][:-4]} ({mi_name(m["path"])}) / {r["name"]}: {ln["spots"]} spots: colour dE2000 '
                         f'p50 {ln["dE_p50"]:.2f} max {ln["dE_max"]:.2f}; ORSS {ln["orss_max"]:.4f}; NC_E {ln["nce_max"]:.4f}; shading p50 {ln["deg_p50"]:.2f} '
                         f'max {ln["deg_max"]:.2f} deg' + (f' (SB\'s own seam here: {line["own_deg_p50"]:.2f} / {line["own_deg_max"]:.2f} deg, colour '
-                        f'{line["own_dE_p50"]:.2f} / {line["own_dE_max"]:.2f})' if 'own_deg_max' in line else '') + (' FAIL' if bad else ''))
+                        f'{line["own_dE_p50"]:.2f} / {line["own_dE_max"]:.2f})' if 'own_deg_max' in line else '') + (' FAIL' if bad else '')
+                        + (' (shared ORSS: doubtful)' if ln['orss_max'] > LIM['mask'] else ''))
                     if bad: fails.append(f'seam {o["ms"][i]["glb"].rsplit("/", 1)[1][:-4]} / {r["name"]}')
         Ni = Oi = Ei = En = Ae = None
         ty, tx = o['ty'], o['tx']; sub = np.random.default_rng(0).permutation(len(ty))[:500000]; out = A[ty[sub], tx[sub], :3]
@@ -1917,7 +1956,7 @@ def main(A):
                  groups={g: dict(family_mi=Gd['G']['mi'], rows=[r['name'] for r in Gd['rows']], profile=Gd['profile']) for g, Gd in b.G.items()})
     json.dump(b.man, open(os.path.join(out, 'manifest.json' if not only else 'manifest-only.json'), 'w'), indent=1, default=float)
     log(f'{len(b.man["mics"])} EVE skin MIs, {sum(len(v) for v in b.man["mics"].values())} MICs, {len(b.man["textures"])} textures, '
-        f'{len(b.man["skipped"])} MIs left out; {time.time() - t0:.0f} s')
+        f'{len(b.man["skipped"])} MIs left out, {len(b.man["doubtful"])} doubtful for her game test; {time.time() - t0:.0f} s')
     log('SELF-CHECK FAILED %d' % len(b.fails) if b.fails else 'SELF-CHECK OK')
     open(os.path.join(out, 'skinbake.log'), 'w').write('\n'.join(LOG) + '\n')
     sys.exit(1 if b.fails else 0)
