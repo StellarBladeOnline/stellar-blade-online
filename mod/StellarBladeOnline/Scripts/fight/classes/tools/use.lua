@@ -8,7 +8,8 @@
 -- seconds later from a list that tick() takes down. They start no cooldown and nothing more. With no node a use is
 -- one row.
 -- A Burst button starts a tool too (burst). The game has taken the Burst and holds the button's own cooldown by then.
--- Both ways share one clock.
+-- Both ways share one clock, which holds the button whoever started the tool: a new stance of EVE, as a guard starts
+-- one, can make the game forget the button's cooldown.
 -- Control lasts shorter on high tiers: band 1 for tiers 0 to 2, 2 for 3 and 4, 3 for 5 and 6 (classes.lua's {a, b, c}).
 local Classes=require('fight.classes.classes')
 local Tree=require('fight.classes.progress.tree')
@@ -24,7 +25,6 @@ function Use.new(o)
     local fixed=nil -- sbo class band's, or nil.
     local save=nil -- The last save seen: another one starts with its tools ready.
     local later={} -- The casts that come later: {left=seconds, cast=one of Tree.tool's also}.
-    local button={} -- By tool id: a Burst button started it last, not the wheel and not another tool's node.
     local function reset()
         o.cooldown.reset()
         later={}
@@ -96,10 +96,7 @@ function Use.new(o)
     local function cast(pc,guid,a,band)
         if a.tool and o.cooldown.busy(a.tool) then return false end
         local ok,active=ask(a.tool or 'also',pc,guid,a,band)
-        if ok and a.tool then
-            o.cooldown.run(a.tool,active)
-            if not a.after then button[a.tool]=nil end -- after: the tool's own second cast.
-        end
+        if ok and a.tool then o.cooldown.run(a.tool,active) end
         return true
     end
     -- Each 250 ms pass: the cooldowns, then the later casts. One whose tool is busy waits for its end. All are
@@ -148,7 +145,6 @@ function Use.new(o)
         local fine,near=pcall(function() return tool.near==nil or o.enemy(tool.near) end)
         if fine and not near then return false,'enemy' end
         if not start(tool,pc,guid,tool.cooldown) then return false,'eve' end
-        button[tool.id]=nil
         for other,s in pairs(tool.off) do o.cooldown.off(other,s) end
         return true
     end
@@ -170,16 +166,14 @@ function Use.new(o)
         if off then return false,off end
         local guid,pc=eve()
         if not guid then return false,'eve' end
-        local held=self.held(id)
         -- The clock holds the longer of seconds and what is still owed, not their sum.
         if not start(skill(id),pc,guid,math.max(0,seconds-o.cooldown.owed(id))) then return false,'eve' end
-        button[id]=not held
         return true
     end
-    -- Whether the skill may not start from its button yet: the wheel, or another tool's node, started it.
+    -- Whether the skill may not start from its button yet: it cools down or its effect runs, whoever started it.
     function self.held(id)
         now()
-        return (o.cooldown.owed(id)>0 or o.cooldown.busy(id)) and not button[id]
+        return o.cooldown.owed(id)>0 or o.cooldown.busy(id)
     end
     -- The seconds a skill's effect runs now, 0 for an instant one.
     function self.active(id)

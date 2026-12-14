@@ -40,7 +40,7 @@ The player's own saves and Online have no class: the pages have no row there. `s
 
 | Command | What it does |
 |---|---|
-| `sbo class`, `sbo class status` | logs the class of this save, each tool with its cooldown, `x2` while it holds two charges, the seconds until it is ready and the seconds it still runs, whether the tools' rows are in, what the held grenade button does, the four [Burst buttons](#the-burst-buttons) and the tier band. A button shows `own` for EVE's own skill, else the class skill with its Burst and its cooldown, and `locked by the wheel` while the wheel's use of it cools down. The native part's `burst=` line follows |
+| `sbo class`, `sbo class status` | logs the class of this save, each tool with its cooldown, `x2` while it holds two charges, the seconds until it is ready and the seconds it still runs, whether the tools' rows are in, what the held grenade button does, the four [Burst buttons](#the-burst-buttons) and the tier band. A button shows `own` for EVE's own skill, else the class skill with its Burst and its cooldown, and `locked while it cools down` after a use from the wheel or a button. The native part's `burst=` line follows |
 | `sbo class pick <class\|none>` | chooses as the page does: `vitalist`, `overseer`, `exoguard`, `mechanist`, `descender`, `lancer`, `tachyon`, `splicer` |
 | `sbo class tool <1-3>` | uses that tool of the class |
 | `sbo class tree` | logs the class's level, its XP, its free points, the nodes taken in each branch and what the next one needs |
@@ -105,16 +105,17 @@ cooldown is never shorter than the effect runs plus 0.5 s, so a node that makes 
 strike is new: one heavy blow of 600 % that heals 15 % of max HP when it hits.
 
 - A button takes the Burst with no enemy near, as EVE's own Burst skills do. The wheel refuses there.
-- Both ways share one clock. After a press the wheel says how long the tool cools down. After a use from the wheel the
-  button refuses and takes nothing until the wheel's cooldown ends.
+- Both ways share one clock. After a press the wheel says how long the tool cools down. After a press or a use from the
+  wheel the button refuses and takes nothing until that cooldown ends and the effect is over.
 - Where the story has not opened the Burst gauge yet, a class opens it. It stays open until the next load, also with no
   class.
 - A use in a fight gives the XP of a tool used.
 
 `burst/slots.lua` writes the live rows. In SkillCommandTable the button's row gets `SkillAlias` = `SBOClass_Burst<n>` or
 `SBOClass_VitalStrike` and `SkillPriorityAlias` = None. The skill's own SkillTable row gets `CoolTime` and
-`UseEnergyAmount` before. While the wheel holds the skill the amount is 1,000,000, which the game refuses. A look every
-2 s repairs the rows. A command row that another mod changed is left alone, with one log line.
+`UseEnergyAmount` before. While the skill cools down on the shared clock the amount is 1,000,000, which the game
+refuses. The game's own cooldown is not enough: it can lose track when EVE's stance starts anew, as after a guard. A look
+every 2 s repairs the rows. A command row that another mod changed is left alone, with one log line.
 
 `SBOClass_Burst1` to `4` are an animation with no blow. The effect comes from Lua. The native part
 (`native/src/fight/classes/burst/burst.h`) reads the four cooldowns through SB's own `FUN_141a511d0` each frame while

@@ -594,8 +594,11 @@ ct.burst={1}; frame(); assert(#asks==first+1 and asks[#asks]=='228 SBApplyEffect
 ct.burst={3}; frame(); ct.burst={4}; frame(); frame(); assert(#asks==first+1)
 Player.engaged=function() return false end
 seconds(40); holds(4,'-','vitalist xp=4 tree=0.0.0\n')
--- one clock: the wheel waits for the button, the button for the wheel, at once
+-- one clock: the button waits for it too, the wheel waits for the button, the button for the wheel, at once
 ct.burst={1}; frame(); no('wait',1,12)
+quarter(); assert(slot_skills.SBOClass_Burst1.UseEnergyAmount==1000000,'locked after its own use')
+seconds(12); assert(slot_skills.SBOClass_Burst1.UseEnergyAmount==500)
+ct.burst={1}; frame()
 assert(select(2,M.run('class','ready')) and M.classes.use(1)==true)
 assert(slot_skills.SBOClass_Burst1.UseEnergyAmount==1000000,'locked with the use')
 M.run('class','ready'); quarter(); assert(slot_skills.SBOClass_Burst1.UseEnergyAmount==500)

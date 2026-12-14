@@ -8,7 +8,10 @@
 --   win over the skill.
 -- * SkillTable, our skill's row: CoolTime (a float at +0x124) and UseEnergyAmount (a float at +0x130). The game stores
 --   the first at each use (FUN_141d2f750). It refuses a press when the second is above the gauge (FUN_141c77800) and
---   takes nothing then, which is also the lock while the wheel holds the skill.
+--   takes nothing then, which is also the lock while the skill cools down (tools/use.lua's held). The game's own
+--   cooldown is not enough: FUN_141d2a710 fixes its key from the SkillAlias a stance starts with, so a guard after the
+--   button was pointed can lose it. The skill exists and has its Burst before its cooldown starts (FUN_141b17900), so
+--   the lock never meets a press still to be paid.
 -- The shipped values are constants (skills.lua), so a Lua reload can still put back what the last load wrote.
 local U=require('core.unreal')
 local Skills=require('fight.classes.burst.skills')
@@ -65,7 +68,7 @@ function Slots.new(o)
     local said={}  -- By button: why it could not be done, logged once.
     local checked=nil
     -- Each 250 ms pass. want: by button, the skill it starts; nil: EVE's own, so {} puts all four back as shipped. Rows
-    -- are written when the skill, its Burst, its cooldown or the wheel's hold changed. A look every CHECK s repairs
+    -- are written when the skill, its Burst, its cooldown or its lock changed. A look every CHECK s repairs
     -- them and tries again what failed.
     function self.tick(want)
         local now=o.clock()
@@ -104,8 +107,8 @@ function Slots.new(o)
         local out={}
         for i in ipairs(Skills.BUTTONS) do
             local w=mine[i]
-            out[i]=w and ('%d %s %g / %g%s'):format(i,w.id,w.cost,w.cooldown,w.held and ' locked by the wheel' or '')
-                or i..' own'
+            out[i]=w and ('%d %s %g / %g%s'):format(i,w.id,w.cost,w.cooldown,
+                w.held and ' locked while it cools down' or '') or i..' own'
         end
         return table.concat(out,', ')
     end

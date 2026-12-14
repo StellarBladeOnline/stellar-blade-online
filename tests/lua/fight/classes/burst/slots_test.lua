@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/burst/slots.lua over fake tables: the buttons of a class pointed at our rows, Burst and cooldown written
 -- before the names; every other button, and all four with none asked for, as shipped, also after a Lua reload; a skill
--- the wheel holds too dear to start; a row another mod changed never written; a write that fails leaves the row as
+-- that cools down too dear to start; a row another mod changed never written; a write that fails leaves the row as
 -- shipped; a pass with nothing new writes nothing, a check every 2 s repairs.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Slots=require('fight.classes.burst.slots')
@@ -66,10 +66,10 @@ local id,cooldown=s.id(1)
 assert(id=='heal_pulse' and cooldown==12 and s.id(2)=='vital_strike' and s.id(3)==nil)
 assert(s.line()=='1 heal_pulse 500 / 12, 2 vital_strike 600 / 8, 3 own, 4 own',s.line())
 for _=1,12 do assert(pass(VITALIST)=='','nothing new') end
--- the wheel used it: the button refuses, then works again
+-- used, by the wheel or a button: the button refuses, then works again
 held.heal_pulse=true
 assert(pass(VITALIST)=='SBOClass_Burst1 UseEnergyAmount=1e+06' and cost('Burst1')==1000000)
-assert(s.line():find('1 heal_pulse 500 / 12 locked by the wheel, 2',1,true),s.line())
+assert(s.line():find('1 heal_pulse 500 / 12 locked while it cools down, 2',1,true),s.line())
 held.heal_pulse=nil
 assert(pass(VITALIST)=='SBOClass_Burst1 UseEnergyAmount=500')
 -- another class: the third button too, a long effect holds the cooldown, an instant one does not
