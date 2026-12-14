@@ -211,14 +211,14 @@ assert(row['SBOClass_AfterGlow.StartDelayTime']==5 and row['SBOClass_ShieldAgain
     and row['SBOClass_BarrierSlow.ActionValue1']:find('"TimeScaleValue":-30',1,true))
 -- the double click of a still mouse: rows move when a skill folds, so the second one within 0.5 s buys nothing
 class,tier='vitalist',6
-local FILE=HEAD..'vitalist earned=400000 xp=400000 heal_pulse=10.10.10.10.0.0 vital_strike=10.10.10.10.0.0\n'
+local FILE=HEAD..'vitalist earned=400000 xp=400000 heal_pulse=10.10.10.10.0.0 vital_strike=10.10.10.10.10.0\n'
 new(FILE); enter(); writes=0
 go('Heal pulse'); nav('select'); go('Vital strike')
 hovered=drawn.focus
 local function click(after) now=now+after; tab.tick(after); tab.draw(); tab.nav('click'); tab.draw() end
 click(1); assert(lit().label=='Vital strike' and drawn.specs[hovered].label~='Vital strike','the rows moved')
 click(0.2); assert(writes==0 and file==FILE,'the second click of a double click')
-click(0.6); assert(writes<=1)
+click(0.6); assert(writes==1 and file:find('vital_strike=10.10.10.10.10.1',1,true),'a later click buys')
 -- every slot, wherever the list stands and whether the hover scrolled it first: the second click buys a step of the
 -- node that the first one bought, or nothing
 local steps=0

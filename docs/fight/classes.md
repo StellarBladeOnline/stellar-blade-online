@@ -197,7 +197,7 @@ is also refused while an enemy within 30 m fights EVE.
 `M.classes.use(i)` uses tool `i` of the wheel. It gives true, or false, why and the seconds left. A refusal is said on
 screen in the menu's words, asks nothing of the game and starts no cooldown. The checks, in order:
 
-1. A class is chosen on a coop save, out of Online, and the skills' rows are in.
+1. A class is chosen on a coop save, out of Online. The skills' rows are in.
 2. No race, no match lobby (score attack, the Doro races, PvP), not in the SBO lobby, no `sbo pvp`.
 3. SBO's rifle is put away. EVE is not on the bike.
 4. The skill is open. It is ready, its own effect has ended and 1 s has passed since another one.
