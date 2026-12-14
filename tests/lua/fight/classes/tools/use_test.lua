@@ -153,7 +153,28 @@ u.ready(); assert(asks(1,0)=='9101164 9101167 9101101 9101103'); refused(2,'wait
 wait(2); assert(u.left('long_shot')==0 and cooldown.owed('long_shot')==0)
 u.ready(); assert(u.use(2)); wait(1); assert(asks(1,0)=='9101164 9101101 9101103')
 g.id='overseer'; u.ready(); assert(asks(2,0)=='9101124 9101032'); wait(1)
-assert(asks(1,0)=='8000117 9101102 9101096','one sentry at a time')
+assert(asks(1,20)=='8000117 9101102 9101096','one sentry at a time')
+-- a started tool with no lasting effect is never lost: its row follows once the game takes it again, with After shock
+-- and Double shot too. The row of a Long shot waits for its hit
+local function started(id,tree,first,second,gap,row,times)
+    g.id,g.taken=id,tree; u.ready()
+    local at,n,out=now,#applied,{}
+    assert(u.use(first))
+    for i=1,32 do
+        if i==gap*4+1 then assert(u.use(second)) end
+        now=now+0.25; u.tick()
+        for k=n+1,#applied do if applied[k]==row then out[#out+1]=('%g'):format(now-at) end end
+        n=#applied
+    end
+    assert(table.concat(out,' ')==times,id..' '..gap..': '..table.concat(out,' '))
+end
+started('descender',{4,0,0},2,1,1,9101044,'0.25 1.5')
+started('lancer',{4,0,0},2,1,1,9101053,'0.25 1.5')
+for gap,times in pairs({'0.25 1.5 3','0.25 2 3.5','0.25 2 3.5'}) do
+    started('descender',{4,4,0},2,1,gap,9101157,times)
+    started('lancer',{4,4,0},2,1,gap,9101167,times)
+end
+g.taken=FULL
 -- two charges, not while the first one runs. The cooldown goes on: the third waits for what is owed past one
 g.id='exoguard'; u.ready()
 assert(select(3,u.left('brace'))==2 and u.use(2) and select(3,u.left('brace'))==1)

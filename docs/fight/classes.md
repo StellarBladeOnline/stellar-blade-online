@@ -191,7 +191,9 @@ one cooldown. Nodes can change its row, time, range and cooldown. They can also 
 - Second charge: each use adds one cooldown to what the tool owes. It is ready while it owes one cooldown or less.
 - Seconds off: the other tool owes that many seconds less, never under 0.
 - More rows: they go on EVE right after the tool's own. One of them can be another tool of the class. That one starts
-  no cooldown and none of its own nodes' extras. It is left out while it runs already. It is not ready until it ends.
+  no cooldown and none of its own nodes' extras. It is not ready until it ends. Sentry and Counter window are left out
+  while they run already. Shockwave and Long shot run 1 s at most. Started within 1.5 s of their last start, their row
+  follows once the 1.5 s are over.
 - Later casts: After shock and Double shot ask the tool's row again after 2 s, Second fill fills the shield after 10 s.
   The 250 ms pass counts them down. They are dropped at another save, where the tools are off and while EVE cannot use
   one.

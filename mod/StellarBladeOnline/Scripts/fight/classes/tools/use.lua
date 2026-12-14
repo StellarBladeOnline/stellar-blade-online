@@ -89,14 +89,14 @@ function Use.new(o)
         o.log(name..': row '..row..(ok and ' asked, band '..Use.BANDS[band] or ' not asked: '..tostring(e)))
         return ok,active
     end
-    -- One of a tool's also. False while it is the row of a tool whose effect still runs: nothing is asked then.
+    -- One of a tool's also. False while it is the row of a tool that is busy (cooldown.lua): nothing is asked then.
     local function cast(pc,guid,a,band)
         if a.tool and o.cooldown.busy(a.tool) then return false end
         local ok,active=ask(a.tool or 'also',pc,guid,a,band)
         if ok and a.tool then o.cooldown.run(a.tool,active) end
         return true
     end
-    -- Each 250 ms pass: the cooldowns, then the later casts. One whose tool still runs waits for its end. All are
+    -- Each 250 ms pass: the cooldowns, then the later casts. One whose tool is busy waits for its end. All are
     -- dropped where no tool may be used and while EVE cannot use one.
     function self.tick()
         local by=o.cooldown.tick(later[1]~=nil)
@@ -129,7 +129,9 @@ function Use.new(o)
         o.cooldown.start(tool.id,tool.cooldown,active)
         for other,s in pairs(tool.off) do o.cooldown.off(other,s) end
         for _,a in ipairs(tool.also) do
-            if a.after then later[#later+1]={left=a.after,cast=a} else cast(pc,guid,a,band) end
+            if a.after then later[#later+1]={left=a.after,cast=a}
+            -- A started tool with no lasting effect (1 s at most) waits for its turn. One that still runs is left out.
+            elseif not cast(pc,guid,a,band) and a.active<=1 then later[#later+1]={left=0,cast=a} end
         end
         return true
     end
