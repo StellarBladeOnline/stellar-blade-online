@@ -133,28 +133,25 @@ bool tool_swap_entry(uintptr_t at, uint16_t from, uint16_t to, uint16_t &held) {
   FlushInstructionCache(GetCurrentProcess(), reinterpret_cast<void *>(at), 2);
   return true;
 }
-// A block of size bytes within rel32 reach below at: the first free region walking down, no lower than 2 GB below it.
+// A block of size bytes within rel32 reach of at (wheel/hold.h's near_block), or null.
 uint8_t *tool_near(uintptr_t at, size_t size) {
   SYSTEM_INFO info{};
   GetSystemInfo(&info);
-  const uintptr_t grain = info.dwAllocationGranularity, reach = 0x7fff0000;
-  const uintptr_t lowest = at > reach + grain ? at - reach : grain;
-  for (uintptr_t p = (at & ~(grain - 1)) - grain; p >= lowest;) {
-    MEMORY_BASIC_INFORMATION region{};
-    if (!VirtualQuery(reinterpret_cast<void *>(p), &region, sizeof region))
-      return nullptr;
-    if (region.State == MEM_FREE) {
-      if (void *got = VirtualAlloc(reinterpret_cast<void *>(p), size, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE))
-        return static_cast<uint8_t *>(got);
-      p -= grain;
-    } else {
-      const uintptr_t below = reinterpret_cast<uintptr_t>(region.AllocationBase);
-      if (below < lowest + grain)
-        return nullptr;
-      p = (below & ~(grain - 1)) - grain;
-    }
-  }
-  return nullptr;
+  return sbo::class_wheel::near_block(
+      at, info.dwAllocationGranularity,
+      [](uint64_t p, sbo::class_wheel::Region &r) {
+        MEMORY_BASIC_INFORMATION m{};
+        if (!VirtualQuery(reinterpret_cast<void *>(p), &m, sizeof m))
+          return false;
+        r.free = m.State == MEM_FREE;
+        r.first = reinterpret_cast<uintptr_t>(r.free ? m.BaseAddress : m.AllocationBase);
+        r.end = reinterpret_cast<uintptr_t>(m.BaseAddress) + m.RegionSize;
+        return true;
+      },
+      [size](uint64_t p) {
+        return static_cast<uint8_t *>(
+            VirtualAlloc(reinterpret_cast<void *>(p), size, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
+      });
 }
 // Before the first write: the block with the relay and the trampoline. False refuses the patch for the run.
 __declspec(noinline) bool tool_ready(uintptr_t pad_at) {
@@ -179,6 +176,10 @@ __declspec(noinline) bool tool_ready(uintptr_t pad_at) {
 void tool_patch_tick() {
   namespace cw = sbo::class_wheel;
   const bool want = tool_on && (tool_pad || tool_keys[0] || tool_keys[1]);
+  // The block is taken on the first frame, with no class chosen too: later the game may have left none in reach.
+  static bool tried = false;
+  if (!std::exchange(tried, true) && !blocked)
+    tool_ready(base + (cw::kOpenPad - game::kImageBase));
   const cw::Patch act = cw::patch(want, blocked, tool_faulted, tool_refused, tool_patched);
   if (act == cw::Patch::keep)
     return;

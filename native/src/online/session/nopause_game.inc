@@ -34,6 +34,8 @@ std::atomic<uint64_t> nopause_fault_code{0}, nopause_fault_rva{0}, nopause_fault
 // The game thread's.
 sbo::nopause::Shadow nopause_shadow;
 uint8_t *nopause_relay = nullptr, *nopause_tramp = nullptr; // The relay at the block's start, the trampoline in it.
+bool nopause_tried = false;       // The first frame took the block, or found none.
+uint8_t *nopause_block = nullptr; // That block, the relay's once the patch is first written.
 // The allowed names: [0] freeze_name, read live at each call; then nopause.h's kMadeTexts, made once with FName's
 // MakeWithNumber (kMakeName 0x14293dde0, find_type 1: add; SB makes each the same way, number 0 as FUN_142953420 gives
 // for a name without a number suffix).
@@ -130,29 +132,25 @@ bool nopause_swap_entry(uintptr_t at, uint16_t from, uint16_t to, uint16_t &held
   FlushInstructionCache(GetCurrentProcess(), reinterpret_cast<void *>(at), 2);
   return true;
 }
-// A block of size bytes within rel32 reach below at, as MinHook finds one: the first free region walking down from at
-// region by region, no lower than 2 GB below it. Null when none takes it.
+// A block of size bytes within rel32 reach of at (nopause.h's near_block), or null.
 uint8_t *nopause_near(uintptr_t at, size_t size) {
   SYSTEM_INFO info{};
   GetSystemInfo(&info);
-  const uintptr_t grain = info.dwAllocationGranularity, reach = 0x7fff0000;
-  const uintptr_t lowest = at > reach + grain ? at - reach : grain;
-  for (uintptr_t p = (at & ~(grain - 1)) - grain; p >= lowest;) {
-    MEMORY_BASIC_INFORMATION region{};
-    if (!VirtualQuery(reinterpret_cast<void *>(p), &region, sizeof region))
-      return nullptr;
-    if (region.State == MEM_FREE) {
-      if (void *got = VirtualAlloc(reinterpret_cast<void *>(p), size, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE))
-        return static_cast<uint8_t *>(got);
-      p -= grain;
-    } else {
-      const uintptr_t below = reinterpret_cast<uintptr_t>(region.AllocationBase);
-      if (below < lowest + grain)
-        return nullptr;
-      p = (below & ~(grain - 1)) - grain;
-    }
-  }
-  return nullptr;
+  return sbo::nopause::near_block(
+      at, info.dwAllocationGranularity,
+      [](uint64_t p, sbo::nopause::Region &r) {
+        MEMORY_BASIC_INFORMATION m{};
+        if (!VirtualQuery(reinterpret_cast<void *>(p), &m, sizeof m))
+          return false;
+        r.free = m.State == MEM_FREE;
+        r.first = reinterpret_cast<uintptr_t>(r.free ? m.BaseAddress : m.AllocationBase);
+        r.end = reinterpret_cast<uintptr_t>(m.BaseAddress) + m.RegionSize;
+        return true;
+      },
+      [size](uint64_t p) {
+        return static_cast<uint8_t *>(
+            VirtualAlloc(reinterpret_cast<void *>(p), size, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
+      });
 }
 // Before the first write: the names, then the block with the relay and the trampoline. False refuses the patch for
 // the run.
@@ -168,7 +166,7 @@ __declspec(noinline) bool nopause_ready() {
     nopause_named = true;
   }
   if (!nopause_relay) {
-    uint8_t *at = nopause_near(base + (np::kPad - game::kImageBase), np::kBlockSize);
+    uint8_t *at = nopause_block ? nopause_block : nopause_near(base + (np::kPad - game::kImageBase), np::kBlockSize);
     uint8_t probe[np::kRel32Size];
     if (!at || !np::rel32(probe, base + (np::kPad - game::kImageBase), reinterpret_cast<uintptr_t>(at)))
       return false;
@@ -187,6 +185,8 @@ __declspec(noinline) bool nopause_ready() {
 // The shadow goes with the patch. A map change empties the shadow.
 void nopause_tick() {
   namespace np = sbo::nopause; // Qualified: sbo::pose has names of its own (pick_game.inc's kSlotCount).
+  if (!std::exchange(nopause_tried, true))
+    nopause_block = nopause_near(base + (np::kPad - game::kImageBase), np::kBlockSize);
   if (nopause_patched) {
     nopause_shadow.map(map_hash_now.load(std::memory_order_relaxed));
     nopause_held = nopause_shadow.held();
