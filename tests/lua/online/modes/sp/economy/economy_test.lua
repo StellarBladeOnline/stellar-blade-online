@@ -677,6 +677,15 @@ f.status='mod=x steamid=7656\nslot=coop index=2\n'
 f.export=nil
 n,nw=f.e.points()
 assert(n==nil and nw:find('Night Operation is off',1,true),nw)
+-- online.tour's view (sp_tour): Lily's gift once on this save, under a key world.raids never reads
+f=fake()
+assert(f.e.tour_pay(15)==65 and f.wallet==65 and f.files[L]=='pay tour-lily 15 50 done\n',f.files[L])
+n,nw=f.e.tour_pay(15)
+assert(n==65 and nw=='already paid' and f.wallet==65,tostring(nw))
+assert(#f.e.ledger_keys('raid')==0)
+f.status='mod=x steamid=7656\nslot=online index=0\n'
+ok,said=f.e.tour_pay(15)
+assert(not ok and said=='Beta Seeds are paid and spent on a coop save only',said)
 -- ledger_keys(prefix): this save's ledger lines whose key starts with prefix, any state; a file error refuses
 f=fake()
 f.files[L]='pay raid1@2026-12-03#100 25 50 done\nspend raidwarp1#100 10 40 pending\npay raid12@x#1 1 1 done\n'

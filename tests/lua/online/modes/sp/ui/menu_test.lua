@@ -184,7 +184,7 @@ assert(last(f.s.hints)[2]=='UI_DPad_Up' and #f.s.hints==3)
 
 -- Tabs wrap both ways.
 nav(f,'tab_left'); assert(f.s.tab==4 and last(f.sounds)=='tab')
-nav(f,'tab_right'); assert(f.s.tab==1)
+nav(f,'tab_right'); assert(f.s.tab==1 and f.menu.on('protocol') and not f.menu.on('rewards'))
 for _=1,4 do nav(f,'tab_right') end
 assert(f.s.tab==1,'four steps right: back on PROTOCOL')
 
@@ -201,7 +201,7 @@ nav(f,'up'); assert(focused(f).label=='Tracks','up wraps to the last row')
 nav(f,'left'); assert(f.s.focus=='list')
 nav(f,'select'); assert(f.s.focus=='rows')
 nav(f,'back'); assert(f.s.focus=='list' and f.menu.is_open())
-nav(f,'back'); assert(not f.menu.is_open() and last(f.sounds)=='close' and f.drops==1)
+nav(f,'back'); assert(not f.menu.is_open() and last(f.sounds)=='close' and f.drops==1 and not f.menu.on('protocol'))
 
 -- The input comes back 0.15 s after a close, not before.
 local n=#f.inputs

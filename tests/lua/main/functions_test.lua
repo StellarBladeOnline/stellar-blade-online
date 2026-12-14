@@ -27,7 +27,8 @@ local f=F.new({wheel=function() return wheel end,words=function() return T.en en
     guard=function() return why end,log=function(m) logs[#logs+1]=m end,say=function(t) said[#said+1]=t end})
 f.press('pad')
 assert(spec.device=='pad' and spec.dpad=='right' and spec.title==T.en.functions.title and spec.guard()==nil)
-spec.closed('release','gunmode_wheel',1); assert(runs[1]=='gun' and #said==0)
+assert(f.is_open(),'Our page is on the wheel')
+spec.closed('release','gunmode_wheel',1); assert(runs[1]=='gun' and #said==0 and not f.is_open())
 spec.closed('release','sboxion_wheel',1); assert(said[#said]=='Needs pak')
 M.camp_wheel={title=function() return 'C' end,run=function() return true,'last camp: going','Going.' end}
 spec.closed('release','camp_wheel',1); assert(said[#said]=='Going.','A success with shown: said')
@@ -46,7 +47,7 @@ f.press('pad'); spec.closed('release','chat_wheel',1); assert(heard=='pad' and #
 M.chat_wheel=nil
 why='a fight'; spec=nil; f.press('pad'); assert(spec==nil and said[#said]==T.en.functions.busy)
 why=nil; wheel.open=function() return false,'world','our UI is not up' end
-f.press('pad'); assert(said[#said]==T.en.functions.world)
+f.press('pad'); assert(said[#said]==T.en.functions.world and not f.is_open())
 -- The fight read (main/ui.lua's guard) while the wheel stays open: each frame asks, the read runs once a second.
 local now,reads,fighting=0,0,false
 local fight=F.every(F.FIGHT,function() reads=reads+1; return fighting end,function() return now end)

@@ -33,7 +33,7 @@
 -- installed SP.
 return {
 uses={'online.modes.nightop','online.lobby','world.raids'},
-exports={'sp','sp_page','sp_spots','sp_world','sp_raid','sp_party','sp_frame','sp_menu','sp_wheel'},
+exports={'sp','sp_page','sp_spots','sp_world','sp_raid','sp_tour','sp_party','sp_frame','sp_menu','sp_wheel'},
 new=function(M)
 local print=M.print
 local log=function(m) print('[SBO][SP] '..tostring(m)..'\n') end
@@ -216,6 +216,8 @@ M.sp_raid={list=economy.raids,points=economy.points,keys=economy.ledger_keys,pay
         return id,why
     end,
     result=economy.raid_result}
+-- The guide's view (online.tour): installed() SP with its SBO mode is here, pay(amount) Lily's one gift on this save.
+M.sp_tour={installed=function() return economy.installed()==true end,pay=economy.tour_pay}
 -- The party's view (online.group reads it): n() the players, in_run() true while the run's phase is run, wave() SP's
 -- sbo-wave.txt as {run, wave, seq, state, down} or nil, party() our party id while in a run (FNV-1a 32 of the run id
 -- its players share, as a member's vitals carry hers: core/link.lua's party), else 0, all_down(on) online.group's

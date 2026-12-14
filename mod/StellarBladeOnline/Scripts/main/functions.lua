@@ -43,7 +43,9 @@ end
 -- say=function(text, en)}.
 function F.new(o)
     local self={}
+    local open=false -- Our page is on the wheel (the emote wheel uses the same one).
     local function closed(why,id,device)
+        open=false
         if not id then return o.log('functions: closed ('..tostring(why)..')') end
         local e=o.entry(id)
         if not title(e,o.words()) then return o.log('functions: '..id..' is off') end
@@ -65,10 +67,11 @@ function F.new(o)
         end
         local ok,word,en=wheel.open({pages={F.page(o.entry,w)},title=w.functions.title,device=device,key=key,
             dpad='right',guard=o.guard,closed=function(why,id) return closed(why,id,device) end})
-        if ok then return end
+        if ok then open=true; return end
         o.log('functions: not opened: '..tostring(en))
         o.say(w.functions[word] or tostring(en),T.en.functions[word] or en)
     end
+    function self.is_open() return open end
     return self
 end
 return F

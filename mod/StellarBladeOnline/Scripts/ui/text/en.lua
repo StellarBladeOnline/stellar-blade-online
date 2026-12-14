@@ -184,7 +184,7 @@ return {
         ['online.auth']='SBO sign-in',['online.mmo']='Shared world',['online.staff']='Staff tools',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='World tiers',['world.raids']='Raid bosses',
         ['fight.scaling']='Enemy scaling',
-        ['online.entry']='Online entry'},
+        ['online.entry']='Online entry',['online.tour']="Lily's guide"},
     -- The shared enemies' notices (main.lua): on, off, stopped, and what keeps sbo fight on from sharing (%s: her
     -- name). The title question's buttons are saves.convert and saves.play.
     fight={on='Shared enemies on: %d enemies linked.',one='Shared enemies on: 1 enemy linked.',
@@ -784,6 +784,32 @@ return {
         solo='The lift works on the coop saves only.',
         failed='The lift went back.',
         arrival='The lift could not bring EVE to its cabin.'},
+    -- Lily's guide (online/tour/). lily: her name, also the hint at her place. says: her line on screen (her name, the
+    -- words). paid: the seeds, the new total. quests: each quest's row, what Lily says when she gives it and the row's
+    -- detail line.
+    tour={title="Lily's guide",lily='Lily',says='%s: %s',now='NOW',list='QUESTS',done='Done',
+        start='Start the guide',resume='Go on with the guide',skip='Skip the guide',
+        confirm_skip='Select again within 3 s to skip.',skipped='Skipped. Every quest below can still be played.',
+        later='This quest opens later in the guide.',again='That is how it works. Come back any time.',
+        finished='That was everything I can show you. The rest is yours, Eve.',
+        paid='Here are %d Beta Seeds to start with. You have %d now.',
+        quests={
+            character={name='Choose your character',say="First, let's decide how the others see you.",
+                how='Open the pause menu, go to its Online tab and select Character.'},
+            closet={name='Look into the closet',say='Now something nice to wear. Have a look in your closet.',
+                how='Open the pause menu and go to its Equipment tab.'},
+            wheel={name='Open the function wheel',say='You will need your tools close. Open the function wheel.',
+                how='Hold F1, or hold D-pad Right on a controller.'},
+            chat={name='Open the chat',say='You are not alone here. Open the chat.',
+                how='Press Enter, or hold LB and press D-pad Left on a controller.'},
+            gun={name='Bring out the rifle',say='I tuned a rifle for you. Bring it out.',
+                how='Press F4, or tap D-pad Right on a controller.'},
+            clerk={name='Visit Survival Protocol',say='The clerk at the vending kiosk runs the combat simulation. Say hello.',
+                how='Talk to the clerk in SBO Xion, or open Survival Protocol on the Modes tab.'},
+            seeds={name='Look at the Beta Seeds shop',say='Beta Seeds buy colours and tracks. Look at the rewards.',
+                how='Open Survival Protocol and go to its REWARDS tab.'},
+            story={name='Go to Eidos 7',say='You are ready. Eidos 7 is waiting for you.',
+                how='Travel to Eidos 7, where the story begins.'}}},
     -- SBO Xion's NPCs (world/maps/sboxion/npcs/npcs.lua): says is the line with its speaker (%s the name, %s the
     -- words), then each NPC's name and what it says when EVE comes close.
     xion={wheel='Warp to Xion',no_pak='Warp to Xion needs the zSBO_Xion test pak.',says='%s: %s',repairer='Repairer',
