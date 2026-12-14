@@ -66,8 +66,8 @@ do
     end
 end
 
--- 1b. No sword particles while the rifle is out, in both fire modes: the particle keys of SB's shows that draw and fold
---     the sword have bEnable off, their sound keys stay on. They are back with the rifle away, at a new world reached
+-- 1b. No sword particles and no sword sound while the rifle is out, in both fire modes: the particle and sound keys of
+--     SB's shows that draw and fold the sword have bEnable off. They are back with the rifle away, at a new world reached
 --     with the rifle out and at sbo off. Keys loaded again while the rifle is out are switched off at the next rifle
 --     out. A show that is missing is named in the log and the rifle comes out.
 do
@@ -76,35 +76,34 @@ do
         local w=Fake.new(); w.install()
         local gun,logs=new(settings or nil)
         local on,all=w.fold_on()
-        assert(on==10 and all==10,how..'ten keys on as shipped: '..on..' of '..all)
+        assert(on==22 and all==22,how..'22 keys on as shipped: '..on..' of '..all)
         toggle(gun,true)
-        assert(w.fold_on()==0,how..w.fold_on()..' sword particle keys on with the rifle out')
-        for at,k in pairs(w.fold_sounds) do assert(k.bEnable==true,how..at..' is off') end
-        assert(said(logs,'10 sword particle keys off'),how..'the log counts the keys')
+        assert(w.fold_on()==0,how..w.fold_on()..' sword keys on with the rifle out')
+        assert(said(logs,'22 keys of the sword shows off'),how..'the log counts the keys')
         toggle(gun,false)
-        assert(w.fold_on()==10,how..w.fold_on()..' keys on with the rifle away')
+        assert(w.fold_on()==22,how..w.fold_on()..' keys on with the rifle away')
         -- collected and loaded again while the rifle is out: the dead keys are not written
         toggle(gun,true)
         local old=w.fold_keys
         w.fold_shows()
         toggle(gun,false)
         for at,k in pairs(old) do assert(k.bEnable==false,how..'a collected key was written: '..at) end
-        assert(w.fold_on()==10,how..'the keys loaded again are as shipped')
+        assert(w.fold_on()==22,how..'the keys loaded again are as shipped')
         toggle(gun,true)
         assert(w.fold_on()==0,how..'the keys loaded again are off at the next rifle out')
         -- a new world with the rifle out: no rifle away runs there
         gun.new_controller(w.pc); clock=clock+5; frames(gun,10)
-        assert(not gun.state.on and w.fold_on()==10,how..w.fold_on()..' keys on in a new world')
+        assert(not gun.state.on and w.fold_on()==22,how..w.fold_on()..' keys on in a new world')
         toggle(gun,true)
         gun.stop('sbo off')
-        assert(w.fold_on()==10,how..w.fold_on()..' keys on after sbo off')
+        assert(w.fold_on()==22,how..w.fold_on()..' keys on after sbo off')
     end
     local w=Fake.new(); w.install()
     local gone=Fake.FOLD[1].show
-    w.paths[gone]=nil; w.paths[gone..':SBShowParticleKey_0']=nil
+    w.paths[gone]=nil; w.paths[gone..':SBShowParticleKey_0']=nil; w.paths[gone..':SBShowSoundKey_0']=nil
     local gun,logs=new()
     toggle(gun,true)
-    assert(said(logs,'9 sword particle keys off') and said(logs,gone),'the log names the show that is missing')
+    assert(said(logs,'20 keys of the sword shows off') and said(logs,gone),'the log names the show that is missing')
     toggle(gun,false)
 end
 

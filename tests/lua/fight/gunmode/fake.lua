@@ -42,13 +42,14 @@ Fake.PROBE='/Game/Art/Character/PC/CH_P_EVE_01/Animation/NGM/NGM_R_AimIdle.NGM_R
 -- AnimResourcePath is a test value.
 Fake.SHOT_SHOW='/Game/Art/Show/CH_P_EVE_01/Skill/P_Eve_GunNikke_ShootSlug1.P_Eve_GunNikke_ShootSlug1'
 Fake.SHOT_ANIM='/Game/Test/Test_Cover_Shot'
--- SB's shows that draw and fold the sword, each with its particle keys (fight/gunmode/data.lua's Data.FOLD_FX). The
--- folders, names and key numbers are the base pak's.
+-- SB's shows that draw and fold the sword, each with its particle keys (fight/gunmode/data.lua's Data.FOLD_FX). Each
+-- has one sound key. The folders, names and key numbers are the base pak's.
 Fake.FOLD={}
 for _,e in ipairs({{'','Eve_UnFoldSword',0},{'','Eve_UnFoldSword_Fusion',0},{'','Eve_FastUnFoldSword',0},
         {'','Eve_FastUnFoldSword_Fusion',0},{'','Eve_FoldSword',1},{'','Eve_FoldSword_Fusion',1},
         {'NonPonyTail/','Eve_UnFoldSword_NonTail',0},{'NonPonyTail/','Eve_FastUnFoldSword_NonTail',0},
-        {'NonPonyTail/','Eve_FoldSword_NonTail',0,1}}) do
+        {'NonPonyTail/','Eve_FoldSword_NonTail',0,1},{'','Eve_ForceFoldSword'},{'','Eve_ForceFoldSword_Fusion'},
+        {'NonPonyTail/','Eve_ForceFoldSword_NonTail'}}) do
     Fake.FOLD[#Fake.FOLD+1]={show='/Game/Art/Show/Weapon/Eve/'..e[1]..e[2]..'.'..e[2],keys={e[3],e[4]}}
 end
 
@@ -278,11 +279,10 @@ function Fake.new()
         w.shot_key=named(object('SBShowAnimKey '..Fake.SHOT_SHOW..':SBShowAnimKey_1',{AnimResourcePath=Fake.SHOT_ANIM}))
     end
     w.shot_show()
-    -- The sword's shows in memory (Fake.FOLD): w.fold_keys holds their particle keys by path, w.fold_sounds the sound
-    -- key of each. Called again: collected and loaded again, as shipped.
+    -- The sword's shows in memory (Fake.FOLD): w.fold_keys holds their particle and sound keys by path. Called again: collected and loaded again, as shipped.
     function w.fold_shows()
         for _,k in pairs(w.fold_keys or {}) do k.dead=true end
-        w.fold_keys,w.fold_sounds={},{}
+        w.fold_keys={}
         for _,f in ipairs(Fake.FOLD) do
             named(object('SBShowData '..f.show))
             for _,n in ipairs(f.keys) do
@@ -290,11 +290,11 @@ function Fake.new()
                 w.fold_keys[at]=named(object('SBShowParticleKey '..at,{bEnable=true}))
             end
             local at=f.show..':SBShowSoundKey_0'
-            w.fold_sounds[at]=named(object('SBShowSoundKey '..at,{bEnable=true}))
+            w.fold_keys[at]=named(object('SBShowSoundKey '..at,{bEnable=true}))
         end
     end
     w.fold_shows()
-    -- How many of the sword's particle keys are on, and how many there are.
+    -- How many of those keys are on, and how many there are.
     function w.fold_on()
         local on,all=0,0
         for _,k in pairs(w.fold_keys) do all=all+1; if k.bEnable==true then on=on+1 end end
@@ -310,7 +310,6 @@ function Fake.new()
             out[#out+1]='show.AnimResourcePath '..tostring(w.shot_key.AnimResourcePath)
         end
         for at,k in pairs(w.fold_keys) do if k.bEnable~=true then out[#out+1]=at..' off' end end
-        for at,k in pairs(w.fold_sounds) do if k.bEnable~=true then out[#out+1]=at..' off' end end
         table.sort(out)
         return out
     end
