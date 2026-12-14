@@ -4,6 +4,7 @@
 -- fight/classes/progress/xp.lua over progress.lua and a fake ledger: the XP of each key form and of the boss's tier
 -- against the player's; each line counted once, over a reload and a failed write too; old lines, a pending one, a
 -- dropped one whose key comes again, a last line that is gone, an empty or unread ledger; tool XP; the class, the save.
+-- Then the XP of story missions and the skill XP of a day, over store.lua.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Xp=require('fight.classes.progress.xp')
 local Progress=require('fight.classes.progress.progress')
@@ -114,4 +115,48 @@ g.key,files.d,g.held='d','v1 day=2026-12-14 got=0 last=pay:wt-1\n',true
 add('wt-2',1); pass(); g.held=nil; pass(); assert(xp()==10 and p.last()=='pay:wt-2')
 -- off a coop save the ledger is not read
 g.key,g.asked=nil,0; x.used(); pass(); assert(g.asked==0)
+-- Story missions: 400 x tier each, once for each mission and tier, also those of the tiers passed since.
+for _,c in ipairs({{2,5,2,7,1600},{1,13,2,0,400},{1,13,3,2,400+11200+2400},{1,0,1,3,1200},{1,0,2,5,5600+4000},
+        {1,0,1,0,0},{1,14,2,0,0},{3,4,1,0,0},{3,4,1,5,0},{3,4,3,4,0},{3,4,3,3,0},{3,4,3,5,1200},{6,0,6,14,33600},
+        {1,3,nil,5,0},{1,3,false,5,0},{1,3,0,5,0}}) do
+    local got=Xp.missions({c[1],c[2]},c[3],c[4])
+    assert(got==c[5],('%d.%d to %s.%d: %d'):format(c[1],c[2],tostring(c[3]),c[4],got))
+end
+local Store=require('fight.classes.progress.store')
+local saved,st
+local function begin(text)
+    saved,writes=text,0
+    st=Store.new({save=function() return 'a' end,read=function() return saved end,
+        write=function(_,text) writes=writes+1 saved=text return true end,keep=function() return true end,
+        tier=function() return g.tier end,day=function() return g.day end,clock=function() return 0 end,
+        say=function() end,log=function() end})
+end
+local function play(class,tier,done) -- One pass with the game there. The XP it gave.
+    g.tier=tier
+    local was=st.of('lancer').xp
+    st.add(class,{missions={tier,done}})
+    return st.of('lancer').xp-was
+end
+local function mark() return saved and saved:match(' missions=(%S+) ') end
+local V2='v2 day=2026-12-14 got=0 used=0 missions=%s last=-\n'
+begin(nil); assert(play('lancer',1,3)==1200 and mark()=='1.3' and play('lancer',1,3)==0 and writes==1)
+assert(play('lancer',1,4)==400 and mark()=='1.4' and saved:find(' got=0 ',1,true),'the day does not count them')
+begin(nil); assert(play('lancer',2,5)==9600 and mark()=='2.5')
+begin(V2:format('1.13')); assert(play('lancer',2,0)==400 and mark()=='2.0')
+-- no class: the XP waits for one and comes once
+begin(nil)
+for done=1,3 do assert(play(nil,1,done)==0) end
+assert(writes==0 and play('lancer',1,3)==1200 and play('lancer',1,3)==0)
+-- an Escalation file that started again pays nothing until it passes the mark
+begin(V2:format('3.4'))
+assert(play('lancer',1,0)==0 and play('lancer',1,5)==0 and play('lancer',3,4)==0 and writes==0)
+assert(play('lancer',3,5)==1200 and mark()=='3.5')
+-- closed, or not told
+begin(V2:format('1.0'))
+assert(play('lancer',nil,3)==0 and play('lancer',false,3)==0 and play(nil,1,3)==0 and writes==0)
+-- Skills used: 200 XP a day, whichever class
+g.tier=1
+for _=1,150 do st.add('lancer',{used=Xp.TOOL}) end
+assert(st.of('lancer').xp==200)
+st.add('tachyon',{used=Xp.TOOL}); assert(st.of('tachyon').xp==0)
 print('classes xp_test ok')

@@ -3,14 +3,26 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/progress/xp.lua: the XP of the chosen class. Raid kills, Survival Protocol runs and world tier
 -- kills are read from the Beta Seeds ledger, each line once: progress.lua's file keeps the newest one counted. A class
--- tool used in a fight gives TOOL.
+-- tool used in a fight gives TOOL. A story mission pays once for each escalation tier it is done at.
 local Xp={
     EVERY=10, -- Seconds between two reads of the ledger.
     HOLD=30,  -- Seconds at least between two writes for tool XP alone. A crash loses no more than that.
     TOOL=2,
     RAID=100, -- A raid kill, for each pay tier: the lower of the boss's tier and the player's, at least 1.
     SEEDS=10, -- A seed of a Survival Protocol run or of world tier kills.
+    MISSION=400, -- A story mission done, for each escalation tier.
+    MISSIONS=14, -- The story missions of a tier (story.escalation).
 }
+
+-- The XP owed for story missions at that tier (nil or false: not known) with done missions done there, after paid
+-- {tier, count}: what is left of the tiers passed since, then those of this one. 0 at or below paid.
+function Xp.missions(paid,tier,done)
+    local sum=0
+    for t=paid[1],tier or 0 do
+        sum=sum+t*((t<tier and Xp.MISSIONS or done)-(t==paid[1] and paid[2] or 0))
+    end
+    return Xp.MISSION*math.max(0,sum)
+end
 
 -- The XP of one ledger line {kind, key, amount} at an escalation tier, nil while closed.
 function Xp.line(e,tier)
