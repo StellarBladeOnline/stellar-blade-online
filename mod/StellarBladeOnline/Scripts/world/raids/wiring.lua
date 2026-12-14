@@ -12,7 +12,7 @@
 -- story.escalation's tier and its raise at a kill are read through M.escalation. Without that module, or while
 -- escalation is closed, both are nil and the zones run as they do without it.
 return {
-uses={'online.modes.sp','online.group','story.escalation'},
+uses={'online.modes.sp','online.group','story.escalation','fight.classes'},
 exports={'raid','raid_page','raid_kiosk'},
 new=function(M)
 local print=M.print
@@ -64,8 +64,9 @@ local function installed()
 end
 -- The gap rule's rows (zones/gap_rows.lua): asked at the title, ticked with M.raid. Then the rows on EVE
 -- (zones/gap.lua), through core/effect.lua's one call. Only once the native part's raidgap batch is in EffectTable and
--- read back as written: no unknown ID is ever asked.
-local gap_rows=require('world.raids.zones.gap_rows').new({log=log,installed=installed,
+-- read back as written: no unknown ID is ever asked. main/pass.lua asks the class tools' rows just before them.
+local class_rows=require('main.loader').view(M,'class_rows')
+local gap_rows=require('world.raids.zones.gap_rows').new({log=log,turn=function() return class_rows.ready()==true end,
     status=function() return M.link and M.link.status() end,ask=function(line) return M.ask(line)() end})
 M.raid.title=gap_rows.title
 local Effect=require('core.effect')

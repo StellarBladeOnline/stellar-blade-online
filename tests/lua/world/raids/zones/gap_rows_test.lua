@@ -4,7 +4,7 @@
 -- world.raids' copy of fight.classes' tests of its rows (tests/lua/fight/classes/rows/list_test.lua and rows_test.lua).
 -- world/raids/zones/gap_rows.lua against native/src/world/raids/gap_rows.h: name and ID of each row, then the field,
 -- kind and value of each patch, in order. gap.lua's two gaps name these rows, each with three different Flags. Then the
--- ask: at the title on the coop save files only, once, with EffectTable only, and only while SP has a raid line.
+-- ask: at the title on the coop save files only, once, with EffectTable only, at its turn or after 5 s.
 -- ready() is true once the rows are in and read back as written, by the next Lua load too. Fakes with neutral names
 -- stand in for UE4SS's globals.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -73,10 +73,10 @@ function StaticFindObject(path)
     return path:match('%.(%w+)$')=='EffectTable' and effects or nil
 end
 local IN='raidgap=rows added=6/6 char=0/0 skills=0/0 stance=0/0\n'
-local function new(line,none)
+local function new(line,early)
     local t={said={},asked={},line=line}
     t.rows=Rows.new({log=function(m) t.said[#t.said+1]=m end,status=function() return t.line end,
-        ask=function(l) t.asked[#t.asked+1]=l return true,'asked' end,installed=function() return not none end})
+        ask=function(l) t.asked[#t.asked+1]=l return true,'asked' end,turn=function() return not early end})
     function t.heard(words) return table.concat(t.said,'\n'):find(words,1,true)~=nil end
     function t.run(done) -- Passes until done() or 5 s.
         local t0=os.clock()
@@ -85,7 +85,7 @@ local function new(line,none)
     end
     return t
 end
--- Only at the title, only on the coop save files, only with a raid line. Then once, with the one table.
+-- Only at the title, only on the coop save files. Then once, with the one table.
 local a=new('raidgap=off\n')
 a.rows.tick(false)
 a.rows.title(false,true)
@@ -100,9 +100,15 @@ assert(#a.asked==1,'once a game run')
 a.rows.tick(true) -- sbo off: the rows stay for the game run.
 a.rows.tick(true)
 assert(a.rows.ready() and #a.asked==1)
-local none=new('raidgap=off\n',true)
-none.rows.title(true,true)
-assert(#none.asked==0,'no raid line: nothing asked')
+-- Before its turn: nothing asked for 5 s of one visit of the title, then asked all the same.
+local early,clock,now=new('raidgap=off\n',true),os.clock,100
+os.clock=function() return now end
+early.rows.title(true,true); now=104; early.rows.title(true,true)
+early.rows.title(false,true); now=106; early.rows.title(true,true); now=110.9; early.rows.title(true,true)
+assert(#early.asked==0,'asked before its turn')
+now=111; early.rows.title(true,true)
+assert(#early.asked==1)
+os.clock=clock
 -- A Lua reload: the line reads rows already. Nothing is asked again.
 local b=new(IN)
 b.rows.tick(false)

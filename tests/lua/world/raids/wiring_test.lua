@@ -15,9 +15,10 @@ Loader.run=function(state,list)
     return run(state,list)
 end
 -- The gap rule's rows (zones/gap_rows.lua, which has its own test): in and read back once rows_in is true.
-local rows_in,row_ticks=false,0
+local rows_in,row_ticks,rows_by=false,0,nil
+local GapRows=require('world.raids.zones.gap_rows')
 package.loaded['world.raids.zones.gap_rows']={new=function(o)
-    assert(o.installed()==false,'no raid line: no rows asked')
+    rows_by=o
     return {title='the rows\' title',tick=function(off) assert(not off) row_ticks=row_ticks+1 end,
         ready=function() return rows_in end}
 end}
@@ -36,6 +37,20 @@ assert(type(M.commands.raid)=='function','sbo raid is not a word')
 assert(M.raid_page.title({raids={title='Raid bosses'}})==nil and M.raid_kiosk.hint()==nil)
 M.raid.tick()
 assert(M.raid.state().phase=='idle' and row_ticks>0)
+-- The real rows are asked at the title without one raid line of SP, once the class tools' rows are in.
+local notes={}
+rows_by.log=function(m) notes[#notes+1]=m end
+local UE,found=require('UEHelpers'),StaticFindObject
+local player=UE.GetPlayer
+UE.GetPlayer,StaticFindObject=function() end,function() end -- The title: no EVE. No table to find either.
+rows_by.status=function() return 'raidgap=off\n' end
+local real,class_rows,ready=GapRows.new(rows_by),M.class_rows,false
+M.class_rows={ready=function() return ready end}
+real.title(true,true); assert(#notes==0,notes[1])
+ready=true; real.title(true,true)
+assert(notes[1] and notes[1]:find('rows asked before any save loads',1,true),notes[1])
+M.class_rows=class_rows
+UE.GetPlayer,StaticFindObject=player,found
 -- main/pass.lua hands the rows the title and whether the save files are the coop ones.
 local titles={}
 M.raid.title=function(shown,coop) titles[#titles+1]={shown,coop} end

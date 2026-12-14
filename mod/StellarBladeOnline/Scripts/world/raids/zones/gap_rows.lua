@@ -4,10 +4,12 @@
 -- world.raids' copy of fight.classes' ask and read-back of its rows (fight/classes/rows/rows.lua).
 -- world/raids/zones/gap_rows.lua: the gap rule's EffectTable rows (gap.lua names them by ID) as
 -- native/src/world/raids/gap_rows.h writes them. tests/lua/world/raids/zones/gap_rows_test.lua checks that both say the
--- same. They are asked at the title on the coop save files while SP has a raid line (core/enemy.lua's title_batch, from
--- main/pass.lua) and read back. They stay for the game run. A Lua reload reads them back again. ready() says whether
--- the gap rule may use them: a row that reads back other than written could do anything to EVE, so all of them are
--- refused then.
+-- same. They are asked at the title on the coop save files (core/enemy.lua's title_batch, from main/pass.lua) and read
+-- back. They stay for the game run. A Lua reload reads them back again. ready() says whether the gap rule may use them:
+-- a row that reads back other than written could do anything to EVE, so all of them are refused then.
+-- SP's raid lines are no condition: the raid zones run without them.
+-- The ask waits for its turn: the other title batches asked in the same pass fill the request queue (core/link.lua),
+-- which drops its oldest line when one more comes.
 local Enemy=require('core.enemy')
 local Rows={}
 -- Each check {field, kind, value, changed} (core/enemy.lua's kinds). Every one is a patch of the header.
@@ -31,9 +33,10 @@ Rows.LIST={take('Take1',9103001,-50),melee('Melee1',9103002,-0.25),range('Range1
 Rows.ROWS=Enemy.rows(Rows.LIST)
 -- rows/rows.h's refusals of a gate that stayed shut (busy, net, unread): the title asks again, so nothing is decided.
 local SHUT={busy=true,net=true,unread=true}
+local TURN=5 -- s at the title after which the rows are asked without their turn.
 
--- o: log, status() the native status text, ask(line) its request (ok, message), installed() true while SP has a raid
--- line.
+-- o: log, status() the native status text, ask(line) its request (ok, message), turn() true once the batch asked just
+-- before this one is in, so its place in the request queue is free.
 function Rows.new(o)
     local log,status=o.log,o.status
     local e=Enemy.new({log=log,ask=o.ask,status=status},
@@ -61,13 +64,17 @@ function Rows.new(o)
         else from_line() end
     end
     local title,title_stop=e.title_batch(function()
-        if not o.installed() then return nil end
         asking=true
-        return 'the coop save files and SP with a raid line'
+        return 'the coop save files'
     end,'the next visit of the title',judge)
     local self={}
     -- title(at_title, coop): at each 250 ms pass while the title shows (main/pass.lua).
-    self.title=title
+    local since=nil -- When the title first showed, on this visit.
+    function self.title(at_title,coop)
+        since=at_title and coop and (since or os.clock()) or nil
+        if since and not o.turn() and os.clock()-since<TURN then return end
+        title(at_title,coop)
+    end
     -- Each 250 ms pass: the title's wait and read-back. After sbo off (off true) that wait ends once. The rows
     -- already in stay for the game run.
     local stopped=false
