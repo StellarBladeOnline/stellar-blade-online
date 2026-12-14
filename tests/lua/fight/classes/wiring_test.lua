@@ -409,7 +409,12 @@ seconds(10); holds(390,'pay:wt-3','lancer xp=390 tree=0.0.0\n')
 esc={state='open',tier=6}
 Player.engaged=function() return true end
 assert(M.classes.use(1)); Player.engaged=function() return false end
-seconds(2); assert(M.classes.use(2)); seconds(40)
+seconds(2); assert(M.classes.use(2))
+-- a tool refused in the fight gives nothing
+Player.engaged=function() return true end
+for _=1,3 do assert(M.classes.use(1)==false) end
+Player.engaged=function() return false end
+seconds(40)
 holds(392,'pay:wt-3','lancer xp=392 tree=0.0.0\n')
 -- escalation's file does not read or its save is not there yet: the lines wait for its tier
 for _,state in ipairs({'broken','nosave'}) do
@@ -477,11 +482,16 @@ files['sbo-class-7656-2.txt']='v1 class=descender\n'
 begin()
 first=#asks; assert(M.classes.use(2)==true and #asks==first+1); quarter(); assert(#asks==first+1)
 seconds(2); assert(#asks==first+2 and asks[#asks]=='228 SBApplyEffectMe 9101157')
--- a write that stopped before its rename: the whole text beside it counts. A torn one is no file
+-- a write that stopped before its rename: the whole text beside it counts. An empty one is no file. A cut one is all
+-- that is left of the progress: the tools without nodes, nothing written over it
 files[FILE..'.tmp'],files[FILE]=files[FILE],nil
 begin(); first=#asks; assert(M.classes.use(2) and asks[#asks]=='228 SBApplyEffectMe 9101157' and #asks==first+1)
 files[FILE..'.tmp']='v1 day=2026-12-1'
-begin(); assert(M.classes.use(2) and asks[#asks]=='228 SBApplyEffectMe 9101044')
+ledger={{kind='pay',key='wt-1',amount=5,state='done'}}
+begin(); writes=0; assert(M.classes.use(2) and asks[#asks]=='228 SBApplyEffectMe 9101044')
+seconds(12); assert(writes==0 and select(2,M.run('class','tree'))=='class progress: broken')
+files[FILE..'.tmp'],ledger='',{}
+begin(); writes=0; seconds(12); assert(writes==1 and files[FILE])
 files[FILE..'.tmp']=nil
 -- a file another program holds: no nodes, nothing written, read again a second later. The text beside it likewise
 files[FILE]=day_line():format(0,'-')..'descender xp=283620 tree=0.4.0\n'

@@ -74,10 +74,11 @@ local progress=Progress.new({
         local text,_,code=M.link.read_file(name)
         if text then return text end
         if code and code~=2 then return nil,true end -- 2: there is none.
-        -- A write that stopped between its remove and its rename (core/link.lua's put) left the whole text here.
+        -- A write that stopped between its remove and its rename (core/link.lua's put) left the only copy here. Cut
+        -- short it is a damaged file, which is never written over. Empty it holds nothing to keep.
         local beside,_,held=M.link.read_file(name..'.tmp')
         if not beside and held and held~=2 then return nil,true end
-        return Progress.parse(beside) and beside or nil
+        return beside~='' and beside or nil
     end,
     write=function(key,text) return M.link.write_file(progress_file(key),text)==true end,
     say=function(id,class,level,points)

@@ -183,6 +183,7 @@ vitalist xp=20110 tree=3.2.0
 
 `got` is the XP counted that day, `last` the newest ledger line counted, `tree` the nodes taken in each branch. A file
 that does not parse in full is never written over: the tools work without nodes and no XP counts until it is repaired.
+The same holds for the `.tmp` beside it when a write stopped and left nothing else.
 A file another program holds is read again every second. The key is the slot: a new game in it finds the old classes.
 
 `Tree.tool(class, taken, i)` gives tool `i` as the nodes make it. With no node it is the tool of `classes.lua`: one row,
