@@ -4,8 +4,8 @@
 -- The wiring of the story replay (story/replay/): sbo replay eidos7, as the export story_replay. online.partner's
 -- sbo replay hands eidos7 to it, since a console word has one owner. The rest is the native part's: the save, its
 -- write and the quest it asks for once EVE stands in Eidos 7 (native/src/story/replay/).
--- story.escalation reads M.story_replay.source(): the coop save (0 to 3) the replay save in play came from. false while
--- that is not known, so it counts for nobody. nil when no replay save is in play.
+-- story.escalation and fight.classes read M.story_replay.source(): the coop save (0 to 3) the replay save in play came
+-- from. false while that is not known, so it counts for nobody. nil when no replay save is in play.
 return {
 uses={},
 exports={'story_replay'},

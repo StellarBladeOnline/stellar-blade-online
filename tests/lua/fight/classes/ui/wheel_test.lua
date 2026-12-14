@@ -1,8 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- fight/classes/ui/wheel.lua on a fake kit wheel: the tools page with ready or the seconds left and x2 while it
--- holds two charges, kept current each
+-- fight/classes/ui/wheel.lua on a fake kit wheel: the tools page with ready or the seconds left, kept current each
 -- 250 ms while the wheel is up; a chosen tool used once, a cancel nothing; the grenades' pages from the rows the native
 -- part will give, none without them; the opener's own button or, from the console, open until it closes; closed once
 -- the tools are off here; the kit's refusal.
@@ -19,7 +18,7 @@ local g={class='splicer',left={}}
 local words,used,threw,logs=T.en,{},{},{}
 local w=require('fight.classes.ui.wheel').new({wheel=function() return kit end,words=function() return words end,
     off=function() if g.off then return g.off end return nil,g.class end,
-    left=function(id) return g.left[id] or 0,0,(g.charges or {})[id] or 1 end,
+    left=function(id) return g.left[id] or 0,0 end,
     use=function(i) used[#used+1]=i end,grenades=function() return g.rows end,
     grenade=function(slot) threw[#threw+1]=slot end,
     hint=function(device) return device=='pad' and {icon='UI_DPad_Down'} or {key='R'} end,log=function(m) logs[#logs+1]=m end})
@@ -40,14 +39,6 @@ assert(spec.guard()==nil)
 g.left={stasis=43.9}
 w.tick()
 assert(labels(1)=='Stasis: 44 s|Shield breaker: ready|Slow field: ready',labels(1))
-g.charges={stasis=2,slow_field=0}
-w.tick()
-assert(labels(1)=='Stasis x2: 44 s|Shield breaker: ready|Slow field: ready',labels(1))
-g.left={}
-w.tick()
-assert(labels(1)=='Stasis x2: ready|Shield breaker: ready|Slow field: ready',labels(1))
-g.charges,g.left=nil,{stasis=43.9}
-w.tick()
 -- a chosen tool is used once, a cancel uses nothing
 close(spec.pages[1].slots[2].id)
 assert(#used==1 and used[1]==2 and logs[#logs]=='wheel: tool 2 (release)')

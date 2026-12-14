@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/classes.lua: 8 classes in 4 pairs, 17 tools, two or three a class; each id and row once, the rows
--- SBO's own (9101001 to 9101099) or the game's healing area; a tool is ready again only after it ended; a tool with
+-- SBO's own (9101001 to 9101099, 9101203 for the mending field); a tool is ready again only after it ended; a tool with
 -- tier bands has three rows and shorter times for each. The words of ui/text/ name each class, pair and tool and
 -- nothing else, a tool in two words at most.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -11,7 +11,7 @@ local w=require('ui.text').en.classes
 assert(#Classes.LIST==8)
 local pairs_of,tools,rows,ids={},{},{},{}
 local function row(r)
-    assert(not rows[r] and (r==8000117 or r>=9101001 and r<=9101099),tostring(r))
+    assert(not rows[r] and (r==9101203 or r>=9101001 and r<=9101099),tostring(r))
     rows[r]=true
 end
 for i,c in ipairs(Classes.LIST) do

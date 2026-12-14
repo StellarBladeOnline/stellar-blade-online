@@ -2,9 +2,9 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/burst/watch.lua over a fake export: polled each frame only while a button is the class's; a start on
--- one of those starts its skill once with the CoolTime written, one on EVE's own does nothing, a refusal is one log
--- line; not ready without the export and after a fault; a closed gauge is opened every 2 s at most, never while EVE is
--- away nor once it is open; the test's fill.
+-- one of those starts its skill once, one on EVE's own does nothing, a refusal is one log line; not ready without the
+-- export and after a fault; a closed gauge is opened every 2 s at most, never while EVE is away nor once it is open;
+-- the test's fill.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Watch=require('fight.classes.burst.watch')
 local now,status,answers,polls=0,'',{},0
@@ -21,8 +21,8 @@ local function new()
                 return table.unpack({...},1,table.remove(answers,1) or 0)
             end
         end,
-        status=function() return '\n'..status end,id=function(i) return table.unpack(ids[i] or {}) end,
-        start=function(id,seconds) starts[#starts+1]=id..' '..seconds; return refuse==nil,refuse end,
+        status=function() return '\n'..status end,id=function(i) return ids[i] end,
+        start=function(id) starts[#starts+1]=id; return refuse==nil,refuse end,
         eve=function() if eve then return 228,'pc' end end,
         apply=function(pc,guid,row) assert(not broken,'no controller'); asks[#asks+1]=pc..' '..guid..' '..row end,
         clock=function() return now end,log=function(m) logs[#logs+1]=m end})
@@ -33,11 +33,11 @@ status='burst=0/1600 open=0 cool=0.0,0.0,-,-\n'
 answers={1}; w.frame(); w.tick()
 assert(polls==0 and #starts==0 and #asks==0)
 -- a start of each button
-ids={{'heal_pulse',12},{'vital_strike',8}}
+ids={'heal_pulse','vital_strike'}
 status='burst=1600/1600 open=1 cool=0.0,0.0,-,-\n'
 answers={2,0,1,3,4}
 for _=1,5 do w.frame() end
-assert(polls==5 and table.concat(starts,', ')=='vital_strike 8, heal_pulse 12',table.concat(starts,', '))
+assert(polls==5 and table.concat(starts,', ')=='vital_strike, heal_pulse',table.concat(starts,', '))
 assert(#logs==0)
 refuse='eve'; answers={1}; w.frame()
 assert(#logs==1 and logs[1]:find('heal_pulse',1,true) and logs[1]:find('eve',1,true),logs[1])

@@ -4,22 +4,23 @@
 -- fight/classes/ui/page.lua: the class page (export classes_page), a page on the SBO menu's Modes tab
 -- (ui/kit/hub_help.lua says its shape). No title while classes are off here (the player's own save, Online): no row
 -- then. One row a class under its pair's heading, then No class. Select chooses: the detail line says what the class's
--- tools do, or why not. Left and right name its tools and choose nothing. The value is the class's level.
+-- skills do, or why not. Left and right name its skills and choose nothing.
 -- Words: the classes table of ui/text/.
 local Classes=require('fight.classes.classes')
+local Skills=require('fight.classes.burst.skills')
 local Page={}
 -- The words for a refusal of choice.lua, in t. One with no word shows as it is.
 function Page.why(t,why,n)
     local text=t['why_'..why]
     return text and text:format(n) or why
 end
--- The names of a class's tools, in t.
+-- The names of a class's skills, in t.
 function Page.tools(t,class)
     local names={}
-    for i,tool in ipairs(class.tools) do names[i]=t.tools[tool.id] end
+    for i,id in ipairs(Skills.list(class.id)) do names[i]=t.tools[id] end
     return table.concat(names,', ')
 end
--- o: state() and pick(id) (choice.lua's); level(id) a class's level, nil while its progress cannot be read.
+-- o: state() and pick(id) (choice.lua's).
 function Page.new(o)
     local self={}
     function self.title(w)
@@ -29,9 +30,7 @@ function Page.new(o)
     function self.rows(w)
         local t,now,rows,pair=w.classes,o.state(),{},nil
         local function add(id,label,note,step)
-            local level=id and o.level(id)
-            local value=id==now and (level and t.chosen_level or t.chosen) or level and t.level or ''
-            rows[#rows+1]={id=id or 'none',label=label,value=value:format(level),step=step,select=function()
+            rows[#rows+1]={id=id or 'none',label=label,value=id==now and t.chosen or '',step=step,select=function()
                 local ok,why,n=o.pick(id)
                 if not ok then return false,Page.why(t,why,n) end
                 return true,note

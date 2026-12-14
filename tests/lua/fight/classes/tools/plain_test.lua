@@ -1,12 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- With no node taken each tool is the one that passed the game test of 14 December 2026 (6b891ef76). Plain below is
+-- With every skill open and no step bought each tool of the wheel is the one of classes.lua. Plain below is
 -- that tool in one place: one row from classes.lua, one cooldown, 1 s between two tools. use.lua and cooldown.lua run
 -- beside it through the same 40,000 random steps: uses, passes, late passes, pauses, enemies, locks, tiers, classes,
 -- saves, sbo class ready. Every answer, row, log line and second must be the same.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Classes=require('fight.classes.classes')
+local Nodes=require('fight.classes.progress.skill_nodes')
 local g
 local function Plain(o)
     local self={}
@@ -59,13 +60,13 @@ local function side(new)
         barred=function() end,target=function() return 2,1 end,enemy=function(m) return g.enemy<=m end,
         locked=function(m) return g.lock<=m end,tier=function() return g.tier end,linked=function() return false end,
         apply=function(pc,guid,row) out[#out+1]=pc..' '..guid..' '..row end,log=function(m) out[#out+1]=m end,
-        taken=function() return g.taken end}
+        bought=function(id) local out={} for i in ipairs(Nodes[id].nodes) do out[i]=0 end return out end}
     return new(o),out
 end
 math.randomseed(20261214)
 local R=math.random
-for _,taken in ipairs({false,{0,0,0}}) do
-    g={now=0,id='vitalist',key='a',tier=0,enemy=5,lock=99,taken=taken or nil}
+do
+    g={now=0,id='vitalist',key='a',tier=0,enemy=5,lock=99}
     local was,a=side(Plain)
     local is,b=side(function(o)
         o.cooldown=require('fight.classes.tools.cooldown').new(o)
@@ -74,12 +75,12 @@ for _,taken in ipairs({false,{0,0,0}}) do
     local uses,refused=0,{}
     local function same(...)
         local x,y=table.pack(was[...](select(2,...))),table.pack(is[...](select(2,...)))
-        for i=1,(...)=='left' and 2 or 3 do -- left's third answer, the charges held, is new.
+        for i=1,3 do
             assert(x[i]==y[i],table.concat({...},' ')..': '..tostring(x[i])..', now '..tostring(y[i]))
         end
         return x[1],x[2]
     end
-    for step=1,20000 do
+    for step=1,40000 do
         local what=R(100)
         if what<=20 then
             local ok,why=same('use',R(3))
@@ -96,11 +97,7 @@ for _,taken in ipairs({false,{0,0,0}}) do
         elseif what==98 then same('ready')
         elseif not same('cooling') then g.id=Classes.LIST[R(8)].id end
         same('cooling')
-        for _,t in ipairs(Classes.BY[g.id].tools) do -- No charge but the one: 1 ready, 0 not.
-            local left=same('left',t.id)
-            local _,_,held=is.left(t.id)
-            assert(held==1 or held==0 and left>0,t.id)
-        end
+        for _,t in ipairs(Classes.BY[g.id].tools) do same('left',t.id) end
         assert(#a==#b,'step '..step..': '..tostring(b[#b]))
         for i=#a,1,-1 do assert(a[i]==b[i],a[i]..', now '..tostring(b[i])) a[i],b[i]=nil,nil end
     end

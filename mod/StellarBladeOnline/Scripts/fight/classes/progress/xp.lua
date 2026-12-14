@@ -2,11 +2,11 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/progress/xp.lua: the XP of the chosen class. Raid kills, Survival Protocol runs and world tier
--- kills are read from the Beta Seeds ledger, each line once: progress.lua's file keeps the newest one counted. A class
--- tool used in a fight gives TOOL. A story mission pays once for each escalation tier it is done at.
+-- kills are read from the Beta Seeds ledger, each line once: store.lua's file keeps the newest one counted. A skill
+-- used in a fight gives TOOL. A story mission pays once for each escalation tier it is done at.
 local Xp={
-    EVERY=10, -- Seconds between two reads of the ledger.
-    HOLD=30,  -- Seconds at least between two writes for tool XP alone. A crash loses no more than that.
+    EVERY=10, -- Seconds between two reads of the ledger and the missions.
+    HOLD=30,  -- Seconds at least between two writes for skill XP alone. A crash loses no more than that.
     TOOL=2,
     RAID=100, -- A raid kill, for each pay tier: the lower of the boss's tier and the player's, at least 1.
     SEEDS=10, -- A seed of a Survival Protocol run or of world tier kills.
@@ -54,40 +54,54 @@ function Xp.read(lines,last,tier)
     return sum,newest,found
 end
 
--- o: progress (progress.lua's); class() the chosen class's id or nil; ledger() every ledger line {kind, key, amount,
--- state} in order, or nothing while it cannot be read; tier() the escalation tier, nil while closed, false while its
--- file cannot be read: nothing counts then and the ledger waits; fighting() whether an enemy near EVE fights;
+-- o: store (store.lua's); class() the chosen class's id or nil; ledger() every ledger line {kind, key, amount, state}
+-- in order, or nothing while it cannot be read; tier() the escalation tier, nil while closed, false while it cannot be
+-- told: nothing counts then, the ledger and the missions wait; done() how many story missions are done at that tier,
+-- nil while not known; fighting() whether an enemy near EVE fights; say() the notice that the class can buy a step now;
 -- clock() in seconds; log(text).
 function Xp.new(o)
     local self={}
-    local key,tools=nil,0 -- The save and its tool XP not written yet.
+    local key,tools=nil,0 -- The save and its skill XP not written yet.
     local due,wrote=-math.huge,-math.huge -- When the next read comes, when the last write was.
+    local asked,could=nil,nil -- The save and class last asked whether a step can be bought, and the answer.
     local function last()
-        local l,k=o.progress.last()
+        local l,k=o.store.last()
         if k~=key then key,tools=k,0 end
         return l
     end
-    -- A class tool was used.
+    -- A class skill was used.
     function self.used()
         last()
         if o.fighting() then tools=tools+Xp.TOOL end
+    end
+    -- Says once that the class has enough for a step. The first answer after a load and for another save or class says
+    -- nothing.
+    local function notice(class)
+        local of,can=key..' '..tostring(class),class~=nil and o.store.can(class)
+        if of==asked and can and not could then o.say() end
+        asked,could=of,can
     end
     -- Every 250 ms.
     function self.tick()
         local now=o.clock()
         if now<due then return end
         due=now+Xp.EVERY
-        local from,tier=last(),o.tier()
+        local from,tier,class=last(),o.tier(),o.class()
         if not from or tier==false then return end
-        local lines=o.ledger()
+        local lines,done=o.ledger(),tier and o.done()
         local sum,newest,found=0,from,true
         if lines then sum,newest,found=Xp.read(lines,from,tier) end
-        if newest==from and (tools==0 or now-wrote<Xp.HOLD) then return end
-        if not o.progress.add(o.class(),sum+tools,newest) then return end
-        tools,wrote=0,now
-        if not found and from~='?' then
-            o.log('ledger line '..from..' is gone: class XP counts on after '..newest)
+        local used=(newest~=from or now-wrote>=Xp.HOLD) and tools or 0
+        local ok,why=o.store.add(class,{xp=sum,used=used,missions=done and {tier,done},last=newest})
+        -- Nothing to write and no reason: the day or the class holds no more, so that skill XP is lost.
+        if ok or not why then tools=tools-used end
+        if ok then
+            wrote=now
+            if not found and from~='?' then
+                o.log('ledger line '..from..' is gone: class XP counts on after '..newest)
+            end
         end
+        notice(class)
     end
     return self
 end

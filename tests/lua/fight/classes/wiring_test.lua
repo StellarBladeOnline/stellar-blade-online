@@ -15,10 +15,12 @@
 -- The grenade button held (wheel/button.lua): asked of the native part only where the tools are on, it opens the wheel
 -- and its release uses the slot pointed at; the grenades page with the game's names; the game's own button while SBO's
 -- UI is off or its wheel did not build; the locked enemy's row; the Mending field's shows kept.
--- The progress file of a save (fight/classes/progress/): its nodes change the tools, its XP comes from the ledger of
--- Survival Protocol and from tools in a fight, under escalation's tier. No read or write in a frame. A damaged file is
--- never written over. Survival Protocol or escalation off: no tool changes and nothing is lost.
--- The class tree page on the Modes tab under the class page and sbo class tree, take and reset: the file they write.
+-- The progress file of a save (fight/classes/progress/): the steps bought change the skills, its XP comes from the
+-- ledger of Survival Protocol, the story missions and from skills in a fight, under escalation's tier. No read or
+-- write in a frame. A damaged file is never written over, one of the first format is kept beside. Survival Protocol or
+-- escalation off: no skill changes and nothing is lost. A replay save has the files of its real save.
+-- The class tree page on the Modes tab under the class page and sbo class tree, take and try: a step bought is in the
+-- live row (rows/live.lua) with the next pass, a tried one is not while a friend is linked.
 -- The four Burst buttons (burst/): the class's skills on them, a start, the gauge opened, sbo class burst, EVE's own
 -- again wherever the tools are off, after sbo off and with an older native part.
 dofile('tests/lua/main/fixture.lua')
@@ -361,7 +363,33 @@ kit_ready=true
 M.run('class','ready')
 for _,x in ipairs({'race','sbo','gun','bike','tiers','raid','sp_party'}) do M[x]=Loader.STUB end
 assert(M.classes.use(1)==true); band('a')
--- The progress file. No file: every class at level 1. The first read of the ledger takes its newest line
+-- Our rows and the Burst commands in fake tables: what stands in each, by its name.
+local Skills=require('fight.classes.burst.skills')
+local commands,slot_skills,rows_of={},{},{}
+for _,b in ipairs(Skills.BUTTONS) do commands[b.command]={SkillAlias=b.skill,SkillPriorityAlias=b.priority} end
+local function data(rows)
+    return {type=function() return 'UObject' end,IsValid=function() return true end,
+        FindRow=function(_,row) return rows[row] end}
+end
+local tables={SkillCommandTable=data(commands),SkillTable=data(slot_skills),EffectTable=data(rows_of),
+    TargetFilterTable=data(rows_of)}
+for _,r in ipairs(require('fight.classes.rows.list').ROWS) do
+    if r[1]=='SkillTable' then slot_skills[r[2]]={CoolTime=1.0,UseEnergyAmount=600.0}
+    elseif r[1]~='CharacterTable' then rows_of[r[2]]={} end
+end
+local looks=0
+local real_find=StaticFindObject
+StaticFindObject=function(path)
+    local t=path:match('^/Game/Local/Data/(%w+)%.')
+    if not t then return real_find(path) end
+    looks=looks+1
+    return tables[t]
+end
+local function num(row,field,want) -- What a live row holds, as the game's 4 bytes give it.
+    local got=rows_of['SBOClass_'..row][field]
+    assert(got and math.abs(got-want)<1e-5,row..'.'..field..': '..tostring(got))
+end
+-- The progress file. No file: no XP, no steps. The first read of the ledger takes its newest line
 local FILE='sbo-class-progress-7656-2.txt'
 assert(files['sbo-class-7656-2.txt']=='v1 class=lancer\n')
 local ledger,esc={{kind='pay',key='wt-1',amount=50,state='done'}},{state='ready'}
@@ -372,6 +400,12 @@ local function begin()
     M.sp_raid.keys=function(p) reads,prefix=reads+1,p; return ledger end
     M.escalation.state=function() return esc.state end
     M.escalation.tier=function() return esc.state=='open' and esc.tier or nil end
+    M.escalation.missions=function()
+        if not M.escalation.tier() then return nil end
+        local out={}
+        for i=1,14 do out[i]=i<=(esc.done or 0) and 'done' or i%2==0 and 'fresh' or 'open' end
+        return out
+    end
     for _,name in ipairs({'read_file','write_file'}) do
         local real=M.link[name]
         M.link[name]=function(n,text)
@@ -383,9 +417,12 @@ local function begin()
     end
 end
 local function seconds(n) for _=1,n*4 do quarter() end end
-local function day_line() return 'v1 day='..os.date('%Y-%m-%d')..' got=%d last=%s\n' end
-local function holds(got,last,rest)
-    local want=day_line():format(got,last)..(rest or '')
+local function file(got,used,missions,last,rest)
+    return ('v2 day=%s got=%d used=%d missions=%s last=%s\n'):format(os.date('%Y-%m-%d'),got,used,missions,last)
+        ..(rest or '')
+end
+local function holds(...)
+    local want=file(...)
     assert(files[FILE]==want,tostring(files[FILE])..' not '..want)
 end
 local function told(text) -- How often it was said.
@@ -395,30 +432,29 @@ local function told(text) -- How often it was said.
 end
 begin()
 files[FILE]=nil
-quarter(); assert(prefix=='','every line of the ledger'); holds(0,'pay:wt-1')
--- a line counts once, within 10 s; closed escalation: level 3 at most. A new level is said in the menu's words
+quarter(); assert(prefix=='','every line of the ledger'); holds(0,0,'1.0','pay:wt-1')
+-- a line counts once, within 10 s; a closed escalation: a kill counts as tier 1
 reads,writes=0,0
 ledger[2]={kind='pay',key='raidzW1t3@2026-12-14#1',amount=60,state='done'}
 for _=1,100 do loops[1].f() end
 assert(reads==0 and writes==0,'a frame reads and writes nothing')
-seconds(10); holds(100,'pay:raidzW1t3@2026-12-14#1','lancer xp=100 tree=0.0.0\n')
+seconds(10); holds(100,0,'1.0','pay:raidzW1t3@2026-12-14#1','lancer earned=100 xp=100\n')
 assert(reads==1 and writes==1,reads..' '..writes)
-ledger[3]={kind='pay',key='wt-2',amount=2,state='done'}
-seconds(20); holds(120,'pay:wt-2','lancer xp=120 tree=0.0.0\n')
-assert(told('Lancer: level 2. Points to spend: 2.')==1)
-ledger[4]={kind='pay',key='wt-3',amount=90,state='done'}
-seconds(10); holds(390,'pay:wt-3','lancer xp=390 tree=0.0.0\n')
--- a tool in a fight gives 2, out of one nothing; written with the next line or 30 s after the last write
-esc={state='open',tier=6}
+-- enough for a skill or a step: said once, in the menu's words
+ledger[3]={kind='pay',key='wt-2',amount=40,state='done'}
+esc={state='open',tier=1}
+seconds(20); holds(500,0,'1.0','pay:wt-2','lancer earned=500 xp=500\n'); assert(told(W.classes.steps.enough)==1)
+seconds(20); assert(told(W.classes.steps.enough)==1)
+-- a skill in a fight gives 2, out of one nothing; written with the next line or 30 s after the last write
 Player.engaged=function() return true end
 assert(M.classes.use(1)); Player.engaged=function() return false end
 seconds(2); assert(M.classes.use(2))
--- a tool refused in the fight gives nothing
+-- one refused in the fight gives nothing
 Player.engaged=function() return true end
 for _=1,3 do assert(M.classes.use(1)==false) end
 Player.engaged=function() return false end
 seconds(40)
-holds(392,'pay:wt-3','lancer xp=392 tree=0.0.0\n')
+holds(502,2,'1.0','pay:wt-2','lancer earned=502 xp=502\n')
 -- escalation's file does not read or its save is not there yet: the lines wait for its tier
 for _,state in ipairs({'broken','nosave'}) do
     esc.state=state
@@ -427,77 +463,117 @@ for _,state in ipairs({'broken','nosave'}) do
     seconds(20); assert(files[FILE]==was,state)
     esc.state='open'; seconds(10); assert(files[FILE]~=was,state)
 end
-holds(1392,'pay:raid5@2026-12-14#nosave','lancer xp=1392 tree=0.0.0\n')
+holds(702,2,'1.0','pay:raid5@2026-12-14#nosave','lancer earned=702 xp=702\n')
+-- story missions done at the tier: 400 XP a tier each, once
+files[FILE]=file(0,0,'2.3','-','lancer earned=0 xp=0\n'); ledger={}
+esc={state='open',tier=2,done=5}; begin()
+for _,n in ipairs({0,20}) do quarter(); seconds(n); holds(0,0,'2.5','-','lancer earned=1600 xp=1600\n') end
 -- the XP of a day is full: one notice
-esc.tier=0
-files[FILE]=day_line():format(1990,'pay:wt-9')..'lancer xp=0 tree=0.0.0\n'
-begin(); esc.tier=0
+files[FILE]=file(1990,0,'1.0','pay:wt-9','lancer earned=0 xp=0\n')
+esc={state='open',tier=0}; begin()
 ledger={{kind='pay',key='wt-9',amount=1,state='done'},{kind='pay',key='wt-10',amount=5,state='done'}}
-quarter(); holds(2000,'pay:wt-10','lancer xp=10 tree=0.0.0\n')
+quarter(); holds(2000,0,'1.0','pay:wt-10','lancer earned=10 xp=10\n')
 seconds(20); assert(told(W.classes.day_full)==1)
--- its nodes change the tools: Quick scan, Shot feed, Calm breath. The cooldown of the tree, the locked enemy's row
-ledger={}
-files[FILE]=day_line():format(0,'-')..'lancer xp=86070 tree=3.0.2\n'
-begin(); M.run('class','ready')
+-- the tier rises with every step of tier 1 bought: one notice
+files[FILE]=file(0,0,'1.14','-','lancer earned=15000 xp=5000 scanner=10.0.0.0.0.0 long_shot=10.0.0.0.0.0\n'); ledger={}
+esc={state='open',tier=1,done=14}; begin()
+local was_told=told(W.classes.steps.enough)
+seconds(20); assert(told(W.classes.steps.enough)==was_told)
+esc.tier,esc.done=2,0; seconds(20); assert(told(W.classes.steps.enough)==was_told+1)
+assert(files[FILE]:find('xp=5000',1,true))
+-- the steps bought change the skill: its numbers in the live rows, a second target with it, the locked enemy's row
+files[FILE]=file(0,0,'1.0','-','lancer earned=1 xp=1 scanner=10.10.5.10.0.0\n')
+begin(); M.run('class','ready'); quarter()
+num('Mark','CalculationValue',-30.5); num('Mark','LifeTime',15.26); num('LongShotHit','CalculationValue',-7)
 local first=#asks
 ct.lock=15; assert(M.classes.use(1)==true)
-assert(#asks==first+2 and asks[first+1]=='228 SBApplyEffectMe 9101192' and asks[first+2]=='228 SBApplyEffectMe 9101101')
-no('wait',1,31)
+assert(#asks==first+2 and asks[first+1]=='228 SBApplyEffectMe 9101055' and asks[first+2]=='228 SBApplyEffectMe 9101222')
+no('wait',1,35) -- The wheel's own cooldown.
 ct.lock=0
--- the tree page and the command take the nodes, the class page shows the level. Escalation's tier opens the late ones
-files[FILE]=day_line():format(0,'-')..'lancer xp=86070 tree=2.0.0\n'
+-- the tree page and the command buy steps: the file at once, the row with the next pass. Escalation's tier opens the
+-- nodes
+files[FILE]=file(0,0,'1.0','-','lancer earned=20000 xp=8500 scanner=10.0.0.0.0.0\n')
 esc={state='broken',tier=2}
-begin(); writes=0
+begin(); writes=0; quarter(); num('Mark','LifeTime',10)
 local function spot(page,id) for _,row in ipairs(page.rows(W)) do if row.id==id then return row end end end
-assert(spot(M.classes_page,'lancer').value=='Chosen, level 20' and spot(M.classes_page,'tachyon').value=='Level 1')
-assert(M.class_tree_page.title(W)=='Class tree' and spot(M.class_tree_page,'long_mark').value=='Taken')
-local ok,note=spot(M.class_tree_page,'deep_mark').select()
-assert(ok==false and note:sub(-#W.classes.tree.why_unread)==W.classes.tree.why_unread,note)
+assert(spot(M.classes_page,'lancer').value=='Chosen' and spot(M.classes_page,'tachyon').value=='')
+assert(M.class_tree_page.title(W)=='Class tree' and spot(M.class_tree_page,'xp').value=='8500 / 25000')
+assert(spot(M.class_tree_page,'scanner').select()==true and spot(M.class_tree_page,'scanner_1').value=='10 / 10')
+clock=clock+1
+local ok,note=spot(M.class_tree_page,'scanner_2').select()
+assert(ok==false and note:sub(-#W.classes.steps.why_unread)==W.classes.steps.why_unread and writes==0,note)
 esc.state='open'
-ok,note=spot(M.class_tree_page,'deep_mark').select()
-assert(ok and note:find('Select again to take it. Cost: 3.',1,true) and writes==0,note)
-ok,note=spot(M.class_tree_page,'deep_mark').select()
-assert(ok and note=='Deep mark taken. Points left: 14.' and writes==1,note)
-holds(0,'-','lancer xp=86070 tree=3.0.0\n')
-local ran,line=M.run('class','take','2')
-assert(ran and line:find('2 Long shot: Quick reload, next Heavy shot (Cost: 2); ',1,true),line)
-holds(0,'-','lancer xp=86070 tree=3.1.0\n')
-ran,line=M.run('class','take','1')
-assert(ran==false and line=='It needs Escalation tier 4.',line)
+ok,note=spot(M.class_tree_page,'scanner_2').select()
+assert(ok and note:find('Now 10.4 s, next step 10.8 s. 500 XP.',1,true) and writes==1,note)
+holds(0,0,'1.0','-','lancer earned=20000 xp=8000 scanner=10.1.0.0.0.0\n')
+num('Mark','LifeTime',10); quarter(); num('Mark','LifeTime',10.4)
+local ran,line=M.run('class','take','long_shot','1')
+assert(ran and line:find('lancer, XP 7500; Scanner 10.1.0.0.0.0; Long shot 1.0.0.0.0.0',1,true),line)
+holds(0,0,'1.0','-','lancer earned=20000 xp=7500 scanner=10.1.0.0.0.0 long_shot=1.0.0.0.0.0\n')
+ran,line=M.run('class','take','scanner','3')
+assert(ran==false and line==W.classes.steps.why_before,line)
 ran,line=M.run('class')
-assert(ran and line:find('Scanner 31 s: ready; Long shot 31 s: ready',1,true),line)
-Player.engaged=function() return true end
-ran,line=M.run('class','reset')
-assert(ran==false and line==W.classes.why_fight,line)
-Player.engaged=function() return false end
-M.run('class','ready')
-assert(M.run('class','reset')); holds(0,'-','lancer xp=86070 tree=0.0.0\n')
-esc={state='open',tier=0}
--- the Modes tab lists it: it opens on its level
+assert(ran and line:find('Scanner 35 s: ready; Long shot 35 s: ready',1,true),line)
+-- steps tried: in the rows with the next pass, the page and the file keep the bought ones. With a friend linked the
+-- bought ones are back in the rows with the next pass
+writes=0
+ran,line=M.run('class','try','scanner','3','10'); assert(ran,line)
+quarter(); num('Mark','CalculationValue',-35); num('Mark','LifeTime',10.4)
+assert(writes==0 and spot(M.class_tree_page,'scanner_3').value=='Escalation tier 3')
+friend_linked=true; quarter(); num('Mark','CalculationValue',-26)
+assert(M.run('class','try','scanner','3','9')==false and M.run('class','try','off')==false)
+friend_linked=false; quarter(); num('Mark','CalculationValue',-35)
+assert(M.run('class','try','off')); quarter(); num('Mark','CalculationValue',-26); num('Mark','LifeTime',10.4)
+-- the Modes tab lists the page: it opens on its first row
 local opened
 for _,tab in ipairs(M.hub_tabs()) do
     if tab.id=='modes' then tab.enter(M.class_tree_page,function(row) opened=row.id; return true end); tab.enter() end
 end
-assert(opened=='level','the tree page is not on the Modes tab')
--- the later cast runs with the passes
-files[FILE]=day_line():format(0,'-')..'descender xp=283620 tree=0.4.0\n'
-files['sbo-class-7656-2.txt']='v1 class=descender\n'
-begin()
-first=#asks; assert(M.classes.use(2)==true and #asks==first+1); quarter(); assert(#asks==first+1)
-seconds(2); assert(#asks==first+2 and asks[#asks]=='228 SBApplyEffectMe 9101157')
+assert(opened=='xp','the tree page is not on the Modes tab')
+-- a replay save has the class, the steps and the XP of the save it was made from, one of an unknown save none
+local source=M.story_replay.source
+files['sbo-class-7656-4.txt']=nil
+status=COOP:gsub('index=2','index=4')..READY; assert(M.classes.state()==nil and M.classes_page.title(W)=='Class')
+M.story_replay.source=function() return 2 end
+assert(M.classes.state()=='lancer' and spot(M.class_tree_page,'xp').value=='7500 / 25000')
+assert(M.run('class','take','long_shot','1'))
+holds(0,0,'1.0','-','lancer earned=20000 xp=7000 scanner=10.1.0.0.0.0 long_shot=2.0.0.0.0.0\n')
+assert(files['sbo-class-progress-7656-4.txt']==nil)
+M.story_replay.source=function() return false end
+local id,no_key=M.classes.state(); assert(id==nil and no_key=='save' and M.class_tree_page.title(W)==nil)
+M.story_replay.source=source; status=COOP..READY; assert(M.classes.state()=='lancer')
+-- a file of the first format is kept beside, XP and steps start from zero
+local old='v1 day=2026-12-14 got=0 last=pay:wt-1\nlancer xp=86070 tree=3.0.2\n'
+files[FILE],esc=old,{state='ready'}; begin(); quarter()
+assert(files['sbo-class-progress-7656-2.old.txt']==old); holds(0,0,'1.0','-','')
+files['sbo-class-progress-7656-2.old.txt']=nil
+-- a closed skill: refused on the wheel, in words, its button is EVE's (below)
+files['sbo-class-7656-2.txt'],files[FILE]='v1 class=splicer\n',nil
+begin(); first=#asks
+local fine,why_closed=M.classes.use(3)
+assert(fine==false and why_closed=='closed' and #asks==first and said[#said]==W.classes.steps.why_closed)
 -- a write that stopped before its rename: the whole text beside it counts. An empty one is no file. A cut one is all
--- that is left of the progress: the tools without nodes, nothing written over it
-files[FILE..'.tmp'],files[FILE]=files[FILE],nil
-begin(); first=#asks; assert(M.classes.use(2) and asks[#asks]=='228 SBApplyEffectMe 9101157' and #asks==first+1)
-files[FILE..'.tmp']='v1 day=2026-12-1'
+-- that is left of the progress: the skills without steps, nothing written over it
+local function shocks(rows,what) -- The rows a Shockwave asks now.
+    local from=#asks
+    M.run('class','ready'); assert(M.classes.use(2)==true)
+    local out={}
+    for i=from+1,#asks do out[#out+1]=asks[i]:match('%d+$') end
+    assert(table.concat(out,' ')==rows,tostring(what)..': '..table.concat(out,' '))
+end
+local AFTER='descender earned=90000 xp=0 shockwave=10.10.10.10.0.0\n'
+files['sbo-class-7656-2.txt'],files[FILE]='v1 class=descender\n',nil
+files[FILE..'.tmp']=file(0,0,'1.0','-',AFTER)
+begin(); shocks('9101044 9101219')
+files[FILE..'.tmp']='v2 day=2026-12-1'
 ledger={{kind='pay',key='wt-1',amount=5,state='done'}}
-begin(); writes=0; assert(M.classes.use(2) and asks[#asks]=='228 SBApplyEffectMe 9101044')
+begin(); writes=0; shocks('9101044')
 seconds(12); assert(writes==0 and select(2,M.run('class','tree'))=='class progress: broken')
 files[FILE..'.tmp'],ledger='',{}
 begin(); writes=0; seconds(12); assert(writes==1 and files[FILE])
 files[FILE..'.tmp']=nil
--- a file another program holds: no nodes, nothing written, read again a second later. The text beside it likewise
-files[FILE]=day_line():format(0,'-')..'descender xp=283620 tree=0.4.0\n'
+-- a file another program holds: no steps, nothing written, read again a second later. The text beside it likewise
+files[FILE]=file(0,0,'1.0','-',AFTER)
 for _,held in ipairs({FILE,FILE..'.tmp'}) do
     begin()
     local real,kept=M.link.read_file,files[FILE]
@@ -506,60 +582,39 @@ for _,held in ipairs({FILE,FILE..'.tmp'}) do
         if n==held then return nil,'locked',13 end
         return real(n),'none',files[n]==nil and 2 or nil
     end
-    writes=0; seconds(12); assert(writes==0)
-    assert(M.classes.use(2) and asks[#asks]=='228 SBApplyEffectMe 9101044',held)
-    M.link.read_file=real; seconds(1); M.run('class','ready')
-    assert(M.classes.use(2) and asks[#asks]=='228 SBApplyEffectMe 9101157',held)
+    writes=0; seconds(12); assert(writes==0); shocks('9101044',held)
+    M.link.read_file=real; seconds(1); shocks('9101044 9101219',held)
     files[FILE],files[FILE..'.tmp']=kept,nil
 end
--- a damaged file: the tools without nodes, the file the same byte for byte, its ledger lines not lost
-local damaged=day_line():format(0,'-')..'descender xp=283620 tree=0.9.0\n'
+-- a damaged file: the skills without steps, the file the same byte for byte, its ledger lines not lost
+local damaged=file(0,0,'1.0','-','descender earned=90000 xp=0 shockwave=10.11.0.0.0.0\n')
 files[FILE]=damaged
 begin(); ledger={{kind='pay',key='wt-1',amount=5,state='done'}}
 Player.engaged=function() return true end
-writes=0; assert(M.classes.use(2) and asks[#asks]=='228 SBApplyEffectMe 9101044'); seconds(60)
+writes=0; shocks('9101044'); seconds(60)
 assert(files[FILE]==damaged and writes==0)
 Player.engaged=function() return false end
--- Survival Protocol off: tools give their XP all the same. Escalation off: nothing counts, the lines wait
-files[FILE]=day_line():format(0,'pay:wt-0')
+-- Survival Protocol off: skills give their XP all the same. Escalation off: nothing counts, the lines wait
+files[FILE]=file(0,0,'1.0','pay:wt-0')
 begin(); M.sp_raid=Loader.STUB
 Player.engaged=function() return true end
-assert(M.classes.use(2)); seconds(40); holds(2,'pay:wt-0','descender xp=2 tree=0.0.0\n')
+assert(M.classes.use(2)); seconds(40); holds(2,2,'1.0','pay:wt-0','descender earned=2 xp=2\n')
 begin(); M.escalation=Loader.STUB; ledger={{kind='pay',key='wt-0',amount=5,state='done'},
     {kind='pay',key='wt-1',amount=5,state='done'}}
-assert(M.classes.use(2)); seconds(40); holds(2,'pay:wt-0','descender xp=2 tree=0.0.0\n')
+assert(M.classes.use(2)); seconds(40); holds(2,2,'1.0','pay:wt-0','descender earned=2 xp=2\n')
 Player.engaged=function() return false end
 -- the player's own save and Online: no read, no write
 for _,line in ipairs({'slot=main index=2 marker=none saves=main\n','slot=online index=0 marker=none saves=online\n'}) do
     status='mod=x steamid=7656\n'..line
-    begin(); reads,writes=0,0; seconds(40); assert(reads==0 and writes==0,line)
+    begin(); reads,writes,looks=0,0,0; seconds(40); assert(reads==0 and writes==0 and looks==0,line)
 end
 status=COOP..READY
 files[FILE]=nil
 files['sbo-class-7656-2.txt']='v1 class=lancer\n'
--- The Burst buttons (burst/) over fake tables: the class's skills on them, their start, the gauge, EVE's own four back.
--- The rows line of the native part says that ours are in the tables.
-local Skills=require('fight.classes.burst.skills')
+-- The Burst buttons (burst/) over the fake tables: the class's skills on them, their start, the gauge, EVE's own four
+-- back. The rows line of the native part says that ours are in the tables.
 local BURST='burst=%d/1600 open=%d cool=0.0,0.0,0.0,0.0\n'
-local IN='classes=rows added=151/151 asks=1 spawns=0\n'
-local real_find=StaticFindObject
-local commands,slot_skills={},{}
-for _,b in ipairs(Skills.BUTTONS) do commands[b.command]={SkillAlias=b.skill,SkillPriorityAlias=b.priority} end
-for _,n in ipairs({'Burst1','Burst2','Burst3','Burst4','VitalStrike'}) do
-    slot_skills['SBOClass_'..n]={CoolTime=1.0,UseEnergyAmount=600.0}
-end
-local function data(rows)
-    return {type=function() return 'UObject' end,IsValid=function() return true end,
-        FindRow=function(_,row) return rows[row] end}
-end
-local tables={SkillCommandTable=data(commands),SkillTable=data(slot_skills)}
-local looks=0
-StaticFindObject=function(path)
-    local t=path:match('^/Game/Local/Data/(%w+)%.')
-    if not t then return real_find(path) end
-    looks=looks+1
-    return tables[t]
-end
+local IN='classes=rows added=103/103 asks=1 spawns=0\n'
 local function points(want) -- The four buttons, - for EVE's own as shipped.
     local out={}
     for i,b in ipairs(Skills.BUTTONS) do
@@ -579,7 +634,8 @@ end
 -- before the rows are in the tables nothing is looked for. No class: the four as shipped, no poll
 buttons('vitalist')
 status=COOP..READY..BURST:format(1600,1)
-quarter(); points('- - - -'); assert(looks==0)
+M.class_rows.ready=function() return false end
+looks=0; quarter(); points('- - - -'); assert(looks==0)
 buttons(nil)
 quarter(); frame(); points('- - - -'); assert(ct.burst_polls==0)
 assert(select(2,M.run('class')):find('Burst buttons: 1 own, 2 own, 3 own, 4 own (burst=1600/1600 open=1',1,true))
@@ -593,7 +649,7 @@ ct.burst={2}; frame(); assert(ct.burst_polls==1 and #asks==first)
 ct.burst={1}; frame(); assert(#asks==first+1 and asks[#asks]=='228 SBApplyEffectMe 9101001')
 ct.burst={3}; frame(); ct.burst={4}; frame(); frame(); assert(#asks==first+1)
 Player.engaged=function() return false end
-seconds(40); holds(4,'-','vitalist xp=4 tree=0.0.0\n')
+seconds(40); holds(4,4,'1.0','-','vitalist earned=4 xp=4\n')
 -- one clock: the button waits for it too, the wheel waits for the button, the button for the wheel, at once
 ct.burst={1}; frame(); no('wait',1,12)
 quarter(); assert(slot_skills.SBOClass_Burst1.UseEnergyAmount==1000000,'locked after its own use')
@@ -602,6 +658,20 @@ ct.burst={1}; frame()
 assert(select(2,M.run('class','ready')) and M.classes.use(1)==true)
 assert(slot_skills.SBOClass_Burst1.UseEnergyAmount==1000000,'locked with the use')
 M.run('class','ready'); quarter(); assert(slot_skills.SBOClass_Burst1.UseEnergyAmount==500)
+-- the steps bought: the button's Burst, its cooldown and its charges
+files[FILE]=file(0,0,'1.0','-','vitalist earned=9 xp=0 heal_pulse=10.10.10.10.10.0 vital_strike=10.10.10.10.10.0\n')
+begin(); quarter()
+assert(slot_skills.SBOClass_Burst1.CoolTime==3 and slot_skills.SBOClass_VitalStrike.UseEnergyAmount==450)
+num('HealPulse','CalculationValue',49.05)
+assert(select(2,M.run('class')):find(
+    '1 heal_pulse 500 / 9 s, 2 of 2 left, 2 vital_strike 450 / 6 s, 1 of 1 left, 3 own',1,true))
+ct.burst={1}; frame(); seconds(3); assert(slot_skills.SBOClass_Burst1.UseEnergyAmount==500,'a second charge')
+ct.burst={1}; frame(); seconds(3); assert(slot_skills.SBOClass_Burst1.UseEnergyAmount==1000000,'none left')
+-- Slow field is closed: button 3 is EVE's own until it is opened. Second wind has no button
+buttons('splicer'); quarter(); points('Burst1 Burst2 - -')
+files[FILE]=file(0,0,'1.0','-','splicer earned=1000 xp=1000\n'); begin(); quarter(); points('Burst1 Burst2 - -')
+assert(M.run('class','take','slow_field')); quarter(); points('Burst1 Burst2 Burst3 -')
+buttons('vitalist'); quarter(); first=#asks
 -- a closed gauge: the game's own row opens it, every 2 s until it is open, not in a cutscene
 local function opened()
     local n=0
@@ -622,7 +692,7 @@ assert(#asks==before and table.concat(printed,'|'):find('heal_pulse took its Bur
 status=COOP..READY..IN..BURST:format(1600,1)
 -- the test words: any built skill on a button, gone at auto, another class or another save
 assert(M.run('class','burst','3','ricochet')==true)
-quarter(); points('Burst1 VitalStrike Burst3 -')
+quarter(); points('Burst1 VitalStrike Burst3 -'); num('Ricochet','LifeTime',10)
 before=#asks; ct.burst={3}; frame(); assert(asks[#asks]=='228 SBApplyEffectMe 9101041' and #asks==before+1)
 M.run('class','ready')
 M.run('class','burst','1','vital_strike'); quarter(); points('VitalStrike VitalStrike Burst3 -')

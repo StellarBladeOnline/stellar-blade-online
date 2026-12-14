@@ -7,7 +7,7 @@
 // row starts known, nothing of a template's own job left (flag, end chain, end condition, potion upgrade, show, delay,
 // death kind), no effect without an end, none in a save, no slowing of the whole world, the stats that come
 // back, the damage and barrier bounds, the stasis lives on the slowed clock, the bands of control, the slow field, what
-// each row of the class trees and of the node steps changes of the row it copies, the heals that count once in 0.4 s.
+// each row of the node steps changes of the row it copies, the heals that count once in 0.4 s.
 // For the Burst skills: the two chains of steps, no upgrade, tag or acquisition of EVE's left, the blow's rate, its
 // heal, no row that writes a cooldown or a cost. For the mending field: what its effect makes and that actor's effects.
 #include "fight/classes/classes_rows.h"
@@ -214,9 +214,9 @@ int main() {
   const auto rows = build();
   const auto row = [&](const std::string &name) -> const Fields & { return rows.at("SBOClass_" + name); };
 
-  // IDs and names: 12 filters, then the 127 effects of the tools, trees and node steps in ID order, then the Burst
-  // skills' 11 rows, then the only CharacterTable row. Every one unique and every patch of one row.
-  assert(kClassesRows == 151 && !std::strcmp(kClasses.word, "classes"));
+  // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
+  // 11 rows, then the only CharacterTable row. Every one unique and every patch of one row.
+  assert(kClassesRows == 103 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -227,7 +227,7 @@ int main() {
                {Table::skill, "Burst1", 9102001},      {Table::skill, "Burst2", 9102002},
                {Table::skill, "Burst3", 9102003},      {Table::skill, "Burst4", 9102004},
                {Table::skill, "VitalStrike", 9102005}, {Table::character, "Field", 9102301}};
-  constexpr size_t kTools = 139; // The rows before them.
+  constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
   std::set<uint32_t> ids;
@@ -238,7 +238,7 @@ int main() {
     assert(r.first == patches);
     patches += r.count;
     if (r.table == Table::filter) {
-      assert(filters++ == i && r.id == (filters <= 6 ? 9101900 : 9101904) + filters);
+      assert(filters++ == i && r.id == (filters <= 5 ? 9101900 : 9101905) + filters);
       continue;
     }
     if (i >= kTools) {
@@ -247,23 +247,21 @@ int main() {
       continue;
     }
     const size_t step = i - (kTools - 33); // The node steps' effects: 9101201 to 9101233, none left out.
-    assert(r.table == Table::effect && r.id > last && (i < kTools - 33 ? r.id <= 9101194 : r.id == 9101201 + step));
+    assert(r.table == Table::effect && r.id > last && (i < kTools - 33 ? r.id <= 9101143 : r.id == 9101201 + step));
     last = r.id;
   }
-  assert(filters == 12 && patches == sizeof kClassesPatches / sizeof kClassesPatches[0]);
+  assert(filters == 11 && patches == sizeof kClassesPatches / sizeof kClassesPatches[0]);
 
   // The rows a row may start and the filters it may name: ours, or these shipped ones.
   const std::set<std::string> effects_ok = {"HitStun"}, filters_ok = {"Self"};
   // Those that wait, those that end early, EVE's damage reduction by Flag (the rows of one Flag never run together).
   const std::map<std::string, float> waits = {
-      {"ShieldFill", 0.1f}, {"ShieldSome", 0.1f}, {"LongShot", 1},  {"LongShotLock", 1}, {"Shot2", 1},
-      {"Shot2Lock", 1},     {"Shot3", 0.4f},      {"Shot3Lock", 0.4f}, {"AfterGlow", 5},
+      {"ShieldFill", 0.1f}, {"LongShot", 1}, {"LongShotLock", 1}, {"AfterGlow", 5},
       {"PulseShield", 0.1f}, {"StrikeShield", 0.1f}, {"FieldShield", 0.1f}, {"BraceShield", 0.1f},
       {"BarrierShield", 0.1f}, {"BatteryShield", 0.1f}, {"SurgeShield", 0.1f}, {"BreakerShield", 0.1f},
       {"ScanNext", 0.1f}, {"StasisNextA", 0.1f}, {"StasisNextB", 0.1f}, {"StasisNextC", 0.1f},
       {"ShockAgain", 2}, {"ShieldAgain", 8}};
-  const std::set<std::string> early = {"SecondWind", "SecondWind2", "SecondWind3", "SecondWind4", "Mark",
-                                       "Mark2",      "Mark3",       "Barrier",     "Barrier2"};
+  const std::set<std::string> early = {"SecondWind", "Mark", "Barrier"};
   // What a few of the node steps' rows keep of their template's job: the field's actor sets up, heals and dies, the
   // stun ends an enemy's skill.
   const std::map<std::string, std::string> chains = {{"FieldSetup", "SBOClass_FieldArea"},
@@ -320,11 +318,8 @@ int main() {
     if (s == 71 && num(f, value) > 0)
       reduce[own] = std::max(reduce[own], num(f, value) / 100);
   }
-  // EVE's damage reduction stays under all of it: the best brace and Mechanist's cover, were both to run.
-  float all = 0;
-  for (const auto &[own, most] : reduce)
-    all += most;
-  assert(reduce.size() == 2 && near(reduce["SBOClass_Brace"], 0.45f) && near(all, 0.6f) && all < 1);
+  // Only Brace cuts the damage EVE takes before any step. tests/lua/.../progress/steps_test.lua has the highest sum.
+  assert(reduce.size() == 1 && near(reduce["SBOClass_Brace"], 0.35f));
   // The barrier: above 1 with her own rows a shot would heal her. It stays under that with the best gears and
   // exospines (Gear_RangeAttackDamageReductionRate_3_MK2, Gear_MeleeRangeDamageReductionRate_3_MK2_Range,
   // P_Protector_Survive1_MK2_2, P_Protector_Recovery2_MK2_Effect_RangeDmgReduce). With the three
@@ -336,15 +331,15 @@ int main() {
   assert(hers + barrier < 1 && !ends(full, hers + barrier) && ends(full, hers + 3 * 0.1f + barrier) && ends(full, 1));
   assert(num(row("Brace"), life) == 8 && near(num(row("Counter"), value), 0.1f) && num(row("Surge"), stat_type) == 28);
   // The mark raises the damage the enemy takes, on the enemy alone.
-  assert(num(row("Mark"), stat_type) == 71 && num(row("Mark"), value) == -25 && text(row("Mark"), filter) == "Self");
+  assert(num(row("Mark"), stat_type) == 71 && num(row("Mark"), value) == -26 && text(row("Mark"), filter) == "Self");
   // It ends at once on an enemy that shipped rows hold at 90 % or more (FinalHPDamageReduceRate090_*, 100_*,
-  // M_Common_PhaseChangeReady) and stays on one at 70 % (M_Maelstrom) or less.
-  for (const char *name : {"Mark", "Mark2", "Mark3"}) {
-    const std::string mark = text(row(name), end1);
-    assert(mark.find("\"checkActorStat\":\"ActorStatType_FinalHPDamageReduceRate\"") != std::string::npos);
+  // M_Common_PhaseChangeReady) and stays on one at 70 % (M_Maelstrom) or less. One threshold for the mark before any
+  // step and with all of them (progress/skill_nodes.lua: 26 to 45 %).
+  const std::string mark = text(row("Mark"), end1);
+  assert(mark.find("\"checkActorStat\":\"ActorStatType_FinalHPDamageReduceRate\"") != std::string::npos);
+  for (const float taken : {num(row("Mark"), value), -45.0f})
     for (const float shipped : {90.0f, 99.0f, 100.0f, 70.0f, 30.0f, 0.0f})
-      assert(ends(mark, (shipped + num(row(name), value)) / 100) == (shipped >= 90));
-  }
+      assert(ends(mark, (shipped + taken) / 100) == (shipped >= 90));
 
   // The second wind: EVE's HP stops at 5 %, at 6 % or less it ends in its heal.
   const std::string wind = text(row("SecondWind"), end1);
@@ -371,7 +366,8 @@ int main() {
     assert(text(f, check_none) == "M_Common_PhaseChangeReady" && text(f, flag) == "SBOClass_Stasis");
     const std::string parent = std::string("Stasis") + s.name[6];
     assert(list(text(row(parent), children)).count(std::string("SBOClass_") + s.name) == 1);
-    assert(list(text(row(parent), children)).size() == 3 && text(row(parent), filter) == "SBOClass_One1500");
+    assert(list(text(row(parent), children)).count("SBOClass_Picked") == 1); // The second cast takes another enemy.
+    assert(list(text(row(parent), children)).size() == 4 && text(row(parent), filter) == "SBOClass_One1500");
   }
   // The shield breaker: one row of the two for each rank.
   assert(text(row("BreakerHit"), ranks) == "Animal|Normal1|Normal2|Normal3|Elite" &&
@@ -383,7 +379,7 @@ int main() {
   const struct {
     const char *name;
     float seconds;
-    const char *filter = "Enemy_3DCircle", *slow = "-50";
+    const char *filter = "SBOClass_SlowArea", *slow = "-50";
   } fields[] = {{"SlowA", 8}, {"SlowB", 6}, {"SlowC", 4}, {"BarrierSlow", 10, "SBOClass_Area600", "-30"}};
   for (const auto &s : fields) {
     const std::string area = text(row(s.name), action_value1);
@@ -398,6 +394,16 @@ int main() {
   assert(num(row("Area600"), far) == 600 && num(row("Area600"), many) == 1);
   assert(num(row("One1500"), far) == 1500 && num(row("One1500"), many) == 0);
   assert(num(row("One4000"), far) == 4000 && num(row("One4000"), many) == 0);
+  // Each area whose reach the steps change has a filter of its own.
+  assert(text(row("Shockwave"), filter) == "SBOClass_ShockFilter" &&
+         text(row("ShockAgain"), filter) == "SBOClass_ShockFilter" &&
+         text(row("RicochetArea"), filter) == "SBOClass_RicochetFilter" &&
+         text(row("Breaker"), filter) == "SBOClass_BreakerFilter");
+  assert(text(row("Ricochet"), hit_chain) == "SBOClass_RicochetArea|SBOClass_RicochetHeal" &&
+         text(row("Surge"), hit_chain) == "SBOClass_SurgeHeal");
+  // The scanner and its second cast say which enemy they took.
+  for (const char *name : {"Scan", "ScanLock", "ScanNext"})
+    assert(text(row(name), children) == "SBOClass_Mark|SBOClass_Picked");
   assert(num(row("RicochetArea"), overlap) == 2 && near(num(row("RicochetArea"), life), 0.4f) &&
          text(row("RicochetArea"), hit_chain).empty() && text(row("RicochetHit"), hit_chain).empty());
   // The same tool on the enemy EVE is locked on to: TargetType 9 (Target_LockOn, 0x141c73660) and nothing else
@@ -406,9 +412,7 @@ int main() {
     const char *nearest, *lock, *filter;
   } locks[] = {{"Scan", "ScanLock", "Lock1500"}, {"LongShot", "LongShotLock", "Lock4000"},
                {"StasisA", "StasisALock", "Lock1500"}, {"StasisB", "StasisBLock", "Lock1500"},
-               {"StasisC", "StasisCLock", "Lock1500"}, {"Scan2", "Scan2Lock", "Lock1500"},
-               {"Scan3", "Scan3Lock", "Lock1500"},     {"Shot2", "Shot2Lock", "Lock4000"},
-               {"Shot3", "Shot3Lock", "Lock4000"},     {"One1500", "Lock1500", nullptr},
+               {"StasisC", "StasisCLock", "Lock1500"}, {"One1500", "Lock1500", nullptr},
                {"One4000", "Lock4000", nullptr}};
   for (const auto &l : locks) {
     Fields same = row(l.nearest);
@@ -425,89 +429,17 @@ int main() {
   const struct {
     const char *name;
     float times;
-  } hits[] = {{"SentryHit", 0.5f}, {"RicochetHit", 0.35f}, {"ShockwaveHit", 2}, {"LongShotHit", 3},
-              {"SentryHit3", 0.7f}, {"ShockHit2", 2.6f},    {"ShotHit2", 4}};
+  } hits[] = {{"SentryHit", 0.5f}, {"RicochetHit", 0.35f}, {"ShockwaveHit", 4.5f}, {"LongShotHit", 7}};
   for (const auto &h : hits)
     assert(num(row(h.name), stat_type) == 1 && num(row(h.name), calc) == 1 && near(num(row(h.name), value), -h.times));
   // The sentry: 12 s, one hit a second, a hit's filter of one enemy, and its end ends no grenade.
   assert(num(row("Sentry"), life) == 12 && num(row("Sentry"), loop) == 1 && num(row("Sentry"), ignore_time) == 0 &&
          text(row("Sentry"), loop_filter) == "SBOClass_One1500");
 
-  // The class trees' rows: each is a tool's row with these fields changed and no other.
-  const auto wind_to = [&](std::string heal) {
-    std::string out = wind;
-    const std::string from = "SBOClass_SecondWindHeal";
-    return out.replace(out.find(from), from.size(), "SBOClass_" + heal);
-  };
-  const std::string wind3 = wind_to("SecondWindHeal3"), wind4 = wind_to("SecondWindHeal4");
-  std::string mark3 = text(row("Mark"), end1);
-  mark3.replace(mark3.find("0.6"), 3, "0.5");
-  const struct {
-    const char *name, *tool;
-    Fields changed;
-  } tree[] = {
-      {"HealSome", "HealPulse", {{value, 10}}},
-      {"ShieldSome", "ShieldFill", {{value, 40}}},
-      {"BetaSome", "Battery", {{value, 100}}},
-      {"HealPulse2", "HealPulse", {{value, 45}}},
-      {"AfterGlow", "HealPulse", {{value, 15}, {delay, 5}}},
-      {"SecondWind2", "SecondWind", {{life, 120}}},
-      {"SecondWindHeal3", "SecondWindHeal", {{value, 60}}},
-      {"SecondWind3", "SecondWind", {{life, 120}, {end1, wind3.c_str()}}},
-      {"SecondWindHeal4", "SecondWindHeal", {{value, 60}, {children, "SBOClass_Brace"}}},
-      {"SecondWind4", "SecondWind", {{life, 120}, {end1, wind4.c_str()}}},
-      {"Sentry2", "Sentry", {{life, 16}}},
-      {"SentryHit3", "SentryHit", {{value, -0.7f}}},
-      {"Sentry3", "Sentry", {{life, 16}, {loop_children, "SBOClass_SentryHit3"}}},
-      {"Sentry4", "Sentry", {{life, 16}, {loop_children, "SBOClass_SentryHit3"}, {loop, 0.7f}}},
-      {"ShieldUp2", "ShieldUp", {{life, 20}}},
-      {"ShieldUp3", "ShieldUp", {{life, 20}, {value, 0.75f}}},
-      {"Brace2", "Brace", {{life, 10}}},
-      {"Brace3", "Brace", {{life, 10}, {value, 45}}},
-      {"Battery2", "Battery", {{value, 400}}},
-      {"Barrier2", "Barrier", {{life, 14}}},
-      {"Cover", "Brace", {{flag, "SBOClass_Cover"}, {value, 15}, {life, 14}, {overlap, 1}}},
-      {"Ricochet2", "Ricochet", {{life, 14}}},
-      {"RicochetArea3", "RicochetArea", {{children, "SBOClass_SentryHit"}}},
-      {"Ricochet3", "Ricochet", {{life, 14}, {hit_chain, "SBOClass_RicochetArea3"}}},
-      {"ShockHit2", "ShockwaveHit", {{value, -2.6f}}},
-      {"Shock2", "Shockwave", {{children, "SBOClass_ShockHit2|HitStun"}}},
-      {"Shock3", "Shockwave", {{children, "SBOClass_ShockHit2|HitStun"}, {filter, "SBOClass_Area900"}}},
-      {"AttackUp", "Surge", {{value, 0.1f}, {hit_chain, ""}, {show, ""}}}, // The ricochet shows the same already.
-      {"Mark2", "Mark", {{life, 14}}},
-      {"Scan2", "Scan", {{children, "SBOClass_Mark2"}}},
-      {"Mark3", "Mark", {{life, 14}, {value, -35}, {end1, mark3.c_str()}}},
-      {"Scan3", "Scan", {{children, "SBOClass_Mark3"}}},
-      {"ShotHit2", "LongShotHit", {{value, -4}}},
-      {"Shot2", "LongShot", {{children, "SBOClass_ShotHit2"}}},
-      {"Shot3", "LongShot", {{children, "SBOClass_ShotHit2"}, {delay, 0.4f}}},
-      {"Counter2", "Counter", {{life, 11}}},
-      {"Counter3", "Counter", {{life, 11}, {value, 0.14f}}},
-      {"Surge2", "Surge", {{life, 13}}},
-      {"Surge3", "Surge", {{life, 13}, {value, 0.25f}}},
-      {"SurgeHeal4", "SurgeHeal", {{value, 2}}},
-      {"Surge4", "Surge", {{life, 13}, {value, 0.25f}, {hit_chain, "SBOClass_SurgeHeal4"}}},
-      {"BreakerHit2", "BreakerHit", {{value, -45}}},
-      {"BreakerBoss2", "BreakerBoss", {{value, -25}}},
-      {"Breaker2", "Breaker", {{children, "SBOClass_BreakerHit2|SBOClass_BreakerBoss2"}}},
-      {"Breaker3", "Breaker", {{children, "SBOClass_BreakerHit2|SBOClass_BreakerBoss2|HitStun"}}},
-      {"Area900", "Area600", {{far, 900}}},
-  };
-  assert(sizeof tree / sizeof tree[0] == 46); // With the 4 ...Lock rows above: all 50.
-  for (const auto &t : tree) {
-    Fields want = row(t.tool);
-    for (const auto &[at, v] : t.changed)
-      want[at] = v;
-    const Fields &f = row(t.name);
-    assert(f.size() == want.size());
-    for (const auto &[at, v] : want)
-      assert(num(f, Field(at)) == v.f && text(f, Field(at)) == v.s);
-  }
-
   // The node steps' rows (progress/skill_nodes.lua): each is its template with these fields changed and no other. What
   // Lua writes starts at the value before any step: 0 for an effect that a node adds.
   std::string barrier_slow = text(row("SlowA"), action_value1);
-  barrier_slow.replace(barrier_slow.find("Enemy_3DCircle"), 14, "SBOClass_Area600");
+  barrier_slow.replace(barrier_slow.find("SBOClass_SlowArea"), 17, "SBOClass_Area600");
   barrier_slow.replace(barrier_slow.find("-50"), 3, "-30");
   const std::string next = std::string(kNoTarget) + "|SBOClass_Picked", field = summon("SBOClass_Field");
   const struct {
@@ -520,6 +452,8 @@ int main() {
       {"FieldTarget", "Item_Heal_GrenadeArea_Target", {{far, 400}}},
       {"SlowArea", "Enemy_3DCircle", {{far, 900}}},
       {"NextTarget", "One1500", {{without, next.c_str()}, {easy_without, next.c_str()}}},
+      {"AfterGlow", "HealPulse", {{value, 0}, {delay, 5}}},
+      {"Cover", "Brace", {{flag, "SBOClass_Cover"}, {value, 0}, {life, 10}, {overlap, 1}}},
       {"PulseShield", "ShieldFill", {{value, 0}}},
       {"StrikeShield", "ShieldFill", {{value, 0}, {overlap, 2}, {life, 0.4f}}},
       {"Field", "Item_Heal_Grenade", {{action_value1, field.c_str()}}},
@@ -556,7 +490,7 @@ int main() {
       {"SlowHeal", "HealPulse", {{value, 0}}},
       {"Picked", "RicochetArea", {{overlap, 1}, {life, 0.25f}, {filter, "Self"}, {children, ""}}},
   };
-  assert(sizeof steps / sizeof steps[0] == 39); // With the CharacterTable row: all 40.
+  assert(sizeof steps / sizeof steps[0] == 41); // All that only a node starts, but for the CharacterTable row.
   for (const auto &t : steps) {
     Fields want = kShipped.count(t.of) ? kShipped.at(t.of) : row(t.of);
     for (const auto &[at, v] : t.changed)
@@ -584,9 +518,6 @@ int main() {
   for (const auto &[name, f] : rows)
     covers += text(f, flag) == "SBOClass_Cover";
   assert(covers == 1);
-
-  // A heal row's filter is EVE herself, so the hard return's brace lands on her.
-  assert(text(row("SecondWindHeal4"), filter) == "Self" && text(row("Brace"), filter) == "Self");
 
   // The Burst skills. Their steps from the first to the end, shipped ones at the end included.
   const auto step = [&](const std::string &name) -> const Fields & {
@@ -626,7 +557,8 @@ int main() {
     assert((num(step(at), step_type) == 1) == (at == "SBOClass_VitalBlow") &&
            text(step(at), step_result) == (at == "SBOClass_VitalBlow" ? "SBOClass_VitalHit" : ""));
   assert(num(row("VitalStrike"), hurt) == 6 && num(row("VitalStrike"), shield_hurt) == 6);
-  assert(text(row("VitalHit"), self_effects) == "[{\"Alias\":\"SBOClass_VitalHeal\"}]" &&
+  assert(text(row("VitalHit"), self_effects) ==
+             "[{\"Alias\":\"SBOClass_VitalHeal\"}, {\"Alias\":\"SBOClass_StrikeShield\"}]" &&
          text(row("VitalHit"), target_effects).find("SBOClass_") == std::string::npos &&
          text(row("VitalHit"), hit_effects).find("P_Eve_SkillTree") == std::string::npos);
   // SB starts those rows once for each enemy hit, so each is Unique.

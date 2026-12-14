@@ -1,10 +1,11 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- fight/classes/burst/slots.lua over fake tables: the buttons of a class pointed at our rows, Burst and cooldown written
--- before the names; every other button, and all four with none asked for, as shipped, also after a Lua reload; a skill
--- that cools down too dear to start; a row another mod changed never written; a write that fails leaves the row as
--- shipped; a pass with nothing new writes nothing, a check every 2 s repairs.
+-- fight/classes/burst/slots.lua over fake tables: the buttons of a class pointed at our rows, Burst and cooldown
+-- written before the names; every other button, and all four with none asked for, as shipped, also after a Lua reload;
+-- a skill that is held too dear to start; 3 s in the row of one with two charges; a row another mod changed never
+-- written; a write that fails leaves the row as shipped; a pass with nothing new writes nothing, a check every 2 s
+-- repairs.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Slots=require('fight.classes.burst.slots')
 local Skills=require('fight.classes.burst.skills')
@@ -15,7 +16,7 @@ local function row(key,fields) -- As a live row: reads give what was written las
     return setmetatable({},{__index=fields,__newindex=function(_,f,v)
         if refuse[key..' '..f] then error('no write') end
         writes[#writes+1]=('%s %s=%s'):format(key,f,type(v)=='table' and v.text or ('%g'):format(v))
-        fields[f]=type(v)=='table' and name(v.text) or v+0.0
+        fields[f]=type(v)=='table' and name(v.text) or string.unpack('f',string.pack('f',v)) -- 4 bytes, as the game.
     end})
 end
 local commands,skills={},{}
@@ -33,10 +34,15 @@ end
 local tables={['/Game/Local/Data/SkillCommandTable.SkillCommandTable']=data(commands),
     ['/Game/Local/Data/SkillTable.SkillTable']=data(skills)}
 function StaticFindObject(path) return tables[path] end
-local now,held,active,logs=0,{},{},{}
+local now,held,own,logs=0,{},{},{} -- own: by skill, what its steps changed.
+local Steps=require('fight.classes.progress.steps')
+local function button(id) -- As tools/use.lua's.
+    local v,x=Steps.values(id),own[id] or {}
+    return {cost=x.cost or v.cost,cooldown=x.cooldown or v.cooldown,charges=x.charges or 1,left=x.left or 1,
+        held=held[id]==true}
+end
 local function new()
-    return Slots.new({held=function(id) return held[id]==true end,active=function(id) return active[id] or 0 end,
-        clock=function() return now end,log=function(m) logs[#logs+1]=m end})
+    return Slots.new({button=button,clock=function() return now end,log=function(m) logs[#logs+1]=m end})
 end
 local s=new()
 local function pass(want) writes={}; now=now+0.25; s.tick(want); return table.concat(writes,'\n') end
@@ -62,23 +68,30 @@ SBOClass_VitalStrike CoolTime=8
 P_Eve_Sword_Burst_FinishAttack1_1 SkillAlias=SBOClass_VitalStrike
 P_Eve_Sword_Burst_FinishAttack1_1 SkillPriorityAlias=None]],table.concat(writes,'\n'))
 shipped(3,4)
-local id,cooldown=s.id(1)
-assert(id=='heal_pulse' and cooldown==12 and s.id(2)=='vital_strike' and s.id(3)==nil)
-assert(s.line()=='1 heal_pulse 500 / 12, 2 vital_strike 600 / 8, 3 own, 4 own',s.line())
+assert(s.id(1)=='heal_pulse' and s.id(2)=='vital_strike' and s.id(3)==nil)
+assert(s.line()=='1 heal_pulse 500 / 12 s, 1 of 1 left, 2 vital_strike 600 / 8 s, 1 of 1 left, 3 own, 4 own',s.line())
 for _=1,12 do assert(pass(VITALIST)=='','nothing new') end
 -- used, by the wheel or a button: the button refuses, then works again
 held.heal_pulse=true
 assert(pass(VITALIST)=='SBOClass_Burst1 UseEnergyAmount=1e+06' and cost('Burst1')==1000000)
-assert(s.line():find('1 heal_pulse 500 / 12 locked while it cools down, 2',1,true),s.line())
+assert(s.line():find('1 heal_pulse 500 / 12 s, 1 of 1 left, locked, 2',1,true),s.line())
 held.heal_pulse=nil
 assert(pass(VITALIST)=='SBOClass_Burst1 UseEnergyAmount=500')
--- another class: the third button too, a long effect holds the cooldown, an instant one does not
-active={slow_field=8,mending_field=15,counter_window=8,surge=20}
+-- steps bought: the Burst and the cooldown in the next pass, a half number once. With two charges the game's own
+-- cooldown is the 3 s between two starts
+own={heal_pulse={cooldown=11.7},vital_strike={cost=585}}
+assert(pass(VITALIST)=='SBOClass_Burst1 CoolTime=11.7\nSBOClass_VitalStrike UseEnergyAmount=585')
+now=now+2; assert(pass(VITALIST)=='','11.7 holds')
+own={heal_pulse={cooldown=9,charges=2,left=1}}
+assert(pass(VITALIST)=='SBOClass_Burst1 CoolTime=3\nSBOClass_VitalStrike UseEnergyAmount=600' and Slots.LEAST==3)
+assert(s.line():find('1 heal_pulse 500 / 9 s, 1 of 2 left, 2',1,true),s.line())
+own={}; assert(pass(VITALIST)=='SBOClass_Burst1 CoolTime=12')
+-- another class: the third button too. The row holds the cooldown alone: the lock waits for the effect
 pass(Skills.OF.splicer); assert(names(2)=='SBOClass_Burst2 None' and names(3)=='SBOClass_Burst3 None'); shipped(4)
 pass(Skills.OF.overseer); shipped(3,4)
-assert(select(2,s.id(1))==15.5 and skills.SBOClass_Burst1.CoolTime==15.5)
+assert(skills.SBOClass_Burst1.CoolTime==15 and skills.SBOClass_Burst2.CoolTime==12)
 pass(Skills.OF.tachyon)
-assert(skills.SBOClass_Burst1.CoolTime==15 and skills.SBOClass_Burst2.CoolTime==20.5)
+assert(skills.SBOClass_Burst1.CoolTime==15 and skills.SBOClass_Burst2.CoolTime==20)
 -- back: at once, with no pass
 s.tick({}); shipped(1,2,3,4); assert(s.id(1)==nil)
 pass(VITALIST); assert(names(1)=='SBOClass_Burst1 None','pointed again after back')
@@ -127,6 +140,7 @@ shipped(1)
 -- our rows are not in the tables, then no table at all: EVE's own, nothing raised
 s.tick({}); local gone=skills.SBOClass_Burst1; skills.SBOClass_Burst1=nil
 pass(VITALIST); shipped(1); assert(s.id(1)==nil); skills.SBOClass_Burst1=gone
-s.tick({}); tables={}; package.loaded['core.unreal']=nil; package.loaded['fight.classes.burst.slots']=nil
+s.tick({}); tables={}; package.loaded['core.unreal']=nil
+package.loaded['fight.classes.burst.slots']=nil; package.loaded['fight.classes.rows.live']=nil
 Slots=require('fight.classes.burst.slots'); s=new(); pass(VITALIST); s.tick({}); shipped(1,2,3,4); assert(s.id(2)==nil)
 print('classes burst slots_test ok')

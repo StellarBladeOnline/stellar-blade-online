@@ -5,37 +5,42 @@
 -- classes_page, on the SBO menu's Modes tab) or with sbo class pick. Classes work on a coop save, alone or in a Coop
 -- session, never on the player's own saves or in Online: the SBO server decides there.
 -- The choice is one file a coop save, sbo-class-<SteamID>-<coop index>.txt. classes (choice.lua) answers state() for
--- the other modules. The XP and the nodes of its classes are a second file, sbo-class-progress-<SteamID>-<coop
--- index>.txt (progress/progress.lua). XP comes from Survival Protocol's Beta Seeds ledger and from tools used in a
--- fight (progress/xp.lua). Escalation's tier caps the level and opens the late nodes. The class tree page
--- (ui/tree_page.lua, export class_tree_page, under the class page) and sbo class take the nodes.
--- The tools have their data (classes.lua) and their table rows (rows/rows.lua, export class_rows, with the native link
--- only: main/pass.lua asks them at the title and ticks them).
+-- the other modules. The XP and the steps bought of its classes are a second file, sbo-class-progress-<SteamID>-<coop
+-- index>.txt (progress/store.lua). A file of the first format is kept beside it as <the same>.old.txt. A replay save
+-- (story.replay) has the files of the save it was made from. XP comes from Survival Protocol's Beta Seeds ledger, the
+-- story missions Escalation counts and the skills used in a fight (progress/xp.lua). Escalation's tier opens the nodes.
+-- The class tree page (ui/steps_page.lua, export class_tree_page, under the class page) and sbo class buy their steps.
+-- The skills have their data (classes.lua, progress/skill_nodes.lua) and their table rows (rows/rows.lua, export
+-- class_rows, with the native link only: main/pass.lua asks them at the title and ticks them). classes.tick writes the
+-- numbers of the steps bought into the live rows (rows/live.lua).
 -- classes.use(i) uses tool i of the class (tools/use.lua) and says a refusal on screen. main/pass.lua runs
--- classes.tick for the cooldowns (tools/cooldown.lua), the later casts and the XP while SBO is on. The tools are off in
--- a race, a match lobby, the SBO lobby and the PvP test, with SBO's rifle out and on the bike. They run in raids,
--- world tiers, Survival Protocol and Night Operation. The tier band is the highest of world tiers', the raid boss's
--- and the Survival Protocol run's.
+-- classes.tick for the cooldowns (tools/cooldown.lua) and the XP while SBO is on. The tools are off in a race, a match
+-- lobby, the SBO lobby and the PvP test, with SBO's rifle out and on the bike. They run in raids, world tiers,
+-- Survival Protocol and Night Operation. The tier band is the highest of world tiers', the raid boss's and the
+-- Survival Protocol run's.
 -- A module of these that is off answers nothing, so it bars nothing and has no tier.
 -- classes.open(device, held) opens the class wheel (ui/wheel.lua) and says a refusal on screen. It refuses and closes
 -- where the tools are off, while EVE is down and in a cutscene. Whether a wheel is up: M.wheel.is_open().
 -- The grenade button held opens it too (wheel/button.lua): classes.tick asks the native part for the button where the
 -- tools are on, main/frame.lua runs classes.frame each frame. With no class or with SBO's UI off the button is the
 -- game's.
--- The game's four Burst buttons start the class's skills where the tools are on (burst/): classes.tick puts them there
--- or puts EVE's own back, classes.frame asks the native part for a start. class_rows.tick puts EVE's own back after
--- sbo off, since main/pass.lua runs no classes.tick then.
+-- The game's four Burst buttons start the class's open skills where the tools are on (burst/): classes.tick puts them
+-- there or puts EVE's own back, classes.frame asks the native part for a start. class_rows.tick puts EVE's own back
+-- after sbo off, since main/pass.lua runs no classes.tick then.
 return {
 uses={'fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp','story.escalation',
-    'world.raids'},
+    'story.replay','world.raids'},
 exports={'classes','classes_page','class_tree_page','class_rows'},
 new=function(M)
--- This save's key: the SteamID and the coop index; nil and why where classes are off.
+-- This save's key: the SteamID and the coop index, in a replay save that of the save it was made from; nil and why
+-- where classes are off. A replay of an unknown save has none.
 local function save()
     if M.off then return nil,M.OFF end
     if not M.link then return nil,'link' end
     if M.online() then return nil,'online' end
     local index=(M.slot_line() or ''):match('^slot=coop index=(%d+)')
+    local from=M.story_replay.source()
+    if index and from~=nil then index=from end
     if not index then return nil,'save' end
     local id=('\n'..(M.link.status() or '')):match('\nmod=[^\r\n]* steamid=([1-9]%d*)')
     if not id then return nil,'link' end
@@ -46,6 +51,7 @@ local U=require('core.unreal')
 local log=function(m) M.print('[SBO][CL] '..tostring(m)..'\n') end
 local Player,Effect=require('core.player'),require('core.effect')
 local Classes=require('fight.classes.classes')
+local Nodes=require('fight.classes.progress.skill_nodes')
 local FIGHT=3000 -- cm: an engaged enemy that near is a fight (the SBO menu's, main/ui.lua).
 local use
 -- An EVE who cannot be read bars nothing.
@@ -67,10 +73,9 @@ local function tier()
     if state==nil or state=='broken' or state=='nosave' then return false end
     return M.escalation.tier()
 end
-local Progress=require('fight.classes.progress.progress')
 local function progress_file(key) return 'sbo-class-progress-'..key..'.txt' end
-local progress=Progress.new({
-    save=save,tier=tier,cooling=cooling,fighting=fighting,clock=os.clock,log=log,
+local store=require('fight.classes.progress.store').new({
+    save=save,tier=tier,clock=os.clock,log=log,
     day=function() return os.date('%Y-%m-%d') end,
     read=function(key) -- fight.classes' copy of story/escalation/wiring.lua's read.
         local name=progress_file(key)
@@ -84,20 +89,23 @@ local progress=Progress.new({
         return beside~='' and beside or nil
     end,
     write=function(key,text) return M.link.write_file(progress_file(key),text)==true end,
-    say=function(id,class,level,points)
-        M.tell(function(w)
-            local t=w.classes
-            return id=='level' and t.new_level:format(t.names[class],level,points) or t.day_full
-        end)
-    end,
+    keep=function(key,text) return M.link.write_file(progress_file(key..'.old'),text)==true end,
+    say=function() M.tell(function(w) return w.classes.day_full end) end, -- Its only notice: day.
 })
-local xp=require('fight.classes.progress.xp').new({progress=progress,tier=tier,fighting=fighting,clock=os.clock,log=log,
-    class=function() return (M.classes.state()) end,ledger=function() return M.sp_raid.keys('') end})
+local StepsPage=require('fight.classes.ui.steps_page')
+local xp=require('fight.classes.progress.xp').new({store=store,tier=tier,fighting=fighting,clock=os.clock,log=log,
+    class=function() return (M.classes.state()) end,ledger=function() return M.sp_raid.keys('') end,
+    done=function()
+        local list=M.escalation.missions()
+        if not list then return nil end
+        local n=0
+        for _,state in ipairs(list) do if state=='done' then n=n+1 end end
+        return n
+    end,
+    say=function() M.tell(function(w) return w.classes.steps.enough end) end})
 local Page=require('fight.classes.ui.page')
-M.classes_page=Page.new({state=M.classes.state,pick=M.classes.pick,
-    level=function(id) return (progress.of(id) or {}).level end})
-M.class_tree_page=require('fight.classes.ui.tree_page').new({state=M.classes.state,progress=progress,tier=tier,
-    clock=os.clock})
+M.classes_page=Page.new({state=M.classes.state,pick=M.classes.pick})
+M.class_tree_page=StepsPage.new({state=M.classes.state,store=store,tier=tier,clock=os.clock})
 -- The Mending field's shows, loaded off the frame: its first use of a session gave a 280 ms frame (classes.lua).
 if M.link then require('core.keep').want(Classes.SHOWS) end
 M.class_rows=M.link and require('fight.classes.rows.rows').new({log=log,
@@ -123,10 +131,21 @@ local function target()
     return Effect.target(text)
 end
 local function linked() return M.link~=nil and M.link.others()>0 end
+-- By skill: the steps sbo class try gave its nodes, {[node]=steps}, until the mod reloads. Never while a friend is
+-- linked.
+local tried_steps={}
+-- The steps of a skill as it works now, nil while it is closed.
+local function bought(id)
+    local own,tried=store.bought(id),not linked() and tried_steps[id]
+    if not tried then return own end
+    local out={}
+    for i in ipairs(Nodes[id].nodes) do out[i]=tried[i] or own and own[i] or 0 end
+    return out
+end
 local button
 local cooldown=require('fight.classes.tools.cooldown').new({clock=os.clock,paused=M.logic_paused})
 use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=cooldown,log=log,
-    taken=function(class) return (progress.of(class) or {}).tree end,
+    bought=bought,
     rows=function() return M.class_rows.ready()==true end,
     barred=function()
         local match=M.link.match() -- Score attack, the Doro races and the PvP modes: one match lobby each.
@@ -178,10 +197,10 @@ local wheel=require('fight.classes.ui.wheel').new({wheel=function() return M.whe
     hint=button.hint})
 -- The Burst buttons.
 local Skills=require('fight.classes.burst.skills')
-local slots=require('fight.classes.burst.slots').new({held=use.held,active=use.active,clock=os.clock,log=log})
+local slots=require('fight.classes.burst.slots').new({button=use.button,clock=os.clock,log=log})
 local watch=require('fight.classes.burst.watch').new({native=native,status=status,id=slots.id,
-    start=function(id,seconds)
-        local ok,why=use.burst(id,seconds)
+    start=function(id)
+        local ok,why=use.burst(id)
         if ok then xp.used() end
         return ok,why
     end,
@@ -194,14 +213,33 @@ local function chosen()
     if of and of~=tried_of then tried,tried_of={},of end
     return id,why
 end
--- The skill of each button: none where no tool may be used or no start would be seen.
+-- The skill of each button: none where no tool may be used or no start would be seen. A closed one leaves its button to
+-- EVE.
 local function wanted()
     chosen()
     local off,id=use.off()
     if off or not watch.ready() then return {} end
     local own,list=linked() and {} or tried,{}
-    for i in ipairs(Skills.BUTTONS) do list[i]=own[i] or Skills.OF[id][i] end
+    for i in ipairs(Skills.BUTTONS) do
+        local skill=Skills.OF[id][i]
+        list[i]=own[i] or skill and bought(skill) and skill
+    end
     return list
+end
+-- The numbers of the steps in our rows: every skill of the class, then those sbo class burst put on a button.
+local live=require('fight.classes.rows.live').new({clock=os.clock,log=log,
+    ready=function() return M.class_rows~=nil and M.class_rows.ready()==true end})
+local function write_steps()
+    local id=chosen()
+    if not id then return end
+    local list={}
+    for _,skill in ipairs(Skills.list(id)) do list[#list+1]={skill,bought(skill) or {}} end
+    if not linked() then
+        for i in ipairs(Skills.BUTTONS) do
+            if tried[i] then list[#list+1]={tried[i],bought(tried[i]) or {}} end
+        end
+    end
+    live.tick(list)
 end
 -- No button can be ours before our rows are in the tables, by this Lua load or an earlier one. Nothing is looked up
 -- until then: a table that is not in memory costs 25 to 35 ms a look (core/unreal.lua).
@@ -219,6 +257,7 @@ if M.class_rows then
 end
 function M.classes.tick()
     use.tick()
+    write_steps()
     point(wanted())
     watch.tick()
     wheel.tick()
@@ -239,11 +278,18 @@ function M.classes.use(i)
     if ok then
         xp.used()
         point(wanted()) -- Its Burst button refuses from now on, not from the next pass.
-    else M.tell(function(w) return Page.why(w.classes,why,n) end) end
+    else M.tell(function(w) return StepsPage.why(w.classes,why,n) end) end
     return ok,why,n
 end
 return require('fight.classes.commands').new({state=M.classes.state,pick=M.classes.pick,use=M.classes.use,
-    open=function() return M.classes.open('key') end,left=use.left,progress=progress,
+    open=function() return M.classes.open('key') end,left=use.left,store=store,bought=bought,
+    try=function(id,node,steps)
+        if linked() then return false end
+        if not id then tried_steps={} return true end
+        tried_steps[id]=tried_steps[id] or {}
+        tried_steps[id][node]=steps
+        return true
+    end,
     band=use.band,fix=use.fix,ready=use.ready,button=button.line,
     burst={line=function() return slots.line()..' ('..watch.line()..')' end,
         put=function(i,id)

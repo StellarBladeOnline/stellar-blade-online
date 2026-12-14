@@ -5,10 +5,9 @@
 -- asks nothing and starts no cooldown; the row and the time of the tier band; sbo class band and ready refused, and a
 -- fixed band without effect, while a friend is linked; another class refused while a tool cools down. Another
 -- save, with a class or without one, has no cooldown.
--- A Burst button's use: the same rows with its own seconds, no wait and no enemy check, what the wheel then holds.
--- With nodes: the rows of each class's full tree in order, none twice and no loop; two charges; seconds off another
--- tool; a tool started by another one; the later casts, on the enemy locked on to then, dropped with EVE down, at
--- another save, by sbo class ready and where the tools are off.
+-- A Burst button's use: the same rows with the cooldown of its steps, no wait and no enemy check, what the wheel then
+-- holds; two charges, one skill that renews itself, one that is held while it runs. The rows the steps add, with the
+-- skill from their first step on, or at the tenth. A closed skill refused on the wheel.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Use=require('fight.classes.tools.use')
 local now=0
@@ -20,7 +19,7 @@ local applied,logs,scans={},{},{}
 local u=Use.new({state=function()
         if g.off then return nil,g.off end
         return g.id,nil,g.key
-    end,cooldown=cooldown,taken=function(class) assert(class==g.id); return g.taken end,
+    end,cooldown=cooldown,bought=function(id) if g.closed~=id then return g.steps and g.steps[id] or {} end end,
     rows=function() return g.rows end,barred=function() return g.barred end,
     target=function() if g.target_raises then error('no world') end if g.guid then return g.guid,PC end return nil,'x' end,
     enemy=function(m) scans[#scans+1]=m; if g.enemy_raises then error('unread') end return g.enemy end,
@@ -44,6 +43,7 @@ end
 g.id=nil; refused(1,'class')
 g.off='save'; refused(1,'save'); g.off=nil
 g.id='vitalist'; refused(3,'class')
+g.closed='second_wind'; refused(2,'closed'); g.closed=nil
 g.rows=false; refused(1,'rows'); g.rows=true
 for _,why in ipairs({'mode','rifle','bike'}) do g.barred=why; refused(1,why) end
 g.barred=nil
@@ -70,7 +70,7 @@ g.key='7-3'; assert(u.left('heal_pulse')==0 and u.cooling()==nil)
 g.id='overseer'
 -- a tool that needs an enemy
 g.enemy=false; refused(2,'enemy'); assert(#scans==1 and scans[1]==15)
-assert(u.use(1)==true and applied[3]==8000117 and #scans==1,'the field needs no enemy')
+assert(u.use(1)==true and applied[3]==9101203 and #scans==1,'the field needs no enemy')
 g.enemy=true
 refused(2,'wait',1); assert(#scans==1,'no look for enemies while it cools down')
 wait(1)
@@ -105,32 +105,38 @@ assert(u.band()==3 and select(2,u.band())==false)
 g.linked=nil
 assert(u.fix(nil)==true and u.band()==3)
 
--- a Burst button started the skill: its row once, its own seconds on the shared clock. That clock holds the button,
--- whoever started the skill
-local function burst(id,seconds,rows)
+-- a Burst button started the skill: its row once, the cooldown of its steps on the shared clock. That clock holds the
+-- button, whoever started the skill
+local function burst(id,rows)
     local from=#applied
-    assert(u.burst(id,seconds)==true)
+    assert(u.burst(id)==true)
     assert(table.concat(applied,' ',from+1)==rows,id..': '..table.concat(applied,' ',from+1))
 end
+-- A button's Burst, its cooldown, the charges it has left of how many and whether it is locked.
+local function button(id,want)
+    local b=u.button(id)
+    local got=('%g %g %d/%d%s'):format(b.cost,b.cooldown,b.left,b.charges,b.held and ' held' or '')
+    assert(got==want,id..': '..got)
+end
 g.key,g.id,g.tier='burst','vitalist',0
-assert(u.cooling()==nil and u.held('heal_pulse')==false)
-burst('heal_pulse',12,'9101001')
-assert(u.cooling()==12 and u.held('heal_pulse')==true)
+assert(u.cooling()==nil); button('heal_pulse','500 12 1/1')
+burst('heal_pulse','9101001')
+assert(u.cooling()==12); button('heal_pulse','500 12 0/1 held')
 refused(1,'wait',12)
-assert(u.held('second_wind')==false,'the second between two tools holds none')
-wait(12); assert(u.cooling()==nil and u.use(1)==true and u.held('heal_pulse')==true)
-wait(44); assert(u.held('heal_pulse')==true)
-wait(1); assert(u.held('heal_pulse')==false)
+button('vital_strike','600 8 1/1') -- The second between two tools holds no button.
+wait(12); assert(u.cooling()==nil and u.use(1)==true); button('heal_pulse','500 12 0/1 held')
+wait(44); button('heal_pulse','500 12 0/1 held')
+wait(1); button('heal_pulse','500 12 1/1')
 -- pressed again before the clock ended: it starts anew, nothing adds up. After a wheel's use its longer one stays
-burst('heal_pulse',12,'9101001'); wait(9); burst('heal_pulse',12,'9101001'); assert(u.cooling()==12)
-u.ready(); assert(u.use(1)); burst('heal_pulse',12,'9101001'); assert(u.cooling()==45 and u.held('heal_pulse')==true)
+burst('heal_pulse','9101001'); wait(9); burst('heal_pulse','9101001'); assert(u.cooling()==12)
+u.ready(); assert(u.use(1)); burst('heal_pulse','9101001'); assert(u.cooling()==45)
+button('heal_pulse','500 12 0/1 held')
 -- Vital Strike: the game does it all
-u.ready(); burst('vital_strike',8,'')
-assert(u.cooling()==8 and u.held('vital_strike')==true and u.active('vital_strike')==0)
+u.ready(); burst('vital_strike',''); assert(u.cooling()==8); button('vital_strike','600 8 0/1 held')
 -- refused: no row and no clock
 local function no_burst(id,why)
     local from=#applied
-    local ok,no=u.burst(id,8)
+    local ok,no=u.burst(id)
     assert(ok==false and no==why and #applied==from and u.cooling()==nil,id..' '..tostring(no))
 end
 u.ready()
@@ -144,153 +150,65 @@ g.apply_raises=true; no_burst('heal_pulse','eve'); g.apply_raises=nil
 -- no enemy near: the game took the Burst, so the row is asked
 g.id,g.enemy='descender',false
 local looks=#scans
-u.ready(); burst('shockwave',8,'9101044'); assert(#scans==looks); g.enemy=true
+u.ready(); burst('shockwave','9101044'); assert(#scans==looks); g.enemy=true
 -- the tier band and the enemy locked on to
 g.id,g.tier,g.lock='splicer',3,15
-u.ready(); burst('stasis',15,'9101075'); assert(u.active('stasis')==3 and select(2,cooldown.left('stasis'))==3)
+u.ready(); burst('stasis','9101075'); assert(select(2,cooldown.left('stasis'))==3)
 -- a guard can make the game forget the button's own cooldown: the clock holds it for the whole time
-u.ready(); burst('slow_field',18,'9101095'); wait(3); assert(u.held('slow_field')==true)
-wait(14); assert(u.held('slow_field')==true); wait(1); assert(u.held('slow_field')==false)
+u.ready(); burst('slow_field','9101095'); wait(17); button('slow_field','600 18 0/1 held'); wait(1)
+button('slow_field','600 18 1/1')
 g.id,g.tier,g.lock='vitalist',0,nil
--- the nodes: rows, times and casts count, cooldowns and charges do not
-g.taken={4,4,4}
-u.ready(); burst('heal_pulse',12,'9101111 9101102 9101103 9101112')
-assert(u.cooling()==12 and cooldown.owed('second_wind')==0)
-wait(1); assert(u.use(2)==true); u.ready()
-assert(u.use(2)==true); wait(1); burst('heal_pulse',12,'9101111 9101102 9101103 9101112')
-assert(cooldown.owed('second_wind')==219,'a button takes no second off the other tool')
-g.id='exoguard'; u.ready(); assert(u.active('shield_boost')==20 and u.active('brace')==10)
-burst('shield_boost',20.5,'9101132 9101044'); wait(9); assert(applied[#applied]==9101044)
-wait(1); assert(applied[#applied]==9101022,'the later cast')
--- a skill a node started runs: held, as the one the button started
-g.id='overseer'; u.ready()
-burst('sentry',16.5,'9101124 9101032'); assert(u.held('sentry')==true); wait(17)
-assert(u.held('sentry')==false)
-burst('mending_field',15.5,'8000117 9101102 9101096 9101124')
-assert(u.held('sentry')==true and u.held('mending_field')==true)
-wait(16); assert(u.held('sentry')==true and u.held('mending_field')==false); wait(1); assert(u.held('sentry')==false)
--- its own second cast does not hold it past the cooldown
-g.id='descender'; u.ready(); burst('shockwave',8,'9101157 9101101'); wait(2)
-assert(applied[#applied]==9101157); wait(6); assert(u.held('shockwave')==false)
--- another save: nothing held
-g.id='vitalist'; u.ready(); assert(u.use(1) and u.held('heal_pulse')==true)
-g.key='burst2'; assert(u.held('heal_pulse')==false)
-g.taken=nil
 
--- The full tree of each class: what one use of each tool asks at once, then later (@ its second).
-g.key,g.id,g.tier,g.lock,g.linked='tree','vitalist',0,nil,nil
-local FULL={4,4,4}
-local function asks(i,seconds) -- The rows tool i asks, in order.
-    local from,at=#applied,now
-    assert(u.use(i)==true)
-    local out=table.concat(applied,' ',from+1)
-    for _=1,seconds*4 do
-        from=#applied
-        now=now+0.25; u.tick()
-        for k=from+1,#applied do out=out..' '..applied[k]..('@%g'):format(now-at) end
-    end
-    return out
-end
-g.taken=FULL
-for _,c in ipairs({{'vitalist','9101111 9101102 9101103 9101112','9101117'},
-        {'overseer','8000117 9101102 9101096 9101124','9101124 9101032'},
-        {'exoguard','9101132 9101044 9101022@10','9101134 9101102 9101032'},
-        {'mechanist','9101141 9101102 9101101','9101142 9101143 9101096 9101103'},
-        {'descender','9101154 9101157 9101158','9101157 9101101 9101157@2'},
-        {'lancer','9101164 9101167 9101101 9101103','9101167 9101167@2'},
-        {'tachyon','9101172 9101096','9101176 9101102 9101172'},
-        {'splicer','9101071 9101103','9101184 9101102','9101094 9101101 9101051'}}) do
-    g.id=c[1]
-    for i=1,#c-1 do
-        u.ready()
-        local got=asks(i,15)
-        assert(got==c[i+1],c[1]..' '..i..': '..got)
-    end
-end
--- the band below for Deep stasis and Long slow
-g.id='splicer'
-for tier,rows in pairs({[3]='9101071 9101094',[5]='9101072 9101095'}) do
-    g.tier=tier; u.ready(); assert(u.use(1)); wait(1); assert(u.use(3))
-    assert(applied[#applied-4]..' '..applied[#applied-2]==rows,tier)
-end
-g.tier=0
--- the enemy locked on to: the tool's own row, a tool started with it, the Scanner's mark of Weak field
-g.lock=15
-u.ready(); assert(asks(1,0)=='9101074 9101103'); wait(1); assert(asks(3,0)=='9101094 9101101 9101055')
-g.id='lancer'; u.ready(); assert(asks(1,0)=='9101192 9101194 9101101 9101103')
--- a later cast takes the one she is locked on to then
-g.lock=nil; u.ready(); assert(u.use(2)); g.lock=40; wait(2); assert(applied[#applied]==9101194)
-g.lock=nil
--- a tool started with another: no cooldown of its own, not ready while it runs, left out while it runs already
-u.ready(); assert(asks(1,0)=='9101164 9101167 9101101 9101103'); refused(2,'wait',2)
-wait(2); assert(u.left('long_shot')==0 and cooldown.owed('long_shot')==0)
-u.ready(); assert(u.use(2)); wait(1); assert(asks(1,0)=='9101164 9101101 9101103')
-g.id='overseer'; u.ready(); assert(asks(2,0)=='9101124 9101032'); wait(1)
-assert(asks(1,20)=='8000117 9101102 9101096','one sentry at a time')
--- a started tool with no lasting effect is never lost: its row follows once the game takes it again, with After shock
--- and Double shot too. The row of a Long shot waits for its hit
-local function started(id,tree,first,second,gap,row,times)
-    g.id,g.taken=id,tree; u.ready()
-    local at,n,out=now,#applied,{}
-    assert(u.use(first))
-    for i=1,32 do
-        if i==gap*4+1 then assert(u.use(second)) end
-        now=now+0.25; u.tick()
-        for k=n+1,#applied do if applied[k]==row then out[#out+1]=('%g'):format(now-at) end end
-        n=#applied
-    end
-    assert(table.concat(out,' ')==times,id..' '..gap..': '..table.concat(out,' '))
-end
-started('descender',{4,0,0},2,1,1,9101044,'0.25 1.5')
-started('lancer',{4,0,0},2,1,1,9101053,'0.25 1.5')
-for gap,times in pairs({'0.25 1.5 3','0.25 2 3.5','0.25 2 3.5'}) do
-    started('descender',{4,4,0},2,1,gap,9101157,times)
-    started('lancer',{4,4,0},2,1,gap,9101167,times)
-end
-g.taken=FULL
--- two charges, not while the first one runs. The cooldown goes on: the third waits for what is owed past one
-g.id='exoguard'; u.ready()
-assert(select(3,u.left('brace'))==2 and u.use(2) and select(3,u.left('brace'))==1)
-wait(9); refused(2,'wait',2); wait(2); assert(u.left('brace')==0 and u.use(2)==true)
-assert(select(3,u.left('brace'))==0 and u.cooling()==61)
-wait(11); refused(2,'wait',14); wait(14); assert(u.use(2)==true)
--- seconds off the other tool, never under 0; Second wind makes both heal pulses ready
-g.id='vitalist'; u.ready(); assert(u.use(2)); wait(1); assert(cooldown.owed('second_wind')==219)
-assert(u.use(1) and cooldown.owed('second_wind')==209); wait(2); assert(u.use(1))
-assert(cooldown.owed('second_wind')==197 and select(3,u.left('heal_pulse'))==0)
-for _=1,25 do wait(8); if u.left('heal_pulse')==0 then assert(u.use(1)) end end
-wait(2); assert(u.use(2)==true and cooldown.owed('heal_pulse')==0 and select(3,u.left('heal_pulse'))==2)
--- two later casts of one tool with both its charges: each waits until the last start is 1.5 s old
-g.id='lancer'; u.ready()
-local from,at,seen=#applied,now,{}
-assert(u.use(2))
-for i=1,28 do
-    now=now+0.25; u.tick()
-    if i==7 then assert(u.use(2)) end
-    for k=from+1,#applied do seen[#seen+1]=now-at; assert(applied[k]==9101167) end
-    from=#applied
-end
-assert(table.concat(seen,' ')=='0.25 1.75 3.25 4.75',table.concat(seen,' '))
--- the later casts are dropped: EVE down, no read of her, the tools off, another save, sbo class ready. Not while paused
-g.id='exoguard'
-local function drops(what,set,back)
-    u.ready(); assert(u.use(1)); wait(5)
-    local n=#applied
-    set(); wait(1); back()
-    wait(8); assert(#applied==n,what)
-end
-drops('down',function() g.guid=nil end,function() g.guid=228 end)
-drops('unread',function() g.target_raises=true end,function() g.target_raises=nil end)
-drops('barred',function() g.barred='bike' end,function() g.barred=nil end)
-drops('off',function() g.off='online' end,function() g.off=nil end)
-drops('save',function() g.key='tree2' end,function() g.key='tree' end)
-drops('ready',function() u.ready() end,function() end)
-u.ready(); assert(u.use(1)); wait(5); g.paused=true; wait(30)
-assert(applied[#applied]==9101044); g.paused=nil; wait(5); assert(applied[#applied]==9101022)
--- a row that is not asked is logged; the tool was used all the same
-g.id='mechanist'; u.ready(); logs={}
-local apply_fails=0
-g.fail=function(row) if row==9101102 then apply_fails=apply_fails+1 error('refused') end end
-assert(asks(1,0)=='9101141 9101101' and apply_fails==1 and cooldown.owed('beta_battery')==48)
-assert(logs[2]:find('also: row 9101102 not asked',1,true),logs[2])
+-- The steps of a skill: the button's cooldown and cost, the rows asked with it from the first step of a node on, the
+-- effect's time and the reach. The wheel's cooldown stays.
+g.steps={heal_pulse={10,10,1,1}}
+u.ready(); burst('heal_pulse','9101001 9101201 9101112'); button('heal_pulse','500 9 0/1 held'); assert(u.cooling()==9)
+u.ready(); assert(u.use(1)==true and applied[#applied]==9101112 and u.cooling()==45)
+-- a node's row that is not asked is logged; the skill was used all the same
+logs={}; g.fail=function(row) if row==9101201 then error('refused') end end
+u.ready(); burst('heal_pulse','9101001 9101112'); g.fail=nil
+assert(logs[2]:find('heal_pulse: row 9101201 not asked',1,true) and u.cooling()==9,logs[2])
+-- second wind: its steps change the wheel's cooldown
+g.steps={second_wind={10,10,0}}; u.ready(); assert(u.use(2)==true and u.cooling()==180)
+-- the second sentry comes with the tenth step alone
+g.id='overseer'; g.steps={sentry={10,10,10,10,9}}; u.ready(); burst('sentry','9101011')
+g.steps.sentry[5]=10; u.ready(); burst('sentry','9101011 9101209')
+assert(select(2,cooldown.left('sentry'))==16)
+-- the second stasis has a row a tier band
+g.id,g.tier='splicer',3; g.steps={stasis={10,1,0,0}}; u.ready(); burst('stasis','9101072 9101224')
+g.steps.stasis={10,10,10,10}; u.ready(); burst('stasis','9101072 9101224 9101226'); g.tier=0
+-- the reach of the steps counts for the look at enemies
+g.id='descender'; g.steps={shockwave={10,10,10}}; u.ready(); assert(u.use(2)==true and scans[#scans]==9)
+
+-- Two charges from a button: not within 3 s of the last start, then the second one. The third press finds it locked
+-- until one cooldown is paid back
+g.id='vitalist'; g.steps={heal_pulse={10,10,10,10,10}}; u.ready()
+button('heal_pulse','500 9 2/2')
+burst('heal_pulse','9101001 9101201 9101112'); button('heal_pulse','500 9 1/2 held')
+wait(2); button('heal_pulse','500 9 1/2 held'); wait(1); button('heal_pulse','500 9 1/2')
+burst('heal_pulse','9101001 9101201 9101112'); assert(u.cooling()==15); wait(3); button('heal_pulse','500 9 0/2 held')
+wait(2); button('heal_pulse','500 9 0/2 held'); wait(1); button('heal_pulse','500 9 1/2')
+-- a third start all the same adds no more than both charges owe
+burst('heal_pulse','9101001 9101201 9101112'); burst('heal_pulse','9101001 9101201 9101112'); assert(u.cooling()==18)
+wait(18); button('heal_pulse','500 9 2/2')
+-- the wheel has no charges: it waits until nothing is owed. After its use the button waits too
+burst('heal_pulse','9101001 9101201 9101112'); wait(4); refused(1,'wait',5); wait(5); assert(u.use(1)==true)
+button('heal_pulse','500 9 0/2 held'); wait(35); button('heal_pulse','500 9 0/2 held'); wait(1)
+button('heal_pulse','500 9 1/2')
+-- the 3 s after the wheel's use too, where what is owed would let the button start
+g.id,g.steps='vitalist',{heal_pulse={0,0,0,0,10}}; u.ready(); cooldown.start('heal_pulse',5,0)
+button('heal_pulse','500 12 1/2 held'); wait(3); button('heal_pulse','500 12 1/2')
+-- Brace has a charge left and stays held while it runs: a second one would add up
+g.id='exoguard'; g.steps={brace={10,10,10,10,10}}; u.ready(); burst('brace','9101023 9101213')
+wait(11); button('brace','400 13 1/2 held'); wait(1); button('brace','400 13 1/2')
+-- one that renews itself starts again while it runs, once its cooldown is over
+g.id='overseer'; g.steps={sentry={10,10}}; u.ready(); burst('sentry','9101011'); wait(10)
+button('sentry','500 10 1/1'); assert(select(2,cooldown.left('sentry'))==6 and u.cooling()==6)
+-- the steps are asked at each use: another class's skill on a button has its own
+g.id='lancer'; burst('sentry','9101011')
+-- another save: nothing held
+g.id,g.steps='vitalist',nil; u.ready(); assert(u.use(1)); button('heal_pulse','500 12 0/1 held')
+g.key='burst2'; button('heal_pulse','500 12 1/1')
+-- a closed skill that sbo class burst put on a button starts as with no step
+g.closed='slow_field'; button('slow_field','600 18 1/1'); burst('slow_field','9101094')
 print('classes use_test ok')

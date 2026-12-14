@@ -8,33 +8,27 @@
 --   win over the skill.
 -- * SkillTable, our skill's row: CoolTime (a float at +0x124) and UseEnergyAmount (a float at +0x130). The game stores
 --   the first at each use (FUN_141d2f750). It refuses a press when the second is above the gauge (FUN_141c77800) and
---   takes nothing then, which is also the lock while the skill cools down (tools/use.lua's held). The game's own
---   cooldown is not enough: FUN_141d2a710 fixes its key from the SkillAlias a stance starts with, so a guard after the
---   button was pointed can lose it. The skill exists and has its Burst before its cooldown starts (FUN_141b17900), so
---   the lock never meets a press still to be paid.
+--   takes nothing then, which is also the lock while the skill cools down or runs (held of tools/use.lua's button).
+--   The game's own cooldown is not enough: FUN_141d2a710 fixes its key from the SkillAlias a stance starts with, so a
+--   guard after the button was pointed can lose it. The skill exists and has its Burst before its cooldown starts
+--   (FUN_141b17900), so the lock never meets a press still to be paid.
 -- The shipped values are constants (skills.lua), so a Lua reload can still put back what the last load wrote.
 local U=require('core.unreal')
 local Skills=require('fight.classes.burst.skills')
-local TAIL=require('fight.classes.tools.cooldown').TAIL
+local Live=require('fight.classes.rows.live')
+local row_of,number=Live.row,Live.number
 local Slots={
     LOCKED=1000000, -- The Burst a locked skill costs: more than any gauge holds.
+    LEAST=require('fight.classes.tools.cooldown').AGAIN, -- The CoolTime of a skill with two charges.
     CHECK=2,        -- Seconds between two looks at rows that should not have changed.
 }
 local VITAL='SBOClass_VitalStrike'
-local function row_of(t,key)
-    return assert(U.value_of(U.find('/Game/Local/Data/'..t..'.'..t):FindRow(key)),'no '..t..' row '..key)
-end
 -- Names are compared in any case: the game keeps the case it saw first.
 local function reads(row,field,name) return U.text(row[field]):lower()==name:lower() end
 local function name(row,field,value)
     if reads(row,field,value) then return end
     row[field]=FName(value)
     assert(reads(row,field,value),field..' reads '..tostring(U.text(row[field])))
-end
-local function number(row,field,value)
-    if row[field]==value then return end
-    row[field]=value
-    assert(row[field]==value,field..' reads '..tostring(row[field]))
 end
 -- As shipped. SkillAlias last: while it is ours the row is known as ours, should the second write fail.
 local function ship(row,b)
@@ -53,14 +47,14 @@ local function put(i,w)
     local ok,why=pcall(function()
         local skill=row_of('SkillTable',w.row)
         number(skill,'CoolTime',w.cooldown)
-        number(skill,'UseEnergyAmount',w.held and Slots.LOCKED or w.cost)
+        number(skill,'UseEnergyAmount',w.cost)
         name(row,'SkillAlias',w.row)
         name(row,'SkillPriorityAlias','None')
     end)
     if not ok then ship(row,b) error(why,0) end
     return true
 end
--- o: held(id) and active(id) (tools/use.lua's); clock() in seconds; log(text).
+-- o: button(id) (tools/use.lua's); clock() in seconds; log(text).
 function Slots.new(o)
     local self={}
     local asked={} -- By button: what the last put was for.
@@ -77,11 +71,10 @@ function Slots.new(o)
         for i in ipairs(Skills.BUTTONS) do
             local id,w,key=want[i],nil,'own'
             if id then
-                local cost,cooldown=Skills.values(id)
-                -- Never ready before its effect ended: the game would take the Burst and refuse the second effect.
-                w={id=id,row=id=='vital_strike' and VITAL or 'SBOClass_Burst'..i,cost=cost,
-                    cooldown=math.max(cooldown,o.active(id)+TAIL),held=o.held(id)}
-                key=id..' '..cost..' '..w.cooldown..' '..tostring(w.held)
+                local b=o.button(id)
+                w={id=id,row=id=='vital_strike' and VITAL or 'SBOClass_Burst'..i,cost=b.held and Slots.LOCKED or b.cost,
+                    cooldown=b.charges>1 and Slots.LEAST or b.cooldown}
+                key=id..' '..w.cost..' '..w.cooldown
             end
             if key~=asked[i] or due and (w or said[i]) then
                 asked[i]=key
@@ -97,18 +90,16 @@ function Slots.new(o)
             end
         end
     end
-    -- The skill button i starts and the CoolTime in its row, or nil while it is EVE's own.
-    function self.id(i)
-        local w=mine[i]
-        if w then return w.id,w.cooldown end
-    end
-    -- For the console: each button's skill, its Burst / its cooldown in seconds.
+    -- The skill button i starts, or nil while it is EVE's own.
+    function self.id(i) return mine[i] and mine[i].id end
+    -- For the console: each button's skill, its Burst / its cooldown in seconds, the charges left and the lock.
     function self.line()
         local out={}
         for i in ipairs(Skills.BUTTONS) do
-            local w=mine[i]
-            out[i]=w and ('%d %s %g / %g%s'):format(i,w.id,w.cost,w.cooldown,
-                w.held and ' locked while it cools down' or '') or i..' own'
+            local id=self.id(i)
+            local b=id and o.button(id)
+            out[i]=b and ('%d %s %g / %g s, %d of %d left%s'):format(i,id,b.cost,b.cooldown,b.left,b.charges,
+                b.held and ', locked' or '') or i..' own'
         end
         return table.concat(out,', ')
     end
