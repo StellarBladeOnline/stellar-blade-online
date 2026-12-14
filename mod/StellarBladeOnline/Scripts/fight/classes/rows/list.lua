@@ -17,6 +17,9 @@ local function effect(...) return row('EffectTable',...) end
 local WIND_END='{"checkActorStat":"ActorStatType_HP","checkActorStatCompare":"LessOrEqual",'
     ..'"CheckActorStatMaxRatePercent":true,"checkActorStatValue":6,"chainEffectAlias":"SBOClass_SecondWindHeal",'
     ..'"execChainEffect":true}'
+-- The mark's end: the enemy takes 85 % less damage or better (0.6 with the mark's own -0.25 in it).
+local MARK_END='{"checkActorStat":"ActorStatType_FinalHPDamageReduceRate","checkActorStatCompare":"GreaterOrEqual",'
+    ..'"checkActorStatValue":0.6}'
 -- The slow field: enemies at half speed.
 local SLOW_AREA='{"TargetFilterAlias":"Enemy_3DCircle","FadeInTime":0.2,"FadeOutTime":0.2,"TimeScaleValue":-50,'
     ..'"bApplyProjectile":false,"bApplyWorldObject":false}'
@@ -55,7 +58,7 @@ L.ROWS={
     effect('Scan',9101051,{{'ActiveTargetFilterAlias','n','SBOClass_One1500'},
         {'ActiveTargetEffectAliasArray','N','SBOClass_Mark'}}),
     effect('Mark',9101052,{{'StatType','e',71},{'StatCalculationType','e',7},{'CalculationValue','f',-25},
-        {'bStatRestore','b',1},{'LifeTime','f',10}}),
+        {'bStatRestore','b',1},{'LifeTime','f',10},{'ConditionEnd1','s',MARK_END}}),
     effect('LongShot',9101053,{{'StartDelayTime','f',1},{'ActiveTargetFilterAlias','n','SBOClass_One4000'},
         {'ActiveTargetEffectAliasArray','N','SBOClass_LongShotHit'}}),
     effect('LongShotHit',9101054,{{'CalculationValue','f',-3}}),

@@ -25,8 +25,11 @@
 // - 0x141bc8d40 starts an effect: the targets of ActiveTargetFilterAlias get the rows of ActiveTargetEffectAliasArray
 //   with the effect's caster. A row whose filter names enemies holds no stat here, so it changes none of theirs.
 // - 0x141bcd290 works out a stat's value. FinalHPDamageReduceRate takes its rate off the damage, held between -5 and 1:
-//   the mark's -25 % adds a quarter. RangeAttackDamageReductionRate has no upper bound and SB's own gear raises it on
-//   EVE. At 1 in all a shot would heal her. The barrier therefore stays at 0.4.
+//   the mark's -25 % adds a quarter. SB adds all rows of that stat up (0x141a64f60) and holds a boss at 90 to 100 %
+//   while nothing may hurt it (the Raven Beast's and the Elder's flights, a phase change). The mark would let a quarter
+//   through, so it ends once the stat reads 0.6 with its own -0.25 in it.
+//   RangeAttackDamageReductionRate has no upper bound and SB's own gear raises it on EVE. At 1 in all a shot would
+//   heal her. The barrier therefore stays at 0.4.
 // - 0x141bd18e0 reads the end conditions at each tick, before the life time. The second wind's says execChainEffect
 //   itself (the condition's byte +0x44, JSON key ExecChainEffect, its params 0x145deef50): no shipped row sets the key
 //   and its default was not read. Its heal comes only with that end, not when the 90 s run out.
@@ -140,6 +143,9 @@ constexpr Patch kClassesPatches[] = {
     {0x174, Kind::f32, -25.0f, nullptr}, // CalculationValue
     {0x192, Kind::u8, 1, nullptr},       // bStatRestore
     {0x19c, Kind::f32, 10.0f, nullptr},  // LifeTime
+    {0x3a0, Kind::string, 0,
+     "{\"checkActorStat\":\"ActorStatType_FinalHPDamageReduceRate\",\"checkActorStatCompare\":\"GreaterOrEqual\","
+     "\"checkActorStatValue\":0.6}"}, // ConditionEnd1
     // SBOClass_LongShot
     {0x1a0, Kind::f32, 1.0f, nullptr},               // StartDelayTime
     {0x1b8, Kind::name, 0, "SBOClass_One4000"},      // ActiveTargetFilterAlias
@@ -232,30 +238,30 @@ constexpr Row kClassesRecipe[] = {
     {Table::effect, "SBOClass_Shockwave", "SBOClass_RicochetArea", 9101044u, 58, 2},
     {Table::effect, "SBOClass_ShockwaveHit", "SBOClass_SentryHit", 9101045u, 60, 1},
     {Table::effect, "SBOClass_Scan", "SBOClass_Shockwave", 9101051u, 61, 2},
-    {Table::effect, "SBOClass_Mark", "T_WeakPointDamage", 9101052u, 63, 5},
-    {Table::effect, "SBOClass_LongShot", "SBOClass_Scan", 9101053u, 68, 3},
-    {Table::effect, "SBOClass_LongShotHit", "SBOClass_SentryHit", 9101054u, 71, 1},
-    {Table::effect, "SBOClass_Counter", "StoryEffect_IncreaseJustTime1", 9101061u, 72, 3},
-    {Table::effect, "SBOClass_Surge", "SBOClass_Ricochet", 9101062u, 75, 3},
-    {Table::effect, "SBOClass_SurgeHeal", "P_Eve_Buff_HPRecoverWhenAttack_GainHP", 9101063u, 78, 5},
-    {Table::effect, "SBOClass_StasisA", "SBOClass_Scan", 9101071u, 83, 1},
-    {Table::effect, "SBOClass_StasisB", "SBOClass_StasisA", 9101072u, 84, 1},
-    {Table::effect, "SBOClass_StasisC", "SBOClass_StasisA", 9101073u, 85, 1},
-    {Table::effect, "SBOClass_StasisA1", "MinimumHP_5p", 9101081u, 86, 8},
-    {Table::effect, "SBOClass_StasisA2", "SBOClass_StasisA1", 9101082u, 94, 2},
-    {Table::effect, "SBOClass_StasisA3", "SBOClass_StasisA1", 9101083u, 96, 2},
-    {Table::effect, "SBOClass_StasisB1", "SBOClass_StasisA1", 9101084u, 98, 1},
-    {Table::effect, "SBOClass_StasisB2", "SBOClass_StasisA2", 9101085u, 99, 1},
-    {Table::effect, "SBOClass_StasisB3", "SBOClass_StasisA3", 9101086u, 100, 1},
-    {Table::effect, "SBOClass_StasisC1", "SBOClass_StasisA1", 9101087u, 101, 1},
-    {Table::effect, "SBOClass_StasisC2", "SBOClass_StasisA2", 9101088u, 102, 1},
-    {Table::effect, "SBOClass_StasisC3", "SBOClass_StasisA3", 9101089u, 103, 1},
-    {Table::effect, "SBOClass_Breaker", "SBOClass_Shockwave", 9101091u, 104, 1},
-    {Table::effect, "SBOClass_BreakerHit", "Item_P_GrenadeAreaEffect_Percentage", 9101092u, 105, 2},
-    {Table::effect, "SBOClass_BreakerBoss", "Item_P_GrenadeAreaEffect_Percentage_Boss", 9101093u, 107, 1},
-    {Table::effect, "SBOClass_SlowA", "TestTimeSlow", 9101094u, 108, 4},
-    {Table::effect, "SBOClass_SlowB", "SBOClass_SlowA", 9101095u, 112, 1},
-    {Table::effect, "SBOClass_SlowC", "SBOClass_SlowA", 9101096u, 113, 1},
+    {Table::effect, "SBOClass_Mark", "T_WeakPointDamage", 9101052u, 63, 6},
+    {Table::effect, "SBOClass_LongShot", "SBOClass_Scan", 9101053u, 69, 3},
+    {Table::effect, "SBOClass_LongShotHit", "SBOClass_SentryHit", 9101054u, 72, 1},
+    {Table::effect, "SBOClass_Counter", "StoryEffect_IncreaseJustTime1", 9101061u, 73, 3},
+    {Table::effect, "SBOClass_Surge", "SBOClass_Ricochet", 9101062u, 76, 3},
+    {Table::effect, "SBOClass_SurgeHeal", "P_Eve_Buff_HPRecoverWhenAttack_GainHP", 9101063u, 79, 5},
+    {Table::effect, "SBOClass_StasisA", "SBOClass_Scan", 9101071u, 84, 1},
+    {Table::effect, "SBOClass_StasisB", "SBOClass_StasisA", 9101072u, 85, 1},
+    {Table::effect, "SBOClass_StasisC", "SBOClass_StasisA", 9101073u, 86, 1},
+    {Table::effect, "SBOClass_StasisA1", "MinimumHP_5p", 9101081u, 87, 8},
+    {Table::effect, "SBOClass_StasisA2", "SBOClass_StasisA1", 9101082u, 95, 2},
+    {Table::effect, "SBOClass_StasisA3", "SBOClass_StasisA1", 9101083u, 97, 2},
+    {Table::effect, "SBOClass_StasisB1", "SBOClass_StasisA1", 9101084u, 99, 1},
+    {Table::effect, "SBOClass_StasisB2", "SBOClass_StasisA2", 9101085u, 100, 1},
+    {Table::effect, "SBOClass_StasisB3", "SBOClass_StasisA3", 9101086u, 101, 1},
+    {Table::effect, "SBOClass_StasisC1", "SBOClass_StasisA1", 9101087u, 102, 1},
+    {Table::effect, "SBOClass_StasisC2", "SBOClass_StasisA2", 9101088u, 103, 1},
+    {Table::effect, "SBOClass_StasisC3", "SBOClass_StasisA3", 9101089u, 104, 1},
+    {Table::effect, "SBOClass_Breaker", "SBOClass_Shockwave", 9101091u, 105, 1},
+    {Table::effect, "SBOClass_BreakerHit", "Item_P_GrenadeAreaEffect_Percentage", 9101092u, 106, 2},
+    {Table::effect, "SBOClass_BreakerBoss", "Item_P_GrenadeAreaEffect_Percentage_Boss", 9101093u, 108, 1},
+    {Table::effect, "SBOClass_SlowA", "TestTimeSlow", 9101094u, 109, 4},
+    {Table::effect, "SBOClass_SlowB", "SBOClass_SlowA", 9101095u, 113, 1},
+    {Table::effect, "SBOClass_SlowC", "SBOClass_SlowA", 9101096u, 114, 1},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

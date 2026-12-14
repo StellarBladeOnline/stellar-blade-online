@@ -117,6 +117,12 @@ std::set<std::string> list(const std::string &names) {
   }
   return out;
 }
+// Whether a stat that reads now ends a row: 0x141bd18e0 at GreaterOrEqual.
+bool ends(const std::string &condition, float now) {
+  const std::string key = "\"checkActorStatValue\":";
+  assert(condition.find("\"checkActorStatCompare\":\"GreaterOrEqual\"") != std::string::npos);
+  return now >= std::stof(condition.substr(condition.find(key) + key.size()));
+}
 bool near(float a, float b) { return std::fabs(a - b) < 1e-5f; }
 
 } // namespace
@@ -165,7 +171,7 @@ int main() {
     assert(effect.empty() || effect == "Item/P_Item_Potion_Common" || effect.rfind("CH_P_EVE_01/Skill/", 0) == 0);
     const float wait = num(f, delay);
     assert(name == "SBOClass_LongShot" ? wait == 1 : name == "SBOClass_ShieldFill" ? near(wait, 0.1f) : wait == 0);
-    assert(text(f, end1).empty() == (name != "SBOClass_SecondWind"));
+    assert(text(f, end1).empty() == (name != "SBOClass_SecondWind" && name != "SBOClass_Mark"));
     // Each ends by itself, on an independent time. No row slows the whole world (action 2, TimeScale).
     assert(num(f, life_type) == 2 && num(f, life) >= 0 && num(f, life) <= 90);
     assert(num(f, action1) == 0 || (num(f, action1) == 11 && num(f, at_place) == 1));
@@ -183,6 +189,12 @@ int main() {
   assert(num(row("Brace"), life) == 8 && near(num(row("Counter"), value), 0.1f) && num(row("Surge"), stat_type) == 28);
   // The mark raises the damage the enemy takes, on the enemy alone.
   assert(num(row("Mark"), stat_type) == 71 && num(row("Mark"), value) == -25 && text(row("Mark"), filter) == "Self");
+  // It ends at once on an enemy that shipped rows hold at 90 % or more (FinalHPDamageReduceRate090_*, 100_*,
+  // M_Common_PhaseChangeReady) and stays on one at 70 % (M_Maelstrom) or less.
+  const std::string mark = text(row("Mark"), end1);
+  assert(mark.find("\"checkActorStat\":\"ActorStatType_FinalHPDamageReduceRate\"") != std::string::npos);
+  for (const float shipped : {90.0f, 99.0f, 100.0f, 70.0f, 30.0f, 0.0f})
+    assert(ends(mark, (shipped + num(row("Mark"), value)) / 100) == (shipped >= 90));
 
   // The second wind: EVE's HP stops at 5 %, at 6 % or less it ends in its heal.
   const std::string wind = text(row("SecondWind"), end1);

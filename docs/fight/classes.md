@@ -111,7 +111,7 @@ gives the addresses that show how SB runs them.
 | Barrier | `SBOClass_Barrier` | 10 s: 40 % less damage from most shots (a few enemy shots have no range flag) |
 | Ricochet | `SBOClass_Ricochet` | 10 s: a hit of EVE's deals 0.35 x her attack to enemies within 6 m, at most every 0.4 s |
 | Shockwave | `SBOClass_Shockwave` | 2 x attack and a stun to enemies within 6 m |
-| Scanner | `SBOClass_Scan` | 10 s: the nearest enemy within 15 m takes 25 % more damage and shows its weak point |
+| Scanner | `SBOClass_Scan` | 10 s: the nearest enemy within 15 m takes 25 % more damage and shows its weak point; it ends on an enemy that takes 85 % less damage or better |
 | Long shot | `SBOClass_LongShot` | after 1 s the nearest enemy within 40 m takes 3 x attack |
 | Counter window | `SBOClass_Counter` | 8 s: the perfect dodge and parry window 0.1 s longer |
 | Surge | `SBOClass_Surge` | 10 s: attack +15 %, each hit heals 1.5 % of max HP |
@@ -119,13 +119,15 @@ gives the addresses that show how SB runs them.
 | Shield breaker | `SBOClass_Breaker` | 35 % of the shield of enemies within 6 m, 20 % of a boss's |
 | Slow field | `SBOClass_SlowA`, `B`, `C` | 8, 6 or 4 s: enemies in the field where EVE stood at half speed |
 
-Four facts of the game set their numbers:
+Five facts of the game set their numbers:
 
 - Stasis runs on the clock of the enemy it slows. Its life in the row is the wanted time times 0.1, the speed left:
   0.4 for 4 s. The three rows last 4, 3 and 2 s on a normal enemy, 2.5, 1.9 and 1.3 s on an elite, 1.5, 1.1 and 0.8 s
   on a boss. An enemy in a phase change is left alone.
 - A slow field would slow its own clock too. `bIgnoreTimeScale` keeps its time. It leaves projectiles alone, since SB
   would slow EVE's own with them.
+- SB adds the scanner's mark to the enemy's own damage reduction. In a flight or a phase change a boss has 90 to 100 %
+  of it. The mark ends there, so it lets no damage through. It ends for good: it does not come back after the flight.
 - Damage reduction rows add up. Brace alone gives 35 %.
 - At 100 % less damage from shots a shot would heal EVE. Her gear raises the same stat, so the barrier stays at 40 %.
 
