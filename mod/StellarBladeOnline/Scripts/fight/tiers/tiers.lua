@@ -5,13 +5,14 @@
 -- (native/src/fight/tiers/tiers.h) its lines, one a pass: on a change, `tiers seed <n>` (solo from the native part's
 -- run; in a Coop session the host's, so both games roll a spawn alike; `tiers seed <n> near` while the pair is linked,
 -- so a kill within 50 m of EVE pays her too: solo only her own kill pays), which starts a group, `tiers base <n>` while
--- this save has an escalation tier (o.base()), which every eligible enemy then has at least, one
+-- this save has a difficulty tier (o.base(): 1 Dawn to 6 Extinction), which the rolls' chance and odds and, from 2 on,
+-- the raises of plain enemies and bosses follow, one
 -- `tiers set <n> <hp> <atk> <e1> <e2> <e3>` per SP world line (1-6 the tier enemies, 7-12 the boss lines up to SP's
--- highest open tier, or up to the escalation tier), then `tiers on`, which hands the whole group to the job: a group
+-- highest open tier, or up to the difficulty tier), then `tiers on`, which hands the whole group to the job: a group
 -- sent again while on leaves no time off. Off: `tiers off`, which stops the native job. The raises made stay, so
--- the same group sent again changes nothing. A save with world tiers off still runs the group while it has an
--- escalation tier: `tiers base <n> only`, with no rolls. In a Coop session the host decides: he sends his
--- on or off, seed, escalation tier and lines on mode word tiers. A guest's game runs that group in place of her own.
+-- the same group sent again changes nothing. A save with world tiers off still runs the group while it has a
+-- difficulty tier: `tiers base <n> only`, with no rolls. In a Coop session the host decides: he sends his
+-- on or off, seed, difficulty tier and lines on mode word tiers. A guest's game runs that group in place of her own.
 -- The native part holds new rolls by itself (net mode, zone, theater, photo mode, map load) and says so in its
 -- status line: held.
 -- It takes the kill events of that line into this save's journal (pay.lua) by run id and seq. It pays the open ones
@@ -74,7 +75,7 @@ local function fields(n,l)
     local e=l.effects or {}
     return string.format('%d %s %s %d %d %d',n,num(l.hp),num(l.atk),e[1] or 0,e[2] or 0,e[3] or 0)
 end
--- The escalation tier of a plan as the group and the host's line carry it: "base <1-6>", with " only" for no rolls.
+-- The difficulty tier of a plan as the group and the host's line carry it: "base <1-6>", with " only" for no rolls.
 local function base_words(plan) return 'base '..plan.base..(plan.only and ' only' or '') end
 -- The group for a plan ({seed, base: 0-6, only, sets: {n, line} each}). near: the pair is linked, so a kill within
 -- 50 m pays. session: this game is the host or a guest of a Coop session, so `tiers force 0` drops a force left from
@@ -87,8 +88,8 @@ local function group(plan,near,session)
     out[#out+1]='tiers on'
     return table.concat(out,'\n')
 end
--- The host's line (mode word tiers): "off", or "on <seed>" (with " base <n>" or " base <n> only" while his save has an
--- escalation tier) then ";<fields>" per line. shortcut: one mode line holds
+-- The host's line (mode word tiers): "off", or "on <seed>" (with " base <n>" or " base <n> only" while his save has a
+-- difficulty tier) then ";<fields>" per line. shortcut: one mode line holds
 -- about 30 lines of SP's size; effect ids of 10 digits on all 12 lines would not fit, upgrade to several lines if SP
 -- ever sends them.
 local function line_text(on,plan)
@@ -125,7 +126,7 @@ end
 
 -- o: status() the native part's status text; ask(line) true, or false and why; world (online.modes.sp's sp_world:
 -- installed(), lines(), tiers(), busy(), pay(key, amount)); runs, a list of functions giving why another mode's run is
--- on (nil when none); base() this save's escalation tier (nil while closed); mode() the link mode
+-- on (nil when none); base() this save's difficulty tier (nil with none); mode() the link mode
 -- (none, host, guest, nil before the Steam link); off() true after sbo off;
 -- files (core/link.lua's read, write, remove, rename); folder (the mod's); optional for a Coop session: pair() true
 -- while the pair is linked, host() the session's host's SteamID (nil outside one), send(text) mode word tiers's line
@@ -199,8 +200,8 @@ function Tiers.new(o)
         return o.world.lines()
     end
     local function guest() return o.mode~=nil and o.mode()=='guest' end
-    -- SP's world lines w as {n, line} pairs: tiers 1-6, then the boss lines up to SP's highest open tier. With an
-    -- escalation tier (base above 0) they go up to that one, whatever SP has opened.
+    -- SP's world lines w as {n, line} pairs: tiers 1-6, then the boss lines up to SP's highest open tier. With a
+    -- difficulty tier (base above 0) they go up to that one, whatever SP has opened.
     local function sets_of(w,base)
         local open=base
         for _,t in ipairs(base==0 and o.world.tiers() or {}) do
@@ -389,8 +390,9 @@ function Tiers.new(o)
             held=native and native.state=='held' and native.why or nil,save=p and p.on() or false,
             open=p and p.open() or 0}
     end
-    -- The escalation tier the enemies have at least, 0 with none: the host's on a guest. 0 too while no group runs and
-    -- after a fault of the native part. For story.escalation.
+    -- The difficulty tier the enemies fight at, 0 with none: the host's on a guest. 1 on Dawn too, where it raises no
+    -- plain enemy. 0 too while no group runs and after a fault of the native part. For story.escalation, whose missions
+    -- count only while it is the save's tier or above.
     function self.base() return native and native.state~='faulted' and want.base or 0 end
     -- The highest tier of the enemies within metres of EVE: at least base(), or a higher one among the 4 nearest raised
     -- ones that the native part names (kSpots). For fight.classes.
@@ -409,7 +411,7 @@ function Tiers.new(o)
         if word=='held' then word=word..' '..tostring(n.why) end
         local text=string.format('tiers: %s save %s%s, seen %s eligible %s tiered %s raised %s kills %d, respawn seeds %d/%d this hour',
             word,p and p.on() and 'on' or 'off',
-            want.base and ', escalation tier '..want.base or '',
+            want.base and ', difficulty tier '..want.base or '',
             n.seen or 0,n.elig or 0,n.tiered or 0,n.raised or 0,n.kills or 0,p and p.used() or 0,Pay.CAP)
         for i,w in ipairs(n.ways or {}) do
             local up=w.up>0 and ', '..w.up..' m up' or w.up<0 and ', '..-w.up..' m down' or ''

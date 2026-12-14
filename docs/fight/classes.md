@@ -242,7 +242,7 @@ load, counts as 1 s. There is no world clock in it, so a new map changes nothing
 reload or another save makes every skill ready.
 
 Stasis and the slow field have a row for each tier band: a for tiers 0 to 2, b for 3 and 4, c for 5 and 6. The band comes
-from the highest of four tiers: the escalation tier the enemies fight at and world tiers' enemies within 30 m
+from the highest of four tiers: the difficulty tier the enemies fight at and world tiers' enemies within 30 m
 (`M.tiers.near(30)`, among the 4 nearest), the raid boss that is up (`M.raid.tier()`) and the Survival Protocol run
 (`M.sp_party.tier()`). A run whose tier is not read gives c.
 
