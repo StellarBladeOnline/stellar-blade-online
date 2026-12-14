@@ -154,6 +154,7 @@ paint=require('world.raids.zones.paint').new({U=U,
     ctx=function() local pc=U.controller() return pc and pc.Pawn end,clock=os.clock,log=log})
 blink=require('world.raids.zones.blink').new({U=U,clock=os.clock,random=math.random,log=log,
     eve=function() local pc=U.controller() return pc and U.valid(pc.Pawn) end})
+local home=require('world.raids.zones.home').new({U=U,clock=os.clock,log=log})
 local look=require('world.raids.zones.look')
 local raid_tick=M.raid.tick
 M.raid.tick=function()
@@ -163,7 +164,10 @@ M.raid.tick=function()
     zones.tick()
     if M.off then return paint.stop() end
     local marks=look(M.link and M.link.status())
-    if marks then paint.tick('on',marks) end
+    if marks then
+        paint.tick('on',marks)
+        home.tick(paint.actors())
+    end
 end
 M.raid_page=require('world.raids.ui.page').new({
     installed=installed,

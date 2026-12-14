@@ -61,21 +61,44 @@ inline float body_time(float left, int32_t char_id, bool covers) {
   return left > most ? most : left;
 }
 
-// Providence's CharacterTable row (RL_B_ExoSuit_001). It cannot die alone: the last steps of its M_ExoSuit_AreaExplosion
-// put MinimumHP_30p on it, so no hit takes its HP below 30 % of MaxHP. Only the stance M_ExoSuit_Phase3 ends that row
-// (its StartEffect has MinimumHP_Dispel), and it starts below 30 %: FUN_141a66760 (check 2, UnderRate) asks for HP
-// (FSBActor +0x11c) / MaxHP (+0x120) strictly under 30 x 0.01 (0x14674f354). The story goes on with a scene at 30 %
-// (game/boss_rows.h's Nest_10 rows), which a raid has not. So the watch puts SB's own MinimumHP_Dispel on it while its
-// HP is held at that floor: the next hit takes it below 30 % and SB starts the stance. No other raid boss waits for a
-// rate: their phase rows or steps end their floors.
-constexpr int32_t kProvidence = 985040120;
-constexpr int32_t kFloorDispel = 1001323; // EffectTable MinimumHP_Dispel: ends every row with the flag MinimumHP
-constexpr uint64_t kHeldMs = 1000;        // between two of them, should SB refuse one
-constexpr float kLastFloor = 0.305f;      // of MaxHP: over its last floor (30 %), under the one before (31 %)
-// floor: stat 107, MinimumHP (game/types.h's kMinimumHp).
-inline bool held(int32_t char_id, float hp, float floor, float max_hp) {
-  return char_id == kProvidence && hp > 0 && floor > 0 && hp <= floor && floor <= max_hp * kLastFloor;
+// Four raid bosses cannot die alone: a MinimumHP row holds their HP, and what ends it is the story's, which a raid has
+// not. The watch puts the game's own row on such a boss while its HP is at its floor (stat 107 of game/types.h):
+// - Providence (RL_B_ExoSuit_001): the last steps of its M_ExoSuit_AreaExplosion put MinimumHP_30p on it. Only the
+//   stance M_ExoSuit_Phase3 ends that row, and it starts below 30 %: FUN_141a66760 (check 2, UnderRate) asks for HP
+//   (FSBActor +0x11c) / MaxHP (+0x120) strictly under 30 x 0.01 (0x14674f354). The story plays a scene there
+//   (game/boss_rows.h's Nest_10 rows). MinimumHP_Dispel lets the next hit take it below.
+// - Raven (RL_B_Raven_001): M_Raven_PhaseChange starts her phase 2, whose stance ends the floor. A scene puts it.
+// - Scarlet (RL_B_Scarlet_001): M_Scarlet_PhaseChangeStart opens the skills that end in her phase 2. An event puts it
+//   (NK_Boss_Scarlet_E_ActorEff_003). It lasts 90 s, so it comes again should she not get through them in that time.
+// - Mann (CHAL_XION_M_Mann_01): M_Mann_PhaseChange starts his phase 2, whose skill M_Mann_PhaseChange ends his last
+//   floor. An event puts it (Xion_Boss_Mann_E_ActorEff_006).
+// The others end their floors with their own skills. IDs: EffectTable and CharacterTable of build 26123051.
+struct Phase {
+  int32_t char_id, put; // put: the row, not put again while it runs
+  int32_t then;         // the row of the phase it leads to: none is put once this one runs. 0: none
+  float most;           // of MaxHP: no higher floor is ended
+};
+constexpr int32_t kFloorDispel = 1001323; // MinimumHP_Dispel: ends every row with the flag MinimumHP
+constexpr Phase kPhases[] = {
+    {985040120, kFloorDispel, 0, 0.305f}, // over its last floor (30 %), under the one before (31 %)
+    {985040119, 5053001, 0, 1},
+    {985040122, 5961992, 5961001, 1}, // then: M_Scarlet_Phase2
+    {205901000, 5901018, 0, 1},
+};
+constexpr uint64_t kHeldMs = 1000; // between two of them, should SB refuse one
+// The row to put on a boss at its floor, 0 for none. runs(id): that effect row runs on it.
+template <class Runs> int32_t phase_row(int32_t char_id, float hp, float floor, float max_hp, Runs &&runs) {
+  if (!(hp > 0 && floor > 0 && hp <= floor))
+    return 0;
+  for (const Phase &p : kPhases)
+    if (p.char_id == char_id)
+      return floor <= max_hp * p.most && !runs(p.put) && !(p.then && runs(p.then)) ? p.put : 0;
+  return 0;
 }
+// MinimumHP_95p to MinimumHP_0.5p: each holds a percentage of the MaxHP its boss has when the row starts.
+// SB puts a boss's first one on at its spawn, before the raid's raise, so it goes on once more after the raise.
+constexpr int32_t kFirstFloor = 1001300, kLastFloor = 1001322;
+inline bool floor_row(int32_t id) { return id >= kFirstFloor && id <= kLastFloor; }
 
 // What Tachy's body does in that time: she goes down with a show of her own animation, then goes away under
 // M_Common_WarpLarge, the despawn show SB plays for other large monsters.

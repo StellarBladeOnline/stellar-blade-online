@@ -6,6 +6,7 @@
 // despawn asked once, the job's last run and the status line. Neutral numbers.
 #include "world/raids/raid.h"
 
+#include <algorithm>
 #include <cassert>
 #include <cstdio>
 #include <string>
@@ -488,15 +489,29 @@ int main() {
     Clock p;
     assert(p.at(5000, true) == 5000 && p.at(5016, true) == 5000); // its first frame in a pause
   }
-  { // Providence held at its last floor (numbers read in game: 30 % of 6264855), and nothing else
+  { // bosses held at a floor that only the story ends (numbers read in game)
+    std::vector<int32_t> on;
+    const auto row = [&](int32_t id, float hp, float floor, float max) {
+      return phase_row(id, hp, floor, max, [&](int32_t r) { return std::find(on.begin(), on.end(), r) != on.end(); });
+    };
+    constexpr int32_t providence = 985040120, raven = 985040119, scarlet = 985040122, mann = 205901000;
     const float max = 6264855;
-    assert(held(kProvidence, 1879456, 1879456, max));
-    assert(held(kProvidence, 1000000, 1879456, max)); // the floor again in its last phase
-    assert(!held(kProvidence, 1942105, 1942105, max)); // 31 %: SB's own explosion ends that one
-    assert(!held(kProvidence, 4385398, 4385398, max)); // 70 %: its phase 2
-    assert(!held(kProvidence, 2000000, 1879456, max)); // not down to it yet
-    assert(!held(kProvidence, 1879456, 0, max) && !held(kProvidence, 0, 1879456, max) && !held(kProvidence, 0, 0, 0));
-    assert(!held(kTachy, 1879456, 1879456, max));
+    assert(row(providence, 1879456, 1879456, max) == kFloorDispel);
+    assert(row(providence, 1000000, 1879456, max) == kFloorDispel); // the floor again in its last phase
+    assert(!row(providence, 1942105, 1942105, max)); // 31 %: SB's own explosion ends that one
+    assert(!row(providence, 4385398, 4385398, max)); // 70 %: its phase 2
+    assert(!row(providence, 2000000, 1879456, max)); // not down to it yet
+    assert(!row(providence, 1879456, 0, max) && !row(providence, 0, 1879456, max) && !row(providence, 0, 0, 0));
+    assert(!row(kTachy, 1879456, 1879456, max));
+    assert(row(raven, 247967, 247968, 1239840) == 5053001); // M_Raven_PhaseChange
+    assert(row(mann, 328410, 328410, 1313640) == 5901018);  // M_Mann_PhaseChange
+    assert(row(scarlet, 203687, 203688, 1018440) == 5961992); // M_Scarlet_PhaseChangeStart
+    on = {5053001, 5901018, 5961992}; // each runs already
+    assert(!row(raven, 247967, 247968, 1239840) && !row(mann, 328410, 328410, 1313640) &&
+           !row(scarlet, 203687, 203688, 1018440));
+    on = {5961001}; // Scarlet in phase 2, at that phase's floor
+    assert(!row(scarlet, 50000, 50922, 1018440));
+    assert(floor_row(1001300) && floor_row(1001322) && !floor_row(kFloorDispel) && !floor_row(1001299));
   }
   { // a fight's two log lines: the numbers at the raise, then the last ones with the seconds
     Fight f;
