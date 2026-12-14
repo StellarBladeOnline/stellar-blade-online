@@ -186,11 +186,22 @@ local watch=require('fight.classes.burst.watch').new({native=native,status=statu
         return ok,why
     end,
     eve=target,apply=Effect.apply,clock=os.clock,log=log})
+-- By button: the skill sbo class burst put there, for one class of one save.
+local tried,tried_of={},nil
+local function chosen()
+    local id,why,key=M.classes.state()
+    local of=key and key..' '..tostring(id)
+    if of and of~=tried_of then tried,tried_of={},of end
+    return id,why
+end
 -- The skill of each button: none where no tool may be used or no start would be seen.
 local function wanted()
+    chosen()
     local off,id=use.off()
     if off or not watch.ready() then return {} end
-    return Skills.OF[id]
+    local own,list=linked() and {} or tried,{}
+    for i in ipairs(Skills.BUTTONS) do list[i]=own[i] or Skills.OF[id][i] end
+    return list
 end
 -- No button can be ours before our rows are in the tables, by this Lua load or an earlier one. Nothing is looked up
 -- until then: a table that is not in memory costs 25 to 35 ms a look (core/unreal.lua).
@@ -234,6 +245,20 @@ end
 return require('fight.classes.commands').new({state=M.classes.state,pick=M.classes.pick,use=M.classes.use,
     open=function() return M.classes.open('key') end,left=use.left,progress=progress,
     band=use.band,fix=use.fix,ready=use.ready,button=button.line,
+    burst={line=function() return slots.line()..' ('..watch.line()..')' end,
+        put=function(i,id)
+            if linked() then return false end
+            local now,why=chosen()
+            if not now then return false,why or 'class' end
+            tried[i]=id
+            return true
+        end,
+        fill=function()
+            if linked() then return false end
+            local why=use.off()
+            if why then return false,why end
+            return watch.fill()
+        end},
     rows=function() return M.class_rows~=nil and M.class_rows.ready()==true end})
 end,
 }
