@@ -13,9 +13,10 @@
 -- and Night Operation. The tier band is the highest of world tiers', the raid boss's and the Survival Protocol run's.
 -- A module of these that is off answers nothing, so it bars nothing and has no tier.
 -- classes.open(device, held) opens the class wheel (ui/wheel.lua) and says a refusal on screen. It refuses and closes
--- where the tools are off and while EVE is down. Whether a wheel is up: M.wheel.is_open().
+-- where the tools are off, while EVE is down and in a cutscene. Whether a wheel is up: M.wheel.is_open().
 -- The grenade button held opens it too (wheel/button.lua): classes.tick asks the native part for the button where the
--- tools are on, main/frame.lua runs classes.frame each frame. With no class the button is the game's.
+-- tools are on, main/frame.lua runs classes.frame each frame. With no class or with SBO's UI off the button is the
+-- game's.
 return {
 uses={'fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp','world.raids'},
 exports={'classes','classes_page','class_rows'},
@@ -61,6 +62,14 @@ local BODY=3  -- Metres added to a tool's range: SB measures to an enemy's side 
 local function status() return '\n'..(M.link.status() or '') end
 -- Her life state on the engine line: 2 (Coma) to 5 (Destroy) is down, as gun mode reads it.
 local function down(text) return text:match('\nengine=[^\r\n]* bike_life=[2-5]%f[%D]')~=nil end
+-- Whether EVE cannot use a tool: she is down or in a cutscene (fight.classes' copy of main/ui.lua's cutscene read).
+local function away(text)
+    if down(text) then return true end
+    local theater=text:match('theater=(%S+)') -- '-' plays too: its name was not read.
+    if theater and theater~='none' and theater~='fault' then return true end
+    local read,held=pcall(function() return Player.her():IsAttachedToLevelSequenceWithoutPlayable()==true end)
+    return read and held
+end
 local button
 local cooldown=require('fight.classes.tools.cooldown').new({clock=os.clock,paused=M.logic_paused})
 use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=cooldown,log=log,
@@ -74,7 +83,7 @@ use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=coold
     end,
     target=function()
         local text=status()
-        if down(text) then return nil end
+        if away(text) then return nil end
         return Effect.target(text)
     end,
     enemy=function(metres) return Player.enemy(Player.her(),(metres+BODY)*100) end,
@@ -89,8 +98,11 @@ use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=coold
 -- Why no tool may be used where EVE is, or nil and the class.
 local function off()
     local why,id=use.off()
-    if not why and down(status()) then return 'eve' end
-    return why,id
+    if why then return why end
+    if away(status()) then return 'eve' end
+    -- Off until the mod reloads: the kit's UI, or a wheel that did not build (main/ui.lua's stub answers nothing).
+    if M.kit.off() or M.wheel.is_open()==nil then return 'wheel' end
+    return nil,id
 end
 -- A grenade's name in the player's language, from the game's item names. Looked up once a language: names[words].
 local names={}

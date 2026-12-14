@@ -54,11 +54,12 @@ game runs on, alone and in a Coop session.
 | Close, nothing used | Esc | B |
 
 Letting go of the grenade button with nothing pointed at closes the wheel and uses nothing. A tool that still cools
-down, or that has no enemy near, says so and is not used. The wheel refuses to open where the
-tools are off (see [A tool used](#a-tool-used)) and while EVE is down. It closes with nothing used when one of these
+down, or that has no enemy near, says so and is not used. The wheel refuses to open where the tools are off (see
+[A tool used](#a-tool-used)), while EVE is down and in a cutscene. It closes with nothing used when one of these
 starts, when the game pauses and when its window loses the focus.
 
-The grenade button opens the game's own wheel with no class and wherever the tools are off. It also does when the button
+The grenade button opens the game's own wheel with no class and wherever the tools are off. It also does while SBO's UI
+is off (`sbo ui off` or a fault) or its wheel did not load, until the mod reloads. The same holds when the button
 cannot hold SBO's wheel: one of the wheel's own (Q, E, A, the left or right mouse button, LB, RB, A or B on the pad), a
 pad trigger, or a key with Shift, Ctrl or Alt. `sbo class` then says so. When SBO's wheel could not open, the
 screen says it and the button is the game's for 2 s.
@@ -102,7 +103,8 @@ screen in the menu's words, asks nothing of the game and starts no cooldown. The
 2. No race, no match lobby (score attack, the Doro races, PvP), not in the SBO lobby, no `sbo pvp`.
 3. SBO's rifle is put away. EVE is not on the bike.
 4. The tool is ready and 1 s has passed since another one.
-5. EVE is in the world and alive, with no warp or respawn under way.
+5. EVE is in the world and alive, with no warp or respawn under way and no cutscene: the status line's `theater=` names
+   none and no level sequence holds her.
 6. For a tool with a range, a living enemy within that range plus 3 m. It need not have seen EVE. SB measures to an
    enemy's side, up to 2.91 m from its middle. The look is `core/player.lua`'s `enemy`: one list of the characters, once
    a use.
@@ -127,7 +129,7 @@ c.
 
 ## The wheel opened
 
-`M.classes.tick` sends `tool on <pad bits> <key> <key>` where a tool may be used and `tool off` anywhere else. The
+`M.classes.tick` sends `tool on <pad bits> <key> <key>` where the wheel may open and `tool off` anywhere else. The
 buttons are those of the action `Item_UseUtil`. They are read once, again after the pause menu's Settings tab was left
 and after the title. While it is on, the native part has a detour on SB's `FUN_141e34d00`, which opens the grenade
 wheel once the button was held long enough. The detour takes that call when all of this holds:
@@ -138,9 +140,9 @@ wheel once the button was held long enough. The detour takes that call when all 
   none.
 
 Any other call goes to the game. A call taken clears the HUD's hold fields, so the release throws no grenade. `sbo_tool`
-then tells Lua each frame: asked, held, released or lost. `main/frame.lua` runs `M.classes.frame`, which opens the
-wheel at "asked". `sbo off`, `tool off` and a fault take the detour out. UE4SS.log and the native log say when it goes
-in and out.
+then tells Lua each frame: asked, held, released or lost. Only the device that took the hold can end it: the pad's
+button pressed in a keyboard hold changes nothing. `main/frame.lua` runs `M.classes.frame`, which opens the wheel at
+"asked". `sbo off`, `tool off` and a fault take the detour out. UE4SS.log and the native log say when it goes in and out.
 
 `M.classes.open(device,held)` opens the class wheel. It gives true, or false and why, which it also says on screen.
 `device` is `'pad'` or `'key'`. `held()` says whether the opener's button is down: true, false once it is released

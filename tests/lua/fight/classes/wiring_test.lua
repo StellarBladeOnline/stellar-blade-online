@@ -8,12 +8,13 @@
 -- the title only, with whether the save files are the coop ones.
 -- A tool used through main.lua: one effect ID on EVE, its cooldown taken down by the passes unless the game is paused,
 -- a refusal said on screen in the menu's words. Off in a race, a match lobby, the SBO lobby, the PvP test, with the
--- rifle out, on the bike, with EVE down and in a warp. The tier band from world tiers, the raid and the Survival
--- Protocol run. A module of these that is off bars nothing.
+-- rifle out, on the bike, with EVE down, in a warp and in a cutscene. The tier band from world tiers, the raid and the
+-- Survival Protocol run. A module of these that is off bars nothing.
 -- The class wheel through main.lua on the kit's real wheel: sbo class wheel and classes.open, a tool chosen by mouse
--- and by pad, the seconds on it, closed with the rifle out or EVE down, each refusal said.
+-- and by pad, the seconds on it, closed with the rifle out, EVE down or a cutscene, each refusal said.
 -- The grenade button held (wheel/button.lua): asked of the native part only where the tools are on, it opens the wheel
--- and its release uses the slot pointed at; the grenades page; the locked enemy's row; the Mending field's shows kept.
+-- and its release uses the slot pointed at; the grenades page with the game's names; the game's own button while SBO's
+-- UI is off or its wheel did not build; the locked enemy's row; the Mending field's shows kept.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
 local W=require('ui.text').en
@@ -100,8 +101,8 @@ at_title,saves_info=false,{}
 -- The tools, over EVE, her controller and the characters about her (core/player.lua)
 local Player=require('core.player')
 local asks,metres={},nil
-local enemy_near=true
-Player.her=function() return {} end
+local enemy_near,in_sequence=true,false
+Player.her=function() return {IsAttachedToLevelSequenceWithoutPlayable=function() return in_sequence end} end
 Player.controller=function()
     return {ServerRequest_Cheat=function(_,guid,_,word,id) asks[#asks+1]=guid..' '..word..' '..id end}
 end
@@ -168,6 +169,16 @@ status=COOP..READY..'fight=on mode=pvp proxy=1\n'; no('mode')
 for _,line in ipairs({'engine=on warp=busy me=228 bike_life=1\n','engine=on warp=idle me=228 bike_life=3\n',
         'engine=on warp=idle me=0\n',''}) do
     status=COOP..line; no('eve')
+end
+-- a cutscene: SB's theater, named or not, or EVE held by a level sequence. A theater read that faulted bars nothing.
+for _,scene in ipairs({'LS_Boss_Intro','-'}) do
+    status=COOP..READY:gsub('\n',' theater='..scene..'\n'); no('eve')
+end
+status=COOP..READY
+in_sequence=true; no('eve'); in_sequence=false
+for _,scene in ipairs({'none','fault'}) do
+    status=COOP..READY:gsub('\n',' theater='..scene..'\n')
+    assert(M.classes.use(1)==true and M.run('class','ready')==true,scene)
 end
 status=COOP..READY
 -- searching for a match changes nothing
@@ -251,6 +262,15 @@ assert(not M.wheel.is_open() and #asks==asked,'EVE down')
 opened,no_wheel=M.classes.open('pad',held)
 assert(opened==false and no_wheel=='eve')
 status=COOP..READY
+down=false; frame(); frame(); down=true
+assert(M.classes.open('pad',held)==true)
+wh.stick=1; frame()
+status=COOP..READY:gsub('\n',' theater=LS_Boss_Intro\n')
+quarter(); frame()
+assert(not M.wheel.is_open() and #asks==asked,'A cutscene')
+opened,no_wheel=M.classes.open('pad',held)
+assert(opened==false and no_wheel=='eve')
+wh.stick,status=0,COOP..READY
 down=false; frame(); frame()
 kit_paused=true
 opened,no_wheel=M.classes.open('pad',held)
@@ -275,12 +295,18 @@ quarter(); quarter()
 assert(#tools_asked()==1 and tools_asked()[1]=='tool on 2 82 0')
 -- held on the pad it opens the wheel on the tools; LB or RB turns to the grenades; the release selects the one pointed
 -- at, by its index in the game's wheel
-status=COOP..READY..'tool=armed sel=0 items=0:A_Grenade:3,4:B_Grenade:1\n'
+status=COOP..READY..'tool=armed sel=0 items=0:PulseGrenade:3,4:B_Grenade:1\n'
+local Unreal,named=require('core.unreal'),{} -- The game's item names; one it does not know shows its row's name.
+Unreal.game_text=function(key,path)
+    if path~='/Game/Local/Localize/ItemStringTable.ItemStringTable' then return nil end -- The feed's words.
+    named[#named+1]=key
+    return key=='Item_PulseGrenade_Name' and 'Pulse Grenade' or nil
+end
 assert(select(2,M.run('class')):find(', grenade button: opens the class wheel, ',1,true))
 ct.tool={1}; frame()
 assert(wheel_up() and ring(1)=='Scanner: ready')
 ct.tool={3}; pd.q={9}; loops[1].f()
-assert(ring(1)=='A_Grenade x3' and ring(2)=='B_Grenade x1',ring(1))
+assert(ring(1)=='Pulse Grenade x3' and ring(2)=='B_Grenade x1',ring(1))
 wh.stick=25; ct.tool={3}; frame() -- Slot 2 of 3, right of the bottom.
 ct.tool={4}; frame()
 assert(not M.wheel.is_open() and tools_asked()[2]=='tool grenade 4' and #tools_asked()==2,tools_asked()[2])
@@ -292,6 +318,7 @@ ct.tool={4}; frame(); assert(not M.wheel.is_open() and #asks==used and #tools_as
 frame(); frame()
 ct.tool={1}; frame(); wh.stick=1; ct.tool={3}; frame()
 ct.tool={5}; frame(); assert(not M.wheel.is_open() and #asks==used)
+assert(table.concat(named,' ')=='Item_PulseGrenade_Name Item_B_Grenade_Name','Each name is looked up once')
 wh.stick=0; frame(); frame()
 -- the locked enemy within the tool's range is taken first, else the nearest one
 ct.lock=15; assert(M.classes.use(1)==true and asks[#asks]=='228 SBApplyEffectMe 9101055')
@@ -305,6 +332,23 @@ M.gun.out=function() return true end
 quarter(); assert(tools_asked()[3]=='tool off')
 M.gun.out=out
 quarter(); assert(tools_asked()[4]=='tool on 2 82 0')
+-- a cutscene, SBO's UI off and a wheel that did not build: the button is the game's
+status=COOP..READY:gsub('\n',' theater=LS_Boss_Intro\n')
+quarter(); assert(tools_asked()[5]=='tool off')
+status=COOP..READY
+quarter(); assert(tools_asked()[6]=='tool on 2 82 0')
+kit_off=true
+quarter(); assert(tools_asked()[7]=='tool off')
+assert(select(2,M.run('class')):find(", grenade button: the game's (wheel), ",1,true))
+kit_off=false
+quarter(); assert(tools_asked()[8]=='tool on 2 82 0')
+local built=M.wheel
+M.wheel=setmetatable({open=function() return false,'off' end},{__index=Loader.STUB}) -- main/ui.lua's.
+quarter(); assert(tools_asked()[9]=='tool off')
+M.wheel=built
+kit_ready=false -- A map load is no reason.
+quarter(); assert(tools_asked()[10]=='tool on 2 82 0' and #tools_asked()==10)
+kit_ready=true
 -- each module it reads off: its stub bars nothing
 M.run('class','ready')
 for _,x in ipairs({'race','sbo','gun','bike','tiers','raid','sp_party'}) do M[x]=Loader.STUB end
