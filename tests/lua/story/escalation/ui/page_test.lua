@@ -16,7 +16,8 @@ local w={escalation=setmetatable({},{__index=function(_,k)
 end})}
 local key,now,finished,files,full,hidden,names,slot=nil,0,nil,{},false,false,{},2
 local tier=require('story.escalation.tier').new({save=function() return key end,read=function(k) return files[k] end,
-    write=function(k,t) if full then return false end files[k]=t return true end,finished=function() return finished end,
+    write=function(k,t) if full then return false end files[k]=t return true end,
+    finished=function() return finished end,cycle=function() return 1 end,
     missions=function() end,keep=function() return true end,say=function() end,clock=function() return now end,log=function() end})
 local page=require('story.escalation.ui.page').new({tier=tier,hidden=function() return hidden end,
     clock=function() return now end,name=function(i) return names[i] end,slot=function() return slot end})
@@ -46,9 +47,9 @@ local function rows(a,b,how)
 end
 rows('tier 1','done 0','how')
 local ALL=('1'):rep(14)
-files.c='v2 tier=5 fresh='..ALL..' done=01100000000001'; key='c'; rows('tier 5','done 3','how')
-files.d='v2 tier=6 fresh='..ALL..' done=01111111111111'; key='d'; rows('tier 6','done 13','top')
-files.e='v2 tier=6 fresh='..ALL..' done='..ALL; key='e'; rows('tier 6','top','top')
+files.c='v2 tier=5 cycle=1 fresh='..ALL..' done=01100000000001'; key='c'; rows('tier 5','done 3','how')
+files.d='v2 tier=6 cycle=1 fresh='..ALL..' done=01111111111111'; key='d'; rows('tier 6','done 13','top')
+files.e='v2 tier=6 cycle=1 fresh='..ALL..' done='..ALL; key='e'; rows('tier 6','top','top')
 -- a row for each mission, in the story's order: its number, the game's name of it (its area without one), Done or Open.
 -- Select on an open one says where it can be done: New Game+ on the save the tier is of, mission 2 (Eidos 7) also in a
 -- replay. Coop slot 5 has none: the replay is written there.
@@ -69,7 +70,7 @@ key='a'; mission(2,'2  The Scavenger','is_open',true,'slot 3 or replay 2'); miss
 slot=0; mission(2,'2  The Scavenger','is_open',true,'slot 1 or replay 0')
 slot=4; mission(2,'2  The Scavenger','is_open',true,'slot 5')
 -- seen not done yet (fresh) is still open
-files.f='v2 tier=1 fresh='..ALL..' done='..('0'):rep(14); key='f'; mission(5,'5  area 5','is_open',true,'slot 5')
+files.f='v2 tier=1 cycle=1 fresh='..ALL..' done='..('0'):rep(14); key='f'; mission(5,'5  area 5','is_open',true,'slot 5')
 -- The 16 rows are more than the menu shows at once. Up and down (a pad's or the keyboard's) and the mouse, which moves
 -- between the last two rows on screen, both reach the last one. Each word of the detail line is the focused row's.
 local spot,first,last,lit=nil,nil,nil,nil

@@ -3,37 +3,40 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- story/escalation/tier.lua over fake files: closed, opened at 1 only with the story finished for 3 s, the missions seen
 -- not done and then done, the raise once all 14 are, a failed write, a file of the raid rule, a broken or unreadable
--- file kept, another save, a replay save that counts for the save it came from.
+-- file kept, another save, another New Game+ count, a replay save that counts for the save it came from.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Tier=require('story.escalation.tier')
 local files,key,now,finished,reads,full,unread,said,logs,wrote={},'a',0,nil,nil,false,false,{},{},{}
 local replay -- a replay save of save key is loaded
+local count=1 -- the New Game+ count
 local function write(name,text) if full then return false end files[name]=text wrote[#wrote+1]=text return true end
 local function new()
     return Tier.new({save=function() return key,replay end,
         read=function(k) if unread then return nil,true end return files[k] end,
         write=write,keep=function(k,text) return write(k..'.old',text) end,
-        finished=function() return finished end,missions=function() return reads end,clock=function() return now end,
+        finished=function() return finished end,cycle=function() return count end,missions=function() return reads end,clock=function() return now end,
         say=function(...) said[#said+1]=table.concat({...},' ') end,log=function(m) logs[#logs+1]=m end})
 end
 local t=new()
 local function pass(s) now=now+(s or 0.25) t.tick() end
 local NONE,ALL=('0'):rep(14),('1'):rep(14)
 local DONE,START=('2'):rep(14),'1'..('0'):rep(13) -- a finished save; a New Game+ that began
-local function line(n,fresh,done) return 'v2 tier='..n..' fresh='..fresh..' done='..done..'\n' end
+local function line(n,fresh,done,cycle)
+    return 'v2 tier='..n..' cycle='..(cycle or 1)..' fresh='..fresh..' done='..done..'\n'
+end
 local function read(r) reads=r pass() pass(3) end -- a read that stands 3 s
 -- the line
-for _,bad in ipairs({'','v2 tier=0 fresh='..NONE..' done='..NONE,'v2 tier=7 fresh='..NONE..' done='..NONE,
-    'v2 tier=2 fresh='..NONE,'v2 tier=2 fresh='..NONE..' done='..NONE..'0','v2 tier=2 fresh=0 done=0',
-    'v2 tier=2 fresh='..NONE..' done=2'..NONE:sub(2),'v3 tier=2 fresh='..NONE..' done='..NONE,
+for _,bad in ipairs({'',line(0,NONE,NONE),line(7,NONE,NONE),'v2 tier=2 cycle=1 fresh='..NONE,line(2,NONE,NONE..'0'),
+    line(2,'0','0'),line(2,NONE,'2'..NONE:sub(2)),line(2,NONE,NONE,'-'),'v2 tier=2 fresh='..NONE..' done='..NONE,
+    'v3 tier=2 cycle=1 fresh='..NONE..' done='..NONE,
     'v1 tier=7 last=-','v1 tier=2','v1 ti'}) do
     assert(Tier.parse(bad)==nil,bad)
 end
-local text=line(2,'11000000000000','01000000000000')
+local text=line(2,'11000000000000','01000000000000',12)
 local s,old=Tier.parse(text)
-assert(Tier.text(s)==text and s.tier==2 and not old and Tier.parse((text:gsub('\n','\r\n'))).done=='01000000000000')
+assert(Tier.text(s)==text and s.tier==2 and s.cycle==12 and not old and Tier.parse((text:gsub('\n','\r\n'))).done=='01000000000000')
 s,old=Tier.parse('v1 tier=4 last=raidzW1t2@2026-12-13#1765650000\n')
-assert(old==true and Tier.text(s)==line(1,NONE,NONE),'a file of the raid rule starts at tier 1')
+assert(old==true and Tier.text(s)==line(1,NONE,NONE,0),'a file of the raid rule starts at tier 1')
 -- closed: no tier, no missions
 pass(); assert(t.tier()==nil and t.missions()==nil and t.state()=='wait' and next(files)==nil and t.beaten==nil)
 local ok,why=t.open(); assert(ok==false and why=='wait')
@@ -118,7 +121,22 @@ for k,n in pairs({g=4,h=1}) do
     assert(t.tier()==nil and t.missions()==nil and t.state()=='unfinished' and not t.open())
     read(START); read(DONE); assert(files[k]==text and not files[k..'.old'])
 end
-key='g'; finished=true; pass(); pass(3); assert(t.tier()==5 and files.g==line(5,NONE,NONE))
+-- that game finished: its missions were played at tier 0. What was seen not done in the story before counts for nothing
+key='g'; finished=true; count=0; n=#said; pass(); pass(3)
+assert(t.tier()==4 and files.g==line(4,NONE,NONE,0) and #said==n); pass(9); assert(files.g==line(4,NONE,NONE,0))
+-- no count: no step. It stands 3 s as the other reads do. The missions done stay over a change of it
+files.g=line(4,ALL,START,3); key=nil; pass(); key='g'; count=nil; read('22'..('0'):rep(12))
+assert(files.g==line(4,ALL,START,3) and t.tier()==4)
+count=4; pass(); pass(2.9); assert(files.g==line(4,ALL,START,3)); pass(0.1)
+assert(files.g==line(4,'1011'..('1'):rep(10),START,4) and #said==n,'place 2 reads done: not seen not done in this one')
+-- New Game+ again: each mission starts anew there. One begun without the story's end gives no tick for that end: the
+-- game offers New Game+ on any save whose count is above 0
+files.g=line(4,ALL,('1'):rep(13)..'0',4); key=nil; pass(); key='g'; count=5; read(START)
+assert(files.g==line(4,ALL,('1'):rep(13)..'0',5) and t.tier()==4 and #said==n)
+read(DONE); assert(t.tier()==5 and files.g==line(5,NONE,NONE,5) and said[n+1]=='mission 4 14')
+-- a finished save put in the slot of one whose New Game+ had begun: nothing was played
+files.g=line(2,ALL,NONE,5); key=nil; pass(); key='g'; count=1; n=#said; read(DONE); pass(9)
+assert(files.g==line(2,NONE,NONE) and t.tier()==2 and #said==n)
 -- a replay save: the file and the tier of the save it came from, though its own story reads unfinished
 files.r=line(2,NONE,NONE); key='r'; replay=true; finished=false; reads=NONE
 assert(t.tier()==2); pass(); pass(9); assert(files.r==line(2,NONE,NONE) and t.state()=='open' and t.missions()[2]=='open')

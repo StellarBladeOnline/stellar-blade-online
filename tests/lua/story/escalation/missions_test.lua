@@ -6,7 +6,7 @@ package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Missions=require('story.escalation.missions')
 local NONE,ALL=('0'):rep(14),('1'):rep(14)
 assert(Missions.COUNT==14 and Missions.NONE==NONE)
-local function s(fresh,done) return {tier=2,fresh=fresh,done=done} end
+local function s(fresh,done) return {tier=2,cycle=3,fresh=fresh,done=done} end
 -- each case: fresh, done, the read, fresh and done after it (nil: nothing changes), finished
 for i,c in ipairs({
     {NONE,NONE,('2'):rep(14)},                                     -- done at the opening: not ticked
@@ -24,7 +24,7 @@ for i,c in ipairs({
     local was=s(c[1],c[2])
     local new,finished=Missions.step(was,c[3])
     assert(was.fresh==c[1] and was.done==c[2],i..': the state itself was changed')
-    assert((new and new.fresh)==c[4] and (new and new.done)==c[5] and (not new or new.tier==2),i)
+    assert((new and new.fresh)==c[4] and (new and new.done)==c[5] and (not new or new.tier==2 and new.cycle==3),i)
     assert(finished==(c[6] or false),i..': finished')
 end
 -- a replay save holds one mission: only that one counts, once its quest is held
@@ -37,6 +37,10 @@ for i,c in ipairs({
     local new,finished=Missions.step(s(c[1],c[2]),c[3],Missions.REPLAY)
     assert((new and new.fresh)==c[4] and (new and new.done)==c[5] and finished==(c[6] or false),'replay '..i)
 end
+-- another New Game+ count: what is done stays, nothing else was seen not done
+local was=s(ALL,'01000000000000')
+local new=Missions.forget(was,4)
+assert(new.tier==2 and new.cycle==4 and new.fresh=='01000000000000' and new.done==new.fresh and was.cycle==3)
 -- the list and the count
 local list=Missions.list(s('11100000000000','01000000000000'))
 assert(#list==14 and table.concat(list,' ',1,4)=='fresh done fresh open',table.concat(list,' '))

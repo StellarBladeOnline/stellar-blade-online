@@ -56,7 +56,7 @@ run does not have to hold them all. Each mission has one of three states:
 | State | Meaning |
 |---|---|
 | `open` | Not seen not done yet at this tier |
-| `fresh` | Seen not done at this tier: it counts once it is done |
+| `fresh` | Seen not done at this tier and on this New Game+ count: it counts once it is done |
 | `done` | Done at this tier |
 
 A notice says each mission done and the count. With all 14 done the next tier opens by itself and every mission is `open`
@@ -66,8 +66,15 @@ A read counts once the same 14 digits stood for 3 s and place 1 (`Quest_Epic_01`
 while a save loads, so a read without the first quest proves nothing. Another save starts the 3 s anew. The missions done
 are written before the tier rises, so a game closed in between raises it after the next load.
 
+The `fresh` marks belong to one New Game+ count. The slot may get another story: a New Game+, a new game, a copy made by
+`sbo saves refresh` or a backup. When its count is another one, every mark of a mission not done is dropped first. A New
+Game+ sets them again from its own reads. A finished save put in the slot sets none, so nothing is ticked that was not
+played. The missions done at the tier stay. While the count is not read nothing is ticked. A save with the same count as
+the one before it cannot be told apart.
+
 Place 14, the story's end, is read in the world like the others. New Game+ clears it. So when no notice came after the
-ending, load that save once before you start New Game+ on it.
+ending, load that save once before you start New Game+ on it. The start of a New Game+ is no proof of the ending: the game
+also offers it on a save whose count is above 0 and whose story is not finished (`FUN_141cd7310`).
 
 ### In a replay save
 
@@ -133,11 +140,11 @@ started. After a load the line may still show the last save's answer for a secon
 `sbo-escalation-<SteamID>-<coop index>.txt` beside the mod's other files, one line:
 
 ```
-v2 tier=2 fresh=11111111111111 done=11000000000000
+v2 tier=2 cycle=1 fresh=11111111111111 done=11000000000000
 ```
 
-`fresh` and `done` have one digit for each mission, the first mission first. The file is written beside itself and renamed.
-A write that failed is tried again every 250 ms and the log says so once. No file means closed. A file that does not parse
+`cycle` is the New Game+ count the `fresh` marks are of. `fresh` and `done` have one digit for each mission, the first
+mission first. The file is written beside itself and renamed. A write that failed is tried again every 250 ms and the log says so once. No file means closed. A file that does not parse
 or cannot be read also means closed. It is then never written over and the log says so once. A file that another program
 holds is read again every second.
 
@@ -146,7 +153,8 @@ file is kept beside the new one as `sbo-escalation-<SteamID>-<coop index>.old.tx
 
 The key is the slot, not the save in it. In a replay save it is the slot of the save it was made from. A new game in a
 slot that had an open Escalation finds the old file. While its story reads unfinished for 3 s, Escalation is closed
-there and the file stays. Once that save's story is finished, it is open at the file's tier. Delete the file to close
+there and the file stays. Once that save's story is finished, it is open at the file's tier. The missions played in it
+are not ticked, since they were played at no tier. Delete the file to close
 it.
 
 ## For other modules

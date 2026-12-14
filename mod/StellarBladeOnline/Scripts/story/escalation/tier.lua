@@ -4,8 +4,10 @@
 -- story/escalation/tier.lua: the escalation tier of one coop save, 1 to 6. Closed until the player opens it, which
 -- takes a finished story. There is no way back. It rises by one when every story mission was done at the tier
 -- (missions.lua). Nothing else raises it.
--- The file (o.read, o.write) is one line: v2 tier=<1-6> fresh=<14 of 0 and 1> done=<14 of 0 and 1>. No file: closed. A
--- file that does not parse or cannot be read: closed and never written over, so a player's progress is not lost. One
+-- The file (o.read, o.write) is one line: v2 tier=<1-6> cycle=<n> fresh=<14 of 0 and 1> done=<14 of 0 and 1>. cycle is
+-- the New Game+ count the fresh marks are of. With another count the slot holds another story (a New Game+, a new game, a
+-- save put in its place), so what was seen not done before says nothing about it and is dropped. No file: closed. A file
+-- that does not parse or cannot be read: closed and never written over, so a player's progress is not lost. One
 -- that cannot be read (another program holds it) is read again every AGAIN s.
 -- A v1 file is from when raid bosses raised the tier: open, at tier 1 again. It is kept beside the new one (o.keep).
 -- A save whose story reads unfinished for STOOD s is closed with a file too: a new game in that slot found the old
@@ -14,30 +16,32 @@
 -- save always reads unfinished, so there the file alone says whether it is open. It cannot be opened from a replay.
 local Missions=require('story.escalation.missions')
 local Tier={TOP=6,STOOD=3,AGAIN=1} -- STOOD: s the same read stands before it counts (a load keeps the last's).
-local function start(n) return {tier=n,fresh=Missions.NONE,done=Missions.NONE} end
+local function start(n,cycle) return {tier=n,cycle=cycle,fresh=Missions.NONE,done=Missions.NONE} end
 
--- The file's line: {tier, fresh, done}, or nil. Second: true for a v1 file.
+-- The file's line: {tier, cycle, fresh, done}, or nil. Second: true for a v1 file, which holds no count: 0.
 function Tier.parse(text)
     text=text or ''
-    local n,fresh,done=text:match('^v2 tier=([1-6]) fresh=([01]+) done=([01]+)%s*$')
+    local n,cycle,fresh,done=text:match('^v2 tier=([1-6]) cycle=(%d%d?) fresh=([01]+) done=([01]+)%s*$')
     if n and #fresh==Missions.COUNT and #done==Missions.COUNT then
-        return {tier=math.tointeger(tonumber(n)),fresh=fresh,done=done}
+        return {tier=math.tointeger(tonumber(n)),cycle=math.tointeger(tonumber(cycle)),fresh=fresh,done=done}
     end
-    if text:match('^v1 tier=[0-6] last=%S+%s*$') then return start(1),true end
+    if text:match('^v1 tier=[0-6] last=%S+%s*$') then return start(1,0),true end
 end
-function Tier.text(s) return string.format('v2 tier=%d fresh=%s done=%s\n',s.tier,s.fresh,s.done) end
+function Tier.text(s)
+    return string.format('v2 tier=%d cycle=%d fresh=%s done=%s\n',s.tier,s.cycle,s.fresh,s.done)
+end
 
 -- o: save() the save's key (its own file), nil off a coop save, in Online and after sbo off, then true in a replay
 -- save; read(key) that file's text, or nil and true when it is there and cannot be read; write(key, text) true once on
 -- disk; keep(key, text) the same for the v1 file beside it; finished() whether the story is finished, nil when not
--- read; missions() the 14 reads as one text, nil when not read; say(id, ...) a notice; clock() in seconds; log(m).
+-- read; cycle() the New Game+ count, nil when not read; missions() the 14 reads as one text, nil when not read; say(id, ...) a notice; clock() in seconds; log(m).
 function Tier.new(o)
     local self={}
     local replay=false -- A replay save of save key is loaded, not that save itself.
-    local key,s,broken=nil,nil,false -- The save's key, its {tier, fresh, done} (nil: closed), a file we must not touch.
+    local key,s,broken=nil,nil,false -- The save's key, its state (Tier.parse; nil: closed), a file we must not touch.
     local old=nil -- The v1 file's text until it is kept and the new one written.
     local again=nil -- When the file that cannot be read is read again.
-    local answer,since=nil,0 -- finished()'s answer and since when it stands.
+    local answer,count,since=nil,nil,0 -- finished()'s and cycle()'s answers and since when both stand.
     local reads,held=nil,0 -- missions()'s answer and since when it stands.
     local unwritten=false -- The failed write was logged.
     local function load()
@@ -71,22 +75,28 @@ function Tier.new(o)
     -- Every 250 ms. The ticks are on disk before the tier rises: a game closed in between raises it at the next load.
     function self.tick()
         load()
-        local now,line=nil,nil
-        if key then now,line=o.finished(),o.missions() end
-        if now~=answer then answer,since=now,o.clock() end
+        local now,cycle,line=nil,nil,nil
+        if key then now,cycle,line=o.finished(),o.cycle(),o.missions() end
+        if now~=answer or cycle~=count then answer,count,since=now,cycle,o.clock() end
         if line~=reads then reads,held=line,o.clock() end
         if not s or answer==nil or unfinished() or not stood(since) then return end
-        local new,all=Missions.step(s,stood(held) and reads or nil,replay and Missions.REPLAY or nil)
+        local from=s
+        if not replay then -- The count of a replay save is as old as the save it was made from.
+            if not count then return end
+            if count~=s.cycle then from=Missions.forget(s,count) end
+        end
+        local new,all=Missions.step(from,stood(held) and reads or nil,replay and Missions.REPLAY or nil)
+        new=new or from~=s and from or nil
         if new or old then
             local before=Missions.count(s)
             if not put(new or s) then return end
-            local count=Missions.count(s)
-            if count>before then
-                o.log('tier '..s.tier..': '..count..' missions done')
-                o.say('mission',s.tier,count)
+            local done=Missions.count(s)
+            if done>before then
+                o.log('tier '..s.tier..': '..done..' missions done')
+                o.say('mission',s.tier,done)
             end
         end
-        if all and s.tier<Tier.TOP and put(start(s.tier+1)) then
+        if all and s.tier<Tier.TOP and put(start(s.tier+1,s.cycle)) then
             o.log('tier '..s.tier..' on save '..key)
             o.say('raised',s.tier)
         end
@@ -113,7 +123,7 @@ function Tier.new(o)
     function self.open()
         local state=self.state()
         if state~='ready' then return false,state end
-        if not put(start(1)) then return false,'unwritten' end
+        if not put(start(1,count or 0)) then return false,'unwritten' end
         o.log('opened at tier 1 on save '..key)
         return true
     end

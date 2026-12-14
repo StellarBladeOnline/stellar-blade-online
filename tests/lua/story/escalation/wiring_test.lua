@@ -42,8 +42,10 @@ end
 local eve=bt.me
 bt.me=nil; settle(); assert(E.state()=='wait','no EVE in the world: not read'); bt.me=eve; settle()
 local NONE,ALL=('0'):rep(14),('1'):rep(14)
-local function line(n,fresh,done) return 'v2 tier='..n..' fresh='..fresh..' done='..done..'\n' end
-assert(M.commands.escalation('open') and E.tier()==1 and files['sbo-escalation-7656-2.txt']==line(1,NONE,NONE))
+local function line(n,fresh,done,cycle)
+    return 'v2 tier='..n..' cycle='..(cycle or 1)..' fresh='..fresh..' done='..done..'\n'
+end
+assert(M.commands.escalation('open') and E.tier()==1 and files['sbo-escalation-7656-2.txt']==line(1,NONE,NONE,0),'the count is not read: 0')
 files['sbo-escalation-7656-2.txt']=line(3,NONE,NONE)
 status='slot=coop index=1 marker=none saves=coop\n'; assert(E.tier()==nil)
 -- the missions= line: - and no line are not read, 14 digits tick, the last one raises the tier

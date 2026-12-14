@@ -56,6 +56,7 @@ local tier=Tier.new({
     write=function(k,text) return M.link.write_file(file(k),text)==true end,
     keep=function(k,text) return M.link.write_file(file(k..'.old'),text)==true end, -- .old.txt: an install keeps sbo-*.txt
     missions=function() return (M.link.status() or ''):match(PLACES) end,
+    cycle=function() return (reads()) end,
     finished=function()
         if not me() then return nil end
         local count,ending=reads()

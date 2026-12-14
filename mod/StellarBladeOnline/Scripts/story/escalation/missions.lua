@@ -3,8 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- story/escalation/missions.lua: the story missions of one escalation tier. A mission is done at a tier when it was
 -- seen not done there first (fresh) and done after that. New Game+ starts each one again, so any order counts. A state
--- s is {tier, fresh, done}, the last two one digit a mission: 1 to 13 are the main quests, 14 the story's end
--- (native/src/story/escalation/missions.h). Pure.
+-- s is {tier, cycle, fresh, done}: cycle the New Game+ count the fresh marks are of, the last two one digit a mission:
+-- 1 to 13 are the main quests, 14 the story's end (native/src/story/escalation/missions.h). Pure.
 -- A replay save holds only the mission REPLAY (Quest_Epic_02, Eidos 7), without the ones before it.
 local Missions={COUNT=14,REPLAY=2}
 Missions.NONE=('0'):rep(Missions.COUNT)
@@ -29,8 +29,10 @@ function Missions.step(s,reads,only)
         end
     end
     local changed=fresh~=s.fresh or done~=s.done
-    return changed and {tier=s.tier,fresh=fresh,done=done} or nil,done==ALL
+    return changed and {tier=s.tier,cycle=s.cycle,fresh=fresh,done=done} or nil,done==ALL
 end
+-- The state with every fresh mark dropped but those of the missions done, for the New Game+ count cycle.
+function Missions.forget(s,cycle) return {tier=s.tier,cycle=cycle,fresh=s.done,done=s.done} end
 function Missions.count(s) return select(2,s.done:gsub('1','')) end
 -- Each mission as open (not seen not done yet at this tier), fresh or done.
 function Missions.list(s)
