@@ -4,7 +4,7 @@
 -- The sword beside the rifle, over fake.lua: a sword of any mesh name hidden by its socket while the rifle is out; the
 -- sword shown and the rifle folded away while EVE guards, drinks or holds R1 with a face button, until the move ends; no shot and
 -- no reload meanwhile; aiming keeps the rifle; a put-away press ends it. Triangle's skills (BetaSkill2, BurstSkill2)
--- keep their key, and Triangle with L1 or R1 held reloads nothing. AttackStrong keeps its keys too: her plain strong
+-- keep their key. Triangle with L1 or R1 held reloads nothing. AttackStrong keeps its keys too: her plain strong
 -- attacks are refused through their rows, a takedown plays with the sword and its press reloads nothing.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Fake=dofile('tests/lua/fight/gunmode/fake.lua')
