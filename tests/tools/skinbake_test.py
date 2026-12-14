@@ -239,6 +239,15 @@ try:
     a6, k6 = paint6(P6, N6, uv6, F6, Y6); assert (a6 == 1).mean() > 0.9, (a6 == 1).mean()   # the plain layout painted all over
 finally: sb.glb_slots, sb.land = real6
 
+# 9c. a unit's paint share per texel goes to <out>/paint/<unit>.png (8 bits, zero off its texels) and the manifest names
+# the file: skincheck.py's EVE-tone control takes a painted MI's skin from it (her knuckles and toes too)
+import os
+bp_ = sb.Bake.__new__(sb.Bake); bp_.out = tempfile.mkdtemp(); bp_.man = dict(units={'U': {}})
+bp_.paint_map('U', np.array([0.0, 0.25, 0.5, 1.0], np.float32), np.array([0, 1, 2, 3]), np.array([3, 2, 1, 0]), 8)
+pm_ = sb.image(bp_.man['units']['U']['paint_map'], cache=False)[..., 0]
+assert bp_.man['units']['U']['paint_map'] == os.path.join(bp_.out, 'paint', 'U.png') and pm_.shape == (8, 8), bp_.man
+assert np.allclose(pm_[[0, 1, 2, 3], [3, 2, 1, 0]], [0, 0.25, 0.5, 1], atol=1 / 255) and pm_.sum() < 1.76 + 1e-6, pm_
+
 # 10. normal seam field: the shading normal written back into a frame that is not square decodes to the turned one
 rng = np.random.default_rng(2); Nn = S.unit(rng.normal(size=(50, 3))); Tn = S.unit(Nn + rng.normal(size=(50, 3)) * 0.8); ww = np.where(rng.random(50) < 0.5, -1.0, 1.0)
 te = S.unit(np.c_[rng.normal(0, 0.3, (50, 2)), np.ones(50)]); Minv, M = sb.frame_inv(Nn, Tn, ww)

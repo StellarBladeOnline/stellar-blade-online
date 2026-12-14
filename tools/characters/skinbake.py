@@ -69,7 +69,8 @@
 # size. Islands dilated by 16 texels at the size written, the rest filled by pull-push; and manifest.json: per EVE skin
 # MI and group the MIC (parent = that MI, the family's values, the baked textures, the family's subsurface profile), per
 # baked texture its game path, the groups that use it and the settings of the EVE texture it replaces, the MIs left
-# out and why, per group the Lua map. Maps with the same bytes and the same import settings (format, sRGB,
+# out and why, per group the Lua map, per painted unit its paint share per texel (<out>/paint/<unit>.png, 8 bits: the
+# skin skincheck.py's EVE-tone control checks). Maps with the same bytes and the same import settings (format, sRGB,
 # compression, LOD group, LOD bias) are written once
 # EVE MI -> MIC. A mesh with a normal map of its own gets its own MIC per EVE MI it wears (the same but that map, under
 # the key '<group>|<mesh>' of the EVE MI) and the Lua key '<mesh object path>|<EVE MI object path>'. TypeB copies whose
@@ -1401,6 +1402,7 @@ class Bake:
                    wl=wl, fill=fill, hd=hd, alpha=alpha, eve_col=eve_col, tuv=tuv, cov=cov, lily=lily_only, orss_l=orss_l)
         s.man['units'][name] = dict(base=u['base'], meshes=u['meshes'], coverage=cov, mis=[m['path'] for m in u['mis']], uv_clash=clash,
                                     paint_texels=int((alpha > 0.5).sum()), fill=s.fill, feet=frep)
+        if not u['plain']: s.paint_map(name, alpha, ty, tx, SZ)
         # no skin of this texture within the seam zone: the groups of one family bake the same maps, bake them once
         ring0 = next(iter(s.G.values()))['ring']; out['zone'] = bool((Zone(ring0, np.zeros_like(ring0), np.zeros_like(ring0)).w(V['PL']) > 0).any())
         done = {}
@@ -1414,6 +1416,13 @@ class Bake:
             done[fk] = (g, s.bake_group(u, out, g)); _IM.pop(s.pak.png(u['base']), None)
         s.orss_doubtful(name); log(f'   {name} done in {time.time() - t0:.0f} s'); _IM.clear()
 
+    def paint_map(s, name, alpha, ty, tx, SZ):
+        """The unit's paint share per texel (8 bits, zero off its texels) in <out>/paint/<unit>.png, named in the
+        manifest: skincheck.py takes a painted MI's skin from it."""
+        from PIL import Image
+        m = np.zeros((SZ, SZ), np.uint8); m[ty, tx] = np.round(np.clip(alpha, 0, 1) * 255).astype(np.uint8)
+        os.makedirs(os.path.join(s.out, 'paint'), exist_ok=True); path = os.path.join(s.out, 'paint', name + '.png')
+        Image.fromarray(m, 'L').save(path, compress_level=1); s.man['units'][name]['paint_map'] = path
     def orss_doubtful(s, name):
         """Her decision of 2026-12-14: the shared ORSS map at the neck ring against each group's band, the max per group.
         A unit over the mask limit (0.01) goes on the doubtful list for her game test. It fails nothing."""
