@@ -48,6 +48,11 @@ local sees={
     seeds=function() return M.sp_menu.on('rewards')==true end,
     story=function() local m=me() return m~=nil and m.map==EIDOS7 end,
 }
+-- The player's own key for a quest whose words name one.
+local keys={
+    wheel=function() return M.settings.closet_key.name end,
+    gun=function() return M.gun.key() end,
+}
 local function say(id,...)
     local a=table.pack(...)
     M.tell(function(w)
@@ -65,7 +70,8 @@ local chain=require('online.tour.chain').new({
     pay=function(n) return sp.pay(n) end,
     say=say,clock=os.clock,log=log,
 })
-M.tour_page=require('online.tour.ui.page').new({chain=chain,clock=os.clock,off=function() return M.off end})
+M.tour_page=require('online.tour.ui.page').new({chain=chain,clock=os.clock,off=function() return M.off end,
+    key=function(id) return keys[id] and keys[id]() end})
 local Body=require('online.tour.body')
 local lily=Lily.new({
     me=me,game=Body,skel=require('core.skeleton_size'),

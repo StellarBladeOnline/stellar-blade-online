@@ -10,7 +10,8 @@ local chain=require('online.tour.chain').new({save=function() return key end,rea
     write=function(_,t) text=t; return true end,has=function(id) return id~='chat' end,
     sees=function(id) return open[id] end,pay=function() return nil,'no' end,say=function() end,
     clock=function() return now end,log=function() end})
-local page=require('online.tour.ui.page').new({chain=chain,clock=function() return now end,off=function() return off end})
+local page=require('online.tour.ui.page').new({chain=chain,clock=function() return now end,off=function() return off end,
+    key=function(id) return ({wheel='F3',gun='G'})[id] end})
 local function row(id) for _,r in ipairs(page.rows(W)) do if r.id==id then return r end end end
 local function select(id) local r=assert(row(id),id); return r.select() end
 assert(page.title(W)==nil and #page.rows(W)==1)
@@ -31,6 +32,9 @@ select('quest_gun'); ok,note=select('skip'); assert(note==W.tour.confirm_skip)
 ok,note=select('skip'); assert(note==W.tour.skipped and chain.view().state=='skipped' and not row('skip'))
 assert(row('start').label==W.tour.resume)
 select('quest_gun'); assert(chain.view().at=='gun' and row('now').label==W.tour.quests.gun.name)
+-- the words name the player's own key
+ok,note=select('now'); assert(note=='Press G, or tap D-pad Right on a controller.',note)
+ok,note=select('quest_wheel'); assert(note=='Hold F3, or hold D-pad Right on a controller.',note)
 -- every quest has its words
 for _,q in ipairs(require('online.tour.quests')) do
     local t=assert(W.tour.quests[q.id],q.id)

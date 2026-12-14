@@ -1971,6 +1971,8 @@ function GunMode.new(env)
         return ('gun mode %s%s, key %s, %d shots'):format(s.on and 'on' or 'off',
             s.on and (s.zoom_held and ' (firing mode)' or ' (moving)') or '',set.key,s.shots)
     end
+    -- gun_key's name: the key that brings the rifle out.
+    function self.key() return set.key end
     -- The gunshot export's read: the count of shots and reloads, the last one's clip name (nil before any).
     function self.shots() return s.shot_n,s.shot_clip end
     self.toggle_now=function() self.toggle('command') end

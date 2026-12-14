@@ -4,8 +4,8 @@
 -- online/tour/body.lua: the engine calls of Lily's body (online/tour/lily.lua), on the game thread. load is
 -- online.tour's copy of online/mmo/bodies/load.lua: an asset of SBO's own pak is not in the cooked registry, so
 -- LoadAsset may miss it and the registry helpers' GetAsset finds it. A mesh with no Skeleton is refused: SetSkeletalMesh
--- reads it unchecked. spawn puts the parts as online/mmo/bodies/build.lua does: the body alone plays, the face and the
--- neck follow its pose, the hair hangs at its socket on its own AnimBP.
+-- reads it unchecked. spawn puts the parts as online/mmo/bodies/build.lua does: the body alone plays, the face
+-- follows its pose, the hair hangs at its socket on its own AnimBP.
 local U=require('core.unreal')
 local Actors=require('core.actors')
 local UE=require('UEHelpers')
@@ -62,7 +62,6 @@ function Body.spawn(got,at,yaw)
         d.mesh.VisibilityBasedAnimTickOption=ONLY_WHEN_RENDERED
         d.mesh:PlayAnimation(got.stand,true)
         follow(d.actor,d.mesh,got.face)
-        follow(d.actor,d.mesh,got.neck)
         local hair=follow(d.actor,d.mesh,got.hair,Lily.HAIR.socket)
         hair:K2_SetRelativeRotation(Lily.HAIR.rotation,false,{},false)
         hair:K2_SetRelativeLocation(Lily.HAIR.location,false,{},false)
