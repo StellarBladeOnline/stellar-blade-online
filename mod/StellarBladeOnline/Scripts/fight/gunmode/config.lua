@@ -77,9 +77,11 @@ Config.DEFAULTS={
     -- follow_time (s) after a dodge or a parry the key held is her follow-up when that was a perfect one
     -- (Data.FOLLOW): it starts after a hold of 0.25 s, so the reload waits follow_wait s while the key stays down.
     follow_time=1.5, follow_wait=0.45,
-    -- The same wait for a beta or burst skill, from its keys up (s). SB keeps a command it cannot start yet for
-    -- NextCommandUsableTime (0x141bb5280, 0.5 s in the code) and tries it again each frame (0x141ba1810). 0.1 s
-    -- more for the next frame's reads.
+    -- The same wait for a beta or burst skill, from its keys up (s). It is no bound on how long SB keeps a command.
+    -- 0x141bb5280 keeps one for NextCommandUsableTime (0.5 s unless SB's constants set it). When the command's row has
+    -- 0 in its byte at +0xb0 it takes NextComboCommandUsableTime instead (10 s unless set). SB keeps a command only
+    -- behind a running skill (0x141ba3600) and starts it out of that skill (0x141ba1810, 0x141bfa090). strong_move
+    -- does not see such a start without her clips, however long it waits.
     skill_wait=0.6,
     -- While EVE guards, drinks a potion or plays a skill of R1 and a face button, the rifle folds away (stow_out, s) and her sword
     -- shows. Once the key is up and her move has ended (at most stow_max later) it unfolds again (stow_in). The keys of
