@@ -107,6 +107,17 @@ end end
 -- pay: 40 x tier first kill of the zone that day, 10 x tier after; no pay for a bad tier
 assert(Z.reward(1,true)==40 and Z.reward(6,true)==240 and Z.reward(3,false)==30)
 assert(Z.reward(0,true)==nil and Z.reward(7,false)==nil and Z.reward(2.5,true)==nil)
+-- with escalation open: {own tier, boss tier, first, later}, the pay table; above EVE's tier at her own
+for _,c in ipairs({{1,1,40,10},{2,2,80,20},{2,1,20,5},{3,3,120,30},{3,2,40,10},{3,1,8,2},{4,4,160,40},{4,3,60,15},
+    {4,2,16,4},{4,1,8,2},{5,5,200,50},{5,4,80,20},{5,3,24,6},{5,1,8,2},{6,6,240,60},{6,5,100,25},{6,4,32,8},{6,1,8,2},
+    {1,6,40,10},{2,5,80,20},{0,1,40,10},{0,6,40,10}}) do
+    local own,boss=c[1],c[2]
+    assert(Z.open_reward(boss,own,true,0)==c[3] and Z.open_reward(boss,own,false,0)==c[4],own..' '..boss)
+end
+-- the day's cap is 100 x her tier (tier 0 as 1): the last kill pays the rest, then 0
+assert(Z.open_reward(2,2,true,119)==80 and Z.open_reward(2,2,true,150)==50 and Z.open_reward(2,2,true,200)==0)
+assert(Z.open_reward(2,2,true,900)==0 and Z.open_reward(1,0,true,90)==10 and Z.open_reward(6,6,true,599)==1)
+assert(Z.open_reward(0,3,true,0)==nil and Z.open_reward(7,7,true,0)==nil)
 assert(Z.REST==900 and Z.CORE==90 and Z.LEASH==100)
 assert(Z.WARM==160 and Z.CLOSE==60)
 assert(math.abs(Z.metres({0,0,0},{3000,4000,999})-50)<1e-9)

@@ -14,6 +14,7 @@
 -- EVE stands in another of SB's zones (why zone) waits ZONE s only: CORE m out she can be past the spot's border.
 -- With escalation open (o.tier(), story.escalation's) a boss above EVE's tier brings the gap rule (gap.lua): a notice
 -- when it is up, then its rows on EVE every GAP s while it is up, never in photo mode or a pause. o.tier() nil: no rule.
+-- A kill first raises the tier (o.beaten), then pays by rules.lua's open_reward(); the day's seeds are the ledger's.
 local Bodies=require('world.raids.zones.bodies')
 local Draw=require('world.raids.zones.draw')
 local Gap=require('world.raids.zones.gap')
@@ -66,6 +67,16 @@ function F.kills(lines,id,d)
     return n,last,today
 end
 
+-- The seeds day d's zone kills paid, the kill under key own left out (its own retry).
+function F.paid(lines,d,own)
+    local sum=0
+    for _,e in ipairs(lines) do
+        local id,_,day=F.parts(e.state~='dropped' and e.key~=own and e.key or nil)
+        if id and day==d then sum=sum+(tonumber(e.amount) or 0) end
+    end
+    return sum
+end
+
 -- o: sp (online.modes.sp's sp_raid: keys, pay), me() EVE's {map, at={X,Y,Z}} or nil, status() the native status
 -- text, ask(line) a native request (ok and why), off() true after sbo off, online() true in Online (main/base.lua's
 -- M.online), slot() ok or false off a coop save, mode() none, host, guest or nil, blocked() why in photo mode or nil,
@@ -73,7 +84,8 @@ end
 -- boss bar's name (once a TITLE s while up), words() the screen's ui/text/ table for that name (M.words; English when
 -- absent; logs and console replies stay English), tell(id, ...) a notice (near; paid amount total), log(m), clock() s,
 -- unix() the unix time, zones (tests only; default List.LIST). Escalation's, each may be missing: tier() EVE's
--- escalation tier, nil while it is closed; apply(ids) puts those effect rows on EVE; say(key) a notice; paused() true
+-- escalation tier, nil while it is closed; beaten(tier, key) that tier after a kill, nil while closed, false when the
+-- raise was not written; apply(ids) puts those effect rows on EVE; say(key) a notice; paused() true
 -- while the game stands still.
 function F.new(o)
     local self={}
@@ -240,11 +252,14 @@ function F.new(o)
         local key=F.key(id,tier,unix)
         local lines,kw=o.sp.keys('raidz')
         if not lines then return false,kw end
-        local _,_,today=F.kills(lines,id,os.date('%Y-%m-%d',unix))
-        local amount=Z.reward(tier,not today)
+        local day=os.date('%Y-%m-%d',unix)
+        local _,_,today=F.kills(lines,id,day)
+        local after=o.beaten and o.beaten(tier,key)
+        if after==false then return false,'the escalation tier is not written' end
+        local amount=after and Z.open_reward(tier,after,not today,F.paid(lines,day,key)) or Z.reward(tier,not today)
         local total,why=o.sp.pay(key,amount)
         if not total then return false,why end
-        if why==nil then o.tell('paid',amount,total) end
+        if why==nil and amount>0 then o.tell('paid',amount,total) elseif why==nil then o.say('capped') end
         o.log('raid zone: '..key..' paid '..amount)
         return true
     end

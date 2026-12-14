@@ -10,6 +10,7 @@ local MAP='/game/art/bg/worldmap/e05_greatdesert_p/e05_greatdesert_p'
 local function world()
     local w={clock=0,unix=1765300000,status='raid=idle why=none tier=0',asks={},told={},ledger={},logs={},
         me={map=MAP,at={X=0,Y=0,Z=0}},mode='none',online=false,photo=nil,busy=false,titles={},
+        kills={}, -- beaten's calls: the tier, the key, the ledger's lines then
         words={},rows={}, -- say's keys and apply's calls; tier: EVE's escalation tier, nil while it is closed
         warms={},warm='ready'} -- warm: what the native part's raid_warm= line says of the last raid warm
     w.o={
@@ -38,6 +39,12 @@ local function world()
         online=function() return w.online end,
         say=function(key) w.words[#w.words+1]=key end,apply=function(ids) w.rows[#w.rows+1]={w.clock,ids} end,
         paused=function() return w.paused end,tier=function() return w.tier end,
+        beaten=function(tier,key)
+            w.kills[#w.kills+1]={tier,key,#w.ledger}
+            if w.unwritten then return false end
+            if w.tier and tier>w.tier and key~=w.last then w.tier,w.last=w.tier+1,key end
+            return w.tier
+        end,
         blocked=function() return w.photo end,busy=function() return w.busy end,seed=function() return 42 end,
         title=function(n) w.titles[#w.titles+1]=n end,
         tell=function(id,...) w.told[#w.told+1]={id,...} end,log=function(m) w.logs[#w.logs+1]=m end,
@@ -310,5 +317,39 @@ end
 -- a world with none of escalation's functions (the module is not there)
 g=up(nil,6); g.o.tier,g.o.apply,g.o.say,g.o.paused=nil,nil,nil,nil; run(g,10)
 assert(g.f.state().phase=='up')
+
+-- A kill with escalation open: the tier rises first, then the kill pays by the new tier, the day's cap from the
+-- ledger's own lines (every zone's, not a dropped line's, not another day's, not SP's raids).
+local day=os.date('%Y-%m-%d',1765300000)
+local function kill(h,tier) return h.f.pay('G6',tier,h.unix) end
+local h=world(); h.tier=1
+assert(kill(h,3)==true and h.tier==2 and #h.kills==1 and h.kills[1][3]==0,'the raise comes before the pay')
+assert(h.ledger[1].key==F.key('G6',3,h.unix) and h.kills[1][2]==h.ledger[1].key and h.ledger[1].amount==80)
+h.unix=h.unix+900; kill(h,2); assert(h.ledger[2].amount==20 and h.tier==2) -- the zone's later kill
+h.ledger[#h.ledger+1]={kind='pay',key='raidzW1t3@'..day..'#1765299000',amount=50,state='done'}
+h.ledger[#h.ledger+1]={kind='pay',key='raidzW2t3@'..day..'#1765299001',amount=500,state='dropped'}
+h.ledger[#h.ledger+1]={kind='pay',key='raidzW2t3@2025-01-01#1735700000',amount=500,state='done'}
+h.ledger[#h.ledger+1]={kind='pay',key='raid6@'..day..'#1765299002',amount=150,state='done'}
+assert(h.f.pay('G3',2,h.unix)==true and h.ledger[#h.ledger].amount==50,h.ledger[#h.ledger].amount) -- 80 cut at 200
+local lines=#h.ledger
+assert(h.f.pay('G5',2,h.unix)==true and #h.ledger==lines+1 and h.ledger[lines+1].amount==0,'the kill is written at 0')
+assert(h.words[#h.words]=='capped' and h.told[#h.told][1]=='paid' and #h.words==1)
+-- the raise is not written: nothing is paid, the kill waits in phase pay and raises and pays once later
+local k=world(); k.tier=0; walk(k,0); k.f.tick()
+k.status='raid=up why=none tier=1 guid=1'; k.f.tick(); k.unwritten=true
+k.status='raid=killed why=none tier=1 guid=1 hp=0 killer=1'; k.f.tick(); k.f.tick()
+assert(k.f.state().phase=='pay' and #k.ledger==0 and k.tier==0)
+k.unwritten=nil; k.f.tick(); k.f.tick()
+assert(k.f.state().phase=='idle' and #k.ledger==1 and k.tier==1 and k.ledger[1].amount==40)
+-- SP's ledger refuses: the raise stands, the retry raises no second time
+local q=world(); q.tier=1; local pay=q.o.sp.pay; q.o.sp.pay=function() return nil,'a run is on' end
+assert(q.f.pay('G6',5,q.unix)==false and q.tier==2); q.o.sp.pay=pay
+assert(q.f.pay('G6',5,q.unix)==true and q.tier==2 and q.ledger[1].amount==80)
+-- the test boss raises and pays nothing
+g=up(1,6); g.status='raid=killed why=none tier=6 guid=1 hp=0 killer=1'; g.f.tick()
+assert(#g.kills==0 and #g.ledger==0 and g.tier==1)
+-- closed: 40 and 10 x the boss's tier, with no cap
+local c=world()
+for i=1,6 do assert(c.f.pay('G6',6,c.unix+i)); assert(c.ledger[i].amount==(i==1 and 240 or 60)) end
 
 print('flow_test ok')

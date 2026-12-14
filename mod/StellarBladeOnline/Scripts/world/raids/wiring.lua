@@ -98,7 +98,8 @@ local zones=require('world.raids.zones.flow').new({
     end,
     title=require('world.raids.zones.title')(os.clock,log),words=M.words,
     tell=tell,log=log,clock=os.clock,unix=os.time,
-    tier=function() return M.escalation and M.escalation.tier() end,apply=apply,
+    tier=function() return M.escalation and M.escalation.tier() end,
+    beaten=function(tier,key) if M.escalation then return M.escalation.beaten(tier,key) end end,apply=apply,
     say=function(key) M.tell(function(t) return t.raids[key] end) end,
     paused=function() return M.kit~=nil and M.kit.paused(true) end,
 })
