@@ -80,7 +80,7 @@ L.ROWS={
         {'ConditionActive_CheckNoneEffectAliasArray','N','M_Common_PhaseChangeReady'},
         {'ConditionActive_CheckCharacterRankArray','N','Animal|Normal1|Normal2|Normal3'},{'StatType','e',104},
         {'StatCalculationType','e',0},{'CalculationValue','f',L.SPEED-1},{'LifeType','e',2},
-        {'LifeTime','f',4*L.SPEED}}),
+        {'LifeTime','f',4*L.SPEED},{'ActorState1','e',36}}),
     effect('StasisA2',9101082,{{'ConditionActive_CheckCharacterRankArray','N','Elite'},{'LifeTime','f',2.5*L.SPEED}}),
     effect('StasisA3',9101083,{{'ConditionActive_CheckCharacterRankArray','N','Boss'},{'LifeTime','f',1.5*L.SPEED}}),
     effect('StasisB1',9101084,{{'LifeTime','f',3*L.SPEED}}),

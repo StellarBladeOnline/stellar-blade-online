@@ -19,6 +19,7 @@
 // - stats (ESBActorStatType): MaxShieldRate 10, BetaGauge 14, PhysicAttackPowerRate 28, RangeAttackDamageReductionRate
 //   56, FinalHPDamageReduceRate 71, TimeScale 104, MinimumHP 107, AdditiveJustActionTime 119;
 // - calculation (ESBEffectCalculationType): Static 0, MaxHPRate 4, StaticPercent 7, HealMaxHPRate 12;
+// - ActorState1 (ESBActorState, its entry at 0x145e27490): DisableTimeScale 36;
 // - Overlap: Change 1, Unique 2 (a second one is refused while the first runs). LifeType: IndependentTime 2.
 //
 // How SB runs them (read on the same build):
@@ -35,6 +36,8 @@
 // - 0x141bd18e0 reads the end conditions at each tick, before the life time. The second wind's says execChainEffect
 //   itself (the condition's byte +0x44, JSON key ExecChainEffect, its params 0x145deef50): no shipped row sets the key
 //   and its default was not read. Its heal comes only with that end, not when the 90 s run out.
+// - 0x141bec940 gives an actor its speed: TimeScale times the pushes of slow areas (the slow fields, EVE's own slow).
+//   With DisableTimeScale held (its slot +0xe0, 0x141ba45f0) the pushes do not count. TimeScale still does.
 // - 0x141baf7a0 (a skill of EVE hits) runs 0x141bb5900, which starts the rows of ConditionChainSelfEffectAliasArray on
 //   her: the ricochet and the surge. An effect's own hit does not come there, so a ricochet starts no other one.
 // - 0x141bc5780 ticks an effect. One on a body runs on that body's clock (+0x27c4 of its state), see kStasisSpeed. One
@@ -50,7 +53,9 @@
 namespace sbo::lion {
 
 // Stasis: the speed the enemy keeps. Its row runs on the enemy's own clock, which the row itself slows: a life of 0.4
-// lasts 4 s. Each life below is therefore the wanted seconds times this speed.
+// lasts 4 s. Each life below is therefore the wanted seconds times this speed. Any other slow on the enemy would
+// stretch it, so the row also holds DisableTimeScale. The first one or two frames still run at full speed, so the short
+// lives lose some of their time, more at 30 fps than at 60. Not measured in the game yet.
 constexpr float kStasisSpeed = 0.1f;
 
 constexpr Patch kClassesPatches[] = {
@@ -185,6 +190,7 @@ constexpr Patch kClassesPatches[] = {
     {0x174, Kind::f32, kStasisSpeed - 1.0f, nullptr},          // CalculationValue
     {0x198, Kind::u8, 2, nullptr},                             // LifeType
     {0x19c, Kind::f32, 4.0f * kStasisSpeed, nullptr},          // LifeTime
+    {0x2c8, Kind::u8, 36, nullptr},                            // ActorState1
     // SBOClass_StasisA2
     {0x0e0, Kind::names, 0, "Elite"},                 // ConditionActive_CheckCharacterRankArray
     {0x19c, Kind::f32, 2.5f * kStasisSpeed, nullptr}, // LifeTime
@@ -251,21 +257,21 @@ constexpr Row kClassesRecipe[] = {
     {Table::effect, "SBOClass_StasisA", "SBOClass_Scan", 9101071u, 84, 1},
     {Table::effect, "SBOClass_StasisB", "SBOClass_StasisA", 9101072u, 85, 1},
     {Table::effect, "SBOClass_StasisC", "SBOClass_StasisA", 9101073u, 86, 1},
-    {Table::effect, "SBOClass_StasisA1", "MinimumHP_5p", 9101081u, 87, 8},
-    {Table::effect, "SBOClass_StasisA2", "SBOClass_StasisA1", 9101082u, 95, 2},
-    {Table::effect, "SBOClass_StasisA3", "SBOClass_StasisA1", 9101083u, 97, 2},
-    {Table::effect, "SBOClass_StasisB1", "SBOClass_StasisA1", 9101084u, 99, 1},
-    {Table::effect, "SBOClass_StasisB2", "SBOClass_StasisA2", 9101085u, 100, 1},
-    {Table::effect, "SBOClass_StasisB3", "SBOClass_StasisA3", 9101086u, 101, 1},
-    {Table::effect, "SBOClass_StasisC1", "SBOClass_StasisA1", 9101087u, 102, 1},
-    {Table::effect, "SBOClass_StasisC2", "SBOClass_StasisA2", 9101088u, 103, 1},
-    {Table::effect, "SBOClass_StasisC3", "SBOClass_StasisA3", 9101089u, 104, 1},
-    {Table::effect, "SBOClass_Breaker", "SBOClass_Shockwave", 9101091u, 105, 1},
-    {Table::effect, "SBOClass_BreakerHit", "Item_P_GrenadeAreaEffect_Percentage", 9101092u, 106, 2},
-    {Table::effect, "SBOClass_BreakerBoss", "Item_P_GrenadeAreaEffect_Percentage_Boss", 9101093u, 108, 1},
-    {Table::effect, "SBOClass_SlowA", "TestTimeSlow", 9101094u, 109, 4},
-    {Table::effect, "SBOClass_SlowB", "SBOClass_SlowA", 9101095u, 113, 1},
-    {Table::effect, "SBOClass_SlowC", "SBOClass_SlowA", 9101096u, 114, 1},
+    {Table::effect, "SBOClass_StasisA1", "MinimumHP_5p", 9101081u, 87, 9},
+    {Table::effect, "SBOClass_StasisA2", "SBOClass_StasisA1", 9101082u, 96, 2},
+    {Table::effect, "SBOClass_StasisA3", "SBOClass_StasisA1", 9101083u, 98, 2},
+    {Table::effect, "SBOClass_StasisB1", "SBOClass_StasisA1", 9101084u, 100, 1},
+    {Table::effect, "SBOClass_StasisB2", "SBOClass_StasisA2", 9101085u, 101, 1},
+    {Table::effect, "SBOClass_StasisB3", "SBOClass_StasisA3", 9101086u, 102, 1},
+    {Table::effect, "SBOClass_StasisC1", "SBOClass_StasisA1", 9101087u, 103, 1},
+    {Table::effect, "SBOClass_StasisC2", "SBOClass_StasisA2", 9101088u, 104, 1},
+    {Table::effect, "SBOClass_StasisC3", "SBOClass_StasisA3", 9101089u, 105, 1},
+    {Table::effect, "SBOClass_Breaker", "SBOClass_Shockwave", 9101091u, 106, 1},
+    {Table::effect, "SBOClass_BreakerHit", "Item_P_GrenadeAreaEffect_Percentage", 9101092u, 107, 2},
+    {Table::effect, "SBOClass_BreakerBoss", "Item_P_GrenadeAreaEffect_Percentage_Boss", 9101093u, 109, 1},
+    {Table::effect, "SBOClass_SlowA", "TestTimeSlow", 9101094u, 110, 4},
+    {Table::effect, "SBOClass_SlowB", "SBOClass_SlowA", 9101095u, 114, 1},
+    {Table::effect, "SBOClass_SlowC", "SBOClass_SlowA", 9101096u, 115, 1},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

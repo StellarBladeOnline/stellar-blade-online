@@ -27,7 +27,7 @@ enum Field : uint16_t {
   flag = 0x14, dispel = 0x20, check_none = 0x90, ranks = 0xe0, stat_type = 0x164, calc = 0x170, value = 0x174,
   restore = 0x192, overlap = 0x193, life_type = 0x198, life = 0x19c, delay = 0x1a0, loop = 0x1a4, filter = 0x1b8,
   children = 0x1c0, loop_filter = 0x1e4, loop_children = 0x1f0, keep_show = 0x24a, show = 0x250, chain = 0x290,
-  action1 = 0x2fc, action_value1 = 0x300, end1 = 0x3a0, save = 0x3f1, ignore_time = 0x400, dead_type = 0x404,
+  state1 = 0x2c8, action1 = 0x2fc, action_value1 = 0x300, end1 = 0x3a0, save = 0x3f1, ignore_time = 0x400, dead_type = 0x404,
   hit_chain = 0x418, at_place = 0x438, upgrade = 0x48c, upgrade_type = 0x494, upgrade_value = 0x498,
   // TargetFilterTable's:
   many = 0x15, far = 0x24
@@ -226,6 +226,7 @@ int main() {
     const Fields &f = row(s.name);
     assert(num(f, stat_type) == 104 && num(f, calc) == 0 && near(1 + num(f, value), 0.1f));
     assert(near(num(f, life), s.seconds * 0.1f) && text(f, ranks) == s.rank);
+    assert(num(f, state1) == 36); // DisableTimeScale: a slow field on the same enemy would stretch the life.
     assert(text(f, check_none) == "M_Common_PhaseChangeReady" && text(f, flag) == "SBOClass_Stasis");
     const std::string parent = std::string("Stasis") + s.name[6];
     assert(list(text(row(parent), children)).count(std::string("SBOClass_") + s.name) == 1);

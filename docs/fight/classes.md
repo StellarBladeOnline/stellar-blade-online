@@ -123,7 +123,9 @@ Five facts of the game set their numbers:
 
 - Stasis runs on the clock of the enemy it slows. Its life in the row is the wanted time times 0.1, the speed left:
   0.4 for 4 s. The three rows last 4, 3 and 2 s on a normal enemy, 2.5, 1.9 and 1.3 s on an elite, 1.5, 1.1 and 0.8 s
-  on a boss. An enemy in a phase change is left alone.
+  on a boss. The row holds the state `DisableTimeScale`, so a slow field or EVE's own slow does not stretch these times.
+  The first one or two frames still run at full speed, so the short ones lose some of their time, more at 30 fps than
+  at 60. That loss is not measured yet. An enemy in a phase change is left alone.
 - A slow field would slow its own clock too. `bIgnoreTimeScale` keeps its time. It leaves projectiles alone, since SB
   would slow EVE's own with them.
 - SB adds the scanner's mark to the enemy's own damage reduction. In a flight or a phase change a boss has 90 to 100 %
