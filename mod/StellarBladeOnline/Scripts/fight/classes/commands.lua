@@ -2,12 +2,13 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/commands.lua: sbo class [status|pick <class|none>|tool <1-3>|wheel|ready|band <a|b|c|auto>]. status:
--- the class of this save, its tools with their cooldowns and the seconds left, whether their rows are in and the tier
--- band. pick: as the class page does (ui/page.lua). tool: as the wheel does. wheel: opens the class wheel with no
--- button held. Two test words, refused with a friend linked: ready ends the cooldowns, band fixes the tier band (auto:
--- the tiers' again). The console speaks English: the words of en.
+-- the class of this save, its tools with their cooldowns and the seconds left, whether their rows are in, what the held
+-- grenade button does and the tier band. pick: as the class page does (ui/page.lua). tool: as the wheel does. wheel:
+-- opens the class wheel with no button held. Two test words, refused with a friend linked: ready ends the cooldowns,
+-- band fixes the tier band (auto: the tiers' again). The console speaks English: the words of en.
 -- o: state() and pick(id) (choice.lua's); use(i), band(), fix(band) and ready() (tools/use.lua's); left(id)
--- (tools/use.lua's); rows() whether the tools' rows are in; open() opens the class wheel, true or false and why.
+-- (tools/use.lua's); button() what the held grenade button does (wheel/button.lua's); rows() whether the tools' rows
+-- are in; open() opens the class wheel, true or false and why.
 local Classes=require('fight.classes.classes')
 local Page=require('fight.classes.ui.page')
 local Use=require('fight.classes.tools.use')
@@ -29,8 +30,8 @@ function Commands.new(o)
                 or 'ready')..(runs>0 and ', runs '..math.ceil(runs)..' s more' or '')
         end
         local band,fixed=o.band()
-        return 'class: '..id..' ('..table.concat(tools,'; ')..'), rows '..(o.rows() and 'in' or 'not in')..', band '
-            ..Use.BANDS[band]..(fixed and ' (fixed)' or '')
+        return 'class: '..id..' ('..table.concat(tools,'; ')..'), rows '..(o.rows() and 'in' or 'not in')
+            ..', grenade button: '..o.button()..', band '..Use.BANDS[band]..(fixed and ' (fixed)' or '')
     end
     self.class=function(sub,name,extra)
         if extra~=nil then return false,USE end

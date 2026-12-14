@@ -402,7 +402,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'fight/classes/choice', 'fight/classes/classes', 'fight/classes/commands',
                               'fight/classes/rows/list', 'fight/classes/rows/rows',
                               'fight/classes/tools/cooldown', 'fight/classes/tools/use', 'fight/classes/ui/page',
-                              'fight/classes/ui/wheel',
+                              'fight/classes/ui/wheel', 'fight/classes/wheel/button', 'fight/classes/wheel/keys',
                               *(f'{module}/wiring' for module in ('online/partner', 'online/modes/nightop',
                                                                   'fight/bosses', 'online/group',
                                                                    'online/modes/race', 'eve', 'story/scenes',

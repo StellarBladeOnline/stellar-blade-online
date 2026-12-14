@@ -52,7 +52,7 @@ server decides.
 | [Cut enemies](fight/bosses.md) | The cut model viewer and its free camera, the Lion as a boss, the Gardener and Tendril fights |
 | [World tiers](fight/tiers.md) | Open-world enemies raised by Survival Protocol's world tier lines, their kills paid in Beta Seeds, `sbo tiers`, the page on the SBO menu's Modes tab. Shown only with SP's SBO mode installed |
 | [Enemy scaling](fight/scaling.md) | Enemies raised by the player count (HP, balance, damage, boss HP) in Survival Protocol runs and while the pair of a Coop session is linked, `sbo scaling` |
-| [Classes](fight/classes.md) | The 8 classes and their tools, one class a coop save, the page on the SBO menu's Modes tab, `sbo class` (the tools and their wheel open from the console only) |
+| [Classes](fight/classes.md) | The 8 classes and their tools, one class a coop save, the page on the SBO menu's Modes tab, `sbo class`, the class wheel on the held grenade button |
 | [Gun mode](fight/gunmode.md) | The NIKKE rifle outside its missions: parked while it is rebuilt, the rifle layer and its pak, the tables it changes, the keys, firing mode, the rounds, the frame cost, `sbo gun`, the settings, credits |
 
 ## World

@@ -7,14 +7,14 @@ package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local now,off,refuse,picks=nil,nil,nil,0
 local used,left,rows,band,linked={},{},true,nil,nil
 local opened=0
-local READY='class: vitalist (Heal pulse 45 s: ready; Second wind 240 s: ready), rows in, band a'
+local READY='class: vitalist (Heal pulse 45 s: ready; Second wind 240 s: ready), rows in, grenade button: opens, band a'
 local c=require('fight.classes.commands').new({
     state=function() if off then return nil,off end return now end,
     pick=function(id) picks=picks+1; if refuse then return false,refuse,9 end now=id; return true end,
     use=function(i) used[#used+1]=i; if refuse then return false,refuse,9 end return true end,
     open=function() opened=opened+1; if refuse then return false,refuse end return true end,
     left=function(id) return (left[id] or {0,0})[1],(left[id] or {0,0})[2] end,
-    rows=function() return rows end,band=function() return band or 1,band~=nil end,
+    rows=function() return rows end,button=function() return 'opens' end,band=function() return band or 1,band~=nil end,
     fix=function(b) if linked then return false end band=b; return true end,
     ready=function() if linked then return false end left={}; return true end,
 })
@@ -28,7 +28,7 @@ assert(ok and said==READY,said)
 left,rows={heal_pulse={12.2,0},second_wind={230,79.5}},false
 ok,said=c.class()
 assert(ok and said=='class: vitalist (Heal pulse 45 s: ready in 13 s; Second wind 240 s: ready in 230 s, runs 80 s '
-    ..'more), rows not in, band a',said)
+    ..'more), rows not in, grenade button: opens, band a',said)
 rows=true
 ok,said=c.class('ready')
 assert(ok and said==READY,said)

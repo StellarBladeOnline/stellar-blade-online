@@ -4,11 +4,11 @@
 // fight.classes' copy of online/session/nopause_game.inc's patch tick, swap and block.
 // Part of glue/tick.cpp, one translation unit with it (see there). After ui/pad_game.inc: its pad, pad_focus and
 // game_in_front.
-// The grenade button opens the class wheel (fight/classes/wheel/hold.h): the detour on FUN_141e34d00, its patch tick and
-// its fault latch. Also the grenades for the wheel's second page (wheel/grenade.h) and the locked enemy (wheel/lock.h).
-// wheel_worker.inc takes Lua's requests and logs. All of it runs on the game thread. The latch covers our own reads and
-// SB's functions called for them, never the trampoline's call: after a fault the detour passes every call on and the
-// tick takes the patch out.
+// The grenade button opens the class wheel (fight/classes/wheel/hold.h): the detour on FUN_141e34d00, its patch tick
+// and its fault latch. Also the grenades for the wheel's second page (wheel/grenade.h) and the locked enemy
+// (wheel/lock.h). wheel_worker.inc takes Lua's requests and logs. All of it runs on the game thread. The latch covers
+// our own reads and SB's functions called for them, never the trampoline's call: after a fault the detour passes every
+// call on and the tick takes the patch out.
 
 namespace sbo::pose {
 namespace {
@@ -85,7 +85,8 @@ sbo::class_wheel::Open tool_open(uintptr_t hud) {
   o.seen = true;
   return o;
 }
-// The detour's own step: true when the call is ours. The HUD's hold fields are then cleared as SB's opening leaves them.
+// The detour's own step: true when the call is ours. The HUD's hold fields are then cleared as SB's opening leaves
+// them.
 __declspec(noinline) bool tool_step(void *hud, int kind) {
   namespace cw = sbo::class_wheel;
   const uintptr_t h = reinterpret_cast<uintptr_t>(hud);
@@ -175,8 +176,8 @@ __declspec(noinline) bool tool_ready(uintptr_t pad_at) {
   tool_tramp = block + cw::kOpenTrampAt;
   return true;
 }
-// The detour in while Lua asks it with a button, out after sbo off, a tool off or a fault. Bytes that are not the pinned
-// build's, or another mod's jump over ours, refuse it for the run.
+// The detour in while Lua asks it with a button, out after sbo off, a tool off or a fault. Bytes that are not the
+// pinned build's, or another mod's jump over ours, refuse it for the run.
 void tool_patch_tick() {
   namespace cw = sbo::class_wheel;
   const bool want = tool_on && (tool_pad || tool_keys[0] || tool_keys[1]);

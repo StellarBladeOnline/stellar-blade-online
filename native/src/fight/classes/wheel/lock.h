@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The enemy EVE is locked on to, for the tools that take it first (classes_rows.h's Lock rows; Ghidra, build 26123051).
-// SB's filter core FUN_141c73660 with TargetType 9 keeps only the actor at the caster's +0x630, which is 0 with no lock.
-// It then measures from centre to centre and adds the target's radius to the row's FarDistance (FUN_1423579c0). So a
-// lock out of range gives that row no target at all. Lua therefore asks sbo_tool_lock for the distance first and uses
-// the row of the nearest enemy when the locked one is too far (fight/classes/tools/use.lua).
+// SB's filter core FUN_141c73660 with TargetType 9 keeps only the actor at the caster's +0x630, which is 0 with no
+// lock. It then measures from centre to centre and adds the target's radius to the row's FarDistance (FUN_1423579c0).
+// So a lock out of range gives that row no target at all. Lua therefore asks sbo_tool_lock for the distance first and
+// uses the row of the nearest enemy when the locked one is too far (fight/classes/tools/use.lua).
 // tests/native/fight/classes/wheel/lock_test.cpp checks this file.
 #pragma once
 

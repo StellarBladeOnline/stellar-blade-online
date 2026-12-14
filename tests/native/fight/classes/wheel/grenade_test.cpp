@@ -20,7 +20,8 @@ int main() {
   assert(status_line("off", -1, "") == "tool=off sel=-1");
   // FUN_141e70cd0 is called only with a name of the list, a grenade left and a slot that has one.
   assert(may_pick(0, 1, 1, 1) && may_pick(4, 5, 2, 3));
-  assert(!may_pick(-1, 5, 1, 1) && !may_pick(5, 5, 1, 1) && !may_pick(0, 0, 1, 1) && !may_pick(0, kMaxGrenades + 1, 1, 1));
+  assert(!may_pick(-1, 5, 1, 1) && !may_pick(5, 5, 1, 1));
+  assert(!may_pick(0, 0, 1, 1) && !may_pick(0, kMaxGrenades + 1, 1, 1));
   assert(!may_pick(0, 5, 0, 1) && !may_pick(0, 5, 1, 0));
   return 0;
 }

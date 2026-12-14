@@ -12,6 +12,8 @@
 -- Protocol run. A module of these that is off bars nothing.
 -- The class wheel through main.lua on the kit's real wheel: sbo class wheel and classes.open, a tool chosen by mouse
 -- and by pad, the seconds on it, closed with the rifle out or EVE down, each refusal said.
+-- The grenade button held (wheel/button.lua): asked of the native part only where the tools are on, it opens the wheel
+-- and its release uses the slot pointed at; the grenades page; the locked enemy's row.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
 local W=require('ui.text').en
@@ -139,7 +141,8 @@ status=COOP:gsub('index=2','index=4')..READY
 assert(M.classes.state()==nil and M.classes.pick('lancer')==true and M.classes.use(1)==true)
 status=COOP..READY -- The first save again, read by sbo class alone.
 assert(select(2,M.run('class')):find('Scanner 35 s: ready;',1,true))
-assert(select(2,M.run('class')):find('^class: lancer %(Scanner 35 s: ready; Long shot 35 s: ready%), rows in, band a$'))
+assert(select(2,M.run('class')):find('^class: lancer %(Scanner 35 s: ready; Long shot 35 s: ready%), rows in, '
+    .."grenade button: the game's %(not read yet%), band a$"))
 -- where the tools are off
 local function swap(of,name,value,key)
     local was=of[name]
@@ -248,6 +251,55 @@ kit_paused=true
 opened,no_wheel=M.classes.open('pad',held)
 assert(opened==false and no_wheel=='wheel' and fed()==W.classes.why_wheel)
 kit_paused=false
+-- the grenade button: no class, the button is the game's; a class, the native part is asked for the player's buttons
+local Keys=require('fight.classes.wheel.keys')
+Keys.read=function() return {pad=2,keys={82,0},no={}} end
+load(true)
+M.class_rows.ready=function() return true end
+in_world,kit_ready=true,true
+local function tools_asked()
+    local list={}
+    for _,line in ipairs(_G.asked) do if line:find('^tool ') then list[#list+1]=line end end
+    return list
+end
+files['sbo-class-7656-2.txt']=nil
+quarter(); frame()
+assert(M.classes.state()==nil and #tools_asked()==0)
+assert(M.classes.pick('lancer')==true)
+quarter(); quarter()
+assert(#tools_asked()==1 and tools_asked()[1]=='tool on 2 82 0')
+-- held on the pad it opens the wheel on the tools; LB or RB turns to the grenades; the release selects the one pointed
+-- at, by its index in the game's wheel
+status=COOP..READY..'tool=armed sel=0 items=0:A_Grenade:3,4:B_Grenade:1\n'
+assert(select(2,M.run('class')):find(', grenade button: opens the class wheel, ',1,true))
+ct.tool={1}; frame()
+assert(wheel_up() and ring(1)=='Scanner: ready')
+ct.tool={3}; pd.q={9}; loops[1].f()
+assert(ring(1)=='A_Grenade x3' and ring(2)=='B_Grenade x1',ring(1))
+wh.stick=25; ct.tool={3}; frame() -- Slot 2 of 3, right of the bottom.
+ct.tool={4}; frame()
+assert(not M.wheel.is_open() and tools_asked()[2]=='tool grenade 4' and #tools_asked()==2,tools_asked()[2])
+-- a release with nothing pointed at uses nothing; a lost hold uses nothing
+wh.stick=0; frame(); frame()
+local used=#asks
+ct.tool={2}; frame(); assert(wheel_up())
+ct.tool={4}; frame(); assert(not M.wheel.is_open() and #asks==used and #tools_asked()==2)
+frame(); frame()
+ct.tool={1}; frame(); wh.stick=1; ct.tool={3}; frame()
+ct.tool={5}; frame(); assert(not M.wheel.is_open() and #asks==used)
+wh.stick=0; frame(); frame()
+-- the locked enemy within the tool's range is taken first, else the nearest one
+ct.lock=15; assert(M.classes.use(1)==true and asks[#asks]=='228 SBApplyEffectMe 9101055')
+M.run('class','ready')
+ct.lock=16; assert(M.classes.use(1)==true and asks[#asks]=='228 SBApplyEffectMe 9101051')
+M.run('class','ready')
+ct.lock=0
+-- the rifle out: the button is the game's at once
+out=M.gun.out
+M.gun.out=function() return true end
+quarter(); assert(tools_asked()[3]=='tool off')
+M.gun.out=out
+quarter(); assert(tools_asked()[4]=='tool on 2 82 0')
 -- each module it reads off: its stub bars nothing
 M.run('class','ready')
 for _,x in ipairs({'race','sbo','gun','bike','tiers','raid','sp_party'}) do M[x]=Loader.STUB end

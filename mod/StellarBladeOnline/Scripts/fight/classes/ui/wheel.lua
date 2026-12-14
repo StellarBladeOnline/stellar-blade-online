@@ -2,9 +2,9 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/ui/wheel.lua: the class wheel on the kit's wheel (ui/kit/wheel.lua, the runtime's M.wheel). Page 1 has
--- the tools of the class, each with its name and ready or the seconds left. The next page has the grenades once the
--- native part names them. It opens on the tools with nothing pointed at. A chosen tool is used (use), which checks it
--- and says a refusal. Nothing pauses. Words: the classes table of ui/text/.
+-- the tools of the class, each with its name and ready or the seconds left. The next page has the grenades EVE
+-- carries, once the native part names them. It opens on the tools with nothing pointed at. A chosen tool is used (use),
+-- which checks it and says a refusal. Nothing pauses. Words: the classes table of ui/text/.
 local Kit=require('ui.kit.wheel')
 local Classes=require('fight.classes.classes')
 local Wheel={}

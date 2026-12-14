@@ -14,6 +14,8 @@
 -- A module of these that is off answers nothing, so it bars nothing and has no tier.
 -- classes.open(device, held) opens the class wheel (ui/wheel.lua) and says a refusal on screen. It refuses and closes
 -- where the tools are off and while EVE is down. Whether a wheel is up: M.wheel.is_open().
+-- The grenade button held opens it too (wheel/button.lua): classes.tick asks the native part for the button where the
+-- tools are on, main/frame.lua runs classes.frame each frame. With no class the button is the game's.
 return {
 uses={'fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp','world.raids'},
 exports={'classes','classes_page','class_rows'},
@@ -30,6 +32,7 @@ local function save()
     return id..'-'..index
 end
 local function file(key) return 'sbo-class-'..key..'.txt' end
+local U=require('core.unreal')
 local log=function(m) M.print('[SBO][CL] '..tostring(m)..'\n') end
 local Player,Effect=require('core.player'),require('core.effect')
 local FIGHT=3000 -- cm: an engaged enemy that near is a fight (the SBO menu's, main/ui.lua).
@@ -55,6 +58,7 @@ local BODY=3  -- Metres added to a tool's range: SB measures to an enemy's side 
 local function status() return '\n'..(M.link.status() or '') end
 -- Her life state on the engine line: 2 (Coma) to 5 (Destroy) is down, as gun mode reads it.
 local function down(text) return text:match('\nengine=[^\r\n]* bike_life=[2-5]%f[%D]')~=nil end
+local button
 local cooldown=require('fight.classes.tools.cooldown').new({clock=os.clock,paused=M.logic_paused})
 use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=cooldown,log=log,
     rows=function() return M.class_rows.ready()==true end,
@@ -71,6 +75,7 @@ use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=coold
         return Effect.target(text)
     end,
     enemy=function(metres) return Player.enemy(Player.her(),(metres+BODY)*100) end,
+    locked=function(metres) return button.locked(metres) end, -- From side to side already: no BODY.
     tier=function()
         local tier=math.max(M.tiers.near(NEAR) or 0,M.raid.tier() or 0)
         if M.sp_party.in_run()==true then tier=math.max(tier,M.sp_party.tier() or 6) end -- Unread: the shortest.
@@ -78,18 +83,38 @@ use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=coold
     end,
     linked=function() return M.link~=nil and M.link.others()>0 end,
     apply=Effect.apply})
-local wheel=require('fight.classes.ui.wheel').new({wheel=function() return M.wheel end,words=M.words,left=use.left,
-    log=log,off=function()
-        local why,id=use.off()
-        if not why and down(status()) then return 'eve' end
-        return why,id
+-- Why no tool may be used where EVE is, or nil and the class.
+local function off()
+    local why,id=use.off()
+    if not why and down(status()) then return 'eve' end
+    return why,id
+end
+-- A grenade's name in the player's language, from the game's item names. Looked up once a language: names[words].
+local names={}
+local function named(alias)
+    local words=M.words()
+    local of=names[words] or {}
+    names[words]=of
+    if of[alias]==nil then
+        of[alias]=U.game_text('Item_'..alias..'_Name','/Game/Local/Localize/ItemStringTable.ItemStringTable') or false
+    end
+    return of[alias] or nil
+end
+button=require('fight.classes.wheel.button').new({native=function(name)
+        if not (M.link and M.folder) then return nil,'no native part' end
+        return package.loadlib(M.folder..'\\StellarBladeOnline.dll',name)
     end,
-    use=function(i) return M.classes.use(i) end,
-    grenades=function() end}) -- No native part names them yet: no second page.
+    ask=function(line) return M.ask(line)() end,status=function() return M.link and status() or '' end,off=off,
+    page=function() return (M.pause_page()) end,open=function(device,held) return M.classes.open(device,held) end,
+    named=named,clock=os.clock,log=log})
+local wheel=require('fight.classes.ui.wheel').new({wheel=function() return M.wheel end,words=M.words,left=use.left,
+    log=log,off=off,use=function(i) return M.classes.use(i) end,grenades=button.grenades,grenade=button.grenade})
 function M.classes.tick()
     cooldown.tick()
     wheel.tick()
+    button.tick()
 end
+M.classes.frame=button.frame
 function M.classes.open(device,held)
     local ok,why=wheel.open(device,held)
     if not ok then M.tell(function(w) return Page.why(w.classes,why) end) end
@@ -102,6 +127,6 @@ function M.classes.use(i)
 end
 return require('fight.classes.commands').new({state=M.classes.state,pick=M.classes.pick,use=M.classes.use,
     open=function() return M.classes.open('key') end,left=use.left,band=use.band,fix=use.fix,ready=use.ready,
-    rows=function() return M.class_rows~=nil and M.class_rows.ready()==true end})
+    button=button.line,rows=function() return M.class_rows~=nil and M.class_rows.ready()==true end})
 end,
 }

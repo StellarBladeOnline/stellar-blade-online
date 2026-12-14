@@ -5,8 +5,8 @@
 // The item model (the world's +0xe8) holds the names of SB's grenade wheel as an FName array at +0x208, their count at
 // +0x210 and the selected index at +0x218. FUN_141cc4020(model) gives the bag, null with none. FUN_141c40860(bag, name)
 // gives the count SB's grenade slot shows and its throw FUN_141e71340 asks for. SB's wheel chooses with a write of
-// +0x218, then FUN_141e70cd0(slot, index, 0) on the HUD's slot at +0x178 (FUN_141e68250). That function reads an array of
-// the slot (+0xd8) whose count is at +0xe0. With a count of 0 it would read before it, so pick refuses.
+// +0x218, then FUN_141e70cd0(slot, index, 0) on the HUD's slot at +0x178 (FUN_141e68250). That function reads an array
+// of the slot (+0xd8) whose count is at +0xe0. With a count of 0 it would read before it, so pick refuses.
 // tests/native/fight/classes/wheel/grenade_test.cpp checks this file.
 #pragma once
 
