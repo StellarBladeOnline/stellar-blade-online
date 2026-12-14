@@ -193,12 +193,14 @@ std::vector<std::string> names_in(const std::wstring &dir, const wchar_t *patter
 // The first run after the rename (game/renamed.h): the player's coop-<name> files of our folder, or of the old
 // Mods\StellarCoop beside it, copied to sbo-<name> when missing, never over a file; the old ones stay. The names
 // copied are added to sbo-renamed.txt. Once a process, before anything reads them: the worker's start and Lua's
-// sbo_renamed, whichever comes first; the other waits for it.
+// sbo_renamed, whichever comes first; the other waits for it. The status file of the previous run goes here too: Lua
+// reads sbo off in it as it loads, up to a second before the worker has listed the paks and writes its own.
 INIT_ONCE renamed_once = INIT_ONCE_STATIC_INIT;
 BOOL CALLBACK copy_renamed(PINIT_ONCE, PVOID, PVOID *) {
   namespace renamed = sbo::renamed;
   if (folder.empty())
     return TRUE; // Idle: no folder known.
+  DeleteFileW((folder + L"sbo-status.txt").c_str());
   const std::wstring old = renamed::old_folder(folder);
   bool exists = false;
   const std::string record = sbo::pose::read_file(folder + wide(renamed::kRecord), exists, renamed::kMaxRecord);

@@ -301,7 +301,8 @@ answers `sbo_pause_close` with 3 (off, as on any exe that is not the game), refu
 engine, the Night Operation poller, the save name's probe, `saves coop` and same-place enemies (`pilot=refused` in
 `sbo-status.txt`, and a refused `sbo fight pilot test`) on an exe that is not the game, takes `sbo fight pilot off`
 there, logs `save name: saves=off` once, and logs a clean process exit. It also checks that `ReadProcessMemory` behaves
-as the poller needs, that the chat files an earlier run left are deleted at start, that a typed line is taken and never
+as the poller needs, that an earlier run's `sbo-status.txt` with `sbo off` in it is gone before Lua can read it, that
+the chat files an earlier run left are deleted at start, that a typed line is taken and never
 logged, that a request file the worker cannot delete is never run twice, and that the `copy` request's clipboard call
 puts a code on the clipboard that another program reads back. It runs wine with no display, so that clipboard stays
 inside wine and the desktop's clipboard is never touched.

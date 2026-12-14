@@ -12,6 +12,7 @@
 // nightop, fight probe, pilot test, pilot test target, sbo freeze and quests probe requests are refused on an
 // unpinned exe (sbo-link.log, within 3 s each), as
 // the save name's probe is, at load and on request, and saves coop, while sbo fight pilot off is taken;
+// that a previous run's status, turned off, is gone once sbo_renamed returns;
 // that the chat files a previous run left are deleted at start, and a typed line is taken within 3 s with no session,
 // its text never in sbo-link.log; that a request the worker cannot delete (here read-only) is never run, so never run
 // twice, and runs once when it can be (sbo report before Steam). It also checks ReadProcessMemory on its own process,
@@ -85,7 +86,8 @@ int wmain(int argc, wchar_t **argv) {
   if (folder.back() != L'\\' && folder.back() != L'/')
     folder += L'\\';
   std::wstring status_path = folder + L"sbo-status.txt";
-  DeleteFileW(status_path.c_str()); // A previous run's status must not pass for this one.
+  // A previous run's status, turned off: gone once sbo_renamed returns, as Lua reads the file right after it.
+  const bool left = write_request(folder, "engine=off reason=sbo_off\n", L"sbo-status.txt");
 
   // A plausible client at the pinned build's global, its +0x54 holding slot 3: a DLL that read the slot on this
   // unpinned exe would print index=3, not index=?. 64 KB aligned, past smoke.exe's image.
@@ -107,6 +109,11 @@ int wmain(int argc, wchar_t **argv) {
   HMODULE dll = LoadLibraryW((folder + L"StellarBladeOnline.dll").c_str());
   if (!dll) {
     std::printf("smoke: FAIL load error=%lu\n", GetLastError());
+    return 1;
+  }
+  auto renamed = reinterpret_cast<int (*)(void *)>(reinterpret_cast<void *>(GetProcAddress(dll, "sbo_renamed")));
+  if (!left || !renamed || renamed(nullptr) != 0 || read_text(status_path).find("sbo_off") != std::string::npos) {
+    std::puts("smoke: FAIL the previous run's status is still read after sbo_renamed");
     return 1;
   }
   // steam=waiting comes at once; the engine line follows once the worker has checked the exe, which must refuse
