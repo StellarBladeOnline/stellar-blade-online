@@ -171,6 +171,17 @@ for _,none in ipairs({{},false}) do
     assert(rows[4].select()==true and glow.now==0 and alone.title(W)==nil)
     glow.now=nil; assert(alone.title(W)==nil and #alone.rows(W)==2)
 end
+-- No raid line of SP and no colour picked: a zone kill in the ledger lists the page, so its colour can be picked.
+do
+    local lines,now,here={},0,0
+    local zone=Page.new({installed=function() return false end,points=function() end,keys=function() return lines end,
+        state=function() return {phase='idle'} end,clock=function() return now end,
+        glow={state=function() return here end,pick=function() return true end}})
+    assert(zone.title(W)==nil,'No kill yet')
+    lines,now={{kind='pay',key='raidzW1t2@20001#5',state='paid'}},5
+    assert(zone.title(W)=='Raid bosses','A tier 2 zone kill')
+    here=nil; assert(zone.title(W)==nil,'No coop save')
+end
 f.raids=raids
 
 -- No title (the page leaves the Modes tab) while SP has no raid line.

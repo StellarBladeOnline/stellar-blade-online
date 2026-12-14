@@ -11,7 +11,7 @@
 -- raid_glow tables of ui/text/.
 -- Last, outside a raid, the glow of EVE's sword (glow/glow.lua): Off and the six raid tiers' colours. Select picks one.
 -- A locked one says which kill unlocks it. No such rows while the glow is off here (no coop save, Online, sbo off).
--- With no raid line of SP the page stays while a colour is picked, so Off can be picked.
+-- With no raid line of SP the page stays while a colour is unlocked (a raid zone's kill) or picked.
 local Line=require('core.line')
 local Clock=require('world.raids.clock')
 local Rules=require('world.raids.rules')
@@ -61,9 +61,12 @@ function Page.new(o)
                 end))
         end
     end
-    -- No title (no row on the Modes tab) while o.installed() says SP has no raid line and no glow is picked.
+    -- No title (no row on the Modes tab) while o.installed() says SP has no raid line and no glow is picked or unlocked.
     function self.title(w)
-        if not o.installed or o.installed() or (o.glow and o.glow.state() or 0)>0 then return w.raids.title end
+        local glow=o.glow and o.glow.state()
+        if not o.installed or o.installed() or glow and (glow>0 or next(Glow.unlocked(read().lines or {}))) then
+            return w.raids.title
+        end
     end
     function self.rows(w)
         local r,rows=w.raids,{}

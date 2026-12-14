@@ -153,8 +153,7 @@ shows a notice that names the tier and the page.
 once. A locked row says which kill unlocks it. The default is Off. The pick is kept per Steam account and save slot in
 `sbo-raid-glow-<steamid>-<index>.txt` in `Mods\StellarBladeOnline` (`v1 glow=<0-6>`), written through a `.tmp` and a
 rename. A missing or bad file reads as Off. The player's save is never touched. Delete the file while the game is
-closed to go back to Off. Without SP's raid lines the page stays on the Modes tab while a colour is picked, so Off can
-still be picked.
+closed to go back to Off. Without SP's raid lines the page is on the Modes tab once a colour is unlocked or picked.
 
 **On the sword.** `glow/sword.lua` finds the sword through `WeaponComponent` of EVE's Blueprint, with no scan. It looks
 every 250 ms while a colour is picked and makes no engine call while the pick is Off. It writes two slots a pass.

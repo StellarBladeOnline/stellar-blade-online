@@ -6,7 +6,7 @@
 -- shows no hint and the flow writes nothing.
 -- main/pass.lua ticks M.raid every 250 ms and asks M.raid_kiosk.hint for the menu's hint. main/keys.lua and
 -- main/input.lua ask M.raid_kiosk.press before they open the normal menu. The page (ui/page.lua, export raid_page) is a
--- page on the SBO menu's Modes tab while SP has raid lines or a sword glow is picked. sbo raid is
+-- page on the SBO menu's Modes tab while SP has raid lines or a sword glow is unlocked. sbo raid is
 -- commands.lua's. The open-world raid zones (zones/flow.lua) tick right after M.raid, under its fault guard, then the
 -- raid boss's colour (zones/paint.lua, its mark from the raid line's ch= through zones/look.lua; sbo off gives the boss
 -- its own look back). The glow of EVE's sword for a raid tier beaten (glow/) ticks before them all: their fault never
