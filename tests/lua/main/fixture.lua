@@ -1223,7 +1223,8 @@ pd={q={},calls=0,missing=false}
 wh={stick=0,held=0,fkey=0,missing=false,mouse={1920,1080},centred=0}
 -- The native part's class wheel reads (sbo_tool, sbo_tool_lock): tool: the next answers to sbo_tool, 0 once empty; lock:
 -- the metres to the locked enemy; polls: how often sbo_tool was asked; missing: an older DLL without them.
-ct={tool={},lock=0,polls=0,missing=false}
+-- burst: the next answers to sbo_tool_burst, 0 once empty; burst_polls: how often it was asked.
+ct={tool={},lock=0,polls=0,burst={},burst_polls=0,missing=false}
 -- The native part's pad reads for the closet: sbo_padbits hands back 1 + bits of its 16 arguments (bits: 1 X, 2 L3, 4
 -- R3, 8 Back), sbo_levels the next of levels in turn of its 390 (1 + 65 * which + the level, closet/keys.h's
 -- pad_level); calls: sbo_levels' calls; missing: an older DLL without them.
@@ -1339,6 +1340,14 @@ function load_main(with_native,no_folder,source)
                 return table.unpack({...},1,table.remove(ct.tool,1) or 0)
             end
         end
+        if name=='sbo_tool_burst' then
+            if ct.missing then return nil,'not exported' end
+            return function(...)
+                assert(select('#',...)==4,'sbo_tool_burst: 4 arguments, the most it hands back')
+                ct.burst_polls=ct.burst_polls+1
+                return table.unpack({...},1,table.remove(ct.burst,1) or 0)
+            end
+        end
         if name=='sbo_padbits' or name=='sbo_levels' then
             if pr.missing then return nil,'not exported' end
             local most=name=='sbo_padbits' and 16 or 390
@@ -1406,7 +1415,7 @@ function load_main(with_native,no_folder,source)
     pe.calls,pp.calls,ps.calls,pa.calls,po.calls=0,0,0,0,0
     eh.names={}
     wh.stick,wh.held,wh.fkey,wh.mouse,wh.centred=0,0,0,{1920,1080},0
-    ct.tool,ct.lock,ct.polls={},0,0
+    ct.tool,ct.lock,ct.polls,ct.burst,ct.burst_polls={},0,0,{},0
     pr.bits,pr.levels,pr.calls=0,{1+32,1+65+32,1+130,1+195},0 -- At rest: the sticks centred, the triggers let go.
     kh.bits=0
     printed,handler,loops,asked,huds,sessions,ticks,active,withdrawn,captured,states={},nil,{},{},{},{},0,false,{},{},{}
