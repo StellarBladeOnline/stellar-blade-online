@@ -2,7 +2,8 @@
 
 Module `story.escalation`. A player who finished the story can open Escalation on a coop save. Raid zone bosses then
 count as above, at or below the player's own tier. The tier goes from 0 to 6. Nothing changes on a save where it was not
-opened. The tests pass. Nothing of it has run in the game yet.
+opened. A game test alone on 14 December 2026 (87df9a353)
+passed. No Coop session was tried.
 
 ## What players see
 
