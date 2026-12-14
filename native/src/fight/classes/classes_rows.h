@@ -36,11 +36,12 @@
 //   one EVE is locked on to (0 with no lock), after the same distance, state and wall tests as TargetType Enemy. The
 //   ...Lock rows are the scanner, the long shot and the stasis on that enemy. wheel/lock.h says when they are used.
 //   Each tree row that replaces the scanner's or the long shot's has one too.
-// - 0x141bcd290 picks an effect's targets and works out what its row takes from or adds to a stat of theirs. The target's
-//   FinalHPDamageReduceRate takes its rate off HP damage, held between -5 and 1: the mark's -25 % adds a quarter. SB adds all rows of that stat up (0x141a64f60) and holds a boss at 90 to 100 %
-//   while nothing may hurt it (the Raven Beast's and the Elder's flights, a phase change). The mark would let a quarter
-//   through, so it ends once the stat reads 0.6 with its own -0.25 in it. Mark3 takes -0.35 and ends at 0.5: the same
-//   85 % of the enemy's own.
+// - 0x141bcd290 picks an effect's targets and works out what its row takes from or adds to a stat of theirs. The
+//   target's FinalHPDamageReduceRate takes its rate off HP damage, held between -5 and 1: the mark's -25 % adds a
+//   quarter. SB adds all rows of that stat up (0x141a64f60) and holds a boss at 90 to 100 % while nothing may hurt it
+//   (the Raven Beast's and the Elder's flights, a phase change). The mark would let a quarter through, so it ends
+//   once the stat reads 0.6 with its own -0.25 in it. Mark3 takes -0.35 and ends at 0.5: the same 85 % of the enemy's
+//   own.
 //   RangeAttackDamageReductionRate has no upper bound: above 1 in all a shot heals EVE. Her own rows add up: two MK2
 //   gears 0.21 and 0.12, two MK2 exospines 0.15 and 0.17, 0.65 in all. The barrier's 0.3 makes 0.95. The story's
 //   help after deaths comes on top (StoryEffect_ReduceRangeDamage1 to 3, 0.1 each, EffectVolumePropertyTable), so the
