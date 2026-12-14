@@ -147,17 +147,18 @@ writes=mine.writes
 light.stop(eve); frames(light,1)
 assert(mine.writes==writes)
 
--- 6. Gun mode hides every part of the drone: the light alone shows again at night, and is hidden again at dawn.
+-- 6. Gun mode hides every part of the drone: the light alone shows again at night, and is hidden again at dawn. Its
+-- visibility is the Blueprint's: gun mode writes none and gives none back.
 local function gun(d,hidden)
-    for _,c in ipairs({d.SpotLight,d.FX_Lensflare}) do c:SetHiddenInGame(hidden,false); c:SetVisibility(not hidden,false) end
+    for _,c in ipairs({d.SpotLight,d.FX_Lensflare}) do c:SetHiddenInGame(hidden,false) end
 end
 mine=drone(0); light=world({mine})
 pass(light,{goal=1}); frames(light,3)
 gun(mine,true); pass(light,{goal=1})
 assert(mine.SpotLight.bHiddenInGame==false and mine.SpotLight.bVisible==true)
-assert(mine.FX_Lensflare.bHiddenInGame==true and mine.FX_Lensflare.bVisible==false)
+assert(mine.FX_Lensflare.bHiddenInGame==true)
 pass(light,{goal=0}); frames(light,3); pass(light,{goal=0})
-assert(mine.SpotLight.bHiddenInGame==true and mine.SpotLight.bVisible==false)
+assert(mine.SpotLight.bHiddenInGame==true and mine.SpotLight.bVisible==true)
 -- The rifle away by day: gun mode's own restore is left alone.
 gun(mine,false); pass(light,{goal=0})
 assert(mine.SpotLight.bHiddenInGame==false and mine.SpotLight.bVisible==true)
@@ -177,6 +178,30 @@ gun(mine,false); pass(light,{goal=1,hold=true}); gun(mine,true); frames(light,0.
 assert(mine.SpotLight.bHiddenInGame==true)
 gun(mine,false); pass(light,{goal=0}); frames(light,3); gun(mine,true); frames(light,0.02)
 assert(mine.SpotLight.bHiddenInGame==true)
+-- A cutscene while the rifle's aim hides the drone, then the aim over and the cutscene too: the light is seen again.
+mine=drone(0); light=world({mine})
+pass(light,{goal=1}); frames(light,3); gun(mine,true); frames(light,0.02)
+cut=true; pass(light,{goal=1}); gun(mine,false); cut=false
+pass(light,{goal=1}); frames(light,3)
+assert(near(mine.lightAddByVol,POWER) and mine.SpotLight.bHiddenInGame==false and mine.SpotLight.bVisible==true)
+-- Made invisible by something else while it shines: seen again in the next frame.
+mine.SpotLight:SetVisibility(false,false); frames(light,0.02)
+assert(mine.SpotLight.bVisible==true)
+
+-- 6b. The log says when the light comes on and why it goes out, once each.
+mine=drone(0); light=world({mine})
+for _=1,3 do pass(light,{goal=1}); frames(light,1) end
+assert(#printed==1 and printed[1]=='daynight: drone light on',table.concat(printed,' | '))
+cut=true; pass(light,{goal=1}); pass(light,{goal=1}); cut=false
+assert(#printed==2 and printed[2]=='daynight: drone light off: a cutscene',table.concat(printed,' | '))
+pass(light,{goal=1}); frames(light,3); pass(light,{goal=0}); frames(light,3); pass(light,{goal=0})
+assert(#printed==4 and printed[4]=='daynight: drone light off: no night here',table.concat(printed,' | '))
+pass(light,{goal=1}); light.stop(eve); pass(light,{goal=1})
+assert(#printed==7 and printed[6]=='daynight: drone light off: sbo off' and printed[7]=='daynight: drone light on',
+    table.concat(printed,' | '))
+light=world({})
+for _=1,60 do pass(light,{goal=1}) end
+assert(#printed==1 and printed[1]=='daynight: drone light off: no drone within 30 m',table.concat(printed,' | '))
 
 -- 7. A Lua reload at night: the next load goes on from the light it finds, and its shadow comes back at dawn.
 mine=drone(0,{lightAddByVol=POWER,radiusAddByVol=REACH,SpotLight=component(false)})
@@ -199,7 +224,7 @@ mine=drone(0); light=world({mine})
 pass(light,{goal=1}); frames(light,3); gun(mine,true); pass(light,{goal=1})
 light=world({mine})
 pass(light,{goal=0}); frames(light,3)
-assert(mine.lightAddByVol==0 and mine.SpotLight.bHiddenInGame==true and mine.SpotLight.bVisible==false)
+assert(mine.lightAddByVol==0 and mine.SpotLight.bHiddenInGame==true and mine.SpotLight.bVisible==true)
 -- The test brightness of an earlier load does not outlive it.
 mine=drone(0,{lightAddByVol=POWER*2,radiusAddByVol=REACH,SpotLight=component(false)})
 light=world({mine})

@@ -21,7 +21,8 @@
 -- Its shadow is off while it shines (SetCastShadows, native exec 0x144843870, bit 2 of the flags at +0x27C): the drone
 -- flies behind EVE, so hers would lie across the lit ground.
 -- Gun mode (fight/gunmode/mode.lua) hides every component of the drone with bHiddenInGame, which SB's Blueprint never
--- writes: the lens flare's says the parts are hidden. The light alone is shown meanwhile, and hidden again after.
+-- writes: the lens flare's says the parts are hidden. The light alone is shown meanwhile, and hidden again after. Its
+-- visibility is never taken away: the Blueprint gives that back only as the drone's gun goes up or down.
 -- o: log, drones() -> the CH_Drone_BP_C actors of EVE's world and true when every object was walked for them,
 -- view() -> where the player looks, a rotation, or nil, cutscene() -> true while one plays, clock (os.clock).
 local U=require('core.unreal')
@@ -54,8 +55,16 @@ function Floodlight.new(o)
     local wait=0 -- Passes to the next look for the drone.
     local owed=true -- One look even with no light asked: an earlier Lua load may have left its light on.
     local hooked=false -- The hook on the drone's tick was tried in this Lua load.
+    local said=nil -- The last word logged: 'on', or why it is off.
     local dead=false -- A read or a write raised in this world: all given back, nothing more done in it.
 
+    local function say(word)
+        if word==said then return end
+        if said or word~='no night here' then
+            o.log('daynight: drone light '..(word=='on' and word or 'off: '..word))
+        end
+        said=word
+    end
     -- The drone held, while it is still that actor: a freed address may hold another object.
     local function held()
         local ok=d and U.valid(d.actor) and U.address(d.actor:GetClass())==d.class and U.valid(d.light)
@@ -140,12 +149,11 @@ function Floodlight.new(o)
         local hidden=d.flare.bHiddenInGame==true
         if on and hidden and d.light.bHiddenInGame==true then
             d.light:SetHiddenInGame(false,false)
-            d.light:SetVisibility(true,false)
             d.shown=true
         elseif not on and hidden and d.shown then
             d.light:SetHiddenInGame(true,false)
-            d.light:SetVisibility(false,false)
         end
+        if on and d.light.bVisible==false then d.light:SetVisibility(true,false) end
         if not on or not hidden then d.shown=false end
     end
     local function parts(on) beam(on); shadow(on); hiding(on) end
@@ -186,7 +194,7 @@ function Floodlight.new(o)
     -- A new EVE, none, or a new world: a drone that still lives gets SB's light back, a dead one no write.
     function self.forget()
         try(function() if held() then dark() end end)
-        d,level,goal,at,hold,wait,owed,dead=nil,0,0,nil,false,0,true,false
+        d,level,goal,at,hold,wait,owed,dead,said=nil,0,0,nil,false,0,true,false,nil
     end
     -- Every 250 ms. t: goal (0 to 1), her (EVE or nil), hold (photo mode, a frozen world).
     function self.pass(t)
@@ -201,17 +209,22 @@ function Floodlight.new(o)
                 if o.cutscene() then return end -- It may hold a drone of its own.
                 wait,owed=LOOK_EVERY-1,false
                 look(t.her)
-                if not d then return end
+                if not d then
+                    if t.goal>0 then say('no drone within '..NEAR..' m') end
+                    return
+                end
             end
             if t.goal>0 or level>0 then
-                if o.cutscene() then return dark() end
+                if o.cutscene() then say('a cutscene'); return dark() end
                 if U.metres(d.actor:K2_GetActorLocation(),t.her:K2_GetActorLocation())>NEAR then
                     dark()
                     d,wait=nil,0
+                    say('the drone is more than '..NEAR..' m away')
                     return
                 end
             end
             goal=t.goal
+            if goal>0 then say('on') elseif level==0 then say('no night here') end
             parts(goal>0 or level>0)
             hook()
         end)
@@ -219,7 +232,7 @@ function Floodlight.new(o)
     -- Gun mode hides the light with the drone in the frame the rifle comes out: waiting for the pass would blink it.
     local function lit()
         if not held() then return end
-        if d.light.bHiddenInGame==true then hiding(true) end
+        if d.light.bHiddenInGame==true or d.light.bVisible==false then hiding(true) end
         if d.beam then aim() end
     end
     -- Every frame: the light kept shown and aimed while it shines, and a step of the fade.
@@ -244,6 +257,7 @@ function Floodlight.new(o)
         try(function()
             if not held() and owed and her then owed=false; look(her) end
             if d then dark() end
+            if said=='on' then say('sbo off') end
         end)
     end
     -- sbo daynight light <n>: the intensity added, until a Lua reload. ok and the line to show.
