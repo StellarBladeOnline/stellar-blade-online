@@ -5,7 +5,10 @@ the grenade button opens their wheel in place of the game's grenade wheel. The c
 worked in a game test on 14 December 2026 (6b891ef76). The wheel, the grenade button on a keyboard and the rows for a
 locked enemy worked in a second one that day (1d21fd7ae). The levels, the class tree and its nodes worked in a third one
 that day (c1c0d3a33 and later). It used a test file with every class at level 30. No pad and no Coop session were tried.
-The class skills on the [Burst buttons](#the-burst-buttons) have not run in the game yet.
+All 17 class skills on the [Burst buttons](#the-burst-buttons) started in a fourth one that day (2bfe3b863), on a
+keyboard alone. A button whose skill had just been changed with `sbo class burst` did nothing on the first press in 6 of
+about 130 tries. It worked seconds later. The cause is not known. It took no Burst. 37 presses with no change all worked.
+The game's Burst buttons on screen show no icon for a class skill where EVE has not bought her own skill of that button.
 
 ## What players see
 

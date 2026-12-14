@@ -3,8 +3,9 @@
 Module `story.escalation`. A player who finished the story can open Escalation on a coop save. It opens at tier 1 and
 goes to tier 6. The next tier opens once all 14 story missions were done at the current one. Raid zone bosses count as
 above, at or below that tier. The save's enemies and bosses fight at that tier. Nothing changes on a save where it was
-not opened. The page, the opening and the gap rule passed a game test alone on 14 December 2026 (8dcb960df). The rise by
-story missions, the enemies' tier and the page's list of missions are not tested in the game yet. No Coop session was tried.
+not opened. The page, the opening and the gap rule passed a game test alone on 14 December 2026 (8dcb960df). The
+enemies' tier and the page's list of missions passed another one that day (2bfe3b863), with a save whose first 8 missions
+were done before: none counted. The rise by story missions is not tested in the game yet. No Coop session was tried.
 
 ## What players see
 

@@ -35,7 +35,7 @@ std::atomic<uint64_t> nopause_fault_code{0}, nopause_fault_rva{0}, nopause_fault
 sbo::nopause::Shadow nopause_shadow;
 uint8_t *nopause_relay = nullptr, *nopause_tramp = nullptr; // The relay at the block's start, the trampoline in it.
 bool nopause_tried = false;       // The first frame took the block, or found none.
-uint8_t *nopause_block = nullptr; // That block, the relay's once the patch is first written.
+uint8_t *nopause_memory = nullptr; // That block, the relay's once the patch is first written.
 // The allowed names: [0] freeze_name, read live at each call; then nopause.h's kMadeTexts, made once with FName's
 // MakeWithNumber (kMakeName 0x14293dde0, find_type 1: add; SB makes each the same way, number 0 as FUN_142953420 gives
 // for a name without a number suffix).
@@ -166,7 +166,7 @@ __declspec(noinline) bool nopause_ready() {
     nopause_named = true;
   }
   if (!nopause_relay) {
-    uint8_t *at = nopause_block ? nopause_block : nopause_near(base + (np::kPad - game::kImageBase), np::kBlockSize);
+    uint8_t *at = nopause_memory ? nopause_memory : nopause_near(base + (np::kPad - game::kImageBase), np::kBlockSize);
     uint8_t probe[np::kRel32Size];
     if (!at || !np::rel32(probe, base + (np::kPad - game::kImageBase), reinterpret_cast<uintptr_t>(at)))
       return false;
@@ -186,7 +186,7 @@ __declspec(noinline) bool nopause_ready() {
 void nopause_tick() {
   namespace np = sbo::nopause; // Qualified: sbo::pose has names of its own (pick_game.inc's kSlotCount).
   if (!std::exchange(nopause_tried, true))
-    nopause_block = nopause_near(base + (np::kPad - game::kImageBase), np::kBlockSize);
+    nopause_memory = nopause_near(base + (np::kPad - game::kImageBase), np::kBlockSize);
   if (nopause_patched) {
     nopause_shadow.map(map_hash_now.load(std::memory_order_relaxed));
     nopause_held = nopause_shadow.held();
