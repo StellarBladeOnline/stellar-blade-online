@@ -1717,7 +1717,7 @@ function EquipPage.new(o)
     end
     -- Whether the studio may take the weapon id now. Measured in game (passes of 121 and 138 ms): its mesh loaded on the
     -- game thread. The worn one is in memory on EVE's sword. Another one is asked async (studio.warm) once the cursor
-    -- rested on it, and taken once it is in; the showcase stays as it is meanwhile. An outfit's warm goes first: the
+    -- rested on it. It is taken once it is in; the showcase stays as it is meanwhile. An outfit's warm goes first: the
     -- studio warms one thing at a time.
     function pace.wield_ready(id)
         if id==o.weapon.worn() or not (studio.warm and studio.warmed) or studio.warmed(id) then return true end
@@ -1727,7 +1727,7 @@ function EquipPage.new(o)
         return not fine or done
     end
     -- The studio EVE's sword (o.studio_weapon, its own closet/weapon.lua on the studio's Mesh_Weapon, no store) takes
-    -- the player's pick, handed once a change, and wears it each tick while the page shows.
+    -- the player's pick, handed once a change. It wears the pick each tick while the page shows.
     -- Schizo 7 Dec 2026 ("need to find a way to actually see a preview of Eve's weapon change"): on the Weapons page
     -- the hovered row's weapon goes on her and her sword shows (SB's menu model hides it); off it, the pick and hidden.
     -- With the turntable a copy of ours shows in its place and hers stays hidden; hers shows if ours cannot stand.
