@@ -1,42 +1,27 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- online/tour/body.lua: the engine calls of Lily's body (online/tour/lily.lua), on the game thread. load is
--- online.tour's copy of online/mmo/bodies/load.lua: an asset of SBO's own pak is not in the cooked registry, so
--- LoadAsset may miss it and the registry helpers' GetAsset finds it. A mesh with no Skeleton is refused: SetSkeletalMesh
--- reads it unchecked. spawn puts the parts as online/mmo/bodies/build.lua does: the body alone plays, the face
--- follows its pose, the hair hangs at its socket on its own AnimBP.
+-- online/tour/body.lua: the engine calls of Lily's body (online/tour/lily.lua), on the game thread. spawn puts
+-- the parts as online/mmo/bodies/build.lua does: the body alone plays, the face follows its pose, the hair hangs at its
+-- socket on its own AnimBP.
 local U=require('core.unreal')
 local Actors=require('core.actors')
 local UE=require('UEHelpers')
 local Lily=require('online.tour.lily')
+local Load=require('online.tour.load')
 local valid,find=U.valid,U.find
 local Body={}
 local SKINNED='/Script/Engine.SkeletalMeshComponent'
 local KEEP_RELATIVE,ONLY_WHEN_RENDERED=0,3
-local function asset(path)
-    local a=valid(StaticFindObject(path))
-    if a then return a end
-    local ok,loaded=pcall(LoadAsset,path)
-    a=ok and valid(loaded) or valid(StaticFindObject(path))
-    if a then return a end
-    local got
-    ok,got=pcall(function()
-        return StaticFindObject('/Script/AssetRegistry.Default__AssetRegistryHelpers'):GetAsset({ObjectPath=FName(path)})
-    end)
-    return ok and valid(got) or nil
-end
-function Body.load(part)
-    if part.class then
-        local c=valid(StaticFindObject(part.path))
-        if c then return c end
-        asset(part.path:sub(1,-3))
-        return valid(StaticFindObject(part.path)) or nil
-    end
-    local a=asset(part.path)
-    if a and not part.asset and not valid(a.Skeleton) then return nil end
-    return a
-end
+-- Her parts off the game thread (online/tour/load.lua). Found by core/unreal.lua's object_at: no walk of the object
+-- array, 25 to 35 ms for a path that is not in memory.
+local uuid=3000000 -- LatentInfo UUIDs of their own (the closet counts from 1, 1000000 and 2000000).
+Body.load=Load.new({loaded=Load.loaded,clock=os.clock,
+    find=function(path) return (U.object_at(path,assert(U.controller(),'no controller'))) end,
+    ask=function(path)
+        uuid=uuid+1
+        Load.ask(path,assert(valid(UE.GetPlayer()),'no EVE in the world'),uuid)
+    end})
 -- cm from EVE's capsule centre to her feet: her own Mesh's offset.
 local function down(eve)
     local mesh=valid(eve.Mesh)

@@ -8,7 +8,8 @@
 -- fails, one log line says so and her spot works without a body.
 -- The spot: EVE within TALK cm of her. The SBO menu's hint names her; menu_key or View held opens her page
 -- (main/input.lua's M.SPOTS).
--- Her parts are loaded one a pass, so no pass loads two meshes. Her size is a claim on core/skeleton_size.lua, as
+-- Her parts load off the game thread, one after the other. The pass that makes her looks them all up again: nothing
+-- holds a mesh between two passes, so the engine may collect one. Her size is a claim on core/skeleton_size.lua, as
 -- online/mmo/bodies/bodies.lua holds for a body with resize. The actor's path stays in the store, so the next Lua load
 -- (Ctrl+R) removes the body this one left.
 local Lily={NEAR=4000,FAR=5000,TALK=250,WHO='online.tour'}
@@ -33,14 +34,14 @@ Lily.PARTS={
 }
 Lily.HAIR={socket='Bip001-Head',rotation={Pitch=-90,Yaw=0,Roll=-90},location={X=0,Y=0,Z=0}}
 
--- o: me() (core/where.lua's), game (online/tour/body.lua's, or a fake: load(part) an object or nil, spawn(got, at,
+-- o: me() (core/where.lua's), game (online/tour/body.lua's, or a fake: load(part) an object, false while it loads or nil, spawn(got, at,
 -- yaw) a body, same(body), remove(body), sweep(path, mesh)), skel (core/skeleton_size.lua), shown() true while Lily
 -- has a chain to walk (a save of ours is loaded), open() her page, store (core/link.lua's store), log(m), off() true
 -- after sbo off.
 function Lily.new(o)
     local self={}
     local at=Lily.AT
-    local got,step,body,failed={},1,nil,nil
+    local body,failed=nil,nil
     local swept,claimed=false,false
     local function near(cm)
         local m=o.me()
@@ -55,7 +56,7 @@ function Lily.new(o)
         end
         if claimed then pcall(o.skel.release,Lily.WHO) end
         claimed=false
-        body,got,step=nil,{},1 -- Nothing of ours holds the meshes past this: the engine may collect them.
+        body=nil
     end
     local function stop(why)
         gone()
@@ -63,12 +64,12 @@ function Lily.new(o)
         o.log('lily: no body: '..tostring(why))
     end
     local function build()
-        local p=Lily.PARTS[step]
-        if p then
+        local got={}
+        for _,p in ipairs(Lily.PARTS) do
             local a=o.game.load(p)
-            if not a then return stop(p.path:match('[^.]+$')..' is missing on this PC') end
-            got[p.key],step=a,step+1
-            return
+            if a==nil then return stop(p.path:match('[^.]+$')..' is missing on this PC') end
+            if not a then return end
+            got[p.key]=a
         end
         local sized,why=o.skel.claim(Lily.WHO,got.body)
         if not sized then return stop(why) end
