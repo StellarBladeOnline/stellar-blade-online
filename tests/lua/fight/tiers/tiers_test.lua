@@ -448,14 +448,17 @@ do
     h.t=h.t+Tiers.EVERY
     tick(h)
     assert(#h.sent==2 and h.sent[2]==LINE)
-    -- a line from another member, or one that does not read, changes nothing; the refusal is logged once
+    -- a line from another member, or one that does not read, changes nothing; each is logged once
     g.inbox={{from='76561198000000002',text='off'},{from='76561198000000002',text='off'},{from=HOST,text='on x;1'},
         {from=HOST,text='on 5;13 1 1 0 0 0'},{from=HOST,text='on 5;1 11 1 0 0 0'},{from=HOST,text='on 5 ;1 1 1 0 0 0'}}
     tick(g)
     assert(asks(g)=='' and g.tiers.state().want=='on')
-    local n=0
-    for _,m in ipairs(g.logs) do if m:find('refused',1,true) then n=n+1 end end
-    assert(n==1,#g.logs)
+    local n,unread=0,0
+    for _,m in ipairs(g.logs) do
+        if m:find('refused',1,true) then n=n+1 end
+        if m:find('does not read',1,true) then unread=unread+1 end
+    end
+    assert(n==1 and unread==1,#g.logs) -- four lines of the host that do not read: logged once too
     -- the host turns them off: his line says off at once, her game goes off
     assert(h.tiers.set(false))
     tick(h)

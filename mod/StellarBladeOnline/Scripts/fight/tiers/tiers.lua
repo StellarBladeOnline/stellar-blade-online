@@ -145,6 +145,7 @@ function Tiers.new(o)
     local host_plan -- On a guest: the host's newest good line ('off' or a plan), nil until one came.
     local told,told_at -- On the host: the last line sent and when.
     local refused={} -- A tiers line refused, by its sender's SteamID: logged once.
+    local unread={} -- A tiers line of the host that did not read, by his SteamID: logged once.
 
     -- This save's SteamID and coop index, as online.modes.sp reads them; nil and why off a coop save.
     local function ids()
@@ -243,7 +244,12 @@ function Tiers.new(o)
         local from=o.host and o.host()
         for _,l in ipairs(o.take and o.take() or {}) do
             local plan
-            if guest() and from and l.from==from then plan=line_plan(l.text)
+            if guest() and from and l.from==from then
+                plan=line_plan(l.text)
+                if not plan and not unread[from] then
+                    unread[from]=true
+                    o.log("the host's tiers line does not read: both games need the same SBO version. The last line stays")
+                end
             elseif not refused[tostring(l.from)] then
                 refused[tostring(l.from)]=true
                 o.log('a tiers line from '..tostring(l.from)..' refused: only the host of the Coop session sends it')
