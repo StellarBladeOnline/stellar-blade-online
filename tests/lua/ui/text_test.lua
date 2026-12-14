@@ -73,11 +73,11 @@ end end
 -- Every one of the 22 tables names the ghost's drone, sounds and faces rows.
 for culture,t in pairs(T) do if type(t)=='table' and t.row and t.row.dyes then
     assert(type(t.row.drone)=='string' and type(t.row.sounds)=='string' and type(t.row.faces)=='string',culture) end end
--- The modules' names for the off notice: exactly T.en's 39 keys in every table (tests/tools/modules_test.py checks
+-- The modules' names for the off notice: exactly T.en's 40 keys in every table (tests/tools/modules_test.py checks
 -- them against main.lua's MODULES).
 local MODULE_KEYS=0
 for _ in pairs(T.en.modules) do MODULE_KEYS=MODULE_KEYS+1 end
-assert(MODULE_KEYS==39,'T.en.modules: '..MODULE_KEYS..' names')
+assert(MODULE_KEYS==40,'T.en.modules: '..MODULE_KEYS..' names')
 for name,t in pairs(T) do
     if type(t)=='table' and next(t) then
         local n=0
@@ -804,20 +804,44 @@ for name in pairs(CULTURES) do
     for _,k in ipairs({'price','back','locked','arena','unavailable'}) do fits(name..'.raids.'..k,fill(r[k]),VALUE) end
     for _,k in ipairs({'confirm','confirm_leave','locked_why','down_why'}) do fits(name..'.raids.'..k,fill(r[k]),78) end
     fits(name..'.raids.title','Shift+F12  '..r.title,700//UNIT)
+    -- The gap rule's and the enrage's notices (world/raids/zones/flow.lua), shown as they are.
+    for _,k in ipairs({'gap1','gap2','enrage_soon','enrage','capped'}) do
+        assert(type(r[k])=='string' and not r[k]:find('%',1,true),name..'.raids.'..k..': missing or with a %')
+    end
+    -- The Escalation page (story/escalation/ui/page.lua): its title and row labels with a one-digit tier, its notes
+    -- within two lines of 78 columns, the notice of a raised tier.
+    local e=w.escalation
+    for _,k in ipairs({'title','no_save','wait','unfinished','broken','open','tier','next','next_god','top'}) do
+        fits(name..'.escalation.'..k,e[k]:format(6),LABEL)
+    end
+    for _,k in ipairs({'unfinished_why','broken_why','confirm','opened','unwritten','how','how_god'}) do
+        fits(name..'.escalation.'..k,e[k],156)
+        assert(not e[k]:find('%',1,true),name..'.escalation.'..k..': a %')
+    end
+    for _,k in ipairs({'tier','next','raised'}) do assert(specs(e[k])=='%d',name..'.escalation.'..k..': one %d') end
+    assert(Chat.clean(e.raised:format(6))==e.raised:format(6),name..'.escalation.raised: over 200 bytes or a control')
     -- The class page (fight/classes/ui/page.lua): row labels and headings, the value of the chosen class, the notes
-    -- and refusals, the tools of a class named in one line. On the class wheel (ui/kit/wheel.lua) a class's name is a
-    -- page's tab (13 columns) and a tool's name with its seconds a slot's (30 columns).
+    -- and refusals, the tools of a class named in one line. On the class wheel (ui/kit/wheel.lua) the pages' names
+    -- are tabs (13 columns), a tool's name with its state a slot's and the centre's.
     local c=w.classes
     for _,k in ipairs({'title','none'}) do fits(name..'.classes.'..k,c[k],LABEL) end
     for k,text in pairs(c.pairs) do fits(name..'.classes.pairs.'..k,text,LABEL) end
     fits(name..'.classes.chosen',c.chosen,VALUE)
     for k,text in pairs(c.notes) do fits(name..'.classes.notes.'..k,text,78) end
     for _,k in ipairs({'note_none','why_save','why_online','why_link','why_write','why_cooling','why_fight','why_class',
-            'why_rows','why_eve','why_mode','why_rifle','why_bike','why_enemy','why_wait'}) do
+            'why_rows','why_wheel','why_eve','why_mode','why_rifle','why_bike','why_enemy','why_wait'}) do
         fits(name..'.classes.'..k,c[k]:format(240),78)
     end
     for k,text in pairs(c.names) do fits(name..'.classes.names.'..k,text,13) end
-    for k,text in pairs(c.tools) do fits(name..'.classes.tools.'..k,text..' 240',30) end
+    -- A slot of the 3-piece ring is 520 units wide and the centre 480 (Bold 40: 20 columns a line, two lines).
+    for k,text in pairs(c.tools) do
+        fits(name..'.classes.tools.'..k,text..' 240',30)
+        fits(name..'.classes.ready: '..k,c.ready:format(text),40)
+        fits(name..'.classes.left: '..k,c.left:format(text,240),40)
+    end
+    fits(name..'.classes.page_tools',c.page_tools,13)
+    fits(name..'.classes.page_grenades',c.page_grenades..' 2',13)
+    fits(name..'.classes.release',c.release,20)
     for _,class in ipairs(require('fight.classes.classes').LIST) do
         fits(name..'.classes: the tools of '..class.id,require('fight.classes.ui.page').tools(c,class),78)
     end

@@ -20,6 +20,7 @@ local u=Use.new({state=function()
     rows=function() return g.rows end,barred=function() return g.barred end,
     target=function() if g.target_raises then error('no world') end if g.guid then return g.guid,PC end return nil,'x' end,
     enemy=function(m) scans[#scans+1]=m; if g.enemy_raises then error('unread') end return g.enemy end,
+    locked=function(m) if g.lock_raises then error('unread') end return g.lock~=nil and g.lock<=m end,
     tier=function() return g.tier end,linked=function() return g.linked==true end,
     apply=function(pc,guid,row)
         if g.apply_raises then error('refused') end
@@ -78,6 +79,16 @@ for tier,band in pairs({[0]=1,[2]=1,[3]=2,[4]=2,[5]=3,[6]=3}) do
     assert(u.ready()==true and u.use(1)==true and applied[#applied]==9101070+band)
     assert(select(2,cooldown.left('stasis'))==5-band)
 end
+-- the enemy she is locked on to, in range; the nearest one past it or with a lock that cannot be read
+g.tier,g.lock=3,15; u.ready(); assert(u.use(1)==true and applied[#applied]==9101075)
+assert(select(2,cooldown.left('stasis'))==3)
+g.lock=16; u.ready(); assert(u.use(1)==true and applied[#applied]==9101072)
+g.lock,g.lock_raises=1,true; u.ready(); assert(u.use(1)==true and applied[#applied]==9101072)
+g.lock_raises=nil
+u.ready(); assert(u.use(2)==true and applied[#applied]==9101091,'a tool with no lock row')
+g.id,g.lock='lancer',40; u.ready(); assert(u.use(2)==true and applied[#applied]==9101056)
+u.ready(); assert(u.use(1)==true and applied[#applied]==9101051)
+g.id,g.lock='splicer',nil
 g.tier=6
 assert(u.fix(1)==true and select(2,u.band())==true)
 u.ready(); assert(u.use(3)==true and applied[#applied]==9101094)

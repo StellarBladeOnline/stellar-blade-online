@@ -16,10 +16,11 @@
 //   onlinemap: online/entry/map/map_rows.h
 //   traits: fight/tiers/traits_rows.h
 //   classes: fight/classes/classes_rows.h
+//   raidgap: world/raids/gap_rows.h
 // A Batch names its rows, its patches and the word its status line, log lines and request start with ("lion",
 // "gardener", "tendril", "bolt", "mxiii", "shop", "signal", "halls", "teamshop", "nikke", "sboxion", "sp1" to "sp7",
-// "onlinemap", "traits", "classes": sbo-status.txt's shock line is rows/shock.h's); every batch shares the table checks, the block and the
-// rules below. Each keeps its own Builder.
+// "onlinemap", "traits", "classes", "raidgap": sbo-status.txt's shock line is rows/shock.h's); every batch shares the
+// table checks, the block and the rules below. Each keeps its own Builder.
 //
 // SB reads CharacterTable, SkillTable and CharacterStanceTable by ID through maps that only its own AddRow fills (the
 // table's vtable slot +0x2b0), so every row goes in through that call, on the game thread with no logic task in flight

@@ -1998,7 +1998,7 @@ int main() {
   assert(mi.command == Command::rows && mi.batch == 10 && mi.tables == li.tables);
   const Request lo = parse_request(mxlower({words[31], words[28], words[27], words[25], words[16]}));
   assert(lo.command == Command::rows && lo.batch == 11 && lo.tables[31] == 0x1f4a2b3c1f00ull &&
-         lo.tables[16] == 0x1f4a2b3c1000ull && lo.tables[0] == 0 && kRowWordCount == 29);
+         lo.tables[16] == 0x1f4a2b3c1000ull && lo.tables[0] == 0 && kRowWordCount == 30);
   const Request na = parse_request(rows("mxnames", {words[15]}));
   assert(na.command == Command::rows && na.batch == 12 && na.tables[15] != 0 && na.tables[16] == 0);
   const Request ly = parse_request(rows("mxlily", {words[32], words[33]}));
@@ -2014,7 +2014,7 @@ int main() {
   // The team shop's batch (16) names its three tables only: ItemTable, ShopTable and ShopItemTable.
   const Request ts = parse_request(rows("teamshop", {words[12], words[17], words[18]}));
   assert(ts.command == Command::rows && ts.batch == 16 && ts.tables[12] != 0 && ts.tables[17] != 0 &&
-         ts.tables[18] != 0 && ts.tables[16] == 0 && kRowWordCount == 29 && !std::strcmp(kRowWords[16], "teamshop"));
+         ts.tables[18] != 0 && ts.tables[16] == 0 && kRowWordCount == 30 && !std::strcmp(kRowWords[16], "teamshop"));
   // Gun mode's rounds batch (17) names its three tables only: ShopTable, ShopItemTable and RewardGroupTable (39).
   const Request nk = parse_request(rows("nikke", {words[17], words[18], words[39]}));
   assert(nk.command == Command::rows && nk.batch == 17 && nk.tables[17] != 0 && nk.tables[18] != 0 &&
@@ -2045,6 +2045,10 @@ int main() {
   assert(cl.command == Command::rows && cl.batch == 28 && cl.tables[9] != 0 && cl.tables[11] != 0 &&
          cl.tables[10] == 0 && !std::strcmp(kRowWords[28], "classes") &&
          !std::strcmp(kLionTables[9], "TargetFilterTable") && !std::strcmp(kLionTables[11], "EffectTable"));
+  // The gap rule's batch (29) names its one table only: EffectTable (11).
+  const Request rg = parse_request(rows("raidgap", {words[11]}));
+  assert(rg.command == Command::rows && rg.batch == 29 && rg.tables[11] != 0 && rg.tables[9] == 0 &&
+         !std::strcmp(kRowWords[29], "raidgap"));
   assert(parse_request(rows("sp8", {words[0]})).command == Command::none &&
          parse_request(rows("sp", {words[0]})).command == Command::none);
   // Survival Protocol's five tables (40 to 44), in rows/rows.h's Table order.
@@ -2206,6 +2210,16 @@ int main() {
         std::string("tiers set 1  0 0 0 0 0"),
         std::string("tiers force"), std::string("tiers force boss"), std::string("tiers go")})
     assert(parse_request(bad).command != Command::tiers);
+  // The class wheel (fight/classes/wheel/hold.h): "tool on <pad bits> <key> <key>", "tool off", "tool grenade <0-31>".
+  const Request wt = parse_request("tool on 65535 82 255");
+  assert(wt.command == Command::tool && wt.tool == 1 && wt.tool_pad == 65535 && wt.tool_keys[0] == 82 &&
+         wt.tool_keys[1] == 255);
+  assert(parse_request("tool on 0 0 0").tool == 1 && parse_request("tool off\r\n").tool == 2);
+  assert(parse_request("tool grenade 31").tool == 3 && parse_request("tool grenade 31").number == 31);
+  for (const char *bad : {"tool", "tool on", "tool on 1 2", "tool on 1 2 3 4", "tool on 65536 0 0", "tool on 1 256 0",
+                          "tool on 1 0 256", "tool on -1 0 0", "tool off 1", "tool grenade", "tool grenade 32",
+                          "tool grenade x"})
+    assert(parse_request(bad).command != Command::tool);
   // parse_scaling_set_and_off: Enemy scaling (fight/scaling/scaling.h). "scaling set <n 1-4> <hp> <bal> <atk> <boss>"
   // takes scales 1 to 10 in millionths. "scaling off" takes no word.
   const Request sl = parse_request("scaling set 2 1.35 1.15 1.1 2");

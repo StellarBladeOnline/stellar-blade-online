@@ -67,7 +67,8 @@ local function source(path)
     return s
 end
 local given,n={},0
-for why in (source('choice.lua')..source('wiring.lua')..source('tools/use.lua')):gmatch("return [%a ,]*'(%a+)'") do
+for why in (source('choice.lua')..source('wiring.lua')..source('tools/use.lua')
+        ..source('ui/wheel.lua')):gmatch("return [%a ,]*'(%a+)'") do
     given[why]=true
     assert(t['why_'..why],why..': no words')
 end
@@ -75,5 +76,5 @@ for key in pairs(t) do
     local why=key:match('^why_(%a+)$')
     if why then n=n+1; assert(given[why],key..': nobody gives it') end
 end
-assert(n==14,n..' reasons')
+assert(n==15,n..' reasons')
 print('classes page_test ok')

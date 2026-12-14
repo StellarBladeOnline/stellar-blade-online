@@ -1,0 +1,73 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- story/escalation/wiring.lua through main.lua (fixture.lua): its exports set, sbo escalation a word. Then one save:
+-- the reads of the New Game+ count and of ending=, its file, a write that stopped beside it, Online, the player's own
+-- save and sbo off.
+dofile('tests/lua/main/fixture.lua')
+local Loader=require('main.loader')
+local M
+local run=Loader.run
+Loader.run=function(state,list)
+    M=state
+    local there=false
+    for _,name in ipairs(list) do there=there or name=='story.escalation' end
+    if not there then list[#list+1]='story.escalation' end
+    return run(state,list)
+end
+load_main(true)
+assert(not M.off_modules['story.escalation'],tostring(M.off_modules['story.escalation']))
+assert(type(M.commands.escalation)=='function')
+local status,online='slot=main index=0 marker=none saves=main\n',false
+local files,mine,code={},nil,nil
+M.link.status=function() return 'mod=x steamid=7656\n'..status end
+M.link.read_file=function(n) if code then return nil,'locked',code end return files[n],'none',files[n]==nil and 2 or nil end
+M.link.write_file=function(n,t) files[n]=t return true end
+M.link.cycles=function() return mine,{} end
+M.online=function() return online end
+local said={}
+M.tell=function(f) said[#said+1]=f({escalation={raised='tier %d now'}}) end
+local E=M.escalation
+local function settle() E.tick() clock=clock+3.1 E.tick() end
+settle(); assert(E.state()=='nosave' and E.tier()==nil)
+-- the story: not read without both reads, unfinished with count 0 and ending 0, finished by either
+local COOP='slot=coop index=2 marker=none saves=coop\n'
+for _,c in ipairs({{nil,nil,'wait'},{0,nil,'wait'},{nil,'0','wait'},{0,'0','unfinished'},{1,nil,'ready'},{1,'0','ready'},
+    {0,'1','ready'},{nil,'1','ready'}}) do
+    mine,status=c[1] and {count=c[1],difficulty=0},COOP..(c[2] and 'ending='..c[2]..'\n' or '')
+    settle(); assert(E.state()==c[3],tostring(c[1])..' '..tostring(c[2])..': '..E.state())
+    local text=select(2,M.commands.escalation())
+    assert(text:find('New Game+ count '..(c[1] or 'not read')..', ending '..(c[2] or 'not read'),1,true),text)
+end
+local eve=bt.me
+bt.me=nil; settle(); assert(E.state()=='wait','no EVE in the world: not read'); bt.me=eve; settle()
+assert(M.commands.escalation('open') and E.tier()==0 and files['sbo-escalation-7656-2.txt']=='v1 tier=0 last=-\n')
+files['sbo-escalation-7656-2.txt']='v1 tier=3 last=-\n'
+status='slot=coop index=1 marker=none saves=coop\n'; assert(E.tier()==nil)
+status='slot=coop index=2 marker=none saves=coop\n'; assert(E.tier()==3)
+assert(E.beaten(5,'raidzW4t5@2026-12-13#1')==4 and said[1]=='tier 4 now')
+assert(files['sbo-escalation-7656-2.txt']=='v1 tier=4 last=raidzW4t5@2026-12-13#1\n')
+-- Online, sbo off and the player's own save: nil
+-- The page: none without SP or without world.raids, shown without SP's raid lines, none in Online.
+local function title() return M.escalation_page.title({escalation={title='E'}}) end
+assert(title()==nil,'no SP: no page')
+M.sp.installed=function() return true end
+assert(title()=='E' and M.raid_page.title({raids={title='R'}})==nil,'this catalogue has no raid line')
+M.off_modules['world.raids']='off'; assert(title()==nil); M.off_modules['world.raids']=nil
+online=true; assert(E.tier()==nil and M.escalation_page.title({escalation={title='E'}})==nil); online=false
+assert(E.tier()==4 and M.escalation_page.title({escalation={title='E'}})=='E')
+M.off=true; assert(E.tier()==nil and E.beaten(6,'x')==nil); M.off=false
+-- a write that stopped after the remove: the whole text beside it counts; a torn one is no file
+files['sbo-escalation-7656-3.txt.tmp']='v1 tier=2 last=-\n'
+status='slot=coop index=3 marker=none saves=coop\n'; assert(E.tier()==2)
+files['sbo-escalation-7656-4.txt.tmp']='v1 ti'
+status='slot=coop index=4 marker=none saves=coop\n'; assert(E.state()=='wait')
+-- a file there that cannot be read: kept, then read a second later
+code=13; status='slot=coop index=2 marker=none saves=coop\n'; assert(E.state()=='broken'); code=nil
+clock=clock+1; assert(E.tier()==4)
+-- the file gone and the text beside it held by another program: read again, never taken for no file
+local read=M.link.read_file
+M.link.read_file=function(n) if n:find('%.tmp$') then return nil,'locked',13 end return nil,'none',2 end
+status='slot=coop index=3 marker=none saves=coop\n'; assert(E.state()=='broken' and E.beaten(5,'k')==false)
+M.link.read_file=read; clock=clock+1; assert(E.tier()==2)
+io.stdout:write('story.escalation wiring_test ok\n')

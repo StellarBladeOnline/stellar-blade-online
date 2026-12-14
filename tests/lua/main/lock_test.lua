@@ -22,8 +22,8 @@ for _,w in ipairs({{'fight','on'},{'fight','pilot','off'},{'scaling','set'},{'ti
         {'devmenu','god'},{'slowmo','on'},{'pvp','on'},{'gift','send','x'},{'freeze','10'},{'lobby','hop'},
         {'loopback','100','20','5'},{'record'},{'replay'},{'bench','ghosts','8'},{'realm','with','76561198000000000'},
         {'realm','probe','on'},{'realm','mirror','3'},{'realm','bench','8','full'},
-        {'realm','benchset','post','off'},{'raid','try','scarlet','6'},{'class','pick','vitalist'},
-        {'class','tool','1'},{'class','ready'},{'class','band','a'}}) do
+        {'realm','benchset','post','off'},{'raid','try','scarlet','6'},{'raid','gap','1'},{'class','pick','vitalist'},
+        {'class','tool','1'},{'class','wheel'},{'class','ready'},{'class','band','a'},{'escalation','open'}}) do
     assert(Lock.refused(table.unpack(w)),table.concat(w,' '))
 end
 for _,w in ipairs({{'fight','status'},{'scaling'},{'scaling','status'},{'tiers'},{'look'},{'world','status'},
@@ -32,7 +32,8 @@ for _,w in ipairs({{'fight','status'},{'scaling'},{'scaling','status'},{'tiers'}
         {'emote','wave'},{'gun'},{'status'},{'report'},{'loopback','off'},{'record','off'},{'replay','off'},
         {'bench'},{'bench','off'},{'realm'},{'realm','on'},{'realm','off'},{'realm','status'},{'realm','with','off'},
         {'realm','probe','off'},{'realm','mirror','off'},{'realm','bench','off'},{'raid'},{'raid','zones'},
-        {'raid','try','off'},{'class'},{'class','status'}}) do
+        {'raid','try','off'},{'raid','gap','auto'},{'class'},{'class','status'},
+        {'escalation'},{'escalation','status'}}) do
     assert(not Lock.refused(table.unpack(w)),table.concat(w,' '))
 end
 
@@ -73,9 +74,9 @@ key('ESCAPE')
 
 -- online_dev_words: the developer words split from the settings words; the settings words never take the staff path.
 assert(Lock.dev('slowmo','on') and Lock.dev('realm','probe','on') and Lock.dev('nightop','start','easy','noaggro')
-    and Lock.dev('raid','try','mann','6'))
+    and Lock.dev('raid','try','mann','6') and Lock.dev('raid','gap','2') and not Lock.dev('raid','gap','auto'))
 for _,w in ipairs({{'bike','tune','top','1'},{'fight','on'},{'scaling','set'},{'tiers','force','2'},{'keys','reset'},
-        {'class','ready'},{'realm','on'},{'realm','probe','off'},{'bike'}}) do
+        {'class','ready'},{'escalation','open'},{'realm','on'},{'realm','probe','off'},{'bike'}}) do
     assert(not Lock.dev(table.unpack(w)),table.concat(w,' '))
 end
 local function hex(t) return (t:gsub('.',function(c) return string.format('%02x',c:byte()) end)) end

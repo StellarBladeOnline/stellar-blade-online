@@ -9,8 +9,10 @@
 -- page on the SBO menu's Modes tab while SP has raid lines. sbo raid is commands.lua's. The open-world raid zones
 -- (zones/flow.lua) tick right after M.raid, under its fault guard, then the raid boss's colour (zones/paint.lua, its
 -- mark from the raid line's ch= through zones/look.lua; sbo off gives the boss its own look back).
+-- story.escalation's tier and its raise at a kill are read through M.escalation. Without that module, or while
+-- escalation is closed, both are nil and the zones run as they do without it.
 return {
-uses={'online.modes.sp','online.group'},
+uses={'online.modes.sp','online.group','story.escalation','fight.classes'},
 exports={'raid','raid_page','raid_kiosk'},
 new=function(M)
 local print=M.print
@@ -60,6 +62,31 @@ local function installed()
     local list=sp.list()
     return type(list)=='table' and #list>0
 end
+-- The gap rule's rows (zones/gap_rows.lua): asked at the title, ticked with M.raid. Then the rows on EVE
+-- (zones/gap.lua), through core/effect.lua's one call. Only once the native part's raidgap batch is in EffectTable and
+-- read back as written: no unknown ID is ever asked. main/pass.lua asks the class tools' rows just before them.
+local class_rows=require('main.loader').view(M,'class_rows')
+local gap_rows=require('world.raids.zones.gap_rows').new({log=log,turn=function() return class_rows.ready()==true end,
+    status=function() return M.link and M.link.status() end,ask=function(line) return M.ask(line)() end})
+M.raid.title=gap_rows.title
+local Effect=require('core.effect')
+local unsaid=nil
+local function apply(rows)
+    local why='the raidgap rows are not in'
+    if gap_rows.ready() then
+        local guid,pc=Effect.target(M.link and M.link.status())
+        if guid then
+            for _,id in ipairs(rows) do Effect.apply(pc,guid,id) end
+            unsaid=nil
+            return true
+        end
+        why=pc
+    end
+    if why~=unsaid then unsaid=why log('raid zone: no gap rule: '..why) end
+    return false,'no gap rows on EVE: '..why
+end
+-- The god spot boss's blink and the boss's colour, made below.
+local blink,paint
 -- The raid zones: single play on a coop save, never in Online; seeded by this save's SteamID and coop index.
 local zones=require('world.raids.zones.flow').new({
     sp=sp,me=me,
@@ -77,14 +104,22 @@ local zones=require('world.raids.zones.flow').new({
     end,
     title=require('world.raids.zones.title')(os.clock,log),words=M.words,
     tell=tell,log=log,clock=os.clock,unix=os.time,
+    tier=function() return M.escalation and M.escalation.tier() end,
+    beaten=function(tier,key) if M.escalation then return M.escalation.beaten(tier,key) end end,apply=apply,
+    say=function(key) M.tell(function(t) return t.raids[key] end) end,
+    paused=function() return M.kit~=nil and M.kit.paused(true) end,
+    blink=function() blink.tick(paint.actors()) end,
 })
 local U=require('core.unreal')
-local paint=require('world.raids.zones.paint').new({U=U,
+paint=require('world.raids.zones.paint').new({U=U,
     ctx=function() local pc=U.controller() return pc and pc.Pawn end,clock=os.clock,log=log})
+blink=require('world.raids.zones.blink').new({U=U,clock=os.clock,random=math.random,log=log,
+    eve=function() local pc=U.controller() return pc and U.valid(pc.Pawn) end})
 local look=require('world.raids.zones.look')
 local raid_tick=M.raid.tick
 M.raid.tick=function()
     raid_tick()
+    gap_rows.tick(M.off)
     zones.tick()
     if M.off then return paint.stop() end
     local marks=look(M.link and M.link.status())
@@ -110,6 +145,6 @@ M.raid_kiosk=require('world.raids.kiosk').new({
 })
 return require('world.raids.commands').new({status=M.raid.status,list=function() return sp.list() end,
     keys=function(prefix) return sp.keys(prefix) end,go=M.raid.go,leave=M.raid.leave,me=me,unix=os.time,
-    zones=zones.status,try=zones.try})
+    zones=zones.status,try=zones.try,gap=zones.gap})
 end,
 }

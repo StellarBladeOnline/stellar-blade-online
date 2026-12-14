@@ -30,6 +30,11 @@ for i,c in ipairs(Classes.LIST) do
             for _,r in ipairs(t.row) do row(r) end
             active=active[1]
         else row(t.row) end
+        -- The rows on the enemy locked on to: as many as the nearest one's, on a tool that needs an enemy.
+        if t.lock then
+            assert(type(t.lock)==type(t.row) and t.near,t.id)
+            for _,r in ipairs(type(t.lock)=='table' and t.lock or {t.lock}) do row(r) end
+        end
         assert(active>=0 and t.cooldown>active,t.id)
         assert(t.near==nil or t.near>0 and t.near<=40,t.id)
         assert(w.tools[t.id] and not w.tools[t.id]:find('%S+%s+%S+%s+%S'),t.id)
@@ -52,4 +57,6 @@ for id,t in pairs(tools) do if t.near then near[#near+1]=id end end
 table.sort(near)
 assert(table.concat(near,' ')=='long_shot scanner sentry shield_breaker shockwave slow_field stasis',
     table.concat(near,' '))
+assert(tools.scanner.lock and tools.long_shot.lock and #tools.stasis.lock==3 and not tools.sentry.lock,
+    'the sentry takes the nearest')
 print('classes_test ok')

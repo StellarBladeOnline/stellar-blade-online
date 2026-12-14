@@ -30,7 +30,7 @@ enum Field : uint16_t {
   state1 = 0x2c8, action1 = 0x2fc, action_value1 = 0x300, end1 = 0x3a0, save = 0x3f1, ignore_time = 0x400,
   dead_type = 0x404, hit_chain = 0x418, at_place = 0x438, upgrade = 0x48c, upgrade_type = 0x494, upgrade_value = 0x498,
   // TargetFilterTable's:
-  many = 0x15, far = 0x24
+  target = 0x14, many = 0x15, far = 0x24
 };
 struct Value {
   float f = 0;
@@ -42,7 +42,7 @@ using Fields = std::map<uint16_t, Value>; // A field left out is 0, None or empt
 
 // What each shipped template holds in those fields.
 const std::map<std::string, Fields> kShipped = {
-    {"Item_P_GrenadeArea_Target", {{many, 1}, {far, 325}}},
+    {"Item_P_GrenadeArea_Target", {{target, 1}, {many, 1}, {far, 325}}},
     {"Item_HP_Recovery", {{stat_type, 1}, {calc, 12}, {value, 40}, {life_type, 2}, {life, 0.1f}, {filter, "Self"},
       {show, "Item/P_Item_Potion_Common"}, {upgrade, "RecoveryEnhancement1"}, {upgrade_type, 1},
       {upgrade_value, "10"}}},
@@ -131,8 +131,8 @@ int main() {
   const auto rows = build();
   const auto row = [&](const std::string &name) -> const Fields & { return rows.at("SBOClass_" + name); };
 
-  // IDs and names: 3 filters, then the effects in ID order, every one unique and every patch of one row.
-  assert(kClassesRows == 43 && !std::strcmp(kClasses.word, "classes"));
+  // IDs and names: 5 filters, then the effects in ID order, every one unique and every patch of one row.
+  assert(kClassesRows == 50 && !std::strcmp(kClasses.word, "classes"));
   size_t filters = 0, patches = 0;
   std::set<uint32_t> ids;
   uint32_t last = 9101000;
@@ -148,7 +148,7 @@ int main() {
     assert(r.table == Table::effect && r.id > last && r.id < 9101100);
     last = r.id;
   }
-  assert(filters == 3 && patches == sizeof kClassesPatches / sizeof kClassesPatches[0]);
+  assert(filters == 5 && patches == sizeof kClassesPatches / sizeof kClassesPatches[0]);
 
   // The rows a row may start and the filters it may name: ours, or these shipped ones.
   const std::set<std::string> effects_ok = {"HitStun"}, filters_ok = {"Self"};
@@ -170,7 +170,7 @@ int main() {
     assert(own.empty() || own == "SBOClass_Brace" || own == "SBOClass_Stasis");
     assert(effect.empty() || effect == "Item/P_Item_Potion_Common" || effect.rfind("CH_P_EVE_01/Skill/", 0) == 0);
     const float wait = num(f, delay);
-    assert(name == "SBOClass_LongShot" ? wait == 1 : name == "SBOClass_ShieldFill" ? near(wait, 0.1f) : wait == 0);
+    assert(name.rfind("SBOClass_LongShot", 0) == 0 && name != "SBOClass_LongShotHit" ? wait == 1 : name == "SBOClass_ShieldFill" ? near(wait, 0.1f) : wait == 0);
     assert(text(f, end1).empty() ==
            (name != "SBOClass_SecondWind" && name != "SBOClass_Mark" && name != "SBOClass_Barrier"));
     // Each ends by itself, on an independent time. No row slows the whole world (action 2, TimeScale).
@@ -257,6 +257,25 @@ int main() {
   assert(num(row("One4000"), far) == 4000 && num(row("One4000"), many) == 0);
   assert(num(row("RicochetArea"), overlap) == 2 && near(num(row("RicochetArea"), life), 0.4f) &&
          text(row("RicochetArea"), hit_chain).empty() && text(row("RicochetHit"), hit_chain).empty());
+  // The same tool on the enemy EVE is locked on to: TargetType 9 (Target_LockOn, 0x141c73660) and nothing else
+  // changed, so it takes what the nearest one's row takes, at the same range.
+  const struct {
+    const char *nearest, *lock, *filter;
+  } locks[] = {{"Scan", "ScanLock", "Lock1500"}, {"LongShot", "LongShotLock", "Lock4000"},
+               {"StasisA", "StasisALock", "Lock1500"}, {"StasisB", "StasisBLock", "Lock1500"},
+               {"StasisC", "StasisCLock", "Lock1500"}, {"One1500", "Lock1500", nullptr},
+               {"One4000", "Lock4000", nullptr}};
+  for (const auto &l : locks) {
+    Fields same = row(l.nearest);
+    if (l.filter)
+      same[filter] = Value((std::string("SBOClass_") + l.filter).c_str());
+    else
+      same[target] = Value(9);
+    const Fields &f = row(l.lock);
+    assert(f.size() == same.size());
+    for (const auto &[at, v] : same)
+      assert(num(f, Field(at)) == v.f && text(f, Field(at)) == v.s);
+  }
   // The damage rows: PhysicDamage on the enemy, as a multiple of EVE's attack power.
   const struct {
     const char *name;

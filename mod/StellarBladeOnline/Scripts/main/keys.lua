@@ -33,9 +33,9 @@ local print,log=M.print,M.log
 -- bind can take, comes through the native part (main/input.lua's pad_event, each frame): D-pad Right held 1 s opens the
 -- function wheel (its Chat opens the chat keyboard), the D-pad or the left stick, A and B navigate the join
 -- popups, the menu and the coop saves' question, B closes the chat's box and the code box. emote_key opens the emote
--- wheel (eve/ui/wheel.lua) while it is held. While the wheel is open it takes Q and A (the previous page), E (the
--- next), Esc (cancel), a left click (play) and a right click (the next page) first. Every other key of ours does
--- nothing then (the F-keys, Enter, the navigation keys). While the pause menu's Equipment page shows
+-- wheel (eve/ui/wheel.lua) while it is held. While the wheel is open it takes Q (A on an AZERTY keyboard: the
+-- previous page), E (the next), Esc (cancel), a left click (play) and a right click (the next page) first. Every other
+-- key of ours does nothing then (the F-keys, Enter, the navigation keys). While the pause menu's Equipment page shows
 -- (closet/equip/page.lua, M.closet_equip.shown, read off the game thread), the arrows, Space, Enter, G, Esc and the
 -- mouse buttons go to it before anything else, on the game thread: the arrows as up, down, left and right (the Right
 -- arrow is the Colour key; in the camera mode Left and Right move the light), Space and Enter as select, G as fav, Esc
@@ -190,8 +190,13 @@ if M.settings then
             elseif M.pause_tab.page_shown() then -- The pause menu's Online page: its words only.
                 if nav[2] then ExecuteInGameThread(function() M.pause_tab.nav(nav[2],os.clock()) end) end
             elseif M.wheel.is_open() then -- Its pages only.
-                local word=nav[1]=='E' and 'tab_right' or (nav[1]=='Q' or nav[1]=='A') and 'tab_left' or nil
-                if word then ExecuteInGameThread(function() M.wheel.nav(word) end) end
+                if nav[1]=='E' then ExecuteInGameThread(function() M.wheel.nav('tab_right') end)
+                elseif nav[1]=='Q' or nav[1]=='A' then
+                    -- The other of the two walks EVE left. kit.azerty() is read on the game thread only.
+                    ExecuteInGameThread(function()
+                        if nav[1]==(M.kit.azerty() and 'A' or 'Q') then M.wheel.nav('tab_left') end
+                    end)
+                end
             -- The host's question opens on its own: the arrows only, never W, S or Space (walking, jumping, the menu).
             elseif M.approval.is_open() then
                 if nav[1]:find('_ARROW$') then ExecuteInGameThread(function() M.approval.nav(nav[2]) end) end

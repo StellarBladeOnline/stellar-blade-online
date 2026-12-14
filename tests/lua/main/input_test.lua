@@ -408,11 +408,11 @@ assert(kit_calls[#kit_calls]=='stop nil' and last():find('OK: SBO UI off until t
 in_world=false
 
 -- The emote wheel (eve/ui/wheel.lua on ui/kit/wheel.lua): emote_key (F2) opens it in a world with nothing open; while
--- it is open the F-keys, Enter and the navigation keys do nothing but Q, A and E (its pages), Esc (cancel) and the
--- mouse buttons (a left click plays, a right click is the next page); the release of F2 plays the slot pointed at
--- through sbo emote. D-pad Left held (the native part's 13) opens it with emote_pad=dpad_left; LB, RB, A and B are
--- its own then; the rest is dropped. EVE busy: not opened, said. emote_key=none and emote_pad=off turn each off;
--- after sbo off, F2 is refused as a command is. An older DLL without the reads: refused, said once a press.
+-- it is open the F-keys, Enter and the navigation keys do nothing but Q (A on AZERTY) and E (its pages), Esc
+-- (cancel) and the mouse buttons (a left click plays, a right click is the next page); the release of F2 plays the
+-- slot pointed at through sbo emote. D-pad Left held (the native part's 13) opens it with emote_pad=dpad_left; LB, RB,
+-- A and B are its own then; the rest is dropped. EVE busy: not opened, said. emote_key=none and emote_pad=off turn
+-- each off; after sbo off, F2 is refused as a command is. An older DLL without the reads: refused, said once a press.
 ;(function()
     local function pad(...) for _,e in ipairs({...}) do pd.q[#pd.q+1]=e end; loops[1].f() end
     local function frame() loops[1].f() end
@@ -429,7 +429,12 @@ in_world=false
     key('E'); assert(kit_sounds[#kit_sounds]=='change' and kit_views.wheel.page.s=='Cut','E: the next page')
     key('Q'); assert(kit_views.wheel.page.s=='Greeting','Q: the previous one')
     key('RIGHT_MOUSE_BUTTON'); assert(kit_views.wheel.page.s=='Cut','A right click: the next page')
-    key('A'); assert(kit_views.wheel.page.s=='Greeting','A: the previous one too')
+    key('A'); assert(kit_views.wheel.page.s=='Cut','A walks left on QWERTY: no page')
+    link_uidev=2
+    key('Q'); assert(kit_views.wheel.page.s=='Cut','Q walks left on AZERTY: no page')
+    key('A'); assert(kit_views.wheel.page.s=='Greeting','A on AZERTY: the previous one')
+    link_uidev=nil
+    assert(azerty_off_game_thread==nil,'kit.azerty() called on the key thread')
     wh.stick=19 -- 92.5 degrees: slot 2 of a 3-slot ring, the left wave.
     frame()
     assert(kit_sounds[#kit_sounds]=='wheel_move' and kit_views.wheel.name.s=='Wave (left)')

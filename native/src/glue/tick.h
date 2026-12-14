@@ -237,7 +237,8 @@ std::string ask_rows(const sbo::Request &request);
 // (online/modes/nightop/roxanne.h's), on the pinned build the guardtext line (online/modes/nightop/guard_text.h's),
 // then the teamshopui line (world/teamshop/shop_ui.h's), then the sboxionwarp line (world/maps/sboxion/sboxion.h's),
 // then the sprun line (online/modes/sp/run.h's), then the tiers line (fight/tiers/tiers.h's), then the raid line
-// (world/raids/raid.h's).
+// (world/raids/raid.h's), the scaling line, then the ending line while the story's end is read
+// (story/escalation/ending.h).
 std::string rows_status();
 // Worker thread, sbo shortcut (game/shortcut.h): Lua's shortcut list request, which the game thread serves by
 // reading the cut Load Shortcut menu's 16 paths through SB's file manager, one a frame. Refused off the pinned build,
@@ -307,6 +308,11 @@ std::string ask_tiers(const sbo::Request &request);
 // Worker thread, Enemy scaling (fight/scaling/scaling.h): Lua's scaling set and scaling off, for the job on SB's logic
 // thread. Refused off the pinned build, after sbo off and after its latch. Returns the line for the log.
 std::string ask_scaling(const sbo::Request &request);
+// Worker thread, the class wheel (fight/classes/wheel_worker.inc): Lua's tool on, off and grenade, for the game thread.
+// Returns the line for the log, empty when nothing changed.
+std::string ask_tool(const sbo::Request &request);
+// sbo-status.txt's tool line: the detour's state, the selected grenade and the ones carried.
+std::string tool_status();
 // Worker thread, raid bosses (world/raids/raid.h): Lua's raid spawn (refused with why nospot until a raid spot is
 // read in game), raid drop and raid warm. Returns the line for the log.
 std::string ask_raid(const sbo::Request &request);
@@ -427,6 +433,9 @@ void sprun_pass();
 void tiers_pass();
 // Every pass: logs Enemy scaling's refused map and fault once (fight/scaling/scaling_worker.inc).
 void scaling_pass();
+// Every pass: logs the class wheel's detour as it goes in and out, its refusal and its fault once
+// (fight/classes/wheel_worker.inc).
+void tool_pass();
 // Every pass: logs the photo hunt's fault once (online/modes/photohunt/photohunt_worker.inc).
 void photohunt_pass();
 // The pause menu's Online tab (ui/pause_tab_game.inc, ui/pause_tab.h), worker thread. Lua's pausetab on or off

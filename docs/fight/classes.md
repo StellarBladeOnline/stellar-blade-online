@@ -1,9 +1,9 @@
 # Classes
 
-Module `fight.classes`. A player chooses one of 8 classes on each coop save. Each class has two or three tools, which a
-wheel on the grenade button will open. So far the module has the classes, the choice, the class page, the tools' rows in
-the game's tables, the cooldowns and the use of a tool from the console. The tests pass. Nothing of it has run in the
-game.
+Module `fight.classes`. A player chooses one of 8 classes on each coop save. Each class has two or three tools. Holding
+the grenade button opens their wheel in place of the game's grenade wheel. The choice, the 17 tools and `sbo class`
+worked in a game test on 14 December 2026 (71af20850). The wheel, the grenade button and the rows for a locked enemy
+have not run in the game.
 
 ## What players see
 
@@ -28,14 +28,41 @@ The player's own saves and Online have no class: the page has no row there. `sbo
 
 | Command | What it does |
 |---|---|
-| `sbo class`, `sbo class status` | logs the class of this save, each tool with the seconds until it is ready and the seconds it still runs, whether the tools' rows are in and the tier band |
+| `sbo class`, `sbo class status` | logs the class of this save, each tool with the seconds until it is ready and the seconds it still runs, whether the tools' rows are in, what the held grenade button does and the tier band |
 | `sbo class pick <class\|none>` | chooses as the page does: `vitalist`, `overseer`, `exoguard`, `mechanist`, `descender`, `lancer`, `tachyon`, `splicer` |
 | `sbo class tool <1-3>` | uses that tool of the class |
+| `sbo class wheel` | a test word: opens the class wheel with no button held |
 | `sbo class ready` | a test word: every tool is ready again |
 | `sbo class band <a\|b\|c\|auto>` | a test word: fixes the tier band until `auto` or a Lua reload |
 
-The two test words are refused with a friend linked. Online refuses every use of `sbo class` but `status` ([Online
+`ready` and `band` are refused with a friend linked. Online refuses every use of `sbo class` but `status` ([Online
 locks the settings](../players/settings.md#online-locks-the-settings)).
+
+## The class wheel
+
+Hold the grenade button to open the wheel. It is the player's own button of the game's key settings, on the pad or the
+keyboard. A short tap throws the grenade as before. The wheel shows the class's name in its centre. Its first page,
+Tools, has the tools of the class, each with "ready" or the seconds left. The seconds move while it is open. The next
+page, Grenades, has the grenades EVE carries with their counts. The one chosen there is the one the next tap throws. The
+game runs on, alone and in a Coop session.
+
+| Input | Keyboard and mouse | Controller |
+|---|---|---|
+| Point | Move the mouse away from the centre | Right stick |
+| Use the tool or select the grenade | Let go of the grenade button, or left click | Let go of the grenade button, or A |
+| Change the page | Q (A on an AZERTY keyboard) or E; a right click is the next page | LB or RB |
+| Close, nothing used | Esc | B |
+
+Letting go of the grenade button with nothing pointed at closes the wheel and uses nothing. A tool that still cools
+down, or that has no enemy near, says so and is not used. The wheel refuses to open where the tools are off (see
+[A tool used](#a-tool-used)), while EVE is down and in a cutscene. It closes with nothing used when one of these
+starts, when the game pauses and when its window loses the focus.
+
+The grenade button opens the game's own wheel with no class and wherever the tools are off. It also does while SBO's UI
+is off (`sbo ui off` or a fault) or its wheel did not load, until the mod reloads. The same holds when the button
+cannot hold SBO's wheel: one of the wheel's own (Q, E, A, the left or right mouse button, LB, RB, A or B on the pad), a
+pad trigger, or a key with Shift, Ctrl or Alt. `sbo class` then says so. When SBO's wheel could not open, the
+screen says it and the button is the game's for 2 s.
 
 ## How it works
 
@@ -44,14 +71,20 @@ locks the settings](../players/settings.md#online-locks-the-settings)).
 | `fight/classes/classes.lua` | the classes and their tools, data only: the EffectTable row of each tool, its cooldown, how long it runs, the range within which it needs an enemy |
 | `fight/classes/choice.lua` | the class of one save: its file, its state, the choice and why it is refused |
 | `fight/classes/ui/page.lua` | the page |
+| `fight/classes/ui/wheel.lua` | the class wheel's pages on the kit's wheel (`ui/kit/wheel.lua`) and what a choice does |
 | `fight/classes/commands.lua` | `sbo class` |
 | `fight/classes/tools/cooldown.lua` | the seconds left of each tool |
 | `fight/classes/tools/use.lua` | a tool used: the checks, the tier band, the one effect put on EVE |
 | `fight/classes/rows/list.lua` | the tools' table rows as the native part writes them, for the read-back |
 | `fight/classes/rows/rows.lua` | asks for the rows at the title and reads them back |
+| `fight/classes/wheel/button.lua` | the grenade button: asks the native part for it, polls the hold each frame, reads the grenades and the locked enemy's distance |
+| `fight/classes/wheel/keys.lua` | the player's buttons of the grenade action, read from the game's input settings |
 | `fight/classes/wiring.lua` | the save's key, where the tools are off, what the tools read of other modules, the exports `classes`, `classes_page` and `class_rows` |
 | `native/src/fight/classes/classes_rows.h` | the rows: the `classes` batch |
-| `native/src/fight/classes/classes.h` | empty: the native part comes with the wheel |
+| `native/src/fight/classes/wheel/hold.h` | the detour's bytes, the game's checks it repeats and the hold from the ask to the release |
+| `native/src/fight/classes/wheel/grenade.h` | the list of the grenades carried and the guard of a choice |
+| `native/src/fight/classes/wheel/lock.h` | the distance to the enemy EVE is locked on to |
+| `native/src/fight/classes/wheel_game.inc`, `wheel_worker.inc` | the game thread's and the worker's side of the three |
 
 The choice is one line, `v1 class=<class|none>`, in `sbo-class-<SteamID>-<coop index>.txt` in the mod's folder. A
 missing file, another version or an unknown class means no class. The file is read once when the save changes.
@@ -70,10 +103,16 @@ screen in the menu's words, asks nothing of the game and starts no cooldown. The
 2. No race, no match lobby (score attack, the Doro races, PvP), not in the SBO lobby, no `sbo pvp`.
 3. SBO's rifle is put away. EVE is not on the bike.
 4. The tool is ready and 1 s has passed since another one.
-5. EVE is in the world and alive, with no warp or respawn under way.
+5. EVE is in the world and alive, with no warp or respawn under way and no cutscene: the status line's `theater=` names
+   none and no level sequence holds her.
 6. For a tool with a range, a living enemy within that range plus 3 m. It need not have seen EVE. SB measures to an
    enemy's side, up to 2.91 m from its middle. The look is `core/player.lua`'s `enemy`: one list of the characters, once
    a use.
+
+Scanner, Long shot and Stasis take the enemy EVE is locked on to when it is within their range, else the nearest one.
+`sbo_tool_lock` gives the metres to its side at that moment. Each of the three has a second row (`SBOClass_...Lock`)
+whose target filter takes the locked enemy alone. SB's wall test still holds: a locked enemy behind a wall is not hit.
+Long shot picks its target after its 1 s, so a lock let go meanwhile makes it miss. Sentry always takes the nearest.
 
 Then `core/effect.lua` puts one row on EVE and the cooldown starts. The tools run alone, in a Coop session, in raids,
 among world tiers' enemies, in Survival Protocol and in Night Operation.
@@ -88,11 +127,41 @@ from the highest of three tiers: world tiers' enemies within 30 m (`M.tiers.near
 boss that is up (`M.raid.tier()`) and the Survival Protocol run (`M.sp_party.tier()`). A run whose tier is not read gives
 c.
 
+## The wheel opened
+
+`M.classes.tick` sends `tool on <pad bits> <key> <key>` where the wheel may open and `tool off` anywhere else. The
+buttons are those of the action `Item_UseUtil`. They are read once, again after the pause menu's Settings tab was left
+and after the title. While it is on, the native part has a detour on SB's `FUN_141e34d00`, which opens the grenade
+wheel once the button was held long enough. The detour takes that call when all of this holds:
+
+- Lua polled `sbo_tool` in the last 500 ms. A Lua that died or reloads gives the game's wheel back.
+- One of those buttons is down and the game's window is in front.
+- Every check the game makes before it opens its wheel passes, except that the player owns a grenade. The tools need
+  none.
+
+Any other call goes to the game. A call taken clears the HUD's hold fields, so the release throws no grenade. `sbo_tool`
+then tells Lua each frame: asked, held, released or lost. Only the device that took the hold can end it: the pad's
+button pressed in a keyboard hold changes nothing. `main/frame.lua` runs `M.classes.frame`, which opens the wheel at
+"asked". `sbo off`, `tool off` and a fault take the detour out. UE4SS.log and the native log say when it goes in and out.
+
+`M.classes.open(device,held)` opens the class wheel. It gives true, or false and why, which it also says on screen.
+`device` is `'pad'` or `'key'`. `held()` says whether the opener's button is down: true, false once it is released
+(the slot pointed at is used) or nil when it cannot be told, as with another window in front (nothing is used). After
+a close by A, a click, B or Esc the game gets its input back 0.15 s after `held()` stops giving true, 2 s at most.
+Without `held` the wheel stays until one of them closes it, as from the console. `M.wheel.is_open()` says whether a
+wheel is up.
+
+The native part reads the grenades every 250 ms while the tools are on. The status file's line `tool=<off, armed,
+refused or fault> sel=<index> items=<index:name:count,...>` has the ones with a count above 0. The wheel shows their
+names in the player's language from the game's own item names. A choice sends `tool grenade <index>`. The native part
+then selects it as the game's wheel does.
+
 ## The tools' rows
 
-A tool is one EffectTable row put on EVE. The `classes` batch adds 40 EffectTable rows (IDs 9101001 to 9101096) and 3
-TargetFilterTable rows (9101901 to 9101903) through SB's own AddRow, as every batch of `native/src/rows/rows.h`. It
-needs no pak and no Survival Protocol. Mending field uses SB's own `Item_Heal_Grenade` (8000117).
+A tool is one EffectTable row put on EVE. The `classes` batch adds 45 EffectTable rows (IDs 9101001 to 9101096) and 5
+TargetFilterTable rows (9101901 to 9101905) through SB's own AddRow, as every batch of `native/src/rows/rows.h`. It
+needs no pak and no Survival Protocol. Mending field uses SB's own `Item_Heal_Grenade` (8000117). The keep
+(`core/keep.lua`) loads what its effects show ahead: the first field of a session gave a 280 ms frame in the game test.
 
 `main/pass.lua` asks for the batch at the title on the coop save files, once a game run, never after `sbo off`.
 `rows.lua` then reads every written field back. `M.class_rows.ready()` is true once all of them read back as written. A
@@ -141,12 +210,16 @@ Five facts of the game set their numbers:
 ## Tests
 
 `tests/lua/fight/classes/`: `classes_test.lua` (the data and its words), `choice_test.lua` (the file, the refusals),
-`ui/page_test.lua` (the page in the SBO menu's tab), `commands_test.lua` (`sbo class`), `tools/cooldown_test.lua` (the
+`ui/page_test.lua` (the page in the SBO menu's tab), `ui/wheel_test.lua` (the wheel's pages, its seconds, a choice, the
+grenades' rows), `commands_test.lua` (`sbo class`), `tools/cooldown_test.lua` (the
 seconds on a fake clock: a pause, a map load, the gap between two tools), `tools/use_test.lua` (each refusal, the band's
-row, the test words), `wiring_test.lua` (the save's key, the refusals, where the tools are off, the band and when the
-rows are asked, through `main.lua`), `rows/list_test.lua` (the Lua list against the
+row, the test words), `wiring_test.lua` (the save's key, the refusals, where the tools are off, the band, the
+wheel by mouse, by pad and by the held grenade button, and when the rows are asked, through `main.lua`),
+`wheel/button_test.lua` (the requests, the hold, the grenades, the locked enemy), `wheel/keys_test.lua` (which buttons
+can hold the wheel), `rows/list_test.lua` (the Lua list against the
 native rows and the tools' times), `rows/rows_test.lua` (the ask at the title, the read-back, each refusal) and
 `off_test.lua` (a failure at load turns this module off alone). `tests/native/fight/classes/classes_rows_test.cpp`
 builds each row as the game would hold it and checks its numbers and that nothing of the copied row is left.
-`tests/native/rows/rows_test.cpp` runs the whole batch. `tests/native/fight/classes/classes_test.cpp` builds the empty
-native header.
+`tests/native/rows/rows_test.cpp` runs the whole batch. `tests/native/fight/classes/wheel/` has `hold_test.cpp` (the
+patch's bytes, each check, the hold), `grenade_test.cpp` (the status line, the guard of a choice) and `lock_test.cpp`
+(the distance).
