@@ -418,7 +418,7 @@ do
         end
     end
 end
--- 15. A short tap in a dodge: SB keeps the command for 0.5 s (NextCommandUsableTime) and the skill takes the dodge's
+-- 15. A short tap in a dodge: SB keeps the command for a while (config.lua's skill_wait) and the skill takes the dodge's
 --     place up to then. The sword for all of it.
 do
     for _,c in ipairs({{R1,'Gamepad_FaceButton_Right'},{'F4'}}) do
@@ -478,7 +478,7 @@ do
     w.down.RightMouseButton=true; plays(w); frames(gun,2); plays(w,DODGE); frames(gun,2); assert(row(w)=='SBO_GunMode:JustEvadeStrongAttack1')
     gun.toggle_now(); frames(gun,60); assert(row(w)=='JustEvadeStrongAttack1','rifle away')
 end
--- 15. Without her clips a press counts a skill of the frame before it, whenever that skill started: a dodge is no
+-- 18. Without her clips a press counts a skill of the frame before it, whenever that skill started: a dodge is no
 --     takedown and the press reloads. A takedown that starts on the frame of the press is one.
 for n=1,12 do
     local w,gun,sword=world(true)
