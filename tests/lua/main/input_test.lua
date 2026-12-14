@@ -205,6 +205,9 @@ end)()
     -- Clock steps in binary fractions: the frame time test below needs sums it can take back exactly.
     local rows=menu_view.rows -- The Online tab draws SESSION, Host a session, Find a session, Join with a code.
     local function hover(i) -- The mouse over slot i of rows (nil: none), then a frame.
+        for _,set in ipairs({menu_view.rows,menu_view.list,menu_view.side}) do -- One mouse: no other row keeps it.
+            for _,r in ipairs(set) do r.hover=nil end
+        end
         for j,r in ipairs(rows) do r.hover=j==i or nil end
         loops[1].f()
     end
