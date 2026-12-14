@@ -184,12 +184,12 @@ end
 -- g b a', 's name x', 't name path') up to the slot's cap, and a key of them rounded, so a flicker in the last digits is
 -- not a change. A name that is not a word once its spaces are '~' is left out, as is a texture the viewer's fetch rule
 -- could not load: the game's own folders or a path our CNS packs declare (they name a mod's for both players, or it
--- stays out), and no mod's path at all when private.
-local function values_of(levels,declared,private)
-    local list,key,seen={},{},{}
+-- stays out), and no mod's path at all when private. left: leave_values()'s f or nil.
+local function values_of(levels,declared,private,left)
+    local list,key,seen,out={},{},{},nil
     local function add(kind,name,line,rounded)
         name=text(name)
-        if #list==MAX_SLOT_VALUES or #name>64 or not name:find('^[ -}]+$') then return end
+        if out and out[name] or #list==MAX_SLOT_VALUES or #name>64 or not name:find('^[ -}]+$') then return end
         name=name:gsub(' ','~')
         if seen[kind..name] then return end
         seen[kind..name]=true
@@ -197,6 +197,7 @@ local function values_of(levels,declared,private)
         key[#key+1]=kind..name..rounded
     end
     for _,mid in ipairs(levels) do
+        out=left and left(address(mid))
         each(mid.VectorParameterValues,function(_,v)
             local c=value_of(v.ParameterValue)
             local r,g,b,a=value_number(c.R),value_number(c.G),value_number(c.B),value_number(c.A)
@@ -287,6 +288,9 @@ function Capture.new(publish,looks,assets,private,drone)
     local morph_names,morphs_unread={},nil
     function self.leave_out(f) leave_out=f end
     function self.pose_source(f) pose_source=f end
+    -- f(a dynamic instance's address): the set of the value names on it that stay on this PC, or nil for none.
+    local leave_values=nil
+    function self.leave_values(f) leave_values=f end
     local function withdraw()
         if published then publish(nil); published=nil end
     end
@@ -480,7 +484,7 @@ function Capture.new(publish,looks,assets,private,drone)
                     local read_slots,keys={},{}
                     for _,m in ipairs(c.materials) do
                         if m.dynamic[1] then
-                            local values,value_key=values_of(m.dynamic,declared,private)
+                            local values,value_key=values_of(m.dynamic,declared,private,leave_values)
                             read_slots[m.slot]=values
                             keys[#keys+1]=m.slot..':'..value_key
                         end

@@ -837,6 +837,13 @@ return {
         gap1='Senden bir seviye üstte: son derece zor.',gap2='Senden çok üstte: tek vuruş öldürebilir.',
         enrage_soon='Boss 60 sn sonra öfkelenir.',enrage='Boss öfkelendi: tek vuruş öldürebilir.',
         capped="Akın bossu yenildi. Bugünün bütün akın Beta Seeds'lerini kazandın."},
+    -- The raid tier glow of EVE's sword (world/raids/glow/) on the raid page.
+    raid_glow={title='Kılıç parıltısı',off='Kapalı',chosen='Seçili',
+        colours={'Yeşil','Mavi','Kırmızı','Mor','Altın','Turuncu'},
+        locked_why='Bu parıltıyı açmak için %d. seviye bir akın bossunu öldür.',
+        note='Kılıcın bu renkte parlıyor. Bunu yalnızca sen görürsün.',
+        write='Parıltı kaydedilmedi. Yeniden dene.',
+        new='Yeni kılıç parıltısı: seviye %d (%s). Akın bossları sayfasından seç.'},
     -- The raid zone bosses' titles on SB's boss bar (world/raids/zones/bodies.lua's keys), at raid tier 1 to 6. The SB
     -- names in them stay in Latin letters, as SB's English writes them.
     raid_bosses={

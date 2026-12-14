@@ -838,6 +838,13 @@ return {
         gap1='Eén niveau boven je: extreem zwaar.',gap2='Ver boven je: één klap kan doden.',
         enrage_soon='De baas wordt over 60 s razend.',enrage='De baas is razend: één klap kan doden.',
         capped='Raidbaas verslagen. Je hebt alle raid-Beta Seeds van vandaag verdiend.'},
+    -- The raid tier glow of EVE's sword (world/raids/glow/) on the raid page.
+    raid_glow={title='Gloed van het zwaard',off='Uit',chosen='Gekozen',
+        colours={'Groen','Blauw','Rood','Paars','Goud','Oranje'},
+        locked_why='Versla een raidbaas van niveau %d om deze gloed te ontgrendelen.',
+        note='Je zwaard gloeit in deze kleur. Alleen jij ziet het.',
+        write='De gloed is niet opgeslagen. Probeer het opnieuw.',
+        new='Nieuwe zwaardgloed: niveau %d (%s). Kies hem op de pagina Raidbazen.'},
     -- The raid zone bosses' titles on SB's boss bar (world/raids/zones/bodies.lua's keys), at raid tier 1 to 6. The SB
     -- names in them stay in Latin letters, as SB's English writes them.
     raid_bosses={

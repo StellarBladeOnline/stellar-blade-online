@@ -1002,6 +1002,13 @@ return {
         gap1='One tier above you: extremely hard.',gap2='Far above you: one hit can kill.',
         enrage_soon='The boss is enraged in 60 s.',enrage='The boss is enraged: one hit can kill.',
         capped='Raid boss down. You have earned all raid Beta Seeds of today.'},
+    -- The raid tier glow of EVE's sword (world/raids/glow/) on the raid page.
+    raid_glow={title='Sword glow',off='Off',chosen='Chosen',
+        colours={'Green','Blue','Red','Purple','Gold','Orange'},
+        locked_why='Kill a raid boss of tier %d to unlock this glow.',
+        note='Your sword glows in this colour. Only you see it.',
+        write='The glow was not saved. Try again.',
+        new='New sword glow: tier %d (%s). Choose it on the Raid bosses page.'},
     -- The raid zone bosses' titles on SB's boss bar (world/raids/zones/bodies.lua's keys), at raid tier 1 to 6. The SB
     -- names in them stay in Latin letters, as SB's English writes them.
     raid_bosses={

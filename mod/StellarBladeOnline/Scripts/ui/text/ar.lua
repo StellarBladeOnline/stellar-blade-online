@@ -807,6 +807,13 @@ return {
         gap1='مستوى واحد فوقك: صعب للغاية.',gap2='أعلى منك بكثير: قد تقتلك ضربة واحدة.',
         enrage_soon='يهيج الزعيم بعد 60 ث.',enrage='الزعيم هائج: قد تقتلك ضربة واحدة.',
         capped='هُزم زعيم الغارة. كسبت كل Beta Seeds الغارات لهذا اليوم.'},
+    -- The raid tier glow of EVE's sword (world/raids/glow/) on the raid page.
+    raid_glow={title='توهج السيف',off='إيقاف',chosen='مختار',
+        colours={'أخضر','أزرق','أحمر','بنفسجي','ذهبي','برتقالي'},
+        locked_why='اهزم زعيم غارة من المستوى %d لفتح هذا التوهج.',
+        note='يتوهج سيفك بهذا اللون. أنت فقط من يراه.',
+        write='لم يُحفظ التوهج. حاول مرة أخرى.',
+        new='توهج جديد للسيف: المستوى %d (%s). اختره في صفحة زعماء الغارات.'},
     -- The raid zone bosses' titles on SB's boss bar (world/raids/zones/bodies.lua's keys), at raid tier 1 to 6. The SB
     -- names in them stay in Latin letters, as SB's English writes them.
     raid_bosses={

@@ -820,6 +820,13 @@ return {
         gap1='En nivå över dig: extremt svårt.',gap2='Långt över dig: ett slag kan döda.',
         enrage_soon='Bossen blir rasande om 60 s.',enrage='Bossen är rasande: ett slag kan döda.',
         capped='Raid-boss besegrad. Du har tjänat alla dagens Beta Seeds från raider.'},
+    -- The raid tier glow of EVE's sword (world/raids/glow/) on the raid page.
+    raid_glow={title='Svärdets glöd',off='Av',chosen='Vald',
+        colours={'Grön','Blå','Röd','Lila','Guld','Orange'},
+        locked_why='Besegra en raid-boss på nivå %d för att låsa upp den här glöden.',
+        note='Ditt svärd glöder i den här färgen. Bara du ser det.',
+        write='Glöden sparades inte. Försök igen.',
+        new='Ny svärdsglöd: nivå %d (%s). Välj den på sidan Raid-bossar.'},
     -- The raid zone bosses' titles on SB's boss bar (world/raids/zones/bodies.lua's keys), at raid tier 1 to 6. The SB
     -- names in them stay in Latin letters, as SB's English writes them.
     raid_bosses={

@@ -634,6 +634,24 @@ step(1)
 assert(#published==3 and published[3]:match('^generation (%d+)')~=published[2]:match('^generation (%d+)')
     and published[3]:find('\nvalue 1 0 s Hue 8\n',1,true),published[3])
 raw[hair].SkeletalMesh=hair_mesh
+-- leave_values, asked with each dynamic instance's address: the names it gives stay on this PC. The same name on
+-- another instance of the slot goes. Every value goes once it gives none.
+raw[body].OverrideMaterials=slots(1,{mid})
+raw[mid].VectorParameterValues={vector('RootColor',1,0.5,0,1)}
+local left={[raw[mid].GetAddress()]={Scatter=true,RootColor=true}}
+published={}
+capture=Capture.new(function(text) published[#published+1]=text or 'withdrawn'; return true end,looked,
+    function() return cns end)
+capture.leave_values(function(at) return left[at] end)
+player=eve_of('EVE14b',{body})
+tick()
+step(2)
+assert(published[1]:find('s Iris~UV~Radius 0.5',1,true) and not published[1]:find('RootColor',1,true)
+    and published[1]:find('\nvalue 0 0 s Scatter 9\n',1,true),published[1])
+left={}
+step(6)
+assert(published[2]:find('\nvalue 0 0 v RootColor 1 0.5 0 1\n',1,true)
+    and published[2]:find('\nvalue 0 0 s Scatter 2\n',1,true),published[2])
 -- A MID whose values cannot be read keeps its material line, said once, a look later.
 raw[mid].VectorParameterValues={ForEach=function() error('no vector array') end}
 published={}

@@ -860,6 +860,13 @@ return {
         enrage_soon='Der Boss gerät in 60 s in Raserei.',
         enrage='Der Boss ist in Raserei: Ein Treffer kann töten.',
         capped='Raid-Boss besiegt. Du hast heute alle Raid-Beta Seeds verdient.'},
+    -- The raid tier glow of EVE's sword (world/raids/glow/) on the raid page.
+    raid_glow={title='Schwertleuchten',off='Aus',chosen='Gewählt',
+        colours={'Grün','Blau','Rot','Lila','Gold','Orange'},
+        locked_why='Besiege einen Raid-Boss der Stufe %d, um dieses Leuchten freizuschalten.',
+        note='Dein Schwert leuchtet in dieser Farbe. Nur du siehst es.',
+        write='Das Leuchten wurde nicht gespeichert. Versuch es erneut.',
+        new='Neues Schwertleuchten: Stufe %d (%s). Wähle es auf der Seite Raid-Bosse.'},
     -- The raid zone bosses' titles on SB's boss bar (world/raids/zones/bodies.lua's keys), at raid tier 1 to 6. The SB
     -- names in them stay in Latin letters, as SB's English writes them.
     raid_bosses={

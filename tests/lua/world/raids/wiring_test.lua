@@ -15,13 +15,19 @@ Loader.run=function(state,list)
     return run(state,list)
 end
 -- The gap rule's rows (zones/gap_rows.lua, which has its own test): in and read back once rows_in is true.
-local rows_in,row_ticks,rows_by=false,0,nil
+local rows_in,row_ticks,rows_by,rows_raise=false,0,nil,false
 local GapRows=require('world.raids.zones.gap_rows')
 package.loaded['world.raids.zones.gap_rows']={new=function(o)
     rows_by=o
-    return {title='the rows\' title',tick=function(off) assert(not off) row_ticks=row_ticks+1 end,
-        ready=function() return rows_in end}
+    return {title='the rows\' title',tick=function(off)
+        if rows_raise then error('no rows today') end
+        assert(not off==not M.off) row_ticks=row_ticks+1
+    end,ready=function() return rows_in end}
 end}
+-- What the raid flow (raid.lua, which has its own test) pays through.
+local Raid,raid_sp=require('world.raids.raid'),nil
+local raid_new=Raid.new
+Raid.new=function(o) raid_sp=o.sp return raid_new(o) end
 load_main(true)
 assert(M.raid.title=='the rows\' title')
 local escalation=M.escalation
@@ -114,11 +120,17 @@ local function stand(z) bt.me={map=require('core.worlds')[z.world],at={X=z.at[1]
 local SAVE='mod=x steamid=76561198000000000\n'
 pass=function(line) status=SAVE..'slot=coop index=1 marker=none saves=coop\n'..line clock=clock+2 M.raid.tick() end
 M.sp_raid={list=function() return {} end,points=function() return 0 end,keys=function() return ledger end,
-    pay=function(key,amount) ledger[#ledger+1]={key=key,amount=amount,state='done'} return amount end}
-M.tell=function() end
-local file='v1 tier=0 last=-\n'
-M.link.read_file=function(name) return name=='sbo-escalation-76561198000000000-1.txt' and file or nil,nil,2 end
-M.link.write_file=function(_,text) file=text return true end
+    pay=function(key,amount) ledger[#ledger+1]={kind='pay',key=key,amount=amount,state='done'} return amount end}
+local said={}
+M.tell=function(f) said[#said+1]=f(setmetatable({raid_glow={new='glow %d %s',colours={'','','C3'}}},{__index=function()
+    return setmetatable({},{__index=function() return '' end}) end})) end
+local file,glow_text='v1 tier=0 last=-\n',nil
+local GLOW='sbo-raid-glow-76561198000000000-1.txt'
+M.link.read_file=function(name)
+    if name==GLOW then return glow_text end
+    return name=='sbo-escalation-76561198000000000-1.txt' and file or nil,nil,2
+end
+M.link.write_file=function(name,text) if name==GLOW then glow_text=text else file=text end return true end
 M.escalation=escalation
 local beaten=M.escalation.beaten
 M.escalation.beaten=function(b,key) calls[#calls+1]={b,key} return beaten(b,key) end
@@ -127,6 +139,75 @@ stand(at('W1')); pass('raid=idle why=none tier=0'); assert(asks[#asks]:find('^ra
 pass('raid=up why=none tier=3 guid=7'); pass('raid=killed why=none tier=3 guid=7 hp=0 killer=1')
 assert(#calls==1 and calls[1][1]==3 and calls[1][2]:find('^raidzW1t3@') and file=='v1 tier=1 last='..calls[1][2]..'\n')
 assert(#ledger==1 and ledger[1].key==calls[1][2] and ledger[1].amount==40,ledger[1] and ledger[1].amount)
+-- that kill unlocked the glow of tier 3: one notice, before the seeds'. A colour picked on the page reaches the sword's
+-- own instances at the next passes. Off, Online and sbo off give the sword its values back and write nothing after.
+local glows=0
+for i,text in ipairs(said) do if text=='glow 3 C3' then glows=glows+1 assert(i==#said-1) end end
+assert(glows==1,table.concat(said,'|'))
+local words_of=require('ui.text').en
+local sp_list=M.sp_raid.list
+M.sp_raid.list=function() return {{tier=1,open=true,name='one'}} end
+local function glow_row(n) for _,r in ipairs(M.raid_page.rows(words_of)) do if r.id=='glow'..n then return r end end end
+clock=clock+3
+assert(glow_row(3) and glow_row(3).value=='' and glow_row(4).value==words_of.raids.locked)
+local values,writes={},0
+local mid={type=function() return 'UObject' end,IsValid=function() return true end,GetAddress=function() return 0x77 end,
+    IsA=function() return true end,K2_GetScalarParameterValue=function(_,name) return values[name] or 0 end,
+    K2_GetVectorParameterValue=function() return {R=0,G=0,B=0,A=1} end,
+    SetScalarParameterValue=function(_,name,x) values[name]=x writes=writes+1 end,
+    SetVectorParameterValue=function(_,name,x) values[name]=x writes=writes+1 end}
+local steel={type=mid.type,IsValid=mid.IsValid,GetAddress=function() return 0x78 end,
+    GetFullName=function() return 'SkeletalMesh /Game/S.S' end}
+local sword={type=mid.type,IsValid=mid.IsValid,GetAddress=function() return 0x79 end,SkeletalMesh=steel,
+    GetNumMaterials=function() return 1 end,GetMaterial=function() return mid end}
+local her={type=mid.type,IsValid=mid.IsValid,GetAddress=function() return 0x80 end,WeaponComponent=sword}
+local V=require('core.unreal')
+local controller_was,find_was,name_was=V.controller,V.find,FName
+FName=function(text) return text end
+V.controller=function() return {Pawn=her} end
+V.find=function(path) return path end
+local LINE='raid=idle why=none tier=0'
+pass(LINE); assert(writes==0,'Off writes nothing')
+assert(select(1,glow_row(4).select())==false and glow_text==nil)
+assert(glow_row(3).select()==true and glow_text=='v1 glow=3\n')
+pass(LINE); assert(writes==2 and values.Emissive_Intensity==20 and values.Emissive_Color.R==1)
+assert(M.raid_glow.names(0x77).Emissive_Color and M.raid_glow.names(0x78)==nil)
+local online_was=M.online
+M.online=function() return true end
+pass(LINE); assert(values.Emissive_Intensity==0 and writes==4 and not glow_row(0),'Online has no glow')
+M.online=online_was; pass(LINE); assert(values.Emissive_Intensity==20,'Back on the coop save: its pick')
+local status_was=M.link.status
+M.link.status=function() return nil end
+M.raid.tick(); assert(values.Emissive_Intensity==20 and writes==6,'A missed status read is no save left')
+M.link.status=status_was
+M.off=true; pass(LINE); assert(values.Emissive_Intensity==0); M.off=false
+-- another save's status: no pick there, so her sword is given back
+pass(LINE); assert(values.Emissive_Intensity==20)
+status=SAVE..'slot=main index=1 marker=none saves=main\n'..LINE; M.raid.tick()
+assert(values.Emissive_Intensity==0 and not glow_row(0),'A save that is no coop save has no glow')
+-- a fault of the gap rows at each pass: sbo off still gives the sword back
+pass(LINE); assert(values.Emissive_Intensity==20)
+M.off,rows_raise=true,true
+assert(not pcall(pass,LINE) and values.Emissive_Intensity==0)
+M.off,rows_raise=false,false
+pass(LINE); assert(glow_row(0).select()==true); pass(LINE); assert(values.Emissive_Intensity==0)
+local last=writes; pass(LINE); assert(writes==last)
+V.controller,V.find,FName,M.sp_raid.list=controller_was,find_was,name_was,sp_list
+-- the raid flow's kills: one notice for the first of a tier; none when the ledger had the line already; one when the
+-- ledger's last write failed and the retry says already paid, none after it
+local pay_was,ledger_was,answer=M.sp_raid.pay,ledger,nil
+M.sp_raid.pay=function(key) ledger={{kind='pay',key=key,amount=5,state='done'}} return table.unpack(answer,1,2) end
+local function notices(key,total,why)
+    said,answer={},{total,why}
+    raid_sp.pay(key,5)
+    return #said
+end
+local KILL='raid3@2027-01-15#'
+assert(notices(KILL..1,50)==1 and said[1]=='glow 3 C3')
+assert(notices(KILL..1,50,'already paid')==0 and notices(KILL..2,50,'already paid')==0)
+assert(notices(KILL..3,nil,'ledger not written')==0 and notices(KILL..3,50,'already paid')==1)
+assert(notices(KILL..3,50,'already paid')==0)
+M.sp_raid.pay,ledger=pay_was,ledger_was
 -- one god spot: its boss (the raid line's ch=) is put behind EVE
 local function actor(class,x)
     local a={type=function() return 'UObject' end,IsValid=function() return true end,GetAddress=function() return x end,
@@ -145,5 +226,13 @@ stand(at('G3')); pass('raid=gone why=none tier=0'); assert(asks[#asks]:find('^ra
 for _=1,8 do pass('raid=up why=none tier=6 guid=8 ch=b0') end
 assert(boss.to and boss.to.X==740 and boss.to.Z==5 and math.abs(boss.to.Y)<=70 and not eve.to,'no blink')
 U.controller,U.actors_of,U.find=controller,actors_of,find
+-- a fault of the glow at a kill stops neither the pay nor the zone
+local paid,tell_was,raised=#ledger,M.tell,false
+M.tell=function(f)
+    if pcall(f,{raid_glow={new='%d %s',colours={1,2,3,4,5,6}}}) then raised=true error('no notice today') end
+end
+pass('raid=killed why=none tier=6 guid=8 hp=0 killer=1')
+assert(raised and #ledger==paid+1 and ledger[#ledger].key:find('^raidzG3t6@'),'the kill is paid')
+M.tell=tell_was
 M.escalation=nil; bt.me=me
 io.stdout:write('world.raids wiring_test ok\n')
