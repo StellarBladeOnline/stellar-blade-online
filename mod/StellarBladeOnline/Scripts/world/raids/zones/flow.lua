@@ -94,9 +94,10 @@ end
 -- boss bar's name (once a TITLE s while up), words() the screen's ui/text/ table for that name (M.words; English when
 -- absent; logs and console replies stay English), tell(id, ...) a notice (near; paid amount total), log(m), clock() s,
 -- unix() the unix time, zones (tests only; default List.LIST). Escalation's, each may be missing: tier() EVE's
--- escalation tier, nil while it is closed; beaten(tier, key) that tier after a kill, nil while closed, false when the
--- raise was not written; apply(ids) puts those effect rows on EVE, false and why when it cannot; say(key) a notice;
--- paused() true while the game stands still; blink() ticks the god spot boss's blink (blink.lua).
+-- escalation tier, nil while it is closed; beaten(tier, key) that tier after a kill, nil while closed (nil and true on
+-- an unfinished story), false when the raise was not written; apply(ids) puts those effect rows on EVE, false and why
+-- when it cannot; say(key) a notice; paused() true while the game stands still; blink() ticks the god spot boss's
+-- blink (blink.lua).
 function F.new(o)
     local self={}
     -- phase: idle, warm (sbo raid try's load), spawn, up, pay. Then zone, key (body), tier, before, due, kill (unix),
@@ -289,8 +290,11 @@ function F.new(o)
         if not lines then return false,kw end
         local day=os.date('%Y-%m-%d',unix)
         local _,_,today=F.kills(lines,id,day)
-        local after=o.beaten and o.beaten(tier,key)
-        if after==false or open and after==nil then return false,'the escalation tier is not read or written' end
+        local after,unfinished
+        if o.beaten then after,unfinished=o.beaten(tier,key) end
+        if after==false or open and after==nil and not unfinished then
+            return false,'the escalation tier is not read or written'
+        end
         local amount=after and Z.open_reward(tier,after,not today,F.paid(lines,day,key)) or Z.reward(tier,not today)
         local total,why=o.sp.pay(key,amount)
         if not total then return false,why end

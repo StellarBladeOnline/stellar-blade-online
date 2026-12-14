@@ -16,7 +16,9 @@ The page Escalation on the SBO menu's Modes tab:
 | The story is finished | Open Escalation. The first Select says what changes, a second one within 3 s opens it |
 | Open | The tier, then the next step |
 
-The page shows only with Survival Protocol installed: its ledger pays the raid zones. Online has no Escalation page. There is no way back once it is open.
+The page shows only while the module `world.raids` is on and Survival Protocol with its SBO mode is installed. It needs
+no raid line of Survival Protocol, so it also shows while the Raid bosses page has no title. Online has no Escalation
+page. There is no way back once it is open.
 
 A kill of a raid zone boss above the player's tier raises the tier by one. The boss's tier does not matter: at tier 1 a
 tier 5 boss gives tier 2. Tier 6 needs the boss of a god spot. Survival Protocol's arena raids do not count. What the tier
@@ -59,12 +61,16 @@ pay is tried again raises it once. The file is written beside itself and renamed
 not parse or cannot be read also means closed. It is then never written over and the log says so once. A file that another
 program holds is read again every second. A kill waits until it can be read.
 
+The key is the slot, not the save in it. A new game in a slot that had an open Escalation finds the old file. While its
+story reads unfinished for 3 s, Escalation is closed there and the file stays. Once that save's story is finished, it
+is open at the file's tier. Delete the file to start at 0.
+
 ## For other modules
 
 | Export | Gives |
 |---|---|
 | `M.escalation.tier()` | 0 to 6. nil while closed, off a coop save, in Online and after `sbo off` |
-| `M.escalation.beaten(tier, key)` | The tier after a kill of a boss of that tier. nil while closed, false when the file cannot be read now or the raise was not written: call it again |
+| `M.escalation.beaten(tier, key)` | The tier after a kill of a boss of that tier. nil while closed, nil and true on a save whose story is not finished, false when the file cannot be read now or the raise was not written: call it again |
 | `M.escalation.tick()` | The runtime's 250 ms tick |
 | `M.escalation_page` | The page |
 

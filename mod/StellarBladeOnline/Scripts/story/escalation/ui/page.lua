@@ -9,11 +9,11 @@ local CONFIRM=3
 -- The label and the detail line of each state that only says why.
 local WHY={nosave={'no_save','no_save'},wait={'wait','wait'},unfinished={'unfinished','unfinished_why'},
     broken={'broken','broken_why'}}
--- o: tier (tier.lua's), hidden(words) true in Online, after sbo off and without raid bosses, clock() in seconds.
+-- o: tier (tier.lua's), hidden() true in Online, after sbo off and without raid zones, clock() in seconds.
 function Page.new(o)
     local self={}
     local asked=-math.huge
-    function self.title(w) if not o.hidden(w) then return w.escalation.title end end
+    function self.title(w) if not o.hidden() then return w.escalation.title end end
     function self.rows(w)
         local t,state,n=w.escalation,o.tier.state()
         local why=WHY[state]

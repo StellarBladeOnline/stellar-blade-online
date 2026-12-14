@@ -1010,7 +1010,8 @@ end)()
     tab('Modes')
     -- World tiers' and Escalation's pages are titled while SP is installed; Raid bosses' only once the catalogue has
     -- raid lines.
-    assert(screen()=='Survival Protocol||focus\nWorld tiers||normal\nEscalation||normal' and menu_view.status.s=='',screen())
+    assert(screen()=='Survival Protocol||focus\nWorld tiers||normal\nEscalation||normal' and menu_view.status.s=='',
+        screen())
     key('RETURN')
     assert(menu_view.status.s=='Survival Protocol' and screen()=='Open Survival Protocol||focus\nRuns||disabled\n'
         ..'Not available now||normal',screen())

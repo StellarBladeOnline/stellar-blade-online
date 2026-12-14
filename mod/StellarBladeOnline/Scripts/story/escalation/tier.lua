@@ -6,6 +6,8 @@
 -- The file (o.read, o.write) is one line: v1 tier=<0-6> last=<key of the kill that raised it|->. No file: closed. A
 -- file that does not parse or cannot be read: closed and never written over, so a player's progress is not lost. One
 -- that cannot be read (another program holds it) is read again every AGAIN s and a kill waits for it meanwhile.
+-- A save whose story reads unfinished for STOOD s is closed with a file too: a new game in that slot found the old
+-- save's. The file stays.
 local Tier={TOP=6,STOOD=3,AGAIN=1} -- STOOD: s the same story answer stands before it counts (a load keeps the last's).
 
 -- The file's line: {tier, last}, or nil.
@@ -39,6 +41,7 @@ function Tier.new(o)
             o.log('the file of save '..k..' does not parse or cannot be read: closed, the file stays')
         end
     end
+    local function unfinished() return answer==false and o.clock()-since>=Tier.STOOD end
     local function put(new)
         if o.write(key,Tier.text(new)) then s,unwritten=new,false return true end
         if not unwritten then unwritten=true o.log('the tier was not written') end
@@ -54,13 +57,13 @@ function Tier.new(o)
     -- 0 to 6, or nil while closed.
     function self.tier()
         load()
-        return s and s.tier
+        return s and not unfinished() and s.tier or nil
     end
     -- nosave, open (the tier second), broken, ready (it may be opened), unfinished or wait (the story is not read yet).
     function self.state()
         load()
         if not key then return 'nosave' end
-        if s then return 'open',s.tier end
+        if s and not unfinished() then return 'open',s.tier end
         if broken then return 'broken' end
         if answer==nil or o.clock()-since<Tier.STOOD then return 'wait' end
         return answer and 'ready' or 'unfinished'
@@ -73,10 +76,12 @@ function Tier.new(o)
         o.log('opened at tier 0 on save '..key)
         return true
     end
-    -- A kill by EVE of a raid boss of boss tier b under kill key k: the tier after it, nil while closed, false when the
-    -- file cannot be read now or the raise was not written (the caller tries again). The same key never raises twice.
+    -- A kill by EVE of a raid boss of boss tier b under kill key k: the tier after it, nil while closed (nil and true on
+    -- an unfinished story: it stays so, nothing to wait for), false when the file cannot be read now or the raise was
+    -- not written (the caller tries again). The same key never raises twice.
     function self.beaten(b,k)
         load()
+        if key and unfinished() then return nil,true end
         if again then return false end
         if not s then return nil end
         if k~=s.last and b>s.tier then
