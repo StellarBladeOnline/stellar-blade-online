@@ -4,7 +4,8 @@
 -- fight/classes/wiring.lua through main.lua (fixture.lua): the module is on, its exports are set, sbo class is a word
 -- and its page is on the SBO menu's Modes tab on a coop save. One file a coop save, kept over a Lua reload. No class
 -- and no page on the player's own save, in Online, before the Steam link, after sbo off; with no native link sbo class
--- still answers.
+-- still answers. The tools' rows (export class_rows) are ticked at each 250 ms pass with sbo off's flag and asked at
+-- the title only, with whether the save files are the coop ones.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
 local W=require('ui.text').en
@@ -61,6 +62,28 @@ status=COOP
 M.off=true
 refused(M.OFF,M.OFF)
 M.off=false
+-- The tools' rows
+load(true)
+local rows=M.class_rows
+assert(rows and rows~=Loader.STUB and rows.ready()==false)
+local ticks,titles={},{}
+rows.tick=function(off) ticks[#ticks+1]=off end
+rows.title=function(shown,coop) titles[#titles+1]={shown,coop} end
+quarter()
+assert(#ticks==1 and ticks[1]==false,tostring(ticks[1]))
+assert(#titles==0 or titles[#titles][1]==false,'no title')
+at_title,saves_info=true,{saves='coop'}
+quarter()
+assert(#ticks==2 and titles[#titles][1]==true and titles[#titles][2]==true)
+saves_info={saves='main'}
+quarter()
+assert(titles[#titles][1]==true and titles[#titles][2]==false)
+local before=#titles
+M.off=true
+quarter()
+assert(ticks[#ticks]==true and #titles==before,'asked after sbo off')
+M.off=false
+at_title,saves_info=false,{}
 load(false)
 assert(M.link==nil)
 local id,no=M.classes.state()

@@ -400,6 +400,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/tour/body', 'online/tour/chain', 'online/tour/commands', 'online/tour/lily', 'online/tour/load',
                               'online/tour/quests', 'online/tour/ui/page',
                               'fight/classes/choice', 'fight/classes/classes', 'fight/classes/commands',
+                              'fight/classes/rows/list', 'fight/classes/rows/rows',
                               'fight/classes/ui/page',
                               *(f'{module}/wiring' for module in ('online/partner', 'online/modes/nightop',
                                                                   'fight/bosses', 'online/group',

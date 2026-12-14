@@ -57,7 +57,7 @@ category folders (`online/`, `online/modes/`, `fight/`, `world/`, `world/maps/`,
 | `world.raids` | Raid bosses | `world/raids/` | `world/raids/` | [Raid bosses](../world/raids.md) | `native/src/world/raids/beat.h`, its copy of fight.tiers' job beat; `native/src/world/raids/raid_game.inc`'s copies of fight.enemies' NewActor and Despawn types and of fight.tiers' character find; `world/raids/zones/paint.lua`, its copy of fight.tiers' `fight/tiers/paint.lua`; `world/raids/zones/title.lua`, its copy of fight.bosses' boss bar name (`fight/bosses/enemy.lua`'s `boss_name`) |
 | `fight.scaling` | Enemy scaling | `fight/scaling/` | `fight/scaling/` | [Enemy scaling](../fight/scaling.md) | `native/src/fight/scaling/scaling.h`, its copy of fight.tiers' census, raise and job beat; `native/src/fight/scaling/scaling_game.inc` and `scaling_worker.inc`, its copies of fight.tiers' job, hold and ask |
 | `online.tour` | Lily's guide | `online/tour/` | none | [Lily's guide](../online/tour.md) | `online/tour/body.lua`, its copy of online.mmo's asset loader (`online/mmo/bodies/load.lua`) |
-| `fight.classes` | Classes | `fight/classes/` | `fight/classes/` | [Classes](../fight/classes.md) | |
+| `fight.classes` | Classes | `fight/classes/` | `fight/classes/` (`classes_rows.h`, the class tools' `classes` rows batch) | [Classes](../fight/classes.md) | |
 
 ## Shared pieces
 
@@ -104,9 +104,10 @@ patches, its recipes, its counts and its `Batch` constants):
 | `online/modes/sp/sp_rows.h` | `sp1` to `sp7` | `tools/sp/rows/gen.py` |
 | `online/entry/map/map_rows.h` | `onlinemap` | hand |
 | `fight/tiers/traits_rows.h` | `traits` | hand |
+| `fight/classes/classes_rows.h` | `classes` | hand |
 
 `rows/rows.h` keeps the engine, the generated `kTables` and one line per batch word naming its header. `glue/tick.cpp`
-includes the twelve headers right after `rows/rows.h`. The Lua read-back lists follow the code that asks: the lion, bolt
+includes the thirteen headers right after `rows/rows.h`. The Lua read-back lists follow the code that asks: the lion, bolt
 and shop batches are asked by the Lion object, so their lists stay in `fight/bosses/lion_rows.lua`.
 
 A module that needs rows another module owns gets a generated copy in its own folder, never a `require` of the other

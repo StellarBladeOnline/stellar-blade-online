@@ -105,6 +105,7 @@ if M.link then
         -- save's journal. The raid finishes a money step that was under way.
         M.guarded('tiers',M.tiers.tick)
         M.guarded('tiers',M.tiers_hurt.tick,M.off) -- The tier traits' rows: their wait and read-back.
+        M.guarded('classes',M.class_rows.tick,M.off) -- The class tools' rows: their wait and read-back.
         M.guarded('raid',M.raid.tick)
         M.guarded('tour',M.tour.tick) -- Lily's guide: after sbo off too, her body leaves.
         -- Enemy scaling (fight/scaling/scaling.lua), after SP's relay: it reads its party export. It asks nothing after
@@ -238,6 +239,8 @@ if M.link then
             M.guarded('teamshop',M.teamshop.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
             -- The tier traits' rows likewise, so a tier 3 or 5 enemy's stomp or quake finds its row.
             M.guarded('tiers',M.tiers_hurt.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
+            -- The class tools' rows likewise, so a class tool on a coop save finds its row.
+            M.guarded('classes',M.class_rows.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
             -- SBO Xion's rows likewise (its test pak only), so sbo xion's warp finds its zone.
             M.guarded('sboxion',M.sboxion.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
             -- Her marker carries her name: the ghost's tag is its fallback.
