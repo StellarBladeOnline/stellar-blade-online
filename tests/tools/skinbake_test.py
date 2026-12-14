@@ -247,6 +247,11 @@ bp_.paint_map('U', np.array([0.0, 0.25, 0.5, 1.0], np.float32), np.array([0, 1, 
 pm_ = sb.image(bp_.man['units']['U']['paint_map'], cache=False)[..., 0]
 assert bp_.man['units']['U']['paint_map'] == os.path.join(bp_.out, 'paint', 'U.png') and pm_.shape == (8, 8), bp_.man
 assert np.allclose(pm_[[0, 1, 2, 3], [3, 2, 1, 0]], [0, 0.25, 0.5, 1], atol=1 / 255) and pm_.sum() < 1.76 + 1e-6, pm_
+# the source of each texel goes to <out>/source/<unit>.png for skincheck.py's tone steps: 0 no match (the fill), 1 her
+# surface, 2 the mirror twin, 3 plus its island on the posed foot (255 off any island); 0 off the unit's texels too
+bp_.source_map('U', np.array([0, 1, 2, 3, 3], np.int8), np.array([-1, -1, -1, 4, -1]), np.array([0, 1, 2, 3, 4]), np.array([0, 0, 0, 0, 0]), 8)
+sm_ = np.round(sb.image(bp_.man['units']['U']['source_map'], cache=False)[..., 0] * 255)
+assert sm_[:5, 0].tolist() == [0, 1, 2, 7, 255] and sm_.sum() == 265 and 'paint_map' in bp_.man['units']['U'], sm_[:5, 0]
 
 # 10. normal seam field: the shading normal written back into a frame that is not square decodes to the turned one
 rng = np.random.default_rng(2); Nn = S.unit(rng.normal(size=(50, 3))); Tn = S.unit(Nn + rng.normal(size=(50, 3)) * 0.8); ww = np.where(rng.random(50) < 0.5, -1.0, 1.0)
