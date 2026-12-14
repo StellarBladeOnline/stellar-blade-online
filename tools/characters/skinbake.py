@@ -63,8 +63,9 @@
 # 16-bit, a suit's own normal map with its mesh name added; a base colour keeps EVE's alpha where EVE's texture is
 # DXT5). The ORSS is one map per EVE texture and ORSS source for every group, T_SBO_<base colour>_ORSS.png (her decision
 # of 2026-12-14: the groups' maps differ only at the neck ring, by 10/255 at most). It is the mean of the groups' maps.
-# Its ring is pinned to the mean of their band values. Islands dilated by 16 texels, the rest filled by pull-push; and
-# manifest.json: per EVE skin
+# Its ring is pinned to the mean of their band values. An NC_E map that holds only the family's mask (no glow on the
+# MI, no texel of EVE's paint) is written at 1024, or at the unit's size when smaller. EVE's glow or paint keeps EVE's
+# size. Islands dilated by 16 texels at the size written, the rest filled by pull-push; and manifest.json: per EVE skin
 # MI and group the MIC (parent = that MI, the family's values, the baked textures, the family's subsurface profile), per
 # baked texture its game path, the groups that use it and the settings of the EVE texture it replaces, the MIs left
 # out and why, per group the Lua map
@@ -90,6 +91,7 @@ S = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(S)
 NF = S.NF
 MAXD, COSN, SIDE_Y, CELL = 4.0, np.cos(np.radians(72)), 2.0, 2.0
 HOLE_CM, SIGMA, CUT, ZONE, BAND, DIL, TONE_PX, COVER_CM = 16.0, 5.0, 12.0, 3.0, 3.0, 16, 64, 0.5
+NCE_SIZE = 1024   # px: an NC_E map that holds only her family's mask (hers is 512 px, only B non-zero)
 HOLE_NORMAL = 0.5   # mean vertex normal length of a loop that is a hole (her nipples 0.86; her right wrist's open end 0.02)
 PAINT, PLAIN_CM, CLOSE_PX = (4.0, 6.0), 2.0, 2
 OWN_SKIN = (0.01, 0.05)   # a skin of its own: share of texels within dE2000 4 of a plain tone, share of the same UV at the plain reference's spots
@@ -1548,7 +1550,10 @@ class Bake:
                     val = wl[:, None] * ln; val = (1 - a[:, None]) * val + a[:, None] * e_t
                     if glow: val[:, 3] = e_t[:, 3]
                     k = mesh_of(('NC_E Mask', src)); tn = band_at('nce')[k]
-                    tex_out[tag] = s.write(o, g, 'NCE', src, val, 8, multi=multi, pins=(V['uv'][rv_ok][k], tn[:, :3] if glow else tn, 'linear'))
+                    # only her family's mask in it (no glow, no texel of EVE's paint): 1024, as the design sizes it (her own
+                    # is 512); EVE's glow or paint keeps EVE's size
+                    tex_out[tag] = s.write(o, g, 'NCE', src, val, 8, multi=multi, pins=(V['uv'][rv_ok][k], tn[:, :3] if glow else tn, 'linear'),
+                                           size=None if glow or (a > 0).any() else min(NCE_SIZE, SZ))
                 else:
                     k = mesh_of(('BaseNormal', src)); tex_out[tag], om = s.normal(o, g, src, Gd, zf, (rv_ok[k], rings[1][ok][k]), multi, off)
                     nown.update({(src, i): x for i, x in om.items()})
@@ -1705,12 +1710,13 @@ class Bake:
             log(f'   {g} normal {mi_name(src)} of {nm} alone: {nz} texels in the zone, turned up to {tmax:.2f} deg: {maps[i].rsplit("/", 1)[1]}')
         return gp, maps
 
-    def write(s, o, g, kind, src, val, bits, srgb_tex=False, multi=False, full=False, pins=None, own=''):
-        """Writes one baked map at the size of the EVE texture it replaces (islands dilated, the rest pulled in) and
-        records it in the manifest. g: its group; None for a map every group shares (its name has no group). val: per
-        covered texel at the unit's size, or (full) the whole image at its own size. pins: (UVs, targets, space) of the
-        ring vertices, pinned last (pin()). own: the mesh a normal map of its own serves (its name ends the asset's)."""
-        info = s.pak.texinfo(src) if src else None; size = info['size'][0] if info else o['SZ']; SZ = o['SZ']; gs_ = [g] if g else list(s.G)
+    def write(s, o, g, kind, src, val, bits, srgb_tex=False, multi=False, full=False, pins=None, own='', size=None):
+        """Writes one baked map at the size of the EVE texture it replaces, or at size (islands dilated by 16 texels at
+        the size written, the rest pulled in) and records it in the manifest. g: its group; None for a map every group
+        shares (its name has no group). val: per covered texel at the unit's size, or (full) the whole image at its own
+        size. pins: (UVs, targets, space) of the ring vertices, pinned last (pin()). own: the mesh a normal map of its own
+        serves (its name ends the asset's)."""
+        info = s.pak.texinfo(src) if src else None; size = size or (info['size'][0] if info else o['SZ']); SZ = o['SZ']; gs_ = [g] if g else list(s.G)
         if size < 1024: size = min(1024, SZ)   # the EVE MI reads a small global texture there (T_Black_Linear): the design's 1024
         if full: img = val
         else:

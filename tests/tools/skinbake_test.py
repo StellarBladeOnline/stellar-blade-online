@@ -18,7 +18,7 @@ at a ring vertex equal its target. A ring vertex on its island's border is pinne
 serves with the other suit's within 6.09 degrees gets a normal map of its own and a MIC keyed by mesh. An EVE MI whose master lacks a name the group sets is left out. A MIC sets only names
 of its master's runtime list. MA_HumanSkin_Ver01, MA_Skin_NPC and MA_Skin_Masking take her values in their own names,
 by ratio where a name is missing. A name they cannot place fails. Where a master reads the ORSS alpha at the suit's
-level, the factor reaches the written map, the ring pins and the seam check. The ORSS is one map for every group. Its ring is pinned to the mean of the groups' band values. Each group's ring error on it is reported and puts the unit on the doubtful list. A base colour keeps EVE's alpha where EVE's texture is DXT5. An extra source is pinned on her rows (its vertices past them follow within 6 cm). Only its pelvis and buttock skin off her rows joins her surface. A match on it, or on her rows next to it, follows the vertex normals, directly and by the mirror. The foot pose fit finds known numbers again. The toe check fails toes shifted by one. Each other rule of it fails a foot alone. A dimple on a toe is no tip. The toe move keeps the toe seam whole. Bake.feet keeps only the feet that pass. EVE's skin with no match takes the posed foot; a texel between her rows and the foot takes its nearest corner's. Her maps on the posed foot cross fade across its UV island borders inside one EVE island. Raster, dilation, the UV turn
+level, the factor reaches the written map, the ring pins and the seam check. The ORSS is one map for every group. Its ring is pinned to the mean of the groups' band values. Each group's ring error on it is reported and puts the unit on the doubtful list. An NC_E map with only the family's mask is written at 1024 or the unit's size, a glowing or painted one at EVE's size. At 1024 its islands keep a 16 texel dilation. A base colour keeps EVE's alpha where EVE's texture is DXT5. An extra source is pinned on her rows (its vertices past them follow within 6 cm). Only its pelvis and buttock skin off her rows joins her surface. A match on it, or on her rows next to it, follows the vertex normals, directly and by the mirror. The foot pose fit finds known numbers again. The toe check fails toes shifted by one. Each other rule of it fails a foot alone. A dimple on a toe is no tip. The toe move keeps the toe seam whole. Bake.feet keeps only the feet that pass. EVE's skin with no match takes the posed foot; a texel between her rows and the foot takes its nearest corner's. Her maps on the posed foot cross fade across its UV island borders inside one EVE island. Raster, dilation, the UV turn
 sign and CIEDE2000 are checked too.
 Run: python3 -I tests/tools/skinbake_test.py"""
 import importlib.util
@@ -493,6 +493,41 @@ assert all(0.012 < x < 0.03 for x in e7.values()) and [list(gr7[g]['seam']) for 
 assert bk7.fails == [f'U {g}: 1508 texels have no match and no fill' for g in bk7.G], bk7.fails
 assert bk7.man['doubtful'] == [dict(unit='U', check='shared ORSS against each group\'s band at the neck ring', limit=0.01, groups=e7)], bk7.man.get('doubtful')
 bk5.orss_doubtful('U'); assert 'doubtful' not in bk5.man, bk5.man['doubtful']   # one group: its own map, no error
+
+# 17f. NC_E: her family's mask alone (no glow on the MI, no texel of EVE's paint) is written at 1024 or the unit's size
+# when smaller, not at EVE's size (2048 here); a glowing MI's (EVE's A) and a painted unit's keep EVE's 2048. The
+# family's NC_E (B 0.03) reaches the map
+td8 = tempfile.mkdtemp()
+for nm in ('E_A', 'E_ORSS', 'E_N'): os.symlink(f'{td5}/{nm}.png', f'{td8}/{nm}.png')
+for nm in ('E_NCE', 'E_NCEG'): sb.save_png(f'{td8}/{nm}.png', np.full((SZ, SZ, 4), [0.6, 0.0, 0.1, 0.9], np.float32))
+class Pak8(Pak5):
+    def png(s, p): return f'{td8}/{p.rsplit("/", 1)[1]}.png'
+    def texinfo(s, p): return dict(Pak5.texinfo(s, p), size=[2048, 2048] if 'NCE' in p else [SZ, SZ])
+nce8 = np.zeros((32, 32, 4), np.float32); nce8[..., 2] = 0.03
+Gd8 = dict(Gd5, fam=dict(Gd5['fam'], nce=nce8))
+mi8 = [dict(u5['mis'][0], path='/Game/E/MI_' + k, tex=dict(u5['mis'][0]['tex'], **{'NC_E Mask': '/Game/T/E_NCE' + k[1:]}), glow=k == 'PG') for k in ('P', 'PG')]
+u8 = dict(u5, mis=mi8)
+def nce8_sizes(alpha):
+    b = sb.Bake.__new__(sb.Bake); b.__dict__.update({k: v for k, v in bk5.__dict__.items() if k not in ('normal', '_sha')})
+    b.pak = Pak8(); b.out = td8; b.fails = []; b.G = {'lily': Gd8}; b.man = dict(textures={}, units={'U': {}}); b.mics = lambda *x: None
+    b.normal = lambda o, g, src, *x: (b.write(o, g, 'N', src, np.tile(np.float32([0.5, 0.5, 1.0]), (len(o['ty']), 1)), 8), {})
+    o = dict({k: v for k, v in o5.items() if k not in ('owner', 'dil', 'zones', 'orss_maps')}, alpha=alpha)
+    t = b.bake_group(u8, o, 'lily'); r = {k[2]: b.man['textures'][t[k]] for k in t if k[0] == 'NCE'}
+    return {g: x['size'][0] for g, x in r.items()}, r
+s8, r8 = nce8_sizes(np.zeros(n5, np.float32))
+assert s8 == {False: SZ, True: 2048}, s8
+m8 = sb.image(r8[False]['file'], cache=False); h8 = far5 & (tst5 > 0); assert np.abs(m8[ty5[h8], tx5[h8], 2] - 0.03).max() < 1.5 / 255
+pa8 = np.zeros(n5, np.float32); pa8[np.nonzero(far5)[0][:200]] = 1.0   # a painted patch past the zone
+s8p, _ = nce8_sizes(pa8); assert s8p == {False: 2048, True: 2048}, s8p
+# at 1024 from a 2048 unit the islands keep their texels and are dilated by 16 texels at 1024 (as EVE's 4096 maps are at 4096)
+o9 = dict(SZ=2048, name='D'); yy9, xx9 = np.meshgrid(np.arange(200, 280), np.arange(200, 280), indexing='ij'); o9['ty'], o9['tx'] = yy9.ravel(), xx9.ravel()
+yb9, xb9 = np.meshgrid(np.arange(1200, 1280), np.arange(1200, 1280), indexing='ij')
+o9['ty'], o9['tx'] = np.r_[o9['ty'], yb9.ravel()], np.r_[o9['tx'], xb9.ravel()]; v9 = np.r_[np.full((6400, 4), 0.2), np.full((6400, 4), 0.8)].astype(np.float32)
+b9 = sb.Bake.__new__(sb.Bake); b9.pak = Pak8(); b9.out = td8; b9.fails = []; b9.plan = dict(dest='/Game/S'); b9.man = dict(textures={}, units={'D': dict(base='/Game/T/E_A')})
+r9 = b9.man['textures'][b9.write(o9, 'lily', 'NCE', '/Game/T/E_NCE', v9, 8, size=min(sb.NCE_SIZE, 2048))]; m9 = sb.image(r9['file'], cache=False)
+assert r9['size'] == [1024, 1024] and r9['mips'] == 11 and not b9.fails, (r9['size'], r9['mips'], b9.fails)
+assert np.abs(m9[100:140, 100:140] - 0.2).max() < 1 / 255 and np.abs(m9[600:640, 600:640] - 0.8).max() < 1 / 255
+assert np.abs(m9[84:156, 84:156] - 0.2).max() < 1 / 255 and np.abs(m9[584:656, 584:656] - 0.8).max() < 1 / 255   # 16 texels around each
 
 # 18. a base colour whose EVE texture is DXT5 keeps EVE's alpha texel for texel (a masked suit's skin cut) and is cooked
 # DXT5; one whose EVE texture is DXT1 stays RGB and DXT1. Each map keeps its EVE texture's LOD bias (the inner suit's
