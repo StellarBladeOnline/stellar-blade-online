@@ -1270,8 +1270,8 @@ int main() {
     spill(p.dir / twin_name(4), save("the shortcut save, played"));
     p.ops.clear();
     const std::string marked = "coop saves: export stopped: StellarBladeCoop04.sav was not exported: "
-                               "StellarCoopShortcut04.txt marks it as a developer save that sbo shortcut load wrote, "
-                               "and the developer's progress and cut items would land in your own save; sbo saves "
+                               "StellarCoopShortcut04.txt marks it as a save that sbo shortcut load or sbo replay "
+                               "eidos7 wrote: its progress would replace the progress of your own save; sbo saves "
                                "refresh 4 puts a copy of your own save back in that coop slot";
     assert(ps.ask(SavesAsk::export_, &p, pg, 4, 0) == marked);
     pg.name = Saves::main;

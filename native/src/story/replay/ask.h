@@ -1,0 +1,77 @@
+// Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+// SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// The worker's side of a replay save (sbo replay eidos7 <0-3>), free of Windows: the checks, the read of the player's
+// coop save, the build (replay.h) and the write through the coop saves' plant, which backs the old slot 5 up and leaves
+// the mark. The source is only read. tests/native/story/replay/ask_test.cpp runs it on a folder of its own.
+#pragma once
+
+#include <string>
+#include <utility>
+
+#include "game/twins.h"
+#include "story/replay/replay.h"
+
+namespace sbo::replay {
+
+constexpr int kSlot = 4; // Coop slot 5, the one slot a replay save is written into.
+// The plant's name and so its mark's text: what tells a replay save from one of sbo shortcut load.
+constexpr char kWhat[] = "replay eidos7";
+
+// sbo-status.txt's replay= word. none: nothing asked in this run. busy: the plant runs. ready or refused: its end.
+enum class Made : uint8_t { none, busy, ready, refused };
+class Maker {
+public:
+  // One ask; session: a lobby is open or a friend is linked. The line for the log. Fs and Game are twins::Switch's.
+  template <class Fs, class Game>
+  std::string ask(twins::Switch &saves, Fs *fs, Game &game, int slot, bool session) {
+    const auto no = [](const std::string &why) { return "replay save refused: " + why; };
+    if (made_ == Made::busy) // The running one keeps its word.
+      return no("the last one is still being written");
+    made_ = Made::refused;
+    if (slot < 0 || slot >= kSlot)
+      return no("the source is coop save 0 to 3, since the replay save replaces coop save 4 (coop slot 5)");
+    if (session)
+      return no("a session is open: leave it first");
+    if (const std::string why = saves.plant_refusal(fs, game); !why.empty())
+      return no(why);
+    std::string save, built;
+    twins::Stat stat;
+    if (const std::string why = twins::Convert::read_whole(*fs, twins::twin_name(slot), save, stat, true); !why.empty())
+      return no(twins::twin_name(slot) + " " + why);
+    Done done;
+    if (const Refusal *why = build(save, built, done))
+      return no(twins::twin_name(slot) + ": " + why->text);
+    const std::string line = built_line(done, built.size());
+    const std::string plant = saves.plant(fs, game, kSlot, std::move(built), kWhat);
+    made_ = Made::busy;
+    follow(saves.status());
+    return line + "; " + plant;
+  }
+  // Every worker pass, after the coop saves' own: the plant's end, from Switch::status().
+  void follow(const std::string &status) {
+    if (made_ == Made::busy && status.rfind("convert=busy", 0))
+      made_ = status == "convert=done" ? Made::ready : Made::refused;
+  }
+  // Whether the save in play is a replay save: here, the mark beside coop slot 5. playing: the game plays that slot of
+  // the coop saves. The mark is read once for each load.
+  template <class Fs> bool in_play(Fs *fs, bool playing) {
+    if (!playing || !fs)
+      read_ = marked_ = false;
+    else if (!std::exchange(read_, true)) {
+      std::string text;
+      marked_ = fs->read(twins::shortcut_name(kSlot), text, 64) && text == std::string(kWhat) + "\n";
+    }
+    return marked_;
+  }
+  const char *word() const {
+    static const char *const kWords[] = {"none", "busy", "ready", "refused"};
+    return kWords[size_t(made_)];
+  }
+
+private:
+  Made made_ = Made::none;
+  bool read_ = false, marked_ = false;
+};
+
+} // namespace sbo::replay

@@ -1,0 +1,172 @@
+// Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+// SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// unit()'s cases are story.replay's copy of story.quests' (own_test.cpp).
+// The replay save's quest (story/replay/quest.h): unit() against fake memory laid out like the pinned build. Then when
+// the quest is asked for: once for each stay in the world, after the conditions held for a second. Never without the
+// replay save, outside the area, in a scene, in a pause, or with the quest held or not readable.
+#include "story/replay/quest.h"
+
+#include <cassert>
+#include <cstdio>
+#include <map>
+#include <utility>
+#include <vector>
+
+using namespace sbo::quest;
+namespace rp = sbo::replay;
+using rp::Held;
+
+namespace {
+constexpr uint64_t kBase = 0x7ff600000000;
+uint64_t at_image(uint64_t address) { return kBase + (address - kImageBase); }
+constexpr uint64_t kUnit = 0x20000, kElements = 0x21000, kHeapBits = 0x22000;
+struct Game {
+  std::map<uint64_t, std::vector<uint8_t>> regions;
+  uint32_t me = 7;
+  int units = 0;
+  void map(uint64_t at, size_t n) { regions[at].assign(n, 0); }
+  uint8_t *at(uint64_t a, size_t n) {
+    auto r = regions.upper_bound(a);
+    if (r == regions.begin())
+      return nullptr;
+    --r;
+    return a + n <= r->first + r->second.size() ? r->second.data() + (a - r->first) : nullptr;
+  }
+  template <class T> void put(uint64_t a, T v) { std::memcpy(at(a, sizeof v), &v, sizeof v); }
+  bool read(uint64_t a, void *out, size_t n) {
+    const uint8_t *p = at(a, n);
+    if (p)
+      std::memcpy(out, p, n);
+    return p;
+  }
+  uint32_t thread() { return me; }
+  uint64_t unit(uint64_t manager) {
+    ++units;
+    assert(manager == 0x10000);
+    return kUnit;
+  }
+};
+// The globals and a unit of owner 0x51 whose ID map holds ids, every slot used.
+Game game(const std::vector<int32_t> &ids) {
+  Game g;
+  g.map(at_image(kLogicThread), 4);
+  g.map(at_image(kWorldGlobal), 8);
+  g.put(at_image(kWorldGlobal), uint64_t(0x18000));
+  g.map(at_image(kManagerGlobal), 8);
+  g.put(at_image(kManagerGlobal), uint64_t(0x10000));
+  g.map(kUnit, kUnitRead);
+  g.put<uint32_t>(kUnit + kOwner, 0x51);
+  g.map(kElements, kElement * (ids.size() + 1));
+  g.put(kUnit + kMapData, kElements);
+  g.put<int32_t>(kUnit + kMapNum, int32_t(ids.size()));
+  g.put<int32_t>(kUnit + kMapNumBits, int32_t(ids.size()));
+  for (size_t s = 0; s < ids.size(); ++s)
+    g.put(kElements + kElement * s, ids[s]);
+  std::memset(g.at(kUnit + kMapBits, 16), 0xff, 16);
+  return g;
+}
+} // namespace
+
+int main() {
+  {
+    Game g = game({});
+    const rp::Unit u = rp::unit(g, kBase);
+    assert(u.held == Held::none && u.manager == 0x10000 && u.owner == 0x51);
+    g = game({14, 16, 150});
+    assert(rp::unit(g, kBase).held == Held::none);
+    g = game({14, 15});
+    assert(rp::unit(g, kBase).held == Held::held);
+    g.put<uint32_t>(kUnit + kMapBits, 1); // A free slot keeps its old key.
+    assert(rp::unit(g, kBase).held == Held::none);
+  }
+  { // Unread. The unit's getter is not called on SB's logic thread or before the world and the manager exist.
+    for (uint64_t global : {kWorldGlobal, kManagerGlobal}) {
+      Game g = game({});
+      g.put(at_image(global), uint64_t(0));
+      assert(rp::unit(g, kBase).held == Held::unread && !g.units);
+    }
+    Game g = game({});
+    g.put<uint32_t>(at_image(kLogicThread), 7);
+    assert(rp::unit(g, kBase).held == Held::unread && !g.units);
+    g.put<uint32_t>(at_image(kLogicThread), 8);
+    assert(rp::unit(g, kBase).held == Held::none);
+    g.put<uint32_t>(kUnit + kOwner, 0); // Cleared: no save put into it.
+    assert(rp::unit(g, kBase).held == Held::unread);
+    g = game({1, 2});
+    g.put<int32_t>(kUnit + kMapNum, -1);
+    assert(rp::unit(g, kBase).held == Held::unread);
+    g = game({1, 2});
+    g.put(kUnit + kMapData, uint64_t(0x900000)); // Nothing is mapped there.
+    assert(rp::unit(g, kBase).held == Held::unread);
+  }
+  { // Over 128 slots, the bits are on the heap.
+    std::vector<int32_t> many(130, 1000);
+    many[129] = 15;
+    Game g = game(many);
+    assert(rp::unit(g, kBase).held == Held::unread); // Inline bits cannot cover them.
+    g.map(kHeapBits, 20);
+    g.put(kUnit + kMapBitsHeap, kHeapBits);
+    assert(rp::unit(g, kBase).held == Held::none);
+    g.put<uint32_t>(kHeapBits + 16, 2);
+    assert(rp::unit(g, kBase).held == Held::held);
+  }
+
+  assert(rp::in_area("Zone_DED10") && rp::in_area("Zone_DED30") && !rp::in_area("Zone_SD_10") && !rp::in_area(""));
+
+  const rp::Now good{true, true, true, false, false, Held::none};
+  // Every 250 ms from `from` on, n passes: the pass that asked, or -1.
+  const auto passes = [](rp::Asker &a, const rp::Now &n, uint64_t from, int count) {
+    int asked = -1;
+    for (int k = 0; k < count; ++k)
+      if (a.step(n, from + 250 * uint64_t(k))) {
+        assert(asked < 0);
+        asked = k;
+      }
+    return asked;
+  };
+  { // Once: after a second, then never again in this stay, taken or refused.
+    for (bool taken : {true, false}) {
+      rp::Asker a;
+      assert(passes(a, good, 0, 5) == 4);
+      a.answered(taken);
+      assert(passes(a, good, 1250, 40) == -1);
+      assert(a.state() == (taken ? rp::Quest::asked : rp::Quest::refused));
+    }
+  }
+  { // None, however long.
+    std::vector<rp::Now> never(8, good);
+    never[0].save = false;
+    never[1].playing = false;
+    never[2].area = false;
+    never[3].scene = true;
+    never[4].paused = true;
+    never[5].held = Held::held;
+    never[6].held = Held::unread;
+    never[7] = rp::Now();
+    for (const rp::Now &n : never) {
+      rp::Asker a;
+      assert(passes(a, n, 1000, 100) == -1);
+      assert(a.state() == (!n.save || !n.playing       ? rp::Quest::off
+                           : n.held == Held::held ? rp::Quest::held
+                                                  : rp::Quest::wait));
+    }
+  }
+  { // A scene within the second starts the second again.
+    rp::Asker a;
+    rp::Now scene = good;
+    scene.scene = true;
+    assert(passes(a, good, 0, 4) == -1 && passes(a, scene, 1000, 1) == -1 && passes(a, good, 1250, 5) == 4);
+    a.answered(true);
+    rp::Now held = good;
+    held.held = Held::held;
+    assert(passes(a, held, 3000, 1) == -1 && a.state() == rp::Quest::held);
+    // The title or a load ends the stay. A save made after the ask holds the quest. One made before does not.
+    rp::Now out = good;
+    out.playing = false;
+    assert(passes(a, out, 4000, 1) == -1 && a.state() == rp::Quest::off);
+    rp::Asker again = a;
+    assert(passes(a, held, 5000, 40) == -1 && passes(again, good, 5000, 5) == 4);
+  }
+  std::printf("quest_test: ok\n");
+}

@@ -613,6 +613,7 @@ public:
   bool whole() const { return only_ < 0; }    // Every slot, not a refresh's, a plant's or an export's one.
   bool exporting() const { return to_ >= 0; } // The pass is an export's.
   bool planting() const { return planting_; } // The last pass was a plant.
+  std::string planted() const { return what_.substr(0, what_.find(' ')); } // "shortcut" or "replay": who planted.
   int slot() const { return only_; }          // A refresh's or a plant's slot, an export's coop slot, or -1.
   const std::string &error() const { return error_; }
   // "idle" before any pass, "busy <done>/<jobs>", "done" (ready) or "error:<why>".
@@ -665,8 +666,8 @@ private:
       if (!plan_.twin[only].exists)
         return stop(fs, "coop slot " + std::to_string(only) + " has no coop save to export");
       if (fs.stat(shortcut_name(only)).exists)
-        return stop(fs, twin_name(only) + " was not exported: " + shortcut_name(only) + " marks it as a developer save "
-                        "that sbo shortcut load wrote, and the developer's progress and cut items would land in "
+        return stop(fs, twin_name(only) + " was not exported: " + shortcut_name(only) + " marks it as a save that "
+                        "sbo shortcut load or sbo replay eidos7 wrote: its progress would replace the progress of "
                         "your own save; sbo saves refresh " + std::to_string(only) + " puts a copy of your own save "
                         "back in that coop slot");
       backed_ = plan_.main[to];
@@ -975,7 +976,7 @@ public:
     if (std::string line = convert_.step(*fs); !line.empty())
       lines.push_back(line);
     if (!convert_.busy() && convert_.planting() && convert_.ready())
-      lines.push_back("shortcut save ready in coop slot " + std::to_string(convert_.slot() + 1) +
+      lines.push_back(convert_.planted() + " save ready in coop slot " + std::to_string(convert_.slot() + 1) +
                       ": choose Load Game at the title, then that slot");
     if (convert_.busy() || !asked_)
       return lines;

@@ -254,6 +254,13 @@ std::string ask_shortcut_load(int file);
 // Worker, every pass: once the game thread read the file asked, true with the cleaned save in save (empty when it was
 // refused) and the line for the log; false while nothing is asked or the read is still to come.
 bool shortcut_load_pass(std::string &save, std::string &line);
+// Worker, the replay save's quest (story/replay/quest.h): every 250 ms, whether a replay save is played alone. The game
+// thread asks for the quest only within a second of a true one.
+void replay_allow(bool alone);
+// Worker, every pass: a line for each change of the quest's state, and the fault once, for the log.
+std::vector<std::string> replay_pass();
+// Worker: the end of sbo-status.txt's replay line, "quest=<off|wait|asked|held|refused|fault> asks=<n>".
+std::string replay_status();
 // Worker thread, sbo gift (cutmenus/items.h): Lua's items request, how many of one item our EVE carries, read now
 // through ReadProcessMemory; the answer goes in the engine line's items= (status()). Refused off the pinned build,
 // after sbo off and with no EVE read. Returns the line for the log, empty while the alias's answer stays the same:

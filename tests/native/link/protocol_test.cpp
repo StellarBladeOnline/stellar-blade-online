@@ -1224,6 +1224,14 @@ int main() {
         "shortcut load F02 0", "shortcut load F02 5", "shortcut load f02 1", "shortcut load F02 1 now",
         "shortcut load F02  1", "shortcut load X 1", "shortcut load F02 01"})
     assert(parse_request(bad).command == Command::none);
+  // sbo replay eidos7: the coop save it starts from, 0 to 3. The ghost's replay keeps its own two lines.
+  sc = parse_request("replay eidos7 3\r\n");
+  assert(sc.command == Command::story_replay && sc.slot == 3);
+  assert(parse_request("replay eidos7 0").slot == 0 && parse_request("replay").command == Command::replay &&
+         parse_request("replay off").command == Command::replay);
+  for (const char *bad : {"replay eidos7", "replay eidos7 ", "replay eidos7 4", "replay eidos7 -1", "replay eidos7 01",
+                          "replay eidos7 0 now", "replay Eidos7 0", "replay eidos8 0", "replay eidos7  0"})
+    assert(parse_request(bad).command == Command::none);
   // sbo devinfo: a panel or off, nothing else.
   Request d = parse_request("devinfo quest\n");
   assert(d.command == Command::devinfo && d.panel == 1);
