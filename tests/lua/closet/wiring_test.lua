@@ -1618,7 +1618,7 @@ local tests = {
         ok(good, why)
     end,
     -- Issue 115 (a pass of 1179 ms at a world's start, the kept Red Queen's LoadAsset in it): the kept weapon's mesh
-    -- not in memory is asked async once, and worn once it is in. Dress.usable, which loads, is not called before, also
+    -- not in memory is asked async once. It is worn once it is in. Dress.usable, which loads, is not called before, also
     -- with the mesh not in 3 s on (the map's own loads come first at a world's start) or found but still loading.
     the_kept_weapon_loads_async_before_it_is_worn = function()
         local U = require('core.unreal')

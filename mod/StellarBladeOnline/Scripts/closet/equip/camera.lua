@@ -391,7 +391,6 @@ function Cam.new(o)
         local ran,why=pcall(function()
             local a,none=s.a,U.find(Cam.NO_SEQS)
             local asset=assert(U.valid(a.SequenceResourceDataAsset),'no asset on the studio')
-            if full(asset)==full(none) then asset=U.find(Cam.SEQS) end
             if a:IsPlayingAnyLevelSequence()==true then a:StopAllLevelSequence() end
             seqs_out={a=a,full=s.full,asset=asset}
             a.SequenceResourceDataAsset=none
@@ -461,6 +460,12 @@ function Cam.new(o)
                 local n=c and U.text(c:GetFName())
                 if n and Cam.BODY[n] then at.spots[#at.spots+1]={c=c,name=n,i=c.Intensity} end
             end)
+        end)
+        pcall(function() -- A Lua reload in a hold left this studio without its asset (Cam.SEQ's note): SB's back.
+            local q=U.valid(a.SequenceResourceDataAsset)
+            if q and full(q):find(Cam.NO_SEQS:match('[^.]+$'),1,true) then
+                a.SequenceResourceDataAsset=U.find(Cam.SEQS)
+            end
         end)
         carrier=pan~=0 or height~=0
         lit=preset~='game' or factor~=1

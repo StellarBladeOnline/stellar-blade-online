@@ -336,6 +336,7 @@ local function make(w, real, opts)
         K.opts = opts
         return {build = function(m)
                 K.builds = K.builds + 1
+                if K.no_build then return false, 'no_build' end
                 if not K.canvas then -- Once a master, as online_page's build.
                     K.canvas = F.obj('CanvasPanel', {RemoveFromParent = function() K.removes = K.removes + 1 end})
                     m.WidgetTree.RootWidget:AddChildToCanvas(K.canvas)
@@ -3746,6 +3747,40 @@ return run('page', {
         s.R.sel = {id = 'custom:y', fit = 'y', slot = 'FullOutfit'}; p.tick()
         eq(p.key('right'), true) eq(#s.opens, 1, 'the page opened') eq(opened(s)[2], 'y')
         eq(S.typing, false) eq(S.commits, 1)
+    end,
+    -- Review of PR 65: the Right arrow before the typed text settled kept the text in the box with the list unfiltered.
+    -- The page opens on the row under the cursor, also one the text drops. The list under it takes the text.
+    the_right_arrow_filters_the_list_with_the_text_it_commits = function()
+        local function typed(text)
+            local S = {text = text, typing = false, query = ''}
+            local search = {open = function() S.typing = true; return true end, tick = function() end,
+                typing = function() return S.typing end, query = function() return S.query end,
+                commit = function() S.typing, S.query = false, S.text; return S.query end,
+                clear = function() S.typing, S.query, S.text = false, '', '' end,
+                focus = function() end, forget = function() end, stop = function() end}
+            local p, s, L = make({}, nil, {search = search})
+            L.sort = 0; L.sb(); p.tick()
+            p.key('search') p.tick()
+            s.R.sel = {id = 'custom:x', fit = 'x', slot = 'FullOutfit'}; p.tick()
+            return p, s, S
+        end
+        local p, s, S = typed('Y')
+        local n = #s.R.opens
+        eq(p.key('right'), true) eq(opened(s)[2], 'x', 'on the row under the cursor')
+        eq(#s.R.opens, n, 'the list not filled again under the page')
+        p.key('back')
+        eq(S.query, 'Y') same(ids_of(s.R.rows), {'custom:y'}, 'back before a tick: the list as the box says')
+        -- The text emptied, then Right: the rows of the filter before it do not stay.
+        p, s, S = typed('Y')
+        p.key('enter') same(ids_of(s.R.rows), {'custom:y'})
+        p.key('search') S.text = ''
+        p.key('right') p.tick() p.key('back') p.tick()
+        eq(S.query, '') same(ids_of(s.R.rows), {'custom:x', 'custom:y'}, 'an empty box: every row')
+        -- No page opens: the list itself is filtered, as at Enter.
+        p, s, S = typed('Y')
+        s.K.no_build = true
+        eq(p.key('right'), true) eq(#s.opens, 0, 'no page') eq(S.query, 'Y')
+        same(ids_of(s.R.rows), {'custom:y'}, 'the list as the box says')
     end,
     -- Schizo 12 Dec 2026: a right drag over her on the Colour & options page went back a menu.
     a_right_drag_turns_the_view_on_the_options_page = function()
