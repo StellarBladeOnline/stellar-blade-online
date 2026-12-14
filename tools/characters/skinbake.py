@@ -1446,9 +1446,11 @@ class Bake:
         """The unit's paint share per texel: skincheck.py takes a painted MI's skin from it."""
         s.unit_map('paint', name, np.round(np.clip(alpha, 0, 1) * 255).astype(np.uint8), ty, tx, SZ)
     def source_map(s, name, tst, fisl, ty, tx, SZ):
-        """Where each texel takes her skin from: 0 no match (the fill), 1 her surface, 2 the mirror twin, 3 plus its UV
-        island on the posed foot (255 off any island). skincheck.py checks the tone across the borders between them."""
-        src = np.where(tst == 3, np.where(fisl >= 0, np.minimum(3 + fisl, 254), 255), tst)
+        """Where each texel takes her skin from: 0 no match (the fill), 1 her surface, 2 the mirror twin, 3 plus the rank
+        of its UV island on the posed foot (255 off any island). skincheck.py checks the tone across the borders between
+        them."""
+        k = fisl >= 0; rank = np.zeros(len(fisl), int); rank[k] = np.unique(fisl[k], return_inverse=True)[1].ravel()
+        src = np.where(tst == 3, np.where(k, 3 + np.minimum(rank, 251), 255), tst)
         s.unit_map('source', name, src.astype(np.uint8), ty, tx, SZ)
     def orss_doubtful(s, name):
         """Her decision of 2026-12-14: the shared ORSS map at the neck ring against each group's band, the max per group.
