@@ -22,13 +22,18 @@ local Tier=require('story.escalation.tier')
 local me=require('core.where').me
 local function status() return '\n'..(M.link and M.link.status() or '') end
 local function hidden() return M.off==true or M.online()==true end
+-- The coop index of this save, in a replay save that of the save it was made from. nil or false: none.
+local function slot()
+    local from=M.story_replay.source()
+    if from~=nil then return from end
+    return tonumber((M.slot_line() or ''):match('^slot=coop index=(%d+)') or '')
+end
 -- This save's key: the SteamID and the coop index. Then whether a replay save made from it is loaded.
 local function key()
     if hidden() or not M.sbo_slot('sbo escalation') then return nil end
-    local id,index=status():match('\nmod=[^\r\n]* steamid=([1-9]%d*)'),(M.slot_line() or ''):match('^slot=coop index=(%d+)')
-    local from=M.story_replay.source()
-    if not (id and index) or from==false then return nil end
-    return id..'-'..(from or index),from~=nil
+    local id,index=status():match('\nmod=[^\r\n]* steamid=([1-9]%d*)'),slot()
+    if not (id and index) then return nil end
+    return id..'-'..index,M.story_replay.source()~=nil
 end
 local function file(k) return 'sbo-escalation-'..k..'.txt' end
 -- The New Game+ count and the achievement, each nil when not read.
@@ -65,8 +70,19 @@ local tier=Tier.new({
     clock=os.clock,log=log,
 })
 M.escalation=tier
+-- The game's title of mission i in the player's language: the TitleName of its QuestTable row (build 26123051), the
+-- story's end by that of its last chapter, Quest_Epic_14_1 to _3 (one title). Kept once found: names[words][i].
+local QUESTS='/Game/Local/Localize/QuestStringTable.QuestStringTable'
+local names={}
+local function name(i)
+    local words=M.words()
+    local of=names[words] or {}
+    names[words]=of
+    of[i]=of[i] or M.game_words(('Quest_Epic_%02d%s_Title'):format(i,i==14 and '_1' or ''),QUESTS)
+    return of[i]
+end
 local raids,sp=require('main.loader').get(M,'world.raids','raid'),require('main.loader').view(M,'sp')
-M.escalation_page=require('story.escalation.ui.page').new({tier=tier,clock=os.clock,
+M.escalation_page=require('story.escalation.ui.page').new({tier=tier,clock=os.clock,name=name,slot=slot,
     hidden=function() return hidden() or not (raids() and sp.installed()==true) end})
 return require('story.escalation.commands').new({tier=tier,reads=function()
     local count,ending=reads()

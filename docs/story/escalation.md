@@ -4,7 +4,7 @@ Module `story.escalation`. A player who finished the story can open Escalation o
 goes to tier 6. The next tier opens once all 14 story missions were done at the current one. Raid zone bosses count as
 above, at or below that tier. The save's enemies and bosses fight at that tier. Nothing changes on a save where it was
 not opened. The page, the opening and the gap rule passed a game test alone on 14 December 2026 (8dcb960df). The rise by
-story missions and the enemies' tier are not tested in the game yet. No Coop session was tried.
+story missions, the enemies' tier and the page's list of missions are not tested in the game yet. No Coop session was tried.
 
 ## What players see
 
@@ -16,11 +16,24 @@ The page Escalation on the SBO menu's Modes tab:
 | The save is not read yet (3 s after a load) | This save is being read |
 | The story is not finished | Finish the story first |
 | The story is finished | Open Escalation. The first Select says what changes, a second one within 3 s opens it |
-| Open | The tier, then how many of the 14 missions are done there |
+| Open | The tier, how many of the 14 missions are done there, then a row for each mission |
 
 The page shows only while the module `world.raids` is on and Survival Protocol with its SBO mode is installed. It needs
 no raid line of Survival Protocol, so it also shows while the Raid bosses page has no title. Online has no Escalation
 page. There is no way back once it is open.
+
+A mission's row has its number, its name and Done or Open. Select on an open mission says how to do it now: New Game+ on
+the coop slot the tier belongs to. For mission 2 it also names the [replay](replay.md) and its command, unless the save is
+in coop slot 5, which the replay save replaces. For mission 14 it says to load the save once after the ending. In a replay
+save the slot named is that of the save it was made from.
+
+The name is the game's own title of the main quest in the game's language, read at run time from its `QuestStringTable`
+(the keys `Quest_Epic_01_Title` to `Quest_Epic_13_Title`). Mission 14 has the title of the last chapter
+(`Quest_Epic_14_1_Title`). With `ui_language=english`, or while that table is not loaded, the row shows the area the
+mission plays in. The repository holds no quest title.
+
+The first Select on Open Escalation says that the enemies of this save fight at tier 1 from then on, that raid bosses
+above the tier hit harder and that there is no way back.
 
 No raid boss raises the tier. What the tier changes in a raid zone's fight and in its pay is in
 [Raid bosses](../world/raids.md#escalation).

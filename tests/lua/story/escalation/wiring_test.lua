@@ -73,6 +73,18 @@ replayed('0','01000000000000'); assert(E.tier()==2 and E.missions()[2]=='fresh')
 assert(select(2,M.commands.escalation()):find(', a replay of coop save 0)',1,true),select(2,M.commands.escalation()))
 replayed('0','02000000000000'); assert(E.missions()[2]=='done' and said[#said]=='at 2: 1')
 assert(files['sbo-escalation-7656-0.txt']==line(2,'01000000000000','01000000000000') and files[FIVE]==line(6,ALL,NONE))
+-- its page: the game's title of each main quest, the story's end by its last chapter's. Asked again only until it is
+-- there. The slot is that of the save the replay came from.
+local asked,title={},nil
+M.game_words=function(k,path) asked[#asked+1]=path..' '..k return title end
+local words=setmetatable({areas=setmetatable({},{__index=function() return 'area' end}),mission_open='slot %d',
+    mission_replay='slot %d replay %d',mission_end='end %d'},{__index=function(_,k) return k end})
+local function shown() return M.escalation_page.rows({escalation=words}) end
+assert(shown()[3].label=='1  area' and shown()[3].select()==true and select(2,shown()[3].select())=='slot 1')
+local QUESTS='/Game/Local/Localize/QuestStringTable.QuestStringTable Quest_Epic_'
+assert(asked[1]==QUESTS..'01_Title' and asked[13]==QUESTS..'13_Title' and asked[14]==QUESTS..'14_1_Title')
+title='Chapter'; assert(shown()[16].label=='14  Chapter')
+asked={}; assert(shown()[3].label=='1  Chapter' and #asked==0,'each title is looked up once')
 -- an old mark names no save: it counts for nobody. Neither for slot 5
 replayed('?','01000000000000'); assert(E.tier()==nil and E.state()=='nosave' and files[FIVE]==line(6,ALL,NONE))
 assert(select(2,M.commands.escalation()):find(', a replay of an unknown save)',1,true))
