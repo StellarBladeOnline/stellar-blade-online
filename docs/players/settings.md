@@ -446,8 +446,8 @@ name is in use (until the game restarts), while the title's Online flow is open 
 - These console words are refused with a `[SBO] STOP: coop ... is refused in Online` line: `sbo keys`, `sbo look <name>
   <on|off>`, `sbo freeze`, `sbo fight` (all but `status`), `sbo spectate`, `sbo quests`, `sbo world`, `sbo scenes` and
   `sbo daynight` (all but `status`), `sbo weather` (all but `status` and `forecast`), `sbo bike tune`, `sbo scaling`,
-  `sbo tiers` and `sbo class` (all but `status`), `sbo sp players`, `sbo nightop start` with `noaggro` or `nomove`, `sbo
-  race look`, `probe` and `drive`, `sbo travel spot` and `probe`, `sbo lobby hop`, `back`, `view`, `seq` and `parts`,
+  `sbo tiers`, `sbo class` and `sbo escalation` (all but `status`), `sbo sp players`, `sbo nightop start` with `noaggro`
+  or `nomove`, `sbo race look`, `probe` and `drive`, `sbo travel spot` and `probe`, `sbo lobby hop`, `back`, `view`, `seq` and `parts`,
   `sbo saves` (all but `probe`), `sbo gift`, `sbo xion` (all but `status`), and the test words `sbo fly`, `slowmo`,
   `glide`, `chainspin`, `devmenu`, `devinfo`, `shortcut`, `pvp`, `no`, `recruiter`, `revive`, `scene`, `lines`, `lily`,
   `mxiii`, `leviathan`, `lion`, `gardener`, `tendril`, `mann`, `nier`, `orcal` and `enya`. The developer test words are
@@ -456,7 +456,7 @@ name is in use (until the game restarts), while the title's Online flow is open 
   stopped. Every other word runs as in solo.
 
 A staff member with the `dev` power of the SBO server (an admin by default) can still run the test words in Online. The
-settings words, `sbo bike tune`, `sbo scaling`, `sbo tiers`, `sbo class` and the rules stay refused for staff too. Her
+settings words, `sbo bike tune`, `sbo scaling`, `sbo tiers`, `sbo class`, `sbo escalation` and the rules stay refused for staff too. Her
 game asks sbo-api `POST /v1/staff/dev` with the word first. The server writes it into the moderation log. The word runs
 once the server's answer names it, at most 30 s after she typed it. Until then the console says `sbo <word> waits for
 the SBO server`. A refusal, a server that does not answer or a lost answer leave the word refused. A player without the

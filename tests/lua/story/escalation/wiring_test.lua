@@ -48,6 +48,9 @@ status='slot=coop index=2 marker=none saves=coop\n'; assert(E.tier()==3)
 assert(E.beaten(5,'raidzW4t5@2026-12-13#1')==4 and said[1]=='tier 4 now')
 assert(files['sbo-escalation-7656-2.txt']=='v1 tier=4 last=raidzW4t5@2026-12-13#1\n')
 -- Online, sbo off and the player's own save: nil
+-- The page: none without raid bosses (SP's raid lines), none in Online.
+assert(M.escalation_page.title({escalation={title='E'},raids={title='R'}})==nil,'no raid line: no page')
+M.raid_page={title=function() return 'R' end}
 online=true; assert(E.tier()==nil and M.escalation_page.title({escalation={title='E'}})==nil); online=false
 assert(E.tier()==4 and M.escalation_page.title({escalation={title='E'}})=='E')
 M.off=true; assert(E.tier()==nil and E.beaten(6,'x')==nil); M.off=false

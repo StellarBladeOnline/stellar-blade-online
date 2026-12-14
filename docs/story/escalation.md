@@ -4,9 +4,6 @@ Module `story.escalation`. A player who finished the story can open Escalation o
 count as above, at or below the player's own tier. The tier goes from 0 to 6. Nothing changes on a save where it was not
 opened. The tests pass. Nothing of it has run in the game yet.
 
-The module is not registered in `main.lua` yet. The effect rows of the gap rule and the native status line `ending=` are
-not there either. Until then no player can open it.
-
 ## What players see
 
 The page Escalation on the SBO menu's Modes tab:
@@ -19,7 +16,8 @@ The page Escalation on the SBO menu's Modes tab:
 | The story is finished | Open Escalation. The first Select says what changes, a second one within 3 s opens it |
 | Open | The tier, then the next step |
 
-Online has no Escalation page. There is no way back once it is open.
+The page shows only while the Raid bosses page does: without Survival Protocol's raid lines there is no raid boss. Online
+has no Escalation page. There is no way back once it is open.
 
 A kill of a raid zone boss above the player's tier raises the tier by one. The boss's tier does not matter: at tier 1 a
 tier 5 boss gives tier 2. Tier 6 needs the boss of a god spot. Survival Protocol's arena raids do not count. What the tier

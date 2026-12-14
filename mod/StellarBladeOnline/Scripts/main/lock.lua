@@ -30,6 +30,8 @@ Lock.WORDS={
     bike=never('tune'),scaling=only('status'),tiers=only('status'),
     -- The class: its choice and its tools.
     class=only('status'),
+    -- Escalation: its opening on this save.
+    escalation=only('status'),
 }
 Lock.DEV={
     -- Debug, test and developer words that change play.

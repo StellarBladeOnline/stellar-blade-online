@@ -73,6 +73,7 @@ server decides.
 | Page | What it covers |
 | --- | --- |
 | [Story together](story/together.md) | The host's cutscenes and talks played in the guest's game with his choices, QTE results and skips; story trips; quest steps the guest makes first; the setting and `sbo scenes` |
+| [Escalation](story/escalation.md) | The raid tier of a coop save whose story is finished, the page on the SBO menu's Modes tab, `sbo escalation` |
 | [Cut scenes](story/scenes.md) | `sbo scene`, `sbo lines` |
 
 ## Vehicles
