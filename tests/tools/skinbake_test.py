@@ -814,6 +814,13 @@ for st_ in (3, 1):
         assert abs(lily_[(txb == 37) & (tyb == 25), 0][0] - v13) < 0.005, 'the fade is no smoothstep over the width'
         assert np.allclose(lily_[np.abs(txb - 49.5) > w_ + 1, 0], np.where(txb < 50, 0.1, 0.5)[np.abs(txb - 49.5) > w_ + 1]), 'the fade reaches too far'
     else: assert np.isclose(b0, 0.1) and np.isclose(b1, 0.5), 'status 1 texels were cross faded'
+# where her surface (status 1) meets the mirror twin (status 2) her texels jump too (her mirrored left forearm against her
+# own right wrist on CH_P_EVE_63, 1.7 L*): the two cross fade the same way. So do her surface and the posed foot
+for st2 in (2, 3):
+    tsm = np.where(txb < 50, 1, st2).astype(np.int8)
+    lily_, orss_ = bh_.her_maps(tyb, txb, tsm, lb, np.zeros((len(tyb), 2, 2)), np.where(tsm == 3, 7, -1), np.zeros(len(tyb), int), SZ_)
+    b0 = lily_[(txb == 49) & (tyb == 25), 0][0]; b1 = lily_[(txb == 50) & (tyb == 25), 0][0]
+    assert abs(b0 - b1) < 0.03 and abs(b0 - 0.3) < 0.03 and abs(lily_[(txb == 37) & (tyb == 25), 0][0] - v13) < 0.005, (st2, b0, b1)
 # by tiles of 4 texels (each with the texels its fades read around it) it comes out as in one piece
 mt_ = [np.c_[np.where(fl_ == 0, 0.1, 0.5), txb / 100.0].astype(np.float32)]
 for fr_ in (fl_, np.where((txb - 40) ** 2 + (tyb - 25) ** 2 < 30, 2, fl_)):
@@ -854,7 +861,7 @@ fl3 = np.digitize(txb, [50, 70]); bh_.dx_base = np.repeat([[[0.1] * 3, [0.5] * 3
 lily_, _ = bh_.her_maps(tyb, txb, np.full(len(tyb), 3, np.int8), np.c_[(fl3 + 0.5) / 3, np.full(len(tyb), 0.5)], np.zeros((len(tyb), 2, 2)), fl3, (txb >= 55).astype(int), SZ_)
 at_ = lambda x: lily_[(txb == x) & (tyb == 25), 0][0]
 assert at_(48) > 0.2 and at_(58) > 0.55, ('the other island of its own EVE island', at_(48), at_(58))
-# 24b. Bake.foot_maps gives her_maps the unit's own EVE islands and its meshes' UV seams. Mesh A, a tube laid from u 0.1
+# 24b. Bake.faded_maps gives her_maps the unit's own EVE islands and its meshes' UV seams. Mesh A, a tube laid from u 0.1
 # to 0.45 (its last column at its first one's place: a UV seam), reads foot island 0. Mesh B carries on from u 0.45 to
 # 0.8 (one EVE island with A by their shared UVs) and reads foot island 1. Mesh C, laid a tenth of a texel past B
 # (another EVE island, its texels next to B's), reads foot island 2. A and B meet on A's UV seam: both sides keep what they read there. B does not fade
@@ -869,7 +876,7 @@ Vm = {k: np.concatenate([p_[0][k] for p_ in parts_]) for k in ('uv', 'Pb', 'mesh
 Fm = np.concatenate([p_[1] + o_[i] for i, p_ in enumerate(parts_)]); SZm = 1024
 tym, txm, tfm, _ = sb.raster(Vm['uv'], Fm, SZm); flm = Vm['mesh'][Fm[tfm, 0]]
 bh_.dx_base = np.repeat([[[0.1] * 3, [0.5] * 3, [0.9] * 3]], 64, 0).repeat(21, 1)[:, :63].astype(np.float32); bh_.dx_orss = np.repeat(bh_.dx_base[..., :1], 4, 2)
-lily_, _ = bh_.foot_maps(Vm, Fm, Fm, tym, txm, tfm, np.full(len(tym), 3, np.int8), np.c_[(flm + 0.5) / 3, np.full(len(tym), 0.5)], np.zeros((len(tym), 2, 2)), flm, SZm)
+lily_, _ = bh_.faded_maps(Vm, Fm, Fm, tym, txm, tfm, np.full(len(tym), 3, np.int8), np.c_[(flm + 0.5) / 3, np.full(len(tym), 0.5)], np.zeros((len(tym), 2, 2)), flm, SZm)
 row_ = tym == 400; col = lambda x: lily_[row_ & (txm == x), 0][0]   # A's seam on texel 460, B's last texel 818, C's first 819
 assert [round(float(col(x)), 3) for x in (459, 460, 461)] == [0.1, 0.1, 0.5], ('A\'s UV seam', [col(x) for x in (459, 460, 461)])
 assert np.isclose(col(818), 0.5) and np.isclose(col(819), 0.9), ('B faded into C, another EVE island', col(818), col(819))

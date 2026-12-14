@@ -40,9 +40,11 @@
 # islands moves so its tip meets EVE's (tips: vertices farther from the ankle than all within 4 rings, 5 per foot).
 # EVE's foot skin with no match on her surface is matched on it by the near rule. A foot fails its check (each EVE toe
 # tip on the toe island of its rank within 0.5 cm, EVE toe area over island area 0.6 to 1.7, turned triangles under 4 %
-# of the foot and 12 % of the toes, match p95 under 2 cm): it keeps --fill eve. Where the posed foot's UV islands meet
-# inside one EVE island (the toe bases) her texels jump: her maps there cross fade with their mirror image across the
-# border over 32 texels at 4096, zero on the UV seams of the texture's meshes and rising over 4 texels.
+# of the foot and 12 % of the toes, match p95 under 2 cm): it keeps --fill eve. Where two sources of her texels meet
+# inside one EVE island her texels jump: her surface and the mirror twin (her mirrored left forearm against her right
+# wrist), either one and the posed foot, two UV islands of the posed foot (the toe bases). Her maps there cross fade
+# with their mirror image across the border over 32 texels at 4096, zero on the UV seams of the texture's meshes and
+# rising over 4 texels.
 # Base colour: her full skin CH_NPC_01_DX_Skin_A. ORSS (linear): R is EVE's occlusion, G and B hers through the sRGB
 # curve, A hers as stored. NC_E: the family's own mask (none: black) with A from EVE's mask on an MI that glows.
 # Normal: EVE's map. Paint: texels of the EVE base colour that differ from the plain EVE skin of the layout (in the plain
@@ -1409,7 +1411,7 @@ class Bake:
             f'on her closed holes {cov["patched"]}; from the corners {ts["linear"]}, across her UV seams {ts["seam"]}, own match '
             f'{ts["own"]} ({cov["nearest_corner"]} of them off her open edge: the nearest corner\'s); vertices matched on an extra source '
             f'{cov["extra_vertices"]}, {cov["extra_dark"]} of them on her paint under L* 30; {time.time() - t0:.0f} s')
-        lily_only, orss_l = s.foot_maps(V, F, Fall, ty, tx, tf, tst, luv, J, fisl, SZ)
+        lily_only, orss_l = s.faded_maps(V, F, Fall, ty, tx, tf, tst, luv, J, fisl, SZ)
         log(f'   sampled her maps ({s.ss} x {s.ss} per texel); {time.time() - t0:.0f} s')
         eve_col = lin(A[ty, tx, :3]); tuv = np.stack([(tx + 0.5) / SZ, (ty + 0.5) / SZ], 1).astype(np.float32); luv = luv.astype(np.float32)
         # holes: EVE's texel re-toned (fill eve) or her baked skin spread (fill spread)
@@ -1478,20 +1480,23 @@ class Bake:
         fisl = np.full(len(tst), -1); k3 = np.nonzero(tst == 3)[0]
         if len(k3): fisl[k3] = island_at(K, luv[k3])
         return vsm, vuv, frep, len(lost), fisl
-    def foot_maps(s, V, F, Fall, ty, tx, tf, tst, luv, J, fisl, SZ):
-        """her_maps() on the unit's texels (ty, tx on triangles tf of F) with their EVE UV islands and, where the posed
-        foot serves, the texels on the UV seams of the unit's meshes (all their triangles Fall)."""
-        seam = seam_texels(V, Fall, SZ)[ty, tx] if (tst == 3).any() else None
+    def faded_maps(s, V, F, Fall, ty, tx, tf, tst, luv, J, fisl, SZ):
+        """her_maps() on the unit's texels (ty, tx on triangles tf of F) with their EVE UV islands and the texels on the
+        UV seams of the unit's meshes (all their triangles Fall), where her maps come from more than one source."""
+        src = np.where(tst == 3, 4 + fisl, tst)[tst > 0]
+        seam = seam_texels(V, Fall, SZ)[ty, tx] if len(np.unique(src)) > 1 else None
         return s.her_maps(ty, tx, tst, luv, J, fisl, uv_islands(V['uv'], F)[tf], SZ, seam)
     def her_maps(s, ty, tx, tst, luv, J, fisl, eisl, SZ, seam=None):
-        """Her base colour and ORSS sampled per texel with a match. On the posed foot (status 3) both are cross faded
-        across the borders of its UV islands (fisl, per texel; eisl: EVE's own UV island; seam: the texel lies on a UV
-        seam of one of the unit's meshes) over ISLAND_FADE texels at 4096 (blend_islands): her toe islands meet her foot
-        island there with a jump."""
+        """Her base colour and ORSS sampled per texel with a match. Where two sources of her texels meet inside one EVE
+        UV island her texels jump: her surface and the mirror twin (her mirrored left forearm against her own right
+        wrist, 1.7 L*), either one and the posed foot, two UV islands of the posed foot (the toe bases; fisl per texel).
+        Both maps are cross faded across those borders over ISLAND_FADE texels at 4096 (blend_islands; eisl: EVE's own UV
+        island; seam: the texel lies on a UV seam of one of the unit's meshes)."""
         n = len(tst); has = tst > 0; lily = np.zeros((n, 3), np.float32); orss = np.zeros((n, 4), np.float32)
         lily[has] = sample_ss(s.dx_base, luv[has], J[has], s.ss); orss[has] = sample_ss(s.dx_orss, luv[has], J[has], s.ss)
-        k = np.nonzero(tst == 3)[0]
-        if len(k): lily[k], orss[k] = blend_islands(ty[k], tx[k], fisl[k], eisl[k], [lily[k], orss[k]], max(2, round(ISLAND_FADE * SZ / 4096)), None if seam is None else seam[k])
+        k = np.nonzero(has)[0]; src = np.where(tst == 3, 4 + fisl, tst)   # 1 her surface, 2 the mirror, 3 off the foot's islands, 4 + its island
+        if len(np.unique(src[k])) > 1:
+            lily[k], orss[k] = blend_islands(ty[k], tx[k], src[k], eisl[k], [lily[k], orss[k]], max(2, round(ISLAND_FADE * SZ / 4096)), None if seam is None else seam[k])
         return lily, orss
     def feet(s, V, F, vst):
         """The extra source's foot posed onto each foot of this layout where EVE's skin has no match on her surface:
