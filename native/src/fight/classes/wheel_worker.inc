@@ -37,7 +37,7 @@ void tool_pass() {
           : "tool: restored 0x141e34d00 (" + std::to_string(tool_taken.load()) + " holds taken this run)");
   }
   if (tool_refused && !std::exchange(refused_logged, true))
-    say("tool refused: 0x141e34d00's first 32 bytes or the 8 int3 bytes before them are not build 26123051's, another "
+    say("tool refused: 0x141e34d00's first 32 bytes or the 12 int3 bytes before them are not build 26123051's, another "
         "hook holds it or no block near the game's image was free; the grenade button stays SB's for this run");
   if (!tool_faulted || std::exchange(fault_logged, true))
     return;

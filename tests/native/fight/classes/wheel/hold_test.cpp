@@ -23,19 +23,18 @@ int main() {
   const uint8_t want[kOpenTramp] = {0x48, 0x89, 0x5c, 0x24, 0x08, 0x48, 0xb8, 0x88, 0x77,
                                     0x66, 0x55, 0x44, 0x33, 0x22, 0x11, 0xff, 0xe0};
   assert(std::memcmp(tramp, want, sizeof want) == 0 && kOpenResume == 0x141e34d05);
-  uint8_t hop[kPadJump], at[kOpenPadSize];
-  assert(rel32(hop, 0x140000000, 0x13fff0000) && hop[0] == 0xe9);
-  int32_t d = 0;
-  std::memcpy(&d, hop + 1, 4);
-  assert(0x140000000 + 5 + d == 0x13fff0000 && !rel32(hop, 0x240000000, 0x140000000));
+  // The pad holds the whole jump to the detour, wherever that is. It ends where the function starts.
+  uint8_t far_jump[kFarJump], at[kFarJump];
+  jump(far_jump, 0x7ff812345678);
+  assert(kOpenPad == 0x141e34cf4 && kOpenPad + sizeof far_jump == kOpen);
   std::memset(at, 0xcc, sizeof at);
-  assert(pad_ready(at, hop));
-  std::memcpy(at, hop, sizeof hop);
-  assert(pad_ready(at, hop)); // Our own jump from an earlier write.
-  at[7] = 0x90;
-  assert(!pad_ready(at, hop));
+  assert(pad_ready(at, far_jump));
+  std::memcpy(at, far_jump, sizeof at);
+  assert(pad_ready(at, far_jump)); // Our own jump from an earlier write.
+  at[11] = 0x90;
+  assert(!pad_ready(at, far_jump));
   std::memset(at, 0xcc, sizeof at), at[0] = 0xe9; // Another mod's jump.
-  assert(!pad_ready(at, hop));
+  assert(!pad_ready(at, far_jump));
   // In while asked, out after a tool off, sbo off, a fault or a refusal.
   assert(patch(true, false, false, false, false) == Patch::write);
   assert(patch(true, false, false, false, true) == Patch::keep);
@@ -113,27 +112,5 @@ int main() {
   assert(take(h, kGrenades, true, 1612, Device::key, fine) && h.poll(1628, true, true) == kAskedKey);
   assert(!take(h, kGrenades, true, 2129, Device::key, fine));
   assert(h.poll(2129, true, true) == kLost && h.poll(2145, true, true) == kNothing);
-  // A block near the image: the nearest free one below, above it when the memory below is full, none out of reach.
-  {
-    const uint64_t pad = 0x141e34cf8, grain = 0x10000;
-    uint64_t hole = 0, held = 0; // The one free 64 KB block, and a free one nobody can take.
-    const auto look = [&](uint64_t p, Region &r) {
-      r.free = p == hole || p == held;
-      r.first = r.free ? p : p < 0x140000000 ? (p & ~0xfffffull) : p < 0x156000000 ? 0x140000000 : (p & ~0xfffffull);
-      r.end = r.free ? p + grain : p < 0x140000000 || p >= 0x156000000 ? (p & ~(grain - 1)) + 0x1800 : 0x156000000;
-      return true;
-    };
-    const auto take = [&](uint64_t p) { return p == hole ? reinterpret_cast<uint8_t *>(p) : nullptr; };
-    const auto found = [&](uint64_t at) {
-      hole = at;
-      return reinterpret_cast<uint64_t>(near_block(pad, grain, look, take));
-    };
-    uint8_t jmp[16];
-    for (const uint64_t at : {0x13fff0000ull, 0x126cf0000ull, 0x1818b0000ull, 0x1bfcf0000ull})
-      assert(found(at) == at && rel32(jmp, pad, at));
-    held = 0x13fff0000;
-    assert(found(0x13ffe0000) == 0x13ffe0000 && found(0x1818b0000) == 0x1818b0000);
-    assert(!found(0xc0000000) && !found(0x1c2000000) && !found(0));
-  }
   return 0;
 }

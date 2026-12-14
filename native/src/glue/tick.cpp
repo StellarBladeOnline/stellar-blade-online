@@ -988,9 +988,7 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
     options_tick();
   // SB's own pauses in a Coop session, their own latch: the detour written while the worker wants it, taken out once
   // it does not, after sbo off and a fault too (online/session/nopause_game.inc).
-  // The first frame only takes its block of memory: later the game may have left none in reach of the detour.
-  if (game_pinned && (nopause_patched || (!nopause_tried && !blocked) ||
-                      (nopause_want && !blocked && !nopause_faulted && !nopause_refused)))
+  if (game_pinned && (nopause_patched || (nopause_want && !blocked && !nopause_faulted && !nopause_refused)))
     nopause_tick();
   // Same-place enemies' capture and drive, their own latch too; after sbo off while a drawn copy is held, to put it
   // back.

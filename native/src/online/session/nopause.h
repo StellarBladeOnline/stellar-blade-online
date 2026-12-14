@@ -49,20 +49,23 @@ constexpr uint8_t kPrologue[kPrologueSize] = {0x40, 0x56, 0x57, 0x41, 0x54, 0x41
 // a jmp rel32 at 0x1422b07a3.
 constexpr uint64_t kPad = kPauseTag - 8;
 constexpr size_t kPadSize = 8;
-// The patch, as Windows hot-patches a function: first the pad gets "jmp rel32" (e9) to the relay, while no thread
-// runs it; then one locked 2-byte compare-and-swap turns the entry's push rsi (40 56), a whole instruction, into
-// "jmp short kPad" (eb f6, from 0x1422b07b2 back 10 bytes). A thread entering the function runs either the old two
-// bytes or the new two bytes, never a mix. A thread already past them runs SB's bytes, which stay as they are. The
-// restore swaps 40 56 back the same way. The pad's jump stays: a thread between the two jumps still reaches the
-// detour, which passes its call on.
+// The patch, as Windows hot-patches a function: first the relay gets the jump to the detour and the pad "jmp rel32"
+// (e9) to the relay, while no thread runs them; then one locked 2-byte compare-and-swap turns the entry's push rsi
+// (40 56), a whole instruction, into "jmp short kPad" (eb f6, from 0x1422b07b2 back 10 bytes). A thread entering the
+// function runs either the old two bytes or the new two bytes, never a mix. A thread already past them runs SB's
+// bytes, which stay as they are. The restore swaps 40 56 back the same way. The two jumps stay: a thread between them
+// still reaches the detour, which passes its call on.
 constexpr uint16_t kEntry = 0x5640, kHop = 0xf6eb; // 40 56 and eb f6 as little-endian 16-bit values.
 constexpr size_t kRel32Size = 5;
-// The relay, 12 bytes in a block within rel32 reach of the pad (nopause_game.inc allocates it near the game's image):
-// "mov rax, imm64; jmp rax" to the detour. The trampoline, 14 bytes in the same block: push rsi (40 56), then the same
-// jump to kResume, 0x1422b07b2 (push rdi), so SB's function runs whole when the detour lets a call through.
-constexpr uint64_t kResume = kPauseTag + 2;
+// The relay: "mov rax, imm64; jmp rax" to the detour, in the last 12 of the 15 int3 bytes between the ret at
+// 0x1422afac0 and FUN_1422afad0. Nothing refers to them. It is in the game's own code as memory within rel32 reach of
+// the pad can be taken whole: a run on 14 December 2026 had no free 64 KB block there. The trampoline, 14 bytes
+// anywhere in memory: push rsi (40 56), then the same jump to kResume, 0x1422b07b2 (push rdi), so SB's function runs
+// whole when the detour lets a call through.
 constexpr size_t kJumpSize = 12, kTrampolineSize = 2 + kJumpSize;
-constexpr size_t kTrampolineAt = 16, kBlockSize = kTrampolineAt + kTrampolineSize; // The relay at 0.
+constexpr uint64_t kAfterRelay = 0x1422afad0; // FUN_1422afad0, 16-byte aligned: the int3 bytes end at it.
+constexpr uint64_t kRelay = kAfterRelay - kJumpSize; // 0x1422afac4.
+constexpr uint64_t kResume = kPauseTag + 2;
 inline void jump(uint8_t *out, uint64_t target) {
   const uint8_t head[2] = {0x48, 0xb8}, tail[2] = {0xff, 0xe0};
   std::memcpy(out, head, 2);
@@ -83,46 +86,16 @@ inline bool rel32(uint8_t *out, uint64_t from, uint64_t to) {
   std::memcpy(out + 1, &d, 4);
   return true;
 }
-// The pad before a write: 8 int3 bytes, or our jump (mine) from an earlier write in this run with int3 after it.
-inline bool pad_ready(const uint8_t *at, const uint8_t *mine) {
-  bool free = true, ours = std::memcmp(at, mine, kRel32Size) == 0;
-  for (size_t i = 0; i < kPadSize; ++i) {
+// The pad (size kPadSize, n kRel32Size) and the relay (both kJumpSize) before a write: int3 bytes alone, or our n bytes
+// (mine) from an earlier write in this run with int3 after them.
+inline bool padding_ready(const uint8_t *at, size_t size, const uint8_t *mine, size_t n) {
+  bool free = true, ours = std::memcmp(at, mine, n) == 0;
+  for (size_t i = 0; i < size; ++i) {
     free = free && at[i] == 0xcc;
-    ours = ours && (i < kRel32Size || at[i] == 0xcc);
+    ours = ours && (i < n || at[i] == 0xcc);
   }
   return free || ours;
 }
-// A block for the relay within rel32 reach of at: the nearest free one below it, else the nearest one above it. A game
-// that ran a while can have none left on one side. look(address, region) reads the pages about an address, false when
-// it cannot. take(address) allocates there, null when it cannot. grain: what a block's address is a multiple of.
-constexpr uint64_t kReach = 0x7fff0000;
-struct Region {
-  uint64_t first = 0, end = 0; // The first byte of its whole allocation, the end of its pages.
-  bool free = false;
-};
-template <class Look, class Take> uint8_t *near_block(uint64_t at, uint64_t grain, Look look, Take take) {
-  const uint64_t home = at & ~(grain - 1), lowest = at > kReach + grain ? at - kReach : grain;
-  Region r;
-  for (uint64_t p = home - grain; p >= lowest && look(p, r);) {
-    if (r.free) {
-      if (uint8_t *got = take(p))
-        return got;
-      p -= grain;
-    } else if (r.first < lowest + grain) {
-      break;
-    } else {
-      p = (r.first & ~(grain - 1)) - grain;
-    }
-  }
-  for (uint64_t p = home + grain; p + grain <= at + kReach && look(p, r);) {
-    if (r.free)
-      if (uint8_t *got = take(p))
-        return got;
-    p = r.free || r.end <= p ? p + grain : (r.end + grain - 1) & ~(grain - 1);
-  }
-  return nullptr;
-}
-
 // The allowed names nopause_game.inc makes with FName's MakeWithNumber, number 0 (none has a number suffix), in this
 // order after freeze_name: PhotoMode (FUN_142381f90), LoadingBarrierVolumeBlock (FUN_141cfd300), Movie (FUN_14c976090),
 // BossChallengeExitPopup (FUN_140719ae0 makes DAT_146f4aa48), NikkeStagePausePopup (FUN_140747720 makes DAT_146f4fa38)
