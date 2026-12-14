@@ -15,7 +15,7 @@
 --   (P_Eve_Gun_Shoot*, every round's) start the NIKKE shot skill instead of the drone's, with the burst's command type
 --   (no round spent) and no "not while jumping" check (bJumping takes bWallRun's None). The NIKKE shot's show plays
 --   no animation (Data.SHOT_KEY).
--- * Outside the tables: that anim key and the particle keys of the shows that draw and fold the sword (Data.FOLD_FX).
+-- * Outside the tables: that anim key and the particle and sound keys of the shows that draw and fold the sword (Data.FOLD_FX).
 -- Neither Survival Protocol's pak nor any gun mode pak is needed.
 local Data={}
 
@@ -134,18 +134,26 @@ Data.NON_TARGET=2
 -- shipped (84f3554b).
 Data.SHOT_SHOW='/Game/Art/Show/CH_P_EVE_01/Skill/P_Eve_GunNikke_ShootSlug1.P_Eve_GunNikke_ShootSlug1'
 Data.SHOT_KEY=Data.SHOT_SHOW..':SBShowAnimKey_1'
--- The particle keys of SB's shows that draw and fold the sword (the base pak's). SB plays these shows by itself
--- (0x141a7f390): drawn when a battle starts and when an aim ends in a battle, folded when the battle ends. The keys
--- spawn their own systems (NS_A_Weapon_FastDraw_01, _Fold_02, _Fold_NonPonyTail, _Electric_01), so hiding the sword's
--- mesh does not hide them. The forced fold's shows have no particle key. A key's bEnable (a bool at 0x52 of
--- USBShowKey: params 0x145eea470, setter 0x142768d30) is read at each play: 0x14246c1c0 skips a key with it off.
+-- The particle and sound keys of SB's shows that draw and fold the sword (the base pak's). SB plays these shows by
+-- itself (0x141a7f390): drawn when a battle starts and when an aim ends in a battle, folded when the battle ends. The
+-- particle keys spawn their own systems (NS_A_Weapon_FastDraw_01, _Fold_02, _Fold_NonPonyTail, _Electric_01), so hiding
+-- the sword's mesh does not hide them. The forced fold's shows have a sound key and no particle key. A key's bEnable (a
+-- bool at 0x52 of USBShowKey: params 0x145eea470, setter 0x142768d30) is read at each play: 0x14246c1c0 skips a key of
+-- any kind with it off.
 Data.FOLD_FX={}
-for _,e in ipairs({{'Eve_UnFoldSword',0},{'Eve_UnFoldSword_Fusion',0},{'Eve_FastUnFoldSword',0},
-        {'Eve_FastUnFoldSword_Fusion',0},{'Eve_FoldSword',1},{'Eve_FoldSword_Fusion',1},
-        {'Eve_UnFoldSword_NonTail',0,'NonPonyTail/'},{'Eve_FastUnFoldSword_NonTail',0,'NonPonyTail/'},
-        {'Eve_FoldSword_NonTail',0,'NonPonyTail/'},{'Eve_FoldSword_NonTail',1,'NonPonyTail/'}}) do
-    local show='/Game/Art/Show/Weapon/Eve/'..(e[3] or '')..e[1]..'.'..e[1]
-    Data.FOLD_FX[#Data.FOLD_FX+1]={show=show,key=show..':SBShowParticleKey_'..e[2]}
+for _,e in ipairs({{'Eve_UnFoldSword','Particle',0},{'Eve_UnFoldSword_Fusion','Particle',0},
+        {'Eve_FastUnFoldSword','Particle',0},{'Eve_FastUnFoldSword_Fusion','Particle',0},
+        {'Eve_FoldSword','Particle',1},{'Eve_FoldSword_Fusion','Particle',1},
+        {'Eve_UnFoldSword_NonTail','Particle',0},{'Eve_FastUnFoldSword_NonTail','Particle',0},
+        {'Eve_FoldSword_NonTail','Particle',0},{'Eve_FoldSword_NonTail','Particle',1},
+        {'Eve_UnFoldSword','Sound',0},{'Eve_UnFoldSword_Fusion','Sound',0},
+        {'Eve_FastUnFoldSword','Sound',0},{'Eve_FastUnFoldSword_Fusion','Sound',0},
+        {'Eve_FoldSword','Sound',0},{'Eve_FoldSword_Fusion','Sound',0},
+        {'Eve_UnFoldSword_NonTail','Sound',0},{'Eve_FastUnFoldSword_NonTail','Sound',0},
+        {'Eve_FoldSword_NonTail','Sound',0},{'Eve_ForceFoldSword','Sound',0},
+        {'Eve_ForceFoldSword_Fusion','Sound',0},{'Eve_ForceFoldSword_NonTail','Sound',0}}) do
+    local show='/Game/Art/Show/Weapon/Eve/'..(e[1]:find('_NonTail$') and 'NonPonyTail/' or '')..e[1]..'.'..e[1]
+    Data.FOLD_FX[#Data.FOLD_FX+1]={show=show,key=show..':SBShow'..e[2]..'Key_'..e[3]}
 end
 
 -- The row name for logical name k ('GunOn', 'Fire', ...), or nil.
@@ -205,7 +213,7 @@ function Data.new(g,native,opts)
         end
     end
 
-    -- The sword's particles off (on=false, at each rifle out) or as shipped (true, with the rifle away), in both fire
+    -- The sword's particles and sounds off (on=false, at each rifle out) or as shipped (true, with the rifle away), in both fire
     -- modes. self.fold has each changed key's path and its shipped value. The key is found by its path each time: one
     -- the engine collected is not written to. One loaded again is as shipped until the next rifle out.
     function self.fold_fx(on)
@@ -213,7 +221,7 @@ function Data.new(g,native,opts)
         if on then
             self.fold=nil
             for _,e in ipairs(list) do pcall(function() g.loaded(e[1]).bEnable=e[2] end) end
-            if #list>0 then g.log('data: '..#list..' sword particle keys back') end
+            if #list>0 then g.log('data: '..#list..' keys of the sword shows back') end
             return
         end
         local have={}
@@ -225,10 +233,10 @@ function Data.new(g,native,opts)
                 if not have[f.key] then list[#list+1]={f.key,key.bEnable} end
                 key.bEnable=false
             end)
-            if not ok then g.log('data: '..f.key..' not changed ('..tostring(err)..'): its particles play') end
+            if not ok then g.log('data: '..f.key..' not changed ('..tostring(err)..'): it plays') end
         end
         self.fold=list
-        g.log('data: '..#list..' sword particle keys off')
+        g.log('data: '..#list..' keys of the sword shows off')
     end
 
     function self.take()

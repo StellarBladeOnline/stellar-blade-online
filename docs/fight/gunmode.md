@@ -80,11 +80,11 @@ rifle changes:
   hip shot starts. Those shots had their sound and flash. They hit nothing. Aimed fire has a location, so SB makes its
   projectile. `UE4SS.log` has the line
   `data: P_Eve_GunNikke_ShootSlug1_1_Hit1 UsableNonTargetProjectileTargetType 0 -> 2` at each rifle out.
-- The sword's draw and fold shows (`Data.FOLD_FX`, no table rows): their ten particle keys have `bEnable` off while the
-  rifle is out. SB folds and draws the sword by itself when a battle starts or ends and when an aim ends in a battle.
-  Gun mode hides the sword's mesh. Its particles are systems of their own, so they showed. The shows' sounds stay. The
-  keys go back with the rifle away, in a new world and at `sbo off`. `UE4SS.log` has the lines
-  `data: 10 sword particle keys off` and `data: 10 sword particle keys back`.
+- The sword's draw and fold shows (`Data.FOLD_FX`, no table rows): their ten particle keys and twelve sound keys have
+  `bEnable` off while the rifle is out. SB folds and draws the sword by itself when a battle starts or ends and when an aim ends in a battle.
+  Gun mode hides the sword's mesh. Its particles are systems of their own and its sound has its own key, so she still folded
+  a sword nobody saw. The keys go back with the rifle away, in a new world and at `sbo off`. `UE4SS.log` has the lines
+  `data: 22 keys of the sword shows off` and `data: 22 keys of the sword shows back`.
 - `EffectTable` `P_Eve_GunNikke_ReloadCompleted`: SB's own NIKKE reload adds no rounds to her bag, in both fire
   modes. As shipped, its `Action1` adds 60 `Bullet_Nikke` about 1 s after the last NIKKE shot while EVE carries fewer
   than 60. While the rifle is out the action is `EffectAction_None`. Gun mode's free magazines do not use
@@ -145,7 +145,8 @@ rifle changes:
 | RMB, or the game's own strong attack key | Triangle | Near a target that allows it: the Ambush and the other takedowns, with the sword |
 
 With the rifle out and no button held, EVE moves as usual with the rifle at low ready (luke77's rifle carry on the
-posed stance). The sword's attacks are off until the rifle is put away. Their keys come back while the game is paused,
+posed stance). From a walk to a run the rifle is lifted 12 cm and its muzzle comes up 45 degrees (`pin_run` in
+`fight/gunmode/ik.lua`). It hangs from her chest, which leans over her rising legs. The sword's attacks are off until the rifle is put away. Their keys come back while the game is paused,
 so the game's key options never save them off. The first frame after the pause masks them again. They
 also come back while EVE is down: the death screen's revive key is Triangle on a pad. When the keys go back, gun mode finds each mapping again by its action name: sbo fly may have moved the mappings in memory meanwhile.
 
