@@ -12,12 +12,15 @@
 -- Online from the server wallet), never during sbo off, photo mode or a raid of raid.lua, and only on a coop save with
 -- SP installed. A refused spawn, or a boss ended by a map load or EVE's death, waits RETRY s. A spawn refused because
 -- EVE stands in another of SB's zones (why zone) waits ZONE s only: CORE m out she can be past the spot's border.
+-- With escalation open (o.tier(), story.escalation's) a boss above EVE's tier brings the gap rule (gap.lua): a notice
+-- when it is up, then its rows on EVE every GAP s while it is up, never in photo mode or a pause. o.tier() nil: no rule.
 local Bodies=require('world.raids.zones.bodies')
 local Draw=require('world.raids.zones.draw')
+local Gap=require('world.raids.zones.gap')
 local List=require('world.raids.zones.list')
 local Z=require('world.raids.zones.rules')
 local WORLDS=require('core.worlds')
-local F={ANSWER=10,RETRY=30,ZONE=2,TITLE=1,LOOK=1,LOAD=5}
+local F={ANSWER=10,RETRY=30,ZONE=2,TITLE=1,LOOK=1,LOAD=5,GAP=2}
 -- The raid stats added on top of the body's own per raid tier (stat 4 MaxHP rate, stat 28 attack rate), as the raid
 -- zone proposal's table (revision 2) sets them. raid spawn takes rates from 0 to 50.
 F.HP={2,3,4.5,6,8,10}
@@ -69,7 +72,9 @@ end
 -- busy() true while raid.lua's raid is under way, seed() this save's whole-number seed or nil, title(name) puts the
 -- boss bar's name (once a TITLE s while up), words() the screen's ui/text/ table for that name (M.words; English when
 -- absent; logs and console replies stay English), tell(id, ...) a notice (near; paid amount total), log(m), clock() s,
--- unix() the unix time, zones (tests only; default List.LIST).
+-- unix() the unix time, zones (tests only; default List.LIST). Escalation's, each may be missing: tier() EVE's
+-- escalation tier, nil while it is closed; apply(ids) puts those effect rows on EVE; say(key) a notice; paused() true
+-- while the game stands still.
 function F.new(o)
     local self={}
     -- phase: idle, warm (sbo raid try's load), spawn, up, pay. Then zone, key (body), tier, before, due, kill (unix).
@@ -82,6 +87,10 @@ function F.new(o)
     local function idle(why)
         if why then o.log('raid zone '..(t.zone and t.zone.id or '-')..': '..why) end
         t={phase='idle'}
+    end
+    local function own()
+        local n=o.tier and o.tier()
+        return n
     end
     local function near(z,me,r)
         return z.at and me and me.map==WORLDS[z.world]
@@ -171,7 +180,10 @@ function F.new(o)
         if s and s.line~=t.before then
             if s.state=='up' then
                 t.phase,t.next=('up'),0
-                return o.tell('near')
+                o.tell('near')
+                local _,word=Gap.of(t.tier,own())
+                if word then o.say(word) end
+                return
             end
             if s.state=='refused' or s.state=='fault' or s.state=='off' or s.state=='gone' then
                 wait[t.zone.id]=o.clock()+(s.why=='zone' and F.ZONE or F.RETRY)
@@ -183,6 +195,14 @@ function F.new(o)
             wait[t.zone.id]=o.clock()+F.RETRY
             idle('no answer')
         end
+    end
+    -- The gap rule's rows on EVE, every GAP s.
+    local function press(now)
+        if now<(t.press or 0) or o.blocked() or o.paused and o.paused() then return end
+        local rows=Gap.of(t.tier,own())
+        if not rows then return end
+        t.press=now+F.GAP
+        o.apply(rows)
     end
     function steps.up()
         local s=parse(o.status())
@@ -211,6 +231,7 @@ function F.new(o)
             t.next=now+F.TITLE
             o.title(Bodies.name(t.key,t.tier,o.words and o.words()))
         end
+        press(now)
     end
 
     -- Pays a kill of zone id at raid tier at unix: the first of that zone on that day pays FIRST x tier. A key paid

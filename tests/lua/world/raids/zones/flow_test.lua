@@ -10,6 +10,7 @@ local MAP='/game/art/bg/worldmap/e05_greatdesert_p/e05_greatdesert_p'
 local function world()
     local w={clock=0,unix=1765300000,status='raid=idle why=none tier=0',asks={},told={},ledger={},logs={},
         me={map=MAP,at={X=0,Y=0,Z=0}},mode='none',online=false,photo=nil,busy=false,titles={},
+        words={},rows={}, -- say's keys and apply's calls; tier: EVE's escalation tier, nil while it is closed
         warms={},warm='ready'} -- warm: what the native part's raid_warm= line says of the last raid warm
     w.o={
         sp={keys=function(prefix)
@@ -35,6 +36,8 @@ local function world()
         end,
         off=function() return false end,slot=function() return true end,mode=function() return w.mode end,
         online=function() return w.online end,
+        say=function(key) w.words[#w.words+1]=key end,apply=function(ids) w.rows[#w.rows+1]={w.clock,ids} end,
+        paused=function() return w.paused end,tier=function() return w.tier end,
         blocked=function() return w.photo end,busy=function() return w.busy end,seed=function() return 42 end,
         title=function(n) w.titles[#w.titles+1]=n end,
         tell=function(id,...) w.told[#w.told+1]={id,...} end,log=function(m) w.logs[#w.logs+1]=m end,
@@ -279,5 +282,33 @@ v8.clock=5; v8.f.tick(); assert(#v8.asks==1)
 local v9=world(); v9.warm='loading'; walk(v9,500000)
 assert(v9.f.try('raven',2) and v9.f.try('off') and v9.f.state().phase=='idle')
 v9.f.try('raven',2); v9.mode='host'; v9.f.tick(); assert(v9.f.state().phase=='idle')
+
+-- The gap rule: with escalation open, a boss above EVE's tier says so once when it is up, then has its rows put on her
+-- every 2 s while it is up. Not in photo mode or a pause, not after it, not at her tier and never while closed.
+local Gap=require('world.raids.zones.gap')
+local function up(tier,body_tier)
+    local g=world(); walk(g,500000); g.tier=tier
+    assert(g.f.try('raven',body_tier)); g.status='raid=up why=none tier='..body_tier..' guid=1'
+    g.f.tick(); assert(g.f.state().phase=='up')
+    return g
+end
+local function run(g,s) for _=1,s*4 do g.clock=g.clock+0.25 g.f.tick() end end
+local g=up(2,3)
+assert(#g.words==1 and g.words[1]=='gap1' and #g.rows==0)
+run(g,6)
+assert(#g.rows==3 and g.rows[1][2]==Gap.ONE and g.rows[2][1]-g.rows[1][1]==2 and #g.words==1,#g.rows)
+g.photo='photo mode is on'; run(g,6); g.photo=nil; g.paused=true; run(g,6); g.paused=false
+assert(#g.rows==3)
+run(g,1); assert(#g.rows==4)
+g.tier=3; run(g,6); assert(#g.rows==4) -- she reached the boss's tier
+g.tier=1; run(g,1); assert(#g.rows==5 and g.rows[5][2]==Gap.FAR)
+g.status='raid=killed why=none tier=3 guid=1 hp=0 killer=1'; g.f.tick(); run(g,6); assert(#g.rows==5)
+g=up(0,6); assert(g.words[1]=='gap2'); g.f.try('off'); run(g,6); assert(#g.rows==0)
+for _,c in ipairs({{nil,6},{3,3},{6,1}}) do
+    g=up(c[1],c[2]); run(g,10); assert(#g.rows==0 and #g.words==0,tostring(c[1])..' '..c[2])
+end
+-- a world with none of escalation's functions (the module is not there)
+g=up(nil,6); g.o.tier,g.o.apply,g.o.say,g.o.paused=nil,nil,nil,nil; run(g,10)
+assert(g.f.state().phase=='up')
 
 print('flow_test ok')

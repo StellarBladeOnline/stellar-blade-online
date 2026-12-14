@@ -9,8 +9,10 @@
 -- page on the SBO menu's Modes tab while SP has raid lines. sbo raid is commands.lua's. The open-world raid zones
 -- (zones/flow.lua) tick right after M.raid, under its fault guard, then the raid boss's colour (zones/paint.lua, its
 -- mark from the raid line's ch= through zones/look.lua; sbo off gives the boss its own look back).
+-- story.escalation's tier and its raise at a kill are read through M.escalation. Without that module, or while
+-- escalation is closed, both are nil and the zones run as they do without it.
 return {
-uses={'online.modes.sp','online.group'},
+uses={'online.modes.sp','online.group','story.escalation'},
 exports={'raid','raid_page','raid_kiosk'},
 new=function(M)
 local print=M.print
@@ -60,6 +62,25 @@ local function installed()
     local list=sp.list()
     return type(list)=='table' and #list>0
 end
+-- The gap rule's rows on EVE (zones/gap.lua), through core/effect.lua's one call. Only once the native part says its
+-- raidgap batch is in EffectTable: no unknown ID is ever asked.
+local Effect,Enemy=require('core.effect'),require('core.enemy')
+local unsaid=nil
+local function apply(rows)
+    local status=M.link and M.link.status()
+    local batch=Enemy.parse(status,'raidgap')
+    local why='the raidgap rows are not in'
+    if batch and batch.state=='rows' then
+        local guid,pc=Effect.target(status)
+        if guid then
+            for _,id in ipairs(rows) do Effect.apply(pc,guid,id) end
+            unsaid=nil
+            return
+        end
+        why=pc
+    end
+    if why~=unsaid then unsaid=why log('raid zone: no gap rule: '..why) end
+end
 -- The raid zones: single play on a coop save, never in Online; seeded by this save's SteamID and coop index.
 local zones=require('world.raids.zones.flow').new({
     sp=sp,me=me,
@@ -77,6 +98,9 @@ local zones=require('world.raids.zones.flow').new({
     end,
     title=require('world.raids.zones.title')(os.clock,log),words=M.words,
     tell=tell,log=log,clock=os.clock,unix=os.time,
+    tier=function() return M.escalation and M.escalation.tier() end,apply=apply,
+    say=function(key) M.tell(function(t) return t.raids[key] end) end,
+    paused=function() return M.kit~=nil and M.kit.paused(true) end,
 })
 local U=require('core.unreal')
 local paint=require('world.raids.zones.paint').new({U=U,
