@@ -1,0 +1,82 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- fight/classes/progress/xp.lua: the XP of the chosen class. Raid kills, Survival Protocol runs and world tier
+-- kills are read from the Beta Seeds ledger, each line once: progress.lua's file keeps the newest one counted. A class
+-- tool used in a fight gives TOOL.
+local Xp={
+    EVERY=10, -- Seconds between two reads of the ledger.
+    HOLD=30,  -- Seconds at least between two writes for tool XP alone. A crash loses no more than that.
+    TOOL=2,
+    RAID=100, -- A raid kill, for each pay tier: the lower of the boss's tier and the player's, at least 1.
+    SEEDS=10, -- A seed of a Survival Protocol run or of world tier kills.
+}
+
+-- The XP of one ledger line {kind, key, amount} at an escalation tier, nil while closed.
+function Xp.line(e,tier)
+    if e.kind~='pay' then return 0 end
+    local boss=e.key:match('^raidz%w+t([1-6])@') or e.key:match('^raid([1-6])@')
+    if boss then
+        boss,tier=math.tointeger(tonumber(boss)),tier or 1
+        local xp=Xp.RAID*math.max(1,math.min(boss,tier))
+        return tier-boss>=2 and xp//5 or xp
+    end
+    if e.key:match('^%d+%-%d+%-%d+%-%d+$') or e.key:match('^wt%-%d+$') then return Xp.SEEDS*e.amount end
+    return 0
+end
+
+-- The ledger lines after last: their XP, the newest line counted and whether last was there. The read stops at a
+-- pending line. A dropped one paid nothing and its key may come again, so it is skipped and never becomes last.
+-- last gone: nothing counts and the newest line is the new last. An empty ledger keeps a last: its file may be away.
+function Xp.read(lines,last,tier)
+    if #lines==0 and last~='?' then return 0,last,true end
+    local sum,newest,found=0,'-',last=='-'
+    for _,e in ipairs(lines) do
+        if e.state=='pending' then break end
+        if e.state~='dropped' then
+            newest=e.kind..':'..e.key
+            if found then sum=sum+Xp.line(e,tier) end
+            found=found or newest==last
+        end
+    end
+    return sum,newest,found
+end
+
+-- o: progress (progress.lua's); class() the chosen class's id or nil; ledger() every ledger line {kind, key, amount,
+-- state} in order, or nothing while it cannot be read; tier() the escalation tier, nil while closed, false while its
+-- file cannot be read: nothing counts then and the ledger waits; fighting() whether an enemy near EVE fights;
+-- clock() in seconds; log(text).
+function Xp.new(o)
+    local self={}
+    local key,tools=nil,0 -- The save and its tool XP not written yet.
+    local due,wrote=-math.huge,-math.huge -- When the next read comes, when the last write was.
+    local function last()
+        local l,k=o.progress.last()
+        if k~=key then key,tools=k,0 end
+        return l
+    end
+    -- A class tool was used.
+    function self.used()
+        last()
+        if o.fighting() then tools=tools+Xp.TOOL end
+    end
+    -- Every 250 ms.
+    function self.tick()
+        local now=o.clock()
+        if now<due then return end
+        due=now+Xp.EVERY
+        local from,tier=last(),o.tier()
+        if not from or tier==false then return end
+        local lines=o.ledger()
+        local sum,newest,found=0,from,true
+        if lines then sum,newest,found=Xp.read(lines,from,tier) end
+        if newest==from and (tools==0 or now-wrote<Xp.HOLD) then return end
+        if not o.progress.add(o.class(),sum+tools,newest) then return end
+        tools,wrote=0,now
+        if not found and from~='?' then
+            o.log('ledger line '..from..' is gone: class XP counts on after '..newest)
+        end
+    end
+    return self
+end
+return Xp
