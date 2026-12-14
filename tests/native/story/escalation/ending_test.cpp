@@ -74,6 +74,14 @@ int main() {
   Image m = image({10144, 1}, 4);
   m.put(kBox + 0x8c, int32_t(2));
   assert(m.done() == 0);
+  // The same container filled later (the game refills it after a load): 0, then 1 at the next read.
+  m = image({}, 1);
+  assert(m.done() == 0);
+  m.put(kData, kNestEnding);
+  m.put(kData + 0x20, int32_t(-1));
+  m.put(kBox + 0x60, int32_t(1));
+  m.put(kBox + 0x90, int32_t(0));
+  assert(m.done() == 1);
   // The hash inline: found at the end of the chain, at its head, and absent.
   assert(image({10144, 5, 6}, 1).done() == 1 && image({5, 6, 10144}, 1).done() == 1);
   assert(image({5, 6}, 1).done() == 0);
