@@ -16,7 +16,7 @@ local function grenades(rows)
 end
 -- o: wheel() the kit's wheel; words() the player's; off() a why_ word while no tool may be used here, or nil and the
 -- class; left(id) a tool's seconds; use(i) uses tool i; grenades() the owned ones' rows, nil while the native part has
--- not said them; grenade(slot) chooses one; log(text).
+-- not said them; grenade(slot) chooses one; hint(device) the held button's {icon=} or {key=}; log(text).
 function Wheel.new(o)
     local self={}
     local tools,off={},nil -- The tools' slots and off()'s word, as the last open and tick left them.
@@ -43,8 +43,9 @@ function Wheel.new(o)
         label(t)
         local groups,rows={{title=t.page_tools,slots=tools}},o.grenades()
         if rows and rows[1] then groups=Kit.pages({groups[1],{title=t.page_grenades,slots=grenades(rows)}}) end
+        local b=held and o.hint(device)
         local ok,_,en=wheel.open({pages=groups,title=t.names[class],device=device,held=held or wheel.is_open,
-            hint=held and {icon='Item_UseUtil',text=t.release},guard=function() return off end,closed=closed})
+            hint=b and {icon=b.icon,text=(b.key and '['..b.key..'] ' or '')..t.release},guard=function() return off end,closed=closed})
         if ok then return true end
         o.log('wheel: not opened: '..tostring(en))
         return false,'wheel'

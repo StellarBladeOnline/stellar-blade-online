@@ -28,13 +28,13 @@ for i=1,12 do KEYS['F'..i]=0x6F+i end
 -- The wheel's own buttons: they turn its page, use a tool or close it.
 for _,name in ipairs({'Q','E','A'}) do KEYS[name]=nil end
 -- buttons: {{name=the engine's, with=true for a combination}, ...}. {pad=bits, keys={key, key}, no=the names that
--- cannot hold the wheel}: 0 for none.
+-- cannot hold the wheel, name=the first key's}: 0 for none.
 function Keys.of(buttons)
     local out,n={pad=0,keys={0,0},no={}},0
     for _,b in ipairs(buttons) do
         if b.name=='None' then -- An empty slot of the key settings.
         elseif PAD[b.name] then out.pad=out.pad|PAD[b.name]
-        elseif KEYS[b.name] and not b.with and n<2 then n=n+1; out.keys[n]=KEYS[b.name]
+        elseif KEYS[b.name] and not b.with and n<2 then n=n+1; out.keys[n],out.name=KEYS[b.name],out.name or b.name
         else out.no[#out.no+1]=b.name..(b.with and ' with another key' or '') end
     end
     return out

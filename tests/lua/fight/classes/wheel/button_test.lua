@@ -33,6 +33,11 @@ assert(#asked==0 and reads==0 and b.line()=="the game's (class)")
 g.off=nil
 b.tick(); b.tick()
 assert(#asked==1 and asked[1]=='tool on 2 82 0' and reads==1)
+buttons.name='R'
+assert(b.hint('pad').icon=='UI_DPad_Down' and b.hint('key').key=='R')
+buttons.pad=0x40
+assert(b.hint('pad').icon==nil,'No glyph known for L3')
+buttons.pad=2
 g.off='rifle'; b.tick(); b.tick()
 assert(#asked==2 and asked[2]=='tool off')
 g.off,g.refuse=nil,true; b.tick()

@@ -333,6 +333,8 @@ end
 for _,device in ipairs({'pad','key'}) do
     local hint,label=shown_hint(held_spec(device,{icon='Item_UseUtil',text='Use '..device}))
     assert(hint=='Item_UseUtil Use '..device and label=='',tostring(hint))
+    hint,label=shown_hint(held_spec(device,{text='[R] Use'}))
+    assert(hint==nil and label=='[R] Use','A button with no glyph: the words alone')
     hint,label=shown_hint(held_spec(device))
     assert(hint==nil and label=='',tostring(hint))
 end

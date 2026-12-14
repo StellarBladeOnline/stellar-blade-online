@@ -24,6 +24,7 @@ for _,n in ipairs({'Q','E','A','RightMouseButton','LeftMouseButton','Escape','Ga
 end
 assert(of('Gamepad_DPad_Down','Q')=='2 0 0 Q','The pad still opens it')
 assert(of('R','T','G')=='0 82 84 G')
+assert(Keys.of({{name='Q'},{name='T'},{name='R'}}).name=='T' and Keys.of({}).name==nil)
 local k=Keys.of({{name='R',with=true},{name='T'}})
 assert(k.keys[1]==84 and k.no[1]=='R with another key')
 -- the input settings: this action's rows alone

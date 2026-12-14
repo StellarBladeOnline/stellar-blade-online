@@ -12,6 +12,8 @@ Button.SETTINGS=8 -- The pause menu's Settings tab: the buttons are read again o
 -- for 2 s a hold opens the game's own wheel.
 Button.REST=2.5
 Button.AGAIN=5 -- Seconds between two reads of input settings that do not read.
+-- The pad's buttons that SB's hint widget has a glyph for. The grenade action itself has none.
+local ICONS={[0x0001]='UI_DPad_Up',[0x0002]='UI_DPad_Down',[0x0004]='UI_DPad_Left',[0x0008]='UI_DPad_Right'}
 local POLL,LOCK={0,0,0,0,0},{} -- As many arguments as each export hands back at most.
 for i=1,60 do LOCK[i]=0 end
 -- o: native(name) a DLL export, or nil and why; ask(line) a request; status() the native status text; off() a why_ word
@@ -76,6 +78,11 @@ function Button.new(o)
     function self.locked(metres)
         local n=lock and select('#',lock(table.unpack(LOCK))) or 0
         return n>0 and n<=metres
+    end
+    -- The held button of a device, for the wheel's hint: the key's name, or SB's UI action (nil: no glyph known).
+    function self.hint(device)
+        if device=='key' then return {key=keys and keys.name} end
+        return {icon=keys and ICONS[keys.pad]}
     end
     -- What holding the button does, for sbo class.
     function self.line()
