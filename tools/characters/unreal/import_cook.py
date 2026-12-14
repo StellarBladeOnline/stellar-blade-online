@@ -31,8 +31,9 @@
 # material its EVE skin MIs chain to, read from the game's paks. Each baked PNG becomes a Texture2D with the settings of
 # the EVE texture it replaces (size, pixel format, sRGB, compression, LOD group, LOD bias) and full mips. Each MIC is made at its
 # path with the EVE MI's game path as parent and only parameter values: the manifest's scalars, vectors and textures as
-# global parameters (index -1), the profile with bOverrideSubsurfaceProfile. It sets no static parameter and no base
-# property override, so it has no permutation of its own and draws with its parent's shaders. Stand-ins, never cooked:
+# global parameters (index -1), the profile with bOverrideSubsurfaceProfile (a cloth MIC of skinbake.py's cloth mode
+# only where its cloth MI overrides the profile). It sets no static parameter and no base property override, so it has
+# no permutation of its own and draws with its parent's shaders. Stand-ins, never cooked:
 # each master (a Material with a texture sample of each texture the master references, in the master's order, an empty
 # one at its null if it has one, so a MIC carries the game's CachedReferencedTextures; its shading model and usage
 # flags), each EVE MI (a plain MIC under its master's stand-in; one there already must have that parent or none), each
@@ -140,8 +141,10 @@ def skin_plan(mans, masters, files=True):
                 where = '%s (%s)' % (e['mic'], group)
                 if not e['mic'].startswith(SBO): raise ValueError('a MIC outside %s: %s' % (SBO, where))
                 if e['mic'] in mics: raise ValueError('a MIC twice: ' + where)
-                if (e['association'], e['index'], e['override_profile']) != ('GlobalParameter', -1, True):
-                    raise ValueError(where + ': only global parameters (index -1) with the profile override')
+                if (e['association'], e['index']) != ('GlobalParameter', -1): raise ValueError(where + ': only global parameters (index -1)')
+                # her profile on every skin MIC; on a cloth MIC (skinbake.py's cloth mode) only where the cloth MI overrides one
+                if not e['override_profile'] and e.get('kind') != 'cloth': raise ValueError(where + ': a skin MIC without the profile override')
+                if bool(e['override_profile']) != bool(e['profile']): raise ValueError(where + ': a profile needs its override and an override its profile')
                 if e['parent'] != eve: raise ValueError('%s: parent %s, manifest key %s' % (where, e['parent'], eve))
                 m = e['parent_master']
                 if m not in masters: raise ValueError('%s: no json for its master %s' % (where, m))
@@ -156,9 +159,9 @@ def skin_plan(mans, masters, files=True):
                         if t not in tex: raise ValueError('%s: %s %s is not a baked map' % (where, name, t))
                         used[t] = True
                     else: ext.add(t)
-                profiles.add(e['profile'])
+                if e['override_profile']: profiles.add(e['profile'])
                 mics[e['mic']] = {'path': e['mic'], 'parent': e['parent'], 'scalars': e['scalars'], 'vectors': e['vectors'],
-                                  'textures': e['textures'], 'profile': e['profile']}
+                                  'textures': e['textures'], 'profile': e['profile'], 'override_profile': bool(e['override_profile'])}
     unused = sorted(set(tex) - set(used))
     if unused: raise ValueError('maps no MIC uses: %s' % unused[:5])
     for m in info: ext.update(r for r in info[m]['refs'] if r)
@@ -397,8 +400,9 @@ def import_skins(plan, log):
         for k, v in maps.items():
             if v is None: raise Exception('%s: %s %s is not in the project' % (m['path'], k, m['textures'][k]))
             mel.set_material_instance_texture_parameter_value(mic, k, v)
-        mic.set_editor_property('override_subsurface_profile', True)
-        mic.set_editor_property('subsurface_profile', unreal.load_asset(m['profile']))
+        if m['override_profile']:   # else the parent's (a cloth MI without a profile of its own)
+            mic.set_editor_property('override_subsurface_profile', True)
+            mic.set_editor_property('subsurface_profile', unreal.load_asset(m['profile']))
         mel.update_material_instance(mic)
         got_parent = mic.get_editor_property('parent')
         bad = [] if got_parent is not None and got_parent.get_path_name() == parent.get_path_name() else ['parent']

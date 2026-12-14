@@ -6,8 +6,10 @@
 EVE skin MIs, one in a DLC folder, two groups each, three baked maps) with a made-up master. The plan must list the
 maps with their settings (the LOD bias too), the stand-ins (game textures of the MICs and of the master in its order, the profile, the
 master, each EVE MI under it), the never-cook folders (every stand-in's, none holding a cook folder) and one cook folder
-for the Lily folder and its Skin sub-folder. A master's one null texture keeps its place in the stand-in's list. Each
-broken copy must stop the plan: a master with two null textures, a parameter that is not global, a name
+for the Lily folder and its Skin sub-folder. A master's one null texture keeps its place in the stand-in's list. Two
+cloth MICs (skinbake.py's cloth mode) set her profile only where their cloth MI overrides one. Each broken copy must stop
+the plan: a master with two null textures, a parameter that is not global, a skin MIC without her profile, a cloth MIC
+whose profile and override disagree, a name
 outside the master's runtime list, a master without json, a DXT5 map whose alpha is all 255 (Unreal would cook DXT1),
 a PNG that does not hash as the manifest says, a size the PNG does not have, a format SB's skin maps do not use, a
 texture under SBO's folder that is no baked map, a map no MIC uses, a parent other than the EVE MI. A never-cook folder
@@ -101,8 +103,24 @@ except ValueError as e: assert 'more than one null texture' in str(e), str(e)
 want = ic.expected_cooked([mesh, skin])
 assert want['/Game/Art/Character/SBO/Lily/SBO_Lily_Artemis_Neck'] is True and want[A] is False and len(want) == 1 + 3 + 4, want
 
-def broken(what, change, text):
-    s, m = copy.deepcopy(skin), copy.deepcopy(masters)
+# skinbake.py's cloth MICs: parent a cloth MI, its base colour by the MI's own ParameterInfo, her profile only where the
+# cloth MI overrides one (MI_CH_P_EVE_06_Stocking does, MI_CH_P_EVE_06 does not)
+CLOTH = ['/Game/Art/Character/PC/CH_P_EVE_06/Materials/MI_CH_P_EVE_06', '/Game/Art/Character/PC/CH_P_EVE_06/Materials/MI_CH_P_EVE_06_Stocking']
+C = SKIN + 'T_SBO_lily_CH_P_EVE_06_D_A'
+def cloth_mic(mi, ssp):
+    return {'mic': SKIN + 'MI_SBO_lily_' + mi.rsplit('/', 1)[1], 'parent': mi, 'parent_master': MASTER, 'kind': 'cloth',
+            'association': 'GlobalParameter', 'index': -1, 'params': [{'name': 'BaseColor', 'association': 'GlobalParameter', 'index': -1}],
+            'override_profile': ssp, 'profile': PROFILE if ssp else '', 'scalars': {}, 'vectors': {}, 'textures': {'BaseColor': C}}
+cloth = {'textures': {C: tex('c', 'A', 'PF_DXT1', True, 'TC_Default', 'RGB', (180, 140, 120))},
+         'mics': {mi: {'lily': cloth_mic(mi, ssp)} for mi, ssp in zip(CLOTH, (False, True))}}
+cp = ic.skin_plan([cloth], masters)
+got = {m['parent']: (m['override_profile'], m['profile']) for m in cp['mics']}
+assert got == {CLOTH[0]: (False, ''), CLOTH[1]: (True, PROFILE)}, got
+assert cp['profiles'] == [PROFILE], cp['profiles']   # no empty profile stand-in
+assert all(m['override_profile'] for m in plan['mics']), plan['mics']
+
+def broken(what, change, text, base=skin):
+    s, m = copy.deepcopy(base), copy.deepcopy(masters)
     change(s, m)
     try: ic.skin_plan([s], m)
     except ValueError as e:
@@ -111,6 +129,10 @@ def broken(what, change, text):
 first = lambda s: s['mics'][EVE[0]]['lily']
 broken('a layer parameter', lambda s, m: first(s).update(association='LayerParameter'), 'only global parameters')
 broken('an index', lambda s, m: first(s).update(index=0), 'only global parameters')
+broken('a skin MIC without her profile', lambda s, m: first(s).update(override_profile=False, profile=''), 'without the profile override')
+cfirst = lambda s: s['mics'][CLOTH[0]]['lily']
+broken('a cloth profile without its override', lambda s, m: cfirst(s).update(profile=PROFILE), 'a profile needs its override', cloth)
+broken('a cloth override without a profile', lambda s, m: s['mics'][CLOTH[1]]['lily'].update(profile=''), 'a profile needs its override', cloth)
 broken('a name outside the runtime list', lambda s, m: first(s)['scalars'].update(EdgeCutting=0.0), 'not in the runtime list')
 broken('a master without json', lambda s, m: m.clear(), 'no json for its master')
 broken('a parent other than the EVE MI', lambda s, m: first(s).update(parent=EVE[1]), 'manifest key')
