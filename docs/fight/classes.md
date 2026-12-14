@@ -255,7 +255,8 @@ The XP of a day has a limit for all classes together. It goes by the Escalation 
   chosen at that moment. With no class its XP is lost.
 - The file keeps the highest tier and count of missions that was paid. A tier that rose also pays what was left of the
   tiers before it. Missions done before the file existed are paid once. With no class chosen the missions wait.
-- Skill XP waits in memory for the next write, 30 s after the last one at most. Nothing is read or written in a frame.
+- Skill XP waits in memory for the next write, 30 s after the last one at most. It goes to the class that used the
+  skill, also when another one was chosen since. Nothing is read or written in a frame.
 - While Escalation's file does not read or its module is off, nothing counts. The ledger's lines and the missions wait.
 - A full day is said on screen. So is the moment when the class has enough XP for a step it could not buy before.
 

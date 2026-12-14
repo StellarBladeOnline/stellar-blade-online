@@ -61,18 +61,27 @@ end
 -- clock() in seconds; log(text).
 function Xp.new(o)
     local self={}
-    local key,tools=nil,0 -- The save and its skill XP not written yet.
+    local key,tools=nil,{} -- The save and its skill XP not written yet, by class.
     local due,wrote=-math.huge,-math.huge -- When the next read comes, when the last write was.
     local asked,could=nil,nil -- The save and class last asked whether a step can be bought, and the answer.
     local function last()
         local l,k=o.store.last()
-        if k~=key then key,tools=k,0 end
+        if k~=key then key,tools=k,{} end
         return l
     end
-    -- A class skill was used.
+    -- A skill of the chosen class was used.
     function self.used()
         last()
-        if o.fighting() then tools=tools+Xp.TOOL end
+        local class=o.class()
+        if class and o.fighting() then tools[class]=(tools[class] or 0)+Xp.TOOL end
+    end
+    -- Writes n skill XP of a class with the rest of x. store.add's answer.
+    local function add(class,n,x)
+        x.used=n
+        local ok,why=o.store.add(class,x)
+        -- Nothing to write and no reason: the day or the class holds no more, so that skill XP is lost.
+        if n>0 and (ok or not why) then tools[class]=tools[class]-n end
+        return ok
     end
     -- Says once that the class has enough for a step. The first answer after a load and for another save or class says
     -- nothing.
@@ -91,11 +100,10 @@ function Xp.new(o)
         local lines,done=o.ledger(),tier and o.done()
         local sum,newest,found=0,from,true
         if lines then sum,newest,found=Xp.read(lines,from,tier) end
-        local used=(newest~=from or now-wrote>=Xp.HOLD) and tools or 0
-        local ok,why=o.store.add(class,{xp=sum,used=used,missions=done and {tier,done},last=newest})
-        -- Nothing to write and no reason: the day or the class holds no more, so that skill XP is lost.
-        if ok or not why then tools=tools-used end
-        if ok then
+        -- What a class chosen before has left comes first.
+        for other,n in pairs(tools) do if other~=class and n>0 then add(other,n,{}) end end
+        local used=(newest~=from or now-wrote>=Xp.HOLD) and tools[class] or 0
+        if add(class,used,{xp=sum,missions=done and {tier,done},last=newest}) then
             wrote=now
             if not found and from~='?' then
                 o.log('ledger line '..from..' is gone: class XP counts on after '..newest)

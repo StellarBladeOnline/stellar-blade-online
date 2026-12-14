@@ -145,6 +145,17 @@ g.key='f'; pass(); pass(); assert(told==2)
 g.tier=false; pass(); g.tier=1; pass(); assert(told==2,'a tier that cannot be told changes nothing')
 g.tier=2; pass(); pass(); assert(told==3)
 g.tier=false; pass(); g.tier=2; pass(); assert(told==3)
+-- Skill XP goes to the class that used the skill: over a change of class, a failed write and a tier that cannot be
+-- told. It is in the file first, so the other class gets the catch-up bonus.
+files.g=V2:format(0,0,'2.0','-')
+g.key,g.class,g.done,ledger='g','lancer',0,{}; pass(40)
+x.used(); x.used(); g.class,g.full='tachyon',true; pass(); x.used(); g.full=nil
+g.tier=false; pass(); g.tier=2; pass(40)
+assert(xp('lancer')==4 and xp('tachyon')==6,xp('lancer')..' '..xp('tachyon'))
+-- also with no class chosen since. One used with none is nobody's
+g.class='lancer'; x.used(); g.class=nil; x.used(); pass(40); g.class='tachyon'; pass(40)
+assert(xp('lancer')==6 and xp('tachyon')==6)
+g.class='lancer'
 g.fight,g.done=false,nil
 -- off a coop save the ledger is not read
 g.key,g.asked=nil,0; x.used(); pass(); assert(g.asked==0)
