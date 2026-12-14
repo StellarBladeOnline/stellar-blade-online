@@ -13,10 +13,13 @@
 -- SP installed. A refused spawn, or a boss ended by a map load or EVE's death, waits RETRY s. A spawn refused because
 -- EVE stands in another of SB's zones (why zone) waits ZONE s only: CORE m out she can be past the spot's border.
 -- With escalation open (o.tier(), story.escalation's) a boss above EVE's tier brings the gap rule (gap.lua): a notice
--- when it is up, then its rows on EVE every GAP s while it is up, never in photo mode or a pause. o.tier() nil: no rule.
+-- when it is up, then its rows on EVE every GAP s while it is up, never in photo mode or a pause. Whether it applies is
+-- fixed at the spawn (t.open): a boss that came while o.tier() was nil keeps its fight when escalation is opened.
 -- A god spot (list.lua) has no gap rule: its boss has F.GOD.HP, blinks behind EVE (o.blink) and, ENRAGE s of play after
 -- it is up, puts the rows of a gap of two on her. Photo mode and a pause stop that clock.
--- A kill first raises the tier (o.beaten), then pays by rules.lua's open_reward(); the day's seeds are the ledger's.
+-- A kill first raises the tier (o.beaten), then pays by rules.lua's open_reward(); the day's seeds are the ledger's. A
+-- kill that waits belongs to the save it was made on (t.save): with another save loaded it is put aside, that
+-- save's zones run, and it goes on once its own save is loaded again. It is in memory only: a game restart loses it.
 local Bodies=require('world.raids.zones.bodies')
 local Draw=require('world.raids.zones.draw')
 local Gap=require('world.raids.zones.gap')
@@ -32,8 +35,9 @@ F.ATK={0.3,0.5,0.7,0.9,1.2,1.5}
 -- enrage comes at WARN s.
 F.GOD={HP=21,WARN=840,ENRAGE=900}
 
--- The raid spawn request for body b at tier (god: a god spot's): its first row on the spot, the tier's rates and, for a pair fight, its
--- second row as the eleventh field (the native part spawns it beside the first; the kill counts once both are dead).
+-- The raid spawn request for body b at tier (god: a god spot's): its first row on the spot, the tier's rates and, for a
+-- pair fight, its second row as the eleventh field (the native part spawns it beside the first; the kill counts once
+-- both are dead).
 function F.spawn_line(b,tier,at,yaw,god)
     local line={'raid spawn',tier,b.rows[1][2],0,0,at[1],at[2],at[3],yaw,god and F.GOD.HP or F.HP[tier],
         F.ATK[tier]}
@@ -95,8 +99,10 @@ end
 -- while the game stands still; blink() ticks the god spot boss's blink (blink.lua).
 function F.new(o)
     local self={}
-    -- phase: idle, warm (sbo raid try's load), spawn, up, pay. Then zone, key (body), tier, before, due, kill (unix).
+    -- phase: idle, warm (sbo raid try's load), spawn, up, pay. Then zone, key (body), tier, before, due, kill (unix),
+    -- save (o.seed()), open (escalation was open at the spawn or at the kill).
     local t={phase='idle'}
+    local aside={}         -- save -> its kill in phase pay, while another save is loaded
     local wait={}          -- zone id -> clock time before which a refused zone is not asked again
     local said=nil
     local warmed=nil       -- the paths of the last raid warm, nil once let go
@@ -142,19 +148,23 @@ function F.new(o)
         return best,m
     end
     -- The boss zone z has now, or nil and why not.
-    local function pick(z,now)
+    local function pick(z,now,seed)
         if (wait[z.id] or 0)>o.clock() then return nil end
         local lines,kw=o.sp.keys('raidz')
         if not lines then return nil,kw end
         local n,last=F.kills(lines,z.id)
         if last and now-last<Z.REST then return nil end
-        local seed=o.seed()
         if not seed then return nil,'no seed for this save' end
         return Draw.draw(List.now(z,own()~=nil),Draw.seed(seed,z.id,n))
     end
 
     local steps={}
     function steps.idle()
+        local save=o.seed()
+        if save and aside[save] then
+            t,aside[save]=aside[save],nil
+            return steps.pay()
+        end
         if o.off() then return end
         if o.online() or not o.slot() or o.mode()~='none' then return cool() end
         if o.blocked() or o.busy() then return end
@@ -166,7 +176,7 @@ function F.new(o)
             if o.clock()<look then return end
             look=o.clock()+F.LOOK
         end
-        local key,tier=pick(z,o.unix())
+        local key,tier=pick(z,o.unix(),save)
         if not key then
             if tier then note('raid zone: '..tier) end
             return
@@ -174,14 +184,16 @@ function F.new(o)
         local ready=warm(key)
         if metres>Z.CORE or metres>Z.CLOSE and not ready then return end
         local b,s=Bodies.of(key),parse(o.status())
-        local at,god=z.at,z.god and own()~=nil
+        local at,open=z.at,own()~=nil
+        local god=z.god and open
         local ok,why=o.ask(F.spawn_line(b,tier,at,z.yaw or 0,god))
         if not ok then
             wait[z.id]=o.clock()+F.RETRY
             return note('raid zone '..z.id..': '..tostring(why))
         end
         o.log(string.format('raid zone %s: %s, tier %d%s asked',z.id,Bodies.name(key,tier),tier,god and ' god spot' or ''))
-        t={phase='spawn',zone=z,key=key,tier=tier,god=god,before=s and s.line,due=o.clock()+F.ANSWER}
+        t={phase='spawn',zone=z,key=key,tier=tier,god=god,open=open,save=save,before=s and s.line,
+            due=o.clock()+F.ANSWER}
     end
     -- sbo raid try: the spawn once the body's classes answered, LOAD s after the ask at most.
     function steps.warm()
@@ -191,7 +203,7 @@ function F.new(o)
         if not ok then return idle(tostring(why)) end
         o.log(string.format('raid zone try: %s (%d), tier %d asked at %d %d %d',Bodies.name(t.key,t.tier),b.rows[1][2],
             t.tier,at[1],at[2],at[3]))
-        t.phase,t.before,t.due='spawn',s and s.line,o.clock()+F.ANSWER
+        t.phase,t.before,t.due,t.open='spawn',s and s.line,o.clock()+F.ANSWER,own()~=nil
     end
     function steps.spawn()
         local s=parse(o.status())
@@ -200,7 +212,7 @@ function F.new(o)
                 t.phase,t.next=('up'),0
                 o.tell('near')
                 local _,word=Gap.of(t.tier,own())
-                if word and not t.god then o.say(word) end
+                if word and t.open and not t.god then o.say(word) end
                 return
             end
             if s.state=='refused' or s.state=='fault' or s.state=='off' or s.state=='gone' then
@@ -218,7 +230,7 @@ function F.new(o)
     local function press(now)
         local passed=now-(t.seen or now)
         t.seen=now
-        if not t.god and own()==nil or o.blocked() or o.paused and o.paused() then return end
+        if not t.open or o.blocked() or o.paused and o.paused() then return end
         if t.god then
             local before=t.fought or 0
             t.fought=before+passed
@@ -244,7 +256,7 @@ function F.new(o)
                 wait[t.zone.id]=o.clock()+F.RETRY -- Not the same boss again at once.
                 return idle('killed, not by EVE: nothing paid')
             end
-            t.phase,t.kill='pay',o.unix()
+            t.phase,t.kill,t.open='pay',o.unix(),t.open or own()~=nil
             return steps.pay()
         end
         if s and s.state~='up' and s.state~='asked' then
@@ -267,15 +279,16 @@ function F.new(o)
     end
 
     -- Pays a kill of zone id at raid tier at unix: the first of that zone on that day pays FIRST x tier. A key paid
-    -- already pays nothing again (the ledger's). True once paid; false and why while SP's ledger refuses.
-    function self.pay(id,tier,unix)
+    -- already pays nothing again (the ledger's). True once paid; false and why while SP's ledger refuses, the raise is not
+    -- written or, with open (escalation was open at the kill), there is no answer (sbo off, Online).
+    function self.pay(id,tier,unix,open)
         local key=F.key(id,tier,unix)
         local lines,kw=o.sp.keys('raidz')
         if not lines then return false,kw end
         local day=os.date('%Y-%m-%d',unix)
         local _,_,today=F.kills(lines,id,day)
         local after=o.beaten and o.beaten(tier,key)
-        if after==false then return false,'the escalation tier is not written' end
+        if after==false or open and after==nil then return false,'the escalation tier is not read or written' end
         local amount=after and Z.open_reward(tier,after,not today,F.paid(lines,day,key)) or Z.reward(tier,not today)
         local total,why=o.sp.pay(key,amount)
         if not total then return false,why end
@@ -286,7 +299,16 @@ function F.new(o)
     -- The kill waits here until SP's ledger takes it (a Night Operation run or its shop, a line still pending), tried
     -- each pass under the kill's own key, as raid.lua's steps.pay. No zone spawns meanwhile.
     function steps.pay()
-        local paid,why=self.pay(t.zone.id,t.tier,t.kill)
+        local save=o.seed()
+        if save~=t.save then
+            if save then
+                o.log('raid zone '..t.zone.id..': the unpaid kill waits for its own save')
+                aside[t.save]=t
+                t={phase='idle'}
+            end
+            return
+        end
+        local paid,why=self.pay(t.zone.id,t.tier,t.kill,t.open)
         if paid then return idle(nil) end
         note('raid zone '..t.zone.id..': kill not paid yet: '..tostring(why))
     end
@@ -328,7 +350,8 @@ function F.new(o)
     end
 
     function self.state() return {phase=t.phase,zone=t.zone and t.zone.id,tier=t.tier,key=t.key} end
-    -- sbo raid zones: one line per zone: its id, map, max tier (fixed or god spot: always that tier), place or none yet, its state.
+    -- sbo raid zones: one line per zone: its id, map, max tier (fixed or god spot: always that tier), place or none yet,
+    -- its state.
     function self.status()
         local out={}
         local lines=o.sp.keys('raidz')

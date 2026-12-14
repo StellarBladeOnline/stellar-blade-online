@@ -92,10 +92,16 @@ is up.
 The rows are SBO's own in EffectTable (IDs 9103001 to 9103006, the native part's `raidgap` batch). Each lasts 4 s and gives
 its stat back at its end. The zone puts them on again every 2 s while the boss is up. It does not in photo mode or a pause.
 The rows then end by themselves. No row is asked before the status says `raidgap=rows`; the log says once why not. The rule
-also covers `sbo raid try`.
+also covers `sbo raid try`. Whether it applies is fixed when the boss is asked: a boss that came while Escalation was
+closed keeps its fight after the player opens it.
+
+The rows act on EVE's own stats. So x1.5 and x6 apply to every loss of HP while the boss is up: other enemies, falls,
+hazards and her own items that cost HP. Her shield takes no more than before.
 
 **The tier and the pay.** A kill first raises the tier, then pays. A kill whose raise could not be written waits and is
-tried again, as a kill whose pay is refused. The pay tier is the lower of the boss's and the player's.
+tried again, as a kill whose pay is refused. So does a kill made with Escalation open while `sbo off` or Online hides the
+tier. A waiting kill belongs to its save: it goes on only while that save is loaded. It is kept in memory, so a restart of
+the game loses it. The pay tier is the lower of the boss's and the player's.
 
 | Boss | Pay |
 | --- | --- |
@@ -104,7 +110,9 @@ tried again, as a kill whose pay is refused. The pay tier is the lower of the bo
 | Two or more below | 20 % of it |
 
 All zones together pay 100 x the player's tier a day at most. The last kill pays what is left. A later kill pays 0: its
-key is still written, the zone rests and a notice says why. The day's sum comes from the `raidz` keys of SP's ledger.
+key is still written, the zone rests and a notice says why. The day's sum comes from the `raidz` keys of SP's ledger. It
+counts the kills of that day from before Escalation was opened too. They were paid with no cap, so the first kills after it
+is opened can pay 0 until the next day.
 
 **God spots.** Each map has one: W6 in the Wasteland and G3 in the Great Desert (`god=true` in `zones/list.lua`). Its boss
 always comes at raid tier 6. G6 rolls tier 5 at most, so no other zone has a tier 6 boss. The gap rule does not apply
