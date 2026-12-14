@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/rows/rows.lua: the class tools' rows are asked at the title on the coop save files only, once, with
--- their two tables. ready() is true once they are in and read back as written, or were in before a Lua reload. A
+-- their two tables. ready() is true once they are in and read back as written, by the next Lua load too. A
 -- refusal that stays, a fault or a row that reads back other than written keeps it false. A gate that stayed shut
 -- leaves it open. Fakes with neutral names stand in for UE4SS's globals.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -108,6 +108,12 @@ for _,case in ipairs({{'SBOClass_Barrier','CalculationValue',1},{'SBOClass_Sentr
     d.run(function() return d.heard('class tools: rows read back other than written') end)
     d.rows.tick(false)
     assert(not d.rows.ready() and d.heard(case[1]..' '..case[2]),table.concat(d.said,' | '))
+    -- After a Lua reload too: read back once, nothing asked.
+    local r=new(IN)
+    for _=1,3 do r.rows.tick(false) end
+    r.rows.title(true,true)
+    local _,times=table.concat(r.said,'\n'):gsub('class tools: rows read back other than written','')
+    assert(not r.rows.ready() and times==1 and #r.asked==0,table.concat(r.said,' | '))
 end
 spoil=nil
 

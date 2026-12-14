@@ -94,7 +94,8 @@ needs no pak and no Survival Protocol. Mending field uses SB's own `Item_Heal_Gr
 
 `main/pass.lua` asks for the batch at the title on the coop save files, once a game run, never after `sbo off`.
 `rows.lua` then reads every written field back. `M.class_rows.ready()` is true once all of them read back as written. A
-refusal, a fault or one wrong field keeps it false for the game run and logs why under `[CL]`. No row is written into a
+refusal, a fault or one wrong field keeps it false for the game run and logs why under `[CL]`. After a Lua reload the
+rows are read back again. No row is written into a
 save.
 
 Each row copies a shipped row, then writes over what that row held for its own job. `classes_rows.h` says which and
