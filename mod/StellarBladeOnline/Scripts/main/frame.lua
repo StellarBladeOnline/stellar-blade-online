@@ -11,8 +11,8 @@ assert(type(LoopInGameThreadWithDelay)=='function','This UE4SS lacks game-thread
 -- run in that pass.
 -- The once goes by the function, not the name: a module's other calls under the same name still log their own first
 -- error. A guarded call gives back its first two results, or nothing after an error. Measured with Lua 5.4 on the build
--- machine, the xpcall adds about 40 ns a call: under 3 µs a frame. The per-frame loop makes 37 calls without the native
--- part. With the Steam link it makes 43 to 67 (55 with the UI, plus the inbox while a race is armed, up to 8 pad events
+-- machine, the xpcall adds about 40 ns a call: under 3 µs a frame. The per-frame loop makes 38 calls without the native
+-- part. With the Steam link it makes 44 to 68 (56 with the UI, plus the inbox while a race is armed, up to 8 pad events
 -- and up to 3 in the frame where Enter opens the chat's box).
 local escaped={} -- The guarded functions whose error was logged this Lua load.
 local running -- The guarded function under way: its traceback is built only for the error that gets logged.
@@ -127,6 +127,7 @@ LoopInGameThreadWithDelay(1,function()
     if message then M.report(ok,message) end
     ok,message=M.guarded('gun',M.gun.tick)
     if message then M.report(ok,message) end
+    M.guarded('classes',M.classes.frame) -- The held grenade button, before the wheel it opens (fight/classes/).
     if M.realm_frame then M.guarded('realm',M.realm_frame) end -- The realm bodies' name tags turned to her camera.
     -- EVE's sword hidden in her hair under a sbo character row, shown the frame it is drawn (characters/wear.lua).
     if M.character_frame then M.guarded('characters',M.character_frame) end

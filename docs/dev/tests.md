@@ -960,13 +960,16 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   slots, the stick's sectors, the pages split (11 emotes as 6 and 5), the game's piece sizes and pivots at 80 %, the
   open (the input taken with no cursor, the mouse centred), pointing with the stick and the mouse (past 60 units, once
   moved), the highlight that stays, the release that plays once or nothing, the input back 150 ms later, a click, A,
-  Esc, B, the pages, a guard, the window lost, the HUD hidden, the refusals and `sbo off`;
+  Esc, B, the pages, a guard, the window lost, the HUD hidden, the refusals and `sbo off`; a wheel whose opener answers
+  for its own button (`held`): its release, the window lost, its hint by SB's input action on either device, the input
+  back only once the button is up and 2 s at most;
 - `eve/ui/wheel_test` covers the emote wheel's pages (5, 5, 4, 5, 6, 5, 3 and 6 slots, each of the 39 emotes once),
   the game's words first and only for keys `StringTable_UI` holds, the waves' sides, SBO's words with
   `ui_language=english`, the refusals in the player's words with English for the line above EVE, a pick through
   `sbo emote`, its refusal on screen and the page used last; `main/input_test` the keys and the pad on the fixture
-  (F2, Q, A, E, Esc, the mouse buttons, the other keys dropped, D-pad Left's event, LB, RB, A, B, `emote_key=none`,
-  `emote_pad=off`, an older DLL, a wheel that does not build, `sbo off`); `eve/emote_test` EVE's busy reasons;
+  (F2, Q and on AZERTY A, E, Esc, the mouse buttons, the other keys dropped, D-pad Left's event, LB, RB, A, B,
+  `emote_key=none`, `emote_pad=off`, an older DLL, a wheel that does not build, `sbo off`); `eve/emote_test`
+  EVE's busy reasons;
 - `eve/ui/tools_test`, `cutmenus/ui/devmenu_test` and `fight/bosses/ui/viewer_test` cover the three TEST TOOLS pages:
   their rows, the commands each row runs, the values after accepted and refused commands (a devmenu switch's Off
   running `clear` and every lasting switch then Off, the lock-on's `lockswitch`), the viewer's parts and skins per

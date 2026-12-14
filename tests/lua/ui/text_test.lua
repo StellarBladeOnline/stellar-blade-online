@@ -821,19 +821,27 @@ for name in pairs(CULTURES) do
     for _,k in ipairs({'tier','next','raised'}) do assert(specs(e[k])=='%d',name..'.escalation.'..k..': one %d') end
     assert(Chat.clean(e.raised:format(6))==e.raised:format(6),name..'.escalation.raised: over 200 bytes or a control')
     -- The class page (fight/classes/ui/page.lua): row labels and headings, the value of the chosen class, the notes
-    -- and refusals, the tools of a class named in one line. On the class wheel (ui/kit/wheel.lua) a class's name is a
-    -- page's tab (13 columns) and a tool's name with its seconds a slot's (30 columns).
+    -- and refusals, the tools of a class named in one line. On the class wheel (ui/kit/wheel.lua) the pages' names
+    -- are tabs (13 columns), a tool's name with its state a slot's and the centre's.
     local c=w.classes
     for _,k in ipairs({'title','none'}) do fits(name..'.classes.'..k,c[k],LABEL) end
     for k,text in pairs(c.pairs) do fits(name..'.classes.pairs.'..k,text,LABEL) end
     fits(name..'.classes.chosen',c.chosen,VALUE)
     for k,text in pairs(c.notes) do fits(name..'.classes.notes.'..k,text,78) end
     for _,k in ipairs({'note_none','why_save','why_online','why_link','why_write','why_cooling','why_fight','why_class',
-            'why_rows','why_eve','why_mode','why_rifle','why_bike','why_enemy','why_wait'}) do
+            'why_rows','why_wheel','why_eve','why_mode','why_rifle','why_bike','why_enemy','why_wait'}) do
         fits(name..'.classes.'..k,c[k]:format(240),78)
     end
     for k,text in pairs(c.names) do fits(name..'.classes.names.'..k,text,13) end
-    for k,text in pairs(c.tools) do fits(name..'.classes.tools.'..k,text..' 240',30) end
+    -- A slot of the 3-piece ring is 520 units wide and the centre 480 (Bold 40: 20 columns a line, two lines).
+    for k,text in pairs(c.tools) do
+        fits(name..'.classes.tools.'..k,text..' 240',30)
+        fits(name..'.classes.ready: '..k,c.ready:format(text),40)
+        fits(name..'.classes.left: '..k,c.left:format(text,240),40)
+    end
+    fits(name..'.classes.page_tools',c.page_tools,13)
+    fits(name..'.classes.page_grenades',c.page_grenades..' 2',13)
+    fits(name..'.classes.release',c.release,20)
     for _,class in ipairs(require('fight.classes.classes').LIST) do
         fits(name..'.classes: the tools of '..class.id,require('fight.classes.ui.page').tools(c,class),78)
     end

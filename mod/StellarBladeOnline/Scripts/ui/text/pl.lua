@@ -798,6 +798,8 @@ return {
         why_rifle='Najpierw schowaj karabin.',
         why_bike='Najpierw zejdź z motocykla.',
         why_enemy='Żaden wróg nie jest dość blisko.',
+        why_wheel='Nie można teraz otworzyć koła klasy.',
+        page_tools='Narzędzia',page_grenades='Granaty',ready='%s: gotowe',left='%s: %d s',release='Puść: użyj',
         why_wait='To narzędzie będzie gotowe za %d s.'},
     escalation={title='Eskalacja',no_save='Najpierw wczytaj zapis coop',wait='Trwa odczyt tego zapisu',
         unfinished='Najpierw ukończ fabułę',

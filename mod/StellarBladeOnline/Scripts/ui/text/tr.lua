@@ -803,6 +803,8 @@ return {
         why_rifle='Önce tüfeği kaldır.',
         why_bike='Önce motosikletten in.',
         why_enemy='Yeterince yakında düşman yok.',
+        why_wheel='Sınıf çarkı şu anda açılamıyor.',
+        page_tools='Araçlar',page_grenades='Bombalar',ready='%s: hazır',left='%s: %d sn',release='Bırak: kullan',
         why_wait='Bu araç %d sn sonra hazır.'},
     escalation={title='Tırmanış',no_save='Önce bir coop kaydı yükle',wait='Bu kayıt okunuyor',
         unfinished='Önce hikâyeyi bitir',

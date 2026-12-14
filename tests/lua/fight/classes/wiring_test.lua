@@ -8,8 +8,13 @@
 -- the title only, with whether the save files are the coop ones.
 -- A tool used through main.lua: one effect ID on EVE, its cooldown taken down by the passes unless the game is paused,
 -- a refusal said on screen in the menu's words. Off in a race, a match lobby, the SBO lobby, the PvP test, with the
--- rifle out, on the bike, with EVE down and in a warp. The tier band from world tiers, the raid and the Survival
--- Protocol run. A module of these that is off bars nothing.
+-- rifle out, on the bike, with EVE down, in a warp and in a cutscene. The tier band from world tiers, the raid and the
+-- Survival Protocol run. A module of these that is off bars nothing.
+-- The class wheel through main.lua on the kit's real wheel: sbo class wheel and classes.open, a tool chosen by mouse
+-- and by pad, the seconds on it, closed with the rifle out, EVE down or a cutscene, each refusal said.
+-- The grenade button held (wheel/button.lua): asked of the native part only where the tools are on, it opens the wheel
+-- and its release uses the slot pointed at; the grenades page with the game's names; the game's own button while SBO's
+-- UI is off or its wheel did not build; the locked enemy's row; the Mending field's shows kept.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
 local W=require('ui.text').en
@@ -32,6 +37,11 @@ assert(M.classes~=Loader.STUB and M.classes_page~=Loader.STUB and type(M.command
 assert(M.classes.state()==nil and M.classes_page.title(W)=='Class')
 assert(M.run('class','pick','lancer')==true and M.classes.state()=='lancer')
 assert(files['sbo-class-7656-2.txt']=='v1 class=lancer\n')
+-- the Mending field's shows are kept loaded
+local Keep,shows=require('core.keep'),require('fight.classes.classes').SHOWS
+assert(#shows==13)
+for _,p in ipairs(shows) do assert(Keep.path_ok(p) and Keep.wanted(p),p) end
+assert(not table.concat(printed,'|'):find('paths kept already',1,true),'The keep has room for them')
 -- the page stands on the Modes tab
 local modes
 for _,tab in ipairs(M.hub_tabs()) do if tab.id=='modes' then modes=tab end end
@@ -91,8 +101,8 @@ at_title,saves_info=false,{}
 -- The tools, over EVE, her controller and the characters about her (core/player.lua)
 local Player=require('core.player')
 local asks,metres={},nil
-local enemy_near=true
-Player.her=function() return {} end
+local enemy_near,in_sequence=true,false
+Player.her=function() return {IsAttachedToLevelSequenceWithoutPlayable=function() return in_sequence end} end
 Player.controller=function()
     return {ServerRequest_Cheat=function(_,guid,_,word,id) asks[#asks+1]=guid..' '..word..' '..id end}
 end
@@ -137,7 +147,8 @@ status=COOP:gsub('index=2','index=4')..READY
 assert(M.classes.state()==nil and M.classes.pick('lancer')==true and M.classes.use(1)==true)
 status=COOP..READY -- The first save again, read by sbo class alone.
 assert(select(2,M.run('class')):find('Scanner 35 s: ready;',1,true))
-assert(select(2,M.run('class')):find('^class: lancer %(Scanner 35 s: ready; Long shot 35 s: ready%), rows in, band a$'))
+assert(select(2,M.run('class')):find('^class: lancer %(Scanner 35 s: ready; Long shot 35 s: ready%), rows in, '
+    .."grenade button: the game's %(not read yet%), band a$"))
 -- where the tools are off
 local function swap(of,name,value,key)
     local was=of[name]
@@ -158,6 +169,16 @@ status=COOP..READY..'fight=on mode=pvp proxy=1\n'; no('mode')
 for _,line in ipairs({'engine=on warp=busy me=228 bike_life=1\n','engine=on warp=idle me=228 bike_life=3\n',
         'engine=on warp=idle me=0\n',''}) do
     status=COOP..line; no('eve')
+end
+-- a cutscene: SB's theater, named or not, or EVE held by a level sequence. A theater read that faulted bars nothing.
+for _,scene in ipairs({'LS_Boss_Intro','-'}) do
+    status=COOP..READY:gsub('\n',' theater='..scene..'\n'); no('eve')
+end
+status=COOP..READY
+in_sequence=true; no('eve'); in_sequence=false
+for _,scene in ipairs({'none','fault'}) do
+    status=COOP..READY:gsub('\n',' theater='..scene..'\n')
+    assert(M.classes.use(1)==true and M.run('class','ready')==true,scene)
 end
 status=COOP..READY
 -- searching for a match changes nothing
@@ -182,6 +203,152 @@ M.sp_party.in_run,M.sp_party.tier=run_in,run_tier
 friend_linked=true
 assert(M.run('class','ready')==false and M.run('class','band','c')==false and M.classes.use(2)==true)
 friend_linked=false
+-- the class wheel
+M.run('class','ready')
+in_world,kit_ready=true,true
+quarter()
+local function frame() clock=clock+0.2; loops[1].f() end
+local function ring(i) return kit_views.wheel.sets[3].names[i].s end
+local function wheel_up() return M.wheel.is_open() and kit_shown.wheel==true end
+assert(M.run('class','wheel')==true and wheel_up() and kit_views.wheel.name.s=='Lancer')
+assert(ring(1)=='Scanner: ready' and ring(2)=='Long shot: ready' and not kit_views.wheel.sets[3].names[3].on)
+assert(kit_views.wheel.labels[1].s=='','No release hint from the console')
+assert(M.run('class','wheel')==false and wheel_up(),'Open once')
+-- no button holds it: it stays, then a left click uses the tool under the mouse
+frame(); frame()
+assert(wheel_up())
+local asked=#asks
+wh.mouse={1920+200,1080+150}; frame()
+assert(kit_views.wheel.name.s=='Long shot: ready',kit_views.wheel.name.s)
+key('LEFT_MOUSE_BUTTON')
+assert(not M.wheel.is_open() and #asks==asked+1 and asks[#asks]=='228 SBApplyEffectMe 9101053')
+frame(); frame(); assert(not kit_input,'The game has its input again')
+-- the opener's button: the seconds move, the stick points, its release uses; the input waits for the button
+for _=1,8 do quarter() end
+local down=true
+local function held() return down end
+assert(M.classes.open('pad',held)==true)
+local seconds=tonumber(ring(2):match('^Long shot: (%d+) s$'))
+assert(seconds>20 and seconds<35,ring(2))
+for _=1,4 do quarter() end
+assert(wheel_up() and ring(2)==('Long shot: %d s'):format(seconds-1),ring(2))
+wh.stick=1; frame(); down=false; frame()
+assert(not M.wheel.is_open() and asks[#asks]=='228 SBApplyEffectMe 9101051')
+wh.stick=0; frame(); frame()
+-- a tool that cools down: chosen, it says so and asks nothing
+down,asked=true,#asks
+assert(M.classes.open('pad',held)==true)
+wh.stick=1; frame()
+pd.q[#pd.q+1]=5; loops[1].f() -- A
+assert(not M.wheel.is_open() and #asks==asked and fed():find('^This tool is ready again in'),fed())
+frame(); assert(kit_input,'The button is still down')
+down=false; frame(); frame(); assert(not kit_input)
+wh.stick=0
+-- closed by what stops the tools, nothing used
+down=true
+assert(M.classes.open('pad',held)==true)
+local out=M.gun.out
+M.gun.out=function() return true end
+quarter(); frame()
+assert(not M.wheel.is_open() and #asks==asked,'The rifle out')
+local opened,no_wheel=M.classes.open('pad',held)
+assert(opened==false and no_wheel=='rifle' and fed()==W.classes.why_rifle)
+M.gun.out=out
+down=false; frame(); frame(); down=true
+assert(M.classes.open('pad',held)==true)
+status=COOP..'engine=on peers=0 warp=idle me=228 bike_life=3\n'
+quarter(); frame()
+assert(not M.wheel.is_open() and #asks==asked,'EVE down')
+opened,no_wheel=M.classes.open('pad',held)
+assert(opened==false and no_wheel=='eve')
+status=COOP..READY
+down=false; frame(); frame(); down=true
+assert(M.classes.open('pad',held)==true)
+wh.stick=1; frame()
+status=COOP..READY:gsub('\n',' theater=LS_Boss_Intro\n')
+quarter(); frame()
+assert(not M.wheel.is_open() and #asks==asked,'A cutscene')
+opened,no_wheel=M.classes.open('pad',held)
+assert(opened==false and no_wheel=='eve')
+wh.stick,status=0,COOP..READY
+down=false; frame(); frame()
+kit_paused=true
+opened,no_wheel=M.classes.open('pad',held)
+assert(opened==false and no_wheel=='wheel' and fed()==W.classes.why_wheel)
+kit_paused=false
+-- the grenade button: no class, the button is the game's; a class, the native part is asked for the player's buttons
+local Keys=require('fight.classes.wheel.keys')
+Keys.read=function() return {pad=2,keys={82,0},no={}} end
+load(true)
+M.class_rows.ready=function() return true end
+in_world,kit_ready=true,true
+local function tools_asked()
+    local list={}
+    for _,line in ipairs(_G.asked) do if line:find('^tool ') then list[#list+1]=line end end
+    return list
+end
+files['sbo-class-7656-2.txt']=nil
+quarter(); frame()
+assert(M.classes.state()==nil and #tools_asked()==0)
+assert(M.classes.pick('lancer')==true)
+quarter(); quarter()
+assert(#tools_asked()==1 and tools_asked()[1]=='tool on 2 82 0')
+-- held on the pad it opens the wheel on the tools; LB or RB turns to the grenades; the release selects the one pointed
+-- at, by its index in the game's wheel
+status=COOP..READY..'tool=armed sel=0 items=0:PulseGrenade:3,4:B_Grenade:1\n'
+local Unreal,named=require('core.unreal'),{} -- The game's item names; one it does not know shows its row's name.
+Unreal.game_text=function(key,path)
+    if path~='/Game/Local/Localize/ItemStringTable.ItemStringTable' then return nil end -- The feed's words.
+    named[#named+1]=key
+    return key=='Item_PulseGrenade_Name' and 'Pulse Grenade' or nil
+end
+assert(select(2,M.run('class')):find(', grenade button: opens the class wheel, ',1,true))
+ct.tool={1}; frame()
+assert(wheel_up() and ring(1)=='Scanner: ready')
+ct.tool={3}; pd.q={9}; loops[1].f()
+assert(ring(1)=='Pulse Grenade x3' and ring(2)=='B_Grenade x1',ring(1))
+wh.stick=25; ct.tool={3}; frame() -- Slot 2 of 3, right of the bottom.
+ct.tool={4}; frame()
+assert(not M.wheel.is_open() and tools_asked()[2]=='tool grenade 4' and #tools_asked()==2,tools_asked()[2])
+-- a release with nothing pointed at uses nothing; a lost hold uses nothing
+wh.stick=0; frame(); frame()
+local used=#asks
+ct.tool={2}; frame(); assert(wheel_up())
+ct.tool={4}; frame(); assert(not M.wheel.is_open() and #asks==used and #tools_asked()==2)
+frame(); frame()
+ct.tool={1}; frame(); wh.stick=1; ct.tool={3}; frame()
+ct.tool={5}; frame(); assert(not M.wheel.is_open() and #asks==used)
+assert(table.concat(named,' ')=='Item_PulseGrenade_Name Item_B_Grenade_Name','Each name is looked up once')
+wh.stick=0; frame(); frame()
+-- the locked enemy within the tool's range is taken first, else the nearest one
+ct.lock=15; assert(M.classes.use(1)==true and asks[#asks]=='228 SBApplyEffectMe 9101055')
+M.run('class','ready')
+ct.lock=16; assert(M.classes.use(1)==true and asks[#asks]=='228 SBApplyEffectMe 9101051')
+M.run('class','ready')
+ct.lock=0
+-- the rifle out: the button is the game's at once
+out=M.gun.out
+M.gun.out=function() return true end
+quarter(); assert(tools_asked()[3]=='tool off')
+M.gun.out=out
+quarter(); assert(tools_asked()[4]=='tool on 2 82 0')
+-- a cutscene, SBO's UI off and a wheel that did not build: the button is the game's
+status=COOP..READY:gsub('\n',' theater=LS_Boss_Intro\n')
+quarter(); assert(tools_asked()[5]=='tool off')
+status=COOP..READY
+quarter(); assert(tools_asked()[6]=='tool on 2 82 0')
+kit_off=true
+quarter(); assert(tools_asked()[7]=='tool off')
+assert(select(2,M.run('class')):find(", grenade button: the game's (wheel), ",1,true))
+kit_off=false
+quarter(); assert(tools_asked()[8]=='tool on 2 82 0')
+local built=M.wheel
+M.wheel=setmetatable({open=function() return false,'off' end},{__index=Loader.STUB}) -- main/ui.lua's.
+quarter(); assert(tools_asked()[9]=='tool off')
+M.wheel=built
+kit_ready=false -- A map load is no reason.
+quarter(); assert(tools_asked()[10]=='tool on 2 82 0' and #tools_asked()==10)
+kit_ready=true
 -- each module it reads off: its stub bars nothing
 M.run('class','ready')
 for _,x in ipairs({'race','sbo','gun','bike','tiers','raid','sp_party'}) do M[x]=Loader.STUB end
@@ -204,6 +371,7 @@ local id,off=M.classes.state()
 assert(id==nil and off=='link' and M.classes_page.title(W)==nil)
 assert(M.run('class')==true)
 local count=#asks
+assert(M.run('class','wheel')==false)
 assert(M.run('class','tool','1')==false and M.run('class','ready')==true and M.run('class','band','a')==true
     and #asks==count)
 io.stdout:write('classes wiring_test ok\n')

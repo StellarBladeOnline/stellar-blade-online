@@ -212,6 +212,11 @@
 // under its own SEH latch, on the game thread. It swaps back at sbo off and after a fault, and logs the first screen
 // once.
 //
+// The class wheel (fight/classes/wheel/hold.h): while Lua asks it with a button and an SBO class is chosen, a detour on
+// SB's FUN_141e34d00 takes the call that would open SB's grenade wheel. sbo_tool tells Lua, which opens the class wheel.
+// The detour's own part and the grenade reads run under their own SEH latch on the game thread. Any doubt passes the
+// call on. The detour goes out at sbo off, at a tool off and after a fault.
+//
 // Spectate (phase 3, fight/enemies/spectate.h): a player down in a shared boss fight watches the other member. Each
 // frame in game sbo_tick reads our EVE's life, the death screen's state (HUDDead, found through SB's UI manager the
 // way the death path reaches it) and, while our EVE is down, SB's MultiPlay rule row through SB's own lookup. With the
@@ -415,6 +420,9 @@
 #include "fight/tiers/beat.h"
 #include "fight/tiers/tiers.h"
 #include "fight/scaling/scaling.h"
+#include "fight/classes/wheel/grenade.h"
+#include "fight/classes/wheel/hold.h"
+#include "fight/classes/wheel/lock.h"
 #include "world/raids/beat.h"
 #include "world/raids/raid.h"
 #include "story/escalation/ending.h"
@@ -595,6 +603,8 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "ui/pad_game.inc"
 #include "ui/pad_worker.inc" // After pad_game.inc: its hooks and pad_keys.
 #include "closet/wheel_game.inc"
+#include "fight/classes/wheel_game.inc" // After pad_game.inc: its pad, pad_focus and game_in_front.
+#include "fight/classes/wheel_worker.inc"
 
 
 // Called by Lua for each pad event it takes (package.loadlib(dll, "sbo_pad")), in lua_CFunction's shape, the Lua state
@@ -619,6 +629,18 @@ extern "C" __declspec(dllexport) int sbo_pad(void *) noexcept {
   const int event = pad.next();
   return event >= 0 && event <= 17 ? event : 0;
 }
+
+// The class wheel's button (fight/classes/wheel/hold.h's Answer; Lua passes 5 each frame): 1 or 2 once when a hold on the
+// pad or the keyboard asks for the wheel, 3 while the button stays down, 4 once when it was released, 5 once when the
+// window or the poll was lost, else 0. The detour takes a hold only while this is polled. Never throws, never waits.
+extern "C" __declspec(dllexport) int sbo_tool(void *) noexcept {
+  using namespace sbo::pose;
+  return tool_hold.poll(GetTickCount64(), game_in_front(),
+                        sbo::class_wheel::held(tool_hold.device(), tool_pad_down(), tool_key_down()));
+}
+// The metres to the enemy EVE is locked on to, rounded up (fight/classes/wheel/lock.h; Lua passes 60): 0 for none, for a
+// dead one and for one farther than 60 m. Read on the game thread when a tool is used, under the class wheel's latch.
+extern "C" __declspec(dllexport) int sbo_tool_lock(void *) noexcept { return sbo::pose::tool_lock(); }
 
 // The emote wheel's reads while it is open, each in lua_CFunction's shape with the Lua state ignored, its answer the
 // result count of the arguments Lua passes. They read the pads' last poll (sbo_pad's) and the keyboard, never the
@@ -1107,6 +1129,10 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // or its first fault (the job then ends at its next turn).
   if (game_pinned && !scaling_faulted && !blocked)
     scaling_tick();
+  // The class wheel, its own latch: the detour in while Lua asks it, then the grenades each 250 ms; after sbo off or its
+  // first fault only to take the detour out (fight/classes/wheel_game.inc).
+  if (game_pinned)
+    tool_tick();
   // The photo hunt's photo check, its own latch: a new arm taken each frame, then SB's check of the armed rows at each
   // selfie photo; none after sbo off or its first fault.
   if (game_pinned && !photohunt_faulted && !blocked)

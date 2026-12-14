@@ -5,7 +5,8 @@
 -- and of sbo class pick), pair (its heading on the class page), tools. A tool: id (its name in the classes words of
 -- ui/text/), row (its EffectTable row; {a, b, c} where control lasts shorter on high tiers: one row a tier band),
 -- cooldown in seconds, active (how long it runs in seconds, 0 for an instant one; {a, b, c} with the rows, on a normal
--- enemy), near (it needs an enemy within that many metres; nil: it needs none).
+-- enemy), near (it needs an enemy within that many metres; nil: it needs none), lock (its row, or its three, on the
+-- enemy EVE is locked on to, used while that one is within near; row takes the nearest).
 -- The rows 91010.. are SBO's own. 8000117 is the game's Item_Heal_Grenade.
 local Classes={LIST={
     {id='vitalist',pair='healing',tools={
@@ -24,15 +25,29 @@ local Classes={LIST={
         {id='ricochet',row=9101041,cooldown=40,active=10},
         {id='shockwave',row=9101044,cooldown=30,active=0,near=6}}},
     {id='lancer',pair='attack',tools={
-        {id='scanner',row=9101051,cooldown=35,active=10,near=15},
-        {id='long_shot',row=9101053,cooldown=35,active=1,near=40}}},
+        {id='scanner',row=9101051,lock=9101055,cooldown=35,active=10,near=15},
+        {id='long_shot',row=9101053,lock=9101056,cooldown=35,active=1,near=40}}},
     {id='tachyon',pair='balanced',tools={
         {id='counter_window',row=9101061,cooldown=30,active=8},
         {id='surge',row=9101062,cooldown=60,active=10}}},
     {id='splicer',pair='balanced',tools={
-        {id='stasis',row={9101071,9101072,9101073},cooldown=45,active={4,3,2},near=15},
+        {id='stasis',row={9101071,9101072,9101073},lock={9101074,9101075,9101076},cooldown=45,active={4,3,2},
+            near=15},
         {id='shield_breaker',row=9101091,cooldown=30,active=0,near=6},
         {id='slow_field',row={9101094,9101095,9101096},cooldown=50,active={8,6,4},near=9}}},
 },BY={}}
 for _,c in ipairs(Classes.LIST) do Classes.BY[c.id]=c end
+-- What the Mending field's effects (8000117 and the ones it starts) show: their shows and every asset those name. The
+-- game loads a show at its first use. The field's loop starts about 1 s after the field is set up, as the first frame
+-- gap of a session did. wiring.lua keeps them loaded (core/keep.lua). Read in the game's paks, build 26123051.
+Classes.SHOWS={}
+for folder,list in pairs({
+    ['Art/Show/Item/']={'P_Item_Heal_Setup','P_Item_Heal_Idle','P_Item_Heal_Effect'},
+    ['Art/FX/Enviroment/Interactive/Item/Grenade/HealGrenade/']={'NS_D_ItemSet_HealGrenade_01',
+        'NS_D_ItemSet_HealGrenade_02','NS_D_HealGrenade_CoreLoop','NS_D_HealGrenade_Loop','NS_D_HealGrenade_Healing'},
+    ['Sound/World/SE/Item/']={'SE_Item_HealGrenade_Idle_1_Cue','SE_Item_HealGrenade_Idle_Loop_1_Cue'},
+    ['Sound/Character/SE/Common/']={'PC_Heal_effect_Cue'},
+    ['Art/Item/Item_HealGrenade/']={'Item_HealGrenade_Setup','Item_HealGrenade_Anim'}}) do
+    for _,name in ipairs(list) do Classes.SHOWS[#Classes.SHOWS+1]='/Game/'..folder..name..'.'..name end
+end
 return Classes

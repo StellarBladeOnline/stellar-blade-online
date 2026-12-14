@@ -25,8 +25,11 @@ Stellar Blade Online has two parts, both in the mod folder `Mods/StellarBladeOnl
     the lowest F-key held (`GetAsyncKeyState`). Each answers how many of its arguments it hands back (73, 2 and 13
     arguments), with its last value when no window of the game's is in front. `sbo_stick` and `sbo_held` answer 73
     and 2 ("not in front") while another window is in front. They answer the same after each change of focus until the
-    next fresh D-pad press (`PadFocus::cancels`, so a wheel held across it closes and plays nothing). They read no game
-    memory.
+    next fresh press of the D-pad, or of the armed grenade button (`PadFocus::cancels`, so a wheel held across it closes
+    and plays nothing). They read no game memory.
+  - `sbo_tool` and `sbo_tool_lock`, exported functions for the [class wheel](../fight/classes.md#the-wheel-opened): what
+    the held grenade button says this frame (5 arguments) and the metres to the enemy EVE is locked on to (60
+    arguments). The second reads game memory under the class wheel's fault latch.
   - `sbo_padbits` and `sbo_levels`, exported functions for the closet's pad reads (`closet/native.lua`'s `M.pad_bits`
     and `M.pad_levels`): X, L3 and R3 held as `1 +` bits (1 X, 2 L3, 4 R3; 8 arguments). Six levels come one a call in
     turn as `1 + 65 * which + level` (390 arguments), so each answer says which it is: the right stick's x and y, the

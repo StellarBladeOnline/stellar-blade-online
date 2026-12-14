@@ -1745,27 +1745,27 @@ int main() {
     assert(describe(kTraits, b) == "traits rows refused SBOTier_Hurt10: ID 9100002 taken; 1/2 added");
   }
   {
-    // classes_rows_build: the class tools' batch adds its 3 filters first, then its 40 effects. Some copy a row this
+    // classes_rows_build: the class tools' batch adds its 5 filters first, then its 45 effects. Some copy a row this
     // batch put in before them.
     Game g;
     Builder cb(kClasses);
     const Answer a = cb.run(g, kBase, g.tables, g.block);
-    assert(a.state == State::rows && a.why == Why::none && a.added == kClassesRows && kClassesRows == 43 &&
-           g.adds.size() == 43 && g.puts.empty());
+    assert(a.state == State::rows && a.why == Why::none && a.added == kClassesRows && kClassesRows == 50 &&
+           g.adds.size() == 50 && g.puts.empty());
     verify(g, cb, kClasses, 0);
     for (size_t i = 0; i < g.adds.size(); ++i)
-      assert(g.adds[i].table == size_t(i < 3 ? Table::filter : Table::effect));
+      assert(g.adds[i].table == size_t(i < 5 ? Table::filter : Table::effect));
     assert(g.id_name(g.tables[size_t(Table::filter)], 9101901) == g.name("SBOClass_Area600") &&
            g.id_name(g.tables[size_t(Table::effect)], 9101001) == g.name("SBOClass_HealPulse") &&
            g.id_name(g.tables[size_t(Table::effect)], 9101096) == g.name("SBOClass_SlowC"));
-    assert(describe(kClasses, a) == "classes rows: 43/43 added through SB's AddRow 0x1441815b0, 0 refused");
+    assert(describe(kClasses, a) == "classes rows: 50/50 added through SB's AddRow 0x1441815b0, 0 refused");
     // classes_refuses_taken_id: an ID a later SB update takes stops the batch before any effect goes in.
     Game h;
     h.ids[{h.tables[size_t(Table::effect)], 9101001u}] = h.name("Other");
     Builder hb(kClasses);
     const Answer b = hb.run(h, kBase, h.tables, h.block);
-    assert(b.state == State::refused && b.why == Why::id && b.row == 3 && b.added == 3 && h.adds.size() == 3);
-    assert(describe(kClasses, b) == "classes rows refused SBOClass_HealPulse: ID 9101001 taken; 3/43 added");
+    assert(b.state == State::refused && b.why == Why::id && b.row == 5 && b.added == 5 && h.adds.size() == 5);
+    assert(describe(kClasses, b) == "classes rows refused SBOClass_HealPulse: ID 9101001 taken; 5/50 added");
   }
   {
     // raidgap_rows_build: the gap rule's batch adds its six rows, each a copy of one shipped row.

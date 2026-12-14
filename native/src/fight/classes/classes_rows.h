@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Written by hand. mod/.../fight/classes/rows/list.lua lists the same rows for the read-back.
-// The class tools' batch (kClassesRecipe): 3 TargetFilterTable rows, then the 40 EffectTable rows the tools of
+// The class tools' batch (kClassesRecipe): 5 TargetFilterTable rows, then the 45 EffectTable rows the tools of
 // fight/classes/classes.lua need. A tool is one row put on EVE (core/effect.lua). She is the caster of every row it
 // starts, so the damage counts as hers. Overseer's mending field is SB's own Item_Heal_Grenade 8000117 and has no row
 // here. The batch needs no pak and nothing of Survival Protocol.
@@ -11,7 +11,7 @@
 // holds for its own job is written over: flags, shows, delays, end conditions, end chains, its potion upgrade. The
 // comment behind each patch names its field. No row writes bEnableSave (+0x3f1, 0 in every template), so none goes into a
 // save. A stat a row changes for a time comes back at its end (bStatRestore +0x192).
-// IDs 9101001 to 9101099 and 9101901 to 9101903 are free in both tables. An SB update that takes one refuses the batch
+// IDs 9101001 to 9101099 and 9101901 to 9101905 are free in both tables. An SB update that takes one refuses the batch
 // (Why::id).
 //
 // Offsets read in Ghidra on build 26123051 from the property params: SBEffectTableProperty (FStructParams 0x146db3b10,
@@ -25,6 +25,9 @@
 // How SB runs them (read on the same build):
 // - 0x141bc8d40 starts an effect: the targets of ActiveTargetFilterAlias get the rows of ActiveTargetEffectAliasArray
 //   with the effect's caster. A row whose filter names enemies holds no stat here, so it changes none of theirs.
+// - 0x141c73660 picks a filter's targets. TargetType 9 (Target_LockOn) keeps only the actor at the caster's +0x630, the
+//   one EVE is locked on to (0 with no lock), after the same distance, state and wall tests as TargetType Enemy. The
+//   ...Lock rows are the scanner, the long shot and the stasis on that enemy. wheel/lock.h says when they are used.
 // - 0x141bcd290 works out a stat's value. FinalHPDamageReduceRate takes its rate off the damage, held between -5 and 1:
 //   the mark's -25 % adds a quarter. SB adds all rows of that stat up (0x141a64f60) and holds a boss at 90 to 100 %
 //   while nothing may hurt it (the Raven Beast's and the Elder's flights, a phase change). The mark would let a quarter
@@ -66,6 +69,10 @@ constexpr Patch kClassesPatches[] = {
     {0x024, Kind::f32, 1500.0f, nullptr}, // FarDistance
     // SBOClass_One4000
     {0x024, Kind::f32, 4000.0f, nullptr}, // FarDistance
+    // SBOClass_Lock1500
+    {0x014, Kind::u8, 9, nullptr}, // TargetType
+    // SBOClass_Lock4000
+    {0x014, Kind::u8, 9, nullptr}, // TargetType
     // SBOClass_HealPulse
     {0x174, Kind::f32, 35.0f, nullptr}, // CalculationValue
     {0x48c, Kind::name, 0, "None"},     // ExpansionFromAcquisitionAlias1
@@ -161,6 +168,10 @@ constexpr Patch kClassesPatches[] = {
     {0x1c0, Kind::names, 0, "SBOClass_LongShotHit"}, // ActiveTargetEffectAliasArray
     // SBOClass_LongShotHit
     {0x174, Kind::f32, -3.0f, nullptr}, // CalculationValue
+    // SBOClass_ScanLock
+    {0x1b8, Kind::name, 0, "SBOClass_Lock1500"}, // ActiveTargetFilterAlias
+    // SBOClass_LongShotLock
+    {0x1b8, Kind::name, 0, "SBOClass_Lock4000"}, // ActiveTargetFilterAlias
     // SBOClass_Counter
     {0x174, Kind::f32, 0.1f, nullptr}, // CalculationValue
     {0x198, Kind::u8, 2, nullptr},     // LifeType
@@ -181,6 +192,12 @@ constexpr Patch kClassesPatches[] = {
     {0x1c0, Kind::names, 0, "SBOClass_StasisB1|SBOClass_StasisB2|SBOClass_StasisB3"}, // ActiveTargetEffectAliasArray
     // SBOClass_StasisC
     {0x1c0, Kind::names, 0, "SBOClass_StasisC1|SBOClass_StasisC2|SBOClass_StasisC3"}, // ActiveTargetEffectAliasArray
+    // SBOClass_StasisALock
+    {0x1b8, Kind::name, 0, "SBOClass_Lock1500"}, // ActiveTargetFilterAlias
+    // SBOClass_StasisBLock
+    {0x1b8, Kind::name, 0, "SBOClass_Lock1500"}, // ActiveTargetFilterAlias
+    // SBOClass_StasisCLock
+    {0x1b8, Kind::name, 0, "SBOClass_Lock1500"}, // ActiveTargetFilterAlias
     // SBOClass_StasisA1
     {0x014, Kind::name, 0, "SBOClass_Stasis"},                 // Flag
     {0x090, Kind::names, 0, "M_Common_PhaseChangeReady"},      // ConditionActive_CheckNoneEffectAliasArray
@@ -232,46 +249,53 @@ constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
     {Table::filter, "SBOClass_One1500", "SBOClass_Area600", 9101902u, 1, 2},
     {Table::filter, "SBOClass_One4000", "SBOClass_One1500", 9101903u, 3, 1},
-    {Table::effect, "SBOClass_HealPulse", "Item_HP_Recovery", 9101001u, 4, 4},
-    {Table::effect, "SBOClass_SecondWind", "CheckHP_ATL_A", 9101002u, 8, 7},
-    {Table::effect, "SBOClass_SecondWindHeal", "SBOClass_HealPulse", 9101003u, 15, 1},
-    {Table::effect, "SBOClass_Sentry", "Item_Heal_Grenade_Area", 9101011u, 16, 7},
-    {Table::effect, "SBOClass_SentryHit", "Item_Trap_Grenade_Explode_Damage_Fixed", 9101012u, 23, 3},
-    {Table::effect, "SBOClass_ShieldUp", "Item_Buff_Defensive_MaxShield", 9101021u, 26, 3},
-    {Table::effect, "SBOClass_ShieldFill", "ShieldRecover_PC", 9101022u, 29, 3},
-    {Table::effect, "SBOClass_Brace", "FinalHPDamageReduceRate030_Infinite", 9101023u, 32, 4},
-    {Table::effect, "SBOClass_Battery", "Test_BetaGaugeFull", 9101031u, 36, 2},
-    {Table::effect, "SBOClass_Barrier", "M_Cocoon_Barrier", 9101032u, 38, 7},
-    {Table::effect, "SBOClass_Ricochet", "P_Eve_Buff_HPRecoverWhenAttack", 9101041u, 45, 4},
-    {Table::effect, "SBOClass_RicochetArea", "Item_Buff_Defensive_MaxShield", 9101042u, 49, 8},
-    {Table::effect, "SBOClass_RicochetHit", "SBOClass_SentryHit", 9101043u, 57, 1},
-    {Table::effect, "SBOClass_Shockwave", "SBOClass_RicochetArea", 9101044u, 58, 2},
-    {Table::effect, "SBOClass_ShockwaveHit", "SBOClass_SentryHit", 9101045u, 60, 1},
-    {Table::effect, "SBOClass_Scan", "SBOClass_Shockwave", 9101051u, 61, 2},
-    {Table::effect, "SBOClass_Mark", "T_WeakPointDamage", 9101052u, 63, 6},
-    {Table::effect, "SBOClass_LongShot", "SBOClass_Scan", 9101053u, 69, 3},
-    {Table::effect, "SBOClass_LongShotHit", "SBOClass_SentryHit", 9101054u, 72, 1},
-    {Table::effect, "SBOClass_Counter", "StoryEffect_IncreaseJustTime1", 9101061u, 73, 3},
-    {Table::effect, "SBOClass_Surge", "SBOClass_Ricochet", 9101062u, 76, 3},
-    {Table::effect, "SBOClass_SurgeHeal", "P_Eve_Buff_HPRecoverWhenAttack_GainHP", 9101063u, 79, 5},
-    {Table::effect, "SBOClass_StasisA", "SBOClass_Scan", 9101071u, 84, 1},
-    {Table::effect, "SBOClass_StasisB", "SBOClass_StasisA", 9101072u, 85, 1},
-    {Table::effect, "SBOClass_StasisC", "SBOClass_StasisA", 9101073u, 86, 1},
-    {Table::effect, "SBOClass_StasisA1", "MinimumHP_5p", 9101081u, 87, 9},
-    {Table::effect, "SBOClass_StasisA2", "SBOClass_StasisA1", 9101082u, 96, 2},
-    {Table::effect, "SBOClass_StasisA3", "SBOClass_StasisA1", 9101083u, 98, 2},
-    {Table::effect, "SBOClass_StasisB1", "SBOClass_StasisA1", 9101084u, 100, 1},
-    {Table::effect, "SBOClass_StasisB2", "SBOClass_StasisA2", 9101085u, 101, 1},
-    {Table::effect, "SBOClass_StasisB3", "SBOClass_StasisA3", 9101086u, 102, 1},
-    {Table::effect, "SBOClass_StasisC1", "SBOClass_StasisA1", 9101087u, 103, 1},
-    {Table::effect, "SBOClass_StasisC2", "SBOClass_StasisA2", 9101088u, 104, 1},
-    {Table::effect, "SBOClass_StasisC3", "SBOClass_StasisA3", 9101089u, 105, 1},
-    {Table::effect, "SBOClass_Breaker", "SBOClass_Shockwave", 9101091u, 106, 1},
-    {Table::effect, "SBOClass_BreakerHit", "Item_P_GrenadeAreaEffect_Percentage", 9101092u, 107, 2},
-    {Table::effect, "SBOClass_BreakerBoss", "Item_P_GrenadeAreaEffect_Percentage_Boss", 9101093u, 109, 1},
-    {Table::effect, "SBOClass_SlowA", "TestTimeSlow", 9101094u, 110, 4},
-    {Table::effect, "SBOClass_SlowB", "SBOClass_SlowA", 9101095u, 114, 1},
-    {Table::effect, "SBOClass_SlowC", "SBOClass_SlowA", 9101096u, 115, 1},
+    {Table::filter, "SBOClass_Lock1500", "SBOClass_One1500", 9101904u, 4, 1},
+    {Table::filter, "SBOClass_Lock4000", "SBOClass_One4000", 9101905u, 5, 1},
+    {Table::effect, "SBOClass_HealPulse", "Item_HP_Recovery", 9101001u, 6, 4},
+    {Table::effect, "SBOClass_SecondWind", "CheckHP_ATL_A", 9101002u, 10, 7},
+    {Table::effect, "SBOClass_SecondWindHeal", "SBOClass_HealPulse", 9101003u, 17, 1},
+    {Table::effect, "SBOClass_Sentry", "Item_Heal_Grenade_Area", 9101011u, 18, 7},
+    {Table::effect, "SBOClass_SentryHit", "Item_Trap_Grenade_Explode_Damage_Fixed", 9101012u, 25, 3},
+    {Table::effect, "SBOClass_ShieldUp", "Item_Buff_Defensive_MaxShield", 9101021u, 28, 3},
+    {Table::effect, "SBOClass_ShieldFill", "ShieldRecover_PC", 9101022u, 31, 3},
+    {Table::effect, "SBOClass_Brace", "FinalHPDamageReduceRate030_Infinite", 9101023u, 34, 4},
+    {Table::effect, "SBOClass_Battery", "Test_BetaGaugeFull", 9101031u, 38, 2},
+    {Table::effect, "SBOClass_Barrier", "M_Cocoon_Barrier", 9101032u, 40, 7},
+    {Table::effect, "SBOClass_Ricochet", "P_Eve_Buff_HPRecoverWhenAttack", 9101041u, 47, 4},
+    {Table::effect, "SBOClass_RicochetArea", "Item_Buff_Defensive_MaxShield", 9101042u, 51, 8},
+    {Table::effect, "SBOClass_RicochetHit", "SBOClass_SentryHit", 9101043u, 59, 1},
+    {Table::effect, "SBOClass_Shockwave", "SBOClass_RicochetArea", 9101044u, 60, 2},
+    {Table::effect, "SBOClass_ShockwaveHit", "SBOClass_SentryHit", 9101045u, 62, 1},
+    {Table::effect, "SBOClass_Scan", "SBOClass_Shockwave", 9101051u, 63, 2},
+    {Table::effect, "SBOClass_Mark", "T_WeakPointDamage", 9101052u, 65, 6},
+    {Table::effect, "SBOClass_LongShot", "SBOClass_Scan", 9101053u, 71, 3},
+    {Table::effect, "SBOClass_LongShotHit", "SBOClass_SentryHit", 9101054u, 74, 1},
+    {Table::effect, "SBOClass_ScanLock", "SBOClass_Scan", 9101055u, 75, 1},
+    {Table::effect, "SBOClass_LongShotLock", "SBOClass_LongShot", 9101056u, 76, 1},
+    {Table::effect, "SBOClass_Counter", "StoryEffect_IncreaseJustTime1", 9101061u, 77, 3},
+    {Table::effect, "SBOClass_Surge", "SBOClass_Ricochet", 9101062u, 80, 3},
+    {Table::effect, "SBOClass_SurgeHeal", "P_Eve_Buff_HPRecoverWhenAttack_GainHP", 9101063u, 83, 5},
+    {Table::effect, "SBOClass_StasisA", "SBOClass_Scan", 9101071u, 88, 1},
+    {Table::effect, "SBOClass_StasisB", "SBOClass_StasisA", 9101072u, 89, 1},
+    {Table::effect, "SBOClass_StasisC", "SBOClass_StasisA", 9101073u, 90, 1},
+    {Table::effect, "SBOClass_StasisALock", "SBOClass_StasisA", 9101074u, 91, 1},
+    {Table::effect, "SBOClass_StasisBLock", "SBOClass_StasisB", 9101075u, 92, 1},
+    {Table::effect, "SBOClass_StasisCLock", "SBOClass_StasisC", 9101076u, 93, 1},
+    {Table::effect, "SBOClass_StasisA1", "MinimumHP_5p", 9101081u, 94, 9},
+    {Table::effect, "SBOClass_StasisA2", "SBOClass_StasisA1", 9101082u, 103, 2},
+    {Table::effect, "SBOClass_StasisA3", "SBOClass_StasisA1", 9101083u, 105, 2},
+    {Table::effect, "SBOClass_StasisB1", "SBOClass_StasisA1", 9101084u, 107, 1},
+    {Table::effect, "SBOClass_StasisB2", "SBOClass_StasisA2", 9101085u, 108, 1},
+    {Table::effect, "SBOClass_StasisB3", "SBOClass_StasisA3", 9101086u, 109, 1},
+    {Table::effect, "SBOClass_StasisC1", "SBOClass_StasisA1", 9101087u, 110, 1},
+    {Table::effect, "SBOClass_StasisC2", "SBOClass_StasisA2", 9101088u, 111, 1},
+    {Table::effect, "SBOClass_StasisC3", "SBOClass_StasisA3", 9101089u, 112, 1},
+    {Table::effect, "SBOClass_Breaker", "SBOClass_Shockwave", 9101091u, 113, 1},
+    {Table::effect, "SBOClass_BreakerHit", "Item_P_GrenadeAreaEffect_Percentage", 9101092u, 114, 2},
+    {Table::effect, "SBOClass_BreakerBoss", "Item_P_GrenadeAreaEffect_Percentage_Boss", 9101093u, 116, 1},
+    {Table::effect, "SBOClass_SlowA", "TestTimeSlow", 9101094u, 117, 4},
+    {Table::effect, "SBOClass_SlowB", "SBOClass_SlowA", 9101095u, 121, 1},
+    {Table::effect, "SBOClass_SlowC", "SBOClass_SlowA", 9101096u, 122, 1},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

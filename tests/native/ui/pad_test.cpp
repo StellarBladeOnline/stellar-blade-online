@@ -549,6 +549,20 @@ int main() {
       k.press(key(PadKeys::kDpadLeft), 0, false);
       step(true, t += 16), step(true, t += 16);
       assert(held() == 1 && sector() == 0);
+      // The class wheel's button: its fresh press ends the cancel only while it is armed.
+      k.release(key(PadKeys::kDpadLeft), 0);
+      step(false, t += 16), step(true, t += 16);
+      const auto press = [&] {
+        k.press(key(PadKeys::kDpadUp), 0, false);
+        step(true, t += 16), step(true, t += 16);
+        k.release(key(PadKeys::kDpadUp), 0);
+      };
+      press();
+      assert(sector() == 73);
+      step(true, t += 16), step(true, t += 16);
+      f.hold = PadState::DPAD_UP;
+      press();
+      assert(sector() == 0);
     }
   }
   { // The Online tab's event goes in the ring in order with the pad's, and a full ring drops the newest.

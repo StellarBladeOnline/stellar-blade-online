@@ -1364,6 +1364,11 @@ bool step() {
       event(sbo::pose::ask_scaling(sbo::parse_request(request)));
       request.clear();
       break;
+    case sbo::Command::tool: // The class wheel's button and grenades: the game thread's.
+      if (const std::string said = sbo::pose::ask_tool(sbo::parse_request(request)); !said.empty())
+        event(said);
+      request.clear();
+      break;
     case sbo::Command::raid: // Raid bosses: refused with nospot until a raid spot is read in game.
       event(sbo::pose::ask_raid(sbo::parse_request(request)));
       request.clear();
@@ -1607,6 +1612,7 @@ bool step() {
     sbo::pose::sprun_pass();
     sbo::pose::tiers_pass();
     sbo::pose::scaling_pass();
+    sbo::pose::tool_pass();
     sbo::pose::photohunt_pass();
     sbo::pose::loading_pass();
     sbo::pose::sky_pass();

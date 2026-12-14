@@ -643,6 +643,8 @@ return {
         why_rifle='請先收起步槍。',
         why_bike='請先下機車。',
         why_enemy='附近沒有敵人。',
+        why_wheel='現在無法開啟職業輪盤。',
+        page_tools='工具',page_grenades='手榴彈',ready='%s：就緒',left='%s：%d秒',release='放開：使用',
         why_wait='該工具將在%d秒後就緒。'},
     escalation={title='升級挑戰',no_save='請先載入合作存檔',wait='正在讀取此存檔',unfinished='請先通關劇情',
         unfinished_why='在此存檔中通關劇情即可開啟升級挑戰。任何結局都算。',broken='升級挑戰檔案已損壞',

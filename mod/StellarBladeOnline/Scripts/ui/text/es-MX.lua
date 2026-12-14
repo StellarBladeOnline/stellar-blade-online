@@ -819,6 +819,8 @@ return {
         why_rifle='Guarda primero el rifle.',
         why_bike='Bájate primero de la moto.',
         why_enemy='Ningún enemigo está lo bastante cerca.',
+        why_wheel='La rueda de clase no se puede abrir ahora.',
+        page_tools='Herramientas',page_grenades='Granadas',ready='%s: lista',left='%s: %d s',release='Soltar: usar',
         why_wait='Esta herramienta estará lista en %d s.'},
     escalation={title='Escalada',no_save='Carga antes una partida coop',wait='Leyendo esta partida',
         unfinished='Termina antes la historia',

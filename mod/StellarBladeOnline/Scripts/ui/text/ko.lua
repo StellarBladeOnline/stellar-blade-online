@@ -706,6 +706,8 @@ return {
         why_rifle='먼저 소총을 집어넣으세요.',
         why_bike='먼저 바이크에서 내리세요.',
         why_enemy='가까이에 적이 없습니다.',
+        why_wheel='지금은 클래스 휠을 열 수 없습니다.',
+        page_tools='도구',page_grenades='수류탄',ready='%s: 준비됨',left='%s: %d초',release='떼기: 사용',
         why_wait='이 도구는 %d초 뒤에 준비됩니다.'},
     escalation={title='에스컬레이션',no_save='먼저 코옵 세이브를 불러오세요',wait='이 세이브를 읽는 중',unfinished='먼저 스토리를 완료하세요',
         unfinished_why='이 세이브에서 스토리를 완료하면 에스컬레이션이 열립니다. 어떤 엔딩이든 됩니다.',broken='에스컬레이션 파일이 손상됨',

@@ -823,6 +823,8 @@ return {
         why_rifle='Metti prima via il fucile.',
         why_bike='Scendi prima dalla moto.',
         why_enemy='Nessun nemico è abbastanza vicino.',
+        why_wheel='La ruota della classe non può aprirsi ora.',
+        page_tools='Strumenti',page_grenades='Granate',ready='%s: pronto',left='%s: %d s',release='Rilascia: usa',
         why_wait='Questo strumento è pronto tra %d s.'},
     escalation={title='Escalation',no_save='Carica prima una partita coop',wait='Lettura di questo salvataggio',
         unfinished='Finisci prima la storia',

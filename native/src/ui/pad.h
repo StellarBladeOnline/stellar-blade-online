@@ -429,11 +429,13 @@ private:
 // wheel held across that change would then read "not held" and play its slot: each change arms cancels(), which stays
 // true (no timer: a game that hitches after an alt-tab still gets it) until a fresh D-pad press, a hold that began
 // after the change. sbo_held and sbo_stick then answer "not in front" (2 and 73), so a wheel held across the change
-// closes with nothing played. A new wheel needs a new D-pad hold, so it starts clean.
+// closes with nothing played. A new wheel needs a new D-pad hold, so it starts clean. The class wheel opens by its own
+// button: hold has its bits while it is armed (fight/classes/wheel_game.inc), so a press of it counts the same way.
 class PadFocus {
 public:
+  uint16_t hold = 0; // More buttons whose fresh press ends cancels(). 0: the D-pad's alone.
   bool poll(bool in_front, Pad &pad, PadKeys &keys, uint64_t now_ms) {
-    const bool dpad = (pad.held() & (PadState::DPAD_LEFT | PadState::DPAD_RIGHT)) != 0;
+    const bool dpad = (pad.held() & (PadState::DPAD_LEFT | PadState::DPAD_RIGHT | hold)) != 0;
     if (dpad && !dpad_)
       armed_ = false; // A fresh press (the last poll's state).
     dpad_ = dpad;
@@ -451,7 +453,7 @@ public:
     return false;
   }
 
-  // True from a change of focus until the next fresh D-pad press. which: 0 sbo_held, 1 sbo_stick.
+  // True from a change of focus until the next fresh press of the D-pad or of hold. which: 0 sbo_held, 1 sbo_stick.
   bool cancels(int) const { return armed_; }
 
 private:

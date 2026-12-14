@@ -824,6 +824,8 @@ return {
         why_rifle='Steck zuerst das Gewehr weg.',
         why_bike='Steig zuerst vom Motorrad ab.',
         why_enemy='Kein Gegner ist nah genug.',
+        why_wheel='Das Klassenrad lässt sich gerade nicht öffnen.',
+        page_tools='Werkzeuge',page_grenades='Granaten',ready='%s: bereit',left='%s: %d s',release='Loslassen: nutzen',
         why_wait='Dieses Werkzeug ist in %d s wieder bereit.'},
     escalation={title='Eskalation',no_save='Lade zuerst einen Koop-Spielstand',wait='Spielstand wird gelesen',
         unfinished='Beende zuerst die Story',

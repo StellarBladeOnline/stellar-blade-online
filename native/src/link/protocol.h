@@ -1192,13 +1192,16 @@ inline std::string masked(std::string_view text) {
 // pair is linked: a kill within 50 m pays) and the test word "tiers force <0-7>". For raid bosses
 // (world/raids/raid.h) "raid spawn" with its ten fields (eleven for a pair), "raid drop" and "raid warm" with object
 // paths or off. For Enemy scaling (fight/scaling/scaling.h) "scaling set <n 1-4> <hp> <balance> <attack> <boss>"
-// (scales 1 to 10 as millionths() reads them) and "scaling off".
+// (scales 1 to 10 as millionths() reads them) and "scaling off". For the class wheel (fight/classes/wheel/hold.h)
+// "tool on <pad bits 0-65535> <key 0-255> <key 0-255>" (the hold button's XInput bits and virtual keys, 0 for none),
+// "tool off" and "tool grenade <index 0-31>" (the grenade to select, by its index in SB's wheel).
 enum class Command {
   none, host, invite, join, leave, report, off, loopback, record, replay, nightop, fight, freeze, saves, allow, deny,
   remove, copy, quests, camps, travel, mark, rows, gate, anim, shortcut, devinfo, gift, items, nightshop, roxanne,
   signal, match, mute, sbo, guardtext, hud, loading, world, scenes, bike, block, unblock, list, where, rules, sky,
   pausetab, popups, nopause, teamshop, score, spot, rest, mode, fishbook, dr, race, photohunt, spectate, sboxion,
-  closet, weather, realm, gm, friends, entry, sprun, tiers, raid, scaling
+  closet, weather, realm, gm, friends, entry, sprun, tiers, raid, scaling,
+  tool
 };
 constexpr size_t kMaxStage = 40; // sprun start: the stage word's bytes at most (online/modes/sp/run.h's kStageChars).
 constexpr uint32_t kMaxTierRate = 10'000'000; // tiers set: a rate of 10 in millionths.
@@ -1388,6 +1391,9 @@ struct Request {
   std::array<int32_t, 3> effects{}; // tiers set: the EffectTable ids, 0 for none.
   uint8_t scaling = 0;              // scaling: 1 set (number: the players), 2 off.
   std::array<uint32_t, 4> scales{}; // scaling set: hp, balance, attack and boss hp in millionths.
+  uint8_t tool = 0;                 // tool: 1 on (tool_pad, tool_keys), 2 off, 3 grenade (number: the index).
+  uint16_t tool_pad = 0;            // tool on: the hold button's XInput bits.
+  std::array<uint8_t, 2> tool_keys{}; // tool on: its virtual keys, 0 for none.
   uint8_t raid = 0;             // raid: 1 spawn (text: its ten or eleven fields), 2 drop, 3 warm (text: its words).
   uint32_t ask = 0;             // items, fishbook, photohunt: Lua's number for its answer.
   RealmAsk realm = RealmAsk::off; // realm: what.
@@ -1931,6 +1937,19 @@ inline Request parse_request(std::string text) {
       ok = millionths(w[3 + i], kMaxScaling, r.scales[i]) && r.scales[i] >= kMinScaling;
     if (ok)
       r.command = Command::scaling, r.scaling = 1, r.number = static_cast<uint32_t>(n);
+  } else if (text == "tool off") {
+    r.command = Command::tool, r.tool = 2;
+  } else if (text.rfind("tool on ", 0) == 0) {
+    std::string w[5];
+    uint64_t bits = 0, key[2] = {};
+    if (split(text, w, 5, nullptr) && number(w[2], bits) && bits <= UINT16_MAX && number(w[3], key[0]) &&
+        key[0] <= UINT8_MAX && number(w[4], key[1]) && key[1] <= UINT8_MAX)
+      r.command = Command::tool, r.tool = 1, r.tool_pad = static_cast<uint16_t>(bits),
+      r.tool_keys = {static_cast<uint8_t>(key[0]), static_cast<uint8_t>(key[1])};
+  } else if (text.rfind("tool grenade ", 0) == 0) {
+    uint64_t n = 0;
+    if (number(text.substr(13), n) && n < 32)
+      r.command = Command::tool, r.tool = 3, r.number = static_cast<uint32_t>(n);
   } else if (text == "raid drop") {
     r.command = Command::raid, r.raid = 2;
   } else if (text.rfind("raid warm ", 0) == 0) { // raid.h's parse_warm checks the words.

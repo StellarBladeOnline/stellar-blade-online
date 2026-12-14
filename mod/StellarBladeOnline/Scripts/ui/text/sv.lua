@@ -785,6 +785,8 @@ return {
         why_rifle='Lägg undan geväret först.',
         why_bike='Kliv av motorcykeln först.',
         why_enemy='Ingen fiende är tillräckligt nära.',
+        why_wheel='Klasshjulet kan inte öppnas just nu.',
+        page_tools='Verktyg',page_grenades='Granater',ready='%s: klart',left='%s: %d s',release='Släpp: använd',
         why_wait='Verktyget är klart igen om %d s.'},
     escalation={title='Eskalering',no_save='Ladda först en coop-sparfil',wait='Sparfilen läses',
         unfinished='Avsluta först berättelsen',

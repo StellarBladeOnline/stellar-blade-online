@@ -1204,7 +1204,7 @@ USAGE='Use: sbo puppet | host [public|friends|invitation|closed] | invite | list
     ..'tiers [on|off|pay|force <1-3|boss>] | '
     ..'raid [status|list|go <tier>|leave|spot|zones|try <boss> <tier>|try off|gap <0|1|2|auto>] | '
     ..'tour [status|here] | '
-    ..'class [status|pick <name|none>|tool <1-3>|ready|band <a|b|c|auto>] | escalation [status|open] | '
+    ..'class [status|pick <name|none>|tool <1-3>|wheel|ready|band <a|b|c|auto>] | escalation [status|open] | '
     ..'recruiter [off] | '
     ..'gift [send <item> [count]|take [n]] | '
     ..'race record <name>|cp|save [laps]|cancel|start <name>|quit|match [status|pick <track>] | '
@@ -1220,6 +1220,9 @@ pd={q={},calls=0,missing=false}
 -- (stick: the right stick's sector, held: 1 D-pad Left, 3 D-pad Right, 4 both, fkey: the F-key held); missing: an older DLL
 -- without them.
 wh={stick=0,held=0,fkey=0,missing=false,mouse={1920,1080},centred=0}
+-- The native part's class wheel reads (sbo_tool, sbo_tool_lock): tool: the next answers to sbo_tool, 0 once empty; lock:
+-- the metres to the locked enemy; polls: how often sbo_tool was asked; missing: an older DLL without them.
+ct={tool={},lock=0,polls=0,missing=false}
 -- The native part's pad reads for the closet: sbo_padbits hands back 1 + bits of its 16 arguments (bits: 1 X, 2 L3, 4
 -- R3, 8 Back), sbo_levels the next of levels in turn of its 390 (1 + 65 * which + the level, closet/keys.h's
 -- pad_level); calls: sbo_levels' calls; missing: an older DLL without them.
@@ -1325,6 +1328,16 @@ function load_main(with_native,no_folder,source)
                 return table.unpack({...},1,wh[word])
             end
         end
+        if name=='sbo_tool' or name=='sbo_tool_lock' then
+            if ct.missing then return nil,'not exported' end
+            local tool=name=='sbo_tool'
+            return function(...)
+                assert(select('#',...)==(tool and 5 or 60),name..': the most it hands back')
+                if not tool then return table.unpack({...},1,ct.lock) end
+                ct.polls=ct.polls+1
+                return table.unpack({...},1,table.remove(ct.tool,1) or 0)
+            end
+        end
         if name=='sbo_padbits' or name=='sbo_levels' then
             if pr.missing then return nil,'not exported' end
             local most=name=='sbo_padbits' and 16 or 390
@@ -1392,6 +1405,7 @@ function load_main(with_native,no_folder,source)
     pe.calls,pp.calls,ps.calls,pa.calls,po.calls=0,0,0,0,0
     eh.names={}
     wh.stick,wh.held,wh.fkey,wh.mouse,wh.centred=0,0,0,{1920,1080},0
+    ct.tool,ct.lock,ct.polls={},0,0
     pr.bits,pr.levels,pr.calls=0,{1+32,1+65+32,1+130,1+195},0 -- At rest: the sticks centred, the triggers let go.
     kh.bits=0
     printed,handler,loops,asked,huds,sessions,ticks,active,withdrawn,captured,states={},nil,{},{},{},{},0,false,{},{},{}
