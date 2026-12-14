@@ -18,7 +18,7 @@
 namespace sbo::class_burst {
 
 // float(fsb, FName command, float *cooltime): the seconds left. FLT_MAX when the command is not in EVE's stance or
-// leads to no skill she owns, and cooltime is then not written. Else cooltime gets the CoolTime (SkillTable +0x124) of
+// leads to no skill she owns. It does not write cooltime then. Else cooltime gets the CoolTime (SkillTable +0x124) of
 // the skill the command points to now.
 constexpr uint64_t kRemaining = 0x141a511d0;
 constexpr float kNone = FLT_MAX;
