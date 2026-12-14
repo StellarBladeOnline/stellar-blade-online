@@ -61,6 +61,22 @@ inline float body_time(float left, int32_t char_id, bool covers) {
   return left > most ? most : left;
 }
 
+// Providence's CharacterTable row (RL_B_ExoSuit_001). It cannot die alone: the last steps of its M_ExoSuit_AreaExplosion
+// put MinimumHP_30p on it, so no hit takes its HP below 30 % of MaxHP. Only the stance M_ExoSuit_Phase3 ends that row
+// (its StartEffect has MinimumHP_Dispel), and it starts below 30 %: FUN_141a66760 (check 2, UnderRate) asks for HP
+// (FSBActor +0x11c) / MaxHP (+0x120) strictly under 30 x 0.01 (0x14674f354). The story goes on with a scene at 30 %
+// (game/boss_rows.h's Nest_10 rows), which a raid has not. So the watch puts SB's own MinimumHP_Dispel on it while its
+// HP is held at that floor: the next hit takes it below 30 % and SB starts the stance. No other raid boss waits for a
+// rate: their phase rows or steps end their floors.
+constexpr int32_t kProvidence = 985040120;
+constexpr int32_t kFloorDispel = 1001323; // EffectTable MinimumHP_Dispel: ends every row with the flag MinimumHP
+constexpr uint64_t kHeldMs = 1000;        // between two of them, should SB refuse one
+constexpr float kLastFloor = 0.305f;      // of MaxHP: over its last floor (30 %), under the one before (31 %)
+// floor: stat 107, MinimumHP (game/types.h's kMinimumHp).
+inline bool held(int32_t char_id, float hp, float floor, float max_hp) {
+  return char_id == kProvidence && hp > 0 && floor > 0 && hp <= floor && floor <= max_hp * kLastFloor;
+}
+
 // What Tachy's body does in that time: she goes down with a show of her own animation, then goes away under
 // M_Common_WarpLarge, the despawn show SB plays for other large monsters.
 // FUN_141ab0810 plays a row's despawn show with these calls, in this order, on the registry 0x1470373c8:

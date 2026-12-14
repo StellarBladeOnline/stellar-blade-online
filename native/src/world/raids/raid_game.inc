@@ -127,6 +127,21 @@ __declspec(noinline) void raid_tell_up(int i, float max_hp, float attack, float 
     raid_say(line.c_str());
 }
 
+// SB's MinimumHP_Dispel on a boss held at a floor that nothing else ends (raid.h's held), put on itself as
+// fight/tiers/tiers_game.inc puts its rows on an enemy.
+__declspec(noinline) void raid_let_down(uint64_t logic, uint64_t la, uint32_t guid) {
+  static uint64_t last = 0; // the job's
+  const uint64_t now = clock_us() / 1000;
+  if (last && now - last < raids::kHeldMs)
+    return;
+  last = now;
+  static const float kZero[3] = {};
+  void *const boss = reinterpret_cast<void *>(la);
+  const bool put = game_function<ApplyEffect>(kApplyEffect)(reinterpret_cast<void *>(logic), boss, boss,
+                                                            raids::kFloorDispel, kZero, 0, nullptr) != nullptr;
+  raid_say(("raid boss " + std::to_string(guid) + ": its last HP floor " + (put ? "ended" : "stays (refused)")).c_str());
+}
+
 // The last run's work under raid_m (sbo off when off, else a latch): raid.h's finish, each live boss despawned now.
 void raid_finish(bool off, uint64_t logic, uint32_t turn) {
   raid_core.finish(off, [&](uint32_t g) { raid_despawn(logic, turn, g); });
@@ -183,6 +198,11 @@ void raid_turn(uint64_t logic, uint32_t turn) {
       }
       seen[i].hp = int32_t(at<float>(fsb + fight::kStatBase + 4 * size_t(raids::kStatHp))); // stat 1, HP
       seen[i].last_player = at<uint32_t>(la + fight::kLastPlayer);                    // logic actor +0x638
+      if (raid_raised[i] && !raids::dead(seen[i].life) &&
+          raids::held(i ? raid_core.spawn().char2 : raid_core.spawn().char_id,
+                      at<float>(fsb + fight::kStatBase + 4 * size_t(raids::kStatHp)),
+                      at<float>(fsb + fight::kMinimumHp), at<float>(fsb + fight::kStatBase + 4 * size_t(raids::kStatMaxHp))))
+        raid_let_down(logic, la, raid_core.guid(i));
       if (raids::dead(seen[i].life)) { // once: a boss down is not read again
         const int32_t char_id = i ? raid_core.spawn().char2 : raid_core.spawn().char_id;
         *reinterpret_cast<float *>(la + raids::kBodyTime) =

@@ -488,6 +488,16 @@ int main() {
     Clock p;
     assert(p.at(5000, true) == 5000 && p.at(5016, true) == 5000); // its first frame in a pause
   }
+  { // Providence held at its last floor (numbers read in game: 30 % of 6264855), and nothing else
+    const float max = 6264855;
+    assert(held(kProvidence, 1879456, 1879456, max));
+    assert(held(kProvidence, 1000000, 1879456, max)); // the floor again in its last phase
+    assert(!held(kProvidence, 1942105, 1942105, max)); // 31 %: SB's own explosion ends that one
+    assert(!held(kProvidence, 4385398, 4385398, max)); // 70 %: its phase 2
+    assert(!held(kProvidence, 2000000, 1879456, max)); // not down to it yet
+    assert(!held(kProvidence, 1879456, 0, max) && !held(kProvidence, 0, 1879456, max) && !held(kProvidence, 0, 0, 0));
+    assert(!held(kTachy, 1879456, 1879456, max));
+  }
   { // a fight's two log lines: the numbers at the raise, then the last ones with the seconds
     Fight f;
     assert(f.over("killed", 500) == ""); // no first line: no last one
