@@ -50,9 +50,10 @@ for _,id in ipairs(Roster.list) do
         assert(row.body:gsub('_Body%.','_Neck.'):gsub('_Body$','_Neck')==row.neck,id..": not her body's outfit")
     else assert(row.neck==nil,id..' has a neck') end
 end
--- A row's skin (characters/stage.lua's skin step): each key a game object path, each value an object path in SBO's
--- pak. Lily's rows take their group's map from characters/skins.lua: 56 EVE skin materials, each with the MIC baked
--- for that group. Shower shares Rainy's group, DayOff OffDuty's.
+-- A row's skin (characters/stage.lua's skin step): each key a game object path (an EVE skin material) or
+-- '<suit mesh>|<EVE skin material>' with both game object paths and the material a key of its own, each value an object
+-- path in SBO's pak. Lily's rows take their group's map from characters/skins.lua: 56 EVE skin materials, each with
+-- the MIC baked for that group. Shower shares Rainy's group, DayOff OffDuty's.
 local GROUP={lily='lily',lily_stargazer='lily_stargazer',lily_rainy='lily_rainy',lily_shower='lily_rainy',
     lily_offduty='lily_offduty',lily_dayoff='lily_offduty',lily_yorha='lily_yorha'}
 local function object_path(p)
@@ -63,19 +64,43 @@ for _,id in ipairs(Roster.list) do
     local row=Roster.get(id)
     assert(row.skin==nil or type(row.skin)=='table',id..' skin')
     for from,to in pairs(row.skin or {}) do
-        assert(object_path(from) and not from:find('^/Game/Art/Character/SBO/'),id..' skin key '..tostring(from))
+        local mesh,mat=tostring(from):match('^([^|]+)|(.+)$')
+        for _,p in ipairs(mesh and {mesh,mat} or {from}) do
+            assert(object_path(p) and not p:find('^/Game/Art/Character/SBO/'),id..' skin key '..tostring(from))
+        end
+        assert(not mesh or row.skin[mat],id..' skin key '..tostring(from)..': its material has no key of its own')
         assert(object_path(to) and to:find('^/Game/Art/Character/SBO/'),id..' skin '..tostring(to))
     end
     if GROUP[id] then
         local n=0
         for from,to in pairs(row.skin or {}) do
-            n=n+1
+            if not from:find('|',1,true) then n=n+1 end
             local group=to:match('/MI_SBO_(lily_stargazer)_') or to:match('/MI_SBO_(lily_rainy)_')
                 or to:match('/MI_SBO_(lily_offduty)_') or to:match('/MI_SBO_(lily_yorha)_') or to:match('/MI_SBO_(lily)_')
             assert(group==GROUP[id],id..': '..to..' is not of group '..GROUP[id])
         end
         assert(n==56,id..' has skin for '..n..' EVE skin materials, not 56')
     else assert(row.skin==nil,id..' has skin') end
+end
+-- Roster.skin_on, the skin step's lookup: a '<suit mesh>|<material>' key wins over the material's own key on that mesh
+-- only. The map of a mesh is made once.
+local MAT='/Game/Art/Character/PC/CH_P_EVE_08/MI_CH_P_EVE_08_Skin.MI_CH_P_EVE_08_Skin'
+local MAT2='/Game/Art/Character/PC/CH_P_EVE_03/MI_CH_P_EVE_03_Skin.MI_CH_P_EVE_03_Skin'
+local MESH='/Game/Art/Character/PC/CH_P_EVE_03/CH_P_EVE_03_Body.CH_P_EVE_03_Body'
+local OTHER='/Game/Art/Character/PC/CH_P_EVE_11/CH_P_EVE_11.CH_P_EVE_11'
+local skin={[MAT]='plain',[MAT2]='plain2',[MESH..'|'..MAT]='own'}
+local on,off=Roster.skin_on(skin,MESH),Roster.skin_on(skin,OTHER)
+assert(on[MAT]=='own' and on[MAT2]=='plain2' and on[MESH..'|'..MAT]==nil,'On its mesh: its own key, then the plain')
+assert(off[MAT]=='plain' and off[MAT2]=='plain2' and off[MESH..'|'..MAT]==nil,'On another mesh: the plain key')
+assert(Roster.skin_on(skin,nil)[MAT]=='plain','No mesh: the plain key')
+assert(Roster.skin_on(skin,MESH)==on and Roster.skin_on(skin,OTHER)==off,'Made once')
+for id,group in pairs(GROUP) do
+    local row=Roster.get(id)
+    for from,to in pairs(row.skin) do
+        local mesh,mat=from:match('^([^|]+)|(.+)$')
+        if mesh then assert(Roster.skin_on(row.skin,mesh)[mat]==to,id..' '..from)
+        else assert(Roster.skin_on(row.skin,'/Game/SBO_Test/NoSuit.NoSuit')[from]==to,id..' '..from..' in '..group) end
+    end
 end
 assert(Roster.get('eve')==nil,'EVE has no row')
 print('characters_roster_test ok')
