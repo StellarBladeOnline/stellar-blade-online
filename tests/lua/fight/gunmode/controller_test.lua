@@ -79,16 +79,16 @@ assert(resets==3,'a controller at the old address resets gun mode: '..resets)
 frames(gun,300)
 assert(resets==3,'once for it: '..resets)
 
--- 6. fallen(): the engine line's bike_life= 2 (Coma) to 5 (Destroy): a dead body's timer moves life 3 to 4 and 5 while
+-- 6. fallen(): the engine line's gun_life= 2 (Coma) to 5 (Destroy): a dead body's timer moves life 3 to 4 and 5 while
 --    the death screen waits. Any other life, no word, no line or no link: false. A refused status read: nil.
 assert(env.fallen()==false,'no link: not down')
 local text
 M.link={status=function() return text end}
 for value,want in pairs({['2']=true,['3']=true,['4']=true,['5']=true,['0']=false,['1']=false,['6']=false,['23']=false}) do
-    text='tiers=on\nengine=on me=234 bike_life='..value..' race_hold=0\nraid=idle'
+    text='tiers=on\nengine=on me=234 gun_life='..value..' race_hold=0\nraid=idle'
     assert(env.fallen()==want,'life '..value)
 end
-for _,t in ipairs({'engine=on me=234 bike=ready','other=on bike_life=2'}) do
+for _,t in ipairs({'engine=on me=234 bike=ready','other=on gun_life=2','engine=on bike_life=2'}) do
     text=t
     assert(env.fallen()==false,'not down: '..t)
 end

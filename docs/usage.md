@@ -515,7 +515,7 @@ line the mod writes to its logs. `sbo-status.txt` in the mod folder holds the sa
   `refused:<why>` or `fault`, see [Emotes](eve/eve.md#emotes-sbo-emote)), `bike=<off|loading|ready|failed:<why>|fault>
   bike_gate=<on|off|refused:<why>>` and `bike_life=<n>` (the
   [bike](vehicles/bike-internals.md#status-words-and-the-latch)'s preload, the game's actions while EVE rides, her life
-  state), `keep=<asked> <settled> <in>` or `keep=fault` (the counts of the
+  state), `gun_life=<n>` (EVE's life state for [gun mode](fight/gunmode.md)'s death screen keys), `keep=<asked> <settled> <in>` or `keep=fault` (the counts of the
   [keep](dev/architecture.md#files-shared-by-lua-and-the-native-part)'s paths: asked by Lua, settled, found in
   memory), `theater=<none|sequence|->` or `theater=fault` (SB's theater, read every 100 ms: `none`, the sequence it
   plays, or `-` while its first take loads or its name is not read), `items=<ask> <count>` or `items=<ask> none <why>`
