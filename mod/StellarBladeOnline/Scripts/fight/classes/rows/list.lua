@@ -29,7 +29,8 @@ local WIND_END='{"checkActorStat":"ActorStatType_HP","checkActorStatCompare":"Le
 -- The barrier's end: shots take nothing from EVE any more. Above that they would heal her.
 local BARRIER_END='{"checkActorStat":"ActorStatType_RangeAttackDamageReductionRate","checkActorStatCompare":'
     ..'"GreaterOrEqual","checkActorStatValue":1}'
--- The mark's end: the enemy takes 89 % less damage or better without the mark (the header has the sum).
+-- The mark's end: the stat reads 0.445 or more with the mark's own rate in it. Without the mark that is 70.5 % less
+-- damage before any step and 89.5 % with all its steps (the header has the sum).
 local MARK_END='{"checkActorStat":"ActorStatType_FinalHPDamageReduceRate","checkActorStatCompare":"GreaterOrEqual",'
     ..'"checkActorStatValue":0.445}'
 -- A slow field: the filter of the enemies in it and what it adds to their speed in percent.
