@@ -820,18 +820,34 @@ for name in pairs(CULTURES) do
     for _,k in ipairs({'title','off'}) do fits(name..'.raid_glow.'..k,g[k],LABEL) end
     fits(name..'.raid_glow.chosen',g.chosen,VALUE)
     for _,k in ipairs({'locked_why','note','write'}) do fits(name..'.raid_glow.'..k,g[k]:format(6),78) end
-    -- The Escalation page (story/escalation/ui/page.lua): its title and row labels with a one-digit tier, its notes
-    -- within two lines of 78 columns, the notice of a raised tier.
+    -- The Escalation page (story/escalation/ui/page.lua): its title and row labels with a one-digit tier, the area of
+    -- each of the 14 missions after its number, its notes within two lines of 78 columns, the notices of a mission done
+    -- and of a raised tier.
     local e=w.escalation
-    for _,k in ipairs({'title','no_save','wait','unfinished','broken','open','tier','next','next_god','top'}) do
+    for _,k in ipairs({'title','no_save','wait','unfinished','broken','open','tier','top'}) do
         fits(name..'.escalation.'..k,e[k]:format(6),LABEL)
     end
-    for _,k in ipairs({'unfinished_why','broken_why','confirm','opened','unwritten','how','how_god'}) do
+    fits(name..'.escalation.done',e.done:format(14),LABEL)
+    for _,k in ipairs({'unfinished_why','broken_why','confirm','opened','unwritten','how','top'}) do
         fits(name..'.escalation.'..k,e[k],156)
         assert(not e[k]:find('%',1,true),name..'.escalation.'..k..': a %')
     end
-    for _,k in ipairs({'tier','next','raised'}) do assert(specs(e[k])=='%d',name..'.escalation.'..k..': one %d') end
+    assert(#e.areas==14,name..'.escalation.areas: 14 missions')
+    for i,area in ipairs(e.areas) do fits(name..'.escalation.areas.'..i,i..'  '..area,LABEL) end
+    for _,k in ipairs({'is_done','is_open'}) do fits(name..'.escalation.'..k,e[k],VALUE) end
+    for _,k in ipairs({'mission_open','mission_end'}) do
+        assert(specs(e[k])=='%d',name..'.escalation.'..k..': the slot')
+        fits(name..'.escalation.'..k,e[k]:format(5),156)
+    end
+    assert(specs(e.mission_replay)=='%d %d' and e.mission_replay:format(3,2):find('3.*sbo replay eidos7 2'),
+        name..'.escalation.mission_replay: the slot, then the command')
+    fits(name..'.escalation.mission_replay',e.mission_replay:format(3,2),156)
+    -- What the first Select on Open says: the enemies fight at tier 1 from then on, a second Select within 3 s opens it.
+    assert(e.confirm:find('1.*3'),name..'.escalation.confirm: tier 1, 3 s')
+    for _,k in ipairs({'tier','done','raised'}) do assert(specs(e[k])=='%d',name..'.escalation.'..k..': one %d') end
     assert(Chat.clean(e.raised:format(6))==e.raised:format(6),name..'.escalation.raised: over 200 bytes or a control')
+    local done=e.mission:format(6,14)
+    assert(done:find('6.*14.*14') and Chat.clean(done)==done,name..'.escalation.mission: the tier, then the count')
     -- sbo replay eidos7's two notices (story/replay/commands.lua), shown as they are. alone comes from the native part
     -- in English (link/core.h's kAloneNotice) and is shown in the menu's language.
     for _,k in ipairs({'again','asked','alone'}) do

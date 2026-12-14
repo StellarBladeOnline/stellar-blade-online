@@ -4,11 +4,12 @@
 -- The wiring of world tiers (fight/tiers/): SP's world tier lines on the open world's enemies, their kills paid in Beta
 -- Seeds through online.modes.sp's sp_world export. Without SP installed it opens no file and sends the native part
 -- tiers off only, except on a guest of a Coop session: her game runs the host's group with no journal.
+-- story.escalation's tier, read through M.escalation, is the least tier of every eligible enemy.
 -- main/pass.lua ticks M.tiers every 250 ms, also after sbo off (the tick then takes the kills it saw and asks
 -- nothing; its first tick after sbo off gives the raised enemies their own look back). The page (ui/page.lua,
 -- export tiers_page) is a page on the SBO menu's Modes tab while SP is installed. sbo tiers is commands.lua's.
 return {
-uses={'online.modes.sp','online.modes.race'},
+uses={'online.modes.sp','online.modes.race','story.escalation'},
 exports={'tiers','tiers_page','tiers_hurt'},
 new=function(M)
 local print=M.print
@@ -38,6 +39,7 @@ M.tiers=Tiers.new({
     -- online modes through the link mode.
     runs={function() if M.race.armed()==true then return 'a race is on' end end},
     mode=function() return M.link and M.link.mode() end,
+    base=function() return M.escalation.tier() end, -- nil while closed and with that module off.
     paused=function() return M.kit~=nil and M.kit.paused(true) end,
     -- The host decides world tiers in a Coop session: his on or off, seed and lines go to every guest on mode word
     -- tiers. The pair is linked as fight/scaling/wiring.lua's pair() says (a host or guest session with the friend

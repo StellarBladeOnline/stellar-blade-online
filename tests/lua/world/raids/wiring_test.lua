@@ -30,7 +30,6 @@ local raid_new=Raid.new
 Raid.new=function(o) raid_sp=o.sp return raid_new(o) end
 load_main(true)
 assert(M.raid.title=='the rows\' title')
-local escalation=M.escalation
 assert(not M.off_modules['world.raids'],'world.raids is off')
 assert(M.raid~=Loader.STUB and M.raid_page~=Loader.STUB and M.raid_kiosk~=Loader.STUB)
 for _,k in ipairs({'tick','go','leave','state','status','tier'}) do
@@ -92,7 +91,7 @@ bt.me={map=require('core.worlds').WasteLandA,at={X=0,Y=0,Z=0}}
 local words={}
 M.tell=function(f) words[#words+1]=f({raids={near='near',gap2='gap2'}}) end
 local tier=1
-M.escalation={tier=function() return tier end,beaten=function() error('the test boss raises nothing') end}
+M.escalation={tier=function() return tier end,beaten=function() error('a raid kill raises nothing') end}
 assert(M.commands.raid('try','raven','3'))
 local function pass(line) status='slot=coop index=1 marker=none saves=coop\n'..line clock=clock+2 M.raid.tick() end
 for _=1,3 do pass('raid=asked why=none tier=3') end
@@ -112,9 +111,8 @@ local n=#asked; assert(n>3)
 M.kit.paused=function(any) return any==true end
 pass('raid=up why=none tier=3 guid=6'); assert(#asked==n)
 M.kit.paused=function() return false end; M.commands.raid('try','off')
--- one kill of a zone with the real tier: M.escalation.beaten gets the boss's tier and the kill's key, then SP's ledger
--- pays by the tier after it
-local List,ledger,calls=require('world.raids.zones.list'),{},{}
+-- one kill of a zone above EVE's tier: SP's ledger pays by her tier. Escalation is told nothing and its file stays
+local List,ledger=require('world.raids.zones.list'),{}
 local function at(id) for _,z in ipairs(List.LIST) do if z.id==id then return z end end end
 local function stand(z) bt.me={map=require('core.worlds')[z.world],at={X=z.at[1],Y=z.at[2],Z=z.at[3]}} end
 local SAVE='mod=x steamid=76561198000000000\n'
@@ -124,21 +122,17 @@ M.sp_raid={list=function() return {} end,points=function() return 0 end,keys=fun
 local said={}
 M.tell=function(f) said[#said+1]=f(setmetatable({raid_glow={new='glow %d %s',colours={'','','C3'}}},{__index=function()
     return setmetatable({},{__index=function() return '' end}) end})) end
-local file,glow_text='v1 tier=0 last=-\n',nil
+local glow_text=nil
 local GLOW='sbo-raid-glow-76561198000000000-1.txt'
 M.link.read_file=function(name)
     if name==GLOW then return glow_text end
-    return name=='sbo-escalation-76561198000000000-1.txt' and file or nil,nil,2
+    return nil,nil,2
 end
-M.link.write_file=function(name,text) if name==GLOW then glow_text=text else file=text end return true end
-M.escalation=escalation
-local beaten=M.escalation.beaten
-M.escalation.beaten=function(b,key) calls[#calls+1]={b,key} return beaten(b,key) end
+M.link.write_file=function(name,text) assert(name==GLOW,name) glow_text=text return true end
 local asks={}; M.ask=function(line) asks[#asks+1]=line return function() return true end end
 stand(at('W1')); pass('raid=idle why=none tier=0'); assert(asks[#asks]:find('^raid spawn 3 '),asks[#asks])
 pass('raid=up why=none tier=3 guid=7'); pass('raid=killed why=none tier=3 guid=7 hp=0 killer=1')
-assert(#calls==1 and calls[1][1]==3 and calls[1][2]:find('^raidzW1t3@') and file=='v1 tier=1 last='..calls[1][2]..'\n')
-assert(#ledger==1 and ledger[1].key==calls[1][2] and ledger[1].amount==5,ledger[1] and ledger[1].amount)
+assert(#ledger==1 and ledger[1].key:find('^raidzW1t3@') and ledger[1].amount==5,ledger[1] and ledger[1].amount)
 -- that kill unlocked the glow of tier 3: one notice, before the seeds'. A colour picked on the page reaches the sword's
 -- own instances at the next passes. Off, Online and sbo off give the sword its values back and write nothing after.
 local glows=0

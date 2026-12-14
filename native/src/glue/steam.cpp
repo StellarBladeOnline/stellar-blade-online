@@ -802,7 +802,8 @@ std::string status_text() {
   return head + cns_line + "shared=" + std::to_string(shared_version) + " " + std::to_string(shared_count) + "\n" +
          sbo::pose::status() + "\n" + sbo::pose::sky_status() + sbo::pose::weather_status() + (camps.empty() ? camps : camps + "\n") +
          sbo::slot::line(slot_index, coop_marker, sbo::pose::lua_state().world, saves_state) + "\n" +
-         coop_saves.status() + "\nreplay=" + replay_maker.word() + " " + sbo::pose::replay_status() + "\n" +
+         coop_saves.status() + "\nreplay=" + replay_maker.word() + " " + sbo::pose::replay_status() +
+         " from=" + replay_maker.from(sbo::pose::replay_quests()) + "\n" +
          sbo::pose::entry_status() + "\n" + sbo::pose::fight_status() + "\n" + sbo::pose::pilot_status() + "\n" +
          sbo::pose::sbo_status() + "\n" + (uidev.empty() ? uidev : uidev + "\n") + sbo::pose::rows_status() + "\n" +
          (camp_text.empty() ? camp_text : camp_text + "\n") +

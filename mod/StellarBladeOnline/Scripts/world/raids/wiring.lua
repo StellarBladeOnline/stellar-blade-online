@@ -11,8 +11,8 @@
 -- raid boss's colour (zones/paint.lua, its mark from the raid line's ch= through zones/look.lua; sbo off gives the boss
 -- its own look back). The glow of EVE's sword for a raid tier beaten (glow/) ticks before them all: their fault never
 -- leaves it on. Its export raid_glow gives online.partner the values it wrote.
--- story.escalation's tier and its raise at a kill are read through M.escalation. Without that module, or while
--- escalation is closed, both are nil and the zones run as they do without it.
+-- story.escalation's tier is read through M.escalation. Without that module, or while escalation is closed, it is nil
+-- and the zones run as they do without it. No kill raises it.
 return {
 uses={'online.modes.sp','online.group','story.escalation','fight.classes'},
 exports={'raid','raid_page','raid_kiosk','raid_glow'},
@@ -144,8 +144,7 @@ local zones=require('world.raids.zones.flow').new({
     end,
     title=require('world.raids.zones.title')(os.clock,log),words=M.words,
     tell=tell,log=log,clock=os.clock,unix=os.time,
-    tier=function() return M.escalation and M.escalation.tier() end,
-    beaten=function(tier,key) if M.escalation then return M.escalation.beaten(tier,key) end end,apply=apply,
+    tier=function() return M.escalation and M.escalation.tier() end,apply=apply,
     say=function(key) M.tell(function(t) return t.raids[key] end) end,
     paused=function() return M.kit~=nil and M.kit.paused(true) end,
     blink=function() blink.tick(paint.actors()) end,

@@ -238,7 +238,7 @@ std::string ask_rows(const sbo::Request &request);
 // then the teamshopui line (world/teamshop/shop_ui.h's), then the sboxionwarp line (world/maps/sboxion/sboxion.h's),
 // then the sprun line (online/modes/sp/run.h's), then the tiers line (fight/tiers/tiers.h's), then the raid line
 // (world/raids/raid.h's), the scaling line, then the ending line while the story's end is read
-// (story/escalation/ending.h).
+// (story/escalation/ending.h), then the missions line (story/escalation/missions.h).
 std::string rows_status();
 // Worker thread, sbo shortcut (game/shortcut.h): Lua's shortcut list request, which the game thread serves by
 // reading the cut Load Shortcut menu's 16 paths through SB's file manager, one a frame. Refused off the pinned build,
@@ -261,9 +261,11 @@ void replay_allow(bool loaded, bool session);
 // Worker: whether the quests of the save replay_allow() named were read and are a replay save's, or cannot be read any
 // more (a fault), so that its mark alone decides.
 bool replay_read();
+// Worker: what those quests are: 1 a replay save's, 0 another save's, -1 not read or a fault (ask.h's Maker::from).
+int replay_quests();
 // Worker, every pass: a line for each change of the quest's state, and the fault once, for the log.
 std::vector<std::string> replay_pass();
-// Worker: the end of sbo-status.txt's replay line, "quest=<off|wait|asked|held|refused|other|fault> asks=<n>".
+// Worker: the middle of sbo-status.txt's replay line, "quest=<off|wait|asked|held|refused|other|fault> asks=<n>".
 std::string replay_status();
 // Worker thread, sbo gift (cutmenus/items.h): Lua's items request, how many of one item our EVE carries, read now
 // through ReadProcessMemory; the answer goes in the engine line's items= (status()). Refused off the pinned build,
@@ -312,9 +314,9 @@ std::string ask_online_list();
 // pinned build, after sbo off and after its latch's fault. Returns the line for the log; sprun_pass logs the game
 // thread's answer.
 std::string ask_sprun(const sbo::Request &request);
-// Worker thread, world tiers (fight/tiers/tiers.h): Lua's tiers on, off, set and force, for the job on SB's logic
-// thread. Refused off the pinned build, after sbo off and after its latch. Returns the line for the log (empty for an
-// accepted on, off or set).
+// Worker thread, world tiers (fight/tiers/tiers.h): Lua's tiers on, off, seed, base, set and force, for the job on
+// SB's logic thread. Refused off the pinned build, after sbo off and after its latch. Returns the line for the log
+// (empty for an accepted on, off, seed, base or set).
 std::string ask_tiers(const sbo::Request &request);
 // Worker thread, Enemy scaling (fight/scaling/scaling.h): Lua's scaling set and scaling off, for the job on SB's logic
 // thread. Refused off the pinned build, after sbo off and after its latch. Returns the line for the log.

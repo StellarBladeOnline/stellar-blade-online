@@ -112,8 +112,8 @@ which a raid has not. The native part puts SB's own row on such a boss (`kPhases
 ## Escalation
 
 With [Escalation](../story/escalation.md) open on a save, the zones read the player's tier (`M.escalation.tier()`). While
-it is closed they run as described above. The gap rule, a zone kill that raised the tier and the god spot W6 worked in a
-game test alone on 14 December 2026 (8dcb960df). The god spot's enrage after 900 s was not waited for.
+it is closed they run as described above. The gap rule and the god spot W6 worked in a game test alone on 14 December
+2026 (8dcb960df). The god spot's enrage after 900 s was not waited for.
 
 **The gap rule.** A boss above the player's tier puts effect rows on EVE (`zones/gap.lua`). A notice says it when the boss
 is up.
@@ -136,10 +136,11 @@ its fight after the player opens it.
 The rows act on EVE's own stats. So x1.5 and x6 apply to every loss of HP while the boss is up: other enemies, falls,
 hazards and her own items that cost HP. Her shield takes no more than before.
 
-**The tier and the pay.** A kill first raises the tier, then pays. A kill whose raise could not be written waits and is
-tried again, as a kill whose pay is refused. So does a kill made with Escalation open while `sbo off` or Online hides the
-tier. A waiting kill belongs to its save: it goes on only while that save is loaded. It is kept in memory, so a restart of
-the game loses it. The pay tier is the lower of the boss's and the player's.
+**The tier and the pay.** No raid kill raises the tier. Only the story missions do
+([Escalation](../story/escalation.md)). A kill pays by the lower of the boss's tier and the player's tier at the kill. When
+the player's tier cannot be read at the kill, the tier at the spawn counts. A kill whose pay is refused waits and is tried
+again. It belongs to its save: it goes on only while that save is loaded. It is kept in memory, so a restart of the game
+loses it.
 
 | Boss | Pay |
 | --- | --- |
