@@ -11,7 +11,9 @@
 local Page={WHY={load='why_load',net='why_net',zone='why_zone',theater='why_theater',photo='why_photo',
     ['off on this save']='why_off',['waiting for the line of the host of the Coop session']='why_wait',
     ['off on the host of the Coop session']='why_host',['world tiers run on a coop save only']='why_save',
-    ['not a coop save']='why_save',['the Steam link is not ready yet']='why_steam',['a race is on']='why_race'}}
+    ['not a coop save']='why_save',['the Steam link is not ready yet']='why_steam',['a race is on']='why_race',
+    ['Survival Protocol is not installed']='why_missing',['not ticked yet']='why_starting',
+    ['world tiers: refused after sbo off, until the game restarts']='why_stopped'}}
 local function words(t,why) return t[Page.WHY[why]] or why end
 -- o: installed() (true with SP's SBO mode), state() (fight/tiers/tiers.lua's: want, why, native, held, save, open),
 -- set(on) and pay() (its own: ok and why).

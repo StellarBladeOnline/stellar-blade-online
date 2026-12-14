@@ -866,7 +866,9 @@ return {
         why_zone='On hold in this area.',why_theater='On hold during a cutscene.',why_photo='On hold in photo mode.',
         why_off='World tiers are off for this save.',why_wait='Waiting for the host of the Coop session.',
         why_host='World tiers are off in the host\'s game.',why_save='World tiers run on a coop save only.',
-        why_steam='The Steam link is not ready yet.',why_race='World tiers are off during a race.'},
+        why_steam='The Steam link is not ready yet.',why_race='World tiers are off during a race.',
+        why_missing='Survival Protocol is not installed.',why_starting='World tiers are still starting.',
+        why_stopped='World tiers are off until the game restarts (sbo off).'},
     -- Raid bosses (world/raids/raid.lua): near, the boss is up; paid, its kill paid; refund, the warp's price paid
     -- back (the seeds, the new total). The page (world/raids/ui/page.lua): its title (also the kiosk's hint in SBO
     -- Xion), its headings, a raid's row and state, the Leave the raid and Online rows, the confirm notes and why a
