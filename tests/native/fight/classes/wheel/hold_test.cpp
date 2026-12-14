@@ -5,6 +5,8 @@
 // release.
 #include "fight/classes/wheel/hold.h"
 
+#include <array>
+#include <atomic>
 #include <cassert>
 #include <cstring>
 #include <initializer_list>
@@ -42,6 +44,13 @@ int main() {
   assert(patch(true, false, true, false, true) == Patch::restore);
   assert(patch(true, false, false, true, true) == Patch::restore);
   assert(patch(true, false, false, true, false) == Patch::keep);
+
+  // Lua's buttons: a new pad button does not keep the keys out.
+  std::atomic<uint16_t> pad{0};
+  std::atomic<int> keys[2] = {};
+  const std::array<uint8_t, 2> r{82, 84};
+  assert(!store(pad, keys, 2, r) && pad == 2 && keys[0] == 82 && keys[1] == 84);
+  assert(store(pad, keys, 2, r) && !store(pad, keys, 2, std::array<uint8_t, 2>{82, 0}) && keys[1] == 0);
 
   // SB's checks, one by one.
   const auto seen = [] {

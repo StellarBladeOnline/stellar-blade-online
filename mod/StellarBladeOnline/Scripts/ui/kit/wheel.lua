@@ -121,8 +121,8 @@ function Wheel.new(o)
         local pad=spec.device=='pad'
         local first=pad and Parts.hint(left,HINT_Y,w.wheel.release,
             spec.dpad=='right' and 'UI_DPad_Right' or 'UI_DPad_Left') or false
-        -- SB's hint takes an input action, so it can show the player's own key too (not seen in game yet).
-        if spec.held then first=spec.hint and Parts.hint(left,HINT_Y,spec.hint.text,spec.hint.icon) or false end
+        local hint=spec.hint
+        if spec.held then first=hint and hint.icon and Parts.hint(left,HINT_Y,hint.text,hint.icon) or false end
         return {first,
             pad and Parts.hint(left+CELL,HINT_Y,w.wheel.point,'UI_RightThumbstick') or false,false,
             pad and Parts.hint(left+3*CELL,HINT_Y,w.hint.back,'Negative') or false,
@@ -189,7 +189,7 @@ function Wheel.new(o)
     -- centre's word while nothing is pointed at, device='key' (key: the F-key's number, 1 to 12, whose release plays)
     -- or 'pad' (D-pad Left's, or D-pad Right's with dpad='right'), held=function() -> whether the opener's own button
     -- is down (true, false: released, nil: lost, closed with nothing played), read each frame in place of key and dpad,
-    -- hint={icon=SB's input action, text=} its release hint (none without it), guard=function() -> why it must close or
+    -- hint={icon=SB's UI input action or nil, text=} its release hint (none without it), guard=function() -> why it must close or
     -- nil, closed=function(why, id, page)}. true; or false, a word of T.wheel for the screen ('off', 'world', 'native')
     -- and why in English.
     function self.open(s)

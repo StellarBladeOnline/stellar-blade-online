@@ -1165,6 +1165,8 @@ inline std::string masked(std::string_view text) {
 // "shortcut list" (the cut Load Shortcut menu's saves, read through the game's file manager on the game thread and
 // named in the log, game/shortcut.h) and "shortcut load <map> <1-4>" (one of them cleaned and written as coop slot 5's
 // copy, game/shortcut_load.h; map one of kShortcutMaps; Lua sends it only with shortcut_load=on, typed twice). For the
+// story replay "replay eidos7 <0-3>" (a replay save of Eidos 7 made from that coop save and written as coop slot 5's
+// copy, story/replay/ask.h; Lua sends it once typed twice). For the
 // Night Operation shop in SB's own shop screen (online/modes/nightop/shop.lua, online/modes/nightop/shop_ui.h)
 // "nightshop open" (Shop_NightOperation_Coop), "nightshop open bolt" (Shop_NightOperation_CoopBolt), "nightshop close"
 // and "nightshop watch" (the reads only); for Roxanne's Night Operation choices (online/modes/nightop/roxanne.lua,
@@ -1201,7 +1203,8 @@ enum class Command {
   signal, match, mute, sbo, guardtext, hud, loading, world, scenes, bike, block, unblock, list, where, rules, sky,
   pausetab, popups, nopause, teamshop, score, spot, rest, mode, fishbook, dr, race, photohunt, spectate, sboxion,
   closet, weather, realm, gm, friends, entry, sprun, tiers, raid, scaling,
-  tool
+  tool,
+  story_replay
 };
 constexpr size_t kMaxStage = 40; // sprun start: the stage word's bytes at most (online/modes/sp/run.h's kStageChars).
 constexpr uint32_t kMaxTierRate = 10'000'000; // tiers set: a rate of 10 in millionths.
@@ -1350,7 +1353,8 @@ struct Request {
   Fight fight = Fight::none;
   SavesAsk saves = SavesAsk::none; // saves: which.
   int slot = -1;                    // saves refresh: the slot; saves export: the coop slot; 0 to 4. shortcut load
-                                    // and saves online: the file, 0 to 15 (-1: list).
+                                    // and saves online: the file, 0 to 15 (-1: list). story_replay: the coop save
+                                    // the replay save starts from, 0 to 3.
   int target = -1;                  // saves export: the player's slot it goes to, 0 to 4.
   std::vector<uint32_t> chars; // fight on, probe, record, replay: the charIds shared.
   bool confirmed = false;      // fight on, probe, record, replay: guest_kills=confirmed (used by a guest's side).
@@ -1749,6 +1753,8 @@ inline Request parse_request(std::string text) {
     r.command = Command::unblock;
   else if (split(text, f, 2, nullptr) && (f[0] == "block" || f[0] == "unblock") && number(f[1], r.player) && r.player)
     r.command = f[0] == "block" ? Command::block : Command::unblock;
+  else if (text.size() == 15 && text.rfind("replay eidos7 ", 0) == 0 && text[14] >= '0' && text[14] <= '3')
+    r.command = Command::story_replay, r.slot = text[14] - '0';
   else if (text == "record" || text == "record off" || text == "replay" || text == "replay off") {
     r.command = text[2] == 'c' ? Command::record : Command::replay;
     r.off = text.size() > 6;

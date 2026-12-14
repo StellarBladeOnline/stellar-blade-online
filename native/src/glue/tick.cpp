@@ -442,6 +442,7 @@
 #include "game/stream.h"
 #include "game/quests/engine.h"
 #include "story/quests/own.h"
+#include "story/replay/quest.h"
 #include "game/rotation.h"
 #include "game/sbo_record.h"
 #include "game/shortcut.h"
@@ -526,6 +527,9 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "glue/tick/story_game_shared.inc"
 // After world_game_shared.inc and quests_game_shared.inc: their Game, in-game read and quests.
 #include "story/together/story_game.inc"
+// After rows_game.inc, theater_game.inc, freeze_game_shared.inc and nopause_game_shared.inc: lion_gate, the theater's
+// last read and the pause reads.
+#include "story/replay/replay_game.inc"
 #include "glue/tick/sbo_game_shared.inc"
 #include "online/lobby/sbo_game.inc"
 #include "online/lobby/cycle_game.inc" // After sbo_game.inc: its sbo_global and DifficultyOf.
@@ -550,6 +554,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "glue/tick/fight_worker_shared.inc"
 #include "online/saves/pick_worker.inc" // After fight_worker_shared.inc: its fault_where.
 #include "story/escalation/ending_game.inc" // Likewise.
+#include "story/replay/replay_worker.inc"    // Likewise. Also after replay_game.inc.
 // After theater_game.inc, freeze_game_shared.inc, anim_game_shared.inc and fight_worker_shared.inc: the theater's
 // last read, the controller reach, anim_live's way and swap_slot.
 #include "online/mmo/acts/acts_game.inc"
@@ -1010,6 +1015,10 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // The mod's own quests, their own latch: a pass each 250 ms, none after sbo off or its first fault.
   if (game_pinned && !own_faulted && !blocked)
     own_tick();
+  // The replay save's quest, its own latch: a pass each 250 ms, no read without a replay save in play, none after sbo
+  // off or its first fault.
+  if (game_pinned && !replay_faulted && !blocked)
+    replay_tick();
   // The revive's guard, its own latch: a read each 250 ms, none after sbo off or its first fault.
   if (game_pinned && !warp_faulted && !blocked)
     warp_tick();

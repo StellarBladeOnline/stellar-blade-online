@@ -59,6 +59,7 @@ category folders (`online/`, `online/modes/`, `fight/`, `world/`, `world/maps/`,
 | `online.tour` | Lily's guide | `online/tour/` | none | [Lily's guide](../online/tour.md) | `online/tour/body.lua`, its copy of online.mmo's asset loader (`online/mmo/bodies/load.lua`) |
 | `fight.classes` | Classes | `fight/classes/` | `fight/classes/` (`classes_rows.h`, the class tools' `classes` rows batch; `wheel/`, the held grenade button) | [Classes](../fight/classes.md) | `native/src/fight/classes/wheel/hold.h` and `wheel_game.inc`, their copies of online.session's detour method (`online/session/nopause.h`, `nopause_game.inc`); `fight/classes/wheel/keys.lua`, its copy of the closet's walk of the input settings (`closet/equip/hints.lua`) |
 | `story.escalation` | Escalation | `story/escalation/` | `story/escalation/` (`ending.h`, the lookup of the story's last achievement) | [Escalation](../story/escalation.md) | |
+| `story.replay` | Story replay | `story/replay/` | `story/replay/` (`glue/steam.cpp` includes `ask.h`, the file side) | [Story replay](../story/replay.md) | `native/src/story/replay/replay.h`, its copy of online.saves' place, map and camp edits (`online/saves/shell.h`); `native/src/story/replay/quest.h`, its copy of story.quests' walk of the quest unit (`story/quests/own.h`) |
 
 ## Shared pieces
 

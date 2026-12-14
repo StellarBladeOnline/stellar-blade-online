@@ -20,7 +20,7 @@ for _,w in ipairs({{'fight','on'},{'fight','pilot','off'},{'scaling','set'},{'ti
         {'daynight','hour','6'},{'weather','set','rain'},{'sp','players','4'},{'nightop','start','easy','noaggro'},
         {'race','drive','grip','2'},{'travel','spot','1','2','3'},{'saves','online','x','1'},{'xion','gate'},
         {'devmenu','god'},{'slowmo','on'},{'pvp','on'},{'gift','send','x'},{'freeze','10'},{'lobby','hop'},
-        {'loopback','100','20','5'},{'record'},{'replay'},{'bench','ghosts','8'},{'realm','with','76561198000000000'},
+        {'loopback','100','20','5'},{'record'},{'replay'},{'replay','eidos7','2'},{'bench','ghosts','8'},{'realm','with','76561198000000000'},
         {'realm','probe','on'},{'realm','mirror','3'},{'realm','bench','8','full'},
         {'realm','benchset','post','off'},{'raid','try','scarlet','6'},{'raid','gap','1'},{'class','pick','vitalist'},
         {'class','tool','1'},{'class','wheel'},{'class','ready'},{'class','band','a'},{'class','take','1'},

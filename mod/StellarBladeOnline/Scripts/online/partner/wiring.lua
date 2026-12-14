@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The ghost's wiring (online/partner/): its capture, the crash sentinel, the ghosts, its HUD and its sbo off lines.
 return {
-uses={'vehicles.bike','online.modes.sp'},
+uses={'vehicles.bike','online.modes.sp','story.replay'},
 exports={'capture','puppet','ghosts','ghost_of','ghosts_off','ghost_start','hud'},
 new=function(M)
 local print,log=M.print,M.log
@@ -96,7 +96,7 @@ if M.link then
     function M.ghost_start() M.report(M.puppet.toggle()) end
 end
 return require('online.partner.commands').new({ask=M.ask,look=M.look,looks=M.looks,native_tick=M.native_tick,
-    puppet=M.puppet,bench=bench})
+    puppet=M.puppet,bench=bench,story_replay=require('main.loader').get(M,'story.replay','story_replay')})
 end,
 build={
 hud=function(M,Ui)

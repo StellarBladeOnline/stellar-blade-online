@@ -5,7 +5,8 @@
 -- online/partner/wiring.lua builds them with new(o) at each Lua load and main/loader.lua merges them into the command
 -- table.
 -- o: puppet, native_tick (nil without the native part), ask (a line for the native part), look (the table the ghost
--- holds), looks and bench (online/partner/bench.lua's, nil without the native part).
+-- holds), looks, bench (online/partner/bench.lua's, nil without the native part) and story_replay() (story.replay's
+-- export, nil while that module is off).
 local Partner={}
 local function whole(text,max) -- A whole number from 0 to max, or nil.
     local n=type(text)=='string' and text:match('^%d+$') and tonumber(text)
@@ -42,9 +43,15 @@ function Partner.new(o)
         return true,named..' '..state..' until the mod reloads (game start or Ctrl+R; sbo-settings.txt unchanged); '
             ..'the ghost is built again.'..(removed and ' '..removed or '')
     end
-    -- sbo record and sbo replay: on (with the ghost on, which publishes her capture) or off.
+    -- sbo record and sbo replay: on (with the ghost on, which publishes her capture) or off. sbo replay eidos7 is the
+    -- story replay's.
     for _,name in ipairs({'record','replay'}) do
-        self[name]=function(arg)
+        self[name]=function(arg,...)
+            if name=='replay' and arg=='eidos7' then
+                local replay=o.story_replay and o.story_replay()
+                if not replay then return false,'the story replay is off until the mod reloads' end
+                return replay.eidos7(...)
+            end
             if not native_tick then return false,'the native tick is unavailable' end
             if arg=='off' then return ask(name..' off')() end
             if arg~=nil then return false,'Use: sbo '..name..' [off]' end

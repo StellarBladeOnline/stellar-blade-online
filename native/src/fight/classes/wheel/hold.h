@@ -111,6 +111,15 @@ enum class Device : uint8_t { none, pad, key };
 // the button of d, the device that opened the hold, is still down. The other device never ends a hold.
 inline Device opener(bool pad, bool key) { return pad ? Device::pad : key ? Device::key : Device::none; }
 inline bool held(Device d, bool pad, bool key) { return d == Device::pad ? pad : d == Device::key && key; }
+// Lua's buttons into the two the game thread reads, all of them each time. True when nothing changed.
+template <class Pad, class Key, class Keys>
+bool store(Pad &pad, Key (&keys)[2], uint16_t new_pad, const Keys &new_keys) {
+  bool same = pad.exchange(new_pad) == new_pad;
+  for (size_t i = 0; i < 2; ++i)
+    if (keys[i].exchange(new_keys[i]) != new_keys[i])
+      same = false;
+  return same;
+}
 // sbo_tool's answers. Each of the asks, released and lost is given once.
 enum Answer : int { kNothing = 0, kAskedPad = 1, kAskedKey = 2, kHeld = 3, kReleased = 4, kLost = 5, kAnswers = 5 };
 // Armed only while Lua polled in the last 500 ms: a Lua that died or reloads gives SB's wheel back.

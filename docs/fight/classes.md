@@ -2,8 +2,9 @@
 
 Module `fight.classes`. A player chooses one of 8 classes on each coop save. Each class has two or three tools. Holding
 the grenade button opens their wheel in place of the game's grenade wheel. The choice, the 17 tools and `sbo class`
-worked in a game test on 14 December 2026 (71af20850). The wheel, the grenade button, the rows for a locked enemy and
-the class progress have not run in the game.
+worked in a game test on 14 December 2026 (71af20850). The wheel, the grenade button on a keyboard and the rows for a
+locked enemy worked in a second one that day (766337558). No pad and no Coop session were tried. The class progress
+has not run in the game.
 
 ## What players see
 

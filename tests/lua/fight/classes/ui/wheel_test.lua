@@ -21,7 +21,8 @@ local w=require('fight.classes.ui.wheel').new({wheel=function() return kit end,w
     off=function() if g.off then return g.off end return nil,g.class end,
     left=function(id) return g.left[id] or 0,0,(g.charges or {})[id] or 1 end,
     use=function(i) used[#used+1]=i end,grenades=function() return g.rows end,
-    grenade=function(slot) threw[#threw+1]=slot end,log=function(m) logs[#logs+1]=m end})
+    grenade=function(slot) threw[#threw+1]=slot end,
+    hint=function(device) return device=='pad' and {icon='UI_DPad_Down'} or {key='R'} end,log=function(m) logs[#logs+1]=m end})
 local function labels(page)
     local out={}
     for i,s in ipairs(spec.pages[page].slots) do out[i]=s.label end
@@ -34,7 +35,7 @@ local function held() return down end
 assert(w.open('pad',held)==true)
 assert(#spec.pages==1 and spec.pages[1].title=='Tools' and spec.title=='Beta Splicer' and spec.page==nil)
 assert(labels(1)=='Stasis: 45 s|Shield breaker: ready|Slow field: 1 s',labels(1))
-assert(spec.device=='pad' and spec.held==held and spec.hint.icon=='Item_UseUtil' and spec.hint.text=='Release: use')
+assert(spec.device=='pad' and spec.held==held and spec.hint.icon=='UI_DPad_Down' and spec.hint.text=='Release: use')
 assert(spec.guard()==nil)
 g.left={stasis=43.9}
 w.tick()
@@ -54,6 +55,7 @@ g.left={stasis=1}
 w.tick()
 assert(labels(1)=='Stasis: 44 s|Shield breaker: ready|Slow field: ready','Nothing to do while no wheel is up')
 assert(w.open('key',held)==true and spec.device=='key')
+assert(spec.hint.icon==nil and spec.hint.text=='[R] Release: use',spec.hint.text)
 close()
 assert(#used==1 and logs[#logs]=='wheel: closed (cancelled)')
 -- from the console: no button, so it stays until it closes and has no release hint

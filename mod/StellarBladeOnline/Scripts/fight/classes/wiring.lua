@@ -166,7 +166,8 @@ button=require('fight.classes.wheel.button').new({native=function(name)
     page=function() return (M.pause_page()) end,open=function(device,held) return M.classes.open(device,held) end,
     named=named,clock=os.clock,log=log})
 local wheel=require('fight.classes.ui.wheel').new({wheel=function() return M.wheel end,words=M.words,left=use.left,
-    log=log,off=off,use=function(i) return M.classes.use(i) end,grenades=button.grenades,grenade=button.grenade})
+    log=log,off=off,use=function(i) return M.classes.use(i) end,grenades=button.grenades,grenade=button.grenade,
+    hint=button.hint})
 function M.classes.tick()
     use.tick()
     wheel.tick()

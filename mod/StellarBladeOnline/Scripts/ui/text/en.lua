@@ -185,7 +185,8 @@ return {
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='World tiers',['world.raids']='Raid bosses',
         ['fight.scaling']='Enemy scaling',
         ['online.entry']='Online entry',['online.tour']="Lily's guide",['fight.classes']='Classes',
-        ['story.escalation']='Escalation'},
+        ['story.escalation']='Escalation',
+        ['story.replay']='Story replay'},
     -- The shared enemies' notices (main.lua): on, off, stopped, and what keeps sbo fight on from sharing (%s: her
     -- name). The title question's buttons are saves.convert and saves.play.
     fight={on='Shared enemies on: %d enemies linked.',one='Shared enemies on: 1 enemy linked.',
@@ -1038,6 +1039,11 @@ return {
     -- back (the seeds, the new total). The page (world/raids/ui/page.lua): its title (also the kiosk's hint in SBO
     -- Xion), its headings, a raid's row and state, the Leave the raid and Online rows, the confirm notes and why a
     -- row refuses.
+    -- sbo replay eidos7 (story/replay/commands.lua): asked the first time, then the second. alone: no session while the
+    -- replay save is loaded, the native part's notice (link/core.h's kAloneNotice, through T.join_refused).
+    story_replay={again='This replaces coop slot 5 (a backup is kept). Type it again within 10 s.',
+        asked='The replay save is being written. Then choose Load Game, slot 5. Play it alone.',
+        alone='The replay save is for one player. Load another save to play together.'},
     -- The Escalation page (story/escalation/ui/page.lua) and the notice of a raised tier.
     escalation={title='Escalation',no_save='Load a coop save first',wait='This save is being read',
         unfinished='Finish the story first',

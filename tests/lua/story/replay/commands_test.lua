@@ -1,0 +1,46 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- story/replay/commands.lua over a fake native part: sbo replay eidos7 is asked once the same slot came twice within
+-- 10 s, with a notice each time. Each refusal asks nothing and forgets the first of the two.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
+local W=require('ui.text').en
+local asked,told,now,online,session,coop,state,answer={},{},100,false,false,true,nil,true
+local R=require('story.replay.commands').new({ask=function(line) return function() asked[#asked+1]=line; return answer,'said' end end,
+    tell=function(build) told[#told+1]=build(W) end,clock=function() return now end,online=function() return online end,
+    session=function() return session end,coop=function() return coop end,state=function() return state end})
+local function says(want,ok,why) assert(ok==false and why:find(want,1,true),tostring(why)) end
+-- Twice, then asked once; a third starts again.
+local ok,why=R.eidos7('2')
+says('again within 10 s',ok,why)
+assert(why:find('replaces coop slot 5',1,true) and why:find('StellarBladeCoop04.sav',1,true) and #asked==0)
+assert(#told==1 and told[1]==W.story_replay.again)
+now=109
+ok,why=R.eidos7('2')
+assert(ok and #asked==1 and asked[1]=='replay eidos7 2' and told[2]==W.story_replay.asked,why)
+says('again within 10 s',R.eidos7('2'))
+-- Another slot, or over 10 s later: the first of two again.
+says('again within 10 s',R.eidos7('0'))
+now=119.5; says('again within 10 s',R.eidos7('0'))
+assert(#asked==1)
+now=120; assert(R.eidos7('0') and asked[2]=='replay eidos7 0')
+-- What is no slot: the usage, or why slot 5 is none.
+for _,bad in ipairs({{'5'},{'-1'},{'01'},{''},{'x'},{'1','now'}}) do says('Use: sbo replay eidos7 <0-3>',R.eidos7(table.unpack(bad))) end
+says('is the one the replay save replaces',R.eidos7('4'))
+-- Online, a session and the player's own saves, also between the two.
+for _,case in ipairs({{'Online',function(v) online=v end},{'leave the session first',function(v) session=v end},
+    {'your own saves',function(v) coop=not v end}}) do
+    R.eidos7('1'); case[2](true)
+    says(case[1],R.eidos7('1'))
+    case[2](false)
+    says('again within 10 s',R.eidos7('1')); now=now+11
+end
+assert(#asked==2)
+-- The native part's refusal comes back as it is, with no notice of a write.
+R.eidos7('3'); answer=false; local n=#told
+ok,why=R.eidos7('3'); assert(ok==false and why=='said' and #told==n and #asked==3)
+-- No slot: the status line, nothing asked.
+assert(select(2,R.eidos7()):find('no status line yet',1,true))
+state='replay=ready quest=off asks=0'
+assert(select(2,R.eidos7())=='replay save: '..state and #asked==3)
+print('story.replay_commands_test ok')

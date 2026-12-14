@@ -3570,5 +3570,70 @@ int main() {
     assert(saw("Kaanta left the lobby") && w.status().find("\nbike_of=") == std::string::npos);
   }
 
+  // A replay save loaded (alone()): host, join, an accepted invite, invite and match search open nothing and each says
+  // why. Everything else is taken. Without it they work again.
+  reset();
+  {
+    World w;
+    assert(w.link.ready(L"SB.exe") == Link::Ready::now);
+    w.link.world(true);
+    w.link.alone(true);
+    her_lobby(7000);
+    F.friend_lobby[kFriend] = 7000;
+    uint64_t mark = 0;
+    for (const char *asked : {"host", "host public", "join 7000", "join", "invite", "match search race lobby lobby",
+                              "match create race lobby lobby"}) {
+      w.tick(asked);
+      assert(fresh_notices(w.link, mark) == Texts{kAloneNotice});
+    }
+    w.tick("", 7000);
+    assert(fresh_notices(w.link, mark) == Texts{kAloneNotice});
+    assert(saw("invite to lobby 7000 refused: a replay save is loaded"));
+    w.tick("", 0, 0, 70000);
+    assert(F.calls.empty() && w.link.lobby() == 0 && w.status().find("held=") == std::string::npos);
+    w.tick("leave");
+    assert(fresh_notices(w.link, mark) == Texts{"Not in a session."});
+    w.link.alone(false);
+    w.tick("join 7000");
+    finish_all();
+    w.tick();
+    assert(w.link.lobby() == 7000);
+  }
+  // A session open, a call pending, an invite held or a rejoin under way as that save loads: it ends, said once.
+  for (const char *what : {"guest", "host", "create", "held", "rejoin"}) {
+    reset();
+    World w;
+    const std::string is = what;
+    if (is == "guest" || is == "rejoin")
+      linked_guest(w);
+    else
+      assert(w.link.ready(L"SB.exe") == Link::Ready::now);
+    if (is == "host" || is == "create")
+      w.tick("host");
+    if (is == "host")
+      finish_all(), w.tick();
+    if (is == "held")
+      her_lobby(7100), w.tick("", 7100);
+    if (is == "rejoin") {
+      F.members[7000] = {kFriend};
+      w.tick();
+      assert(w.status().find("rejoin=0/3") != std::string::npos);
+    }
+    uint64_t mark = 0;
+    fresh_notices(w.link, mark);
+    w.link.world(true);
+    w.link.alone(true);
+    w.tick();
+    finish_all();
+    w.tick();
+    const Texts said = fresh_notices(w.link, mark);
+    assert(std::count(said.begin(), said.end(), kAloneNotice) == 1);
+    assert(w.link.lobby() == 0 && !w.link.linked());
+    const int joined = joins();
+    w.tick("", 0, 0, 70000);
+    assert(joins() == joined && fresh_notices(w.link, mark).empty());
+    assert(w.status().find("held=") == std::string::npos && w.status().find("rejoin=") == std::string::npos);
+  }
+
   std::puts("link_core_test: ok");
 }

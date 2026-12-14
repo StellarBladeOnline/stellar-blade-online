@@ -20,9 +20,7 @@ std::string ask_tool(const sbo::Request &request) {
   }
   if (request.tool == 2)
     return tool_on.exchange(false) ? "tool: off" : "";
-  const bool same = tool_pad.exchange(request.tool_pad) == request.tool_pad &&
-                    tool_keys[0].exchange(request.tool_keys[0]) == request.tool_keys[0] &&
-                    tool_keys[1].exchange(request.tool_keys[1]) == request.tool_keys[1];
+  const bool same = sbo::class_wheel::store(tool_pad, tool_keys, request.tool_pad, request.tool_keys);
   if (tool_on.exchange(true) && same)
     return "";
   return "tool: on, pad " + std::to_string(request.tool_pad) + ", keys " + std::to_string(request.tool_keys[0]) + " " +
