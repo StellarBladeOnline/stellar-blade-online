@@ -422,6 +422,10 @@ sets `f * 6000` there. The formula above overwrites it in the same tick, except 
 night is therefore dark: the light has that `f * 6000`, about 18000, with its profile off. The 300000 is not tuned in
 game yet: `sbo daynight light <n>` tries another value, from 1 to 2000000, until a Lua reload.
 
+- `UE4SS.log` has `daynight: drone light on` as the light comes on and `daynight: drone light off: <why>` as it goes
+  out: `a cutscene`, `no drone within 30 m`, `the drone is more than 30 m away`, `no night here` or `sbo off`.
+- The light is kept visible while it shines and is never made invisible. A cutscene during the rifle's aim used to do
+  that. SB's Blueprint makes it visible again only as the drone's gun goes up or down, so the night stayed dark.
 - The light follows the sun: 0 at 0 degrees, full at -4 degrees, where the moon takes over. Each change fades over 2 s
   at most. It shines only while the sky is SBO's, so a map with a fixed light keeps SB's drone light.
 - A cutscene (the status's `theater=`, or EVE held by a level sequence) and `sbo off` end it at once. So does EVE's
