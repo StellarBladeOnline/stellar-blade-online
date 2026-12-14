@@ -16,8 +16,9 @@ The page Escalation on the SBO menu's Modes tab:
 | The story is finished | Open Escalation. The first Select says what changes, a second one within 3 s opens it |
 | Open | The tier, then the next step |
 
-The page shows only while the Raid bosses page does: without Survival Protocol's raid lines there is no raid boss. Online
-has no Escalation page. There is no way back once it is open.
+The page shows only while the raid zones can run: the modules `world.raids` and `online.modes.sp` are on. Survival
+Protocol needs no raid line for it, so the page also shows while the Raid bosses page has no title. Online has no
+Escalation page. There is no way back once it is open.
 
 A kill of a raid zone boss above the player's tier raises the tier by one. The boss's tier does not matter: at tier 1 a
 tier 5 boss gives tier 2. Tier 6 needs the boss of a god spot. Survival Protocol's arena raids do not count. What the tier
