@@ -210,12 +210,15 @@ s.status=SLOT..'tiers=on why=none run=6 seen=3 raised=2 kept=2 tk=- tw=1.0.12.0.
 tick(s)
 assert(s.tiers.line():match("; nearest raised: tier 1 12 m at 3 o'clock; boss tier 3 40 m at 12 o'clock, 5 m down$"),
     s.tiers.line())
+-- near: the highest tier among those within the metres, 0 with none
+assert(s.tiers.near(40)==3 and s.tiers.near(39)==1 and s.tiers.near(12)==1 and s.tiers.near(11)==0)
 s.status=SLOT..'tiers=on why=none run=6 seen=3 raised=2 kept=2 tk=- tw=2.0.7.4.9\n'
 tick(s)
 assert(s.tiers.line():match("; nearest raised: tier 2 7 m at 9 o'clock, 4 m up$"),s.tiers.line())
 s.status=SLOT..'tiers=on why=none run=6 seen=3 raised=2 kept=2 tk=- tw=-\n'
 tick(s)
 assert(not s.tiers.line():find('nearest',1,true),s.tiers.line())
+assert(s.tiers.near(1000)==0)
 
 -- a refused ask is sent again at the next tick
 GROUP=group_for(5)

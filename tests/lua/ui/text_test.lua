@@ -73,11 +73,11 @@ end end
 -- Every one of the 22 tables names the ghost's drone, sounds and faces rows.
 for culture,t in pairs(T) do if type(t)=='table' and t.row and t.row.dyes then
     assert(type(t.row.drone)=='string' and type(t.row.sounds)=='string' and type(t.row.faces)=='string',culture) end end
--- The modules' names for the off notice: exactly T.en's 38 keys in every table (tests/tools/modules_test.py checks
+-- The modules' names for the off notice: exactly T.en's 39 keys in every table (tests/tools/modules_test.py checks
 -- them against main.lua's MODULES).
 local MODULE_KEYS=0
 for _ in pairs(T.en.modules) do MODULE_KEYS=MODULE_KEYS+1 end
-assert(MODULE_KEYS==38,'T.en.modules: '..MODULE_KEYS..' names')
+assert(MODULE_KEYS==39,'T.en.modules: '..MODULE_KEYS..' names')
 for name,t in pairs(T) do
     if type(t)=='table' and next(t) then
         local n=0
@@ -804,6 +804,23 @@ for name in pairs(CULTURES) do
     for _,k in ipairs({'price','back','locked','arena','unavailable'}) do fits(name..'.raids.'..k,fill(r[k]),VALUE) end
     for _,k in ipairs({'confirm','confirm_leave','locked_why','down_why'}) do fits(name..'.raids.'..k,fill(r[k]),78) end
     fits(name..'.raids.title','Shift+F12  '..r.title,700//UNIT)
+    -- The class page (fight/classes/ui/page.lua): row labels and headings, the value of the chosen class, the notes
+    -- and refusals, the tools of a class named in one line. On the class wheel (ui/kit/wheel.lua) a class's name is a
+    -- page's tab (13 columns) and a tool's name with its seconds a slot's (30 columns).
+    local c=w.classes
+    for _,k in ipairs({'title','none'}) do fits(name..'.classes.'..k,c[k],LABEL) end
+    for k,text in pairs(c.pairs) do fits(name..'.classes.pairs.'..k,text,LABEL) end
+    fits(name..'.classes.chosen',c.chosen,VALUE)
+    for k,text in pairs(c.notes) do fits(name..'.classes.notes.'..k,text,78) end
+    for _,k in ipairs({'note_none','why_save','why_online','why_link','why_write','why_cooling','why_fight','why_class',
+            'why_rows','why_eve','why_mode','why_rifle','why_bike','why_enemy','why_wait'}) do
+        fits(name..'.classes.'..k,c[k]:format(240),78)
+    end
+    for k,text in pairs(c.names) do fits(name..'.classes.names.'..k,text,13) end
+    for k,text in pairs(c.tools) do fits(name..'.classes.tools.'..k,text..' 240',30) end
+    for _,class in ipairs(require('fight.classes.classes').LIST) do
+        fits(name..'.classes: the tools of '..class.id,require('fight.classes.ui.page').tools(c,class),78)
+    end
 end
 local n=0
 for _ in pairs(T.en.emote.names) do n=n+1 end

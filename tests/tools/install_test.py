@@ -399,6 +399,9 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/entry/title/engine', 'online/entry/title/stage', 'online/entry/ui/screen',
                               'online/tour/body', 'online/tour/chain', 'online/tour/commands', 'online/tour/lily', 'online/tour/load',
                               'online/tour/quests', 'online/tour/ui/page',
+                              'fight/classes/choice', 'fight/classes/classes', 'fight/classes/commands',
+                              'fight/classes/rows/list', 'fight/classes/rows/rows',
+                              'fight/classes/tools/cooldown', 'fight/classes/tools/use', 'fight/classes/ui/page',
                               *(f'{module}/wiring' for module in ('online/partner', 'online/modes/nightop',
                                                                   'fight/bosses', 'online/group',
                                                                    'online/modes/race', 'eve', 'story/scenes',
@@ -414,7 +417,7 @@ with tempfile.TemporaryDirectory() as tmp:
                                                                    'world/xionlift', 'online/auth', 'online/mmo',
                                                                    'online/staff', 'online/entry', 'online/modes/sp',
                                                                    'fight/tiers', 'world/raids', 'fight/scaling',
-                                                                   'online/tour')),
+                                                                   'online/tour', 'fight/classes')),
                               'version'))}
     assert set(files) == shipped - docs, sorted(files)
     assert not [rel for rel in files

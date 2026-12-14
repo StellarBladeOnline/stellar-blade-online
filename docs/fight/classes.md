@@ -1,0 +1,152 @@
+# Classes
+
+Module `fight.classes`. A player chooses one of 8 classes on each coop save. Each class has two or three tools, which a
+wheel on the grenade button will open. So far the module has the classes, the choice, the class page, the tools' rows in
+the game's tables, the cooldowns and the use of a tool from the console. The tests pass. Nothing of it has run in the
+game.
+
+## What players see
+
+The SBO menu's Modes tab has a row "Class" on a coop save, alone or in a Coop session. Its page lists the classes in
+four pairs, then "No class". The chosen one says "Chosen".
+
+- Select (A, Enter or a click) chooses the class. The detail line says what its tools do.
+- Left or right (D-pad, stick or arrow keys) names the tools of the class under the cursor. It chooses nothing.
+
+| Pair | Class | Tools, with their cooldown |
+|---|---|---|
+| Healing | Vitalist | Heal pulse 45 s, Second wind 240 s |
+| Healing | Overseer | Mending field 60 s, Sentry 45 s |
+| Defense | Exoguard | Shield boost 45 s, Brace 40 s |
+| Defense | Mechanist | Beta battery 60 s, Barrier 45 s |
+| Attack | Descender | Ricochet 40 s, Shockwave 30 s |
+| Attack | Lancer | Scanner 35 s, Long shot 35 s |
+| Balanced | Tachyon | Counter window 30 s, Surge 60 s |
+| Balanced | Beta Splicer | Stasis 45 s, Shield breaker 30 s, Slow field 50 s |
+
+The player's own saves and Online have no class: the page has no row there. `sbo class` then says why.
+
+| Command | What it does |
+|---|---|
+| `sbo class`, `sbo class status` | logs the class of this save, each tool with the seconds until it is ready and the seconds it still runs, whether the tools' rows are in and the tier band |
+| `sbo class pick <class\|none>` | chooses as the page does: `vitalist`, `overseer`, `exoguard`, `mechanist`, `descender`, `lancer`, `tachyon`, `splicer` |
+| `sbo class tool <1-3>` | uses that tool of the class |
+| `sbo class ready` | a test word: every tool is ready again |
+| `sbo class band <a\|b\|c\|auto>` | a test word: fixes the tier band until `auto` or a Lua reload |
+
+The two test words are refused with a friend linked. Online refuses every use of `sbo class` but `status` ([Online
+locks the settings](../players/settings.md#online-locks-the-settings)).
+
+## How it works
+
+| File | Job |
+|---|---|
+| `fight/classes/classes.lua` | the classes and their tools, data only: the EffectTable row of each tool, its cooldown, how long it runs, the range within which it needs an enemy |
+| `fight/classes/choice.lua` | the class of one save: its file, its state, the choice and why it is refused |
+| `fight/classes/ui/page.lua` | the page |
+| `fight/classes/commands.lua` | `sbo class` |
+| `fight/classes/tools/cooldown.lua` | the seconds left of each tool |
+| `fight/classes/tools/use.lua` | a tool used: the checks, the tier band, the one effect put on EVE |
+| `fight/classes/rows/list.lua` | the tools' table rows as the native part writes them, for the read-back |
+| `fight/classes/rows/rows.lua` | asks for the rows at the title and reads them back |
+| `fight/classes/wiring.lua` | the save's key, where the tools are off, what the tools read of other modules, the exports `classes`, `classes_page` and `class_rows` |
+| `native/src/fight/classes/classes_rows.h` | the rows: the `classes` batch |
+| `native/src/fight/classes/classes.h` | empty: the native part comes with the wheel |
+
+The choice is one line, `v1 class=<class|none>`, in `sbo-class-<SteamID>-<coop index>.txt` in the mod's folder. A
+missing file, another version or an unknown class means no class. The file is read once when the save changes.
+
+`M.classes.state()` gives the class's word, or nil. Off a coop save, in Online, before the Steam link and after `sbo
+off` it gives nil and why. On a coop save its third answer is the save's key. `M.classes.pick(id)` gives true, or
+false and why. A choice is refused while a tool of the class cools down, with the seconds left. It is also refused while
+an enemy within 30 m fights EVE.
+
+## A tool used
+
+`M.classes.use(i)` uses tool `i` of the class. It gives true, or false, why and the seconds left. A refusal is said on
+screen in the menu's words, asks nothing of the game and starts no cooldown. The checks, in order:
+
+1. A class is chosen on a coop save, out of Online, and the tools' rows are in.
+2. No race, no match lobby (score attack, the Doro races, PvP), not in the SBO lobby, no `sbo pvp`.
+3. SBO's rifle is put away. EVE is not on the bike.
+4. The tool is ready and 1 s has passed since another one.
+5. EVE is in the world and alive, with no warp or respawn under way.
+6. For a tool with a range, a living enemy within that range plus 3 m. It need not have seen EVE. SB measures to an
+   enemy's side, up to 2.91 m from its middle. The look is `core/player.lua`'s `enemy`: one list of the characters, once
+   a use.
+
+Then `core/effect.lua` puts one row on EVE and the cooldown starts. The tools run alone, in a Coop session, in raids,
+among world tiers' enemies, in Survival Protocol and in Night Operation.
+
+`main/pass.lua` runs `M.classes.tick` every 250 ms. It takes the time of the pass off each tool's seconds while the game
+is not paused. A shop or a dialogue choice counts as a pause, since the shared pause read takes the game's mouse cursor
+for one. The cooldowns stand still there while a tool's effect runs on. A pass that comes late, as after a map load,
+counts as 1 s. There is no world clock in it, so a new map changes nothing. The cooldowns are not saved. A Lua reload or another save makes every tool ready.
+
+Stasis and the slow field have a row for each tier band: a for tiers 0 to 2, b for 3 and 4, c for 5 and 6. The band comes
+from the highest of three tiers: world tiers' enemies within 30 m (`M.tiers.near(30)`, among the 4 nearest), the raid
+boss that is up (`M.raid.tier()`) and the Survival Protocol run (`M.sp_party.tier()`). A run whose tier is not read gives
+c.
+
+## The tools' rows
+
+A tool is one EffectTable row put on EVE. The `classes` batch adds 40 EffectTable rows (IDs 9101001 to 9101096) and 3
+TargetFilterTable rows (9101901 to 9101903) through SB's own AddRow, as every batch of `native/src/rows/rows.h`. It
+needs no pak and no Survival Protocol. Mending field uses SB's own `Item_Heal_Grenade` (8000117).
+
+`main/pass.lua` asks for the batch at the title on the coop save files, once a game run, never after `sbo off`.
+`rows.lua` then reads every written field back. `M.class_rows.ready()` is true once all of them read back as written. A
+refusal, a fault or one wrong field keeps it false for the game run and logs why under `[CL]`. After a Lua reload the
+rows are read back again. No row is written into a
+save.
+
+Each row copies a shipped row, then writes over what that row held for its own job. `classes_rows.h` says which and
+gives the addresses that show how SB runs them.
+
+| Tool | Row | What it does |
+|---|---|---|
+| Heal pulse | `SBOClass_HealPulse` | 35 % of max HP at once |
+| Second wind | `SBOClass_SecondWind` | for 90 s HP stops at 5 %; at 6 % or less it ends and heals 45 % |
+| Sentry | `SBOClass_Sentry` | 12 s: once a second the nearest enemy within 15 m takes 0.5 x EVE's attack |
+| Shield boost | `SBOClass_ShieldUp` | 15 s: max shield +50 %, the shield filled after 0.1 s |
+| Brace | `SBOClass_Brace` | 8 s: 35 % less damage |
+| Beta battery | `SBOClass_Battery` | 300 Beta |
+| Barrier | `SBOClass_Barrier` | 10 s: 30 % less damage from most shots (a few enemy shots have no range flag) |
+| Ricochet | `SBOClass_Ricochet` | 10 s: a hit of EVE's deals 0.35 x her attack to enemies within 6 m, at most every 0.4 s |
+| Shockwave | `SBOClass_Shockwave` | 2 x attack and a stun to enemies within 6 m |
+| Scanner | `SBOClass_Scan` | 10 s: the nearest enemy within 15 m takes 25 % more damage and shows its weak point; it ends on an enemy that takes 85 % less damage or better |
+| Long shot | `SBOClass_LongShot` | after 1 s the nearest enemy within 40 m takes 3 x attack |
+| Counter window | `SBOClass_Counter` | 8 s: the perfect dodge and parry window 0.1 s longer |
+| Surge | `SBOClass_Surge` | 10 s: attack +15 %, each hit heals 1.5 % of max HP |
+| Stasis | `SBOClass_StasisA`, `B`, `C` | the nearest enemy within 15 m at a tenth of its speed |
+| Shield breaker | `SBOClass_Breaker` | 35 % of the shield of enemies within 6 m, 20 % of a boss's |
+| Slow field | `SBOClass_SlowA`, `B`, `C` | 8, 6 or 4 s: enemies in the field where EVE stood at half speed |
+
+Five facts of the game set their numbers:
+
+- Stasis runs on the clock of the enemy it slows. Its life in the row is the wanted time times 0.1, the speed left:
+  0.4 for 4 s. The three rows last 4, 3 and 2 s on a normal enemy, 2.5, 1.9 and 1.3 s on an elite, 1.5, 1.1 and 0.8 s
+  on a boss. The row holds the state `DisableTimeScale`, so a slow field or EVE's own slow does not stretch these times.
+  The first one or two frames still run at full speed, so the short ones lose some of their time, more at 30 fps than
+  at 60. That loss is not measured yet. An enemy in a phase change is left alone.
+- A slow field would slow its own clock too. `bIgnoreTimeScale` keeps its time. It leaves projectiles alone, since SB
+  would slow EVE's own with them.
+- SB adds the scanner's mark to the enemy's own damage reduction. In a flight or a phase change a boss has 90 to 100 %
+  of it. The mark ends there, so it lets no damage through. It ends for good: it does not come back after the flight.
+- Damage reduction rows add up. Brace alone gives 35 %.
+- Above 100 % less damage from shots a shot heals EVE. Her best gears and exospines give 65 % together, so the barrier
+  stays at 30 %. SB's help after several deaths in a story fight adds 10 %, up to three times. Once the sum is 100 %
+  the barrier ends.
+
+## Tests
+
+`tests/lua/fight/classes/`: `classes_test.lua` (the data and its words), `choice_test.lua` (the file, the refusals),
+`ui/page_test.lua` (the page in the SBO menu's tab), `commands_test.lua` (`sbo class`), `tools/cooldown_test.lua` (the
+seconds on a fake clock: a pause, a map load, the gap between two tools), `tools/use_test.lua` (each refusal, the band's
+row, the test words), `wiring_test.lua` (the save's key, the refusals, where the tools are off, the band and when the
+rows are asked, through `main.lua`), `rows/list_test.lua` (the Lua list against the
+native rows and the tools' times), `rows/rows_test.lua` (the ask at the title, the read-back, each refusal) and
+`off_test.lua` (a failure at load turns this module off alone). `tests/native/fight/classes/classes_rows_test.cpp`
+builds each row as the game would hold it and checks its numbers and that nothing of the copied row is left.
+`tests/native/rows/rows_test.cpp` runs the whole batch. `tests/native/fight/classes/classes_test.cpp` builds the empty
+native header.

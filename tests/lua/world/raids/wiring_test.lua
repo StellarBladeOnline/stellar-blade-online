@@ -18,7 +18,7 @@ load_main(true)
 local escalation=M.escalation
 assert(not M.off_modules['world.raids'],'world.raids is off')
 assert(M.raid~=Loader.STUB and M.raid_page~=Loader.STUB and M.raid_kiosk~=Loader.STUB)
-for _,k in ipairs({'tick','go','leave','state','status'}) do
+for _,k in ipairs({'tick','go','leave','state','status','tier'}) do
     assert(type(rawget(M.raid,k))=='function','raid.'..k..' is not a function')
 end
 for _,k in ipairs({'hint','press'}) do
@@ -28,6 +28,14 @@ assert(type(M.commands.raid)=='function','sbo raid is not a word')
 assert(M.raid_page.title({raids={title='Raid bosses'}})==nil and M.raid_kiosk.hint()==nil)
 M.raid.tick()
 assert(M.raid.state().phase=='idle')
+-- tier: the tier of the boss that is up on the native raid line, whichever flow asked for it; nil else
+assert(M.raid.tier()==nil)
+local was=status_text
+status_text=was..'raid=up why=none tier=5 guid=9 hp=100 killer=0 by=0 world=1 guid2=0 asks=1\n'
+assert(M.raid.tier()==5)
+status_text=was..'raid=killed why=none tier=5 guid=9 hp=0 killer=1 by=1 world=1 guid2=0 asks=1\n'
+assert(M.raid.tier()==nil)
+status_text=was
 -- the gap rule through core/effect.lua: the test boss two tiers above EVE. No row is asked before the native part says
 -- the raidgap batch is in, none without EVE's GUID, then the three rows of that gap; nothing while closed
 local Effect,asked=require('core.effect'),{}

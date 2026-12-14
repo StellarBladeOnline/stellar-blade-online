@@ -184,7 +184,7 @@ return {
         ['online.auth']='SBO sign-in',['online.mmo']='Shared world',['online.staff']='Staff tools',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='World tiers',['world.raids']='Raid bosses',
         ['fight.scaling']='Enemy scaling',
-        ['online.entry']='Online entry',['online.tour']="Lily's guide"},
+        ['online.entry']='Online entry',['online.tour']="Lily's guide",['fight.classes']='Classes'},
     -- The shared enemies' notices (main.lua): on, off, stopped, and what keeps sbo fight on from sharing (%s: her
     -- name). The title question's buttons are saves.convert and saves.play.
     fight={on='Shared enemies on: %d enemies linked.',one='Shared enemies on: 1 enemy linked.',
@@ -920,6 +920,45 @@ return {
         why_off='World tiers are off for this save.',why_wait='Waiting for the host of the Coop session.',
         why_host='World tiers are off in the host\'s game.',why_save='World tiers run on a coop save only.',
         why_steam='The Steam link is not ready yet.',why_race='World tiers are off during a race.'},
+    -- The classes (fight/classes/). The class page's words (fight/classes/ui/page.lua): title, its row on the Modes
+    -- tab; pairs, its headings; names, the classes; tools, the tools' names; notes, what a class's tools do, in one
+    -- line; note_none, the same line for No class. why_...: why no class can be chosen (fight/classes/choice.lua) or why
+    -- a tool is refused (fight/classes/tools/use.lua, wiring.lua); cooling and wait take the seconds left.
+    classes={title='Class',none='No class',chosen='Chosen',
+        note_none="Without a class, the grenade wheel is the game's own.",
+        pairs={healing='Healing',defense='Defense',attack='Attack',balanced='Balanced'},
+        names={
+            vitalist='Vitalist',overseer='Overseer',exoguard='Exoguard',mechanist='Mechanist',descender='Descender',
+            lancer='Lancer',tachyon='Tachyon',splicer='Beta Splicer'},
+        tools={
+            heal_pulse='Heal pulse',second_wind='Second wind',mending_field='Mending field',sentry='Sentry',
+            shield_boost='Shield boost',brace='Brace',beta_battery='Beta battery',barrier='Barrier',
+            ricochet='Ricochet',shockwave='Shockwave',scanner='Scanner',long_shot='Long shot',
+            counter_window='Counter window',surge='Surge',stasis='Stasis',shield_breaker='Shield breaker',
+            slow_field='Slow field'},
+        notes={
+            vitalist='Heals at once. Second wind survives one deadly hit. A fall still kills.',
+            overseer='A healing field where you stand. A sentry that hits the nearest enemy.',
+            exoguard='A bigger shield, filled at once. Brace cuts the damage you take.',
+            mechanist='Beta energy at once. A barrier that cuts most shots.',
+            descender='Your melee hits strike nearby enemies too. A shockwave around you.',
+            lancer='Marks an enemy to take more damage. One long shot from afar.',
+            tachyon='Easier perfect parry and dodge. Surge: more attack, melee hits heal you.',
+            splicer='Slows one enemy or an area. Breaks the shields around you.'},
+        why_save='Classes work on a coop save only.',
+        why_online='Classes are off in Online.',
+        why_link='The Steam link is not ready yet.',
+        why_write='The class was not saved. Try again.',
+        why_cooling='Not now: the tools of your class are ready again in %d s.',
+        why_fight='Not during a fight.',
+        why_class='You have no class yet. Choose one in the SBO menu.',
+        why_rows='The class tools did not load. UE4SS.log says why.',
+        why_eve='EVE cannot use a tool right now.',
+        why_mode='Class tools are off in races, matches, PvP and the SBO lobby.',
+        why_rifle='Put the rifle away first.',
+        why_bike='Get off the bike first.',
+        why_enemy='No enemy is close enough.',
+        why_wait='This tool is ready again in %d s.'},
     -- Raid bosses (world/raids/raid.lua): near, the boss is up; paid, its kill paid; refund, the warp's price paid
     -- back (the seeds, the new total). The page (world/raids/ui/page.lua): its title (also the kiosk's hint in SBO
     -- Xion), its headings, a raid's row and state, the Leave the raid and Online rows, the confirm notes and why a
