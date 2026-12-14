@@ -26,7 +26,7 @@ four pairs, then "No class". Each class shows its level. The chosen one says "Ch
 | Balanced | Beta Splicer | Stasis 45 s, Shield breaker 30 s, Slow field 50 s |
 
 Under it the tab has a row "Class tree" once a class is chosen. Its page has the class's level and free points, its
-XP, its three branches with their four [nodes](#the-nodes) and "Reset points".
+XP, "Reset points" and its three branches with their four [nodes](#the-nodes).
 
 - Left or right says what the node under the cursor does.
 - Select says the same with the node's cost, or with why it cannot be taken. A second Select within 10 s takes it. A

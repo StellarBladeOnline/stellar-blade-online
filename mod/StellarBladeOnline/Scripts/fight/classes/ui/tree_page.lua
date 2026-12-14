@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/ui/tree_page.lua: the class tree page (export class_tree_page), under the class page on the SBO menu's
 -- Modes tab (ui/kit/hub_help.lua says its shape). No title without a class. Rows: the class with its level and free
--- points, its XP, the three branches with their four nodes, Reset points. Left and right say what a node does. Select
+-- points, its XP, Reset points, the three branches with their four nodes. Left and right say what a node does. Select
 -- says it too, with why the node cannot be taken or what it costs: a second Select within CONFIRM s takes it. Reset
 -- asks for a second Select within RESET s. While the progress file cannot be read there is one row that says so.
 -- Words: the tree, nodes and says tables in the classes table of ui/text/.
@@ -45,6 +45,13 @@ function Page.new(o)
         local full=p.level>=Progress.TOP or tier~=false and p.level>=cap
         add('xp',x.xp,full and x.top or p.xp..' / '..Progress.total(p.level+1),
             tier==false and x.why_unread or x.how_xp:format(cap))
+        -- Above the nodes and their first heading: no list that scrolls brings it under a mouse that takes a node.
+        add('reset',x.reset,'',x.free,function()
+            if not again('reset',Page.RESET) then return true,x.confirm_reset end
+            local ok,why,s=o.progress.reset(class)
+            if not ok then return false,Page.why(t,why,s) end
+            return true,x.done_reset
+        end)
         for b,branch in ipairs(Nodes.LIST[class]) do
             rows[#rows+1]={id='h_'..b,head=true,label=t.tools[branch.tool] or x.both}
             for n,node in ipairs(branch) do
@@ -61,12 +68,6 @@ function Page.new(o)
                 end)
             end
         end
-        add('reset',x.reset,'',x.free,function()
-            if not again('reset',Page.RESET) then return true,x.confirm_reset end
-            local ok,why,s=o.progress.reset(class)
-            if not ok then return false,Page.why(t,why,s) end
-            return true,x.done_reset
-        end)
         return rows
     end
     return self

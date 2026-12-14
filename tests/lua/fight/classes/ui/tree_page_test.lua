@@ -37,10 +37,10 @@ local function rows()
 end
 -- no file: level 1 with a point; escalation closed, its tiers on the late nodes
 local LATE='Escalation tier 2\n%s|Escalation tier 4\n'
-local FRESH='Vitalist, level 1|Points: 1\nClass XP|0 / 120\nHeal pulse|head\nQuick pulse|Cost: 1\nDeep pulse|Cost: 2\n'
+local FRESH='Vitalist, level 1|Points: 1\nClass XP|0 / 120\nReset points|\nHeal pulse|head\nQuick pulse|Cost: 1\nDeep pulse|Cost: 2\n'
     ..'Shield pulse|'..LATE:format('Twin pulse')..'Second wind|head\nEarly wind|Cost: 1\nLong wind|Cost: 2\n'
     ..'Strong wind|'..LATE:format('Hard return')..'Both tools|head\nField medic|Cost: 1\nFresh start|Cost: 2\n'
-    ..'Beta pulse|'..LATE:format('After glow')..'Reset points|'
+    ..'Beta pulse|'..LATE:format('After glow'):sub(1,-2)
 assert(rows()==FRESH,rows())
 -- in the tab
 local drawn,hovered={},nil
@@ -63,7 +63,7 @@ nav('right')
 assert(drawn.detail=='Each level gives one point. A node costs 1 to 4 points and needs the one before it.',drawn.detail)
 nav('down'); nav('select')
 assert(drawn.detail:find('Highest level now: 3.',1,true),drawn.detail)
-nav('down')
+nav('down'); assert(lit().label=='Reset points'); nav('down')
 assert(lit().label=='Quick pulse' and lit().value=='Cost: 1','the heading is skipped')
 -- left and right say what it does and take nothing; the first Select asks, the second takes
 nav('left'); assert(drawn.detail=='Heal pulse is ready 5 s sooner.')
@@ -104,8 +104,8 @@ assert(drawn.detail:find('Select again to take it. Cost: 1.',1,true) and writes=
 go('Shield pulse'); nav('select'); assert(drawn.detail:find('Select again',1,true) and writes==1)
 nav('select'); assert(drawn.detail=='Shield pulse taken. Points left: 6.' and writes==2,drawn.detail)
 -- the mouse: the row under it, in a list that scrolled
-go('Reset points')
-assert(#drawn.specs==11 and drawn.focus==11 and drawn.specs[10].label=='After glow')
+go('After glow')
+assert(#drawn.specs==11 and drawn.focus==11)
 for i,s in ipairs(drawn.specs) do if s.label=='Field medic' then hovered=i end end
 nav('click'); assert(lit().label=='Field medic' and drawn.detail:find('Select again',1,true) and writes==2)
 for i,s in ipairs(drawn.specs) do if s.label=='Field medic' then hovered=i end end
@@ -113,6 +113,27 @@ nav('click'); assert(lit().value=='Taken' and writes==3 and file:find('tree=3.0.
 hovered=1 -- A heading under the mouse takes nothing.
 for i,s in ipairs(drawn.specs) do if s.kind=='header' then hovered=i end end
 nav('click'); assert(lit().label=='Field medic' and writes==3)
+-- two clicks of a still mouse on any slot, wherever the list stands and whether the hover scrolled it first: they act on
+-- the row that is there. Only the Reset row gives the points back
+local kept,count=file,writes
+for start=1,18 do for _,hover in ipairs({false,true}) do for slot=1,11 do
+    file=HEAD..'vitalist xp=283620 tree=1.1.1\n'; new(); tier=6
+    hovered=nil; tab.enter(p,function(r) return r.label==p.rows(W)[start].label end); tab.draw()
+    local function pass() tab.tick(0.2); tab.draw() end
+    pass(); pass()
+    hovered=slot
+    if hover then pass() end
+    local under=drawn.specs[slot]
+    local mark=file
+    nav('click'); pass()
+    assert(file==mark and drawn.specs[slot].label==under.label,'the row moved away from the mouse: '..under.label)
+    nav('click')
+    if under.label=='Reset points' then assert(file:find('tree=0.0.0',1,true))
+    elseif under.label=='Deep pulse' or under.label=='Long wind' or under.label=='Fresh start' then
+        assert(drawn.specs[slot].value=='Taken' and file~=mark,under.label)
+    else assert(file==mark,under.label) end
+end end end
+file,writes,hovered=kept,count,nil; new(); tier=2; tab.enter(p); tab.draw()
 -- the reset: asked, then done within 3 s; refused in a fight and while a tool cools down
 go('Reset points'); nav('right'); assert(drawn.detail==t.tree.free)
 nav('select'); assert(drawn.detail==t.tree.confirm_reset and writes==3)
@@ -137,10 +158,10 @@ for state,set in pairs({broken=function() file='what' end,held=function() held=t
 end
 -- no space after a Chinese or Japanese full stop, one after any other; the player's language
 new(); words,tier=T.ja,nil
-local row=p.rows(T.ja)[4]
+local row=p.rows(T.ja)[5]
 local _,note=row.select()
 assert(note==select(2,row.step(1))..T.ja.classes.tree.confirm:format(1) and not note:find('。 ',1,true),note)
-_,note=p.rows(T.de)[4].select(); assert(note:find('%. %u'),note)
+_,note=p.rows(T.de)[5].select(); assert(note:find('%. %u'),note)
 -- every reason progress.lua and tree.lua give has its words, the rest shows as it is
 local function source(path)
     local h=assert(io.open('mod/StellarBladeOnline/Scripts/fight/classes/progress/'..path,'rb'))
