@@ -47,7 +47,7 @@ for t,name,_,id,first,count in assert(src:match('constexpr Row kClassesRecipe%[%
         assert(same,name..' '..c[1]..': '..tostring(c[3])..', the header '..tostring(p.value))
     end
 end
-assert(n==43 and #L.ROWS==n and used==#patches,n..' rows, '..used..' patches')
+assert(n==50 and #L.ROWS==n and used==#patches,n..' rows, '..used..' patches')
 
 -- A tool's row. Its life is the time classes.lua gives, where the tool's row itself runs that long.
 local function life(id)
@@ -58,16 +58,17 @@ local OWN={second_wind=true,sentry=true,shield_boost=true,brace=true,barrier=tru
 local seen=0
 for _,class in ipairs(require('fight.classes.classes').LIST) do
     for _,tool in ipairs(class.tools) do
-        local rows=type(tool.row)=='table' and tool.row or {tool.row}
+        local rows=type(tool.row)=='table' and {table.unpack(tool.row)} or {tool.row}
+        for _,id in ipairs(type(tool.lock)=='table' and tool.lock or {tool.lock}) do rows[#rows+1]=id end
         for i,id in ipairs(rows) do
             if id>=9101000 then
                 local s=life(id)
                 seen=seen+1
-                local active=type(tool.active)=='table' and tool.active[i] or tool.active
+                local active=type(tool.active)=='table' and tool.active[(i-1)%3+1] or tool.active
                 assert(not OWN[tool.id] or s==active,tool.id..': '..tostring(s)..' s, not '..active)
             end
         end
     end
 end
-assert(seen==20,seen..' tool rows')
+assert(seen==25,seen..' tool rows')
 print('classes rows list_test ok')

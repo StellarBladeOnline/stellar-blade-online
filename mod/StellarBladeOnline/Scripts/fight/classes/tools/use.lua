@@ -9,7 +9,8 @@ local Classes=require('fight.classes.classes')
 local Use={BANDS={'a','b','c'}}
 -- o: state() (choice.lua's); cooldown (cooldown.lua's); rows() whether the tools' rows are in; barred() the why_ word
 -- while the tools are off where EVE is (mode, rifle, bike), or nil; target() EVE's GUID and her controller, or nil
--- while she cannot use one; enemy(metres) whether an enemy is that near; tier() the highest tier about EVE, 0 to 6;
+-- while she cannot use one; enemy(metres) whether an enemy is that near; locked(metres) whether the enemy she is locked
+-- on to is; tier() the highest tier about EVE, 0 to 6;
 -- linked() whether a friend is linked; apply(pc, guid, row); log(text).
 function Use.new(o)
     local self={}
@@ -72,7 +73,9 @@ function Use.new(o)
         local fine,near=pcall(function() return tool.near==nil or o.enemy(tool.near) end)
         if fine and not near then return false,'enemy' end
         local band=self.band()
-        local row,active=tool.row,tool.active
+        -- The enemy she is locked on to first. A lock that cannot be read or is too far takes the nearest one.
+        local seen,locked=pcall(function() return tool.lock~=nil and o.locked(tool.near)==true end)
+        local row,active=seen and locked and tool.lock or tool.row,tool.active
         if type(row)=='table' then row,active=row[band],active[band] end
         local ok,e=pcall(o.apply,pc,guid,row)
         if not ok then
