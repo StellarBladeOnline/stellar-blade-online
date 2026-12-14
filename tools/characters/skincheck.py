@@ -19,8 +19,9 @@
 # Flags, counted on triangles some view shows:
 #   EVE tone   a skin slot triangle whose shown colour is EVE's texel (dE2000 under 1) where EVE's texel is skin and
 #              is not her tone (over 2 from the median of her rows' own skin). Skin: every texel of a plain EVE skin (the
-#              plan's plain MIs, which skinbake bakes whole), on a painted MI the texels under 6 from the slot's EVE
-#              median. A census skin slot (class a) with no Lua key: all of it.
+#              plan's plain MIs, which skinbake bakes whole), on a painted MI the texels whose share in skinbake's
+#              paint map of the unit is under 0.5 (with no paint map, those under 6 from the slot's EVE median). A
+#              census skin slot (class a) with no Lua key: all of it. Each slot's JSON names the rule (skin_rule).
 #   painted    a cloth triangle the census classes as painted skin (b, sb) whose shown colour is still EVE's texel.
 #   streaks    texels of a baked base colour whose detail runs one way (structure tensor coherence of L* minus its
 #              blur over 0.8) where EVE's texture has no such grain (under 0.6), dense over 60 % of the 65 texel square
@@ -56,19 +57,22 @@ USAGE = ('usage: skincheck.py --plan <plan.json> --bake <folder> --tri <census t
 class InputError(Exception): pass
 
 # ---- rules ----
-def skin_like(el, plain=False):
+def skin_like(el, plain=False, share=None):
     """EVE's texels (Lab) that are her skin: all of a plain EVE skin (skinbake keeps no paint there, so the bake must
-    replace every texel), else those under 6 from the slot's median, which keeps EVE's paint out. On a painted MI her
-    darker skin (knuckles, toes) is out too: a check of it needs skinbake's per-texel paint map."""
-    return np.ones(len(el), bool) if plain else K.de2000(el, np.median(el, 0)[None]) < EVE_TONE['skin']
-def evetone(bl, el, her, plain=False):
+    replace every texel); on a painted MI those whose paint share in skinbake's paint map (share, per texel) is under
+    0.5, her darker knuckles and toes too. Without a paint map those under 6 from the slot's median, which keeps EVE's
+    paint out and her darker skin out too."""
+    if plain: return np.ones(len(el), bool)
+    return np.asarray(share) < 0.5 if share is not None else K.de2000(el, np.median(el, 0)[None]) < EVE_TONE['skin']
+def evetone(bl, el, her, plain=False, share=None):
     """Triangles (Lab of the shown colour bl and of EVE's texel el) that show EVE's skin where it is not her tone."""
-    return (K.de2000(bl, el) < EVE_TONE['same']) & skin_like(el, plain) & (K.de2000(el, np.asarray(her)[None]) > EVE_TONE['her'])
+    return (K.de2000(bl, el) < EVE_TONE['same']) & skin_like(el, plain, share) & (K.de2000(el, np.asarray(her)[None]) > EVE_TONE['her'])
 def skin_slot(p, sn, her):
     """A baked skin slot's EVE-tone triangles among the seen ones (sn) and its seen skin area in cm2."""
     cuv = p['uv'][p['F']].mean(1); el = lab_at(p['eve'], cuv, p['eve_tint'])
-    fl = evetone(lab_at(p['base'], cuv, p['tint']), el, her, p['plain']) & sn
-    return fl, round(sum(tri_patches(p['P'], p['F'], sn & skin_like(el, p['plain']))), 2)
+    share = K.bilinear(p['paint'], cuv)[:, 0] if p.get('paint') is not None else None
+    fl = evetone(lab_at(p['base'], cuv, p['tint']), el, her, p['plain'], share) & sn
+    return fl, round(sum(tri_patches(p['P'], p['F'], sn & skin_like(el, p['plain'], share))), 2)
 def close_pairs(P, tol):
     """Index pairs (i < j) of points within tol, by a hash grid of cell tol."""
     q = np.floor(P / tol).astype(np.int64); h = lambda a: (a[:, 0] * 73856093) ^ (a[:, 1] * 19349663) ^ (a[:, 2] * 83492791)
@@ -287,6 +291,12 @@ class Check:
             if k not in files: del K._IM[k]
         for k in list(s.cache):
             if not set(k[1:]) <= files: del s.cache[k]
+    def paint_file(s, e):
+        """skinbake's paint map (share per texel) of the unit whose base colour a skin MIC sets, None without one."""
+        unit = s.man['textures'].get(e['textures'].get(color_key(e)), {}).get('unit')
+        f = s.man.get('units', {}).get(unit, {}).get('paint_map')
+        if f and not os.path.exists(f): raise InputError(f'no paint map {f} of {unit}')
+        return f
     def mi_of(s, glb): return {sl.lower(): e['path'] for e in s.plan['mis'] for gl, sl in e['meshes'] if gl == glb}
     def eve_skin(s, mi):
         """EVE's own base colour file and tint of a skin MI, as its chain resolves them."""
@@ -314,7 +324,7 @@ class Check:
         mesh = game_path(glb); out = set()
         for sl, mi in s.mi_of(glb).items():
             e = mic_for(s.lua, s.mics, mesh, K.objpath(mi))
-            if e: out |= {s.tex_file(e['textures'][k]) for k in (color_key(e), normal_key(e)) if k in e['textures']} | {s.eve_skin(mi)[0]}
+            if e: out |= {s.tex_file(e['textures'][k]) for k in (color_key(e), normal_key(e)) if k in e['textures']} | {s.eve_skin(mi)[0]} | ({s.paint_file(e)} - {None})
         return out
 
     def suit(s, glb):
@@ -342,6 +352,7 @@ class Check:
                 p.update(kind='skin_baked' if sl in mi_of else 'cloth', mic=e['mic'], base_file=fb, base=s.lin(fb), dxt5=fmt == 'PF_DXT5',
                          tint=np.array(e.get('vectors', {}).get('BaseTint', [1, 1, 1])[:3]))
                 if normal_key(e) in e['textures']: p['normal'] = K.image(s.tex_file(e['textures'][normal_key(e)]))
+                if p['kind'] == 'skin_baked' and s.paint_file(e): p['paint'] = K.image(s.paint_file(e))
                 if s.control and p['kind'] == 'skin_baked': p.update(base=p['eve'], base_file=fe, tint=et, dxt5=False)
             else:   # EVE's own material: a census skin slot (in the plan or class a) is EVE's skin left whole
                 p.update(kind='skin_eve' if sl in mi_of or (cls == 'a').mean() > 0.5 else 'cloth', base=p['eve'], tint=et)
@@ -370,7 +381,8 @@ class Check:
             if k in ('band', 'face'): continue
             info = dict(kind=k, tris=len(p['F']), seen_tris=int(sn.sum()), seen_cm2=round(sum(tri_patches(p['P'], p['F'], sn)), 2))
             if k == 'skin_baked':
-                fl, skin_cm2 = skin_slot(p, sn, s.her); flag[i][fl] = 1; info.update(mic=p['mic'], plain=p['plain'])
+                fl, skin_cm2 = skin_slot(p, sn, s.her); flag[i][fl] = 1
+                info.update(mic=p['mic'], plain=p['plain'], skin_rule='plain' if p['plain'] else 'paint map' if p.get('paint') is not None else 'median')
                 count('evetone', info, tri_patches(p['P'], p['F'], fl)); info['skin_seen_cm2'] = skin_cm2
                 share, pt, (ry, rx) = stripe_flags(s.stripe_mask(p['base_file'], p['eve_file']), p['P'], p['F'], p['uv'], sn); flag[i][(share > 0) & (flag[i] == 0)] = 3; count('streaks', info, pt)
                 if p['dxt5']:   # the bake writes at EVE's texture size: the raster of one is the other's

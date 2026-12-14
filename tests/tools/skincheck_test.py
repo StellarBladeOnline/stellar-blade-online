@@ -6,7 +6,7 @@
 slot that is all EVE's skin (the control) is flagged whole: a rule that takes the tone from the slot itself misses it.
 On a plain EVE skin MI the control is whole with her darker knuckles and toes. The plan's plain MIs reach the slots that
 wear them. On a painted MI EVE's paint is not her
-skin. EVE's texel at her own tone is no EVE tone. The seen skin area of a slot counts what is skin. Cracks: two
+skin. With skinbake's paint map a painted MI's control is whole too, its darker knuckles included. EVE's texel at her own tone is no EVE tone. The seen skin area of a slot counts what is skin. Cracks: two
 vertices on one spot of EVE that part on her joints are a crack. A gap her pose opens between two parts is none.
 Streaks: a block of streaks the bake has is flagged. A single crease line of her skin, a smooth tone change, a weave
 EVE's texture has too and plain pores are not. Without the density rule the crease would be flagged. Streaks within 12
@@ -74,6 +74,13 @@ fl, cm2 = sc.skin_slot(dict(slot, plain=True), seen, her)
 assert (fl == ((k8 >= 40) & seen)).all() and cm2 == 0.5 * seen.sum(), (np.nonzero(fl)[0], cm2)   # a plain MI has no paint: all of it is skin
 fl, cm2 = sc.skin_slot(dict(slot, plain=False), seen, her)
 assert (fl == ((k8 >= 40) & (k8 < 48) & seen)).all() and cm2 == 0.5 * seen[:48].sum(), (np.nonzero(fl)[0], cm2)
+# a painted MI with skinbake's paint map: its skin is where the map's share is under 0.5, knuckles included (the
+# control is whole on painted MIs too); the paint (56..63) is not skin
+pm = np.zeros((8, 8, 4), np.float32); pm[7] = 1.0; pm[6, :4] = 0.4
+fl, cm2 = sc.skin_slot(dict(slot, plain=False, paint=pm), seen, her)
+assert (fl == ((k8 >= 40) & (k8 < 56) & seen)).all() and cm2 == 0.5 * seen[:56].sum(), (np.nonzero(fl)[0], cm2)
+sh_ = np.where(paint, 1.0, np.where(knuckle, 0.2, 0.0)); assert (sc.evetone(el2, el2, her, share=sh_) == ~paint).all(), 'the control by the paint share'
+assert not sc.evetone(el2, el2, her, share=np.where(knuckle, 0.6, sh_))[knuckle].any(), 'a texel the paint map marks as paint is skin'
 
 # 2. cracks: a vertex split on EVE parts on her; two parts her pose moves apart do not count
 P0 = np.array([[0, 0, 0], [0, 0, 0.004], [1, 0, 0], [1, 0, 0], [10, 0, 0], [14, 0, 0]], float)
@@ -158,22 +165,24 @@ man6 = dict(mics={'/G/A': {'lily': dict(object='/G/M1.M1'), 'lily|CH_S': dict(ob
 assert sorted(sc.group_mics(man6, 'lily')) == ['/G/M1.M1', '/G/M3.M3'] and sorted(sc.group_mics(man6, 'lily_yorha')) == ['/G/M2.M2', '/G/M4.M4']
 # 6b. a MIC on MA_HumanSkin_Ver01 sets its normal map as BakedNormal: the suit draws that map and the cache keeps it
 with tempfile.TemporaryDirectory() as d:
-    fA, fN, fE = (os.path.join(d, n + '.png') for n in ('a', 'n', 'e'))
-    for f, v in ((fA, 0.6), (fN, 0.3), (fE, 0.7)): K.save_png(f, np.full((4, 4, 3), v, np.float32))
+    fA, fN, fE, fP = (os.path.join(d, n + '.png') for n in ('a', 'n', 'e', 'p'))
+    for f, v in ((fA, 0.6), (fN, 0.3), (fE, 0.7), (fP, 1.0)): K.save_png(f, np.full((4, 4, 3), v, np.float32))
     glb = os.path.join(d, 'SB', 'Content', 'C', 'CH_47.glb'); os.makedirs(os.path.dirname(glb)); open(glb, 'w').close()
     P, F, uv, N, T = tube(0, 10); np.savez(os.path.join(d, 'CH_47.npz'), cls=np.full(len(F), 'a'))
     e = dict(mic='/Game/S/MI_47', object='/Game/S/MI_47.MI_47', textures={'BaseColor': '/Game/S/T_A', 'BakedNormal': '/Game/S/T_N'},
              roles={'BaseNormal': 'BakedNormal'})
     c = sc.Check.__new__(sc.Check); c.plan = dict(mis=[dict(path='/Game/E/MI_47', meshes=[[glb, 'Skin47']])]); c.plains = set(); c.control = False
     c.lua = {'/Game/E/MI_47.MI_47': e['object']}; c.mics = {e['object']: e}; c.tri = d; c.cache = {}
-    c.man = dict(textures={'/Game/S/T_A': dict(file=fA), '/Game/S/T_N': dict(file=fN)}); c.eve_skin = lambda mi: (fE, np.ones(3))
-    assert c.texset(glb) == {fA, fN, fE}, c.texset(glb)
+    c.man = dict(textures={'/Game/S/T_A': dict(file=fA, unit='U47'), '/Game/S/T_N': dict(file=fN)}, units={'U47': dict(paint_map=fP)})
+    c.eve_skin = lambda mi: (fE, np.ones(3))
+    assert c.texset(glb) == {fA, fN, fE, fP}, c.texset(glb)   # skinbake's paint map of the base colour's unit is kept too
     real = sc.NF.read_glb, sc.K.glb_slots
     sc.NF.read_glb = lambda p: ({'materials': [{'name': 'Skin47'}], 'meshes': [{'primitives': [{'material': 0, 'indices': 0}]}], 'accessors': [{'count': 3 * len(F)}]},)
     sc.K.glb_slots = lambda p, sl: dict(P=P, N=N, uv=uv, F=F) if sl == {'skin47'} else None
     try: parts = c.suit(glb)
     finally: sc.NF.read_glb, sc.K.glb_slots = real
     assert len(parts) == 1 and parts[0]['kind'] == 'skin_baked' and parts[0]['normal'] is not None and np.allclose(parts[0]['normal'][..., :3], 0.3, atol=0.01), parts
+    assert parts[0]['paint'] is not None and np.allclose(parts[0]['paint'], 1.0), 'the slot does not read its unit\'s paint map'
     # 6c. the plan's plain MIs reach the slots: Check() reads them from the plan, suit() marks a slot that wears one (its
     # control is then whole). The pak, her row's body, band and views are stood in for.
     class PakStub:
