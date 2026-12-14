@@ -283,6 +283,14 @@ function Paint.new(o)
             o.log(string.format('paint: slow pass %.1f ms (%d actors listed)',ms,#(list or {})))
         end
     end
+    -- The listed actors it coloured: {{address, actor}}, for zones/blink.lua. Not in fight/tiers.
+    function self.actors()
+        local out={}
+        for address,r in pairs(records) do
+            if not r.left_at and U.valid(r.actor) then out[#out+1]={address=address,actor=r.actor} end
+        end
+        return out
+    end
     -- sbo off: every look back.
     function self.stop() restore_all() end
     return self

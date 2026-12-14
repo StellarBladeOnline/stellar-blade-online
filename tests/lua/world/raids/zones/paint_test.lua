@@ -93,6 +93,10 @@ assert(#logs==1 and logs[1]=='raid zone: CH_M_NA_03_BP_C coloured (tier 1, base 
 calls={}
 for _=1,8 do t=t+0.25 p.tick('on',{{tier=1,boss=false,addr=0xa1}}) end
 assert(count('vector')==0 and count('scalar')==0)
+-- actors(): the listed ones it coloured, for the god spot's blink; none once the actor is gone
+local seen=p.actors()
+assert(#seen==1 and seen[1].address==0xa1 and seen[1].actor==a)
+a.gone=true; assert(#p.actors()==0); a.gone=nil
 -- a status with no tiers state (a refused read): no call, the colour stays
 calls={}
 p.tick(nil,{})

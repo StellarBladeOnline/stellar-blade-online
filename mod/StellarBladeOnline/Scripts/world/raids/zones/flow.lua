@@ -14,6 +14,8 @@
 -- EVE stands in another of SB's zones (why zone) waits ZONE s only: CORE m out she can be past the spot's border.
 -- With escalation open (o.tier(), story.escalation's) a boss above EVE's tier brings the gap rule (gap.lua): a notice
 -- when it is up, then its rows on EVE every GAP s while it is up, never in photo mode or a pause. o.tier() nil: no rule.
+-- A god spot (list.lua) has no gap rule: its boss has F.GOD.HP, blinks behind EVE (o.blink) and, ENRAGE s of play after
+-- it is up, puts the rows of a gap of two on her. Photo mode and a pause stop that clock.
 -- A kill first raises the tier (o.beaten), then pays by rules.lua's open_reward(); the day's seeds are the ledger's.
 local Bodies=require('world.raids.zones.bodies')
 local Draw=require('world.raids.zones.draw')
@@ -26,11 +28,15 @@ local F={ANSWER=10,RETRY=30,ZONE=2,TITLE=1,LOOK=1,LOAD=5,GAP=2}
 -- zone proposal's table (revision 2) sets them. raid spawn takes rates from 0 to 50.
 F.HP={2,3,4.5,6,8,10}
 F.ATK={0.3,0.5,0.7,0.9,1.2,1.5}
+-- A god spot's boss: MaxHP rate 21, so x22 where raid tier 6 has x11 (half the damage taken). The notice before the
+-- enrage comes at WARN s.
+F.GOD={HP=21,WARN=840,ENRAGE=900}
 
--- The raid spawn request for body b at tier: its first row on the spot, the tier's rates and, for a pair fight, its
+-- The raid spawn request for body b at tier (god: a god spot's): its first row on the spot, the tier's rates and, for a pair fight, its
 -- second row as the eleventh field (the native part spawns it beside the first; the kill counts once both are dead).
-function F.spawn_line(b,tier,at,yaw)
-    local line={'raid spawn',tier,b.rows[1][2],0,0,at[1],at[2],at[3],yaw,F.HP[tier],F.ATK[tier]}
+function F.spawn_line(b,tier,at,yaw,god)
+    local line={'raid spawn',tier,b.rows[1][2],0,0,at[1],at[2],at[3],yaw,god and F.GOD.HP or F.HP[tier],
+        F.ATK[tier]}
     if b.rows[2] then line[#line+1]=b.rows[2][2] end
     return table.concat(line,' ')
 end
@@ -86,7 +92,7 @@ end
 -- unix() the unix time, zones (tests only; default List.LIST). Escalation's, each may be missing: tier() EVE's
 -- escalation tier, nil while it is closed; beaten(tier, key) that tier after a kill, nil while closed, false when the
 -- raise was not written; apply(ids) puts those effect rows on EVE; say(key) a notice; paused() true
--- while the game stands still.
+-- while the game stands still; blink() ticks the god spot boss's blink (blink.lua).
 function F.new(o)
     local self={}
     -- phase: idle, warm (sbo raid try's load), spawn, up, pay. Then zone, key (body), tier, before, due, kill (unix).
@@ -144,7 +150,7 @@ function F.new(o)
         if last and now-last<Z.REST then return nil end
         local seed=o.seed()
         if not seed then return nil,'no seed for this save' end
-        return Draw.draw(z,Draw.seed(seed,z.id,n))
+        return Draw.draw(List.now(z,own()~=nil),Draw.seed(seed,z.id,n))
     end
 
     local steps={}
@@ -168,14 +174,14 @@ function F.new(o)
         local ready=warm(key)
         if metres>Z.CORE or metres>Z.CLOSE and not ready then return end
         local b,s=Bodies.of(key),parse(o.status())
-        local at=z.at
-        local ok,why=o.ask(F.spawn_line(b,tier,at,z.yaw or 0))
+        local at,god=z.at,z.god and own()~=nil
+        local ok,why=o.ask(F.spawn_line(b,tier,at,z.yaw or 0,god))
         if not ok then
             wait[z.id]=o.clock()+F.RETRY
             return note('raid zone '..z.id..': '..tostring(why))
         end
-        o.log(string.format('raid zone %s: %s, tier %d asked',z.id,Bodies.name(key,tier),tier))
-        t={phase='spawn',zone=z,key=key,tier=tier,before=s and s.line,due=o.clock()+F.ANSWER}
+        o.log(string.format('raid zone %s: %s, tier %d%s asked',z.id,Bodies.name(key,tier),tier,god and ' god spot' or ''))
+        t={phase='spawn',zone=z,key=key,tier=tier,god=god,before=s and s.line,due=o.clock()+F.ANSWER}
     end
     -- sbo raid try: the spawn once the body's classes answered, LOAD s after the ask at most.
     function steps.warm()
@@ -194,7 +200,7 @@ function F.new(o)
                 t.phase,t.next=('up'),0
                 o.tell('near')
                 local _,word=Gap.of(t.tier,own())
-                if word then o.say(word) end
+                if word and not t.god then o.say(word) end
                 return
             end
             if s.state=='refused' or s.state=='fault' or s.state=='off' or s.state=='gone' then
@@ -208,10 +214,24 @@ function F.new(o)
             idle('no answer')
         end
     end
-    -- The gap rule's rows on EVE, every GAP s.
+    -- The gap rule's rows on EVE, every GAP s. A god spot: its clock, its notices, its blink and its enrage.
     local function press(now)
-        if now<(t.press or 0) or o.blocked() or o.paused and o.paused() then return end
-        local rows=Gap.of(t.tier,own())
+        local passed=now-(t.seen or now)
+        t.seen=now
+        if not t.god and own()==nil or o.blocked() or o.paused and o.paused() then return end
+        if t.god then
+            local before=t.fought or 0
+            t.fought=before+passed
+            if before<F.GOD.WARN and t.fought>=F.GOD.WARN then o.say('enrage_soon') end
+            if before<F.GOD.ENRAGE and t.fought>=F.GOD.ENRAGE then
+                o.say('enrage')
+                o.log('raid zone '..t.zone.id..': the god spot boss is enraged')
+            end
+            o.blink()
+        end
+        if now<(t.press or 0) then return end
+        local rows
+        if t.god then rows=t.fought>=F.GOD.ENRAGE and Gap.FAR or nil else rows=Gap.of(t.tier,own()) end
         if not rows then return end
         t.press=now+F.GAP
         o.apply(rows)
@@ -308,18 +328,20 @@ function F.new(o)
     end
 
     function self.state() return {phase=t.phase,zone=t.zone and t.zone.id,tier=t.tier,key=t.key} end
-    -- sbo raid zones: one line per zone: its id, map, max tier (fixed: always that tier), place or none yet, its state.
+    -- sbo raid zones: one line per zone: its id, map, max tier (fixed or god spot: always that tier), place or none yet, its state.
     function self.status()
         local out={}
         local lines=o.sp.keys('raidz')
         local now=o.unix()
         for _,z in ipairs(o.zones or List.LIST) do
             local n,last=F.kills(lines,z.id)
+            local s=List.now(z,own()~=nil)
             local state=not z.at and 'no spot yet'
                 or (t.zone==z and t.phase..' '..Bodies.name(t.key,t.tier))
                 or (last and now-last<Z.REST and string.format('rests %d s',Z.REST-(now-last)))
                 or 'ready'
-            out[#out+1]=string.format('zone %s %s max %d%s kills %d: %s',z.id,z.world,z.max,z.fixed and ' fixed' or '',
+            out[#out+1]=string.format('zone %s %s max %d%s kills %d: %s',z.id,z.world,s.max,
+                s.god and own()~=nil and ' god spot' or s.fixed and ' fixed' or '',
                 n,state)
         end
         return table.concat(out,'\n')

@@ -81,6 +81,8 @@ local function apply(rows)
     end
     if why~=unsaid then unsaid=why log('raid zone: no gap rule: '..why) end
 end
+-- The god spot boss's blink and the boss's colour, made below.
+local blink,paint
 -- The raid zones: single play on a coop save, never in Online; seeded by this save's SteamID and coop index.
 local zones=require('world.raids.zones.flow').new({
     sp=sp,me=me,
@@ -102,10 +104,13 @@ local zones=require('world.raids.zones.flow').new({
     beaten=function(tier,key) if M.escalation then return M.escalation.beaten(tier,key) end end,apply=apply,
     say=function(key) M.tell(function(t) return t.raids[key] end) end,
     paused=function() return M.kit~=nil and M.kit.paused(true) end,
+    blink=function() blink.tick(paint.actors()) end,
 })
 local U=require('core.unreal')
-local paint=require('world.raids.zones.paint').new({U=U,
+paint=require('world.raids.zones.paint').new({U=U,
     ctx=function() local pc=U.controller() return pc and pc.Pawn end,clock=os.clock,log=log})
+blink=require('world.raids.zones.blink').new({U=U,clock=os.clock,random=math.random,log=log,
+    eve=function() local pc=U.controller() return pc and U.valid(pc.Pawn) end})
 local look=require('world.raids.zones.look')
 local raid_tick=M.raid.tick
 M.raid.tick=function()

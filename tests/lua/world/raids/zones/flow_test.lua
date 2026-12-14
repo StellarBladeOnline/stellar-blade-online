@@ -11,7 +11,7 @@ local function world()
     local w={clock=0,unix=1765300000,status='raid=idle why=none tier=0',asks={},told={},ledger={},logs={},
         me={map=MAP,at={X=0,Y=0,Z=0}},mode='none',online=false,photo=nil,busy=false,titles={},
         kills={}, -- beaten's calls: the tier, the key, the ledger's lines then
-        words={},rows={}, -- say's keys and apply's calls; tier: EVE's escalation tier, nil while it is closed
+        blinks=0,words={},rows={}, -- say's keys and apply's calls; tier: EVE's escalation tier, nil while it is closed
         warms={},warm='ready'} -- warm: what the native part's raid_warm= line says of the last raid warm
     w.o={
         sp={keys=function(prefix)
@@ -38,7 +38,7 @@ local function world()
         off=function() return false end,slot=function() return true end,mode=function() return w.mode end,
         online=function() return w.online end,
         say=function(key) w.words[#w.words+1]=key end,apply=function(ids) w.rows[#w.rows+1]={w.clock,ids} end,
-        paused=function() return w.paused end,tier=function() return w.tier end,
+        paused=function() return w.paused end,blink=function() w.blinks=w.blinks+1 end,tier=function() return w.tier end,
         beaten=function(tier,key)
             w.kills[#w.kills+1]={tier,key,#w.ledger}
             if w.unwritten then return false end
@@ -351,5 +351,34 @@ assert(#g.kills==0 and #g.ledger==0 and g.tier==1)
 -- closed: 40 and 10 x the boss's tier, with no cap
 local c=world()
 for i=1,6 do assert(c.f.pay('G6',6,c.unix+i)); assert(c.ledger[i].amount==(i==1 and 240 or 60)) end
+
+-- A god spot with escalation open: raid tier 6 always, MaxHP rate 21, no gap rows and no gap notice, a blink tick each
+-- pass; the notice at 840 s and the enrage at 900 s of play, then the rows of a gap of two every 2 s.
+local function god(tier)
+    local d=world(); d.tier=tier
+    d.o.zones[1]={id='G3',world='WasteLandB',max=6,god=true,at={0,0,0}}
+    walk(d,0); d.f.tick()
+    return d
+end
+for _,tier in ipairs({0,3,6}) do
+    local d=god(tier)
+    assert(d.f.state().tier==6 and d.asks[1]:match('^raid spawn 6 %d+ 0 0 0 0 0 0 21 1.5'),d.asks[1])
+    assert(d.f.status():find('zone G3 WasteLandB max 6 god spot kills 0: spawn ',1,true),d.f.status())
+    d.status='raid=up why=none tier=6 guid=1'; d.f.tick(); assert(#d.words==0 and d.told[1][1]=='near')
+    run(d,800); assert(#d.words==0 and #d.rows==0 and d.blinks==3200,d.blinks)
+    d.photo='photo mode is on'; run(d,300); d.photo=nil; d.paused=true; run(d,300); d.paused=false
+    assert(#d.words==0 and d.blinks==3200)
+    run(d,41); assert(#d.words==1 and d.words[1]=='enrage_soon' and #d.rows==0)
+    run(d,60); assert(#d.words==2 and d.words[2]=='enrage' and #d.rows>=1 and d.rows[1][2]==Gap.FAR)
+    local n=#d.rows; run(d,10); assert(#d.rows==n+5 and #d.words==2)
+    d.status='raid=killed why=none tier=6 guid=1 hp=0 killer=1'; d.f.tick(); run(d,10); assert(#d.rows==n+5)
+    assert(d.kills[1][1]==6 and d.tier==math.min(tier+1,6))
+end
+-- the same spot while escalation is closed: as any zone of that max
+local d=god(nil)
+local plain=world(); plain.o.zones[1]={id='G3',world='WasteLandB',max=6,at={0,0,0}}; walk(plain,0); plain.f.tick()
+assert(d.asks[1]==plain.asks[1] and d.f.status()==plain.f.status())
+d.status='raid=up why=none tier=6 guid=1'; d.f.tick(); run(d,1000)
+assert(#d.words==0 and #d.rows==0 and d.blinks==0)
 
 print('flow_test ok')

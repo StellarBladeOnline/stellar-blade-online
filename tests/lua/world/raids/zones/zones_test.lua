@@ -96,6 +96,19 @@ for _,z in ipairs(List.LIST) do
     if z.fixed then fixed=fixed+1; assert(z.fixed==true and known[z.id]==z.max,z.id) end
 end
 assert(fixed==6,fixed..' fixed zones')
+-- escalation closed: every zone as it is. Open: one god spot a map, fixed at 6, and no other zone rolls 6; the known
+-- zones keep their tier
+local gods={}
+for _,z in ipairs(List.LIST) do
+    assert(List.now(z,false)==z)
+    local o=List.now(z,true)
+    assert(o.id==z.id and o.world==z.world and o.at==z.at and o.yaw==z.yaw,z.id)
+    if o.max==6 then assert(o.god and o.fixed and not gods[o.world],z.id) gods[o.world]=z.id
+    else assert(o==z or z.id=='G6' and o.max==5 and not o.fixed,z.id) end
+    if known[z.id] then assert(o==z,z.id) end
+end
+assert(gods.WasteLandA=='W6' and gods.WasteLandB=='G3')
+assert(List.of('W6').max==4 and List.of('G3').max==6 and List.of('G6').max==6)
 -- every spot is read in game; spots stand APART m from each other. EVE leaves one zone's leash before she enters
 -- another's core
 assert(Z.CORE+Z.LEASH<=Z.APART and Z.CORE<Z.LEASH)
