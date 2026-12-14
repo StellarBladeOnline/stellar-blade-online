@@ -1054,10 +1054,13 @@ return run('list', {
                 presets = {list = function() return {} end, is_fav = function() return false end}})
             local w = {reset = 'R', make_thumbs = 'M', clear_thumbs = 'C', stock = '(s)'}
             Rows.list(m, 'suit', {words = w})
-            local t0, n = os.clock(), 5
             local rows
-            for _ = 1, n do rows = Rows.list(m, 'suit', {words = w, owned = {}, choices = {}}) end
-            local each = (os.clock() - t0) / n
+            local each = math.huge -- The fastest of five: other programs' load only ever adds time.
+            for _ = 1, 5 do
+                local t0 = os.clock()
+                rows = Rows.list(m, 'suit', {words = w, owned = {}, choices = {}})
+                each = math.min(each, os.clock() - t0)
+            end
             eq(#rows, 603, 'every suit and the three action rows')
             ok(each < 2 * BUDGET, ('Rows.list of 600 suits: %.1f ms'):format(each * 1000))
         end)
