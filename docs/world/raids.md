@@ -4,8 +4,8 @@ Raid bosses are Survival Protocol's (SP's) raid lines, fought for Beta Seeds. Th
 separate mod: the bosses' names and stats come from its `sbo-catalogue.txt` at run time. Without SP's raid lines the
 page has no raid, the kiosk shows no hint and the flow writes nothing.
 
-Its lines go to `UE4SS.log` as `[SBO][RAID]`. On 14 December 2026 raid zones were
-fought alone in the game and three test bosses of `sbo raid try` were killed (b4125cbc0): see
+Its lines go to `UE4SS.log` as `[SBO][RAID]`. By 14 December 2026 raid zones were
+fought alone in the game and each raid boss was killed: see
 [Bosses the story ends](#bosses-the-story-ends). A raid with its 10 Beta Seeds warp (`sbo raid go`) has not been tested
 in game.
 
@@ -89,14 +89,21 @@ which a raid has not. The native part puts SB's own row on such a boss (`kPhases
 | --- | --- | --- | --- |
 | Providence | 30 % | `MinimumHP_Dispel` | Killed |
 | Raven | 60 % | `M_Raven_PhaseChange`, which starts her phase 2 | Killed |
-| Scarlet | her floor, then 5 % in phase 2 | `M_Scarlet_PhaseChangeStart`, then `MinimumHP_Dispel` | Phase 2 came. The end at 5 % is not tested |
-| Mann | his floor, then 1 HP | `M_Mann_PhaseChange`, then `Passive_Immortal_Dispel` | Phase 3 came. The end at 1 HP is not tested |
-| The two Royal Guards | 1 HP | `Passive_Immortal_Dispel` | Not tested |
+| Scarlet | her floor, then 5 % in phase 2 | `M_Scarlet_PhaseChangeStart`, then `MinimumHP_Dispel` | Killed |
+| Mann | his floor, then 1 HP | `M_Mann_PhaseChange`, then `Passive_Immortal_Dispel` | Killed |
+| The two Royal Guards | 1 HP | `Passive_Immortal_Dispel` | Killed |
+| Unidentified Naytiba | 40 % in phase 2 | `M_RavenBeast_Phase3`, before its own phase change moves EVE to the story arena | Killed |
 
 - SB puts a boss's first floor on at its spawn, as a percentage of the MaxHP it has then. The native part puts the same
   row on once more after the raid's raise, so the percentage is one of the raised MaxHP.
 - The Elder Naytiba's phase change flies it to a place of its story arena, 824 m away on the Wasteland. A boss more than
   150 m from its spot for 5 s is put back (`zones/home.lua`). The Elder was killed in game after three such returns.
+- The Unidentified Naytiba flies to its story arena once in each of its phases 2 and 3. It fires three orbs at that place
+  and takes no damage until they end. `zones/home.lua` puts it back at its spot, where no orb lands. The native part then
+  puts `M_RavenBeast_FlyRoutine1_Dispel` on it, SB's row for three orbs shot down (`Orbs` in `raid.h`). It falls, is
+  stunned and takes damage again. The log says `away from its orbs`. Seen in game in phase 2, not in phase 3.
+- Each of the 22 raid bosses was killed in game between 12 and 14 December 2026, most of them at tier 1 with raised
+  attack and no damage to EVE.
 - Providence's area explosion kills EVE within 100 m unless she shoots its orbs down first. That is SB's own attack.
 - `sbo-link.log` has a line for each row: `raid boss <guid> held at its floor: effect <row> put`, `held at 1 HP` or
   `floor after the raise`. `refused` comes in place of `put` when SB does not take it. `UE4SS.log` has
