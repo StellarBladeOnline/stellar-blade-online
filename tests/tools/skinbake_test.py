@@ -814,6 +814,26 @@ fl3 = np.digitize(txb, [50, 70]); bh_.dx_base = np.repeat([[[0.1] * 3, [0.5] * 3
 lily_, _ = bh_.her_maps(tyb, txb, np.full(len(tyb), 3, np.int8), np.c_[(fl3 + 0.5) / 3, np.full(len(tyb), 0.5)], np.zeros((len(tyb), 2, 2)), fl3, (txb >= 55).astype(int), SZ_)
 at_ = lambda x: lily_[(txb == x) & (tyb == 25), 0][0]
 assert at_(48) > 0.2 and at_(58) > 0.55, ('the other island of its own EVE island', at_(48), at_(58))
+# 24b. Bake.foot_maps gives her_maps the unit's own EVE islands and its meshes' UV seams. Mesh A, a tube laid from u 0.1
+# to 0.45 (its last column at its first one's place: a UV seam), reads foot island 0. Mesh B carries on from u 0.45 to
+# 0.8 (one EVE island with A by their shared UVs) and reads foot island 1. Mesh C, laid a tenth of a texel past B
+# (another EVE island, its texels next to B's), reads foot island 2. A and B meet on A's UV seam: both sides keep what they read there. B does not fade
+# into C. Each texel: status 3, its foot island's colour (0.1, 0.5, 0.9).
+def grid_(u0, u1, place, mesh, nu=8, nv=6):
+    us = np.linspace(u0, u1, nu); vs = np.linspace(0.2, 0.6, nv); uv = np.array([[u, v] for u in us for v in vs])
+    i = np.arange((nu - 1) * nv).reshape(nu - 1, nv)[:, :-1].ravel(); F = np.r_[np.c_[i, i + nv, i + nv + 1], np.c_[i, i + nv + 1, i + 1]]
+    return dict(uv=uv, Pb=np.array([place(u, v) for u, v in uv]), mesh=np.full(len(uv), mesh)), F
+tubeA = lambda u, v: [np.cos(2 * np.pi * (u - 0.1) / 0.35), np.sin(2 * np.pi * (u - 0.1) / 0.35), 10 * v]   # u 0.45 at u 0.1's place
+parts_ = [grid_(0.1, 0.45, tubeA, 0), grid_(0.45, 0.8, lambda u, v: [5 + 10 * u, 0, 10 * v], 1), grid_(0.8 + 0.1 / 1024, 1.0, lambda u, v: [20 + 10 * u, 0, 10 * v], 2)]
+Vm = {k: np.concatenate([p_[0][k] for p_ in parts_]) for k in ('uv', 'Pb', 'mesh')}; o_ = np.cumsum([0] + [len(p_[0]['uv']) for p_ in parts_])
+Fm = np.concatenate([p_[1] + o_[i] for i, p_ in enumerate(parts_)]); SZm = 1024
+tym, txm, tfm, _ = sb.raster(Vm['uv'], Fm, SZm); flm = Vm['mesh'][Fm[tfm, 0]]
+bh_.dx_base = np.repeat([[[0.1] * 3, [0.5] * 3, [0.9] * 3]], 64, 0).repeat(21, 1)[:, :63].astype(np.float32); bh_.dx_orss = np.repeat(bh_.dx_base[..., :1], 4, 2)
+lily_, _ = bh_.foot_maps(Vm, Fm, Fm, tym, txm, tfm, np.full(len(tym), 3, np.int8), np.c_[(flm + 0.5) / 3, np.full(len(tym), 0.5)], np.zeros((len(tym), 2, 2)), flm, SZm)
+row_ = tym == 400; col = lambda x: lily_[row_ & (txm == x), 0][0]   # A's seam on texel 460, B's last texel 818, C's first 819
+assert [round(float(col(x)), 3) for x in (459, 460, 461)] == [0.1, 0.1, 0.5], ('A\'s UV seam', [col(x) for x in (459, 460, 461)])
+assert np.isclose(col(818), 0.5) and np.isclose(col(819), 0.9), ('B faded into C, another EVE island', col(818), col(819))
+assert 0.12 < col(455) < 0.3, ('no cross fade inside the EVE island of A and B: the test cannot fail', col(455))
 
 # 25. painted skin in cloth textures. The growth: from seeds in a skin tone, through neighbours under dE2000 2, takes in
 # skin whose tone drifts away (a stocking's darker base), stops at a hard edge, at texels off the body and where the

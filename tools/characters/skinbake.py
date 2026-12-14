@@ -1381,7 +1381,7 @@ class Bake:
             f'on her closed holes {cov["patched"]}; from the corners {ts["linear"]}, across her UV seams {ts["seam"]}, own match '
             f'{ts["own"]} ({cov["nearest_corner"]} of them off her open edge: the nearest corner\'s); vertices matched on an extra source '
             f'{cov["extra_vertices"]}, {cov["extra_dark"]} of them on her paint under L* 30; {time.time() - t0:.0f} s')
-        lily_only, orss_l = s.her_maps(ty, tx, tst, luv, J, fisl, uv_islands(V['uv'], F)[tf], SZ, seam_texels(V, Fall, SZ)[ty, tx] if (tst == 3).any() else None)
+        lily_only, orss_l = s.foot_maps(V, F, Fall, ty, tx, tf, tst, luv, J, fisl, SZ)
         log(f'   sampled her maps ({s.ss} x {s.ss} per texel); {time.time() - t0:.0f} s')
         eve_col = lin(A[ty, tx, :3]); tuv = np.stack([(tx + 0.5) / SZ, (ty + 0.5) / SZ], 1).astype(np.float32); luv = luv.astype(np.float32)
         # holes: EVE's texel re-toned (fill eve) or her baked skin spread (fill spread)
@@ -1431,6 +1431,11 @@ class Bake:
         fisl = np.full(len(tst), -1); k3 = np.nonzero(tst == 3)[0]
         if len(k3): fisl[k3] = island_at(K, luv[k3])
         return vsm, vuv, frep, len(lost), fisl
+    def foot_maps(s, V, F, Fall, ty, tx, tf, tst, luv, J, fisl, SZ):
+        """her_maps() on the unit's texels (ty, tx on triangles tf of F) with their EVE UV islands and, where the posed
+        foot serves, the texels on the UV seams of the unit's meshes (all their triangles Fall)."""
+        seam = seam_texels(V, Fall, SZ)[ty, tx] if (tst == 3).any() else None
+        return s.her_maps(ty, tx, tst, luv, J, fisl, uv_islands(V['uv'], F)[tf], SZ, seam)
     def her_maps(s, ty, tx, tst, luv, J, fisl, eisl, SZ, seam=None):
         """Her base colour and ORSS sampled per texel with a match. On the posed foot (status 3) both are cross faded
         across the borders of its UV islands (fisl, per texel; eisl: EVE's own UV island; seam: the texel lies on a UV
