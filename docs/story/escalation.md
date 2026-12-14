@@ -36,6 +36,8 @@ One of two reads is enough:
 
 `native/src/story/escalation/ending.h` looks the achievement up in the set at EVE's FSBActor +0x2670, as the game's
 `FUN_141a340c0` does. It only reads memory. The status line is `ending=0` or `ending=1`. No line means not read.
+`ending_game.inc` walks from the game's client to EVE's logic actor and her FSBActor at each read, once a second and in
+game only. A fault there ends the read for the run and gives no line. The log then says `ending fault` once.
 
 A kill of a raid boss cannot complete `Nest_Ending`. Only `Nest_Elder_KillCharacter` and `Nest_Providence_KillCharacter`
 complete it. They need a kill of `NST_M_ElderPhase2_01` or `NST_M_ExoSuit_01`. The game's death function
@@ -76,6 +78,7 @@ program holds is read again every second. A kill waits until it can be read.
 | `story/escalation/commands.lua` | `sbo escalation` |
 | `story/escalation/wiring.lua` | The save's key, the two reads, the file |
 | `native/src/story/escalation/ending.h` | The achievement's lookup |
+| `native/src/story/escalation/ending_game.inc` | The way to EVE's set once a second on the game thread, the status line `ending=` |
 
 `tests/lua/story/escalation/`: `tier_test`, `ui/page_test`, `commands_test`, `wiring_test` and `off_test`.
 `tests/native/story/escalation/ending_test.cpp` runs the lookup over a fake memory image.
