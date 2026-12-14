@@ -2,9 +2,9 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/burst/slots.lua over fake tables: the buttons of a class pointed at our rows, Burst and cooldown written
--- before the names; every other button, and all four at back(), as shipped, also after a Lua reload; a skill the wheel
--- holds too dear to start; a row another mod changed never written; a write that fails leaves the row as shipped; a
--- pass with nothing new writes nothing, a check every 2 s repairs.
+-- before the names; every other button, and all four with none asked for, as shipped, also after a Lua reload; a skill
+-- the wheel holds too dear to start; a row another mod changed never written; a write that fails leaves the row as
+-- shipped; a pass with nothing new writes nothing, a check every 2 s repairs.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Slots=require('fight.classes.burst.slots')
 local Skills=require('fight.classes.burst.skills')
@@ -80,7 +80,7 @@ assert(select(2,s.id(1))==15.5 and skills.SBOClass_Burst1.CoolTime==15.5)
 pass(Skills.OF.tachyon)
 assert(skills.SBOClass_Burst1.CoolTime==15 and skills.SBOClass_Burst2.CoolTime==20.5)
 -- back: at once, with no pass
-s.back(); shipped(1,2,3,4); assert(s.id(1)==nil)
+s.tick({}); shipped(1,2,3,4); assert(s.id(1)==nil)
 pass(VITALIST); assert(names(1)=='SBOClass_Burst1 None','pointed again after back')
 -- a Lua reload with the buttons ours, the last one half put back: the new load puts them back in its first pass
 commands[Skills.BUTTONS[2].command].SkillPriorityAlias=name(Skills.BUTTONS[2].priority)
@@ -95,11 +95,11 @@ commands[Skills.BUTTONS[2].command].SkillPriorityAlias=name(Skills.BUTTONS[2].pr
 for _=1,8 do pass(VITALIST) end
 assert(skills.SBOClass_Burst1.CoolTime==12 and names(2)=='SBOClass_VitalStrike None')
 -- another mod's: left alone, one line; ours again once it is gone
-s.back(); logs={}
+s.tick({}); logs={}
 commands[Skills.BUTTONS[1].command].SkillAlias=name('Other_Skill')
 for _=1,20 do assert(not pass(VITALIST):find('SpinAttack',1,true)) end
 assert(names(1)=='Other_Skill '..Skills.BUTTONS[1].priority and s.id(1)==nil and s.id(2)=='vital_strike')
-s.back(); assert(names(1)=='Other_Skill '..Skills.BUTTONS[1].priority); shipped(2,3,4)
+s.tick({}); assert(names(1)=='Other_Skill '..Skills.BUTTONS[1].priority); shipped(2,3,4)
 local n=0
 for _,l in ipairs(logs) do if l:find('another mod',1,true) then n=n+1 end end
 assert(n==1,n)
@@ -109,7 +109,7 @@ assert(s.id(1)=='heal_pulse')
 -- a write that fails: the row as shipped, one line, tried again every 2 s
 for _,field in ipairs({'P_Eve_Sword_Burst_SpinAttack1_1 SkillPriorityAlias','P_Eve_Sword_Burst_SpinAttack1_1 SkillAlias',
         'SBOClass_Burst1 UseEnergyAmount','SBOClass_Burst1 CoolTime'}) do
-    s.back(); skills.SBOClass_Burst1.CoolTime=1; skills.SBOClass_Burst1.UseEnergyAmount=600
+    s.tick({}); skills.SBOClass_Burst1.CoolTime=1; skills.SBOClass_Burst1.UseEnergyAmount=600
     logs,refuse={},{[field]=true}
     for _=1,20 do pass(VITALIST) end
     shipped(1,3,4); assert(s.id(1)==nil and s.id(2)=='vital_strike',field)
@@ -125,8 +125,8 @@ refuse={}
 for _=1,8 do pass({}) end
 shipped(1)
 -- our rows are not in the tables, then no table at all: EVE's own, nothing raised
-s.back(); local gone=skills.SBOClass_Burst1; skills.SBOClass_Burst1=nil
+s.tick({}); local gone=skills.SBOClass_Burst1; skills.SBOClass_Burst1=nil
 pass(VITALIST); shipped(1); assert(s.id(1)==nil); skills.SBOClass_Burst1=gone
-s.back(); tables={}; package.loaded['core.unreal']=nil; package.loaded['fight.classes.burst.slots']=nil
-Slots=require('fight.classes.burst.slots'); s=new(); pass(VITALIST); s.back(); shipped(1,2,3,4); assert(s.id(2)==nil)
+s.tick({}); tables={}; package.loaded['core.unreal']=nil; package.loaded['fight.classes.burst.slots']=nil
+Slots=require('fight.classes.burst.slots'); s=new(); pass(VITALIST); s.tick({}); shipped(1,2,3,4); assert(s.id(2)==nil)
 print('classes burst slots_test ok')

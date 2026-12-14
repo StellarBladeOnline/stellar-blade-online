@@ -64,8 +64,9 @@ function Slots.new(o)
     local mine={}  -- By button: the w it holds, nil for EVE's own skill.
     local said={}  -- By button: why it could not be done, logged once.
     local checked=nil
-    -- Each 250 ms pass. want: by button, the skill it starts; nil: EVE's own. Rows are written when the skill, its
-    -- Burst, its cooldown or the wheel's hold changed. A look every CHECK s repairs them and tries again what failed.
+    -- Each 250 ms pass. want: by button, the skill it starts; nil: EVE's own, so {} puts all four back as shipped. Rows
+    -- are written when the skill, its Burst, its cooldown or the wheel's hold changed. A look every CHECK s repairs
+    -- them and tries again what failed.
     function self.tick(want)
         local now=o.clock()
         local due=not checked or now-checked>=Slots.CHECK
@@ -92,11 +93,6 @@ function Slots.new(o)
                 if not why and was~=id then o.log(('Burst button %d: %s'):format(i,id or "EVE's own skill")) end
             end
         end
-    end
-    -- All four as shipped, now.
-    function self.back()
-        asked={}
-        self.tick({})
     end
     -- The skill button i starts and the CoolTime in its row, or nil while it is EVE's own.
     function self.id(i)
