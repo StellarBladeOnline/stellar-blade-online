@@ -10,7 +10,6 @@ local MAP='/game/art/bg/worldmap/e05_greatdesert_p/e05_greatdesert_p'
 local function world()
     local w={clock=0,unix=1765300000,status='raid=idle why=none tier=0',asks={},told={},ledger={},logs={},
         me={map=MAP,at={X=0,Y=0,Z=0}},mode='none',online=false,photo=nil,busy=false,titles={},
-        kills={}, -- beaten's calls: the tier, the key, the ledger's lines then
         seed=42, -- the save: its SteamID and coop index
         blinks=0,words={},rows={}, -- say's keys and apply's calls; tier: EVE's escalation tier, nil while it is closed
         warms={},warm='ready'} -- warm: what the native part's raid_warm= line says of the last raid warm
@@ -40,12 +39,7 @@ local function world()
         online=function() return w.online end,
         say=function(key) w.words[#w.words+1]=key end,apply=function(ids) w.rows[#w.rows+1]={w.clock,ids} end,
         paused=function() return w.paused end,blink=function() w.blinks=w.blinks+1 end,tier=function() return w.tier end,
-        beaten=function(tier,key)
-            w.kills[#w.kills+1]={tier,key,#w.ledger}
-            if w.unwritten then return false end
-            if w.tier and tier>w.tier and key~=w.last then w.tier,w.last=w.tier+1,key end
-            return w.tier
-        end,
+        beaten=function() error('a raid kill tells escalation nothing') end,
         blocked=function() return w.photo end,busy=function() return w.busy end,seed=function() return w.seed end,
         title=function(n) w.titles[#w.titles+1]=n end,
         tell=function(id,...) w.told[#w.told+1]={id,...} end,log=function(m) w.logs[#w.logs+1]=m end,
@@ -352,66 +346,60 @@ end
 c=world(); walk(c,500000); c.o.apply=function() return false,'no gap rows on EVE: not in' end
 local fine,no=c.f.gap('1'); assert(not fine and no=='no gap rows on EVE: not in')
 
--- A kill with escalation open: the tier rises first, then the kill pays by the new tier, the day's cap from the
--- ledger's own lines (every zone's, not a dropped line's, not another day's, not SP's raids).
+-- A kill with escalation open pays by EVE's tier and tells escalation nothing (world()'s beaten). The day's cap comes
+-- from the ledger's own lines (every zone's, not a dropped line's, not another day's, not SP's raids).
 local day=os.date('%Y-%m-%d',1765300000)
-local function kill(h,tier) return h.f.pay('G6',tier,h.unix) end
-local h=world(); h.tier=1
-assert(kill(h,3)==true and h.tier==2 and #h.kills==1 and h.kills[1][3]==0,'the raise comes before the pay')
-assert(h.ledger[1].key==F.key('G6',3,h.unix) and h.kills[1][2]==h.ledger[1].key and h.ledger[1].amount==80)
-h.unix=h.unix+900; kill(h,2); assert(h.ledger[2].amount==20 and h.tier==2) -- the zone's later kill
+local function kill(h,tier) return h.f.pay('G6',tier,h.unix,h.tier) end
+local h=world(); h.tier=2
+assert(kill(h,3)==true and h.tier==2 and #h.ledger==1 and h.ledger[1].key==F.key('G6',3,h.unix))
+assert(h.ledger[1].amount==80,'a kill above the tier pays by the tier')
+h.unix=h.unix+900; kill(h,2); assert(h.ledger[2].amount==20) -- the zone's later kill
 h.ledger[#h.ledger+1]={kind='pay',key='raidzW1t3@'..day..'#1765299000',amount=50,state='done'}
 h.ledger[#h.ledger+1]={kind='pay',key='raidzW2t3@'..day..'#1765299001',amount=500,state='dropped'}
 h.ledger[#h.ledger+1]={kind='pay',key='raidzW2t3@2025-01-01#1735700000',amount=500,state='done'}
 h.ledger[#h.ledger+1]={kind='pay',key='raid6@'..day..'#1765299002',amount=150,state='done'}
-assert(h.f.pay('G3',2,h.unix)==true and h.ledger[#h.ledger].amount==50,h.ledger[#h.ledger].amount) -- 80 cut at 200
+assert(h.f.pay('G3',2,h.unix,2)==true and h.ledger[#h.ledger].amount==50,h.ledger[#h.ledger].amount) -- 80 cut at 200
 local lines=#h.ledger
-assert(h.f.pay('G5',2,h.unix)==true and #h.ledger==lines+1 and h.ledger[lines+1].amount==0,'the kill is written at 0')
+assert(h.f.pay('G5',2,h.unix,2)==true and #h.ledger==lines+1 and h.ledger[lines+1].amount==0,'the kill is written at 0')
 assert(h.words[#h.words]=='capped' and h.told[#h.told][1]=='paid' and #h.words==1)
--- the raise is not written: nothing is paid, the kill waits in phase pay and raises and pays once later
-local k=world(); k.tier=0; walk(k,0); k.f.tick()
-k.status='raid=up why=none tier=1 guid=1'; k.f.tick(); k.unwritten=true
-k.status='raid=killed why=none tier=1 guid=1 hp=0 killer=1'; k.f.tick(); k.f.tick()
-assert(k.f.state().phase=='pay' and #k.ledger==0 and k.tier==0)
-k.unwritten=nil; k.f.tick(); k.f.tick()
-assert(k.f.state().phase=='idle' and #k.ledger==1 and k.tier==1 and k.ledger[1].amount==40)
--- the kill stays with its save: loaded again later, it raises and pays there, never on the save loaded in between. That
--- save's zones run meanwhile.
-k=world(); k.tier=2; walk(k,0); k.f.tick()
-k.status='raid=up why=none tier=1 guid=1'; k.f.tick(); k.unwritten=true
-k.status='raid=killed why=none tier=1 guid=1 hp=0 killer=1'; k.f.tick(); k.f.tick()
-local key_a,tries=k.kills[1][2],#k.kills
-assert(k.f.state().phase=='pay' and #k.ledger==0)
-k.unwritten=nil
-k.seed=nil; k.f.tick(); k.f.tick(); assert(k.f.state().phase=='pay' and #k.kills==tries,'no save loaded')
-k.seed,k.tier=43,0; k.f.tick(); k.f.tick()
-assert(#k.kills==tries and #k.ledger==0 and k.tier==0,'another save gets nothing of it')
-assert(k.f.state().phase=='spawn' and #k.asks==2,k.f.state().phase)
-k.status='raid=gone why=world tier=1'; k.f.tick(); k.seed,k.tier=42,2; k.f.tick()
-assert(#k.ledger==1 and k.ledger[1].key==key_a and k.kills[#k.kills][2]==key_a and k.f.state().phase=='idle')
--- open at the kill, then no answer (sbo off, Online) while it waits: it waits on and never pays the closed rate
-k=world(); k.tier=2; k.o.zones={{id='W3',world='WasteLandB',max=3,fixed=true,at={0,0,0}}}; walk(k,0); k.f.tick()
-k.status='raid=up why=none tier=3 guid=1'; k.f.tick(); k.unwritten=true
-k.status='raid=killed why=none tier=3 guid=1 hp=0 killer=1'; k.f.tick()
-k.unwritten,k.tier=nil,nil; k.f.tick(); k.f.tick()
-assert(k.f.state().phase=='pay' and #k.ledger==0,k.ledger[1] and k.ledger[1].amount)
-k.tier=2; k.f.tick(); assert(#k.ledger==1 and k.tier==3 and k.ledger[1].amount==120)
--- open at the spawn, then the save's story read as unfinished: the kill pays the closed rate and the zones go on
-k=world(); k.tier=2; k.o.zones={{id='W3',world='WasteLandB',max=3,fixed=true,at={0,0,0}}}; walk(k,0); k.f.tick()
-k.status='raid=up why=none tier=3 guid=1'; k.f.tick(); k.tier=nil; k.o.beaten=function() return nil,true end
-k.status='raid=killed why=none tier=3 guid=1 hp=0 killer=1'; k.f.tick()
-assert(k.f.state().phase=='idle' and #k.ledger==1 and k.ledger[1].amount==120,k.f.state().phase)
+-- zone W3's boss of tier 3 down with EVE at that tier (nil: closed), SP's ledger refusing: the kill waits in phase pay
+local function refused(tier)
+    local k=world(); k.tier=tier; k.o.zones={{id='W3',world='WasteLandB',max=3,fixed=true,at={0,0,0}}}
+    k.take=k.o.sp.pay; k.o.sp.pay=function() k.tries=(k.tries or 0)+1 return nil,'a run is on' end
+    walk(k,0); k.f.tick(); k.status='raid=up why=none tier=3 guid=1'; k.f.tick()
+    k.status='raid=killed why=none tier=3 guid=1 hp=0 killer=1'; k.f.tick(); k.f.tick()
+    assert(k.f.state().phase=='pay' and #k.ledger==0 and k.tries==2)
+    return k
+end
+local k=refused(2); k.o.sp.pay=k.take; k.f.tick(); k.f.tick()
+assert(k.f.state().phase=='idle' and #k.ledger==1 and k.tier==2 and k.ledger[1].amount==80)
+-- the kill stays with its save: loaded again later, it pays there, never on the save loaded in between. That save's
+-- zones run meanwhile.
+k=refused(2); local key_w3=F.key('W3',3,k.unix); k.o.sp.pay=k.take
+k.seed=nil; k.f.tick(); k.f.tick(); assert(k.f.state().phase=='pay' and #k.ledger==0,'no save loaded')
+k.seed,k.tier=43,1; k.f.tick(); k.f.tick()
+assert(#k.ledger==0 and k.f.state().phase=='spawn' and #k.asks==2,'another save gets nothing of it')
+k.status='raid=gone why=world tier=3'; k.f.tick(); k.seed,k.tier=42,2; k.f.tick()
+assert(#k.ledger==1 and k.ledger[1].key==key_w3 and k.ledger[1].amount==80 and k.f.state().phase=='idle')
+-- the tier of the kill holds: no answer any more (sbo off, Online) or a tier opened while it waits changes no pay
+for _,now in ipairs({false,3}) do
+    k=refused(2); k.tier=now or nil; k.o.sp.pay=k.take; k.f.tick()
+    assert(#k.ledger==1 and k.ledger[1].amount==80,k.ledger[1] and k.ledger[1].amount)
+end
+-- no answer at the kill itself: the tier of the spawn, never the closed rate. Closed at the spawn, then opened: its tier
+for _,c in ipairs({{2,nil,80},{nil,1,40},{nil,nil,120}}) do
+    k=world(); k.tier=c[1]; k.o.zones={{id='W3',world='WasteLandB',max=3,fixed=true,at={0,0,0}}}; walk(k,0); k.f.tick()
+    k.status='raid=up why=none tier=3 guid=1'; k.f.tick(); k.tier=c[2]
+    k.status='raid=killed why=none tier=3 guid=1 hp=0 killer=1'; k.f.tick()
+    assert(k.f.state().phase=='idle' and #k.ledger==1 and k.ledger[1].amount==c[3],k.ledger[1] and k.ledger[1].amount)
+end
 -- a retry with its own line in the ledger already: that line is not counted against the cap
-k=world(); k.tier=1; assert(k.f.pay('G6',1,k.unix)); k.ledger[2]={key='raidzW1t1@'..day..'#1',amount=60,state='done'}
+k=world(); k.tier=1; assert(kill(k,1)); k.ledger[2]={key='raidzW1t1@'..day..'#1',amount=60,state='done'}
 local asked; k.o.sp.pay=function(_,amount) asked=amount return 500,'already paid' end
-assert(k.f.pay('G6',1,k.unix) and asked==10,asked) -- of the cap of 100 the other zone took 60
--- SP's ledger refuses: the raise stands, the retry raises no second time
-local q=world(); q.tier=1; local pay=q.o.sp.pay; q.o.sp.pay=function() return nil,'a run is on' end
-assert(q.f.pay('G6',5,q.unix)==false and q.tier==2); q.o.sp.pay=pay
-assert(q.f.pay('G6',5,q.unix)==true and q.tier==2 and q.ledger[1].amount==80)
--- the test boss raises and pays nothing
+assert(kill(k,1) and asked==10,asked) -- of the cap of 100 the other zone took 60
+-- the test boss pays nothing
 g=up(1,6); g.status='raid=killed why=none tier=6 guid=1 hp=0 killer=1'; g.f.tick()
-assert(#g.kills==0 and #g.ledger==0 and g.tier==1)
+assert(#g.ledger==0 and g.tier==1)
 -- closed: 40 and 10 x the boss's tier, with no cap
 local c=world()
 for i=1,6 do assert(c.f.pay('G6',6,c.unix+i)); assert(c.ledger[i].amount==(i==1 and 240 or 60)) end
@@ -436,7 +424,7 @@ for _,tier in ipairs({0,3,6}) do
     run(d,60); assert(#d.words==2 and d.words[2]=='enrage' and #d.rows>=1 and d.rows[1][2]==Gap.FAR)
     local n=#d.rows; run(d,10); assert(#d.rows==n+5 and #d.words==2)
     d.status='raid=killed why=none tier=6 guid=1 hp=0 killer=1'; d.f.tick(); run(d,10); assert(#d.rows==n+5)
-    assert(d.kills[1][1]==6 and d.tier==math.min(tier+1,6))
+    assert(d.tier==tier and #d.ledger==1 and d.ledger[1].key:find('^raidzG3t6@'))
 end
 -- Whether the rule applies is fixed at the spawn: a boss asked while escalation was closed keeps its fight after it is
 -- opened, at a god spot, in a zone and as the test boss.
