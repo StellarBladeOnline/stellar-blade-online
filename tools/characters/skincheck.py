@@ -181,6 +181,14 @@ def uv_seams(p):
     return dict(n=len(pr), dE_p50=round(float(np.median(db)), 2), dE_max=round(float(db.max()), 2), eve_dE_p50=round(float(np.median(dv)), 2),
                 eve_dE_max=round(float(dv.max()), 2), over=int(over.sum())), p['P'][pr[over, 0]]
 
+def material_jsons(roots):
+    """The exported material jsons under the roots by lower-case name, those in a sub-folder of Materials too
+    (CH_P_EVE_01/Materials/Remake/MI_CH_EVE_01_UV01)."""
+    out = collections.defaultdict(list)
+    for root in roots:
+        for f in sorted(glob.glob(os.path.join(root, '**', 'Materials', '**', '*.json'), recursive=True)): out[os.path.basename(f)[:-5].lower()].append(f)
+    return out
+
 # ---- Lua map and paths ----
 game_path = K.game_path   # a mesh's Lua key as skinbake.py writes it
 def group_mics(man, group):
@@ -258,9 +266,7 @@ class Check:
             s.rows.append(dict(name=r['name'], W=body['W'], fixed=fixed, views=views_of(body['W'], neck_only=bool(s.rows)), band_face=bf.get('band | face')))
         s.her = np.median(np.concatenate(her), 0)   # her rows' own skin tone: what EVE's skin is compared with
         s.plains = {e['path'] for e in plan['mis'] if e.get('plain')}   # EVE's plain skin MIs: skinbake bakes them whole
-        s.matjson = collections.defaultdict(list)
-        for root in (plan['export'] if isinstance(plan['export'], list) else [plan['export']]):
-            for f in sorted(glob.glob(os.path.join(root, '**', 'Materials', '*.json'), recursive=True)): s.matjson[os.path.basename(f)[:-5].lower()].append(f)
+        s.matjson = material_jsons(plan['export'] if isinstance(plan['export'], list) else [plan['export']])
         s.cache = {}
 
     # maps, cached while consecutive suits use them

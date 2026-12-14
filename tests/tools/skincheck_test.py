@@ -37,6 +37,9 @@ assert sc.color_key({'roles': {'BaseColor': 'Basecolor'}}) == 'Basecolor' and sc
 import json
 cj = os.path.join(tempfile.mkdtemp(), 'MI_C.json'); json.dump({'Textures': {'PM_Diffuse': {'ObjectPath': '/Game/G/Fabric_A.0'}, 'Basecolor': {'ObjectPath': '/Game/C/Cloth_A.0'}}}, open(cj, 'w'))
 cc = sc.Check.__new__(sc.Check); cc.pak = type('P', (), {'png': staticmethod(lambda p: p + '.png')})(); cc.man = {'units': {'Cloth_D': {'kind': 'cloth', 'base': '/Game/C/Cloth_D'}}}
+mr = tempfile.mkdtemp(); os.makedirs(os.path.join(mr, 'C', 'Materials', 'Remake')); os.makedirs(os.path.join(mr, 'D', 'Materials'))
+for f in ('C/Materials/Remake/MI_UV01.json', 'D/Materials/MI_D.json'): open(os.path.join(mr, f), 'w').write('{}')
+assert sorted(sc.material_jsons([mr])) == ['mi_d', 'mi_uv01'], 'a material json in a sub-folder of Materials is not found'
 assert cc.cloth_file(cj) == '/Game/C/Cloth_A.png' and cc.cloth_file(cj, {'kind': 'cloth', 'unit': 'Cloth_D'}) == '/Game/C/Cloth_D.png' and cc.cloth_file(None) is None
 
 # 1. EVE tone: her tone, EVE's skin 6 to 7 dE2000 away, a stocking EVE paints
