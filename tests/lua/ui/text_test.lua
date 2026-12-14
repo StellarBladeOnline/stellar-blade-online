@@ -73,11 +73,11 @@ end end
 -- Every one of the 22 tables names the ghost's drone, sounds and faces rows.
 for culture,t in pairs(T) do if type(t)=='table' and t.row and t.row.dyes then
     assert(type(t.row.drone)=='string' and type(t.row.sounds)=='string' and type(t.row.faces)=='string',culture) end end
--- The modules' names for the off notice: exactly T.en's 40 keys in every table (tests/tools/modules_test.py checks
+-- The modules' names for the off notice: exactly T.en's 41 keys in every table (tests/tools/modules_test.py checks
 -- them against main.lua's MODULES).
 local MODULE_KEYS=0
 for _ in pairs(T.en.modules) do MODULE_KEYS=MODULE_KEYS+1 end
-assert(MODULE_KEYS==40,'T.en.modules: '..MODULE_KEYS..' names')
+assert(MODULE_KEYS==41,'T.en.modules: '..MODULE_KEYS..' names')
 for name,t in pairs(T) do
     if type(t)=='table' and next(t) then
         local n=0
@@ -820,6 +820,12 @@ for name in pairs(CULTURES) do
     end
     for _,k in ipairs({'tier','next','raised'}) do assert(specs(e[k])=='%d',name..'.escalation.'..k..': one %d') end
     assert(Chat.clean(e.raised:format(6))==e.raised:format(6),name..'.escalation.raised: over 200 bytes or a control')
+    -- sbo replay eidos7's two notices (story/replay/commands.lua), shown as they are.
+    for _,k in ipairs({'again','asked'}) do
+        local r=w.story_replay[k]
+        assert(Chat.clean(r)==r and not r:find('%',1,true),name..'.story_replay.'..k..': over 200 bytes, a control or a %')
+        assert(r:find('5',1,true) and (k~='again' or r:find('10',1,true)),name..'.story_replay.'..k..': the slot and the time')
+    end
     -- The class page (fight/classes/ui/page.lua): row labels and headings, the value of the chosen class, the notes
     -- and refusals, the tools of a class named in one line. On the class wheel (ui/kit/wheel.lua) a class's name is a
     -- page's tab (13 columns) and a tool's name with its seconds a slot's (30 columns).

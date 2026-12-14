@@ -27,6 +27,8 @@ The step-by-step procedures for players are in [INSTALL.md](../../INSTALL.md#sav
   it plays.
 - `sbo shortcut load` (with `shortcut_load=on`, the default) writes a cleaned developer save as `StellarBladeCoop04.sav`
   and its mark `StellarCoopShortcut04.txt` beside it, through the same name check (see [Coop saves](#coop-saves)).
+- `sbo replay eidos7` writes a [replay save](../story/replay.md) made from one of your coop saves as
+  `StellarBladeCoop04.sav`, the same way and with the same mark. The save it starts from is only read.
 - With `sbo_lobby=on` (the default), the native part keeps a copy of each coop save before the game
   writes over it, and removes the oldest of those copies (see [Copies before each save](#copies-before-each-save)).
 - When the question shows, Lua checks whether a coop copy exists, to name its first choice: it opens each
@@ -185,7 +187,7 @@ copies, and switches neither. As with a refresh, the first time it only says wha
 
 - refuses it at once when `StellarCoopShortcut0N.txt` is beside it: that copy is a developer save `sbo shortcut load`
   wrote, and an export would put the developer's progress (quests, skills, camps) and items the released game does not
-  have in your own save;
+  have in your own save. Or it is a [replay save](../story/replay.md), which has no story progress;
 - reads `StellarBladeCoop0N.sav` whole and checks it as the game does (header and CRC-32);
 - refuses it, before it writes anything, when it is one of those developer saves anyway: its CRC-32 is one of the 12
   that `sbo shortcut load` writes (a shortcut save not played since), or it names one of their items with no row in

@@ -43,6 +43,7 @@ local GUARDED={['fight.bosses']={function() return nr.o.rows(function() end,'buy
             for _,s in ipairs(M.shops()) do if s.id=='night' then return true,'listed' end end
             return false,'no night shop row'
         end},
+    ['story.replay']={function() return M.run('replay','eidos7','0') end}, -- online.partner's word hands it over.
     ['world.teamshop']={function() -- The same for the team shop.
         for _,s in ipairs(M.shops()) do if s.id=='team' then return true,'listed' end end
         return false,'no team shop row'

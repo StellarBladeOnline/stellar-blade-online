@@ -1,0 +1,35 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- story/replay/wiring.lua through main.lua (fixture.lua): sbo replay eidos7 reaches the native part as its request,
+-- through online.partner's word. Refused in a session, in Online, on the player's own saves and after sbo off. The
+-- ghost's replay keeps its requests.
+dofile('tests/lua/main/fixture.lua')
+local Loader=require('main.loader')
+local M
+local run=Loader.run
+Loader.run=function(state,list) M=state; return run(state,list) end
+load_main(true)
+assert(not M.off_modules['story.replay'],tostring(M.off_modules['story.replay']))
+local asked,status,mode,chatting={},'slot=none index=- marker=none saves=coop\nreplay=none quest=off asks=0\n','none',nil
+M.link.status=function() return 'mod=x\n'..status end
+M.link.mode=function() return mode end
+M.link.chatting=function() return chatting end
+M.link.request=function(line) asked[#asked+1]=line; return true,'asked' end
+M.online=function() return false end
+local function twice(slot) M.run('replay','eidos7',slot); return M.run('replay','eidos7',slot) end
+assert(twice('1') and #asked==1 and asked[1]=='replay eidos7 1')
+assert(select(2,M.run('replay','eidos7'))=='replay save: replay=none quest=off asks=0')
+for _,set in ipairs({function(v) mode=v and 'host' or 'none' end,function(v) mode=v and 'guest' or 'none' end,
+    function(v) chatting=v and 'Friend' or nil end}) do
+    set(true)
+    local ok,why=twice('1'); assert(ok==false and why:find('leave the session first',1,true),why)
+    set(false)
+end
+status='slot=main index=0 marker=none saves=main\n'
+local ok,why=twice('1'); assert(ok==false and why:find('your own saves',1,true),why)
+status='slot=none index=- marker=none saves=coop\n'
+assert(#asked==1 and twice('1') and #asked==2)
+M.run('replay','off'); assert(asked[3]=='replay off')
+M.off=true; assert(twice('1')==false and #asked==3); M.off=false
+io.stdout:write('story.replay_wiring_test ok\n')

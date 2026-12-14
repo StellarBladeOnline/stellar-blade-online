@@ -514,7 +514,8 @@ one that names a Matrix XIII record (`Records_MX13_...` or `Ach_Album_Unlock_MX1
 save that
 [`sbo shortcut load`](../cutmenus/menus.md#loading-one-sbo-shortcut-load) wrote in coop slot 5
 (`StellarBladeCoop04.sav`, so N is 4), played or not, since the developer's progress and cut items would land in your
-own save. The rules are in [saves.md](saves.md#coop-saves). The export has not been tested in game yet.
+own save. A [replay save](../story/replay.md) in that slot is refused too: it has no story progress. The rules are in
+[saves.md](saves.md#coop-saves). The export has not been tested in game yet.
 
 ## Synced photo mode
 
