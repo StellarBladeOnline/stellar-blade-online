@@ -56,6 +56,25 @@ are written before the tier rises, so a game closed in between raises it after t
 Place 14, the story's end, is read in the world like the others. New Game+ clears it. So when no notice came after the
 ending, load that save once before you start New Game+ on it.
 
+### In a replay save
+
+A [replay save](replay.md) is loaded from coop slot 5. It counts for the coop save it was made from. While it is in
+play:
+
+- Escalation has that save's tier. The enemies fight at it.
+- Only mission 2 (`Quest_Epic_02`) can be ticked, in that save's file. A read counts once this quest is held and the
+  same digits stood for 3 s. Quests that start later in the replay save change nothing.
+- When it was the last of the 14 missions at that tier, the next tier opens for that save.
+- If Escalation is closed on that save, nothing is ticked. It cannot be opened from the replay save: the page then shows
+  "Load a coop save first".
+- Slot 5's own file is not read and not written.
+
+A replay save whose mark does not name a save has no Escalation. Nothing it holds is counted.
+
+The replay save does not show whether the story of its source is finished. So the file alone says whether Escalation is
+open. A new game in a slot with an old file keeps Escalation closed. A replay save made from that game still counts for
+the old file. `sbo escalation` adds the save to its line, for example `a replay of coop save 2`.
+
 ## When the story counts as finished
 
 One of two reads is enough:
@@ -112,9 +131,10 @@ holds is read again every second.
 A file that starts with `v1` is from the time when raid bosses raised the tier. Escalation is open there at tier 1. The old
 file is kept beside the new one as `sbo-escalation-<SteamID>-<coop index>.old.txt` and the log says so once.
 
-The key is the slot, not the save in it. A new game in a slot that had an open Escalation finds the old file. While its
-story reads unfinished for 3 s, Escalation is closed there and the file stays. Once that save's story is finished, it
-is open at the file's tier. Delete the file to close it.
+The key is the slot, not the save in it. In a replay save it is the slot of the save it was made from. A new game in a
+slot that had an open Escalation finds the old file. While its story reads unfinished for 3 s, Escalation is closed
+there and the file stays. Once that save's story is finished, it is open at the file's tier. Delete the file to close
+it.
 
 ## For other modules
 

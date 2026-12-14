@@ -27,6 +27,16 @@ for i,c in ipairs({
     assert((new and new.fresh)==c[4] and (new and new.done)==c[5] and (not new or new.tier==2),i)
     assert(finished==(c[6] or false),i..': finished')
 end
+-- a replay save holds one mission: only that one counts, once its quest is held
+for i,c in ipairs({
+    {NONE,NONE,NONE},{NONE,NONE,'02000000000000'},{NONE,NONE,nil},  -- not held yet, done before it was seen, not read
+    {NONE,NONE,'01100000000000','01000000000000',NONE},             -- the next quest starts in the replay too: not counted
+    {ALL,NONE,'02200000000000',ALL,'01000000000000'},
+    {ALL,'10111111111111','02000000000000',ALL,ALL,true},           -- the last of the 14
+}) do
+    local new,finished=Missions.step(s(c[1],c[2]),c[3],Missions.REPLAY)
+    assert((new and new.fresh)==c[4] and (new and new.done)==c[5] and finished==(c[6] or false),'replay '..i)
+end
 -- the list and the count
 local list=Missions.list(s('11100000000000','01000000000000'))
 assert(#list==14 and table.concat(list,' ',1,4)=='fresh done fresh open',table.concat(list,' '))

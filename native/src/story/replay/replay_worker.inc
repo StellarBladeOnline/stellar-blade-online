@@ -14,6 +14,15 @@ void replay_allow(bool loaded, bool session) {
 
 bool replay_read() { return replay_faulted || (replay_word & kReplayRead); }
 
+int replay_quests() {
+  const uint32_t word = replay_word;
+  if (replay_faulted)
+    return -1;
+  if (word & kReplayRead)
+    return 1;
+  return replay::Quest(word & 0xff) == replay::Quest::other ? 0 : -1;
+}
+
 std::vector<std::string> replay_pass() {
   static uint32_t said = 0;
   static bool told = false;

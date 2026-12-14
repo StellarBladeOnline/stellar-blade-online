@@ -145,7 +145,7 @@ int main() {
 
   // Made: the replay save in slot 5, the old copy kept, every other file as it was.
   const std::string line = maker.ask(saves, &f, game, 1, false);
-  assert(has(line, "replay save of Eidos 7 built") && has(line, "writing replay eidos7 as slot 4's coop copy") &&
+  assert(has(line, "replay save of Eidos 7 built") && has(line, "writing replay eidos7 from=1 as slot 4's coop copy") &&
          std::string(maker.word()) == "busy");
   assert(has(maker.ask(saves, &f, game, 2, false), "the last one is still being written"));
   assert(std::string(maker.word()) == "busy");
@@ -163,7 +163,7 @@ int main() {
   std::string expected;
   rp::Done done;
   assert(!rp::build(kSource, expected, done) && slurp(f.dir / twin_name(4)) == expected);
-  assert(slurp(f.backups / twin_name(4)) == old && slurp(f.dir / shortcut_name(4)) == "replay eidos7\n");
+  assert(slurp(f.backups / twin_name(4)) == old && slurp(f.dir / shortcut_name(4)) == "replay eidos7 from=1\n");
   before.erase(twin_name(4));
   for (const auto &[name, bytes] : before)
     assert(slurp(f.dir / name) == bytes);
@@ -251,9 +251,29 @@ int main() {
   assert(!maker.in_play(static_cast<Folder *>(nullptr), true));
   spill(f.dir / shortcut_name(4), "shortcut F02 1\n");
   assert(!maker.in_play(&f, true) && f.reads[shortcut_name(4)] == 2);
+  assert(maker.from(1) == "-");
   maker.in_play(&f, false);
   fs_::remove(f.dir / shortcut_name(4));
   assert(!maker.in_play(&f, true));
+
+  // The coop save it came from: from the mark's end, once the quests in play are a replay save's. A mark without one is
+  // an old replay save's: nobody's. So is every mark until the quests are read. Any other text is no replay's mark.
+  const struct {
+    const char *mark;
+    bool replay;
+    const char *from;
+  } marks[] = {{"replay eidos7 from=0\n", true, "0"},   {"replay eidos7 from=3\n", true, "3"},
+               {"replay eidos7\n", true, "?"},          {"replay eidos7 from=4\n", false, "-"},
+               {"replay eidos7 from=-1\n", false, "-"}, {"replay eidos7 from=1 (not written yet)\n", false, "-"},
+               {"replay eidos7 from=1", false, "-"},    {"replay eidos8 from=1\n", false, "-"},
+               {"replay eidos7 from=12\n", false, "-"}, {"replay eidos7 (not written yet)\n", false, "-"}};
+  for (const auto &m : marks) {
+    spill(f.dir / shortcut_name(4), m.mark);
+    rp::Maker one;
+    assert(one.from(1) == "-" && one.in_play(&f, true) == m.replay && one.from(1) == m.from);
+    assert(one.from(-1) == (m.replay ? "?" : "-") && one.from(0) == "-"); // 0: another save beside the mark.
+    assert(!one.in_play(&f, false) && one.from(1) == "-");
+  }
   fs_::remove_all(root);
   std::printf("ask_test: ok\n");
 }

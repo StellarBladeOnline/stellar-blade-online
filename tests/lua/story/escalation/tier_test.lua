@@ -3,13 +3,14 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- story/escalation/tier.lua over fake files: closed, opened at 1 only with the story finished for 3 s, the missions seen
 -- not done and then done, the raise once all 14 are, a failed write, a file of the raid rule, a broken or unreadable
--- file kept, another save.
+-- file kept, another save, a replay save that counts for the save it came from.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Tier=require('story.escalation.tier')
 local files,key,now,finished,reads,full,unread,said,logs,wrote={},'a',0,nil,nil,false,false,{},{},{}
+local replay -- a replay save of save key is loaded
 local function write(name,text) if full then return false end files[name]=text wrote[#wrote+1]=text return true end
 local function new()
-    return Tier.new({save=function() return key end,
+    return Tier.new({save=function() return key,replay end,
         read=function(k) if unread then return nil,true end return files[k] end,
         write=write,keep=function(k,text) return write(k..'.old',text) end,
         finished=function() return finished end,missions=function() return reads end,clock=function() return now end,
@@ -118,4 +119,25 @@ for k,n in pairs({g=4,h=1}) do
     read(START); read(DONE); assert(files[k]==text and not files[k..'.old'])
 end
 key='g'; finished=true; pass(); pass(3); assert(t.tier()==5 and files.g==line(5,NONE,NONE))
+-- a replay save: the file and the tier of the save it came from, though its own story reads unfinished
+files.r=line(2,NONE,NONE); key='r'; replay=true; finished=false; reads=NONE
+assert(t.tier()==2); pass(); pass(9); assert(files.r==line(2,NONE,NONE) and t.state()=='open' and t.missions()[2]=='open')
+n=#said; read('01000000000000'); assert(files.r==line(2,'01000000000000',NONE) and #said==n)
+read('02100000000000'); assert(files.r==line(2,'01000000000000','01000000000000') and said[n+1]=='mission 2 1')
+-- that save itself right after it, with no title seen between them: its reads start their 3 s anew
+replay=nil; finished=true; pass(); pass(2.9)
+reads='11100000000000'; pass(); pass(3); text='11111111111111'
+assert(files.r==line(2,text,'01000000000000'))
+reads='12100000000000'; files.r=line(2,text,NONE); key=nil; pass(); key='r'; pass(); pass(2); replay=true; pass(1); pass(2.8)
+assert(files.r==line(2,text,NONE)); pass(0.2); assert(files.r==line(2,text,'01000000000000'))
+-- the last mission done in a replay opens the next tier; the same replay then ticks nothing there
+files.r=line(2,ALL,'10111111111111'); key=nil; pass(); key='r'; finished=false; read('02000000000000')
+assert(t.tier()==3 and files.r==line(3,NONE,NONE)); pass(9); assert(files.r==line(3,NONE,NONE))
+-- nothing counts before the replay save's world is read
+finished=nil; read('01000000000000'); assert(files.r==line(3,NONE,NONE)); finished=false; pass(); pass(3)
+assert(files.r==line(3,'01000000000000',NONE))
+-- closed on the save it came from: nothing ticked and no way to open it from the replay
+key='q'; n=#said; read('01000000000000'); read('02000000000000'); finished=true; pass(); pass(3)
+ok,why=t.open(); assert(t.state()=='nosave' and not ok and why=='nosave' and not files.q and #said==n and t.tier()==nil)
+files.p='v2 ti'; key='p'; pass(); assert(t.state()=='broken' and t.tier()==nil)
 print('escalation_tier_test ok')

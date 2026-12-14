@@ -261,9 +261,11 @@ void replay_allow(bool loaded, bool session);
 // Worker: whether the quests of the save replay_allow() named were read and are a replay save's, or cannot be read any
 // more (a fault), so that its mark alone decides.
 bool replay_read();
+// Worker: what those quests are: 1 a replay save's, 0 another save's, -1 not read or a fault (ask.h's Maker::from).
+int replay_quests();
 // Worker, every pass: a line for each change of the quest's state, and the fault once, for the log.
 std::vector<std::string> replay_pass();
-// Worker: the end of sbo-status.txt's replay line, "quest=<off|wait|asked|held|refused|other|fault> asks=<n>".
+// Worker: the middle of sbo-status.txt's replay line, "quest=<off|wait|asked|held|refused|other|fault> asks=<n>".
 std::string replay_status();
 // Worker thread, sbo gift (cutmenus/items.h): Lua's items request, how many of one item our EVE carries, read now
 // through ReadProcessMemory; the answer goes in the engine line's items= (status()). Refused off the pinned build,

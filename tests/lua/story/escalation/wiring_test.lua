@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- story/escalation/wiring.lua through main.lua (fixture.lua): its exports set, sbo escalation a word. Then one save:
 -- the reads of the New Game+ count, of ending= and of missions=, its file, a v1 file, a write that stopped beside it,
--- Online, the player's own save and sbo off.
+-- a replay save, Online, the player's own save and sbo off.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
 local M
@@ -62,6 +62,27 @@ assert(files['sbo-escalation-7656-2.txt']==line(4,NONE,NONE))
 files['sbo-escalation-7656-5.txt']='v1 tier=2 last=-\n'
 status='slot=coop index=5 marker=none saves=coop\n'; settle(); assert(E.tier()==1)
 assert(files['sbo-escalation-7656-5.txt']==line(1,NONE,NONE) and files['sbo-escalation-7656-5.old.txt']=='v1 tier=2 last=-\n')
+-- a replay save in slot 5: the tier and the file of the save it came from, slot 5's own file untouched
+local FIVE='sbo-escalation-7656-4.txt'
+local function replayed(from,r)
+    status='slot=coop index=4 marker=none saves=coop\nreplay=ready quest=held asks=1 from='..from..'\nending=0\nmissions='..r..'\n'
+    settle()
+end
+files[FIVE],files['sbo-escalation-7656-0.txt']=line(6,ALL,NONE),line(2,NONE,NONE); mine={count=0,difficulty=0}
+replayed('0','01000000000000'); assert(E.tier()==2 and E.missions()[2]=='fresh')
+assert(select(2,M.commands.escalation()):find(', a replay of coop save 0)',1,true),select(2,M.commands.escalation()))
+replayed('0','02000000000000'); assert(E.missions()[2]=='done' and said[#said]=='at 2: 1')
+assert(files['sbo-escalation-7656-0.txt']==line(2,'01000000000000','01000000000000') and files[FIVE]==line(6,ALL,NONE))
+-- an old mark names no save: it counts for nobody. Neither for slot 5
+replayed('?','01000000000000'); assert(E.tier()==nil and E.state()=='nosave' and files[FIVE]==line(6,ALL,NONE))
+assert(select(2,M.commands.escalation()):find(', a replay of an unknown save)',1,true))
+-- a save it came from with Escalation closed: nothing is written
+replayed('3','01000000000000'); replayed('3','02000000000000')
+assert(E.tier()==nil and not M.commands.escalation('open') and not files['sbo-escalation-7656-3.txt'])
+-- another game in slot 5 with the mark beside it: its own file
+replayed('-','12000000000000'); assert(files[FIVE]==line(6,ALL,NONE)) -- its story is not finished
+mine={count=1,difficulty=0}; settle(); assert(E.tier()==6 and files[FIVE]==line(6,ALL,'01000000000000'))
+files[FIVE]=nil
 status=COOP
 -- Online, sbo off and the player's own save: nil
 -- The page: none without SP or without world.raids, shown without SP's raid lines, none in Online.

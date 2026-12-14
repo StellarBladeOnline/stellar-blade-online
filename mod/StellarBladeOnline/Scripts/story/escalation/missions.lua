@@ -5,18 +5,21 @@
 -- seen not done there first (fresh) and done after that. New Game+ starts each one again, so any order counts. A state
 -- s is {tier, fresh, done}, the last two one digit a mission: 1 to 13 are the main quests, 14 the story's end
 -- (native/src/story/escalation/missions.h). Pure.
-local Missions={COUNT=14}
+-- A replay save holds only the mission REPLAY (Quest_Epic_02, Eidos 7), without the ones before it.
+local Missions={COUNT=14,REPLAY=2}
 Missions.NONE=('0'):rep(Missions.COUNT)
 local ALL=('1'):rep(Missions.COUNT)
 local function mark(list,i) return list:sub(1,i-1)..'1'..list:sub(i+1) end
 
 -- One read of the missions (0 not held, 1 not done, 2 done; nil: not read): the state after it, nil when nothing
 -- changes, then whether all are done. Without the story's first quest the read counts for nothing: the game clears the
--- quests while a save loads.
-function Missions.step(s,reads)
+-- quests while a save loads. only: a replay save, where the mission of that number alone counts, in place of the first
+-- too.
+function Missions.step(s,reads,only)
     local fresh,done=s.fresh,s.done
-    if reads and reads:sub(1,1)~='0' then
-        for i=1,Missions.COUNT do
+    local first=only or 1
+    if reads and reads:sub(first,first)~='0' then
+        for i=first,only or Missions.COUNT do
             local seen=fresh:sub(i,i)=='1'
             if reads:sub(i,i)~='2' then
                 if not seen then fresh=mark(fresh,i) end

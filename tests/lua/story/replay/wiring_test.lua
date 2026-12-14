@@ -30,6 +30,12 @@ status='slot=main index=0 marker=none saves=main\n'
 local ok,why=twice('1'); assert(ok==false and why:find('your own saves',1,true),why)
 status='slot=none index=- marker=none saves=coop\n'
 assert(#asked==1 and twice('1') and #asked==2)
+-- The save a replay save came from: its slot, false when nobody knows it, nil when no replay save is in play.
+for _,c in ipairs({{' from=0',0},{' from=3',3},{' from=?',false},{' from=-',nil},{'',nil},{' from=4',nil}}) do
+    status='slot=coop index=4 marker=none saves=coop\nreplay=ready quest=held asks=1'..c[1]..'\nending=0\n'
+    assert(M.story_replay.source()==c[2],c[1])
+end
+status='slot=none index=- marker=none saves=coop\n'; assert(M.story_replay.source()==nil)
 M.run('replay','off'); assert(asked[3]=='replay off')
 M.off=true; assert(twice('1')==false and #asked==3); M.off=false
 io.stdout:write('story.replay_wiring_test ok\n')

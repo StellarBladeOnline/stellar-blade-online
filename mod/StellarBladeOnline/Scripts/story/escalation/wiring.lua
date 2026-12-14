@@ -11,8 +11,10 @@
 -- The story is finished when the New Game+ count is above 0 (link.cycles()) or the achievement Nest_Ending is completed
 -- (the native status line ending=0|1, native/src/story/escalation/ending.h; no line: not read).
 -- The story missions are the status line missions=<14 digits or -> (native/src/story/escalation/missions.h).
+-- In a replay save (story.replay, read through M.story_replay.source()) the key is that of the save it came from. One
+-- that names no save counts for nobody: no key.
 return {
-uses={'world.raids','online.modes.sp'},
+uses={'world.raids','online.modes.sp','story.replay'},
 exports={'escalation','escalation_page'},
 new=function(M)
 local log=function(m) M.print('[SBO][ESC] '..tostring(m)..'\n') end
@@ -20,11 +22,13 @@ local Tier=require('story.escalation.tier')
 local me=require('core.where').me
 local function status() return '\n'..(M.link and M.link.status() or '') end
 local function hidden() return M.off==true or M.online()==true end
--- This save's key: the SteamID and the coop index.
+-- This save's key: the SteamID and the coop index. Then whether a replay save made from it is loaded.
 local function key()
     if hidden() or not M.sbo_slot('sbo escalation') then return nil end
     local id,index=status():match('\nmod=[^\r\n]* steamid=([1-9]%d*)'),(M.slot_line() or ''):match('^slot=coop index=(%d+)')
-    return id and index and id..'-'..index or nil
+    local from=M.story_replay.source()
+    if not (id and index) or from==false then return nil end
+    return id..'-'..(from or index),from~=nil
 end
 local function file(k) return 'sbo-escalation-'..k..'.txt' end
 -- The New Game+ count and the achievement, each nil when not read.
@@ -66,8 +70,10 @@ M.escalation_page=require('story.escalation.ui.page').new({tier=tier,clock=os.cl
     hidden=function() return hidden() or not (raids() and sp.installed()==true) end})
 return require('story.escalation.commands').new({tier=tier,reads=function()
     local count,ending=reads()
+    local from=M.story_replay.source()
     return 'New Game+ count '..(count or 'not read')..', ending '..(ending or 'not read')..', '
         ..(status():match('\n(missions=[^\r\n]*)') or 'missions not read')
+        ..(from==nil and '' or ', a replay of '..(from and 'coop save '..from or 'an unknown save'))
 end})
 end,
 }

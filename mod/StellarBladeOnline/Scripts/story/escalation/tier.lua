@@ -10,6 +10,8 @@
 -- A v1 file is from when raid bosses raised the tier: open, at tier 1 again. It is kept beside the new one (o.keep).
 -- A save whose story reads unfinished for STOOD s is closed with a file too: a new game in that slot found the old
 -- save's. The file stays.
+-- In a replay save o.save gives the key of the save it came from: that file's tier and missions. The story of a replay
+-- save always reads unfinished, so there the file alone says whether it is open. It cannot be opened from a replay.
 local Missions=require('story.escalation.missions')
 local Tier={TOP=6,STOOD=3,AGAIN=1} -- STOOD: s the same read stands before it counts (a load keeps the last's).
 local function start(n) return {tier=n,fresh=Missions.NONE,done=Missions.NONE} end
@@ -25,12 +27,13 @@ function Tier.parse(text)
 end
 function Tier.text(s) return string.format('v2 tier=%d fresh=%s done=%s\n',s.tier,s.fresh,s.done) end
 
--- o: save() the save's key (its own file), nil off a coop save, in Online and after sbo off; read(key) that file's
--- text, or nil and true when it is there and cannot be read; write(key, text) true once on disk; keep(key, text) the
--- same for the v1 file beside it; finished() whether the story is finished, nil when not read; missions() the 14 reads
--- as one text, nil when not read; say(id, ...) a notice; clock() in seconds; log(m).
+-- o: save() the save's key (its own file), nil off a coop save, in Online and after sbo off, then true in a replay
+-- save; read(key) that file's text, or nil and true when it is there and cannot be read; write(key, text) true once on
+-- disk; keep(key, text) the same for the v1 file beside it; finished() whether the story is finished, nil when not
+-- read; missions() the 14 reads as one text, nil when not read; say(id, ...) a notice; clock() in seconds; log(m).
 function Tier.new(o)
     local self={}
+    local replay=false -- A replay save of save key is loaded, not that save itself.
     local key,s,broken=nil,nil,false -- The save's key, its {tier, fresh, done} (nil: closed), a file we must not touch.
     local old=nil -- The v1 file's text until it is kept and the new one written.
     local again=nil -- When the file that cannot be read is read again.
@@ -38,9 +41,10 @@ function Tier.new(o)
     local reads,held=nil,0 -- missions()'s answer and since when it stands.
     local unwritten=false -- The failed write was logged.
     local function load()
-        local k=o.save()
-        if k==key and not (again and o.clock()>=again) then return end
-        if k~=key then key,s,broken,answer,again,reads,old=k,nil,false,nil,nil,nil,nil end
+        local k,r=o.save()
+        r=r==true
+        if k==key and r==replay and not (again and o.clock()>=again) then return end
+        if k~=key or r~=replay then key,replay,s,broken,answer,again,reads,old=k,r,nil,false,nil,nil,nil,nil end
         if not k then return end
         local text,unread=o.read(k)
         local v1
@@ -54,7 +58,7 @@ function Tier.new(o)
         end
     end
     local function stood(from) return o.clock()-from>=Tier.STOOD end
-    local function unfinished() return answer==false and stood(since) end
+    local function unfinished() return not replay and answer==false and stood(since) end
     local function put(new)
         if (not old or o.keep(key,old)) and o.write(key,Tier.text(new)) then
             if old then o.log('the raid bosses\' tier of save '..key..' is kept as .old.txt: tier 1') end
@@ -71,8 +75,8 @@ function Tier.new(o)
         if key then now,line=o.finished(),o.missions() end
         if now~=answer then answer,since=now,o.clock() end
         if line~=reads then reads,held=line,o.clock() end
-        if not s or not answer or not stood(since) then return end
-        local new,all=Missions.step(s,stood(held) and reads or nil)
+        if not s or answer==nil or unfinished() or not stood(since) then return end
+        local new,all=Missions.step(s,stood(held) and reads or nil,replay and Missions.REPLAY or nil)
         if new or old then
             local before=Missions.count(s)
             if not put(new or s) then return end
@@ -94,12 +98,14 @@ function Tier.new(o)
     end
     -- The 14 missions at this tier, each open, fresh or done (missions.lua), or nil while closed.
     function self.missions() return self.tier() and Missions.list(s) or nil end
-    -- nosave, open (the tier second), broken, ready (it may be opened), unfinished or wait (the story is not read yet).
+    -- nosave (also in a replay of a save where it is closed), open (the tier second), broken, ready (it may be opened),
+    -- unfinished or wait (the story is not read yet).
     function self.state()
         load()
         if not key then return 'nosave' end
         if s and not unfinished() then return 'open',s.tier end
         if broken then return 'broken' end
+        if replay then return 'nosave' end
         if answer==nil or not stood(since) then return 'wait' end
         return answer and 'ready' or 'unfinished'
     end

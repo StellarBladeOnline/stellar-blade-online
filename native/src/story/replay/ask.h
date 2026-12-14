@@ -15,8 +15,9 @@
 namespace sbo::replay {
 
 constexpr int kSlot = 4; // Coop slot 5, the one slot a replay save is written into.
-// The plant's name and so its mark's text: what tells a replay save from one of sbo shortcut load.
-constexpr char kWhat[] = "replay eidos7";
+// The plant's name and so its mark's text, with kFrom and the source's slot behind it: what tells a replay save from
+// one of sbo shortcut load. The mark of a replay save made before kFrom has the name alone.
+constexpr char kWhat[] = "replay eidos7", kFrom[] = " from=";
 
 // sbo-status.txt's replay= word. none: nothing asked in this run. busy: the plant runs. ready or refused: its end.
 enum class Made : uint8_t { none, busy, ready, refused };
@@ -43,7 +44,7 @@ public:
     if (const Refusal *why = build(save, built, done))
       return no(twins::twin_name(slot) + ": " + why->text);
     const std::string line = built_line(done, built.size());
-    const std::string plant = saves.plant(fs, game, kSlot, std::move(built), kWhat);
+    const std::string plant = saves.plant(fs, game, kSlot, std::move(built), kWhat + (kFrom + std::to_string(slot)));
     if (!saves.status().rfind("convert=busy", 0)) // Else plant() refused it: the title was left since the first check.
       made_ = Made::busy;
     return line + "; " + plant;
@@ -53,17 +54,23 @@ public:
     if (made_ == Made::busy && status.rfind("convert=busy", 0))
       made_ = status == "convert=done" ? Made::ready : Made::refused;
   }
-  // Whether the save in play is a replay save: here, the mark beside coop slot 5 with the plant's whole name, which it
-  // gets once the replay save is in that slot (twins::kUnfinished until then). playing: the game plays that slot of
+  // Whether the save in play is a replay save: here, the mark beside coop slot 5 with a replay save's whole text, which
+  // it gets once the replay save is in that slot (twins::kUnfinished until then). playing: the game plays that slot of
   // the coop saves. The mark is read once for each load.
   template <class Fs> bool in_play(Fs *fs, bool playing) {
-    if (!playing || !fs)
+    if (!playing || !fs) {
       read_ = marked_ = false;
-    else if (!std::exchange(read_, true)) {
+    } else if (!std::exchange(read_, true)) {
       std::string text;
-      marked_ = fs->read(twins::shortcut_name(kSlot), text, 64) && text == std::string(kWhat) + "\n";
+      marked_ = fs->read(twins::shortcut_name(kSlot), text, 64) && mark(text);
     }
     return marked_;
+  }
+  // The end of sbo-status.txt's replay line: the coop save the replay save in play came from, 0 to 3. "?": not known,
+  // so it counts for nobody. "-": no replay save in play. quests, what the game thread read of the save's quests: 1 a
+  // replay save's, 0 another save's with the mark left beside it, -1 not read.
+  std::string from(int quests) const {
+    return !marked_ || !quests ? "-" : quests < 0 || source_ < 0 ? "?" : std::to_string(source_);
   }
   const char *word() const {
     static const char *const kWords[] = {"none", "busy", "ready", "refused"};
@@ -71,8 +78,16 @@ public:
   }
 
 private:
+  // Whether a mark's text is a finished replay save's. Then source_ is its source's slot, -1 for a mark without one.
+  bool mark(const std::string &text) {
+    for (source_ = -1; source_ < kSlot; ++source_)
+      if (text == kWhat + (source_ < 0 ? std::string() : kFrom + std::to_string(source_)) + "\n")
+        return true;
+    return false;
+  }
   Made made_ = Made::none;
   bool read_ = false, marked_ = false;
+  int source_ = -1; // With marked_ only.
 };
 
 } // namespace sbo::replay
