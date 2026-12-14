@@ -4,7 +4,8 @@
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/characters/skincheck.py's rules on made-up data. EVE tone: a patch of EVE's texels inside her skin is flagged. A
 slot that is all EVE's skin (the control) is flagged whole: a rule that takes the tone from the slot itself misses it.
-On a plain EVE skin MI the control is whole with her darker knuckles and toes. On a painted MI EVE's paint is not her
+On a plain EVE skin MI the control is whole with her darker knuckles and toes. The plan's plain MIs reach the slots that
+wear them. On a painted MI EVE's paint is not her
 skin. EVE's texel at her own tone is no EVE tone. The seen skin area of a slot counts what is skin. Cracks: two
 vertices on one spot of EVE that part on her joints are a crack. A gap her pose opens between two parts is none.
 Streaks: a block of streaks the bake has is flagged. A single crease line of her skin, a smooth tone change, a weave
@@ -173,6 +174,32 @@ with tempfile.TemporaryDirectory() as d:
     try: parts = c.suit(glb)
     finally: sc.NF.read_glb, sc.K.glb_slots = real
     assert len(parts) == 1 and parts[0]['kind'] == 'skin_baked' and parts[0]['normal'] is not None and np.allclose(parts[0]['normal'][..., :3], 0.3, atol=0.01), parts
+    # 6c. the plan's plain MIs reach the slots: Check() reads them from the plan, suit() marks a slot that wears one (its
+    # control is then whole). The pak, her row's body, band and views are stood in for.
+    class PakStub:
+        def __init__(s, json_, export): pass
+        @staticmethod
+        def values(o): return {'BaseColor': ('T', '/G/T_F'), 'BaseNormal': ('T', '/G/T_FN')}
+        def get(s, path, typ=None): return {}
+        def png(s, path): return path
+    W1 = {'Bip001-Neck': np.eye(4)}
+    stubs = dict(Pak=PakStub, glb_slots=lambda p, sl: dict(P=P, N=N, uv=uv, F=F, W=W1) if sl in ({'body'}, {'skin47'}) else None,
+                 image=lambda f, cache=True: np.full((4, 4, 4), 0.5, np.float32))
+    real = {k: getattr(sc.K, k) for k in stubs}; real_fbx, real_views, real_read = sc.S.fbx_mesh, sc.views_of, sc.NF.read_glb
+    for k, v in stubs.items(): setattr(sc.K, k, v)
+    sc.S.fbx_mesh = lambda p, sl: dict(P=P, tris=F, uv=uv, N=N, T=T, w=np.ones(len(P))); sc.views_of = lambda W, neck_only=False: []
+    sc.NF.read_glb = lambda p: ({'materials': [{'name': 'Skin47'}], 'meshes': [{'primitives': [{'material': 0, 'indices': 0}]}], 'accessors': [{'count': 3 * len(F)}]},)
+    try:
+        for plains, want in (([], False), (['/Game/E/MI_47'], True)):
+            plan6 = dict(json=[d], export=d, groups=dict(lily=dict(mi='/G/MI_F', slot='Body', rows=[dict(name='Artemis', body='b.glb', band='b.fbx')])),
+                         mis=[dict(path='/Game/E/MI_47', meshes=[[glb, 'Skin47']], **({'plain': True} if plains else {}))])
+            c6 = sc.Check(plan6, dict(lua={'lily': c.lua}, mics={'/Game/E/MI_47': {'lily': e}}, textures=c.man['textures']), d, 'lily')
+            assert c6.plains == set(plains), c6.plains
+            c6.eve_skin = lambda mi: (fE, np.ones(3)); parts = c6.suit(glb)
+            assert parts[0]['plain'] is want, (plains, parts[0]['plain'])
+    finally:
+        for k, v in real.items(): setattr(sc.K, k, v)
+        sc.S.fbx_mesh, sc.views_of, sc.NF.read_glb = real_fbx, real_views, real_read
 
 # 7. the fail limit: a patch of 1 cm2 fails the suit, one of 0.99 does not; main exits 1 on a fail, 0 when clean
 assert sc.patch_fails(dict(evetone=1.0, painted=0.99, streaks=0.0)) == ['EVE tone patch 1.00 cm2'], sc.patch_fails(dict(evetone=1.0, painted=0.99, streaks=0.0))
