@@ -89,6 +89,14 @@ end
 -- refused: it starts when a tapped key comes up, which is the reload. DashAttack1_1, 3_1 and 4_1 are her dash attacks, which the dash commands reach through the
 -- SkillPriorityTable row STRONG_DASH.
 Data.STRONG_LOCK='SBO_GunMode'
+-- The lock written over shipped value v: STRONG_LOCK, or STRONG_LOCK:v when v is not None. No AcquisitionSkillTable row
+-- has either name. A Lua reload (Ctrl+R) frees the saved values with no unload hook: the next save reads the lock and
+-- takes v back from it (unlock), so the undo gives the row its shipped value and not the lock.
+function Data.lock_of(v) return v=='None' and Data.STRONG_LOCK or Data.STRONG_LOCK..':'..v end
+function Data.unlock(v)
+    if v==Data.STRONG_LOCK then return 'None' end
+    return v:match('^'..Data.STRONG_LOCK..':(.+)$') or v
+end
 Data.STRONG_DASH,Data.STRONG_DASH_TARGETED='P_Eve_Sword_Normal_DashAttack1_1','P_Eve_Sword_Normal_DashAttack2_1'
 Data.STRONG={}
 for prefix,names in pairs({
@@ -288,9 +296,8 @@ function Data.new(g,native,opts)
                 local sk=row(tbl('SkillTable'),Data.FIRE_SKILL)
                 saved[#saved+1]={sk,'CoolTime',sk.CoolTime}
                 sk.CoolTime=self.opts.cool
-                self.shot_needs=text(sk.AcquisitionSkillAlias)
-                -- (a Lua reload with the shot locked left our lock there: no skill needed, else no round until a restart)
-                if self.shot_needs==Data.STRONG_LOCK then self.shot_needs='None' end
+                -- (a Lua reload with the shot locked left our lock there: its shipped value back from it)
+                self.shot_needs=Data.unlock(text(sk.AcquisitionSkillAlias))
                 saved[#saved+1]={sk,'AcquisitionSkillAlias',FName(self.shot_needs)}
                 self.shot_row=sk
             end
@@ -508,10 +515,24 @@ function Data.new(g,native,opts)
     -- not take the change: nothing stays changed and the caller masks AttackStrong instead. A missing row has no
     -- skill to refuse.
     -- name's field in table t set to value, as it was added to list for undo. Raises when the row does not take it.
+    -- value STRONG_LOCK: the lock of the shipped value (Data.lock_of), also over a lock a Lua reload left. Another
+    -- value the row already holds is an earlier Lua state's change whose shipped value went with it: the row is left
+    -- so until a restart, with one line.
     local function keep(list,t,name,field,value)
         local r=g.try(function() return t:FindRow(name) end)
         if not r then return end
-        list[#list+1]={r,field,FName(text(r[field]))}
+        local was=text(r[field])
+        if value==Data.STRONG_LOCK then
+            was=Data.unlock(was)
+            value=Data.lock_of(was)
+        elseif was==value then
+            if not self.lost_said then
+                self.lost_said=true
+                g.log('data: '..name..' '..field..' reads '..value..' from before a Lua reload: left so until a restart')
+            end
+            return
+        end
+        list[#list+1]={r,field,FName(was)}
         r[field]=FName(value)
         assert(text(r[field])==value,name..' '..field..' reads '..text(r[field]))
     end
@@ -578,7 +599,7 @@ function Data.new(g,native,opts)
     -- refused the aimed rounds of the next magazines for up to 999 s (2026-11-21 and 2026-12-13 tests).
     function self.lock(on)
         if self.saved and self.shot_row then
-            self.shot_row.AcquisitionSkillAlias=FName(on and Data.STRONG_LOCK or self.shot_needs)
+            self.shot_row.AcquisitionSkillAlias=FName(on and Data.lock_of(self.shot_needs) or self.shot_needs)
         end
     end
 
