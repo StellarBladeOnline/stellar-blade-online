@@ -921,7 +921,9 @@ return {
         why_zone='On hold in this area.',why_theater='On hold during a cutscene.',why_photo='On hold in photo mode.',
         why_off='World tiers are off for this save.',why_wait='Waiting for the host of the Coop session.',
         why_host='World tiers are off in the host\'s game.',why_save='World tiers run on a coop save only.',
-        why_steam='The Steam link is not ready yet.',why_race='World tiers are off during a race.'},
+        why_steam='The Steam link is not ready yet.',why_race='World tiers are off during a race.',
+        why_missing='Survival Protocol is not installed.',why_starting='World tiers are still starting.',
+        why_stopped='World tiers are off until the game restarts (sbo off).'},
     -- The classes (fight/classes/). The class page's words (fight/classes/ui/page.lua): title, its row on the Modes
     -- tab; pairs, its headings; names, the classes; tools, the tools' names; notes, what a class's tools do, in one
     -- line; note_none, the same line for No class. why_...: why no class can be chosen (fight/classes/choice.lua) or why

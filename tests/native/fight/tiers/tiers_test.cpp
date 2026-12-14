@@ -925,10 +925,23 @@ int main() {
     // tb=: a dead actor's body stays listed while its GUID gives the same character, then goes. A load clears them.
     assert(body_words(d.bodies()) == " tb=a1;c3");
     uint64_t lying = 0xa1;
-    d.keep_bodies([&](uint32_t guid) { return guid == 1 ? lying : uint64_t(0xc3); });
-    assert(body_words(d.bodies()) == " tb=a1;c3");
-    lying = 0xe5; // the GUID's character is another one now
-    d.keep_bodies([&](uint32_t guid) { return guid == 1 ? lying : uint64_t(0xc3); });
+    int32_t life = 3;
+    const auto look_up = [&](uint32_t guid) {
+      return guid == 1 ? std::pair(lying, life) : std::pair(uint64_t(0xc3), int32_t(3));
+    };
+    for (const int32_t dead_life : {3, 4, 5}) { // Dead, Despawn, Destroy: still dead
+      life = dead_life;
+      d.keep_bodies(look_up);
+      assert(body_words(d.bodies()) == " tb=a1;c3");
+    }
+    for (const int32_t alive_life : {1, 6}) { // Spawn, Spawning: SB gave the body back alive under the same GUID
+      Deaths back = d;
+      life = alive_life;
+      back.keep_bodies(look_up);
+      assert(body_words(back.bodies()) == " tb=c3");
+    }
+    life = 3, lying = 0xe5; // the GUID's character is another one now
+    d.keep_bodies(look_up);
     assert(body_words(d.bodies()) == " tb=c3" && dead_words(d.list()) == " td=1.a1;4.c3");
     d.clear_bodies();
     assert(body_words(d.bodies()) == " tb=-");

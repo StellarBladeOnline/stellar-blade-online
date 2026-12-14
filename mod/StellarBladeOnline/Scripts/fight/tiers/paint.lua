@@ -16,7 +16,7 @@
 -- SB makes each slot a MaterialInstanceDynamic on the first call. The slot materials are saved before the
 -- first paint: off, faulted or stop() (sbo off) set them back at once,
 -- an actor that left the list gets them back 8 s later (SB pools bodies). While a dead one's body still lies there
--- (the status line's tb=) it keeps its look. The 8 s start once the body is gone. Held and a status
+-- (the status line's tb=) it keeps its look. The 8 s start once the body is gone or is alive again. Held and a status
 -- with no tiers state (a refused read) make no call. UE4SS gives a new object for each property read, so a mesh is
 -- known by its address.
 -- The game's parts, read in Ghidra (SB-Win64-Shipping.exe, build 26123051):
@@ -72,7 +72,7 @@ function Paint.new(o)
     local function restore(address,r)
         -- The mesh too: streaming may have dropped it (a call on a freed component is not caught by pcall). Only
         -- while slot 0 is still our instance: SB swaps a dead boss's slots for its death materials (Tachy's
-        -- MI_DeadMaterial_Tachy_1-4), and setting the saved ones back would undo her fade.
+        -- MI_DeadMaterial_Tachy_1-4). Setting the saved ones back would undo her fade.
         if U.valid(r.actor) and U.valid(r.mesh) then
             local ok,ours=pcall(function()
                 local m=U.valid(r.mesh:GetMaterial(0))

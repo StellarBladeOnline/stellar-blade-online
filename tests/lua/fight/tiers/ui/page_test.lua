@@ -79,5 +79,16 @@ for reason,key in pairs(Page.WHY) do
     end
 end
 for word in holds:gmatch('"(%a+)"') do assert(Page.WHY[word],word..': a hold with no words') end
-assert(n==12,n..' reasons')
+-- the other way round: each reason written in tiers.lua has words. force() is the console's only.
+local shown,cut=lua:gsub('    function self%.force%(.-\n    end\n','')
+assert(cut==1)
+local given=0
+for _,says in ipairs({"return %a+,'([^'\n]*)'","why='([^'\n]*)'}","why or '([^'\n]*)'"}) do
+    for reason in shown:gmatch(says) do
+        given=given+1
+        assert(Page.WHY[reason],reason..': a reason with no words')
+    end
+end
+assert(given==10,given..' reasons given')
+assert(n==15,n..' reasons')
 print('tiers page_test ok')

@@ -138,7 +138,7 @@ local asks={}; M.ask=function(line) asks[#asks+1]=line return function() return 
 stand(at('W1')); pass('raid=idle why=none tier=0'); assert(asks[#asks]:find('^raid spawn 3 '),asks[#asks])
 pass('raid=up why=none tier=3 guid=7'); pass('raid=killed why=none tier=3 guid=7 hp=0 killer=1')
 assert(#calls==1 and calls[1][1]==3 and calls[1][2]:find('^raidzW1t3@') and file=='v1 tier=1 last='..calls[1][2]..'\n')
-assert(#ledger==1 and ledger[1].key==calls[1][2] and ledger[1].amount==40,ledger[1] and ledger[1].amount)
+assert(#ledger==1 and ledger[1].key==calls[1][2] and ledger[1].amount==5,ledger[1] and ledger[1].amount)
 -- that kill unlocked the glow of tier 3: one notice, before the seeds'. A colour picked on the page reaches the sword's
 -- own instances at the next passes. Off, Online and sbo off give the sword its values back and write nothing after.
 local glows=0

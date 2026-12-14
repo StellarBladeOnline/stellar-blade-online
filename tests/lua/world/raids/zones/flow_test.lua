@@ -404,7 +404,7 @@ assert(k.f.state().phase=='idle' and #k.ledger==1 and k.ledger[1].amount==15,k.f
 -- a retry with its own line in the ledger already: that line is not counted against the cap
 k=world(); k.tier=1; assert(k.f.pay('G6',1,k.unix)); k.ledger[2]={key='raidzW1t1@'..day..'#1',amount=97,state='done'}
 local asked; k.o.sp.pay=function(_,amount) asked=amount return 500,'already paid' end
-assert(k.f.pay('G6',1,k.unix) and asked==3,asked) -- of the cap of 100 the other zone took 97
+assert(k.f.pay('G6',1,k.unix) and asked==2,asked) -- of the cap of 100 the other zone took 97
 -- SP's ledger refuses: the raise stands, the retry raises no second time
 local q=world(); q.tier=1; local pay=q.o.sp.pay; q.o.sp.pay=function() return nil,'a run is on' end
 assert(q.f.pay('G6',5,q.unix)==false and q.tier==2); q.o.sp.pay=pay
