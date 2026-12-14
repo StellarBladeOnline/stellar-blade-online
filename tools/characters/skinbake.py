@@ -68,7 +68,8 @@
 # size. Islands dilated by 16 texels at the size written, the rest filled by pull-push; and manifest.json: per EVE skin
 # MI and group the MIC (parent = that MI, the family's values, the baked textures, the family's subsurface profile), per
 # baked texture its game path, the groups that use it and the settings of the EVE texture it replaces, the MIs left
-# out and why, per group the Lua map
+# out and why, per group the Lua map. Maps with the same bytes and the same import settings (format, sRGB,
+# compression, LOD group, LOD bias) are written once
 # EVE MI -> MIC. A mesh with a normal map of its own gets its own MIC per EVE MI it wears (the same but that map, under
 # the key '<group>|<mesh>' of the EVE MI) and the Lua key '<mesh object path>|<EVE MI object path>'. TypeB copies whose
 # own maps came out equal share one. A runtime parameter the EVE chain sets outside the family values and the suit's
@@ -1734,15 +1735,17 @@ class Bake:
             else: img = np.concatenate([img[..., :3], ea], 2)
         asset = f'T_SBO_{g + "_" if g else ""}{o["name"]}_{kind}' + (f'_{mi_name(src)}' if multi and src else '') + (f'_{own}' if own else '')
         path = os.path.join(s.out, asset + '.png'); save_png(path, img, bits)
-        sha = hashlib.sha256(open(path, 'rb').read()).hexdigest(); same = s.__dict__.setdefault('_sha', {}).get(sha)
-        if same:   # another group (no seam zone on this texture) or mesh (a TypeB copy) baked the same map: one texture for both
+        base = info or s.pak.texinfo(s.man['units'][o['name']]['base'])
+        st = dict(format='PF_DXT5' if img.shape[2] == 4 and kind == 'A' else {'A': 'PF_DXT1', 'N': 'PF_BC5', 'ORSS': 'PF_DXT5', 'NCE': 'PF_DXT5'}[kind], srgb=kind == 'A',
+                  compression='TC_Normalmap' if kind == 'N' else 'TC_Default', lod_group=base['lod_group'], lod_bias=base['lod_bias'])
+        sha = hashlib.sha256(open(path, 'rb').read()).hexdigest(); key = (sha, *st.values()); same = s.__dict__.setdefault('_sha', {}).get(key)
+        # another group (no seam zone on this texture) or mesh (a TypeB copy) baked the same map with the same import
+        # settings: one texture for both. Two sources with other settings (V02_F1's NC_E: Project10 and World) keep two
+        if same:
             os.remove(path); gs = s.man['textures'][same]['groups']; gs += [x for x in gs_ if x not in gs]; return same
         rec = dict(file=path, kind=kind, group=g, groups=gs_, unit=o['name'], source=src, size=[int(img.shape[1]), int(img.shape[0])], sha256=sha)
-        base = info or s.pak.texinfo(s.man['units'][o['name']]['base'])
-        rec.update(format='PF_DXT5' if img.shape[2] == 4 and kind == 'A' else {'A': 'PF_DXT1', 'N': 'PF_BC5', 'ORSS': 'PF_DXT5', 'NCE': 'PF_DXT5'}[kind], srgb=kind == 'A',
-                   compression='TC_Normalmap' if kind == 'N' else 'TC_Default', lod_group=base['lod_group'], lod_bias=base['lod_bias'],
-                   mips=int(np.log2(img.shape[0])) + 1, source_settings=info)
-        gp = s.plan['dest'] + '/' + asset; s.man['textures'][gp] = rec; s._sha[sha] = gp
+        rec.update(st, mips=int(np.log2(img.shape[0])) + 1, source_settings=info)
+        gp = s.plan['dest'] + '/' + asset; s.man['textures'][gp] = rec; s._sha[key] = gp
         return gp
 
     def mics(s, u, o, g, Gd, tex_out, own=None):
