@@ -814,6 +814,8 @@ return {
         why_rifle='Guarda primeiro a espingarda.',
         why_bike='Sai primeiro da mota.',
         why_enemy='Nenhum inimigo está perto o suficiente.',
+        why_wheel='A roda da classe não pode abrir agora.',
+        page_tools='Ferramentas',page_grenades='Granadas',ready='%s: pronta',left='%s: %d s',release='Soltar: usar',
         why_wait='Esta ferramenta fica pronta em %d s.'},
     raids={near='Raide: o chefe chegou.',
         paid='Chefe de raide derrotado: +%d Beta Seeds, %d no total.',

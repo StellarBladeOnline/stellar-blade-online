@@ -822,6 +822,8 @@ return {
         why_rifle='Metti prima via il fucile.',
         why_bike='Scendi prima dalla moto.',
         why_enemy='Nessun nemico è abbastanza vicino.',
+        why_wheel='La ruota della classe non può aprirsi ora.',
+        page_tools='Strumenti',page_grenades='Granate',ready='%s: pronto',left='%s: %d s',release='Rilascia: usa',
         why_wait='Questo strumento è pronto tra %d s.'},
     raids={near='Raid: il boss è qui.',
         paid='Boss del raid sconfitto: +%d Beta Seeds, %d in totale.',

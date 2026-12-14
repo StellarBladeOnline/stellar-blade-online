@@ -705,6 +705,8 @@ return {
         why_rifle='먼저 소총을 집어넣으세요.',
         why_bike='먼저 바이크에서 내리세요.',
         why_enemy='가까이에 적이 없습니다.',
+        why_wheel='지금은 클래스 휠을 열 수 없습니다.',
+        page_tools='도구',page_grenades='수류탄',ready='%s: 준비됨',left='%s: %d초',release='떼기: 사용',
         why_wait='이 도구는 %d초 뒤에 준비됩니다.'},
     raids={near='레이드: 보스가 나타났습니다.',
         paid='레이드 보스 처치: +%d Beta Seeds, 합계 %d.',

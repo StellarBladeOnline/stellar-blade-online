@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- fight/classes/commands.lua: sbo class [status|pick <class|none>|tool <1-3>|ready|band <a|b|c|auto>]. status: the
--- class of this save, its tools with their cooldowns and the seconds left, whether their rows are in and the tier band.
--- pick: as the class page does (ui/page.lua). tool: as the wheel does. Two test words, refused with a friend linked:
--- ready ends the cooldowns, band fixes the tier band (auto: the tiers' again). The console speaks English: the words of
--- en.
+-- fight/classes/commands.lua: sbo class [status|pick <class|none>|tool <1-3>|wheel|ready|band <a|b|c|auto>]. status:
+-- the class of this save, its tools with their cooldowns and the seconds left, whether their rows are in and the tier
+-- band. pick: as the class page does (ui/page.lua). tool: as the wheel does. wheel: opens the class wheel with no
+-- button held. Two test words, refused with a friend linked: ready ends the cooldowns, band fixes the tier band (auto:
+-- the tiers' again). The console speaks English: the words of en.
 -- o: state() and pick(id) (choice.lua's); use(i), band(), fix(band) and ready() (tools/use.lua's); left(id)
--- (tools/use.lua's); rows() whether the tools' rows are in.
+-- (tools/use.lua's); rows() whether the tools' rows are in; open() opens the class wheel, true or false and why.
 local Classes=require('fight.classes.classes')
 local Page=require('fight.classes.ui.page')
 local Use=require('fight.classes.tools.use')
@@ -15,7 +15,7 @@ local t=require('ui.text').en.classes
 local Commands={}
 local ids={}
 for i,c in ipairs(Classes.LIST) do ids[i]=c.id end
-local USE='Use: sbo class [status|pick <'..table.concat(ids,'|')..'|none>|tool <1-3>|ready|band <a|b|c|auto>]'
+local USE='Use: sbo class [status|pick <'..table.concat(ids,'|')..'|none>|tool <1-3>|wheel|ready|band <a|b|c|auto>]'
 local BAND={auto=0,a=1,b=2,c=3}
 function Commands.new(o)
     local self={}
@@ -41,6 +41,11 @@ function Commands.new(o)
             local ok,why,n=o.use(i)
             if not ok then return false,Page.why(t,why,n) end
             return true,'class tool: '..t.tools[Classes.BY[id].tools[i].id]
+        end
+        if sub=='wheel' and name==nil then
+            local ok,why=o.open()
+            if not ok then return false,Page.why(t,why) end
+            return true,'class wheel: open. A or a left click uses the tool pointed at, B or Esc closes it'
         end
         if sub=='ready' and name==nil or sub=='band' and BAND[name or ''] then
             local ok

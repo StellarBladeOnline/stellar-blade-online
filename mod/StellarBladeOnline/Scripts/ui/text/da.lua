@@ -789,6 +789,8 @@ return {
         why_rifle='Læg geværet væk først.',
         why_bike='Stig af motorcyklen først.',
         why_enemy='Ingen fjende er tæt nok på.',
+        why_wheel='Klassehjulet kan ikke åbnes lige nu.',
+        page_tools='Værktøjer',page_grenades='Granater',ready='%s: klar',left='%s: %d s',release='Slip: brug',
         why_wait='Værktøjet er klar igen om %d s.'},
     raids={near='Raid: bossen er her.',
         paid='Raid-boss besejret: +%d Beta Seeds, %d i alt.',

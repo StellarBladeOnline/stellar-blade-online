@@ -1,8 +1,8 @@
 # Classes
 
 Module `fight.classes`. A player chooses one of 8 classes on each coop save. Each class has two or three tools, which a
-wheel on the grenade button will open. So far the module has the classes, the choice, the class page, the tools' rows in
-the game's tables, the cooldowns and the use of a tool from the console. The tests pass. Nothing of it has run in the
+wheel on the grenade button will open. So far `sbo class wheel` opens that wheel: the grenade button does not yet. The
+choice, the 17 tools and `sbo class` worked in a game test on 14 December 2026 (71af20850). The wheel has not run in the
 game.
 
 ## What players see
@@ -31,11 +31,29 @@ The player's own saves and Online have no class: the page has no row there. `sbo
 | `sbo class`, `sbo class status` | logs the class of this save, each tool with the seconds until it is ready and the seconds it still runs, whether the tools' rows are in and the tier band |
 | `sbo class pick <class\|none>` | chooses as the page does: `vitalist`, `overseer`, `exoguard`, `mechanist`, `descender`, `lancer`, `tachyon`, `splicer` |
 | `sbo class tool <1-3>` | uses that tool of the class |
+| `sbo class wheel` | a test word: opens the class wheel with no button held |
 | `sbo class ready` | a test word: every tool is ready again |
 | `sbo class band <a\|b\|c\|auto>` | a test word: fixes the tier band until `auto` or a Lua reload |
 
-The two test words are refused with a friend linked. Online refuses every use of `sbo class` but `status` ([Online
+`ready` and `band` are refused with a friend linked. Online refuses every use of `sbo class` but `status` ([Online
 locks the settings](../players/settings.md#online-locks-the-settings)).
+
+## The class wheel
+
+The wheel shows the class's name in its centre. Its first page, Tools, has the tools of the class, each with "ready" or
+the seconds left. The seconds move while it is open. The game runs on, alone and in a Coop session.
+
+| Input | Keyboard and mouse | Controller |
+|---|---|---|
+| Point | Move the mouse away from the centre | Right stick |
+| Use the tool | Left click | A |
+| Change the page | Q (A on an AZERTY keyboard) or E; a right click is the next page | LB or RB |
+| Close, nothing used | Esc | B |
+
+Once the grenade button opens the wheel, letting go of it uses the tool pointed at. With nothing pointed at it closes.
+A tool that still cools down, or that has no enemy near, says so and is not used. The wheel refuses to open where the
+tools are off (see [A tool used](#a-tool-used)) and while EVE is down. It closes with nothing used when one of these
+starts, when the game pauses and when its window loses the focus.
 
 ## How it works
 
@@ -44,6 +62,7 @@ locks the settings](../players/settings.md#online-locks-the-settings)).
 | `fight/classes/classes.lua` | the classes and their tools, data only: the EffectTable row of each tool, its cooldown, how long it runs, the range within which it needs an enemy |
 | `fight/classes/choice.lua` | the class of one save: its file, its state, the choice and why it is refused |
 | `fight/classes/ui/page.lua` | the page |
+| `fight/classes/ui/wheel.lua` | the class wheel's pages on the kit's wheel (`ui/kit/wheel.lua`) and what a choice does |
 | `fight/classes/commands.lua` | `sbo class` |
 | `fight/classes/tools/cooldown.lua` | the seconds left of each tool |
 | `fight/classes/tools/use.lua` | a tool used: the checks, the tier band, the one effect put on EVE |
@@ -87,6 +106,19 @@ Stasis and the slow field have a row for each tier band: a for tiers 0 to 2, b f
 from the highest of three tiers: world tiers' enemies within 30 m (`M.tiers.near(30)`, among the 4 nearest), the raid
 boss that is up (`M.raid.tier()`) and the Survival Protocol run (`M.sp_party.tier()`). A run whose tier is not read gives
 c.
+
+## The wheel opened
+
+`M.classes.open(device,held)` opens the class wheel. It gives true, or false and why, which it also says on screen.
+`device` is `'pad'` or `'key'`. `held()` says whether the opener's button is down: true, false once it is released
+(the slot pointed at is used) or nil when it cannot be told, as with another window in front (nothing is used). After
+a close by A, a click, B or Esc the game gets its input back 0.15 s after `held()` stops giving true, 2 s at most.
+Without `held` the wheel stays until one of them closes it, as from the console. `M.wheel.is_open()` says whether a
+wheel is up.
+
+The grenades' page comes from `grenades` in `wiring.lua`, a function that gives `{name=, count=, slot=}` for each kind
+the player owns. `name` is the text to show. It gives nil today, since the native part names no grenade yet, so there is
+no second page. The wheel hands the `slot` of the chosen one to `grenade(slot)`.
 
 ## The tools' rows
 
@@ -141,10 +173,11 @@ Five facts of the game set their numbers:
 ## Tests
 
 `tests/lua/fight/classes/`: `classes_test.lua` (the data and its words), `choice_test.lua` (the file, the refusals),
-`ui/page_test.lua` (the page in the SBO menu's tab), `commands_test.lua` (`sbo class`), `tools/cooldown_test.lua` (the
+`ui/page_test.lua` (the page in the SBO menu's tab), `ui/wheel_test.lua` (the wheel's pages, its seconds, a choice, the
+grenades' rows), `commands_test.lua` (`sbo class`), `tools/cooldown_test.lua` (the
 seconds on a fake clock: a pause, a map load, the gap between two tools), `tools/use_test.lua` (each refusal, the band's
-row, the test words), `wiring_test.lua` (the save's key, the refusals, where the tools are off, the band and when the
-rows are asked, through `main.lua`), `rows/list_test.lua` (the Lua list against the
+row, the test words), `wiring_test.lua` (the save's key, the refusals, where the tools are off, the band, the
+wheel by mouse and pad and when the rows are asked, through `main.lua`), `rows/list_test.lua` (the Lua list against the
 native rows and the tools' times), `rows/rows_test.lua` (the ask at the title, the read-back, each refusal) and
 `off_test.lua` (a failure at load turns this module off alone). `tests/native/fight/classes/classes_rows_test.cpp`
 builds each row as the game would hold it and checks its numbers and that nothing of the copied row is left.

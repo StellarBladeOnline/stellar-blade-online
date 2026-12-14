@@ -50,14 +50,20 @@ function Use.new(o)
         local left=o.cooldown.longest()
         return left>0 and left or nil
     end
+    -- Why no tool of the class may be used here, or nil and the class.
+    function self.off()
+        local id,off=now()
+        if not id then return off or 'class' end
+        if not o.rows() then return 'rows' end
+        local why=o.barred()
+        return why,not why and id or nil
+    end
     -- Tool i of the class: true, or false, why and the seconds left for why wait.
     function self.use(i)
-        local id,off=now()
-        local tool=id and Classes.BY[id].tools[i]
-        if not tool then return false,off or 'class' end
-        if not o.rows() then return false,'rows' end
-        local why=o.barred()
-        if why then return false,why end
+        local off,id=self.off()
+        if off then return false,off end
+        local tool=Classes.BY[id].tools[i]
+        if not tool then return false,'class' end
         local left=o.cooldown.left(tool.id)
         if left>0 then return false,'wait',math.ceil(left) end
         local read,guid,pc=pcall(o.target)

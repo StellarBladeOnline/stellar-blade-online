@@ -12,6 +12,8 @@
 -- SBO lobby and the PvP test, with SBO's rifle out and on the bike. They run in raids, world tiers, Survival Protocol
 -- and Night Operation. The tier band is the highest of world tiers', the raid boss's and the Survival Protocol run's.
 -- A module of these that is off answers nothing, so it bars nothing and has no tier.
+-- classes.open(device, held) opens the class wheel (ui/wheel.lua) and says a refusal on screen. It refuses and closes
+-- where the tools are off and while EVE is down. Whether a wheel is up: M.wheel.is_open().
 return {
 uses={'fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp','world.raids'},
 exports={'classes','classes_page','class_rows'},
@@ -51,6 +53,8 @@ local NEAR=30 -- Metres within which an enemy of world tiers sets the band.
 local BODY=3  -- Metres added to a tool's range: SB measures to an enemy's side (TargetFilterRadius, 2.91 m at most).
 -- The native status text. The tools read the link only past state(), which needs it.
 local function status() return '\n'..(M.link.status() or '') end
+-- Her life state on the engine line: 2 (Coma) to 5 (Destroy) is down, as gun mode reads it.
+local function down(text) return text:match('\nengine=[^\r\n]* bike_life=[2-5]%f[%D]')~=nil end
 local cooldown=require('fight.classes.tools.cooldown').new({clock=os.clock,paused=M.logic_paused})
 use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=cooldown,log=log,
     rows=function() return M.class_rows.ready()==true end,
@@ -61,10 +65,9 @@ use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=coold
         if M.gun.out()==true then return 'rifle' end
         if M.riding()==true then return 'bike' end
     end,
-    -- Her life state on the engine line: 2 (Coma) to 5 (Destroy) is down, as gun mode reads it.
     target=function()
         local text=status()
-        if text:match('\nengine=[^\r\n]* bike_life=[2-5]%f[%D]') then return nil end
+        if down(text) then return nil end
         return Effect.target(text)
     end,
     enemy=function(metres) return Player.enemy(Player.her(),(metres+BODY)*100) end,
@@ -75,14 +78,30 @@ use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=coold
     end,
     linked=function() return M.link~=nil and M.link.others()>0 end,
     apply=Effect.apply})
-M.classes.tick=cooldown.tick
+local wheel=require('fight.classes.ui.wheel').new({wheel=function() return M.wheel end,words=M.words,left=use.left,
+    log=log,off=function()
+        local why,id=use.off()
+        if not why and down(status()) then return 'eve' end
+        return why,id
+    end,
+    use=function(i) return M.classes.use(i) end,
+    grenades=function() end}) -- No native part names them yet: no second page.
+function M.classes.tick()
+    cooldown.tick()
+    wheel.tick()
+end
+function M.classes.open(device,held)
+    local ok,why=wheel.open(device,held)
+    if not ok then M.tell(function(w) return Page.why(w.classes,why) end) end
+    return ok,why
+end
 function M.classes.use(i)
     local ok,why,n=use.use(i)
     if not ok then M.tell(function(w) return Page.why(w.classes,why,n) end) end
     return ok,why,n
 end
 return require('fight.classes.commands').new({state=M.classes.state,pick=M.classes.pick,use=M.classes.use,
-    left=use.left,band=use.band,fix=use.fix,ready=use.ready,
+    open=function() return M.classes.open('key') end,left=use.left,band=use.band,fix=use.fix,ready=use.ready,
     rows=function() return M.class_rows~=nil and M.class_rows.ready()==true end})
 end,
 }

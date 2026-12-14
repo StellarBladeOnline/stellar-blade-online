@@ -23,7 +23,7 @@ for _,w in ipairs({{'fight','on'},{'fight','pilot','off'},{'scaling','set'},{'ti
         {'loopback','100','20','5'},{'record'},{'replay'},{'bench','ghosts','8'},{'realm','with','76561198000000000'},
         {'realm','probe','on'},{'realm','mirror','3'},{'realm','bench','8','full'},
         {'realm','benchset','post','off'},{'raid','try','scarlet','6'},{'class','pick','vitalist'},
-        {'class','tool','1'},{'class','ready'},{'class','band','a'}}) do
+        {'class','tool','1'},{'class','wheel'},{'class','ready'},{'class','band','a'}}) do
     assert(Lock.refused(table.unpack(w)),table.concat(w,' '))
 end
 for _,w in ipairs({{'fight','status'},{'scaling'},{'scaling','status'},{'tiers'},{'look'},{'world','status'},

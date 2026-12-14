@@ -643,6 +643,8 @@ return {
         why_rifle='请先收起步枪。',
         why_bike='请先下摩托车。',
         why_enemy='附近没有敌人。',
+        why_wheel='现在无法打开职业轮盘。',
+        page_tools='工具',page_grenades='手雷',ready='%s：就绪',left='%s：%d秒',release='松开：使用',
         why_wait='该工具将在%d秒后就绪。'},
     raids={near='团队首领战：首领已出现。',
         paid='击败团队首领：+%d Beta Seeds，共%d。',

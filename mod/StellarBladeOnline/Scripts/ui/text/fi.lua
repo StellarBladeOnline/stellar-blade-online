@@ -804,6 +804,8 @@ return {
         why_rifle='Laita kivääri ensin pois.',
         why_bike='Nouse ensin moottoripyörän selästä.',
         why_enemy='Yksikään vihollinen ei ole tarpeeksi lähellä.',
+        why_wheel='Luokkapyörää ei voi avata juuri nyt.',
+        page_tools='Työkalut',page_grenades='Kranaatit',ready='%s: valmis',left='%s: %d s',release='Vapauta: käytä',
         why_wait='Tämä työkalu on valmis %d s:n päästä.'},
     raids={near='Raid: pomo on täällä.',
         paid='Raid-pomo kaatui: +%d Beta Seeds, yhteensä %d.',

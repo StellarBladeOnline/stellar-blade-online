@@ -642,6 +642,8 @@ return {
         why_rifle='請先收起步槍。',
         why_bike='請先下機車。',
         why_enemy='附近沒有敵人。',
+        why_wheel='現在無法開啟職業輪盤。',
+        page_tools='工具',page_grenades='手榴彈',ready='%s：就緒',left='%s：%d秒',release='放開：使用',
         why_wait='該工具將在%d秒後就緒。'},
     raids={near='團隊首領戰：首領已出現。',
         paid='擊敗團隊首領：+%d Beta Seeds，共%d。',

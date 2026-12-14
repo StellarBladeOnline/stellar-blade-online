@@ -802,6 +802,8 @@ return {
         why_rifle='Önce tüfeği kaldır.',
         why_bike='Önce motosikletten in.',
         why_enemy='Yeterince yakında düşman yok.',
+        why_wheel='Sınıf çarkı şu anda açılamıyor.',
+        page_tools='Araçlar',page_grenades='Bombalar',ready='%s: hazır',left='%s: %d sn',release='Bırak: kullan',
         why_wait='Bu araç %d sn sonra hazır.'},
     raids={near='Akın: boss geldi.',
         paid='Akın bossu yenildi: +%d Beta Seeds, toplam %d.',

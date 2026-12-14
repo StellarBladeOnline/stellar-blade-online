@@ -923,7 +923,8 @@ return {
     -- The classes (fight/classes/). The class page's words (fight/classes/ui/page.lua): title, its row on the Modes
     -- tab; pairs, its headings; names, the classes; tools, the tools' names; notes, what a class's tools do, in one
     -- line; note_none, the same line for No class. why_...: why no class can be chosen (fight/classes/choice.lua) or why
-    -- a tool is refused (fight/classes/tools/use.lua, wiring.lua); cooling and wait take the seconds left.
+    -- a tool is refused (fight/classes/tools/use.lua, wiring.lua); cooling and wait take the seconds left. The class
+    -- wheel's (fight/classes/ui/wheel.lua): its two pages, a tool's slot (its name, the seconds), its release hint.
     classes={title='Class',none='No class',chosen='Chosen',
         note_none="Without a class, the grenade wheel is the game's own.",
         pairs={healing='Healing',defense='Defense',attack='Attack',balanced='Balanced'},
@@ -958,6 +959,8 @@ return {
         why_rifle='Put the rifle away first.',
         why_bike='Get off the bike first.',
         why_enemy='No enemy is close enough.',
+        why_wheel='The class wheel cannot open right now.',
+        page_tools='Tools',page_grenades='Grenades',ready='%s: ready',left='%s: %d s',release='Release: use',
         why_wait='This tool is ready again in %d s.'},
     -- Raid bosses (world/raids/raid.lua): near, the boss is up; paid, its kill paid; refund, the warp's price paid
     -- back (the seeds, the new total). The page (world/raids/ui/page.lua): its title (also the kiosk's hint in SBO

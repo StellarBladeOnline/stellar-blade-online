@@ -802,6 +802,8 @@ return {
         why_rifle='Berg eerst het geweer op.',
         why_bike='Stap eerst van de motor.',
         why_enemy='Geen vijand is dichtbij genoeg.',
+        why_wheel='Het klassewiel kan nu niet open.',
+        page_tools='Hulpmiddelen',page_grenades='Granaten',ready='%s: klaar',left='%s: %d s',release='Loslaten: gebruiken',
         why_wait='Dit hulpmiddel is over %d s weer klaar.'},
     raids={near='Raid: de baas is er.',
         paid='Raidbaas verslagen: +%d Beta Seeds, %d in totaal.',

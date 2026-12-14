@@ -706,6 +706,8 @@ return {
         why_rifle='先にライフルをしまってください。',
         why_bike='先にバイクから降りてください。',
         why_enemy='近くに敵がいません。',
+        why_wheel='クラスのホイールは今は開けません。',
+        page_tools='ツール',page_grenades='グレネード',ready='%s：使用可',left='%s：%d秒',release='離す：使う',
         why_wait='このツールはあと%d秒で使えます。'},
     raids={near='レイド：ボスが現れました。',
         paid='レイドボス撃破：+%d Beta Seeds、合計%d。',

@@ -797,6 +797,8 @@ return {
         why_rifle='Najpierw schowaj karabin.',
         why_bike='Najpierw zejdź z motocykla.',
         why_enemy='Żaden wróg nie jest dość blisko.',
+        why_wheel='Nie można teraz otworzyć koła klasy.',
+        page_tools='Narzędzia',page_grenades='Granaty',ready='%s: gotowe',left='%s: %d s',release='Puść: użyj',
         why_wait='To narzędzie będzie gotowe za %d s.'},
     raids={near='Rajd: boss jest tutaj.',
         paid='Boss rajdu pokonany: +%d Beta Seeds, łącznie %d.',

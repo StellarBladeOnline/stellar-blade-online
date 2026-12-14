@@ -10,6 +10,8 @@
 -- a refusal said on screen in the menu's words. Off in a race, a match lobby, the SBO lobby, the PvP test, with the
 -- rifle out, on the bike, with EVE down and in a warp. The tier band from world tiers, the raid and the Survival
 -- Protocol run. A module of these that is off bars nothing.
+-- The class wheel through main.lua on the kit's real wheel: sbo class wheel and classes.open, a tool chosen by mouse
+-- and by pad, the seconds on it, closed with the rifle out or EVE down, each refusal said.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
 local W=require('ui.text').en
@@ -182,6 +184,70 @@ M.sp_party.in_run,M.sp_party.tier=run_in,run_tier
 friend_linked=true
 assert(M.run('class','ready')==false and M.run('class','band','c')==false and M.classes.use(2)==true)
 friend_linked=false
+-- the class wheel
+M.run('class','ready')
+in_world,kit_ready=true,true
+quarter()
+local function frame() clock=clock+0.2; loops[1].f() end
+local function ring(i) return kit_views.wheel.sets[3].names[i].s end
+local function wheel_up() return M.wheel.is_open() and kit_shown.wheel==true end
+assert(M.run('class','wheel')==true and wheel_up() and kit_views.wheel.name.s=='Lancer')
+assert(ring(1)=='Scanner: ready' and ring(2)=='Long shot: ready' and not kit_views.wheel.sets[3].names[3].on)
+assert(kit_views.wheel.labels[1].s=='','No release hint from the console')
+assert(M.run('class','wheel')==false and wheel_up(),'Open once')
+-- no button holds it: it stays, then a left click uses the tool under the mouse
+frame(); frame()
+assert(wheel_up())
+local asked=#asks
+wh.mouse={1920+200,1080+150}; frame()
+assert(kit_views.wheel.name.s=='Long shot: ready',kit_views.wheel.name.s)
+key('LEFT_MOUSE_BUTTON')
+assert(not M.wheel.is_open() and #asks==asked+1 and asks[#asks]=='228 SBApplyEffectMe 9101053')
+frame(); frame(); assert(not kit_input,'The game has its input again')
+-- the opener's button: the seconds move, the stick points, its release uses; the input waits for the button
+for _=1,8 do quarter() end
+local down=true
+local function held() return down end
+assert(M.classes.open('pad',held)==true)
+local seconds=tonumber(ring(2):match('^Long shot: (%d+) s$'))
+assert(seconds>20 and seconds<35,ring(2))
+for _=1,4 do quarter() end
+assert(wheel_up() and ring(2)==('Long shot: %d s'):format(seconds-1),ring(2))
+wh.stick=1; frame(); down=false; frame()
+assert(not M.wheel.is_open() and asks[#asks]=='228 SBApplyEffectMe 9101051')
+wh.stick=0; frame(); frame()
+-- a tool that cools down: chosen, it says so and asks nothing
+down,asked=true,#asks
+assert(M.classes.open('pad',held)==true)
+wh.stick=1; frame()
+pd.q[#pd.q+1]=5; loops[1].f() -- A
+assert(not M.wheel.is_open() and #asks==asked and fed():find('^This tool is ready again in'),fed())
+frame(); assert(kit_input,'The button is still down')
+down=false; frame(); frame(); assert(not kit_input)
+wh.stick=0
+-- closed by what stops the tools, nothing used
+down=true
+assert(M.classes.open('pad',held)==true)
+local out=M.gun.out
+M.gun.out=function() return true end
+quarter(); frame()
+assert(not M.wheel.is_open() and #asks==asked,'The rifle out')
+local opened,no_wheel=M.classes.open('pad',held)
+assert(opened==false and no_wheel=='rifle' and fed()==W.classes.why_rifle)
+M.gun.out=out
+down=false; frame(); frame(); down=true
+assert(M.classes.open('pad',held)==true)
+status=COOP..'engine=on peers=0 warp=idle me=228 bike_life=3\n'
+quarter(); frame()
+assert(not M.wheel.is_open() and #asks==asked,'EVE down')
+opened,no_wheel=M.classes.open('pad',held)
+assert(opened==false and no_wheel=='eve')
+status=COOP..READY
+down=false; frame(); frame()
+kit_paused=true
+opened,no_wheel=M.classes.open('pad',held)
+assert(opened==false and no_wheel=='wheel' and fed()==W.classes.why_wheel)
+kit_paused=false
 -- each module it reads off: its stub bars nothing
 M.run('class','ready')
 for _,x in ipairs({'race','sbo','gun','bike','tiers','raid','sp_party'}) do M[x]=Loader.STUB end
@@ -204,6 +270,7 @@ local id,off=M.classes.state()
 assert(id==nil and off=='link' and M.classes_page.title(W)==nil)
 assert(M.run('class')==true)
 local count=#asks
+assert(M.run('class','wheel')==false)
 assert(M.run('class','tool','1')==false and M.run('class','ready')==true and M.run('class','band','a')==true
     and #asks==count)
 io.stdout:write('classes wiring_test ok\n')
