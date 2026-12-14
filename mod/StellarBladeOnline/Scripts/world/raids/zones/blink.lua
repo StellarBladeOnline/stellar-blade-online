@@ -1,13 +1,14 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- world.raids' copy of fight/tiers/traits.lua's blink, with its test: the boss comes from zones/paint.lua's records, no
+-- world.raids' copy of fight/tiers/traits.lua's blink, with its test: the boss comes from zones/paint.lua's actors(), no
 -- tier check, and a break in the ticks starts the first wait again. That trait copies Survival Protocol's Revenant.
 -- world/raids/zones/blink.lua: the boss of a god spot appears 2.6 m behind EVE, facing her, every 5-8 s
 -- (K2_TeleportTo), the first time 3-7 s after it is seen. Floor tentacles (CH_M_NA_14_*) stay put. zones/flow.lua
 -- ticks it only while that boss is up and the game runs. Not tested in game in the middle of a boss's skill or phase.
 -- The game's parts are reflection names UE4SS resolves (SB-Win64-Shipping.exe, build 26123051, strings): AActor
 -- K2_GetActorLocation 0x1464d1560, K2_TeleportTo 0x1464d10e8, GetActorForwardVector 0x1464d16e0.
+-- SIDE_CM is the whole width: 70 cm to either side. The boss keeps its own height.
 local Blink={FIRST={3,7},GAP={5,8},BACK_CM=260,SIDE_CM=140,BREAK_S=2}
 
 -- o: {U=core.unreal, clock() seconds, eve() EVE's pawn or nil, random() in [0, 1), log(m)}.

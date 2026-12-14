@@ -58,6 +58,7 @@ function Paint.new(o)
     local failed={}  -- by address: an engine call raised; no retry until it leaves the list
     local said={}    -- classes whose error was logged
     local shown={}   -- classes whose first colour was logged
+    local here={}    -- address -> its actor while it is listed, coloured or not. Not in fight/tiers.
     local next_scan,cursor,slow_at,miss_at=-math.huge,0,-math.huge,-math.huge
 
     local function class_of(actor)
@@ -109,7 +110,7 @@ function Paint.new(o)
     end
     local function restore_all()
         for address,r in pairs(records) do restore(address,r) end
-        found,failed={},{}
+        found,failed,here={},{},{}
     end
     -- A slot whose material has no glow mask of its own samples its master's placeholder, the words "CHMask NoneAlpha /
     -- RED Channel / GREEN Channel / Blue Channel": no glow there, the body tint instead. True for such a slot, false for one with a mask
@@ -132,6 +133,7 @@ function Paint.new(o)
     local function paint(address,actor,mark)
         local colour=Paint.COLOURS[mark.tier]
         if not colour then return end
+        here[address]=actor
         local plains=0
         local ok,e=pcall(function()
             local mesh=assert(U.valid(actor.Mesh),'no mesh')
@@ -217,8 +219,9 @@ function Paint.new(o)
         local listed={}
         for _,m in ipairs(list) do listed[m.addr]=m end
         for address in pairs(failed) do if not listed[address] then failed[address]=nil end end
+        for address in pairs(here) do if not listed[address] then here[address]=nil end end
         for address,r in pairs(records) do
-            if listed[address] then r.left_at=nil
+            if listed[address] then r.left_at,here[address]=nil,r.actor
             elseif not r.left_at then r.left_at=now
             elseif now-r.left_at>=Paint.RESTORE_AFTER then restore(address,r) end
         end
@@ -283,11 +286,11 @@ function Paint.new(o)
             o.log(string.format('paint: slow pass %.1f ms (%d actors listed)',ms,#(list or {})))
         end
     end
-    -- The listed actors it coloured: {{address, actor}}, for zones/blink.lua. Not in fight/tiers.
+    -- The listed actors it found, coloured or not: {{address, actor}}, for zones/blink.lua. Not in fight/tiers.
     function self.actors()
         local out={}
-        for address,r in pairs(records) do
-            if not r.left_at and U.valid(r.actor) then out[#out+1]={address=address,actor=r.actor} end
+        for address,actor in pairs(here) do
+            if U.valid(actor) then out[#out+1]={address=address,actor=actor} end
         end
         return out
     end
