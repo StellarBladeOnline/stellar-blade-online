@@ -65,4 +65,9 @@ status='slot=coop index=4 marker=none saves=coop\n'; assert(E.state()=='wait')
 -- a file there that cannot be read: kept, then read a second later
 code=13; status='slot=coop index=2 marker=none saves=coop\n'; assert(E.state()=='broken'); code=nil
 clock=clock+1; assert(E.tier()==4)
+-- the file gone and the text beside it held by another program: read again, never taken for no file
+local read=M.link.read_file
+M.link.read_file=function(n) if n:find('%.tmp$') then return nil,'locked',13 end return nil,'none',2 end
+status='slot=coop index=3 marker=none saves=coop\n'; assert(E.state()=='broken' and E.beaten(5,'k')==false)
+M.link.read_file=read; clock=clock+1; assert(E.tier()==2)
 io.stdout:write('story.escalation wiring_test ok\n')

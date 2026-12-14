@@ -38,7 +38,8 @@ local tier=Tier.new({
         if text then return text end
         if code and code~=2 then return nil,true end -- 2: there is none.
         -- A write that stopped between its remove and its rename (core/link.lua's put) left the whole text here.
-        local beside=M.link.read_file(file(k)..'.tmp')
+        local beside,_,held=M.link.read_file(file(k)..'.tmp')
+        if not beside and held and held~=2 then return nil,true end
         return Tier.parse(beside) and beside or nil
     end,
     write=function(k,text) return M.link.write_file(file(k),text)==true end,
