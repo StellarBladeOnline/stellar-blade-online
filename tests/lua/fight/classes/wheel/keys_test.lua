@@ -13,6 +13,7 @@ local function of(...)
 end
 assert(of()=='0 0 0 ')
 assert(of('Gamepad_DPad_Down','R')=='2 82 0 ',of('Gamepad_DPad_Down','R'))
+assert(of('None','R','None')=='0 82 0 ',of('None','R','None'))
 assert(of('Gamepad_DPad_Up','Gamepad_RightThumbstick')=='129 0 0 ')
 assert(of('ThumbMouseButton','F4')=='0 5 115 ' and of('Two','NumPadNine')=='0 50 105 ' and of('Zero')=='0 48 0 ')
 -- the wheel's own buttons and the ones the native part cannot read stay the game's

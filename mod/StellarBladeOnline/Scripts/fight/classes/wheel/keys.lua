@@ -32,7 +32,8 @@ for _,name in ipairs({'Q','E','A'}) do KEYS[name]=nil end
 function Keys.of(buttons)
     local out,n={pad=0,keys={0,0},no={}},0
     for _,b in ipairs(buttons) do
-        if PAD[b.name] then out.pad=out.pad|PAD[b.name]
+        if b.name=='None' then -- An empty slot of the key settings.
+        elseif PAD[b.name] then out.pad=out.pad|PAD[b.name]
         elseif KEYS[b.name] and not b.with and n<2 then n=n+1; out.keys[n]=KEYS[b.name]
         else out.no[#out.no+1]=b.name..(b.with and ' with another key' or '') end
     end
