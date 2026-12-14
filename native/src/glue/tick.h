@@ -312,9 +312,9 @@ std::string ask_online_list();
 // pinned build, after sbo off and after its latch's fault. Returns the line for the log; sprun_pass logs the game
 // thread's answer.
 std::string ask_sprun(const sbo::Request &request);
-// Worker thread, world tiers (fight/tiers/tiers.h): Lua's tiers on, off, set and force, for the job on SB's logic
-// thread. Refused off the pinned build, after sbo off and after its latch. Returns the line for the log (empty for an
-// accepted on, off or set).
+// Worker thread, world tiers (fight/tiers/tiers.h): Lua's tiers on, off, seed, base, set and force, for the job on
+// SB's logic thread. Refused off the pinned build, after sbo off and after its latch. Returns the line for the log
+// (empty for an accepted on, off, seed, base or set).
 std::string ask_tiers(const sbo::Request &request);
 // Worker thread, Enemy scaling (fight/scaling/scaling.h): Lua's scaling set and scaling off, for the job on SB's logic
 // thread. Refused off the pinned build, after sbo off and after its latch. Returns the line for the log.

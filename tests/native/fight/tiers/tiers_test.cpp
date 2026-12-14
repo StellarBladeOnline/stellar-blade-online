@@ -941,6 +941,125 @@ int main() {
     const std::string w = dead_words(ring.list());
     assert(ring.list().size() == kRingSize && w.rfind(" td=5.105;", 0) == 0 && ends_with(w, ";20.114"));
   }
+  { // base: an escalation tier under every eligible enemy (`tiers base 3`). One that rolls nothing or less gets the
+    // line of tier 3 and is plain: it is in no list and pays nothing. One that rolls 3 or more keeps its own tier.
+    const auto with_base = [](uint8_t base, bool only) {
+      Group g;
+      g.start(42, true);
+      g.base = base, g.only = only;
+      for (int n = 1; n <= 6; ++n)
+        g.add(n, line(float(n), float(n) / 10));
+      return g;
+    };
+    Tiers none, t, alone;
+    none.run(with_base(0, false)), t.run(with_base(3, false)), alone.run(with_base(3, true));
+    std::vector<Actor> all;
+    for (uint32_t g = 1; g <= 400; ++g)
+      all.push_back(monster(g));
+    Actor scripted = monster(401), summon = monster(402), add = monster(403, 2e7f + 100), big = boss(404, 2e7f);
+    scripted.row.scripted = true, summon.spawn_id = 0;
+    for (const Actor &a : {scripted, summon, add, big}) // no boss line here: the boss stays as it is too
+      all.push_back(a);
+    std::map<uint32_t, uint8_t> rolled, got;
+    for (const Raise &r : none.census(all, true, hp100))
+      rolled[r.guid] = r.tier;
+    const auto out = t.census(all, true, hp100);
+    for (const Raise &r : out)
+      got[r.guid] = r.tier;
+    size_t shown = 0, low = 0;
+    for (uint32_t g = 1; g <= 400; ++g) {
+      const uint8_t own = rolled.count(g) ? rolled[g] : 0;
+      assert(got[g] == std::max<uint8_t>(own, 3));
+      shown += own >= 3, low += own == 1 || own == 2;
+    }
+    assert(shown > 0 && low > 0 && got.size() == 400 && t.kept() == 400);
+    for (const Raise &r : out) // the line of its tier, as a rolled one gets it
+      assert(r.stats.size() == 3 && r.stats[0].delta == float(r.tier) && r.effects.empty());
+    const View v = t.view();
+    assert(v.kept == 400 && v.raised == 400 && v.tiered == shown && v.elig == 400 && v.marks.size() == shown);
+    for (const Mark &m : v.marks)
+      assert(rolled[m.guid] == m.tier && m.tier >= 3);
+    // the kill watch: every one dies beside EVE by her hand. Only those that rolled their tier are deaths and kills.
+    Map near_map, dead_map;
+    for (uint32_t g = 1; g <= 400; ++g)
+      near_map.at[g] = {true, 1, kEve, true, {}}, dead_map.at[g] = {true, 3, kEve, true, {}};
+    t.watch(kEve, true, kNoPlace, near_map);
+    assert(t.view().spots.size() == shown);
+    t.watch(kEve, true, kNoPlace, dead_map);
+    assert(t.kept() == 0 && t.kills() == shown && t.view().deaths == shown);
+    // only: the save's world tiers are off, so no enemy rolls. Each one is at the base and plain.
+    assert(alone.census(all, true, hp100).size() == 400);
+    alone.watch(kEve, true, kNoPlace, near_map);
+    assert(alone.view().marks.empty() && alone.view().spots.empty() && alone.view().tiered == 0);
+    alone.watch(kEve, true, kNoPlace, dead_map);
+    assert(alone.kills() == 0 && alone.view().deaths == 0 && ring_words(alone.view()) == " tk=-");
+  }
+  { // base_boss: a boss takes the highest boss line, which Lua sends up to the base: plain. Base 0: the boss shows and
+    // pays. A forced tier stays as it is, below the base too. It shows.
+    Group g;
+    g.start(1, false);
+    g.add(1, line(1, 1)), g.add(2, line(2, 2)), g.add(7, line(1, 0.5f)), g.add(8, line(1, 0.75f));
+    g.base = 2;
+    Tiers t;
+    t.run(g);
+    const auto out = t.census({boss(1)}, true, hp100);
+    assert(out.size() == 1 && out[0].boss && out[0].tier == 2 && out[0].stats[0].delta == 0.75f);
+    assert(t.kept() == 1 && t.view().marks.empty());
+    t.force(1);
+    const auto forced = t.census({boss(1), monster(2)}, true, hp100);
+    assert(forced.size() == 1 && forced[0].tier == 1 && t.view().marks.size() == 1 && t.view().marks[0].guid == 2);
+    g.base = 0;
+    Tiers z;
+    z.run(g);
+    z.census({boss(1)}, true, hp100);
+    assert(z.view().marks.size() == 1 && z.view().marks[0].boss);
+  }
+  { // base_line: a base SP has no line for falls to the highest line below it, as a roll does.
+    Group g;
+    g.start(1, false);
+    g.base = 5, g.only = true;
+    g.add(1, line(1, 1)), g.add(2, line(2, 2));
+    Tiers t;
+    t.run(g);
+    const auto out = t.census({monster(1)}, true, hp100);
+    assert(out.size() == 1 && out[0].tier == 2);
+  }
+  { // base_moves: another base, the rolls coming back and the base gone are each a new group. Each raise moves in place
+    // to the stats of a fresh raise. What was plain shows once it rolled its tier. With no base it gets its rates back.
+    const auto g = [](uint8_t base, bool only) {
+      Group r = six(42);
+      for (int n = 1; n <= 6; ++n)
+        r.add(n, line(float(n), float(n) / 8));
+      r.base = base, r.only = only;
+      return r;
+    };
+    std::vector<Actor> all;
+    for (uint32_t i = 1; i <= 100; ++i)
+      all.push_back(monster(i));
+    Game game;
+    game.base.max_hp_value = 100;
+    Tiers t;
+    for (const Group &step : {g(2, true), g(2, true), g(3, true), g(3, false), g(0, false), g(1, false), g(1, true)}) {
+      t.run(step);
+      game.turn(t, all);
+      assert(game.turn(t, all).empty()); // the same group again raises no one twice
+      Tiers fresh;
+      fresh.run(step);
+      Game clean;
+      clean.base.max_hp_value = 100;
+      clean.turn(fresh, all);
+      for (const Actor &a : all)
+        assert(same(game(a.guid), clean(a.guid)));
+      assert(t.kept() == fresh.kept() && t.view().marks.size() == fresh.view().marks.size());
+      assert(step.only ? t.view().marks.empty() : !t.view().marks.empty());
+    }
+  }
+  { // base_group: a new group starts with no base.
+    Group g;
+    g.base = 4, g.only = true;
+    g.start(1, false);
+    assert(g.base == 0 && !g.only);
+  }
   std::puts("tiers_test ok");
   return 0;
 }

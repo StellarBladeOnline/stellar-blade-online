@@ -29,7 +29,7 @@ std::atomic<uint32_t> tiers_eve{0};                                 // Our EVE's
 // Lua's lines, under tiers_m: the worker's copy, numbered so the job takes each change once.
 struct TiersWant {
   uint32_t seq = 0;
-  fight::tiers::Group group; // the last group `tiers on` handed over: its seed, nearby and lines
+  fight::tiers::Group group; // the last group `tiers on` handed over: its seed, nearby, base and lines
   uint8_t force = 0;
   bool forced = false;
 };

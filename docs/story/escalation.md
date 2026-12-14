@@ -1,10 +1,10 @@
 # Escalation
 
-Module `story.escalation`. A player who finished the story can open Escalation on a coop save. It opens at tier 1 and goes
-to tier 6. The next tier opens once all 14 story missions were done at the current one. Raid zone bosses count as above, at
-or below that tier. Nothing changes on a save where it was not opened. The page, the opening and the gap rule passed a game
-test alone on 14 December 2026 (8dcb960df). The rise by story missions is not tested in the game yet. No Coop session was
-tried.
+Module `story.escalation`. A player who finished the story can open Escalation on a coop save. It opens at tier 1 and
+goes to tier 6. The next tier opens once all 14 story missions were done at the current one. Raid zone bosses count as
+above, at or below that tier. The save's enemies and bosses fight at that tier. Nothing changes on a save where it was
+not opened. The page, the opening and the gap rule passed a game test alone on 14 December 2026 (8dcb960df). The rise by
+story missions and the enemies' tier are not tested in the game yet. No Coop session was tried.
 
 ## What players see
 
@@ -27,6 +27,12 @@ No raid boss raises the tier. What the tier changes in a raid zone's fight and i
 
 `sbo escalation` logs the state, the tier, the 14 missions with their state and the raw reads below. `sbo escalation open`
 opens it without the confirm. No command sets a tier.
+
+## The enemies' tier
+
+Each enemy of the save has at least Survival Protocol's world tier line of the escalation tier, also with
+`sbo tiers off`. A boss has the boss line of that tier. These raises have no colour and pay nothing. Which enemies get one and what
+stops it is in [World tiers](../fight/tiers.md#the-escalation-tier).
 
 ## How the tier rises
 
