@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there). After fight/classes/wheel_game.inc (tool_world,
-// tool_eve) and fight_worker_shared.inc (fault_where).
+// tool_eve), bike_game_shared.inc (bike_name) and fight_worker_shared.inc (fault_where).
 // The Burst gauge and the start of a Burst skill (fight/classes/burst/burst.h), read on the game thread when Lua polls
 // sbo_tool_burst. The reads have a fault latch of their own: after a fault the wheel works on. The worker builds the
 // status line from the atomics and logs the fault.
@@ -28,14 +28,8 @@ __declspec(noinline) int burst_read() {
   using Remaining = float (*)(uintptr_t fsb, uint64_t command, float *cooltime);
   cb::Reads reads;
   for (size_t i = 0; i < cb::kButtons; ++i) {
-    if (!burst_names[i]) {
-      wchar_t wide[48] = {};
-      uint32_t n = 0;
-      for (const char *c = cb::kCommands[i]; *c && n < 47; ++c)
-        wide[n++] = wchar_t(*c);
-      const NameView view{wide, n, false};
-      game_function<MakeName>(kMakeName)(&burst_names[i], &view, 0, 0); // 0: FNAME_Find, never a new name.
-    }
+    if (!burst_names[i])
+      burst_names[i] = bike_name(cb::kCommands[i], 0); // 0: FNAME_Find, never a new name.
     if (burst_names[i])
       reads[i].left = game_function<Remaining>(cb::kRemaining)(eve, burst_names[i], &reads[i].cooltime);
     burst_left[i] = reads[i].left;

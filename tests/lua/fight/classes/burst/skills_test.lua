@@ -2,7 +2,8 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/burst/skills.lua: the class skills on the Burst buttons with their cost and cooldown, each one a tool of
--- its own class or Vital Strike, none twice; the buttons' command rows in the order the native part reports them.
+-- its own class or Vital Strike, none twice; the buttons' command rows in the order the native part reports them;
+-- those rows' names as SB makes them.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Skills=require('fight.classes.burst.skills')
 local Classes=require('fight.classes.classes')
@@ -42,4 +43,10 @@ for name in list:gmatch('"([^"]+)"') do
     assert(b.skill==(n==3 and name or 'None') and b.priority==(n==3 and 'None' or name),name)
 end
 assert(n==4 and #Skills.BUTTONS==4)
+-- Their FNames go through bike_name, which splits the trailing _1 as SB does. The whole text is a name SB never made:
+-- no cooldown would be read then and no start seen.
+f=assert(io.open('native/src/fight/classes/burst/burst_game.inc','rb'))
+local game=f:read('a')
+f:close()
+assert(game:find('bike_name(cb::kCommands[i], 0)',1,true) and not game:find('kMakeName',1,true),'split names')
 print('classes burst skills_test ok')

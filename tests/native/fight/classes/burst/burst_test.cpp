@@ -1,10 +1,12 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// fight/classes/burst/burst.h: when a Burst skill started, and the burst= status line.
+// fight/classes/burst/burst.h: when a Burst skill started, the commands' names and the burst= status line.
 #include "fight/classes/burst/burst.h"
+#include "rows/rows.h"
 
 #include <cassert>
+#include <cstring>
 
 using namespace sbo::class_burst;
 
@@ -24,6 +26,10 @@ struct One {
 } // namespace
 
 int main() {
+  for (const char *command : kCommands) { // SB's FName of "X_1" is "X" with the number 2, so burst_game.inc splits it.
+    const sbo::lion::NameParts p = sbo::lion::split_number(command);
+    assert(p.number == 2 && p.len == std::strlen(command) - 2);
+  }
   {
     One s;
     assert(s.read(0) == 0 && s.read(12.0f) == 1); // A press: given once.
