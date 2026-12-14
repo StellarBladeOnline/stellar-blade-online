@@ -148,8 +148,16 @@ assert(said[1]:find('^sbo%-status%.txt read refused for a moment %(Permission de
 refuse=14
 for _=1,7 do assert(#link.changes()==0) end
 assert(link.saves().steamid=='7' and refuse==0,'8 refused passes in a row still keep it')
+-- Outside the pass too: a console command or a tool never sees an empty status for one refused read.
+link.settle()
+refuse=1
+assert(link.status():find('steamid=7 ',1,true) and refuse==0,'Tried again at once')
+refuse=2
+assert(link.status():find('steamid=7 ',1,true) and refuse==0,'Refused twice: the last text')
 refuse=2
 link.changes()
+refuse=2
+assert(link.status()==nil,'Nothing known after a 9th refused pass')
 assert(next(link.saves())==nil,'A 9th: nothing known')
 refuse=nil
 files[STATUS]='mod=v proto=8 steam=ready steamid=7 appid=1\n'

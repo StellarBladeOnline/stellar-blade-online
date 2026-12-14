@@ -867,6 +867,7 @@ function Link.new(folder,fs)
     -- The status text changes() read, served by status() until settle() (main.lua, at the end of its 250 ms pass and
     -- at the top of each frame) or the next request(). nil: status() reads the file.
     local pass=nil
+    local last=nil -- The status text of the last changes() that read one; nil once it found none.
     local function send()
         if queue[1] and not fs.read(path('sbo-request.txt')) and put('sbo-request.txt',queue[1]..'\n',true) then
             table.remove(queue,1)
@@ -953,7 +954,11 @@ function Link.new(folder,fs)
     end
     function self.status()
         if pass then return pass end
-        return fs.read(status_path)
+        -- Refused while the native part replaces the file (changes() too): again at once, then the last text. A nil
+        -- here made a console command or a class tool see no save loaded.
+        local text,_,errno=fs.read(status_path)
+        if not text and errno and errno~=2 then text,_,errno=fs.read(status_path) end
+        return text or errno and errno~=2 and last or nil
     end
     function self.settle() pass=nil end
     -- A whole file of ours beside sbo-settings.txt (a race track, sbo-track-<name>.txt): its text or nil, and
@@ -1102,7 +1107,7 @@ function Link.new(folder,fs)
             return new
         end
         missed,read_once=0,text~=nil
-        pass=text
+        pass,last=text,text
         -- From the pose path's line only: a peer line before it carries a Steam name the other player chooses.
         engine=('\n'..(text or '')):match('\nengine=[^\r\n]*') or ''
         local generation,count,source=engine:match(' remote=(%d+) (%d+) (%a+)')
