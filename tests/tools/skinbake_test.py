@@ -879,6 +879,7 @@ assert er_['textures'] == {'Basecolor': '/Game/S/T_SBO_Cloth_D_A'} and (er_['ass
 assert er_['override_profile'] is False and er_['profile'] == '' and es_['override_profile'] is True and es_['profile'] == '/Game/L/Lily_Profile', (er_, es_)
 assert er_['parent'] == '/Game/C/MI_Raven' and er_['parent_master'] == '/Game/M/MA_Layered' and er_['roles'] == {'BaseColor': 'Basecolor'}
 assert bkc.man['lua']['lily']['/Game/C/MI_Raven.MI_Raven'] == '/Game/S/MI_SBO_lily_MI_Raven.MI_SBO_lily_MI_Raven'
+assert [d['mi'] for d in bkc.man['doubtful']] == ['/Game/C/MI_Raven'], 'a layer parameter MIC is not on the doubtful list'
 # route B: the plain unit's map of the group as this run baked it; none when the run did not bake it
 bkc.man['units'] = {'V02': dict(base='/Game/T/V02_A', groups={'lily': dict(maps={'A': '/Game/S/T_V02'})}), 'Cl': dict(kind='cloth', base='/Game/T/V02_A')}
 bkc.man['textures'] = {'/Game/S/T_V02': dict(file='/x/T_V02.png')}; bkc.pak.png = lambda p: '/png' + p

@@ -2119,7 +2119,8 @@ class Bake:
         """One MIC per cloth MI with skin changed on its slots and per group, parent the cloth MI: its base colour
         parameters by exact ParameterInfo set to the baked map, the group's subsurface profile where the MI overrides one
         (01_Body_Layered, 06_Stocking, 06_Stocking_Temp01). Nothing else: her skin values are MA_Skin_EVE names the cloth
-        masters lack. The Lua key is the cloth MI's object path."""
+        masters lack. The Lua key is the cloth MI's object path. A MIC that sets a layer parameter (Raven's) goes on the
+        doubtful list for her game test."""
         for m, has in zip(cu['mis'], on):
             nm = mi_name(m['path'])
             if not has: log(f'   {nm}: no skin changed on its slots, no MIC'); continue
@@ -2133,6 +2134,8 @@ class Bake:
                 s.man['mics'].setdefault(m['path'], {})[g] = e; s.man['lua'].setdefault(g, {})[objpath(m['path'])] = objpath(mic)
             log(f'   {nm}: MICs on {mi_name(m["master"])}, base colour ' + ', '.join(f'{p[0]} ({p[1]} {p[2]})' for p in m['params'])
                 + (', her subsurface profile' if m['ssp'] else ''))
+            if any(p[1] != 'GlobalParameter' for p in m['params']):   # no MIC of SBO sets one yet: her game test shows it
+                s.man.setdefault('doubtful', []).append(dict(unit=cu['name'], mi=m['path'], check='a cloth MIC sets its base colour as a layer parameter (not seen in game)'))
 
     def cloth_sheet(s, cu, A, img, ty, tx, SZ, ok, grown, skin, rep, g):
         """The mask review sheet of a cloth texture: the texture, its skin mask (magenta: replaced; cyan: grown colour
