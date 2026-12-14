@@ -33,6 +33,10 @@ function Missions.step(s,reads,only)
 end
 -- The state with every fresh mark dropped but those of the missions done, for the New Game+ count cycle.
 function Missions.forget(s,cycle) return {tier=s.tier,cycle=cycle,fresh=s.done,done=s.done} end
+-- The state without the fresh mark of mission i, unless it is done.
+function Missions.unseen(s,i)
+    return {tier=s.tier,cycle=s.cycle,fresh=s.fresh:sub(1,i-1)..s.done:sub(i,i)..s.fresh:sub(i+1),done=s.done}
+end
 function Missions.count(s) return select(2,s.done:gsub('1','')) end
 -- Each mission as open (not seen not done yet at this tier), fresh or done.
 function Missions.list(s)

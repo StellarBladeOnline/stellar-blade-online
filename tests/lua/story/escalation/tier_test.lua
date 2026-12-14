@@ -137,23 +137,36 @@ read(DONE); assert(t.tier()==5 and files.g==line(5,NONE,NONE,5) and said[n+1]=='
 -- a finished save put in the slot of one whose New Game+ had begun: nothing was played
 files.g=line(2,ALL,NONE,5); key=nil; pass(); key='g'; count=1; n=#said; read(DONE); pass(9)
 assert(files.g==line(2,NONE,NONE) and t.tier()==2 and #said==n)
--- a replay save: the file and the tier of the save it came from, though its own story reads unfinished
+-- a replay save: the file and the tier of the save it came from, though its own story reads unfinished. What was seen
+-- not done in it stays in memory, so the file changes only with the mission done. Its New Game+ count is not asked
+count=0
 files.r=line(2,NONE,NONE); key='r'; replay=true; finished=false; reads=NONE
 assert(t.tier()==2); pass(); pass(9); assert(files.r==line(2,NONE,NONE) and t.state()=='open' and t.missions()[2]=='open')
-n=#said; read('01000000000000'); assert(files.r==line(2,'01000000000000',NONE) and #said==n)
+n=#said; read('01000000000000'); assert(files.r==line(2,NONE,NONE) and t.missions()[2]=='fresh' and #said==n)
 read('02100000000000'); assert(files.r==line(2,'01000000000000','01000000000000') and said[n+1]=='mission 2 1')
 -- that save itself right after it, with no title seen between them: its reads start their 3 s anew
-replay=nil; finished=true; pass(); pass(2.9)
-reads='11100000000000'; pass(); pass(3); text='11111111111111'
-assert(files.r==line(2,text,'01000000000000'))
-reads='12100000000000'; files.r=line(2,text,NONE); key=nil; pass(); key='r'; pass(); pass(2); replay=true; pass(1); pass(2.8)
-assert(files.r==line(2,text,NONE)); pass(0.2); assert(files.r==line(2,text,'01000000000000'))
+replay=nil; finished=true; count=1; pass(); pass(2.9)
+reads='11100000000000'; pass(); pass(3)
+assert(files.r==line(2,ALL,'01000000000000'))
+-- the same the other way round
+files.r=line(2,NONE,NONE); key=nil; pass(); key='r'; reads='01000000000000'; pass(); pass(2); replay=true; pass(1); pass(2.8)
+assert(t.missions()[2]=='open'); pass(0.2); assert(t.missions()[2]=='fresh' and files.r==line(2,NONE,NONE))
+-- a replay left undone gives that save no tick, which holds the mission done
+n=#said; replay=nil; read(DONE); pass(9); assert(files.r==line(2,NONE,NONE) and #said==n)
+-- nor does a replay save whose mission was done before: that a New Game+ saw it not done counts in that New Game+ only
+files.r=line(2,ALL,NONE); key=nil; pass(); key='r'; replay=true; finished=false; read('02000000000000')
+assert(files.r==line(2,ALL,NONE) and #said==n and t.missions()[2]=='open' and t.missions()[3]=='fresh')
+replay=nil; finished=true; read('12'..('0'):rep(12)); assert(files.r==line(2,ALL,'01000000000000') and #said==n+1)
+-- a v1 file stays until the mission is done
+replay=true; finished=false; files.r='v1 tier=4 last=-\n'; key=nil; pass(); key='r'; read('01000000000000')
+assert(files.r=='v1 tier=4 last=-\n' and t.missions()[2]=='fresh'); read('02000000000000')
+assert(files['r.old']=='v1 tier=4 last=-\n' and files.r==line(1,'01000000000000','01000000000000',0))
 -- the last mission done in a replay opens the next tier; the same replay then ticks nothing there
-files.r=line(2,ALL,'10111111111111'); key=nil; pass(); key='r'; finished=false; read('02000000000000')
+files.r=line(2,ALL,'10111111111111'); key=nil; pass(); key='r'; read('01000000000000'); read('02000000000000')
 assert(t.tier()==3 and files.r==line(3,NONE,NONE)); pass(9); assert(files.r==line(3,NONE,NONE))
 -- nothing counts before the replay save's world is read
-finished=nil; read('01000000000000'); assert(files.r==line(3,NONE,NONE)); finished=false; pass(); pass(3)
-assert(files.r==line(3,'01000000000000',NONE))
+finished=nil; read('01000000000000'); assert(t.missions()[2]=='open'); finished=false; pass(); pass(3)
+assert(t.missions()[2]=='fresh')
 -- closed on the save it came from: nothing ticked and no way to open it from the replay
 key='q'; n=#said; read('01000000000000'); read('02000000000000'); finished=true; pass(); pass(3)
 ok,why=t.open(); assert(t.state()=='nosave' and not ok and why=='nosave' and not files.q and #said==n and t.tier()==nil)

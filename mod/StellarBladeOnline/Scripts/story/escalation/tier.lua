@@ -14,6 +14,8 @@
 -- save's. The file stays.
 -- In a replay save o.save gives the key of the save it came from: that file's tier and missions. The story of a replay
 -- save always reads unfinished, so there the file alone says whether it is open. It cannot be opened from a replay.
+-- That the replay save's mission was seen not done there counts in that replay save alone: it is not read from the file
+-- and stays in memory until the mission is done. The save it came from holds that mission done.
 local Missions=require('story.escalation.missions')
 local Tier={TOP=6,STOOD=3,AGAIN=1} -- STOOD: s the same read stands before it counts (a load keeps the last's).
 local function start(n,cycle) return {tier=n,cycle=cycle,fresh=Missions.NONE,done=Missions.NONE} end
@@ -53,6 +55,7 @@ function Tier.new(o)
         local text,unread=o.read(k)
         local v1
         s,v1=Tier.parse(text)
+        if s and replay then s=Missions.unseen(s,Missions.REPLAY) end
         old=v1 and text or nil
         again=text==nil and unread and o.clock()+Tier.AGAIN or nil
         local was=broken
@@ -87,8 +90,9 @@ function Tier.new(o)
         end
         local new,all=Missions.step(from,stood(held) and reads or nil,replay and Missions.REPLAY or nil)
         new=new or from~=s and from or nil
-        if new or old then
-            local before=Missions.count(s)
+        local before=Missions.count(s)
+        if replay and Missions.count(new or s)==before then s=new or s
+        elseif new or old then
             if not put(new or s) then return end
             local done=Missions.count(s)
             if done>before then

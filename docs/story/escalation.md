@@ -84,6 +84,8 @@ play:
 - Escalation has that save's tier. The enemies fight at it.
 - Only mission 2 (`Quest_Epic_02`) can be ticked, in that save's file. A read counts once this quest is held and the
   same digits stood for 3 s. Quests that start later in the replay save change nothing.
+- That this quest was seen not done there counts in the replay save alone. It is not kept over a load of another save. A
+  replay left undone gives the save it was made from no tick. Neither does a replay save that was finished before.
 - When it was the last of the 14 missions at that tier, the next tier opens for that save.
 - If Escalation is closed on that save, nothing is ticked. It cannot be opened from the replay save: the page then shows
   "Load a coop save first".
@@ -144,9 +146,9 @@ v2 tier=2 cycle=1 fresh=11111111111111 done=11000000000000
 ```
 
 `cycle` is the New Game+ count the `fresh` marks are of. `fresh` and `done` have one digit for each mission, the first
-mission first. The file is written beside itself and renamed. A write that failed is tried again every 250 ms and the log says so once. No file means closed. A file that does not parse
-or cannot be read also means closed. It is then never written over and the log says so once. A file that another program
-holds is read again every second.
+mission first. The file is written beside itself and renamed. A write that failed is tried again every 250 ms and the log
+says so once. No file means closed. A file that does not parse or cannot be read also means closed. It is then never
+written over and the log says so once. A file that another program holds is read again every second.
 
 A file that starts with `v1` is from the time when raid bosses raised the tier. Escalation is open there at tier 1. The old
 file is kept beside the new one as `sbo-escalation-<SteamID>-<coop index>.old.txt` and the log says so once.
