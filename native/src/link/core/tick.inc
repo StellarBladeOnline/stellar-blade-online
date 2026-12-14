@@ -45,15 +45,24 @@ public:
   // Whether Lua sees a save loaded (sbo-state.txt), set before each ready() and tick(). Held invites wait for it; its
   // going away never leaves a lobby.
   void world(bool loaded) { world_ = loaded; }
+  // Whether the save in play is for one player (a replay save, story/replay/), set before each tick(). While it is, no
+  // host, join, invite or match search is taken and any session, held invite or rejoin ends as sbo leave ends it.
+  void alone(bool on) { alone_ = on; }
 
   // One pass: a Lua request (or empty), what Steam's callbacks stored (0 when nothing), then the polls.
   void tick(uint64_t now, const std::string &request, uint64_t join_request, uint64_t session_request) {
     now_ = now;
     ++passes_;
-    if (!request.empty())
-      handle(parse_request(request));
-    if (join_request)
+    if (const Request r = parse_request(request); !request.empty() && !(alone_ && refuse_alone(r)))
+      handle(r);
+    if (join_request && alone_) {
+      event("invite to lobby " + std::to_string(join_request) + " refused: a replay save is loaded");
+      notice(kAloneNotice);
+    } else if (join_request) {
       offer(join_request, "invite accepted");
+    }
+    if (alone_)
+      leave_alone();
     if (session_request)
       on_session_request(session_request);
     poll_calls();
@@ -107,4 +116,23 @@ public:
     slot0_seen_ = slots() & 1;
   }
 private:
+  // Whether a request would open or join a session, which the save in play does not take: said, then dropped.
+  bool refuse_alone(const Request &r) {
+    if (r.command != Command::host && r.command != Command::join && r.command != Command::invite &&
+        !(r.command == Command::match && (r.match == MatchAsk::search || r.match == MatchAsk::create)))
+      return false;
+    event("session request refused: a replay save is loaded");
+    notice(kAloneNotice);
+    return true;
+  }
+  // What was open or under way when that save loaded ends, once: a pending lobby call has its leave queued.
+  void leave_alone() {
+    if (create_call_ || join_call_ ? cancel_ : !lobby_ && !search_call_ && found_.empty() && !held_ && !rejoin_.lobby)
+      return;
+    event("a replay save is loaded: the session ends");
+    Request leave;
+    leave.command = Command::leave;
+    handle(leave);
+    notice(kAloneNotice);
+  }
   void event(const std::string &line) { event_(line); }

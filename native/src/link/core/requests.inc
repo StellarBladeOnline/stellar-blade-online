@@ -254,6 +254,7 @@ private:
     case Command::anim:
     case Command::bike:
     case Command::shortcut:
+    case Command::story_replay:
     case Command::devinfo:
     case Command::items:
     case Command::fishbook:

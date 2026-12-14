@@ -1189,7 +1189,7 @@ USAGE='Use: sbo puppet | host [public|friends|invitation|closed] | invite | list
     ..'unblock <SteamID>|all | blocked | leave | '
     ..'match search <mode>|create <mode> [hour]|cancel|end|join <code>|leave | mute|unmute <SteamID> | '
     ..'status | report | mark [text] | where | near [metres] | travel host | loopback '
-    ..'<delay ms> <jitter ms> <loss %>|off | record [off] | replay [off] | basesuit | look '
+    ..'<delay ms> <jitter ms> <loss %>|off | record [off] | replay [off|eidos7 [<0-3>]] | basesuit | look '
     ..'[cloth|dyes|effects|drone|sounds|faces on|off] | cns [reset] | wear [<name>|off [hair|suit]] | '
     ..'scene [emil|orcal|stop] | lines [<name>|stop] | '
     ..'emote [list|<name>|off] | bike [status|tune [<name> <value>]] | gun [status] | '

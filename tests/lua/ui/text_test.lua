@@ -73,11 +73,11 @@ end end
 -- Every one of the 22 tables names the ghost's drone, sounds and faces rows.
 for culture,t in pairs(T) do if type(t)=='table' and t.row and t.row.dyes then
     assert(type(t.row.drone)=='string' and type(t.row.sounds)=='string' and type(t.row.faces)=='string',culture) end end
--- The modules' names for the off notice: exactly T.en's 40 keys in every table (tests/tools/modules_test.py checks
+-- The modules' names for the off notice: exactly T.en's 41 keys in every table (tests/tools/modules_test.py checks
 -- them against main.lua's MODULES).
 local MODULE_KEYS=0
 for _ in pairs(T.en.modules) do MODULE_KEYS=MODULE_KEYS+1 end
-assert(MODULE_KEYS==40,'T.en.modules: '..MODULE_KEYS..' names')
+assert(MODULE_KEYS==41,'T.en.modules: '..MODULE_KEYS..' names')
 for name,t in pairs(T) do
     if type(t)=='table' and next(t) then
         local n=0
@@ -663,6 +663,7 @@ for line in pairs(native) do
     for _,text in pairs(en) do found=found or text==line end
     assert(found,'T.en.join_refused lacks "'..line..'"')
 end
+assert(src:match('kAloneNotice%[%] = "([^"]*)"')==T.en.story_replay.alone,'link/core.h: kAloneNotice')
 local head,tail=en.other:match('^(.*)%%d(.*)$')
 assert(body:find('return "'..head..'" + std::to_string(response) + "'..tail..'";',1,true),'link/core.h: other')
 for name,w in pairs(T) do
@@ -820,6 +821,15 @@ for name in pairs(CULTURES) do
     end
     for _,k in ipairs({'tier','next','raised'}) do assert(specs(e[k])=='%d',name..'.escalation.'..k..': one %d') end
     assert(Chat.clean(e.raised:format(6))==e.raised:format(6),name..'.escalation.raised: over 200 bytes or a control')
+    -- sbo replay eidos7's two notices (story/replay/commands.lua), shown as they are. alone comes from the native part
+    -- in English (link/core.h's kAloneNotice) and is shown in the menu's language.
+    for _,k in ipairs({'again','asked','alone'}) do
+        local r=assert(rawget(w.story_replay,k),name..'.story_replay.'..k..': missing')
+        assert(Chat.clean(r)==r and not r:find('%',1,true),name..'.story_replay.'..k..': over 200 bytes, a control or a %')
+        assert(k=='alone' or r:find('5',1,true) and (k~='again' or r:find('10',1,true)),
+            name..'.story_replay.'..k..': the slot and the time')
+    end
+    assert(T.join_refused(T.en.story_replay.alone)(w)==w.story_replay.alone,name..'.story_replay.alone')
     -- The class page (fight/classes/ui/page.lua): row labels and headings, the value of the chosen class, the notes
     -- and refusals, the tools of a class named in one line. On the class wheel (ui/kit/wheel.lua) the pages' names
     -- are tabs (13 columns), a tool's name with its state a slot's and the centre's.

@@ -192,6 +192,10 @@ inline std::string join_refusal(uint32_t response) {
   }
 }
 
+// The notice while a replay save is loaded. ui/text/'s story_replay.alone holds the same line in every menu language:
+// change both together.
+constexpr char kAloneNotice[] = "The replay save is for one player. Load another save to play together.";
+
 class Link {
 #include "link/core/tick.inc"
 #include "link/core/members.inc"
@@ -247,6 +251,7 @@ private:
   int ice_tries_ = 0;         // Relay only refusals in a row (kIceTries).
   uint64_t ice_retry_at_ = 0; // When guard() may ask Steam for relay only again.
   bool world_ = false; // A save is loaded (Lua's sbo-state.txt).
+  bool alone_ = false; // It is for one player (alone()).
   uint64_t held_ = 0;  // An invite waiting for a world, or for the pending lobby call to end, and how it came.
   std::string held_how_;
   // The host's lobby a guest lost, when, her name, and the tries started (kRejoinAt); lobby 0 when none.
