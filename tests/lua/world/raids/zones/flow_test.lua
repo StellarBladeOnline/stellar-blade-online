@@ -201,6 +201,11 @@ assert(w13.f.try('mann',6)); w13.status='raid=up why=none tier=6 guid=17'; w13.f
 assert(w13.f.state().phase=='up' and #w13.asks==1)
 -- status lists every zone
 assert(select(2,w.f.status():gsub('\n',''))==1)
+-- and says which zone is fixed at its max
+local w14=world()
+w14.o.zones[2]={id='W3',world='WasteLandA',max=1,fixed=true,at={100000,0,0}}
+assert(w14.f.status()=='zone G6 WasteLandB max 6 kills 0: ready\nzone W3 WasteLandA max 1 fixed kills 0: ready',
+    w14.f.status())
 
 -- sbo raid try: any body beside EVE, never paid; try off drops it
 local w5=world(); walk(w5,500000)
