@@ -7,6 +7,8 @@
 -- The nodes the player took change the tool (progress/tree.lua). Then more rows may follow the first: at once, or some
 -- seconds later from a list that tick() takes down. They start no cooldown and nothing more. With no node a use is
 -- one row.
+-- A Burst button starts a tool too (burst). The game has taken the Burst and holds the button's own cooldown by then.
+-- Both ways share one clock.
 -- Control lasts shorter on high tiers: band 1 for tiers 0 to 2, 2 for 3 and 4, 3 for 5 and 6 (classes.lua's {a, b, c}).
 local Classes=require('fight.classes.classes')
 local Tree=require('fight.classes.progress.tree')
@@ -22,6 +24,7 @@ function Use.new(o)
     local fixed=nil -- sbo class band's, or nil.
     local save=nil -- The last save seen: another one starts with its tools ready.
     local later={} -- The casts that come later: {left=seconds, cast=one of Tree.tool's also}.
+    local button={} -- By tool id: a Burst button started it last, not the wheel and not another tool's node.
     local function reset()
         o.cooldown.reset()
         later={}
@@ -93,7 +96,10 @@ function Use.new(o)
     local function cast(pc,guid,a,band)
         if a.tool and o.cooldown.busy(a.tool) then return false end
         local ok,active=ask(a.tool or 'also',pc,guid,a,band)
-        if ok and a.tool then o.cooldown.run(a.tool,active) end
+        if ok and a.tool then
+            o.cooldown.run(a.tool,active)
+            if not a.after then button[a.tool]=nil end -- after: the tool's own second cast.
+        end
         return true
     end
     -- Each 250 ms pass: the cooldowns, then the later casts. One whose tool is busy waits for its end. All are
@@ -110,6 +116,24 @@ function Use.new(o)
         end
         later=rest
     end
+    -- EVE's GUID and her controller, or nil while she cannot use a tool.
+    local function eve()
+        local read,guid,pc=pcall(o.target)
+        if read and guid then return guid,pc end
+    end
+    -- The tool's row, its clock, then what its nodes ask with it. False when the game did not take the row.
+    local function start(tool,pc,guid,cooldown)
+        local band,ok,active=self.band(),true,0
+        if tool.row then ok,active=ask(tool.id,pc,guid,tool,band) end
+        if not ok then return false end
+        o.cooldown.start(tool.id,cooldown,active)
+        for _,a in ipairs(tool.also) do
+            if a.after then later[#later+1]={left=a.after,cast=a}
+            -- A started tool with no lasting effect (1 s at most) waits for its turn. One that still runs is left out.
+            elseif not cast(pc,guid,a,band) and a.active<=1 then later[#later+1]={left=0,cast=a} end
+        end
+        return true
+    end
     -- Tool i of the class: true, or false, why and the seconds left for why wait.
     function self.use(i)
         local off,id=self.off()
@@ -118,22 +142,49 @@ function Use.new(o)
         if not tool then return false,'class' end
         local left=wait(tool)
         if left>0 then return false,'wait',math.ceil(left) end
-        local read,guid,pc=pcall(o.target)
-        if not (read and guid) then return false,'eve' end
+        local guid,pc=eve()
+        if not guid then return false,'eve' end
         -- An enemy that cannot be read stops no tool.
         local fine,near=pcall(function() return tool.near==nil or o.enemy(tool.near) end)
         if fine and not near then return false,'enemy' end
-        local band=self.band()
-        local ok,active=ask(tool.id,pc,guid,tool,band)
-        if not ok then return false,'eve' end
-        o.cooldown.start(tool.id,tool.cooldown,active)
+        if not start(tool,pc,guid,tool.cooldown) then return false,'eve' end
+        button[tool.id]=nil
         for other,s in pairs(tool.off) do o.cooldown.off(other,s) end
-        for _,a in ipairs(tool.also) do
-            if a.after then later[#later+1]={left=a.after,cast=a}
-            -- A started tool with no lasting effect (1 s at most) waits for its turn. One that still runs is left out.
-            elseif not cast(pc,guid,a,band) and a.active<=1 then later[#later+1]={left=0,cast=a} end
-        end
         return true
+    end
+    -- A skill of burst/skills.lua as the player has it: its class's nodes count, whichever class is chosen. The game
+    -- does all of Vital Strike, so it has no row here.
+    local function skill(id)
+        if id=='vital_strike' then return {id=id,active=0,also={}} end
+        for _,c in ipairs(Classes.LIST) do
+            for i,t in ipairs(c.tools) do
+                if t.id==id then return Tree.tool(c.id,o.taken(c.id),i) end
+            end
+        end
+    end
+    -- A Burst button started the skill: true, or false and why. The Burst is taken, so neither the clock nor a missing
+    -- enemy stops it. seconds: the CoolTime the game holds. The nodes' cooldowns, charges and seconds off another tool
+    -- are the wheel's.
+    function self.burst(id,seconds)
+        local off=self.off()
+        if off then return false,off end
+        local guid,pc=eve()
+        if not guid then return false,'eve' end
+        local held=self.held(id)
+        -- The clock holds the longer of seconds and what is still owed, not their sum.
+        if not start(skill(id),pc,guid,math.max(0,seconds-o.cooldown.owed(id))) then return false,'eve' end
+        button[id]=not held
+        return true
+    end
+    -- Whether the skill may not start from its button yet: the wheel, or another tool's node, started it.
+    function self.held(id)
+        now()
+        return (o.cooldown.owed(id)>0 or o.cooldown.busy(id)) and not button[id]
+    end
+    -- The seconds a skill's effect runs now, 0 for an instant one.
+    function self.active(id)
+        local active=skill(id).active
+        return type(active)=='table' and active[self.band()] or active
     end
     return self
 end
