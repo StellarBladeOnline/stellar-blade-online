@@ -42,7 +42,7 @@ Two spots stand at least 190 m apart, so EVE leaves one zone's 100 m leash befor
 - SB's boss bar shows the boss's title at that tier in the game's language (`raid_bosses` in every `ui/text/` file).
   The SB names in a title stay in Latin letters.
 - EVE farther than 100 m, or on another map: `raid drop`. The boss comes back whole at the next visit.
-- A kill by EVE pays 40 x tier for the first kill of that zone on a day, else 10 x tier, under
+- A kill by EVE pays 5 x tier for the first kill of that zone on a day, else 2 x tier, under
   `raidz<zone>t<tier>@<day>#<unix>`. There is no entry price. The zone then rests 900 s. While SP's ledger refuses the
   pay (a Night Operation run or its shop), the kill waits and is paid once the ledger takes it.
 - A dead boss's body goes after the time its row gives, 10 s at most. Tachy's goes after 1.8 s: her

@@ -98,8 +98,8 @@ for i,a in ipairs(List.LIST) do for j,b in ipairs(List.LIST) do
     if i<j and a.at and b.at and a.world==b.world then assert(Z.metres(a.at,b.at)>=Z.APART,a.id..' '..b.id) end
 end end
 
--- pay: 40 x tier first kill of the zone that day, 10 x tier after; no pay for a bad tier
-assert(Z.reward(1,true)==40 and Z.reward(6,true)==240 and Z.reward(3,false)==30)
+-- pay: 5 x tier first kill of the zone that day, 2 x tier after; no pay for a bad tier
+assert(Z.reward(1,true)==5 and Z.reward(6,true)==30 and Z.reward(1,false)==2 and Z.reward(6,false)==12)
 assert(Z.reward(0,true)==nil and Z.reward(7,false)==nil and Z.reward(2.5,true)==nil)
 assert(Z.REST==900 and Z.CORE==90 and Z.LEASH==100)
 assert(Z.WARM==160 and Z.CLOSE==60)

@@ -91,20 +91,20 @@ walk(w,10100); w.f.tick()
 assert(w.asks[#w.asks]=='raid drop' and w.f.state().phase=='idle')
 walk(w,0); w.status='raid=gone why=drop tier=1'; w.f.tick()
 assert(w.asks[#w.asks]==w.asks[1])
--- a kill by EVE pays 40 x tier, the first of that zone today
+-- a kill by EVE pays 5 x tier, the first of that zone today
 w.status='raid=up why=none tier=1 guid=8'; w.f.tick()
 w.status='raid=killed why=none tier=1 guid=8 hp=0 killer=1'; w.f.tick()
-assert(#w.ledger==1 and w.ledger[1].amount==40*st.tier and w.told[#w.told][1]=='paid')
+assert(#w.ledger==1 and w.ledger[1].amount==5*st.tier and w.told[#w.told][1]=='paid')
 assert(w.f.state().phase=='idle')
 -- the zone rests 900 s: nothing asked, then a new draw (the kill count moved the seed)
 local n=#w.asks
 w.clock=w.clock+100; w.unix=w.unix+899; w.f.tick(); assert(#w.asks==n)
 w.unix=w.unix+1; w.f.tick(); assert(#w.asks==n+1)
--- a second kill that day pays 10 x tier
+-- a second kill that day pays 2 x tier
 local t2=w.f.state().tier
 w.status='raid=up why=none tier=1 guid=9'; w.f.tick()
 w.status='raid=killed why=none tier=1 guid=9 hp=0 killer=1'; w.f.tick()
-assert(w.ledger[2].amount==10*t2)
+assert(w.ledger[2].amount==2*t2)
 -- a kill not by EVE pays nothing
 w.unix=w.unix+1000; w.f.tick()
 w.status='raid=up why=none tier=1 guid=10'; w.f.tick()
