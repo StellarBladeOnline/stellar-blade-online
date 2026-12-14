@@ -28,8 +28,10 @@
 //   the mark's -25 % adds a quarter. SB adds all rows of that stat up (0x141a64f60) and holds a boss at 90 to 100 %
 //   while nothing may hurt it (the Raven Beast's and the Elder's flights, a phase change). The mark would let a quarter
 //   through, so it ends once the stat reads 0.6 with its own -0.25 in it.
-//   RangeAttackDamageReductionRate has no upper bound and SB's own gear raises it on EVE. At 1 in all a shot would
-//   heal her. The barrier therefore stays at 0.4.
+//   RangeAttackDamageReductionRate has no upper bound: above 1 in all a shot heals EVE. Her own rows add up: two MK2
+//   gears 0.21 and 0.12, two MK2 exospines 0.15 and 0.17, 0.65 in all. The barrier's 0.3 makes 0.95. The story's
+//   help after deaths comes on top (StoryEffect_ReduceRangeDamage1 to 3, 0.1 each, EffectVolumePropertyTable), so the
+//   barrier ends once the sum is 1. Whether SB lets her wear two versions of one gear was not read.
 // - 0x141bd18e0 reads the end conditions at each tick, before the life time. The second wind's says execChainEffect
 //   itself (the condition's byte +0x44, JSON key ExecChainEffect, its params 0x145deef50): no shipped row sets the key
 //   and its default was not read. Its heal comes only with that end, not when the 90 s run out.
@@ -107,12 +109,14 @@ constexpr Patch kClassesPatches[] = {
     {0x174, Kind::f32, 300.0f, nullptr}, // CalculationValue
     // SBOClass_Barrier
     {0x014, Kind::name, 0, "None"},     // Flag
-    {0x174, Kind::f32, 0.4f, nullptr},  // CalculationValue
+    {0x174, Kind::f32, 0.3f, nullptr},  // CalculationValue
     {0x198, Kind::u8, 2, nullptr},      // LifeType
     {0x19c, Kind::f32, 10.0f, nullptr}, // LifeTime
     {0x24a, Kind::u8, 0, nullptr},      // bKeepPlayedShowWhenDeactive
     {0x250, Kind::string, 0, ""},       // ActiveShowPath
-    {0x3a0, Kind::string, 0, ""},       // ConditionEnd1
+    {0x3a0, Kind::string, 0,
+     "{\"checkActorStat\":\"ActorStatType_RangeAttackDamageReductionRate\",\"checkActorStatCompare\":"
+     "\"GreaterOrEqual\",\"checkActorStatValue\":1}"}, // ConditionEnd1
     // SBOClass_Ricochet
     {0x19c, Kind::f32, 10.0f, nullptr},                                                    // LifeTime
     {0x1a0, Kind::f32, 0.0f, nullptr},                                                     // StartDelayTime

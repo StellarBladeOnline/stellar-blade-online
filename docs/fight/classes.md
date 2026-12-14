@@ -108,7 +108,7 @@ gives the addresses that show how SB runs them.
 | Shield boost | `SBOClass_ShieldUp` | 15 s: max shield +50 %, the shield filled after 0.1 s |
 | Brace | `SBOClass_Brace` | 8 s: 35 % less damage |
 | Beta battery | `SBOClass_Battery` | 300 Beta |
-| Barrier | `SBOClass_Barrier` | 10 s: 40 % less damage from most shots (a few enemy shots have no range flag) |
+| Barrier | `SBOClass_Barrier` | 10 s: 30 % less damage from most shots (a few enemy shots have no range flag) |
 | Ricochet | `SBOClass_Ricochet` | 10 s: a hit of EVE's deals 0.35 x her attack to enemies within 6 m, at most every 0.4 s |
 | Shockwave | `SBOClass_Shockwave` | 2 x attack and a stun to enemies within 6 m |
 | Scanner | `SBOClass_Scan` | 10 s: the nearest enemy within 15 m takes 25 % more damage and shows its weak point; it ends on an enemy that takes 85 % less damage or better |
@@ -129,7 +129,9 @@ Five facts of the game set their numbers:
 - SB adds the scanner's mark to the enemy's own damage reduction. In a flight or a phase change a boss has 90 to 100 %
   of it. The mark ends there, so it lets no damage through. It ends for good: it does not come back after the flight.
 - Damage reduction rows add up. Brace alone gives 35 %.
-- At 100 % less damage from shots a shot would heal EVE. Her gear raises the same stat, so the barrier stays at 40 %.
+- Above 100 % less damage from shots a shot heals EVE. Her best gears and exospines give 65 % together, so the barrier
+  stays at 30 %. SB's help after several deaths in a story fight adds 10 %, up to three times. Once the sum is 100 %
+  the barrier ends.
 
 ## Tests
 

@@ -17,6 +17,9 @@ local function effect(...) return row('EffectTable',...) end
 local WIND_END='{"checkActorStat":"ActorStatType_HP","checkActorStatCompare":"LessOrEqual",'
     ..'"CheckActorStatMaxRatePercent":true,"checkActorStatValue":6,"chainEffectAlias":"SBOClass_SecondWindHeal",'
     ..'"execChainEffect":true}'
+-- The barrier's end: shots take nothing from EVE any more. Above that they would heal her.
+local BARRIER_END='{"checkActorStat":"ActorStatType_RangeAttackDamageReductionRate","checkActorStatCompare":'
+    ..'"GreaterOrEqual","checkActorStatValue":1}'
 -- The mark's end: the enemy takes 85 % less damage or better (0.6 with the mark's own -0.25 in it).
 local MARK_END='{"checkActorStat":"ActorStatType_FinalHPDamageReduceRate","checkActorStatCompare":"GreaterOrEqual",'
     ..'"checkActorStatValue":0.6}'
@@ -43,8 +46,8 @@ L.ROWS={
     effect('Brace',9101023,{{'Flag','n','SBOClass_Brace'},{'CalculationValue','f',35},{'LifeType','e',2},
         {'LifeTime','f',8}}),
     effect('Battery',9101031,{{'Flag','n','None'},{'CalculationValue','f',300}}),
-    effect('Barrier',9101032,{{'Flag','n','None'},{'CalculationValue','f',0.4},{'LifeType','e',2},{'LifeTime','f',10},
-        {'bKeepPlayedShowWhenDeactive','b',0},{'ActiveShowPath','s',''},{'ConditionEnd1','s',''}}),
+    effect('Barrier',9101032,{{'Flag','n','None'},{'CalculationValue','f',0.3},{'LifeType','e',2},{'LifeTime','f',10},
+        {'bKeepPlayedShowWhenDeactive','b',0},{'ActiveShowPath','s',''},{'ConditionEnd1','s',BARRIER_END}}),
     effect('Ricochet',9101041,{{'LifeTime','f',10},{'StartDelayTime','f',0},
         {'ActiveShowPath','s','CH_P_EVE_01/Skill/P_Eve_Sword_Burst_MeleeCombatBuffAtk_FX'},
         {'ConditionChainSelfEffectAliasArray','N','SBOClass_RicochetArea'}}),

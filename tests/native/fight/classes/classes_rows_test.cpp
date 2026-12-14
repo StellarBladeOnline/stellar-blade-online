@@ -171,7 +171,8 @@ int main() {
     assert(effect.empty() || effect == "Item/P_Item_Potion_Common" || effect.rfind("CH_P_EVE_01/Skill/", 0) == 0);
     const float wait = num(f, delay);
     assert(name == "SBOClass_LongShot" ? wait == 1 : name == "SBOClass_ShieldFill" ? near(wait, 0.1f) : wait == 0);
-    assert(text(f, end1).empty() == (name != "SBOClass_SecondWind" && name != "SBOClass_Mark"));
+    assert(text(f, end1).empty() ==
+           (name != "SBOClass_SecondWind" && name != "SBOClass_Mark" && name != "SBOClass_Barrier"));
     // Each ends by itself, on an independent time. No row slows the whole world (action 2, TimeScale).
     assert(num(f, life_type) == 2 && num(f, life) >= 0 && num(f, life) <= 90);
     assert(num(f, action1) == 0 || (num(f, action1) == 11 && num(f, at_place) == 1));
@@ -183,9 +184,17 @@ int main() {
     if (s == 71 && num(f, value) > 0)
       reduce += num(f, value) / 100;
   }
-  // EVE's damage reduction stays under all of it. The barrier stays low: at 1 with her gear's a shot would heal her.
+  // EVE's damage reduction stays under all of it.
   assert(near(reduce, 0.35f) && reduce < 1);
-  assert(num(row("Barrier"), stat_type) == 56 && near(num(row("Barrier"), value), 0.4f) && num(row("Barrier"), life) == 10);
+  // The barrier: above 1 with her own rows a shot would heal her. It stays under that with the best gears and
+  // exospines (Gear_RangeAttackDamageReductionRate_3_MK2, Gear_MeleeRangeDamageReductionRate_3_MK2_Range,
+  // P_Protector_Survive1_MK2_2, P_Protector_Recovery2_MK2_Effect_RangeDmgReduce). With the three
+  // StoryEffect_ReduceRangeDamage rows too it ends.
+  const float barrier = num(row("Barrier"), value), hers = 0.21f + 0.12f + 0.15f + 0.17f;
+  const std::string full = text(row("Barrier"), end1);
+  assert(num(row("Barrier"), stat_type) == 56 && near(barrier, 0.3f) && num(row("Barrier"), life) == 10);
+  assert(full.find("\"checkActorStat\":\"ActorStatType_RangeAttackDamageReductionRate\"") != std::string::npos);
+  assert(hers + barrier < 1 && !ends(full, hers + barrier) && ends(full, hers + 3 * 0.1f + barrier) && ends(full, 1));
   assert(num(row("Brace"), life) == 8 && near(num(row("Counter"), value), 0.1f) && num(row("Surge"), stat_type) == 28);
   // The mark raises the damage the enemy takes, on the enemy alone.
   assert(num(row("Mark"), stat_type) == 71 && num(row("Mark"), value) == -25 && text(row("Mark"), filter) == "Self");
