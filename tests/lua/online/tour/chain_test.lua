@@ -89,6 +89,10 @@ for _,bad in ipairs({'','v2 state=on at=gun done=none owed=0\n','v1 state=on at=
 end
 local s=Chain.parse('v1 state=on at=gun done=closet,nope owed=15\n')
 assert(s.done.closet and not s.done.nope and s.owed==15 and Chain.text(s)=='v1 state=on at=gun done=closet owed=15\n')
+-- the seeds come before Lily names the next quest
+f=fake({a='v1 state=on at=clerk done=none owed=0\n'})
+f.play('clerk')
+assert(#f.said==2 and f.said[1]=='paid 15 65' and f.said[2]=='quest seeds',table.concat(f.said,' / '))
 -- exactly one quest pays
 local pays=0
 for _,q in ipairs(Quests) do if q.pays then pays=pays+1 end end

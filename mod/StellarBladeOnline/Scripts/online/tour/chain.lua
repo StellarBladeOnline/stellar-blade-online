@@ -44,24 +44,6 @@ function Chain.new(o)
     local function from(i)
         for k=i,#Quests do if not s.done[Quests[k].id] and o.has(Quests[k].id) then return k end end
     end
-    local function go(i)
-        seen=false
-        s.at=i
-        s.state=i and 'on' or 'done'
-        save()
-        if i then o.say('quest',Quests[i].id) else o.say('finished') end
-        o.log('tour: '..(i and 'quest '..Quests[i].id or 'done'))
-    end
-    local function finish()
-        if again then
-            again,seen=nil,false
-            return o.say('again')
-        end
-        local q=Quests[s.at]
-        s.done[q.id]=true
-        if q.pays then s.owed=q.pays end
-        go(from(s.at+1))
-    end
     local function pay(now)
         if s.owed==0 or now-pay_at<Chain.PAY_EVERY then return end
         pay_at=now
@@ -74,6 +56,25 @@ function Chain.new(o)
         s.owed=0
         save()
         if why~='already paid' then o.say('paid',amount,total) end
+    end
+    local function go(i)
+        seen=false
+        s.at=i
+        s.state=i and 'on' or 'done'
+        save()
+        pay(o.clock()) -- After the save: what is owed outlives a crash. Before the next quest's line.
+        if i then o.say('quest',Quests[i].id) else o.say('finished') end
+        o.log('tour: '..(i and 'quest '..Quests[i].id or 'done'))
+    end
+    local function finish()
+        if again then
+            again,seen=nil,false
+            return o.say('again')
+        end
+        local q=Quests[s.at]
+        s.done[q.id]=true
+        if q.pays then s.owed=q.pays end
+        go(from(s.at+1))
     end
     -- Every 250 ms.
     function self.tick()
