@@ -177,8 +177,10 @@ waits until the drink ends. The game itself refuses a potion while she aims. Gre
 `AttackStrong` stays on Triangle and RMB while the rifle is out, so the game can show the key of a takedown prompt. The
 moves that need a target start with it: `BackStab` (the Ambush), `LinkAttack`, `FinishLinkAttack`, `Air_DropAttack` and
 `DashAttack2`. Her plain strong attacks are refused ([SkillTable](#what-gun-mode-changes-in-the-games-data)). A press of
-Triangle out of firing mode waits 0.25 s (`strong_wait`). When a sword move starts in that time the press reloads
-nothing. Else the rifle reloads then. In firing mode Triangle reloads at once. The game's aim stance has no takedown. A press
+Triangle out of the game's aim waits 0.25 s (`strong_wait`). When a sword move starts in that time the press reloads
+nothing. Else the rifle reloads then. In the game's aim Triangle reloads at once, as that stance has no takedown. This is
+firing mode with `gun_fire=native`. With `gun_fire=own` firing mode keeps her normal stance: Triangle waits the 0.25 s
+there too and can start a takedown. A press
 while her sword still shows reloads nothing. A pause does not count toward the time limits of the sword.
 
 The follow-ups of a perfect dodge and a perfect parry work with the rifle out. On a pad Square held plays the light one
