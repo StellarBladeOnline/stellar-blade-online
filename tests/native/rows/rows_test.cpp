@@ -47,6 +47,8 @@
 // the zone row.
 // The tier traits' batch (fight/tiers/traits_rows.h, written by hand): two EventActorEffectTable rows copying one
 // shipped row, each with its own HPPercentRateDamage effect; a whole run; a taken ID stops it after the first row.
+// The class tools' batch (fight/classes/classes_rows.h, written by hand): 3 TargetFilterTable rows, then 40 EffectTable
+// rows, some copying a row added before them; a whole run; a taken ID stops it after the filters.
 #include "rows/rows.h"
 #include "fight/bosses/lion_rows.h"
 #include "eve/bolt_rows.h"
@@ -60,6 +62,7 @@
 #include "online/modes/sp/sp_rows.h"
 #include "online/entry/map/map_rows.h"
 #include "fight/tiers/traits_rows.h"
+#include "fight/classes/classes_rows.h"
 
 #include <algorithm>
 #include <cassert>
@@ -208,6 +211,7 @@ struct Game {
       donor_rows(*b);
     donor_rows(kOnlinemap);
     donor_rows(kTraits);
+    donor_rows(kClasses);
   }
   uint64_t vtable_at = 0;
 
@@ -1735,6 +1739,29 @@ int main() {
     const Answer b = hb.run(h, kBase, h.tables, h.block);
     assert(b.state == State::refused && b.why == Why::id && b.row == 1 && b.added == 1 && h.adds.size() == 1);
     assert(describe(kTraits, b) == "traits rows refused SBOTier_Hurt10: ID 9100002 taken; 1/2 added");
+  }
+  {
+    // classes_rows_build: the class tools' batch adds its 3 filters first, then its 40 effects. Some copy a row this
+    // batch put in before them.
+    Game g;
+    Builder cb(kClasses);
+    const Answer a = cb.run(g, kBase, g.tables, g.block);
+    assert(a.state == State::rows && a.why == Why::none && a.added == kClassesRows && kClassesRows == 43 &&
+           g.adds.size() == 43 && g.puts.empty());
+    verify(g, cb, kClasses, 0);
+    for (size_t i = 0; i < g.adds.size(); ++i)
+      assert(g.adds[i].table == size_t(i < 3 ? Table::filter : Table::effect));
+    assert(g.id_name(g.tables[size_t(Table::filter)], 9101901) == g.name("SBOClass_Area600") &&
+           g.id_name(g.tables[size_t(Table::effect)], 9101001) == g.name("SBOClass_HealPulse") &&
+           g.id_name(g.tables[size_t(Table::effect)], 9101096) == g.name("SBOClass_SlowC"));
+    assert(describe(kClasses, a) == "classes rows: 43/43 added through SB's AddRow 0x1441815b0, 0 refused");
+    // classes_refuses_taken_id: an ID a later SB update takes stops the batch before any effect goes in.
+    Game h;
+    h.ids[{h.tables[size_t(Table::effect)], 9101001u}] = h.name("Other");
+    Builder hb(kClasses);
+    const Answer b = hb.run(h, kBase, h.tables, h.block);
+    assert(b.state == State::refused && b.why == Why::id && b.row == 3 && b.added == 3 && h.adds.size() == 3);
+    assert(describe(kClasses, b) == "classes rows refused SBOClass_HealPulse: ID 9101001 taken; 3/43 added");
   }
   {
     // template_free_rows: a row with no template starts from InitializeStruct alone (no copy), its patches over the

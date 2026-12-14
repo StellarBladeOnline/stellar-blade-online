@@ -370,6 +370,15 @@ function Tiers.new(o)
             held=native and native.state=='held' and native.why or nil,save=p and p.on() or false,
             open=p and p.open() or 0}
     end
+    -- The highest tier among the raised enemies within metres of EVE, 0 with none: of the 4 nearest, the ones the native
+    -- part names (kSpots). For fight.classes.
+    function self.near(metres)
+        local top=0
+        for _,w in ipairs(native and native.ways or {}) do
+            if w.metres<=metres and w.tier>top then top=w.tier end
+        end
+        return top
+    end
     -- sbo tiers' line, then the way to the nearest raised enemies: "tier 1 40 m at 12 o'clock, 5 m up".
     function self.line()
         local n=native or {}

@@ -136,6 +136,12 @@ function Raid.new(o)
     end
 
     function self.state() return {phase=t.phase,tier=t.tier,why=t.why} end
+    -- The tier of the raid boss that is up, this flow's or a raid zone's (zones/flow.lua): the native line has both. nil
+    -- with none. For fight.classes.
+    function self.tier()
+        local s=parse(o.status())
+        return s and s.state=='up' and math.tointeger(tonumber(s.tier)) or nil
+    end
     -- sbo raid status: the flow's state and the native raid line.
     function self.status()
         local s=parse(o.status())

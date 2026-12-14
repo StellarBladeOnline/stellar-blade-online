@@ -1,0 +1,88 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- The wiring of Classes (fight/classes/): one class a save, chosen on the class page (ui/page.lua, export
+-- classes_page, on the SBO menu's Modes tab) or with sbo class pick. Classes work on a coop save, alone or in a Coop
+-- session, never on the player's own saves or in Online: the SBO server decides there.
+-- The choice is one file a coop save, sbo-class-<SteamID>-<coop index>.txt. classes (choice.lua) answers state() for
+-- the other modules. The tools have their data (classes.lua) and their table rows (rows/rows.lua, export class_rows,
+-- with the native link only: main/pass.lua asks them at the title and ticks them).
+-- classes.use(i) uses tool i of the class (tools/use.lua) and says a refusal on screen. main/pass.lua runs
+-- classes.tick for the cooldowns (tools/cooldown.lua) while SBO is on. The tools are off in a race, a match lobby, the
+-- SBO lobby and the PvP test, with SBO's rifle out and on the bike. They run in raids, world tiers, Survival Protocol
+-- and Night Operation. The tier band is the highest of world tiers', the raid boss's and the Survival Protocol run's.
+-- A module of these that is off answers nothing, so it bars nothing and has no tier.
+return {
+uses={'fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp','world.raids'},
+exports={'classes','classes_page','class_rows'},
+new=function(M)
+-- This save's key: the SteamID and the coop index; nil and why where classes are off.
+local function save()
+    if M.off then return nil,M.OFF end
+    if not M.link then return nil,'link' end
+    if M.online() then return nil,'online' end
+    local index=(M.slot_line() or ''):match('^slot=coop index=(%d+)')
+    if not index then return nil,'save' end
+    local id=('\n'..(M.link.status() or '')):match('\nmod=[^\r\n]* steamid=([1-9]%d*)')
+    if not id then return nil,'link' end
+    return id..'-'..index
+end
+local function file(key) return 'sbo-class-'..key..'.txt' end
+local log=function(m) M.print('[SBO][CL] '..tostring(m)..'\n') end
+local Player,Effect=require('core.player'),require('core.effect')
+local FIGHT=3000 -- cm: an engaged enemy that near is a fight (the SBO menu's, main/ui.lua).
+local use
+M.classes=require('fight.classes.choice').new({
+    save=save,
+    read=function(key) return (M.link.read_file(file(key))) end,
+    write=function(key,text) return M.link.write_file(file(key),text) end,
+    cooling=function() return use.cooling() end,
+    -- Read at a choice only. An EVE who cannot be read bars nothing.
+    fighting=function()
+        local read,yes=pcall(function() return Player.engaged(Player.her(),FIGHT) end)
+        return read and yes==true
+    end,
+})
+local Page=require('fight.classes.ui.page')
+M.classes_page=Page.new(M.classes)
+M.class_rows=M.link and require('fight.classes.rows.rows').new({log=log,
+    status=function() return M.link.status() end,ask=function(line) return M.ask(line)() end}) or nil
+local NEAR=30 -- Metres within which an enemy of world tiers sets the band.
+local BODY=3  -- Metres added to a tool's range: SB measures to an enemy's side (TargetFilterRadius, 2.91 m at most).
+-- The native status text. The tools read the link only past state(), which needs it.
+local function status() return '\n'..(M.link.status() or '') end
+local cooldown=require('fight.classes.tools.cooldown').new({clock=os.clock,paused=M.logic_paused})
+use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=cooldown,log=log,
+    rows=function() return M.class_rows.ready()==true end,
+    barred=function()
+        local match=M.link.match() -- Score attack, the Doro races and the PvP modes: one match lobby each.
+        if match and match.state~='searching' or M.race.armed()==true or M.sbo.in_lobby()==true
+            or status():find('\nfight=%a+ mode=pvp ') then return 'mode' end
+        if M.gun.out()==true then return 'rifle' end
+        if M.riding()==true then return 'bike' end
+    end,
+    -- Her life state on the engine line: 2 (Coma) to 5 (Destroy) is down, as gun mode reads it.
+    target=function()
+        local text=status()
+        if text:match('\nengine=[^\r\n]* bike_life=[2-5]%f[%D]') then return nil end
+        return Effect.target(text)
+    end,
+    enemy=function(metres) return Player.enemy(Player.her(),(metres+BODY)*100) end,
+    tier=function()
+        local tier=math.max(M.tiers.near(NEAR) or 0,M.raid.tier() or 0)
+        if M.sp_party.in_run()==true then tier=math.max(tier,M.sp_party.tier() or 6) end -- Unread: the shortest.
+        return tier
+    end,
+    linked=function() return M.link~=nil and M.link.others()>0 end,
+    apply=Effect.apply})
+M.classes.tick=cooldown.tick
+function M.classes.use(i)
+    local ok,why,n=use.use(i)
+    if not ok then M.tell(function(w) return Page.why(w.classes,why,n) end) end
+    return ok,why,n
+end
+return require('fight.classes.commands').new({state=M.classes.state,pick=M.classes.pick,use=M.classes.use,
+    left=use.left,band=use.band,fix=use.fix,ready=use.ready,
+    rows=function() return M.class_rows~=nil and M.class_rows.ready()==true end})
+end,
+}

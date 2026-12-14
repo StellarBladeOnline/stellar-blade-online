@@ -222,8 +222,9 @@ M.sp_tour={installed=function() return economy.installed()==true end,pay=economy
 -- sbo-wave.txt as {run, wave, seq, state, down} or nil, party() our party id while in a run (FNV-1a 32 of the run id
 -- its players share, as a member's vitals carry hers: core/link.lua's party), else 0, all_down(on) online.group's
 -- all-down on the host (the head's fail=alldown), revived() online.group's teammate revive of us (the head's rev=<k>).
+-- fight.classes reads in_run() and tier(), the run's tier (nil out of a run or unread).
 M.sp_party={n=M.sp.n,in_run=function() return run.state().phase=='run' end,wave=M.sp.wave,party=run.party,
-    all_down=M.sp.all_down,revived=M.sp.revived}
+    tier=function() local s=run.state() return s.phase=='run' and s.tier or nil end,all_down=M.sp.all_down,revived=M.sp.revived}
 -- The SP clerk, logging [SP] lines: each 250 ms after the relay's pass (main/pass.lua ticks M.sp), after sbo off too.
 local Clerk=require('online.modes.sp.xion.clerk')
 local raid_page=require('main.loader').get(M,'world.raids','raid_page')

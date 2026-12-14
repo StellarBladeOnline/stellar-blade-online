@@ -319,7 +319,7 @@ The relay's files:
 - SP writes `sbo-wave.txt` in its folder: `run=<id> wave=<n> seq=<k> state=<hold|run|end>`, with `down=<0|1>` once SP writes it. The
   `sp_party` export (`n()`, `in_run()`, `wave()`) hands the player count, the run's phase (`in_run()` is true while
   the phase is `run`) and that line (`{run, wave, seq, state, down}`, `down` a boolean, nil when the file is missing
-  or bad) to `online.group`.
+  or bad) to `online.group`. Its `tier()` is the run's tier while `in_run()`, nil otherwise, for `fight.classes`.
 
 Both files are rewritten whole through a `.tmp`, a remove and a rename. A reader takes the `.tmp` while the file is
 missing.

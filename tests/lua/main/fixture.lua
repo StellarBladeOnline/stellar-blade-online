@@ -1203,6 +1203,7 @@ USAGE='Use: sbo puppet | host [public|friends|invitation|closed] | invite | list
     ..'menu [protocol|rewards|jukebox|settings]] | '
     ..'tiers [on|off|pay|force <1-3|boss>] | '
     ..'raid [status|list|go <tier>|leave|spot|zones|try <boss> <tier>|try off] | tour [status|here] | '
+    ..'class [status|pick <name|none>|tool <1-3>|ready|band <a|b|c|auto>] | '
     ..'recruiter [off] | '
     ..'gift [send <item> [count]|take [n]] | '
     ..'race record <name>|cp|save [laps]|cancel|start <name>|quit|match [status|pick <track>] | '

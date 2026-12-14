@@ -1,0 +1,38 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- fight/classes/classes.lua: the 8 classes in 4 pairs and their 17 tools, data only. A class: id (the word of the file
+-- and of sbo class pick), pair (its heading on the class page), tools. A tool: id (its name in the classes words of
+-- ui/text/), row (its EffectTable row; {a, b, c} where control lasts shorter on high tiers: one row a tier band),
+-- cooldown in seconds, active (how long it runs in seconds, 0 for an instant one; {a, b, c} with the rows, on a normal
+-- enemy), near (it needs an enemy within that many metres; nil: it needs none).
+-- The rows 91010.. are SBO's own. 8000117 is the game's Item_Heal_Grenade.
+local Classes={LIST={
+    {id='vitalist',pair='healing',tools={
+        {id='heal_pulse',row=9101001,cooldown=45,active=0},
+        {id='second_wind',row=9101002,cooldown=240,active=90}}},
+    {id='overseer',pair='healing',tools={
+        {id='mending_field',row=8000117,cooldown=60,active=15},
+        {id='sentry',row=9101011,cooldown=45,active=12,near=15}}},
+    {id='exoguard',pair='defense',tools={
+        {id='shield_boost',row=9101021,cooldown=45,active=15},
+        {id='brace',row=9101023,cooldown=40,active=8}}},
+    {id='mechanist',pair='defense',tools={
+        {id='beta_battery',row=9101031,cooldown=60,active=0},
+        {id='barrier',row=9101032,cooldown=45,active=10}}},
+    {id='descender',pair='attack',tools={
+        {id='ricochet',row=9101041,cooldown=40,active=10},
+        {id='shockwave',row=9101044,cooldown=30,active=0,near=6}}},
+    {id='lancer',pair='attack',tools={
+        {id='scanner',row=9101051,cooldown=35,active=10,near=15},
+        {id='long_shot',row=9101053,cooldown=35,active=1,near=40}}},
+    {id='tachyon',pair='balanced',tools={
+        {id='counter_window',row=9101061,cooldown=30,active=8},
+        {id='surge',row=9101062,cooldown=60,active=10}}},
+    {id='splicer',pair='balanced',tools={
+        {id='stasis',row={9101071,9101072,9101073},cooldown=45,active={4,3,2},near=15},
+        {id='shield_breaker',row=9101091,cooldown=30,active=0,near=6},
+        {id='slow_field',row={9101094,9101095,9101096},cooldown=50,active={8,6,4},near=9}}},
+},BY={}}
+for _,c in ipairs(Classes.LIST) do Classes.BY[c.id]=c end
+return Classes

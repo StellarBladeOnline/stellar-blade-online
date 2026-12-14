@@ -1,0 +1,209 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- fight/classes/wiring.lua through main.lua (fixture.lua): the module is on, its exports are set, sbo class is a word
+-- and its page is on the SBO menu's Modes tab on a coop save. One file a coop save, kept over a Lua reload. No class
+-- and no page on the player's own save, in Online, before the Steam link, after sbo off; with no native link sbo class
+-- still answers. The tools' rows (export class_rows) are ticked at each 250 ms pass with sbo off's flag and asked at
+-- the title only, with whether the save files are the coop ones.
+-- A tool used through main.lua: one effect ID on EVE, its cooldown taken down by the passes unless the game is paused,
+-- a refusal said on screen in the menu's words. Off in a race, a match lobby, the SBO lobby, the PvP test, with the
+-- rifle out, on the bike, with EVE down and in a warp. The tier band from world tiers, the raid and the Survival
+-- Protocol run. A module of these that is off bars nothing.
+dofile('tests/lua/main/fixture.lua')
+local Loader=require('main.loader')
+local W=require('ui.text').en
+local M
+local run=Loader.run
+Loader.run=function(state,list) M=state; return run(state,list) end
+local files,status={},''
+local function load(link)
+    load_main(link)
+    assert(not M.off_modules['fight.classes'],tostring(M.off_modules['fight.classes']))
+    if not M.link then return end
+    M.link.status=function() return status end
+    M.link.read_file=function(n) return files[n] end
+    M.link.write_file=function(n,text) files[n]=text; return true end
+end
+local COOP='mod=x steamid=7656\nslot=coop index=2 marker=none saves=coop\n'
+status=COOP
+load(true)
+assert(M.classes~=Loader.STUB and M.classes_page~=Loader.STUB and type(M.commands.class)=='function')
+assert(M.classes.state()==nil and M.classes_page.title(W)=='Class')
+assert(M.run('class','pick','lancer')==true and M.classes.state()=='lancer')
+assert(files['sbo-class-7656-2.txt']=='v1 class=lancer\n')
+-- the page stands on the Modes tab
+local modes
+for _,tab in ipairs(M.hub_tabs()) do if tab.id=='modes' then modes=tab end end
+assert(modes.title(W)==W.hub.tabs.modes)
+-- another coop save, then the first again after a Lua reload
+status=COOP:gsub('index=2','index=0')
+assert(M.classes.state()==nil and M.run('class','pick','tachyon')==true)
+assert(files['sbo-class-7656-0.txt']=='v1 class=tachyon\n')
+status=COOP
+load(true)
+assert(M.classes.state()=='lancer')
+-- where classes are off: the state says why, the page has no title and nothing is written
+local function refused(why,text)
+    local id,no=M.classes.state()
+    assert(id==nil and no==why,tostring(no))
+    assert(M.classes_page.title(W)==nil)
+    local ok,no2=M.classes.pick('vitalist')
+    assert(ok==false and no2==why)
+    local ran,said=M.run('class','pick','vitalist')
+    assert(ran==false and said:find(text,1,true),said)
+end
+status='mod=x steamid=7656\nslot=main index=2 marker=none saves=main\n'
+refused('save','coop save only')
+status='mod=x steamid=7656\nslot=online index=0 marker=none saves=online\n'
+refused('online','is refused in Online')
+status=COOP:gsub('saves=coop','saves=online') -- The Online save's name in use until the game restarts.
+refused('online','is refused in Online')
+status='slot=coop index=2 marker=none saves=coop\n'
+refused('link','Steam link')
+assert(files['sbo-class-7656-2.txt']=='v1 class=lancer\n')
+status=COOP
+M.off=true
+refused(M.OFF,M.OFF)
+M.off=false
+-- The tools' rows
+load(true)
+local rows=M.class_rows
+assert(rows and rows~=Loader.STUB and rows.ready()==false)
+local ticks,titles={},{}
+rows.tick=function(off) ticks[#ticks+1]=off end
+rows.title=function(shown,coop) titles[#titles+1]={shown,coop} end
+quarter()
+assert(#ticks==1 and ticks[1]==false,tostring(ticks[1]))
+assert(#titles==0 or titles[#titles][1]==false,'no title')
+at_title,saves_info=true,{saves='coop'}
+quarter()
+assert(#ticks==2 and titles[#titles][1]==true and titles[#titles][2]==true)
+saves_info={saves='main'}
+quarter()
+assert(titles[#titles][1]==true and titles[#titles][2]==false)
+local before=#titles
+M.off=true
+quarter()
+assert(ticks[#ticks]==true and #titles==before,'asked after sbo off')
+M.off=false
+at_title,saves_info=false,{}
+-- The tools, over EVE, her controller and the characters about her (core/player.lua)
+local Player=require('core.player')
+local asks,metres={},nil
+local enemy_near=true
+Player.her=function() return {} end
+Player.controller=function()
+    return {ServerRequest_Cheat=function(_,guid,_,word,id) asks[#asks+1]=guid..' '..word..' '..id end}
+end
+Player.enemy=function(_,cm) metres=cm; return enemy_near end
+local READY='engine=on peers=0 warp=idle me=228 bike_life=1\n'
+status=COOP..READY
+friend_linked=false
+load(true)
+M.class_rows.ready=function() return true end
+local function no(why,i,n)
+    local count,ask_count=#said,#asks
+    local ok,key,seconds=M.classes.use(i or 1)
+    assert(ok==false and key==why and seconds==n,tostring(key)..' '..tostring(seconds))
+    assert(#asks==ask_count,why..': asked')
+    assert(#said==count+1 and said[#said]==W.classes['why_'..why]:format(n),tostring(said[#said]))
+end
+assert(M.classes.pick('descender')==true)
+assert(M.run('class','tool','2')==true)
+assert(#asks==1 and asks[1]=='228 SBApplyEffectMe 9101044' and metres==900,tostring(metres))
+no('wait',2,30); no('wait',1,1)
+local ok,why,left=M.classes.pick('lancer')
+assert(ok==false and why=='cooling' and left==30)
+for _=1,8 do quarter() end
+no('wait',2,28)
+kit_paused=true
+for _=1,8 do quarter() end
+kit_paused=false
+no('wait',2,28)
+assert(M.run('class','ready')==true and M.classes.pick('lancer')==true)
+enemy_near=false; no('enemy'); enemy_near=true
+-- no other class in a fight within 30 m, from the console or the page; an EVE who cannot be read bars nothing
+Player.engaged=function(_,cm) assert(cm==3000); return true end
+local ran,words=M.run('class','pick','vitalist')
+assert(ran==false and words:find(W.classes.why_fight,1,true) and M.classes.state()=='lancer',words)
+Player.engaged=function() error('unread') end
+assert(M.classes.pick('vitalist')==true)
+Player.engaged=function() return false end
+assert(M.classes.pick('lancer')==true)
+-- another coop save: the cooldowns of this one do not hold back a first class there
+assert(M.classes.use(1)==true and select(2,M.run('class')):find('Scanner 35 s: ready in 35 s',1,true))
+status=COOP:gsub('index=2','index=4')..READY
+assert(M.classes.state()==nil and M.classes.pick('lancer')==true and M.classes.use(1)==true)
+status=COOP..READY -- The first save again, read by sbo class alone.
+assert(select(2,M.run('class')):find('Scanner 35 s: ready;',1,true))
+assert(select(2,M.run('class')):find('^class: lancer %(Scanner 35 s: ready; Long shot 35 s: ready%), rows in, band a$'))
+-- where the tools are off
+local function swap(of,name,value,key)
+    local was=of[name]
+    of[name]=function() return value end
+    no(key)
+    of[name]=was
+end
+swap(M.race,'armed',true,'mode')
+swap(M.sbo,'in_lobby',true,'mode')
+swap(M.gun,'out',true,'rifle')
+swap(M,'riding',true,'bike')
+swap(M.class_rows,'ready',false,'rows')
+for _,state in ipairs({'open','countdown','playing'}) do
+    link_match={state=state,mode='scoreattack'}; no('mode')
+end
+link_match=nil
+status=COOP..READY..'fight=on mode=pvp proxy=1\n'; no('mode')
+for _,line in ipairs({'engine=on warp=busy me=228 bike_life=1\n','engine=on warp=idle me=228 bike_life=3\n',
+        'engine=on warp=idle me=0\n',''}) do
+    status=COOP..line; no('eve')
+end
+status=COOP..READY
+-- searching for a match changes nothing
+link_match={state='searching',mode='ffa'}
+assert(M.classes.use(1)==true and asks[#asks]=='228 SBApplyEffectMe 9101051')
+link_match=nil
+-- the tier band: world tiers near, the raid boss, the run of Survival Protocol (no tier read: band c)
+M.run('class','ready')
+local function band(letter)
+    local _,line=M.run('class')
+    assert(line:find(', band '..letter..'$'),line)
+end
+local near,raid,run_in,run_tier=M.tiers.near,M.raid.tier,M.sp_party.in_run,M.sp_party.tier
+M.tiers.near=function(m) assert(m==30); return 3 end; band('b')
+M.raid.tier=function() return 5 end; band('c')
+M.tiers.near,M.raid.tier=near,raid; band('a')
+M.sp_party.in_run=function() return true end
+M.sp_party.tier=function() return 4 end; band('b')
+M.sp_party.tier=function() end; band('c')
+M.sp_party.in_run,M.sp_party.tier=run_in,run_tier
+-- a friend linked: the test words are refused, the tools run
+friend_linked=true
+assert(M.run('class','ready')==false and M.run('class','band','c')==false and M.classes.use(2)==true)
+friend_linked=false
+-- each module it reads off: its stub bars nothing
+M.run('class','ready')
+for _,x in ipairs({'race','sbo','gun','bike','tiers','raid','sp_party'}) do M[x]=Loader.STUB end
+assert(M.classes.use(1)==true); band('a')
+-- after sbo off nothing is asked and the cooldowns stand still
+load(true)
+M.class_rows.ready=function() return true end
+M.off=true
+local before=#asks
+assert(M.classes.use(1)==false and #asks==before)
+local ticked=0
+M.classes.tick=function() ticked=ticked+1 end
+quarter(); assert(ticked==0)
+M.off=false
+quarter(); assert(ticked==1)
+status=COOP
+load(false)
+assert(M.link==nil)
+local id,off=M.classes.state()
+assert(id==nil and off=='link' and M.classes_page.title(W)==nil)
+assert(M.run('class')==true)
+local count=#asks
+assert(M.run('class','tool','1')==false and M.run('class','ready')==true and M.run('class','band','a')==true
+    and #asks==count)
+io.stdout:write('classes wiring_test ok\n')
