@@ -302,7 +302,8 @@ __declspec(noinline) void tiers_paint_look() {
   tiers_deaths.look(tiers_deaths_n, tiers_dead, tiers_marks, found);
   tiers_deaths.keep_bodies([&](uint32_t guid) {
     uint64_t fsb = 0, root = 0;
-    return pilot::find_character(f, read, objects, s, guid, fsb, root);
+    const uint64_t character = pilot::find_character(f, read, objects, s, guid, fsb, root);
+    return std::pair(character, character ? at<int32_t>(fsb + fight::kLife) : 0); // FSBActor +0x2600, as tiers_read()
   });
   std::lock_guard<std::mutex> lock(tiers_paint_m);
   tiers_paint = std::move(found);

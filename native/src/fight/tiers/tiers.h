@@ -438,10 +438,14 @@ public:
         last_.push_back({marks[i].guid, found[i].character});
   }
   const std::vector<Died> &list() const { return list_; }
-  // Drops each body whose GUID no longer gives the same character. character_of(guid): its ASBCharacter, 0 for none.
-  template <class Find> void keep_bodies(Find character_of) {
+  // Drops each body whose GUID no longer gives the same character and each whose actor is alive again (SB pools
+  // bodies). look_up(guid): {its ASBCharacter, 0 for none; its life state}.
+  template <class Find> void keep_bodies(Find look_up) {
     bodies_.erase(std::remove_if(bodies_.begin(), bodies_.end(),
-                                 [&](const Body &b) { return character_of(b.guid) != b.character; }),
+                                 [&](const Body &b) {
+                                   const std::pair<uint64_t, int32_t> now = look_up(b.guid);
+                                   return now.first != b.character || alive(now.second);
+                                 }),
                   bodies_.end());
   }
   void clear_bodies() { bodies_.clear(); } // A map load: GUIDs start again.

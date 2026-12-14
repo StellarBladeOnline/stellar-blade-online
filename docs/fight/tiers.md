@@ -226,7 +226,8 @@ matches none of the listed addresses writes `paint: a scan of ... matched none`,
 - A raised enemy that dies keeps its colour and size while its body lies there. The status line lists those bodies as
   `tb=<hex address>;...`. Its saved materials go back 8 s after the body is gone. One that despawns alive gets them
   back 8 s after it leaves the list. SB pools bodies,
-  so a body that comes back plain must not look raised. An actor that no longer exists is forgotten with no call.
+  so a body that comes back plain must not look raised. A body whose actor is alive again under the
+  same GUID leaves `tb=` as well. An actor that no longer exists is forgotten with no call.
 - A slot 0 that is no longer the painted instance (SB set its own material) is painted again. A mesh at another
   address (streaming made it again) is painted again with its own materials saved. UE4SS gives a new object at each
   property read, so the mesh is compared by address. 4 enemies are checked a pass.
