@@ -9,12 +9,13 @@ local Tier=require('story.escalation.tier')
 local files,key,now,finished,reads,full,unread,said,logs,wrote={},'a',0,nil,nil,false,false,{},{},{}
 local replay -- a replay save of save key is loaded
 local count=1 -- the New Game+ count
+local base=6 -- the escalation tier the enemies fight at
 local function write(name,text) if full then return false end files[name]=text wrote[#wrote+1]=text return true end
 local function new()
     return Tier.new({save=function() return key,replay end,
         read=function(k) if unread then return nil,true end return files[k] end,
         write=write,keep=function(k,text) return write(k..'.old',text) end,
-        finished=function() return finished end,cycle=function() return count end,missions=function() return reads end,clock=function() return now end,
+        finished=function() return finished end,cycle=function() return count end,low=function(tier) return base<tier end,missions=function() return reads end,clock=function() return now end,
         say=function(...) said[#said+1]=table.concat({...},' ') end,log=function(m) logs[#logs+1]=m end})
 end
 local t=new()
@@ -171,4 +172,18 @@ assert(t.missions()[2]=='fresh')
 key='q'; n=#said; read('01000000000000'); read('02000000000000'); finished=true; pass(); pass(3)
 ok,why=t.open(); assert(t.state()=='nosave' and not ok and why=='nosave' and not files.q and #said==n and t.tier()==nil)
 files.p='v2 ti'; key='p'; pass(); assert(t.state()=='broken' and t.tier()==nil)
+-- the enemies fight below the tier (a guest of a host with a lower one, or no group of world tiers runs): a mission done
+-- there is not ticked. Neither after it. One not done yet is seen again once they are at the tier
+replay=nil; finished=true; count=1; files.l=line(5,ALL,START); key='l'; read('21'..('0'):rep(12)); n,wrote=#said,{}
+base=0; pass(); pass(2.9); assert(files.l==line(5,ALL,START)); pass(0.1); assert(files.l==line(5,START,START))
+assert(logs[#logs]:find('below tier 5',1,true),logs[#logs]); ok=#logs
+read('22'..('0'):rep(12)); pass(9); assert(files.l==line(5,START,START) and #wrote==1 and #logs==ok and t.tier()==5)
+base=4; pass(9); assert(files.l==line(5,START,START),'a lower tier is not this one')
+base=5; pass(); assert(files.l==line(5,'10'..('1'):rep(12),START)); pass(9); assert(#said==n and t.missions()[2]=='open')
+read('222'..('0'):rep(11)); assert(files.l==line(5,'10'..('1'):rep(12),'101'..('0'):rep(11)) and said[n+1]=='mission 5 2')
+-- a short stop (a shop of Survival Protocol) takes no tick of a mission done just before it
+reads='2222'..('0'):rep(10); pass(); pass(1); base=0; pass(2); assert(said[n+2]=='mission 5 3'); base=5; pass()
+assert(files.l==line(5,'10'..('1'):rep(12),'1011'..('0'):rep(10)))
+-- all done and the raise not written: it waits for nothing but the tier
+files.l=line(5,ALL,ALL); key=nil; pass(); key='l'; base=0; read(DONE); assert(t.tier()==5); base=6; pass(); assert(t.tier()==6)
 print('escalation_tier_test ok')

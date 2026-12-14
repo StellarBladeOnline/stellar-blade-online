@@ -72,6 +72,12 @@ Game+ sets them again from its own reads. A finished save put in the slot sets n
 played. The missions done at the tier stay. While the count is not read nothing is ticked. A save with the same count as
 the one before it cannot be told apart.
 
+A mission counts only against enemies of the tier. While they fight below it, nothing is ticked and the `fresh` marks of
+the missions not done are dropped. That is so for a guest of a Coop session whose host has a lower tier or no Escalation.
+It is also so while world tiers run no group, for example without Survival Protocol or after a fault in them. A mission
+done then does not count later either. A mission not done yet gets its mark again once the enemies are at the tier. A stop
+under 3 s changes nothing. `UE4SS.log` says once when it starts. A host at the guest's tier or above gives her the tick.
+
 Place 14, the story's end, is read in the world like the others. New Game+ clears it. So when no notice came after the
 ending, load that save once before you start New Game+ on it. The start of a New Game+ is no proof of the ending: the game
 also offers it on a save whose count is above 0 and whose story is not finished (`FUN_141cd7310`).

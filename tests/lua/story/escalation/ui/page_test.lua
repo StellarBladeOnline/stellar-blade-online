@@ -17,7 +17,7 @@ end})}
 local key,now,finished,files,full,hidden,names,slot=nil,0,nil,{},false,false,{},2
 local tier=require('story.escalation.tier').new({save=function() return key end,read=function(k) return files[k] end,
     write=function(k,t) if full then return false end files[k]=t return true end,
-    finished=function() return finished end,cycle=function() return 1 end,
+    finished=function() return finished end,cycle=function() return 1 end,low=function() return false end,
     missions=function() end,keep=function() return true end,say=function() end,clock=function() return now end,log=function() end})
 local page=require('story.escalation.ui.page').new({tier=tier,hidden=function() return hidden end,
     clock=function() return now end,name=function(i) return names[i] end,slot=function() return slot end})

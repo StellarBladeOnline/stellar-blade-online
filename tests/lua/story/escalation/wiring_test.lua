@@ -28,6 +28,8 @@ M.online=function() return online end
 local said={}
 M.tell=function(f) said[#said+1]=f({escalation={raised='tier %d now',mission='at %d: %d'}}) end
 local E=M.escalation
+local base=6 -- the escalation tier the enemies fight at
+M.tiers.base=function() return base end
 local function settle() E.tick() clock=clock+3.1 E.tick() end
 settle(); assert(E.state()=='nosave' and E.tier()==nil)
 -- the story: not read without both reads, unfinished with count 0 and ending 0, finished by either
@@ -60,6 +62,13 @@ local text=select(2,M.commands.escalation())
 assert(text:find('tier 3 of 6, missions 1 done, 2 fresh,',1,true) and text:find('missions=21000000000000)',1,true),text)
 reads(('2'):rep(14)); assert(said[2]=='at 3: 14' and said[3]=='tier 4 now' and E.tier()==4)
 assert(files['sbo-escalation-7656-2.txt']==line(4,NONE,NONE))
+-- enemies below the tier (a guest of a host at tier 3, or world tiers off): a mission done there is never ticked
+reads('1'..NONE:sub(2)); assert(E.missions()[1]=='fresh'); base=3
+reads('21'..NONE:sub(3)); assert(E.missions()[1]=='open' and files['sbo-escalation-7656-2.txt']==line(4,NONE,NONE))
+base=4; settle(); assert(E.missions()[1]=='open' and E.missions()[2]=='fresh' and #said==3)
+M.off_modules['fight.tiers'],M.tiers='off',require('main.loader').STUB; settle(); assert(E.missions()[2]=='open')
+M.off_modules['fight.tiers'],M.tiers=nil,{base=function() return base end}; base=6
+files['sbo-escalation-7656-2.txt']=line(4,NONE,NONE)
 -- a v1 file: tier 1, kept beside the new one
 files['sbo-escalation-7656-5.txt']='v1 tier=2 last=-\n'
 status='slot=coop index=5 marker=none saves=coop\n'; settle(); assert(E.tier()==1)

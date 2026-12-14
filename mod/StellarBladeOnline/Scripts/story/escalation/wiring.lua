@@ -11,10 +11,11 @@
 -- The story is finished when the New Game+ count is above 0 (link.cycles()) or the achievement Nest_Ending is completed
 -- (the native status line ending=0|1, native/src/story/escalation/ending.h; no line: not read).
 -- The story missions are the status line missions=<14 digits or -> (native/src/story/escalation/missions.h).
+-- A mission counts only while world tiers run at this save's tier or above (M.tiers.base(): the host's on a guest).
 -- In a replay save (story.replay, read through M.story_replay.source()) the key is that of the save it came from. One
 -- that names no save counts for nobody: no key.
 return {
-uses={'world.raids','online.modes.sp','story.replay'},
+uses={'world.raids','online.modes.sp','story.replay','fight.tiers'},
 exports={'escalation','escalation_page'},
 new=function(M)
 local log=function(m) M.print('[SBO][ESC] '..tostring(m)..'\n') end
@@ -57,6 +58,7 @@ local tier=Tier.new({
     keep=function(k,text) return M.link.write_file(file(k..'.old'),text)==true end, -- .old.txt: an install keeps sbo-*.txt
     missions=function() return (M.link.status() or ''):match(PLACES) end,
     cycle=function() return (reads()) end,
+    low=function(n) return (M.tiers.base() or 0)<n end,
     finished=function()
         if not me() then return nil end
         local count,ending=reads()
