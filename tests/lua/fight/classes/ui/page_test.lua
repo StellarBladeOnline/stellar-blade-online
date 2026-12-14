@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/ui/page.lua in the SBO menu's tab (ui/kit/hub_help.lua): no title while classes are off here; a row a
 -- class under its pair's heading, then No class; Select and a click choose and say what the tools do or why not; left
--- and right name the tools and choose nothing. Each refusal of choice.lua and wiring.lua has its words.
+-- and right name the tools and choose nothing. Each refusal of choice.lua, tools/use.lua and wiring.lua has its words.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Page=require('fight.classes.ui.page')
 local W=require('ui.text').en
@@ -67,7 +67,7 @@ local function source(path)
     return s
 end
 local given,n={},0
-for why in (source('choice.lua')..source('wiring.lua')):gmatch("return %a+,'(%a+)'") do
+for why in (source('choice.lua')..source('wiring.lua')..source('tools/use.lua')):gmatch("return [%a ,]*'(%a+)'") do
     given[why]=true
     assert(t['why_'..why],why..': no words')
 end
@@ -75,5 +75,5 @@ for key in pairs(t) do
     local why=key:match('^why_(%a+)$')
     if why then n=n+1; assert(given[why],key..': nobody gives it') end
 end
-assert(n==5,n..' reasons')
+assert(n==13,n..' reasons')
 print('classes page_test ok')

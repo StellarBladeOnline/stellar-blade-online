@@ -949,7 +949,15 @@ return {
         why_online='Classes are off in Online.',
         why_link='The Steam link is not ready yet.',
         why_write='The class was not saved. Try again.',
-        why_cooling='Not now: the tools of your class are ready again in %d s.'},
+        why_cooling='Not now: the tools of your class are ready again in %d s.',
+        why_class='You have no class yet. Choose one in the SBO menu.',
+        why_rows='The class tools did not load. UE4SS.log says why.',
+        why_eve='EVE cannot use a tool right now.',
+        why_mode='Class tools are off in races, matches, PvP and the SBO lobby.',
+        why_rifle='Put the rifle away first.',
+        why_bike='Get off the bike first.',
+        why_enemy='No enemy is close enough.',
+        why_wait='This tool is ready again in %d s.'},
     -- Raid bosses (world/raids/raid.lua): near, the boss is up; paid, its kill paid; refund, the warp's price paid
     -- back (the seeds, the new total). The page (world/raids/ui/page.lua): its title (also the kiosk's hint in SBO
     -- Xion), its headings, a raid's row and state, the Leave the raid and Online rows, the confirm notes and why a

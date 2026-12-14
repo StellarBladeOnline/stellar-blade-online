@@ -1,8 +1,9 @@
 # Classes
 
 Module `fight.classes`. A player chooses one of 8 classes on each coop save. Each class has two or three tools, which a
-wheel on the grenade button will open. So far the module has the classes, the choice, the class page and the tools' rows
-in the game's tables. The tools do nothing yet. The tests pass. Nothing of it has run in the game.
+wheel on the grenade button will open. So far the module has the classes, the choice, the class page, the tools' rows in
+the game's tables, the cooldowns and the use of a tool from the console. The tests pass. Nothing of it has run in the
+game.
 
 ## What players see
 
@@ -25,10 +26,16 @@ four pairs, then "No class". The chosen one says "Chosen".
 
 The player's own saves and Online have no class: the page has no row there. `sbo class` then says why.
 
-`sbo class` and `sbo class status` log the class of this save and its tools. `sbo class pick <class|none>` chooses as
-the page does. The class words are `vitalist`, `overseer`, `exoguard`, `mechanist`, `descender`, `lancer`, `tachyon`
-and `splicer`. Online refuses every use of `sbo class` but `status` ([Online locks the
-settings](../players/settings.md#online-locks-the-settings)).
+| Command | What it does |
+|---|---|
+| `sbo class`, `sbo class status` | logs the class of this save, each tool with the seconds until it is ready and the seconds it still runs, whether the tools' rows are in and the tier band |
+| `sbo class pick <class\|none>` | chooses as the page does: `vitalist`, `overseer`, `exoguard`, `mechanist`, `descender`, `lancer`, `tachyon`, `splicer` |
+| `sbo class tool <1-3>` | uses that tool of the class |
+| `sbo class ready` | a test word: every tool is ready again |
+| `sbo class band <a\|b\|c\|auto>` | a test word: fixes the tier band until `auto` or a Lua reload |
+
+The two test words are refused with a friend linked. Online refuses every use of `sbo class` but `status` ([Online
+locks the settings](../players/settings.md#online-locks-the-settings)).
 
 ## How it works
 
@@ -38,9 +45,11 @@ settings](../players/settings.md#online-locks-the-settings)).
 | `fight/classes/choice.lua` | the class of one save: its file, its state, the choice and why it is refused |
 | `fight/classes/ui/page.lua` | the page |
 | `fight/classes/commands.lua` | `sbo class` |
+| `fight/classes/tools/cooldown.lua` | the seconds left of each tool |
+| `fight/classes/tools/use.lua` | a tool used: the checks, the tier band, the one effect put on EVE |
 | `fight/classes/rows/list.lua` | the tools' table rows as the native part writes them, for the read-back |
 | `fight/classes/rows/rows.lua` | asks for the rows at the title and reads them back |
-| `fight/classes/wiring.lua` | the save's key, the exports `classes`, `classes_page` and `class_rows` |
+| `fight/classes/wiring.lua` | the save's key, where the tools are off, what the tools read of other modules, the exports `classes`, `classes_page` and `class_rows` |
 | `native/src/fight/classes/classes_rows.h` | the rows: the `classes` batch |
 | `native/src/fight/classes/classes.h` | empty: the native part comes with the wheel |
 
@@ -49,7 +58,33 @@ missing file, another version or an unknown class means no class. The file is re
 
 `M.classes.state()` gives the class's word, or nil. Off a coop save, in Online, before the Steam link and after `sbo
 off` it gives nil and why. `M.classes.pick(id)` gives true, or false and why. A choice is refused while a tool of the
-class cools down. The function `cooling` in `wiring.lua` gives those seconds. It answers nil until the tools run.
+class cools down, with the seconds left.
+
+## A tool used
+
+`M.classes.use(i)` uses tool `i` of the class. It gives true, or false, why and the seconds left. A refusal is said on
+screen in the menu's words, asks nothing of the game and starts no cooldown. The checks, in order:
+
+1. A class is chosen on a coop save, out of Online, and the tools' rows are in.
+2. No race, no match lobby (score attack, the Doro races, PvP), not in the SBO lobby, no `sbo pvp`.
+3. SBO's rifle is put away. EVE is not on the bike.
+4. The tool is ready and 1 s has passed since another one.
+5. EVE is in the world and alive, with no warp or respawn under way.
+6. For a tool with a range, a living enemy within that range plus 3 m. It need not have seen EVE. SB measures to an
+   enemy's side, up to 2.91 m from its middle. The look is `core/player.lua`'s `enemy`: one list of the characters, once
+   a use.
+
+Then `core/effect.lua` puts one row on EVE and the cooldown starts. The tools run alone, in a Coop session, in raids,
+among world tiers' enemies, in Survival Protocol and in Night Operation.
+
+`main/pass.lua` runs `M.classes.tick` every 250 ms. It takes the time of the pass off each tool's seconds while the game
+is not paused. A pass that comes late, as after a map load, counts as 1 s. There is no world clock in it, so a new map
+changes nothing. The cooldowns are not saved. A Lua reload makes every tool ready.
+
+Stasis and the slow field have a row for each tier band: a for tiers 0 to 2, b for 3 and 4, c for 5 and 6. The band comes
+from the highest of three tiers: world tiers' enemies within 30 m (`M.tiers.near(30)`, among the 4 nearest), the raid
+boss that is up (`M.raid.tier()`) and the Survival Protocol run (`M.sp_party.tier()`). A run whose tier is not read gives
+c.
 
 ## The tools' rows
 
@@ -97,8 +132,10 @@ Four facts of the game set their numbers:
 ## Tests
 
 `tests/lua/fight/classes/`: `classes_test.lua` (the data and its words), `choice_test.lua` (the file, the refusals),
-`ui/page_test.lua` (the page in the SBO menu's tab), `commands_test.lua` (`sbo class`), `wiring_test.lua` (the save's
-key, the refusals and when the rows are asked, through `main.lua`), `rows/list_test.lua` (the Lua list against the
+`ui/page_test.lua` (the page in the SBO menu's tab), `commands_test.lua` (`sbo class`), `tools/cooldown_test.lua` (the
+seconds on a fake clock: a pause, a map load, the gap between two tools), `tools/use_test.lua` (each refusal, the band's
+row, the test words), `wiring_test.lua` (the save's key, the refusals, where the tools are off, the band and when the
+rows are asked, through `main.lua`), `rows/list_test.lua` (the Lua list against the
 native rows and the tools' times), `rows/rows_test.lua` (the ask at the title, the read-back, each refusal) and
 `off_test.lua` (a failure at load turns this module off alone). `tests/native/fight/classes/classes_rows_test.cpp`
 builds each row as the game would hold it and checks its numbers and that nothing of the copied row is left.
