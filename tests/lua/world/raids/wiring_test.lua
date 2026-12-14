@@ -2,13 +2,20 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/raids/wiring.lua through main.lua (fixture.lua): the module is on, its exports are set, sbo raid is a word.
--- Without SP the page has no title, the kiosk no hint and a tick goes through.
+-- Without SP the page has no title, the kiosk no hint and a tick goes through. Then a kill and a god spot end to end.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
 local M
 local run=Loader.run
-Loader.run=function(state,list) M=state; return run(state,list) end
+Loader.run=function(state,list)
+    M=state
+    local there=false
+    for _,name in ipairs(list) do there=there or name=='story.escalation' end
+    if not there then list[#list+1]='story.escalation' end
+    return run(state,list)
+end
 load_main(true)
+local escalation=M.escalation
 assert(not M.off_modules['world.raids'],'world.raids is off')
 assert(M.raid~=Loader.STUB and M.raid_page~=Loader.STUB and M.raid_kiosk~=Loader.STUB)
 for _,k in ipairs({'tick','go','leave','state','status'}) do
@@ -49,5 +56,53 @@ target=nil
 pass('raid=up why=none tier=3 guid=5\nraidgap=rows asks=1')
 assert(table.concat(asked,',')=='pc 77 9103004,pc 77 9103005,pc 77 9103006',table.concat(asked,','))
 tier=nil; pass('raid=up why=none tier=3 guid=5\nraidgap=rows asks=1'); assert(#asked==3)
-M.commands.raid('try','off'); M.escalation=nil; bt.me=me
+M.commands.raid('try','off')
+-- a pause puts no row on her
+tier=1; assert(M.commands.raid('try','raven','3'))
+for _=1,3 do pass('raid=asked why=none tier=3') end
+pass('raid=up why=none tier=3 guid=6'); pass('raid=up why=none tier=3 guid=6\nraidgap=rows asks=1')
+local n=#asked; assert(n>3)
+M.kit.paused=function(any) return any==true end
+pass('raid=up why=none tier=3 guid=6\nraidgap=rows asks=1'); assert(#asked==n)
+M.kit.paused=function() return false end; M.commands.raid('try','off')
+-- one kill of a zone with the real tier: M.escalation.beaten gets the boss's tier and the kill's key, then SP's ledger
+-- pays by the tier after it
+local List,ledger,calls=require('world.raids.zones.list'),{},{}
+local function at(id) for _,z in ipairs(List.LIST) do if z.id==id then return z end end end
+local function stand(z) bt.me={map=require('core.worlds')[z.world],at={X=z.at[1],Y=z.at[2],Z=z.at[3]}} end
+local SAVE='mod=x steamid=76561198000000000\n'
+pass=function(line) status=SAVE..'slot=coop index=1 marker=none saves=coop\n'..line clock=clock+2 M.raid.tick() end
+M.sp_raid={list=function() return {} end,points=function() return 0 end,keys=function() return ledger end,
+    pay=function(key,amount) ledger[#ledger+1]={key=key,amount=amount,state='done'} return amount end}
+M.tell=function() end
+local file='v1 tier=0 last=-\n'
+M.link.read_file=function(name) return name=='sbo-escalation-76561198000000000-1.txt' and file or nil,nil,2 end
+M.link.write_file=function(_,text) file=text return true end
+M.escalation=escalation
+local beaten=M.escalation.beaten
+M.escalation.beaten=function(b,key) calls[#calls+1]={b,key} return beaten(b,key) end
+local asks={}; M.ask=function(line) asks[#asks+1]=line return function() return true end end
+stand(at('W1')); pass('raid=idle why=none tier=0'); assert(asks[#asks]:find('^raid spawn 3 '),asks[#asks])
+pass('raid=up why=none tier=3 guid=7'); pass('raid=killed why=none tier=3 guid=7 hp=0 killer=1')
+assert(#calls==1 and calls[1][1]==3 and calls[1][2]:find('^raidzW1t3@') and file=='v1 tier=1 last='..calls[1][2]..'\n')
+assert(#ledger==1 and ledger[1].key==calls[1][2] and ledger[1].amount==40,ledger[1] and ledger[1].amount)
+-- one god spot: its boss (the raid line's ch=) is put behind EVE
+local function actor(class,x)
+    local a={type=function() return 'UObject' end,IsValid=function() return true end,GetAddress=function() return x end,
+        K2_GetActorLocation=function() return {X=x,Y=0,Z=5} end,GetActorForwardVector=function() return {X=1,Y=0,Z=0} end,
+        GetClass=function() return {GetFName=function() return {ToString=function() return class end} end} end}
+    function a:K2_TeleportTo(to) a.to=to return true end
+    return a
+end
+local boss,eve=actor('CH_M_NA_54_Blueprint_C',0xb0),actor('CH_P_EVE_01_Blueprint_C',1000)
+local U=require('core.unreal')
+local controller,actors_of,find=U.controller,U.actors_of,U.find
+U.controller=function() return {Pawn=eve} end
+U.find=function(path) return path end
+U.actors_of=function(_,name) return name=='SBCharacter' and {eve,boss} or {} end
+stand(at('G3')); pass('raid=gone why=none tier=0'); assert(asks[#asks]:find('^raid spawn 6 .* 21 1%.5'),asks[#asks])
+for _=1,8 do pass('raid=up why=none tier=6 guid=8 ch=b0') end
+assert(boss.to and boss.to.X==740 and boss.to.Z==5 and math.abs(boss.to.Y)<=70 and not eve.to,'no blink')
+U.controller,U.actors_of,U.find=controller,actors_of,find
+M.escalation=nil; bt.me=me
 io.stdout:write('world.raids wiring_test ok\n')
