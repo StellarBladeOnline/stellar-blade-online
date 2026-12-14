@@ -30,6 +30,8 @@ K, S = sc.K, sc.S
 rng = np.random.default_rng(7)
 # a MIC on MA_HumanSkin_Ver01 names its normal map BakedNormal (skinbake.py's roles); the others BaseNormal
 assert sc.normal_key({'roles': {'BaseNormal': 'BakedNormal'}}) == 'BakedNormal' and sc.normal_key({'textures': {}}) == 'BaseNormal'
+# a cloth MIC names its base colour as its cloth master does (Basecolor on most of them); a skin MIC BaseColor
+assert sc.color_key({'roles': {'BaseColor': 'Basecolor'}}) == 'Basecolor' and sc.color_key({'roles': {'BaseNormal': 'BakedNormal'}}) == 'BaseColor'
 
 # 1. EVE tone: her tone, EVE's skin 6 to 7 dE2000 away, a stocking EVE paints
 her_lin = np.array([0.55, 0.36, 0.27]); eve_lin = np.array([0.62, 0.45, 0.38]); her = K.lab(her_lin)

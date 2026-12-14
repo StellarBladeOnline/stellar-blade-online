@@ -195,6 +195,9 @@ def mic_for(lua, mics, mesh_obj, mat_obj):
 def normal_key(e):
     """The MIC's normal map parameter: its master's name for the role (BakedNormal on MA_HumanSkin_Ver01)."""
     return e.get('roles', {}).get('BaseNormal', 'BaseNormal')
+def color_key(e):
+    """The MIC's base colour parameter: its master's name for the role (Basecolor on most cloth masters)."""
+    return e.get('roles', {}).get('BaseColor', 'BaseColor')
 
 # ---- views ----
 def view(fw, up, c, w):
@@ -302,7 +305,7 @@ class Check:
         mesh = game_path(glb); out = set()
         for sl, mi in s.mi_of(glb).items():
             e = mic_for(s.lua, s.mics, mesh, K.objpath(mi))
-            if e: out |= {s.tex_file(e['textures'][k]) for k in ('BaseColor', normal_key(e)) if k in e['textures']} | {s.eve_skin(mi)[0]}
+            if e: out |= {s.tex_file(e['textures'][k]) for k in (color_key(e), normal_key(e)) if k in e['textures']} | {s.eve_skin(mi)[0]}
         return out
 
     def suit(s, glb):
@@ -326,7 +329,7 @@ class Check:
             p = dict(name=sl, m=m, cls=cls, w=K.winding_w(m['P'], m['N'], m['uv'], m['F'])[0], eve_file=fe, eve_tint=et, plain=mi_of.get(sl) in s.plains,
                      eve=s.lin(fe) if fe else np.full((2, 2, 3), 0.08, np.float32), normal=None)
             if e is not None:
-                fb = s.tex_file(e['textures']['BaseColor']); fmt = s.man['textures'].get(e['textures']['BaseColor'], {}).get('format')
+                fb = s.tex_file(e['textures'][color_key(e)]); fmt = s.man['textures'].get(e['textures'][color_key(e)], {}).get('format')
                 p.update(kind='skin_baked' if sl in mi_of else 'cloth', mic=e['mic'], base_file=fb, base=s.lin(fb), dxt5=fmt == 'PF_DXT5',
                          tint=np.array(e.get('vectors', {}).get('BaseTint', [1, 1, 1])[:3]))
                 if normal_key(e) in e['textures']: p['normal'] = K.image(s.tex_file(e['textures'][normal_key(e)]))
