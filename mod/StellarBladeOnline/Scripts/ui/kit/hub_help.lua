@@ -84,7 +84,13 @@ function HubHelp.new(o)
         note=nil
         if page then
             local f=word=='select' and r.select or r.step
-            if f then note=select(2,f(word=='left' and -1 or 1)) end
+            if f then
+                note=select(2,f(word=='left' and -1 or 1))
+                local now=list()
+                if now[focus] and now[focus].id~=r.id then -- Rows came or went above it.
+                    for i,n in ipairs(now) do if n.id==r.id then focus=i; break end end
+                end
+            end
         elseif word~='select' then return
         elseif r.id=='guide' then o.close(); o.actions.away('guide')
         elseif r.id=='report' then note=select(2,o.actions.act('report'))
