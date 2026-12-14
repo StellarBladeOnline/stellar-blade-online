@@ -219,6 +219,10 @@ return function(name)
         assert(capture_leave_out(0x999)==nil,'Another EVE: nothing left out')
         assert(capture_pose_source and capture_pose_source(0x100)==nil,'With bike off, no rig: no pose source')
         assert(capture_leave_values and capture_leave_values(0x100)==nil,'No sword glow: every value goes')
+        local glow,names=M.raid_glow,{Emissive_Color=true}
+        M.raid_glow={names=function(at) if at==0x100 then return names end end}
+        assert(capture_leave_values(0x100)==names and capture_leave_values(0x101)==nil,'The sword glow stays here')
+        M.raid_glow=glow
         package.preload[wiring],package.loaded[wiring]=nil,real
         StaticFindObject,UE.GetPlayer=find,nil
     end

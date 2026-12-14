@@ -635,7 +635,7 @@ assert(#published==3 and published[3]:match('^generation (%d+)')~=published[2]:m
     and published[3]:find('\nvalue 1 0 s Hue 8\n',1,true),published[3])
 raw[hair].SkeletalMesh=hair_mesh
 -- leave_values, asked with each dynamic instance's address: the names it gives stay on this PC. The same name on
--- another instance of the slot goes, and every value once it gives none.
+-- another instance of the slot goes. Every value goes once it gives none.
 raw[body].OverrideMaterials=slots(1,{mid})
 raw[mid].VectorParameterValues={vector('RootColor',1,0.5,0,1)}
 local left={[raw[mid].GetAddress()]={Scatter=true,RootColor=true}}
