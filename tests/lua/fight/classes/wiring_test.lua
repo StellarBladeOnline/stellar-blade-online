@@ -18,6 +18,7 @@
 -- The progress file of a save (fight/classes/progress/): its nodes change the tools, its XP comes from the ledger of
 -- Survival Protocol and from tools in a fight, under escalation's tier. No read or write in a frame. A damaged file is
 -- never written over. Survival Protocol or escalation off: no tool changes and nothing is lost.
+-- The class tree page on the Modes tab under the class page and sbo class tree, take and reset: the file they write.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
 local W=require('ui.text').en
@@ -36,8 +37,9 @@ end
 local COOP='mod=x steamid=7656\nslot=coop index=2 marker=none saves=coop\n'
 status=COOP
 load(true)
-assert(M.classes~=Loader.STUB and M.classes_page~=Loader.STUB and type(M.commands.class)=='function')
-assert(M.classes.state()==nil and M.classes_page.title(W)=='Class')
+assert(M.classes~=Loader.STUB and M.classes_page~=Loader.STUB and M.class_tree_page~=Loader.STUB
+    and type(M.commands.class)=='function')
+assert(M.classes.state()==nil and M.classes_page.title(W)=='Class' and M.class_tree_page.title(W)==nil)
 assert(M.run('class','pick','lancer')==true and M.classes.state()=='lancer')
 assert(files['sbo-class-7656-2.txt']=='v1 class=lancer\n')
 -- the Mending field's shows are kept loaded
@@ -48,7 +50,7 @@ assert(not table.concat(printed,'|'):find('paths kept already',1,true),'The keep
 -- the page stands on the Modes tab
 local modes
 for _,tab in ipairs(M.hub_tabs()) do if tab.id=='modes' then modes=tab end end
-assert(modes.title(W)==W.hub.tabs.modes)
+assert(modes.title(W)==W.hub.tabs.modes and M.class_tree_page.title(W)=='Class tree')
 -- another coop save, then the first again after a Lua reload
 status=COOP:gsub('index=2','index=0')
 assert(M.classes.state()==nil and M.run('class','pick','tachyon')==true)
@@ -60,7 +62,7 @@ assert(M.classes.state()=='lancer')
 local function refused(why,text)
     local id,no=M.classes.state()
     assert(id==nil and no==why,tostring(no))
-    assert(M.classes_page.title(W)==nil)
+    assert(M.classes_page.title(W)==nil and M.class_tree_page.title(W)==nil)
     local ok,no2=M.classes.pick('vitalist')
     assert(ok==false and no2==why)
     local ran,said=M.run('class','pick','vitalist')
@@ -434,6 +436,41 @@ ct.lock=15; assert(M.classes.use(1)==true)
 assert(#asks==first+2 and asks[first+1]=='228 SBApplyEffectMe 9101192' and asks[first+2]=='228 SBApplyEffectMe 9101101')
 no('wait',1,31)
 ct.lock=0
+-- the tree page and the command take the nodes, the class page shows the level. Escalation's tier opens the late ones
+files[FILE]=day_line():format(0,'-')..'lancer xp=86070 tree=2.0.0\n'
+esc={state='broken',tier=2}
+begin(); writes=0
+local function spot(page,id) for _,row in ipairs(page.rows(W)) do if row.id==id then return row end end end
+assert(spot(M.classes_page,'lancer').value=='Chosen, level 20' and spot(M.classes_page,'tachyon').value=='Level 1')
+assert(M.class_tree_page.title(W)=='Class tree' and spot(M.class_tree_page,'long_mark').value=='Taken')
+local ok,note=spot(M.class_tree_page,'deep_mark').select()
+assert(ok==false and note:sub(-#W.classes.tree.why_unread)==W.classes.tree.why_unread,note)
+esc.state='open'
+ok,note=spot(M.class_tree_page,'deep_mark').select()
+assert(ok and note:find('Select again to take it. Cost: 3.',1,true) and writes==0,note)
+ok,note=spot(M.class_tree_page,'deep_mark').select()
+assert(ok and note=='Deep mark taken. Points left: 14.' and writes==1,note)
+holds(0,'-','lancer xp=86070 tree=3.0.0\n')
+local ran,line=M.run('class','take','2')
+assert(ran and line:find('2 Long shot: Quick reload, next Heavy shot (Cost: 2); ',1,true),line)
+holds(0,'-','lancer xp=86070 tree=3.1.0\n')
+ran,line=M.run('class','take','1')
+assert(ran==false and line=='It needs Escalation tier 4.',line)
+ran,line=M.run('class')
+assert(ran and line:find('Scanner 31 s: ready; Long shot 31 s: ready',1,true),line)
+Player.engaged=function() return true end
+ran,line=M.run('class','reset')
+assert(ran==false and line==W.classes.why_fight,line)
+Player.engaged=function() return false end
+M.run('class','ready')
+assert(M.run('class','reset')); holds(0,'-','lancer xp=86070 tree=0.0.0\n')
+esc={state='open',tier=0}
+-- the Modes tab lists it: it opens on its level
+local opened
+for _,tab in ipairs(M.hub_tabs()) do
+    if tab.id=='modes' then tab.enter(M.class_tree_page,function(row) opened=row.id; return true end); tab.enter() end
+end
+assert(opened=='level','the tree page is not on the Modes tab')
 -- the later cast runs with the passes
 files[FILE]=day_line():format(0,'-')..'descender xp=283620 tree=0.4.0\n'
 files['sbo-class-7656-2.txt']='v1 class=descender\n'

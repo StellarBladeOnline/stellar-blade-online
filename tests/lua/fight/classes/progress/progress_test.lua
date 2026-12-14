@@ -141,7 +141,7 @@ end
 assert(p.why('vitalist',1,1)==nil and p.take('vitalist',1,1) and file()==HEAD..'vitalist xp=19470 tree=1.0.0\n')
 refused(1,1,'taken'); refused(1,3,'before'); refused(2,2,'before')
 assert(p.take('vitalist',1,2) and shape(p.of('vitalist'))=='19470 12 9 2.0.0')
-refused(1,3,'tier',2); g.tier=2
+refused(1,3,'tier',2); g.tier=false; refused(1,3,'unread'); g.tier=2
 assert(p.take('vitalist',1,3) and p.take('vitalist',2,1) and p.take('vitalist',2,2) and p.take('vitalist',3,1))
 refused(2,3,'points',1) -- 12 points, 10 spent.
 assert(p.take('vitalist',3,2) and file()==HEAD..'vitalist xp=19470 tree=3.2.2\n' and p.of('vitalist').points==0)

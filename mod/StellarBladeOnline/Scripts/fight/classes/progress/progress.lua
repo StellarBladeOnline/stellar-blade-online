@@ -145,11 +145,15 @@ function Progress.new(o)
         if full and told~=today then told=today o.say('day') end
         return true
     end
-    -- Why node n of branch b of class id cannot be taken (tree.lua's why, or the state), nil when it can.
+    -- Why node n of branch b of class id cannot be taken (tree.lua's why, unread in place of tier while the tier cannot
+    -- be told, or the state), nil when it can.
     function self.why(id,b,n)
         local p=self.of(id)
         if not p then return self.state() end
-        return Tree.why(p.tree,b,n,p.points,o.tier())
+        local tier=o.tier()
+        local why,x=Tree.why(p.tree,b,n,p.points,tier)
+        if why=='tier' and tier==false then return 'unread' end
+        return why,x
     end
     -- Takes it: true, or false, why and its number (write: the file was not written).
     function self.take(id,b,n)

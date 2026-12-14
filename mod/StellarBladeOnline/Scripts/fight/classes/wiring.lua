@@ -7,7 +7,8 @@
 -- The choice is one file a coop save, sbo-class-<SteamID>-<coop index>.txt. classes (choice.lua) answers state() for
 -- the other modules. The XP and the nodes of its classes are a second file, sbo-class-progress-<SteamID>-<coop
 -- index>.txt (progress/progress.lua). XP comes from Survival Protocol's Beta Seeds ledger and from tools used in a
--- fight (progress/xp.lua). Escalation's tier caps the level and opens the late nodes.
+-- fight (progress/xp.lua). Escalation's tier caps the level and opens the late nodes. The class tree page
+-- (ui/tree_page.lua, export class_tree_page, under the class page) and sbo class take the nodes.
 -- The tools have their data (classes.lua) and their table rows (rows/rows.lua, export class_rows, with the native link
 -- only: main/pass.lua asks them at the title and ticks them).
 -- classes.use(i) uses tool i of the class (tools/use.lua) and says a refusal on screen. main/pass.lua runs
@@ -24,7 +25,7 @@
 return {
 uses={'fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp','story.escalation',
     'world.raids'},
-exports={'classes','classes_page','class_rows'},
+exports={'classes','classes_page','class_tree_page','class_rows'},
 new=function(M)
 -- This save's key: the SteamID and the coop index; nil and why where classes are off.
 local function save()
@@ -89,7 +90,10 @@ local progress=Progress.new({
 local xp=require('fight.classes.progress.xp').new({progress=progress,tier=tier,fighting=fighting,clock=os.clock,log=log,
     class=function() return (M.classes.state()) end,ledger=function() return M.sp_raid.keys('') end})
 local Page=require('fight.classes.ui.page')
-M.classes_page=Page.new(M.classes)
+M.classes_page=Page.new({state=M.classes.state,pick=M.classes.pick,
+    level=function(id) return (progress.of(id) or {}).level end})
+M.class_tree_page=require('fight.classes.ui.tree_page').new({state=M.classes.state,progress=progress,tier=tier,
+    clock=os.clock})
 -- The Mending field's shows, loaded off the frame: its first use of a session gave a 280 ms frame (classes.lua).
 if M.link then require('core.keep').want(Classes.SHOWS) end
 M.class_rows=M.link and require('fight.classes.rows.rows').new({log=log,
@@ -181,7 +185,8 @@ function M.classes.use(i)
     return ok,why,n
 end
 return require('fight.classes.commands').new({state=M.classes.state,pick=M.classes.pick,use=M.classes.use,
-    open=function() return M.classes.open('key') end,left=use.left,band=use.band,fix=use.fix,ready=use.ready,
-    button=button.line,rows=function() return M.class_rows~=nil and M.class_rows.ready()==true end})
+    open=function() return M.classes.open('key') end,left=use.left,progress=progress,
+    band=use.band,fix=use.fix,ready=use.ready,button=button.line,
+    rows=function() return M.class_rows~=nil and M.class_rows.ready()==true end})
 end,
 }

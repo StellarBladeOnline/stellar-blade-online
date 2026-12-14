@@ -2,9 +2,9 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/ui/wheel.lua: the class wheel on the kit's wheel (ui/kit/wheel.lua, the runtime's M.wheel). Page 1 has
--- the tools of the class, each with its name and ready or the seconds left. The next page has the grenades EVE
--- carries, once the native part names them. It opens on the tools with nothing pointed at. A chosen tool is used (use),
--- which checks it and says a refusal. Nothing pauses. Words: the classes table of ui/text/.
+-- the tools of the class, each with its name, x2 while it holds two charges, and ready or the seconds left. The next
+-- page has the grenades EVE carries, once the native part names them. It opens on the tools with nothing pointed at. A
+-- chosen tool is used (use), which checks it and says a refusal. Nothing pauses. Words: the classes table of ui/text/.
 local Kit=require('ui.kit.wheel')
 local Classes=require('fight.classes.classes')
 local Wheel={}
@@ -15,14 +15,15 @@ local function grenades(rows)
     return slots
 end
 -- o: wheel() the kit's wheel; words() the player's; off() a why_ word while no tool may be used here, or nil and the
--- class; left(id) a tool's seconds; use(i) uses tool i; grenades() the owned ones' rows, nil while the native part has
--- not said them; grenade(slot) chooses one; log(text).
+-- class; left(id) a tool's seconds, then those its effect runs and its charges; use(i) uses tool i; grenades() the
+-- owned ones' rows, nil while the native part has not said them; grenade(slot) chooses one; log(text).
 function Wheel.new(o)
     local self={}
     local tools,off={},nil -- The tools' slots and off()'s word, as the last open and tick left them.
     local function label(t)
         for _,s in ipairs(tools) do
-            local name,left=t.tools[s.tool],o.left(s.tool)
+            local name,left,_,charges=t.tools[s.tool],o.left(s.tool)
+            if charges==2 then name=name..' x2' end
             s.label=left>0 and t.left:format(name,math.ceil(left)) or t.ready:format(name)
         end
     end
