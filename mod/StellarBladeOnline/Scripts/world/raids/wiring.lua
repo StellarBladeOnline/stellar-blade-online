@@ -63,7 +63,10 @@ local function installed()
     return type(list)=='table' and #list>0
 end
 -- SP installed: its ledger pays the open-world zones, which need no raid line.
-local function zoned() return type(sp.list())=='table' end
+local function zoned()
+    local list=sp.list() -- No value at all while online.modes.sp is off.
+    return type(list)=='table'
+end
 -- The gap rule's rows (zones/gap_rows.lua): asked at the title, ticked with M.raid. Then the rows on EVE
 -- (zones/gap.lua), through core/effect.lua's one call. Only once the native part's raidgap batch is in EffectTable and
 -- read back as written: no unknown ID is ever asked.
