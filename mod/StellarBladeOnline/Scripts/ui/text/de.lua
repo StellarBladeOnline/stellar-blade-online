@@ -825,6 +825,8 @@ return {
         why_bike='Steig zuerst vom Motorrad ab.',
         why_enemy='Kein Gegner ist nah genug.',
         why_wheel='Das Klassenrad lässt sich gerade nicht öffnen.',
+        new_level='%s: Level %d. Freie Punkte: %d.',
+        day_full='Deine Klassen haben alle EP für heute verdient.',
         page_tools='Werkzeuge',page_grenades='Granaten',ready='%s: bereit',left='%s: %d s',release='Loslassen: nutzen',
         why_wait='Dieses Werkzeug ist in %d s wieder bereit.'},
     escalation={title='Eskalation',no_save='Lade zuerst einen Koop-Spielstand',wait='Spielstand wird gelesen',

@@ -708,6 +708,8 @@ return {
         why_bike='先にバイクから降りてください。',
         why_enemy='近くに敵がいません。',
         why_wheel='クラスのホイールは今は開けません。',
+        new_level='%s：レベル%d。使えるポイント：%d。',
+        day_full='クラスは本日の経験値をすべて獲得しました。',
         page_tools='ツール',page_grenades='グレネード',ready='%s：使用可',left='%s：%d秒',release='離す：使う',
         why_wait='このツールはあと%d秒で使えます。'},
     escalation={title='エスカレーション',no_save='先に協力プレイ用セーブをロード',wait='このセーブを読み込み中',unfinished='先にストーリーをクリア',

@@ -806,6 +806,8 @@ return {
         why_bike='Nouse ensin moottoripyörän selästä.',
         why_enemy='Yksikään vihollinen ei ole tarpeeksi lähellä.',
         why_wheel='Luokkapyörää ei voi avata juuri nyt.',
+        new_level='%s: taso %d. Käytettäviä pisteitä: %d.',
+        day_full='Luokkasi ovat ansainneet päivän kaiken kokemuksen.',
         page_tools='Työkalut',page_grenades='Kranaatit',ready='%s: valmis',left='%s: %d s',release='Vapauta: käytä',
         why_wait='Tämä työkalu on valmis %d s:n päästä.'},
     escalation={title='Eskalaatio',no_save='Lataa ensin coop-tallennus',wait='Tallennusta luetaan',

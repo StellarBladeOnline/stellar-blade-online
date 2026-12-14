@@ -792,6 +792,8 @@ return {
         why_bike='Gå av motorsykkelen først.',
         why_enemy='Ingen fiende er nær nok.',
         why_wheel='Klassehjulet kan ikke åpnes akkurat nå.',
+        new_level='%s: nivå %d. Poeng å bruke: %d.',
+        day_full='Klassene dine har tjent all XP for i dag.',
         page_tools='Verktøy',page_grenades='Granater',ready='%s: klar',left='%s: %d s',release='Slipp: bruk',
         why_wait='Verktøyet er klart igjen om %d s.'},
     escalation={title='Eskalering',no_save='Last først inn en coop-lagring',wait='Lagringen leses',

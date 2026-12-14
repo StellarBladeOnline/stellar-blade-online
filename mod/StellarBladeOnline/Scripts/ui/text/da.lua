@@ -791,6 +791,8 @@ return {
         why_bike='Stig af motorcyklen først.',
         why_enemy='Ingen fjende er tæt nok på.',
         why_wheel='Klassehjulet kan ikke åbnes lige nu.',
+        new_level='%s: niveau %d. Point at bruge: %d.',
+        day_full='Dine klasser har tjent al XP for i dag.',
         page_tools='Værktøjer',page_grenades='Granater',ready='%s: klar',left='%s: %d s',release='Slip: brug',
         why_wait='Værktøjet er klar igen om %d s.'},
     escalation={title='Eskalering',no_save='Indlæs først et coop-gem',wait='Gemningen læses',

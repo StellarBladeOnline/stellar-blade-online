@@ -839,6 +839,12 @@ for name in pairs(CULTURES) do
         fits(name..'.classes.ready: '..k,c.ready:format(text),40)
         fits(name..'.classes.left: '..k,c.left:format(text,240),40)
     end
+    -- The notices of a class's new level and of a full day (fight/classes/wiring.lua), shown as they are.
+    for k,text in pairs(c.names) do
+        local said=c.new_level:format(text,30,30)
+        assert(specs(c.new_level)=='%s %d %d' and Chat.clean(said)==said,name..'.classes.new_level: '..k)
+    end
+    assert(not c.day_full:find('%',1,true) and Chat.clean(c.day_full)==c.day_full,name..'.classes.day_full')
     fits(name..'.classes.page_tools',c.page_tools,13)
     fits(name..'.classes.page_grenades',c.page_grenades..' 2',13)
     fits(name..'.classes.release',c.release,20)

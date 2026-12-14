@@ -820,6 +820,8 @@ return {
         why_bike='Bájate primero de la moto.',
         why_enemy='Ningún enemigo está lo bastante cerca.',
         why_wheel='La rueda de clase no se puede abrir ahora.',
+        new_level='%s: nivel %d. Puntos por gastar: %d.',
+        day_full='Tus clases ya ganaron toda la EXP de hoy.',
         page_tools='Herramientas',page_grenades='Granadas',ready='%s: lista',left='%s: %d s',release='Soltar: usar',
         why_wait='Esta herramienta estará lista en %d s.'},
     escalation={title='Escalada',no_save='Carga antes una partida coop',wait='Leyendo esta partida',

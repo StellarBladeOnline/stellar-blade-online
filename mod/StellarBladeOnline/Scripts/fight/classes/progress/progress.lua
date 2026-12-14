@@ -54,7 +54,7 @@ function Progress.text(s)
 end
 
 -- o: save() the save's key (its own file), nil where classes are off; read(key) that file's text, or nil and true when
--- it is there and cannot be read; write(key, text) true once on disk; tier() the escalation tier, nil while closed;
+-- it is there and cannot be read; write(key, text) true once on disk; tier() as xp.lua's, its false counts as closed;
 -- cooling() and fighting() as choice.lua's; day() the PC's date as 2026-12-14; clock() in seconds; say(id, ...) a
 -- notice: level (class, level, free points) and day (the XP of the day is full); log(text).
 function Progress.new(o)

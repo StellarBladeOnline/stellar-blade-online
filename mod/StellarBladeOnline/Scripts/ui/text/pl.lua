@@ -799,6 +799,8 @@ return {
         why_bike='Najpierw zejdź z motocykla.',
         why_enemy='Żaden wróg nie jest dość blisko.',
         why_wheel='Nie można teraz otworzyć koła klasy.',
+        new_level='%s: poziom %d. Punkty do wydania: %d.',
+        day_full='Twoje klasy zdobyły już całe dzisiejsze PD.',
         page_tools='Narzędzia',page_grenades='Granaty',ready='%s: gotowe',left='%s: %d s',release='Puść: użyj',
         why_wait='To narzędzie będzie gotowe za %d s.'},
     escalation={title='Eskalacja',no_save='Najpierw wczytaj zapis coop',wait='Trwa odczyt tego zapisu',

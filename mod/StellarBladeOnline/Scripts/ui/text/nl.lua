@@ -804,6 +804,8 @@ return {
         why_bike='Stap eerst van de motor.',
         why_enemy='Geen vijand is dichtbij genoeg.',
         why_wheel='Het klassewiel kan nu niet open.',
+        new_level='%s: level %d. Punten te besteden: %d.',
+        day_full='Je klassen hebben alle XP van vandaag verdiend.',
         page_tools='Hulpmiddelen',page_grenades='Granaten',ready='%s: klaar',left='%s: %d s',release='Loslaten: gebruiken',
         why_wait='Dit hulpmiddel is over %d s weer klaar.'},
     escalation={title='Escalatie',no_save='Laad eerst een coopsave',wait='Deze save wordt gelezen',

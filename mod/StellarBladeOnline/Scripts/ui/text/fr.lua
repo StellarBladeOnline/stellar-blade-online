@@ -824,6 +824,8 @@ return {
         why_bike="Descends d'abord de la moto.",
         why_enemy="Aucun ennemi n'est assez proche.",
         why_wheel="La roue de classe ne peut pas s'ouvrir maintenant.",
+        new_level='%s : niveau %d. Points à dépenser : %d.',
+        day_full="Tes classes ont gagné toute l'XP du jour.",
         page_tools='Outils',page_grenades='Grenades',ready='%s : prêt',left='%s : %d s',release='Relâcher : utiliser',
         why_wait='Cet outil est prêt dans %d s.'},
     escalation={title='Escalade',no_save="Chargez d'abord une partie coop",wait='Lecture de cette sauvegarde',

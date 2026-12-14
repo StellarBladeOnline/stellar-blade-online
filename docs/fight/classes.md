@@ -2,8 +2,8 @@
 
 Module `fight.classes`. A player chooses one of 8 classes on each coop save. Each class has two or three tools. Holding
 the grenade button opens their wheel in place of the game's grenade wheel. The choice, the 17 tools and `sbo class`
-worked in a game test on 14 December 2026 (71af20850). The wheel, the grenade button and the rows for a locked enemy
-have not run in the game.
+worked in a game test on 14 December 2026 (71af20850). The wheel, the grenade button, the rows for a locked enemy and
+the class progress have not run in the game.
 
 ## What players see
 
@@ -73,13 +73,17 @@ screen says it and the button is the game's for 2 s.
 | `fight/classes/ui/page.lua` | the page |
 | `fight/classes/ui/wheel.lua` | the class wheel's pages on the kit's wheel (`ui/kit/wheel.lua`) and what a choice does |
 | `fight/classes/commands.lua` | `sbo class` |
-| `fight/classes/tools/cooldown.lua` | the seconds left of each tool |
-| `fight/classes/tools/use.lua` | a tool used: the checks, the tier band, the one effect put on EVE |
+| `fight/classes/tools/cooldown.lua` | the seconds each tool owes and those its effect runs |
+| `fight/classes/tools/use.lua` | a tool used: the checks, the tier band, the effect put on EVE, what the nodes add to it |
+| `fight/classes/progress/progress.lua` | the XP and the nodes of one save: the curve, the caps, the file |
+| `fight/classes/progress/xp.lua` | the XP read from the Beta Seeds ledger and from tools |
+| `fight/classes/progress/nodes.lua` | the 96 nodes, data only |
+| `fight/classes/progress/tree.lua` | what the nodes taken make of a tool, why a node cannot be taken |
 | `fight/classes/rows/list.lua` | the tools' table rows as the native part writes them, for the read-back |
 | `fight/classes/rows/rows.lua` | asks for the rows at the title and reads them back |
 | `fight/classes/wheel/button.lua` | the grenade button: asks the native part for it, polls the hold each frame, reads the grenades and the locked enemy's distance |
 | `fight/classes/wheel/keys.lua` | the player's buttons of the grenade action, read from the game's input settings |
-| `fight/classes/wiring.lua` | the save's key, where the tools are off, what the tools read of other modules, the exports `classes`, `classes_page` and `class_rows` |
+| `fight/classes/wiring.lua` | the save's key, the two files, where the tools are off, what the tools read of other modules, the exports `classes`, `classes_page` and `class_rows` |
 | `native/src/fight/classes/classes_rows.h` | the rows: the `classes` batch |
 | `native/src/fight/classes/wheel/hold.h` | the detour's bytes, the game's checks it repeats and the hold from the ask to the release |
 | `native/src/fight/classes/wheel/grenade.h` | the list of the grenades carried and the guard of a choice |
@@ -102,7 +106,7 @@ screen in the menu's words, asks nothing of the game and starts no cooldown. The
 1. A class is chosen on a coop save, out of Online, and the tools' rows are in.
 2. No race, no match lobby (score attack, the Doro races, PvP), not in the SBO lobby, no `sbo pvp`.
 3. SBO's rifle is put away. EVE is not on the bike.
-4. The tool is ready and 1 s has passed since another one.
+4. The tool is ready, its own effect has ended and 1 s has passed since another one.
 5. EVE is in the world and alive, with no warp or respawn under way and no cutscene: the status line's `theater=` names
    none and no level sequence holds her.
 6. For a tool with a range, a living enemy within that range plus 3 m. It need not have seen EVE. SB measures to an
@@ -126,6 +130,58 @@ Stasis and the slow field have a row for each tier band: a for tiers 0 to 2, b f
 from the highest of three tiers: world tiers' enemies within 30 m (`M.tiers.near(30)`, among the 4 nearest), the raid
 boss that is up (`M.raid.tier()`) and the Survival Protocol run (`M.sp_party.tier()`). A run whose tier is not read gives
 c.
+
+## Levels and nodes
+
+Each class has a level from 1 to 30 on each coop save. Level n takes 30 x n x n XP after level n-1. A level gives one
+point. The points buy nodes in the class's three branches of four. Node n costs n points and needs the node before it.
+Node 3 also needs escalation tier 2, node 4 tier 4. No page shows this yet, so nodes cannot be taken in the game.
+
+| Where the XP comes from | XP |
+|---|---|
+| A raid zone or arena boss | 100 x its tier or the player's, the lower one. A fifth of it for a boss two or more tiers below the player |
+| A Survival Protocol run, world tier kills | 10 for each Beta Seed paid |
+| A class tool used while an enemy within 30 m fights | 2 |
+
+`M.classes.tick` reads the Beta Seeds ledger every 10 s through `M.sp_raid.keys('')`. Each line counts once, for the
+class chosen at that moment. Tool XP waits in memory for the next line, 30 s after the last write at most. Nothing is
+read or written in a frame. One read of 2,000 ledger lines took 6 ms outside the game.
+
+Escalation's tier sets the highest level and the XP of a day:
+
+| Escalation | closed | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|---|---|
+| Highest level | 3 | 5 | 8 | 12 | 15 | 20 | 25 | 30 |
+| XP a day, all classes together | 2,000 | 2,000 | 3,000 | 4,000 | 5,000 | 6,000 | 7,000 | 8,000 |
+
+XP over either limit is lost. A class three or more levels below the best one gets up to 7 times the XP. While
+Escalation's file does not read, or its module is off, nothing counts and the ledger's lines wait. A new level and a
+full day are said on screen.
+
+The file is `sbo-class-progress-<SteamID>-<coop index>.txt` in the mod's folder:
+
+```
+v1 day=2026-12-14 got=1240 last=pay:wt-12
+vitalist xp=20110 tree=3.2.0
+```
+
+`got` is the XP counted that day, `last` the newest ledger line counted, `tree` the nodes taken in each branch. A file
+that does not parse in full is never written over: the tools work without nodes and no XP counts until it is repaired.
+A file another program holds is read again every second. The key is the slot: a new game in it finds the old classes.
+
+`Tree.tool(class, taken, i)` gives tool `i` as the nodes make it. With no node it is the tool of `classes.lua`: one row,
+one cooldown. Nodes can change its row, time, range and cooldown. They can also do this:
+
+- Second charge: each use adds one cooldown to what the tool owes. It is ready while it owes one cooldown or less.
+- Seconds off: the other tool owes that many seconds less, never under 0.
+- More rows: they go on EVE right after the tool's own. One of them can be another tool of the class. That one starts
+  no cooldown and none of its own nodes' extras. It is left out while it runs already. It is not ready until it ends.
+- Later casts: After shock and Double shot ask the tool's row again after 2 s, Second fill fills the shield after 10 s.
+  The 250 ms pass counts them down. They are dropped at another save, where the tools are off and while EVE cannot use
+  one.
+
+A tool's effect starts again only after it ended plus 0.5 s, 1.5 s after its last start at least. The game refuses a
+second Brace, Barrier, Sentry or Long shot while one runs. Two counter windows would add up.
 
 ## The wheel opened
 
@@ -161,7 +217,7 @@ then selects it as the game's wheel does.
 A tool is one EffectTable row put on EVE. The `classes` batch adds 94 EffectTable rows (IDs 9101001 to 9101194) and 6
 TargetFilterTable rows (9101901 to 9101906) through SB's own AddRow, as every batch of `native/src/rows/rows.h`. The
 tools below use the first 45 and 5. The others, 9101101 to 9101194 and 9101906, are for the class trees
-(`fight/classes/progress/nodes.lua`). No tool asks for them yet. The batch needs no pak and no Survival Protocol.
+(`fight/classes/progress/nodes.lua`). The batch needs no pak and no Survival Protocol.
 Mending field uses SB's own `Item_Heal_Grenade` (8000117). The keep (`core/keep.lua`) loads what its effects show ahead:
 the first field of a session gave a 280 ms frame in the game test.
 
@@ -214,9 +270,12 @@ Five facts of the game set their numbers:
 `tests/lua/fight/classes/`: `classes_test.lua` (the data and its words), `choice_test.lua` (the file, the refusals),
 `ui/page_test.lua` (the page in the SBO menu's tab), `ui/wheel_test.lua` (the wheel's pages, its seconds, a choice, the
 grenades' rows), `commands_test.lua` (`sbo class`), `tools/cooldown_test.lua` (the
-seconds on a fake clock: a pause, a map load, the gap between two tools), `tools/use_test.lua` (each refusal, the band's
-row, the test words), `wiring_test.lua` (the save's key, the refusals, where the tools are off, the band, the
-wheel by mouse, by pad and by the held grenade button, and when the rows are asked, through `main.lua`),
+seconds on a fake clock: a pause, a map load, the gap between two tools, two charges), `tools/use_test.lua` (each
+refusal, the band's row, the test words, every class's full tree, the later casts), `tools/plain_test.lua` (with no
+node each tool is the one of the game test, over 40,000 random steps), `progress/progress_test.lua`,
+`progress/xp_test.lua` and `progress/tree_test.lua` (the curve, the caps and the file; each ledger line; each node and
+every mix of them), `wiring_test.lua` (the save's key, the progress file, the refusals, where the tools are off, the
+band, the wheel by mouse, by pad and by the held grenade button, and when the rows are asked, through `main.lua`),
 `wheel/button_test.lua` (the requests, the hold, the grenades, the locked enemy), `wheel/keys_test.lua` (which buttons
 can hold the wheel), `rows/list_test.lua` (the Lua list against the
 native rows and the tools' times), `rows/rows_test.lua` (the ask at the title, the read-back, each refusal) and

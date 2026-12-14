@@ -645,6 +645,8 @@ return {
         why_bike='请先下摩托车。',
         why_enemy='附近没有敌人。',
         why_wheel='现在无法打开职业轮盘。',
+        new_level='%s：等级%d。可用点数：%d。',
+        day_full='你的职业已获得今天全部的经验值。',
         page_tools='工具',page_grenades='手雷',ready='%s：就绪',left='%s：%d秒',release='松开：使用',
         why_wait='该工具将在%d秒后就绪。'},
     escalation={title='升级挑战',no_save='请先加载合作存档',wait='正在读取此存档',unfinished='请先通关剧情',

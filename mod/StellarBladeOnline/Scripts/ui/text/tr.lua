@@ -804,6 +804,8 @@ return {
         why_bike='Önce motosikletten in.',
         why_enemy='Yeterince yakında düşman yok.',
         why_wheel='Sınıf çarkı şu anda açılamıyor.',
+        new_level='%s: seviye %d. Harcanacak puan: %d.',
+        day_full="Sınıfların bugünün bütün XP'sini kazandı.",
         page_tools='Araçlar',page_grenades='Bombalar',ready='%s: hazır',left='%s: %d sn',release='Bırak: kullan',
         why_wait='Bu araç %d sn sonra hazır.'},
     escalation={title='Tırmanış',no_save='Önce bir coop kaydı yükle',wait='Bu kayıt okunuyor',

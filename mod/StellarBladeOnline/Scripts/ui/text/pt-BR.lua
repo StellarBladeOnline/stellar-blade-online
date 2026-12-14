@@ -815,6 +815,8 @@ return {
         why_bike='Desça primeiro da moto.',
         why_enemy='Nenhum inimigo está perto o bastante.',
         why_wheel='A roda da classe não pode abrir agora.',
+        new_level='%s: nível %d. Pontos para gastar: %d.',
+        day_full='Suas classes já ganharam todo o XP de hoje.',
         page_tools='Ferramentas',page_grenades='Granadas',ready='%s: pronta',left='%s: %d s',release='Soltar: usar',
         why_wait='Esta ferramenta fica pronta em %d s.'},
     escalation={title='Escalada',no_save='Carregue antes um jogo salvo coop',wait='Lendo este jogo salvo',

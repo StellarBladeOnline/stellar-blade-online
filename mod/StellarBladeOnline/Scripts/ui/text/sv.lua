@@ -786,6 +786,8 @@ return {
         why_bike='Kliv av motorcykeln först.',
         why_enemy='Ingen fiende är tillräckligt nära.',
         why_wheel='Klasshjulet kan inte öppnas just nu.',
+        new_level='%s: nivå %d. Poäng att använda: %d.',
+        day_full='Dina klasser har tjänat all XP för i dag.',
         page_tools='Verktyg',page_grenades='Granater',ready='%s: klart',left='%s: %d s',release='Släpp: använd',
         why_wait='Verktyget är klart igen om %d s.'},
     escalation={title='Eskalering',no_save='Ladda först en coop-sparfil',wait='Sparfilen läses',

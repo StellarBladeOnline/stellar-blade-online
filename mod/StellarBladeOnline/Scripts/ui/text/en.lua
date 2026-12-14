@@ -961,6 +961,8 @@ return {
         why_bike='Get off the bike first.',
         why_enemy='No enemy is close enough.',
         why_wheel='The class wheel cannot open right now.',
+        new_level='%s: level %d. Points to spend: %d.',
+        day_full='Your classes have earned all XP of today.',
         page_tools='Tools',page_grenades='Grenades',ready='%s: ready',left='%s: %d s',release='Release: use',
         why_wait='This tool is ready again in %d s.'},
     -- Raid bosses (world/raids/raid.lua): near, the boss is up; paid, its kill paid; refund, the warp's price paid
