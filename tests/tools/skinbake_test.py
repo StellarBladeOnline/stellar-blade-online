@@ -665,6 +665,13 @@ _, tj0, bj0 = Lj.closest(xj, nj); qj0 = Lj.at(tj0, bj0, Lj.P); gap = lambda q: n
 assert (sj == 1).all() and gap(qj).min() > 0.002, (np.unique(sj), gap(qj).min())
 assert gap(qj0).min() < 1e-6, 'the closest points do not pile up on her rows\' edge: the test cannot fail'
 
+# 19d. her rows' triangles with a corner within 4 cm of the extra skin's vertices follow the normals (her buttocks and
+# lower back take her texels from 3 to 4 cm away), the others do not. Her rows: x 0 to 10 cm, the extra skin x 10 to 12
+Hr = sheet(np.arange(0, 10.01, 0.5), np.arange(0, 2.01, 0.5), 0.0); Xr = sheet(np.arange(10, 12.01, 0.5), np.arange(0, 2.01, 0.5), 0.0); nr = len(Hr[3])
+Ln = sb.Surface(np.r_[Hr[0], Xr[0]], np.r_[Hr[1], Xr[1]], np.r_[Hr[2], Xr[2] + [0, 0.5]], np.r_[Hr[3], Xr[3] + len(Hr[0])], rows=np.r_[np.zeros(nr, int), np.full(len(Xr[3]), 10)])
+fw = sb.follows_normals(Ln); cx = Ln.P[Ln.F[:nr]][:, :, 0].max(1)
+assert fw[nr:].all() and (fw[:nr] == (cx > 6.0 + 1e-9)).all(), sorted(set(cx[fw[:nr]].tolist()))[:3]
+
 # 20. the foot pose fit: a made-up flat foot (ankle cF, toe joint cT, the forefoot bent to one side, thin toes, a calf
 # part that stays) posed by known numbers is found again from the landed foot
 cF, cT = np.array([0, 0, 10.0]), np.array([10.0, 0, 2.0]); rng = np.random.default_rng(5); ax_, lat_, _ = sb.foot_axes(cF, cT)
@@ -783,6 +790,10 @@ for st_ in (3, 1):
         assert abs(lily_[(txb == 37) & (tyb == 25), 0][0] - v13) < 0.005, 'the fade is no smoothstep over the width'
         assert np.allclose(lily_[np.abs(txb - 49.5) > w_ + 1, 0], np.where(txb < 50, 0.1, 0.5)[np.abs(txb - 49.5) > w_ + 1]), 'the fade reaches too far'
     else: assert np.isclose(b0, 0.1) and np.isclose(b1, 0.5), 'status 1 texels were cross faded'
+# the fade's width scales with the texture: 16 texels at 2048 (the same 1.2 cm on EVE's feet)
+lily_, _ = bh_.her_maps(tyb, txb, np.full(len(tyb), 3, np.int8), lb, np.zeros((len(tyb), 2, 2)), fl_, np.zeros(len(tyb), int), 2048)
+a13 = 0.5 * (1 - sb.smooth(13 / 16)); assert abs(lily_[(txb == 37) & (tyb == 25), 0][0] - ((1 - a13) * 0.1 + a13 * 0.5)) < 0.005, 'the fade at 2048 is not 16 texels wide'
+assert np.isclose(lily_[(txb == 32) & (tyb == 25), 0][0], 0.1), 'the fade at 2048 reaches past 16 texels'
 # a UV seam of one of the unit's meshes along x = 49 inside the EVE island: both its sides keep what they read there
 lily_, _ = bh_.her_maps(tyb, txb, np.full(len(tyb), 3, np.int8), lb, np.zeros((len(tyb), 2, 2)), fl_, np.zeros(len(tyb), int), SZ_, txb == 49)
 at_ = lambda x: lily_[(txb == x) & (tyb == 25), 0][0]
