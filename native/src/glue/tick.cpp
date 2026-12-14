@@ -632,7 +632,8 @@ extern "C" __declspec(dllexport) int sbo_pad(void *) noexcept {
 // window or the poll was lost, else 0. The detour takes a hold only while this is polled. Never throws, never waits.
 extern "C" __declspec(dllexport) int sbo_tool(void *) noexcept {
   using namespace sbo::pose;
-  return tool_hold.poll(GetTickCount64(), game_in_front(), tool_down() == tool_hold.device());
+  return tool_hold.poll(GetTickCount64(), game_in_front(),
+                        sbo::class_wheel::held(tool_hold.device(), tool_pad_down(), tool_key_down()));
 }
 // The metres to the enemy EVE is locked on to, rounded up (fight/classes/wheel/lock.h; Lua passes 60): 0 for none, for a
 // dead one and for one farther than 60 m. Read on the game thread when a tool is used, under the class wheel's latch.

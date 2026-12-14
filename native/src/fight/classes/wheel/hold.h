@@ -76,8 +76,8 @@ inline Patch patch(bool want, bool blocked, bool faulted, bool refused, bool pat
 
 // What FUN_141e34d00 reads before it opens the wheel of kind 2, in its order.
 constexpr uint64_t kWorld = 0x1470373d0; // SB's world object (its getter 0x141a98b50).
-constexpr size_t kActors = 0xc8;          // world: the list of EVE's actors; its array, count and index:
-constexpr size_t kActorsData = 0x28, kActorsCount = 0x30, kActorsIndex = 0x3c;
+constexpr size_t kActors = 0xc8;          // world: SB's actor manager; its array of all actors, their count and the
+constexpr size_t kActorsData = 0x28, kActorsCount = 0x30, kActorsIndex = 0x3c; // index of the player's own.
 constexpr size_t kActorPart = 0x10;       // actor: the part whose vtable slot +0x80 gives the state object;
 constexpr size_t kStateSlot = 0x80, kStateValue = 0x24; // its dword must be 1 when there is one.
 constexpr size_t kWorldBusy = 0x350;      // world: a dword above 0 refuses.
@@ -107,6 +107,10 @@ inline bool opens(const Open &o) {
 
 // The hold from the detour's ask to the button's release, the game thread's alone. sbo_tool polls it each frame.
 enum class Device : uint8_t { none, pad, key };
+// pad, key: the player's button is down on it. opener: which device a hold is taken for, the pad first. held: whether
+// the button of d, the device that opened the hold, is still down. The other device never ends a hold.
+inline Device opener(bool pad, bool key) { return pad ? Device::pad : key ? Device::key : Device::none; }
+inline bool held(Device d, bool pad, bool key) { return d == Device::pad ? pad : d == Device::key && key; }
 // sbo_tool's answers. Each of the asks, released and lost is given once.
 enum Answer : int { kNothing = 0, kAskedPad = 1, kAskedKey = 2, kHeld = 3, kReleased = 4, kLost = 5, kAnswers = 5 };
 // Armed only while Lua polled in the last 500 ms: a Lua that died or reloads gives SB's wheel back.

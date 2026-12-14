@@ -31,15 +31,13 @@ DWORD tool_thread = 0;
 uint64_t tool_next = 0;
 constexpr uint64_t kToolMs = 250; // The grenades are read this often.
 
-// The device whose hold button is down now, as of the pads' last poll.
-sbo::class_wheel::Device tool_down() {
-  using sbo::class_wheel::Device;
-  if (pad.held() & tool_pad)
-    return Device::pad;
+// Whether the hold button is down on the pad, as of the pads' last poll, and on the keyboard or mouse now.
+bool tool_pad_down() { return (pad.held() & tool_pad) != 0; }
+bool tool_key_down() {
   for (const auto &key : tool_keys)
     if (const int vk = key; vk && (GetAsyncKeyState(vk) & 0x8000))
-      return Device::key;
-  return Device::none;
+      return true;
+  return false;
 }
 uintptr_t tool_ptr(uintptr_t from, size_t offset) {
   const uintptr_t p = game::plausible(from) ? at<uintptr_t>(from + offset) : 0;
@@ -91,7 +89,7 @@ __declspec(noinline) bool tool_step(void *hud, int kind) {
   namespace cw = sbo::class_wheel;
   const uintptr_t h = reinterpret_cast<uintptr_t>(hud);
   const bool again = tool_hold.busy();
-  const cw::Device by = game_in_front() ? tool_down() : cw::Device::none;
+  const cw::Device by = game_in_front() ? cw::opener(tool_pad_down(), tool_key_down()) : cw::Device::none;
   if (!cw::take(tool_hold, kind, tool_on && !blocked, GetTickCount64(), by, [h] { return tool_open(h); }))
     return false;
   *reinterpret_cast<volatile int32_t *>(h + cw::kPressed) = 0;

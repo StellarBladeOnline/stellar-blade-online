@@ -68,6 +68,13 @@ int main() {
   o = seen(), o.no_grenade = 1;
   assert(!opens(o));
 
+  // The device: the pad opens first. Only the opener's own button ends a hold, whatever the other device does.
+  assert(opener(true, true) == Device::pad && opener(false, true) == Device::key);
+  assert(opener(false, false) == Device::none);
+  assert(held(Device::key, false, true) && held(Device::key, true, true) && !held(Device::key, true, false));
+  assert(held(Device::pad, true, false) && held(Device::pad, true, true) && !held(Device::pad, false, true));
+  assert(!held(Device::none, true, true));
+
   // The detour. reads: how often it made SB's checks.
   int reads = 0;
   const auto fine = [&] { return ++reads, seen(); };
@@ -89,6 +96,10 @@ int main() {
   // The keyboard's. Another window in front loses the hold.
   assert(take(h, kGrenades, true, 1564, Device::key, fine) && h.poll(1580, true, true) == kAskedKey);
   assert(h.poll(1596, false, true) == kLost && h.poll(1612, true, true) == kNothing);
+  // A pad button pressed in a keyboard hold does not end it. The key's release does.
+  assert(take(h, kGrenades, true, 1612, Device::key, fine) && h.poll(1612, true, true) == kAskedKey);
+  assert(h.poll(1612, true, held(h.device(), true, true)) == kHeld);
+  assert(h.poll(1612, true, held(h.device(), true, false)) == kReleased);
   // Lua stopped polling in a hold: SB's wheel opens again, then the next poll loses the hold.
   assert(take(h, kGrenades, true, 1612, Device::key, fine) && h.poll(1628, true, true) == kAskedKey);
   assert(!take(h, kGrenades, true, 2129, Device::key, fine));
