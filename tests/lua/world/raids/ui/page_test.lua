@@ -154,6 +154,25 @@ f.phase='up'; assert(not ids(p.rows(W)):find('glow',1,true),'Not while a raid is
 -- An unread ledger: every colour is locked, never a raise.
 f.lines=nil; f.now=f.now+5; assert(ids(p.rows(W)):find('glow3|Tier 3  C3|Locked',1,true))
 
+-- SP gone with a colour picked: the page keeps its title and its glow rows, so Off can be picked. The title goes then.
+local raids=f.raids
+for _,none in ipairs({{},false}) do
+    f.raids=none
+    glow.now,glow.why=3,nil
+    local alone=Page.new({installed=function() return false end,list=function() return f.raids or nil,'no SP' end,
+        points=function() end,keys=function() end,state=function() return {phase=f.phase} end,
+        clock=function() return f.now end,glow={state=function() return glow.now end,
+            pick=function(n) glow.now=n return true end}})
+    assert(alone.title(W)=='Raid bosses')
+    rows=alone.rows(W)
+    assert(rows[2].id=='none' and rows[3].head and rows[4].id=='glow0' and rows[7].value=='Chosen' and #rows==10,
+        ids(rows))
+    f.phase='up'; assert(not ids(alone.rows(W)):find('glow',1,true)); f.phase='idle'
+    assert(rows[4].select()==true and glow.now==0 and alone.title(W)==nil)
+    glow.now=nil; assert(alone.title(W)==nil and #alone.rows(W)==2)
+end
+f.raids=raids
+
 -- No title (the page leaves the Modes tab) while SP has no raid line.
 local here=false
 local q=Page.new({installed=function() return here end})

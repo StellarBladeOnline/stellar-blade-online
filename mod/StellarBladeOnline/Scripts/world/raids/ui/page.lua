@@ -11,6 +11,7 @@
 -- raid_glow tables of ui/text/.
 -- Last, outside a raid, the glow of EVE's sword (glow/glow.lua): Off and the six raid tiers' colours. Select picks one.
 -- A locked one says which kill unlocks it. No such rows while the glow is off here (no coop save, Online, sbo off).
+-- With no raid line of SP the page stays while a colour is picked, so Off can be picked.
 local Line=require('core.line')
 local Clock=require('world.raids.clock')
 local Rules=require('world.raids.rules')
@@ -47,7 +48,7 @@ function Page.new(o)
     end
     local function glow_rows(rows,w)
         local now=o.glow and o.glow.state()
-        if not now then return end
+        if not now or o.state().phase~='idle' then return end
         local r,g=w.raids,w.raid_glow
         head(rows,'h_glow',g.title)
         local open=Glow.unlocked(read().lines or {})
@@ -60,8 +61,10 @@ function Page.new(o)
                 end))
         end
     end
-    -- No title (no row on the Modes tab) while o.installed() says SP has no raid line.
-    function self.title(w) if not o.installed or o.installed() then return w.raids.title end end
+    -- No title (no row on the Modes tab) while o.installed() says SP has no raid line and no glow is picked.
+    function self.title(w)
+        if not o.installed or o.installed() or (o.glow and o.glow.state() or 0)>0 then return w.raids.title end
+    end
     function self.rows(w)
         local r,rows=w.raids,{}
         if o.state().phase~='idle' then
@@ -74,10 +77,12 @@ function Page.new(o)
         local list,why=o.list()
         if not list then
             add(rows,'none',r.missing,'',once(function() return false,why end))
+            glow_rows(rows,w)
             return rows
         end
         if #list==0 then
             add(rows,'none',r.no_raid,'',once(function() return false,r.no_raid end))
+            glow_rows(rows,w)
             return rows
         end
         local ledger,now,world=read().lines,o.unix(),nil
@@ -99,7 +104,7 @@ function Page.new(o)
                 return start()
             end)
         end
-        if o.state().phase=='idle' then glow_rows(rows,w) end
+        glow_rows(rows,w)
         return rows
     end
     return self

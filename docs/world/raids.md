@@ -2,7 +2,7 @@
 
 Raid bosses are Survival Protocol's (SP's) raid lines, fought for Beta Seeds. The module is `world.raids`. SP is a
 separate mod: the bosses' names and stats come from its `sbo-catalogue.txt` at run time. Without SP's raid lines the
-page has no row, the kiosk shows no hint and the flow writes nothing.
+page has no raid, the kiosk shows no hint and the flow writes nothing.
 
 Its lines go to `UE4SS.log` as `[SBO][RAID]`. It has not been tested in game.
 
@@ -152,7 +152,9 @@ shows a notice that names the tier and the page.
 **Choosing.** The rows are at the end of the Raid bosses page, outside a raid: Off, then one row per tier. Select picks at
 once. A locked row says which kill unlocks it. The default is Off. The pick is kept per Steam account and save slot in
 `sbo-raid-glow-<steamid>-<index>.txt` in `Mods\StellarBladeOnline` (`v1 glow=<0-6>`), written through a `.tmp` and a
-rename. A missing or bad file reads as Off. The player's save is never touched. Delete the file to go back to Off.
+rename. A missing or bad file reads as Off. The player's save is never touched. Delete the file while the game is
+closed to go back to Off. Without SP's raid lines the page stays on the Modes tab while a colour is picked, so Off can
+still be picked.
 
 **On the sword.** `glow/sword.lua` finds the sword through `WeaponComponent` of EVE's Blueprint, with no scan. It looks
 every 250 ms while a colour is picked and makes no engine call while the pick is Off. It writes two slots a pass.
