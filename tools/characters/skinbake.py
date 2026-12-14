@@ -846,31 +846,48 @@ def seam_texels(V, F, SZ):
     i = np.repeat(np.arange(len(E)), n); t = (np.arange(n.sum()) - np.repeat(np.cumsum(n) - n, n)) / np.maximum(n[i] - 1, 1)
     q = np.floor(a[i] + t[:, None] * d[i]).astype(np.int64) % SZ; out[q[:, 1], q[:, 0]] = True
     return out
-def blend_islands(ty, tx, lab_, eisl, maps, w, seam=None):
+def _blend_region(ty, tx, lab_, seam, w):
+    """blend_islands() on the texels of one EVE island or a part of one: per texel the texel it fades with (an index into
+    these texels, -1 none) and its weight."""
+    n = len(ty); src = np.full(n, -1); a = np.zeros(n, np.float32)
+    y0, x0 = ty.min() - w - 1, tx.min() - w - 1; h, wd = ty.max() + w + 2 - y0, tx.max() + w + 2 - x0
+    yy, xx = ty - y0, tx - x0; gi = np.full((h, wd), -1); gi[yy, xx] = np.arange(n); gl = np.full((h, wd), -2); gl[yy, xx] = lab_
+    sg = np.zeros((h, wd), bool)
+    if seam is not None: sg[yy, xx] = seam
+    edge = smooth((np.sqrt(nearest_of((gl == -2) | sg, EDGE_KEEP + 1, np.ones((h, wd), bool))[2]) - 1) / EDGE_KEEP)   # 0 on a UV seam
+    for i in np.unique(lab_):
+        o = np.nonzero(lab_ == i)[0]; foreign = (gl != i) & (gl > -2)
+        if not foreign.any(): continue
+        NY, NX, D = nearest_of(foreign, w, gl > -2); jy, jx, r = NY[yy[o], xx[o]], NX[yy[o], xx[o]], np.sqrt(D[yy[o], xx[o]])
+        ry, rx = 2 * jy - yy[o], 2 * jx - xx[o]   # the mirror image across that texel, else that texel (a ragged border)
+        near_ = (jy >= 0) & (r < w); ok = near_ & (ry >= 0) & (ry < h) & (rx >= 0) & (rx < wd); ry, rx = np.where(ok, ry, 0), np.where(ok, rx, 0)
+        k = gi[ry, rx]; ok &= (k >= 0) & (gl[ry, rx] != i); k = np.where(ok, k, gi[np.where(near_, jy, 0), np.where(near_, jx, 0)]); ok = near_ & (k >= 0)
+        src[o[ok]] = k[ok]; a[o[ok]] = 0.5 * (1 - smooth(r[ok] / w)) * edge[yy[o[ok]], xx[o[ok]]]
+    return src, a
+def blend_islands(ty, tx, lab_, eisl, maps, w, seam=None, tile=256):
     """Texels (ty, tx) on one or more EVE UV islands (eisl) that read the islands lab_ of a source: where two source
     islands meet her texels jump (the toe bases of the posed foot), so each map (rows per texel) is cross faded with its
     mirror image across the nearest texel of another source island of the same EVE island, sought through its texels
     (not across a gap between two toes). Where the mirror image is not on another island (a ragged border), with that
     nearest texel. Half and half at the border, faded out over w texels and in from the EVE island's edge and from
     the texels on a mesh's UV seam (seam, per texel) over EDGE_KEEP texels: both sides of a UV seam keep what they read.
-    The maps blended."""
-    src = np.full(len(ty), -1); a = np.zeros(len(ty), np.float32)
+    The maps blended. It works by tiles of tile texels with the texels within 2 w + EDGE_KEEP + 2 around them (the
+    farthest a texel's fade reads); a tile that sees one source island only is skipped (most of the body)."""
+    src = np.full(len(ty), -1); a = np.zeros(len(ty), np.float32); M = 2 * w + EDGE_KEEP + 2
     for e in np.unique(eisl):
-        ke = np.nonzero(eisl == e)[0]; y0, x0 = ty[ke].min() - w - 1, tx[ke].min() - w - 1; h, wd = ty[ke].max() + w + 2 - y0, tx[ke].max() + w + 2 - x0
-        yy, xx = ty[ke] - y0, tx[ke] - x0; gi = np.full((h, wd), -1); gi[yy, xx] = ke; gl = np.full((h, wd), -2); gl[yy, xx] = lab_[ke]
-        sg = np.zeros((h, wd), bool)
-        if seam is not None: sg[yy, xx] = seam[ke]
-        edge = smooth((np.sqrt(nearest_of((gl == -2) | sg, EDGE_KEEP + 1, np.ones((h, wd), bool))[2]) - 1) / EDGE_KEEP)   # 0 on a UV seam
-        for i in np.unique(lab_[ke]):
-            o = np.nonzero(lab_[ke] == i)[0]; foreign = (gl != i) & (gl > -2)
-            if not foreign.any(): continue
-            NY, NX, D = nearest_of(foreign, w, gl > -2); jy, jx, r = NY[yy[o], xx[o]], NX[yy[o], xx[o]], np.sqrt(D[yy[o], xx[o]])
-            ry, rx = 2 * jy - yy[o], 2 * jx - xx[o]   # the mirror image across that texel, else that texel (a ragged border)
-            near_ = (jy >= 0) & (r < w); ok = near_ & (ry >= 0) & (ry < h) & (rx >= 0) & (rx < wd); ry, rx = np.where(ok, ry, 0), np.where(ok, rx, 0)
-            k = gi[ry, rx]; ok &= (k >= 0) & (gl[ry, rx] != i); k = np.where(ok, k, gi[np.where(near_, jy, 0), np.where(near_, jx, 0)]); ok = near_ & (k >= 0)
-            src[ke[o[ok]]] = k[ok]; a[ke[o[ok]]] = 0.5 * (1 - smooth(r[ok] / w)) * edge[yy[o[ok]], xx[o[ok]]]
+        ke = np.nonzero(eisl == e)[0]
+        if len(np.unique(lab_[ke])) < 2: continue
+        y0, x0 = ty[ke].min(), tx[ke].min(); gi = np.full((ty[ke].max() + 1 - y0, tx[ke].max() + 1 - x0), -1, np.int64); gi[ty[ke] - y0, tx[ke] - x0] = ke
+        gl = np.full(gi.shape, -2, np.int64); gl[ty[ke] - y0, tx[ke] - x0] = lab_[ke]
+        for t0 in range(0, gi.shape[0], tile):
+            for t1 in range(0, gi.shape[1], tile):
+                win = (slice(max(0, t0 - M), t0 + tile + M), slice(max(0, t1 - M), t1 + tile + M)); reg = gl[win]
+                if not (gi[t0:t0 + tile, t1:t1 + tile] >= 0).any() or len(np.unique(reg[reg > -2])) < 2: continue
+                kr = gi[win]; kr = kr[kr >= 0]; s_, a_ = _blend_region(ty[kr], tx[kr], lab_[kr], None if seam is None else seam[kr], w)
+                yk, xk = ty[kr] - y0, tx[kr] - x0; core = (yk >= t0) & (yk < t0 + tile) & (xk >= t1) & (xk < t1 + tile) & (s_ >= 0)
+                src[kr[core]] = kr[s_[core]]; a[kr[core]] = a_[core]
     m = np.nonzero(src >= 0)[0]; out = []
-    for M in maps: M2 = M.copy(); M2[m] = (1 - a[m, None]) * M[m] + a[m, None] * M[src[m]]; out.append(M2)
+    for M_ in maps: M2 = M_.copy(); M2[m] = (1 - a[m, None]) * M_[m] + a[m, None] * M_[src[m]]; out.append(M2)
     return out
 
 # ---- the band ring and the seam zone of a group ----

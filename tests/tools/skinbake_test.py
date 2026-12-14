@@ -813,6 +813,11 @@ for st_ in (3, 1):
         assert abs(lily_[(txb == 37) & (tyb == 25), 0][0] - v13) < 0.005, 'the fade is no smoothstep over the width'
         assert np.allclose(lily_[np.abs(txb - 49.5) > w_ + 1, 0], np.where(txb < 50, 0.1, 0.5)[np.abs(txb - 49.5) > w_ + 1]), 'the fade reaches too far'
     else: assert np.isclose(b0, 0.1) and np.isclose(b1, 0.5), 'status 1 texels were cross faded'
+# by tiles of 4 texels (each with the texels its fades read around it) it comes out as in one piece
+mt_ = [np.c_[np.where(fl_ == 0, 0.1, 0.5), txb / 100.0].astype(np.float32)]
+for fr_ in (fl_, np.where((txb - 40) ** 2 + (tyb - 25) ** 2 < 30, 2, fl_)):
+    assert np.array_equal(sb.blend_islands(tyb, txb, fr_, np.zeros(len(tyb), int), mt_, 8, txb == 30, tile=4)[0],
+                          sb.blend_islands(tyb, txb, fr_, np.zeros(len(tyb), int), mt_, 8, txb == 30, tile=10 ** 6)[0]), 'the tiles differ from one piece'
 # the fade's width scales with the texture: 16 texels at 2048 (the same 1.2 cm on EVE's feet)
 lily_, _ = bh_.her_maps(tyb, txb, np.full(len(tyb), 3, np.int8), lb, np.zeros((len(tyb), 2, 2)), fl_, np.zeros(len(tyb), int), 2048)
 a13 = 0.5 * (1 - sb.smooth(13 / 16)); assert abs(lily_[(txb == 37) & (tyb == 25), 0][0] - ((1 - a13) * 0.1 + a13 * 0.5)) < 0.005, 'the fade at 2048 is not 16 texels wide'
