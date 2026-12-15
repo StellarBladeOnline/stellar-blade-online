@@ -18,7 +18,7 @@ Model.SECTION_WORDS = {{'skin', 'BaseBody'}, {'body', 'BaseBody'}, {'hair', 'Hai
 -- custom: Custom fits only (the region tabs and the Body tab: Original suits are worn whole only, from Full outfit).
 -- Every suit: the hand fits and the pack suits (a sidecar gives a pack suit its pieces).
 -- Kept until the catalogue changes (fits.PACKS, fits.REV, fits.BY_ID, as closet/fits.lua's Fits.REV says): the Mix and
--- Match page's body list reads every body slot's tiles over each base body, and with 1041 packs sorting them again at
+-- Match page's body list reads every body slot's tiles over each base body. With 1041 packs, sorting them again at
 -- each call froze the game for 91 s (game check of c62583f72, 7 Dec 2026). Callers never change the list.
 local sorted = {}
 local function sorted_fits(fits, custom)

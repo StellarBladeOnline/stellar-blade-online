@@ -1771,7 +1771,7 @@ do
         assert(row2.default==50,'A press off a slider drags nothing')
         mouse=nil
     end
-    -- Game check of 2fb4381b6: the click on the last row in view scrolled the list, and the drag took the row then under
+    -- Game check of 2fb4381b6: the click on the last row in view scrolled the list. The drag took the row then under
     -- the pointer. The drag of a click's press keeps the row the click pressed.
     local function a_drag_keeps_the_clicked_row()
         local p,row,_,from,y=sliders()

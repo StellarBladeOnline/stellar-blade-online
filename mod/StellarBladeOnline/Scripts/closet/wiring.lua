@@ -955,7 +955,7 @@ local function open_equip()
 end
 -- The Weapons tab's pick (closet/weapon.lua): a CNS weapon worn on EVE's sword, kept in sbo-closet-weapon.txt, read at
 -- the first restore and worn again each closet pass. Her pawn is kept while its address holds: the module compares it
--- with == to find the sword again, and UE4SS gives a new wrapper at each read. The component class is found through
+-- with == to find the sword again. UE4SS gives a new wrapper at each read. The component class is found through
 -- stock_find's soft path, never a walk of the object array (no StaticFindObject on the game thread); kept once found.
 local Dress=require('closet.dress')
 local weapon_store=M.link and M.link.store('sbo-closet-weapon.txt')

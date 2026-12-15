@@ -333,7 +333,7 @@ local tests = {
     end,
     -- Game check of 8 Dec 2026 (17:32: a stock-only look worn 18.9 s after the world): the stock read kept in
     -- closet-stock.txt is merged with the packs at the title, so a waiting restore goes on then. The live read in the
-    -- world still runs, and its items are written to the file.
+    -- world still runs. Its items are written to the file.
     the_kept_stock_lets_a_stock_look_go_on_before_the_world = function()
         local dir = os.getenv('TEMP') or os.getenv('TMP') or '.'
         local file = dir .. '\\closet-stock.txt'

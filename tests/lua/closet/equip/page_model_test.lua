@@ -395,7 +395,7 @@ return run('page_model', {
             ok(row_of(rows, 'Chest:bq'), 'its family piece') eq(row_of(rows, 'Chest:top'), nil, "EVE's piece: not listed")
         end)
     end,
-    -- Game check of b4548f6d6: two rows both named 'Pubic hair' from two packs, and the detail line named the pack's
+    -- Game check of b4548f6d6: two rows from two packs were both named 'Pubic hair'. The detail line named the pack's
     -- folder (Top: StageFighter). Pieces of one name get their outfit's name; the line names the outfit.
     pieces_of_one_name_name_their_outfit = function()
         with_parts(function(pm)

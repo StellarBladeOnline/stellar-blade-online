@@ -516,7 +516,7 @@ function PageModel.new(o)
         for _, tile in ipairs(o.model.tiles('BaseBody', worn)) do
             local f = not tile.none and Fits.get(tile.fit)
             -- Schizo 7 Dec 2026 ("Why are there TONS of base bodies? I thought there were only supposed to be a few"):
-            -- any outfit with its own skin has the BaseBody slot, and about 280 packs' sidecars say Role body. Only a
+            -- any outfit with its own skin has the BaseBody slot. About 280 packs' sidecars say Role body. Only a
             -- sidecar's Base body (the closet's compat sidecars mark 8) is listed, and the worn one.
             if f and (f.Base or tile.fit == on) and select(2, parts(tile.fit)) > 0 then
                 rows[#rows + 1], count[tile.fit] = tile, parts(tile.fit)
@@ -567,7 +567,7 @@ function PageModel.new(o)
             -- Game check of 6d682fc76: with the other bodies' pieces gone, a slot with nothing for her body still
             -- listed its None row alone (Skin suit: None, four tattoo Nones on Hips). Such a slot lists no row; Base
             -- Body's None (No base body) stays. Review: its pieces are counted in every sub (a piece's own Sub can put
-            -- them under another sub than the slot's None), and a slot with a choice (one off her too) keeps its None,
+            -- them under another sub than the slot's None). A slot with a choice (one off her too) keeps its None,
             -- the only way to take the choice off.
             local none_at = nil
             for _, tile in ipairs(tiles) do

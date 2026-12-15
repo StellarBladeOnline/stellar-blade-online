@@ -2849,8 +2849,8 @@ local tests = {
         end)
     end,
     -- Game check (6 Dec 2026: kayaHair and a CNS face not in at the body's wear at +3.9 s, left out of the file):
-    -- before the stock's read a head piece still loading stays in the file, the rest is worn, and the look is worn
-    -- again each second until it is in.
+    -- before the stock's read a head piece still loading stays in the file. The rest is worn. The look is worn again
+    -- each second until it is in.
     a_head_piece_still_loading_before_the_stock_is_worn_once_in = function()
         with_head(function(w, h, d)
             assert(d.wear({{fit = 'p.suit'}, {fit = 'h.hair'}}))

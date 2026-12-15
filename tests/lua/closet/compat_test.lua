@@ -50,7 +50,7 @@ local tests={
         end
     end,
     -- Ruling 22: each variant an entry names (its pin, else 1, and its Variants) has the mesh it was made for; a
-    -- family has one Primary at most, and each family with a base body here has one.
+    -- family has one Primary at most. Each family with a base body here has one.
     every_named_variant_expects_its_mesh_and_each_family_has_one_primary = function()
         local primary, bodies = {}, {}
         for _, path in ipairs(files()) do

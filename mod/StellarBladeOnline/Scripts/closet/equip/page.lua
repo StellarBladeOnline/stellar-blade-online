@@ -160,7 +160,7 @@
 --     SB's Exterior grid and its lists (SB's studio damps zoom and yaw only on a list [research]; pan and lights work
 --     on both), and on a region page alone (Schizo 1 Dec 2026): there the mouse off our list moves it as on the top
 --     screen (a right press over EVE turns, not back), the right stick turns and LT and RT zoom (cam.tick's view, SB's
---     right stick paused), its hints show, and the Head page zooms in on her head at its open (cam.frame), the
+--     right stick paused), its hints show. The Head page zooms in on her head at its open (cam.frame), the
 --     framing off at its close, her whole body held (pace.unframe). There it ticks each frame and takes the camera
 --     words of the keys (cam_*, light_*). Elsewhere those words and L3 do nothing and log once ('camera: not on a
 --     closet page' on a page over a region page, once a page open). On a region page a pack piece (a slot and a fit) opens its Colour and options

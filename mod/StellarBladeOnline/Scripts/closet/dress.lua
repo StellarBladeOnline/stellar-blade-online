@@ -1353,7 +1353,7 @@ function Dress.new(o)
             if Dress.SKELETONS[p] and not seen[Dress.SKELETONS[p]] then add(Dress.SKELETONS[p]) end
         end
         -- Game check of 8 Dec 2026 (18:28:22): the plan wears HarrisOffshore1, a variant; its fit's own Mesh
-        -- (HarrisOffshore) is held by nothing, freed, and each mix again waited to load it. A fit the plan wears (its
+        -- (HarrisOffshore) is held by nothing and freed. Each mix again waited to load it. A fit the plan wears (its
         -- body or an added mesh) gives the plan's mesh only. all (the restore, whose installed check loads each fit's
         -- Mesh: review of 766834ad): every fit's Mesh too.
         local worn={}
@@ -1530,7 +1530,7 @@ function Dress.new(o)
                 local waits=gone and early and c.fit:sub(1,3)=='SB.'
                 -- Measured in game (6 Dec 2026: a CNS face and a hair asked async at +0.4 s of a first world, not in
                 -- at the body's wear at +3.9 s, then left out of the file): before the stock's read a head piece
-                -- still loading is kept in the file too, and the look is worn again each second until it is in.
+                -- still loading is kept in the file too. The look is worn again each second until it is in.
                 local installed=gone or self.installed(c.fit)
                 -- Game check of 8 Dec 2026 (98f9dc3c2: the kept stock read, so no longer early at a first world): a
                 -- hair not in after its async wait (Dress.LATE) was left out as not installed. One in Dress.LATE is
@@ -1662,7 +1662,7 @@ function Dress.new(o)
     end
     -- Once a second at most (each frame for Dress.FRESH s after a new world), on the game thread: the watchdog.
     -- forced (self.outside): her body was set from outside this frame and the look's meshes are in memory: the watchdog
-    -- acts now, at the first wrong read, and the look goes on whole (no preload, no stages a frame apart).
+    -- acts now, at the first wrong read. The look goes on whole (no preload, no stages a frame apart).
     function self.tick(forced)
         local fresh=fresh_tick()
         -- The stock's read in after a restore that left its stock pieces out: the kept look (the file's line, read
