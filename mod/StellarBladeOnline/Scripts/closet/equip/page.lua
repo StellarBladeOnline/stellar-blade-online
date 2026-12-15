@@ -3474,6 +3474,14 @@ function EquipPage.new(o)
             elseif not was and not pace.up_said then
                 pace.up_said=true
                 log('equip: the reads as the page comes up count as input')
+                -- Game log 2026-12-15: the third-party UE4SS mod StudioBodySync copies world EVE's body onto the
+                -- studio every 0.5 s, so SB's hover preview of another suit is written over with no line of its own.
+                -- o.mods_txt: UE4SS's Mods\mods.txt as text, read once a Lua load here.
+                local txt=o.mods_txt and o.mods_txt()
+                if type(txt)=='string' and txt:gsub('^\239\187\191',''):find('%f[^\n%z]%s*StudioBodySync%s*:%s*1%s*%f[\n%z]') then
+                    log("equip: StudioBodySync is on in mods.txt: it copies world EVE's body onto the studio every 0.5 s"
+                        .." and writes over SB's hover preview")
+                end
             end
             -- Our buttons from the first read (their rows before SB fills its Comrades tiles); the build spreads
             -- its tiles. Our buttons never stop the page's reads: one line a Lua load when they raise.
