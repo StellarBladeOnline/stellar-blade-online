@@ -1,4 +1,9 @@
 {
+  "sbo/SB/Content/Movies/SBO_Title.bk2": {
+    "sha256": "dc4226d23d13d5717f5475cc9e752a5a71bdcc8058da7a04c54ef31503802d34",
+    "size": 17835572,
+    "version": "2026.12.15"
+  },
   "sbo/SB/Content/Paks/~mods/SBORealm/zSBO_Realm_P.pak": {
     "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
     "size": 347,
@@ -88,6 +93,21 @@
     "sha256": "43d82225efec38633e3713437a651b5b179aec6f22c79fb363a88a4869e18c93",
     "size": 4213,
     "version": "2026.11.15"
+  },
+  "sbo/SB/Content/Paks/~mods/zSBO_Title_P.pak": {
+    "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
+    "size": 347,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Content/Paks/~mods/zSBO_Title_P.ucas": {
+    "sha256": "0a17ec3bca203d5b387aa48ec4d3d071a5f8afc5ead5457edb93569be18683a4",
+    "size": 1195733,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Content/Paks/~mods/zSBO_Title_P.utoc": {
+    "sha256": "44eff1722faf4258badd73280ac195e167d0690f9877341082ebe6387d2b0b58",
+    "size": 723,
+    "version": "2026.12.15"
   },
   "sbo/SB/Content/Paks/~mods/zSBO_Xion.pak": {
     "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
