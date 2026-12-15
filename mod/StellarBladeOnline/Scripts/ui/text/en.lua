@@ -1012,6 +1012,19 @@ return {
         why_write='The class was not saved. Try again.',
         why_cooling='Not now: the tools of your class are ready again in %d s.',
         why_fight='Not during a fight.',
+        -- Lieutenant Aria's page (fight/classes/ui/trainer_page.lua): her name and the hint at her place, its two
+        -- headings, the respec row (the class's name), its price, the wallet, the confirm (the class, the price, the
+        -- XP back), the note when done (the XP back, the price). why_nothing, why_seeds (the count missing),
+        -- why_seeds_off and why_none are the respec's refusals.
+        trainer={name='Lieutenant Aria',hint='Lieutenant Aria: pick, change or respec your class',
+            class_head='Class',respec_head='Respec',respec='Respec %s',
+            price='%d Beta Seeds',wallet='You have %d Beta Seeds',
+            confirm='Press again to respec %s for %d Beta Seeds. %d XP comes back. Its bought steps and opened skills are cleared.',
+            done='%d XP is back for %d Beta Seeds.',nothing='Nothing to respec',respec_none='Pick a class first'},
+        why_nothing='This class has nothing to respec.',
+        why_seeds='%d Beta Seeds missing.',
+        why_seeds_off='Beta Seeds cannot be read here.',
+        why_none='Pick a class first.',
         why_class='You have no class yet. Choose one in the SBO menu.',
         why_rows='The class tools did not load. UE4SS.log says why.',
         why_eve='EVE cannot use a tool right now.',
