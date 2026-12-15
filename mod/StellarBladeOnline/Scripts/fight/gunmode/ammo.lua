@@ -9,16 +9,13 @@
 -- entry beside the D-pad marker shows the rifle's rounds (a5556d87). The game's own text goes back when the rifle
 -- goes away. A new world (a map, a death, a camp's travel) gives full magazines again.
 -- Rounds are counted at the rate the game fires them: one at the press, then one per cool time (rounded up to whole
--- frames, as the game checks the cool time once a frame). While reloading the shot's cool time is the reload's, so
--- the trigger fires nothing until the magazine is full again. Where rounds come back after a longer cool time (a
--- reload's end, a refill, the rifle out) the cool time is 0 until one cool time and Ammo.OPEN_FRAMES frames after the
--- first round (open below).
+-- frames, as the game checks the cool time once a frame). While reloading and with every round spent the shot is locked
+-- (fight/gunmode/data.lua lock): the trigger fires nothing until there are rounds again. Never by a long cool time: SB
+-- keeps its own copy of one from a shot's start and refused the next magazine's rounds with it.
 local Ammo={}
--- frames: the cool time 0 (open below) lasts at least this many frames from the first round. One cool time alone is
--- 1 to 2 frames at 30 fps or after a slow frame. SB's first start can come a frame or two after gun mode sees the
--- press. With the rate of fire already back in the row, a stored 999 refused that start (7f3932fe).
-Ammo.OPEN_FRAMES=4
-
+-- frames from the last round to the lock: SB can start that round 1 to 2 frames after gun mode counts it (7f3932fe). Its
+-- UseSkill (0x141ba3600) tests the lock too, for a hip round as well. The cost is at most one more SB round.
+Ammo.LOCK_FRAMES=3
 Ammo.SLOT='WB_Tps_Bullet3'
 Ammo.NAME_TEXT,Ammo.COUNT_TEXT='TextBlock_bullet_name','TextBlock_ItemCount'
 -- s from the aim's start during which the slot's text is written each frame: the game writes its own round's name
@@ -37,13 +34,15 @@ function Ammo.step(c,dt)
 end
 
 -- g: gun mode's shared state (log, try, valid). cfg: mag_size, reload_time, fire_interval, round_name, round_color,
--- reload_text. cool(v): sets the shot's cool time (fight/gunmode/data.lua).
+-- reload_text. lock(on): no shot while on (fight/gunmode/data.lua).
 -- on_reload(on, duration): the reload's animation and sound (fight/gunmode/mode.lua).
-function Ammo.new(g,cfg,cool,on_reload,dpad)
+function Ammo.new(g,cfg,lock,on_reload,dpad)
     local self={left=cfg.mag_size,reserve=cfg.mag_size*cfg.spare_mags,reload_until=nil,acc=0,dt=1/60,held=false}
     on_reload=on_reload or function() end
     local ui={} -- name, count: the slot's text blocks; saved: their own text and colour.
     local was_aiming=false
+    local lock_in=nil -- frames until the lock, while one is on its way
+    local function set_lock(on) lock_in=nil; pcall(lock,on) end
 
     -- The slot's text blocks while they are the ones found: IsValid each frame, their paths every 0.25 s and before
     -- a restore. A map change frees them. Another object can then sit at a freed address and pass IsValid (f60b4d27).
@@ -131,23 +130,12 @@ function Ammo.new(g,cfg,cool,on_reload,dpad)
         ui.saved,ui.shown_name,ui.shown_count=nil,nil,nil
     end
 
-    -- SB keeps its own copy of the shot's cool time (build 26123051): FSBSkillStart::Execute (0x141b17900) calls
-    -- 0x141d2f750, which copies the SkillTable row's CoolTime (SBSkillTableProperty+0x124, property params at
-    -- 0x145df2820) into the skill component's map at +0x80 at each start (0x141d2fe7b). 0x141d2e4c0 counts that copy
-    -- down by the frame time (0x141d2e623) and never reads the row. 0x141d2cce0 refuses a start while the row's
-    -- CoolTime and the copy are both above 0 (0x141d2d5ed). A 999 taken while SB could start (fired dry with the
-    -- trigger held) then refused every round of the next magazine for up to 999 s: no round, no shot sound
-    -- (2026-11-21 test). A row value of 0 lets the next start through, which stores 0. tick puts the rate of fire back
-    -- one cool time and Ammo.OPEN_FRAMES frames after the first round (open_at, open_n): the game's aim drops for a
-    -- frame on each of its shots, which ends a held press (4f755c24, 7f3932fe).
-    local function open() self.open,self.open_at=true,nil; pcall(cool,0) end
-
     local function start_reload(now,why)
         if self.reload_until or self.reserve<=0 or self.left>=cfg.mag_size then return end
         self.reload_until=now+cfg.reload_time
         self.reload_from=self.left
         self.reload_to=math.min(cfg.mag_size,self.left+self.reserve)
-        pcall(cool,cfg.reload_time+0.2) -- No round until the magazine is in.
+        lock_in=Ammo.LOCK_FRAMES -- No round until the magazine is in.
         local ok,err=pcall(on_reload,true,cfg.reload_time)
         if not ok then g.log('ammo: reload animation: '..tostring(err)) end
         g.log(('ammo: reload (%s), %d in the magazine, %d spare'):format(why,math.floor(self.left),self.reserve))
@@ -162,6 +150,10 @@ function Ammo.new(g,cfg,cool,on_reload,dpad)
         local dt=now-(self.last or now)
         self.last=now
         if dt>0 and dt<0.2 then self.dt=self.dt+(dt-self.dt)*0.1 end
+        if lock_in then
+            lock_in=lock_in-1
+            if lock_in<=0 then set_lock(true) end
+        end
         if self.reload_until then
             local k=1-(self.reload_until-now)/cfg.reload_time
             -- The count jumps when the magazine goes in (two thirds of the way), as the NIKKE squad's does.
@@ -173,10 +165,9 @@ function Ammo.new(g,cfg,cool,on_reload,dpad)
             if now>=self.reload_until then
                 self.reload_until,self.loaded=nil,false
                 pcall(on_reload,false)
-                open() -- (a reload always loads a round: start_reload needs spares)
+                set_lock(false) -- (a reload always loads a round: start_reload needs spares)
             end
         elseif aiming and firing and self.left>0 then
-            if self.open and not self.open_at then self.open_at,self.open_n=now,0 end
             if not self.held then -- The press: one round at once.
                 self.held=true
                 self.acc=0
@@ -192,19 +183,11 @@ function Ammo.new(g,cfg,cool,on_reload,dpad)
             if self.left<=0 then
                 self.left=0
                 if self.reserve>0 then start_reload(now,'empty')
-                else pcall(cool,999); g.log('ammo: out of rounds') end
+                else lock_in=Ammo.LOCK_FRAMES; g.log('ammo: out of rounds') end
             end
         else
             if not firing then self.held=false end
             -- (no reload when the rifle is lowered: only an empty magazine or the player's reload key, 11-20)
-        end
-        if self.open_at then
-            self.open_n=self.open_n+1
-            if self.open_n>Ammo.OPEN_FRAMES and now-self.open_at>=cfg.fire_interval then
-                self.open,self.open_at=nil,nil
-                -- (else 999 or the reload's wait)
-                if self.left>0 and not self.reload_until then pcall(cool,cfg.fire_interval) end
-            end
         end
         show()
     end
@@ -222,32 +205,30 @@ function Ammo.new(g,cfg,cool,on_reload,dpad)
     -- matches the rounds that left the rifle.
     function self.spend(now)
         if self.reload_until or self.left<=0 then return false end
-        if self.open and not self.open_at then self.open_at,self.open_n=now,0 end
         self.left=self.left-1
         if self.left<=0 then
             self.left=0
-            if self.reserve>0 then start_reload(now,'empty') else pcall(cool,999); g.log('ammo: out of rounds') end
+            if self.reserve>0 then start_reload(now,'empty') else lock_in=Ammo.LOCK_FRAMES; g.log('ammo: out of rounds') end
         end
         show()
         return true
     end
 
-    -- After the rows are taken again (the rifle out): no round if both magazine and spares are spent. Else the cool
-    -- time stays the take's 0 (fight/gunmode/mode.lua) until the first round. The reticle's slot looked for at the next
-    -- tick.
+    -- After the rows are taken again (the rifle out): no round if both magazine and spares are spent. The reticle's slot
+    -- looked for at the next tick.
     function self.sync()
         ui.look=true
-        if self.left<=0 and self.reserve<=0 then pcall(cool,999) else self.open=true end
+        set_lock(self.left<=0 and self.reserve<=0)
     end
 
     -- Full magazines again (a new world).
     function self.refill()
         self.left,self.reserve=cfg.mag_size,cfg.mag_size*cfg.spare_mags
         if self.reload_until then self.reload_until,self.loaded=nil,false; pcall(on_reload,false) end
-        open()
+        set_lock(false)
     end
 
-    -- The rifle put away: the game's slot back, the cool time back to the rate of fire. The rounds stay as they are.
+    -- The rifle put away: the game's slot back, the shot free if a round is left. The rounds stay as they are.
     function self.stop()
         self.restore()
         if self.reload_until then
@@ -256,8 +237,8 @@ function Ammo.new(g,cfg,cool,on_reload,dpad)
             self.reload_until,self.loaded=nil,false
             pcall(on_reload,false)
         end
-        if self.left>0 or self.reserve>0 then pcall(cool,cfg.fire_interval) end
-        self.held,self.lowered,self.open,self.open_at=false,nil,nil,nil
+        set_lock(self.left<=0 and self.reserve<=0)
+        self.held,self.lowered=false,nil
     end
 
     return self

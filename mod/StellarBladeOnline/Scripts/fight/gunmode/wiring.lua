@@ -20,6 +20,16 @@ M.gunrounds=nil
 M.gun=require('fight.gunmode.mode').new({log=log,folder=M.folder,words=M.words,
     lead=function() local h=M.menu_hud; return h and h.lead and h.lead() or nil end,
     notice=function(key) M.tell(function(w) return w.gun[key or 'rebuilding'] end) end,
+    -- EVE down: her life state on the native status line (gun_life=, fight/gunmode/life_worker.inc), 2 (Coma) to 5
+    -- (Destroy), read on any save. Her body's timer moves 3 (Dead) on to 4 and 5 while the death screen waits. false
+    -- without it, nil when the read was refused.
+    fallen=function()
+        if M.link==nil then return false end
+        local status=M.link.status()
+        if not status then return nil end
+        local line=('\n'..status):match('\nengine=([^\r\n]*)')
+        return line~=nil and line:match(' gun_life=[2-5]%f[%D]')~=nil
+    end,
     -- The HUD entry's hook on SB's HUD Construct (fight/gunmode/ui/dpad.lua), once a Lua load (d2de021b). It raises
     -- when UE4SS cannot hook the function. The hook stays registered while the module is off.
     hook_hud=function(path,cb)
