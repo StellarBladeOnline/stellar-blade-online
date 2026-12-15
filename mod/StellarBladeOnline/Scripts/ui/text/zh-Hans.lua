@@ -687,7 +687,101 @@ return {
             class_head='职业',respec_head='重置',respec='重置%s',
             price='%d Beta Seeds',wallet='你有%d Beta Seeds',
             confirm='再按一次即可重置%s，花费%d Beta Seeds。%d XP将返还。已购买的阶段和已开启的技能会被清除。',
-            done='已返还%d XP，花费%d Beta Seeds。',nothing='没有可重置的内容',respec_none='请先选择职业'},
+            done='已返还%d XP，花费%d Beta Seeds。',nothing='没有可重置的内容',respec_none='请先选择职业',
+-- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
+            talk={who={aria='Aria',eve='EVE'},
+                rows={class='更换职业',tree='职业树',respec='重置',close='结束对话',
+                    yes='是，重置',no='否'},
+                first={
+                    {
+                        {'aria','空降小队，第七。总从没人走得出来的地方走出来的，就是你。'},
+                        {'eve','我是EVE。你是谁？'},
+                        {'aria','Lieutenant Aria.我把幸存者练成士兵。选一门专长，我保证它练得扎实。'},
+                    },
+                },
+                none={
+                    {
+                        {'aria','还在凭本能战斗吗，EVE？'},
+                        {'eve','到现在为止都管用。'},
+                        {'aria','到现在为止。趁运气没用完，选一门专长。'},
+                    },
+                    {
+                        {'aria','又来了，还是没有专长。'},
+                        {'eve','我还在考虑。'},
+                        {'aria','快点决定。Naytiba不会等你。'},
+                    },
+                },
+                changed={
+                    {
+                        {'aria','新专长感觉如何？'},
+                        {'eve','有点怪。但我在适应。'},
+                        {'aria','就该是这种感觉。舒服是以后的事。'},
+                    },
+                },
+                common={
+                    {
+                        {'aria','EVE。汇报。'},
+                        {'eve','还站着。'},
+                        {'aria','很好。保持下去。'},
+                    },
+                    {
+                        {'aria','你看起来忙了一阵。'},
+                        {'eve','Naytiba一直在来。'},
+                        {'aria','那你也别停。需要什么？'},
+                    },
+                    {
+                        {'aria','消息传得快。听说你变锋利了。'},
+                        {'eve','我有个好老师。'},
+                        {'aria','奉承到不了哪儿去，EVE。训练能。'},
+                    },
+                },
+                changed_ok={
+                    {
+                        {'aria','好了。你的身体会抵触一阵子。别让它赢。'},
+                        {'eve','明白。'},
+                    },
+                },
+                kept={
+                    {
+                        {'aria','那就留着现在这个。'},
+                    },
+                },
+                respec_ask={
+                    {
+                        {'aria','全部清掉重来？经验会留下。习惯不会。'},
+                    },
+                },
+                respec_nothing={
+                    {
+                        {'aria','没有什么可撤销的，EVE。'},
+                    },
+                },
+                respec_done={
+                    {
+                        {'eve','动手吧。'},
+                        {'aria','一张白纸。别浪费。'},
+                    },
+                },
+                ['end']={
+                    {
+                        {'eve','暂时就这些。'},
+                        {'aria','那就去吧。完整地回来。'},
+                    },
+                    {
+                        {'eve','谢谢，中尉。'},
+                        {'aria','活着就是谢我。'},
+                    },
+                    {
+                        {'eve','我会回来的。'},
+                        {'aria','最好如此。我讨厌训练替补。'},
+                    },
+                },
+                end_none={
+                    {
+                        {'eve','我想想。'},
+                        {'aria','想快点。'},
+                    },
+                }}},
         why_nothing='这个职业没有可重置的内容。',
         why_seeds='还差%d Beta Seeds。',
         why_seeds_off='这里无法读取Beta Seeds。',

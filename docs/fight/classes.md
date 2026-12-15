@@ -103,6 +103,31 @@ closet's open of the Equipment page (`pause_open_equip`), then enters the Online
 (250 ms). With the closet off, or when no pause menu shows within 2 s, Back only closes it, with one line in
 `UE4SS.log`.
 
+### Talking to Lieutenant Aria
+
+Her talk works like Roxanne's in SB (Schizo, 15 December). SB's interact button near her starts a short back and forth
+between her and EVE, drawn where SB draws its subtitles. Then a choice list shows where SB shows Roxanne's: Change class,
+Class tree, Respec and End Conversation. Without a class only Change class and End Conversation show. After a choice, or
+after End Conversation, a short closing back and forth plays, then the talk ends.
+
+- Change class opens her page (the class rows and the respec). Once the SBO menu closes, she answers the change, then
+  the closing talk plays.
+- Class tree opens the class tree screen. Back only closes it, then the closing talk plays.
+- Respec asks in the list: Yes runs it, No or Back goes back to the list. With nothing to respec she says so.
+- Back on the list is End Conversation.
+
+| What | Keyboard | Pad | Mouse |
+|---|---|---|---|
+| next line | Enter or Esc | A or B | left click |
+| move in the list | arrows | D-pad or stick | pointing at a row |
+| pick | Enter | A | left click on the row |
+
+The game is not paused: in a Coop session the world goes on. A line shows at least 2 s, longer for a long line, until
+Aria's voice comes with its audio pak. A fight, a cutscene or EVE down closes the talk. The words are
+`classes.trainer.talk` in `ui/text/`. The start set depends on the talks before: the first talk, no class, a class
+changed since the last talk, or one of three common sets. The class of the last talk is kept in
+`sbo-class-trainer-talk.txt`. `sbo class trainer` still opens her page without the talk.
+
 One press buys one step. A Select in the 0.3 s after the open buys nothing: the Enter that opened it. The game is not
 paused. The screen closes in a fight, in a cutscene, with EVE down, without a class, at a map change and at `sbo off`.
 For a fight and a cutscene it says why on screen.
@@ -253,6 +278,8 @@ EVE, every 2 s at most and not while she is down or in a cutscene.
 | `fight/classes/ui/tree/icons.lua` | the tree screen's art: SB's frames and the placeholder icon of each skill, data only |
 | `fight/classes/ui/tree/model.lua` | the tree screen's columns, the state of each node, the panel's words and the buys, over `store.lua` |
 | `fight/classes/ui/tree/view.lua` | the tree screen drawn with the kit: its two groups, the input, the hover, the textures, the guards |
+| `fight/classes/trainer/talk.lua` | Lieutenant Aria's talk: the sets, the choice list, the picks, the wait for her page or the tree screen |
+| `fight/classes/ui/talk_box.lua` | her talk drawn with the kit: the line, the list, the input, the hover, the guards |
 | `fight/classes/ui/wheel.lua` | the class wheel's pages on the kit's wheel (`ui/kit/wheel.lua`) and what a choice does |
 | `fight/classes/commands.lua` | `sbo class` |
 | `fight/classes/tools/cooldown.lua` | the seconds each skill owes, those its effect runs and those until it may start again |

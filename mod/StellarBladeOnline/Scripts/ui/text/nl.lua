@@ -847,7 +847,101 @@ return {
             class_head='Klasse',respec_head='Reset',respec='%s resetten',
             price='%d Beta Seeds',wallet='Je hebt %d Beta Seeds',
             confirm='Druk nog eens om %s te resetten voor %d Beta Seeds. %d XP komt terug. Gekochte stappen en geopende vaardigheden worden gewist.',
-            done='%d XP is terug voor %d Beta Seeds.',nothing='Niets te resetten',respec_none='Kies eerst een klasse'},
+            done='%d XP is terug voor %d Beta Seeds.',nothing='Niets te resetten',respec_none='Kies eerst een klasse',
+-- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
+            talk={who={aria='Aria',eve='EVE'},
+                rows={class='Klasse wisselen',tree='Klassenboom',respec='Resetten',close='Gesprek beëindigen',
+                    yes='Ja, resetten',no='Nee'},
+                first={
+                    {
+                        {'aria','Luchtlandingseskader, de Zevende. Jij bent degene die steeds uit plekken loopt waar niemand uit loopt.'},
+                        {'eve','Ik ben EVE. En wie ben jij?'},
+                        {'aria','Lieutenant Aria. Ik maak soldaten van overlevenden. Kies een discipline. Ik zorg dat die blijft hangen.'},
+                    },
+                },
+                none={
+                    {
+                        {'aria','Nog steeds op instinct vechten, EVE?'},
+                        {'eve','Tot nu toe werkt het.'},
+                        {'aria','Tot nu toe. Kies een discipline voordat je geluk op is.'},
+                    },
+                    {
+                        {'aria','Alweer hier, en nog steeds geen discipline.'},
+                        {'eve','Ik ben er nog over aan het nadenken.'},
+                        {'aria','Denk sneller. De Naytiba wachten niet op je.'},
+                    },
+                },
+                changed={
+                    {
+                        {'aria','Hoe voelt de nieuwe discipline?'},
+                        {'eve','Vreemd. Maar ik raak eraan gewend.'},
+                        {'aria','Zo hoort het te voelen. Gemak komt later.'},
+                    },
+                },
+                common={
+                    {
+                        {'aria','EVE. Rapport.'},
+                        {'eve','Nog overeind.'},
+                        {'aria','Goed. Zo houden we het.'},
+                    },
+                    {
+                        {'aria','Je ziet eruit alsof je het druk hebt gehad.'},
+                        {'eve','De Naytiba blijven komen.'},
+                        {'aria','Dan jij ook. Wat heb je nodig?'},
+                    },
+                    {
+                        {'aria','Het gerucht gaat dat je scherper wordt.'},
+                        {'eve','Ik had een goede leraar.'},
+                        {'aria','Vleierij brengt je nergens, EVE. Training wel.'},
+                    },
+                },
+                changed_ok={
+                    {
+                        {'aria','Klaar. Je lichaam zal er een tijd tegen vechten. Laat dat niet toe.'},
+                        {'eve','Begrepen.'},
+                    },
+                },
+                kept={
+                    {
+                        {'aria','Hou dan die die je hebt.'},
+                    },
+                },
+                respec_ask={
+                    {
+                        {'aria','Alles wissen en opnieuw beginnen? Je houdt de ervaring. Niet de gewoontes.'},
+                    },
+                },
+                respec_nothing={
+                    {
+                        {'aria','Er valt niets ongedaan te maken, EVE.'},
+                    },
+                },
+                respec_done={
+                    {
+                        {'eve','Doe het.'},
+                        {'aria','Schone lei. Verspil hem niet.'},
+                    },
+                },
+                ['end']={
+                    {
+                        {'eve','Dat was het voor nu.'},
+                        {'aria','Ga dan. En kom heelhuids terug.'},
+                    },
+                    {
+                        {'eve','Dank je, Lieutenant.'},
+                        {'aria','Bedank me door in leven te blijven.'},
+                    },
+                    {
+                        {'eve','Ik kom terug.'},
+                        {'aria','Zorg daar dan voor. Ik haat het om vervangers te trainen.'},
+                    },
+                },
+                end_none={
+                    {
+                        {'eve','Ik ga erover nadenken.'},
+                        {'aria','Denk snel.'},
+                    },
+                }}},
         why_nothing='Deze klasse heeft niets te resetten.',
         why_seeds='Er ontbreken %d Beta Seeds.',
         why_seeds_off='Beta Seeds kunnen hier niet worden gelezen.',
