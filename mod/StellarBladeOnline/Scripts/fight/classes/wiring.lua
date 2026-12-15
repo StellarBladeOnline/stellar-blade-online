@@ -275,26 +275,30 @@ local function linked() return M.link~=nil and M.link.others()>0 end
 local function noop() end
 M.class_tree_screen={is_open=function() return false end,open=function() return false,'off' end,close=noop,
     stop=noop,nav=noop,tick=noop,frame=noop}
--- A class's emblem for the tree screen's middle: Scripts\fight\classes\emblems\<class>.png in the mod folder (drawn
--- with Gemini for SBO, 15 Dec 2026), imported with the engine's ImportFileAsTexture2D as ui/kit/guide.lua imports its
--- art, once a class (again once the engine freed it). A failed import is logged once a class; the middle shows SB's
--- frame alone.
-local emblems,emblem_told={},{}
-local function emblem(class)
-    local t=emblems[class] and U.valid(emblems[class])
+-- The class tree's pictures of the mod folder, drawn with Gemini for SBO (15 Dec 2026), white on alpha:
+-- Scripts\fight\classes\emblems\<class>.png (a class's emblem, the middle) and Scripts\fight\classes\icons\<skill>.png
+-- (a skill's icon, its nodes). Each is imported with the engine's ImportFileAsTexture2D as ui/kit/guide.lua imports its
+-- art, once (again once the engine freed it). A failed import is logged once a picture; the screen then shows SB's
+-- frame alone in the middle or SB's placeholder icon on the nodes.
+local pictures,picture_told={},{}
+local function picture(folder,name)
+    local key=folder..'\\'..name
+    local t=pictures[key] and U.valid(pictures[key])
     if t then return t end
+    if picture_told[key] then return nil end
     local ok,got=pcall(function()
         local pc=U.controller()
         if not (pc and M.folder) then return nil end
         return U.valid(U.find('/Script/Engine.Default__KismetRenderingLibrary'):ImportFileAsTexture2D(pc,
-            M.folder..'\\Scripts\\fight\\classes\\emblems\\'..class..'.png'))
+            M.folder..'\\Scripts\\fight\\classes\\'..key..'.png'))
     end)
-    if ok and got then emblems[class]=got; return got end
-    if not emblem_told[class] then
-        emblem_told[class]=true
-        log('class tree: the emblem of '..class..' did not load ('..tostring(ok and 'no texture' or got)..')')
-    end
+    if ok and got then pictures[key]=got; return got end
+    if ok and not got and not U.controller() then return nil end -- No controller yet: tried again on a later frame.
+    picture_told[key]=true
+    log('class tree: '..key..'.png did not load ('..tostring(ok and 'no texture' or got)..')')
 end
+local function emblem(class) return picture('emblems',class) end
+local function skill_icon(id) return picture('icons',id) end
 local entry=nil -- The hint on SB's Skills page (ui/skills_entry.lua), made with the screen.
 -- C on the keyboard (main/keys.lua): true when it opened the screen from SB's Skills page.
 function M.class_skills_key() return entry~=nil and entry.key() end
@@ -303,7 +307,7 @@ local function screen()
     M.class_tree_screen=require('fight.classes.ui.tree.view').new({kit=M.kit,
         model=require('fight.classes.ui.tree.model').new({state=M.classes.state,store=store,tier=tier,clock=os.clock}),
         words=M.words,keep=require('core.keep'),log=log,now=os.clock,fighting=fighting,
-        away=function() return away(status()) end,back=back,emblem=emblem,
+        away=function() return away(status()) end,back=back,emblem=emblem,skill_icon=skill_icon,
         busy=function()
             local s=M.open_screen()
             return s~=nil and s~=M.class_tree_screen

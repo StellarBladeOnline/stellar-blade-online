@@ -23,7 +23,8 @@
 -- in a fight, in a cutscene or with EVE down, with no class, when its view goes (a map change) and on stop() (sbo off).
 -- o: kit, model (model.lua's), words() (ui/text's table), keep (core/keep.lua), log(line), now() in seconds,
 -- fighting(), away(), busy() (another SBO screen is open), say(f) (a notice: f(words) its text), back() or nil (run
--- after a close by Back only: wiring.lua goes back to the menu that opened the screen), emblem(class) -> Texture2D or
+-- after a close by Back only: wiring.lua goes back to the menu that opened the screen), skill_icon(id) -> Texture2D
+-- or nil (SBO's drawn icon of a skill), emblem(class) -> Texture2D or
 -- nil (nil: none).
 local Skills=require('fight.classes.burst.skills')
 local Layout=require('fight.classes.ui.tree.layout')
@@ -212,7 +213,12 @@ function View.new(o)
                     local focused=c==fc and r==fr
                     local framed=paint(look(node.frame),Icons.art(focused and 'focus' or l[1]))
                     node.frame.tint(focused and not framed and THEME.beta or framed and THEME.white or THEME.panel)
-                    node.icon.show(paint(icon,Icons.icon(col.id)))
+                    -- SBO's drawn icon (o.skill_icon) once it imported, else SB's placeholder from the keep.
+                    local drawn=o.skill_icon and o.skill_icon(col.id)
+                    if drawn then
+                        if icon.drawn~=drawn then icon.drawn=node.icon.texture(drawn) and drawn or nil end
+                        node.icon.show(icon.drawn~=nil)
+                    else node.icon.show(paint(icon,Icons.icon(col.id))) end
                     node.icon.tint(THEME[l[2]])
                     -- Steps only ('3/10'): a tier's or a variant's words are the panel's, a long one would cross the
                     -- next branch.

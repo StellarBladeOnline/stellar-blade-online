@@ -684,7 +684,17 @@ local emblem_imports=0
 for _,i in ipairs(art.imports) do
     if i[2]:find('\\Scripts\\fight\\classes\\emblems\\%l+%.png$') then emblem_imports=emblem_imports+1 end
 end
+local function icon_imports()
+    local k=0
+    for _,i in ipairs(art.imports) do
+        if i[2]:find('\\Scripts\\fight\\classes\\icons\\[%l_]+%.png$') then k=k+1 end
+    end
+    return k
+end
+local icons_first=icon_imports()
 M.classes.frame(); assert(emblem_imports==1,'emblem imports: '..emblem_imports)
+-- the nodes show the skills' drawn icons: each imported once, none again on the next frame
+assert(icons_first>=2 and icon_imports()==icons_first,'icon imports: '..icons_first..' '..icon_imports())
 M.class_tree_screen.nav('back'); assert(not M.class_tree_screen.is_open() and not menu_up)
 for _=1,4 do clock=clock+0.25; M.classes.tick() end
 assert(#reopened==1 and reopened[1][1]=='modes' and reopened[1][2]==M.class_tree_page and menu_up,#reopened)
