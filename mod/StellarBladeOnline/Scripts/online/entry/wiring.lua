@@ -54,6 +54,7 @@ M.entry_title=M.link and require('online.entry.title.stage').new({game=require('
 local content=(require('core.pak_gate').paks_of(M.folder) or ''):match('^(.*)\\Paks$')
 local look=M.entry and require('online.entry.look.look').new({game=require('online.entry.look.engine'),log=log,
     title=function() return M.at_title==true end,movie=content and content..'\\Movies\\SBO_Title.bk2',
+    pak=content and content..'\\Paks\\~mods\\zSBO_Title_P.utoc',
     exists=function(path) local f=io.open(path,'rb') if f then f:close() end return f~=nil end})
 if M.entry then
     local tick,stop=M.entry.tick,M.entry.stop

@@ -9,25 +9,37 @@
 --   if the platform file finds it, handed to BinkOpen (0x1415118d0). So an absolute path to a loose .bk2 outside the
 --   game's Movies folder plays as well.
 -- - SB's music plays through SoundClasses under /Game/Sound/SoundAsset/SoundClass/ (BGM, BGM_SYSTEM, ...).
---   mute is online.entry's copy of online/modes/sp/legacy/main.lua's rlBgmBus: a SoundMix with each class at
---   volume 0, pushed on the world.
+--   mute is online.entry's copy of online/modes/sp/legacy/main.lua's rlBgmBus (a SoundMix with each music class at
+--   volume 0, pushed on the world), with the classes found once a Lua load by one FindAllOf('SoundClass') and its
+--   rlIsMusicClass name rule (BGM or BGM_*, any case) in place of 28 StaticFindObject calls.
+-- - Every object found is cached while it is valid (idle_test counts the lookups).
 -- - The wave plays as a 2D sound (UGameplayStatics::CreateSound2D, then UAudioComponent::FadeIn), as
 --   online/modes/sp/audio/player.lua's engine does.
 local E={}
 local STATICS='/Script/Engine.Default__GameplayStatics'
--- online.entry's copy of online/modes/sp/legacy/main.lua's music class list (rlBgmBus).
-E.CLASSES={'BGM','bgm_event_sub','BGM_VendingMachine','BGM_Actor','BGM_Training','BGM_Cinematic',
-    'bgm_event_EnyaVocal','BGM_Oasis','BGM_VIP_P','BGM_VIP','BGM_GROUP','BGM_BATTLE','BGM_BOSS','BGM_Field_ActorDuck',
-    'BGM_GROUP_SPECIAL','BGM_ActorMute','bgm_event','BGM_BossChallenge','BGM_Filter','BGM_BATTLE_SPECIAL',
-    'BGM_BOSS_duckAMB','BGM_Field','BGM_AMBDuck_P','BGM_SYSTEM','BGM_FINISH','BGM_Field_Special','bgm_event_Goodbye',
-    'bgm_Event_P'}
+-- online.entry's copy of online/modes/sp/legacy/main.lua's rlIsMusicClass.
+function E.music_class(name)
+    local n=tostring(name):upper()
+    return n=='BGM' or n:match('^BGM_')~=nil
+end
 
 local function valid(x)
     local ok,live=pcall(function() return x~=nil and x:IsValid() end)
     return ok and live and x or nil
 end
-local function pc() return assert(valid(FindFirstOf('PlayerController')),'no player controller') end
-local function statics() return assert(valid(StaticFindObject(STATICS)),'no GameplayStatics') end
+local cache={}
+-- The cached object of key while valid, else find() again.
+local function kept(key,find)
+    local x=valid(cache[key])
+    if not x then x=valid(find()) cache[key]=x end
+    return x
+end
+local function pc()
+    return assert(kept('pc',function() return FindFirstOf('PlayerController') end),'no player controller')
+end
+local function statics()
+    return assert(kept('statics',function() return StaticFindObject(STATICS) end),'no GameplayStatics')
+end
 
 function E.players() return FindAllOf('BinkMediaPlayer') or {} end
 function E.url(p) return p:GetUrl():ToString() end
@@ -44,12 +56,15 @@ function E.asset(path)
     local a=valid(StaticFindObject(path))
     if a then return a end
     local ok,got=pcall(function()
-        return StaticFindObject('/Script/AssetRegistry.Default__AssetRegistryHelpers'):GetAsset({ObjectPath=FName(path)})
+        local helpers=kept('helpers',function()
+            return StaticFindObject('/Script/AssetRegistry.Default__AssetRegistryHelpers')
+        end)
+        return helpers:GetAsset({ObjectPath=FName(path)})
     end)
-    return ok and valid(got) or valid(StaticFindObject(path))
+    return ok and valid(got) or nil
 end
 
-local mix=nil
+local mix,classes=nil,nil
 function E.mute(on)
     local gs,world=statics(),pc()
     if not on then
@@ -57,14 +72,21 @@ function E.mute(on)
         return true
     end
     if not valid(mix) then
-        local cls,outer=StaticFindObject('/Script/Engine.SoundMix'),FindFirstOf('GameInstance')
-        assert(valid(cls) and valid(outer),'no SoundMix class or GameInstance')
+        local cls=assert(kept('mixclass',function() return StaticFindObject('/Script/Engine.SoundMix') end),
+            'no SoundMix class')
+        local outer=assert(valid(FindFirstOf('GameInstance')),'no GameInstance')
         mix=assert(valid(StaticConstructObject(cls,outer,FName('SBO_TitleMute_'..tostring(os.time())))),'no SoundMix')
         mix.Duration=-1 mix.FadeInTime=0 mix.FadeOutTime=0 mix.InitialDelay=0
+        classes=nil
     end
-    for _,name in ipairs(E.CLASSES) do
-        local sc=valid(StaticFindObject('/Game/Sound/SoundAsset/SoundClass/'..name..'.'..name))
-        if sc then gs:SetSoundMixClassOverride(world,mix,sc,0.0,1.0,0.0,false) end
+    if not classes then
+        classes={}
+        for _,sc in ipairs(FindAllOf('SoundClass') or {}) do
+            if valid(sc) and E.music_class(sc:GetFName():ToString()) then
+                gs:SetSoundMixClassOverride(world,mix,sc,0.0,1.0,0.0,false)
+                classes[#classes+1]=sc
+            end
+        end
     end
     gs:PushSoundMixModifier(world,mix)
     return true
@@ -90,7 +112,7 @@ local function norm(v)
     return math.max(0,math.min(1,v))
 end
 function E.volume()
-    local s=valid(FindFirstOf('SBGameUserSettings'))
+    local s=kept('settings',function() return FindFirstOf('SBGameUserSettings') end)
     if not s then return 1 end
     return (norm(s.SoundBGMVolume) or 1)*(norm(s.SoundMasterVolume) or 1)
 end
