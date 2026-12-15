@@ -373,6 +373,7 @@ public:
     ask.renew = realm_.take_renew() || ask.renew;
     if (socket_.is_open())
       udp(now_ms, utc_ms, event);
+    announces_.prune(utc_ms > 0 ? uint64_t(utc_ms) : 0); // An announcement past its end on the PC's UTC clock goes.
     realm_.tick(now_ms);
     if (std::string n = realm_.take_notice(); !n.empty()) {
       ++note_, note_word_ = n;
@@ -425,8 +426,9 @@ public:
   // realm=... note=<n>:<word> until=<unix s> signin=<0|1> watch=<0|1>: the status line with the newest notice and its
   // count (Lua shows each new count once), a ban's end (0: none), whether this build has the sign-in (link/protocol.h's
   // kSignIn: Lua refuses realm on where request() would) and the watch flag. Then the name= line (online/mmo/name.h),
-  // the chr= line (online/mmo/character.h) and the gm= line (online/staff/staff.h) on lines of their own; for staff,
-  // gmr= with each roster slot and its name as hex (the staff block and sbo gm's confirmations show them).
+  // the chr= line (online/mmo/character.h), the gm= line (online/staff/staff.h) and the ann= line of the relay's live
+  // announcements (online/mmo/announce.h, read by online.notices) on lines of their own; for staff, gmr= with each
+  // roster slot and its name as hex (the staff block and sbo gm's confirmations show them).
   std::string status(uint64_t now_ms) const {
     const bool live = socket_.is_open();
     return sbo::mmo::status_line(realm_.phase(), realm_.joined(now_ms), realm_.map(), live ? session_.region() : 0,
@@ -437,7 +439,7 @@ public:
            " until=" + std::to_string(realm_.until()) + " signin=" + (sbo::kSignIn ? "1" : "0") +
            " watch=" + (watch_ ? "1" : "0") + " gap=" + std::to_string(live ? session_.gaps() : 0) +
            " bad=" + std::to_string(live ? session_.bad() : 0) + "\n" + namer_.status_line() + "\n" +
-           chooser_.status_line() + "\n" + desk_.status_line(role_) +
+           chooser_.status_line() + "\n" + desk_.status_line(role_) + "\n" + announces_.line() +
            (role_.empty() ? std::string() : "\n" + roster_line()) + sender_lines();
   }
 
@@ -703,6 +705,8 @@ private:
       event("realm " + line);
     for (std::string &line : session_.take_world()) // Kept past the session's end: steam.cpp takes them this pass.
       world_.push_back(std::move(line));
+    for (const sbo::mmo::Announce &a : session_.take_announces())
+      announces_.take(a);
     if (session_.end() != sbo::mmo::End::none) {
       event(std::string("realm session ended: ") +
             (session_.end() == sbo::mmo::End::bye ? std::string("bye ") + sbo::mmo::word(session_.bye())
@@ -744,6 +748,7 @@ private:
   bool has_place_ = false, world_fresh_ = false, watch_ = false;
   std::string note_word_;
   std::vector<std::string> world_; // World lines not taken yet.
+  sbo::mmo::Announces announces_; // Kept across sessions: the relay sends the live ones again.
 };
 
 } // namespace sbo::net
