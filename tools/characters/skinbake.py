@@ -73,7 +73,7 @@
 # baked texture its game path, the groups that use it and the settings of the EVE texture it replaces, the MIs left
 # out and why, per group the Lua map, per painted unit its paint share per texel (<out>/paint/<unit>.png, 8 bits: the
 # skin skincheck.py's EVE-tone control checks), per unit the source of each texel (<out>/source/<unit>.png: 0 fill, 1
-# her surface, 2 the mirror twin, 3 plus the posed foot's island; skincheck.py's tone steps). Maps with the same bytes and the same import settings (format, sRGB,
+# her surface, 2 the mirror twin, 3 plus the rank of its island on the posed foot, 255 off any; skincheck.py's tone steps). Maps with the same bytes and the same import settings (format, sRGB,
 # compression, LOD group, LOD bias) are written once
 # EVE MI -> MIC. A mesh with a normal map of its own gets its own MIC per EVE MI it wears (the same but that map, under
 # the key '<group>|<mesh>' of the EVE MI) and the Lua key '<mesh object path>|<EVE MI object path>'. TypeB copies whose

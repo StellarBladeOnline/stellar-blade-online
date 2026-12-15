@@ -279,8 +279,8 @@ uvw = np.array([[0, 0], [1, 0], [0, 1], [1, 0], [0, 0], [1, 1.0]]); w, _ = sb.wi
 assert w[0] == -w[3], w
 
 # 13b. one triangle per UV place: a mirrored layout gives a left and a right triangle of one mesh one place (CH_P_EVE_47's
-# legs). The one whose UV keeps EVE's turn (w = 1, the side the texture is drawn for: on 47 the side y < 0 for 7399 of
-# its 7400 pairs) wins wherever it lies in the mesh, so her skin of that leg shows on both as SB draws them. Same turn:
+# legs). The one whose UV keeps EVE's turn (w = 1, the side the texture is drawn for: on 47 the side y < 0 for 7370 of
+# its 7371 twins) wins wherever it lies in the mesh, so her skin of that leg shows on both as SB draws them. Same turn:
 # the lower y. Across meshes the first mesh still wins. Place C keeps the w = 1 triangle at the higher y: the lower y
 # alone (or the first in the file) would keep the other one there.
 Pm_ = np.array([[0, 5, 0], [1, 5, 0], [0, 4, 0], [0, -5, 0], [1, -5, 0], [0, -4, 0], [0, 9, 0], [1, 9, 0], [0, 10, 0], [0, -9, 0], [1, -9, 0], [0, -10, 0],
