@@ -422,6 +422,7 @@ if M.class_rows then
     function M.class_rows.tick(off)
         if off then
             M.class_tree_screen.stop()
+            back_to,going_back=nil,nil -- No menu asked after a later sbo on.
             point({})
             aria.tick() -- After sbo off main/pass.lua runs no classes.tick: her body goes here.
         end
