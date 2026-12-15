@@ -69,8 +69,8 @@ int main() {
     assert(d.yaw < 200 || d.yaw > 65536 - 200); // About 0, never 180.
   }
   { // delay_capped_250ms
-    assert(draw_delay_us(0) == 100'000);
-    assert(draw_delay_us(40'000) == 140'000);
+    assert(draw_delay_us(0) == 200'000); // Two mid samples at 10 a second (#221).
+    assert(draw_delay_us(40'000) == 240'000);
     assert(draw_delay_us(400'000) == 250'000);
     assert(draw_delay_us(0xffffffffu) == 250'000);
   }

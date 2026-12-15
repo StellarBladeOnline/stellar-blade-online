@@ -4,7 +4,7 @@
 // A realm body's root place (DESIGN 10.5): the last 4 samples of its slot, each stamped arrival - 4 x age on the game
 // thread's clock, drawn D late. Between two samples a linear blend, the yaw on the short arc; past the last one the
 // velocity carries it up to 300 ms, then it holds. A snap (no blend, a teleport) when the drawn root is more than 2 m
-// from the target or the two samples around it are more than 10 m apart (a warp). D is 100 ms plus the measured jitter,
+// from the target or the two samples around it are more than 10 m apart (a warp). D is 200 ms plus the measured jitter,
 // at most 250 ms. A far body (the simple tier, DESIGN 10.4) is drawn 500 ms late between its 2 Hz samples; its speed
 // comes from its two newest places, as one of the locomotion blend space's buckets. Its own buffer, not game/pilot.h's
 // Track: Track's constants (150 ms, 3 m) are fixed in shared game/.
@@ -21,7 +21,10 @@ namespace sbo::mmo::bodies {
 
 constexpr uint64_t kExtrapolateUs = 300'000;
 constexpr double kSnapCm = 200, kWarpCm = 1000;
-constexpr uint32_t kDelayBaseUs = 100'000, kDelayMaxUs = 250'000, kFarDelayUs = 500'000;
+// D's base spans two mid samples (the game sends its presence and the relay its mid batch 10 times a second): one
+// late or lost sample still leaves two to blend between, as Source's interpolation ratio 2 does. 100 ms (one sample)
+// made the bodies run on their velocity, hold, then snap at each late sample (#221).
+constexpr uint32_t kDelayBaseUs = 200'000, kDelayMaxUs = 250'000, kFarDelayUs = 500'000;
 
 struct Sample {
   uint64_t stamp_us = 0;
