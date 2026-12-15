@@ -1042,7 +1042,7 @@ return {
                 common={{{'aria','EVE. Report.'},{'eve','Still standing.'},{'aria',"Good. Let's keep it that way."}},
                     {{'aria',"You look like you've been busy."},{'eve','The Naytiba keep coming.'},
                         {'aria','Then so do you. What do you need?'}},
-                    {{'aria',"Word travels. They say you're getting sharper."},{'eve',"I've had a good teacher."},
+                    {{'aria',"Word travels. They say you're getting sharper."},{'eve','You taught me well, Lieutenant.'},
                         {'aria',"Flattery won't get you anywhere, EVE. Training will."}}},
                 changed_ok={{{'aria',"Done. Your body will fight it for a while. Don't let it."},{'eve','Understood.'}}},
                 kept={{{'aria',"Keep the one you've got, then."}}},
