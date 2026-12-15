@@ -799,6 +799,15 @@ for name in pairs(CULTURES) do
         assert(type(r[k])=='string',name..'.raids.'..k..': missing')
         assert(Chat.clean(fill(r[k]))==fill(r[k]),name..'.raids.'..k..': over 200 bytes or a control')
     end
+    -- A kill's grade points (world/raids/wiring.lua's tell), said after the paid or the capped notice in one notice.
+    local plain,two=r.graded:gsub('%%d','')
+    assert(two==2 and not plain:find('%',1,true),name..'.raids.graded: two %d and no other %')
+    for _,k in ipairs({'paid','capped'}) do
+        local both=fill(r[k])..' '..r.graded:format(999,99999)
+        assert(Chat.clean(both)==both,name..'.raids.'..k..' with graded: over 200 bytes or a control')
+    end
+    fits(name..'.raids.grades',r.grades,LABEL)
+    fits(name..'.raids.grades_note',r.grades_note,78)
     for _,k in ipairs({'title','seeds','wasteland','desert','under_way','leave','menu','missing','no_raid'}) do
         fits(name..'.raids.'..k,fill(r[k]),LABEL)
     end

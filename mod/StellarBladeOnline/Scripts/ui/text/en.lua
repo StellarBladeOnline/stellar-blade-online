@@ -1052,6 +1052,10 @@ return {
         areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
             'Xion','Spire 4','Xion','Wasteland','Nest','Nest'}},
     raids={near='Raid: the boss is here.',
+        -- graded: a kill's grade points, said after its paid or capped notice (world/raids/grades.lua). grades and
+        -- grades_note: the raid page's row of them and its note.
+        graded='+%d grade points, %d in all.',grades='Grade points',
+        grades_note='Each raid boss kill pays grade points. Higher tiers pay more.',
         paid='Raid boss down: +%d Beta Seeds, %d in all.',
         refund='Raid: the warp price is paid back: +%d Beta Seeds, %d in all.',
         title='Raid bosses',seeds='Beta Seeds: %d',wasteland='Wasteland',desert='Great Desert',tier='Tier %d  %s',

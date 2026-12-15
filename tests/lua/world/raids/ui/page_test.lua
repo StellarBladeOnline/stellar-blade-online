@@ -13,7 +13,7 @@ local W={raids={title='Raid bosses',seeds='Beta Seeds: %d',wasteland='Wasteland'
     no_raid='No raid boss in Survival Protocol',under_way='Raid under way',leave='Leave the raid',
     menu='SBO menu',confirm='Select again within 3 s to warp for %d Beta Seeds.',
     confirm_leave='Select again within 3 s to leave the raid.',locked_why='Clear this tier in Survival Protocol first.',
-    down_why='This boss is back in %d:%02d.'},
+    down_why='This boss is back in %d:%02d.',grades='Grade points',grades_note='Raid kills pay them.'},
     raid_glow={title='Sword glow',off='Off',chosen='Chosen',colours={'C1','C2','C3','C4','C5','C6'},
         locked_why='Kill a raid boss of tier %d to unlock this glow.',note='Only you see it.',write='Not saved.'}}
 
@@ -124,6 +124,24 @@ ok,m=rows[2].select(); assert(ok==false and m==f.nolist)
 f.nolist=nil; f.raids={}
 rows=f.page.rows(W)
 assert(ids(rows)=='head:Beta Seeds: 40\nnone|No raid boss in Survival Protocol|',ids(rows))
+
+-- The grade points (grades.lua) under the seeds' heading while the wallet reads, cached as the seeds; Select says what
+-- pays them. No row while it gives no number.
+do
+    local g=fake()
+    local have,reads=7,0
+    local page=Page.new({list=function() return g.raids end,points=function() return 40 end,
+        keys=function() return g.lines end,state=function() return {phase='idle'} end,clock=function() return g.now end,
+        unix=function() return T end,spots=SPOTS,
+        grades=function() reads=reads+1 if have then return have end return nil,'online' end})
+    local list=page.rows(W)
+    assert(list[1].label=='Beta Seeds: 40' and list[2].id=='grades' and list[2].label=='Grade points' and
+        list[2].value=='7' and list[3].label=='Wasteland',ids(list))
+    local fine,note=list[2].select(); assert(fine==true and note=='Raid kills pay them.')
+    have=9; page.rows(W); assert(reads==1,'cached')
+    g.now=2.5; assert(page.rows(W)[2].value=='9' and reads==2)
+    have=nil; g.now=5; list=page.rows(W); assert(list[2].id~='grades',ids(list))
+end
 
 -- The sword glow (glow/glow.lua): no row while it is off here; else a heading, Off and six colours after the raids. Any
 -- kill line unlocks its tier. Select picks at once; a locked one says which kill it takes.

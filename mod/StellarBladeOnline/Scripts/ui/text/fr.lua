@@ -902,6 +902,8 @@ return {
         areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
             'Xion','Spire 4','Xion','Terres désolées','Le Nid','Le Nid'}},
     raids={near='Raid : le boss est là.',
+        graded='+%d points de grade, %d au total.',grades='Points de grade',
+        grades_note='Chaque boss de raid vaincu rapporte des points de grade.',
         paid='Boss de raid vaincu : +%d Beta Seeds, %d au total.',
         refund='Raid : le prix du voyage est rendu : +%d Beta Seeds, %d au total.',
         title='Boss de raid',seeds='Beta Seeds : %d',wasteland='Terres désolées',desert='Grand Désert',

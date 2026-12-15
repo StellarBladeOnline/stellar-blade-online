@@ -904,6 +904,8 @@ return {
         areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
             'Xion','Spire 4','Xion','Terra desolata','Il Nido','Il Nido'}},
     raids={near='Raid: il boss è qui.',
+        graded='+%d punti grado, %d in totale.',grades='Punti grado',
+        grades_note='Ogni boss dei raid sconfitto dà punti grado. Più livello, più punti.',
         paid='Boss del raid sconfitto: +%d Beta Seeds, %d in totale.',
         refund='Raid: il prezzo del viaggio è rimborsato: +%d Beta Seeds, %d in totale.',
         title='Boss dei raid',seeds='Beta Seeds: %d',wasteland='Terra desolata',desert='Grande Deserto',

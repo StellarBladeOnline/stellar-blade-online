@@ -879,6 +879,8 @@ return {
         areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
             'Xion','Spire 4','Xion','Çorak Topraklar','Yuva','Yuva'}},
     raids={near='Akın: boss geldi.',
+        graded='+%d derece puanı, toplam %d.',grades='Derece puanı',
+        grades_note='Yenilen her akın bossu derece puanı verir. Yüksek seviye daha çok verir.',
         paid='Akın bossu yenildi: +%d Beta Seeds, toplam %d.',
         refund='Akın: yolculuk ücreti iade edildi: +%d Beta Seeds, toplam %d.',
         title='Akın bossları',seeds='Beta Seeds: %d',wasteland='Çorak Topraklar',desert='Büyük Çöl',

@@ -386,7 +386,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'fight/tiers/traits',
                               'fight/tiers/ui/page',
                               'world/raids/clock', 'world/raids/commands',
-                              'world/raids/glow/glow', 'world/raids/glow/sword',
+                              'world/raids/glow/glow', 'world/raids/glow/sword', 'world/raids/grades',
                               'world/raids/kiosk', 'world/raids/raid', 'world/raids/rules', 'world/raids/spots',
                               'world/raids/ui/page',
                               'world/raids/zones/blink', 'world/raids/zones/bodies', 'world/raids/zones/draw',

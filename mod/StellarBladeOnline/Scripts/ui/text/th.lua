@@ -830,6 +830,8 @@ return {
         areas={'Eidos 7','Eidos 7','ไซโยน','Altess Levoire','ไซโยน','Matrix 11','ไซโยน','Abyss Levoire',
             'ไซโยน','Spire 4','ไซโยน','แดนร้าง','รัง','รัง'}},
     raids={near='เรด: บอสมาแล้ว',
+        graded='+%d แต้มเกรด รวม %d',grades='แต้มเกรด',
+        grades_note='ล้มบอสเรดแต่ละตัวได้แต้มเกรด ระดับสูงยิ่งได้มาก',
         paid='ล้มบอสเรดได้: +%d Beta Seeds รวม %d',
         refund='เรด: คืนค่าเดินทาง +%d Beta Seeds รวม %d',
         title='บอสเรด',seeds='Beta Seeds: %d',wasteland='แดนร้าง',desert='ทะเลทราย',tier='ระดับ %d  %s',

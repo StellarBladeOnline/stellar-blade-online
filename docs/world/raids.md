@@ -167,6 +167,62 @@ The first comes when the boss is up with its raised stats. The last comes when i
 between the two. Both have the boss's MaxHP, its attack (stat 26) and EVE's MaxHP. The seconds include photo mode and
 pauses.
 
+## Grade points
+
+Grade points are the raid currency (`grades.lua`). Each raid kill pays them on top of its Beta Seeds: a raid zone kill
+and an arena raid won in SP. Nothing else pays them. They have no cap. Seeds never buy them and they never turn into
+seeds. Not tested in game.
+
+A kill pays `rank x raid tier`:
+
+| Boss | Rank |
+| --- | --- |
+| Home tier 1 or 2 in `zones/bodies.lua` | 1 |
+| Home tier 3 or 4 | 2 |
+| Home tier 5 or 6. Scarlet (no home tier) | 3 |
+| Any boss on a god spot | 4 |
+
+- SP's arena draws its raid boss and its result does not name it. So an arena raid counts its tier as the home tier:
+  tiers 1 and 2 are rank 1, 3 and 4 rank 2, 5 and 6 rank 3.
+- A later kill of the same zone on the same day pays a third. For an arena raid that is a later win of the same tier
+  on that day. The day is the one of the kill's ledger key.
+- With [Escalation](../story/escalation.md) open, a boss one tier below the player's tier pays half, two or more below
+  a fifth. A boss above the player's tier pays its full rank x tier.
+- A kill pays 1 at least.
+- A kill by anything but EVE, a lost arena fight and the test boss of `sbo raid try` pay nothing.
+
+The points are paid where the seeds are: alone on a coop save. A Coop session refuses raids and ends a zone boss with no
+pay. Online has no grade points: `have()` answers `grade points are off in Online`. The kill notice says them after the
+seeds, as `+<n> grade points, <total> in all.` (`graded` in every `ui/text/` file). The notice of a kill whose day's
+seeds were earned says them too. The Raid bosses page shows the points in a row under the seeds' heading. Select on it
+says what pays them.
+
+**The wallet.** Each coop save has its own file, `sbo-raid-grades-<steamid>-<index>.txt` in `Mods\StellarBladeOnline`.
+Its first line is `v1 grades`. Then one line a step: `paid <ledger key> <n>` for a kill, `spent <key> <n>` for a spend.
+The points are the paid sum less the spent sum.
+
+- Each write is the whole file through a `.tmp` and a rename. While the file is missing its `.tmp` is read, as after a
+  rename that failed.
+- A kill is paid under its key in SP's ledger (`raidz<zone>t<tier>@<day>#<unix>` or `raid<tier>@<day>#<kill id>`). A
+  key in the file is never paid again.
+- The points are paid before the seeds. A kill whose seeds wait (SP's ledger refuses) has its points already and the
+  retry finds them paid. A write that fails, or a file that cannot be read, holds the seeds too: the kill waits and is
+  tried again.
+- A damaged file (another head line, a line that does not parse, a key twice, more spent than paid) is never written
+  over. It gives no points and no spend. Its kills pay their seeds only and the log says so. It is read again at each
+  ask, so a mended file counts at once.
+- An arena kill whose pay waits is in the pending file and survives a Lua reload. A zone kill whose pay waits is kept
+  in memory: a game restart loses its seeds. Its points are paid already.
+
+**For other modules.** The export `raid_grades` has two calls:
+
+| Call | Answer |
+| --- | --- |
+| `have()` | The points of the save loaded, or nil and why (no coop save, Online, the slot not read yet, a damaged file) |
+| `spend(key, amount)` | True the first time for that key. False and why: too few points, `already spent` for a key spent before, a bad key or amount (a key has no space and at most 120 bytes, the amount is a whole number of 1 or more), or a `have()` refusal |
+
+While `world.raids` is off its stub answers nil. A module that buys with points lists `world.raids` in `uses`.
+
 ## Sword glow
 
 A raid boss kill unlocks a reward nothing else gives: a glow on EVE's sword in the colour of the boss's raid tier. It is
@@ -216,6 +272,7 @@ The money goes through SP's ledger for this save (see [Survival Protocol](../onl
 `raidwarp<tier>#<unix>`, `raidback<tier>#<unix>` and `raid<tier>@<day>#<kill id>`. The pending file
 `sbo-raid-<steamid>-<index>.txt` in `Mods\StellarBladeOnline` holds the step under way (`trip`, `kill` or `back`). It
 is written through a `.tmp` and a rename. A Lua reload finishes that step with the same key, so it pays once.
+The grade points are in `sbo-raid-grades-<steamid>-<index>.txt` (see [Grade points](#grade-points)).
 
 ## Commands and page
 
@@ -226,21 +283,25 @@ is written through a `.tmp` and a rename. A Lua reload finishes that step with t
 | `sbo raid go <tier>` | Starts a raid of that tier, with no confirm |
 | `sbo raid leave` | Ends an open-world raid, with no refund |
 | `sbo raid spot` | EVE's map and place, for filling `spots.lua` and `zones/list.lua` |
+| `sbo raid grades` | The save's grade points, kills paid and spends in one line, or why there are none |
 | `sbo raid zones` | One line per raid zone: its map, max tier (`fixed` after it for a known zone, `god spot` for a god spot while Escalation is open), kills and state |
 | `sbo raid try <boss> <tier>` | Test tool: that raid zone boss 10 m east of EVE, never paid. It loads the boss's class first, for 5 s at most. An unknown boss name lists the bosses. Coop save only, refused in Online |
 | `sbo raid gap <0\|1\|2\|auto>` | Test tool: that gap's rows on EVE every 2 s in place of the gap rule and of a god spot's enrage, while a raid boss is up and for 30 s without one. 0 puts none on her. `auto` ends it. Escalation may be closed. Coop save only, refused in Online and in a Coop session |
 | `sbo raid try off` | Drops the test boss. A zone kill that waits for its pay stays: `try` and `try off` refuse until it is paid |
 
-The Raid bosses page on the SBO menu's Modes tab lists one row per raid. Select asks, a second Select within 3 s
-starts it. During a raid the page starts with Leave the raid and Online. Online switches to the SBO menu's Online tab.
+The Raid bosses page on the SBO menu's Modes tab shows the grade points, then lists one row per raid. Select asks, a
+second Select within 3 s starts it. During a raid the page starts with Leave the raid and Online. Online switches to
+the SBO menu's Online tab.
 The [sword glow](#sword-glow) rows come last.
 
 ## Tests
 
 `tests/lua/world/raids/`: `rules_test`, `clock_test` (the keys, the respawn, the first kill of a day), `raid_test`
-(the flow, the refunds, a reload), `kiosk_test`, `spots_test`, `commands_test`, `ui/page_test`, `wiring_test` and
-`off_test`. `zones/zones_test` checks the bodies, zones, draw odds and pay. `zones/flow_test` checks the zone flow
-with Escalation closed and open. `zones/gap_test` checks the gap rule's rows and `zones/blink_test` the god spot's blink.
+(the flow, the refunds, a reload, an arena win's grade points), `grades_test` (the ranks, the pay table, the wallet's
+file, a kill paid once, a spend once, a damaged file kept, a failed write or read tried again), `kiosk_test`,
+`spots_test`, `commands_test`, `ui/page_test`, `wiring_test` and `off_test`. `zones/zones_test` checks the bodies,
+zones, draw odds and pay. `zones/flow_test` checks the zone flow with Escalation closed and open. It also checks a zone
+kill's grade points. `zones/gap_test` checks the gap rule's rows and `zones/blink_test` the god spot's blink.
 `glow/glow_test` checks the sword glow's unlocks, pick and notice. `glow/sword_test` checks what is written to the sword,
 given back and left alone.
 `zones/gap_rows_test` compares the Lua list of those rows with the native one and checks the ask at the title.

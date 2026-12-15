@@ -696,6 +696,8 @@ return {
         areas={'Eidos 7','Eidos 7','希雍','Altess Levoire','希雍','Matrix 11','希雍','Abyss Levoire',
             '希雍','Spire 4','希雍','荒原','巢穴','巢穴'}},
     raids={near='团队首领战：首领已出现。',
+        graded='+%d等级点数，共%d。',grades='等级点数',
+        grades_note='击败团队首领可获得等级点数。层级越高，获得越多。',
         paid='击败团队首领：+%d Beta Seeds，共%d。',
         refund='团队首领战：已退还传送费用：+%d Beta Seeds，共%d。',
         title='团队首领',seeds='Beta Seeds：%d',wasteland='荒原',desert='大沙漠',tier='层级%d  %s',price='%d Beta Seeds',

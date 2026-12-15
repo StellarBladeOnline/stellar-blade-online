@@ -12,6 +12,7 @@
 -- Last, outside a raid, the glow of EVE's sword (glow/glow.lua): Off and the six raid tiers' colours. Select picks one.
 -- A locked one says which kill unlocks it. No such rows while the glow is off here (no coop save, Online, sbo off).
 -- With no raid line of SP the page stays while a colour is unlocked (a raid zone's kill) or picked.
+-- Under the seeds' heading, the save's grade points (grades.lua) while the wallet reads: Select says what pays them.
 local Line=require('core.line')
 local Clock=require('world.raids.clock')
 local Rules=require('world.raids.rules')
@@ -23,14 +24,17 @@ local function mmss(s) return s//60,s%60 end
 -- o: installed() (optional: true while SP has a raid line), list, points and keys (online.modes.sp's sp_raid), state()
 -- (the raid flow's {phase}, idle when none), go(tier) and leave() (the flow's start and leave: ok and why), menu()
 -- (this page gives way to the SBO menu's Online tab), clock() in seconds, unix() the unix time, log(m) (optional),
--- spots (tests only; default Spots.LIST), glow (optional: glow/glow.lua's state() and pick(n)).
+-- spots (tests only; default Spots.LIST), glow (optional: glow/glow.lua's state() and pick(n)), grades (optional: the
+-- grade points, or nil and why).
 function Page.new(o)
     local self={}
     local asked=nil -- {id=, at=}: the first Select of a row that runs on a second one.
-    local cache=nil -- {at=clock, lines=, points=}: sp_raid.keys('raid')'s lines and the wallet, or nil when not read.
+    local cache=nil -- {at=clock, lines=, points=, grades=}: sp_raid.keys('raid')'s lines and the wallets, or nil.
     local function read()
         local now=o.clock()
-        if not cache or now-cache.at>=EVERY then cache={at=now,lines=o.keys('raid'),points=o.points()} end
+        if not cache or now-cache.at>=EVERY then
+            cache={at=now,lines=o.keys('raid'),points=o.points(),grades=o.grades and o.grades()}
+        end
         return cache
     end
     local function twice(id,ask,fn)
@@ -77,6 +81,8 @@ function Page.new(o)
         end
         local points=read().points
         head(rows,'h_seeds',points and r.seeds:format(points) or r.title)
+        local grades=read().grades
+        if grades then add(rows,'grades',r.grades,tostring(grades),once(function() return true,r.grades_note end)) end
         local list,why=o.list()
         if not list then
             add(rows,'none',r.missing,'',once(function() return false,why end))

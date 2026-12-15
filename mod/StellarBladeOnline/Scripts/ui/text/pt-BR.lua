@@ -892,6 +892,8 @@ return {
         areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
             'Xion','Spire 4','Xion','Ermo','O Ninho','O Ninho'}},
     raids={near='Raide: o chefe chegou.',
+        graded='+%d pontos de grau, %d no total.',grades='Pontos de grau',
+        grades_note='Cada chefe de raide derrotado dá pontos de grau. Mais nível, mais pontos.',
         paid='Chefe de raide derrotado: +%d Beta Seeds, %d no total.',
         refund='Raide: o preço da viagem foi devolvido: +%d Beta Seeds, %d no total.',
         title='Chefes de raide',seeds='Beta Seeds: %d',wasteland='Ermo',desert='Grande Deserto',

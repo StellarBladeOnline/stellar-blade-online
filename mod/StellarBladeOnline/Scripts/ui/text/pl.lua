@@ -872,6 +872,8 @@ return {
         areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
             'Xion','Spire 4','Xion','Pustkowie','Gniazdo','Gniazdo'}},
     raids={near='Rajd: boss jest tutaj.',
+        graded='+%d pkt rangi, łącznie %d.',grades='Punkty rangi',
+        grades_note='Każdy pokonany boss rajdu daje punkty rangi. Wyższy poziom daje więcej.',
         paid='Boss rajdu pokonany: +%d Beta Seeds, łącznie %d.',
         refund='Rajd: zwrot ceny podróży: +%d Beta Seeds, łącznie %d.',
         title='Bossowie rajdów',seeds='Beta Seeds: %d',wasteland='Pustkowie',desert='Wielka Pustynia',

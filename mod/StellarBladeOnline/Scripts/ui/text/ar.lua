@@ -844,6 +844,8 @@ return {
         areas={'Eidos 7','Eidos 7','زيون','Altess Levoire','زيون','Matrix 11','زيون','Abyss Levoire',
             'زيون','Spire 4','زيون','الأرض القاحلة','العش','العش'}},
     raids={near='غارة: الزعيم هنا.',
+        graded='+%d من نقاط الرتبة، المجموع %d.',grades='نقاط الرتبة',
+        grades_note='كل زعيم غارة تهزمه يمنح نقاط رتبة. المستوى الأعلى يمنح أكثر.',
         paid='هُزم زعيم الغارة: +%d من Beta Seeds، المجموع %d.',
         refund='غارة: استُرد ثمن الانتقال: +%d من Beta Seeds، المجموع %d.',
         title='زعماء الغارات',seeds='Beta Seeds: %d',wasteland='الأرض القاحلة',desert='الصحراء الكبرى',

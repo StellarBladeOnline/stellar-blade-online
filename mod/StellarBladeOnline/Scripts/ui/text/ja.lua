@@ -765,6 +765,8 @@ return {
         areas={'Eidos 7','Eidos 7','ザイオン','Altess Levoire','ザイオン','Matrix 11','ザイオン','Abyss Levoire',
             'ザイオン','Spire 4','ザイオン','荒野','ネスト','ネスト'}},
     raids={near='レイド：ボスが現れました。',
+        graded='+%dグレードポイント、合計%d。',grades='グレードポイント',
+        grades_note='レイドボスを倒すとグレードポイントを獲得。ティアが高いほど多い。',
         paid='レイドボス撃破：+%d Beta Seeds、合計%d。',
         refund='レイド：移動の代金を返金：+%d Beta Seeds、合計%d。',
         title='レイドボス',seeds='Beta Seeds：%d',wasteland='荒野',desert='大砂漠',tier='ティア%d  %s',price='%d Beta Seeds',

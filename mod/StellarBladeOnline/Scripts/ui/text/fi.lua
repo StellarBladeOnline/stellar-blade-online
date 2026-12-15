@@ -883,6 +883,8 @@ return {
         areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
             'Xion','Spire 4','Xion','Joutomaa','Pesä','Pesä'}},
     raids={near='Raid: pomo on täällä.',
+        graded='+%d arvopistettä, yhteensä %d.',grades='Arvopisteet',
+        grades_note='Jokainen kaadettu raid-pomo antaa arvopisteitä. Korkea taso antaa enemmän.',
         paid='Raid-pomo kaatui: +%d Beta Seeds, yhteensä %d.',
         refund='Raid: matkan hinta palautetaan: +%d Beta Seeds, yhteensä %d.',
         title='Raid-pomot',seeds='Beta Seeds: %d',wasteland='Joutomaa',desert='Suuri aavikko',tier='Taso %d  %s',

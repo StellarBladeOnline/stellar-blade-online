@@ -18,12 +18,14 @@
 -- A god spot (list.lua) has no gap rule: its boss has F.GOD.HP, blinks behind EVE (o.blink) and, ENRAGE s of play after
 -- it is up, puts the rows of a gap of two on her. Photo mode and a pause stop that clock.
 -- A kill pays by rules.lua's open_reward() with EVE's tier at the kill; the day's seeds are the ledger's. It never
--- raises the tier: the story does (story.escalation).
+-- raises the tier: the story does (story.escalation). It pays grade points first (o.grades, grades.lua's), under the
+-- same key: a kill whose seeds wait has them already, and the retry finds them paid.
 -- A kill that waits belongs to the save it was made on (t.save): with another save loaded it is put aside, that
 -- save's zones run, and it goes on once its own save is loaded again. It is in memory only: a game restart loses it.
 local Bodies=require('world.raids.zones.bodies')
 local Draw=require('world.raids.zones.draw')
 local Gap=require('world.raids.zones.gap')
+local Grades=require('world.raids.grades')
 local List=require('world.raids.zones.list')
 local Z=require('world.raids.zones.rules')
 local WORLDS=require('core.worlds')
@@ -94,9 +96,11 @@ end
 -- busy() true while raid.lua's raid is under way, seed() this save's whole-number seed or nil, title(name) puts the
 -- boss bar's name (once a TITLE s while up), words() the screen's ui/text/ table for that name (M.words; English when
 -- absent; logs and console replies stay English), tell(id, ...) a notice (near; paid amount total), log(m), clock() s,
--- unix() the unix time, zones (tests only; default List.LIST). Escalation's, each may be missing: tier() EVE's
+-- unix() the unix time, zones (tests only; default List.LIST). tell's paid and capped get a kill's grade points and
+-- their total after their own numbers when the wallet paid them. Escalation's, each may be missing: tier() EVE's
 -- escalation tier, nil while it is closed; apply(ids) puts those effect rows on EVE, false and why when it cannot;
 -- say(key) a notice; paused() true while the game stands still; blink() ticks the god spot boss's blink (blink.lua).
+-- grades (optional): grades.lua's wallet; the paid notice then also says the grade points.
 function F.new(o)
     local self={}
     -- phase: idle, warm (sbo raid try's load), spawn, up, pay. Then zone, key (body), tier, before, due, kill (unix),
@@ -281,18 +285,27 @@ function F.new(o)
     end
 
     -- Pays a kill of zone id at raid tier at unix: the first of that zone on that day pays FIRST x tier. mine: EVE's
-    -- escalation tier at the kill, nil while closed. A key paid already pays nothing again (the ledger's). True once paid;
-    -- false and why while SP's ledger refuses.
-    function self.pay(id,tier,unix,mine)
+    -- escalation tier at the kill, nil while closed. body: the boss's key in bodies.lua and god: a god spot's, for its
+    -- grade points (none without body). A key paid already pays nothing again (the ledger's, the wallet's). True once
+    -- paid; false and why while SP's ledger or the wallet's write refuses.
+    function self.pay(id,tier,unix,mine,body,god)
         local key=F.key(id,tier,unix)
         local lines,kw=o.sp.keys('raidz')
         if not lines then return false,kw end
         local day=os.date('%Y-%m-%d',unix)
         local _,_,today=F.kills(lines,id,day)
+        if o.grades and body then
+            local ok,gw=o.grades.kill(key,Grades.reward(Grades.rank(Bodies.of(body).home,god),tier,not today,mine))
+            if not ok then return false,gw end
+        end
         local amount=mine and Z.open_reward(tier,mine,not today,F.paid(lines,day,key)) or Z.reward(tier,not today)
         local total,why=o.sp.pay(key,amount)
         if not total then return false,why end
-        if why==nil and amount>0 then o.tell('paid',amount,total) elseif why==nil then o.say('capped') end
+        local g,gt
+        if o.grades then g,gt=o.grades.news(key) end
+        if why==nil and amount>0 then o.tell('paid',amount,total,g,gt)
+        elseif why==nil and g then o.tell('capped',g,gt)
+        elseif why==nil then o.say('capped') end
         o.log('raid zone: '..key..' paid '..amount)
         return true
     end
@@ -308,7 +321,7 @@ function F.new(o)
             end
             return
         end
-        local paid,why=self.pay(t.zone.id,t.tier,t.kill,t.own)
+        local paid,why=self.pay(t.zone.id,t.tier,t.kill,t.own,t.key,t.god)
         if paid then return idle(nil) end
         note('raid zone '..t.zone.id..': kill not paid yet: '..tostring(why))
     end

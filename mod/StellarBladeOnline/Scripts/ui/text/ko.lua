@@ -768,6 +768,8 @@ return {
         areas={'Eidos 7','Eidos 7','자이온','Altess Levoire','자이온','Matrix 11','자이온','Abyss Levoire',
             '자이온','Spire 4','자이온','황무지','네스트','네스트'}},
     raids={near='레이드: 보스가 나타났습니다.',
+        graded='+%d 등급 포인트, 합계 %d.',grades='등급 포인트',
+        grades_note='레이드 보스를 처치하면 등급 포인트를 받습니다. 높은 티어일수록 많습니다.',
         paid='레이드 보스 처치: +%d Beta Seeds, 합계 %d.',
         refund='레이드: 이동 비용 환불: +%d Beta Seeds, 합계 %d.',
         title='레이드 보스',seeds='Beta Seeds: %d',wasteland='황무지',desert='대사막',tier='티어 %d  %s',price='%d Beta Seeds',

@@ -866,6 +866,8 @@ return {
         areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
             'Xion','Spire 4','Xion','Ødemarken','Reden','Reden'}},
     raids={near='Raid: bossen er her.',
+        graded='+%d rangpoint, %d i alt.',grades='Rangpoint',
+        grades_note='Hver besejret raid-boss giver rangpoint. Højere niveau giver mere.',
         paid='Raid-boss besejret: +%d Beta Seeds, %d i alt.',
         refund='Raid: rejseprisen betales tilbage: +%d Beta Seeds, %d i alt.',
         title='Raid-bosser',seeds='Beta Seeds: %d',wasteland='Ødemarken',desert='Den Store Ørken',

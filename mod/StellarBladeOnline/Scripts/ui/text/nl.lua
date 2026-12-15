@@ -883,6 +883,8 @@ return {
         areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
             'Xion','Spire 4','Xion','Woestenij','Nest','Nest'}},
     raids={near='Raid: de baas is er.',
+        graded='+%d rangpunten, %d in totaal.',grades='Rangpunten',
+        grades_note='Elke verslagen raidbaas geeft rangpunten. Een hoger niveau geeft meer.',
         paid='Raidbaas verslagen: +%d Beta Seeds, %d in totaal.',
         refund='Raid: de reisprijs wordt terugbetaald: +%d Beta Seeds, %d in totaal.',
         title='Raidbazen',seeds='Beta Seeds: %d',wasteland='Woestenij',desert='Grote Woestijn',

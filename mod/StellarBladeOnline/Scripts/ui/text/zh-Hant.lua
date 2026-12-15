@@ -695,6 +695,8 @@ return {
         areas={'Eidos 7','Eidos 7','曦安','Altess Levoire','曦安','Matrix 11','曦安','Abyss Levoire',
             '曦安','Spire 4','曦安','荒原','巢穴','巢穴'}},
     raids={near='團隊首領戰：首領已出現。',
+        graded='+%d等級點數，共%d。',grades='等級點數',
+        grades_note='擊敗團隊首領可獲得等級點數。層級越高，獲得越多。',
         paid='擊敗團隊首領：+%d Beta Seeds，共%d。',
         refund='團隊首領戰：已退還傳送費用：+%d Beta Seeds，共%d。',
         title='團隊首領',seeds='Beta Seeds：%d',wasteland='荒原',desert='大沙漠',tier='層級%d  %s',price='%d Beta Seeds',

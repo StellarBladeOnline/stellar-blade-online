@@ -897,6 +897,8 @@ return {
         areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
             'Xion','Spire 4','Xion','Páramo','El Nido','El Nido'}},
     raids={near='Incursión: el jefe ya está aquí.',
+        graded='+%d puntos de rango, %d en total.',grades='Puntos de rango',
+        grades_note='Cada jefe de incursión derrotado da puntos de rango. Más nivel, más puntos.',
         paid='Jefe de incursión derrotado: +%d Beta Seeds, %d en total.',
         refund='Incursión: se devuelve el precio del viaje: +%d Beta Seeds, %d en total.',
         title='Jefes de incursión',seeds='Beta Seeds: %d',wasteland='Páramo',desert='Gran Desierto',

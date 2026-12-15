@@ -906,6 +906,8 @@ return {
         areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
             'Xion','Spire 4','Xion','Ödland','Nest','Nest'}},
     raids={near='Raid: Der Boss ist da.',
+        graded='+%d Rangpunkte, insgesamt %d.',grades='Rangpunkte',
+        grades_note='Jeder besiegte Raid-Boss bringt Rangpunkte. Höhere Stufen bringen mehr.',
         paid='Raid-Boss besiegt: +%d Beta Seeds, insgesamt %d.',
         refund='Raid: Der Reisepreis wird erstattet: +%d Beta Seeds, insgesamt %d.',
         title='Raid-Bosse',seeds='Beta Seeds: %d',wasteland='Ödland',desert='Große Wüste',tier='Stufe %d  %s',
