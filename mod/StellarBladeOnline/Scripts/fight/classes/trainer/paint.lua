@@ -4,19 +4,24 @@
 -- fight.classes' copy of closet/colour.lua's tint calls (CreateDynamicMaterialInstance with the slot's own material and
 -- FName('None'), then SetVectorParameterValue with {R,G,B,A}) and of closet/tints.lua's skin and hair parents.
 -- fight/classes/trainer/paint.lua: Lieutenant Aria's colours, dark navy with teal trim (Schizo, 15 December), on each
--- material slot of her body once a spawn. Slots whose material or parent is skin or hair keep theirs.
+-- material slot of her body once a spawn. Slots whose material or parent is skin or hair are never navy.
 -- Her materials' parameters, read in the extracted assets of build 26123051 (base paks, 15 Dec 2026):
 --   CH_NPC_Guard_Female_01_01 and _02 (parent MA_CH_Monster_Normal) and _Mask (parent MA_CH_Standard): 'Base Color
 --     Tint', a multiplier of the Basecolor texture, near white in SB's own values ((1,0.61,0.57) on _01). Both masters
 --     also have 'EmissiveColor' and 'EmissivePower'. _01 sets EmissiveColor (3,1,0,0) at EmissivePower 50: her
 --     orange glow.
 --   MI_CH_NPC_Rael_Cape (parent MA_CH_NPC_Rael_Cape): no tint of the body. 'LogoTint' (1.35,0.28,0) is its orange.
---   _03 (parent MA_Skin_NPC) is skin.
+--   _03 (parent MA_Skin_NPC) is skin: vector 'BaseTint' (0.92,0.68,0.69,0). It renders cold blue-grey on her body
+--     before any paint, so it gets WARM (an experiment: not navy, Paint.SKIP still keeps navy off every skin).
+--   MI_CH_NPC_Rael_Cape: its gold honeycomb is a lookup in T_ThinFilm_Spectrum_COLOR (U 16/256 gold, 96/256 teal). The
+--     MI sets scalar 'UOffset' 0, the likely shift of that U; also 'CapeIntensity' 0.5, 'Intensity' 0.34,
+--     'HDR_Intensity' 0.3. The slot whose parent is MA_CH_NPC_Rael_Cape gets UOffset CAPE_UOFFSET.
 -- BODY names get NAVY (TEAL on a TRIM slot): a material without one keeps its look. GLOW names are recoloured to TEAL
 -- times the largest of their old R, G and B, so the glow keeps its strength, with their old A (0 on _01's
 -- EmissiveColor); a GLOW name whose old R, G and B are all 0 (the material lacks it, or it does not glow) is left.
 -- TRIM is empty: the glow and the cape's logo are her trim. The first paint of a session logs one line a slot (its
--- index, its material, the value of each name before the paint, (0,0,0,1) where the material lacks it).
+-- index, its material, the value of each name before the paint, (0,0,0,1) where the material lacks it), the cape's
+-- scalars and the skin's BaseTint. cape(u) and skin(on) (sbo class aria) change both on the body at once.
 -- About ten slots once a spawn: well inside the 8 ms of a frame.
 --
 -- The game's parts, read again in Ghidra (SB-Win64-Shipping.exe, build 26123051) on 14 Dec 2026, as closet/colour.lua
@@ -30,6 +35,14 @@
 --     (name 0x146578140, exec 0x144883770). It never asks whether the material has the parameter.
 --   UMaterialInstanceDynamic.K2_GetVectorParameterValue(ParameterName FName) -> FLinearColor: native entry 0x1465e0f80
 --     (name 0x1465dd478, exec 0x144883460). A parameter the material lacks answers (0,0,0,1).
+-- Read again in Ghidra on 15 Dec 2026 (native entries at 0x1465e0f40..0x1465e0ff0, 16 bytes each):
+--   UMaterialInstanceDynamic.SetScalarParameterValue(ParameterName FName, Value float): native entry 0x1465e0fb0 (name
+--     0x146577870, exec 0x144884430: reads the name and the float, calls FUN_14430d4a0).
+--   UMaterialInstanceDynamic.SetVectorParameterValue: native entry 0x1465e0ff0 (name 0x146578140, exec 0x144883770:
+--     reads the name and the FLinearColor, calls FUN_14430d370).
+--   UMaterialInstanceDynamic.K2_GetScalarParameterValue(ParameterName FName) -> float: native entry 0x1465e0f40 (name
+--     0x1465dc748, exec 0x144884120): its own ScalarParameterValues (+0xe0, count +0xe8, 36 bytes each, value at
+--     +0x10), else its Parent's (+0xd0, vtable +0x3b8), else 0.
 local Paint={}
 -- Linear colours. NAVY multiplies her near white Basecolor (0.02,0.035,0.10 read as black in the 15 December test).
 -- Schizo checks the look in game.
@@ -41,6 +54,15 @@ Paint.GLOW={'EmissiveColor','LogoTint'}
 Paint.SKIP={'MA_Skin','MA_CH_Hair'}
 -- Parts of material names that get teal. Empty until the game test reads her slots.
 Paint.TRIM={}
+Paint.CAPE='MA_CH_NPC_Rael_Cape' -- The cape's parent.
+Paint.CAPE_SCALARS={'UOffset','CapeIntensity','Intensity','HDR_Intensity'} -- Logged once.
+Paint.CAPE_UOFFSET=0.375 -- game test picks the value (sbo class aria cape <u>)
+Paint.SKIN='MA_Skin_NPC' -- The parent of her skin slot.
+Paint.WARM={R=1,G=0.8,B=0.7} -- Her skin's BaseTint; A stays as read.
+local function under(chain,s) -- One of the parents' names has s.
+    for i=2,#chain do if chain[i]:find(s,1,true) then return true end end
+    return false
+end
 -- A slot's colour by its material's name and its parents' names (chain): nil for skin or hair, TEAL for trim, else
 -- NAVY.
 function Paint.colour(chain)
@@ -58,6 +80,23 @@ function Paint.new(o)
     local U=o.U
     local self={}
     local said=false -- The slots were logged in this session.
+    local u,warm=Paint.CAPE_UOFFSET,true -- sbo class aria's values.
+    local cape,skin,was=nil,nil,nil -- The last body's cape and skin instances, the skin's BaseTint as read.
+    local function tint() return warm and {R=Paint.WARM.R,G=Paint.WARM.G,B=Paint.WARM.B,A=was.A} or was end
+    -- The cape's UOffset: true when set on her body now, false for her next spawn.
+    function self.cape(v)
+        u=v
+        local inst=cape and U.valid(cape)
+        if inst then inst:SetScalarParameterValue(FName('UOffset'),u) end
+        return inst~=nil
+    end
+    -- Her skin warm (on) or as the game has it: true when set on her body now, false for her next spawn.
+    function self.skin(on)
+        warm=on
+        local inst=skin and U.valid(skin)
+        if inst then inst:SetVectorParameterValue(FName('BaseTint'),tint()) end
+        return inst~=nil
+    end
     local function name(x)
         local ok,n=pcall(function() return U.text(x:GetFullName()) end)
         return ok and n or '?'
@@ -65,6 +104,7 @@ function Paint.new(o)
     function self.apply(mesh)
         local count,first=0,not said
         said=true
+        cape,skin=nil,nil
         local n=0
         pcall(function() n=mesh:GetNumMaterials() or 0 end)
         for i=0,n-1 do
@@ -78,7 +118,21 @@ function Paint.new(o)
                     chain[#chain+1]=name(p)
                 end
                 local colour=Paint.colour(chain)
-                if not colour then
+                if not colour and under(chain,Paint.SKIN) then
+                    skin=U.valid(mesh:CreateDynamicMaterialInstance(i,mat,FName('None')))
+                    if skin then
+                        local ok,v=pcall(function() return skin:K2_GetVectorParameterValue(FName('BaseTint')) end)
+                        v=ok and type(v)=='table' and v or {}
+                        was={R=tonumber(v.R) or 0,G=tonumber(v.G) or 0,B=tonumber(v.B) or 0,A=tonumber(v.A) or 0}
+                        if warm then skin:SetVectorParameterValue(FName('BaseTint'),tint()) end
+                        if first then
+                            local w=tint()
+                            o.log(('aria paint: slot %d %s: skin, BaseTint=%g,%g,%g,%g %s %g,%g,%g,%g'):format(i,
+                                chain[1],was.R,was.G,was.B,was.A,warm and 'warmed to' or 'left',w.R,w.G,w.B,w.A))
+                        end
+                        count=count+1
+                    end
+                elseif not colour then
                     if first then o.log(('aria paint: slot %d %s: skin or hair, left'):format(i,chain[1])) end
                 else
                     local inst=U.valid(mesh:CreateDynamicMaterialInstance(i,mat,FName('None')))
@@ -100,8 +154,19 @@ function Paint.new(o)
                                         and ('%s=%g,%g,%g,%g'):format(t,v.R,v.G,v.B,v.A) or t..'=?'
                                 end
                             end
+                            if under(chain,Paint.CAPE) then
+                                for _,t in ipairs(Paint.CAPE_SCALARS) do
+                                    local ok,v=pcall(function() return inst:K2_GetScalarParameterValue(FName(t)) end)
+                                    was[#was+1]=ok and tonumber(v) and ('%s=%g'):format(t,v) or t..'=?'
+                                end
+                                was[#was]=was[#was]..(', UOffset now %g'):format(u)
+                            end
                             o.log(('aria paint: slot %d %s (%s): %s'):format(i,chain[1],
                                 table.concat(chain,' < ',2),table.concat(was,' ')))
+                        end
+                        if under(chain,Paint.CAPE) then
+                            cape=inst
+                            inst:SetScalarParameterValue(FName('UOffset'),u)
                         end
                         for _,t in ipairs(Paint.BODY) do inst:SetVectorParameterValue(FName(t),colour) end
                         for _,t in ipairs(Paint.GLOW) do
