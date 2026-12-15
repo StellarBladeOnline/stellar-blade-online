@@ -889,8 +889,8 @@ def blend_islands(ty, tx, lab_, eisl, maps, w, seam=None, tile=256):
     for e in np.unique(eisl):
         ke = np.nonzero(eisl == e)[0]
         if len(np.unique(lab_[ke])) < 2: continue
-        y0, x0 = ty[ke].min(), tx[ke].min(); gi = np.full((ty[ke].max() + 1 - y0, tx[ke].max() + 1 - x0), -1, np.int64); gi[ty[ke] - y0, tx[ke] - x0] = ke
-        gl = np.full(gi.shape, -2, np.int64); gl[ty[ke] - y0, tx[ke] - x0] = lab_[ke]
+        y0, x0 = ty[ke].min(), tx[ke].min(); gi = np.full((ty[ke].max() + 1 - y0, tx[ke].max() + 1 - x0), -1, np.int32); gi[ty[ke] - y0, tx[ke] - x0] = ke
+        gl = np.full(gi.shape, -2, np.int32); gl[ty[ke] - y0, tx[ke] - x0] = lab_[ke]   # int32: 64 MB each for the body's 4038 x 3972 island
         for t0 in range(0, gi.shape[0], tile):
             for t1 in range(0, gi.shape[1], tile):
                 win = (slice(max(0, t0 - M), t0 + tile + M), slice(max(0, t1 - M), t1 + tile + M)); reg = gl[win]

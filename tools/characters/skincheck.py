@@ -163,7 +163,7 @@ def step_flags(col, eve, src, uv, F, P, seen, paint=None):
     1.55) and by over EVE's own difference there plus 1, on a seen triangle, away from EVE's paint. Per triangle whether
     it holds one, the lengths (cm) of the patches of such texels and a summary."""
     SZ = col.shape[0]; r = max(2, round(STEP['r'] * SZ / 4096)); ry, rx, rf, _ = K.raster(uv, F, SZ)
-    isl = np.full((SZ, SZ), -1, np.int64); isl[ry, rx] = K.uv_islands(uv, F)[rf]; tri = np.full((SZ, SZ), -1, np.int64); tri[ry, rx] = rf
+    isl = np.full((SZ, SZ), -1, np.int32); isl[ry, rx] = K.uv_islands(uv, F)[rf]; tri = np.full((SZ, SZ), -1, np.int32); tri[ry, rx] = rf
     if paint is not None: isl[paint >= 0.5] = -1
     B, res, ns = source_steps(col, eve, src, isl, r); t = tri[B[:, 0], B[:, 1]]
     over = (ns.min(1) >= STEP['n']) & (res[:, 0] > np.maximum(LIM['de_max'], res[:, 1] + STEP['eve'])) & seen[t]
@@ -401,7 +401,7 @@ class Check:
                          tint=np.array(e.get('vectors', {}).get('BaseTint', [1, 1, 1])[:3]))
                 if normal_key(e) in e['textures']: p['normal'] = K.image(s.tex_file(e['textures'][normal_key(e)]))
                 if p['kind'] == 'skin_baked' and s.paint_file(e): p['paint'] = K.image(s.paint_file(e))
-                if p['kind'] == 'skin_baked' and s.source_file(e): p['source'] = np.round(K.image(s.source_file(e))[..., 0] * 255).astype(np.int64)
+                if p['kind'] == 'skin_baked' and s.source_file(e): p['source'] = np.round(K.image(s.source_file(e))[..., 0] * 255).astype(np.int16)
                 if s.control and p['kind'] == 'skin_baked': p.update(base=p['eve'], base_file=fe, tint=et, dxt5=False)
             else:   # EVE's own material: a census skin slot (in the plan or class a) is EVE's skin left whole
                 p.update(kind='skin_eve' if sl in mi_of or (cls == 'a').mean() > 0.5 else 'cloth', base=p['eve'], tint=et)
