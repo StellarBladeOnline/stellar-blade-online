@@ -1,17 +1,20 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The wiring of Escalation (story/escalation/): the tier of one coop save (tier.lua), its page on the SBO menu's Modes
--- tab (ui/page.lua, export escalation_page) and sbo escalation. The runtime ticks M.escalation every 250 ms.
--- world.raids and fight.classes read M.escalation.tier(), fight.classes missions() too. Both give nil while escalation
--- is closed, off a coop save, in Online and after sbo off, so nothing changes there.
+-- The wiring of Difficulty (story/escalation/): the difficulty tier of one coop save (tier.lua), its page on the SBO
+-- menu's Modes tab (ui/page.lua, export escalation_page) and sbo difficulty. The runtime ticks M.escalation every 250 ms.
+-- fight.tiers, fight.scaling, fight.enemies, world.raids and fight.classes read M.escalation.tier(), fight.classes
+-- missions() too. A coop save has tier 1 at least. Both give nil off a coop save, in Online, after sbo off and while the
+-- file cannot be read, so nothing changes there.
 -- The page shows only while world.raids is on and SP with its SBO mode is installed (online.modes.sp's answer). It needs
 -- no raid line of SP, as the Raid bosses page does: the raid zones have their own bosses.
--- One file a save, sbo-escalation-<SteamID>-<coop index>.txt. A v1 file is kept beside it as <the same>.old.txt.
--- The story is finished when the New Game+ count is above 0 (link.cycles()) or the achievement Nest_Ending is completed
--- (the native status line ending=0|1, native/src/story/escalation/ending.h; no line: not read).
--- The story missions are the status line missions=<14 digits or -> (native/src/story/escalation/missions.h).
--- A mission counts only while world tiers run at this save's tier or above (M.tiers.base(): the host's on a guest).
+-- One file a save, sbo-escalation-<SteamID>-<coop index>.txt. An old file (a v1 file, the file of the game before a new
+-- game in that slot) is kept beside it as <the same>.old.txt, or .old2.txt to .old9.txt when that one is there.
+-- The New Game+ count is link.cycles()'s, read only while EVE is in the world. The story missions are the status line
+-- missions=<14 digits or -> (native/src/story/escalation/missions.h). Its place 14, the story's end, is the native
+-- ending= read (native/src/story/escalation/ending.h), which sbo difficulty shows too.
+-- Above tier 1 a mission counts only while world tiers run at this save's tier or above (M.tiers.base(): the host's on
+-- a guest). Tier 1 is the game's own enemies: nothing fights below it.
 -- In a replay save (story.replay, read through M.story_replay.source()) the key is that of the save it came from. One
 -- that names no save counts for nobody: no key.
 return {
@@ -31,7 +34,7 @@ local function slot()
 end
 -- This save's key: the SteamID and the coop index. Then whether a replay save made from it is loaded.
 local function key()
-    if hidden() or not M.sbo_slot('sbo escalation') then return nil end
+    if hidden() or not M.sbo_slot('sbo difficulty') then return nil end
     local id,index=status():match('\nmod=[^\r\n]* steamid=([1-9]%d*)'),slot()
     if not (id and index) then return nil end
     return id..'-'..index,M.story_replay.source()~=nil
@@ -55,20 +58,26 @@ local tier=Tier.new({
         return Tier.parse(beside) and beside or nil
     end,
     write=function(k,text) return M.link.write_file(file(k),text)==true end,
-    keep=function(k,text) return M.link.write_file(file(k..'.old'),text)==true end, -- .old.txt: an install keeps sbo-*.txt
-    missions=function() return (M.link.status() or ''):match(PLACES) end,
-    cycle=function() return (reads()) end,
-    low=function(n) return (M.tiers.base() or 0)<n end,
-    finished=function()
-        if not me() then return nil end
-        local count,ending=reads()
-        if (count or 0)>0 or ending=='1' then return true end
-        if count and ending then return false end
-        return nil
+    -- The first of .old.txt and .old2.txt to .old9.txt that is not there: an older one is never written over. An install
+    -- keeps sbo-*.txt.
+    keep=function(k,text)
+        for i=1,9 do
+            local name=file(k..'.old'..(i>1 and i or ''))
+            local _,_,code=M.link.read_file(name)
+            if code==2 then return M.link.write_file(name,text)==true end -- 2: there is none.
+        end
+        return false
     end,
-    say=function(id,...)
-        local a=table.pack(...)
-        M.tell(function(w) return w.escalation[id]:format(table.unpack(a,1,a.n)) end)
+    missions=function() return (M.link.status() or ''):match(PLACES) end,
+    cycle=function() return me() and (reads()) or nil end,
+    low=function(n) return n>1 and (M.tiers.base() or 0)<n end,
+    -- mission: the tier and the missions done there; raised: the new tier. Each tier by its name.
+    say=function(id,n,done)
+        M.tell(function(w)
+            local e=w.escalation
+            if id=='raised' then return e.raised:format(w.difficulty[n],n) end
+            return e.mission:format(w.difficulty[n],done)
+        end)
     end,
     clock=os.clock,log=log,
 })
@@ -85,7 +94,7 @@ local function name(i)
     return of[i]
 end
 local raids,sp=require('main.loader').get(M,'world.raids','raid'),require('main.loader').view(M,'sp')
-M.escalation_page=require('story.escalation.ui.page').new({tier=tier,clock=os.clock,name=name,slot=slot,
+M.escalation_page=require('story.escalation.ui.page').new({tier=tier,name=name,slot=slot,
     hidden=function() return hidden() or not (raids() and sp.installed()==true) end})
 return require('story.escalation.commands').new({tier=tier,reads=function()
     local count,ending=reads()

@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- story/escalation/missions.lua: the story missions of one escalation tier. A mission is done at a tier when it was
+-- story/escalation/missions.lua: the story missions of one difficulty tier. A mission is done at a tier when it was
 -- seen not done there first (fresh) and done after that. New Game+ starts each one again, so any order counts. A state
 -- s is {tier, cycle, fresh, done}: cycle the New Game+ count the fresh marks are of, the last two one digit a mission:
 -- 1 to 13 are the main quests, 14 the story's end (native/src/story/escalation/missions.h). Pure.

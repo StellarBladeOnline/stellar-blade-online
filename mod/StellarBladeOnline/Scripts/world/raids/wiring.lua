@@ -11,8 +11,8 @@
 -- raid boss's colour (zones/paint.lua, its mark from the raid line's ch= through zones/look.lua; sbo off gives the boss
 -- its own look back). The glow of EVE's sword for a raid tier beaten (glow/) ticks before them all: their fault never
 -- leaves it on. Its export raid_glow gives online.partner the values it wrote.
--- story.escalation's tier is read through M.escalation. Without that module, or while escalation is closed, it is nil
--- and the zones run as they do without it. No kill raises it.
+-- story.escalation's difficulty tier is read through M.escalation. A coop save has tier 1 (Dawn) at least. Without that
+-- module, or while its file cannot be read, it is nil and the zones run as they do without it. No kill raises it.
 return {
 uses={'online.modes.sp','online.group','story.escalation','fight.classes'},
 exports={'raid','raid_page','raid_kiosk','raid_glow'},

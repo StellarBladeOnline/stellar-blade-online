@@ -107,7 +107,7 @@ if M.link then
         M.guarded('tiers',M.tiers_hurt.tick,M.off) -- The tier traits' rows: their wait and read-back.
         M.guarded('classes',M.class_rows.tick,M.off) -- The class tools' rows: their wait and read-back.
         if not M.off then M.guarded('classes',M.classes.tick) end -- The class tools' cooldowns.
-        -- Escalation's tier (story/escalation/tier.lua) before the raid flow, which reads it.
+        -- The difficulty tier (story/escalation/tier.lua) before the raid flow, which reads it.
         M.guarded('escalation',M.escalation.tick)
         M.guarded('raid',M.raid.tick)
         M.guarded('tour',M.tour.tick) -- Lily's guide: after sbo off too, her body leaves.
@@ -244,7 +244,7 @@ if M.link then
             M.guarded('tiers',M.tiers_hurt.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
             -- The class tools' rows likewise, so a class tool on a coop save finds its row.
             M.guarded('classes',M.class_rows.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
-            -- The raid zones' gap rows likewise, so a boss above EVE's escalation tier finds them.
+            -- The raid zones' gap rows likewise, so a boss above EVE's difficulty tier finds them.
             M.guarded('raid',M.raid.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
             -- SBO Xion's rows likewise (its test pak only), so sbo xion's warp finds its zone.
             M.guarded('sboxion',M.sboxion.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')

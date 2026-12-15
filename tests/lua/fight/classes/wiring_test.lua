@@ -392,7 +392,7 @@ end
 -- The progress file. No file: no XP, no steps. The first read of the ledger takes its newest line
 local FILE='sbo-class-progress-7656-2.txt'
 assert(files['sbo-class-7656-2.txt']=='v1 class=lancer\n')
-local ledger,esc={{kind='pay',key='wt-1',amount=50,state='done'}},{state='ready'}
+local ledger,esc={{kind='pay',key='wt-1',amount=50,state='done'}},{state='open',tier=1}
 local reads,writes,prefix=0,0,nil
 local function begin()
     load(true)
@@ -433,7 +433,7 @@ end
 begin()
 files[FILE]=nil
 quarter(); assert(prefix=='','every line of the ledger'); holds(0,0,'1.0','pay:wt-1')
--- a line counts once, within 10 s; a closed escalation: a kill counts as tier 1
+-- a line counts once, within 10 s; on Dawn (tier 1) a kill of a raid tier 3 boss counts as tier 1
 reads,writes=0,0
 ledger[2]={kind='pay',key='raidzW1t3@2026-12-14#1',amount=60,state='done'}
 for _=1,100 do loops[1].f() end
@@ -455,7 +455,7 @@ for _=1,3 do assert(M.classes.use(1)==false) end
 Player.engaged=function() return false end
 seconds(40)
 holds(502,2,'1.0','pay:wt-2','lancer earned=502 xp=502\n')
--- escalation's file does not read or its save is not there yet: the lines wait for its tier
+-- the difficulty file does not read or its save is not there yet: the lines wait for its tier
 for _,state in ipairs({'broken','nosave'}) do
     esc.state=state
     ledger[#ledger+1]={kind='pay',key='raid5@2026-12-14#'..state,amount=60,state='done'}
@@ -490,8 +490,8 @@ ct.lock=15; assert(M.classes.use(1)==true)
 assert(#asks==first+2 and asks[first+1]=='228 SBApplyEffectMe 9101055' and asks[first+2]=='228 SBApplyEffectMe 9101222')
 no('wait',1,35) -- The wheel's own cooldown.
 ct.lock=0
--- the tree page and the command buy steps: the file at once, the row with the next pass. Escalation's tier opens the
--- nodes
+-- the tree page and the command buy steps: the file at once, the row with the next pass. The difficulty tier opens
+-- the nodes
 files[FILE]=file(0,0,'1.0','-','lancer earned=20000 xp=8500 scanner=10.0.0.0.0.0\n')
 esc={state='broken',tier=2}
 begin(); writes=0; quarter(); num('Mark','LifeTime',10)
@@ -519,7 +519,7 @@ assert(ran and line:find('Scanner 35 s: ready; Long shot 35 s: ready',1,true),li
 writes=0
 ran,line=M.run('class','try','scanner','3','10'); assert(ran,line)
 quarter(); num('Mark','CalculationValue',-35); num('Mark','LifeTime',10.4)
-assert(writes==0 and spot(M.class_tree_page,'scanner_3').value=='Escalation tier 3')
+assert(writes==0 and spot(M.class_tree_page,'scanner_3').value=='Needs Eclipse')
 friend_linked=true; quarter(); num('Mark','CalculationValue',-26)
 assert(M.run('class','try','scanner','3','9')==false and M.run('class','try','off')==false)
 friend_linked=false; quarter(); num('Mark','CalculationValue',-35)
@@ -544,7 +544,7 @@ local id,no_key=M.classes.state(); assert(id==nil and no_key=='save' and M.class
 M.story_replay.source=source; status=COOP..READY; assert(M.classes.state()=='lancer')
 -- a file of the first format is kept beside, XP and steps start from zero
 local old='v1 day=2026-12-14 got=0 last=pay:wt-1\nlancer xp=86070 tree=3.0.2\n'
-files[FILE],esc=old,{state='ready'}; begin(); quarter()
+files[FILE],esc=old,{state='open',tier=1}; begin(); quarter()
 assert(files['sbo-class-progress-7656-2.old.txt']==old); holds(0,0,'1.0','-','')
 files['sbo-class-progress-7656-2.old.txt']=nil
 -- a closed skill: refused on the wheel, in words, its button is EVE's (below)
@@ -594,7 +594,7 @@ Player.engaged=function() return true end
 writes=0; shocks('9101044'); seconds(60)
 assert(files[FILE]==damaged and writes==0)
 Player.engaged=function() return false end
--- Survival Protocol off: skills give their XP all the same. Escalation off: nothing counts, the lines wait
+-- Survival Protocol off: skills give their XP all the same. story.escalation off: nothing counts, the lines wait
 files[FILE]=file(0,0,'1.0','pay:wt-0')
 begin(); M.sp_raid=Loader.STUB
 Player.engaged=function() return true end

@@ -8,7 +8,7 @@ is in [Settings](settings.md). How the menu takes the game's input is in
 The SBO menu opens on the left of the screen: a strip of tabs at the top, the tab's rows under it, EVE visible on the
 right. Its tabs are Online, Shop, Modes, Settings and Help, in that order. The Shop tab is not in the strip with no shop
 module on. The Modes tab lists the pages of [Lily's guide](../online/tour.md), the [classes](../fight/classes.md),
-[Survival Protocol](../online/modes/sp.md), [World tiers](../fight/tiers.md), [Escalation](../story/escalation.md) and
+[Survival Protocol](../online/modes/sp.md), [World tiers](../fight/tiers.md), [Difficulty](../story/escalation.md) and
 [Raid bosses](../world/raids.md). The last four need SP's SBO mode. Raid bosses' also needs a raid line of SP. The
 classes' page shows on a coop save only, the class tree's under it once a class is chosen. The class tree page shows the
 class's XP, its skills and their [nodes](../fight/classes.md#what-players-see). Select there buys one step of a node.

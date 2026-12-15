@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- world/raids/zones/gap.lua: the rows and the notice for every boss tier against every escalation tier.
+-- world/raids/zones/gap.lua: the rows and the notice for every boss tier against every difficulty tier.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Gap=require('world.raids.zones.gap')
 for boss=1,6 do

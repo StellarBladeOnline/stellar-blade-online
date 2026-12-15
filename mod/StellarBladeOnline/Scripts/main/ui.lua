@@ -88,7 +88,7 @@ if M.settings then
     -- The Modes tab (ui/kit/hub_help.lua, plain): the modules' MODES pages, read at each draw. An off module's stub
     -- gives no title, so no row; with no titled page no tab. Survival Protocol's, the world tiers' and the raid bosses'
     -- have no title without SP's SBO mode, Lily's none off a save of ours, the classes' none off a coop save
-    -- (the class tree's none without a class either), Escalation's none in Online.
+    -- (the class tree's none without a class either), Difficulty's none in Online.
     local modes=require('ui.kit.hub_help').new({id='modes',plain=true,rows=main,words=M.words,
         pages=function() return exported({'tour_page','classes_page','class_tree_page','sp_page','tiers_page',
             'escalation_page','raid_page'}) end,

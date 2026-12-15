@@ -51,9 +51,9 @@ Under it the tab has a row "Class tree" once a class is chosen. Its page has the
 
 | Row | Value | Select |
 |---|---|---|
-| Class XP | `1200 / 25000`, from Escalation tier 6 the number alone | says where XP comes from and the XP of a day |
+| Class XP | `1200 / 25000`, from Extinction (tier 6) the number alone | says where XP comes from and the XP of a day |
 | each skill, those on the buttons first | the steps bought of those sold, as `12 / 59`, or `Open: 1000 XP` | lists its nodes below it or folds them in again. A closed skill: opens it |
-| each node of the skill that is unfolded, as `Tier 2: healing` or `Mastery: healing` | `6 / 10, 500 XP`, `10 / 10`, `Escalation tier 3` or `Later` | buys one step |
+| each node of the skill that is unfolded, as `Tier 2: healing` or `Mastery: healing` | `6 / 10, 500 XP`, `10 / 10`, `Needs Eclipse` (the tier's name) or `Later` | buys one step |
 
 - One press buys one step, by pad, keyboard or mouse. Nothing asks again, since every step can be bought in the end.
 - Left, right and Select say what the node does, what it gives now and after its next step. Then comes the price or why
@@ -256,13 +256,16 @@ no levels, no points and no reset. Beta Seeds buy none of it.
 | A raid zone or arena boss | 100 x its tier or the player's, the lower one. A fifth of it for a boss two or more tiers below the player | yes |
 | A Survival Protocol run, world tier kills | 10 for each Beta Seed paid | yes |
 | A class skill used while an enemy within 30 m fights | 2, at most 200 a day | yes |
-| A story mission done at the [Escalation](../story/escalation.md) tier | 400 x the tier, once for each mission and tier | no |
+| A story mission done at the [difficulty](../story/escalation.md) tier | 400 x the tier, once for each mission and tier | no |
 
-The XP of a day has a limit for all classes together. It goes by the Escalation tier:
+The XP of a day has a limit for all classes together. It goes by the difficulty tier:
 
-| Escalation | closed | 1 | 2 | 3 | 4 | 5 | 6 |
-|---|---|---|---|---|---|---|---|
-| XP a day | 2,000 | 3,000 | 4,000 | 5,000 | 6,000 | 7,000 | 8,000 |
+| Difficulty | Dawn (1) | Dusk (2) | Eclipse (3) | Abyss (4) | Void (5) | Extinction (6) |
+|---|---|---|---|---|---|---|
+| XP a day | 3,000 | 4,000 | 5,000 | 6,000 | 7,000 | 8,000 |
+
+Every coop save has a tier from its first moment. A fresh save is on Dawn. It has 3,000 XP a day. Its first story run
+pays 400 XP a mission. The nodes of tier 1 can be bought. A raid kill pays 100 XP there.
 
 - A class holds 25,000 XP at most until tier 6. What is over it is lost and does not count for the day.
 - A class that earned less than half of the best one's XP and less than 223,000 gets 3 times the XP. The day counts them
@@ -273,10 +276,11 @@ The XP of a day has a limit for all classes together. It goes by the Escalation 
   tiers before it. Missions done before the file existed are paid once. With no class chosen the missions wait.
 - Skill XP waits in memory for the next write, 30 s after the last one at most. It goes to the class that used the
   skill, also when another one was chosen since. Nothing is read or written in a frame.
-- While Escalation's file does not read or its module is off, nothing counts. The ledger's lines and the missions wait.
+- While the difficulty file does not read or `story.escalation` is off, nothing counts. The ledger's lines and the
+  missions wait.
 - A full day is said on screen. So is the moment when the class has enough XP for a step it could not buy before.
 
-A step is bought one at a time, in order. A node needs its Escalation tier and every step of the node before it that can
+A step is bought one at a time, in order. A node needs its difficulty tier and every step of the node before it that can
 be bought. A skill on a button has six nodes, at the tiers 1 to 6. A passive has three, at the tiers 2, 4 and 6. The
 node at tier 6 is the skill's mastery.
 

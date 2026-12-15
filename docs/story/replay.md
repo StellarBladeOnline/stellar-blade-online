@@ -22,7 +22,7 @@ after a backup of the replay save ([Coop saves](../players/saves.md#coop-saves))
 coop saves. Once a coop save was loaded, that means a restart first. Without a fifth save of your own it is refused too.
 
 Nothing played in the replay save goes back to another save file of the game.
-[Escalation](escalation.md#in-a-replay-save) counts its mission for the save it came from. The
+[Difficulty](escalation.md#in-a-replay-save) counts its mission for the save it came from. The
 [class](../fight/classes.md), its XP and its steps are also those of that save. `sbo saves export` refuses slot 5 while
 the mark below is there. It also refuses any save whose quests do not name `Quest_Epic_01`, the story's first quest. A
 replay save starts with no quest and the mod asks for `Quest_Epic_02` only, so it does not name that one.
@@ -81,7 +81,7 @@ ran first, whether a boss stays beaten after a reload.
 `StellarCoopShortcut04.txt` beside the saves is the mark of coop slot 5. It holds `replay eidos7 from=<0-3>` for a
 replay save and `shortcut <map> <n>` for a save of `sbo shortcut load`. `from` is the coop save it was made from. A mark
 that says only `replay eidos7` is from an older version of the mod. Its save still plays as a replay save. It counts for
-no save's Escalation. While the new save is being written, ` (not written yet)` follows that text. A crash or a full
+no save's difficulty tier. While the new save is being written, ` (not written yet)` follows that text. A crash or a full
 disk then never turns the old save into a replay save. A write that fails puts the old text back.
 
 The status line in `sbo-status.txt`: `replay=<none|busy|ready|refused> quest=<off|wait|asked|held|refused|other|fault>

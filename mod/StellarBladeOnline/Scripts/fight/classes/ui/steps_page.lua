@@ -114,10 +114,14 @@ local function now(t,id,bought,i)
     end
     return t.steps.now:format(shown(bought[i]),shown(bought[i]+1))
 end
--- The words for a refusal of steps.lua or store.lua, in t: the page's own, else the class page's.
-function Page.why(t,why,n) return Class.why(t.steps['why_'..why] and t.steps or t,why,n) end
--- The note of node i for a class's part p (store.of's) at that escalation tier.
-local function note(t,id,i,p,tier)
+-- The words for a refusal of steps.lua or store.lua, in t: the page's own, else the class page's. names: the difficulty
+-- tiers' names (ui/text/'s difficulty list), for the tier a node needs.
+function Page.why(t,why,n,names)
+    if why=='tier' and names then n=names[n] end
+    return Class.why(t.steps['why_'..why] and t.steps or t,why,n)
+end
+-- The note of node i for a class's part p (store.of's) at that difficulty tier, with the tiers' names.
+local function note(t,id,i,p,tier,names)
     local x,node,bought=t.steps,Nodes[id].nodes[i],p.skills[id]
     local text=does(t,id,i)
     if node.sold==0 then return text end
@@ -128,20 +132,20 @@ local function note(t,id,i,p,tier)
     end
     if not why then text=join(text,x.price:format(Steps.price(id,i,bought[i]+1)))
     elseif why=='full' then text=join(text,x.all)
-    elseif why~='later' then text=join(text,Page.why(t,why,n)) end
+    elseif why~='later' then text=join(text,Page.why(t,why,n,names)) end
     return node.sold and join(text,x.last_later) or text
 end
--- The value of node i: its steps and the next one's price, or what keeps them from being sold.
-local function value(x,id,i,bought,tier)
+-- The value of node i: its steps and the next one's price, or what keeps them from being sold, with the tiers' names.
+local function value(x,id,i,bought,tier,names)
     local sold,need=Nodes[id].nodes[i].sold or Steps.STEPS,Steps.tier(id,i)
     if sold==0 then return x.later end
     if bought[i]>=sold then return bought[i]..' / '..sold end
-    if tier~=false and (tier or 0)<need then return x.tier:format(need) end
+    if tier~=false and (tier or 0)<need then return x.tier:format(names[need]) end
     return x.steps:format(bought[i],sold,Steps.price(id,i,bought[i]+1))
 end
 
--- o: state() (choice.lua's); store (store.lua's); tier() escalation's, nil while closed, false while it cannot be
--- told; clock() in seconds.
+-- o: state() (choice.lua's); store (store.lua's); tier() the difficulty tier (story.escalation's), nil without one,
+-- false while it cannot be told; clock() in seconds.
 function Page.new(o)
     local self={}
     local unfolded,moved=nil,-math.huge -- The skill whose nodes are listed and when that changed.
@@ -161,7 +165,7 @@ function Page.new(o)
         end
         local limit=(tier or 0)<6
         add('xp',x.xp,limit and p.xp..' / '..Store.LIMIT or tostring(p.xp),function()
-            if limit and p.xp>=Store.LIMIT then return x.full:format(Store.LIMIT) end
+            if limit and p.xp>=Store.LIMIT then return x.full:format(Store.LIMIT,w.difficulty[6]) end
             return join(x.how,tier==false and x.why_unread or x.daily:format(Store.daily(tier)))
         end)
         for _,id in ipairs(Skills.list(class)) do
@@ -187,9 +191,9 @@ function Page.new(o)
             end
             for i,node in ipairs(bought and unfolded==id and nodes or {}) do
                 local word=x.kinds[kind(id,node)]
-                local function says() return note(t,id,i,o.store.of(class) or p,tier) end
+                local function says() return note(t,id,i,o.store.of(class) or p,tier,w.difficulty) end
                 add(id..'_'..i,i==#nodes and x.mastery:format(word) or x.node:format(Steps.tier(id,i),word),
-                    value(x,id,i,bought,tier),says,function()
+                    value(x,id,i,bought,tier,w.difficulty),says,function()
                         if guarded() then return true,says() end
                         local ok,why=o.store.buy(class,id,i)
                         if why=='write' or not o.store.of(class) then return false,Page.why(t,why) end

@@ -123,6 +123,11 @@ taken back.
   which a result panel shows. Your best of each world goes in `sbo-records.txt`. The native part calls SB's check on
   the game thread. Its one write to game memory is the setup byte SB itself sets on a photo challenge row before it
   checks it. Not tested in game yet (see [online/modes/photohunt.md](online/modes/photohunt.md)).
+- Difficulty: every coop save has a difficulty tier from its first moment, Dawn (1) to Extinction (6). A save starts
+  on Dawn. The next tier opens once all 14 story missions are done at the current one. A first story run counts on
+  Dawn. Raid kills never raise it. The tier sets the enemies' world tier line, the raid bosses' gap rule and pay and the
+  classes' XP. The page Difficulty on the SBO menu's Modes tab and `sbo difficulty` show it. Dawn on a fresh save and
+  the rise by story missions are not tested in game yet (see [story/escalation.md](story/escalation.md)).
 - The bike: F3, the function wheel (D-pad Right held 1 s, or F1 held) or `sbo bike` puts EVE on a motorbike from
   the game's files, on any save. She rides it with the left stick, leans into turns, drifts with R2 or B and jumps with
   the game's Jump; her attacks and items are off while she rides. Your friend's ghost of you and the match-lobby ghosts

@@ -9,7 +9,7 @@
 -- NPC or trigger within 150 m) and kept G2 292 m from G1 and W4 197 m from W1. The areas were picked on a guide map,
 -- away from every marked quest, boss lair, camp, exit and shop, and off the routes between story places; the note
 -- beside each says where to look.
--- god and open count only with escalation open (story.escalation; L.now): god, the map's one god spot, whose boss always
+-- god and open count only with a difficulty tier (story.escalation, every coop save it can read; L.now): god, the map's one god spot, whose boss always
 -- comes at raid tier 6 with flow.lua's F.GOD; open, the zone's max in place of max. So only a god spot rolls tier 6.
 local L={}
 L.LIST={
@@ -35,7 +35,7 @@ for _,z in ipairs(L.LIST) do L.BY[z.id]=z end
 
 -- The zone of that id, or nil.
 function L.of(id) return L.BY[id] end
--- Zone z as it stands now: itself while escalation is closed, else with its god spot or its open max.
+-- Zone z as it stands now: itself without a difficulty tier, else with its god spot or its open max.
 function L.now(z,open)
     if not open or not (z.god or z.open) then return z end
     return {id=z.id,world=z.world,max=z.god and 6 or z.open,fixed=z.god or z.fixed,god=z.god,at=z.at,yaw=z.yaw}

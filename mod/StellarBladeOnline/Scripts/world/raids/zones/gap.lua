@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- world/raids/zones/gap.lua: the gap rule of the raid zones. A boss above EVE's escalation tier (story.escalation) puts
+-- world/raids/zones/gap.lua: the gap rule of the raid zones. A boss above EVE's difficulty tier (story.escalation) puts
 -- effect rows on her: one tier above, she takes x1.5 and deals 0.25 of her attack rate less; two or more, she takes x6
 -- and deals 0.5 less. The rows are our own in EffectTable (the native part's raidgap batch), each 4 s long with its
 -- stat given back at its end. So zones/flow.lua puts them on again every 2 s and nothing has to take them off. Pure.
@@ -14,8 +14,8 @@ local Gap={
     ONE={9103001,9103002,9103003}, -- SBORaid_Take1, SBORaid_Melee1, SBORaid_Range1
     FAR={9103004,9103005,9103006}, -- SBORaid_Take2, SBORaid_Melee2, SBORaid_Range2
 }
--- The rows for a boss of raid tier boss against escalation tier own, then the notice's word. Nothing at or below her
--- tier, and nothing with own nil (escalation closed).
+-- The rows for a boss of raid tier boss against difficulty tier own, then the notice's word. Nothing at or below her
+-- tier. Nothing with own nil (no tier).
 function Gap.of(boss,own)
     if not own or boss<=own then return nil end
     if boss==own+1 then return Gap.ONE,'gap1' end

@@ -64,11 +64,11 @@ enter()
 assert(lit().label=='Class XP' and drawn.status=='Class tree')
 local HOW='Raid bosses, Survival Protocol, world tiers, story missions and skills used in a fight give XP. '
 nav('select'); assert(drawn.detail==HOW..'At most 2000 XP a day, missions not counted.',drawn.detail)
--- Select unfolds a skill under the focus and folds it again. The tiers of a closed Escalation stand on its nodes
+-- Select unfolds a skill under the focus and folds it again. Without a tier the tiers' names stand on its nodes
 go('Heal pulse'); nav('select')
-assert(lit().label=='Heal pulse' and rows()==FOLDED:gsub('Vital','Tier 1: cooldown|Escalation tier 1\n'
-    ..'Tier 2: healing|Escalation tier 2\nTier 3: shield|Escalation tier 3\nTier 4: healing|Escalation tier 4\n'
-    ..'Tier 5: charges|Escalation tier 5\nMastery: healing|Escalation tier 6\nVital'),rows())
+assert(lit().label=='Heal pulse' and rows()==FOLDED:gsub('Vital','Tier 1: cooldown|Needs Dawn\n'
+    ..'Tier 2: healing|Needs Dusk\nTier 3: shield|Needs Eclipse\nTier 4: healing|Needs Abyss\n'
+    ..'Tier 5: charges|Needs Void\nMastery: healing|Needs Extinction\nVital'),rows())
 nav('select'); assert(lit().label=='Heal pulse' and rows()==FOLDED)
 nav('select'); go('Vital strike'); nav('select') -- One skill at a time: the rows above the focus go.
 assert(lit().label=='Vital strike' and #drawn.specs==10 and drawn.focus==3 and writes==0)
@@ -100,24 +100,24 @@ refused('Tier 2: healing','Heal pulse heals 45% of max HP, not 35%. Buy all step
 refused('Second wind','XP missing: 800.')
 assert(lit().value=='Open: 1000 XP')
 new(HEAD..'vitalist earned=90000 xp=90000 heal_pulse=10.3.0.0.0.0\n')
-refused('Tier 2: healing','It needs Escalation tier 2.'); assert(lit().value=='Escalation tier 2')
+refused('Tier 2: healing','It needs the difficulty tier Dusk or higher.'); assert(lit().value=='Needs Dusk')
 tier=false -- The tier cannot be told: the steps and the price, why not at Select.
-refused('Tier 2: healing','Escalation cannot be read right now.'); assert(lit().value=='3 / 10, 500 XP')
+refused('Tier 2: healing','The difficulty tier cannot be read right now.'); assert(lit().value=='3 / 10, 500 XP')
 go('Class XP'); nav('select'); assert(lit().value=='90000 / 25000')
 new(HEAD..'vitalist earned=9 xp=9\n'); nav('select')
-assert(drawn.detail==HOW..'Escalation cannot be read right now.' and lit().value=='9 / 25000',drawn.detail)
+assert(drawn.detail==HOW..'The difficulty tier cannot be read right now.' and lit().value=='9 / 25000',drawn.detail)
 tier=6; nav('select'); assert(drawn.detail:find('At most 8000 XP a day',1,true) and lit().value=='9')
 new(HEAD..'vitalist earned=90000 xp=90000 heal_pulse=10.3.0.0.0.0\n'); nav('select')
 assert(drawn.detail:find('8000',1,true) and lit().value=='90000')
 tier=2; nav('select')
-assert(drawn.detail=='This class holds 25000 XP, the most it can until Escalation tier 6. What is over it is lost.')
+assert(drawn.detail=='This class holds 25000 XP, the most it can until Extinction, tier 6. What is over it is lost.')
 go('Heal pulse'); go('Tier 2: healing'); full=true; nav('select')
 assert(drawn.detail==x.why_write and lit().value=='3 / 10, 500 XP' and writes==2,drawn.detail)
 go('Second wind'); nav('select'); assert(drawn.detail==x.why_write and writes==2)
 full=false; nav('right'); assert(drawn.detail=='Open: 1000 XP' and writes==2)
 nav('select') -- A closed skill opens, then unfolds. A passive's nodes open at the tiers 2, 4 and 6.
 assert(drawn.detail=='Second wind is open.' and lit().value=='0 / 29' and writes==3)
-nav('select'); go('Tier 2: healing'); go('Mastery: cooldown'); assert(lit().value=='Escalation tier 6')
+nav('select'); go('Tier 2: healing'); go('Mastery: cooldown'); assert(lit().value=='Needs Extinction')
 -- a node whose last step does not exist yet, a full one and one that sells nothing
 local function note(id,bought,node)
     for c in pairs(Skills.OF) do for _,s in ipairs(Skills.list(c)) do if s==id then class=c end end end

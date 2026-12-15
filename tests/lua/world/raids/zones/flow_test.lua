@@ -11,7 +11,7 @@ local function world()
     local w={clock=0,unix=1765300000,status='raid=idle why=none tier=0',asks={},told={},ledger={},logs={},
         me={map=MAP,at={X=0,Y=0,Z=0}},mode='none',online=false,photo=nil,busy=false,titles={},
         seed=42, -- the save: its SteamID and coop index
-        blinks=0,words={},rows={}, -- say's keys and apply's calls; tier: EVE's escalation tier, nil while it is closed
+        blinks=0,words={},rows={}, -- say's keys and apply's calls; tier: EVE's difficulty tier, nil without one
         warms={},warm='ready'} -- warm: what the native part's raid_warm= line says of the last raid warm
     w.o={
         sp={keys=function(prefix)
@@ -313,7 +313,7 @@ end
 g=up(nil,6); g.o.tier,g.o.apply,g.o.say,g.o.paused=nil,nil,nil,nil; run(g,10)
 assert(g.f.state().phase=='up')
 
--- sbo raid gap: that gap's rows every 2 s in place of the rule, with escalation closed too and with no boss for 30 s.
+-- sbo raid gap: that gap's rows every 2 s in place of the rule, without a difficulty tier too and with no boss for 30 s.
 local function rows_of(x,from)
     local ids={}
     for i=from+1,#x.rows do ids[#ids+1]=x.rows[i][2]==Gap.ONE and '1' or x.rows[i][2]==Gap.FAR and '2' or '?' end

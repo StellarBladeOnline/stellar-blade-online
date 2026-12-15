@@ -820,34 +820,40 @@ for name in pairs(CULTURES) do
     for _,k in ipairs({'title','off'}) do fits(name..'.raid_glow.'..k,g[k],LABEL) end
     fits(name..'.raid_glow.chosen',g.chosen,VALUE)
     for _,k in ipairs({'locked_why','note','write'}) do fits(name..'.raid_glow.'..k,g[k]:format(6),78) end
-    -- The Escalation page (story/escalation/ui/page.lua): its title and row labels with a one-digit tier, the area of
-    -- each of the 14 missions after its number, its notes within two lines of 78 columns, the notices of a mission done
-    -- and of a raised tier.
-    local e=w.escalation
-    for _,k in ipairs({'title','no_save','wait','unfinished','broken','open','tier','top'}) do
-        fits(name..'.escalation.'..k,e[k]:format(6),LABEL)
+    -- The six difficulty tiers' names, the one list every page and notice reads. The Difficulty page
+    -- (story/escalation/ui/page.lua): its title and row labels with each tier's name, the area of each of the 14 missions
+    -- after its number, its notes within two lines of 78 columns, the notices of a mission done and of a raised tier
+    -- with each name.
+    local names,e=w.difficulty,w.escalation
+    assert(#names==6,name..'.difficulty: 6 tiers')
+    for _,k in ipairs({'title','no_save','broken','top'}) do fits(name..'.escalation.'..k,e[k],LABEL) end
+    assert(specs(e.tier)=='%s %d',name..'.escalation.tier: the name, then the tier')
+    for i,tier in ipairs(names) do
+        assert(type(tier)=='string' and tier~='' and not tier:find('%',1,true),name..'.difficulty.'..i)
+        local label=e.tier:format(tier,i)
+        fits(name..'.escalation.tier '..i,label,LABEL)
+        assert(label:find(tier,1,true) and label:find(tostring(i),1,true),name..'.escalation.tier '..i..': '..label)
+        local raised=e.raised:format(tier,i)
+        assert(raised:find(tier,1,true) and Chat.clean(raised)==raised,name..'.escalation.raised '..i..': '..raised)
+        local done=e.mission:format(tier,14)
+        assert(done:find(tier,1,true) and done:find('14.*14') and Chat.clean(done)==done,name..'.escalation.mission '..i)
     end
     fits(name..'.escalation.done',e.done:format(14),LABEL)
-    for _,k in ipairs({'unfinished_why','broken_why','confirm','opened','unwritten','how','top'}) do
+    for _,k in ipairs({'broken_why','how','top'}) do
         fits(name..'.escalation.'..k,e[k],156)
         assert(not e[k]:find('%',1,true),name..'.escalation.'..k..': a %')
     end
     assert(#e.areas==14,name..'.escalation.areas: 14 missions')
     for i,area in ipairs(e.areas) do fits(name..'.escalation.areas.'..i,i..'  '..area,LABEL) end
     for _,k in ipairs({'is_done','is_open'}) do fits(name..'.escalation.'..k,e[k],VALUE) end
-    for _,k in ipairs({'mission_open','mission_end'}) do
+    for _,k in ipairs({'mission_fresh','end_fresh','mission_open','mission_end'}) do
         assert(specs(e[k])=='%d',name..'.escalation.'..k..': the slot')
         fits(name..'.escalation.'..k,e[k]:format(5),156)
     end
     assert(specs(e.mission_replay)=='%d %d' and e.mission_replay:format(3,2):find('3.*sbo replay eidos7 2'),
         name..'.escalation.mission_replay: the slot, then the command')
     fits(name..'.escalation.mission_replay',e.mission_replay:format(3,2),156)
-    -- What the first Select on Open says: the enemies fight at tier 1 from then on, a second Select within 3 s opens it.
-    assert(e.confirm:find('1.*3'),name..'.escalation.confirm: tier 1, 3 s')
-    for _,k in ipairs({'tier','done','raised'}) do assert(specs(e[k])=='%d',name..'.escalation.'..k..': one %d') end
-    assert(Chat.clean(e.raised:format(6))==e.raised:format(6),name..'.escalation.raised: over 200 bytes or a control')
-    local done=e.mission:format(6,14)
-    assert(done:find('6.*14.*14') and Chat.clean(done)==done,name..'.escalation.mission: the tier, then the count')
+    for _,k in ipairs({'raised','mission'}) do assert(specs(e[k])=='%s %d',name..'.escalation.'..k..': the name, a %d') end
     -- sbo replay eidos7's two notices (story/replay/commands.lua), shown as they are. alone comes from the native part
     -- in English (link/core.h's kAloneNotice) and is shown in the menu's language.
     for _,k in ipairs({'again','asked','alone'}) do

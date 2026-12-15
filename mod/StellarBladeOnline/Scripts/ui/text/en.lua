@@ -185,7 +185,7 @@ return {
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='World tiers',['world.raids']='Raid bosses',
         ['fight.scaling']='Enemy scaling',
         ['online.entry']='Online entry',['online.tour']="Lily's guide",['fight.classes']='Classes',
-        ['story.escalation']='Escalation',
+        ['story.escalation']='Difficulty',
         ['story.replay']='Story replay'},
     -- The shared enemies' notices (main.lua): on, off, stopped, and what keeps sbo fight on from sharing (%s: her
     -- name). The title question's buttons are saves.convert and saves.play.
@@ -976,8 +976,8 @@ return {
             title='Class tree',xp='Class XP',unread='Class progress cannot be read',
             how='Raid bosses, Survival Protocol, world tiers, story missions and skills used in a fight give XP.',
             daily='At most %d XP a day, missions not counted.',
-            full='This class holds %d XP, the most it can until Escalation tier 6. What is over it is lost.',
-            open='Open: %d XP',opened='%s is open.',steps='%d / %d, %d XP',tier='Escalation tier %d',
+            full='This class holds %d XP, the most it can until %s, tier 6. What is over it is lost.',
+            open='Open: %d XP',opened='%s is open.',steps='%d / %d, %d XP',tier='Needs %s',
             node='Tier %d: %s',mastery='Mastery: %s',
             kinds={healing='healing',shield='shield',damage='damage',time='time',range='range',cooldown='cooldown',
                 cost='cost',charges='charges',less='less damage',beta='Beta',targets='targets'},
@@ -989,9 +989,9 @@ return {
             slows='%s also slows enemies around it by %d%%.',
             inside='%s also cuts the damage you take inside by %d%%.',
             heals_second='%s heals %s%% of max HP each second, not %s%%.',why_xp='XP missing: %d.',
-            why_before='Buy all steps of the node before it first.',why_tier='It needs Escalation tier %d.',
+            why_before='Buy all steps of the node before it first.',why_tier='It needs the difficulty tier %s or higher.',
             why_closed='This skill is still closed. Open it on the Class tree page.',
-            why_unread='Escalation cannot be read right now.',
+            why_unread='The difficulty tier cannot be read right now.',
             why_write='Nothing changed: the progress file could not be written.',
             why_broken='The file of your class progress is damaged. It stays as it is. Only the first two skills of the class work, without steps.',
             why_held='Another program holds the file of your class progress. SBO reads it again every second.',
@@ -1023,25 +1023,25 @@ return {
     story_replay={again='This replaces coop slot 5 (a backup is kept). Type it again within 10 s.',
         asked='The replay save is being written. Then choose Load Game, slot 5. Play it alone.',
         alone='The replay save is for one player. Load another save to play together.'},
-    -- The Escalation page (story/escalation/ui/page.lua), the notices of a mission done and of a raised tier. is_done and
-    -- is_open: a mission's state. mission_open, mission_replay and mission_end: where an open one can be done, %d the coop
-    -- slot (from 1), then the number the command takes (from 0). areas: where each mission plays, shown without the
-    -- game's own title.
-    escalation={title='Escalation',no_save='Load a coop save first',wait='This save is being read',
-        unfinished='Finish the story first',
-        unfinished_why='Finish the story on this save to open Escalation. Any ending counts.',
-        broken='The Escalation file is damaged',
-        broken_why='The Escalation file of this save cannot be read. It stays as it is. Repair or remove it, then load the save again.',
-        open='Open Escalation',
-        confirm='From then on the enemies of this save fight at tier 1. Raid bosses above your tier hit much harder. There is no way back. Select again within 3 s to open.',
-        opened='Escalation is open. You start at tier 1.',
-        unwritten='Not opened: the Escalation file could not be written.',tier='Escalation tier %d of 6',
+    -- The six difficulty tiers of a coop save, 1 to 6, by name: every page and notice that names a tier reads them here.
+    difficulty={'Dawn','Dusk','Eclipse','Abyss','Void','Extinction'},
+    -- The Difficulty page (story/escalation/ui/page.lua), the notices of a mission done and of a raised tier. tier, raised
+    -- and mission: the tier's name (difficulty above) first. is_done and is_open: a mission's state. mission_fresh and
+    -- end_fresh: where a mission seen not done at this tier can be done; mission_open, mission_replay and mission_end:
+    -- where one done before it counted can be done. %d the coop slot (from 1), then the number the command takes (from
+    -- 0). areas: where each mission plays, shown without the game's own title.
+    escalation={title='Difficulty',no_save='Load a coop save first',
+        broken='The difficulty file is damaged',
+        broken_why='The difficulty file of this save cannot be read. It stays as it is. Repair or remove it, then load the save again.',
+        tier='%s, tier %d of 6',
         done='Missions at this tier: %d of 14',
         top='You reached the highest tier',
         how='Finish all 14 story missions at this tier to open the next one. Raid bosses pay Beta Seeds. They never raise the tier.',
-        raised='Escalation: you are tier %d now.',
-        mission='Mission done at tier %d: %d of 14.',
+        raised='Difficulty: you reached %s, tier %d of 6.',
+        mission='Mission done on %s: %d of 14.',
         is_done='Done',is_open='Open',
+        mission_fresh='Finish this mission on coop slot %d. It counts for this tier.',
+        end_fresh='Finish the story on coop slot %d. Then load that save once before you start New Game+.',
         mission_open='Finish this mission in New Game+ on coop slot %d. What you finished before this tier opened does not count.',
         mission_replay='Finish this mission in New Game+ on coop slot %d. Or replay it: type sbo replay eidos7 %d at the title.',
         mission_end='Finish the story in New Game+ on coop slot %d. Then load that save once before you start New Game+ again.',

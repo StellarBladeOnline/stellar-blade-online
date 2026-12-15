@@ -109,11 +109,16 @@ which a raid has not. The native part puts SB's own row on such a boss (`kPhases
   `floor after the raise`. `refused` comes in place of `put` when SB does not take it. `UE4SS.log` has
   `raid zone: the boss strayed <n> m` for a return.
 
-## Escalation
+## Difficulty
 
-With [Escalation](../story/escalation.md) open on a save, the zones read the player's tier (`M.escalation.tier()`). While
-it is closed they run as described above. The gap rule and the god spot W6 worked in a game test alone on 14 December
-2026 (8dcb960df). The god spot's enrage after 900 s was not waited for.
+Every coop save has a [difficulty tier](../story/escalation.md), Dawn (1) from its first moment. The zones read the
+player's tier (`M.escalation.tier()`). Only without one (its file cannot be read, `story.escalation` is off) do they run
+as described above. The gap rule and the god spot W6 worked in a game test alone on 14 December 2026 (8dcb960df), with a
+save whose story was finished. The god spot's enrage after 900 s was not waited for.
+
+On a fresh save the player is on Dawn. Every raid boss above raid tier 1 brings the gap rule below: tier 2 one step, the
+higher ones two or more. The god spots come at tier 6. A kill pays as a tier 1 kill, 100 Beta Seeds a day at most. This
+is the design's rule: raid bosses above the player's tier are not meant to be beaten for pay yet.
 
 **The gap rule.** A boss above the player's tier puts effect rows on EVE (`zones/gap.lua`). A notice says it when the boss
 is up.
@@ -130,14 +135,14 @@ It needs no raid line of SP, as the zones do not. It asks once the class tools' 
 the request queue holds 8 lines and the other title batches fill it. It reads the rows back. A row that reads back other
 than written turns the rule off for that game run. No row goes on EVE before that. The log says once why not. Each stat
 has its own flag, since the game ends a running effect when another one with the same flag starts. The rule also covers
-`sbo raid try`. Whether it applies is fixed when the boss is asked: a boss that came while Escalation was closed keeps
-its fight after the player opens it.
+`sbo raid try`. Whether it applies is fixed when the boss is asked: a boss that came while the tier could not be read
+keeps its fight once it reads.
 
 The rows act on EVE's own stats. So x1.5 and x6 apply to every loss of HP while the boss is up: other enemies, falls,
 hazards and her own items that cost HP. Her shield takes no more than before.
 
 **The tier and the pay.** No raid kill raises the tier. Only the story missions do
-([Escalation](../story/escalation.md)). A kill pays by the lower of the boss's tier and the player's tier at the kill. When
+([Difficulty](../story/escalation.md)). A kill pays by the lower of the boss's tier and the player's tier at the kill. When
 the player's tier cannot be read at the kill, the tier at the spawn counts. A kill whose pay is refused waits and is tried
 again. It belongs to its save: it goes on only while that save is loaded. It is kept in memory, so a restart of the game
 loses it.
@@ -150,8 +155,8 @@ loses it.
 
 All zones together pay 100 x the player's tier a day at most. The last kill pays what is left. A later kill pays 0: its
 key is still written, the zone rests and a notice says why. The day's sum comes from the `raidz` keys of SP's ledger. It
-counts the kills of that day from before Escalation was opened too. They were paid with no cap, so the first kills after it
-is opened can pay 0 until the next day.
+counts every kill of that day, also those paid with no cap by a version before every save had a tier. The first kills
+after an update can then pay 0 until the next day.
 
 **God spots.** Each map has one: W6 in the Wasteland and G3 in the Great Desert (`god=true` in `zones/list.lua`). Its boss
 always comes at raid tier 6. G6 rolls tier 5 at most, so no other zone has a tier 6 boss. The gap rule does not apply
@@ -226,9 +231,9 @@ is written through a `.tmp` and a rename. A Lua reload finishes that step with t
 | `sbo raid go <tier>` | Starts a raid of that tier, with no confirm |
 | `sbo raid leave` | Ends an open-world raid, with no refund |
 | `sbo raid spot` | EVE's map and place, for filling `spots.lua` and `zones/list.lua` |
-| `sbo raid zones` | One line per raid zone: its map, max tier (`fixed` after it for a known zone, `god spot` for a god spot while Escalation is open), kills and state |
+| `sbo raid zones` | One line per raid zone: its map, max tier (`fixed` after it for a known zone, `god spot` for a god spot while the save has a difficulty tier), kills and state |
 | `sbo raid try <boss> <tier>` | Test tool: that raid zone boss 10 m east of EVE, never paid. It loads the boss's class first, for 5 s at most. An unknown boss name lists the bosses. Coop save only, refused in Online |
-| `sbo raid gap <0\|1\|2\|auto>` | Test tool: that gap's rows on EVE every 2 s in place of the gap rule and of a god spot's enrage, while a raid boss is up and for 30 s without one. 0 puts none on her. `auto` ends it. Escalation may be closed. Coop save only, refused in Online and in a Coop session |
+| `sbo raid gap <0\|1\|2\|auto>` | Test tool: that gap's rows on EVE every 2 s in place of the gap rule and of a god spot's enrage, while a raid boss is up and for 30 s without one. 0 puts none on her. `auto` ends it. The save needs no difficulty tier. Coop save only, refused in Online and in a Coop session |
 | `sbo raid try off` | Drops the test boss. A zone kill that waits for its pay stays: `try` and `try off` refuse until it is paid |
 
 The Raid bosses page on the SBO menu's Modes tab lists one row per raid. Select asks, a second Select within 3 s
@@ -240,7 +245,7 @@ The [sword glow](#sword-glow) rows come last.
 `tests/lua/world/raids/`: `rules_test`, `clock_test` (the keys, the respawn, the first kill of a day), `raid_test`
 (the flow, the refunds, a reload), `kiosk_test`, `spots_test`, `commands_test`, `ui/page_test`, `wiring_test` and
 `off_test`. `zones/zones_test` checks the bodies, zones, draw odds and pay. `zones/flow_test` checks the zone flow
-with Escalation closed and open. `zones/gap_test` checks the gap rule's rows and `zones/blink_test` the god spot's blink.
+without a difficulty tier and with one. `zones/gap_test` checks the gap rule's rows and `zones/blink_test` the god spot's blink.
 `glow/glow_test` checks the sword glow's unlocks, pick and notice. `glow/sword_test` checks what is written to the sword,
 given back and left alone.
 `zones/gap_rows_test` compares the Lua list of those rows with the native one and checks the ask at the title.

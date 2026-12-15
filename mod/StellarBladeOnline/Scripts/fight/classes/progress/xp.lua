@@ -3,14 +3,14 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/progress/xp.lua: the XP of the chosen class. Raid kills, Survival Protocol runs and world tier
 -- kills are read from the Beta Seeds ledger, each line once: store.lua's file keeps the newest one counted. A skill
--- used in a fight gives TOOL. A story mission pays once for each escalation tier it is done at.
+-- used in a fight gives TOOL. A story mission pays once for each difficulty tier it is done at.
 local Xp={
     EVERY=10, -- Seconds between two reads of the ledger and the missions.
     HOLD=30,  -- Seconds at least between two writes for skill XP alone. A crash loses no more than that.
     TOOL=2,
     RAID=100, -- A raid kill, for each pay tier: the lower of the boss's tier and the player's, at least 1.
     SEEDS=10, -- A seed of a Survival Protocol run or of world tier kills.
-    MISSION=400, -- A story mission done, for each escalation tier.
+    MISSION=400, -- A story mission done, for each difficulty tier.
     MISSIONS=14, -- The story missions of a tier (story.escalation).
 }
 
@@ -24,7 +24,7 @@ function Xp.missions(paid,tier,done)
     return Xp.MISSION*math.max(0,sum)
 end
 
--- The XP of one ledger line {kind, key, amount} at an escalation tier, nil while closed.
+-- The XP of one ledger line {kind, key, amount} at a difficulty tier, nil without one.
 function Xp.line(e,tier)
     if e.kind~='pay' then return 0 end
     local boss=e.key:match('^raidz%w+t([1-6])@') or e.key:match('^raid([1-6])@')
@@ -55,7 +55,7 @@ function Xp.read(lines,last,tier)
 end
 
 -- o: store (store.lua's); class() the chosen class's id or nil; ledger() every ledger line {kind, key, amount, state}
--- in order, or nothing while it cannot be read; tier() the escalation tier, nil while closed, false while it cannot be
+-- in order, or nothing while it cannot be read; tier() the difficulty tier, nil without one, false while it cannot be
 -- told: nothing counts then, the ledger and the missions wait; done() how many story missions are done at that tier,
 -- nil while not known; fighting() whether an enemy near EVE fights; say() the notice that the class can buy a step now;
 -- clock() in seconds; log(text).

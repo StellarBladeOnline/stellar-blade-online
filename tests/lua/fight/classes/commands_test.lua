@@ -125,7 +125,7 @@ assert(ok and said:find('; Second wind 0.0.0',1,true),said)
 local kept=file
 for _,w in ipairs({{'heal_pulse','2','Buy all steps of the node before it first.'},
         {'heal_pulse',nil,'Heal pulse is open.'},
-        {'second_wind','1','It needs Escalation tier 2.'},{'second_wind','4','Second wind has 3 nodes'},
+        {'second_wind','1','It needs the difficulty tier Dusk or higher.'},{'second_wind','4','Second wind has 3 nodes'},
         {'scanner','1','class vitalist has no skill scanner'},{'scanner',nil,'class vitalist has no skill scanner'}}) do
     ok,said=c.class('take',w[1],w[2])
     assert(ok==false and said==w[3] and file==kept,said)
@@ -134,7 +134,7 @@ assert(c.class('take','vital_strike','1')); kept=file
 ok,said=c.class('take','vital_strike','1'); assert(ok==false and said=='XP missing: 500.' and file==kept,said)
 tier=false
 ok,said=c.class('take','vital_strike','1')
-assert(ok==false and said=='Escalation cannot be read right now.',said)
+assert(ok==false and said=='The difficulty tier cannot be read right now.',said)
 save('c',HEAD..'vitalist earned=90000 xp=90000 heal_pulse=10.0.0.0.0.0\n')
 ok,said=c.class('take','heal_pulse','1'); assert(ok==false and said=='All steps are bought.',said)
 tier=nil

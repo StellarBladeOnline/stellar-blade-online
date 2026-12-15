@@ -86,10 +86,10 @@ function Steps.open_price(passive,opened)
     return (passive and {1000,1500,2500,3000} or {1000,2000})[opened+1]
 end
 
--- The escalation tier a node opens at.
+-- The difficulty tier a node opens at.
 function Steps.tier(id,node) return Nodes[id].passive and 2*node or node end
 
--- Why the next step of a node cannot be bought with that XP at that escalation tier (nil: closed, false: it cannot be
+-- Why the next step of a node cannot be bought with that XP at that difficulty tier (nil: none, false: it cannot be
 -- told), nil when it can: later (it does not exist yet), full (no such node either), before (the node before it lacks
 -- a step; one that sells none is passed over), unread, tier and the tier it needs, xp and the XP missing.
 function Steps.why(id,bought,node,tier,xp)

@@ -8,7 +8,8 @@
 -- the other modules. The XP and the steps bought of its classes are a second file, sbo-class-progress-<SteamID>-<coop
 -- index>.txt (progress/store.lua). A file of the first format is kept beside it as <the same>.old.txt. A replay save
 -- (story.replay) has the files of the save it was made from. XP comes from Survival Protocol's Beta Seeds ledger, the
--- story missions Escalation counts and the skills used in a fight (progress/xp.lua). Escalation's tier opens the nodes.
+-- story missions Difficulty (story.escalation) counts and the skills used in a fight (progress/xp.lua). The difficulty
+-- tier opens the nodes. Every coop save has one, Dawn (1) from its first moment.
 -- The class tree page (ui/steps_page.lua, export class_tree_page, under the class page) and sbo class buy their steps.
 -- The skills have their data (classes.lua, progress/skill_nodes.lua) and their table rows (rows/rows.lua, export
 -- class_rows, with the native link only: main/pass.lua asks them at the title and ticks them). classes.tick writes the
@@ -66,11 +67,10 @@ M.classes=require('fight.classes.choice').new({
     write=function(key,text) return M.link.write_file(file(key),text) end,
     cooling=cooling,fighting=fighting, -- Read at a choice only.
 })
--- Escalation's tier, 0 to 6: nil while it is closed, false while it cannot be told (its file does not read, its save is
--- not there yet, its module is off). The ledger's lines wait then, so no XP is lost under a lower cap.
+-- The difficulty tier (story.escalation's), 1 to 6, or false while it cannot be told (its file does not read, its save
+-- is not there yet, its module is off). The ledger's lines wait then, so no XP is lost under a lower cap.
 local function tier()
-    local state=M.escalation.state()
-    if state==nil or state=='broken' or state=='nosave' then return false end
+    if M.escalation.state()~='open' then return false end
     return M.escalation.tier()
 end
 local function progress_file(key) return 'sbo-class-progress-'..key..'.txt' end

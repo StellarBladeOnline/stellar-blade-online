@@ -38,7 +38,7 @@ for _,c in ipairs(Classes.LIST) do
     end
 end
 
--- The XP of a day at an escalation tier, nil while closed. All classes together.
+-- The XP of a day at a difficulty tier, nil without one. All classes together.
 function Store.daily(tier) return 2000+1000*(tier or 0) end
 
 local function int(v) return math.tointeger(tonumber(v)) end
@@ -97,7 +97,7 @@ end
 
 -- o: save() the save's key (its own file), nil where classes are off; read(key) that file's text, or nil and true when
 -- it is there and cannot be read; write(key, text) true once on disk; keep(key, text) the same for the file of the
--- first format; tier() the escalation tier, nil while closed, false while it cannot be told; day() the PC's date as
+-- first format; tier() the difficulty tier, nil without one, false while it cannot be told; day() the PC's date as
 -- 2026-12-14; clock() in seconds; say(id) a notice: day (the XP of the day is full); log(text).
 function Store.new(o)
     local self={}

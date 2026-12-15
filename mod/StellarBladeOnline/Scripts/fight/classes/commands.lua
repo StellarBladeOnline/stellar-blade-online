@@ -77,7 +77,7 @@ function Commands.new(o)
         if ok then return tree(class) end
         if why=='class' then return false,'class '..class..' has no skill '..id end
         if why=='open' then return false,t.steps.opened:format(t.tools[id]) end
-        return false,why=='full' and t.steps.all or StepsPage.why(t,why,n)
+        return false,why=='full' and t.steps.all or StepsPage.why(t,why,n,require('ui.text').en.difficulty)
     end
     self.class=function(sub,name,extra,more)
         if sub=='burst' and more==nil then

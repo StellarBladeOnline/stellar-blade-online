@@ -12,9 +12,10 @@
 -- Online from the server wallet), never during sbo off, photo mode or a raid of raid.lua, and only on a coop save with
 -- SP installed. A refused spawn, or a boss ended by a map load or EVE's death, waits RETRY s. A spawn refused because
 -- EVE stands in another of SB's zones (why zone) waits ZONE s only: CORE m out she can be past the spot's border.
--- With escalation open (o.tier(), story.escalation's) a boss above EVE's tier brings the gap rule (gap.lua): a notice
--- when it is up, then its rows on EVE every GAP s while it is up, never in photo mode or a pause. Whether it applies is
--- fixed at the spawn (t.own): a boss that came while o.tier() was nil keeps its fight when escalation is opened.
+-- With a difficulty tier (o.tier(), story.escalation's: 1 to 6 on a coop save) a boss above EVE's tier brings the gap
+-- rule (gap.lua): a notice when it is up, then its rows on EVE every GAP s while it is up, never in photo mode or a
+-- pause. Whether it applies is fixed at the spawn (t.own): a boss that came while o.tier() was nil (its file could not
+-- be read) keeps its fight once the tier reads.
 -- A god spot (list.lua) has no gap rule: its boss has F.GOD.HP, blinks behind EVE (o.blink) and, ENRAGE s of play after
 -- it is up, puts the rows of a gap of two on her. Photo mode and a pause stop that clock.
 -- A kill pays by rules.lua's open_reward() with EVE's tier at the kill; the day's seeds are the ledger's. It never
@@ -94,13 +95,13 @@ end
 -- busy() true while raid.lua's raid is under way, seed() this save's whole-number seed or nil, title(name) puts the
 -- boss bar's name (once a TITLE s while up), words() the screen's ui/text/ table for that name (M.words; English when
 -- absent; logs and console replies stay English), tell(id, ...) a notice (near; paid amount total), log(m), clock() s,
--- unix() the unix time, zones (tests only; default List.LIST). Escalation's, each may be missing: tier() EVE's
--- escalation tier, nil while it is closed; apply(ids) puts those effect rows on EVE, false and why when it cannot;
+-- unix() the unix time, zones (tests only; default List.LIST). The difficulty tier's, each may be missing: tier() EVE's
+-- difficulty tier, nil without one; apply(ids) puts those effect rows on EVE, false and why when it cannot;
 -- say(key) a notice; paused() true while the game stands still; blink() ticks the god spot boss's blink (blink.lua).
 function F.new(o)
     local self={}
     -- phase: idle, warm (sbo raid try's load), spawn, up, pay. Then zone, key (body), tier, before, due, kill (unix),
-    -- save (o.seed()), own (EVE's escalation tier at the spawn, then at the kill; nil: closed).
+    -- save (o.seed()), own (EVE's difficulty tier at the spawn, then at the kill; nil: none).
     local t={phase='idle'}
     local aside={}         -- save -> its kill in phase pay, while another save is loaded
     local wait={}          -- zone id -> clock time before which a refused zone is not asked again
@@ -281,7 +282,7 @@ function F.new(o)
     end
 
     -- Pays a kill of zone id at raid tier at unix: the first of that zone on that day pays FIRST x tier. mine: EVE's
-    -- escalation tier at the kill, nil while closed. A key paid already pays nothing again (the ledger's). True once paid;
+    -- difficulty tier at the kill, nil without one. A key paid already pays nothing again (the ledger's). True once paid;
     -- false and why while SP's ledger refuses.
     function self.pay(id,tier,unix,mine)
         local key=F.key(id,tier,unix)
@@ -350,7 +351,7 @@ function F.new(o)
     end
 
     -- sbo raid gap <0|1|2|auto> (a tester's word): that gap's rows on EVE every GAP s in place of the gap rule and of
-    -- the enrage, for any raid boss that is up on the native raid line, with escalation closed too. 0: no rows. It
+    -- the enrage, for any raid boss that is up on the native raid line, without a difficulty tier too. 0: no rows. It
     -- ends with auto, TEST s after the last boss that was up (or after the word), or when shut() has a reason. True
     -- and what, or false and why.
     local GAPS={['0']={},['1']={rows=Gap.ONE},['2']={rows=Gap.FAR}}
