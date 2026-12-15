@@ -78,10 +78,13 @@ Config.DEFAULTS={
     -- (Data.FOLLOW): it starts after a hold of 0.25 s, so the reload waits follow_wait s while the key stays down.
     follow_time=1.5, follow_wait=0.45,
     -- The same wait for a beta or burst skill, from its keys up (s). It is no bound on how long SB keeps a command.
-    -- 0x141bb5280 keeps one for NextCommandUsableTime (0.5 s unless SB's constants set it). When the command's row has
-    -- 0 in its byte at +0xb0 it takes NextComboCommandUsableTime instead (10 s unless set). SB keeps a command only
-    -- behind a running skill (0x141ba3600) and starts it out of that skill (0x141ba1810, 0x141bfa090). strong_move
-    -- does not see such a start without her clips, however long it waits.
+    -- 0x141bb5280 keeps one for NextCommandUsableTime (0.5 s unless SB's constants set it). When the byte at +0xb0 of
+    -- SB's runtime command record is 0 it takes NextComboCommandUsableTime instead (10 s unless set). Both are defaults
+    -- of a lookup by name (0x1426234d0) that hands the default back when the name is missing. No table row holds that
+    -- byte: 0x141d2a7f0 writes it, 1 for the commands 0x141a61e50 hands it (0x141a62053) and 0 for the next commands
+    -- it adds under one of them (0x141d2adf2). SB keeps a command only behind a running skill (0x141ba3600) and starts
+    -- it out of that skill (0x141ba1810, 0x141bfa090). strong_move does not see such a start without her clips, however
+    -- long it waits.
     skill_wait=0.6,
     -- While EVE guards, drinks a potion or plays a skill of R1 and a face button, the rifle folds away (stow_out, s) and her sword
     -- shows. Once the key is up and her move has ended (at most stow_max later) it unfolds again (stow_in). The keys of

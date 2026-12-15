@@ -418,8 +418,9 @@ do
         end
     end
 end
--- 15. A short tap in a dodge: SB keeps the command for a while (config.lua's skill_wait) and the skill takes the dodge's
---     place up to then. The sword for all of it.
+-- 15. A short tap in a dodge: SB keeps the command. Its skill takes the dodge's place later, here up to 30 frames
+--     after the keys are up. The sword for all of it. config.lua's skill_wait is no bound on how long SB keeps a
+--     command.
 do
     for _,c in ipairs({{R1,'Gamepad_FaceButton_Right'},{'F4'}}) do
         for _,late in ipairs({3,18,24,30}) do
