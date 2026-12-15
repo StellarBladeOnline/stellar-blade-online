@@ -28,6 +28,7 @@ local OWN=', Burst buttons: 1 own'
 local puts,fills,barred={},0,nil
 local rifle,drone={},{} -- What sbo class rifle and sbo class drone asked.
 local dressing={0,0}
+local respecs,respec_answer,trainers,here_at=0,{true,105,1250},0,nil -- sbo class respec and sbo class trainer.
 local c=require('fight.classes.commands').new({
     state=function() if off then return nil,off end return now end,
     pick=function(id) picks=picks+1; if refuse then return false,refuse,9 end now=id; return true end,
@@ -47,6 +48,10 @@ local c=require('fight.classes.commands').new({
     rifle=function(on) rifle[#rifle+1]=on end,
     drone=function(on) drone[#drone+1]=on end,
     variant=function(id,want) if linked then return false end return store.variant(now,id,want) end,
+    respec=function() respecs=respecs+1 return table.unpack(respec_answer) end,
+    respec_price=function() return 105,1250 end,
+    trainer=function() trainers=trainers+1 return true end,
+    here=function() if here_at then return 'Aria.AT={X=1,Y=2,Z=3,Yaw=90}' end return nil,'not in SBO Xion' end,
     burst={line=function() return '1 own' end,
         put=function(i,id)
             if linked or barred then return false,barred end
@@ -226,12 +231,12 @@ for _,bad in ipairs({{'x'},{'pick'},{'pick','wizard'},{'pick','Vitalist'},{'pick
         {'burst','1','second_wind'},{'burst','1','Surge'},{'burst','fill','x'},{'burst','1','surge','x'},
         {'variant'},{'variant','heal_pulse'},{'variant','heal_pulse','x'},{'variant','Heal','on'},
         {'variant','heal_pulse','on','x'},{'rifle'},{'rifle','yes'},{'rifle','off','x'},
-        {'drone'},{'drone','yes'},{'drone','on','x'}}) do
+        {'drone'},{'drone','yes'},{'drone','on','x'},{'respec','no'},{'respec','yes','x'},{'trainer','there'}}) do
     ok,said=c.class(table.unpack(bad))
     assert(ok==false and said=='Use: sbo class [status|pick '
         ..'<vitalist|overseer|exoguard|mechanist|descender|lancer|tachyon|splicer|none>'
         ..'|tool <1-3>|tree|take <skill> [1-6]|try <skill> <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>'
-        ..'|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle <on|off>|drone <on|off>]',said)
+        ..'|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle <on|off>|drone <on|off>|respec [yes]|trainer [here]]',said)
 end
 assert(#rifle==0 and #drone==0)
 -- sbo class rifle: also with a friend linked, as it only bars EVE's own skills
@@ -249,4 +254,26 @@ ok,said=c.class('drone','on')
 assert(ok and said=="class drone: Long Shot fires the missile of EVE's drone at the enemy" and drone[2]==true,said)
 linked=nil
 assert(picks==0 and #used==4 and #puts==3 and fills==1)
+-- sbo class respec: the price first, yes runs it once; refusals in en's words. Not a test word: a friend may be linked
+now,off='vitalist',nil
+ok,said=c.class('respec')
+assert(ok and respecs==0 and said=='class respec: vitalist, 1250 XP spent, 105 Beta Seeds. sbo class respec yes runs it',
+    said)
+linked=true
+ok,said=c.class('respec','yes')
+assert(ok and respecs==1 and said=='class respec: 1250 XP is back for 105 Beta Seeds.',said)
+linked=nil
+respec_answer={false,'seeds',40}
+ok,said=c.class('respec','yes'); assert(ok==false and respecs==2 and said=='40 Beta Seeds missing.',said)
+respec_answer={false,'a Survival Protocol trip is on'}
+ok,said=c.class('respec','yes'); assert(ok==false and said=='a Survival Protocol trip is on',said)
+ok,said=c.class('respec','no'); assert(ok==false and said:find('^Use: sbo class') and respecs==3,said)
+now=nil
+ok,said=c.class('respec'); assert(ok==false and said==require('ui.text').en.classes.why_none,said)
+-- sbo class trainer opens Lieutenant Aria's page; here sets her place for this session
+ok,said=c.class('trainer'); assert(ok and trainers==1,said)
+ok,said=c.class('trainer','here'); assert(ok==false and said=='not in SBO Xion' and trainers==1,said)
+here_at=true
+ok,said=c.class('trainer','here'); assert(ok and said:find('Aria.AT={X=1,Y=2,Z=3,Yaw=90}',1,true),said)
+ok,said=c.class('trainer','there'); assert(ok==false and said:find('^Use: sbo class'),said)
 print('classes commands_test ok')

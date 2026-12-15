@@ -627,6 +627,26 @@ ok,why=M.classes.respec(); assert(ok==false and why=='online',tostring(why))
 files[FILE]=file(0,0,'1.0','-',TREE) -- The tree as before, for the replay save below.
 status=COOP..READY
 M.sp_class=real_class
+-- sbo class trainer: the class page export shows Lieutenant Aria's page (the class rows, then the respec) on the Modes
+-- tab until the SBO menu closes
+assert(M.classes_page.title(W)=='Class' and spot(M.classes_page,'respec')==nil)
+local real_menu,menu_open,toggled=M.menu,false,nil -- The SBO menu opens in the game world only: a fake one here.
+M.menu={is_open=function() return menu_open end,close=function() menu_open=false end,
+    toggle=function(tab,page) toggled={tab,page}; menu_open=not menu_open; return true end}
+local ran,answer=M.run('class','trainer')
+assert(ran and toggled[1]=='modes' and toggled[2]==M.classes_page,tostring(answer))
+assert(M.classes_page.title(W)=='Lieutenant Aria')
+assert(spot(M.classes_page,'lancer').value=='Chosen' and spot(M.classes_page,'respec').value=='149 Beta Seeds')
+M.classes.tick(); assert(M.classes_page.title(W)=='Lieutenant Aria','open menu: still hers')
+M.menu.close(); M.classes.tick()
+assert(M.classes_page.title(W)=='Class' and spot(M.classes_page,'respec')==nil)
+-- a refused open leaves the class page as it was
+M.menu.toggle=function() return false,'the SBO menu opens in the game world only' end
+ran,answer=M.run('class','trainer')
+assert(ran==false and answer=='the SBO menu opens in the game world only' and M.classes_page.title(W)=='Class',answer)
+M.menu=real_menu
+ran,answer=M.run('class','respec')
+assert(ran and answer=='class respec: lancer, 12500 XP spent, 149 Beta Seeds. sbo class respec yes runs it',answer)
 -- the Modes tab lists the page: it opens on its first row
 local opened
 for _,tab in ipairs(M.hub_tabs()) do

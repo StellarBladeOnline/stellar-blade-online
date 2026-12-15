@@ -115,7 +115,23 @@ local xp=require('fight.classes.progress.xp').new({store=store,tier=tier,fightin
     end,
     say=function() M.tell(function(w) return w.classes.steps.enough end) end})
 local Page=require('fight.classes.ui.page')
-M.classes_page=Page.new({state=M.classes.state,pick=M.classes.pick})
+local class_page=Page.new({state=M.classes.state,pick=M.classes.pick})
+-- Lieutenant Aria's page (ui/trainer_page.lua): the class page export shows it from her press or sbo class trainer
+-- until the SBO menu closes, so the Modes tab (main/ui.lua's list) opens it with no change there.
+local at_trainer=false
+local trainer_page=require('fight.classes.ui.trainer_page').new({state=M.classes.state,pick=M.classes.pick,
+    price=function() return M.classes.respec_price() end,respec=function() return M.classes.respec() end,
+    points=function() return (M.sp_class.points()) end,clock=os.clock})
+local function shown_page() return at_trainer and trainer_page or class_page end
+M.classes_page={title=function(w) return shown_page().title(w) end,rows=function(w) return shown_page().rows(w) end}
+-- Opens Aria's page on the Modes tab: true, or false and why.
+local function open_trainer()
+    at_trainer=true
+    local ok,why,shown,en=M.menu.toggle('modes',M.classes_page)
+    if not M.menu.is_open() then at_trainer=false end
+    if why then M.report(ok,why); M.say(shown or why,en) end
+    return ok~=false,why
+end
 M.class_tree_page=StepsPage.new({state=M.classes.state,store=store,tier=tier,clock=os.clock})
 -- The Mending field's shows, loaded off the frame: its first use of a session gave a 280 ms frame (classes.lua).
 if M.link then require('core.keep').want(Classes.SHOWS) end
@@ -282,6 +298,7 @@ if M.class_rows then
     end
 end
 function M.classes.tick()
+    if at_trainer and not M.menu.is_open() then at_trainer=false end
     use.tick()
     if M.link then dressing.tick() end
     write_steps()
@@ -372,6 +389,8 @@ return require('fight.classes.commands').new({state=M.classes.state,pick=M.class
             if why then return false,why end
             return watch.fill()
         end},
-    rows=function() return M.class_rows~=nil and M.class_rows.ready()==true end})
+    rows=function() return M.class_rows~=nil and M.class_rows.ready()==true end,
+    respec=M.classes.respec,respec_price=M.classes.respec_price,trainer=open_trainer,
+    here=function() return nil,'Lieutenant Aria has no body in this build' end})
 end,
 }
