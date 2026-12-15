@@ -69,7 +69,7 @@ return {
     hint={move='Hareket Et',select='Seç',back='Geri',default='Varsayılan'},
     sit='Otur',stand='Kalk',
     lift_operate='Çalıştır',
-    line={prompt='Coop hattı',free='Hat boşta. Bir oturum kur ya da bir arkadaşına katıl.',
+    line={hold_view='Görünüm tuşunu basılı tut',hold_touchpad='Dokunmatik yüzeyi basılı tut',prompt='Coop hattı',free='Hat boşta. Bir oturum kur ya da bir arkadaşına katıl.',
         open='Oturumun açık. Buradan bir arkadaşını davet et.',linked='%s ile hattasın.'},
     confirm_host='Coop oturumu kurmak için 3 sn içinde yeniden seç.',
     confirm_leave='Ayrılmak için 3 sn içinde yeniden seç.',

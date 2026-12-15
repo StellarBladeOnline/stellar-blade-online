@@ -63,7 +63,7 @@ return {
     hint={move='移动',select='选中',back='返回',default='默认'},
     sit='坐下',stand='起身',
     lift_operate='操作',
-    line={prompt='合作线路',free='线路空闲。创建房间或加入好友。',open='你的房间已开启。可在此邀请好友。',linked='已与%s连线。'},
+    line={hold_view='长按“视图”键',hold_touchpad='长按触摸板',prompt='合作线路',free='线路空闲。创建房间或加入好友。',open='你的房间已开启。可在此邀请好友。',linked='已与%s连线。'},
     confirm_host='3秒内再次选中即可创建合作房间。',
     confirm_leave='3秒内再次选中即可离开。',confirm_remove='3秒内再次选中即可移除并屏蔽%s。',
     confirm_reset_keys='3秒内再次选中即可重置所有按键。',

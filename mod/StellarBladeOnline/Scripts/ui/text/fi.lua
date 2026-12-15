@@ -67,7 +67,7 @@ return {
     hint={move='Liikuta',select='Valitse',back='Takaisin',default='Oletus'},
     sit='Istu',stand='Nouse',
     lift_operate='Käytä',
-    line={prompt='Coop-linja',free='Linja on vapaa. Isännöi istuntoa tai liity kaverin peliin.',
+    line={hold_view='Pidä Näytä-painiketta',hold_touchpad='Pidä kosketuslevyä',prompt='Coop-linja',free='Linja on vapaa. Isännöi istuntoa tai liity kaverin peliin.',
         open='Istuntosi on auki. Kutsu kaveri täältä.',linked='Yhteydessä: %s.'},
     confirm_host='Isännöi coop-istuntoa valitsemalla uudelleen 3 sekunnin kuluessa.',
     confirm_leave='Poistu valitsemalla uudelleen 3 sekunnin kuluessa.',

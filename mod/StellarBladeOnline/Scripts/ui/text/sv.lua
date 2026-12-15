@@ -68,7 +68,7 @@ return {
     hint={move='Flytta',select='Välj',back='Tillbaka',default='Standard'},
     sit='Sätt dig',stand='Res dig',
     lift_operate='Manövrera',
-    line={prompt='Coop-linje',free='Linjen är ledig. Bli värd för en session eller gå med i en väns spel.',
+    line={hold_view='Håll in Visa',hold_touchpad='Håll in pekplattan',prompt='Coop-linje',free='Linjen är ledig. Bli värd för en session eller gå med i en väns spel.',
         open='Din session är öppen. Bjud in en vän härifrån.',linked='Ansluten till %s.'},
     confirm_host='Välj igen inom 3 s för att bli värd för en coop-session.',
     confirm_leave='Välj igen inom 3 s för att lämna.',confirm_remove='Välj igen inom 3 s för att ta bort och blockera %s.',

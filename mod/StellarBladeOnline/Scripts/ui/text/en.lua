@@ -65,7 +65,7 @@ return {
     hint={move='Move',select='Select',back='Back',default='Default'},
     sit='Sit',stand='Stand up',
     lift_operate='Operate',
-    line={prompt='Coop line',free='The line is free. Host a session or join a friend.',
+    line={hold_view='Hold View',hold_touchpad='Hold touchpad',prompt='Coop line',free='The line is free. Host a session or join a friend.',
         open='Your session is open. Invite a friend from here.',linked='On the line with %s.'},
     confirm_host='Select again within 3 s to host a Coop session.',
     confirm_leave='Select again within 3 s to leave.',confirm_remove='Select again within 3 s to remove and block %s.',

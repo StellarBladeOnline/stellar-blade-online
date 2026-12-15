@@ -68,7 +68,7 @@ return {
     hint={move='Ruch',select='Wybierz',back='Wstecz',default='Domyślny'},
     sit='Usiądź',stand='Wstań',
     lift_operate='Uruchom',
-    line={prompt='Linia coop',free='Linia jest wolna. Utwórz sesję lub dołącz do znajomego.',
+    line={hold_view='Przytrzymaj Widok',hold_touchpad='Przytrzymaj panel dotykowy',prompt='Linia coop',free='Linia jest wolna. Utwórz sesję lub dołącz do znajomego.',
         open='Twoja sesja jest otwarta. Zaproś stąd znajomego.',linked='Połączono z: %s.'},
     confirm_host='Wybierz ponownie w ciągu 3 s, aby utworzyć sesję coop.',
     confirm_leave='Wybierz ponownie w ciągu 3 s, aby opuścić sesję.',

@@ -87,7 +87,7 @@ end
 -- A pad event, routed as the keys route theirs (main/keys.lua). The host's question and the joiner's wait, while one
 -- is open, take every word first (A is Jump and the D-pad uses items: for 1 s after it shows a press does nothing;
 -- Decline has the focus, so a stray A declines; a held stick's or D-pad's repeats never move that focus).
--- menu (View held 1 s, the native part's event 7):
+-- menu (View held 1 s, the native part's event 7; on a DualSense the touchpad held, native/src/ui/pad.h):
 -- - nothing open, in a world with our HUD shown: in the lobby world near a seat SB's chairs left to menu_key, or while
 --   EVE sits, it sits her down or stands her up (lobby_key, when seat_hint has a word); in the Xion lift's cabin it
 --   rides the lift (M.lift_press); at a module's spot it opens that module's page on the SBO menu's Modes tab

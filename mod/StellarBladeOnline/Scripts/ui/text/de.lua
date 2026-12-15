@@ -70,7 +70,7 @@ return {
     hint={move='Bewegen',select='Auswählen',back='Zurück',default='Standard'},
     sit='Hinsetzen',stand='Aufstehen',
     lift_operate='Bedienen',
-    line={prompt='Koop-Leitung',free='Die Leitung ist frei. Hoste eine Sitzung oder tritt einem Freund bei.',
+    line={hold_view='Ansicht-Taste halten',hold_touchpad='Touchpad halten',prompt='Koop-Leitung',free='Die Leitung ist frei. Hoste eine Sitzung oder tritt einem Freund bei.',
         open='Deine Sitzung ist offen. Lade von hier aus einen Freund ein.',linked='Du bist mit %s verbunden.'},
     confirm_host='Zum Hosten einer Koop-Sitzung innerhalb von 3 s erneut auswählen.',
     confirm_leave='Zum Verlassen innerhalb von 3 s erneut auswählen.',

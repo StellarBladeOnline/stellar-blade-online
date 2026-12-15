@@ -68,7 +68,7 @@ return {
     hint={move='Bevæg',select='Vælg',back='Tilbage',default='Standard'},
     sit='Sæt dig',stand='Rejs dig',
     lift_operate='Betjen',
-    line={prompt='Coop-linje',free='Linjen er ledig. Vær vært for en session, eller deltag i en vens spil.',
+    line={hold_view='Hold Vis nede',hold_touchpad='Hold touchpladen nede',prompt='Coop-linje',free='Linjen er ledig. Vær vært for en session, eller deltag i en vens spil.',
         open='Din session er åben. Invitér en ven herfra.',linked='Forbundet med %s.'},
     confirm_host='Vælg igen inden for 3 s for at være vært for en coop-session.',
     confirm_leave='Vælg igen inden for 3 s for at forlade sessionen.',
