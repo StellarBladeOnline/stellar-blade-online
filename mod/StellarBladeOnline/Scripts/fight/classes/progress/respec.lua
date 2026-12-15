@@ -3,8 +3,10 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/progress/respec.lua: a respec clears one class's tree at Lieutenant Aria. It costs Beta Seeds =
 -- BASE + ceil(XP spent in that tree / PER) and gives all that XP back (Schizo, 15 December). The two skills open from
--- the start stay open at zero steps with their variant. Every other skill closes and its variant goes with it.
--- p below is a class line of store.lua: {earned, xp, skills={[id]=bought}, resets}. free is store.lua's FREE.
+-- the start stay open at zero steps with their variant. Every other skill closes. A variant is bought once (Schizo,
+-- 15 December): a closed skill's bought variant goes to kept, and the skill has it again, off, once reopened.
+-- p below is a class line of store.lua: {earned, xp, skills={[id]=bought}, resets, kept={[id]=true}}. free is
+-- store.lua's FREE.
 local Respec={BASE=100,PER=256,KEY='class-respec-'}
 -- The XP spent in the tree.
 function Respec.spent(p) return p.earned-p.xp end
@@ -22,8 +24,10 @@ function Respec.any(p,free)
 end
 -- The class line after the respec. p is not changed.
 function Respec.clear(p,free)
-    local q={earned=p.earned,xp=p.earned,skills={},resets=(p.resets or 0)+1}
+    local q={earned=p.earned,xp=p.earned,skills={},resets=(p.resets or 0)+1,kept={}}
+    for id in pairs(p.kept or {}) do q.kept[id]=true end
     for id,bought in pairs(p.skills) do
+        if not free[id] and bought.variant~=nil then q.kept[id]=true end
         if free[id] then
             local zero={}
             for i in ipairs(bought) do zero[i]=0 end
