@@ -574,7 +574,7 @@ int main() {
     assert(t.view().elig == 1);
   }
   { // tiered: the seen eligible Monsters that got a tier, over the same set as elig, so tiered/elig is the rate.
-    // raised counts each raise of the launch: a boss, and a pooled body back alive raised again. tiered does not.
+    // raised counts each raise of the launch: a boss and a pooled body back alive raised again. tiered does not.
     Tiers t;
     Group g7 = six(3);
     g7.add(7, line(1, 1)); // boss tier 1

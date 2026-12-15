@@ -245,8 +245,8 @@ void tiers_job_simulate(void *self) {
 const JobVtable kTiersJobVtable = {fight::job_release, tiers_job_simulate, fight::job_nothing};
 
 // ---- The colours: each kept actor's ASBCharacter for fight/tiers/paint.lua (status line tc=). Also the character of
-// each kept actor that died, for fight/tiers/traits.lua's frenzy and split (td=, fight/tiers/tiers.h's Deaths), and
-// those whose body still lies there, whose look paint.lua keeps (tb=) ----
+// each kept actor that died, for fight/tiers/traits.lua's frenzy and split (td=, fight/tiers/tiers.h's Deaths).
+// Also those whose body still lies there, whose look paint.lua keeps (tb=) ----
 // The game thread finds each kept actor's character every kTiersPaintMs through SB's two read-only lookups by GUID, as
 // game/pilot.h's find_character makes them: FSBActorManager::FindActor 0x141aae0d0 (glue/tick/pilot_game_shared.inc's
 // kFindFsb; it logs (so allocates) only when its two maps disagree), then the registry's character map by the

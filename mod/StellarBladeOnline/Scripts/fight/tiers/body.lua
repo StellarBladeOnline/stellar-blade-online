@@ -9,7 +9,7 @@
 -- the speed goes through the actor's own time dilation up to 1.08 (a faster animation waits at SB's hit frames, run
 -- on world time) and the rest through movement (MaxWalkSpeed, MaxAcceleration and the yaw of RotationRate). Tier 6,
 -- SP's erratic Revenant, takes its whole speed as dilation. No enemy runs past 1.6. Only the actor's dilation changes,
--- never the world's, and never below its own: nothing slows (the multiplayer rule). The size scales the actor; a body
+-- never the world's and never below its own: nothing slows (the multiplayer rule). The size scales the actor; a body
 -- that grows is lifted by its capsule's half height x the growth + 5 cm, so its feet stay above the ground. A boss
 -- keeps its own speed and size: its arena and its fight's triggers are SB's. Each actor's base values are saved at its
 -- first apply and a later tier starts from them.
