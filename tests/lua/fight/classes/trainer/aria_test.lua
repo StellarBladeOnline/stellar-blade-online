@@ -1,12 +1,15 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- fight/classes/trainer/aria.lua with a fake game: no place read, no body and no spot; with a place, the body near it
+-- fight/classes/trainer/aria.lua with a fake game: her place is Schizo's; no place, no body and no spot; with a place, the body near it
 -- only, painted once a spawn, gone on leaving, off a coop save and at sbo off; the spot's reach; sbo class trainer
 -- here; a missing part said once with the spot still working; a paint that raises keeps the body.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Aria=require('fight.classes.trainer.aria')
 local W=require('ui.text').en
+-- her place: Schizo's, read in game with sbo class trainer here (15 December)
+local P=Aria.AT
+assert(P and P.X==-12219.7 and P.Y==18501.4 and P.Z==75.6 and P.yaw==165.4,'Aria.AT is the place Schizo chose')
 local f
 local A={X=1000,Y=2000,Z=100,yaw=30}
 local function fake(at)

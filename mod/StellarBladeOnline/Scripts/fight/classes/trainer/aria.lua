@@ -15,9 +15,9 @@
 local Aria={NEAR=4000,FAR=5000,TALK=250,WHO='fight.classes'}
 -- SBO Xion's map. Copy of world.maps.sboxion's D.MAP (world/maps/sboxion/data.lua).
 Aria.MAP='/game/sbo_world/xion_p'
--- Her place: not read yet. It is read in game with sbo class trainer here (EVE's capsule centre and yaw), as Lily's
--- was. Until then she has no body and no spot.
-Aria.AT=nil
+-- Her place: EVE's capsule centre and yaw where Schizo stood for sbo class trainer here (15 December, game log line
+-- 'Paste into trainer/aria.lua'). sbo class trainer here still moves her until the mod reloads.
+Aria.AT={X=-12219.7,Y=18501.4,Z=75.6,yaw=165.4}
 Aria.DOWN=90 -- cm from EVE's capsule centre to the floor, until her own mesh's offset is read (body.lua's down).
 Aria.MESH_YAW=-90 -- A skeletal mesh of SB faces its +Y (world/maps/sboxion/npcs/npcs.lua).
 -- Copy of characters/roster.lua's row rael (body, face, hair and its AnimBP) and of online/tour/lily.lua's stand,
