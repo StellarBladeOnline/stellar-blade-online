@@ -56,7 +56,7 @@ category folders (`online/`, `online/modes/`, `fight/`, `world/`, `world/maps/`,
 | `fight.tiers` | World tiers | `fight/tiers/` | `fight/tiers/` | [World tiers](../fight/tiers.md) | `native/src/fight/tiers/beat.h`, its copy of fight.enemies' job beat |
 | `world.raids` | Raid bosses | `world/raids/` | `world/raids/` | [Raid bosses](../world/raids.md) | |
 | `fight.scaling` | Enemy scaling | `fight/scaling/` | `fight/scaling/` | [Enemy scaling](../fight/scaling.md) | `native/src/fight/scaling/scaling.h`, its copy of fight.tiers' census, raise and job beat; `native/src/fight/scaling/scaling_game.inc` and `scaling_worker.inc`, its copies of fight.tiers' job, hold and ask |
-| `online.notices` | Announcements and notices | `online/notices/` | none | [Announcements and notices](../online/notices.md) | |
+| `online.notices` | Announcements and notices | `online/notices/` | none (its server calls go through online.entry's `entry_api`; the relay's board is online.mmo's `online/mmo/announce.h`, read through `realm_announcements`) | [Announcements and notices](../online/notices.md) | `signed` in `online/notices/notices.lua`, its copy of `characters/wiring.lua`'s sign-in read |
 
 ## Shared pieces
 

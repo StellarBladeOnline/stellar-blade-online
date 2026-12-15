@@ -57,6 +57,7 @@ The Lua tests (`vehicles/bike/`: `commands`, `drive`, `drive_model`, `fetch`, `m
 `run`, `scoreattack`, `waves`; `online/modes/fishing/`: `board`, `fishing`, `game`, `model`, `off`, `records`, `round`;
 `online/modes/photohunt/`: `board`, `game`, `model`, `off`, `photohunt`, `records`, `round`, `targets`;
 `online/entry/`: `entry`, `off`, `rules`;
+`online/notices/`: `board`, `commands`, `inbox`, `notices`, `off`; `online/notices/ui/`: `banner`;
 `online/modes/sp/`: `coop`, `off`, `sp`; `online/modes/sp/economy/`: `contract`, `economy`, `ledger`, `rules`, `shop`;
 `online/modes/sp/legacy/`: `floor_log`, `fonts`, `host`, `loadin`, `sbo`, `spmenu_outfits`, `spmenu_shop`, `title`,
 `words`;
@@ -1448,16 +1449,21 @@ stays in memory, never the server's. Run it again only to change a vector.
 - `online_entry_newest_test`: the pick of `0x141cf3750` (the larger of each entry's two times, a later entry only when
   strictly newer, the slot field and not the list index) and the `newestsave=` line over a fake memory image, with each
   failed read and each implausible list (`native/src/online/entry/newest.h`).
+- `online_entry_api_test`: the Online flow's server calls (`native/src/online/entry/api.h`): only its routes pass (Survival
+  Protocol's and online.notices' `GET /v1/announcements`, `GET /v1/notices` and `POST /v1/appeals` among them, each
+  with its verb on the exact path), the body as hex, one call at a time, a first 401 that asks a fresh sign-in, the
+  answer file, a dropped call, a log line that names no body.
 
 ### SBO shared world
 
 The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), written from SBO-Server's
-`docs/relay.md`, realm wire revision 4.
+`docs/relay.md`, realm wire revision 6.
 
 - `online_mmo_wire_test`: the header and nonce of `docs/relay.md`'s two test vectors, the size of each message the
   game sends, every relay message read back, each rule that drops a whole datagram, the replay window and the wrap of
   u16 numbers; the revision 4 byte vectors of SBO-Server's `world/tests/wire_test.cpp`, the viewer's range rules on
-  mid and far entries and on the outfit record, the batch caps 38 and 119 (`wire.h`);
+  mid and far entries and on the outfit record, the batch caps 38 and 119; revision 6's `announce` with SBO-Server's
+  two shared vectors, each rule that drops it and a text of 200 bytes kept (`wire.h`);
 - `online_mmo_session_test`: hellos every 500 ms and the end after 10, presence 10 a second and never before a place,
   ping every 2 s, the ack of a rel, rel numbers in order only, the roster, mid and far sets by tick, chat and notice
   lines with no full SteamID, the clock sample of the lowest rtt, 15 s of silence, the relay's bye and our leave; the
@@ -1465,7 +1471,10 @@ The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), 
   same SteamID, the elapsed math, entries the range rules drop, a malformed outfit kept as version 1 and zeros, look
   and outfit per slot, the aseq gap count, one profile a second counted from the last one's ack, her presence from the
   latest state with Lua's bits, the stance and gun shots under one aseq (`Mine`), a mid to far to mid flip that keeps
-  who (`session.h`);
+  who; an `announce` handed on once with its control bytes read as `?` and a log line without its text (`session.h`);
+- `online_mmo_announce_test`: the board of the relay's live announcements: the `ann=` line empty and by id, a resend
+  that changes nothing, a later end that replaces, a lower end that ends it, the prune at the end on the PC's clock,
+  the cap of 8 that drops the one that ends first (the lowest id on a tie), the level words (`announce.h`);
 - `online_mmo_join_test`: the join body, every answer of `docs/relay.md`, a 200 whose seat breaks a rule, the action
   and notice of each answer, the backoff, at most 8 joins in 60 s, each end of a session, the 60 s grace, a map change
   and the status line (`join.h`);
