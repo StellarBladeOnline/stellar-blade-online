@@ -409,7 +409,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/entry/title/engine', 'online/entry/title/stage', 'online/entry/ui/screen',
                               'online/tour/body', 'online/tour/chain', 'online/tour/commands', 'online/tour/lily', 'online/tour/load',
                               'online/tour/quests', 'online/tour/ui/page',
-                              'fight/classes/burst/skills', 'fight/classes/burst/slots', 'fight/classes/burst/watch',
+                              'fight/classes/burst/hud_icons', 'fight/classes/burst/skills', 'fight/classes/burst/slots', 'fight/classes/burst/watch',
                               'fight/classes/choice', 'fight/classes/classes', 'fight/classes/commands',
                               'fight/classes/progress/skill_nodes', 'fight/classes/progress/skill_variants',
                               'fight/classes/progress/steps',

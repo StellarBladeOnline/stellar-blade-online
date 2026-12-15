@@ -244,6 +244,11 @@ The game takes the Burst. EVE keeps her own skill on every other button and on o
 four are her own again within 250 ms with no class, after `sbo off` and wherever the tools are off (see [A tool
 used](#a-tool-used)).
 
+The Burst slots that show while R1 is held carry SBO's drawn icon of the class skill on that button, in place of
+EVE's (`burst/hud_icons.lua`). SB's own rebuild of the slots puts its icon back. The next pass of 250 ms draws ours
+again. A button with EVE's own skill shows SB's icon. Every slot shows SB's icon again after `sbo off`. Not tried in
+the game yet.
+
 | Class | Button 1 | Button 2 | Button 3 |
 |---|---|---|---|
 | Vitalist | `heal_pulse` 500 Burst, 12 s | `vital_strike` 600, 8 s | her own |
