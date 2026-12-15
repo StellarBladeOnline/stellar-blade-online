@@ -13,11 +13,11 @@
 -- opens it; M.entry's tick ticks it; main/base.lua lists it among the open screens (keys, pad, clicks, sbo ui reset).
 -- The same step asks the SBO server's play rules through the flow's API client (online/entry/rules.lua, ticked with
 -- the flow): entry_rules() gives the last answer ({values=, version=}) or nil, for main/rules.lua.
--- The same step shares that API client as entry_api (online.modes.sp's Survival Protocol calls in Online): call(verb,
--- path, body, done) and busy() as online/entry/api.lua's; ready() true once the sign-in holds and no flow call can come
--- (as the rules' idle: the flow closed, no load, the title not shown); character() the played character's id or nil;
--- null, the value a body gives for JSON null. The same client sends her outfit in Online to the server
--- (online/entry/equip.lua, ticked with the flow).
+-- The same step shares that API client as entry_api (online.modes.sp's Survival Protocol calls in Online;
+-- online.notices' announcements, notices and appeals): call(verb, path, body, done) and busy() as
+-- online/entry/api.lua's; ready() true once the sign-in holds and no flow call can come (as the rules' idle: the flow
+-- closed, no load, the title not shown); character() the played character's id or nil; null, the value a body gives for
+-- JSON null. The same client sends her outfit in Online to the server (online/entry/equip.lua, ticked with the flow).
 -- The native part runs one call at a time: a second API client would not know of this one's call.
 -- Its late reads, each at call time: the title stage (M.entry_title: SB's loading screen), the characters' creator and
 -- menu stage on the Online map (M.character_title), the characters' roster (M.character_roster, the characters' names
