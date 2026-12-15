@@ -10,6 +10,10 @@
 --     Tint', a multiplier of the Basecolor texture, near white in SB's own values ((1,0.61,0.57) on _01). Both masters
 --     also have 'EmissiveColor' and 'EmissivePower'. _01 sets EmissiveColor (3,1,0,0) at EmissivePower 50: her
 --     orange glow.
+--   Both masters also have the scalar 'Desaturation' (0 by default, no MI sets it). Her red parts are red in the
+--     Basecolor textures: _02's chest panel and lace (CH_NPC_Guard_Female_02_A) and the whole mask
+--     (CH_NPC_Guard_Female_Mask_A) are orange-red. A tint multiplies: navy times red is dark red, never blue. So every
+--     body slot gets Desaturation GREY too (an experiment: if the master greys before the tint, the red turns navy).
 --   MI_CH_NPC_Rael_Cape (parent MA_CH_NPC_Rael_Cape): no tint of the body. 'LogoTint' (1.35,0.28,0) is its orange.
 --   _03 (parent MA_Skin_NPC) is skin: vector 'BaseTint' (0.92,0.68,0.69,0). It renders cold blue-grey on her body
 --     before any paint, so it gets WARM (an experiment: not navy, Paint.SKIP still keeps navy off every skin).
@@ -21,7 +25,8 @@
 -- EmissiveColor); a GLOW name whose old R, G and B are all 0 (the material lacks it, or it does not glow) is left.
 -- TRIM is empty: the glow and the cape's logo are her trim. The first paint of a session logs one line a slot (its
 -- index, its material, the value of each name before the paint, (0,0,0,1) where the material lacks it), the cape's
--- scalars and the skin's BaseTint. cape(u) and skin(on) (sbo class aria) change both on the body at once.
+-- scalars and the skin's BaseTint. cape(u, name) (a cape scalar of CAPE_TUNE, UOffset without a name), grey(v) and
+-- skin(on) (sbo class aria) change her body at once and her next spawns.
 -- About ten slots once a spawn: well inside the 8 ms of a frame.
 --
 -- The game's parts, read again in Ghidra (SB-Win64-Shipping.exe, build 26123051) on 14 Dec 2026, as closet/colour.lua
@@ -57,6 +62,10 @@ Paint.TRIM={}
 Paint.CAPE='MA_CH_NPC_Rael_Cape' -- The cape's parent.
 Paint.CAPE_SCALARS={'UOffset','CapeIntensity','Intensity','HDR_Intensity'} -- Logged once.
 Paint.CAPE_UOFFSET=0.375 -- game test picks the value (sbo class aria cape <u>)
+-- The cape's scalars sbo class aria cape <name> <v> sets (MA_CH_NPC_Rael_Cape's; which spreads the honeycomb's
+-- spectrum is not known: the game test tries them).
+Paint.CAPE_TUNE={'UOffset','scale','Exponet','Intensity','CapeIntensity','HDR_Intensity','Noise_UV'}
+Paint.GREY=1 -- Desaturation on her body slots (not the cape, never skin): game test picks the value (aria grey <v>)
 Paint.SKIN='MA_Skin_NPC' -- The parent of her skin slot.
 Paint.WARM={R=1,G=0.8,B=0.7} -- Her skin's BaseTint; A stays as read.
 local function under(chain,s) -- One of the parents' names has s.
@@ -80,15 +89,27 @@ function Paint.new(o)
     local U=o.U
     local self={}
     local said=false -- The slots were logged in this session.
-    local u,warm=Paint.CAPE_UOFFSET,true -- sbo class aria's values.
+    local tune,grey,warm={UOffset=Paint.CAPE_UOFFSET},Paint.GREY,true -- sbo class aria's values.
     local cape,skin,was=nil,nil,nil -- The last body's cape and skin instances, the skin's BaseTint as read.
+    local body={} -- The last body's other painted instances.
     local function tint() return warm and {R=Paint.WARM.R,G=Paint.WARM.G,B=Paint.WARM.B,A=was.A} or was end
-    -- The cape's UOffset: true when set on her body now, false for her next spawn.
-    function self.cape(v)
-        u=v
+    -- A cape scalar (UOffset without a name): true when set on her body now, false for her next spawn.
+    function self.cape(v,name)
+        name=name or 'UOffset'
+        tune[name]=v
         local inst=cape and U.valid(cape)
-        if inst then inst:SetScalarParameterValue(FName('UOffset'),u) end
+        if inst then inst:SetScalarParameterValue(FName(name),v) end
         return inst~=nil
+    end
+    -- Desaturation on her body slots: true when set on her body now, false for her next spawn.
+    function self.grey(v)
+        grey=v
+        local now=false
+        for _,b in ipairs(body) do
+            local inst=U.valid(b)
+            if inst then inst:SetScalarParameterValue(FName('Desaturation'),v) now=true end
+        end
+        return now
     end
     -- Her skin warm (on) or as the game has it: true when set on her body now, false for her next spawn.
     function self.skin(on)
@@ -104,7 +125,7 @@ function Paint.new(o)
     function self.apply(mesh)
         local count,first=0,not said
         said=true
-        cape,skin=nil,nil
+        cape,skin,body=nil,nil,{}
         local n=0
         pcall(function() n=mesh:GetNumMaterials() or 0 end)
         for i=0,n-1 do
@@ -159,14 +180,19 @@ function Paint.new(o)
                                     local ok,v=pcall(function() return inst:K2_GetScalarParameterValue(FName(t)) end)
                                     was[#was+1]=ok and tonumber(v) and ('%s=%g'):format(t,v) or t..'=?'
                                 end
-                                was[#was]=was[#was]..(', UOffset now %g'):format(u)
+                                was[#was]=was[#was]..(', UOffset now %g'):format(tune.UOffset)
                             end
                             o.log(('aria paint: slot %d %s (%s): %s'):format(i,chain[1],
                                 table.concat(chain,' < ',2),table.concat(was,' ')))
                         end
                         if under(chain,Paint.CAPE) then
                             cape=inst
-                            inst:SetScalarParameterValue(FName('UOffset'),u)
+                            for _,t in ipairs(Paint.CAPE_TUNE) do
+                                if tune[t] then inst:SetScalarParameterValue(FName(t),tune[t]) end
+                            end
+                        else
+                            body[#body+1]=inst
+                            inst:SetScalarParameterValue(FName('Desaturation'),grey)
                         end
                         for _,t in ipairs(Paint.BODY) do inst:SetVectorParameterValue(FName(t),colour) end
                         for _,t in ipairs(Paint.GLOW) do
