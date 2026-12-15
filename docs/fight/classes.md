@@ -157,7 +157,8 @@ For a fight and a cutscene it says why on screen.
 
 The frames, the locks and the background are SB's own textures under `/Game/Art/UI/Texture/Skill/`. Each skill's icon
 is a picture of the mod folder, `Scripts/fight/classes/icons/<skill>.png` (256 px, white on alpha, drawn with Gemini in
-the emblems' style), imported once as the emblems are. Until it imported, or when it failed, the node shows the skill's
+the emblems' style), imported once as the emblems are. The folder holds all 64 skills of the class design (8 classes, 4 actives and 4 passives
+each). Only the skills built today show on the tree. The others wait for their skill. Until it imported, or when it failed, the node shows the skill's
 SB icon (`skill_icon/SI_*`) listed in `fight/classes/ui/tree/icons.lua`. The textures come from the keep
 (`core/keep.lua`) only. Until it serves them, a frame is flat colour and an icon is not shown.
 
@@ -242,6 +243,11 @@ With a class chosen, the game's own four Burst skill buttons start skills of the
 The game takes the Burst. EVE keeps her own skill on every other button and on one whose class skill is closed. All
 four are her own again within 250 ms with no class, after `sbo off` and wherever the tools are off (see [A tool
 used](#a-tool-used)).
+
+The Burst slots that show while R1 is held carry SBO's drawn icon of the class skill on that button, in place of
+EVE's (`burst/hud_icons.lua`). SB's own rebuild of the slots puts its icon back. The next pass of 250 ms draws ours
+again. A button with EVE's own skill shows SB's icon. Every slot shows SB's icon again after `sbo off`. Not tried in
+the game yet.
 
 | Class | Button 1 | Button 2 | Button 3 |
 |---|---|---|---|

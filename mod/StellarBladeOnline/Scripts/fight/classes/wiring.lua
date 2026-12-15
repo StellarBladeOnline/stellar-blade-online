@@ -469,6 +469,16 @@ local function point(want)
     rows_in=rows_in or status():find('\nclasses=rows ',1,true)~=nil
     if rows_in then slots.tick(want) end
 end
+-- SBO's drawn icons on SB's Burst slots of the HUD (burst/hud_icons.lua), for the class skills on the buttons.
+local hud_icons=require('fight.classes.burst.hud_icons').new({id=slots.id,picture=skill_icon,keep=require('core.keep'),
+    hook=function(path,cb)
+        RegisterHook(path..':Construct',function(ctx)
+            if M.off_modules['fight.classes'] then return end
+            if M.off then return end
+            cb(ctx)
+        end)
+    end,
+    find=function(class) return FindAllOf and FindAllOf(class) or {} end,valid=U.valid,now=os.clock,log=log})
 -- Lieutenant Aria's talk (trainer/talk.lua): her press starts it; Change class opens her page, Class tree the class
 -- tree screen (Back only closes it); once they closed, classes.tick calls back() for the closing talk.
 talk=require('fight.classes.trainer.talk').new({words=M.words,state=M.classes.state,
@@ -503,6 +513,7 @@ if M.class_rows then
         if off then
             M.class_tree_screen.stop()
             if entry then entry.stop() end
+            hud_icons.stop()
             back_to,going_back=nil,nil -- No menu asked after a later sbo on.
             point({})
             aria.tick() -- After sbo off main/pass.lua runs no classes.tick: her body goes here.
@@ -536,6 +547,7 @@ function M.classes.tick()
     if M.link then dressing.tick() end
     write_steps()
     point(wanted())
+    hud_icons.tick()
     watch.tick()
     wheel.tick()
     button.tick()
