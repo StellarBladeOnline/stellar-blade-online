@@ -7,6 +7,7 @@
 // stats, the kill watch, the kill ring and the deaths for the split. Neutral numbers.
 #include "fight/tiers/tiers.h"
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstdio>
@@ -637,16 +638,17 @@ int main() {
     t.force(1);
     assert(t.census({boss(1, 0), add}, true, hp100).empty()); // the active boss holds its arena again
   }
-  { // boss_swap: the highest boss line set; the MaxHP raise only with boss_hp; force boss on a Monster.
+  { // boss_swap: the highest boss line set; with no difficulty tier no MaxHP raise, boss_hp or not; force boss on a
+    // Monster.
     Tiers t = armed();
     auto out = t.census({boss(1)}, true, hp100);
     assert(out.size() == 1 && out[0].boss && out[0].tier == 1);
     assert(out[0].stats.size() == 1 && out[0].stats[0].id == kStatAttackRate);
     assert((out[0].effects == std::vector<int32_t>{13}));
     t.set(9, line(3, 3)); // boss tier 3
-    t.boss_hp = true;
+    assert(t.boss_hp);
     out = t.census({boss(2)}, true, hp100);
-    assert(out.size() == 1 && out[0].tier == 3 && out[0].stats.size() == 3 && out[0].stats[1].delta == 300);
+    assert(out.size() == 1 && out[0].tier == 3 && out[0].stats.size() == 1);
     t.force(kForceBoss);
     out = t.census({monster(3)}, true, hp100);
     assert(out.size() == 1 && out[0].boss && out[0].tier == 3);
@@ -1050,9 +1052,10 @@ int main() {
     off.run(dawn);
     assert(off.census(all, true, hp100).empty() && off.kept() == 0);
   }
-  { // base_boss: from Dusk (2) on a boss takes the highest boss line, which Lua sends up to the base: plain. On Dawn it
-    // gets none. A boss raised before goes back to its own rates there. Base 0: the boss shows and pays. A forced tier
-    // keeps its look below the base too, with the base's line.
+  { // base_boss: from Dusk (2) on a boss takes the highest boss line, which Lua sends up to the base: plain, with its
+    // MaxHP raise. On Dawn a new boss gets none. A boss whose MaxHP was raised keeps its raise while it lives (a lower
+    // MaxHP would hold it at its old floor). Base 0: the boss shows and pays. A forced tier keeps its look below the base
+    // too, with the base's line.
     Group g;
     g.start(1, false);
     g.add(1, line(1, 1)), g.add(2, line(2, 2)), g.add(7, line(1, 0.5f)), g.add(8, line(1, 0.75f));
@@ -1062,16 +1065,20 @@ int main() {
     game.base.max_hp_value = 100;
     t.run(g);
     const auto out = game.turn(t, {boss(1)});
-    assert(out.size() == 1 && out[0].boss && out[0].tier == 2 && out[0].stats[0].delta == 0.75f);
+    assert(out.size() == 1 && out[0].boss && out[0].tier == 2 && out[0].stats.size() == 3);
+    assert(out[0].stats[0].id == kStatMaxHpRate && out[0].stats[0].delta == 1);
+    assert(out[0].stats[1].id == kStatHp && out[0].stats[1].delta == 100 && out[0].stats[2].delta == 0.75f);
     assert(t.kept() == 1 && t.view().marks.empty());
+    const Stats raised = game(1);
+    assert(game.hp[1] == 200 && game.max_hp(1) == 200);
     t.force(1);
     const auto forced = game.turn(t, {boss(1), monster(2)});
     assert(forced.size() == 1 && forced[0].tier == 1 && forced[0].stats[0].delta == 2);
     assert(t.view().marks.size() == 1 && t.view().marks[0].guid == 2 && t.view().marks[0].tier == 1);
     g.base = 1;
     t.run(g);
-    game.turn(t, {boss(1)});
-    assert(same(game(1), game.base));
+    assert(game.turn(t, {boss(1)}).empty() && same(game(1), raised) && game.hp[1] == 200);
+    assert(game.turn(t, {boss(3)}).empty()); // a new boss on Dawn: the game's own stats
     g.base = 0;
     Tiers z;
     z.run(g);
@@ -1090,7 +1097,8 @@ int main() {
   }
   { // base_moves: another base, the rolls coming back and the base gone are each a new group. Each raise moves in place
     // to the stats of a fresh raise and shows its tier. What was plain shows once it rolled its tier. With no base it
-    // gets its rates back. So a guest with a history of her own ends as the host's game does.
+    // gets its rates back. So a guest with a history of her own ends as the host's game does. The boss keeps the raise
+    // it woke with, its MaxHP raise among it, while it lives.
     const auto g = [](uint8_t base, bool only) {
       Group r = six(42);
       for (int n = 1; n <= 6; ++n)
@@ -1116,16 +1124,117 @@ int main() {
       clean.base.max_hp_value = 100;
       clean.turn(fresh, all);
       for (const Actor &a : all)
-        assert(same(game(a.guid), clean(a.guid)));
+        assert(a.guid == 101 || same(game(a.guid), clean(a.guid)));
+      assert(game(101).max_hp_rate == 1 && game(101).attack_rate == 0.5f); // g(2, true)'s boss line 7
       const auto marks = [](const Tiers &x) {
         std::map<uint32_t, uint8_t> m;
         for (const Mark &k : x.view().marks)
-          m[k.guid] = k.tier;
+          if (k.guid != 101)
+            m[k.guid] = k.tier;
         return m;
       };
-      assert(t.kept() == fresh.kept() && marks(t) == marks(fresh));
+      // The boss stays kept, also on Dawn (base 1), where a fresh game raises no boss.
+      assert(t.kept() == fresh.kept() + (step.base == 1 ? 1 : 0) && marks(t) == marks(fresh));
       assert(step.only ? t.view().marks.empty() : !t.view().marks.empty());
     }
+  }
+  { // boss_layer: from Dusk on a story boss's raise moves its MaxHP. Not with boss_hp off, not in the prologue zone
+    // (EventSpawnId 1710xxxxxx, the Beholder 1710024053 among them) and not when the MaxHPRate would reach 50.
+    const auto dusk = [](float hp) {
+      Group g;
+      g.start(1, false);
+      g.base = 2;
+      g.add(7, line(hp, 0.5f)), g.add(8, line(hp, 0.5f));
+      return g;
+    };
+    const auto hp_moved = [](const std::vector<Raise> &out) {
+      return out.size() == 1 && std::any_of(out[0].stats.begin(), out[0].stats.end(),
+                                            [](const Raise::Stat &x) { return x.id == kStatMaxHpRate; });
+    };
+    Tiers t;
+    t.run(dusk(1));
+    assert(hp_moved(t.census({boss(1)}, true, hp100)));
+    Actor beholder = boss(2);
+    beholder.spawn_id = 1710024053;
+    auto out = t.census({beholder}, true, hp100);
+    assert(out.size() == 1 && !hp_moved(out) && out[0].stats[0].id == kStatAttackRate);
+    Actor next_zone = boss(3);
+    next_zone.spawn_id = 1711024053; // another zone's row: raised
+    assert(hp_moved(t.census({next_zone}, true, hp100)));
+    const auto rate = [](float r) {
+      return [r](uint32_t) {
+        Stats s;
+        s.max_hp_value = 100, s.max_hp_rate = r;
+        return s;
+      };
+    };
+    assert(!hp_moved(t.census({boss(4)}, true, rate(24.5f)))); // 24.5 + 25.5 = 50: at the cap
+    Tiers big;
+    big.run(dusk(10));
+    assert(hp_moved(big.census({boss(5)}, true, rate(3)))); // 3 + 4 x 10 = 43: below it
+    Tiers off;
+    off.boss_hp = false;
+    off.run(dusk(1));
+    out = off.census({boss(6)}, true, hp100);
+    assert(out.size() == 1 && !hp_moved(out));
+    // A new group with a lower boss line leaves a live raised boss as it is. One raised with attack only moves.
+    Game game;
+    game.base.max_hp_value = 100;
+    Tiers m;
+    m.run(dusk(2));
+    game.turn(m, {boss(7)});
+    m.boss_hp = false;
+    game.turn(m, {boss(8)}); // attack only
+    const Stats seven = game(7);
+    Group low = dusk(0.5f);
+    low.add(8, line(0.5f, 0.25f));
+    m.run(low);
+    const auto moved = game.turn(m, {boss(7), boss(8)});
+    assert(moved.size() == 1 && moved[0].guid == 8 && same(game(7), seven) && game(8).attack_rate == 0.25f);
+    assert(game(8).max_hp_rate == 0);
+  }
+  { // floors: a kept boss whose MaxHP its raise moved has its floor row put on again once after the raise and at each
+    // change of its MaxHP. Not a Monster, not a boss raised with attack only, not one not found, not one gone.
+    Group g;
+    g.start(1, false);
+    g.base = 2;
+    g.add(2, line(1, 1)), g.add(8, line(1.5f, 0.5f));
+    Tiers t;
+    t.run(g);
+    t.force(2);
+    t.census({boss(1), monster(2)}, true, hp100);
+    t.boss_hp = false;
+    t.census({boss(3)}, true, hp100);
+    assert(t.kept() == 3);
+    std::map<uint32_t, float> max_hp{{1, 250}, {2, 200}, {3, 100}};
+    std::vector<uint32_t> asked, put;
+    const auto turn = [&]() {
+      asked.clear(), put.clear();
+      t.floors(
+          [&](uint32_t guid) {
+            asked.push_back(guid);
+            return max_hp.count(guid) ? max_hp[guid] : std::numeric_limits<float>::quiet_NaN();
+          },
+          [&](uint32_t guid) { put.push_back(guid); });
+    };
+    turn();
+    assert((asked == std::vector<uint32_t>{1}) && (put == std::vector<uint32_t>{1}));
+    turn();
+    assert(put.empty()); // the same MaxHP: no put
+    max_hp[1] = 500; // fight.scaling's raise after ours
+    turn();
+    assert((put == std::vector<uint32_t>{1}));
+    max_hp.erase(1); // not found this turn: nothing, and its last MaxHP stays
+    turn();
+    assert(put.empty());
+    max_hp[1] = 500;
+    turn();
+    assert(put.empty());
+    std::map<uint32_t, Seen> dead;
+    dead[1] = {true, 3, kEve};
+    t.watch(kEve, true, kNoPlace, [&](uint32_t guid) { return dead.count(guid) ? dead[guid] : Seen{true, 1}; });
+    turn();
+    assert(asked.empty() && put.empty());
   }
   { // base_group: a new group starts with no base.
     Group g;
