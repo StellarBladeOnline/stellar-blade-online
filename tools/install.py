@@ -483,27 +483,7 @@ def asset_names(kind, mod=False):
             if (kind == 'sbo' and rel.startswith(MOD_ASSETS)) == mod]  # SP's own files there ship with --assets.
 
 
-# Stock game files that assets/sbo replaces (the title movies). Install renames the stock file to <name>.stock (no
-# 361 MB copy into the backups); --uninstall removes SBO's file and renames the stock one back.
-STOCK = ('SB/Content/Movies/EVE_Title.bk2', 'SB/Content/Movies/EVE_Title_Fusion.bk2')
-
-
-def restore_stock(game, dry_run):
-    """--uninstall: each STOCK file kept as <name>.stock goes back in place. SBO's file is already removed."""
-    for rel in STOCK:
-        kept = game / f'{rel}.stock'
-        if not kept.is_file(): continue
-        if dry_run:
-            print(f'Dry run: would put back the stock {game / rel}')
-            continue
-        if (game / rel).is_file(): (game / rel).unlink()
-        kept.rename(game / rel)
-        print(f'Put back the stock {game / rel}')
-
-
-# The Matrix XIII test area, and the title movies (STOCK: unzipping over them would lose the stock files): kept in
-# assets/sbo, not in the release zip.
-ZIP_LEFT_OUT = ('zMXIII_P.', 'EVE_Title')
+ZIP_LEFT_OUT = ('zMXIII_P.',)  # The Matrix XIII test area: kept in assets/sbo, not in the release zip.
 
 
 def zip_assets():
@@ -539,12 +519,7 @@ def install_sp(folder, files, game, dry_run, what='SP asset', name='SP'):
         return print(f'Dry run: would install {len(todo)} {what} files into {game} ({len(files) - len(todo)} '
                      'already there)')
     if running_game(): sys.exit(CLOSE_GAME)
-    # A stock game file is kept beside it once (STOCK), the first time SBO's file replaces it.
-    stock = [rel for rel in old if rel in STOCK and not (game / f'{rel}.stock').exists()]
-    if old := [rel for rel in old if rel not in STOCK]: backup(game, old, name)
-    for rel in stock:
-        (game / rel).rename(game / f'{rel}.stock')
-        print(f'Kept the stock {game / rel} as {Path(rel).name}.stock')
+    if old: backup(game, old, name)
     for rel in todo:
         (game / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(folder / rel, game / rel)
@@ -727,7 +702,6 @@ def main(argv=None):
         shipped = {paks: dict.fromkeys(PAK), paks / REALM_DIR: dict.fromkeys(REALM_PAK)}
         for rel in asset_names('sbo'): shipped.setdefault(args.game / Path(rel).parent, {})[Path(rel).name] = None
         for folder, names in shipped.items(): uninstall_pak(folder, args.dry_run, list(names))
-        restore_stock(args.game, args.dry_run)
         return uninstall(mods / NAME, args.dry_run)
     if args.pak:  # Before the tests and the build: a wrong folder fails in a second, not after six minutes.
         if not paks.parent.is_dir(): sys.exit(f'No Paks folder at {paks.parent}')

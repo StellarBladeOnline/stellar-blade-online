@@ -123,6 +123,20 @@ title does not show, so its call never meets one of the flow's. The last good an
 in a file. The module exports it as `entry_rules`; `main/rules.lua` applies it in Online only. In solo and Coop the
 play rules come from `sbo-settings.txt`. Its lines in `UE4SS.log` start with `[SBO][EN] entry: rules:`.
 
+## The title look
+
+On SB's title screen the entry also shows SBO's own title movie and plays SBO's title music
+(`online/entry/look/look.lua` over `online/entry/look/engine.lua`). No game file is replaced.
+
+- Movie: `SB/Content/Movies/SBO_Title.bk2` (Bink 2, 2458x1440, 24 fps, 214 frames, a seamless loop). Each of SB's
+  `BinkMediaPlayer` objects whose URL names `EVE_Title` opens that file by its absolute path (`OpenUrl`, then
+  `SetLooping` and `Play`). `sbo off` gives each player its own URL back. Without the file, SB's movie stays.
+- Music: `/Game/Sound/SBO/Title/Music/Title_loop`, a looping SoundWave in the `zSBO_Title_P` pak. SB's music classes
+  are muted with a SoundMix while the title shows, and the loop plays at the game's Music slider times its Master
+  slider. Leaving the title fades it out over 1.5 s and lifts the mute. Without the pak, SB's music stays.
+- `python -I tools/title_audio.py --wav <loop.wav> --work <folder> --out <folder>` builds `zSBO_Title_P` with
+  `tools/sp/audio/build.py`'s project, import, cook and pack steps.
+
 ## The newest save in SBO Xion
 
 In a zone of type 5 SB builds EVE again from the save it takes as the newest of its slot list (`0x141cf3750`), not
