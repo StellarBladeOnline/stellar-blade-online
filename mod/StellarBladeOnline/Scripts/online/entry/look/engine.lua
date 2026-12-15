@@ -50,6 +50,24 @@ function E.open(p,url)
     return true
 end
 function E.alive(x) return valid(x)~=nil end
+-- One line on SB's media objects: each MediaPlayer's URL and each FileMediaSource's FilePath (UE 4.26 MediaAssets).
+-- Two FindAllOf: look.lua calls it once a title visit, only when no Bink player plays EVE_Title.
+function E.probe()
+    local parts={}
+    for _,m in ipairs(FindAllOf('MediaPlayer') or {}) do
+        local ok,u=pcall(function() return m:GetUrl():ToString() end)
+        parts[#parts+1]='MediaPlayer '..m:GetFullName()..' url='..tostring(ok and u or '?')
+    end
+    for _,f in ipairs(FindAllOf('FileMediaSource') or {}) do
+        local ok,u=pcall(function() return f.FilePath:ToString() end)
+        parts[#parts+1]='FileMediaSource '..f:GetFullName()..' path='..tostring(ok and u or '?')
+    end
+    for _,b in ipairs(FindAllOf('BinkMediaPlayer') or {}) do
+        local ok,u=pcall(function() return b:GetUrl():ToString() end)
+        parts[#parts+1]='BinkMediaPlayer '..b:GetFullName()..' url='..tostring(ok and u or '?')
+    end
+    return #parts>0 and table.concat(parts,' | ') or 'no MediaPlayer, FileMediaSource or BinkMediaPlayer'
+end
 
 -- In memory, else the asset registry helpers' GetAsset (a mod pak's assets are not in the cooked registry).
 function E.asset(path)
