@@ -374,8 +374,8 @@ A spawn can be a remix only when all of this holds:
 - its row is not one of the three that a zone event or a quest also names (DED30_E_CharS_015, DED30_E_CharS_017,
   ME_04_E_CharS_058);
 - its row's zone is a Public zone;
-- it is not within 50 m of a story boss's spawn point. A boss of its own zone whose point SB has not placed yet holds
-  it back too.
+- it is not within 50 m of a story boss's spawn point. A boss whose point SB has not registered is passed over. Until
+  15 December such a boss of the spawn's own zone held back every spawn of that zone: Zone_WLA_10 made no remix.
 
 Then the seed and the spawn key (EventSpawnId, SpawnIndex) decide, so every game of a Coop session picks the same body
 for the same spawn, a respawn included:
