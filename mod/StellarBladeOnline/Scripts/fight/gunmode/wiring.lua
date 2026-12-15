@@ -30,6 +30,8 @@ M.gun=require('fight.gunmode.mode').new({log=log,folder=M.folder,words=M.words,
         local line=('\n'..status):match('\nengine=([^\r\n]*)')
         return line~=nil and line:match(' gun_life=[2-5]%f[%D]')~=nil
     end,
+    -- An SB menu held while the world runs on (no_pause: the link's nopause_held). false without the Steam link.
+    held=function() return M.link~=nil and M.link.menu_held() end,
     -- The HUD entry's hook on SB's HUD Construct (fight/gunmode/ui/dpad.lua), once a Lua load (d2de021b). It raises
     -- when UE4SS cannot hook the function. The hook stays registered while the module is off.
     hook_hud=function(path,cb)

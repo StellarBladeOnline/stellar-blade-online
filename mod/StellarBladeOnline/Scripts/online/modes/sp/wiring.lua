@@ -231,7 +231,9 @@ local open=function(page,rows)
 end
 local clerk=Clerk.new({
     game=Clerk.game(log),
-    watcher=require('core.picks').watcher({log=log,paused=function() return M.kit~=nil and M.kit.paused(true) end}),
+    -- The game paused, or one of its menus held while the world runs on (no_pause: kit.menu_held), counts as a screen.
+    watcher=require('core.picks').watcher({log=log,
+        paused=function() return M.kit~=nil and (M.kit.paused(true) or M.kit.menu_held(true)) end}),
     log=log,
     status=function() return M.link and M.link.status() end,
     ask=function(line) return M.ask(line)() end,
@@ -247,7 +249,7 @@ local clerk=Clerk.new({
         end
         open_menu(kind=='sp' and 'protocol' or 'rewards')
     end,
-    paused=function() return M.kit~=nil and M.kit.paused(true) end,
+    paused=function() return M.kit~=nil and (M.kit.paused(true) or M.kit.menu_held(true)) end,
     off=function() return M.off end,
     clock=os.clock,
 })
@@ -283,8 +285,9 @@ legacy=require('online.modes.sp.legacy.host').start({folder=M.folder,log=log,wor
         local s=require('core.enemy').parse(M.link and M.link.status(),'sprun')
         return s~=nil and s.arrived=='1'
     end,
-    -- The kit's menu_held (an SB menu held while the world runs on, no_pause). False while the kit has none.
-    menu_held=function() return M.kit~=nil and M.kit.menu_held~=nil and M.kit.menu_held()==true end,
+    -- The kit's menu_held (an SB menu held while the world runs on, no_pause), also with the kit off. False while the
+    -- kit has none.
+    menu_held=function() return M.kit~=nil and M.kit.menu_held~=nil and M.kit.menu_held(true)==true end,
     -- SP's show events (the native online/modes/sp/show.h): the next byte of their lines out of sbo_sp_show, 0 once
     -- none waits. The DLL links no Lua: the byte is how many of 127 arguments it hands back. nil without the DLL or
     -- with an older one.

@@ -1228,6 +1228,21 @@ raise['GameplayStatics.IsGamePaused']=nil
 special['GameplayStatics.IsGamePaused']=function() return true end
 assert(k.paused(true)==true,'Off, always still reads the pause')
 special['GameplayStatics.IsGamePaused']=nil
+-- A game menu held while the world runs (no_pause: opts.held, link.menu_held): menu_held() only, never paused().
+do
+    local held=false
+    reset()
+    k=kit({held=function() return held end})
+    pc.bShowMouseCursor=false
+    assert(k.menu_held()==false and k.paused()==false)
+    held=true
+    assert(k.menu_held()==true and k.paused()==false and k.paused(true)==false,'The world runs: no pause')
+    k.stop()
+    assert(k.menu_held()==false,'Off: none')
+    assert(k.menu_held(true)==true,'Off, always still reads the held menu')
+    reset()
+    assert(kit().menu_held()==false,'No held: none')
+end
 
 -- The focus watchdog. The root is made focusable before AddToViewport, so the input mode focuses it. While our UI
 -- holds the game's input and the world shows, each slow reads whether the root or a widget in it has the focus: armed

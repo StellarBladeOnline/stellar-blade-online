@@ -35,6 +35,7 @@ return {
         shared_story='Jaettu tarina (kokeellinen)',
         revive='Kumppani voi elvyttää minut',
         cutscene_wait='Odota isännän välianimaatioita',
+        no_pause='Maailma jatkuu valikoissa',
         collide='Törmäys kumppaniin',
         follow_host='Seuraa isäntää',follow_key='Matkaa isännän luo',
         photo_pause='Kuvaustilan tauko (kokeellinen)',menu='SBO-valikko',hangup='Lopeta puhelu',

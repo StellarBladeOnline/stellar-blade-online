@@ -158,7 +158,8 @@ local function hide(w) w.v=COLLAPSED; w.o:SetVisibility(COLLAPSED) end
 local controller=U.controller
 -- opts: {log=function(line), store={save,load,clear} (link.store('sbo-ui.txt')), azerty=true or false for the AZERTY
 -- move keys (unset: azerty() at each build), uidev=function returning SB's input device byte or nil (link.uidev),
--- scale=ui_scale (75 to 150 %), sounds=false for ui_sounds=off}.
+-- scale=ui_scale (75 to 150 %), sounds=false for ui_sounds=off, held=function true while a game menu is up as the world
+-- runs (link.menu_held)}.
 function Ui.kit(opts)
     opts=opts or {}
     local log=opts.log or function() end
@@ -1034,6 +1035,12 @@ function Ui.kit(opts)
             return pc and (U.find(STATICS):IsGamePaused(pc) or cursor==nil and pc.bShowMouseCursor)
         end)
         return ok and paused==true
+    end
+    -- Whether one of the game's menus is up while the world runs on in a Coop session (no_pause: opts.held, the native
+    -- status's nopause_held). Never part of paused(): timers and runs go on. Only gates that need "a game menu is up"
+    -- read it. false when unread. Off, false too, unless always, as paused(always): it reads no engine object.
+    function self.menu_held(always)
+        return (always or not off) and opts.held~=nil and opts.held()==true
     end
     -- The game's text culture ('fr-FR'...; ui/text.lua picks the words), or nil when unread. Once off, the last one
     -- read with no engine call: the notices that fall back to the line above EVE keep the game's language.

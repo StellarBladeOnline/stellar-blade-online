@@ -185,7 +185,9 @@ function Wheel.new(o)
         if open then return false,'world','the wheel is open already' end
         if kit.off() then return false,'off','the UI stopped' end
         if not kit.ready() then return false,'world','our UI is not up (no world, or the title)' end
-        if kit.paused() then return false,'world','the game is paused or shows one of its screens' end
+        if kit.paused() or kit.menu_held() then
+            return false,'world','the game is paused or shows one of its screens'
+        end
         if kit.holding() then return false,'world','one of our screens holds the input' end
         if not o.reads then return false,'native','the native part has no sbo_stick, sbo_held or sbo_fkey' end
         if not (s.pages and s.pages[1]) then return false,'world','no page' end
@@ -273,7 +275,9 @@ function Wheel.new(o)
     -- Each 250 ms: closed when our HUD may not show or the game pauses; the game's input given back again while
     -- still due.
     function self.slow(shown)
-        if open and (not shown or kit.paused()) then close(shown and 'the game paused' or 'our HUD is hidden') end
+        if open and (not shown or kit.paused() or kit.menu_held()) then
+            close(shown and 'the game paused' or 'our HUD is hidden')
+        end
         if not (open or back_at) then kit.input(false,'wheel') end
         draw()
     end
