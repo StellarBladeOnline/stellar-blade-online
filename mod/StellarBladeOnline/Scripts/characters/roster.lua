@@ -8,8 +8,12 @@
 -- own size), hide_hair (whether EVE's hair components SBHair, SBPonytail and SBPonytailShort are hidden) and hair (nil,
 -- or the character's own hair worn on SBHair, shown under hide_hair: mesh, anim the AnimBP class set on SBHair,
 -- physics a PhysicsAsset or nil for none, rotation SBHair's RelativeRotation, location its RelativeLocation) and
--- materials (nil, or {slot=<0-based slot of the body>, path=<material>} put on the body after it) and neck (nil, or
--- the row's neck band: the mesh characters/stage.lua shows under an EVE suit on SB's menu stage). Every
+-- materials (nil, or {slot=<0-based slot of the body>, path=<material>} put on the body after it), neck (nil, or
+-- the row's neck band: the mesh characters/stage.lua shows under an EVE suit on SB's menu stage) and skin (nil, or
+-- {[<an EVE skin material>]=<the row's skin material for it>}: characters/stage.lua puts the row's material on each
+-- slot of an EVE suit on SB's menu stage whose material, or the first parent of its dynamic instance that is not
+-- one, is a key. A key '<suit mesh>|<EVE skin material>' wins over the material's own key on that mesh only: see
+-- Roster.skin_on). Lily's seven rows take theirs from characters/skins.lua. Every
 -- path under /Game/Art/Character/SBO/ is in SBO's pak zSBO_Characters_P, read in its retoc listing. Every other path is
 -- a game path of build 26123051, read in its pak index (SB/Content/X is /Game/X).
 -- look is the number realm players receive for the character: 1 to 18 today, never moved or reused (EVE is 0
@@ -343,6 +347,32 @@ for i,row in ipairs(ROWS) do
     Roster.list[i]=row.id
     BY_ID[row.id]=row
 end
+-- Lily's rows take their group's skin map from characters/skins.lua (the bake's output).
+local Skins=require('characters.skins')
+for id,group in pairs(Skins.rows) do
+    assert(BY_ID[id] and Skins.groups[group],'characters/skins.lua: row '..id..', group '..group)
+    BY_ID[id].skin=Skins.groups[group]
+end
 -- The row of id, or nil.
 function Roster.get(id) return BY_ID[id] end
+-- A row's skin on the suit mesh mesh (object paths): {[<EVE skin material>]=<the row's material>}, where a
+-- '<mesh>|<material>' key of skin wins over the plain '<material>' key. Split once per skin, so a lookup per slot
+-- builds no string.
+local ON=setmetatable({},{__mode='k'}) -- skin -> {plain=<its plain keys>, mesh={[<mesh>]=<its map>}}
+function Roster.skin_on(skin,mesh)
+    local on=ON[skin]
+    if not on then
+        on={plain={},mesh={}}
+        for k,to in pairs(skin) do if not k:find('|',1,true) then on.plain[k]=to end end
+        for k,to in pairs(skin) do
+            local m,mat=k:match('^([^|]+)|(.+)$')
+            if m then
+                on.mesh[m]=on.mesh[m] or setmetatable({},{__index=on.plain})
+                on.mesh[m][mat]=to
+            end
+        end
+        ON[skin]=on
+    end
+    return on.mesh[mesh] or on.plain
+end
 return Roster

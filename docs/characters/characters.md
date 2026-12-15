@@ -78,8 +78,25 @@ rows on the same list also go on the character at her height. Leaving the list g
 Lily's face stops 2.5 to 4.1 cm above the ring where EVE's suits start. Her own body draws her neck there. Under an
 EVE suit each Lily row wears a neck band in its place: her body's skin between her face and that ring, cut by
 `tools/characters/neckband.py` (`neck` in `characters/roster.lua`). The band shows while a suit of EVE's is on her.
-Her own outfit, leaving the list and `sbo character off` take it away. A Stellar Closet row leaves it as the last suit
-had it. The other characters have no band yet.
+Her own outfit, leaving the list and `sbo character off` take it away. A Stellar Closet row shows it too, as any EVE
+suit body does. `Stage.NECK_UNDER_LOOKS` in `characters/stage.lua` holds that choice: set to `false`, a Stellar Closet
+row takes the band off and only the game's suits show it. The other characters have no band yet.
+
+A row can also carry its own skin for EVE's suits (`skin` in `characters/roster.lua`): for each of EVE's skin
+materials, a material of the row's cooked for that suit's UV layout in SBO's pak. While a suit of EVE's or a Stellar
+Closet row is on her, each material slot of that suit that wears one of those EVE skin materials gets the row's
+material. The game's dress wraps each slot in a dynamic instance, so the slot's material counts through its parent.
+A key can also name a suit mesh: `<suit mesh>|<EVE skin material>`, both object paths. On that mesh it wins over the
+material's own key. A suit with a neck ring normal map of its own gets its own material this way. `Roster.skin_on`
+splits a map by mesh once, so the step builds no string per slot. The other slots keep the suit's own materials and
+the colour picked on the Colour & options page. The step runs after the suit moves onto her, after a Stellar Closet row
+goes on and at each tick, since a colour makes new instances. It reads the slots only when the suit's mesh or its
+material overrides changed and writes only a slot that changed. Her own outfit, leaving the list and
+`sbo character off` leave none of it behind. A suit kept on her while the worn row changes loses the skin of the row
+before. Lily's seven rows have skin for EVE's 56 skin materials, from `characters/skins.lua`: one map per group of
+rows whose neck bands meet a suit alike (Shower shares Rainy's, DayOff OffDuty's). `tools/characters/skinbake.py`
+bakes the maps and writes that file. Five of EVE's skin materials keep EVE's skin: their masters lack parameters her
+values use.
 
 A colour from the Colour & options page shows on the previewed suit only when that suit has as many material slots as
 the character's body. Otherwise the suit keeps the colour it had. Hazel's head is part of her body mesh, so she keeps
@@ -229,12 +246,13 @@ The pick reaches other players in two ways:
 | File | What it holds |
 | --- | --- |
 | `mod/StellarBladeOnline/Scripts/characters/roster.lua` | The 18 rows: meshes, face, hair, size, look number, Lily's group |
+| `mod/StellarBladeOnline/Scripts/characters/skins.lua` | Lily's skin maps: per group of her rows, each EVE skin material with its MIC (written by `tools/characters/skinbake.py`) |
 | `mod/StellarBladeOnline/Scripts/characters/wear.lua` | A row on EVE's own components, kept in `sbo-character.txt` |
 | `mod/StellarBladeOnline/Scripts/characters/size.lua` | The character's own size while a row with it is worn: a claim on the shared `core/skeleton_size.lua` |
 | `mod/StellarBladeOnline/Scripts/characters/front.lua` | `sbo character`'s notices, the Stellar Closet look set aside first |
 | `mod/StellarBladeOnline/Scripts/characters/aside.lua` | The Stellar Closet look set aside, kept in `sbo-character-closet.txt` |
 | `mod/StellarBladeOnline/Scripts/characters/commands.lua` | The console words |
-| `mod/StellarBladeOnline/Scripts/characters/stage.lua` | A row on the stage EVE's components, the post-hook on SB's rebuild of her (`NotifyBP_SetupTarget`), the hook on SB's dress of her (`ApplyMeshInfo`), the fit mode that moves SB's suits from the stage body onto the follower, the fit probe, the menu shows, the native part's calls |
+| `mod/StellarBladeOnline/Scripts/characters/stage.lua` | A row on the stage EVE's components, the post-hook on SB's rebuild of her (`NotifyBP_SetupTarget`), the hook on SB's dress of her (`ApplyMeshInfo`), the fit mode that moves SB's suits from the stage body onto the follower with the neck band and the row's skin, the fit probe, the menu shows, the native part's calls |
 | `mod/StellarBladeOnline/Scripts/characters/fit.lua` | The follower: a skeletal mesh component that draws a mesh with the pose of the body it follows, tagged `SBOFit` (`SBOFitNeck` for the neck band) |
 | `mod/StellarBladeOnline/Scripts/characters/ui/creator.lua` | The creator's model: entries, tabs, counts, Select and Back, the guards' run |
 | `mod/StellarBladeOnline/Scripts/characters/ui/creator_view.lua` | The creator's screen in the kit |
@@ -270,8 +288,9 @@ Log lines in `UE4SS.log` start with `[SBO][CH]`:
 - `stage: entered (<answer>)`, `stage: left`
 - `stage eve: not dressed again: <answer>`
 - `stage: the native part stopped while the stage was entered: open and close the game menu to leave it`
-- `stage: fit mode on for <id>, her own suit <mesh>`, with `, in <mesh>` when an equipped suit stays on her and
-  `, neck band <mesh>` for a row with a neck band
+- `stage: fit mode on for <id>, her own suit <mesh>`, with `, in <mesh>` when an equipped suit stays on her,
+  `, neck band <mesh>` for a row with a neck band and `, her skin on <n> EVE skin materials` for a row with skin,
+  followed by ` and <n> suit mesh keys` when its map names suit meshes
 - `stage: fit mode not on for <id>: <reason>`
 - `stage: <mesh> fitted on <id> (move <ms> ms; <n> frames, <ms> ms after SB's write)`: the move's time, then how
   long the character stood on the bones of SB's mesh. `read by the poll` in place of the frames when the
@@ -290,6 +309,10 @@ Log lines in `UE4SS.log` start with `[SBO][CH]`:
   (<reason>): a Lua reload makes another`
 - `stage: no neck band on <id>: <reason>`: the band's mesh is not on this PC, or its follower was not made
 - `stage: the neck band of <id> left off: <reason>`, once for each fit mode
+- `stage: <id>'s skin on <mesh>: slot <n> <EVE skin material> as <row's material>, ...`, at each write
+- `stage: no skin on <id> for <EVE skin material>: <row's material> cannot be loaded`, once for each fit mode and
+  material: the slot keeps the game's
+- `stage: the skin of <id> left off: <reason>`, once for each fit mode: no skin until the next fit mode
 - `stage: the follower of an earlier Lua load emptied, MeshBody shown`, `stage: the follower of an earlier Lua load
   not emptied: <reason>`
 - `stage: fit mode not ended cleanly: <reason>`
