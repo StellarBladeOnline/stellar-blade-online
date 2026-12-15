@@ -53,7 +53,7 @@ holds 209 Monster rows), so one living open-world boss left most of the Wastelan
 The status line's `elig=` counts the seen actors that were eligible when first seen. `seen=` counts every logic actor,
 NPCs and bosses too. `tiered=` counts the eligible ones that got a tier, over the same actors as `elig=`, so
 `tiered/elig` is the rate: about 25 %. `raised=` is not: it counts every raise since the game started, bosses too, an
-actor that left the map too, and a pooled body raised again when it comes back alive. Over the 436 Wasteland Monster
+actor that left the map too and a pooled body raised again when it comes back alive. Over the 436 Wasteland Monster
 rows that can roll (464 less the 28 scripted ones), one seed's rate has a spread of about 2 points (one standard
 deviation). Nine seeds in ten give 21.5 to 29 %. The mean over 300 seeds is 25 %. `sbo tiers` shows all four.
 

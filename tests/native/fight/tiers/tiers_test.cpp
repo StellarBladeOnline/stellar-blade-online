@@ -163,7 +163,7 @@ int main() {
       assert(n[t] * 1000 > hits * (want[t] - want[t] / 10) && n[t] * 1000 < hits * (want[t] + want[t] / 10));
   }
   { // same_roll: one seed gives a spawn the same tier on every game, whatever each game rolled before: a game that
-    // rolled the spawn under another seed first (a host who played solo, a guest who joins late), and a respawn on one
+    // rolled the spawn under another seed first (a host who played solo, a guest who joins late) and a respawn on one
     // game only. Another seed rolls otherwise; over many spawns the odds hold.
     Tiers a, b;
     Group none;
