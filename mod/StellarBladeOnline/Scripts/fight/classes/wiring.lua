@@ -31,6 +31,8 @@
 -- there or puts EVE's own back, classes.frame asks the native part for a start. class_rows.tick puts EVE's own back
 -- after sbo off, since main/pass.lua runs no classes.tick then.
 -- classes.tick also starts Field dressing, the self-heal of every class but the Vitalist (tools/dressing.lua).
+-- classes.respec() clears the tree of the class being played for Beta Seeds through Survival Protocol's ledger (export
+-- sp_class) and gives its XP back (progress/respec.lua). Lieutenant Aria offers it; SP off refuses it as seeds_off.
 return {
 uses={'fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp','story.escalation',
     'story.replay','world.raids'},
@@ -288,6 +290,33 @@ function M.classes.tick()
     wheel.tick()
     button.tick()
     xp.tick()
+end
+-- The respec of the class being played: true, the price and the XP back, or false, why and its number: the state's
+-- why or none, cooling and the seconds, fight, seeds and the count missing, seeds_off (SP off or its wallet unread),
+-- SP's why, or store.respec's.
+function M.classes.respec()
+    local id,why=M.classes.state()
+    if not id then return false,why or 'none' end
+    local left=cooling()
+    if left then return false,'cooling',math.ceil(left) end
+    if fighting() then return false,'fight' end
+    local ok,no,n=store.respec(id,function(key,price)
+        local sp=M.sp_class -- Read now: the stub of an off online.modes.sp answers nothing.
+        local total,said=sp.spend(key,price) -- A key already spent answers the total: paid.
+        if total then return true end
+        local have=sp.points()
+        if not have then return false,'seeds_off' end
+        if have<price then return false,'seeds',price-have end
+        return false,said or 'seeds_off'
+    end)
+    if ok then tried_steps,tried={},{} end -- Steps tried or put on a button over the old tree go.
+    return ok,no,n
+end
+-- The Beta Seeds a respec of the class being played costs and the XP it gives back, or nil.
+function M.classes.respec_price()
+    local id=M.classes.state()
+    if not id then return nil end
+    return store.respec_price(id)
 end
 function M.classes.frame()
     button.frame()

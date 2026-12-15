@@ -584,6 +584,49 @@ quarter(); num('Mark','CalculationValue',-26); num('Mark','LifeTime',10.4)
 M.raid_grades=require('main.loader').STUB
 ran,line=M.run('class','variant','long_shot','buy'); assert(ran==false and line==W.classes.steps.why_grades,line)
 M.raid_grades=real
+-- a respec of the class being played (Lieutenant Aria): SP's ledger takes 100 + ceil(XP spent / 256) Beta Seeds once,
+-- the XP comes back and the tree is cleared. Refused with no class, while a skill cools down, in a fight, with too few
+-- seeds (the count missing), with SP off and in Online
+local real_class,wallet,ledger_keys=M.sp_class,100,{}
+local fake_class={points=function() return wallet end,busy=function() end,spend=function(key,n)
+    if ledger_keys[key] then return wallet,'already bought' end
+    if wallet<n then return nil,'not enough Beta Seeds' end
+    wallet,ledger_keys[key]=wallet-n,n
+    return wallet
+end}
+M.sp_class=fake_class
+local TREE='lancer earned=20000 xp=7500 scanner=10.1.0.0.0.0:off long_shot=1.0.0.0.0.0\n'
+holds(0,0,'1.0','-',TREE)
+assert(M.classes.respec_price()==149 and select(2,M.classes.respec_price())==12500)
+ok,why,n=M.classes.respec()
+assert(ok==false and why=='seeds' and n==49 and wallet==100,tostring(why)..' '..tostring(n))
+holds(0,0,'1.0','-',TREE)
+assert(M.classes.use(1)==true)
+ok,why,n=M.classes.respec(); assert(ok==false and why=='cooling' and n==35,tostring(why))
+assert(M.run('class','ready'))
+Player.engaged=function() return true end
+ok,why=M.classes.respec(); assert(ok==false and why=='fight',tostring(why))
+Player.engaged=function() return false end
+M.sp_class=require('main.loader').STUB
+ok,why=M.classes.respec(); assert(ok==false and why=='seeds_off',tostring(why))
+holds(0,0,'1.0','-',TREE)
+M.sp_class=fake_class
+wallet=500
+ok,why,n=M.classes.respec()
+assert(ok==true and why==149 and n==12500 and wallet==351 and ledger_keys['class-respec-lancer-1']==149,tostring(why))
+holds(0,0,'1.0','-','lancer earned=20000 xp=20000 resets=1 scanner=0.0.0.0.0.0:off long_shot=0.0.0.0.0.0\n')
+assert(M.classes.respec_price()==nil)
+ok,why=M.classes.respec(); assert(ok==false and why=='nothing' and wallet==351)
+status=COOP:gsub('index=2','index=6')..READY
+ok,why=M.classes.respec(); assert(ok==false and why=='none' and M.classes.respec_price()==nil,tostring(why))
+-- A class with an empty tree there: nothing to respec, nothing paid. The store moves to that save.
+assert(M.classes.pick('vitalist'))
+ok,why=M.classes.respec(); assert(ok==false and why=='nothing' and wallet==351,tostring(why))
+status='mod=x steamid=7656\nslot=online index=0 marker=none saves=online\n'..READY
+ok,why=M.classes.respec(); assert(ok==false and why=='online',tostring(why))
+files[FILE]=file(0,0,'1.0','-',TREE) -- The tree as before, for the replay save below.
+status=COOP..READY
+M.sp_class=real_class
 -- the Modes tab lists the page: it opens on its first row
 local opened
 for _,tab in ipairs(M.hub_tabs()) do
