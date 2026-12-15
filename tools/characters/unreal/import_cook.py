@@ -31,15 +31,19 @@
 # material its EVE skin MIs chain to, read from the game's paks. Each baked PNG becomes a Texture2D with the settings of
 # the EVE texture it replaces (size, pixel format, sRGB, compression, LOD group, LOD bias) and full mips. Each MIC is made at its
 # path with the EVE MI's game path as parent and only parameter values: the manifest's scalars, vectors and textures as
-# global parameters (index -1), the profile with bOverrideSubsurfaceProfile. It sets no static parameter and no base
-# property override, so it has no permutation of its own and draws with its parent's shaders. Stand-ins, never cooked:
-# each master (a Material with a texture sample of each texture the master references, in the master's order, so a MIC
-# carries the game's CachedReferencedTextures; its shading model and usage flags), each EVE MI (a plain MIC under its
-# master's stand-in; one there already must have that parent or none), each game texture a MIC or a master names and
-# the profile. Before the editor runs the driver checks the plan: every name a MIC sets is in its master's runtime
-# parameter list, every parameter is global, every map's PNG has the manifest's hash and size, a DXT5 map has alpha
-# below 255 (Unreal picks DXT1 otherwise), each format is one SB uses for that kind of map, each texture a MIC names under
-# SBO's folder is a baked map. It writes the plan as skin_plan.json into the work folder.
+# global parameters (index -1), the profile with bOverrideSubsurfaceProfile. A cloth MIC of skinbake.py's cloth mode has
+# its cloth MI as parent. It sets the base colour by the cloth MI's exact ParameterInfo (Raven's is a layer parameter:
+# --masters then needs the cloth MI's json too) and the profile only where its cloth MI overrides one. No MIC sets a
+# static parameter or a base property override, so it has no permutation of its own and draws with its parent's
+# shaders. Stand-ins, never cooked: each master (a Material with a texture sample of each texture the master
+# references, in the master's order, an empty one at its null if it has one, so a MIC carries the game's
+# CachedReferencedTextures; its shading model and usage flags), each EVE or cloth MI (a plain MIC under its master's
+# stand-in; one there already must have that parent or none), each game texture a MIC or a master names (one of the
+# engine's, under /Engine, is the engine's own) and the profile. Before the editor runs the driver checks the plan:
+# every name a MIC sets is in its master's runtime parameter list (a layer parameter in its cloth MI's cached layer
+# parameters), every parameter of a skin MIC is global, every map's PNG has the manifest's hash and size, a DXT5 map
+# has alpha below 255 (Unreal picks DXT1 otherwise), each format is one SB uses for that kind of map, each texture a MIC
+# names under SBO's folder is a baked map. It writes the plan as skin_plan.json into the work folder.
 import os, sys, json, time, signal, shutil, subprocess, struct, hashlib, math
 
 try:
@@ -93,20 +97,22 @@ def has_alpha(path):
         return 'A' in im.getbands() and im.getchannel('A').getextrema()[0] < 255
 
 def load_masters(folder):
-    """{package path: Material export} of the eve-extract json files in folder."""
+    """{package path: Material or MaterialInstanceConstant export} of the eve-extract json files in folder. A cloth MI's
+    json names its cached layer parameters."""
     out = {}
     for f in sorted(os.listdir(folder)):
         if not f.endswith('.json'): continue
         for o in json.load(open(os.path.join(folder, f))):
-            if o.get('Type') == 'Material': out[o['Package']] = o
+            if o.get('Type') in ('Material', 'MaterialInstanceConstant'): out[o['Package']] = o
     return out
 
 def master_info(mat):
     """A master's referenced texture packages in order, its runtime parameter names per kind, shading model and usage flags."""
     P = mat['Properties']; ce = P['CachedExpressionData']
     names = {k: {p['Name'] for p in ce['Parameters'].get(key, {}).get('ParameterInfos', [])} for k, key in RUNTIME.items()}
-    refs = [package(t['ObjectPath']) for t in ce['ReferencedTextures'] if t]
-    if len(refs) != len(ce['ReferencedTextures']): raise ValueError(mat['Package'] + ' references a null texture')
+    refs = [package(t['ObjectPath']) if t else None for t in ce['ReferencedTextures']]
+    # a null is a texture sample without texture (MA_CH_P_EVE_10's 10th): the list adds it once (AddUnique), so one at most
+    if refs.count(None) > 1: raise ValueError(mat['Package'] + ' references more than one null texture')
     usage = {k: bool(v) for k, v in P.items() if k.startswith('bUsedWith')}
     return {'refs': refs, 'names': names, 'shading_model': P.get('ShadingModel', 'EMaterialShadingModel::MSM_DefaultLit').split('::')[-1],
             'blend_mode': P.get('BlendMode', 'EBlendMode::BLEND_Opaque').split('::')[-1], 'two_sided': bool(P.get('TwoSided', False)),
@@ -129,8 +135,11 @@ def skin_plan(mans, masters, files=True):
             if fmt == 'PF_DXT5' and colour not in (4, 6): raise ValueError(path + ': DXT5 needs a PNG with alpha')
             if files and sha256_file(t['file']) != t['sha256']: raise ValueError(path + ': the PNG does not hash as the manifest says')
             if files and fmt == 'PF_DXT5' and not has_alpha(t['file']): raise ValueError(path + ': every alpha is 255, Unreal would cook DXT1')
-            tex[path] = {'path': path, 'file': t['file'], 'format': fmt, 'size': [w, h], 'srgb': bool(t['srgb']), 'compression': t['compression'],
-                         'lod_group': t['lod_group'], 'lod_bias': int(t.get('lod_bias', 0)), 'no_alpha': fmt == 'PF_DXT1'}
+            bias = int(t.get('lod_bias', 0))
+            # the editor gives a texture's size without its LOD bias's top mips: a 2048 map with bias 1 reads 1024
+            tex[path] = {'path': path, 'file': t['file'], 'format': fmt, 'size': [w, h], 'editor_size': [max(1, w >> bias), max(1, h >> bias)],
+                         'srgb': bool(t['srgb']), 'compression': t['compression'], 'lod_group': t['lod_group'], 'lod_bias': bias,
+                         'no_alpha': fmt == 'PF_DXT1'}
     info = {}
     for man in mans:
         for eve, groups in man['mics'].items():
@@ -138,29 +147,48 @@ def skin_plan(mans, masters, files=True):
                 where = '%s (%s)' % (e['mic'], group)
                 if not e['mic'].startswith(SBO): raise ValueError('a MIC outside %s: %s' % (SBO, where))
                 if e['mic'] in mics: raise ValueError('a MIC twice: ' + where)
-                if (e['association'], e['index'], e['override_profile']) != ('GlobalParameter', -1, True):
-                    raise ValueError(where + ': only global parameters (index -1) with the profile override')
+                # per texture its ParameterInfo: a cloth MIC (skinbake.py's cloth mode) sets its cloth MI's own, a layer
+                # parameter too (Raven's base colour); a skin MIC sets global parameters only
+                tp = ({p['name']: [p['association'], p['index']] for p in e['params']} if 'params' in e
+                      else {n: [e['association'], e['index']] for n in e['textures']})
+                if e.get('kind') != 'cloth' and {(e['association'], e['index'])} | {tuple(x) for x in tp.values()} != {('GlobalParameter', -1)}:
+                    raise ValueError(where + ': only global parameters (index -1)')
+                if set(tp) != set(e['textures']) or len(tp) != len(e.get('params', tp)): raise ValueError(where + ': one ParameterInfo per texture')
+                for n, (a, i) in tp.items():
+                    if a not in ('GlobalParameter', 'LayerParameter', 'BlendParameter') or (a == 'GlobalParameter') != (i == -1):
+                        raise ValueError('%s: %s %s index %d' % (where, n, a, i))
+                # her profile on every skin MIC; on a cloth MIC (skinbake.py's cloth mode) only where the cloth MI overrides one
+                if not e['override_profile'] and e.get('kind') != 'cloth': raise ValueError(where + ': a skin MIC without the profile override')
+                if bool(e['override_profile']) != bool(e['profile']): raise ValueError(where + ': a profile needs its override and an override its profile')
                 if e['parent'] != eve: raise ValueError('%s: parent %s, manifest key %s' % (where, e['parent'], eve))
                 m = e['parent_master']
-                if m not in masters: raise ValueError('%s: no json for its master %s' % (where, m))
+                if masters.get(m, {}).get('Type') != 'Material': raise ValueError('%s: no json for its master %s' % (where, m))
                 info.setdefault(m, master_info(masters[m]))
                 if parents.setdefault(e['parent'], m) != m: raise ValueError('%s: %s has two masters' % (where, e['parent']))
                 for kind in RUNTIME:
-                    miss = sorted(set(e[kind]) - info[m]['names'][kind])
+                    miss = sorted(n for n in e[kind] if n not in info[m]['names'][kind] and (kind != 'textures' or tp[n][0] == 'GlobalParameter'))
                     if miss: raise ValueError('%s: %s not in the runtime list of %s' % (where, miss, m))
+                layer = sorted((n, a, i) for n, (a, i) in tp.items() if a != 'GlobalParameter')
+                if layer:   # the master's list lacks them: the cloth MI's json lists its cached layer parameters
+                    cl = masters.get(e['parent'], {}).get('Properties', {}).get('CachedLayerParameters')
+                    if cl is None: raise ValueError('%s: no json with the cached layer parameters of its parent %s' % (where, e['parent']))
+                    have = {(p['Name'], p['Association'].split('::')[-1], p['Index']) for p in cl.get(RUNTIME['textures'], {}).get('ParameterInfos', [])}
+                    miss = [x for x in layer if x not in have]
+                    if miss: raise ValueError('%s: %s not among the layer parameters of %s' % (where, miss, e['parent']))
                 if any(len(v) != 4 for v in e['vectors'].values()): raise ValueError(where + ': a vector is not RGBA')
                 for name, t in e['textures'].items():
                     if t.startswith(SBO):
                         if t not in tex: raise ValueError('%s: %s %s is not a baked map' % (where, name, t))
                         used[t] = True
                     else: ext.add(t)
-                profiles.add(e['profile'])
+                if e['override_profile']: profiles.add(e['profile'])
                 mics[e['mic']] = {'path': e['mic'], 'parent': e['parent'], 'scalars': e['scalars'], 'vectors': e['vectors'],
-                                  'textures': e['textures'], 'profile': e['profile']}
+                                  'textures': e['textures'], 'params': tp, 'profile': e['profile'], 'override_profile': bool(e['override_profile'])}
     unused = sorted(set(tex) - set(used))
     if unused: raise ValueError('maps no MIC uses: %s' % unused[:5])
-    for m in info: ext.update(info[m]['refs'])
-    return {'textures': [tex[k] for k in sorted(tex)], 'game_textures': sorted(ext), 'profiles': sorted(profiles),
+    for m in info: ext.update(r for r in info[m]['refs'] if r)
+    eng = sorted(x for x in ext if x.startswith('/Engine/'))   # in every 4.26 install: loaded, no stand-in
+    return {'textures': [tex[k] for k in sorted(tex)], 'game_textures': sorted(ext - set(eng)), 'engine_textures': eng, 'profiles': sorted(profiles),
             'masters': [dict(path=k, **{x: v for x, v in info[k].items() if x != 'names'}) for k in sorted(info)],
             'parents': [{'path': k, 'master': parents[k]} for k in sorted(parents)], 'mics': [mics[k] for k in sorted(mics)]}
 
@@ -184,7 +212,7 @@ def never_cook(parts, plan):
     stand |= {m.rsplit('/', 1)[0] for _, _, part in parts for _, m in part['slots']}
     stand |= {part['post_process_anim'].rsplit('/', 1)[0] for _, _, part in parts if part.get('post_process_anim')}
     if plan:
-        stand |= {p.rsplit('/', 1)[0] for p in plan['game_textures'] + plan['profiles']}
+        stand |= {p.rsplit('/', 1)[0] for p in plan['game_textures'] + plan['engine_textures'] + plan['profiles']}
         stand |= {x['path'].rsplit('/', 1)[0] for x in plan['masters'] + plan['parents']}
     never = list(NEVER)
     for f in sorted(stand):
@@ -319,6 +347,8 @@ def import_skins(plan, log):
     for p in [m['path'] for m in plan['mics']] + [t['path'] for t in plan['textures']]:
         if eal.does_asset_exist(p): eal.delete_asset(p)
     # 2 stand-ins at game paths, never cooked
+    for p in plan['engine_textures']:   # does_asset_exist says no for them and a stand-in there is not made
+        if not isinstance(unreal.load_asset(p), unreal.Texture2D): raise Exception(p + ' is not a Texture2D of the engine')
     for p in plan['game_textures']:
         if eal.does_asset_exist(p):
             if not isinstance(unreal.load_asset(p), unreal.Texture2D): raise Exception(p + ' is there and is not a Texture2D')
@@ -340,7 +370,7 @@ def import_skins(plan, log):
             mat.set_editor_property(''.join('_' + c.lower() if c.isupper() else c for c in k[1:]).lstrip('_'), v)
         for i, p in enumerate(m['refs']):
             e = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSample, -600, 240 * i)
-            e.set_editor_property('texture', unreal.load_asset(p))
+            if p: e.set_editor_property('texture', unreal.load_asset(p))   # none: the master's null, an empty sample in its place
         mel.recompile_material(mat); eal.save_loaded_asset(mat, only_if_is_dirty=False)
         log('stand-in master', m['path'], len(m['refs']), 'texture samples')
     for p in plan['parents']:
@@ -377,7 +407,8 @@ def import_skins(plan, log):
             if tex.get_editor_property(k) != v: tex.set_editor_property(k, v)
         bad = [k for k, v in want.items() if tex.get_editor_property(k) != v]
         size = [tex.blueprint_get_size_x(), tex.blueprint_get_size_y()]
-        if bad or size != t['size']: raise Exception('%s: settings %s, size %s (expected %s)' % (t['path'], bad, size, t['size']))
+        if bad or size != t['editor_size']:
+            raise Exception('%s: settings %s, size %s (expected %s)' % (t['path'], bad, size, t['editor_size']))
         eal.save_loaded_asset(tex, only_if_is_dirty=False)
         log('map', t['path'], t['format'], 'x'.join(map(str, size)), 'sRGB' if t['srgb'] else 'linear', t['compression'], t['lod_group'], 'LOD bias %d' % t['lod_bias'],
             '%d s' % (time.time() - t0), 'MemAvailable %.1f GB' % avail_gb())
@@ -394,14 +425,24 @@ def import_skins(plan, log):
         maps = {k: unreal.load_asset(v) for k, v in m['textures'].items()}
         for k, v in maps.items():
             if v is None: raise Exception('%s: %s %s is not in the project' % (m['path'], k, m['textures'][k]))
-            mel.set_material_instance_texture_parameter_value(mic, k, v)
-        mic.set_editor_property('override_subsurface_profile', True)
-        mic.set_editor_property('subsurface_profile', unreal.load_asset(m['profile']))
+            a, idx = m['params'][k]
+            if a == 'GlobalParameter': mel.set_material_instance_texture_parameter_value(mic, k, v)
+            else:   # the library sets global parameters only: a layer one (Raven's base colour) goes in by its ParameterInfo
+                info = unreal.MaterialParameterInfo(k, enum(unreal.MaterialParameterAssociation, a), idx)
+                mic.set_editor_property('texture_parameter_values', list(mic.get_editor_property('texture_parameter_values'))
+                                        + [unreal.TextureParameterValue(parameter_info=info, parameter_value=v)])
+        if m['override_profile']:   # else the parent's (a cloth MI without a profile of its own)
+            mic.set_editor_property('override_subsurface_profile', True)
+            mic.set_editor_property('subsurface_profile', unreal.load_asset(m['profile']))
         mel.update_material_instance(mic)
         got_parent = mic.get_editor_property('parent')
         bad = [] if got_parent is not None and got_parent.get_path_name() == parent.get_path_name() else ['parent']
         bad += [k for k, v in m['scalars'].items() if abs(mel.get_material_instance_scalar_parameter_value(mic, k) - v) > 1e-6]
-        bad += [k for k, v in m['textures'].items() if mel.get_material_instance_texture_parameter_value(mic, k) != maps[k]]
+        tv = mic.get_editor_property('texture_parameter_values')
+        def held(k):   # the values the MIC holds under the texture's exact ParameterInfo
+            a, idx = m['params'][k]; want = enum(unreal.MaterialParameterAssociation, a)
+            return [x.parameter_value for x in tv if str(x.parameter_info.name) == k and x.parameter_info.association == want and x.parameter_info.index == idx]
+        bad += [k for k in m['textures'] if held(k) != [maps[k]]]
         counts = [len(mic.get_editor_property(x)) for x in ('scalar_parameter_values', 'vector_parameter_values', 'texture_parameter_values')]
         if counts != [len(m['scalars']), len(m['vectors']), len(m['textures'])]: bad.append('parameter counts %s' % counts)
         if bad: raise Exception('%s: %s' % (m['path'], bad))
@@ -429,7 +470,7 @@ def driver():
             plan = skin_plan(skins, load_masters(arg('--masters')))
             planf = os.path.join(work, 'skin_plan.json'); json.dump(plan, open(planf, 'w'), indent=1)
             print('skin plan:', len(plan['textures']), 'maps,', len(plan['mics']), 'MICs,', len(plan['parents']), 'EVE MIs,',
-                  len(plan['masters']), 'masters,', len(plan['game_textures']), 'game textures,', planf)
+                  len(plan['masters']), 'masters,', len(plan['game_textures']), 'game textures,', len(plan['engine_textures']), 'engine textures,', planf)
         never, roots = never_cook(parts, plan), cook_roots(mans)
         check_never(never, roots)
     except ValueError as e:

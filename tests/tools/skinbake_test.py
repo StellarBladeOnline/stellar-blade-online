@@ -18,7 +18,12 @@ at a ring vertex equal its target. A ring vertex on its island's border is pinne
 serves with the other suit's within 6.09 degrees gets a normal map of its own and a MIC keyed by mesh. An EVE MI whose master lacks a name the group sets is left out. A MIC sets only names
 of its master's runtime list. MA_HumanSkin_Ver01, MA_Skin_NPC and MA_Skin_Masking take her values in their own names,
 by ratio where a name is missing. A name they cannot place fails. Where a master reads the ORSS alpha at the suit's
-level, the factor reaches the written map, the ring pins and the seam check. The ORSS is one map for every group. Its ring is pinned to the mean of the groups' band values. Each group's ring error on it is reported and puts the unit on the doubtful list. An NC_E map with only the family's mask is written at 1024 or the unit's size, a glowing or painted one at EVE's size. At 1024 its islands keep a 16 texel dilation. Two NC_E sources whose maps come out the same keep a map each with its own LOD group. A base colour keeps EVE's alpha where EVE's texture is DXT5. An extra source is pinned on her rows (its vertices past them follow within 6 cm). Only its pelvis and buttock skin off her rows joins her surface. A match on it, or on her rows next to it, follows the vertex normals, directly and by the mirror. The foot pose fit finds known numbers again. The toe check fails toes shifted by one. Each other rule of it fails a foot alone. A dimple on a toe is no tip. The toe move keeps the toe seam whole. Bake.feet keeps only the feet that pass. EVE's skin with no match takes the posed foot; a texel between her rows and the foot takes its nearest corner's. Her maps on the posed foot cross fade across its UV island borders inside one EVE island. Raster, dilation, the UV turn
+level, the factor reaches the written map, the ring pins and the seam check. The ORSS is one map for every group. Its ring is pinned to the mean of the groups' band values. Each group's ring error on it is reported and puts the unit on the doubtful list. An NC_E map with only the family's mask is written at 1024 or the unit's size, a glowing or painted one at EVE's size. At 1024 its islands keep a 16 texel dilation. Two NC_E sources whose maps come out the same keep a map each with its own LOD group. A base colour keeps EVE's alpha where EVE's texture is DXT5. An extra source is pinned on her rows (its vertices past them follow within 6 cm). Only its pelvis and buttock skin off her rows joins her surface. A match on it, or on her rows next to it, follows the vertex normals, directly and by the mirror. The foot pose fit finds known numbers again. The toe check fails toes shifted by one. Each other rule of it fails a foot alone. A dimple on a toe is no tip. The toe move keeps the toe seam whole. Bake.feet keeps only the feet that pass. EVE's skin with no match takes the posed foot; a texel between her rows and the foot takes its nearest corner's. Her maps on the posed foot cross fade across its UV island borders inside one EVE island. Cloth: the growth of painted
+skin stops at a hard edge, off the body and at its hue and chroma gate. An MI's own mask serves when it holds 95 % of the
+grown skin's area. The tone field keeps the cloth's tone offset, is clamped and keeps a dark print, not the skin beside
+it. A cloth MI's base colour parameters come by exact ParameterInfo. Each cloth MI with skin gets a MIC per group. Route B
+reads the run's plain bake. The self-check finds a texel changed outside the skin. bake_unit() writes a painted unit's paint
+map and its source map. It logs the kept twins of a mirrored layout. Raster, dilation, the UV turn
 sign and CIEDE2000 are checked too.
 Run: python3 -I tests/tools/skinbake_test.py"""
 import importlib.util
@@ -235,6 +240,21 @@ try:
     a6, k6 = paint6(P6, N6, uv6, F6, Y6); assert (a6 == 1).mean() > 0.9, (a6 == 1).mean()   # the plain layout painted all over
 finally: sb.glb_slots, sb.land = real6
 
+# 9c. a unit's paint share per texel goes to <out>/paint/<unit>.png (8 bits, zero off its texels) and the manifest names
+# the file: skincheck.py's EVE-tone control takes a painted MI's skin from it (her knuckles and toes too)
+import os
+bp_ = sb.Bake.__new__(sb.Bake); bp_.out = tempfile.mkdtemp(); bp_.man = dict(units={'U': {}})
+bp_.paint_map('U', np.array([0.0, 0.25, 0.5, 1.0], np.float32), np.array([0, 1, 2, 3]), np.array([3, 2, 1, 0]), 8)
+pm_ = sb.image(bp_.man['units']['U']['paint_map'], cache=False)[..., 0]
+assert bp_.man['units']['U']['paint_map'] == os.path.join(bp_.out, 'paint', 'U.png') and pm_.shape == (8, 8), bp_.man
+assert np.allclose(pm_[[0, 1, 2, 3], [3, 2, 1, 0]], [0, 0.25, 0.5, 1], atol=1 / 255) and pm_.sum() < 1.76 + 1e-6, pm_
+# the source of each texel goes to <out>/source/<unit>.png for skincheck.py's tone steps: 0 no match (the fill), 1 her
+# surface, 2 the mirror twin, 3 plus the rank of its island on the posed foot (island ids run into the thousands: 1174
+# and 4829 on V02_F1; 255 off any island); 0 off the unit's texels too
+bp_.source_map('U', np.array([0, 1, 2, 3, 3, 3], np.int8), np.array([-1, -1, -1, 4829, 1174, -1]), np.arange(6), np.zeros(6, int), 8)
+sm_ = np.round(sb.image(bp_.man['units']['U']['source_map'], cache=False)[..., 0] * 255)
+assert sm_[:6, 0].tolist() == [0, 1, 2, 4, 3, 255] and sm_.sum() == 265 and 'paint_map' in bp_.man['units']['U'], sm_[:6, 0]
+
 # 10. normal seam field: the shading normal written back into a frame that is not square decodes to the turned one
 rng = np.random.default_rng(2); Nn = S.unit(rng.normal(size=(50, 3))); Tn = S.unit(Nn + rng.normal(size=(50, 3)) * 0.8); ww = np.where(rng.random(50) < 0.5, -1.0, 1.0)
 te = S.unit(np.c_[rng.normal(0, 0.3, (50, 2)), np.ones(50)]); Minv, M = sb.frame_inv(Nn, Tn, ww)
@@ -257,6 +277,22 @@ assert np.allclose(out[m], [0.2, 0.4, 0.6]) and border[20 - 16, 25] and not bord
 Pw = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [5, 0, 0], [6, 0, 0], [5, 1, 0.0]]); Nw = np.tile([0, 0, 1.0], (6, 1))
 uvw = np.array([[0, 0], [1, 0], [0, 1], [1, 0], [0, 0], [1, 1.0]]); w, _ = sb.winding_w(Pw, Nw, uvw, np.array([[0, 1, 2], [3, 4, 5]]))
 assert w[0] == -w[3], w
+
+# 13b. one triangle per UV place: a mirrored layout gives a left and a right triangle of one mesh one place (CH_P_EVE_47's
+# legs). The one whose UV keeps EVE's turn (w = 1, the side the texture is drawn for: on 47 the side y < 0 for 7370 of
+# its 7371 twins) wins wherever it lies in the mesh, so her skin of that leg shows on both as SB draws them. Same turn:
+# the lower y. Across meshes the first mesh still wins. Place C keeps the w = 1 triangle at the higher y: the lower y
+# alone (or the first in the file) would keep the other one there.
+Pm_ = np.array([[0, 5, 0], [1, 5, 0], [0, 4, 0], [0, -5, 0], [1, -5, 0], [0, -4, 0], [0, 9, 0], [1, 9, 0], [0, 10, 0], [0, -9, 0], [1, -9, 0], [0, -10, 0],
+                [0, -5, 0], [1, -5, 0], [0, -6, 0], [0, 5, 0], [1, 5, 0], [0, 6, 0.0]])
+uvm_ = np.array([[0.1, 0.1], [0.2, 0.1], [0.1, 0.2]] * 2 + [[0.5, 0.5], [0.6, 0.5], [0.5, 0.6]] * 2 + [[0.3, 0.3], [0.4, 0.3], [0.3, 0.4]] * 2)
+Fm_ = np.arange(18).reshape(6, 3)   # place A: y +5 first (its turn mirrored), y -5 second; place B: both turn alike; place C: y -5 first (mirrored), y +5 second
+wm_ = sb.winding_w(Pm_, np.tile([0, 0, 1.0], (18, 1)), uvm_, Fm_)[0]; wm_[6:12] = 1.0; assert wm_[0] < 0 < wm_[3] and wm_[12] < 0 < wm_[15], wm_
+Vm_ = dict(uv=uvm_, PL=Pm_, w=wm_, mesh=np.zeros(18, int))
+first_, inv_ = sb.uv_places(Vm_, Fm_)
+assert sorted(first_.tolist()) == [1, 3, 5] and inv_.tolist() == [inv_[0], inv_[0], inv_[2], inv_[2], inv_[4], inv_[4]] and first_[inv_[0]] == 1 \
+    and first_[inv_[2]] == 3 and first_[inv_[4]] == 5, (first_, inv_)
+first_, _ = sb.uv_places(dict(Vm_, mesh=np.array([0] * 3 + [1] * 15)), Fm_); assert 0 in first_.tolist(), 'a later mesh won a place over the first'
 
 # 15. ring pin: the bilinear sample at each ring UV equals its target as the GPU reads it (texels decoded from sRGB
 # first), with the least change to the texels around it and none elsewhere
@@ -443,6 +479,14 @@ import gc, weakref
 class _Mark: pass
 gc.disable(); oz = {k: v for k, v in o5.items() if k not in ('zones', 'orss_maps')}; oz['mark'] = _Mark(); wm = weakref.ref(oz['mark'])
 bk5.zone(u5, oz, 'lily'); assert 'lily' in oz['zones']; del oz; kept = wm() is not None; gc.enable(); assert not kept, 'the seam zone keeps the unit alive'
+# where her UV seam splits a spot (two band vertices at one place, her texture differing across it: 1.7 to 2.3 dE2000
+# at CH_P_EVE_31's and 40's ring), the ring vertices there are pinned to the mean of both copies: the suit meets each
+# within half her own step. The side of the match picked one copy, both copies of the suit took the same one
+two5 = dict(row5, m=dict(uv=np.zeros((nr5 + 1, 2))), spots=[[0, nr5]] + [[i] for i in range(1, nr5)],
+            tgv={**row5['tgv'], 0: dict(row5['tgv'][0], col=np.array([[0.4, 0.3, 0.25], [0.5, 0.4, 0.35]]), orss=np.array([[0.5, 0.6, 0.7, 0.6], [0.5, 0.6, 0.7, 0.2]]))})
+bk5.G = {'lily': dict(Gd5, rows=[two5])}; Zt = bk5.zone(u5, {k: v for k, v in o5.items() if k not in ('zones', 'orss_maps')}, 'lily'); bk5.G = {'lily': Gd5}
+s0 = Zt['rings'][1][Zt['ok']] == 0; c0, a0 = Zt['band_at']('col')[s0], Zt['band_at']('orss')[s0][:, 3]
+assert s0.any() and np.allclose(c0, [0.45, 0.35, 0.3]) and np.allclose(a0, 0.4) and np.allclose(Zt['band_at']('col')[~s0], [0.4, 0.3, 0.25]), (c0, a0)
 assert np.abs(sb.bilinear(om5, EUV[rv5])[:, 3] - 0.3).max() < 0.01, sb.bilinear(om5, EUV[rv5])[:, 3]
 sm5 = bk5.man['units']['U']['groups']['lily']['seam']; assert list(sm5) == ['e MI_X R'] and sm5['e MI_X R']['orss_max'] < 0.01, sm5
 assert bk5.fails == ['U lily: 1508 texels have no match and no fill'], bk5.fails   # her tube's band cut all around, no fill here
@@ -550,6 +594,34 @@ t10 = b10.man['textures']; assert len(t10) == 2 and w10[0] != w10[1] and w10[2] 
 assert [t10[w]['lod_group'] for w in w10[:2]] == ['TEXTUREGROUP_Project10', 'TEXTUREGROUP_World'] and t10[w10[0]]['groups'] == ['lily', 'two'], t10
 assert all(os.path.exists(t10[w]['file']) for w in w10[:2]) and not b10.fails, b10.fails
 
+# 17h. bake_unit() writes a painted unit's paint map and its source map, both named in the manifest's unit. EVE's tube
+# gets a mirrored copy (y to -y, the same UVs) of its triangles above 130 cm on the side y > 1 cm, laid after it in the
+# same mesh. The copies keep EVE's turn (w = 1) and win their UV places. The log counts the kept twins on the unit's
+# triangles before the cut to one per place: on the cut ones their indices ran out (the IndexError on V02_F1). The
+# steps from the feet on are stood in for.
+c17 = EP[EF].mean(1); k17 = np.nonzero((c17[:, 2] > 130) & (c17[:, 1] > 1))[0]; vk17 = np.unique(EF[k17]); m17 = np.full(len(EP), -1); m17[vk17] = len(EP) + np.arange(len(vk17))
+P17, N17, uv17, F17 = np.r_[EP, EP[vk17] * [1, -1, 1]], np.r_[EN, EN[vk17] * [1, -1, 1]], np.r_[EUV, EUV[vk17]], np.r_[EF, m17[EF[k17]]]
+td17 = tempfile.mkdtemp(); glb17 = os.path.join(td17, 'e.glb'); open(glb17, 'w').close(); got17 = {}
+b17 = sb.Bake.__new__(sb.Bake); b17.L = L; b17.pak = Pak5(); b17.warp = None; b17.ss = 1; b17.cache = {}; b17.WL = None; b17.fill = 'eve'; b17.out = td17
+b17.WSIGN = -np.sign(sb.winding_w(EP, EN, EUV, EF)[0].mean())   # EVE's tube turns w = -1, its mirrored copies w = 1
+b17.plan = dict(dest='/Game/S', eve_ref=dict(glb=glb17, slot='skin')); b17.man = dict(units={}, textures={})
+b17.G = {'lily': dict(ring=np.array([[5, 0, 300], [0, 5, 300], [-5, 0, 300.0]]), G=dict(mi='/G/MI_F'))}   # no seam zone on the tube
+b17.feet_texels = lambda V, F, Fall, tf, tb, vst, *a: (vst.copy(), np.zeros((len(vst), 2)), {}, 0, np.full(len(tf), -1))
+def faded17(V, F, Fall, ty, tx, tf, tst, *a): got17.update(ty=ty, tx=tx, tst=tst); return np.zeros((len(ty), 3), np.float32), np.zeros((len(ty), 4), np.float32)
+b17.faded_maps = faded17; b17.holes = lambda *a: (np.ones(a[-1], np.float32), None, None); b17.bake_group = lambda u, out, g: {}
+b17.paint = lambda u, V, F, tf, tb, ty, tx, SZ, eve_col: (tx % 2).astype(np.float32)
+real17 = sb.glb_slots, sb.land, sb.regions; n17 = len(sb.LOG)
+sb.glb_slots = lambda p, sl: dict(P=P17, N=N17, uv=uv17, F=F17, names=np.full((len(P17), 1), 'Bip001-Spine'), w=np.ones((len(P17), 1)))
+sb.land = lambda m, WL: (m['P'], m['N'], S.unit(np.stack([-m['P'][:, 1], m['P'][:, 0], np.zeros(len(m['P']))], 1)), {})
+sb.regions = lambda P, *a: np.zeros(len(P), int)
+try: b17.bake_unit(dict(name='U', base='/Game/T/E_A', meshes=[[glb17, 'skin']], mis=[dict(path='/Game/E/MI_X')], plain=False))
+finally: sb.glb_slots, sb.land, sb.regions = real17
+u17 = b17.man['units']['U']; ty17, tx17 = got17['ty'], got17['tx']
+pm17, sm17 = (np.round(sb.image(u17[k + '_map'], cache=False)[..., 0] * 255) for k in ('paint', 'source'))
+assert (pm17[ty17, tx17] == 255 * (tx17 % 2)).all() and (sm17[ty17, tx17] == got17['tst']).all() and (got17['tst'] == 1).any(), u17
+tw17 = f"   {len(k17)} triangles share a UV place with a triangle of their own mesh 1 cm or more away"
+assert any(l.startswith(tw17) and l.endswith(f"y < 0 for {len(k17)}, y >= 0 for 0; its UV keeps EVE's turn (w = 1) for {len(k17)}") for l in sb.LOG[n17:]), sb.LOG[n17:]
+
 # 18. a base colour whose EVE texture is DXT5 keeps EVE's alpha texel for texel (a masked suit's skin cut) and is cooked
 # DXT5; one whose EVE texture is DXT1 stays RGB and DXT1. Each map keeps its EVE texture's LOD bias (the inner suit's
 # hands and CH_P_EVE_19 have 1)
@@ -653,6 +725,13 @@ _, tj0, bj0 = Lj.closest(xj, nj); qj0 = Lj.at(tj0, bj0, Lj.P); gap = lambda q: n
 assert (sj == 1).all() and gap(qj).min() > 0.002, (np.unique(sj), gap(qj).min())
 assert gap(qj0).min() < 1e-6, 'the closest points do not pile up on her rows\' edge: the test cannot fail'
 
+# 19d. her rows' triangles with a corner within 4 cm of the extra skin's vertices follow the normals (her buttocks and
+# lower back take her texels from 3 to 4 cm away), the others do not. Her rows: x 0 to 10 cm, the extra skin x 10 to 12
+Hr = sheet(np.arange(0, 10.01, 0.5), np.arange(0, 2.01, 0.5), 0.0); Xr = sheet(np.arange(10, 12.01, 0.5), np.arange(0, 2.01, 0.5), 0.0); nr = len(Hr[3])
+Ln = sb.Surface(np.r_[Hr[0], Xr[0]], np.r_[Hr[1], Xr[1]], np.r_[Hr[2], Xr[2] + [0, 0.5]], np.r_[Hr[3], Xr[3] + len(Hr[0])], rows=np.r_[np.zeros(nr, int), np.full(len(Xr[3]), 10)])
+fw = sb.follows_normals(Ln); cx = Ln.P[Ln.F[:nr]][:, :, 0].max(1)
+assert fw[nr:].all() and (fw[:nr] == (cx > 6.0 + 1e-9)).all(), sorted(set(cx[fw[:nr]].tolist()))[:3]
+
 # 20. the foot pose fit: a made-up flat foot (ankle cF, toe joint cT, the forefoot bent to one side, thin toes, a calf
 # part that stays) posed by known numbers is found again from the landed foot
 cF, cT = np.array([0, 0, 10.0]), np.array([10.0, 0, 2.0]); rng = np.random.default_rng(5); ax_, lat_, _ = sb.foot_axes(cF, cT)
@@ -730,9 +809,12 @@ assert Kf is not None and len(Kf.P) == len(bf.foot['P']) and (Kf.P[Kf.F][:, :, 1
 
 # 23. Bake.feet_texels: EVE's skin with no match on her surface (her rows end at x = 10) takes the posed foot (it starts
 # at 10.5) per texel, at the foot's UV (status 3). A texel in the gap between them whose corners matched one on each
-# takes its nearest corner's status and UV.
-Lr = sheet(np.arange(0, 10.01, 0.5), np.arange(0, 10.01, 0.5), 0.0); Kk = sheet(np.arange(10.5, 20.01, 0.5), np.arange(0, 10.01, 0.5), 0.0)
-bt = sb.Bake.__new__(sb.Bake); bt.L = sb.Surface(*Lr); bt.ss = 1; Kf2 = sb.Surface(Kk[0], Kk[1], Kk[2] + [0, 0.5], Kk[3])
+# takes its nearest corner's status and UV. The foot has two UV islands (a toe past x = 15, laid elsewhere in her UV):
+# each texel gets the island its UV falls on.
+Lr = sheet(np.arange(0, 10.01, 0.5), np.arange(0, 10.01, 0.5), 0.0); Ka = sheet(np.arange(10.5, 15.01, 0.5), np.arange(0, 10.01, 0.5), 0.0)
+Kb = sheet(np.arange(15.0, 20.01, 0.5), np.arange(0, 10.01, 0.5), 0.0); KUV = ([0, 0.5], [-0.7, 0.5])   # her UV = place / 20 plus these
+bt = sb.Bake.__new__(sb.Bake); bt.L = sb.Surface(*Lr); bt.ss = 1
+Kf2 = sb.Surface(np.r_[Ka[0], Kb[0]], np.r_[Ka[1], Kb[1]], np.r_[Ka[2] + KUV[0], Kb[2] + KUV[1]], np.r_[Ka[3], Kb[3] + len(Ka[0])])
 bt.feet = lambda V, F, vst: (Kf2, {'L': {}})
 xe = np.r_[np.arange(0.5, 9.6, 1.0), np.arange(10.8, 19.9, 1.0)]; Pg = np.array([[x, y, 0.05] for x in xe for y in np.arange(3.0, 9.01, 1.0)]); mg = 7
 ig = np.arange((len(xe) - 1) * mg).reshape(len(xe) - 1, mg)[:, :-1].ravel(); Fg = np.r_[np.c_[ig, ig + mg, ig + mg + 1], np.c_[ig, ig + mg + 1, ig + 1]]
@@ -741,11 +823,22 @@ vs_, vt_, vb_ = sb.correspond(bt.L, Pg, Vg['NL']); assert ((vs_ == 1) == (Pg[:, 
 ty_, tx_, tf_, tb_ = sb.raster(Vg['uv'], Fg, 512); lu_, ts_, J_, _ = sb.texel_map(bt.L, Vg, Fg, tf_, tb_, vs_, vt_, vb_, 1, 512, lambda X, NX: sb.correspond(bt.L, X, NX))
 Xt = (tb_[:, :, None] * Pg[Fg[tf_]]).sum(1); assert ((ts_ == 0) == (Xt[:, 0] > 10)).all(), 'her rows do not end at x = 10'
 vsm_, vuv_, _, nlost_, fisl_ = bt.feet_texels(Vg, Fg, Fg, tf_, tb_, vs_, vt_, vb_, ts_, lu_, J_, 512)
-onk = Xt[:, 0] > 10.8; gapk = (Xt[:, 0] > 10.02) & (Xt[:, 0] < 10.48)
-assert (vsm_[Pg[:, 0] > 10] == 3).all() and (ts_[onk] == 3).all() and np.abs(lu_[onk] - (Xt[onk, :2] / 20 + [0, 0.5])).max() < 1e-6, 'the foot texels'
+onk = (Xt[:, 0] > 10.8) & (np.abs(Xt[:, 0] - 15) > 0.05); gapk = (Xt[:, 0] > 10.02) & (Xt[:, 0] < 10.48); toe = Xt[:, 0] > 15
+assert (vsm_[Pg[:, 0] > 10] == 3).all() and (ts_[onk] == 3).all(), 'the foot texels'
+assert np.abs(lu_[onk] - (Xt[onk, :2] / 20 + np.where(toe[onk, None], KUV[1], KUV[0]))).max() < 1e-6, 'the foot texels\' UV'
 kc = Fg[tf_[gapk]][np.arange(gapk.sum()), tb_[gapk].argmax(1)]
 assert gapk.sum() > 20 and nlost_ >= gapk.sum() and (ts_[gapk] == vsm_[kc]).all() and np.allclose(lu_[gapk], vuv_[kc]) and set(ts_[gapk]) == {1, 3}, 'the gap texels'
-assert (fisl_[ts_ == 3] == Kf2.island[0]).all() and (fisl_[ts_ != 3] == -1).all(), 'the foot island of a texel'
+ia_, ib_ = Kf2.island[0], Kf2.island[-1]; assert ia_ != ib_, 'the test needs two foot islands'
+assert (fisl_[(ts_ == 3) & ~toe] == ia_).all() and (fisl_[onk & toe] == ib_).all() and (fisl_[ts_ != 3] == -1).all(), 'the foot island of a texel'
+
+# 23b. island_at: a UV off the foot's raster (a texel's UV blended across a concave border, a thin triangle no texel
+# centre falls in) takes the island of the nearest rastered texel within 16 texels at 2048 (V02_F1: 4166 of 645215 foot
+# texels off the raster, all within 14.3 texels), not an island of its own (-1). Past 16 texels it stays -1.
+K23 = sb.Surface(np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [3, 0, 0], [4, 0, 0], [3, 1, 0.0]]), np.tile([0, 0, 1.0], (6, 1)),
+                 np.array([[0.1, 0.1], [0.2, 0.1], [0.1, 0.2], [0.3, 0.1], [0.4, 0.1], [0.3, 0.2]]), np.array([[0, 1, 2], [3, 4, 5]]))
+assert K23.island[0] != K23.island[1], 'the test needs two islands'
+q23 = np.array([[0.15, 0.12], [0.2, 0.1 + 0.2 / 2048], [0.19 + 8 * np.sqrt(2) / 2048, 0.11], [0.3 - 3 / 2048, 0.11], [0.25, 0.15], [0.6, 0.6]])
+assert sb.island_at(K23, q23).tolist() == [K23.island[0], K23.island[0], K23.island[0], K23.island[1], -1, -1], sb.island_at(K23, q23)
 
 # 24. her maps on the posed foot cross fade across its UV island borders (her texels jump there: the toe bases). A strip
 # of 80 x 30 texels of one EVE island reads two islands of the foot: x under 40 a dark one, the rest a light one. Her
@@ -766,6 +859,22 @@ for st_ in (3, 1):
         assert abs(lily_[(txb == 37) & (tyb == 25), 0][0] - v13) < 0.005, 'the fade is no smoothstep over the width'
         assert np.allclose(lily_[np.abs(txb - 49.5) > w_ + 1, 0], np.where(txb < 50, 0.1, 0.5)[np.abs(txb - 49.5) > w_ + 1]), 'the fade reaches too far'
     else: assert np.isclose(b0, 0.1) and np.isclose(b1, 0.5), 'status 1 texels were cross faded'
+# where her surface (status 1) meets the mirror twin (status 2) her texels jump too (her mirrored left forearm against her
+# own right wrist on CH_P_EVE_63, 1.7 L*): the two cross fade the same way. So do her surface and the posed foot
+for st2 in (2, 3):
+    tsm = np.where(txb < 50, 1, st2).astype(np.int8)
+    lily_, orss_ = bh_.her_maps(tyb, txb, tsm, lb, np.zeros((len(tyb), 2, 2)), np.where(tsm == 3, 7, -1), np.zeros(len(tyb), int), SZ_)
+    b0 = lily_[(txb == 49) & (tyb == 25), 0][0]; b1 = lily_[(txb == 50) & (tyb == 25), 0][0]
+    assert abs(b0 - b1) < 0.03 and abs(b0 - 0.3) < 0.03 and abs(lily_[(txb == 37) & (tyb == 25), 0][0] - v13) < 0.005, (st2, b0, b1)
+# by tiles of 4 texels (each with the texels its fades read around it) it comes out as in one piece
+mt_ = [np.c_[np.where(fl_ == 0, 0.1, 0.5), txb / 100.0].astype(np.float32)]
+for fr_ in (fl_, np.where((txb - 40) ** 2 + (tyb - 25) ** 2 < 30, 2, fl_)):
+    assert np.array_equal(sb.blend_islands(tyb, txb, fr_, np.zeros(len(tyb), int), mt_, 8, txb == 30, tile=4)[0],
+                          sb.blend_islands(tyb, txb, fr_, np.zeros(len(tyb), int), mt_, 8, txb == 30, tile=10 ** 6)[0]), 'the tiles differ from one piece'
+# the fade's width scales with the texture: 16 texels at 2048 (the same 1.2 cm on EVE's feet)
+lily_, _ = bh_.her_maps(tyb, txb, np.full(len(tyb), 3, np.int8), lb, np.zeros((len(tyb), 2, 2)), fl_, np.zeros(len(tyb), int), 2048)
+a13 = 0.5 * (1 - sb.smooth(13 / 16)); assert abs(lily_[(txb == 37) & (tyb == 25), 0][0] - ((1 - a13) * 0.1 + a13 * 0.5)) < 0.005, 'the fade at 2048 is not 16 texels wide'
+assert np.isclose(lily_[(txb == 32) & (tyb == 25), 0][0], 0.1), 'the fade at 2048 reaches past 16 texels'
 # a UV seam of one of the unit's meshes along x = 49 inside the EVE island: both its sides keep what they read there
 lily_, _ = bh_.her_maps(tyb, txb, np.full(len(tyb), 3, np.int8), lb, np.zeros((len(tyb), 2, 2)), fl_, np.zeros(len(tyb), int), SZ_, txb == 49)
 at_ = lambda x: lily_[(txb == x) & (tyb == 25), 0][0]
@@ -797,6 +906,111 @@ fl3 = np.digitize(txb, [50, 70]); bh_.dx_base = np.repeat([[[0.1] * 3, [0.5] * 3
 lily_, _ = bh_.her_maps(tyb, txb, np.full(len(tyb), 3, np.int8), np.c_[(fl3 + 0.5) / 3, np.full(len(tyb), 0.5)], np.zeros((len(tyb), 2, 2)), fl3, (txb >= 55).astype(int), SZ_)
 at_ = lambda x: lily_[(txb == x) & (tyb == 25), 0][0]
 assert at_(48) > 0.2 and at_(58) > 0.55, ('the other island of its own EVE island', at_(48), at_(58))
+# 24b. Bake.faded_maps gives her_maps the unit's own EVE islands and its meshes' UV seams. Mesh A, a tube laid from u 0.1
+# to 0.45 (its last column at its first one's place: a UV seam), reads foot island 0. Mesh B carries on from u 0.45 to
+# 0.8 (one EVE island with A by their shared UVs) and reads foot island 1. Mesh C, laid a tenth of a texel past B
+# (another EVE island, its texels next to B's), reads foot island 2. A and B meet on A's UV seam: both sides keep what they read there. B does not fade
+# into C. Each texel: status 3, its foot island's colour (0.1, 0.5, 0.9).
+def grid_(u0, u1, place, mesh, nu=8, nv=6):
+    us = np.linspace(u0, u1, nu); vs = np.linspace(0.2, 0.6, nv); uv = np.array([[u, v] for u in us for v in vs])
+    i = np.arange((nu - 1) * nv).reshape(nu - 1, nv)[:, :-1].ravel(); F = np.r_[np.c_[i, i + nv, i + nv + 1], np.c_[i, i + nv + 1, i + 1]]
+    return dict(uv=uv, Pb=np.array([place(u, v) for u, v in uv]), mesh=np.full(len(uv), mesh)), F
+tubeA = lambda u, v: [np.cos(2 * np.pi * (u - 0.1) / 0.35), np.sin(2 * np.pi * (u - 0.1) / 0.35), 10 * v]   # u 0.45 at u 0.1's place
+parts_ = [grid_(0.1, 0.45, tubeA, 0), grid_(0.45, 0.8, lambda u, v: [5 + 10 * u, 0, 10 * v], 1), grid_(0.8 + 0.1 / 1024, 1.0, lambda u, v: [20 + 10 * u, 0, 10 * v], 2)]
+Vm = {k: np.concatenate([p_[0][k] for p_ in parts_]) for k in ('uv', 'Pb', 'mesh')}; o_ = np.cumsum([0] + [len(p_[0]['uv']) for p_ in parts_])
+Fm = np.concatenate([p_[1] + o_[i] for i, p_ in enumerate(parts_)]); SZm = 1024
+tym, txm, tfm, _ = sb.raster(Vm['uv'], Fm, SZm); flm = Vm['mesh'][Fm[tfm, 0]]
+bh_.dx_base = np.repeat([[[0.1] * 3, [0.5] * 3, [0.9] * 3]], 64, 0).repeat(21, 1)[:, :63].astype(np.float32); bh_.dx_orss = np.repeat(bh_.dx_base[..., :1], 4, 2)
+lily_, _ = bh_.faded_maps(Vm, Fm, Fm, tym, txm, tfm, np.full(len(tym), 3, np.int8), np.c_[(flm + 0.5) / 3, np.full(len(tym), 0.5)], np.zeros((len(tym), 2, 2)), flm, SZm)
+row_ = tym == 400; col = lambda x: lily_[row_ & (txm == x), 0][0]   # A's seam on texel 460, B's last texel 818, C's first 819
+assert [round(float(col(x)), 3) for x in (459, 460, 461)] == [0.1, 0.1, 0.5], ('A\'s UV seam', [col(x) for x in (459, 460, 461)])
+assert np.isclose(col(818), 0.5) and np.isclose(col(819), 0.9), ('B faded into C, another EVE island', col(818), col(819))
+assert 0.12 < col(455) < 0.3, ('no cross fade inside the EVE island of A and B: the test cannot fail', col(455))
+
+# 25. painted skin in cloth textures. The growth: from seeds in a skin tone, through neighbours under dE2000 2, takes in
+# skin whose tone drifts away (a stocking's darker base), stops at a hard edge, at texels off the body and where the
+# hue or the chroma leaves the seeds' (a smooth ramp into grey or green cloth)
+Lg = np.zeros((40, 64, 3)); Lg[...] = [70.0, 15.0, 20.0]
+Lg[:10, :] = np.c_[np.linspace(70, 50, 64), np.full(64, 15.0), np.full(64, 20.0)][None]   # rows 0-9: drifts 20 L* darker in 0.32 steps
+Lg[10:20, :32] = [70.0, 15.0, 20.0]; Lg[10:20, 32:] = [40.0, 0.0, 0.0]                       # rows 10-19: a hard edge at column 32
+C_ = np.linspace(25, 2, 64); Lg[20:30, :] = np.c_[np.full(64, 70.0), 0.6 * C_, 0.8 * C_][None]   # rows 20-29: chroma 25 down to 2 (grey)
+h_ = np.radians(np.linspace(53, 150, 64)); Lg[30:40, :] = np.c_[np.full(64, 70.0), 25 * np.cos(h_), 25 * np.sin(h_)][None]   # rows 30-39: hue turns to green
+assert (sb.de2000(Lg[:, :-1].reshape(-1, 3), Lg[:, 1:].reshape(-1, 3)).reshape(40, 63)[[0, 25, 35]] < 2).all(), 'the ramps step under dE2000 2'
+seed_ = np.zeros((40, 64), bool); seed_[:, :3] = True; on_ = np.ones((40, 64), bool); on_[5, 40:] = False
+gw, steps_ = sb.grow_skin(Lg, seed_, on_)
+assert gw[:10].sum() == 10 * 64 - 24 and not gw[5, 40:].any(), 'the darker skin or the off-body texels'
+assert gw[10:20, :32].all() and not gw[10:20, 32:].any(), 'the hard edge'
+cg = np.hypot(Lg[20, :, 1], Lg[20, :, 2]); assert (gw[20] == (cg >= 0.5 * 25)).all(), 'the chroma gate'
+hg = np.degrees(h_) - np.degrees(np.arctan2(20, 15)); assert (gw[30] == (hg < 20)).all() and gw[30, :10].all() and not gw[30, -10:].any(), 'the hue gate'   # the seeds' median hue
+assert sb.grow_skin(Lg, np.zeros((40, 64), bool), on_)[0].sum() == 0, 'grown with no seed'
+# an MI's own mask serves when it holds 95 % of the grown skin's area on its slots, else the grown skin
+gr_ = np.zeros(100, bool); gr_[:50] = True; cm_ = np.ones(100); own_ = np.zeros(100, bool); own_[2:80] = True
+assert sb.pick_mask(gr_, own_, cm_) == (True, 0.96)
+cm_[:2] = 10.0; assert sb.pick_mask(gr_, own_, cm_)[0] is False, 'by area'
+assert sb.pick_mask(np.zeros(100, bool), own_, cm_) == (False, 0.0), 'a mask with no grown skin under it serves'
+# the tone field: cloth skin painted at k times EVE's plain skin keeps k over her skin; a ratio past 4 is clamped; a
+# dark print stripe inside the mask keeps the cloth (weight 0), the skin right beside it takes her skin at k
+SZc = 64; yy_, xx_ = np.mgrid[8:56, 8:56]; tyc, txc = yy_.ravel(), xx_.ravel(); rng_ = np.random.default_rng(3)
+plain_ = (0.45 + 0.1 * rng_.random((len(tyc), 3))).astype(np.float32); kk = np.array([0.7, 0.6, 0.65], np.float32)
+T_, w_ = sb.tone_field(plain_ * kk, plain_, tyc, txc, SZc)
+assert np.abs(T_ - kk).max() < 1e-4 and (w_ > 0.999).all(), (np.abs(T_ - kk).max(), w_.min())
+T_, _ = sb.tone_field(np.minimum(plain_ * 10, 1), plain_ * 0.2, tyc, txc, SZc); assert np.isclose(T_.max(), 4.0), T_.max()
+cl_ = plain_ * kk; st_ = np.abs(txc - 30) <= 1; cl_[st_] = 0.02
+T_, w_ = sb.tone_field(cl_, plain_, tyc, txc, SZc)
+assert (w_[st_] == 0).all() and (w_[~st_] > 0.999).all() and np.abs(T_[~st_] - kk).max() < 1e-4, 'the print stripe or the skin beside it'
+# the base colour parameters of a cloth MI, by exact ParameterInfo: a layer parameter its chain sets (Raven's), the
+# global one, none where a child sets another texture, else the master's global default (MI_CH_EVE_01_UV01); the
+# subsurface profile override. A layered master lists textures only.
+L0 = 'EMaterialParameterAssociation::LayerParameter'
+def mic_(pkg, parent, tex, ssp=False):
+    return {'Package': pkg, 'Type': 'MaterialInstanceConstant', 'Properties': dict({'Parent': {'ObjectPath': parent + '.x'}, 'TextureParameterValues': [
+        {'ParameterInfo': {'Name': n, 'Association': a, 'Index': i}, 'ParameterValue': {'ObjectPath': p + '.0'}} for n, a, i, p in tex]}, **({'bOverrideSubsurfaceProfile': True} if ssp else {}))}
+lay = {'CachedExpressionData': {'Parameters': {'RuntimeEntries[2]': {'ParameterInfos': [{'Name': 'Basecolor', 'Association': G_, 'Index': -1}]},
+                                               'TextureValues': [{'ObjectPath': '/Game/T/Default.0'}]}}}
+dflt = {'CachedExpressionData': {'Parameters': {'RuntimeEntries[2]': {'ParameterInfos': [{'Name': 'Basecolor', 'Association': G_, 'Index': -1}]},
+                                                'TextureValues': [{'ObjectPath': '/Game/T/Cloth_D.0'}]}}}
+objc = [{'Package': '/Game/M/MA_Layered', 'Type': 'Material', 'Properties': lay}, {'Package': '/Game/M/MA_Default', 'Type': 'Material', 'Properties': dflt},
+        mic_('/Game/C/MI_Raven', '/Game/M/MA_Layered', [('Basecolor', L0, 0, '/Game/T/Cloth_D'), ('ORM', G_, -1, '/Game/T/ORM')]),
+        mic_('/Game/C/MI_Stocking', '/Game/M/MA_Default', [('Basecolor', G_, -1, '/Game/T/Cloth_D')], ssp=True),
+        mic_('/Game/C/MI_Parent', '/Game/M/MA_Default', [('Basecolor', G_, -1, '/Game/T/Cloth_D')]),
+        mic_('/Game/C/MI_Child', '/Game/C/MI_Parent', [('Basecolor', G_, -1, '/Game/T/Other_D')]),
+        mic_('/Game/C/MI_UV01', '/Game/M/MA_Default', [])]
+jdc = tempfile.mkdtemp(); json.dump(objc, open(jdc + '/o.json', 'w')); pkc = sb.Pak([jdc], jdc)
+assert sb.cloth_params(pkc, '/Game/C/MI_Raven', '/Game/T/Cloth_D') == ([('Basecolor', 'LayerParameter', 0)], False)
+assert sb.cloth_params(pkc, '/Game/C/MI_Stocking', '/Game/T/Cloth_D') == ([('Basecolor', 'GlobalParameter', -1)], True)
+assert sb.cloth_params(pkc, '/Game/C/MI_Child', '/Game/T/Cloth_D') == ([], False), 'a texture the child replaces'
+assert sb.cloth_params(pkc, '/Game/C/MI_UV01', '/Game/T/Cloth_D') == ([('Basecolor', 'GlobalParameter', -1)], False), 'the master default'
+assert sb.Pak.master_params(pkc.get('/Game/M/MA_Layered', 'Material')) == {'Basecolor': ('T', '/Game/T/Default')}
+# a cloth MIC per MI with changed skin on its slots and per group: parent the cloth MI, its base colour parameters set to
+# the map, her profile only where the MI overrides one, the Lua key the cloth MI's object path; none for an MI without skin
+bkc = sb.Bake.__new__(sb.Bake); bkc.pak = pkc; bkc.plan = dict(dest='/Game/S', cloth=[dict(texture='/Game/T/Cloth_D', mis=[
+    dict(path=p, meshes=[['x.glb', 'cloth']]) for p in ('/Game/C/MI_Raven', '/Game/C/MI_Stocking', '/Game/C/MI_UV01', '/Game/C/MI_Child')])])
+bkc.fails = []; bkc.man = dict(mics={}, lua={}, units={}, textures={}, skipped=[])
+bkc.G = {g: dict(G=dict(mi='/Game/L/MI_Lily'), rows=[dict(name='Artemis')], profile='/Game/L/Lily_Profile') for g in ('lily', 'lily_yorha')}
+cus = bkc.cloth_units(); assert len(cus) == 1 and [m['path'] for m in cus[0]['mis']] == ['/Game/C/MI_Raven', '/Game/C/MI_Stocking', '/Game/C/MI_UV01'], cus
+assert len(bkc.fails) == 1 and 'MI_Child' in bkc.fails[0], bkc.fails
+bkc.cloth_mics(cus[0], {'lily': '/Game/S/T_SBO_Cloth_D_A', 'lily_yorha': '/Game/S/T_SBO_Cloth_D_A'}, [True, True, False])
+er_ = bkc.man['mics']['/Game/C/MI_Raven']['lily']; es_ = bkc.man['mics']['/Game/C/MI_Stocking']['lily_yorha']
+assert '/Game/C/MI_UV01' not in bkc.man['mics'] and set(bkc.man['mics']['/Game/C/MI_Raven']) == {'lily', 'lily_yorha'}
+assert er_['textures'] == {'Basecolor': '/Game/S/T_SBO_Cloth_D_A'} and (er_['association'], er_['index']) == ('LayerParameter', 0) and er_['scalars'] == {} and er_['vectors'] == {}
+assert er_['override_profile'] is False and er_['profile'] == '' and es_['override_profile'] is True and es_['profile'] == '/Game/L/Lily_Profile', (er_, es_)
+assert er_['parent'] == '/Game/C/MI_Raven' and er_['parent_master'] == '/Game/M/MA_Layered' and er_['roles'] == {'BaseColor': 'Basecolor'}
+assert bkc.man['lua']['lily']['/Game/C/MI_Raven.MI_Raven'] == '/Game/S/MI_SBO_lily_MI_Raven.MI_SBO_lily_MI_Raven'
+assert [d['mi'] for d in bkc.man['doubtful']] == ['/Game/C/MI_Raven'], 'a layer parameter MIC is not on the doubtful list'
+# route B: the plain unit's map of the group as this run baked it; none when the run did not bake it
+bkc.man['units'] = {'V02': dict(base='/Game/T/V02_A', groups={'lily': dict(maps={'A': '/Game/S/T_V02'})}), 'Cl': dict(kind='cloth', base='/Game/T/V02_A')}
+bkc.man['textures'] = {'/Game/S/T_V02': dict(file='/x/T_V02.png')}; bkc.pak.png = lambda p: '/png' + p
+assert bkc.route_b('/png/Game/T/V02_A', 'lily') == '/x/T_V02.png' and bkc.route_b('/png/Game/T/V02_A', 'lily_yorha') is None and bkc.route_b('/png/Game/T/X', 'lily') is None
+# the self-check on the written file: a texel changed outside the skin fails, the DXT5 alpha too
+Ac = np.zeros((16, 16, 4), np.float32); Ac[..., :3] = 0.5; Ac[..., 3] = 0.6; tdc = tempfile.mkdtemp(); ok_c = Ac.copy(); ok_c[4, 4, :3] = 0.3
+for name_, img_, fmt_, want in (('good', ok_c, 'PF_DXT1', []), ('bad', ok_c, 'PF_DXT5', ['the DXT5 alpha changed']), ('out', ok_c, 'PF_DXT1', ['1 texels outside the skin changed'])):
+    im_ = img_.copy()
+    if name_ == 'bad': im_[0, 0, 3] = 0.2
+    if name_ == 'out': im_[9, 9, :3] = 0.1
+    sb.save_png(f'{tdc}/{name_}.png', im_); bkc.fails = []; bkc.man = dict(textures={f'/G/{name_}': dict(file=f'{tdc}/{name_}.png', format=fmt_)}, units={'U': {}})
+    bkc.cloth_checks(dict(name='U', SZ=16), Ac, np.array([4]), np.array([4]), np.array([0]), np.array([1.0], np.float32), np.ones((1, 3), np.float32),
+                     {'lily': sb.lin(np.full((1, 3), 0.3, np.float32))}, {'lily': f'/G/{name_}'}, np.array(['belly']))
+    assert bkc.man['units']['U']['checks'][f'/G/{name_}']['fails'] == want, (name_, bkc.man['units']['U']['checks'])
 
 # 14. CIEDE2000 (Sharma, Wu, Dalal pairs 1, 7, 17)
 A_ = np.array([[50, 2.6772, -79.7751], [50, 0, 0], [22.7233, 20.0904, -46.6940]]); B_ = np.array([[50, 0, -82.7485], [50, -1, 2], [23.0331, 14.9730, -42.5619]])

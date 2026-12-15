@@ -7,8 +7,12 @@ package. A MIC as skinbake.py's manifest wants it passes. Each broken copy fails
 parameters, inline shader maps, a base property override, a PhysMaterial, another parent, a profile without its
 override, a value off by more than 1e-6, a name missing or added, a layer parameter, a name outside the master's runtime
 list, a role of the master not set (BakedNormal and DMSE on MA_HumanSkin_Ver01), a feature the suit keeps set, a referenced texture missing, an export bundle of a permuted MI's size or none at all. A referenced texture list
-in another order is only a note. A map passes with Unreal's defaults for absent keys and fails on each setting, its LOD bias too. A base colour of a DXT5 EVE texture
-fails when it is not DXT5. An
+in another order is only a note. A map passes with Unreal's defaults for absent keys and fails on each setting, its LOD bias too. A biased map's first mip
+in the package is its LOD bias. A base colour of a DXT5 EVE texture
+fails when it is not DXT5. A cloth MIC (skinbake.py's cloth mode) passes with Raven's layer parameter its cloth MI
+lists, without a profile override where the manifest has none and with her profile where it has one. It fails on a
+profile override its manifest entry lacks or the reverse, its layer parameter as a global one or at another index, a
+layer parameter its cloth MI's json lacks or without that json, its base colour role not set. An
 import of SBO's folder is found in our container and nowhere else.
 Run: python3 -I tests/tools/verify_skin_test.py"""
 import copy
@@ -90,6 +94,41 @@ js = copy.deepcopy(good); js[0]['Properties']['CachedReferencedTextures'].revers
 fails, notes = v.check_mic(js, entry, master, 4200)
 assert fails == [] and len(notes) == 1, (fails, notes)
 
+# a cloth MIC (skinbake.py's cloth mode): parent the cloth MI, its base colour by the cloth MI's exact ParameterInfo (a
+# layer parameter on Raven's, which the cloth MI's json lists among its cached layer parameters), no profile override
+# where the cloth MI has none, the role the manifest names set
+L = 'EMaterialParameterAssociation::LayerParameter'
+cmaster = {'Type': 'Material', 'Package': '/Game/M/MA_CH_M_NA_53_Costume', 'Properties': {'CachedExpressionData': {
+    'ReferencedTextures': [{'ObjectPath': r + '.0'} for r in REFS] + [None], 'Parameters': {
+        'RuntimeEntries[2]': {'ParameterInfos': [{'Name': 'BakeNormal'}, {'Name': 'ShadingModelMask'}]}}}}}
+cmi = {'Type': 'MaterialInstanceConstant', 'Package': '/Game/Art/Character/PC/CH_P_EVE_11/Materials/MI_CH_NPC_Raven_01_Suit01', 'Properties': {
+    'CachedLayerParameters': {'RuntimeEntries[2]': {'ParameterInfos': [{'Name': 'Basecolor', 'Association': L, 'Index': 0}]}}}}
+centry = {'mic': '/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_MI_CH_NPC_Raven_01_Suit01', 'parent': cmi['Package'], 'kind': 'cloth',
+          'profile': '', 'override_profile': False, 'scalars': {}, 'vectors': {},
+          'textures': {'Basecolor': '/Game/Art/Character/SBO/Lily/Skin/T_SBO_lily_CH_NPC_Raven_01_Suit01_A_A'},
+          'params': [{'name': 'Basecolor', 'association': 'LayerParameter', 'index': 0}], 'roles': {'BaseColor': 'Basecolor'}}
+cgood = [{'Type': 'MaterialInstanceConstant', 'Name': 'MI_SBO_lily_MI_CH_NPC_Raven_01_Suit01', 'LoadedMaterialResources': [], 'Properties': {
+    'Parent': ref(centry['parent']), 'TextureParameterValues': [{'ParameterInfo': {'Name': 'Basecolor', 'Association': L, 'Index': 0},
+                                                                 'ParameterValue': ref(centry['textures']['Basecolor']), 'ExpressionGUID': '0-0-0-0'}],
+    'CachedReferencedTextures': [ref(r) for r in REFS] + [None]}}]
+assert v.check_mic(cgood, centry, cmaster, 10454, cmi) == ([], []), v.check_mic(cgood, centry, cmaster, 10454, cmi)
+def cbad(what, change, entry_change=None, parent=cmi):
+    js, e = copy.deepcopy(cgood), copy.deepcopy(centry); change(js[0]['Properties'])
+    if entry_change: entry_change(e)
+    assert v.check_mic(js, e, cmaster, 10454, parent)[0], what + ' passed'
+cbad('a profile override on a cloth MIC whose cloth MI has none', lambda p: p.update(bOverrideSubsurfaceProfile=True, SubsurfaceProfile=ref(entry['profile'])))
+cbad('the layer parameter as a global one', lambda p: p['TextureParameterValues'][0]['ParameterInfo'].update(Association=G, Index=-1))
+cbad('another layer index', lambda p: p['TextureParameterValues'][0]['ParameterInfo'].update(Index=1))
+cbad('a layer parameter its cloth MI lacks', lambda p: None, None, dict(cmi, Properties={'CachedLayerParameters': {}}))
+cbad('a layer parameter without the cloth MI json', lambda p: None, None, None)
+cbad('its base colour role not set', lambda p: p['TextureParameterValues'].clear(), lambda e: (e['textures'].clear(), e['params'].clear()))
+# where the cloth MI overrides the profile (MI_CH_P_EVE_06_Stocking) the cloth MIC sets hers with the override
+oj, oe = copy.deepcopy(cgood), dict(copy.deepcopy(centry), override_profile=True, profile=entry['profile'])
+oj[0]['Properties'].update(bOverrideSubsurfaceProfile=True, SubsurfaceProfile=ref(entry['profile']))
+assert v.check_mic(oj, oe, cmaster, 10454, cmi) == ([], []), v.check_mic(oj, oe, cmaster, 10454, cmi)
+oj[0]['Properties'].pop('bOverrideSubsurfaceProfile')
+assert v.check_mic(oj, oe, cmaster, 10454, cmi)[0], 'a cloth MIC without the profile override its manifest entry sets passed'
+
 tex = {'size': [4096, 4096], 'format': 'PF_DXT5', 'mips': 13, 'srgb': False, 'compression': 'TC_Default', 'lod_group': 'TEXTUREGROUP_Project07'}
 tj = [{'Type': 'Texture2D', 'SizeX': 4096, 'SizeY': 4096, 'PixelFormat': 'PF_DXT5', 'FirstMipToSerialize': 0, 'Mips': [{}] * 13,
        'Properties': {'SRGB': False, 'LODGroup': 'TextureGroup::TEXTUREGROUP_Project07'}}]
@@ -101,7 +140,11 @@ for what, change in (('DXT1', lambda o: o.update(PixelFormat='PF_DXT1')), ('size
                      ('LOD group by default', lambda o: o['Properties'].pop('LODGroup')), ('LOD bias', lambda o: o['Properties'].update(LODBias=1))):
     j = copy.deepcopy(tj); change(j[0])
     assert v.check_texture(j, tex), what + ' passed'
-j = copy.deepcopy(tj); j[0]['Properties']['LODBias'] = 1; assert v.check_texture(j, dict(tex, lod_bias=1)) == [], 'the LOD bias of the manifest failed'
+# SB's own textures with LOD bias n always have their first n mips stripped (FirstMipToSerialize n, the mip list whole:
+# CH_P_EVE_25_Upper_A 2048, bias 1, first mip 1, 12 mips; 25_Upper_ORM bias 2, first mip 2): the cook does the same
+j = copy.deepcopy(tj); j[0]['Properties']['LODBias'] = 1; j[0]['FirstMipToSerialize'] = 1
+assert v.check_texture(j, dict(tex, lod_bias=1)) == [], ('the LOD bias of the manifest failed', v.check_texture(j, dict(tex, lod_bias=1)))
+j[0]['FirstMipToSerialize'] = 0; assert v.check_texture(j, dict(tex, lod_bias=1)), 'a biased map with its top mip in the package passed'
 assert v.check_texture(tj, dict(tex, lod_bias=1)), 'a map without the LOD bias of the manifest passed'
 # a base colour cooked DXT1 for a DXT5 EVE texture (a masked suit's skin cut) fails, even when the manifest says DXT1
 a1 = dict(tex, kind='A', srgb=True, format='PF_DXT1', source_settings={'format': 'PF_DXT5'})
