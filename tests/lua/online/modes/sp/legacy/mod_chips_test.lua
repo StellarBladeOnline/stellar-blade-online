@@ -3,8 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/legacy/announcer.lua's run modifiers (A.setMods): chips (a plate, an icon, the name and two short
 -- lines: the modifier's upShort and downShort) in the right column under the enemy roster. The full up and down text
--- is the roll splash's. Every modifier of online/modes/sp/legacy/generated.lua has both short lines and fits its plate,
--- and the plate stays narrow. They cover none of the partner card and its status strip
+-- is the roll splash's. Every modifier of online/modes/sp/legacy/generated.lua has both short lines and fits its plate.
+-- The plate stays narrow. They cover none of the partner card and its status strip
 -- (online/partner/hud.lua: x 96-840, y 8-316), the feed, chat and chat pad (online/session: x 96-1896, y 330-1400),
 -- the hazard banner (x 1536-2304, y 240-330), the roster (right edge, y 330-830) or EVE's HP (bottom-left). Layout
 -- units: the viewport is 3840x2160 slate units. Fake UMG objects record each slot's anchors, alignment, size and

@@ -1,9 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- online/modes/sp/legacy/main.lua: the boss watchdog never starts a boss phase again, and never re-picks a boss, while a
--- live enemy the player can see stands in the arena. Match 12-07: the game set its pool flag on wave 19's live CH_M_NA_46,
--- SP counted the arena as empty and Abaddon came next to it. A second boss while THE boss lives is taken out.
+-- online/modes/sp/legacy/main.lua: the boss watchdog never starts a boss phase again while a live enemy the player can
+-- see stands in the arena. It never re-picks a boss in that time either. Match 12-07: the game set its pool flag on
+-- wave 19's live CH_M_NA_46, SP counted the arena as empty and Abaddon came next to it. A second boss while THE boss
+-- lives is taken out.
 -- The wait is bounded (rlHolderBound): a holder out of battle is brought next to Eve at 45 s and parked at 90 s.
 -- A holder in battle fights, even when it stands still. It is never moved or parked.
 -- main.lua runs only in game, so this test loads the functions it needs from the source with fake bodies.
