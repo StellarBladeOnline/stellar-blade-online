@@ -16,7 +16,8 @@
 -- Model.ARM s after the open (the Enter that opened it). The input comes back BACK s after a close. It closes on Back,
 -- in a fight, in a cutscene or with EVE down, with no class, when its view goes (a map change) and on stop() (sbo off).
 -- o: kit, model (model.lua's), words() (ui/text's table), keep (core/keep.lua), log(line), now() in seconds,
--- fighting(), away(), busy() (another SBO screen is open), say(f) (a notice: f(words) its text).
+-- fighting(), away(), busy() (another SBO screen is open), say(f) (a notice: f(words) its text), back() (optional,
+-- called after a close on Back: the opener goes back one menu).
 local Skills=require('fight.classes.burst.skills')
 local Layout=require('fight.classes.ui.tree.layout')
 local Icons=require('fight.classes.ui.tree.icons')
@@ -232,7 +233,9 @@ function View.new(o)
         local w=words()
         if word=='back' then
             kit.sound('back')
-            return close()
+            close()
+            if o.back then o.back() end
+            return
         elseif word=='up' or word=='down' or word=='left' or word=='right' then
             model.move(word)
             said=''
