@@ -15,7 +15,7 @@ degree tilt of the normal at a material border go over SB's limit, a 5 degree ti
 texture lacks is over, one EVE has is not. A tone step at a border between the bake's sources is flagged along it, one EVE
 has too, a ramp or EVE's paint are not. A suit with such a step shows it on its sheet, in its slot's JSON and in its fail lines. Painted skin left EVE's, alpha flips, streak patches, the Lua map lookup and
 the object paths are checked too. A suit draws and keeps cached the normal map its MIC sets under its master's name. A patch of 1 cm2 fails a suit and main then exits 1, one of 0.99 cm2 exits 0. Bad
-input exits 2, a plan, manifest or suit that lacks a key too, a plan or manifest that is no JSON object too.
+input exits 2, a plan, manifest or suit that lacks a key too, a plan or manifest that is no JSON object too, a source map of another size than its slot's maps too.
 Run: python3 -I tests/tools/skincheck_test.py"""
 import importlib.util
 import os
@@ -180,6 +180,12 @@ try: R5 = c5.run('x/CH_5.glb', 8, None)
 finally: sc.render = real5
 si5 = R5['parts']['skin']
 assert (got5['flag'][0] == 4).all() and si5['step_over'] >= 1000 and abs(si5['step_largest_cm'] - 16) < 0.5 and R5['fails'] == [f"tone step {si5['step_largest_cm']:.2f} cm"], (got5, si5, R5['fails'])
+# a source map of another size than the slot's base colour and EVE's texture is an input error: the rule cannot run, the
+# suit must not pass for that
+slot5['source'] = src5[::2, ::2]; sc.render = lambda parts, v, size: (None, np.zeros(2, int), np.arange(2), None)
+try: c5.run('x/CH_5.glb', 8, None); raise AssertionError('a source map of 512 px on a 1024 px slot passed')
+except sc.InputError as e: assert 'source map' in str(e), e
+finally: sc.render = real5
 
 # 6. the Lua map: mesh and material key first, then the material; a value with no MIC is an input error
 mics = {'/G/M1.M1': 'm1', '/G/M2.M2': 'm2'}; lua = {'/G/S.S|/G/A.A': '/G/M1.M1', '/G/A.A': '/G/M2.M2', '/G/B.B': '/G/X.X'}

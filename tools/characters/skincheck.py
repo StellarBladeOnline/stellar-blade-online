@@ -43,7 +43,7 @@
 # tone, orange painted skin left EVE's, green streaks, yellow tone steps, red seam spots over the limit, cyan cracks). Per group
 # check__<group>.tsv, the suits sorted by flagged area. Exit 0 clean, 1 a flag over its limit, 2 an input error (a
 # missing glb, census triangles, MIC texture or key of the plan, manifest or glb, a plan or manifest that is no JSON
-# object, a Lua value that names no MIC of the manifest). With --meshes a census mesh that has no glb in the plan's export roots is listed as "no game file".
+# object, a Lua value that names no MIC of the manifest, a source map whose size is not its slot's base colour's and EVE's). With --meshes a census mesh that has no glb in the plan's export roots is listed as "no game file".
 import sys, os, json, time, glob, collections, importlib.util
 import numpy as np
 
@@ -435,7 +435,9 @@ class Check:
                 info.update(mic=p['mic'], plain=p['plain'], skin_rule='plain' if p['plain'] else 'paint map' if p.get('paint') is not None else 'median')
                 count('evetone', info, tri_patches(p['P'], p['F'], fl)); info['skin_seen_cm2'] = skin_cm2
                 share, pt, (ry, rx) = stripe_flags(s.stripe_mask(p['base_file'], p['eve_file']), p['P'], p['F'], p['uv'], sn); flag[i][(share > 0) & (flag[i] == 0)] = 3; count('streaks', info, pt)
-                if p.get('source') is not None and p['source'].shape == p['base'].shape[:2] == p['eve'].shape[:2]:
+                if p.get('source') is not None:
+                    if not p['source'].shape == p['base'].shape[:2] == p['eve'].shape[:2]:
+                        raise InputError(f"{p['name']}: source map {p['source'].shape[0]} px, base colour {p['base'].shape[0]} px, EVE's {p['eve'].shape[0]} px")
                     ft, lp, si = step_flags(p['base'] * p['tint'], p['eve'] * p['eve_tint'], p['source'], p['uv'], p['F'], p['P'], sn,
                                             None if p.get('paint') is None else p['paint'][..., 0])
                     flag[i][ft & (flag[i] == 0)] = 4; info.update(si); steps += lp
