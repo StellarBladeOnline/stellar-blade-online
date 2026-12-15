@@ -53,7 +53,7 @@ local function fake(f)
         left=function() return f.left==true,f.left_why end,
         arena=function(tier)
             if f.noarena then return nil,f.noarena end
-            f.trip=tier; return 'r1-0-'..T..'-1','started'
+            f.trip,f.runs=tier,(f.runs or 0)+1; return 'r1-0-'..T..'-'..f.runs,'started'
         end,
         result=function(run) return f.result and f.result.run==run and f.result or nil end,
     }
@@ -82,6 +82,8 @@ local function fake(f)
         clock=function() return f.now end,
         unix=function() return f.unix end,
         spots=SPOTS,
+        grades=f.grades,
+        tier=f.etier and function() return f.etier end,
     })
     return f
 end
@@ -367,6 +369,55 @@ do
     local ok,why=f.raid.go(2)
     assert(ok==false and why:find('a moment ago',1,true) and f.points==100 and not f.trip and f.files[PATH]==nil,
         tostring(why))
+end
+
+-- Grade points (grades.lua) over a fake file: an arena win pays rank x tier before its seeds, under the kill's key. The
+-- arena's tier is the home tier: tier 2 is rank 1. A later win that day a third, a tier below EVE's half, 1 at least.
+local Grades=require('world.raids.grades')
+local function wallet(g)
+    g.grades=Grades.new({save=function() return 'save' end,read=function() return g.gfile or '' end,
+        write=function(_,text) if g.gfail then return false end g.gfile=text return true end,log=function() end})
+    return g
+end
+local function win(f,tick_more,refuse)
+    assert(f.raid.go(2))
+    f.refuse_pay=refuse
+    local run=f.files[PATH]:match(' (%S+)$') -- the arena's run id, in the pending trip
+    f.result={run=run,tier=2,final=true,ended='won'}; f.left=true; tick(f,tick_more or 4)
+    return run
+end
+do
+    local f=fake(wallet({})); tick(f)
+    local run=win(f)
+    local key='raid2@'..DAY..'#'..run
+    assert(f.grades.have()==2 and f.gfile=='v1 grades\npaid '..key..' 2\n' and count(f,key)==1,tostring(f.gfile))
+    local t=f.told[#f.told]
+    assert(t[1]=='paid' and t[2]==50 and t[3]==140 and t[4]==2 and t[5]==2,table.concat(t,' '))
+    f.unix=f.unix+3600; f.result=nil; f.left=nil; tick(f)
+    win(f); assert(f.grades.have()==3,f.grades.have()) -- a third of 2: 1
+end
+do
+    local f=fake(wallet({etier=3})); tick(f)
+    win(f); assert(f.grades.have()==1) -- one tier below EVE: half of 2
+end
+-- The ledger refuses: the points are paid once, the seeds after, a Lua reload between them pays no point twice.
+do
+    local f=wallet({}); fake(f); tick(f)
+    local run=win(f,2,'busy')
+    assert(f.raid.state().phase=='pay' and f.grades.have()==2 and #f.ledger==1)
+    local file=f.files[PATH]
+    local g=wallet({gfile=f.gfile})
+    local again=fake({files={[PATH]=file},ledger=f.ledger,points=f.points,grades=g.grades}); tick(again,4)
+    assert(count(again,'raid2@'..DAY..'#'..run)==1 and g.grades.have()==2 and again.files[PATH]==nil)
+    assert(#again.told[#again.told]==3,'a point paid before the reload is not told again')
+end
+-- The wallet's write fails: no seeds either, the kill stays in the pending file. Then both once.
+do
+    local f=wallet({gfail=true}); fake(f); tick(f)
+    local run=win(f,2)
+    assert(f.raid.state().phase=='pay' and count(f,'raid2@')==0 and f.files[PATH]=='kill 2 '..run)
+    f.gfail=false; tick(f,2)
+    assert(count(f,'raid2@'..DAY..'#'..run)==1 and f.grades.have()==2 and f.files[PATH]==nil)
 end
 
 print('raid_test: all passed')

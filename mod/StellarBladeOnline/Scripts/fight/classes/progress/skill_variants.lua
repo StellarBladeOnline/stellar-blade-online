@@ -1,0 +1,32 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- fight/classes/progress/skill_variants.lua: the variant of every class skill, by its id, data only. A variant is
+-- another way to play the skill: it gives something and takes something. steps.lua puts it on the skill's numbers
+-- after the steps bought, while it is on, so the nodes still count. Its name and what it does are the skill's id in
+-- the variants table of ui/text/'s classes. Each change, in order:
+--   [1]     a number of skill_nodes.lua, cost or cooldown, or a list of them
+--   times   the number times that
+--   plus    then that added
+--   most    then that at most
+-- What it does names the numbers of steps.lua's Steps.says in the same order.
+return {
+    heal_pulse={{'heal',times=1.6},{'cooldown',plus=8}},                       -- Slow pulse
+    vital_strike={{'rate',times=1.4},{'heal',times=0}},                        -- Blood price
+    second_wind={{'cooldown',times=0.5},{'heal',times=0.5}},                   -- Last breath
+    mending_field={{'size',times=1.5},{'heal',times=0.7}},                     -- Wide field
+    sentry={{'hit',times=2},{'every',times=2},{'cost',plus=-100}},             -- Heavy sentry
+    shield_boost={{'cost',plus=-200},{'time',times=0.5}},                      -- Quick plate
+    brace={{'less',times=1.5,most=60},{'time',times=0.5}},                     -- Iron stance: 60 % is the limit of cuts
+    barrier={{'time',times=1.6},{'cost',plus=200}},                            -- Long wall
+    beta_battery={{'beta',times=0.5},{'cooldown',times=0.5},{'cost',times=0.5}}, -- Trickle cell
+    shockwave={{{'hit','again'},times=1.5},{'reach',times=0.6}},               -- Focused wave
+    ricochet={{'hit',times=1.6},{'time',times=0.5}},                           -- Short fuse
+    scanner={{'mark',plus=10,most=45},{'time',times=0.5}},                     -- Bright mark: 45 at most (docs)
+    long_shot={{'after',times=0},{'hit',times=0.65}},                          -- Snap shot
+    counter_window={{'longer',times=2},{'time',times=0.5}},                    -- Narrow window
+    surge={{'attack',times=1.5},{'heal',times=0}},                             -- Red surge
+    stasis={{'cost',plus=-200},{{'normal','elite','boss'},times=0.7}},         -- Cheap freeze
+    shield_breaker={{'reach',times=1.5},{{'breaks','boss'},times=2/3}},        -- Wide break
+    slow_field={{'reach',times=0.75},{'time',times=1.4}},                      -- Deep field
+}

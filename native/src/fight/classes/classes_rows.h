@@ -3,9 +3,10 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Written by hand. mod/.../fight/classes/rows/list.lua lists the same rows for the read-back.
 // The class skills' batch (kClassesRecipe): 11 TargetFilterTable rows, then 80 EffectTable rows, then the 11 rows of
-// the Burst skills, then one CharacterTable row. The skills of fight/classes/classes.lua start the first 45 effects
-// (9101001 to 9101096) and Field. A skill is one row put on EVE (core/effect.lua). She is the caster of every row it
-// starts, so the damage counts as hers. The batch needs no pak and nothing of Survival Protocol.
+// the Burst skills, then one CharacterTable row, then the 2 EffectTable rows of Field dressing (9101234, 9101235). The
+// skills of fight/classes/classes.lua start the first 45 effects (9101001 to 9101096) and Field. A skill is one row put
+// on EVE (core/effect.lua). She is the caster of every row it starts, so the damage counts as hers. The batch needs no
+// pak and nothing of Survival Protocol.
 //
 // The node steps' rows: 35 effects (AfterGlow 9101112, Cover 9101143, 9101201 to 9101233), 6 filters (9101911 to
 // 9101916) and the CharacterTable row (9102301). fight/classes/progress/skill_nodes.lua names each field that Lua
@@ -31,6 +32,14 @@
 // at once with no target. FinishAttack's own last two steps end the chain. No row here writes a skill's CoolTime
 // (+0x124) or UseEnergyAmount (+0x130): both are for Lua to write into the live rows, so the read-back does not check
 // them.
+//
+// Field dressing (fight/classes/tools/dressing.lua) is SBOClass_Dressing, a loop on EVE herself like ShieldFlow, and
+// SBOClass_DressingHeal. 0x141bc5780 adds up the time of each tick, starts the loop's effects once that reaches
+// LoopIntervalTime (1 s) and counts from 0 again. It tests the end of the life first (0x141bc7f10), so the third heal
+// would never come with a life of 3 s. With 3.5 s there are three heals, after 1, 2 and 3 s, and no fourth. On a body
+// whose life state (+0x2600) is not 1 or 6 the tick ends an effect unless 0x141bc6a90 finds its row's bPlayOnDead
+// (+0x3f2, set by 0x14264fd50 of its FBoolPropertyParams at 0x145df9220) set. Dressing keeps the template's 0
+// (classes_rows_test.cpp's model of Item_Heal_Grenade_Area), so the heal ends when EVE goes down.
 //
 // Every template is a shipped row of build 26123051 or a row added earlier in this batch. What a shipped template
 // holds for its own job is written over: flags, shows, delays, end conditions, end chains, its potion upgrade. The
@@ -469,6 +478,12 @@ constexpr Patch kClassesPatches[] = {
     {0x198, Kind::string, 0, ""},                 // ExpansionValue1
     // SBOClass_Field, the CharacterTable row
     {0x220, Kind::names, 0, "SBOClass_FieldSetup|Off_Hud|Item_Check|DisableRuleMoveBlockArea"}, // DefaultEffectArray
+    // Field dressing (fight/classes/tools/dressing.lua).
+    // SBOClass_Dressing
+    {0x19c, Kind::f32, 3.5f, nullptr},                // LifeTime
+    {0x1f0, Kind::names, 0, "SBOClass_DressingHeal"}, // LoopTargetEffectAliasArray
+    // SBOClass_DressingHeal
+    {0x174, Kind::f32, 10.0f, nullptr}, // CalculationValue
 };
 constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
@@ -574,6 +589,8 @@ constexpr Row kClassesRecipe[] = {
     {Table::skill, "SBOClass_Burst4", "P_Eve_Sword_Burst_MeleeCombatBuff1_1", 9102004u, 218, 3},
     {Table::skill, "SBOClass_VitalStrike", "P_Eve_Sword_Burst_FinishAttack1_1", 9102005u, 221, 8},
     {Table::character, "SBOClass_Field", "Item_HealGrenade", 9102301u, 229, 1},
+    {Table::effect, "SBOClass_Dressing", "SBOClass_ShieldFlow", 9101234u, 230, 2},
+    {Table::effect, "SBOClass_DressingHeal", "SBOClass_SurgeHeal", 9101235u, 232, 1},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

@@ -120,19 +120,36 @@ pass=function(line) status=SAVE..'slot=coop index=1 marker=none saves=coop\n'..l
 M.sp_raid={list=function() return {} end,points=function() return 0 end,keys=function() return ledger end,
     pay=function(key,amount) ledger[#ledger+1]={kind='pay',key=key,amount=amount,state='done'} return amount end}
 local said={}
-M.tell=function(f) said[#said+1]=f(setmetatable({raid_glow={new='glow %d %s',colours={'','','C3'}}},{__index=function()
-    return setmetatable({},{__index=function() return '' end}) end})) end
+local EN=require('ui.text').en
+M.tell=function(f) said[#said+1]=f(setmetatable({raid_glow={new='glow %d %s',colours={'','','C3'}}},{__index=EN})) end
 local glow_text=nil
 local GLOW='sbo-raid-glow-76561198000000000-1.txt'
+-- The grade points' files by name; a name in denied cannot be read.
+local grade_files,denied={},{}
 M.link.read_file=function(name)
     if name==GLOW then return glow_text end
-    return nil,nil,2
+    if denied[name] then return nil,name..': Permission denied',13 end
+    if grade_files[name] then return grade_files[name] end
+    return nil,name..': No such file or directory',2
 end
-M.link.write_file=function(name,text) assert(name==GLOW,name) glow_text=text return true end
+M.link.write_file=function(name,text)
+    if name:find('^sbo%-raid%-grades%-') then grade_files[name]=text return true end
+    assert(name==GLOW,name) glow_text=text return true
+end
 local asks={}; M.ask=function(line) asks[#asks+1]=line return function() return true end end
 stand(at('W1')); pass('raid=idle why=none tier=0'); assert(asks[#asks]:find('^raid spawn 3 '),asks[#asks])
 pass('raid=up why=none tier=3 guid=7'); pass('raid=killed why=none tier=3 guid=7 hp=0 killer=1')
 assert(#ledger==1 and ledger[1].key:find('^raidzW1t3@') and ledger[1].amount==5,ledger[1] and ledger[1].amount)
+-- the kill paid grade points under the same key: its body's rank x 3, EVE's tier 1 below the boss's. The notice says both.
+local Grades,Bodies=require('world.raids.grades'),require('world.raids.zones.bodies')
+local GRADES='sbo-raid-grades-76561198000000000-1.txt'
+local row=math.tointeger(tonumber(asks[#asks-1]:match('^raid spawn 3 (%d+)') or asks[#asks]:match('^raid spawn 3 (%d+)')))
+local body
+for _,b in ipairs(Bodies.LIST) do if b.rows[1][2]==row then body=b end end
+local points=Grades.reward(Grades.rank(body.home),3,true,1)
+assert(grade_files[GRADES]=='v1 grades\npaid '..ledger[1].key..' '..points..'\n',grade_files[GRADES])
+assert(M.raid_grades.have()==points)
+assert(said[#said]==EN.raids.paid:format(5,5)..' '..EN.raids.graded:format(points,points),said[#said])
 -- that kill unlocked the glow of tier 3: one notice, before the seeds'. A colour picked on the page reaches the sword's
 -- own instances at the next passes. Off, Online and sbo off give the sword its values back and write nothing after.
 local glows=0
@@ -228,5 +245,38 @@ end
 pass('raid=killed why=none tier=6 guid=8 hp=0 killer=1')
 assert(raised and #ledger==paid+1 and ledger[#ledger].key:find('^raidzG3t6@'),'the kill is paid')
 M.tell=tell_was
+-- the god spot paid rank 4 x 6. raid_grades for other modules: spend once a key; nothing in Online.
+assert(M.raid_grades.have()==points+24,M.raid_grades.have())
+assert(M.raid_grades.spend('variant-test',points+24)==true and M.raid_grades.have()==0)
+local ok,why=M.raid_grades.spend('variant-test',1)
+assert(not ok and why==Grades.SPENT)
+assert(grade_files[GRADES]:find('\nspent variant%-test '..(points+24)..'\n$'),grade_files[GRADES])
+M.online=function() return true end
+ok,why=M.raid_grades.have()
+assert(ok==nil and why=='grade points are off in Online' and not M.raid_grades.spend('x',1))
+M.online=online_was
+-- sbo raid grades says the wallet in one line
+ok,why=M.commands.raid('grades')
+assert(ok and why=='grade points: 0 (2 kills paid, 1 spends)',why)
+-- another save: its file is read, or its .tmp when a rename failed after the remove. A file that cannot be read is no
+-- empty wallet: no answer until it reads.
+status=SAVE..'slot=coop index=2 marker=none saves=coop\nraid=idle why=none tier=0'
+grade_files['sbo-raid-grades-76561198000000000-2.txt.tmp']='v1 grades\npaid x 7\n'
+assert(M.raid_grades.have()==7)
+status=SAVE..'slot=coop index=3 marker=none saves=coop\nraid=idle why=none tier=0'
+denied['sbo-raid-grades-76561198000000000-3.txt']=true
+assert(M.raid_grades.have()==nil and M.raid_grades.spend('x',1)==false)
+denied={}
+assert(M.raid_grades.have()==0)
+-- a replay save (coop slot 5) has the wallet of the save it was made from, as its class; one of an unknown save none
+local source=M.story_replay.source
+status=SAVE..'slot=coop index=4 marker=none saves=coop\nraid=idle why=none tier=0'
+M.story_replay.source=function() return 2 end
+assert(M.raid_grades.have()==7,tostring(M.raid_grades.have()))
+M.story_replay.source=function() return false end
+ok,why=M.raid_grades.have()
+assert(ok==nil and why:find('unknown save') and not M.raid_grades.spend('x',1),tostring(why))
+M.story_replay.source=source
+assert(M.raid_grades.have()==0)
 M.escalation=nil; bt.me=me
 io.stdout:write('world.raids wiring_test ok\n')

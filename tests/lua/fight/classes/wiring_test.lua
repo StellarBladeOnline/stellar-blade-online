@@ -21,7 +21,9 @@
 -- escalation off: no skill changes and nothing is lost. A replay save has the files of its real save.
 -- The class tree page on the Modes tab under the class page and sbo class tree, take and try: a step bought is in the
 -- live row (rows/live.lua) with the next pass, a tried one is not while a friend is linked.
--- The four Burst buttons (burst/): the class's skills on them, a start, the gauge opened, sbo class burst, EVE's own
+-- Field dressing (tools/dressing.lua): under 30 % HP by itself, its notice, its wait over a class change and another save.
+-- A skill's variant bought with grade points and switched.
+-- A class has its own skills alone. The four Burst buttons (burst/): the class's skills on them, a start, the gauge opened, sbo class burst, EVE's own
 -- again wherever the tools are off, after sbo off and with an older native part.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
@@ -156,8 +158,8 @@ status=COOP:gsub('index=2','index=4')..READY
 assert(M.classes.state()==nil and M.classes.pick('lancer')==true and M.classes.use(1)==true)
 status=COOP..READY -- The first save again, read by sbo class alone.
 assert(select(2,M.run('class')):find('Scanner 35 s: ready;',1,true))
-assert(select(2,M.run('class')):find('^class: lancer %(Scanner 35 s: ready; Long shot 35 s: ready%), rows in, '
-    .."grenade button: the game's %(not read yet%), Burst buttons: 1 own, 2 own, 3 own, 4 own %(no burst line yet%), "
+assert(select(2,M.run('class')):find('^class: lancer %(Scanner 35 s: ready; Long shot 35 s: ready; '
+    ..'Field dressing 180 s: ready%), rows in, '.."grenade button: the game's %(not read yet%), Burst buttons: 1 own, 2 own, 3 own, 4 own %(no burst line yet%), "
     ..'band a$'))
 -- where the tools are off
 local function swap(of,name,value,key)
@@ -524,20 +526,57 @@ friend_linked=true; quarter(); num('Mark','CalculationValue',-26)
 assert(M.run('class','try','scanner','3','9')==false and M.run('class','try','off')==false)
 friend_linked=false; quarter(); num('Mark','CalculationValue',-35)
 assert(M.run('class','try','off')); quarter(); num('Mark','CalculationValue',-26); num('Mark','LifeTime',10.4)
+-- a variant: the page buys it with world.raids' grade points (export raid_grades) out of a fight while the skill is
+-- ready, the live row has its numbers with the next pass, sbo class names it, the test word switches it, refused with a
+-- friend linked. world.raids off: its stub has no points
+local real,points,spent=M.raid_grades,100,{}
+M.raid_grades={have=function() return points end,spend=function(key,n)
+    if spent[key] then return false,'already spent' end
+    points,spent[key]=points-n,n
+    return true
+end}
+assert(M.run('class','ready'))
+Player.engaged=function() return true end
+ok,note=spot(M.class_tree_page,'scanner_variant').select()
+assert(ok==false and note==W.classes.why_fight and points==100,note)
+Player.engaged=function() return false end
+assert(M.classes.use(1)==true)
+ok,note=spot(M.class_tree_page,'scanner_variant').select()
+assert(ok==false and note==W.classes.why_wait:format(35) and points==100,note)
+assert(M.run('class','ready'))
+ok,note=spot(M.class_tree_page,'scanner_variant').select()
+assert(ok and note=='Bright mark is on.' and points==40 and spent['class-variant-scanner']==60,note)
+holds(0,0,'1.0','-','lancer earned=20000 xp=7500 scanner=10.1.0.0.0.0:on long_shot=1.0.0.0.0.0\n')
+assert(spot(M.class_tree_page,'scanner_variant').value=='On')
+quarter(); num('Mark','CalculationValue',-36); num('Mark','LifeTime',5.2)
+ran,line=M.run('class'); assert(ran and line:find('ready), variants: Bright mark, rows in',1,true),line)
+assert(M.run('class','try','scanner','2','2')) -- Steps tried keep the variant bought.
+quarter(); num('Mark','CalculationValue',-36); num('Mark','LifeTime',5.4)
+assert(M.run('class','try','off')); quarter(); num('Mark','LifeTime',5.2)
+friend_linked=true
+ran,line=M.run('class','variant','scanner','off')
+assert(ran==false and line=='sbo class variant is a test word: not with a friend linked',line)
+friend_linked=false
+ran,line=M.run('class','variant','scanner','off'); assert(ran and line=='class variant: Bright mark is off.',line)
+quarter(); num('Mark','CalculationValue',-26); num('Mark','LifeTime',10.4)
+M.raid_grades=require('main.loader').STUB
+ran,line=M.run('class','variant','long_shot','buy'); assert(ran==false and line==W.classes.steps.why_grades,line)
+M.raid_grades=real
 -- the Modes tab lists the page: it opens on its first row
 local opened
 for _,tab in ipairs(M.hub_tabs()) do
     if tab.id=='modes' then tab.enter(M.class_tree_page,function(row) opened=row.id; return true end); tab.enter() end
 end
 assert(opened=='xp','the tree page is not on the Modes tab')
--- a replay save has the class, the steps and the XP of the save it was made from, one of an unknown save none
+-- a replay save has the class, the steps, the variants and the XP of the save it was made from, one of an unknown
+-- save none
 local source=M.story_replay.source
 files['sbo-class-7656-4.txt']=nil
 status=COOP:gsub('index=2','index=4')..READY; assert(M.classes.state()==nil and M.classes_page.title(W)=='Class')
 M.story_replay.source=function() return 2 end
 assert(M.classes.state()=='lancer' and spot(M.class_tree_page,'xp').value=='7500 / 25000')
 assert(M.run('class','take','long_shot','1'))
-holds(0,0,'1.0','-','lancer earned=20000 xp=7000 scanner=10.1.0.0.0.0 long_shot=2.0.0.0.0.0\n')
+holds(0,0,'1.0','-','lancer earned=20000 xp=7000 scanner=10.1.0.0.0.0:off long_shot=2.0.0.0.0.0\n')
 assert(files['sbo-class-progress-7656-4.txt']==nil)
 M.story_replay.source=function() return false end
 local id,no_key=M.classes.state(); assert(id==nil and no_key=='save' and M.class_tree_page.title(W)==nil)
@@ -614,7 +653,7 @@ files['sbo-class-7656-2.txt']='v1 class=lancer\n'
 -- The Burst buttons (burst/) over the fake tables: the class's skills on them, their start, the gauge, EVE's own four
 -- back. The rows line of the native part says that ours are in the tables.
 local BURST='burst=%d/1600 open=%d cool=0.0,0.0,0.0,0.0\n'
-local IN='classes=rows added=103/103 asks=1 spawns=0\n'
+local IN='classes=rows added=105/105 asks=1 spawns=0\n'
 local function points(want) -- The four buttons, - for EVE's own as shipped.
     local out={}
     for i,b in ipairs(Skills.BUTTONS) do
@@ -671,6 +710,24 @@ ct.burst={1}; frame(); seconds(3); assert(slot_skills.SBOClass_Burst1.UseEnergyA
 buttons('splicer'); quarter(); points('Burst1 Burst2 - -')
 files[FILE]=file(0,0,'1.0','-','splicer earned=1000 xp=1000\n'); begin(); quarter(); points('Burst1 Burst2 - -')
 assert(M.run('class','take','slow_field')); quarter(); points('Burst1 Burst2 Burst3 -')
+buttons('vitalist'); quarter(); first=#asks
+-- no class has a skill of another on its buttons or its wheel, and Second wind opens for the Vitalist alone
+for _,c in ipairs(require('fight.classes.classes').LIST) do
+    files['sbo-class-7656-2.txt'],files[FILE]='v1 class='..c.id..'\n',
+        file(0,0,'1.0','-',c.id..' earned=9000 xp=9000\n')
+    begin()
+    local opened,told=M.run('class','take','second_wind')
+    assert(opened==(c.id=='vitalist') and (opened or told=='class '..c.id..' has no skill second_wind'),told)
+    if c.id=='splicer' then assert(M.run('class','take','slow_field')) end
+    quarter()
+    local line,own=select(2,M.run('class')),Skills.OF[c.id]
+    for i in ipairs(Skills.BUTTONS) do assert(line:find(' '..i..' '..(own[i] or 'own'),1,true),line) end
+    for i=1,4 do
+        M.run('class','ready')
+        local from,used=#asks,M.classes.use(i)
+        assert(used==(c.tools[i]~=nil) and (#asks>from)==used,c.id..' '..i)
+    end
+end
 buttons('vitalist'); quarter(); first=#asks
 -- a closed gauge: the game's own row opens it, every 2 s until it is open, not in a cutscene
 local function opened()
@@ -735,6 +792,28 @@ points('- - - -'); M.off=false
 -- a Lua reload with the buttons ours, then sbo off
 quarter(); points('Burst1 VitalStrike - -')
 load(true); M.off=true; quarter(); points('- - - -'); M.off=false
+-- Field dressing
+buttons('lancer'); quarter()
+local function dressed() local n=0 for _,a in ipairs(asks) do if a:find(' 9101234$') then n=n+1 end end return n end
+local function with_hp(n) status=COOP..READY..IN..'burst=- hp='..n..'/1000\n' end
+local had,notice=dressed(),W.classes.dressed:format(3,180)
+with_hp(300); quarter(); assert(dressed()==had)
+with_hp(299)
+local photo=M.photo_state
+M.photo_state=function() return '1' end; quarter(); assert(dressed()==had,'in photo mode'); M.photo_state=photo
+status=status:gsub('\n',' theater=LS_Boss_Intro\n',3); quarter(); assert(dressed()==had,'in a cutscene')
+with_hp(299); quarter(); assert(dressed()==had+1 and told(notice)==1)
+assert(select(2,M.run('class')):find('; Field dressing 180 s: ready in 180 s, runs 3 s more), rows in',1,true))
+-- it holds no tool and no class change back. The other class and another save find the same wait
+assert(M.classes.use(1)==true and select(2,M.run('class')):find('Field dressing 180 s: ready in 180 s',1,true))
+quarter(); M.run('class','ready'); quarter(); assert(dressed()==had+2)
+assert(M.classes.pick('tachyon')==true); seconds(100); assert(dressed()==had+2)
+assert(select(2,M.run('class')):find('Field dressing 180 s: ready in 80 s',1,true))
+files['sbo-class-7656-4.txt']='v1 class=tachyon\n'
+status=status:gsub('index=2','index=4'); assert(M.classes.pick('lancer')); quarter(); assert(dressed()==had+2)
+with_hp(299); assert(M.classes.pick('vitalist')); seconds(90); assert(dressed()==had+2)
+assert(not select(2,M.run('class')):find('Field dressing',1,true))
+assert(M.classes.pick('exoguard')); quarter(); assert(dressed()==had+3)
 -- an older native part: no button is ever pointed
 ct.missing=true
 buttons('vitalist'); seconds(3); points('- - - -'); ct.missing=false

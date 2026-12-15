@@ -3,8 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/rows/live.lua over fake tables that keep a number as the game does, in 4 bytes: nothing written before
 -- our rows are in; the fields of the steps bought, each once; a pass with nothing new looks no row up; another class
--- and a step back written; at most 20 rows a pass; a row that cannot be found is said once and tried again every 2 s,
--- while the others are written.
+-- and a step back written; a variant switched; at most 20 rows a pass; a row that cannot be found is said once and
+-- tried again every 2 s, while the others are written.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local L=require('fight.classes.rows.list')
 local now,ready,looks,writes,logs=0,false,0,{},{}
@@ -47,6 +47,13 @@ assert(rows.HealPulse.CalculationValue==35 and rows.PulseShield.CalculationValue
 for _=1,20 do assert(pass({'heal_pulse',{0,0,0,0,0,0}})==0) end
 -- one step: its own field alone
 n,fields=pass({'heal_pulse',{0,1,0,0,0,0}})
+assert(n==1 and fields=='HealPulse.CalculationValue' and rows.HealPulse.CalculationValue==36)
+-- the variant switched on and off with the same steps: written each time, nothing in between
+local slow={0,1,0,0,0,0,variant=true}
+n,fields=pass({'heal_pulse',slow})
+assert(n==1 and fields=='HealPulse.CalculationValue' and near(rows.HealPulse.CalculationValue,57.6),fields)
+assert(pass({'heal_pulse',slow})==0)
+n,fields=pass({'heal_pulse',{0,1,0,0,0,0,variant=false}})
 assert(n==1 and fields=='HealPulse.CalculationValue' and rows.HealPulse.CalculationValue==36)
 -- 0.14 is not a number the game's 4 bytes hold: written once, it holds
 n=pass({'counter_window',{10,10,10,0,0,0}})

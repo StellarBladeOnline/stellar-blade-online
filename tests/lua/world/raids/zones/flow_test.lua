@@ -436,11 +436,62 @@ end
 opened({id='G3',world='WasteLandB',max=6,god=true,at={0,0,0}})
 opened({id='G2',world='WasteLandB',max=5,fixed=true,at={0,0,0}})
 g=up(nil,6); g.tier=0; run(g,10); assert(#g.rows==0)
--- the same spot while escalation is closed: as any zone of that max
+-- the same spot without a difficulty tier: as any zone of that max
 local d=god(nil)
 local plain=world(); plain.o.zones[1]={id='G3',world='WasteLandB',max=6,at={0,0,0}}; walk(plain,0); plain.f.tick()
 assert(d.asks[1]==plain.asks[1] and d.f.status()==plain.f.status())
 d.status='raid=up why=none tier=6 guid=1'; d.f.tick(); run(d,1000)
 assert(#d.words==0 and #d.rows==0 and d.blinks==0)
+
+-- Grade points (world/raids/grades.lua) over a fake file: a kill pays its body's rank x tier before its seeds, under
+-- the same key, a third for the zone's later kill that day, half or a fifth below EVE's tier. The notice says them.
+local Grades=require('world.raids.grades')
+local function graded(h)
+    h.gfile,h.gfail=nil,false
+    h.o.grades=Grades.new({save=function() return 'save' end,read=function() return h.gfile or '' end,
+        write=function(_,text) if h.gfail then return false end h.gfile=text return true end,log=function() end})
+    return h
+end
+h=graded(world())
+local brute,raven=Bodies.of('brute'),Bodies.of('raven')
+assert(h.f.pay('G6',3,h.unix,nil,'raven')==true and h.o.grades.have()==9) -- rank 3 x 3
+assert(h.gfile=='v1 grades\npaid '..F.key('G6',3,h.unix)..' 9\n' and h.ledger[1].key==F.key('G6',3,h.unix))
+local t=h.told[#h.told]
+assert(t[1]=='paid' and t[2]==15 and t[3]==515 and t[4]==9 and t[5]==9,table.concat(t,' '))
+h.unix=h.unix+900; assert(h.f.pay('G6',3,h.unix,nil,'raven') and h.o.grades.have()==12) -- a third: 3
+h.unix=h.unix+900; assert(h.f.pay('G5',4,h.unix,6,'brute') and h.o.grades.have()==13) -- rank 1 x 4, two below: 1
+h.unix=h.unix+900; assert(h.f.pay('G3',6,h.unix,6,'brute',true) and h.o.grades.have()==37) -- a god spot: 4 x 6
+assert(brute.home==1 and raven.home==5)
+-- no body (an old caller): seeds only
+h.unix=h.unix+900; assert(h.f.pay('G2',2,h.unix) and h.o.grades.have()==37 and #h.told[#h.told]==3)
+-- the ledger refuses: the points are paid once at the first try, the seeds at the retry with the points' notice
+h=graded(world())
+local take=h.o.sp.pay
+h.o.sp.pay=function() return nil,'a run is on' end
+assert(h.f.pay('G6',2,h.unix,nil,'raven')==false and h.o.grades.have()==6 and #h.ledger==0)
+assert(h.f.pay('G6',2,h.unix,nil,'raven')==false and h.o.grades.have()==6)
+h.o.sp.pay=take
+assert(h.f.pay('G6',2,h.unix,nil,'raven')==true and h.o.grades.have()==6 and #h.ledger==1)
+t=h.told[#h.told]; assert(t[1]=='paid' and t[4]==6 and t[5]==6)
+-- the wallet's write fails: no seeds either, the kill waits. Then both once.
+h=graded(world()); h.gfail=true
+local fine,no=h.f.pay('G6',2,h.unix,nil,'raven')
+assert(fine==false and no==Grades.WRITE and #h.ledger==0 and h.o.grades.have()==0)
+h.gfail=false
+assert(h.f.pay('G6',2,h.unix,nil,'raven') and #h.ledger==1 and h.o.grades.have()==6)
+-- the day's seeds earned: the capped notice with the points
+h=graded(world()); h.tier=1
+h.ledger[1]={kind='pay',key='raidzW1t1@'..day..'#1',amount=100,state='done'}
+assert(h.f.pay('G6',1,h.unix,1,'brute')==true and h.ledger[2].amount==0)
+t=h.told[#h.told]; assert(t[1]=='capped' and t[2]==1 and t[3]==1 and #h.words==0,t[1])
+-- through the flow: the drawn body's rank, the god spot's 4 x 6; the test boss pays nothing
+h=graded(world()); h.o.zones={{id='W3',world='WasteLandB',max=3,fixed=true,at={0,0,0}}}
+walk(h,0); h.f.tick(); local key=h.f.state().key
+h.status='raid=up why=none tier=3 guid=1'; h.f.tick(); h.status='raid=killed why=none tier=3 guid=1 hp=0 killer=1'
+h.f.tick(); assert(h.o.grades.have()==Grades.rank(Bodies.of(key).home)*3,h.o.grades.have())
+local d2=graded(god(2)); d2.status='raid=up why=none tier=6 guid=1'; d2.f.tick()
+d2.status='raid=killed why=none tier=6 guid=1 hp=0 killer=1'; d2.f.tick(); assert(d2.o.grades.have()==24)
+g=graded(up(1,6)); g.status='raid=killed why=none tier=6 guid=1 hp=0 killer=1'; g.f.tick()
+assert(g.o.grades.have()==0 and g.gfile==nil)
 
 print('flow_test ok')

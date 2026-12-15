@@ -41,6 +41,10 @@ nav('select')
 assert(lit().label=='Vitalist' and drawn.specs[1].kind=='header' and drawn.status=='Class','headings are skipped')
 nav('right')
 assert(drawn.detail=='Heal pulse, Vital strike, Second wind' and #picks==0,drawn.detail)
+-- every other class has Field dressing after its skills
+for _,c in ipairs(require('fight.classes.classes').LIST) do
+    assert((Page.tools(t,c):find(', Field dressing$')~=nil)==(c.id~='vitalist'),Page.tools(t,c))
+end
 nav('select')
 assert(picks[1]=='vitalist' and drawn.detail==t.notes.vitalist and lit().value=='Chosen')
 nav('down'); nav('down')

@@ -13,9 +13,14 @@
 -- leaves it on. Its export raid_glow gives online.partner the values it wrote.
 -- story.escalation's difficulty tier is read through M.escalation. A coop save has tier 1 (Dawn) at least. Without that
 -- module, or while its file cannot be read, it is nil and the zones run as they do without it. No kill raises it.
+-- Grade points (grades.lua), one wallet a coop save in sbo-raid-grades-<steamid>-<index>.txt: each raid kill pays them
+-- with its seeds. Export raid_grades for other modules: have() the points, or nil and why; spend(key, amount) true the
+-- first time for that key, or false and why ('already spent' for a key spent before). Off in Online. While this module
+-- is off its stub answers nil. A replay save (story.replay) has the wallet of the save it was made from, as
+-- fight.classes has its class: one of an unknown save has none.
 return {
-uses={'online.modes.sp','online.group','story.escalation','fight.classes'},
-exports={'raid','raid_page','raid_kiosk','raid_glow'},
+uses={'online.modes.sp','online.group','story.escalation','fight.classes','story.replay'},
+exports={'raid','raid_page','raid_kiosk','raid_glow','raid_grades'},
 new=function(M)
 local print=M.print
 local log=function(m) print('[SBO][RAID] '..tostring(m)..'\n') end
@@ -26,13 +31,49 @@ local function ids()
     local raw='\n'..(M.link and M.link.status() or '')
     return raw:match('\nmod=[^\r\n]* steamid=([1-9]%d*)'),raw:match('\nslot=coop index=(%d+)')
 end
--- The raid notices in the raids words of ui/text/: near; paid and refund with the amount and the total. The flow's
--- back is the refund: the page's back is the boss's time until it is back.
-local WORD={near='near',paid='paid',back='refund'}
+-- The raid notices in the raids words of ui/text/: near; paid and refund with the amount and the total; capped. The
+-- flow's back is the refund: the page's back is the boss's time until it is back. Two more numbers after the notice's
+-- own: a kill's grade points and their total, said after it (graded).
+local WORD={near='near',paid='paid',back='refund',capped='capped'}
 local function tell(id,...)
     local args=table.pack(...)
-    M.tell(function(t) return t.raids[WORD[id]]:format(table.unpack(args,1,args.n)) end)
+    M.tell(function(t)
+        local text=t.raids[WORD[id]]
+        local n=select(2,text:gsub('%%%d*d',''))
+        text=text:format(table.unpack(args,1,n))
+        if args[n+1] then text=text..' '..t.raids.graded:format(args[n+1],args[n+2]) end
+        return text
+    end)
 end
+-- Grade points (grades.lua): the save's key as the glow's below, Online apart, a replay save's that of its source save;
+-- the file through a .tmp and a rename.
+local Grades=require('world.raids.grades')
+local function grade_file(key) return 'sbo-raid-grades-'..key..'.txt' end
+local grades=Grades.new({
+    save=function()
+        if M.online() then return nil,'grade points are off in Online' end
+        if not M.slot_line() then return nil,Grades.UNREAD end
+        local ok,why=M.sbo_slot('grade points')
+        if not ok then return nil,why end
+        local id,index=ids()
+        if not id or not index then return nil,Grades.UNREAD end
+        local from=M.story_replay.source() -- nil: no replay save in play (or story.replay off).
+        if from==false then return nil,'a replay save of an unknown save has no grade points' end
+        return id..'-'..(from or index)
+    end,
+    -- nil while the file cannot be read (an error code other than 2, no such file); '' when neither it nor its .tmp
+    -- (a rename that failed after the remove) is there.
+    read=function(key)
+        for _,name in ipairs({grade_file(key),grade_file(key)..'.tmp'}) do
+            local text,_,code=M.link.read_file(name)
+            if text or code and code~=2 then return text end
+        end
+        return ''
+    end,
+    write=function(key,text) return M.link.write_file(grade_file(key),text)==true end,
+    log=log,
+})
+M.raid_grades={have=grades.have,spend=grades.spend}
 -- The glow of EVE's sword (glow/glow.lua), on a coop save only.
 local U=require('core.unreal')
 local function glow_file(key) return 'sbo-raid-glow-'..key..'.txt' end
@@ -91,6 +132,8 @@ M.raid=require('world.raids.raid').new({
     log=log,
     clock=os.clock,
     unix=os.time,
+    grades=grades,
+    tier=function() return M.escalation and M.escalation.tier() end,
 })
 -- Opens the menu on the raid page, its cursor on the first row pick is true for; a refusal logged and said.
 local function open(pick)
@@ -148,6 +191,7 @@ local zones=require('world.raids.zones.flow').new({
     say=function(key) M.tell(function(t) return t.raids[key] end) end,
     paused=function() return M.kit~=nil and M.kit.paused(true) end,
     blink=function() blink.tick(paint.actors()) end,
+    grades=grades,
 })
 paint=require('world.raids.zones.paint').new({U=U,
     ctx=function() local pc=U.controller() return pc and pc.Pawn end,clock=os.clock,log=log})
@@ -178,7 +222,7 @@ M.raid_page=require('world.raids.ui.page').new({
         local ok,why,shown,en=M.menu.open('online')
         if why then M.report(ok,why); M.say(shown or why,en) end
     end,
-    clock=os.clock,unix=os.time,log=log,glow=glow,
+    clock=os.clock,unix=os.time,log=log,glow=glow,grades=grades.have,
 })
 M.raid_kiosk=require('world.raids.kiosk').new({
     me=me,
@@ -188,6 +232,6 @@ M.raid_kiosk=require('world.raids.kiosk').new({
 })
 return require('world.raids.commands').new({status=M.raid.status,list=function() return sp.list() end,
     keys=function(prefix) return sp.keys(prefix) end,go=M.raid.go,leave=M.raid.leave,me=me,unix=os.time,
-    zones=zones.status,try=zones.try,gap=zones.gap})
+    zones=zones.status,try=zones.try,gap=zones.gap,grades=grades.status})
 end,
 }

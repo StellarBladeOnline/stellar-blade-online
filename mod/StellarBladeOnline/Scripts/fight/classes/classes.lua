@@ -38,6 +38,11 @@ local Classes={LIST={
         {id='slow_field',row={9101094,9101095,9101096},cooldown=50,active={8,6,4},near=9}}},
 },BY={}}
 for _,c in ipairs(Classes.LIST) do Classes.BY[c.id]=c end
+-- Field dressing, the self-heal of every class but the Vitalist (tools/dressing.lua). It is no tool: it starts by itself
+-- once EVE has less than under percent of her max HP. Its row heals 10 % of max HP after 1, 2 and 3 s.
+Classes.DRESSING={id='field_dressing',row=9101234,cooldown=180,active=3,under=30}
+-- Whether the class with that id has it.
+function Classes.dresses(id) return Classes.BY[id]~=nil and id~='vitalist' end
 -- What the Mending field's effects (9101203 and the ones it starts) show: their shows and every asset those name. The
 -- game loads a show at its first use. The field's loop starts about 1 s after the field is set up, as the first frame
 -- gap of a session did. wiring.lua keeps them loaded (core/keep.lua). Read in the game's paks, build 26123051.

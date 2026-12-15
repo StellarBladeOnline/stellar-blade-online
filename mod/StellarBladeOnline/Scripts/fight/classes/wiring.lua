@@ -11,6 +11,8 @@
 -- story missions Difficulty (story.escalation) counts and the skills used in a fight (progress/xp.lua). The difficulty
 -- tier opens the nodes. Every coop save has one, Dawn (1) from its first moment.
 -- The class tree page (ui/steps_page.lua, export class_tree_page, under the class page) and sbo class buy their steps.
+-- The page also buys a skill's variant (progress/skill_variants.lua) with world.raids' grade points (export
+-- raid_grades) and switches it out of a fight.
 -- The skills have their data (classes.lua, progress/skill_nodes.lua) and their table rows (rows/rows.lua, export
 -- class_rows, with the native link only: main/pass.lua asks them at the title and ticks them). classes.tick writes the
 -- numbers of the steps bought into the live rows (rows/live.lua).
@@ -28,6 +30,7 @@
 -- The game's four Burst buttons start the class's open skills where the tools are on (burst/): classes.tick puts them
 -- there or puts EVE's own back, classes.frame asks the native part for a start. class_rows.tick puts EVE's own back
 -- after sbo off, since main/pass.lua runs no classes.tick then.
+-- classes.tick also starts Field dressing, the self-heal of every class but the Vitalist (tools/dressing.lua).
 return {
 uses={'fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp','story.escalation',
     'story.replay','world.raids'},
@@ -91,6 +94,12 @@ local store=require('fight.classes.progress.store').new({
     write=function(key,text) return M.link.write_file(progress_file(key),text)==true end,
     keep=function(key,text) return M.link.write_file(progress_file(key..'.old'),text)==true end,
     say=function() M.tell(function(w) return w.classes.day_full end) end, -- Its only notice: day.
+    grades=function() return M.raid_grades end, -- The stub of an off world.raids has no points: refused.
+    busy=function(id) -- A variant changes out of a fight, while its skill neither cools down nor runs.
+        if fighting() then return 'fight' end
+        local left,runs=use.left(id)
+        if left>0 or runs>0 then return 'wait',math.ceil(math.max(left,runs)) end
+    end,
 })
 local StepsPage=require('fight.classes.ui.steps_page')
 local xp=require('fight.classes.progress.xp').new({store=store,tier=tier,fighting=fighting,clock=os.clock,log=log,
@@ -138,7 +147,7 @@ local tried_steps={}
 local function bought(id)
     local own,tried=store.bought(id),not linked() and tried_steps[id]
     if not tried then return own end
-    local out={}
+    local out={variant=own and own.variant}
     for i in ipairs(Nodes[id].nodes) do out[i]=tried[i] or own and own[i] or 0 end
     return out
 end
@@ -164,6 +173,14 @@ use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=coold
     end,
     linked=linked,
     apply=Effect.apply})
+-- Field dressing starts by itself where a tool may be used. Its cooldown outlives a change of the class or the save.
+local dressed=require('fight.classes.tools.cooldown').new({clock=os.clock,paused=M.logic_paused})
+local dressing=require('fight.classes.tools.dressing').new({off=use.off,cooldown=dressed,status=status,target=target,
+    photo=function() return M.photo_state()~='0' end,apply=Effect.apply,log=log,
+    say=function()
+        local d=Classes.DRESSING
+        M.tell(function(w) return w.classes.dressed:format(d.active,d.cooldown) end)
+    end})
 -- Why no tool may be used where EVE is, or nil and the class.
 local function off()
     local why,id=use.off()
@@ -257,6 +274,7 @@ if M.class_rows then
 end
 function M.classes.tick()
     use.tick()
+    if M.link then dressing.tick() end
     write_steps()
     point(wanted())
     watch.tick()
@@ -290,7 +308,18 @@ return require('fight.classes.commands').new({state=M.classes.state,pick=M.class
         tried_steps[id][node]=steps
         return true
     end,
-    band=use.band,fix=use.fix,ready=use.ready,button=button.line,
+    band=use.band,fix=use.fix,button=button.line,dressing=dressing.left,
+    variant=function(id,want)
+        if linked() then return false end
+        local class,why=M.classes.state()
+        if not class then return false,why or 'class' end
+        return store.variant(class,id,want)
+    end,
+    ready=function()
+        if not use.ready() then return false end
+        dressed.reset()
+        return true
+    end,
     burst={line=function() return slots.line()..' ('..watch.line()..')' end,
         put=function(i,id)
             if linked() then return false end

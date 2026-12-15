@@ -799,6 +799,15 @@ for name in pairs(CULTURES) do
         assert(type(r[k])=='string',name..'.raids.'..k..': missing')
         assert(Chat.clean(fill(r[k]))==fill(r[k]),name..'.raids.'..k..': over 200 bytes or a control')
     end
+    -- A kill's grade points (world/raids/wiring.lua's tell), said after the paid or the capped notice in one notice.
+    local plain,two=r.graded:gsub('%%d','')
+    assert(two==2 and not plain:find('%',1,true),name..'.raids.graded: two %d and no other %')
+    for _,k in ipairs({'paid','capped'}) do
+        local both=fill(r[k])..' '..r.graded:format(999,99999)
+        assert(Chat.clean(both)==both,name..'.raids.'..k..' with graded: over 200 bytes or a control')
+    end
+    fits(name..'.raids.grades',r.grades,LABEL)
+    fits(name..'.raids.grades_note',r.grades_note,78)
     for _,k in ipairs({'title','seeds','wasteland','desert','under_way','leave','menu','missing','no_raid'}) do
         fits(name..'.raids.'..k,fill(r[k]),LABEL)
     end
@@ -940,6 +949,36 @@ for name in pairs(CULTURES) do
             note('steps.opened',y.opened:format(c.tools[id]))
         end
     end
+    -- The variant row under each unfolded skill: its name, its price, on and off, what it does with exactly the numbers
+    -- of the data (steps.lua's Steps.says, from progress/skill_variants.lua) in two lines, the notes of a switch.
+    local Steps=require('fight.classes.progress.steps')
+    local v=c.variants
+    for _,class in ipairs(require('fight.classes.classes').LIST) do
+        at.class,at.tier,at.xp=class.id,6,0
+        for _,id in ipairs(require('fight.classes.burst.skills').list(class.id)) do
+            local says=Steps.says(id)
+            assert(select(2,v.does[id]:gsub('%%d',''))==#says,name..'.classes.variants.does.'..id..': '..#says..' %d')
+            local text=v.does[id]:format(table.unpack(says))
+            for _,n in ipairs(says) do assert(text:find(tostring(n),1,true),name..'.classes.variants.does.'..id) end
+            for _,state in ipairs({'nil',false,true}) do
+                local list={}
+                for i in ipairs(Nodes[id].nodes) do list[i]=0 end
+                if state~='nil' then list.variant=state end
+                at.skills={[id]=list}
+                local function find()
+                    for _,r in ipairs(page.rows(w)) do if r.id==id..'_variant' then return r end end
+                end
+                if not find() then for _,r in ipairs(page.rows(w)) do if r.id==id then r.select() end end end
+                local r=assert(find(),id..'_variant is not listed')
+                row(r,'variant '..tostring(state)..':')
+                assert(select(2,r.step(1))==text)
+            end
+            note('variants.now_on '..id,v.now_on:format(v.names[id]))
+            note('variants.now_off '..id,v.now_off:format(v.names[id]))
+        end
+    end
+    note('steps.why_points',y.why_points:format(90))
+    note('steps.why_grades',y.why_grades)
     fits(name..'.classes.steps.title',page.title(w),LABEL)
     fits(name..'.classes.steps.steps',y.steps:format(10,10,12000),VALUE)
     for _,state in ipairs({'broken','held'}) do at.state=state row(page.rows(w)[1],state) end
@@ -948,6 +987,11 @@ for name in pairs(CULTURES) do
     assert(Chat.clean(y.enough)==y.enough and not y.enough:find('%',1,true),name..'.classes.steps.enough')
     -- The notice of a full day (fight/classes/wiring.lua), shown as it is.
     assert(not c.day_full:find('%',1,true) and Chat.clean(c.day_full)==c.day_full,name..'.classes.day_full')
+    -- Field dressing's notice as fight/classes/wiring.lua builds it.
+    local dressed=c.dressed:format(3,180)
+    assert(dressed:find('3',1,true) and dressed:find('180',1,true) and not dressed:find('%',1,true)
+        and Chat.clean(dressed)==dressed,name..'.classes.dressed')
+    fits(name..'.classes.dressed',dressed,78)
     fits(name..'.classes.page_tools',c.page_tools,13)
     fits(name..'.classes.page_grenades',c.page_grenades..' 2',13)
     fits(name..'.classes.release',c.release,20)

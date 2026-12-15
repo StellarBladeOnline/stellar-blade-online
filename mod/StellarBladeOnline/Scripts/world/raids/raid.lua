@@ -8,7 +8,10 @@
 -- under way: kill <tier> <kill id>, trip <tier> <unix> [<run id>] or back <tier> <unix>. It is written before the
 -- spend, the pay or the refund and removed after, so a Lua reload finishes the step with the same key and pays once.
 -- It is written through a .tmp and a rename, as the ledger is. A refund is paid only for a warp the ledger spent.
+-- A kill pays grade points (grades.lua) before its seeds, under the same key: SP's arena draws its boss, so the tier
+-- counts as the body's home tier for the rank.
 local Clock=require('world.raids.clock')
+local Grades=require('world.raids.grades')
 local Rules=require('world.raids.rules')
 local Spots=require('world.raids.spots')
 local WORLDS=require('core.worlds')
@@ -31,8 +34,9 @@ end
 -- {map, at} or nil (core/where.lua), status() the native status text, ask(line) a native request (ok and why), off()
 -- true after sbo off, slot() ok or false and why off a coop save, mode() none, host, guest or nil, blocked() why
 -- while a cutscene or photo mode runs or nil, path() the pending file's path or nil, files (core/link.lua's), tell(id,
--- ...) a notice (near; paid amount total; back amount total), log(m), clock() in seconds, unix() the unix time, spots
--- (tests only; default Spots.LIST).
+-- ...) a notice (near; paid amount total; back amount total; a kill's grade points and their total after paid), log(m),
+-- clock() in seconds, unix() the unix time, spots (tests only; default Spots.LIST). Optional: grades (grades.lua's
+-- wallet), tier() EVE's difficulty tier or nil.
 function Raid.new(o)
     local self={}
     local t={phase='idle'} -- phase: idle, leave, arrive, spawn, up, pay, trip, back. Then tier, unix, run, kill, why.
@@ -215,11 +219,18 @@ function Raid.new(o)
         local key=Clock.kill_key(t.tier,t.kill)
         local lines,kw=o.sp.keys('raid')
         if not lines then return note('raid: kill not paid yet: '..tostring(kw)) end
-        local amount=Clock.reward(lines,t.tier,Clock.time_of(key),key)
+        local first=Clock.first_today(lines,t.tier,Clock.time_of(key),key)
+        if o.grades then
+            local ok,gw=o.grades.kill(key,Grades.reward(Grades.rank(t.tier),t.tier,first,o.tier and o.tier()))
+            if not ok then return note('raid: kill not paid yet: '..tostring(gw)) end
+        end
+        local amount=Rules.reward(t.tier,first)
         local total,why=o.sp.pay(key,amount)
         if not total then return note('raid: kill not paid yet: '..tostring(why)) end
         pending(nil)
-        if why==nil then o.tell('paid',amount,total) end
+        local g,gt
+        if o.grades then g,gt=o.grades.news(key) end
+        if why==nil then o.tell('paid',amount,total,g,gt) end
         o.log('raid: '..key..' paid '..amount)
         finish(nil)
     end

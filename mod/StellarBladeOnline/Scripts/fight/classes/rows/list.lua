@@ -189,5 +189,8 @@ L.ROWS={
     -- The actor of the mending field.
     row('CharacterTable','Field',9102301,{
         {'DefaultEffectArray','N','SBOClass_FieldSetup|Off_Hud|Item_Check|DisableRuleMoveBlockArea'}}),
+    -- Field dressing (fight/classes/tools/dressing.lua).
+    effect('Dressing',9101234,{{'LifeTime','f',3.5},{'LoopTargetEffectAliasArray','N','SBOClass_DressingHeal'}}),
+    effect('DressingHeal',9101235,{{'CalculationValue','f',10}}),
 }
 return L

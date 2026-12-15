@@ -32,11 +32,11 @@ function Live.new(o)
     local holds={} -- By row and field: the number last written or read there.
     local done=nil -- The list that stands in the rows in full.
     local again,said={},{} -- By row: when a failed one is tried again, and its last reason, logged once.
-    -- Each 250 ms pass. list: {{skill, its steps}, ...}.
+    -- Each 250 ms pass. list: {{skill, its steps}, ...}, the steps with their variant (progress/steps.lua).
     function self.tick(list)
         if not o.ready() then return end
         local key={}
-        for i,s in ipairs(list) do key[i]=s[1]..'='..table.concat(s[2],'.') end
+        for i,s in ipairs(list) do key[i]=s[1]..'='..table.concat(s[2],'.')..(s[2].variant and '+' or '') end
         key=table.concat(key,' ')
         if key==done then return end
         local rows,order={},{}
