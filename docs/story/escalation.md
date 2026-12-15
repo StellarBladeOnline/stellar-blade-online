@@ -49,8 +49,8 @@ reads below. No command sets a tier.
 ## The enemies' tier
 
 On Dawn the enemies keep the game's own stats. From tier 2 on each one has at least Survival Protocol's world tier
-line of that tier, also with `sbo tiers off`. A boss has the boss line of that tier. These raises have no colour and pay
-nothing. The chance that an enemy comes as a tier enemy and the odds rise with the tier. Which enemies get what and what
+line of that tier, also with `sbo tiers off`. A boss has the boss line of that tier, its HP among it (see
+[Story bosses](../fight/tiers.md#story-bosses)). These raises have no colour and pay nothing. The chance that an enemy comes as a tier enemy and the odds rise with the tier. Which enemies get what and what
 stops it is in [World tiers](../fight/tiers.md#the-difficulty-tier).
 
 ## How the tier rises

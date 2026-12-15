@@ -1,8 +1,8 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- fight/tiers/commands.lua: sbo tiers [status|on|off|pay|force <1-6|boss>|remix [on|off]|trait] over a fake tiers
--- flow.
+-- fight/tiers/commands.lua: sbo tiers [status|on|off|pay|force <1-6|boss>|remix [on|off]|trait|bosshp [on|off]]
+-- over a fake tiers flow.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Commands=require('fight.tiers.commands')
 local f={set={},forced={}}
@@ -12,6 +12,7 @@ local tiers={
     pay=function() if f.refuse then return nil,f.refuse end return 12,nil end,
     force=function(word) f.forced[#f.forced+1]=word return true end,
     remix=function(on) f.remix=on return true,on==nil and 'enemy remixes: switch on' or 'set' end,
+    boss_hp=function(on) if on~=nil then f.boss_hp=on end return f.boss_hp~=false,f.guest==true end,
 }
 local c=Commands.new({tiers=tiers})
 local ok,said=c.tiers()
@@ -37,6 +38,20 @@ assert(ok and said=='set' and f.remix==false)
 assert(c.tiers('remix','on') and f.remix==true)
 for _,bad in ipairs({{'x'},{'on','x'},{'status','x'},{'pay','x'},{'force'},{'force','1','2'},{'remix','maybe'},
     {'remix','on','x'},{'remix','1'}}) do
+    ok,said=c.tiers(bad[1],bad[2],bad[3])
+    assert(ok==false and said:find('^Use: sbo tiers'),tostring(said))
+end
+-- bosshp: the state, on and off; another word refused
+ok,said=c.tiers('bosshp')
+assert(ok and said=='world tiers: boss HP raise on (from Dusk on, for this game launch)' and f.boss_hp==nil,said)
+ok,said=c.tiers('bosshp','off')
+assert(ok and f.boss_hp==false and said=='world tiers: boss HP raise off (from Dusk on, for this game launch)',said)
+f.guest=true
+ok,said=c.tiers('bosshp','on')
+assert(ok and f.boss_hp==true and said=='world tiers: boss HP raise on here. The host of the Coop session decides',
+    said)
+f.guest=nil
+for _,bad in ipairs({{'bosshp','maybe'},{'bosshp','on','x'}}) do
     ok,said=c.tiers(bad[1],bad[2],bad[3])
     assert(ok==false and said:find('^Use: sbo tiers'),tostring(said))
 end

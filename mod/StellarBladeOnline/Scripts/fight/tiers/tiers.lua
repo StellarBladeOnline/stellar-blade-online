@@ -157,6 +157,7 @@ function Tiers.new(o)
     local refused={} -- A tiers line refused, by its sender's SteamID: logged once.
     local remix=true -- sbo tiers remix: this game launch's switch for the enemy remixes.
     local unread={} -- A tiers line of the host that did not read, by his SteamID: logged once.
+    local boss_hp=true -- sbo tiers bosshp: the boss lines' MaxHP raise (the native part's, from Dusk on), this launch.
 
     -- This save's SteamID and coop index, as online.modes.sp reads them; nil and why off a coop save.
     local function ids()
@@ -211,7 +212,8 @@ function Tiers.new(o)
     end
     local function guest() return o.mode~=nil and o.mode()=='guest' end
     -- SP's world lines w as {n, line} pairs: tiers 1-6, then the boss lines up to SP's highest open tier. With a
-    -- difficulty tier (base above 0) they go up to that one, whatever SP has opened.
+    -- difficulty tier (base above 0) they go up to that one, whatever SP has opened. With bosshp off the boss lines
+    -- carry no HP: the native part then gives a boss its attack raise only.
     local function sets_of(w,base)
         local open=base
         for _,t in ipairs(base==0 and o.world.tiers() or {}) do
@@ -219,7 +221,11 @@ function Tiers.new(o)
         end
         local out={}
         for n=1,Tiers.TIERS do if w.tiers[n] then out[#out+1]={n,w.tiers[n]} end end
-        for t=1,open do if w.bosses[t] then out[#out+1]={t+Tiers.TIERS,w.bosses[t]} end end
+        for t=1,open do
+            local l=w.bosses[t]
+            if l and not boss_hp then l={hp=0,atk=l.atk,effects=l.effects,name=l.name} end
+            if l then out[#out+1]={t+Tiers.TIERS,l} end
+        end
         return out
     end
     -- The rules of on (design 5.5): true and the plan, or false and why. On a guest of a Coop session the host decides:
@@ -392,6 +398,14 @@ function Tiers.new(o)
             return false,'world tiers force takes 1 to 6 or boss'
         end
         return o.ask('tiers force '..n)
+    end
+    -- sbo tiers bosshp [on|off]: the boss lines' MaxHP raise for this game launch, on by default (on nil: unchanged).
+    -- The native part raises a story boss's MaxHP from Dusk on only (not in the prologue zone). A boss raised before
+    -- keeps its raise while it lives. Returns the switch and whether this game is a guest of a Coop session, whose
+    -- game runs the host's lines.
+    function self.boss_hp(on)
+        if on~=nil then boss_hp=on==true end
+        return boss_hp,guest()
     end
     -- {want: on|off, why: why off, native: the status word or nil, held: the native part's why while held, save: this
     -- save's setting, open: the seeds of the kills not paid yet}.
