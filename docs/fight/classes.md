@@ -94,6 +94,15 @@ of the last Select.
 | open a skill, buy a step, buy or switch the variant | Enter | A | left click on the node |
 | close | Esc | B, the SBO menu button | right click |
 
+The pause menu's Online page lists Classes in its left list on a coop save, before the SBO category. Its one row,
+"Skill tree", shows the class played (or No class) and opens the tree screen once the game closed the pause menu. It
+works on any map: steps and variants are bought anywhere. The class itself still changes only at Lieutenant Aria. Back
+(Esc, B) on a screen opened there opens the pause menu again and enters the Online page on Classes. Opened from the
+SBO menu or with `sbo class screen`, Back only closes it. The way back asks the game for its pause menu through the
+closet's open of the Equipment page (`pause_open_equip`), then enters the Online tab: Equipment can show for one tick
+(250 ms). With the closet off, or when no pause menu shows within 2 s, Back only closes it, with one line in
+`UE4SS.log`.
+
 One press buys one step. A Select in the 0.3 s after the open buys nothing: the Enter that opened it. The game is not
 paused. The screen closes in a fight, in a cutscene, with EVE down, without a class, at a map change and at `sbo off`.
 For a fight and a cutscene it says why on screen.
