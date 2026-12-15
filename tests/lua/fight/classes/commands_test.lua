@@ -56,7 +56,7 @@ local c=require('fight.classes.commands').new({
     screen=function() screens=screens+1 return table.unpack(screen_answer) end,
     look={cape=function(u,name) looks[#looks+1]=name and name..'='..u or u return on_body end,
         grey=function(v) looks[#looks+1]='grey '..v return on_body end,
-        skin=function(on) looks[#looks+1]=on return on_body end},
+        skin=function(on,colour) looks[#looks+1]=on skin_colour=colour return on_body end},
     here=function() if here_at then return 'Aria.AT={X=1,Y=2,Z=3,Yaw=90}' end return nil,'not in SBO Xion' end,
     burst={line=function() return '1 own' end,
         put=function(i,id)
@@ -240,13 +240,13 @@ for _,bad in ipairs({{'x'},{'pick'},{'pick','wizard'},{'pick','Vitalist'},{'pick
         {'drone'},{'drone','yes'},{'drone','on','x'},{'respec','no'},{'respec','yes','x'},{'trainer','there'},{'screen','x'},
         {'aria'},{'aria','cape'},{'aria','cape','x'},{'aria','cape','1.5'},{'aria','cape','-0.1'},{'aria','cape','nan'},
         {'aria','cape','Roughness','1'},{'aria','cape','scale','x'},{'aria','cape','scale','101'},{'aria','grey'},
-        {'aria','grey','2'},{'aria','grey','0.5','x'},{'aria','skin'},{'aria','skin','yes'},{'aria','hair','on'}}) do
+        {'aria','grey','2'},{'aria','grey','0.5','x'},{'aria','skin'},{'aria','skin','yes'},{'aria','skin','0.8,0.6'},{'aria','skin','3,0.6,0.5'},{'aria','hair','on'}}) do
     ok,said=c.class(table.unpack(bad))
     assert(ok==false and said=='Use: sbo class [status|pick '
         ..'<vitalist|overseer|exoguard|mechanist|descender|lancer|tachyon|splicer|none>'
         ..'|tool <1-3>|tree|screen|take <skill> [1-6]|try <skill> <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>'
         ..'|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle <on|off>|drone <on|off>|respec [yes]|trainer [here]'
-        ..'|aria cape <0-1>|aria cape <scalar> <0-100>|aria grey <0-1>|aria skin <on|off>]',said)
+        ..'|aria cape <0-1>|aria cape <scalar> <0-100>|aria grey <0-1>|aria skin <on|off|r,g,b>]',said)
 end
 assert(#rifle==0 and #drone==0 and #looks==0)
 -- sbo class rifle: also with a friend linked, as it only bars EVE's own skills
@@ -298,6 +298,9 @@ ok,said=c.class('aria','grey','0.5')
 assert(ok and looks[4]=='grey 0.5' and said=='class aria: body Desaturation 0.5, on her body now',said)
 ok,said=c.class('aria','cape','scale','2.5')
 assert(ok and looks[5]=='scale=2.5' and said=='class aria: cape scale 2.5, on her body now',said)
+ok,said=c.class('aria','skin','0.75,0.55,0.45')
+assert(ok and looks[6]==true and skin_colour.R==0.75 and skin_colour.G==0.55 and skin_colour.B==0.45
+    and said=='class aria: skin BaseTint 0.75,0.55,0.45, on her body now',said)
 -- sbo class screen opens the class tree screen, or says why not
 local t=require('ui.text').en.classes
 ok,said=c.class('screen'); assert(ok and screens==1 and said:find('^class screen: open'),said)
