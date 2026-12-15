@@ -1224,7 +1224,7 @@ int main() {
     max_hp[1] = 500; // fight.scaling's raise after ours
     turn();
     assert((put == std::vector<uint32_t>{1}));
-    max_hp.erase(1); // not found this turn: nothing, and its last MaxHP stays
+    max_hp.erase(1); // not found this turn: nothing. Its last MaxHP stays
     turn();
     assert(put.empty());
     max_hp[1] = 500;

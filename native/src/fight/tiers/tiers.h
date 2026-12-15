@@ -55,7 +55,7 @@
 //   (bStatRestore) is set (0x141bcb980 calls ApplyStat 0x141ba9960 with the negated delta). TABLE (build 26123051's EffectTable): the floor
 //   rows have Flag MinimumHP, Overlap Change and bStatRestore. So the same floor row put on again ends the old one and
 //   holds its percent of the MaxHP of that moment. A drop of MaxHP with no new put would keep HP at the old floor,
-//   above every phase line, and the fight could not go on: a boss whose MaxHP the raise moved keeps its raise while it
+//   above every phase line. The fight could not go on. So a boss whose MaxHP the raise moved keeps its raise while it
 //   lives.
 #pragma once
 
