@@ -7,8 +7,10 @@ local F=require('world.raids.zones.flow')
 local Bodies=require('world.raids.zones.bodies')
 local MAP='/game/art/bg/worldmap/e05_greatdesert_p/e05_greatdesert_p'
 
-local function world()
-    local w={clock=0,unix=1765300000,status='raid=idle why=none tier=0',asks={},told={},ledger={},logs={},
+-- from: an earlier world whose ledger and disk this one keeps, as a Lua reload does.
+local function world(from)
+    local w={clock=0,unix=1765300000,status='raid=idle why=none tier=0',asks={},told={},logs={},
+        ledger=from and from.ledger or {},disk=from and from.disk or {},path='sbo-raidz-made-up.txt',
         me={map=MAP,at={X=0,Y=0,Z=0}},mode='none',online=false,photo=nil,busy=false,titles={},
         warms={},warm='ready'} -- warm: what the native part's raid_warm= line says of the last raid warm
     w.o={
@@ -39,6 +41,10 @@ local function world()
         title=function(n) w.titles[#w.titles+1]=n end,
         tell=function(id,...) w.told[#w.told+1]={id,...} end,log=function(m) w.logs[#w.logs+1]=m end,
         clock=function() return w.clock end,unix=function() return w.unix end,
+        path=function() return w.path end,
+        files={read=function(p) return w.disk[p] end,write=function(p,text) w.disk[p]=text; return true end,
+            remove=function(p) w.disk[p]=nil; return true end,
+            rename=function(a,b) w.disk[b],w.disk[a]=w.disk[a],nil; return true end},
         zones={{id='G6',world='WasteLandB',max=6,at={0,0,0},yaw=90},{id='G3',world='WasteLandB',max=6,at={100000,0,0}}},
     }
     w.f=F.new(w.o)
@@ -210,6 +216,44 @@ for _,settled in ipairs({'done','unclear'}) do
         assert(#told==0,#told)
     end
 end
+-- An unpaid zone kill waits on disk in the pending file (raid.lua's way): a Lua reload or a game restart pays it
+-- under the same key. SP's ledger keeps it from paying twice. The file goes once the kill is paid.
+local refusing=true
+local function settling(w) -- SP's ledger: a refused pay leaves the kill's line pending, a retry settles it
+    w.o.sp.pay=function(key,amount)
+        for _,e in ipairs(w.ledger) do
+            if e.key==key then e.state='done'; return 500+e.amount,'already paid' end
+        end
+        w.ledger[#w.ledger+1]={kind='pay',key=key,amount=amount,state=refusing and 'pending' or 'done'}
+        if refusing then return nil,'seeds not written' end
+        return 500+amount
+    end
+end
+local wp=world(); settling(wp); walk(wp,0); wp.f.tick()
+wp.status='raid=up why=none tier=1 guid=19'; wp.f.tick()
+wp.status='raid=killed why=none tier=1 guid=19 hp=0 killer=1'; wp.f.tick()
+local stp=wp.f.state()
+local keyp=F.key('G6',stp.tier,wp.unix)
+assert(stp.phase=='pay' and wp.disk[wp.path]==keyp and #wp.ledger==1,tostring(wp.disk[wp.path]))
+refusing=false
+local wq=world(wp); settling(wq); wq.unix=wp.unix+30; wq.f.tick()
+local paidq=0
+for _,e in ipairs(wq.told) do if e[1]=='paid' then paidq=paidq+1 end end
+assert(wq.f.state().phase=='idle' and #wq.ledger==1 and wq.ledger[1].amount==5*stp.tier and paidq==1)
+assert(wq.disk[wq.path]==nil and next(wq.disk)==nil)
+local wq2=world(wq); wq2.f.tick(); assert(#wq2.ledger==1 and #wq2.told==0 and #wq2.asks==0)
+-- a kill paid at once leaves no file
+assert(next(w.disk)==nil and #w.ledger==2)
+-- sbo raid try reads the file first: a waiting kill refuses it, the next tick pays the kill
+local wt=world(); wt.disk[wt.path]=F.key('G6',2,wt.unix-10); walk(wt,500000)
+local okt,whyt=wt.f.try('raven',2)
+assert(not okt and whyt:find('waits for its pay') and #wt.asks==0,whyt)
+wt.f.tick(); assert(#wt.ledger==1 and wt.ledger[1].amount==10 and wt.disk[wt.path]==nil)
+-- a bad file is logged and removed; no file path yet (off a coop save): the flow waits
+local wb=world(); wb.disk[wb.path]='raidzG6t9@2025-12-09#1'; walk(wb,500000); wb.f.tick()
+assert(wb.disk[wb.path]==nil and wb.f.state().phase=='idle' and wb.logs[1]:find('bad pending file'),wb.logs[1])
+local wn=world(); wn.path=nil; walk(wn,0); wn.f.tick(); assert(#wn.asks==0)
+wn.path='sbo-raidz-made-up.txt'; wn.f.tick(); assert(#wn.asks==1)
 -- The pay rule: 5 x tier for the first kill of a zone on a day. A later kill of that zone that day pays 2 x tier. A
 -- kill of another zone or on another day does not count.
 local function paid(lines,id,tier,unix)

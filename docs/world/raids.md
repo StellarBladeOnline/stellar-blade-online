@@ -44,7 +44,8 @@ Two spots stand at least 190 m apart, so EVE leaves one zone's 100 m leash befor
 - EVE farther than 100 m, or on another map: `raid drop`. The boss comes back whole at the next visit.
 - A kill by EVE pays 5 x tier for the first kill of that zone on a day, else 2 x tier, under
   `raidz<zone>t<tier>@<day>#<unix>`. There is no entry price. The zone then rests 900 s. While SP's ledger refuses the
-  pay (a Night Operation run or its shop), the kill waits and is paid once the ledger takes it.
+  pay (a Night Operation run or its shop), the kill waits and is paid once the ledger takes it. A pending pay survives
+  a Lua reload or a game restart: its key waits in a pending file (see Files).
 - A dead boss's body goes after the time its row gives, 10 s at most. Tachy's goes after 1.8 s: her
   row gives 134.5 s and she has no death animation. She goes down with her own knockdown animation, which SB's show
   `Condition/Result_State_KnockDown_S_Bw_Boss` plays. 1.2 s later SB's large monster warp
@@ -74,7 +75,8 @@ mode and target and its distance from EVE.
 The money goes through SP's ledger for this save (see [Survival Protocol](../online/modes/sp.md)) under the keys
 `raidwarp<tier>#<unix>`, `raidback<tier>#<unix>` and `raid<tier>@<day>#<kill id>`. The pending file
 `sbo-raid-<steamid>-<index>.txt` in `Mods\StellarBladeOnline` holds the step under way (`trip`, `kill` or `back`). It
-is written through a `.tmp` and a rename. A Lua reload finishes that step with the same key, so it pays once.
+is written through a `.tmp` and a rename. A Lua reload finishes that step with the same key, so it pays once. The
+raid zones keep an unpaid kill's key the same way in `sbo-raidz-<steamid>-<index>.txt`.
 
 ## Commands and page
 
@@ -96,5 +98,5 @@ starts it. During a raid the page starts with Leave the raid and Online. Online 
 
 `tests/lua/world/raids/`: `rules_test`, `clock_test` (the keys, the respawn, the first kill of a day), `raid_test`
 (the flow, the refunds, a reload), `kiosk_test`, `spots_test`, `commands_test`, `ui/page_test`, `wiring_test` and
-`off_test`. `zones/zones_test` checks the bodies, zones, draw odds and pay. `zones/flow_test` checks the zone flow.
-`tests/native/world/raids/raid_test.cpp` checks the native raid states.
+`off_test`. `zones/zones_test` checks the bodies, zones, draw odds and pay. `zones/flow_test` checks the zone flow,
+its pay rule and a reload with an unpaid kill. `tests/native/world/raids/raid_test.cpp` checks the native raid states.

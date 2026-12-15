@@ -8,10 +8,12 @@
 -- visit. From WARM m on the native part loads the boss's blueprint class ahead (raid warm), so the spawn does not load
 -- it in one frame; the spawn waits for that unless EVE is within CLOSE m.
 -- A kill by EVE pays 5 or 2 x tier (rules.lua) through SP's ledger under raidz<zone>t<tier>@<day>#<unix>;
--- the zone rests REST s from that time. No entry price. Single play only (no Coop session, never in Online: D5 pays
--- Online from the server wallet), never during sbo off, photo mode or a raid of raid.lua, and only on a coop save with
--- SP installed. A refused spawn, or a boss ended by a map load or EVE's death, waits RETRY s. A spawn refused because
--- EVE stands in another of SB's zones (why zone) waits ZONE s only: CORE m out she can be past the spot's border.
+-- the zone rests REST s from that time. Until SP's ledger takes the pay the kill's key waits in the pending file
+-- (sbo-raidz-<steamid>-<index>.txt, written as raid.lua's): a Lua reload or a restart pays it under that key. No entry
+-- price. Single play only (no Coop session, never in Online: D5 pays Online from the server wallet), never during
+-- sbo off, photo mode or a raid of raid.lua, and only on a coop save with SP installed. A refused spawn, or a boss
+-- ended by a map load or EVE's death, waits RETRY s. A spawn refused because EVE stands in another of SB's zones (why
+-- zone) waits ZONE s only: CORE m out she can be past the spot's border.
 local Bodies=require('world.raids.zones.bodies')
 local Draw=require('world.raids.zones.draw')
 local List=require('world.raids.zones.list')
@@ -69,7 +71,8 @@ end
 -- busy() true while raid.lua's raid is under way, seed() this save's whole-number seed or nil, title(name) puts the
 -- boss bar's name (once a TITLE s while up), words() the screen's ui/text/ table for that name (M.words; English when
 -- absent; logs and console replies stay English), tell(id, ...) a notice (near; paid amount total), log(m), clock() s,
--- unix() the unix time, zones (tests only; default List.LIST).
+-- unix() the unix time, path() the pending file's path or nil, files (core/link.lua's), zones (tests only; default
+-- List.LIST).
 function F.new(o)
     local self={}
     -- phase: idle, warm (sbo raid try's load), spawn, up, pay. Then zone, key (body), tier, before, due, kill (unix).
@@ -78,7 +81,42 @@ function F.new(o)
     local said=nil
     local warmed=nil       -- the paths of the last raid warm, nil once let go
     local look=0           -- the clock time of the next look at a zone EVE is not within CORE m of
+    local resumed=false    -- the pending file was read once this Lua load
     local function note(m) if m~=said then said=m; o.log(m) end end
+    -- The pending file (raid.lua's): text written whole (true once on disk), or nil removes it and its .tmp.
+    local function pending(text)
+        local p=o.path()
+        if not p then return false end
+        if text then
+            if not o.files.write(p..'.tmp',text) then return false end
+            o.files.remove(p) -- rename never replaces on Windows.
+            return o.files.rename(p..'.tmp',p)==true
+        end
+        o.files.remove(p)
+        o.files.remove(p..'.tmp')
+        return true
+    end
+    -- The pending file of an earlier Lua load: its kill is paid under the same key. A bad one is logged and removed.
+    -- False while there is no path yet.
+    local function resume()
+        local p=o.path()
+        if not p then return false end
+        local text=o.files.read(p) or o.files.read(p..'.tmp') -- The .tmp: a rename that failed after the remove.
+        if not text then return true end
+        local id,tier,_,unix=F.parts(text:match('^(%S+)%s*$'))
+        if not id or not Z.reward(tier,true) then
+            o.log('raid zone: bad pending file removed: '..text)
+            pending(nil)
+            return true
+        end
+        t={phase='pay',zone={id=id},tier=tier,kill=unix}
+        o.log('raid zone: pending kill taken up: '..text)
+        return true
+    end
+    local function ready()
+        if not resumed then resumed=resume() end
+        return resumed
+    end
     local function idle(why)
         if why then o.log('raid zone '..(t.zone and t.zone.id or '-')..': '..why) end
         t={phase='idle'}
@@ -193,6 +231,9 @@ function F.new(o)
                 return idle('killed, not by EVE: nothing paid')
             end
             t.phase,t.kill='pay',o.unix()
+            if not pending(F.key(t.zone.id,t.tier,t.kill)) then
+                o.log('raid zone '..t.zone.id..': pending file not written: a reload loses this kill')
+            end
             return steps.pay()
         end
         if s and s.state~='up' and s.state~='asked' then
@@ -239,7 +280,10 @@ function F.new(o)
     -- each pass under the kill's own key, as raid.lua's steps.pay. No zone spawns meanwhile.
     function steps.pay()
         local paid,why=self.pay(t.zone.id,t.tier,t.kill)
-        if paid then return idle(nil) end
+        if paid then
+            pending(nil)
+            return idle(nil)
+        end
         note('raid zone '..t.zone.id..': kill not paid yet: '..tostring(why))
     end
 
@@ -267,6 +311,7 @@ function F.new(o)
         local coop,why=o.slot()
         if not coop then return false,why end
         if o.mode()~='none' then return false,'raid zones are single play' end
+        if not ready() then return false,'the raid zone state is not read yet: try again in a moment' end
         if t.phase=='pay' then return false,unpaid..'. Try again then' end
         if t.phase~='idle' then return false,'a raid zone boss is '..t.phase..': sbo raid try off first' end
         local me=o.me()
@@ -296,6 +341,7 @@ function F.new(o)
         return table.concat(out,'\n')
     end
     function self.tick()
+        if not ready() then return end
         -- A Coop session began (or the link mode is no longer none) or Online began with a boss asked or up: the boss
         -- goes with no pay on this PC, as at a map load. The shared fight never mirrors it (no EventSpawn id). The test
         -- boss of sbo raid try (a staff word in Online) pays nothing: Online leaves it.
