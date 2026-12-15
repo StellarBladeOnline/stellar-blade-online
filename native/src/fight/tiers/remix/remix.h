@@ -281,22 +281,20 @@ inline bool row_ok(const uint8_t *block, uint32_t none) {
          is_none(kAiGroup);
 }
 
-// One boss row as the hook found it: whether its Zone is the spawn's own and whether SB found its spawn point (then
-// at is its place, cm).
+// One boss row as the hook found it: whether SB found its spawn point (then at is its place, cm).
 struct Boss {
-  bool same_zone = false, found = false;
+  bool found = false;
   float at[3] = {};
 };
-// Design 2.4: a spawn within kBossCm of a boss's spawn point is no remix. A boss of the spawn's own zone whose point
-// SB does not find holds it back too, so a point not streamed in yet never lets a remix through.
+// Design 2.4: a spawn within kBossCm of a boss's spawn point is no remix. A boss whose point SB has not registered is
+// passed over: SB's zone spawn 0x141ad2fa0 places a row through that registry (0x1422925c0) before it queues it. Until
+// 15 December an unregistered boss of the spawn's own zone held every spawn of that zone back. Raven's two points in
+// Zone_WLA_10 never registered at the Hidden Path camp, so that zone made no remix.
 inline bool near_boss(const float at[3], const Boss *bosses, size_t n) {
   for (size_t i = 0; i < n; ++i) {
     const Boss &b = bosses[i];
-    if (!b.found) {
-      if (b.same_zone)
-        return true;
+    if (!b.found)
       continue;
-    }
     const float dx = at[0] - b.at[0], dy = at[1] - b.at[1], dz = at[2] - b.at[2];
     if (dx * dx + dy * dy + dz * dz <= kBossCm * kBossCm)
       return true;

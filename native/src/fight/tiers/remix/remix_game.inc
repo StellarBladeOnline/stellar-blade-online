@@ -97,7 +97,7 @@ __declspec(noinline) int32_t remix_decide(uint64_t word, int32_t chr, const floa
   if (!zone_row || zone_row[lobby::kZoneType] != fight::tiers::kZonePublic)
     return chr;
   // Design 2.4: no remix near a story boss's spawn point. The registry is only read: SB makes it when it is not there
-  // (0x141a98bc0), so without it nothing is asked and a boss of this zone holds the spawn back.
+  // (0x141a98bc0), so without it nothing is asked and no boss holds the spawn back.
   const bool registry = game::plausible(at<uintptr_t>(base + (travel::kRegistryAt - game::kImageBase)));
   rx::Boss bosses[sizeof rx::kBossRows / sizeof rx::kBossRows[0]];
   size_t n = 0;
@@ -106,7 +106,6 @@ __declspec(noinline) int32_t remix_decide(uint64_t word, int32_t chr, const floa
     if (!game::plausible(boss))
       continue;
     rx::Boss &x = bosses[n++];
-    x.same_zone = at<uint64_t>(boss + rx::kZone) == zone;
     float rot[4] = {};
     x.found = registry && game_function<RemixSpawnPlace>(rx::kSpawnPlace)(0, at<uint64_t>(boss + rx::kSpawnPoint), 0,
                                                                             x.at, rot) == 1;

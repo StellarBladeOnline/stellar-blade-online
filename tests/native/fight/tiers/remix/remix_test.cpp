@@ -150,12 +150,12 @@ void test_guests() {
 
 void test_boss() {
   const float at[3] = {0, 0, 0};
-  Boss far{false, true, {6000, 0, 0}}, near{false, true, {0, 4999, 0}}, lost{false, false, {}},
-      own{true, false, {}};
+  Boss far{true, {6000, 0, 0}}, near{true, {0, 4999, 0}}, lost{false, {}};
   assert(!near_boss(at, nullptr, 0));
   assert(!near_boss(at, &far, 1) && near_boss(at, &near, 1));
-  assert(!near_boss(at, &lost, 1)); // another zone's boss whose point is not streamed in
-  assert(near_boss(at, &own, 1));   // the spawn's own zone: unknown holds it back
+  // A boss whose point SB has not registered holds nothing back, its own zone's too: Raven's two points in
+  // Zone_WLA_10 were never registered at the Hidden Path camp, which held every remix of that zone (15 December).
+  assert(!near_boss(at, &lost, 1));
   const Boss two[2] = {far, near};
   assert(near_boss(at, two, 2));
 }
