@@ -28,6 +28,10 @@ assert(q.xp==20110 and q.earned==20110 and q.resets==1)
 assert(q.skills.second_wind==nil and q.skills.vital_strike==nil)
 for i=1,6 do assert(q.skills.heal_pulse[i]==0) end
 assert(#q.skills.heal_pulse==6 and q.skills.heal_pulse.variant==true)
+-- A variant is bought once (Schizo, 15 December): a closed skill's bought variant is kept for its reopening.
+assert(q.kept.second_wind==true and q.kept.heal_pulse==nil)
+assert(Respec.clear({earned=1,xp=0,skills={second_wind={1,0,0}},kept={guard_up=true}},FREE).kept.guard_up==true)
+assert(next(Respec.clear({earned=1,xp=0,skills={second_wind={1,0,0}}},FREE).kept)==nil)
 -- The input is not changed.
 assert(p.xp==1200 and p.resets==0 and p.skills.heal_pulse[1]==10 and p.skills.second_wind[1]==2)
 -- A line with no resets counts as 0.

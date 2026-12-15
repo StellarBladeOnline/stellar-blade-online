@@ -31,7 +31,8 @@ at a phase change, a story mission finished in play.
 The SBO menu's Modes tab has a row "Class" on a coop save, alone or in a Coop session. Its page lists the classes in
 four pairs, then "No class". The chosen one says "Chosen".
 
-- Select (A, Enter or a click) chooses the class. The detail line says what its skills do.
+- Select (A, Enter or a click) chooses nothing there. The detail line says the class changes at Lieutenant Aria in
+  SBO Xion. Her page has the same rows, and there Select chooses the class.
 - Left or right (D-pad, stick or arrow keys) names the skills of the class under the cursor, then Field dressing for
   each class but the Vitalist. It chooses nothing.
 

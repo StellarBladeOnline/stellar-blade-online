@@ -21,7 +21,8 @@ function Page.tools(t,class)
     if Classes.dresses(class.id) then names[#names+1]=t.field_dressing end
     return table.concat(names,', ')
 end
--- o: state() and pick(id) (choice.lua's).
+-- o: state() and pick(id) (choice.lua's). view: Select picks nothing and says the class changes at Lieutenant Aria
+-- (Modes > Class, Schizo 15 December).
 function Page.new(o)
     local self={}
     function self.title(w)
@@ -32,6 +33,7 @@ function Page.new(o)
         local t,now,rows,pair=w.classes,o.state(),{},nil
         local function add(id,label,note,step)
             rows[#rows+1]={id=id or 'none',label=label,value=id==now and t.chosen or '',step=step,select=function()
+                if o.view then return false,t.why_trainer end
                 local ok,why,n=o.pick(id)
                 if not ok then return false,Page.why(t,why,n) end
                 return true,note

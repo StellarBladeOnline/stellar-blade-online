@@ -14,7 +14,9 @@ M.notice=require('ui.kit.notice').new()
 -- flow (online/entry/ui/screen.lua; an off module's stub reads nil here).
 function M.open_screen() return M.sessions.is_open() and M.sessions or M.create.is_open() and M.create
     or M.menu.is_open() and M.menu
-    or M.character_creator.is_open() and M.character_creator or M.sp_menu.is_open() and M.sp_menu
+    or M.character_creator.is_open() and M.character_creator
+    or M.class_tree_screen.is_open() and M.class_tree_screen -- fight/classes/ui/tree/view.lua
+    or M.sp_menu.is_open() and M.sp_menu
     or M.entry_flow.is_open() and M.entry_flow or nil end
 -- The context the SBO menu's Online and Settings tabs and the pause menu's Online page read at each call (the fields
 -- their row models read): the link's state, the chat box, the values of sbo-settings.txt and online (M.online(): no
@@ -36,7 +38,8 @@ function M.ui_reset(why)
     -- menu closed forced (its stop).
     M.closet_equip.forget()
     M.menu.stop(); M.box.close(); M.code_box.close(); M.approval.close(); M.saves_ui.close(why~=nil); M.wheel.close()
-    M.sessions.close(); M.create.close(); M.character_creator.close(); M.sp_menu.close('sbo ui reset')
+    M.sessions.close(); M.create.close(); M.character_creator.close(); M.class_tree_screen.close()
+    M.sp_menu.close('sbo ui reset')
     M.entry_flow.close()
     local was=M.lobby.is_open()
     M.lobby.close()

@@ -278,6 +278,9 @@ assert(select(2,p.variant('vitalist','heal_pulse','off'))=='broken' and files.v=
 -- A respec: resets in the file, the price paid once through pay(key, amount), the XP back, the tree cleared
 local RS=HEAD..'vitalist earned=20110 xp=20110 resets=2 heal_pulse=0.0.0.0.0.0:on\n'
 assert(Store.text(Store.parse(RS))==RS and Store.parse(RS).classes.vitalist.resets==2)
+local KS=HEAD..'vitalist earned=9 xp=9 resets=1 kept=second_wind heal_pulse=0.0.0.0.0.0:on\n'
+assert(Store.text(Store.parse(KS))==KS and Store.parse(KS).classes.vitalist.kept.second_wind==true)
+assert(Store.parse(HEAD..'vitalist earned=9 xp=9 kept=long_shot\n')==nil,'a skill of another class')
 assert(Store.parse(HEAD..'vitalist earned=1 xp=1\n').classes.vitalist.resets==0)
 assert(Store.text(Store.parse(HEAD..'vitalist earned=0 xp=0 resets=1\n'))==HEAD..'vitalist earned=0 xp=0 resets=1\n')
 for _,bad in ipairs({'vitalist earned=1 xp=1 resets=','vitalist earned=1 xp=1 resets=x',
@@ -301,7 +304,8 @@ local price,spent=p.respec_price('vitalist')
 assert(price==100+math.ceil(4750/256) and spent==4750,tostring(price))
 ok,why,n=p.respec('vitalist',pay)
 assert(ok==true and why==price and n==4750 and #paid==1 and paid[1]=='class-respec-vitalist-1 '..price,paid[1])
-assert(line('vitalist')=='vitalist earned=6000 xp=6000 resets=1 heal_pulse=0.0.0.0.0.0:on',line('vitalist'))
+assert(line('vitalist')=='vitalist earned=6000 xp=6000 resets=1 kept=second_wind heal_pulse=0.0.0.0.0.0:on',
+    line('vitalist'))
 assert(line('lancer')=='lancer earned=40 xp=10 long_shot=0.0.0.0.0.0','another class is untouched')
 v=p.of('vitalist')
 assert(v.xp==6000 and v.skills.second_wind==nil and steps(v.skills.heal_pulse)=='0.0.0.0.0.0')
@@ -311,9 +315,9 @@ ok,why=p.respec('vitalist',pay)
 assert(ok==false and why=='nothing' and #paid==1 and p.respec_price('vitalist')==nil)
 -- A step bought later keeps resets; the next respec has the next key
 assert(p.buy('vitalist','heal_pulse',1))
-assert(line('vitalist')=='vitalist earned=6000 xp=5500 resets=1 heal_pulse=1.0.0.0.0.0:on',line('vitalist'))
+assert(line('vitalist')=='vitalist earned=6000 xp=5500 resets=1 kept=second_wind heal_pulse=1.0.0.0.0.0:on',line('vitalist'))
 assert(p.respec('vitalist',pay) and paid[2]=='class-respec-vitalist-2 102',paid[2])
-assert(line('vitalist')=='vitalist earned=6000 xp=6000 resets=2 heal_pulse=0.0.0.0.0.0:on')
+assert(line('vitalist')=='vitalist earned=6000 xp=6000 resets=2 kept=second_wind heal_pulse=0.0.0.0.0.0:on')
 -- pay refuses: the file stays, its why and number come back
 p=start(TREE,1); paid={}
 pay_answer={false,'seeds',40}
@@ -332,4 +336,9 @@ assert(line('vitalist'):find('^vitalist earned=6000 xp=6000 resets=1 '))
 -- No save: the state
 g.key=nil
 ok,why=p.respec('vitalist',pay); assert(ok==false and why=='nosave' and p.respec_price('vitalist')==nil)
+-- A variant is bought once: second_wind, closed by a respec, has its variant again, off, once reopened; kept empties
+p=start(TREE,1); ledger={}; paid={}
+assert(p.respec('vitalist',pay))
+assert(p.buy('vitalist','second_wind'))
+assert(p.of('vitalist').skills.second_wind.variant==false and not line('vitalist'):find('kept=',1,true),line('vitalist'))
 print('classes store_test ok')

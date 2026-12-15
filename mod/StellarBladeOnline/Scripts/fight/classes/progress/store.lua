@@ -11,7 +11,8 @@
 -- ledger was never read. earned is all the XP a class ever got, xp what it can spend. A named skill is open. :on or
 -- :off after its steps: its variant (skill_variants.lua) is bought, on or off. A build older than the variants reads
 -- such a file as damaged and never writes over it. resets is the count of the class's respecs (respec.lua), written
--- only past 0: a file with no respec reads as before.
+-- only past 0: a file with no respec reads as before. kept lists the closed skills whose variant was bought before a
+-- respec (respec.lua), written only when there is one: a reopened skill has its variant again, off.
 -- A file of the first format (v1) goes to o.keep as it is. Once that is on disk a new file starts from zero. One that
 -- does not parse in full is never written over: no XP and no steps until it is repaired and read again (another save,
 -- a Lua reload). One that cannot be read (another program holds it) is read again every AGAIN s.
@@ -85,9 +86,18 @@ function Store.parse(text)
         local resets,after=(skills or ''):match('^ resets=(%d+)(.*)$')
         resets=int(resets)
         if resets then skills=after end
+        local list,rest2=(skills or ''):match('^ kept=([%l_,]+)(.*)$')
+        local kept={}
+        if list then
+            for k in list:gmatch('[^,]+') do
+                if CLASS[k]~=id or kept[k] then return nil end
+                kept[k]=true
+            end
+            skills=rest2
+        end
         skills=skills_of(id,skills)
         if not skills then return nil end
-        s.classes[id]={earned=earned,xp=xp,skills=skills,resets=resets or 0}
+        s.classes[id]={earned=earned,xp=xp,skills=skills,resets=resets or 0,kept=kept}
     end
     return s
 end
@@ -100,6 +110,9 @@ function Store.text(s)
         if p and (p.earned>0 or p.xp>0 or next(p.skills) or resets>0) then
             local line={('%s earned=%d xp=%d'):format(c.id,p.earned,p.xp)}
             if resets>0 then line[1]=line[1]..(' resets=%d'):format(resets) end
+            local kept={}
+            for _,id in ipairs(Skills.list(c.id)) do if p.kept and p.kept[id] then kept[#kept+1]=id end end
+            if kept[1] then line[1]=line[1]..' kept='..table.concat(kept,',') end
             for _,id in ipairs(Skills.list(c.id)) do
                 local bought=p.skills[id]
                 if bought then line[#line+1]=id..'='..table.concat(bought,'.')..variant(bought) end
@@ -159,7 +172,8 @@ function Store.new(o)
         for id,p in pairs(s.classes) do new.classes[id]=p end
         if not class then return new end
         local p=s.classes[class] or NONE
-        local q={earned=p.earned,xp=p.xp,skills={},resets=p.resets}
+        local q={earned=p.earned,xp=p.xp,skills={},resets=p.resets,kept={}}
+        for id in pairs(p.kept or {}) do q.kept[id]=true end
         for id,bought in pairs(p.skills) do
             q.skills[id]={table.unpack(bought)}
             q.skills[id].variant=bought.variant
@@ -238,6 +252,7 @@ function Store.new(o)
         else
             price=opening(p,id)
             p.skills[id]=zeros(id)
+            if p.kept[id] then p.skills[id].variant,p.kept[id]=false,nil end -- bought before a respec
         end
         p.xp=p.xp-price
         if not put(new) then return false,'write' end
@@ -264,7 +279,7 @@ function Store.new(o)
             local price,g=Steps.variant_price(id),o.grades()
             local have=g.have()
             if not have then return false,'grades' end
-            -- One key a skill for good: after a respec the variant bought again is free (already spent). Schizo to confirm.
+            -- One key a skill for good: a spend that wrote nothing is not paid twice.
             local paid,no=g.spend(Store.KEY..id,price)
             if not paid and no~='already spent' then
                 if have<price then return false,'points',price-have end
