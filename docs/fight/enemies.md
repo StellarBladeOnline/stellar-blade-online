@@ -134,13 +134,38 @@ wherever you stood, is gone (see [sbo-settings.txt](../players/settings.md#sbo-s
 
 ### Slow motion
 
-Slow motion is not shared: each game slows down on its own, as in solo. With [same place](#same-place-experimental)
-on, a shared enemy runs in the game of the player it fights, and the other screen draws it from that game. So when
-that player's perfect dodge slows the enemy down, it slows down on both screens, and an enemy that your friend's game
-runs keeps its speed on your screen while your own perfect dodge slows your game down. The stats line in
-`sbo-fight.log` counts slow motion as `slow motion <n> times (<t> turns, lowest <p> %)`: how often your EVE or an
-enemy of the shared fight began to run below normal speed, the turns that lasted, and the lowest speed in percent.
-How the two screens compare during slow motion has not been tested in game yet.
+A perfect dodge, a grab or a special attack slows the whole game world down: enemies, your friend's ghost, physics and
+timers. While the two games share enemies, that slowdown would reach the enemies on both screens. SBO then stops the
+game's world slow motion in the frame after it starts, with the game's own stop call. It does this only while a shared
+fight session runs and at least one enemy is linked. A session runs while shared enemies are on, a friend is linked and
+both of you play a coop save. That covers Coop and Survival Protocol with a friend. The host counts its enemies as
+linked once the friend's side is on. The guest counts the host's enemies her game paired with its own. These are the
+numbers of the `Shared enemies on: <n> enemies linked.` notice.
+
+While no enemy is linked, each game keeps its own slow motion. No enemy is linked before the first one pairs or on a
+map with no enemy of the shared kinds. On different maps the guest's game links none. With no session each game keeps
+it too: in solo play, in Online and in Coop with shared enemies off. A guest past the first in a Coop session of more
+than 2 players fights her own enemies, so she keeps it too. The probe, the recording, the replay and the PvP test keep
+it as well. It is kept while the session waits or pauses: photo mode, a paused world, a load or the friend gone. A
+cutscene keeps its own speed: the stop waits while a theater plays. Nothing
+is stopped after `sbo off` or once the shared fight stopped for the run, which `sbo-link.log` gives as
+`shared fight off: stopped for this run (<why>)`.
+
+The stop has its own fault guard. If one of the game's functions it calls faults, `sbo-link.log` says
+`slow-motion stop fault <code> in <where> reading <address>: the shared fight goes on; each game keeps its own slow
+motion until the game restarts`.
+
+The stats line in `sbo-fight.log` counts slow motion as
+`slow motion <n> times (<t> turns, lowest <p> %, <s> global ones stopped)`. The first three numbers count how often your
+EVE or an enemy of the shared fight began to run below normal speed on its own clock, the turns that lasted and the
+lowest speed in percent. `<s>` counts the world slow motions SBO stopped.
+
+Limits:
+
+- A slowdown of one character's own clock (FSBActor `+0x27c4`) is not stopped. It only shows in the first three numbers.
+- On different maps the host's game still counts its own enemies as linked once the friend's side is on. It stops its
+  slow motion there. The guest's game keeps its own.
+- Not tested in game yet.
 
 ### Turning it on and off
 
