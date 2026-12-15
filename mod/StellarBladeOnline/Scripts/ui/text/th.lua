@@ -780,7 +780,7 @@ return {
         tp_move_full='ช่องนั้นเต็มแล้ว แม้จะรวมที่นั่งของทีมงาน',
         none='ไม่มี'},
     -- Announcements and notices (online/notices/): the banner's heads, the Online page's Notices block, each
-    -- notice's line.
+    -- notice's line, the Appeal row under a sanction that keeps the sign-in and the SBO server's answers to it.
     notices={head='การแจ้งเตือน',refresh='อ่านใหม่',
         about='การแจ้งเตือนจากทีมงาน SBO เกี่ยวกับบัญชีของคุณ เลือกเพื่ออ่านใหม่จากเซิร์ฟเวอร์ SBO',
         unread='ยังไม่ได้อ่าน',none='ไม่มี',new='ใหม่',
@@ -804,5 +804,12 @@ return {
         name_reset='ทีมงานรีเซ็ตชื่อ SBO ของคุณแล้ว เหตุผล: %s',
         removal='การตรวจของ SBO นำคุณออกจากโลกร่วมเป็นเวลาหนึ่งเซสชัน',
         character_rename='ทีมงานเปลี่ยนชื่อตัวละครของคุณจาก %s เป็น %s เหตุผล: %s',
+        appeal='อุทธรณ์',
+        appeal_about='ขอให้ทีมงาน SBO ทบทวนบทลงโทษนี้ แต่ละบทลงโทษอุทธรณ์ได้ครั้งเดียว ภายใน 6 เดือนหลังการตัดสิน ทีมงานที่ไม่ได้ตัดสินจะตอบเป็นการแจ้งเตือน',
+        appeal_confirm='เลือกอีกครั้งภายใน 3 วินาทีเพื่อส่งคำอุทธรณ์',
+        appeal_sending='กำลังส่งคำอุทธรณ์ของคุณไปยังเซิร์ฟเวอร์ SBO',
+        appeal_sent='ส่งคำอุทธรณ์แล้ว คำตอบของทีมงานจะมาเป็นการแจ้งเตือน',appeal_twice='บทลงโทษนี้ถูกอุทธรณ์ไปแล้ว',
+        appeal_late='เลยกำหนดอุทธรณ์แล้ว: ผ่านไปเกิน 6 เดือนนับจากการตัดสิน',
+        appeal_failed='เซิร์ฟเวอร์ SBO ไม่รับคำอุทธรณ์ของคุณ เลือกเพื่อลองอีกครั้ง',
         newer='การแจ้งเตือนนี้ต้องใช้ SBO รุ่นใหม่กว่า'},
 }

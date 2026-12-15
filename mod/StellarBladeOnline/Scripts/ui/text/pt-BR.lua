@@ -844,7 +844,7 @@ return {
         tp_move_full='Esse canal está cheio, mesmo com as vagas da equipe.',
         none='nenhuma'},
     -- Announcements and notices (online/notices/): the banner's heads, the Online page's Notices block, each
-    -- notice's line.
+    -- notice's line, the Appeal row under a sanction that keeps the sign-in and the SBO server's answers to it.
     notices={head='Avisos',refresh='Ler de novo',
         about='Avisos da equipe do SBO sobre sua conta. Selecione para ler de novo do servidor do SBO.',
         unread='Ainda não lido',none='Nenhum',new='Novo',
@@ -868,5 +868,13 @@ return {
         name_reset='A equipe redefiniu seu nome SBO. Motivo: %s',
         removal='Uma verificação do SBO tirou você do mundo compartilhado durante uma sessão.',
         character_rename='A equipe renomeou seu personagem %s para %s. Motivo: %s',
+        appeal='Recorrer',
+        appeal_about='Peça à equipe do SBO que revise esta sanção. Cada sanção admite um recurso, nos 6 meses seguintes à decisão. Um membro da equipe que não a decidiu responde com um aviso.',
+        appeal_confirm='Selecione de novo em até 3 s para enviar seu recurso.',
+        appeal_sending='Enviando seu recurso ao servidor do SBO.',
+        appeal_sent='Recurso enviado. A resposta da equipe chega como aviso.',
+        appeal_twice='Esta sanção já recebeu um recurso.',
+        appeal_late='Tarde demais para recorrer: passaram mais de 6 meses desde a decisão.',
+        appeal_failed='O servidor do SBO não aceitou seu recurso. Selecione para tentar de novo.',
         newer='Este aviso precisa de uma versão mais nova do SBO.'},
 }

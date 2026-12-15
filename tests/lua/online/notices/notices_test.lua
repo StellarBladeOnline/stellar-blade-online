@@ -7,7 +7,8 @@
 -- start; an announcement that ends while shown goes at once; sbo off hides it and calls nothing; a failure is logged
 -- once. The Notices block: none before a sign-in, then Read again (its value says the last answer) and the notices;
 -- Read again asks them at the next tick. New notices at a sign-in: the banner says how many after the live
--- announcements.
+-- announcements. The Appeal row of a sanction that keeps the sign-in: a second Select within 3 s posts the appeal
+-- first at the next free tick; its pane then says the server's answer.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Notices=require('online.notices.notices')
 local T=require('ui.text')
@@ -20,8 +21,9 @@ local function setup(status)
     local s={t=0,ms=1000000,status=status or 'auth=off 0 0 0\n',relay=nil,seated=false,ready=true,busy=false,
         calls={},sounds={},logs={},up=false,shows=0,view={}}
     s.api={call=function(verb,path,body,done)
-            assert(body==nil)
+            assert(verb~='GET' or body==nil)
             s.calls[#s.calls+1]=verb..' '..path
+            s.body=body
             s.done=done
             return true
         end,
@@ -355,4 +357,123 @@ s.tick(31)
 assert(s.up)
 s.tick()
 assert(not s.up)
+
+-- The Appeal row: under a chat sanction that offers an appeal, none under a play sanction.
+local APPEAL='One appeal within 6 months, from the Notices page in game.'
+local function sanctions()
+    return {notices={{id=12,kind='sanction',sanction_id=7,at=1764120000,read_at=1764120100,
+            body={decision='sanction',scope='chat',starts=1764120000,ends=1764206400,reason='Insults',appeal=APPEAL}},
+        {id=11,kind='sanction',sanction_id=6,at=1764000000,read_at=1764000100,
+            body={decision='sanction',scope='play',starts=1764000000,ends=1764086400,reason='Speed hack',
+                appeal=APPEAL..' You cannot sign in during the suspension, so appeal after it ends.'}}}}
+end
+-- A world signed in, seated (no announcements call), its notices read; the Appeal row's press.
+local function appealing()
+    local x=setup('auth=ok 0 0 0\n')
+    x.seated=true
+    x.tick()
+    x.answer(200,sanctions())
+    function x.row() return x.n.block(T.en).rows[3] end
+    return x
+end
+s=appealing()
+b=s.n.block(T.en)
+assert(#b.rows==4 and b.rows[2].id=='12' and b.rows[3].id=='appeal 12' and b.rows[4].id=='11')
+r=b.rows[3]
+assert(r.text=='Appeal' and r.shown=='' and r.desc==w.appeal_about)
+-- One Select: the confirm, no call. A second within 3 s: sending, then the POST with the body of the contract.
+ok,why=r.press()
+assert(ok==true and why=='Select again within 3 s to send your appeal.',why)
+s.tick(4)
+assert(#s.calls==1)
+ok,why=s.row().press()
+assert(ok==true and why==nil and s.row().desc==w.appeal_sending)
+s.tick()
+assert(#s.calls==2 and s.calls[2]=='POST /v1/appeals',s.calls[2])
+local keys=0
+for _ in pairs(s.body) do keys=keys+1 end
+assert(keys==2 and math.type(s.body.sanction_id)=='integer' and s.body.sanction_id==7
+    and s.body.text==Notices.APPEAL_TEXT and #s.body.text>=1 and #s.body.text<=1000)
+assert(s.row().desc==w.appeal_sending)
+ok,why=s.row().press()
+assert(ok==false and why==w.appeal_sending,'no second appeal while one runs')
+-- Accepted: its words; Select then only says them again.
+s.answer(200,{appeal=31})
+assert(s.row().desc=='Appeal sent. The staff answer comes as a notice.')
+assert(s.logs[#s.logs]=='/v1/appeals for sanction 7: http 200: sent',s.logs[#s.logs])
+ok,why=s.row().press()
+assert(ok==false and why==w.appeal_sent)
+ok,why=s.row().press()
+s.tick(40)
+assert(#s.calls==2)
+-- Already appealed, too late: their words, no other call.
+for status,v in pairs({[409]={{error='already_appealed'},'This sanction was already appealed.'},
+        [403]={{error='too_late'},'Too late to appeal: more than 6 months passed since the decision.'}}) do
+    s=appealing()
+    s.row().press(); s.row().press()
+    s.tick()
+    s.answer(status,v[1])
+    assert(s.row().desc==v[2],status)
+    ok,why=s.row().press()
+    assert(ok==false and why==v[2])
+    s.row().press()
+    s.tick(40)
+    assert(#s.calls==2,status)
+end
+-- Any other answer: failed; Select twice sends it again.
+for _,a in ipairs({{404,{error='unknown_sanction'},'/v1/appeals for sanction 7: http 404 unknown_sanction: failed'},
+        {500,{error='server_error'},'/v1/appeals for sanction 7: http 500 server_error: failed'},
+        {0,nil,'/v1/appeals for sanction 7: no answer: failed'},{403,{error='banned'}},{409,{error='other'}},
+        {200,{appeal='x'}},{400,{error='bad_request'}}}) do
+    s=appealing()
+    s.row().press(); s.row().press()
+    s.tick()
+    s.answer(a[1],a[2])
+    assert(s.row().desc=='The SBO server did not take your appeal. Select to try again.',a[1])
+    if a[3] then assert(s.logs[#s.logs]==a[3],s.logs[#s.logs]) end
+    ok,why=s.row().press()
+    assert(ok==true and why==w.appeal_confirm)
+    s.row().press()
+    s.tick()
+    assert(#s.calls==3 and s.calls[3]=='POST /v1/appeals')
+end
+-- The call refused: failed, logged.
+s=appealing()
+s.api.call=function() return false,'a call runs' end
+s.row().press(); s.row().press()
+s.tick()
+assert(s.row().desc==w.appeal_failed and s.logs[#s.logs]=='/v1/appeals for sanction 7: not asked: a call runs')
+-- A second Select after 3 s only asks again.
+s=appealing()
+s.row().press()
+s.tick(13)
+ok,why=s.row().press()
+assert(ok==true and why==w.appeal_confirm)
+s.tick()
+assert(#s.calls==1)
+-- The client busy or not ready: the appeal waits; once free it goes before the notices asked again.
+s=appealing()
+s.busy=true
+s.row().press(); s.row().press()
+assert(s.n.ask())
+s.tick(8)
+assert(#s.calls==1 and s.row().desc==w.appeal_sending)
+s.busy,s.ready=false,false
+s.tick(8)
+assert(#s.calls==1)
+s.ready=true
+s.tick()
+assert(#s.calls==2 and s.calls[2]=='POST /v1/appeals')
+s.answer(200,{appeal=1})
+s.tick()
+assert(#s.calls==3 and s.calls[3]=='GET /v1/notices')
+-- Signed out: Select refuses with the way to sign in. No API client (online.entry off): refused as failed.
+s=appealing()
+s.status='auth=off 0 0 0\n'
+ok,why=s.row().press()
+assert(ok==false and why==w.signed_out)
+s=appealing()
+s.api=nil
+ok,why=s.row().press()
+assert(ok==false and why==w.appeal_failed)
 print('notices_test ok')

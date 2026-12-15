@@ -4,7 +4,8 @@
 -- online/notices/inbox.lua: the player's notices from the SBO server (GET /v1/notices, SBO-Server docs/api.md) as the
 -- rows of the Online page's Notices block, the newest first, at most ROWS. A notice the server answered with read_at
 -- null is new: the server sets read_at on that first answer, so the id stays new for the rest of this Lua load. Each
--- row shows the kind's name, New or the day it was written, the notice in the player's words and that day.
+-- row shows the kind's name, New or the day it was written, the notice in the player's words and that day. A sanction
+-- that offers an appeal gets its Appeal row under it (POST /v1/appeals, online/notices/notices.lua).
 local Inbox={ROWS=20}
 
 local function int(v) return type(v)=='number' and math.tointeger(v) or nil end
@@ -20,6 +21,13 @@ local function valid(r,null)
     if r.body~=null and type(r.body)~='table' then return nil end
     return {id=id,kind=kind,at=at,unread=r.read_at==null,body=r.body~=null and r.body or {},
         sanction=int(r.sanction_id)}
+end
+
+-- Whether the sanction notice n offers an appeal from the game: its body has the appeal text and its sanction keeps
+-- the sign-in. A play sanction refuses the sign-in (login answers 403 banned), so its player can never send one.
+function Inbox.appealable(n)
+    return n.kind=='sanction' and n.sanction~=nil and n.sanction>=1 and type(n.body.appeal)=='string'
+        and n.body.scope~='play'
 end
 
 -- The notice n in words w. A missing field reads w.notices.none; a kind or answer this SBO does not know reads newer.
@@ -64,13 +72,16 @@ function Inbox.new()
         table.sort(list,function(a,b) if a.at~=b.at then return a.at>b.at end return a.id>b.id end)
         return unread
     end
-    -- The block rows in words w (ui/kit/online_page.lua's Page.blocks), the newest first, at most ROWS. No press.
-    function self.rows(w)
+    -- The block rows in words w (ui/kit/online_page.lua's Page.blocks), the newest first, at most ROWS notices. A
+    -- notice's row has no press. appeal(n), when given, makes the row under each notice that offers an appeal
+    -- ({id, sanction}: the notice's number, its sanction's).
+    function self.rows(w,appeal)
         local out={}
         for i=1,math.min(#list,Inbox.ROWS) do
             local n=list[i]
-            out[i]={id=tostring(n.id),text=w.notices.kinds[n.kind] or w.notices.kinds.other,
+            out[#out+1]={id=tostring(n.id),text=w.notices.kinds[n.kind] or w.notices.kinds.other,
                 shown=fresh[n.id] and w.notices.new or day(n.at),desc=detail(w,n)..' '..w.notices.at:format(day(n.at))}
+            if appeal and Inbox.appealable(n) then out[#out+1]=appeal({id=n.id,sanction=n.sanction}) end
         end
         return out
     end

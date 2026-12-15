@@ -837,7 +837,7 @@ return {
         tp_move_full='Kanava on täynnä, myös ylläpidon paikoilla.',
         none='ei yhtään'},
     -- Announcements and notices (online/notices/): the banner's heads, the Online page's Notices block, each
-    -- notice's line.
+    -- notice's line, the Appeal row under a sanction that keeps the sign-in and the SBO server's answers to it.
     notices={head='Ilmoitukset',refresh='Lue uudelleen',
         about='SBO:n ylläpidon ilmoitukset tilistäsi. Valitse lukeaksesi ne uudelleen SBO-palvelimelta.',
         unread='Ei vielä luettu',none='Ei yhtään',new='Uusi',
@@ -861,5 +861,13 @@ return {
         name_reset='Ylläpito nollasi SBO-nimesi. Syy: %s',
         removal='SBO:n tarkistus poisti sinut jaetusta maailmasta yhden istunnon ajaksi.',
         character_rename='Ylläpito nimesi hahmosi %s uudelleen nimellä %s. Syy: %s',
+        appeal='Valita',
+        appeal_about='Pyydä SBO:n ylläpitoa tarkistamaan tämä rangaistus. Jokaisesta rangaistuksesta voi valittaa kerran, 6 kuukauden kuluessa päätöksestä. Ylläpidon jäsen, joka ei tehnyt päätöstä, vastaa ilmoituksella.',
+        appeal_confirm='Lähetä valitus valitsemalla uudelleen 3 sekunnin kuluessa.',
+        appeal_sending='Valitustasi lähetetään SBO-palvelimelle.',
+        appeal_sent='Valitus lähetetty. Ylläpidon vastaus tulee ilmoituksena.',
+        appeal_twice='Tästä rangaistuksesta on jo valitettu.',
+        appeal_late='Liian myöhäistä valittaa: päätöksestä on kulunut yli 6 kuukautta.',
+        appeal_failed='SBO-palvelin ei ottanut valitustasi vastaan. Valitse yrittääksesi uudelleen.',
         newer='Tämä ilmoitus vaatii uudemman SBO:n.'},
 }

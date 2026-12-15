@@ -834,7 +834,7 @@ return {
         tp_move_full='Dat kanaal is vol, ook met de teamplaatsen.',
         none='geen'},
     -- Announcements and notices (online/notices/): the banner's heads, the Online page's Notices block, each
-    -- notice's line.
+    -- notice's line, the Appeal row under a sanction that keeps the sign-in and the SBO server's answers to it.
     notices={head='Berichten',refresh='Opnieuw lezen',
         about='Berichten van het SBO-team over je account. Selecteer om ze opnieuw van de SBO-server te lezen.',
         unread='Nog niet gelezen',none='Geen',new='Nieuw',
@@ -858,5 +858,13 @@ return {
         name_reset='Het team heeft je SBO-naam gewist. Reden: %s',
         removal='Een SBO-controle haalde je voor één sessie uit de gedeelde wereld.',
         character_rename='Het team heeft je personage %s hernoemd tot %s. Reden: %s',
+        appeal='Bezwaar maken',
+        appeal_about='Vraag het SBO-team deze sanctie te herzien. Tegen elke sanctie kun je één keer bezwaar maken, binnen 6 maanden na de beslissing. Een teamlid dat er niet over besliste, antwoordt met een bericht.',
+        appeal_confirm='Selecteer binnen 3 s opnieuw om je bezwaar te versturen.',
+        appeal_sending='Je bezwaar wordt naar de SBO-server verstuurd.',
+        appeal_sent='Bezwaar verstuurd. Het antwoord van het team komt als bericht.',
+        appeal_twice='Tegen deze sanctie is al bezwaar gemaakt.',
+        appeal_late='Te laat voor bezwaar: sinds de beslissing zijn meer dan 6 maanden verstreken.',
+        appeal_failed='De SBO-server heeft je bezwaar niet aangenomen. Selecteer om het opnieuw te proberen.',
         newer='Dit bericht heeft een nieuwere SBO nodig.'},
 }

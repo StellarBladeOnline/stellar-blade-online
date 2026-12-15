@@ -8,11 +8,19 @@
 -- from when it shows. A lost or rebuilt banner view hides it: it shows again from the start once the view is back. An
 -- announcement that ends while shown goes at once. The notices go to online/notices/inbox.lua: block() is the Online
 -- page's Notices block, its Read again row asks them again. When the notices asked at a sign-in hold new ones, the
--- banner says how many after the live announcements, as an info one.
+-- banner says how many after the live announcements, as an info one. The Appeal row under a sanction that keeps the
+-- sign-in sends POST /v1/appeals on a second Select within CONFIRM s, before any other call of the next free tick; its
+-- pane then says the SBO server's answer (sent, already appealed, too late or failed: Select tries again).
 local Board=require('online.notices.board')
 local Inbox=require('online.notices.inbox')
 local Notices={POLL=60,RETRY=60,SHOW={info=8,warn=12,urgent=20},SOUND={info='chat',warn='alert',urgent='alert'},
-    ANNOUNCEMENTS='/v1/announcements',NOTICES='/v1/notices'}
+    ANNOUNCEMENTS='/v1/announcements',NOTICES='/v1/notices',APPEALS='/v1/appeals',CONFIRM=3,
+    -- shortcut: one fixed text, the player adds no words of her own. A text box for them needs a screen of its own (a
+    -- mock she approves) and the typing gate of main/keys.lua, a shared piece. Upgrade when she asks for it.
+    APPEAL_TEXT='I ask SBO staff to review this sanction. Sent from the Notices page in game.'}
+-- An appeal's state -> the key of its words in the pane (w.notices).
+local APPEAL_WORDS={wait='appeal_sending',sending='appeal_sending',sent='appeal_sent',twice='appeal_twice',
+    late='appeal_late',failed='appeal_failed'}
 
 -- Its copy of characters/wiring.lua's signed: signed in to SBO when the first auth= line of the status text says ok
 -- (online/auth/auth.lua reads the same line).
@@ -37,6 +45,8 @@ function Notices.new(o)
     local failed={} -- route -> the failure line last logged.
     local current=nil -- The item on the banner: {id, level, text, view, at} or a count's {mine, level, k, view, at};
                       -- view nil while hidden.
+    local appeals={} -- sanction id -> 'wait' (sent at the next free tick), 'sending', 'sent', 'twice', 'late', 'failed'.
+    local asked=nil -- {id, at}: the first Select of an Appeal row (its sanction id, the clock).
 
     local function fail(route,line)
         if failed[route]~=line then failed[route]=line o.log(line) end
@@ -50,6 +60,26 @@ function Notices.new(o)
             fail(route,route..': '..(status==0 and 'no answer' or 'http '..status)..', asked again in '..wait..' s')
         end)
         if not ok then fail(route,route..': not asked: '..tostring(why)) end
+    end
+    -- The waiting appeal of the lowest sanction id, posted. Its answer is its new state, logged.
+    local function appeal(api)
+        local sid=nil
+        for id,st in pairs(appeals) do if st=='wait' and (not sid or id<sid) then sid=id end end
+        if not sid then return false end
+        appeals[sid]='sending'
+        local ok,why=api.call('POST',Notices.APPEALS,{sanction_id=sid,text=Notices.APPEAL_TEXT},function(status,v)
+            local e=type(v)=='table' and v.error or nil
+            appeals[sid]=status==200 and type(v)=='table' and math.type(v.appeal)=='integer' and 'sent'
+                or status==409 and e=='already_appealed' and 'twice' or status==403 and e=='too_late' and 'late'
+                or 'failed'
+            o.log(Notices.APPEALS..' for sanction '..sid..': '..(status==0 and 'no answer' or 'http '..status)
+                ..(type(e)=='string' and ' '..e or '')..': '..appeals[sid])
+        end)
+        if not ok then
+            appeals[sid]='failed'
+            o.log(Notices.APPEALS..' for sanction '..sid..': not asked: '..tostring(why))
+        end
+        return true
     end
     local function hide()
         local b=o.banner()
@@ -77,7 +107,7 @@ function Notices.new(o)
         was,ever=now,ever or now
         board.set('relay',o.relay())
         local api=now and o.api()
-        if api and api.ready()==true and api.busy()~=true then
+        if api and api.ready()==true and api.busy()~=true and not appeal(api) then
             if want and clock>=want_at then
                 want_at=clock+Notices.RETRY -- Asked again then unless an answer clears want.
                 call(Notices.NOTICES,Notices.RETRY,function(status,v)
@@ -132,8 +162,29 @@ function Notices.new(o)
         want,want_at,tell=true,o.clock(),false
         return true,t.asked
     end
+    -- The Appeal row in words w under the notice n ({id, sanction}). Its pane says the appeal's state. Select: refused
+    -- with why once sent, answered or waiting; else the first asks for a second within CONFIRM s, which sends it.
+    local function appeal_row(w,n)
+        local sid=n.sanction
+        return {id='appeal '..n.id,text=w.notices.appeal,shown='',
+            desc=w.notices[APPEAL_WORDS[appeals[sid]] or 'appeal_about'],press=function()
+                local t=o.words().notices
+                local st=appeals[sid]
+                if st and st~='failed' then asked=nil; return false,t[APPEAL_WORDS[st]] end
+                if not signed(o.status()) then asked=nil; return false,t.signed_out end
+                if not o.api() then asked=nil; return false,t.appeal_failed end -- online.entry is off.
+                local now=o.clock()
+                if not (asked and asked.id==sid and now-asked.at<=Notices.CONFIRM) then
+                    asked={id=sid,at=now}
+                    return true,t.appeal_confirm
+                end
+                asked,appeals[sid]=nil,'wait'
+                return true
+            end}
+    end
     -- The Online page's Notices block in words w (ui/kit/online_page.lua's Page.blocks): nil until a sign-in this Lua
-    -- load; then Read again (its value: Not read yet, the failure, None or how many) and the notices.
+    -- load; then Read again (its value: Not read yet, the failure, None or how many) and the notices, each sanction
+    -- that offers an appeal with its Appeal row.
     function self.block(w)
         if not ever then return nil end
         local t=w.notices
@@ -141,7 +192,7 @@ function Notices.new(o)
         local rows={{id='refresh',text=t.refresh,
             shown=read==nil and t.unread or read=='failed' and t.failed or n==0 and t.none or tostring(n),
             desc=t.about,press=self.ask}}
-        for _,r in ipairs(inbox.rows(w)) do rows[#rows+1]=r end
+        for _,r in ipairs(inbox.rows(w,function(x) return appeal_row(w,x) end)) do rows[#rows+1]=r end
         return {id='notices',label=t.head,rows=rows}
     end
     -- For sbo notices: {signed, live, done, notices, new}.

@@ -677,7 +677,7 @@ return {
         tp_move_full='该频道已满，包括工作人员的位置。',
         none='无'},
     -- Announcements and notices (online/notices/): the banner's heads, the Online page's Notices block, each
-    -- notice's line.
+    -- notice's line, the Appeal row under a sanction that keeps the sign-in and the SBO server's answers to it.
     notices={head='通知',refresh='重新读取',
         about='SBO工作人员关于你账号的通知。选择即可从SBO服务器重新读取。',
         unread='尚未读取',none='无',new='新',
@@ -701,5 +701,8 @@ return {
         name_reset='工作人员重置了你的SBO名字。原因：%s',
         removal='SBO的检查让你在一次会话中离开了共享世界。',
         character_rename='工作人员把你的角色%s改名为%s。原因：%s',
+        appeal='申诉',appeal_about='请SBO工作人员复核这项处罚。每项处罚可申诉一次，须在决定后6个月内提出。由未作出该决定的工作人员以通知答复。',
+        appeal_confirm='3秒内再次选中即可发送申诉。',appeal_sending='正在向SBO服务器发送你的申诉。',appeal_sent='申诉已发送。工作人员的答复会以通知送达。',
+        appeal_twice='这项处罚已申诉过。',appeal_late='已过申诉期限：距离决定已超过6个月。',appeal_failed='SBO服务器没有接受你的申诉。选择即可重试。',
         newer='显示此通知需要更新版本的SBO。'},
 }

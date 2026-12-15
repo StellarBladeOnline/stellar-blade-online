@@ -801,7 +801,7 @@ return {
         tp_move_full='تلك القناة ممتلئة حتى مع مقاعد الفريق.',
         none='لا شيء'},
     -- Announcements and notices (online/notices/): the banner's heads, the Online page's Notices block, each
-    -- notice's line.
+    -- notice's line, the Appeal row under a sanction that keeps the sign-in and the SBO server's answers to it.
     notices={head='الإشعارات',refresh='اقرأ من جديد',
         about='إشعارات فريق SBO عن حسابك. اختر لقراءتها من جديد من خادم SBO.',
         unread='لم يُقرأ بعد',none='لا شيء',new='جديد',
@@ -825,5 +825,11 @@ return {
         name_reset='أعاد الفريق تعيين اسمك في SBO. السبب: %s',
         removal='أخرجك فحص من SBO من العالم المشترك لجلسة واحدة.',
         character_rename='غيّر الفريق اسم شخصيتك من %s إلى %s. السبب: %s',
+        appeal='طعن',
+        appeal_about='اطلب من فريق SBO مراجعة هذه العقوبة. يُقبل طعن واحد لكل عقوبة خلال 6 أشهر من القرار. يرد بإشعار عضو في الفريق لم يتخذ القرار.',
+        appeal_confirm='حدد مجددًا خلال 3 ثوانٍ لإرسال طعنك.',appeal_sending='جارٍ إرسال طعنك إلى خادم SBO.',
+        appeal_sent='أُرسل الطعن. يصلك رد الفريق في إشعار.',appeal_twice='سبق الطعن في هذه العقوبة.',
+        appeal_late='فات أوان الطعن: مضى أكثر من 6 أشهر على القرار.',
+        appeal_failed='لم يقبل خادم SBO طعنك. اختر للمحاولة مرة أخرى.',
         newer='يحتاج هذا الإشعار إلى إصدار أحدث من SBO.'},
 }

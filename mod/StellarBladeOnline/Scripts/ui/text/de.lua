@@ -853,7 +853,7 @@ return {
         tp_move_full='Dieser Kanal ist voll, auch mit den Team-Plätzen.',
         none='keine'},
     -- Announcements and notices (online/notices/): the banner's heads, the Online page's Notices block, each
-    -- notice's line.
+    -- notice's line, the Appeal row under a sanction that keeps the sign-in and the SBO server's answers to it.
     notices={head='Hinweise',refresh='Neu lesen',
         about='Hinweise des SBO-Teams zu deinem Konto. Auswählen liest sie neu vom SBO-Server.',
         unread='Noch nicht gelesen',none='Keine',new='Neu',
@@ -877,5 +877,13 @@ return {
         name_reset='Das Team hat deinen SBO-Namen zurückgesetzt. Grund: %s',
         removal='Eine SBO-Prüfung hat dich für eine Sitzung aus der geteilten Welt genommen.',
         character_rename='Das Team hat deinen Charakter %s in %s umbenannt. Grund: %s',
+        appeal='Einspruch',
+        appeal_about='Bitte das SBO-Team, diese Sanktion zu prüfen. Gegen jede Sanktion ist ein Einspruch möglich, innerhalb von 6 Monaten nach der Entscheidung. Ein Teammitglied, das sie nicht verhängt hat, antwortet mit einem Hinweis.',
+        appeal_confirm='Zum Senden deines Einspruchs innerhalb von 3 s erneut auswählen.',
+        appeal_sending='Dein Einspruch wird an den SBO-Server gesendet.',
+        appeal_sent='Einspruch gesendet. Die Antwort des Teams kommt als Hinweis.',
+        appeal_twice='Gegen diese Sanktion wurde bereits Einspruch eingelegt.',
+        appeal_late='Zu spät für einen Einspruch: Seit der Entscheidung sind mehr als 6 Monate vergangen.',
+        appeal_failed='Der SBO-Server hat deinen Einspruch nicht angenommen. Auswählen versucht es erneut.',
         newer='Dieser Hinweis braucht ein neueres SBO.'},
 }

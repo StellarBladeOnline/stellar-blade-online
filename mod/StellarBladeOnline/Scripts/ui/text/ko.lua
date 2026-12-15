@@ -733,7 +733,7 @@ return {
         tp_move_full='그 채널은 스태프 자리를 포함해도 가득 찼습니다.',
         none='없음'},
     -- Announcements and notices (online/notices/): the banner's heads, the Online page's Notices block, each
-    -- notice's line.
+    -- notice's line, the Appeal row under a sanction that keeps the sign-in and the SBO server's answers to it.
     notices={head='알림',refresh='다시 읽기',
         about='계정에 대한 SBO 스태프의 알림입니다. 선택하면 SBO 서버에서 다시 읽습니다.',
         unread='아직 읽지 않음',none='없음',new='새 알림',
@@ -757,5 +757,10 @@ return {
         name_reset='스태프가 SBO 이름을 초기화했습니다. 사유: %s',
         removal='SBO 검사로 한 세션 동안 공유 월드에서 제외되었습니다.',
         character_rename='스태프가 캐릭터 이름을 %s에서 %s(으)로 변경했습니다. 사유: %s',
+        appeal='이의 신청',
+        appeal_about='SBO 스태프에게 이 제재를 다시 검토해 달라고 요청합니다. 제재마다 결정 후 6개월 안에 한 번 이의 신청할 수 있습니다. 결정하지 않은 스태프가 알림으로 답합니다.',
+        appeal_confirm='3초 안에 다시 선택하면 이의 신청을 보냅니다.',appeal_sending='이의 신청을 SBO 서버로 보내는 중입니다.',
+        appeal_sent='이의 신청을 보냈습니다. 스태프의 답변은 알림으로 옵니다.',appeal_twice='이 제재에는 이미 이의 신청했습니다.',
+        appeal_late='이의 신청 기한이 지났습니다. 결정 후 6개월이 넘었습니다.',appeal_failed='SBO 서버가 이의 신청을 받지 않았습니다. 선택하면 다시 시도합니다.',
         newer='이 알림을 표시하려면 더 새로운 SBO가 필요합니다.'},
 }

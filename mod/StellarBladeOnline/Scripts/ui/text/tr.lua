@@ -832,7 +832,7 @@ return {
         tp_move_full='Bu kanal dolu, ekip yerleriyle bile.',
         none='yok'},
     -- Announcements and notices (online/notices/): the banner's heads, the Online page's Notices block, each
-    -- notice's line.
+    -- notice's line, the Appeal row under a sanction that keeps the sign-in and the SBO server's answers to it.
     notices={head='Bildirimler',refresh='Yeniden oku',
         about='SBO ekibinden hesabınla ilgili bildirimler. SBO sunucusundan yeniden okumak için seç.',
         unread='Henüz okunmadı',none='Yok',new='Yeni',
@@ -856,5 +856,13 @@ return {
         name_reset='Ekip SBO adını sıfırladı. Sebep: %s',
         removal='Bir SBO denetimi seni bir oturumluğuna ortak dünyadan çıkardı.',
         character_rename='Ekip %s adlı karakterinin adını %s yaptı. Sebep: %s',
+        appeal='İtiraz et',
+        appeal_about='SBO ekibinden bu yaptırımı yeniden incelemesini iste. Her yaptırıma bir kez, karardan sonraki 6 ay içinde itiraz edilebilir. Kararı vermeyen bir ekip üyesi bir bildirimle yanıt verir.',
+        appeal_confirm='İtirazını göndermek için 3 sn içinde yeniden seç.',
+        appeal_sending='İtirazın SBO sunucusuna gönderiliyor.',
+        appeal_sent='İtiraz gönderildi. Ekibin yanıtı bildirim olarak gelir.',
+        appeal_twice='Bu yaptırıma zaten itiraz edildi.',
+        appeal_late='İtiraz için çok geç: karardan bu yana 6 aydan fazla geçti.',
+        appeal_failed='SBO sunucusu itirazını almadı. Yeniden denemek için seç.',
         newer='Bu bildirimi göstermek için daha yeni bir SBO gerekir.'},
 }

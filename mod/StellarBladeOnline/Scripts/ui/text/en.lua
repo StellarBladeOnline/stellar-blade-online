@@ -987,7 +987,7 @@ return {
         tp_move_full='That channel is full, even with the staff seats.',
         none='none'},
     -- Announcements and notices (online/notices/): the banner's heads, the Online page's Notices block, each
-    -- notice's line.
+    -- notice's line, the Appeal row under a sanction that keeps the sign-in and the SBO server's answers to it.
     notices={head='Notices',refresh='Read again',
         about='Notices from SBO staff about your account. Select to read them again from the SBO server.',
         unread='Not read yet',none='None',new='New',
@@ -1011,5 +1011,13 @@ return {
         name_reset='Staff reset your SBO name. Reason: %s',
         removal='An SBO check took you out of the shared world for one session.',
         character_rename='Staff renamed your character %s to %s. Reason: %s',
+        appeal='Appeal',
+        appeal_about='Ask SBO staff to review this sanction. Each sanction takes one appeal, within 6 months of the decision. A staff member who did not decide it answers with a notice.',
+        appeal_confirm='Select again within 3 s to send your appeal.',
+        appeal_sending='Sending your appeal to the SBO server.',
+        appeal_sent='Appeal sent. The staff answer comes as a notice.',
+        appeal_twice='This sanction was already appealed.',
+        appeal_late='Too late to appeal: more than 6 months passed since the decision.',
+        appeal_failed='The SBO server did not take your appeal. Select to try again.',
         newer='This notice needs a newer SBO to show.'},
 }

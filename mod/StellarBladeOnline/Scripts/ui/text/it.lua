@@ -850,7 +850,7 @@ return {
         tp_move_full='Quel canale è pieno, anche con i posti dello staff.',
         none='nessuna'},
     -- Announcements and notices (online/notices/): the banner's heads, the Online page's Notices block, each
-    -- notice's line.
+    -- notice's line, the Appeal row under a sanction that keeps the sign-in and the SBO server's answers to it.
     notices={head='Avvisi',refresh='Rileggi',
         about='Avvisi dello staff di SBO sul tuo account. Selezionalo per rileggerli dal server SBO.',
         unread='Non ancora letto',none='Nessuno',new='Nuovo',
@@ -874,5 +874,13 @@ return {
         name_reset='Lo staff ha azzerato il tuo nome SBO. Motivo: %s',
         removal='Un controllo di SBO ti ha tolto dal mondo condiviso per una sessione.',
         character_rename='Lo staff ha rinominato il tuo personaggio %s in %s. Motivo: %s',
+        appeal='Ricorso',
+        appeal_about='Chiedi allo staff di SBO di rivedere questa sanzione. Per ogni sanzione è ammesso un solo ricorso, entro 6 mesi dalla decisione. Risponde con un avviso un membro dello staff che non l\'ha decisa.',
+        appeal_confirm='Seleziona di nuovo entro 3 s per inviare il ricorso.',
+        appeal_sending='Invio del ricorso al server SBO.',
+        appeal_sent='Ricorso inviato. La risposta dello staff arriverà come avviso.',
+        appeal_twice='Contro questa sanzione è già stato fatto ricorso.',
+        appeal_late='Troppo tardi per il ricorso: sono passati più di 6 mesi dalla decisione.',
+        appeal_failed='Il server SBO non ha accettato il ricorso. Seleziona per riprovare.',
         newer='Questo avviso richiede una versione più recente di SBO.'},
 }

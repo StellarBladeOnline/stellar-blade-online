@@ -816,7 +816,7 @@ return {
         tp_move_full='Den kanalen är full, även med teamets platser.',
         none='inga'},
     -- Announcements and notices (online/notices/): the banner's heads, the Online page's Notices block, each
-    -- notice's line.
+    -- notice's line, the Appeal row under a sanction that keeps the sign-in and the SBO server's answers to it.
     notices={head='Notiser',refresh='Läs igen',
         about='Notiser från SBO-teamet om ditt konto. Välj för att läsa dem igen från SBO-servern.',
         unread='Inte läst än',none='Inga',new='Ny',
@@ -840,5 +840,13 @@ return {
         name_reset='Teamet har nollställt ditt SBO-namn. Skäl: %s',
         removal='En SBO-kontroll tog dig ur den delade världen under en session.',
         character_rename='Teamet döpte om din karaktär %s till %s. Skäl: %s',
+        appeal='Överklaga',
+        appeal_about='Be SBO-teamet att granska sanktionen igen. Varje sanktion kan överklagas en gång, inom 6 månader från beslutet. En i teamet som inte fattade beslutet svarar med en notis.',
+        appeal_confirm='Välj igen inom 3 s för att skicka din överklagan.',
+        appeal_sending='Skickar din överklagan till SBO-servern.',
+        appeal_sent='Överklagan skickad. Teamets svar kommer som en notis.',
+        appeal_twice='Den här sanktionen har redan överklagats.',
+        appeal_late='För sent att överklaga: mer än 6 månader har gått sedan beslutet.',
+        appeal_failed='SBO-servern tog inte emot din överklagan. Välj för att försöka igen.',
         newer='Den här notisen kräver en nyare SBO.'},
 }

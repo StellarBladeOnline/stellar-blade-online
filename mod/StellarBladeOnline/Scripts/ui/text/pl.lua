@@ -830,7 +830,7 @@ return {
         tp_move_full='Ten kanał jest pełny, nawet z miejscami zespołu.',
         none='brak'},
     -- Announcements and notices (online/notices/): the banner's heads, the Online page's Notices block, each
-    -- notice's line.
+    -- notice's line, the Appeal row under a sanction that keeps the sign-in and the SBO server's answers to it.
     notices={head='Powiadomienia',refresh='Odczytaj ponownie',
         about='Powiadomienia od zespołu SBO o twoim koncie. Wybierz, aby odczytać je ponownie z serwera SBO.',
         unread='Jeszcze nie odczytane',none='Brak',new='Nowe',
@@ -854,5 +854,13 @@ return {
         name_reset='Zespół wyzerował twoją nazwę SBO. Powód: %s',
         removal='Kontrola SBO usunęła cię ze wspólnego świata na jedną sesję.',
         character_rename='Zespół zmienił imię twojej postaci z %s na %s. Powód: %s',
+        appeal='Odwołaj się',
+        appeal_about='Poproś zespół SBO o ponowne rozpatrzenie tej kary. Od każdej kary można odwołać się raz, w ciągu 6 miesięcy od decyzji. Odpowiada powiadomieniem członek zespołu, który jej nie nałożył.',
+        appeal_confirm='Wybierz ponownie w ciągu 3 s, aby wysłać odwołanie.',
+        appeal_sending='Wysyłanie twojego odwołania na serwer SBO.',
+        appeal_sent='Odwołanie wysłane. Odpowiedź zespołu przyjdzie jako powiadomienie.',
+        appeal_twice='Od tej kary już się odwołano.',
+        appeal_late='Za późno na odwołanie: od decyzji minęło ponad 6 miesięcy.',
+        appeal_failed='Serwer SBO nie przyjął twojego odwołania. Wybierz, aby spróbować ponownie.',
         newer='To powiadomienie wymaga nowszej wersji SBO.'},
 }

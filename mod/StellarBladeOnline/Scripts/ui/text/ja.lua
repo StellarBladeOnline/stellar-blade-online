@@ -730,7 +730,7 @@ return {
         tp_move_full='そのチャンネルはスタッフ枠を含めても満員です。',
         none='なし'},
     -- Announcements and notices (online/notices/): the banner's heads, the Online page's Notices block, each
-    -- notice's line.
+    -- notice's line, the Appeal row under a sanction that keeps the sign-in and the SBO server's answers to it.
     notices={head='通知',refresh='読み直す',
         about='あなたのアカウントについてのSBOスタッフからの通知です。選択するとSBOサーバーから読み直します。',
         unread='未読',none='なし',new='新着',
@@ -754,5 +754,9 @@ return {
         name_reset='スタッフがSBO名をリセットしました。理由：%s',
         removal='SBOのチェックにより、1セッションの間、共有ワールドから外されました。',
         character_rename='スタッフがキャラクター名を%sから%sに変更しました。理由：%s',
+        appeal='異議申し立て',appeal_about='この制裁の見直しをSBOスタッフに求めます。異議申し立ては制裁ごとに1回、決定から6か月以内です。決定に関わっていないスタッフが通知で回答します。',
+        appeal_confirm='3秒以内に再選択で異議申し立てを送信します。',appeal_sending='異議申し立てをSBOサーバーに送信しています。',
+        appeal_sent='異議申し立てを送信しました。スタッフの回答は通知で届きます。',appeal_twice='この制裁には異議申し立て済みです。',
+        appeal_late='異議申し立ての期限切れです。決定から6か月以上たっています。',appeal_failed='SBOサーバーが異議申し立てを受け付けませんでした。選択するともう一度試します。',
         newer='この通知を表示するには新しいSBOが必要です。'},
 }
