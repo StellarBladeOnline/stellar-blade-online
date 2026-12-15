@@ -233,7 +233,8 @@ std::string ask_rows(const sbo::Request &request);
 // (online/modes/nightop/roxanne.h's), on the pinned build the guardtext line (online/modes/nightop/guard_text.h's),
 // then the teamshopui line (world/teamshop/shop_ui.h's), then the sboxionwarp line (world/maps/sboxion/sboxion.h's),
 // then the sprun line (online/modes/sp/run.h's), then the tiers line (fight/tiers/tiers.h's), then the raid line
-// (world/raids/raid.h's).
+// (world/raids/raid.h's), the scaling line, then the ending line while the story's end is read
+// (story/escalation/ending.h), then the missions line (story/escalation/missions.h).
 std::string rows_status();
 // Worker thread, sbo shortcut (game/shortcut.h): Lua's shortcut list request, which the game thread serves by
 // reading the cut Load Shortcut menu's 16 paths through SB's file manager, one a frame. Refused off the pinned build,
@@ -296,9 +297,9 @@ std::string ask_online_list();
 // pinned build, after sbo off and after its latch's fault. Returns the line for the log; sprun_pass logs the game
 // thread's answer.
 std::string ask_sprun(const sbo::Request &request);
-// Worker thread, world tiers (fight/tiers/tiers.h): Lua's tiers on, off, set and force, for the job on SB's logic
-// thread. Refused off the pinned build, after sbo off and after its latch. Returns the line for the log (empty for an
-// accepted on, off or set).
+// Worker thread, world tiers (fight/tiers/tiers.h): Lua's tiers on, off, seed, base, set and force, for the job on
+// SB's logic thread. Refused off the pinned build, after sbo off and after its latch. Returns the line for the log
+// (empty for an accepted on, off, seed, base or set).
 std::string ask_tiers(const sbo::Request &request);
 // Worker thread, Enemy scaling (fight/scaling/scaling.h): Lua's scaling set and scaling off, for the job on SB's logic
 // thread. Refused off the pinned build, after sbo off and after its latch. Returns the line for the log.
