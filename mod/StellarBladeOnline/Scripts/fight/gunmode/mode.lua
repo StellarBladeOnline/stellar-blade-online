@@ -1273,13 +1273,14 @@ function GunMode.new(env)
         -- key too waits until the press has started a takedown or not (strong_move). While her sword still shows (a guard
         -- or a takedown just ended) a press can start a takedown but reloads nothing.
         -- s.clip: the clips she plays now, nil without the native part. A dodge or a parry that starts with an AttackStrong
-        -- key down (RMB held to aim) has no strong follow-up until the key is up (data.follow).
+        -- key down (RMB held to aim) has no strong follow-up until the key is up (data.follow). Without her clips no clip
+        -- tells a dodge: the strong follow-ups stay refused with the plain strong attacks.
         local clip=s.on and read_clip() or nil
         if clip~=s.clip and Clip.dodge(clip) and not Clip.dodge(s.clip) then s.follow_off=any_down(s.strong_keys) end
         if Clip.dodge(clip) then s.dodge_at=now end
         s.clip=clip
         if s.follow_off and not any_down(s.strong_keys) then s.follow_off=false end
-        if s.mask then data.follow(s.follow_off==true) end
+        if s.mask then data.follow(s.follow_off==true or s.on and not clip) end
         local rk=false
         if s.on then for _,k in ipairs(cfg.reload_keys or {}) do if down(k) then rk=true end end end
         local sk=s.on and any_down(s.strong_keys)

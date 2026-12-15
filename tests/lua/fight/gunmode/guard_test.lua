@@ -477,6 +477,12 @@ do
     w.down.RightMouseButton=nil; frames(gun,2); assert(row(w)=='JustEvadeStrongAttack1','the key is up')
     w.down.RightMouseButton=true; plays(w); frames(gun,2); plays(w,DODGE); frames(gun,2); assert(row(w)=='SBO_GunMode:JustEvadeStrongAttack1')
     gun.toggle_now(); frames(gun,60); assert(row(w)=='JustEvadeStrongAttack1','rifle away')
+    -- Without her clips no clip tells a dodge. The strong follow-ups stay refused with the plain strong attacks.
+    w,gun,sword=world(true)
+    assert(row(w)=='SBO_GunMode:JustEvadeStrongAttack1','refused without her clips: '..row(w))
+    w.paused=true; frames(gun,2); assert(row(w)=='JustEvadeStrongAttack1','paused without her clips')
+    w.paused=false; frames(gun,2); assert(row(w)=='SBO_GunMode:JustEvadeStrongAttack1','after the pause without her clips')
+    gun.toggle_now(); frames(gun,60); assert(row(w)=='JustEvadeStrongAttack1','rifle away without her clips')
 end
 -- 18. Without her clips a press counts a skill of the frame before it, whenever that skill started: a dodge is no
 --     takedown and the press reloads. A takedown that starts on the frame of the press is one.
