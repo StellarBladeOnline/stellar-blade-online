@@ -103,7 +103,7 @@ is one of SB's skill icons (`skill_icon/SI_*`) as a placeholder until one is dra
 (`core/keep.lua`) only. Until it serves them, a frame is flat colour and an icon is not shown.
 
 Keys, the pad and clicks reach the screen through `M.open_screen()` in `main/base.lua`, a shared piece. That hunk is
-not in this branch yet: without it the screen opens and draws, but no key reaches it.
+not in this branch yet. Without it the screen opens and draws. No key reaches it then.
 
 | Command | What it does |
 |---|---|

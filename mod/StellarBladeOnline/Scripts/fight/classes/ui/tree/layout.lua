@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- fight/classes/ui/tree/layout.lua: where the class tree screen (view.lua) puts its nodes and lines, and how arrows
--- move its focus. Pure. Numbers in kit units (3840 x 2160). The shape is SB's skill tree's (the pause menu's skill
--- page, WB_Skill_Master): nodes in rows growing upward, a zigzag between two rows, scaled to fit 8 columns in the
+-- fight/classes/ui/tree/layout.lua: where the class tree screen (view.lua) puts its nodes and lines. Arrows move its
+-- focus as it says here. Pure. Numbers in kit units (3840 x 2160). The shape is SB's skill tree's (the pause menu's
+-- skill page, WB_Skill_Master): nodes in rows growing upward, a zigzag between two rows, scaled to fit 8 columns in the
 -- tree's area (160, 200, 2320, 1800). One column a skill of the class (burst/skills.lua's Skills.list). Rows: 0 the
 -- skill itself, 1 to 6 the escalation tier of a node (progress/steps.lua's Steps.tier: an active fills 1 to 6, a
 -- passive 2, 4 and 6), 7 its variant once the skill is open. cols: {{rows={r, ...}}, ...}, rows ascending.

@@ -167,7 +167,8 @@ node(3,4).zone.hover=false
 local cols=model.cols()
 local seen={}
 for _=1,4 do
-    for _,dir in ipairs({'down','down','down','down','down','down','down','down','left','left','left'}) do view.nav(dir) end
+    for _=1,8 do view.nav('down') end
+    for _=1,3 do view.nav('left') end
 end
 local function walk()
     c,r=model.focus(); seen[c..','..r]=true

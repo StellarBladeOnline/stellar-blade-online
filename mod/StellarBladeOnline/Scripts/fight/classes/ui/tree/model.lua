@@ -130,7 +130,8 @@ function Model.new(o)
         else
             local v=t.variants
             out.line=v.names[id]
-            out.value=bought.variant==nil and v.price:format(Steps.variant_price(id)) or bought.variant and v.on or v.off
+            local on=bought.variant
+            out.value=on==nil and v.price:format(Steps.variant_price(id)) or on and v.on or v.off
             out.note=v.does[id]:format(table.unpack(Steps.says(id)))
         end
         return out

@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- fight/classes/commands.lua: sbo class [status|pick <class|none>|tool <1-3>|tree|screen|take <skill> [1-6]|try <skill> <1-6>
--- <0-10>|try off|wheel|ready|band <a|b|c|auto>|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle
--- <on|off>|drone <on|off>|respec [yes]|trainer [here]]. status: the class of this save, its tools with the wheel's cooldowns and the seconds left,
+-- fight/classes/commands.lua: sbo class [status|pick <class|none>|tool <1-3>|tree|screen|take <skill> [1-6]|try <skill>
+-- <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>
+-- |rifle <on|off>|drone <on|off>|respec [yes]|trainer [here]]. status: the class of this save, its tools with the wheel's cooldowns and the seconds left,
 -- then Field dressing likewise, the variants that are on, whether their rows are in, what the held grenade button does,
 -- the four Burst buttons (each skill's Burst, its cooldown with its steps, the charges left and the lock) with the
 -- native part's burst line and the tier band. pick: as the class page does (ui/page.lua). tool: as the wheel does.
