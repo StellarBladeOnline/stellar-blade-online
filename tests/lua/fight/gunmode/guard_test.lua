@@ -255,7 +255,7 @@ end
 
 -- 9. A takedown out of a running skill, which SB ends and replaces in one go: IsRunningSkill never reads false, only her
 --    clip changes. From a dodge, from a guard that was let go or is still held (longer than stow_max) and from the
---    takedown before it. At any time after the press, and with no press gun mode saw.
+--    takedown before it. At any time after the press and with no press gun mode saw.
 do
     local function runs(gun,sword,w,why)
         for _=1,8 do
@@ -306,7 +306,7 @@ do
             w.pawn.skill=false; frames(gun,30)
         end)==1 and sword.bOwnerNoSee==true,'the last round')
     end
-    -- A clip SB holds at its end after the skill is over, and one that never ends with the skill: the rifle comes back.
+    -- A clip SB holds at its end after the skill is over and one that never ends with the skill: the rifle comes back.
     w,gun,sword=world()
     plays(w,LINK); frames(gun,60); w.pawn.skill=false; frames(gun,40)
     assert(sword.bOwnerNoSee==true and w.scale==1,'a held clip')

@@ -115,7 +115,7 @@ for _,prefix in ipairs({'P_Eve_Tachy_','P_Eve_Fusion_'}) do
     end
 end
 -- Her strong follow-ups of a perfect dodge or parry: AttackStrong held for 0.25 s (HoldDuration), up to 1.5 s after it
--- (InputDuration), and the one after the light follow-up of a parry. As shipped, so they play. Refused (self.follow)
+-- (InputDuration). Also the one after the light follow-up of a parry. As shipped, so they play. Refused (self.follow)
 -- while the key was already down when the dodge or the parry began: RMB aims too, so a player who aims through a
 -- perfect dodge would strike instead.
 Data.FOLLOW={}

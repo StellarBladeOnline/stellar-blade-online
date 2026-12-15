@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The clips EVE plays now (fight/gunmode/clip.h), checked on the build machine over a fake memory: the playing slots'
-// names, the text with none, and the stream Lua reads one character a call.
+// names, the text with none and the stream Lua reads one character a call.
 #include "fight/gunmode/clip.h"
 
 #include <cassert>

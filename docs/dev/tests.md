@@ -2052,7 +2052,7 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   or a None name, `?` for a name that does not read, `none` with no EVE), the stream of one character a call and the
   pinned offsets;
 - `fight_gunmode_clip_test`: the clips EVE plays now (`fight/gunmode/clip.h`) over a fake memory: the names of the slots
-  that play, `-` with none, no EVE or a name that does not read, and the stream Lua reads one character a call;
+  that play (`-` with none, no EVE or a name that does not read) and the stream Lua reads one character a call;
 - `closet_packs_test`: the CNS pack list for `closet/packs.lua` (`closet/packs.h`, `sbo-cns-packs.txt`): only CNS
   packs, `<size> <time> <path>` in decimal, sorted by path, the path's spaces and `\` kept, empty text without packs,
   256 lines at most; a path with letters outside ASCII ending in a tab and its copy's name (`sbo-cns-pack-<n>.json`,
