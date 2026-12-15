@@ -243,20 +243,36 @@ constexpr Family kFamilies[] = {
     {"M_LurkerA", 45},     {"M_LurkerB", 45},    {"M_DroidTurret", 48}, {"M_DroidOld", 49},
     {"M_Beholder", 51},
 };
-inline uint8_t family_of(const char *model) {
+constexpr bool same_text(const char *a, const char *b) {
+  while (*a && *a == *b)
+    ++a, ++b;
+  return *a == *b;
+}
+constexpr uint8_t family_of(const char *model) {
   for (const Family &f : kFamilies)
-    if (std::strcmp(f.model, model) == 0)
+    if (same_text(f.model, model))
       return f.family;
   return 0;
 }
-// The families of an area's own originals, one bit each.
-inline uint64_t local_families(uint8_t area) {
-  uint64_t out = 0;
+// Per area, made at compile time (the hook draws on every spawn): the families of its own originals (one bit each) and
+// how many originals it has of each rank.
+constexpr uint8_t kAreas = 8;
+struct AreaFacts {
+  uint64_t local[kAreas] = {};
+  uint32_t ranks[kAreas][4] = {};
+  uint8_t guest_family[kGuestCount] = {};
+};
+constexpr AreaFacts area_facts() {
+  AreaFacts a{};
   for (const Body &b : kOriginals)
-    if (b.area == area)
-      out |= uint64_t(1) << family_of(b.model);
-  return out;
+    if (b.area < kAreas && b.rank <= 3)
+      a.local[b.area] |= uint64_t(1) << family_of(b.model), ++a.ranks[b.area][b.rank];
+  for (size_t i = 0; i < kGuestCount; ++i)
+    a.guest_family[i] = family_of(kGuests[i].body.model);
+  return a;
 }
+constexpr AreaFacts kAreaFacts = area_facts();
+inline uint64_t local_families(uint8_t area) { return area < kAreas ? kAreaFacts.local[area] : 0; }
 
 inline const Body *original(uint32_t id) {
   for (const Body &b : kOriginals)
@@ -284,7 +300,7 @@ inline uint32_t pool_of(uint32_t seed, uint8_t area, uint8_t rank, int out[kGues
       top = b.hp;
   for (size_t i = 0; i < kGuestCount; ++i) {
     const Body &b = kGuests[i].body;
-    if (b.rank == rank && b.area > area && !(local >> family_of(b.model) & 1))
+    if (b.rank == rank && b.area > area && !(local >> kAreaFacts.guest_family[i] & 1))
       all[n++] = int(i);
   }
   Rng r = spawn_rng(seed ^ kPickSalt, area, rank);
@@ -304,7 +320,7 @@ inline uint32_t pool_of(uint32_t seed, uint8_t area, uint8_t rank, int out[kGues
   uint64_t taken = 0;
   uint32_t m = 0;
   for (uint32_t i = 0; i < n; ++i) {
-    const uint8_t f = family_of(kGuests[size_t(all[i])].body.model);
+    const uint8_t f = kAreaFacts.guest_family[all[i]];
     if (!(taken >> f & 1))
       taken |= uint64_t(1) << f, out[m++] = all[i];
   }
@@ -321,10 +337,9 @@ inline Slots slots(uint32_t seed, uint8_t area, uint8_t rank, uint8_t tier) {
   Slots out;
   if (tier < kFromTier || tier > kTiers || rank < 1 || rank > 3)
     return out;
-  uint32_t count[4] = {};
-  for (const Body &b : kOriginals)
-    if (b.area == area && b.rank >= 1 && b.rank <= 3)
-      ++count[b.rank];
+  if (area >= kAreas)
+    return out;
+  const uint32_t *count = kAreaFacts.ranks[area];
   uint8_t order[3] = {2, 3, 1}; // ties: Normal2, the most common rank, first
   for (int i = 1; i < 3; ++i)
     for (int k = i; k > 0 && count[order[k]] > count[order[k - 1]]; --k) {
@@ -520,6 +535,23 @@ inline uint32_t bits(uint32_t mask) {
     ++n;
   return n;
 }
+// The warm's memory cap: the guest bodies asked (kept in memory) stay under the map's tier's kBodyCap. At the cap the
+// warm lets go of one asked body the map does not want (left from the last map) before it asks a new one: the bit to
+// let go, or -1 to wait. kMayAsk: there is room.
+constexpr int kMayAsk = -2;
+inline int room(uint32_t asked, uint32_t want, uint8_t tier) {
+  if (bits(asked) < kBodyCap[tier > kTiers ? 0 : tier])
+    return kMayAsk;
+  const uint32_t stale = asked & ~want;
+  for (int i = 0; i < 32; ++i)
+    if (stale >> i & 1)
+      return i;
+  return -1;
+}
+// A frame longer than this at the first make of a guest is logged (the 50 ms rule; the anims and effects SB loads at
+// the first make are not measured: facts_remix.md 4.5).
+constexpr uint64_t kGapMs = 50;
+
 // The logic actors in the actor map: the set allocation bits of its first slots.
 inline uint32_t present(const uint32_t *words, int32_t slots) {
   uint32_t n = 0;

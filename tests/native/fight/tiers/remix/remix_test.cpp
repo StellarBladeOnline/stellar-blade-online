@@ -235,6 +235,13 @@ void test_cap() {
           assert((area_wants(seed, t, area, r) & ~all) == 0);
       }
   assert(slots(5, 2, 2, 1).n == 0 && area_wants(5, 1, 2, 2) == 0);
+  for (const Body &o : kOriginals)
+    assert(o.area < kAreas);
+  // The warm's cap: room under it; at it, first let go of a body the map does not want, else wait.
+  assert(room(0, 0, 4) == kMayAsk && room(0xf, 0xff, 4) == kMayAsk);              // 4 asked, cap 5
+  assert(room(0x1f, 0xff, 4) == -1 && room(0x1f, 0xfb, 4) == 2);                   // 5 asked: wait, or let 2 go
+  assert(room(0, 1, 1) == -1 && room(0, 1, 9) == -1 && room(0x7f, 0xff, 6) == kMayAsk); // Dawn and a bad tier: none; 7 of 8
+  static_assert(kGapMs == 50);
 }
 
 // From Abyss on a share of the remixes is a guest one rank higher; never two ranks higher.
