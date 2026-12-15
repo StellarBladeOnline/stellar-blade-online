@@ -276,8 +276,11 @@ over 2, a length of 0 or over 200, a short read or the kind at the top level.
 The session hands each one on once. Its control bytes become `?` and `sbo-link.log` gets
 `realm announce: <id> <info|warn|urgent> until <to_ms>`, never the text. The native part keeps the live ones on a
 board (`online/mmo/announce.h`) that outlives the session, since the relay sends the live ones again after each first
-hello. The same id with a lower `to_ms` ends it. An announcement whose `to_ms` passed on the PC's UTC clock goes. The
-board holds at most 8. Over that it drops the one that ends first.
+hello. The same id with a lower `to_ms` ends it. An announcement whose `to_ms` passed on the PC's UTC clock goes. An end
+the relay sends while no session is open (a map change, a join again) never arrives. So 4 s after a new session's
+welcome, the board drops each announcement it held at the session's open that the relay did not send again. The board
+holds at most 8. Over that it drops one the relay has not sent again in this session first, then the one that ends
+first.
 
 The board is its own line of the realm status block, between `gm=` and `gmr=`:
 

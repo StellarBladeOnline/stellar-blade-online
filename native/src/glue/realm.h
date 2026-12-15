@@ -667,6 +667,7 @@ private:
     const bool loaded = opened_map_ != realm_.map();
     opened_map_ = realm_.map();
     session_.open(0, look_, worn(), std::string(), loaded);
+    announces_.opened(); // Each one held waits for the relay's replay.
     world_fresh_ = true, world_.clear();
     event("realm session open: channel " + std::to_string(seat.channel));
   }
@@ -692,8 +693,10 @@ private:
       }
       session_.take(in, now_ms, utc_ms, clock_us);
     }
-    if (!was && session_.welcomed())
+    if (!was && session_.welcomed()) {
       realm_.welcomed();
+      announces_.welcomed(now_ms);
+    }
     if (sbo::mmo::acts::LatestValue v; sbo::pose::realm_latest(v)) // Refused while the game thread writes: the last
       latest_ = v, has_latest_ = true;                                // whole one stands in.
     sbo::mmo::Presence p;
@@ -707,6 +710,7 @@ private:
       world_.push_back(std::move(line));
     for (const sbo::mmo::Announce &a : session_.take_announces())
       announces_.take(a);
+    announces_.sweep(now_ms); // kReplayMs after the welcome: the ones the replay left out ended unheard.
     if (session_.end() != sbo::mmo::End::none) {
       event(std::string("realm session ended: ") +
             (session_.end() == sbo::mmo::End::bye ? std::string("bye ") + sbo::mmo::word(session_.bye())
@@ -748,7 +752,7 @@ private:
   bool has_place_ = false, world_fresh_ = false, watch_ = false;
   std::string note_word_;
   std::vector<std::string> world_; // World lines not taken yet.
-  sbo::mmo::Announces announces_; // Kept across sessions: the relay sends the live ones again.
+  sbo::mmo::Announces announces_; // Kept across sessions: each new session's replay settles them.
 };
 
 } // namespace sbo::net
