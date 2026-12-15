@@ -1391,7 +1391,7 @@ class Bake:
             f'({clash} triangles of a later mesh sit 0.5 cm or more from the first at the same UV); w = -1 on {int((V["w"] < 0).sum())} vertices')
         if tw.any(): log(f'   {int(tw.sum())} triangles share a UV place with a triangle of their own mesh 1 cm or more away (a mirrored layout); '
                          f'the one kept lies on the side y < 0 for {int((cen[k0[tw], 1] < 0).sum())}, y >= 0 for {int((cen[k0[tw], 1] >= 0).sum())}; '
-                         f'its UV keeps EVE\'s turn (w = 1) for {int((V["w"][F[k0[tw]]].sum(1) > 0).sum())}')
+                         f'its UV keeps EVE\'s turn (w = 1) for {int((V["w"][Fall[k0[tw]]].sum(1) > 0).sum())}')
         # vertex correspondence, cached by landed place and normal
         key = np.c_[np.round(V['PL'], 3), np.round(V['NL'], 2)]; uk, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel()
         first = np.zeros(len(uk), np.int64); first[inv[::-1]] = np.arange(len(inv))[::-1]
