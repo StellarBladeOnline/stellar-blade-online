@@ -54,7 +54,7 @@ function Build.new(o)
         local at=o.value(eve:K2_GetActorLocation())
         local actor=o.valid(eve:GetWorld():SpawnActor(o.find(ACTOR),{X=at.X,Y=at.Y,Z=at.Z},{Pitch=0,Yaw=0,Roll=0}))
         assert(actor,'the body actor could not be spawned')
-        actor:SetActorEnableCollision(false)
+        actor:SetActorEnableCollision(false,false) -- SB's Actor takes (bNewActorEnableCollision, inFastUpdate).
         actor.Tags={FName(Build.TAG)}
         return actor
     end
