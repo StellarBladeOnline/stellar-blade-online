@@ -5,7 +5,7 @@ which every build has (see [SBO sign-in](auth.md)). A release talks to `auth.ste
 test build (`tools/install.py --auth-local`) talks to her own `sbo-api` on 127.0.0.1:8787. Other players of her channel
 fill the realm's body slots (see Realm bodies).
 
-The server side is SBO-Server's `docs/relay.md` (realm wire revision 5) with `docs/api.md` for SBO names. The mod's
+The server side is SBO-Server's `docs/relay.md` (realm wire revision 6) with `docs/api.md` for SBO names. The mod's
 code is written from those pages.
 
 ## Commands
@@ -284,7 +284,7 @@ the reason shown. `sbo weather set` is refused. The flag holds 60 s past a lost 
 | `mod/StellarBladeOnline/Scripts/online/mmo/hash.lua` | FNV-1a 32 of a map path |
 | `mod/StellarBladeOnline/Scripts/online/mmo/rule.lua` | The `realm=`, `name=` and `chr=` lines read, a map's hash, its weather region, the words of a name answer |
 | `mod/StellarBladeOnline/Scripts/online/mmo/mmo.lua` | The 250 ms tick: `realm map`, `realm at`, the notices; `state()`, the name check, the character calls and the look for other modules; `sbo name`; the Online page's name block |
-| `native/src/online/mmo/wire.h` | Realm wire 5: header, nonce, the game's messages (`profile`, `travel` and `rel` among them), the outfit record, the strict reader with the mid and far entries, the replay window |
+| `native/src/online/mmo/wire.h` | Realm wire 6: header, nonce, the game's messages (`profile`, `travel` and `rel` among them), the outfit record, the strict reader with the mid and far entries, the replay window |
 | `native/src/online/mmo/travel/declare.h` | Her declared moves: the kinds, the outbox from the game thread to the worker, the respawn edge, a warp record's target |
 | `native/src/online/mmo/travel/declare_game.inc` | The game thread's part: the detour on SB's warp start and the respawn edge (part of `glue/tick.cpp`) |
 | `native/src/online/mmo/name.h` | `GET` and `PUT /v1/me/name`: the check then the change, or the check alone, every answer as one word, one fresh sign-in after a 401 |
