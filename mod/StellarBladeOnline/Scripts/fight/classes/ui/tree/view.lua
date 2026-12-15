@@ -33,7 +33,7 @@ local HINT_X,HINT_Y,HINT_STEP=PANEL_X+40,1990,360
 local HINT_ACTIONS={{'UI_DPad_Up','UI_DPad_Down'},{'Positive'},{'Negative'}}
 -- A node's look by state: its frame (a FRAME key of icons.lua) and its icon's tint.
 local LOOK={closed={'closed','dim'},open={'get','white'},buy={'normal','white'},full={'get','teal'},
-    locked={'locked','dim'},variant_off={'normal','white'},variant_on={'get','teal'},variant_buy={'normal','dim'}}
+    locked={'locked','dim'},variant_off={'normal','white'},variant_on={'get','teal'},variant_buy={'normal','white'}}
 -- Every pair of rows that a line may join in column c: those of each class's skill there, open.
 local function pairs_of(c)
     local out,seen={},{}

@@ -105,11 +105,17 @@ function keep.get(p) keep.gets=keep.gets+1 return 'tex:'..p end
 -- the store on fake files, as steps_page_test.lua builds it
 local HEAD='v2 day=2026-12-14 got=0 used=0 missions=1.0 last=-\n'
 local class,tier,file,writes='vitalist',2,nil,0
+local points=0
+local grades={have=function() return points end,spend=function(_,n)
+    if points<n then return false,'few' end
+    points=points-n
+    return true
+end}
 local store
 local function new(text)
     file=text
     store=require('fight.classes.progress.store').new({save=function() return 'a' end,
-        grades=function() return {have=function() return 0 end,spend=function() return false end} end,
+        grades=function() return grades end,
         busy=function() end,read=function() return file end,
         write=function(_,t) writes=writes+1 file=t return true end,keep=function() return true end,
         tier=function() return tier end,day=function() return '2026-12-14' end,clock=function() return clock end,
@@ -188,6 +194,21 @@ view.nav('click'); assert(writes==2,'a click on no node buys nothing')
 -- a refusal is said in the panel
 view.nav('up'); view.nav('select'); assert(v.said.s==W.classes.steps.why_before and writes==2,v.said.s)
 view.nav('down'); assert(v.said.s=='')
+-- the variant (row 7): Up from row 6 reaches it; it shows its price, then On and Off; one press buys it (Select or a
+-- click), a refusal says why
+model.point(1,6); view.nav('up'); assert(select(2,model.focus())==7)
+local va=W.classes.variants
+assert(node(1,7).frame.on and node(1,7).count.on and node(1,7).count.s==va.price:format(60),node(1,7).count.s)
+assert(node(1,7).icon.tint_c==require('ui.kit.kit').THEME.white,'a variant to buy is not dimmed as a locked node')
+local w0=writes
+view.nav('select'); assert(writes==w0 and v.said.s==W.classes.steps.why_points:format(60),v.said.s)
+points=60
+view.nav('select'); assert(writes==w0+1 and points==0 and node(1,7).count.s==va.on,node(1,7).count.s)
+node(1,7).zone.hover=true
+view.nav('click'); assert(writes==w0+2 and node(1,7).count.s==va.off and points==0)
+node(1,7).zone.hover=false
+view.nav('select'); assert(node(1,7).count.s==va.on)
+model.point(1,1)
 
 -- hover: after 0.1 s on another zone the focus moves there; a still mouse moves nothing
 node(2,3).zone.hover=true

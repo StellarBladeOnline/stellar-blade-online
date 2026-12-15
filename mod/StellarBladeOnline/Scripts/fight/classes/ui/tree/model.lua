@@ -12,8 +12,8 @@
 -- bought), locked (the tier, the node before, the XP, the tier unread, a step that comes later, the skill closed),
 -- variant_buy, variant_on or variant_off (row 7). count: its label. Given the words w (cols(w)), in the page's words
 -- (Page.value, short): a root its skill's steps bought / sold, '' while closed; a node Later when it sells none,
--- Needs <tier> while its tier is above the one read and a step is left, else its steps bought/sold. Without w, the
--- steps bought/sold. bought: the skill is open, the node has a step, the variant is bought.
+-- Needs <tier> while its tier is above the one read and a step is left, else its steps bought/sold; the variant its
+-- price in grade points, then On or Off. Without w, the steps bought/sold and '' for the variant. bought: the skill is open, the node has a step, the variant is bought.
 local Nodes=require('fight.classes.progress.skill_nodes')
 local Skills=require('fight.classes.burst.skills')
 local Steps=require('fight.classes.progress.steps')
@@ -70,8 +70,9 @@ function Model.new(o)
                     count=label(w,id,i,bought,tier),bought=(bought and bought[i] or 0)>0}
             end
             if bought then
-                local v=bought.variant
-                col.nodes[Layout.VARIANT]={kind='variant',count='',bought=v~=nil,
+                local v,t=bought.variant,w and w.classes.variants
+                col.nodes[Layout.VARIANT]={kind='variant',bought=v~=nil,
+                    count=not t and '' or v==nil and t.price:format(Steps.variant_price(id)) or v and t.on or t.off,
                     state=v==nil and 'variant_buy' or v and 'variant_on' or 'variant_off'}
             end
             out[c]=col

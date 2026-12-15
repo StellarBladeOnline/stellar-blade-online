@@ -132,16 +132,21 @@ ok,said=m.select(W); assert(ok==false and said==x.why_xp:format(990),said)
 -- a closed skill's nodes say it is closed
 m.point(3,2); p=m.panel(W); assert(p.note==x.why_closed,p.note)
 ok,said=m.select(W); assert(ok==false and said==x.why_closed,said)
--- the variant: buy, then on, then off
-new(HEAD..'vitalist earned=10 xp=10\n'); points,spent=100,{}; writes=0
+-- the variant: buy, then on, then off; its label the page's value
+new(HEAD..'vitalist earned=10 xp=10\n'); points,spent=10,{}; writes=0
 m.point(1,7)
+assert(m.cols(W)[1].nodes[7].count==t.variants.price:format(60),m.cols(W)[1].nodes[7].count)
+ok,said=m.select(W); assert(ok==false and said==x.why_points:format(50) and writes==0,said)
+points=100
 p=m.panel(W)
 assert(p.line==t.variants.names.heal_pulse and p.value==t.variants.price:format(60),p.value)
 assert(p.note==t.variants.does.heal_pulse:format(table.unpack(Steps.says('heal_pulse'))))
 ok,said=m.select(W); assert(ok and said==t.variants.now_on:format('Slow pulse') and points==40,said)
 assert(m.cols()[1].nodes[7].bought and m.cols()[1].nodes[7].state=='variant_on' and m.panel(W).value==t.variants.on)
+assert(m.cols(W)[1].nodes[7].count==t.variants.on)
 ok,said=m.select(W); assert(ok and said==t.variants.now_off:format('Slow pulse'),said)
 assert(m.cols()[1].nodes[7].state=='variant_off' and m.panel(W).value==t.variants.off)
+assert(m.cols(W)[1].nodes[7].count==t.variants.off)
 ok,said=m.select(W); assert(ok and m.cols()[1].nodes[7].state=='variant_on' and points==40 and writes==3)
 new(HEAD..'vitalist earned=10 xp=10\n'); points=0; m.point(2,7)
 ok,said=m.select(W); assert(ok==false and said==x.why_points:format(60),said)
