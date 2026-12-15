@@ -79,10 +79,20 @@ end
 -- The respec's refusal from progress/store.lua (its other reasons are the steps page's) and seeds_off from wiring.lua.
 assert(source('progress/store.lua'):find("return false,'nothing'",1,true) and t.why_nothing)
 given.nothing=true
+given.trainer=true -- view's refusal, below
 assert(source('wiring.lua'):find("return false,'seeds_off'",1,true) and t.why_seeds_off)
 for key in pairs(t) do
     local why=key:match('^why_(%a+)$')
     if why then n=n+1; assert(given[why],key..': nobody gives it') end
 end
-assert(n==18 and given.closed,n..' reasons')
+assert(n==19 and given.closed,n..' reasons')
+-- view (Modes > Class, Schizo 15 December): the same rows, Select picks nothing and says where the class changes
+local seen=Page.new({view=true,state=function() return 'lancer' end,pick=function() error('picked') end})
+for _,r in ipairs(seen.rows(W)) do
+    if not r.head then
+        local ok,said=r.select()
+        assert(ok==false and said==t.why_trainer,tostring(said))
+        assert(r.value==(r.id=='lancer' and t.chosen or ''))
+    end
+end
 print('classes page_test ok')

@@ -125,7 +125,7 @@ local xp=require('fight.classes.progress.xp').new({store=store,tier=tier,fightin
     end,
     say=function() M.tell(function(w) return w.classes.steps.enough end) end})
 local Page=require('fight.classes.ui.page')
-local class_page=Page.new({state=M.classes.state,pick=M.classes.pick})
+local class_page=Page.new({view=true,state=M.classes.state,pick=M.classes.pick}) -- Class changes only at Aria.
 -- Lieutenant Aria's page (ui/trainer_page.lua): the class page export shows it from her press or sbo class trainer
 -- until the SBO menu closes, so the Modes tab (main/ui.lua's list) opens it with no change there.
 local at_trainer=false

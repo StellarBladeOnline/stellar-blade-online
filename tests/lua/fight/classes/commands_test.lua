@@ -106,7 +106,7 @@ assert(ok and said=='class burst: button 4 gets the skill of the class',said)
 assert(table.concat(puts,', ')=='1 vital_strike, 4 surge, 4 nil')
 ok,said=c.class('burst','fill')
 assert(ok and fills==1 and said=='class burst: 2400 Burst asked, it comes in 3.5 s',said)
-for why,text in pairs({class='You have no class yet. Choose one in the SBO menu.',
+for why,text in pairs({class=require('ui.text').en.classes.why_class,
         rifle=require('ui.text').en.classes.why_rifle}) do
     barred=why
     for _,w in ipairs({{'1','surge'},{'fill'}}) do
@@ -135,7 +135,7 @@ ok,said=c.class('wheel')
 assert(ok and said:find('^class wheel: open%.') and opened==2,said)
 now,refuse=nil,'class'
 ok,said=c.class('tool','3')
-assert(ok==false and said=='You have no class yet. Choose one in the SBO menu.' and #used==4,said)
+assert(ok==false and said=='You have no class yet. Choose one at Lieutenant Aria in SBO Xion.' and #used==4,said)
 now,refuse='vitalist',nil
 -- the tree: the steps of each skill, the price of a closed one. take opens it or buys one step
 ok,said=c.class('tree')
@@ -211,7 +211,7 @@ save('c',nil)
 now=nil
 for _,w in ipairs({{'tree'},{'take','heal_pulse'}}) do
     ok,said=c.class(w[1],w[2])
-    assert(ok==false and said=='You have no class yet. Choose one in the SBO menu.' and file==nil,said)
+    assert(ok==false and said=='You have no class yet. Choose one at Lieutenant Aria in SBO Xion.' and file==nil,said)
 end
 now='vitalist'
 refuse='cooling'
