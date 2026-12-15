@@ -323,8 +323,10 @@ __declspec(noinline) void remix_frame(uint64_t now) {
   const Hold h = Hold(tiers_hold.load());
   const bool want = remix_group_on && remix_switch && remix_tier >= rx::kFromTier && !tiers_faulted &&
                     !tiers_beat.latched();
+  // tiers_frame reads photo mode only in a Public zone; here also in another zone (never during a load or net mode).
+  const bool photo = h == Hold::zone && fight::photo_mode(base, tiers_plain);
   const bool live = want && remix_patched && !blocked && !remix_faulted &&
-                    h != Hold::net && h != Hold::theater && h != Hold::photo;
+                    !rx::held(h, theater_was.plays || theater_faulted, photo);
   if (!live) // Off before the call goes back.
     remix_word = 0;
   remix_patch(want);

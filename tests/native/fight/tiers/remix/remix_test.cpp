@@ -187,6 +187,11 @@ void test_patch() {
   assert(patch(true, true, false, false, true) == Patch::restore);  // sbo off
   assert(patch(true, false, true, false, true) == Patch::restore);  // a fault
   assert(patch(true, false, false, true, false) == Patch::keep);    // refused for the run
+  using sbo::fight::tiers::Hold;
+  assert(!held(Hold::none, false, false) && !held(Hold::load, false, false) && !held(Hold::zone, false, false));
+  assert(held(Hold::net, false, false) && held(Hold::theater, false, false) && held(Hold::photo, false, false));
+  assert(held(Hold::zone, true, false) && held(Hold::zone, false, true)); // a cutscene or photo mode in another zone
+  assert(held(Hold::load, true, false));                                  // a cutscene during a load
   assert(status_words("on", 3, 12, 2, 3, 4) == " rx=on rt=3 rs=12 rc=2 rr=3/4");
   assert(bits(0) == 0 && bits(1) == 1 && bits(0x80000001u) == 2 && bits(0xffffffffu) == 32);
 }

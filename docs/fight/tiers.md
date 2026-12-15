@@ -306,7 +306,7 @@ its own latch: the first fault ends remixes until the game restarts.
 A spawn can be a remix only when all of this holds:
 
 - world tiers run a group, its remix switch is on and the map's tier is Dusk or higher;
-- no net mode other than 0, no theater scene and no photo mode;
+- no net mode other than 0, no theater scene and no photo mode, also while EVE stands in a zone that is not Public;
 - its character is on the list of originals: rank Normal1 to Normal3 Monsters of the class A body (55 cm capsule
   radius) of Eidos 7, Altess Levoire, the Wasteland, Matrix 11, the Great Desert, Abyss Levoire, Spire 4 and Eidos 9,
   with their night variants. Start-pose and story variants are not on it;
@@ -402,5 +402,6 @@ hold-back by spawn places, the 50 m kill while the pair is linked and none solo.
 `tests/native/fight/tiers/remix/remix_test.cpp` checks the remixes: each row rule on fake row blocks, none on Dawn,
 the rate of each tier, the same body for one seed and spawn key, a higher tier never taking a remix away, the draw
 apart from the tier roll, one body per area and rank from a later area, rank kept, a stronger body with another
-appearance, the boss hold-back, the patched block, the pad and the patch state.
+appearance, the boss hold-back, the hold for a cutscene or photo mode in any zone, the patched block, the pad and
+the patch state.
 `tests/native/fight/tiers/beat_test.cpp` checks the job's arm, its beat, the stale and doubled runs and its latch.

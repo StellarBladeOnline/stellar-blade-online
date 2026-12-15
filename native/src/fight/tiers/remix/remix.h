@@ -325,6 +325,12 @@ inline void jump(uint8_t *out, uint64_t target) {
   std::memcpy(out + 10, tail, 2);
 }
 
+// Design 2.4: no remix in SB's net mode, a cutscene or photo mode. World tiers' hold names only its first reason, so a
+// cutscene or photo mode while EVE stands in a zone that is not Public reads as zone: theater and photo come in apart.
+inline bool held(Hold h, bool theater, bool photo) {
+  return theater || photo || h == Hold::net || h == Hold::theater || h == Hold::photo;
+}
+
 // What the game thread does with the patch this frame: in while wanted, out after sbo off, a fault or a refusal.
 enum class Patch : uint8_t { keep, write, restore };
 inline Patch patch(bool want, bool blocked, bool faulted, bool refused, bool patched) {
