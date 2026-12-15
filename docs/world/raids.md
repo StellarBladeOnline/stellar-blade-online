@@ -199,7 +199,8 @@ says what pays them.
 
 **The wallet.** Each coop save has its own file, `sbo-raid-grades-<steamid>-<index>.txt` in `Mods\StellarBladeOnline`.
 Its first line is `v1 grades`. Then one line a step: `paid <ledger key> <n>` for a kill, `spent <key> <n>` for a spend.
-The points are the paid sum less the spent sum.
+The points are the paid sum less the spent sum. A [replay save](../story/replay.md) uses the file of the save it was
+made from, as its class does. A replay save whose source is not known has no grade points.
 
 - Each write is the whole file through a `.tmp` and a rename. While the file is missing its `.tmp` is read, as after a
   rename that failed.

@@ -16,9 +16,10 @@
 -- Grade points (grades.lua), one wallet a coop save in sbo-raid-grades-<steamid>-<index>.txt: each raid kill pays them
 -- with its seeds. Export raid_grades for other modules: have() the points, or nil and why; spend(key, amount) true the
 -- first time for that key, or false and why ('already spent' for a key spent before). Off in Online. While this module
--- is off its stub answers nil.
+-- is off its stub answers nil. A replay save (story.replay) has the wallet of the save it was made from, as
+-- fight.classes has its class: one of an unknown save has none.
 return {
-uses={'online.modes.sp','online.group','story.escalation','fight.classes'},
+uses={'online.modes.sp','online.group','story.escalation','fight.classes','story.replay'},
 exports={'raid','raid_page','raid_kiosk','raid_glow','raid_grades'},
 new=function(M)
 local print=M.print
@@ -44,7 +45,8 @@ local function tell(id,...)
         return text
     end)
 end
--- Grade points (grades.lua): the save's key as the glow's below, Online apart; the file through a .tmp and a rename.
+-- Grade points (grades.lua): the save's key as the glow's below, Online apart, a replay save's that of its source save;
+-- the file through a .tmp and a rename.
 local Grades=require('world.raids.grades')
 local function grade_file(key) return 'sbo-raid-grades-'..key..'.txt' end
 local grades=Grades.new({
@@ -55,7 +57,9 @@ local grades=Grades.new({
         if not ok then return nil,why end
         local id,index=ids()
         if not id or not index then return nil,Grades.UNREAD end
-        return id..'-'..index
+        local from=M.story_replay.source() -- nil: no replay save in play (or story.replay off).
+        if from==false then return nil,'a replay save of an unknown save has no grade points' end
+        return id..'-'..(from or index)
     end,
     -- nil while the file cannot be read (an error code other than 2, no such file); '' when neither it nor its .tmp
     -- (a rename that failed after the remove) is there.

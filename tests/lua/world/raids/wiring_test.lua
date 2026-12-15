@@ -268,5 +268,15 @@ denied['sbo-raid-grades-76561198000000000-3.txt']=true
 assert(M.raid_grades.have()==nil and M.raid_grades.spend('x',1)==false)
 denied={}
 assert(M.raid_grades.have()==0)
+-- a replay save (coop slot 5) has the wallet of the save it was made from, as its class; one of an unknown save none
+local source=M.story_replay.source
+status=SAVE..'slot=coop index=4 marker=none saves=coop\nraid=idle why=none tier=0'
+M.story_replay.source=function() return 2 end
+assert(M.raid_grades.have()==7,tostring(M.raid_grades.have()))
+M.story_replay.source=function() return false end
+ok,why=M.raid_grades.have()
+assert(ok==nil and why:find('unknown save') and not M.raid_grades.spend('x',1),tostring(why))
+M.story_replay.source=source
+assert(M.raid_grades.have()==0)
 M.escalation=nil; bt.me=me
 io.stdout:write('world.raids wiring_test ok\n')
