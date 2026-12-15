@@ -24,9 +24,10 @@ assert(Hub.BACK==0.15 and Hub.COMBAT==1 and Hub.HINT_W==700 and Hub.HINT_Y==1830
 local calls,views={},{}
 local kit_ready,kit_off,kit_paused,holder=true,false,false,nil
 local kit_held=false -- A game menu held while the world runs (no_pause: kit.menu_held).
-local function widget() local w={}; w.set=function(s) w.s=s end; return w end
-local b={panel=function() end,text=function() return widget() end,image=function()
-    local w={}; w.show=function(on) w.on=on end; w.texture=function(t) w.t=t; return t~='refused' end; return w
+local function widget() local w={}; w.set=function(s) w.s=s end; w.move=function(x,y) w.x,w.y=x,y end; return w end
+local b={panel=function(_,_,width) local p={w=width}; p.size=function(n) p.w=n end; return p end,
+    text=function() return widget() end,image=function()
+    local w=widget(); w.show=function(on) w.on=on end; w.texture=function(t) w.t=t; return t~='refused' end; return w
 end}
 local kit={add=function(name,_,build) views[name]=build(b) end,
     view=function(name) return kit_ready and views[name] or nil end,
@@ -195,6 +196,26 @@ assert(hv.icon.on==false and hv.text.s=='F  '..T.en.sit and hv.side.s=='','no te
 glyph_tex='refused'; menu.slow(true,{word='sit'})
 assert(hv.icon.on==false and hv.text.s=='F  '..T.en.sit,'a refused brush: the key\'s name')
 glyph_tex,glyph_key='tex F','F'
+-- The box fits its line in every language (the trainer's hint ran past its right edge): with the glyph 108 units to
+-- the word, else 36 to the text, about 23 units a column (Bold 40, as ui/text_test.lua counts them) and 36 at the
+-- right; never under HINT_W, on the old box's centre (half a unit to the left for an odd width), the glyph and the word moved along.
+local Line=require('core.line')
+local function fit(lead,line) return math.max(Hub.HINT_W,lead+Line.columns(line)*23+36) end
+local CULTURES=require('ui.text.culture').CULTURES
+for name in pairs(CULTURES) do
+    local w=T.pick(name)
+    for _,word in ipairs({w.classes.trainer.hint,w.tour.lily,w.spmenu.cabinet,w.sit}) do
+        menu.slow(true,{say=function() return word end})
+        local x0=(Hub.HINT_W-hv.panel.w)//2
+        assert(hv.panel.w==fit(108,word) and hv.icon.x==x0+24 and hv.side.x==x0+108,name..': '..word)
+        assert(hv.panel.w<=3840-2*96,name..': '..word..' wider than the screen')
+    end
+end
+menu.slow(true,{word='sit'}); assert(hv.panel.w==Hub.HINT_W and hv.icon.x==24 and hv.side.x==108,'a short word: 700')
+glyph_tex=nil; menu.slow(true,{say=function() return T.en.classes.trainer.hint end})
+assert(hv.panel.w==fit(36,'F  '..T.en.classes.trainer.hint),'no glyph: the key\'s name and the word fit too')
+booth={id='B'}; menu.slow(true,booth); assert(hv.panel.w==Hub.HINT_W,'the booth: the old size')
+booth=nil; glyph_tex='tex F'
 -- While SB's gate reads 1 the interact button is SB's (its own prompt shows): the hint names the route that still
 -- reaches the spot, menu_key or View held 1 s (the touchpad on a DualSense), never SB's glyph.
 sb_has=true; glyph_asked=nil

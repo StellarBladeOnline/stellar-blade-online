@@ -1039,9 +1039,15 @@ FText=FText or function(s) return s end -- The engine's, the identity here.
 FName=FName or function(s) return s end
 function builder(group)
     local b={}
-    function b.panel(x,y,w,h) b.bottom,b.right=y+h,x+w end
+    function b.panel(x,y,w,h)
+        b.bottom,b.right=y+h,x+w
+        local p={w=w}
+        p.size=function(n) p.w=n end
+        return p
+    end
     local function gauge()
         local g={set=function() end,tint=function() end,turn=function() end}
+        g.move=function(x,y) g.x,g.y=x,y end
         g.show=function(on) g.on=on end
         g.texture=function(t) g.t=t; return true end -- The guide's art.
         return g
@@ -1050,6 +1056,7 @@ function builder(group)
     function b.text(_,_,s)
         local t={s=s,on=true}
         t.set,t.color,t.show=function(v) t.s=v end,function(c) t.c=c end,function(on) t.on=on end
+        t.move=function(x,y) t.x,t.y=x,y end
         return t
     end
     function b.field()
