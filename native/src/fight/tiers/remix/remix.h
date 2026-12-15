@@ -32,6 +32,7 @@
 // build's base paks for facts_remix.md and read again for this file): each list below says what it holds.
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -62,12 +63,18 @@ constexpr size_t kSpawnPoint = 0x14, kSpawnType = 0x30, kZone = 0x34, kSpawnToAc
 constexpr uint8_t kEnterZone = 0;
 static_assert(kRowRead >= tiers::kRowRead);
 
-// How many of 1000 eligible spawns become a remix, by difficulty tier (0 none, 1 Dawn to 6 Extinction). Dawn keeps the
-// game's own enemies. Our own numbers, inside facts_remix.md 4.3's limits.
-constexpr uint32_t kChance[kTiers + 1] = {0, 0, 50, 100, 150, 200, 250};
+// By difficulty tier (0 none, 1 Dawn to 6 Extinction), our own numbers (Schizo, 15 December: remixes must be seen from
+// the first remix tier and ramp up by tier). Dawn keeps the game's own enemies.
+// kChance: how many of 1000 eligible spawns become a remix. kTypes: guest bodies per area and rank. kBodyCap: guest
+// bodies per area over its three ranks. kElite: how many of 1000 remixes take a guest one rank higher.
+constexpr uint32_t kChance[kTiers + 1] = {0, 0, 250, 350, 450, 550, 700};
+constexpr uint32_t kTypes[kTiers + 1] = {0, 0, 2, 2, 3, 3, 4};
+constexpr uint32_t kBodyCap[kTiers + 1] = {0, 0, 3, 4, 5, 6, 8};
+constexpr uint32_t kElite[kTiers + 1] = {0, 0, 0, 0, 100, 200, 300};
+constexpr uint32_t kMaxTypes = 4;
 constexpr uint8_t kFromTier = 2; // Dusk
 // Salts: the remix draws apart from the tier roll (the same seed and spawn key) and from each other.
-constexpr uint32_t kRollSalt = 0x52454d58, kPickSalt = 0x5049434b;
+constexpr uint32_t kRollSalt = 0x52454d58, kPickSalt = 0x5049434b, kSlotSalt = 0x534c4f54, kEliteSalt = 0x454c4954;
 constexpr float kBossCm = 5000.f; // design 2.4: nothing is remixed within 50 m of a boss's spawn point
 
 // A body that may be replaced or come as a remix. area: the story order of its area (facts_remix.md 5.2): 0 Eidos 7,
@@ -222,6 +229,35 @@ constexpr uint32_t kBossRows[] = {
     2410024081, 2410024082, 2410024083, 2410024084,
 };
 
+// The blueprint family of each model: the CH_M_NA_<nn> of its class path (kGuests' paths), for the models without a
+// guest path facts_remix.md 5.1's numbers (Lump 30, SunFlower 34, DroidTurret 48, Beholder 51). 0: not known.
+struct Family {
+  const char *model;
+  uint8_t family;
+};
+constexpr Family kFamilies[] = {
+    {"M_SkullHammer", 16}, {"M_SkullSword", 17}, {"M_SkullSpear", 18}, {"M_SkullGunner", 19},
+    {"M_LumpB", 30},       {"M_LumpWhite", 30},  {"M_SunFlower", 34},  {"M_LabMutant", 35},
+    {"M_HunchbackA", 37},  {"M_HunchbackB", 37}, {"M_StatueA", 40},    {"M_StatueB", 40},
+    {"M_StatueC", 40},     {"M_StatueD", 40},    {"M_HedgeBoarA", 44}, {"M_HedgeBoarB", 44},
+    {"M_LurkerA", 45},     {"M_LurkerB", 45},    {"M_DroidTurret", 48}, {"M_DroidOld", 49},
+    {"M_Beholder", 51},
+};
+inline uint8_t family_of(const char *model) {
+  for (const Family &f : kFamilies)
+    if (std::strcmp(f.model, model) == 0)
+      return f.family;
+  return 0;
+}
+// The families of an area's own originals, one bit each.
+inline uint64_t local_families(uint8_t area) {
+  uint64_t out = 0;
+  for (const Body &b : kOriginals)
+    if (b.area == area)
+      out |= uint64_t(1) << family_of(b.model);
+  return out;
+}
+
 inline const Body *original(uint32_t id) {
   for (const Body &b : kOriginals)
     if (b.id == id)
@@ -235,19 +271,101 @@ inline bool denied(uint32_t spawn_id) {
   return false;
 }
 
-// The guest of one area and rank, one for the whole map: drawn from the guests of that rank from a later area by the
-// seed, the area and the rank only. So an area has at most one remix body per rank (three blueprint classes to load).
-// -1 for none.
-inline int guest_of(uint32_t seed, uint8_t area, uint8_t rank) {
-  int pool[kGuestCount];
-  uint32_t n = 0;
-  for (size_t i = 0; i < kGuestCount; ++i)
-    if (kGuests[i].body.rank == rank && kGuests[i].body.area > area)
-      pool[n++] = int(i);
-  if (n == 0)
-    return -1;
+// The guests an area and rank may get, in the seed's order: of that rank, from a later area, of a family the area does
+// not have (15 December: SE_M_LumpWhite_01 for WLA_M_LumpB_01 is the same family, so the player saw nothing), one per
+// family. The first is a guest stronger than the area's strongest original of that rank, so every original fits one.
+// Returns the count.
+inline uint32_t pool_of(uint32_t seed, uint8_t area, uint8_t rank, int out[kGuestCount]) {
+  const uint64_t local = local_families(area);
+  int all[kGuestCount];
+  uint32_t n = 0, top = 0;
+  for (const Body &b : kOriginals)
+    if (b.area == area && b.rank == rank && b.hp > top)
+      top = b.hp;
+  for (size_t i = 0; i < kGuestCount; ++i) {
+    const Body &b = kGuests[i].body;
+    if (b.rank == rank && b.area > area && !(local >> family_of(b.model) & 1))
+      all[n++] = int(i);
+  }
   Rng r = spawn_rng(seed ^ kPickSalt, area, rank);
-  return pool[r.below(n)];
+  for (uint32_t i = n; i > 1; --i) { // Fisher-Yates
+    const uint32_t j = r.below(i);
+    const int t = all[i - 1];
+    all[i - 1] = all[j], all[j] = t;
+  }
+  for (uint32_t i = 0; i < n; ++i)
+    if (kGuests[size_t(all[i])].body.hp > top) {
+      const int t = all[i];
+      for (uint32_t k = i; k > 0; --k)
+        all[k] = all[k - 1];
+      all[0] = t;
+      break;
+    }
+  uint64_t taken = 0;
+  uint32_t m = 0;
+  for (uint32_t i = 0; i < n; ++i) {
+    const uint8_t f = family_of(kGuests[size_t(all[i])].body.model);
+    if (!(taken >> f & 1))
+      taken |= uint64_t(1) << f, out[m++] = all[i];
+  }
+  return m;
+}
+// The guest bodies of one area and rank at a tier: the first kTypes[tier] of pool_of, the area's three ranks together
+// under kBodyCap[tier]. The rank with the most originals in the area takes its slots first. A higher tier only adds
+// slots. The same on every game with that seed.
+struct Slots {
+  int g[kMaxTypes];
+  uint32_t n = 0;
+};
+inline Slots slots(uint32_t seed, uint8_t area, uint8_t rank, uint8_t tier) {
+  Slots out;
+  if (tier < kFromTier || tier > kTiers || rank < 1 || rank > 3)
+    return out;
+  uint32_t count[4] = {};
+  for (const Body &b : kOriginals)
+    if (b.area == area && b.rank >= 1 && b.rank <= 3)
+      ++count[b.rank];
+  uint8_t order[3] = {2, 3, 1}; // ties: Normal2, the most common rank, first
+  for (int i = 1; i < 3; ++i)
+    for (int k = i; k > 0 && count[order[k]] > count[order[k - 1]]; --k) {
+      const uint8_t t = order[k];
+      order[k] = order[k - 1], order[k - 1] = t;
+    }
+  uint32_t left = kBodyCap[tier];
+  for (const uint8_t r : order) {
+    int pool[kGuestCount];
+    const uint32_t n = pool_of(seed, area, r, pool), take = std::min({kTypes[tier], n, left});
+    left -= take;
+    if (r == rank) {
+      for (uint32_t i = 0; i < take; ++i)
+        out.g[i] = pool[i];
+      out.n = take;
+      return out;
+    }
+  }
+  return out;
+}
+// The bodies one original of an area and rank may become at a tier: its rank's slots, from the elite tiers on also the
+// next rank's. One bit per guest.
+inline uint32_t area_wants(uint32_t seed, uint8_t tier, uint8_t area, uint8_t rank) {
+  uint32_t want = 0;
+  for (const uint8_t r : {rank, uint8_t(rank + 1)}) {
+    if (r != rank && (tier > kTiers || kElite[tier] == 0))
+      continue;
+    const Slots s = slots(seed, area, r, tier);
+    for (uint32_t i = 0; i < s.n; ++i)
+      want |= 1u << s.g[i];
+  }
+  return want;
+}
+// A slot of s stronger than o, drawn by rng; -1 for none.
+inline int fit_of(const Slots &s, const Body &o, Rng &rng) {
+  int fit[kMaxTypes];
+  uint32_t n = 0;
+  for (uint32_t i = 0; i < s.n; ++i)
+    if (kGuests[size_t(s.g[i])].body.hp > o.hp)
+      fit[n++] = s.g[i];
+  return n ? fit[rng.below(n)] : -1;
 }
 
 // choose()'s rules that need no seed and no tier: a spawn id, not denied, a character on kOriginals.
@@ -257,7 +375,8 @@ inline bool may_remix(uint32_t character, uint32_t spawn_id) {
 
 // The remix of one spawn: the guest index, or -1 to keep SB's enemy. Only from the seed, the difficulty tier, the
 // character and the spawn key, so every game with that seed picks the same body for that spawn (a guest's copy and a
-// respawn too). A guest of the same appearance, or not stronger than the original, is no remix.
+// respawn too). The share roll, then the elite roll (a slot one rank higher), then a slot stronger than the original.
+// An elite with no stronger slot takes its own rank's.
 inline int choose(uint32_t seed, uint8_t tier, uint32_t character, uint32_t spawn_id, uint32_t spawn_index) {
   if (tier < kFromTier || tier > kTiers || !may_remix(character, spawn_id))
     return -1;
@@ -265,11 +384,14 @@ inline int choose(uint32_t seed, uint8_t tier, uint32_t character, uint32_t spaw
   Rng roll = spawn_rng(seed ^ kRollSalt, spawn_id, spawn_index);
   if (roll.below(1000) >= kChance[tier])
     return -1;
-  const int g = guest_of(seed, o->area, o->rank);
-  if (g < 0)
-    return -1;
-  const Body &b = kGuests[size_t(g)].body;
-  return std::strcmp(b.model, o->model) != 0 && b.hp > o->hp ? g : -1;
+  Rng pick = spawn_rng(seed ^ kSlotSalt, spawn_id, spawn_index);
+  Rng elite = spawn_rng(seed ^ kEliteSalt, spawn_id, spawn_index);
+  if (o->rank < 3 && elite.below(1000) < kElite[tier]) {
+    const int g = fit_of(slots(seed, o->area, uint8_t(o->rank + 1), tier), *o, pick);
+    if (g >= 0)
+      return g;
+  }
+  return fit_of(slots(seed, o->area, o->rank, tier), *o, pick);
 }
 
 // The spawn row's own rules, on the block the hook read (kRowRead bytes; nullptr for no row): no story event
@@ -313,15 +435,13 @@ struct Seen {
   uint8_t index;
 };
 constexpr size_t kRing = 256; // Spawns recorded per load at most; Zone_WLA_10 has 151 eligible actors.
-// The bodies the recorded spawns ask for once the seed and the tier are fixed: one bit per guest, as the live hook
-// asks.
+// The bodies the recorded spawns ask for once the seed and the tier are fixed: every slot body of their areas and ranks
+// (area_wants), also when none of them rolled, so the bodies load before the respawns need them. One bit per guest.
 inline uint32_t wants_of(uint32_t seed, uint8_t tier, const Seen *ring, size_t n) {
   uint32_t want = 0;
-  for (size_t i = 0; i < n; ++i) {
-    const int g = choose(seed, tier, ring[i].chr, ring[i].id, ring[i].index);
-    if (g >= 0)
-      want |= 1u << g;
-  }
+  for (size_t i = 0; i < n; ++i)
+    if (const Body *o = may_remix(ring[i].chr, ring[i].id) ? original(ring[i].chr) : nullptr)
+      want |= area_wants(seed, tier, o->area, o->rank);
   return want;
 }
 // Whether the patch is wanted, before the holds, sbo off, a fault and a refusal. heard: the tiers module sent the
