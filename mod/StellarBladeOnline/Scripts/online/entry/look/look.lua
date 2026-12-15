@@ -42,13 +42,25 @@ function Look.new(o)
         return r
     end
     local function swap()
+        local seen={}
         for _,p in ipairs(call('players',g.players) or {}) do
             local url=call('url',g.url,p)
+            seen[#seen+1]=tostring(url)
             if url==movie then found=true
             elseif Look.stock(url) and call('open',g.open,p,movie)~=nil then
                 found=true
                 kept[#kept+1]={player=p,url=url}
                 log('look: movie '..url..' -> SBO_Title.bk2')
+            end
+        end
+        -- Each look that finds none of SB's title players says what it found (LOOKS lines a visit at most).
+        if not found then
+            log(('look: look at tick %d: %d Bink players, none plays EVE_Title%s'):format(ticks,#seen,
+                #seen>0 and ' ('..table.concat(seen,', ')..')' or ''))
+            -- shortcut: a one-shot probe of SB's other movie objects on the visit's last look, to learn what plays
+            -- the title (2026-12-15 test: no line, so no BinkMediaPlayer with EVE_Title); drop it once known.
+            if g.probe and ticks==Look.LOOKS[#Look.LOOKS] then
+                log('look: probe: '..tostring(call('probe',g.probe)))
             end
         end
     end

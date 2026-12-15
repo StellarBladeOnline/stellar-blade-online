@@ -31,6 +31,7 @@ local function setup(o)
     function g.fade(c) env.fades=env.fades+1 c.alive=false end
     function g.set_volume(c,v) c.vol=v end
     function g.volume() return env.vol end
+    function g.probe() env.probes=(env.probes or 0)+1 return 'MediaPlayer X url=./Movies/TITLE_mov_L.mp4' end
     local look=Look.new({game=g,log=function(l) env.lines[#env.lines+1]=l end,title=function() return env.title end,
         movie=MOVIE,pak=PAK,exists=function(path)
             return (o.movie~=false and path==MOVIE) or (o.pak~=false and path==PAK)
@@ -87,6 +88,11 @@ env.players={env.other_p}
 env.title=true
 for _=1,200 do look.tick() end
 assert(env.looks==#Look.LOOKS and #env.opened==0,env.looks)
+assert(has(env,'look: look at tick 1: 1 Bink players, none plays EVE_Title (./Movies/Opening.bk2)'))
+assert(env.probes==1 and has(env,'look: probe: MediaPlayer X url=./Movies/TITLE_mov_L.mp4'))
+env.players={}
+env.title=false look.tick() env.title=true look.tick()
+assert(has(env,'look: look at tick 1: 0 Bink players, none plays EVE_Title'),env.lines[#env.lines])
 -- No movie file: SB's movie stays (no look), the music still plays.
 look,env=setup({movie=false})
 env.title=true
