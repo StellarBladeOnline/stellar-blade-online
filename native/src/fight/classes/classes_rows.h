@@ -36,7 +36,10 @@
 // Field dressing (fight/classes/tools/dressing.lua) is SBOClass_Dressing, a loop on EVE herself like ShieldFlow, and
 // SBOClass_DressingHeal. 0x141bc5780 adds up the time of each tick, starts the loop's effects once that reaches
 // LoopIntervalTime (1 s) and counts from 0 again. It tests the end of the life first (0x141bc7f10), so the third heal
-// would never come with a life of 3 s. With 3.5 s there are three heals, after 1, 2 and 3 s, and no fourth.
+// would never come with a life of 3 s. With 3.5 s there are three heals, after 1, 2 and 3 s, and no fourth. On a body
+// whose life state (+0x2600) is not 1 or 6 the tick ends an effect unless 0x141bc6a90 finds its row's bPlayOnDead
+// (+0x3f2, set by 0x14264fd50 of its FBoolPropertyParams at 0x145df9220) set. Dressing keeps the template's 0
+// (classes_rows_test.cpp's model of Item_Heal_Grenade_Area), so the heal ends when EVE goes down.
 //
 // Every template is a shipped row of build 26123051 or a row added earlier in this batch. What a shipped template
 // holds for its own job is written over: flags, shows, delays, end conditions, end chains, its potion upgrade. The
