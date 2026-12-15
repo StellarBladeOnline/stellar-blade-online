@@ -185,7 +185,9 @@ view.nav('select'); assert(writes==0)
 clock=clock+1
 view.nav('select'); assert(writes==1 and store.of('vitalist').skills.heal_pulse[1]==1)
 assert(node(1,1).count.s=='1/10' and g.lines[1]['0-1'].tint_c==require('ui.kit.kit').THEME.teal)
-assert(v.said.s==StepsPage.note(W.classes,'heal_pulse',1,store.of('vitalist'),2,W.difficulty),v.said.s)
+-- the note once: the orange line stays empty when Select says the note again
+assert(v.note.s==StepsPage.note(W.classes,'heal_pulse',1,store.of('vitalist'),2,W.difficulty),v.note.s)
+assert(v.said.s=='',v.said.s)
 -- the same by click on the hovered zone
 node(1,1).zone.hover=true
 view.nav('click'); assert(writes==2 and store.of('vitalist').skills.heal_pulse[1]==2)
@@ -204,10 +206,15 @@ local w0=writes
 view.nav('select'); assert(writes==w0 and v.said.s==W.classes.steps.why_points:format(60),v.said.s)
 points=60
 view.nav('select'); assert(writes==w0+1 and points==0 and node(1,7).count.s==va.on,node(1,7).count.s)
+assert(v.said.s==va.now_on:format(va.names.heal_pulse),v.said.s)
 node(1,7).zone.hover=true
 view.nav('click'); assert(writes==w0+2 and node(1,7).count.s==va.off and points==0)
 node(1,7).zone.hover=false
 view.nav('select'); assert(node(1,7).count.s==va.on)
+-- a closed skill opened says so once: its note is now the same words
+model.point(3,0); view.nav('select')
+assert(v.note.s==W.classes.steps.opened:format(W.classes.tools.second_wind) and v.said.s=='',v.said.s)
+view.nav('select'); assert(v.said.s=='','an open root says its note once')
 model.point(1,1)
 
 -- hover: after 0.1 s on another zone the focus moves there; a still mouse moves nothing
@@ -240,7 +247,7 @@ for cc,col in ipairs(cols) do for _,rr in ipairs(col.rows) do
     node(cc,rr).zone.hover=true; clock=clock+0.1; view.frame(); node(cc,rr).zone.hover=false
     local fc,fr=model.focus(); assert(fc==cc and fr==rr,'mouse: '..cc..','..rr)
 end end
-assert(all==20)
+assert(all==21) -- Second wind opened above: its variant too.
 
 -- textures: once the keep serves; each set once; a refused one said once
 keep.ready=true

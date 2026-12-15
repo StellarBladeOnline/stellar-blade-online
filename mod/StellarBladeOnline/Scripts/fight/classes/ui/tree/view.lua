@@ -4,7 +4,7 @@
 -- fight/classes/ui/tree/view.lua: the class tree screen (export class_tree_screen), model.lua drawn with ui/kit parts
 -- in the shape of SB's skill tree (layout.lua) and SB's own art (icons.lua). Kit group GROUP holds the background, the
 -- class's name and XP, the panel of the focused node (its skill, the node, its value, what it does, the answer of the
--- last Select) and the key hints: SB's hint parts (ui/kit/parts.lua), which show the glyphs of the last device (D-pad,
+-- last Select when it is not the note) and the key hints: SB's hint parts (ui/kit/parts.lua), which show the glyphs of the last device (D-pad,
 -- Cross and Circle on a pad, keys on the keyboard), as ui/kit/guide.lua's; the kit's keys only where no part is alive. Kit group GRID holds the nodes and their lines, built once for MAX columns at the
 -- places of MAX columns and moved right by half a pitch a column the class has less, so its columns stay centred.
 -- A node: SB's frame, the skill's icon, its label beside it (layout.lua's Layout.label) and a zone that takes the mouse (b.row, 76 units high
@@ -135,7 +135,8 @@ function View.new(o)
         local p=model.panel(w)
         v.name.set(p.name)
         v.xp.set(p.xp_label..'  '..p.xp)
-        v.title.set(p.title); v.line.set(p.line); v.value.set(p.value); v.note.set(p.note); v.said.set(said)
+        v.title.set(p.title); v.line.set(p.line); v.value.set(p.value); v.note.set(p.note)
+        v.said.set(said~=p.note and said or '') -- A refusal or news, not the note again.
         local labels,specs={t.screen.move,t.screen.buy,t.screen.close},{}
         for i,label in ipairs(labels) do
             specs[i]=Parts.hint(HINT_X+(i-1)*HINT_STEP,HINT_Y,label,HINT_ACTIONS[i][1],HINT_ACTIONS[i][2])
