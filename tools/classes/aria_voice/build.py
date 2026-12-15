@@ -7,21 +7,22 @@
 # SBO_Aria_<kind>_<set>_<line>_<who>_VO after ui/text/en.lua's classes.trainer.talk.
 #
 #   python -I build.py --media <folder of the 36 wavs> --work <folder> --out <folder> [--steps wav,project,import,cook,pack]
-#       [--rate <Hz>] [--quality <1-100>] [--ue <UE4Editor-Cmd.exe>] [--retoc <retoc.exe>] [--ffmpeg <ffmpeg.exe>]
+#       [--rate <Hz>] [--quality <1-100>] [--lua <lengths.lua>] [--ue <UE4Editor-Cmd.exe>] [--retoc <retoc.exe>] [--ffmpeg <ffmpeg.exe>]
 # --media: the wavs after Schizo's trim_tail.py (the end breaths cut). Sizes like SP's (Bridge ASSET_SIZE_PLAN.md:
 # voice mono, 24 kHz): RATE and QUALITY (the SoundWave's CompressionQuality, the cook's Ogg Vorbis quality) below.
 #
 # Steps (each one reads only what the step before it wrote under --work):
 #   wav      ffmpeg writes every SBO_Aria_*_VO.wav of --media as 16-bit PCM, mono, --rate Hz under <work>/wav, its
 #            leading silence (under -50 dB) cut to LEAD s, its level set to LUFS integrated loudness (EBU R128, ffmpeg
-#            ebur128) with its true peak kept under PEAK dBTP. It stops when a wave the talk names is missing.
+#            ebur128) with its true peak kept under PEAK dBTP. It writes each wave's length in seconds to
+#            fight/classes/trainer/lengths.lua (--lua). It stops when a wave the talk names is missing.
 #   project  a cook-only UE 4.26 project under <work>/project (ProjectName=SB, so the cook writes SB/Content).
 #   import   UE4Editor-Cmd runs ue_import.py, which imports every WAV, sets its CompressionQuality and saves it.
 #   cook     UE4Editor-Cmd -run=cook for WindowsNoEditor into <work>/cooked. The log must say 0 errors.
 #   pack     retoc to-zen --version UE4_26 of only SB/Content/Sound/SBO/Aria into <out>. retoc must list no other path.
 #            retoc verify must pass.
 # No step writes in the game folder: the master Test-all session installs.
-import json, os, re, shutil, subprocess, sys, tempfile, time
+import json, os, re, shutil, subprocess, sys, tempfile, time, wave
 
 NAME = 'zSBO_AriaVoice_P'
 SUB = 'Sound/SBO/Aria'                      # under /Game and under SB/Content
@@ -34,6 +35,7 @@ PEAK = -1.0                                 # dBTP ceiling after the gain
 UE = r'C:\Program Files\Epic Games\UE_4.26\Engine\Binaries\Win64\UE4Editor-Cmd.exe'
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.join(HERE, '..', '..', '..', 'mod', 'StellarBladeOnline', 'Scripts')
+LUA = os.path.join(SCRIPTS, 'fight', 'classes', 'trainer', 'lengths.lua')
 
 
 def names():
@@ -67,7 +69,18 @@ def gain(lufs, peak):
     return min(LUFS - lufs, PEAK - peak)
 
 
-def step_wav(media, work, ffmpeg, rate):
+def lengths_lua(lengths):
+    rows = ['%s=%.3f,' % (n, s) for n, s in sorted(lengths.items())]
+    return '\n'.join([
+        '-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors',
+        '-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later',
+        '-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); '
+        'NOTICE adds a permission.',
+        '-- Written by tools/classes/aria_voice/build.py: the length in seconds of each wave of zSBO_AriaVoice_P.',
+        'return {', *rows, '}', ''])
+
+
+def step_wav(media, work, ffmpeg, rate, lua):
     out = os.path.join(work, 'wav')
     if os.path.isdir(out): shutil.rmtree(out)
     os.makedirs(out)
@@ -85,6 +98,10 @@ def step_wav(media, work, ffmpeg, rate):
         run([ffmpeg, '-v', 'error', '-y', '-i', trim, '-af', 'volume=%.2fdB' % gain(lufs, peak), '-c:a', 'pcm_s16le', dst])
         os.remove(trim)
         before.append((n, lufs)); after.append((n, *loudness(ffmpeg, dst)))
+    lengths = {}
+    for n in want:
+        with wave.open(os.path.join(out, n + '.wav')) as w: lengths[n] = w.getnframes() / w.getframerate()
+    with open(lua, 'w', encoding='utf-8', newline='\n') as f: f.write(lengths_lua(lengths))
     for who in ('aria', 'eve'):
         b = [l for n, l in before if n.endswith('_%s_VO' % who)]
         a = [(l, p) for n, l, p in after if n.endswith('_%s_VO' % who)]
@@ -187,7 +204,7 @@ def main(a):
     os.makedirs(work, exist_ok=True)
     t0 = time.time()
     for s in steps:
-        if s == 'wav': step_wav(arg('--media'), work, arg('--ffmpeg', shutil.which('ffmpeg') or 'ffmpeg'), number('--rate', RATE))
+        if s == 'wav': step_wav(arg('--media'), work, arg('--ffmpeg', shutil.which('ffmpeg') or 'ffmpeg'), number('--rate', RATE), arg('--lua', LUA))
         elif s == 'project': step_project(work)
         elif s == 'import': step_import(work, arg('--ue', UE), number('--quality', QUALITY))
         elif s == 'cook': step_cook(work, arg('--ue', UE))

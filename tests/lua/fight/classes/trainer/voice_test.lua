@@ -1,0 +1,42 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- voice_test: trainer/voice.lua plays a wave, gives its length from lengths before Duration, and logs the step that
+-- failed once per wave.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
+local Voice=require('fight.classes.trainer.voice')
+local function obj(t) t=t or {} t.IsValid=function() return true end return t end
+local wave=obj({})
+local found,spawned,stopped=true,true,0
+local comp=obj({Stop=function() stopped=stopped+1 end})
+local statics=obj({SpawnSound2D=function(_,pc,w) assert(pc and w==wave) return spawned and comp or nil end})
+local helpers=obj({GetAsset=function() return found and wave or nil end})
+local pc=obj({})
+function FName(s) return s end
+function LoadAsset() return nil end
+function StaticFindObject(p)
+    if p:find('AssetRegistryHelpers') then return helpers end
+    if p:find('GameplayStatics') then return statics end
+end
+function FindFirstOf() return pc end
+local logs={}
+local function new(lengths) return Voice.new({log=function(l) logs[#logs+1]=l end,lengths=lengths}) end
+
+local v=new({A=1.5})
+assert(v.play('A')==1.5,'the length from lengths')
+wave.Duration=2.0
+assert(new({}).play('B')==2.0,'else the wave Duration')
+wave.Duration=nil
+assert(new({}).play('C')==nil and logs[#logs]:find('did not play at length$'),'no length: the step is named')
+spawned=false
+assert(new({D=1}).play('D')==nil and logs[#logs]:find('at spawn$'),'spawn failed')
+spawned=true; found=false
+assert(new({E=1}).play('E')==nil and logs[#logs]:find('at asset$'),'asset not found')
+found=true
+local n=#logs
+local w=new({})
+w.play('F'); w.play('F')
+assert(#logs==n+1,'logged once per wave')
+local s0=stopped
+v.play('A'); v.stop(); assert(stopped>s0,'stop cuts the wave')
+print('voice_test: ok')
