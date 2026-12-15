@@ -193,6 +193,8 @@ void test_patch() {
   assert(held(Hold::zone, true, false) && held(Hold::zone, false, true)); // a cutscene or photo mode in another zone
   assert(held(Hold::load, true, false));                                  // a cutscene during a load
   assert(status_words("on", 3, 12, 2, 3, 4) == " rx=on rt=3 rs=12 rc=2 rr=3/4");
+  const uint32_t gates[kGateCount] = {160, 9, 2, 1, 5};
+  assert(gate_words(gates) == " rg=160/9/2/1/5");
   assert(bits(0) == 0 && bits(1) == 1 && bits(0x80000001u) == 2 && bits(0xffffffffu) == 32);
 }
 

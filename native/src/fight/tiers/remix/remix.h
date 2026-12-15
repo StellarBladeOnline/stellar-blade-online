@@ -343,6 +343,16 @@ inline uint32_t bits(uint32_t mask) {
     ++n;
   return n;
 }
+// Where the hook's spawns stop since the map load, for the tiers line (15 December: Zone_WLA_10 drew about 6 remixes a
+// load on paper and the game made 0): seen by the hook with the remix on, drawn by choose(), then dropped by the row
+// rules, by the zone (not Public) and by a boss point. Drawn minus the three drops reach rc or rs.
+enum Gate : size_t { kGateCalls, kGateDrawn, kGateRow, kGateZone, kGateBoss, kGateCount };
+inline std::string gate_words(const uint32_t gates[kGateCount]) {
+  std::string out = " rg=";
+  for (size_t i = 0; i < kGateCount; ++i)
+    out += (i ? "/" : "") + std::to_string(gates[i]);
+  return out;
+}
 // The remix words of the tiers line: " rx=<state> rt=<the map's tier> rs=<swaps> rc=<swaps before the body's class was
 // in memory> rr=<classes in memory>/<classes asked>".
 inline std::string status_words(const char *state, uint8_t tier, uint32_t swaps, uint32_t cold, uint32_t ready,
