@@ -32,7 +32,7 @@ exports={'closet','closet_thumbs','closet_colour','closet_shape','closet_packs',
     'closet_presets','closet_open','closet_equip',
     -- The closet's own DLL entry points (closet/native.lua).
     'pad_bits','pad_levels','held_keys','nav_held','nav_presses','nav_presses_drop','left_clicks',
-    'pause_hold','pause_top','top_presses','pause_sticks','pause_open_equip','closet_sb'},
+    'pause_hold','pause_top','top_presses','page_presses','pause_sticks','pause_open_equip','closet_sb'},
 new=function(M)
 require('closet.native')(M)
 local print=M.print
@@ -1243,6 +1243,7 @@ equip=function(M,Ui)
         custom_rows=equip.custom_rows,sb_equip=equip.sb_equip,
         pause_top=function(on) if M.pause_top then return M.pause_top(on) end end,
         top_presses=function() if M.top_presses then return (M.top_presses()) end end,
+        page_presses=function() if M.page_presses then return M.page_presses() end end,
         pause_sticks=function(on) if M.pause_sticks then return M.pause_sticks(on) end end,
         list_close=list_close(M),
         -- SB's input device: 3 to 6 a pad, 1 or 2 a keyboard [R ui/kit/kit.lua device()].
