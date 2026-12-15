@@ -129,7 +129,8 @@ end
 
 -- 3. A layer clip the installed pak lacks (an older zNGMSpike_P) is looked up once a Lua load, not at each frame that
 --    asks for it (6057c7a5). The same for a rebuild body the paks lack: with her in CH_P_EVE_29 the layer's rebuild
---    asks for Overlay.BASES[2] at each rifle out, which no pak of 26123051 holds (3ae65f67's message).
+--    asks for Overlay.BASES[2] at each rifle out. This fake world lacks that body, as 26123051 lacked CH_P_EVE_01
+--    when it was BASES[2] (3ae65f67's message).
 do
     local w=world()
     local gun=quiet()
@@ -154,6 +155,25 @@ do
     assert((w.n.load[missing] or 0)==1,'the missing body loaded '..tostring(w.n.load[missing])..' times')
     assert(w.n.asset[missing]==first,('the missing body looked up %d times at the first rifle out, %d after three')
         :format(first,w.n.asset[missing] or 0))
+end
+
+-- 3b. With her in CH_P_EVE_29 (Overlay.BASES[1]) the layer rebuilds with her stock body CH_P_EVE_08, which the game
+--     loads at each world start: UE4SS.log on 26123051 names it as her body of a new world. CH_P_EVE_01 is in no
+--     pak: the keep logs it as missing on this PC. With it as the second body she had no layer in that suit. The posed
+--     aim then laid her on the ground (Schizo's test, 15 December).
+do
+    local w=world()
+    local STOCK='/Game/Art/Character/PC/CH_P_EVE_08/CH_P_EVE_08.CH_P_EVE_08'
+    w.paths[STOCK]={full='SkeletalMesh '..STOCK,PostProcessAnimBlueprint=w.own_class,
+        IsValid=function() return true end,GetFullName=function(o) return o.full end,GetAddress=function(o) return o end}
+    w.mesh.SkeletalMesh=w.base
+    w.mesh.pp=nil
+    local gun=quiet()
+    frames(gun,1)
+    out(gun); frames(gun,30)
+    assert(gun.state.layer==true,'the layer is on in her CH_P_EVE_29 suit')
+    assert(w.mesh.SkeletalMesh==w.base,'her own suit back after the rebuild')
+    for _,b in ipairs(Overlay.BASES) do assert(not b:find('CH_P_EVE_01/',1,true),'CH_P_EVE_01 is in no pak: '..b) end
 end
 
 -- 4. The camera modifier is tried once a rifle out (b812f708): a throw while adding it (here the camera manager has

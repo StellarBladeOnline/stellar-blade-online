@@ -392,9 +392,10 @@ test. The assets gun mode uses again (the reload sounds, the cube, the morph's f
 the laser's five objects) are kept between uses. Each is checked by its path before it is used, since a collection can
 free it.
 
-The second body of `Overlay.BASES` is `CH_P_EVE_01/CH_P_EVE_01`, which no pak of build 26123051 holds. With EVE in
-`CH_P_EVE_29` the layer finds no other body and the rifle comes out without it, as before. That missing body, like a
-pose the pak lacks, is looked for once a Lua load.
+The second body of `Overlay.BASES` is her stock body `CH_P_EVE_08/CH_P_EVE_08`, which the game loads at each world
+start. Until 15 December it was `CH_P_EVE_01/CH_P_EVE_01`, which no pak of build 26123051 holds. With EVE in
+`CH_P_EVE_29` the layer then found no other body. The rifle came out without it and the posed aim laid her on the ground.
+A missing body, like a pose the pak lacks, is looked for once a Lua load.
 
 Gun mode walks the game's objects at these times only:
 
