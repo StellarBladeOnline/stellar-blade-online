@@ -15,6 +15,9 @@
 -- on or off, seed, difficulty tier and lines on mode word tiers. A guest's game runs that group in place of her own.
 -- The native part holds new rolls by itself (net mode, zone, theater, photo mode, map load) and says so in its
 -- status line: held.
+-- Enemy remixes (native/src/fight/tiers/remix/remix.h): from Dusk on the native part makes some spawns as a stronger
+-- body of a later area. On by default; `sbo tiers remix off` turns them off for this game launch: the group then
+-- carries `tiers remix off` and the host's line ` noremix`, so a guest's game follows the host's switch.
 -- It takes the kill events of that line into this save's journal (pay.lua) by run id and seq. It pays the open ones
 -- every 30 s (or at pay()) through sp_world.
 -- The native ring outlives a save change: a journal opened on a save change in this Lua run (or one whose last run is
@@ -77,6 +80,8 @@ local function fields(n,l)
 end
 -- The difficulty tier of a plan as the group and the host's line carry it: "base <1-6>", with " only" for no rolls.
 local function base_words(plan) return 'base '..plan.base..(plan.only and ' only' or '') end
+-- A plan's remix switch: on unless it says false (an older host's line has none).
+local function remix_on(plan) return plan.remix~=false end
 -- The group for a plan ({seed, base: 0-6, only, sets: {n, line} each}). near: the pair is linked, so a kill within
 -- 50 m pays. session: this game is the host or a guest of a Coop session, so `tiers force 0` drops a force left from
 -- solo play: the other games roll that spawn by the seed.
@@ -84,31 +89,35 @@ local function group(plan,near,session)
     local out={'tiers seed '..plan.seed..(near and ' near' or '')}
     if session then out[#out+1]='tiers force 0' end
     if plan.base>0 then out[#out+1]='tiers '..base_words(plan) end
+    if not remix_on(plan) then out[#out+1]='tiers remix off' end
     for _,x in ipairs(plan.sets) do out[#out+1]='tiers set '..fields(x[1],x[2]) end
     out[#out+1]='tiers on'
     return table.concat(out,'\n')
 end
 -- The host's line (mode word tiers): "off", or "on <seed>" (with " base <n>" or " base <n> only" while his save has a
--- difficulty tier) then ";<fields>" per line. shortcut: one mode line holds
+-- difficulty tier, then " noremix" while his remix switch is off) then ";<fields>" per line. shortcut: one mode line holds
 -- about 30 lines of SP's size; effect ids of 10 digits on all 12 lines would not fit, upgrade to several lines if SP
 -- ever sends them.
 local function line_text(on,plan)
     if not on then return 'off' end
-    local out={'on '..plan.seed..(plan.base>0 and ' '..base_words(plan) or '')}
+    local out={'on '..plan.seed..(plan.base>0 and ' '..base_words(plan) or '')..(remix_on(plan) and '' or ' noremix')}
     for _,x in ipairs(plan.sets) do out[#out+1]=fields(x[1],x[2]) end
     return table.concat(out,';')
 end
 -- The host's line read back: 'off', a plan, or nil for anything else. One with no base (an older host's too): 0.
+-- One with no noremix: remixes on.
 -- Each line is read into numbers and written again by fields(), so the native part takes the group as the
 -- host's game took it.
 local function line_plan(text)
     if text=='off' then return 'off' end
     local head,base,rest=tostring(text):match('^on (%d+)([^;]*)(.*)$')
+    local noremix=0
+    if base then base,noremix=base:gsub(' noremix$','') end
     local seed=head and #head<=10 and math.tointeger(tonumber(head))
     local alone=base and base:match('^ base ([1-6]) only$')
     local n=base=='' and 0 or alone or base and base:match('^ base ([1-6])$')
     if not (seed and seed<=0xffffffff and n) then return nil end
-    local plan={seed=seed,base=math.tointeger(tonumber(n)),only=alone~=nil,sets={}}
+    local plan={seed=seed,base=math.tointeger(tonumber(n)),only=alone~=nil,remix=noremix==0,sets={}}
     for part in rest:gmatch(';([^;]*)') do
         local n,hp,atk,e1,e2,e3=part:match('^(%d+) (%d+%.?%d*) (%d+%.?%d*) (%d+) (%d+) (%d+)$')
         n,hp,atk=math.tointeger(tonumber(n)),tonumber(hp),tonumber(atk)
@@ -146,6 +155,7 @@ function Tiers.new(o)
     local host_plan -- On a guest: the host's newest good line ('off' or a plan), nil until one came.
     local told,told_at -- On the host: the last line sent and when.
     local refused={} -- A tiers line refused, by its sender's SteamID: logged once.
+    local remix=true -- sbo tiers remix: this game launch's switch for the enemy remixes.
     local unread={} -- A tiers line of the host that did not read, by his SteamID: logged once.
 
     -- This save's SteamID and coop index, as online.modes.sp reads them; nil and why off a coop save.
@@ -237,7 +247,8 @@ function Tiers.new(o)
             if why then return false,why end
         end
         if guest() then return true,nil,host_plan end
-        return true,nil,{seed=Tiers.seed_of(native and native.run),base=base,only=not p.on(),sets=sets_of(w,base)}
+        return true,nil,{seed=Tiers.seed_of(native and native.run),base=base,only=not p.on(),remix=remix,
+            sets=sets_of(w,base)}
     end
     -- Mode word tiers in: a guest keeps the host's newest good line. A line from any member but the host of the Coop
     -- session is refused, logged once.
@@ -342,7 +353,7 @@ function Tiers.new(o)
         if o.off() then return end
         listen()
         local on,why,plan=decide()
-        want={on=on,why=why,base=plan and plan.base>0 and plan.base or nil}
+        want={on=on,why=why,base=plan and plan.base>0 and plan.base or nil,remix=plan and remix_on(plan)}
         share(on,plan)
         if native and native.state~='faulted' then
             local mode=o.mode and o.mode()
@@ -403,7 +414,32 @@ function Tiers.new(o)
         end
         return top
     end
-    -- sbo tiers' line, then the way to the nearest raised enemies: "tier 1 40 m at 12 o'clock, 5 m up".
+    -- The remix part of the line, from the status words rx= (state), rt= (the map's tier), rs= (made since the map
+    -- load), rc= (left as they were while their body loaded) and rr= (bodies loaded/asked). Empty without them.
+    local STATES={on='on',off='off',dawn='off on Dawn',held='held',faulted='off after a fault',
+        refused='off: the game code is not as expected'}
+    local function remix_words(n)
+        if not n.rx then return '' end
+        local switch=want.remix==nil and remix or want.remix
+        return string.format('remixes %s, switch %s%s, map tier %s: %s made, %s left as they were while the body loaded,'..
+            ' bodies loaded %s',STATES[n.rx] or n.rx,switch and 'on' or 'off',guest() and ' (the host\'s)' or '',
+            n.rt or '0',n.rs or '0',n.rc or '0',n.rr or '0/0')
+    end
+    -- sbo tiers remix [on|off]: no word, the remix line; on or off, the switch for this game launch. True and the text,
+    -- or false and why.
+    function self.remix(on)
+        if on==nil then
+            local words=remix_words(native or {})
+            return true,'enemy remixes: '..(words~='' and words or (remix and 'switch on' or 'switch off')..
+                ', the native part says nothing yet')
+        end
+        if o.off() then return false,'world tiers: refused after sbo off, until the game restarts' end
+        remix=on
+        return true,'enemy remixes: '..(on and 'on' or 'off')..' until the game restarts'..
+            (guest() and "; in this Coop session the host's switch counts" or '')
+    end
+    -- sbo tiers' line, then the remixes, then the way to the nearest raised enemies: "tier 1 40 m at 12 o'clock, 5 m
+    -- up".
     function self.line()
         local n=native or {}
         local p=journal()
@@ -413,6 +449,8 @@ function Tiers.new(o)
             word,p and p.on() and 'on' or 'off',
             want.base and ', difficulty tier '..want.base or '',
             n.seen or 0,n.elig or 0,n.tiered or 0,n.raised or 0,n.kills or 0,p and p.used() or 0,Pay.CAP)
+        local rw=remix_words(n)
+        if rw~='' then text=text..'; '..rw end
         for i,w in ipairs(n.ways or {}) do
             local up=w.up>0 and ', '..w.up..' m up' or w.up<0 and ', '..-w.up..' m down' or ''
             text=text..(i==1 and '; nearest raised: ' or '; ')..(w.boss and 'boss ' or '')..'tier '..w.tier..' '..

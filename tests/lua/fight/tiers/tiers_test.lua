@@ -584,6 +584,76 @@ do
     assert(asks(g)==group_for(5,true,true) and g.tiers.base()==0)
 end
 
+-- Enemy remixes: on by default. Off for this game launch: `tiers remix off` after the seed and base, on the host's line
+-- " noremix" after the base, which a guest's game follows. A line with no noremix (an older host's too): on.
+do
+    local function remix_group(base,run,near,session,bosses)
+        local g=group_for(run,near,session):gsub('tiers set 1 ','tiers base '..base..'\ntiers remix off\n%0')
+        for n=8,7+bosses,-1 do g=g:gsub('tiers set '..n..'[^\n]*\n','') end
+        return g
+    end
+    local HOST='76561198000000001'
+    local h,g=world(),world('slot=coop index=1\nmod=x steamid=43\ntiers=off why=none run=9 seen=0 raised=0 kept=0 tk=-\n')
+    h.mode,h.pair,h.host,h.base='host',true,HOST,3
+    g.mode,g.pair,g.host='guest',true,HOST
+    tick(h)
+    asks(h)
+    local ok,said=h.tiers.remix(false)
+    assert(ok and said=='enemy remixes: off until the game restarts',said)
+    tick(h)
+    assert(asks(h)==remix_group('3',5,true,true,2),'the group again with remix off')
+    local seed=Tiers.seed_of('5')
+    assert(h.sent[#h.sent]==('on %d base 3 noremix;1 0.5 0.25 0 0 0;2 1 0.5 7 0 0;3 2 1 7 8 9;7 0.5 0.5 0 0 0;'..
+        '8 1 1 5 0 0'):format(seed),h.sent[#h.sent])
+    g.inbox={{from=HOST,text=h.sent[#h.sent]}}
+    tick(g)
+    assert(asks(g)==remix_group('3',5,true,true,2),'the guest follows the host')
+    ok,said=g.tiers.remix(true) -- her own switch: the host's counts
+    assert(ok and said:find("the host's switch counts",1,true),said)
+    tick(g)
+    assert(asks(g)=='')
+    assert(h.tiers.remix(true))
+    tick(h)
+    local back=asks(h)
+    assert(not back:find('remix',1,true) and back:find('tiers base 3\n',1,true),back)
+    assert(not h.sent[#h.sent]:find('noremix',1,true))
+    -- with no base: " noremix" right after the seed
+    g.inbox={{from=HOST,text=('on %d noremix;1 0.5 0.25 0 0 0'):format(seed)}}
+    tick(g)
+    local a2=asks(g)
+    assert(a2:find('tiers remix off\ntiers set 1 ',1,true) and not a2:find('tiers base',1,true),a2)
+    -- a noremix in the wrong place does not read: nothing changes
+    for _,bad in ipairs({'noremix base 3','base 3 noremix noremix','base 3noremix','base 3 noremix '}) do
+        g.inbox={{from=HOST,text='on 5 '..bad..';1 1 1 0 0 0'}}
+        tick(g)
+        assert(asks(g)=='',bad)
+    end
+    -- the line: the native part's remix words, read into a plain sentence; none without them
+    h.status=SLOT..'tiers=on why=none run=5 seen=4 raised=1 kept=1 tk=- tw=- tc=- td=- tb=- rx=on rt=3 rs=12 rc=2 rr=3/4\n'
+    tick(h)
+    local line=h.tiers.line()
+    assert(line:find('; remixes on, switch on, map tier 3: 12 made, 2 left as they were while the body loaded, '..
+        'bodies loaded 3/4',1,true),line)
+    for word,text in pairs({dawn='remixes off on Dawn',held='remixes held',faulted='remixes off after a fault',
+        refused='remixes off: the game code is not as expected'}) do
+        h.status=SLOT..'tiers=on why=none run=5 seen=0 raised=0 kept=0 tk=- rx='..word..' rt=1 rs=0 rc=0 rr=0/0\n'
+        tick(h)
+        assert(h.tiers.line():find(text,1,true),word)
+    end
+    h.status=SLOT..'tiers=on why=none run=5 seen=0 raised=0 kept=0 tk=- rx=refused rt=3 rs=0 rc=0 rr=0/0\n'
+    tick(h)
+    ok,said=h.tiers.remix()
+    assert(ok and said:find('^enemy remixes: remixes off: the game code'),said)
+    h.status=SLOT..'tiers=on why=none run=5 seen=0 raised=0 kept=0 tk=-\n'
+    tick(h)
+    assert(not h.tiers.line():find('remix',1,true),h.tiers.line())
+    ok,said=h.tiers.remix()
+    assert(ok and said=='enemy remixes: switch on, the native part says nothing yet',said)
+    h.off=true
+    ok,said=h.tiers.remix(false)
+    assert(not ok and said:find('sbo off',1,true))
+end
+
 -- force: 1-6 and boss
 asks(s)
 assert(s.tiers.force('2') and asks(s)=='tiers force 2')

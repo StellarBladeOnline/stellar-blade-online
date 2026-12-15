@@ -288,6 +288,72 @@ matches none of the listed addresses writes `paint: a scan of ... matched none`,
 
 A class with no `EmissiveColor` parameter keeps its look. That has not been checked in game.
 
+## Remixes
+
+From Dusk (difficulty tier 2) on, some enemies of the open world spawn as a stronger body of a later area. A
+WLA_M_HedgeBoarB_01 in the Wasteland can come as a WLB_M_LurkerB_01 of the Great Desert, for example. The spawn row
+stays the game's own: its place, patrol path, respawn and death events are SB's. Only the body changes. The remix
+keeps its own CharacterTable stats (its MaxHP and attack): nothing is copied from the enemy it replaces. The
+difficulty tier's raise and a rolled tier then apply to it as to any other enemy. On Dawn every enemy is the game's
+own.
+
+The native part is `native/src/fight/tiers/remix/`. `remix.h` holds the rules and the lists and makes no game call.
+`remix_game.inc` turns SpawnRequest::Execute's call to NewActor (0x141c11e66) to its own function through the int3 pad
+0x141c11821. It changes the character ID there and nothing else. The call is swapped in one 16-byte
+compare-and-swap and swapped back after `sbo off`, a fault, world tiers off or the switch off. The function runs behind
+its own latch: the first fault ends remixes until the game restarts.
+
+A spawn can be a remix only when all of this holds:
+
+- world tiers run a group, its remix switch is on and the map's tier is Dusk or higher;
+- no net mode other than 0, no theater scene and no photo mode;
+- its character is on the list of originals: rank Normal1 to Normal3 Monsters of the class A body (55 cm capsule
+  radius) of Eidos 7, Altess Levoire, the Wasteland, Matrix 11, the Great Desert, Abyss Levoire, Spire 4 and Eidos 9,
+  with their night variants. Start-pose and story variants are not on it;
+- its spawn row is a plain zone-entry spawn (SpawnType EnterZone) that starts active (bSpawnToActive);
+- its row has no story event (EventOnDead, EventOnBattle, EventFirstTimeOnBattle, ConditionsTrigger), no event on
+  spawning, no spawn effect, no spawn show, no tag and no AI group;
+- its row is not one of the three that a zone event or a quest also names (DED30_E_CharS_015, DED30_E_CharS_017,
+  ME_04_E_CharS_058);
+- its row's zone is a Public zone;
+- it is not within 50 m of a story boss's spawn point. A boss of its own zone whose point SB has not placed yet holds
+  it back too.
+
+Then the seed and the spawn key (EventSpawnId, SpawnIndex) decide, so every game of a Coop session picks the same body
+for the same spawn, a respawn included:
+
+| Difficulty tier | Dawn | Dusk | Eclipse | Abyss | Void | Extinction |
+| --- | --- | --- | --- | --- | --- | --- |
+| Spawns made as a remix | 0 % | 5 % | 10 % | 15 % | 20 % | 25 % |
+
+These chances are our own choice. The draw uses its own salt, so it is not the tier roll. The body comes from a later
+area with the same rank. For one seed each area and rank has one remix body, so a map asks for at most three bodies per
+area. A body with the same appearance as the original, or with no more MaxHP, is no remix. Guests are the class A
+bodies of each area in `remix.h`. The DroidTurrets, the SunFlower and the Beholder are held back until a game test
+shows they walk.
+
+The map's tier and seed are fixed at each map load and at a new seed (a guest taking the host's group). A tier change
+in the middle of a map waits for the next load, so a respawn gets the same body on every game. Lua sends
+`tiers remix off` in the group while the switch is off. The host's line then has ` noremix` after the seed and base, so
+a guest's game follows the host's switch.
+
+A remix is made only from a body whose blueprint class is in memory. The first time a spawn picks a body the native
+part asks SB's streamable manager for its class (RequestAsyncLoad, as raid bosses do) and keeps SB's enemy for that
+spawn. Once the class is found in memory the next spawns that pick it become remixes. So no body loads in one frame
+when EVE comes near. At a map load the classes the last map did not ask for are let go. A class that does not load is
+asked again only after the next map load.
+
+`UE4SS.log` says each remix as `tiers remix: spawn <id>.<index>: <original> made as <remix>`, each class as `tiers
+remix: <name> in memory after <n> ms`, the map's tier as `tiers remix: tier <n>, seed <n> until the next map load` and
+a refusal or fault once. The status line adds `rx=<on|off|dawn|held|faulted|refused> rt=<the map's tier> rs=<remixes
+made since the map load> rc=<spawns that kept their enemy while the body loaded> rr=<classes in memory>/<classes
+asked>`. `sbo tiers` and `sbo tiers remix` read them.
+
+Not known yet, to check in game: how a remix walks a patrol path made for the original, whether both games of a Coop
+session have the class in memory at the same spawn (a spawn made before the class loaded keeps SB's enemy on that game
+only, so the pair refuses it as `charId`), whether a remix near an SBO raid boss matters (raid bosses have no spawn
+row) and whether the classes alone are enough to avoid a frame gap. It has not been tested in game.
+
 ## Pay
 
 A kill pays once. The first kill of a spawn pays in full: the seeds of the table above, a boss `10 x n` for boss tier
@@ -311,6 +377,7 @@ yet, the first kills and the cap's lines of the last hour.
 | `sbo tiers on` / `sbo tiers off` | This save's setting |
 | `sbo tiers pay` | Pays the open kills now |
 | `sbo tiers force <1-6\|boss>` | The next spawn that can roll gets that tier (a test word) |
+| `sbo tiers remix` / `sbo tiers remix <on\|off>` | The [remixes](#remixes)' line, or their switch for this game launch. On by default. In a Coop session the host's switch counts |
 | `sbo tiers trait` / `sbo tiers trait <name> <on\|off>` | The tier traits' switches, for this game launch |
 
 The World tiers page on the SBO menu's Modes tab shows the setting, the state and the open seeds. Select turns the
@@ -321,8 +388,8 @@ setting over, says why the tiers are off or held, or pays now. The reasons are i
 
 `tests/lua/fight/tiers/`: `pay_test` (the journal, first kills, the cap, the batches), `tiers_test` (on and off, the
 lines one a pass with no `tiers off` before a group, the seed of each game launch, `near` while the pair is linked, the
-host's line in a Coop session and a guest's game running it, the difficulty tier with world tiers on and off, the kill
-intake, the `tc=` list handed to paint), `paint_test` (the colour per tier, 4 paints a pass, held, off, the 8 s restore,
+host's line in a Coop session and a guest's game running it, the difficulty tier with world tiers on and off, the remix
+switch in the group and on the host's line, the remix line, the kill intake, the `tc=` list handed to paint), `paint_test` (the colour per tier, 4 paints a pass, held, off, the 8 s restore,
 the slot-0 repaint, a mesh made again), `commands_test`, `ui/page_test`, `wiring_test` and `off_test`.
 `tests/native/fight/tiers/tiers_test.cpp` checks the native rules: the chance and the odds of each difficulty tier, no
 lower tier at a higher one, the same tier on every game for one seed whatever each game rolled before, a new seed and
@@ -332,4 +399,8 @@ stats, the float adds that land a rate on its target, no cap on the raised enemi
 line, the difficulty tier's plain raises, a rolled tier kept with the higher line, Dawn with no plain raise and no boss
 raise, a boss's attack raise with its MaxHP raise off, the raise that multiplies with the player count, the boss
 hold-back by spawn places, the 50 m kill while the pair is linked and none solo.
+`tests/native/fight/tiers/remix/remix_test.cpp` checks the remixes: each row rule on fake row blocks, none on Dawn,
+the rate of each tier, the same body for one seed and spawn key, a higher tier never taking a remix away, the draw
+apart from the tier roll, one body per area and rank from a later area, rank kept, a stronger body with another
+appearance, the boss hold-back, the patched block, the pad and the patch state.
 `tests/native/fight/tiers/beat_test.cpp` checks the job's arm, its beat, the stale and doubled runs and its latch.
