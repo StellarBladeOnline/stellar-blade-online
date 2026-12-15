@@ -264,12 +264,14 @@ function F.new(o)
         if not lines then return false,kw end
         local _,_,today=F.kills(lines,id,os.date('%Y-%m-%d',unix),key)
         local amount=Z.reward(tier,not today)
+        local was
+        for _,e in ipairs(lines) do if e.key==key then was=e.state end end
         local total,why=o.sp.pay(key,amount)
         if not total then return false,why end
-        -- why (already paid): an earlier try wrote the key's line. SP settled it: done pays the kill now (the flow
-        -- tells a kill once, then goes idle). An unclear line is not told.
+        -- why (already paid): an earlier try wrote the key's line. Told only when this pay settled it (pending before,
+        -- done now). A line done before was settled by SP's own tick, which told it. An unclear line is not told.
         local told=why==nil
-        if not told then
+        if not told and was=='pending' then
             for _,e in ipairs(o.sp.keys('raidz') or {}) do if e.key==key then told=e.state=='done' end end
         end
         if told then o.tell('paid',amount,total) end

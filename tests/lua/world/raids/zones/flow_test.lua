@@ -242,6 +242,34 @@ for _,e in ipairs(wq.told) do if e[1]=='paid' then paidq=paidq+1 end end
 assert(wq.f.state().phase=='idle' and #wq.ledger==1 and wq.ledger[1].amount==5*stp.tier and paidq==1)
 assert(wq.disk[wq.path]==nil and next(wq.disk)==nil)
 local wq2=world(wq); wq2.f.tick(); assert(#wq2.ledger==1 and #wq2.told==0 and #wq2.asks==0)
+-- SP's own tick (every 2 s; first in main/pass.lua after a restart) can settle the pending line before the retry.
+-- It tells its own notice for each line its settle makes done. The retry then finds the line done before its pay: it
+-- tells nothing. One notice in all, in session and after a reload.
+local function sptick(w)
+    for _,e in ipairs(w.ledger) do
+        if e.state=='pending' then e.state='done'; w.told[#w.told+1]={'sp',e.amount,500+e.amount} end
+    end
+end
+local function notices(w)
+    local n={paid=0,sp=0}
+    for _,e in ipairs(w.told) do if n[e[1]] then n[e[1]]=n[e[1]]+1 end end
+    return n
+end
+for _,reload in ipairs({false,true}) do
+    local ws=world(); settling(ws); refusing=true; walk(ws,0); ws.f.tick()
+    ws.status='raid=up why=none tier=1 guid=20'; ws.f.tick()
+    ws.status='raid=killed why=none tier=1 guid=20 hp=0 killer=1'; ws.f.tick()
+    local tiers,keys=ws.f.state().tier,F.key('G6',ws.f.state().tier,ws.unix)
+    assert(ws.f.state().phase=='pay' and ws.ledger[1].state=='pending' and notices(ws).paid==0)
+    refusing=false
+    local wr2=reload and world(ws) or ws
+    if reload then settling(wr2) end
+    sptick(wr2); wr2.unix=ws.unix+5; wr2.f.tick()
+    local n=notices(wr2)
+    assert(n.paid==0 and n.sp==1,'paid '..n.paid..', sp '..n.sp)
+    assert(wr2.f.state().phase=='idle' and #wr2.ledger==1 and wr2.ledger[1].amount==5*tiers and next(wr2.disk)==nil)
+    assert(wr2.logs[#wr2.logs]=='raid zone: '..keys..' paid '..5*tiers,wr2.logs[#wr2.logs])
+end
 -- a kill paid at once leaves no file
 assert(next(w.disk)==nil and #w.ledger==2)
 -- sbo raid try reads the file first: a waiting kill refuses it, the next tick pays the kill
