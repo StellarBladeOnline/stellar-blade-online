@@ -13,7 +13,7 @@ EVE's texture has too and plain pores are not. Without the density rule the crea
 texels of a UV island's border do not count. Blocks that touch at a corner are one patch. Seams: a colour step and a 7
 degree tilt of the normal at a material border go over SB's limit, a 5 degree tilt does not. A UV seam step EVE's
 texture lacks is over, one EVE has is not. A tone step at a border between the bake's sources is flagged along it, one EVE
-has too, a ramp or EVE's paint are not. Painted skin left EVE's, alpha flips, streak patches, the Lua map lookup and
+has too, a ramp or EVE's paint are not. A suit with such a step shows it on its sheet, in its slot's JSON and in its fail lines. Painted skin left EVE's, alpha flips, streak patches, the Lua map lookup and
 the object paths are checked too. A suit draws and keeps cached the normal map its MIC sets under its master's name. A patch of 1 cm2 fails a suit and main then exits 1, one of 0.99 cm2 exits 0. Bad
 input exits 2, a plan, manifest or suit that lacks a key too, a plan or manifest that is no JSON object too.
 Run: python3 -I tests/tools/skincheck_test.py"""
@@ -166,6 +166,20 @@ for what, args in (('EVE has it too', (step5, step5, src5, uvs5, F5, P5, np.ones
                    ('unseen', (step5, flat5, src5, uvs5, F5, P5, np.zeros(2, bool)))):
     ft, pt5, si = sc.step_flags(*args); assert not ft.any() and pt5 == [] and si['step_over'] == 0, (what, si)
 assert sc.step_flags(step5, flat5, np.ones((1024, 1024), int), uvs5, F5, P5, np.ones(2, bool))[2]['step_border_texels'] == 0, 'one source has no border'
+# 5c. Check.run() takes the steps into a suit: a suit whose one baked slot holds 5b's step gets flag 4 (yellow on the
+# sheet) on both its triangles, the step's numbers in the slot's JSON and the fail line of a step line of 1 cm or more.
+# The suit's slots, its landing, its one view, the streak mask and the sheet are stood in for. Her tone is EVE's there.
+c5 = sc.Check.__new__(sc.Check); c5.g = 'lily'; c5.control = False; c5.rows = [dict(name='Artemis', fixed=[], views=[('front', None)])]
+c5.her = K.lab(flat5[0, 0][None].astype(np.float64))[0]; got5 = {}
+slot5 = dict(name='skin', kind='skin_baked', P=P5, F=F5, uv=uvs5, base=step5, eve=flat5, tint=np.ones(3), eve_tint=np.ones(3), source=src5, plain=True,
+             mic='/G/MI_5', base_file='b5', eve_file='e5', dxt5=False)
+c5.suit = lambda glb: [slot5]; c5.landed = lambda slots, row: slots; c5.stripe_mask = lambda fb, fe: np.zeros((1024, 1024), bool)
+c5.overlay = lambda img, pid, fid, zb, v, parts, flag, *a: got5.setdefault('flag', flag); c5.sheet = lambda *a: None
+real5 = sc.render; sc.render = lambda parts, v, size: (None, np.zeros(2, int), np.arange(2), None)   # the view shows both triangles
+try: R5 = c5.run('x/CH_5.glb', 8, None)
+finally: sc.render = real5
+si5 = R5['parts']['skin']
+assert (got5['flag'][0] == 4).all() and si5['step_over'] >= 1000 and abs(si5['step_largest_cm'] - 16) < 0.5 and R5['fails'] == [f"tone step {si5['step_largest_cm']:.2f} cm"], (got5, si5, R5['fails'])
 
 # 6. the Lua map: mesh and material key first, then the material; a value with no MIC is an input error
 mics = {'/G/M1.M1': 'm1', '/G/M2.M2': 'm2'}; lua = {'/G/S.S|/G/A.A': '/G/M1.M1', '/G/A.A': '/G/M2.M2', '/G/B.B': '/G/X.X'}
