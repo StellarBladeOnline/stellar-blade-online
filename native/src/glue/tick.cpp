@@ -334,6 +334,7 @@
 #include <windows.h>
 #include <psapi.h> // K32GetProcessMemoryInfo, for the ghost bench (online/partner/bench_worker.inc) and the memory line.
 #include <dxgi1_4.h> // IDXGIAdapter3::QueryVideoMemoryInfo for the memory line (game/proc_memory.h).
+#undef small // rpcndr.h, under dxgi1_4.h, defines small as char; game/quests/sync.h has a function of that name.
 #include <xinput.h>
 
 #include <intrin.h>
