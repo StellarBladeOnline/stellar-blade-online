@@ -29,7 +29,8 @@ std::atomic<bool> nopause_want{false}, nopause_patched{false}, nopause_faulted{f
 std::atomic<uint32_t> nopause_swallowed{0}; // Adds swallowed this run, for the worker's log.
 std::atomic<uint32_t> nopause_foreign{0};   // Calls from a thread other than the game thread, passed through.
 std::atomic<DWORD> nopause_thread{0};       // The game thread's id, kept before the first write.
-std::atomic<bool> nopause_overwritten{false}; // At a restore the entry was not our hop: the bytes were left alone.
+// Which check refused the patch (nopause.h's Refusal), set before nopause_refused for the worker's line.
+std::atomic<sbo::nopause::Refusal> nopause_refusal{sbo::nopause::Refusal::none};
 std::atomic<uint64_t> nopause_fault_code{0}, nopause_fault_rva{0}, nopause_fault_address{0};
 // The game thread's.
 sbo::nopause::Shadow nopause_shadow;
@@ -175,7 +176,7 @@ void nopause_tick() {
     if (!nopause_swap_entry(to, np::kHop, np::kEntry, held))
       return;
     if (held != np::kHop) { // Another mod's bytes over our hop since: they stay, the patch is refused for the run.
-      nopause_overwritten = true;
+      nopause_refusal = np::Refusal::overwritten;
       nopause_refused = true;
     }
     nopause_patched = false;
@@ -185,23 +186,36 @@ void nopause_tick() {
   }
   uint8_t hop[np::kRel32Size] = {}, far_jump[np::kJumpSize];
   np::jump(far_jump, reinterpret_cast<uintptr_t>(&nopause_detour));
-  bool ready = false;
+  np::Refusal why = np::Refusal::none; // The first check that fails, in the order they run.
   __try {
-    ready = std::memcmp(reinterpret_cast<const void *>(to), np::kPrologue, np::kPrologueSize) == 0 &&
-            np::rel32(hop, pad, relay) &&
-            np::padding_ready(reinterpret_cast<const uint8_t *>(pad), np::kPadSize, hop, np::kRel32Size) &&
-            np::padding_ready(reinterpret_cast<const uint8_t *>(relay), np::kJumpSize, far_jump, np::kJumpSize) &&
-            nopause_ready();
+    if (std::memcmp(reinterpret_cast<const void *>(to), np::kPrologue, np::kPrologueSize) != 0)
+      why = np::Refusal::prologue;
+    else if (!np::rel32(hop, pad, relay))
+      why = np::Refusal::reach;
+    else if (!np::padding_ready(reinterpret_cast<const uint8_t *>(pad), np::kPadSize, hop, np::kRel32Size))
+      why = np::Refusal::pad;
+    else if (!np::padding_ready(reinterpret_cast<const uint8_t *>(relay), np::kJumpSize, far_jump, np::kJumpSize))
+      why = np::Refusal::relay;
+    else if (!nopause_ready())
+      why = np::Refusal::trampoline;
   } __except (fault_filter(GetExceptionInformation(), nopause_fault_code, nopause_fault_rva, nopause_fault_address)) {
     nopause_faulted = true;
     return;
   }
   nopause_thread = GetCurrentThreadId(); // sbo_tick runs on the game thread.
-  if (ready && nopause_write(relay, far_jump, np::kJumpSize) && nopause_write(pad, hop, np::kRel32Size) &&
-      nopause_swap_entry(to, np::kEntry, np::kHop, held) && held == np::kEntry)
+  if (why == np::Refusal::none) {
+    if (!nopause_write(relay, far_jump, np::kJumpSize) || !nopause_write(pad, hop, np::kRel32Size) ||
+        !nopause_swap_entry(to, np::kEntry, np::kHop, held))
+      why = np::Refusal::write;
+    else if (held != np::kEntry)
+      why = np::Refusal::entry;
+  }
+  if (why == np::Refusal::none) {
     nopause_patched = true;
-  else
+  } else {
+    nopause_refusal = why;
     nopause_refused = true;
+  }
 }
 } // namespace
 } // namespace sbo::pose
