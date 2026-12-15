@@ -385,7 +385,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/entry/shell',
                               'online/entry/title/engine', 'online/entry/title/stage', 'online/entry/ui/screen',
                               'online/notices/board', 'online/notices/commands', 'online/notices/inbox',
-                              'online/notices/notices',
+                              'online/notices/notices', 'online/notices/ui/banner',
                               *(f'{module}/wiring' for module in ('online/partner', 'online/modes/nightop',
                                                                   'fight/bosses', 'online/group',
                                                                    'online/modes/race', 'eve', 'story/scenes',

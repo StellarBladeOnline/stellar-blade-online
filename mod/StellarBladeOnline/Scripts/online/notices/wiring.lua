@@ -6,7 +6,8 @@
 -- online.entry's entry_api (the SBO server's API client; nil while that module is off: no call), online.mmo's
 -- realm_announcements (the relay's list; nil while off: that source is not read) and realm (seated on the relay: no
 -- announcements call). notices_block: the Online page's Notices block with its Appeal rows (main/input.lua lists it).
--- notices_banner (the banner) is set by its build step; nil until then. Log lines start with [SBO][NT].
+-- notices_banner: the banner (online/notices/ui/banner.lua), set by the build step banner, which main/ui.lua builds
+-- last; nil until then. Log lines start with [SBO][NT].
 return {
 uses={'online.entry','online.mmo'},
 exports={'notices_tick','notices_block','notices_banner'},
@@ -34,4 +35,7 @@ local notices=require('online.notices.notices').new({
 M.notices_tick,M.notices_block=notices.tick,notices.block
 return require('online.notices.commands').new({state=notices.state})
 end,
+build={
+banner=function(M,Ui) M.notices_banner=require('online.notices.ui.banner').new({kit=M.kit,theme=Ui.THEME}) end,
+},
 }
