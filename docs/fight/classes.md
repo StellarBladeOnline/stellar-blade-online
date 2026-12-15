@@ -134,8 +134,11 @@ after End Conversation, a short closing back and forth plays, then the talk ends
 | move in the list | arrows | D-pad or stick | pointing at a row |
 | pick | Enter | A | left click on the row |
 
-The game is not paused: in a Coop session the world goes on. A line shows at least 2 s, longer for a long line, until
-Aria's voice comes with its audio pak. A fight, a cutscene or EVE down closes the talk. The words are
+The game is not paused: in a Coop session the world goes on. Each line is voiced and shows its subtitle while it
+plays: the waves of `zSBO_AriaVoice_P` (`/Game/Sound/SBO/Aria/SBO_Aria_<kind>_<set>_<line>_<who>_VO`, English for
+every language), built by `tools/classes/aria_voice/build.py`. Aria is ElevenLabs' Eryn (eleven_v4). EVE is an
+ElevenLabs baseline through Schizo's Applio EVE model. Without the pak a line shows its text for at least 2 s,
+longer for a long line. A fight, a cutscene or EVE down closes the talk. The words are
 `classes.trainer.talk` in `ui/text/`. The start set depends on the talks before: the first talk, no class, a class
 changed since the last talk, or one of three common sets. The class of the last talk is kept in
 `sbo-class-trainer-talk.txt`. `sbo class trainer` still opens her page without the talk.
@@ -291,6 +294,7 @@ EVE, every 2 s at most and not while she is down or in a cutscene.
 | `fight/classes/ui/tree/model.lua` | the tree screen's columns, the state of each node, the panel's words and the buys, over `store.lua` |
 | `fight/classes/ui/tree/view.lua` | the tree screen drawn with the kit: its two groups, the input, the hover, the textures, the guards |
 | `fight/classes/trainer/talk.lua` | Lieutenant Aria's talk: the sets, the choice list, the picks, the wait for her page or the tree screen |
+| `fight/classes/trainer/voice.lua` | her talk's waves played as 2D sounds, one at a time, and their length |
 | `fight/classes/ui/talk_box.lua` | her talk drawn with the kit: the line, the list, the input, the hover, the guards |
 | `fight/classes/ui/wheel.lua` | the class wheel's pages on the kit's wheel (`ui/kit/wheel.lua`) and what a choice does |
 | `fight/classes/commands.lua` | `sbo class` |

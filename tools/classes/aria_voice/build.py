@@ -1,0 +1,162 @@
+# Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+# SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+# tools/sp/audio/build.py's copy (project, import, cook, pack) for Lieutenant Aria's voice.
+# build.py - builds zSBO_AriaVoice_P, the IO Store container with the voiced lines of Aria's talk as cooked SoundWaves
+# under /Game/Sound/SBO/Aria/. fight/classes/trainer/voice.lua plays them; trainer/talk.lua names them
+# SBO_Aria_<kind>_<set>_<line>_<who>_VO after ui/text/en.lua's classes.trainer.talk.
+#
+#   python -I build.py --media <folder of the 36 wavs> --work <folder> --out <folder> [--steps wav,project,import,cook,pack]
+#       [--ue <UE4Editor-Cmd.exe>] [--retoc <retoc.exe>] [--ffmpeg <ffmpeg.exe>]
+#
+# Steps (each one reads only what the step before it wrote under --work):
+#   wav      ffmpeg writes every SBO_Aria_*_VO.wav of --media as 16-bit PCM, mono, 48 kHz (SB's dialogue format) under
+#            <work>/wav. It stops when a wave of NAMES is missing.
+#   project  a cook-only UE 4.26 project under <work>/project (ProjectName=SB, so the cook writes SB/Content).
+#   import   UE4Editor-Cmd runs ue_import.py, which imports every WAV and saves it.
+#   cook     UE4Editor-Cmd -run=cook for WindowsNoEditor into <work>/cooked. The log must say 0 errors.
+#   pack     retoc to-zen --version UE4_26 of only SB/Content/Sound/SBO/Aria into <out>. retoc must list no other path.
+#            retoc verify must pass.
+# No step writes in the game folder: the master Test-all session installs.
+import json, os, re, shutil, subprocess, sys, tempfile, time
+
+NAME = 'zSBO_AriaVoice_P'
+SUB = 'Sound/SBO/Aria'                      # under /Game and under SB/Content
+REL = os.path.join('SB', 'Content', *SUB.split('/'))
+UE = r'C:\Program Files\Epic Games\UE_4.26\Engine\Binaries\Win64\UE4Editor-Cmd.exe'
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPTS = os.path.join(HERE, '..', '..', '..', 'mod', 'StellarBladeOnline', 'Scripts')
+
+
+def names():
+    """Every wave the talk asks for, read from en.lua's classes.trainer.talk with lua (lua5.4, else lua)."""
+    lua = shutil.which('lua5.4') or shutil.which('lua') or 'lua5.4'
+    code = ("package.path='%s/?.lua;'..package.path local T=require('ui.text').en.classes.trainer.talk "
+            "for k,sets in pairs(T) do if k~='who' and k~='rows' then for s,set in ipairs(sets) do "
+            "for i,l in ipairs(set) do print(('SBO_Aria_%%s_%%02d_%%02d_%%s_VO'):format(k,s,i,l[1])) end end end end"
+            % os.path.abspath(SCRIPTS).replace('\\', '/'))
+    return sorted(run([lua, '-e', code]).split())
+
+
+def run(cmd, **kw):
+    r = subprocess.run(cmd, capture_output=True, text=True, **kw)
+    if r.returncode: sys.exit('%s failed (%d):\n%s%s' % (os.path.basename(cmd[0]), r.returncode, r.stdout[-4000:], r.stderr[-4000:]))
+    return r.stdout + r.stderr
+
+
+def step_wav(media, work, ffmpeg):
+    out = os.path.join(work, 'wav')
+    if os.path.isdir(out): shutil.rmtree(out)
+    os.makedirs(out)
+    want = names()
+    missing = [n for n in want if not os.path.isfile(os.path.join(media, n + '.wav'))]
+    if missing: sys.exit('missing in %s: %s' % (media, ', '.join(missing)))
+    for n in want:
+        run([ffmpeg, '-v', 'error', '-y', '-i', os.path.join(media, n + '.wav'), '-ac', '1', '-ar', '48000',
+             '-c:a', 'pcm_s16le', os.path.join(out, n + '.wav')])
+    print('wav: %d files' % len(want))
+
+
+def step_project(work):
+    proj = os.path.join(work, 'project')
+    if os.path.isdir(proj): shutil.rmtree(proj)
+    os.makedirs(os.path.join(proj, 'Config')); os.makedirs(os.path.join(proj, 'Content'))
+    with open(os.path.join(proj, 'SB.uproject'), 'w', newline='\n') as f:
+        json.dump({'FileVersion': 3, 'EngineAssociation': '4.26', 'Category': '',
+                   'Description': "Lieutenant Aria's voice for SBO (cook only)",
+                   'Plugins': [{'Name': 'PythonScriptPlugin', 'Enabled': True},
+                               {'Name': 'EditorScriptingUtilities', 'Enabled': True}]}, f, indent=1)
+    with open(os.path.join(proj, 'Config', 'DefaultGame.ini'), 'w', newline='\n') as f:
+        f.write('[/Script/EngineSettings.GeneralProjectSettings]\nProjectName=SB\n\n'
+                '[/Script/UnrealEd.ProjectPackagingSettings]\nbShareMaterialShaderCode=False\n'
+                'bSharedMaterialNativeLibraries=False\nbUseIoStore=False\nUsePakFile=False\nbCookAll=True\n')
+    with open(os.path.join(proj, 'Config', 'DefaultEngine.ini'), 'w', newline='\n') as f:
+        f.write('[/Script/WindowsTargetPlatform.WindowsTargetSettings]\nDefaultGraphicsRHI=DefaultGraphicsRHI_DX11\n'
+                '-TargetedRHIs=PCD3D_SM5\n+TargetedRHIs=PCD3D_SM5\n')
+    print('project:', proj)
+
+
+def step_import(work, ue):
+    proj = os.path.join(work, 'project', 'SB.uproject')
+    wav = os.path.join(work, 'wav')
+    logf = os.path.join(work, 'import_log.txt')
+    if os.path.exists(logf): os.remove(logf)
+    manifest = os.path.join(work, 'import.json')
+    tasks = [{'file': os.path.join(wav, x), 'dest': '/Game/' + SUB, 'name': x[:-4], 'loop': False}
+             for x in sorted(os.listdir(wav))]
+    with open(manifest, 'w') as f: json.dump({'tasks': tasks, 'log': logf}, f)
+    script = os.path.join(HERE, 'ue_import.py').replace('\\', '/')
+    env = dict(os.environ, SBO_SP_AUDIO_MANIFEST=manifest)
+    # -script= is split at spaces by UE, so the path goes through exec(open(...)).
+    run([ue, proj, '-run=pythonscript', "-script=exec(open('%s').read())" % script, '-unattended', '-nopause',
+         '-nosplash', '-stdout', '-AllowStdOutLogVerbosity'], env=env)
+    text = open(logf, encoding='utf-8').read() if os.path.exists(logf) else ''
+    if 'DONE' not in text: sys.exit('import did not finish: see ' + logf)
+    if 'imported %d of %d' % (len(tasks), len(tasks)) not in text: sys.exit('import incomplete: see ' + logf)
+    print('import: %d waves' % len(tasks))
+
+
+def step_cook(work, ue):
+    proj = os.path.join(work, 'project', 'SB.uproject')
+    cooked = os.path.join(work, 'cooked')
+    if os.path.isdir(cooked): shutil.rmtree(cooked)
+    out = run([ue, proj, '-run=cook', '-targetplatform=WindowsNoEditor', '-unversioned', '-unattended', '-nopause',
+               '-stdout', '-CookAll', '-OutputDir=' + cooked])
+    with open(os.path.join(work, 'cook_log.txt'), 'w', encoding='utf-8') as f: f.write(out)
+    m = re.search(r'Success - (\d+) error\(s\)', out)
+    if not m or m.group(1) != '0': sys.exit('cook did not succeed: see ' + os.path.join(work, 'cook_log.txt'))
+    print('cook: ok')
+
+
+def find_cooked(work):
+    for root, dirs, _ in os.walk(os.path.join(work, 'cooked')):
+        if root.replace('\\', '/').endswith('/' + REL.replace(os.sep, '/')): return root
+    sys.exit('nothing cooked at */' + REL)
+
+
+def step_pack(work, out, retoc):
+    src = find_cooked(work)
+    os.makedirs(out, exist_ok=True)
+    for ext in ('utoc', 'ucas', 'pak'):
+        if os.path.exists(p := os.path.join(out, NAME + '.' + ext)): os.remove(p)
+    stage = tempfile.mkdtemp(prefix='stage-', dir=work)
+    shutil.copytree(src, os.path.join(stage, REL))
+    utoc = os.path.join(out, NAME + '.utoc')
+    def retoc_run(*args): return run([retoc, *args], cwd=os.path.dirname(retoc))
+    retoc_run('to-zen', '--version', 'UE4_26', stage, utoc)
+    for ext in ('utoc', 'ucas', 'pak'):
+        p = os.path.join(out, NAME + '.' + ext)
+        if not os.path.exists(p): sys.exit('retoc wrote no ' + p)
+        print(p, os.path.getsize(p))
+    listing = retoc_run('list', '--path', utoc)
+    paths = [w for line in listing.splitlines() for w in line.split() if '/' in w]
+    want = REL.replace(os.sep, '/') + '/'
+    outside = [p for p in paths if not p.replace('../', '').lstrip('./').startswith(want)]
+    if not paths or outside: sys.exit('paths outside %s: %s' % (want, outside or 'none listed'))
+    print('pack: %d paths under %s' % (len(paths), want))
+    retoc_run('verify', utoc)
+    shutil.rmtree(stage)
+    print('PACK OK', utoc)
+
+
+def main(a):
+    def arg(k, default=None):
+        if k in a: return os.path.abspath(a[a.index(k) + 1])
+        if default is None: sys.exit('missing ' + k)
+        return default
+    work, out = arg('--work'), arg('--out')
+    steps = (a[a.index('--steps') + 1] if '--steps' in a else 'wav,project,import,cook,pack').split(',')
+    os.makedirs(work, exist_ok=True)
+    t0 = time.time()
+    for s in steps:
+        if s == 'wav': step_wav(arg('--media'), work, arg('--ffmpeg', shutil.which('ffmpeg') or 'ffmpeg'))
+        elif s == 'project': step_project(work)
+        elif s == 'import': step_import(work, arg('--ue', UE))
+        elif s == 'cook': step_cook(work, arg('--ue', UE))
+        elif s == 'pack': step_pack(work, out, arg('--retoc', shutil.which('retoc')))
+        else: sys.exit('unknown step ' + s)
+    print('done in %.0f s' % (time.time() - t0))
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])
