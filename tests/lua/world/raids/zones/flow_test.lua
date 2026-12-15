@@ -210,6 +210,19 @@ for _,settled in ipairs({'done','unclear'}) do
         assert(#told==0,#told)
     end
 end
+-- The pay rule: 5 x tier for the first kill of a zone on a day. A later kill of that zone that day pays 2 x tier. A
+-- kill of another zone or on another day does not count.
+local function paid(lines,id,tier,unix)
+    local p=world(); p.ledger=lines
+    assert(p.f.pay(id,tier,unix))
+    return p.ledger[#p.ledger].amount
+end
+local U=1765300000
+local function line(id,unix) return {kind='pay',key=F.key(id,3,unix),amount=15,state='done'} end
+assert(paid({},'G6',3,U)==15,'first kill of the zone today')
+assert(paid({line('G6',U)},'G6',3,U+60)==6,'second kill of the zone that day')
+assert(paid({line('G3',U)},'G6',3,U+60)==15,'a kill of another zone')
+assert(paid({line('G6',U)},'G6',3,U+86400)==15,'the zone on the next day')
 -- a kill not by EVE: the same boss is not asked again for 30 s
 local w11=world(); walk(w11,0); w11.f.tick()
 w11.status='raid=up why=none tier=1 guid=15'; w11.f.tick()
