@@ -384,7 +384,7 @@ return {
         you='tu',host='anfitrião',connecting='a ligar…',lost='desligado',
         empty='Ainda sem lobby. Procurar encontra um ou abre um.',
         empty_search='À procura de um lobby público deste modo.',hint={change='Alterar',tabs='Separadores'},
-        room='Menu do lobby: %s, ou mantém premido Ver',tab={match='PARTIDA',sbo='SBO'},head={lobby='LOBBY'},
+        room='Menu do lobby: %s',tab={match='PARTIDA',sbo='SBO'},head={lobby='LOBBY'},
         set={track='Percurso',
             challenge='Desafio',ranking='Classificação',
             damage='Dano entre jogadores',

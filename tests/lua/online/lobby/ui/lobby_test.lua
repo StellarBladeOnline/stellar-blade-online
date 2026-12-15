@@ -456,7 +456,16 @@ lobby.room(true)
 assert(shown.lobby_room)
 -- Right of SB's bottom-left HUD icons, which reach x 221 (screenshot 2026-11-12 21:53 UTC).
 assert(groups.lobby_room.place.x>=240,groups.lobby_room.place.x)
-assert(texts('lobby_room')=='Free-for-all · Pick a mode, then Search.|Lobby menu: F5, or hold View',texts('lobby_room'))
+assert(texts('lobby_room')=='Free-for-all · Pick a mode, then Search.|Lobby menu: F5',texts('lobby_room'))
+-- On a pad (input.uidev, SB's input device: 3 to 6 a pad, 5 a DualSense) the room names the hold that opens the menu
+-- (main/input.lua's View held 1 s): a DualSense sends View from its touchpad (SB's Sony key table), another pad as View.
+input.uidev=5; lobby.room(true)
+assert(texts('lobby_room'):find('|Lobby menu: '..T.en.line.hold_touchpad..'$',1,false),texts('lobby_room'))
+input.uidev=4; lobby.room(true)
+assert(texts('lobby_room'):find('|Lobby menu: '..T.en.line.hold_view..'$',1,false),texts('lobby_room'))
+input.uidev=1; lobby.room(true)
+assert(texts('lobby_room'):find('|Lobby menu: F5$',1,false),texts('lobby_room'))
+input.uidev=nil
 lobby.open('menu')
 assert(not shown.lobby_room)
 lobby.close()

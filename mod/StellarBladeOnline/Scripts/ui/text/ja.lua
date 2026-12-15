@@ -336,7 +336,7 @@ return {
             open='ロビー参加中 %d/%d人',full='ロビー満員 %d/%d人',start='%d秒後に開始',private='非公開マッチ %d/%d人',
             created='ロビーなし。自分のロビーを開きました。',copied='コードをコピーしました。'},members='メンバー',count='%d/%d人',you='あなた',host='ホスト',
         connecting='接続中…',lost='切断',empty='ロビーはまだありません。検索すると、ロビーを見つけるか新しく開きます。',empty_search='このモードの公開ロビーを探しています。',
-        hint={change='変更',tabs='タブ'},room='ロビーメニュー：%s、またはビューボタン長押し',tab={match='マッチ',sbo='SBO'},head={lobby='ロビー'},
+        hint={change='変更',tabs='タブ'},room='ロビーメニュー：%s',tab={match='マッチ',sbo='SBO'},head={lobby='ロビー'},
         set={track='コース',
             challenge='チャレンジ',ranking='順位',
             damage='プレイヤー間のダメージ',

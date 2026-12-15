@@ -265,7 +265,7 @@ screens=function(M,Ui)
             me={id=(M.link.saves() or {}).steamid,name=M.link.me()},owner=M.link.owner(),last=last,copied_at=copied_at,
             now=os.clock(),version=version,proto=tonumber(proto),settings=M.settings,halls=M.sbo.hall()~='xion',
             room=room,hour=hour,pick=mode,sa=sa and {pick=sa.pick()} or nil,dr=dr and {pick=dr.pick()} or nil,
-            online=M.online()}
+            online=M.online(),uidev=M.link.uidev()}
     end
     local function act(a)
         if a.request then -- Search (with the SBO lobby's room and hall words), Private, Cancel, and C's mute rows.

@@ -377,7 +377,7 @@ return {
         members='Medlemmer',count='%d av %d',you='deg',host='vert',connecting='kobler til…',lost='frakoblet',
         empty='Ingen lobby ennå. Søk finner en eller åpner en.',
         empty_search='Søker etter en offentlig lobby i denne modusen.',hint={change='Endre',tabs='Faner'},
-        room='Lobbymeny: %s, eller hold inne Vis',tab={match='KAMP',sbo='SBO'},head={lobby='LOBBY'},
+        room='Lobbymeny: %s',tab={match='KAMP',sbo='SBO'},head={lobby='LOBBY'},
         set={track='Løype',
             challenge='Utfordring',ranking='Rangering',
             damage='Skade mellom spillere',

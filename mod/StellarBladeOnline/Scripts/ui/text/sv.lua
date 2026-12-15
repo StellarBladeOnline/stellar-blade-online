@@ -373,7 +373,7 @@ return {
             copied='Koden har kopierats.'},members='Medlemmar',count='%d av %d',you='du',host='värd',
         connecting='ansluter…',lost='frånkopplad',empty='Ingen lobby än. Sök hittar en eller öppnar en.',
         empty_search='Söker efter en offentlig lobby i det här läget.',hint={change='Ändra',tabs='Flikar'},
-        room='Lobbymeny: %s, eller håll in Visa',tab={match='MATCH',sbo='SBO'},head={lobby='LOBBY'},
+        room='Lobbymeny: %s',tab={match='MATCH',sbo='SBO'},head={lobby='LOBBY'},
         set={track='Bana',
             challenge='Utmaning',ranking='Rankning',
             damage='Skada mellan spelare',

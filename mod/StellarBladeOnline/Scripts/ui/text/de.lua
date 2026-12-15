@@ -397,7 +397,7 @@ return {
         count='%d von %d',you='du',host='Host',connecting='verbindet…',lost='getrennt',
         empty='Noch keine Lobby. Suchen findet eine oder öffnet eine.',
         empty_search='Suche nach einer öffentlichen Lobby dieses Modus.',hint={change='Ändern',tabs='Reiter'},
-        room='Lobby-Menü: %s oder Ansicht-Taste halten',tab={match='MATCH',sbo='SBO'},head={lobby='LOBBY'},
+        room='Lobby-Menü: %s',tab={match='MATCH',sbo='SBO'},head={lobby='LOBBY'},
         set={track='Strecke',
             challenge='Herausforderung',ranking='Wertung',
             damage='Schaden zwischen Spielern',

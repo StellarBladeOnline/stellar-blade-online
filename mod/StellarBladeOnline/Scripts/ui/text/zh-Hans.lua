@@ -306,7 +306,7 @@ return {
             searching='搜索中…',open='大厅中，%d/%d',full='大厅已满，%d/%d',start='%d秒后开始',private='私人比赛，%d/%d',
             created='未找到大厅，已开启你的大厅。',copied='房间码已复制。'},members='成员',count='%d/%d',you='你',host='房主',connecting='连接中…',
         lost='已断开',empty='还没有大厅。搜索会找到一个或开启一个。',empty_search='正在搜索此模式的公开大厅。',hint={change='变更',tabs='标签页'},
-        room='大厅菜单：%s，或长按“视图”键',tab={match='比赛',sbo='SBO'},head={lobby='大厅'},set={track='赛道',
+        room='大厅菜单：%s',tab={match='比赛',sbo='SBO'},head={lobby='大厅'},set={track='赛道',
             challenge='挑战项目',ranking='排名',
             damage='玩家间伤害',
             room='地图',hour='时刻',

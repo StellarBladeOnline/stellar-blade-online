@@ -361,8 +361,13 @@ function Lobby.new(o)
         read()
         local mode=view.mode
         v.line.set((t.lobby.mode[mode] or mode)..' · '..word(t.lobby,view.status.key,view.status.args))
+        -- menu_key's name, or on a pad (input.uidev 3 to 6, the device SB used last) the hold that opens the menu:
+        -- View held 1 s (main/input.lua). A DualSense (5) sends View from its touchpad (SB's Sony key table,
+        -- native/src/ui/pad.h): its Create button sends none.
         local key=input.settings and input.settings.menu_key
-        v.key.set(t.lobby.room:format(key and key.name or 'menu_key'))
+        local name,d=key and key.name or 'menu_key',input.uidev
+        if d and d>=3 and d<=6 then name=d==5 and t.line.hold_touchpad or t.line.hold_view end
+        v.key.set(t.lobby.room:format(name))
     end
     -- The row under the mouse: B's row index; C's item index, or nil and a tab id.
     local function under()

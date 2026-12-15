@@ -460,7 +460,7 @@ return {
             private='Private match, %d of %d',created='No lobby found. Yours is open.',copied='Code copied.'},
         members='Members',count='%d of %d',you='you',host='host',connecting='connecting…',lost='lost',
         empty='No lobby yet. Search finds one or opens one.',empty_search='Looking for a public lobby of this mode.',
-        hint={change='Change',tabs='Tabs'},room='Lobby menu: %s, or hold View',tab={match='MATCH',sbo='SBO'},
+        hint={change='Change',tabs='Tabs'},room='Lobby menu: %s',tab={match='MATCH',sbo='SBO'},
         head={lobby='LOBBY'},set={track='Track',
             challenge='Challenge',ranking='Ranking',
             damage='Damage between players',

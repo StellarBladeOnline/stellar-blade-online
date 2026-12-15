@@ -382,7 +382,7 @@ return {
             private='Özel maç: %d/%d',created='Lobi bulunamadı. Seninki açık.',copied='Kod kopyalandı.'},
         members='Üyeler',count='%d/%d',you='sen',host='ev sahibi',connecting='bağlanıyor…',lost='bağlantı koptu',
         empty='Henüz lobi yok. Ara bir tane bulur ya da açar.',empty_search='Bu modda herkese açık bir lobi aranıyor.',
-        hint={change='Değiştir',tabs='Sekmeler'},room='Lobi menüsü: %s ya da Görünüm tuşunu basılı tut',
+        hint={change='Değiştir',tabs='Sekmeler'},room='Lobi menüsü: %s',
         tab={match='MAÇ',sbo='SBO'},head={lobby='LOBİ'},set={track='Parkur',
             challenge='Meydan okuma',ranking='Sıralama',
             damage='Oyuncular arası hasar',

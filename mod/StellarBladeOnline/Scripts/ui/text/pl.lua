@@ -376,7 +376,7 @@ return {
         you='ty',host='host',connecting='łączenie…',lost='rozłączono',
         empty='Brak lobby. Szukaj znajdzie lobby albo je otworzy.',
         empty_search='Szukanie publicznego lobby w tym trybie.',hint={change='Zmień',tabs='Karty'},
-        room='Menu lobby: %s lub przytrzymaj Widok',tab={match='MECZ',sbo='SBO'},head={lobby='LOBBY'},
+        room='Menu lobby: %s',tab={match='MECZ',sbo='SBO'},head={lobby='LOBBY'},
         set={track='Trasa',
             challenge='Wyzwanie',ranking='Ranking',
             damage='Obrażenia między graczami',

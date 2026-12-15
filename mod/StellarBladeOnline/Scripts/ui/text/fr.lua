@@ -390,7 +390,7 @@ return {
         count='%d sur %d',you='vous',host='hôte',connecting='connexion…',lost='perdu',
         empty='Pas encore de lobby. Rechercher en trouve un, ou en ouvre un.',
         empty_search="Recherche d'un lobby public de ce mode.",hint={change='Modifier',tabs='Onglets'},
-        room='Menu du lobby : %s, ou maintenez Affichage',tab={match='PARTIE',sbo='SBO'},head={lobby='LOBBY'},
+        room='Menu du lobby : %s',tab={match='PARTIE',sbo='SBO'},head={lobby='LOBBY'},
         set={track='Circuit',
             challenge='Défi',ranking='Classement',
             damage='Dégâts entre joueurs',

@@ -386,7 +386,7 @@ return {
         count='%d de %d',you='tú',host='anfitrión',connecting='conectando…',lost='desconectado',
         empty='Aún no hay lobby. Buscar encuentra uno o abre uno.',
         empty_search='Buscando un lobby público de este modo.',hint={change='Cambiar',tabs='Pestañas'},
-        room='Menú del lobby: %s, o mantén presionado Vista',tab={match='PARTIDA',sbo='SBO'},head={lobby='LOBBY'},
+        room='Menú del lobby: %s',tab={match='PARTIDA',sbo='SBO'},head={lobby='LOBBY'},
         set={track='Circuito',
             challenge='Desafío',ranking='Clasificación',
             damage='Daño entre jugadores',

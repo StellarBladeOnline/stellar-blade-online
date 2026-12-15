@@ -385,7 +385,7 @@ return {
         you='sinä',host='isäntä',connecting='yhdistetään…',lost='katkennut',
         empty='Ei vielä aulaa. Etsi löytää aulan tai avaa uuden.',
         empty_search='Etsitään tämän pelitilan julkista aulaa.',hint={change='Muuta',tabs='Välilehdet'},
-        room='Aulavalikko: %s, tai pidä Näytä-painiketta',tab={match='OTTELU',sbo='SBO'},head={lobby='AULA'},
+        room='Aulavalikko: %s',tab={match='OTTELU',sbo='SBO'},head={lobby='AULA'},
         set={track='Rata',
             challenge='Haaste',ranking='Sijoitus',
             damage='Vahinko pelaajien välillä',

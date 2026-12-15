@@ -387,7 +387,7 @@ return {
         you='tú',host='anfitrión',connecting='conectando…',lost='desconectado',
         empty='Aún no hay sala. Buscar encuentra una o abre una.',
         empty_search='Buscando una sala pública de este modo.',hint={change='Cambiar',tabs='Pestañas'},
-        room='Menú de la sala: %s, o mantén pulsado Vista',tab={match='PARTIDA',sbo='SBO'},head={lobby='SALA'},
+        room='Menú de la sala: %s',tab={match='PARTIDA',sbo='SBO'},head={lobby='SALA'},
         set={track='Circuito',
             challenge='Desafío',ranking='Clasificación',
             damage='Daño entre jugadores',

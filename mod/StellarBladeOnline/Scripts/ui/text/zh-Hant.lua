@@ -304,7 +304,7 @@ return {
             soon='敬請期待'},status={idle='選擇模式，然後搜尋。',searching='搜尋中…',
             open='大廳中，%d/%d',full='大廳已滿，%d/%d',start='%d秒後開始',private='私人比賽，%d/%d',created='未找到大廳，已開啟你的大廳。',
             copied='代碼已複製。'},members='成員',count='%d/%d',you='你',host='房主',connecting='連線中…',lost='已斷線',
-        empty='還沒有大廳。搜尋會找到一個或開啟一個。',empty_search='正在搜尋此模式的公開大廳。',hint={change='變更',tabs='分頁'},room='大廳選單：%s，或長按「檢視」鍵',
+        empty='還沒有大廳。搜尋會找到一個或開啟一個。',empty_search='正在搜尋此模式的公開大廳。',hint={change='變更',tabs='分頁'},room='大廳選單：%s',
         tab={match='比賽',sbo='SBO'},head={lobby='大廳'},set={track='賽道',
             challenge='挑戰項目',ranking='排名',
             damage='玩家間傷害',

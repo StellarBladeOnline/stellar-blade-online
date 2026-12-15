@@ -333,7 +333,7 @@ return {
             open='로비 참가 중, %d/%d명',full='로비 가득 참, %d/%d명',start='%d초 후 시작',private='비공개 매치, %d/%d명',
             created='로비가 없어 새 로비를 열었습니다.',copied='코드를 복사했습니다.'},members='멤버',count='%d/%d명',you='나',host='호스트',
         connecting='접속 중…',lost='끊김',empty='아직 로비가 없습니다. 검색하면 로비를 찾거나 새로 엽니다.',empty_search='이 모드의 공개 로비를 찾는 중입니다.',
-        hint={change='변경',tabs='탭'},room='로비 메뉴: %s 또는 보기 버튼 길게 누르기',tab={match='매치',sbo='SBO'},head={lobby='로비'},
+        hint={change='변경',tabs='탭'},room='로비 메뉴: %s',tab={match='매치',sbo='SBO'},head={lobby='로비'},
         set={track='코스',
             challenge='챌린지',ranking='순위',
             damage='플레이어 간 피해',

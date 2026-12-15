@@ -375,7 +375,7 @@ return {
         members='Medlemmer',count='%d af %d',you='dig',host='vært',connecting='forbinder…',lost='afbrudt',
         empty='Ingen lobby endnu. Søg finder en eller åbner en.',
         empty_search='Søger efter en offentlig lobby i denne tilstand.',hint={change='Skift',tabs='Faner'},
-        room='Lobbymenu: %s, eller hold Vis nede',tab={match='KAMP',sbo='SBO'},head={lobby='LOBBY'},
+        room='Lobbymenu: %s',tab={match='KAMP',sbo='SBO'},head={lobby='LOBBY'},
         set={track='Rute',
             challenge='Udfordring',ranking='Rangering',
             damage='Skade mellem spillere',

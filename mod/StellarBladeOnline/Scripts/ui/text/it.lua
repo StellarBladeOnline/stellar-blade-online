@@ -389,7 +389,7 @@ return {
         count='%d su %d',you='tu',host='host',connecting='connessione…',lost='disconnesso',
         empty='Ancora nessuna lobby. Cerca ne trova una o ne apre una.',
         empty_search='Ricerca di una lobby pubblica di questa modalità.',hint={change='Cambia',tabs='Schede'},
-        room='Menu della lobby: %s, o tieni premuto Visualizza',tab={match='PARTITA',sbo='SBO'},head={lobby='LOBBY'},
+        room='Menu della lobby: %s',tab={match='PARTITA',sbo='SBO'},head={lobby='LOBBY'},
         set={track='Percorso',
             challenge='Sfida',ranking='Classifica',
             damage='Danni tra giocatori',

@@ -383,7 +383,7 @@ return {
             copied='Code gekopieerd.'},members='Leden',count='%d van %d',you='jij',host='host',connecting='verbinden…',
         lost='verbroken',empty='Nog geen lobby. Zoeken vindt er een of opent er een.',
         empty_search='Zoeken naar een openbare lobby van deze modus.',hint={change='Aanpassen',tabs='Tabbladen'},
-        room='Lobbymenu: %s, of houd Weergave ingedrukt',tab={match='MATCH',sbo='SBO'},head={lobby='LOBBY'},
+        room='Lobbymenu: %s',tab={match='MATCH',sbo='SBO'},head={lobby='LOBBY'},
         set={track='Route',
             challenge='Uitdaging',ranking='Ranglijst',
             damage='Schade tussen spelers',
