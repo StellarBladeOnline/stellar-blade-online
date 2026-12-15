@@ -9,13 +9,15 @@
 -- the last talk) or common. Change class opens her page, Class tree the class tree screen: the talk waits hidden
 -- (waiting()) until wiring.lua calls back() once that page or screen closed, then plays changed_ok (the class changed
 -- meanwhile) or kept, then the end set. Respec asks in the list (Yes, No); Yes runs the respec, then done and the end
--- set. A line shows LINE s plus PER s a character at least MIN s; Select or Back skips it. Back on the list is End
--- Conversation. Lines only: Aria's voice comes with its audio pak. ui/talk_box.lua draws view().
-local Talk={MIN=2.0,PER=0.055,LINE=0.6}
+-- set. A line plays its voice (o.voice: trainer/voice.lua, the wave SBO_Aria_<kind>_<set>_<line>_<who>_VO of
+-- zSBO_AriaVoice_P) and shows for the wave's length plus GAP s. Without its wave it shows LINE s plus PER s a
+-- character, at least MIN s. Select or Back skips it and cuts its voice. Back on the list is End Conversation.
+-- ui/talk_box.lua draws view().
+local Talk={MIN=2.0,PER=0.055,LINE=0.6,GAP=0.35}
 -- o: words() (ui/text's table), state() the class played or nil, price() the respec's price or nil, respec() (ok,
 -- why), page() opens her page (ok, why), tree() opens the class tree screen (ok, why), store {load(), save(text)}
 -- (the class of the last talk, 'none' for none; nothing saved before the first talk), say(f) a notice, now() in s,
--- rand(n) 1..n.
+-- rand(n) 1..n, voice (optional) {play(name) the wave's seconds or nil, stop()}.
 function Talk.new(o)
     local self={}
     local now,rand=o.now or os.clock,o.rand or math.random
@@ -26,14 +28,26 @@ function Talk.new(o)
     local was=nil
     local open=false
     local function T() return o.words().classes.trainer end
-    local function pick(kind) local sets=T().talk[kind] return sets[rand(#sets)] end
+    -- Set s of kind: its lines {who, text, wave name}.
+    local function set(kind,s)
+        local out={}
+        for i,l in ipairs(T().talk[kind][s]) do
+            out[i]={l[1],l[2],('SBO_Aria_%s_%02d_%02d_%s_VO'):format(kind,s,i,l[1])}
+        end
+        return out
+    end
+    local function pick(kind) return set(kind,rand(#T().talk[kind])) end
+    local function hush() if o.voice then o.voice.stop() end end
     local function stop()
+        hush()
         open,lines,rows,after,wait=false,nil,nil,nil,nil
     end
     local function show(i)
         at=i
         local l=lines[i]
-        until_t=now()+math.max(Talk.MIN,Talk.LINE+#l[2]*Talk.PER)
+        hush()
+        local secs=o.voice and o.voice.play(l[3])
+        until_t=now()+(secs and secs+Talk.GAP or math.max(Talk.MIN,Talk.LINE+#l[2]*Talk.PER))
     end
     local function play(list,next_)
         lines,rows,after=list,nil,next_
@@ -79,14 +93,13 @@ function Talk.new(o)
         wait,was,rows,lines=kind,o.state(),nil,nil
     end
     local function chosen(id)
-        local t=T().talk
         if id=='end' then return then_end() end
         if id=='class' then return away('page',o.page) end
         if id=='tree' then return away('tree',o.tree) end
         if id=='respec' then
-            if not o.price() then return play(t.respec_nothing[1],'list') end
+            if not o.price() then return play(set('respec_nothing',1),'list') end
             asking=true
-            return play(t.respec_ask[1],'list')
+            return play(set('respec_ask',1),'list')
         end
         if id=='no' then asking=false return to_list() end
         if id=='yes' then
@@ -96,7 +109,7 @@ function Talk.new(o)
                 o.say(function() return why end)
                 return to_list()
             end
-            return then_end(t.respec_done[1])
+            return then_end(set('respec_done',1))
         end
     end
     function self.is_open() return open and wait==nil end
@@ -116,9 +129,8 @@ function Talk.new(o)
     -- The page or the screen the talk opened closed.
     function self.back()
         if not (open and wait) then return end
-        local t=T().talk
         local s=o.state()
-        local first=wait=='page' and (s~=was and s and t.changed_ok[1] or t.kept[1]) or nil
+        local first=wait=='page' and set(s~=was and s and 'changed_ok' or 'kept',1) or nil
         wait=nil
         if s then o.store.save(s) end
         then_end(first)
@@ -132,6 +144,7 @@ function Talk.new(o)
             if word=='select' or word=='back' then
                 if at<#lines then return show(at+1) end
                 lines=nil
+                hush()
                 if after=='close' then return stop() end
                 return to_list()
             end

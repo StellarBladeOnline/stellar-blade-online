@@ -425,7 +425,7 @@ talk=require('fight.classes.trainer.talk').new({words=M.words,state=M.classes.st
     end,
     page=open_trainer,tree=function() return ask_screen(nil) end,
     store=M.link and M.link.store('sbo-class-trainer-talk.txt') or {load=function() return 'none' end,save=function() end},
-    say=M.tell,now=os.clock})
+    say=M.tell,now=os.clock,voice=require('fight.classes.trainer.voice').new({log=log})})
 -- Lieutenant Aria's body and spot.
 local Aria=require('fight.classes.trainer.aria')
 local me=require('core.where').me

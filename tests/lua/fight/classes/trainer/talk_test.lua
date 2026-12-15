@@ -99,4 +99,20 @@ f.talk.nav('point',3); f.talk.nav('select'); skip(1); f.talk.nav('select')
 assert(f.said[1]=='no seeds' and #rows()==4,'refused: said, the list')
 -- stop: closed at once
 f.talk.stop(); assert(not f.talk.is_open() and not f.talk.waiting())
+-- voiced: each line plays its wave and shows for its length plus GAP; a skip cuts it; stop hushes it
+local played,stops={},0
+local v=Talk.new({words=function() return W end,state=function() return 'lancer' end,price=function() end,
+    respec=function() return true end,page=function() return true end,tree=function() return true end,
+    store={load=function() return 'lancer' end,save=function() end},say=function() end,
+    now=function() return f.t end,rand=function() return 2 end,
+    voice={play=function(name) played[#played+1]=name return name:find('_eve_') and 1.0 or nil end,
+        stop=function() stops=stops+1 end}})
+f.t=0; v.start()
+assert(played[1]=='SBO_Aria_common_02_01_aria_VO','the wave of set 2, line 1')
+f.t=10; v.tick()
+assert(played[2]=='SBO_Aria_common_02_02_eve_VO','no wave: the text time, then the next line plays')
+local s0=stops
+f.t=f.t+1.0+Talk.GAP-0.01; v.tick(); assert(#played==2,'a voiced line holds for its length plus GAP')
+f.t=f.t+0.02; v.tick(); assert(#played==3 and stops>s0,'then the next, the last cut')
+s0=stops; v.stop(); assert(stops>s0,'stop hushes the voice')
 print('talk_test: ok')
