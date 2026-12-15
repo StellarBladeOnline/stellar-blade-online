@@ -1258,6 +1258,11 @@ equip=function(M,Ui)
             equip.list.reicon(fit,tex)
             return tex -- The region page's rows take it too (closet/equip/page.lua).
         end,
+        -- UE4SS's Mods\mods.txt beside SBO's folder (the page logs StudioBodySync when it is on).
+        mods_txt=function()
+            local mods=M.folder and M.folder:match('^(.*)[\\/][^\\/]+$')
+            return mods and require('core.link').files.read(mods..'\\mods.txt')
+        end,
         pause_page=equip.pause_page,lap=equip.lap,room=equip.room,log=equip.log,page_model=pm,master=equip.master,
         words=equip.words,
         guide_words=equip.guide_words,

@@ -408,6 +408,7 @@ local function make(w, real, opts)
         buttons = B, region_list = region, controller = function() return PC end, cam = opts and opts.cam,
         weapon = opts and opts.weapon, studio_weapon = opts and opts.studio_weapon, turntable = opts and opts.turntable,
         lap = opts and opts.lap,
+        mods_txt = opts and opts.mods_txt, -- UE4SS's Mods\mods.txt as text (nil: none read).
         search = opts and opts.search,
         hints = ps_read(s, opts and opts.hints or {show = function(l) s.hint_line = l end, stop = NOOP,
             hovered = function() return s.hint_hover end}), pad_device = function() return s.pad_dev end,
@@ -653,6 +654,24 @@ end
 
 return run('page', {
     -- SB's kept sort label's full name is checked at most once a second; the full-name spans said once.
+    -- Game log 2026-12-15: the third-party StudioBodySync (on in mods.txt) copied world EVE's body onto the studio
+    -- every 0.5 s and wrote over SB's hover preview with no line. The page names it once when it first comes up.
+    studio_body_sync_on_is_logged_once = function()
+        local line = "equip: StudioBodySync is on in mods.txt: it copies world EVE's body onto the studio every 0.5 s"
+            .. " and writes over SB's hover preview"
+        local p, s = make({}, nil, {mods_txt = function() return '\239\187\191Foo : 1\r\nStudioBodySync : 1\r\n' end})
+        p.tick(); s.now = s.now + 1; p.tick()
+        s.page = 0; s.now = s.now + 1; p.tick(); s.page = 1; s.now = s.now + 1; p.tick()
+        eq(count(s.logs, line), 1, 'one line a Lua load')
+        for _, txt in ipairs({'StudioBodySync : 0\r\n', 'Foo : 1\n', false}) do
+            p, s = make({}, nil, {mods_txt = function() return txt or nil end})
+            p.tick(); s.now = s.now + 1; p.tick()
+            eq(count(s.logs, line), 0, 'off or not listed: ' .. tostring(txt))
+        end
+        p, s = make({}, nil, {})
+        p.tick()
+        eq(count(s.logs, line), 0, 'no reader')
+    end,
     full_names_are_checked_once_a_second = function()
         ok(EquipPage.LABEL_NAMED >= 1, 'EquipPage.LABEL_NAMED ' .. EquipPage.LABEL_NAMED)
     end,
