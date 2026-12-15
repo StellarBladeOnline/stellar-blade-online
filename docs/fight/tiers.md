@@ -382,27 +382,46 @@ for the same spawn, a respawn included:
 
 | Difficulty tier | Dawn | Dusk | Eclipse | Abyss | Void | Extinction |
 | --- | --- | --- | --- | --- | --- | --- |
-| Spawns made as a remix | 0 % | 5 % | 10 % | 15 % | 20 % | 25 % |
+| Spawns made as a remix | 0 % | 25 % | 35 % | 45 % | 55 % | 70 % |
+| Guest bodies per area and rank | 0 | 2 | 2 | 3 | 3 | 4 |
+| Guest bodies per area (all ranks) | 0 | 3 | 4 | 5 | 6 | 8 |
+| Remixes one rank higher (elite) | 0 % | 0 % | 0 % | 10 % | 20 % | 30 % |
 
-These chances are our own choice. The draw uses its own salt, so it is not the tier roll. The body comes from a later
-area with the same rank. For one seed each area and rank has one remix body, so a map asks for at most three bodies per
-area. A body with the same appearance as the original, or with no more MaxHP, is no remix. Guests are the class A
-bodies of each area in `remix.h`. The DroidTurrets, the SunFlower and the Beholder are held back until a game test
-shows they walk.
+These numbers are our own choice (15 December: remixes must be seen from Dusk on and ramp up by tier). Every value
+rises with the tier. The draws use their own salts, so they are not the tier roll. Size and speed stay with the tier
+roll: a remix gets no size of its own.
+
+The body comes from a later area with the same rank. An elite comes from the next rank (a Normal2 row gets a Normal3
+body), never two ranks higher. A Normal3 row has no elite. The guest's blueprint family (the `CH_M_NA_<nn>` of its
+class path) is never one that the original's area has: a SE_M_LumpWhite_01 for a WLA_M_LumpB_01 (both family 30) is
+no remix. For one seed each area and rank has a fixed list of guest bodies, one per family, shuffled by the seed. The
+first is stronger than the area's strongest original of that rank, so every original has a fit. A tier takes the
+first bodies of that list, and the area's three ranks share the cap above. The rank with the most originals in the
+area takes its bodies first. A higher tier only adds bodies. A spawn takes one of its slots that has more MaxHP than
+the original. With none, it keeps SB's enemy. Guests are the class A bodies of each area in `remix.h`. The
+DroidTurrets, the SunFlower and the Beholder are held back until a game test shows they walk.
+
+For Zone_WLA_10 with the seed 486492558, Normal2 gets WLB_M_LurkerB_01 and UME_M_SkullSpear_01 at Dusk, and
+UME_M_SkullSword_01 from Abyss on. Normal3 gets UME_M_SkullHammer_01, Normal1 WLB_M_LurkerA_01 from Eclipse on. The
+Great Desert, Abyss Levoire, the night areas, Spire 4 and Eidos 9 have one guest or none left after these rules.
 
 The map's tier and seed are fixed at each map load and at a new seed (a guest taking the host's group). A tier change
 in the middle of a map waits for the next load, so a respawn gets the same body on every game. Lua sends
 `tiers remix off` in the group while the switch is off. The host's line then has ` noremix` after the seed and base, so
 a guest's game follows the host's switch.
 
-A remix is made only from a body whose blueprint class is in memory. The first time a spawn picks a body the native
-part asks SB's streamable manager for its class (RequestAsyncLoad, as raid bosses do) and keeps SB's enemy for that
-spawn. Once the class is found in memory the next spawns that pick it become remixes. So no body loads in one frame
-when EVE comes near. At a map load the classes the last map did not ask for are let go. A class that does not load is
-asked again only after the next map load.
+A remix is made only from a body whose blueprint class is in memory. At the first fix of the tier after a load the
+native part asks SB's streamable manager (RequestAsyncLoad, as raid bosses do) for every guest body of the areas and
+ranks of the spawns recorded before it, also when none of them drew a remix. A spawn that draws a remix asks for all
+bodies of its area and rank too. One load starts a frame. A spawn whose body is not in memory yet keeps SB's enemy:
+nothing waits for a load. Once the class is found in memory the next spawns that pick it become remixes. So no body
+loads in one frame when EVE comes near. The bodies asked stay under the map tier's cap of the table above. At the cap
+a body the map does not want is let go before a new one is asked. At a map load the classes the last map did not ask
+for are let go. A class that does not load is asked again only after the next map load.
 
 `UE4SS.log` says each remix as `tiers remix: spawn <id>.<index>: <original> made as <remix>`, each class as `tiers
-remix: <name> in memory after <n> ms`, the map's tier as `tiers remix: tier <n>, seed <n> until the next map load` and
+remix: <name> in memory after <n> ms`, a frame over 50 ms at a guest's first make as `tiers remix: frame of <n> ms at
+the first <name>`, a body let go at the cap as `tiers remix: <name> let go for a body of this map`, the map's tier as `tiers remix: tier <n>, seed <n> until the next map load` and
 a refusal or fault once. The status line adds `rx=<on|off|dawn|held|faulted|refused> rt=<the map's tier> rs=<remixes
 made since the map load> rc=<spawns that kept their enemy while the body loaded> rr=<classes in memory>/<classes
 asked>`. `sbo tiers` and `sbo tiers remix` read them.

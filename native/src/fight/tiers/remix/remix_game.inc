@@ -72,8 +72,9 @@ std::mutex remix_ring_m;
 rx::Seen remix_ring[rx::kRing];
 uint32_t remix_ring_n = 0; // Under remix_ring_m.
 // The game thread's: when it saw the load, and whether the line of the first live frame after it was said.
-uint64_t remix_load_ms = 0;
+uint64_t remix_load_ms = 0, remix_last_ms = 0;
 bool remix_live_said = true;
+uint32_t remix_made_seen = 0; // The game thread's: the guests made since the load, for the frame gap at a first make.
 std::mutex remix_said_m;
 std::vector<std::string> remix_said; // Under remix_said_m: the game thread's lines, which tiers_pass logs.
 
@@ -133,7 +134,9 @@ __declspec(noinline) int32_t remix_decide(uint64_t word, int32_t chr, const floa
   if (const rx::Gate drop = remix_gate(place, id); drop != rx::kGateCount)
     return ++remix_gates[drop], chr;
   const uint32_t bit = 1u << g;
-  remix_want.fetch_or(bit);
+  // Every slot body of the original's area and rank loads now, so the next spawns of that area find them in memory.
+  const rx::Body *o = rx::original(uint32_t(chr));
+  remix_want.fetch_or(bit | rx::area_wants(uint32_t(word), uint8_t(word >> 32), o->area, o->rank));
   if (!(remix_ready.load() & bit)) {
     ++remix_cold;
     return chr;
@@ -279,22 +282,36 @@ bool remix_request(size_t i) {
                                                            delegate, bike::kPriority, 0, 0, &debug_name);
   return remix_handle[i][0] && remix_handle[i][1];
 }
-// At a map load: the bodies the last map did not ask for are let go; the failed ones may be asked again.
+// One body out of memory: no spawn takes it from now on.
+void remix_drop(size_t i) {
+  const uint32_t bit = 1u << i;
+  remix_ready.fetch_and(~bit);
+  remix_release(i);
+  remix_asked &= ~bit;
+}
+// At a map load: the bodies the last map did not ask for and the failed ones are let go (the failed are asked again).
 void remix_let_go() {
-  const uint32_t used = remix_want.exchange(0);
-  for (size_t i = 0; i < rx::kGuestCount; ++i) {
-    const uint32_t bit = 1u << i;
-    if ((remix_asked & bit) && !(used & bit)) {
-      remix_ready.fetch_and(~bit);
-      remix_release(i);
-      remix_asked &= ~bit;
-    }
-  }
+  const uint32_t go = rx::let_go_of(remix_asked, remix_want.exchange(0), remix_failed);
+  for (size_t i = 0; i < rx::kGuestCount; ++i)
+    if (go >> i & 1)
+      remix_drop(i);
   remix_failed = 0;
 }
-// One new request a frame; the loads under way read every kRemixPollMs. Not while a map loads.
+// One new request a frame; the loads under way read every kRemixPollMs. Not while a map loads. At the map tier's body
+// cap (remix.h's room) a body the map does not want is let go first; with none, nothing new is asked.
 void remix_warm(uint64_t now) {
-  const uint32_t want = remix_want.load() & ~remix_asked & ~remix_failed;
+  uint32_t want = remix_want.load() & ~remix_asked & ~remix_failed;
+  if (want) {
+    // A failed body holds no memory: it takes no place under the cap.
+    const int r = rx::room(remix_asked & ~remix_failed, remix_want.load(), remix_tier);
+    if (r != rx::kMayAsk) {
+      if (r >= 0) {
+        remix_say(std::string("tiers remix: ") + rx::kGuests[size_t(r)].body.name + " let go for a body of this map");
+        remix_drop(size_t(r));
+      }
+      want = 0;
+    }
+  }
   for (size_t i = 0; want && i < rx::kGuestCount; ++i)
     if (want >> i & 1) {
       remix_asked |= 1u << i;
@@ -364,8 +381,10 @@ __declspec(noinline) void remix_frame(uint64_t now) {
       g = 0;
     std::lock_guard<std::mutex> lock(remix_ring_m);
     remix_ring_n = 0;
-    remix_load_ms = now, remix_live_said = false;
+    remix_load_ms = now, remix_live_said = false, remix_made_seen = 0;
   }
+  const uint64_t gap = remix_last_ms ? now - remix_last_ms : 0;
+  remix_last_ms = now;
   const Hold h = Hold(tiers_hold.load());
   const bool was_fixed = remix_fixed && !load;
   if (load || !remix_fixed || remix_group_seed != remix_seed) {
@@ -438,6 +457,12 @@ __declspec(noinline) void remix_frame(uint64_t now) {
     std::snprintf(line, sizeof line, "tiers remix: spawn %u.%u: %s made as %s", made[i].spawn, made[i].index,
                   o ? o->name : "?", rx::kGuests[made[i].guest].body.name);
     remix_say(line);
+    if (!(std::exchange(remix_made_seen, remix_made_seen | 1u << made[i].guest) >> made[i].guest & 1) &&
+        gap > rx::kGapMs) {
+      std::snprintf(line, sizeof line, "tiers remix: frame of %llu ms at the first %s",
+                    static_cast<unsigned long long>(gap), rx::kGuests[made[i].guest].body.name);
+      remix_say(line);
+    }
   }
   if (lost)
     remix_say("tiers remix: " + std::to_string(lost) + " more remixes made, not listed");

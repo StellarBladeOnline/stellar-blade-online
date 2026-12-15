@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // World tiers' enemy remixes on the build machine: the eligibility of a spawn row read from fake memory, the choice
-// (the same body for one seed and spawn key, none on Dawn, the rate of each tier, one body per area and rank, rank and
-// strength kept), the boss hold-back, the patched block and the patch state. Neutral numbers.
+// (the same body for one seed and spawn key, none on Dawn, the rate of each tier, the slot bodies per area and rank
+// with their cap and their ramp by tier, rank, strength and another family kept), the boss hold-back, the patched block and the patch state. Neutral numbers.
 #include "fight/tiers/remix/remix.h"
 
 #include <cassert>
@@ -82,14 +82,9 @@ void test_choice() {
     for (const uint32_t d : kDenied)
       assert(choose(id, 6, 15040201, d, 0) < 0);
   }
-  // The same seed and key give the same body; the rate of each tier is about its chance once a guest fits. Wasteland's
-  // HedgeBoarB (Normal2, 12750 HP) fits a later Normal2 guest for these seeds only when it is stronger.
-  uint32_t fits = 0;
+  // The same seed and key give the same body; the rate of each tier is its chance for every seed. Wasteland's
+  // HedgeBoarB (Normal2, 12750 HP) always has a stronger first slot.
   for (uint32_t seed = 1; seed <= 400; ++seed) {
-    const int g = guest_of(seed, 2, 2);
-    if (g < 0 || kGuests[size_t(g)].body.hp <= 12750)
-      continue;
-    ++fits;
     for (uint8_t tier = kFromTier; tier <= 6; ++tier) {
       const uint32_t n = 4000, got = swaps(seed, tier, kHedgeBoarB, n);
       const double want = kChance[tier] / 1000.0, rate = double(got) / n;
@@ -97,7 +92,6 @@ void test_choice() {
     }
     assert(choose(seed, 4, kHedgeBoarB, 1234, 1) == choose(seed, 4, kHedgeBoarB, 1234, 1));
   }
-  assert(fits > 0);
   // A higher tier never takes a remix away from a spawn: the roll is one draw against a rising chance.
   for (uint32_t id = 1; id < 3000; ++id)
     for (uint8_t tier = kFromTier; tier < 6; ++tier)
@@ -112,31 +106,48 @@ void test_choice() {
   assert(same < 20);
 }
 
+// The guests one spawn of o may get at tier: the slots of its rank and, from the elite tiers on, of the next rank.
+std::set<int> allowed(uint32_t seed, uint8_t tier, const Body &o) {
+  std::set<int> out;
+  for (const uint8_t r : {o.rank, uint8_t(o.rank + 1)}) {
+    if (r != o.rank && kElite[tier] == 0)
+      continue;
+    const Slots s = slots(seed, o.area, r, tier);
+    out.insert(s.g, s.g + s.n);
+  }
+  return out;
+}
+
 void test_guests() {
-  // One body per area and rank for one seed, of that rank, from a later area. Every remix is stronger than its
-  // original and has another appearance.
+  // A remix is a slot body of the same rank (or the next rank for an elite) from a later area, the same for the same
+  // key. Every remix is stronger than its original and of a blueprint family the original's area does not have.
   for (uint32_t seed = 1; seed < 300; ++seed)
     for (const Body &o : kOriginals) {
-      const int g = guest_of(seed, o.area, o.rank);
-      if (g >= 0) {
-        assert(kGuests[size_t(g)].body.rank == o.rank && kGuests[size_t(g)].body.area > o.area);
-        assert(g == guest_of(seed, o.area, o.rank));
-      }
+      const std::set<int> ok = allowed(seed, 6, o);
+      for (const int g : ok)
+        assert(kGuests[size_t(g)].body.area > o.area);
       for (uint32_t id = 1; id < 40; ++id) {
         const int c = choose(seed, 6, o.id, 5000 + id, 0);
         if (c < 0)
           continue;
-        assert(c == g);
-        assert(kGuests[size_t(c)].body.hp > o.hp && std::strcmp(kGuests[size_t(c)].body.model, o.model) != 0);
+        const Body &b = kGuests[size_t(c)].body;
+        assert(ok.count(c) && c == choose(seed, 6, o.id, 5000 + id, 0));
+        assert(b.rank == o.rank || b.rank == o.rank + 1);
+        assert(b.hp > o.hp && std::strcmp(b.model, o.model) != 0);
+        assert(!(local_families(o.area) >> family_of(b.model) & 1));
       }
     }
-  // Over many seeds each area and rank sees more than one body, so the seed changes the remix.
-  std::set<int> seen;
-  for (uint32_t seed = 1; seed < 200; ++seed)
-    seen.insert(guest_of(seed, 0, 2));
-  assert(seen.size() > 3);
+  // Over many seeds each area and rank sees more than one body and more than one first slot, so the seed changes the
+  // remix.
+  std::set<int> seen, first;
+  for (uint32_t seed = 1; seed < 200; ++seed) {
+    const Slots s = slots(seed, 0, 2, 6);
+    seen.insert(s.g, s.g + s.n);
+    first.insert(s.g[0]);
+  }
+  assert(seen.size() > 3 && first.size() > 1);
   // No later area: none.
-  assert(guest_of(1, 6, 2) < 0 && guest_of(1, 7, 1) < 0);
+  assert(slots(1, 6, 2, 6).n == 0 && slots(1, 7, 1, 6).n == 0);
   // Every list entry is sound: ranks 1 to 3, an object path for the async load, no character twice.
   std::set<uint32_t> ids;
   for (const Body &o : kOriginals)
@@ -145,6 +156,120 @@ void test_guests() {
     const std::string p = g.path;
     const size_t dot = p.rfind('.'), slash = p.rfind('/');
     assert(p.rfind("/Game/", 0) == 0 && dot > slash && p.substr(slash + 1, dot - slash - 1) + "_C" == p.substr(dot + 1));
+    // The family is the CH_M_NA_<nn> of the guest's class path.
+    const size_t na = p.find("CH_M_NA_");
+    assert(na != std::string::npos && family_of(g.body.model) == std::stoi(p.substr(na + 8, 2)));
+  }
+  for (const Body &o : kOriginals)
+    assert(family_of(o.model) != 0);
+}
+
+// 15 December, Zone_WLA_10 at Abyss (seed 486492558): every remix was SE_M_LumpWhite_01 for WLA_M_LumpB_01, the same
+// family (CH_M_NA_30), so the player saw nothing. A guest's family is never one of its area's own.
+void test_distinct() {
+  constexpr uint32_t kSeed = 486492558, kLumpB = 45030201;
+  uint32_t made = 0;
+  for (uint32_t id = 1; id <= 4000; ++id) {
+    const int g = choose(kSeed, 4, kLumpB, 1410020000 + id, uint8_t(id % 3));
+    if (g < 0)
+      continue;
+    ++made;
+    assert(std::strcmp(kGuests[size_t(g)].body.name, "SE_M_LumpWhite_01") != 0);
+    assert(family_of(kGuests[size_t(g)].body.model) != 30);
+  }
+  assert(made > 0);
+  assert(local_families(2) >> 30 & 1 && local_families(2) >> 44 & 1 && !(local_families(2) >> 45 & 1));
+}
+
+// The tier ramps everything: the share, the guest types, the body cap and the elite share.
+void test_ramp() {
+  assert(kChance[kFromTier] >= 250 && kChance[1] == 0 && kChance[0] == 0);
+  for (uint8_t t = kFromTier; t < 6; ++t)
+    assert(kChance[t + 1] > kChance[t] && kTypes[t + 1] >= kTypes[t] && kBodyCap[t + 1] > kBodyCap[t] &&
+           kElite[t + 1] >= kElite[t]);
+  assert(kTypes[kFromTier] >= 2 && kElite[6] > kElite[kFromTier]);
+  // Wasteland Normal2 (LumpB, HedgeBoarA): at least 2 kinds at Dusk, 3 at Abyss, never fewer at a higher tier.
+  for (const uint32_t seed : {486492558u, 1u, 77u, 9001u}) {
+    size_t last = 0;
+    for (uint8_t t = kFromTier; t <= 6; ++t) {
+      std::set<int> kinds;
+      for (uint32_t id = 1; id <= 4000; ++id)
+        for (const uint32_t chr : {45030201u, 45044001u}) {
+          const int g = choose(seed, t, chr, 1410020000 + id, uint8_t(id % 3));
+          if (g >= 0)
+            kinds.insert(g);
+        }
+      assert(kinds.size() >= last && kinds.size() >= (t >= 4 ? 3u : 2u));
+      last = kinds.size();
+    }
+  }
+}
+
+// Every seed and tier from Dusk: HedgeBoarB (the strongest Wasteland Normal2) gets remixes.
+void test_hedgeboarb_fits() {
+  for (uint32_t seed = 1; seed <= 2000; ++seed)
+    for (uint8_t t = kFromTier; t <= 6; ++t)
+      assert(swaps(seed, t, kHedgeBoarB, 200) > 0);
+}
+
+// The bodies of one area stay under the tier's cap, and a higher tier only adds slots.
+void test_cap() {
+  for (uint32_t seed = 1; seed <= 300; ++seed)
+    for (uint8_t area = 0; area < 8; ++area)
+      for (uint8_t t = 0; t <= 6; ++t) {
+        uint32_t all = 0;
+        for (uint8_t r = 1; r <= 3; ++r) {
+          const Slots s = slots(seed, area, r, t);
+          assert(s.n <= kTypes[t]);
+          for (uint32_t i = 0; i < s.n; ++i)
+            all |= 1u << s.g[i];
+          if (t < 6) { // prefix
+            const Slots up = slots(seed, area, r, uint8_t(t + 1));
+            assert(up.n >= s.n);
+            for (uint32_t i = 0; i < s.n; ++i)
+              assert(up.g[i] == s.g[i]);
+          }
+        }
+        assert(bits(all) <= kBodyCap[t]);
+        for (uint8_t r = 1; r <= 3; ++r)
+          assert((area_wants(seed, t, area, r) & ~all) == 0);
+      }
+  assert(slots(5, 2, 2, 1).n == 0 && area_wants(5, 1, 2, 2) == 0);
+  for (const Body &o : kOriginals)
+    assert(o.area < kAreas);
+  // The warm's cap: room under it; at it, first let go of a body the map does not want, else wait.
+  assert(room(0, 0, 4) == kMayAsk && room(0xf, 0xff, 4) == kMayAsk);              // 4 asked, cap 5
+  assert(room(0x1f, 0xff, 4) == -1 && room(0x1f, 0xfb, 4) == 2);                   // 5 asked: wait, or let 2 go
+  assert(room(0, 1, 1) == -1 && room(0, 1, 9) == -1 && room(0x7f, 0xff, 6) == kMayAsk); // Dawn and a bad tier: none; 7 of 8
+  static_assert(kGapMs == 50);
+  // At a map load the bodies the last map did not use are let go, and so is a body that failed to load: it is asked
+  // again on the new map and holds no place under the cap.
+  assert(let_go_of(0x7, 0x3, 0) == 0x4 && let_go_of(0x7, 0x7, 0x2) == 0x2 && let_go_of(0x1, 0x0, 0x2) == 0x1);
+}
+
+// From Abyss on a share of the remixes is a guest one rank higher; never two ranks higher.
+void test_elite() {
+  for (uint8_t t = kFromTier; t <= 6; ++t) {
+    uint32_t made = 0, elite = 0;
+    for (uint32_t seed = 1; seed <= 20; ++seed)
+      for (uint32_t id = 1; id <= 2000; ++id) {
+        const int g = choose(seed, t, kHedgeBoarB, 1000000 + id, uint8_t(id % 3));
+        if (g < 0)
+          continue;
+        ++made;
+        const uint8_t r = kGuests[size_t(g)].body.rank;
+        assert(r == 2 || r == 3);
+        elite += r == 3;
+      }
+    const double share = double(elite) / made, want = kElite[t] / 1000.0;
+    assert(share > want - 0.03 && share < want + 0.03);
+    if (t < 4)
+      assert(elite == 0);
+  }
+  // A Normal3 original has no rank above: its remixes stay Normal3.
+  for (uint32_t id = 1; id <= 2000; ++id) {
+    const int g = choose(3, 6, 45037101, 1000000 + id, 0); // WLA_M_HunchbackB_01
+    assert(g < 0 || kGuests[size_t(g)].body.rank == 3);
   }
 }
 
@@ -235,16 +360,25 @@ void test_coverage() {
     hit = {kHunchbackA, 1400000 + id, uint8_t(id % 3)};
   }
   assert(g >= 0);
-  assert(wants_of(77, 4, &hit, 1) == 1u << g);
+  assert(wants_of(77, 4, &hit, 1) >> g & 1);
   assert(wants_of(77, 1, &hit, 1) == 0 && wants_of(77, 4, nullptr, 0) == 0);
-  // A key that draws nothing adds nothing; two keys of the same guest give one bit.
+  // A key that draws nothing asks for the same bodies of its area and rank; two keys give no more.
   uint32_t quiet = 1;
   while (choose(77, 4, kHunchbackA, quiet, 0) >= 0)
     ++quiet;
   const Seen two[2] = {hit, {kHunchbackA, quiet, 0}};
-  assert(wants_of(77, 4, two + 1, 1) == 0 && wants_of(77, 4, two, 2) == 1u << g);
+  assert(wants_of(77, 4, two + 1, 1) == wants_of(77, 4, &hit, 1) && wants_of(77, 4, two, 2) == wants_of(77, 4, &hit, 1));
   const Seen same[2] = {hit, hit};
-  assert(wants_of(77, 4, same, 2) == 1u << g);
+  assert(wants_of(77, 4, same, 2) == area_wants(77, 4, 2, 2));
+  // The first fix asks for every slot body of the recorded areas and ranks, also when no recorded spawn rolled
+  // (15 December: 20 Zone_WLA_10 spawns recorded, 1 body asked).
+  Seen wla[20];
+  uint32_t k = 0;
+  for (uint32_t id = 1; k < 20; ++id)
+    if (choose(486492558, 4, 45044001, 1410020000 + id, 0) < 0)
+      wla[k++] = {45044001, 1410020000 + id, 0};
+  const uint32_t w = wants_of(486492558, 4, wla, 20);
+  assert(w == area_wants(486492558, 4, 2, 2) && bits(w) >= 3 && bits(w) <= kBodyCap[4]);
   // The patch: in before the tier while the module talks and the switch is on; after the fix only from Dusk on.
   assert(wanted(true, true, false, false, 0));          // a load, the group not yet back
   assert(!wanted(false, true, false, false, 0));        // the module never talked
@@ -265,6 +399,11 @@ int main() {
   test_row();
   test_choice();
   test_guests();
+  test_distinct();
+  test_ramp();
+  test_hedgeboarb_fits();
+  test_cap();
+  test_elite();
   test_boss();
   test_patch();
   test_coverage();
