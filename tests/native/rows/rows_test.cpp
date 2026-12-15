@@ -48,8 +48,9 @@
 // The tier traits' batch (fight/tiers/traits_rows.h, written by hand): two EventActorEffectTable rows copying one
 // shipped row, each with its own HPPercentRateDamage effect; a whole run; a taken ID stops it after the first row.
 // The class tools' batch (fight/classes/classes_rows.h, written by hand): 11 TargetFilterTable rows, 83 EffectTable
-// rows, then the Burst skills' hit result, 4 steps and 5 skills, then one CharacterTable row, some copying a row added
-// before them; a whole run; a taken ID stops it after the filters.
+// rows, then the Burst skills' hit result, 4 steps and 5 skills, then one CharacterTable row, then Field dressing's 2
+// effects and Long Shot's drone shot (2 effects, a hit result, a projectile), some copying a row added before them; a
+// whole run; a taken ID stops it after the filters.
 // The gap rule's batch (world/raids/gap_rows.h, written by hand): six EffectTable rows copying one shipped row; a whole
 // run; a taken ID stops it at that row.
 #include "rows/rows.h"
@@ -1747,13 +1748,14 @@ int main() {
   }
   {
     // classes_rows_build: the class tools' batch adds its 11 filters first, then its 81 effects, then the Burst
-    // skills' hit result, 4 steps and 5 skills, then the mending field's character, then Field dressing's 2 effects. Some
-    // copy a row this batch put in before them.
+    // skills' hit result, 4 steps and 5 skills, then the mending field's character, then Field dressing's 2 effects, then
+    // Long Shot's drone shot: 2 effects, its missile's hit result and the missile. Some copy a row this batch put in
+    // before them.
     Game g;
     Builder cb(kClasses);
     const Answer a = cb.run(g, kBase, g.tables, g.block);
-    assert(a.state == State::rows && a.why == Why::none && a.added == kClassesRows && kClassesRows == 105 &&
-           g.adds.size() == 105 && g.puts.empty());
+    assert(a.state == State::rows && a.why == Why::none && a.added == kClassesRows && kClassesRows == 109 &&
+           g.adds.size() == 109 && g.puts.empty());
     verify(g, cb, kClasses, 0);
     for (size_t i = 0; i < g.adds.size(); ++i)
       assert(g.adds[i].table == size_t(i < 11    ? Table::filter
@@ -1762,7 +1764,9 @@ int main() {
                                        : i < 97  ? Table::step
                                        : i < 102 ? Table::skill
                                        : i < 103 ? Table::character
-                                                 : Table::effect));
+                                       : i < 107 ? Table::effect
+                                       : i < 108 ? Table::result
+                                                 : Table::projectile));
     assert(g.id_name(g.tables[size_t(Table::filter)], 9101901) == g.name("SBOClass_Area600") &&
            g.id_name(g.tables[size_t(Table::effect)], 9101001) == g.name("SBOClass_HealPulse") &&
            g.id_name(g.tables[size_t(Table::effect)], 9101096) == g.name("SBOClass_SlowC") &&
@@ -1773,10 +1777,13 @@ int main() {
            g.id_name(g.tables[size_t(Table::skill)], 9102005) == g.name("SBOClass_VitalStrike") &&
            g.id_name(g.tables[size_t(Table::filter)], 9101916) == g.name("SBOClass_NextTarget") &&
            g.id_name(g.tables[size_t(Table::effect)], 9101233) == g.name("SBOClass_Picked") &&
-           g.id_name(g.tables[size_t(Table::character)], 9102301) == g.name("SBOClass_Field"));
+           g.id_name(g.tables[size_t(Table::character)], 9102301) == g.name("SBOClass_Field") &&
+           g.id_name(g.tables[size_t(Table::effect)], 9101236) == g.name("SBOClass_DroneShot") &&
+           g.id_name(g.tables[size_t(Table::result)], 9102202) == g.name("SBOClass_DroneShotHit") &&
+           g.id_name(g.tables[size_t(Table::projectile)], 9102401) == g.name("SBOClass_DroneMissile"));
     assert(g.list_field(g.adds[102], 0x220, Kind::names) ==
            "SBOClass_FieldSetup|Off_Hud|Item_Check|DisableRuleMoveBlockArea");
-    assert(describe(kClasses, a) == "classes rows: 105/105 added through SB's AddRow 0x1441815b0, 0 refused");
+    assert(describe(kClasses, a) == "classes rows: 109/109 added through SB's AddRow 0x1441815b0, 0 refused");
     // classes_refuses_taken_id: an ID a later SB update takes stops the batch before any effect goes in.
     Game h;
     h.ids[{h.tables[size_t(Table::effect)], 9101001u}] = h.name("Other");
@@ -1784,7 +1791,7 @@ int main() {
     const Answer b = hb.run(h, kBase, h.tables, h.block);
     assert(b.state == State::refused && b.why == Why::id && b.row == 11 && b.added == 11 &&
            h.adds.size() == 11);
-    assert(describe(kClasses, b) == "classes rows refused SBOClass_HealPulse: ID 9101001 taken; 11/105 added");
+    assert(describe(kClasses, b) == "classes rows refused SBOClass_HealPulse: ID 9101001 taken; 11/109 added");
   }
   {
     // raidgap_rows_build: the gap rule's batch adds its six rows, each a copy of one shipped row.

@@ -243,8 +243,13 @@ local asked=#asks
 wh.mouse={1920+200,1080+150}; frame()
 assert(kit_views.wheel.name.s=='Long shot: ready',kit_views.wheel.name.s)
 key('LEFT_MOUSE_BUTTON')
-assert(not M.wheel.is_open() and #asks==asked+1 and asks[#asks]=='228 SBApplyEffectMe 9101053')
+-- Long Shot fires the drone's missile (SBOClass_DroneShot) unless sbo class drone off
+assert(not M.wheel.is_open() and #asks==asked+1 and asks[#asks]=='228 SBApplyEffectMe 9101236')
 frame(); frame(); assert(not kit_input,'The game has its input again')
+assert(M.run('class','drone','off')==true and M.run('class','ready')==true)
+assert(M.classes.use(2)==true and asks[#asks]=='228 SBApplyEffectMe 9101053','sbo class drone off')
+assert(M.run('class','drone','on')==true and M.run('class','ready')==true)
+assert(M.classes.use(2)==true and asks[#asks]=='228 SBApplyEffectMe 9101236','sbo class drone on')
 -- the opener's button: the seconds move, the stick points, its release uses; the input waits for the button
 for _=1,8 do quarter() end
 local down=true
@@ -670,7 +675,7 @@ files['sbo-class-7656-2.txt']='v1 class=lancer\n'
 -- The Burst buttons (burst/) over the fake tables: the class's skills on them, their start, the gauge, EVE's own four
 -- back. The rows line of the native part says that ours are in the tables.
 local BURST='burst=%d/1600 open=%d cool=0.0,0.0,0.0,0.0\n'
-local IN='classes=rows added=105/105 asks=1 spawns=0\n'
+local IN='classes=rows added=109/109 asks=1 spawns=0\n'
 local function points(want) -- The four buttons, - for EVE's own as shipped.
     local out={}
     for i,b in ipairs(Skills.BUTTONS) do

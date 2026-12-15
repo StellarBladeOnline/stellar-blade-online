@@ -33,6 +33,7 @@ enum Field : uint16_t {
   children = 0x1c0, loop_filter = 0x1e4, loop_children = 0x1f0, keep_show = 0x24a, show = 0x250, chain = 0x290,
   state1 = 0x2c8, action1 = 0x2fc, action_value1 = 0x300, end1 = 0x3a0, save = 0x3f1, ignore_time = 0x400,
   dead_type = 0x404, hit_chain = 0x418, at_place = 0x438, upgrade = 0x48c, upgrade_type = 0x494, upgrade_value = 0x498,
+  shot_filter = 0x54c, shot = 0x554,
   // TargetFilterTable's:
   target = 0x14, many = 0x15, far = 0x24, without = 0x78, easy_without = 0x98,
   // SkillTable's:
@@ -41,7 +42,9 @@ enum Field : uint16_t {
   // SkillActiveStepTable's:
   step_type = 0x14, duration = 0x18, next_step = 0x34, step_result = 0xcc, start_self = 0x110,
   // SkillResultTable's:
-  self_effects = 0x18, target_effects = 0x28, hit_effects = 0x38,
+  self_effects = 0x18, target_effects = 0x28, hit_effects = 0x38, weak_self = 0x298,
+  // ProjectileTable's:
+  on_hit = 0xcc,
   // CharacterTable's:
   default_effects = 0x220
 };
@@ -150,6 +153,15 @@ const std::map<std::string, Fields> kShipped = {
     {"P_Eve_Sword_Burst_MeleeCombatBuff1_1_Hit1", {
       {target_effects, "[{\"Alias\":\"DisableDeadSkill_Lurker\"}, {\"Alias\":\"SkillDamage_Eve\"}]"},
       {hit_effects, "[{\"Alias\":\"HitStun\", \"Time\":1}]"}}},
+    // The missile of EVE's drone gun and its hit (ProjectileTable, SkillResultTable).
+    {"P_Eve_Gun_ShootMissile1_Projectile1", {{on_hit, "P_Eve_Gun_ShootMissile1_Projectile1_Hit1"}}},
+    {"P_Eve_Gun_ShootMissile1_Projectile1_Hit1", {
+      {self_effects,
+       "[{\"Alias\":\"P_Protector_Shoot3_2_ForTest\"}, {\"Alias\":\"P_Protector_Shoot3_MK2_2_ForTest\"}]"},
+      {target_effects, "[{\"Alias\":\"Check_Dialogue\"}, {\"Alias\":\"SkillDamage_EveRange\"}, "
+                       "{\"Alias\":\"M_Common_HitProjectileCheck\"}]"},
+      {hit_effects, "[{\"Alias\":\"HitStun\", \"Time\":0.2}]"},
+      {weak_self, "[{\"Alias\":\"P_Protector_Shoot3_2\"}, {\"Alias\":\"P_Protector_Shoot3_MK2_2\"}]"}}},
     // CharacterTable.
     {"Item_HealGrenade", {{default_effects, "Item_Heal_Grenade_Setup|Off_Hud|Item_Check|DisableRuleMoveBlockArea"}}},
 };
@@ -215,8 +227,9 @@ int main() {
   const auto row = [&](const std::string &name) -> const Fields & { return rows.at("SBOClass_" + name); };
 
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
-  // 11 rows, then the only CharacterTable row, then Field dressing's two effects. Every one unique and every patch of one row.
-  assert(kClassesRows == 105 && !std::strcmp(kClasses.word, "classes"));
+  // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot. Every one
+  // unique and every patch of one row.
+  assert(kClassesRows == 109 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -227,7 +240,9 @@ int main() {
                {Table::skill, "Burst1", 9102001},      {Table::skill, "Burst2", 9102002},
                {Table::skill, "Burst3", 9102003},      {Table::skill, "Burst4", 9102004},
                {Table::skill, "VitalStrike", 9102005}, {Table::character, "Field", 9102301},
-               {Table::effect, "Dressing", 9101234},   {Table::effect, "DressingHeal", 9101235}};
+               {Table::effect, "Dressing", 9101234},   {Table::effect, "DressingHeal", 9101235},
+               {Table::effect, "DroneShot", 9101236},  {Table::effect, "DroneShotLock", 9101237},
+               {Table::result, "DroneShotHit", 9102202}, {Table::projectile, "DroneMissile", 9102401}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -257,7 +272,8 @@ int main() {
   const std::set<std::string> effects_ok = {"HitStun"}, filters_ok = {"Self"};
   // Those that wait, those that end early, EVE's damage reduction by Flag (the rows of one Flag never run together).
   const std::map<std::string, float> waits = {
-      {"ShieldFill", 0.1f}, {"LongShot", 1}, {"LongShotLock", 1}, {"AfterGlow", 5},
+      {"ShieldFill", 0.1f}, {"LongShot", 1}, {"LongShotLock", 1}, {"DroneShot", 1}, {"DroneShotLock", 1},
+      {"AfterGlow", 5},
       {"PulseShield", 0.1f}, {"StrikeShield", 0.1f}, {"FieldShield", 0.1f}, {"BraceShield", 0.1f},
       {"BarrierShield", 0.1f}, {"BatteryShield", 0.1f}, {"SurgeShield", 0.1f}, {"BreakerShield", 0.1f},
       {"ScanNext", 0.1f}, {"StasisNextA", 0.1f}, {"StasisNextB", 0.1f}, {"StasisNextC", 0.1f},
@@ -412,14 +428,17 @@ int main() {
   const struct {
     const char *nearest, *lock, *filter;
   } locks[] = {{"Scan", "ScanLock", "Lock1500"}, {"LongShot", "LongShotLock", "Lock4000"},
+               {"DroneShot", "DroneShotLock", "Lock4000"},
                {"StasisA", "StasisALock", "Lock1500"}, {"StasisB", "StasisBLock", "Lock1500"},
                {"StasisC", "StasisCLock", "Lock1500"}, {"One1500", "Lock1500", nullptr},
                {"One4000", "Lock4000", nullptr}};
   for (const auto &l : locks) {
     Fields same = row(l.nearest);
-    if (l.filter)
+    if (l.filter) {
       same[filter] = Value((std::string("SBOClass_") + l.filter).c_str());
-    else
+      if (same.count(shot_filter)) // The drone shot's missile goes to the enemy its filter takes.
+        same[shot_filter] = same[filter];
+    } else
       same[target] = Value(9);
     const Fields &f = row(l.lock);
     assert(f.size() == same.size());
@@ -433,6 +452,27 @@ int main() {
   } hits[] = {{"SentryHit", 0.5f}, {"RicochetHit", 0.35f}, {"ShockwaveHit", 4.5f}, {"LongShotHit", 7}};
   for (const auto &h : hits)
     assert(num(row(h.name), stat_type) == 1 && num(row(h.name), calc) == 1 && near(num(row(h.name), value), -h.times));
+  // Long Shot's drone shot: Long Shot's rows, which put nothing on the target themselves. Each sends the drone missile
+  // to the one enemy its filter takes, at Long Shot's range. The missile's hit puts Long Shot's damage on it, with SB's
+  // projectile count. The gun's damage and EVE's exospine effects are left out.
+  for (const char *name : {"DroneShot", "DroneShotLock"}) {
+    Fields same = row(name);
+    const std::string missile = text(same, shot);
+    assert(missile == "SBOClass_DroneMissile" && text(same, children).empty());
+    assert(text(same, shot_filter) == text(same, filter) && num(row(text(same, filter).substr(9)), far) == 4000);
+    same.erase(shot), same.erase(shot_filter);
+    same[children] = Value("SBOClass_LongShotHit");
+    Fields shot_row = row(std::string(name) == "DroneShot" ? "LongShot" : "LongShotLock");
+    assert(same.size() == shot_row.size());
+    for (const auto &[at, v] : shot_row)
+      assert(num(same, Field(at)) == v.f && text(same, Field(at)) == v.s);
+  }
+  const Fields &drone_hit = row("DroneShotHit");
+  assert(text(row("DroneMissile"), on_hit) == "SBOClass_DroneShotHit" && row("DroneMissile").size() == 1);
+  assert(text(drone_hit, target_effects) ==
+             "[{\"Alias\":\"SBOClass_LongShotHit\"}, {\"Alias\":\"M_Common_HitProjectileCheck\"}]" &&
+         text(drone_hit, self_effects).empty() && text(drone_hit, weak_self).empty() &&
+         text(drone_hit, hit_effects) == "[{\"Alias\":\"HitStun\", \"Time\":0.2}]");
   // The sentry: 12 s, one hit a second, a hit's filter of one enemy, and its end ends no grenade.
   assert(num(row("Sentry"), life) == 12 && num(row("Sentry"), loop) == 1 && num(row("Sentry"), ignore_time) == 0 &&
          text(row("Sentry"), loop_filter) == "SBOClass_One1500");

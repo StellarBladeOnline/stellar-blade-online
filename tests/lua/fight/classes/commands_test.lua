@@ -26,7 +26,7 @@ local READY='class: vitalist (Heal pulse 45 s: ready; Second wind: closed), rows
     ..'grenade button: opens, Burst buttons: 1 own, band a'
 local OWN=', Burst buttons: 1 own'
 local puts,fills,barred={},0,nil
-local rifle={} -- What sbo class rifle asked.
+local rifle,drone={},{} -- What sbo class rifle and sbo class drone asked.
 local dressing={0,0}
 local c=require('fight.classes.commands').new({
     state=function() if off then return nil,off end return now end,
@@ -45,6 +45,7 @@ local c=require('fight.classes.commands').new({
     ready=function() if linked then return false end left={}; return true end,
     dressing=function() return table.unpack(dressing) end,
     rifle=function(on) rifle[#rifle+1]=on end,
+    drone=function(on) drone[#drone+1]=on end,
     variant=function(id,want) if linked then return false end return store.variant(now,id,want) end,
     burst={line=function() return '1 own' end,
         put=function(i,id)
@@ -224,14 +225,15 @@ for _,bad in ipairs({{'x'},{'pick'},{'pick','wizard'},{'pick','Vitalist'},{'pick
         {'burst'},{'burst','1'},{'burst','0','surge'},{'burst','5','surge'},{'burst','1.0','surge'},
         {'burst','1','second_wind'},{'burst','1','Surge'},{'burst','fill','x'},{'burst','1','surge','x'},
         {'variant'},{'variant','heal_pulse'},{'variant','heal_pulse','x'},{'variant','Heal','on'},
-        {'variant','heal_pulse','on','x'},{'rifle'},{'rifle','yes'},{'rifle','off','x'}}) do
+        {'variant','heal_pulse','on','x'},{'rifle'},{'rifle','yes'},{'rifle','off','x'},
+        {'drone'},{'drone','yes'},{'drone','on','x'}}) do
     ok,said=c.class(table.unpack(bad))
     assert(ok==false and said=='Use: sbo class [status|pick '
         ..'<vitalist|overseer|exoguard|mechanist|descender|lancer|tachyon|splicer|none>'
         ..'|tool <1-3>|tree|take <skill> [1-6]|try <skill> <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>'
-        ..'|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle <on|off>]',said)
+        ..'|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle <on|off>|drone <on|off>]',said)
 end
-assert(#rifle==0)
+assert(#rifle==0 and #drone==0)
 -- sbo class rifle: also with a friend linked, as it only bars EVE's own skills
 linked=true
 ok,said=c.class('rifle','off')
@@ -239,6 +241,12 @@ assert(ok and said=="class rifle: the class skills are off while SBO's rifle is 
     ..'reload' and rifle[1]==false,said)
 ok,said=c.class('rifle','on')
 assert(ok and said=="class rifle: the class skills run with SBO's rifle out" and rifle[2]==true,said)
+-- sbo class drone: also with a friend linked, as it only changes how EVE's own Long Shot hits
+ok,said=c.class('drone','off')
+assert(ok and said=='class drone: Long Shot hits with nothing seen, until sbo class drone on or a Lua reload'
+    and drone[1]==false,said)
+ok,said=c.class('drone','on')
+assert(ok and said=="class drone: Long Shot fires the missile of EVE's drone at the enemy" and drone[2]==true,said)
 linked=nil
 assert(picks==0 and #used==4 and #puts==3 and fills==1)
 print('classes commands_test ok')

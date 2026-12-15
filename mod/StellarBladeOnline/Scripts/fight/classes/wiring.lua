@@ -155,6 +155,9 @@ local button
 -- sbo class rifle off: the skills are off while SBO's rifle is out, as before 15 December. Until sbo class rifle on or
 -- the mod reloads.
 local rifle_bar=false
+-- sbo class drone off: Long Shot hits with nothing seen, as before 15 December, in place of the drone's missile. Until
+-- sbo class drone on or the mod reloads.
+local drone_off=false
 local cooldown=require('fight.classes.tools.cooldown').new({clock=os.clock,paused=M.logic_paused})
 use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=cooldown,log=log,
     bought=bought,
@@ -175,6 +178,7 @@ use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=coold
         return tier
     end,
     linked=linked,
+    drone=function() return not drone_off end,
     apply=Effect.apply})
 -- Field dressing starts by itself where a tool may be used. Its cooldown outlives a change of the class or the save.
 local dressed=require('fight.classes.tools.cooldown').new({clock=os.clock,paused=M.logic_paused})
@@ -313,6 +317,7 @@ return require('fight.classes.commands').new({state=M.classes.state,pick=M.class
     end,
     band=use.band,fix=use.fix,button=button.line,dressing=dressing.left,
     rifle=function(on) rifle_bar=not on end,
+    drone=function(on) drone_off=not on end,
     variant=function(id,want)
         if linked() then return false end
         local class,why=M.classes.state()

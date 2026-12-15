@@ -284,6 +284,11 @@ assert(near(field('brace',on('10.10.10.0.0.0'),'Brace','CalculationValue'),60))
 assert(near(field('shockwave',on('0.0.0.0.0.0'),'ShockFilter','FarDistance'),360))
 assert(near(field('scanner',on('0.0.0.0.0.0'),'Mark','CalculationValue'),-36))
 assert(near(field('long_shot',on('0.0.0.0.0.0'),'LongShot','StartDelayTime'),0))
+-- The drone shot's rows wait as Long Shot's do: its steps and its variant reach them too.
+for _,row in ipairs({'DroneShot','DroneShotLock'}) do
+    assert(near(field('long_shot',on('0.0.0.0.0.0'),row,'StartDelayTime'),0))
+    assert(near(field('long_shot',list('10.10.10'),row,'StartDelayTime'),0.4),row)
+end
 assert(Steps.tool('long_shot',on('0.0.0.0.0.0')).active==0 and near(Steps.tool('shockwave',on('0.0.0.0.0.0')).near,3.6))
 assert(show(Steps.tool('stasis',on('0.0.0.0.0.0')).active)=='2.8/2.1/1.4')
 assert(Steps.tool('second_wind',on('0.0.0')).cooldown==120 and Steps.tool('heal_pulse',on('0.0.0.0.0.0')).cooldown==45)

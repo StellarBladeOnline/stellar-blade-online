@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/commands.lua: sbo class [status|pick <class|none>|tool <1-3>|tree|take <skill> [1-6]|try <skill> <1-6>
 -- <0-10>|try off|wheel|ready|band <a|b|c|auto>|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle
--- <on|off>]. status: the class of this save, its tools with the wheel's cooldowns and the seconds left, then Field
+-- <on|off>|drone <on|off>]. status: the class of this save, its tools with the wheel's cooldowns and the seconds left, then Field
 -- dressing likewise, the variants that are on, whether their rows are in, what the held grenade button does, the four
 -- Burst buttons (each skill's Burst, its cooldown with its steps, the charges left and the lock) with the native part's
 -- burst line and the tier band. pick: as the class page does (ui/page.lua). tool: as the wheel does. tree: the class's
@@ -13,8 +13,9 @@
 -- burst puts any class's skill on a Burst button (auto: the class's own again) or fills the Burst gauge, try gives a
 -- node of a skill that many steps until the mod reloads: they cost nothing, are not saved and the page does not show
 -- them. variant buys a skill's variant with grade points or switches it, as the class tree page does. rifle off turns
--- the skills off while SBO's rifle is out, rifle on (the default) lets them run with it. The console speaks
--- English: the words of en.
+-- the skills off while SBO's rifle is out, rifle on (the default) lets them run with it. drone off makes Long Shot hit
+-- with nothing seen, drone on (the default) fires it as the missile of EVE's drone. The console speaks English: the
+-- words of en.
 -- o: state() and pick(id) (choice.lua's); use(i), left(id), band(), fix(band) and ready() (tools/use.lua's); store
 -- (progress/store.lua's); bought(id) the steps of a skill with those tried, nil while it is closed; try(id, node,
 -- steps) those steps (no id: none any more), false while a friend is linked; button() what the held grenade button does
@@ -22,7 +23,8 @@
 -- fill() the gauge, both true, or false and why, with no why while a friend is linked; rows() whether the tools' rows
 -- are in; open() opens the class wheel, true or false and why; dressing() the seconds until Field dressing may start
 -- again and those it still runs (tools/dressing.lua's left); variant(id, want) store.lua's variant for the class of
--- this save, false with no why while a friend is linked; rifle(on) whether the skills run with SBO's rifle out.
+-- this save, false with no why while a friend is linked; rifle(on) whether the skills run with SBO's rifle out;
+-- drone(on) whether Long Shot fires the drone's missile.
 local Classes=require('fight.classes.classes')
 local Page=require('fight.classes.ui.page')
 local StepsPage=require('fight.classes.ui.steps_page')
@@ -37,7 +39,7 @@ local ids={}
 for i,c in ipairs(Classes.LIST) do ids[i]=c.id end
 local USE='Use: sbo class [status|pick <'..table.concat(ids,'|')..'|none>|tool <1-3>|tree'
     ..'|take <skill> [1-6]|try <skill> <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>'
-    ..'|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle <on|off>]'
+    ..'|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle <on|off>|drone <on|off>]'
 local BAND={auto=0,a=1,b=2,c=3}
 local BURST={auto=true} -- What may go on a Burst button.
 for _,list in pairs(Skills.OF) do for _,id in ipairs(list) do BURST[id]=true end end
@@ -163,6 +165,11 @@ function Commands.new(o)
             o.rifle(name=='on')
             return true,'class rifle: '..(name=='on' and "the class skills run with SBO's rifle out"
                 or "the class skills are off while SBO's rifle is out, until sbo class rifle on or a Lua reload")
+        end
+        if sub=='drone' and (name=='on' or name=='off') then
+            o.drone(name=='on')
+            return true,'class drone: '..(name=='on' and "Long Shot fires the missile of EVE's drone at the enemy"
+                or 'Long Shot hits with nothing seen, until sbo class drone on or a Lua reload')
         end
         if sub~='pick' or not (name=='none' or Classes.BY[name or '']) then return false,USE end
         local ok,why,n=o.pick(name~='none' and name or nil)

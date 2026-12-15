@@ -33,7 +33,7 @@ local _,written=block:gsub('Kind::','')
 assert(#patches==written and written>0,#patches..' patches read of '..written)
 
 local TABLES={filter='TargetFilterTable',effect='EffectTable',result='SkillResultTable',step='SkillActiveStepTable',
-    skill='SkillTable',character='CharacterTable'}
+    skill='SkillTable',character='CharacterTable',projectile='ProjectileTable'}
 local KINDS={f='f32',e='u8',b='u8',n='name',s='string',N='names'}
 -- The fields Lua writes for the steps bought, with their value before any: 'SBOClass_Row.Field'.
 local Steps,Skills=require('fight.classes.progress.steps'),require('fight.classes.progress.skill_nodes')
@@ -71,7 +71,7 @@ for t,name,donor,id,first,count in assert(src:match('constexpr Row kClassesRecip
     end
     assert(#r[4]==checked,name..': '..#r[4]..' checks, '..checked..' patches to check')
 end
-assert(n==105 and #L.ROWS==n and used==#patches,n..' rows, '..used..' patches')
+assert(n==109 and #L.ROWS==n and used==#patches,n..' rows, '..used..' patches')
 -- Every field of the steps is in a row that exists and starts at its value before any step: the header gives it to the
 -- row or to the one it copies. Every row asked with a skill is an effect.
 local names={}
@@ -110,6 +110,7 @@ for _,class in ipairs(require('fight.classes.classes').LIST) do
     for _,tool in ipairs(class.tools) do
         local rows=type(tool.row)=='table' and {table.unpack(tool.row)} or {tool.row}
         for _,id in ipairs(type(tool.lock)=='table' and tool.lock or {tool.lock}) do rows[#rows+1]=id end
+        for _,id in ipairs(tool.shot or {}) do rows[#rows+1]=id end -- Long Shot's drone shot, nearest then locked.
         for i,id in ipairs(rows) do
             local s=life(id)
             seen=seen+1
@@ -118,5 +119,5 @@ for _,class in ipairs(require('fight.classes.classes').LIST) do
         end
     end
 end
-assert(seen==26,seen..' tool rows')
+assert(seen==28,seen..' tool rows')
 print('classes rows list_test ok')
