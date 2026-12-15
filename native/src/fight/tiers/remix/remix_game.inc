@@ -289,11 +289,11 @@ void remix_drop(size_t i) {
   remix_release(i);
   remix_asked &= ~bit;
 }
-// At a map load: the bodies the last map did not ask for are let go; the failed ones may be asked again.
+// At a map load: the bodies the last map did not ask for and the failed ones are let go (the failed are asked again).
 void remix_let_go() {
-  const uint32_t used = remix_want.exchange(0);
+  const uint32_t go = rx::let_go_of(remix_asked, remix_want.exchange(0), remix_failed);
   for (size_t i = 0; i < rx::kGuestCount; ++i)
-    if ((remix_asked >> i & 1) && !(used >> i & 1))
+    if (go >> i & 1)
       remix_drop(i);
   remix_failed = 0;
 }
@@ -302,7 +302,8 @@ void remix_let_go() {
 void remix_warm(uint64_t now) {
   uint32_t want = remix_want.load() & ~remix_asked & ~remix_failed;
   if (want) {
-    const int r = rx::room(remix_asked, remix_want.load(), remix_tier);
+    // A failed body holds no memory: it takes no place under the cap.
+    const int r = rx::room(remix_asked & ~remix_failed, remix_want.load(), remix_tier);
     if (r != rx::kMayAsk) {
       if (r >= 0) {
         remix_say(std::string("tiers remix: ") + rx::kGuests[size_t(r)].body.name + " let go for a body of this map");

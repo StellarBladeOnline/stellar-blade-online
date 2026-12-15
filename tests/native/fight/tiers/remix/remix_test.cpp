@@ -242,6 +242,9 @@ void test_cap() {
   assert(room(0x1f, 0xff, 4) == -1 && room(0x1f, 0xfb, 4) == 2);                   // 5 asked: wait, or let 2 go
   assert(room(0, 1, 1) == -1 && room(0, 1, 9) == -1 && room(0x7f, 0xff, 6) == kMayAsk); // Dawn and a bad tier: none; 7 of 8
   static_assert(kGapMs == 50);
+  // At a map load the bodies the last map did not use are let go, and so is a body that failed to load: it is asked
+  // again on the new map and holds no place under the cap.
+  assert(let_go_of(0x7, 0x3, 0) == 0x4 && let_go_of(0x7, 0x7, 0x2) == 0x2 && let_go_of(0x1, 0x0, 0x2) == 0x1);
 }
 
 // From Abyss on a share of the remixes is a guest one rank higher; never two ranks higher.

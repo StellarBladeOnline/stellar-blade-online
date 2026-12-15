@@ -548,6 +548,9 @@ inline int room(uint32_t asked, uint32_t want, uint8_t tier) {
       return i;
   return -1;
 }
+// At a map load, the asked bodies to let go: those the last map did not use, and those that failed to load (so the new
+// map asks for them again and they hold no place under the cap).
+inline uint32_t let_go_of(uint32_t asked, uint32_t used, uint32_t failed) { return asked & (~used | failed); }
 // A frame longer than this at the first make of a guest is logged (the 50 ms rule; the anims and effects SB loads at
 // the first make are not measured: facts_remix.md 4.5).
 constexpr uint64_t kGapMs = 50;
