@@ -439,6 +439,7 @@
 #include "closet/keys.h"
 #include "closet/equip_hold.h"
 #include "closet/pause_open.h"
+#include "fight/classes/skills_open.h"
 #include "online/session/phone.h"
 #include "closet/sb_equip.h"
 #include "characters/stage.h"
@@ -505,6 +506,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "eve/debug_game.inc"
 #include "ui/pause_tab_game.inc" // After debug_game_shared.inc: its UI calls and ui_reads.
 #include "closet/pause_open_game.inc" // After the pause tab's part: pause_tab_menu, ui_reads.
+#include "fight/classes/skills_open_game.inc" // The same: pause_tab_menu, ui_reads.
 #include "online/session/phone_game.inc" // After debug_game_shared.inc: its FindUi and ui_reads.
 #include "characters/stage_game.inc" // After freeze_game_shared.inc: its MakeName.
 #include "online/entry/title_game.inc" // After fight_game_shared.inc: its game_function and fault_filter.
@@ -875,6 +877,16 @@ extern "C" __declspec(dllexport) int sbo_pause_page(void *) noexcept {
 extern "C" __declspec(dllexport) int sbo_pause_open_equip(void *) noexcept {
   using namespace sbo::pose;
   return static_cast<int>(game_pinned && !blocked ? pause_open_equip() : sbo::pause_open::Open::off);
+}
+
+// Called by Lua on the game thread when Back on the class tree screen goes back to SB's Skills page
+// (package.loadlib(dll, "sbo_class_open_skills")), in lua_CFunction's shape, the Lua state ignored. The answer is the
+// result count, fight/classes/skills_open.h's Open, as sbo_pause_open_equip's: 1 SB took the request to open the menu
+// on Skills, 2 the menu was already open (now on Skills), 3 nothing changed, 4 the part is off. Never throws, never
+// waits.
+extern "C" __declspec(dllexport) int sbo_class_open_skills(void *) noexcept {
+  using namespace sbo::pose;
+  return static_cast<int>(game_pinned && !blocked ? class_open_skills() : sbo::skills_open::Open::off);
 }
 
 // Called by Lua on the game thread each 250 ms pass near a camp phone booth (package.loadlib(dll, "sbo_phone")), in
