@@ -828,7 +828,7 @@ return {
                 beta_battery='%%%d daha az Beta verir. Bekleme süresi %%%d daha kısa. %%%d daha ucuz.',
                 shockwave='%%%d daha sert vurur. Menzili %%%d daha küçük.',
                 ricochet='Sekmeler %%%d daha sert vurur. %%%d daha kısa sürer.',
-                scanner='İşaretli düşman %%%d daha fazla hasar alır. İşaret %%%d daha kısa sürer.',
+                scanner='İşaretli düşman %%%d daha fazla hasar alır, en çok %%%d. İşaret %%%d daha kısa sürer.',
                 long_shot='Anında vurur. %%%d daha az hasar verir.',
                 counter_window='Kusursuz aralık %%%d daha fazla uzar. %%%d daha kısa sürer.',
                 surge='Saldırı bonusu %%%d daha büyük. Vuruşlar iyileştirmez.',

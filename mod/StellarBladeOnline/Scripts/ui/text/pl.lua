@@ -823,7 +823,7 @@ return {
                 beta_battery='Daje o %d%% mniej Bety. Odnowienie jest o %d%% krótsze. Kosztuje o %d%% mniej.',
                 shockwave='Uderza o %d%% mocniej. Zasięg jest o %d%% mniejszy.',
                 ricochet='Odbicia uderzają o %d%% mocniej. Trwa o %d%% krócej.',
-                scanner='Oznaczony wróg otrzymuje dodatkowe %d%% obrażeń. Znak trwa o %d%% krócej.',
+                scanner='Oznaczony wróg otrzymuje dodatkowe %d%% obrażeń, najwyżej %d%%. Znak trwa o %d%% krócej.',
                 long_shot='Trafia od razu. Zadaje o %d%% mniej obrażeń.',
                 counter_window='Idealne okno rośnie o %d%% więcej. Trwa o %d%% krócej.',
                 surge='Premia do ataku jest o %d%% większa. Trafienia nie leczą.',

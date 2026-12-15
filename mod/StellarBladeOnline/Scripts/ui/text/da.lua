@@ -815,7 +815,7 @@ return {
                 beta_battery='Giver %d %% mindre Beta. Nedkølingen er %d %% kortere. Koster %d %% mindre.',
                 shockwave='Rammer %d %% hårdere. Rækkevidden er %d %% mindre.',
                 ricochet='Springene rammer %d %% hårdere. Varer %d %% kortere.',
-                scanner='Den markerede fjende tager yderligere %d %% skade. Markeringen varer %d %% kortere.',
+                scanner='Den markerede fjende tager yderligere %d %% skade, højst %d %%. Markeringen varer %d %% kortere.',
                 long_shot='Rammer straks. Gør %d %% mindre skade.',
                 counter_window='Det perfekte vindue vokser %d %% mere. Varer %d %% kortere.',
                 surge='Angrebsbonussen er %d %% større. Slag helbreder intet.',

@@ -997,7 +997,7 @@ return {
                 beta_battery='Gives %d%% less Beta. Its cooldown is %d%% shorter. It costs %d%% less.',
                 shockwave='Hits %d%% harder. Its reach is %d%% smaller.',
                 ricochet='Its jumps hit %d%% harder. It runs %d%% shorter.',
-                scanner='The marked enemy takes another %d%% damage. The mark runs %d%% shorter.',
+                scanner='The marked enemy takes another %d%% damage, %d%% at most. The mark runs %d%% shorter.',
                 long_shot='Hits at once. It deals %d%% less damage.',
                 counter_window='The perfect window grows %d%% more. It runs %d%% shorter.',
                 surge='Its attack bonus is %d%% larger. Hits heal nothing.',

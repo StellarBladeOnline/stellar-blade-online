@@ -849,7 +849,7 @@ return {
                 beta_battery='Dà il %d %% di Beta in meno. La ricarica è più breve del %d %%. Costa il %d %% in meno.',
                 shockwave='Colpisce il %d %% più forte. La portata è minore del %d %%.',
                 ricochet='I rimbalzi colpiscono il %d %% più forte. Dura il %d %% in meno.',
-                scanner='Il nemico marcato subisce un altro %d %% di danni. Il marchio dura il %d %% in meno.',
+                scanner='Il nemico marcato subisce un altro %d %% di danni, al massimo il %d %%. Il marchio dura il %d %% in meno.',
                 long_shot='Colpisce subito. Infligge il %d %% di danni in meno.',
                 counter_window='La finestra perfetta cresce il %d %% in più. Dura il %d %% in meno.',
                 surge="Il bonus d'attacco è maggiore del %d %%. I colpi non curano.",

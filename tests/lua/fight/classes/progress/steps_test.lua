@@ -200,7 +200,8 @@ end
 
 -- The variants (skill_variants.lua): one a skill, each change on a number the skill has. On, it changes the numbers
 -- after the steps, which still count; off it changes nothing. The limits hold at every sold step with it: no cooldown
--- under 3 s, healing over time and from hits 8 % a second at most, a class's cuts 60 % at most, no Burst under 0.
+-- under 3 s, healing over time and from hits 8 % a second at most, a class's cuts 60 % at most, no Burst under 0, a
+-- mark of 45 at most.
 local Variants=require('fight.classes.progress.skill_variants')
 local function on(text) local b=list(text) b.variant=true return b end
 for _,id in ipairs(IDS) do
@@ -232,6 +233,8 @@ for _,id in ipairs(IDS) do
         for row,by in pairs({FieldHeal=2,SurgeHeal=1/0.4,RicochetHeal=1/0.4}) do
             assert((field(id,b,row,'CalculationValue') or 0)*by<=8,id..' '..row)
         end
+        -- The mark ends on a boss held at 90 % only up to 45 (classes_rows.h, its ConditionEnd1 at 0.445).
+        assert((field(id,b,'Mark','CalculationValue') or 0)>=-45,id)
     end)
     assert(Steps.variant_price(id)==(Nodes[id].passive and 90 or 60),id)
 end
@@ -261,7 +264,8 @@ for _,c in ipairs({
     {'shockwave','10.10.10.10.0.0','hit',9},{'shockwave','10.10.10.10.0.0','again',9},
     {'shockwave','10.10.10.0.0.0','reach',5.4},{'shockwave','0.0.0.0.0.0','near',3.6},
     {'ricochet','10.10.10.0.0.0','hit',0.8},{'ricochet','10.10.0.0.0.0','time',7},
-    {'scanner','10.10.10.0.0.0','mark',45},{'scanner','0.0.0.0.0.0','time',5},
+    {'scanner','10.10.10.0.0.0','mark',45},{'scanner','10.10.10.0.0.9','mark',45},{'scanner','10.0.0.0.0.0','mark',36},
+    {'scanner','0.0.0.0.0.0','time',5},
     {'long_shot','0.0.0.0.0.0','after',0},{'long_shot','10.10.0.0.0.0','hit',5.85},
     {'counter_window','10.10.10.0.0.0','longer',0.28},{'counter_window','0.0.0.0.0.0','time',4},
     {'surge','10.10.10.0.0.0','attack',0.375},{'surge','10.10.10.10.10.0','heal',0},
@@ -291,7 +295,7 @@ assert(near(Steps.values('second_wind',on('10.10.9')).cooldown,1.26))
 Variants.beta_battery,Variants.second_wind=trickle,last
 -- The numbers its words show, in order.
 for id,want in pairs({heal_pulse='60 8',vital_strike='40',brace='50 60 50',sentry='100 100 100',
-        beta_battery='50 50 50',shield_breaker='50 33',stasis='200 30',scanner='10 50',long_shot='35',
+        beta_battery='50 50 50',shield_breaker='50 33',stasis='200 30',scanner='10 45 50',long_shot='35',
         barrier='60 200',slow_field='25 40'}) do
     assert(table.concat(Steps.says(id),' ')==want,id..': '..table.concat(Steps.says(id),' '))
 end

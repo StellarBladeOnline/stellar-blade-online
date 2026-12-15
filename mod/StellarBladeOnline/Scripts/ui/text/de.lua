@@ -849,7 +849,7 @@ return {
                 beta_battery='Gibt %d %% weniger Beta. Die Abklingzeit ist %d %% kürzer. Kostet %d %% weniger.',
                 shockwave='Trifft %d %% härter. Die Reichweite ist %d %% kleiner.',
                 ricochet='Die Sprünge treffen %d %% härter. Wirkt %d %% kürzer.',
-                scanner='Der markierte Gegner nimmt weitere %d %% Schaden. Die Markierung wirkt %d %% kürzer.',
+                scanner='Der markierte Gegner nimmt weitere %d %% Schaden, höchstens %d %%. Die Markierung wirkt %d %% kürzer.',
                 long_shot='Trifft sofort. Macht %d %% weniger Schaden.',
                 counter_window='Das perfekte Fenster wächst %d %% mehr. Wirkt %d %% kürzer.',
                 surge='Der Angriffsbonus ist %d %% größer. Treffer heilen nicht.',

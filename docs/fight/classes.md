@@ -418,7 +418,7 @@ itself or as its variant.
 | Beta battery | Trickle cell | half the Beta, half the button's cooldown, half the cost |
 | Shockwave | Focused wave | 50 % more damage, its second hit too, 40 % less reach |
 | Ricochet | Short fuse | 60 % more damage, runs half as long |
-| Scanner | Bright mark | the mark 10 points stronger, runs half as long |
+| Scanner | Bright mark | the mark 10 points stronger, 45 at most, runs half as long |
 | Long shot | Snap shot | hits at once, 35 % less damage |
 | Counter window | Narrow window | the window twice as much longer, runs half as long |
 | Surge | Red surge | 50 % more attack, hits heal nothing |
@@ -430,7 +430,9 @@ itself or as its variant.
   the variant in order (times, plus, at most). So every node still counts. A reach that shrinks also shrinks the range
   within which the skill needs an enemy.
 - The limits of the class design hold: Iron stance stops at a 60 % cut. No skill on a button gets a cooldown under 3 s.
-  `steps_test.lua` checks the limits of the nodes at every sold step with each variant on.
+  Bright mark stops at 45: the mark ends on a boss held at 90 % only while it takes 45 or
+  less (its end at 0.445, `classes_rows.h`). `steps_test.lua` checks the limits of the nodes at every sold step with
+  each variant on.
 - The wheel's cooldowns are those of `classes.lua`, as with the steps. A variant changes them only for Second wind.
 - The page's row of a variant shows its price until it is bought, then `On` or `Off`. Select buys it and it is on.
   Later Select switches it. Left and right say what it does: the numbers in the words come from `Steps.says`, which

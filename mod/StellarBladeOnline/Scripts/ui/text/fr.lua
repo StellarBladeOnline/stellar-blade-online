@@ -849,7 +849,7 @@ return {
                 beta_battery='Donne %d %% de Bêta en moins. Son délai est %d %% plus court. Coûte %d %% de moins.',
                 shockwave='Frappe %d %% plus fort. Sa portée est %d %% plus courte.',
                 ricochet='Les rebonds frappent %d %% plus fort. Dure %d %% de moins.',
-                scanner="L'ennemi marqué subit %d %% de dégâts en plus. La marque dure %d %% de moins.",
+                scanner="L'ennemi marqué subit %d %% de dégâts en plus, %d %% au plus. La marque dure %d %% de moins.",
                 long_shot='Touche aussitôt. Fait %d %% de dégâts en moins.',
                 counter_window="La fenêtre parfaite s'allonge %d %% de plus. Dure %d %% de moins.",
                 surge="Son bonus d'attaque est %d %% plus fort. Les coups ne soignent plus.",

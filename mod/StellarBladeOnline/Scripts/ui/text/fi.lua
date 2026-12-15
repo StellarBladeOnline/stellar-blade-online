@@ -830,7 +830,7 @@ return {
                 beta_battery='Antaa %d %% vähemmän Betaa. Latausaika on %d %% lyhyempi. Maksaa %d %% vähemmän.',
                 shockwave='Osuu %d %% kovempaa. Kantama on %d %% pienempi.',
                 ricochet='Kimmokkeet osuvat %d %% kovempaa. Kestää %d %% lyhyemmän ajan.',
-                scanner='Merkitty vihollinen ottaa %d %% lisää vahinkoa. Merkki kestää %d %% lyhyemmän ajan.',
+                scanner='Merkitty vihollinen ottaa %d %% lisää vahinkoa, enintään %d %%. Merkki kestää %d %% lyhyemmän ajan.',
                 long_shot='Osuu heti. Tekee %d %% vähemmän vahinkoa.',
                 counter_window='Täydellinen ikkuna kasvaa %d %% enemmän. Kestää %d %% lyhyemmän ajan.',
                 surge='Hyökkäysbonus on %d %% suurempi. Osumat eivät paranna.',

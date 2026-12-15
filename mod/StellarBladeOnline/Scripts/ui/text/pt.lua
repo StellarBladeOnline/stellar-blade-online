@@ -841,7 +841,7 @@ return {
                 beta_battery='Dá menos %d %% de Beta. A recarga é %d %% mais curta. Custa menos %d %%.',
                 shockwave='Acerta %d %% mais forte. O alcance é %d %% menor.',
                 ricochet='Os ricochetes acertam %d %% mais forte. Dura menos %d %%.',
-                scanner='O inimigo marcado sofre mais %d %% de dano. A marca dura menos %d %%.',
+                scanner='O inimigo marcado sofre mais %d %% de dano, no máximo %d %%. A marca dura menos %d %%.',
                 long_shot='Acerta de imediato. Causa menos %d %% de dano.',
                 counter_window='A janela perfeita cresce mais %d %%. Dura menos %d %%.',
                 surge='O bónus de ataque é %d %% maior. Os golpes não curam.',
