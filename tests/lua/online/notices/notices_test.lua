@@ -1,0 +1,244 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- online/notices/notices.lua on fakes, ticked each 0.25 s: GET /v1/notices once a sign-in, then GET /v1/announcements
+-- every 60 s while signed in, not seated, the API client ready and free; the banner shows one announcement at a time,
+-- the lowest id first, for 8, 12 or 20 s from when it shows, with one sound; a lost or new view shows it again from the
+-- start; an announcement that ends while shown goes at once; sbo off hides it and calls nothing; a failure is logged
+-- once.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
+local Notices=require('online.notices.notices')
+local T=require('ui.text')
+local FAR=9e15//1 -- A to far ahead of the fake PC clock.
+
+-- A world of fakes: s.t the clock, s.ms the PC's ms, s.calls the GETs asked, s.done the answer that waits, s.up the
+-- banner shown, s.head and s.text its words, s.shows its shows, s.sounds, s.logs.
+local function setup(status)
+    local s={t=0,ms=1000000,status=status or 'auth=off 0 0 0\n',relay=nil,seated=false,ready=true,busy=false,
+        calls={},sounds={},logs={},up=false,shows=0,view={}}
+    s.api={call=function(verb,path,body,done)
+            assert(body==nil)
+            s.calls[#s.calls+1]=verb..' '..path
+            s.done=done
+            return true
+        end,
+        ready=function() return s.ready end,
+        busy=function() return s.busy or s.done~=nil end}
+    s.banner={up=function() return s.view end,
+        put=function(head,text,level) s.head,s.text,s.level=head,text,level end,
+        show=function(now) assert(now==s.t); s.up=true; s.shows=s.shows+1 end,
+        hide=function() s.up=false end}
+    s.n=Notices.new({api=function() return s.api end,relay=function() return s.relay end,
+        seated=function() return s.seated end,status=function() return s.status end,
+        banner=function() return s.banner end,sound=function(name) s.sounds[#s.sounds+1]=name end,
+        words=function() return T.en end,clock=function() return s.t end,now_ms=function() return s.ms end,
+        log=function(line) s.logs[#s.logs+1]=line end})
+    -- n ticks (1 by default), the clock 0.25 s further before each.
+    function s.tick(n,off)
+        for _=1,n or 1 do
+            s.t,s.ms=s.t+0.25,s.ms+250
+            s.n.tick(off)
+        end
+    end
+    function s.answer(status,v)
+        local done=s.done
+        s.done=nil
+        done(status,v)
+    end
+    return s
+end
+local function ann(id,level,text,to) return {id=id,level=level or 'info',text=text or 'Hi',from=0,to=to or FAR} end
+
+-- Calls: none before the sign-in; the notices first, then the announcements every 60 s.
+local s=setup('auth=signing 0 0 0\n')
+s.tick(8)
+assert(#s.calls==0)
+s.status='auth=ok 0 0 0\n'
+s.tick()
+assert(#s.calls==1 and s.calls[1]=='GET /v1/notices')
+s.tick(4)
+assert(#s.calls==1,'one call at a time')
+s.answer(200,{notices={}})
+s.tick()
+assert(#s.calls==2 and s.calls[2]=='GET /v1/announcements')
+s.answer(200,{announcements={}})
+s.tick(239)
+assert(#s.calls==2,'none before 60 s')
+s.tick()
+assert(#s.calls==3 and s.calls[3]=='GET /v1/announcements')
+assert(s.n.state().signed and #s.logs==0)
+-- The owner's local test build writes auth=local ok: signed in too.
+s=setup('auth=local ok 0 0 0\n')
+s.tick()
+assert(s.calls[1]=='GET /v1/notices' and s.n.state().signed)
+-- A failed notices call is asked again 60 s later; its failure is logged once.
+s.answer(0,nil)
+s.tick(240)
+assert(#s.calls==2 and s.calls[2]=='GET /v1/announcements','the announcements while the notices wait')
+s.answer(200,{announcements={}})
+s.tick()
+assert(#s.calls==3 and s.calls[3]=='GET /v1/notices')
+s.answer(0,nil)
+assert(#s.logs==1 and s.logs[1]=='/v1/notices: no answer, asked again in 60 s',s.logs[1])
+-- Seated on the relay: the notices only. Not ready or busy: no call.
+s=setup('auth=ok 0 0 0\n')
+s.seated=true
+s.tick()
+s.answer(200,{notices={}})
+s.tick(480)
+assert(#s.calls==1)
+s=setup('auth=ok 0 0 0\n')
+s.ready=false
+s.tick(8)
+assert(#s.calls==0)
+s.ready,s.busy=true,true
+s.tick(8)
+assert(#s.calls==0)
+s.busy=false
+s.tick()
+assert(#s.calls==1)
+-- No API client (online.entry off): no call.
+s=setup('auth=ok 0 0 0\n')
+s.api=nil
+s.tick(8)
+assert(#s.calls==0)
+
+-- The banner: a warning for 12 s from its show, its head and text, one sound.
+s=setup()
+s.relay={ann(1,'warn','Restart in 10 minutes')}
+s.tick()
+assert(s.up and s.head=='Warning' and s.text=='Restart in 10 minutes' and s.level=='warn' and s.shows==1)
+assert(#s.sounds==1 and s.sounds[1]=='alert')
+s.tick(47)
+assert(s.up,'shown at 11.75 s')
+s.tick()
+assert(not s.up,'hidden at 12 s')
+s.tick(400)
+assert(not s.up and s.shows==1 and #s.sounds==1,'shown to the end: not again while the relay still lists it')
+local st=s.n.state()
+assert(st.live==1 and st.done==1 and st.notices==0 and st.new==0 and not st.signed)
+-- Info for 8 s with the chat sound, urgent for 20 s.
+for level,secs in pairs({info=8,urgent=20}) do
+    s=setup()
+    s.relay={ann(1,level)}
+    s.tick()
+    assert(s.up and s.head==T.en.notices.levels[level] and s.sounds[1]==Notices.SOUND[level])
+    s.tick(secs*4-1)
+    assert(s.up,level)
+    s.tick()
+    assert(not s.up,level)
+end
+-- Two at once: the lowest id first, the next once it hid.
+s=setup()
+s.relay={ann(2,'info','Two'),ann(1,'info','One')}
+s.tick()
+assert(s.text=='One' and s.shows==1)
+s.tick(31)
+assert(s.text=='One' and s.up)
+s.tick()
+assert(s.text=='Two' and s.up and s.shows==2 and #s.sounds==2)
+s.tick(32)
+assert(not s.up and s.shows==2)
+-- No view yet: nothing shows until the banner is up.
+s=setup()
+s.view=nil
+s.relay={ann(1,'warn')}
+s.tick(8)
+assert(s.shows==0 and #s.sounds==0)
+s.view={}
+s.tick()
+assert(s.up and s.shows==1)
+-- The view replaced at 5 s: shown again, for 12 s from then; no second sound.
+s=setup()
+s.relay={ann(1,'warn')}
+s.tick()
+s.tick(19)
+s.view={}
+s.tick()
+assert(s.up and s.shows==2 and #s.sounds==1)
+s.tick(47)
+assert(s.up)
+s.tick()
+assert(not s.up)
+-- The view lost at 5 s: hidden; back at 9 s: shown 12 s more; no second sound.
+s=setup()
+s.relay={ann(1,'warn')}
+s.tick()
+s.tick(19)
+s.view=nil
+s.tick()
+assert(not s.up)
+s.tick(15)
+s.view={}
+s.tick()
+assert(s.up and s.shows==2 and #s.sounds==1)
+s.tick(47)
+assert(s.up)
+s.tick()
+assert(not s.up)
+-- The relay's list drops the shown one: hidden at the next tick, not shown again.
+s=setup()
+s.relay={ann(1,'urgent')}
+s.tick(4)
+assert(s.up)
+s.relay={}
+s.tick()
+assert(not s.up)
+s.relay={ann(1,'urgent')}
+s.tick(100)
+assert(not s.up and s.shows==1)
+-- The server's answer drops it: the same.
+s=setup('auth=ok 0 0 0\n')
+s.view=nil
+s.tick()
+s.answer(200,{notices={}})
+s.tick()
+assert(s.calls[2]=='GET /v1/announcements')
+s.answer(200,{announcements={ann(7,'warn','From the server')}})
+s.tick(218)
+s.view={}
+s.tick()
+assert(s.up and s.text=='From the server')
+s.tick(21)
+assert(#s.calls==3 and s.up)
+s.answer(200,{announcements={}})
+s.tick()
+assert(not s.up and s.shows==1)
+-- Past its to: never shown.
+s=setup()
+s.relay={ann(1,'info','Old',s.ms)}
+s.tick(8)
+assert(s.shows==0)
+-- sbo off: hidden, no call.
+s=setup('auth=ok 0 0 0\n')
+s.relay={ann(1,'urgent')}
+s.tick()
+assert(s.up and #s.calls==1)
+s.answer(200,{notices={}})
+s.tick(8,true)
+assert(not s.up and #s.calls==1)
+-- The announcements answer 404 twice: one log line.
+s=setup('auth=ok 0 0 0\n')
+s.tick()
+s.answer(200,{notices={}})
+s.tick()
+s.answer(404,nil)
+s.tick(240)
+assert(#s.calls==3)
+s.answer(404,nil)
+assert(#s.logs==1 and s.logs[1]=='/v1/announcements: http 404, asked again in 60 s',s.logs[1])
+-- A refused call is logged once a route; each is asked again 60 s later.
+s=setup('auth=ok 0 0 0\n')
+local call,asks=s.api.call,0
+s.api.call=function() asks=asks+1; return false,'a call runs' end
+s.tick(8)
+assert(asks==2 and #s.logs==2 and s.logs[1]=='/v1/notices: not asked: a call runs',s.logs[1])
+assert(s.logs[2]=='/v1/announcements: not asked: a call runs',s.logs[2])
+s.tick(232)
+assert(asks==2)
+s.tick(4)
+assert(asks==4 and #s.logs==2)
+s.api.call=call
+s.tick(240)
+assert(#s.calls==1 and s.calls[1]=='GET /v1/notices')
+print('notices_test ok')
