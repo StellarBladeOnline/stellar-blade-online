@@ -6,8 +6,9 @@
 -- (tools/classes/aria_voice/build.py) at /Game/Sound/SBO/Aria/<name>, played as a 2D sound of the player
 -- controller's world (UGameplayStatics::SpawnSound2D: WorldContextObject, Sound, VolumeMultiplier, PitchMultiplier,
 -- StartTime, ConcurrencySettings, bPersistAcrossLevelTransition, bAutoDestroy). One line at a time: a new one or
--- stop() cuts the one playing. A wave not in the game (the pak missing) is skipped, logged once by name: the talk then
--- shows the line for its text's time.
+-- stop() cuts the one playing. Its length comes from lengths.lua (written by the build from each wav), else from
+-- the wave's Duration. A line that cannot play is logged once with the step that failed (asset, statics, pc, spawn,
+-- length): the talk then shows it for its text's time.
 local Voice={DIR='/Game/Sound/SBO/Aria/',VOLUME=1.0}
 local STATICS='/Script/Engine.Default__GameplayStatics'
 -- The object itself while it is a live UObject, else nil.
@@ -15,9 +16,14 @@ local function valid(x)
     local ok,live=pcall(function() return x~=nil and x:IsValid() end)
     return ok and live and x or nil
 end
--- o: log(line).
+-- o: log(line), lengths (optional) {name=seconds}, by default lengths.lua.
 function Voice.new(o)
     local log=o.log or function() end
+    local lengths=o.lengths
+    if not lengths then
+        local ok,t=pcall(require,'fight.classes.trainer.lengths')
+        lengths=ok and type(t)=='table' and t or {}
+    end
     local self={}
     local cache,told,pc,statics,playing={},{},nil,nil,nil
     -- The asset registry helpers' GetAsset first (finds it by name, loads it only when not in memory), then
@@ -46,18 +52,32 @@ function Voice.new(o)
     -- Plays the wave name: its length in seconds, or nil when it cannot play.
     function self.play(name)
         self.stop()
+        local step='asset'
         local ok,secs=pcall(function()
             local wave=asset(name)
             if not wave then return nil end
-            statics=valid(statics) or StaticFindObject(STATICS)
+            step='statics'
+            statics=valid(statics) or valid(StaticFindObject(STATICS))
+            if not statics then return nil end
+            step='pc'
             pc=valid(pc) or valid(FindFirstOf('PlayerController'))
-            if not (statics and pc) then return nil end
+            if not pc then return nil end
+            step='spawn'
             playing=valid(statics:SpawnSound2D(pc,wave,Voice.VOLUME,1,0,nil,false,true))
-            local d=wave.Duration
-            return playing and type(d)=='number' and d>0 and d or nil
+            if not playing then return nil end
+            step='length'
+            local d=lengths[name]
+            if type(d)~='number' then
+                local got,dur=pcall(function() return wave.Duration end)
+                d=got and dur or nil
+            end
+            return type(d)=='number' and d>0 and d or nil
         end)
         if not (ok and secs) then
-            if not told[name] then told[name]=true; log('aria voice: '..name..' did not play'..(ok and '' or ': '..tostring(secs))) end
+            if not told[name] then
+                told[name]=true
+                log('aria voice: '..name..' did not play at '..step..(ok and '' or ': '..tostring(secs)))
+            end
             return nil
         end
         return secs
