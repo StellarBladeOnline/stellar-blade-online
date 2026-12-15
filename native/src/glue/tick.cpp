@@ -321,6 +321,9 @@
 // sbo_pause_open_equip opens SB's pause menu on its
 // Equipment page for the SBO menu's Closet row (closet/pause_open.h): SB's own request, the one SB's pause key makes,
 // or SB's tab change when the menu is already open. It runs on the pinned build before sbo off, under its latch.
+// sbo_phone and sbo_phone_close read SB's camp phone screen at a booth and run SB's own Cancel on it
+// (online/session/phone.h), for the coop line on the pad. They run on the pinned build before sbo off, under their
+// latch.
 // sbo_closet_sb hands Lua SB's equipped suit, hair, earring and face accessory of our EVE (closet/sb_equip.h), one
 // character a call, for the closet's presets: a read of SB's own map, never a write.
 // sbo_gun_clip hands Lua the names of the clips EVE plays now (fight/gunmode/clip.h), one character a call, so gun mode
@@ -436,6 +439,7 @@
 #include "closet/keys.h"
 #include "closet/equip_hold.h"
 #include "closet/pause_open.h"
+#include "online/session/phone.h"
 #include "closet/sb_equip.h"
 #include "characters/stage.h"
 #include "game/codec.h"
@@ -501,6 +505,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "eve/debug_game.inc"
 #include "ui/pause_tab_game.inc" // After debug_game_shared.inc: its UI calls and ui_reads.
 #include "closet/pause_open_game.inc" // After the pause tab's part: pause_tab_menu, ui_reads.
+#include "online/session/phone_game.inc" // After debug_game_shared.inc: its FindUi and ui_reads.
 #include "characters/stage_game.inc" // After freeze_game_shared.inc: its MakeName.
 #include "online/entry/title_game.inc" // After fight_game_shared.inc: its game_function and fault_filter.
 #include "online/modes/nightop/nightop_game.inc"
@@ -870,6 +875,22 @@ extern "C" __declspec(dllexport) int sbo_pause_page(void *) noexcept {
 extern "C" __declspec(dllexport) int sbo_pause_open_equip(void *) noexcept {
   using namespace sbo::pose;
   return static_cast<int>(game_pinned && !blocked ? pause_open_equip() : sbo::pause_open::Open::off);
+}
+
+// Called by Lua on the game thread each 250 ms pass near a camp phone booth (package.loadlib(dll, "sbo_phone")), in
+// lua_CFunction's shape, the Lua state ignored. The answer is the result count, online/session/phone.h's State: Lua
+// passes 5 arguments and gets back 1 with no phone screen open, 2 open, 3 closing, 4 busy, 5 off (not the pinned
+// build, sbo off, or after its fault). Never throws, never waits.
+extern "C" __declspec(dllexport) int sbo_phone(void *) noexcept {
+  using namespace sbo::pose;
+  return static_cast<int>(game_pinned && !blocked ? phone_state() : sbo::phone::State::off);
+}
+// Called by Lua on the game thread at R2 or menu_key while the phone screen shows (package.loadlib(dll,
+// "sbo_phone_close")). The answer is the result count, online/session/phone.h's Close: Lua passes 3 arguments and gets
+// back 1 when SB's Cancel ran, 2 when the screen was not open, 3 when the part is off. Never throws, never waits.
+extern "C" __declspec(dllexport) int sbo_phone_close(void *) noexcept {
+  using namespace sbo::pose;
+  return static_cast<int>(game_pinned && !blocked ? phone_close() : sbo::phone::Close::off);
 }
 
 // Called by Lua on the game thread when the closet takes a preset (package.loadlib(dll, "sbo_closet_sb")), in

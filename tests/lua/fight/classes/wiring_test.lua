@@ -705,6 +705,11 @@ M.class_tree_screen.stop(); assert(not M.class_tree_screen.is_open())
 local source=M.story_replay.source
 files['sbo-class-7656-4.txt']=nil
 status=COOP:gsub('index=2','index=4')..READY; assert(M.classes.state()==nil and M.classes_page.title(W)=='Class')
+-- no class there: the Classes row shows No class and its press says why
+local block=M.class_block(W); assert(block.rows[1].shown==W.classes.none)
+local row_ok,row_note,row_go=block.rows[1].press(1)
+assert(row_ok==false and row_note==require('fight.classes.ui.steps_page').screen_why(W.classes,'class')
+    and row_go==nil,tostring(row_note))
 M.story_replay.source=function() return 2 end
 assert(M.classes.state()=='lancer' and spot(M.class_tree_page,'xp').value=='7500 / 25000')
 assert(M.run('class','take','long_shot','1'))
@@ -712,6 +717,7 @@ holds(0,0,'1.0','-','lancer earned=20000 xp=7000 scanner=10.1.0.0.0.0:off long_s
 assert(files['sbo-class-progress-7656-4.txt']==nil)
 M.story_replay.source=function() return false end
 local id,no_key=M.classes.state(); assert(id==nil and no_key=='save' and M.class_tree_page.title(W)==nil)
+assert(M.class_block(W)==nil,'no coop save: no Classes entry')
 M.story_replay.source=source; status=COOP..READY; assert(M.classes.state()=='lancer')
 -- a file of the first format is kept beside, XP and steps start from zero
 local old='v1 day=2026-12-14 got=0 last=pay:wt-1\nlancer xp=86070 tree=3.0.2\n'
@@ -956,6 +962,51 @@ assert(select(2,M.run('class')):find('4 own (no native part)',1,true))
 StaticFindObject=real_find
 files['sbo-class-7656-2.txt'],files['sbo-class-7656-4.txt'],files[FILE]='v1 class=lancer\n',nil,nil
 status=COOP..READY
+-- the Online page's Classes entry (export class_block, its own category in the left list): the class as its value,
+-- its row's press a function that opens the tree screen once SB closed the pause menu. Back there asks closet's
+-- pause_open_equip once the input is back, then enters the Online page on Classes once SB shows a tab; once only.
+-- Opened elsewhere (the SBO menu's page, sbo class screen), Back only closes it. A pause menu that does not show in
+-- 2 s: one line, nothing entered. Closet off: one line, nothing asked.
+do
+    begin(); kit_ready,kit_off=true,false
+    local block=M.class_block(W)
+    assert(block.own and block.id=='classes' and block.label==W.modules['fight.classes'])
+    assert(block.rows[1].text==W.classes.screen.row and block.rows[1].shown==W.classes.names.lancer
+        and block.rows[1].desc==W.classes.screen.row_note)
+    local row_ok,row_note,row_go=block.rows[1].press(1)
+    assert(row_ok and row_note==nil and type(row_go)=='function' and not M.class_tree_screen.is_open())
+    row_go(); M.classes.tick(); assert(M.class_tree_screen.is_open())
+    local opens,entered,shown_tab=0,nil,'none'
+    local real_open,real_page=M.pause_open_equip,M.pause_page
+    M.pause_open_equip=function() opens=opens+1; return 'opened' end
+    M.pause_page=function() return shown_tab end
+    M.pause_tab.enter_online=function(_,cat) entered=cat; return true end
+    M.class_tree_screen.nav('back')
+    assert(not M.class_tree_screen.is_open() and opens==0,'not while the input is held')
+    clock=clock+1; M.classes.tick(); assert(opens==1 and entered==nil,'asked once the input is back')
+    M.classes.tick(); assert(opens==1 and entered==nil,'no tab shown yet: it waits')
+    shown_tab=1; M.classes.tick(); assert(entered=='classes' and opens==1)
+    entered=nil; M.classes.tick(); assert(entered==nil,'once')
+    assert(M.run('class','screen')); M.class_tree_screen.nav('back'); clock=clock+1; M.classes.tick()
+    assert(opens==1,'opened by sbo class screen: Back only closes it')
+    local real_busy=M.open_screen
+    M.open_screen=function() return M.menu end -- Another screen holds the input: the row's open refused.
+    row_go(); clock=clock+2; M.classes.tick(); M.open_screen=real_busy
+    assert(not M.class_tree_screen.is_open())
+    assert(M.run('class','screen')); M.class_tree_screen.nav('back'); clock=clock+1; M.classes.tick()
+    assert(opens==1,'a refused row open, then sbo class screen: Back only closes it')
+    shown_tab='none'; row_go(); M.classes.tick(); M.class_tree_screen.nav('back')
+    clock=clock+1; M.classes.tick(); assert(opens==2)
+    clock=clock+3; M.classes.tick(); shown_tab=1; M.classes.tick(); assert(entered==nil,'given up after 2 s')
+    -- sbo off before the ask: the way back is dropped, so a later sbo on opens no pause menu out of nowhere.
+    shown_tab='none'; row_go(); M.classes.tick(); M.class_tree_screen.nav('back')
+    M.class_rows.tick(true); clock=clock+1; M.classes.tick()
+    assert(opens==2,'sbo off drops the way back')
+    M.pause_open_equip=Loader.STUB
+    row_go(); M.classes.tick(); M.class_tree_screen.nav('back'); clock=clock+1; M.classes.tick(); M.classes.tick()
+    assert(entered==nil,'closet off: nothing entered')
+    M.pause_open_equip,M.pause_page,M.pause_tab.enter_online=real_open,real_page,nil
+end
 -- after sbo off nothing is asked and the cooldowns stand still
 load(true)
 M.class_rows.ready=function() return true end

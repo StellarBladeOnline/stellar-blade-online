@@ -6,7 +6,7 @@
 return {
 uses={'online.partner','online.lobby','online.modes.sp'},
 exports={'chat','booth','paks_notice','dlcs_notice','cycle_notice','box','code_box','sessions','create','approval',
-    'chat_wheel','menu_shield','nopause_shared'},
+    'chat_wheel','menu_shield','nopause_shared','phone'},
 new=function(M)
 local print,log=M.print,M.log
 -- The session chat's model (online/session/chat.lua, memory only, never logged): her lines come from sbo-chat.txt,
@@ -18,6 +18,24 @@ local print,log=M.print,M.log
 M.chat=require('online.session.chat').new(nil,M.settings and M.settings.chat)
 -- The camp phone booths near EVE (online/session/booth.lua): the menu key opens the coop line at one.
 M.booth=require('online.session.booth').new(log)
+-- SB's camp phone screen at a booth (online/session/phone.lua): R2 or menu_key over it closes it with SB's Cancel, then
+-- opens the SBO menu on its Online tab as menu_key does. main/pass.lua runs its pass and shows its hint, main/input.lua
+-- and main/keys.lua give it the presses. The native part answers by how many of its arguments come back
+-- (native/src/online/session/phone.h); an older DLL without the exports reads nil.
+do
+    local dll=M.link and M.folder and package.loadlib and M.folder..'\\StellarBladeOnline.dll'
+    local state_f=dll and package.loadlib(dll,'sbo_phone')
+    local close_f=dll and package.loadlib(dll,'sbo_phone_close')
+    local STATE,CLOSE={'closed','open','closing','busy','off'},{'asked','none','off'}
+    M.phone=require('online.session.phone').new({
+        state=function() return type(state_f)=='function' and STATE[select('#',state_f(0,0,0,0,0))] or nil end,
+        close=function() return type(close_f)=='function' and CLOSE[select('#',close_f(0,0,0))] or nil end,
+        open_line=function()
+            local ok,why,shown,en=M.menu.open('online')
+            if why then M.report(ok,why); M.say(shown or why,en) end
+        end,
+        log=log})
+end
 -- The chat entry (main/functions.lua's wheel and main/input.lua's LB + D-pad Left run it): the box read at the run,
 -- built after this.
 M.chat_wheel=require('online.session.chat').entry(function() return M.box end)

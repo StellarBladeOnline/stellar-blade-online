@@ -1169,6 +1169,29 @@ do
     fb.list=nil
 end
 
+-- A block with own: its own category in the left list, its label the category's word, before the SBO category and
+-- Help. focus(id) puts the cursor on that category in the list; an id not shown leaves it where it is.
+do
+    local own=Page.blocks({{id='classes',own=true,label='Classes',rows={{id='tree',text='Skill tree',shown='Lancer'}}},
+        {id='name',label='SBO name',rows={{id='show',text='Name'}}}},{})
+    local cats=Page.with_blocks({{id='session'},{id='help'}},own)
+    assert(#cats==4 and cats[2].id=='classes' and cats[2].label=='Classes' and cats[2].sections[1].id=='classes'
+        and cats[3].id=='sbo' and #cats[3].sections==1 and cats[4].id=='help',tostring(cats[2].id))
+    ctx={mode='none',values=Model.read(''),pages={PAGE}}
+    fb.list={{id='classes',own=true,label='Classes',rows={{id='tree',text='Skill tree',shown='Lancer',desc='d'}}}}
+    page=new()
+    page.build(master())
+    page.show(true)
+    local d=first_made('detail')
+    local function pane() return d.props.Text_ItemName.props.text end
+    page.focus('classes')
+    assert(pane()=='Classes',tostring(pane()))
+    page.nav('right',0)
+    assert(pane()=='Skill tree',tostring(pane()))
+    page.focus('nothing'); assert(pane()=='Skill tree','An id not shown: the cursor stays')
+    fb.list=nil
+end
+
 -- The weather forecast: its block a section of Display right after Sky (Display's last section when it has no Sky),
 -- its rows' own words, the pane the spells; none while the weather is off or gives no block.
 do

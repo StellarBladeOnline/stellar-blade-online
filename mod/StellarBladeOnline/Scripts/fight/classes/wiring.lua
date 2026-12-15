@@ -44,10 +44,14 @@
 -- class trainer open her page. classes.tick ticks her; class_rows.tick ticks her after sbo off, so the body leaves.
 -- class_rows is there with the native link only: without it the body is swept at the next Lua load or map change.
 -- Her place is Aria.AT (Schizo's, 15 December): sbo class trainer here moves her until the mod reloads.
+-- The pause menu's Online page lists Classes in its left list (export class_block, main/input.lua): its row opens the
+-- class tree screen once SB closed the pause menu, on any map, so steps and variants are bought anywhere; the class
+-- still changes only at Aria. Back on a screen opened there asks the closet's pause_open_equip for the pause menu
+-- again, then enters the Online page on Classes (ui/kit/pause_tab.lua's enter_online) once SB shows a tab.
 return {
-uses={'fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp','story.escalation',
+uses={'closet','fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp','story.escalation',
     'story.replay','world.raids'},
-exports={'classes','classes_page','class_tree_page','class_rows','class_spot','class_tree_screen'},
+exports={'classes','classes_page','class_tree_page','class_rows','class_spot','class_tree_screen','class_block'},
 new=function(M)
 -- This save's key: the SteamID and the coop index, in a replay save that of the save it was made from; nil and why
 -- where classes are off. A replay of an unknown save has none.
@@ -144,16 +148,76 @@ local function open_trainer()
     return ok~=false,why
 end
 -- The class tree screen asked by the page: opened at the next classes tick, again until this clock while another
--- screen holds the input. screen_from: the SBO menu's tab and page it was asked from; back_to: those of the open
--- screen, where Back goes (nil: opened by sbo class screen); back_until: the menu opened there again at each classes
--- tick until this clock, while the screen still holds the input (its late give-back).
-local screen_until,screen_from,back_to,back_until=nil,nil,nil,nil
-M.class_tree_page=StepsPage.new({state=M.classes.state,store=store,tier=tier,clock=os.clock,screen=function()
+-- screen holds the input. screen_from: where the screen asked last was asked from, back_to: that of the open screen,
+-- where its Back goes: {tab,page} of the SBO menu (the class tree page), 'online' (the Online page's Classes row) or
+-- nil (sbo class screen: Back only closes it). going_back: the way back after a Back, {to=back_to, at=clock to start
+-- at, till=clock to give up at}; for the Online page ask=true until the closet's pause_open_equip was asked.
+local screen_until,screen_from,back_to,going_back=nil,nil,nil,nil
+local function ask_screen(from)
     if not M.kit or M.kit.off() then return false,'off' end
     if not M.classes.state() then return false,'class' end
-    screen_until,screen_from=os.clock()+1,{M.menu.tab(),M.class_tree_page}
+    screen_until,screen_from=os.clock()+1,from
     return true
-end})
+end
+M.class_tree_page=StepsPage.new({state=M.classes.state,store=store,tier=tier,clock=os.clock,
+    screen=function() return ask_screen({M.menu.tab(),M.class_tree_page}) end})
+-- The Online page's Classes category: the class played as its value; its row opens the tree screen once SB closed the
+-- pause menu. Nil where classes are off (not a coop save, Online).
+function M.class_block(w)
+    local id,why=M.classes.state()
+    if not id and why then return nil end
+    local t=w.classes
+    return {id='classes',own=true,label=w.modules['fight.classes'],rows={{id='tree',text=t.screen.row,
+        shown=id and t.names[id] or t.none,desc=t.screen.row_note,press=function()
+            if not M.classes.state() then return false,StepsPage.screen_why(t,'class') end
+            return true,nil,function()
+                local ok,no=ask_screen('online')
+                if not ok then M.tell(function(x) return StepsPage.screen_why(x.classes,no) end) end
+            end
+        end}}}
+end
+-- Back on the screen: the way back to where it was opened from. The SBO menu is opened again at each classes tick
+-- for 1 s while the screen still holds the input (its late give-back); the pause menu is asked once the input is back
+-- (View.BACK).
+local function back()
+    if not back_to then return end
+    local now=os.clock()
+    if back_to=='online' then
+        local at=now+require('fight.classes.ui.tree.view').BACK
+        going_back={to=back_to,at=at,till=at+2,ask=true}
+    else
+        going_back={to=back_to,at=now,till=now+1}
+    end
+    back_to=nil
+end
+-- The way back, at each classes tick once the screen is shut. The SBO menu: opened on the tab and page it was asked
+-- from. The Online page: the closet's pause_open_equip asked once (its stub, closet off, answers nothing), then the
+-- Online page entered on Classes once SB shows a tab. One line when it ends without it.
+local function go_back()
+    local g,now=going_back,os.clock()
+    if now<g.at or M.class_tree_screen.is_open() then return end
+    if g.to~='online' then
+        local ok,why=M.menu.open(g.to[1],g.to[2])
+        if ok or now>=g.till then
+            going_back=nil
+            if not ok then log('class tree: the SBO menu did not open again: '..tostring(why)) end
+        end
+        return
+    end
+    if g.ask then
+        g.ask=nil
+        local word,why=M.pause_open_equip()
+        if word~='opened' and word~='shown' then
+            going_back=nil
+            return log('class tree: no way back to the Online page: '..tostring(word or why or 'the closet is off'))
+        end
+    end
+    if type(M.pause_page())=='number' and M.pause_tab.enter_online(now,'classes') then going_back=nil; return end
+    if now>=g.till then
+        going_back=nil
+        log('class tree: the Online page did not show within 2 s')
+    end
+end
 -- The Mending field's shows, loaded off the frame: its first use of a session gave a 280 ms frame (classes.lua).
 if M.link then require('core.keep').want(Classes.SHOWS) end
 -- The class tree screen's art: SB's frames and the placeholder icons of every skill (ui/tree/icons.lua).
@@ -197,12 +261,12 @@ local function screen()
     M.class_tree_screen=require('fight.classes.ui.tree.view').new({kit=M.kit,
         model=require('fight.classes.ui.tree.model').new({state=M.classes.state,store=store,tier=tier,clock=os.clock}),
         words=M.words,keep=require('core.keep'),log=log,now=os.clock,fighting=fighting,
-        away=function() return away(status()) end,
+        away=function() return away(status()) end,back=back,
         busy=function()
             local s=M.open_screen()
             return s~=nil and s~=M.class_tree_screen
         end,
-        say=M.tell,back=function() if back_to then back_until=os.clock()+1 end end})
+        say=M.tell})
 end
 local screen_made=false
 -- By skill: the steps sbo class try gave its nodes, {[node]=steps}, until the mod reloads. Never while a friend is
@@ -358,6 +422,7 @@ if M.class_rows then
     function M.class_rows.tick(off)
         if off then
             M.class_tree_screen.stop()
+            back_to,going_back=nil,nil -- No menu asked after a later sbo on.
             point({})
             aria.tick() -- After sbo off main/pass.lua runs no classes.tick: her body goes here.
         end
@@ -370,20 +435,16 @@ function M.classes.tick()
     if screen_until then
         if M.menu.is_open() then M.menu.close() end
         local ok,why=M.class_tree_screen.open()
-        if ok then back_to,back_until=screen_from,nil end
+        if ok then back_to,going_back=screen_from,nil end
         if ok or why~='busy' or os.clock()>=screen_until then
             screen_until=nil
-            if not ok then M.tell(function(w) return StepsPage.screen_why(w.classes,why) end) end
+            if not ok then
+                M.tell(function(w) return StepsPage.screen_why(w.classes,why) end)
+            end
         end
     end
     M.class_tree_screen.tick()
-    if back_until and not M.class_tree_screen.is_open() then
-        local ok,why=M.menu.open(back_to[1],back_to[2])
-        if ok or os.clock()>=back_until then
-            back_until=nil
-            if not ok then log('class tree: the SBO menu did not open again: '..tostring(why)) end
-        end
-    end
+    if going_back then go_back() end
     aria.tick()
     use.tick()
     if M.link then dressing.tick() end
@@ -482,7 +543,7 @@ return require('fight.classes.commands').new({state=M.classes.state,pick=M.class
     respec=M.classes.respec,respec_price=M.classes.respec_price,trainer=open_trainer,
     screen=function()
         local ok,why=M.class_tree_screen.open()
-        if ok then back_to,back_until=nil,nil end -- No menu to go back to, nor a go-back left from a Back before.
+        if ok then back_to,going_back=nil,nil end -- No menu to go back to, nor a go-back left from a Back before.
         return ok,why
     end,
     look={cape=paint.cape,grey=paint.grey,skin=paint.skin},
