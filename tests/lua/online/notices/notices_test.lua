@@ -358,14 +358,14 @@ assert(s.up)
 s.tick()
 assert(not s.up)
 
--- The Appeal row: under a chat sanction that offers an appeal, none under a play sanction.
+-- The Appeal row: under a chat sanction that offers an appeal, none under a play sanction with no end.
 local APPEAL='One appeal within 6 months, from the Notices page in game.'
 local function sanctions()
     return {notices={{id=12,kind='sanction',sanction_id=7,at=1764120000,read_at=1764120100,
             body={decision='sanction',scope='chat',starts=1764120000,ends=1764206400,reason='Insults',appeal=APPEAL}},
         {id=11,kind='sanction',sanction_id=6,at=1764000000,read_at=1764000100,
-            body={decision='sanction',scope='play',starts=1764000000,ends=1764086400,reason='Speed hack',
-                appeal=APPEAL..' You cannot sign in during the suspension, so appeal after it ends.'}}}}
+            body={decision='sanction',scope='play',starts=1764000000,ends=NULL,reason='Speed hack',
+                appeal='No appeal from the game: you cannot sign in while this suspension lasts.'}}}}
 end
 -- A world signed in, seated (no announcements call), its notices read; the Appeal row's press.
 local function appealing()

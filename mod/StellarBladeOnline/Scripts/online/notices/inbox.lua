@@ -24,10 +24,11 @@ local function valid(r,null)
 end
 
 -- Whether the sanction notice n offers an appeal from the game: its body has the appeal text and its sanction keeps
--- the sign-in. A play sanction refuses the sign-in (login answers 403 banned), so its player can never send one.
+-- the sign-in or gives it back. A play sanction refuses the sign-in (login answers 403 banned) while it lasts. One with
+-- an end is appealed once it ends (its appeal text says so). One with no end never gives the sign-in back.
 function Inbox.appealable(n)
     return n.kind=='sanction' and n.sanction~=nil and n.sanction>=1 and type(n.body.appeal)=='string'
-        and n.body.scope~='play'
+        and (n.body.scope~='play' or int(n.body.ends)~=nil)
 end
 
 -- The notice n in words w. A missing field reads w.notices.none; a kind or answer this SBO does not know reads newer.

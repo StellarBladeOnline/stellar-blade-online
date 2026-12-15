@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/notices/inbox.lua over the bodies of SBO-Server docs/api.md (GET /v1/notices): each kind's row in English, a
 -- missing field, New until the Lua load ends, the newest 20 first, invalid notices left out; an Appeal row under each
--- sanction that offers an appeal and keeps the sign-in, none under a play sanction.
+-- sanction that offers an appeal and keeps the sign-in or gives it back, none under a play sanction with no end.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Inbox=require('online.notices.inbox')
 local T=require('ui.text')
@@ -95,17 +95,18 @@ assert(#rows==20 and rows[1].id=='25' and rows[2].id=='24' and rows[3].id=='23' 
 n,new=i.counts()
 assert(n==25 and new==0)
 
--- Appeal rows: under a sanction with the appeal text, its sanction id; none under a play sanction (the sign-in refused,
--- with an end or none), one with no sanction id, one with no appeal text or another kind. None without appeal.
+-- Appeal rows: under a sanction with the appeal text, its sanction id; under a play sanction with an end (appealed
+-- once she signs in again after it); none under a play sanction with no end (the sign-in refused for good), one with no
+-- sanction id, one with no appeal text or another kind. None without appeal.
 local APPEAL='One appeal within 6 months, from the Notices page in game.'
-local function sanction(id,sid,scope,appeal,kind)
+local function sanction(id,sid,scope,appeal,kind,ends)
     return {id=id,kind=kind or 'sanction',sanction_id=sid,at=AT+id,read_at=AT,
-        body={decision='sanction',scope=scope,starts=AT,ends=null,reason='r',appeal=appeal}}
+        body={decision='sanction',scope=scope,starts=AT,ends=ends or null,reason='r',appeal=appeal}}
 end
 i=Inbox.new()
 i.take({sanction(1,7,'chat',APPEAL),
     sanction(2,8,'play','One appeal within 6 months, from the Notices page in game. You cannot sign in during the '
-        ..'suspension, so appeal after it ends.'),
+        ..'suspension, so appeal after it ends.',nil,AT+259200),
     sanction(3,9,'play','No appeal from the game: you cannot sign in while this suspension lasts.'),
     sanction(4,null,'chat',APPEAL),sanction(5,10,'build',nil),sanction(6,11,'build',APPEAL,'lift'),
     sanction(7,12,'warning',APPEAL),sanction(8,0,'note',APPEAL)},null)
@@ -113,9 +114,12 @@ local asked={}
 rows=i.rows(w,function(n) asked[#asked+1]=n; return {id='appeal '..n.id} end)
 local ids={}
 for k,row in ipairs(rows) do ids[k]=row.id end
-assert(table.concat(ids,' ')=='8 7 appeal 7 6 5 4 3 2 1 appeal 1',table.concat(ids,' '))
-assert(#asked==2 and asked[1].id==7 and asked[1].sanction==12 and asked[2].id==1 and asked[2].sanction==7)
+assert(table.concat(ids,' ')=='8 7 appeal 7 6 5 4 3 2 appeal 2 1 appeal 1',table.concat(ids,' '))
+assert(#asked==3 and asked[1].id==7 and asked[1].sanction==12 and asked[2].id==2 and asked[2].sanction==8
+    and asked[3].id==1 and asked[3].sanction==7)
 assert(#i.rows(w)==8,'no appeal maker: the notices only')
 assert(Inbox.appealable({kind='sanction',sanction=7,body={scope='name',appeal=APPEAL}}))
+assert(Inbox.appealable({kind='sanction',sanction=7,body={scope='play',ends=AT,appeal=APPEAL}}))
 assert(not Inbox.appealable({kind='sanction',sanction=7,body={scope='play',appeal=APPEAL}}))
+assert(not Inbox.appealable({kind='sanction',sanction=7,body={scope='play',ends=null,appeal=APPEAL}}))
 print('notices_inbox_test ok')

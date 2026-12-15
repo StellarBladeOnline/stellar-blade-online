@@ -2,8 +2,8 @@
 
 The module `online.notices` shows two things the SBO server holds for players in Online. SBO staff's announcements
 show as a banner over the game and its menus. The player's own notices (sanctions, lifts, appeal answers, staff
-messages) are listed on the Online page of the pause menu. Each sanction that keeps the sign-in has an Appeal row
-there.
+messages) are listed on the Online page of the pause menu. Each sanction that keeps the sign-in or gives it back has
+an Appeal row there.
 
 It needs the [SBO sign-in](auth.md) and online.entry's API client ([Online entry](entry.md#server-calls)).
 Its lines go to `UE4SS.log` as `[SBO][NT]`.
@@ -111,8 +111,9 @@ The pane then says the server's answer:
 
 Once an appeal is sent or answered, Select on its row says that state again and sends nothing.
 
-A play sanction gets no Appeal row. sbo-api refuses the sign-in of a player under one (`403 banned`), so the game could
-never send it.
+sbo-api refuses the sign-in of a player under a play sanction (`403 banned`). A play sanction with an end gets its
+Appeal row: once it ends she signs in again and has the rest of the 6 months, as its appeal text says. A play sanction
+with no end gets no Appeal row, since the game could never send it.
 
 ## Commands
 
@@ -179,7 +180,7 @@ The native board of the relay's announcements is online.mmo's (`native/src/onlin
   again, the new notices item after a sign-in, the Appeal row and each server answer.
 - `tests/lua/online/notices/inbox_test.lua`: each kind's row over the bodies of SBO-Server `docs/api.md`, a missing
   field, New for the Lua load, the newest 20 first, invalid notices left out, the Appeal row under a sanction that
-  keeps the sign-in and none under a play sanction.
+  keeps the sign-in or gives it back and none under a play sanction with no end.
 - `tests/lua/online/notices/ui/banner_test.lua`: the banner on a fake kit: its group, place, pieces and colours, `up`,
   `put`, `show` and `hide`.
 - `tests/lua/online/notices/commands_test.lua`: `sbo notices` and its use line.

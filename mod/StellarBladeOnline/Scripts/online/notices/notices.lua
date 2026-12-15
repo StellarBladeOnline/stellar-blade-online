@@ -9,8 +9,9 @@
 -- announcement that ends while shown goes at once. The notices go to online/notices/inbox.lua: block() is the Online
 -- page's Notices block, its Read again row asks them again. When the notices asked at a sign-in hold new ones, the
 -- banner says how many after the live announcements, as an info one. The Appeal row under a sanction that keeps the
--- sign-in sends POST /v1/appeals on a second Select within CONFIRM s, before any other call of the next free tick; its
--- pane then says the SBO server's answer (sent, already appealed, too late or failed: Select tries again).
+-- sign-in or gives it back (online/notices/inbox.lua) sends POST /v1/appeals on a second Select within CONFIRM s,
+-- before any other call of the next free tick; its pane then says the SBO server's answer (sent, already appealed, too
+-- late or failed: Select tries again).
 local Board=require('online.notices.board')
 local Inbox=require('online.notices.inbox')
 local Notices={POLL=60,RETRY=60,SHOW={info=8,warn=12,urgent=20},SOUND={info='chat',warn='alert',urgent='alert'},
